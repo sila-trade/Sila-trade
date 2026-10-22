@@ -4,7 +4,7 @@ import { COMMANDS as ACTS, isSigned, type Entered, type NewShipment } from "@cor
 import { actName, bankSetDocs, creditOf, dueFrom, heldBack, importerAsk, maturityFrom, maturityOf, nextActs, notIn, presentationDue, presentBy, returnFreeFrom, titleNextNow, unpaidInstruction } from "@core/bank";
 import { entryKind } from "@core/catalog";
 import { extrasFor } from "@core/library";
-import { containerDigit, goodToAdd, hasArrived, isActionable, isDeclared, isOpen, postRule } from "@core/engine";
+import { containerDigit, goodToAdd, hasArrived, isActionable, isDeclared, isOpen } from "@core/engine";
 import { fileMeets, REQUIREMENTS } from "@core/regulation";
 import { lineOf, setTariff, tariffLines, type TariffData } from "@core/tariff";
 import { resetEnv, setEnv } from "@core/env";
@@ -129,7 +129,7 @@ const UNPAID: Pace[] = ["unpaid-held", "unpaid-lapsed", "unpaid-delivered", "unp
  */
 const MORE_TURNS: Pace[] = ["line-declines", "agent-declines", "appointment-declined", "credit-declined", "amendment-declined", "amendment-rejected",
   "returns-every", "broker-returns", "customs-asks-docs", "answered-in-words", "question-follow-up", "agency-asks-docs", "bank-asks", "reminders",
-  "agency-undertaking", "agency-retest", "agency-refuses", "agency-other-path", "measure-test", "measure-ban", "ban-lifted", "ban-cancels", "rule-added", "rule-off", "post-off",
+  "agency-undertaking", "agency-retest", "agency-refuses", "agency-other-path", "measure-test", "measure-ban", "ban-lifted", "ban-cancels", "rule-added", "rule-off",
   "deleted", "cancel-at-opening", "cancel-shared", "cancel-drafted", "cancel-arrived", "cancel-ebl", "corrects-goods", "corrects-payment", "corrects-terms", "corrects-bill", "corrects-broker", "dates-moved", "messages",
   "ebl-away-refused", "ebl-away-back", "ebl-from-platform", "ebl-attached", "ebl-from-carrier", "ebl-carrier-paper", "set-made", "set-presented", "presents-as-is", "corrects-for-bank", "presents-short", "space-closed",
   "after-filing", "exemption", "adds-document", "codes-confirmed", "broker-ended", "broker-quits", "sharing-off", "supplier-suspended", "broker-suspended", "forwarder-removed", "supplier-removed",
@@ -185,7 +185,7 @@ const timingsOf = (pay: string): Pace[] => (pay === "dp" || pay === "da" ? ["as-
 const pacesOf = (pay: string): Pace[] => [...timingsOf(pay), "returns-invoice", "broker-declines", "customs-asks", "supplier-declines", "forwarder-declines", "cancelled", "arrival-moves",
   ...(pay === "open" || pay === "advance" ? FORMS_OF_BILL : []),
   "line-declines", "agent-declines", "appointment-declined", "returns-every", "broker-returns", "customs-asks-docs", "answered-in-words", "question-follow-up", "agency-asks-docs", "reminders",
-  "agency-undertaking", "agency-retest", "agency-refuses", "agency-other-path", "measure-test", "measure-ban", "ban-lifted", "ban-cancels", "rule-added", "rule-off", "post-off",
+  "agency-undertaking", "agency-retest", "agency-refuses", "agency-other-path", "measure-test", "measure-ban", "ban-lifted", "ban-cancels", "rule-added", "rule-off",
   "deleted", "cancel-at-opening", "cancel-shared", "cancel-drafted", "cancel-arrived", "cancel-ebl", "corrects-goods", "corrects-payment", "corrects-terms", "corrects-bill", "corrects-broker", "dates-moved", "messages",
   "ebl-away-refused", "ebl-from-carrier", "ebl-carrier-paper", "after-filing", "exemption", "adds-document", "codes-confirmed", "broker-ended", "broker-quits", "sharing-off",
   "supplier-suspended", "broker-suspended", "forwarder-removed", "supplier-removed", "person-leaves", "licence-lapsed", "details-changed", "account-changed", "files-cleared",
@@ -246,7 +246,6 @@ const VALID: [string[], (c: Combo) => boolean][] = [
   [["pace", "share"], (c) => !["customs-asks-docs", "answered-in-words", "question-follow-up", "agency-asks-docs", "agency-undertaking", "agency-retest", "agency-refuses", "agency-other-path", "measure-test", "measure-ban"].includes(c.pace) || c.share === "yes"],
   // PAFN's measures on the food among mixed goods; a post's head at the post (Abdali has none named)
   [["pace", "goods"], (c) => !["measure-test", "measure-ban"].includes(c.pace) || c.goods === "mixed"],
-  [["pace", "seller", "carriage"], (c) => c.pace !== "post-off" || c.seller !== "basra" || c.carriage !== "land"],
   // a file reaches customs only shared with it; an eBL only by sea; a bill's form is changed only by sea, before it is
   // issued (an eBL drafted in Sila switches as its own path walks); the Incoterms rule changed while nobody but the
   // parties themselves books (no forwarder or line named for it)
@@ -459,7 +458,7 @@ type Pace = "as-told" | "bank-late" | "takes-late" | "pays-late" | "returns-invo
   | "amended" | "supplier-declines" | "forwarder-declines" | "cancelled" | "arrival-moves" | "credit-cancelled" | "credit-kept" | "telex" | "straight"
   | "line-declines" | "agent-declines" | "appointment-declined" | "credit-declined" | "amendment-declined" | "amendment-rejected"
   | "returns-every" | "broker-returns" | "customs-asks-docs" | "answered-in-words" | "question-follow-up" | "agency-asks-docs" | "bank-asks" | "reminders"
-  | "agency-undertaking" | "agency-retest" | "agency-refuses" | "agency-other-path" | "measure-test" | "measure-ban" | "ban-lifted" | "ban-cancels" | "rule-added" | "rule-off" | "post-off"
+  | "agency-undertaking" | "agency-retest" | "agency-refuses" | "agency-other-path" | "measure-test" | "measure-ban" | "ban-lifted" | "ban-cancels" | "rule-added" | "rule-off"
   | "deleted" | "cancel-at-opening" | "cancel-shared" | "cancel-drafted" | "cancel-arrived" | "cancel-ebl" | "corrects-goods" | "corrects-payment" | "corrects-terms" | "corrects-bill"
   | "corrects-broker" | "dates-moved" | "messages"
   | "ebl-away-refused" | "ebl-away-back" | "ebl-from-platform" | "ebl-attached" | "ebl-from-carrier" | "ebl-carrier-paper"
@@ -1583,28 +1582,18 @@ function moveOnce(): boolean {
     return true;
   }
   // a new release of Sila carries a document rule the running one didn't have (for other goods): the server publishes it
-  // on start, and the post's head, told, signs the post's rules again
+  // on start, and it applies at every post at once
   if (pace === "release-adds-rule" && !turned && proformaIn && !isDeclared(s)) {
-    const r = st.rules.find((x) => x.active && postRule(x) && x.layer === "goods" && !s.checklist.some((i) => i.rule === x.id) && RULES.some((y) => y.id === x.id));
+    const r = st.rules.find((x) => x.active && x.layer === "goods" && !s.checklist.some((i) => i.rule === x.id) && RULES.some((y) => y.id === x.id));
     if (r) {
-      // (the running release as it was: without the rule, and the posts signed without it)
-      taking("sila", `a new release of Sila carries rule ${r.id}`, () => { st.rules = st.rules.filter((x) => x.id !== r.id); for (const p of Object.values(st.posts)) if (p.approved) p.approved.rules = p.approved.rules.filter((x) => x !== r.id); COMMANDS.publishRules(st, actor("sila")); });
+      // (the running release as it was: without the rule)
+      taking("sila", `a new release of Sila carries rule ${r.id}`, () => { st.rules = st.rules.filter((x) => x.id !== r.id); COMMANDS.publishRules(st, actor("sila")); });
       return true;
     }
   }
-  const postHead = Object.values(st.people).find((p) => p.org === CUSTOMS && p.post === s.post && p.admin && !p.left);
-  const signed = st.posts[s.post]?.approved;
-  if ((pace === "rule-added" || pace === "release-adds-rule") && turned && postHead && signed && st.rules.some((r) => (pace === "rule-added" ? r.id.startsWith("R-") : postRule(r)) && r.active && !signed.rules.includes(r.id)) && !once.has("signed")) {
-    once.add("signed"); ofItsOwn(CUSTOMS, "the post's head signs its document rules again", () => COMMANDS.approvePostRules(st, { org: CUSTOMS, person: postHead.id }, s.post)); return true;
-  }
-  // a rule Sila turns off, or the post's head turns off at the post (and signs), while its document is still to come
-  const ruled = (post: boolean) => s.checklist.find((i) => i.owner === s.exporter && i.state === "to_submit" && st.rules.some((r) => r.id === i.rule && r.active && r.layer !== "baseline" && (!post || postRule(r))));
-  if (pace === "rule-off" && !turned && ruled(false)) { const it = ruled(false)!; taking("sila", `turns off the rule asking the ${it.label.en}`, () => COMMANDS.toggleRule(st, actor("sila"), it.rule!)); return true; }
-  if (pace === "post-off" && !turned && postHead && ruled(true)) {
-    const it = ruled(true)!, h = { org: CUSTOMS, person: postHead.id };
-    taking(CUSTOMS, `the post's head turns off the rule asking the ${it.label.en} at the post, and signs`, () => { COMMANDS.setPostConfig(st, h, s.post, { off: [...(st.posts[s.post]?.off ?? []), it.rule!] }); COMMANDS.approvePostRules(st, h, s.post); });
-    return true;
-  }
+  // a rule Sila turns off while its document is still to come
+  const ruled = s.checklist.find((i) => i.owner === s.exporter && i.state === "to_submit" && st.rules.some((r) => r.id === i.rule && r.active && r.layer !== "baseline"));
+  if (pace === "rule-off" && !turned && ruled) { taking("sila", `turns off the rule asking the ${ruled.label.en}`, () => COMMANDS.toggleRule(st, actor("sila"), ruled.rule!)); return true; }
   // every document from another party sent back once for correction as it comes in: by the importer, or its broker
   const returner = pace === "returns-every" ? imp : pace === "broker-returns" ? s.broker : undefined;
   const back = returner && s.checklist.find((i) => !!i.doc && !once.has(i.key) && i.state !== "needs_correction" && !["MANDATE", "LC"].includes(i.type) && st.orgs[i.owner]?.kind !== "bank"

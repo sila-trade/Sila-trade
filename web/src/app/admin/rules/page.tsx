@@ -7,7 +7,7 @@ import { Circulars } from "@/components/sila/circulars";
 import { LawCorpus } from "@/components/sila/law-corpus";
 import { LIVE } from "@/lib/mode";
 import { useTx } from "@/components/sila/bits";
-import { DOC, GOODS, GOODS_ORDER, LAYER, MILESTONE, MILESTONES, MODE, POSTS, PROFILE } from "@/lib/sila/catalog";
+import { DOC, GOODS, GOODS_ORDER, LAYER, MILESTONE, MILESTONES, MODE, PROFILE } from "@/lib/sila/catalog";
 import { useMe } from "@/lib/sila/me";
 import { whenOf } from "@/lib/sila/process";
 import { addRule, toggleRule } from "@/lib/sila/store";
@@ -53,7 +53,7 @@ export default function Rules() {
   return (
     <>
       <PageHeader title={tx("Document rules", "قواعد المستندات")}
-        sub={tx("A baseline for every import, then layers for origin, transport and goods type. Each post's head signs the rules for that post. Changes apply to new files and to open ones, where the document isn't in yet.", "أساس لكل استيراد، ثم طبقات للمنشأ والنقل ونوع البضاعة. يوقّع رئيس كل مركز قواعد مركزه، وتنطبق التغييرات على الملفات الجديدة وعلى المفتوحة ما لم يرد المستند بعد.")}
+        sub={tx("A baseline for every import, then layers for origin, transport and goods type, each written from the law it cites and the same at every post. Changes apply to new files and to open ones, where the document isn't in yet.", "أساس لكل استيراد، ثم طبقات للمنشأ والنقل ونوع البضاعة، كلٌّ منها مستمد من القانون الذي يذكره، وهي واحدة في كل المراكز. وتنطبق التغييرات على الملفات الجديدة وعلى المفتوحة ما لم يرد المستند بعد.")}
         actions={<button onClick={() => setAdding(true)} className={btn.primary}><Plus className="size-4" />{tx("Add a rule", "أضف قاعدة")}</button>} />
       <Modal open={adding} onClose={() => setAdding(false)} title={tx("Add a rule", "أضف قاعدة")} wide
         footer={<><button onClick={() => setAdding(false)} className={btn.secondary}>{tx("Cancel", "إلغاء")}</button><button disabled={!f.note.trim() || !f.source.trim()} onClick={save} className={btn.primary}>{tx("Add the rule", "أضف القاعدة")}</button></>}>
@@ -92,12 +92,6 @@ export default function Rules() {
                       <div className="text-[13.5px] font-semibold">{L(r.label ?? DOC[r.type].name)}</div>
                       <div className="mt-0.5 text-[12px] text-muted">{L(r.note)}</div>
                       <div className="mt-0.5 text-[12px] text-faint">{L(r.source)}</div>
-                      {(() => {
-                        // where the post's head turned it off, or hasn't signed it yet
-                        const off = Object.entries(st.posts).filter(([, c]) => c.off.includes(r.id)).map(([p]) => L(POSTS[p].name));
-                        const waits = r.layer === "baseline" ? [] : Object.entries(st.posts).filter(([, c]) => c.approved && !c.off.includes(r.id) && !c.approved.rules.includes(r.id)).map(([p]) => L(POSTS[p].name));
-                        return (off.length > 0 || waits.length > 0) && <div className="mt-1 text-[12px] text-warn">{[off.length ? tx(`Off at ${off.join(", ")}`, `متوقفة في ${off.join("، ")}`) : "", waits.length ? tx(`Waiting for the head's signature at ${waits.join(", ")}`, `بانتظار توقيع رئيس ${waits.join("، ")}`) : ""].filter(Boolean).join(" · ")}</div>;
-                      })()}
                     </div>
                     <div className="w-56 text-[12px] text-muted"><div>{when(r)}</div><div className="text-faint">{ownerName(r.owner)} · {L(MILESTONE[r.due].label)}</div></div>
                     <span className="w-16 text-[12.5px] tabular-nums text-muted">{tx(`${used(r.id)} file${used(r.id) === 1 ? "" : "s"}`, `${arFiles(used(r.id))}`)}</span>

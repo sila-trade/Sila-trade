@@ -75,9 +75,8 @@ type Spec = {
 const t = <T extends z.ZodType[]>(...items: T) => z.tuple(items as never) as unknown as z.ZodType<unknown[]>;
 const onFile = (a: never[]): Need => ({ files: [a[0] as string] });
 const spec = (args: Spec["args"], need: Spec["need"] = onFile, more: Partial<Spec> = {}): Spec => ({ args, need, ...more });
-/** The files still running (not cancelled, the declaration not approved), every one or a post's: what a change to the rules reaches. */
+/** The files still running (not cancelled, the declaration not approved): what a change to the rules reaches. */
 const running = () => ({ filesWhere: [{ where: `not cancelled and decl_state not in ${DECLARED}`, params: [] as unknown[] }] });
-const runningAt = (post: string) => ({ filesWhere: [{ where: `post = $1 and not cancelled and decl_state not in ${DECLARED}`, params: [post] as unknown[] }] });
 
 /** What a paper states beside its number (actions.ts PaperDetails): a registration's name and address, a bank's BIC and LEI, a carrier's code, the people an authority to sign names. */
 const paperDetails = z.object({ name: text(200).optional(), address: text(300).optional(), bic: text(11).optional(), lei: text(20).optional(), code: text(4).optional(), provider: z.enum(["SMDG", "NMFTA"]).optional(),
@@ -240,9 +239,8 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   askQuestion: spec(t(id, bi, docType.optional()), onFile, { ws: ["customs", "agency"] }),
   askDocuments: spec(t(id, z.array(z.object({ type: docType, text: bi }).strict()).min(1).max(30), iso.optional()), onFile, { ws: ["customs", "agency"] }),
   setDigest: spec(t(z.boolean(), z.enum(["arrivals", "daily"]).optional()), () => ({})),
-  // a change to the rules reaches the files running where it applies (actions.ts applyRules)
-  setPostConfig: spec(t(id, z.object({ notice: z.number().int().min(0).max(30).optional(), below: z.number().int().min(0).max(90).optional(), off: z.array(id).max(200).optional() }).strict()), (a) => runningAt(a[0] as string), { ws: ["customs"] }),
-  approvePostRules: spec(t(id), (a) => runningAt(a[0] as string), { ws: ["customs"] }),
+  // the post's own way of working: its notice (the documents a file needs are the law's, the same at every post)
+  setPostConfig: spec(t(id, z.object({ notice: z.number().int().min(0).max(30) }).strict()), () => ({}), { ws: ["customs"] }),
 
   // ---- agencies
   viewAgencyFile: spec(t(id), onFile, { ws: ["agency"] }),

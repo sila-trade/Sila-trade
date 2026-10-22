@@ -175,12 +175,13 @@ export type Person = { id: string; org: string; name: Bi; role: Bi; email: strin
  */
 export type Brief = { id: string; post: string; month: string; at: string; figures: import("./brief").BriefFigures; pdf: { sha256: string; size: number; pages: number } };
 
-/** `notice`: the days before arrival the head asks a file to be sent, once a head sets them (`noticeBy`): no rule sets a
- * pre-arrival notice, each administration sets its own (WTO Trade Facilitation Agreement Art. 7.1), so there is none
- * until then. */
-/** `below`: the share of Kuwait's import price, in percent, under which a value is worth a close look, once a head sets
- * one (`belowBy`); until then the published level, half (valuation.ts). */
-export type PostConfig = { notice?: number; noticeBy?: { at: string; by: string }; below?: number; belowBy?: { at: string; by: string }; off: string[]; approved?: { at: string; by: string; rules: string[] } };
+/**
+ * A post's own way of working, set by its head. `notice`: the days before arrival the head asks a file to be sent, once
+ * a head sets them (`noticeBy`): no rule sets a pre-arrival notice, each administration sets its own (WTO Trade
+ * Facilitation Agreement Art. 7.1), so there is none until then. What a file needs is not a post's: the documents a
+ * declaration needs are the law's and the Director General's (GCC Common Customs Law Art. 48), the same at every post.
+ */
+export type PostConfig = { notice?: number; noticeBy?: { at: string; by: string } };
 
 /** Every document type Sila carries (the library, research/08 §3). The checklist uses a subset. */
 export const DOC_TYPES = [

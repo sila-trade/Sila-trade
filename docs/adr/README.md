@@ -33,3 +33,4 @@ edited away.
 | [0026](0026-ebl-parties.md) | Every party to an eBL is a verified company with a role in law, and title moves only along the path the bill and the payment set | Accepted |
 | [0027](0027-api-keys.md) | A person's own systems use Sila through API keys that act as that person in one seat, and never sign | Accepted |
 | [0028](0028-optional-records-after-filing.md) | After the filing, customs or the broker may record the examination and the release as MicroClear shows them, by choice; the decision stays customs' | Accepted |
+| [0029](0029-rules-from-law-every-post.md) | The document rules are the law's, written and checked by Sila, the same at every post; a post sets only its own way of working (its notice) | Accepted |

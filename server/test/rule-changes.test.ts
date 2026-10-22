@@ -72,11 +72,12 @@ describe("a change to the document rules on running files", () => {
     expect(said(id, /^The document rules changed: Delivery order/)).toBe(true);
   });
 
-  it("a rule waiting for the post head's signature reaches the post's files once signed", () => {
+  it("a rule Sila adds reaches the files at every post at once: a post's head sets only its notice", () => {
     const id = open();
     COMMANDS.addRule(st, editor, sds("mode"));
-    expect(item(id, "SDS")).toBeUndefined();
-    COMMANDS.approvePostRules(st, head, "shuwaikh");
+    expect(item(id, "SDS")).toMatchObject({ owner: "ningbo", state: "to_submit" });
+    COMMANDS.setPostConfig(st, head, "shuwaikh", { notice: 3 });
+    expect(st.posts.shuwaikh).toEqual({ notice: 3, noticeBy: expect.objectContaining({ by: "p-fahad" }) });
     expect(item(id, "SDS")).toMatchObject({ owner: "ningbo", state: "to_submit" });
   });
 });

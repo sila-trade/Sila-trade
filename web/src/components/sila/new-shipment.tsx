@@ -220,12 +220,12 @@ function Wizard() {
   const payName = f.payment === "cad" ? tx(`Documentary collection, documents against ${f.collection === "da" ? "acceptance" : "payment"}`, `التحصيل المستندي، المستندات مقابل ${f.collection === "da" ? "القبول" : "الدفع"}`)
     : f.payment ? L(PAYMENTS.find((p) => p.k === f.payment)!.name) : undefined;
   const known: Record<Layer, boolean> = { baseline: true, origin: !!country, goods: kindKnown, mode: !!mode, terms: !!incoterm, payment: !!f.payment };
-  const checklist = buildChecklist(draft, rulesAt(st, post)).filter((i) => !i.layer || known[i.layer]);
+  const checklist = buildChecklist(draft, rulesAt(st)).filter((i) => !i.layer || known[i.layer]);
   // documents no rule requires that would help these goods through: the importer ticks the ones to ask for too
-  const optional = rulesAt(st, post).filter((r) => r.optional && known[r.layer] && ruleApplies(r, draft, kw ?? undefined));
+  const optional = rulesAt(st).filter((r) => r.optional && known[r.layer] && ruleApplies(r, draft, kw ?? undefined));
   const asking = (id: string) => (f.asked ?? []).includes(id);
   // the shipping agent isn't known when the file opens: its documents name the role, not a company
-  const agentRules = new Set(rulesAt(st, post).filter((r) => r.owner === "agent").map((r) => r.id));
+  const agentRules = new Set(rulesAt(st).filter((r) => r.owner === "agent").map((r) => r.id));
   const sections: { key: Layer; title: string; empty?: string }[] = [
     { key: "baseline", title: tx("Basic documents", "المستندات الأساسية") },
     country

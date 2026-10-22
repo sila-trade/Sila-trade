@@ -662,8 +662,8 @@ TEXT = {
         'مبنية وفق قواعد الكويت:',
     "Law 20/2014 on electronic transactions; CITRA's Data Privacy Protection Regulation 26/2024; CITRA's cloud framework 112/2021, which keeps government data in Kuwait; NCSC Decision 2/2026, the national cybersecurity controls.":
         'القانون رقم 20/2014 في شأن المعاملات الإلكترونية؛ لائحة حماية خصوصية البيانات رقم 26/2024 الصادرة عن هيئة الاتصالات وتقنية المعلومات؛ الإطار التنظيمي للحوسبة السحابية رقم 112/2021 الذي يُبقي البيانات الحكومية في الكويت؛ قرار المركز الوطني للأمن السيبراني رقم 2/2026 بشأن الضوابط الوطنية للأمن السيبراني.',
-    "Source: The Sila platform as built: authorisation per action, the access log, signatures and the evidence ledger, post rule sign-off, the WCO dataset; Sila's AI scope; Law 20/2014; CITRA Regulation 26/2024 and Resolution 112/2021; NCSC Decision 2/2026.":
-        'المصدر: منصة صلة كما هي مبنية: الصلاحيات لكل إجراء، وسجل الاطلاع، والتوقيعات وسجل الأدلة، واعتماد قواعد المركز، ومجموعة بيانات منظمة الجمارك العالمية؛ نطاق الذكاء الاصطناعي في صلة؛ القانون رقم 20/2014؛ لائحة هيئة الاتصالات وتقنية المعلومات رقم 26/2024 وقرارها رقم 112/2021؛ قرار المركز الوطني للأمن السيبراني رقم 2/2026.',
+    "Source: The Sila platform as built: authorisation per action, the access log, signatures and the evidence ledger, the regulation watch, the WCO dataset; Sila's AI scope; Law 20/2014; CITRA Regulation 26/2024 and Resolution 112/2021; NCSC Decision 2/2026.":
+        'المصدر: منصة صلة كما هي مبنية: الصلاحيات لكل إجراء، وسجل الاطلاع، والتوقيعات وسجل الأدلة، ورصد التنظيمات، ومجموعة بيانات منظمة الجمارك العالمية؛ نطاق الذكاء الاصطناعي في صلة؛ القانون رقم 20/2014؛ لائحة هيئة الاتصالات وتقنية المعلومات رقم 26/2024 وقرارها رقم 112/2021؛ قرار المركز الوطني للأمن السيبراني رقم 2/2026.',
     'From one post to every import, with the gains measured':
         'من مركز واحد إلى كل الواردات، مع قياس المكاسب',
     'One post':
@@ -937,8 +937,8 @@ TEXT = {
         "ستُحفظ البيانات الحكومية في الكويت وحدها، لدى مزوّد مرخَّص من الهيئة العامة للاتصالات وتقنية المعلومات؛ ولا تحوي النسخة التجريبية الحالية أي بيانات حكومية.",
     "Law 20/2014 on electronic transactions; CITRA's cloud framework (Resolution 112), licensed or permitted providers for government data; NCSC Decision 1/2025, data classified and kept in Kuwait unless NCSC approves; NCSC Decision 2/2026, the national cybersecurity controls.":
         "القانون رقم 20/2014 في شأن المعاملات الإلكترونية؛ الإطار التنظيمي للحوسبة السحابية الصادر عن الهيئة العامة للاتصالات وتقنية المعلومات (القرار رقم 112)، مع مزوّدين مرخَّصين أو مصرَّح لهم للبيانات الحكومية؛ قرار المركز الوطني للأمن السيبراني رقم 1/2025، بتصنيف البيانات وحفظها في الكويت ما لم يوافق المركز؛ قرار المركز الوطني للأمن السيبراني رقم 2/2026، بالضوابط الوطنية للأمن السيبراني.",
-    "Source: The Sila platform as built: authorisation per action, the access log, signatures and the evidence ledger, post rule sign-off, the WCO dataset; Sila's AI scope; Law 20/2014; CITRA Resolution 112 (cloud computing framework); NCSC Decisions 1/2025 and 2/2026.":
-        "المصدر: منصة صلة كما هي مبنية: الصلاحية لكل إجراء، وسجل الاطلاع، والتواقيع وسجل الأدلة، واعتماد المركز للقواعد، ومجموعة بيانات منظمة الجمارك العالمية؛ نطاق الذكاء الاصطناعي في صلة؛ القانون رقم 20/2014؛ قرار الهيئة العامة للاتصالات وتقنية المعلومات رقم 112 (إطار الحوسبة السحابية)؛ قرارا المركز الوطني للأمن السيبراني رقم 1/2025 ورقم 2/2026.",
+    "Source: The Sila platform as built: authorisation per action, the access log, signatures and the evidence ledger, the regulation watch, the WCO dataset; Sila's AI scope; Law 20/2014; CITRA Resolution 112 (cloud computing framework); NCSC Decisions 1/2025 and 2/2026.":
+        "المصدر: منصة صلة كما هي مبنية: الصلاحية لكل إجراء، وسجل الاطلاع، والتواقيع وسجل الأدلة، ورصد التنظيمات، ومجموعة بيانات منظمة الجمارك العالمية؛ نطاق الذكاء الاصطناعي في صلة؛ القانون رقم 20/2014؛ قرار الهيئة العامة للاتصالات وتقنية المعلومات رقم 112 (إطار الحوسبة السحابية)؛ قرارا المركز الوطني للأمن السيبراني رقم 1/2025 ورقم 2/2026.",
 
     # 20 what Kuwait gains at each step
     "What Kuwait gains at each step, measured from the first post": "ما تكسبه الكويت في كل مرحلة، مقيسًا من المركز الأول",
@@ -954,6 +954,13 @@ TEXT = {
         "بدأت معلومات الشحنات المسبقة بالشحن البحري، وأصبحت إلزامية من أكتوبر 2021 بعد فترة تجريبية، ثم لحق بها الشحن الجوي بفترة تجريبية خاصة به.",
 
     "In batches, for a public chain": "على دفعات، في سلسلة كتل عامة",
+    # 23 Oct: the rules are the law's, the same at every post (no post signs or switches them)
+    "Kept to the law": "مواكبة للقانون",
+    "Sila follows the regulators' sources and updates each rule; every post applies the same rules.":
+        "تتابع صلة مصادر الجهات التنظيمية وتحدّث كل قاعدة؛ وتطبّق كل المراكز القواعد نفسها.",
+    "The same rules at every post": "القواعد نفسها في كل المراكز",
+    "No post signs or switches a rule; a change in the law reaches every post at once.":
+        "لا يعتمد أي مركز قاعدة ولا يوقفها؛ ويصل أي تغيير في القانون إلى كل المراكز في آنٍ واحد.",
     # close
     "sila.team.kw@gmail.com": "sila.team.kw@gmail.com",
 }

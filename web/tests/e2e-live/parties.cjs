@@ -28,16 +28,13 @@ async function parties(t) {
   await addPerson("Customs", "Noura Al-Mutairi", "noura.desk@customs.example", "Pre-arrival desk", "");
   const desk = await accept("noura.desk@customs.example", PW.desk, /\/customs\//);
   ok(/\/customs\//.test(desk.url()), "and an officer at the pre-arrival desk, for every post");
-  // the head signs the post's document rules: production starts with no post's rules signed
+  // the head sets the post's notice; the document rules are the law's, shown as they stand, the same at every post
   await head.goto(`${B}/customs/post/`); await head.waitForTimeout(1500);
-  ok(/Not signed\. All rules apply until you sign\./.test(await main(head)), "the post's document rules start unsigned");
-  await head.getByRole("button", { name: "Sign the rules for this post" }).click(); await head.waitForTimeout(400);
-  await signHere(head, PW.head, "Sign the rules");
-  const signed = await until(head, (st) => !!st.posts?.shuwaikh?.approved);
-  const rules = signed.posts?.shuwaikh?.approved;
-  await head.goto(`${B}/customs/post/`); await head.waitForTimeout(1500);
-  ok(signed.people?.[rules?.by]?.name?.en === "Saad Al-Azmi" && rules.rules.length > 10 && /Signed by Saad Al-Azmi/.test(await main(head)),
-    `the head signs the document rules for Shuwaikh Port (${signed.people?.[rules?.by]?.name?.en}, ${rules?.rules?.length} rules: ${(await main(head)).split("\n").filter((l) => /Signed|Not signed/.test(l)).join(" / ")})`);
+  await head.fill("#notice", "3"); await head.waitForTimeout(300);
+  const set = await until(head, (st) => st.posts?.shuwaikh?.notice === 3);
+  const page = await main(head);
+  ok(set.posts?.shuwaikh?.noticeBy && !/Sign the rules|Not signed/.test(page) && /the same at every post/.test(page) && (await head.locator('input[type="checkbox"]').count()) === 0,
+    "the head of Shuwaikh Port sets the post's notice (3 days); the document rules show as the law sets them, with nothing to sign or switch");
   // the head adds an officer at the post
   await head.goto(`${B}/customs/officers/`); await head.waitForTimeout(1500);
   await head.getByRole("button", { name: /Add an officer/ }).click(); await head.waitForTimeout(300);

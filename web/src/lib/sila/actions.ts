@@ -2,7 +2,7 @@ import { dateFormat, fmtDate, kwDay, kwDays } from "../format";
 import { CONTACT, HOME, isHome } from "./home";
 import { type Bi, lowerFirst, arDaysOf, arDocs, arDocsOf, arFiles, arFor, arN, enDays, noStop, owns, upperFirst } from "../i18n";
 import { againName, AGENT_NAME, agentRole, BILL_KINDS, CARRIAGE_TYPES, WAYBILLS, COUNTRY, DOC, billOn, docOn, FROM_ABROAD, hasAgent, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, readField, RULES, sellerCarries, TRANSPORT_ITEMS } from "./catalog";
-import { barredOrigin, addDays, canonRule, paperOf, addEvent, ruleNote, orderOf, kybNeed, containerList, creditDoc, isClosed, isDeclared, blComplete, blDraft, buildChecklist, exemptible, goodToAdd, itemFor, DAY, docOf, dueAt, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, fileParties, postRule, readDocument, recheck, repay, rerule, reterms, retariff, rulesAt, stage, standInLines, uid, creditBank, orderBill, postNotice } from "./engine";
+import { barredOrigin, addDays, canonRule, paperOf, addEvent, ruleNote, orderOf, kybNeed, containerList, creditDoc, isClosed, isDeclared, blComplete, blDraft, buildChecklist, exemptible, goodToAdd, itemFor, DAY, docOf, dueAt, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, fileParties, readDocument, recheck, repay, rerule, reterms, retariff, rulesAt, stage, standInLines, uid, creditBank, orderBill, postNotice } from "./engine";
 import { barredBy, codeName, goodsName, type KwLine, linesUnder, tariffLines, tariffReady } from "./tariff";
 import { filesUnder } from "./regulation/impact";
 import { placeCheck, placeOf } from "./places";
@@ -29,7 +29,7 @@ import { bankAtWork, bankRole, bankSpace, CUSTOMS, docsOn, inForce, needsDoc, re
 import type { MailKind } from "./mail";
 import { finalOutcome, MODES, SHORTS } from "./types";
 import { originalsOwed, originalsWhat, paperCerts } from "./originals";
-import type { AgencyPath, BankActKind, BankSet, BlForm, Disposal, DdCheck, DdKey, KybGiven, BlKind, ChecklistItem, Doc, DocFile, DocType, Ebl, EblElsewhere, EblStep, Goods, LedgerEvent, Org, KybCheck, KybKey, Line, Measure, Message, Mode, Notice, OtherPlatformParty, Outcome, Question, PaperFinding, Payment, Person, PostConfig, RegChange, Rule, SanctionMatch, Shipment, State, Verification, Ws, Collection, CollectionInstruction, Short, UnpaidInstruction } from "./types";
+import type { AgencyPath, BankActKind, BankSet, BlForm, Disposal, DdCheck, DdKey, KybGiven, BlKind, ChecklistItem, Doc, DocFile, DocType, Ebl, EblElsewhere, EblStep, Goods, LedgerEvent, Org, KybCheck, KybKey, Line, Measure, Message, Mode, Notice, OtherPlatformParty, Outcome, Question, PaperFinding, Payment, Person, RegChange, Rule, SanctionMatch, Shipment, State, Verification, Ws, Collection, CollectionInstruction, Short, UnpaidInstruction } from "./types";
 
 // Every change Sila makes, as a pure function of the state: `(st, actor, ...args)`. Each checks who may act (policy.ts)
 // and what has to happen first (procedure.ts) before it changes anything, and refuses with the reason when it can't
@@ -102,7 +102,7 @@ export function applyRules(st: State, s: Shipment, before: Rule[]) {
 function changingRules<T>(st: State, change: () => T): T {
   const was = JSON.parse(JSON.stringify({ rules: st.rules, posts: st.posts })) as Pick<State, "rules" | "posts">;
   const out = change();
-  for (const s of st.shipments) applyRules(st, s, rulesAt(was, s.post));
+  for (const s of st.shipments) applyRules(st, s, rulesAt(was));
   return out;
 }
 
@@ -633,7 +633,7 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
   // by sea or air, a forwarder in Kuwait issues the delivery order for its own bill at arrival; one abroad has an agent
   // here, whom its transport document names
   if (hasAgent(d.mode) && d.forwarder && isHome(st.orgs[d.forwarder]?.country)) s.agent = d.forwarder;
-  s.checklist = buildChecklist(s, rulesAt(st, s.post));
+  s.checklist = buildChecklist(s, rulesAt(st));
   paymentDates(st, s);
   if (s.asked) { s.asked = s.asked.filter((r) => s.checklist.some((i) => i.rule === r)); if (!s.asked.length) delete s.asked; }
   addEvent(s, now(), b("Shipment file opened; checklist built from Kuwait's document rules", "فُتح ملف الشحنة وبُنيت القائمة من قواعد المستندات"), nameOf(st, a));
@@ -4828,32 +4828,15 @@ export function setDigest(st: State, a: Actor, on: boolean, what: "arrivals" | "
   else p.digest = on || undefined;
 }
 
-/** The head of a post sets how much notice it asks for and which rules beyond the baseline apply there. */
-export function setPostConfig(st: State, a: Actor, post: string, c: { notice?: number; below?: number; off?: string[] }) {
+/**
+ * The head of a post sets its own way of working: how many days before arrival it asks a file to be sent. What a file
+ * needs isn't the post's (the documents are the law's, the same at every post; rulesAt).
+ */
+export function setPostConfig(st: State, a: Actor, post: string, c: { notice: number }) {
   const by = st.people[a.person];
-  need(isAdmin(by) && by.post === post, "not_head", "Only the head of that post changes its document rules", "لا يغيّر قواعد المركز إلا رئيسه");
-  const cur: PostConfig = st.posts[post] ?? { off: [] };
-  // the notice is the head's to set, or to clear (0)
-  const notice = c.notice === undefined ? { notice: cur.notice, noticeBy: cur.noticeBy } : c.notice ? { notice: c.notice, noticeBy: { at: now(), by: a.person } } : { notice: undefined, noticeBy: undefined };
-  // so is the level of value worth a close look (0 goes back to the published one)
-  need(c.below === undefined || c.below === 0 || (c.below >= 10 && c.below <= 90), "bad_level", "The level is between 10% and 90%", "النسبة بين 10% و90%");
-  const below = c.below === undefined ? { below: cur.below, belowBy: cur.belowBy } : c.below ? { below: c.below, belowBy: { at: now(), by: a.person } } : { below: undefined, belowBy: undefined };
-  changingRules(st, () => { st.posts[post] = { ...cur, ...notice, ...below, off: (c.off ?? cur.off).filter((id) => { const r = st.rules.find((x) => x.id === id); return !!r && postRule(r); }) }; });
-  if (!st.posts[post].noticeBy) { delete st.posts[post].notice; delete st.posts[post].noticeBy; }
-  if (!st.posts[post].belowBy) { delete st.posts[post].below; delete st.posts[post].belowBy; }
-}
-
-/** The head signs the post's document rules: the rules on at that moment are the ones that apply there, to the files running at the post too. */
-export function approvePostRules(st: State, a: Actor, post: string) {
-  const by = st.people[a.person];
-  need(isAdmin(by) && by.post === post, "not_head", "Only the head of that post changes its document rules", "لا يغيّر قواعد المركز إلا رئيسه");
-  const cur: PostConfig = st.posts[post] ?? { off: [] };
-  // the rules that apply at this post: active, not turned off, and for its mode of transport
-  const rules = st.rules.filter((r) => r.active && r.layer !== "payment" && !cur.off.includes(r.id) && (!r.when.modes || r.when.modes.includes(POSTS[post].mode))).map((r) => r.id);
-  // the files running at the post take what the signature changes (applyRules)
-  changingRules(st, () => { st.posts[post] = { ...cur, approved: { at: now(), by: a.person, rules } }; });
-  const notice = postNotice(st, post);
-  audit(st, a, "customs", b(`Approved the document rules for ${POSTS[post].name.en} (${rules.length} rules${notice ? `, ${enDays(notice)}' notice` : ""})`, `اعتمد قواعد المستندات ${arFor(POSTS[post].name.ar)} (${arN(rules.length, ["قاعدة واحدة", "قاعدتان", "قواعد", "قاعدة"])}${notice ? `، والإشعار قبل ${arDaysOf(notice)}` : ""})`), post);
+  need(isAdmin(by) && by.post === post, "not_head", "Only the head of that post sets its notice", "لا يحدّد الإشعار المسبق للمركز إلا رئيسه");
+  // the notice is the head's to set, or to clear (0); nothing else is kept on the post
+  st.posts[post] = c.notice ? { notice: c.notice, noticeBy: { at: now(), by: a.person } } : {};
 }
 
 export function markReviewed(st: State, a: Actor, shipId: string) {
@@ -5820,8 +5803,8 @@ const sameRule = (x: Omit<Rule, "active">, y: Omit<Rule, "active">) => canonRule
  * Sila's document rules as this release carries them (catalog `RULES`), into the rules every new file is built from: a
  * rule new to the release is added, a rule whose conditions or wording changed takes the release's, and a rule the
  * release no longer carries is turned off. Whether a rule is on stays Sila admin's to say, and the rules Sila admin
- * added stay as they are. Like any change to the rules, running files take it (applyRules), and a new rule waits at a
- * post whose head signed before it for the next signature. The server runs it on start (server/src/reference/rules.ts).
+ * added stay as they are. Like any change to the rules, running files take it (applyRules), at every post alike. The
+ * server runs it on start (server/src/reference/rules.ts).
  */
 export function publishRules(st: State, a: Actor) {
   const added: string[] = [], changed: string[] = [], retired: string[] = [];
@@ -5837,19 +5820,6 @@ export function publishRules(st: State, a: Actor) {
     }
     for (const r of st.rules) if (!shipped.has(r.id) && !r.id.startsWith("R-") && r.active) { r.active = false; retired.push(r.id); }
   });
-  // a new rule waits at a post whose head signed before it: the head hears they have rules to sign (a post with no head
-  // named yet has it on its desk)
-  const customs = Object.values(st.orgs).find((o) => o.kind === "customs");
-  for (const [p, c] of Object.entries(st.posts)) {
-    if (!customs || !c.approved || !POSTS[p]) continue;
-    const waiting = added.map((id) => st.rules.find((r) => r.id === id)!).filter((r) => r.active && postRule(r) && !c.off.includes(r.id) && (!r.when.modes || r.when.modes.includes(POSTS[p].mode)));
-    if (!waiting.length) continue;
-    const names = waiting.map((r) => r.label ?? DOC[r.type].name);
-    const heads = Object.values(st.people).filter((x) => x.org === customs.id && !x.left && isAdmin(x) && x.post === p);
-    for (const to of heads.length ? heads.map((h) => ({ post: p, person: h.id })) : [{ post: p }]) notify(st, "customs", customs.id, b(`${waiting.length} new document rule${waiting.length === 1 ? "" : "s"} to sign`, `${waiting.length === 1 ? "قاعدة مستندات جديدة" : `${waiting.length} قواعد مستندات جديدة`} للتوقيع`),
-      b(`Sila published ${names.map((n, i) => (i ? lowerFirst(n.en) : n.en)).join(", ")}. ${waiting.length === 1 ? "It applies" : "They apply"} at ${POSTS[p].name.en} once the post's rules are signed again.`,
-        `نشرت صلة ${names.map((n) => n.ar).join("، ")}. تنطبق في ${POSTS[p].name.ar} بعد توقيع قواعد المركز مجدداً.`), "/customs/post/", to);
-  }
   const parts = [[added, "added", "أُضيفت"], [changed, "updated", "حُدّثت"], [retired, "retired", "أُوقفت"]] as const;
   const said = parts.filter(([ids]) => ids.length);
   if (said.length) audit(st, a, "admin", b(`Sila's document rules published: ${said.map(([ids, en]) => `${en} ${ids.join(", ")}`).join("; ")}`,
@@ -5970,12 +5940,12 @@ export const noticesFor = (st: State, ws: Ws, org: string, person?: Person): Not
 /**
  * The acts signed, because they bind someone in law: a document sent into a file (its sender attests it), the broker's
  * appointment, the licensed broker's approval of the declaration, issuing, transferring and surrendering title (eBL),
- * presenting documents to a bank and the bank's decision on them (and its release of goods consigned to it), and a customs post's head approving the post's
- * document rules. Everything else is a plain act, kept in the file's history with who did it and when.
+ * presenting documents to a bank and the bank's decision on them (and its release of goods consigned to it). Everything
+ * else is a plain act, kept in the file's history with who did it and when.
  */
 export const SIGNED = [
   "submitDocument", "addDocument", "addPaper", "renewPaper", "appointBroker", "approveDeclaration", "issueBl", "endorseEbl", "transferEbl", "surrenderEbl", "eblToPaper", "answerSurrender",
-  "sendEblAway", "surrenderElsewhere", "askSurrender", "presentBankSet", "presentAsTheyAre", "recordBankAct", "releaseGoods", "approvePostRules", "giveKyb",
+  "sendEblAway", "surrenderElsewhere", "askSurrender", "presentBankSet", "presentAsTheyAre", "recordBankAct", "releaseGoods", "giveKyb",
   "answerAmendment", "answerWaiver", "declineCredit", "setCollectionTerms", "instructCollection", "declineAmendment", "sendAdvice",
   "sendCreditCancel", "answerCreditCancel", "recordCreditCancel",
 ] as const satisfies readonly (keyof typeof COMMANDS)[];
@@ -5988,7 +5958,7 @@ const RAW = {
   papersToAccounts, recheckFiles, retariffFiles, inviteClient, inviteBroker, changeEmail, setContact, setCustomsCode, setOwnEmail, acceptAppointment, declineAppointment, acceptShipment, declineShipment, claimAccount, registerCompany, addMember, addPersonAt, renamePersonAt, addOrg, setAccess, removeMember, joined, returnItem,
   prepareDeclaration, approveDeclaration, recordFiled, recordAfterFiling,
   makeBankSet, nameBank, sendOriginals, setCollectionTerms, instructCollection, declineAmendment, presentBankSet, presentAsTheyAre, recordBankAct, answerAmendment, answerWaiver, honourCollection, refuseCollection, declineCredit, recordSetPdf, recordPackagePdf, recordBrief, answerQuestion, replyQuestion, viewPack, setDigest, setPostConfig,
-  approvePostRules, markReviewed, askQuestion, askDocuments, passOn, askOptional, viewAgencyFile, markAgencyChecked, planAgency,
+  markReviewed, askQuestion, askDocuments, passOn, askOptional, viewAgencyFile, markAgencyChecked, planAgency,
   recordOutcome, addMeasure, liftMeasure, decideAlert, checkByHand, screened, diligenced, reviewFinding, changeAccount,
   decideVerification, resolveReview, suspendOrg, removeOrg, removePersonAt, editOrg, addRule, toggleRule, publishRules, remindDue, sendDigests, sendMessage, readMessages, markRead,
   regulationChanged, decideRegChange, publishBan, liftBan, setDistribution, giveKyb, kybCarried,

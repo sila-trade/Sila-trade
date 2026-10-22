@@ -6,7 +6,7 @@ import { agencyName, agencyRef, barredBy, dutyLine, goodsName, hasRate, type KwL
 import type { BlForm, BlKind, Check, ChecklistItem, Collection, Doc, DocType, Goods, ItemState, LedgerEvent, Line, Measure, Milestone, Payment, Request, Rule, Shipment, Stage, State } from "./types";
 import { lowerFirst, arDocs, noStop, owns, upperFirst } from "../i18n";
 import { dayStart, fmtDate, kwDay, kwDays } from "../format";
-import { BODY_BY_KGAC, type Cite, cite, citeText, goodsOfNumber, isFoodBy, numbersOf } from "./law";
+import { type Cite, cite, citeText, goodsOfNumber, isFoodBy, numbersOf } from "./law";
 import { agenciesNamed, type FileFacts, fileMeets, linesMeeting, readsLines } from "./regulation/trigger";
 import { REQUIREMENTS, type Requirement } from "./regulation/requirements";
 import { eblReady } from "./kyb";
@@ -145,22 +145,13 @@ export const partnersOf = (st: Pick<State, "shipments" | "orgs">, org: string) =
   new Set([...(st.orgs[org]?.partners ?? []), ...st.shipments.filter((s) => fileParties(s).includes(org)).flatMap(fileParties)].filter((x) => x !== org));
 
 /**
- * The rules that apply at a customs post: the post's head can turn off a rule beyond the baseline the law requires
- * everywhere, and a rule Sila added after the head's last approval waits for the next one.
+ * The rules that apply at a customs post: Sila's, every one, the same at every post. Each is written from the law and
+ * cites it (the documents a declaration needs are the law's and the Director General's, GCC Common Customs Law Art. 48,
+ * and the agencies' for the goods they release); no post signs or switches them.
  */
-export function rulesAt(st: Pick<State, "rules" | "posts">, post: string): Rule[] {
-  const c = st.posts?.[post];
-  if (!c) return st.rules;
-  return st.rules.filter((r) => !postRule(r) || (!c.off.includes(r.id) && (!c.approved || c.approved.rules.includes(r.id))));
+export function rulesAt(st: Pick<State, "rules">): Rule[] {
+  return st.rules;
 }
-
-/**
- * A rule a customs post's head may turn off or sign: not the baseline the law requires everywhere, not the payment's
- * documents or the insurance the terms put on the seller, which are the parties' contract rather than customs', and not another body's requirement (a health
- * certificate is PAFN's, a permit PAAF's, a conformity report PAI's): customs has no authority over those.
- */
-export const postRule = (r: Pick<Rule, "layer" | "when" | "type">) => r.layer !== "baseline" && r.layer !== "payment" && !(r.layer === "terms" && r.type === "INSCERT")
-  && ![...(r.when.agencies ?? []), ...(r.when.trigger ? agenciesNamed(r.when.trigger) : [])].some((n) => { const body = BODY_BY_KGAC[n]; return !!body && body !== "kgac" && body !== "other"; });
 
 /** The checklist for a new shipment: the baseline plus the mode, origin and goods layers (07 §5.2). */
 export function buildChecklist(s: Shipment, rules: Rule[] = RULES): ChecklistItem[] {
@@ -202,7 +193,7 @@ export const wanted = (r: Rule, s: Pick<Shipment, "asked" | "checklist" | "exemp
  * Agricultural Quarantine Law Art. 15(3)). The lifting is the body's decision; the file records it.
  */
 export function exemptible(st: Pick<State, "rules" | "posts">, s: Shipment, it: ChecklistItem): Requirement | undefined {
-  const r = it.rule ? rulesAt(st, s.post).find((x) => x.id === it.rule) : undefined;
+  const r = it.rule ? rulesAt(st).find((x) => x.id === it.rule) : undefined;
   const reqs = r ? askedHere(r, s) : [];
   return reqs.length && reqs.every((q) => q.waivable?.length) ? reqs[0] : undefined;
 }
@@ -210,7 +201,7 @@ export function exemptible(st: Pick<State, "rules" | "posts">, s: Shipment, it: 
 /** The optional documents that would help this file's goods through, not asked for yet: shown as good to add. */
 export function goodToAdd(st: Pick<State, "rules" | "posts">, s: Shipment): Rule[] {
   const kw = tariffLines(s.lines);
-  return rulesAt(st, s.post).filter((r) => r.optional && ruleApplies(r, s, kw) && !wanted(r, s));
+  return rulesAt(st).filter((r) => r.optional && ruleApplies(r, s, kw) && !wanted(r, s));
 }
 
 /** A checklist item for a rule; the agencies the tariff names for the goods name who grants it. */
@@ -272,7 +263,7 @@ export function nameGoods(st: Pick<State, "docs">, s: Shipment) {
  * opened before the change (an agency's release keeps the agencies it names; a sea waybill its own name).
  */
 export function nameItems(st: Pick<State, "rules" | "posts">, s: Shipment) {
-  const rules = rulesAt(st, s.post);
+  const rules = rulesAt(st);
   for (const it of s.checklist) {
     if (it.addedBy !== "rules" || it.type === "AGENCY" || it.type === "BL") continue;
     const r = rules.find((x) => x.id === it.rule);
@@ -280,7 +271,7 @@ export function nameItems(st: Pick<State, "rules" | "posts">, s: Shipment) {
   }
 }
 
-export function retariff(st: Pick<State, "docs" | "rules" | "posts">, s: Shipment, rules: Rule[] = rulesAt(st, s.post)) {
+export function retariff(st: Pick<State, "docs" | "rules" | "posts">, s: Shipment, rules: Rule[] = rulesAt(st)) {
   const out = { added: [] as ChecklistItem[], dropped: [] as ChecklistItem[] };
   if (isClosed(s)) return out;
   const inv = docOf(st, s, "INV");
@@ -318,11 +309,11 @@ export function retariff(st: Pick<State, "docs" | "rules" | "posts">, s: Shipmen
  * The documents the delivery terms call for (the freight invoice under E and F terms): added when the terms come to call
  * for one, and dropped while still unsent when they no longer do. Before the declaration only.
  */
-export function reterms(st: Pick<State, "rules" | "posts">, s: Shipment, rules: Rule[] = rulesAt(st, s.post)) {
+export function reterms(st: Pick<State, "rules" | "posts">, s: Shipment, rules: Rule[] = rulesAt(st)) {
   return relayer(s, "terms", rules);
 }
 /** The payment's rules again, once the importer changes how the goods are paid (the credit's or the collection's papers). */
-export const repay = (st: Pick<State, "rules" | "posts">, s: Shipment, rules: Rule[] = rulesAt(st, s.post)) => relayer(s, "payment", rules);
+export const repay = (st: Pick<State, "rules" | "posts">, s: Shipment, rules: Rule[] = rulesAt(st)) => relayer(s, "payment", rules);
 /** One layer of rules again: what now applies is added, what no longer does and nobody has started is dropped. */
 function relayer(s: Shipment, layer: "terms" | "payment", rules: Rule[]) {
   const out = { added: [] as ChecklistItem[], dropped: [] as ChecklistItem[] };
@@ -345,7 +336,7 @@ export const canonRule = (r: Omit<Rule, "active">) =>
  * declaration is approved; one they no longer ask for leaves while nothing was sent for it; one whose rule changed
  * takes its new name, owner and due while its document isn't in. `before` is the rules as the file's post had them.
  */
-export function rerule(st: Pick<State, "docs" | "rules" | "posts">, s: Shipment, before: Rule[], after: Rule[] = rulesAt(st, s.post)) {
+export function rerule(st: Pick<State, "docs" | "rules" | "posts">, s: Shipment, before: Rule[], after: Rule[] = rulesAt(st)) {
   const out = { added: [] as ChecklistItem[], dropped: [] as ChecklistItem[], changed: [] as { it: ChecklistItem; was: ChecklistItem }[] };
   if (isClosed(s)) return out;
   const kw = tariffLines(goodsLines(st, s));

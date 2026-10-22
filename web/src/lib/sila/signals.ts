@@ -8,7 +8,7 @@ import { hasRate } from "./tariff";
 import type { Line, Shipment, State } from "./types";
 import { openAlerts } from "./kyb";
 import { measuresFor, measureText, sidesFor } from "./agency";
-import { LOOK_CLOSELY, lineKg, valuationOf, valuationText, valueLevel } from "./valuation";
+import { LOOK_CLOSELY, lineKg, valuationOf, valuationText } from "./valuation";
 import { customsValue, valueUplift } from "./value";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
@@ -72,7 +72,7 @@ export function valueReview(st: State, s: Shipment) {
   const money = (x: number) => b(`${HOME.currency.code} ${n(x)}`, `${n(x)} ${HOME.currency.ar}`);
   const exported = exportGaps(st, s);
   const priced = new Set(exported?.under.map((g) => g.hs) ?? []);
-  const level = valueLevel(st, s.post);
+  const level = LOOK_CLOSELY;
   const lines = weighedLines(st, s).map((l: Line) => {
     const hs6 = l.hs.replace(/\D/g, "").slice(0, 6);
     const from = land(l.origin);
@@ -154,11 +154,11 @@ export function signalsOf(st: State, s: Shipment, now = clock()): Signal[] {
       : b("Because the supplier's registry record changed and nobody has cleared the change", "لأن سجل المورد التجاري تغيّر ولم يُراجع التغيير أحد");
     out.push({ key: `supplier-${a.id}`, level: "high", why, text: b(`${exp!.short.en}, the supplier: ${lowerFirst(a.text.en)}${sure.en}`, `${exp!.short.ar}، المورد: ${a.text.ar}${sure.ar}`) });
   }
-  // the invoice's values against Kuwait's imports of the same product from the same country, under the post's level: the
+  // the invoice's values against Kuwait's imports of the same product from the same country, under the one level: the
   // duty at stake (not for a product the export declaration already prices: that is the stronger evidence)
   const priced = new Set(exported?.under.map((g) => g.hs) ?? []);
-  const uplift = cifUplift(st, s), level = valueLevel(st, s.post), pct = Math.round(level * 100);
-  const whose = level === LOOK_CLOSELY && !st.posts?.[s.post]?.belowBy ? b("the level of the EU's published method", "وهو مستوى الطريقة المنشورة للاتحاد الأوروبي") : b("the level the post's head set", "وهو المستوى الذي حدّده رئيس المركز");
+  const uplift = cifUplift(st, s), level = LOOK_CLOSELY, pct = Math.round(level * 100);
+  const whose = b("the level of the EU's published method", "وهو مستوى الطريقة المنشورة للاتحاد الأوروبي");
   for (const l of uplift === undefined ? [] : weighedLines(st, s)) {
     if (priced.has(l.hs.replace(/\D/g, "").slice(0, 6))) continue;
     const v = valuationOf(l, { currency: invoiceCurrency(st, s), uplift }, st.benchmarks);
