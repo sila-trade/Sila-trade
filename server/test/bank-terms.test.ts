@@ -1,6 +1,10 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
-import { againstTerms, creditOf, examineBy, nextActs, presentBy, dueFrom } from "@core/bank";
+import { againstTerms, creditOf, examineBy, nextActs, presentBy, presentation, dueFrom } from "@core/bank";
+import { runChecks } from "@core/engine";
+import { sameCompany } from "@core/parties";
+import { planFor } from "@core/plan";
+import { viewFor } from "@core/view";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
@@ -25,6 +29,13 @@ const itemOf = (type: string) => file().checklist.find((i) => i.type === type)!;
 const credit = () => st.docs[itemOf("LC").doc!];
 
 beforeEach(() => { resetEnv(); st = seed(AT); });
+// what Sila tells a party to do on the file now, as its screens show it
+const words = { L: (x: { en: string }) => x.en, lang: "en" as const, tx: (en: string) => en };
+function planOf(org: string) {
+  const v = viewFor(st, org), s = v.shipments.find((x) => x.id === FILE)!, o = v.orgs[org], p = Object.values(v.people).find((x) => x.org === org)!;
+  const me = { ws: "trade", org: o, person: p, actor: { org, person: p.id }, admin: true, licensed: true, st: v } as unknown as Parameters<typeof planFor>[1];
+  return planFor(s, me, Date.parse(AT), words as never);
+}
 
 describe("a credit's own terms", () => {
   it("set the days to present within and the tolerance on its amount", () => {
@@ -44,6 +55,90 @@ describe("a credit's own terms", () => {
   });
 });
 
+describe("the insurance against the credit (UCP 600 Art. 28)", () => {
+  const row = (label: string) => againstTerms(st, file()).find((r) => r.label.en === label);
+  // the seller's certificate for 110 % of the invoice, in the credit's currency, dated the day after the bill
+  function insure(extra: Record<string, unknown> = {}) {
+    const inv = st.docs[itemOf("INV").doc!], bl = st.docs[itemOf("BL").doc!];
+    inv.currency = credit().currency;
+    const day = new Date(Date.parse(bl.date) + 86_400_000).toISOString().slice(0, 10);
+    COMMANDS.addDocument(st, seller, FILE, "INSCERT", { name: "ins.pdf", size: 900 }, { number: "MC-26-0415", date: day, currency: credit().currency, total: Math.ceil((inv.total ?? 0) * 1.1), ...extra });
+    return Object.values(st.docs).find((d) => d.type === "INSCERT" && d.shipment === FILE)!;
+  }
+
+  it("is dated by the shipment, or shows its cover effective by then (e)", () => {
+    setEnv({ now: () => Date.parse(AT) + 30 * 86_400_000 });
+    const ins = insure(), bl = st.docs[itemOf("BL").doc!];
+    expect(row("Insurance")).toMatchObject({ ok: false, docs: [ins.id] });
+    expect(row("Insurance")!.detail.en).toMatch(/^The insurance is dated .+, after the goods were shipped on .+, and shows no cover effective by then$/);
+    expect(row("Insurance")!.detail.ar).toMatch(/ولا يبيّن تغطية سارية/);
+    // Sila's own check says it too, and holds the presentation on it for the seller to decide
+    expect(runChecks(st, file()).find((c) => c.key === "credit")).toMatchObject({ state: "fail" });
+    // the cover effective from the day of shipment: it stands
+    ins.effective = bl.date.slice(0, 10);
+    expect(row("Insurance")).toMatchObject({ ok: true });
+    expect(row("Insurance")!.detail.en).toMatch(/^Insured for USD [0-9,]+; insurance dated after shipment, its cover effective from /);
+    // (effective only from the day after: no better)
+    ins.effective = new Date(Date.parse(bl.date) + 86_400_000).toISOString().slice(0, 10);
+    expect(row("Insurance")!.ok).toBe(false);
+    // dated on the day of shipment: no effective date needed
+    ins.date = bl.date; delete ins.effective;
+    expect(row("Insurance")!.ok).toBe(true);
+  });
+
+  it("covers the voyage from the country of loading to the country of discharge ((f)(iii))", () => {
+    setEnv({ now: () => Date.parse(AT) + 30 * 86_400_000 });
+    const bl = st.docs[itemOf("BL").doc!];
+    bl.polCode = "THLCH"; bl.podCode = "KWSWK";
+    const ins = insure({ effective: bl.date.slice(0, 10), polCode: "THLCH", podCode: "AEJEA" });
+    expect(row("Insurance")).toMatchObject({ ok: false });
+    expect(row("Insurance")!.detail.en).toBe("The insurance covers the voyage to the United Arab Emirates; the goods are discharged in Kuwait");
+    ins.podCode = "KWSWK"; ins.polCode = "CNNBO";
+    expect(row("Insurance")!.detail.en).toBe("The insurance covers the voyage from China; the goods are loaded in Thailand");
+    ins.polCode = "THBKK";
+    expect(row("Insurance")!.ok).toBe(true);
+    // without the places as codes on both, Sila says nothing of them: the bank reads them
+    delete bl.podCode; ins.podCode = "AEJEA";
+    expect(row("Insurance")!.ok).toBe(true);
+  });
+
+  it("holds the presentation on what it finds, as on any other term", () => {
+    setEnv({ now: () => Date.parse(AT) + 30 * 86_400_000 });
+    insure();
+    const held = presentation(st, file(), new Date(Date.parse(AT) + 30 * 86_400_000).toISOString())?.held ?? againstTerms(st, file()).filter((r) => r.ok === false);
+    expect(held.map((r) => r.label.en)).toContain("Insurance");
+  });
+
+  it("an invoice that names its buyer is made out to the applicant (Art. 18(a)(ii)), its legal form aside", () => {
+    const inv = st.docs[itemOf("INV").doc!], imp = st.orgs[file().importer];
+    delete inv.buyerName;
+    expect(row("Invoice made out to the applicant")).toBeUndefined();
+    inv.buyerName = `${imp.name.en.toUpperCase()} CO. W.L.L.`;
+    expect(row("Invoice made out to the applicant")).toMatchObject({ ok: true, docs: [inv.id] });
+    inv.buyerName = "Al Rawdah Foods Co.";
+    expect(row("Invoice made out to the applicant")).toMatchObject({ ok: false });
+    expect(row("Invoice made out to the applicant")!.detail.en).toBe(`The invoice is made out to Al Rawdah Foods Co., not the applicant ${imp.name.en}`);
+    expect(runChecks(st, file()).find((c) => c.key === "credit")?.detail.en).toMatch(/the invoice is made out to Al Rawdah Foods Co\., not the applicant/i);
+  });
+
+  it("reads a company's name as a bank does: case, punctuation and legal form aside, nothing else", () => {
+    const o = { name: { en: "Gulf Horizon Trading Company", ar: "شركة أفق الخليج التجارية" }, short: { en: "Gulf Horizon", ar: "أفق الخليج" } };
+    expect(["gulf horizon trading co. w.l.l.", "GULF HORIZON TRADING CO", "Gulf Horizon Trading Company K.S.C.C.", "Gulf Horizon"].map((x) => sameCompany(o, x))).toEqual([true, true, true, true]);
+    expect(["Gulf Horizon Logistics", "Horizon Trading", "", undefined].map((x) => sameCompany(o, x))).toEqual([false, false, false, false]);
+  });
+
+  it("an invoice that states a credit's number states this credit's (Art. 14(d))", () => {
+    const inv = st.docs[itemOf("INV").doc!];
+    delete inv.creditRef;
+    expect(row("Credit number on the invoice")).toBeUndefined();
+    inv.creditRef = "LC-2026-0999";
+    expect(row("Credit number on the invoice")).toMatchObject({ ok: false, docs: [inv.id, credit().id] });
+    expect(row("Credit number on the invoice")!.detail.en).toBe(`The invoice states credit LC-2026-0999; this credit is ${credit().number}`);
+    inv.creditRef = ` ${credit().number.toLowerCase()} `;
+    expect(row("Credit number on the invoice")!.ok).toBe(true);
+  });
+});
+
 describe("a presentation", () => {
   it("is checked as of the day it is presented, and presenting after the last day is on the file", () => {
     const set = COMMANDS.makeBankSet(st, seller, FILE, [itemOf("INV").doc!, itemOf("BL").doc!], { bank: "Siam Commercial Bank", ref: "" })!;
@@ -53,6 +148,8 @@ describe("a presentation", () => {
     const s = st.bankSets!.find((x) => x.id === set)!;
     expect(s.terms.find((r) => /days of shipment/.test(r.label.en))?.ok).toBe(false);
     expect(file().wentAhead?.some((w) => w.step === "bank:present" && w.open.some((x) => x.code === "presented_late"))).toBe(true);
+    // without every document the credit calls for: the seller's call too, Sila's pre-check on the file for the bank
+    expect(file().wentAhead?.some((w) => w.step === "bank:present" && w.open.some((x) => /^Documents called for: Not in this set/.test(x.reason.en)))).toBe(true);
   });
 
   it("of an eBL is held under a credit not subject to eUCP, and passes once it is (eUCP 2.1, field 40E)", () => {
@@ -113,5 +210,52 @@ describe("a collection against acceptance", () => {
     COMMANDS.recordBankAct(st, bank, FILE, set, "remitted", "QB-REM-1");
     expect(f.bankSettled).toBeDefined();
     expect(nextActs(f, s)).toEqual([]);
+  });
+});
+
+describe("a collection's documents not as its instruction lists them", () => {
+  it("are advised to the seller at once, presented as received, and those owed recorded as they come (URC 522 Art. 12(a))", () => {
+    const f = file();
+    f.payment = "cad"; f.collection = "dp";
+    // (the seed's certificate of origin waits on the seller's confirmation of a stamp read with low confidence)
+    COMMANDS.resolveReview(st, seller, "RV-0415-COO");
+    COMMANDS.answerCollection(st, bank, FILE, true, "QB-COL-2");
+    const inv = itemOf("INV").doc!, bl = itemOf("BL").doc!;
+    const id = COMMANDS.makeBankSet(st, seller, FILE, [inv, bl], { bank: "Siam Commercial Bank", ref: "" })!;
+    COMMANDS.presentBankSet(st, seller, FILE, id, "");
+    const set = () => st.bankSets!.find((x) => x.id === id)!;
+    // only documents of the set, and not all of them missing: then nothing reached the bank
+    expect(() => COMMANDS.receiveOriginals(st, bank, FILE, id, "QB-IN-2", [{ doc: "DOC-NONE", how: "missing" }])).toThrow(expect.objectContaining({ code: "bad_short" }));
+    expect(() => COMMANDS.receiveOriginals(st, bank, FILE, id, "QB-IN-2", [{ doc: inv, how: "missing" }, { doc: bl, how: "missing" }])).toThrow(expect.objectContaining({ code: "nothing_received" }));
+    COMMANDS.receiveOriginals(st, bank, FILE, id, "QB-IN-2", [{ doc: inv, how: "missing" }]);
+    expect(set().received?.ref).toBe("QB-IN-2");
+    expect(set().short?.docs).toEqual([{ doc: inv, how: "missing" }]);
+    // the seller hears it at once, and is asked to send what the bank lacks
+    expect(st.notices.some((n) => n.org === "siam" && /documents not as listed/.test(n.title.en) && /\(missing\)/.test(n.body.en))).toBe(true);
+    expect(planOf("siam").title).toBe("Send Qibla Bank what it lacks");
+    // the bank presents the documents as received, meanwhile
+    expect(nextActs(f, set())).toEqual(["presented"]);
+    // nothing to record before the seller sent it; then once
+    expect(() => COMMANDS.receiveOriginals(st, bank, FILE, id)).toThrow(expect.objectContaining({ code: "not_now" }));
+    COMMANDS.sendSetOriginals(st, seller, FILE, id, "DHL", "DHL-77");
+    expect(set().short?.sent).toMatchObject({ courier: "DHL", ref: "DHL-77" });
+    expect(() => COMMANDS.sendSetOriginals(st, seller, FILE, id, "DHL")).toThrow(expect.objectContaining({ code: "not_now" }));
+    // presenting comes first (URC 522 Art. 6: without delay); then the documents the seller sent
+    expect(planOf("qibla").title).toBe("Present the documents to Kuwait Auto Parts");
+    advise(bank, FILE, id, "QB-P-2");
+    expect(set().acts?.map((x) => x.kind)).toEqual(["presented"]);
+    // the importer's request says what didn't reach the bank as listed
+    expect(st.notices.some((n) => n.org === f.importer && /Not as .* instruction lists them: commercial invoice .*\(missing\)/i.test(n.body.en))).toBe(true);
+    expect(planOf("qibla").title).toBe("Record the documents you advised of received");
+    COMMANDS.receiveOriginals(st, bank, FILE, id, "QB-IN-3");
+    expect(set().short?.in?.ref).toBe("QB-IN-3");
+    expect(() => COMMANDS.receiveOriginals(st, bank, FILE, id)).toThrow(expect.objectContaining({ code: "not_now" }));
+  });
+
+  it("under a credit, are the bank's to raise when it examines the documents (UCP 600 Art. 14, 16)", () => {
+    const inv = itemOf("INV").doc!, bl = itemOf("BL").doc!;
+    const id = COMMANDS.makeBankSet(st, seller, FILE, [inv, bl], { bank: "Siam Commercial Bank", ref: "" })!;
+    COMMANDS.presentBankSet(st, seller, FILE, id, "");
+    expect(() => COMMANDS.receiveOriginals(st, bank, FILE, id, "QB-IN-4", [{ doc: inv, how: "missing" }])).toThrow(expect.objectContaining({ code: "not_collection" }));
   });
 });

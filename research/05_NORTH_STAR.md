@@ -58,7 +58,7 @@ Why it's easy to swallow:
 
 CargoX's customs functions (authority accounts that receive filings, the government-branded "Egypt Smart Trade" tenant, direct declarations into Abu Dhabi Customs, pre-load data to the UAE's national advance information centre, NAFEZA validating documents inside CargoX) all came with a government agreement (notes 04, 09). We can't wait for one, so stage 1 gives customs value with **no contract, no IT change and no cost**:
 
-1. **Scan to verify.** Every Sila-prepared document carries a QR code and fingerprint. Any officer scans it with a phone and sees whether it's genuine and unaltered, who signed (Mobile ID), when, and whether the issuer is verified.
+1. **Verify a document.** Every Sila-prepared document carries a reference and fingerprint (Sila prints no QR). Any officer enters it, or drops the file, on Sila's verify page and sees whether it's genuine and unaltered, who signed (Mobile ID), when, and whether the issuer is verified.
 2. **Check report inside the declaration.** The broker uploads a one-page Sila check summary with the documents (MicroClear already takes uploads): weights and packages, HS codes, values, sanctions. Officers see our checks without us touching their system.
 3. **Free customs accounts.** Officers look up any Sila-prepared shipment by declaration or B/L number and see the verified pack. Posts can opt in to heads-up notices of tomorrow's arrivals for shipments the trader agreed to share.
 4. **Monthly integrity brief** for KGAC's risk unit (aggregate, anonymised): discrepancy rates by lane and product, suspicious issuers, duplicate invoices, typical values by HS code.

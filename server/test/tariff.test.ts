@@ -2,12 +2,13 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Pool } from "pg";
 import { resetEnv } from "@core/env";
 import type { Shipment, Ws } from "@core/types";
-import { execute, type Caller } from "../src/core/execute";
+import { execute, systemCaller, type Caller } from "../src/core/execute";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 import { loadScenario } from "../src/core/fixtures";
 import { freshDb } from "./db";
 import { dbState } from "./state";
-import { goodsName, lineOf, linesUnder, namesOf, tariffLines } from "@core/tariff";
+import fs from "node:fs";
+import { goodsName, lineOf, linesUnder, namesOf, setTariff, tariffLines, type TariffData } from "@core/tariff";
 
 // The supplier's invoice decides the approvals: once its codes are all lines of Kuwait's tariff, the file gets the
 // releases they call for and loses the open ones they don't, the supplier's request follows, and the supplier hears of
@@ -103,6 +104,30 @@ describe("the supplier's invoice decides the approvals", () => {
     // and nobody is asked for it any more
     const dropped = before.checklist.filter((i) => ["COC", "KTIR"].includes(i.type)).map((i) => i.key);
     for (const r of st.requests.filter((x) => x.shipment === id)) expect(r.keys.filter((x) => dropped.includes(x))).toEqual([]);
+  });
+});
+
+describe("a new version of Kuwait's tariff", () => {
+  it("reaches the files not yet declared: what their lines no longer call for leaves them, once per version", async () => {
+    const IMP = seat("trade", "dhow", "p-saud");
+    const id = (await run(IMP, "createShipment", [{ mode: "land", country: "SA", locode: "SARUH", post: "nuwaiseeb", etd: day(2), eta: day(4), exporter: "najd", broker: "mirqab",
+      currency: "SAR", incoterm: "DAP", codes: ["080410290000"], share: false }])).result as string;
+    const phyto = (await fileOf(id)).checklist.find((i) => i.type === "PHYTO")!.key;
+    // the dates line no longer calls for any agency's release
+    const d = JSON.parse(fs.readFileSync(tariffPath(), "utf8")) as TariffData;
+    d.lines.find((l) => l[0] === "080410290000")![5] = [];
+    setTariff(d);
+    try {
+      const out = await execute(pool, systemCaller("system"), "retariffFiles", [], "retariff-files:test-v2");
+      expect(Number(out.result)).toBeGreaterThan(0);
+      const s = await fileOf(id);
+      expect(types(s)).not.toContain("PHYTO");
+      expect(s.events.map((e) => e.action.en)).toEqual(expect.arrayContaining([expect.stringMatching(/^No longer needed: Phytosanitary certificate/)]));
+      // the supplier is no longer asked for it
+      expect((await dbState(pool)).requests.filter((r) => r.shipment === id).flatMap((r) => r.keys)).not.toContain(phyto);
+      // and the same version again changes nothing
+      expect((await execute(pool, systemCaller("system"), "retariffFiles", [], "retariff-files:test-v2")).replay).toBeTruthy();
+    } finally { loadTariffFile(tariffPath()); }
   });
 });
 

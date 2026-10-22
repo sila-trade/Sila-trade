@@ -60,10 +60,11 @@ export function AppointButton({ me, broker, file, className }: { me: Me; broker:
   const { L } = useT();
   const tx = useTx();
   const [open, setOpen] = useState(false);
-  // whether files through this broker go to customs before arrival is the importer's choice, made before it signs
-  const [share, setShare] = useState(true);
   const o = me.st.orgs[broker];
   const files = file ? me.st.shipments.filter((s) => s.id === file) : waitingFor(me, broker);
+  // whether files through this broker go to customs before arrival is the importer's choice, made before it signs (ticked
+  // unless it said no on the file it signs for)
+  const [share, setShare] = useState(!(file && files[0]?.customs.declined));
   // a file on its way to customs already: nothing left to consent to
   const sent = !!file && !!files[0]?.customs.shared;
   return (

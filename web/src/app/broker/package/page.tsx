@@ -11,7 +11,7 @@ import { useTx } from "@/components/sila/bits";
 import { filingChecks, filingDocs, reportIdOf, SHEET_GROUPS, sheetDuty, sheetRows, tariffQty } from "@/lib/sila/filing";
 import { useTariff } from "@/components/sila/tariff-codes";
 import { Original } from "@/components/live/original";
-import { HashGlyph, Paper } from "@/components/sila/paper";
+import { Paper } from "@/components/sila/paper";
 import { btn, Card, cx, Empty } from "@/components/ui";
 import { HasOwnBack } from "@/components/shell";
 import { fmtDate, fmtNum, short } from "@/lib/format";
@@ -21,7 +21,7 @@ import { useMe } from "@/lib/sila/me";
 import { useFileById } from "@/lib/live/state";
 import { download } from "@/lib/live/api";
 import { LIVE } from "@/lib/mode";
-import { verifyHost } from "@/components/qr";
+import { verifyHost } from "@/components/verify-host";
 
 /** One printed page of the package: a white A4 sheet on screen, a page of its own on paper. */
 function Page({ children, className }: { children: React.ReactNode; className?: string }) {
@@ -103,10 +103,6 @@ function Inner() {
               <Logo lang={lang} size="sm" />
               <h2 className="mt-3 text-[21px] font-semibold">{tx("Check report", "تقرير الفحص")}</h2>
               <div className="ltr mt-1 font-mono text-[13px] text-muted">{reportId}</div>
-            </div>
-            <div className="shrink-0 text-center">
-              <HashGlyph value={reportId} className="size-20" />
-              <div className="mt-1.5 max-w-[9rem] text-[10.5px] leading-snug text-muted">{tx("Scan to see the documents behind this report", "امسح الرمز لرؤية المستندات خلف هذا التقرير")}</div>
             </div>
           </div>
           <dl className="mt-4 grid grid-cols-1 gap-x-8 gap-y-2 text-[12px] sm:grid-cols-2">

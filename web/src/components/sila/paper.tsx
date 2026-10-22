@@ -18,7 +18,7 @@ import { SignDrawer } from "../sign-drawer";
 import { useT } from "../i18n-provider";
 import { btn, cx, field, useFocusTrap } from "../ui";
 import { useTx } from "./bits";
-import { Qr, verifyHost, verifyUrl } from "../qr";
+import { verifyHost } from "../verify-host";
 import { OpenFile } from "../live/file";
 import { Original } from "../live/original";
 import { download } from "@/lib/live/api";
@@ -27,10 +27,6 @@ import { TermHelp } from "./explain";
 import { TitlePass } from "./title-pass";
 import { SurrenderAnswer } from "./surrender";
 
-/** The printed verification code: a QR leading to the public verify page for this fingerprint or reference. */
-export function HashGlyph({ value, className }: { value: string; className?: string }) {
-  return <Qr text={verifyUrl(value)} className={className} />;
-}
 
 function Seal({ text, initials }: { text: string; initials: string }) {
   const id = useId().replace(/[^a-zA-Z0-9]/g, "");
@@ -117,6 +113,9 @@ export function Paper({ doc, st }: { doc: Doc; st: State }) {
             ? <Box label={tx("Sum insured", "مبلغ التأمين")}>{doc.total !== undefined ? <span className="ltr">{doc.currency} {n(doc.total)}</span> : "—"}</Box>
             : doc.type === "MANDATE" ? <Box label={tx("For", "لـ")}>{doc.shipment ? tx(`Shipment ${doc.shipment}`, `الشحنة ${doc.shipment}`) : doc.validUntil ? tx(`Until ${fmtDate(doc.validUntil, "en")}`, `حتى ${fmtDate(doc.validUntil, "ar")}`) : "—"}</Box>
             : <Box label={tx("Valid until", "صالح حتى")}>{doc.validUntil ? fmtDate(doc.validUntil, lang) : tx("No expiry", "دون انتهاء")}</Box>}
+          {/* the voyage an insurance covers, and the day its cover takes effect, where it states them */}
+          {(doc.type === "INSCERT" || doc.type === "INSPOL") && (doc.pol || doc.pod) && <Box label={tx("Voyage", "الرحلة")}>{L(doc.pol ?? { en: "—", ar: "—" })} <span className="inline-block rtl:-scale-x-100">→</span> {L(doc.pod ?? { en: "—", ar: "—" })}</Box>}
+          {(doc.type === "INSCERT" || doc.type === "INSPOL") && doc.effective && <Box label={tx("Cover effective from", "سريان التغطية من")}>{fmtDate(doc.effective, lang)}</Box>}
         </>}
       </div>
 
@@ -194,7 +193,6 @@ export function Paper({ doc, st }: { doc: Doc; st: State }) {
             <div className="subhead">{tx(`Verify at ${verifyHost()}`, `تحقق عبر ${verifyHost()}`)}</div>
             <div className="ltr font-mono">{short(doc.fingerprint)}</div>
           </div>
-          <HashGlyph value={doc.fingerprint} className="size-[76px]" />
         </div>
       </div>
     </div>

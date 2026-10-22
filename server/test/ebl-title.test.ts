@@ -244,33 +244,27 @@ describe("the parties", () => {
     expect(PAPER_BASIS.KPALIC!.map((c) => `${c.law} ${c.art ?? ""}`)).toContain("kw-dl-28-1980 139");
   });
 
-  it("a bank gives its licence with its BIC (and LEI), a carrier its terms with its code, in the form their standards set", () => {
+  it("a bank keeps its licence with its BIC (and LEI), a carrier its terms with its code, in the form their standards set", () => {
     setEnv({ fabricate: false });
     const f = (n: string) => ({ name: `${n}.pdf`, size: 40_000, sha256: n.padEnd(64, "0").replace(/[^0-9a-f]/g, "a"), mime: "application/pdf" });
-    st.orgs.krung.verified = "pending";
-    COMMANDS.claimAccount(st, sb, "krung", "Nok Sirikul");
-    const v = () => st.verifications.find((x) => x.org === "krung" && x.state === "pending_review")!;
-    expect(v().evidence.map((e) => e.label.en)).toEqual(expect.arrayContaining(["Banking licence", "Authority to sign"]));
+    // a bank doesn't ask for its account from a link: Sila's team opens it (the bank here is on Sila, verified), and its
+    // people keep its papers
+    expect(() => COMMANDS.claimAccount(st, sb, "krung", "Nok Sirikul")).toThrow(expect.objectContaining({ code: "bank_by_contact" }));
     expect(() => COMMANDS.addPaper(st, sb, "BANKLIC", f("bl1"), { number: "BOT-0042" })).toThrow(/BIC/);
     expect(() => COMMANDS.addPaper(st, sb, "BANKLIC", f("bl1"), { number: "BOT-0042" }, { bic: "KRUNG" })).toThrow(/8 or 11/);
     expect(() => COMMANDS.addPaper(st, sb, "BANKLIC", f("bl1"), { number: "BOT-0042" }, { bic: "KRTHTHBK", lei: "5493001KJTIIGC8Y1R13" })).toThrow(/LEI/);
     COMMANDS.addPaper(st, sb, "BANKLIC", f("bl1"), { number: "BOT-0042" }, { bic: "krththbk", lei: "5493001KJTIIGC8Y1R12" });
     expect(st.orgs.krung.ids).toMatchObject({ bic: "KRTHTHBK", lei: "5493001KJTIIGC8Y1R12" });
-    expect(v().evidence.some((e) => e.label.en.startsWith("BIC") && e.note?.en.startsWith("KRTHTHBK"))).toBe(true);
-    expect(v().ready).toBeFalsy();
     // its authority to sign names who signs for it: on its links, its signer is one of them
-    expect(() => COMMANDS.addPaper(st, sb, "AUTH", f("au1"), { number: "BR-2026-11" })).toThrow(/authorises to sign/);
     expect(() => COMMANDS.addPaper(st, sb, "AUTH", f("au1"), { number: "BR-2026-11" }, { signatories: ["NS"] })).toThrow(/full name/);
     COMMANDS.addPaper(st, sb, "AUTH", f("au1"), { number: "BR-2026-11" }, { signatories: [" Nok  Sirikul", "Somchai Prasert", "Nok Sirikul"] });
     expect(st.orgs.krung.signatories).toEqual(["Nok Sirikul", "Somchai Prasert"]);
     expect(signatoriesOf(st.orgs.krung)).toEqual(["Nok Sirikul", "Somchai Prasert"]);
-    expect(v().evidence.some((e) => e.label.en === "Authorised to sign" && e.note?.en.startsWith("Nok Sirikul, Somchai Prasert"))).toBe(true);
     // the server takes the names with the paper (its command's arguments are checked before the command runs)
     expect(REGISTRY.addPaper!.args.safeParse(["AUTH", f("au2"), { number: "BR-2026-12" }, { signatories: ["Nok Sirikul"] }]).success).toBe(true);
     expect(REGISTRY.addPaper!.args.safeParse(["AUTH", f("au2"), { number: "BR-2026-12" }, { signatories: Array(31).fill("Nok Sirikul") }]).success).toBe(false);
-    // every paper given: the application is complete for Sila's reviewer, who decides it
-    expect(v().ready).toBeTruthy();
-    expect(st.orgs.krung.verified).toBe("pending");
+    // Sila's team verified the bank when it opened its account: what it keeps afterwards doesn't undo that
+    expect(st.orgs.krung.verified).toBe("verified");
     // a line's terms carry its carrier code
     const line = { org: "pearl", person: "p-pearl" };
     expect(() => COMMANDS.addPaper(st, line, "CARRIAGE", f("cg1"), { number: "PGL-TERMS-2026" }, { code: "P3" })).toThrow(/2 to 4 letters/);

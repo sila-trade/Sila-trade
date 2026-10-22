@@ -1,7 +1,8 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
 import { resetEnv, setEnv } from "@core/env";
-import { applicationComplete, leftFile } from "@core/policy";
+import { applicationComplete, claimsAccount, givesPapers, leftFile } from "@core/policy";
+import { papersFor } from "@core/catalog";
 import { handChecks, highOn } from "@core/review";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
@@ -17,14 +18,18 @@ let st: State;
 const pdf = (n: string) => ({ name: `${n}.pdf`, size: 1000, sha256: n.split("").map((c) => c.charCodeAt(0).toString(16)).join("").padEnd(64, "0").slice(0, 64) });
 const open = () => COMMANDS.createShipment(st, imp, { mode: "sea", country: "IN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CIF Shuwaikh",
   codes: ["100630000000"], share: false, broker: "mirqab", payment: "cad", collection: "dp", billKind: "swb" }) as string;
-/** a bank the importer names on a file, which then claims its account on its link: its application, to decide */
-const bankApplying = (email: string) => {
-  const id = open();
-  COMMANDS.nameBank(st, imp, id, { name: "Sila Test Bank", email, country: "KW" });
-  const bank = st.shipments.find((s) => s.id === id)!.bank!;
-  const person = Object.values(st.people).find((p) => p.org === bank)!.id;
-  COMMANDS.claimAccount(st, { org: bank, person }, bank, "Mona Al-Fadhli");
-  return { bank, person, v: () => st.verifications.find((x) => x.org === bank && !x.person && x.state === "pending_review")! };
+/** a Kuwaiti forwarder the importer adds, which then claims its account on its link: its application, to decide */
+const forwarderApplying = (email: string) => {
+  const org = COMMANDS.inviteOrg(st, imp, "Shuwaikh Freight Services", "KW", email, "forwarder") as string;
+  const person = Object.values(st.people).find((p) => p.org === org)!.id;
+  COMMANDS.claimAccount(st, { org, person }, org, "Mona Al-Fadhli");
+  return { org, person, v: () => st.verifications.find((x) => x.org === org && !x.person && x.state === "pending_review")! };
+};
+/** its company's papers: its registration, its authorised signatories and its chamber membership */
+const givePapers = (org: string, person: string, n: number) => {
+  COMMANDS.addPaper(st, { org, person }, "CR", pdf(`cr${n}`), { number: `CR-41${n}882`, validUntil: "2027-06-30T00:00:00.000Z" });
+  COMMANDS.addPaper(st, { org, person }, "SIG", pdf(`sig${n}`), { number: `SIG-2026-0${n}` }, { signatories: ["Mona Al-Fadhli"] });
+  COMMANDS.addPaper(st, { org, person }, "KCCI", pdf(`kcci${n}`), { number: `KCCI-7720${n}`, validUntil: "2027-03-31T00:00:00.000Z" });
 };
 
 beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
@@ -32,16 +37,15 @@ beforeEach(() => { resetEnv(); setEnv({ fabricate: false, sandbox: true, now: ()
 
 describe("verifying a company", () => {
   it("only once its application is complete, and each paper is checked with its issuer, with who and when", () => {
-    const { bank, person, v } = bankApplying("tester@example.com");
-    // nothing uploaded: a bank's licence and authority to sign are still to come
+    const { org, person, v } = forwarderApplying("tester@example.com");
+    // nothing uploaded: a Kuwaiti forwarder's registration, signatories and chamber membership are still to come
     expect(applicationComplete(st, v())).toBe(false);
     expect(() => COMMANDS.decideVerification(st, mariam, v().id, true, "")).toThrow(expect.objectContaining({ code: "incomplete" }));
-    COMMANDS.addPaper(st, { org: bank, person }, "BANKLIC", pdf("banklic"), { number: "CBK-BL-26-0031", validUntil: "2027-06-30T00:00:00.000Z" }, { bic: "SILTKWKW" });
-    COMMANDS.addPaper(st, { org: bank, person }, "AUTH", pdf("auth"), { number: "SILT-BR-2026-07" }, { signatories: ["Mona Al-Fadhli"] });
+    givePapers(org, person, 1);
     expect(applicationComplete(st, v())).toBe(true);
     // complete, but its papers aren't checked with their issuers yet
     const papers = handChecks(st, v());
-    expect(papers.map((c) => c.key)).toEqual(expect.arrayContaining(["Banking licence", "Authority to sign"]));
+    expect(papers.map((c) => c.key).sort()).toEqual(papersFor(st.orgs[org]).map((t) => t.toLowerCase()).sort());
     expect(papers.every((c) => !c.done)).toBe(true);
     expect(() => COMMANDS.decideVerification(st, mariam, v().id, true, "")).toThrow(expect.objectContaining({ code: "not_checked" }));
     // only Sila's staff check them
@@ -51,21 +55,48 @@ describe("verifying a company", () => {
     expect(st.audit.filter((x) => /with its issuer$/.test(x.what.en))).toHaveLength(papers.length);
     const id = v().id;
     COMMANDS.decideVerification(st, mariam, id, true, "");
-    expect(st.orgs[bank].verified).toBe("verified");
-    expect(() => COMMANDS.checkByHand(st, mariam, id, "BANKLIC")).toThrow(expect.objectContaining({ code: "not_sila" }));
+    expect(st.orgs[org].verified).toBe("verified");
+    expect(() => COMMANDS.checkByHand(st, mariam, id, "cr")).toThrow(expect.objectContaining({ code: "not_sila" }));
   });
 
   it("another company by the same name weighs high: verified only with the reviewer's reason", () => {
-    const first = bankApplying("tester@example.com");
-    const second = bankApplying("tester2@example.com");
-    expect(first.bank).not.toBe(second.bank);
+    const first = forwarderApplying("tester@example.com");
+    const second = forwarderApplying("tester2@example.com");
+    expect(first.org).not.toBe(second.org);
     expect(highOn(st, second.v())).toBeGreaterThan(0);
-    COMMANDS.addPaper(st, { org: second.bank, person: second.person }, "BANKLIC", pdf("banklic2"), { number: "CBK-BL-26-0032", validUntil: "2027-06-30T00:00:00.000Z" }, { bic: "SILTKWKX" });
-    COMMANDS.addPaper(st, { org: second.bank, person: second.person }, "AUTH", pdf("auth2"), { number: "SILT-BR-2026-08" }, { signatories: ["Mona Al-Fadhli"] });
+    givePapers(second.org, second.person, 2);
     for (const c of handChecks(st, second.v())) COMMANDS.checkByHand(st, mariam, second.v().id, c.key);
     expect(() => COMMANDS.decideVerification(st, mariam, second.v().id, true, "")).toThrow(expect.objectContaining({ code: "no_reason" }));
-    COMMANDS.decideVerification(st, mariam, second.v().id, true, "Two branches of the same bank, each licensed");
-    expect(st.orgs[second.bank].verified).toBe("verified");
+    COMMANDS.decideVerification(st, mariam, second.v().id, true, "Two offices of the same forwarder, each registered");
+    expect(st.orgs[second.org].verified).toBe("verified");
+  });
+});
+
+describe("a bank", () => {
+  it("doesn't ask for its account from its link: Sila's team opens it once the bank gets in touch, verified", () => {
+    const id = open();
+    COMMANDS.nameBank(st, imp, id, { name: "Sila Test Bank", email: "tester@example.com", country: "KW" });
+    const bank = st.shipments.find((s) => s.id === id)!.bank!;
+    const desk = Object.values(st.people).find((p) => p.org === bank)!.id;
+    expect(claimsAccount(st.orgs[bank])).toBe(false);
+    expect(() => COMMANDS.claimAccount(st, { org: bank, person: desk }, bank, "Mona Al-Fadhli")).toThrow(expect.objectContaining({ code: "bank_by_contact" }));
+    expect(st.orgs[bank]).toMatchObject({ member: false, verified: "unverified" });
+    expect(st.verifications.some((x) => x.org === bank)).toBe(false);
+    // only Sila's staff open it, by adding its first person
+    expect(() => COMMANDS.addPersonAt(st, imp, bank, { name: "Mona Al-Fadhli", email: "mona@example.com" })).toThrow(expect.objectContaining({ code: "not_sila" }));
+    COMMANDS.addPersonAt(st, mariam, bank, { name: "Mona Al-Fadhli", email: "mona@example.com", title: "Trade finance" });
+    expect(st.orgs[bank]).toMatchObject({ member: true, verified: "verified" });
+    expect(st.audit.some((x) => x.what.en === "Opened Sila Test Bank's account on Sila")).toBe(true);
+    // a bank gives no papers to be verified: Sila's team verified it
+    expect(givesPapers(st.orgs[bank])).toBe(false);
+  });
+
+  it("Sila adds one that got in touch: a licensed Kuwaiti bank by the Central Bank's name for it", () => {
+    expect(() => COMMANDS.addOrg(st, imp, { kind: "bank", name: { en: "Burgan Bank", ar: "" }, email: "tf@burgan.example", country: "KW" })).toThrow(expect.objectContaining({ code: "not_sila" }));
+    const id = COMMANDS.addOrg(st, mariam, { kind: "bank", name: { en: "burgan bank", ar: "" }, email: "tf@burgan.example", country: "KW" }) as string;
+    expect(st.orgs[id]).toMatchObject({ kind: "bank", name: { en: "Burgan Bank", ar: "بنك برقان" }, verified: "verified", member: false });
+    // the same e-mail is the same bank
+    expect(COMMANDS.addOrg(st, mariam, { kind: "bank", name: { en: "Burgan Bank", ar: "" }, email: "TF@burgan.example", country: "KW" })).toBe(id);
   });
 });
 

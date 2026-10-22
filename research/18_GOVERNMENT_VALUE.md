@@ -41,7 +41,7 @@ Value to customs is coverage × integration × depth. CargoX has the first two; 
 | **Decisions back** | ACID, load/do-not-load, ADC's 14 states | Typed by the broker | Declaration number, duty, lane and release back from KGAC |
 | **Source documents** | Exporter-signed, before departure | Exporter-signed when the exporter uses Sila; the rest uploaded by the importer or broker | Same, with exporter verification (KYB) required |
 | **Checks on content** | Invoice template validation; AI validation before filing (TradeSun, Egypt ACI), returned to the filer | Weights, packages, codes, arithmetic, consignee, reused invoices, senders, Kuwait's tariff (codes, duty, agencies, prohibitions, PAI) | Same, plus every declared value checked against the signed invoice automatically |
-| **Officer tools** | Three actions | Pre-arrival queue, signals, review, questions, look-up and QR verify, integrity brief, posts, officers, access log, rule sign-off | Same, fed by KGAC's own status |
+| **Officer tools** | Three actions | Pre-arrival queue, signals, review, questions, look-up and verify by number, integrity brief, posts, officers, access log, rule sign-off | Same, fed by KGAC's own status |
 | **Other agencies** | Parallel review by several agencies | Approvals tracked as checklist items (applied, inspection, certificate) | PAI, PAFN, PAAF read their own shipments |
 | **Across borders** | Corridors (Abu Dhabi ↔ Shanghai) | None | Stage 3 |
 | **Money for the state** | Fees on traders; undervaluation harder against a source invoice | None (free) | The valuation check is the money lever (§4) |

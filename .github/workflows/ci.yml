@@ -249,6 +249,7 @@ jobs:
           node tests/e2e-live/everyone-air.cjs | tee -a live.log
           node tests/e2e-live/everyone-road.cjs | tee -a live.log
           node tests/e2e-live/everyone-exceptions.cjs | tee -a live.log
+          node tests/e2e-live/everyone-meat.cjs | tee -a live.log
           node tests/e2e-live/crawl.cjs | tee -a live.log
           # each failing check as an annotation too (readable without the log)
           grep "^FAIL\|^ERROR" live.log | head -20 | sed "s/^/::error title=live e2e::/" || true

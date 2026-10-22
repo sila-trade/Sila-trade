@@ -41,7 +41,7 @@ function Inner() {
   const meId = me?.person.id;
   useEffect(() => { if (s && me) viewAgencyFile(me.actor, s.id); }, [s?.id, meId]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!me) return null;
-  if (!s) return waiting ? null : <Card><Empty icon="verify" title={tx("Not sent to you", "غير مرسل إليكم")} sub={tx("You see the files traders send before arrival whose goods you approve. A document's QR can still be verified on its own.", "تطّلعون على الملفات التي يرسلها التجار قبل الوصول وتخضع بضائعها لاعتمادكم. يمكن التحقق من رمز أي مستند منفرداً.")} /></Card>;
+  if (!s) return waiting ? null : <Card><Empty icon="verify" title={tx("Not sent to you", "غير مرسل إليكم")} sub={tx("You see the files traders send before arrival whose goods you approve. A document can still be verified on its own by its number.", "تطّلعون على الملفات التي يرسلها التجار قبل الوصول وتخضع بضائعها لاعتمادكم. يمكن التحقق من أي مستند منفرداً برقمه.")} /></Card>;
   const openQs = s.customs.questions.filter((q) => q.org === me.org.id && q.state === "open").length;
   const tabs: { value: Tab; label: React.ReactNode; count?: number; tone?: "warn" | "bad" | "mark" }[] = [
     { value: "review", label: tx("Review", "المراجعة") },

@@ -4,14 +4,14 @@ import { Fragment, useState } from "react";
 import { Check, Circle, FileStack, FileText, FileUp, Landmark, PackageCheck, Printer, Send } from "lucide-react";
 import { fmtDate, kwDay } from "@/lib/format";
 import { clock } from "@/lib/sila/env";
-import { actName, adviceTotal, awaitingOriginals, requestName, answersCall, bankCalls, DISPOSAL, dueFrom, examineBy, importerAsk, instructionWhat, maturityOf, bankOpen, nextActs, presentBy, tenorText, unpaidAdvice, unpaidInstruction } from "@/lib/sila/bank";
+import { actName, adviceTotal, awaitingOriginals, requestName, answersCall, bankCalls, DISPOSAL, dueFrom, examineBy, importerAsk, instructionWhat, maturityOf, bankOpen, nextActs, presentBy, SHORT, shortDue, shortList, shortOwed, tenorText, unpaidAdvice, unpaidInstruction } from "@/lib/sila/bank";
 import { docOn } from "@/lib/sila/catalog";
 import { collectingOf, docOf, isOpen, orderBill } from "@/lib/sila/engine";
 import { paperCerts } from "@/lib/sila/originals";
 import type { Me } from "@/lib/sila/me";
 import { unpaidEnded, canSendAdvice, canActOnSet, canAnswerAmendment, canAnswerCollection, canAnswerPresentation, canAnswerWaiver, canDeclineAmendment, canDeclineCredit, canInstructCollection, canPresentSet, canReleaseGoods, canSetCollectionTerms, canSendSetOriginals, canReceiveOriginals, eblActive } from "@/lib/sila/policy";
 import { sendAdvice, sendSetOriginals, receiveOriginals, answerAmendment, answerCollection, answerWaiver, declineAmendment, declineCredit, honourCollection, instructCollection, presentBankSet, recordBankAct, refuseCollection, releaseGoods, setCollectionTerms } from "@/lib/sila/store";
-import type { BankAct, BankActKind, BankSet, CollectionInstruction, Disposal, Doc, Shipment, UnpaidInstruction } from "@/lib/sila/types";
+import { SHORTS, type BankAct, type BankActKind, type BankSet, type CollectionInstruction, type Disposal, type Doc, type Shipment, type Short, type UnpaidInstruction } from "@/lib/sila/types";
 import { SignDrawer } from "../sign-drawer";
 import { useT } from "../i18n-provider";
 import { Badge, btn, Card, CardHeader, cx, field, label, Modal } from "../ui";
@@ -102,6 +102,16 @@ export function SetAtBank({ s, me, set }: { s: Shipment; me: Me; set: BankSet })
               <div className="text-[12.5px] text-muted">{L(st.orgs[set.to]?.short ?? { en: "", ar: "" })} · {fmtDate(set.received.at, lang, true)}{s.payment === "lc" && !set.acts?.length && examineBy(set) ? tx(` · examined by ${fmtDate(examineBy(set), "en")}`, ` · يُفحص بحلول ${fmtDate(examineBy(set), "ar")}`) : ""}</div>
             </div>
           </li>}
+          {set.short && <li className="flex items-start gap-3 px-5 py-3 text-[13px]">
+            <Landmark className="mt-0.5 size-4 shrink-0 text-faint" />
+            <div className="min-w-0 flex-1">
+              <div className="font-medium">{tx("Advised: not as the collection instruction lists them", "أُبلغ: ليست كما تذكرها تعليمات التحصيل")}</div>
+              <div className="text-[12.5px] text-muted">{L(st.orgs[set.to]?.short ?? { en: "", ar: "" })} · {fmtDate(set.short.at, lang, true)}</div>
+              <p className="mt-1 text-[12.5px] text-fg">{L(shortList(st, s, set))}</p>
+              {set.short.sent && <p className="mt-1 text-[12.5px] text-muted">{tx(`Sent by ${set.short.sent.courier}`, `أُرسلت عبر ${set.short.sent.courier}`)}{set.short.sent.ref ? <span className="ltr font-mono"> {set.short.sent.ref}</span> : null} · {fmtDate(set.short.sent.at, lang, true)}</p>}
+              {set.short.in && <p className="mt-1 text-[12.5px] text-muted">{tx("Received", "استُلمت")}{set.short.in.ref ? <span className="ltr font-mono"> {set.short.in.ref}</span> : null} · {fmtDate(set.short.in.at, lang, true)}</p>}
+            </div>
+          </li>}
           {(set.acts ?? []).map((x, i, all) => (<Fragment key={i}>
             <li className="flex items-start gap-3 px-5 py-3 text-[13px]">
               <Landmark className="mt-0.5 size-4 shrink-0 text-faint" />
@@ -152,10 +162,12 @@ export function SendOriginalsForm({ s, me, set }: { s: Shipment; me: Me; set: Ba
   const [courier, setCourier] = useState("");
   const [ref, setRef] = useState("");
   const bank = L(me.st.orgs[set.to ?? ""]?.short ?? { en: "", ar: "" }), by = s.payment === "lc" ? presentBy(me.st, s) : undefined;
+  // (what the collecting bank advised it lacks, URC 522 Art. 12(a))
+  const owed = shortOwed(set);
   return (
     <div id="set-originals" className="border-t border-line px-5 py-4">
-      <h3 className="text-[13.5px] font-semibold">{tx(`Send the originals to ${bank}`, `أرسل الأصول إلى ${bank}`)}</h3>
-      <p className="mt-0.5 text-[12.5px] text-muted">{s.payment === "lc" ? tx(`It examines the originals${by ? `; they must reach it by ${fmtDate(by, "en")}` : ""}.`, `يفحص الأصول${by ? `، ويجب أن تصله بحلول ${fmtDate(by, "ar")}` : ""}.`) : tx("It presents the originals to the importer.", "يقدّم الأصول إلى المستورد.")}</p>
+      <h3 className="text-[13.5px] font-semibold">{owed ? tx(`Send ${bank} what it lacks`, `أرسل إلى ${bank} ما ينقصه`) : tx(`Send the originals to ${bank}`, `أرسل الأصول إلى ${bank}`)}</h3>
+      <p className="mt-0.5 text-[12.5px] text-muted">{owed ? L(shortList(me.st, s, set)) : s.payment === "lc" ? tx(`It examines the originals${by ? `; they must reach it by ${fmtDate(by, "en")}` : ""}.`, `يفحص الأصول${by ? `، ويجب أن تصله بحلول ${fmtDate(by, "ar")}` : ""}.`) : tx("It presents the originals to the importer.", "يقدّم الأصول إلى المستورد.")}</p>
       <div className="mt-3 grid max-w-lg gap-3 sm:grid-cols-2">
         <div><label className={label} htmlFor={`oc-${set.id}`}>{tx("Courier", "شركة البريد")}</label><input id={`oc-${set.id}`} value={courier} maxLength={80} onChange={(e) => setCourier(e.target.value)} className={field} /></div>
         <div><label className={label} htmlFor={`ot-${set.id}`}>{tx("Tracking number", "رقم التتبع")}</label><input id={`ot-${set.id}`} value={ref} maxLength={80} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr")} /></div>
@@ -167,14 +179,34 @@ export function SendOriginalsForm({ s, me, set }: { s: Shipment; me: Me; set: Ba
 
 /** The importer's bank records the set's originals received, under its own reference; then it examines or presents them. */
 function ReceiveOriginalsForm({ s, me, set }: { s: Shipment; me: Me; set: BankSet }) {
+  const { L } = useT();
   const tx = useTx();
   const [ref, setRef] = useState("");
+  // a collecting bank checks the documents against the collection instruction's list, and names any missing or other
+  // than listed (URC 522 Art. 12(a)); the rest are received as listed
+  const [how, setHow] = useState<Record<string, Short | "">>({});
+  const later = shortDue(set), listing = s.payment === "cad" && !later;
+  const short = Object.entries(how).filter(([, v]) => !!v).map(([doc, v]) => ({ doc, how: v as Short }));
   return (
     <div className="border-t border-line px-5 py-4">
-      <h3 className="text-[13.5px] font-semibold">{tx("Record the originals received", "سجّلوا استلام الأصول")}</h3>
-      <p className="mt-0.5 text-[12.5px] text-muted">{s.payment === "lc" ? tx("You examine them within five banking days of receipt.", "وتفحصونها خلال خمسة أيام عمل مصرفية من استلامها.") : tx("Then present them to the importer.", "ثم قدّموها إلى المستورد.")}</p>
+      <h3 className="text-[13.5px] font-semibold">{later ? tx("Record the documents you advised of received", "سجّلوا استلام المستندات التي أبلغتم عنها") : tx("Record the originals received", "سجّلوا استلام الأصول")}</h3>
+      <p className="mt-0.5 text-[12.5px] text-muted">{later ? L(shortList(me.st, s, set, false)) : s.payment === "lc" ? tx("You examine them within five banking days of receipt.", "وتفحصونها خلال خمسة أيام عمل مصرفية من استلامها.") : tx("Then present them to the importer.", "ثم قدّموها إلى المستورد.")}</p>
+      {listing && <details className="mt-3 max-w-lg">
+        <summary className="cursor-pointer text-[12.5px] font-medium text-accent">{tx("Not all as the collection instruction lists them", "ليست كلها كما تذكرها تعليمات التحصيل")}</summary>
+        <ul className="mt-2 divide-y divide-line rounded-md border border-line">
+          {set.docs.map((id) => { const d = me.st.docs[id]; return d ? (
+            <li key={id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-[12.5px]">
+              <span className="min-w-0">{L(docOn(s, d.type))}{d.number ? <span className="ltr font-mono text-muted"> {d.number}</span> : null}</span>
+              <select aria-label={L(docOn(s, d.type))} value={how[id] ?? ""} onChange={(e) => setHow({ ...how, [id]: e.target.value as Short | "" })} className={cx(field, "w-auto py-1 text-[12.5px]")}>
+                <option value="">{tx("As listed", "كما في القائمة")}</option>
+                {SHORTS.map((k) => <option key={k} value={k}>{L(SHORT[k])}</option>)}
+              </select>
+            </li>) : null; })}
+        </ul>
+        <p className="mt-1.5 text-[12px] text-muted">{tx("The seller hears it at once; you present the documents as you received them.", "تُبلَّغ البائع فوراً، وتقدّمون المستندات كما وصلتكم.")}</p>
+      </details>}
       <div className="mt-3 max-w-sm"><label className={label} htmlFor={`or-${set.id}`}>{tx("Your reference (optional)", "مرجعكم (اختياري)")}</label><input id={`or-${set.id}`} value={ref} maxLength={80} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr")} /></div>
-      <button onClick={() => receiveOriginals(me.actor, s.id, set.id, ref.trim())} className={cx(btn.primary, "mt-3")}>{tx("Record them received", "سجّلوا الاستلام")}</button>
+      <button onClick={() => receiveOriginals(me.actor, s.id, set.id, ref.trim(), short)} className={cx(btn.primary, "mt-3")}>{short.length ? tx("Record them received and advise the seller", "سجّلوا الاستلام وأبلغوا البائع") : tx("Record them received", "سجّلوا الاستلام")}</button>
     </div>
   );
 }

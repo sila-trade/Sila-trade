@@ -33,7 +33,7 @@ Arabic voice. The English page gets the English cut of the same script.
 | pre-arrival-review | Customs | A shared file before arrival; what to look at first, the duty at stake, the signals; questions to the broker |
 | agency-pre-arrival | Agency | The agency's desk; a regulated file; the tests its goods call for; the plan; the decision recorded with the agency's reference |
 | integrity-monitoring | Customs head | The month's integrity brief for the post, its figures and the files behind them |
-| document-verification | Anyone | A document's QR scanned or its file dropped; the result; on the public chain |
+| document-verification | Anyone | A document's number entered or its file dropped; the result; on the public chain |
 
 The rules for every film are CLAUDE.md's: only what the product does that day; the decision always with its owner
 (customs, the agencies, banks and carriers decide in their own systems, and Sila only records it); the demo's own

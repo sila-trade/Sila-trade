@@ -5,7 +5,7 @@ A Kuwaiti trade-document and customs platform, modelled on a study of CargoX (`r
 ## Main goal (the north star — read `research/05_NORTH_STAR.md`)
 Become **Kuwait's consolidated trade and customs platform** by the ~2030 decision on the MicroClear customs contract: the national trade single window, with customs processing inside it or directly behind it. Grow inward from the edges nobody owns: **documents → data → flow → core**.
 
-1. **Documents:** shipment files with Kuwait's submission checklist, where importers, exporters, forwarders and brokers send their documents **through Sila** (never WhatsApp; e-mail only carries notifications and request links). Free for brokers, covering all modes and origins; brokers still file in MicroClear from Sila's declaration sheet. The platform is `research/07_PLATFORM.md`. Alongside it, **Sila for Customs**: free, zero-integration tools for officers (scan-to-verify QR, check report inside the declaration, shipment look-up, heads-up notices, monthly integrity brief).
+1. **Documents:** shipment files with Kuwait's submission checklist, where importers, exporters, forwarders and brokers send their documents **through Sila** (never WhatsApp; e-mail only carries notifications and request links). Free for brokers, covering all modes and origins; brokers still file in MicroClear from Sila's declaration sheet. The platform is `research/07_PLATFORM.md`. Alongside it, **Sila for Customs**: free, zero-integration tools for officers (document verification by number, check report inside the declaration, shipment look-up, heads-up notices, monthly integrity brief).
 2. **Data:** a customs pre-arrival screening and verification pilot. The decision stays in MicroClear.
 3. **Flow:** the port community system Kuwait lacks (delivery orders, release, gate appointments), eBL interoperability, banks, corridor plug-ins.
 4. **Core:** the national trade single window.
@@ -29,10 +29,15 @@ Every product, design and engineering decision should move us toward that goal. 
   work yourself.
 
 - **Test only what the change touches.** `scripts/check.sh` before a commit (typecheck, lint of changed files, the
-  server core tests: about a minute). Add `--db` only when server code or the database changed, and `--e2e "<suites>"`
-  only with the browser suites that exercise the screens changed. Never run every suite, and never chase a failure in a
-  suite the change doesn't reach: name it in the report and move on. One server lane alone: `node server/scripts/test.mjs
-  core|db`. Don't rerun what already passed on the same code.
+  server core tests with a fixed fifth of the generated walks and one walk per turn; every walk, and their checks on
+  every party's screen at every step, run at the release gate: about two minutes). Add `--db` only when server code or the database changed. Never run the old demo's browser suites
+  (`web/tests/e2e`, `--e2e`): the demo is retired; screens are checked by the live suites (`web/tests/e2e-live`) in CI.
+  Never run every suite, and never chase a failure in a suite the change doesn't reach: name it in the report and move
+  on. One server lane alone: `node server/scripts/test.mjs core|db`. Don't rerun what already passed on the same code.
+- **One release a day.** Changes collect as commits on a work-in-progress branch (pushed, which starts no CI), each with
+  only the tests it touches. `scripts/check.sh --full` (the walks' screen checks too) runs once on the batch, before it
+  merges into `sila-redesign` for one CI round and one deploy, with one note of what is in it. Only a problem on hosted
+  that blocks the owner ships at once.
 
 ## Repo map
 - `research/`: CargoX study (01–02), target architecture (03), roadmap (04), north star (05), customs product (06), platform structure and workflows (07), evidence notes; `22_FUNCTIONAL_SPEC.md` is the consolidated function list and the back end's starting point; `23_BUILD_PLAN.md` is the execution plan from shell to product (gates, decisions, steps), with progress in `docs/build/STATUS.md` once work starts.

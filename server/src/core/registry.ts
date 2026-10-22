@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { CommandName } from "@core/actions";
-import { AGENCY_PATHS, BANK_ACTS, COLLECTIONS, DISPOSALS, DOC_TYPES, GOODS_KINDS, LAYERS, MILESTONES, MODES, ORIGIN_GROUPS, OUTCOMES, PAYMENT_KINDS, RULE_OWNERS, WORKSPACES, type Ws } from "@core/types";
+import { AGENCY_PATHS, BANK_ACTS, COLLECTIONS, DISPOSALS, DOC_TYPES, GOODS_KINDS, LAYERS, MILESTONES, MODES, ORIGIN_GROUPS, OUTCOMES, PAYMENT_KINDS, RULE_OWNERS, SHORTS, WORKSPACES, type Ws } from "@core/types";
 import { DECLARED } from "./rows";
 import type { Need } from "./slice";
 import { OPERATOR } from "@core/gov";
@@ -45,7 +45,7 @@ const enteredFields = {
   legalised: z.boolean().optional(), holder: id.optional(), producer: id.optional(), producerName: text(200).optional(), verifyRef: text(80).optional(), produced: iso.optional(), body: text(120).optional(),
   inspectedAt: iso.optional(), ter: z.object({ number: text(80), tested: iso, cb: z.boolean().optional() }).strict().optional(), gcc: text(80).optional(), basis: z.enum(["ce", "lab", "mra"]).optional(),
   pol: text(120).optional(), pod: text(120).optional(), polCode: locode.optional(), podCode: locode.optional(),
-  latestShipment: iso.optional(), creditBy: iso.optional(), freeUntil: iso.optional(), calls: z.array(docType).max(40).optional(), creditRef: text(80).optional(), premium: money.optional(), cover: z.number().min(100).max(200).optional(), availableWith: text(120).optional(), rules: text(40).optional(), presentationDays: z.number().int().min(1).max(365).optional(), tolerance: z.number().min(0).max(50).optional(),
+  latestShipment: iso.optional(), creditBy: iso.optional(), freeUntil: iso.optional(), calls: z.array(docType).max(40).optional(), creditRef: text(80).optional(), buyerName: text(200).optional(), premium: money.optional(), effective: iso.optional(), cover: z.number().min(100).max(200).optional(), availableWith: text(120).optional(), rules: text(40).optional(), presentationDays: z.number().int().min(1).max(365).optional(), tolerance: z.number().min(0).max(50).optional(),
   amendment: text(40).optional(),
   marks: text(500).optional(),
   payBank: text(140).optional(), payBic: z.string().trim().toUpperCase().regex(/^[A-Z]{4}[A-Z]{2}[A-Z0-9]{2}([A-Z0-9]{3})?$/).optional().or(z.literal("")), payAccount: text(60).optional(),
@@ -186,7 +186,8 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   honourCollection: spec(t(id, id, iso.optional(), text(80).optional()), onFile, { ws: ["trade"] }),
   sendOriginals: spec(t(id, text(80).optional(), text(80).optional()), onFile, { link: true }),
   sendSetOriginals: spec(t(id, id, text(80), text(80).optional()), onFile, { link: true }),
-  receiveOriginals: spec(t(id, id, text(80).optional()), onFile, { link: true }),
+  // (a collection's documents found missing or other than listed, advised at once: URC 522 Art. 12(a))
+  receiveOriginals: spec(t(id, id, text(80).optional(), z.array(z.object({ doc: id, how: z.enum(SHORTS) }).strict()).max(60).optional()), onFile, { link: true }),
   setCollectionTerms: spec(t(id, z.object({ account: text(80), remitting: text(120).optional(), charges: z.enum(["drawee", "drawer"]), protest: z.boolean(), onUnpaid: z.enum(["hold", "return", "protest"]),
     tenor: z.object({ days: z.number().int().min(1).max(360), from: z.enum(["sight", "bl"]) }).strict().optional() }).strict()), onFile, { link: true }),
   instructCollection: spec(t(id, id, z.enum(["hold", "return", "protest", "amend", "deliver"]), text(1000).optional(),
@@ -215,7 +216,7 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   }).strict()), onFile, { link: true }),
   sendBlForCheck: spec(t(id), onFile, { link: true }),
   answerBl: spec(t(id, z.boolean(), text(1000).optional()), onFile, { link: true }),
-  issueBl: spec(t(id, z.enum(["ebl", "swb", "paper"]), z.boolean().optional(), z.union([id, newParty]).optional(), z.enum(["courier", "bank", "telex"]).optional()), (a) => ({ files: [a[0] as string], orgs: typeof a[3] === "string" ? [a[3] as string] : [], partyEmails: partyEmail(a[3], "carrier") }), { link: true }),
+  issueBl: spec(t(id, z.enum(["ebl", "swb", "paper"]), z.boolean().optional(), z.union([id, newParty]).optional()), (a) => ({ files: [a[0] as string], orgs: typeof a[3] === "string" ? [a[3] as string] : [], partyEmails: partyEmail(a[3], "carrier") }), { link: true }),
   endorseEbl: spec(t(id, id, z.boolean().optional()), onFile, { link: true }),
   // the next holder (a bank, the buyer) is loaded with the file: its verification and eBL terms are checked
   transferEbl: spec(t(id, id, id, text(80).optional(), text(1000).optional(), z.boolean().optional(), iso.optional()), (a) => ({ files: [a[0] as string], orgs: [a[2] as string] }), { link: true }),
@@ -231,7 +232,7 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   prepareDeclaration: spec(t(id), onFile, { ws: ["broker"] }),
   approveDeclaration: spec(t(id), onFile, { ws: ["broker"] }),
   recordFiled: spec(t(id, z.string().trim().min(3).max(40), file.optional()), onFile, { ws: ["broker"] }),
-  recordAfterFiling: spec(t(id, z.enum(["examination", "release"]), z.object({ result: z.enum(["matches", "differs"]).optional(), note: text(500).optional(), ref: z.string().trim().max(40).optional(), on: iso.optional() }).strict()), onFile, { ws: ["customs", "broker"] }),
+  recordAfterFiling: spec(t(id, z.enum(["examination", "release", "reexport", "destroy"]), z.object({ result: z.enum(["matches", "differs"]).optional(), note: text(500).optional(), ref: z.string().trim().max(40).optional(), on: iso.optional() }).strict()), onFile, { ws: ["customs", "broker"] }),
 
   // ---- customs
   viewPack: spec(t(id), onFile, { ws: ["customs"] }),
@@ -275,12 +276,15 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   // the files still being prepared that list the company papers as shipment documents, from before they were the account's
   papersToAccounts: spec(t(), () => ({ filesWhere: [{ where: `decl_state not in ${DECLARED} and not cancelled and data->'checklist' @> '[{"fromPapers": true}]'`, params: [] }] }), { system: true }),
   recheckFiles: spec(t(), () => ({ filesWhere: [{ where: "not cancelled and decl_state <> 'released'", params: [] }] }), { system: true }),
+  // a new version of Kuwait's tariff active: the files not yet declared take it (actions.ts retariffFiles)
+  retariffFiles: spec(t(), () => ({ filesWhere: [{ where: `not cancelled and decl_state not in ${DECLARED}`, params: [] }] }), { system: true }),
   changeEmail: spec(t(id, email), (a) => ({ orgs: [a[0] as string], mandatesOf: [a[0] as string], filesWhere: [{ where: "$1 = any(parties) and not cancelled", params: [a[0]] }] }), { ws: ["trade", "broker"] }),
   addMember: spec(t(z.object({ name: text(200), email, title: text(120).optional(), admin: z.boolean().optional(), licence: text(60).optional() }).strict()), () => ({})),
   addOrg: spec(t(z.union([
     z.object({ kind: z.literal("carrier"), name: z.object({ en: text(200), ar: text(200) }).strict(), email, country: z.string().length(2), city: text(120).optional(), modes: z.array(z.enum(MODES)).max(3).optional() }).strict(),
+    z.object({ kind: z.literal("bank"), name: z.object({ en: text(200), ar: text(200) }).strict(), email, country: z.string().length(2), city: text(120).optional() }).strict(),
     z.object({ kind: z.literal("agency"), body: text(40), email }).strict(),
-  ])), (a) => { const d = a[0] as { kind: string; email: string }; return d.kind === "carrier" ? { partyEmails: [{ email: d.email, kind: "carrier" as const }] } : {}; }, { ws: ["admin"] }),
+  ])), (a) => { const d = a[0] as { kind: string; email: string }; return d.kind === "carrier" || d.kind === "bank" ? { partyEmails: [{ email: d.email, kind: d.kind }] } : {}; }, { ws: ["admin"] }),
   addPersonAt: spec(t(id, z.object({ name: text(200), email, title: text(120).optional(), post: id.optional() }).strict()), (a) => ({ orgs: [a[0] as string] }), { ws: ["admin"] }),
   setAccess: spec(t(id, z.object({ admin: z.boolean().optional(), licence: text(60).nullable().optional() }).strict()), () => ({})),
   removeMember: spec(t(id), () => ({})),

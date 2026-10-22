@@ -1,9 +1,8 @@
 "use client";
-import Link from "next/link";
 import { kwDays } from "@/lib/format";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { QrCode, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import { AgencyRow, isOpenForAgency, releaseOf } from "@/components/sila/agency";
 import { useNow, useTx } from "@/components/sila/bits";
 import { ALL_POSTS, LocationPicker, useLocation } from "@/components/sila/customs";
@@ -13,7 +12,7 @@ import { cmpDate } from "@/lib/sila/engine";
 import { useMe } from "@/lib/sila/me";
 import type { Shipment } from "@/lib/sila/types";
 
-/** Look up any number, or go straight to the QR scanner. */
+/** Look up any number. */
 function QuickLookup() {
   const router = useRouter();
   const tx = useTx();
@@ -25,7 +24,7 @@ function QuickLookup() {
         <input value={q} onChange={(e) => setQ(e.target.value)} aria-label={tx("Look up a number", "ابحث برقم")} className={cx(field, "ps-9")}
           placeholder={tx("Look up a file, container, bill or certificate number", "ابحث برقم ملف أو حاوية أو بوليصة أو شهادة")} />
       </div>
-      <Link href="/agency/lookup/#scan" className={cx(btn.secondary, "shrink-0")}><QrCode className="size-4" />{tx("Scan", "مسح")}</Link>
+      <button disabled={!q.trim()} className={cx(btn.secondary, "shrink-0")}>{tx("Look up", "بحث")}</button>
     </form>
   );
 }

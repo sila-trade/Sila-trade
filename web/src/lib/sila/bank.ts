@@ -1,7 +1,7 @@
-import { type Bi, arDaysOf, enDays } from "../i18n";
+import { type Bi, arDaysOf, enDays, lowerFirst } from "../i18n";
 import { CARRIAGE_TYPES, DOC_GROUPS, docOn, ORIGINAL_CERTS, PAPER_TYPES } from "./catalog";
-import { addDays, bankDocsFor, collectingOf, creditBank, creditDoc, DAY, docOf, isDeclared } from "./engine";
-import type { Advice, BankActKind, BankSet, Disposal, Doc, DocType, Shipment, State } from "./types";
+import { addDays, bankDocsFor, collectingOf, creditBank, creditDoc, DAY, docOf, insuranceAgainst, insuranceDoc, isDeclared, madeOutTo } from "./engine";
+import type { Advice, BankActKind, BankSet, Disposal, Doc, DocType, Shipment, Short, State } from "./types";
 import { fmtDate, kwDay, kwDays } from "../format";
 import { nowIso } from "./env";
 import { PERIODS } from "./periods";
@@ -27,14 +27,16 @@ export type Credit = { doc: string; ref: string; amount?: number; currency: stri
   /** the days after shipment to present within: the credit's own, else UCP 600's 21 */
   presentationDays: number;
   /** the tolerance on the amount, in % either way */
-  tolerance: number };
+  tolerance: number;
+  /** the insurance cover it calls for, in % of the CIF or CIP value, where it says (else 110: UCP 600 Art. 28(f)(ii)) */
+  cover?: number };
 export function creditOf(st: Pick<State, "docs">, s: Shipment): Credit | undefined {
   if (s.payment !== "lc") return undefined;
   const d = creditDoc(st, s);
   if (!d) return undefined;
   return { doc: d.id, ref: d.number, amount: d.total, currency: d.currency?.trim().toUpperCase() || s.currency, latestShipment: d.latestShipment, expiry: d.validUntil,
     calls: d.calls?.length ? d.calls : undefined, bank: d.issuingBody, availableWith: d.availableWith, rules: d.rules?.trim() || undefined,
-    presentationDays: d.presentationDays ?? PERIODS.presentationDays, tolerance: d.tolerance ?? 0 };
+    presentationDays: d.presentationDays ?? PERIODS.presentationDays, tolerance: d.tolerance ?? 0, ...(d.cover ? { cover: d.cover } : {}) };
 }
 /** The most an invoice under the credit may be for: its amount, plus its tolerance (UCP 600 Art. 30 a). */
 export const creditCeiling = (k: Pick<Credit, "amount" | "tolerance">) => (k.amount === undefined ? undefined : k.amount * (1 + k.tolerance / 100));
@@ -234,7 +236,7 @@ export type TermRow = { label: Bi; ok: boolean | null; detail: Bi; docs: string[
   /** settled on the credit (an amendment: its amount, latest shipment date, expiry or presentation period), not by
    * correcting a document */
   credit?: true };
-export function againstTerms(st: Pick<State, "docs">, s: Shipment, set?: { docs: string[]; at: string }): TermRow[] {
+export function againstTerms(st: Pick<State, "docs"> & Partial<Pick<State, "orgs">>, s: Shipment, set?: { docs: string[]; at: string }): TermRow[] {
   const k = creditOf(st, s);
   if (!k && !set) return [];
   const fmt = (n: number) => n.toLocaleString("en-GB", { maximumFractionDigits: 2 });
@@ -281,6 +283,25 @@ export function againstTerms(st: Pick<State, "docs">, s: Shipment, set?: { docs:
     const days = kwDays(presented, tr.date), n = k.presentationDays;
     rows.push({ label: b(`Within ${enDays(n)} of shipment`, `خلال ${arDaysOf(n)} من الشحن`), ok: days <= n,
       detail: b(`${docOn(s, tr.type, "short").en} dated ${day(tr.date)}; ${enDays(days)} later`, `${docOn(s, tr.type, "short").ar} بتاريخ ${dayAr(tr.date)}؛ بعد ${arDaysOf(days)}`), docs: [tr.id], credit: true });
+  }
+  // a document that states a credit's number states this credit's (UCP 600 Art. 14(d))
+  const norm = (x: string) => x.replace(/[\s\-/]/g, "").toUpperCase();
+  if (lc && k && inv?.creditRef?.trim()) {
+    const same = norm(inv.creditRef) === norm(k.ref);
+    rows.push({ label: b("Credit number on the invoice", "رقم الاعتماد في الفاتورة"), ok: same,
+      detail: same ? b(`The invoice states ${k.ref}`, `تذكر الفاتورة ${k.ref}`) : b(`The invoice states credit ${inv.creditRef}; this credit is ${k.ref}`, `تذكر الفاتورة الاعتماد ${inv.creditRef}، وهذا الاعتماد ${k.ref}`), docs: [inv.id, k.doc] });
+  }
+  // the invoice made out to the applicant, where it names its buyer (UCP 600 Art. 18(a)(ii))
+  const buyer = lc && k ? madeOutTo(st, s, inv) : undefined;
+  if (buyer && inv) rows.push({ label: b("Invoice made out to the applicant", "الفاتورة باسم طالب فتح الاعتماد"), ok: buyer.ok, detail: b(buyer.m.en.charAt(0).toUpperCase() + buyer.m.en.slice(1), buyer.m.ar), docs: [inv.id] });
+  // the insurance against the credit: its currency, cover, date and voyage (UCP 600 Art. 28)
+  const ins = set ? set.docs.map((id) => st.docs[id]).find((d) => d?.type === "INSCERT" || d?.type === "INSPOL") : insuranceDoc(st, s);
+  if (lc && k && ins) {
+    const parts = insuranceAgainst(s, ins, inv, tr, { currency: k.currency, cover: k.cover }), bad = parts.filter((x) => !x.ok), said = bad.length ? bad : parts;
+    const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
+    rows.push({ label: b("Insurance", "التأمين"), ok: parts.length ? !bad.length : null,
+      detail: parts.length ? b(cap(said.map((x) => x.m.en).join("; ")), said.map((x) => x.m.ar).join("؛ "))
+        : !inv?.total ? b("Waiting for the invoice", "بانتظار الفاتورة") : b("The sum insured isn't given", "مبلغ التأمين غير مذكور"), docs: [ins.id] });
   }
   // the buyer must be the consignee (or notify party) on the transport document
   const consignee = s.checks.find((c) => c.key === "consignee");
@@ -333,6 +354,22 @@ export const DISPOSAL: Record<Disposal, Bi> = {
   returning: b("Returning the documents", "تعيد المستندات"),
   instructions: b("Acting on instructions received earlier from the presenter", "تتصرف وفق تعليمات سابقة من مقدّمها"),
 };
+/** What a collecting bank says of a document it didn't receive as the collection instruction lists it (URC 522 Art. 12(a)). */
+export const SHORT: Record<Short, Bi> = {
+  missing: b("Missing", "ناقص"),
+  other: b("Other than listed", "غير ما تذكره التعليمات"),
+};
+/** The documents the bank advised missing or other than listed, still to send it: while it holds the documents. */
+export const shortOwed = (set: Pick<BankSet, "short" | "acts" | "replacedBy" | "declined">) => !!set.short?.docs.length && !set.short.sent && !set.replacedBy && !set.declined
+  && !(set.acts ?? []).some((x) => x.kind === "released" || x.kind === "accepted" || x.kind === "returned" || x.kind === "delivered");
+/** Sent by the seller: for the bank to record received. */
+export const shortDue = (set: Pick<BankSet, "short">) => !!set.short?.sent && !set.short.in;
+/** The documents the bank advised of, each with what it said ("commercial invoice INV-1 (missing)"), or, once sent, as named. */
+export function shortList(st: Pick<State, "docs">, s: Shipment, set: Pick<BankSet, "short">, said = true): Bi {
+  const each = (set.short?.docs ?? []).map((x) => ({ d: st.docs[x.doc], how: SHORT[x.how] }));
+  return b(each.map(({ d, how }, i) => `${i ? lowerFirst(docOn(s, d?.type ?? "OTHER").en) : docOn(s, d?.type ?? "OTHER").en}${d?.number ? ` ${d.number}` : ""}${said ? ` (${lowerFirst(how.en)})` : ""}`).join(", "),
+    each.map(({ d, how }) => `${docOn(s, d?.type ?? "OTHER").ar}${d?.number ? ` ${d.number}` : ""}${said ? ` (${how.ar})` : ""}`).join("، "));
+}
 /**
  * What the importer is asked to answer on the documents its bank holds for it: under a collection, to pay (or accept the
  * draft) or say why not (URC 522 Art. 26); under a credit whose documents comply, to settle with its bank, which honoured
@@ -400,14 +437,6 @@ export function unpaidInstruction(set: Pick<BankSet, "acts" | "instruction">) {
   const advised = unpaidAdvice(set);
   return advised && set.instruction && set.instruction.at >= advised.at ? set.instruction : undefined;
 }
-/**
- * The bank's charges a collection asks of the importer with the documents, where the seller's instruction puts them
- * on it and it didn't waive them (URC 522 Art. 21): with the amount the bank gave when it presented them, if it did.
- */
-export function chargesAsked(s: Pick<Shipment, "collectionTerms">, set: { amended?: BankSet["amended"] }): Bi | undefined {
-  if (s.collectionTerms?.charges !== "drawee" || set.amended?.waiveCharges) return undefined;
-  return b("The bank's collection charges are yours", "ورسوم التحصيل لدى البنك عليكم");
-}
 /** An amount in the currency the documents ask it in: "USD 45,000". */
 export const inDue = (st: Pick<State, "docs">, set: Pick<BankSet, "docs">, n: number) => { const d = dueFrom(st, set); return `${d?.currency ? `${d.currency} ` : ""}${n.toLocaleString("en-GB", { maximumFractionDigits: 2 })}`; };
 /**
@@ -430,6 +459,8 @@ export const returnFreeFrom = (set: Pick<BankSet, "acts">) => { const a = unpaid
 export const actName = (s: Pick<Shipment, "payment" | "collection">, k: BankActKind, acts?: { kind: BankActKind }[]): Bi =>
   // honoured after a refusal: on the applicant's waiver, which the bank accepted (UCP 600 Art. 16 (b))
   k === "complying" && s.payment === "lc" && acts?.some((x) => x.kind === "discrepant") ? b("Honoured on the applicant's waiver", "سُدّدت بناءً على تنازل طالب الاعتماد")
+    // unpaid at maturity, what goes back is the accepted draft: the documents went to the drawee on its acceptance (URC 522 Art. 7)
+    : k === "returned" && acts?.some((x) => x.kind === "dishonoured") ? b("Accepted draft returned to the presenter", "أُعيدت الكمبيالة المقبولة إلى مقدّمها")
     : (s.payment === "cad" ? (s.collection === "da" ? BANK_ACT[k].da : undefined) ?? BANK_ACT[k].cad : BANK_ACT[k].lc) ?? BANK_ACT[k].name;
 
 /**

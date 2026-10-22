@@ -295,6 +295,8 @@ describe("payment and title, every combination", () => {
     // the bank releases, under its own reference: with an eBL by endorsing it to the importer
     const maturity = iso(now + 60 * DAY);
     if (byBank) {
+      // (against acceptance, a maturity before the day it is accepted is refused, on paper as by endorsing the eBL)
+      if (pay === "da") { const r = refused(() => form === "ebl" ? COMMANDS.transferEbl(st, actor("qibla"), id, ebl()!.id, "gulf", "QB-2", "", true, iso(now - 2 * DAY)) : COMMANDS.recordBankAct(st, actor("qibla"), id, live()[0].id, "accepted", "QB-2", "", [], { maturity: iso(now - 2 * DAY) }), "maturity_past"); if (r) fail("released", `a maturity before the acceptance: ${r}`); }
       if (form === "ebl") COMMANDS.transferEbl(st, actor("qibla"), id, ebl()!.id, "gulf", "QB-2", "", true, pay === "da" ? maturity : undefined);
       else COMMANDS.recordBankAct(st, actor("qibla"), id, live()[0].id, pay === "da" ? "accepted" : "released", "QB-2", "", [], pay === "da" ? { maturity } : {});
       if (file().bankHold && !file().bankHold!.released) fail("released", "the goods are still held");

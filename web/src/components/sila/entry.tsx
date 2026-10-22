@@ -17,6 +17,7 @@ import { useT } from "../i18n-provider";
 import { btn, cx, field, label } from "../ui";
 import { useTx } from "./bits";
 import { PortPicker } from "./place-picker";
+import { HOME } from "@/lib/sila/home";
 import { TermHelp } from "./explain";
 import { isFoodBy } from "@/lib/sila/law";
 
@@ -122,6 +123,7 @@ export function entryProblem(type: DocType, e: Entered, tx: (en: string, ar: str
   if (e.incoterm?.trim() && !incotermOf(e.incoterm).rule) return tx("Pick the Incoterm the document names.", "اختر شرط التسليم الوارد في المستند.");
   if (TRANSPORT.includes(type) && e.consignee === undefined) return tx("Pick the consignee the document names.", "اختر المرسل إليه المذكور في المستند.");
   if (TRANSPORT.includes(type) && e.pol?.trim() && !e.polCode) return tx("Pick the place it was loaded at from the list.", "اختر مكان الشحن من القائمة.");
+  if ((type === "INSCERT" || type === "INSPOL") && ((e.pol?.trim() && !e.polCode) || (e.pod?.trim() && !e.podCode))) return tx("Pick the places of the voyage from the list.", "اختر أماكن الرحلة من القائمة.");
   // a pro-forma states the seller's bank: the credit is advised to the seller, and paid, through it
   if (type === "PROFORMA" && (!e.payBank?.trim() || !e.payBic?.trim())) return seller
     ? tx("Enter your bank and its SWIFT code, as your pro-forma states them.", "أدخلوا بنككم ورمز السويفت كما تذكرهما فاتورتكم المبدئية.")
@@ -295,7 +297,7 @@ function Fields({ type, value, onChange, s, st, doubt, filled, by }: { type: Doc
     <div><label htmlFor={`e-${k}`} className={label}>{lab}</label>
       <input id={`e-${k}`} type="number" min={0} step="any" value={value[k] === undefined ? "" : String(value[k])} onChange={(e) => set({ [k]: e.target.value === "" ? undefined : Number(e.target.value) } as Partial<Entered>)} className={cx(field, "ltr", d(k))} /><Check k={k} /></div>
   );
-  const date = (k: "date" | "validUntil" | "produced" | "inspectedAt" | "latestShipment" | "creditBy" | "freeUntil", lab: string) => (
+  const date = (k: "date" | "validUntil" | "produced" | "inspectedAt" | "latestShipment" | "creditBy" | "freeUntil" | "effective", lab: string) => (
     <div><label htmlFor={`e-${k}`} className={label}>{lab}</label><input id={`e-${k}`} type="date" value={String(value[k] ?? "").slice(0, 10)} onChange={(e) => set({ [k]: e.target.value })} className={cx(field, "ltr", d(k))} /><Check k={k} /></div>
   );
   const covers = value.covers ?? {};
@@ -318,6 +320,8 @@ function Fields({ type, value, onChange, s, st, doubt, filled, by }: { type: Doc
         {/* the marks printed on the packages: the declaration's "marks and numbers" */}
         {PACKING.includes(type) && <div className="sm:col-span-2">{text("marks", tx("Shipping marks, as printed on the packages", "علامات الشحن كما هي مطبوعة على الطرود"), { ltr: true, placeholder: "AL-SANABEL / KUWAIT / 1-900" })}</div>}
         {type === "INV" && s?.payment === "lc" && text("creditRef", tx("Letter of credit number, as the invoice states it", "رقم الاعتماد المستندي كما تذكره الفاتورة"), { ltr: true })}
+        {/* under a credit the invoice is made out to the applicant (UCP 600 Art. 18(a)(ii)) */}
+        {type === "INV" && s?.payment === "lc" && text("buyerName", tx("Made out to, as the invoice names the buyer", "صادرة باسم، كما تذكر الفاتورة المشتري"))}
         {/* medical, health and cosmetic products: the Ministry of Health releases them on an invoice naming their maker */}
         {type === "INV" && !!s?.checklist.some((i) => i.rule === "G-RELREQ") && text("producerName", tx("Maker, as the invoice names it", "الشركة المصنعة كما تذكرها الفاتورة"))}
         {/* the seller's bank a pro-forma states: the credit is advised, and paid, through it (an invoice's, where it was read) */}
@@ -401,6 +405,14 @@ function Fields({ type, value, onChange, s, st, doubt, filled, by }: { type: Doc
           {text("issuingBody", type === "FREIGHT" ? tx("Issued by (the forwarder or carrier)", "الجهة المصدرة (وكيل الشحن أو الناقل)") : tx("Insurer", "شركة التأمين"))}
           {currency(tx("Currency", "العملة"))}
           {type === "FREIGHT" ? num("total", tx("Freight to Kuwait", "أجور الشحن حتى الكويت")) : <>{num("total", tx("Sum insured", "مبلغ التأمين"))}{num("premium", tx("Premium paid, if it states it", "قسط التأمين المدفوع، إن ذكره"))}</>}
+          {/* the voyage the insurance covers, and the day its cover takes effect where it states one (UCP 600 Art. 28(e), (f)(iii)) */}
+          {type !== "FREIGHT" && <>
+            <div><PortPicker id="e-pol" label={tx("Voyage from", "الرحلة من")} mode={carriedBy} from={s?.origin.from ?? s?.origin.country ?? ""}
+              code={value.polCode} name={value.pol} onChange={(p) => set({ pol: p?.name ?? "", polCode: p?.code })} onType={(q) => set({ pol: q, polCode: undefined })} /><Check k="pol" /></div>
+            <div><PortPicker id="e-pod" label={tx("Voyage to", "الرحلة إلى")} mode={carriedBy} from={HOME.country}
+              code={value.podCode} name={value.pod} onChange={(p) => set({ pod: p?.name ?? "", podCode: p?.code })} onType={(q) => set({ pod: q, podCode: undefined })} /><Check k="pod" /></div>
+            {date("effective", tx("Cover effective from, if it states a date", "سريان التغطية من، إن ذكر تاريخاً"))}
+          </>}
         </>}
         {type === "SETTLE" && <>
           {currency(tx("Currency", "العملة"))}

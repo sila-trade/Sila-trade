@@ -111,3 +111,32 @@ describe("e-mails for people working in Sila", () => {
     expect(sent.every((m) => !!m.token && !m.person && ["documents_asked", "reminder", "request"].includes(m.kind ?? ""))).toBe(true);
   });
 });
+
+describe("the day's e-mail", () => {
+  // what is new for a company in its workspace: unread notices not e-mailed when they happened
+  const news = (org: string, n: number) => { for (let i = 0; i < n; i++) st.notices.unshift({ id: `N-T${i}`, ws: "trade", org, at: AT, title: { en: `Update ${i + 1}`, ar: `تحديث ${i + 1}` }, body: { en: "On a file", ar: "على ملف" }, href: "/trade/", read: false }); };
+  const day = () => { const n = st.mails.length; COMMANDS.sendDigests(st, { org: "sila", person: "p-mariam" }); return fresh(n).filter((m) => m.kind === "digest" && m.to === "gulf"); };
+  it("lists twelve things and counts the rest, once; someone who turned it off gets none until they turn it on", () => {
+    for (const n of st.notices.filter((x) => x.org === "gulf")) n.read = true;
+    news("gulf", 15);
+    const people = Object.values(st.people).filter((p) => p.org === "gulf" && !p.left && p.email);
+    const first = day();
+    expect(first.map((m) => m.person).sort()).toEqual(people.map((p) => p.id).sort());
+    for (const m of first) {
+      expect(m.lines).toHaveLength(13);
+      expect(m.lines!.at(-1)).toEqual({ en: "and 3 more", ar: "و3 أخرى" });
+      expect(m.subject.en).toBe("What's new for you on Sila (13)");
+    }
+    // nothing new since: no e-mail
+    expect(day()).toEqual([]);
+    // turned off by one person: the others still get theirs; turned on again, theirs comes too
+    COMMANDS.setDigest(st, imp, false, "daily");
+    st.notices.unshift({ id: "N-T99", ws: "trade", org: "gulf", at: new Date(Date.parse(AT) + 1000).toISOString(), title: { en: "Later", ar: "لاحقاً" }, body: { en: "On a file", ar: "على ملف" }, href: "/trade/", read: false });
+    expect(day().map((m) => m.person)).not.toContain(imp.person);
+    COMMANDS.setDigest(st, imp, true, "daily");
+    expect(st.people[imp.person].daily).toBeUndefined();
+    // and only one's own setting changes: another company's person isn't touched
+    COMMANDS.setDigest(st, { org: "gulf", person: "p-khalid" }, false, "daily");
+    expect(st.people["p-khalid"].daily).not.toBe(false);
+  });
+});

@@ -10,7 +10,6 @@ import { ArrowLeft, Check, CircleCheck, CircleX, Copy, FileCheck2, FileDown, Fil
 import { btn, Card, CardHeader, cx, Empty, field } from "@/components/ui";
 import { HasOwnBack } from "@/components/shell";
 import { OrgLine, RouteLine, useTx } from "@/components/sila/bits";
-import { HashGlyph } from "@/components/sila/paper";
 import { StepList } from "@/components/sila/steps";
 import { AfterFiling } from "@/components/sila/after-filing";
 import { dutySaid, filingDocs, govChecks, reportIdOf, SHEET_GROUPS, sheetRows, tariffQty } from "@/lib/sila/filing";
@@ -226,9 +225,9 @@ function Inner() {
 
         <div className="space-y-6 xl:col-start-2 xl:row-start-2">
           <Card>
-            <CardHeader title={<span className="inline-flex items-center gap-1">{tx("Filing package", "ملف التقديم")}<TermHelp term="filingPackage" /></span>} sub={tx(`One PDF to attach in MicroClear: the check report, the values and the ${attached.length} signed documents. Officers scan the QR to see the documents.`, `ملف PDF واحد يُرفق في مايكروكلير: تقرير الفحص والقيم والمستندات الموقّعة (${attached.length}). يمسح الموظفون الرمز لرؤية المستندات.`)} />
+            <CardHeader title={<span className="inline-flex items-center gap-1">{tx("Filing package", "ملف التقديم")}<TermHelp term="filingPackage" /></span>} sub={tx(`One PDF to attach in MicroClear: the check report, the values and the ${attached.length} signed documents.`, `ملف PDF واحد يُرفق في مايكروكلير: تقرير الفحص والقيم والمستندات الموقّعة (${attached.length}).`)} />
             <div className="flex items-start gap-4 px-5 py-4">
-              <div className="shrink-0 text-center"><HashGlyph value={reportId} className="size-24" /><div className="ltr mt-1 font-mono text-[11px] text-muted">{reportId}</div></div>
+              <div className="ltr shrink-0 font-mono text-[11px] text-muted">{reportId}</div>
               <ul className="space-y-1.5 text-[12px]">
                 {govChecks(s).map((c) => <li key={c.key} className="flex items-center gap-1.5">{c.state === "pass" ? <CircleCheck className="size-3.5 shrink-0 text-ok" /> : c.state === "fail" ? <CircleX className="size-3.5 shrink-0 text-bad" /> : <ShieldAlert className="size-3.5 shrink-0 text-warn" />}<span className={c.state === "fail" ? "text-bad" : "text-fg"}>{L(c.label)}</span></li>)}
               </ul>

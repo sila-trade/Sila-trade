@@ -48,7 +48,7 @@ import { owns, termsIn, tidy } from "@/lib/i18n";
 import { DocHelp } from "@/components/sila/explain";
 import { NextStep } from "@/components/sila/next-step";
 import { CreditCancel } from "@/components/sila/credit-cancel";
-import { isHome } from "@/lib/sila/home";
+import { CONTACT, isHome } from "@/lib/sila/home";
 
 /**
  * What a party is asked for on one file, and everything it does there: a supplier, a forwarder, a shipping agent or a
@@ -448,6 +448,9 @@ function OrderAnswer({ s, me }: { s: Shipment; me: Me }) {
   );
 }
 
+/** Sila's own address, to write to. */
+const ContactLink = () => <a href={`mailto:${CONTACT}`} className="ltr inline-block font-medium text-accent-text hover:text-navy-800">{CONTACT}</a>;
+
 /** Asking for the account: Sila e-mails the company's contact the link that sets the password (routes/auth.ts, claim). */
 function useClaim(org: Org, token: string) {
   const tx = useTx();
@@ -479,12 +482,17 @@ function AccountLine({ org, token }: { org: Org; token: string }) {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const { claimed, problem, claim } = useClaim(org, token);
+  // a bank's account is opened by Sila's team
+  if (org.kind === "bank") return (
+    <div className="text-[13px]"><span className="font-medium">{tx("Work from an account", "اعملوا من حساب")}</span>
+      <span className="block text-[12.5px] text-muted">{tx("Sila's team opens a bank's account. Get in touch: ", "يفتح فريق صلة حسابات البنوك. تواصلوا معنا: ")}<ContactLink /></span></div>
+  );
   if (claimed) return <Claimed org={org} />;
   return (
     <div className="text-[13px]">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <span className="min-w-0"><span className="font-medium">{tx("Work from an account (optional)", "اعملوا من حساب (اختياري)")}</span>
-          <span className="block text-[12.5px] text-muted">{org.kind === "bank" ? tx("Every file you're named on, in one place.", "كل ملف سُمّيتم فيه في مكان واحد.") : tx("Every file you're named on, in one place, instead of a link for each.", "كل ملف سُمّيتم فيه في مكان واحد، بدل رابط لكل منها.")}</span></span>
+          <span className="block text-[12.5px] text-muted">{tx("Every file you're named on, in one place, instead of a link for each.", "كل ملف سُمّيتم فيه في مكان واحد، بدل رابط لكل منها.")}</span></span>
         {!open && <button onClick={() => setOpen(true)} className={cx(btn.secondary, "shrink-0 px-3 py-1.5 text-[12.5px]")}>{tx("Create my account", "أنشئ حسابي")}</button>}
       </div>
       {open && <div className="mt-3 flex flex-wrap items-end gap-3">
@@ -505,6 +513,13 @@ function AccountCard({ org, token }: { org: Org; token: string }) {
   const tx = useTx();
   const [name, setName] = useState("");
   const { claimed, problem, claim } = useClaim(org, token);
+  // a bank's account is opened by Sila's team, once the bank gets in touch
+  if (org.kind === "bank") return (
+    <Card id="register" className="mt-6 border-sea-300 p-6">
+      <h2 className="text-[15px] font-semibold">{tx("An account for the electronic bill of lading", "حساب لبوليصة الشحن الإلكترونية")}</h2>
+      <p className="mt-1 text-[12.5px] text-muted">{tx("This shipment's bill of lading is electronic (an eBL): it is held and passed only between companies with an account on Sila. Sila's team opens a bank's account: get in touch at ", "بوليصة شحن هذه الشحنة إلكترونية: لا تُحاز ولا تنتقل إلا بين شركات لها حساب في صلة. يفتح فريق صلة حسابات البنوك: تواصلوا معنا على ")}<ContactLink />{tx(". Send your documents here meanwhile.", ". وأرسلوا مستنداتكم هنا في الأثناء.")}</p>
+    </Card>
+  );
   return (
     <Card id="register" className="mt-6 border-sea-300 p-6">
       {claimed ? <Claimed org={org} /> : (

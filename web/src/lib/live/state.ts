@@ -141,6 +141,7 @@ const SAID: Record<string, Bi> = {
   not_from_a_link: { en: "This step is taken signed in to Sila, not from a request link.", ar: "تُتخذ هذه الخطوة بعد تسجيل الدخول إلى صلة، لا من رابط طلب." },
   outside_the_link: { en: "This link covers only its own shipment.", ar: "يقتصر هذا الرابط على شحنته." },
   register_first: { en: "This shipment's bill of lading is electronic: register your company on Sila from this link first.", ar: "بوليصة شحن هذه الشحنة إلكترونية: سجّلوا شركتكم في صلة من هذا الرابط أولاً." },
+  bank_by_contact: { en: "Sila's team opens a bank's account on Sila. Write to sila.team.kw@gmail.com.", ar: "يفتح فريق صلة حسابات البنوك في صلة. راسلنا على sila.team.kw@gmail.com." },
   link_not_found: { en: "This link has ended. Ask the sender for a new one.", ar: "انتهى هذا الرابط. اطلب رابطاً جديداً من المرسل." },
   preview_only: { en: "You're signed in to Sila at another company: this page only shows what the party sees.", ar: "أنت مسجّل الدخول في صلة لدى شركة أخرى: تعرض هذه الصفحة ما يراه الطرف فقط." },
   image_too_large: { en: "Images up to 25 megapixels. Save it smaller, or as a JPEG.", ar: "الصور حتى 25 ميغابكسل. احفظها بحجم أصغر أو بصيغة JPEG." },

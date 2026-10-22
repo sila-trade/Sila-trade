@@ -22,6 +22,14 @@ against them. Sources: docs/build/TRADE-FLOWS.md.
 | P4.12–P4.13 | the bank finds the presentation complying | the documents go to the importer's bank | paid by credit | UCP 600 Art. 14(a)–(b) |
 | P4.15 | the importer pays, accepts the draft or settles | the bank finds the presentation complying | paid by credit | UCP 600 Art. 7, 14; TRADE-FLOWS P4.15 |
 | P4.15–P4.16 | the bank releases the documents to the importer | the bank finds the presentation complying; the importer pays, accepts the draft or settles | paid by credit | UCP 600 Art. 7, 15; TRADE-FLOWS P4.15–P4.16 |
+| P4.7–P4.8 | the importer asks its bank to amend the credit | the bank's credit is in | paid by credit | UCP 600 Art. 10(a); TRADE-FLOWS P4.7–P4.8 |
+| P4.8 | the bank's amendment to the credit is in | the importer asks its bank to amend the credit | paid by credit | UCP 600 Art. 10(b); TRADE-FLOWS P4.8 |
+| P4.8 | the seller accepts or rejects the amendment | the bank's amendment to the credit is in | paid by credit | UCP 600 Art. 10(c), (e); TRADE-FLOWS P4.8 |
+| P4 | the importer asks its bank to cancel the credit | the bank's credit is in | paid by credit | UCP 600 Art. 10(a) |
+| P4 | the bank sends the credit's cancellation to the seller | the importer asks its bank to cancel the credit | paid by credit | UCP 600 Art. 10(a) |
+| P4 | the seller agrees to cancel the credit, or keeps it | the bank sends the credit's cancellation to the seller | paid by credit | UCP 600 Art. 10(a) |
+| P4 | the bank records the credit cancelled or standing | the bank sends the credit's cancellation to the seller | paid by credit | UCP 600 Art. 10(a) |
+| P4 | the file closes on its credit's cancellation | the bank records the credit cancelled or standing | paid by credit | UCP 600 Art. 10(a) |
 | P3.1 | the importer's bank takes the collection on | the importer names its bank | paid by collection | URC 522 Art. 1(c); TRADE-FLOWS P3.1 |
 | P3.3 | the seller gives its collection instruction | the seller's proforma invoice is in; the importer names its bank | paid by collection | URC 522 Art. 4(a)(i), 4(b); TRADE-FLOWS P3.1, P3.3 |
 | P3.3–P3.4 | the documents go to the importer's bank | the importer's bank takes the collection on; the seller gives its collection instruction; the seller's shipping documents are in; the transport document is in | paid by collection | URC 522 Art. 1(c), 4(a); TRADE-FLOWS P3.3–P3.4 |
@@ -29,7 +37,7 @@ against them. Sources: docs/build/TRADE-FLOWS.md.
 | P3.7 | the importer pays, accepts the draft or settles | the bank presents the documents to the importer | paid by collection | URC 522 Art. 7; TRADE-FLOWS P3.7 |
 | P3.8 | the bank releases the documents to the importer | the importer pays, accepts the draft or settles | paid by collection, against payment | URC 522 Art. 7(c); TRADE-FLOWS P3.8 |
 | P3.8 | the bank releases the documents against the accepted draft | the importer pays, accepts the draft or settles | paid by collection, against acceptance | URC 522 Art. 7; TRADE-FLOWS P3.8 |
-| P3.9 | the bank remits the proceeds to the seller | the bank releases the documents to the importer, or the accepted draft is paid at maturity | paid by collection | URC 522 Art. 16(a); TRADE-FLOWS P3.9 |
+| P3.9 | the bank remits the proceeds to the seller | the bank releases the documents to the importer, or the accepted draft is paid at maturity, or the bank releases the documents to the party the seller names, on its instruction | paid by collection | URC 522 Art. 16(a); TRADE-FLOWS P3.9 |
 | S6 | the seller's shipping documents are in | the seller is asked for its shipping documents | always | TRADE-FLOWS S6, S11 |
 | S5–S8 | the goods are loaded | the seller's proforma invoice is in | always | TRADE-FLOWS S3–S8; Incoterms 2020 A4/B4 |
 | P4.9 | the goods are loaded | the bank's credit is in | paid by credit | UCP 600 Art. 14(c), 20(a)(ii); TRADE-FLOWS P4.9 |
@@ -43,7 +51,7 @@ against them. Sources: docs/build/TRADE-FLOWS.md.
 | S14 | the licensed broker approves the declaration | the bank releases the documents to the importer, or the bank releases the documents against the accepted draft | paid by credit or by collection | CCL Art. 27(1); TRADE-FLOWS S11, S14 |
 | S14 | the licensed broker approves the declaration | the delivery order is in | by sea or air | CCL Art. 111; KGAC import workflow; TRADE-FLOWS S13–S14 |
 | S14 | the declaration is prepared | the broker has the file | always | CCL Art. 108–111 |
-| S14 | the declaration is prepared | the seller's shipping documents are in; the transport document is in | always | CCL Art. 27(1), 47–49; TRADE-FLOWS S14 |
+| S14 | the licensed broker approves the declaration | the seller's shipping documents are in; the transport document is in | always | CCL Art. 27(1), 47–49; TRADE-FLOWS S14 |
 | S14 | the declaration is filed in MicroClear | the licensed broker approves the declaration | always | CCL Art. 110; TRADE-FLOWS S14 |
 
 ## Each configuration's chronology
@@ -57,11 +65,11 @@ themselves.
 - Advance payment; air; the seller books the carriage (C and D terms)
 
 1. The seller's proforma invoice is in; The broker has the file
-2. The importer's transfer confirmation is in
+2. The importer's transfer confirmation is in; The declaration is prepared
 3. The seller confirms the payment reached it
 4. The seller is asked for its shipping documents; The goods are loaded
 5. The seller's shipping documents are in; The goods arrive; The transport document is in
-6. The delivery order is in; The broker is told the file is ready to declare; The declaration is prepared
+6. The delivery order is in; The broker is told the file is ready to declare
 7. The licensed broker approves the declaration
 8. The declaration is filed in MicroClear
 
@@ -71,31 +79,33 @@ themselves.
 - Advance payment; air; the importer's forwarder books it (E and F terms)
 
 1. The seller's proforma invoice is in; The broker has the file
-2. The importer's transfer confirmation is in
+2. The importer's transfer confirmation is in; The declaration is prepared
 3. The seller confirms the payment reached it
 4. The seller is asked for its shipping documents; The importer's forwarder is asked for the transport document; The goods are loaded
 5. The seller's shipping documents are in; The goods arrive; The transport document is in
-6. The delivery order is in; The broker is told the file is ready to declare; The declaration is prepared
+6. The delivery order is in; The broker is told the file is ready to declare
 7. The licensed broker approves the declaration
 8. The declaration is filed in MicroClear
 
 - Advance payment; road; the seller books the carriage (C and D terms)
 
-1. The seller's proforma invoice is in; The broker has the file; The licensed broker approves the declaration
-2. The importer's transfer confirmation is in; The declaration is filed in MicroClear
+1. The seller's proforma invoice is in; The broker has the file
+2. The importer's transfer confirmation is in; The declaration is prepared
 3. The seller confirms the payment reached it
 4. The seller is asked for its shipping documents; The goods are loaded
 5. The seller's shipping documents are in; The goods arrive; The transport document is in
-6. The broker is told the file is ready to declare; The declaration is prepared
+6. The broker is told the file is ready to declare; The licensed broker approves the declaration
+7. The declaration is filed in MicroClear
 
 - Advance payment; road; the importer's forwarder books it (E and F terms)
 
-1. The seller's proforma invoice is in; The broker has the file; The licensed broker approves the declaration
-2. The importer's transfer confirmation is in; The declaration is filed in MicroClear
+1. The seller's proforma invoice is in; The broker has the file
+2. The importer's transfer confirmation is in; The declaration is prepared
 3. The seller confirms the payment reached it
 4. The seller is asked for its shipping documents; The importer's forwarder is asked for the transport document; The goods are loaded
 5. The seller's shipping documents are in; The goods arrive; The transport document is in
-6. The broker is told the file is ready to declare; The declaration is prepared
+6. The broker is told the file is ready to declare; The licensed broker approves the declaration
+7. The declaration is filed in MicroClear
 
 - Open account; sea, paper bill of lading; the seller books the carriage (C and D terms)
 - Open account; sea, sea waybill; the seller books the carriage (C and D terms)
@@ -103,9 +113,9 @@ themselves.
 - Open account; air; the seller books the carriage (C and D terms)
 
 1. The seller's proforma invoice is in; The broker has the file
-2. The seller is asked for its shipping documents; The goods are loaded
+2. The seller is asked for its shipping documents; The goods are loaded; The declaration is prepared
 3. The seller's shipping documents are in; The goods arrive; The transport document is in
-4. The delivery order is in; The broker is told the file is ready to declare; The declaration is prepared
+4. The delivery order is in; The broker is told the file is ready to declare
 5. The licensed broker approves the declaration
 6. The declaration is filed in MicroClear
 
@@ -115,33 +125,35 @@ themselves.
 - Open account; air; the importer's forwarder books it (E and F terms)
 
 1. The seller's proforma invoice is in; The broker has the file
-2. The seller is asked for its shipping documents; The importer's forwarder is asked for the transport document; The goods are loaded
+2. The seller is asked for its shipping documents; The importer's forwarder is asked for the transport document; The goods are loaded; The declaration is prepared
 3. The seller's shipping documents are in; The goods arrive; The transport document is in
-4. The delivery order is in; The broker is told the file is ready to declare; The declaration is prepared
+4. The delivery order is in; The broker is told the file is ready to declare
 5. The licensed broker approves the declaration
 6. The declaration is filed in MicroClear
 
 - Open account; road; the seller books the carriage (C and D terms)
 
-1. The seller's proforma invoice is in; The broker has the file; The licensed broker approves the declaration
-2. The seller is asked for its shipping documents; The goods are loaded; The declaration is filed in MicroClear
+1. The seller's proforma invoice is in; The broker has the file
+2. The seller is asked for its shipping documents; The goods are loaded; The declaration is prepared
 3. The seller's shipping documents are in; The goods arrive; The transport document is in
-4. The broker is told the file is ready to declare; The declaration is prepared
+4. The broker is told the file is ready to declare; The licensed broker approves the declaration
+5. The declaration is filed in MicroClear
 
 - Open account; road; the importer's forwarder books it (E and F terms)
 
-1. The seller's proforma invoice is in; The broker has the file; The licensed broker approves the declaration
-2. The seller is asked for its shipping documents; The importer's forwarder is asked for the transport document; The goods are loaded; The declaration is filed in MicroClear
+1. The seller's proforma invoice is in; The broker has the file
+2. The seller is asked for its shipping documents; The importer's forwarder is asked for the transport document; The goods are loaded; The declaration is prepared
 3. The seller's shipping documents are in; The goods arrive; The transport document is in
-4. The broker is told the file is ready to declare; The declaration is prepared
+4. The broker is told the file is ready to declare; The licensed broker approves the declaration
+5. The declaration is filed in MicroClear
 
 - Documentary collection, documents against payment; sea, paper bill of lading; the seller books the carriage (C and D terms)
 - Documentary collection, documents against payment; sea, eBL; the seller books the carriage (C and D terms)
 
 1. The seller's proforma invoice is in; The importer names its bank; The broker has the file
-2. The seller is asked for its shipping documents; The importer's bank takes the collection on; The seller gives its collection instruction; The goods are loaded
+2. The seller is asked for its shipping documents; The importer's bank takes the collection on; The seller gives its collection instruction; The goods are loaded; The declaration is prepared
 3. The seller's shipping documents are in; The transport document is in; The goods arrive
-4. The documents go to the importer's bank; The declaration is prepared
+4. The documents go to the importer's bank
 5. The bank presents the documents to the importer
 6. The importer pays, accepts the draft or settles
 7. The bank releases the documents to the importer
@@ -153,9 +165,9 @@ themselves.
 - Documentary collection, documents against payment; sea, eBL; the importer's forwarder books it (E and F terms)
 
 1. The seller's proforma invoice is in; The importer names its bank; The broker has the file
-2. The seller is asked for its shipping documents; The importer's forwarder is asked for the transport document; The importer's bank takes the collection on; The seller gives its collection instruction; The goods are loaded
+2. The seller is asked for its shipping documents; The importer's forwarder is asked for the transport document; The importer's bank takes the collection on; The seller gives its collection instruction; The goods are loaded; The declaration is prepared
 3. The seller's shipping documents are in; The transport document is in; The goods arrive
-4. The documents go to the importer's bank; The declaration is prepared
+4. The documents go to the importer's bank
 5. The bank presents the documents to the importer
 6. The importer pays, accepts the draft or settles
 7. The bank releases the documents to the importer
@@ -167,9 +179,9 @@ themselves.
 - Documentary collection, documents against payment; air; the seller books the carriage (C and D terms)
 
 1. The seller's proforma invoice is in; The importer names its bank; The broker has the file
-2. The seller is asked for its shipping documents; The importer's bank takes the collection on; The seller gives its collection instruction; The goods are loaded
+2. The seller is asked for its shipping documents; The importer's bank takes the collection on; The seller gives its collection instruction; The goods are loaded; The declaration is prepared
 3. The seller's shipping documents are in; The transport document is in; The goods arrive
-4. The documents go to the importer's bank; The delivery order is in; The declaration is prepared
+4. The documents go to the importer's bank; The delivery order is in
 5. The bank presents the documents to the importer
 6. The importer pays, accepts the draft or settles
 7. The bank releases the documents to the importer
@@ -180,9 +192,9 @@ themselves.
 - Documentary collection, documents against payment; air; the importer's forwarder books it (E and F terms)
 
 1. The seller's proforma invoice is in; The importer names its bank; The broker has the file
-2. The seller is asked for its shipping documents; The importer's forwarder is asked for the transport document; The importer's bank takes the collection on; The seller gives its collection instruction; The goods are loaded
+2. The seller is asked for its shipping documents; The importer's forwarder is asked for the transport document; The importer's bank takes the collection on; The seller gives its collection instruction; The goods are loaded; The declaration is prepared
 3. The seller's shipping documents are in; The transport document is in; The goods arrive
-4. The documents go to the importer's bank; The delivery order is in; The declaration is prepared
+4. The documents go to the importer's bank; The delivery order is in
 5. The bank presents the documents to the importer
 6. The importer pays, accepts the draft or settles
 7. The bank releases the documents to the importer
@@ -192,9 +204,9 @@ themselves.
 - Documentary collection, documents against payment; road; the seller books the carriage (C and D terms)
 
 1. The seller's proforma invoice is in; The importer names its bank; The broker has the file
-2. The seller is asked for its shipping documents; The importer's bank takes the collection on; The seller gives its collection instruction; The goods are loaded
+2. The seller is asked for its shipping documents; The importer's bank takes the collection on; The seller gives its collection instruction; The goods are loaded; The declaration is prepared
 3. The seller's shipping documents are in; The transport document is in; The goods arrive
-4. The documents go to the importer's bank; The declaration is prepared
+4. The documents go to the importer's bank
 5. The bank presents the documents to the importer
 6. The importer pays, accepts the draft or settles
 7. The bank releases the documents to the importer
@@ -204,9 +216,9 @@ themselves.
 - Documentary collection, documents against payment; road; the importer's forwarder books it (E and F terms)
 
 1. The seller's proforma invoice is in; The importer names its bank; The broker has the file
-2. The seller is asked for its shipping documents; The importer's forwarder is asked for the transport document; The importer's bank takes the collection on; The seller gives its collection instruction; The goods are loaded
+2. The seller is asked for its shipping documents; The importer's forwarder is asked for the transport document; The importer's bank takes the collection on; The seller gives its collection instruction; The goods are loaded; The declaration is prepared
 3. The seller's shipping documents are in; The transport document is in; The goods arrive
-4. The documents go to the importer's bank; The declaration is prepared
+4. The documents go to the importer's bank
 5. The bank presents the documents to the importer
 6. The importer pays, accepts the draft or settles
 7. The bank releases the documents to the importer
@@ -216,10 +228,10 @@ themselves.
 - Documentary collection, documents against acceptance; sea, paper bill of lading; the seller books the carriage (C and D terms)
 - Documentary collection, documents against acceptance; sea, eBL; the seller books the carriage (C and D terms)
 
-1. The seller's proforma invoice is in; The importer names its bank; The bank releases the documents to the importer, or the accepted draft is paid at maturity; The broker has the file
-2. The seller is asked for its shipping documents; The importer's bank takes the collection on; The seller gives its collection instruction; The bank remits the proceeds to the seller; The goods are loaded
+1. The seller's proforma invoice is in; The importer names its bank; The bank releases the documents to the importer, or the accepted draft is paid at maturity, or the bank releases the documents to the party the seller names, on its instruction; The broker has the file
+2. The seller is asked for its shipping documents; The importer's bank takes the collection on; The seller gives its collection instruction; The bank remits the proceeds to the seller; The goods are loaded; The declaration is prepared
 3. The seller's shipping documents are in; The transport document is in; The goods arrive
-4. The documents go to the importer's bank; The declaration is prepared
+4. The documents go to the importer's bank
 5. The bank presents the documents to the importer
 6. The importer pays, accepts the draft or settles
 7. The bank releases the documents against the accepted draft
@@ -230,10 +242,10 @@ themselves.
 - Documentary collection, documents against acceptance; sea, paper bill of lading; the importer's forwarder books it (E and F terms)
 - Documentary collection, documents against acceptance; sea, eBL; the importer's forwarder books it (E and F terms)
 
-1. The seller's proforma invoice is in; The importer names its bank; The bank releases the documents to the importer, or the accepted draft is paid at maturity; The broker has the file
-2. The seller is asked for its shipping documents; The importer's forwarder is asked for the transport document; The importer's bank takes the collection on; The seller gives its collection instruction; The bank remits the proceeds to the seller; The goods are loaded
+1. The seller's proforma invoice is in; The importer names its bank; The bank releases the documents to the importer, or the accepted draft is paid at maturity, or the bank releases the documents to the party the seller names, on its instruction; The broker has the file
+2. The seller is asked for its shipping documents; The importer's forwarder is asked for the transport document; The importer's bank takes the collection on; The seller gives its collection instruction; The bank remits the proceeds to the seller; The goods are loaded; The declaration is prepared
 3. The seller's shipping documents are in; The transport document is in; The goods arrive
-4. The documents go to the importer's bank; The declaration is prepared
+4. The documents go to the importer's bank
 5. The bank presents the documents to the importer
 6. The importer pays, accepts the draft or settles
 7. The bank releases the documents against the accepted draft
@@ -244,10 +256,10 @@ themselves.
 - Documentary collection, documents against acceptance; sea, sea waybill; the seller books the carriage (C and D terms)
 - Documentary collection, documents against acceptance; air; the seller books the carriage (C and D terms)
 
-1. The seller's proforma invoice is in; The importer names its bank; The bank releases the documents to the importer, or the accepted draft is paid at maturity; The broker has the file
-2. The seller is asked for its shipping documents; The importer's bank takes the collection on; The seller gives its collection instruction; The bank remits the proceeds to the seller; The goods are loaded
+1. The seller's proforma invoice is in; The importer names its bank; The bank releases the documents to the importer, or the accepted draft is paid at maturity, or the bank releases the documents to the party the seller names, on its instruction; The broker has the file
+2. The seller is asked for its shipping documents; The importer's bank takes the collection on; The seller gives its collection instruction; The bank remits the proceeds to the seller; The goods are loaded; The declaration is prepared
 3. The seller's shipping documents are in; The transport document is in; The goods arrive
-4. The documents go to the importer's bank; The delivery order is in; The declaration is prepared
+4. The documents go to the importer's bank; The delivery order is in
 5. The bank presents the documents to the importer
 6. The importer pays, accepts the draft or settles
 7. The bank releases the documents against the accepted draft
@@ -257,10 +269,10 @@ themselves.
 - Documentary collection, documents against acceptance; sea, sea waybill; the importer's forwarder books it (E and F terms)
 - Documentary collection, documents against acceptance; air; the importer's forwarder books it (E and F terms)
 
-1. The seller's proforma invoice is in; The importer names its bank; The bank releases the documents to the importer, or the accepted draft is paid at maturity; The broker has the file
-2. The seller is asked for its shipping documents; The importer's forwarder is asked for the transport document; The importer's bank takes the collection on; The seller gives its collection instruction; The bank remits the proceeds to the seller; The goods are loaded
+1. The seller's proforma invoice is in; The importer names its bank; The bank releases the documents to the importer, or the accepted draft is paid at maturity, or the bank releases the documents to the party the seller names, on its instruction; The broker has the file
+2. The seller is asked for its shipping documents; The importer's forwarder is asked for the transport document; The importer's bank takes the collection on; The seller gives its collection instruction; The bank remits the proceeds to the seller; The goods are loaded; The declaration is prepared
 3. The seller's shipping documents are in; The transport document is in; The goods arrive
-4. The documents go to the importer's bank; The delivery order is in; The declaration is prepared
+4. The documents go to the importer's bank; The delivery order is in
 5. The bank presents the documents to the importer
 6. The importer pays, accepts the draft or settles
 7. The bank releases the documents against the accepted draft
@@ -269,10 +281,10 @@ themselves.
 
 - Documentary collection, documents against acceptance; road; the seller books the carriage (C and D terms)
 
-1. The seller's proforma invoice is in; The importer names its bank; The bank releases the documents to the importer, or the accepted draft is paid at maturity; The broker has the file
-2. The seller is asked for its shipping documents; The importer's bank takes the collection on; The seller gives its collection instruction; The bank remits the proceeds to the seller; The goods are loaded
+1. The seller's proforma invoice is in; The importer names its bank; The bank releases the documents to the importer, or the accepted draft is paid at maturity, or the bank releases the documents to the party the seller names, on its instruction; The broker has the file
+2. The seller is asked for its shipping documents; The importer's bank takes the collection on; The seller gives its collection instruction; The bank remits the proceeds to the seller; The goods are loaded; The declaration is prepared
 3. The seller's shipping documents are in; The transport document is in; The goods arrive
-4. The documents go to the importer's bank; The declaration is prepared
+4. The documents go to the importer's bank
 5. The bank presents the documents to the importer
 6. The importer pays, accepts the draft or settles
 7. The bank releases the documents against the accepted draft
@@ -281,10 +293,10 @@ themselves.
 
 - Documentary collection, documents against acceptance; road; the importer's forwarder books it (E and F terms)
 
-1. The seller's proforma invoice is in; The importer names its bank; The bank releases the documents to the importer, or the accepted draft is paid at maturity; The broker has the file
-2. The seller is asked for its shipping documents; The importer's forwarder is asked for the transport document; The importer's bank takes the collection on; The seller gives its collection instruction; The bank remits the proceeds to the seller; The goods are loaded
+1. The seller's proforma invoice is in; The importer names its bank; The bank releases the documents to the importer, or the accepted draft is paid at maturity, or the bank releases the documents to the party the seller names, on its instruction; The broker has the file
+2. The seller is asked for its shipping documents; The importer's forwarder is asked for the transport document; The importer's bank takes the collection on; The seller gives its collection instruction; The bank remits the proceeds to the seller; The goods are loaded; The declaration is prepared
 3. The seller's shipping documents are in; The transport document is in; The goods arrive
-4. The documents go to the importer's bank; The declaration is prepared
+4. The documents go to the importer's bank
 5. The bank presents the documents to the importer
 6. The importer pays, accepts the draft or settles
 7. The bank releases the documents against the accepted draft
@@ -295,12 +307,12 @@ themselves.
 - Letter of credit; sea, eBL; the seller books the carriage (C and D terms)
 
 1. The seller's proforma invoice is in; The permits the goods need before they ship are in; The broker has the file
-2. The importer applies to its bank for the credit
+2. The importer applies to its bank for the credit; The declaration is prepared
 3. The bank's credit is in
-4. The seller is asked for its shipping documents; The goods are loaded
-5. The seller's shipping documents are in; The transport document is in; The goods arrive
-6. The documents go to the importer's bank; The declaration is prepared
-7. The bank finds the presentation complying
+4. The seller is asked for its shipping documents; The importer asks its bank to amend the credit; The importer asks its bank to cancel the credit; The goods are loaded
+5. The seller's shipping documents are in; The transport document is in; The bank's amendment to the credit is in; The bank sends the credit's cancellation to the seller; The goods arrive
+6. The documents go to the importer's bank; The seller accepts or rejects the amendment; The seller agrees to cancel the credit, or keeps it; The bank records the credit cancelled or standing
+7. The bank finds the presentation complying; The file closes on its credit's cancellation
 8. The importer pays, accepts the draft or settles
 9. The bank releases the documents to the importer
 10. The delivery order is in; The broker is told the file is ready to declare
@@ -311,12 +323,12 @@ themselves.
 - Letter of credit; sea, eBL; the importer's forwarder books it (E and F terms)
 
 1. The seller's proforma invoice is in; The permits the goods need before they ship are in; The broker has the file
-2. The importer applies to its bank for the credit
+2. The importer applies to its bank for the credit; The declaration is prepared
 3. The bank's credit is in
-4. The seller is asked for its shipping documents; The importer's forwarder is asked for the transport document; The goods are loaded
-5. The seller's shipping documents are in; The transport document is in; The goods arrive
-6. The documents go to the importer's bank; The declaration is prepared
-7. The bank finds the presentation complying
+4. The seller is asked for its shipping documents; The importer's forwarder is asked for the transport document; The importer asks its bank to amend the credit; The importer asks its bank to cancel the credit; The goods are loaded
+5. The seller's shipping documents are in; The transport document is in; The bank's amendment to the credit is in; The bank sends the credit's cancellation to the seller; The goods arrive
+6. The documents go to the importer's bank; The seller accepts or rejects the amendment; The seller agrees to cancel the credit, or keeps it; The bank records the credit cancelled or standing
+7. The bank finds the presentation complying; The file closes on its credit's cancellation
 8. The importer pays, accepts the draft or settles
 9. The bank releases the documents to the importer
 10. The delivery order is in; The broker is told the file is ready to declare
@@ -327,12 +339,12 @@ themselves.
 - Letter of credit; air; the seller books the carriage (C and D terms)
 
 1. The seller's proforma invoice is in; The permits the goods need before they ship are in; The broker has the file
-2. The importer applies to its bank for the credit
+2. The importer applies to its bank for the credit; The declaration is prepared
 3. The bank's credit is in
-4. The seller is asked for its shipping documents; The goods are loaded
-5. The seller's shipping documents are in; The transport document is in; The goods arrive
-6. The documents go to the importer's bank; The delivery order is in; The declaration is prepared
-7. The bank finds the presentation complying
+4. The seller is asked for its shipping documents; The importer asks its bank to amend the credit; The importer asks its bank to cancel the credit; The goods are loaded
+5. The seller's shipping documents are in; The transport document is in; The bank's amendment to the credit is in; The bank sends the credit's cancellation to the seller; The goods arrive
+6. The documents go to the importer's bank; The seller accepts or rejects the amendment; The seller agrees to cancel the credit, or keeps it; The bank records the credit cancelled or standing; The delivery order is in
+7. The bank finds the presentation complying; The file closes on its credit's cancellation
 8. The importer pays, accepts the draft or settles
 9. The bank releases the documents to the importer
 10. The broker is told the file is ready to declare; The licensed broker approves the declaration
@@ -342,12 +354,12 @@ themselves.
 - Letter of credit; air; the importer's forwarder books it (E and F terms)
 
 1. The seller's proforma invoice is in; The permits the goods need before they ship are in; The broker has the file
-2. The importer applies to its bank for the credit
+2. The importer applies to its bank for the credit; The declaration is prepared
 3. The bank's credit is in
-4. The seller is asked for its shipping documents; The importer's forwarder is asked for the transport document; The goods are loaded
-5. The seller's shipping documents are in; The transport document is in; The goods arrive
-6. The documents go to the importer's bank; The delivery order is in; The declaration is prepared
-7. The bank finds the presentation complying
+4. The seller is asked for its shipping documents; The importer's forwarder is asked for the transport document; The importer asks its bank to amend the credit; The importer asks its bank to cancel the credit; The goods are loaded
+5. The seller's shipping documents are in; The transport document is in; The bank's amendment to the credit is in; The bank sends the credit's cancellation to the seller; The goods arrive
+6. The documents go to the importer's bank; The seller accepts or rejects the amendment; The seller agrees to cancel the credit, or keeps it; The bank records the credit cancelled or standing; The delivery order is in
+7. The bank finds the presentation complying; The file closes on its credit's cancellation
 8. The importer pays, accepts the draft or settles
 9. The bank releases the documents to the importer
 10. The broker is told the file is ready to declare; The licensed broker approves the declaration
@@ -356,12 +368,12 @@ themselves.
 - Letter of credit; road; the seller books the carriage (C and D terms)
 
 1. The seller's proforma invoice is in; The permits the goods need before they ship are in; The broker has the file
-2. The importer applies to its bank for the credit
+2. The importer applies to its bank for the credit; The declaration is prepared
 3. The bank's credit is in
-4. The seller is asked for its shipping documents; The goods are loaded
-5. The seller's shipping documents are in; The transport document is in; The goods arrive
-6. The documents go to the importer's bank; The declaration is prepared
-7. The bank finds the presentation complying
+4. The seller is asked for its shipping documents; The importer asks its bank to amend the credit; The importer asks its bank to cancel the credit; The goods are loaded
+5. The seller's shipping documents are in; The transport document is in; The bank's amendment to the credit is in; The bank sends the credit's cancellation to the seller; The goods arrive
+6. The documents go to the importer's bank; The seller accepts or rejects the amendment; The seller agrees to cancel the credit, or keeps it; The bank records the credit cancelled or standing
+7. The bank finds the presentation complying; The file closes on its credit's cancellation
 8. The importer pays, accepts the draft or settles
 9. The bank releases the documents to the importer
 10. The broker is told the file is ready to declare; The licensed broker approves the declaration
@@ -370,12 +382,12 @@ themselves.
 - Letter of credit; road; the importer's forwarder books it (E and F terms)
 
 1. The seller's proforma invoice is in; The permits the goods need before they ship are in; The broker has the file
-2. The importer applies to its bank for the credit
+2. The importer applies to its bank for the credit; The declaration is prepared
 3. The bank's credit is in
-4. The seller is asked for its shipping documents; The importer's forwarder is asked for the transport document; The goods are loaded
-5. The seller's shipping documents are in; The transport document is in; The goods arrive
-6. The documents go to the importer's bank; The declaration is prepared
-7. The bank finds the presentation complying
+4. The seller is asked for its shipping documents; The importer's forwarder is asked for the transport document; The importer asks its bank to amend the credit; The importer asks its bank to cancel the credit; The goods are loaded
+5. The seller's shipping documents are in; The transport document is in; The bank's amendment to the credit is in; The bank sends the credit's cancellation to the seller; The goods arrive
+6. The documents go to the importer's bank; The seller accepts or rejects the amendment; The seller agrees to cancel the credit, or keeps it; The bank records the credit cancelled or standing
+7. The bank finds the presentation complying; The file closes on its credit's cancellation
 8. The importer pays, accepts the draft or settles
 9. The bank releases the documents to the importer
 10. The broker is told the file is ready to declare; The licensed broker approves the declaration

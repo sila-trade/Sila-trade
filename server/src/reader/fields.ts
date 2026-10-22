@@ -13,7 +13,7 @@ export type Reading = Partial<Record<Scalar, ReadValue>> & { lines?: ReadLine[];
 
 type Scalar = "number" | "date" | "currency" | "incoterm" | "total" | "packages" | "grossKg" | "netKg" | "vessel" | "voyage" | "flight" | "plate" | "container"
   | "pol" | "pod" | "consigneeName" | "producerName" | "issuingBody" | "validUntil" | "issuedIn" | "legalised" | "verifyRef" | "produced" | "latestShipment" | "creditBy" | "freeUntil" | "premium" | "marks"
-  | "creditRef" | "calls" | "cover" | "availableWith" | "rules" | "amendment" | "eta" | "bic" | "payBank" | "payBic" | "payAccount";
+  | "creditRef" | "calls" | "cover" | "availableWith" | "rules" | "amendment" | "eta" | "bic" | "payBank" | "payBic" | "payAccount" | "effective" | "buyerName";
 type Spec = { type: "string" | "number" | "boolean"; about: string; format?: string };
 
 const F: Record<Scalar, Spec> = {
@@ -23,6 +23,7 @@ const F: Record<Scalar, Spec> = {
   incoterm: { type: "string", about: "the Incoterm and its place, as printed (e.g. FOB Ningbo)" },
   total: { type: "number", about: "the total amount the document states (an invoice's total, a credit's amount, a freight invoice's charges, an insurance certificate's sum insured)" },
   premium: { type: "number", about: "the insurance premium paid for the cover, when the document states it (not the insured amount)" },
+  effective: { type: "string", format: "date", about: "on an insurance document: the date its cover takes effect, only when it states one apart from its own date (YYYY-MM-DD)" },
   packages: { type: "number", about: "the total number of packages" },
   grossKg: { type: "number", about: "the total gross weight in kilograms" },
   netKg: { type: "number", about: "the total net weight in kilograms" },
@@ -31,8 +32,8 @@ const F: Record<Scalar, Spec> = {
   flight: { type: "string", about: "the flight number" },
   plate: { type: "string", about: "the truck's registration plate" },
   container: { type: "string", about: "the container numbers, comma separated, as printed" },
-  pol: { type: "string", about: "the port or place of loading" },
-  pod: { type: "string", about: "the port or place of discharge" },
+  pol: { type: "string", about: "the port or place of loading (on an insurance document: the place the voyage it covers is from)" },
+  pod: { type: "string", about: "the port or place of discharge (on an insurance document: the place the voyage it covers is to)" },
   consigneeName: { type: "string", about: "the consignee's name as printed, or 'TO ORDER' when the document is to order" },
   producerName: { type: "string", about: "the producer's or manufacturer's name as a certificate of origin prints it" },
   issuingBody: { type: "string", about: "who issued the document (the seller, the chamber, the carrier, the authority, the body or the bank), as printed" },
@@ -46,6 +47,7 @@ const F: Record<Scalar, Spec> = {
   freeUntil: { type: "string", format: "date", about: "on a delivery order: the last day of the carrier's free time, if it states it as a date (YYYY-MM-DD)" },
   marks: { type: "string", about: "the shipping marks printed on the packages (marks and numbers), as printed" },
   creditRef: { type: "string", about: "the number of the documentary credit (letter of credit) the invoice is drawn under, as printed" },
+  buyerName: { type: "string", about: "the buyer the invoice is made out to (sold to, bill to, Messrs.), its name only, as printed" },
   calls: { type: "string", about: "each document the credit calls for, as its documents-required clause lists them, separated by semicolons" },
   cover: { type: "number", about: "the insurance cover the credit calls for, in % of the CIF or CIP value (110 for \"110 % of the CIF value\"), only when it states it" },
   eta: { type: "string", format: "date", about: "the expected date of arrival the transport document states (YYYY-MM-DD), only when it prints one" },
@@ -58,7 +60,7 @@ const F: Record<Scalar, Spec> = {
   payAccount: { type: "string", about: "the seller's account number or IBAN at that bank, as printed" },
 };
 const SCALARS: Record<EntryKind, Scalar[]> = {
-  invoice: ["number", "date", "currency", "incoterm", "total", "issuingBody", "creditRef", "payBank", "payBic", "payAccount"],
+  invoice: ["number", "date", "currency", "incoterm", "total", "issuingBody", "creditRef", "buyerName", "payBank", "payBic", "payAccount"],
   packing: ["number", "date", "packages", "grossKg", "netKg", "marks"],
   origin: ["number", "date", "issuingBody", "issuedIn", "legalised", "producerName"],
   transport: ["number", "date", "vessel", "voyage", "flight", "plate", "container", "pol", "pod", "packages", "grossKg", "consigneeName", "issuingBody", "eta"],
@@ -68,7 +70,9 @@ const SCALARS: Record<EntryKind, Scalar[]> = {
   charges: ["number", "date", "issuingBody", "currency", "total", "premium"],
 };
 /** What a type states beyond its kind's form: a proforma, how long it is valid (paid in advance, the importer pays within it). */
-export const EXTRA: Partial<Record<DocType, Scalar[]>> = { PROFORMA: ["validUntil", "creditBy"], DO: ["freeUntil"], BANKADV: ["currency", "total", "validUntil"] };
+// (an insurance document: the voyage it covers and the day its cover takes effect, UCP 600 Art. 28(e), (f)(iii))
+export const EXTRA: Partial<Record<DocType, Scalar[]>> = { PROFORMA: ["validUntil", "creditBy"], DO: ["freeUntil"], BANKADV: ["currency", "total", "validUntil"],
+  INSCERT: ["pol", "pod", "effective"], INSPOL: ["pol", "pod", "effective"] };
 const scalarsOf = (type: DocType, kind: EntryKind) => [...SCALARS[kind], ...(EXTRA[type] ?? [])];
 const LINE_FIELDS: Record<"invoice" | "packing" | "origin", (keyof ReadLine)[]> = {
   invoice: ["desc", "hs", "qty", "unit", "unitPrice", "value", "origin", "packages", "netKg", "grossKg", "model", "year"],

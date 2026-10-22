@@ -113,6 +113,7 @@ describe("a broker's appointment, answered by the broker", () => {
     await run(sahara, "setShared", [f3, false]);
     const s1 = (await dbState(pool)).shipments.find((x) => x.id === f3)!;
     expect(s1.customs.shareOnAccept).toBeUndefined();
+    expect(s1.customs.declined).toBe(true);
     expect(s1.events.some((e) => /Not to go to customs when the broker accepts/.test(e.action.en))).toBe(true);
     await run(bahar, "acceptAppointment", ["sahara"]);
     const s2 = (await dbState(pool)).shipments.find((x) => x.id === f3)!;

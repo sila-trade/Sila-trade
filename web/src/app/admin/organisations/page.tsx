@@ -10,7 +10,8 @@ import { MODES, type Mode, type Org, type OrgKind } from "@/lib/sila/types";
 import { useT } from "@/components/i18n-provider";
 import { partiesOf } from "@/lib/sila/engine";
 import { arFiles, arN } from "@/lib/i18n";
-import { HOME } from "@/lib/sila/home";
+import { HOME, isHome } from "@/lib/sila/home";
+import { banksHere, kwBank } from "@/lib/sila/banks";
 import { AGENCY_BODIES, authority, bodyName } from "@/lib/sila/law";
 
 /** Every organisation on Sila: trading companies, brokerages, customs and the operator. */
@@ -29,6 +30,8 @@ export default function Organisations() {
   const [why, setWhy] = useState("");
   // the directory files choose from, and the first person at a body Sila runs on the platform
   const [adding, setAdding] = useState(false);
+  // a bank Sila's team onboarded once it got in touch
+  const [addingBank, setAddingBank] = useState(false);
   const [n, setN] = useState({ en: "", ar: "", email: "", country: HOME.country, city: "", modes: [] as Mode[] });
   const [body, setBody] = useState<{ id: string; email: string } | null>(null);
   const [at, setAt] = useState<Org | null>(null);
@@ -41,7 +44,7 @@ export default function Organisations() {
   const kind = (k: OrgKind) => ({ trading: tx("Trading company", "شركة تجارية"), broker: tx("Customs broker", "مخلّص جمركي"), customs: tx("Customs", "الجمارك"), agency: tx("Government agency", "جهة حكومية"), operator: tx("Operator", "المشغّل"), carrier: tx("Carrier or shipping agent", "ناقل أو وكيل ملاحي"), bank: tx("Bank", "بنك") })[k];
   const emailOk = (x: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x.trim());
   const people = (id: string) => Object.values(st.people).filter((p) => p.org === id && !p.left).length;
-  const staffed = (o: Org) => o.kind === "customs" || o.kind === "agency" || o.kind === "carrier";
+  const staffed = (o: Org) => o.kind === "customs" || o.kind === "agency" || o.kind === "carrier" || o.kind === "bank";
   const files = (id: string) => st.shipments.filter((s) => s.line === id || partiesOf(s).includes(id)).length;
   // the bodies the tariff names for releases that aren't on Sila yet
   const offBodies = AGENCY_BODIES.filter((x) => !orgs.some((o) => o.kind === "agency" && authority(o) === x.id));
@@ -51,6 +54,7 @@ export default function Organisations() {
         sub={tx("One account per organisation.", "حساب واحد لكل جهة.")}
         actions={<>
           {offBodies.length > 0 && <button onClick={() => setBody({ id: offBodies[0].id, email: "" })} className={btn.secondary}>{tx("Add a government agency", "أضف جهة حكومية")}</button>}
+          <button onClick={() => { setN({ en: banksHere()[0].id, ar: "", email: "", country: HOME.country, city: "", modes: [] }); setAddingBank(true); }} className={btn.secondary}>{tx("Add a bank", "أضف بنكاً")}</button>
           <button onClick={() => { setN({ en: "", ar: "", email: "", country: HOME.country, city: "", modes: [] }); setAdding(true); }} className={btn.primary}>{tx("Add a carrier or agent", "أضف ناقلاً أو وكيلاً")}</button>
         </>} />
       <div className="mb-4"><Tabs value={tab} onChange={setTab} items={[
@@ -144,6 +148,22 @@ export default function Organisations() {
           <ModesField value={n.modes} onChange={(modes) => setN({ ...n, modes })} />
         </div>
       </Modal>
+      <Modal open={addingBank} onClose={() => setAddingBank(false)} title={tx("Add a bank", "أضف بنكاً")}
+        footer={<><button onClick={() => setAddingBank(false)} className={btn.secondary}>{tx("Cancel", "إلغاء")}</button><button disabled={!n.en.trim() || !emailOk(n.email)} onClick={() => { const k = isHome(n.country) ? kwBank(n.en) : undefined; addOrg(me.actor, { kind: "bank", name: k ? { ...k.name } : { en: n.en, ar: n.ar }, email: n.email.trim(), country: n.country, city: n.city || undefined }); setAddingBank(false); }} className={btn.primary}>{tx("Add", "إضافة")}</button></>}>
+        <p className="mb-3 text-[13px] text-muted">{tx("Once its onboarding is done. Its account opens with the first person you add.", "بعد إتمام اعتماده. يُفتح حسابه مع أول شخص تضيفه.")}</p>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div><label className={label} htmlFor="k-country">{tx("Country", "الدولة")}</label>
+            <select id="k-country" value={n.country} onChange={(e) => setN({ ...n, country: e.target.value, en: isHome(e.target.value) ? banksHere()[0].id : "", ar: "" })} className={field}>{countriesBy(L).map(([c, x]) => <option key={c} value={c}>{L(x)}</option>)}</select></div>
+          {isHome(n.country)
+            ? <div><label className={label} htmlFor="k-bank">{tx("Bank", "البنك")}</label>
+              <select id="k-bank" value={n.en} onChange={(e) => setN({ ...n, en: e.target.value })} className={field}>{banksHere().map((x) => <option key={x.id} value={x.id}>{L(x.name)}</option>)}</select></div>
+            : <>
+              <div><label className={label} htmlFor="k-en">{tx("Name in English", "الاسم بالإنجليزية")}</label><input id="k-en" value={n.en} onChange={(e) => setN({ ...n, en: e.target.value })} className={cx(field, "ltr")} /></div>
+              <div><label className={label} htmlFor="k-ar">{tx("Name in Arabic", "الاسم بالعربية")}</label><input id="k-ar" dir="rtl" value={n.ar} onChange={(e) => setN({ ...n, ar: e.target.value })} className={field} /></div>
+            </>}
+          <div className="sm:col-span-2"><label className={label} htmlFor="k-email">{tx("Trade finance e-mail", "بريد تمويل التجارة")}</label><input id="k-email" type="email" value={n.email} onChange={(e) => setN({ ...n, email: e.target.value })} className={cx(field, "ltr")} /></div>
+        </div>
+      </Modal>
       <Modal open={!!body} onClose={() => setBody(null)} title={tx("Add a government agency", "أضف جهة حكومية")}
         footer={<><button onClick={() => setBody(null)} className={btn.secondary}>{tx("Cancel", "إلغاء")}</button><button disabled={!body || !emailOk(body.email)} onClick={() => { if (body) addOrg(me.actor, { kind: "agency", body: body.id, email: body.email.trim() }); setBody(null); }} className={btn.primary}>{tx("Add", "إضافة")}</button></>}>
         <p className="mb-3 text-[13px] text-muted">{tx("It sees the files whose goods the tariff names it for, and records its decisions with its own reference. Add its head next.", "ترى الملفات التي يحددها لها التعريف الجمركي، وتسجّل قراراتها بمرجعها. أضف رئيسها بعد ذلك.")}</p>
@@ -155,7 +175,7 @@ export default function Organisations() {
       </Modal>
       <Modal open={!!at} onClose={() => setAt(null)} title={tx(`Add a person at ${at ? L(at.short) : ""}`, `أضف شخصاً في ${at ? L(at.short) : ""}`)}
         footer={<><button onClick={() => setAt(null)} className={btn.secondary}>{tx("Cancel", "إلغاء")}</button><button disabled={!m.name.trim() || !emailOk(m.email)} onClick={() => { if (at) addPersonAt(me.actor, at.id, { name: m.name, email: m.email.trim(), title: m.title || undefined, post: at.kind === "customs" && m.post ? m.post : undefined }); setAt(null); }} className={btn.primary}>{tx("Add and invite", "أضف وادعُ")}</button></>}>
-        <p className="mb-3 text-[13px] text-muted">{tx("They get an invitation by e-mail to set their password, and add their own colleagues from then on.", "تصلهم دعوة بالبريد الإلكتروني لتعيين كلمة المرور، ويضيفون زملاءهم بأنفسهم بعد ذلك.")}</p>
+        <p className="mb-3 text-[13px] text-muted">{tx("They get an invitation by e-mail to set their password, and add their own colleagues from then on.", "تصلهم دعوة بالبريد الإلكتروني لتعيين كلمة المرور، ويضيفون زملاءهم بأنفسهم بعد ذلك.")}{at?.kind === "bank" && !at.member ? tx(" This opens the bank's account on Sila.", " ويُفتح بذلك حساب البنك في صلة.") : ""}</p>
         <div className="grid gap-3 sm:grid-cols-2">
           <div><label className={label} htmlFor="m-name">{tx("Full name", "الاسم الكامل")}</label><input id="m-name" value={m.name} onChange={(e) => setM({ ...m, name: e.target.value })} className={field} /></div>
           <div><label className={label} htmlFor="m-email">{tx("Work e-mail", "بريد العمل")}</label><input id="m-email" type="email" value={m.email} onChange={(e) => setM({ ...m, email: e.target.value })} className={cx(field, "ltr")} /></div>

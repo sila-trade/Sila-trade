@@ -1,45 +1,79 @@
 // The configurations a file can be opened with, generated rather than picked: every choice a file is opened with
-// (payment, Incoterms rule, carriage, goods, who sells), and the paces the parties may keep. Walking every combination
-// is out of reach (thousands, at over a second each), so the walks cover every pair of choices at least once: a defect
-// that needs two choices together to show (a credit with a sea waybill, a collection by road) is met by some walk. A
-// full product, for a night run, is `every`.
+// (payment, Incoterms rule, carriage, goods, who sells, who books, the broker, ...), and the paces the parties may keep.
+// Walking every combination is out of reach (billions), so the walks cover every pair of choices at least once: a defect
+// that needs two choices together to show (a credit with a sea waybill, a collection by road) is met by some walk.
 
 /** The values of each choice, and whether a combination of them can be opened at all. */
 export type Dims = Record<string, readonly string[]>;
 export type Combo = Record<string, string>;
+/**
+ * Whether a combination can be opened. It is asked of partial combinations too, as the walks are built choice by choice:
+ * a rule holds while what it reads isn't chosen yet.
+ */
+export type Valid = (c: Combo) => boolean;
 
-/** Every combination of the choices that `valid` lets through. */
-export function every(dims: Dims, valid: (c: Combo) => boolean = () => true): Combo[] {
+/** Every combination of the choices that `valid` lets through (for a few small choices only: it lists them all). */
+export function every(dims: Dims, valid: Valid = () => true): Combo[] {
   let out: Combo[] = [{}];
   for (const [k, vs] of Object.entries(dims)) out = out.flatMap((c) => vs.map((v) => ({ ...c, [k]: v })));
   return out.filter(valid);
 }
 
+/** A valid combination that has these choices, the rest picked in order (the first value that still leads somewhere). */
+export function complete(dims: Dims, valid: Valid, part: Combo): Combo | undefined {
+  if (!valid(part)) return undefined;
+  const k = Object.keys(dims).find((x) => part[x] === undefined);
+  if (!k) return part;
+  for (const v of dims[k]) { const c = complete(dims, valid, { ...part, [k]: v }); if (c) return c; }
+  return undefined;
+}
+
+const pairKey = (a: string, va: string, b: string, vb: string) => `${a}=${va}|${b}=${vb}`;
+/** The pairs of values a combination meets. */
+const pairsOf = (keys: string[], c: Combo) => keys.flatMap((a, i) => keys.slice(i + 1).map((b) => pairKey(a, c[a], b, c[b])));
+
+/** Every pair of values two choices can take together in some valid combination. */
+export function possiblePairs(dims: Dims, valid: Valid = () => true): string[] {
+  const keys = Object.keys(dims), out: string[] = [];
+  keys.forEach((a, i) => keys.slice(i + 1).forEach((b) => {
+    for (const va of dims[a]) for (const vb of dims[b]) if (complete(dims, valid, { [a]: va, [b]: vb })) out.push(pairKey(a, va, b, vb));
+  }));
+  return out;
+}
+
 /**
  * Combinations that together meet every pair of values two choices can take together (of the pairs some valid
- * combination has), greedily: each pick the one meeting most pairs not met yet, ties to the first, so the set is the
- * same on every run. The pairs `covered` (walks made elsewhere) meet count as met.
+ * combination has), built one at a time: each starts from the first pair not met yet, and takes each other choice's value
+ * that meets the most pairs not met yet with the choices made so far (ties to the first), as long as the combination can
+ * still be completed. The same set on every run. The pairs `covered` (walks made elsewhere) meet count as met.
  */
-export function pairwise(dims: Dims, valid: (c: Combo) => boolean = () => true, covered: Combo[] = []): Combo[] {
-  const keys = Object.keys(dims), all = every(dims, valid);
-  const pairs = (c: Combo) => keys.flatMap((a, i) => keys.slice(i + 1).map((b) => `${a}=${c[a]}|${b}=${c[b]}`));
-  const open = new Set(all.flatMap(pairs));
-  for (const c of covered) for (const p of pairs(c)) open.delete(p);
+export function pairwise(dims: Dims, valid: Valid = () => true, covered: Combo[] = []): Combo[] {
+  const keys = Object.keys(dims);
+  const open = new Set(possiblePairs(dims, valid));
+  for (const c of covered) for (const p of pairsOf(keys, c)) open.delete(p);
   const out: Combo[] = [];
   while (open.size) {
-    let best = all[0], gain = -1;
-    for (const c of all) { const g = pairs(c).filter((p) => open.has(p)).length; if (g > gain) { gain = g; best = c; } }
-    if (gain <= 0) break;
-    out.push(best);
-    for (const p of pairs(best)) open.delete(p);
+    const [first] = open;
+    const [[a, va], [b, vb]] = first.split("|").map((x) => x.split("=") as [string, string]);
+    const part: Combo = { [a]: va, [b]: vb };
+    for (const k of keys) {
+      if (part[k] !== undefined) continue;
+      let best: string | undefined, gain = -1;
+      for (const v of dims[k]) {
+        const g = keys.filter((x) => part[x] !== undefined).filter((x) => open.has(keys.indexOf(x) < keys.indexOf(k) ? pairKey(x, part[x], k, v) : pairKey(k, v, x, part[x]))).length;
+        if (g > gain && complete(dims, valid, { ...part, [k]: v })) { gain = g; best = v; }
+      }
+      part[k] = best!;
+    }
+    out.push(part);
+    for (const p of pairsOf(keys, part)) open.delete(p);
   }
   return out;
 }
 
 /** The pairs of values a set of combinations leaves unmet, of those some valid combination has. */
-export function unmet(dims: Dims, walked: Combo[], valid: (c: Combo) => boolean = () => true): string[] {
+export function unmet(dims: Dims, walked: Combo[], valid: Valid = () => true): string[] {
   const keys = Object.keys(dims);
-  const pairs = (c: Combo) => keys.flatMap((a, i) => keys.slice(i + 1).map((b) => `${a}=${c[a]}|${b}=${c[b]}`));
-  const met = new Set(walked.flatMap(pairs));
-  return [...new Set(every(dims, valid).flatMap(pairs))].filter((p) => !met.has(p)).sort();
+  const met = new Set(walked.flatMap((c) => pairsOf(keys, c)));
+  return possiblePairs(dims, valid).filter((p) => !met.has(p)).sort();
 }

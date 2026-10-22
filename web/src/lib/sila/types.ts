@@ -291,6 +291,8 @@ export type Doc = {
   calls?: DocType[];
   /** an invoice under a letter of credit: the credit's number, as the invoice states it */
   creditRef?: string;
+  /** a commercial invoice: the buyer it is made out to, as it prints it (under a credit, the applicant: UCP 600 Art. 18(a)(ii)) */
+  buyerName?: string;
   /** a pro-forma or an invoice: the seller's bank as it states it (the bank, its BIC, the account): where a credit is
    * advised to the seller, and where it is paid */
   payBank?: string;
@@ -301,6 +303,9 @@ export type Doc = {
   advance?: number;
   /** an insurance certificate or policy: the premium paid for the cover (in `currency`), which customs adds to the value */
   premium?: number;
+  /** an insurance certificate or policy: the day its cover takes effect, where it states one apart from its own date
+   * (dated after shipment, it must show cover effective by the shipment: UCP 600 Art. 28(e)) */
+  effective?: string;
   /** a letter of credit: the insurance cover it calls for, in % of the CIF or CIP value (110 where it doesn't say, UCP 600 art. 28 (f)) */
   cover?: number;
   /** a letter of credit: the bank it is available with, as it names it ("Any bank" when any bank may take the documents) */
@@ -319,7 +324,8 @@ export type Doc = {
   container?: string;
   pol?: Bi;
   pod?: Bi;
-  /** the ports or places of loading and discharge as UN/LOCODE codes, when the sender picked them from its list */
+  /** the ports or places of loading and discharge as UN/LOCODE codes, when the sender picked them from its list (an
+   * insurance document's `pol` and `pod`: the voyage it covers, from and to, UCP 600 Art. 28(f)(iii)) */
   polCode?: string;
   podCode?: string;
   legalised?: boolean;
@@ -391,7 +397,9 @@ export type Ebl = {
    * platform and why (a transfer, or a surrender to its carrier there); the shipper as the document names it; the
    * carrier as its own platform names it (an eBL that came from another platform); whether its carrier issued it into
    * Sila over DCSA's issuance API (and so answers surrenders over DCSA's surrender API); and what was asked of it */
-  dcsa?: { td: string; to?: OtherPlatformParty; purpose?: "transfer" | "surrender"; shipper?: string; carrier?: OtherPlatformParty; api?: boolean; asked?: "delivery" | "paper" };
+  dcsa?: { td: string; to?: OtherPlatformParty; purpose?: "transfer" | "surrender"; shipper?: string; carrier?: OtherPlatformParty; api?: boolean; asked?: "delivery" | "paper";
+    /** the day the document has the goods shipped on board, and their planned arrival, where it states them */
+    onBoard?: string; eta?: string };
   /** an eBL issued in Sila, surrendering: what its holder asked (surrender for delivery, or paper originals instead), of
    * whom (the line's agent on Sila, or the line; paper only of the line), by whom and when. It is answered in Sila */
   ask?: { why: "delivery" | "paper"; to: string; by: string; at: string };
@@ -508,6 +516,8 @@ export type Declaration = {
    * decision stays customs', in MicroClear (docs/adr/0028). */
   examination?: { result: "matches" | "differs"; note?: string; on: string; by: string; org: string; at: string };
   release?: { ref: string; on: string; by: string; org: string; at: string };
+  /** goods an agency refused: their re-export declared, or their destruction under customs' supervision, as MicroClear shows it */
+  disposal?: { how: "reexport" | "destroy"; ref: string; on: string; by: string; org: string; at: string };
   /** the filing package Sila made on the server for this check report (a later report makes a new one) */
   package?: { report: string; sha256: string; size: number; pages: number; at: string };
 };
@@ -555,6 +565,9 @@ export type CustomsSide = {
   agencies?: string[];
   /** The importer consented when it opened the file, before its broker accepted: shared once the broker does. */
   shareOnAccept?: boolean;
+  /** The importer said no: as it opened the file with its broker named, or since. An appointment it signs for the file
+   * asks again, unticked. */
+  declined?: boolean;
   reviewed?: { by: string; at: string };
   questions: Question[];
   notes: { by: string; at: string; text: Bi }[];
@@ -720,6 +733,8 @@ export type Shipment = {
    * has taken the collection on.
    */
   collecting?: { org: string; answer: "accepted" | "declined"; at: string; by: string; ref: string; reason?: string };
+  /** The bank last asked for the credit declined to issue it, with its reference and reason (the importer applies again). */
+  creditDeclined?: { org: string; at: string; ref: string; reason: string };
   /**
    * The seller's collection instruction, which goes with its documents to the collecting bank (URC 522 Art. 4): the
    * account the proceeds are paid to and the bank it is with, who bears the collection charges, whether the draft is
@@ -750,6 +765,8 @@ export type Shipment = {
   openedGoods?: Bi;
   /** in customs' or an agency's view: items it doesn't see are still to come, so the file isn't ready to declare */
   openElsewhere?: boolean;
+  /** in a party's view: a document of the file went to someone in a release or a bank's set it doesn't see */
+  sentAway?: boolean;
   /** Paid through the banks: the importer's bank, named by the importer, that issues its credit or collects against documents. */
   bank?: string;
   /** The seller's bank on Sila, named by the seller: the bank its credit nominates, or its remitting bank for a collection. */
@@ -1049,6 +1066,12 @@ export type BankSet = {
   /** with an eBL, the original certificates an agency takes on paper, received before the eBL reached the bank: the
    * set counts as received once both are in */
   paperIn?: { at: string; by: string; ref?: string };
+  /**
+   * a collection's documents the collecting bank found missing, or other than listed, on receiving the originals, which
+   * it advises at once to the seller (URC 522 Art. 12(a)); it presents the documents in the form received (Art. 5).
+   * Then the seller's record of sending the ones owed, and the bank's of receiving them, under its reference
+   */
+  short?: { docs: { doc: string; how: Short }[]; at: string; by: string; sent?: { at: string; by: string; courier: string; ref?: string }; in?: { at: string; by: string; ref?: string } };
   /** what that bank recorded on it, each with the bank's own reference */
   acts?: BankAct[];
   /** a later set the seller presented in its place (corrected after a refusal): this one is closed */
@@ -1106,6 +1129,10 @@ export type BankActKind = (typeof BANK_ACTS)[number];
 /** What a bank refusing a presentation does with the documents, as its notice must state (UCP 600 Art. 16 c iii). */
 export const DISPOSALS = ["holding", "waiver", "returning", "instructions"] as const;
 export type Disposal = (typeof DISPOSALS)[number];
+/** A collection's document the collecting bank didn't receive as its instruction lists it: missing, or other than listed
+ * (URC 522 Art. 12(a)). */
+export const SHORTS = ["missing", "other"] as const;
+export type Short = (typeof SHORTS)[number];
 export type BankAct = {
   kind: BankActKind; ref: string; at: string; by: string; note?: string;
   /** refused: the documents the discrepancies are on, returned to their senders for correction */

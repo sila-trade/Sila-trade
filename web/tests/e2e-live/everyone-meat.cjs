@@ -1,9 +1,11 @@
 // Every party to a food import whose documents PAFN finds wanting, from an empty database: frozen bovine half-carcasses
 // from Saudi Arabia by truck through the Nuwaiseeb border, paid in advance, the supplier booking the transport. The
 // supplier's packing list can't be signed without what Kuwait's food rules require of it (each item's batch and expiry,
-// marked red with the article), and the health certificate without its reference; the certificate names the wrong
-// batch, so PAFN asks for a replacement before the goods arrive. The request goes to the importer, who passes it on to
-// the supplier; the supplier sends it put right, and PAFN signs the documents off.
+// marked red with the article), and the health certificate without its reference. Two defects are planted: the
+// certificate names the wrong batch, which Sila's own check sends back to the supplier at once; the one sent in its
+// place is dated before the goods were made, which PAFN finds and asks to be replaced before the goods arrive. The
+// request goes to the importer, who passes it on to the supplier; the supplier sends it put right, and PAFN signs the
+// documents off.
 // BASE=http://localhost:8080 node tests/e2e-live/everyone-meat.cjs
 const { start } = require("./lib.cjs");
 const { parties, PW } = require("./parties.cjs");
@@ -11,8 +13,8 @@ const { parties, PW } = require("./parties.cjs");
 let t;
 (async () => {
   t = await start();
-  const { B, ok, page, main, until, day, openOnLink, send, giveChecklist, verifyApp, release } = t;
-  const { adm, pafn, brk, col } = await parties(t);
+  const { B, ok, page, main, until, day, openOnLink, send, release } = t;
+  const { pafn, brk, col } = await parties(t);
   // what each party sees, kept for the report beside the checks
   const seen = (who, text) => console.log(`SEE ${who}: ${text.replace(/\s+/g, " ").trim().slice(0, 600)}`);
 
@@ -20,6 +22,8 @@ let t;
   await col.goto(`${B}/trade/new/`); await col.waitForTimeout(1500);
   await col.getByRole("button", { name: /A new supplier/ }).click();
   await col.fill("#new-name", "Al-Safi Meat Processing Co."); await col.fill("#new-email", "export@alsafimeat.example"); await col.selectOption("#new-country", "SA");
+  // a GCC supplier's country isn't assumed to be the origin (that origin is a duty-free claim): the importer states it
+  await col.selectOption("#origin", "SA");
   await col.getByRole("button", { name: /^Continue/ }).click(); await col.waitForTimeout(400);
   await t.pickGoods(col, ["020210000002"]); // frozen half-carcasses of bovine animals
   await col.getByRole("button", { name: /^Continue/ }).click(); await col.waitForTimeout(400);
@@ -46,13 +50,28 @@ let t;
   ok(["HEALTH", "HALAL", "PL"].every((ty) => s0.checklist.some((i) => i.type === ty)) && !s0.checklist.some((i) => i.type === "FOOD"),
     `the checklist asks for the health and halal slaughter certificates, not PAFN's release (${s0.checklist.map((i) => i.type).join(", ")})`);
 
-  // ================================================================ the supplier verifies itself, then sends its documents
+  // ================================================================ paid in advance, in the trade's order: the proforma, the
+  // importer's transfer through its bank, the seller's confirmation the money arrived; then the shipping documents. A GCC
+  // producer isn't asked to verify its company for it (only an eBL passing through it would)
   const sp = await page("supplier"); sp.link = tok(opened);
-  ok(await giveChecklist(sp, `/request/?t=${tok(opened)}`, "Khalid Al-Safi", { registryNo: "1010442871", authority: "Ministry of Commerce, Saudi Arabia", issued: day(-60),
-    signatory: "Khalid Al-Safi", title: "Managing director", iban: "SA44 2000 0001 2345 6789 1234", bank: "Saudi National Bank, NCBKSAJE" }), "the supplier gives its registry extract, signatory and account from its link, signed");
-  await verifyApp(adm, "Al-Safi Meat Processing Co.", "Extract: CR 1010442871, slaughter and processing of meat", "maker");
-  await until(col, (st) => st.orgs[sup.id]?.verified === "verified");
   await sp.goto(`${B}/request/?t=${tok(opened)}`); await sp.waitForTimeout(1800);
+  ok(/Proforma invoice/.test(await main(sp)) && !(await sp.getByRole("button", { name: "Give the details" }).count()), "the supplier's link asks for its proforma invoice first, not its company's details");
+  await t.proformaOnLink(sp, tok(opened), "Khalid Al-Safi", { number: "ASM-PI-26-1207", currency: "SAR", desc: "Frozen bovine half-carcasses, halal slaughtered", hs: "020210000002", qty: 120, unitPrice: 1450, origin: "SA", bank: "Saudi National Bank", bic: "NCBKSAJE" });
+  await col.goto("about:blank"); await col.goto(`${B}/trade/shipment/?id=${fileId}#documents`); await col.waitForTimeout(1800);
+  const mt103 = col.locator("li").filter({ hasText: "Bank transfer confirmation" }).getByRole("button", { name: /^(Submit|Upload)$/ });
+  if (await mt103.count()) {
+    await mt103.first().click(); await col.waitForTimeout(500);
+    await col.locator("input[type=file]").first().setInputFiles(t.file("MT103.pdf")); await col.waitForTimeout(1500);
+    for (const [sel, v] of [["#e-number", "NBK-MT103-26-1207"], ["#e-date", day(0)], ["#e-total", "174000"]]) if (await col.locator(sel).count()) await col.fill(sel, v);
+    if (await col.locator("#e-currency").count()) await col.selectOption("#e-currency", "SAR");
+    ok(await send(col, PW.colleague, "the transfer confirmation"), "the importer pays through its bank and uploads the transfer confirmation (MT103), signed");
+  } else ok(false, `the importer has no transfer confirmation to upload: ${(await main(col)).split("\n").slice(0, 30).join(" / ")}`);
+  await sp.goto("about:blank"); await sp.goto(`${B}/request/?t=${tok(opened)}`); await sp.waitForTimeout(1800);
+  const arrived = sp.getByRole("button", { name: /^Confirm the payment arrived$/ });
+  if (await arrived.count()) { await arrived.click(); await sp.waitForTimeout(300); await sp.locator("#payment").getByRole("button", { name: /^Confirm$/ }).click(); await sp.waitForTimeout(1200); }
+  const paid = await until(col, (st) => !!st.shipments.find((x) => x.id === fileId)?.advanceReceived);
+  ok(!!paid.shipments.find((x) => x.id === fileId)?.advanceReceived, "the supplier confirms the payment arrived: it is asked for its shipping documents now");
+  await sp.goto("about:blank"); await sp.goto(`${B}/request/?t=${tok(paid)}`); await sp.waitForTimeout(1800);
   const asked = (await sp.locator("main li").allInnerTexts()).map((x) => x.split("\n")[0]).filter(Boolean);
   seen("supplier's link asks for", asked.join(" / "));
   const docOnLink = async (name, fill) => {
@@ -117,13 +136,25 @@ let t;
   await col.goto("about:blank"); await col.goto(`${B}/trade/shipment/?id=${fileId}#documents`); await col.waitForTimeout(2200);
   { const docs = await main(col); ok(!/can seize/i.test(docs) && !/(^|\n)To note(\n|$)/.test(docs), "nor does the importer's file"); }
 
-  // ================================================================ the importer sends them on; PAFN finds the wrong batch
+  // ================================================================ Sila's check sends the certificate back: the wrong batch
+  const back = await until(col, (st) => st.shipments.find((x) => x.id === fileId)?.checklist.find((i) => i.type === "HEALTH")?.state === "needs_correction");
+  const hcBack = back.shipments.find((x) => x.id === fileId).checklist.find((i) => i.type === "HEALTH");
+  ok(/names batch ASM-B-2610-06, not on the packing list \(ASM-B-2610-07\)/.test(hcBack?.reason?.en ?? ""), `Sila's check sends the health certificate back to the supplier at once: ${hcBack?.reason?.en ?? hcBack?.state}`);
+  await sp.goto("about:blank"); await sp.goto(`${B}/request/?t=${tok(back)}`); await sp.waitForTimeout(1800);
+  ok(/ASM-B-2610-06/.test(await main(sp)), "the supplier's link says why, on the certificate");
+  // the supplier puts the batch right; the certificate it sends is dated before the goods were made
+  await docOnLink("Health certificate", async () => {
+    await sp.fill("#e-number", "MEWA-HC-26-33012");
+    await fillIf([["#e-issuingBody", "Ministry of Environment, Water and Agriculture"], ["#e-validUntil", day(30)], ["#e-verifyRef", "MEWA-HC-26-33012"], ["#e-produced", day(-2)], ["#e-date", day(-6)], ["#c-packages", "120"], ["#c-net", "9600"], ["#c-batches", "ASM-B-2610-07"]]);
+  });
+
+  // ================================================================ the importer sends them on; PAFN finds the certificate's date
   await release(col, PW.colleague, fileId, [/^Customs/, /^PAFN$/]);
   await until(col, (st) => !st.shipments.find((x) => x.id === fileId)?.checklist.some((i) => i.held));
   await pafn.goto(`${B}/agency/file/?id=${fileId}`); await pafn.waitForTimeout(2200);
   const before = await main(pafn);
   await pafn.screenshot({ path: `${t.OUT}/meat-2-pafn-before.png`, fullPage: true });
-  ok(/Doesn't cover batch ASM-B-2610-07 on the packing list/.test(before), "PAFN sees the health certificate doesn't cover the batch on the packing list");
+  ok(/before the goods were made/.test(before) && !/Doesn't cover batch/.test(before), "PAFN sees the health certificate was issued before the goods were made (its batches now match)");
   seen("PAFN before asking", before.split("\n").filter((l) => /batch|seize|Samples|held|Ask for/i.test(l)).join(" / "));
   const ask = pafn.getByRole("button", { name: /^Ask for (the \d+ documents again|an amended|a replacement)/ });
   ok(await ask.count() > 0, `PAFN's one button asks for the document again (${(await ask.allInnerTexts()).join(", ")})`);
@@ -173,13 +204,13 @@ let t;
   // ================================================================ the supplier puts it right; PAFN signs the documents off
   await docOnLink("Replacement health certificate", async () => {
     await sp.fill("#e-number", "MEWA-HC-26-33012-R");
-    await fillIf([["#e-issuingBody", "Ministry of Environment, Water and Agriculture"], ["#e-validUntil", day(30)], ["#e-verifyRef", "MEWA-HC-26-33012-R"], ["#e-produced", day(-10)], ["#e-date", day(0)], ["#c-packages", "120"], ["#c-net", "9600"], ["#c-batches", "ASM-B-2610-07"]]);
+    await fillIf([["#e-issuingBody", "Ministry of Environment, Water and Agriculture"], ["#e-validUntil", day(30)], ["#e-verifyRef", "MEWA-HC-26-33012-R"], ["#e-produced", day(-2)], ["#e-date", day(0)], ["#c-packages", "120"], ["#c-net", "9600"], ["#c-batches", "ASM-B-2610-07"]]);
   });
   await release(col, PW.colleague, fileId, [/^Customs/, /^PAFN$/]);
   await pafn.goto(`${B}/agency/file/?id=${fileId}`); await pafn.waitForTimeout(2200);
   const after = await main(pafn);
   await pafn.screenshot({ path: `${t.OUT}/meat-7-pafn-after.png`, fullPage: true });
-  ok(!/Doesn't cover batch/.test(after), "with it put right, PAFN's checks pass");
+  ok(!/Doesn't cover batch|before the goods were made/.test(after), "with it put right, PAFN's checks pass");
   const signOff = pafn.getByRole("button", { name: /Mark the documents checked/ });
   ok(await signOff.count() > 0 && await signOff.isEnabled(), "and PAFN can sign the documents off");
   if (await signOff.count() && await signOff.isEnabled()) { await signOff.click(); await pafn.waitForTimeout(1200); }

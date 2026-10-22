@@ -248,12 +248,19 @@ export const waitsForInvoice = (st: St, s: Shipment, o: string) =>
  *  credit request): it goes nowhere else from the file. */
 const toBankOnly = (st: St, s: Shipment, id: string) => st.docs[id]?.source === "papers" && !s.checklist.some((i) => i.doc === id);
 
+/** Whether `o` has a part on the file now: one of its parties, customs, or an agency its goods concern. */
+const onFile = (st: St, s: Shipment, o: string) =>
+  o === CUSTOMS || [s.broker, s.exporter, s.forwarder, s.agent, s.line, s.bank].includes(o) || (st.orgs[o]?.kind === "agency" && forAgency(st, s, st.orgs[o]));
+
 export function toRelease(st: St, s: Shipment): { doc: string; to: string[] }[] {
   const out: { doc: string; to: string[] }[] = [];
   for (const id of currentDocs(st, s)) {
     const d = st.docs[id];
     if (d.type === "LC" || toBankOnly(st, s, id)) continue;
-    const to = [...new Set([...usersOf(st, s, d.type, id), ...hadEarlier(st, s, id)])].filter((o) => o !== s.importer && !seesDoc(st, s, o, id) && !waitsForInvoice(st, s, o));
+    // (a party that had the earlier version gets the new one while it still has a part on the file: not an agency the
+    // goods left the scope of, nor a forwarder or agent replaced)
+    const had = hadEarlier(st, s, id).filter((o) => onFile(st, s, o));
+    const to = [...new Set([...usersOf(st, s, d.type, id), ...had])].filter((o) => o !== s.importer && !seesDoc(st, s, o, id) && !waitsForInvoice(st, s, o));
     if (to.length) out.push({ doc: id, to });
   }
   return out;
@@ -352,12 +359,20 @@ export const seesGovSide = (st: Pick<State, "orgs">, s: Pick<Shipment, "importer
   org === s.importer || org === s.broker || isGov(st, org) || st.orgs[org]?.kind === "operator";
 /** Steps written before the mark that are customs' or an agency's, or the declaration's. */
 const GOV_STEP = /^(To customs before arrival|Withdrawn from customs|Not to go to customs|Reviewed by customs|Declaration sheet prepared|Declaration approved)|question answered$/;
+/** The names customs and the agencies take their steps under. */
+const govNames = (st: Pick<State, "orgs">) => new Set(Object.values(st.orgs).filter((o) => o.kind === "customs" || o.kind === "agency").map((o) => o.short.en));
 /** A step on customs' or an agency's side: marked when written, or (written before the mark) taken by customs or an agency. */
-const govStep = (st: Pick<State, "orgs">, e: LedgerEvent) =>
-  e.audience ? e.audience === "gov" : GOV_STEP.test(e.action.en) || Object.values(st.orgs).some((o) => (o.kind === "customs" || o.kind === "agency") && (o.short.en === e.actor.en || e.actor.en === "Customs"));
+const govStep = (names: Set<string>, e: LedgerEvent) =>
+  e.audience ? e.audience === "gov" : GOV_STEP.test(e.action.en) || names.has(e.actor.en) || (e.actor.en === "Customs" && names.size > 0);
+
+/** Whether a document of the file went to someone: in a release, or in a bank's set (the file's own documents: the
+ *  broker's appointment and the company's papers outlive it, wherever they went). */
+export const sentFromFile = (st: Pick<State, "bankSets" | "docs">, s: Shipment) =>
+  !!s.releases?.some((r) => r.to.length > 0 && r.docs.some((d) => st.docs[d]?.type !== "MANDATE" && st.docs[d]?.source !== "papers"))
+  || (st.bankSets ?? []).some((x) => x.shipment === s.id && !!x.to);
 
 function releasedTo(st: State, org: string): State {
-  const seen = new Set<string>(), hidden = new Set<string>(), hiddenOn = new Map<string, Set<string>>();
+  const seen = new Set<string>(), hidden = new Set<string>(), hiddenOn = new Map<string, Set<string>>(), names = govNames(st);
   let changed = false;
   const shipments = st.shipments.map((s) => {
     if (org === s.importer) { for (const id of docsOn(s)) seen.add(id); return s; }
@@ -367,7 +382,8 @@ function releasedTo(st: State, org: string): State {
     // the releases it made or received; the broker also those that went to customs and the agencies only (it files with
     // them, and needn't send again what the importer sent them)
     const mine = (s.releases ?? []).filter((r) => r.org === org || r.to.includes(org) || (org === s.broker && r.to.every((t) => isGov(st, t))));
-    const draft = s.bl && ![s.bl.issuer, s.bl.shipper].includes(org) ? undefined : s.bl;
+    // the bill drafted in Sila: its issuer's and its shipper's, and once issued as an eBL its holder's (who asks its amendments)
+    const draft = s.bl && ![s.bl.issuer, s.bl.shipper, ...(s.bl.doc && st.docs[s.bl.doc]?.ebl?.state === "active" ? [st.docs[s.bl.doc].ebl!.holder] : [])].includes(org) ? undefined : s.bl;
     const gov = isGov(st, org), broker = org === s.broker, outside = !banking(st, s, org);
     // what passed with the banks is the sale's: nobody else reads that it happened
     const kept = s.events.some((e) => bankStep(st, s, e) && !banking(st, s, org, e));
@@ -426,17 +442,20 @@ function releasedTo(st: State, org: string): State {
       checklist,
       // a step it doesn't see is left out; the next one it sees carries that step's fingerprint, so its history checks
       events: s.events.flatMap((e, n) => {
-        const shown = (x: LedgerEvent) => !(away && govStep(st, x)) && !(gov && x.audience === "gov" && otherBody(x)) && !(bankStep(st, s, x) && !banking(st, s, org, x)) && (!x.docType || !(gov || broker) || checklist.some((i) => i.type === x.docType));
+        const shown = (x: LedgerEvent) => !(away && govStep(names, x)) && !(gov && x.audience === "gov" && otherBody(x)) && !(bankStep(st, s, x) && !banking(st, s, org, x)) && (!x.docType || !(gov || broker) || checklist.some((i) => i.type === x.docType));
         if (!shown(e)) return [];
         return n > 0 && !shown(s.events[n - 1]) ? [{ ...e, prev: s.events[n - 1].hash }] : [e];
       }),
-      checks: s.checks.filter((c) => c.docs.every(ok)),
+      // (a sender Sila couldn't verify says nothing of what its documents say: the check stays, on the ones seen)
+      checks: s.checks.flatMap((c) => (c.docs.every(ok) ? [c] : c.key === "issuer" ? [{ ...c, docs: c.docs.filter(ok) }] : [])),
       lines: s.opened && invoice && hide.has(invoice) ? s.opened : s.lines,
       // named from the lines the file opened with where the invoice isn't seen
       goods: s.opened && invoice && hide.has(invoice) ? openedName(s.opened) ?? s.goods : s.goods,
       bl: draft,
       eblHeldBy: unseenEbl?.ebl?.holder ?? s.eblHeldBy,
       releases: mine,
+      // (what went that it doesn't see still closes the file to deleting)
+      sentAway: s.sentAway || sentFromFile(st, s) || undefined,
       // to customs and each agency: its own questions; to an agency, its own side of the file (customs keeps the
       // agencies' status)
       ...(gov && !away ? {

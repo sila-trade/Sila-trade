@@ -103,7 +103,8 @@ const TITLE_ACTS = new Set<string>(["issueBl", "endorseEbl", "transferEbl", "sur
 function checkRegistered(slice: Slice, caller: Caller, name: string) {
   if (caller.kind !== "link" || !TITLE_ACTS.has(name)) return;
   const s = slice.st.shipments.find((x) => x.id === caller.shipment);
-  if (s && mustRegister(slice.st, s, caller.actor.org)) throw new HttpError(403, "register_first");
+  // (a bank doesn't register from its link: Sila's team opens its account once it gets in touch)
+  if (s && mustRegister(slice.st, s, caller.actor.org)) throw new HttpError(403, slice.st.orgs[caller.actor.org]?.kind === "bank" ? "bank_by_contact" : "register_first");
 }
 
 export async function execute(pool: Pool, caller: Caller, name: CommandName, args: unknown[], key: string, opts: { publicUrl?: string; signature?: string; config?: Config } = {}): Promise<Outcome> {

@@ -57,6 +57,20 @@ describe("a broker", () => {
   });
 });
 
+describe("a brokerage invited from a file", () => {
+  it("withdrawn before it registers: the file waits for no broker, and the importer chooses another", () => {
+    const later = COMMANDS.createShipment(st, imp, { mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "FOB Ningbo", codes: ["940330100000"], share: false, payment: "open" } as never) as string;
+    const najm = COMMANDS.inviteBroker(st, imp, "Najm Customs Brokerage", "ops@najm-brokerage.example", later)!;
+    const s = () => st.shipments.find((x) => x.id === later)!;
+    expect(s().awaitingBroker).toBe(najm);
+    const m = st.mandates.find((x) => x.importer === "gulf" && x.broker === najm)!;
+    expect(m.state).toBe("pending");
+    COMMANDS.endMandate(st, imp, m.id);
+    expect(s().awaitingBroker).toBeUndefined();
+    expect(s().broker).toBeUndefined();
+  });
+});
+
 describe("a verified supplier's changed details", () => {
   it("are checked again, and its buyers and its own address hear what changed and from where", () => {
     const o = st.orgs.ningbo;
@@ -98,5 +112,37 @@ describe("what passes between the sale and its banks", () => {
       // the next step it sees carries the hidden step's fingerprint: the history still links through it
       expect(history(org).find((e) => e.seq === next.seq)?.prev).toBe(step.hash);
     }
+  });
+});
+
+describe("a link's life", () => {
+  const past = "2026-09-01T00:00:00.000Z", later = "2027-01-01T00:00:00.000Z";
+  it("stops with a cancelled file, whoever it is for", () => {
+    const req = st.requests.find((r) => r.shipment === FILE && r.to === "ningbo")!;
+    COMMANDS.cancelShipment(st, imp, FILE, "The order was cancelled");
+    expect(linkLive(file(), req)).toBe("cancelled");
+    expect(linkLive(file(), { to: "qibla", state: "open", until: later })).toBe("cancelled");
+  });
+  it("a bank's space: while it is open; past its date, only while the goods are consigned to the bank, or it holds the eBL", () => {
+    const s = structuredClone(file());
+    s.bank = undefined;
+    expect(linkLive(s, { to: "qibla", state: "open", until: later }, Date.parse(AT))).toBe("live");
+    expect(linkLive(s, { to: "qibla", state: "open", until: past }, Date.parse(AT))).toBe("closed");
+    expect(linkLive(s, { to: "qibla", state: "done", until: later }, Date.parse(AT))).toBe("closed");
+    expect(linkLive({ ...s, bankHold: { bank: "qibla" } }, { to: "qibla", state: "open", until: past }, Date.parse(AT))).toBe("live");
+    expect(linkLive({ ...s, bankHold: { bank: "qibla", released: { at: AT, ref: "QB-R1", by: "p-x" } } }, { to: "qibla", state: "open", until: past }, Date.parse(AT))).toBe("closed");
+    expect(linkLive(s, { to: "qibla", state: "open", until: past }, Date.parse(AT), true)).toBe("live");
+  });
+  it("once declared: only for a document still owed, the eBL held, or the seller following its credit or collection", () => {
+    const s = structuredClone(file());
+    s.declaration = { ...s.declaration, state: "filed" };
+    for (const i of s.checklist) if (i.owner === "ningbo") i.state = "checked";
+    expect(linkLive({ ...s, payment: "open" }, { to: "ningbo", state: "open" })).toBe("closed");
+    expect(linkLive({ ...s, payment: "open" }, { to: "ningbo", state: "open" }, Date.parse(AT), true)).toBe("live");
+    expect(linkLive({ ...s, payment: "lc", bank: "qibla", bankSettled: undefined }, { to: "ningbo", state: "open" })).toBe("live");
+    expect(linkLive({ ...s, payment: "lc", bank: "qibla", bankSettled: AT }, { to: "ningbo", state: "open" })).toBe("closed");
+    const owed = s.checklist.find((i) => i.owner === "ningbo")!;
+    owed.state = "needs_correction";
+    expect(linkLive({ ...s, payment: "open" }, { to: "ningbo", state: "open" })).toBe("live");
   });
 });

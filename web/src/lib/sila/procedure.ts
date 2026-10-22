@@ -64,6 +64,17 @@ export const billAtBank = (st: St, s: Shipment): Blocker[] => {
   if (!w) return [];
   const imp = short(st, s.importer, { en: "the importer", ar: "المستورد" });
   const bank = w.bank ? short(st, w.bank, { en: "the bank", ar: "البنك" }) : { en: `${owns(imp.en)} bank`, ar: `بنك ${imp.ar}` };
+  // the collection ended without the importer: the bank sent the documents back to the seller, or released them to the
+  // party the seller named, the original bills with them
+  if (w.ended) {
+    const seller = short(st, s.exporter, { en: "the seller", ar: "البائع" });
+    return [flag("bill_at_bank", w.ended === "returned"
+      ? `${bank.en} returned the documents to ${seller.en} unpaid, the original bills of lading with them: the delivery order is issued against one handed in`
+      : `${bank.en} released the documents to another party on ${owns(seller.en)} instruction, the original bills of lading with them: the delivery order is issued against one handed in`,
+    w.ended === "returned"
+      ? `أعاد ${bank.ar} المستندات إلى ${seller.ar} دون سداد، ومعها أصول بوليصة الشحن: يصدر إذن التسليم مقابل أصل يُسلَّم`
+      : `أفرج ${bank.ar} عن المستندات لطرف آخر بتعليمات ${seller.ar}، ومعها أصول بوليصة الشحن: يصدر إذن التسليم مقابل أصل يُسلَّم`)];
+  }
   const how = w.ask === "settle" ? { en: "settles under the credit", ar: "تسدّد بموجب الاعتماد" } : w.ask === "accept" ? { en: "accepts the draft", ar: "تقبل الكمبيالة" } : { en: "pays for the documents", ar: "تدفع قيمة المستندات" };
   return [flag("bill_at_bank", `The original bills of lading are with ${bank.en} until ${imp.en} ${how.en}: the delivery order is issued against one handed in`,
     `أصول بوليصة الشحن لدى ${bank.ar} حتى ${how.ar} ${imp.ar}: يصدر إذن التسليم مقابل أصل يُسلَّم`)];
@@ -141,7 +152,8 @@ export function submitBlockers(st: St, s: Shipment, a: Actor, it: ChecklistItem)
       : blocker("before_arrival", "The carrier gives this once the goods have arrived: their arrival date comes first", "يقدّمه الناقل بعد وصول البضاعة: يُحدَّد موعد وصولها أولاً"));
   // the delivery order is issued against the transport document; Sila holds it back for nothing else but a bank the
   // goods are consigned to, and an eBL not surrendered
-  const bill = it.type === "DO" && !fabricating() ? s.checklist.find((i) => TRANSPORT_ITEMS.includes(i.type) && isOpen(i) && !i.doc) : undefined;
+  // (one in and sent back for correction is in: the carrier's side may not see it, but it was issued)
+  const bill = it.type === "DO" && !fabricating() ? s.checklist.find((i) => TRANSPORT_ITEMS.includes(i.type) && i.state === "to_submit") : undefined;
   if (bill) out.push(blocker("no_transport_doc", `The delivery order is issued against the ${lower(docOn(s, bill.type).en)}, which isn't in yet`, `يصدر إذن التسليم مقابل ${docOn(s, bill.type).ar}، ولم تُقدَّم بعد`));
   if (it.type === "DO") out.push(...bankHolds(st, s), ...billAtBank(st, s), ...eblHeld(st, s));
   return out;
@@ -152,7 +164,7 @@ export function submitBlockers(st: St, s: Shipment, a: Actor, it: ChecklistItem)
  * accepts it, and then releases the goods (CargoX: "surrender for delivery accepted" is what allows the release; DCSA
  * eBL surrender). The delivery order follows the surrender, never comes before it.
  */
-const eblHeld = (st: Pick<State, "orgs" | "docs">, s: Shipment): Blocker[] => {
+export const eblHeld = (st: Pick<State, "orgs" | "docs">, s: Shipment): Blocker[] => {
   // (to the agent, before it is surrendered to it, as its view names the holder)
   const e = s.docs.map((id) => st.docs[id]?.ebl).find((x) => !!x && (x.state === "active" || x.state === "surrendering"));
   const by = e?.holder ?? s.eblHeldBy;

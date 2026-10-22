@@ -94,6 +94,19 @@ export function partyPapers(role: PartyRole, country: string = HOME.country): Do
  * Who signs for a company on its request links: the names its authority to sign gives (Law 20/2014, Art. 11, 19), and
  * the signatory a foreign supplier gave on its checklist. Empty: Sila holds no names yet, and the signer types theirs.
  */
+/** Whether a name on a document (the shipper on a transport document, by its legal name) is this company's: its legal
+ * or short name, case, spacing and punctuation aside. */
+export const namedAs = (o: Pick<Org, "name" | "short"> | undefined, name?: string) => {
+  const plain = (x?: string) => (x ?? "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  return !!o && !!plain(name) && [o.name.en, o.short.en, o.name.ar, o.short.ar].some((x) => plain(x) === plain(name));
+};
+/** The same company, its legal form aside too ("Gulf Horizon Trading Co. W.L.L." for Gulf Horizon Trading): how a bank
+ * reads a party's name on a document (ISBP: a name need not mirror the credit, nor conflict with it). */
+const LEGAL_FORM = /\b(co|company|corp|corporation|inc|ltd|limited|llc|l l c|wll|w l l|kscc|k s c c|kscp|k s c p|ksc|k s c|spc|est|establishment|fze|fzco|fzc|plc|gmbh|sa|sarl|bv|pvt|private|the|ذ م م|ش م ك|ش م ك ع|ش م ك م|ش ذ م م)\b/gu;
+export const sameCompany = (o: Pick<Org, "name" | "short"> | undefined, name?: string) => {
+  const core = (x?: string) => (x ?? "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").replace(LEGAL_FORM, " ").replace(/\s+/g, " ").trim();
+  return !!o && !!core(name) && [o.name.en, o.short.en, o.name.ar, o.short.ar].some((x) => core(x) === core(name));
+};
 export const signatoriesOf = (o?: Pick<Org, "signatories" | "kyb">) =>
   [...new Set([...(o?.signatories ?? []), ...(o?.kyb?.given?.signatory ? [o.kyb.given.signatory] : [])].map((n) => n.trim().replace(/\s+/g, " ")).filter(Boolean))];
 /** The papers that name who signs for a company. */

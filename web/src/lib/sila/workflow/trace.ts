@@ -21,8 +21,13 @@ import type { Choices } from "./flows";
  *   `importer:honoured`: the importer paid, accepted the draft, or settled with its bank, as it answered the presentation
  * - `loaded`, `arrived` (by the file's dates and the clock); `told:ready` (the broker told the file is ready to
  *   declare); `decl:draft`, `decl:approved`, `decl:filed`
+ * - a credit amended: `amend:asked` (the applicant asked its bank), `amend:issued` (the bank's amendment is in),
+ *   `amend:answered` (the beneficiary accepted or rejected it)
+ * - a credit cancelled by agreement: `cancel:asked` (the applicant asked its bank), `cancel:sent` (the bank sent it to
+ *   the beneficiary), `cancel:answered` (the beneficiary agreed or kept the credit), `cancel:recorded` (the bank
+ *   recorded the outcome); `cancelled`: the file closed; `cancelled:credit`: closed by its credit's cancellation
  */
-export function observe(st: Pick<State, "requests" | "notices" | "bankSets">, s: Shipment, now: number): Set<string> {
+export function observe(st: Pick<State, "requests" | "notices" | "bankSets" | "docs">, s: Shipment, now: number): Set<string> {
   const e = new Set<string>(["open"]);
   // (the importer's forwarder may be the shipping agent at the port too: asked for the transport document, it is the forwarder)
   const role = (org: string) => org === s.exporter ? "supplier" : org === s.importer ? "importer" : org === s.bank ? "bank" : org === s.forwarder ? "forwarder" : org === s.agent ? "agent" : org === s.broker ? "broker" : "other";
@@ -54,6 +59,17 @@ export function observe(st: Pick<State, "requests" | "notices" | "bankSets">, s:
     if (x.drawee?.pay) e.add("importer:honoured");
     for (const a of x.acts ?? []) e.add(`bank:${a.kind}`);
   }
+  const amendments = s.docs.map((d) => st.docs[d]).filter((d) => d?.type === "LC" && !!d.amendment);
+  if (amendments.length || s.checklist.some((i) => i.type === "LC" && !!i.amendAsked)) e.add("amend:asked");
+  if (amendments.length) e.add("amend:issued");
+  if (amendments.some((d) => d.amendment!.state !== "pending")) e.add("amend:answered");
+  const cc = s.creditCancel;
+  if (cc) e.add("cancel:asked");
+  if (cc?.sent) e.add("cancel:sent");
+  if (cc?.answer) e.add("cancel:answered");
+  if (cc?.outcome) e.add("cancel:recorded");
+  if (s.cancelled) e.add("cancelled");
+  if (s.cancelled && cc) e.add("cancelled:credit");
   if (s.etd && now >= Date.parse(s.etd)) e.add("loaded");
   if (s.eta && now >= Date.parse(s.eta)) e.add("arrived");
   if (s.broker && st.notices.some((n) => n.org === s.broker && n.title.en.startsWith(`Ready to declare · ${s.id}`))) e.add("told:ready");
@@ -67,7 +83,9 @@ export function observe(st: Pick<State, "requests" | "notices" | "bankSets">, s:
 /** Whether `observe` records this event: what an order may be written in (a document type by the catalog's names). */
 export function recorded(ev: string, types: string[]): boolean {
   const [k, v = ""] = ev.split(":");
-  if (["open", "loaded", "arrived"].includes(ev)) return true;
+  if (["open", "loaded", "arrived", "cancelled", "cancelled:credit"].includes(ev)) return true;
+  if (k === "amend") return ["asked", "issued", "answered"].includes(v);
+  if (k === "cancel") return ["asked", "sent", "answered", "recorded"].includes(v);
   if (k === "asked") { const [what, who] = v.split("@"); return (what === "seller-docs" && !who) || ((what === "transport" || types.includes(what)) && ["supplier", "importer", "bank", "agent", "forwarder", "broker", "other"].includes(who)); }
   if (k === "in") return ["seller-docs", "transport", "permits-first"].includes(v) || types.includes(v);
   if (k === "bank") return ["named", "taken", "received"].includes(v) || (BANK_ACTS as readonly string[]).includes(v);

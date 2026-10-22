@@ -64,6 +64,26 @@ export const ORDERS: Order[] = [
     why: "The issuing bank releases the documents to the applicant once it has honoured and the applicant has paid or undertaken to.",
     rule: "UCP 600 Art. 7, 15; TRADE-FLOWS P4.15–P4.16" },
 
+  // a credit amended (P4.7–P4.8): asked by the applicant, issued by its bank, then the beneficiary's to accept or reject
+  { id: "amend-after-credit", step: "P4.7–P4.8", does: "amend:asked", after: ["credit:in"], when: { payment: ["lc"] },
+    why: "An amendment changes a credit already issued: the applicant asks its bank once it holds the credit.", rule: "UCP 600 Art. 10(a); TRADE-FLOWS P4.7–P4.8" },
+  { id: "amend-issued", step: "P4.8", does: "amend:issued", after: ["amend:asked"], when: { payment: ["lc"] },
+    why: "The issuing bank issues the amendment on the applicant's request.", rule: "UCP 600 Art. 10(b); TRADE-FLOWS P4.8" },
+  { id: "amend-answered", step: "P4.8", does: "amend:answered", after: ["amend:issued"], when: { payment: ["lc"] },
+    why: "The beneficiary accepts or rejects the amendment once it is advised to it; until then the credit stands as it was.", rule: "UCP 600 Art. 10(c), (e); TRADE-FLOWS P4.8" },
+  // a credit cancelled by agreement: the applicant asks, its bank sends it to the beneficiary, which agrees or keeps the
+  // credit, and the bank records the outcome
+  { id: "cancel-after-credit", step: "P4", does: "cancel:asked", after: ["credit:in"], when: { payment: ["lc"] },
+    why: "Only a credit issued is cancelled by agreement: before, the application is simply withdrawn.", rule: "UCP 600 Art. 10(a)" },
+  { id: "cancel-sent", step: "P4", does: "cancel:sent", after: ["cancel:asked"], when: { payment: ["lc"] },
+    why: "The issuing bank sends the cancellation to the beneficiary on the applicant's request.", rule: "UCP 600 Art. 10(a)" },
+  { id: "cancel-answered", step: "P4", does: "cancel:answered", after: ["cancel:sent"], when: { payment: ["lc"] },
+    why: "The beneficiary agrees to the cancellation, or keeps the credit, once its bank sends it.", rule: "UCP 600 Art. 10(a)" },
+  { id: "cancel-recorded", step: "P4", does: "cancel:recorded", after: ["cancel:sent"], when: { payment: ["lc"] },
+    why: "The bank records the outcome after it sent the cancellation: an irrevocable credit can't be cancelled without the beneficiary's agreement.", rule: "UCP 600 Art. 10(a)" },
+  { id: "cancelled-after-credit", step: "P4", does: "cancelled:credit", after: ["cancel:recorded"], when: { payment: ["lc"] },
+    why: "A file whose credit stands closes once its bank records the credit cancelled.", rule: "UCP 600 Art. 10(a)" },
+
   // ---- documentary collection (P3): the collecting bank agreed, the seller's documents with its instruction, presented,
   // paid or accepted, released
   { id: "collection-taken", step: "P3.1", does: "bank:taken", after: ["bank:named"], when: { payment: ["cad"] },
@@ -82,8 +102,8 @@ export const ORDERS: Order[] = [
     why: "Documents against payment: released only once paid.", rule: "URC 522 Art. 7(c); TRADE-FLOWS P3.8" },
   { id: "collection-release-da", step: "P3.8", does: "bank:accepted", after: ["importer:honoured"], when: { payment: ["cad"], collection: ["da"] },
     why: "Documents against acceptance: the bank releases them once the importer has accepted the draft.", rule: "URC 522 Art. 7; TRADE-FLOWS P3.8" },
-  { id: "collection-remit", step: "P3.9", does: "bank:remitted", after: ["bank:released|bank:paid"], when: { payment: ["cad"] },
-    why: "The collecting bank remits the proceeds once paid.", rule: "URC 522 Art. 16(a); TRADE-FLOWS P3.9" },
+  { id: "collection-remit", step: "P3.9", does: "bank:remitted", after: ["bank:released|bank:paid|bank:delivered"], when: { payment: ["cad"] },
+    why: "The collecting bank remits the proceeds once paid: by the importer, or by the party the seller had the documents released to against payment.", rule: "URC 522 Art. 16(a); TRADE-FLOWS P3.9" },
 
   // ---- at origin and arrival (S5–S13)
   { id: "seller-docs-asked", step: "S6", does: "in:seller-docs", after: ["asked:seller-docs"],
@@ -116,7 +136,8 @@ export const ORDERS: Order[] = [
     why: "By sea and air MicroClear takes the declaration against the delivery order.", rule: "CCL Art. 111; KGAC import workflow; TRADE-FLOWS S13–S14" },
   { id: "prepare-after-broker", step: "S14", does: "decl:draft", after: ["broker:in"],
     why: "The declaration is the appointed broker's.", rule: "CCL Art. 108–111" },
-  { id: "prepare-after-docs", step: "S14", does: "decl:draft", after: ["in:seller-docs", "in:transport"],
+  // (the broker may prepare its working draft as the documents come in, the sheet flagging what isn't: approved once it has them)
+  { id: "approve-after-docs", step: "S14", does: "decl:approved", after: ["in:seller-docs", "in:transport"],
     why: "The declaration is made from the commercial invoice, the packing list, the certificates and the transport document.", rule: "CCL Art. 27(1), 47–49; TRADE-FLOWS S14" },
   { id: "file-after-approve", step: "S14", does: "decl:filed", after: ["decl:approved"],
     why: "Filed in MicroClear once the licensed broker approves it.", rule: "CCL Art. 110; TRADE-FLOWS S14" },
@@ -145,6 +166,7 @@ export const EVENTS: Record<string, string> = {
   "bank:released": "the bank releases the documents to the importer",
   "bank:accepted": "the bank releases the documents against the accepted draft",
   "bank:paid": "the accepted draft is paid at maturity",
+  "bank:delivered": "the bank releases the documents to the party the seller names, on its instruction",
   "bank:remitted": "the bank remits the proceeds to the seller",
   "arrived": "the goods arrive",
   "in:DO": "the delivery order is in",
@@ -153,6 +175,15 @@ export const EVENTS: Record<string, string> = {
   "decl:draft": "the declaration is prepared",
   "decl:approved": "the licensed broker approves the declaration",
   "decl:filed": "the declaration is filed in MicroClear",
+  "amend:asked": "the importer asks its bank to amend the credit",
+  "amend:issued": "the bank's amendment to the credit is in",
+  "amend:answered": "the seller accepts or rejects the amendment",
+  "cancel:asked": "the importer asks its bank to cancel the credit",
+  "cancel:sent": "the bank sends the credit's cancellation to the seller",
+  "cancel:answered": "the seller agrees to cancel the credit, or keeps it",
+  "cancel:recorded": "the bank records the credit cancelled or standing",
+  "cancelled": "the file is cancelled",
+  "cancelled:credit": "the file closes on its credit's cancellation",
 };
 /** An event, or a choice of events ("a|b": whichever comes first), in words. */
 export const eventWords = (ev: string) => ev.split("|").map((x) => EVENTS[x] ?? x).join(", or ");

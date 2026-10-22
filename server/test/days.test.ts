@@ -55,22 +55,25 @@ describe("Kuwait days", () => {
     const by = { org: bl.owner!, person: Object.values(st.people).find((x) => x.org === bl.owner && !x.left)!.id };
     COMMANDS.submitDocument(st, by, s.id, bl.key, { name: "BL.pdf", size: 1000 }, by.org === s.importer ? "member" : "link", undefined, { number: "PGLU6284410350", consignee: s.importer });
     const il = docOf(st, s, "IL")!;
+    // (one that runs out is its own check, the importer's to renew: the consignee named stays right)
+    const licence = () => runChecks(st, s).find((c) => c.key === "licence")?.state ?? "pass";
     const consignee = () => runChecks(st, s).find((c) => c.key === "consignee")!;
     s.eta = picked("2026-10-15");
     for (const until of [picked("2026-10-15"), utc("2026-10-15")]) {
       il.validUntil = until;
-      expect(consignee().state).toBe("pass");
+      expect(licence()).toBe("pass");
     }
     il.validUntil = picked("2026-10-14");
-    expect(consignee().state).toBe("fail");
-    expect(consignee().detail.en).toBe("The import licence expires before arrival");
+    expect(licence()).toBe("fail");
+    expect(runChecks(st, s).find((c) => c.key === "licence")!.detail.en).toMatch(/^Import licence IL-2026-118834 (runs|ran) out on 14 Oct 2026/);
+    expect(consignee().state).toBe("pass");
     // with the arrival not known, valid today: all of its last day, from just after midnight
     s.eta = undefined;
     il.validUntil = picked("2026-10-15");
     setEnv({ now: () => kw("2026-10-15", "23:30") });
-    expect(consignee().state).toBe("pass");
+    expect(licence()).toBe("pass");
     setEnv({ now: () => kw("2026-10-16", "00:30") });
-    expect(consignee().state).toBe("fail");
+    expect(licence()).toBe("fail");
   });
 
   it("a company paper is in date through its last day, and expired from the next", () => {

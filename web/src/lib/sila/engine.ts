@@ -11,6 +11,7 @@ import { agenciesNamed, type FileFacts, fileMeets, linesMeeting, readsLines } fr
 import { REQUIREMENTS, type Requirement } from "./regulation/requirements";
 import { eblReady } from "./kyb";
 import { PERIODS } from "./periods";
+import { sameCompany } from "./parties";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
@@ -738,6 +739,13 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
   }
   // 4. Kuwaiti licence holder named as consignee; licence valid
   {
+    // the licence in force on the day the goods arrive (through its last day), or today while the arrival isn't known:
+    // the importer's to renew on its account, nothing on the file to send back
+    const runsOut = !!il?.validUntil && kwDay(il.validUntil) < kwDay(s.eta ?? clock());
+    const ran = !!il?.validUntil && kwDay(il.validUntil) < kwDay(clock());
+    if (il && runsOut) checks.push({ key: "licence", label: b("Import licence in force on arrival", "رخصة الاستيراد سارية عند الوصول"), state: "fail",
+      detail: b(`Import licence ${il.number} ${ran ? "ran out" : "runs out"} on ${fmtDate(il.validUntil!, "en")}${s.eta && !ran ? ", before the goods arrive" : ""}: ${st.orgs[s.importer]?.short.en ?? "the importer"} renews it on its account`,
+        `رخصة الاستيراد ${il.number} ${ran ? "انتهت" : "تنتهي"} في ${fmtDate(il.validUntil!, "ar")}${s.eta && !ran ? "، قبل وصول البضاعة" : ""}: ${st.orgs[s.importer]?.short.ar ?? "المستورد"} يجدّدها في حسابه`), docs: [] });
     if (!tr || !il) checks.push({ key: "consignee", label: b("Licence holder is the consignee", "صاحب الرخصة هو المرسل إليه"), state: "pending", detail: !il ? b("Needs the importer's import licence on its account", "يلزم رخصة استيراد المستورد في حسابه") : b("Waiting for the transport document", "بانتظار مستند النقل"), docs: [] });
     else {
       // under a letter of credit (or a collection) the bill is made out to the order of the issuing (or collecting) bank, which endorses it to the importer
@@ -752,13 +760,13 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
       const toShipper = negotiable && tr.consignee === s.exporter && (tr.ebl ? tr.ebl.form === "to_order" : s.bl?.toOrder !== false);
       const reached = !!tr.ebl && (tr.ebl.holder === s.importer || tr.ebl.steps.some((x) => x.to === s.importer));
       const viaBanks = toShipper && (s.payment === "lc" || s.payment === "cad");
-      const named = (tr.consignee === s.importer || toBank || toShipper) && il.holder === s.importer;
-      // valid on the day the goods arrive (a licence is valid through its last day), or today while the arrival isn't known
-      const valid = !il.validUntil || kwDay(il.validUntil) >= kwDay(s.eta ?? clock());
+      // (an eBL to order that reached the importer makes it the holder entitled to the goods, whoever it was made out to)
+      const held = negotiable && tr.ebl?.form === "to_order" && reached;
+      const named = (tr.consignee === s.importer || toBank || toShipper || held) && il.holder === s.importer;
       const imp = st.orgs[s.importer]?.short;
-      checks.push({ key: "consignee", label: b("Licence holder is the consignee", "صاحب الرخصة هو المرسل إليه"), state: named && valid ? "pass" : "fail",
+      checks.push({ key: "consignee", label: b("Licence holder is the consignee", "صاحب الرخصة هو المرسل إليه"), state: named ? "pass" : "fail",
         detail: !named ? b(`The ${lowerFirst(docOn(s, tr.type, "short").en)} names another consignee, not ${imp?.en}`, `${docOn(s, tr.type, "short").ar} يذكر مرسلاً إليه غير ${imp?.ar}`)
-          : !valid ? b("The import licence expires before arrival", "رخصة الاستيراد تنتهي قبل الوصول")
+          : held && !toShipper && !toBank && tr.consignee !== s.importer ? b(`To order, held by ${imp?.en}; licence ${il.number} valid`, `لأمر، وهي لدى ${imp?.ar}؛ الرخصة ${il.number} سارية`)
           : toShipper ? b(`To the shipper's order, endorsed ${viaBanks && !reached ? "through the banks " : ""}to ${imp?.en}${viaBanks && !reached ? (s.payment === "cad" ? " once paid" : " once the bank releases it") : !reached && !tr.ebl ? ", original by courier" : ""}; licence ${il.number} valid`, `لأمر الشاحن، وتُظهَّر ${viaBanks && !reached ? "عبر البنوك " : ""}إلى ${imp?.ar}${viaBanks && !reached ? (s.payment === "cad" ? " عند الدفع" : " بعد إفراج البنك عنها") : !reached && !tr.ebl ? "، والأصل بالبريد السريع" : ""}؛ الرخصة ${il.number} سارية`)
           : toBank && !negotiable ? b(`Consigned to ${st.orgs[bank!]?.short.en}, ${s.payment === "lc" ? "the credit's bank" : "the collecting bank"}, which gives its release for ${imp?.en}${s.payment === "cad" ? " once paid" : ""}; licence ${il.number} valid`, `مرسلة إلى ${st.orgs[bank!]?.short.ar}، ${s.payment === "lc" ? "بنك الاعتماد" : "البنك المحصِّل"}، الذي يعطي إفراجه لصالح ${imp?.ar}${s.payment === "cad" ? " عند الدفع" : ""}؛ الرخصة ${il.number} سارية`)
           : toBank ? (s.payment === "lc" ? b(`To the order of ${st.orgs[bank!]?.short.en}, the credit's bank, which endorses it to ${imp?.en}; licence ${il.number} valid`, `لأمر ${st.orgs[bank!]?.short.ar}، بنك الاعتماد، ويظهّرها إلى ${imp?.ar}؛ الرخصة ${il.number} سارية`)
@@ -766,6 +774,8 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
           : b(`${imp?.en} on the ${docOn(s, tr.type, "short").en}; licence ${il.number} valid`, `${imp?.ar} في ${docOn(s, tr.type, "short").ar}؛ الرخصة ${il.number} سارية`),
         // the licence is the importer's account's, not the file's
         docs: [tr.id] });
+      // (one that runs out says so in its own check)
+      if (runsOut) { const c = checks[checks.length - 1]; c.detail = b(c.detail.en.replace(`; licence ${il.number} valid`, ""), c.detail.ar.replace(`؛ الرخصة ${il.number} سارية`, "")); }
     }
   }
   // 5. no paper issued for one consignment is on another file
@@ -1041,6 +1051,49 @@ function reuseCheck(st: Pick<State, "docs" | "shipments">, s: Shipment): Check {
     detail: b(parts.map((x) => x.en).join("; "), parts.map((x) => x.ar).join("؛ ")) };
 }
 
+/** Under a credit, whom the invoice is made out to, where it says: the applicant, the importer (UCP 600 Art. 18(a)(ii)). */
+export function madeOutTo(st: Partial<Pick<State, "orgs">>, s: Shipment, inv?: Doc): { ok: boolean; m: Bi } | undefined {
+  const named = inv?.buyerName?.trim(), imp = st.orgs?.[s.importer];
+  if (!named || !imp) return undefined;
+  return sameCompany(imp, named) ? { ok: true, m: b(`invoice made out to ${imp.name.en}`, `الفاتورة صادرة باسم ${imp.name.ar}`) }
+    : { ok: false, m: b(`the invoice is made out to ${named}, not the applicant ${imp.name.en}`, `الفاتورة صادرة باسم ${named}، لا باسم طالب فتح الاعتماد ${imp.name.ar}`) };
+}
+/** The file's insurance document (added beside its checklist too: the latest certificate or policy). */
+export const insuranceDoc = (st: Pick<State, "docs">, s: Shipment) =>
+  s.docs.map((id) => st.docs[id]).filter((d) => d?.type === "INSCERT" || d?.type === "INSPOL").sort((a, b) => b.at.localeCompare(a.at))[0];
+/**
+ * The insurance document against the credit, as a bank reads it (UCP 600, art. 28): in the credit's currency (f)(i); for
+ * at least the cover the credit calls for, 110 % of the CIF or CIP value where it doesn't say (f)(ii); dated no later
+ * than the shipment, unless it shows its cover effective by then (e); and covering the voyage from the country the goods
+ * are loaded in to the country they are discharged in, as the transport document gives them (f)(iii): the places
+ * themselves, and the risks covered, the bank reads. Each part said where the documents show it, `ok` or not.
+ */
+export function insuranceAgainst(s: Shipment, ins: Doc | undefined, inv: Doc | undefined, tr: Doc | undefined, credit: { currency: string; cover?: number }): { ok: boolean; m: Bi }[] {
+  if (!ins) return [];
+  const out: { ok: boolean; m: Bi }[] = [], cur = credit.currency;
+  const fmt = (n: number) => n.toLocaleString("en-GB", { maximumFractionDigits: 2 });
+  if (ins.total !== undefined && inv?.total) {
+    const pct = credit.cover ?? 110, nc = ins.currency?.trim().toUpperCase() || s.currency, min = Math.round(inv.total * pct) / 100;
+    if (nc !== cur) out.push({ ok: false, m: b(`the insurance is in ${nc}; the credit is in ${cur}`, `التأمين بعملة ${nc} والاعتماد بعملة ${cur}`) });
+    else if (ins.total + 0.005 < min) out.push({ ok: false, m: b(`the insurance covers ${nc} ${fmt(ins.total)}, under the ${pct} % of the invoice the credit calls for (${cur} ${fmt(min)})`, `التأمين يغطي ${nc} ${fmt(ins.total)}، أقل من ${pct}% من الفاتورة التي يطلبها الاعتماد (${cur} ${fmt(min)})`) });
+    else out.push({ ok: true, m: b(`insured for ${nc} ${fmt(ins.total)}`, `مؤمَّن عليها بمبلغ ${nc} ${fmt(ins.total)}`) });
+  }
+  if (tr?.date && ins.date && kwDay(ins.date) > kwDay(tr.date)) {
+    const shipped = b(fmtDate(tr.date, "en"), fmtDate(tr.date, "ar"));
+    if (ins.effective && kwDay(ins.effective) <= kwDay(tr.date)) out.push({ ok: true, m: b(`insurance dated after shipment, its cover effective from ${fmtDate(ins.effective, "en")}`, `التأمين مؤرَّخ بعد الشحن، وتسري تغطيته من ${fmtDate(ins.effective, "ar")}`) });
+    else out.push({ ok: false, m: b(`the insurance is dated ${fmtDate(ins.date, "en")}, after the goods were shipped on ${shipped.en}, and shows no cover effective by then`, `التأمين مؤرَّخ في ${fmtDate(ins.date, "ar")}، بعد شحن البضاعة في ${shipped.ar}، ولا يبيّن تغطية سارية حتى ذلك اليوم`) });
+  }
+  // (the countries of the places, by their UN/LOCODE codes: the voyage from where the goods are loaded to where they are discharged)
+  for (const k of ["polCode", "podCode"] as const) {
+    const a = ins[k]?.slice(0, 2), t = tr?.[k]?.slice(0, 2);
+    if (!a || !t || a === t) continue;
+    out.push({ ok: false, m: k === "polCode"
+      ? b(`the insurance covers the voyage from ${landIn(a).en}; the goods are loaded in ${landIn(t).en}`, `يغطي التأمين الرحلة من ${landIn(a).ar}، والبضاعة تُشحن في ${landIn(t).ar}`)
+      : b(`the insurance covers the voyage to ${landIn(a).en}; the goods are discharged in ${landIn(t).en}`, `يغطي التأمين الرحلة إلى ${landIn(a).ar}، والبضاعة تُفرَّغ في ${landIn(t).ar}`) });
+  }
+  return out;
+}
+
 function creditCheck(st: Pick<State, "docs" | "orgs">, s: Shipment, inv?: Doc, tr?: Doc): Check | undefined {
   if (s.payment !== "lc") return undefined;
   const lc = creditDoc(st, s);
@@ -1066,16 +1119,10 @@ function creditCheck(st: Pick<State, "docs" | "orgs">, s: Shipment, inv?: Doc, t
     else if (norm(inv.creditRef) !== norm(lc.number)) bad.push({ m: b(`the invoice states credit ${inv.creditRef}, not ${lc.number}`, `تذكر الفاتورة الاعتماد ${inv.creditRef} وليس ${lc.number}`), doc: inv.id });
     else good.push(b(`states credit ${lc.number}`, `تذكر الاعتماد ${lc.number}`));
   }
-  // the insurance, in the credit's currency, for the cover the credit calls for: 110 % of the CIF or CIP value where it
-  // doesn't say (UCP 600, art. 28 (f))
-  // (added to the file beside its checklist: the latest of either)
-  const ins = s.docs.map((id) => st.docs[id]).filter((d) => d?.type === "INSCERT" || d?.type === "INSPOL").sort((a, b) => b.at.localeCompare(a.at))[0];
-  if (ins?.total !== undefined && inv?.total) {
-    const pct = lc.cover ?? 110, nc = ins.currency?.trim().toUpperCase() || s.currency, min = Math.round(inv.total * pct) / 100;
-    if (nc !== cur) bad.push({ m: b(`the insurance is in ${nc}; the credit is in ${cur}`, `التأمين بعملة ${nc} والاعتماد بعملة ${cur}`), doc: ins.id });
-    else if (ins.total + 0.005 < min) bad.push({ m: b(`the insurance covers ${nc} ${fmt(ins.total)}, under the ${pct} % of the invoice the credit calls for (${cur} ${fmt(min)})`, `التأمين يغطي ${nc} ${fmt(ins.total)}، أقل من ${pct}% من الفاتورة التي يطلبها الاعتماد (${cur} ${fmt(min)})`), doc: ins.id });
-    else good.push(b(`insured for ${nc} ${fmt(ins.total)}`, `مؤمَّن عليها بمبلغ ${nc} ${fmt(ins.total)}`));
-  }
+  const buyer = madeOutTo(st, s, inv);
+  if (buyer) { if (buyer.ok) good.push(buyer.m); else bad.push({ m: buyer.m, doc: inv!.id }); }
+  const ins = insuranceDoc(st, s);
+  for (const x of insuranceAgainst(s, ins, inv, tr, { currency: cur, cover: lc.cover })) if (x.ok) good.push(x.m); else bad.push({ m: x.m, doc: ins!.id });
   if (tr && lc.latestShipment) {
     if (kwDay(tr.date) > kwDay(lc.latestShipment)) bad.push({ m: b(`the ${docOn(s, tr.type, "short").en} is dated ${day(tr.date)}, after the latest shipment date ${day(lc.latestShipment)}`, `${docOn(s, tr.type, "short").ar} بتاريخ ${dayAr(tr.date)}، بعد آخر موعد للشحن ${dayAr(lc.latestShipment)}`), doc: tr.id });
     else good.push(b(`shipped ${day(tr.date)}, by ${day(lc.latestShipment)}`, `شُحنت ${dayAr(tr.date)}، قبل ${dayAr(lc.latestShipment)}`));
@@ -1096,6 +1143,8 @@ export const leavesFrom = (s: Shipment): Bi => s.origin.place ?? land(s.origin.f
 export const landIn = (cc: string): Bi => (["AE", "GB", "US"].includes(cc) ? b(`the ${land(cc).en}`, land(cc).ar) : land(cc));
 /** The origins the law bars outright: the requirements that prohibit goods of named countries (the boycott law). */
 const BARRED_ORIGINS = REQUIREMENTS.filter((r) => r.kind === "prohibition" && "country" in r.when).map((r) => ({ r, countries: (r.when as { country: string[] }).country }));
+/** The law barring goods of this origin outright (the boycott law), if it does. */
+export const barredOrigin = (cc?: string) => (cc ? BARRED_ORIGINS.find((x) => x.countries.includes(cc))?.r : undefined);
 const joinBi = (xs: Bi[]): Bi => ({
   en: xs.length < 2 ? xs[0]?.en ?? "" : `${xs.slice(0, -1).map((x) => x.en).join(", ")} and ${xs[xs.length - 1].en}`,
   ar: xs.map((x) => x.ar).join(" و"),
@@ -1373,7 +1422,7 @@ export const holdsApproval = (it: ChecklistItem) => it.state === "needs_correcti
  * document). The declaration isn't approved on one until it is put right.
  */
 export const plainError = (c: Check) => c.state === "fail"
-  && (["math", "consignee", "duplicate", "hs", "validity", "certificate-goods"].includes(c.key) || (c.key === "origin" && !c.docs.length));
+  && (["math", "consignee", "licence", "duplicate", "hs", "validity", "certificate-goods"].includes(c.key) || (c.key === "origin" && !c.docs.length));
 
 /** Re-run the checks and set item states: submitted items become checked, or need correction with the reason. */
 export function recheck(st: Pick<State, "docs" | "orgs" | "shipments" | "papers">, s: Shipment) {

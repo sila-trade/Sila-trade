@@ -99,8 +99,15 @@ const LABEL: Partial<Record<Scalar, RegExp>> = {
   premium: /^(premium|insurance premium)$/,
   verifyRef: /^(verification code|verification no\.?|security code)$/,
   produced: /^(produced|production|date produced|prod\.? date|production date|date of production|produced on|manufactured on|manufacturing date|date of manufacture|slaughter date|date of slaughter|slaughtered on|latest production|latest production date|latest date of production|produced up to)$/,
+  effective: /^(effective (date|from)|cover (effective|commences)( from)?|insurance effective( from)?|attachment date|risk attaches( from)?|date cover attaches|period of cover from)$/,
+  buyerName: /^(sold to|bill to|billed to|invoice to|invoiced to|buyer|the buyer|messrs\.?|customer|importer|acheteur|käufer|comprador|alıcı|المشتري|السادة)$/,
   creditRef: /^((documentary )?credit (no|number|ref)\.?|l\/c (no|number|ref)\.?|lc (no|number)\.?|letter of credit (no|number)\.?|documentary credit|l\/c|credit ref(erence)?\.?)$/,
   marks: /^(marks|shipping marks|marks (&|and) (nos?\.?|numbers)|marks ?\/ ?nos?\.?|marks & no\.?|marques|marques et numéros|markierungen?|marcas|العلامات|علامات الشحن)$/,
+};
+/** The voyage an insurance document covers, as it words it: "Voyage: from Ningbo to Shuwaikh", "From", "To". */
+const VOYAGE: Record<"pol" | "pod", RegExp> = {
+  pol: /^(from|voyage from|sailing from|shipped from|conveyance from|voyage at and from|at and from|place of loading|port of loading)$/,
+  pod: /^(to|voyage to|destination|final destination|place of destination|port of discharge|port of destination)$/,
 };
 const NUMBER: Record<EntryKind, RegExp> = {
   invoice: /^((commercial |tax |export |proforma |pro forma )?invoice ?(no|nr|num|number|#|ref|reference|id)\.?|inv\.? ?(no|#)\.?|facture no|no de facture|numéro de facture|rechnung no|rechnung nr\.?|rechnungsnr\.?|rechnungsnummer|rechnungs-nr\.?|factura no|número de factura|fatura no|fatura numarası|رقم الفاتورة)$/,
@@ -617,7 +624,7 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
     if (m) put("incoterm", `${m[1]}${placeOf(m[2]) ? ` ${placeOf(m[2])}` : ""}`, Math.min(0.95, lab!.conf));
     else { const any = INCOTERMS.exec(text); if (any) put("incoterm", `${any[1]}${placeOf(any[2]) ? ` ${placeOf(any[2])}` : ""}`, 0.75); }
   }
-  for (const k of ["validUntil", "latestShipment", "creditBy", "freeUntil", "produced", "eta"] as const) if (asked(k)) {
+  for (const k of ["validUntil", "latestShipment", "creditBy", "freeUntil", "produced", "eta", "effective"] as const) if (asked(k)) {
     // (the value that reads as a date: beside its label or under it, whichever a form's boxes put it)
     const f = labeled(rows, LABEL[k]!, false, (x) => !!dateIn(x)), v = f && dateIn(f.s);
     if (v) put(k, v.s, Math.min(v.conf, f!.conf));
@@ -665,7 +672,7 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
     const iban = f && /^[A-Z]{2}\d{2}/i.test(f.s.trim());
     if (f) put("payAccount", f.s.trim(), iban ? (validIban(f.s) ? Math.max(0.95, f.conf) : Math.min(0.5, f.conf)) : f.conf);
   }
-  for (const k of ["vessel", "voyage", "flight", "plate", "verifyRef", "issuingBody"] as const) if (asked(k)) {
+  for (const k of ["vessel", "voyage", "flight", "plate", "verifyRef", "issuingBody", "buyerName"] as const) if (asked(k)) {
     // (a truck's plate has figures: "Truck Terminal, Exit 18" in an address is no plate)
     const f = labeled(rows, LABEL[k]!, false, k === "plate" ? (x) => /\d/.test(x) && !/,/.test(x) : undefined);
     if (!f) continue;
@@ -695,7 +702,8 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
     if (m && /\d/.test(m[1])) put("verifyRef", m[1], 0.85);
   }
   for (const k of ["pol", "pod"] as const) if (asked(k)) {
-    const f = labeled(rows, LABEL[k]!, true);
+    // (an insurance document words the voyage it covers "from" and "to")
+    const f = labeled(rows, kind === "charges" ? VOYAGE[k] : LABEL[k]!, true);
     if (f) put(k, f.s, f.conf);
     else { const m = new RegExp(`${k === "pol" ? "port of loading" : "port of discharge"}[:\\s]+([^.;\\n]{3,60})`, "i").exec(text); if (m) put(k, m[1].trim(), 0.8); }
   }
@@ -1012,7 +1020,7 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
 
 /** The fields each kind of form asks (reader/fields.ts), and the goods lines' fields. */
 const FIELDS: Record<EntryKind, Scalar[]> = {
-  invoice: ["number", "date", "currency", "incoterm", "total", "issuingBody", "creditRef", "payBank", "payBic", "payAccount"],
+  invoice: ["number", "date", "currency", "incoterm", "total", "issuingBody", "creditRef", "buyerName", "payBank", "payBic", "payAccount"],
   packing: ["number", "date", "packages", "grossKg", "netKg", "marks"],
   origin: ["number", "date", "issuingBody", "issuedIn", "legalised", "producerName"],
   transport: ["number", "date", "vessel", "voyage", "flight", "plate", "container", "pol", "pod", "packages", "grossKg", "consigneeName", "issuingBody", "eta"],
