@@ -280,22 +280,6 @@ export function govShare(st: St, s: Shipment, by: string): { to: string[]; docs:
 }
 
 /**
- * The next release: the documents that go to the same parties, the largest such group first. One release sends its
- * documents to all its parties, so documents bound for different parties go in separate releases (the
- * credit to the supplier, the trade documents to customs).
- */
-export function releaseGroup(st: St, s: Shipment): { docs: string[]; to: string[] } | undefined {
-  const groups = new Map<string, { docs: string[]; to: string[] }>();
-  // one returned for correction waits for it
-  for (const r of toRelease(st, s).filter((x) => s.checklist.find((i) => i.doc === x.doc)?.state !== "needs_correction")) {
-    const to = [...r.to].sort(), k = to.join("|");
-    const g = groups.get(k) ?? { docs: [], to };
-    g.docs.push(r.doc); groups.set(k, g);
-  }
-  return [...groups.values()].sort((a, b) => b.docs.length - a.docs.length)[0];
-}
-
-/**
  * Everything waiting for the importer's release, each document to the parties that use it (toRelease): one act
  * sends them all. One returned for correction waits for it.
  */
@@ -419,7 +403,10 @@ function releasedTo(st: State, org: string): State {
       // a bank's refusal stays with the sale's parties and their banks: to the others the document stands as it was sent,
       // but to its issuer, which the seller asks for an amended copy (without the bank's words)
       .map((i) => (outside && bankReturned(st, i) ? (i.owner === org
-        ? { ...i, reason: { en: `${st.orgs[s.exporter]?.short.en ?? "The shipper"} asks for an amended copy`, ar: `يطلب ${st.orgs[s.exporter]?.short.ar ?? "الشاحن"} نسخة معدّلة` }, returnedBy: undefined, bankReturn: undefined }
+        ? { ...i, reason: i.doc && st.docs[i.doc]?.ebl
+          // (an eBL: amended in place, asked of its issuer by whoever holds it)
+          ? { en: `${st.orgs[s.exporter]?.short.en ?? "The shipper"} asks for an amendment, which its holder asks of you`, ar: `يطلب ${st.orgs[s.exporter]?.short.ar ?? "الشاحن"} تعديلها، ويطلبه منكم حاملها` }
+          : { en: `${st.orgs[s.exporter]?.short.en ?? "The shipper"} asks for an amended copy`, ar: `يطلب ${st.orgs[s.exporter]?.short.ar ?? "الشاحن"} نسخة معدّلة` }, returnedBy: undefined, bankReturn: undefined }
         : { ...i, state: "checked" as const, reason: undefined, returnedBy: undefined, bankReturn: undefined }) : i))
       // what the importer asks its bank to amend is between them until the bank sends the amendment
       .map((i) => (i.amendAsked && org !== i.owner ? { ...i, amendAsked: undefined } : i))

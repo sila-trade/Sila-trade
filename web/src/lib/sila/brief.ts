@@ -66,8 +66,8 @@ export type BriefFigures = {
 export function briefOf(st: State, files: Shipment[], now: number): BriefFigures {
   // the notice customs had: from sharing to the arrival date, on the files whose arrival date is known
   const notice = files.filter((s) => !!s.eta).map((s) => (new Date(s.eta!).getTime() - new Date(s.customs.reachedAt ?? s.customs.sharedAt ?? s.createdAt).getTime()) / DAY);
-  // a problem the checks found (failed), not a warning
-  const flagged = (k: string) => files.filter((s) => s.checks.some((c) => c.key === k && c.state === "fail")).length;
+  // a problem the checks found (failed) before the file was declared, put right since or not; not a warning
+  const flagged = (k: string) => files.filter((s) => !!s.caught?.[k] || s.checks.some((c) => c.key === k && c.state === "fail")).length;
   const problems = Object.fromEntries(Object.keys(PROBLEMS).map((k) => [k, flagged(k)])) as Record<Problem, number>;
   const all = files.map((s) => signalsOf(st, s, now));
   const kinds = all.map((x) => x.map((y) => y.key.replace(/-.*/, "")));

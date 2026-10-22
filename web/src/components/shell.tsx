@@ -424,8 +424,8 @@ function BeingVerified({ me }: { me: Me }) {
           ? turned.reasons?.length ? tx("Correct this and give your papers again, or write to sila.team.kw@gmail.com.", "صحّح ذلك وقدّم أوراقك مجدداً، أو راسلنا على sila.team.kw@gmail.com.")
             : tx(`${turned.note ? `${turned.note.replace(/[.\s]+$/, "")}. ` : ""}Correct your papers, or write to sila.team.kw@gmail.com.`, `${turned.note ? `${turned.note.replace(/[.\s]+$/, "")}. ` : ""}صحّح أوراقك، أو راسلنا على sila.team.kw@gmail.com.`)
           : me.ws === "broker"
-            ? tx("Sila's reviewer checks your papers. Your clients' appointments and shipments reach you once your brokerage is verified; we e-mail you when it is.", "يراجع مراجع صلة أوراقك. تصلك تفويضات عملائك وشحناتهم بعد توثيق مكتبك، ونبلغك بالبريد عند ذلك.")
-            : tx("Sila's reviewer checks your papers. You open shipments and appoint your broker once your company is verified; we e-mail you when it is.", "يراجع مراجع صلة أوراقك. تفتح الشحنات وتفوّض مخلّصك بعد توثيق شركتك، ونبلغك بالبريد عند ذلك.")}</p>
+            ? tx("Sila's reviewer checks your papers. Your clients' appointments and shipments reach you once your brokerage is verified; Sila e-mails you when it is.", "يراجع مراجع صلة أوراقك. تصلك تفويضات عملائك وشحناتهم بعد توثيق مكتبك، وتبلغك صلة بالبريد عند ذلك.")
+            : tx("Sila's reviewer checks your papers. You open shipments and appoint your broker once your company is verified; Sila e-mails you when it is.", "يراجع مراجع صلة أوراقك. تفتح الشحنات وتفوّض مخلّصك بعد توثيق شركتك، وتبلغك صلة بالبريد عند ذلك.")}</p>
         <div className="mt-4 flex flex-wrap gap-2">
           <Link href={papers} className="inline-flex items-center gap-2 rounded-xl border border-line bg-white px-3.5 py-2 text-[13.5px] font-medium text-fg hover:bg-surface-2">{tx("Your papers", "أوراقك")}</Link>
           <Link href={team} className="inline-flex items-center gap-2 rounded-xl border border-line bg-white px-3.5 py-2 text-[13.5px] font-medium text-fg hover:bg-surface-2">{tx("Your team", "فريقك")}</Link>

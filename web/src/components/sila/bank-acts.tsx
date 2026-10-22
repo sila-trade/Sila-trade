@@ -4,7 +4,7 @@ import { Fragment, useState } from "react";
 import { Check, Circle, FileStack, FileText, FileUp, Landmark, PackageCheck, Printer, Send } from "lucide-react";
 import { fmtDate, kwDay } from "@/lib/format";
 import { clock } from "@/lib/sila/env";
-import { actName, adviceTotal, awaitingOriginals, requestName, answersCall, bankCalls, DISPOSAL, dueFrom, examineBy, importerAsk, instructionWhat, maturityOf, bankOpen, nextActs, presentBy, SHORT, shortDue, shortList, shortOwed, tenorText, unpaidAdvice, unpaidInstruction } from "@/lib/sila/bank";
+import { actName, actTo, adviceTotal, awaitingOriginals, requestName, answersCall, bankCalls, DISPOSAL, dueFrom, examineBy, importerAsk, instructionWhat, maturityOf, bankOpen, nextActs, presentBy, SHORT, shortDue, shortList, shortOwed, tenorText, unpaidAdvice, unpaidInstruction } from "@/lib/sila/bank";
 import { docOn } from "@/lib/sila/catalog";
 import { collectingOf, docOf, isOpen, orderBill } from "@/lib/sila/engine";
 import { paperCerts } from "@/lib/sila/originals";
@@ -40,7 +40,8 @@ export function setStanding(me: Me, s: Shipment, set: BankSet, lang: "en" | "ar"
     : lang === "en" ? "; originals not yet sent" : "؛ لم تُرسل الأصول بعد";
   if (!last) return set.to === me.org.id ? (lang === "en" ? `Presented to you ${fmtDate(set.presentedAt, "en")}${orig}` : `قُدّمت إليكم ${fmtDate(set.presentedAt, "ar")}${orig}`)
     : lang === "en" ? `Presented to ${bank} ${fmtDate(set.presentedAt, "en")}${orig}` : `قُدّمت إلى ${bank} ${fmtDate(set.presentedAt, "ar")}${orig}`;
-  return `${set.to === me.org.id ? "" : `${bank}: `}${L(actName(s, last.kind, set.acts))}${last.ref ? ` · ${last.ref}` : ""}`;
+  const reader = me.org.id === s.importer ? "importer" as const : me.org.id === s.exporter ? "seller" as const : undefined;
+  return `${set.to === me.org.id ? "" : `${bank}: `}${L(actTo(actName(s, last.kind, set.acts), reader))}${last.ref ? ` · ${last.ref}` : ""}`;
 }
 
 /**
@@ -718,14 +719,17 @@ export function GoodsAtBank({ s, me }: { s: Shipment; me: Me }) {
       ) : can ? (
         <div className="space-y-3 px-5 py-4 text-[13px]">
           <p className="text-muted">{ended ? tx(`The collection ended unpaid and the goods are at your disposal. Release them where ${L(me.st.orgs[s.exporter]?.short ?? { en: "", ar: "" })} instructs you: to ${imp0} if it pays after all, or to another party it names. ${endorse ? "You endorse the bill of lading" : "You give the carrier your release"}; ${s.mode === "land" ? "the carrier delivers on it" : "the carrier's agent issues the delivery order on it"}.`, `انتهى التحصيل دون سداد والبضاعة تحت تصرّفكم. أفرجوا عنها وفق تعليمات ${L(me.st.orgs[s.exporter]?.short ?? { en: "", ar: "" })}: إلى ${imp0} إن سدّدت لاحقاً، أو إلى طرف آخر تسمّيه. ${endorse ? "تظهّرون بوليصة الشحن" : "تعطون الناقل إفراجكم"}، ${s.mode === "land" ? "ويسلّم الناقل بناءً عليه" : "ويصدر وكيل الناقل إذن التسليم بناءً عليه"}.`)
-            : tx(`Once ${imp} has paid or accepted, ${endorse ? "endorse the bill of lading to it" : "give the carrier your release for it"}; ${s.mode === "land" ? "the carrier delivers on it" : "the carrier's agent issues the delivery order on it"}.`, `بعد سداد ${imp} أو قبولها، ${endorse ? "ظهّروا بوليصة الشحن إليها" : "أعطوا الناقل إفراجكم لصالحها"}، ${s.mode === "land" ? "ويسلّم الناقل بناءً عليه" : "ويصدر وكيل الناقل إذن التسليم بناءً عليه"}.`)}</p>
+            // (under the credit or the collection, releasing the documents releases the goods in the same act: until then the
+            // release is the bank's to give early if it chooses, never the screen's lead)
+            : tx(`They go to ${imp} with the documents, once it has ${s.payment === "lc" ? "settled under the credit" : s.collection === "da" ? "accepted the draft" : "paid"}: ${endorse ? "you endorse the bill of lading to it" : "you give the carrier your release"}, and ${s.mode === "land" ? "the carrier delivers on it" : "the carrier's agent issues the delivery order on it"}.`,
+              `تذهب إلى ${imp} مع المستندات بعد ${s.payment === "lc" ? "تسويتها بموجب الاعتماد" : s.collection === "da" ? "قبولها الكمبيالة" : "سدادها"}: ${endorse ? "تظهّرون بوليصة الشحن إليها" : "تعطون الناقل إفراجكم"}، ${s.mode === "land" ? "ويسلّم الناقل بناءً عليه" : "ويصدر وكيل الناقل إذن التسليم بناءً عليه"}.`)}</p>
           {ended && <div className="space-y-1.5">
             <label className="flex cursor-pointer items-center gap-2.5"><input type="radio" name="gr-to" checked={!elsewhere} onChange={() => setElsewhere(false)} className="size-4 accent-sea-500" />{tx(`To ${imp0}`, `إلى ${imp0}`)}</label>
             <label className="flex cursor-pointer items-center gap-2.5"><input type="radio" name="gr-to" checked={elsewhere} onChange={() => setElsewhere(true)} className="size-4 accent-sea-500" />{tx("To another party, on the seller's instruction", "إلى طرف آخر، بتعليمات البائع")}</label>
             {elsewhere && <div className="max-w-sm"><label className={label} htmlFor="gr-other">{tx("Released to (name, and where)", "الإفراج إلى (الاسم والعنوان)")}</label><input id="gr-other" value={other} maxLength={200} onChange={(e) => setOther(e.target.value)} className={field} /></div>}
           </div>}
           <div className="max-w-xs"><label className={label} htmlFor="gr-ref">{tx("Your reference (optional)", "مرجعكم (اختياري)")}</label><input id="gr-ref" value={ref} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr")} /></div>
-          <button disabled={elsewhere && !other.trim()} onClick={() => setSigning(true)} className={btn.primary}><PackageCheck className="size-4" />{endorse ? tx(`Endorse the bill to ${imp}`, `ظهّروا البوليصة إلى ${imp}`) : tx(`Give your release for ${imp}`, `أعطوا إفراجكم لصالح ${imp}`)}</button>
+          <button disabled={elsewhere && !other.trim()} onClick={() => setSigning(true)} className={ended ? btn.primary : btn.secondary}><PackageCheck className="size-4" />{endorse ? tx(`Endorse the bill to ${imp}`, `ظهّروا البوليصة إلى ${imp}`) : tx(`Give your release for ${imp}`, `أعطوا إفراجكم لصالح ${imp}`)}</button>
           <SignDrawer open={signing} onClose={() => setSigning(false)} tone="company" signer={signer(me)} act={{ name: "releaseGoods", subject: s.id }}
             title={endorse ? tx(`Endorse the bill of lading on ${s.id} to ${imp}`, `تظهير بوليصة الشحن في ${s.id} إلى ${imp}`) : tx(`Your release on ${s.id} for ${imp}`, `إفراجكم في ${s.id} لصالح ${imp}`)}
             fields={[

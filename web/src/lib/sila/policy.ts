@@ -1,6 +1,6 @@
 import { agencyScope, forAgency, takesMeasures } from "./agency";
 import { isHome } from "./home";
-import { advancePending, adviceDue, awaitingOriginals, creditConfirmed, creditOf, importerAsk, proformaPending, shortDue, shortOwed } from "./bank";
+import { advancePending, adviceDue, awaitingOriginals, creditConfirmed, creditOf, importerAsk, proformaPending, shortDue, shortOwed, unpaidInstruction } from "./bank";
 import { DOC_GROUPS, hasAgent, papersFor, sellerCarries } from "./catalog";
 import { collectingOf, docOf, exemptible, isClosed, isOpen, orderOf, partiesOf } from "./engine";
 import { clock, fabricating, inSandbox } from "./env";
@@ -354,11 +354,11 @@ export const canSetCollectionTerms = (st: St & { bankSets?: { shipment: string; 
   && !(st.bankSets ?? []).some((x) => x.shipment === s.id && x.org === s.exporter && !!x.to && !x.declined);
 /** The seller instructs the collecting bank once the importer didn't pay (or accept), or the accepted draft went unpaid at
  * maturity: once for each (URC 522 Art. 26(c)). */
-export const canInstructCollection = (st: St, s: Shipment, a: Actor, set: { to?: string; acts?: { kind: string; at: string }[]; instruction?: { at: string; kind: string } }) => {
-  const last = set.acts?.at(-1);
+export const canInstructCollection = (st: St, s: Shipment, a: Actor, set: Pick<BankSet, "to" | "acts" | "instruction">) => {
+  const last = set.acts?.at(-1), given = unpaidInstruction(set);
   // one instruction on each advice of non-payment; holding is "pending further instructions", so another may follow it
   return s.payment === "cad" && !s.cancelled && a.org === s.exporter && !!person(st, a) && !!set.to && set.to === s.bank && !!last
-    && (last.kind === "unpaid" || last.kind === "dishonoured") && !(set.instruction && set.instruction.at >= last.at && set.instruction.kind !== "hold");
+    && (last.kind === "unpaid" || last.kind === "dishonoured") && !(given && given.kind !== "hold");
 };
 /** Releasing the goods consigned to it: the bank, once, while it holds them (after a collection ended unpaid too: they
  * stay at its disposal until it releases them). */

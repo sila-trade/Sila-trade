@@ -10,6 +10,10 @@ import { authoritiesOf, authority, type BodyId, bodyName, bodyOf, type Cite, cit
 import { dotted, lineOf } from "./tariff";
 import { finalOutcome, type AgencyPath, type AgencySide, type ChecklistItem, type DocType, type Line, type Measure, type Org, type Outcome, type Shipment, type State } from "./types";
 
+/** an agency as a sentence names it: in full, with the abbreviation it goes by (the Public Authority for Food and Nutrition (PAFN)) */
+const called = (o: { name?: Bi; short: Bi }) => (!o.name || o.short.en === o.name.en || o.short.en.includes("(") ? o.short : { en: `${o.name.en} (${o.short.en})`, ar: o.name.ar });
+
+
 // initials of a body spelled out the first time a text uses them (spell.ts)
 const b = (en: string, ar: string): Bi => ({ en: spellOut(en), ar });
 
@@ -53,7 +57,7 @@ type Regime = {
   /** its desk, by what it does (its name, without one) */
   desk?: Bi;
   /** where it decides, after the declaration, and what it takes there (the file's own papers among them) */
-  decides: (o: Pick<Org, "short">, s: Shipment) => Bi;
+  decides: (o: Pick<Org, "short"> & { name?: Bi }, s: Shipment) => Bi;
 };
 const REGIMES: Record<string, Regime> = {
   pafn: {
@@ -63,7 +67,7 @@ const REGIMES: Record<string, Regime> = {
     outcomes: { released: b("Released", "أُفرج عنها"), temporary: b("Released under undertaking, pending the results", "إفراج مؤقت بتعهد حتى ظهور النتائج"), retest: b("Re-test within 15 days", "إعادة الفحص خلال 15 يوماً"), reexport: b("Refused: re-export within 30 days", "مرفوضة: إعادة التصدير خلال 30 يوماً"), destroy: b("Refused: destruction", "مرفوضة: الإتلاف") },
     desk: b("Food release", "إفراج الأغذية"),
     // (Art. 18 items 6–7: the original health certificate, and the halal certificate where the goods need one)
-    decides: (o, s) => { const halal = s.checklist.some((i) => i.type === "HALAL"); return { en: `${o.short.en} decides on the declaration in its own system; its Imported Food Department takes the original health${halal ? " and halal" : ""} certificates.`, ar: `تبتّ ${o.short.ar} في البيان في نظامها، وتتسلّم إدارة الأغذية المستوردة فيها أصول الشهادات الصحية${halal ? " وشهادات الحلال" : ""}.` }; },
+    decides: (o, s) => { const halal = s.checklist.some((i) => i.type === "HALAL"); return { en: `${called(o).en} decides on the declaration in its own system; its Imported Food Department takes the original health${halal ? " and halal" : ""} certificates.`, ar: `تبتّ ${called(o).ar} في البيان في نظامها، وتتسلّم إدارة الأغذية المستوردة فيها أصول الشهادات الصحية${halal ? " وشهادات الحلال" : ""}.` }; },
   },
   pai: {
     scheme: "conformity", certificates: ["KTIR", "COO"], bookOnDocuments: false, measures: false, decreeLines: true,
@@ -72,7 +76,7 @@ const REGIMES: Record<string, Regime> = {
     outcomes: { released: b("Released", "أُفرج عنها"), temporary: b("Released under undertaking, pending the tests", "إفراج مؤقت بتعهد حتى انتهاء الاختبارات"), retest: b("Further testing", "اختبارات إضافية"), reexport: b("Refused: re-export within 2 weeks", "مرفوضة: إعادة التصدير خلال أسبوعين") },
     desk: b("Kuwait Conformity Assessment Scheme (KUCAS)", "نظام الكويت لتقييم المطابقة (KUCAS)"),
     // (KUCAS §4: on the application made on PAI's portal with the declaration's details, the inspection report's and the undertakings)
-    decides: (o) => ({ en: `${o.short.en} decides in its own system on the application made on its portal with the declaration's details.`, ar: `تبتّ ${o.short.ar} في نظامها في الطلب المقدَّم على بوابتها ببيانات البيان الجمركي.` }),
+    decides: (o) => ({ en: `${called(o).en} decides in its own system on the application made on its portal with the declaration's details.`, ar: `تبتّ ${called(o).ar} في نظامها في الطلب المقدَّم على بوابتها ببيانات البيان الجمركي.` }),
   },
 };
 /** Any other body the tariff names: decided in its own system, released or refused, with its reference. */
@@ -80,7 +84,7 @@ const OWN: Regime = {
   scheme: "own", certificates: [], bookOnDocuments: true, measures: false, decreeLines: false, paths: {},
   onDocuments: b("Decided in its own system.", "يُبتّ فيها في نظامها."),
   outcomes: { released: b("Released", "أُفرج عنها"), refused: b("Refused", "مرفوضة") },
-  decides: (o) => ({ en: `${o.short.en} decides on the declaration in its own system.`, ar: `تبتّ ${o.short.ar} في البيان في نظامها.` }),
+  decides: (o) => ({ en: `${called(o).en} decides on the declaration in its own system.`, ar: `تبتّ ${called(o).ar} في البيان في نظامها.` }),
 };
 /** An agency's scheme: by the authority it is, whatever its record's id; OWN for any agency without one written here. */
 export const regimeOf = (o?: Pick<Org, "id" | "agencies">): Regime | undefined => (o?.agencies?.length ? REGIMES[authority(o)] ?? OWN : undefined);
@@ -133,7 +137,7 @@ export const approvedBody = (issuer?: string) => {
 const linesOf = (st: Pick<State, "docs">, s: Shipment): Line[] => docOf(st, s, "INV")?.lines ?? s.lines;
 const hs6 = (hs: string) => hs.replace(/\D/g, "").slice(0, 6);
 /** A sentence carried into another, its first word lower-cased: never a number or a code ("BV-ES-26-1187 was used"). */
-const lc = (x: string) => (/^[A-Z][a-z]/.test(x) ? x.charAt(0).toLowerCase() + x.slice(1) : x);
+const lc = lowerFirst;
 
 /** The agencies Kuwait's tariff names for a file's goods, by KGAC's numbers. */
 export function agenciesOf(st: Pick<State, "docs">, s: Shipment): number[] {
@@ -173,9 +177,9 @@ export function agencyDecides(st: Pick<State, "docs" | "orgs">, s: Shipment): Bi
   // undertaking keeps the goods held until the results
   const lines = deciders(st, s).map((d): Bi => {
     const out = d.org ? s.agencies?.[d.org.id]?.outcome : undefined;
-    if (!out) return (d.org ? regimeOf(d.org) ?? OWN : OWN).decides({ short: d.name }, s);
+    if (!out) return (d.org ? regimeOf(d.org) ?? OWN : OWN).decides({ short: d.name, name: d.org?.name }, s);
     const what = outcomeName(d.org, out.kind);
-    return { en: `${d.name.en} decided: ${lowerFirstBi(what).en} (${out.ref}).${finalOutcome(out.kind) ? "" : out.kind === "temporary" ? " Under the undertaking the goods may not be sold or used until the results are in." : " The goods stay held until the results."}`, ar: `قرّرت ${d.name.ar}: ${what.ar} (${out.ref}).${finalOutcome(out.kind) ? "" : out.kind === "temporary" ? " وبموجب التعهد لا يجوز بيع البضاعة أو استعمالها حتى صدور النتائج." : " وتبقى البضاعة محتجزة حتى صدور النتائج."}` };
+    return { en: `${called({ short: d.name, name: d.org?.name }).en} decided: ${lowerFirstBi(what).en} (${out.ref}).${finalOutcome(out.kind) ? "" : out.kind === "temporary" ? " Under the undertaking the goods may not be sold or used until the results are in." : " The goods stay held until the results."}`, ar: `قرّرت ${d.name.ar}: ${what.ar} (${out.ref}).${finalOutcome(out.kind) ? "" : out.kind === "temporary" ? " وبموجب التعهد لا يجوز بيع البضاعة أو استعمالها حتى صدور النتائج." : " وتبقى البضاعة محتجزة حتى صدور النتائج."}` };
   });
   return { en: lines.map((x) => x.en).join(" "), ar: lines.map((x) => x.ar).join(" ") };
 }
@@ -273,8 +277,8 @@ const OUTCOME_WORDS: Record<Outcome, Bi> = { released: b("Released", "أُفرج
 export const outcomeName = (o: Pick<Org, "id" | "agencies"> | undefined, k: Outcome): Bi => regimeOf(o)?.outcomes[k] ?? OUTCOME_WORDS[k];
 export const isRefusal = (k: Outcome) => k === "reexport" || k === "destroy" || k === "refused";
 
-const lowerFirstBi = (x: Bi): Bi => ({ en: /^[A-Z][a-z]/.test(x.en) ? x.en.charAt(0).toLowerCase() + x.en.slice(1) : x.en, ar: x.ar });
-const lower = (x: Bi): Bi => ({ en: /^[A-Z][a-z]/.test(x.en) ? x.en.charAt(0).toLowerCase() + x.en.slice(1) : x.en, ar: x.ar });
+const lowerFirstBi = (x: Bi): Bi => ({ en: lowerFirst(x.en), ar: x.ar });
+const lower = (x: Bi): Bi => ({ en: lowerFirst(x.en), ar: x.ar });
 /** A measure in words: "Every consignment of dried chillies from India is sampled for aflatoxins". */
 export function measureText(st: Pick<State, "orgs">, m: Measure): Bi {
   const exp = m.exporter ? st.orgs[m.exporter]?.short : undefined;

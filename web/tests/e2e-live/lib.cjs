@@ -2,6 +2,8 @@
 // screens every run goes through (registering, accepting an invitation, uploading papers).
 const fs = require("fs"); const path = require("path"); const { chromium } = require("playwright");
 const B = process.env.BASE || "http://localhost:8080", OUT = path.resolve(__dirname, "out");
+// PHONE=1: every person works on a phone's screen instead of a laptop's (Sila's staff at their desks)
+const LAPTOP = { width: 1360, height: 900 }, SCREEN = process.env.PHONE ? { width: 390, height: 844 } : LAPTOP;
 const PDF = (tag) => Buffer.from(`%PDF-1.7\n% ${tag}\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n`);
 
 /**
@@ -149,7 +151,7 @@ async function start() {
   // every person's browser, for a picture of each when a run stops
   const pages = [];
   const page = async (who, opts = {}) => {
-    const c = await browser.newContext({ viewport: opts.viewport ?? { width: 1360, height: 900 } }); const p = await c.newPage();
+    const c = await browser.newContext({ viewport: opts.viewport ?? (who === "Sila" ? LAPTOP : SCREEN) }); const p = await c.newPage();
     pages.push({ who: who ?? "page", p });
     p.on("pageerror", (e) => errs.push(`${who ?? "page"}: ${e.message}`));
     await c.addInitScript((lang) => { try { localStorage.setItem("lang", lang); } catch {} }, opts.lang ?? "en");
@@ -422,4 +424,45 @@ async function addBrokerImpl(p, base, org) {
   await p.getByRole("button", { name: "Sign the appointment" }).first().click({ timeout: 15000 }); await p.waitForTimeout(400);
 }
 
-module.exports = { start, B, OUT, addBroker: addBrokerImpl, keycloak: keycloakImpl, signHere: signHereImpl, signIn: signInImpl, enrol: enrolImpl, totpOf, pickGoods: pickGoodsImpl, pickPlace: pickPlaceImpl, pickPort: pickPortImpl, blPort: blPortImpl, setDates: setDatesImpl, dotted };
+/**
+ * What a page's layout gets wrong, read in the browser: an element fixed to the screen inside one that places and clips
+ * it instead (a transform, a filter or a frosted backdrop: a panel opened inside a card), text cut by a box too narrow
+ * for it, and a control or heading past the screen's edge.
+ */
+async function layoutProblemsImpl(p) {
+  return p.evaluate(() => {
+    const out = [];
+    const tag = (el) => `${el.tagName.toLowerCase()}.${String(el.className).split(" ").slice(0, 3).join(".")}`;
+    const holder = (el) => {
+      for (let n = el.parentElement; n && n !== document.body && n !== document.documentElement; n = n.parentElement) {
+        const c = getComputedStyle(n);
+        if (c.transform !== "none" || c.filter !== "none" || (c.backdropFilter && c.backdropFilter !== "none") || c.perspective !== "none"
+          || /paint|layout|strict|content/.test(c.contain) || /transform|filter|perspective/.test(c.willChange)) return n;
+      }
+      return null;
+    };
+    // (one placed by a bar across the top of the screen, the sticky header, is placed as on the screen)
+    const W = window.innerWidth;
+    const screenWide = (n) => { const r = n.getBoundingClientRect(); return Math.abs(r.top) < 1 && Math.abs(r.left) < 1 && Math.abs(r.width - W) < 2; };
+    for (const el of document.querySelectorAll("body *")) {
+      if (getComputedStyle(el).position !== "fixed" || !el.getClientRects().length) continue;
+      const h = holder(el);
+      if (h && !screenWide(h)) out.push(`${tag(el)}, fixed, is placed by ${tag(h)}`);
+    }
+    for (const el of document.querySelectorAll("main *")) {
+      const c = getComputedStyle(el);
+      // (text kept for screen readers only is cut to a pixel on purpose)
+      if (!el.getClientRects().length || c.textOverflow === "ellipsis" || c.overflowX !== "hidden" || el.clientWidth <= 1) continue;
+      if (el.scrollWidth > el.clientWidth + 2) out.push(`${tag(el)} cuts its text (${el.scrollWidth}px in ${el.clientWidth}px): ${el.innerText.replace(/\s+/g, " ").slice(0, 60)}`);
+    }
+    // (a row that scrolls sideways, such as the tabs, holds what is past the edge on purpose)
+    const scrolls = (el) => { for (let n = el.parentElement; n && n !== document.body; n = n.parentElement) if (/auto|scroll/.test(getComputedStyle(n).overflowX)) return true; return false; };
+    for (const el of document.querySelectorAll("main button, main a, main input, main select, main h1, main h2, main h3")) {
+      const r = el.getBoundingClientRect();
+      if (r.width && (r.right > W + 1 || r.left < -1) && !scrolls(el)) out.push(`${el.tagName.toLowerCase()} past the screen's edge: ${(el.innerText || el.value || "").replace(/\s+/g, " ").slice(0, 50)}`);
+    }
+    return [...new Set(out)];
+  });
+}
+
+module.exports = { start, layoutProblems: layoutProblemsImpl, B, OUT, addBroker: addBrokerImpl, keycloak: keycloakImpl, signHere: signHereImpl, signIn: signInImpl, enrol: enrolImpl, totpOf, pickGoods: pickGoodsImpl, pickPlace: pickPlaceImpl, pickPort: pickPortImpl, blPort: blPortImpl, setDates: setDatesImpl, dotted };

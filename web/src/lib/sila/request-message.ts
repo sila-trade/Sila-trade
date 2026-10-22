@@ -1,3 +1,4 @@
+import { lowerFirst } from "../i18n";
 import { fmtDate } from "../format";
 import { langOfCountry } from "./countries";
 import { DOC_GROUPS } from "./catalog";
@@ -79,7 +80,7 @@ export function requestChat(st: State, s: Shipment, r: Request, url: string) {
     url,
   ].join("\n");
   return [
-    tx(`Hello ${to?.short.en ?? ""}, ${from?.short.en ?? ""} needs the ${items.length === 1 ? what.charAt(0).toLowerCase() + what.slice(1) : what} for ${s.goods.en.toLowerCase()} (shipment ${s.id})${due ? `, by ${fmtDate(due, "en")}` : ""}.`,
+    tx(`Hello ${to?.short.en ?? ""}, ${from?.short.en ?? ""} needs the ${items.length === 1 ? lowerFirst(what) : what} for ${s.goods.en.toLowerCase()} (shipment ${s.id})${due ? `, by ${fmtDate(due, "en")}` : ""}.`,
       `مرحباً ${to?.short.ar ?? ""}، تحتاج ${from?.short.ar ?? ""} ${what} لشحنة ${s.goods.ar} (${s.id})${due ? `، قبل ${fmtDate(due, "ar")}` : ""}.`),
     items.length === 1 ? tx("Upload it here, no account needed:", "ارفعوه هنا دون الحاجة إلى حساب:") : tx("Upload them here, no account needed:", "ارفعوها هنا دون الحاجة إلى حساب:"),
     url,

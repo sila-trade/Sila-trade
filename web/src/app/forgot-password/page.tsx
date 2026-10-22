@@ -19,7 +19,7 @@ export default function ForgotPassword() {
     setPending(false);
   };
   return (
-    <AuthPage title={tx("Set a new password", "عيّن كلمة مرور جديدة")} sub={tx("We e-mail a link that works for one hour.", "نرسل إليك رابطاً صالحاً لمدة ساعة.")}>
+    <AuthPage title={tx("Set a new password", "عيّن كلمة مرور جديدة")} sub={tx("Sila e-mails you a link that works for one hour.", "ترسل إليك صلة رابطاً صالحاً لمدة ساعة.")}>
       {sent ? <Done title={tx("Check your e-mail", "تحقق من بريدك")}><p className="mt-1 text-muted">{tx("If an account uses that address, the link is on its way.", "إن كان هناك حساب بهذا العنوان فالرابط في الطريق.")}</p></Done> : (
         <form onSubmit={submit} className="space-y-4" noValidate>
           <Problem text={problem} />

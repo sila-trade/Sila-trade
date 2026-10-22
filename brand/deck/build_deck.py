@@ -288,7 +288,7 @@ D.add(f"""
 
 # ================================================================================================ CUSTOMS: TODAY VS WITH SILA
 cmp_rows = [("When data arrives", "At declaration, often after the goods arrive", "Days before arrival, for every mode"),
-            ("Document trust", "Scans uploaded by the broker; unverifiable", "Signed, fingerprinted, source-checked; verifiable by QR"),
+            ("Document trust", "Scans uploaded by the broker; unverifiable", "Signed, fingerprinted, source-checked; verifiable by number or copy"),
             ("Targeting", "At the border, under time pressure", "Before arrival, with risk flags and history"),
             ("Inspections", "Many shipments inspected to find few problems", "Clean cargo passes; inspections focus on real risk"),
             ("Revenue", "Undervaluation and fake certificates hard to catch", "Value benchmarks, duplicate-invoice and issuer checks"),
@@ -362,7 +362,7 @@ D.add(f"""
 """, "Architecture", bg="pale")
 
 # ================================================================================================ ADOPTION
-phases = [("A", "Free tools, month one", "No contract, no IT change", ["Scan-to-verify QR on every Sila document", "Check report inside the declaration upload", "Free accounts with shipment look-up", "Heads-up on tomorrow’s arrivals", "Monthly integrity brief for the risk unit"]),
+phases = [("A", "Free tools, month one", "No contract, no IT change", ["Verify any Sila document by its number", "Check report inside the declaration upload", "Free accounts with shipment look-up", "Heads-up on tomorrow’s arrivals", "Monthly integrity brief for the risk unit"]),
           ("B", "Pilot lane", "One lane, agreed KPIs", ["Pre-arrival desk with lanes", "Agencies join for their goods", "Trusted lane for compliant shipments", "Results published"]),
           ("C", "Scale", "All lanes and modes", ["Data channel with MicroClear/GCS", "Delivery orders and release", "Corridors: Saudi, UAE, GCC link"]),
           ("D", "Consolidate", "The ~2030 decision", ["The national trade single window", "Customs processing inside or behind it"])]
@@ -506,7 +506,7 @@ actor("<em>Banks</em>", "billing", "Trade finance and letters of credit",
       "Pay per verification.", "banks", "No Kuwaiti bank offers public trade APIs or eBL acceptance today (note 14 §6).", bg="pale")
 actor("MOCI <em>&amp; KCCI</em>", "verify", "Issuers of certificates and legalisations",
       ["Certificates and stamps get forged", "Verification by phone or email"],
-      ["Every certificate verifiable by QR in seconds", "Issued into Sila, or linked to their register"],
+      ["Every certificate verifiable by its number in seconds", "Issued into Sila, or linked to their register"],
       ["Forgeries stop working", "Trust in Kuwaiti documents abroad"],
       "Issue into Sila, or link their register.", "issuers", "MOCI issues certificates of origin online; KCCI authenticates signatures and legalises documents (note 13 §6.5).", hero="hero-shield-right.jpg")
 

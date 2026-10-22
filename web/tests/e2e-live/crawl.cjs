@@ -1,7 +1,8 @@
 // Every page of every workspace, as each party an A–Z run leaves behind (run it after everyone*.cjs, on that database):
 // no page error, no console error, no failed call to the API, no error screen, and nobody sent elsewhere; in English on
-// a laptop, and in Arabic on a phone, where no page scrolls sideways.
-const { start } = require("./lib.cjs");
+// a laptop, and in Arabic on a phone, where no page scrolls sideways; on both, nothing fixed to the screen is placed by a
+// card, no text is cut, and nothing lies past the screen's edge.
+const { start, layoutProblems } = require("./lib.cjs");
 const { PW } = require("./parties.cjs");
 
 (async () => {
@@ -42,6 +43,7 @@ const { PW } = require("./parties.cjs");
       if (!p.url().includes(r.split("?")[0])) seen.push(`sent to ${p.url().replace(B, "")}`);
       const wide = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       if (wide > 1) seen.push(`scrolls sideways by ${wide}px`);
+      for (const x of await layoutProblems(p)) seen.push(x);
       for (const e of new Set(seen)) bad.push(`${r}: ${e}`);
     }
     ok(!bad.length, `${x.who} opens every page of the workspace and each file they see (${routes.length} pages, ${lang === "ar" ? "Arabic on a phone" : "English on a laptop"})${bad.length ? `: ${bad.slice(0, 4).join(" | ")}` : ""}`);

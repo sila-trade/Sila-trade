@@ -246,7 +246,7 @@ describe("a collection's documents not as its instruction lists them", () => {
     expect(set().acts?.map((x) => x.kind)).toEqual(["presented"]);
     // the importer's request says what didn't reach the bank as listed
     expect(st.notices.some((n) => n.org === f.importer && /Not as .* instruction lists them: commercial invoice .*\(missing\)/i.test(n.body.en))).toBe(true);
-    expect(planOf("qibla").title).toBe("Record the documents you advised of received");
+    expect(planOf("qibla").title).toBe("Record the missing documents received");
     COMMANDS.receiveOriginals(st, bank, FILE, id, "QB-IN-3");
     expect(set().short?.in?.ref).toBe("QB-IN-3");
     expect(() => COMMANDS.receiveOriginals(st, bank, FILE, id)).toThrow(expect.objectContaining({ code: "not_now" }));

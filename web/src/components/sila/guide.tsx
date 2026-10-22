@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { ChevronDown, ChevronRight, Circle, CircleCheck, CircleDot } from "lucide-react";
 import { fmtDate } from "@/lib/format";
-import { actName, refIn, collectionDue, maturityOf, creditPending, examineBy, presentationDue, presentBy, adviceTotal, requestName } from "@/lib/sila/bank";
+import { actName, actTo, refIn, collectionDue, maturityOf, creditPending, examineBy, presentationDue, presentBy, adviceTotal, requestName } from "@/lib/sila/bank";
 import { clock } from "@/lib/sila/env";
 import { askedAgain, hasAgent } from "@/lib/sila/catalog";
 import { availableFrom, collectingOf, isDeclared, isLater, isOpen } from "@/lib/sila/engine";
@@ -38,7 +38,11 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
   const d = s.declaration;
   const unnamed = s.mode === "air" ? tx("the airline's cargo agent", "وكيل الشحن الجوي لشركة الطيران") : tx("the carrier's shipping agent", "الوكيل الملاحي للناقل");
   // (a party not named yet, the supplier of a file a broker opened, is no one to show)
-  const who = (st: Step) => st.who.filter(Boolean).map((o) => (o === me.org.id ? tx("you", "أنت") : o === UNNAMED_AGENT ? unnamed : L(me.st.orgs[o]?.short ?? { en: o, ar: o }))).join(lang === "ar" ? "، " : ", ");
+  // (a list read as one: "Ningbo Brightway and you")
+  const who = (st: Step) => {
+    const xs = st.who.filter(Boolean).map((o) => (o === me.org.id ? tx("you", "أنت") : o === UNNAMED_AGENT ? unnamed : L(me.st.orgs[o]?.short ?? { en: o, ar: o })));
+    return xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(lang === "ar" ? "، " : ", ")}${lang === "ar" ? " و" : " and "}${xs.at(-1)}`;
+  };
   const title = (st: Step) => L(stepTitle(s, st.key));
   // documents in that the importer hasn't sent this broker yet: the declaration starts once they come
   const isBroker = me.org.id === s.broker;
@@ -70,7 +74,7 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
       if (due) return tx(`${owns(seller)} documents are ready for ${bank}`, `مستندات ${seller} جاهزة لـ${bank}`);
       // a collection: the bank takes it on first, and the documents go to it with the last of them (URC 522 Art. 1(c))
       if (s.payment === "cad") return collectingOf(s)?.answer === "accepted"
-        ? tx(`${owns(seller)} documents go to ${bank} with the last one in; the bank then presents them to ${me.org.id === s.importer ? "you" : L(me.st.orgs[s.importer]?.short ?? { en: "the importer", ar: "" })}`, `تُرسل مستندات ${seller} إلى ${bank} مع آخرها، ثم يقدّمها البنك ${me.org.id === s.importer ? "إليك" : `إلى ${L(me.st.orgs[s.importer]?.short ?? { en: "", ar: "المستورد" })}`}`)
+        ? tx(`${owns(seller)} documents go to ${bank} with the last one in; the bank then presents them to ${me.org.id === s.importer ? "you" : L(me.st.orgs[s.importer]?.short ?? { en: "the importer", ar: "المستورد" })}`, `تُرسل مستندات ${seller} إلى ${bank} مع آخرها، ثم يقدّمها البنك ${me.org.id === s.importer ? "إليك" : `إلى ${L(me.st.orgs[s.importer]?.short ?? { en: "", ar: "المستورد" })}`}`)
         : tx(`${bank} takes on the collection first; ${owns(seller)} documents then go to it with the last one in`, `يقبل ${bank} التحصيل أولاً، ثم تُرسل إليه مستندات ${seller} مع آخرها`);
       return tx(`The documents go to ${bank} as they come in, and are presented with the last one${by ? ` (last day ${fmtDate(by, "en")})` : ""}`, `تصل المستندات إلى ${bank} عند ورودها، وتُقدَّم مع آخرها${by ? ` (آخر يوم ${fmtDate(by, "ar")})` : ""}`);
     }
@@ -90,14 +94,15 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
       if (said?.pay) return da ? tx(`You marked the draft accepted on ${fmtDate(said.on ?? said.at, "en")}; ${bank} releases the documents`, `علّمت الكمبيالة مقبولة في ${fmtDate(said.on ?? said.at, "ar")}، ويفرج ${bank} عن المستندات`)
         : tx(`You marked it paid on ${fmtDate(said.on ?? said.at, "en")}; ${bank} releases the documents once it has the funds`, `علّمته مسدّداً في ${fmtDate(said.on ?? said.at, "ar")}، ويفرج ${bank} عن المستندات بعد وصول المبلغ`);
       if (!last.advice && act.kind === "presented") return tx(`Waiting for ${owns(bank)} ${requestName(s).en}`, `بانتظار ${requestName(s).ar} من ${bank}`);
-      if (act.kind === "unpaid") return `${bank}: ${L(actName(s, act.kind))}${act.ref ? `${refIn(act.ref)}` : ""}`;
+      if (act.kind === "unpaid") return `${bank}: ${L(actTo(actName(s, act.kind), "importer"))}${act.ref ? `${refIn(act.ref)}` : ""}`;
       if (said) return da ? tx(`You refused to accept the draft`, `رفضت قبول الكمبيالة`) : tx(`You refused the documents`, `رفضت المستندات`);
       return <>{da ? tx(`${bank} asks you to accept the draft${due ? ` for ${due}` : ""}`, `يطلب ${bank} قبولك الكمبيالة${due ? ` بمبلغ ${due}` : ""}`) : tx(`${bank} asks you to pay${due ? ` ${due}` : ""}`, `يطلب ${bank} سداد${due ? ` ${due}` : " المبلغ"}`)}{" "}
         <Link href={bankSetHref(me, s, last.id)} className="whitespace-nowrap text-accent-text hover:underline">{tx("Open", "افتح")}</Link></>;
     }
     // (the bank reading it is "you": its own acts need no name)
-    const mine = me.org.id === s.bank;
-    if (act) return `${mine ? "" : `${bank}: `}${L(actName(s, act.kind, last.acts))}${act.ref ? `${refIn(act.ref)}` : ""}`;
+    // (and the importer or the seller its act names reads "you")
+    const mine = me.org.id === s.bank, reader = me.org.id === s.importer ? "importer" as const : me.org.id === s.exporter ? "seller" as const : undefined;
+    if (act) return `${mine ? "" : `${bank}: `}${L(actTo(actName(s, act.kind, last.acts), reader))}${act.ref ? `${refIn(act.ref)}` : ""}`;
     const by = s.payment === "lc" ? examineBy(last) : undefined;
     return mine ? tx(`Presented to you on ${fmtDate(last.presentedAt!, "en")}${by ? `: you examine them by ${fmtDate(by, "en")}` : ""}`, `قُدّمت إليكم في ${fmtDate(last.presentedAt!, "ar")}${by ? `، وتفحصونها بحلول ${fmtDate(by, "ar")}` : ""}`)
       : tx(`Presented to ${bank} on ${fmtDate(last.presentedAt!, "en")}${by ? `: it examines them by ${fmtDate(by, "en")}` : ""}`, `قُدّمت إلى ${bank} في ${fmtDate(last.presentedAt!, "ar")}${by ? `، ويفحصها بحلول ${fmtDate(by, "ar")}` : ""}`);

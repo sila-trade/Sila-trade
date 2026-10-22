@@ -6,6 +6,7 @@ import { fmtDate, kwDay, kwDays } from "../format";
 import { nowIso } from "./env";
 import { PERIODS } from "./periods";
 import { HOME } from "./home";
+import { titleNext, type TitleStep } from "./parties";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 /** The transport documents a file's carriage is shown by, any of which a credit's call for one accepts (UCP 600, Art. 19–25). */
@@ -220,7 +221,17 @@ export function presentationDue(st: Pick<State, "docs" | "orgs" | "bankSets">, s
     // with the bank, not refused: it is examining them; refused, it is presented again once what went back is corrected
     // (a refusal naming no document: once any of the set's documents was replaced by a corrected version)
     if (!refusal) return undefined;
-    if (refusal.docs?.length ? refusal.docs.some((d) => p.docs.includes(d)) : p.docs.every((d) => last.docs.includes(d))) return undefined;
+    // refused with notice that the bank is returning the documents (UCP 600 Art. 16(c)(iii)(c)): they go again only once
+    // it has sent them back, the originals with them
+    if (refusal.disposal === "returning" && !acts.slice(acts.lastIndexOf(refusal) + 1).some((k) => k.kind === "returned")) return undefined;
+    // (an eBL is corrected in place: amended by its issuer since it last went to this bank, it is the corrected one)
+    const amended = (d: string) => {
+      const steps = st.docs[d]?.ebl?.steps ?? [];
+      let i = steps.length;
+      while (i-- > 0 && steps[i].to !== last.to);
+      return i >= 0 && steps.slice(i + 1).some((x) => x.kind === "amended");
+    };
+    if (refusal.docs?.length ? refusal.docs.some((d) => p.docs.includes(d) && !amended(d)) : p.docs.every((d) => last.docs.includes(d) && !amended(d))) return undefined;
   }
   return p;
 }
@@ -347,6 +358,18 @@ export const BANK_ACT: Record<BankActKind, { name: Bi; lc?: Bi; cad?: Bi; da?: B
   remitted: { name: b("Proceeds remitted to the seller", "حُوّلت الحصيلة إلى البائع") },
   delivered: { name: b("Released to another party on the seller's instruction", "أُفرج عنها لطرف آخر بتعليمات البائع") },
 };
+/** A bank's act as the importer or the seller it names reads it: "documents released to you" (the bank's own record
+ * keeps "to the importer"). */
+export const actTo = (name: Bi, reader?: "importer" | "seller"): Bi => {
+  if (!reader) return name;
+  const en = reader === "importer"
+    ? name.en.replace(/ (to|by) the importer\b/g, " $1 you")
+    : name.en.replace(/ to the seller\b/g, " to you").replace(/the seller's instruction/g, "your instruction");
+  const ar = reader === "importer"
+    ? name.ar.replace("لم يسدّد المستورد", "لم تسدّد").replace("لم يقبل المستورد", "لم تقبل").replace("إلى المستورد", "إليك").replace("للمستورد", "إليك")
+    : name.ar.replace("إلى البائع", "إليك").replace("بتعليمات البائع", "بتعليماتك");
+  return { en, ar };
+};
 /** What a refusing bank does with the documents, as its notice states it (UCP 600 Art. 16 c iii). */
 export const DISPOSAL: Record<Disposal, Bi> = {
   holding: b("Holding the documents pending further instructions from the presenter", "تحتفظ بالمستندات بانتظار تعليمات مقدّمها"),
@@ -376,13 +399,16 @@ export function shortList(st: Pick<State, "docs">, s: Shipment, set: Pick<BankSe
  * them (UCP 600 Art. 7, 13); against acceptance, the accepted draft's payment when it falls due. Nothing once it said it pays.
  */
 export type ImporterAsk = "pay" | "accept" | "settle" | "maturity";
-export function importerAsk(s: Pick<Shipment, "payment" | "collection" | "bank">, set: Pick<BankSet, "to" | "replacedBy" | "acts" | "drawee" | "atMaturity">): ImporterAsk | undefined {
+export function importerAsk(s: Pick<Shipment, "payment" | "collection" | "bank">, set: Pick<BankSet, "to" | "replacedBy" | "acts" | "drawee" | "atMaturity"> & { instruction?: BankSet["instruction"] }): ImporterAsk | undefined {
   if (!set.to || set.to !== s.bank || set.replacedBy) return undefined;
-  const last = set.acts?.at(-1)?.kind;
-  if (s.payment === "lc") return last === "complying" && !set.drawee?.pay ? "settle" : undefined;
+  const last = set.acts?.at(-1);
+  if (s.payment === "lc") return last?.kind === "complying" && !set.drawee?.pay ? "settle" : undefined;
   if (s.payment !== "cad") return undefined;
-  if (last === "presented" || last === "unpaid") return set.drawee?.pay ? undefined : s.collection === "da" ? "accept" : "pay";
-  if (last === "accepted" && s.collection === "da") return set.atMaturity?.pay ? undefined : "maturity";
+  if (last?.kind === "presented" || last?.kind === "unpaid") return set.drawee?.pay ? undefined : s.collection === "da" ? "accept" : "pay";
+  if (last?.kind === "accepted" && s.collection === "da") return set.atMaturity?.pay ? undefined : "maturity";
+  // unpaid at maturity, the accepted draft held on the seller's instruction while the importer may still pay it (URC 522
+  // Art. 26(c)(iii)): it pays it at the bank and marks it paid, as it would have when it fell due
+  if (last?.kind === "dishonoured" && unpaidInstruction(set)?.kind === "hold") return set.atMaturity?.pay && set.atMaturity.at >= last.at ? undefined : "maturity";
   return undefined;
 }
 /** The draft's maturity from its tenor in the seller's instruction: days after sight (the day it is accepted) or after the
@@ -415,11 +441,12 @@ export const money = (currency: string, n: number) => `${currency} ${n.toLocaleS
 export const requestName = (s: Pick<Shipment, "payment" | "collection">): Bi => (s.payment === "cad" && s.collection === "da" ? b("request for acceptance", "طلب القبول") : b("request for payment", "طلب السداد"));
 /** What the bank's request asks, in one line: "USD 50,000". */
 export const adviceTotal = (a: Advice): string => money(a.currency, a.amount);
-/** The advice in one sentence, for the importer: what it asks, by when, and that it is paid through the bank itself. */
-export function adviceLine(a: Advice, bank: Bi): Bi {
+/** The advice in one sentence, for the importer: what it asks, by when, and that it is paid through the bank itself (in
+ * Arabic, to the person on screen in the singular, as the app speaks; to the company in the plural, as an e-mail does). */
+export function adviceLine(a: Advice, bank: Bi, letter = false): Bi {
   const by = a.payBy ? b(` by ${fmtDate(a.payBy, "en")}`, ` بحلول ${fmtDate(a.payBy, "ar")}`) : b("", "");
   return b(`Pay ${adviceTotal(a)}${by.en} through ${bank.en}, at the branch or in its online banking, as its request says.`,
-    `سدّدوا ${adviceTotal(a)}${by.ar} عبر ${bank.ar}، في الفرع أو عبر خدماته المصرفية الإلكترونية، كما يذكر طلبه.`);
+    `${letter ? "سدّدوا" : "سدّد"} ${adviceTotal(a)}${by.ar} عبر ${bank.ar}، في الفرع أو عبر خدماته المصرفية الإلكترونية، كما يذكر طلبه.`);
 }
 
 /** The document the amount asked comes from: the draft, else the invoice. */
@@ -435,7 +462,11 @@ export const unpaidAdvice = (set: Pick<BankSet, "acts">) => [...(set.acts ?? [])
 /** The seller's instruction given since that advice, if any (URC 522 Art. 26(c)(iii)). */
 export function unpaidInstruction(set: Pick<BankSet, "acts" | "instruction">) {
   const advised = unpaidAdvice(set);
-  return advised && set.instruction && set.instruction.at >= advised.at ? set.instruction : undefined;
+  if (!advised || !set.instruction) return undefined;
+  // (by the order of the bank's acts: one given before the advice, at the same moment, answers an earlier one; an
+  // instruction recorded before the order was kept, by its time)
+  const given = set.instruction.after !== undefined ? set.instruction.after > set.acts!.lastIndexOf(advised) : set.instruction.at >= advised.at;
+  return given ? set.instruction : undefined;
 }
 /** An amount in the currency the documents ask it in: "USD 45,000". */
 export const inDue = (st: Pick<State, "docs">, set: Pick<BankSet, "docs">, n: number) => { const d = dueFrom(st, set); return `${d?.currency ? `${d.currency} ` : ""}${n.toLocaleString("en-GB", { maximumFractionDigits: 2 })}`; };
@@ -465,8 +496,8 @@ export const actName = (s: Pick<Shipment, "payment" | "collection">, k: BankActK
 
 /**
  * What the bank a set was presented to may record next. A credit's documents are examined: honoured and released, or
- * refused, then released (once the applicant waives the discrepancies, at the bank's discretion) or returned to the
- * presenter (UCP 600 Art. 14–16). A collection's are presented to the drawee, then released against payment, or
+ * refused, then honoured and released (once the applicant waives the discrepancies, at the bank's discretion) or
+ * returned to the presenter (UCP 600 Art. 14–16). A collection's are presented to the drawee, then released against payment, or
  * against acceptance of the draft, which is then paid or not at maturity; unpaid or unaccepted, they may still be
  * taken up, or are returned (URC 522 Art. 4–7, 26). Nothing is recorded on a set the seller replaced with a corrected one.
  */
@@ -486,8 +517,10 @@ export function nextActs(s: Pick<Shipment, "payment" | "collection"> & { collect
     // honoured (complying, or on the applicant's waiver): the documents go to the applicant as it reimburses the bank
     if (done.includes("complying")) return ["released"];
     if (returning) return ["returned"];
-    // refused and held: the applicant waived, so the bank honours if it accepts the waiver, or returns them (Art. 16 (b))
-    return set.waiver?.waive ? ["complying", "returned"] : ["released", "returned"];
+    // refused and held: the bank honours on the applicant's waiver if it accepts it (given in Sila, or to the bank itself),
+    // the applicant then settling before the documents are released, or returns them; once the applicant said it doesn't
+    // waive, only the return is left (Art. 16 (b), (c)(iii)). Refused documents are never released without honouring
+    return set.waiver && !set.waiver.waive ? ["returned"] : ["complying", "returned"];
   }
   if (s.payment === "cad") {
     if (done.some((k) => k === "remitted" || k === "returned")) return [];
@@ -575,4 +608,25 @@ export function setFooter(s: Pick<Shipment, "payment" | "billKind" | "originals"
   else if (transport && s.originals?.how === "telex") parts.push({ en: "The bill of lading was surrendered at origin (telex release): no originals follow.", ar: "سُلّمت البوليصة في بلد الشحن (إفراج برقي): لا أصول تتبعها." });
   else if (transport) parts.push({ en: `The bill of lading here is a copy: present the originals on paper${s.originals?.issued ? ` (the full set of ${s.originals.issued})` : ""} where the ${lc ? "credit calls" : "collection calls"} for them.`, ar: `البوليصة هنا نسخة: قدّم الأصول الورقية${s.originals?.issued ? ` (المجموعة الكاملة: ${s.originals.issued})` : ""} حيث ${lc ? "يطلبها الاعتماد" : "يطلبها التحصيل"}.` });
   return { en: parts.map((p) => p.en).join(" "), ar: parts.map((p) => p.ar).join(" ") };
+}
+
+/**
+ * The bank the documents went to may release them to the importer now, as it decides: never documents it refused under
+ * a credit and hasn't honoured since (it returns them, UCP 600 Art. 16), nor, under a collection it acted on, other
+ * than as its acts allow (paid or accepted, URC 522 Art. 7, 26).
+ */
+export function mayRelease(st: Pick<State, "bankSets">, s: Shipment, bank: string) {
+  const sets = (st.bankSets ?? []).filter((x) => x.shipment === s.id && x.to === bank && !x.replacedBy && !x.declined);
+  if (s.payment === "lc") return !sets.some((x) => { const k = (x.acts ?? []).map((a) => a.kind); return k.lastIndexOf("discrepant") > k.lastIndexOf("complying"); });
+  return sets.every((x) => !(x.acts ?? []).length || nextActs(s, x, st.bankSets).some((k) => k === "released" || k === "accepted"));
+}
+
+/**
+ * Where an eBL can go next, as the banks stand: its path (titleNext), with the importer taken off while the bank the
+ * documents went to holds it and may not release them. Endorsing it to the importer is that release.
+ */
+export function titleNextNow(st: Pick<State, "orgs" | "bankSets">, s: Shipment, e: Parameters<typeof titleNext>[2], consignee?: string): TitleStep[] {
+  const steps = titleNext(st, s, e, consignee);
+  if (e.holder !== s.bank || (s.payment !== "lc" && s.payment !== "cad") || mayRelease(st, s, e.holder)) return steps;
+  return steps.filter((x) => !(x.to === s.importer && x.kind === "endorse"));
 }

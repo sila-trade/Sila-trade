@@ -4,7 +4,7 @@ import { HOME } from "@/lib/sila/home";
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { CheckCheck, ChevronRight, Eye } from "lucide-react";
-import { termsIn, arN } from "@/lib/i18n";
+import { termsIn, arN, lowerFirst, noStop } from "@/lib/i18n";
 import { useT } from "@/components/i18n-provider";
 import { LedgerTimeline } from "@/components/ledger";
 import { OnChain } from "@/components/sila/on-chain";
@@ -240,7 +240,7 @@ function SignalsCard({ s, me, onGo }: { s: Shipment; me: Me; onGo: (t: Tab) => v
         </ul>
       ) : <p className="px-5 py-4 text-[13px] text-muted">{waiting
         ? tx(`No signals so far. ${waiting} of the ${govChecks(s).length} checks are waiting for documents.`, `لا مؤشرات حتى الآن. ${waiting} من ${arN(govChecks(s).length, ["فحص واحد", "فحصين", "فحوص", "فحصاً"])} بانتظار المستندات.`)
-        : noted.length ? tx(`No signals. ${noted.length === 1 ? "One check notes" : `${noted.length} checks note`}: ${noted.map((c) => c.detail.en).join("; ")}.`, `لا مؤشرات. ${noted.length === 1 ? "فحص واحد يلاحظ" : `${noted.length} فحوص تلاحظ`}: ${noted.map((c) => c.detail.ar).join("؛ ")}.`)
+        : noted.length ? tx(`No signals. ${noted.length === 1 ? "One check notes" : `${noted.length} checks note`}: ${noted.map((c) => lowerFirst(noStop(c.detail.en))).join("; ")}.`, `لا مؤشرات. ${noted.length === 1 ? "فحص واحد يلاحظ" : `${noted.length} فحوص تلاحظ`}: ${noted.map((c) => noStop(c.detail.ar)).join("؛ ")}.`)
         : tx("No signals. The checks pass.", "لا مؤشرات. الفحوصات سليمة.")}</p>}
     </Card>
   );

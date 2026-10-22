@@ -1,4 +1,4 @@
-import type { Bi } from "../i18n";
+import { type Bi, lowerFirst } from "../i18n";
 import { HOME } from "./home";
 import { atCustoms } from "./policy";
 import { clock } from "./env";
@@ -152,7 +152,7 @@ export function signalsOf(st: State, s: Shipment, now = clock()): Signal[] {
     const sure = a.state === "confirmed" ? b(". Sila's reviewer confirmed it", ". أكّده مراجع صلة") : b("", "");
     const why = a.kind === "sanctions" ? b("Because the supplier is on a sanctions list, as Sila's reviewer confirmed", "لأن المورد مدرج في قائمة عقوبات، كما أكّد مراجع صلة")
       : b("Because the supplier's registry record changed and nobody has cleared the change", "لأن سجل المورد التجاري تغيّر ولم يُراجع التغيير أحد");
-    out.push({ key: `supplier-${a.id}`, level: "high", why, text: b(`${exp!.short.en}, the supplier: ${a.text.en.charAt(0).toLowerCase()}${a.text.en.slice(1)}${sure.en}`, `${exp!.short.ar}، المورد: ${a.text.ar}${sure.ar}`) });
+    out.push({ key: `supplier-${a.id}`, level: "high", why, text: b(`${exp!.short.en}, the supplier: ${lowerFirst(a.text.en)}${sure.en}`, `${exp!.short.ar}، المورد: ${a.text.ar}${sure.ar}`) });
   }
   // the invoice's values against Kuwait's imports of the same product from the same country, under the post's level: the
   // duty at stake (not for a product the export declaration already prices: that is the stronger evidence)

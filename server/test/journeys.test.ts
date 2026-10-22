@@ -1,16 +1,16 @@
 import fs from "node:fs";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS as ACTS, isSigned, type Entered, type NewShipment } from "@core/actions";
-import { actName, bankSetDocs, creditOf, dueFrom, heldBack, importerAsk, maturityFrom, maturityOf, nextActs, notIn, presentationDue, presentBy, returnFreeFrom, unpaidInstruction } from "@core/bank";
+import { actName, bankSetDocs, creditOf, dueFrom, heldBack, importerAsk, maturityFrom, maturityOf, nextActs, notIn, presentationDue, presentBy, returnFreeFrom, titleNextNow, unpaidInstruction } from "@core/bank";
+import { entryKind } from "@core/catalog";
 import { extrasFor } from "@core/library";
 import { containerDigit, goodToAdd, hasArrived, isActionable, isDeclared, isOpen, postRule } from "@core/engine";
 import { fileMeets, REQUIREMENTS } from "@core/regulation";
-import { setTariff, tariffLines, type TariffData } from "@core/tariff";
+import { lineOf, setTariff, tariffLines, type TariffData } from "@core/tariff";
 import { resetEnv, setEnv } from "@core/env";
 import { planFor, type Plan } from "@core/plan";
 import { bankAsks, creditAgainstApplication } from "@core/credit";
 import { originalsOwed } from "@core/originals";
-import { titleNext } from "@core/parties";
 import { agencyChecks, agencyItems, agencyScope, checkSummary, isRefusal, needsBooking, outcomesOf, suggestPath } from "@core/agency";
 import { applicationComplete, atCustoms, canAnswerPresentation, canDate, canDeclineOrder, canSendAdvice, creditStands, declinableAs } from "@core/policy";
 import * as rules from "@core/policy";
@@ -21,11 +21,12 @@ import { isLicensed } from "@core/roles";
 import { sellerCarries } from "@core/incoterms";
 import { agencyDecides, approveBlockers, flags, outcomeBlockers, prepareBlockers, refusals, submitBlockers } from "@core/procedure";
 import { signalsOf } from "@core/signals";
-import { finalOutcome, type State } from "@core/types";
+import { finalOutcome, type DocType, type State, type UnpaidInstruction } from "@core/types";
+import { wcoDataset } from "@core/wco";
 import { seed } from "@core/seed";
 import { reportIdOf } from "@core/filing";
 import { owns } from "../../web/src/lib/i18n";
-import { bankAtWork, bankSpace, CUSTOMS, needsDoc, releasePlan, seesDoc, viewFor } from "@core/view";
+import { bankAtWork, bankSpace, CUSTOMS, needsDoc, releasePlan, seesDoc, toRelease, viewFor } from "@core/view";
 import { breaches, record, type Trace } from "@core/workflow/check";
 import { holds, ORDERS } from "@core/workflow/flows";
 import { choicesOf, observe } from "@core/workflow/trace";
@@ -84,7 +85,7 @@ const TURNS: Pace[] = ["returns-invoice", "broker-declines", "customs-asks", "wa
 // origin (no originals travel), and a straight eBL naming the importer as consignee (it passes by hand, unendorsed)
 const FORMS_OF_BILL: Pace[] = ["telex", "straight"];
 /** a collection the importer doesn't pay (or whose draft it doesn't accept), and what the seller does then */
-const UNPAID: Pace[] = ["unpaid-held", "unpaid-lapsed", "unpaid-delivered"];
+const UNPAID: Pace[] = ["unpaid-held", "unpaid-lapsed", "unpaid-delivered", "unpaid-returned", "unpaid-protested", "unpaid-delivered-free", "held-returned"];
 /**
  * The turns walked in their own suite (journeys-turns-<k>.test.ts), each paired with every payment, carriage, way of
  * booking, broker and the other choices: the shipping line the supplier named declines the bill and the supplier names
@@ -134,7 +135,9 @@ const MORE_TURNS: Pace[] = ["line-declines", "agent-declines", "appointment-decl
   "after-filing", "exemption", "adds-document", "codes-confirmed", "broker-ended", "broker-quits", "sharing-off", "supplier-suspended", "broker-suspended", "forwarder-removed", "supplier-removed",
   "person-leaves", "licence-lapsed", "details-changed", "account-changed", "files-cleared", "shared-later", "withdrawn", "auto-later", "auto-off", "licence-renewed", "monitoring-cleared", "monitoring-confirmed", "verification-refused", "bank-staff", "tariff-changed", "originals-short",
   "corrects-codes", "broker-removed", "line-removed", "agent-removed", "importer-removed", "release-adds-rule", "tariff-adds", "unshared-early", "resent", "prepares-early", "transfer-currency", "transfer-short", "invoice-differs", "unappointed-waiting", "insurance-late", "invoice-other-buyer",
-  "unpaid-held", "unpaid-lapsed", "unpaid-delivered", "refused-returning", "refused-instructions", "maturity-differs"];
+  "unpaid-held", "unpaid-lapsed", "unpaid-delivered", "refused-returning", "returning-named", "refused-instructions", "maturity-differs", "flawed",
+  "waiver-declined", "not-waived-returned", "instructions-honoured", "refused-twice", "waived-holding",
+  "unpaid-returned", "unpaid-protested", "unpaid-delivered-free", "held-returned", "unpaid-again-refused", "dishonoured-held", "named-bill"];
 /**
  * Who books the carriage and sends its document: the party that books it (the importer under E and F terms, the
  * supplier under C and D) through its forwarder, through its shipping line (the supplier, by sea: Sila's screens give the
@@ -187,7 +190,7 @@ const pacesOf = (pay: string): Pace[] => [...timingsOf(pay), "returns-invoice", 
   "ebl-away-refused", "ebl-from-carrier", "ebl-carrier-paper", "after-filing", "exemption", "adds-document", "codes-confirmed", "broker-ended", "broker-quits", "sharing-off",
   "supplier-suspended", "broker-suspended", "forwarder-removed", "supplier-removed", "person-leaves", "licence-lapsed", "details-changed", "account-changed", "files-cleared",
   "shared-later", "withdrawn", "auto-later", "auto-off", "licence-renewed", "monitoring-cleared", "monitoring-confirmed", "verification-refused", "tariff-changed",
-  "corrects-codes", "broker-removed", "line-removed", "agent-removed", "importer-removed", "release-adds-rule", "tariff-adds", "unshared-early", "resent", "prepares-early", "invoice-differs", "unappointed-waiting",
+  "corrects-codes", "broker-removed", "line-removed", "agent-removed", "importer-removed", "release-adds-rule", "tariff-adds", "unshared-early", "resent", "prepares-early", "invoice-differs", "unappointed-waiting", "flawed",
   // (title passes from the seller to the buyer itself only where no bank holds it; a bank takes no eBL from another platform)
   ...(pay === "open" || pay === "advance" ? ["ebl-away-back", "ebl-from-platform", "ebl-attached"] as Pace[] : []),
   // (paid in advance, the importer's transfer in another currency than the proforma asks, or short of it)
@@ -200,9 +203,18 @@ const pacesOf = (pay: string): Pace[] => [...timingsOf(pay), "returns-invoice", 
   ...(pay === "lc" ? ["set-presented", "presents-as-is", "corrects-for-bank", "presents-short", "insurance-late", "invoice-other-buyer"] as Pace[] : []),
   ...(pay === "lc" ? ["waived", "not-waived", "amended", "credit-cancelled", "credit-kept", "credit-declined", "amendment-declined", "amendment-rejected"] as Pace[] : []), ...(pay === "dp" ? ["unpaid-again", "bank-declines"] as Pace[] : []), ...(pay === "da" ? ["dishonoured", "bank-declines", "maturity-differs"] as Pace[] : []),
   // (a collection unpaid, or its draft not accepted: the seller has the bank hold the documents, gives no instruction in
-  // the 60 days, or has them released to another buyer; a credit's documents refused, returned to the seller or acted on
-  // as its instructions with the presentation said)
-  ...(pay === "dp" || pay === "da" ? ["unpaid-held", "unpaid-lapsed", "unpaid-delivered"] as Pace[] : []), ...(pay === "lc" ? ["refused-returning", "refused-instructions"] as Pace[] : [])];
+  // the 60 days, or has them released to another buyer; a credit's documents refused, returned to the seller (the
+  // invoice named, corrected while they come back, or nothing named) or acted on as its instructions with the
+  // presentation said)
+  ...(pay === "dp" || pay === "da" ? ["unpaid-held", "unpaid-lapsed", "unpaid-delivered"] as Pace[] : []), ...(pay === "lc" ? ["refused-returning", "returning-named", "refused-instructions"] as Pace[] : []),
+  // (the banks' acts after a refusal in the other orders the rules allow: a credit's refused documents where the
+  // applicant waives and the bank still returns them, or it doesn't waive and the bank returns them, honoured on a
+  // waiver the applicant gave the bank itself, a corrected presentation refused again, or waived while held for the
+  // presenter's instructions; a collection unpaid where the seller has the documents returned, the draft protested, released to
+  // another party free of payment, held then returned, presented again on new terms and unpaid again, or an accepted
+  // draft unpaid at maturity held until the importer pays it)
+  ...(pay === "lc" ? ["waiver-declined", "not-waived-returned", "instructions-honoured", "refused-twice", "waived-holding", "named-bill"] as Pace[] : []),
+  ...(pay === "dp" || pay === "da" ? ["unpaid-returned", "unpaid-delivered-free", "held-returned"] as Pace[] : []), ...(pay === "dp" ? ["unpaid-again-refused"] as Pace[] : []), ...(pay === "da" ? ["unpaid-protested", "dishonoured-held"] as Pace[] : [])];
 const buyerBooks = (c: Combo) => BUYER_BOOKS.includes(c.term);
 /** what can be opened at all, and what each turn needs to happen: each rule read once what it reads is chosen */
 const VALID: [string[], (c: Combo) => boolean][] = [
@@ -409,6 +421,10 @@ const OUT = process.env.JOURNEY_OUT;
 const TEXT = process.env.TEXT_OUT;
 let texts: string[] = [];
 const textSeen = new Set<string>();
+// BANK_OUT=<dir>: each walk's documents presented to the banks, with what each bank recorded on them in its order (and
+// the applicant's waiver, the seller's instruction), one JSON line each, for telling which orders of the banks' acts the
+// walks take: every walk taken, without the screens' checks unless full
+const BANK_OUT = process.env.BANK_OUT;
 // JOURNEY_STATES=<dir>: the whole state at every step, one file each, for walking each party's screens through it
 const STATES = process.env.JOURNEY_STATES;
 // SILA_WALKS=quick (the quick lane before a commit, scripts/test.mjs): every walk and what must hold at its end, without
@@ -419,7 +435,7 @@ const QUICK = process.env.SILA_WALKS === "quick";
  * keep that gate quick, a fixed fifth of them, or one walk for each value of `key` (each turn once). The pairs and the
  * requirements they meet are checked in full either way.
  */
-const sampled = <T,>(xs: T[], key?: (x: T) => string) => (!QUICK || TEXT ? xs : key ? xs.filter((x, i) => xs.findIndex((y) => key(y) === key(x)) === i) : xs.filter((_, i) => i % 5 === 0));
+const sampled = <T,>(xs: T[], key?: (x: T) => string) => (!QUICK || TEXT || BANK_OUT ? xs : key ? xs.filter((x, i) => xs.findIndex((y) => key(y) === key(x)) === i) : xs.filter((_, i) => i % 5 === 0));
 let config = "";
 // the order things happened in (workflow/trace.ts), checked against the trade's (workflow/flows.ts)
 let trace: Trace = new Map();
@@ -453,7 +469,9 @@ type Pace = "as-told" | "bank-late" | "takes-late" | "pays-late" | "returns-invo
   | "person-leaves" | "licence-lapsed" | "details-changed" | "account-changed" | "files-cleared"
   | "shared-later" | "withdrawn" | "auto-later" | "auto-off" | "licence-renewed" | "monitoring-cleared" | "monitoring-confirmed" | "verification-refused" | "bank-staff" | "tariff-changed"
   | "originals-short" | "corrects-codes" | "broker-removed" | "line-removed" | "agent-removed" | "importer-removed" | "release-adds-rule" | "tariff-adds" | "unshared-early" | "resent" | "prepares-early" | "transfer-currency" | "transfer-short" | "invoice-differs" | "unappointed-waiting" | "insurance-late" | "invoice-other-buyer"
-  | "unpaid-held" | "unpaid-lapsed" | "unpaid-delivered" | "refused-returning" | "refused-instructions" | "maturity-differs";
+  | "unpaid-held" | "unpaid-lapsed" | "unpaid-delivered" | "refused-returning" | "returning-named" | "refused-instructions" | "maturity-differs" | "flawed"
+  | "waiver-declined" | "not-waived-returned" | "instructions-honoured" | "refused-twice" | "waived-holding"
+  | "unpaid-returned" | "unpaid-protested" | "unpaid-delivered-free" | "held-returned" | "unpaid-again-refused" | "dishonoured-held" | "named-bill";
 /** Kuwait's tariff changed by a walk, put back before the next */
 let tariffMoved = false;
 /** the importer a broker opens its file for, where it isn't Gulf Horizon (a client the broker invited to Sila) */
@@ -461,6 +479,8 @@ let client: string | undefined;
 let lineOrigin: string | undefined, pace: Pace = "as-told", turned = false, how: Setup = SETUP, supplier: string | undefined, declined = new Set<string>();
 /** what the walk did once and doesn't again: documents sent back, reminders sent, a question replied to */
 let once = new Set<string>();
+/** the checks on the documents that failed at some step of the walk */
+let failed = new Set<string>();
 /** the companies on the file before the step just taken (one it took off the file may hear so) */
 let wasParties: string[] = [];
 /** a document the walk's party added beyond the checklist, or an eBL it received to attach */
@@ -563,7 +583,8 @@ const TYPED = ["No capacity this month", "Invoice description differs from the c
   "Then what list price is the discount taken from?", "The list price is USD 12; the discount is 2 a piece for the volume", "The certificate of conformity for the model shipped",
   "Imports of these goods are suspended", "A document the credit calls for was not presented", "The supplier is on a sanctions list", "The registry extract doesn't name the signatory", "Another company of the same name", "The same company, listed by the Security Council", "A report names a company of this name", "A pre-shipment inspection is now asked for these goods", "Its commercial registration lapsed", "Registered twice by mistake",
   "Starting the trial again", "The invoice is in euros; the credit is in US dollars", "Two cartons more than declared", "Hold them: the buyer says it pays next week",
-  "Its customs broker licence was revoked", "Its commercial registration was cancelled"];
+  "Its customs broker licence was revoked", "Its commercial registration was cancelled", "The buyer won't pay after all", "Packing list does not show the credit number",
+  "Applicant waived the discrepancies", "Bill of lading does not show the credit number", "Show the credit number"];
 /** the English words left in a text meant in Arabic, once the names it carries (companies, people, documents' numbers) and the parties' own words are taken out */
 function english(text: string): string[] {
   let t = ` ${text} `;
@@ -628,10 +649,12 @@ function screens(where: string, notices: State["notices"], mails: State["mails"]
     const codes = (x: { code: string }[]) => [...new Set(x.map((b) => b.code))].sort();
     differ("canRecordAfterFiling", rules.canRecordAfterFiling(v, a, vs), rules.canRecordAfterFiling(st, a, s));
     const signals = (x: State, y: typeof s) => signalsOf(x, y, now).map((g) => `${g.key}:${g.level}`).sort();
-    // (what the desk shows reads the documents it has: where the importer sends them on by hand, those waiting for it
-    // aren't on its desk yet)
-    const sending = (releasePlan(st, s)?.to ?? []).includes(org);
-    if (gov) { if (!sending) differ("the signals", signals(v, vs), signals(st, s)); continue; }
+    // (what the desk shows reads the documents it has: those still to reach it aren't on its desk yet, where the
+    // importer sends them on by hand, and one back with its sender until it is corrected)
+    const sending = toRelease(st, s).some((x) => x.to.includes(org));
+    // (and only the checks on documents it receives: the agencies' certificates are theirs, viewFor)
+    const seen = { ...s, checks: s.checks.filter((c) => c.key === "issuer" || c.docs.every((d) => seesDoc(st, s, org, d))) };
+    if (gov) { if (!sending) differ("the signals", signals(v, vs), signals(st, seen)); continue; }
     differ("agencySees", rules.agencySees(v, a, vs), rules.agencySees(st, a, s));
     differ("canPlanAgency", rules.canPlanAgency(v, a, vs), rules.canPlanAgency(st, a, s));
     differ("agencyDecides", agencyDecides(vs, org), agencyDecides(s, org));
@@ -649,6 +672,7 @@ const snapshot = (where: string) => cached(() => snapshotOf(where));
 function snapshotOf(where: string) {
   const s = file();
   log.push(`\n[${++step}] ${where}  (declaration ${s.declaration.state}${now >= arrival() ? ", arrived" : ""})`);
+  for (const c of s.checks) if (c.state === "fail") failed.add(c.key);
   record(trace, observe(st, s, now), step);
   // nobody sees a document the trade's routing says it never should (TRADE-FLOWS §7, §8; workflow/sees.ts)
   for (const l of leaks(st, s)) problems.push(`${where}: ${nm(l.org)} (${l.role}) sees the ${st.docs[l.doc].type} ${st.docs[l.doc].number}: ${l.rule.why} (${l.rule.ref})`);
@@ -674,7 +698,9 @@ function snapshotOf(where: string) {
   for (const x of notices) if (x.href.includes(id) || x.title.en.includes(id) || x.body.en.includes(id)) { log.push(`  ✉ ${nm(x.org)}: ${x.title.en} — ${x.body.en}`); said(nm(x.org), `${x.title.en} — ${x.body.en}`); }
   for (const m of mails) if (m.shipment === id && !st.orgs[m.to]?.member && m.token) { log.push(`  ✉ ${nm(m.to)} (link e-mail, ${m.kind ?? ""}): ${m.subject.en}${m.body ? ` — ${m.body.en}` : ""}`); said(nm(m.to), `${m.subject.en} ${m.body?.en ?? ""}`); }
   if (TEXT) {
-    // (the companies' names in both languages, each once, to read the texts by)
+    // (what the parties type, shown as they wrote it, and the companies' names in both languages, each once, to read
+    // the texts by)
+    if (!textSeen.has("typed")) { textSeen.add("typed"); texts.push(JSON.stringify({ k: "typed", texts: TYPED })); }
     for (const o of Object.values(st.orgs)) if (!textSeen.has(`org:${o.id}:${o.short.en}`)) { textSeen.add(`org:${o.id}:${o.short.en}`); texts.push(JSON.stringify({ k: "org", id: o.id, kind: o.kind, short: o.short, name: o.name })); }
     const put = (r: object) => { const k = JSON.stringify(r); if (!textSeen.has(k)) { textSeen.add(k); texts.push(JSON.stringify({ step, ...r })); } };
     for (const org of parties()) { const e = planOf(org), a = planOf(org, arabic); if (e) put({ k: "plan", role: roleOf(org), who: nm(org), tone: e.tone, en: [e.title, e.body, e.primary?.label, e.secondary?.label], ar: [a?.title, a?.body, a?.primary?.label, a?.secondary?.label] }); }
@@ -794,6 +820,12 @@ function entered(type: string): Entered {
     // (a vehicle's year of manufacture, which the law asks on its invoice: made last year)
     year: new Date(now).getUTCFullYear() - 1 }));
   const total = lines.reduce((x, l) => x + l.value, 0);
+  // (the turn: the first version of each of the seller's documents carries a defect Sila's checks find, and its sender
+  // puts it right; Sila sends back what it can't accept, and flags the rest)
+  const owner = s.checklist.find((i) => i.type === type)?.owner;
+  const flaw = pace === "flawed" && !once.has(`flaw-${type}`) && (owner === s.exporter || (TRANSPORT.includes(type) && s.billKind !== "ebl"));
+  const planted = <T,>(x: T): T => { once.add(`flaw-${type}`); turned = true; return x; };
+  const yearOn = iso(now + 365 * DAY).slice(0, 10), ranOut = iso(now - DAY).slice(0, 10);
   // (the walk where Sila's check holds the presentation: the invoice made out in euros, under a credit in dollars, until corrected)
   const euros = type === "INV" && (pace === "presents-as-is" || pace === "corrects-for-bank" || pace === "set-presented") && !once.has("inv-corrected");
   // (or, the turn, the supplier's first invoice states 90 of the first line, and leaves out the last of several: Sila's
@@ -803,6 +835,13 @@ function entered(type: string): Entered {
   const stated = off ? lines.map((l, i) => (i ? l : { ...l, qty: 90, value: 900 })).slice(0, Math.max(1, lines.length - 1)) : lines;
   // (under a credit, the invoice made out to the importer by its legal name; or, the turn, to another buyer until corrected)
   const buyerName = type === "INV" && s.payment === "lc" ? (pace === "invoice-other-buyer" && !once.has("buyer-corrected") ? "Al Rawdah Foods Co." : `${st.orgs[s.importer].name.en} W.L.L.`) : undefined;
+  // (flawed: the first line's amount isn't its quantity times its price, its code is no line of Kuwait's tariff (a code
+  // with the same six digits would take the file's own), and the invoice states another Incoterms rule than the file's)
+  if (type === "INV" && flaw) {
+    const bad = planted(stated.map((l, i) => (i ? l : { ...l, value: l.value + 50, hs: "999999999999" })));
+    return { ...base, currency: euros ? "EUR" : "USD", incoterm: s.incoterm.replace(/^[A-Z]{3}/, s.incoterm.startsWith("FOB") ? "CFR" : "FOB"), lines: bad, total: bad.reduce((x, l) => x + l.value, 0),
+      ...(buyerName ? { buyerName } : {}) };
+  }
   if (type === "INV" || type === "PROFORMA") return { ...base, currency: euros ? "EUR" : "USD", incoterm: s.incoterm, lines: stated, total: stated.reduce((x, l) => x + l.value, 0), ...(type === "PROFORMA" && how.deposit ? { advance: 300 } : {}), ...(buyerName ? { buyerName } : {}) } as Entered;
   // paid in advance: the transfer for what the proforma asks before shipment (the deposit, or all of it)
   // (or, the turn, in euros, or a hundred short)
@@ -811,8 +850,14 @@ function entered(type: string): Entered {
     return { ...base, currency: pace === "transfer-currency" ? "EUR" : "USD", total: (how.deposit ? 300 : total) - (pace === "transfer-short" ? 100 : 0) };
   }
   // food's batch and expiry on the list, and the health certificate's reference to verify it: the law asks both
-  if (type === "PL") return { ...base, lines: lines.map((l) => ({ ...l, batch: "B-1", expires: iso(now + 365 * DAY).slice(0, 10) })) };
-  if (type === "HEALTH") return { ...base, verifyRef: `V-${n}` };
+  // (flawed: the packing list states another gross weight than the invoice and the transport document)
+  if (type === "PL") return { ...base, lines: lines.map((l) => ({ ...l, batch: "B-1", expires: iso(now + 365 * DAY).slice(0, 10), ...(flaw ? planted({ grossKg: 125 }) : {}) })) };
+  // a certificate states how long it is in force, and a health certificate or a certificate of analysis the batches it is
+  // for (flawed: one that has run out, for another batch than the packing list's)
+  // (flawed: the certificate of origin gives another country of origin for the first line than the file and the invoice)
+  if (type === "COO" && flaw) return { ...base, lines: planted(lines.map((l, i) => (i ? l : { ...l, origin: l.origin === "VN" ? "TH" : "VN" }))) };
+  if (type === "HEALTH") return { ...base, verifyRef: `V-${n}`, validUntil: flaw ? ranOut : yearOn, covers: { batches: [flaw ? planted("B-9") : "B-1"] } };
+  if (entryKind(type as DocType) === "certificate") return { ...base, validUntil: flaw ? planted(ranOut) : yearOn, ...(type === "COA" ? { covers: { batches: [flaw ? "B-7" : "B-1"] } } : {}) };
   // the insurance: the sum insured (110 % of the invoice, or the 120 % a credit of its own terms asks), in dollars, its
   // cover effective from the planned shipment, over the voyage the transport document gives (or, the turn, issued after
   // loading and stating no such cover, until the seller has it corrected: UCP 600 Art. 28(e))
@@ -822,7 +867,8 @@ function entered(type: string): Entered {
     return { ...base, currency: "USD", total: Math.round(total * (how.credit === "terms" ? 1.2 : 1.1)), ...(late ? {} : { effective: (shipped ?? iso(ETD)).slice(0, 10) }),
       ...(how.details && s.origin.locode ? { polCode: s.origin.locode } : {}), ...(how.details && POSTS[s.post].locode ? { podCode: POSTS[s.post].locode } : {}) };
   }
-  if (TRANSPORT.includes(type)) return { ...base, consignee: s.payment === "lc" || s.payment === "cad" ? (s.billKind === "paper" ? s.exporter : s.bank ?? s.importer) : s.importer, packages: 10 * lines.length, grossKg: 110 * lines.length, pol: "Origin", pod: "Kuwait",
+  // (flawed: the transport document names another consignee than the importer, its bank or the seller's own order)
+  if (TRANSPORT.includes(type)) return { ...base, consignee: flaw ? planted("al-rawdah") : s.payment === "lc" || s.payment === "cad" ? (s.billKind === "paper" ? s.exporter : s.bank ?? s.importer) : s.importer, packages: 10 * lines.length, grossKg: 110 * lines.length, pol: "Origin", pod: "Kuwait",
     // (opened with its full details, the ports are picked from UN/LOCODE's list)
     ...(how.details && s.origin.locode ? { polCode: s.origin.locode } : {}), ...(how.details && POSTS[s.post].locode ? { podCode: POSTS[s.post].locode } : {}) };
   if (type === "LC") {
@@ -953,6 +999,11 @@ function eblMove(): boolean {
     doing(bl.shipper, "approves the draft eBL", () => COMMANDS.answerBl(st, actor(bl.shipper), id, true));
     return true;
   }
+  // an eBL a bank refused, returned to the seller: it asks the issuer to amend it, when its step says so
+  if (bl?.doc && !bl.amend && isDo(file().exporter) && /^Ask .+ to amend the eBL$/.test(planOf(file().exporter)?.title ?? "")) {
+    doing(file().exporter, "asks for the eBL to be amended", () => COMMANDS.askAmendment(st, actor(file().exporter), id, "Show the credit number"));
+    return true;
+  }
   // an amendment its holder asked: the issuer amends the bill and reissues it, the holder keeping it
   if (bl?.amend && bl.doc) {
     if (!isDo(bl.issuer) || !/^Amend/.test(planOf(bl.issuer)?.title ?? "")) problems.push(`step ${step}: an amendment to the eBL waits for ${nm(bl.issuer)}, but it is told "${toldLine(bl.issuer)}"`);
@@ -1010,7 +1061,7 @@ function eblMove(): boolean {
     return true;
   }
   // a holder before the importer passes it on, when its step says so
-  const next = titleNext(st, s2, e.ebl, e.consignee).find((x) => x.expected)?.to;
+  const next = titleNextNow(st, s2, e.ebl, e.consignee).find((x) => x.expected)?.to;
   const p = planOf(holder);
   const says = !!p && (p.tone === "do" || p.tone === "fix") && (/eBL/.test(`${p.title} ${p.body}`) || (p.primary?.kind === "link" && p.primary.href.includes("#titles")));
   if (says && next) {
@@ -1660,24 +1711,36 @@ function moveOnce(): boolean {
       doing(org, due?.held.length ? "presents its documents as they are" : "presents its documents to the bank", () => COMMANDS.presentAsTheyAre(st, actor(org), id)); return true;
     }
     // a credit's documents refused and not waived: the seller sends a corrected commercial invoice, presented again
-    if (p?.tone === "fix" && org === file().exporter && (pace === "not-waived" || pace === "set-presented" || pace === "refused-returning" || pace === "refused-instructions") && /discrepanc|refused the documents|returned the documents/.test(p.title) && p.primary?.kind === "link") { once.add("inv-corrected"); submit(file().checklist.find((i) => i.type === "INV")!.key, org); return true; }
+    if (p?.tone === "fix" && org === file().exporter && ["not-waived", "set-presented", "refused-returning", "returning-named", "refused-instructions", "waiver-declined", "not-waived-returned", "refused-twice"].includes(pace) && /discrepanc|refused the documents|returned the documents/.test(p.title) && p.primary?.kind === "link"
+      // (refused with notice of return, or returned after the applicant's answer: the seller corrects them once they are back)
+      && !(["refused-returning", "waiver-declined", "not-waived-returned"].includes(pace) && !/returned the documents/.test(p.title))
+      // (held for the applicant's answer, it corrects once the applicant said it doesn't waive; refused twice, only once)
+      && !(pace === "not-waived" && !sets()[0]?.waiver) && !(pace === "refused-twice" && once.has("inv-corrected"))) { once.add("inv-corrected"); submit(file().checklist.find((i) => i.type === "INV")!.key, org); return true; }
     // a question from customs: answered in words, in the file
     if (p?.tone === "do" && p.primary?.kind === "link" && p.primary.href.endsWith("#questions")) {
       const q = file().customs.questions.find((x) => x.state === "open")!, again = !!q.answer || !!q.thread?.length;
       doing(org, again ? "replies in the question's conversation" : "answers customs' question", () => (again ? COMMANDS.replyQuestion : COMMANDS.answerQuestion)(st, actor(org), id, q.id, again ? { en: "The list price is USD 12; the discount is 2 a piece for the volume", ar: "سعر القائمة 12 دولاراً؛ والخصم 2 للقطعة للكمية" } : { en: "USD 10 a piece; there is no discount", ar: "10 دولارات للقطعة؛ لا يوجد خصم" }));
       return true;
     }
-    // the collection unpaid: the seller instructs its bank (presented again for less, or the draft protested)
-    // (held while the buyer may still pay; released to another buyer the seller found, against its payment; or, its 60
-    // days let run, no instruction at all)
-    if ((p?.tone === "do" || p?.tone === "fix") && p.primary?.label === "Instruct the bank" && sets()[0] && (pace === "unpaid-held" || pace === "unpaid-delivered")) {
-      const x = sets()[0];
-      doing(org, pace === "unpaid-held" ? "instructs the bank to hold the documents while the buyer may still pay" : "instructs the bank to release the documents to another buyer, against payment", () => (pace === "unpaid-held"
-        ? COMMANDS.instructCollection(st, actor(org), id, x.id, "hold", "Hold them: the buyer says it pays next week")
-        : COMMANDS.instructCollection(st, actor(org), id, x.id, "deliver", "", { to: "Al Rawdah Foods, Kuwait", against: 800 })));
-      return true;
+    // the collection unpaid: the seller instructs its bank, as the turn has it: hold the documents while the buyer may
+    // still pay (and, held, have them returned after all), present them again for less (and, unpaid again, have them
+    // returned), release them to another buyer it found (against its payment, or free of it), have them returned, or the
+    // draft protested; an accepted draft unpaid at maturity protested, or held while the buyer may still pay it; or, its
+    // 60 days let run, no instruction at all
+    const x = sets()[0], held = pace === "held-returned" && x?.instruction?.kind === "hold" && !once.has("held-then-returned");
+    if ((p?.tone === "do" || p?.tone === "fix" || held) && p?.primary?.label === "Instruct the bank" && x && pace !== "unpaid-lapsed") {
+      const second = pace === "unpaid-again-refused" && (x.acts ?? []).filter((k) => k.kind === "unpaid").length > 1;
+      const [what, kind, note, terms]: [string, UnpaidInstruction, string, Parameters<typeof COMMANDS.instructCollection>[6]] =
+        held ? ["instructs the bank to return the documents after all", "return", "The buyer won't pay after all", {}]
+        : pace === "unpaid-held" || pace === "held-returned" || pace === "dishonoured-held" ? [`instructs the bank to hold ${pace === "dishonoured-held" ? "the accepted draft" : "the documents"} while the buyer may still pay`, "hold", "Hold them: the buyer says it pays next week", {}]
+        : pace === "unpaid-delivered" ? ["instructs the bank to release the documents to another buyer, against payment", "deliver", "", { to: "Al Rawdah Foods, Kuwait", against: 800 }]
+        : pace === "unpaid-delivered-free" ? ["instructs the bank to release the documents to another buyer, free of payment", "deliver", "", { to: "Al Rawdah Foods, Kuwait" }]
+        : pace === "unpaid-returned" || second ? ["instructs the bank to return the documents", "return", "", {}]
+        : pace === "dishonoured" || pace === "unpaid-protested" ? ["instructs the bank to have the draft protested", "protest", "", {}]
+        : ["instructs the bank to present the documents again for less", "amend", "Agreed with the buyer", { amount: 900 }];
+      if (held) once.add("held-then-returned");
+      (held ? ofItsOwn : doing)(org, what, () => COMMANDS.instructCollection(st, actor(org), id, x.id, kind, note, terms)); return true;
     }
-    if ((p?.tone === "do" || p?.tone === "fix") && p.primary?.label === "Instruct the bank" && sets()[0] && pace !== "unpaid-lapsed") { const x = sets()[0]; doing(org, pace === "dishonoured" ? "instructs the bank to have the draft protested" : "instructs the bank to present the documents again for less", () => (pace === "dishonoured" ? COMMANDS.instructCollection(st, actor(org), id, x.id, "protest") : COMMANDS.instructCollection(st, actor(org), id, x.id, "amend", "Agreed with the buyer", { amount: 900 }))); return true; }
     if (p?.tone === "do" && p.primary?.kind === "link" && p.primary.href === "#collection") { doing(org, "gives its collection instruction", () => COMMANDS.setCollectionTerms(st, actor(org), id, how.collect === "terms"
       // its own terms: the drawee bears the charges, protest if unpaid, the documents back if refused, a draft at 90 days from the bill's date
       ? { account: "CN12 3456 7890", charges: "drawee", protest: true, onUnpaid: "return", ...(file().collection === "da" ? { tenor: { days: 90, from: "bl" as const } } : {}) }
@@ -1693,7 +1756,7 @@ function moveOnce(): boolean {
     if (lacking) { told(set.to, "records the originals received"); taking(set.to, "records the originals received without the invoice, and advises the seller", () => COMMANDS.receiveOriginals(st, actor(set.to!), id, set.id, `QB-IN-${step}`, [{ doc: lacking, how: "missing" }])); return true; }
     doing(set.to, "records the originals received", () => COMMANDS.receiveOriginals(st, actor(set.to!), id, set.id, `QB-IN-${step}`)); return true;
   }
-  if (set?.to && set.short?.sent && !set.short.in && /advised of received/.test(planOf(set.to)?.title ?? "")) { doing(set.to, "records the documents it advised of received", () => COMMANDS.receiveOriginals(st, actor(set.to!), id, set.id, `QB-IN2-${step}`)); return true; }
+  if (set?.to && set.short?.sent && !set.short.in && /missing documents received/.test(planOf(set.to)?.title ?? "")) { doing(set.to, "records the documents it advised of received", () => COMMANDS.receiveOriginals(st, actor(set.to!), id, set.id, `QB-IN2-${step}`)); return true; }
   if (set && s.bank) {
     // the bank's advice to the importer, its own document: under a collection, sending it presents the documents (again,
     // on the seller's new terms); under a credit, it follows the documents taken up as complying
@@ -1702,11 +1765,15 @@ function moveOnce(): boolean {
       doing(s.bank, "uploads its advice to the importer", () => COMMANDS.sendAdvice(st, actor(s.bank!), id, set.id, { name: "advice.pdf", size: 10 }, { number: `QB-ADV-${step}`, currency: (d?.currency ?? "USD").toUpperCase(), total: d?.total ?? 1000 })); return true;
     }
     // a credit's documents refused: the importer answers whether it waives the discrepancies
-    if (planOf(imp)?.primary?.label === "Answer the refusal") { doing(imp, pace === "waived" ? "waives the discrepancies" : "doesn't waive the discrepancies", () => COMMANDS.answerWaiver(st, actor(imp), id, set.id, pace === "waived")); return true; }
+    const waives = ["waived", "waiver-declined", "waived-holding", "refused-twice"].includes(pace);
+    if (planOf(imp)?.primary?.label === "Answer the refusal") { doing(imp, waives ? "waives the discrepancies" : "doesn't waive the discrepancies", () => COMMANDS.answerWaiver(st, actor(imp), id, set.id, waives)); return true; }
     const ask = importerAsk(s, set);
     // it doesn't pay a collection when asked, or an accepted draft at maturity
-    if (ask && canAnswerPresentation(st, s, actor(imp), set) && !turned && ((pace === "unpaid-again" && ask === "pay") || (UNPAID.includes(pace) && (ask === "pay" || ask === "accept")) || (pace === "dishonoured" && ask === "maturity" && now > Date.parse(maturityOf(set)!)))) {
-      taking(imp, ask === "pay" ? "refuses to pay the collection" : ask === "accept" ? "refuses to accept the draft" : "doesn't pay the accepted draft at maturity", () => COMMANDS.refuseCollection(st, actor(imp), id, set.id, ask === "pay" ? "The price is above what we agreed" : "Cash flow")); return true;
+    // (or, presented again on the seller's new terms, it doesn't pay them either)
+    const again = pace === "unpaid-again-refused" && turned && ask === "pay" && set.instruction?.kind === "amend" && set.acts?.at(-1)?.kind === "presented" && !once.has("refused-again");
+    if (again) once.add("refused-again");
+    if (ask && canAnswerPresentation(st, s, actor(imp), set) && (again || (!turned && (((pace === "unpaid-again" || pace === "unpaid-again-refused") && ask === "pay") || (UNPAID.includes(pace) && (ask === "pay" || ask === "accept")) || ((pace === "dishonoured" || pace === "dishonoured-held") && ask === "maturity" && now > Date.parse(maturityOf(set)!)))))) {
+      (again ? doing : taking)(imp, ask === "pay" ? "refuses to pay the collection" : ask === "accept" ? "refuses to accept the draft" : "doesn't pay the accepted draft at maturity", () => COMMANDS.refuseCollection(st, actor(imp), id, set.id, ask === "pay" ? "The price is above what we agreed" : "Cash flow")); return true;
     }
     // (or, the documents held on the seller's instruction, it pays after all, of its own: it may while the bank holds them)
     if (ask && canAnswerPresentation(st, s, actor(imp), set) && pace === "unpaid-held" && turned && set.instruction?.kind === "hold" && !once.has("paid after all")) {
@@ -1714,7 +1781,7 @@ function moveOnce(): boolean {
     }
     // (an accepted draft: paid when it falls due, the importer told a week ahead)
     // (one that won't pay the draft at maturity doesn't pay it ahead)
-    if (ask && canAnswerPresentation(st, s, actor(imp), set) && isDo(imp) && !(pace === "dishonoured" && ask === "maturity" && !turned) && !((pace === "unpaid-lapsed" || pace === "unpaid-delivered") && turned) && (ask !== "maturity" || now >= Date.parse(maturityOf(set)!) - 7 * DAY) && (pace !== "pays-late" || now > arrival())) { doing(imp, { pay: "pays the collection", accept: "accepts the draft", settle: "settles the credit with its bank", maturity: "pays the accepted draft when it falls due" }[ask], () => COMMANDS.honourCollection(st, actor(imp), id, set.id)); return true; }
+    if (ask && canAnswerPresentation(st, s, actor(imp), set) && isDo(imp) && !((pace === "dishonoured" || pace === "dishonoured-held") && ask === "maturity" && !turned) && !((pace === "unpaid-lapsed" || pace === "unpaid-delivered") && turned) && (ask !== "maturity" || now >= Date.parse(maturityOf(set)!) - 7 * DAY) && (pace !== "pays-late" || now > arrival())) { doing(imp, { pay: "pays the collection", accept: "accepts the draft", settle: "settles the credit with its bank", maturity: "pays the accepted draft when it falls due" }[ask], () => COMMANDS.honourCollection(st, actor(imp), id, set.id)); return true; }
     const next = nextActs(s, set, st.bankSets);
     const matures = set.acts?.find((x) => x.kind === "accepted")?.maturity;
     // what the importer refused is recorded first; documents (or a draft) go back when the seller's instruction says so;
@@ -1724,7 +1791,15 @@ function moveOnce(): boolean {
       // (released to the buyer the seller named instead, on its instruction)
       : next.includes("delivered") && set.instruction?.kind === "deliver" ? "delivered" : undefined;
     // (documents it is told to return go back, though the importer could still pay while the bank holds them)
-    const pick = set.waiver && !set.waiver.waive ? undefined : refused ?? back ?? next.find((k) => ["complying", "released", "accepted", "remitted"].includes(k)) ?? (next.includes("paid") && matures && now > Date.parse(matures) ? "paid" : undefined);
+    // (refused under a credit, the turn's bank returns them though the applicant waived (it doesn't accept the waiver),
+    // or once it didn't; or, refused acting on the presenter's earlier instructions, honours them on a waiver the
+    // applicant gave it directly, outside Sila: UCP 600 Art. 16(b), (c)(iii))
+    const refusedLast = s.payment === "lc" && set.acts?.at(-1)?.kind === "discrepant";
+    // (or refused naming the eBL it holds, not waived: it returns them, and the seller has the eBL amended)
+    const eblNamed = refusedLast && (set.acts!.at(-1)!.docs ?? []).some((d) => st.docs[d]?.ebl?.state === "active" && st.docs[d]?.ebl?.holder === s.bank);
+    const after = !refusedLast ? undefined : (pace === "waiver-declined" && set.waiver?.waive) || ((pace === "not-waived-returned" || (pace === "named-bill" && eblNamed)) && set.waiver && !set.waiver.waive) ? "returned" as const
+      : pace === "instructions-honoured" && next.includes("complying") ? "complying" as const : undefined;
+    const pick = after ?? (set.waiver && !set.waiver.waive ? undefined : refused ?? back ?? next.find((k) => ["complying", "released", "accepted", "remitted"].includes(k)) ?? (next.includes("paid") && matures && now > Date.parse(matures) ? "paid" : undefined));
     // the set the seller made, with the invoice in euros: the bank refuses it and holds the documents for corrected ones
     if (pace === "set-presented" && !set.auto && !set.acts?.length && next.includes("discrepant") && planOf(s.bank)?.tone === "do") {
       doing(s.bank, "refuses the set: the invoice is in euros", () => COMMANDS.recordBankAct(st, actor(s.bank!), id, set.id, "discrepant", `QB-R${step}`, "The invoice is in euros; the credit is in US dollars", [], { disposal: "holding" })); return true;
@@ -1736,9 +1811,16 @@ function moveOnce(): boolean {
     // the bank refuses a credit's documents, held for the applicant's waiver or for corrected ones
     // (held for the applicant's waiver, or for corrected documents; returned to the seller; or dealt with as the seller's
     // instructions with the presentation said: UCP 600 Art. 16(c)(iii))
-    const disposal = ({ waived: "waiver", "not-waived": "holding", "refused-returning": "returning", "refused-instructions": "instructions" } as const)[pace as "waived"];
-    if (pick === "complying" && s.payment === "lc" && disposal && !turned && planOf(s.bank)?.tone === "do") {
-      taking(s.bank, "refuses the documents", () => COMMANDS.recordBankAct(st, actor(s.bank!), id, set.id, "discrepant", `QB-R${step}`, "Invoice description differs from the credit", [], { disposal })); return true;
+    // (the corrected presentation refused again: held this time for the applicant's waiver)
+    const twice = pace === "refused-twice" && turned && once.has("inv-corrected") && !once.has("refused-again") && !set.acts?.length;
+    const disposal = twice ? "waiver" as const : ({ waived: "waiver", "not-waived": "holding", "refused-returning": "returning", "returning-named": "returning", "refused-instructions": "instructions",
+      "waiver-declined": "waiver", "not-waived-returned": "holding", "instructions-honoured": "instructions", "refused-twice": "holding", "waived-holding": "holding", "named-bill": "holding" } as const)[pace as "waived"];
+    // (refused naming the invoice, with notice of return: the seller corrects it while the documents come back)
+    // (or naming the transport document its carrier's side issued: asked of its issuer in the seller's name)
+    const named = pace === "returning-named" ? set.docs.filter((d) => st.docs[d]?.type === "INV") : pace === "named-bill" ? set.docs.filter((d) => TRANSPORT.includes(st.docs[d]?.type ?? "")) : [];
+    if (pick === "complying" && s.payment === "lc" && disposal && (!turned || twice) && planOf(s.bank)?.tone === "do") {
+      if (twice) once.add("refused-again");
+      (twice ? doing : taking)(s.bank, twice ? "refuses the corrected documents too" : "refuses the documents", () => COMMANDS.recordBankAct(st, actor(s.bank!), id, set.id, "discrepant", `QB-R${step}`, twice ? "Packing list does not show the credit number" : pace === "named-bill" ? "Bill of lading does not show the credit number" : "Invoice description differs from the credit", named, { disposal })); return true;
     }
     // (when its step says so: a bank may record a payment made at its counter, but the walk follows what it is told)
     if (pick && planOf(s.bank)?.tone === "do") {
@@ -1816,7 +1898,7 @@ function moveOnce(): boolean {
 beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); if (OUT) fs.mkdirSync(OUT, { recursive: true }); if (STATES) fs.mkdirSync(STATES, { recursive: true }); if (TEXT) fs.mkdirSync(TEXT, { recursive: true }); });
 beforeEach(() => {
   if (tariffMoved) { loadTariffFile(tariffPath()); tariffMoved = false; }
-  resetEnv(); now = AT; n = 1; step = 0; log = []; texts = []; problems = []; seenPlans = {}; trace = new Map(); pace = "as-told"; turned = false; how = SETUP; lineOrigin = undefined; supplier = undefined; client = undefined; declined = new Set(); once = new Set(); wasParties = []; extra = ""; setEnv({ fabricate: false, now: () => now });
+  resetEnv(); now = AT; n = 1; step = 0; log = []; texts = []; problems = []; seenPlans = {}; trace = new Map(); pace = "as-told"; turned = false; how = SETUP; lineOrigin = undefined; supplier = undefined; client = undefined; declined = new Set(); once = new Set(); failed = new Set(); wasParties = []; extra = ""; setEnv({ fabricate: false, now: () => now });
   st = seed(iso(AT));
   st.orgs.qibla = { ...st.orgs.qibla, member: true };
   seenNotices = st.notices.length; seenMails = st.mails.length;
@@ -1830,6 +1912,27 @@ function everyBody() {
     const org = COMMANDS.addOrg(st, sila, { kind: "agency", body: b.id, email: `desk@${b.id}.gov.kw` }) as string;
     COMMANDS.addPersonAt(st, sila, org, { name: `${b.id.toUpperCase()} officer`, email: `officer@${b.id}.gov.kw`, admin: true });
   }
+}
+/** What a clearance system couldn't take from the file's WCO dataset: a goods item per line, each with a code of Kuwait's
+ *  tariff, an origin and a value, adding up to the invoice; the importer's licence and customs code; the transport
+ *  document; the office. */
+function wcoProblems(s: ReturnType<typeof file>): string[] {
+  const w = JSON.parse(JSON.stringify(wcoDataset(st, s))) as ReturnType<typeof wcoDataset>, d = w.Declaration, items = d.GoodsShipment.GovernmentAgencyGoodsItem;
+  const out: string[] = [];
+  if (!items.length || d.GoodsItemQuantity !== items.length) out.push(`${d.GoodsItemQuantity} goods items declared, ${items.length} given`);
+  for (const [i, x] of items.entries()) {
+    const hs = x.Commodity.Classification[0]?.ID ?? "";
+    if (!/^\d{12}$/.test(hs) || !lineOf(hs)) out.push(`item ${i + 1}: ${hs || "no code"} isn't a line of Kuwait's tariff`);
+    if (!/^[A-Z]{2}$/.test(x.Origin.CountryCode ?? "")) out.push(`item ${i + 1}: no country of origin`);
+    if (!(x.StatisticalValueAmount.value > 0) || !/^[A-Z]{3}$/.test(x.StatisticalValueAmount.currencyID ?? "")) out.push(`item ${i + 1}: no value in a currency`);
+  }
+  const sum = items.reduce((a, x) => a + x.StatisticalValueAmount.value, 0);
+  if (!(d.InvoiceAmount.value > 0) || Math.abs(sum - d.InvoiceAmount.value) > 0.01 * Math.max(1, items.length)) out.push(`the items add up to ${sum}, the invoice to ${d.InvoiceAmount.value}`);
+  if (!d.Importer?.ImportLicenceID || !d.Importer.CustomsCodeID) out.push("the importer's licence or customs code is missing");
+  if (!d.Exporter?.Name) out.push("no exporter");
+  if (s.checklist.some((i) => TRANSPORT.includes(i.type) && !!i.doc) && !d.GoodsShipment.Consignment.TransportContractDocument?.ID) out.push("no transport document");
+  if (!d.DeclarationOffice.Name) out.push("no office");
+  return out;
 }
 /** One file opened with these choices, walked to the end of Sila's part, and what must hold checked. */
 function walk(name: string, opening: Partial<NewShipment>, p: Pace, setup: Setup = SETUP) {
@@ -1891,12 +1994,25 @@ function walk(name: string, opening: Partial<NewShipment>, p: Pace, setup: Setup
   if (pace !== "as-told" && (TURNS.includes(pace) || MORE_TURNS.includes(pace)) && !turned) problems.push(`the walk never took its turn (${pace})`);
   // (the invoice that differed from the file: sent back by Sila's check, and in as the file declares by the end)
   if (pace === "invoice-differs" && s.checks.find((x) => x.key === "declared")?.state !== "pass") problems.push(`the documents still differ from what the file declares: ${s.checks.find((x) => x.key === "declared")?.detail.en}`);
+  // (each defect planted in a document's first version failed its check once, and was put right by the end)
+  if (pace === "flawed" && !s.cancelled) {
+    const of: Record<string, string[]> = { INV: ["math", "hs", "terms"], PL: ["weights"], HEALTH: ["certificate-goods", "validity"], COA: ["analysis-batches", "validity"], COO: ["origin"] };
+    const keys = [...new Set([...once].filter((x) => x.startsWith("flaw-")).map((x) => x.slice(5)).flatMap((t) => of[t] ?? (TRANSPORT.includes(t) ? ["consignee"] : ["validity"])))];
+    for (const k of keys) {
+      if (!failed.has(k)) problems.push(`the defect planted for "${k}" never failed its check`);
+      // (and the file keeps what was caught, for the post's integrity brief)
+      else if (k !== "credit" && !s.caught?.[k]) problems.push(`the defect caught by "${k}" isn't kept on the file once put right`);
+      if (s.checks.find((c) => c.key === k)?.state === "fail") problems.push(`"${k}" still fails at the end: ${s.checks.find((c) => c.key === k)?.detail.en}`);
+    }
+  }
   // (the transfer that differs from the proforma: flagged to both parties, never a hold, and the goods still went)
   if (pace === "transfer-currency" || pace === "transfer-short") {
     const c = s.checks.find((x) => x.key === "transfer"), want = pace === "transfer-currency" ? /^The transfer is in EUR; the proforma asks USD$/ : /^The transfer is USD [\d,.]+; the proforma asks USD [\d,.]+ before shipment$/;
     if (c?.state !== "warn" || !want.test(c.detail.en)) problems.push(`the transfer check reads ${c?.state ?? "nothing"}: ${c?.detail.en ?? ""}`);
     for (const o of [s.importer, s.exporter]) if (!viewFor(st, o).shipments.find((x) => x.id === s.id)?.checks.some((x) => x.key === "transfer" && x.state === "warn")) problems.push(`${nm(o)} isn't shown the transfer that differs from the proforma`);
   }
+  // (filed, the file downloads on the WCO Data Model as a clearance system would take it: government page, wco.ts)
+  if (!s.cancelled && ["filed", "audited", "released"].includes(s.declaration.state)) for (const x of wcoProblems(s)) problems.push(`the WCO dataset: ${x}`);
   if (pace === "telex" && s.originals?.how !== "telex") problems.push(`the bill was never released by telex (its originals: ${s.originals?.how ?? "none"})`);
   if (pace === "straight" && e?.ebl?.form !== "straight") problems.push(`the eBL was issued ${e?.ebl?.form ?? "never"}, not straight to the importer`);
   // (each open document with what Sila refuses it on, if anything)
@@ -1909,6 +2025,9 @@ function walk(name: string, opening: Partial<NewShipment>, p: Pace, setup: Setup
   log.push("", "## Checks", ...(problems.length ? [...new Set(problems)].map((x) => `- ${x}`) : ["- none"]));
   if (OUT) fs.writeFileSync(`${OUT}/${config}.md`, log.join("\n"));
   if (TEXT) fs.writeFileSync(`${TEXT}/${config}.jsonl`, texts.join("\n"));
+  if (BANK_OUT && (s.payment === "lc" || s.payment === "cad")) fs.appendFileSync(`${BANK_OUT}/${process.pid}.jsonl`, `${JSON.stringify({ config, pace, pay: s.collection ?? s.payment,
+    sets: (st.bankSets ?? []).filter((x) => x.shipment === id && x.to).map((x) => ({ to: x.to === s.bank ? "bank" : x.to, acts: (x.acts ?? []).map((k) => `${k.kind}${k.disposal ? `(${k.disposal})` : ""}`),
+      ...(x.waiver ? { waiver: x.waiver.waive } : {}), ...(x.instruction ? { instruction: x.instruction.kind } : {}), ...(x.replacedBy ? { replaced: true } : {}), ...(x.declined ? { declined: true } : {}) })) })}\n`);
   if (!OUT) expect([...new Set(problems)]).toEqual([]);
 }
 
@@ -2032,7 +2151,7 @@ on("regulated")("goods bringing in every requirement of the registry, walked", (
 on("paths")("the paths that go wrong", () => {
   it("a client its broker invites to Sila registers, gives its papers, is verified, signs the appointment, and its broker opens its first file", () => {
     const k = COMMANDS.inviteClient(st, actor("mirqab"), "Wafra Trading", "ops@wafra-trading.example")!;
-    const reg = COMMANDS.registerCompany(st, null, { kind: "trading", name: "Wafra Trading", cr: "CR-55120", city: "Kuwait", email: "ops@wafra-trading.example", licence: "IL-2026-55120",
+    const reg = COMMANDS.registerCompany(st, null, { kind: "trading", name: "Wafra Trading", cr: "CR-55120", city: "Kuwait", email: "ops@wafra-trading.example", licence: "IL-2026-55120", customsCode: "155120",
       person: { name: "Noura Al-Wafra", role: "Director", email: "noura@wafra-trading.example" } }, k);
     const me = { org: k, person: reg.person };
     for (const t of rules.papersMissing(st, k)) COMMANDS.addPaper(st, me, t, PDF(`${t}.pdf`), { number: `${t}-55120`, validUntil: iso(AT + 400 * DAY) } as Entered, t === "SIG" ? { signatories: ["Noura Al-Wafra"] } : undefined);

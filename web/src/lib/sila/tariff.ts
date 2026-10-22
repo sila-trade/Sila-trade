@@ -1,4 +1,4 @@
-import { type Bi, lowerFirst, arN } from "../i18n";
+import { type Bi, lowerFirst, arN, noStop } from "../i18n";
 import { HOME } from "./home";
 import { GAFTA, GCC } from "./catalog";
 import { CORE } from "./tariff-core";
@@ -323,7 +323,7 @@ export function lineName(l: KwLine, underHeading = false): Bi {
   const clip = (x: string, n: number) => (x.length > n ? `${x.slice(0, n).replace(/[\s,،]+\S*$/, "")}…` : x);
   // a level's first clause, without the exclusions that only point at other subheadings ("other than those of 6907.30")
   const first = (x: string) => clip(x.split(";")[0].replace(/,\s*other than those\b[^:]*$/i, "").replace(/[.;:,]\s*$/, "").trim(), 70);
-  const lower = (x: string) => (/^[A-Z][a-z]/.test(x) ? `${x.charAt(0).toLowerCase()}${x.slice(1)}` : x);
+  const lower = lowerFirst;
   // the GCC tariff's whole description, written as its levels ("Coal, other than anthracite… - coal powder"): the first
   // level's first clause, then the line's own words
   const whole = (x: string, arabic = false) => {
@@ -333,7 +333,8 @@ export function lineName(l: KwLine, underHeading = false): Bi {
     const own = clip(parts[parts.length - 1], 70);
     return parts.length > 1 ? `${top}: ${arabic ? own : lower(own)}` : top;
   };
-  const d = l.desc.en.trim();
+  // (a name, without the full stop the tariff's description ends on)
+  const d = noStop(l.desc.en.trim());
   let en = d;
   // too few words of its own to say what the goods are ("Other", "Of steel", "coal powder"): the GCC tariff's whole
   // description, where it has one; a name with words of its own keeps them, read under its levels
@@ -354,7 +355,7 @@ export function lineName(l: KwLine, underHeading = false): Bi {
     const of = [l.sub, l.group].find((x): x is string => !!x && /^of\s/i.test(x));
     if (of && d.split(/\s+/).length <= 3 && !letters(d).includes(letters(of.slice(3)))) en = `${d} ${lower(first(of))}`;
   }
-  const a = l.desc.ar.trim(), h = clip(l.heading.ar.split("؛")[0].replace(/[.؛:،]\s*$/, "").trim(), 60);
+  const a = noStop(l.desc.ar.trim()), h = clip(l.heading.ar.split("؛")[0].replace(/[.؛:،]\s*$/, "").trim(), 60);
   // an Arabic name that says little ("غيرها", "مجففة") reads as the GCC tariff's whole description where there is one
   if (l.like && a) return { en, ar: whole(a, true) };
   if (l.full?.ar && (!a || thinAr(a)) && !thinAr(whole(l.full.ar, true))) return { en, ar: whole(l.full.ar, true) };
@@ -371,7 +372,7 @@ export function namesOf(ls: KwLine[], underHeading = false): Bi[] {
     const t = x?.split(";")[0].replace(/[.;:,]\s*$/, "").trim();
     return t && t.length > 60 ? `${t.slice(0, 60).replace(/[\s,]+\S*$/, "")}…` : t;
   };
-  const lower = (x: string) => (/^[A-Z][a-z]/.test(x) ? `${x.charAt(0).toLowerCase()}${x.slice(1)}` : x);
+  const lower = lowerFirst;
   // "Rods" + "Of high-speed steel" → "Rods of high-speed steel"; "Frozen" + "Turkeys" → "Turkeys: frozen"
   const qualify = (n: string, ctx: string) => /^(of|in|for|with|containing|not|whether)\b/i.test(ctx) ? `${n}${n.includes(",") ? "," : ""} ${lower(ctx)}` : `${ctx}: ${lower(n)}`;
   let names = ls.map((l) => lineName(l, underHeading));

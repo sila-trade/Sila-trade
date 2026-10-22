@@ -404,7 +404,7 @@ slide(f"""
 # ================================================================================================= 9 evidence
 CHAIN = [("file-plus", "Sent", "By its issuer"), ("hash", "Fingerprinted", "On arrival"),
          ("file-pen-line", "Signed", "Every binding act"), ("link", "Chained", "Events in order"),
-         ("blocks", "Sealed", "In batches, for a public chain"), ("qr-code", "Verified", "By anyone, by QR code")]
+         ("blocks", "Sealed", "In batches, for a public chain"), ("badge-check", "Verified", "By anyone, by number or copy")]
 
 
 def chain_strip(y=206):
@@ -416,7 +416,7 @@ def chain_strip(y=206):
     return arrows + cards
 
 
-PROOF = [("shield-check", "For customs", "Scan the QR on a document printed from Sila to see who sent it and whether it has changed since."),
+PROOF = [("shield-check", "For customs", "Verify a document from Sila by its number or the copy received: who sent it, and whether it has changed since."),
          ("gavel", "For banks and courts", "Who signed what, and when, provable from the record itself."),
          ("user-check", "For everyone", "Every party screened against sanctions lists, again whenever a list changes; importers verified before they act.")]
 
@@ -435,7 +435,7 @@ slide(f"""
 GOV6 = [("eye", "Imports before they leave", "Ranked by what needs attention, at each post"),
         ("coins", "Values and origin checked", "With the duty at stake on every file"),
         ("flask-conical", "The agencies plan ahead", "Inspections and samples set before arrival"),
-        ("qr-code", "Scan to verify", "Any document, by its QR code"),
+        ("file-search", "Verify any document", "By its number or the copy received"),
         ("chart-no-axes-column", "A monthly integrity brief", "For the head of each post"),
         ("monitor", "Nothing to integrate", "Every decision stays in their own systems")]
 

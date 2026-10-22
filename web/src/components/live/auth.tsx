@@ -23,7 +23,7 @@ export function problemText(e: unknown, tx: (en: string, ar: string) => string):
   const code = e instanceof ApiError ? e.code : "network";
   const detail = e instanceof ApiError ? e.message : "";
   switch (code) {
-    case "email_not_verified": return tx("Confirm your e-mail address first: use the link we sent you.", "أكّد بريدك الإلكتروني أولاً من الرابط الذي أرسلناه.");
+    case "email_not_verified": return tx("Confirm your e-mail address first: use the link Sila sent you.", "أكّد بريدك الإلكتروني أولاً من الرابط الذي أرسلته صلة.");
     case "too_many_attempts": return tx("Too many attempts. Wait a few minutes and try again.", "محاولات كثيرة. انتظر بضع دقائق ثم حاول مجدداً.");
     case "disabled": return tx("This account is switched off. Contact Sila.", "هذا الحساب موقوف. تواصل مع صلة.");
     case "weak_password": return tx(`Choose a stronger password: ${detail}.`, `اختر كلمة مرور أقوى: ${detail}.`);
@@ -72,7 +72,7 @@ export function PasswordField({ id, name, auto, value, onChange }: { id: string;
 /** Why Keycloak's sign-in came back without a session (routes/oidc.ts sends the reason). */
 function signInProblem(code: string, tx: (en: string, ar: string) => string) {
   switch (code) {
-    case "email_not_verified": return tx("Confirm your e-mail address first: use the link we sent you.", "أكّد بريدك الإلكتروني أولاً من الرابط الذي أرسلناه.");
+    case "email_not_verified": return tx("Confirm your e-mail address first: use the link Sila sent you.", "أكّد بريدك الإلكتروني أولاً من الرابط الذي أرسلته صلة.");
     case "no_account": return tx("There's no Sila account for that sign-in, or it is switched off. Ask your company's admin, or register your company.", "لا يوجد حساب في صلة لهذا الدخول، أو أنه موقوف. اسأل مسؤول شركتك أو سجّل شركتك.");
     case "second_factor_needed": return tx("Your work at Sila needs a code from an authenticator app at sign-in. Sign in again to set it up.", "يتطلب عملك في صلة رمزاً من تطبيق مصادقة عند الدخول. سجّل الدخول مجدداً لإعداده.");
     case "sign_in_expired": return tx("That sign-in took too long, or was opened in another browser. Sign in again.", "استغرق الدخول وقتاً طويلاً أو فُتح في متصفح آخر. سجّل الدخول مجدداً.");

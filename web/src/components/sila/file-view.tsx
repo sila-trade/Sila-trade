@@ -405,7 +405,7 @@ function Facts({ s, me }: { s: Shipment; me: Me }) {
         {s.broker && me.org.id === s.importer && canAmend && (s.declaration.state === "not_ready" || s.declaration.state === "draft")
           && me.st.mandates.some((m) => m.importer === s.importer && m.broker !== s.broker && m.state === "active" && me.st.orgs[m.broker] && !me.st.orgs[m.broker].suspended) && (
           <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-1 border-t border-line px-5 py-2.5">
-            {moving && <span className="me-auto text-[12.5px] text-muted">{tx(`${awaited!.short.en}, asked: the file goes to them once they accept`, `${awaited!.short.ar}، طُلب: يصله الملف عند قبوله`)}</span>}
+            {moving && <span className="me-auto text-[12.5px] text-muted">{tx(`${awaited!.short.en}, asked: the file goes to it once it accepts`, `${awaited!.short.ar}، طُلب: يصله الملف عند قبوله`)}</span>}
             <button onClick={() => setFix("broker")} className={cx(btn.ghost, "px-2 py-1 text-[12.5px]")}>{tx("Change the broker", "غيّر المخلّص")}</button>
           </div>
         )}
@@ -413,9 +413,9 @@ function Facts({ s, me }: { s: Shipment; me: Me }) {
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-line px-5 py-3 text-[12.5px]">
             <span><span className="text-muted">{tx("Broker", "المخلّص")}</span> <span className="ms-3 text-fg">{awaited
               ? askedNow
-                ? tx(`${awaited.short.en}, asked: the file goes to them once they accept`, `${awaited.short.ar}، طُلب: يصله الملف عند قبوله`)
+                ? tx(`${awaited.short.en}, asked: the file goes to it once it accepts`, `${awaited.short.ar}، طُلب: يصله الملف عند قبوله`)
                 : awaited.member
-                  ? tx(`${awaited.short.en}, registered: sign their appointment`, `${awaited.short.ar}، سجّل: وقّع تفويضه`)
+                  ? tx(`${awaited.short.en}, registered: sign its appointment`, `${awaited.short.ar}، سجّل: وقّع تفويضه`)
                   : tx(`${awaited.short.en}, invited: waiting for them to register`, `${awaited.short.ar}، مدعو: بانتظار تسجيله`)
               : tx("Not chosen yet", "لم يُختر بعد")}</span>
               {awaited && !awaited.member && !askedNow && <InvitationShare st={me.st} from={me.org.id} org={awaited.id} className="mt-1.5 flex" />}</span>
@@ -542,15 +542,15 @@ function BrokerModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => v
       <div className="space-y-2">
         <p className="mb-3 text-[12.5px] text-muted">{L(s.goods)} {tx("from", "من")} {L(st.orgs[s.exporter]?.short ?? { en: "", ar: "" })}</p>
         {[
-          ...appointed.map((id) => ({ p: { how: "give" as const, id }, note: tx("Your broker: sign their appointment for this shipment; it goes to them once they accept", "مخلّصك: وقّع تفويضه لهذه الشحنة، وتُسلَّم إليه عند قبوله") })),
+          ...appointed.map((id) => ({ p: { how: "give" as const, id }, note: tx("Your broker: sign its appointment for this shipment; it goes to it once it accepts", "مخلّصك: وقّع تفويضه لهذه الشحنة، وتُسلَّم إليه عند قبوله") })),
           ...asked.map((id) => ({ p: { how: "wait" as const, id }, note: id === s.awaitingBroker
-            ? tx("Asked: this shipment goes to them once they accept", "طُلب: تُسلَّم إليه هذه الشحنة عند قبوله")
+            ? tx("Asked: this shipment goes to it once it accepts", "طُلب: تُسلَّم إليه هذه الشحنة عند قبوله")
             : tx("Asked: this shipment can wait for their answer too", "طُلب: يمكن أن تنتظر هذه الشحنة ردّه أيضاً") })),
           ...toSign.map((id) => ({ p: { how: "sign" as const, id }, note: mine.some((m) => m.broker === id && m.state === "pending" && m.invitedBy === id)
-            ? tx("They invited you: sign their appointment; this shipment goes to them once they accept", "دعاك: وقّع تفويضه، وتُسلَّم إليه هذه الشحنة عند قبوله")
+            ? tx("It invited you: sign its appointment; this shipment goes to it once it accepts", "دعاك: وقّع تفويضه، وتُسلَّم إليه هذه الشحنة عند قبوله")
             : mine.some((m) => m.broker === id && m.state === "pending")
-            ? tx("Registered on Sila: sign their appointment; this shipment goes to them once they accept", "سجّل في صلة: وقّع تفويضه، وتُسلَّم إليه هذه الشحنة عند قبوله")
-            : tx("Your broker before: sign a new appointment; this shipment goes to them once they accept", "مخلّصك سابقاً: وقّع تفويضاً جديداً، وتُسلَّم إليه هذه الشحنة عند قبوله") })),
+            ? tx("Registered on Sila: sign its appointment; this shipment goes to it once it accepts", "سجّل في صلة: وقّع تفويضه، وتُسلَّم إليه هذه الشحنة عند قبوله")
+            : tx("Your broker before: sign a new appointment; this shipment goes to it once it accepts", "مخلّصك سابقاً: وقّع تفويضاً جديداً، وتُسلَّم إليه هذه الشحنة عند قبوله") })),
           ...invited.map((id) => ({ p: { how: "wait" as const, id }, note: id === s.awaitingBroker
             ? tx("Invited, not on Sila yet: this shipment waits for them until they register and you sign", "مدعو ولم يسجّل بعد: تنتظره هذه الشحنة حتى يسجّل وتوقّع")
             : tx("Invited, not on Sila yet: this shipment can wait for them", "مدعو ولم يسجّل بعد: يمكن أن تنتظره هذه الشحنة") })),
@@ -560,7 +560,7 @@ function BrokerModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => v
         <div className={choice(on({ how: "invite" }))}>
           <button onClick={() => setPick({ how: "invite" })} className="w-full text-start">
             <span className="block font-medium text-fg">{known.size ? tx("Add another broker", "أضف مخلّصاً آخر") : tx("Add my broker", "أضف مخلّصي")}</span>
-            <span className="mt-0.5 block text-[12px] text-muted">{tx("By their e-mail: on Sila, you sign their appointment; not on Sila yet, Sila invites them and this shipment waits for them", "ببريدهم: إن كان مسجّلاً في صلة توقّع تفويضه، وإن لم يكن تدعوه صلة وتنتظره هذه الشحنة")}</span>
+            <span className="mt-0.5 block text-[12px] text-muted">{tx("By its e-mail: on Sila, you sign its appointment; not on Sila yet, Sila invites it and this shipment waits for it", "ببريدهم: إن كان مسجّلاً في صلة توقّع تفويضه، وإن لم يكن تدعوه صلة وتنتظره هذه الشحنة")}</span>
           </button>
           {on({ how: "invite" }) && (
             <div className="mt-2 grid w-full gap-2 sm:grid-cols-2">

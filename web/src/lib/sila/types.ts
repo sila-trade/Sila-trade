@@ -694,6 +694,9 @@ export type Shipment = {
   checklist: ChecklistItem[];
   docs: string[];
   checks: Check[];
+  /** each check that failed on the file before it was declared, with when it first did: what Sila's checks caught, kept
+   * once the document is put right (the integrity brief counts them) */
+  caught?: Record<string, string>;
   declaration: Declaration;
   customs: CustomsSide;
   /** by agency org id */
@@ -1084,7 +1087,9 @@ export type BankSet = {
   waiver?: { waive: boolean; at: string; by: string };
   /** the seller's instruction once a collection went unpaid, or its accepted draft was dishonoured (URC 522 Art. 26(c)):
    * the bank keeps holding the documents, returns them, or has the draft protested and returns it */
-  instruction?: { kind: UnpaidInstruction; at: string; by: string; note?: string; amount?: number; waiveCharges?: boolean; to?: string; against?: number };
+  instruction?: { kind: UnpaidInstruction; at: string; by: string; note?: string; amount?: number; waiveCharges?: boolean; to?: string; against?: number;
+    /** how many acts the bank had recorded on the set when it was given: the advice it answers is among them */
+    after?: number };
   /** the bank's advice to the importer of what it asks on these documents: the bill to pay (or the draft to accept) */
   advice?: Advice;
   /** the seller's new terms, the documents presented again on them: the amount asked, and the collection charges waived */

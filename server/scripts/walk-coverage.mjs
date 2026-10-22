@@ -46,7 +46,7 @@ for (const name of FILES) {
     byFn.get(w).push(l);
   }
   out.push(`lines and branches never reached, by function (${[...byFn.values()].flat().length}):`);
-  for (const [w, ls] of byFn) out.push(`- ${w}: ${ls.map((l) => `${l} \`${src[l - 1].trim().slice(0, 110)}\``).join(" · ")}`);
+  for (const [w, ls] of byFn) out.push(`- ${w}: ${ls.map((l) => `${l} \`${(src[l - 1] ?? "").trim().slice(0, 110)}\``).join(" · ")}`);
   out.push("");
 }
 writeFileSync(`${dir}/walk-coverage.md`, out.join("\n"));

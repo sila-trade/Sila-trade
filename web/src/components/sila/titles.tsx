@@ -9,13 +9,11 @@ import { TitlePass } from "./title-pass";
 import { SurrenderAnswer } from "./surrender";
 import { fmtDate } from "@/lib/format";
 import { type Bi, lowerFirst } from "@/lib/i18n";
-import { titleNext } from "@/lib/sila/parties";
-import { creditOf } from "@/lib/sila/bank";
 import { bankSetHref } from "./bank-set";
 import { setStanding } from "./bank-acts";
 import { isOpen } from "@/lib/sila/engine";
 import { canAnswerCollection } from "@/lib/sila/policy";
-import { examineBy, bankOpen, nextActs } from "@/lib/sila/bank";
+import { bankOpen, creditOf, examineBy, nextActs, titleNextNow } from "@/lib/sila/bank";
 import { docsOn } from "@/lib/sila/view";
 import type { Me } from "@/lib/sila/me";
 import type { Doc, Shipment } from "@/lib/sila/types";
@@ -180,7 +178,7 @@ export function TitlesDesk({ me }: { me: Me }) {
         {!held.length ? <Empty icon="archive" title={tx("No eBL with you now", "لا بوليصة إلكترونية لديكم الآن")} /> : (
           <ul className="divide-y divide-line">
             {held.map(({ s, d }) => {
-              const e = d.ebl!, last = e.steps.at(-1), next = titleNext(st, s, e, d.consignee), key = d.id;
+              const e = d.ebl!, last = e.steps.at(-1), next = titleNextNow(st, s, e, d.consignee), key = d.id;
               return (
                 <li key={key} className="px-5 py-4">
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
