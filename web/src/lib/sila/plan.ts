@@ -110,7 +110,9 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
   /** a document name inside a sentence: "the certificate of origin" */
   const doc = (i: ChecklistItem) => { const n = L(i.label); return lang === "en" ? `the ${lowerFirst(n)}` : n; };
   /** an asked document where the sentence already names who asks: its own name, without "asked by" */
-  const askedDoc = (i: ChecklistItem) => (i.question ? (lang === "en" ? `the ${lowerFirst(L(docOn(s, i.type)))}` : L(docOn(s, i.type))) : doc(i));
+  // (a document customs or an agency asks for, by its own name, a replacement or an amended one among them; without the
+  // asker its label names, which the step says already)
+  const askedDoc = (i: ChecklistItem) => (i.question ? (lang === "en" ? `the ${lowerFirst(i.label.en.replace(/, asked by .*$/, ""))}` : i.label.ar.replace(/، بطلب من .*$/, "")) : doc(i));
   /** documents in a sentence; three or more by their short names, so the sentence stays readable */
   const list = (items: ChecklistItem[]) => {
     const names = items.map((i, n) => { const x = L(items.length > 2 && !i.question ? docOn(s, i.type, "short") : i.label); return lang === "en" && n > 0 ? lowerFirst(x) : x; });
