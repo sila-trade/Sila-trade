@@ -2,6 +2,7 @@ import fs from "node:fs";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS as ACTS, isSigned, type Entered, type NewShipment } from "@core/actions";
 import { actName, bankSetDocs, creditOf, dueFrom, heldBack, importerAsk, maturityFrom, maturityOf, nextActs, notIn, presentationDue, presentBy, returnFreeFrom, unpaidInstruction } from "@core/bank";
+import { entryKind } from "@core/catalog";
 import { extrasFor } from "@core/library";
 import { containerDigit, goodToAdd, hasArrived, isActionable, isDeclared, isOpen, postRule } from "@core/engine";
 import { fileMeets, REQUIREMENTS } from "@core/regulation";
@@ -21,11 +22,11 @@ import { isLicensed } from "@core/roles";
 import { sellerCarries } from "@core/incoterms";
 import { agencyDecides, approveBlockers, flags, outcomeBlockers, prepareBlockers, refusals, submitBlockers } from "@core/procedure";
 import { signalsOf } from "@core/signals";
-import { finalOutcome, type State } from "@core/types";
+import { finalOutcome, type DocType, type State } from "@core/types";
 import { seed } from "@core/seed";
 import { reportIdOf } from "@core/filing";
 import { owns } from "../../web/src/lib/i18n";
-import { bankAtWork, bankSpace, CUSTOMS, needsDoc, releasePlan, seesDoc, viewFor } from "@core/view";
+import { bankAtWork, bankSpace, CUSTOMS, needsDoc, releasePlan, seesDoc, toRelease, viewFor } from "@core/view";
 import { breaches, record, type Trace } from "@core/workflow/check";
 import { holds, ORDERS } from "@core/workflow/flows";
 import { choicesOf, observe } from "@core/workflow/trace";
@@ -134,7 +135,7 @@ const MORE_TURNS: Pace[] = ["line-declines", "agent-declines", "appointment-decl
   "after-filing", "exemption", "adds-document", "codes-confirmed", "broker-ended", "broker-quits", "sharing-off", "supplier-suspended", "broker-suspended", "forwarder-removed", "supplier-removed",
   "person-leaves", "licence-lapsed", "details-changed", "account-changed", "files-cleared", "shared-later", "withdrawn", "auto-later", "auto-off", "licence-renewed", "monitoring-cleared", "monitoring-confirmed", "verification-refused", "bank-staff", "tariff-changed", "originals-short",
   "corrects-codes", "broker-removed", "line-removed", "agent-removed", "importer-removed", "release-adds-rule", "tariff-adds", "unshared-early", "resent", "prepares-early", "transfer-currency", "transfer-short", "invoice-differs", "unappointed-waiting", "insurance-late", "invoice-other-buyer",
-  "unpaid-held", "unpaid-lapsed", "unpaid-delivered", "refused-returning", "returning-named", "refused-instructions", "maturity-differs"];
+  "unpaid-held", "unpaid-lapsed", "unpaid-delivered", "refused-returning", "returning-named", "refused-instructions", "maturity-differs", "flawed"];
 /**
  * Who books the carriage and sends its document: the party that books it (the importer under E and F terms, the
  * supplier under C and D) through its forwarder, through its shipping line (the supplier, by sea: Sila's screens give the
@@ -187,7 +188,7 @@ const pacesOf = (pay: string): Pace[] => [...timingsOf(pay), "returns-invoice", 
   "ebl-away-refused", "ebl-from-carrier", "ebl-carrier-paper", "after-filing", "exemption", "adds-document", "codes-confirmed", "broker-ended", "broker-quits", "sharing-off",
   "supplier-suspended", "broker-suspended", "forwarder-removed", "supplier-removed", "person-leaves", "licence-lapsed", "details-changed", "account-changed", "files-cleared",
   "shared-later", "withdrawn", "auto-later", "auto-off", "licence-renewed", "monitoring-cleared", "monitoring-confirmed", "verification-refused", "tariff-changed",
-  "corrects-codes", "broker-removed", "line-removed", "agent-removed", "importer-removed", "release-adds-rule", "tariff-adds", "unshared-early", "resent", "prepares-early", "invoice-differs", "unappointed-waiting",
+  "corrects-codes", "broker-removed", "line-removed", "agent-removed", "importer-removed", "release-adds-rule", "tariff-adds", "unshared-early", "resent", "prepares-early", "invoice-differs", "unappointed-waiting", "flawed",
   // (title passes from the seller to the buyer itself only where no bank holds it; a bank takes no eBL from another platform)
   ...(pay === "open" || pay === "advance" ? ["ebl-away-back", "ebl-from-platform", "ebl-attached"] as Pace[] : []),
   // (paid in advance, the importer's transfer in another currency than the proforma asks, or short of it)
@@ -454,7 +455,7 @@ type Pace = "as-told" | "bank-late" | "takes-late" | "pays-late" | "returns-invo
   | "person-leaves" | "licence-lapsed" | "details-changed" | "account-changed" | "files-cleared"
   | "shared-later" | "withdrawn" | "auto-later" | "auto-off" | "licence-renewed" | "monitoring-cleared" | "monitoring-confirmed" | "verification-refused" | "bank-staff" | "tariff-changed"
   | "originals-short" | "corrects-codes" | "broker-removed" | "line-removed" | "agent-removed" | "importer-removed" | "release-adds-rule" | "tariff-adds" | "unshared-early" | "resent" | "prepares-early" | "transfer-currency" | "transfer-short" | "invoice-differs" | "unappointed-waiting" | "insurance-late" | "invoice-other-buyer"
-  | "unpaid-held" | "unpaid-lapsed" | "unpaid-delivered" | "refused-returning" | "returning-named" | "refused-instructions" | "maturity-differs";
+  | "unpaid-held" | "unpaid-lapsed" | "unpaid-delivered" | "refused-returning" | "returning-named" | "refused-instructions" | "maturity-differs" | "flawed";
 /** Kuwait's tariff changed by a walk, put back before the next */
 let tariffMoved = false;
 /** the importer a broker opens its file for, where it isn't Gulf Horizon (a client the broker invited to Sila) */
@@ -462,6 +463,8 @@ let client: string | undefined;
 let lineOrigin: string | undefined, pace: Pace = "as-told", turned = false, how: Setup = SETUP, supplier: string | undefined, declined = new Set<string>();
 /** what the walk did once and doesn't again: documents sent back, reminders sent, a question replied to */
 let once = new Set<string>();
+/** the checks on the documents that failed at some step of the walk */
+let failed = new Set<string>();
 /** the companies on the file before the step just taken (one it took off the file may hear so) */
 let wasParties: string[] = [];
 /** a document the walk's party added beyond the checklist, or an eBL it received to attach */
@@ -629,10 +632,12 @@ function screens(where: string, notices: State["notices"], mails: State["mails"]
     const codes = (x: { code: string }[]) => [...new Set(x.map((b) => b.code))].sort();
     differ("canRecordAfterFiling", rules.canRecordAfterFiling(v, a, vs), rules.canRecordAfterFiling(st, a, s));
     const signals = (x: State, y: typeof s) => signalsOf(x, y, now).map((g) => `${g.key}:${g.level}`).sort();
-    // (what the desk shows reads the documents it has: where the importer sends them on by hand, those waiting for it
-    // aren't on its desk yet)
-    const sending = (releasePlan(st, s)?.to ?? []).includes(org);
-    if (gov) { if (!sending) differ("the signals", signals(v, vs), signals(st, s)); continue; }
+    // (what the desk shows reads the documents it has: those still to reach it aren't on its desk yet, where the
+    // importer sends them on by hand, and one back with its sender until it is corrected)
+    const sending = toRelease(st, s).some((x) => x.to.includes(org));
+    // (and only the checks on documents it receives: the agencies' certificates are theirs, viewFor)
+    const seen = { ...s, checks: s.checks.filter((c) => c.key === "issuer" || c.docs.every((d) => seesDoc(st, s, org, d))) };
+    if (gov) { if (!sending) differ("the signals", signals(v, vs), signals(st, seen)); continue; }
     differ("agencySees", rules.agencySees(v, a, vs), rules.agencySees(st, a, s));
     differ("canPlanAgency", rules.canPlanAgency(v, a, vs), rules.canPlanAgency(st, a, s));
     differ("agencyDecides", agencyDecides(vs, org), agencyDecides(s, org));
@@ -650,6 +655,7 @@ const snapshot = (where: string) => cached(() => snapshotOf(where));
 function snapshotOf(where: string) {
   const s = file();
   log.push(`\n[${++step}] ${where}  (declaration ${s.declaration.state}${now >= arrival() ? ", arrived" : ""})`);
+  for (const c of s.checks) if (c.state === "fail") failed.add(c.key);
   record(trace, observe(st, s, now), step);
   // nobody sees a document the trade's routing says it never should (TRADE-FLOWS §7, §8; workflow/sees.ts)
   for (const l of leaks(st, s)) problems.push(`${where}: ${nm(l.org)} (${l.role}) sees the ${st.docs[l.doc].type} ${st.docs[l.doc].number}: ${l.rule.why} (${l.rule.ref})`);
@@ -795,6 +801,12 @@ function entered(type: string): Entered {
     // (a vehicle's year of manufacture, which the law asks on its invoice: made last year)
     year: new Date(now).getUTCFullYear() - 1 }));
   const total = lines.reduce((x, l) => x + l.value, 0);
+  // (the turn: the first version of each of the seller's documents carries a defect Sila's checks find, and its sender
+  // puts it right; Sila sends back what it can't accept, and flags the rest)
+  const owner = s.checklist.find((i) => i.type === type)?.owner;
+  const flaw = pace === "flawed" && !once.has(`flaw-${type}`) && (owner === s.exporter || (TRANSPORT.includes(type) && s.billKind !== "ebl"));
+  const planted = <T,>(x: T): T => { once.add(`flaw-${type}`); turned = true; return x; };
+  const yearOn = iso(now + 365 * DAY).slice(0, 10), ranOut = iso(now - DAY).slice(0, 10);
   // (the walk where Sila's check holds the presentation: the invoice made out in euros, under a credit in dollars, until corrected)
   const euros = type === "INV" && (pace === "presents-as-is" || pace === "corrects-for-bank" || pace === "set-presented") && !once.has("inv-corrected");
   // (or, the turn, the supplier's first invoice states 90 of the first line, and leaves out the last of several: Sila's
@@ -804,6 +816,13 @@ function entered(type: string): Entered {
   const stated = off ? lines.map((l, i) => (i ? l : { ...l, qty: 90, value: 900 })).slice(0, Math.max(1, lines.length - 1)) : lines;
   // (under a credit, the invoice made out to the importer by its legal name; or, the turn, to another buyer until corrected)
   const buyerName = type === "INV" && s.payment === "lc" ? (pace === "invoice-other-buyer" && !once.has("buyer-corrected") ? "Al Rawdah Foods Co." : `${st.orgs[s.importer].name.en} W.L.L.`) : undefined;
+  // (flawed: the first line's amount isn't its quantity times its price, its code is no line of Kuwait's tariff (a code
+  // with the same six digits would take the file's own), and the invoice states another Incoterms rule than the file's)
+  if (type === "INV" && flaw) {
+    const bad = planted(stated.map((l, i) => (i ? l : { ...l, value: l.value + 50, hs: "999999999999" })));
+    return { ...base, currency: euros ? "EUR" : "USD", incoterm: s.incoterm.replace(/^[A-Z]{3}/, s.incoterm.startsWith("FOB") ? "CFR" : "FOB"), lines: bad, total: bad.reduce((x, l) => x + l.value, 0),
+      ...(buyerName ? { buyerName } : {}) };
+  }
   if (type === "INV" || type === "PROFORMA") return { ...base, currency: euros ? "EUR" : "USD", incoterm: s.incoterm, lines: stated, total: stated.reduce((x, l) => x + l.value, 0), ...(type === "PROFORMA" && how.deposit ? { advance: 300 } : {}), ...(buyerName ? { buyerName } : {}) } as Entered;
   // paid in advance: the transfer for what the proforma asks before shipment (the deposit, or all of it)
   // (or, the turn, in euros, or a hundred short)
@@ -812,8 +831,14 @@ function entered(type: string): Entered {
     return { ...base, currency: pace === "transfer-currency" ? "EUR" : "USD", total: (how.deposit ? 300 : total) - (pace === "transfer-short" ? 100 : 0) };
   }
   // food's batch and expiry on the list, and the health certificate's reference to verify it: the law asks both
-  if (type === "PL") return { ...base, lines: lines.map((l) => ({ ...l, batch: "B-1", expires: iso(now + 365 * DAY).slice(0, 10) })) };
-  if (type === "HEALTH") return { ...base, verifyRef: `V-${n}` };
+  // (flawed: the packing list states another gross weight than the invoice and the transport document)
+  if (type === "PL") return { ...base, lines: lines.map((l) => ({ ...l, batch: "B-1", expires: iso(now + 365 * DAY).slice(0, 10), ...(flaw ? planted({ grossKg: 125 }) : {}) })) };
+  // a certificate states how long it is in force, and a health certificate or a certificate of analysis the batches it is
+  // for (flawed: one that has run out, for another batch than the packing list's)
+  // (flawed: the certificate of origin gives another country of origin for the first line than the file and the invoice)
+  if (type === "COO" && flaw) return { ...base, lines: planted(lines.map((l, i) => (i ? l : { ...l, origin: l.origin === "VN" ? "TH" : "VN" }))) };
+  if (type === "HEALTH") return { ...base, verifyRef: `V-${n}`, validUntil: flaw ? ranOut : yearOn, covers: { batches: [flaw ? planted("B-9") : "B-1"] } };
+  if (entryKind(type as DocType) === "certificate") return { ...base, validUntil: flaw ? planted(ranOut) : yearOn, ...(type === "COA" ? { covers: { batches: [flaw ? "B-7" : "B-1"] } } : {}) };
   // the insurance: the sum insured (110 % of the invoice, or the 120 % a credit of its own terms asks), in dollars, its
   // cover effective from the planned shipment, over the voyage the transport document gives (or, the turn, issued after
   // loading and stating no such cover, until the seller has it corrected: UCP 600 Art. 28(e))
@@ -823,7 +848,8 @@ function entered(type: string): Entered {
     return { ...base, currency: "USD", total: Math.round(total * (how.credit === "terms" ? 1.2 : 1.1)), ...(late ? {} : { effective: (shipped ?? iso(ETD)).slice(0, 10) }),
       ...(how.details && s.origin.locode ? { polCode: s.origin.locode } : {}), ...(how.details && POSTS[s.post].locode ? { podCode: POSTS[s.post].locode } : {}) };
   }
-  if (TRANSPORT.includes(type)) return { ...base, consignee: s.payment === "lc" || s.payment === "cad" ? (s.billKind === "paper" ? s.exporter : s.bank ?? s.importer) : s.importer, packages: 10 * lines.length, grossKg: 110 * lines.length, pol: "Origin", pod: "Kuwait",
+  // (flawed: the transport document names another consignee than the importer, its bank or the seller's own order)
+  if (TRANSPORT.includes(type)) return { ...base, consignee: flaw ? planted("al-rawdah") : s.payment === "lc" || s.payment === "cad" ? (s.billKind === "paper" ? s.exporter : s.bank ?? s.importer) : s.importer, packages: 10 * lines.length, grossKg: 110 * lines.length, pol: "Origin", pod: "Kuwait",
     // (opened with its full details, the ports are picked from UN/LOCODE's list)
     ...(how.details && s.origin.locode ? { polCode: s.origin.locode } : {}), ...(how.details && POSTS[s.post].locode ? { podCode: POSTS[s.post].locode } : {}) };
   if (type === "LC") {
@@ -1821,7 +1847,7 @@ function moveOnce(): boolean {
 beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); if (OUT) fs.mkdirSync(OUT, { recursive: true }); if (STATES) fs.mkdirSync(STATES, { recursive: true }); if (TEXT) fs.mkdirSync(TEXT, { recursive: true }); });
 beforeEach(() => {
   if (tariffMoved) { loadTariffFile(tariffPath()); tariffMoved = false; }
-  resetEnv(); now = AT; n = 1; step = 0; log = []; texts = []; problems = []; seenPlans = {}; trace = new Map(); pace = "as-told"; turned = false; how = SETUP; lineOrigin = undefined; supplier = undefined; client = undefined; declined = new Set(); once = new Set(); wasParties = []; extra = ""; setEnv({ fabricate: false, now: () => now });
+  resetEnv(); now = AT; n = 1; step = 0; log = []; texts = []; problems = []; seenPlans = {}; trace = new Map(); pace = "as-told"; turned = false; how = SETUP; lineOrigin = undefined; supplier = undefined; client = undefined; declined = new Set(); once = new Set(); failed = new Set(); wasParties = []; extra = ""; setEnv({ fabricate: false, now: () => now });
   st = seed(iso(AT));
   st.orgs.qibla = { ...st.orgs.qibla, member: true };
   seenNotices = st.notices.length; seenMails = st.mails.length;
@@ -1896,6 +1922,15 @@ function walk(name: string, opening: Partial<NewShipment>, p: Pace, setup: Setup
   if (pace !== "as-told" && (TURNS.includes(pace) || MORE_TURNS.includes(pace)) && !turned) problems.push(`the walk never took its turn (${pace})`);
   // (the invoice that differed from the file: sent back by Sila's check, and in as the file declares by the end)
   if (pace === "invoice-differs" && s.checks.find((x) => x.key === "declared")?.state !== "pass") problems.push(`the documents still differ from what the file declares: ${s.checks.find((x) => x.key === "declared")?.detail.en}`);
+  // (each defect planted in a document's first version failed its check once, and was put right by the end)
+  if (pace === "flawed" && !s.cancelled) {
+    const of: Record<string, string[]> = { INV: ["math", "hs", "terms"], PL: ["weights"], HEALTH: ["certificate-goods", "validity"], COA: ["analysis-batches", "validity"], COO: ["origin"] };
+    const keys = [...new Set([...once].filter((x) => x.startsWith("flaw-")).map((x) => x.slice(5)).flatMap((t) => of[t] ?? (TRANSPORT.includes(t) ? ["consignee"] : ["validity"])))];
+    for (const k of keys) {
+      if (!failed.has(k)) problems.push(`the defect planted for "${k}" never failed its check`);
+      if (s.checks.find((c) => c.key === k)?.state === "fail") problems.push(`"${k}" still fails at the end: ${s.checks.find((c) => c.key === k)?.detail.en}`);
+    }
+  }
   // (the transfer that differs from the proforma: flagged to both parties, never a hold, and the goods still went)
   if (pace === "transfer-currency" || pace === "transfer-short") {
     const c = s.checks.find((x) => x.key === "transfer"), want = pace === "transfer-currency" ? /^The transfer is in EUR; the proforma asks USD$/ : /^The transfer is USD [\d,.]+; the proforma asks USD [\d,.]+ before shipment$/;

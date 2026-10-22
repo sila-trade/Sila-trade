@@ -51,7 +51,7 @@ Eight of the step texts a party can be shown appeared in no walk and no test (li
 | plan.ts 912 | "Waiting for (bank)'s release" (goods consigned to the bank) | Possibly unreachable: walked by air under a collection, the bank's release of the documents gives its release for the goods in the same act ("Qibla Bank gave its release to Gulf Maritime Agencies for you"), and until then the bank's own step leads. To confirm for a credit, then remove the branch if no state reaches it. | A credit by air or road with goods consigned to the issuing bank, settled. |
 | plan.ts 934 | "Waiting for the original bills of lading" | Reachable only after an eBL is switched to paper under a credit or a collection (the one place Sila records the originals travelling through the banks), then returned unpaid. For a paper bill from the start, the broker reads the same from another branch ("Waiting for an original bill of lading", walked). The two should become one. | An eBL switched to paper under a collection, then unpaid and returned; then merge the branches. |
 | plan.ts 1156 | "(Agency) asks for (n) documents" (the importer passes the ask on or sends the documents itself) | Unreachable, removed on 22 Oct: the branch at line 292 already leads with every open ask owned by the importer or its broker, with the same title and actions (walked in the customs and agency ask turns). | None. |
-| plan.ts 1520 | "Next: (document)" | To examine: a document applied for with another's, while the other is still to come (a certificate of origin applied for with the invoice). | A walk where the broker's only documents left wait on another party's. |
+| plan.ts 1520 | "Next: (document)" (a document made from another, while the other is open) | Unreachable in practice, never reached in 4,067 walks. Of the documents it is made from (the health certificate for PAFN's food release, the inspection report for the KUCAS certificate, the safety data sheets for the chemicals approval, the proforma for the credit), each can be sent as soon as it is asked for, so while it is open its owner's step or "Waiting on" leads; held for a credit or an advance payment not yet in, "Waiting for the letter of credit" or "Waiting for the payment" leads. Kept as a safe wording. | None. |
 
 ## Commands and rules no core test calls
 
@@ -72,9 +72,14 @@ demo's stand-in documents, and the rest are branches of the rules. They gather i
   maturity, in the order the rules allow.
 - **Goods consigned to a bank, and the eBL at arrival** (plan.ts 876 to 950): the release by the bank, the eBL
   surrendered to a carrier not on Sila, the originals returned.
-- **The checks on documents** (engine.ts `runChecks`, `originClaim`, `originCheck`, `exportCheck`, `blDraft`): weights
-  and packages that disagree across documents, an origin claimed without its proof, an export declaration against the
-  invoice. The walks' documents agree with each other, so these checks only ever pass in them.
+- **The checks on documents** (engine.ts `runChecks`, `originClaim`, `originCheck`, `exportCheck`, `blDraft`): an
+  origin claimed without its proof, an export declaration against the invoice. Since 22 Oct the "flawed" turn plants a
+  defect in the first version of each document its seller or carrier sends (the invoice's sums, code and Incoterms
+  rule; the packing list's weight; the certificate of origin's country; a certificate run out, or for another batch;
+  the transport document's consignee): each fails its check once, goes back to its sender, and is put right, in 33
+  walks across every payment and carriage. It found three defects, fixed: two documents disagreeing on weight went
+  back for ever when one was re-sent unchanged; a corrected certificate of analysis was still read with the first; and
+  a certificate of analysis for another batch only flagged, where a health certificate for another batch goes back.
 - **Corrections of a file's details and of documents** (actions.ts `correctDetails`, `submitDocument`).
 - **The credit checked against its application** (credit.ts `creditAgainstApplication`, `creditDetails`): the
   differences an applicant can find in the issued credit, beyond the ones walked.
@@ -87,8 +92,8 @@ demo's stand-in documents, and the rest are branches of the rules. They gather i
 ## Next
 
 1. Walk the eight steps above, each with the turn named.
-2. Planted defects in the walks' documents (weights that disagree, an origin claimed without its proof, an invoice made
-   out to someone else): each check failing once, the party it falls to correcting it.
+2. Planted defects in the walks' documents: done for the checks above. Left: an origin claimed duty-free without its
+   proof, and an export declaration against the invoice.
 3. The banks' side after a refusal, a return, a protest and an unpaid draft, in each order the rules allow.
 4. Then read the rest by function, and mark what can't be reached (for each, the reason) so the report shows only what
    is left to walk.

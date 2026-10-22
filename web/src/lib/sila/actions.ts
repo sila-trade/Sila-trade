@@ -1,6 +1,6 @@
 import { dateFormat, fmtDate, kwDay, kwDays } from "../format";
 import { CONTACT, HOME, isHome } from "./home";
-import { type Bi, lowerFirst, arDaysOf, arDocs, arDocsOf, arFiles, arFor, arN, enDays, owns, upperFirst } from "../i18n";
+import { type Bi, lowerFirst, arDaysOf, arDocs, arDocsOf, arFiles, arFor, arN, enDays, noStop, owns, upperFirst } from "../i18n";
 import { againName, AGENT_NAME, agentRole, BILL_KINDS, CARRIAGE_TYPES, WAYBILLS, COUNTRY, DOC, billOn, docOn, FROM_ABROAD, hasAgent, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, readField, RULES, sellerCarries, TRANSPORT_ITEMS } from "./catalog";
 import { barredOrigin, addDays, canonRule, paperOf, addEvent, ruleNote, orderOf, kybNeed, containerList, creditDoc, isClosed, isDeclared, blComplete, blDraft, buildChecklist, exemptible, goodToAdd, itemFor, DAY, docOf, dueAt, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, fileParties, postRule, readDocument, recheck, repay, rerule, reterms, retariff, rulesAt, stage, standInLines, uid, creditBank, orderBill, postNotice } from "./engine";
 import { barredBy, codeName, goodsName, type KwLine, linesUnder, tariffLines, tariffReady } from "./tariff";
@@ -1052,8 +1052,9 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
     // importer to send, it is the importer's to review and send on
     const by = orgName(st, a.org), back = orgName(st, s.checklist.find((i) => i.key === key)?.owner ?? a.org);
     const why = it.reason ? b(`: ${lowerFirst(it.reason.en)}`, `: ${it.reason.ar}`) : b("", "");
+    // (what Sila found may run to several sentences: the notice ends as each of them does)
     if (failed) tellImporterOf(st, s, a, b(`${docOn(s, type).en} needs correction · ${s.id}`, `${docOn(s, type).ar} بحاجة إلى تصحيح · ${s.id}`),
-      b(`Back with ${back.en} for correction${why.en}`, `عاد إلى ${back.ar} للتصحيح${why.ar}`), "update");
+      b(`Back with ${back.en} for correction${noStop(why.en)}.`, `عاد إلى ${back.ar} للتصحيح${noStop(why.ar)}.`), "update");
     else if (s.autoRelease) tellImporterOf(st, s, a, b(`${docOn(s, type).en} submitted · ${s.id}`, `قُدّم ${docOn(s, type).ar} · ${s.id}`),
       b(`by ${by.en}, and sent on to the parties who use it`, `من ${by.ar}، وأُرسل إلى الأطراف التي تستخدمه`));
     else tellImporterOf(st, s, a, b(`${docOn(s, type).en} submitted · ${s.id}`, `قُدّم ${docOn(s, type).ar} · ${s.id}`), b(`by ${by.en}`, `من ${by.ar}`), "received");

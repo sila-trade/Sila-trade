@@ -138,9 +138,9 @@ describe("the checks on a file's documents", () => {
     send("INV", INV);
     send("PL", { ...PL, lines: GOODS.map((g, i) => line(g, { qty: 0, unitPrice: 0, value: 0, grossKg: i === 0 ? g.grossKg + 400 : g.grossKg })) });
     expect([itemOf("INV").state, itemOf("PL").state]).toEqual(["needs_correction", "needs_correction"]);
-    // a new invoice stating the same weights changes nothing
+    // a new invoice stating the same weights: its sender stands by them, so the packing list is the one to correct
     resend("INV", { ...INV, number: "NB-INV-26-0091-B" });
-    expect([itemOf("INV").state, itemOf("PL").state]).toEqual(["needs_correction", "needs_correction"]);
+    expect([itemOf("INV").state, itemOf("PL").state, check("weights").state]).toEqual(["checked", "needs_correction", "fail"]);
     // the packing list corrected: both pass
     send("PL", PL);
     expect([itemOf("INV").state, itemOf("PL").state, check("weights").state]).toEqual(["checked", "checked", "pass"]);

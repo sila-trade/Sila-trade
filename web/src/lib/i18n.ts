@@ -165,6 +165,8 @@ export const owns = (name: string) => (/s$/i.test(name) ? `${name}'` : `${name}'
  * certificate keeps its capital, as an abbreviation does) */
 export const lowerFirst = (name: string) => (/^[A-Z][a-z]/.test(name) && !/^(Arab|Kuwait|Islamic|Gulf|European|Chinese|Indian|Saudi|Emirati|Turkish|Egyptian|Iraqi)\b/.test(name) ? `${name.charAt(0).toLowerCase()}${name.slice(1)}` : name);
 export const upperFirst = (s: string) => (s ? `${s.charAt(0).toUpperCase()}${s.slice(1)}` : s);
+/** A name as written, without the full stop it may end on (a tariff description), to put before a colon or a comma. */
+export const noStop = (s: string) => s.replace(/\.\s*$/, "");
 /** "for" in Arabic before a noun: "للاعتماد" before the article, "لميناء" before an Arabic word, "لـWafrah" before a Latin name. */
 export const arFor = (x: string) => (x.startsWith("ال") ? `لل${x.slice(2)}` : /^[\u0600-\u06ff]/.test(x) ? `ل${x}` : `لـ${x}`);
 

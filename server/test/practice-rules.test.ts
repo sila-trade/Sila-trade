@@ -1,6 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
-import { exemptible, runChecks } from "@core/engine";
+import { exemptible, plainError, recheck, runChecks } from "@core/engine";
 import { resetEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { Doc, DocType, Line, State } from "@core/types";
@@ -47,12 +47,20 @@ describe("MOH Decision 211/2022: a cosmetic is released on the documents of Art.
     put(id, "PL", { lines: [line(LIPSTICK, "L-24"), line(LIPSTICK, "L-25")] });
     const coa = put(id, "COA", { covers: { batches: ["L-24"] } });
     expect(check(id, "analysis-batches")).toMatchObject({ state: "fail" });
-    expect(check(id, "analysis-batches")!.detail.en).toMatch(/batch L-25, on the packing list/);
+    expect(check(id, "analysis-batches")!.detail.en).toMatch(/^Batch L-25 on the packing list has no certificate of analysis$/);
     coa.covers = { batches: ["L-24", "L-25"] };
     expect(check(id, "analysis-batches")).toMatchObject({ state: "pass" });
     // one naming a batch not shipped is no certificate for these goods
     coa.covers = { batches: ["L-24", "L-25", "L-99"] };
     expect(check(id, "analysis-batches")!.detail.en).toMatch(/names batch L-99, not on the packing list/);
+    // a plain error: back to its sender for the batches' own, and the declaration waits for them
+    recheck(st, file(id));
+    expect(file(id).checklist.find((i) => i.type === "COA")).toMatchObject({ state: "needs_correction" });
+    expect(plainError(check(id, "analysis-batches")!)).toBe(true);
+    // the corrected certificate stands in its place, the first staying on the record
+    file(id).docs.push(coa.id);
+    put(id, "COA", { covers: { batches: ["L-24", "L-25"] }, supersedes: coa.id, version: 2 });
+    expect(check(id, "analysis-batches")).toMatchObject({ state: "pass" });
   });
 
   it("the invoice names the maker: a flag until it does", () => {

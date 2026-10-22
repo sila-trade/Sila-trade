@@ -4,7 +4,7 @@ import { clock, demoHash, digest, fabricating, newId } from "./env";
 import { CARRIAGE_TYPES, COUNTRY, DOC, docOn, entryKind, GCC, GOODS, incotermOf, MEAT_HS, onList, originGroup, PAPER_TYPES, RULES, sellerCarries, termsOf, TRANSPORT_ITEMS } from "./catalog";
 import { agencyName, agencyRef, barredBy, dutyLine, goodsName, hasRate, type KwLine, lineName, lineOf, tariffLines, tariffReady, toKwd } from "./tariff";
 import type { BlForm, BlKind, Check, ChecklistItem, Collection, Doc, DocType, Goods, ItemState, LedgerEvent, Line, Measure, Milestone, Payment, Request, Rule, Shipment, Stage, State } from "./types";
-import { lowerFirst, arDocs, owns, upperFirst } from "../i18n";
+import { lowerFirst, arDocs, noStop, owns, upperFirst } from "../i18n";
 import { dayStart, fmtDate, kwDay, kwDays } from "../format";
 import { BODY_BY_KGAC, type Cite, cite, citeText, goodsOfNumber, isFoodBy, numbersOf } from "./law";
 import { agenciesNamed, type FileFacts, fileMeets, linesMeeting, readsLines } from "./regulation/trigger";
@@ -804,7 +804,7 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
   {
     const hc = docOf(st, s, "HEALTH"), pl = docOf(st, s, "PL");
     if (hc) {
-      const named = hc.covers?.batches ?? [], packed = (pl?.lines ?? []).map((l) => l.batch?.trim()).filter(Boolean) as string[];
+      const named = hc.covers?.batches ?? [], packed = [...new Set((pl?.lines ?? []).map((l) => l.batch?.trim()).filter(Boolean) as string[])];
       const other = packed.length ? named.filter((x) => !packed.includes(x.trim())) : [];
       const left = s.etd ?? tr?.date;
       const late = !!hc.date && !!left && kwDay(hc.date) > kwDay(left);
@@ -824,14 +824,16 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
   //     names a batch not shipped (MOH Decision 211/2022 Art. 3(2): the batch's certificate; PAFN: the batch's analysis).
   //     One document may carry the certificates of several batches
   {
-    const coas = [...new Set([...s.docs, ...s.checklist.map((i) => i.doc)])].map((id) => id && st.docs[id]).filter((d): d is Doc => !!d && d.type === "COA");
+    // (each as last sent: a corrected one stands in place of the first, which stays on the record)
+    const on = [...new Set([...s.docs, ...s.checklist.map((i) => i.doc)])].filter((id): id is string => !!id);
+    const coas = on.filter((id) => !on.some((o) => st.docs[o]?.supersedes === id)).map((id) => st.docs[id]).filter((d): d is Doc => !!d && d.type === "COA");
     const packed = [...new Set((pl?.lines ?? []).map((l) => l.batch?.trim()).filter((x): x is string => !!x))];
     const named = new Set(coas.flatMap((d) => (d.covers?.batches ?? []).map((x) => x.trim()).filter(Boolean)));
     if (coas.length && packed.length && named.size) {
       const without = packed.filter((x) => !named.has(x)), other = [...named].filter((x) => !packed.includes(x));
       const list = (xs: string[], l: "en" | "ar") => xs.join(l === "en" ? ", " : "، ");
       const bad = [
-        ...(without.length ? [b(`no certificate of analysis names batch${without.length > 1 ? "es" : ""} ${list(without, "en")}, on the packing list`, `لا تذكر أي شهادة تحليل التشغيلة ${list(without, "ar")} الواردة في قائمة التعبئة`)] : []),
+        ...(without.length ? [b(`batch${without.length > 1 ? "es" : ""} ${list(without, "en")} on the packing list ${without.length > 1 ? "have" : "has"} no certificate of analysis`, `لا تذكر أي شهادة تحليل التشغيلة ${list(without, "ar")} الواردة في قائمة التعبئة`)] : []),
         ...(other.length ? [b(`the certificate of analysis names batch${other.length > 1 ? "es" : ""} ${list(other, "en")}, not on the packing list`, `تذكر شهادة التحليل التشغيلة ${list(other, "ar")}، وليست في قائمة التعبئة`)] : []),
       ];
       checks.push({ key: "analysis-batches", label: b("A certificate of analysis for each batch", "شهادة تحليل لكل تشغيلة"), state: bad.length ? "fail" : "pass",
@@ -887,9 +889,10 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
         s.lines.forEach((l, i) => {
           const x = own ? own[i] : d.lines![i];
           if (!x) return;
+          const g = b(noStop(l.desc.en), noStop(l.desc.ar));
           // (a packing list that gives no code for a line has nothing to compare)
-          if (x.hs && six(x.hs) !== six(l.hs)) diffs.push({ doc: d.id, text: b(`${l.desc.en}: HS ${six(l.hs)} on the file, ${six(x.hs)} on ${on.en}`, `${l.desc.ar}: الرمز ${six(l.hs)} في الملف و${six(x.hs)} في ${on.ar}`) });
-          if (!l.estimate && d.id === inv.id && x.qty !== l.qty) diffs.push({ doc: d.id, text: b(`${l.desc.en}: ${fmt(l.qty)} ${l.unit} on the file, ${fmt(x.qty)} on ${on.en}`, `${l.desc.ar}: ${fmt(l.qty)} ${l.unit} في الملف و${fmt(x.qty)} في ${on.ar}`) });
+          if (x.hs && six(x.hs) !== six(l.hs)) diffs.push({ doc: d.id, text: b(`${g.en}: HS ${six(l.hs)} on the file, ${six(x.hs)} on ${on.en}`, `${g.ar}: الرمز ${six(l.hs)} في الملف و${six(x.hs)} في ${on.ar}`) });
+          if (!l.estimate && d.id === inv.id && x.qty !== l.qty) diffs.push({ doc: d.id, text: b(`${g.en}: ${fmt(l.qty)} ${l.unit} on the file, ${fmt(x.qty)} on ${on.en}`, `${g.ar}: ${fmt(l.qty)} ${l.unit} في الملف و${fmt(x.qty)} في ${on.ar}`) });
         });
       }
       const shown = diffs.slice(0, 2), more = diffs.length - shown.length;
@@ -1274,7 +1277,7 @@ function originCheck(st: Pick<State, "docs" | "orgs">, s: Shipment, inv?: Doc): 
     if (ccs.length < 2) return;
     const parts = ccs.map((cc) => ({ cc, on: joinBi(said.filter((x) => x.cc === cc).map((x) => x.on)) }));
     diffs.push({ docs: said.filter((x) => x.doc && x.cc !== l.origin).map((x) => x.doc!),
-      text: b(`${l.desc.en}: ${parts.map((p) => `${land(p.cc).en} on ${p.on.en}`).join(", ")}`, `${l.desc.ar}: ${parts.map((p) => `${land(p.cc).ar} في ${p.on.ar}`).join("، و")}`) });
+      text: b(`${noStop(l.desc.en)}: ${parts.map((p) => `${land(p.cc).en} on ${p.on.en}`).join(", ")}`, `${noStop(l.desc.ar)}: ${parts.map((p) => `${land(p.cc).ar} في ${p.on.ar}`).join("، و")}`) });
   });
   if (diffs.length) {
     const shown = diffs.slice(0, 2), more = diffs.length - shown.length;
@@ -1388,19 +1391,25 @@ function blame(st: Pick<State, "docs">, s: Shipment, c: Check): DocType[] {
   if (c.key === "duplicate") return c.docs.map((id) => s.checklist.find((i) => i.doc === id)?.type).filter((t): t is DocType => !!t);
   if (c.key === "consignee") return TRANSPORT.filter((t) => s.checklist.some((i) => i.type === t));
   // a certificate that has run out, or runs out before arrival: a valid one in its place
-  // (or a health certificate for other batches, or issued after the goods left: one for these goods in its place)
-  if (c.key === "validity" || c.key === "certificate-goods") return c.docs.map((id) => st.docs[id]?.type).filter((t): t is DocType => !!t);
+  // (or a health certificate for other batches, or issued after the goods left, or certificates of analysis that miss a
+  // batch shipped or name one that isn't: the ones for these goods in their place)
+  if (c.key === "validity" || c.key === "certificate-goods" || c.key === "analysis-batches") return c.docs.map((id) => st.docs[id]?.type).filter((t): t is DocType => !!t);
   // the documents that differ from what the file declares, or don't back its origin
   if (c.key === "declared" || c.key === "origin") return c.docs.map((id) => st.docs[id]?.type).filter((t): t is DocType => !!t);
   // the invoice states less than the goods were declared for export at
   if (c.key === "export") return ["INV"];
   if (c.key === "weights") {
     // the document that disagrees with the others; with no odd one out (two documents, or three that all differ), every
-    // one of them: Sila can't tell which is wrong, so each goes back to its sender with what the other states, and the
-    // first corrected clears them all. A document that states neither weight nor packages is no party to it.
+    // one of them while each is its first version: Sila can't tell which is wrong, so each goes back to its sender with
+    // what the other states, and the first corrected clears them all. A document that states neither weight nor
+    // packages is no party to it.
     const ds = (["INV", "PL", ...TRANSPORT] as DocType[]).map((t) => docOf(st, s, t)).filter((d): d is Doc => !!d && (kgOf(d) > 0 || pkOf(d) > 0));
     const odd = oddWeights(ds);
-    return odd ? [odd.type] : ds.map((d) => d.type);
+    if (odd) return [odd.type];
+    // with none, a document its sender sent again since stands (sent back, and sent again stating the same, its sender
+    // stands by it): the ones that differ from the latest of those go back
+    const again = ds.filter((d) => d.version > 1).sort((x, y) => y.at.localeCompare(x.at))[0];
+    return again ? ds.filter((d) => d !== again && !sameWeights(d, again)).map((d) => d.type) : ds.map((d) => d.type);
   }
   return [];
 }
@@ -1416,13 +1425,13 @@ export const holdsApproval = (it: ChecklistItem) => it.state === "needs_correcti
 /**
  * A failed check that is a plain error, not a difference to weigh: the invoice doesn't add up, the consignee isn't the
  * import licence's holder (or the licence lapses before arrival), a certificate runs out before arrival, a health
- * certificate is for other batches or was issued after the goods left, a document was
- * used on another file, a code isn't a
- * line of Kuwait's tariff or its goods are prohibited, or the origin is barred (the boycott check, which names no
- * document). The declaration isn't approved on one until it is put right.
+ * certificate is for other batches or was issued after the goods left, a batch shipped has no certificate of analysis
+ * or one is for a batch not shipped, a document was used on another file, a code isn't a line of Kuwait's tariff or its
+ * goods are prohibited, or the origin is barred (the boycott check, which names no document). The declaration isn't
+ * approved on one until it is put right.
  */
 export const plainError = (c: Check) => c.state === "fail"
-  && (["math", "consignee", "licence", "duplicate", "hs", "validity", "certificate-goods"].includes(c.key) || (c.key === "origin" && !c.docs.length));
+  && (["math", "consignee", "licence", "duplicate", "hs", "validity", "certificate-goods", "analysis-batches"].includes(c.key) || (c.key === "origin" && !c.docs.length));
 
 /** Re-run the checks and set item states: submitted items become checked, or need correction with the reason. */
 export function recheck(st: Pick<State, "docs" | "orgs" | "shipments" | "papers">, s: Shipment) {
