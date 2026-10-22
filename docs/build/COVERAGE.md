@@ -106,6 +106,32 @@ demo's stand-in documents, and the rest are branches of the rules. They gather i
 - **eBL interop answered by another platform** (actions.ts `eblAnswered`, `surrenderAnswered`, `refusal`): every reason
   a platform can give for refusing a transfer (the live eBL suite answers some).
 
+## The floor in CI (23 Oct)
+
+CI now runs the core lane again with v8 coverage on the rules core (204 seconds here) and fails if any of the twelve
+files falls under its floor (`server/scripts/coverage-floor.mjs`, the floor in `coverage-floor.json`: the measured run
+less half a point). The core lane walks a fixed fifth of the generated walks and every turn once, without the screens'
+checks: coverage on every walk with its screens checked ran about ten times slower, hours in CI. Its numbers on
+23 Oct, statements / branches / functions in per cent:
+
+| File | Core lane |
+|---|---|
+| actions.ts | 94.2 / 84.7 / 94.7 |
+| plan.ts | 94.3 / 80.6 / 88.0 |
+| policy.ts | 88.9 / 87.8 / 89.5 |
+| bank.ts | 92.0 / 86.2 / 90.9 |
+| procedure.ts | 89.5 / 88.4 / 83.9 |
+| agency.ts | 92.3 / 75.9 / 92.6 |
+| view.ts | 90.1 / 89.2 / 88.2 |
+| engine.ts | 95.2 / 86.6 / 93.2 |
+| parties.ts | 98.1 / 90.8 / 100.0 |
+| credit.ts | 96.3 / 64.5 / 100.0 |
+| originals.ts | 100.0 / 92.3 / 100.0 |
+| review.ts | 92.5 / 78.2 / 89.2 |
+| **All twelve** | **93.8 / 84.0 / 92.5** |
+
+A rise is written down as the new floor (`coverage-floor.mjs <dir> --write`); a fall names the file and the measure.
+
 ## Next
 
 1. Walk the eight steps above, each with the turn named.
