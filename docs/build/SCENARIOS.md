@@ -53,7 +53,8 @@ Every command in `server/src/core/registry.ts` that touches a file, and each val
 - Collection instruction: hold, return, protest, amend, deliver; terms (charges drawer or drawee, protest or not, on
   unpaid hold, return or protest, tenor from sight or from the bill).
 - Agency path: documents, inspection, sample; outcome: released, re-export, destroy, re-test, refused, temporary.
-- Bill: issued as eBL, sea waybill or paper; originals by courier, through the bank, by telex.
+- Bill: an eBL issued in Sila; a sea waybill or a paper bill uploaded as the line or forwarder issued it; originals
+  by courier, through the bank, by telex.
 - eBL: transfer, endorse, surrender, to paper, amendment asked, sent to and received from another platform, issued
   outside Sila and attached, surrendered elsewhere.
 - After filing: examination (matches, differs), release.
@@ -66,7 +67,12 @@ seller refusing a credit or an amendment); a document sent back (each sender); c
 or a ban published while the file runs; a rule changed; the importer cancelling (before anything, after the supplier's
 documents, once the credit is issued, after loading, after arrival) or deleting the file; the details corrected; the
 dates moved; a party's e-mail changed; messages; a company suspended, refused verification or losing a licence; the
-broker's appointment ended.
+broker's appointment ended, also while the file waits for that broker's answer; the importer's consent to customs
+withdrawn before its broker accepts, and a withdrawn file sent in again; the broker preparing the declaration before
+the documents are in (the approval waits for them) and filing with MicroClear's printout; the supplier's invoice
+stating other quantities or fewer lines than the file declares; under advance payment, the transfer in another currency
+or short of what the proforma asks; under D/A, the bank recording a maturity other than the tenor, on paper and as it
+endorses the eBL.
 
 ## 5. Regulatory requirements
 

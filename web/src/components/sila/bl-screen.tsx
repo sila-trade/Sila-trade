@@ -13,7 +13,7 @@ import { tidy } from "@/lib/i18n";
 import { LangToggle } from "@/components/lang-toggle";
 import { Logo } from "@/components/logo";
 import { SignDrawer } from "@/components/sign-drawer";
-import { BlFields, BlPaper, OriginalsHow, useKinds } from "@/components/sila/bill";
+import { BlFields, BlPaper, useKinds } from "@/components/sila/bill";
 import { AgentPicker, partyOk } from "@/components/sila/sailing";
 import type { NewParty } from "@/lib/sila/actions";
 import { useTx } from "@/components/sila/bits";
@@ -23,7 +23,7 @@ import { billOn, docOn, paymentOf } from "@/lib/sila/catalog";
 import { blComplete, suggestKind } from "@/lib/sila/engine";
 import { eblReady, issueBl, onBoardYet, saveBl, sendBlForCheck, startBl, useSila } from "@/lib/sila/store";
 import { blEdits } from "@/lib/sila/actions";
-import type { BlForm, BlKind, Me, Originals, Shipment, State } from "@/lib/sila/types";
+import type { BlForm, BlKind, Me, Shipment, State } from "@/lib/sila/types";
 import { isHome } from "@/lib/sila/home";
 
 /**
@@ -131,8 +131,6 @@ function Editor({ s, st, org, person }: { s: Shipment; st: State; org: string; p
   // the agent at the port of discharge, who issues the delivery order: the line's, or a forwarder abroad's (a forwarder
   // in Kuwait issues its house bill's itself)
   const [agent, setAgent] = useState<string | NewParty | undefined>(undefined);
-  // on paper: how the originals travel, as the shipper instructed (through the banks when they are paid through them)
-  const [originals, setOriginals] = useState<Originals["how"]>(s.payment === "lc" || s.payment === "cad" ? "bank" : "courier");
   const asksAgent = LIVE && s.mode === "sea" && !(bl.house && isHome(st.orgs[org].country)) && !s.agent;
   const actor = { org, person: person.id };
   const set = (p: Partial<BlForm>) => { setF((x) => ({ ...x, ...p })); setSaved(false); };
@@ -173,7 +171,6 @@ function Editor({ s, st, org, person }: { s: Shipment; st: State; org: string; p
                     </label>
                   );
                 })}
-                {kind === "paper" && !amending && <div className="pt-2"><OriginalsHow id="bl-how" value={originals} onChange={setOriginals} /></div>}
                 {asksAgent && <div className="pt-2"><AgentPicker id="bl-agent" mode="sea" value={agent} onChange={setAgent} st={st} title={tx("Your agent at the port of discharge (issues the delivery order)", "وكيلكم في ميناء التفريغ (يصدر إذن التسليم)")} /></div>}
                 {kind === "ebl" && !st.orgs[org].eblTerms && <label className="flex items-start gap-2.5 pt-1 text-[12.5px] text-muted"><input type="checkbox" checked={terms} onChange={(e) => setTerms(e.target.checked)} className="mt-0.5 size-4 accent-sea-500" />{tx("We accept Sila's eBL terms, for this and future bills of lading.", "نقبل شروط صلة للبوليصة الإلكترونية لهذه البوليصة وما يليها.")}</label>}
                 <button disabled={(kind === "ebl" && (!terms || !!eblBlocked)) || !partyOk(agent) || !onBoardYet(bl)} onClick={() => setSign(true)} className={cx(btn.primary, "mt-2 w-full")}>{tx("Sign and issue", "وقّعوا وأصدروا")}</button>
@@ -205,7 +202,7 @@ function Editor({ s, st, org, person }: { s: Shipment; st: State; org: string; p
         title={amending ? tx(`Reissue ${bl.number} as version ${bl.version + 1}`, `إعادة إصدار ${bl.number} (الإصدار ${bl.version + 1})`) : tx(`Issue ${bl.number}: ${kinds[kind].name}`, `إصدار ${bl.number}: ${kinds[kind].name}`)}
         fields={[{ label: tx("Number", "الرقم"), value: bl.number, mono: true }, { label: tx("Shipment", "الشحنة"), value: s.id, mono: true }, { label: tx("Issued as", "نوع الإصدار"), value: kinds[amending ? bl.kind ?? kind : kind].name }, ...(!amending && bl.state !== "approved" ? [{ label: tx("Draft", "المسودة"), value: tx(`Not approved by ${shipper}`, `لم يعتمدها ${shipper}`) }] : []), { label: tx("To", "إلى"), value: L(st.orgs[holder]?.name ?? { en: "", ar: "" }) }, { label: tx("Vessel", "السفينة"), value: `${f.vessel} · ${f.voyage}` }]}
         confirmLabel={amending ? tx("Reissue", "أعيدوا الإصدار") : tx("Issue", "أصدروا")}
-        onSigned={() => issueBl(actor, s.id, amending ? bl.kind ?? kind : kind, terms, asksAgent ? agent : undefined, !amending && kind === "paper" ? originals : undefined)} />
+        onSigned={() => issueBl(actor, s.id, amending ? bl.kind ?? kind : kind, terms, asksAgent ? agent : undefined)} />
     </>
   );
 }

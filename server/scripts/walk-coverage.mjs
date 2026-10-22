@@ -15,7 +15,7 @@ const only = args.filter((a) => !a.startsWith("--"));
 if (!args.includes("--report")) {
   const walks = readdirSync(`${here}test`).filter((f) => /^journeys.*\.test\.ts$/.test(f)).map((f) => `test/${f}`);
   const r = spawnSync("npx", ["vitest", "run", ...walks, "--fileParallelism", "--coverage.enabled", "--coverage.provider=v8", "--coverage.allowExternal",
-    "--coverage.include=**/web/src/lib/sila/**", "--coverage.reporter=json", `--coverage.reportsDirectory=${dir}`], { cwd: here, stdio: "inherit", env: { ...process.env, SILA_WALKS: "full" } });
+    "--coverage.include=**/web/src/lib/sila/**", "--coverage.reporter=json", "--coverage.reportOnFailure", `--coverage.reportsDirectory=${dir}`], { cwd: here, stdio: "inherit", env: { ...process.env, SILA_WALKS: "full" } });
   if (r.status !== 0) console.log("(some walks failed: the report still shows what they reached)");
 }
 

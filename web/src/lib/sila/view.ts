@@ -248,12 +248,19 @@ export const waitsForInvoice = (st: St, s: Shipment, o: string) =>
  *  credit request): it goes nowhere else from the file. */
 const toBankOnly = (st: St, s: Shipment, id: string) => st.docs[id]?.source === "papers" && !s.checklist.some((i) => i.doc === id);
 
+/** Whether `o` has a part on the file now: one of its parties, customs, or an agency its goods concern. */
+const onFile = (st: St, s: Shipment, o: string) =>
+  o === CUSTOMS || [s.broker, s.exporter, s.forwarder, s.agent, s.line, s.bank].includes(o) || (st.orgs[o]?.kind === "agency" && forAgency(st, s, st.orgs[o]));
+
 export function toRelease(st: St, s: Shipment): { doc: string; to: string[] }[] {
   const out: { doc: string; to: string[] }[] = [];
   for (const id of currentDocs(st, s)) {
     const d = st.docs[id];
     if (d.type === "LC" || toBankOnly(st, s, id)) continue;
-    const to = [...new Set([...usersOf(st, s, d.type, id), ...hadEarlier(st, s, id)])].filter((o) => o !== s.importer && !seesDoc(st, s, o, id) && !waitsForInvoice(st, s, o));
+    // (a party that had the earlier version gets the new one while it still has a part on the file: not an agency the
+    // goods left the scope of, nor a forwarder or agent replaced)
+    const had = hadEarlier(st, s, id).filter((o) => onFile(st, s, o));
+    const to = [...new Set([...usersOf(st, s, d.type, id), ...had])].filter((o) => o !== s.importer && !seesDoc(st, s, o, id) && !waitsForInvoice(st, s, o));
     if (to.length) out.push({ doc: id, to });
   }
   return out;

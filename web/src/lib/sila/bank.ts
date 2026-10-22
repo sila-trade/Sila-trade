@@ -416,14 +416,6 @@ export function unpaidInstruction(set: Pick<BankSet, "acts" | "instruction">) {
   const advised = unpaidAdvice(set);
   return advised && set.instruction && set.instruction.at >= advised.at ? set.instruction : undefined;
 }
-/**
- * The bank's charges a collection asks of the importer with the documents, where the seller's instruction puts them
- * on it and it didn't waive them (URC 522 Art. 21): with the amount the bank gave when it presented them, if it did.
- */
-export function chargesAsked(s: Pick<Shipment, "collectionTerms">, set: { amended?: BankSet["amended"] }): Bi | undefined {
-  if (s.collectionTerms?.charges !== "drawee" || set.amended?.waiveCharges) return undefined;
-  return b("The bank's collection charges are yours", "ورسوم التحصيل لدى البنك عليكم");
-}
 /** An amount in the currency the documents ask it in: "USD 45,000". */
 export const inDue = (st: Pick<State, "docs">, set: Pick<BankSet, "docs">, n: number) => { const d = dueFrom(st, set); return `${d?.currency ? `${d.currency} ` : ""}${n.toLocaleString("en-GB", { maximumFractionDigits: 2 })}`; };
 /**

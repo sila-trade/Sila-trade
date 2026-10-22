@@ -29,7 +29,7 @@ import { bankAtWork, bankRole, bankSpace, CUSTOMS, docsOn, inForce, needsDoc, re
 import type { MailKind } from "./mail";
 import { finalOutcome, MODES, SHORTS } from "./types";
 import { originalsOwed, originalsWhat, paperCerts } from "./originals";
-import type { AgencyPath, BankActKind, BankSet, BlForm, Disposal, DdCheck, DdKey, KybGiven, BlKind, ChecklistItem, Doc, DocFile, DocType, Ebl, EblElsewhere, EblStep, Goods, LedgerEvent, Org, KybCheck, KybKey, Line, Measure, Message, Mode, Notice, OtherPlatformParty, Originals, Outcome, Question, PaperFinding, Payment, Person, PostConfig, RegChange, Rule, SanctionMatch, Shipment, State, Verification, Ws, Collection, CollectionInstruction, Short, UnpaidInstruction } from "./types";
+import type { AgencyPath, BankActKind, BankSet, BlForm, Disposal, DdCheck, DdKey, KybGiven, BlKind, ChecklistItem, Doc, DocFile, DocType, Ebl, EblElsewhere, EblStep, Goods, LedgerEvent, Org, KybCheck, KybKey, Line, Measure, Message, Mode, Notice, OtherPlatformParty, Outcome, Question, PaperFinding, Payment, Person, PostConfig, RegChange, Rule, SanctionMatch, Shipment, State, Verification, Ws, Collection, CollectionInstruction, Short, UnpaidInstruction } from "./types";
 
 // Every change Sila makes, as a pure function of the state: `(st, actor, ...args)`. Each checks who may act (policy.ts)
 // and what has to happen first (procedure.ts) before it changes anything, and refuses with the reason when it can't
@@ -637,6 +637,8 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
   if (d.share && s.broker) shareOpened(st, s, a);
   // the broker hasn't accepted yet: the file goes to customs with it, as the importer consented now
   else if (d.share && (d.awaitingBroker || asking)) s.customs.shareOnAccept = true;
+  // (asked with its broker named, and said no)
+  else if (!d.share && (s.broker || d.awaitingBroker || asking)) s.customs.declined = true;
   st.shipments.unshift(s);
   if (asking) askBroker(st, a, s, d.broker!);
   recheck(st, s);
@@ -862,6 +864,8 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   if (it.question || (isClosed(s) && (isOpen(it) || (it.type === "LC" && onBanksSide(s, a.org))))) need(!s.cancelled, "cancelled", "The file was cancelled", "أُلغي الملف");
   else stillOpen(s);
   const open = needNone(submitBlockers(st, s, a, it));
+  // (whether the supplier had answered the order, before this document's own event reads as its acting on the file)
+  const answered = !!orderOf(s);
   // by collection or on open account, the seller's proforma is what the rest waits for
   const dealPending = proformaPending(s);
   // a bank sends into its exchange space while it is open
@@ -1051,7 +1055,7 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   }
   tellBrokerIfReady(st, s);
   // the supplier's first document takes the order on, when it hadn't answered it
-  if (a.org === s.exporter && it.owner === s.exporter && !orderOf(s)) {
+  if (a.org === s.exporter && it.owner === s.exporter && !answered) {
     s.order = { org: a.org, answer: "accepted", at: now(), by: a.person, sent: true };
     addEvent(s, now(), b(`${orgName(st, a.org).en} took on the order with its first document`, `قبلت ${orgName(st, a.org).ar} الطلب بأول مستند أرسلته`), nameOf(st, a));
   }
@@ -1613,7 +1617,7 @@ const contactFor = (org: string, mail: string, kind: "carrier" | "bank" = "carri
   return { id: `p-${org}`, org, name: { en: at, ar: at }, role: kind === "bank" ? b("Trade finance", "تمويل التجارة") : b("Documentation", "المستندات"), admin: true, email: mail.trim(), unnamed: true };
 };
 
-export function issueBl(st: State, a: Actor, shipId: string, kind: BlKind, acceptTerms = false, agent?: string | NewParty, originals?: Originals["how"]) {
+export function issueBl(st: State, a: Actor, shipId: string, kind: BlKind, acceptTerms = false, agent?: string | NewParty) {
   const s = ship(st, shipId);
   const bl = s.bl;
   const it = blItemOf(s);
@@ -1629,10 +1633,10 @@ export function issueBl(st: State, a: Actor, shipId: string, kind: BlKind, accep
   need(onBoardYet(bl), "not_on_board", `The goods go on board on ${fmtDate(bl.onBoard, "en")}: the bill is issued once they are`, `تُشحن البضاعة في ${fmtDate(bl.onBoard, "ar")}: تصدر البوليصة بعد شحنها`);
   // the shipper's approval of the draft: the issuer may issue without it, at its discretion (recorded)
   const open = amending || bl.state === "approved" ? [] : [flag("not_approved", "The shipper hasn't approved the draft yet", "لم يعتمد الشاحن المسودة بعد")];
-  // a sea waybill carries no title: it names the buyer, never the shipper's order
-  need(kind !== "swb" || bl.consignee !== bl.shipper, "swb_to_buyer", "A sea waybill names the buyer as consignee: make the bill out to the importer", "البوليصة غير القابلة للتداول تسمّي المشتري مرسلاً إليه: اجعلها باسم المستورد");
-  need(kind !== "ebl" || (eblReady(st, a.org) && eblReady(st, bl.toOrder ? bl.shipper : bl.consignee)), "not_verified", "An eBL is issued only between companies Sila has verified", "لا تصدر البوليصة الإلكترونية إلا بين شركات وثّقتها صلة");
-  if (kind === "ebl" && acceptTerms) st.orgs[a.org].eblTerms ??= now();
+// only an eBL is issued in Sila: a paper bill or a sea waybill is uploaded as its issuer issued it (startBl)
+  need(kind === "ebl", "upload_only", UPLOAD_ONLY.en, UPLOAD_ONLY.ar);
+  need(eblReady(st, a.org) && eblReady(st, bl.toOrder ? bl.shipper : bl.consignee), "not_verified", "An eBL is issued only between companies Sila has verified", "لا تصدر البوليصة الإلكترونية إلا بين شركات وثّقتها صلة");
+  if (acceptTerms) st.orgs[a.org].eblTerms ??= now();
   const t = now();
   const containers = bl.containers.map((c) => c.no).join(", ") || undefined;
   if (amending) {
@@ -1643,14 +1647,13 @@ export function issueBl(st: State, a: Actor, shipId: string, kind: BlKind, accep
     if (doc.ebl) doc.ebl.steps.push({ at: t, kind: "amended", by: a.org, to: doc.ebl.holder, note: bl.amend?.text, person: a.person });
     bl.version += 1; bl.state = "issued"; bl.amend = undefined;
     s.refs.vessel = bl.vessel || undefined; s.refs.voyage = bl.voyage || undefined; s.refs.container = containers;
-    // the amended dates and count of originals are the file's from now on
+    // the amended dates are the file's from now on
     { const was = s.eta; billDates(s, bl); paymentDates(st, s); agenciesOnArrival(st, s, was); }
-    if (s.originals && bl.originals) s.originals.issued = bl.originals;
     addEvent(s, t, b(`${upperFirst(billOn(s).en)} ${bl.number} amended (version ${bl.version})`, `عُدّلت البوليصة ${bl.number} (الإصدار ${bl.version})`), nameOf(st, a));
     tellParties(st, s, a.org, b(`${upperFirst(billOn(s).en)} amended · ${s.id}`, `عُدّلت ${billOn(s).ar} · ${s.id}`), b(`Version ${bl.version}`, `الإصدار ${bl.version}`), "bill_of_lading");
     return;
   }
-  const type: DocType = kind === "ebl" ? "EBL" : kind === "swb" ? "SWB" : "BL";
+  const type: DocType = "EBL";
   const doc = readDocument(s, type, a.org, a.person, t, { source: "link", issuer: a.org, number: bl.number });
   doc.vessel = bl.vessel; doc.voyage = bl.voyage; doc.container = containers; doc.consignee = bl.consignee;
   // the ports the bill states (Maritime Commercial Law, Art. 176(3)): its copies and checks read them from the record
@@ -1663,20 +1666,16 @@ export function issueBl(st: State, a: Actor, shipId: string, kind: BlKind, accep
   // every bill is issued to its shipper, a straight one too: it passes it on by hand to the consignee it names
   // (Maritime Commercial Law, Art. 177), so the banks hold it on the way when the goods are paid through them
   const holder = bl.shipper;
-  if (kind === "ebl") doc.ebl = { carrier: a.org, form: bl.toOrder ? "to_order" : "straight", state: "active", holder, platform: b("Sila", "صلة"), steps: [{ at: t, kind: "issued", by: a.org, to: holder, person: a.person }] };
+  doc.ebl = { carrier: a.org, form: bl.toOrder ? "to_order" : "straight", state: "active", holder, platform: b("Sila", "صلة"), steps: [{ at: t, kind: "issued", by: a.org, to: holder, person: a.person }] };
   st.docs[doc.id] = doc;
   it.doc = doc.id; it.state = "checked"; it.returnedBy = undefined; delete it.bankReturn;
-  // a sea waybill is not a bill of lading: the file calls it what was issued
-  if (kind === "swb") it.label = { ...DOC.SWB.name };
   if (!s.docs.includes(doc.id)) s.docs.push(doc.id);
   bl.kind = kind; bl.state = "issued"; bl.doc = doc.id;
   s.refs.bl = bl.number; s.refs.vessel = bl.vessel || undefined; s.refs.voyage = bl.voyage || undefined; s.refs.container = containers;
   loadedAt(s, bl.pol.trim() ? { en: bl.pol.trim(), ar: bl.pol.trim() } : undefined, bl.polCode);
   { const was = s.eta; billDates(s, bl); paymentDates(st, s); agenciesOnArrival(st, s, was); }
-  // paper travels as originals, by courier or through the banks, or is surrendered at origin (a telex release); an
-  // eBL or a sea waybill needs none
-  s.originals = kind === "paper" ? { how: originals ?? (s.payment === "cad" || s.payment === "lc" ? "bank" : "courier"), ...(bl.originals ? { issued: bl.originals } : {}) } : undefined;
-  const telex = s.originals?.how === "telex";
+  // an eBL travels on the register: no originals on paper
+  s.originals = undefined;
   // the delivery order is issued at the port of discharge: a forwarder in Kuwait issues it for its house bill; a
   // forwarder abroad, like the line, through the agent it names there (the demo has its own)
   const ownOrder = bl.house && isHome(st.orgs[a.org]?.country);
@@ -1684,20 +1683,13 @@ export function issueBl(st: State, a: Actor, shipId: string, kind: BlKind, accep
   // the agent the bill names takes the delivery order over from the line asked for it until then (as on an upload)
   const toAgent = ownOrder ? a.org : lineAgent;
   if (s.mode === "sea" && toAgent && (!s.agent || (s.agent === s.line && toAgent !== s.line))) moveAgent(st, s, toAgent, s.importer, a.org);
-  addEvent(s, t, kind === "ebl" ? b(`eBL ${bl.number} issued in Sila to ${orgName(st, holder).en}`, `صدرت البوليصة الإلكترونية ${bl.number} في صلة إلى ${orgName(st, holder).ar}`)
-    : kind === "swb" ? b(`Sea waybill ${bl.number} issued in Sila, consigned to ${orgName(st, bl.consignee).en}`, `صدرت البوليصة البحرية غير القابلة للتداول ${bl.number} في صلة باسم ${orgName(st, bl.consignee).ar}`)
-    : s.originals?.how === "telex" ? b(`Paper bill of lading ${bl.number} issued and surrendered at origin (telex release)`, `صدرت بوليصة ورقية ${bl.number} وسُلّمت في بلد الشحن (إفراج برقي)`)
-    : b(`Paper bill of lading ${bl.number} issued; the originals travel ${s.originals?.how === "bank" ? "through the banks" : "by courier"}`, `صدرت بوليصة ورقية ${bl.number}، وتُرسل الأصول ${s.originals?.how === "bank" ? "عبر البنوك" : "بالبريد السريع"}`), nameOf(st, a));
+  addEvent(s, t, b(`eBL ${bl.number} issued in Sila to ${orgName(st, holder).en}`, `صدرت البوليصة الإلكترونية ${bl.number} في صلة إلى ${orgName(st, holder).ar}`), nameOf(st, a));
   goneAhead(st, s, a, "bl:issue", open);
-  // released by telex at origin while a bank needs the originals: on the file for the sale's parties and banks
-  if (telex && (s.payment === "lc" || s.payment === "cad")) goneAhead(st, s, a, "telex", [flag("telex_release", "Released by telex at origin: the bank holds no title once the originals are surrendered there", "أُفرج عنها برقياً في بلد الشحن: لا يحوز البنك سند الملكية بعد تسليم الأصول هناك")], "banks");
-  if (kind === "swb" && (s.payment === "lc" || s.payment === "cad") && bl.consignee === s.importer)
-    goneAhead(st, s, a, "consigned", [flag("consigned_to_buyer", `The sea waybill names ${orgName(st, s.importer).en} as consignee: the goods are delivered to it without the banks`, `تذكر البوليصة البحرية ${orgName(st, s.importer).ar} مرسلاً إليه: تُسلَّم إليه البضاعة دون البنوك`)], "banks");
   recheck(st, s);
   applyCredit(st, s);
   closeRequest(st, s, a.org);
   // the bill goes to the importer first, and to its shipper, who checked the draft
-  const issued = kind === "swb" ? b(`Sea waybill issued · ${s.id}`, `صدرت البوليصة البحرية غير القابلة للتداول · ${s.id}`) : b(`Bill of lading issued · ${s.id}`, `صدرت بوليصة الشحن · ${s.id}`), how = kind === "ebl" ? b(`eBL, held by ${orgName(st, holder).en}`, `إلكترونية، لدى ${orgName(st, holder).ar}`) : kind === "swb" ? b("Sea waybill: no originals needed", "بوليصة بحرية غير قابلة للتداول: لا حاجة إلى أصول") : telex ? b("Paper, surrendered at origin (telex release): no originals to wait for", "ورقية، سُلّمت في بلد الشحن (إفراج برقي): لا أصول بانتظارها") : b("Paper: the originals follow", "ورقية: تتبعها الأصول");
+  const issued = b(`Bill of lading issued · ${s.id}`, `صدرت بوليصة الشحن · ${s.id}`), how = b(`eBL, held by ${orgName(st, holder).en}`, `إلكترونية، لدى ${orgName(st, holder).ar}`);
   tellImporterOf(st, s, a, issued, how, "bill_of_lading");
   if (bl.shipper !== a.org && bl.shipper !== s.importer) notify(st, wsOf(st, bl.shipper), bl.shipper, issued, how, fileHref(wsOf(st, bl.shipper), s.id), { mail: "bill_of_lading" });
   audit(st, a, wsOf(st, a.org), b(`Issued ${type} ${bl.number} for ${s.id}`, `أصدر ${type} ${bl.number} للملف ${s.id}`));
@@ -1726,6 +1718,9 @@ export function transferEbl(st: State, a: Actor, shipId: string, docId: string, 
   need(!!st.orgs[a.org].eblTerms, "no_terms", "Accept Sila's eBL terms first", "اقبلوا شروط صلة للبوليصة الإلكترونية أولاً");
   need(step.kind !== "return" || note.trim(), "no_reason", "Say why the documents are refused", "اذكر سبب رفض المستندات");
   const t = now();
+  // against acceptance, the bank endorsing it to the importer records the draft accepted, with its maturity
+  const accepting = to === s.importer && st.orgs[a.org]?.kind === "bank" && (st.bankSets ?? []).some((x) => x.shipment === s.id && x.to === a.org && nextActs(s, x, st.bankSets).includes("accepted"));
+  if (accepting) acceptedMaturity(st, s, a, t, maturity);
   doc.ebl.steps.push({ at: t, kind: step.kind === "return" ? "returned" : "endorsed", by: a.org, to, person: a.person, ...(ref.trim() ? { ref: ref.trim() } : {}), ...(note.trim() ? { note: note.trim() } : {}) });
   doc.ebl.holder = to;
   // an eBL travels on the register, not by courier: the bank a set went to holds its bill once the eBL reaches it, and
@@ -1747,7 +1742,6 @@ export function transferEbl(st: State, a: Actor, shipId: string, docId: string, 
     if (a.org === s.bank && s.payment === "lc") s.bankSettled = t;
     if (st.orgs[a.org]?.kind === "bank") for (const set of (st.bankSets ?? []).filter((x) => x.shipment === s.id && x.to === a.org && nextActs(s, x, st.bankSets).some((k) => k === "released" || k === "accepted"))) {
       const kind = nextActs(s, set, st.bankSets).includes("accepted") ? "accepted" as const : "released" as const;
-      need(kind !== "accepted" || !!maturity, "no_maturity", "Give the accepted draft's maturity date", "أدخل تاريخ استحقاق الكمبيالة المقبولة");
       set.acts = [...(set.acts ?? []), { kind, ref: ref.trim() || doc.number, at: t, by: a.person, ...(kind === "accepted" ? { maturity } : {}) }];
       addEvent(s, t, kind === "accepted"
         ? b(`${orgName(st, a.org).en}: draft accepted, maturing ${fmtDate(maturity!, "en")}; documents of set ${set.id} released to ${orgName(st, s.importer).en} with the eBL (${ref.trim() || doc.number})`, `${orgName(st, a.org).ar}: قُبلت الكمبيالة وتستحق في ${fmtDate(maturity!, "ar")}؛ أُفرج عن مستندات المجموعة ${set.id} إلى ${orgName(st, s.importer).ar} مع البوليصة الإلكترونية (${ref.trim() || doc.number})`)
@@ -2104,15 +2098,16 @@ export function cancelShipment(st: State, a: Actor, shipId: string, reason: stri
  * The file closes, cancelled, with its reason: its links stop, every party is told, and so are the banks, customs and
  * the agencies it reached. `by`: who asked for it (the importer, when its bank closes it on the credit's cancellation).
  */
-function closeFile(st: State, s: Shipment, a: Actor, why: Bi, by = a.person, told: Bi = why) {
+function closeFile(st: State, s: Shipment, a: Actor, why: Bi, by = a.person, told: Bi = why, gone?: string) {
   s.cancelled = { at: now(), by, reason: why };
   for (const r of st.requests) if (r.shipment === s.id) r.state = "done";
   // a file whose checks named this one (the same invoice on both) is checked again, without it
   for (const o of st.shipments) if (o.id !== s.id && o.checks?.some((c) => c.detail.en.includes(s.id))) recheck(st, o);
   addEvent(s, now(), b(`File cancelled: ${why.en}`, `أُلغي الملف: ${why.ar}`), nameOf(st, a));
-  tellParties(st, s, a.org, b(`Cancelled · ${s.id}`, `أُلغي · ${s.id}`), told, "update");
+  // (a company Sila removed, `gone`, was told already, and has nobody left to tell)
+  tellParties(st, s, [a.org, ...(gone ? [gone] : [])], b(`Cancelled · ${s.id}`, `أُلغي · ${s.id}`), told, "update");
   // (a party on its link with nothing left to send hears it too: its link stops working)
-  for (const o of new Set(partiesOf(s))) if (o !== a.org && doneOnLink(st, s, o)) notify(st, wsOf(st, o), o, b(`Cancelled · ${s.id}`, `أُلغي · ${s.id}`), told, fileHref(wsOf(st, o), s.id), { mail: "update" });
+  for (const o of new Set(partiesOf(s))) if (o !== a.org && o !== gone && doneOnLink(st, s, o)) notify(st, wsOf(st, o), o, b(`Cancelled · ${s.id}`, `أُلغي · ${s.id}`), told, fileHref(wsOf(st, o), s.id), { mail: "update" });
   // and the line asked to issue its bill (or that issued it), which isn't one of its parties
   for (const o of [...new Set([s.line, s.bl?.issuer])].filter((x): x is string => !!x && !!st.orgs[x] && x !== a.org && !partiesOf(s).includes(x)))
     notify(st, wsOf(st, o), o, b(`Cancelled · ${s.id}`, `أُلغي · ${s.id}`), told, fileHref(wsOf(st, o), s.id), { mail: "update" });
@@ -2192,13 +2187,12 @@ export function deleteShipment(st: State, a: Actor, shipId: string) {
   need(!leftFile(st, s), "documents_out", "Documents on this file went to other parties, who keep their record of it: cancel the file instead", "ذهبت مستندات من هذا الملف إلى أطراف أخرى تحتفظ بسجلها: ألغوا الملف بدلاً من حذفه");
   need(canDelete(st, s, a), "title_on_file", "An eBL's title is on the file: it stays with its holder", "على الملف ملكية بوليصة إلكترونية: تبقى مع حاملها");
   const id = s.id;
-  // the companies told (those working in Sila, besides whoever deletes it; a party on a link has nothing left to open)
+  // the companies told (those working in Sila, besides whoever deletes it; a party on a link has nothing left to open);
+  // customs never: a file that reached it is cancelled, never deleted
   const told = [...new Set([...partiesOf(s), s.bank, s.sellerBank].filter((x): x is string => !!x && x !== a.org && !!st.orgs[x] && !byLink(st, x)))];
-  const shared = atCustoms(s);
   const gone = removeFile(st, s);
   const by = orgName(st, a.org);
   for (const o of told) notify(st, wsOf(st, o), o, b(`${id} was deleted`, `حُذف ${id}`), b(`${by.en} deleted the file.`, `حذفت ${by.ar} الملف.`), `/${wsOf(st, o)}/`);
-  if (shared) notify(st, "customs", CUSTOMS, b(`${id} was deleted`, `حُذف ${id}`), b(`${by.en} deleted the file before its declaration.`, `حذفت ${by.ar} الملف قبل بيانه.`), "/customs/", { post: s.post });
   // a later file whose checks named this one is checked again, against the files there still are
   for (const o of st.shipments) if (o.checks?.some((c) => c.detail.en.includes(id))) recheck(st, o);
   audit(st, a, wsOf(st, a.org), b(`Deleted ${id}`, `حذف ${id}`));
@@ -2484,6 +2478,7 @@ export function setShared(st: State, a: Actor, shipId: string, shared: boolean) 
   const s = ship(st, shipId);
   stillOpen(s);
   need(canShare(st, a, s), "not_consented", "Only the importer, or its broker where the appointment consents, sends a file to customs", "لا يرسل الملف إلى الجمارك إلا المستورد، أو مخلّصه إن أجاز التفويض ذلك");
+  if (shared) delete s.customs.declined; else s.customs.declined = true;
   // the consent given as the file opened, to send it as the broker accepts, withdrawn before they do
   if (!shared && s.customs.shareOnAccept && !s.customs.shared) {
     delete s.customs.shareOnAccept;
@@ -2955,6 +2950,16 @@ export function recordBankAct(st: State, a: Actor, shipId: string, setId: string
   need(kind !== "presented" || s.payment !== "cad", "advice_first", `Send the importer your ${requestName(s).en}: it presents the documents to it`, `أرسلوا ${requestName(s).ar} إلى المستورد: فهو تقديم المستندات إليه`);
   bankAct(st, a, s, setId, kind, ref, note, docs, extra);
 }
+/** The accepted draft's maturity, the bank's to record on paper or as it endorses the eBL: given, and on or after the day
+ * it is accepted, the draft being dishonoured only if unpaid at maturity (URC 522, Art. 26(c)(iii)); one other than the
+ * tenor in the seller's instruction gives is flagged. */
+function acceptedMaturity(st: State, s: Shipment, a: Actor, t: string, maturity?: string) {
+  need(maturity, "no_maturity", "Give the accepted draft's maturity date", "أدخل تاريخ استحقاق الكمبيالة المقبولة");
+  need(kwDay(maturity) >= kwDay(t), "maturity_past", "The draft matures on or after the day it is accepted", "تستحق الكمبيالة في يوم قبولها أو بعده");
+  const tenorDue = maturityFrom(st, s, t);
+  if (tenorDue && kwDay(tenorDue) !== kwDay(maturity))
+    goneAhead(st, s, a, "bank:maturity", [flag("maturity_differs", `The tenor in the collection instruction gives ${fmtDate(tenorDue, "en")}`, `يعطي أجل الكمبيالة في تعليمات التحصيل ${fmtDate(tenorDue, "ar")}`)], "banks");
+}
 function bankAct(st: State, a: Actor, s: Shipment, setId: string, kind: BankActKind, ref: string, note = "", docs: string[] = [], extra: { disposal?: Disposal; maturity?: string } = {}) {
   const set = (st.bankSets ?? []).find((x) => x.id === setId && x.shipment === s.id);
   need(set, "no_set", "There is no such document set on the file", "لا توجد هذه المجموعة في الملف");
@@ -2963,9 +2968,6 @@ function bankAct(st: State, a: Actor, s: Shipment, setId: string, kind: BankActK
   need(kind !== "discrepant" || note.trim(), "no_discrepancies", "List the discrepancies", "اذكر أوجه عدم المطابقة");
   // a refusal states what the bank does with the documents (UCP 600, Art. 16 (c)(iii))
   need(kind !== "discrepant" || !!extra.disposal, "no_disposal", "Say what you do with the documents", "اذكروا ما تفعلونه بالمستندات");
-  need(kind !== "accepted" || !!extra.maturity, "no_maturity", "Give the accepted draft's maturity date", "أدخل تاريخ استحقاق الكمبيالة المقبولة");
-  // a draft matures on or after the day it is accepted, and is dishonoured only if unpaid at maturity (URC 522, Art. 26(c)(iii))
-  need(kind !== "accepted" || !extra.maturity || kwDay(extra.maturity) >= kwDay(now()), "maturity_past", "The draft matures on or after the day it is accepted", "تستحق الكمبيالة في يوم قبولها أو بعده");
   const matures = (set.acts ?? []).find((x) => x.kind === "accepted")?.maturity;
   need(kind !== "dishonoured" || !matures || kwDay(now()) >= kwDay(matures), "before_maturity", `The draft matures on ${fmtDate(matures, "en")}: it is dishonoured only if unpaid then`, `تستحق الكمبيالة في ${fmtDate(matures, "ar")}: لا تُعدّ غير مدفوعة إلا إذا لم تُدفع حينها`);
   // with an eBL on the file, the bank releases the documents by endorsing it to the importer, never apart from it
@@ -2978,10 +2980,7 @@ function bankAct(st: State, a: Actor, s: Shipment, setId: string, kind: BankActK
   const by = examineBy(set);
   if ((kind === "complying" || kind === "discrepant") && !set.acts?.length && by && kwDay(t) > kwDay(by))
     goneAhead(st, s, a, "bank:examined", [flag("examined_late", `Examined after ${fmtDate(by, "en")}, the fifth banking day after the originals were received`, `فُحصت بعد ${fmtDate(by, "ar")}، اليوم المصرفي الخامس بعد استلام الأصول`)], "banks");
-  // the maturity is the bank's to record; one that differs from the tenor the seller's instruction gives is flagged
-  const tenorDue = kind === "accepted" ? maturityFrom(st, s, t) : undefined;
-  if (tenorDue && extra.maturity && kwDay(tenorDue) !== kwDay(extra.maturity))
-    goneAhead(st, s, a, "bank:maturity", [flag("maturity_differs", `The tenor in the collection instruction gives ${fmtDate(tenorDue, "en")}`, `يعطي أجل الكمبيالة في تعليمات التحصيل ${fmtDate(tenorDue, "ar")}`)], "banks");
+  if (kind === "accepted") acceptedMaturity(st, s, a, t, extra.maturity);
   // presented again on the seller's new terms: the importer answers afresh
   const again = kind === "presented" && (set.acts ?? []).some((x) => x.kind === "unpaid");
   if (again) delete set.drawee;
@@ -3586,6 +3585,8 @@ export function appointBroker(st: State, a: Actor, broker: string, shareWithCust
   if (m) { Object.assign(m, { state, from: m.state === "active" ? m.from : now(), ...(s0 && m.state === "active" ? {} : { shareWithCustoms }) }); delete m.declined; delete m.until; }
   else st.mandates.push({ id, importer: a.org, broker, state, from: now(), shareWithCustoms });
   if (s0) appointedFor(st, a, s0, broker, id);
+  // the answer this signature gives for the file, where it isn't on its way to customs already
+  if (s0 && !s0.customs.shared) { if (shareWithCustoms) delete s0.customs.declined; else s0.customs.declined = true; }
   audit(st, a, "trade", s0 ? b(`Appointed ${orgName(st, broker).en} as customs broker for ${s0.id}`, `فوّض ${orgName(st, broker).ar} مخلّصاً جمركياً للشحنة ${s0.id}`) : b(`Appointed ${orgName(st, broker).en} as customs broker`, `فوّض ${orgName(st, broker).ar} مخلّصاً جمركياً`));
   // signed for a file that is the broker's already (the broker opened it, or it was given before): its appointment is
   // on it now, and it goes to customs where this signature consents
@@ -3986,8 +3987,8 @@ export function endMandate(st: State, a: Actor, id: string) {
   need(m, "no_appointment", "There is no such appointment", "لا يوجد هذا التفويض");
   need(m.importer === a.org || m.broker === a.org, "not_party", "Only the importer or the broker ends an appointment", "لا ينهي التفويض إلا المستورد أو المخلّص");
   if (m.state === "ended") return;
-  // the shipments waiting for this broker's answer wait for another broker
-  for (const s of st.shipments) if (s.importer === m.importer && s.awaitingBroker === m.broker && s.broker !== m.broker && (m.state === "requested" || s.brokerAskedAt)) { delete s.awaitingBroker; delete s.brokerAskedAt; }
+  // the shipments waiting for this brokerage (to answer, or to register first) wait for another broker
+  for (const s of st.shipments) if (s.importer === m.importer && s.awaitingBroker === m.broker && s.broker !== m.broker) { delete s.awaitingBroker; delete s.brokerAskedAt; }
   m.state = "ended";
   brokerOff(st, m.importer, m.broker);
   audit(st, a, wsOf(st, a.org), b(`Ended mandate ${id}`, `أنهى التفويض ${id}`));
@@ -5737,12 +5738,9 @@ export function removeOrg(st: State, a: Actor, id: string, reason: string) {
   for (const s of st.shipments) {
     if (s.cancelled || !(partiesOf(s).includes(id) || s.line === id || s.awaitingBroker === id)) continue;
     if (s.awaitingBroker === id) { delete s.awaitingBroker; delete s.brokerAskedAt; }
-    if (s.importer === id) {
-      s.cancelled = { at, by: a.person, reason: note };
-      for (const r of st.requests) if (r.shipment === s.id) r.state = "done";
-      addEvent(s, at, b(`File cancelled: ${o.short.en} was removed from Sila`, `أُلغي الملف: أُزيلت ${o.short.ar} من صلة`), nameOf(st, a));
-      tellParties(st, s, id, b(`Cancelled · ${s.id}`, `أُلغي · ${s.id}`), b(`${o.short.en} was removed from Sila.`, `أُزيلت ${o.short.ar} من صلة.`), "update");
-    } else {
+    // the importer's files close as any cancelled file does: every party, bank, customs and agency on them is told
+    if (s.importer === id) closeFile(st, s, a, b(`${o.short.en} was removed from Sila`, `أُزيلت ${o.short.ar} من صلة`), a.person, undefined, id);
+    else {
       // what it was still to send goes back to whoever named it, who names another in its place: a forwarder's or a
       // line's to the party that books the carriage, an agent's to the importer; a broker comes off the file as when its
       // appointment ends (the supplier's stay its own until the importer names another)

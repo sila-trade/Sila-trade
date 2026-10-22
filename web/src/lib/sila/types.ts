@@ -559,6 +559,9 @@ export type CustomsSide = {
   agencies?: string[];
   /** The importer consented when it opened the file, before its broker accepted: shared once the broker does. */
   shareOnAccept?: boolean;
+  /** The importer said no: as it opened the file with its broker named, or since. An appointment it signs for the file
+   * asks again, unticked. */
+  declined?: boolean;
   reviewed?: { by: string; at: string };
   questions: Question[];
   notes: { by: string; at: string; text: Bi }[];

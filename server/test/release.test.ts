@@ -202,3 +202,30 @@ describe("the shipping agent's delivery order", () => {
     expect(toRelease(st, file()).find((r) => r.doc === order)?.to ?? []).not.toContain("mirqab");
   });
 });
+
+describe("the importer's answer on sending the file to customs before arrival", () => {
+  const NEW = { mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "FOB Ningbo", codes: ["940330100000"], payment: "open", broker: "mirqab" } as const;
+  const open = (share: boolean) => COMMANDS.createShipment(st, imp, { ...NEW, share } as never) as string;
+  const customs = (id: string) => st.shipments.find((s) => s.id === id)!.customs;
+  it("a no, at opening or since, is kept on the file, and a signature for the file's appointment gives its own", () => {
+    // asked as it opened the file with its broker named: no
+    const no = open(false);
+    expect(customs(no).declined).toBe(true);
+    // yes, to send as the broker accepts; then no, before the broker does: the broker's acceptance sends nothing
+    const later = open(true);
+    expect(customs(later)).toMatchObject({ shareOnAccept: true });
+    expect(customs(later).declined).toBeUndefined();
+    COMMANDS.setShared(st, imp, later, false);
+    expect(customs(later)).toMatchObject({ declined: true });
+    expect(customs(later).shareOnAccept).toBeUndefined();
+    COMMANDS.acceptShipment(st, broker, later);
+    expect(customs(later).shared).toBe(false);
+    // the appointment for the file, signed consenting after all: the file goes as the importer now says
+    COMMANDS.appointBroker(st, imp, "mirqab", true, later);
+    expect(customs(later)).toMatchObject({ shared: true });
+    expect(customs(later).declined).toBeUndefined();
+    // and sent, then withdrawn: a no again
+    COMMANDS.setShared(st, imp, later, false);
+    expect(customs(later)).toMatchObject({ shared: false, declined: true });
+  });
+});

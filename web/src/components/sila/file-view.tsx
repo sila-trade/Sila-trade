@@ -500,7 +500,8 @@ function BrokerModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => v
   const [pick, setPick] = useState<Pick | null>(() => s.awaitingBroker && known.has(s.awaitingBroker)
     ? { how: toSign.includes(s.awaitingBroker) ? "sign" : "wait", id: s.awaitingBroker }
     : appointed[0] ? { how: "give", id: appointed[0] } : null);
-  const [share, setShare] = useState(true);
+  // (the importer's answer on this file, where it gave one: ticked unless it said no)
+  const [share, setShare] = useState(!s.customs.declined);
   const [sign, setSign] = useState(false);
   const [invite, setInvite] = useState({ name: "", email: "" });
   const [invited_, setInvited] = useState("");

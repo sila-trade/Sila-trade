@@ -50,6 +50,31 @@ describe("deleting a file, in the rules", () => {
     expect(st.audit.some((x) => x.what.en === `Deleted ${id}` && x.org === "gulf")).toBe(true);
   });
 
+  it("a later file whose check named it is checked again without it: an invoice number no longer used twice", () => {
+    const id = "SF-26-0412";
+    const later = COMMANDS.createShipment(st, imp, { mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "FOB Ningbo", codes: ["940330100000"], share: false, payment: "open" } as never) as string;
+    const inv = { number: "NB-INV-26-0091", currency: "USD" };
+    COMMANDS.submitDocument(st, supplier, id, item(st, id, "INV").key, pdf("a"), "link", undefined, inv);
+    COMMANDS.submitDocument(st, supplier, later, item(st, later, "INV").key, pdf("b"), "link", undefined, inv);
+    const dup = () => file(st, later).checks.find((c) => c.key === "duplicate");
+    expect(dup()).toMatchObject({ state: "fail" });
+    expect(dup()!.detail.en).toContain(id);
+    COMMANDS.deleteShipment(st, imp, id);
+    expect(dup()?.state ?? "pass").toBe("pass");
+  });
+
+  it("so is one whose check named a file since cancelled: a cancelled file's numbers count no more", () => {
+    const id = "SF-26-0412";
+    const later = COMMANDS.createShipment(st, imp, { mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "FOB Ningbo", codes: ["940330100000"], share: false, payment: "open" } as never) as string;
+    const inv = { number: "NB-INV-26-0091", currency: "USD" };
+    COMMANDS.submitDocument(st, supplier, id, item(st, id, "INV").key, pdf("a"), "link", undefined, inv);
+    COMMANDS.submitDocument(st, supplier, later, item(st, later, "INV").key, pdf("b"), "link", undefined, inv);
+    const dup = () => file(st, later).checks.find((c) => c.key === "duplicate");
+    expect(dup()).toMatchObject({ state: "fail" });
+    COMMANDS.cancelShipment(st, imp, id, "The order was cancelled");
+    expect(dup()?.state ?? "pass").toBe("pass");
+  });
+
   it("leaves its companies on each other's accounts: the importer's supplier and broker stay in its lists", () => {
     const id = "SF-26-0412", s = file(st, id);
     const on = [s.importer, s.exporter, s.broker].filter((x): x is string => !!x);
