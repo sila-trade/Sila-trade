@@ -200,7 +200,8 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, onBroker, re
   const waitsOnBroker = brokerTurn(me.st, s, it);
   const mine = it.owner === me.org.id && !waitsOnBroker;
   // a party that won't use its link: the importer or its broker adds its document as received outside Sila
-  const forThem = !readOnly && !mine && isOpen(it) && !!onSubmit && addsFor(me.st, s, me.actor, it);
+  // (never one that is with the importer, not sent on to this party yet: it is the importer's and its sender's)
+  const forThem = !readOnly && !mine && isOpen(it) && !it.held && !!onSubmit && addsFor(me.st, s, me.actor, it);
   // asked for by customs or an agency, with the importer's side to decide: ask whoever issues it, or answer it yourselves
   const passable = !readOnly && canPassOn(s, me.actor, it);
   // the broker's appointment is signed in Sila, never uploaded: where it stands, and the importer's step on it
@@ -278,7 +279,8 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, onBroker, re
         </div>
         <div className="flex shrink-0 items-center gap-1">
           {correcting ? <span className="px-1 text-[12px] text-muted">{L(askedAgain(it.type))}</span>
-            : !waitsOnBroker && <ItemBadge it={it} arrives={readOnly ? s.eta : undefined} quiet />}
+            // (one being corrected before it was sent on: the line under its name says so, no problem badge for this party)
+            : !waitsOnBroker && !(it.held && it.state === "needs_correction") && <ItemBadge it={it} arrives={readOnly ? s.eta : undefined} quiet />}
           {doc && <button onClick={() => onView(doc.id)} className={cx(btn.ghost, "px-2 py-1.5")} aria-label={tx("View", "عرض")}><Eye className="size-4" /><span className="hidden sm:inline">{tx("View", "عرض")}</span></button>}
           {!readOnly && (me.ws === "broker" || me.org.id === s.importer) && onReturn && doc && it.state === "checked" && !it.fromPapers && it.type !== "MANDATE" && it.owner !== me.org.id && (
             <button onClick={() => onReturn(it.key)} className={cx(btn.ghost, "px-2 py-1.5")} title={amendable(me, it) ? tx("Ask for an amendment", "اطلبوا تعديلاً") : tx("Return for correction", "إعادة للتصحيح")} aria-label={amendable(me, it) ? tx("Ask for an amendment", "اطلبوا تعديلاً") : tx("Return for correction", "إعادة للتصحيح")}><RotateCcw className="size-4" /></button>
