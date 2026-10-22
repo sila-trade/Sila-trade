@@ -233,13 +233,26 @@ export function RequiredNote({ why }: { why?: Bi }) {
 function Check({ k }: { k: string }) {
   const tx = useTx(), missing = useContext(Missing), doubt = useContext(Doubt), law = useContext(Law);
   if (missing.includes(k)) return <RequiredNote why={law.find((f) => f.key === k)?.why} />;
-  return doubt.includes(k) ? <p className="mt-1 text-[12px] text-warn">{tx("Read with low confidence: check it against the document.", "قُرئ بثقة منخفضة: راجعوه مقابل المستند.")}</p> : null;
+  // (each mark names its field: the form keeps a value read with low confidence only where its mark shows, autofill.tsx)
+  return doubt.includes(k) ? <p data-doubt={k} className="mt-1 text-[12px] text-warn">{tx("Read with low confidence: check it against the document.", "قُرئ بثقة منخفضة: راجعوه مقابل المستند.")}</p> : null;
 }
 
 export function EntryFields({ type, value, onChange, s, st, doubt = [], filled = [], law = [], by }: { type: DocType; value: Entered; onChange: (e: Entered) => void; s?: Shipment; st: Pick<State, "orgs">; doubt?: string[]; filled?: string[]; law?: LawField[]; by?: string }) {
   return <Doubt.Provider value={doubt}><Filled.Provider value={filled}><Law.Provider value={law}><Missing.Provider value={[...entryMissing(type, value, fileCodes(s)), ...lawMissing(value, law)]}>
     <Fields type={type} value={value} onChange={onChange} s={s} st={st} doubt={doubt} filled={filled} by={by} />
   </Missing.Provider></Law.Provider></Filled.Provider></Doubt.Provider>;
+}
+
+/** A form without the fields named (`lines.<i>.<field>` and `covers.<field>` too): what the reader read there is dropped. */
+export function withoutFields(e: Entered, keys: string[]): Entered {
+  const out = JSON.parse(JSON.stringify(e)) as Record<string, unknown> & Entered;
+  for (const k of keys) {
+    const [a, b, c] = k.split(".");
+    if (a === "lines" && c && out.lines?.[Number(b)]) delete (out.lines[Number(b)] as Record<string, unknown>)[c];
+    else if (a === "covers" && b && out.covers) delete (out.covers as Record<string, unknown>)[b];
+    else if (!b) delete out[a];
+  }
+  return out;
 }
 
 /** The fields that differ between two versions of a form (a goods line's as `lines.<i>.<field>`): what the sender changed. */
@@ -363,10 +376,10 @@ function Fields({ type, value, onChange, s, st, doubt, filled, by }: { type: Doc
               <option value="arab">{tx("Arab (GAFTA) certificate of origin", "شهادة منشأ عربية")}</option>
             </select></div>
           <div><label htmlFor="e-issuedIn" className={label}>{tx("Issued in", "صدرت في")}</label>
-            <select id="e-issuedIn" value={value.issuedIn ?? ""} onChange={(e) => set({ issuedIn: e.target.value })} className={field}>
+            <select id="e-issuedIn" value={value.issuedIn ?? ""} onChange={(e) => set({ issuedIn: e.target.value })} className={cx(field, d("issuedIn"))}>
               <option value="">—</option>
               {countriesBy((n) => tx(n.en, n.ar)).map(([code, n]) => <option key={code} value={code}>{tx(n.en, n.ar)}</option>)}
-            </select></div>
+            </select><Check k="issuedIn" /></div>
           {text("issuingBody", tx("Issued by (the chamber)", "الجهة المصدرة (الغرفة)"))}
           {/* a duty-free origin: the producer the certificate names (the supplier, when it made the goods) */}
           {s && (value.form === "gcc" || value.form === "arab") && <label className="flex items-center gap-2 self-end pb-2 text-[13px] sm:col-span-2"><input type="checkbox" checked={value.producer === s.exporter} onChange={(e) => set({ producer: e.target.checked ? s.exporter : undefined, ...(e.target.checked ? { producerName: "" } : {}) })} />{tx(`It names ${st.orgs[s.exporter]?.name.en ?? "the supplier"} as the producer`, `تذكر ${st.orgs[s.exporter]?.name.ar ?? "المورد"} منتِجاً`)}</label>}
@@ -457,27 +470,27 @@ function Fields({ type, value, onChange, s, st, doubt, filled, by }: { type: Doc
         <div>
           <div className="mb-2 text-[13px] font-semibold">{tx("What it covers", "ما تشمله")}</div>
           <div className="grid gap-3 sm:grid-cols-3">
-            <div><label htmlFor="c-packages" className={label}>{tx("Packages", "الطرود")}</label><input id="c-packages" type="number" min={0} value={covers.packages ?? ""} onChange={(e) => setCovers({ packages: e.target.value === "" ? undefined : Number(e.target.value) })} className={cx(field, "ltr")} /></div>
-            <div><label htmlFor="c-net" className={label}>{tx("Net weight, kg", "الوزن الصافي، كغ")}</label><input id="c-net" type="number" min={0} step="any" value={covers.netKg ?? ""} onChange={(e) => setCovers({ netKg: e.target.value === "" ? undefined : Number(e.target.value) })} className={cx(field, "ltr")} /></div>
-            <div><label htmlFor="c-batches" className={label}>{tx("Batches", "التشغيلات")}</label><input id="c-batches" value={(covers.batches ?? []).join(", ")} onChange={(e) => setCovers({ batches: e.target.value.split(/[,;]+/).map((x) => x.trim()).filter(Boolean) })} placeholder="B-2401, B-2402" className={cx(field, "ltr")} />
+            <div><label htmlFor="c-packages" className={label}>{tx("Packages", "الطرود")}</label><input id="c-packages" type="number" min={0} value={covers.packages ?? ""} onChange={(e) => setCovers({ packages: e.target.value === "" ? undefined : Number(e.target.value) })} className={cx(field, "ltr", d("covers.packages"))} /><Check k="covers.packages" /></div>
+            <div><label htmlFor="c-net" className={label}>{tx("Net weight, kg", "الوزن الصافي، كغ")}</label><input id="c-net" type="number" min={0} step="any" value={covers.netKg ?? ""} onChange={(e) => setCovers({ netKg: e.target.value === "" ? undefined : Number(e.target.value) })} className={cx(field, "ltr", d("covers.netKg"))} /><Check k="covers.netKg" /></div>
+            <div><label htmlFor="c-batches" className={label}>{tx("Batches", "التشغيلات")}</label><input id="c-batches" value={(covers.batches ?? []).join(", ")} onChange={(e) => setCovers({ batches: e.target.value.split(/[,;]+/).map((x) => x.trim()).filter(Boolean) })} placeholder="B-2401, B-2402" className={cx(field, "ltr", d("covers.batches"))} /><Check k="covers.batches" />
               {type === "HEALTH" && !covers.batches?.length && <p className="mt-1 text-[12px] text-muted">{tx("Good to add: the batches let the Public Authority for Food and Nutrition match the certificate to the packing list.", "يُستحسن إضافتها: تتيح التشغيلات للهيئة العامة للغذاء والتغذية مطابقة الشهادة بقائمة التعبئة.")}</p>}</div>
           </div>
         </div>
       )}
       {/* a certificate of analysis reports on batches: the ones it names, as the packing list names them */}
       {type === "COA" && (
-        <div><label htmlFor="c-batches" className={label}>{tx("Batches it covers", "التشغيلات التي تشملها")}</label><input id="c-batches" value={(covers.batches ?? []).join(", ")} onChange={(e) => setCovers({ batches: e.target.value.split(/[,;]+/).map((x) => x.trim()).filter(Boolean) })} placeholder="B-2401, B-2402" className={cx(field, "ltr")} /></div>
+        <div><label htmlFor="c-batches" className={label}>{tx("Batches it covers", "التشغيلات التي تشملها")}</label><input id="c-batches" value={(covers.batches ?? []).join(", ")} onChange={(e) => setCovers({ batches: e.target.value.split(/[,;]+/).map((x) => x.trim()).filter(Boolean) })} placeholder="B-2401, B-2402" className={cx(field, "ltr", d("covers.batches"))} /><Check k="covers.batches" /></div>
       )}
       {type === "DOCONF" && (
-        <div><label htmlFor="c-models" className={label}>{tx("Models it covers", "الطرازات التي يشملها")}</label><input id="c-models" value={(covers.models ?? []).join(", ")} onChange={(e) => setCovers({ models: e.target.value.split(/[,;]+/).map((x) => x.trim()).filter(Boolean) })} className={cx(field, "ltr")} /></div>
+        <div><label htmlFor="c-models" className={label}>{tx("Models it covers", "الطرازات التي يشملها")}</label><input id="c-models" value={(covers.models ?? []).join(", ")} onChange={(e) => setCovers({ models: e.target.value.split(/[,;]+/).map((x) => x.trim()).filter(Boolean) })} className={cx(field, "ltr", d("covers.models"))} /><Check k="covers.models" /></div>
       )}
       {type === "GTEC" && (
-        <div><label htmlFor="c-models" className={label}>{tx("Models it lists", "الطرازات الواردة فيها")}</label><input id="c-models" value={(covers.models ?? []).join(", ")} onChange={(e) => setCovers({ models: e.target.value.split(/[,;]+/).map((x) => x.trim()).filter(Boolean) })} className={cx(field, "ltr")} /></div>
+        <div><label htmlFor="c-models" className={label}>{tx("Models it lists", "الطرازات الواردة فيها")}</label><input id="c-models" value={(covers.models ?? []).join(", ")} onChange={(e) => setCovers({ models: e.target.value.split(/[,;]+/).map((x) => x.trim()).filter(Boolean) })} className={cx(field, "ltr", d("covers.models"))} /><Check k="covers.models" /></div>
       )}
       {type === "KTIR" && (
         <div className="grid gap-3 sm:grid-cols-2">
-          <div><label htmlFor="c-models" className={label}>{tx("Models it covers", "الطرازات التي يشملها")}</label><input id="c-models" value={(covers.models ?? []).join(", ")} onChange={(e) => setCovers({ models: e.target.value.split(/[,;]+/).map((x) => x.trim()).filter(Boolean) })} className={cx(field, "ltr")} /></div>
-          <div><label htmlFor="c-qty" className={label}>{tx("Quantity it covers", "الكمية التي يشملها")}</label><input id="c-qty" type="number" min={0} value={covers.qty ?? ""} onChange={(e) => setCovers({ qty: e.target.value === "" ? undefined : Number(e.target.value) })} className={cx(field, "ltr")} /></div>
+          <div><label htmlFor="c-models" className={label}>{tx("Models it covers", "الطرازات التي يشملها")}</label><input id="c-models" value={(covers.models ?? []).join(", ")} onChange={(e) => setCovers({ models: e.target.value.split(/[,;]+/).map((x) => x.trim()).filter(Boolean) })} className={cx(field, "ltr", d("covers.models"))} /><Check k="covers.models" /></div>
+          <div><label htmlFor="c-qty" className={label}>{tx("Quantity it covers", "الكمية التي يشملها")}</label><input id="c-qty" type="number" min={0} value={covers.qty ?? ""} onChange={(e) => setCovers({ qty: e.target.value === "" ? undefined : Number(e.target.value) })} className={cx(field, "ltr", d("covers.qty"))} /><Check k="covers.qty" /></div>
         </div>
       )}
       {k && <LinesEditor kind={k} type={type} lines={value.lines ?? []} onChange={(lines) => set({ lines })} origin={s?.origin.country ?? "CN"} currency={value.currency ?? s?.currency ?? "USD"}

@@ -7,7 +7,7 @@ import { CARRIAGE } from "@/lib/sila/gov";
 import type { DocType, Shipment, State } from "@/lib/sila/types";
 import { btn, cx } from "../ui";
 import { useTx } from "./bits";
-import { changedFields, EntryFields, type LawField } from "./entry";
+import { changedFields, EntryFields, withoutFields, type LawField } from "./entry";
 import { TRANSPORT_ITEMS } from "@/lib/sila/catalog";
 
 // Autofill, the same on every form a sender states an uploaded document on: Sila reads the file as it uploads, and
@@ -52,6 +52,11 @@ export function useAutofill() {
       set(placed); setDoubt(read.doubt); setFilled(changedFields(entered, placed));
       setStated(r.mode === "prefill" && r.entered ? Object.values(r.entered).filter((v) => v !== undefined && v !== "" && !(Array.isArray(v) && !v.length)).length : 0); setFill("done");
     },
+    /** read with low confidence where the form shows no mark: never kept, the sender being the only one to confirm it */
+    drop(keys: string[]) {
+      setFilled((x) => x.filter((k) => !keys.includes(k)));
+      setDoubt((x) => x.filter((k) => !keys.includes(k)));
+    },
     /** the sender changed the form: what they changed is theirs now, no longer tinted or marked */
     edit(prev: Entered, next: Entered) {
       const changed = changedFields(prev, next);
@@ -72,6 +77,17 @@ export function AutofillForm({ a, type, value, onChange, s, st, parties, title, 
   by?: string;
 }) {
   const tx = useTx();
+  // a value read with low confidence is kept only where the form shows its mark for the sender to confirm; one the form
+  // has no field for (a name, say) is dropped, never kept unseen (research/21_AI_SCOPE.md)
+  const form = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!form.current || !a.doubt.length) return;
+    const marked = new Set([...form.current.querySelectorAll("[data-doubt]")].map((e) => e.getAttribute("data-doubt")));
+    const unseen = a.doubt.filter((k) => !marked.has(k));
+    if (!unseen.length) return;
+    onChange(withoutFields(value, unseen));
+    a.drop(unseen);
+  }, [a, onChange, value]);
   const n = a.filled.length, m = a.doubt.length;
   // (and the bank a bill is consigned to the order of, which the form's consignee list names too)
   const named = s?.bank && !parties.some((p) => p.id === s.bank) ? [...parties, { id: s.bank, name: st.orgs[s.bank]?.name.en ?? "" }] : parties;
@@ -104,7 +120,7 @@ export function AutofillForm({ a, type, value, onChange, s, st, parties, title, 
               : <iframe src={a.view.url} title={a.view.name} className="h-[60vh] w-full rounded-lg border border-line lg:h-[70vh]" />}
           </div>
         )}
-        <div className="min-w-0">
+        <div ref={form} className="min-w-0">
           <EntryFields type={type} value={value} onChange={(e) => { a.edit(value, e); onChange(e); }} s={s} st={st} doubt={a.doubt} filled={a.filled} law={law} by={by} />
         </div>
       </div>
