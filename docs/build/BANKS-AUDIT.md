@@ -47,8 +47,9 @@ bank holds it. Now:
 
 On the way, a second defect: the bank the documents went to could endorse the eBL to the importer whenever the importer
 was next on the payment's path, so it could release refused documents it held, never honoured. Endorsing the eBL to the
-importer is the release of the documents: Sila offers it, and accepts it, only once the bank may release them (honoured
-under the credit; presented for payment or acceptance under a collection), as for a release recorded on paper.
+importer is the release of the documents: under a credit, Sila no longer offers it or accepts it while the bank holds
+documents it refused and hasn't honoured since (it returns them, or honours them first); under a collection it acted on,
+only as its acts allow (paid or accepted). A bank that records its acts through the eBL alone keeps doing so.
 
 ## Checked and right
 

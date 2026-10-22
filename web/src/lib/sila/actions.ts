@@ -1722,8 +1722,8 @@ export function transferEbl(st: State, a: Actor, shipId: string, docId: string, 
   need(!(s.bl?.amend && s.bl.doc === doc.id), "amendment_open", "An amendment is asked: the eBL passes on once its issuer has reissued it", "طُلب تعديل البوليصة: تنتقل بعد أن يعيد مُصدِرها إصدارها");
   const step = titleNextNow(st, s, doc.ebl, doc.consignee).find((x) => x.to === to);
   // (the importer, from the bank the documents went to, only as it releases them: refused, they are returned)
-  need(step || !(to === s.importer && a.org === s.bank), "not_released", `Endorsing it to ${orgName(st, s.importer).en} releases the documents: only once they are honoured under the credit, or paid or accepted under the collection`,
-    `تظهيرها إلى ${orgName(st, s.importer).ar} إفراج عن المستندات: لا يكون إلا بعد الوفاء بها بموجب الاعتماد، أو سدادها أو قبولها في التحصيل`);
+  need(step || !(to === s.importer && a.org === s.bank), "not_released", `Endorsing it to ${orgName(st, s.importer).en} releases the documents: not while you hold them refused; return them, or honour them first`,
+    `تظهيرها إلى ${orgName(st, s.importer).ar} إفراج عن المستندات: لا يكون وهي لديكم مرفوضة؛ أعيدوها، أو أوفوا بها أولاً`);
   need(step, "not_next", "That company can't take this eBL now: title follows the bill's form and how the goods are paid for", "لا يمكن لهذه الشركة أن تتسلم البوليصة الآن: تنتقل الملكية وفق شكل البوليصة وطريقة الدفع");
   if (acceptTerms) st.orgs[a.org].eblTerms ??= now();
   need(eblReady(st, a.org) && eblReady(st, to), "not_verified", "An eBL passes only between companies Sila has verified", "لا تنتقل البوليصة الإلكترونية إلا بين شركات وثّقتها صلة");

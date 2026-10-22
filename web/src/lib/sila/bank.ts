@@ -611,12 +611,15 @@ export function setFooter(s: Pick<Shipment, "payment" | "billKind" | "originals"
 }
 
 /**
- * The bank the documents went to may release them to the importer now: a set presented to it that it may release
- * (honoured under the credit; presented for payment or acceptance under the collection). Never documents it refused and
- * holds, nor before a set is presented to it (UCP 600 Art. 16; URC 522 Art. 7, 26).
+ * The bank the documents went to may release them to the importer now, as it decides: never documents it refused under
+ * a credit and hasn't honoured since (it returns them, UCP 600 Art. 16), nor, under a collection it acted on, other
+ * than as its acts allow (paid or accepted, URC 522 Art. 7, 26).
  */
-export const mayRelease = (st: Pick<State, "bankSets">, s: Shipment, bank: string) =>
-  (st.bankSets ?? []).some((x) => x.shipment === s.id && x.to === bank && nextActs(s, x, st.bankSets).some((k) => k === "released" || k === "accepted"));
+export function mayRelease(st: Pick<State, "bankSets">, s: Shipment, bank: string) {
+  const sets = (st.bankSets ?? []).filter((x) => x.shipment === s.id && x.to === bank && !x.replacedBy && !x.declined);
+  if (s.payment === "lc") return !sets.some((x) => { const k = (x.acts ?? []).map((a) => a.kind); return k.lastIndexOf("discrepant") > k.lastIndexOf("complying"); });
+  return sets.every((x) => !(x.acts ?? []).length || nextActs(s, x, st.bankSets).some((k) => k === "released" || k === "accepted"));
+}
 
 /**
  * Where an eBL can go next, as the banks stand: its path (titleNext), with the importer taken off while the bank the
