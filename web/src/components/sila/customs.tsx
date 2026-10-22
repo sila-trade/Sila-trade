@@ -8,7 +8,7 @@ import { fmtDate, fmtNum, kwDay } from "@/lib/format";
 import { POSTS } from "@/lib/sila/catalog";
 import { docOf, exportGaps, goodsLines, isDeclared, land, landIn, originClaim, progress, stage } from "@/lib/sila/engine";
 import { forAgency, outcomeName, pathName, regimeOf } from "@/lib/sila/agency";
-import type { Bi } from "@/lib/i18n";
+import { type Bi, lowerFirst } from "@/lib/i18n";
 import { clock } from "@/lib/sila/env";
 import type { Me } from "@/lib/sila/me";
 import { askDocuments, askQuestion } from "@/lib/sila/store";
@@ -91,7 +91,7 @@ export function agencyNotes(st: State, s: Shipment): Bi[] {
       : side?.checked ? { en: "documents checked", ar: "دقّقت المستندات" } : { en: "documents not checked yet", ar: "لم تُدقّق المستندات بعد" };
     const first = (x: string) => x.split(/[;:]/)[0];
     const name = govName(o);
-    return { en: `${name.en}: ${first(what.en).charAt(0).toLowerCase()}${first(what.en).slice(1)}`, ar: `${name.ar}: ${first(what.ar)}` };
+    return { en: `${name.en}: ${lowerFirst(first(what.en))}`, ar: `${name.ar}: ${first(what.ar)}` };
   });
 }
 

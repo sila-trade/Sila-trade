@@ -1660,7 +1660,9 @@ function moveOnce(): boolean {
       doing(org, due?.held.length ? "presents its documents as they are" : "presents its documents to the bank", () => COMMANDS.presentAsTheyAre(st, actor(org), id)); return true;
     }
     // a credit's documents refused and not waived: the seller sends a corrected commercial invoice, presented again
-    if (p?.tone === "fix" && org === file().exporter && (pace === "not-waived" || pace === "set-presented" || pace === "refused-returning" || pace === "refused-instructions") && /discrepanc|refused the documents|returned the documents/.test(p.title) && p.primary?.kind === "link") { once.add("inv-corrected"); submit(file().checklist.find((i) => i.type === "INV")!.key, org); return true; }
+    if (p?.tone === "fix" && org === file().exporter && (pace === "not-waived" || pace === "set-presented" || pace === "refused-returning" || pace === "refused-instructions") && /discrepanc|refused the documents|returned the documents/.test(p.title) && p.primary?.kind === "link"
+      // (refused with notice of return: the seller corrects them once they are back)
+      && !(pace === "refused-returning" && !/returned the documents/.test(p.title))) { once.add("inv-corrected"); submit(file().checklist.find((i) => i.type === "INV")!.key, org); return true; }
     // a question from customs: answered in words, in the file
     if (p?.tone === "do" && p.primary?.kind === "link" && p.primary.href.endsWith("#questions")) {
       const q = file().customs.questions.find((x) => x.state === "open")!, again = !!q.answer || !!q.thread?.length;
@@ -1693,7 +1695,7 @@ function moveOnce(): boolean {
     if (lacking) { told(set.to, "records the originals received"); taking(set.to, "records the originals received without the invoice, and advises the seller", () => COMMANDS.receiveOriginals(st, actor(set.to!), id, set.id, `QB-IN-${step}`, [{ doc: lacking, how: "missing" }])); return true; }
     doing(set.to, "records the originals received", () => COMMANDS.receiveOriginals(st, actor(set.to!), id, set.id, `QB-IN-${step}`)); return true;
   }
-  if (set?.to && set.short?.sent && !set.short.in && /advised of received/.test(planOf(set.to)?.title ?? "")) { doing(set.to, "records the documents it advised of received", () => COMMANDS.receiveOriginals(st, actor(set.to!), id, set.id, `QB-IN2-${step}`)); return true; }
+  if (set?.to && set.short?.sent && !set.short.in && /missing documents received/.test(planOf(set.to)?.title ?? "")) { doing(set.to, "records the documents it advised of received", () => COMMANDS.receiveOriginals(st, actor(set.to!), id, set.id, `QB-IN2-${step}`)); return true; }
   if (set && s.bank) {
     // the bank's advice to the importer, its own document: under a collection, sending it presents the documents (again,
     // on the seller's new terms); under a credit, it follows the documents taken up as complying

@@ -1,0 +1,94 @@
+# What the tests reach in the rules core (22 Oct)
+
+Step 2.6 of the coverage plan: every line and branch of the rules core (`web/src/lib/sila/`) that no walk reaches,
+shown either walked or out of reach. This is where it stands after the release of 22 October. What is left is listed
+below, with the turn that would walk it.
+
+## How it is measured
+
+- **The walks:** `node server/scripts/walk-coverage.mjs` runs every walk in full (every step's screens checked) with v8
+  coverage on the rules core, then lists by file the functions never called, the steps (`title:` lines of `plan.ts`)
+  never shown, and the lines and branches never reached, by function. The run of 22 October: 19 files, 4,067 tests,
+  all passing.
+- **The other core tests** (the targeted rules tests beside the walks), run with the same coverage and merged with the
+  walks' run, to tell what only a targeted test reaches from what nothing reaches.
+- Not measured here: the database lane (it reaches the core through the server), the live suites (through the screens).
+
+## The numbers
+
+Statements / branches / functions covered, in per cent. "Functions" counts every function the file defines, the
+callbacks inside the rules among them.
+
+| File | Walks alone | Walks and the other core tests |
+|---|---|---|
+| actions.ts (the commands) | 89.3 / 76.9 / 87.8 | 94.8 / 85.7 / 94.9 |
+| plan.ts (each party's step) | 96.5 / 83.5 / 93.2 | 96.7 / 84.2 / 93.2 |
+| policy.ts (who may act) | 80.4 / 81.5 / 82.6 | 89.9 / 89.8 / 90.3 |
+| bank.ts | 91.0 / 83.2 / 89.0 | 92.0 / 85.8 / 90.3 |
+| procedure.ts (the order of acts) | 75.7 / 76.2 / 70.2 | 89.9 / 89.2 / 84.2 |
+| agency.ts | 84.1 / 63.6 / 82.0 | 92.6 / 78.1 / 93.3 |
+| view.ts | 78.8 / 80.7 / 74.5 | 90.1 / 89.5 / 87.9 |
+| engine.ts (checks, reading) | 76.2 / 65.3 / 68.1 | 95.5 / 86.5 / 93.4 |
+| parties.ts | 77.3 / 74.3 / 80.0 | 98.2 / 90.8 / 100.0 |
+| credit.ts | 43.6 / 32.0 / 58.3 | 96.4 / 64.5 / 100.0 |
+| originals.ts | 100.0 / 92.3 / 100.0 | 100.0 / 92.3 / 100.0 |
+| review.ts (verification) | 84.1 / 66.4 / 83.9 | 92.6 / 78.3 / 89.3 |
+| **All twelve** | **86.2 / 76.2 / 82.1** | **94.4 / 85.3 / 93.1** |
+
+1,094 lines and branches are reached by no core test: 213 of them in `planOf` (the steps), the rest across 257 other
+functions.
+
+## Steps no test shows
+
+Eight of the step texts a party can be shown appear in no walk and no test. Each is a state a party can be in.
+
+| Line | The step | Verdict | The turn that walks it |
+|---|---|---|---|
+| plan.ts 310 | "Confirm the (field) on your (document)" | Reachable. Only the reader opens a field for its sender to confirm, and the walks enter documents' fields as the forms do, without the reader. | A document read with one field below the confidence line: its sender confirms it, or corrects it. |
+| plan.ts 504 | The seller's "Present the documents to (bank)" | Reachable. The walker makes the set and presents it in one move, so the state between is never seen. | A seller that makes its set one day and presents it the next. |
+| plan.ts 550 | "Corrected: they go to (bank) again" | Reachable under a credit: after a refusal naming documents, once each is corrected and before the set goes again. To confirm the walker re-presents in the same move. | A refusal under a credit, the documents corrected on one day and presented on the next. |
+| plan.ts 554 | "(Bank) returned the documents" (credit) | Reachable: the issuing bank refuses and then sends the documents back (UCP 600 Art. 16(c)(iii)(c)). The walks take the refusal "returning the documents", never the return itself. | Under a credit, the bank refuses, then records the documents returned to the presenter. |
+| plan.ts 912 | "Waiting for (bank)'s release" (goods consigned to the bank) | Reachable where the bank's own step leaves nothing to say to the importer or broker. To examine which pace reaches it. | A collection by air or road, goods consigned to the collecting bank, the importer pays and the bank releases the goods a day later. |
+| plan.ts 934 | "Waiting for the original bills of lading" | Reachable: paper bills sent through the banks, the bank returns the documents to the seller (URC 522 Art. 26 on its instructions), and nobody holds an original to hand in. | Under a collection with paper bills, the importer refuses and the bank returns the documents. |
+| plan.ts 1156 | "(Agency) asks for (n) documents" (the importer passes the ask on or sends the documents itself) | To examine: the walks' agency asks either name no issuer or are passed on in the same move. | An agency asks for a document its issuer must give; the importer leaves it a day, then passes it on. |
+| plan.ts 1520 | "Next: (document)" | To examine: a document applied for with another's, while the other is still to come (a certificate of origin applied for with the invoice). | A walk where the broker's only documents left wait on another party's. |
+
+## Commands and rules no core test calls
+
+- **Reached by the database lane** (through the server, which the coverage above doesn't measure):
+  `papersToAccounts` (papers.test), `changeEmail` (change-email.test), `recordBrief` (brief.test), `viewPack` and
+  `viewAgencyFile` (commands.test), `unrecorded` (procedure.test).
+- **Used only by the screens** (the live suites reach them): `canChangeEmail`, `papersWhy`, `heldBy`, `setFooter`,
+  `planMeaning`, `askedBrief`, `autoRoute`, `autoGov`, `nameItems`.
+
+## The rest, by kind
+
+Of the 1,094: 26 are refusals a command makes that no test provokes (`need(...)`), 60 are guards for a value that
+isn't there (`if (!x) return`), 71 are wording variants (a sentence for a case, a plural), 6 belong to the retired
+demo's stand-in documents, and the rest are branches of the rules. They gather in a few places:
+
+- **The steps of the banks' side under refusals, returns, protests and unpaid drafts** (plan.ts 324 to 766): the
+  presenter's, the issuing and the collecting bank's steps after a refusal, a return, a protest or a draft unpaid at
+  maturity, in the order the rules allow.
+- **Goods consigned to a bank, and the eBL at arrival** (plan.ts 876 to 950): the release by the bank, the eBL
+  surrendered to a carrier not on Sila, the originals returned.
+- **The checks on documents** (engine.ts `runChecks`, `originClaim`, `originCheck`, `exportCheck`, `blDraft`): weights
+  and packages that disagree across documents, an origin claimed without its proof, an export declaration against the
+  invoice. The walks' documents agree with each other, so these checks only ever pass in them.
+- **Corrections of a file's details and of documents** (actions.ts `correctDetails`, `submitDocument`).
+- **The credit checked against its application** (credit.ts `creditAgainstApplication`, `creditDetails`): the
+  differences an applicant can find in the issued credit, beyond the ones walked.
+- **The agencies' checks and paths** (agency.ts `paiChecks`, `pafnChecks`, `suggestPath`).
+- **Verification** (review.ts, actions.ts `decideAlert`, `screened`, `registryConfirmed`, `giveKyb`): the findings a
+  reviewer decides on.
+- **eBL interop answered by another platform** (actions.ts `eblAnswered`, `surrenderAnswered`, `refusal`): every reason
+  a platform can give for refusing a transfer (the live eBL suite answers some).
+
+## Next
+
+1. Walk the eight steps above, each with the turn named.
+2. Planted defects in the walks' documents (weights that disagree, an origin claimed without its proof, an invoice made
+   out to someone else): each check failing once, the party it falls to correcting it.
+3. The banks' side after a refusal, a return, a protest and an unpaid draft, in each order the rules allow.
+4. Then read the rest by function, and mark what can't be reached (for each, the reason) so the report shows only what
+   is left to walk.

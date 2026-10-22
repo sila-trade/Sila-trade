@@ -44,7 +44,7 @@ import { DocModal } from "@/components/sila/paper";
 import { bankRole, bankSpace, CUSTOMS, docsOn, viewFor } from "@/lib/sila/view";
 import { HOME, useSession } from "@/lib/auth";
 import { useT } from "@/components/i18n-provider";
-import { owns, termsIn, tidy } from "@/lib/i18n";
+import { lowerFirst, owns, termsIn, tidy } from "@/lib/i18n";
 import { DocHelp } from "@/components/sila/explain";
 import { NextStep } from "@/components/sila/next-step";
 import { CreditCancel } from "@/components/sila/credit-cancel";
@@ -770,7 +770,7 @@ function DraftCheck({ s, me }: { s: Shipment; me: Me }) {
   const own = (["PL", "INV"] as const).map((t) => docOf(me.st, s, t)).filter((d): d is NonNullable<typeof d> => !!d && (d.addedFor ?? d.submittedBy) === me.org.id);
   const sum = (d: (typeof own)[number], k: "packages" | "grossKg") => d[k] || (d.lines ?? []).reduce((n, l) => n + (l[k] || 0), 0);
   const differs = own.flatMap((d) => (["packages", "grossKg"] as const).filter((k) => sum(d, k) > 0 && bill[k] > 0 && Math.abs(sum(d, k) - bill[k]) > (k === "grossKg" ? 0.5 : 0))
-    .map((k) => tx(`Your ${docOn(s, d.type, "short").en.toLowerCase()} ${d.number} states ${sum(d, k).toLocaleString("en-GB")} ${k === "packages" ? "packages" : "kg gross"}; the draft states ${bill[k].toLocaleString("en-GB")}.`,
+    .map((k) => tx(`Your ${lowerFirst(docOn(s, d.type, "short").en)} ${d.number} states ${sum(d, k).toLocaleString("en-GB")} ${k === "packages" ? "packages" : "kg gross"}; the draft states ${bill[k].toLocaleString("en-GB")}.`,
       `${docOn(s, d.type, "short").ar} ${d.number} لديكم يذكر ${sum(d, k).toLocaleString("en-GB")} ${k === "packages" ? "طرداً" : "كغ إجمالي"}، والمسودة تذكر ${bill[k].toLocaleString("en-GB")}.`)));
   return (
     <Card id="draft" className="mt-6 border-sea-300">

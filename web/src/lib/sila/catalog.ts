@@ -64,7 +64,7 @@ export const ITEM_STATE: Record<ItemState, { label: Bi; tone: Tone }> = {
   to_submit: { label: b("To be submitted", "بانتظار التقديم"), tone: "neutral" },
   in_review: { label: b("To confirm", "للتأكيد"), tone: "info" },
   checked: { label: b("Checked", "تم الفحص"), tone: "ok" },
-  needs_correction: { label: b("Needs correction", "يحتاج تصحيحاً"), tone: "bad" },
+  needs_correction: { label: b("Needs correction", "بحاجة إلى تصحيح"), tone: "bad" },
 };
 export const OVERDUE = { label: b("Overdue", "متأخر"), tone: "warn" as Tone };
 

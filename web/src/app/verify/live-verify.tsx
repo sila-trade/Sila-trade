@@ -76,7 +76,7 @@ export function LiveVerifyBox({ initial = "" }: { initial?: string }) {
         <label className="mt-4 flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 border-dashed border-line-strong bg-white/50 px-6 py-8 text-center hover:border-sea-400">
           <Upload className="size-6 text-sea-500" strokeWidth={1.5} />
           <span className="text-[13px] font-semibold">{tx("Or choose the PDF you received", "أو اختر ملف PDF الذي استلمته")}</span>
-          <span className="text-[12px] text-muted">{tx("We check it is exactly the file that was signed. It stays on your device.", "نتحقق من أنه الملف نفسه الذي وُقّع، ويبقى على جهازك.")}</span>
+          <span className="text-[12px] text-muted">{tx("Your browser checks it is exactly the file that was signed. It stays on your device.", "يتحقق متصفحك من أنه الملف نفسه الذي وُقّع، ويبقى على جهازك.")}</span>
           <input type="file" className="hidden" onChange={async (e) => { const f = e.target.files?.[0]; if (f) { const h = await sha256(f); setQ(h); void run(h); } }} />
         </label>
         <p className="mt-4 text-[12px] text-faint">{tx("Use the number printed on the document, a bill of lading number, or the reference on a document set for a bank.", "استخدم الرقم المطبوع على المستند، أو رقم بوليصة الشحن، أو مرجع مجموعة المستندات المقدّمة إلى البنك.")}</p>

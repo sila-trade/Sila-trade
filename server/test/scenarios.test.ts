@@ -162,7 +162,7 @@ function invariants(id: string, where: string) {
     const owes = s.checklist.some((i) => i.owner === org && i.state === "to_submit" && isActionable(i, s, now) && !heldBack(st, s, i) && !waitsFor(i, s) && i.type !== "MANDATE"
       && gateOf(i) !== "release" && !fromFiling(i) && !(i.type === "DO" && billAtBank(st, s).length));
     if (owes && p.tone !== "do" && p.tone !== "fix") problems.push(`${org} owes a document but its step says "${p.title}"`);
-    if (/request e-mailed|request went to them/i.test(p.body) && /^Waiting on /.test(p.title)) {
+    if (/request e-mailed|Requested today/i.test(p.body) && /^Waiting on /.test(p.title)) {
       const on = p.title.replace(/^Waiting on /, "");
       const o = Object.values(st.orgs).find((x) => x.short.en === on);
       if (o && !st.requests.some((r) => r.shipment === id && r.to === o.id)) problems.push(`${org} is told a request went to ${on}, but none did`);

@@ -12,7 +12,7 @@ import { fabricating } from "./env";
 import { inForce, seesDoc, usersOf } from "./view";
 import { docOn, TRANSPORT_ITEMS } from "./catalog";
 import { permitsFirst } from "./process";
-import { owns } from "../i18n";
+import { lowerFirst, owns } from "../i18n";
 
 // The import's procedure as far as Sila goes, in one place: what each step of a file waits for, in the order Kuwait's
 // procedure has it (research/07, research/20). Two kinds of blocker (refuse.ts): a refusal is who may act and what the
@@ -35,7 +35,7 @@ const day = (iso: string): Bi => ({
 });
 const short = (st: Pick<State, "orgs">, org: string | undefined, fallback: Bi): Bi => (org && st.orgs[org]?.short) || fallback;
 /** A label mid-sentence: "Packing list" → "packing list", but "GCC certificate" stays. */
-const lower = (x: string) => (/^[A-Z][a-z]/.test(x) ? x.charAt(0).toLowerCase() + x.slice(1) : x);
+const lower = lowerFirst;
 
 const cancelled = (s: Shipment): Blocker[] => (s.cancelled ? [blocker("cancelled", "The file was cancelled", "أُلغي الملف")] : []);
 

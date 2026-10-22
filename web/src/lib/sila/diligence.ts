@@ -1,4 +1,4 @@
-import { type Bi, arDaysOf, enDays } from "../i18n";
+import { type Bi, arDaysOf, enDays, lowerFirst } from "../i18n";
 import { HOME as HOME_SITE } from "./home";
 import { COUNTRY, DOC } from "./catalog";
 import { alertsOf, usListsOf, usListsOnly } from "./kyb";
@@ -218,7 +218,7 @@ export type Factor = { risk: "medium" | "high"; on: DdKey | "lists" | "country" 
 
 /** What the papers check found, as fixed rules: a file Sila made, or another company's, is no paper of the company's. */
 const PAPER_FINDING: Record<PaperFinding, { fail: boolean }> = { made: { fail: true }, copied: { fail: true }, old: { fail: false } };
-const lower = (x: string) => x.charAt(0).toLowerCase() + x.slice(1);
+const lower = lowerFirst;
 export function paperText(paper: keyof typeof DOC, finding: PaperFinding, detail = ""): Bi {
   // read by the company itself, its buyers and Sila's reviewer alike: about the paper given, not "its"
   const bare = (x: string) => x.replace(/\s*\([^)]*\)/g, "");

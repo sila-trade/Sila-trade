@@ -220,6 +220,9 @@ export function presentationDue(st: Pick<State, "docs" | "orgs" | "bankSets">, s
     // with the bank, not refused: it is examining them; refused, it is presented again once what went back is corrected
     // (a refusal naming no document: once any of the set's documents was replaced by a corrected version)
     if (!refusal) return undefined;
+    // refused with notice that the bank is returning the documents (UCP 600 Art. 16(c)(iii)(c)): they go again only once
+    // it has sent them back, the originals with them
+    if (refusal.disposal === "returning" && !acts.slice(acts.lastIndexOf(refusal) + 1).some((k) => k.kind === "returned")) return undefined;
     if (refusal.docs?.length ? refusal.docs.some((d) => p.docs.includes(d)) : p.docs.every((d) => last.docs.includes(d))) return undefined;
   }
   return p;
@@ -347,6 +350,18 @@ export const BANK_ACT: Record<BankActKind, { name: Bi; lc?: Bi; cad?: Bi; da?: B
   remitted: { name: b("Proceeds remitted to the seller", "حُوّلت الحصيلة إلى البائع") },
   delivered: { name: b("Released to another party on the seller's instruction", "أُفرج عنها لطرف آخر بتعليمات البائع") },
 };
+/** A bank's act as the importer or the seller it names reads it: "documents released to you" (the bank's own record
+ * keeps "to the importer"). */
+export const actTo = (name: Bi, reader?: "importer" | "seller"): Bi => {
+  if (!reader) return name;
+  const en = reader === "importer"
+    ? name.en.replace(/ (to|by) the importer\b/g, " $1 you")
+    : name.en.replace(/ to the seller\b/g, " to you").replace(/the seller's instruction/g, "your instruction");
+  const ar = reader === "importer"
+    ? name.ar.replace("لم يسدّد المستورد", "لم تسدّد").replace("لم يقبل المستورد", "لم تقبل").replace("إلى المستورد", "إليك").replace("للمستورد", "إليك")
+    : name.ar.replace("إلى البائع", "إليك").replace("بتعليمات البائع", "بتعليماتك");
+  return { en, ar };
+};
 /** What a refusing bank does with the documents, as its notice states it (UCP 600 Art. 16 c iii). */
 export const DISPOSAL: Record<Disposal, Bi> = {
   holding: b("Holding the documents pending further instructions from the presenter", "تحتفظ بالمستندات بانتظار تعليمات مقدّمها"),
@@ -415,11 +430,12 @@ export const money = (currency: string, n: number) => `${currency} ${n.toLocaleS
 export const requestName = (s: Pick<Shipment, "payment" | "collection">): Bi => (s.payment === "cad" && s.collection === "da" ? b("request for acceptance", "طلب القبول") : b("request for payment", "طلب السداد"));
 /** What the bank's request asks, in one line: "USD 50,000". */
 export const adviceTotal = (a: Advice): string => money(a.currency, a.amount);
-/** The advice in one sentence, for the importer: what it asks, by when, and that it is paid through the bank itself. */
-export function adviceLine(a: Advice, bank: Bi): Bi {
+/** The advice in one sentence, for the importer: what it asks, by when, and that it is paid through the bank itself (in
+ * Arabic, to the person on screen in the singular, as the app speaks; to the company in the plural, as an e-mail does). */
+export function adviceLine(a: Advice, bank: Bi, letter = false): Bi {
   const by = a.payBy ? b(` by ${fmtDate(a.payBy, "en")}`, ` بحلول ${fmtDate(a.payBy, "ar")}`) : b("", "");
   return b(`Pay ${adviceTotal(a)}${by.en} through ${bank.en}, at the branch or in its online banking, as its request says.`,
-    `سدّدوا ${adviceTotal(a)}${by.ar} عبر ${bank.ar}، في الفرع أو عبر خدماته المصرفية الإلكترونية، كما يذكر طلبه.`);
+    `${letter ? "سدّدوا" : "سدّد"} ${adviceTotal(a)}${by.ar} عبر ${bank.ar}، في الفرع أو عبر خدماته المصرفية الإلكترونية، كما يذكر طلبه.`);
 }
 
 /** The document the amount asked comes from: the draft, else the invoice. */

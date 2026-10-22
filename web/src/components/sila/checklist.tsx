@@ -159,7 +159,7 @@ export function Checklist({ s, me, onSubmit, onReturn, onRemind, onView, onOpen,
                   <p className="mt-0.5 text-[12.5px] text-muted">{L(r.optional!)}</p>
                 </div>
                 <button onClick={() => askOptional(me.actor, s.id, r.id)} className={cx(btn.secondary, "shrink-0 px-3 py-1.5")}>
-                  {by === me.org.id ? tx("Add it to the list", "أضفه إلى القائمة") : tx(`Ask ${L(me.st.orgs[by]?.short ?? { en: "the supplier", ar: "" })} for it`, `اطلبه من ${L(me.st.orgs[by]?.short ?? { en: "", ar: "المورد" })}`)}
+                  {by === me.org.id ? tx("Add it to the list", "أضفه إلى القائمة") : tx(`Ask ${L(me.st.orgs[by]?.short ?? { en: "the supplier", ar: "المورد" })} for it`, `اطلبه من ${L(me.st.orgs[by]?.short ?? { en: "", ar: "المورد" })}`)}
                 </button>
               </li>
             );
@@ -292,7 +292,7 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, onBroker, re
       {askAgent && <NameAgent s={s} me={me} />}
       {!readOnly && isOpen(it) && it.type !== "MANDATE" && ((surrender && !later) || (mine && onSubmit) || forThem || passable) && (
         <div className="mt-2 flex flex-wrap gap-2">
-          {passable && <button onClick={() => passOn(me.actor, s.id, [it.key])} className={cx(btn.primary, "px-3 py-1.5")}><Send className="size-4 rtl:-scale-x-100" />{tx(`Ask ${L(me.st.orgs[it.from!]?.short ?? { en: "the supplier", ar: "" })} for it`, `اطلبه من ${L(me.st.orgs[it.from!]?.short ?? { en: "", ar: "المورد" })}`)}</button>}
+          {passable && <button onClick={() => passOn(me.actor, s.id, [it.key])} className={cx(btn.primary, "px-3 py-1.5")}><Send className="size-4 rtl:-scale-x-100" />{tx(`Ask ${L(me.st.orgs[it.from!]?.short ?? { en: "the supplier", ar: "المورد" })} for it`, `اطلبه من ${L(me.st.orgs[it.from!]?.short ?? { en: "", ar: "المورد" })}`)}</button>}
           {forThem && !why && <button onClick={() => onSubmit!(it.key)} className={cx(btn.ghost, "px-2.5 py-1 text-[12.5px] text-muted")}><FileUp className="size-3.5" />{tx("Upload as received outside Sila", "ارفعه كما استلمته خارج صلة")}</button>}
           {surrender && !later && <button onClick={() => setSigning(surrender)} className={cx(btn.primary, "px-3 py-1.5")}><ArrowRightLeft className="size-4" />{tx("Surrender the eBL", "سلّم البوليصة")}</button>}
           {mine && onSubmit && (why

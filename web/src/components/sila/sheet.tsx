@@ -124,7 +124,7 @@ export function RequirementSheet({ s, me, itemKey, onClose, onSubmit, onRemind, 
   const signedOn = doc?.at ?? (appoint === "asked" ? s.brokerAskedAt ?? mandate?.from : undefined);
   const appointing = isImporter && !!onBroker && (appoint === "choose" || appoint === "sign");
   const appointSteps: { text: string; when?: string; state: StepState }[] = [
-    { text: isImporter ? tx("You choose your broker and sign their appointment for this shipment in Sila", "تختار مخلّصك وتوقّع تفويضه لهذه الشحنة في صلة") : tx(`${impName} chooses the broker and signs the appointment for this shipment in Sila`, `تختار ${impName} المخلّص وتوقّع التفويض لهذه الشحنة في صلة`),
+    { text: isImporter ? tx("You choose your broker and sign its appointment for this shipment in Sila", "تختار مخلّصك وتوقّع تفويضه لهذه الشحنة في صلة") : tx(`${impName} chooses the broker and signs the appointment for this shipment in Sila`, `تختار ${impName} المخلّص وتوقّع التفويض لهذه الشحنة في صلة`),
       when: signedOn ? day(signedOn) : undefined, state: signedOn ? "done" : appoint === "invited" ? "next" : "now" },
     // the broker accepts each shipment (one it opened itself is its own)
     ...(appoint === "file" || appoint === "in" ? [] : [{ text: named ? tx(`${bName} accepts it`, `يقبله ${bName}`) : tx("The broker accepts it", "يقبله المخلّص"), state: appoint === "asked" ? "now" as const : "next" as const }]),
@@ -133,11 +133,11 @@ export function RequirementSheet({ s, me, itemKey, onClose, onSubmit, onRemind, 
   const appointNow = appoint === "in" ? tx(`Signed for this shipment ${day(doc?.at)}. Nothing to do.`, `وُقّع لهذه الشحنة ${day(doc?.at)}. لا شيء مطلوب.`)
     : appoint === "file" ? isImporter ? tx(`Your step: sign ${owns(bName)} appointment for this shipment.`, `خطوتك: وقّع تفويض ${bName} لهذه الشحنة.`)
       : tx(`Waiting for ${impName} to sign ${owns(bName)} appointment for this shipment.`, `بانتظار توقيع ${impName} لتفويض ${bName} لهذه الشحنة.`)
-    : appoint === "asked" ? tx(`Signed ${day(signedOn)}. Waiting for ${bName} to accept it${isImporter ? "; you're told when they answer" : ""}.`, `وُقّع ${day(signedOn)}، وبانتظار قبول ${bName}${isImporter ? "، ويصلك ردّهم" : ""}.`)
+    : appoint === "asked" ? tx(`Signed ${day(signedOn)}. Waiting for ${bName} to accept it${isImporter ? "; you're told when it answers" : ""}.`, `وُقّع ${day(signedOn)}، وبانتظار قبول ${bName}${isImporter ? "، ويصلك ردّهم" : ""}.`)
     : appoint === "sign" ? isImporter ? tx(`Your step: sign ${owns(bName)} appointment. They accept or decline this shipment in Sila.`, `خطوتك: وقّع تفويض ${bName}، ويقبلون هذه الشحنة أو يعتذرون عنها في صلة.`)
       : tx(`Waiting for ${impName} to sign ${owns(bName)} appointment.`, `بانتظار توقيع ${impName} لتفويض ${bName}.`)
-    : appoint === "invited" ? tx(`Waiting for ${bName} to register on Sila.${isImporter ? " You sign their appointment once they have." : ""}`, `بانتظار تسجيل ${bName} في صلة.${isImporter ? " توقّع تفويضه بعد تسجيله." : ""}`)
-    : isImporter ? tx("Your step: choose your broker. You sign their appointment in Sila as you do; there is nothing to upload.", "خطوتك: اختر مخلّصك، وتوقّع تفويضه في صلة عند اختياره، دون رفع أي مستند.")
+    : appoint === "invited" ? tx(`Waiting for ${bName} to register on Sila.${isImporter ? " You sign its appointment once it has." : ""}`, `بانتظار تسجيل ${bName} في صلة.${isImporter ? " توقّع تفويضه بعد تسجيله." : ""}`)
+    : isImporter ? tx("Your step: choose your broker. You sign its appointment in Sila as you do; there is nothing to upload.", "خطوتك: اختر مخلّصك، وتوقّع تفويضه في صلة عند اختياره، دون رفع أي مستند.")
       : tx(`Waiting for ${impName} to choose the broker.`, `بانتظار أن تختار ${impName} المخلّص.`);
 
   const steps: { text: string; when?: string; state: StepState }[] = appoint ? appointSteps : [

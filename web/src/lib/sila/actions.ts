@@ -17,7 +17,7 @@ import { handChecks, highOn, reviewOf, reviewSummary } from "./review";
 import { PERIODS } from "./periods";
 import { bankAsks, creditAgainstApplication } from "./credit";
 import { dutyOnFiling } from "./filing";
-import { actName, docsWithBank, advancePending, BEFORE_PAYMENT, heldBack, heldForAdvance, heldForProforma, proformaPending, adviceLine, adviceTotal, requestName, refIn, dueFrom, instructionWhat, unpaidAdvice, unpaidInstruction, returnFreeFrom, UNPAID_WAIT_DAYS, againstTerms, BANK_DOCS, bankCalls, bankSetDocs, collectionDue, importerAsk, maturityFrom, maturityOf, tenorText, DISPOSAL, examineBy, notForBank, creditAsks, creditConfirmed, creditOf, heldForCredit, nextActs, presentBy, presentationDue, awaitingOriginals, shortDue, shortList, shortOwed } from "./bank";
+import { actName, actTo, docsWithBank, advancePending, BEFORE_PAYMENT, heldBack, heldForAdvance, heldForProforma, proformaPending, adviceLine, adviceTotal, requestName, refIn, dueFrom, instructionWhat, unpaidAdvice, unpaidInstruction, returnFreeFrom, UNPAID_WAIT_DAYS, againstTerms, BANK_DOCS, bankCalls, bankSetDocs, collectionDue, importerAsk, maturityFrom, maturityOf, tenorText, DISPOSAL, examineBy, notForBank, creditAsks, creditConfirmed, creditOf, heldForCredit, nextActs, presentBy, presentationDue, awaitingOriginals, shortDue, shortList, shortOwed } from "./bank";
 import { atBank, kwBank, reservedEmail, TEST_BANK } from "./banks";
 import { type BriefFigures, monthName } from "./brief";
 import { isAdmin, isLicensed } from "./roles";
@@ -275,11 +275,16 @@ function bankReleased(st: State, s: Shipment, a: Actor, ref: string, other?: str
   const bank = orgName(st, a.org), imp = other ? b(other, other) : orgName(st, s.importer), agent = s.agent ? orgName(st, s.agent) : undefined;
   // (the goods themselves are the carrier's to deliver and customs' to release: the bank gives only its own release)
   const tr = docOf(st, s, s.mode === "air" ? "AWB" : s.mode === "land" ? "CMR" : "BL");
-  const how = s.mode === "sea" && (!tr || orderBill(tr, s)) ? b(`endorsed the bill of lading to ${imp.en}`, `ظهّر بوليصة الشحن إلى ${imp.ar}`)
-    : agent ? b(`gave its release to ${agent.en} for ${imp.en}`, `أعطى إفراجه إلى ${agent.ar} لصالح ${imp.ar}`) : b(`gave the carrier its release for ${imp.en}`, `أعطى الناقل إفراجه لصالح ${imp.ar}`);
+  // (said to each as it reads it: the importer it is released to as "you", the agent it goes through as "you")
+  const howFor = (p?: string) => {
+    const i = !other && p === s.importer ? b("you", "إليك") : b(imp.en, `إلى ${imp.ar}`), forI = !other && p === s.importer ? b("you", "لصالحك") : b(imp.en, `لصالح ${imp.ar}`);
+    return s.mode === "sea" && (!tr || orderBill(tr, s)) ? b(`endorsed the bill of lading to ${i.en}`, `ظهّر بوليصة الشحن ${i.ar}`)
+      : agent ? b(`gave its release to ${p === s.agent ? "you" : agent.en} for ${forI.en}`, `أعطى إفراجه ${p === s.agent ? "إليك" : `إلى ${agent.ar}`} ${forI.ar}`) : b(`gave the carrier its release for ${forI.en}`, `أعطى الناقل إفراجه ${forI.ar}`);
+  };
+  const how = howFor();
   addEvent(s, now(), b(`${bank.en} ${how.en}${refIn(ref)}`, `${bank.ar} ${how.ar}${refIn(ref)}`), bank, "release");
   for (const p of [s.importer, s.agent].filter((x): x is string => !!x))
-    notify(st, wsOf(st, p), p, b(`${bank.en} gave its release · ${s.id}`, `أعطى ${bank.ar} إفراجه · ${s.id}`), b(`${bank.en} ${how.en}${ref.trim() ? `, reference ${ref.trim()}` : ""}`, `${bank.ar} ${how.ar}${ref.trim() ? `، المرجع ${ref.trim()}` : ""}`), fileHref(wsOf(st, p), s.id), { mail: "update" });
+    notify(st, wsOf(st, p), p, b(`${bank.en} gave its release · ${s.id}`, `أعطى ${bank.ar} إفراجه · ${s.id}`), b(`${bank.en} ${howFor(p).en}${ref.trim() ? `, reference ${ref.trim()}` : ""}`, `${bank.ar} ${howFor(p).ar}${ref.trim() ? `، المرجع ${ref.trim()}` : ""}`), fileHref(wsOf(st, p), s.id), { mail: "update" });
 }
 
 /**
@@ -1047,7 +1052,7 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
     // importer to send, it is the importer's to review and send on
     const by = orgName(st, a.org), back = orgName(st, s.checklist.find((i) => i.key === key)?.owner ?? a.org);
     const why = it.reason ? b(`: ${lowerFirst(it.reason.en)}`, `: ${it.reason.ar}`) : b("", "");
-    if (failed) tellImporterOf(st, s, a, b(`${docOn(s, type).en} needs correction · ${s.id}`, `${docOn(s, type).ar} يحتاج تصحيحاً · ${s.id}`),
+    if (failed) tellImporterOf(st, s, a, b(`${docOn(s, type).en} needs correction · ${s.id}`, `${docOn(s, type).ar} بحاجة إلى تصحيح · ${s.id}`),
       b(`Back with ${back.en} for correction${why.en}`, `عاد إلى ${back.ar} للتصحيح${why.ar}`), "update");
     else if (s.autoRelease) tellImporterOf(st, s, a, b(`${docOn(s, type).en} submitted · ${s.id}`, `قُدّم ${docOn(s, type).ar} · ${s.id}`),
       b(`by ${by.en}, and sent on to the parties who use it`, `من ${by.ar}، وأُرسل إلى الأطراف التي تستخدمه`));
@@ -1689,9 +1694,10 @@ export function issueBl(st: State, a: Actor, shipId: string, kind: BlKind, accep
   applyCredit(st, s);
   closeRequest(st, s, a.org);
   // the bill goes to the importer first, and to its shipper, who checked the draft
-  const issued = b(`Bill of lading issued · ${s.id}`, `صدرت بوليصة الشحن · ${s.id}`), how = b(`eBL, held by ${orgName(st, holder).en}`, `إلكترونية، لدى ${orgName(st, holder).ar}`);
-  tellImporterOf(st, s, a, issued, how, "bill_of_lading");
-  if (bl.shipper !== a.org && bl.shipper !== s.importer) notify(st, wsOf(st, bl.shipper), bl.shipper, issued, how, fileHref(wsOf(st, bl.shipper), s.id), { mail: "bill_of_lading" });
+  // (the holder reads it as its own)
+  const issued = b(`Bill of lading issued · ${s.id}`, `صدرت بوليصة الشحن · ${s.id}`), how = (p: string) => (p === holder ? b("eBL, held by you", "إلكترونية، لديك") : b(`eBL, held by ${orgName(st, holder).en}`, `إلكترونية، لدى ${orgName(st, holder).ar}`));
+  tellImporterOf(st, s, a, issued, how(s.importer), "bill_of_lading");
+  if (bl.shipper !== a.org && bl.shipper !== s.importer) notify(st, wsOf(st, bl.shipper), bl.shipper, issued, how(bl.shipper), fileHref(wsOf(st, bl.shipper), s.id), { mail: "bill_of_lading" });
   audit(st, a, wsOf(st, a.org), b(`Issued ${type} ${bl.number} for ${s.id}`, `أصدر ${type} ${bl.number} للملف ${s.id}`));
 }
 
@@ -1764,9 +1770,10 @@ export function transferEbl(st: State, a: Actor, shipId: string, docId: string, 
   const straight = doc.ebl.form === "straight";
   const moved = step.kind === "return" ? b("returned", "أُعيدت") : straight ? b("transferred", "نُقلت") : b("endorsed", "ظُهّرت");
   const viaBanks = st.orgs[a.org]?.kind === "bank" || st.orgs[to]?.kind === "bank";
-  if (viaBanks && to !== s.importer) tellParties(st, s, [a.org, ...partiesOf(s).filter((p) => p !== s.importer && p !== s.exporter)],
+  // (the new holder has its own notice, above)
+  if (viaBanks && to !== s.importer) tellParties(st, s, [a.org, to, ...partiesOf(s).filter((p) => p !== s.importer && p !== s.exporter)],
     b(`eBL ${moved.en} · ${s.id}`, `${moved.ar} البوليصة الإلكترونية · ${s.id}`), b(`Title held by ${toName.en}`, `الملكية لدى ${toName.ar}`));
-  else tellParties(st, s, a.org, b(`eBL ${moved.en} · ${s.id}`, `${moved.ar} البوليصة الإلكترونية · ${s.id}`), b(`Title held by ${toName.en}`, `الملكية لدى ${toName.ar}`));
+  else tellParties(st, s, [a.org, to], b(`eBL ${moved.en} · ${s.id}`, `${moved.ar} البوليصة الإلكترونية · ${s.id}`), b(`Title held by ${toName.en}`, `الملكية لدى ${toName.ar}`));
   audit(st, a, wsOf(st, a.org), b(`${upperFirst(moved.en)} the eBL for ${s.id} to ${toName.en}`, `${step.kind === "return" ? "أعاد" : straight ? "نقل" : "ظهّر"} البوليصة الإلكترونية للملف ${s.id} إلى ${toName.ar}`));
 }
 
@@ -1936,7 +1943,7 @@ export function requestItems(st: State, a: Actor, shipId: string, to: string, ke
   // one request per party on the file: a reminder adds to it (and the e-mail carries the same link)
   requestOf(st, s, to, a.org, keys).reminded = now();
   const names = keys.map((k) => s.checklist.find((i) => i.key === k)).filter((i): i is ChecklistItem => !!i).map((i) => (DOC[i.type] ? docOn(s, i.type, "short") : i.label));
-  notify(st, wsOf(st, to), to, b(`${orgName(st, a.org).en} is waiting for ${keys.length} document${keys.length > 1 ? "s" : ""}`, `${orgName(st, a.org).ar} بانتظار ${arDocsOf(keys.length)}`), b(`${s.id} · ${names.map((n) => n.en).join(", ")}`, `${s.id} · ${names.map((n) => n.ar).join("، ")}`), fileHref(wsOf(st, to), s.id), { mail: "reminder" });
+  notify(st, wsOf(st, to), to, b(`${orgName(st, a.org).en} is waiting for ${keys.length} document${keys.length > 1 ? "s" : ""}`, `${orgName(st, a.org).ar} بانتظار ${arDocsOf(keys.length)}`), b(`${s.id} · ${names.map((n, i) => (i ? lowerFirst(n.en) : n.en)).join(", ")}`, `${s.id} · ${names.map((n) => n.ar).join("، ")}`), fileHref(wsOf(st, to), s.id), { mail: "reminder" });
   addEvent(s, now(), b(`Reminder sent to ${orgName(st, to).en}`, `أُرسل تذكير إلى ${orgName(st, to).ar}`), nameOf(st, a));
 }
 
@@ -3050,7 +3057,7 @@ function bankAct(st: State, a: Actor, s: Shipment, setId: string, kind: BankActK
     const terms = s.collectionTerms?.onUnpaid, until = fmtDate(addDays(t, UNPAID_WAIT_DAYS), "en"), untilAr = fmtDate(addDays(t, UNPAID_WAIT_DAYS), "ar");
     const options = kind === "dishonoured" ? b("hold the accepted draft while the importer may still pay it, or have it returned (protested, where you instruct it)", "الاحتفاظ بالكمبيالة المقبولة ما دام المستورد قد يسدّدها، أو إعادتها (مع الاحتجاج إن طلبتم)")
       : b("hold the documents while the importer may still pay, present them again on new terms, release them to another party you name, or return them", "الاحتفاظ بالمستندات ما دام المستورد قد يسدّد، أو تقديمها مجدداً بشروط جديدة، أو الإفراج عنها لطرف آخر تسمّونه، أو إعادتها");
-    notify(st, wsOf(st, s.exporter), s.exporter, b(`${bank.en}: ${lowerFirst(what.en)} · ${s.id}`, `${bank.ar}: ${what.ar} · ${s.id}`),
+    notify(st, wsOf(st, s.exporter), s.exporter, b(`${bank.en}: ${lowerFirst(actTo(what, "seller").en)} · ${s.id}`, `${bank.ar}: ${actTo(what, "seller").ar} · ${s.id}`),
       b(`${ref.trim() ? `Reference ${ref.trim()}.` : ""}${why ? ` ${orgName(st, s.importer).en}: ${why.replace(/[.\s]+$/, "")}.` : ""} ${terms ? `Your collection instruction says to ${terms === "hold" ? "hold the documents" : terms === "protest" ? "protest the draft and return it" : "return the documents"}. ` : ""}Instruct ${bank.en}: ${options.en}. Without your instruction by ${until}, it may return the documents.`.trim(),
         `${ref.trim() ? `المرجع ${ref.trim()}.` : ""}${why ? ` ${orgName(st, s.importer).ar}: ${why.replace(/[.\s]+$/, "")}.` : ""} أعطوا ${bank.ar} تعليماتكم: ${options.ar}. وإن لم تصله تعليماتكم بحلول ${untilAr} فله إعادة المستندات.`.trim()),
       `${fileHref(wsOf(st, s.exporter), s.id).replace("/shipment/?id=", "/bank-set/?id=")}&set=${set.id}`, { mail: "decision" });
@@ -3075,7 +3082,7 @@ function bankAct(st: State, a: Actor, s: Shipment, setId: string, kind: BankActK
   // the seller and the buyer each hear it, with the bank's reference (the goods' release reaches the agent on its own),
   // and the seller's bank the documents came through, when it is on Sila
   for (const p of [...new Set([s.exporter, s.importer, set.via].filter((x): x is string => !!x && !!st.orgs[x] && x !== a.org && !(kind === "discrepant" && x === s.exporter) && !(presenting && x === s.importer) && !(unpaid && x === s.exporter) && !(applicant && x === s.importer) && !(handed && x === s.importer)))])
-    notify(st, wsOf(st, p), p, b(`${bank.en}: ${lowerFirst(what.en)} · ${s.id}`, `${bank.ar}: ${what.ar} · ${s.id}`), b(`Set ${set.id}${ref.trim() ? ` · reference ${ref.trim()}` : ""}${also.en}${note.trim() ? ` · ${note.trim()}` : ""}`, `المجموعة ${set.id}${ref.trim() ? ` · المرجع ${ref.trim()}` : ""}${also.ar}${note.trim() ? ` · ${note.trim()}` : ""}`), fileHref(wsOf(st, p), s.id), { mail: "update" });
+    notify(st, wsOf(st, p), p, b(`${bank.en}: ${lowerFirst(actTo(what, p === s.importer ? "importer" : p === s.exporter ? "seller" : undefined).en)} · ${s.id}`, `${bank.ar}: ${actTo(what, p === s.importer ? "importer" : p === s.exporter ? "seller" : undefined).ar} · ${s.id}`), b(`Set ${set.id}${ref.trim() ? ` · reference ${ref.trim()}` : ""}${also.en}${note.trim() ? ` · ${note.trim()}` : ""}`, `المجموعة ${set.id}${ref.trim() ? ` · المرجع ${ref.trim()}` : ""}${also.ar}${note.trim() ? ` · ${note.trim()}` : ""}`), fileHref(wsOf(st, p), s.id), { mail: "update" });
   audit(st, a, "trade", b(`Recorded on ${set.id}: ${what.en}${refIn(ref.trim())}`, `سجّل على ${set.id}: ${what.ar}${refIn(ref.trim())}`));
 }
 
@@ -3086,7 +3093,7 @@ function adviceNotice(st: State, s: Shipment, set: BankSet, bank: Bi, again = fa
   const da = s.payment === "cad" && s.collection === "da", lc = s.payment === "lc", seller = orgName(st, s.exporter);
   const docs = set.docs.map((id) => st.docs[id]).filter(Boolean);
   const list = b(docs.map((d, i) => `${i ? lowerFirst(docOn(s, d.type).en) : docOn(s, d.type).en} ${d.number}`).join(", "), docs.map((d) => `${docOn(s, d.type).ar} ${d.number}`).join("، "));
-  const line = adviceLine(adv, bank), total = adviceTotal(adv), rq = requestName(s), no = adv.ref ? b(`${upperFirst(rq.en)} ${adv.ref}`, `${rq.ar} ${adv.ref}`) : b(`${bank.en}'s ${rq.en}`, `${rq.ar} من ${bank.ar}`);
+  const line = adviceLine(adv, bank, true), total = adviceTotal(adv), rq = requestName(s), no = adv.ref ? b(`${upperFirst(rq.en)} ${adv.ref}`, `${rq.ar} ${adv.ref}`) : b(`${bank.en}'s ${rq.en}`, `${rq.ar} من ${bank.ar}`);
   const head = lc ? b(`${bank.en} honours ${owns(seller.en)} documents under the credit: settle ${total} · ${s.id}`, `يسدّد ${bank.ar} قيمة مستندات ${seller.ar} بموجب الاعتماد: سوّوا ${total} · ${s.id}`)
     : da ? b(`${bank.en} asks you to accept the draft for ${total} · ${s.id}`, `يطلب ${bank.ar} قبولكم الكمبيالة بمبلغ ${total} · ${s.id}`)
     : b(`${bank.en} asks you to pay ${total} for ${owns(seller.en)} documents · ${s.id}`, `يطلب ${bank.ar} سداد ${total} مقابل مستندات ${seller.ar} · ${s.id}`);
@@ -3228,11 +3235,12 @@ export function receiveOriginals(st: State, a: Actor, shipId: string, setId: str
   const examine = s.payment === "lc" ? examineBy(set) : undefined;
   addEvent(s, t, b(`${bank.en} received the originals of set ${set.id}${refIn(yours)}`, `تسلّم ${bank.ar} أصول المجموعة ${set.id}${refIn(yours)}`), bank, "banks");
   advise();
-  const then = s.payment === "lc" ? b(`It examines them by ${fmtDate(examine, "en")}.`, `ويفحصها بحلول ${fmtDate(examine, "ar")}.`)
-    : b(`It presents them to ${orgName(st, s.importer).en}.`, `ويقدّمها إلى ${orgName(st, s.importer).ar}.`);
+  // (the importer reads that they are presented to it)
+  const then = (p: string) => s.payment === "lc" ? b(`It examines them by ${fmtDate(examine, "en")}.`, `ويفحصها بحلول ${fmtDate(examine, "ar")}.`)
+    : p === s.importer ? b("It presents them to you.", "ويقدّمها إليك.") : b(`It presents them to ${orgName(st, s.importer).en}.`, `ويقدّمها إلى ${orgName(st, s.importer).ar}.`);
   // (the seller, and its bank, hear of documents not as listed in the advice above, which says it all)
   for (const p of [...new Set([s.exporter, s.importer, set.via].filter((x): x is string => !!x && !!st.orgs[x] && x !== a.org && !(listed.length && (x === s.exporter || x === set.via))))])
-    notify(st, wsOf(st, p), p, b(`${bank.en} received the originals · ${s.id}`, `تسلّم ${bank.ar} الأصول · ${s.id}`), b(`Set ${set.id}${yours ? `, reference ${yours}` : ""}. ${then.en}`, `المجموعة ${set.id}${yours ? `، المرجع ${yours}` : ""}. ${then.ar}`), fileHref(wsOf(st, p), s.id), { mail: "update" });
+    notify(st, wsOf(st, p), p, b(`${bank.en} received the originals · ${s.id}`, `تسلّم ${bank.ar} الأصول · ${s.id}`), b(`Set ${set.id}${yours ? `, reference ${yours}` : ""}. ${then(p).en}`, `المجموعة ${set.id}${yours ? `، المرجع ${yours}` : ""}. ${then(p).ar}`), fileHref(wsOf(st, p), s.id), { mail: "update" });
   audit(st, a, "trade", b(`Received the originals of ${set.id}${refIn(yours)}`, `تسلّم أصول ${set.id}${refIn(yours)}`));
 }
 
@@ -3848,10 +3856,10 @@ function fromPaper(st: State, a: Actor, type: DocType, docId: string, details?: 
     v = { id: uid("KYB"), org: a.org, at: now(), state: "pending_review", evidence: [] };
     st.verifications.unshift(v);
     notify(st, "admin", OPERATOR, b(`${o.short.en} updated its company details`, `حدّثت ${o.short.ar} بيانات الشركة`),
-      b(`A new ${DOC[type].name.en.toLowerCase()} to check${changes.length ? `: ${changes.map((c) => c.label.en.toLowerCase()).join(", ")}` : ""}.`, `${DOC[type].name.ar} جديدة للتحقق${changes.length ? `: ${changes.map((c) => c.label.ar).join("، ")}` : ""}.`), "/admin/verifications/");
+      b(`A new ${lowerFirst(DOC[type].name.en)} to check${changes.length ? `: ${changes.map((c) => c.label.en.toLowerCase()).join(", ")}` : ""}.`, `${DOC[type].name.ar} جديدة للتحقق${changes.length ? `: ${changes.map((c) => c.label.ar).join("، ")}` : ""}.`), "/admin/verifications/");
   }
   for (const c of changes) v.evidence.push({ label: c.label, ok: null, doc: docId,
-    note: b(`${c.was || "—"} → ${c.now}, as on the new ${DOC[type].name.en.toLowerCase()}: to be checked`, `${c.was || "—"} ← ${c.now}، كما في ${DOC[type].name.ar} الجديدة: للتحقق`) });
+    note: b(`${c.was || "—"} → ${c.now}, as on the new ${lowerFirst(DOC[type].name.en)}: to be checked`, `${c.was || "—"} ← ${c.now}، كما في ${DOC[type].name.ar} الجديدة: للتحقق`) });
   attachToVerification(st, a.org, type, docId);
   if (changes.length) audit(st, a, wsOf(st, a.org), b(`Updated ${changes.map((c) => `${c.label.en.toLowerCase()} to ${c.now}`).join(", ")}`, `حدّث ${changes.map((c) => `${c.label.ar} إلى ${c.now}`).join("، ")}`));
 }
@@ -4422,9 +4430,9 @@ export function returnItem(st: State, a: Actor, shipId: string, key: string, rea
   if (s.bl?.doc && it.doc === s.bl.doc) { askAmendment(st, a, shipId, reason.en); return; }
   it.state = "needs_correction"; it.reason = reason; it.returnedBy = a.person;
   addEvent(s, now(), b(`${it.label.en} returned for correction`, `أُعيد للتصحيح: ${it.label.ar}`), nameOf(st, a));
-  notify(st, wsOf(st, it.owner), it.owner, b(`${docOn(s, it.type, "short").en} needs correction · ${s.id}`, `${docOn(s, it.type, "short").ar} يحتاج تصحيحاً · ${s.id}`), reason, fileHref(wsOf(st, it.owner), s.id), { mail: "correction" });
+  notify(st, wsOf(st, it.owner), it.owner, b(`${docOn(s, it.type, "short").en} needs correction · ${s.id}`, `${docOn(s, it.type, "short").ar} بحاجة إلى تصحيح · ${s.id}`), reason, fileHref(wsOf(st, it.owner), s.id), { mail: "correction" });
   // the importer, who deals with its supplier, hears of it on its desk (the day's e-mail), unless it sent it back
-  if (a.org !== s.importer && it.owner !== s.importer) notify(st, "trade", s.importer, b(`${docOn(s, it.type, "short").en} sent back to ${orgName(st, it.owner).en} · ${s.id}`, `أُعيد ${docOn(s, it.type, "short").ar} إلى ${orgName(st, it.owner).ar} · ${s.id}`), reason, `/trade/shipment/?id=${s.id}`);
+  if (a.org !== s.importer && it.owner !== s.importer) notify(st, "trade", s.importer, b(`${docOn(s, it.type, "short").en} sent back to ${orgName(st, it.owner).en} · ${s.id}`, `إعادة ${docOn(s, it.type, "short").ar} إلى ${orgName(st, it.owner).ar} للتصحيح · ${s.id}`), reason, `/trade/shipment/?id=${s.id}`);
 }
 
 export function prepareDeclaration(st: State, a: Actor, shipId: string) {
@@ -4756,11 +4764,11 @@ export function remindDue(st: State, _a: Actor) {
         requestOf(st, s, org, s.importer, items.map((i) => i.key)).reminded = now();
       }
       const title = late ? b(`${late} overdue on ${s.id}`, `${late} متأخر في ${s.id}`) : b(`Due within two days on ${s.id}`, `مستحق خلال يومين في ${s.id}`);
-      notify(st, wsOf(st, org), org, title, b(`${names.map((n) => n.en).join(", ")} · ${s.goods.en}`, `${names.map((n) => n.ar).join("، ")} · ${s.goods.ar}`), fileHref(wsOf(st, org), s.id), { mail: "reminder" });
+      notify(st, wsOf(st, org), org, title, b(`${names.map((n, i) => (i ? lowerFirst(n.en) : n.en)).join(", ")} · ${s.goods.en}`, `${names.map((n) => n.ar).join("، ")} · ${s.goods.ar}`), fileHref(wsOf(st, org), s.id), { mail: "reminder" });
       for (const it of items) it.remindedAt = now();
       for (const [its, audience] of [[rest, undefined], [sale, "banks"]] as const) {
         const ns = its.map((i) => (DOC[i.type] ? docOn(s, i.type, "short") : i.label));
-        if (ns.length) addEvent(s, now(), b(`Sila reminded ${orgName(st, org).en}: ${ns.map((n) => n.en).join(", ")}`, `ذكّرت صلة ${orgName(st, org).ar}: ${ns.map((n) => n.ar).join("، ")}`), b("Sila", "صلة"), audience);
+        if (ns.length) addEvent(s, now(), b(`Sila reminded ${orgName(st, org).en}: ${ns.map((n, i) => (i ? lowerFirst(n.en) : n.en)).join(", ")}`, `ذكّرت صلة ${orgName(st, org).ar}: ${ns.map((n) => n.ar).join("، ")}`), b("Sila", "صلة"), audience);
       }
     }
   }
@@ -5825,7 +5833,7 @@ export function publishRules(st: State, a: Actor) {
     const names = waiting.map((r) => r.label ?? DOC[r.type].name);
     const heads = Object.values(st.people).filter((x) => x.org === customs.id && !x.left && isAdmin(x) && x.post === p);
     for (const to of heads.length ? heads.map((h) => ({ post: p, person: h.id })) : [{ post: p }]) notify(st, "customs", customs.id, b(`${waiting.length} new document rule${waiting.length === 1 ? "" : "s"} to sign`, `${waiting.length === 1 ? "قاعدة مستندات جديدة" : `${waiting.length} قواعد مستندات جديدة`} للتوقيع`),
-      b(`Sila published ${names.map((n) => n.en).join(", ")}. ${waiting.length === 1 ? "It applies" : "They apply"} at ${POSTS[p].name.en} once the post's rules are signed again.`,
+      b(`Sila published ${names.map((n, i) => (i ? lowerFirst(n.en) : n.en)).join(", ")}. ${waiting.length === 1 ? "It applies" : "They apply"} at ${POSTS[p].name.en} once the post's rules are signed again.`,
         `نشرت صلة ${names.map((n) => n.ar).join("، ")}. تنطبق في ${POSTS[p].name.ar} بعد توقيع قواعد المركز مجدداً.`), "/customs/post/", to);
   }
   const parts = [[added, "added", "أُضيفت"], [changed, "updated", "حُدّثت"], [retired, "retired", "أُوقفت"]] as const;
