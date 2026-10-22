@@ -205,7 +205,12 @@ export class Slice {
     if (need.orgs?.length) await this.orgs(need.orgs);
     if (need.files?.length) await this.loadFiles(need.files);
     for (const f of need.filesWhere ?? []) await this.filesWhere(f.where, f.params);
-    if (need.mandatesOf?.length) await this.rows("mandates", "importer = any($1) or broker = any($1)", [need.mandatesOf]);
+    // the appointments, and the companies on their other side with their people (who is told of an answer, or of a
+    // brokerage now on Sila)
+    if (need.mandatesOf?.length) {
+      const ms = await this.rows("mandates", "importer = any($1) or broker = any($1)", [need.mandatesOf]);
+      await this.orgs(ms.flatMap((m) => { const d = m.data as { importer?: string; broker?: string }; return [d.importer ?? "", d.broker ?? ""]; }));
+    }
     if (need.mandates?.length) await this.rows("mandates", "id = any($1)", [need.mandates]);
     if (need.papersOf?.length) await this.rows("papers", "org = any($1)", [need.papersOf]);
     if (need.regChanges?.length) await this.rows("regChanges", "id = any($1)", [need.regChanges]);

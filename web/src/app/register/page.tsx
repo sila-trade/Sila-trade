@@ -38,19 +38,19 @@ function Inner() {
   // a link for one kind of company ("Register your brokerage"): straight to its form
   const asked: Kind | "" = params.get("kind") === "broker" ? "broker" : params.get("kind") === "trading" ? "trading" : "";
   // live mode: the invitation is a token, and the server says which company it is for and who invited it
-  const [liveInv, setLiveInv] = useState<{ kind: string; email: string; org: Bi; orgName: Bi; by: Bi | null } | null>(null);
+  const [liveInv, setLiveInv] = useState<{ kind: string; email: string; org: Bi | null; orgName: Bi | null; by: Bi | null; signed?: boolean } | null>(null);
   const [invState, setInvState] = useState<"loading" | "ok" | "bad">(LIVE && invite ? "loading" : "ok");
   useEffect(() => {
     if (!LIVE || !invite) return;
-    api<{ kind: string; email: string; org: Bi; orgName: Bi; by: Bi | null }>("GET", `/api/auth/invite?token=${encodeURIComponent(invite)}`)
+    api<{ kind: string; email: string; org: Bi | null; orgName: Bi | null; by: Bi | null; signed?: boolean }>("GET", `/api/auth/invite?token=${encodeURIComponent(invite)}`)
       .then((r) => {
         if (r.kind !== "client" && r.kind !== "broker") { setInvState("bad"); return; }
         setLiveInv(r); setInvState("ok"); setKind(r.kind === "broker" ? "broker" : "trading");
-        setF((x) => ({ ...x, name: x.name || r.orgName.en, email: x.email || r.email }));
+        setF((x) => ({ ...x, name: x.name || r.orgName?.en || "", email: x.email || r.email }));
       })
       .catch(() => setInvState("bad"));
   }, [invite]);
-  const inv = LIVE ? (liveInv ? { id: "", name: liveInv.orgName, email: liveInv.email, kind: liveInv.kind === "broker" ? "broker" : "trading" } : undefined)
+  const inv = LIVE ? (liveInv ? { id: "", name: liveInv.orgName ?? { en: liveInv.email, ar: liveInv.email }, email: liveInv.email, kind: liveInv.kind === "broker" ? "broker" : "trading" } : undefined)
     : invite && st.orgs[invite] && !st.orgs[invite].member && (st.orgs[invite].kind === "trading" || st.orgs[invite].kind === "broker") ? st.orgs[invite] : undefined;
   // who invited: the broker of an invited client, or the importer of an invited broker
   const by = LIVE || !inv ? undefined : inv.kind === "broker" ? st.orgs[st.mandates.find((m) => m.broker === inv.id && m.state === "pending")?.importer ?? ""]
@@ -58,7 +58,8 @@ function Inner() {
   // the kind the link decides (an invitation's, or the one asked for): no choosing then
   const fixed: Kind | "" = inv ? (inv.kind === "broker" ? "broker" : "trading") : asked;
   const [kind, setKind] = useState<Kind | "">(fixed);
-  const [f, setF] = useState({ name: inv?.name.en ?? "", cr: "", city: "", email: inv?.email ?? "", licence: "", customsCode: "", person: "", role: "", personEmail: "" });
+  // (a brokerage invited by its e-mail alone goes by it until it names itself here: no name filled in for it)
+  const [f, setF] = useState({ name: inv && inv.name.en !== inv.email ? inv.name.en : "", cr: "", city: "", email: inv?.email ?? "", licence: "", customsCode: "", person: "", role: "", personEmail: "" });
   const [pw, setPw] = useState({ a: "", b: "" });
   const [sent, setSent] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -134,9 +135,12 @@ function Inner() {
         {LIVE && liveInv && liveInv.kind !== "broker" && <p className="mt-4 rounded-xl border border-sea-200 bg-white px-4 py-3 text-[13.5px] leading-relaxed">{liveInv.by
           ? tx(`${L(liveInv.by)} invited you to Sila, to appoint them as your customs broker. Register here, then sign the appointment.`, `دعاكم ${L(liveInv.by)} إلى صلة لتفوّضوه مخلّصاً جمركياً لكم. سجّلوا هنا، ثم وقّعوا التفويض.`)
           : tx("Your customs broker invited you to Sila. Register here, then sign the appointment.", "دعاكم مخلّصكم الجمركي إلى صلة. سجّلوا هنا، ثم وقّعوا التفويض.")}</p>}
-        {LIVE && liveInv && liveInv.kind === "broker" && <p className="mt-4 rounded-xl border border-sea-200 bg-white px-4 py-3 text-[13.5px] leading-relaxed">{liveInv.by
-          ? tx(`${L(liveInv.by)} invited ${L(liveInv.orgName)} to Sila as its customs broker. Register your brokerage here; ${L(liveInv.by)} then signs your appointment.`, `دعت ${L(liveInv.by)} ${L(liveInv.orgName)} إلى صلة مخلّصاً جمركياً لها. سجّلوا مكتبكم هنا، ثم توقّع ${L(liveInv.by)} تفويضكم.`)
-          : tx(`A client invited ${L(liveInv.orgName)} to Sila as its customs broker. Register your brokerage here; your client then signs your appointment.`, `دعا أحد العملاء ${L(liveInv.orgName)} إلى صلة مخلّصاً جمركياً له. سجّلوا مكتبكم هنا، ثم يوقّع عميلكم تفويضكم.`)}</p>}
+        {LIVE && liveInv && liveInv.kind === "broker" && <p className="mt-4 rounded-xl border border-sea-200 bg-white px-4 py-3 text-[13.5px] leading-relaxed">{liveInv.by && liveInv.signed
+          // signed as it invited the brokerage: the appointment waits for its answer once it has registered
+          ? tx(`${L(liveInv.by)} has appointed you as its customs broker. Register your brokerage here: the appointment waits for your answer in Sila.`, `فوّضتكم ${L(liveInv.by)} مخلّصاً جمركياً لها. سجّلوا مكتبكم هنا، وينتظر التفويض ردّكم في صلة.`)
+          : liveInv.by
+          ? tx(`${L(liveInv.by)} invited you to Sila as its customs broker. Register your brokerage here; ${L(liveInv.by)} then signs your appointment.`, `دعتكم ${L(liveInv.by)} إلى صلة مخلّصاً جمركياً لها. سجّلوا مكتبكم هنا، ثم توقّع ${L(liveInv.by)} تفويضكم.`)
+          : tx("A client invited you to Sila as its customs broker. Register your brokerage here; your client then signs your appointment.", "دعاكم أحد العملاء إلى صلة مخلّصاً جمركياً له. سجّلوا مكتبكم هنا، ثم يوقّع عميلكم تفويضكم.")}</p>}
         {LIVE && invite && invState === "bad" && <p className="mt-4 rounded-xl border border-line bg-white px-4 py-3 text-[13.5px] leading-relaxed">{tx("This invitation link is no longer valid: it was used, or a newer one was sent. Ask whoever invited you to send it again, or register below.", "رابط الدعوة هذا لم يعد صالحاً: استُخدم، أو أُرسل رابط أحدث. اطلبوا ممن دعاكم إرساله مجدداً، أو سجّلوا أدناه.")}</p>}
         {sent ? <Card className="mt-6 p-5 sm:p-6"><Done title={tx("Check your e-mail", "تحققوا من بريدكم")}><p className="mt-1 text-muted">{tx(`Sila sent a link to ${f.personEmail}. Open it to confirm the address and sign in. Then you add these papers, which finish registering:`, `أرسلت صلة رابطاً إلى ${f.personEmail}. افتحوه لتأكيد العنوان وتسجيل الدخول، ثم أضيفوا هذه الأوراق لإكمال التسجيل:`)}</p>
           <ul className="mt-2 list-disc space-y-1 ps-5 text-[13px] text-fg">{needs.map((n) => <li key={n}>{n}</li>)}</ul></Done></Card> :

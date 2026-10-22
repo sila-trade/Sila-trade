@@ -244,6 +244,30 @@ describe("invitations", () => {
     // registered: there is no invitation left to send
     expect((await imp.call("POST", `/api/invitations/${broker}/link`)).statusCode).toBe(404);
   });
+  it("a brokerage appointed by its e-mail alone, signed, finds the appointment waiting once it registers, and its client hears", async () => {
+    const imp = new Browser();
+    await imp.login("fatima@gulfhorizon.com.kw");
+    const res = (await imp.cmd("appointBrokerByEmail", ["desk@salmiya-clearing.example", true])).json();
+    expect(res.result?.state, JSON.stringify(res)).toBe("requested");
+    const broker = res.result.broker as string;
+    const mail = (await pool.query<{ data: { href: string; subject: { en: string } } }>("select data from mails where to_org = $1 and data->>'kind' = 'invite_broker' order by at desc limit 1", [broker])).rows[0].data;
+    expect(mail.subject.en).toMatch(/has appointed you as its customs broker/);
+    const token = decodeURIComponent(mail.href.replace("/register/?invite=", ""));
+    // the invitation names who appointed it, and no name for the brokerage: it names itself as it registers
+    const b = new Browser();
+    const inv = (await b.call("GET", `/api/auth/invite?token=${encodeURIComponent(token)}`)).json();
+    expect(inv).toMatchObject({ kind: "broker", signed: true, orgName: null });
+    expect(inv.by.en).toMatch(/Gulf Horizon/);
+    const reg = { kind: "broker", company: { name: "Salmiya Clearing", cr: "CR-881277", city: "Salmiya", email: "desk@salmiya-clearing.example", licence: "CB-2026-177" }, person: { name: "Bader Al-Salem", role: "Licensed broker", email: "bader@salmiya-clearing.example" }, password: "salmiya-clearing-2026", invite: token };
+    const ok = await b.call("POST", "/api/auth/register", reg);
+    expect(ok.statusCode, ok.body).toBe(201);
+    expect((await pool.query<{ data: { name: { en: string } } }>("select data from orgs where id = $1", [broker])).rows[0].data.name.en).toBe("Salmiya Clearing");
+    // the appointment is asked of it at once, naming its client; the client hears it is with them
+    const asked = (await pool.query<{ data: { subject: { en: string }; email: string } }>("select data from mails where to_org = $1 and data->>'kind' = 'appointment_asked'", [broker])).rows.map((r) => r.data);
+    expect(asked).toEqual([expect.objectContaining({ email: "bader@salmiya-clearing.example", subject: expect.objectContaining({ en: expect.stringMatching(/^Gulf Horizon.* asks you to be its customs broker/) }) })]);
+    const told = (await pool.query<{ data: { subject: { en: string } } }>("select data from mails where to_org = 'gulf' and data->>'kind' = 'registered' order by at desc limit 1")).rows[0]?.data;
+    expect(told?.subject.en).toMatch(/^Salmiya Clearing registered on Sila/);
+  });
   it("a brokerage two importers invited registers only from Sila's e-mail to its own mailbox, never from one importer's copied link", async () => {
     const a = new Browser();
     await a.login("fatima@gulfhorizon.com.kw");
