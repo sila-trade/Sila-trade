@@ -11,7 +11,7 @@ market strategy, no decorative icons.
 
 The screens are the live product on a local server (the snapshot of the code at the commit in SNAPSHOT), its data made
 through its own screens with the A–Z scenario's cast: assets/img/broker-*.jpg, taken at 1440 px wide and twice the
-pixels.
+pixels, in English with British dates (dd/mm/yyyy) on Kuwait time.
 
     python3 build_broker.py && NODE_PATH=$(npm root -g) DECK=broker node render.js --previews
 """
@@ -25,8 +25,8 @@ from build_plan import (NAVY, INK, BODY, MUTED, SEA, SEA_SOFT, LINE, OK, OK_SOFT
 
 SLIDES = []
 BOLD = '<b style="font-weight:600">'
-SNAPSHOT = "89112f3"
-SCREENS = "The Sila platform as it runs, on sample files (22 Oct 2026)"
+SNAPSHOT = "4712f51"
+SCREENS = "The Sila platform as it runs, on sample files (23 Oct 2026)"
 SCREENS_IN = "the" + SCREENS[3:]  # the same, after other sources
 CCL = "GCC Common Customs Law (Kuwait Law 10/2003)"
 
@@ -178,7 +178,7 @@ slide(f"""
 # ================================================================================================= 4 appointments
 APPOINT = [("Signed by your client", "The importer signs your appointment in Sila, and for each shipment you clear for it (Arts. 110–111). You stay its broker until either of you ends it."),
            ("Accept or decline", "A new client, and each shipment. Declined, with a reason if you give one, the client is told and chooses another broker."),
-           ("The shipment in brief", "Before you answer: the route and dates, the terms, the goods by tariff line, the approvals they need."),
+           ("The shipment in brief", "Before you answer: the route and dates, the terms, the goods by tariff line, the approvals they need and the documents you get."),
            ("Its consent for customs", "The importer says in the appointment whether its files go to customs and the agencies before arrival.")]
 slide(f"""
 {title("Clients appoint you in Sila, shipment by shipment")}
