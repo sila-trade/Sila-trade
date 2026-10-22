@@ -8,7 +8,8 @@ import { useTx } from "./bits";
 import { Cites } from "./law";
 import { SellerBankLine } from "./bank-space";
 import { eblReady } from "@/lib/sila/policy";
-import { titleNext, type TitleStep } from "@/lib/sila/parties";
+import { type TitleStep } from "@/lib/sila/parties";
+import { titleNextNow } from "@/lib/sila/bank";
 import { transferEbl } from "@/lib/sila/store";
 import type { Me } from "@/lib/sila/me";
 import type { Doc, Shipment } from "@/lib/sila/types";
@@ -25,7 +26,7 @@ export function TitlePass({ s, doc, me }: { s: Shipment; doc: Doc; me: Me }) {
   const e = doc.ebl!;
   // a straight eBL names its consignee and isn't to order: it passes unendorsed, transferred
   const straight = e.form === "straight";
-  const next = titleNext(me.st, s, e, doc.consignee);
+  const next = titleNextNow(me.st, s, e, doc.consignee);
   const [pick, setPick] = useState<TitleStep | null>(null);
   const [ref, setRef] = useState("");
   const [note, setNote] = useState("");

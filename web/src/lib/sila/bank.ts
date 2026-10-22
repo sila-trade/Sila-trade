@@ -6,6 +6,7 @@ import { fmtDate, kwDay, kwDays } from "../format";
 import { nowIso } from "./env";
 import { PERIODS } from "./periods";
 import { HOME } from "./home";
+import { titleNext, type TitleStep } from "./parties";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 /** The transport documents a file's carriage is shown by, any of which a credit's call for one accepts (UCP 600, Art. 19–25). */
@@ -223,7 +224,14 @@ export function presentationDue(st: Pick<State, "docs" | "orgs" | "bankSets">, s
     // refused with notice that the bank is returning the documents (UCP 600 Art. 16(c)(iii)(c)): they go again only once
     // it has sent them back, the originals with them
     if (refusal.disposal === "returning" && !acts.slice(acts.lastIndexOf(refusal) + 1).some((k) => k.kind === "returned")) return undefined;
-    if (refusal.docs?.length ? refusal.docs.some((d) => p.docs.includes(d)) : p.docs.every((d) => last.docs.includes(d))) return undefined;
+    // (an eBL is corrected in place: amended by its issuer since it last went to this bank, it is the corrected one)
+    const amended = (d: string) => {
+      const steps = st.docs[d]?.ebl?.steps ?? [];
+      let i = steps.length;
+      while (i-- > 0 && steps[i].to !== last.to);
+      return i >= 0 && steps.slice(i + 1).some((x) => x.kind === "amended");
+    };
+    if (refusal.docs?.length ? refusal.docs.some((d) => p.docs.includes(d) && !amended(d)) : p.docs.every((d) => last.docs.includes(d) && !amended(d))) return undefined;
   }
   return p;
 }
@@ -600,4 +608,22 @@ export function setFooter(s: Pick<Shipment, "payment" | "billKind" | "originals"
   else if (transport && s.originals?.how === "telex") parts.push({ en: "The bill of lading was surrendered at origin (telex release): no originals follow.", ar: "سُلّمت البوليصة في بلد الشحن (إفراج برقي): لا أصول تتبعها." });
   else if (transport) parts.push({ en: `The bill of lading here is a copy: present the originals on paper${s.originals?.issued ? ` (the full set of ${s.originals.issued})` : ""} where the ${lc ? "credit calls" : "collection calls"} for them.`, ar: `البوليصة هنا نسخة: قدّم الأصول الورقية${s.originals?.issued ? ` (المجموعة الكاملة: ${s.originals.issued})` : ""} حيث ${lc ? "يطلبها الاعتماد" : "يطلبها التحصيل"}.` });
   return { en: parts.map((p) => p.en).join(" "), ar: parts.map((p) => p.ar).join(" ") };
+}
+
+/**
+ * The bank the documents went to may release them to the importer now: a set presented to it that it may release
+ * (honoured under the credit; presented for payment or acceptance under the collection). Never documents it refused and
+ * holds, nor before a set is presented to it (UCP 600 Art. 16; URC 522 Art. 7, 26).
+ */
+export const mayRelease = (st: Pick<State, "bankSets">, s: Shipment, bank: string) =>
+  (st.bankSets ?? []).some((x) => x.shipment === s.id && x.to === bank && nextActs(s, x, st.bankSets).some((k) => k === "released" || k === "accepted"));
+
+/**
+ * Where an eBL can go next, as the banks stand: its path (titleNext), with the importer taken off while the bank the
+ * documents went to holds it and may not release them. Endorsing it to the importer is that release.
+ */
+export function titleNextNow(st: Pick<State, "orgs" | "bankSets">, s: Shipment, e: Parameters<typeof titleNext>[2], consignee?: string): TitleStep[] {
+  const steps = titleNext(st, s, e, consignee);
+  if (e.holder !== s.bank || (s.payment !== "lc" && s.payment !== "cad") || mayRelease(st, s, e.holder)) return steps;
+  return steps.filter((x) => !(x.to === s.importer && x.kind === "endorse"));
 }

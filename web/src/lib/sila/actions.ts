@@ -17,14 +17,14 @@ import { handChecks, highOn, reviewOf, reviewSummary } from "./review";
 import { PERIODS } from "./periods";
 import { bankAsks, creditAgainstApplication } from "./credit";
 import { dutyOnFiling } from "./filing";
-import { actName, actTo, docsWithBank, advancePending, BEFORE_PAYMENT, heldBack, heldForAdvance, heldForProforma, proformaPending, adviceLine, adviceTotal, requestName, refIn, dueFrom, instructionWhat, unpaidAdvice, unpaidInstruction, returnFreeFrom, UNPAID_WAIT_DAYS, againstTerms, BANK_DOCS, bankCalls, bankSetDocs, collectionDue, importerAsk, maturityFrom, maturityOf, tenorText, DISPOSAL, examineBy, notForBank, creditAsks, creditConfirmed, creditOf, heldForCredit, nextActs, presentBy, presentationDue, awaitingOriginals, shortDue, shortList, shortOwed } from "./bank";
+import { actName, actTo, titleNextNow, docsWithBank, advancePending, BEFORE_PAYMENT, heldBack, heldForAdvance, heldForProforma, proformaPending, adviceLine, adviceTotal, requestName, refIn, dueFrom, instructionWhat, unpaidAdvice, unpaidInstruction, returnFreeFrom, UNPAID_WAIT_DAYS, againstTerms, BANK_DOCS, bankCalls, bankSetDocs, collectionDue, importerAsk, maturityFrom, maturityOf, tenorText, DISPOSAL, examineBy, notForBank, creditAsks, creditConfirmed, creditOf, heldForCredit, nextActs, presentBy, presentationDue, awaitingOriginals, shortDue, shortList, shortOwed } from "./bank";
 import { atBank, kwBank, reservedEmail, TEST_BANK } from "./banks";
 import { type BriefFigures, monthName } from "./brief";
 import { isAdmin, isLicensed } from "./roles";
 import { addsFor, approveBlockers, fileBlockers, outcomeBlockers, prepareBlockers, submitBlockers } from "./procedure";
 import { flag, need, needNone, type Blocker } from "./refuse";
 import { canRecordAfterFiling, canCheckCredit, canConfirmPayment, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canAskImporter, canAddMeasure, canPlanAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, claimsAccount, canClearFiles, canRecordExemption, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canAnswerShipment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, eblActive, canSendEblAway, canAnswerSurrender, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerCollection, canReleaseGoods, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment, declinableAs, bankHolds, creditStands, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel } from "./policy";
-import { NAMES_SIGNERS, namedAs, surrenderee, titleNext, validBic, validCarrierCode, validLei } from "./parties";
+import { NAMES_SIGNERS, namedAs, surrenderee, validBic, validCarrierCode, validLei } from "./parties";
 import { bankAtWork, bankRole, bankSpace, CUSTOMS, docsOn, inForce, needsDoc, releasePlan, seesChecklist, seesDoc, toRelease, usersOf, waitsForInvoice } from "./view";
 import type { MailKind } from "./mail";
 import { finalOutcome, MODES, SHORTS } from "./types";
@@ -1652,6 +1652,8 @@ export function issueBl(st: State, a: Actor, shipId: string, kind: BlKind, accep
     doc.fingerprint = digest(`${doc.id}|v${doc.version}|${t}`);
     if (doc.ebl) doc.ebl.steps.push({ at: t, kind: "amended", by: a.org, to: doc.ebl.holder, note: bl.amend?.text, person: a.person });
     bl.version += 1; bl.state = "issued"; bl.amend = undefined;
+    // a bill a bank refused is corrected by its amendment: the documents are presented again (presentationDue)
+    if (it.state === "needs_correction") { it.state = "checked"; it.reason = undefined; it.returnedBy = undefined; delete it.bankReturn; }
     s.refs.vessel = bl.vessel || undefined; s.refs.voyage = bl.voyage || undefined; s.refs.container = containers;
     // the amended dates are the file's from now on
     { const was = s.eta; billDates(s, bl); paymentDates(st, s); agenciesOnArrival(st, s, was); }
@@ -1718,7 +1720,10 @@ export function transferEbl(st: State, a: Actor, shipId: string, docId: string, 
   need(canTransferEbl(st, a, doc.ebl), "not_holder", "Only the eBL's holder passes it on", "لا ينقل البوليصة الإلكترونية إلا حاملها");
   // asked to be amended, it is with its issuer until reissued: it doesn't move meanwhile (DCSA, surrender for amendment)
   need(!(s.bl?.amend && s.bl.doc === doc.id), "amendment_open", "An amendment is asked: the eBL passes on once its issuer has reissued it", "طُلب تعديل البوليصة: تنتقل بعد أن يعيد مُصدِرها إصدارها");
-  const step = titleNext(st, s, doc.ebl, doc.consignee).find((x) => x.to === to);
+  const step = titleNextNow(st, s, doc.ebl, doc.consignee).find((x) => x.to === to);
+  // (the importer, from the bank the documents went to, only as it releases them: refused, they are returned)
+  need(step || !(to === s.importer && a.org === s.bank), "not_released", `Endorsing it to ${orgName(st, s.importer).en} releases the documents: only once they are honoured under the credit, or paid or accepted under the collection`,
+    `تظهيرها إلى ${orgName(st, s.importer).ar} إفراج عن المستندات: لا يكون إلا بعد الوفاء بها بموجب الاعتماد، أو سدادها أو قبولها في التحصيل`);
   need(step, "not_next", "That company can't take this eBL now: title follows the bill's form and how the goods are paid for", "لا يمكن لهذه الشركة أن تتسلم البوليصة الآن: تنتقل الملكية وفق شكل البوليصة وطريقة الدفع");
   if (acceptTerms) st.orgs[a.org].eblTerms ??= now();
   need(eblReady(st, a.org) && eblReady(st, to), "not_verified", "An eBL passes only between companies Sila has verified", "لا تنتقل البوليصة الإلكترونية إلا بين شركات وثّقتها صلة");
@@ -1783,7 +1788,7 @@ export function endorseEbl(st: State, a: Actor, shipId: string, docId: string, a
   const s = ship(st, shipId);
   const doc = st.docs[docId];
   need(doc?.ebl, "no_ebl", "There is no such eBL", "لا توجد هذه البوليصة الإلكترونية");
-  const next = titleNext(st, s, doc.ebl, doc.consignee).find((x) => x.kind === "endorse");
+  const next = titleNextNow(st, s, doc.ebl, doc.consignee).find((x) => x.kind === "endorse");
   transferEbl(st, a, shipId, docId, next?.to ?? s.importer, "", "", acceptTerms);
 }
 
@@ -3019,8 +3024,11 @@ function bankAct(st: State, a: Actor, s: Shipment, setId: string, kind: BankActK
   // bank's words; a document the seller didn't issue (the carrier's) it asks its issuer to amend, who sees only that an
   // amended copy is asked for (view.ts)
   for (const it of returned) { it.state = "needs_correction"; it.reason = b(`${bank.en}: ${note.trim()}`, `${bank.ar}: ${note.trim()}`); it.returnedBy = a.person; it.bankReturn = a.org; }
-  // (its issuer is asked for an amended copy on its own request, in the seller's name: it doesn't see the bank's words)
-  const others = returned.filter((i) => i.owner !== s.exporter && !!st.orgs[i.owner]);
+  // (its issuer is asked for an amended copy on its own request, in the seller's name: it doesn't see the bank's words.
+  // An eBL is amended only at its holder's request: the seller asks once the bank has returned it, askAmendment)
+  const eblIn = (i: ChecklistItem) => !!i.doc && st.docs[i.doc]?.ebl?.state === "active";
+  const others = returned.filter((i) => i.owner !== s.exporter && !!st.orgs[i.owner] && !eblIn(i));
+  const titled = returned.find((i) => i.owner !== s.exporter && eblIn(i));
   for (const owner of [...new Set(others.map((i) => i.owner))]) {
     const mine = others.filter((i) => i.owner === owner), seller = orgName(st, s.exporter);
     askOwner(st, s, owner, mine.map((i) => i.key), s.exporter);
@@ -3029,8 +3037,9 @@ function bankAct(st: State, a: Actor, s: Shipment, setId: string, kind: BankActK
   }
   if (kind === "discrepant" && st.orgs[s.exporter]) {
     const ask = others.length ? b(` ${[...new Set(others.map((i) => orgName(st, i.owner).en))].join(", ")} ${new Set(others.map((i) => i.owner)).size > 1 ? "are" : "is"} asked in your name for an amended ${others.map((i) => lowerFirst(i.label.en)).join(", ")}.`, ` طُلب باسمكم من ${[...new Set(others.map((i) => orgName(st, i.owner).ar))].join("، ")} تعديل ${others.map((i) => i.label.ar).join("، ")}.`) : b("", "");
+    const holderAsks = titled ? b(` ${orgName(st, titled.owner).en} amends the eBL at its holder's request: once ${bank.en} returns it to you, ask for the amendment.`, ` تعدّل ${orgName(st, titled.owner).ar} البوليصة الإلكترونية بطلب حاملها: بعد أن يعيدها ${bank.ar} إليكم، اطلبوا تعديلها.`) : b("", "");
     notify(st, wsOf(st, s.exporter), s.exporter, b(`${bank.en} refused the documents · ${s.id}`, `رفض ${bank.ar} المستندات · ${s.id}`),
-      b(`${note.trim()}.${also.en}.${ask.en}`.replace(/\.\./g, "."), `${note.trim()}.${also.ar}.${ask.ar}`.replace(/\.\./g, ".")), fileHref(wsOf(st, s.exporter), s.id), { mail: "correction" });
+      b(`${note.trim()}.${also.en}.${ask.en}${holderAsks.en}`.replace(/\.\./g, "."), `${note.trim()}.${also.ar}.${ask.ar}${holderAsks.ar}`.replace(/\.\./g, ".")), fileHref(wsOf(st, s.exporter), s.id), { mail: "correction" });
   }
   if (returned.length) addEvent(s, t, b(`Returned for correction by ${bank.en}: ${returned.map((i) => lowerFirst(i.label.en)).join(", ")}`, `أعاد ${bank.ar} للتصحيح: ${returned.map((i) => i.label.ar).join("، ")}`), bank, "banks");
   // released: the documents it refused and took as they are stand again as they were sent; goods consigned to the bank

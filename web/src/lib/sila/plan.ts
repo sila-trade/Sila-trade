@@ -1,5 +1,5 @@
 import { agencyDecides, deciders, isRefusal, outcomeName } from "./agency";
-import { bankCalls, bankOpen, actName, adviceDue, adviceLine, requestName, adviceTotal, money, refIn, collectionDue, instructionWhat, maturityOf, returnFreeFrom, tenorText, unpaidInstruction, creditConfirmed, creditOf, DISPOSAL, examineBy, advancePending, heldBack, heldForAdvance, heldForCredit, heldForProforma, nextActs, presentationDue, presentBy, proformaPending, shortDue, shortList, shortOwed } from "./bank";
+import { bankCalls, bankOpen, titleNextNow, actName, adviceDue, adviceLine, requestName, adviceTotal, money, refIn, collectionDue, instructionWhat, maturityOf, returnFreeFrom, tenorText, unpaidInstruction, creditConfirmed, creditOf, DISPOSAL, examineBy, advancePending, heldBack, heldForAdvance, heldForCredit, heldForProforma, nextActs, presentationDue, presentBy, proformaPending, shortDue, shortList, shortOwed } from "./bank";
 import { fmtDate, kwDay, relDays } from "../format";
 import { AGENT_NAME, CARRIAGE_TYPES, DOC, docOn, hasAgent, POSTS, readField, sellerCarries, TRANSPORT_ITEMS } from "./catalog";
 import { sheetAs, whoTo } from "./guide";
@@ -9,7 +9,7 @@ import { approveBlockers, billAtBank, correctionsOpen, eblHeld, flags, refusals,
 import type { Blocker } from "./refuse";
 import type { Actor } from "./policy";
 import { bankSpace, CUSTOMS, docsOn, hadEarlier, releasePlan, usersOf } from "./view";
-import { namedAs, titleNext } from "./parties";
+import { namedAs } from "./parties";
 import { ORIGINAL_CERTS, originalsOwed, originalsWhat, paperCerts } from "./originals";
 import { eblReady } from "./kyb";
 import { isLicensed, teamOf } from "./roles";
@@ -146,7 +146,9 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
   const isImporter = me.org.id === s.importer;
   const message = (org?: string): Action | undefined => (org && st.orgs[org] && reachable(st, st.orgs[org], s) && org !== me.org.id ? { kind: "message", org, label: tx(`Message ${name(org)}`, `راسل ${name(org)}`) } : undefined);
 
-  const open = s.checklist.filter(isOpen);
+  // (an eBL out for correction isn't sent again: its holder asks its issuer to amend it in place, and the steps of the
+  // amendment and of the banks' side say who acts)
+  const open = s.checklist.filter((i) => isOpen(i) && !(i.state === "needs_correction" && !!i.doc && st.docs[i.doc]?.ebl?.state === "active"));
   // a correction of this viewer's own comes before the ones others are making; another party's correction (and its
   // reason) is the importer's and its broker's to follow, never a forwarder's, an agent's or a bank's
   const ownFix = open.find((i) => i.state === "needs_correction" && i.owner === me.org.id);
@@ -389,7 +391,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
       // earlier instructions, the bank doesn't wait on a waiver
       const answered = atBank.waiver, asked = !answered && canAnswerWaiver(st, s, me.actor, atBank);
       const corrected = again ? tx(`${name(s.exporter)} may present corrected documents by ${day(again, "en")}.`, `يمكن لـ${name(s.exporter)} تقديم مستندات مصحّحة بحلول ${day(again, "ar")}.`) : "";
-      const said = `${sentence(lastAct.note ?? "")}${back.length ? tx(`It returned the ${back.map(lowerFirst).join(", ")} to ${name(s.exporter)} for correction. `, `وأعاد ${back.join("، ")} إلى ${name(s.exporter)} للتصحيح. `) : ""}`;
+      const said = `${sentence(lastAct.note ?? "")}${back.length ? tx(`The discrepancies are in the ${back.map(lowerFirst).join(", ")}. `, `وأوجه عدم المطابقة في ${back.join("، ")}. `) : ""}`;
       const openSet = { kind: "link" as const, href: bankSetHref(me, s, atBank.id), label: tx("Open the set", "افتح المجموعة") };
       if (answered) return { tone: "wait", title: tx(`Waiting for ${owns(bankName)} decision`, `بانتظار قرار ${bankName}`),
         body: `${said}${answered.waive ? tx(`You waived the discrepancies on ${day(answered.at, "en")}. The bank decides whether to take up the documents, and records it here.`, `تنازلت عن أوجه عدم المطابقة في ${day(answered.at, "ar")}. ويقرّر البنك قبول المستندات ويسجّل ذلك هنا.`)
@@ -571,13 +573,24 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
         const again = returning ? tx(`They are presented to ${at} again once it has sent them back to you${by ? `; the credit allows presenting until ${day(by, "en")}` : ""}.`, `وتُقدَّم إلى ${at} مجدداً بعد أن يعيدها إليك${by ? `؛ ويسمح الاعتماد بالتقديم حتى ${day(by, "ar")}` : ""}.`) : "";
         if (fixing.length) {
           // (a document another issued, the carrier's bill, is asked of its issuer in the seller's name, bankAct: the
-          // seller corrects its own, and the amended copy comes from the issuer)
-          const mine = fixing.filter((i) => i.owner === s.exporter), theirs = fixing.filter((i) => i.owner !== s.exporter);
+          // seller corrects its own, and the amended copy comes from the issuer. An eBL is amended only at its holder's
+          // request, the bank holding it: the seller asks once the bank has returned it, and it is reissued in place)
+          const refusedEbl = fixing.find((i) => i.owner !== s.exporter && !!i.doc && st.docs[i.doc]?.ebl?.state === "active");
+          const mine = fixing.filter((i) => i.owner === s.exporter), theirs = fixing.filter((i) => i.owner !== s.exporter && i !== refusedEbl);
+          if (refusedEbl && !mine.length && !late) {
+            const issuer = name(refusedEbl.owner), holder = st.docs[refusedEbl.doc!]!.ebl!.holder;
+            if (s.bl?.amend) return { tone: "wait", title: tx(`Waiting for ${issuer} to amend the eBL`, `بانتظار أن تعدّل ${issuer} البوليصة الإلكترونية`),
+              body: `${what}${tx(`You asked for the amendment. Once it is reissued, the documents are presented to ${at} again${before}.`, `طلبت التعديل. وبعد إعادة إصدارها تُقدَّم المستندات إلى ${at} مجدداً${before}.`)}`, primary: open, secondary: message(s.importer) };
+            if (holder === me.org.id) return { tone: "fix", title: tx(`Ask ${issuer} to amend the eBL`, `اطلب من ${issuer} تعديل البوليصة الإلكترونية`),
+              body: `${what}${tx(`${at} returned it to you, and ${issuer} amends it at your request. The documents are then presented to ${at} again${before}.`, `أعادها ${at} إليك، وتعدّلها ${issuer} بطلبك. ثم تُقدَّم المستندات إلى ${at} مجدداً${before}.`)}`,
+              primary: { kind: "link", href: "/trade/#titles", label: tx("Open the eBL", "افتح البوليصة") }, secondary: message(s.importer) };
+          }
           const issuers = [...new Set(theirs.map((i) => i.owner))], who = issuers.map((o) => name(o)).join(", ");
-          const asked = theirs.length ? tx(`${who} ${issuers.length > 1 ? "are" : "is"} asked in your name for an amended ${theirs.map((i) => lowerFirst(i.label.en)).join(", ")}. `, `طُلب باسمك من ${who} تعديل ${theirs.map((i) => i.label.ar).join("، ")}. `) : "";
+          const asked = `${theirs.length ? tx(`${who} ${issuers.length > 1 ? "are" : "is"} asked in your name for an amended ${theirs.map((i) => lowerFirst(i.label.en)).join(", ")}. `, `طُلب باسمك من ${who} تعديل ${theirs.map((i) => i.label.ar).join("، ")}. `) : ""}${refusedEbl
+            ? tx(`${name(refusedEbl.owner)} amends the eBL at its holder's request: once ${at} returns it to you, you ask for the amendment. `, `تعدّل ${name(refusedEbl.owner)} البوليصة الإلكترونية بطلب حاملها: بعد أن يعيدها ${at} إليك، تطلب أنت تعديلها. `) : ""}`;
           const fix = !mine.length ? "" : returning ? tx(`Correct the ${mine.map((i) => lowerFirst(i.label.en)).join(", ")} meanwhile. `, `صحّح ${mine.map((i) => i.label.ar).join("، ")} في الأثناء. `)
             : tx(`Correct the ${mine.map((i) => lowerFirst(i.label.en)).join(", ")}, then present the documents again${before}. `, `صحّح ${mine.map((i) => i.label.ar).join("، ")}، ثم قدّم المستندات مجدداً${before}. `);
-          const next = returning ? again : mine.length ? "" : tx(`They are presented again once the amended copy is in${by ? `; the credit allows presenting until ${day(by, "en")}` : ""}.`, `وتُقدَّم مجدداً بعد ورود النسخة المعدّلة${by ? `؛ ويسمح الاعتماد بالتقديم حتى ${day(by, "ar")}` : ""}.`);
+          const next = returning ? again : mine.length || !theirs.length ? "" : tx(`They are presented again once the amended copy is in${by ? `; the credit allows presenting until ${day(by, "en")}` : ""}.`, `وتُقدَّم مجدداً بعد ورود النسخة المعدّلة${by ? `؛ ويسمح الاعتماد بالتقديم حتى ${day(by, "ar")}` : ""}.`);
           return { tone: mine.length ? "fix" : "wait", title: tx(`${at} refused the documents`, `رفض ${at} المستندات`), body: `${what}${late ? ended : `${asked}${fix}${next}`.trim()}`, primary: open, secondary: message(s.importer) };
         }
         if (refusal?.docs?.length && last.kind !== "returned") return { tone: "wait", title: tx(`Corrected: they go to ${at} again`, `صُحّحت: تُرسل إلى ${at} مجدداً`), body: `${what}${returning ? `${tx("The documents sent back are corrected.", "صُحّحت المستندات المعادة.")} ${again}` : tx(`The documents sent back are corrected; they are presented again with the rest once all are in${before}.`, `صُحّحت المستندات المعادة، وتُقدَّم مجدداً مع البقية عند اكتمالها${before}.`)}`, primary: open };
@@ -754,11 +767,15 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
       const by = presentBy(st, s), until = by && kwDay(new Date(now).toISOString()) <= kwDay(by) ? tx(` ${seller} may present corrected documents by ${day(by, "en")}.`, ` ويمكن لـ${seller} تقديم مستندات مصحّحة بحلول ${day(by, "ar")}.`) : "";
       if (last.disposal === "returning") return { tone: "do", title: tx(`Return the documents to ${seller}`, `أعيدوا المستندات إلى ${seller}`), body: tx(`You refused them${refIn(last.ref)} with notice that you are returning them. Send them back and record it here under your reference.`, `رفضتموها${refIn(last.ref)} مع إشعار بإعادتها. أعيدوها وسجّلوا ذلك هنا بمرجعكم.`), primary: open! };
       if (set.waiver?.waive) return { tone: "do", title: tx(`${buyer} waived the discrepancies`, `تنازلت ${buyer} عن أوجه عدم المطابقة`), body: tx(`On ${day(set.waiver.at, "en")}. Take up the documents and release them to ${buyer}, or return them to ${seller}: your decision, recorded here under your reference.`, `في ${day(set.waiver.at, "ar")}. اقبلوا المستندات وأفرجوا عنها إلى ${buyer}، أو أعيدوها إلى ${seller}: القرار لكم، ويُسجَّل هنا بمرجعكم.`), primary: open! };
-      if (set.waiver) return { tone: "do", title: tx(`${buyer} doesn't waive the discrepancies`, `لا تتنازل ${buyer} عن أوجه عدم المطابقة`), body: tx(`On ${day(set.waiver.at, "en")}. Return the documents to ${seller}, or hold them while it presents corrected ones, and record it here under your reference.${until}`, `في ${day(set.waiver.at, "ar")}. أعيدوا المستندات إلى ${seller}، أو احتفظوا بها ريثما تقدّم مستندات مصحّحة، وسجّلوا ذلك هنا بمرجعكم.${until}`), primary: open! };
+      // (an eBL it holds among the documents it refused is amended only at its holder's request: back with the seller)
+      const eblBack = (last.docs ?? []).map((d) => st.docs[d]).find((d) => d?.ebl?.state === "active" && d.ebl.holder === me.org.id);
+      if (set.waiver) return { tone: "do", title: tx(`${buyer} doesn't waive the discrepancies`, `لا تتنازل ${buyer} عن أوجه عدم المطابقة`), body: eblBack
+        ? tx(`On ${day(set.waiver.at, "en")}. Return the documents to ${seller} with the eBL, which ${name(eblBack.ebl!.carrier)} amends at its holder's request, and record it here under your reference.${until}`, `في ${day(set.waiver.at, "ar")}. أعيدوا المستندات إلى ${seller} مع البوليصة الإلكترونية، التي تعدّلها ${name(eblBack.ebl!.carrier)} بطلب حاملها، وسجّلوا ذلك هنا بمرجعكم.${until}`)
+        : tx(`On ${day(set.waiver.at, "en")}. Return the documents to ${seller}, or hold them while it presents corrected ones, and record it here under your reference.${until}`, `في ${day(set.waiver.at, "ar")}. أعيدوا المستندات إلى ${seller}، أو احتفظوا بها ريثما تقدّم مستندات مصحّحة، وسجّلوا ذلك هنا بمرجعكم.${until}`), primary: open! };
       if (last.disposal === "instructions") return { tone: "do", title: tx(`Act on ${owns(seller)} instructions`, `تصرّفوا وفق تعليمات ${seller}`), body: tx(`You refused the documents${refIn(last.ref)} and act on the presenter's earlier instructions: record here what you do with them, under your reference.${until}`, `رفضتم المستندات${refIn(last.ref)} وتتصرفون وفق تعليمات مقدّمها السابقة: سجّلوا هنا ما تفعلونه بها بمرجعكم.${until}`), primary: open! };
       return { tone: "wait", title: L(actName(s, last.kind)), body: `${sentence(L(DISPOSAL[last.disposal ?? "holding"]))}${last.disposal === "waiver" ? tx(`${buyer} tells you here whether it waives them.`, `وتبلغكم ${buyer} هنا إن كانت تتنازل عنها.`) : tx(`${buyer} may waive them, or ${seller} instruct you.`, `قد تتنازل ${buyer} عنها، أو تبلغكم ${seller} بتعليماتها.`)}${until}`, primary: open! };
     }
-    const to = held ? titleNext(st, s, held.ebl!, held.consignee).find((x) => x.expected)?.to : undefined;
+    const to = held ? titleNextNow(st, s, held.ebl!, held.consignee).find((x) => x.expected)?.to : undefined;
     // the buyer's bank holds title for the credit or the collection: it passes it to the buyer only on its release
     // (above, once the buyer has settled, paid or accepted); a bank on the way passes it on to the next
     if (held && me.org.id === s.bank && to === s.importer && (s.payment === "lc" || s.payment === "cad")) return { tone: "wait", title: tx("Holding the eBL", "تحتفظون بالبوليصة الإلكترونية"),

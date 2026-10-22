@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS as ACTS, isSigned, type Entered, type NewShipment } from "@core/actions";
-import { actName, bankSetDocs, creditOf, dueFrom, heldBack, importerAsk, maturityFrom, maturityOf, nextActs, notIn, presentationDue, presentBy, returnFreeFrom, unpaidInstruction } from "@core/bank";
+import { actName, bankSetDocs, creditOf, dueFrom, heldBack, importerAsk, maturityFrom, maturityOf, nextActs, notIn, presentationDue, presentBy, returnFreeFrom, titleNextNow, unpaidInstruction } from "@core/bank";
 import { entryKind } from "@core/catalog";
 import { extrasFor } from "@core/library";
 import { containerDigit, goodToAdd, hasArrived, isActionable, isDeclared, isOpen, postRule } from "@core/engine";
@@ -11,7 +11,6 @@ import { resetEnv, setEnv } from "@core/env";
 import { planFor, type Plan } from "@core/plan";
 import { bankAsks, creditAgainstApplication } from "@core/credit";
 import { originalsOwed } from "@core/originals";
-import { titleNext } from "@core/parties";
 import { agencyChecks, agencyItems, agencyScope, checkSummary, isRefusal, needsBooking, outcomesOf, suggestPath } from "@core/agency";
 import { applicationComplete, atCustoms, canAnswerPresentation, canDate, canDeclineOrder, canSendAdvice, creditStands, declinableAs } from "@core/policy";
 import * as rules from "@core/policy";
@@ -585,7 +584,7 @@ const TYPED = ["No capacity this month", "Invoice description differs from the c
   "Imports of these goods are suspended", "A document the credit calls for was not presented", "The supplier is on a sanctions list", "The registry extract doesn't name the signatory", "Another company of the same name", "The same company, listed by the Security Council", "A report names a company of this name", "A pre-shipment inspection is now asked for these goods", "Its commercial registration lapsed", "Registered twice by mistake",
   "Starting the trial again", "The invoice is in euros; the credit is in US dollars", "Two cartons more than declared", "Hold them: the buyer says it pays next week",
   "Its customs broker licence was revoked", "Its commercial registration was cancelled", "The buyer won't pay after all", "Packing list does not show the credit number",
-  "Applicant waived the discrepancies", "Bill of lading does not show the credit number"];
+  "Applicant waived the discrepancies", "Bill of lading does not show the credit number", "Show the credit number"];
 /** the English words left in a text meant in Arabic, once the names it carries (companies, people, documents' numbers) and the parties' own words are taken out */
 function english(text: string): string[] {
   let t = ` ${text} `;
@@ -1000,6 +999,11 @@ function eblMove(): boolean {
     doing(bl.shipper, "approves the draft eBL", () => COMMANDS.answerBl(st, actor(bl.shipper), id, true));
     return true;
   }
+  // an eBL a bank refused, returned to the seller: it asks the issuer to amend it, when its step says so
+  if (bl?.doc && !bl.amend && isDo(file().exporter) && /^Ask .+ to amend the eBL$/.test(planOf(file().exporter)?.title ?? "")) {
+    doing(file().exporter, "asks for the eBL to be amended", () => COMMANDS.askAmendment(st, actor(file().exporter), id, "Show the credit number"));
+    return true;
+  }
   // an amendment its holder asked: the issuer amends the bill and reissues it, the holder keeping it
   if (bl?.amend && bl.doc) {
     if (!isDo(bl.issuer) || !/^Amend/.test(planOf(bl.issuer)?.title ?? "")) problems.push(`step ${step}: an amendment to the eBL waits for ${nm(bl.issuer)}, but it is told "${toldLine(bl.issuer)}"`);
@@ -1057,7 +1061,7 @@ function eblMove(): boolean {
     return true;
   }
   // a holder before the importer passes it on, when its step says so
-  const next = titleNext(st, s2, e.ebl, e.consignee).find((x) => x.expected)?.to;
+  const next = titleNextNow(st, s2, e.ebl, e.consignee).find((x) => x.expected)?.to;
   const p = planOf(holder);
   const says = !!p && (p.tone === "do" || p.tone === "fix") && (/eBL/.test(`${p.title} ${p.body}`) || (p.primary?.kind === "link" && p.primary.href.includes("#titles")));
   if (says && next) {
@@ -1791,7 +1795,9 @@ function moveOnce(): boolean {
     // or once it didn't; or, refused acting on the presenter's earlier instructions, honours them on a waiver the
     // applicant gave it directly, outside Sila: UCP 600 Art. 16(b), (c)(iii))
     const refusedLast = s.payment === "lc" && set.acts?.at(-1)?.kind === "discrepant";
-    const after = !refusedLast ? undefined : (pace === "waiver-declined" && set.waiver?.waive) || (pace === "not-waived-returned" && set.waiver && !set.waiver.waive) ? "returned" as const
+    // (or refused naming the eBL it holds, not waived: it returns them, and the seller has the eBL amended)
+    const eblNamed = refusedLast && (set.acts!.at(-1)!.docs ?? []).some((d) => st.docs[d]?.ebl?.state === "active" && st.docs[d]?.ebl?.holder === s.bank);
+    const after = !refusedLast ? undefined : (pace === "waiver-declined" && set.waiver?.waive) || ((pace === "not-waived-returned" || (pace === "named-bill" && eblNamed)) && set.waiver && !set.waiver.waive) ? "returned" as const
       : pace === "instructions-honoured" && next.includes("complying") ? "complying" as const : undefined;
     const pick = after ?? (set.waiver && !set.waiver.waive ? undefined : refused ?? back ?? next.find((k) => ["complying", "released", "accepted", "remitted"].includes(k)) ?? (next.includes("paid") && matures && now > Date.parse(matures) ? "paid" : undefined));
     // the set the seller made, with the invoice in euros: the bank refuses it and holds the documents for corrected ones

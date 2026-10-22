@@ -5,9 +5,10 @@ import { PAPER_BASIS, partyPapers, roleOf, signatoriesOf, titleNext, validBic, v
 import { blDraft, runChecks } from "@core/engine";
 import { seed } from "@core/seed";
 import { releaseTargets } from "@core/policy";
+import { titleNextNow } from "@core/bank";
 import { REGISTRY } from "../src/core/registry";
 import { seesDoc, usersOf } from "@core/view";
-import type { Doc, State } from "@core/types";
+import type { BankAct, BankSet, Doc, State } from "@core/types";
 
 // Title to an eBL follows the bill's form and how the goods are paid for (research/26): to order, it passes by
 // endorsement (Maritime Commercial Law, Art. 178); under a credit through the nominated and the issuing bank (UCP 600,
@@ -39,6 +40,11 @@ beforeEach(() => {
 
 const next = () => titleNext(st, file(), st.docs[doc.id].ebl!);
 const pass = (a: { org: string; person: string }, to: string, ref = "", note = "") => COMMANDS.transferEbl(st, a, FILE, doc.id, to, ref, note);
+// the documents presented to the issuing bank, and what it did with them: endorsing the eBL to the applicant releases them
+const presented = (...acts: BankAct["kind"][]) => {
+  st.bankSets = [...(st.bankSets ?? []), { id: "BS-0415", shipment: FILE, org: "siam", by: "p-somchai", at: AT, docs: [doc.id], terms: [], to: "qibla", presentedAt: AT,
+    received: { at: AT, by: "p-dalal" }, acts: acts.map((kind, i) => ({ kind, ref: `QB-${i}`, at: AT, by: "p-dalal" })) } as BankSet];
+};
 
 describe("under a letter of credit", () => {
   it("passes from the shipper to the nominated bank, the issuing bank, then the applicant, each bank under its own reference when it gives one", () => {
@@ -50,6 +56,7 @@ describe("under a letter of credit", () => {
     expect(next()[0]).toMatchObject({ to: "qibla", expected: true, ref: true });
     // a bank's step offers its reference (optional)
     pass(sb, "qibla", "KSB-NEG-118");
+    presented("complying");
     pass(bank, "kap", "QB-REL-9");
     const e = st.docs[doc.id].ebl!;
     expect(e.holder).toBe("kap");
@@ -57,6 +64,17 @@ describe("under a letter of credit", () => {
       ["issued", "pearl", "siam", undefined], ["endorsed", "siam", "krung", undefined], ["endorsed", "krung", "qibla", "KSB-NEG-118"], ["endorsed", "qibla", "kap", "QB-REL-9"]]);
     // the applicant holds title last: nothing further to endorse, it surrenders the bill
     expect(next()).toEqual([]);
+  });
+
+  it("reaches the applicant from the issuing bank only as it releases the documents, never refused ones it holds", () => {
+    pass(seller, "qibla");
+    // presented and refused: endorsing it to the applicant would release them; the bank returns it, or honours first
+    presented("discrepant");
+    expect(titleNextNow(st, file(), st.docs[doc.id].ebl!).map((x) => `${x.kind}:${x.to}`)).toEqual(["return:siam"]);
+    expect(() => pass(bank, "kap", "QB-REL-9")).toThrow(expect.objectContaining({ code: "not_released" }));
+    st.bankSets![0].acts!.push({ kind: "complying", ref: "QB-HON", at: AT, by: "p-dalal" });
+    pass(bank, "kap", "QB-REL-9");
+    expect(st.docs[doc.id].ebl!.holder).toBe("kap");
   });
 
   it("goes to no one off its path, and only its holder passes it", () => {
@@ -190,6 +208,7 @@ describe("a straight bill", () => {
     expect(straight().find((x) => x.expected)?.to).toBe("qibla");
     pass(seller, "qibla");
     expect(file().events.at(-1)?.action.en).toMatch(/^Straight eBL passed by/);
+    presented("complying");
     pass(bank, "kap", "QB-REL-9");
     expect(st.docs[doc.id].ebl!.holder).toBe("kap");
     // with its consignee it goes no further: it surrenders it for delivery
