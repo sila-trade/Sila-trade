@@ -103,6 +103,17 @@ registered only in English, and references.
   agency's words with its reference.
 - No text says Sila approves, releases or clears anything.
 
+## The gate in CI (23 Oct)
+
+CI's server job writes the corpus as it runs every walk (`TEXT_OUT`), and `text-audit.mjs --gate` fails the run on any
+finding of the rules that have no false positives: an unfilled value, a doubled space or stop, an abbreviated name, no
+Arabic, the Arabic left as the English, a feminine document with a masculine verb, singular and plural address in one
+Arabic text, Sila deciding or saying "we", an exclamation, AI named. It reads around what the walks' parties type
+(a supplier's "We can't make the goods by the date asked" is the supplier's, shown as written), which the corpus now
+carries. The wide rules (a company as "they", English left in the Arabic, names in the third person) stay a report:
+each finding is a text to read. The walks themselves already fail on a notice naming its reader and on English left in
+an Arabic step.
+
 ## Left open
 
 - **Arabic address.** As counted in the corpus: a step on screen speaks to the person in the singular (دورك، أرسل) for

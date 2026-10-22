@@ -34,6 +34,22 @@ after a refusal is now a turn of its own, paired with every other choice, each p
   no instruction in 60 days, then returned; an accepted draft dishonoured at maturity, protested and returned, or held
   until the importer pays it.
 
+### A refusal naming the eBL (23 Oct, found by the release gate)
+
+The "named-bill" turn, walked with an eBL, stuck: the bank refused naming the bill, Sila asked its issuer to upload a
+corrected one, which it refuses for an eBL (an eBL is issued in Sila, never uploaded), and the eBL stayed with the
+bank. An eBL is amended by its issuer only at its holder's request (DCSA, surrender for amendment), and the refusing
+bank holds it. Now:
+- the applicant not waiving, the bank returns the documents with the eBL to the seller (Art. 16(c)(iii));
+- the seller, holding it again, asks the issuer to amend it; the issuer reissues it in place, which corrects it;
+- the documents are presented again, the eBL passed to the bank with them; it honours, the applicant settles, and the
+  bank endorses the eBL to the applicant.
+
+On the way, a second defect: the bank the documents went to could endorse the eBL to the importer whenever the importer
+was next on the payment's path, so it could release refused documents it held, never honoured. Endorsing the eBL to the
+importer is the release of the documents: Sila offers it, and accepts it, only once the bank may release them (honoured
+under the credit; presented for payment or acceptance under a collection), as for a release recorded on paper.
+
 ## Checked and right
 
 - Credit: the application goes with the proforma and the import licence. The applicant checks the issued credit

@@ -1,9 +1,10 @@
 #!/usr/bin/env node
-// The floor under what the tests reach in the rules core (docs/build/COVERAGE.md): statements, branches and functions
-// covered in each rules file, read from a v8 coverage run, against the floor in coverage-floor.json. A change that stops
-// the tests reaching something fails here, naming the file and the measure; a rise is the new floor to write down.
-//   npx vitest run --coverage.enabled --coverage.provider=v8 --coverage.allowExternal \
-//     --coverage.include=**/web/src/lib/sila/** --coverage.reporter=json --coverage.reportsDirectory=/tmp/cov
+// The floor under what the core tests reach in the rules core (docs/build/COVERAGE.md): statements, branches and
+// functions covered in each rules file, read from a v8 coverage run of the core lane (its walks quick: coverage on every
+// walk with its screens checked takes hours), against the floor in coverage-floor.json. A change that stops the tests
+// reaching something fails here, naming the file and the measure; a rise is the new floor to write down.
+//   node scripts/test.mjs core --coverage.enabled --coverage.provider=v8 --coverage.allowExternal \
+//     "--coverage.include=**/web/src/lib/sila/**" --coverage.reporter=json --coverage.reportsDirectory=/tmp/cov
 //   node scripts/coverage-floor.mjs /tmp/cov            the numbers, and a failure under the floor
 //   node scripts/coverage-floor.mjs /tmp/cov --write    the numbers become the floor (less half a point)
 import { readFileSync, writeFileSync } from "node:fs";
