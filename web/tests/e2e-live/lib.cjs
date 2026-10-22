@@ -26,6 +26,9 @@ async function keycloakImpl(p, user, pw) {
 async function signHereImpl(p, secret, button) {
   const sd = p.getByLabel("Review and sign");
   await sd.getByText(/^(Sign in again|Password confirmed at .+|Code confirmed at .+|Your full name|Your full name and the code Sila e-mailed)$/).first().waitFor({ timeout: 10000 });
+  // the panel is drawn on the screen, not inside a card of the page (a frosted card clips a fixed panel to itself)
+  const box = await sd.boundingBox(), vh = p.viewportSize()?.height;
+  if (box && vh && Math.abs(box.height - vh) > 2) throw new Error(`the signing panel is drawn inside the page: ${Math.round(box.height)}px of the screen's ${vh}`);
   const name = sd.locator("#sign-name");
   // a company whose papers name its signatories: the signer picks theirs (the one named, else the first on the list)
   if (await name.count() && (await name.evaluate((e) => e.tagName)) === "SELECT") {

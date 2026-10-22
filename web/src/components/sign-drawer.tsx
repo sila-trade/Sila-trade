@@ -10,7 +10,7 @@ import { hash as fakeHash } from "@/lib/sila/engine";
 import { useMe } from "@/lib/sila/me";
 import { fmtDate, fmtTime, short } from "@/lib/format";
 import { useT } from "./i18n-provider";
-import { btn, cx, field, useFocusTrap } from "./ui";
+import { btn, cx, field, Layer, useFocusTrap } from "./ui";
 
 export type SignField = { label: string; value: string; mono?: boolean };
 export type SignTone = "company" | "broker" | "gov" | "admin" | "danger";
@@ -43,7 +43,7 @@ const LIVE_METHODS: Record<Method, [typeof Fingerprint, Bi, Bi]> = {
  * signature goes with the act; the demo walks through the same steps without a server.
  */
 export function SignDrawer(props: Props) {
-  return props.open ? <Panel {...props} /> : null;
+  return props.open ? <Layer><Panel {...props} /></Layer> : null;
 }
 
 function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabel, signer, act }: Props) {
