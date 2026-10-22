@@ -262,10 +262,14 @@ export const GOODS_ORDER: Goods[] = ["general", "food", "meat", "agri", "medical
 export const READ_FIELD: Record<string, Bi> = { "country of origin": b("country of origin", "بلد المنشأ"), "legalisation stamp": b("legalisation stamp", "ختم التصديق") };
 export const readField = (f: string): Bi => READ_FIELD[f] ?? b(f, f);
 
+// the law each baseline rule rests on: the documents a declaration needs are the Director General's to specify (GCC
+// Common Customs Law, Art. 48), the invoice among them by the law itself (Art. 27(1))
 const S = {
-  trade: b("US International Trade Administration, Kuwait country guide, Apr 2026", "دليل إدارة التجارة الدولية الأمريكية عن الكويت، أبريل 2026"),
-  kgac: b("KGAC declaration process", "إجراءات البيان لدى الجمارك"),
-  reg: b("KGAC eServices registration", "التسجيل في الخدمات الإلكترونية للجمارك"),
+  docs: b("GCC Common Customs Law, Art. 48: the documents the Director General specifies for a customs declaration", "قانون الجمارك الموحد لدول مجلس التعاون، المادة 48: المستندات التي يحددها المدير العام للبيان الجمركي"),
+  invoice: b("GCC Common Customs Law, Art. 27(1): a customs declaration is accompanied by a detailed original invoice; and Art. 48", "قانون الجمارك الموحد لدول مجلس التعاون، المادة 27(1): يُرفق بالبيان الجمركي أصل فاتورة مفصّلة؛ والمادة 48"),
+  mandate: b("GCC Common Customs Law, Arts. 110–111: who may declare goods, and the delivery order endorsed to the broker", "قانون الجمارك الموحد لدول مجلس التعاون، المادتان 110 و111: من يجوز له التصريح عن البضاعة، وإذن التسليم المظهّر للمخلّص"),
+  bl: b("GCC Common Customs Law, Arts. 30 and 48: the ship's manifest, and the documents a customs declaration needs", "قانون الجمارك الموحد لدول مجلس التعاون، المادتان 30 و48: بيان حمولة السفينة، والمستندات التي يحتاجها البيان الجمركي"),
+  order: b("GCC Common Customs Law, Art. 111: the delivery order endorsed to the broker authorises the clearance", "قانون الجمارك الموحد لدول مجلس التعاون، المادة 111: إذن التسليم المظهّر للمخلّص تفويض بإتمام التخليص"),
 };
 
 // the code lists the requirements read, in one place (regulation/lists.ts)
@@ -273,32 +277,32 @@ export { GMARK_LIST2, HALAL_HS, MEAT_HS, onList, VEHICLES } from "./regulation/l
 
 /**
  * Kuwait's document rules: the source of every checklist (07 §5.2). A baseline for every import, then layers for the
- * transport mode, the origin and the type of goods. Kept by Sila admin; KGAC approves them for its pilot lane.
+ * transport mode, the origin and the type of goods. Each is written from the law it cites, the same at every post (ADR 0029).
  */
 export const RULES: Rule[] = [
   // baseline: every import
-  { id: "B-INV", layer: "baseline", type: "INV", owner: "exporter", due: "before_shipping", when: {}, active: true, source: S.trade,
+  { id: "B-INV", layer: "baseline", type: "INV", owner: "exporter", due: "before_shipping", when: {}, active: true, source: S.invoice,
     note: b("Detailed, with quantities, values and weights; legalised by a chamber", "مفصّلة بالكميات والقيم والأوزان؛ مصدّقة من غرفة تجارة") },
-  { id: "B-PL", layer: "baseline", type: "PL", owner: "exporter", due: "before_shipping", when: {}, active: true, source: S.trade,
+  { id: "B-PL", layer: "baseline", type: "PL", owner: "exporter", due: "before_shipping", when: {}, active: true, source: S.docs,
     note: b("Packages and weights per line, stamped", "الطرود والأوزان لكل بند، مختومة") },
   // the importer's commercial registration, import licence and signatory are its account's, given when it registered
-  { id: "B-MANDATE", layer: "baseline", type: "MANDATE", owner: "importer", due: "before_declaration", when: {}, active: true, source: S.trade,
+  { id: "B-MANDATE", layer: "baseline", type: "MANDATE", owner: "importer", due: "before_declaration", when: {}, active: true, source: S.mandate,
     note: b("Letter of representation for this shipment, signed in Sila (GCC Common Customs Law Arts. 110–111)", "خطاب التمثيل لهذه الشحنة، يُوقَّع في صلة (قانون الجمارك الموحد لدول مجلس التعاون، المادتان 110–111)") },
   // origin
-  { id: "O-COO", layer: "origin", type: "COO", owner: "exporter", due: "before_shipping", when: { origin: "other" }, active: true, source: S.trade,
+  { id: "O-COO", layer: "origin", type: "COO", owner: "exporter", due: "before_shipping", when: { origin: "other" }, active: true, source: S.docs,
     note: b("Certified by the chamber of commerce and legalised by the Kuwaiti embassy", "مصدّقة من غرفة التجارة والسفارة الكويتية") },
   { id: "O-COO-GCC", layer: "origin", type: "COO", label: b("GCC certificate of origin", "شهادة المنشأ الخليجية"), owner: "exporter", due: "before_shipping", when: { origin: "gcc" }, active: true, source: b("GCC customs union rules", "قواعد الاتحاد الجمركي الخليجي"),
     note: b("National product of a GCC state, for duty-free entry", "منتج وطني لدولة خليجية، للإعفاء من الرسوم") },
   { id: "O-COO-ARAB", layer: "origin", type: "COO", label: b("Arab certificate of origin (GAFTA)", "شهادة المنشأ العربية (منطقة التجارة الحرة العربية)"), owner: "exporter", due: "before_shipping", when: { origin: "arab" }, active: true, source: b("Greater Arab Free Trade Area, rules of origin", "منطقة التجارة الحرة العربية الكبرى، قواعد المنشأ"),
     note: b("Goods of Arab origin, for duty-free entry", "بضائع ذات منشأ عربي، للإعفاء من الرسوم") },
   // transport mode
-  { id: "M-BL", layer: "mode", type: "BL", owner: "forwarder", due: "before_arrival", when: { modes: ["sea"] }, active: true, source: S.trade,
+  { id: "M-BL", layer: "mode", type: "BL", owner: "forwarder", due: "before_arrival", when: { modes: ["sea"] }, active: true, source: S.bl,
     note: b("Shows the number of originals and the on-board note. The consignee is the Kuwaiti licence holder or, paid through the banks, as the credit or the collection says: to the bank's order, or to order and endorsed", "تبيّن عدد النسخ الأصلية وتأشيرة الشحن. المرسل إليه صاحب الرخصة الكويتي، أو في الدفع عبر البنوك كما يذكر الاعتماد أو التحصيل: لأمر البنك، أو لأمر تُظهَّر") },
   { id: "M-AWB", layer: "mode", type: "AWB", owner: "forwarder", due: "before_arrival", when: { modes: ["air"] }, active: true, source: b("Air manifest on arrival (Common Customs Law Arts 38–39)", "بيان الحمولة الجوي عند الوصول (القانون الموحد، المادتان 38–39)"),
     note: b("Master or house air waybill", "بوليصة الشحن الجوي الرئيسية أو الفرعية") },
   { id: "M-CMR", layer: "mode", type: "CMR", owner: "forwarder", due: "before_arrival", when: { modes: ["land"] }, active: true, source: b("Land manifest on arrival (Art. 36)", "بيان الحمولة البري عند الوصول (المادة 36)"),
     note: b("Truck plate and consignee", "لوحة الشاحنة والمرسل إليه") },
-  { id: "M-DO", layer: "mode", type: "DO", owner: "agent", due: "before_declaration", when: { modes: ["sea", "air"] }, active: true, source: S.kgac,
+  { id: "M-DO", layer: "mode", type: "DO", owner: "agent", due: "before_declaration", when: { modes: ["sea", "air"] }, active: true, source: S.order,
     note: b("The release to collect the goods, issued after arrival; the declaration is made against it", "إذن استلام البضاعة، يصدر بعد الوصول؛ ويُقدَّم البيان مقابله") },
   // terms of sale: customs values the goods CIF at the port or place of import, adding to the price the freight and the
   // insurance it leaves out, from actual figures (GCC Common Customs Law, implementing rules on customs value). Under E

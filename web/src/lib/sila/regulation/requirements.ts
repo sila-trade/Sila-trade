@@ -263,7 +263,7 @@ export const REQUIREMENTS: Requirement[] = [
     { doc: "CITES", by: "exporter", onList: b("The species the CITES appendices list", "الأنواع المدرجة في ملاحق اتفاقية سايتس") }),
   // the safety data sheet: the trade's own document for chemicals, which the importer and EPA's chemical safety desk work from
   R("sds", "epa-chem", { kgac: [30, 32] }, "document", b("A safety data sheet for each chemical product", "صحيفة بيانات السلامة لكل منتج كيميائي"), "with-documents", [], "practice", { doc: "SDS", by: "exporter",
-    ask: { rule: "G-SDS", owner: "exporter", due: "before_shipping", goods: ["chemicals"], source: b("Restrictions configured per HS code, with the approving agency (WTO TFA notification)", "القيود محددة لكل رمز مع الجهة المعتمدة (إخطار منظمة التجارة)"),
+    ask: { rule: "G-SDS", owner: "exporter", due: "before_shipping", goods: ["chemicals"], source: b("The trade's own document for a chemical, which the Environment Public Authority's chemical safety desk works from: practice, no article requires it", "مستند التجارة نفسها للمادة الكيميائية، تعمل منه إدارة السلامة الكيميائية في الهيئة العامة للبيئة: عُرف، ولا تشترطه مادة قانونية"),
       note: b("Safety data sheet for each product", "صحيفة بيانات السلامة لكل منتج") } }),
 
   // ---------------------------------------------------------------- telecommunications (CITRA, KGAC agency 28)

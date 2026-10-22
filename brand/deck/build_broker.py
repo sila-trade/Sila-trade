@@ -253,7 +253,7 @@ slide(f"""
 {title("Each document reaches you as data its sender confirmed")}
 {shot("broker-autofill", 120, 196, 740)}
 {points(940, 200, 860, AUTO, gap=30)}
-""", src=f"{SCREENS}: a supplier&#39;s proforma invoice on its request link, read by Autofill; Sila&#39;s AI scope.")
+""", src=f"{SCREENS}: a supplier&#39;s commercial invoice on its request link, read by Autofill, before the supplier signs it; Sila&#39;s AI scope.")
 
 # ================================================================================================= 10 questions and messages
 TALK = [("Send a document back", "With the reason: its sender sees it on its request and sends a corrected version, checked again."),
