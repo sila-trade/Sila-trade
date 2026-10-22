@@ -3410,7 +3410,7 @@ export function instructCollection(st: State, a: Actor, shipId: string, setId: s
   need(kind !== "deliver" || to, "no_party", "Name the party the bank releases them to", "سمّوا الطرف الذي يفرج البنك عنها إليه");
   need(against === undefined || against > 0, "bad_amount", "Give the amount it pays, or leave it free of payment", "أدخلوا المبلغ الذي يسدّده، أو اتركوه دون سداد");
   const t = now();
-  set.instruction = { kind, at: t, by: a.person, ...(note.trim() ? { note: note.trim().slice(0, 1000) } : {}), ...(amount !== undefined ? { amount } : {}), ...(kind === "amend" && terms.waiveCharges ? { waiveCharges: true } : {}),
+  set.instruction = { kind, at: t, by: a.person, after: set.acts?.length ?? 0, ...(note.trim() ? { note: note.trim().slice(0, 1000) } : {}), ...(amount !== undefined ? { amount } : {}), ...(kind === "amend" && terms.waiveCharges ? { waiveCharges: true } : {}),
     ...(kind === "deliver" ? { to, ...(against !== undefined ? { against } : {}) } : {}) };
   if (kind === "amend") set.amended = { ...(amount !== undefined ? { amount } : {}), ...(terms.waiveCharges ? { waiveCharges: true } : {}), at: t, by: a.person };
   const what = instructionWhat(st, s, set, set.instruction);

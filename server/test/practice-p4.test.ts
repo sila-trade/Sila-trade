@@ -1,6 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
-import { creditOf, nextActs } from "@core/bank";
+import { creditOf, importerAsk, nextActs, unpaidInstruction } from "@core/bank";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
@@ -70,11 +70,33 @@ describe("changing how the goods are paid", () => {
   });
 });
 
+describe("a collection unpaid again on the seller's new terms", () => {
+  it("asks the seller afresh: its instruction to present again answered the first advice, at the same moment or not", () => {
+    const act = (kind: "presented" | "unpaid") => ({ kind, ref: "R", at: AT, by: "p" });
+    const set = { id: "S", shipment: "X", to: "b", acts: [act("presented"), act("unpaid")], instruction: { kind: "amend" as const, at: AT, by: "s", after: 2 } };
+    expect(unpaidInstruction(set)?.kind).toBe("amend");
+    expect(unpaidInstruction({ ...set, acts: [...set.acts, act("presented"), act("unpaid")] })).toBeUndefined();
+  });
+  it("an accepted draft unpaid at maturity, held on the seller's instruction: the importer may still pay it", () => {
+    const s = { payment: "cad" as const, collection: "da" as const, bank: "b" };
+    const acts = [{ kind: "presented" as const, ref: "R", at: AT, by: "p" }, { kind: "accepted" as const, ref: "R", at: AT, by: "p" }, { kind: "dishonoured" as const, ref: "R", at: AT, by: "p" }];
+    const set = { to: "b", acts, atMaturity: { pay: false, at: AT, by: "i", reason: "Cash flow" } };
+    expect(importerAsk(s, set)).toBeUndefined();
+    expect(importerAsk(s, { ...set, instruction: { kind: "protest" as const, at: AT, by: "s", after: 3 } })).toBeUndefined();
+    const held = { ...set, instruction: { kind: "hold" as const, at: AT, by: "s", after: 3 } };
+    expect(importerAsk(s, held)).toBe("maturity");
+    expect(importerAsk(s, { ...held, atMaturity: { pay: true, at: AT, by: "i" } })).toBeUndefined();
+  });
+});
+
 describe("a refusal with notice of return", () => {
   it("leaves only the return: the documents aren't released after it", () => {
     const set = { id: "S", shipment: "X", to: "b", acts: [{ kind: "discrepant" as const, ref: "R", at: AT, by: "p", disposal: "returning" as const }] };
     expect(nextActs({ payment: "lc" }, set)).toEqual(["returned"]);
-    expect(nextActs({ payment: "lc" }, { ...set, acts: [{ ...set.acts[0], disposal: "holding" as const }] })).toEqual(["released", "returned"]);
+    // held, the bank honours on the applicant's waiver or returns them; never releases what it refused without honouring
+    const held = { ...set, acts: [{ ...set.acts[0], disposal: "holding" as const }] };
+    expect(nextActs({ payment: "lc" }, held)).toEqual(["complying", "returned"]);
+    expect(nextActs({ payment: "lc" }, { ...held, waiver: { waive: false, at: AT, by: "p" } })).toEqual(["returned"]);
   });
 });
 

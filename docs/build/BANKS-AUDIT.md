@@ -13,6 +13,26 @@ The order of the acts is `TRADE-FLOWS.md` P3 and P4.
 | 2 | Credit: the insurance document | Only its currency and amount were checked. | Art. 28(e): dated no later than shipment, unless it shows cover effective by then. Art. 28(f)(iii): covers at least from the place of loading to the place of discharge or final destination. | The form, both readers and the document carry the voyage (from and to, as UN/LOCODE places) and the day cover takes effect. Sila checks the date against the transport document's, and the voyage's countries against the transport document's places. | Fixed |
 | 3 | Credit: the commercial invoice | Whom the invoice is made out to wasn't read. | Art. 18(a)(ii): made out in the name of the applicant. | The invoice's buyer, read and confirmed like any field, checked against the importer's name with case, punctuation and legal form aside (ISBP: a name need not mirror the credit). | Fixed |
 | 4 | Walks | The walker's insurance certificate stated no amount and no currency, so Sila's Art. 28 check was never walked. | | The certificate states 110 % of the invoice (120 % where the credit says), in the credit's currency, with cover from shipment. Two turns: an insurance certificate issued after loading, and an invoice made out to another buyer. In each, the presentation is held and the seller corrects the document. | Fixed |
+| 5 | Credit: after a refusal | The bank could record the refused documents "released" without honouring them, the applicant never settling: the documents went free of payment. | Art. 16: refused documents are honoured only on the applicant's waiver, which the bank may accept or not (16(b)), or held, or returned (16(c)(iii)). The issuing bank releases to the applicant once it has honoured and the applicant has paid or undertaken to (`TRADE-FLOWS.md` P4.15). | After a refusal the bank honours on the applicant's waiver (given in Sila, or to the bank itself), the applicant then settles and the bank releases; or it returns the documents. Once the applicant says it doesn't waive, only the return is left. | Fixed, 23 Oct |
+| 6 | Collection: unpaid again | Presented again on the seller's new terms and unpaid again, the seller's instruction to present again was read as its answer to the second advice (both bore the same moment), so the bank presented the documents a third time and the seller wasn't asked. | Each advice of non-payment asks the seller's instruction (URC 522 Art. 26(c)(iii)). | The instruction records which of the bank's acts it answers; it counts for the advice it followed, by their order. | Fixed, 23 Oct |
+| 7 | Collection: an accepted draft held at maturity | Unpaid at maturity and held on the seller's instruction "while the importer may still pay it", the importer had no step: it couldn't mark the draft paid, as it can documents held unpaid under D/P. | Art. 26(c)(iii): the bank holds the draft pending the principal's instruction; payment ends it. | The importer is asked to pay it at the bank and marks it paid; the bank confirms the payment and remits the proceeds. | Fixed, 23 Oct |
+
+## Every order the rules allow, walked (23 Oct)
+
+Each walk records the acts each bank took on each set it was presented, in their order. Every order the rules allow
+after a refusal is now a turn of its own, paired with every other choice, each party's screen checked at every step:
+
+- **Credit (UCP 600 Art. 16):** refused and held for the waiver, which the applicant gives and the bank accepts
+  (honoured, settled, released) or declines (returned, then a corrected presentation); refused and held, the applicant
+  not waiving, the seller presenting corrected documents in their place, or the bank returning them first; refused with
+  notice of return, corrected while they come back; refused acting on the presenter's instructions, then honoured on a
+  waiver the applicant gave the bank itself; refused, waived while held for the presenter's instructions; and a
+  corrected presentation refused a second time, then honoured on the waiver.
+- **Collection (URC 522 Art. 24, 26):** unpaid or not accepted, then on the seller's instruction held until the
+  importer pays, presented again on new terms (paid, or unpaid again and returned), released to another party against
+  payment or free of it, returned, or the draft protested and returned; held, then returned on a later instruction;
+  no instruction in 60 days, then returned; an accepted draft dishonoured at maturity, protested and returned, or held
+  until the importer pays it.
 
 ## Checked and right
 

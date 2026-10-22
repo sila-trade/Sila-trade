@@ -92,8 +92,9 @@ demo's stand-in documents, and the rest are branches of the rules. They gather i
 ## Next
 
 1. Walk the eight steps above, each with the turn named.
-2. Planted defects in the walks' documents: done for the checks above. Left: an origin claimed duty-free without its
-   proof, and an export declaration against the invoice.
-3. The banks' side after a refusal, a return, a protest and an unpaid draft, in each order the rules allow.
+2. Planted defects in the walks' documents: done for the checks above. An origin claimed duty-free without its proof
+   and an export declaration against the invoice fail in their targeted tests (`rules.test.ts`, `checks.test.ts`).
+3. The banks' side after a refusal, a return, a protest and an unpaid draft, in each order the rules allow: done on
+   23 Oct, eleven new turns (`BANKS-AUDIT.md`, "Every order the rules allow, walked"), three defects fixed.
 4. Then read the rest by function, and mark what can't be reached (for each, the reason) so the report shows only what
    is left to walk.

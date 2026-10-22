@@ -100,14 +100,15 @@ describe("a set presented to the importer's bank, and the bank's own record of i
     // the refusal states what the bank does with the documents (UCP 600 Art. 16 c iii)
     expect(() => COMMANDS.recordBankAct(st, desk, FILE, id, "discrepant", "NBK-IMP-77", "Invoice doesn't state the credit number")).toThrow(expect.objectContaining({ code: "no_disposal" }));
     COMMANDS.recordBankAct(st, desk, FILE, id, "discrepant", "NBK-IMP-77", "Invoice doesn't state the credit number", [], { disposal: "waiver" });
-    // after a refusal: taken up once the applicant waives (the bank's call), or returned to the presenter
-    expect(nextActs(file(), sets()[0])).toEqual(["released", "returned"]);
-    COMMANDS.recordBankAct(st, desk, FILE, id, "released", "NBK-IMP-78", "Applicant waived the discrepancy");
-    expect(nextActs(file(), sets()[0])).toEqual([]);
-    expect(sets()[0].acts!.map((x) => [x.kind, x.ref])).toEqual([["discrepant", "NBK-IMP-77"], ["released", "NBK-IMP-78"]]);
+    // after a refusal: honoured once the applicant waives (the bank's call: the waiver given in Sila or to the bank
+    // itself), then released as the applicant settles; or returned to the presenter (UCP 600 Art. 16)
+    expect(nextActs(file(), sets()[0])).toEqual(["complying", "returned"]);
+    COMMANDS.recordBankAct(st, desk, FILE, id, "complying", "NBK-IMP-78", "Applicant waived the discrepancy");
+    expect(nextActs(file(), sets()[0])).toEqual(["released"]);
+    expect(sets()[0].acts!.map((x) => [x.kind, x.ref])).toEqual([["discrepant", "NBK-IMP-77"], ["complying", "NBK-IMP-78"]]);
     // the seller and the buyer have it (the broker declares from other papers), and it is in the file's record
-    const heard = [...st.notices.filter((n) => n.title.en.includes("National Bank of Kuwait: documents released")).map((n) => n.org),
-      ...st.mails.filter((m) => m.subject.en.includes("National Bank of Kuwait: documents released")).map((m) => m.to)];
+    const heard = [...st.notices.filter((n) => `${n.title.en} ${n.body.en}`.includes("NBK-IMP-78")).map((n) => n.org),
+      ...st.mails.filter((m) => `${m.subject.en} ${m.body?.en ?? ""}`.includes("NBK-IMP-78")).map((m) => m.to)];
     expect([...new Set(heard)].sort()).toEqual(["gulf", "jebel"]);
     expect(file().events.some((e) => e.action.en.includes("NBK-IMP-78"))).toBe(true);
   });

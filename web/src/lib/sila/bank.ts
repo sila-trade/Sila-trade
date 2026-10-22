@@ -391,13 +391,16 @@ export function shortList(st: Pick<State, "docs">, s: Shipment, set: Pick<BankSe
  * them (UCP 600 Art. 7, 13); against acceptance, the accepted draft's payment when it falls due. Nothing once it said it pays.
  */
 export type ImporterAsk = "pay" | "accept" | "settle" | "maturity";
-export function importerAsk(s: Pick<Shipment, "payment" | "collection" | "bank">, set: Pick<BankSet, "to" | "replacedBy" | "acts" | "drawee" | "atMaturity">): ImporterAsk | undefined {
+export function importerAsk(s: Pick<Shipment, "payment" | "collection" | "bank">, set: Pick<BankSet, "to" | "replacedBy" | "acts" | "drawee" | "atMaturity"> & { instruction?: BankSet["instruction"] }): ImporterAsk | undefined {
   if (!set.to || set.to !== s.bank || set.replacedBy) return undefined;
-  const last = set.acts?.at(-1)?.kind;
-  if (s.payment === "lc") return last === "complying" && !set.drawee?.pay ? "settle" : undefined;
+  const last = set.acts?.at(-1);
+  if (s.payment === "lc") return last?.kind === "complying" && !set.drawee?.pay ? "settle" : undefined;
   if (s.payment !== "cad") return undefined;
-  if (last === "presented" || last === "unpaid") return set.drawee?.pay ? undefined : s.collection === "da" ? "accept" : "pay";
-  if (last === "accepted" && s.collection === "da") return set.atMaturity?.pay ? undefined : "maturity";
+  if (last?.kind === "presented" || last?.kind === "unpaid") return set.drawee?.pay ? undefined : s.collection === "da" ? "accept" : "pay";
+  if (last?.kind === "accepted" && s.collection === "da") return set.atMaturity?.pay ? undefined : "maturity";
+  // unpaid at maturity, the accepted draft held on the seller's instruction while the importer may still pay it (URC 522
+  // Art. 26(c)(iii)): it pays it at the bank and marks it paid, as it would have when it fell due
+  if (last?.kind === "dishonoured" && unpaidInstruction(set)?.kind === "hold") return set.atMaturity?.pay && set.atMaturity.at >= last.at ? undefined : "maturity";
   return undefined;
 }
 /** The draft's maturity from its tenor in the seller's instruction: days after sight (the day it is accepted) or after the
@@ -451,7 +454,11 @@ export const unpaidAdvice = (set: Pick<BankSet, "acts">) => [...(set.acts ?? [])
 /** The seller's instruction given since that advice, if any (URC 522 Art. 26(c)(iii)). */
 export function unpaidInstruction(set: Pick<BankSet, "acts" | "instruction">) {
   const advised = unpaidAdvice(set);
-  return advised && set.instruction && set.instruction.at >= advised.at ? set.instruction : undefined;
+  if (!advised || !set.instruction) return undefined;
+  // (by the order of the bank's acts: one given before the advice, at the same moment, answers an earlier one; an
+  // instruction recorded before the order was kept, by its time)
+  const given = set.instruction.after !== undefined ? set.instruction.after > set.acts!.lastIndexOf(advised) : set.instruction.at >= advised.at;
+  return given ? set.instruction : undefined;
 }
 /** An amount in the currency the documents ask it in: "USD 45,000". */
 export const inDue = (st: Pick<State, "docs">, set: Pick<BankSet, "docs">, n: number) => { const d = dueFrom(st, set); return `${d?.currency ? `${d.currency} ` : ""}${n.toLocaleString("en-GB", { maximumFractionDigits: 2 })}`; };
@@ -481,8 +488,8 @@ export const actName = (s: Pick<Shipment, "payment" | "collection">, k: BankActK
 
 /**
  * What the bank a set was presented to may record next. A credit's documents are examined: honoured and released, or
- * refused, then released (once the applicant waives the discrepancies, at the bank's discretion) or returned to the
- * presenter (UCP 600 Art. 14–16). A collection's are presented to the drawee, then released against payment, or
+ * refused, then honoured and released (once the applicant waives the discrepancies, at the bank's discretion) or
+ * returned to the presenter (UCP 600 Art. 14–16). A collection's are presented to the drawee, then released against payment, or
  * against acceptance of the draft, which is then paid or not at maturity; unpaid or unaccepted, they may still be
  * taken up, or are returned (URC 522 Art. 4–7, 26). Nothing is recorded on a set the seller replaced with a corrected one.
  */
@@ -502,8 +509,10 @@ export function nextActs(s: Pick<Shipment, "payment" | "collection"> & { collect
     // honoured (complying, or on the applicant's waiver): the documents go to the applicant as it reimburses the bank
     if (done.includes("complying")) return ["released"];
     if (returning) return ["returned"];
-    // refused and held: the applicant waived, so the bank honours if it accepts the waiver, or returns them (Art. 16 (b))
-    return set.waiver?.waive ? ["complying", "returned"] : ["released", "returned"];
+    // refused and held: the bank honours on the applicant's waiver if it accepts it (given in Sila, or to the bank itself),
+    // the applicant then settling before the documents are released, or returns them; once the applicant said it doesn't
+    // waive, only the return is left (Art. 16 (b), (c)(iii)). Refused documents are never released without honouring
+    return set.waiver && !set.waiver.waive ? ["returned"] : ["complying", "returned"];
   }
   if (s.payment === "cad") {
     if (done.some((k) => k === "remitted" || k === "returned")) return [];
