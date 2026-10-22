@@ -170,7 +170,12 @@ function Wizard() {
   const awaited = pick.startsWith("wait:") && invited.some((m) => `wait:${m.broker}` === pick) ? pick.slice(5) : "";
   // the brokerage whose appointment is signed as the file opens: one of the importer's own (the shortlist is its own;
   // another is added by its e-mail)
-  const signing = pick.startsWith("sign:") && ownBrokers.some((m) => `sign:${m.broker}` === pick) ? pick.slice(5) : "";
+  // a brokerage added by its e-mail that is on Sila already (its own address, or someone's working there): its
+  // appointment is signed as the file opens, as for one picked from the list, and it is asked at once
+  const mail = pick === "invite" && isEmail(f.ibEmail) ? f.ibEmail.trim().toLowerCase() : "";
+  const onSila = mail ? Object.values(st.orgs).find((o) => o.kind === "broker" && o.member && !o.removed && !o.suspended
+    && (o.email?.trim().toLowerCase() === mail || Object.values(st.people).some((x) => x.org === o.id && !x.left && x.email?.trim().toLowerCase() === mail)))?.id ?? "" : "";
+  const signing = pick.startsWith("sign:") && ownBrokers.some((m) => `sign:${m.broker}` === pick) ? pick.slice(5) : onSila;
   // the brokerage the importer signs for as the file opens: each shipment's appointment is its own (GCC Common Customs
   // Law Arts. 110–111), for the broker it appointed already as for one it appoints now
   const signs = forBroker ? "" : signing || broker;

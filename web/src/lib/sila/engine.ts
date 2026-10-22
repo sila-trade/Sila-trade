@@ -427,8 +427,10 @@ export const owedNow = (shipments: Shipment[], org: string, now: number) =>
 export function stage(s: Shipment): Stage {
   if (s.cancelled) return "cancelled";
   if (isDeclared(s)) return "declared";
-  // (a bank's refusal of a document in the seller's presentation is the sale's matter, not the declaration's)
-  if (s.checklist.some((i) => i.state === "needs_correction" && !i.bankReturn) || s.checks.some((c) => c.state === "fail")) return "problems";
+  // (a bank's refusal of a document in the seller's presentation is the sale's matter, not the declaration's; and in a
+  // party's view, a document it hasn't been sent that went back for correction is the importer's and its sender's to
+  // put right: for that party it is still to come, as the checks on it are left out of its view)
+  if (s.checklist.some((i) => i.state === "needs_correction" && !i.bankReturn && !i.held) || s.checks.some((c) => c.state === "fail")) return "problems";
   // in a party's view, a document the importer hasn't released to it yet (docs/adr/0014), or (customs' and an
   // agency's) an item it doesn't see that is still to come
   if (s.checklist.some((i) => i.held) || s.openElsewhere) return "collecting";

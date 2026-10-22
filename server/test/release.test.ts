@@ -57,7 +57,7 @@ describe("a document sent into a file", () => {
     expect(file(own)).toBe(file());
   });
 
-  it("back with its sender for correction before it was sent on: the broker sees it being corrected, not in", () => {
+  it("back with its sender for correction before it was sent on: the broker sees it being corrected, the file still collecting for it", () => {
     send("INV");
     COMMANDS.returnItem(st, imp, FILE, itemOf("INV").key, { en: "Wrong consignee", ar: "المرسل إليه خطأ" });
     const seen = viewFor(st, "mirqab");
@@ -65,7 +65,10 @@ describe("a document sent into a file", () => {
     // what the importer wrote stays between it and the supplier
     expect(itemOf("INV", seen).reason).toBeUndefined();
     expect(itemOf("INV", seen).returnedBy).toBeUndefined();
-    expect(stage(file(seen))).toBe("problems");
+    // the problem is the importer's and its supplier's to put right; for the broker, not sent it yet, it is still to come
+    // (owner, 23 Oct)
+    expect(stage(file(seen))).toBe("collecting");
+    expect(stage(file())).toBe("problems");
   });
 
   it("tells the broker what waits for the importer's release, and that the file is ready once it has it", () => {
