@@ -2,6 +2,8 @@
 // screens every run goes through (registering, accepting an invitation, uploading papers).
 const fs = require("fs"); const path = require("path"); const { chromium } = require("playwright");
 const B = process.env.BASE || "http://localhost:8080", OUT = path.resolve(__dirname, "out");
+// PHONE=1: every person works on a phone's screen instead of a laptop's
+const SCREEN = process.env.PHONE ? { width: 390, height: 844 } : { width: 1360, height: 900 };
 const PDF = (tag) => Buffer.from(`%PDF-1.7\n% ${tag}\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n`);
 
 /**
@@ -149,7 +151,7 @@ async function start() {
   // every person's browser, for a picture of each when a run stops
   const pages = [];
   const page = async (who, opts = {}) => {
-    const c = await browser.newContext({ viewport: opts.viewport ?? { width: 1360, height: 900 } }); const p = await c.newPage();
+    const c = await browser.newContext({ viewport: opts.viewport ?? SCREEN }); const p = await c.newPage();
     pages.push({ who: who ?? "page", p });
     p.on("pageerror", (e) => errs.push(`${who ?? "page"}: ${e.message}`));
     await c.addInitScript((lang) => { try { localStorage.setItem("lang", lang); } catch {} }, opts.lang ?? "en");
