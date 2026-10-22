@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, onTestFinished } from "vitest";
 import type { FastifyInstance } from "fastify";
 import type { Pool } from "pg";
 import { resetEnv } from "@core/env";
@@ -258,6 +258,8 @@ describe("invitations", () => {
     const inv = (await b.call("GET", `/api/auth/invite?token=${encodeURIComponent(token)}`)).json();
     expect(inv).toMatchObject({ kind: "broker", signed: true, orgName: null });
     expect(inv.by.en).toMatch(/Gulf Horizon/);
+    // (the file's other sign-ups come from the same test address: this one isn't counted against their hour)
+    onTestFinished(() => pool.query("delete from rate_limits where key like 'register:%'").then(() => undefined));
     const reg = { kind: "broker", company: { name: "Salmiya Clearing", cr: "CR-881277", city: "Salmiya", email: "desk@salmiya-clearing.example", licence: "CB-2026-177" }, person: { name: "Bader Al-Salem", role: "Licensed broker", email: "bader@salmiya-clearing.example" }, password: "salmiya-clearing-2026", invite: token };
     const ok = await b.call("POST", "/api/auth/register", reg);
     expect(ok.statusCode, ok.body).toBe(201);
