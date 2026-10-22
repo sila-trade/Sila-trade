@@ -135,10 +135,10 @@ function MonthRow({ m }: { m: Kept }) {
           {f.stake > 0 && tx(` · ${HOME.currency.code} ${f.stake.toLocaleString("en-GB")} at stake`, ` · ${f.stake.toLocaleString("en-GB")} ${HOME.currency.ar} معرّضة للخطر`)}
           {" · "}{L(POSTS[m.post]?.name ?? { en: m.post, ar: m.post })} · {tx(`made ${fmtDate(m.at, "en")}`, `أُعدّ ${fmtDate(m.at, "ar")}`)}
         </div>
-        {failed && <p role="alert" className="mt-1 text-[12px] text-bad">{tx("The PDF couldn't be fetched. Try again.", "تعذّر جلب الملف. حاول مجدداً.")}</p>}
+        {failed && <p role="alert" className="mt-1 text-[12px] text-bad">{tx("The PDF couldn't be fetched. Try again.", "تعذّر جلب الملف. حاولوا مجدداً.")}</p>}
       </div>
       <button disabled={saving} onClick={() => { setSaving(true); setFailed(false); void download(`/api/briefs/${encodeURIComponent(m.id)}/pdf`, `${m.id}.pdf`).catch(() => setFailed(true)).finally(() => setSaving(false)); }}
-        className={btn.secondary}><FileDown className="size-4" />{saving ? tx("Preparing…", "جارٍ التجهيز…") : tx("Save as PDF", "احفظ بصيغة PDF")}</button>
+        className={btn.secondary}><FileDown className="size-4" />{saving ? tx("Preparing…", "جارٍ التجهيز…") : tx("Save as PDF", "احفظوا بصيغة PDF")}</button>
     </li>
   );
 }

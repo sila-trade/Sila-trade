@@ -62,18 +62,18 @@ export function VerifyBox({ initial = "" }: { initial?: string }) {
         </form>
         <label className="mt-4 flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 border-dashed border-line-strong bg-white/50 px-6 py-8 text-center hover:border-sea-400">
           <Upload className="size-6 text-sea-500" strokeWidth={1.5} />
-          <span className="text-[13px] font-semibold">{tx("Or choose the PDF you received", "أو اختر ملف PDF الذي استلمته")}</span>
-          <span className="text-[12px] text-muted">{tx("We check it is exactly the file that was signed. It stays on your device.", "نتحقق من أنه الملف نفسه الذي وُقّع، ويبقى على جهازك.")}</span>
+          <span className="text-[13px] font-semibold">{tx("Or choose the PDF you received", "أو اختاروا ملف PDF الذي استلمتموه")}</span>
+          <span className="text-[12px] text-muted">{tx("We check it is exactly the file that was signed. It stays on your device.", "نتحقق من أنه الملف نفسه الذي وُقّع، ويبقى على جهازكم.")}</span>
           <input type="file" className="hidden" onChange={async (e) => { const f = e.target.files?.[0]; if (f) { const h = await sha256(f); setQ(h); run(h); } }} />
         </label>
-        <p className="mt-4 text-[12px] text-faint">{tx("Use the number printed on the document, such as ", "استخدم الرقم المطبوع على المستند، مثل ")}<span className="ltr whitespace-nowrap">IL-2026-118834</span>{tx(", a bill of lading number, or the reference on a document set for a bank.", "، أو رقم بوليصة الشحن، أو مرجع مجموعة المستندات المقدّمة إلى البنك.")}</p>
+        <p className="mt-4 text-[12px] text-faint">{tx("Use the number printed on the document, such as ", "استخدموا الرقم المطبوع على المستند، مثل ")}<span className="ltr whitespace-nowrap">IL-2026-118834</span>{tx(", a bill of lading number, or the reference on a document set for a bank.", "، أو رقم بوليصة الشحن، أو مرجع مجموعة المستندات المقدّمة إلى البنك.")}</p>
       </div>
 
       <div data-show="verify-result" className={cx("rounded-2xl border border-line bg-white p-5 shadow-card sm:p-6", phase === "idle" && "max-lg:hidden")}>
         {phase === "idle" && (
           <div className="flex h-full flex-col items-center justify-center gap-3 py-10 text-center text-muted">
             <ShieldCheck className="size-10 text-sea-400" strokeWidth={1.3} />
-            <p className="max-w-xs text-[13px]">{tx("You will see who sent the document, who signed it, when, and whether your copy has changed.", "سترى من أرسل المستند ومن وقّعه ومتى، وما إذا كانت نسختك قد تغيّرت.")}</p>
+            <p className="max-w-xs text-[13px]">{tx("You will see who sent the document, who signed it, when, and whether your copy has changed.", "سترون من أرسل المستند ومن وقّعه ومتى، وما إذا كانت نسختكم قد تغيّرت.")}</p>
           </div>
         )}
         {phase === "checking" && (
@@ -110,7 +110,7 @@ export function VerifyBox({ initial = "" }: { initial?: string }) {
             <div className="mt-5">
               <p className="text-start text-[12px] text-muted"><span className="flex items-center gap-1 font-medium text-fg">{tx("Digital fingerprint", "البصمة الرقمية")}<TermHelp term="fingerprint" /></span><span className="ltr mt-0.5 block break-all font-mono text-[10.5px]">{hit.fingerprint}</span></p>
             </div>
-            <p className="mt-4 text-[12px] text-faint">{byPrint ? tx("Your file is exactly the one this company signed. This confirms who sent it, not that everything it says is correct.", "ملفك هو نفسه الذي وقّعته هذه الشركة. ويؤكد هذا من أرسله، لا صحة كل ما فيه.") : tx("A document with this number was sent through Sila by this company. To check your copy hasn't been changed, choose the PDF.", "أُرسل مستند بهذا الرقم عبر صلة من هذه الشركة. وللتأكد من أن نسختك لم تتغير اختر ملف PDF.")}</p>
+            <p className="mt-4 text-[12px] text-faint">{byPrint ? tx("Your file is exactly the one this company signed. This confirms who sent it, not that everything it says is correct.", "ملفكم هو نفسه الذي وقّعته هذه الشركة. ويؤكد هذا من أرسله، لا صحة كل ما فيه.") : tx("A document with this number was sent through Sila by this company. To check your copy hasn't been changed, choose the PDF.", "أُرسل مستند بهذا الرقم عبر صلة من هذه الشركة. وللتأكد من أن نسختكم لم تتغير اختاروا ملف PDF.")}</p>
           </div>
         )}
       </div>
@@ -152,7 +152,7 @@ function SetResult({ set }: { set: BankSet }) {
           );
         })}
       </ul>
-      <p className="mt-4 text-[12px] text-faint">{tx("Each document was signed in Sila by the company that sent it. Compare the fingerprints with the pages you hold, or choose a document's PDF to check it is unchanged.", "كل مستند وقّعته في صلة الشركة التي أرسلته. قارن البصمات بالصفحات التي لديك، أو اختر ملف PDF لمستند للتأكد من أنه لم يتغير.")}</p>
+      <p className="mt-4 text-[12px] text-faint">{tx("Each document was signed in Sila by the company that sent it. Compare the fingerprints with the pages you hold, or choose a document's PDF to check it is unchanged.", "كل مستند وقّعته في صلة الشركة التي أرسلته. قارنوا البصمات بالصفحات التي لديكم، أو اختاروا ملف PDF لمستند للتأكد من أنه لم يتغير.")}</p>
     </div>
   );
 }

@@ -72,13 +72,13 @@ export function AddDocument({ s, me, open, onClose, onSubmit, replace, send }: {
         footer={entry ? <>
           {entryWrong && <span className="me-auto self-center text-[12px] text-muted">{entryWrong}</span>}
           <button onClick={back} className={btn.ghost}>{send ? tx("Cancel", "إلغاء") : tx("Back", "رجوع")}</button>
-          <button disabled={!ready || (LIVE && (!entered || !!entryWrong))} onClick={() => setSign(true)} className={btn.primary}>{send ? tx("Review and sign", "راجع ووقّع") : tx("Sign and add to the file", "وقّع وأضف إلى الملف")}</button>
+          <button disabled={!ready || (LIVE && (!entered || !!entryWrong))} onClick={() => setSign(true)} className={btn.primary}>{send ? tx("Review and sign", "راجعوا ووقّعوا") : tx("Sign and add to the file", "وقّعوا وأضيفوا إلى الملف")}</button>
         </> : <button onClick={close} className={btn.ghost}>{tx("Close", "إغلاق")}</button>}>
         {!entry ? (
           <div className="space-y-6">
             {onSubmit && (
               <section>
-                <h3 className={heading}>{tx("Still needed from you", "ما زال مطلوباً منك")}<span className="ms-1.5 font-normal tabular-nums text-faint">{owed.length}</span></h3>
+                <h3 className={heading}>{tx("Still needed from you", "ما زال مطلوباً منكم")}<span className="ms-1.5 font-normal tabular-nums text-faint">{owed.length}</span></h3>
                 {owed.length ? (
                   <ul className="mt-2 divide-y divide-line overflow-hidden rounded-xl border border-line">
                     {owed.map((it) => (
@@ -92,7 +92,7 @@ export function AddDocument({ s, me, open, onClose, onSubmit, replace, send }: {
                           ? <span className="basis-full text-[12px] text-muted">{L(submitWhy(me.st, s, me.actor, it)!)}</span>
                           : <>
                             <button onClick={() => { close(); onSubmit(it.key); }} className={cx(submitOpen(me.st, s, me.actor, it).length ? btn.secondary : btn.primary, "px-3 py-1.5 text-[12.5px]")}>
-                              {it.state === "needs_correction" ? tx("Send a correction", "أرسل التصحيح") : tx("Submit", "قدّم")}
+                              {it.state === "needs_correction" ? tx("Send a correction", "أرسلوا التصحيح") : tx("Submit", "قدّموا")}
                             </button>
                             {/* what it usually waits for: sending it now is the sender's call */}
                             {submitOpen(me.st, s, me.actor, it)[0] && <span className="basis-full text-[12px] text-muted">{L(submitOpen(me.st, s, me.actor, it)[0].reason)}</span>}
@@ -100,7 +100,7 @@ export function AddDocument({ s, me, open, onClose, onSubmit, replace, send }: {
                       </li>
                     ))}
                   </ul>
-                ) : <p className="mt-1 text-[12.5px] text-muted">{tx("Nothing on the checklist is waiting on you.", "لا شيء في القائمة بانتظارك.")}</p>}
+                ) : <p className="mt-1 text-[12.5px] text-muted">{tx("Nothing on the checklist is waiting on you.", "لا شيء في القائمة بانتظاركم.")}</p>}
               </section>
             )}
             {extras.length > 0 && (
@@ -145,8 +145,8 @@ export function AddDocument({ s, me, open, onClose, onSubmit, replace, send }: {
               </div>
             ) : (
               <div className="grid gap-2 sm:grid-cols-2">
-                <button onClick={() => input.current?.click()} className={btn.secondary}><FileUp className="size-4" />{tx("Choose the file", "اختر الملف")}</button>
-                {!LIVE && <button onClick={() => { setFile(null); setReady(true); }} className={btn.secondary}><Sparkles className="size-4" />{tx("Use an example document", "استخدم مستنداً مثالاً")}</button>}
+                <button onClick={() => input.current?.click()} className={btn.secondary}><FileUp className="size-4" />{tx("Choose the file", "اختاروا الملف")}</button>
+                {!LIVE && <button onClick={() => { setFile(null); setReady(true); }} className={btn.secondary}><Sparkles className="size-4" />{tx("Use an example document", "استخدموا مستنداً مثالاً")}</button>}
                 {uploading === "yes" && <span className="self-center text-[12.5px] text-muted">{tx("Uploading…", "جارٍ الرفع…")}</span>}
                 {uploading === "failed" && <span role="alert" className="text-[12.5px] text-bad sm:col-span-2">{trouble}</span>}
                 <input ref={input} type="file" multiple className="hidden" accept={LIVE ? ".pdf,image/*" : ".pdf,image/*,.xml,.json"} onChange={async (e) => {
@@ -175,7 +175,7 @@ export function AddDocument({ s, me, open, onClose, onSubmit, replace, send }: {
             ...(LIVE && entry.type === "BANKADV" && entered?.total && entered.currency ? [{ label: tx("Amount", "المبلغ"), value: `${entered.currency} ${Number(entered.total).toLocaleString("en-GB", { maximumFractionDigits: 3 })}`, mono: true }] : []),
             ...(LIVE && entry.type === "BANKADV" && entered?.validUntil ? [{ label: tx("By", "بحلول"), value: fmtDate(entered.validUntil, lang) }] : [])]
             : [{ label: tx("Document", "المستند"), value: L(docOn(s, entry.type)) }, { label: tx("Shipment", "الشحنة"), value: s.id, mono: true }, { label: tx("Into the file of", "إلى ملف"), value: L(me.st.orgs[s.importer].short) }, ...sharedWith(me, s, entry.type, L, tx)]}
-          confirmLabel={send ? tx("Sign and send", "وقّع وأرسل") : tx("Sign and add", "وقّع وأضف")} signer={{ name: me.person.name, role: me.person.role, org: me.org.name, unnamed: me.person.unnamed }}
+          confirmLabel={send ? tx("Sign and send", "وقّعوا وأرسلوا") : tx("Sign and add", "وقّعوا وأضيفوا")} signer={{ name: me.person.name, role: me.person.role, org: me.org.name, unnamed: me.person.unnamed }}
           onSigned={() => { const out = LIVE && entered ? entryOut(entered) : undefined; if (send) send.run(file ?? undefined, out); else addDocument(me.actor, s.id, entry.type, file ?? undefined, out, replace?.id); close(); }} />
       )}
     </>

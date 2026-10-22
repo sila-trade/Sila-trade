@@ -67,7 +67,7 @@ export function SurrenderAnswer({ s, me, doc }: { s: Shipment; me: Me; doc: Doc 
           : answer === "accept" ? tx(`Accept the surrender of eBL ${doc.number}`, `قبول تسليم البوليصة ${doc.number}`) : tx(`Refuse the surrender of eBL ${doc.number}`, `رفض تسليم البوليصة ${doc.number}`)}
         fields={[{ label: tx("eBL", "البوليصة"), value: doc.number, mono: true }, { label: tx("Holder", "الحامل"), value: name(ask.by) },
           ...(answer === "refuse" ? [{ label: tx("Why", "السبب"), value: why.trim() }] : [])]}
-        confirmLabel={tx("Sign and send", "وقّع وأرسل")}
+        confirmLabel={tx("Sign and send", "وقّعوا وأرسلوا")}
         onSigned={() => { answerSurrender(me.actor, s.id, doc.id, answer === "accept", why); setAnswer(null); setRefusing(false); setWhy(""); }} />
     </div>
   );

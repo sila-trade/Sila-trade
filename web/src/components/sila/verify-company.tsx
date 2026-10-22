@@ -60,13 +60,13 @@ export function VerifyCompany({ me, className, onLink, footer }: { me: Me; class
   };
   // given again since the reviewer rejected it: under review again
   const again = !!k.refused && !!given && given.at > k.refused.at;
-  const sub = k.refused && !again ? ta("Sila couldn't verify your company. Correct what is below and give it again.", "تعذّر على صلة توثيق شركتكم. صحّحوا ما يلي وقدّموه مجدداً.", "تعذّر على صلة توثيق شركتك. صحّح ما يلي وقدّمه مجدداً.")
+  const sub = k.refused && !again ? ta("Sila couldn't verify your company. Correct what is below and give it again.", "تعذّر على صلة توثيق شركتكم. صحّحوا ما يلي وقدّموه مجدداً.", "تعذّر على صلة توثيق شركتكم. صحّح ما يلي وقدّمه مجدداً.")
     : given ? tx(`Given on ${fmtDate(given.at, "en")}. Sila is reviewing it.`, `قُدّم في ${fmtDate(given.at, "ar")}. تراجعه صلة.`)
       : tx(`An electronic bill of lading passes only between verified companies: your registry extract, who signs for the company and the account your invoices are paid to.`, `لا تنتقل بوليصة الشحن الإلكترونية إلا بين شركات موثّقة: مستخرج سجلكم التجاري والمفوض بالتوقيع والحساب الذي تُدفع إليه فواتيركم.`);
   return (
     <>
       <Card className={cx(className, k.refused && !again && "border-bad/40")}>
-        <CardHeader title={ta("Verify your company", "وثّقوا شركتكم", "وثّق شركتك")} sub={sub}
+        <CardHeader title={ta("Verify your company", "وثّقوا شركتكم", "وثّق شركتكم")} sub={sub}
           action={(!given || (k.refused && !again) || asked) && <button onClick={start} className={cx(btn.primary, "shrink-0 px-3 py-1.5 text-[12.5px]")}><ShieldCheck className="size-4" />{given ? ta("Give it again", "قدّموه مجدداً", "قدّمه مجدداً") : ta("Give the details", "قدّموا البيانات", "قدّم البيانات")}</button>} />
         {k.refused && !again && (
           <ul className="space-y-1.5 px-5 py-3 text-[12.5px] text-bad">
@@ -76,7 +76,7 @@ export function VerifyCompany({ me, className, onLink, footer }: { me: Me; class
         {given && (!k.refused || again) && <div className="py-1.5"><KybChecks o={o} /></div>}
         {footer && <div className="border-t border-line px-5 py-4">{footer}</div>}
       </Card>
-      <Modal open={open && !sign} onClose={() => setOpen(false)} wide title={ta("Verify your company", "وثّقوا شركتكم", "وثّق شركتك")}
+      <Modal open={open && !sign} onClose={() => setOpen(false)} wide title={ta("Verify your company", "وثّقوا شركتكم", "وثّق شركتكم")}
         footer={<><button onClick={() => setOpen(false)} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button><button disabled={!ready} onClick={() => setSign(true)} className={btn.primary}>{ta("Review and sign", "راجعوا ووقّعوا", "راجع ووقّع")}</button></>}>
         <div className="space-y-5 text-[13px]">
           <fieldset>
@@ -115,7 +115,7 @@ export function VerifyCompany({ me, className, onLink, footer }: { me: Me; class
             </div>
           </fieldset>
           <fieldset>
-            <legend className="mb-2 font-medium">{ta("The account your invoices are paid to", "الحساب الذي تُدفع إليه فواتيركم", "الحساب الذي تُدفع إليه فواتيرك")}</legend>
+            <legend className="mb-2 font-medium">{ta("The account your invoices are paid to", "الحساب الذي تُدفع إليه فواتيركم", "الحساب الذي تُدفع إليه فواتيركم")}</legend>
             <div className="grid gap-3 sm:grid-cols-2">
               <div><label htmlFor="vc-iban" className={label}>{tx("IBAN or account number", "رقم الآيبان أو رقم الحساب")}</label><input id="vc-iban" value={f.iban} onChange={(e) => set({ iban: e.target.value })} className={cx(field, "ltr")} /></div>
               <div><label htmlFor="vc-bank" className={label}>{tx("Bank and SWIFT code", "البنك ورمز السويفت")}</label><input id="vc-bank" value={f.bank} onChange={(e) => set({ bank: e.target.value })} className={field} /></div>
@@ -136,7 +136,7 @@ export function VerifyCompany({ me, className, onLink, footer }: { me: Me; class
           </fieldset>
         </div>
       </Modal>
-      <SignDrawer open={sign} onClose={() => setSign(false)} act={{ name: "giveKyb" }} title={ta("Verify your company", "وثّقوا شركتكم", "وثّق شركتك")}
+      <SignDrawer open={sign} onClose={() => setSign(false)} act={{ name: "giveKyb" }} title={ta("Verify your company", "وثّقوا شركتكم", "وثّق شركتكم")}
         fields={[
           { label: tx("Company", "الشركة"), value: L(o.name) },
           { label: tx("Registry", "السجل"), value: `${f.authority} · ${f.registryNo}` },

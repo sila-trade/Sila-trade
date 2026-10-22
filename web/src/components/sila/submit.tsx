@@ -96,10 +96,10 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
   // why it can't be signed yet, in a word: the document's fields, then the sailing
   // what the law asks this document to state on this file: the form stars it, and won't sign while it's empty
   const law = LIVE && entered ? lawRequires(me.st, s, it.type, entered) : [];
-  const entryWrong = (LIVE ? (entered ? entryProblem(it.type, entered, tx, fileCodes(s), me.org.id === s.exporter) ?? (lawMissing(entered, law).length ? tx("Fill the fields marked red.", "املأ الحقول المعلّمة بالأحمر.") : null) : tx("Choose the file first.", "اختر الملف أولاً.")) : null)
-    ?? (sailOk ? null : !sail.etd ? (s.mode === "sea" ? tx("Give the sailing date.", "أدخل تاريخ الإبحار.") : s.mode === "air" ? tx("Give the flight date.", "أدخل تاريخ الرحلة.") : tx("Give the departure date.", "أدخل تاريخ المغادرة."))
-      : !sail.eta ? tx("Give the expected arrival, from the carrier's schedule.", "أدخل موعد الوصول المتوقع من جدول الناقل.")
-      : sail.eta < sail.etd ? tx("The arrival can't be before the departure.", "لا يمكن أن يسبق الوصولُ المغادرة.") : tx("Name the agent at the arrival port, with an e-mail.", "سمِّ الوكيل في ميناء الوصول مع بريده الإلكتروني."));
+  const entryWrong = (LIVE ? (entered ? entryProblem(it.type, entered, tx, fileCodes(s), me.org.id === s.exporter) ?? (lawMissing(entered, law).length ? tx("Fill the fields marked red.", "املأ الحقول المعلّمة بالأحمر.") : null) : tx("Choose the file first.", "اختاروا الملف أولاً.")) : null)
+    ?? (sailOk ? null : !sail.etd ? (s.mode === "sea" ? tx("Give the sailing date.", "أدخلوا تاريخ الإبحار.") : s.mode === "air" ? tx("Give the flight date.", "أدخلوا تاريخ الرحلة.") : tx("Give the departure date.", "أدخلوا تاريخ المغادرة."))
+      : !sail.eta ? tx("Give the expected arrival, from the carrier's schedule.", "أدخلوا موعد الوصول المتوقع من جدول الناقل.")
+      : sail.eta < sail.etd ? tx("The arrival can't be before the departure.", "لا يمكن أن يسبق الوصولُ المغادرة.") : tx("Name the agent at the arrival port, with an e-mail.", "سمّوا الوكيل في ميناء الوصول مع بريده الإلكتروني."));
   const rows: [string, string][] = [
     [tx("Number", "الرقم"), preview.number],
     ...(preview.total !== undefined ? [[tx("Total", "الإجمالي"), `${preview.currency} ${n(preview.total)}`] as [string, string]] : []),
@@ -111,11 +111,11 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
 
   return (
     <>
-      <Modal open={!sign} onClose={onClose} wide={LIVE && phase === "read" ? autofillWidth(auto) : false} title={<>{it.state === "needs_correction" ? tx("Fix and resubmit", "صحّح وأعد التقديم") : tx("Submit", "تقديم")} · {L(it.label)}</>}
+      <Modal open={!sign} onClose={onClose} wide={LIVE && phase === "read" ? autofillWidth(auto) : false} title={<>{it.state === "needs_correction" ? tx("Fix and resubmit", "صحّحوا وأعيدوا التقديم") : tx("Submit", "تقديم")} · {L(it.label)}</>}
         footer={phase === "read" ? <>
           {entryWrong && <span className="me-auto self-center text-[12px] text-muted">{entryWrong}</span>}
           <button onClick={onClose} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>
-          <button disabled={!sailOk || !!entryWrong} onClick={() => setSign(true)} className={btn.primary}>{tx("Sign and send into the file", "وقّع وأرسل إلى الملف")}</button>
+          <button disabled={!sailOk || !!entryWrong} onClick={() => setSign(true)} className={btn.primary}>{tx("Sign and send into the file", "وقّعوا وأرسلوا إلى الملف")}</button>
         </> : undefined}>
         <div className="space-y-4">
           <div className="rounded-xl bg-surface-2 px-3.5 py-2.5 text-[12.5px] text-muted">
@@ -123,9 +123,9 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
             {rule && <div className="mt-1 text-[12px]">{L(ruleNote(rule, s))}</div>}
             {it.reason && <div className="mt-1.5 text-[12px] font-medium text-bad">{L(it.reason)}</div>}
             {/* another party's document, added because it won't send it in Sila: recorded as received from it outside Sila */}
-            {it.owner !== me.org.id && <div className="mt-1.5 text-[12px] font-medium text-fg">{tx(`${owns(L(me.st.orgs[it.owner]?.short ?? { en: "Its sender", ar: "مرسله" }))} document, as you received it outside Sila. It is recorded as added by you for them, not signed by them.`, `مستند ${L(me.st.orgs[it.owner]?.short ?? { en: "", ar: "مرسله" })} كما استلمته خارج صلة. يُسجَّل أنك أضفته عنهم، دون توقيعهم.`)}</div>}
+            {it.owner !== me.org.id && <div className="mt-1.5 text-[12px] font-medium text-fg">{tx(`${owns(L(me.st.orgs[it.owner]?.short ?? { en: "Its sender", ar: "مرسله" }))} document, as you received it outside Sila. It is recorded as added by you for them, not signed by them.`, `مستند ${L(me.st.orgs[it.owner]?.short ?? { en: "", ar: "مرسله" })} كما استلمتموه خارج صلة. يُسجَّل أنكم أضفتموه عنهم، دون توقيعهم.`)}</div>}
             {/* what is still open before this document (procedure.ts flags): sending it now is the sender's call */}
-            {submitOpen(me.st, s, me.actor, it).map((x, i) => <div key={i} className="mt-1.5 text-[12px] font-medium text-warn">{L(x.reason)}. {tx("You can send it now; the file records this.", "يمكنك إرساله الآن، ويسجّل الملف ذلك.")}</div>)}
+            {submitOpen(me.st, s, me.actor, it).map((x, i) => <div key={i} className="mt-1.5 text-[12px] font-medium text-warn">{L(x.reason)}. {tx("You can send it now; the file records this.", "يمكنكم إرساله الآن، ويسجّل الملف ذلك.")}</div>)}
           </div>
 
           {phase === "choose" && (
@@ -133,7 +133,7 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
 
               <button onClick={() => input.current?.click()} className="flex w-full flex-col items-center gap-2 rounded-xl border-2 border-dashed border-line-strong bg-surface-solid/60 px-6 py-8 text-center hover:border-sea-400">
                 <FileUp className="size-7 text-sea-500" strokeWidth={1.5} />
-                <span className="text-[13.5px] font-semibold">{tx("Choose the file", "اختر الملف")}</span>
+                <span className="text-[13.5px] font-semibold">{tx("Choose the file", "اختاروا الملف")}</span>
                 <span className="text-[12px] text-muted">{tx("A PDF, or photos of its pages. Sila fingerprints it and checks it against the rest of the file.", "ملف PDF، أو صور صفحاته. تأخذ صلة بصمته وتطابقه مع بقية الملف.")}</span>
               </button>
               <input ref={input} type="file" multiple className="hidden" accept=".pdf,image/*" onChange={async (e) => {
@@ -155,7 +155,7 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
               }} />
               {uploadProblem && <p role="alert" className="text-[12.5px] text-bad">{uploadProblem}</p>}
               {!LIVE && <button onClick={() => { setFile(null); setPhase("reading"); }} className={cx(btn.secondary, "w-full")}>
-                <Sparkles className="size-4" />{tx("Use an example document", "استخدم مستنداً مثالاً")}
+                <Sparkles className="size-4" />{tx("Use an example document", "استخدموا مستنداً مثالاً")}
               </button>}
             </>
           )}
@@ -174,10 +174,10 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
             <div>
               {LIVE && entered ? <>
                 <div className="mb-3 flex items-center justify-between gap-3 text-[12.5px] text-muted"><span className="min-w-0 truncate">{file?.name}</span>
-                  <button onClick={restart} className={cx(btn.ghost, "shrink-0 px-2 py-1 text-[12.5px]")}><FileUp className="size-4" />{tx("Choose another file", "اختر ملفاً آخر")}</button></div>
+                  <button onClick={restart} className={cx(btn.ghost, "shrink-0 px-2 py-1 text-[12.5px]")}><FileUp className="size-4" />{tx("Choose another file", "اختاروا ملفاً آخر")}</button></div>
                 <AutofillForm a={auto} type={it.type} value={entered} onChange={onEntered} s={s} st={me.st} law={law} by={me.org.id} parties={partiesOf(s).map((id) => ({ id, name: me.st.orgs[id]?.name.en ?? "" }))} />
               </> : <>
-              <div className="mb-2 text-[13px] font-semibold">{tx("What Sila read: check it before you sign", "ما قرأته صلة: راجعه قبل التوقيع")}</div>
+              <div className="mb-2 text-[13px] font-semibold">{tx("What Sila read: check it before you sign", "ما قرأته صلة: راجعوه قبل التوقيع")}</div>
               <dl className="divide-y divide-line rounded-xl border border-line bg-surface-solid/80 text-[12.5px]">
                 {rows.map(([k, v]) => (
                   <div key={k} className="grid grid-cols-[9rem_1fr] gap-3 px-4 py-2.5">
@@ -201,7 +201,7 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
       <SignDrawer open={sign} onClose={() => setSign(false)} tone="company" act={{ name: "submitDocument", subject: s.id }}
         title={tx(`${it.label.en} for ${s.id}`, `${it.label.ar} للملف ${s.id}`)}
         fields={[{ label: tx("Document", "المستند"), value: L(it.label) }, { label: tx("Number", "الرقم"), value: (LIVE ? entered?.number : undefined) || preview.number, mono: true }, { label: tx("Shipment", "الشحنة"), value: s.id, mono: true }, { label: tx("Into the file of", "إلى ملف"), value: L(me.st.orgs[s.importer].short) }, ...sharedWith(me, s, it.type, L, tx)]}
-        confirmLabel={tx("Sign and send", "وقّع وأرسل")} signer={{ name: me.person.name, role: me.person.role, org: me.org.name, unnamed: me.person.unnamed }}
+        confirmLabel={tx("Sign and send", "وقّعوا وأرسلوا")} signer={{ name: me.person.name, role: me.person.role, org: me.org.name, unnamed: me.person.unnamed }}
         onSigned={() => { submitDocument(me.actor, s.id, it.key, file ?? undefined, via, confirmed, LIVE && entered ? entryOut(entered) : undefined); onClose(); }} />
     </>
   );

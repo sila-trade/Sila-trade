@@ -4,7 +4,7 @@ export type Bi = { en: string; ar: string };
 export const DICT = {
   // auth
   signIn: { en: "Sign in", ar: "تسجيل الدخول" },
-  signInTitle: { en: "Sign in to your workspace", ar: "سجّل الدخول إلى مساحة عملك" },
+  signInTitle: { en: "Sign in to your workspace", ar: "سجّلوا الدخول إلى مساحة عملكم" },
   signInSub: {
     en: "One secure sign-in for trading companies, customs brokers and customs officers.",
     ar: "تسجيل دخول آمن واحد للشركات التجارية والمخلّصين الجمركيين وموظفي الجمارك.",
@@ -16,7 +16,7 @@ export const DICT = {
   badCredentials: { en: "The username or password is incorrect.", ar: "اسم المستخدم أو كلمة المرور غير صحيحة." },
   loginDisabled: {
     en: "Sign-in is unavailable right now. Please try again later or contact us.",
-    ar: "تسجيل الدخول غير متاح حالياً. حاول لاحقاً أو تواصل معنا.",
+    ar: "تسجيل الدخول غير متاح حالياً. حاولوا لاحقاً أو تواصلوا معنا.",
   },
   or: { en: "or", ar: "أو" },
   mobileId: { en: "Sign in with Kuwait Mobile ID", ar: "الدخول عبر هويتي (Kuwait Mobile ID)" },
@@ -28,7 +28,7 @@ export const DICT = {
   language: { en: "العربية", ar: "English" },
 
   // workspace chooser
-  chooseWs: { en: "Choose a workspace", ar: "اختر مساحة العمل" },
+  chooseWs: { en: "Choose a workspace", ar: "اختاروا مساحة العمل" },
   chooseWsSub: {
     en: "In production each account opens its own workspace automatically. This demo account can open all four.",
     ar: "في النظام الفعلي يفتح كل حساب مساحة عمله تلقائياً. هذا الحساب التجريبي يستطيع فتح المساحات الأربع.",
@@ -80,7 +80,7 @@ export const DICT = {
 
   // common
   search: { en: "Search", ar: "بحث" },
-  searchPh: { en: "Search documents, B/L numbers, companies…", ar: "ابحث عن مستندات، أرقام بوالص، شركات…" },
+  searchPh: { en: "Search documents, B/L numbers, companies…", ar: "ابحثوا عن مستندات، أرقام بوالص، شركات…" },
   newEnvelope: { en: "New envelope", ar: "مظروف جديد" },
   newFiling: { en: "New filing", ar: "بيان جديد" },
   viewAll: { en: "View all", ar: "عرض الكل" },
@@ -99,7 +99,7 @@ export const DICT = {
   download: { en: "Download PDF", ar: "تنزيل PDF" },
   message: { en: "Message", ar: "الرسالة" },
   activity: { en: "Recent activity", ar: "آخر النشاطات" },
-  tasks: { en: "Needs your action", ar: "بانتظار إجراء منك" },
+  tasks: { en: "Needs your action", ar: "بانتظار إجراء منكم" },
   chainOfCustody: { en: "Chain of custody", ar: "سلسلة الحيازة" },
   evidence: { en: "Evidence", ar: "الأدلة" },
   anchored: { en: "Anchored & time-stamped", ar: "مثبّت ومختوم زمنياً" },
@@ -118,7 +118,7 @@ export const DICT = {
   signTitle: { en: "Review and sign", ar: "المراجعة والتوقيع" },
   signIntro: {
     en: "You are signing exactly the details below. The transfer is final once signed.",
-    ar: "أنت توقّع على التفاصيل أدناه تماماً. يصبح النقل نهائياً بعد التوقيع.",
+    ar: "أنتم توقّعون على التفاصيل أدناه تماماً. يصبح النقل نهائياً بعد التوقيع.",
   },
   signWith: { en: "Sign with", ar: "التوقيع بواسطة" },
   signingPasskey: { en: "Passkey on this device", ar: "مفتاح المرور على هذا الجهاز" },

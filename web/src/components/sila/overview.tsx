@@ -53,9 +53,9 @@ export function NeedsYou({ me, files, lead, extra }: { me: Me; files: Shipment[]
   const n = rows.length + (lead?.length ?? 0) + (extra?.length ?? 0);
   return (
     <Card>
-      <CardHeader title={tx("Needs you", "بانتظارك")} count={n || undefined} />
+      <CardHeader title={tx("Needs you", "بانتظاركم")} count={n || undefined} />
       {n === 0 ? (
-        <div className="flex items-center gap-3 px-5 py-5 text-[13.5px] text-muted"><CircleCheck className="size-5 shrink-0 text-ok" />{tx("Nothing needs you right now. It shows here the moment something does.", "لا شيء بانتظارك الآن، وسيظهر هنا فور حدوثه.")}</div>
+        <div className="flex items-center gap-3 px-5 py-5 text-[13.5px] text-muted"><CircleCheck className="size-5 shrink-0 text-ok" />{tx("Nothing needs you right now. It shows here the moment something does.", "لا شيء بانتظاركم الآن، وسيظهر هنا فور حدوثه.")}</div>
       ) : (
         <ul className="divide-y divide-line">
           {lead}
@@ -73,7 +73,7 @@ export function NeedsYou({ me, files, lead, extra }: { me: Me; files: Shipment[]
                 ? <button onClick={() => setSel({ s, key: (p.primary as { key: string }).key })} className={cx(btn.primary, "px-3 py-1.5")}><FileUp className="size-4" />{p.primary.label}</button>
                 // the broker is chosen on the shipment itself
                 : p.primary?.kind === "broker" ? <Link href={`${fileLink(me, s.id)}#broker`} className={cx(btn.primary, "px-3 py-1.5")}>{p.primary.label}<ChevronRight className="size-4 rtl:-scale-x-100" /></Link>
-                : <Link href={fileLink(me, s.id)} className={cx(btn.secondary, "px-3 py-1.5")}>{tx("Open", "افتح")}<ChevronRight className="size-4 rtl:-scale-x-100" /></Link>}
+                : <Link href={fileLink(me, s.id)} className={cx(btn.secondary, "px-3 py-1.5")}>{tx("Open", "افتحوا")}<ChevronRight className="size-4 rtl:-scale-x-100" /></Link>}
             </li>
           ))}
           {extra}
@@ -163,7 +163,7 @@ export function DueSoon({ me, files, own }: { me: Me; files: Shipment[]; own?: b
               <li key={s.id + owner}>
                 <Link href={`${fileLink(me, s.id)}#documents`} className="block px-5 py-3 hover:bg-surface-2">
                   <span className="flex items-baseline justify-between gap-3">
-                    <span className="min-w-0 truncate text-[13px] font-medium text-fg">{owner === me.org.id ? tx("You", "أنت") : L(me.st.orgs[owner]?.short ?? { en: "", ar: "" })}<span className="font-normal text-muted"> · {L(s.goods)}</span></span>
+                    <span className="min-w-0 truncate text-[13px] font-medium text-fg">{owner === me.org.id ? tx("You", "أنتم") : L(me.st.orgs[owner]?.short ?? { en: "", ar: "" })}<span className="font-normal text-muted"> · {L(s.goods)}</span></span>
                     <span className={cx("shrink-0 text-[12px]", late ? "font-medium text-warn" : "text-faint")}>{late ? tx("overdue", "متأخر") : rel(items[0].dueAt, lang)}</span>
                   </span>
                   <span className="mt-0.5 block text-[12.5px] text-muted">{names(s, items)}</span>

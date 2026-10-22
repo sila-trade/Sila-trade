@@ -80,7 +80,7 @@ export function Matches({ a, matches }: { a?: KybAlert; matches?: SanctionMatch[
   const ms = matches ?? a?.matches;
   if (!ms?.length) return null;
   return (
-    <More show={tx(`Show the ${ms.length === 1 ? "match" : `${ms.length} matches`}`, `اعرض ${ms.length === 1 ? "التطابق" : `التطابقات (${ms.length})`}`)} hide={tx("Hide the matches", "أخفِ التطابقات")} className="mt-1">
+    <More show={tx(`Show the ${ms.length === 1 ? "match" : `${ms.length} matches`}`, `اعرضوا ${ms.length === 1 ? "التطابق" : `التطابقات (${ms.length})`}`)} hide={tx("Hide the matches", "أخفوا التطابقات")} className="mt-1">
       <ul className="mt-2 space-y-1.5 rounded-lg border border-line px-3 py-2 text-[12.5px]">
         {ms.map((m) => (
           <li key={`${m.list}:${m.ref}`}>
@@ -135,7 +135,7 @@ export function OwnChecks({ me, onLink }: { me: Me; onLink?: boolean }) {
   const status = kybStatus(o);
   return (
     <Card className="mt-6">
-      <CardHeader title={ta("Your company on Sila", "شركتكم في صلة", "شركتك في صلة")} action={<Badge tone={kybTone(status)}>{L(KYB_STATUS[status])}</Badge>} />
+      <CardHeader title={ta("Your company on Sila", "شركتكم في صلة", "شركتكم في صلة")} action={<Badge tone={kybTone(status)}>{L(KYB_STATUS[status])}</Badge>} />
       <div className="py-1.5"><KybChecks o={o} /></div>
       <div className="border-t border-line px-5 py-4">
         {open ? (
@@ -149,8 +149,8 @@ export function OwnChecks({ me, onLink }: { me: Me; onLink?: boolean }) {
               <button onClick={() => setOpen(false)} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>
             </div>
           </div>
-        ) : onLink && LIVE ? <p className="text-[12.5px] text-muted">{ta("To change the bank account on your invoices, ", "لتغيير الحساب المصرفي في فواتيركم، ", "لتغيير الحساب المصرفي في فواتيرك، ")}<Link href="/trade/settings/" className="font-medium text-accent-text">{ta("sign in to your workspace", "سجّلوا الدخول إلى مساحة عملكم", "سجّل الدخول إلى مساحة عملك")}</Link>.</p>
-          : <button onClick={() => { setBank(o.kyb?.given?.bank ?? ""); setIban(o.kyb?.given?.iban ?? ""); setOpen(true); }} className={btn.secondary}>{ta("Change the bank account on your invoices", "غيّروا الحساب المصرفي في فواتيركم", "غيّر الحساب المصرفي في فواتيرك")}</button>}
+        ) : onLink && LIVE ? <p className="text-[12.5px] text-muted">{ta("To change the bank account on your invoices, ", "لتغيير الحساب المصرفي في فواتيركم، ", "لتغيير الحساب المصرفي في فواتيركم، ")}<Link href="/trade/settings/" className="font-medium text-accent-text">{ta("sign in to your workspace", "سجّلوا الدخول إلى مساحة عملكم", "سجّل الدخول إلى مساحة عملكم")}</Link>.</p>
+          : <button onClick={() => { setBank(o.kyb?.given?.bank ?? ""); setIban(o.kyb?.given?.iban ?? ""); setOpen(true); }} className={btn.secondary}>{ta("Change the bank account on your invoices", "غيّروا الحساب المصرفي في فواتيركم", "غيّر الحساب المصرفي في فواتيركم")}</button>}
       </div>
     </Card>
   );

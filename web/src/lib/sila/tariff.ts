@@ -503,8 +503,9 @@ export function goodsName(kw: KwLine[]): Bi {
     const said = sentence(short(n.en));
     // "Other" and "other than …" are about the lines beside it, not the goods: "Other dried dates other than pressed or
     // fresh" is "Dried dates"; a state it may or may not be in goes too ("Ginger weither crushed or ground", the GCC
-    // copy's spelling)
-    const en = said.replace(/\s+(other than|whether|weither)\b.*$/i, "").replace(/^others?\s+([a-z])/i, (_, c: string) => c.toUpperCase());
+    // copy's spelling), and so does the "of" of "Other of swivel seats with variable height adjustment", where a name
+    // of its own follows
+    const en = said.replace(/\s+(other than|whether|weither)\b.*$/i, "").replace(/^others?\s+(?:of\s+(?=(?:\S+\s+){2}\S))?([a-z])/i, (_, c: string) => c.toUpperCase());
     // the Arabic from the heading where the line's own words only qualify ("غيرها") or give a state ("مجففة، غير
     // مجروشة ولا مسحوقة" for dried chillies); its item by the tariff's words ("Other toys"), else by the goods' ("Dried dates")
     const vagueAr = arVague(a) || arState(a);

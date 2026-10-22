@@ -31,7 +31,7 @@ export default function Desks() {
   return (
     <>
       <PageHeader title={tx("Customs and agencies", "الجمارك والجهات")}
-        sub={tx("Open a desk as one of its officers to see the real files as they do. Nothing can be changed from it, and each opening is on the audit log.", "افتح مكتباً كما يراه أحد موظفيه لترى الملفات الحقيقية كما يراها. لا يمكن تغيير شيء منه، وكل فتح يُسجَّل في سجل التدقيق.")} />
+        sub={tx("Open a desk as one of its officers to see the real files as they do. Nothing can be changed from it, and each opening is on the audit log.", "افتحوا مكتباً كما يراه أحد موظفيه لتروا الملفات الحقيقية كما يراها. لا يمكن تغيير شيء منه، وكل فتح يُسجَّل في سجل التدقيق.")} />
       {!LIVE ? <Card><Empty icon="drafts" title={tx("Available on the live platform", "متاح على المنصة الفعلية")} /></Card>
         : failed ? <Card><Empty icon="drafts" title={tx("The desks couldn't be loaded", "تعذّر تحميل المكاتب")} /></Card>
         : !desks ? null
@@ -48,7 +48,7 @@ export default function Desks() {
                       <div className="text-[12.5px] text-muted">{[L(p.role), d.org.kind === "customs" ? (p.post && POSTS[p.post] ? L(POSTS[p.post].name) : tx("All posts", "كل المراكز")) : ""].filter(Boolean).join(" · ")}</div>
                     </div>
                     <button onClick={() => startPreview({ person: p.id, name: p.name, org: d.org.id, orgName: d.org.short, ws: d.org.kind === "customs" ? "customs" : "agency", post: p.post })} className={btn.secondary}>
-                      <Eye className="size-4" />{tx("Open as them", "افتح كما يراه")}
+                      <Eye className="size-4" />{tx("Open as them", "افتحوا كما يراه")}
                     </button>
                   </li>
                 ))}

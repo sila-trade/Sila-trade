@@ -28,7 +28,7 @@ never print.
 | Address | The reader is "you". Every other party is named by its name. A company is "it", never "they". Sila is "Sila", never "we". | A1: the reader's own name in its own text. A2: the reader called by its role ("released to the importer", read by the importer). A3: "they/their/them" for a company. A4: "we". |
 | Vocabulary | Every document, act and body carries the name the trade and its rules use (UCP 600, URC 522, ISBP, Incoterms, the carriers', the agencies', Kuwait customs), one name each, in full in a sentence. | Short names that aren't names ("origin", "halal", "analysis", "health cert."), abbreviations, agencies left as bare initials, "e-mail". |
 | Decisions | A decision stays with whoever owns it: Sila checks and records; the bank examines (credit) or presents (collection); customs and the agencies decide in their own systems. | D1: Sila approving, releasing, clearing or refusing. Bank acts read against UCP and URC terms. |
-| Arabic | The Arabic says what the English says, in the trade's Arabic, with grammar that agrees. A step on screen speaks to the person in the singular (a bank's in the plural); a notice or e-mail to a company in the plural; never both in one text. | P1–P3: missing, untranslated or English left in. P4: a masculine verb on a feminine document. P5: singular and plural address in one text. Values in one language only. |
+| Arabic | The Arabic says what the English says, in the trade's Arabic, with grammar that agrees. Every reader is addressed in the plural of respect, on screen as in a notice or an e-mail (owner, 22 Oct). | P1–P3: missing, untranslated or English left in. P4: a masculine verb on a feminine document. P5: the reader addressed in the singular. Values in one language only. |
 | Mechanics | No doubled spaces or full stops, no sentence starting lower case, no proper name lowercased, no unfilled value, quoted words end with their own full stop. | M1–M5. |
 | Register | Professional and direct: no exclamations, no casual or internal words, AI never named except where the AI scope is the subject. | R1–R3. |
 | Logic in text | What the text claims is true: due dates, who waits on what, what comes next. | Read by hand: each party's steps against the trade's order (TRADE-FLOWS.md). |
@@ -89,7 +89,7 @@ registered only in English, and references.
 | M4 proper name lowercased | 52 | 2 | Fixed since (16). |
 | M5 abbreviated name | 489 | 0 | |
 | P4 masculine verb on a feminine document | 16 | 0 | |
-| P5 singular and plural address in one text | (new) | 0 | |
+| P5 the reader addressed in the singular (was: singular and plural in one text) | (new) | 0 | |
 
 ## Checked and right
 
@@ -107,8 +107,8 @@ registered only in English, and references.
 
 CI's server job writes the corpus as it runs every walk (`TEXT_OUT`), and `text-audit.mjs --gate` fails the run on any
 finding of the rules that have no false positives: an unfilled value, a doubled space or stop, an abbreviated name, no
-Arabic, the Arabic left as the English, a feminine document with a masculine verb, singular and plural address in one
-Arabic text, Sila deciding or saying "we", an exclamation, AI named. It reads around what the walks' parties type
+Arabic, the Arabic left as the English, a feminine document with a masculine verb, the reader addressed in the singular in
+Arabic, Sila deciding or saying "we", an exclamation, AI named. It reads around what the walks' parties type
 (a supplier's "We can't make the goods by the date asked" is the supplier's, shown as written), which the corpus now
 carries. The wide rules (a company as "they", English left in the Arabic, names in the third person) stay a report:
 each finding is a text to read. The walks themselves already fail on a notice naming its reader and on English left in
@@ -116,11 +116,9 @@ an Arabic step.
 
 ## Left open
 
-- **Arabic address.** As counted in the corpus: a step on screen speaks to the person in the singular (دورك، أرسل) for
-  every party but the banks; the banks' steps speak in the plural (سجّلوا، تحتفظون), as banks are written to; every
-  notice and e-mail, which reach the company, in the plural (إليكم، بمرجعكم). Where one text mixed them it now follows
-  this. The owner may prefer the plural on every screen, as formal Gulf business correspondence does: one change at the
-  step texts.
+- **Arabic address (settled 22 Oct).** The owner chose the plural of respect for every reader, as formal Gulf business
+  correspondence does: every step, notice, e-mail, page and error now speaks in the plural (أرسلوا، دوركم، تدفعون), and
+  P5 in the gate fails on the singular wherever it shows.
 - **Companies' gender in Arabic.** Verbs for a company follow its name's gender case by case (تصحّح، تفويضه). A rule for
   it needs a native reader's call.
 - **Goods named the same in Arabic.** A correction from one subheading to another can read the same on both sides of the

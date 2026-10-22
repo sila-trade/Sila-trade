@@ -75,7 +75,7 @@ export function OnChain({ s, st }: { s: Shipment; st: State }) {
       <ul className="divide-y divide-line">{acts.slice(0, 6).map(row)}</ul>
       {acts.length > 6 && (
         <div className="border-t border-line px-5 py-2.5">
-          <More show={tx(`Show all ${acts.length}`, `اعرض الكل (${acts.length})`)} hide={tx("Show fewer", "اعرض أقل")}>
+          <More show={tx(`Show all ${acts.length}`, `اعرضوا الكل (${acts.length})`)} hide={tx("Show fewer", "اعرضوا أقل")}>
             <ul className="-mx-5 mb-2 divide-y divide-line">{acts.slice(6).map((a, i) => row(a, i + 6))}</ul>
           </More>
         </div>

@@ -33,7 +33,7 @@ export const SITE_NAV: NavMenu[] = [
     key: "company", title: b("Company", "الشركة"), items: [
       { href: "/about/", icon: Info, title: b("About Sila", "عن صلة"), desc: b("What we build, and the principles behind it", "ما نبنيه والمبادئ التي يقوم عليها") },
       { href: "/faq/", icon: CircleHelp, title: b("Questions and answers", "أسئلة وأجوبة"), desc: b("Answers for every party on a shipment", "أجوبة لكل أطراف الشحنة") },
-      { href: "/contact/", icon: Mail, title: b("Contact", "تواصل معنا"), desc: b("Talk to the Sila team", "تحدث إلى فريق صلة") },
+      { href: "/contact/", icon: Mail, title: b("Contact", "تواصلوا معنا"), desc: b("Talk to the Sila team", "تحدّثوا إلى فريق صلة") },
     ],
   },
 ];
@@ -41,7 +41,7 @@ export const SITE_NAV: NavMenu[] = [
 /** What the site says about price: nothing is promised; terms are agreed with each business. */
 export const PRICING = b(
   "Pricing depends on your role and the shipments you handle. Talk to us and we'll set out the terms for your business.",
-  "يعتمد السعر على دورك والشحنات التي تتولاها. تواصل معنا لنعرض عليك الشروط المناسبة لعملك.",
+  "يعتمد السعر على دوركم والشحنات التي تتولونها. تواصلوا معنا لنعرض عليكم الشروط المناسبة لعملكم.",
 );
 
 export const CONTACT_EMAIL = CONTACT;

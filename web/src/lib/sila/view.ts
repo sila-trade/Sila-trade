@@ -125,10 +125,12 @@ export const currentDocs = (st: Pick<State, "docs">, s: Shipment) => {
 };
 
 /** A file a client asked its broker to take on, as the brokerage reads it before it answers (types.ts, Asked). */
-export function askedBrief(s: Shipment): Asked {
+export function askedBrief(st: Pick<State, "docs" | "orgs">, s: Shipment): Asked {
   const by = new Map<string, ChecklistItem["label"][]>();
-  // (the appointment is the broker's own answer, and what the importer's bank asks it for is between the two of them)
-  for (const i of s.checklist) if (i.type !== "MANDATE" && !i.askedBy) by.set(i.owner, [...(by.get(i.owner) ?? []), i.label]);
+  // the documents the broker gets once it accepts, from whom: what it declares from (brokerUses), not the deal's own
+  // papers or the bank's (the appointment is the broker's own answer, and what the importer's bank asks it for is
+  // between the two of them)
+  for (const i of s.checklist) if (i.type !== "MANDATE" && !i.askedBy && brokerUses(st, s, i.type)) by.set(i.owner, [...(by.get(i.owner) ?? []), i.label]);
   return { id: s.id, importer: s.importer, exporter: s.exporter, goods: s.goods, mode: s.mode, post: s.post, eta: s.eta, ...(s.brokerAskedAt ? { askedAt: s.brokerAskedAt } : {}),
     etd: s.etd, origin: s.origin, incoterm: s.incoterm, lines: s.lines.map((l) => ({ hs: l.hs, desc: l.desc })),
     docs: [...by].map(([owner, items]) => ({ owner, items })), customs: s.customs.shared || !!s.customs.shareOnAccept };
@@ -148,6 +150,13 @@ export const seesChecklist = (st: St, s: Shipment, org: string) =>
  */
 const BROKER_SKIPS: DocType[] = ["LC", "BOE", "PN", "GUARANTEE", "PAYREQ", "REMIT", "SETTLE", "DCA", "BANKADV", "CLAIM", "DMG", "SURVEY",
   "PROFORMA", "PO", "ORSP", "CONTRACT", "BOM", "BKRQ", "BKCF", "SI", "VGM", "MATE", "LOI", "INTENT", "CHARTER", "BANKREF"];
+/**
+ * Does the file's broker use a document of this kind: what the declaration, the agencies' applications and collecting
+ * the goods take; never the banks' papers, the deal's own or the carrier's letter of indemnity, nor what only the credit
+ * calls for unless customs uses it too.
+ */
+export const brokerUses = (st: Pick<State, "docs" | "orgs">, s: Shipment, type: DocType) => !BROKER_SKIPS.includes(type) && valuationUses(st, s, type)
+  && (!s.checklist.some((i) => i.type === type && i.addedBy === "credit") || govUses(st, CUSTOMS).includes(type));
 /** What the shipper hands whoever issues the transport document, to draft it and book the cargo. */
 const SHIPPER_PAPERS: DocType[] = ["INV", "PL", "SI", "BKRQ", "VGM", "DGD"];
 const PACKING_PAPERS: DocType[] = ["PL", "SI", "VGM", "DGD"];
@@ -176,7 +185,7 @@ export function usersOf(st: St, s: Shipment, type: DocType, id?: string): string
   // what only the credit calls for stays between the sale's parties and their banks: never customs' or an agency's
   const creditOnly = s.checklist.some((i) => i.type === type && i.addedBy === "credit");
   const gov = s.customs.shared && !isDeclared(s) && !creditOnly ? [CUSTOMS, ...agencies].filter((o) => (id ? govNeeds(st, s, o, id) : !govSkips(st, s, o, type))) : [];
-  const broker = !!s.broker && !BROKER_SKIPS.includes(type) && valuationUses(st, s, type) && (!creditOnly || govUses(st, CUSTOMS).includes(type));
+  const broker = !!s.broker && brokerUses(st, s, type);
   // a document sent in answer to customs' or an agency's question goes to whoever asked, whenever it comes
   const askers = id ? s.checklist.filter((i) => i.doc === id && i.question).map((i) => s.customs.questions.find((q) => q.id === i.question)?.org ?? CUSTOMS) : [];
   // nobody is sent what it sends itself (a supplier that issues its own transport document presents it as it is)

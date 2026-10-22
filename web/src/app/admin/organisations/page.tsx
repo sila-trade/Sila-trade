@@ -53,9 +53,9 @@ export default function Organisations() {
       <PageHeader title={tx("All organisations", "كل الجهات")}
         sub={tx("One account per organisation.", "حساب واحد لكل جهة.")}
         actions={<>
-          {offBodies.length > 0 && <button onClick={() => setBody({ id: offBodies[0].id, email: "" })} className={btn.secondary}>{tx("Add a government agency", "أضف جهة حكومية")}</button>}
-          <button onClick={() => { setN({ en: banksHere()[0].id, ar: "", email: "", country: HOME.country, city: "", modes: [] }); setAddingBank(true); }} className={btn.secondary}>{tx("Add a bank", "أضف بنكاً")}</button>
-          <button onClick={() => { setN({ en: "", ar: "", email: "", country: HOME.country, city: "", modes: [] }); setAdding(true); }} className={btn.primary}>{tx("Add a carrier or agent", "أضف ناقلاً أو وكيلاً")}</button>
+          {offBodies.length > 0 && <button onClick={() => setBody({ id: offBodies[0].id, email: "" })} className={btn.secondary}>{tx("Add a government agency", "أضيفوا جهة حكومية")}</button>}
+          <button onClick={() => { setN({ en: banksHere()[0].id, ar: "", email: "", country: HOME.country, city: "", modes: [] }); setAddingBank(true); }} className={btn.secondary}>{tx("Add a bank", "أضيفوا بنكاً")}</button>
+          <button onClick={() => { setN({ en: "", ar: "", email: "", country: HOME.country, city: "", modes: [] }); setAdding(true); }} className={btn.primary}>{tx("Add a carrier or agent", "أضيفوا ناقلاً أو وكيلاً")}</button>
         </>} />
       <div className="mb-4"><Tabs value={tab} onChange={setTab} items={[
         { value: "all", label: tx("All", "الكل"), count: orgs.length },
@@ -76,7 +76,7 @@ export default function Organisations() {
                 <span className="flex shrink-0 flex-wrap justify-end gap-1">{o.suspended ? <Badge tone="bad">{tx("Suspended", "معلّق")}</Badge> : o.verified !== "verified" && <Badge tone={o.verified === "pending" ? "warn" : "neutral"}>{o.verified === "pending" ? tx("Pending", "قيد المراجعة") : tx("Not verified", "غير موثّقة")}</Badge>}</span>
               </div>
               <div className="mt-0.5 text-muted">{kind(o.kind)}{o.profile ? ` · ${L(PROFILE[o.profile])}` : ""} · {tx(`${files(o.id)} files`, `${arFiles(files(o.id))}`)}{staffed(o) ? tx(` · ${people(o.id)} people`, ` · ${arN(people(o.id), ["شخص واحد", "شخصان", "أشخاص", "شخصاً"])}`) : ""}{!o.member ? tx(" · request link only", " · رابط طلب فقط") : ""}</div>
-              {staffed(o) && <div className="mt-1 flex gap-4"><button onClick={() => { setM({ name: "", email: "", title: "", post: Object.keys(POSTS)[0] }); setAt(o); }} className="font-medium text-accent-text">{tx("Add a person", "أضف شخصاً")}</button>
+              {staffed(o) && <div className="mt-1 flex gap-4"><button onClick={() => { setM({ name: "", email: "", title: "", post: Object.keys(POSTS)[0] }); setAt(o); }} className="font-medium text-accent-text">{tx("Add a person", "أضيفوا شخصاً")}</button>
                 {people(o.id) > 0 && <button onClick={() => { setLeaving(""); setCrew(o); }} className="font-medium text-fg hover:text-accent-text">{tx("People", "الأشخاص")}</button>}</div>}
               {o.suspended && <div className="text-muted">{o.suspended.reason}</div>}
               {o.kind !== "operator" && o.kind !== "customs" && <div className="mt-1 flex gap-4">
@@ -101,7 +101,7 @@ export default function Organisations() {
                   <Td className="ltr text-start font-mono text-[12px] text-muted">{[o.ids.cr, o.ids.importLicence, o.ids.customsCode, o.ids.brokerLicence, o.ids.chamber].filter(Boolean).join(" · ") || "—"}</Td>
                   <Td className="tabular-nums">{files(o.id)}</Td>
                   <Td><div className="flex flex-wrap gap-1.5"><Badge tone={o.verified === "verified" ? "ok" : o.verified === "pending" ? "warn" : "neutral"}>{o.verified === "verified" ? tx("Verified", "موثّقة") : o.verified === "pending" ? tx("Pending", "قيد المراجعة") : tx("Not verified", "غير موثّقة")}</Badge>{!o.member && <Badge tone="neutral">{tx("Request link only", "رابط طلب فقط")}</Badge>}{o.suspended && <Badge tone="bad">{tx("Suspended", "معلّق")}</Badge>}</div>{o.suspended && <div className="mt-1 text-[12px] text-muted">{o.suspended.reason}</div>}</Td>
-                  <Td className="whitespace-nowrap text-[12.5px]">{staffed(o) && <button onClick={() => { setM({ name: "", email: "", title: "", post: Object.keys(POSTS)[0] }); setAt(o); }} className="me-3 font-medium text-accent-text">{tx("Add a person", "أضف شخصاً")}</button>}{staffed(o) && people(o.id) > 0 && <button onClick={() => { setLeaving(""); setCrew(o); }} className="me-3 font-medium text-fg hover:text-accent-text">{tx("People", "الأشخاص")}</button>}{o.kind !== "operator" && o.kind !== "customs" && <div className="inline-flex gap-3">
+                  <Td className="whitespace-nowrap text-[12.5px]">{staffed(o) && <button onClick={() => { setM({ name: "", email: "", title: "", post: Object.keys(POSTS)[0] }); setAt(o); }} className="me-3 font-medium text-accent-text">{tx("Add a person", "أضيفوا شخصاً")}</button>}{staffed(o) && people(o.id) > 0 && <button onClick={() => { setLeaving(""); setCrew(o); }} className="me-3 font-medium text-fg hover:text-accent-text">{tx("People", "الأشخاص")}</button>}{o.kind !== "operator" && o.kind !== "customs" && <div className="inline-flex gap-3">
                     <button onClick={() => { setF({ name: o.name.en, email: o.email, cr: o.ids.cr ?? "", importLicence: o.ids.importLicence ?? "", brokerLicence: o.ids.brokerLicence ?? "", customsCode: o.ids.customsCode ?? "", street: o.address?.street ?? "", postCode: o.address?.postCode ?? "", carrierCode: o.carrier?.code ?? "", carrierProvider: o.carrier?.provider ?? "SMDG", terms: o.carrier?.terms ?? "", modes: o.modes ?? [] }); setEdit(o); }} className="font-medium text-fg hover:text-accent-text">{tx("Edit", "تعديل")}</button>
                     {o.suspended
                       ? <button onClick={() => suspendOrg(me.actor, o.id, null)} className="font-medium text-ok">{tx("Reinstate", "إعادة التفعيل")}</button>
@@ -136,7 +136,7 @@ export default function Organisations() {
         </div>
         <p className="mt-3 text-[12.5px] text-muted">{tx("For fixing a mistake or a renewed number. The change is recorded in the audit log.", "لتصحيح خطأ أو رقم مجدّد، ويُسجَّل التغيير في سجل التدقيق.")}</p>
       </Modal>
-      <Modal open={adding} onClose={() => setAdding(false)} title={tx("Add a carrier or agent", "أضف ناقلاً أو وكيلاً")}
+      <Modal open={adding} onClose={() => setAdding(false)} title={tx("Add a carrier or agent", "أضيفوا ناقلاً أو وكيلاً")}
         footer={<><button onClick={() => setAdding(false)} className={btn.secondary}>{tx("Cancel", "إلغاء")}</button><button disabled={!n.en.trim() || !emailOk(n.email)} onClick={() => { addOrg(me.actor, { kind: "carrier", name: { en: n.en, ar: n.ar }, email: n.email.trim(), country: n.country, city: n.city || undefined, modes: n.modes }); setAdding(false); }} className={btn.primary}>{tx("Add", "إضافة")}</button></>}>
         <div className="grid gap-3 sm:grid-cols-2">
           <div><label className={label} htmlFor="n-en">{tx("Name in English", "الاسم بالإنجليزية")}</label><input id="n-en" value={n.en} onChange={(e) => setN({ ...n, en: e.target.value })} className={cx(field, "ltr")} /></div>
@@ -148,9 +148,9 @@ export default function Organisations() {
           <ModesField value={n.modes} onChange={(modes) => setN({ ...n, modes })} />
         </div>
       </Modal>
-      <Modal open={addingBank} onClose={() => setAddingBank(false)} title={tx("Add a bank", "أضف بنكاً")}
+      <Modal open={addingBank} onClose={() => setAddingBank(false)} title={tx("Add a bank", "أضيفوا بنكاً")}
         footer={<><button onClick={() => setAddingBank(false)} className={btn.secondary}>{tx("Cancel", "إلغاء")}</button><button disabled={!n.en.trim() || !emailOk(n.email)} onClick={() => { const k = isHome(n.country) ? kwBank(n.en) : undefined; addOrg(me.actor, { kind: "bank", name: k ? { ...k.name } : { en: n.en, ar: n.ar }, email: n.email.trim(), country: n.country, city: n.city || undefined }); setAddingBank(false); }} className={btn.primary}>{tx("Add", "إضافة")}</button></>}>
-        <p className="mb-3 text-[13px] text-muted">{tx("Once its onboarding is done. Its account opens with the first person you add.", "بعد إتمام اعتماده. يُفتح حسابه مع أول شخص تضيفه.")}</p>
+        <p className="mb-3 text-[13px] text-muted">{tx("Once its onboarding is done. Its account opens with the first person you add.", "بعد إتمام اعتماده. يُفتح حسابه مع أول شخص تضيفونه.")}</p>
         <div className="grid gap-3 sm:grid-cols-2">
           <div><label className={label} htmlFor="k-country">{tx("Country", "الدولة")}</label>
             <select id="k-country" value={n.country} onChange={(e) => setN({ ...n, country: e.target.value, en: isHome(e.target.value) ? banksHere()[0].id : "", ar: "" })} className={field}>{countriesBy(L).map(([c, x]) => <option key={c} value={c}>{L(x)}</option>)}</select></div>
@@ -164,17 +164,17 @@ export default function Organisations() {
           <div className="sm:col-span-2"><label className={label} htmlFor="k-email">{tx("Trade finance e-mail", "بريد تمويل التجارة")}</label><input id="k-email" type="email" value={n.email} onChange={(e) => setN({ ...n, email: e.target.value })} className={cx(field, "ltr")} /></div>
         </div>
       </Modal>
-      <Modal open={!!body} onClose={() => setBody(null)} title={tx("Add a government agency", "أضف جهة حكومية")}
+      <Modal open={!!body} onClose={() => setBody(null)} title={tx("Add a government agency", "أضيفوا جهة حكومية")}
         footer={<><button onClick={() => setBody(null)} className={btn.secondary}>{tx("Cancel", "إلغاء")}</button><button disabled={!body || !emailOk(body.email)} onClick={() => { if (body) addOrg(me.actor, { kind: "agency", body: body.id, email: body.email.trim() }); setBody(null); }} className={btn.primary}>{tx("Add", "إضافة")}</button></>}>
-        <p className="mb-3 text-[13px] text-muted">{tx("It sees the files whose goods the tariff names it for, and records its decisions with its own reference. Add its head next.", "ترى الملفات التي يحددها لها التعريف الجمركي، وتسجّل قراراتها بمرجعها. أضف رئيسها بعد ذلك.")}</p>
+        <p className="mb-3 text-[13px] text-muted">{tx("It sees the files whose goods the tariff names it for, and records its decisions with its own reference. Add its head next.", "ترى الملفات التي يحددها لها التعريف الجمركي، وتسجّل قراراتها بمرجعها. أضيفوا رئيسها بعد ذلك.")}</p>
         {body && <div className="grid gap-3">
           <div><label className={label} htmlFor="b-body">{tx("Agency", "الجهة")}</label>
             <select id="b-body" value={body.id} onChange={(e) => setBody({ ...body, id: e.target.value })} className={field}>{offBodies.map((x) => <option key={x.id} value={x.id}>{L(bodyName(x.id))}</option>)}</select></div>
           <div><label className={label} htmlFor="b-email">{tx("Its contact e-mail", "بريد التواصل لديها")}</label><input id="b-email" type="email" value={body.email} onChange={(e) => setBody({ ...body, email: e.target.value })} className={cx(field, "ltr")} /></div>
         </div>}
       </Modal>
-      <Modal open={!!at} onClose={() => setAt(null)} title={tx(`Add a person at ${at ? L(at.short) : ""}`, `أضف شخصاً في ${at ? L(at.short) : ""}`)}
-        footer={<><button onClick={() => setAt(null)} className={btn.secondary}>{tx("Cancel", "إلغاء")}</button><button disabled={!m.name.trim() || !emailOk(m.email)} onClick={() => { if (at) addPersonAt(me.actor, at.id, { name: m.name, email: m.email.trim(), title: m.title || undefined, post: at.kind === "customs" && m.post ? m.post : undefined }); setAt(null); }} className={btn.primary}>{tx("Add and invite", "أضف وادعُ")}</button></>}>
+      <Modal open={!!at} onClose={() => setAt(null)} title={tx(`Add a person at ${at ? L(at.short) : ""}`, `أضيفوا شخصاً في ${at ? L(at.short) : ""}`)}
+        footer={<><button onClick={() => setAt(null)} className={btn.secondary}>{tx("Cancel", "إلغاء")}</button><button disabled={!m.name.trim() || !emailOk(m.email)} onClick={() => { if (at) addPersonAt(me.actor, at.id, { name: m.name, email: m.email.trim(), title: m.title || undefined, post: at.kind === "customs" && m.post ? m.post : undefined }); setAt(null); }} className={btn.primary}>{tx("Add and invite", "أضيفوا وادعوا")}</button></>}>
         <p className="mb-3 text-[13px] text-muted">{tx("They get an invitation by e-mail to set their password, and add their own colleagues from then on.", "تصلهم دعوة بالبريد الإلكتروني لتعيين كلمة المرور، ويضيفون زملاءهم بأنفسهم بعد ذلك.")}{at?.kind === "bank" && !at.member ? tx(" This opens the bank's account on Sila.", " ويُفتح بذلك حساب البنك في صلة.") : ""}</p>
         <div className="grid gap-3 sm:grid-cols-2">
           <div><label className={label} htmlFor="m-name">{tx("Full name", "الاسم الكامل")}</label><input id="m-name" value={m.name} onChange={(e) => setM({ ...m, name: e.target.value })} className={field} /></div>
@@ -188,7 +188,7 @@ export default function Organisations() {
       </Modal>
       <Modal open={!!suspend} onClose={() => setSuspend(null)} title={tx(`Suspend ${suspend ? L(suspend.short) : ""}?`, `تعليق ${suspend ? L(suspend.short) : ""}؟`)}
         footer={<><button onClick={() => setSuspend(null)} className={btn.secondary}>{tx("Cancel", "إلغاء")}</button><button disabled={!why.trim()} onClick={() => { if (suspend) suspendOrg(me.actor, suspend.id, why); setSuspend(null); }} className={btn.danger}>{tx("Suspend", "تعليق")}</button></>}>
-        <p className="mb-3 text-[13px] text-muted">{tx("Its people can't act in Sila until you reinstate it. The company sees the reason.", "لا يستطيع موظفوها العمل في صلة حتى تعيد تفعيلها، وترى الشركة السبب.")}</p>
+        <p className="mb-3 text-[13px] text-muted">{tx("Its people can't act in Sila until you reinstate it. The company sees the reason.", "لا يستطيع موظفوها العمل في صلة حتى تعيدوا تفعيلها، وترى الشركة السبب.")}</p>
         <label className={label} htmlFor="o-why">{tx("Reason", "السبب")}</label>
         <input id="o-why" value={why} onChange={(e) => setWhy(e.target.value)} className={field} placeholder={tx("e.g. Commercial registration expired", "مثال: انتهى السجل التجاري")} />
       </Modal>

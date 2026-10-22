@@ -191,7 +191,7 @@ export function stepsOf(s: Shipment, now: number, creditIn = true, sets: Pick<Ba
 export const STEP: Record<StepKey, { title: Bi; sea?: Bi; air?: Bi; land?: Bi; swb?: Bi; telex?: Bi; paper?: Bi; ebl?: Bi; detail: Bi; detailBy?: Partial<Record<Mode, Bi>> }> = {
   papers: {
     title: b("Broker appointment", "تفويض المخلّص"),
-    detail: b("Your broker's appointment for this shipment, signed in Sila; the broker accepts the shipment. Your company's own papers are on your account; customs and your broker use them from there.", "تفويض مخلّصك لهذه الشحنة، يُوقَّع في صلة، ويقبل المخلّص الشحنة. أوراق شركتك في حسابك، وتستخدمها الجمارك ومخلّصك من هناك."),
+    detail: b("Your broker's appointment for this shipment, signed in Sila; the broker accepts the shipment. Your company's own papers are on your account; customs and your broker use them from there.", "تفويض مخلّصكم لهذه الشحنة، يُوقَّع في صلة، ويقبل المخلّص الشحنة. أوراق شركتكم في حسابكم، وتستخدمها الجمارك ومخلّصكم من هناك."),
   },
   proforma: {
     title: b("The proforma invoice", "الفاتورة المبدئية"),

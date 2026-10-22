@@ -26,7 +26,7 @@ export function ShareLink({ url, chat, mail, className }: {
   return (
     <div className={cx("flex flex-wrap items-center gap-2", className)}>
       <button type="button" onClick={() => { navigator.clipboard?.writeText(url).catch(() => {}); setCopied(true); setTimeout(() => setCopied(false), 1500); }} className={item}>
-        {copied ? <Check className="size-3.5 text-ok" /> : <Link2 className="size-3.5" />}{copied ? tx("Link copied", "نُسخ الرابط") : tx("Copy link", "انسخ الرابط")}
+        {copied ? <Check className="size-3.5 text-ok" /> : <Link2 className="size-3.5" />}{copied ? tx("Link copied", "نُسخ الرابط") : tx("Copy link", "انسخوا الرابط")}
       </button>
       <a href={`https://wa.me/?text=${encodeURIComponent(chat)}`} target="_blank" rel="noreferrer" className={item}><MessageCircle className="size-3.5" />WhatsApp</a>
       {mail && <a href={`mailto:${encodeURIComponent(mail.to)}?subject=${encodeURIComponent(mail.subject)}&body=${encodeURIComponent(mail.body)}`} className={item}><Mail className="size-3.5" />{tx("E-mail", "البريد")}</a>}
@@ -59,7 +59,7 @@ export function InvitationShare({ st, from, org, className }: { st: State; from:
   if (open) return <InvitationLink st={st} from={from} org={org} className={className} />;
   return (
     <button type="button" onClick={() => setOpen(true)} className={cx("inline-flex items-center gap-1.5 text-[12.5px] font-medium text-accent-text hover:underline", className)}>
-      <Link2 className="size-3.5" />{tx("Send the link yourself", "أرسل الرابط بنفسك")}
+      <Link2 className="size-3.5" />{tx("Send the link yourself", "أرسلوا الرابط بأنفسكم")}
     </button>
   );
 }

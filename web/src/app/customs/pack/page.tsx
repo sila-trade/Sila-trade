@@ -149,7 +149,7 @@ function StandsCard({ s, me }: { s: Shipment; me: Me }) {
       <CardHeader title={<span className="inline-flex items-center gap-1">{title}{!declared && !arrived && <TermHelp term="preArrival" />}</span>}
         sub={r && !arrived && !declared && !d.preparedAt ? `${person(r.by)} · ${fmtDate(r.at, lang, true)}` : undefined} />
       <div className="space-y-3 px-5 py-4 text-[12.5px]">
-        {!r && !arrived && !declared && <button onClick={() => markReviewed(me.actor, s.id)} className={cx(btn.primary, "w-full sm:w-auto")}><CheckCheck className="size-4" />{tx("Mark reviewed before arrival", "علّمه مراجَعاً قبل الوصول")}</button>}
+        {!r && !arrived && !declared && <button onClick={() => markReviewed(me.actor, s.id)} className={cx(btn.primary, "w-full sm:w-auto")}><CheckCheck className="size-4" />{tx("Mark reviewed before arrival", "علّموه مراجَعاً قبل الوصول")}</button>}
         {d.state === "not_ready" && <p className="text-muted">{open
           ? tx(`${broker} prepares the declaration from the documents: ${open} still open.`, `يُعدّ ${broker} البيان من المستندات: ${open} لم تكتمل بعد.`)
           : tx(`Every document is in: ${broker} prepares the declaration.`, `اكتملت المستندات: يُعدّ ${broker} البيان.`)}</p>}
@@ -217,9 +217,9 @@ function SignalsCard({ s, me, onGo }: { s: Shipment; me: Me; onGo: (t: Tab) => v
   const noted = govChecks(s).filter((c) => c.state === "warn");
   // where the evidence for each signal is
   const where = (key: string): [Tab, string] | undefined =>
-    key === "check-origin" || key === "check-export" || key.startsWith("valuation-") ? ["goods", tx("See the goods", "اعرض البضاعة")]
-      : key.startsWith("check-") ? ["checks", tx("See the check", "اعرض الفحص")]
-        : key.startsWith("approval-") ? ["documents", tx("See the documents", "اعرض المستندات")]
+    key === "check-origin" || key === "check-export" || key.startsWith("valuation-") ? ["goods", tx("See the goods", "اعرضوا البضاعة")]
+      : key.startsWith("check-") ? ["checks", tx("See the check", "اعرضوا الفحص")]
+        : key.startsWith("approval-") ? ["documents", tx("See the documents", "اعرضوا المستندات")]
           : undefined;
   return (
     <Card>

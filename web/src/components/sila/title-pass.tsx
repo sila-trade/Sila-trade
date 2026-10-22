@@ -84,7 +84,7 @@ export function TitlePass({ s, doc, me }: { s: Shipment; doc: Doc; me: Me }) {
           {!me.org.eblTerms && <label className="flex items-start gap-2.5 text-[12.5px] text-muted"><input type="checkbox" checked={terms} onChange={(x) => setTerms(x.target.checked)} className="mt-0.5 size-4 accent-sea-500" />{tx("We accept Sila's eBL terms, for this and future bills of lading.", "نقبل شروط صلة للبوليصة الإلكترونية لهذه البوليصة وما يليها.")}</label>}
           {!ready(me.org.id) && <p className="text-[12px] text-warn">{tx("Your company isn't verified on Sila yet.", "شركتكم غير موثّقة في صلة بعد.")}</p>}
           <div className="flex flex-wrap gap-2">
-            <button disabled={!ok} onClick={() => setSign(true)} className={btn.primary}>{tx("Sign", "وقّع")}</button>
+            <button disabled={!ok} onClick={() => setSign(true)} className={btn.primary}>{tx("Sign", "وقّعوا")}</button>
             <button onClick={close} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>
           </div>
         </div>
@@ -96,7 +96,7 @@ export function TitlePass({ s, doc, me }: { s: Shipment; doc: Doc; me: Me }) {
           fields={[{ label: tx("eBL", "البوليصة"), value: doc.number, mono: true }, { label: tx("Issued by", "صادرة عن"), value: name(e.carrier) },
             { label: pick.kind === "return" ? tx("Return to", "الإعادة إلى") : straight ? tx("Transfer to", "النقل إلى") : tx("Endorse to", "التظهير إلى"), value: L(me.st.orgs[pick.to]?.name ?? { en: pick.to, ar: pick.to }) },
             ...(ref.trim() ? [{ label: tx("Reference", "المرجع"), value: ref.trim(), mono: true }] : []), ...(accepting && maturity ? [{ label: tx("Draft accepted, maturing", "الكمبيالة مقبولة وتستحق في"), value: fmtDate(maturity, lang) }] : []), { label: tx("Shipment", "الشحنة"), value: s.id, mono: true }]}
-          confirmLabel={pick.kind === "return" ? tx("Return", "أعد") : straight ? tx("Transfer", "انقل") : tx("Endorse", "ظهّر")}
+          confirmLabel={pick.kind === "return" ? tx("Return", "أعيدوا") : straight ? tx("Transfer", "انقلوا") : tx("Endorse", "ظهّروا")}
           onSigned={() => { transferEbl(me.actor, s.id, doc.id, pick.to, ref.trim(), note.trim(), terms, accepting && maturity ? new Date(`${maturity}T12:00:00Z`).toISOString() : undefined); close(); setMaturity(""); }} />
       )}
     </div>

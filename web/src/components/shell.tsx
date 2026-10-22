@@ -388,14 +388,14 @@ export function Shell({ me, children }: { me: Me; children: React.ReactNode }) {
           {verifying && ownPages && (
             <div className="mb-5 flex items-start gap-2.5 rounded-xl border border-line bg-surface-solid/80 px-4 py-3 text-[13px] text-muted">
               <ShieldCheck className="mt-0.5 size-4 shrink-0 text-sea-600" />
-              <span>{lang === "ar" ? "تتحقق صلة من شركتك. تعمل على الشحنات بعد توثيقها." : "Sila is verifying your company. You work on shipments once it is verified."}</span>
+              <span>{lang === "ar" ? "تتحقق صلة من شركتكم. تعمل على الشحنات بعد توثيقها." : "Sila is verifying your company. You work on shipments once it is verified."}</span>
             </div>
           )}
           {me.org.suspended ? (
             <div className="rounded-xl border border-bad/30 bg-bad-soft px-5 py-4 text-[13.5px] text-bad">
-              <div className="font-semibold">{lang === "ar" ? "حساب شركتك معلّق" : "Your company's account is suspended"}</div>
+              <div className="font-semibold">{lang === "ar" ? "حساب شركتكم معلّق" : "Your company's account is suspended"}</div>
               <p className="mt-1 text-fg">{me.org.suspended.reason}</p>
-              <p className="mt-1 text-muted">{lang === "ar" ? "تواصل مع صلة لإعادة تفعيله. تبقى ملفاتك محفوظة كما هي." : "Contact Sila to reinstate it. Your files are kept as they are."}</p>
+              <p className="mt-1 text-muted">{lang === "ar" ? "تواصل مع صلة لإعادة تفعيله. تبقى ملفاتكم محفوظة كما هي." : "Contact Sila to reinstate it. Your files are kept as they are."}</p>
             </div>
           ) : registering ? <FinishRegistering me={me} /> : verifying && !ownPages ? <BeingVerified me={me} /> : <OwnBack.Provider value={setBackSay}>{children}</OwnBack.Provider>}
         </main>
@@ -418,17 +418,17 @@ function BeingVerified({ me }: { me: Me }) {
     <div className="mx-auto max-w-[640px] pt-6">
       <div className="rounded-2xl border border-line bg-white px-6 py-6">
         <ShieldCheck className="size-6 text-sea-600" />
-        <h1 className="mt-3 text-[20px] font-semibold text-fg">{turned ? tx("Sila couldn't verify your company", "لم تتمكن صلة من توثيق شركتك") : tx("Sila is verifying your company", "تتحقق صلة من شركتك")}</h1>
+        <h1 className="mt-3 text-[20px] font-semibold text-fg">{turned ? tx("Sila couldn't verify your company", "لم تتمكن صلة من توثيق شركتكم") : tx("Sila is verifying your company", "تتحقق صلة من شركتكم")}</h1>
         {turned?.reasons?.length ? <ul className="mt-3 list-disc space-y-1 ps-5 text-[14px] text-bad">{turned.reasons.map((r, i) => <li key={i}>{lang === "ar" ? r.ar : r.en}</li>)}</ul> : null}
         <p className="mt-2 text-[14px] text-muted">{turned
-          ? turned.reasons?.length ? tx("Correct this and give your papers again, or write to sila.team.kw@gmail.com.", "صحّح ذلك وقدّم أوراقك مجدداً، أو راسلنا على sila.team.kw@gmail.com.")
-            : tx(`${turned.note ? `${turned.note.replace(/[.\s]+$/, "")}. ` : ""}Correct your papers, or write to sila.team.kw@gmail.com.`, `${turned.note ? `${turned.note.replace(/[.\s]+$/, "")}. ` : ""}صحّح أوراقك، أو راسلنا على sila.team.kw@gmail.com.`)
+          ? turned.reasons?.length ? tx("Correct this and give your papers again, or write to sila.team.kw@gmail.com.", "صحّحوا ذلك وقدّموا أوراقكم مجدداً، أو راسلونا على sila.team.kw@gmail.com.")
+            : tx(`${turned.note ? `${turned.note.replace(/[.\s]+$/, "")}. ` : ""}Correct your papers, or write to sila.team.kw@gmail.com.`, `${turned.note ? `${turned.note.replace(/[.\s]+$/, "")}. ` : ""}صحّحوا أوراقكم، أو راسلونا على sila.team.kw@gmail.com.`)
           : me.ws === "broker"
-            ? tx("Sila's reviewer checks your papers. Your clients' appointments and shipments reach you once your brokerage is verified; Sila e-mails you when it is.", "يراجع مراجع صلة أوراقك. تصلك تفويضات عملائك وشحناتهم بعد توثيق مكتبك، وتبلغك صلة بالبريد عند ذلك.")
-            : tx("Sila's reviewer checks your papers. You open shipments and appoint your broker once your company is verified; Sila e-mails you when it is.", "يراجع مراجع صلة أوراقك. تفتح الشحنات وتفوّض مخلّصك بعد توثيق شركتك، وتبلغك صلة بالبريد عند ذلك.")}</p>
+            ? tx("Sila's reviewer checks your papers. Your clients' appointments and shipments reach you once your brokerage is verified; Sila e-mails you when it is.", "يراجع مراجع صلة أوراقكم. تصلكم تفويضات عملائكم وشحناتهم بعد توثيق مكتبكم، وتبلغكم صلة بالبريد عند ذلك.")
+            : tx("Sila's reviewer checks your papers. You open shipments and appoint your broker once your company is verified; Sila e-mails you when it is.", "يراجع مراجع صلة أوراقكم. تفتحون الشحنات وتفوّضون مخلّصكم بعد توثيق شركتكم، وتبلغكم صلة بالبريد عند ذلك.")}</p>
         <div className="mt-4 flex flex-wrap gap-2">
-          <Link href={papers} className="inline-flex items-center gap-2 rounded-xl border border-line bg-white px-3.5 py-2 text-[13.5px] font-medium text-fg hover:bg-surface-2">{tx("Your papers", "أوراقك")}</Link>
-          <Link href={team} className="inline-flex items-center gap-2 rounded-xl border border-line bg-white px-3.5 py-2 text-[13.5px] font-medium text-fg hover:bg-surface-2">{tx("Your team", "فريقك")}</Link>
+          <Link href={papers} className="inline-flex items-center gap-2 rounded-xl border border-line bg-white px-3.5 py-2 text-[13.5px] font-medium text-fg hover:bg-surface-2">{tx("Your papers", "أوراقكم")}</Link>
+          <Link href={team} className="inline-flex items-center gap-2 rounded-xl border border-line bg-white px-3.5 py-2 text-[13.5px] font-medium text-fg hover:bg-surface-2">{tx("Your team", "فريقكم")}</Link>
         </div>
       </div>
     </div>

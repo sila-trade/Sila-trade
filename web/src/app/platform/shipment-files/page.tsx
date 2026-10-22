@@ -10,7 +10,7 @@ export default function ShipmentFiles() {
     <SitePage>
       <PageHero
         title={tx("Every document a shipment needs, in one file", "كل مستند تحتاجه الشحنة، في ملف واحد")}
-        sub={tx("Open a shipment and Sila lists every document it requires, who provides each one and by when. Every party submits into the same file.", "افتح شحنة فتعرض صلة كل مستند تتطلبه، ومن يقدّمه، وموعده، ويقدّم كل طرف مستنداته في الملف نفسه.")}
+        sub={tx("Open a shipment and Sila lists every document it requires, who provides each one and by when. Every party submits into the same file.", "افتحوا شحنة فتعرض صلة كل مستند تتطلبه، ومن يقدّمه، وموعده، ويقدّم كل طرف مستنداته في الملف نفسه.")}
         visual={<ScreenMini scene="documents" />} />
       <Section tone="white" title={tx("What's in a shipment file", "محتويات ملف الشحنة")}>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -22,8 +22,8 @@ export default function ShipmentFiles() {
           <Card icon={History} title={tx("One timeline", "سجل زمني واحد")}>{tx("Every submission, check and signature in order; nothing sent is overwritten.", "كل تقديم وفحص وتوقيع بترتيبه، ولا يُستبدل ما أُرسل.")}</Card>
         </div>
       </Section>
-      <CtaBand title={tx("Start your next import in Sila", "ابدأ شحنتك القادمة في صلة")} sub={tx("We set up your first file with you.", "نجهّز معك ملفك الأول.")}
-        primary={{ href: "/contact/#importers", label: tx("Talk to us", "تواصل معنا") }} />
+      <CtaBand title={tx("Start your next import in Sila", "ابدأوا شحنتكم القادمة في صلة")} sub={tx("We set up your first file with you.", "نجهّز معكم ملفكم الأول.")}
+        primary={{ href: "/contact/#importers", label: tx("Talk to us", "تواصلوا معنا") }} />
     </SitePage>
   );
 }

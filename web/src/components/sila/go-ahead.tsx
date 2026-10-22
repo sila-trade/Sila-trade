@@ -29,7 +29,7 @@ export function GoAhead({ open, onGo, anyway, listed, className, children, disab
       {listed
         ? <p>{open.length === 1 ? tx("One thing listed here is still open.", "لا يزال أمر واحد مذكور هنا مفتوحاً.") : tx(`${open.length} things listed here are still open.`, `ما زال مفتوحاً مما ذُكر هنا: ${arN(open.length, ["أمر واحد", "أمران", "أمور", "أمراً"])}.`)}</p>
         : <ul className="list-disc space-y-0.5 ps-4">{open.map((x, i) => <li key={i}>{L(x.reason)}</li>)}</ul>}
-      <p>{tx("You can go ahead now; the file records what was open.", "يمكنك المضي قدماً الآن، ويسجّل الملف ما لم يكتمل.")}</p>
+      <p>{tx("You can go ahead now; the file records what was open.", "يمكنكم المضي قدماً الآن، ويسجّل الملف ما لم يكتمل.")}</p>
       <div className="flex flex-wrap gap-2">
         <button onClick={() => { setAsking(false); onGo(); }} className={cx(btn.primary, "px-3 py-1.5 text-[12.5px]")}>{anyway}</button>
         <button onClick={() => setAsking(false)} className={cx(btn.ghost, "px-3 py-1.5 text-[12.5px]")}>{tx("Not now", "ليس الآن")}</button>

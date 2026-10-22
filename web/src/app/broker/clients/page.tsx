@@ -40,7 +40,7 @@ function Profile() {
   if (!me || !id) return null;
   const st = me.st;
   const c = clientsOf(me).find((x) => x.id === id);
-  if (!c) return <Card><Empty icon="contacts" title={tx("Client not found", "العميل غير موجود")} sub={tx("They may not have appointed your brokerage.", "ربما لم يفوّض مكتبك.")} action={<Link href="/broker/" className={btn.secondary}>{tx("Back to the desk", "العودة إلى المكتب")}</Link>} /></Card>;
+  if (!c) return <Card><Empty icon="contacts" title={tx("Client not found", "العميل غير موجود")} sub={tx("They may not have appointed your brokerage.", "ربما لم يفوّض مكتبكم.")} action={<Link href="/broker/" className={btn.secondary}>{tx("Back to the desk", "العودة إلى المكتب")}</Link>} /></Card>;
   const org = st.orgs[id];
   const m = c.mandate;
   const papers = st.papers.filter((p) => p.org === id);
@@ -52,7 +52,7 @@ function Profile() {
   const owe = owedNow(c.open, me.org.id, now).length;
   const summary: [number, string, string][] = [
     [count("problems"), tx("to fix", "للتصحيح"), "text-bad"],
-    [owe, tx(`document${owe === 1 ? "" : "s"} you owe`, owe === 1 ? "مستند عليك" : "مستندات عليك"), "text-warn"],
+    [owe, tx(`document${owe === 1 ? "" : "s"} you owe`, owe === 1 ? "مستند عليكم" : "مستندات عليكم"), "text-warn"],
     [count("ready"), tx("ready to declare", "جاهز للبيان"), "text-ok"],
     [count("collecting"), tx("collecting", "قيد الجمع"), "text-fg"],
     [count("declared"), tx("declared", "قُدّم البيان"), "text-fg"],
@@ -70,7 +70,7 @@ function Profile() {
         </div>
         {m?.state === "pending" && !org.member && (
           <div className="mt-3">
-            <p className="mb-2 text-[13px] text-muted">{tx("Not registered yet. Send them their invitation link:", "لم يسجّلوا بعد. أرسل لهم رابط دعوتهم:")}</p>
+            <p className="mb-2 text-[13px] text-muted">{tx("Not registered yet. Send them their invitation link:", "لم يسجّلوا بعد. أرسلوا لهم رابط دعوتهم:")}</p>
             <InvitationShare st={st} from={me.org.id} org={org.id} />
           </div>
         )}
@@ -94,13 +94,13 @@ function Profile() {
         <div className={cx("min-w-0 space-y-6", view === "details" && "max-xl:hidden")}>
           <Card className={cx(view !== "files" && "max-xl:hidden")}>
             <CardHeader title={tx("Files", "الملفات")} count={c.files.length} sub={tx("Each open file, and the documents still needed from each party.", "كل ملف مفتوح، والمستندات التي ما زالت مطلوبة من كل طرف.")}
-              action={c.mandate?.state === "active" ? <Link href={`/broker/new/?client=${c.id}`} className={cx(btn.secondary, "shrink-0 whitespace-nowrap px-3 py-1.5")}><FilePlus2 className="size-4" />{tx("Open a file", "افتح ملفاً")}</Link> : undefined} />
+              action={c.mandate?.state === "active" ? <Link href={`/broker/new/?client=${c.id}`} className={cx(btn.secondary, "shrink-0 whitespace-nowrap px-3 py-1.5")}><FilePlus2 className="size-4" />{tx("Open a file", "افتحوا ملفاً")}</Link> : undefined} />
             <ClientFiles me={me} files={c.files} onSubmit={(file, key) => setSel({ id: file, key })} />
           </Card>
           {org.member && (
             <div id="messages" className={cx("scroll-mt-20", view !== "messages" && "max-xl:hidden")}>
               <Card className="overflow-hidden">
-                <CardHeader title={tx("Messages", "الرسائل")} count={unread || undefined} sub={tx(`Your conversation with ${L(org.short)}, each message tied to its file.`, `محادثتك مع ${L(org.short)}، وكل رسالة مرتبطة بملفها.`)} />
+                <CardHeader title={tx("Messages", "الرسائل")} count={unread || undefined} sub={tx(`Your conversation with ${L(org.short)}, each message tied to its file.`, `محادثتكم مع ${L(org.short)}، وكل رسالة مرتبطة بملفها.`)} />
                 <Thread key={id} me={me} other={id} files={c.files} className="h-[460px]" />
               </Card>
             </div>

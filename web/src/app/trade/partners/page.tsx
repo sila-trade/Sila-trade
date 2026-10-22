@@ -44,11 +44,11 @@ export default function Partners() {
   return (
     <>
       <PageHeader title={tx("Partners and broker", "الشركاء والمخلّص")}
-        sub={importer ? tx("Appointing a broker sends your company papers to them. You sign their appointment for each shipment on that shipment.", "يرسل تفويضُ المخلّص أوراق شركتك إليه، وتوقّع تفويضه لكل شحنة في ملفها.")
-          : tx("The Kuwaiti companies you send documents to.", "الشركات الكويتية التي ترسل إليها المستندات.")} />
+        sub={importer ? tx("Appointing a broker sends your company papers to them. You sign their appointment for each shipment on that shipment.", "يرسل تفويضُ المخلّص أوراق شركتكم إليه، وتوقّعون تفويضه لكل شحنة في ملفها.")
+          : tx("The Kuwaiti companies you send documents to.", "الشركات الكويتية التي ترسلون إليها المستندات.")} />
       {importer && draft && (
         <Link href="/trade/new/" className="mb-5 flex items-center justify-between gap-3 rounded-xl border border-sea-300 bg-white px-4 py-3 text-[13.5px] font-medium text-fg hover:border-sea-400">
-          {tx("Carry on with the new shipment you started", "تابع الشحنة الجديدة التي بدأتها")}<ArrowRight className="size-4 shrink-0 text-sea-600 rtl:-scale-x-100" />
+          {tx("Carry on with the new shipment you started", "تابعوا الشحنة الجديدة التي بدأتموها")}<ArrowRight className="size-4 shrink-0 text-sea-600 rtl:-scale-x-100" />
         </Link>
       )}
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
@@ -77,9 +77,9 @@ export default function Partners() {
                           </label>
                         )}
                         {m.state === "active" && <button onClick={() => endMandate(me.actor, m.id)} className={cx(btn.ghost, "px-3 py-1.5 text-[12px]")}>{tx("End", "إنهاء")}</button>}
-                        {m.state === "ended" && again(m.broker) && [...mandates].reverse().find((x) => x.broker === m.broker)?.id === m.id && <button onClick={() => { setPick(m.broker); setSign(true); }} className={cx(btn.secondary, "px-3 py-1.5 text-[12.5px]")}><Handshake className="size-4" />{tx("Appoint again", "فوّضه مجدداً")}</button>}
+                        {m.state === "ended" && again(m.broker) && [...mandates].reverse().find((x) => x.broker === m.broker)?.id === m.id && <button onClick={() => { setPick(m.broker); setSign(true); }} className={cx(btn.secondary, "px-3 py-1.5 text-[12.5px]")}><Handshake className="size-4" />{tx("Appoint again", "فوّضوه مجدداً")}</button>}
                         {m.state === "pending" && (b.member
-                          ? <button onClick={() => { setPick(m.broker); setSign(true); }} className={cx(btn.primary, "px-3 py-1.5 text-[12.5px]")}><Handshake className="size-4" />{tx("Sign the appointment", "وقّع التفويض")}</button>
+                          ? <button onClick={() => { setPick(m.broker); setSign(true); }} className={cx(btn.primary, "px-3 py-1.5 text-[12.5px]")}><Handshake className="size-4" />{tx("Sign the appointment", "وقّعوا التفويض")}</button>
                           : <div className="flex flex-col items-start gap-1.5"><span className="text-[12px] text-muted">{tx(`Invited ${fmtDate(m.from, "en")}: waiting for them to register`, `دُعي في ${fmtDate(m.from, "ar")}: بانتظار تسجيله`)}</span>{b.id !== sent && <InvitationShare st={me.st} from={me.org.id} org={b.id} />}</div>)}
                       </li>
                     );
@@ -89,29 +89,29 @@ export default function Partners() {
               <div className="border-t border-line px-5 py-4">
                 {sent && st.orgs[sent]?.member ? (
                   <div className="flex flex-wrap items-center gap-3">
-                    <p className="min-w-0 flex-1 text-[13px] text-muted">{tx(`${L(st.orgs[sent].short)} is on Sila: sign their appointment.`, `${L(st.orgs[sent].short)} مسجّل في صلة: وقّع تفويضه.`)}</p>
-                    <button onClick={() => { setPick(sent); setSent(""); setSign(true); }} className={cx(btn.primary, "px-3 py-1.5 text-[12.5px]")}><Handshake className="size-4" />{tx("Sign the appointment", "وقّع التفويض")}</button>
+                    <p className="min-w-0 flex-1 text-[13px] text-muted">{tx(`${L(st.orgs[sent].short)} is on Sila: sign their appointment.`, `${L(st.orgs[sent].short)} مسجّل في صلة: وقّعوا تفويضه.`)}</p>
+                    <button onClick={() => { setPick(sent); setSent(""); setSign(true); }} className={cx(btn.primary, "px-3 py-1.5 text-[12.5px]")}><Handshake className="size-4" />{tx("Sign the appointment", "وقّعوا التفويض")}</button>
                   </div>
                 ) : sent ? (
                   <div className="space-y-2.5">
-                    <p className="text-[13px] text-muted">{tx(`Sila e-mailed ${L(me.st.orgs[sent]?.short ?? { en: "", ar: "" })} the invitation. To reach them faster, send them the link yourself:`, `أرسلت صلة الدعوة إلى ${L(me.st.orgs[sent]?.short ?? { en: "", ar: "" })} بالبريد. لتصلهم أسرع، أرسل لهم الرابط بنفسك:`)}</p>
+                    <p className="text-[13px] text-muted">{tx(`Sila e-mailed ${L(me.st.orgs[sent]?.short ?? { en: "", ar: "" })} the invitation. To reach them faster, send them the link yourself:`, `أرسلت صلة الدعوة إلى ${L(me.st.orgs[sent]?.short ?? { en: "", ar: "" })} بالبريد. لتصلهم أسرع، أرسلوا لهم الرابط بأنفسكم:`)}</p>
                     <div className="flex flex-wrap items-center gap-2"><InvitationLink st={me.st} from={me.org.id} org={sent} /><button onClick={() => setSent("")} className={cx(btn.ghost, "px-3 py-1.5 text-[12.5px]")}>{tx("Done", "تم")}</button></div>
                   </div>
                 ) : invite ? (
                   <div className="flex flex-wrap items-end gap-3">
                     <div className="min-w-[200px] flex-1"><label htmlFor="ib-name" className="mb-1.5 block text-[12.5px] font-medium">{tx("Brokerage", "مكتب التخليص")}</label><input id="ib-name" autoComplete="off" value={invite.name} onChange={(e) => setInvite({ ...invite, name: e.target.value })} className={field} /></div>
                     <div className="min-w-[200px] flex-1"><label htmlFor="ib-email" className="mb-1.5 block text-[12.5px] font-medium">{tx("E-mail", "البريد الإلكتروني")}</label><input id="ib-email" autoComplete="off" type="email" value={invite.email} onChange={(e) => setInvite({ ...invite, email: e.target.value })} className={cx(field, "ltr")} /></div>
-                    <button disabled={!invite.name.trim() || !invite.email.includes("@")} onClick={async () => { const org = await inviteBroker(me.actor, invite.name, invite.email); setInvite(null); if (org) setSent(org); }} className={btn.primary}><Send className="size-4" />{tx("Add the broker", "أضف المخلّص")}</button>
+                    <button disabled={!invite.name.trim() || !invite.email.includes("@")} onClick={async () => { const org = await inviteBroker(me.actor, invite.name, invite.email); setInvite(null); if (org) setSent(org); }} className={btn.primary}><Send className="size-4" />{tx("Add the broker", "أضيفوا المخلّص")}</button>
                     <button onClick={() => setInvite(null)} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>
                   </div>
                 ) : (
-                  <button onClick={() => setInvite({ name: "", email: "" })} className="text-[13px] font-medium text-accent-text hover:underline">{mandates.length ? tx("Add another broker by their e-mail", "أضف مخلّصاً آخر ببريده") : tx("Add your broker by their e-mail", "أضف مخلّصك ببريده")}</button>
+                  <button onClick={() => setInvite({ name: "", email: "" })} className="text-[13px] font-medium text-accent-text hover:underline">{mandates.length ? tx("Add another broker by their e-mail", "أضيفوا مخلّصاً آخر ببريده") : tx("Add your broker by their e-mail", "أضيفوا مخلّصكم ببريده")}</button>
                 )}
               </div>
             </Card>
           )}
           <Card>
-            <CardHeader title={tx("Trading partners", "الشركاء التجاريون")} count={others.length} sub={tx("From your shipment files. There is no public directory; you reach a company through a file.", "من ملفات شحناتك. لا يوجد دليل عام؛ تصل إلى الشركة عبر ملف.")} />
+            <CardHeader title={tx("Trading partners", "الشركاء التجاريون")} count={others.length} sub={tx("From your shipment files. There is no public directory; you reach a company through a file.", "من ملفات شحناتكم. لا يوجد دليل عام؛ تصلون إلى الشركة عبر ملف.")} />
             <ul className="divide-y divide-line">
               {others.map((o) => (
                 <li key={o.id} className="flex items-center gap-4 px-5 py-3.5">

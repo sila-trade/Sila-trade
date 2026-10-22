@@ -23,9 +23,9 @@ export const PRIVACY: LegalDoc = {
       title: b("General", "أحكام عامة"),
       blocks: [
         { p: b("Sila (\"Sila\", \"we\", \"us\" or \"our\") operates the Services defined in the [General terms and conditions](/terms/): the Sila website, the Sila platform, request links, the public verification page and Sila's interfaces for other systems. This Privacy policy explains how we collect, use, disclose and protect personal data when you use the Services, and the choices you have.",
-          "تدير صلة (\"صلة\" أو \"نحن\") الخدمات المعرّفة في [الشروط والأحكام العامة](/terms/): موقع صلة، ومنصة صلة، وروابط الطلب، وصفحة التحقق العامة، وواجهات صلة للأنظمة الأخرى. وتوضح سياسة الخصوصية هذه كيف نجمع البيانات الشخصية ونستخدمها ونفصح عنها ونحميها عند استخدامك للخدمات، والخيارات المتاحة لك.") },
+          "تدير صلة (\"صلة\" أو \"نحن\") الخدمات المعرّفة في [الشروط والأحكام العامة](/terms/): موقع صلة، ومنصة صلة، وروابط الطلب، وصفحة التحقق العامة، وواجهات صلة للأنظمة الأخرى. وتوضح سياسة الخصوصية هذه كيف نجمع البيانات الشخصية ونستخدمها ونفصح عنها ونحميها عند استخدامكم للخدمات، والخيارات المتاحة لكم.") },
         { p: b("By using the Services you agree to the collection and use of information in accordance with this Policy. Terms not defined in this Policy have the meaning given to them in the General terms and conditions.",
-          "باستخدامك للخدمات فإنك توافق على جمع المعلومات واستخدامها وفقاً لهذه السياسة. وللمصطلحات غير المعرّفة في هذه السياسة المعنى الوارد لها في الشروط والأحكام العامة.") },
+          "باستخدامكم للخدمات فإنكم توافقون على جمع المعلومات واستخدامها وفقاً لهذه السياسة. وللمصطلحات غير المعرّفة في هذه السياسة المعنى الوارد لها في الشروط والأحكام العامة.") },
       ],
     },
     {
@@ -39,7 +39,7 @@ export const PRIVACY: LegalDoc = {
           [b("Usage data", "بيانات الاستخدام"), b("Information on how the Services are accessed and used, collected automatically.", "معلومات عن كيفية الوصول إلى الخدمات واستخدامها، تُجمع تلقائياً.")],
           [b("Security and audit data", "بيانات الأمان والتدقيق"), b("Information recorded to secure the Services and to keep the record of each shipment file, such as sign-ins, IP addresses, signatures and the actions taken.", "المعلومات المسجلة لحماية الخدمات وحفظ سجل كل ملف شحن، مثل عمليات الدخول وعناوين IP والتوقيعات والإجراءات المتخذة.")],
           [b("Ledger", "السجل الموثّق"), b("Sila's tamper-evident record of actions, whose fingerprints are anchored to a public blockchain.", "سجل صلة للإجراءات الذي يكشف أي عبث به، وتُثبَّت بصماته على سلسلة كتل عامة.")],
-          [b("User, you", "المستخدم، أنت"), b("The natural person using the Services, or whose personal data is processed through them.", "الشخص الطبيعي الذي يستخدم الخدمات أو تُعالج بياناته الشخصية من خلالها.")],
+          [b("User, you", "المستخدم، أنتم"), b("The natural person using the Services, or whose personal data is processed through them.", "الشخص الطبيعي الذي يستخدم الخدمات أو تُعالج بياناته الشخصية من خلالها.")],
         ] },
       ],
     },
@@ -48,17 +48,17 @@ export const PRIVACY: LegalDoc = {
       blocks: [
         { h: b("Data controller and data processor", "المتحكم في البيانات ومعالجها") },
         { p: b("For account, sign-in, security and audit data, Sila acts as data controller. For uploaded content, the organisation that submits it, and the importer that releases it to other parties on a shipment file, decide what is processed and for whom; Sila processes that content on their behalf to provide the Services. For questions about a specific case, contact us at {email}.",
-          "تعمل صلة متحكماً في البيانات بالنسبة لبيانات الحساب والدخول والأمان والتدقيق. أما المحتوى المرفوع، فالجهة التي تقدّمه، والمستورد الذي يفرج عنه لأطراف ملف الشحن الآخرين، هم من يحددون ما يُعالج ولمن، وتعالجه صلة نيابة عنهم لتقديم الخدمات. وللاستفسار عن حالة محددة راسلنا على {email}.") },
+          "تعمل صلة متحكماً في البيانات بالنسبة لبيانات الحساب والدخول والأمان والتدقيق. أما المحتوى المرفوع، فالجهة التي تقدّمه، والمستورد الذي يفرج عنه لأطراف ملف الشحن الآخرين، هم من يحددون ما يُعالج ولمن، وتعالجه صلة نيابة عنهم لتقديم الخدمات. وللاستفسار عن حالة محددة راسلونا على {email}.") },
         { h: b("Personal data", "البيانات الشخصية") },
-        { p: b("While you use the Services we, or the administrator of your organisation's workspace, may ask for personal data that identifies or contacts you, including:", "قد نطلب منك، أو يطلب منك مسؤول مساحة عمل جهتك، أثناء استخدام الخدمات بيانات شخصية تعرّف بك أو تتيح التواصل معك، منها:") },
+        { p: b("While you use the Services we, or the administrator of your organisation's workspace, may ask for personal data that identifies or contacts you, including:", "قد نطلب منكم، أو يطلب منكم مسؤول مساحة عمل جهتكم، أثناء استخدام الخدمات بيانات شخصية تعرّف بكم أو تتيح التواصل معكم، منها:") },
         { ul: [
-          b("name, position and role in your organisation;", "الاسم والمنصب والدور في جهتك؛"),
+          b("name, position and role in your organisation;", "الاسم والمنصب والدور في جهتكم؛"),
           b("business e-mail address and phone number;", "البريد الإلكتروني للعمل ورقم الهاتف؛"),
           b("for verifying an organisation: its commercial registration, licences and authorised signatories;", "للتحقق من الجهة: سجلها التجاري وتراخيصها والمفوضون بالتوقيع عنها؛"),
           b("IP address and browser details, for security.", "عنوان IP وبيانات المتصفح، لأغراض الأمان."),
         ] },
         { p: b("Your e-mail address is used to notify you of events on the shipment files you are part of, such as a document waiting for you or a request link. Your name and role are shown to the other people working on those files and are recorded in each file's audit trail; this cannot be withdrawn while the record exists, because the record depends on it. We send marketing e-mail only if you opt in, and you may opt out at any time.",
-          "يُستخدم بريدك الإلكتروني لإشعارك بالأحداث في ملفات الشحن التي أنت طرف فيها، مثل مستند ينتظرك أو رابط طلب. ويظهر اسمك ودورك لبقية العاملين على تلك الملفات ويُسجَّلان في سجل تدقيق كل ملف، ولا يمكن سحبهما ما دام السجل قائماً لأنه يعتمد عليهما. ولا نرسل رسائل تسويقية إلا إذا اشتركت فيها، ويمكنك إلغاء الاشتراك في أي وقت.") },
+          "يُستخدم بريدكم الإلكتروني لإشعاركم بالأحداث في ملفات الشحن التي أنتم طرف فيها، مثل مستند ينتظركم أو رابط طلب. ويظهر اسمكم ودوركم لبقية العاملين على تلك الملفات ويُسجَّلان في سجل تدقيق كل ملف، ولا يمكن سحبهما ما دام السجل قائماً لأنه يعتمد عليهما. ولا نرسل رسائل تسويقية إلا إذا اشتركتم فيها، ويمكنكم إلغاء الاشتراك في أي وقت.") },
         { h: b("Uploaded content", "المحتوى المرفوع") },
         { p: b("Commercial and transport documents (such as invoices, packing lists, certificates, bills of lading, permits and letters of credit), data entered into forms, goods lines and messages. Uploaded content may contain personal data of other people, such as signatories and contact persons. It is processed in accordance with the General terms and conditions.",
           "المستندات التجارية ومستندات النقل (مثل الفواتير وقوائم التعبئة والشهادات وبوالص الشحن والتصاريح والاعتمادات المستندية)، والبيانات المدخلة في النماذج، وبنود البضائع، والرسائل. وقد يتضمن المحتوى المرفوع بيانات شخصية لأشخاص آخرين، كالمفوضين بالتوقيع وجهات الاتصال. ويُعالج وفقاً للشروط والأحكام العامة.") },
@@ -92,10 +92,10 @@ export const PRIVACY: LegalDoc = {
       blocks: [
         { p: b("Sila processes personal data because:", "تعالج صلة البيانات الشخصية للأسباب التالية:") },
         { ul: [
-          b("it is necessary to perform our agreement with you or your organisation;", "لأنها لازمة لتنفيذ اتفاقنا معك أو مع جهتك؛"),
+          b("it is necessary to perform our agreement with you or your organisation;", "لأنها لازمة لتنفيذ اتفاقنا معكم أو مع جهتكم؛"),
           b("it is necessary to comply with the law, such as the duty to keep trade and customs records;", "لأنها لازمة للامتثال للقانون، كواجب حفظ السجلات التجارية والجمركية؛"),
-          b("it is in our legitimate interest to secure the Services and keep an accurate record, and that interest is not overridden by your rights;", "لأن لنا مصلحة مشروعة في حماية الخدمات وحفظ سجل دقيق، ولا تتقدم عليها حقوقك؛"),
-          b("you have given your consent, which you may withdraw at any time.", "لأنك أعطيت موافقتك، ويمكنك سحبها في أي وقت."),
+          b("it is in our legitimate interest to secure the Services and keep an accurate record, and that interest is not overridden by your rights;", "لأن لنا مصلحة مشروعة في حماية الخدمات وحفظ سجل دقيق، ولا تتقدم عليها حقوقكم؛"),
+          b("you have given your consent, which you may withdraw at any time.", "لأنكم أعطيتم موافقتكم، ويمكنكم سحبها في أي وقت."),
         ] },
       ],
     },
@@ -122,7 +122,7 @@ export const PRIVACY: LegalDoc = {
       blocks: [
         { h: b("Personal data", "البيانات الشخصية") },
         { p: b("Personal data is kept while your account is open, and deleted within 30 days after the account is closed or after a valid request for deletion, except where it forms part of a record that must be kept (below). Copies in backups are deleted as those backups expire in their normal cycle.",
-          "تُحفظ البيانات الشخصية ما دام حسابك مفتوحاً، وتُحذف خلال 30 يوماً من إغلاق الحساب أو من تقديم طلب حذف صحيح، إلا إذا كانت جزءاً من سجل يجب حفظه (كما يلي). وتُحذف النسخ الموجودة في النسخ الاحتياطية عند انتهاء صلاحيتها في دورتها المعتادة.") },
+          "تُحفظ البيانات الشخصية ما دام حسابكم مفتوحاً، وتُحذف خلال 30 يوماً من إغلاق الحساب أو من تقديم طلب حذف صحيح، إلا إذا كانت جزءاً من سجل يجب حفظه (كما يلي). وتُحذف النسخ الموجودة في النسخ الاحتياطية عند انتهاء صلاحيتها في دورتها المعتادة.") },
         { h: b("Uploaded content", "المحتوى المرفوع") },
         { p: b("Uploaded content follows the life of the shipment file it belongs to, not the life of the account that uploaded it. It is kept while the file is in use and afterwards for the period that trade and customs records must be kept under applicable law, then deleted.",
           "يتبع المحتوى المرفوع عمر ملف الشحن الذي ينتمي إليه، لا عمر الحساب الذي رفعه. ويُحفظ ما دام الملف قيد الاستخدام، ثم طوال المدة التي يوجب القانون المعمول به حفظ السجلات التجارية والجمركية خلالها، ثم يُحذف.") },
@@ -139,7 +139,7 @@ export const PRIVACY: LegalDoc = {
       title: b("Transfer of data", "نقل البيانات"),
       blocks: [
         { p: b("Sila takes all steps reasonably necessary to ensure that data is treated securely and in accordance with this Policy. Data, including personal data, may be processed and stored on servers outside your country, including in the European Union, by Sila's service providers, under safeguards that protect it. Where the law requires an organisation's data to be held in a particular country, Sila agrees that with the organisation in writing.",
-          "تتخذ صلة جميع الخطوات اللازمة بشكل معقول لضمان التعامل مع البيانات بأمان ووفقاً لهذه السياسة. وقد تُعالج البيانات، بما فيها البيانات الشخصية، وتُخزن على خوادم خارج بلدك، بما في ذلك في الاتحاد الأوروبي، لدى مزودي خدمات صلة وبضمانات تحميها. وحيث يوجب القانون حفظ بيانات جهة ما في بلد معين، تتفق صلة على ذلك مع الجهة كتابةً.") },
+          "تتخذ صلة جميع الخطوات اللازمة بشكل معقول لضمان التعامل مع البيانات بأمان ووفقاً لهذه السياسة. وقد تُعالج البيانات، بما فيها البيانات الشخصية، وتُخزن على خوادم خارج بلدكم، بما في ذلك في الاتحاد الأوروبي، لدى مزودي خدمات صلة وبضمانات تحميها. وحيث يوجب القانون حفظ بيانات جهة ما في بلد معين، تتفق صلة على ذلك مع الجهة كتابةً.") },
       ],
     },
     {
@@ -150,7 +150,7 @@ export const PRIVACY: LegalDoc = {
           "لا ترى كل جهة إلا ملفات الشحن التي هي طرف فيها، ولا ترى في كل ملف إلا المستندات التي يفرج عنها المستورد لها. ولا ترى الجمارك والجهات المعتمِدة الملف إلا إذا شورك معها. ولا يرى البنك إلا ما يشاركه المستورد معه عبر مساحة التبادل حتى تُغلق. وتؤكد صفحة التحقق العامة ما إذا كان المستند المقدَّم إليها مطابقاً لسجل صلة، ولا تكشف أي مستند لم يُقدَّم إليها.") },
         { h: b("Business transaction", "الصفقات التجارية") },
         { p: b("If Sila is involved in a merger, acquisition or sale of assets, data may be transferred. We will give notice before data is transferred and becomes subject to a different privacy policy.",
-          "إذا كانت صلة طرفاً في اندماج أو استحواذ أو بيع أصول، فقد تُنقل البيانات. وسنُشعرك قبل نقلها وقبل أن تخضع لسياسة خصوصية مختلفة.") },
+          "إذا كانت صلة طرفاً في اندماج أو استحواذ أو بيع أصول، فقد تُنقل البيانات. وسنُشعركم قبل نقلها وقبل أن تخضع لسياسة خصوصية مختلفة.") },
         { h: b("Legal requirements", "المتطلبات القانونية") },
         { p: b("Sila may disclose data where required by law or in response to a valid request from a court or a public authority, or in the good-faith belief that disclosure is necessary to:",
           "يجوز لصلة الإفصاح عن البيانات حيث يوجب القانون ذلك، أو استجابة لطلب صحيح من محكمة أو جهة عامة، أو إذا اعتقدت بحسن نية أن الإفصاح ضروري من أجل:") },
@@ -173,7 +173,7 @@ export const PRIVACY: LegalDoc = {
       title: b("Cookies and \"Do not track\"", "ملفات تعريف الارتباط وخاصية \"عدم التتبع\""),
       blocks: [
         { p: b("Sila uses only the cookies the Services need: to keep you signed in securely and to remember your language. It uses no advertising or analytics cookies. Because Sila does not track users across other websites, it does not respond to \"Do not track\" signals.",
-          "لا تستخدم صلة إلا ملفات تعريف الارتباط التي تحتاجها الخدمات: لإبقائك مسجلاً للدخول بأمان ولتذكّر لغتك، ولا تستخدم ملفات إعلانية أو تحليلية. ولأن صلة لا تتتبع المستخدمين عبر المواقع الأخرى، فإنها لا تستجيب لإشارات \"عدم التتبع\".") },
+          "لا تستخدم صلة إلا ملفات تعريف الارتباط التي تحتاجها الخدمات: لإبقائكم مسجّلين للدخول بأمان ولتذكّر لغتكم، ولا تستخدم ملفات إعلانية أو تحليلية. ولأن صلة لا تتتبع المستخدمين عبر المواقع الأخرى، فإنها لا تستجيب لإشارات \"عدم التتبع\".") },
       ],
     },
     {
@@ -184,27 +184,27 @@ export const PRIVACY: LegalDoc = {
       ],
     },
     {
-      title: b("Your rights", "حقوقك"),
+      title: b("Your rights", "حقوقكم"),
       blocks: [
-        { p: b("Subject to applicable law, you have the right to:", "مع مراعاة القانون المعمول به، يحق لك:") },
+        { p: b("Subject to applicable law, you have the right to:", "مع مراعاة القانون المعمول به، يحق لكم:") },
         { ul: [
-          b("access the personal data Sila holds about you;", "الاطلاع على بياناتك الشخصية التي تحتفظ بها صلة؛"),
-          b("have inaccurate or incomplete personal data rectified;", "تصحيح بياناتك الشخصية غير الدقيقة أو غير المكتملة؛"),
-          b("have your personal data deleted, except where it forms part of a record Sila must keep;", "حذف بياناتك الشخصية، إلا إذا كانت جزءاً من سجل يجب على صلة حفظه؛"),
-          b("object to, or ask us to restrict, the processing of your personal data;", "الاعتراض على معالجة بياناتك الشخصية أو طلب تقييدها؛"),
-          b("receive your personal data in a structured, commonly used, machine-readable format;", "الحصول على بياناتك الشخصية بصيغة منظمة وشائعة الاستخدام وقابلة للقراءة آلياً؛"),
-          b("withdraw your consent at any time, where processing relies on it;", "سحب موافقتك في أي وقت، حيث تعتمد المعالجة عليها؛"),
-          b("complain to the data protection authority where you live.", "تقديم شكوى إلى جهة حماية البيانات في بلدك."),
+          b("access the personal data Sila holds about you;", "الاطلاع على بياناتكم الشخصية التي تحتفظ بها صلة؛"),
+          b("have inaccurate or incomplete personal data rectified;", "تصحيح بياناتكم الشخصية غير الدقيقة أو غير المكتملة؛"),
+          b("have your personal data deleted, except where it forms part of a record Sila must keep;", "حذف بياناتكم الشخصية، إلا إذا كانت جزءاً من سجل يجب على صلة حفظه؛"),
+          b("object to, or ask us to restrict, the processing of your personal data;", "الاعتراض على معالجة بياناتكم الشخصية أو طلب تقييدها؛"),
+          b("receive your personal data in a structured, commonly used, machine-readable format;", "الحصول على بياناتكم الشخصية بصيغة منظمة وشائعة الاستخدام وقابلة للقراءة آلياً؛"),
+          b("withdraw your consent at any time, where processing relies on it;", "سحب موافقتكم في أي وقت، حيث تعتمد المعالجة عليها؛"),
+          b("complain to the data protection authority where you live.", "تقديم شكوى إلى جهة حماية البيانات في بلدكم."),
         ] },
         { p: b("Many details can be corrected in your account settings, or by your organisation's administrator. For anything else, contact us at {email}. We may ask you to verify your identity before responding.",
-          "يمكن تصحيح كثير من البيانات من إعدادات حسابك أو عن طريق مسؤول جهتك. ولأي طلب آخر راسلنا على {email}. وقد نطلب منك التحقق من هويتك قبل الرد.") },
+          "يمكن تصحيح كثير من البيانات من إعدادات حسابكم أو عن طريق مسؤول جهتكم. ولأي طلب آخر راسلونا على {email}. وقد نطلب منكم التحقق من هويتكم قبل الرد.") },
       ],
     },
     {
       title: b("Links to other sites", "روابط المواقع الأخرى"),
       blocks: [
         { p: b("The Services may contain links to sites that Sila does not operate. Sila has no control over, and assumes no responsibility for, the content, privacy policies or practices of any third-party site. We advise you to review the privacy policy of every site you visit.",
-          "قد تتضمن الخدمات روابط لمواقع لا تديرها صلة. ولا سيطرة لصلة على محتوى أي موقع لطرف آخر أو سياسات الخصوصية فيه أو ممارساته، ولا تتحمل أي مسؤولية عنها. وننصحك بمراجعة سياسة الخصوصية لكل موقع تزوره.") },
+          "قد تتضمن الخدمات روابط لمواقع لا تديرها صلة. ولا سيطرة لصلة على محتوى أي موقع لطرف آخر أو سياسات الخصوصية فيه أو ممارساته، ولا تتحمل أي مسؤولية عنها. وننصحكم بمراجعة سياسة الخصوصية لكل موقع تزورونه.") },
       ],
     },
     {
@@ -218,13 +218,13 @@ export const PRIVACY: LegalDoc = {
       title: b("Changes to this Policy", "تعديل هذه السياسة"),
       blocks: [
         { p: b("Sila may update this Policy from time to time. We will notify you of a material change, by e-mail or in the Services, at least 30 days before it takes effect, and the effective date above will change.",
-          "يجوز لصلة تحديث هذه السياسة من وقت لآخر. وسنُشعرك بأي تعديل جوهري، بالبريد الإلكتروني أو داخل الخدمات، قبل 30 يوماً على الأقل من سريانه، ويتغير تاريخ السريان أعلاه.") },
+          "يجوز لصلة تحديث هذه السياسة من وقت لآخر. وسنُشعركم بأي تعديل جوهري، بالبريد الإلكتروني أو داخل الخدمات، قبل 30 يوماً على الأقل من سريانه، ويتغير تاريخ السريان أعلاه.") },
       ],
     },
     {
-      title: b("Contact us", "تواصل معنا"),
+      title: b("Contact us", "تواصلوا معنا"),
       blocks: [
-        { p: b("For questions about this Policy or your personal data, contact us at {email}.", "للاستفسار عن هذه السياسة أو عن بياناتك الشخصية، راسلنا على {email}.") },
+        { p: b("For questions about this Policy or your personal data, contact us at {email}.", "للاستفسار عن هذه السياسة أو عن بياناتكم الشخصية، راسلونا على {email}.") },
       ],
     },
   ],
@@ -240,7 +240,7 @@ export const TERMS: LegalDoc = {
       blocks: [
         { p: b("The Sila services (the \"Services\") are offered by Sila (\"Sila\", \"we\", \"us\" or \"our\").", "تقدّم صلة (\"صلة\" أو \"نحن\") خدمات صلة (\"الخدمات\").") },
         { p: b("By using the Services you enter into an agreement with Sila. These General terms and conditions (\"GT&C\"), together with the notices in the Services, the [Privacy policy](/privacy/) and any separate written agreement between Sila and your organisation, form the entire agreement between you and Sila on your use of the Services. Where a separate written agreement conflicts with these GT&C, the separate agreement prevails.",
-          "باستخدامك للخدمات فإنك تدخل في اتفاق مع صلة. وتشكّل هذه الشروط والأحكام العامة (\"الشروط\")، مع الإشعارات الواردة في الخدمات و[سياسة الخصوصية](/privacy/) وأي اتفاق مكتوب منفصل بين صلة وجهتك، الاتفاق الكامل بينك وبين صلة بشأن استخدامك للخدمات. وإذا تعارض اتفاق مكتوب منفصل مع هذه الشروط، يُقدَّم الاتفاق المنفصل.") },
+          "باستخدامكم للخدمات فإنكم تدخلون في اتفاق مع صلة. وتشكّل هذه الشروط والأحكام العامة (\"الشروط\")، مع الإشعارات الواردة في الخدمات و[سياسة الخصوصية](/privacy/) وأي اتفاق مكتوب منفصل بين صلة وجهتكم، الاتفاق الكامل بينكم وبين صلة بشأن استخدامكم للخدمات. وإذا تعارض اتفاق مكتوب منفصل مع هذه الشروط، يُقدَّم الاتفاق المنفصل.") },
         { p: b("\"Services\" means:", "يُقصد بـ\"الخدمات\":") },
         { ul: [
           b("the Sila website;", "موقع صلة؛"),
@@ -254,7 +254,7 @@ export const TERMS: LegalDoc = {
         { p: b("The Services are for organisations: businesses, public bodies and the people who work for them. They are not available to anyone under the age of 18 or anyone who lacks legal capacity to contract.",
           "الخدمات موجهة للجهات: الشركات والجهات العامة والعاملين فيها. ولا تتاح لمن هم دون الثامنة عشرة أو لمن لا يتمتع بالأهلية القانونية للتعاقد.") },
         { p: b("If you accept these GT&C on behalf of an organisation, you warrant that you have the authority to bind it. You must not use the Services if you do not agree with these GT&C.",
-          "إذا قبلت هذه الشروط نيابة عن جهة، فإنك تضمن أن لديك صلاحية إلزامها. ولا يجوز لك استخدام الخدمات إذا لم توافق على هذه الشروط.") },
+          "إذا قبلتم هذه الشروط نيابة عن جهة، فإنكم تضمنون أن لديكم صلاحية إلزامها. ولا يجوز لكم استخدام الخدمات إذا لم توافقوا على هذه الشروط.") },
       ],
     },
     {
@@ -276,30 +276,30 @@ export const TERMS: LegalDoc = {
     {
       title: b("Accounts and credentials", "الحسابات وبيانات الدخول"),
       blocks: [
-        { p: b("Each natural person must have their own account. You must not rent, sell, lend, transfer or share your credentials with anyone.", "يجب أن يكون لكل شخص طبيعي حسابه الخاص. ولا يجوز لك تأجير بيانات دخولك أو بيعها أو إعارتها أو نقلها أو مشاركتها مع أي شخص.") },
-        { p: b("Your password, second factor, passkeys and any other credential are confidential. You must keep them so, and tell us at once if you believe they have been used by someone else.", "كلمة المرور وعامل التحقق الثاني ومفاتيح المرور وأي بيانات دخول أخرى سرية، وعليك المحافظة على سريتها وإبلاغنا فوراً إذا اعتقدت أن غيرك استخدمها.") },
-        { p: b("Acts done under your account are attributed to you and to the organisation in whose workspace you act.", "تُنسب الإجراءات المتخذة من حسابك إليك وإلى الجهة التي تعمل في مساحة عملها.") },
+        { p: b("Each natural person must have their own account. You must not rent, sell, lend, transfer or share your credentials with anyone.", "يجب أن يكون لكل شخص طبيعي حسابه الخاص. ولا يجوز لكم تأجير بيانات دخولكم أو بيعها أو إعارتها أو نقلها أو مشاركتها مع أي شخص.") },
+        { p: b("Your password, second factor, passkeys and any other credential are confidential. You must keep them so, and tell us at once if you believe they have been used by someone else.", "كلمة المرور وعامل التحقق الثاني ومفاتيح المرور وأي بيانات دخول أخرى سرية، وعليكم المحافظة على سريتها وإبلاغنا فوراً إذا اعتقدتم أن غيركم استخدمها.") },
+        { p: b("Acts done under your account are attributed to you and to the organisation in whose workspace you act.", "تُنسب الإجراءات المتخذة من حسابكم إليكم وإلى الجهة التي تعملون في مساحة عملها.") },
         { p: b("Sila may verify the identity of organisations and persons, including commercial registrations, licences and authorised signatories, to provide the Services, comply with the law and keep the platform secure. Sila may repeat verification at intervals or when the details change, and shows each organisation's verification status to the other parties on its files.",
           "يجوز لصلة التحقق من هوية الجهات والأشخاص، بما في ذلك السجلات التجارية والتراخيص والمفوضون بالتوقيع، لتقديم الخدمات والامتثال للقانون وحماية المنصة. ويجوز لها إعادة التحقق على فترات أو عند تغيّر البيانات، وتعرض حالة التحقق من كل جهة لبقية الأطراف في ملفاتها.") },
         { p: b("Administrators decide who works in their organisation's workspace and in which role. Each organisation is responsible for the people it adds and for their compliance with these GT&C.", "يحدد المسؤولون من يعمل في مساحة عمل جهتهم وبأي دور. وكل جهة مسؤولة عن الأشخاص الذين تضيفهم وعن التزامهم بهذه الشروط.") },
-        { p: b("You must not impersonate any person or organisation, create false identities or act through multiple entities to mislead.", "لا يجوز لك انتحال صفة أي شخص أو جهة، أو إنشاء هويات مزيفة، أو العمل من خلال جهات متعددة بقصد التضليل.") },
+        { p: b("You must not impersonate any person or organisation, create false identities or act through multiple entities to mislead.", "لا يجوز لكم انتحال صفة أي شخص أو جهة، أو إنشاء هويات مزيفة، أو العمل من خلال جهات متعددة بقصد التضليل.") },
       ],
     },
     {
       title: b("Request links and exchange spaces", "روابط الطلب ومساحات التبادل"),
       blocks: [
         { p: b("A request link lets the party it was sent to view what was shared with it and submit what was asked of it, without an account, until the request is done, closed or expires.", "يتيح رابط الطلب للطرف المرسل إليه الاطلاع على ما شورك معه وتقديم ما طُلب منه دون حساب، حتى يُنجز الطلب أو يُغلق أو تنتهي مدته.") },
-        { p: b("Anyone who holds a request link can use it. Send a link only to the party it is meant for, and close it, or tell us, if it reaches anyone else.", "يستطيع كل من يحمل رابط الطلب استخدامه. فلا ترسل الرابط إلا للطرف المقصود، وأغلقه أو أبلغنا إذا وصل إلى غيره.") },
+        { p: b("Anyone who holds a request link can use it. Send a link only to the party it is meant for, and close it, or tell us, if it reaches anyone else.", "يستطيع كل من يحمل رابط الطلب استخدامه. فلا ترسلوا الرابط إلا للطرف المقصود، وأغلقوه أو أبلغونا إذا وصل إلى غيره.") },
         { p: b("An exchange space ends on its expiry date or when the importer closes it. Access to what was shared through it ends with it; what the bank was asked to provide and did not becomes the importer's to provide again.", "تنتهي مساحة التبادل في تاريخ انتهائها أو عندما يغلقها المستورد، وينتهي معها الوصول إلى ما شورك من خلالها، ويعود ما طُلب من البنك تقديمه ولم يقدّمه ليكون على المستورد تقديمه.") },
       ],
     },
     {
       title: b("Uploaded content", "المحتوى المرفوع"),
       blocks: [
-        { p: b("Uploaded content belongs to you or to your organisation. Sila does not rent, sell, trade, lend, lease, publicly display or create derivative works of uploaded content, except as these GT&C provide or as agreed with you.", "المحتوى المرفوع ملك لك أو لجهتك. ولا تؤجر صلة المحتوى المرفوع ولا تبيعه ولا تتاجر به ولا تعيره ولا تعرضه علناً ولا تنشئ منه أعمالاً مشتقة، إلا وفق ما تنص عليه هذه الشروط أو ما يُتفق عليه معك.") },
-        { p: b("You warrant that, to the best of your knowledge, what you upload is accurate and genuine, that you have the right to upload it, including any personal data it contains, and that it does not infringe anyone's rights.", "تضمن أن ما ترفعه، حسب علمك، صحيح وأصلي، وأن لديك الحق في رفعه بما في ذلك أي بيانات شخصية يتضمنها، وأنه لا يتعدى على حقوق أحد.") },
+        { p: b("Uploaded content belongs to you or to your organisation. Sila does not rent, sell, trade, lend, lease, publicly display or create derivative works of uploaded content, except as these GT&C provide or as agreed with you.", "المحتوى المرفوع ملك لكم أو لجهتكم. ولا تؤجر صلة المحتوى المرفوع ولا تبيعه ولا تتاجر به ولا تعيره ولا تعرضه علناً ولا تنشئ منه أعمالاً مشتقة، إلا وفق ما تنص عليه هذه الشروط أو ما يُتفق عليه معكم.") },
+        { p: b("You warrant that, to the best of your knowledge, what you upload is accurate and genuine, that you have the right to upload it, including any personal data it contains, and that it does not infringe anyone's rights.", "تضمنون أن ما ترفعونه، حسب علمكم، صحيح وأصلي، وأن لديكم الحق في رفعه بما في ذلك أي بيانات شخصية يتضمنها، وأنه لا يتعدى على حقوق أحد.") },
         { p: b("You grant Sila a non-exclusive, royalty-free, worldwide licence to store, process, transmit, translate and display uploaded content as needed to provide the Services, in line with the releases, sharing and settings of the shipment file it belongs to. The licence ends when the content is deleted, subject to the retention set out in the Privacy policy.",
-          "تمنح صلة ترخيصاً غير حصري ومجانياً وعالمياً لتخزين المحتوى المرفوع ومعالجته ونقله وترجمته وعرضه بالقدر اللازم لتقديم الخدمات، وفق عمليات الإفراج والمشاركة والإعدادات في ملف الشحن الذي ينتمي إليه. وينتهي الترخيص عند حذف المحتوى، مع مراعاة مدد الاحتفاظ الواردة في سياسة الخصوصية.") },
+          "تمنحون صلة ترخيصاً غير حصري ومجانياً وعالمياً لتخزين المحتوى المرفوع ومعالجته ونقله وترجمته وعرضه بالقدر اللازم لتقديم الخدمات، وفق عمليات الإفراج والمشاركة والإعدادات في ملف الشحن الذي ينتمي إليه. وينتهي الترخيص عند حذف المحتوى، مع مراعاة مدد الاحتفاظ الواردة في سياسة الخصوصية.") },
         { p: b("Uploaded content is shared only under the rules of its shipment file: documents reach the importer first, and other parties only as the importer releases them; the customs authority and approving agencies see a file only when it is shared with them.", "لا يُشارك المحتوى المرفوع إلا وفق قواعد ملف الشحن الذي ينتمي إليه: تصل المستندات إلى المستورد أولاً، ولا تصل إلى الأطراف الأخرى إلا بإفراجه عنها، ولا ترى الجمارك والجهات المعتمِدة الملف إلا إذا شورك معها.") },
         { p: b("Sila does not vouch for uploaded content, its accuracy, validity or fitness for any purpose. A correction adds a new version of a document; earlier versions remain on the record.", "لا تضمن صلة المحتوى المرفوع ولا دقته ولا صحته ولا ملاءمته لأي غرض. ويضيف التصحيح نسخة جديدة من المستند، وتبقى النسخ السابقة في السجل.") },
         { p: b("Sila applies automated processing to uploaded content to provide the Services: security checks on files, the reading of a document into fields that its sender confirms, and checks that apply fixed rules to codes and confirmed fields. Uploaded content is not used to train models.", "تُجري صلة معالجة آلية على المحتوى المرفوع لتقديم الخدمات: فحوص أمان الملفات، وقراءة المستند إلى حقول يؤكدها مرسله، وفحوص تطبق قواعد ثابتة على الرموز والحقول المؤكدة. ولا يُستخدم المحتوى المرفوع لتدريب النماذج.") },
@@ -318,7 +318,7 @@ export const TERMS: LegalDoc = {
       title: b("Electronic signatures and records", "التوقيعات والسجلات الإلكترونية"),
       blocks: [
         { p: b("Consequential acts in the Services, such as sending a document, releasing it, approving a declaration or transferring an electronic bill of lading, are signed by the person who takes them, and the evidence of each signature is recorded.", "تُوقَّع الإجراءات المهمة في الخدمات، مثل إرسال مستند أو الإفراج عنه أو اعتماد بيان أو نقل بوليصة شحن إلكترونية، من الشخص الذي يتخذها، ويُسجَّل دليل كل توقيع.") },
-        { p: b("You agree that signatures and records made in the Services may be relied on as evidence of the acts they record, to the extent permitted by the law on electronic transactions that applies to them.", "توافق على جواز الاعتماد على التوقيعات والسجلات التي تتم في الخدمات دليلاً على الإجراءات التي تسجلها، في الحدود التي يسمح بها قانون المعاملات الإلكترونية المنطبق عليها.") },
+        { p: b("You agree that signatures and records made in the Services may be relied on as evidence of the acts they record, to the extent permitted by the law on electronic transactions that applies to them.", "توافقون على جواز الاعتماد على التوقيعات والسجلات التي تتم في الخدمات دليلاً على الإجراءات التي تسجلها، في الحدود التي يسمح بها قانون المعاملات الإلكترونية المنطبق عليها.") },
         { p: b("Each record is fingerprinted, and its fingerprint is anchored to a public blockchain. Fingerprints written to a public blockchain are permanent and cannot be removed; they contain no personal data and no uploaded content.", "تُستخرج بصمة لكل سجل وتُثبَّت على سلسلة كتل عامة. والبصمات المكتوبة على سلسلة الكتل العامة دائمة ولا يمكن إزالتها، ولا تتضمن أي بيانات شخصية أو محتوى مرفوع.") },
       ],
     },
@@ -357,14 +357,14 @@ export const TERMS: LegalDoc = {
     {
       title: b("Intellectual property", "الملكية الفكرية"),
       blocks: [
-        { p: b("Sila owns, or is licensed to use, all intellectual property rights in the Services and their material. You receive a limited, non-exclusive, non-transferable right to use the Services in accordance with these GT&C.", "تملك صلة جميع حقوق الملكية الفكرية في الخدمات وموادها، أو تملك ترخيصاً باستخدامها. وتحصل على حق محدود وغير حصري وغير قابل للنقل في استخدام الخدمات وفقاً لهذه الشروط.") },
+        { p: b("Sila owns, or is licensed to use, all intellectual property rights in the Services and their material. You receive a limited, non-exclusive, non-transferable right to use the Services in accordance with these GT&C.", "تملك صلة جميع حقوق الملكية الفكرية في الخدمات وموادها، أو تملك ترخيصاً باستخدامها. وتحصلون على حق محدود وغير حصري وغير قابل للنقل في استخدام الخدمات وفقاً لهذه الشروط.") },
       ],
     },
     {
       title: b("Fees", "الرسوم"),
       blocks: [
-        { p: b("Some Services are free; others are subject to the fees set out in a separate written agreement or in a price list shown to you before you incur them.", "بعض الخدمات مجانية، وبعضها يخضع للرسوم المحددة في اتفاق مكتوب منفصل أو في قائمة أسعار تُعرض عليك قبل تحمّلها.") },
-        { p: b("Sila will give at least 30 days' notice before introducing a fee for a Service you already use free of charge.", "تُشعرك صلة قبل 30 يوماً على الأقل من فرض رسوم على خدمة تستخدمها مجاناً.") },
+        { p: b("Some Services are free; others are subject to the fees set out in a separate written agreement or in a price list shown to you before you incur them.", "بعض الخدمات مجانية، وبعضها يخضع للرسوم المحددة في اتفاق مكتوب منفصل أو في قائمة أسعار تُعرض عليكم قبل تحمّلها.") },
+        { p: b("Sila will give at least 30 days' notice before introducing a fee for a Service you already use free of charge.", "تُشعركم صلة قبل 30 يوماً على الأقل من فرض رسوم على خدمة تستخدمونها مجاناً.") },
       ],
     },
     {
@@ -380,7 +380,7 @@ export const TERMS: LegalDoc = {
       title: b("Disclaimer of warranties and limitation of liability", "إخلاء المسؤولية عن الضمانات وتحديد المسؤولية"),
       blocks: [
         { p: b("To the extent permitted by law, the Services are provided \"as is\" and \"as available\", and Sila makes no express or implied representations or warranties of any kind about them.", "في الحدود التي يسمح بها القانون، تُقدَّم الخدمات \"كما هي\" و\"حسب توفرها\"، ولا تقدّم صلة بشأنها أي إقرارات أو ضمانات صريحة أو ضمنية من أي نوع.") },
-        { p: b("Complete security on the internet is not possible. Sila takes reasonable measures, in line with industry standards, to secure the Services; you are responsible for the security of your own credentials and devices.", "لا يمكن تحقيق الأمان الكامل على الإنترنت. وتتخذ صلة تدابير معقولة وفق معايير القطاع لحماية الخدمات، وأنت مسؤول عن أمان بيانات دخولك وأجهزتك.") },
+        { p: b("Complete security on the internet is not possible. Sila takes reasonable measures, in line with industry standards, to secure the Services; you are responsible for the security of your own credentials and devices.", "لا يمكن تحقيق الأمان الكامل على الإنترنت. وتتخذ صلة تدابير معقولة وفق معايير القطاع لحماية الخدمات، وأنتم مسؤولون عن أمان بيانات دخولكم وأجهزتكم.") },
         { p: b("To the fullest extent permitted by law, Sila, its officers, employees and contractors are not liable for any indirect, incidental, special, punitive or consequential damages, or for loss of profits, revenue, data, use or business, arising out of or in connection with the Services, however caused, even if advised of the possibility of such damages. Sila is not liable for the decisions of the customs authority, government agencies, banks, carriers or other parties.",
           "إلى أقصى حد يسمح به القانون، لا تتحمل صلة ولا مسؤولوها ولا موظفوها ولا متعاقدوها المسؤولية عن أي أضرار غير مباشرة أو عرضية أو خاصة أو عقابية أو تبعية، ولا عن فوات الأرباح أو الإيرادات أو البيانات أو الاستخدام أو الأعمال، الناشئة عن الخدمات أو المتصلة بها، أياً كان سببها، ولو أُبلغت بإمكانية وقوعها. ولا تتحمل صلة المسؤولية عن قرارات الجمارك أو الجهات الحكومية أو البنوك أو الناقلين أو غيرهم.") },
         { p: b("If an exclusion of liability is found unenforceable, in whole or in part, liability is limited to the fullest extent the law allows. Nothing in these GT&C excludes or limits a liability that cannot be excluded or limited by law.", "إذا ثبت أن أي إعفاء من المسؤولية غير قابل للتنفيذ كلياً أو جزئياً، تُحدَّد المسؤولية إلى أقصى حد يسمح به القانون. ولا يستبعد شيء في هذه الشروط أو يحدّ من مسؤولية لا يجوز قانوناً استبعادها أو تحديدها.") },
@@ -390,7 +390,7 @@ export const TERMS: LegalDoc = {
     {
       title: b("Indemnification", "التعويض"),
       blocks: [
-        { p: b("You agree to indemnify Sila against any damages, liabilities, costs, claims and expenses arising out of your breach of these GT&C or your misuse of the Services.", "توافق على تعويض صلة عن أي أضرار أو التزامات أو تكاليف أو مطالبات أو نفقات تنشأ عن إخلالك بهذه الشروط أو إساءتك استخدام الخدمات.") },
+        { p: b("You agree to indemnify Sila against any damages, liabilities, costs, claims and expenses arising out of your breach of these GT&C or your misuse of the Services.", "توافقون على تعويض صلة عن أي أضرار أو التزامات أو تكاليف أو مطالبات أو نفقات تنشأ عن إخلالكم بهذه الشروط أو إساءتكم استخدام الخدمات.") },
       ],
     },
     {
@@ -410,7 +410,7 @@ export const TERMS: LegalDoc = {
           b("the user uses the Services contrary to their purpose or to the law;", "استخدم المستخدم الخدمات بما يخالف الغرض منها أو القانون؛"),
           b("the user breaches these GT&C.", "أخلّ المستخدم بهذه الشروط."),
         ] },
-        { p: b("You may stop using the Services at any time, and an organisation's administrator may close its workspace. Records that must be kept are kept for the periods set out in the Privacy policy.", "يمكنك التوقف عن استخدام الخدمات في أي وقت، ويمكن لمسؤول الجهة إغلاق مساحة عملها. وتُحفظ السجلات الواجب حفظها للمدد الواردة في سياسة الخصوصية.") },
+        { p: b("You may stop using the Services at any time, and an organisation's administrator may close its workspace. Records that must be kept are kept for the periods set out in the Privacy policy.", "يمكنكم التوقف عن استخدام الخدمات في أي وقت، ويمكن لمسؤول الجهة إغلاق مساحة عملها. وتُحفظ السجلات الواجب حفظها للمدد الواردة في سياسة الخصوصية.") },
       ],
     },
     {
@@ -422,13 +422,13 @@ export const TERMS: LegalDoc = {
     {
       title: b("Assignment", "التنازل"),
       blocks: [
-        { p: b("Sila may assign or transfer its rights and obligations under these GT&C, and subcontract their performance. You may not assign or transfer your rights or obligations under these GT&C without Sila's written consent.", "يجوز لصلة التنازل عن حقوقها والتزاماتها بموجب هذه الشروط أو نقلها، والتعاقد من الباطن على أدائها. ولا يجوز لك التنازل عن حقوقك أو التزاماتك بموجب هذه الشروط أو نقلها دون موافقة صلة الكتابية.") },
+        { p: b("Sila may assign or transfer its rights and obligations under these GT&C, and subcontract their performance. You may not assign or transfer your rights or obligations under these GT&C without Sila's written consent.", "يجوز لصلة التنازل عن حقوقها والتزاماتها بموجب هذه الشروط أو نقلها، والتعاقد من الباطن على أدائها. ولا يجوز لكم التنازل عن حقوقكم أو التزاماتكم بموجب هذه الشروط أو نقلها دون موافقة صلة الكتابية.") },
       ],
     },
     {
       title: b("Amendments", "التعديلات"),
       blocks: [
-        { p: b("Sila may amend these GT&C. Unless stated otherwise, amended GT&C take effect 30 days after they are published on the Sila website, and Sila notifies users of material changes in the Services or by e-mail. Continuing to use the Services after that date means accepting the amended GT&C.", "يجوز لصلة تعديل هذه الشروط. وما لم يُنص على خلاف ذلك، تسري الشروط المعدّلة بعد 30 يوماً من نشرها على موقع صلة، وتُشعر صلة المستخدمين بالتعديلات الجوهرية داخل الخدمات أو بالبريد الإلكتروني. واستمرارك في استخدام الخدمات بعد ذلك التاريخ قبول للشروط المعدّلة.") },
+        { p: b("Sila may amend these GT&C. Unless stated otherwise, amended GT&C take effect 30 days after they are published on the Sila website, and Sila notifies users of material changes in the Services or by e-mail. Continuing to use the Services after that date means accepting the amended GT&C.", "يجوز لصلة تعديل هذه الشروط. وما لم يُنص على خلاف ذلك، تسري الشروط المعدّلة بعد 30 يوماً من نشرها على موقع صلة، وتُشعر صلة المستخدمين بالتعديلات الجوهرية داخل الخدمات أو بالبريد الإلكتروني. واستمراركم في استخدام الخدمات بعد ذلك التاريخ قبول للشروط المعدّلة.") },
       ],
     },
     {
@@ -443,7 +443,7 @@ export const TERMS: LegalDoc = {
       blocks: [
         { p: b("Nothing in these GT&C or in the Services is legal advice, or advice of any other kind.", "لا يُعد أي شيء في هذه الشروط أو في الخدمات استشارة قانونية أو استشارة من أي نوع آخر.") },
         { p: b("The Services may include links to other websites, provided for convenience. They do not imply that Sila endorses those websites, and Sila is not responsible for their content.", "قد تتضمن الخدمات روابط لمواقع أخرى تُقدَّم للتيسير، ولا تعني أن صلة تؤيد تلك المواقع، ولا تتحمل صلة مسؤولية محتواها.") },
-        { p: b("For questions about these GT&C, contact us at {email}.", "للاستفسار عن هذه الشروط راسلنا على {email}.") },
+        { p: b("For questions about these GT&C, contact us at {email}.", "للاستفسار عن هذه الشروط راسلونا على {email}.") },
       ],
     },
   ],

@@ -73,9 +73,9 @@ export function PaperUpload({ me, type, onClose }: { me: Me; type: DocType; onCl
   return (
     <>
       <Modal open={!sign} onClose={onClose} wide={file && LIVE ? autofillWidth(auto) : false} title={title}
-        footer={<>{(entryWrong || (file && (idsWrong || namesWrong))) && <span className="me-auto self-center text-[12px] text-muted">{entryWrong ?? (namesWrong ? tx("Name who it authorises to sign", "اذكر من تفوّضهم بالتوقيع") : type === "BANKLIC" ? tx("Give the bank's BIC, as on the licence", "أدخل رمز BIC للبنك كما في الترخيص") : tx("Give the carrier code", "أدخل رمز الناقل"))}</span>}<button onClick={onClose} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button><button disabled={!file || idsWrong || namesWrong || (LIVE && (!entered || !!entryWrong))} onClick={() => setSign(true)} className={btn.primary}>{isNew ? tx("Sign and add", "وقّع وأضف") : tx("Sign and replace", "وقّع واستبدل")}</button></>}>
+        footer={<>{(entryWrong || (file && (idsWrong || namesWrong))) && <span className="me-auto self-center text-[12px] text-muted">{entryWrong ?? (namesWrong ? tx("Name who it authorises to sign", "اذكروا من تفوّضونهم بالتوقيع") : type === "BANKLIC" ? tx("Give the bank's BIC, as on the licence", "أدخلوا رمز BIC للبنك كما في الترخيص") : tx("Give the carrier code", "أدخلوا رمز الناقل"))}</span>}<button onClick={onClose} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button><button disabled={!file || idsWrong || namesWrong || (LIVE && (!entered || !!entryWrong))} onClick={() => setSign(true)} className={btn.primary}>{isNew ? tx("Sign and add", "وقّعوا وأضيفوا") : tx("Sign and replace", "وقّعوا واستبدلوا")}</button></>}>
         {PAPER_BASIS[type] && <p className="mb-2 text-[12px] text-muted">{tx("Asked under", "مطلوبة بموجب")} <Cites cs={PAPER_BASIS[type]!} /></p>}
-        <p className="text-[13px] text-muted">{isNew ? tx("Sila's reviewer checks it. It stays on your company's account, and every shipment uses it from there.", "يراجعها مراجع صلة، وتبقى في حساب شركتك وتستخدمها كل شحنة من هناك.") : tx("It replaces the current one for your open shipments and your broker; the old one stays on the record.", "تحل محل الحالية لشحناتك المفتوحة ولدى مخلّصك، وتبقى القديمة في السجل.")}</p>
+        <p className="text-[13px] text-muted">{isNew ? tx("Sila's reviewer checks it. It stays on your company's account, and every shipment uses it from there.", "يراجعها مراجع صلة، وتبقى في حساب شركتكم وتستخدمها كل شحنة من هناك.") : tx("It replaces the current one for your open shipments and your broker; the old one stays on the record.", "تحل محل الحالية لشحناتكم المفتوحة ولدى مخلّصكم، وتبقى القديمة في السجل.")}</p>
         {file && LIVE && entered ? (
           <div className="mt-4"><AutofillForm a={auto} type={type} value={entered} onChange={(read) => {
             // a banking licence's BIC, read by Autofill, goes to the bank's code below
@@ -87,8 +87,8 @@ export function PaperUpload({ me, type, onClose }: { me: Me; type: DocType; onCl
           <div className="mt-4 rounded-xl border border-line bg-surface-2 px-4 py-3 text-[13px]"><span className="font-medium">{file.name}</span><span className="block text-[12px] text-muted">{tx("Ready to sign.", "جاهز للتوقيع.")}</span></div>
         ) : (
           <div className="mt-4 grid gap-2 sm:grid-cols-2">
-            <button onClick={() => input.current?.click()} className={btn.secondary}><FileUp className="size-4" />{tx("Choose the file", "اختر الملف")}</button>
-            {!LIVE && <button onClick={() => { setFile({ name: `${DOC[type].name.en}.pdf` }); setEntered(example(me, type)); }} className={btn.secondary}><Sparkles className="size-4" />{tx("Use an example document", "استخدم مستنداً مثالاً")}</button>}
+            <button onClick={() => input.current?.click()} className={btn.secondary}><FileUp className="size-4" />{tx("Choose the file", "اختاروا الملف")}</button>
+            {!LIVE && <button onClick={() => { setFile({ name: `${DOC[type].name.en}.pdf` }); setEntered(example(me, type)); }} className={btn.secondary}><Sparkles className="size-4" />{tx("Use an example document", "استخدموا مستنداً مثالاً")}</button>}
             {failed && <span role="alert" className="text-[12.5px] text-bad sm:col-span-2">{failed}</span>}
             <input ref={input} type="file" multiple className="hidden" accept=".pdf,image/*" onChange={async (e) => {
               const fs = Array.from(e.target.files ?? []);

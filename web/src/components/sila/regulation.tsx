@@ -41,7 +41,7 @@ export function RegChanges({ st }: { st: State }) {
             <div className="flex flex-wrap items-start gap-x-4 gap-y-2">
               <div className="min-w-0 flex-1 basis-72">
                 <div className="text-[13.5px] font-semibold">{L(c.title)}</div>
-                <div className="mt-0.5 text-[12px] text-muted">{L(c.publisher)} · {tx("found", "رُصد")} {fmtDate(c.at, lang)} · <a href={c.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-accent-text">{tx("Open the source", "افتح المصدر")}<ExternalLink className="size-3" /></a></div>
+                <div className="mt-0.5 text-[12px] text-muted">{L(c.publisher)} · {tx("found", "رُصد")} {fmtDate(c.at, lang)} · <a href={c.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-accent-text">{tx("Open the source", "افتحوا المصدر")}<ExternalLink className="size-3" /></a></div>
                 <div className="mt-0.5 text-[12px] text-faint">{tx("Rules that cite it", "القواعد التي تستند إليه")}: {c.rules.join(", ")}</div>
                 {c.file ? <p className="mt-2 text-[12.5px]">{tx("Its document changed.", "تغيّر مستنده.")}</p> : (
                   <details className="mt-2 text-[12.5px]">
@@ -60,7 +60,7 @@ export function RegChanges({ st }: { st: State }) {
                 </details>}
               </div>
               <div className="flex flex-wrap gap-2">
-                <button onClick={() => setBanning(c)} className={cx(btn.secondary, "px-3 py-1.5 text-[12.5px]")}>{tx("Record a ban from it", "سجّل حظراً منه")}</button>
+                <button onClick={() => setBanning(c)} className={cx(btn.secondary, "px-3 py-1.5 text-[12.5px]")}>{tx("Record a ban from it", "سجّلوا حظراً منه")}</button>
                 <button onClick={() => { setNote(""); setRules([]); setDeciding({ c, outcome: "no_change" }); }} className={cx(btn.secondary, "px-3 py-1.5 text-[12.5px]")}>{tx("No change to the rules", "لا تغيير في القواعد")}</button>
                 <button onClick={() => { setNote(""); setRules([]); setDeciding({ c, outcome: "rules_changed" }); }} className={cx(btn.primary, "px-3 py-1.5 text-[12.5px]")}>{tx("Rules changed", "تغيّرت القواعد")}</button>
               </div>
@@ -109,7 +109,7 @@ export function RegSources({ st }: { st: State }) {
     <div className="space-y-6">
       <Card>
         <CardHeader title={tx("Sources", "المصادر")} count={r?.sources.length ?? 0} sub={r ? tx(`Read ${every}`, `تُقرأ ${every}`) : undefined}
-          action={<button onClick={run} disabled={busy} className={cx(btn.secondary, "px-3 py-1.5 text-[12.5px]")}>{busy ? tx("Reading…", "جارٍ القراءة…") : tx("Read them now", "اقرأها الآن")}</button>} />
+          action={<button onClick={run} disabled={busy} className={cx(btn.secondary, "px-3 py-1.5 text-[12.5px]")}>{busy ? tx("Reading…", "جارٍ القراءة…") : tx("Read them now", "اقرؤوها الآن")}</button>} />
         {problem && <p role="alert" className="px-5 pt-3 text-[12.5px] text-bad">{problem}</p>}
         {ran && <p role="status" className="px-5 pt-3 text-[12.5px] text-muted">{ran.changed.length ? tx(`${ran.changed.length} changed`, `تغيّر ${ran.changed.length}`) : tx("Nothing changed", "لم يتغيّر شيء")}{ran.failed.length ? tx(` · ${ran.failed.length} couldn't be read`, ` · تعذّرت قراءة ${ran.failed.length}`) : ""}</p>}
         <ul className="divide-y divide-line">

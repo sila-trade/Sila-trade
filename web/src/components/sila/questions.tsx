@@ -72,10 +72,10 @@ export function Questions({ s, me }: { s: Shipment; me: Me }) {
               {canReplyQuestion(me.st, me.actor, s, q) && (
                 <form onSubmit={(e) => { e.preventDefault(); send(q.id); }} className="mt-2.5 flex gap-2">
                   <input value={reply[q.id] ?? ""} onChange={(e) => setReply({ ...reply, [q.id]: e.target.value })} aria-label={tx("Reply", "ردّ")}
-                    placeholder={gov ? tx("Reply", "ردّ") : q.type ? tx("Reply, or send the document from the checklist", "ردّ، أو أرسل المستند من القائمة") : tx("Your answer", "إجابتك")} className={cx(field, "py-2")} />
-                  <button disabled={!reply[q.id]?.trim()} className={cx(btn.primary, "py-2")}><Send className="size-4 rtl:-scale-x-100" />{tx("Send", "أرسل")}</button>
+                    placeholder={gov ? tx("Reply", "ردّ") : q.type ? tx("Reply, or send the document from the checklist", "ردّوا، أو أرسلوا المستند من القائمة") : tx("Your answer", "إجابتكم")} className={cx(field, "py-2")} />
+                  <button disabled={!reply[q.id]?.trim()} className={cx(btn.primary, "py-2")}><Send className="size-4 rtl:-scale-x-100" />{tx("Send", "أرسلوا")}</button>
                   {!gov && q.state === "open" && s.checklist.some((i) => i.question === q.id && isOpen(i)) && (
-                    <button type="button" disabled={!reply[q.id]?.trim()} onClick={() => answer(q.id)} className={cx(btn.secondary, "shrink-0 py-2")}>{tx("Answer without it", "أجب دونه")}</button>
+                    <button type="button" disabled={!reply[q.id]?.trim()} onClick={() => answer(q.id)} className={cx(btn.secondary, "shrink-0 py-2")}>{tx("Answer without it", "أجيبوا دونه")}</button>
                   )}
                 </form>
               )}
@@ -85,11 +85,11 @@ export function Questions({ s, me }: { s: Shipment; me: Me }) {
       </ul>
       {gov && (
         <div className="space-y-2 border-t border-line px-5 py-4">
-          <div className="text-[13px] font-semibold">{tx("Ask the importer and its broker", "اسأل المستورد ومخلّصه")}</div>
+          <div className="text-[13px] font-semibold">{tx("Ask the importer and its broker", "اسألوا المستورد ومخلّصه")}</div>
           <textarea value={text} onChange={(e) => setText(e.target.value)} rows={2} placeholder={tx("e.g. The certificate of origin is missing the embassy legalisation page", "مثال: شهادة المنشأ ينقصها صفحة تصديق السفارة")} className={field} />
           <div className="flex justify-end">
             <button disabled={!text.trim()} onClick={() => { const v = text.trim(); askQuestion(me.actor, s.id, { en: v, ar: v }); setText(""); }} className={btn.primary}>
-              <Send className="size-4 rtl:-scale-x-100" />{tx("Send", "أرسل")}
+              <Send className="size-4 rtl:-scale-x-100" />{tx("Send", "أرسلوا")}
             </button>
           </div>
         </div>

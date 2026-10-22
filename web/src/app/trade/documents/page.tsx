@@ -33,7 +33,7 @@ export default function Documents() {
   return (
     <>
       <PageHeader title={tx("Sent and received", "المرسلة والمستلمة")}
-        sub={tx("Every document across your shipment files.", "كل المستندات في ملفات شحناتك.")} />
+        sub={tx("Every document across your shipment files.", "كل المستندات في ملفات شحناتكم.")} />
       {loose.length > 0 && (
         <Card className="mb-4 overflow-hidden">
           <div className="border-b border-line px-4 py-3 text-[13.5px] font-semibold">{tx("eBLs to attach", "بوالص إلكترونية بانتظار الإرفاق")} <span className="font-normal text-faint">{loose.length}</span></div>
@@ -83,7 +83,7 @@ function Loose({ d, files, onView }: { d: Doc; files: Shipment[]; onView: () => 
           : tx(`From ${L(d.ebl!.platform)} · ${d.vessel ?? ""}`, `من ${L(d.ebl!.platform)} · ${d.vessel ?? ""}`)}</div>
       </button>
       <select aria-label={tx("Shipment file", "ملف الشحنة")} value={file} onChange={(e) => setFile(e.target.value)} className={cx(field, "w-auto min-w-[220px]")}>
-        <option value="">{tx("Choose its shipment file", "اختر ملف شحنتها")}</option>
+        <option value="">{tx("Choose its shipment file", "اختاروا ملف شحنتها")}</option>
         {files.map((s) => <option key={s.id} value={s.id}>{s.id} · {L(s.goods)}</option>)}
       </select>
       <button disabled={!file} onClick={() => attachEbl(me.actor, d.id, file)} className={btn.primary}>{tx("Attach", "إرفاق")}</button>

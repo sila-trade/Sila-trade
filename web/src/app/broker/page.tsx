@@ -41,7 +41,7 @@ export default function Desk() {
   const dueCount = live.flatMap((s) => s.checklist.filter((i) => isActionable(i, s, now) && !!i.dueAt && kwDays(i.dueAt, now) < PERIODS.dueSoonDays)).length;
   const summary: [number, string, string][] = [
     [count("problems"), tx("to fix", "للتصحيح"), "text-bad"],
-    [myItems, tx(`document${myItems === 1 ? "" : "s"} you owe`, myItems === 1 ? "مستند عليك" : "مستندات عليك"), "text-warn"],
+    [myItems, tx(`document${myItems === 1 ? "" : "s"} you owe`, myItems === 1 ? "مستند عليكم" : "مستندات عليكم"), "text-warn"],
     [count("ready"), tx("ready to declare", "جاهز للبيان"), "text-ok"],
     [count("collecting"), tx("collecting", "قيد الجمع"), "text-fg"],
     [count("declared"), tx("declared", "مقدّم البيان"), "text-fg"],
@@ -51,8 +51,8 @@ export default function Desk() {
     <>
       <PageHeader title={tx("Desk", "المكتب")} 
         actions={<>
-          <button onClick={() => setInviting(true)} className={btn.secondary}><UserPlus className="size-4" />{tx("Invite a client", "ادعُ عميلاً")}</button>
-          <Link href="/broker/new/" className={btn.primary}><FilePlus2 className="size-4" />{tx("Open a file", "افتح ملفاً")}</Link>
+          <button onClick={() => setInviting(true)} className={btn.secondary}><UserPlus className="size-4" />{tx("Invite a client", "ادعوا عميلاً")}</button>
+          <Link href="/broker/new/" className={btn.primary}><FilePlus2 className="size-4" />{tx("Open a file", "افتحوا ملفاً")}</Link>
         </>} />
 
       <div className="-mt-1 mb-6 flex flex-wrap gap-x-5 gap-y-1.5 text-[13.5px] text-muted">
@@ -67,7 +67,7 @@ export default function Desk() {
                 <span className="block text-[14px] font-semibold text-fg group-hover:underline">{tx(`${L(me.st.orgs[m.importer]?.short ?? { en: "", ar: "" })} asks you to be its customs broker`, `تطلب ${L(me.st.orgs[m.importer]?.short ?? { en: "", ar: "" })} أن تكونوا مخلّصها الجمركي`)}</span>
                 <span className="mt-0.5 block text-[12.5px] text-muted">{files.length === 1 ? tx(`Shipment ${files[0].id}`, `الشحنة ${files[0].id}`) : files.length ? tx(`${files.length} shipments`, `${arN(files.length, ["شحنة واحدة", "شحنتان", "شحنات", "شحنة"])}`) : tx("No shipment yet", "لا شحنة بعد")}</span>
               </Link>
-              <Link href="/broker/requests/" className={cx(btn.primary, "px-3 py-1.5")}>{tx("Answer", "أجب")}<ChevronRight className="size-4 rtl:-scale-x-100" /></Link>
+              <Link href="/broker/requests/" className={cx(btn.primary, "px-3 py-1.5")}>{tx("Answer", "أجيبوا")}<ChevronRight className="size-4 rtl:-scale-x-100" /></Link>
             </li>
           )).concat(shipmentsAskedOf(me.st, me.org.id).map((x) => (
             <li key={x.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3.5">
@@ -75,7 +75,7 @@ export default function Desk() {
                 <span className="block text-[14px] font-semibold text-fg group-hover:underline">{tx(`${L(me.st.orgs[x.importer]?.short ?? { en: "", ar: "" })} asks you to clear shipment ${x.id}`, `تطلب ${L(me.st.orgs[x.importer]?.short ?? { en: "", ar: "" })} أن تخلّصوا الشحنة ${x.id}`)}</span>
                 <span className="mt-0.5 block text-[12.5px] text-muted">{L(x.goods)}</span>
               </Link>
-              <Link href="/broker/requests/" className={cx(btn.primary, "px-3 py-1.5")}>{tx("Answer", "أجب")}<ChevronRight className="size-4 rtl:-scale-x-100" /></Link>
+              <Link href="/broker/requests/" className={cx(btn.primary, "px-3 py-1.5")}>{tx("Answer", "أجيبوا")}<ChevronRight className="size-4 rtl:-scale-x-100" /></Link>
             </li>
           )))} />
           <div className="xl:hidden">
@@ -87,7 +87,7 @@ export default function Desk() {
           </div>
           <section className={cx(view !== "clients" && "max-xl:hidden")}>
             <h2 className="mb-3 text-[15px] font-semibold max-xl:sr-only">{tx("Clients", "العملاء")}</h2>
-            {clients.length === 0 ? <Card><Empty icon="queue" title={tx("No clients yet", "لا عملاء بعد")} sub={tx("Clients appear here when they appoint you.", "يظهر العملاء هنا عندما يفوّضونك.")} /></Card> : (
+            {clients.length === 0 ? <Card><Empty icon="queue" title={tx("No clients yet", "لا عملاء بعد")} sub={tx("Clients appear here when they appoint you.", "يظهر العملاء هنا عندما يفوّضونكم.")} /></Card> : (
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 {clients.map((c) => <ClientCard key={c.id} me={me} c={c} />)}
               </div>
@@ -99,16 +99,16 @@ export default function Desk() {
           <div className={cx(view !== "due" && "max-xl:hidden")}><DueSoon me={me} files={live} /></div>
         </div>
       </div>
-      <Modal open={inviting} onClose={close} title={tx("Invite a client", "ادعُ عميلاً")}
+      <Modal open={inviting} onClose={close} title={tx("Invite a client", "ادعوا عميلاً")}
         footer={sent ? <button onClick={close} className={btn.primary}>{tx("Done", "تم")}</button> : <><button onClick={close} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>
-          <button disabled={!inv.name.trim() || !/\S+@\S+\.\S+/.test(inv.email)} onClick={async () => { const org = await inviteClient(me.actor, inv.name, inv.email); if (org) setSent({ org, name: inv.name.trim() }); }} className={btn.primary}>{tx("Send the invitation", "أرسل الدعوة")}</button></>}>
+          <button disabled={!inv.name.trim() || !/\S+@\S+\.\S+/.test(inv.email)} onClick={async () => { const org = await inviteClient(me.actor, inv.name, inv.email); if (org) setSent({ org, name: inv.name.trim() }); }} className={btn.primary}>{tx("Send the invitation", "أرسلوا الدعوة")}</button></>}>
         {sent ? (
           <div className="space-y-3">
-            <p className="text-[13.5px] text-muted">{tx(`Sila e-mailed ${sent.name} the invitation. To reach them faster, send them the link yourself:`, `أرسلت صلة الدعوة إلى ${sent.name} بالبريد. لتصلهم أسرع، أرسل لهم الرابط بنفسك:`)}</p>
+            <p className="text-[13.5px] text-muted">{tx(`Sila e-mailed ${sent.name} the invitation. To reach them faster, send them the link yourself:`, `أرسلت صلة الدعوة إلى ${sent.name} بالبريد. لتصلهم أسرع، أرسلوا لهم الرابط بأنفسكم:`)}</p>
             <InvitationLink st={me.st} from={me.org.id} org={sent.org} />
           </div>
         ) : <>
-        <p className="mb-3 text-[13px] text-muted">{tx("They get a link to register their company and appoint you.", "يصلهم رابط لتسجيل شركتهم وتفويضك.")}</p>
+        <p className="mb-3 text-[13px] text-muted">{tx("They get a link to register their company and appoint you.", "يصلهم رابط لتسجيل شركتهم وتفويضكم.")}</p>
         <div className="space-y-3">
           <div><label className={label} htmlFor="inv-name">{tx("Company name", "اسم الشركة")}</label><input id="inv-name" value={inv.name} onChange={(e) => setInv({ ...inv, name: e.target.value })} className={field} /></div>
           <div><label className={label} htmlFor="inv-email">{tx("Their e-mail", "بريدهم")}</label><input id="inv-email" type="email" value={inv.email} onChange={(e) => setInv({ ...inv, email: e.target.value })} className={cx(field, "ltr")} /></div>
@@ -131,7 +131,7 @@ function ClientCard({ me, c }: { me: Me; c: Client }) {
   const unread = me.st.messages.filter((m) => m.from === c.id && m.to === me.org.id && !m.read).length;
   const needs: [number, string, string][] = [
     [fix, tx("to fix", "للتصحيح"), "text-bad"],
-    [owe, tx(`document${owe === 1 ? "" : "s"} you owe`, owe === 1 ? "مستند عليك" : "مستندات عليك"), "text-warn"],
+    [owe, tx(`document${owe === 1 ? "" : "s"} you owe`, owe === 1 ? "مستند عليكم" : "مستندات عليكم"), "text-warn"],
     [ready, tx("ready to declare", "جاهز للبيان"), "text-ok"],
     [unread, tx(`new message${unread === 1 ? "" : "s"}`, unread === 1 ? "رسالة جديدة" : "رسائل جديدة"), "text-sea-600"],
   ];
@@ -156,7 +156,7 @@ function ClientCard({ me, c }: { me: Me; c: Client }) {
           {needs.filter(([n]) => n > 0).map(([n, label, tone]) => <span key={label}><span className={cx("font-semibold tabular-nums", tone)}>{n}</span> {label}</span>)}
           {c.mandate && c.mandate.state === "pending" && (org.member
             ? <span className="text-warn">{tx("Appointment waiting for the client's signature", "التفويض بانتظار توقيع العميل")}</span>
-            : <span className="text-warn">{tx(`Invited ${rel(c.mandate.from, "en")}: waiting for them to register and appoint you`, `دُعوا ${rel(c.mandate.from, "ar")}: بانتظار تسجيلهم وتفويضك`)}</span>)}
+            : <span className="text-warn">{tx(`Invited ${rel(c.mandate.from, "en")}: waiting for them to register and appoint you`, `دُعوا ${rel(c.mandate.from, "ar")}: بانتظار تسجيلهم وتفويضكم`)}</span>)}
         </div>
       )}
       {shown.length > 0 && (

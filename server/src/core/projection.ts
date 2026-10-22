@@ -123,7 +123,7 @@ async function project(q: Q, v: Viewer, reach: Reach = {}): Promise<State> {
     const asking = st.mandates.filter((m) => m.broker === v.org && m.state === "requested").map((m) => m.importer);
     st.asked = (await rows<Shipment>(q, "shipments", "data->>'awaitingBroker' = $1 and (importer = any($2) or data->>'brokerAskedAt' is not null) and not cancelled", [v.org, asking]))
       .filter((s) => s.broker !== v.org && (s.brokerAskedAt || !s.broker))
-      .map(askedBrief);
+      .map((s) => askedBrief(st, s));
   }
   // the papers the files use, and the viewer's own (a broker sees its clients')
   const clients = st.mandates.filter((m) => m.state === "active" && v.kind === "seat" && m.broker === v.org).map((m) => m.importer);

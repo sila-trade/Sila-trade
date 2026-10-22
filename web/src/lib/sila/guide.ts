@@ -63,7 +63,7 @@ const BY_REQUIREMENT: Partial<Record<DocType, Record<string, Partial<Sheet>>>> =
   COA: {
     "pafn-sudan": {
       what: b("An original certificate from the country of origin that the ground red pepper is free of Sudan I and Para red.", "شهادة أصلية من بلد المنشأ تثبت خلو الفلفل الأحمر المطحون من صبغتي السودان والبارا ريد."),
-      you: b("You give the original certificate from the country of origin.", "تقدّم الشهادة الأصلية من بلد المنشأ."),
+      you: b("You give the original certificate from the country of origin.", "تقدّمون الشهادة الأصلية من بلد المنشأ."),
     },
     "moh-analysis": {
       what: b("The finished product's analysis for a medicine, or the batch's quality conformity certificate for a medical device, showing it meets the specifications the Ministry of Health approved.", "تحليل المنتج في شكله النهائي للدواء، أو شهادة مطابقة جودة التشغيلة للجهاز الطبي، تفيد بمطابقته للمواصفات المعتمدة من وزارة الصحة."),
@@ -81,7 +81,7 @@ export const SHEET: Partial<Record<DocType, Sheet>> = {
       b("Net and gross weight, and the country of origin", "الوزن الصافي والقائم وبلد المنشأ"),
     ],
     who: b("The exporter issues and signs it; a chamber of commerce in the exporting country legalises it.", "يصدرها المصدّر ويوقّعها، وتصدّقها غرفة تجارة في بلد التصدير."),
-    you: b("You issue and sign it; a chamber of commerce in your country legalises it.", "تصدرها وتوقّعها، وتصدّقها غرفة تجارة في بلدك."),
+    you: b("You issue and sign it; a chamber of commerce in your country legalises it.", "تصدرونها وتوقّعونها، وتصدّقها غرفة تجارة في بلدكم."),
     when: b("Before the goods ship.", "قبل شحن البضاعة."),
     tip: b("One invoice covers one shipment. Sila flags an invoice number already used on another file.", "الفاتورة الواحدة لشحنة واحدة، وتنبّه صلة إلى رقم فاتورة استُخدم في ملف آخر."),
   },
@@ -93,7 +93,7 @@ export const SHEET: Partial<Record<DocType, Sheet>> = {
       b("Container numbers, once known", "أرقام الحاويات عند معرفتها"),
     ],
     who: b("The exporter, stamped.", "المصدّر، مختومة."),
-    you: b("You issue and stamp it.", "تصدرها وتختمها."),
+    you: b("You issue and stamp it.", "تصدرونها وتختمونها."),
     when: b("Before the goods ship.", "قبل شحن البضاعة."),
     tip: b("Weights and package counts must agree with the invoice and the bill of lading; Sila compares them as they arrive.", "يجب أن تتطابق الأوزان وعدد الطرود مع الفاتورة والبوليصة، وتقارنها صلة فور وصولها."),
   },
@@ -105,7 +105,7 @@ export const SHEET: Partial<Record<DocType, Sheet>> = {
       b("The issuing chamber's stamp and signature", "ختم الغرفة المصدِرة وتوقيعها"),
     ],
     who: b("A chamber of commerce in the exporting country issues it. Outside the GCC, Kuwait's embassy there legalises it too where it requires it.", "تصدرها غرفة تجارة في بلد التصدير، ومن خارج دول الخليج تصدّقها سفارة الكويت هناك أيضاً حيث تطلب ذلك."),
-    you: b("A chamber of commerce in your country issues it. Outside the GCC, Kuwait's embassy there legalises it too where it requires it.", "تصدرها غرفة تجارة في بلدك، ومن خارج دول الخليج تصدّقها سفارة الكويت هناك أيضاً حيث تطلب ذلك."),
+    you: b("A chamber of commerce in your country issues it. Outside the GCC, Kuwait's embassy there legalises it too where it requires it.", "تصدرها غرفة تجارة في بلدكم، ومن خارج دول الخليج تصدّقها سفارة الكويت هناك أيضاً حيث تطلب ذلك."),
     when: b("Before the goods ship; it must be in before the declaration.", "قبل الشحن، ويجب أن تكون متاحة قبل البيان."),
   },
   BL: {
@@ -149,7 +149,7 @@ export const SHEET: Partial<Record<DocType, Sheet>> = {
   PRE: {
     what: b("Filing the declaration before the truck reaches the border, so it is not held at the land post (Customs Instruction 24/2026).", "تقديم البيان قبل وصول الشاحنة إلى الحدود كي لا تُحتجز في المنفذ البري (التعليمات الجمركية 24/2026)."),
     who: b("The broker, in MicroClear.", "المخلّص، في مايكروكلير."),
-    you: b("You file it in MicroClear.", "تقدّمه في مايكروكلير."),
+    you: b("You file it in MicroClear.", "تقدّمونه في مايكروكلير."),
     when: b("Before the truck arrives. It lapses if the goods don't arrive within 30 days.", "قبل وصول الشاحنة، ويسقط إن لم تصل البضاعة خلال 30 يوماً."),
   },
   ARRIVAL: {
@@ -166,36 +166,36 @@ export const SHEET: Partial<Record<DocType, Sheet>> = {
   DO: {
     what: b("The shipping agent's release to collect the goods from the port. The declaration is made against it.", "إذن الوكيل الملاحي لاستلام البضاعة من الميناء، ويُقدَّم البيان مقابله."),
     who: b("The shipping agent, once the freight and local charges are paid: against the endorsed original bill of lading with a Civil ID copy, or the electronic bill of lading surrendered in Sila; with a sea waybill or a telex release, to the consignee named, with no original.", "الوكيل الملاحي، بعد دفع أجور الشحن والرسوم المحلية: مقابل أصل البوليصة المظهّر مع صورة البطاقة المدنية، أو البوليصة الإلكترونية المسلّمة في صلة؛ ومع البوليصة البحرية غير القابلة للتداول أو الإفراج البرقي، إلى المرسل إليه المذكور دون أصل."),
-    you: b("You issue it once the freight and local charges are paid: against the endorsed original bill of lading with a Civil ID copy, or the electronic bill of lading surrendered in Sila; with a sea waybill or a telex release, to the consignee named, with no original.", "تصدره بعد دفع أجور الشحن والرسوم المحلية: مقابل أصل البوليصة المظهّر مع صورة البطاقة المدنية، أو البوليصة الإلكترونية المسلّمة في صلة؛ ومع البوليصة البحرية غير القابلة للتداول أو الإفراج البرقي، إلى المرسل إليه المذكور دون أصل."),
+    you: b("You issue it once the freight and local charges are paid: against the endorsed original bill of lading with a Civil ID copy, or the electronic bill of lading surrendered in Sila; with a sea waybill or a telex release, to the consignee named, with no original.", "تصدرونه بعد دفع أجور الشحن والرسوم المحلية: مقابل أصل البوليصة المظهّر مع صورة البطاقة المدنية، أو البوليصة الإلكترونية المسلّمة في صلة؛ ومع البوليصة البحرية غير القابلة للتداول أو الإفراج البرقي، إلى المرسل إليه المذكور دون أصل."),
     when: b("When the goods arrive.", "عند وصول البضاعة."),
   },
   INSCERT: {
     what: b("Proof the goods are insured while they travel. On CIF and CIP terms the seller arranges it for the buyer.", "إثبات تأمين البضاعة أثناء نقلها، ويرتّبه البائع للمشتري في شرطي CIF وCIP."),
     shows: [b("The goods, voyage and the insured value (at least 110% of the invoice)", "البضاعة والرحلة والقيمة المؤمَّنة (110% من الفاتورة على الأقل)"), b("The buyer, or its order, as the party to be paid in a claim", "المشتري أو من يحدده مستفيداً من التعويض")],
     who: b("The supplier's insurer, through the supplier.", "شركة التأمين لدى المورد، عبر المورد."),
-    you: b("Your insurer issues it, and you send it on.", "تصدرها شركة التأمين لديك، وترسلها أنت."),
+    you: b("Your insurer issues it, and you send it on.", "تصدرها شركة التأمين لديكم، وترسلونها أنتم."),
     when: b("Before the goods ship.", "قبل شحن البضاعة."),
   },
   IL: {
     what: b("The importer's licence from the Ministry of Commerce and Industry. Valid one year and covers many shipments.", "رخصة المستورد من وزارة التجارة والصناعة، صالحة سنة وتغطي شحنات كثيرة."),
     who: b("The Ministry of Commerce and Industry.", "وزارة التجارة والصناعة."),
-    when: b("Kept in your company papers and added to every file.", "محفوظة في أوراق شركتك وتُضاف إلى كل ملف."),
+    when: b("Kept in your company papers and added to every file.", "محفوظة في أوراق شركتكم وتُضاف إلى كل ملف."),
     tip: b("The licence holder must be named as consignee on the bill of lading.", "يجب ذكر صاحب الرخصة مرسلاً إليه في البوليصة."),
   },
   CR: {
     what: b("The company's commercial registration.", "السجل التجاري للشركة."),
     who: b("The Ministry of Commerce and Industry.", "وزارة التجارة والصناعة."),
-    when: b("Kept in your company papers and added to every file.", "محفوظ في أوراق شركتك ويُضاف إلى كل ملف."),
+    when: b("Kept in your company papers and added to every file.", "محفوظ في أوراق شركتكم ويُضاف إلى كل ملف."),
   },
   SIG: {
     what: b("The Chamber of Commerce's record of who may sign for the company. Customs asks for it on every declaration.", "سجل غرفة التجارة لمن يحق له التوقيع عن الشركة، وتطلبه الجمارك في كل بيان."),
     who: b("The Kuwait Chamber of Commerce and Industry.", "غرفة تجارة وصناعة الكويت."),
-    when: b("Kept in your company papers. Sila warns you before it expires.", "محفوظ في أوراق شركتك، وتنبّهك صلة قبل انتهائه."),
+    when: b("Kept in your company papers. Sila warns you before it expires.", "محفوظ في أوراق شركتكم، وتنبّهكم صلة قبل انتهائه."),
   },
   MANDATE: {
-    what: b("Your appointment of the broker to clear this shipment. It replaces the paper letter of representation.", "تفويضك للمخلّص بتخليص هذه الشحنة، ويحل محل خطاب التمثيل الورقي."),
+    what: b("Your appointment of the broker to clear this shipment. It replaces the paper letter of representation.", "تفويضكم للمخلّص بتخليص هذه الشحنة، ويحل محل خطاب التمثيل الورقي."),
     who: b("The importer signs it in Sila for each shipment, once the broker has accepted the shipment. Nothing is uploaded.", "يوقّعه المستورد في صلة لكل شحنة بعد أن يقبل المخلّص الشحنة، دون رفع أي مستند."),
-    you: b("You sign it in Sila for each shipment, once your broker has accepted the shipment. Nothing is uploaded.", "توقّعه في صلة لكل شحنة بعد أن يقبل مخلّصك الشحنة، دون رفع أي مستند."),
+    you: b("You sign it in Sila for each shipment, once your broker has accepted the shipment. Nothing is uploaded.", "توقّعونه في صلة لكل شحنة بعد أن يقبل مخلّصكم الشحنة، دون رفع أي مستند."),
     when: b("Before the declaration: the broker declares under it (GCC Common Customs Law Arts. 110–111).", "قبل البيان: يقدّم المخلّص البيان بموجبه (قانون الجمارك الموحد لدول مجلس التعاون، المادتان 110–111)."),
   },
   KTIR: {
@@ -206,21 +206,21 @@ export const SHEET: Partial<Record<DocType, Sheet>> = {
       b("The inspection date and the inspection body's PAI approval", "تاريخ الفحص واعتماد جهة الفحص لدى هيئة الصناعة"),
     ],
     who: b("The exporter books a PAI-approved inspection body (SGS, Bureau Veritas, Intertek or TÜV): the product is tested and registered once, then each shipment is inspected before it leaves.", "يحجز المصدّر جهة فحص معتمدة لدى هيئة الصناعة (SGS أو بيرو فيريتاس أو إنترتك أو TÜV): يُختبر المنتج ويُسجّل مرة واحدة، ثم تُفحص كل شحنة قبل مغادرتها."),
-    you: b("You book a PAI-approved inspection body (SGS, Bureau Veritas, Intertek or TÜV): the product is tested and registered once, then each shipment is inspected before it leaves.", "تحجز جهة فحص معتمدة لدى هيئة الصناعة (SGS أو بيرو فيريتاس أو إنترتك أو TÜV): يُختبر المنتج ويُسجّل مرة واحدة، ثم تُفحص كل شحنة قبل مغادرتها."),
+    you: b("You book a PAI-approved inspection body (SGS, Bureau Veritas, Intertek or TÜV): the product is tested and registered once, then each shipment is inspected before it leaves.", "تحجزون جهة فحص معتمدة لدى هيئة الصناعة (SGS أو بيرو فيريتاس أو إنترتك أو TÜV): يُختبر المنتج ويُسجّل مرة واحدة، ثم تُفحص كل شحنة قبل مغادرتها."),
     when: b("Before the goods ship.", "قبل شحن البضاعة."),
     tip: b("Without it, PAI inspects and samples the goods at the Kuwaiti port, and they wait there for the lab results.", "من دونه تفحص هيئة الصناعة البضاعة وتأخذ عينات في الميناء الكويتي، وتنتظر البضاعة نتائج المختبر."),
   },
   COC: {
     what: b("The Public Authority for Industry's certificate that releases regulated goods at the port: electrical goods, tyres, steel, tiles and more, each under a ministerial decree. Digital since December 2024.", "شهادة الهيئة العامة للصناعة التي تُفرج عن السلع الخاضعة في الميناء: الأجهزة الكهربائية والإطارات والحديد والبلاط وغيرها، كلٌّ بقرار وزاري. رقمية منذ ديسمبر 2024."),
     who: b("The importer, or its broker, applies to the Public Authority for Industry with the exporter's technical inspection report.", "يتقدّم المستورد أو مخلّصه إلى الهيئة العامة للصناعة بتقرير الفحص الفني من المصدّر."),
-    you: b("You or your broker apply to the Public Authority for Industry with the exporter's technical inspection report.", "تتقدّم أنت أو مخلّصك إلى الهيئة العامة للصناعة بتقرير الفحص الفني من المصدّر."),
+    you: b("You or your broker apply to the Public Authority for Industry with the exporter's technical inspection report.", "تتقدّمون أنتم أو مخلّصكم إلى الهيئة العامة للصناعة بتقرير الفحص الفني من المصدّر."),
     where: b(`PAI standards and conformity services (${KSM_SITE})`, `خدمات المواصفات والمطابقة لدى هيئة الصناعة (${KSM_SITE})`),
     when: b("Once the inspection report is in, before the declaration.", "بعد وصول تقرير الفحص، وقبل البيان."),
   },
   TYPE: {
     what: b("CITRA's approval for telecom and radio equipment to be used in Kuwait: phones, routers, transmitters and the other lines Kuwait's tariff lists under CITRA.", "اعتماد هيئة الاتصالات وتقنية المعلومات للأجهزة اللاسلكية وأجهزة الاتصالات للاستخدام في الكويت: الهواتف وأجهزة التوجيه والمرسلات وغيرها مما تدرجه التعرفة الكويتية تحت الهيئة."),
     who: b("The importer applies to CITRA with the manufacturer's test reports.", "يتقدّم المستورد إلى هيئة الاتصالات وتقنية المعلومات مع تقارير اختبار المصنّع."),
-    you: b("You apply to CITRA with the manufacturer's test reports: ask your supplier for them.", "تتقدّم إلى هيئة الاتصالات وتقنية المعلومات مع تقارير اختبار المصنّع: اطلبها من مورّدك."),
+    you: b("You apply to CITRA with the manufacturer's test reports: ask your supplier for them.", "تتقدّمون إلى هيئة الاتصالات وتقنية المعلومات مع تقارير اختبار المصنّع: اطلبوها من مورّدكم."),
     when: b("Before the declaration.", "قبل البيان."),
   },
   DOCONF: {
@@ -232,92 +232,92 @@ export const SHEET: Partial<Record<DocType, Sheet>> = {
       b("The models, the manufacturer's signature and the declaration's reference number (Art. 7.4, 8.12)", "الطرازات وتوقيع المصنّع والرقم المرجعي للإعلان (المادتان 7.4 و8.12)"),
     ],
     who: b("The manufacturer signs it; the importer keeps it.", "يوقّعه المصنّع، ويحتفظ به المستورد."),
-    you: b("You, from the manufacturer: the declaration it signed, with the CE declaration, the test reports or the certificate behind it.", "أنت، من المصنّع: الإعلان الذي وقّعه، مع إعلان CE أو تقارير الفحص أو الشهادة التي يستند إليها."),
+    you: b("You, from the manufacturer: the declaration it signed, with the CE declaration, the test reports or the certificate behind it.", "أنتم، من المصنّع: الإعلان الذي وقّعه، مع إعلان CE أو تقارير الفحص أو الشهادة التي يستند إليها."),
     when: b("When CITRA or another authority asks for it.", "عندما تطلبه هيئة الاتصالات أو جهة أخرى."),
   },
   CHEM: {
     what: b("The Environment Public Authority's approval to import the goods Kuwait's tariff lists under it: chemicals, ozone-depleting substances and the devices that contain them, and wastes (Environment Protection Law 42/2014, Arts. 21, 23, 58, 59).", "موافقة الهيئة العامة للبيئة على استيراد البضائع التي تدرجها التعرفة الكويتية تحتها: المواد الكيميائية، والمواد المستنفدة للأوزون والأجهزة المحتوية عليها، والنفايات (قانون حماية البيئة 42/2014، المواد 21 و23 و58 و59)."),
     who: b("The importer applies to the Environment Public Authority, with the safety data sheets.", "يتقدّم المستورد إلى الهيئة العامة للبيئة، مع صحائف بيانات السلامة."),
-    you: b("You apply to the Environment Public Authority, with the safety data sheets.", "تتقدّم إلى الهيئة العامة للبيئة، مع صحائف بيانات السلامة."),
+    you: b("You apply to the Environment Public Authority, with the safety data sheets.", "تتقدّمون إلى الهيئة العامة للبيئة، مع صحائف بيانات السلامة."),
     when: b("Before the declaration.", "قبل البيان."),
   },
   SDS: {
     what: b("The safety data sheet for each chemical product.", "صحيفة بيانات السلامة لكل منتج كيميائي."),
     who: b("The exporter or manufacturer.", "المصدّر أو المصنّع."),
-    you: b("You, or the manufacturer.", "أنت أو المصنّع."),
+    you: b("You, or the manufacturer.", "أنتم أو المصنّع."),
     when: b("Before the goods ship.", "قبل شحن البضاعة."),
   },
   HEALTH: {
     what: b("The exporting country's certificate that the food is fit for people to eat.", "شهادة الدولة المصدّرة بصلاحية الغذاء للاستهلاك البشري."),
     who: b("The food or veterinary authority in the exporting country, through the exporter.", "جهة الغذاء أو البيطرة في بلد التصدير، عبر المصدّر."),
-    you: b("You obtain it from the food or veterinary authority in your country.", "تستخرجها من جهة الغذاء أو البيطرة في بلدك."),
+    you: b("You obtain it from the food or veterinary authority in your country.", "تستخرجونها من جهة الغذاء أو البيطرة في بلدكم."),
     when: b("Before the goods ship.", "قبل شحن البضاعة."),
   },
   HALAL: {
     what: b("Proof that meat and poultry were slaughtered and processed to halal requirements.", "إثبات ذبح اللحوم والدواجن وتصنيعها وفق اشتراطات الحلال."),
     who: b("A halal certifier the Public Authority for Food and Nutrition accepts.", "جهة حلال تعتمدها الهيئة العامة للغذاء والتغذية."),
-    you: b("You obtain it from a halal certifier the Public Authority for Food and Nutrition accepts.", "تستخرجها من جهة حلال تعتمدها الهيئة العامة للغذاء والتغذية."),
+    you: b("You obtain it from a halal certifier the Public Authority for Food and Nutrition accepts.", "تستخرجونها من جهة حلال تعتمدها الهيئة العامة للغذاء والتغذية."),
     when: b("Before the goods ship.", "قبل شحن البضاعة."),
   },
   PHYTO: {
     what: b("The exporting country's certificate that plants and plant products are free of pests. PAAF's plant resources sector releases them against it.", "شهادة بلد التصدير بخلو النباتات ومنتجاتها من الآفات، ويُفرج عنها قطاع الثروة النباتية في الهيئة العامة للزراعة بموجبها."),
     who: b("The plant protection authority in the exporting country, through the exporter.", "جهة وقاية النبات في بلد التصدير، عبر المصدّر."),
-    you: b("You obtain it from the plant protection authority in your country.", "تستخرجها من جهة وقاية النبات في بلدك."),
+    you: b("You obtain it from the plant protection authority in your country.", "تستخرجونها من جهة وقاية النبات في بلدكم."),
     when: b("Before the goods ship.", "قبل شحن البضاعة."),
   },
   VET: {
     what: b("The exporting country's official veterinary health certificate: the animals or animal products, their marks and origin, examined just before shipment and free of the diseases PAAF sets (GCC Veterinary Quarantine Law, Art. 5); for animal feed, free of disease, toxins and forbidden matter (Art. 22). PAAF's animal health department releases them against it.", "الشهادة الصحية البيطرية الرسمية من بلد التصدير: الحيوانات أو المنتجات الحيوانية وعلاماتها ومنشؤها، فُحصت قبل الشحن مباشرة وخالية من الأمراض التي تحددها الهيئة (قانون الحجر البيطري الخليجي، المادة 5)؛ وللأعلاف خلوها من الأمراض والسموم والمواد المحرمة (المادة 22). وتُفرج عنها إدارة الصحة الحيوانية في الهيئة العامة للزراعة بموجبها."),
     who: b("The veterinary authority in the exporting country, through the exporter.", "الجهة البيطرية في بلد التصدير، عبر المصدّر."),
-    you: b("You obtain it from the veterinary authority in your country.", "تستخرجها من الجهة البيطرية في بلدك."),
+    you: b("You obtain it from the veterinary authority in your country.", "تستخرجونها من الجهة البيطرية في بلدكم."),
     when: b("Before the goods ship.", "قبل شحن البضاعة."),
   },
   TEMP: {
     what: b("The record of the temperature chilled or frozen food travelled at, for the whole journey, from the container's or the hold's logger (PAFN Resolution 6/2023, Art. 1, 18).", "سجل درجات الحرارة التي نُقلت بها الأغذية المبردة أو المجمدة طيلة الرحلة، من جهاز التسجيل في الحاوية أو العنبر (قرار الهيئة العامة للغذاء والتغذية 6/2023، المادتان 1 و18)."),
     who: b("The carrier, through its agent in Kuwait.", "الناقل، عبر وكيله في الكويت."),
-    you: b("You give the logger's record for the journey.", "تقدّم سجل جهاز التسجيل للرحلة."),
+    you: b("You give the logger's record for the journey.", "تقدّمون سجل جهاز التسجيل للرحلة."),
     when: b("When the goods arrive.", "عند وصول البضاعة."),
   },
   MASTER: {
     what: b("The ship's master's or the aircraft captain's report on any deaths among live animals on the voyage, and that they met no diseased animals and called at no infected area (GCC Veterinary Quarantine Law, Art. 5).", "تقرير ربان السفينة أو قائد الطائرة عن أي نفوق بين الحيوانات الحية أثناء الرحلة، وأنها لم تخالط حيوانات مصابة ولم تمر بمناطق موبوءة (قانون الحجر البيطري الخليجي، المادة 5)."),
     who: b("The master or captain, through the carrier's agent in Kuwait.", "الربان أو قائد الطائرة، عبر وكيل الناقل في الكويت."),
-    you: b("You give the master's or captain's report.", "تقدّم تقرير الربان أو قائد الطائرة."),
+    you: b("You give the master's or captain's report.", "تقدّمون تقرير الربان أو قائد الطائرة."),
     when: b("On arrival, before the animals are unloaded.", "عند الوصول، قبل تفريغ الحيوانات."),
   },
   CITES: {
     what: b("The exporting country's permit under the Convention on International Trade in Endangered Species (CITES). For caviar, PAFN asks for the country of origin's approval of its export (PAFN arrival documents, item 17).", "تصريح بلد التصدير بموجب اتفاقية الاتجار الدولي بالأنواع المهددة بالانقراض (سايتس). وللكافيار تطلب الهيئة العامة للغذاء والتغذية موافقة بلد المنشأ على تصديره (مستندات الوصول، البند 17)."),
     who: b("The CITES authority of the exporting country, through the exporter.", "سلطة سايتس في بلد التصدير، عبر المصدّر."),
-    you: b("You obtain it from your country's CITES authority.", "تستخرجه من سلطة سايتس في بلدك."),
+    you: b("You obtain it from your country's CITES authority.", "تستخرجونه من سلطة سايتس في بلدكم."),
     when: b("Before the goods ship.", "قبل شحن البضاعة."),
   },
   COA: {
     what: b("A laboratory's analysis of the batch. For ground red pepper, an original certificate from the country of origin that it is free of Sudan I and Para red (PAFN arrival documents, item 16); for medical products, the finished product's analysis, or for medical devices the batch's quality conformity certificate (MOH Resolution 211/2022, Art. 3).", "تحليل مختبري للتشغيلة. وللفلفل الأحمر المطحون شهادة أصلية من بلد المنشأ بخلوه من صبغتي السودان والبارا ريد (مستندات الوصول، البند 16)؛ وللمنتجات الطبية تحليل المنتج في شكله النهائي، أو شهادة مطابقة جودة التشغيلة للأجهزة الطبية (قرار وزارة الصحة 211/2022، المادة 3)."),
     who: b("The manufacturer or its laboratory, through the exporter.", "الشركة المصنعة أو مختبرها، عبر المصدّر."),
-    you: b("You give the laboratory's analysis for the batch.", "تقدّم تحليل المختبر للتشغيلة."),
+    you: b("You give the laboratory's analysis for the batch.", "تقدّمون تحليل المختبر للتشغيلة."),
     when: b("Before the goods ship.", "قبل شحن البضاعة."),
   },
   AGENCY: {
     what: b("A release Kuwait's tariff requires from another agency for these goods, such as Kuwait Petroleum Corporation for fuels or the Ministry of Information for recorded media.", "إفراج تشترطه التعرفة الكويتية من جهة أخرى لهذه البضاعة، مثل مؤسسة البترول الكويتية للوقود أو وزارة الإعلام للمصنفات."),
     who: b("Applied for by the importer or its broker at the agency the item names.", "يتقدم بطلبه المستورد أو مخلّصه لدى الجهة المذكورة في البند."),
-    you: b("You or your broker apply at the agency the item names.", "تتقدّم أنت أو مخلّصك بطلبه لدى الجهة المذكورة في البند."),
+    you: b("You or your broker apply at the agency the item names.", "تتقدّمون أنتم أو مخلّصكم بطلبه لدى الجهة المذكورة في البند."),
     when: b("Before the declaration.", "قبل البيان."),
   },
   FOOD: {
     what: b("The Public Authority for Food and Nutrition's release for food. Samples may be taken for testing before release.", "إفراج الهيئة العامة للغذاء والتغذية عن الأغذية، وقد تُسحب عينات للفحص قبل الإفراج."),
     who: b("Applied for by the importer or its broker at the Public Authority for Food and Nutrition.", "يتقدم بطلبه المستورد أو مخلّصه لدى الهيئة العامة للغذاء والتغذية."),
-    you: b("You or your broker apply at the Public Authority for Food and Nutrition.", "تتقدّم أنت أو مخلّصك بطلبه لدى الهيئة العامة للغذاء والتغذية."),
+    you: b("You or your broker apply at the Public Authority for Food and Nutrition.", "تتقدّمون أنتم أو مخلّصكم بطلبه لدى الهيئة العامة للغذاء والتغذية."),
     when: b("Before the declaration is released.", "قبل الإفراج عن البيان."),
   },
   PAAF: {
     what: b("The Public Authority for Agriculture Affairs and Fish Resources' import permit: plants and produce from its plant resources sector, animals and animal products from its animal health department, pesticides once registered, and fish and shrimp PAFN releases (GCC Agricultural Quarantine Law, Art. 15; GCC Veterinary Quarantine Law, Art. 3; GCC Pesticides Law, Art. 4).", "إذن الاستيراد من الهيئة العامة لشؤون الزراعة والثروة السمكية: من قطاع الثروة النباتية للنباتات والمنتجات الزراعية، ومن إدارة الصحة الحيوانية للحيوانات ومنتجاتها، وللمبيدات بعد تسجيلها، وللأسماك والروبيان التي تفرج عنها الهيئة العامة للغذاء والتغذية (قانون الحجر الزراعي الخليجي، المادة 15؛ قانون الحجر البيطري الخليجي، المادة 3؛ قانون المبيدات الخليجي، المادة 4)."),
     shows: [PAAF_GOODS],
     who: b("The importer applies to the Public Authority for Agriculture Affairs and Fish Resources with the supplier's proforma invoice, and sends the permit to the supplier.", "يتقدّم المستورد إلى الهيئة العامة لشؤون الزراعة والثروة السمكية بالفاتورة المبدئية من المورد، ويرسل الإذن إلى المورد."),
-    you: b("You apply to the Public Authority for Agriculture Affairs and Fish Resources with the supplier's proforma invoice, and send the permit to your supplier.", "تتقدّم إلى الهيئة العامة لشؤون الزراعة والثروة السمكية بالفاتورة المبدئية من المورد، وترسل الإذن إلى مورّدك."),
+    you: b("You apply to the Public Authority for Agriculture Affairs and Fish Resources with the supplier's proforma invoice, and send the permit to your supplier.", "تتقدّمون إلى الهيئة العامة لشؤون الزراعة والثروة السمكية بالفاتورة المبدئية من المورد، وترسلون الإذن إلى مورّدكم."),
     when: b("Before the goods ship.", "قبل شحن البضاعة."),
   },
   MOH: {
     what: b("The Ministry of Health's clearance: medicines and herbal products, medical devices, tobacco, pest control products and radiation sources, as Kuwait's tariff lists them.", "تخليص وزارة الصحة: الأدوية والمنتجات العشبية والأجهزة الطبية والتبغ ومبيدات الآفات والمصادر المشعة، كما تدرجها التعرفة الكويتية."),
     who: b("Applied for by the importer or its broker through the Ministry of Health's clearance e-service.", "يتقدم بطلبه المستورد أو مخلّصه عبر خدمة التخليص الإلكترونية لوزارة الصحة."),
-    you: b("You or your broker apply through the Ministry of Health's clearance e-service.", "تتقدّم أنت أو مخلّصك بطلبه عبر خدمة التخليص الإلكترونية لوزارة الصحة."),
+    you: b("You or your broker apply through the Ministry of Health's clearance e-service.", "تتقدّمون أنتم أو مخلّصكم بطلبه عبر خدمة التخليص الإلكترونية لوزارة الصحة."),
     when: b("Before the declaration.", "قبل البيان."),
   },
 };
@@ -328,7 +328,7 @@ const BY_MODE: Partial<Record<string, Partial<Record<DocType, Partial<Sheet>>>>>
     DO: {
       what: b("The airline's release to collect the goods from the airport cargo terminal. The declaration is made against it.", "إذن شركة الطيران لاستلام البضاعة من مبنى الشحن الجوي، ويُقدَّم البيان مقابله."),
       who: b("The airline's cargo agent at the airport, once its charges are paid and the air waybill is presented.", "وكيل الشحن الجوي لشركة الطيران في المطار، بعد دفع رسومه وتقديم بوليصة الشحن الجوي."),
-      you: b("You issue it once your charges are paid and the air waybill is presented.", "تصدره بعد دفع رسومك وتقديم بوليصة الشحن الجوي."),
+      you: b("You issue it once your charges are paid and the air waybill is presented.", "تصدرونه بعد دفع رسومكم وتقديم بوليصة الشحن الجوي."),
       when: b("When the flight lands.", "عند هبوط الرحلة."),
     },
   },
@@ -355,7 +355,7 @@ export function blPreference(s: { mode: string; payment?: string; billKind?: str
     ? b("As the goods are paid in advance, a sea waybill is enough: no originals to courier.", "بما أن البضاعة مدفوعة مقدماً تكفي بوليصة بحرية غير قابلة للتداول: لا أصول تُرسل بالبريد.")
     : s.payment === "cad" || s.payment === "lc"
       ? b("Paid through the banks: the line or forwarder issues a paper bill of lading, and the originals go through the banks.", "الدفع عبر البنوك: يصدر الخط أو وكيل الشحن بوليصة ورقية، وتمر الأصول عبر البنوك.")
-      : b("On open account, ask the line or forwarder to issue an eBL in Sila: you hold title until paid, then transfer it to the buyer, with nothing to courier.", "بالحساب المفتوح اطلب من الخط أو وكيل الشحن إصدار بوليصة إلكترونية في صلة: تحتفظ بالملكية حتى الدفع ثم تنقلها إلى المشتري دون بريد.");
+      : b("On open account, ask the line or forwarder to issue an eBL in Sila: you hold title until paid, then transfer it to the buyer, with nothing to courier.", "بالحساب المفتوح اطلبوا من الخط أو وكيل الشحن إصدار بوليصة إلكترونية في صلة: تحتفظون بالملكية حتى الدفع ثم تنقلونها إلى المشتري دون بريد.");
 }
 
 const CARRIAGE: readonly DocType[] = [...DOC_GROUPS.sea, ...DOC_GROUPS.air, ...DOC_GROUPS.road];
@@ -391,13 +391,13 @@ const ISSUER: Partial<Record<DocType, Bi>> = {
 /** By sea, how the shipping agent releases the goods, by the bill the file has. */
 const RELEASE: Record<"paper" | "telex" | "swb" | "ebl", { who: Bi; you: Bi }> = {
   paper: { who: b("The shipping agent, once the freight and local charges are paid: against an original bill of lading, endorsed where it is made out to order, with a Civil ID copy.", "الوكيل الملاحي، بعد دفع أجور الشحن والرسوم المحلية: مقابل أصل البوليصة، مظهّراً إن كانت لأمر، مع صورة البطاقة المدنية."),
-    you: b("You issue it once the freight and local charges are paid: against an original bill of lading, endorsed where it is made out to order, with a Civil ID copy.", "تصدره بعد دفع أجور الشحن والرسوم المحلية: مقابل أصل البوليصة، مظهّراً إن كانت لأمر، مع صورة البطاقة المدنية.") },
+    you: b("You issue it once the freight and local charges are paid: against an original bill of lading, endorsed where it is made out to order, with a Civil ID copy.", "تصدرونه بعد دفع أجور الشحن والرسوم المحلية: مقابل أصل البوليصة، مظهّراً إن كانت لأمر، مع صورة البطاقة المدنية.") },
   telex: { who: b("The shipping agent, once the freight and local charges are paid, to the consignee named: the bill was surrendered at origin (telex release), so no original is handed over.", "الوكيل الملاحي، بعد دفع أجور الشحن والرسوم المحلية، إلى المرسل إليه المذكور: سُلّمت البوليصة في بلد الشحن (إفراج برقي)، فلا أصل يُسلَّم."),
-    you: b("You issue it once the freight and local charges are paid, to the consignee named: the bill was surrendered at origin (telex release), so no original is handed over.", "تصدره بعد دفع أجور الشحن والرسوم المحلية، إلى المرسل إليه المذكور: سُلّمت البوليصة في بلد الشحن (إفراج برقي)، فلا أصل يُسلَّم.") },
+    you: b("You issue it once the freight and local charges are paid, to the consignee named: the bill was surrendered at origin (telex release), so no original is handed over.", "تصدرونه بعد دفع أجور الشحن والرسوم المحلية، إلى المرسل إليه المذكور: سُلّمت البوليصة في بلد الشحن (إفراج برقي)، فلا أصل يُسلَّم.") },
   swb: { who: b("The shipping agent, once the freight and local charges are paid, to the consignee the sea waybill names, with no original.", "الوكيل الملاحي، بعد دفع أجور الشحن والرسوم المحلية، إلى المرسل إليه المسمّى في البوليصة البحرية غير القابلة للتداول، دون أصل."),
-    you: b("You issue it once the freight and local charges are paid, to the consignee the sea waybill names, with no original.", "تصدره بعد دفع أجور الشحن والرسوم المحلية، إلى المرسل إليه المسمّى في البوليصة البحرية غير القابلة للتداول، دون أصل.") },
+    you: b("You issue it once the freight and local charges are paid, to the consignee the sea waybill names, with no original.", "تصدرونه بعد دفع أجور الشحن والرسوم المحلية، إلى المرسل إليه المسمّى في البوليصة البحرية غير القابلة للتداول، دون أصل.") },
   ebl: { who: b("The shipping agent, once the freight and local charges are paid, against the eBL surrendered for delivery.", "الوكيل الملاحي، بعد دفع أجور الشحن والرسوم المحلية، مقابل تسليم البوليصة الإلكترونية لاستلام البضاعة."),
-    you: b("You issue it once the freight and local charges are paid, against the eBL surrendered for delivery.", "تصدره بعد دفع أجور الشحن والرسوم المحلية، مقابل تسليم البوليصة الإلكترونية لاستلام البضاعة.") },
+    you: b("You issue it once the freight and local charges are paid, against the eBL surrendered for delivery.", "تصدرونه بعد دفع أجور الشحن والرسوم المحلية، مقابل تسليم البوليصة الإلكترونية لاستلام البضاعة.") },
 };
 /** The transport document a file's consignee is named on, by its mode and bill. */
 const carriedOn = (s: Pick<Shipment, "mode" | "billKind">): Bi =>
@@ -445,8 +445,8 @@ export function sheetOn(st: Pick<State, "docs" | "orgs">, s: Shipment, type: Doc
 
 /** A forwarder asked for the transport document: the line's or airline's, or its own house bill where it consolidates. */
 const BY_FORWARDER: Record<"sea" | "air", Bi> = {
-  sea: b("The shipping line issues it, or you do, as a house bill under its master bill where you consolidate the cargo.", "يصدرها الخط الملاحي، أو تصدرها أنت بوليصةً فرعية تحت بوليصته الرئيسية حيث تجمّع البضاعة."),
-  air: b("The airline issues it, or you do, as a house air waybill where you consolidate the cargo.", "تصدرها شركة الطيران، أو تصدرها أنت بوليصةً جوية فرعية حيث تجمّع البضاعة."),
+  sea: b("The shipping line issues it, or you do, as a house bill under its master bill where you consolidate the cargo.", "يصدرها الخط الملاحي، أو تصدرونها أنتم بوليصةً فرعية تحت بوليصته الرئيسية حيث تجمّعون البضاعة."),
+  air: b("The airline issues it, or you do, as a house air waybill where you consolidate the cargo.", "تصدرها شركة الطيران، أو تصدرونها أنتم بوليصةً جوية فرعية حيث تجمّعون البضاعة."),
 };
 
 /**
@@ -456,9 +456,9 @@ const BY_FORWARDER: Record<"sea" | "air", Bi> = {
 export function whoTo(g: Sheet, type: DocType, to?: { kind?: string; profile?: string }): Bi {
   if (!CARRIAGE.includes(type)) return g.you ?? g.who;
   const road = (DOC_GROUPS.road as readonly DocType[]).includes(type);
-  if (to?.kind === "carrier") return road ? b("You issue it, filled in with the exporter.", "تصدره مع المصدّر.") : b("You issue it.", "تصدرها أنت.");
+  if (to?.kind === "carrier") return road ? b("You issue it, filled in with the exporter.", "تصدرونه مع المصدّر.") : b("You issue it.", "تصدرونها أنتم.");
   if (to?.profile === "forwarder" && !road) return BY_FORWARDER[(DOC_GROUPS.air as readonly DocType[]).includes(type) ? "air" : "sea"];
-  if (road && to?.profile === "exporter") return b("The road carrier issues it, filled in with you.", "يصدره الناقل البري بالتعاون معك.");
+  if (road && to?.profile === "exporter") return b("The road carrier issues it, filled in with you.", "يصدره الناقل البري بالتعاون معكم.");
   return g.who;
 }
 

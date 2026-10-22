@@ -28,14 +28,14 @@ export function FinishRegistering({ me }: { me: Me }) {
   const first = all.find((t) => missing.includes(t));
   return (
     <div className="mx-auto max-w-[760px]">
-      <PageHeader title={tx("Finish registering", "أكمل التسجيل")}
+      <PageHeader title={tx("Finish registering", "أكملوا التسجيل")}
         sub={me.org.kind === "bank" || me.org.kind === "carrier"
           ? tx(`${owns(L(me.org.name))} papers, given once. Sila verifies your company from them: an eBL passes only between verified companies.`, `أوراق ${L(me.org.name)}، تُقدَّم مرة واحدة. توثّق صلة شركتكم منها: لا تنتقل البوليصة الإلكترونية إلا بين شركات موثّقة.`)
           : me.org.kind === "broker"
-          ? tx(`${owns(L(me.org.name))} papers, given once. Your clients' appointments and files reach you once they are in.`, `أوراق ${L(me.org.name)}، تُقدَّم مرة واحدة. تصلك تفويضات عملائك وملفاتهم بعد إضافتها.`)
-          : tx(`${owns(L(me.org.name))} papers, given once. Every shipment, your broker and customs use them from your account.`, `أوراق ${L(me.org.name)}، تُقدَّم مرة واحدة. تستخدمها كل شحنة ومخلّصك والجمارك من حسابك.`)} />
+          ? tx(`${owns(L(me.org.name))} papers, given once. Your clients' appointments and files reach you once they are in.`, `أوراق ${L(me.org.name)}، تُقدَّم مرة واحدة. تصلكم تفويضات عملائكم وملفاتهم بعد إضافتها.`)
+          : tx(`${owns(L(me.org.name))} papers, given once. Every shipment, your broker and customs use them from your account.`, `أوراق ${L(me.org.name)}، تُقدَّم مرة واحدة. تستخدمها كل شحنة ومخلّصكم والجمارك من حسابكم.`)} />
       <Card>
-        <CardHeader title={tx("Your company's papers", "أوراق شركتك")} count={missing.length || undefined} sub={tx("Sila's reviewer checks each one.", "يراجع مراجع صلة كل واحدة منها.")} />
+        <CardHeader title={tx("Your company's papers", "أوراق شركتكم")} count={missing.length || undefined} sub={tx("Sila's reviewer checks each one.", "يراجع مراجع صلة كل واحدة منها.")} />
         <ul className="divide-y divide-line">
           {all.map((t) => {
             const p = me.st.papers.find((x) => x.org === me.org.id && x.type === t);
@@ -49,7 +49,7 @@ export function FinishRegistering({ me }: { me: Me }) {
                 </span>
                 {given
                   ? <span className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-ok"><Check className="size-4" />{tx("Added", "أُضيفت")}</span>
-                  : <button onClick={() => setAdding(t)} className={cx(t === first ? btn.primary : btn.secondary, "px-3 py-1.5")}><FileUp className="size-4" />{tx("Add", "أضف")}</button>}
+                  : <button onClick={() => setAdding(t)} className={cx(t === first ? btn.primary : btn.secondary, "px-3 py-1.5")}><FileUp className="size-4" />{tx("Add", "أضيفوا")}</button>}
               </li>
             );
           })}

@@ -607,7 +607,7 @@ export function suggestPath(st: State, s: Shipment, o: Org): PlanCall | undefine
 
 /** For the importer and broker: what the agency's plan means for them. */
 export function planMeaning(o: Pick<Org, "id" | "agencies">, p: AgencyPath): Bi {
-  if (p === "sample") return b("Samples go to the lab and the goods wait for the results, at the port or in your own licensed warehouse if the agency agrees.", "تذهب العينات إلى المختبر وتنتظر البضاعة النتائج، في الميناء أو في مستودعك المرخّص إن وافقت الجهة.");
+  if (p === "sample") return b("Samples go to the lab and the goods wait for the results, at the port or in your own licensed warehouse if the agency agrees.", "تذهب العينات إلى المختبر وتنتظر البضاعة النتائج، في الميناء أو في مستودعكم المرخّص إن وافقت الجهة.");
   if (p === "inspection") return b("The goods are inspected at the port before release.", "تُفحص البضاعة في المنفذ قبل الإفراج.");
   return regimeOf(o)?.onDocuments ?? b("Released on documents.", "يُفرج عنها على المستندات.");
 }

@@ -237,7 +237,7 @@ function System() {
   };
   const AREAS: { title: [string, string]; of: (n: string) => boolean }[] = [
     { title: ["Rules and regulations", "القواعد والأنظمة"], of: (n) => n.startsWith("regulation") || n === "reference:tariff" || n === "reference:rules" },
-    { title: ["Know your customer and anti-money laundering", "اعرف عميلك ومكافحة غسل الأموال"], of: (n) => n.startsWith("sanctions") || n === "diligence" || n === "verification" || n.startsWith("registry") },
+    { title: ["Know your customer and anti-money laundering", "اعرف عميلكم ومكافحة غسل الأموال"], of: (n) => n.startsWith("sanctions") || n === "diligence" || n === "verification" || n.startsWith("registry") },
     { title: ["Reference data", "البيانات المرجعية"], of: (n) => n === "reference:fx" || n === "benchmarks" },
     { title: ["Sila's own running", "تشغيل صلة"], of: (n) => n.startsWith("outbox") || n.startsWith("ledger") },
   ];

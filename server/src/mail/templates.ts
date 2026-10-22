@@ -24,43 +24,43 @@ ${order.map(block).join('<hr style="border:none;border-top:1px solid #dbe5f0;mar
 }
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
-const NOT_YOU = b("If you didn't ask for this, you can ignore this e-mail.", "إن لم تطلب ذلك فتجاهل هذه الرسالة.");
+const NOT_YOU = b("If you didn't ask for this, you can ignore this e-mail.", "إن لم تطلبوا ذلك فتجاهلوا هذه الرسالة.");
 
 export const TEMPLATES = {
-  verify: (d: { url: string; name: string }, lang: "en" | "ar") => render(lang, b("Confirm your e-mail address", "أكّد بريدك الإلكتروني"),
-    [b(`Hello ${d.name}, confirm this address to finish setting up your Sila account. The link works for 24 hours.`, `مرحباً ${d.name}، أكّد هذا العنوان لإكمال إعداد حسابك في صلة. الرابط صالح لمدة 24 ساعة.`)],
-    { url: d.url, label: b("Confirm e-mail", "أكّد البريد") }, NOT_YOU),
-  reset: (d: { url: string }, lang: "en" | "ar") => render(lang, b("Set a new password", "عيّن كلمة مرور جديدة"),
+  verify: (d: { url: string; name: string }, lang: "en" | "ar") => render(lang, b("Confirm your e-mail address", "أكّدوا بريدكم الإلكتروني"),
+    [b(`Hello ${d.name}, confirm this address to finish setting up your Sila account. The link works for 24 hours.`, `مرحباً ${d.name}، أكّدوا هذا العنوان لإكمال إعداد حسابكم في صلة. الرابط صالح لمدة 24 ساعة.`)],
+    { url: d.url, label: b("Confirm e-mail", "أكّدوا البريد") }, NOT_YOU),
+  reset: (d: { url: string }, lang: "en" | "ar") => render(lang, b("Set a new password", "عيّنوا كلمة مرور جديدة"),
     [b("Someone asked to reset the password for this Sila account. The link works for one hour, once.", "طُلب إعادة تعيين كلمة المرور لهذا الحساب في صلة. الرابط صالح لساعة واحدة ولمرة واحدة.")],
-    { url: d.url, label: b("Set a new password", "عيّن كلمة المرور") }, NOT_YOU),
-  invite: (d: { url: string; org: Bi; by: Bi }, lang: "en" | "ar") => render(lang, b(`${d.by.en} added you to ${d.org.en} on Sila`, `أضافك ${d.by.ar} إلى ${d.org.ar} في صلة`),
-    [b("Set your password to start. The link works for 7 days.", "عيّن كلمة المرور للبدء. الرابط صالح لمدة 7 أيام.")],
-    { url: d.url, label: b("Accept and set a password", "اقبل وعيّن كلمة المرور") }, NOT_YOU),
+    { url: d.url, label: b("Set a new password", "عيّنوا كلمة المرور") }, NOT_YOU),
+  invite: (d: { url: string; org: Bi; by: Bi }, lang: "en" | "ar") => render(lang, b(`${d.by.en} added you to ${d.org.en} on Sila`, `أضافكم ${d.by.ar} إلى ${d.org.ar} في صلة`),
+    [b("Set your password to start. The link works for 7 days.", "عيّنوا كلمة المرور للبدء. الرابط صالح لمدة 7 أيام.")],
+    { url: d.url, label: b("Accept and set a password", "اقبلوا وعيّنوا كلمة المرور") }, NOT_YOU),
   claim: (d: { url: string; org: Bi }, lang: "en" | "ar") => render(lang, b(`Your Sila account for ${d.org.en}`, `حساب ${d.org.ar} في صلة`),
     [b("Someone asked for a Sila account for your company from one of its request links. Open the link to set your password; every shipment your buyers send you then comes to one place. The link works for 7 days.", "طلب أحدهم حساباً لشركتكم في صلة من أحد روابط طلباتها. افتحوا الرابط لتعيين كلمة المرور، فتصلكم بعدها كل شحنة يرسلها مشتروكم في مكان واحد. الرابط صالح لمدة 7 أيام.")],
     { url: d.url, label: b("Set up the account", "أعدّوا الحساب") }, NOT_YOU),
   // the code is in the body only: subjects are logged
   signCode: (d: { code: string; org: Bi }, lang: "en" | "ar") => render(lang, b("Your Sila signing code", "رمز التوقيع في صلة"),
     [b(`Code: ${d.code}`, `الرمز: ${d.code}`),
-      b(`Someone signing for ${d.org.en} in Sila asked for it. Type it where you are signing. It works for 10 minutes, once.`, `طلبه من يوقّع عن ${d.org.ar} في صلة. اكتبه حيث توقّع. صالح لمدة 10 دقائق ولمرة واحدة.`)], null,
+      b(`Someone signing for ${d.org.en} in Sila asked for it. Type it where you are signing. It works for 10 minutes, once.`, `طلبه من يوقّع عن ${d.org.ar} في صلة. اكتبوه حيث توقّعون. صالح لمدة 10 دقائق ولمرة واحدة.`)], null,
     b("If no one at your bank is signing in Sila now, don't share this code: someone else has your request link. Tell Sila.", "إن لم يكن أحد في بنككم يوقّع في صلة الآن فلا تشاركوا هذا الرمز: رابط طلبكم لدى غيركم. أبلغوا صلة.")),
-  emailChange: (d: { url: string; name: string }, lang: "en" | "ar") => render(lang, b("Confirm your new e-mail address", "أكّد بريدك الإلكتروني الجديد"),
-    [b(`Hello ${d.name}, open the link to make this your Sila address. Until then nothing changes. The link works for 24 hours.`, `مرحباً ${d.name}، افتح الرابط ليصبح هذا عنوانك في صلة. لا يتغيّر شيء قبل ذلك. الرابط صالح لمدة 24 ساعة.`)],
-    { url: d.url, label: b("Confirm the new address", "أكّد العنوان الجديد") }, NOT_YOU),
-  emailChanged: (d: { to: string; url?: string }, lang: "en" | "ar") => render(lang, b("Your Sila e-mail was changed", "تغيّر بريدك في صلة"),
-    [b(`Your Sila account now uses ${d.to}. Sila writes to you there from now on.`, `يستخدم حسابك في صلة الآن ${d.to}، وتراسلك صلة عليه من الآن.`),
-      ...(d.url ? [b("If this wasn't you, take the account back to this address: every session ends and you set a new password. The link works for 7 days.", "إن لم تكن أنت فاستعد الحساب إلى هذا العنوان: تنتهي كل الجلسات وتعيّن كلمة مرور جديدة. الرابط صالح لمدة 7 أيام.")] : [])],
-    d.url ? { url: d.url, label: b("Take the account back", "استعد الحساب") } : null,
-    b("If this wasn't you, reset your password now and contact Sila.", "إن لم تكن أنت فأعد تعيين كلمة المرور الآن وتواصل مع صلة.")),
-  registerExisting: (d: { signIn: string }, lang: "en" | "ar") => render(lang, b("Someone tried to register with your address", "حاول أحدهم التسجيل بعنوانك"),
-    [b("Someone tried to register a company on Sila with this e-mail address, which already has an account. Nothing was changed. If it was you, sign in, or reset your password from the sign-in page.", "حاول أحدهم تسجيل شركة في صلة بهذا البريد الإلكتروني، وله حساب بالفعل. لم يتغيّر شيء. إن كنت أنت فسجّل الدخول، أو أعد تعيين كلمة المرور من صفحة الدخول.")],
+  emailChange: (d: { url: string; name: string }, lang: "en" | "ar") => render(lang, b("Confirm your new e-mail address", "أكّدوا بريدكم الإلكتروني الجديد"),
+    [b(`Hello ${d.name}, open the link to make this your Sila address. Until then nothing changes. The link works for 24 hours.`, `مرحباً ${d.name}، افتحوا الرابط ليصبح هذا عنوانكم في صلة. لا يتغيّر شيء قبل ذلك. الرابط صالح لمدة 24 ساعة.`)],
+    { url: d.url, label: b("Confirm the new address", "أكّدوا العنوان الجديد") }, NOT_YOU),
+  emailChanged: (d: { to: string; url?: string }, lang: "en" | "ar") => render(lang, b("Your Sila e-mail was changed", "تغيّر بريدكم في صلة"),
+    [b(`Your Sila account now uses ${d.to}. Sila writes to you there from now on.`, `يستخدم حسابكم في صلة الآن ${d.to}، وتراسلكم صلة عليه من الآن.`),
+      ...(d.url ? [b("If this wasn't you, take the account back to this address: every session ends and you set a new password. The link works for 7 days.", "إن لم تكونوا أنتم فاستعيدوا الحساب إلى هذا العنوان: تنتهي كل الجلسات وتعيّنون كلمة مرور جديدة. الرابط صالح لمدة 7 أيام.")] : [])],
+    d.url ? { url: d.url, label: b("Take the account back", "استعيدوا الحساب") } : null,
+    b("If this wasn't you, reset your password now and contact Sila.", "إن لم تكونوا أنتم فأعيدوا تعيين كلمة المرور الآن وتواصلوا مع صلة.")),
+  registerExisting: (d: { signIn: string }, lang: "en" | "ar") => render(lang, b("Someone tried to register with your address", "حاول أحدهم التسجيل بعنوانكم"),
+    [b("Someone tried to register a company on Sila with this e-mail address, which already has an account. Nothing was changed. If it was you, sign in, or reset your password from the sign-in page.", "حاول أحدهم تسجيل شركة في صلة بهذا البريد الإلكتروني، وله حساب بالفعل. لم يتغيّر شيء. إن كنتم أنتم فسجّلوا الدخول، أو أعيدوا تعيين كلمة المرور من صفحة الدخول.")],
     { url: d.signIn, label: b("Sign in", "تسجيل الدخول") }, NOT_YOU),
   passwordChanged: (_d: Record<string, never>, lang: "en" | "ar") => render(lang, b("Your password was changed", "تغيّرت كلمة المرور"),
-    [b("The password for your Sila account was just changed, and every other session was signed out.", "تغيّرت كلمة مرور حسابك في صلة للتو، وأُنهيت كل الجلسات الأخرى.")], null,
-    b("If this wasn't you, reset your password now and contact Sila.", "إن لم تكن أنت فأعد تعيين كلمة المرور الآن وتواصل مع صلة.")),
+    [b("The password for your Sila account was just changed, and every other session was signed out.", "تغيّرت كلمة مرور حسابكم في صلة للتو، وأُنهيت كل الجلسات الأخرى.")], null,
+    b("If this wasn't you, reset your password now and contact Sila.", "إن لم تكونوا أنتم فأعيدوا تعيين كلمة المرور الآن وتواصلوا مع صلة.")),
   mfaChanged: (d: { on: boolean }, lang: "en" | "ar") => render(lang, d.on ? b("Two-step sign-in is on", "تم تفعيل الدخول بخطوتين") : b("Two-step sign-in is off", "تم إيقاف الدخول بخطوتين"),
     [d.on ? b("Signing in now also asks for a code from your authenticator app.", "يطلب الدخول الآن أيضاً رمزاً من تطبيق المصادقة.") : b("Signing in no longer asks for a code.", "لم يعد الدخول يطلب رمزاً.")], null,
-    b("If this wasn't you, reset your password now and contact Sila.", "إن لم تكن أنت فأعد تعيين كلمة المرور الآن وتواصل مع صلة.")),
+    b("If this wasn't you, reset your password now and contact Sila.", "إن لم تكونوا أنتم فأعيدوا تعيين كلمة المرور الآن وتواصلوا مع صلة.")),
 };
 export type Template = keyof typeof TEMPLATES;
 
@@ -82,9 +82,9 @@ export function workflowMail(d: { kind: MailKind; subject: Bi; body?: Bi; lines?
   // the event's own line, unless it only repeats the subject or the file (its reference and goods are in the box below)
   const said = d.body && d.body.en.trim() && d.body.en !== d.subject.en && !(d.file && d.body.en.startsWith(d.file.id)) ? d.body : undefined;
   const foot = d.kind === "invite_broker" || d.kind === "invite_client" ? b("You get this e-mail because a company named you on Sila. If you don't know them, you can ignore it.", "تصلكم هذه الرسالة لأن شركة سمّتكم في صلة. إن لم تعرفوها فتجاهلوا الرسالة.")
-    : d.kind === "digest" ? b("You get this e-mail once a day when there is something new for you in Sila. You can turn it off in your settings.", "تصلك هذه الرسالة مرة في اليوم عند وجود جديد لك في صلة، ويمكنك إيقافها من إعداداتك.")
+    : d.kind === "digest" ? b("You get this e-mail once a day when there is something new for you in Sila. You can turn it off in your settings.", "تصلكم هذه الرسالة مرة في اليوم عند وجود جديد لكم في صلة، ويمكنكم إيقافها من إعداداتكم.")
     : d.link ? b(`This link is for ${d.to.en}. Sila carries documents inside the platform only: this e-mail holds the link, never a document.`, `هذا الرابط لـ${d.to.ar}. تنقل صلة المستندات داخل المنصة فقط: هذه الرسالة تحمل الرابط ولا تحمل أي مستند.`)
-    : b("You get this e-mail because you work on this in Sila. Sila carries documents inside the platform only, never by e-mail.", "تصلك هذه الرسالة لأنك تعمل على ذلك في صلة. تنقل صلة المستندات داخل المنصة فقط، ولا ترسلها بالبريد أبداً.");
+    : b("You get this e-mail because you work on this in Sila. Sila carries documents inside the platform only, never by e-mail.", "تصلكم هذه الرسالة لأنكم تعملون على ذلك في صلة. تنقل صلة المستندات داخل المنصة فقط، ولا ترسلها بالبريد أبداً.");
   const facts = (l: "en" | "ar"): [string, string][] => d.file ? [
     [l === "ar" ? "الملف" : "File", d.file.id],
     [l === "ar" ? "البضاعة" : "Goods", d.file.goods[l]],

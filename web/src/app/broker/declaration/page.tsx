@@ -112,8 +112,8 @@ function Inner() {
 
   // where the declaration stands, in one line: who acts next
   const status = d.state === "not_ready" ? (!toPrepare.length ? tx("Ready to prepare", "جاهز للإعداد") : tx(`Ready to prepare, ${toPrepare.length} still open`, `جاهز للإعداد، ${toPrepare.length} لم تكتمل`))
-    : d.state === "draft" ? (me.licensed ? tx("Waiting for your approval", "بانتظار اعتمادك") : tx(`Waiting for ${L(approver?.name ?? { en: "a licensed broker", ar: "مخلّص مرخّص" })} to approve`, `بانتظار اعتماد ${L(approver?.name ?? { en: "a licensed broker", ar: "مخلّص مرخّص" })}`))
-    : d.state === "approved" ? tx("Approved. File it in MicroClear, then record its number here", "معتمد. قدّمه في مايكروكلير ثم سجّل رقمه هنا")
+    : d.state === "draft" ? (me.licensed ? tx("Waiting for your approval", "بانتظار اعتمادكم") : tx(`Waiting for ${L(approver?.name ?? { en: "a licensed broker", ar: "مخلّص مرخّص" })} to approve`, `بانتظار اعتماد ${L(approver?.name ?? { en: "a licensed broker", ar: "مخلّص مرخّص" })}`))
+    : d.state === "approved" ? tx("Approved. File it in MicroClear, then record its number here", "معتمد. قدّموه في مايكروكلير ثم سجّلوا رقمه هنا")
     : tx(`Filed in MicroClear · temporary declaration ${d.tempNo ?? ""}`, `قُدّم في مايكروكلير · البيان المؤقت ${d.tempNo ?? ""}`);
 
   // the three steps: prepare, approve, and filing in MicroClear from this sheet, recorded here with MicroClear's number
@@ -124,50 +124,50 @@ function Inner() {
   const steps: { now: string; done: string; hint: string; meta?: React.ReactNode; body?: React.ReactNode }[] = [
     {
       now: tx("Prepare", "الإعداد"), done: tx("Prepared", "أُعدّ"),
-      hint: tx("Sila fills it in from the checked documents. Anyone on your team can prepare it.", "تملؤه صلة من المستندات المفحوصة، ويمكن لأي عضو في فريقك إعداده."),
+      hint: tx("Sila fills it in from the checked documents. Anyone on your team can prepare it.", "تملؤه صلة من المستندات المفحوصة، ويمكن لأي عضو في فريقكم إعداده."),
       meta: d.preparedBy && <>{who(d.preparedBy)} · {when(d.preparedAt)}</>,
       body: refusals(toPrepare).length ? <p className="text-muted">{L(refusals(toPrepare)[0].reason)}</p>
-        : <><p className="text-muted">{!toPrepare.length ? tx("Every document is in and checked.", "اكتملت المستندات وفُحصت كلها.") : tx("What's still open is listed on this sheet. You can prepare it now, or once it's done.", "ما لم يكتمل مذكور في هذه الورقة. يمكنك إعداده الآن، أو بعد اكتماله.")}</p>
-          <GoAhead open={flags(toPrepare)} listed anyway={tx("Prepare it anyway", "أعدّه على أي حال")} onGo={() => prepareDeclaration(me.actor, s.id)} className={cx(btn.primary, "w-full")}><FileCheck2 className="size-4" />{tx("Prepare the declaration", "أعدّ البيان")}</GoAhead></>,
+        : <><p className="text-muted">{!toPrepare.length ? tx("Every document is in and checked.", "اكتملت المستندات وفُحصت كلها.") : tx("What's still open is listed on this sheet. You can prepare it now, or once it's done.", "ما لم يكتمل مذكور في هذه الورقة. يمكنكم إعداده الآن، أو بعد اكتماله.")}</p>
+          <GoAhead open={flags(toPrepare)} listed anyway={tx("Prepare it anyway", "أعدّوه على أي حال")} onGo={() => prepareDeclaration(me.actor, s.id)} className={cx(btn.primary, "w-full")}><FileCheck2 className="size-4" />{tx("Prepare the declaration", "أعدّوا البيان")}</GoAhead></>,
     },
     {
       now: tx("Approve", "الاعتماد"), done: tx("Approved", "اعتُمد"),
       hint: tx("A licensed broker checks it and signs.", "يراجعه مخلّص مرخّص ويوقّع."),
       meta: d.approvedBy && <>{who(d.approvedBy)} · {when(d.approvedAt)}</>,
       body: me.licensed
-        ? <><p className="text-muted">{tx(`Prepared by ${who(d.preparedBy)}. Review what you approve: the values and the documents as filed, then sign.`, `أعدّه ${who(d.preparedBy)}. راجع ما تعتمده: القيم والمستندات كما تُقدَّم، ثم وقّع.`)}</p>
+        ? <><p className="text-muted">{tx(`Prepared by ${who(d.preparedBy)}. Review what you approve: the values and the documents as filed, then sign.`, `أعدّه ${who(d.preparedBy)}. راجعوا ما تعتمدونه: القيم والمستندات كما تُقدَّم، ثم وقّعوا.`)}</p>
           {/* the arrival comes with the transport document, from whoever books the carriage: until then, not approvable */}
           {held.length > 0 && <ul className="space-y-1.5 rounded-xl bg-warn-soft px-3 py-2.5 text-[12.5px] text-fg">{held.map((x, i) => <li key={i}>{L(x.reason)}</li>)}</ul>}
           {flagged.map((x, i) => <p key={i} className="text-[12.5px] text-warn">{L(x.reason)}</p>)}
-          {!held.length && noOrder && <p className="text-muted">{tx(`MicroClear files it against the delivery order, which ${AGENT_NAME[s.mode === "air" ? "air" : "sea"].en} issues when the goods arrive: approve it once the order is in.`, `يُقدَّم في مايكروكلير مقابل إذن التسليم الذي يصدره ${AGENT_NAME[s.mode === "air" ? "air" : "sea"].ar} عند وصول البضاعة: اعتمده بعد وروده.`)}</p>}
+          {!held.length && noOrder && <p className="text-muted">{tx(`MicroClear files it against the delivery order, which ${AGENT_NAME[s.mode === "air" ? "air" : "sea"].en} issues when the goods arrive: approve it once the order is in.`, `يُقدَّم في مايكروكلير مقابل إذن التسليم الذي يصدره ${AGENT_NAME[s.mode === "air" ? "air" : "sea"].ar} عند وصول البضاعة: اعتمدوه بعد وروده.`)}</p>}
           <div className="grid gap-2 sm:grid-cols-2">
-            <Link href={pkg} className={cx(btn.secondary, "w-full")}><FileDown className="size-4" />{tx("Review the filing package", "راجع ملف التقديم")}</Link>
-            <button disabled={held.length > 0} onClick={() => setSign(true)} className={cx(btn.primary, "w-full")}><PenLine className="size-4" />{tx("Approve and sign", "اعتمد ووقّع")}</button>
+            <Link href={pkg} className={cx(btn.secondary, "w-full")}><FileDown className="size-4" />{tx("Review the filing package", "راجعوا ملف التقديم")}</Link>
+            <button disabled={held.length > 0} onClick={() => setSign(true)} className={cx(btn.primary, "w-full")}><PenLine className="size-4" />{tx("Approve and sign", "اعتمدوا ووقّعوا")}</button>
           </div></>
         : <p className="text-muted">{tx(`Prepared by ${who(d.preparedBy)}. Only a licensed broker can approve it${approver ? `: ${L(approver.name)} has been told` : ""}.`, `أعدّه ${who(d.preparedBy)}. لا يعتمده إلا مخلّص مرخّص${approver ? `، وقد أُبلغ ${L(approver.name)}` : ""}.`)}</p>,
     },
     {
       now: tx("File in MicroClear", "التقديم في مايكروكلير"), done: tx("Filed in MicroClear", "قُدّم في مايكروكلير"),
-      hint: tx("Key the values below into MicroClear, attach the filing package or each document on its own, then record the temporary declaration number MicroClear gives.", "أدخل القيم أدناه في مايكروكلير وأرفق ملف التقديم أو كل مستند على حدة، ثم سجّل رقم البيان المؤقت الذي يعطيه مايكروكلير."),
+      hint: tx("Key the values below into MicroClear, attach the filing package or each document on its own, then record the temporary declaration number MicroClear gives.", "أدخلوا القيم أدناه في مايكروكلير وأرفقوا ملف التقديم أو كل مستند على حدة، ثم سجّلوا رقم البيان المؤقت الذي يعطيه مايكروكلير."),
       meta: d.tempNo && <><span className="ltr font-mono">{d.tempNo}</span>{d.filedAt && <> · {when(d.filedAt)}</>}</>,
       body: <>
-        <p className="text-muted">{tx("In MicroClear, key the values below and attach the filing package.", "في مايكروكلير، أدخل القيم أدناه وأرفق ملف التقديم.")}{duty ? ` ${tx("Sila's duty estimate", "تقدير صلة للرسوم")}: ${lowerFirst(duty)}.` : ""}</p>
-        <Link href={pkg} className={cx(btn.secondary, "w-full")}><FileDown className="size-4" />{tx("Open the filing package", "افتح ملف التقديم")}</Link>
+        <p className="text-muted">{tx("In MicroClear, key the values below and attach the filing package.", "في مايكروكلير، أدخلوا القيم أدناه وأرفقوا ملف التقديم.")}{duty ? ` ${tx("Sila's duty estimate", "تقدير صلة للرسوم")}: ${lowerFirst(duty)}.` : ""}</p>
+        <Link href={pkg} className={cx(btn.secondary, "w-full")}><FileDown className="size-4" />{tx("Open the filing package", "افتحوا ملف التقديم")}</Link>
         <form onSubmit={(e) => { e.preventDefault(); if (noOk) recordFiled(me.actor, s.id, filedNo.trim(), ...(printout ? [printout] : [])); }} className="mt-3 space-y-2 border-t border-line pt-3">
           <label htmlFor="filed-no" className="block text-[12.5px] font-medium text-fg">{tx("Temporary declaration number in MicroClear", "رقم البيان المؤقت في مايكروكلير")}</label>
           <input id="filed-no" value={filedNo} onChange={(e) => setFiledNo(e.target.value)} autoComplete="off" spellCheck={false} className={cx(field, "ltr font-mono")} />
           {LIVE && <>
             <label className="flex cursor-pointer items-center gap-1.5 text-[12.5px] font-medium text-accent-text">
-              <FileUp className="size-4" />{printout ? tx(`Printout: ${printout.name}`, `المطبوع: ${printout.name}`) : tx("Or take it from MicroClear's printout", "أو خذه من مطبوع مايكروكلير")}
+              <FileUp className="size-4" />{printout ? tx(`Printout: ${printout.name}`, `المطبوع: ${printout.name}`) : tx("Or take it from MicroClear's printout", "أو خذوه من مطبوع مايكروكلير")}
               <input type="file" accept=".pdf,image/*" multiple className="hidden" onChange={(e) => { const fs = Array.from(e.target.files ?? []); e.target.value = ""; void fromPrintout(fs); }} />
             </label>
             {readNote && <p className={cx("text-[12px]", readNote === "read" ? "text-muted" : readNote === "reading" ? "text-faint" : "text-warn")}>{
               readNote === "reading" ? tx("Reading the printout…", "جارٍ قراءة المطبوع…")
-              : readNote === "read" ? tx("Read from the printout: check it against MicroClear before you record it.", "قُرئ من المطبوع: طابقه مع مايكروكلير قبل التسجيل.")
-              : readNote === "none" ? tx("Sila couldn't find the number on it: type it from MicroClear.", "لم تجد صلة الرقم عليه: اكتبه من مايكروكلير.")
-              : tx("The printout couldn't be uploaded. Type the number instead.", "تعذّر رفع المطبوع. اكتب الرقم بدلاً من ذلك.")}</p>}
+              : readNote === "read" ? tx("Read from the printout: check it against MicroClear before you record it.", "قُرئ من المطبوع: طابقوه مع مايكروكلير قبل التسجيل.")
+              : readNote === "none" ? tx("Sila couldn't find the number on it: type it from MicroClear.", "لم تجد صلة الرقم عليه: اكتبوه من مايكروكلير.")
+              : tx("The printout couldn't be uploaded. Type the number instead.", "تعذّر رفع المطبوع. اكتبوا الرقم بدلاً من ذلك.")}</p>}
           </>}
-          <button disabled={!noOk} className={cx(btn.primary, "w-full")}><Check className="size-4" />{tx("Record as filed", "سجّل التقديم")}</button>
+          <button disabled={!noOk} className={cx(btn.primary, "w-full")}><Check className="size-4" />{tx("Record as filed", "سجّلوا التقديم")}</button>
         </form>
       </>,
     },
@@ -200,7 +200,7 @@ function Inner() {
           {toPrepare.length > 0 && (
             <Card className="border-warn/30">
               <CardHeader title={tx("Still open", "لم يكتمل بعد")} count={toPrepare.length}
-                sub={tx("You can prepare the declaration now or once these are done. An agency's release comes after the declaration.", "يمكنك إعداد البيان الآن أو بعد إنجاز ما يلي. ويأتي إفراج الجهات بعد البيان.")}
+                sub={tx("You can prepare the declaration now or once these are done. An agency's release comes after the declaration.", "يمكنكم إعداد البيان الآن أو بعد إنجاز ما يلي. ويأتي إفراج الجهات بعد البيان.")}
                 action={<TriangleAlert className="size-5 text-warn" />} />
               <ul className="divide-y divide-line text-[12.5px]">
                 {toPrepare.map((x, i) => <li key={i} className={cx("px-5 py-2.5", x.code === "check_fails" && "text-bad")}>{L(x.reason)}</li>)}
@@ -232,15 +232,15 @@ function Inner() {
                 {govChecks(s).map((c) => <li key={c.key} className="flex items-center gap-1.5">{c.state === "pass" ? <CircleCheck className="size-3.5 shrink-0 text-ok" /> : c.state === "fail" ? <CircleX className="size-3.5 shrink-0 text-bad" /> : <ShieldAlert className="size-3.5 shrink-0 text-warn" />}<span className={c.state === "fail" ? "text-bad" : "text-fg"}>{L(c.label)}</span></li>)}
               </ul>
             </div>
-            <div className="flex flex-wrap gap-2 border-t border-line px-5 py-3"><Link href={pkg} className={btn.secondary}><FileDown className="size-4" />{tx("Open the filing package", "افتح ملف التقديم")}</Link><WcoDownload s={s} st={st} /></div>
+            <div className="flex flex-wrap gap-2 border-t border-line px-5 py-3"><Link href={pkg} className={btn.secondary}><FileDown className="size-4" />{tx("Open the filing package", "افتحوا ملف التقديم")}</Link><WcoDownload s={s} st={st} /></div>
             {/* MicroClear takes each document in its own place: the originals one by one, named for what they are */}
             <details id="one-by-one" className="border-t border-line">
-              <summary className="cursor-pointer px-5 py-3 text-[13px] font-medium text-accent-text">{tx(`Or attach each document on its own (${attached.length})`, `أو أرفق كل مستند على حدة (${attached.length})`)}</summary>
+              <summary className="cursor-pointer px-5 py-3 text-[13px] font-medium text-accent-text">{tx(`Or attach each document on its own (${attached.length})`, `أو أرفقوا كل مستند على حدة (${attached.length})`)}</summary>
               <ul className="divide-y divide-line border-t border-line text-[12.5px]">
                 {attached.map((x) => (
                   <li key={x.id} className="flex items-center justify-between gap-3 px-5 py-2.5">
                     <div className="min-w-0"><div className="font-medium">{L(docOn(s, x.type))}</div><div className="text-muted"><span className="ltr font-mono">{x.number}</span>{x.date && <> · {fmtDate(x.date, lang)}</>}</div></div>
-                    {LIVE && x.file?.sha256 && <SaveFile sha256={x.file.sha256} name={savedName(s, x)} label={tx(`Save ${docOn(s, x.type).en}`, `احفظ ${docOn(s, x.type).ar}`)} />}
+                    {LIVE && x.file?.sha256 && <SaveFile sha256={x.file.sha256} name={savedName(s, x)} label={tx(`Save ${docOn(s, x.type).en}`, `احفظوا ${docOn(s, x.type).ar}`)} />}
                   </li>
                 ))}
               </ul>
@@ -319,7 +319,7 @@ function Inner() {
       </Card>
       <SignDrawer open={sign} onClose={() => setSign(false)} tone="broker" act={{ name: "approveDeclaration", subject: s.id }} title={tx(`Approve the declaration for ${s.id}`, `اعتماد البيان للملف ${s.id}`)}
         fields={[{ label: tx("File", "الملف"), value: s.id, mono: true }, { label: tx("Importer", "المستورد"), value: L(imp.name) }, { label: tx("Lines", "البنود"), value: String(lines.length) }, { label: tx("HS codes", "الرموز"), value: lines.map((l) => l.hs).join(", "), mono: true }, { label: tx("Invoice total", "إجمالي الفاتورة"), value: `${inv?.currency ?? ""} ${n(inv?.total ?? 0)}` }]}
-        confirmLabel={tx("Approve declaration", "اعتمد البيان")} onSigned={() => approveDeclaration(me.actor, s.id)} />
+        confirmLabel={tx("Approve declaration", "اعتمدوا البيان")} onSigned={() => approveDeclaration(me.actor, s.id)} />
     </>
   );
 }

@@ -10,8 +10,8 @@ export default function Government() {
     <SolutionPage scene="customs"
       title={tx("The file, ready before the goods arrive", "الملف جاهز قبل وصول البضائع")}
       sub={tx("With the importer's consent, signed and checked documents reach your post and the approving agencies before arrival. Nothing to integrate; every decision stays in your own system.",
-        "بموافقة المستورد تصل المستندات الموقّعة والمفحوصة إلى مركزك الجمركي وإلى الجهات الرقابية قبل وصول البضاعة، دون أي ربط تقني، ويبقى كل قرار في نظامك.")}
-      action={{ href: "/contact/#government", label: tx("Arrange a briefing", "اطلب إحاطة تعريفية") }}
+        "بموافقة المستورد تصل المستندات الموقّعة والمفحوصة إلى مركزكم الجمركي وإلى الجهات الرقابية قبل وصول البضاعة، دون أي ربط تقني، ويبقى كل قرار في نظامكم.")}
+      action={{ href: "/contact/#government", label: tx("Arrange a briefing", "اطلبوا إحاطة تعريفية") }}
       compare={[
         [tx("Supporting documents arrive as scans attached to the declaration, at the last moment.", "تصل المستندات المؤيدة صوراً مرفقة بالبيان في اللحظة الأخيرة."),
           tx("Signed documents reach the post as they are submitted, often weeks before arrival.", "تصل المستندات الموقّعة إلى المركز الجمركي فور تقديمها، وكثيراً ما يكون ذلك قبل وصول البضاعة بأسابيع.")],
@@ -34,6 +34,6 @@ export default function Government() {
         { icon: BarChart3, title: tx("Monthly integrity brief", "تقرير النزاهة الشهري"), line: tx("For the head of each post: problems caught before filing, in aggregate.", "لرئيس كل مركز جمركي: المشكلات المكتشفة قبل البيان، بأرقام مجمّعة.") },
         { icon: Braces, title: tx("Data in the WCO structure", "بيانات وفق نموذج منظمة الجمارك العالمية"), line: tx("Each file downloads on the WCO Data Model, ready for a clearance system.", "يُنزَّل كل ملف وفق نموذج بيانات منظمة الجمارك العالمية، جاهزاً لنظام التخليص.") },
       ]}
-      end={{ title: tx("Arrange a briefing for your post", "اطلب إحاطة لمركزك الجمركي"), sub: tx("We walk your officers through a shipment file and its checks.", "نعرض على موظفيك ملف شحنة وفحوصاته.") }} />
+      end={{ title: tx("Arrange a briefing for your post", "اطلبوا إحاطة لمركزكم الجمركي"), sub: tx("We walk your officers through a shipment file and its checks.", "نعرض على موظفيكم ملف شحنة وفحوصاته.") }} />
   );
 }

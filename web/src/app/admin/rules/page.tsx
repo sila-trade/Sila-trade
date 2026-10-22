@@ -54,9 +54,9 @@ export default function Rules() {
     <>
       <PageHeader title={tx("Document rules", "قواعد المستندات")}
         sub={tx("A baseline for every import, then layers for origin, transport and goods type, each written from the law it cites and the same at every post. Changes apply to new files and to open ones, where the document isn't in yet.", "أساس لكل استيراد، ثم طبقات للمنشأ والنقل ونوع البضاعة، كلٌّ منها مستمد من القانون الذي يذكره، وهي واحدة في كل المراكز. وتنطبق التغييرات على الملفات الجديدة وعلى المفتوحة ما لم يرد المستند بعد.")}
-        actions={<button onClick={() => setAdding(true)} className={btn.primary}><Plus className="size-4" />{tx("Add a rule", "أضف قاعدة")}</button>} />
-      <Modal open={adding} onClose={() => setAdding(false)} title={tx("Add a rule", "أضف قاعدة")} wide
-        footer={<><button onClick={() => setAdding(false)} className={btn.secondary}>{tx("Cancel", "إلغاء")}</button><button disabled={!f.note.trim() || !f.source.trim()} onClick={save} className={btn.primary}>{tx("Add the rule", "أضف القاعدة")}</button></>}>
+        actions={<button onClick={() => setAdding(true)} className={btn.primary}><Plus className="size-4" />{tx("Add a rule", "أضيفوا قاعدة")}</button>} />
+      <Modal open={adding} onClose={() => setAdding(false)} title={tx("Add a rule", "أضيفوا قاعدة")} wide
+        footer={<><button onClick={() => setAdding(false)} className={btn.secondary}>{tx("Cancel", "إلغاء")}</button><button disabled={!f.note.trim() || !f.source.trim()} onClick={save} className={btn.primary}>{tx("Add the rule", "أضيفوا القاعدة")}</button></>}>
         <div className="grid gap-3 sm:grid-cols-2">
           {sel("ru-type", tx("Document", "المستند"), f.type, (v) => setF({ ...f, type: v as DocType }), DOC_TYPES.map((t) => ({ v: t, l: L(DOC[t].name) })))}
           {sel("ru-layer", tx("Applies to", "ينطبق على"), f.layer, (v) => setF({ ...f, layer: v as Layer }), (["baseline", "origin", "mode", "goods"] as Layer[]).map((x) => ({ v: x, l: L(LAYER[x]) })))}

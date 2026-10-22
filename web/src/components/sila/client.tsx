@@ -92,7 +92,7 @@ function FileRow({ me, s, onSubmit }: { me: Me; s: Shipment; onSubmit: (file: st
             const mine = owner === me.org.id;
             return (
               <div key={owner} className="contents">
-                <dt className={cx("pt-0.5 font-semibold", mine && groups.get(owner)!.some((it) => !notYet(st, s, it, now)) ? "text-warn" : "text-fg")}>{mine ? tx("From you", "منك") : <>{tx("From", "من")} {L(st.orgs[owner]?.short ?? { en: owner, ar: owner })}</>}</dt>
+                <dt className={cx("pt-0.5 font-semibold", mine && groups.get(owner)!.some((it) => !notYet(st, s, it, now)) ? "text-warn" : "text-fg")}>{mine ? tx("From you", "منكم") : <>{tx("From", "من")} {L(st.orgs[owner]?.short ?? { en: owner, ar: owner })}</>}</dt>
                 <dd className="min-w-0">
                   <ul className="space-y-1.5">
                     {groups.get(owner)!.map((it) => {

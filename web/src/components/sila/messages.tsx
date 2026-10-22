@@ -113,7 +113,7 @@ function LinkMenu({ files, file, setFile, types, setType, oneFile }: {
   return (
     <div ref={ref}>
       <button type="button" onClick={() => setOpen(!open)} className={cx("inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[12.5px] font-medium transition", open ? "bg-ice-100 text-fg" : "text-muted hover:bg-surface-2 hover:text-fg")}>
-        <Link2 className="size-4" />{oneFile ? tx("Link a document", "اربط مستنداً") : tx("Link a file", "اربط ملفاً")}
+        <Link2 className="size-4" />{oneFile ? tx("Link a document", "اربطوا مستنداً") : tx("Link a file", "اربطوا ملفاً")}
       </button>
       {open && (
         <div className="rise absolute bottom-full start-0 z-20 mb-2 max-h-80 w-[min(360px,100%)] overflow-y-auto rounded-xl border border-line bg-surface-solid p-1.5 shadow-2xl">
@@ -193,7 +193,7 @@ export function Thread({ me, other, shipment, files, types, className }: {
           <div className="flex h-full flex-col items-center justify-center px-6 py-10 text-center">
             {o && <Avatar id={o.id} name={o.short} className="size-12 text-[15px]" />}
             {shut ? <p className="mt-3 text-[14px] font-medium text-fg">{tx(`No messages with ${name(o?.short)} about this file`, `لا رسائل مع ${name(o?.short)} عن هذا الملف`)}</p> : <>
-            <p className="mt-3 text-[14px] font-medium text-fg">{tx(`Start a conversation with ${name(o?.short)}`, `ابدأ محادثة مع ${name(o?.short)}`)}</p>
+            <p className="mt-3 text-[14px] font-medium text-fg">{tx(`Start a conversation with ${name(o?.short)}`, `ابدأوا محادثة مع ${name(o?.short)}`)}</p>
             <p className="mt-1 max-w-xs text-[12.5px] text-muted">{tx("Documents go into the file, where they are signed and checked.", "تُرفق المستندات بالملف، حيث تُوقّع وتُفحص.")}</p></>}
           </div>
         )}
@@ -295,7 +295,7 @@ function FolderRow({ f, me, active, href }: { f: Folder; me: Me; active: boolean
   const { L, lang } = useT();
   const tx = useTx();
   const now = useNow();
-  const who = f.last ? (f.last.from === me.org.id ? tx("You", "أنت") : L(me.st.orgs[f.last.from]?.short ?? { en: "", ar: "" })) : "";
+  const who = f.last ? (f.last.from === me.org.id ? tx("You", "أنتم") : L(me.st.orgs[f.last.from]?.short ?? { en: "", ar: "" })) : "";
   const preview = f.last ? `${who}: ${L(f.last.text)}` : f.parties.map((o) => L(o.short)).join(tx(", ", "، "));
   return (
     <Link href={href} className={cx("flex items-start gap-3 rounded-xl px-2.5 py-2.5 transition", active ? "bg-ice-100" : "hover:bg-surface-2")}>
@@ -345,7 +345,7 @@ export function Inbox({ me, base, file, other }: { me: Me; base: string; file?: 
         <div className="p-3">
           <label className="relative block">
             <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-faint" />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={tx("Search", "بحث")} aria-label={tx("Search shipments and parties", "ابحث في الشحنات والأطراف")} style={{ outline: "none" }}
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={tx("Search", "بحث")} aria-label={tx("Search shipments and parties", "ابحثوا في الشحنات والأطراف")} style={{ outline: "none" }}
               className="w-full rounded-xl bg-surface-2 py-2 pe-3 ps-9 text-[13.5px] text-fg outline-none transition placeholder:text-faint focus:bg-surface-solid focus:ring-2 focus:ring-sea-400/30 max-sm:text-[16px]" />
           </label>
         </div>
@@ -363,7 +363,7 @@ export function Inbox({ me, base, file, other }: { me: Me; base: string; file?: 
                 <div className="truncate text-[14.5px] font-semibold text-fg">{sel.s ? <><span className="ltr font-mono text-[13.5px]">{sel.s.id}</span> · {L(sel.s.goods)}</> : tx("General", "عام")}</div>
                 {sel.s && <div className="truncate text-[12px] text-muted">{L(me.st.orgs[sel.s.exporter]?.short ?? { en: "", ar: "" })} → {L(me.st.orgs[sel.s.importer]?.short ?? { en: "", ar: "" })}</div>}
               </div>
-              {sel.s && <Link href={fileHref(me, sel.s.id)} className={cx(btn.ghost, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}>{tx("Open the shipment", "افتح الشحنة")}</Link>}
+              {sel.s && <Link href={fileHref(me, sel.s.id)} className={cx(btn.ghost, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}>{tx("Open the shipment", "افتحوا الشحنة")}</Link>}
             </div>
             {/* the parties in this folder, one conversation each */}
             <div className="scroll-row -mx-1 mt-2 flex gap-1.5 overflow-x-auto px-1" role="tablist" aria-label={tx("Parties", "الأطراف")}>
@@ -389,7 +389,7 @@ export function Inbox({ me, base, file, other }: { me: Me; base: string; file?: 
         </section>
       ) : (
         <div className="grid place-items-center max-lg:hidden">
-          <p className="text-[13px] text-muted">{tx("Choose a shipment", "اختر شحنة")}</p>
+          <p className="text-[13px] text-muted">{tx("Choose a shipment", "اختاروا شحنة")}</p>
         </div>
       )}
     </Card>

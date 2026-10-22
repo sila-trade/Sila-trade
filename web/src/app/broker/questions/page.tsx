@@ -41,11 +41,11 @@ export default function BrokerQuestions() {
                     <Badge tone={q.state === "open" ? "warn" : "ok"} className="ms-auto">{q.state === "open" ? tx("Open", "مفتوح") : tx("Answered", "تمت الإجابة")}</Badge>
                   </div>
                   <p className="mt-1.5 text-[13.5px]">{L(q.text)}</p>
-                  {owed && <p className="mt-1 text-[12px] text-muted">{item.owner === me.org.id ? tx("From you", "منك") : tx(`Waiting on ${L(st.orgs[item.owner]?.short ?? { en: "", ar: "" })}`, `بانتظار ${L(st.orgs[item.owner]?.short ?? { en: "", ar: "" })}`)}{item.dueAt && <> · {tx(`due ${fmtDate(item.dueAt, "en")}`, `الموعد ${fmtDate(item.dueAt, "ar")}`)}</>}</p>}
+                  {owed && <p className="mt-1 text-[12px] text-muted">{item.owner === me.org.id ? tx("From you", "منكم") : tx(`Waiting on ${L(st.orgs[item.owner]?.short ?? { en: "", ar: "" })}`, `بانتظار ${L(st.orgs[item.owner]?.short ?? { en: "", ar: "" })}`)}{item.dueAt && <> · {tx(`due ${fmtDate(item.dueAt, "en")}`, `الموعد ${fmtDate(item.dueAt, "ar")}`)}</>}</p>}
                   {q.answer && <p className="mt-2 rounded-xl bg-ok-soft px-3 py-2 text-[12.5px]"><span className="font-medium text-ok">{L(st.people[q.answer.by]?.name ?? { en: "", ar: "" })}:</span> {L(q.answer.text)}</p>}
                   {q.state === "open" && (
                     <div className="mt-2 flex gap-2">
-                      <input value={reply[q.id] ?? ""} onChange={(e) => setReply({ ...reply, [q.id]: e.target.value })} placeholder={owed ? tx("Reply", "ردّ") : tx("Answer in words", "أجب نصياً")} className={cx(field, "py-2")} />
+                      <input value={reply[q.id] ?? ""} onChange={(e) => setReply({ ...reply, [q.id]: e.target.value })} placeholder={owed ? tx("Reply", "ردّ") : tx("Answer in words", "أجيبوا نصياً")} className={cx(field, "py-2")} />
                       <button disabled={!reply[q.id]?.trim()} onClick={() => { const v = reply[q.id].trim(); replyQuestion(me.actor, s.id, q.id, { en: v, ar: v }); setReply({ ...reply, [q.id]: "" }); }} className={cx(owed ? btn.secondary : btn.primary, "py-2")}><MessageSquareReply className="size-4" />{owed ? tx("Reply", "ردّ") : tx("Answer", "إجابة")}</button>
                     </div>
                   )}

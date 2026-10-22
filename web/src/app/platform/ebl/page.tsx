@@ -26,8 +26,8 @@ export default function Ebl() {
           <Card icon={Ship} title={tx("Issued from the carrier's own system", "تصدر من نظام الناقل نفسه")}>{tx("A carrier can issue into Sila and receive the surrender over DCSA's APIs.", "يستطيع الناقل الإصدار في صلة واستلام البوليصة المُعادة عبر واجهات DCSA.")}</Card>
         </div>
       </Section>
-      <CtaBand title={tx("Issue your bills of lading in the file", "أصدر بوالص الشحن في الملف")} sub={tx("From the draft to the delivery order, in one shared file.", "من المسودة إلى إذن التسليم، في ملف مشترك واحد.")}
-        primary={{ href: "/contact/#logistics", label: tx("Talk to us", "تواصل معنا") }} />
+      <CtaBand title={tx("Issue your bills of lading in the file", "أصدروا بوالص الشحن في الملف")} sub={tx("From the draft to the delivery order, in one shared file.", "من المسودة إلى إذن التسليم، في ملف مشترك واحد.")}
+        primary={{ href: "/contact/#logistics", label: tx("Talk to us", "تواصلوا معنا") }} />
     </SitePage>
   );
 }

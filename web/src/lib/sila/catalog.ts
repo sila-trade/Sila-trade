@@ -203,17 +203,17 @@ export const LAYER: Record<Layer, Bi> = {
 
 /** How the importer pays, in plain words, and what it means for the original documents. */
 export const PAYMENTS: { k: Payment; name: Bi; hint: Bi }[] = [
-  { k: "advance", name: b("Advance payment", "الدفع المقدّم"), hint: b("You pay the supplier before the goods ship.", "تدفع للمورد قبل شحن البضاعة.") },
-  { k: "open", name: b("Open account", "الحساب المفتوح"), hint: b("You pay on agreed terms after the goods ship, such as 30 or 60 days.", "تدفع بشروط متفق عليها بعد الشحن، كأن تكون بعد 30 أو 60 يوماً.") },
+  { k: "advance", name: b("Advance payment", "الدفع المقدّم"), hint: b("You pay the supplier before the goods ship.", "تدفعون للمورد قبل شحن البضاعة.") },
+  { k: "open", name: b("Open account", "الحساب المفتوح"), hint: b("You pay on agreed terms after the goods ship, such as 30 or 60 days.", "تدفعون بشروط متفق عليها بعد الشحن، كأن تكون بعد 30 أو 60 يوماً.") },
   // (URC 522's name: against payment or against acceptance of a draft, chosen under it)
-  { k: "cad", name: b("Documentary collection", "التحصيل المستندي"), hint: b("You pay, or accept a draft, at your bank, which then hands you the shipping documents.", "تدفع لبنكك أو تقبل لديه كمبيالة، فيسلّمك مستندات الشحن.") },
-  { k: "lc", name: b("Letter of credit", "اعتماد مستندي"), hint: b("Your bank pays the supplier when its documents meet the credit's terms.", "يدفع بنكك للمورد عندما تطابق مستنداته شروط الاعتماد.") },
+  { k: "cad", name: b("Documentary collection", "التحصيل المستندي"), hint: b("You pay, or accept a draft, at your bank, which then hands you the shipping documents.", "تدفعون لبنككم أو تقبلون لديه كمبيالة، فيسلّمكم مستندات الشحن.") },
+  { k: "lc", name: b("Letter of credit", "اعتماد مستندي"), hint: b("Your bank pays the supplier when its documents meet the credit's terms.", "يدفع بنككم للمورد عندما تطابق مستنداته شروط الاعتماد.") },
 ];
 
 /** A documentary collection by its terms (URC 522): the documents against payment, or against acceptance of a draft. */
 export const COLLECTIONS: Record<"dp" | "da", { name: Bi; hint: Bi }> = {
-  dp: { name: b("Documents against payment (D/P)", "المستندات مقابل الدفع (D/P)"), hint: b("You pay your bank, which then hands you the shipping documents.", "تدفع لبنكك فيسلّمك مستندات الشحن.") },
-  da: { name: b("Documents against acceptance (D/A)", "المستندات مقابل القبول (D/A)"), hint: b("You accept a draft payable later at your bank, which then hands you the shipping documents.", "تقبل لدى بنكك كمبيالة تُدفع لاحقاً فيسلّمك مستندات الشحن.") },
+  dp: { name: b("Documents against payment (D/P)", "المستندات مقابل الدفع (D/P)"), hint: b("You pay your bank, which then hands you the shipping documents.", "تدفعون لبنككم فيسلّمكم مستندات الشحن.") },
+  da: { name: b("Documents against acceptance (D/A)", "المستندات مقابل القبول (D/A)"), hint: b("You accept a draft payable later at your bank, which then hands you the shipping documents.", "تقبلون لدى بنككم كمبيالة تُدفع لاحقاً فيسلّمكم مستندات الشحن.") },
 };
 /** How a file is paid, named as its terms are: a collection by its own, where the party sees them (a broker or the
  * carrier's side doesn't: the sale's terms with the banks are the sale's, so it reads the general name). */
@@ -322,7 +322,7 @@ export const RULES: Rule[] = [
   // traces the payment with; the seller ships once the money is in its account (an MT103 shows the transfer was sent,
   // not that it arrived)
   { id: "P-SETTLE", layer: "payment", type: "SETTLE", owner: "importer", due: "before_shipping", when: { payments: ["advance"] }, active: true, source: b("Under advance payment, the sale's terms: the buyer pays against the seller's proforma invoice before the goods ship", "في الدفع المقدّم، شروط البيع: يدفع المشتري بموجب الفاتورة المبدئية للبائع قبل شحن البضاعة"),
-    note: b("Your bank's copy of the SWIFT MT103 for the transfer: the seller traces the payment with it, and ships once the money is in its account", "نسخة بنكك من رسالة SWIFT MT103 للتحويل: يتتبّع بها البائع الدفعة، ويشحن بعد وصول المبلغ إلى حسابه") },
+    note: b("Your bank's copy of the SWIFT MT103 for the transfer: the seller traces the payment with it, and ships once the money is in its account", "نسخة بنككم من رسالة SWIFT MT103 للتحويل: يتتبّع بها البائع الدفعة، ويشحن بعد وصول المبلغ إلى حسابه") },
   { id: "P-LC", layer: "payment", type: "LC", owner: "importer", due: "before_shipping", when: { payments: ["lc"] }, active: true, source: b("ICC Uniform Customs and Practice for Documentary Credits (UCP 600)", "الأصول والأعراف الموحدة للاعتمادات المستندية (UCP 600) الصادرة عن غرفة التجارة الدولية"),
     note: b("The issued credit: its number, amount, latest shipment date, expiry and the documents it calls for", "الاعتماد الصادر: رقمه ومبلغه وآخر موعد للشحن وتاريخ انتهائه والمستندات التي يطلبها") },
   // a collection against acceptance: the seller's draft goes with the documents, and the importer accepts it at the

@@ -366,8 +366,8 @@ export const actTo = (name: Bi, reader?: "importer" | "seller"): Bi => {
     ? name.en.replace(/ (to|by) the importer\b/g, " $1 you")
     : name.en.replace(/ to the seller\b/g, " to you").replace(/the seller's instruction/g, "your instruction");
   const ar = reader === "importer"
-    ? name.ar.replace("لم يسدّد المستورد", "لم تسدّد").replace("لم يقبل المستورد", "لم تقبل").replace("إلى المستورد", "إليك").replace("للمستورد", "إليك")
-    : name.ar.replace("إلى البائع", "إليك").replace("بتعليمات البائع", "بتعليماتك");
+    ? name.ar.replace("لم يسدّد المستورد", "لم تسدّد").replace("لم يقبل المستورد", "لم تقبل").replace("إلى المستورد", "إليكم").replace("للمستورد", "إليكم")
+    : name.ar.replace("إلى البائع", "إليكم").replace("بتعليمات البائع", "بتعليماتكم");
   return { en, ar };
 };
 /** What a refusing bank does with the documents, as its notice states it (UCP 600 Art. 16 c iii). */
@@ -442,11 +442,11 @@ export const requestName = (s: Pick<Shipment, "payment" | "collection">): Bi => 
 /** What the bank's request asks, in one line: "USD 50,000". */
 export const adviceTotal = (a: Advice): string => money(a.currency, a.amount);
 /** The advice in one sentence, for the importer: what it asks, by when, and that it is paid through the bank itself (in
- * Arabic, to the person on screen in the singular, as the app speaks; to the company in the plural, as an e-mail does). */
-export function adviceLine(a: Advice, bank: Bi, letter = false): Bi {
+ * Arabic, in the plural of respect, as Sila addresses every reader). */
+export function adviceLine(a: Advice, bank: Bi): Bi {
   const by = a.payBy ? b(` by ${fmtDate(a.payBy, "en")}`, ` بحلول ${fmtDate(a.payBy, "ar")}`) : b("", "");
   return b(`Pay ${adviceTotal(a)}${by.en} through ${bank.en}, at the branch or in its online banking, as its request says.`,
-    `${letter ? "سدّدوا" : "سدّد"} ${adviceTotal(a)}${by.ar} عبر ${bank.ar}، في الفرع أو عبر خدماته المصرفية الإلكترونية، كما يذكر طلبه.`);
+    `سدّدوا ${adviceTotal(a)}${by.ar} عبر ${bank.ar}، في الفرع أو عبر خدماته المصرفية الإلكترونية، كما يذكر طلبه.`);
 }
 
 /** The document the amount asked comes from: the draft, else the invoice. */
@@ -606,7 +606,7 @@ export function setFooter(s: Pick<Shipment, "payment" | "billKind" | "originals"
   if (transport?.ebl) parts.push({ en: "The bill of lading here is a copy: title passes only by transfer of the electronic bill in Sila.", ar: "البوليصة هنا نسخة: تنتقل الملكية فقط بتحويل البوليصة الإلكترونية في صلة." });
   else if (transport && (transport.type === "SWB" || s.billKind === "swb")) parts.push({ en: "The sea waybill is not a document of title: the carrier delivers the goods to the consignee it names, without it being presented.", ar: "بوليصة الشحن البحرية غير القابلة للتداول ليست سند ملكية: يسلّم الناقل البضاعة إلى المرسل إليه المسمّى فيها دون تقديمها." });
   else if (transport && s.originals?.how === "telex") parts.push({ en: "The bill of lading was surrendered at origin (telex release): no originals follow.", ar: "سُلّمت البوليصة في بلد الشحن (إفراج برقي): لا أصول تتبعها." });
-  else if (transport) parts.push({ en: `The bill of lading here is a copy: present the originals on paper${s.originals?.issued ? ` (the full set of ${s.originals.issued})` : ""} where the ${lc ? "credit calls" : "collection calls"} for them.`, ar: `البوليصة هنا نسخة: قدّم الأصول الورقية${s.originals?.issued ? ` (المجموعة الكاملة: ${s.originals.issued})` : ""} حيث ${lc ? "يطلبها الاعتماد" : "يطلبها التحصيل"}.` });
+  else if (transport) parts.push({ en: `The bill of lading here is a copy: present the originals on paper${s.originals?.issued ? ` (the full set of ${s.originals.issued})` : ""} where the ${lc ? "credit calls" : "collection calls"} for them.`, ar: `البوليصة هنا نسخة: قدّموا الأصول الورقية${s.originals?.issued ? ` (المجموعة الكاملة: ${s.originals.issued})` : ""} حيث ${lc ? "يطلبها الاعتماد" : "يطلبها التحصيل"}.` });
   return { en: parts.map((p) => p.en).join(" "), ar: parts.map((p) => p.ar).join(" ") };
 }
 

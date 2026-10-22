@@ -115,7 +115,7 @@ export function SendElsewhere({ doc, ship, me }: { doc: Doc; ship: Shipment; me:
             )}
           <div className="flex flex-wrap gap-2">
             {problems?.length === 0 && (found
-              ? <button onClick={() => setSigning(true)} className={btn.primary}><Send className="size-4" />{tx(`Send to ${found}`, `أرسل إلى ${found}`)}</button>
+              ? <button onClick={() => setSigning(true)} className={btn.primary}><Send className="size-4" />{tx(`Send to ${found}`, `أرسلوا إلى ${found}`)}</button>
               : <button disabled={!code.trim() || busy} onClick={check} className={btn.primary}>{busy ? tx("Asking…", "جارٍ السؤال…") : tx("Check the party", "تحقق من الطرف")}</button>)}
             <button onClick={() => setOpen(false)} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>
           </div>
@@ -124,7 +124,7 @@ export function SendElsewhere({ doc, ship, me }: { doc: Doc; ship: Shipment; me:
       <SignDrawer open={signing} onClose={() => setSigning(false)} tone="company" act={{ name: "sendEblAway", subject: ship.id }}
         title={tx(`Send the eBL for ${ship.id} to ${found ?? ""} on ${platformName}`, `إرسال البوليصة الإلكترونية للملف ${ship.id} إلى ${found ?? ""} على ${platformName}`)}
         fields={[{ label: tx("eBL", "البوليصة"), value: doc.number, mono: true }, { label: tx("To", "إلى"), value: found ?? "" }, { label: tx("Platform", "المنصة"), value: `${platformName} (${platform})` }, { label: tx("Code", "الرمز"), value: code.trim(), mono: true }]}
-        confirmLabel={tx("Send the eBL", "أرسل البوليصة")}
+        confirmLabel={tx("Send the eBL", "أرسلوا البوليصة")}
         onSigned={() => { sendEblAway(me.actor, ship.id, doc.id, { name: found ?? "", platform, code: code.trim(), ...listOf(list, platform) }); setOpen(false); }} />
     </>
   );

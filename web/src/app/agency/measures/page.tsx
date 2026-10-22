@@ -40,7 +40,7 @@ export default function Measures() {
   };
   return (
     <>
-      <PageHeader title={tx("Precautionary measures", "الإجراءات الاحترازية")} actions={<button onClick={() => setAdding(true)} className={btn.primary}><Plus className="size-4" />{tx("Add a measure", "أضف إجراءً")}</button>} />
+      <PageHeader title={tx("Precautionary measures", "الإجراءات الاحترازية")} actions={<button onClick={() => setAdding(true)} className={btn.primary}><Plus className="size-4" />{tx("Add a measure", "أضيفوا إجراءً")}</button>} />
       <Card>
         <CardHeader title={tx("In force", "سارية")} count={active.length} />
         {active.length ? (
@@ -58,8 +58,8 @@ export default function Measures() {
           <ul className="divide-y divide-line">{lifted.map((m) => <MeasureRow key={m.id} m={m} st={me.st} />)}</ul>
         </Card>
       )}
-      <Modal open={adding} onClose={() => setAdding(false)} title={tx("Add a measure", "أضف إجراءً")}
-        footer={<><button onClick={() => setAdding(false)} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button><button disabled={!ready} onClick={save} className={btn.primary}>{tx("Add the measure", "أضف الإجراء")}</button></>}>
+      <Modal open={adding} onClose={() => setAdding(false)} title={tx("Add a measure", "أضيفوا إجراءً")}
+        footer={<><button onClick={() => setAdding(false)} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button><button disabled={!ready} onClick={save} className={btn.primary}>{tx("Add the measure", "أضيفوا الإجراء")}</button></>}>
         <div className="space-y-3 text-[12.5px]">
           <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_9rem]">
             <div><label htmlFor="m-product" className={label}>{tx("Product", "المنتج")}</label><input id="m-product" value={f.product} onChange={(e) => setF({ ...f, product: e.target.value })} className={field} placeholder={tx("e.g. Dried chillies and peppers", "مثال: الفلفل الحار والفلفل المجففان")} /></div>

@@ -28,7 +28,7 @@ export default function FaqPage() {
         })} />
       </Section>
 
-      <CtaBand title={tx("Didn't find your question?", "لم تجد سؤالك؟")} sub={tx("Ask us directly. We reply in Arabic or English.", "اسألنا مباشرة، ونرد بالعربية أو الإنجليزية.")} />
+      <CtaBand title={tx("Didn't find your question?", "لم تجد سؤالكم؟")} sub={tx("Ask us directly. We reply in Arabic or English.", "اسألنا مباشرة، ونرد بالعربية أو الإنجليزية.")} />
     </SitePage>
   );
 }

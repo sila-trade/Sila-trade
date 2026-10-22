@@ -80,7 +80,7 @@ export function AutofillForm({ a, type, value, onChange, s, st, parties, title, 
       <div className="mb-1 flex flex-wrap items-center gap-x-3 gap-y-2">
         <span className="text-[13px] font-semibold">{title ?? tx("The document's details, as it states them", "بيانات المستند كما يذكرها")}</span>
         {a.view && <button type="button" onClick={() => a.setShowDoc(!a.showDoc)} className="inline-flex items-center gap-1 text-[12px] font-medium text-sea-700 hover:underline">
-          <FileText className="size-3.5" />{a.showDoc ? tx("Hide the document", "أخفِ المستند") : tx("Show the document", "اعرض المستند")}</button>}
+          <FileText className="size-3.5" />{a.showDoc ? tx("Hide the document", "أخفوا المستند") : tx("Show the document", "اعرضوا المستند")}</button>}
         {a.fill !== "done" && <button type="button" onClick={() => a.run(value, named, onChange, s && TRANSPORT_ITEMS.includes(type) ? s.origin.from ?? s.origin.country : undefined, s?.checklist.find((i) => CARRIAGE.includes(i.type))?.type, s?.exporter)} disabled={a.fill === "reading"} className={cx(btn.secondary, "ms-auto")}>
           {a.fill === "reading" ? <LoaderCircle className="size-4 animate-spin" /> : <ScanText className="size-4" />}
           {a.fill === "reading" ? tx("Reading the document…", "جارٍ قراءة المستند…") : tx("Autofill from the document", "املأ من المستند")}</button>}
@@ -88,13 +88,13 @@ export function AutofillForm({ a, type, value, onChange, s, st, parties, title, 
       <p className="mb-3 text-[12px] text-muted">
         {a.fill === "done" ? (n
           ? tx(`Sila filled ${n} ${n === 1 ? "field" : "fields"} from the document. Check each one against it and edit any that differ.${m ? ` ${m} ${m === 1 ? "is" : "are"} marked where Sila isn't sure.` : ""}`,
-            `ملأت صلة ${n} من الحقول من المستند. راجع كل حقل مقابله وعدّل ما يختلف.${m ? ` ${m} منها مؤشَّرة حيث لا تتأكد صلة.` : ""}`)
+            `ملأت صلة ${n} من الحقول من المستند. راجعوا كل حقل مقابله وعدّلوا ما يختلف.${m ? ` ${m} منها مؤشَّرة حيث لا تتأكد صلة.` : ""}`)
           : a.stated || m
           ? tx(`What Sila read matches the form. Check each field against the document and edit any that differ.${m ? ` ${m} ${m === 1 ? "is" : "are"} marked where Sila isn't sure.` : ""}`,
-            `ما قرأته صلة يطابق النموذج. راجع كل حقل مقابل المستند وعدّل ما يختلف.${m ? ` ${m} منها مؤشَّرة حيث لا تتأكد صلة.` : ""}`)
-          : tx("Sila found nothing to fill on this document. Type its details.", "لم تجد صلة ما تملؤه من هذا المستند. اكتب بياناته."))
-          : a.fill === "unreadable" ? tx("Sila couldn't read this file. Type its details from it.", "تعذّر على صلة قراءة هذا الملف. اكتب بياناته منه.")
-          : a.fill === "off" ? tx("Sila doesn't read this kind of document. Type its details.", "لا تقرأ صلة هذا النوع من المستندات. اكتب بياناته.")
+            `ما قرأته صلة يطابق النموذج. راجعوا كل حقل مقابل المستند وعدّلوا ما يختلف.${m ? ` ${m} منها مؤشَّرة حيث لا تتأكد صلة.` : ""}`)
+          : tx("Sila found nothing to fill on this document. Type its details.", "لم تجد صلة ما تملؤه من هذا المستند. اكتبوا بياناته."))
+          : a.fill === "unreadable" ? tx("Sila couldn't read this file. Type its details from it.", "تعذّر على صلة قراءة هذا الملف. اكتبوا بياناته منه.")
+          : a.fill === "off" ? tx("Sila doesn't read this kind of document. Type its details.", "لا تقرأ صلة هذا النوع من المستندات. اكتبوا بياناته.")
           : a.view?.name}
       </p>
       <div className={cx(a.view && a.showDoc && "lg:grid lg:grid-cols-2 lg:gap-5")}>

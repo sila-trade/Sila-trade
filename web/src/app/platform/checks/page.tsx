@@ -24,7 +24,7 @@ export default function Checks() {
   return (
     <SitePage>
       <PageHero
-        title={tx("Fix document errors before they hold up a shipment", "صحّح أخطاء المستندات قبل أن تؤخّر الشحنة")}
+        title={tx("Fix document errors before they hold up a shipment", "صحّحوا أخطاء المستندات قبل أن تؤخّر الشحنة")}
         sub={tx("Each document is compared with the rest of the file as it arrives, and what doesn't match goes back to whoever issued it, while there is still time.",
           "يُقارن كل مستند ببقية الملف فور وصوله، ويُعاد ما لا يتطابق إلى من أصدره ما دام في الوقت متسع.")}
         visual={<ScreenMini scene="checks" />} />

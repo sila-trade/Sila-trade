@@ -37,8 +37,8 @@ export function TeamCard({ me }: { me: Me }) {
   };
 
   const sub = customs
-    ? me.admin ? tx(`The officers at ${post ? L(post.name) : "your post"}. Give or remove their access here; heads of post are appointed by the customs administration.`, `موظفو ${post ? L(post.name) : "مركزك"}. امنح صلاحياتهم أو ألغها من هنا؛ وتعيّن إدارة الجمارك رؤساء المراكز.`)
-      : tx("The officers at your post. The head of the post gives and removes access.", "موظفو مركزك. يمنح رئيس المركز الصلاحيات ويلغيها.")
+    ? me.admin ? tx(`The officers at ${post ? L(post.name) : "your post"}. Give or remove their access here; heads of post are appointed by the customs administration.`, `موظفو ${post ? L(post.name) : "مركزكم"}. امنحوا صلاحياتهم أو ألغوها من هنا؛ وتعيّن إدارة الجمارك رؤساء المراكز.`)
+      : tx("The officers at your post. The head of the post gives and removes access.", "موظفو مركزكم. يمنح رئيس المركز الصلاحيات ويلغيها.")
     : me.admin ? tx("Everyone works all of the company's files. Each person gets an e-mail to set their sign-in.", "يعمل الجميع على كل ملفات الشركة، ويصل كل شخص بريد لإعداد دخوله.")
       : tx("Everyone works all of the company's files. An admin adds and removes people.", "يعمل الجميع على كل ملفات الشركة، ويضيف المسؤول الأشخاص ويزيلهم.");
 
@@ -53,7 +53,7 @@ export function TeamCard({ me }: { me: Me }) {
     <Card>
       {confirming}
       <CardHeader title={customs ? tx("Officers", "الموظفون") : tx("Team", "الفريق")} count={people.length} sub={sub}
-        action={me.admin && !adding ? <button onClick={() => { setAdding(true); setSent(""); }} className={cx(btn.secondary, "shrink-0 whitespace-nowrap px-3 py-1.5")}><UserPlus className="size-4" />{customs ? tx("Add an officer", "أضف موظفاً") : tx("Add a person", "أضف شخصاً")}</button> : undefined} />
+        action={me.admin && !adding ? <button onClick={() => { setAdding(true); setSent(""); }} className={cx(btn.secondary, "shrink-0 whitespace-nowrap px-3 py-1.5")}><UserPlus className="size-4" />{customs ? tx("Add an officer", "أضيفوا موظفاً") : tx("Add a person", "أضيفوا شخصاً")}</button> : undefined} />
 
       {adding && (
         <div className="space-y-3 border-b border-line bg-ice-50/60 px-5 py-4">
@@ -70,7 +70,7 @@ export function TeamCard({ me }: { me: Me }) {
           )}
           {f.licensed && <div className="max-w-xs"><label className={label} htmlFor="tm-licence">{tx("Their customs broker licence number", "رقم رخصة التخليص الجمركي الخاصة به")}</label><input id="tm-licence" value={f.licence} onChange={(e) => setF({ ...f, licence: e.target.value })} className={cx(field, "ltr")} /></div>}
           <div className="flex flex-wrap gap-2">
-            <button disabled={!ok} onClick={add} className={btn.primary}>{tx("Send the invitation", "أرسل الدعوة")}</button>
+            <button disabled={!ok} onClick={add} className={btn.primary}>{tx("Send the invitation", "أرسلوا الدعوة")}</button>
             <button onClick={() => { setAdding(false); setF(blank); }} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>
           </div>
         </div>
@@ -88,7 +88,7 @@ export function TeamCard({ me }: { me: Me }) {
                 <span className="grid size-8 shrink-0 place-items-center rounded-full bg-navy-700 text-[12px] font-semibold text-white">{L(p.name).split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase()}</span>
                 <span className="min-w-0 flex-1 basis-48">
                   <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                    <span className="truncate text-[13.5px] font-semibold">{L(p.name)}{you && <span className="font-normal text-faint"> · {tx("you", "أنت")}</span>}</span>
+                    <span className="truncate text-[13.5px] font-semibold">{L(p.name)}{you && <span className="font-normal text-faint"> · {tx("you", "أنتم")}</span>}</span>
                     {p.invited && <Badge tone="neutral">{tx("Invited", "مدعو")}</Badge>}
                     {p.checking && <Badge tone="warn">{tx("Licence being checked", "الرخصة قيد التحقق")}</Badge>}
                   </span>
@@ -106,7 +106,7 @@ export function TeamCard({ me }: { me: Me }) {
               {licence?.id === p.id && !p.licence && (
                 <div className="mt-3 flex flex-wrap items-end gap-2 ps-11">
                   <div><label className={label} htmlFor="tm-promote">{tx("Their customs broker licence number", "رقم رخصة التخليص الجمركي الخاصة به")}</label><input id="tm-promote" value={licence.value} onChange={(e) => setLicence({ ...licence, value: e.target.value })} className={cx(field, "ltr w-48")} /></div>
-                  <button disabled={!licence.value.trim()} onClick={() => { setAccess(me.actor, p.id, { licence: licence.value }); setLicence(null); }} className={btn.primary}>{tx("Send for checking", "أرسلها للتحقق")}</button>
+                  <button disabled={!licence.value.trim()} onClick={() => { setAccess(me.actor, p.id, { licence: licence.value }); setLicence(null); }} className={btn.primary}>{tx("Send for checking", "أرسلوها للتحقق")}</button>
                   <button onClick={() => setLicence(null)} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>
                 </div>
               )}

@@ -41,8 +41,8 @@ function Inner() {
     } catch (err) { setProblem(problemText(err, tx)); setPending(false); }
   };
   return (
-    <AuthPage title={invite?.org ? tx(`Join ${L(invite.org)} on Sila`, `انضم إلى ${L(invite.org)} في صلة`) : tx("Your invitation", "دعوتك")}
-      sub={invite ? (invite.existing ? tx(`${invite.email} already has a Sila account: accept to add this company to it.`, `لدى ${invite.email} حساب في صلة: اقبل لإضافة هذه الجهة إليه.`) : tx(`Set a password for ${invite.email}.`, `عيّن كلمة مرور لـ${invite.email}.`)) : undefined}>
+    <AuthPage title={invite?.org ? tx(`Join ${L(invite.org)} on Sila`, `انضم إلى ${L(invite.org)} في صلة`) : tx("Your invitation", "دعوتكم")}
+      sub={invite ? (invite.existing ? tx(`${invite.email} already has a Sila account: accept to add this company to it.`, `لدى ${invite.email} حساب في صلة: اقبلوا لإضافة هذه الجهة إليه.`) : tx(`Set a password for ${invite.email}.`, `عيّنوا كلمة مرور لـ${invite.email}.`)) : undefined}>
       <Problem text={problem} />
       {invite && (
         <form onSubmit={submit} className="mt-4 space-y-4" noValidate>

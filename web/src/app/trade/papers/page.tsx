@@ -44,10 +44,10 @@ export default function Papers() {
     <>
       <PageHeader title={me.ws === "broker" ? tx("Office papers", "أوراق المكتب") : tx("Company papers", "أوراق الشركة")}
         sub={titles ? (why === "ebl" ? tx("Sila verifies your company from them: an eBL passes only between verified companies.", "توثّق صلة شركتكم منها: لا تنتقل البوليصة الإلكترونية إلا بين شركات موثّقة.")
-          : tx("Kept on your account, given when a file needs them.", "تُحفظ في حسابكم، وتُقدَّم حين يحتاجها ملف.")) : me.ws === "broker" ? tx("Given when you registered. Sila checks them to verify your office, and tells you before anything expires.", "قُدّمت عند تسجيلك. تتحقق منها صلة لتوثيق مكتبك، وتنبّهك قبل انتهاء أي منها.") : tx("Given when you registered. Every shipment, your broker and customs use them from here; you're told before anything expires.", "قُدّمت عند تسجيلك. تستخدمها كل شحنة ومخلّصك والجمارك من هنا، وتُنبَّه قبل انتهاء أي منها.")} />
+          : tx("Kept on your account, given when a file needs them.", "تُحفظ في حسابكم، وتُقدَّم حين يحتاجها ملف.")) : me.ws === "broker" ? tx("Given when you registered. Sila checks them to verify your office, and tells you before anything expires.", "قُدّمت عند تسجيلكم. تتحقق منها صلة لتوثيق مكتبكم، وتنبّهكم قبل انتهاء أي منها.") : tx("Given when you registered. Every shipment, your broker and customs use them from here; you're told before anything expires.", "قُدّمت عند تسجيلكم. تستخدمها كل شحنة ومخلّصكم والجمارك من هنا، وتُنبَّهون قبل انتهاء أي منها.")} />
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
         <Card>
-          <CardHeader title={tx("On your account", "في حسابك")} count={papers.length} />
+          <CardHeader title={tx("On your account", "في حسابكم")} count={papers.length} />
           {papers.length === 0 && !missing.length ? <Empty icon="archive" title={tx("No company papers", "لا أوراق للشركة")} /> : (
             <ul className="divide-y divide-line">
               {papers.map((p) => {
@@ -58,7 +58,7 @@ export default function Papers() {
                     <div className="min-w-0 flex-1 basis-56">
                       <div className="text-[14px] font-semibold">{L(DOC[p.type].name)}</div>
                       <div className="mt-0.5 text-[12px] text-muted">{p.issuedBy.en ? <>{L(p.issuedBy)} · </> : null}<span className="ltr">{p.number}</span></div>
-                      {fileless(p) && <div className="mt-0.5 text-[12px] text-warn">{tx("Upload the paper itself so Sila can verify it.", "ارفع الورقة نفسها لتتحقق منها صلة.")}</div>}
+                      {fileless(p) && <div className="mt-0.5 text-[12px] text-warn">{tx("Upload the paper itself so Sila can verify it.", "ارفعوا الورقة نفسها لتتحقق منها صلة.")}</div>}
                     </div>
                     {!fileless(p) && <Badge tone={tone}>{p.validUntil ? (left < 0 ? tx("Expired", "منتهية") : `${tx("Valid until", "سارية حتى")} ${fmtDate(p.validUntil, lang)}`) : tx("No expiry", "دون انتهاء")}</Badge>}
                     {p.validUntil && left < PERIODS.paperExpiryWarnDays * DAY && <span className="text-[12px] text-warn">{rel(p.validUntil, lang)}</span>}
@@ -66,7 +66,7 @@ export default function Papers() {
                       {!fileless(p) && <button onClick={() => setView(p.doc)} aria-label={tx("View", "عرض")} title={tx("View", "عرض")} className={cx(btn.ghost, "px-2.5 py-1.5")}><Eye className="size-4" /></button>}
                       {fileless(p)
                         ? <button onClick={() => setAdding(p.type)} className={cx(btn.primary, "px-3 py-1.5")}><FileUp className="size-4" />{tx("Upload", "رفع")}</button>
-                        : <button onClick={() => setAdding(p.type)} className={cx(btn.secondary, "px-3 py-1.5")}><RefreshCcw className="size-4" />{tx("Upload renewed", "ارفع النسخة المجدّدة")}</button>}
+                        : <button onClick={() => setAdding(p.type)} className={cx(btn.secondary, "px-3 py-1.5")}><RefreshCcw className="size-4" />{tx("Upload renewed", "ارفعوا النسخة المجدّدة")}</button>}
                     </div>
                   </li>
                 );
@@ -74,7 +74,7 @@ export default function Papers() {
               {missing.map((t) => (
                 <li key={t} className="flex flex-wrap items-center gap-4 px-5 py-4">
                   <div className="min-w-0 flex-1 basis-56"><div className="text-[14px] font-semibold">{L(DOC[t].name)}</div>{PAPER_BASIS[t] && <div className="mt-0.5 text-[12px] text-muted">{tx("Asked under", "مطلوبة بموجب")} <Cites cs={PAPER_BASIS[t]!} /></div>}</div>
-                  <button onClick={() => setAdding(t)} className={cx(btn.primary, "px-3 py-1.5")}><FileUp className="size-4" />{tx("Add", "أضف")}</button>
+                  <button onClick={() => setAdding(t)} className={cx(btn.primary, "px-3 py-1.5")}><FileUp className="size-4" />{tx("Add", "أضيفوا")}</button>
                 </li>
               ))}
             </ul>
@@ -89,18 +89,18 @@ export default function Papers() {
               const decided = me.st.verifications.find((v) => v.org === me.org.id && !v.person && v.state === "verified");
               // a bank is verified by Sila's team, which opened its account
               if (me.org.kind === "bank" && verified) return tx("Verified by Sila's team, which opened your bank's account.", "وثّقها فريق صلة عند فتح حساب بنككم.");
-              if (!isHome(me.org.country) && me.org.kind !== "bank") return verified ? tx("Your documents show as coming from a verified company.", "تظهر مستنداتك صادرة عن شركة موثّقة.") : tx("Sila's reviewer checks what you gave before verifying the company.", "يراجع مراجع صلة ما قدّمتموه قبل توثيق الشركة.");
+              if (!isHome(me.org.country) && me.org.kind !== "bank") return verified ? tx("Your documents show as coming from a verified company.", "تظهر مستنداتكم صادرة عن شركة موثّقة.") : tx("Sila's reviewer checks what you gave before verifying the company.", "يراجع مراجع صلة ما قدّمتموه قبل توثيق الشركة.");
               if (!verified) return tx("Sila's reviewer checks each paper with its issuer before verifying the company.", "يتحقق مراجع صلة من كل ورقة لدى الجهة المصدرة لها قبل توثيق الشركة.");
               return decided?.handChecked && Object.keys(decided.handChecked).length ? tx("Sila's reviewer checked each paper with its issuer.", "تحقّق مراجع صلة من كل ورقة لدى الجهة المصدرة لها.") : tx("Verified by Sila's reviewer from these papers.", "وثّقها مراجع صلة من هذه الأوراق.");
             })()}</p>
           </Card>}
           {mandates.length > 0 && (
             <Card>
-              <CardHeader title={tx("Your broker sees these", "يراها مخلّصك")} />
+              <CardHeader title={tx("Your broker sees these", "يراها مخلّصكم")} />
               <ul className="divide-y divide-line">{mandates.map((m) => <li key={m.id} className="px-5 py-3 text-[13px]"><OrgLine org={st.orgs[m.broker]} /><div className="text-[12px] text-muted">{tx(`since ${fmtDate(m.from, "en")}`, `منذ ${fmtDate(m.from, "ar")}`)}</div></li>)}</ul>
             </Card>
           )}
-          {me.ws === "trade" && used(me.org.id) > 0 && <p className="px-1 text-[12.5px] text-muted">{tx(`Your ${used(me.org.id)} shipment${used(me.org.id) === 1 ? "" : "s"} use them from here.`, `تستخدمها شحناتك (${used(me.org.id)}) من هنا.`)}</p>}
+          {me.ws === "trade" && used(me.org.id) > 0 && <p className="px-1 text-[12.5px] text-muted">{tx(`Your ${used(me.org.id)} shipment${used(me.org.id) === 1 ? "" : "s"} use them from here.`, `تستخدمها شحناتكم (${used(me.org.id)}) من هنا.`)}</p>}
         </div>
       </div>
       <DocModal docId={view} st={st} onClose={() => setView(null)} />

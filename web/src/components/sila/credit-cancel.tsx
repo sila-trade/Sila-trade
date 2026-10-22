@@ -61,7 +61,7 @@ export function CreditCancel({ s, me }: { s: Shipment; me: Me }) {
           ...(act?.kind !== "answer" && ref.trim() ? [{ label: tx("Your reference", "مرجعكم"), value: ref.trim(), mono: true }] : []),
           ...(act?.kind === "answer" && !act.accept && why.trim() ? [{ label: tx("Why", "السبب"), value: why.trim() }] : []),
         ]}
-        confirmLabel={tx("Sign and send", "وقّع وأرسل")}
+        confirmLabel={tx("Sign and send", "وقّعوا وأرسلوا")}
         onSigned={() => {
           if (act?.kind === "send") sendCreditCancel(me.actor, s.id, ref.trim());
           else if (act?.kind === "answer") answerCreditCancel(me.actor, s.id, act.accept, act.accept ? "" : why.trim());

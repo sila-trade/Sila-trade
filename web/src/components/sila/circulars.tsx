@@ -70,7 +70,7 @@ export function BanForm({ st, open, onClose, text, change }: { st: State; open: 
   );
   return (
     <Modal open={open} onClose={onClose} wide title={tx("Record the body's ban", "تسجيل حظر الجهة")}
-      footer={<><button onClick={onClose} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button><button disabled={!ok} onClick={save} className={btn.primary}>{tx("Record it", "سجّله")}</button></>}>
+      footer={<><button onClick={onClose} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button><button disabled={!ok} onClick={save} className={btn.primary}>{tx("Record it", "سجّلوه")}</button></>}>
       <div className="grid gap-3 sm:grid-cols-2">
         <div><label htmlFor="ban-body" className={label}>{tx("Issued by", "الجهة المصدرة")}</label>
           <select id="ban-body" value={f.body} onChange={(e) => setF({ ...f, body: e.target.value })} className={field}>{bodies.map((o) => <option key={o.id} value={o.id}>{L(o.name)}</option>)}</select></div>
@@ -85,8 +85,8 @@ export function BanForm({ st, open, onClose, text, change }: { st: State; open: 
       </div>
       <fieldset className="mt-3">
         <legend className={label}>{tx("Countries it names", "الدول المذكورة فيه")}</legend>
-        <select aria-label={tx("Add a country", "أضف دولة")} value="" onChange={(e) => e.target.value && setF({ ...f, countries: [...new Set([...f.countries, e.target.value])] })} className={field}>
-          <option value="">{tx("Add a country", "أضف دولة")}</option>
+        <select aria-label={tx("Add a country", "أضيفوا دولة")} value="" onChange={(e) => e.target.value && setF({ ...f, countries: [...new Set([...f.countries, e.target.value])] })} className={field}>
+          <option value="">{tx("Add a country", "أضيفوا دولة")}</option>
           {Object.entries(COUNTRY).sort((a, b) => L(a[1]).localeCompare(L(b[1]))).map(([cc, n]) => <option key={cc} value={cc}>{L(n)}</option>)}
         </select>
         <div className="mt-2 flex flex-wrap gap-1.5">
@@ -135,7 +135,7 @@ export function Circulars({ st }: { st: State }) {
         </ul>
       )}
       <Modal open={checking} onClose={close} wide title={tx("Check a circular", "افحص تعميماً")}
-        footer={<><button onClick={close} className={btn.ghost}>{tx("Close", "إغلاق")}</button><button disabled={!text.trim()} onClick={() => setRecording(true)} className={btn.primary}>{tx("Record a ban from it", "سجّل حظراً منه")}</button></>}>
+        footer={<><button onClick={close} className={btn.ghost}>{tx("Close", "إغلاق")}</button><button disabled={!text.trim()} onClick={() => setRecording(true)} className={btn.primary}>{tx("Record a ban from it", "سجّلوا حظراً منه")}</button></>}>
         <label htmlFor="circ-text" className={label}>{tx("The circular's text", "نص التعميم")}</label>
         <textarea id="circ-text" dir="auto" value={text} onChange={(e) => setText(e.target.value)} rows={6} className={field} />
         {text.trim() && <div className="mt-3"><ImpactOf st={st} text={text} /></div>}

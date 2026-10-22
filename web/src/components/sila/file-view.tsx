@@ -101,7 +101,7 @@ export function DocumentsCard({ s, me, onView, onSubmit }: { s: Shipment; me: Me
         action={canAdd ? <button onClick={() => setAdding(true)} className={cx(btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}><Plus className="size-4" />{tx("Add", "إضافة")}</button> : undefined} />
       <AddDocument s={s} me={me} open={adding} onClose={() => setAdding(false)} onSubmit={onSubmit} />
       {replacing && <AddDocument key={replacing.id} s={s} me={me} open replace={replacing} onClose={() => setReplacing(null)} />}
-      {!docs.length && <p className="px-5 py-3.5 text-[12.5px] text-muted">{tx("None yet. Add any other document the parties need, such as a contract or an inspection report.", "لا شيء بعد. أضف أي مستند آخر تحتاجه الأطراف، مثل عقد أو تقرير فحص.")}</p>}
+      {!docs.length && <p className="px-5 py-3.5 text-[12.5px] text-muted">{tx("None yet. Add any other document the parties need, such as a contract or an inspection report.", "لا شيء بعد. أضيفوا أي مستند آخر تحتاجه الأطراف، مثل عقد أو تقرير فحص.")}</p>}
       <ul className="divide-y divide-line">
         {docs.map((d) => (
           <li key={d.id} className="flex items-center">
@@ -183,22 +183,22 @@ export function CustomsSwitch({ s, me }: { s: Shipment; me: Me }) {
         <div className="font-medium text-fg">{tx("Customs sees this file before arrival", "تطّلع الجمارك على الملف قبل الوصول")}</div>
         <div className="text-muted">{s.customs.shared && !atCustoms(s)
           // (documents the importer sends itself reach them when it sends them, not as they come in)
-          ? s.autoRelease ? tx(`${who} see it from the supplier's invoice, with the documents they use. Turn off to stop.`, `${who} تطّلع عليه ابتداءً من فاتورة المورد، مع المستندات التي تستخدمها. أوقفه لإنهاء ذلك.`)
-          : tx(`${who} see it once you send them the documents they use. Turn off to stop.`, `${who} تطّلع عليه حين ترسلون إليها المستندات التي تستخدمها. أوقفه لإنهاء ذلك.`)
+          ? s.autoRelease ? tx(`${who} see it from the supplier's invoice, with the documents they use. Turn off to stop.`, `${who} تطّلع عليه ابتداءً من فاتورة المورد، مع المستندات التي تستخدمها. أوقفوه لإنهاء ذلك.`)
+          : tx(`${who} see it once you send them the documents they use. Turn off to stop.`, `${who} تطّلع عليه حين ترسلون إليها المستندات التي تستخدمها. أوقفوه لإنهاء ذلك.`)
           : s.customs.shared
-          ? tx(`${who} see it and the documents they use. Turn off to stop.`, `${who} تطّلع عليه وعلى المستندات التي تستخدمها. أوقفه لإنهاء ذلك.`)
-          : pending ? s.autoRelease ? tx(`Once the broker accepts, ${who} see it from the supplier's invoice, with the documents they use. Turn off to stop.`, `بعد قبول المخلّص، تطّلع ${who} عليه ابتداءً من فاتورة المورد، مع المستندات التي تستخدمها. أوقفه لإنهاء ذلك.`)
-          : tx(`Once the broker accepts, ${who} see it when you send them the documents they use. Turn off to stop.`, `بعد قبول المخلّص، تطّلع ${who} عليه حين ترسلون إليها المستندات التي تستخدمها. أوقفه لإنهاء ذلك.`)
-          : tx("Off: customs sees the goods from the carrier's manifest and your broker's declaration in MicroClear, not from this file.", "متوقف: ترى الجمارك البضاعة من بيان الحمولة لدى الناقل ومن بيان مخلّصك في مايكروكلير، لا من هذا الملف.")}</div>
+          ? tx(`${who} see it and the documents they use. Turn off to stop.`, `${who} تطّلع عليه وعلى المستندات التي تستخدمها. أوقفوه لإنهاء ذلك.`)
+          : pending ? s.autoRelease ? tx(`Once the broker accepts, ${who} see it from the supplier's invoice, with the documents they use. Turn off to stop.`, `بعد قبول المخلّص، تطّلع ${who} عليه ابتداءً من فاتورة المورد، مع المستندات التي تستخدمها. أوقفوه لإنهاء ذلك.`)
+          : tx(`Once the broker accepts, ${who} see it when you send them the documents they use. Turn off to stop.`, `بعد قبول المخلّص، تطّلع ${who} عليه حين ترسلون إليها المستندات التي تستخدمها. أوقفوه لإنهاء ذلك.`)
+          : tx("Off: customs sees the goods from the carrier's manifest and your broker's declaration in MicroClear, not from this file.", "متوقف: ترى الجمارك البضاعة من بيان الحمولة لدى الناقل ومن بيان مخلّصكم في مايكروكلير، لا من هذا الملف.")}</div>
       </div>
       <Switch checked={s.customs.shared || pending} onChange={(on) => (on ? turnOn() : setAsking(true))} label={tx("Customs sees this file before arrival", "تطّلع الجمارك على الملف قبل الوصول")} />
       <Modal open={asking} onClose={() => setAsking(false)} title={tx("Stop customs seeing this file?", "إيقاف اطّلاع الجمارك على الملف؟")}
         footer={<>
-          <button onClick={() => setAsking(false)} className={btn.ghost}>{tx("Keep it on", "أبقِه مفعّلاً")}</button>
-          <button onClick={() => { setShared(me.actor, s.id, false); setAsking(false); }} className={btn.danger}>{tx("Stop", "أوقف")}</button>
+          <button onClick={() => setAsking(false)} className={btn.ghost}>{tx("Keep it on", "أبقوه مفعّلاً")}</button>
+          <button onClick={() => { setShared(me.actor, s.id, false); setAsking(false); }} className={btn.danger}>{tx("Stop", "أوقفوا")}</button>
         </>}>
-        <p className="text-[13px] text-muted">{pending || !atCustoms(s) ? tx(`${who} won't see the file, and can't review it before the goods arrive. You can turn it back on at any time.`, `لن تطّلع ${who} على الملف، ولن تراجعه قبل وصول البضاعة. يمكنك إعادة تشغيله في أي وقت.`)
-          : tx(`${who} stop seeing the file and its documents now, and can't review it before the goods arrive. You can turn it back on at any time.`, `يتوقف اطّلاع ${who} على الملف ومستنداته الآن، ولن تراجعه قبل وصول البضاعة. يمكنك إعادة تشغيله في أي وقت.`)}</p>
+        <p className="text-[13px] text-muted">{pending || !atCustoms(s) ? tx(`${who} won't see the file, and can't review it before the goods arrive. You can turn it back on at any time.`, `لن تطّلع ${who} على الملف، ولن تراجعه قبل وصول البضاعة. يمكنكم إعادة تشغيله في أي وقت.`)
+          : tx(`${who} stop seeing the file and its documents now, and can't review it before the goods arrive. You can turn it back on at any time.`, `يتوقف اطّلاع ${who} على الملف ومستنداته الآن، ولن تراجعه قبل وصول البضاعة. يمكنكم إعادة تشغيله في أي وقت.`)}</p>
       </Modal>
     </div>
   );
@@ -269,7 +269,7 @@ export function PartiesCard({ s, me }: { s: Shipment; me: Me }) {
             <li key={o} className="space-y-1 px-5 py-3">
               <div className="flex items-center justify-between gap-2">
                 <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
-                  {o === me.org.id ? <span className="font-medium">{tx("You", "أنت")}</span> : o === CUSTOMS || !org ? <span className="font-medium">{L(partyLabel(st, s, o))}</span> : <OrgLine org={org} className="font-medium" />}
+                  {o === me.org.id ? <span className="font-medium">{tx("You", "أنتم")}</span> : o === CUSTOMS || !org ? <span className="font-medium">{L(partyLabel(st, s, o))}</span> : <OrgLine org={org} className="font-medium" />}
                   {role(o) && <span className="text-muted">{role(o)}</span>}
                 </span>
                 {link ? (r!.opened ? <span className="shrink-0 text-ok">{tx(`Opened ${rel(r!.opened, "en")}`, `فُتح ${rel(r!.opened, "ar")}`)}</span> : <span className="shrink-0 text-muted">{tx("Not opened yet", "لم يُفتح بعد")}</span>)
@@ -284,7 +284,7 @@ export function PartiesCard({ s, me }: { s: Shipment; me: Me }) {
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-faint">
                     {/* only what Sila itself sent: an e-mail from the importer's own mailbox, Sila can't see */}
                     <span>{r!.sent ? tx(`E-mailed by Sila ${rel(r!.sent, "en")}`, `أرسلته صلة بالبريد ${rel(r!.sent, "ar")}`) : tx("Not e-mailed by Sila", "لم ترسله صلة بالبريد")}</span>
-                    <Link href={`/request/?t=${r!.token}`} className="inline-flex items-center gap-1 font-medium text-accent-text">{tx(`See what ${L(org?.short ?? { en: "", ar: "" })} sees`, `اعرض ما يراه ${L(org?.short ?? { en: "", ar: "" })}`)}<ArrowUpRight className="size-3.5 rtl:-scale-x-100" /></Link>
+                    <Link href={`/request/?t=${r!.token}`} className="inline-flex items-center gap-1 font-medium text-accent-text">{tx(`See what ${L(org?.short ?? { en: "", ar: "" })} sees`, `اعرضوا ما يراه ${L(org?.short ?? { en: "", ar: "" })}`)}<ArrowUpRight className="size-3.5 rtl:-scale-x-100" /></Link>
                   </div>
                   {/* the same link, sent however the party already talks */}
                   {(() => {
@@ -296,7 +296,7 @@ export function PartiesCard({ s, me }: { s: Shipment; me: Me }) {
               )}
               {keys.length > 0 && (today(r!.reminded)
                 ? <div className="text-faint">{tx("Reminded today", "ذُكّر اليوم")}</div>
-                : <button onClick={() => requestItems(me.actor, s.id, o, keys)} className={cx(btn.secondary, "mt-1 px-2.5 py-1 text-[12.5px]")}><BellRing className="size-3.5" />{tx("Send a reminder", "أرسل تذكيراً")}</button>)}
+                : <button onClick={() => requestItems(me.actor, s.id, o, keys)} className={cx(btn.secondary, "mt-1 px-2.5 py-1 text-[12.5px]")}><BellRing className="size-3.5" />{tx("Send a reminder", "أرسلوا تذكيراً")}</button>)}
             </li>
           );
         })}
@@ -307,7 +307,7 @@ export function PartiesCard({ s, me }: { s: Shipment; me: Me }) {
             <div className="font-medium text-fg">{tx("Send documents automatically", "إرسال المستندات تلقائياً")}</div>
             <div className="text-muted">{auto
               ? tx("Each document goes to the parties that use it as soon as it comes in.", "يذهب كل مستند إلى الأطراف التي تستخدمه فور وصوله.")
-              : tx("Documents wait for you to send them on.", "تنتظر المستندات حتى ترسلها أنت.")}</div>
+              : tx("Documents wait for you to send them on.", "تنتظر المستندات حتى ترسلوها أنتم.")}</div>
           </div>
           <Switch checked={auto} onChange={(on) => setDistribution(me.actor, s.id, on)} label={tx("Send documents automatically", "إرسال المستندات تلقائياً")} />
         </div>
@@ -433,7 +433,7 @@ function Facts({ s, me }: { s: Shipment; me: Me }) {
           && me.st.mandates.some((m) => m.importer === s.importer && m.broker !== s.broker && m.state === "active" && me.st.orgs[m.broker] && !me.st.orgs[m.broker].suspended) && (
           <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-1 border-t border-line px-5 py-2.5">
             {moving && <span className="me-auto text-[12.5px] text-muted">{tx(`${awaited!.short.en}, asked: the file goes to it once it accepts`, `${awaited!.short.ar}، طُلب: يصله الملف عند قبوله`)}</span>}
-            <button onClick={() => setFix("broker")} className={cx(btn.ghost, "px-2 py-1 text-[12.5px]")}>{tx("Change the broker", "غيّر المخلّص")}</button>
+            <button onClick={() => setFix("broker")} className={cx(btn.ghost, "px-2 py-1 text-[12.5px]")}>{tx("Change the broker", "غيّروا المخلّص")}</button>
           </div>
         )}
         {!s.broker && me.org.id === s.importer && canAmend && (
@@ -442,26 +442,26 @@ function Facts({ s, me }: { s: Shipment; me: Me }) {
               ? askedNow
                 ? tx(`${awaited.short.en}, asked: the file goes to it once it accepts`, `${awaited.short.ar}، طُلب: يصله الملف عند قبوله`)
                 : awaited.member
-                  ? tx(`${awaited.short.en}, registered: sign its appointment`, `${awaited.short.ar}، سجّل: وقّع تفويضه`)
+                  ? tx(`${awaited.short.en}, registered: sign its appointment`, `${awaited.short.ar}، سجّل: وقّعوا تفويضه`)
                   : tx(`${awaited.short.en}, invited: waiting for them to register`, `${awaited.short.ar}، مدعو: بانتظار تسجيله`)
               : tx("Not chosen yet", "لم يُختر بعد")}</span>
               {awaited && !awaited.member && !askedNow && <InvitationShare st={me.st} from={me.org.id} org={awaited.id} className="mt-1.5 flex" />}</span>
-            <button onClick={() => setFix("broker")} className={cx(askedNow ? btn.secondary : btn.primary, "px-3 py-1.5 text-[12.5px]")}>{askedNow ? tx("Change the broker", "غيّر المخلّص") : awaited?.member ? tx("Confirm the broker", "أكّد المخلّص") : tx("Choose the broker", "اختر المخلّص")}</button>
+            <button onClick={() => setFix("broker")} className={cx(askedNow ? btn.secondary : btn.primary, "px-3 py-1.5 text-[12.5px]")}>{askedNow ? tx("Change the broker", "غيّروا المخلّص") : awaited?.member ? tx("Confirm the broker", "أكّدوا المخلّص") : tx("Choose the broker", "اختاروا المخلّص")}</button>
           </div>
         )}
       </Card>
       <Card id="dates">
         <CardHeader title={tx("Key facts", "أهم المعلومات")}
-          action={canDate && <button onClick={() => setDates(true)} className={cx(btn.ghost, "-my-1 px-2 py-1 text-[12.5px]")}><CalendarClock className="size-4" />{s.etd || s.eta ? tx("Change dates", "غيّر المواعيد") : tx("Add dates", "أضف المواعيد")}</button>} />
+          action={canDate && <button onClick={() => setDates(true)} className={cx(btn.ghost, "-my-1 px-2 py-1 text-[12.5px]")}><CalendarClock className="size-4" />{s.etd || s.eta ? tx("Change dates", "غيّروا المواعيد") : tx("Add dates", "أضيفوا المواعيد")}</button>} />
         <dl className="divide-y divide-line text-[12.5px]">
           {rows.map(([k, v], i) => <div key={i} className="flex justify-between gap-4 px-5 py-2.5"><dt className="inline-flex shrink-0 items-center text-muted">{k}</dt><dd className="min-w-0 text-end">{v}</dd></div>)}
         </dl>
         {(canAmend || canDelete) && (
           <div className="flex flex-wrap gap-x-4 gap-y-1 border-t border-line px-5 py-3 text-[12.5px]">
-            {canAmend && <button onClick={() => setFix("details")} className="inline-flex items-center gap-1.5 font-medium text-fg hover:text-accent-text"><PencilLine className="size-3.5" />{tx("Correct the details", "صحّح التفاصيل")}</button>}
+            {canAmend && <button onClick={() => setFix("details")} className="inline-flex items-center gap-1.5 font-medium text-fg hover:text-accent-text"><PencilLine className="size-3.5" />{tx("Correct the details", "صحّحوا التفاصيل")}</button>}
             {/* (asked of the credit's bank, the cancellation is its to record: the file closes then) */}
-            {canAmend && !(s.creditCancel && !s.creditCancel.outcome) && <button onClick={() => setFix("cancel")} className="inline-flex items-center gap-1.5 font-medium text-muted hover:text-bad"><XCircle className="size-3.5" />{tx("Cancel the file", "ألغِ الملف")}</button>}
-            {canDelete && <button onClick={() => setFix("delete")} className="inline-flex items-center gap-1.5 font-medium text-muted hover:text-bad"><Trash2 className="size-3.5" />{tx("Delete the file", "احذف الملف")}</button>}
+            {canAmend && !(s.creditCancel && !s.creditCancel.outcome) && <button onClick={() => setFix("cancel")} className="inline-flex items-center gap-1.5 font-medium text-muted hover:text-bad"><XCircle className="size-3.5" />{tx("Cancel the file", "ألغوا الملف")}</button>}
+            {canDelete && <button onClick={() => setFix("delete")} className="inline-flex items-center gap-1.5 font-medium text-muted hover:text-bad"><Trash2 className="size-3.5" />{tx("Delete the file", "احذفوا الملف")}</button>}
           </div>
         )}
       </Card>
@@ -484,10 +484,10 @@ function DatesModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => vo
   const ok = !!etd && !!eta && eta >= etd;
   const shipped = s.checklist.some((i) => TRANSPORT_ITEMS.includes(i.type) && !!i.doc);
   return (
-    <Modal open onClose={onClose} title={tx("Change dates", "غيّر المواعيد")}
+    <Modal open onClose={onClose} title={tx("Change dates", "غيّروا المواعيد")}
       footer={<>
         <button onClick={onClose} className={btn.secondary}>{tx("Cancel", "إلغاء")}</button>
-        <button disabled={!ok} onClick={() => { updateDates(me.actor, s.id, shift(s.etd, etd), shift(s.eta, eta)); onClose(); }} className={btn.primary}>{tx("Save the new dates", "احفظ المواعيد الجديدة")}</button>
+        <button disabled={!ok} onClick={() => { updateDates(me.actor, s.id, shift(s.etd, etd), shift(s.eta, eta)); onClose(); }} className={btn.primary}>{tx("Save the new dates", "احفظوا المواعيد الجديدة")}</button>
       </>}>
       <div className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-2">
@@ -551,8 +551,8 @@ function BrokerModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => v
     // one on Sila already: its appointment, waiting for the importer's signature, is the next step here
     else void inviteBroker(me.actor, invite.name, invite.email, s.id).then((org) => { if (!org) return; if (st.orgs[org]?.member) setPick({ how: "sign", id: org }); else { setInvited(invite.name.trim()); setInvitedOrg(org); } });
   };
-  const action = !pick ? "" : pick.how === "give" || pick.how === "sign" ? tx("Sign the appointment", "وقّع التفويض")
-    : pick.how === "wait" ? tx("This shipment waits for them", "تنتظرهم هذه الشحنة") : tx("Add the broker", "أضف المخلّص");
+  const action = !pick ? "" : pick.how === "give" || pick.how === "sign" ? tx("Sign the appointment", "وقّعوا التفويض")
+    : pick.how === "wait" ? tx("This shipment waits for them", "تنتظرهم هذه الشحنة") : tx("Add the broker", "أضيفوا المخلّص");
   const ready = !!pick && !invited_ && !waitingNow && (pick.how !== "invite" || (!!invite.name.trim() && invite.email.includes("@")));
   return (
     <Modal open onClose={onClose} title={changing ? tx(`Change the broker for shipment ${s.id}`, `تغيير المخلّص للشحنة ${s.id}`) : tx(`Broker for shipment ${s.id}`, `المخلّص للشحنة ${s.id}`)}
@@ -562,32 +562,32 @@ function BrokerModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => v
       </>}>
       {invited_ ? (
         <div className="space-y-3">
-          <p className="text-[13.5px] text-muted">{tx(`Sila e-mailed ${invited_} an invitation, and this shipment waits for them. To reach them faster, send them the link yourself:`, `أرسلت صلة دعوة إلى ${invited_} بالبريد، وتنتظرهم هذه الشحنة. لتصلهم أسرع، أرسل لهم الرابط بنفسك:`)}</p>
+          <p className="text-[13.5px] text-muted">{tx(`Sila e-mailed ${invited_} an invitation, and this shipment waits for them. To reach them faster, send them the link yourself:`, `أرسلت صلة دعوة إلى ${invited_} بالبريد، وتنتظرهم هذه الشحنة. لتصلهم أسرع، أرسلوا لهم الرابط بأنفسكم:`)}</p>
           <InvitationLink st={st} from={me.org.id} org={invitedOrg} />
         </div>
       ) : (
       <div className="space-y-2">
         <p className="mb-3 text-[12.5px] text-muted">{L(s.goods)} {tx("from", "من")} {L(st.orgs[s.exporter]?.short ?? { en: "", ar: "" })}</p>
         {[
-          ...appointed.map((id) => ({ p: { how: "give" as const, id }, note: tx("Your broker: sign its appointment for this shipment; it goes to it once it accepts", "مخلّصك: وقّع تفويضه لهذه الشحنة، وتُسلَّم إليه عند قبوله") })),
+          ...appointed.map((id) => ({ p: { how: "give" as const, id }, note: tx("Your broker: sign its appointment for this shipment; it goes to it once it accepts", "مخلّصكم: وقّعوا تفويضه لهذه الشحنة، وتُسلَّم إليه عند قبوله") })),
           ...asked.map((id) => ({ p: { how: "wait" as const, id }, note: id === s.awaitingBroker
             ? tx("Asked: this shipment goes to it once it accepts", "طُلب: تُسلَّم إليه هذه الشحنة عند قبوله")
             : tx("Asked: this shipment can wait for their answer too", "طُلب: يمكن أن تنتظر هذه الشحنة ردّه أيضاً") })),
           ...toSign.map((id) => ({ p: { how: "sign" as const, id }, note: mine.some((m) => m.broker === id && m.state === "pending" && m.invitedBy === id)
-            ? tx("It invited you: sign its appointment; this shipment goes to it once it accepts", "دعاك: وقّع تفويضه، وتُسلَّم إليه هذه الشحنة عند قبوله")
+            ? tx("It invited you: sign its appointment; this shipment goes to it once it accepts", "دعاكم: وقّعوا تفويضه، وتُسلَّم إليه هذه الشحنة عند قبوله")
             : mine.some((m) => m.broker === id && m.state === "pending")
-            ? tx("Registered on Sila: sign its appointment; this shipment goes to it once it accepts", "سجّل في صلة: وقّع تفويضه، وتُسلَّم إليه هذه الشحنة عند قبوله")
-            : tx("Your broker before: sign a new appointment; this shipment goes to it once it accepts", "مخلّصك سابقاً: وقّع تفويضاً جديداً، وتُسلَّم إليه هذه الشحنة عند قبوله") })),
+            ? tx("Registered on Sila: sign its appointment; this shipment goes to it once it accepts", "سجّل في صلة: وقّعوا تفويضه، وتُسلَّم إليه هذه الشحنة عند قبوله")
+            : tx("Your broker before: sign a new appointment; this shipment goes to it once it accepts", "مخلّصكم سابقاً: وقّعوا تفويضاً جديداً، وتُسلَّم إليه هذه الشحنة عند قبوله") })),
           ...invited.map((id) => ({ p: { how: "wait" as const, id }, note: id === s.awaitingBroker
-            ? tx("Invited, not on Sila yet: this shipment waits for them until they register and you sign", "مدعو ولم يسجّل بعد: تنتظره هذه الشحنة حتى يسجّل وتوقّع")
+            ? tx("Invited, not on Sila yet: this shipment waits for them until they register and you sign", "مدعو ولم يسجّل بعد: تنتظره هذه الشحنة حتى يسجّل وتوقّعوا")
             : tx("Invited, not on Sila yet: this shipment can wait for them", "مدعو ولم يسجّل بعد: يمكن أن تنتظره هذه الشحنة") })),
         // the one this shipment waits for, first
         ].sort((a, b) => Number(b.p.id === s.awaitingBroker) - Number(a.p.id === s.awaitingBroker)).map(({ p, note }) => card(p, note))}
         {!changing && (
         <div className={choice(on({ how: "invite" }))}>
           <button onClick={() => setPick({ how: "invite" })} className="w-full text-start">
-            <span className="block font-medium text-fg">{known.size ? tx("Add another broker", "أضف مخلّصاً آخر") : tx("Add my broker", "أضف مخلّصي")}</span>
-            <span className="mt-0.5 block text-[12px] text-muted">{tx("By its e-mail: on Sila, you sign its appointment; not on Sila yet, Sila invites it and this shipment waits for it", "ببريدهم: إن كان مسجّلاً في صلة توقّع تفويضه، وإن لم يكن تدعوه صلة وتنتظره هذه الشحنة")}</span>
+            <span className="block font-medium text-fg">{known.size ? tx("Add another broker", "أضيفوا مخلّصاً آخر") : tx("Add my broker", "أضيفوا مخلّصكم")}</span>
+            <span className="mt-0.5 block text-[12px] text-muted">{tx("By its e-mail: on Sila, you sign its appointment; not on Sila yet, Sila invites it and this shipment waits for it", "ببريدهم: إن كان مسجّلاً في صلة توقّعون تفويضه، وإن لم يكن تدعوه صلة وتنتظره هذه الشحنة")}</span>
           </button>
           {on({ how: "invite" }) && (
             <div className="mt-2 grid w-full gap-2 sm:grid-cols-2">
@@ -598,7 +598,7 @@ function BrokerModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => v
         </div>
         )}
         {(pick?.how === "sign" || pick?.how === "give") && !s.customs.shared && (
-          <label className="flex items-center gap-2 pt-2 text-[12.5px] text-muted"><input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} className="size-4 accent-[#0e2a4f]" />{tx("Send my files to customs before arrival", "أرسل ملفاتي إلى الجمارك قبل الوصول")}</label>
+          <label className="flex items-center gap-2 pt-2 text-[12.5px] text-muted"><input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} className="size-4 accent-[#0e2a4f]" />{tx("Send my files to customs before arrival", "إرسال ملفاتي إلى الجمارك قبل الوصول")}</label>
         )}
       </div>
       )}
@@ -619,7 +619,7 @@ function LineCode({ desc, code, onChange }: { desc: string; code: string; onChan
     <div className="rounded-xl border border-line bg-white px-4 py-2.5 text-[13px]">
       <div className="flex items-start gap-3">
         <span className="min-w-0 flex-1"><span className="font-medium">{desc}</span> <span className="ltr font-mono text-[12.5px] text-muted">{dotted(code)}</span></span>
-        <button type="button" onClick={() => setOpen(!open)} className="text-[12.5px] font-medium text-accent-text hover:underline">{open ? tx("Done", "تم") : tx("Change", "غيّر")}</button>
+        <button type="button" onClick={() => setOpen(!open)} className="text-[12.5px] font-medium text-accent-text hover:underline">{open ? tx("Done", "تم") : tx("Change", "غيّروا")}</button>
       </div>
       {open && <div className="mt-2"><GoodsPicker codes={[code]} onChange={(codes) => { const next = codes.find((x) => x !== code); if (next) { onChange(next); setOpen(false); } }} label={tx("Its line in Kuwait's tariff", "بنده في التعرفة الكويتية")} /></div>}
     </div>
@@ -637,7 +637,7 @@ function NewCompany({ id, k, what, fresh, setFresh, home }: { id: string; k: "su
     <div className="grid gap-2 sm:col-span-2 sm:grid-cols-3">
       <div><label className={label} htmlFor={`${id}-name`}>{what}</label><input id={`${id}-name`} autoComplete="off" value={v.name} onChange={(e) => set({ name: e.target.value })} className={field} /></div>
       <div><label className={label} htmlFor={`${id}-email`}>{tx("Their e-mail", "بريدهم")}</label><input id={`${id}-email`} type="email" autoComplete="off" value={v.email} onChange={(e) => set({ email: e.target.value })} className={cx(field, "ltr")} /></div>
-      <div><label className={label} htmlFor={`${id}-country`}>{tx("Country", "الدولة")}</label><select id={`${id}-country`} value={v.country} onChange={(e) => set({ country: e.target.value })} className={field}><option value="" disabled>{tx("Choose", "اختر")}</option>{countriesBy(L, home ? [] : [HOME.country]).map(([c, n]) => <option key={c} value={c}>{L(n)}</option>)}</select></div>
+      <div><label className={label} htmlFor={`${id}-country`}>{tx("Country", "الدولة")}</label><select id={`${id}-country`} value={v.country} onChange={(e) => set({ country: e.target.value })} className={field}><option value="" disabled>{tx("Choose", "اختاروا")}</option>{countriesBy(L, home ? [] : [HOME.country]).map(([c, n]) => <option key={c} value={c}>{L(n)}</option>)}</select></div>
     </div>
   );
 }
@@ -693,15 +693,15 @@ function DetailsModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => 
       {fixed && <p className="mt-1 text-[12px] text-faint">{fixed}</p>}</div>
   );
   return (
-    <Modal open onClose={onClose} title={tx("Correct the details", "صحّح التفاصيل")}
-      footer={<><button onClick={onClose} className={btn.secondary}>{tx("Cancel", "إلغاء")}</button><button disabled={!goodsOk || !partyOk(agent) || !newOk} onClick={save} className={btn.primary}>{tx("Save the corrections", "احفظ التصحيحات")}</button></>}>
+    <Modal open onClose={onClose} title={tx("Correct the details", "صحّحوا التفاصيل")}
+      footer={<><button onClick={onClose} className={btn.secondary}>{tx("Cancel", "إلغاء")}</button><button disabled={!goodsOk || !partyOk(agent) || !newOk} onClick={save} className={btn.primary}>{tx("Save the corrections", "احفظوا التصحيحات")}</button></>}>
       <div className="space-y-4">
         {fromInvoice
           ? <div className="space-y-2">
               <p className="text-[13px] text-muted">{tx("The goods as the supplier's invoice lists them, each under its line of Kuwait's tariff.", "البضاعة كما تذكرها فاتورة المورد، كلٌّ تحت بنده في التعرفة الكويتية.")}</p>
               {s.lines.map((l, i) => <LineCode key={i} desc={L(l.desc)} code={f.codes[i]} onChange={(code) => setF({ ...f, codes: f.codes.map((x, j) => (j === i ? code : x)) })} />)}
             </div>
-          : <GoodsPicker codes={f.codes} onChange={(codes) => setF({ ...f, codes })} label={tx("Add goods", "أضف بضاعة")} />}
+          : <GoodsPicker codes={f.codes} onChange={(codes) => setF({ ...f, codes })} label={tx("Add goods", "أضيفوا بضاعة")} />}
         <div className="grid gap-4 sm:grid-cols-2">
           {sel("cd-terms", tx("Delivery terms", "شروط التسليم"), terms.rule, (v) => setTerms({ rule: v, place: null }), INCOTERMS.map((t) => ({ v: t, l: t })))}
           <PlacePicker id="cd-place" country={placeIn} mode={s.mode} value={terms.place} onChange={(p) => setTerms({ ...terms, place: p })}
@@ -737,12 +737,12 @@ function CancelModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => v
   const byImporter = me.org.id === s.importer;
   return (
     <Modal open onClose={onClose} title={tx(`Cancel ${s.id}?`, `إلغاء ${s.id}؟`)}
-      footer={<><button onClick={onClose} className={btn.secondary}>{tx("Keep the file", "أبقِ الملف")}</button><button disabled={!why.trim() || !!bank || (!!k && !byImporter)} onClick={() => { cancelShipment(me.actor, s.id, why); onClose(); }} className={btn.danger}>{k ? tx(`Ask ${issuer} to cancel the credit`, `اطلب من ${issuer} إلغاء الاعتماد`) : tx("Cancel the file", "ألغِ الملف")}</button></>}>
+      footer={<><button onClick={onClose} className={btn.secondary}>{tx("Keep the file", "أبقوا الملف")}</button><button disabled={!why.trim() || !!bank || (!!k && !byImporter)} onClick={() => { cancelShipment(me.actor, s.id, why); onClose(); }} className={btn.danger}>{k ? tx(`Ask ${issuer} to cancel the credit`, `اطلبوا من ${issuer} إلغاء الاعتماد`) : tx("Cancel the file", "ألغوا الملف")}</button></>}>
       <p className="mb-3 text-[13px] leading-relaxed text-muted">{bank
         ? tx(`${bank} holds this file's documents under its credit or collection: the file stays open until it settles them.`, `يحتفظ ${bank} بمستندات هذا الملف بموجب اعتماده أو تحصيله: يبقى الملف مفتوحاً حتى يسوّيها.`)
         : k ? tx(`Letter of credit ${k.ref} stands until it is cancelled with ${seller}'s agreement (UCP 600 Art. 10(a)). ${byImporter ? `${issuer} sends the cancellation to ${seller}, and the file closes once ${issuer} records the credit cancelled.` : `Only ${L(me.st.orgs[s.importer]?.short ?? { en: "the importer", ar: "المستورد" })}, which applied for it, asks ${issuer} to cancel it.`}`,
           `يبقى الاعتماد ${k.ref} قائماً حتى يُلغى بموافقة ${seller} (المادة 10(أ) من UCP 600). ${byImporter ? `يرسل ${issuer} الإلغاء إلى ${seller}، ويُغلق الملف حين يسجّل ${issuer} إلغاء الاعتماد.` : `لا يطلب إلغاءه من ${issuer} إلا ${L(me.st.orgs[s.importer]?.short ?? { en: "the importer", ar: "المستورد" })} التي تقدّمت بطلبه.`}`)
-        : tx("The requests stop working, everyone on the file is told, and the file stays in your records as cancelled.", "تتوقف الطلبات ويُبلَّغ كل أطراف الملف، ويبقى الملف في سجلاتك ملغى.")}</p>
+        : tx("The requests stop working, everyone on the file is told, and the file stays in your records as cancelled.", "تتوقف الطلبات ويُبلَّغ كل أطراف الملف، ويبقى الملف في سجلاتكم ملغى.")}</p>
       <label className={label} htmlFor="cx-why">{tx("Why", "السبب")}</label>
       <input id="cx-why" value={why} onChange={(e) => setWhy(e.target.value)} className={field} placeholder={tx("e.g. Order cancelled by the supplier", "مثال: ألغى المورد الطلب")} />
     </Modal>
@@ -764,8 +764,8 @@ function DeleteModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => v
   };
   return (
     <Modal open onClose={onClose} title={tx(`Delete ${s.id}?`, `حذف ${s.id}؟`)}
-      footer={<><button onClick={onClose} className={btn.secondary}>{tx("Keep the file", "أبقِ الملف")}</button><button disabled={busy} onClick={() => void go()} className={btn.danger}><Trash2 className="size-4" />{tx("Delete the file", "احذف الملف")}</button></>}>
-      <p className="text-[13px] leading-relaxed text-muted">{tx("The file goes for everyone, with its documents, requests, messages and e-mails. Its links stop working. Your company's papers stay on your account. This can't be undone.", "يُحذف الملف لدى الجميع مع مستنداته وطلباته ورسائله ورسائل البريد الخاصة به، وتتوقف روابطه. وتبقى أوراق شركتك في حسابك. ولا يمكن التراجع عن ذلك.")}</p>
+      footer={<><button onClick={onClose} className={btn.secondary}>{tx("Keep the file", "أبقوا الملف")}</button><button disabled={busy} onClick={() => void go()} className={btn.danger}><Trash2 className="size-4" />{tx("Delete the file", "احذفوا الملف")}</button></>}>
+      <p className="text-[13px] leading-relaxed text-muted">{tx("The file goes for everyone, with its documents, requests, messages and e-mails. Its links stop working. Your company's papers stay on your account. This can't be undone.", "يُحذف الملف لدى الجميع مع مستنداته وطلباته ورسائله ورسائل البريد الخاصة به، وتتوقف روابطه. وتبقى أوراق شركتكم في حسابكم. ولا يمكن التراجع عن ذلك.")}</p>
     </Modal>
   );
 }
@@ -916,14 +916,14 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
       {choosing && <BrokerModal s={s} me={me} onClose={closeChoosing} />}
       {details && <DetailsModal s={s} me={me} onClose={() => setDetails(false)} />}
       <DocModal docId={viewDoc} st={me.st} me={me} onClose={() => setViewDoc(null)} />
-      <Modal open={!!returning} onClose={() => setReturnKey(null)} title={<>{returning && amendable(me, returning) ? tx("Ask for an amendment", "اطلب تعديلاً") : tx("Return for correction", "إعادة للتصحيح")} · {returning ? L(docOn(s, returning.type)) : ""}</>}
+      <Modal open={!!returning} onClose={() => setReturnKey(null)} title={<>{returning && amendable(me, returning) ? tx("Ask for an amendment", "اطلبوا تعديلاً") : tx("Return for correction", "إعادة للتصحيح")} · {returning ? L(docOn(s, returning.type)) : ""}</>}
         footer={<>
           <button onClick={() => setReturnKey(null)} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>
-          <button disabled={!reason.trim()} onClick={() => { const v = reason.trim(); returnItem(me.actor, s.id, returnKey!, { en: v, ar: v }); setReturnKey(null); setReason(""); }} className={btn.danger}>{returning && amendable(me, returning) ? tx("Ask for it", "اطلبه") : tx("Send back", "إعادة")}</button>
+          <button disabled={!reason.trim()} onClick={() => { const v = reason.trim(); returnItem(me.actor, s.id, returnKey!, { en: v, ar: v }); setReturnKey(null); setReason(""); }} className={btn.danger}>{returning && amendable(me, returning) ? tx("Ask for it", "اطلبوه") : tx("Send back", "إعادة")}</button>
         </>}>
         <p className="mb-3 text-[12.5px] text-muted">{returning && amendable(me, returning)
-          ? tx("Your bank sees what you ask on its link and issues the amendment; the supplier accepts or rejects it before it counts.", "يرى بنكك طلبك على رابطه ويصدر التعديل، ويقبله المورد أو يرفضه قبل أن يُعتدّ به.")
-          : (() => { const by = returning?.owner === me.org.id ? tx("You", "أنت") : L(me.st.orgs[returning?.owner ?? ""]?.short ?? { en: "", ar: "" }); return tx(`${by} sees your reason on the checklist and sends a corrected version.`, `يرى ${by} السبب في قائمة المستندات ويرسل نسخة مصححة.`); })()}</p>
+          ? tx("Your bank sees what you ask on its link and issues the amendment; the supplier accepts or rejects it before it counts.", "يرى بنككم طلبكم على رابطه ويصدر التعديل، ويقبله المورد أو يرفضه قبل أن يُعتدّ به.")
+          : (() => { const by = returning?.owner === me.org.id ? tx("You", "أنتم") : L(me.st.orgs[returning?.owner ?? ""]?.short ?? { en: "", ar: "" }); return tx(`${by} sees your reason on the checklist and sends a corrected version.`, `يرى ${by} السبب في قائمة المستندات ويرسل نسخة مصححة.`); })()}</p>
         <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={3} className={field} aria-label={returning && amendable(me, returning) ? tx("The change to the credit", "التغيير المطلوب في الاعتماد") : tx("What needs correcting", "ما المطلوب تصحيحه")} placeholder={returning && amendable(me, returning) ? tx("The change to the credit", "التغيير المطلوب في الاعتماد") : tx("What needs correcting", "ما المطلوب تصحيحه")} />
       </Modal>
     </>
