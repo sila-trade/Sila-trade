@@ -423,6 +423,13 @@ function colOf(cols: Col[], c: Cell): Col | undefined {
   return best && (overlap(best.cell, c) > 0 || Math.abs(mid(best.cell) - mid(c)) < 40) ? best : undefined;
 }
 const rv = <T>(value: T, confidence: number): ReadValue<T> => ({ value, confidence });
+/** A quantity with its unit ("24,000 kg", "1,200 cartons"): never part of a batch or lot number. */
+const QTY_IN = /(?<![\p{L}\d])\d[\d,.]*\s*(?:kgs?|kilos?|mt|tonnes?|tons?|g|l|ltrs?|litres?|liters?|cartons?|ctns?|cases?|bags?|boxes|pcs|pieces|units?|packages?|pkgs?|pallets?|drums?)\.?(?![\p{L}\d])/giu;
+/** A batch or lot number as printed, without a quantity its cell ran into: what's left is the sender's to confirm. */
+function batchOf(s: string, conf: number): ReadValue<string> | undefined {
+  const t = s.replace(QTY_IN, " ").replace(/\s{2,}/g, " ").replace(/^[\s,;]+|[\s,;]+$/g, "");
+  return t ? rv(t, t === s.trim() ? conf : Math.min(conf, 0.6)) : undefined;
+}
 
 /** The kind of package words name ("900 CTNS", "No. of cartons"): not "packages" alone, which doesn't say what they are. */
 function kindIn(s?: string): string | undefined {
@@ -516,7 +523,8 @@ function goodsLines(t: NonNullable<ReturnType<typeof table>>, origin?: string): 
   for (const l of out) {
     const r = raw.get(l), c = conf.get(l);
     if (!r || !c) continue;
-    if (r.batch) l.batch = rv(r.batch.trim(), c("batch"));
+    const bt = r.batch ? batchOf(r.batch, c("batch")) : undefined;
+    if (bt) l.batch = bt;
     // the model the description names ("… · model HX-AC-18R32", "Model No.: KX-200"), its wrapped rows included: its
     // own field, as conformity certificates list models
     const d = l.desc && !l.model ? /(?:^|[\s·,;(–-])\s*model(?:\s+no\.?)?\s*[:#]?\s*([A-Z0-9][A-Z0-9./-]{2,}[A-Z0-9])\)?\s*$/i.exec(String(l.desc.value)) : null;
@@ -986,9 +994,9 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
     const cov: NonNullable<Reading["covers"]> = {};
     const b = labeled(rows, /^(batch(es)?|batch no\.?|batch numbers?|lots?|lot no\.?|lot numbers?)$/);
     // a goods table with a batch column names a batch on every line, not only the first
-    const tbat = tb ? goodsLines(tb, origin).map((l) => l.batch?.value).filter(Boolean) as string[] : [];
-    if (tbat.length > 1) cov.batches = rv([...new Set(tbat)].join(", "), 0.85);
-    else if (b) cov.batches = rv(b.s.trim(), b.conf);
+    const bl = tb ? goodsLines(tb, origin).filter((l) => l.batch) : [];
+    if (bl.length > 1) cov.batches = rv([...new Set(bl.map((l) => String(l.batch!.value)))].join(", "), Math.min(0.85, ...bl.map((l) => l.batch!.confidence)));
+    else if (b) { const bt = batchOf(b.s, b.conf); if (bt) cov.batches = bt; }
     // the models it covers: labelled ("Models: HX-AC-18R32"), else its goods table's model column
     const m = labeled(rows, /^(models?|model no\.?|model numbers?|types?|type no\.?|type numbers?)$/);
     const tm = tb ? goodsLines(tb, origin).map((l) => l.model?.value).filter(Boolean) as string[] : [];

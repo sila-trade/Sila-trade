@@ -254,6 +254,18 @@ describe("a document's fields and goods, read where they are printed", () => {
     expect(p.covers?.netKg?.value).toBe(24000);
   });
 
+  it("a batch its cell ran into a quantity with: the quantity left out, the batch marked to check", async () => {
+    const hc = await pdf([
+      { x: 48, y: 50, s: "Saudi Food and Drug Authority (SFDA)", size: 14 },
+      ...row(100, [[48, "Certificate no."], [250, "Date"]]),
+      ...row(114, [[48, "SFDA-HC-26-77188"], [250, "19 October 2026"]]),
+      ...row(140, [[48, "Batch no."], [160, "24,000 kg SAA-2609-B14"]]),
+    ]);
+    const { reading: h } = await readWithRules("HEALTH", hc);
+    expect(h.covers?.batches?.value).toBe("SAA-2609-B14");
+    expect(h.covers?.batches?.confidence).toBeLessThan(0.9);
+  });
+
   it("a CMR: the plate from its vehicle, not an address; packages and weight from every goods line", async () => {
     const cmr = await pdf([
       { x: 48, y: 50, s: "Najd Overland Transport Co.", size: 14 },

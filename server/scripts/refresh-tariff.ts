@@ -153,7 +153,9 @@ const clean = (s: string | null | undefined) => {
   const t = unescape(s ?? "").replace(/ /g, " ");
   return t.includes("    ") ? t.trim().replace(/\s{2,}/g, ", ") : t.trim().replace(/\s+/g, " ");
 };
-const nameOf = (s: string) => s.trim().replace(/^((?:-\s*)+)/, "").trim().replace(/:+$/, "").trim();
+/** The site's English misspellings, corrected where the meaning is plain ("in sheets with one sid not exceeding 435 mm"). */
+const SPELLING: [RegExp, string][] = [[/\bone sid\b/g, "one side"]];
+const nameOf = (s: string) => SPELLING.reduce((t, [re, to]) => t.replace(re, to), s.trim().replace(/^((?:-\s*)+)/, "").trim().replace(/:+$/, "").trim());
 const strip = (s: string, chars: string) => { let a = 0, b = s.length; while (a < b && chars.includes(s[a])) a++; while (b > a && chars.includes(s[b - 1])) b--; return s.slice(a, b); };
 
 /** KGAC's agency names, as Kuwaiti authorities name themselves in English (the site's own English is uneven). */
