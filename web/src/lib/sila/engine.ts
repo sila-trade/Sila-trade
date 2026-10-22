@@ -765,7 +765,8 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
       const named = (tr.consignee === s.importer || toBank || toShipper || held) && il.holder === s.importer;
       const imp = st.orgs[s.importer]?.short;
       checks.push({ key: "consignee", label: b("Licence holder is the consignee", "صاحب الرخصة هو المرسل إليه"), state: named ? "pass" : "fail",
-        detail: !named ? b(`The ${lowerFirst(docOn(s, tr.type, "short").en)} names another consignee, not ${imp?.en}`, `${docOn(s, tr.type, "short").ar} يذكر مرسلاً إليه غير ${imp?.ar}`)
+        // (read by every party on the file, the importer among them: the fact, by the licence's number, naming no one)
+        detail: !named ? b(`The consignee on the ${lowerFirst(docOn(s, tr.type, "short").en)} isn't the holder of import licence ${il.number}`, `المرسل إليه في ${docOn(s, tr.type, "short").ar} ليس صاحب رخصة الاستيراد ${il.number}`)
           : held && !toShipper && !toBank && tr.consignee !== s.importer ? b(`To order, held by ${imp?.en}; licence ${il.number} valid`, `لأمر، وهي لدى ${imp?.ar}؛ الرخصة ${il.number} سارية`)
           : toShipper ? b(`To the shipper's order, endorsed ${viaBanks && !reached ? "through the banks " : ""}to ${imp?.en}${viaBanks && !reached ? (s.payment === "cad" ? " once paid" : " once the bank releases it") : !reached && !tr.ebl ? ", original by courier" : ""}; licence ${il.number} valid`, `لأمر الشاحن، وتُظهَّر ${viaBanks && !reached ? "عبر البنوك " : ""}إلى ${imp?.ar}${viaBanks && !reached ? (s.payment === "cad" ? " عند الدفع" : " بعد إفراج البنك عنها") : !reached && !tr.ebl ? "، والأصل بالبريد السريع" : ""}؛ الرخصة ${il.number} سارية`)
           : toBank && !negotiable ? b(`Consigned to ${st.orgs[bank!]?.short.en}, ${s.payment === "lc" ? "the credit's bank" : "the collecting bank"}, which gives its release for ${imp?.en}${s.payment === "cad" ? " once paid" : ""}; licence ${il.number} valid`, `مرسلة إلى ${st.orgs[bank!]?.short.ar}، ${s.payment === "lc" ? "بنك الاعتماد" : "البنك المحصِّل"}، الذي يعطي إفراجه لصالح ${imp?.ar}${s.payment === "cad" ? " عند الدفع" : ""}؛ الرخصة ${il.number} سارية`)
@@ -1439,6 +1440,9 @@ export function recheck(st: Pick<State, "docs" | "orgs" | "shipments" | "papers"
   if (s.checklist.some((i) => i.held)) return;
   s.checks = runChecks(st, s);
   if (isDeclared(s)) return; // the file's history stays as it was
+  // what the checks catch before the declaration stays on the file once put right (not the check against the credit:
+  // that is the sale's parties' and their banks', view.ts)
+  for (const c of s.checks) if (c.state === "fail" && c.key !== "credit" && !s.caught?.[c.key]) s.caught = { ...s.caught, [c.key]: new Date(clock()).toISOString() };
   const reasons = new Map<DocType, Bi>();
   // a check that sends several documents back gives each its own reason where it has one
   const whyOf = (c: Check, t: DocType) => { const id = c.docs.find((d) => s.checklist.some((i) => i.doc === d && i.type === t)); return (id && c.why?.[id]) || c.detail; };

@@ -1969,6 +1969,8 @@ function walk(name: string, opening: Partial<NewShipment>, p: Pace, setup: Setup
     const keys = [...new Set([...once].filter((x) => x.startsWith("flaw-")).map((x) => x.slice(5)).flatMap((t) => of[t] ?? (TRANSPORT.includes(t) ? ["consignee"] : ["validity"])))];
     for (const k of keys) {
       if (!failed.has(k)) problems.push(`the defect planted for "${k}" never failed its check`);
+      // (and the file keeps what was caught, for the post's integrity brief)
+      else if (k !== "credit" && !s.caught?.[k]) problems.push(`the defect caught by "${k}" isn't kept on the file once put right`);
       if (s.checks.find((c) => c.key === k)?.state === "fail") problems.push(`"${k}" still fails at the end: ${s.checks.find((c) => c.key === k)?.detail.en}`);
     }
   }

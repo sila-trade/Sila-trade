@@ -53,4 +53,14 @@ describe("the message guard (workflow/messages.ts)", () => {
     ]));
     expect(found).toHaveLength(5);
   });
+
+  it("names a notice or e-mail that names its own reader, but not a name inside a longer one", () => {
+    const imp = st.orgs.gulf.short.en, sup = st.orgs.ningbo.short.en;
+    expect(messageProblems(st, s, [notice("gulf", `${sup} sent its documents · ${s.id}`)], [mail("ningbo", `${imp} needs your invoice · ${s.id}`)])).toEqual([]);
+    const found = messageProblems(st, s, [notice("ningbo", `Supplier: ${sup} · ${s.id}`)], [mail("gulf", `Documents released to ${imp} · ${s.id}`)]);
+    expect(found).toEqual([expect.stringMatching(/is named in a notice to it: "Supplier: /), expect.stringMatching(/is named in an e-mail to it: "Documents released to /)]);
+    // (customs reads "Najm Customs Brokerage", a broker's name, not its own)
+    st.orgs.najm = { ...st.orgs.mirqab, id: "najm", name: { en: "Najm Customs Brokerage", ar: "نجم للتخليص الجمركي" }, short: { en: "Najm Customs Brokerage", ar: "نجم للتخليص الجمركي" } };
+    expect(messageProblems(st, s, [notice("kgac", `Declaration approved · ${s.id}`, { body: { en: "Najm Customs Brokerage files it in MicroClear", ar: "" } })], [])).toEqual([]);
+  });
 });

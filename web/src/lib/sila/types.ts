@@ -694,6 +694,9 @@ export type Shipment = {
   checklist: ChecklistItem[];
   docs: string[];
   checks: Check[];
+  /** each check that failed on the file before it was declared, with when it first did: what Sila's checks caught, kept
+   * once the document is put right (the integrity brief counts them) */
+  caught?: Record<string, string>;
   declaration: Declaration;
   customs: CustomsSide;
   /** by agency org id */

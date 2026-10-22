@@ -1,6 +1,7 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS, type Entered } from "@core/actions";
 import { exportGaps, recheck, runChecks } from "@core/engine";
+import { briefOf } from "@core/brief";
 import { correctionsOpen } from "@core/procedure";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
@@ -144,6 +145,16 @@ describe("the checks on a file's documents", () => {
     // the packing list corrected: both pass
     send("PL", PL);
     expect([itemOf("INV").state, itemOf("PL").state, check("weights").state]).toEqual(["checked", "checked", "pass"]);
+  });
+
+  it("what a check caught before the declaration stays on the file once put right, and the post's integrity brief counts it", () => {
+    send("INV", { ...INV, lines: GOODS.map((g, i) => line(g, i ? {} : { value: 99 })) });
+    expect([check("math").state, itemOf("INV").state]).toEqual(["fail", "needs_correction"]);
+    send("INV", INV);
+    expect([check("math").state, itemOf("INV").state]).toEqual(["pass", "checked"]);
+    expect(Object.keys(file().caught ?? {})).toContain("math");
+    const g = briefOf(st, [file()], Date.parse(AT));
+    expect([g.problems.math, g.caught >= 1]).toEqual([1, true]);
   });
 
   it("weights: under a kilogram apart is rounding (DOCDEX 241); a kilogram or more is a difference, however small a share", () => {

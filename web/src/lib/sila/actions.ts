@@ -2554,7 +2554,12 @@ function sendDocs(st: State, a: Actor, s: Shipment, to: string[], docs: string[]
     const g = groups.get(k) ?? { to: [], docs: xs, ...(until ? { until } : {}) }; g.to.push(o); groups.set(k, g);
   }
   for (const g of groups.values()) s.releases = [...(s.releases ?? []), { id: uid("RL"), at: now(), org: a.org, by: a.person, to: g.to, docs: g.docs, ...(g.until ? { until: g.until } : {}), ...(auto ? { auto: true as const } : {}) }];
-  const names = (xs: string[]) => ({ en: xs.map((d) => docOn(s, st.docs[d].type).en).join(", "), ar: xs.map((d) => docOn(s, st.docs[d].type).ar).join("، ") });
+  // (the body a document is named after reads it without its own name: PAAF "Import permit", not "Import permit (PAAF)")
+  const named = (d: string, to?: string) => {
+    const n = docOn(s, st.docs[d].type), o = to ? st.orgs[to] : undefined;
+    return o && [o.short.en, o.name.en].some((x) => n.en.endsWith(` (${x})`)) ? b(n.en.replace(/ \([^)]*\)$/, ""), n.ar.replace(/ \([^)]*\)$/, "")) : n;
+  };
+  const names = (xs: string[], to?: string) => ({ en: xs.map((d) => named(d, to).en).join(", "), ar: xs.map((d) => named(d, to).ar).join("، ") });
   const parties = { en: tags.map((o) => partyName(st, s, o).en).join(", "), ar: tags.map((o) => partyName(st, s, o).ar).join("، ") };
   // what went out: only the documents someone received
   const out = [...new Set([...groups.values()].flatMap((g) => g.docs))];
@@ -2580,7 +2585,7 @@ function sendDocs(st: State, a: Actor, s: Shipment, to: string[], docs: string[]
     if (!xs.length) continue;
     // customs and the agencies: the file reaches them with these documents, one notice; later ones show on their desk
     if (o === CUSTOMS) { reachCustoms(st, s, names(xs)); continue; }
-    if (st.orgs[o]?.kind === "agency") { reachAgency(st, s, o, names(xs)); continue; }
+    if (st.orgs[o]?.kind === "agency") { reachAgency(st, s, o, names(xs, o)); continue; }
     const title = b(`${orgName(st, a.org).en} sent you ${xs.length === 1 ? `the ${lowerFirst(docOn(s, st.docs[xs[0]].type).en)}` : `${xs.length} documents`} · ${s.id}`, `أرسلت ${orgName(st, a.org).ar} إليكم ${xs.length === 1 ? docOn(s, st.docs[xs[0]].type).ar : arDocsOf(xs.length, true)} · ${s.id}`);
     // a party that works from links gets one for the file if it has none (a line asked only to look)
     if (byLink(st, o)) requestOf(st, s, o, s.importer);
@@ -4696,7 +4701,6 @@ export function viewPack(st: State, a: Actor, shipId: string) {
   audit(st, a, "customs", b(`Opened the pack for ${s.id}`, `فتح ملف ${s.id}`), s.post);
 }
 
-/** An officer's shift-start e-mail with the post's arrivals: counts and a link only, never a file. */
 /**
  * The day's reminders, from Sila's daily round (run by the server once a day, Kuwait morning): whoever owes a document
  * on an open file that is overdue or due within two days hears of it, once a day per document: a supplier, forwarder
