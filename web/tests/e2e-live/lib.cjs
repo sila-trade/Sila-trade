@@ -2,8 +2,8 @@
 // screens every run goes through (registering, accepting an invitation, uploading papers).
 const fs = require("fs"); const path = require("path"); const { chromium } = require("playwright");
 const B = process.env.BASE || "http://localhost:8080", OUT = path.resolve(__dirname, "out");
-// PHONE=1: every person works on a phone's screen instead of a laptop's
-const SCREEN = process.env.PHONE ? { width: 390, height: 844 } : { width: 1360, height: 900 };
+// PHONE=1: every person works on a phone's screen instead of a laptop's (Sila's staff at their desks)
+const LAPTOP = { width: 1360, height: 900 }, SCREEN = process.env.PHONE ? { width: 390, height: 844 } : LAPTOP;
 const PDF = (tag) => Buffer.from(`%PDF-1.7\n% ${tag}\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n`);
 
 /**
@@ -151,7 +151,7 @@ async function start() {
   // every person's browser, for a picture of each when a run stops
   const pages = [];
   const page = async (who, opts = {}) => {
-    const c = await browser.newContext({ viewport: opts.viewport ?? SCREEN }); const p = await c.newPage();
+    const c = await browser.newContext({ viewport: opts.viewport ?? (who === "Sila" ? LAPTOP : SCREEN) }); const p = await c.newPage();
     pages.push({ who: who ?? "page", p });
     p.on("pageerror", (e) => errs.push(`${who ?? "page"}: ${e.message}`));
     await c.addInitScript((lang) => { try { localStorage.setItem("lang", lang); } catch {} }, opts.lang ?? "en");
@@ -452,9 +452,11 @@ async function layoutProblemsImpl(p) {
       if (el.scrollWidth > el.clientWidth + 2) out.push(`${tag(el)} cuts its text (${el.scrollWidth}px in ${el.clientWidth}px): ${el.innerText.replace(/\s+/g, " ").slice(0, 60)}`);
     }
     const W = window.innerWidth;
+    // (a row that scrolls sideways, such as the tabs, holds what is past the edge on purpose)
+    const scrolls = (el) => { for (let n = el.parentElement; n && n !== document.body; n = n.parentElement) if (/auto|scroll/.test(getComputedStyle(n).overflowX)) return true; return false; };
     for (const el of document.querySelectorAll("main button, main a, main input, main select, main h1, main h2, main h3")) {
       const r = el.getBoundingClientRect();
-      if (r.width && (r.right > W + 1 || r.left < -1)) out.push(`${el.tagName.toLowerCase()} past the screen's edge: ${(el.innerText || el.value || "").replace(/\s+/g, " ").slice(0, 50)}`);
+      if (r.width && (r.right > W + 1 || r.left < -1) && !scrolls(el)) out.push(`${el.tagName.toLowerCase()} past the screen's edge: ${(el.innerText || el.value || "").replace(/\s+/g, " ").slice(0, 50)}`);
     }
     return [...new Set(out)];
   });
