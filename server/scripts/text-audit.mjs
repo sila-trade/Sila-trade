@@ -4,17 +4,22 @@
 //   TEXT_OUT=/tmp/text SILA_WALKS=quick npx vitest run test/journeys-*.test.ts
 //   node scripts/text-audit.mjs /tmp/text            the findings by rule, each text once
 //   node scripts/text-audit.mjs /tmp/text --all      every finding, not only the first few of each rule
-// It reports; it decides nothing. A finding is a text to read, and most rules have false positives a reader drops.
+//   node scripts/text-audit.mjs /tmp/text --gate     fails on any finding of the rules that have no false positives
+// It reports; it decides nothing. A finding is a text to read, and most rules have false positives a reader drops. The
+// rules in GATE have none: a finding of one is a defect, and CI fails on it.
 import { readdirSync, readFileSync } from "node:fs";
 
 const dir = process.argv[2] ?? "/tmp/text";
 const all = process.argv.includes("--all");
-const records = [], orgs = new Map(), seen = new Set();
+const gate = process.argv.includes("--gate");
+const GATE = new Set(["M1", "M2", "M5", "P1", "P2", "P4", "P5", "D1", "A4", "R1", "R3"]);
+const records = [], orgs = new Map(), seen = new Set(), typed = new Set();
 for (const f of readdirSync(dir).filter((x) => x.endsWith(".jsonl"))) {
   for (const line of readFileSync(`${dir}/${f}`, "utf8").split("\n")) {
     if (!line.trim()) continue;
     const r = JSON.parse(line);
     if (r.k === "org") { orgs.set(r.short.en, r); continue; }
+    if (r.k === "typed") { for (const x of r.texts) typed.add(x); continue; }
     const key = JSON.stringify([r.k, r.role, r.en, r.ar]);
     if (seen.has(key)) continue;
     seen.add(key);
@@ -64,10 +69,13 @@ const RULES = [
   ["R3", "register", "AI named", (e) => /\bAI\b|artificial intelligence|machine learning/.test(e)],
 ];
 
+// what a party typed is shown as it wrote it, in its own words and language: read around it
+const own = [...typed].sort((x, y) => y.length - x.length);
+const around = (t) => own.reduce((x, w) => x.split(w).join("§"), t ?? "");
 const found = new Map();
-for (const r of records) for (const [i, en] of (r.en ?? []).entries()) {
-  if (!en) continue;
-  const ar = r.ar?.[i] ?? "";
+for (const r of records) for (const [i, typedEn] of (r.en ?? []).entries()) {
+  if (!typedEn) continue;
+  const en = around(typedEn), ar = around(r.ar?.[i]);
   for (const [id, lens, what, test] of RULES) if (test(en, ar, r)) {
     if (!found.has(id)) found.set(id, { lens, what, hits: [] });
     found.get(id).hits.push({ to: r.role ?? r.k, kind: r.k, walk: r.walk, en, ar });
@@ -78,4 +86,9 @@ for (const [id, { lens, what, hits }] of [...found.entries()].sort()) {
   console.log(`## ${id} (${lens}) ${what}: ${hits.length}`);
   for (const h of hits.slice(0, all ? hits.length : 8)) console.log(`- ${h.kind} to ${h.to}: ${h.en.slice(0, 240)}${h.ar && id.startsWith("P") ? `\n  ${h.ar.slice(0, 200)}` : ""}`);
   console.log("");
+}
+if (gate) {
+  const failing = [...found.entries()].filter(([id]) => GATE.has(id));
+  console.log(failing.length ? `Gate: ${failing.map(([id, f]) => `${id} ${f.hits.length}`).join(", ")}: each is a defect.` : `Gate: none of ${[...GATE].join(", ")}.`);
+  if (failing.length) process.exit(1);
 }

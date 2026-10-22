@@ -699,7 +699,9 @@ function snapshotOf(where: string) {
   for (const x of notices) if (x.href.includes(id) || x.title.en.includes(id) || x.body.en.includes(id)) { log.push(`  ✉ ${nm(x.org)}: ${x.title.en} — ${x.body.en}`); said(nm(x.org), `${x.title.en} — ${x.body.en}`); }
   for (const m of mails) if (m.shipment === id && !st.orgs[m.to]?.member && m.token) { log.push(`  ✉ ${nm(m.to)} (link e-mail, ${m.kind ?? ""}): ${m.subject.en}${m.body ? ` — ${m.body.en}` : ""}`); said(nm(m.to), `${m.subject.en} ${m.body?.en ?? ""}`); }
   if (TEXT) {
-    // (the companies' names in both languages, each once, to read the texts by)
+    // (what the parties type, shown as they wrote it, and the companies' names in both languages, each once, to read
+    // the texts by)
+    if (!textSeen.has("typed")) { textSeen.add("typed"); texts.push(JSON.stringify({ k: "typed", texts: TYPED })); }
     for (const o of Object.values(st.orgs)) if (!textSeen.has(`org:${o.id}:${o.short.en}`)) { textSeen.add(`org:${o.id}:${o.short.en}`); texts.push(JSON.stringify({ k: "org", id: o.id, kind: o.kind, short: o.short, name: o.name })); }
     const put = (r: object) => { const k = JSON.stringify(r); if (!textSeen.has(k)) { textSeen.add(k); texts.push(JSON.stringify({ step, ...r })); } };
     for (const org of parties()) { const e = planOf(org), a = planOf(org, arabic); if (e) put({ k: "plan", role: roleOf(org), who: nm(org), tone: e.tone, en: [e.title, e.body, e.primary?.label, e.secondary?.label], ar: [a?.title, a?.body, a?.primary?.label, a?.secondary?.label] }); }

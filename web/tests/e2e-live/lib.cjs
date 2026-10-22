@@ -424,4 +424,40 @@ async function addBrokerImpl(p, base, org) {
   await p.getByRole("button", { name: "Sign the appointment" }).first().click({ timeout: 15000 }); await p.waitForTimeout(400);
 }
 
-module.exports = { start, B, OUT, addBroker: addBrokerImpl, keycloak: keycloakImpl, signHere: signHereImpl, signIn: signInImpl, enrol: enrolImpl, totpOf, pickGoods: pickGoodsImpl, pickPlace: pickPlaceImpl, pickPort: pickPortImpl, blPort: blPortImpl, setDates: setDatesImpl, dotted };
+/**
+ * What a page's layout gets wrong, read in the browser: an element fixed to the screen inside one that places and clips
+ * it instead (a transform, a filter or a frosted backdrop: a panel opened inside a card), text cut by a box too narrow
+ * for it, and a control or heading past the screen's edge.
+ */
+async function layoutProblemsImpl(p) {
+  return p.evaluate(() => {
+    const out = [];
+    const tag = (el) => `${el.tagName.toLowerCase()}.${String(el.className).split(" ").slice(0, 3).join(".")}`;
+    const holder = (el) => {
+      for (let n = el.parentElement; n && n !== document.body && n !== document.documentElement; n = n.parentElement) {
+        const c = getComputedStyle(n);
+        if (c.transform !== "none" || c.filter !== "none" || (c.backdropFilter && c.backdropFilter !== "none") || c.perspective !== "none"
+          || /paint|layout|strict|content/.test(c.contain) || /transform|filter|perspective/.test(c.willChange)) return n;
+      }
+      return null;
+    };
+    for (const el of document.querySelectorAll("body *")) {
+      if (getComputedStyle(el).position !== "fixed" || !el.getClientRects().length) continue;
+      const h = holder(el);
+      if (h) out.push(`${tag(el)}, fixed, is placed by ${tag(h)}`);
+    }
+    for (const el of document.querySelectorAll("main *")) {
+      const c = getComputedStyle(el);
+      if (!el.getClientRects().length || c.textOverflow === "ellipsis" || c.overflowX !== "hidden") continue;
+      if (el.scrollWidth > el.clientWidth + 2) out.push(`${tag(el)} cuts its text (${el.scrollWidth}px in ${el.clientWidth}px): ${el.innerText.replace(/\s+/g, " ").slice(0, 60)}`);
+    }
+    const W = window.innerWidth;
+    for (const el of document.querySelectorAll("main button, main a, main input, main select, main h1, main h2, main h3")) {
+      const r = el.getBoundingClientRect();
+      if (r.width && (r.right > W + 1 || r.left < -1)) out.push(`${el.tagName.toLowerCase()} past the screen's edge: ${(el.innerText || el.value || "").replace(/\s+/g, " ").slice(0, 50)}`);
+    }
+    return [...new Set(out)];
+  });
+}
+
+module.exports = { start, layoutProblems: layoutProblemsImpl, B, OUT, addBroker: addBrokerImpl, keycloak: keycloakImpl, signHere: signHereImpl, signIn: signInImpl, enrol: enrolImpl, totpOf, pickGoods: pickGoodsImpl, pickPlace: pickPlaceImpl, pickPort: pickPortImpl, blPort: blPortImpl, setDates: setDatesImpl, dotted };
