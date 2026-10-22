@@ -280,22 +280,6 @@ export function govShare(st: St, s: Shipment, by: string): { to: string[]; docs:
 }
 
 /**
- * The next release: the documents that go to the same parties, the largest such group first. One release sends its
- * documents to all its parties, so documents bound for different parties go in separate releases (the
- * credit to the supplier, the trade documents to customs).
- */
-export function releaseGroup(st: St, s: Shipment): { docs: string[]; to: string[] } | undefined {
-  const groups = new Map<string, { docs: string[]; to: string[] }>();
-  // one returned for correction waits for it
-  for (const r of toRelease(st, s).filter((x) => s.checklist.find((i) => i.doc === x.doc)?.state !== "needs_correction")) {
-    const to = [...r.to].sort(), k = to.join("|");
-    const g = groups.get(k) ?? { docs: [], to };
-    g.docs.push(r.doc); groups.set(k, g);
-  }
-  return [...groups.values()].sort((a, b) => b.docs.length - a.docs.length)[0];
-}
-
-/**
  * Everything waiting for the importer's release, each document to the parties that use it (toRelease): one act
  * sends them all. One returned for correction waits for it.
  */

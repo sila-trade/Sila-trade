@@ -4,7 +4,7 @@ import { creditBank, docOf, isActionable } from "@core/engine";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
-import { CUSTOMS, releaseGroup, seesDoc, toRelease } from "@core/view";
+import { CUSTOMS, releasePlan, seesDoc, toRelease } from "@core/view";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
 // What the owner's walkthrough of a new import found (a letter of credit, a forwarder, a broker who accepts later):
@@ -92,12 +92,11 @@ describe("the walkthrough's file", () => {
     expect(to("LC")).not.toContain(CUSTOMS);
     expect(to("LC")).not.toContain("pafn");
     expect(to("INV")).toEqual(expect.arrayContaining([CUSTOMS, "pafn", "mirqab"]));
-    // one signature, one set of parties: the group is documents bound for exactly the same parties
-    const g = releaseGroup(st, s)!;
-    for (const d of g.docs) expect([...toRelease(st, s).find((r) => r.doc === d)!.to].sort()).toEqual(g.to);
-    COMMANDS.releaseDocuments(st, imp, id, g.to, g.docs);
-    const next = releaseGroup(st, file(id));
-    if (next) expect(next.docs.some((d) => g.docs.includes(d))).toBe(false);
+    // one signature sends each document to the parties that use it, and nothing of it is left to send
+    const p = releasePlan(st, s)!;
+    for (const x of p.plan) expect([...x.to].sort()).toEqual([...toRelease(st, s).find((r) => r.doc === x.doc)!.to].sort());
+    COMMANDS.releaseDocuments(st, imp, id, p.to, p.docs, p.plan);
+    expect(releasePlan(st, file(id))?.docs.some((d) => p.docs.includes(d)) ?? false).toBe(false);
   });
 
   it("a certificate sent again in answer to an agency's question is the one the checks read", () => {

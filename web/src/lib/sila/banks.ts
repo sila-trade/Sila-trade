@@ -49,16 +49,5 @@ export const atBank = (bank: { domains: string[] }, email: string) => {
   return bank.domains.some((d) => host === d || host.endsWith(`.${d}`));
 };
 
-/**
- * A bank Sila takes a credit from: one reached at an address at its own domain (the licensed bank itself), or one Sila's
- * reviewer verified. Sila's test bank, reached at any address, counts once Sila verifies it.
- */
-export const bankConfirmed = (o?: { kind: string; name: Bi; email: string; verified?: string; removed?: unknown }) => {
-  if (!o || o.kind !== "bank" || o.removed) return false;
-  if (o.verified === "verified") return true;
-  const k = kwBank(o.name.en);
-  return !!k && k.domains.length > 0 && atBank(k, o.email);
-};
-
 /** An address no mailbox can have (RFC 2606, RFC 6761: example domains, .test, .invalid, localhost): Sila never sends there. */
 export const reservedEmail = (email: string) => /@(?:[^@]*\.)?(?:example\.(?:com|net|org)|example|test|invalid|localhost)$/i.test(email.trim());
