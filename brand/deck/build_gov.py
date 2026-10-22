@@ -357,7 +357,7 @@ def plan_shots(scale=0.58):
     """PAFN's view of one file: the plan with its reason, then what the lab tests for, at one scale"""
     img = lambda name, w, h: (f'<img src="{IMG}/{name.replace(".jpg", "-ar.jpg") if AR else name}" style="display:block;width:{round(w * scale)}px;'
                               f'height:{round(h * scale)}px;border-radius:14px;border:1px solid {CARD_LINE}" alt="">')
-    why, tests = ((1436, 398), (1436, 404)) if AR else ((1436, 450), (1436, 654))
+    why, tests = ((1436, 398), (1436, 409)) if AR else ((1436, 450), (1436, 654))
     return (img("screen-agency-why.jpg", *why) + '<div style="height:20px"></div>' + img("screen-agency-tests.jpg", *tests)
             + f'<p style="font-size:17px;line-height:1.4;color:{MUTED};margin-top:14px">The food authority&#39;s view of a spice shipment under a sampling order</p>')
 
