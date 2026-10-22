@@ -38,7 +38,11 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
   const d = s.declaration;
   const unnamed = s.mode === "air" ? tx("the airline's cargo agent", "وكيل الشحن الجوي لشركة الطيران") : tx("the carrier's shipping agent", "الوكيل الملاحي للناقل");
   // (a party not named yet, the supplier of a file a broker opened, is no one to show)
-  const who = (st: Step) => st.who.filter(Boolean).map((o) => (o === me.org.id ? tx("you", "أنت") : o === UNNAMED_AGENT ? unnamed : L(me.st.orgs[o]?.short ?? { en: o, ar: o }))).join(lang === "ar" ? "، " : ", ");
+  // (a list read as one: "Ningbo Brightway and you")
+  const who = (st: Step) => {
+    const xs = st.who.filter(Boolean).map((o) => (o === me.org.id ? tx("you", "أنت") : o === UNNAMED_AGENT ? unnamed : L(me.st.orgs[o]?.short ?? { en: o, ar: o })));
+    return xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(lang === "ar" ? "، " : ", ")}${lang === "ar" ? " و" : " and "}${xs.at(-1)}`;
+  };
   const title = (st: Step) => L(stepTitle(s, st.key));
   // documents in that the importer hasn't sent this broker yet: the declaration starts once they come
   const isBroker = me.org.id === s.broker;

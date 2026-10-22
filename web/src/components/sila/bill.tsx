@@ -141,7 +141,8 @@ export function BlFields({ f, set, s, st, readOnly }: { f: BlForm; set: (p: Part
       {sec(tx("Booking and terms", "الحجز والشروط"), (
         <div className="grid gap-3 sm:grid-cols-2">
           {inp("bl-booking", tx("Booking reference", "رقم الحجز"), f.booking ?? "", (v) => set({ booking: v.toUpperCase() }), { ltr: true })}
-          <div className="grid grid-cols-2 gap-3">
+          {/* (a row of their own, so "Container yard" shows whole) */}
+          <div className="grid grid-cols-2 gap-3 sm:col-span-2">
             <div><label className={label} htmlFor="bl-receipt">{tx("Taken at", "الاستلام في")}</label>
               <select id="bl-receipt" value={f.receipt ?? "CY"} onChange={(e) => set({ receipt: e.target.value as BlForm["receipt"] })} className={field}>{(["CY", "CFS", "SD"] as const).map((k) => <option key={k} value={k}>{place[k]}</option>)}</select></div>
             <div><label className={label} htmlFor="bl-delivery">{tx("Handed over at", "التسليم في")}</label>
