@@ -91,7 +91,7 @@ export function RequirementSheet({ s, me, itemKey, onClose, onSubmit, onRemind, 
     INSCERT: v("insure the goods and get the certificate", "أمّن البضاعة واحصل على الشهادة", "insures the goods and sends the certificate", "يؤمّن البضاعة ويرسل الشهادة"),
     KTIR: v(`book the inspection with a PAI-approved body (${bodies.en})`, `احجزوا الفحص لدى جهة معتمدة من الهيئة (${bodies.ar})`, `books the inspection with a PAI-approved body (${bodies.en})`, `يحجز الفحص لدى جهة معتمدة من الهيئة (${bodies.ar})`),
     COC: v("apply to the Public Authority for Industry with the exporter's inspection report", "تقدّم إلى الهيئة العامة للصناعة بتقرير الفحص من المصدّر", "applies to the Public Authority for Industry with the exporter's inspection report", "يتقدّم إلى الهيئة العامة للصناعة بتقرير الفحص من المصدّر"),
-    PRE: v("file the pre-clearance in MicroClear", "قدّموا التخليص المسبق في مايكروكلير", "files the pre-clearance in MicroClear", "يقدّم التخليص المسبق في مايكروكلير"),
+    PRE: v("file the pre-clearance in the customs system", "قدّموا التخليص المسبق في النظام الجمركي", "files the pre-clearance in the customs system", "يقدّم التخليص المسبق في النظام الجمركي"),
     LC: v("have your bank issue it (the bank can upload it through its own link)", "اطلبوا من بنككم إصداره (ويمكن للبنك رفعه عبر رابطه الخاص)", "has its bank issue it", "يطلب من بنكه إصداره"),
   };
   // an approval is the agency's to issue: the file takes the one issued, nothing about the application
@@ -105,13 +105,13 @@ export function RequirementSheet({ s, me, itemKey, onClose, onSubmit, onRemind, 
     BL: s.billKind === "swb" || s.originals?.how === "telex" ? tx(`The shipping agent gives the delivery order against ${against.en}`, `يصدر الوكيل الملاحي إذن التسليم مقابل ${against.ar}`)
       : brokerIsMe ? tx("You present it to the shipping agent for the delivery order", "تقدّمونها للوكيل الملاحي مقابل إذن التسليم") : tx(`${brokerName} presents it to the shipping agent for the delivery order`, `يقدّمها ${brokerName} للوكيل الملاحي مقابل إذن التسليم`),
     EBL: tx("Surrendered to the shipping agent for the delivery order", "تُسلَّم للوكيل الملاحي مقابل إذن التسليم"),
-    DO: brokerIsMe ? tx("You declare with it in MicroClear; the goods are collected from the port with it", "تقدّمون البيان بموجبه في مايكروكلير، وتُستلم البضاعة من الميناء بموجبه") : tx(`${brokerName} declares with it in MicroClear; the goods are collected from the port with it`, `يقدّم ${brokerName} البيان بموجبه في مايكروكلير، وتُستلم البضاعة من الميناء بموجبه`),
+    DO: brokerIsMe ? tx("You declare with it in the customs system; the goods are collected from the port with it", "تقدّمون البيان بموجبه في النظام الجمركي، وتُستلم البضاعة من الميناء بموجبه") : tx(`${brokerName} declares with it in the customs system; the goods are collected from the port with it`, `يقدّم ${brokerName} البيان بموجبه في النظام الجمركي، وتُستلم البضاعة من الميناء بموجبه`),
     CMR: tx("Presented at the border post when the truck arrives", "يُقدَّم في المنفذ البري عند وصول الشاحنة"),
     PRE: tx("The truck clears the border without waiting", "تعبر الشاحنة المنفذ دون انتظار"),
     LC: tx("The bank examines the supplier's documents against it before paying", "يفحص البنك مستندات المورد مقابله قبل الدفع"),
-    KTIR: brokerIsMe ? tx("You declare with it in MicroClear; PAI's certificate of conformity is applied for with it in KUCAS", "تقدّمون البيان بموجبه في مايكروكلير، ويُطلب به شهادة المطابقة من هيئة الصناعة في KUCAS") : tx(`${brokerName} declares with it in MicroClear; PAI's certificate of conformity is applied for with it in KUCAS`, `يقدّم ${brokerName} البيان بموجبه في مايكروكلير، ويُطلب به شهادة المطابقة من هيئة الصناعة في KUCAS`),
+    KTIR: brokerIsMe ? tx("You declare with it in the customs system; PAI's certificate of conformity is applied for with it in KUCAS", "تقدّمون البيان بموجبه في النظام الجمركي، ويُطلب به شهادة المطابقة من هيئة الصناعة في KUCAS") : tx(`${brokerName} declares with it in the customs system; PAI's certificate of conformity is applied for with it in KUCAS`, `يقدّم ${brokerName} البيان بموجبه في النظام الجمركي، ويُطلب به شهادة المطابقة من هيئة الصناعة في KUCAS`),
   };
-  const use = uses[it.type] ?? (brokerIsMe ? tx("You declare with it in MicroClear", "تقدّمون البيان بموجبه في مايكروكلير") : tx(`${brokerName} declares with it in MicroClear`, `يقدّم ${brokerName} البيان بموجبه في مايكروكلير`));
+  const use = uses[it.type] ?? (brokerIsMe ? tx("You declare with it in the customs system", "تقدّمون البيان بموجبه في النظام الجمركي") : tx(`${brokerName} declares with it in the customs system`, `يقدّم ${brokerName} البيان بموجبه في النظام الجمركي`));
 
   // the broker's appointment is never uploaded: the importer chooses the broker and signs it in Sila, and the broker
   // accepts the shipment
@@ -128,7 +128,7 @@ export function RequirementSheet({ s, me, itemKey, onClose, onSubmit, onRemind, 
       when: signedOn ? day(signedOn) : undefined, state: signedOn ? "done" : appoint === "invited" ? "next" : "now" },
     // the broker accepts each shipment (one it opened itself is its own)
     ...(appoint === "file" || appoint === "in" ? [] : [{ text: named ? tx(`${bName} accepts it`, `يقبله ${bName}`) : tx("The broker accepts it", "يقبله المخلّص"), state: appoint === "asked" ? "now" as const : "next" as const }]),
-    { text: named ? (brokerIsMe ? tx("You declare with it in MicroClear", "تقدّمون البيان بموجبه في مايكروكلير") : tx(`${bName} declares with it in MicroClear`, `يقدّم ${bName} البيان بموجبه في مايكروكلير`)) : tx("The broker declares with it in MicroClear", "يقدّم المخلّص البيان بموجبه في مايكروكلير"), state: isDeclared(s) ? "done" : "next" },
+    { text: named ? (brokerIsMe ? tx("You declare with it in the customs system", "تقدّمون البيان بموجبه في النظام الجمركي") : tx(`${bName} declares with it in the customs system`, `يقدّم ${bName} البيان بموجبه في النظام الجمركي`)) : tx("The broker declares with it in the customs system", "يقدّم المخلّص البيان بموجبه في النظام الجمركي"), state: isDeclared(s) ? "done" : "next" },
   ];
   const appointNow = appoint === "in" ? tx(`Signed for this shipment ${day(doc?.at)}. Nothing to do.`, `وُقّع لهذه الشحنة ${day(doc?.at)}. لا شيء مطلوب.`)
     : appoint === "file" ? isImporter ? tx(`Your step: sign ${owns(bName)} appointment for this shipment.`, `خطوتكم: وقّعوا تفويض ${bName} لهذه الشحنة.`)

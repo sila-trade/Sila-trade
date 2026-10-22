@@ -279,7 +279,7 @@ export const LIBRARY: LibraryEntry[] = [
 
   // customs and port
   E("DECL", "customs", "signed", b("Customs declaration", "البيان الجمركي"), b("Declaration", "البيان"),
-    b("The declaration filed in the customs system, with its reference numbers.", "البيان المقدّم في نظام الجمارك بأرقامه المرجعية."),
+    b("The declaration filed in the customs system, with its reference numbers.", "البيان المقدّم في النظام الجمركي بأرقامه المرجعية."),
     b("Filed by the licensed broker; recorded in the file.", "يقدّمه المخلّص المرخّص ويُسجَّل في الملف.")),
   E("CHECKREP", "customs", "signed", b("Sila check report", "تقرير فحص صلة"), b("Check report", "تقرير الفحص"),
     b("One page with every check on the file and the verification numbers of the documents behind it.", "صفحة واحدة بكل فحوصات الملف وأرقام التحقق للمستندات التي يستند إليها."),

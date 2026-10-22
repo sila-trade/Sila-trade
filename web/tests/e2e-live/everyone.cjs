@@ -261,7 +261,7 @@ let t;
   ok(d1?.state === "approved" && d1.preparedBy !== d1.approvedBy, `the licensed broker approves it, signed (prepared by ${appr.people[d1?.preparedBy]?.name.en}, approved by ${appr.people[d1?.approvedBy]?.name.en})`);
   // Sila's part ends with the approval: the broker files it in MicroClear from the sheet; nothing is copied back
   await brk.goto(`${B}/broker/declaration/?id=${fileId}`); await brk.waitForTimeout(1500);
-  ok(/Approved\. File it in MicroClear/.test(await main(brk)) && !(await brk.getByRole("button", { name: /Record the (declaration|result|release)/ }).count()), "approved: the broker files it in MicroClear from the sheet, nothing to copy back");
+  ok(/Approved\. File it in the customs system/.test(await main(brk)) && !(await brk.getByRole("button", { name: /Record the (declaration|result|release)/ }).count()), "approved: the broker files it in MicroClear from the sheet, nothing to copy back");
   await brk.screenshot({ path: `${t.OUT}/everyone-8-declaration.png`, fullPage: true });
 
   // ================================================================ Part 8: customs sees the declared file; the importer is done

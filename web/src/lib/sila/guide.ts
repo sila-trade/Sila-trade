@@ -148,8 +148,8 @@ export const SHEET: Partial<Record<DocType, Sheet>> = {
   },
   PRE: {
     what: b("Filing the declaration before the truck reaches the border, so it is not held at the land post (Customs Instruction 24/2026).", "تقديم البيان قبل وصول الشاحنة إلى الحدود كي لا تُحتجز في المنفذ البري (التعليمات الجمركية 24/2026)."),
-    who: b("The broker, in MicroClear.", "المخلّص، في مايكروكلير."),
-    you: b("You file it in MicroClear.", "تقدّمونه في مايكروكلير."),
+    who: b("The broker, in the customs system.", "المخلّص، في النظام الجمركي."),
+    you: b("You file it in the customs system.", "تقدّمونه في النظام الجمركي."),
     when: b("Before the truck arrives. It lapses if the goods don't arrive within 30 days.", "قبل وصول الشاحنة، ويسقط إن لم تصل البضاعة خلال 30 يوماً."),
   },
   ARRIVAL: {

@@ -152,5 +152,6 @@ export const HOOKS: Partial<Record<CommandName, Hook>> = {
 export const PREPARE: Partial<Record<CommandName, Hook>> = {
   inviteClient: companyInvite,
   inviteBroker: brokerInvite,
+  appointBrokerByEmail: (c) => brokerInvite({ ...c, result: (c.result as { broker?: string } | undefined)?.broker }),
   changeEmail: newInvite,
 };

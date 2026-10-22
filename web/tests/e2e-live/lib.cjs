@@ -413,15 +413,14 @@ async function start() {
 }
 
 /**
- * The importer adds its brokerage by the brokerage's e-mail on its partners page: one on Sila goes straight to its
- * appointment, opened here to be signed (the caller signs it).
+ * The importer adds its brokerage by the brokerage's e-mail alone on its partners page: its appointment opens to be
+ * signed (the caller signs it); one on Sila is asked at once, one that isn't is invited and asked once it registers.
  */
 async function addBrokerImpl(p, base, org) {
   await p.goto(`${base}/trade/partners/`); await p.waitForTimeout(1500);
   await p.getByRole("button", { name: /^Add (your|another) broker by their e-mail$/ }).click();
-  await p.fill("#ib-name", org.name.en); await p.fill("#ib-email", org.email);
-  await p.getByRole("button", { name: "Add the broker" }).click();
-  await p.getByRole("button", { name: "Sign the appointment" }).first().click({ timeout: 15000 }); await p.waitForTimeout(400);
+  await p.fill("#ib-email", org.email);
+  await p.getByRole("button", { name: "Add the broker" }).click(); await p.waitForTimeout(400);
 }
 
 /**

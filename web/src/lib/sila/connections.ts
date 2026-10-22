@@ -17,7 +17,7 @@ export const PENDING: Pending[] = [
     gives: b("The identity of whoever signs for a company, confirmed by their civil ID, and signing with it", "هوية من يوقّع عن الشركة مؤكدة ببطاقته المدنية، والتوقيع بها"),
     needs: b("Integration credentials from PACI, or a licensed provider already connected", "بيانات ربط من الهيئة، أو مزوّد مرخّص متصل بها") },
   { name: b("Customs e-services (General Administration of Customs)", "الخدمات الإلكترونية للجمارك (الإدارة العامة للجمارك)"),
-    gives: b("Licensed customs brokers, importer codes, and each declaration's status from MicroClear", "المخلّصون المرخّصون، ورموز المستوردين، وحالة كل بيان من مايكروكلير"),
+    gives: b("Licensed customs brokers, importer codes, and each declaration's status from the customs system", "المخلّصون المرخّصون، ورموز المستوردين، وحالة كل بيان من النظام الجمركي"),
     needs: b("An agreement with customs", "اتفاقية مع الجمارك") },
   { name: b("Chamber of Commerce and Industry (KCCI)", "غرفة تجارة وصناعة الكويت"),
     gives: b("Membership and authenticated signatures of Kuwaiti companies", "العضوية والتواقيع المصدّقة للشركات الكويتية"),

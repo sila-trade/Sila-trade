@@ -13,7 +13,8 @@ import { AGENT_NAME, BILL_KINDS, countriesBy, DECL_STATE, DOC, docOn, GOODS, has
 import type { Me } from "@/lib/sila/me";
 import { requestChat, requestMessage } from "@/lib/sila/request-message";
 import { InvitationLink, InvitationShare, ShareLink } from "./share-link";
-import { appointBroker, cancelShipment, correctDetails, deleteShipment, inviteBroker, inviteOrg, releaseDocuments, requestItems, returnItem, returnOriginals, setDistribution, setShared, unreadFor, untouched, updateDates } from "@/lib/sila/store";
+import { brokerageAt } from "@/lib/sila/actions";
+import { appointBroker, appointBrokerByEmail, cancelShipment, correctDetails, deleteShipment, inviteOrg, releaseDocuments, requestItems, returnItem, returnOriginals, setDistribution, setShared, unreadFor, untouched, updateDates } from "@/lib/sila/store";
 import { SignDrawer } from "../sign-drawer";
 import { problemText } from "@/components/live/auth";
 import { atCustoms, bankHolds, creditStands, brokerAsked, byLink, canReturnOriginals, canSetDistribution, onImporterSide, releaseTargets, canAmend as mayAmend, canDate as mayDate, canDelete as mayDelete, canReplace, canShare as mayShare } from "@/lib/sila/policy";
@@ -189,7 +190,7 @@ export function CustomsSwitch({ s, me }: { s: Shipment; me: Me }) {
           ? tx(`${who} see it and the documents they use. Turn off to stop.`, `${who} تطّلع عليه وعلى المستندات التي تستخدمها. أوقفوه لإنهاء ذلك.`)
           : pending ? s.autoRelease ? tx(`Once the broker accepts, ${who} see it from the supplier's invoice, with the documents they use. Turn off to stop.`, `بعد قبول المخلّص، تطّلع ${who} عليه ابتداءً من فاتورة المورد، مع المستندات التي تستخدمها. أوقفوه لإنهاء ذلك.`)
           : tx(`Once the broker accepts, ${who} see it when you send them the documents they use. Turn off to stop.`, `بعد قبول المخلّص، تطّلع ${who} عليه حين ترسلون إليها المستندات التي تستخدمها. أوقفوه لإنهاء ذلك.`)
-          : tx("Off: customs sees the goods from the carrier's manifest and your broker's declaration in MicroClear, not from this file.", "متوقف: ترى الجمارك البضاعة من بيان الحمولة لدى الناقل ومن بيان مخلّصكم في مايكروكلير، لا من هذا الملف.")}</div>
+          : tx("Off: customs sees the goods from the carrier's manifest and your broker's declaration in the customs system, not from this file.", "متوقف: ترى الجمارك البضاعة من بيان الحمولة لدى الناقل ومن بيان مخلّصكم في النظام الجمركي، لا من هذا الملف.")}</div>
       </div>
       <Switch checked={s.customs.shared || pending} onChange={(on) => (on ? turnOn() : setAsking(true))} label={tx("Customs sees this file before arrival", "تطّلع الجمارك على الملف قبل الوصول")} />
       <Modal open={asking} onClose={() => setAsking(false)} title={tx("Stop customs seeing this file?", "إيقاف اطّلاع الجمارك على الملف؟")}
@@ -210,7 +211,7 @@ export function DeclarationCard({ s, me }: { s: Shipment; me: Me }) {
   const d = s.declaration;
   return (
     <Card>
-      <CardHeader title={tx("Declaration", "البيان الجمركي")} sub={<><span className="font-medium text-fg">{L(DECL_STATE[d.state].label)}</span> · {tx("Filed by the licensed broker in MicroClear", "يقدّمه المخلّص المرخّص في مايكروكلير")}</>} action={me.ws === "broker" ? <Link href={`/broker/declaration/?id=${s.id}`} className={cx(btn.secondary, "px-3 py-1.5")}><FileSignature className="size-4" />{tx("Sheet", "ورقة البيان")}</Link> : undefined} />
+      <CardHeader title={tx("Declaration", "البيان الجمركي")} sub={<><span className="font-medium text-fg">{L(DECL_STATE[d.state].label)}</span> · {tx("Filed by the licensed broker in the customs system", "يقدّمه المخلّص المرخّص في النظام الجمركي")}</>} action={me.ws === "broker" ? <Link href={`/broker/declaration/?id=${s.id}`} className={cx(btn.secondary, "px-3 py-1.5")}><FileSignature className="size-4" />{tx("Sheet", "ورقة البيان")}</Link> : undefined} />
       <dl className="divide-y divide-line text-[12.5px]">
         {d.preparedBy && <div className="flex justify-between gap-3 px-5 py-2.5"><dt className="text-muted">{tx("Prepared", "أعدّه")}</dt><dd>{L(me.st.people[d.preparedBy]?.name ?? { en: "", ar: "" })}</dd></div>}
         {d.approvedBy && <div className="flex justify-between gap-3 px-5 py-2.5"><dt className="text-muted">{tx("Approved", "اعتمده")}</dt><dd>{L(me.st.people[d.approvedBy]?.name ?? { en: "", ar: "" })}</dd></div>}
@@ -290,7 +291,7 @@ export function PartiesCard({ s, me }: { s: Shipment; me: Me }) {
                   {(() => {
                     const url = `${typeof location === "undefined" ? "" : location.origin}/request/?t=${r!.token}`;
                     const m = requestMessage(st, s, r!, url);
-                    return <ShareLink url={url} chat={requestChat(st, s, r!, url)} mail={{ to: m.email, subject: m.subject, body: m.body }} className="pt-1.5" />;
+                    return <ShareLink url={url} chat={requestChat(st, s, r!, url)} title={m.subject} className="pt-1.5" />;
                   })()}
                 </>
               )}
@@ -530,7 +531,7 @@ function BrokerModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => v
   // (the importer's answer on this file, where it gave one: ticked unless it said no)
   const [share, setShare] = useState(!s.customs.declined);
   const [sign, setSign] = useState(false);
-  const [invite, setInvite] = useState({ name: "", email: "" });
+  const [invite, setInvite] = useState("");
   const [invited_, setInvited] = useState("");
   const [invitedOrg, setInvitedOrg] = useState("");
   const on = (p: Pick) => !!pick && pick.how === p.how && (!("id" in p) || ("id" in pick && pick.id === p.id));
@@ -543,17 +544,18 @@ function BrokerModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => v
   );
   // each shipment's appointment is signed on it: for a broker the importer appointed already, as for one it appoints now
   const signing = pick?.how === "sign" || pick?.how === "give" ? pick.id : "";
+  // added by its e-mail: appointed by it, signed (one not on Sila yet is invited, and this shipment waits for it)
+  const byEmail = pick?.how === "invite" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(invite.trim()) ? invite.trim().toLowerCase() : "";
+  const at = byEmail ? brokerageAt(st, byEmail) : undefined;
   const waitingNow = pick?.how === "wait" && pick.id === s.awaitingBroker;
   const go = () => {
     if (!pick) return;
-    if (pick.how === "give" || pick.how === "sign") setSign(true);
+    if (pick.how === "give" || pick.how === "sign" || byEmail) setSign(true);
     else if (pick.how === "wait") { correctDetails(me.actor, s.id, { awaiting: pick.id }); onClose(); }
-    // one on Sila already: its appointment, waiting for the importer's signature, is the next step here
-    else void inviteBroker(me.actor, invite.name, invite.email, s.id).then((org) => { if (!org) return; if (st.orgs[org]?.member) setPick({ how: "sign", id: org }); else { setInvited(invite.name.trim()); setInvitedOrg(org); } });
   };
   const action = !pick ? "" : pick.how === "give" || pick.how === "sign" ? tx("Sign the appointment", "وقّعوا التفويض")
-    : pick.how === "wait" ? tx("This shipment waits for them", "تنتظرهم هذه الشحنة") : tx("Add the broker", "أضيفوا المخلّص");
-  const ready = !!pick && !invited_ && !waitingNow && (pick.how !== "invite" || (!!invite.name.trim() && invite.email.includes("@")));
+    : pick.how === "wait" ? tx("This shipment waits for them", "تنتظرهم هذه الشحنة") : tx("Add and sign the appointment", "أضيفوا ووقّعوا التفويض");
+  const ready = !!pick && !invited_ && !waitingNow && (pick.how !== "invite" || !!byEmail);
   return (
     <Modal open onClose={onClose} title={changing ? tx(`Change the broker for shipment ${s.id}`, `تغيير المخلّص للشحنة ${s.id}`) : tx(`Broker for shipment ${s.id}`, `المخلّص للشحنة ${s.id}`)}
       footer={<>
@@ -562,7 +564,7 @@ function BrokerModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => v
       </>}>
       {invited_ ? (
         <div className="space-y-3">
-          <p className="text-[13.5px] text-muted">{tx(`Sila e-mailed ${invited_} an invitation, and this shipment waits for them. To reach them faster, send them the link yourself:`, `أرسلت صلة دعوة إلى ${invited_} بالبريد، وتنتظرهم هذه الشحنة. لتصلهم أسرع، أرسلوا لهم الرابط بأنفسكم:`)}</p>
+          <p className="text-[13.5px] text-muted">{tx(`Sila e-mailed ${invited_} an invitation. Your signed appointment, and this shipment with it, wait for their answer once they register. To reach them faster, send them the link yourself:`, `أرسلت صلة دعوة إلى ${invited_} بالبريد، وينتظر تفويضكم الموقّع ومعه هذه الشحنة ردّهم عند تسجيلهم. لتصلهم أسرع، أرسلوا لهم الرابط بأنفسكم:`)}</p>
           <InvitationLink st={st} from={me.org.id} org={invitedOrg} />
         </div>
       ) : (
@@ -579,7 +581,9 @@ function BrokerModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => v
             ? tx("Registered on Sila: sign its appointment; this shipment goes to it once it accepts", "سجّل في صلة: وقّعوا تفويضه، وتُسلَّم إليه هذه الشحنة عند قبوله")
             : tx("Your broker before: sign a new appointment; this shipment goes to it once it accepts", "مخلّصكم سابقاً: وقّعوا تفويضاً جديداً، وتُسلَّم إليه هذه الشحنة عند قبوله") })),
           ...invited.map((id) => ({ p: { how: "wait" as const, id }, note: id === s.awaitingBroker
-            ? tx("Invited, not on Sila yet: this shipment waits for them until they register and you sign", "مدعو ولم يسجّل بعد: تنتظره هذه الشحنة حتى يسجّل وتوقّعوا")
+            ? mine.some((m) => m.broker === id && m.state === "requested")
+              ? tx("Invited, not on Sila yet: your signed appointment waits for their answer once they register, and this shipment with it", "مدعو ولم يسجّل بعد: ينتظر تفويضكم الموقّع ردّه عند تسجيله، ومعه هذه الشحنة")
+              : tx("Invited, not on Sila yet: this shipment waits for them until they register and you sign", "مدعو ولم يسجّل بعد: تنتظره هذه الشحنة حتى يسجّل وتوقّعوا")
             : tx("Invited, not on Sila yet: this shipment can wait for them", "مدعو ولم يسجّل بعد: يمكن أن تنتظره هذه الشحنة") })),
         // the one this shipment waits for, first
         ].sort((a, b) => Number(b.p.id === s.awaitingBroker) - Number(a.p.id === s.awaitingBroker)).map(({ p, note }) => card(p, note))}
@@ -587,25 +591,30 @@ function BrokerModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => v
         <div className={choice(on({ how: "invite" }))}>
           <button onClick={() => setPick({ how: "invite" })} className="w-full text-start">
             <span className="block font-medium text-fg">{known.size ? tx("Add another broker", "أضيفوا مخلّصاً آخر") : tx("Add my broker", "أضيفوا مخلّصكم")}</span>
-            <span className="mt-0.5 block text-[12px] text-muted">{tx("By its e-mail: on Sila, you sign its appointment; not on Sila yet, Sila invites it and this shipment waits for it", "ببريدهم: إن كان مسجّلاً في صلة توقّعون تفويضه، وإن لم يكن تدعوه صلة وتنتظره هذه الشحنة")}</span>
+            <span className="mt-0.5 block text-[12px] text-muted">{tx("By its e-mail: you sign its appointment; on Sila, it goes to it at once; not yet, Sila invites it, and this shipment waits for its answer once it registers", "ببريده: توقّعون تفويضه؛ إن كان في صلة يصله فوراً، وإلا تدعوه صلة وتنتظر هذه الشحنة ردّه عند تسجيله")}</span>
           </button>
           {on({ how: "invite" }) && (
-            <div className="mt-2 grid w-full gap-2 sm:grid-cols-2">
-              <div><label className={label} htmlFor="bm-name">{tx("Brokerage", "مكتب التخليص")}</label><input id="bm-name" autoComplete="off" value={invite.name} onChange={(e) => setInvite({ ...invite, name: e.target.value })} className={field} /></div>
-              <div><label className={label} htmlFor="bm-email">{tx("E-mail", "البريد الإلكتروني")}</label><input id="bm-email" autoComplete="off" type="email" value={invite.email} onChange={(e) => setInvite({ ...invite, email: e.target.value })} className={cx(field, "ltr")} /></div>
+            <div className="mt-2 w-full max-w-sm">
+              <label className={label} htmlFor="bm-email">{tx("The brokerage's e-mail", "البريد الإلكتروني لمكتب التخليص")}</label><input id="bm-email" autoComplete="off" type="email" value={invite} onChange={(e) => setInvite(e.target.value)} className={cx(field, "ltr")} />
             </div>
           )}
         </div>
         )}
-        {(pick?.how === "sign" || pick?.how === "give") && !s.customs.shared && (
+        {(pick?.how === "sign" || pick?.how === "give" || byEmail) && !s.customs.shared && (
           <label className="flex items-center gap-2 pt-2 text-[12.5px] text-muted"><input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} className="size-4 accent-[#0e2a4f]" />{tx("Send my files to customs before arrival", "إرسال ملفاتي إلى الجمارك قبل الوصول")}</label>
         )}
       </div>
       )}
-      <SignDrawer open={sign} onClose={() => setSign(false)} act={{ name: "appointBroker", subject: signing }} title={tx("Customs broker appointment for this shipment", "تفويض المخلّص الجمركي لهذه الشحنة")}
-        fields={[{ label: tx("Customs broker", "المخلّص الجمركي"), value: signing ? L(st.orgs[signing].name) : "" }, { label: tx("Licence", "الرخصة"), value: signing ? st.orgs[signing].ids.brokerLicence ?? "" : "" },
+      <SignDrawer open={sign} onClose={() => setSign(false)} act={byEmail ? { name: "appointBrokerByEmail", subject: byEmail } : { name: "appointBroker", subject: signing }} title={tx("Customs broker appointment for this shipment", "تفويض المخلّص الجمركي لهذه الشحنة")}
+        fields={[{ label: tx("Customs broker", "المخلّص الجمركي"), value: signing ? L(st.orgs[signing].name) : at?.member ? L(at.name) : byEmail },
+          { label: tx("Licence", "الرخصة"), value: signing ? st.orgs[signing].ids.brokerLicence ?? "" : at?.member ? at.ids.brokerLicence ?? "" : tx("Checked by Sila as they register", "تتحقق منها صلة عند تسجيلهم") },
           { label: tx("Shipment", "الشحنة"), value: `${s.id} · ${L(s.goods)}` }, ...(s.customs.shared ? [] : [{ label: tx("Send to customs before arrival", "إرسال إلى الجمارك قبل الوصول"), value: share ? tx("Yes", "نعم") : tx("No", "لا") }])]}
-        confirmLabel={tx("Sign appointment", "توقيع التفويض")} onSigned={() => { appointBroker(me.actor, signing, share, s.id); onClose(); }} />
+        confirmLabel={tx("Sign appointment", "توقيع التفويض")} onSigned={async () => {
+          if (!byEmail) { appointBroker(me.actor, signing, share, s.id); onClose(); return; }
+          const r = await appointBrokerByEmail(me.actor, byEmail, share, s.id);
+          // not on Sila yet: Sila e-mailed the invitation; the link, to send as well
+          if (r && !at?.member) { setSign(false); setInvited(byEmail); setInvitedOrg(r.broker); } else onClose();
+        }} />
     </Modal>
   );
 }

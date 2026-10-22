@@ -1,6 +1,6 @@
 "use client";
-import { useEffect, useState } from "react";
-import { Check, Link2, Mail, MessageCircle } from "lucide-react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { Check, Link2, Share2 } from "lucide-react";
 import { api } from "@/lib/live/api";
 import { inviteChat } from "@/lib/sila/request-message";
 import { isLive } from "@/lib/sila/store";
@@ -8,28 +8,32 @@ import type { State } from "@/lib/sila/types";
 import { cx } from "../ui";
 import { useTx } from "./bits";
 
+const noChange = () => () => {};
+
 /**
- * A link to send to a party however it already talks: copied to paste anywhere, in a WhatsApp message, or in an
- * e-mail from the sender's own mailbox. Sila e-mails the link itself as well; this is for reaching the person faster.
+ * A link to send to a party however it already talks: copied to paste anywhere, or through the device's own share
+ * sheet (mail, messages, any app the person uses), where the device has one. Sila e-mails the link itself as well; this
+ * is for reaching the person faster. The documents still come back only through the link.
  */
-export function ShareLink({ url, chat, mail, className }: {
+export function ShareLink({ url, chat, title, className }: {
   url: string;
-  /** the short message that goes with the link in a chat */
+  /** the short message that goes with the link */
   chat: string;
-  /** the e-mail, written out, to the party's address (none where Sila's own e-mail is the whole message) */
-  mail?: { to: string; subject: string; body: string };
+  /** what the share sheet calls it (an e-mail's subject, where the app it goes to has one) */
+  title?: string;
   className?: string;
 }) {
   const tx = useTx();
   const [copied, setCopied] = useState(false);
+  // the device's share sheet, where it has one (the page is first drawn without it)
+  const canShare = useSyncExternalStore(noChange, () => typeof navigator.share === "function", () => false);
   const item = "inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-line bg-surface-solid px-3 text-[12.5px] font-medium text-fg hover:border-sea-300 hover:text-accent-text";
   return (
     <div className={cx("flex flex-wrap items-center gap-2", className)}>
       <button type="button" onClick={() => { navigator.clipboard?.writeText(url).catch(() => {}); setCopied(true); setTimeout(() => setCopied(false), 1500); }} className={item}>
         {copied ? <Check className="size-3.5 text-ok" /> : <Link2 className="size-3.5" />}{copied ? tx("Link copied", "نُسخ الرابط") : tx("Copy link", "انسخوا الرابط")}
       </button>
-      <a href={`https://wa.me/?text=${encodeURIComponent(chat)}`} target="_blank" rel="noreferrer" className={item}><MessageCircle className="size-3.5" />WhatsApp</a>
-      {mail && <a href={`mailto:${encodeURIComponent(mail.to)}?subject=${encodeURIComponent(mail.subject)}&body=${encodeURIComponent(mail.body)}`} className={item}><Mail className="size-3.5" />{tx("E-mail", "البريد")}</a>}
+      {canShare && <button type="button" onClick={() => navigator.share({ ...(title ? { title } : {}), text: chat }).catch(() => {})} className={item}><Share2 className="size-3.5" />{tx("Share", "مشاركة")}</button>}
     </div>
   );
 }

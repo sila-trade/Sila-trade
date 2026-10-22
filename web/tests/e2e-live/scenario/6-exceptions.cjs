@@ -330,12 +330,13 @@ stage("exceptions", async (k) => {
   const inviteBk = san.getByRole("button", { name: /broker by (their|its) e-mail|Your broker isn't on Sila\? Invite them/ });
   if (await inviteBk.count()) {
     await inviteBk.click(); await san.waitForTimeout(300);
-    await san.fill("#ib-name", "Al-Rayan Customs Brokerage"); await san.fill("#ib-email", "ops@alrayan-brokers.example");
-    await san.getByRole("button", { name: /^(Add the broker|Send the invitation)$/ }).click(); await san.waitForTimeout(1200);
+    // by its e-mail alone: the importer signs the appointment now, and it waits for the brokerage's answer once it registers
+    await san.fill("#ib-email", "ops@alrayan-brokers.example");
+    await san.getByRole("button", { name: /^Add the broker$/ }).click(); await san.waitForTimeout(400);
+    await signHere(san, k.PW); await san.waitForTimeout(1200);
     const inv = await mail("ops@alrayan-brokers.example");
-    ok(!!inv?.link && /\/register\/\?invite=/.test(inv.link) && /waiting for them to register/.test(await main(san)), `Al-Sanabel invites a brokerage not on Sila: Sila e-mails it the invitation (${inv?.subject ?? "none"}), and the appointment waits for it to register`);
-    const wa = await san.getByRole("link", { name: "WhatsApp" }).first().getAttribute("href").catch(() => "");
-    ok(/register%2F%3Finvite%3D[^&]{20,}/.test(wa ?? ""), "and has the invitation's link to send itself, on WhatsApp or copied");
+    ok(!!inv?.link && /\/register\/\?invite=/.test(inv.link) && /has appointed you/.test(inv?.subject ?? "") && /waits for their answer once they register/.test(await main(san)), `Al-Sanabel appoints a brokerage not on Sila by its e-mail, signed: Sila e-mails it the invitation (${inv?.subject ?? "none"}), and the appointment waits for its answer once it registers`);
+    ok(await san.getByRole("button", { name: /^(Copy link|Link copied)$/ }).count() > 0 && !(await san.getByRole("link", { name: "WhatsApp" }).count()), "and has the invitation's link to copy or share itself, no WhatsApp button");
   } else ok(false, `Al-Sanabel can't invite a broker: ${await seen(san, 30)}`);
   void B;
 });

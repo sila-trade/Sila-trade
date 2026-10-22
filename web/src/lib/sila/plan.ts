@@ -70,7 +70,7 @@ export type Action =
   | { kind: "bank"; label: string }
   /** the importer names its supplier, on a file its broker opened */
   | { kind: "supplier"; label: string }
-  /** the request link of a party that works from one: copied, in WhatsApp, or by e-mail */
+  /** the request link of a party that works from one: copied, or shared from the device */
   | { kind: "share"; request: string; label: string }
 
 
@@ -844,12 +844,12 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
       const out = refusal.out!, ag = L(refusal.org.short), what = L(outcomeName(refusal.org, out.kind)), gone = d.disposal;
       // filed in MicroClear and recorded here: Sila's part done
       if (gone) return { tone: "done", title: tx(`${ag} refused the goods`, `رفضت ${ag} البضاعة`),
-        body: `${what} (${out.ref}). ${gone.how === "reexport" ? tx(`Re-export declared in MicroClear (${gone.ref}, ${day(gone.on, "en")}).`, `قُدّم بيان إعادة التصدير في مايكروكلير (${gone.ref}، ${day(gone.on, "ar")}).`)
-          : tx(`Destruction under customs' supervision filed in MicroClear (${gone.ref}, ${day(gone.on, "en")}).`, `قُدّم الإتلاف تحت إشراف الجمارك في مايكروكلير (${gone.ref}، ${day(gone.on, "ar")}).`)}`,
+        body: `${what} (${out.ref}). ${gone.how === "reexport" ? tx(`Re-export declared in the customs system (${gone.ref}, ${day(gone.on, "en")}).`, `قُدّم بيان إعادة التصدير في النظام الجمركي (${gone.ref}، ${day(gone.on, "ar")}).`)
+          : tx(`Destruction under customs' supervision filed in the customs system (${gone.ref}, ${day(gone.on, "en")}).`, `قُدّم الإتلاف تحت إشراف الجمارك في النظام الجمركي (${gone.ref}، ${day(gone.on, "ar")}).`)}`,
         primary: message(isBroker ? s.importer : s.broker ?? refusal.org.id) };
       return { tone: "fix", offline: true, title: tx(`${ag} refused the goods`, `رفضت ${ag} البضاعة`),
-        body: `${what} (${out.ref}, ${day(out.at, lang)}). ${out.note ? sentence(out.note) : ""}${isBroker ? tx("File what it decided in MicroClear: the re-export declaration, or the destruction under customs' supervision, within the time it gives. Then record its reference here.", "قدّموا ما قرّرته في مايكروكلير: بيان إعادة التصدير، أو الإتلاف تحت إشراف الجمارك، خلال المهلة التي تحددها. ثم سجّلوا مرجعه هنا.") : tx(`${broker} files what it decided in MicroClear, within the time it gives.`, `تقدّم ${broker} ما قرّرته في مايكروكلير خلال المهلة التي تحددها.`)}`,
-        primary: isBroker ? { kind: "link", href: sheet, label: tx("Record the MicroClear reference", "سجّلوا مرجع مايكروكلير") } : message(s.broker ?? refusal.org.id), ...(isBroker ? { secondary: message(s.importer) } : {}) };
+        body: `${what} (${out.ref}, ${day(out.at, lang)}). ${out.note ? sentence(out.note) : ""}${isBroker ? tx("File what it decided in the customs system: the re-export declaration, or the destruction under customs' supervision, within the time it gives. Then record its reference here.", "قدّموا ما قرّرته في النظام الجمركي: بيان إعادة التصدير، أو الإتلاف تحت إشراف الجمارك، خلال المهلة التي تحددها. ثم سجّلوا مرجعه هنا.") : tx(`${broker} files what it decided in the customs system, within the time it gives.`, `تقدّم ${broker} ما قرّرته في النظام الجمركي خلال المهلة التي تحددها.`)}`,
+        primary: isBroker ? { kind: "link", href: sheet, label: tx("Record the customs system's reference", "سجّلوا مرجع النظام الجمركي") } : message(s.broker ?? refusal.org.id), ...(isBroker ? { secondary: message(s.importer) } : {}) };
     }
     // the agencies still deciding (or re-testing): the broker's part isn't done while they are
     // (a body not on Sila decides in its own system, and Sila doesn't hear of it: nothing to wait on here)
@@ -860,15 +860,15 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     if (d.state !== "approved") {
       const no = d.tempNo ?? "", at = d.filedAt ? tx(` on ${day(d.filedAt, "en")}`, ` في ${day(d.filedAt, "ar")}`) : "";
       return isBroker && s.broker === me.org.id
-        ? pending ? { tone: "wait", title: tx("Filed in MicroClear", "قُدّم في مايكروكلير"), body: `${tx(`Temporary declaration ${no}${at}.`, `البيان المؤقت ${no}${at}.`)} ${L(agencyDecides(st, s))} ${tx("Customs' audit, the duty and the release follow in MicroClear.", "ويتبع التدقيق الجمركي والرسوم والإفراج في مايكروكلير.")}`, primary: { kind: "link", href: sheet, label: tx("Open the declaration sheet", "افتحوا ورقة البيان") } }
-        : { tone: "done", title: tx("Filed in MicroClear", "قُدّم في مايكروكلير"), body: tx(`Temporary declaration ${no}${at}. Sila's part is done; customs' audit, the duty and the release follow in MicroClear.`, `البيان المؤقت ${no}${at}. انتهى دور صلة، ويتبع التدقيق الجمركي والرسوم والإفراج في مايكروكلير.`), primary: { kind: "link", href: sheet, label: tx("Open the declaration sheet", "افتحوا ورقة البيان") } }
+        ? pending ? { tone: "wait", title: tx("Filed in the customs system", "قُدّم في النظام الجمركي"), body: `${tx(`Temporary declaration ${no}${at}.`, `البيان المؤقت ${no}${at}.`)} ${L(agencyDecides(st, s))} ${tx("Customs' audit, the duty and the release follow in the customs system.", "ويتبع التدقيق الجمركي والرسوم والإفراج في النظام الجمركي.")}`, primary: { kind: "link", href: sheet, label: tx("Open the declaration sheet", "افتحوا ورقة البيان") } }
+        : { tone: "done", title: tx("Filed in the customs system", "قُدّم في النظام الجمركي"), body: tx(`Temporary declaration ${no}${at}. Sila's part is done; customs' audit, the duty and the release follow in the customs system.`, `البيان المؤقت ${no}${at}. انتهى دور صلة، ويتبع التدقيق الجمركي والرسوم والإفراج في النظام الجمركي.`), primary: { kind: "link", href: sheet, label: tx("Open the declaration sheet", "افتحوا ورقة البيان") } }
         // (the duty payment request, and what the agencies decide on, are the importer's: the others just know it's filed)
-        : { tone: "done", title: tx("Filed in MicroClear", "قُدّم في مايكروكلير"), body: `${tx(`${broker} filed it in MicroClear${at}${no ? `, temporary declaration ${no}` : ""}.`, `قدّمه ${broker} في مايكروكلير${at}${no ? `، البيان المؤقت ${no}` : ""}.`)}${isImporter ? ` ${L(dutyOnFiling(st, s))} ${L(agencyDecides(st, s))}` : ""}`.trim() };
+        : { tone: "done", title: tx("Filed in the customs system", "قُدّم في النظام الجمركي"), body: `${tx(`${broker} filed it in the customs system${at}${no ? `, temporary declaration ${no}` : ""}.`, `قدّمه ${broker} في النظام الجمركي${at}${no ? `، البيان المؤقت ${no}` : ""}.`)}${isImporter ? ` ${L(dutyOnFiling(st, s))} ${L(agencyDecides(st, s))}` : ""}`.trim() };
     }
     return isBroker && s.broker === me.org.id
-      ? { tone: "do", title: tx("File it in MicroClear", "قدّموه في مايكروكلير"), body: tx(`${by} approved it${on}. Key it into MicroClear from the declaration sheet with the filing package, then record the temporary declaration number MicroClear gives.`, `اعتمده ${by}${on}. أدخلوه في مايكروكلير من ورقة البيان مع ملف التقديم، ثم سجّلوا الرقم الذي يعطيه مايكروكلير.`),
+      ? { tone: "do", title: tx("File it in the customs system", "قدّموه في النظام الجمركي"), body: tx(`${by} approved it${on}. Key it into the customs system from the declaration sheet with the filing package, then record the temporary declaration number the customs system gives.`, `اعتمده ${by}${on}. أدخلوه في النظام الجمركي من ورقة البيان مع ملف التقديم، ثم سجّلوا الرقم الذي يعطيه النظام الجمركي.`),
         primary: { kind: "link", href: sheet, label: tx("Open the declaration sheet", "افتحوا ورقة البيان") } }
-      : { tone: "done", title: tx("Declaration approved", "اعتُمد البيان"), body: `${(by === broker ? tx(`${broker} approved the declaration${on} and files it in MicroClear.`, `اعتمد ${broker} البيان${on} ويقدّمه في مايكروكلير.`) : tx(`${by} approved the declaration${on}, and ${broker} files it in MicroClear.`, `اعتمد ${by} البيان${on}، ويقدّمه ${broker} في مايكروكلير.`))} ${isImporter ? `${L(agencyDecides(st, s))} ` : ""}${isImporter && deciders(st, s).length ? "" : tx("Nothing more is needed from you on Sila.", "لا شيء مطلوب منكم بعد ذلك على صلة.")}`.replace(/\s+/g, " ").trim() };
+      : { tone: "done", title: tx("Declaration approved", "اعتُمد البيان"), body: `${(by === broker ? tx(`${broker} approved the declaration${on} and files it in the customs system.`, `اعتمد ${broker} البيان${on} ويقدّمه في النظام الجمركي.`) : tx(`${by} approved the declaration${on}, and ${broker} files it in the customs system.`, `اعتمد ${by} البيان${on}، ويقدّمه ${broker} في النظام الجمركي.`))} ${isImporter ? `${L(agencyDecides(st, s))} ` : ""}${isImporter && deciders(st, s).length ? "" : tx("Nothing more is needed from you on Sila.", "لا شيء مطلوب منكم بعد ذلك على صلة.")}`.replace(/\s+/g, " ").trim() };
   }
   // an eBL from another platform, or from its carrier's own system, that reached the importer naming this file's
   // supplier as shipper, where Sila couldn't tell which of its files it is for (another from that supplier is open too):
@@ -913,7 +913,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
   const toPrepare = isBroker && d.state === "not_ready" && !fix && preparable(s);
   const prepareNow = (): Plan => ({ tone: "do", title: tx("Prepare the declaration", "أعدّوا البيان"),
     body: dlv && isOpen(dlv) && s.mode !== "land"
-      ? tx(`Everything it is made from is in and checked. It is approved and filed in MicroClear against the delivery order, which ${agentName} issues when the goods arrive${s.eta && !hasArrived(s, now) ? ` on ${fmtDate(s.eta, "en")}` : ""}.`, `اكتمل كل ما يُعدّ منه وفُحص. ويُعتمد ويُقدَّم في مايكروكلير مقابل إذن التسليم الذي تصدره ${agentName} عند وصول البضاعة${s.eta && !hasArrived(s, now) ? ` في ${fmtDate(s.eta, "ar")}` : ""}.`)
+      ? tx(`Everything it is made from is in and checked. It is approved and filed in the customs system against the delivery order, which ${agentName} issues when the goods arrive${s.eta && !hasArrived(s, now) ? ` on ${fmtDate(s.eta, "en")}` : ""}.`, `اكتمل كل ما يُعدّ منه وفُحص. ويُعتمد ويُقدَّم في النظام الجمركي مقابل إذن التسليم الذي تصدره ${agentName} عند وصول البضاعة${s.eta && !hasArrived(s, now) ? ` في ${fmtDate(s.eta, "ar")}` : ""}.`)
       : tx("Every document is in and checked.", "كل المستندات مقدّمة ومفحوصة."),
     primary: { kind: "link", href: `/broker/declaration/?id=${s.id}`, label: tx("Prepare the declaration", "أعدّوا البيان") }, secondary: message(s.importer) });
   // ---- paid through the banks: the original documents (or the bank's release of goods consigned to it) come from the
@@ -986,7 +986,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
       body: tx(`${name(titleAsk.by)} surrendered it for delivery on ${day(titleAsk.at, "en")}. The delivery order follows once ${name(titleAsk.to)} accepts it.`, `سلّمتها ${name(titleAsk.by)} لاستلام البضاعة في ${day(titleAsk.at, "ar")}. ويتبع إذن التسليم قبول ${name(titleAsk.to)} لها.`), primary: message(titleAsk.to) };
     // a sea waybill, like a telex release, needs no original
     const paper = !!bl && !bl.ebl && bl.type !== "SWB" && s.billKind !== "swb" && s.originals?.how !== "telex";
-    const prepared = isBroker && d.state === "draft" ? tx(" The declaration is prepared: it is approved and filed in MicroClear against it.", " البيان مُعدّ: ويُعتمد ويُقدَّم في مايكروكلير مقابله.") : "";
+    const prepared = isBroker && d.state === "draft" ? tx(" The declaration is prepared: it is approved and filed in the customs system against it.", " البيان مُعدّ: ويُعتمد ويُقدَّم في النظام الجمركي مقابله.") : "";
     // the delivery order is collected at the agent's counter: whoever clears the goods (the broker, else the importer)
     // settles the agent's charges and, against a bill of lading, hands in an original endorsed by the importer
     const collector = s.broker ?? s.importer, mine = me.org.id === collector;
@@ -1034,7 +1034,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
       // prepared before the goods are in: by sea and air it is approved and filed against the delivery order
       // (unless the delivery order is its own to add: with no shipping agent on Sila, it adds the one it collected)
       if (dlv && isOpen(dlv) && s.mode !== "land" && !mineNow.includes(dlv)) return { tone: "wait", title: tx("Prepared: approved once the delivery order is in", "مُعدّ: يُعتمد بعد ورود إذن التسليم"),
-        body: tx(`MicroClear takes the declaration only after arrival, against the delivery order ${agentName} issues when the goods arrive${s.eta && !hasArrived(s, now) ? ` on ${fmtDate(s.eta, "en")}` : ""}.`, `لا يقبل مايكروكلير البيان إلا بعد الوصول، مقابل إذن التسليم الذي تصدره ${agentName} عند وصول البضاعة${s.eta && !hasArrived(s, now) ? ` في ${fmtDate(s.eta, "ar")}` : ""}.`),
+        body: tx(`The customs system takes the declaration only after arrival, against the delivery order ${agentName} issues when the goods arrive${s.eta && !hasArrived(s, now) ? ` on ${fmtDate(s.eta, "en")}` : ""}.`, `لا يقبل النظام الجمركي البيان إلا بعد الوصول، مقابل إذن التسليم الذي تصدره ${agentName} عند وصول البضاعة${s.eta && !hasArrived(s, now) ? ` في ${fmtDate(s.eta, "ar")}` : ""}.`),
         primary: { kind: "link", href: sheet, label: tx("Open the declaration sheet", "افتحوا ورقة البيان") } };
       // by road, goods consigned to a bank are declared in the importer's name once the bank releases them
       if (s.mode === "land" && heldByBank(s)) {

@@ -13,7 +13,8 @@ import { fmtDate } from "@/lib/format";
 import { COUNTRY, PROFILE } from "@/lib/sila/catalog";
 import { partiesOf, stage } from "@/lib/sila/engine";
 import { useMe } from "@/lib/sila/me";
-import { appointBroker, endMandate, inviteBroker, setMandateSharing } from "@/lib/sila/store";
+import { appointBroker, appointBrokerByEmail, endMandate, setMandateSharing } from "@/lib/sila/store";
+import { brokerageAt } from "@/lib/sila/actions";
 import { hasDraft } from "@/lib/drafts";
 import { arOpenFiles } from "@/lib/i18n";
 
@@ -26,8 +27,9 @@ export default function Partners() {
   // an appointment sends the importer's files to customs before arrival by default; its row turns that off
   const share = true;
   const [sign, setSign] = useState(false);
-  // a broker not on Sila yet: invited by e-mail to register
-  const [invite, setInvite] = useState<{ name: string; email: string } | null>(null);
+  // a broker added by its e-mail: appointed by it, signed (one not on Sila yet is invited, its appointment waiting)
+  const [invite, setInvite] = useState<string | null>(null);
+  const [byEmail, setByEmail] = useState("");
   // the brokerage just invited: its link, to send as well as Sila's e-mail
   const [sent, setSent] = useState("");
   // a new shipment started and left here (to invite or appoint the broker): back to it, where it was
@@ -81,6 +83,7 @@ export default function Partners() {
                         {m.state === "pending" && (b.member
                           ? <button onClick={() => { setPick(m.broker); setSign(true); }} className={cx(btn.primary, "px-3 py-1.5 text-[12.5px]")}><Handshake className="size-4" />{tx("Sign the appointment", "وقّعوا التفويض")}</button>
                           : <div className="flex flex-col items-start gap-1.5"><span className="text-[12px] text-muted">{tx(`Invited ${fmtDate(m.from, "en")}: waiting for them to register`, `دُعي في ${fmtDate(m.from, "ar")}: بانتظار تسجيله`)}</span>{b.id !== sent && <InvitationShare st={me.st} from={me.org.id} org={b.id} />}</div>)}
+                        {m.state === "requested" && !b.member && <div className="flex flex-col items-start gap-1.5"><span className="text-[12px] text-muted">{tx(`Appointment signed ${fmtDate(m.from, "en")}: it waits for their answer once they register`, `وُقّع التفويض في ${fmtDate(m.from, "ar")}: ينتظر ردّهم عند تسجيلهم`)}</span>{b.id !== sent && <InvitationShare st={me.st} from={me.org.id} org={b.id} />}</div>}
                       </li>
                     );
                   })}
@@ -94,18 +97,18 @@ export default function Partners() {
                   </div>
                 ) : sent ? (
                   <div className="space-y-2.5">
-                    <p className="text-[13px] text-muted">{tx(`Sila e-mailed ${L(me.st.orgs[sent]?.short ?? { en: "", ar: "" })} the invitation. To reach them faster, send them the link yourself:`, `أرسلت صلة الدعوة إلى ${L(me.st.orgs[sent]?.short ?? { en: "", ar: "" })} بالبريد. لتصلهم أسرع، أرسلوا لهم الرابط بأنفسكم:`)}</p>
+                    <p className="text-[13px] text-muted">{tx(`Sila e-mailed ${L(me.st.orgs[sent]?.short ?? { en: "", ar: "" })} the invitation; your signed appointment waits for their answer once they register. To reach them faster, send them the link yourself:`, `أرسلت صلة الدعوة إلى ${L(me.st.orgs[sent]?.short ?? { en: "", ar: "" })} بالبريد، وينتظر تفويضكم الموقّع ردّهم عند تسجيلهم. لتصلهم أسرع، أرسلوا لهم الرابط بأنفسكم:`)}</p>
                     <div className="flex flex-wrap items-center gap-2"><InvitationLink st={me.st} from={me.org.id} org={sent} /><button onClick={() => setSent("")} className={cx(btn.ghost, "px-3 py-1.5 text-[12.5px]")}>{tx("Done", "تم")}</button></div>
                   </div>
-                ) : invite ? (
+                ) : invite !== null ? (
                   <div className="flex flex-wrap items-end gap-3">
-                    <div className="min-w-[200px] flex-1"><label htmlFor="ib-name" className="mb-1.5 block text-[12.5px] font-medium">{tx("Brokerage", "مكتب التخليص")}</label><input id="ib-name" autoComplete="off" value={invite.name} onChange={(e) => setInvite({ ...invite, name: e.target.value })} className={field} /></div>
-                    <div className="min-w-[200px] flex-1"><label htmlFor="ib-email" className="mb-1.5 block text-[12.5px] font-medium">{tx("E-mail", "البريد الإلكتروني")}</label><input id="ib-email" autoComplete="off" type="email" value={invite.email} onChange={(e) => setInvite({ ...invite, email: e.target.value })} className={cx(field, "ltr")} /></div>
-                    <button disabled={!invite.name.trim() || !invite.email.includes("@")} onClick={async () => { const org = await inviteBroker(me.actor, invite.name, invite.email); setInvite(null); if (org) setSent(org); }} className={btn.primary}><Send className="size-4" />{tx("Add the broker", "أضيفوا المخلّص")}</button>
+                    <div className="min-w-[240px] flex-1"><label htmlFor="ib-email" className="mb-1.5 block text-[12.5px] font-medium">{tx("The brokerage's e-mail", "البريد الإلكتروني لمكتب التخليص")}</label><input id="ib-email" autoComplete="off" type="email" value={invite} onChange={(e) => setInvite(e.target.value)} className={cx(field, "ltr")} /></div>
+                    <button disabled={!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(invite.trim())} onClick={() => { setByEmail(invite.trim().toLowerCase()); setSign(true); }} className={btn.primary}><Send className="size-4" />{tx("Add the broker", "أضيفوا المخلّص")}</button>
                     <button onClick={() => setInvite(null)} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>
+                    <p className="basis-full text-[12px] text-muted">{tx("You sign their appointment now. On Sila, it goes to them at once; not yet, Sila invites them, and it waits for their answer once they register.", "توقّعون تفويضهم الآن. إن كانوا في صلة يصلهم فوراً، وإلا تدعوهم صلة وينتظر ردّهم عند تسجيلهم.")}</p>
                   </div>
                 ) : (
-                  <button onClick={() => setInvite({ name: "", email: "" })} className="text-[13px] font-medium text-accent-text hover:underline">{mandates.length ? tx("Add another broker by their e-mail", "أضيفوا مخلّصاً آخر ببريده") : tx("Add your broker by their e-mail", "أضيفوا مخلّصكم ببريده")}</button>
+                  <button onClick={() => setInvite("")} className="text-[13px] font-medium text-accent-text hover:underline">{mandates.length ? tx("Add another broker by their e-mail", "أضيفوا مخلّصاً آخر ببريده") : tx("Add your broker by their e-mail", "أضيفوا مخلّصكم ببريده")}</button>
                 )}
               </div>
             </Card>
@@ -129,9 +132,18 @@ export default function Partners() {
           </Card>
         </div>
       </div>
-      <SignDrawer open={sign} onClose={() => setSign(false)} act={{ name: "appointBroker", subject: pick }} title={tx("Broker appointment", "تفويض المخلّص الجمركي")}
-        fields={[{ label: tx("Broker", "المخلّص"), value: pick ? L(st.orgs[pick].name) : "" }, { label: tx("Licence", "الرخصة"), value: pick ? st.orgs[pick].ids.brokerLicence ?? "" : "" }, { label: tx("Send files to customs", "إرسال الملفات إلى الجمارك"), value: share ? tx("Yes", "نعم") : tx("No", "لا") }]}
-        confirmLabel={tx("Sign appointment", "توقيع التفويض")} onSigned={() => { appointBroker(me.actor, pick, share); setPick(""); }} />
+      {(() => {
+        // by e-mail: the brokerage on Sila at that address, if there is one (else it is named by its address until it registers)
+        const at = byEmail ? brokerageAt(st, byEmail) : undefined, to = byEmail ? (at?.member ? at : undefined) : st.orgs[pick];
+        return (
+          <SignDrawer open={sign} onClose={() => { setSign(false); setByEmail(""); }} act={byEmail ? { name: "appointBrokerByEmail", subject: byEmail } : { name: "appointBroker", subject: pick }} title={tx("Broker appointment", "تفويض المخلّص الجمركي")}
+            fields={[{ label: tx("Broker", "المخلّص"), value: to ? L(to.name) : byEmail }, { label: tx("Licence", "الرخصة"), value: to?.ids.brokerLicence ?? (byEmail ? tx("Checked by Sila as they register", "تتحقق منها صلة عند تسجيلهم") : "") }, { label: tx("Send files to customs", "إرسال الملفات إلى الجمارك"), value: share ? tx("Yes", "نعم") : tx("No", "لا") }]}
+            confirmLabel={tx("Sign appointment", "توقيع التفويض")} onSigned={async () => {
+              if (byEmail) { const r = await appointBrokerByEmail(me.actor, byEmail, share); setInvite(null); setByEmail(""); if (r && !st.orgs[r.broker]?.member) setSent(r.broker); }
+              else { appointBroker(me.actor, pick, share); setPick(""); }
+            }} />
+        );
+      })()}
     </>
   );
 }

@@ -3620,7 +3620,9 @@ export function closeBankSpace(st: State, a: Actor, shipId: string, bank: string
 export function appointBroker(st: State, a: Actor, broker: string, shareWithCustoms: boolean, file?: string): "active" | "requested" {
   need(st.orgs[a.org]?.kind === "trading", "not_importer", "Only a trading company appoints a customs broker", "لا يفوّض المخلّص الجمركي إلا شركة تجارية");
   need(st.orgs[broker]?.kind === "broker", "not_a_broker", "That company isn't a customs brokerage", "هذه الشركة ليست مكتب تخليص جمركي");
-  need(st.orgs[broker].member, "not_registered", "The brokerage registers on Sila before you sign its appointment", "يسجّل مكتب التخليص في صلة قبل أن توقّعوا تفويضه");
+  // one not on Sila yet: only one this importer invited, its appointment signed now and asked of it once it registers
+  const ahead = !st.orgs[broker].member;
+  need(!ahead || (!st.orgs[broker].removed && st.mandates.some((x) => x.importer === a.org && x.broker === broker && x.state !== "ended")), "not_registered", "Invite the brokerage by its e-mail first", "ادعوا مكتب التخليص ببريده أولاً");
   needPapers(st, a.org);
   const m = st.mandates.find((x) => x.importer === a.org && x.broker === broker);
   const s0 = file ? ship(st, file) : undefined;
@@ -3663,12 +3665,38 @@ export function appointBroker(st: State, a: Actor, broker: string, shareWithCust
     if (s.awaitingBroker === broker && !s.brokerAskedAt) continue;
     s.awaitingBroker = broker;
     delete s.brokerAskedAt;
-    addEvent(s, now(), b(`Sent to ${orgName(st, broker).en}, for their answer`, `أُرسلت إلى ${orgName(st, broker).ar} لينظر فيها`), nameOf(st, a));
+    addEvent(s, now(), ahead ? b(`Appointment of ${orgName(st, broker).en} signed: it goes to them once they register`, `وُقّع تفويض ${orgName(st, broker).ar}: يصلهم عند تسجيلهم`)
+      : b(`Sent to ${orgName(st, broker).en}, for their answer`, `أُرسلت إلى ${orgName(st, broker).ar} لينظر فيها`), nameOf(st, a));
   }
-  notify(st, "broker", broker, b(`${orgName(st, a.org).en} asks you to be its customs broker`, `تطلب ${orgName(st, a.org).ar} أن تكونوا مخلّصها الجمركي`),
+  // not on Sila yet: Sila's invitation is its news; the appointment is asked of it as it registers (registerCompany)
+  if (ahead) return "requested";
+  appointmentAsked(st, a.org, broker, asked);
+  return "requested";
+}
+
+/** The appointment a client signed, asked of its broker: accept or decline, with the shipments that wait on it. */
+function appointmentAsked(st: State, importer: string, broker: string, asked: Shipment[]) {
+  notify(st, "broker", broker, b(`${orgName(st, importer).en} asks you to be its customs broker`, `تطلب ${orgName(st, importer).ar} أن تكونوا مخلّصها الجمركي`),
     asked.length ? b("Accept or decline in Sila. The shipment goes to you once you accept.", "اقبلوا أو اعتذروا في صلة، وتصلكم الشحنة عند قبولكم.") : b("Accept or decline in Sila. Their shipments reach you once you accept.", "اقبلوا أو اعتذروا في صلة، وتصلكم شحناتهم عند قبولكم."),
     "/broker/requests/", { mail: "appointment_asked", lines: asked.map((s) => b(`Shipment ${s.id}: ${s.goods.en} from ${orgName(st, s.exporter).en}`, `الشحنة ${s.id}: ${s.goods.ar} من ${orgName(st, s.exporter).ar}`)) });
-  return "requested";
+}
+
+/**
+ * The importer appoints its customs broker by the brokerage's e-mail, signed: one on Sila already (its own address, or
+ * someone's working there) is appointed at once; one that isn't is invited, and its appointment, signed now, waits for
+ * its answer once it has registered. `file`: for that shipment, which goes to the broker once it accepts.
+ */
+export function appointBrokerByEmail(st: State, a: Actor, email: string, shareWithCustoms: boolean, file?: string): { broker: string; state: "active" | "requested" } {
+  // the importer's broker already, by this e-mail: its appointment for the shipment, signed as for one picked from the list
+  const known = brokerageAt(st, email);
+  const id = known && st.mandates.some((m) => m.importer === a.org && m.broker === known.id && m.state === "active") ? known.id : inviteBroker(st, a, "", email);
+  need(id, "no_broker", "Give the brokerage's e-mail", "اذكروا البريد الإلكتروني لمكتب التخليص");
+  const state = appointBroker(st, a, id!, shareWithCustoms, file);
+  // not on Sila yet: the invitation says the appointment is signed and waits for its answer
+  const inv = st.mails[0];
+  if (!st.orgs[id!].member && inv?.to === id && inv.kind === "invite_broker")
+    inv.subject = b(`${orgName(st, a.org).en} has appointed you as its customs broker on Sila`, `فوّضتكم ${orgName(st, a.org).ar} مخلّصاً جمركياً لها في صلة`);
+  return { broker: id!, state };
 }
 
 /**
@@ -4093,20 +4121,27 @@ export function inviteClient(st: State, a: Actor, name: string, email: string): 
   return id;
 }
 
+/** The brokerage at an e-mail: its own address, or (on Sila) the address of someone working there. */
+export function brokerageAt(st: Pick<State, "orgs" | "people">, email: string): Org | undefined {
+  const mail = email.trim().toLowerCase();
+  const staff = new Set(Object.values(st.people).filter((p) => !p.left && p.email?.trim().toLowerCase() === mail).map((p) => p.org));
+  return Object.values(st.orgs).find((o) => o.kind === "broker" && !o.removed && (o.email.trim().toLowerCase() === mail || (o.member && staff.has(o.id))));
+}
+
 /**
- * An importer inviting its customs broker, not on Sila yet: Sila e-mails the brokerage a link to register. Once it has,
- * the importer hears so and signs the appointment (appointBroker). `file`: invited for that file, which waits for them.
+ * An importer inviting its customs broker, not on Sila yet: Sila e-mails the brokerage a link to register. Its name is
+ * the one it registers with: until then it goes by its e-mail (`name` only where one is given). Its appointment is
+ * signed as it is invited (appointBrokerByEmail) and waits for its answer once it has registered; one invited without
+ * (before) is signed once it has. `file`: invited for that file, which waits for them.
  */
 export function inviteBroker(st: State, a: Actor, name: string, email: string, file?: string): string | undefined {
   const me = st.orgs[a.org];
   need(me?.kind === "trading" && me.profile === "importer", "not_importer", "Only an importer invites its customs broker", "لا يدعو المخلّصَ الجمركي إلا المستورد");
-  need(name.trim() && email.includes("@"), "no_broker", "Give the brokerage's name and e-mail", "اذكروا اسم مكتب التخليص وبريده الإلكتروني");
+  need(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()), "no_broker", "Give the brokerage's e-mail", "اذكروا البريد الإلكتروني لمكتب التخليص");
   const s = file ? ship(st, file) : undefined;
   need(!s || (s.importer === a.org && !s.broker && !s.cancelled), "has_broker", "Only your own file with no broker yet waits for a broker you invite", "لا ينتظر المخلّصَ المدعو إلا ملفكم الذي لا مخلّص له بعد");
   // the same brokerage, by its e-mail (its own, or on Sila, someone's working there), is one record
-  const mail = email.trim().toLowerCase();
-  const staff = new Set(Object.values(st.people).filter((p) => !p.left && p.email?.trim().toLowerCase() === mail).map((p) => p.org));
-  const known = Object.values(st.orgs).find((o) => o.kind === "broker" && !o.removed && (o.email.trim().toLowerCase() === mail || (o.member && staff.has(o.id))));
+  const known = brokerageAt(st, email);
   // one on Sila already becomes this importer's broker to appoint: its appointment waits for the importer's signature
   if (known?.member) {
     need(!known.suspended, "broker_suspended", "This brokerage's account is suspended", "حساب مكتب التخليص هذا معلّق");
@@ -4122,7 +4157,7 @@ export function inviteBroker(st: State, a: Actor, name: string, email: string, f
     return known.id;
   }
   const id = known?.id ?? newOrgId();
-  const n = { en: name.trim(), ar: name.trim() };
+  const n = { en: name.trim() || email.trim(), ar: name.trim() || email.trim() };
   if (!known) st.orgs[id] = { id, kind: "broker", name: n, short: n, country: HOME.country, city: HOME.city, verified: "unverified", member: false, email: email.trim(), ids: {} };
   if (!st.mandates.some((m) => m.importer === a.org && m.broker === id && m.state !== "ended"))
     st.mandates.push({ id: uid("MDT"), importer: a.org, broker: id, state: "pending", from: now(), shareWithCustoms: false });
@@ -4273,6 +4308,12 @@ export function registerCompany(st: State, _a: Actor | null, r: Registration, in
     for (const m of st.mandates.filter((x) => x.importer === org && x.state === "pending")) notify(st, "broker", m.broker, b(`${r.name.trim()} registered on Sila`, `سجّلت ${r.name.trim()} في صلة`), b("They can now sign your appointment as their broker.", "يمكنهم الآن توقيع تفويضكم مخلّصاً لهم."), "/broker/clients/", { mail: "registered" });
     // the importer who invited its broker hears it is on Sila: the appointment waits for the importer's signature
     for (const m of st.mandates.filter((x) => x.broker === org && x.state === "pending")) notify(st, "trade", m.importer, b(`${r.name.trim()} registered on Sila`, `سجّل ${r.name.trim()} في صلة`), b("Sign their appointment as your customs broker: the files waiting for them go to them once they accept.", "وقّعوا تفويضهم مخلّصاً جمركياً لكم، فتصلهم الملفات التي تنتظرهم عند قبولهم."), "/trade/partners/", { mail: "registered" });
+    // one the importer signed as it invited them: the appointment is asked of the brokerage now, with the shipments
+    // waiting on it, and the importer hears it is with them
+    for (const m of st.mandates.filter((x) => x.broker === org && x.state === "requested")) {
+      appointmentAsked(st, m.importer, org, st.shipments.filter((s) => s.importer === m.importer && s.awaitingBroker === org && !s.broker && !s.cancelled));
+      notify(st, "trade", m.importer, b(`${r.name.trim()} registered on Sila`, `سجّل ${r.name.trim()} في صلة`), b("Your appointment of them is with them to accept: the files waiting for them go to them once they do.", "تفويضكم لديهم لقبوله، فتصلهم الملفات التي تنتظرهم عند قبولهم."), "/trade/partners/", { mail: "registered" });
+    }
     st.audit.unshift({ at: t, who: b(`${r.person.name.trim()} (${r.name.trim()})`, `${r.person.name.trim()} (${r.name.trim()})`), what: b("Registered the company", "سجّل الشركة"), ws: r.kind === "broker" ? "broker" : "trade", org, id: uid("AU") });
   }
   return { org, person };
@@ -4512,8 +4553,8 @@ export function approveDeclaration(st: State, a: Actor, shipId: string) {
   // collection is separate from the clearance)
   const more = deciders(st, s).length > 0 || (!!s.bank && bankRole(s, s.bank));
   tellDeclarant(st, s, a.org, b(`Declaration approved · ${s.id}`, `اعتُمد البيان · ${s.id}`),
-    b(`${broker.en} files it in MicroClear. ${agencyDecides(st, s).en}${more ? "" : " Nothing more is needed from you on Sila for this shipment."}`.replace(/\s+/g, " ").trim(), `يقدّمه ${broker.ar} في مايكروكلير. ${agencyDecides(st, s).ar}${more ? "" : " لا يلزمكم شيء آخر في صلة لهذه الشحنة."}`.replace(/\s+/g, " ").trim()), "update");
-  if (atCustoms(s)) notify(st, "customs", CUSTOMS, b(`Declaration approved · ${s.id}`, `اعتُمد البيان · ${s.id}`), b(`${broker.en} files it in MicroClear`, `يقدّمه ${broker.ar} في مايكروكلير`), `/customs/pack/?id=${s.id}`, { post: s.post });
+    b(`${broker.en} files it in the customs system. ${agencyDecides(st, s).en}${more ? "" : " Nothing more is needed from you on Sila for this shipment."}`.replace(/\s+/g, " ").trim(), `يقدّمه ${broker.ar} في النظام الجمركي. ${agencyDecides(st, s).ar}${more ? "" : " لا يلزمكم شيء آخر في صلة لهذه الشحنة."}`.replace(/\s+/g, " ").trim()), "update");
+  if (atCustoms(s)) notify(st, "customs", CUSTOMS, b(`Declaration approved · ${s.id}`, `اعتُمد البيان · ${s.id}`), b(`${broker.en} files it in the customs system`, `يقدّمه ${broker.ar} في النظام الجمركي`), `/customs/pack/?id=${s.id}`, { post: s.post });
   audit(st, a, "broker", b(`Approved the declaration for ${s.id}`, `اعتمد البيان للملف ${s.id}`));
 }
 
@@ -4535,15 +4576,15 @@ export function recordFiled(st: State, a: Actor, shipId: string, number: string,
     s.docs.push(doc.id);
     shareOwn(st, a, s, doc.id);
   }
-  addEvent(s, now(), b(`Filed in MicroClear · temporary declaration ${no}`, `قُدّم في مايكروكلير · البيان المؤقت ${no}`), nameOf(st, a), "gov");
+  addEvent(s, now(), b(`Filed in the customs system · temporary declaration ${no}`, `قُدّم في النظام الجمركي · البيان المؤقت ${no}`), nameOf(st, a), "gov");
   const broker = orgName(st, a.org);
-  tellDeclarant(st, s, a.org, b(`Filed in MicroClear · ${s.id}`, `قُدّم في مايكروكلير · ${s.id}`),
-    b(`${broker.en} filed it in MicroClear, temporary declaration ${no}. ${dutyOnFiling(st, s).en} ${agencyDecides(st, s).en}`.trim(), `قدّمه ${broker.ar} في مايكروكلير، البيان المؤقت ${no}. ${dutyOnFiling(st, s).ar} ${agencyDecides(st, s).ar}`.trim()), "update");
-  if (atCustoms(s)) notify(st, "customs", CUSTOMS, b(`Filed in MicroClear · ${s.id}`, `قُدّم في مايكروكلير · ${s.id}`), b(`Temporary declaration ${no}`, `البيان المؤقت ${no}`), `/customs/pack/?id=${s.id}`, { post: s.post });
+  tellDeclarant(st, s, a.org, b(`Filed in the customs system · ${s.id}`, `قُدّم في النظام الجمركي · ${s.id}`),
+    b(`${broker.en} filed it in the customs system, temporary declaration ${no}. ${dutyOnFiling(st, s).en} ${agencyDecides(st, s).en}`.trim(), `قدّمه ${broker.ar} في النظام الجمركي، البيان المؤقت ${no}. ${dutyOnFiling(st, s).ar} ${agencyDecides(st, s).ar}`.trim()), "update");
+  if (atCustoms(s)) notify(st, "customs", CUSTOMS, b(`Filed in the customs system · ${s.id}`, `قُدّم في النظام الجمركي · ${s.id}`), b(`Temporary declaration ${no}`, `البيان المؤقت ${no}`), `/customs/pack/?id=${s.id}`, { post: s.post });
   // MicroClear routes the declaration to each agency its lines name, which decides on it (S14–S15): the agencies the
   // file reached hear its number, to find it there
-  for (const o of s.customs.agencies ?? []) if (st.orgs[o]) notify(st, "agency", o, b(`Filed in MicroClear · ${s.id}`, `قُدّم في مايكروكلير · ${s.id}`), b(`Temporary declaration ${no}`, `البيان المؤقت ${no}`), `/agency/file/?id=${s.id}`);
-  audit(st, a, "broker", b(`Recorded MicroClear temporary declaration ${no} for ${s.id}`, `سجّل البيان المؤقت ${no} في مايكروكلير للملف ${s.id}`));
+  for (const o of s.customs.agencies ?? []) if (st.orgs[o]) notify(st, "agency", o, b(`Filed in the customs system · ${s.id}`, `قُدّم في النظام الجمركي · ${s.id}`), b(`Temporary declaration ${no}`, `البيان المؤقت ${no}`), `/agency/file/?id=${s.id}`);
+  audit(st, a, "broker", b(`Recorded temporary declaration ${no}, from the customs system, for ${s.id}`, `سجّل البيان المؤقت ${no} في النظام الجمركي للملف ${s.id}`));
 }
 
 /**
@@ -4553,7 +4594,7 @@ export function recordFiled(st: State, a: Actor, shipId: string, number: string,
  */
 export function recordAfterFiling(st: State, a: Actor, shipId: string, kind: "examination" | "release" | "reexport" | "destroy", d: { result?: "matches" | "differs"; note?: string; ref?: string; on?: string }) {
   const s = ship(st, shipId);
-  need(canRecordAfterFiling(st, a, s), "not_yours", "Customs or the file's broker records what MicroClear shows, once the declaration is filed", "تسجّل الجمارك أو مخلّص الملف ما يظهر في مايكروكلير بعد تقديم البيان");
+  need(canRecordAfterFiling(st, a, s), "not_yours", "Customs or the file's broker records what the customs system shows, once the declaration is filed", "تسجّل الجمارك أو مخلّص الملف ما يظهر في النظام الجمركي بعد تقديم البيان");
   need(!d.on || kwDay(d.on) <= kwDay(now()), "future", "Give the day it happened, not a day to come", "أدخلوا اليوم الذي حدث فيه، لا يوماً قادماً");
   const t = now(), on = d.on ?? t, who = { by: a.person, org: a.org, at: t };
   const note = d.note?.trim(), ref = d.ref?.trim().toUpperCase();
@@ -4565,16 +4606,16 @@ export function recordAfterFiling(st: State, a: Actor, shipId: string, kind: "ex
     what = d.result === "matches" ? b("Physical examination: the goods match the declaration", "المعاينة: البضاعة مطابقة للبيان")
       : b(`Physical examination: ${note}`, `المعاينة: ${note}`);
   } else if (kind === "release") {
-    need(/^[A-Za-z0-9][A-Za-z0-9/.-]{2,39}$/.test(ref ?? ""), "bad_number", "Give the release reference MicroClear shows", "أدخلوا مرجع الإفراج كما يظهر في مايكروكلير");
+    need(/^[A-Za-z0-9][A-Za-z0-9/.-]{2,39}$/.test(ref ?? ""), "bad_number", "Give the release reference the customs system shows", "أدخلوا مرجع الإفراج كما يظهر في النظام الجمركي");
     s.declaration.release = { ref: ref!, on, ...who };
-    what = b(`Released by customs · MicroClear ${ref}`, `أفرجت الجمارك عن البضاعة · مايكروكلير ${ref}`);
+    what = b(`Released by customs · ${ref}`, `أفرجت الجمارك عن البضاعة · ${ref}`);
   } else {
     // goods an agency refused: what the broker filed in MicroClear for them, the re-export or the destruction
     need(Object.values(s.agencies ?? {}).some((x) => !!x.outcome && isRefusal(x.outcome.kind)), "not_refused", "No agency refused these goods", "لم ترفض أي جهة هذه البضاعة");
-    need(/^[A-Za-z0-9][A-Za-z0-9/.-]{2,39}$/.test(ref ?? ""), "bad_number", "Give the reference MicroClear shows", "أدخلوا المرجع كما يظهر في مايكروكلير");
+    need(/^[A-Za-z0-9][A-Za-z0-9/.-]{2,39}$/.test(ref ?? ""), "bad_number", "Give the reference the customs system shows", "أدخلوا المرجع كما يظهر في النظام الجمركي");
     s.declaration.disposal = { how: kind, ref: ref!, on, ...who };
-    what = kind === "reexport" ? b(`Re-export declared · MicroClear ${ref}`, `بيان إعادة التصدير · مايكروكلير ${ref}`)
-      : b(`Destruction under customs' supervision · MicroClear ${ref}`, `الإتلاف تحت إشراف الجمارك · مايكروكلير ${ref}`);
+    what = kind === "reexport" ? b(`Re-export declared · ${ref}`, `بيان إعادة التصدير · ${ref}`)
+      : b(`Destruction under customs' supervision · ${ref}`, `الإتلاف تحت إشراف الجمارك · ${ref}`);
   }
   addEvent(s, t, what, nameOf(st, a), "gov");
   tellDeclarant(st, s, a.org, b(`${what.en.split(/[:·]/)[0].trim()} · ${s.id}`, `${what.ar.split(/[:·]/)[0].trim()} · ${s.id}`), what, kind === "examination" && d.result === "differs" ? "decision" : "update");
@@ -5980,7 +6021,7 @@ export const noticesFor = (st: State, ws: Ws, org: string, person?: Person): Not
  * else is a plain act, kept in the file's history with who did it and when.
  */
 export const SIGNED = [
-  "submitDocument", "addDocument", "addPaper", "renewPaper", "appointBroker", "approveDeclaration", "issueBl", "endorseEbl", "transferEbl", "surrenderEbl", "eblToPaper", "answerSurrender",
+  "submitDocument", "addDocument", "addPaper", "renewPaper", "appointBroker", "appointBrokerByEmail", "approveDeclaration", "issueBl", "endorseEbl", "transferEbl", "surrenderEbl", "eblToPaper", "answerSurrender",
   "sendEblAway", "surrenderElsewhere", "askSurrender", "presentBankSet", "presentAsTheyAre", "recordBankAct", "releaseGoods", "giveKyb",
   "answerAmendment", "answerWaiver", "declineCredit", "setCollectionTerms", "instructCollection", "declineAmendment", "sendAdvice",
   "sendCreditCancel", "answerCreditCancel", "recordCreditCancel",
@@ -5990,7 +6031,7 @@ export const isSigned = (name: string) => (SIGNED as readonly string[]).includes
 const RAW = {
   openedLink, createShipment, submitDocument, surrenderEbl, eblToPaper, answerSurrender, sendEblAway, surrenderElsewhere, eblAnswered, askSurrender, surrenderAnswered, receiveEbl, eblIssuedByCarrier, attachEbl, askLine, askForOrder, nameForwarder, nameSupplier, startBl, saveBl, sendBlForCheck,
   answerBl, issueBl, endorseEbl, transferEbl, nameSellerBank, askAmendment, addDocument, confirmCodes, requestItems, updateDates,
-  cancelShipment, sendCreditCancel, answerCreditCancel, recordCreditCancel, deleteShipment, clearFiles, recordExemption, correctDetails, answerOrder, declineRequest, answerCollection, confirmCredit, confirmPayment, sendAdvice, sendSetOriginals, receiveOriginals, setShared, releaseDocuments, shareWithBank, askImporter, closeBankSpace, releaseGoods, appointBroker, setMandateSharing, renewPaper, addPaper, endMandate, inviteOrg,
+  cancelShipment, sendCreditCancel, answerCreditCancel, recordCreditCancel, deleteShipment, clearFiles, recordExemption, correctDetails, answerOrder, declineRequest, answerCollection, confirmCredit, confirmPayment, sendAdvice, sendSetOriginals, receiveOriginals, setShared, releaseDocuments, shareWithBank, askImporter, closeBankSpace, releaseGoods, appointBroker, appointBrokerByEmail, setMandateSharing, renewPaper, addPaper, endMandate, inviteOrg,
   papersToAccounts, recheckFiles, retariffFiles, inviteClient, inviteBroker, changeEmail, setContact, setCustomsCode, setOwnEmail, acceptAppointment, declineAppointment, acceptShipment, declineShipment, claimAccount, registerCompany, addMember, addPersonAt, renamePersonAt, addOrg, setAccess, removeMember, joined, returnItem,
   prepareDeclaration, approveDeclaration, recordFiled, recordAfterFiling,
   makeBankSet, nameBank, sendOriginals, returnOriginals, setCollectionTerms, instructCollection, declineAmendment, presentBankSet, presentAsTheyAre, recordBankAct, answerAmendment, answerWaiver, honourCollection, refuseCollection, declineCredit, recordSetPdf, recordPackagePdf, recordBrief, answerQuestion, replyQuestion, viewPack, setDigest, setPostConfig,

@@ -33,7 +33,7 @@ export const reportIdOf = (s: Shipment) =>
 export function dutyOnFiling(st: State, s: Shipment): Bi {
   const est = sheetDuty(st, s);
   return est.rated && est.each.length && !est.unknown && est.kwd === 0
-    ? { en: "Sila's estimate puts no duty on these goods; MicroClear's assessment confirms it.", ar: "لا رسوم على هذه البضائع في تقدير صلة، ويؤكد ذلك تقييم مايكروكلير." }
+    ? { en: "Sila's estimate puts no duty on these goods; the customs system's assessment confirms it.", ar: "لا رسوم على هذه البضائع في تقدير صلة، ويؤكد ذلك تقييم النظام الجمركي." }
     : { en: "The duty payment request comes to you on Customs eServices.", ar: "يصلكم طلب دفع الرسوم على الخدمات الإلكترونية للجمارك." };
 }
 

@@ -111,7 +111,7 @@ export function PackRow({ s, st, ranked }: { s: Shipment; st: State; ranked?: bo
   const notes = [
     ...agencyNotes(st, s).map((x) => L(x)),
     done < total ? tx(`${done} of ${total} documents in`, `${done} من ${total} مستندات مقدّمة`) : "",
-    isDeclared(s) ? (s.declaration.tempNo ? tx(`Filed in MicroClear · ${s.declaration.tempNo}`, `قُدّم في مايكروكلير · ${s.declaration.tempNo}`) : tx("Declaration approved", "البيان معتمد")) : "",
+    isDeclared(s) ? (s.declaration.tempNo ? tx(`Filed in the customs system · ${s.declaration.tempNo}`, `قُدّم في النظام الجمركي · ${s.declaration.tempNo}`) : tx("Declaration approved", "البيان معتمد")) : "",
   ].filter(Boolean);
   return (
     <Link href={`/customs/pack/?id=${s.id}`} className="block px-5 py-3 hover:bg-surface-2">
@@ -201,10 +201,10 @@ export function ValueCard({ s, st, me }: { s: Shipment; st: State; me?: Me }) {
         </div>
       )}
       <div className="border-t border-line bg-surface-2/50 px-5 py-4">
-        <label htmlFor="declared" className="flex items-center gap-1.5 text-[12.5px] font-medium text-fg"><Scale className="size-3.5 text-muted" />{tx("Compare with the declaration in MicroClear", "قارن بالبيان في مايكروكلير")}</label>
+        <label htmlFor="declared" className="flex items-center gap-1.5 text-[12.5px] font-medium text-fg"><Scale className="size-3.5 text-muted" />{tx("Compare with the declaration in the customs system", "قارن بالبيان في النظام الجمركي")}</label>
         {/* Sila isn't connected to MicroClear: the officer reads the declared value there and enters it here to compare */}
         <p className="mb-2.5 mt-1 text-[12px] text-muted">
-          {tx("Enter the invoice value declared in MicroClear.", "أدخلوا قيمة الفاتورة المصرّح بها في مايكروكلير.")}
+          {tx("Enter the invoice value declared in the customs system.", "أدخلوا قيمة الفاتورة المصرّح بها في النظام الجمركي.")}
           {!(s.declaration.tempNo || s.declaration.finalNo) && <span className="text-faint"> {tx("Not declared yet.", "لم يُقدَّم البيان بعد.")}</span>}
         </p>
         <div className="flex items-center gap-2">
@@ -323,7 +323,7 @@ export function OriginCard({ s, st }: { s: Shipment; st: State }) {
               <ul className="mt-1 space-y-0.5 text-muted">{claim.goods.map((g, i) => <li key={i} className="flex justify-between gap-3"><span className="min-w-0 truncate">{L(g.l.desc)} <span className="ltr font-mono text-[12px]">{dotted(g.l.hs)}</span></span><span className="ltr shrink-0 tabular-nums">{fmtNum(Math.round(g.value), lang)} × {g.rate}% = {fmtNum(Math.round(g.kwd), lang)}</span></li>)}</ul>
             </More>
           )}
-          <p className="mt-2 text-[12px] text-faint">{tx("Customs decides the claim on the declaration, in MicroClear.", "تقرر الجمارك في الإعفاء على البيان الجمركي، في نظام مايكروكلير.")}</p>
+          <p className="mt-2 text-[12px] text-faint">{tx("Customs decides the claim on the declaration, in the customs system.", "تقرر الجمارك في الإعفاء على البيان الجمركي، في النظام الجمركي.")}</p>
         </div>
       )}
     </Card>

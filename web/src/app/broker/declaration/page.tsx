@@ -113,8 +113,8 @@ function Inner() {
   // where the declaration stands, in one line: who acts next
   const status = d.state === "not_ready" ? (!toPrepare.length ? tx("Ready to prepare", "جاهز للإعداد") : tx(`Ready to prepare, ${toPrepare.length} still open`, `جاهز للإعداد، ${toPrepare.length} لم تكتمل`))
     : d.state === "draft" ? (me.licensed ? tx("Waiting for your approval", "بانتظار اعتمادكم") : tx(`Waiting for ${L(approver?.name ?? { en: "a licensed broker", ar: "مخلّص مرخّص" })} to approve`, `بانتظار اعتماد ${L(approver?.name ?? { en: "a licensed broker", ar: "مخلّص مرخّص" })}`))
-    : d.state === "approved" ? tx("Approved. File it in MicroClear, then record its number here", "معتمد. قدّموه في مايكروكلير ثم سجّلوا رقمه هنا")
-    : tx(`Filed in MicroClear · temporary declaration ${d.tempNo ?? ""}`, `قُدّم في مايكروكلير · البيان المؤقت ${d.tempNo ?? ""}`);
+    : d.state === "approved" ? tx("Approved. File it in the customs system, then record its number here", "معتمد. قدّموه في النظام الجمركي ثم سجّلوا رقمه هنا")
+    : tx(`Filed in the customs system · temporary declaration ${d.tempNo ?? ""}`, `قُدّم في النظام الجمركي · البيان المؤقت ${d.tempNo ?? ""}`);
 
   // the three steps: prepare, approve, and filing in MicroClear from this sheet, recorded here with MicroClear's number
   const order = ["not_ready", "draft", "approved"] as const;
@@ -139,7 +139,7 @@ function Inner() {
           {/* the arrival comes with the transport document, from whoever books the carriage: until then, not approvable */}
           {held.length > 0 && <ul className="space-y-1.5 rounded-xl bg-warn-soft px-3 py-2.5 text-[12.5px] text-fg">{held.map((x, i) => <li key={i}>{L(x.reason)}</li>)}</ul>}
           {flagged.map((x, i) => <p key={i} className="text-[12.5px] text-warn">{L(x.reason)}</p>)}
-          {!held.length && noOrder && <p className="text-muted">{tx(`MicroClear files it against the delivery order, which ${AGENT_NAME[s.mode === "air" ? "air" : "sea"].en} issues when the goods arrive: approve it once the order is in.`, `يُقدَّم في مايكروكلير مقابل إذن التسليم الذي يصدره ${AGENT_NAME[s.mode === "air" ? "air" : "sea"].ar} عند وصول البضاعة: اعتمدوه بعد وروده.`)}</p>}
+          {!held.length && noOrder && <p className="text-muted">{tx(`The customs system files it against the delivery order, which ${AGENT_NAME[s.mode === "air" ? "air" : "sea"].en} issues when the goods arrive: approve it once the order is in.`, `يُقدَّم في النظام الجمركي مقابل إذن التسليم الذي يصدره ${AGENT_NAME[s.mode === "air" ? "air" : "sea"].ar} عند وصول البضاعة: اعتمدوه بعد وروده.`)}</p>}
           <div className="grid gap-2 sm:grid-cols-2">
             <Link href={pkg} className={cx(btn.secondary, "w-full")}><FileDown className="size-4" />{tx("Review the filing package", "راجعوا ملف التقديم")}</Link>
             <button disabled={held.length > 0} onClick={() => setSign(true)} className={cx(btn.primary, "w-full")}><PenLine className="size-4" />{tx("Approve and sign", "اعتمدوا ووقّعوا")}</button>
@@ -147,24 +147,24 @@ function Inner() {
         : <p className="text-muted">{tx(`Prepared by ${who(d.preparedBy)}. Only a licensed broker can approve it${approver ? `: ${L(approver.name)} has been told` : ""}.`, `أعدّه ${who(d.preparedBy)}. لا يعتمده إلا مخلّص مرخّص${approver ? `، وقد أُبلغ ${L(approver.name)}` : ""}.`)}</p>,
     },
     {
-      now: tx("File in MicroClear", "التقديم في مايكروكلير"), done: tx("Filed in MicroClear", "قُدّم في مايكروكلير"),
-      hint: tx("Key the values below into MicroClear, attach the filing package or each document on its own, then record the temporary declaration number MicroClear gives.", "أدخلوا القيم أدناه في مايكروكلير وأرفقوا ملف التقديم أو كل مستند على حدة، ثم سجّلوا رقم البيان المؤقت الذي يعطيه مايكروكلير."),
+      now: tx("File in the customs system", "التقديم في النظام الجمركي"), done: tx("Filed in the customs system", "قُدّم في النظام الجمركي"),
+      hint: tx("Key the values below into the customs system, attach the filing package or each document on its own, then record the temporary declaration number the customs system gives.", "أدخلوا القيم أدناه في النظام الجمركي وأرفقوا ملف التقديم أو كل مستند على حدة، ثم سجّلوا رقم البيان المؤقت الذي يعطيه النظام الجمركي."),
       meta: d.tempNo && <><span className="ltr font-mono">{d.tempNo}</span>{d.filedAt && <> · {when(d.filedAt)}</>}</>,
       body: <>
-        <p className="text-muted">{tx("In MicroClear, key the values below and attach the filing package.", "في مايكروكلير، أدخلوا القيم أدناه وأرفقوا ملف التقديم.")}{duty ? ` ${tx("Sila's duty estimate", "تقدير صلة للرسوم")}: ${lowerFirst(duty)}.` : ""}</p>
+        <p className="text-muted">{tx("In the customs system, key the values below and attach the filing package.", "في النظام الجمركي، أدخلوا القيم أدناه وأرفقوا ملف التقديم.")}{duty ? ` ${tx("Sila's duty estimate", "تقدير صلة للرسوم")}: ${lowerFirst(duty)}.` : ""}</p>
         <Link href={pkg} className={cx(btn.secondary, "w-full")}><FileDown className="size-4" />{tx("Open the filing package", "افتحوا ملف التقديم")}</Link>
         <form onSubmit={(e) => { e.preventDefault(); if (noOk) recordFiled(me.actor, s.id, filedNo.trim(), ...(printout ? [printout] : [])); }} className="mt-3 space-y-2 border-t border-line pt-3">
-          <label htmlFor="filed-no" className="block text-[12.5px] font-medium text-fg">{tx("Temporary declaration number in MicroClear", "رقم البيان المؤقت في مايكروكلير")}</label>
+          <label htmlFor="filed-no" className="block text-[12.5px] font-medium text-fg">{tx("Temporary declaration number in the customs system", "رقم البيان المؤقت في النظام الجمركي")}</label>
           <input id="filed-no" value={filedNo} onChange={(e) => setFiledNo(e.target.value)} autoComplete="off" spellCheck={false} className={cx(field, "ltr font-mono")} />
           {LIVE && <>
             <label className="flex cursor-pointer items-center gap-1.5 text-[12.5px] font-medium text-accent-text">
-              <FileUp className="size-4" />{printout ? tx(`Printout: ${printout.name}`, `المطبوع: ${printout.name}`) : tx("Or take it from MicroClear's printout", "أو خذوه من مطبوع مايكروكلير")}
+              <FileUp className="size-4" />{printout ? tx(`Printout: ${printout.name}`, `المطبوع: ${printout.name}`) : tx("Or take it from the customs system's printout", "أو خذوه من مطبوع النظام الجمركي")}
               <input type="file" accept=".pdf,image/*" multiple className="hidden" onChange={(e) => { const fs = Array.from(e.target.files ?? []); e.target.value = ""; void fromPrintout(fs); }} />
             </label>
             {readNote && <p className={cx("text-[12px]", readNote === "read" ? "text-muted" : readNote === "reading" ? "text-faint" : "text-warn")}>{
               readNote === "reading" ? tx("Reading the printout…", "جارٍ قراءة المطبوع…")
-              : readNote === "read" ? tx("Read from the printout: check it against MicroClear before you record it.", "قُرئ من المطبوع: طابقوه مع مايكروكلير قبل التسجيل.")
-              : readNote === "none" ? tx("Sila couldn't find the number on it: type it from MicroClear.", "لم تجد صلة الرقم عليه: اكتبوه من مايكروكلير.")
+              : readNote === "read" ? tx("Read from the printout: check it against the customs system before you record it.", "قُرئ من المطبوع: طابقوه مع النظام الجمركي قبل التسجيل.")
+              : readNote === "none" ? tx("Sila couldn't find the number on it: type it from the customs system.", "لم تجد صلة الرقم عليه: اكتبوه من النظام الجمركي.")
               : tx("The printout couldn't be uploaded. Type the number instead.", "تعذّر رفع المطبوع. اكتبوا الرقم بدلاً من ذلك.")}</p>}
           </>}
           <button disabled={!noOk} className={cx(btn.primary, "w-full")}><Check className="size-4" />{tx("Record as filed", "سجّلوا التقديم")}</button>
@@ -209,7 +209,7 @@ function Inner() {
           )}
 
           <Card>
-            <CardHeader title={tx("Values for MicroClear", "القيم لمايكروكلير")} sub={tx("Grouped as on the customs declaration, each from the checked document named beside it. The filing package carries the same.", "مجمّعة كما في البيان الجمركي، وكل قيمة من المستند المفحوص المذكور بجانبها. ويحمل ملف التقديم القيم نفسها.")} />
+            <CardHeader title={tx("Values for the customs system", "القيم للنظام الجمركي")} sub={tx("Grouped as on the customs declaration, each from the checked document named beside it. The filing package carries the same.", "مجمّعة كما في البيان الجمركي، وكل قيمة من المستند المفحوص المذكور بجانبها. ويحمل ملف التقديم القيم نفسها.")} />
             <dl className="divide-y divide-line text-[13px]">
               {header.map((h, i) => (<div key={i}>
                 {h.group !== header[i - 1]?.group && <div className="bg-surface-2/60 px-5 py-1.5 text-[12px] font-semibold text-muted">{L(SHEET_GROUPS[h.group])}</div>}
@@ -225,7 +225,7 @@ function Inner() {
 
         <div className="space-y-6 xl:col-start-2 xl:row-start-2">
           <Card>
-            <CardHeader title={<span className="inline-flex items-center gap-1">{tx("Filing package", "ملف التقديم")}<TermHelp term="filingPackage" /></span>} sub={tx(`One PDF to attach in MicroClear: the check report, the values and the ${attached.length} signed documents.`, `ملف PDF واحد يُرفق في مايكروكلير: تقرير الفحص والقيم والمستندات الموقّعة (${attached.length}).`)} />
+            <CardHeader title={<span className="inline-flex items-center gap-1">{tx("Filing package", "ملف التقديم")}<TermHelp term="filingPackage" /></span>} sub={tx(`One PDF to attach in the customs system: the check report, the values and the ${attached.length} signed documents.`, `ملف PDF واحد يُرفق في النظام الجمركي: تقرير الفحص والقيم والمستندات الموقّعة (${attached.length}).`)} />
             <div className="flex items-start gap-4 px-5 py-4">
               <div className="ltr shrink-0 font-mono text-[11px] text-muted">{reportId}</div>
               <ul className="space-y-1.5 text-[12px]">

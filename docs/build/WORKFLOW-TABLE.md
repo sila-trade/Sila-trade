@@ -52,7 +52,7 @@ against them. Sources: docs/build/TRADE-FLOWS.md.
 | S14 | the licensed broker approves the declaration | the delivery order is in | by sea or air | CCL Art. 111; KGAC import workflow; TRADE-FLOWS S13–S14 |
 | S14 | the declaration is prepared | the broker has the file | always | CCL Art. 108–111 |
 | S14 | the licensed broker approves the declaration | the seller's shipping documents are in; the transport document is in | always | CCL Art. 27(1), 47–49; TRADE-FLOWS S14 |
-| S14 | the declaration is filed in MicroClear | the licensed broker approves the declaration | always | CCL Art. 110; TRADE-FLOWS S14 |
+| S14 | the declaration is filed in the customs system | the licensed broker approves the declaration | always | CCL Art. 110; TRADE-FLOWS S14 |
 
 ## Each configuration's chronology
 
@@ -71,7 +71,7 @@ themselves.
 5. The seller's shipping documents are in; The goods arrive; The transport document is in
 6. The delivery order is in; The broker is told the file is ready to declare
 7. The licensed broker approves the declaration
-8. The declaration is filed in MicroClear
+8. The declaration is filed in the customs system
 
 - Advance payment; sea, paper bill of lading; the importer's forwarder books it (E and F terms)
 - Advance payment; sea, sea waybill; the importer's forwarder books it (E and F terms)
@@ -85,7 +85,7 @@ themselves.
 5. The seller's shipping documents are in; The goods arrive; The transport document is in
 6. The delivery order is in; The broker is told the file is ready to declare
 7. The licensed broker approves the declaration
-8. The declaration is filed in MicroClear
+8. The declaration is filed in the customs system
 
 - Advance payment; road; the seller books the carriage (C and D terms)
 
@@ -95,7 +95,7 @@ themselves.
 4. The seller is asked for its shipping documents; The goods are loaded
 5. The seller's shipping documents are in; The goods arrive; The transport document is in
 6. The broker is told the file is ready to declare; The licensed broker approves the declaration
-7. The declaration is filed in MicroClear
+7. The declaration is filed in the customs system
 
 - Advance payment; road; the importer's forwarder books it (E and F terms)
 
@@ -105,7 +105,7 @@ themselves.
 4. The seller is asked for its shipping documents; The importer's forwarder is asked for the transport document; The goods are loaded
 5. The seller's shipping documents are in; The goods arrive; The transport document is in
 6. The broker is told the file is ready to declare; The licensed broker approves the declaration
-7. The declaration is filed in MicroClear
+7. The declaration is filed in the customs system
 
 - Open account; sea, paper bill of lading; the seller books the carriage (C and D terms)
 - Open account; sea, sea waybill; the seller books the carriage (C and D terms)
@@ -117,7 +117,7 @@ themselves.
 3. The seller's shipping documents are in; The goods arrive; The transport document is in
 4. The delivery order is in; The broker is told the file is ready to declare
 5. The licensed broker approves the declaration
-6. The declaration is filed in MicroClear
+6. The declaration is filed in the customs system
 
 - Open account; sea, paper bill of lading; the importer's forwarder books it (E and F terms)
 - Open account; sea, sea waybill; the importer's forwarder books it (E and F terms)
@@ -129,7 +129,7 @@ themselves.
 3. The seller's shipping documents are in; The goods arrive; The transport document is in
 4. The delivery order is in; The broker is told the file is ready to declare
 5. The licensed broker approves the declaration
-6. The declaration is filed in MicroClear
+6. The declaration is filed in the customs system
 
 - Open account; road; the seller books the carriage (C and D terms)
 
@@ -137,7 +137,7 @@ themselves.
 2. The seller is asked for its shipping documents; The goods are loaded; The declaration is prepared
 3. The seller's shipping documents are in; The goods arrive; The transport document is in
 4. The broker is told the file is ready to declare; The licensed broker approves the declaration
-5. The declaration is filed in MicroClear
+5. The declaration is filed in the customs system
 
 - Open account; road; the importer's forwarder books it (E and F terms)
 
@@ -145,7 +145,7 @@ themselves.
 2. The seller is asked for its shipping documents; The importer's forwarder is asked for the transport document; The goods are loaded; The declaration is prepared
 3. The seller's shipping documents are in; The goods arrive; The transport document is in
 4. The broker is told the file is ready to declare; The licensed broker approves the declaration
-5. The declaration is filed in MicroClear
+5. The declaration is filed in the customs system
 
 - Documentary collection, documents against payment; sea, paper bill of lading; the seller books the carriage (C and D terms)
 - Documentary collection, documents against payment; sea, eBL; the seller books the carriage (C and D terms)
@@ -159,7 +159,7 @@ themselves.
 7. The bank releases the documents to the importer
 8. The bank remits the proceeds to the seller; The delivery order is in; The broker is told the file is ready to declare
 9. The licensed broker approves the declaration
-10. The declaration is filed in MicroClear
+10. The declaration is filed in the customs system
 
 - Documentary collection, documents against payment; sea, paper bill of lading; the importer's forwarder books it (E and F terms)
 - Documentary collection, documents against payment; sea, eBL; the importer's forwarder books it (E and F terms)
@@ -173,7 +173,7 @@ themselves.
 7. The bank releases the documents to the importer
 8. The bank remits the proceeds to the seller; The delivery order is in; The broker is told the file is ready to declare
 9. The licensed broker approves the declaration
-10. The declaration is filed in MicroClear
+10. The declaration is filed in the customs system
 
 - Documentary collection, documents against payment; sea, sea waybill; the seller books the carriage (C and D terms)
 - Documentary collection, documents against payment; air; the seller books the carriage (C and D terms)
@@ -186,7 +186,7 @@ themselves.
 6. The importer pays, accepts the draft or settles
 7. The bank releases the documents to the importer
 8. The bank remits the proceeds to the seller; The broker is told the file is ready to declare; The licensed broker approves the declaration
-9. The declaration is filed in MicroClear
+9. The declaration is filed in the customs system
 
 - Documentary collection, documents against payment; sea, sea waybill; the importer's forwarder books it (E and F terms)
 - Documentary collection, documents against payment; air; the importer's forwarder books it (E and F terms)
@@ -199,7 +199,7 @@ themselves.
 6. The importer pays, accepts the draft or settles
 7. The bank releases the documents to the importer
 8. The bank remits the proceeds to the seller; The broker is told the file is ready to declare; The licensed broker approves the declaration
-9. The declaration is filed in MicroClear
+9. The declaration is filed in the customs system
 
 - Documentary collection, documents against payment; road; the seller books the carriage (C and D terms)
 
@@ -211,7 +211,7 @@ themselves.
 6. The importer pays, accepts the draft or settles
 7. The bank releases the documents to the importer
 8. The bank remits the proceeds to the seller; The broker is told the file is ready to declare; The licensed broker approves the declaration
-9. The declaration is filed in MicroClear
+9. The declaration is filed in the customs system
 
 - Documentary collection, documents against payment; road; the importer's forwarder books it (E and F terms)
 
@@ -223,7 +223,7 @@ themselves.
 6. The importer pays, accepts the draft or settles
 7. The bank releases the documents to the importer
 8. The bank remits the proceeds to the seller; The broker is told the file is ready to declare; The licensed broker approves the declaration
-9. The declaration is filed in MicroClear
+9. The declaration is filed in the customs system
 
 - Documentary collection, documents against acceptance; sea, paper bill of lading; the seller books the carriage (C and D terms)
 - Documentary collection, documents against acceptance; sea, eBL; the seller books the carriage (C and D terms)
@@ -237,7 +237,7 @@ themselves.
 7. The bank releases the documents against the accepted draft
 8. The delivery order is in; The broker is told the file is ready to declare
 9. The licensed broker approves the declaration
-10. The declaration is filed in MicroClear
+10. The declaration is filed in the customs system
 
 - Documentary collection, documents against acceptance; sea, paper bill of lading; the importer's forwarder books it (E and F terms)
 - Documentary collection, documents against acceptance; sea, eBL; the importer's forwarder books it (E and F terms)
@@ -251,7 +251,7 @@ themselves.
 7. The bank releases the documents against the accepted draft
 8. The delivery order is in; The broker is told the file is ready to declare
 9. The licensed broker approves the declaration
-10. The declaration is filed in MicroClear
+10. The declaration is filed in the customs system
 
 - Documentary collection, documents against acceptance; sea, sea waybill; the seller books the carriage (C and D terms)
 - Documentary collection, documents against acceptance; air; the seller books the carriage (C and D terms)
@@ -264,7 +264,7 @@ themselves.
 6. The importer pays, accepts the draft or settles
 7. The bank releases the documents against the accepted draft
 8. The broker is told the file is ready to declare; The licensed broker approves the declaration
-9. The declaration is filed in MicroClear
+9. The declaration is filed in the customs system
 
 - Documentary collection, documents against acceptance; sea, sea waybill; the importer's forwarder books it (E and F terms)
 - Documentary collection, documents against acceptance; air; the importer's forwarder books it (E and F terms)
@@ -277,7 +277,7 @@ themselves.
 6. The importer pays, accepts the draft or settles
 7. The bank releases the documents against the accepted draft
 8. The broker is told the file is ready to declare; The licensed broker approves the declaration
-9. The declaration is filed in MicroClear
+9. The declaration is filed in the customs system
 
 - Documentary collection, documents against acceptance; road; the seller books the carriage (C and D terms)
 
@@ -289,7 +289,7 @@ themselves.
 6. The importer pays, accepts the draft or settles
 7. The bank releases the documents against the accepted draft
 8. The broker is told the file is ready to declare; The licensed broker approves the declaration
-9. The declaration is filed in MicroClear
+9. The declaration is filed in the customs system
 
 - Documentary collection, documents against acceptance; road; the importer's forwarder books it (E and F terms)
 
@@ -301,7 +301,7 @@ themselves.
 6. The importer pays, accepts the draft or settles
 7. The bank releases the documents against the accepted draft
 8. The broker is told the file is ready to declare; The licensed broker approves the declaration
-9. The declaration is filed in MicroClear
+9. The declaration is filed in the customs system
 
 - Letter of credit; sea, paper bill of lading; the seller books the carriage (C and D terms)
 - Letter of credit; sea, eBL; the seller books the carriage (C and D terms)
@@ -317,7 +317,7 @@ themselves.
 9. The bank releases the documents to the importer
 10. The delivery order is in; The broker is told the file is ready to declare
 11. The licensed broker approves the declaration
-12. The declaration is filed in MicroClear
+12. The declaration is filed in the customs system
 
 - Letter of credit; sea, paper bill of lading; the importer's forwarder books it (E and F terms)
 - Letter of credit; sea, eBL; the importer's forwarder books it (E and F terms)
@@ -333,7 +333,7 @@ themselves.
 9. The bank releases the documents to the importer
 10. The delivery order is in; The broker is told the file is ready to declare
 11. The licensed broker approves the declaration
-12. The declaration is filed in MicroClear
+12. The declaration is filed in the customs system
 
 - Letter of credit; sea, sea waybill; the seller books the carriage (C and D terms)
 - Letter of credit; air; the seller books the carriage (C and D terms)
@@ -348,7 +348,7 @@ themselves.
 8. The importer pays, accepts the draft or settles
 9. The bank releases the documents to the importer
 10. The broker is told the file is ready to declare; The licensed broker approves the declaration
-11. The declaration is filed in MicroClear
+11. The declaration is filed in the customs system
 
 - Letter of credit; sea, sea waybill; the importer's forwarder books it (E and F terms)
 - Letter of credit; air; the importer's forwarder books it (E and F terms)
@@ -363,7 +363,7 @@ themselves.
 8. The importer pays, accepts the draft or settles
 9. The bank releases the documents to the importer
 10. The broker is told the file is ready to declare; The licensed broker approves the declaration
-11. The declaration is filed in MicroClear
+11. The declaration is filed in the customs system
 
 - Letter of credit; road; the seller books the carriage (C and D terms)
 
@@ -377,7 +377,7 @@ themselves.
 8. The importer pays, accepts the draft or settles
 9. The bank releases the documents to the importer
 10. The broker is told the file is ready to declare; The licensed broker approves the declaration
-11. The declaration is filed in MicroClear
+11. The declaration is filed in the customs system
 
 - Letter of credit; road; the importer's forwarder books it (E and F terms)
 
@@ -391,4 +391,4 @@ themselves.
 8. The importer pays, accepts the draft or settles
 9. The bank releases the documents to the importer
 10. The broker is told the file is ready to declare; The licensed broker approves the declaration
-11. The declaration is filed in MicroClear
+11. The declaration is filed in the customs system

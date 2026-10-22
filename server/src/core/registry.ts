@@ -105,7 +105,7 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   registerCompany: spec(t(z.object({
     kind: z.enum(["trading", "broker"]), name: text(200), cr: text(60), city: text(80), email, licence: text(60), customsCode: text(40).optional(),
     person: z.object({ name: text(200), role: text(120), email }).strict(),
-  }).strict(), id.optional()), (a) => (a[1] ? { orgs: [a[1] as string], mandatesOf: [a[1] as string] } : {}), { system: true }),
+  }).strict(), id.optional()), (a) => (a[1] ? { orgs: [a[1] as string], mandatesOf: [a[1] as string], filesWhere: [{ where: "data->>'awaitingBroker' = $1", params: [a[1] as string] }] } : {}), { system: true }),
 
   // ---- the importer's side opens and keeps the file
   createShipment: spec(t(z.object({
@@ -256,6 +256,11 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   // the files that were waiting for this brokerage to register go to it with the appointment
   appointBroker: spec(t(id, z.boolean(), id.optional()), (a, actor) => ({ orgs: [a[0] as string], mandatesOf: [actor.org], papersOf: [actor.org], files: a[2] ? [a[2] as string] : [],
     filesWhere: [{ where: "importer = $1 and data->>'awaitingBroker' = $2", params: [actor.org, a[0] as string] }] }), { ws: ["trade"] }),
+  // by the brokerage's e-mail: one on Sila (its own address, or someone's working there) is appointed, one that isn't is
+  // invited with its appointment signed; the files waiting for that brokerage go to it with the appointment
+  appointBrokerByEmail: spec(t(email, z.boolean(), id.optional()), (a, actor) => ({ ...(a[2] ? { files: [a[2] as string] } : {}), mandatesOf: [actor.org], papersOf: [actor.org],
+    partyEmails: [{ email: a[0] as string, kind: "broker" as const }],
+    filesWhere: [{ where: "importer = $1 and data->>'awaitingBroker' in (select id from orgs where kind = 'broker' and lower(email) = lower($2) union select org from people where lower(email) = lower($2) and not \"left\")", params: [actor.org, a[0] as string] }] }), { ws: ["trade"] }),
   setMandateSharing: spec(t(id, z.boolean()), (a) => ({ mandates: [a[0] as string] }), { ws: ["trade"] }),
   endMandate: spec(t(id), (a) => ({ mandates: [a[0] as string] }), { ws: ["trade", "broker"] }),
   renewPaper: spec(t(docType, file.optional(), entered.optional(), paperDetails), (_a, actor) => ({ papersOf: [actor.org], verificationsOf: [actor.org], filesWhere: [{ where: "importer = $1 and decl_state = 'not_ready'", params: [actor.org] }] }), { ws: ["trade", "broker"] }),

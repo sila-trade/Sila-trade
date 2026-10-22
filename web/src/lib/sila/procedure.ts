@@ -297,11 +297,11 @@ export function approveBlockers(st: St, s: Shipment, a: Actor): Blocker[] {
     const who = short(st, tr?.owner, { en: "its sender", ar: "مرسله" });
     const doc = tr ? { en: lower(tr.label.en), ar: tr.label.ar } : { en: "transport document", ar: "مستند النقل" };
     out.push(blocker("no_arrival", tr?.doc
-      ? `The arrival date isn't on the file: ${who.en} sent the ${doc.en} without it. MicroClear files a declaration against the arrival`
-      : `The arrival date comes with the ${doc.en}, which ${who.en} hasn't sent yet. MicroClear files a declaration against the arrival`,
+      ? `The arrival date isn't on the file: ${who.en} sent the ${doc.en} without it. The customs system files a declaration against the arrival`
+      : `The arrival date comes with the ${doc.en}, which ${who.en} hasn't sent yet. The customs system files a declaration against the arrival`,
     tr?.doc
-      ? `موعد الوصول غير مذكور في الملف: أرسل ${who.ar} ${doc.ar} دونه. يُقدَّم البيان في مايكروكلير على الوصول`
-      : `يأتي موعد الوصول مع ${doc.ar}، ولم يرسله ${who.ar} بعد. يُقدَّم البيان في مايكروكلير على الوصول`));
+      ? `موعد الوصول غير مذكور في الملف: أرسل ${who.ar} ${doc.ar} دونه. يُقدَّم البيان في النظام الجمركي على الوصول`
+      : `يأتي موعد الوصول مع ${doc.ar}، ولم يرسله ${who.ar} بعد. يُقدَّم البيان في النظام الجمركي على الوصول`));
   }
   out.push(...beforeGoods(s), ...ownedByBank(st, s), ...docsAtBank(st, s));
   return out;
@@ -370,7 +370,7 @@ export function fileBlockers(st: St, s: Shipment, a: Actor, number: string): Blo
   out.push(...beforeGoods(s), ...ownedByBank(st, s));
   if (s.declaration.state === "not_ready" || s.declaration.state === "draft") out.push(blocker("not_approved", "The licensed broker approves the declaration first", "يعتمد المخلّص المرخّص البيان أولاً"));
   else if (s.declaration.state !== "approved") out.push(blocker("already_filed", "The filing is already recorded", "تقديم البيان مسجّل بالفعل"));
-  if (!/^[A-Za-z0-9][A-Za-z0-9/.-]{2,39}$/.test(number.trim())) out.push(blocker("bad_number", "Give the temporary declaration number MicroClear shows", "أدخلوا رقم البيان كما يظهر في مايكروكلير"));
+  if (!/^[A-Za-z0-9][A-Za-z0-9/.-]{2,39}$/.test(number.trim())) out.push(blocker("bad_number", "Give the temporary declaration number the customs system shows", "أدخلوا رقم البيان كما يظهر في النظام الجمركي"));
   return out;
 }
 
@@ -394,7 +394,7 @@ export function outcomeBlockers(st: Pick<State, "orgs">, s: Shipment, org: strin
   if (!hasArrived(s)) { const d = s.eta ? day(s.eta) : undefined; out.push(d ? flag("not_arrived", `The goods aren't here yet: they arrive on ${d.en}`, `لم تصل البضاعة بعد: تصل في ${d.ar}`) : flag("not_arrived", "The goods aren't here yet: their arrival date isn't known", "لم تصل البضاعة بعد: موعد وصولها غير معروف")); }
   // an agency decides on the broker's declaration, in its own system: not before MicroClear has it (the broker's approval
   // in Sila comes first, its filing after)
-  if (!["filed", "audited", "released"].includes(s.declaration.state)) out.push(flag("not_declared", "Not filed in MicroClear yet: the decision is on the filed declaration", "لم يُقدَّم البيان في مايكروكلير بعد: يكون القرار على البيان المقدَّم"));
+  if (!["filed", "audited", "released"].includes(s.declaration.state)) out.push(flag("not_declared", "Not filed in the customs system yet: the decision is on the filed declaration", "لم يُقدَّم البيان في النظام الجمركي بعد: يكون القرار على البيان المقدَّم"));
   const o = s.agencies?.[org]?.outcome;
   if (o && finalOutcome(o.kind)) out.push(blocker("already_decided", `The outcome is already recorded: ${outcomeName(st.orgs[org], o.kind).en} (ref ${o.ref})`, `النتيجة مسجّلة بالفعل: ${outcomeName(st.orgs[org], o.kind).ar} (المرجع ${o.ref})`));
   if (!ref.trim()) out.push(blocker("no_reference", "Give the reference the decision has in the agency's own system", "أدخلوا مرجع القرار في نظام الجهة"));

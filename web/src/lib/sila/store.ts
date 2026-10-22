@@ -271,6 +271,7 @@ export const shareWithBank = (a: Actor, ...args: Args<"shareWithBank">) => { com
 export const askImporter = (a: Actor, ...args: Args<"askImporter">) => { command("askImporter", a, ...args); };
 export const closeBankSpace = (a: Actor, ...args: Args<"closeBankSpace">) => { command("closeBankSpace", a, ...args); };
 export const appointBroker = (a: Actor, ...args: Args<"appointBroker">) => command("appointBroker", a, ...args);
+export const appointBrokerByEmail = (a: Actor, ...args: Args<"appointBrokerByEmail">) => command("appointBrokerByEmail", a, ...args);
 export const acceptAppointment = (a: Actor, ...args: Args<"acceptAppointment">) => command("acceptAppointment", a, ...args);
 export const declineAppointment = (a: Actor, ...args: Args<"declineAppointment">) => command("declineAppointment", a, ...args);
 export const acceptShipment = (a: Actor, ...args: Args<"acceptShipment">) => command("acceptShipment", a, ...args);

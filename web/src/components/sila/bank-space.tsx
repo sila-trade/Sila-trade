@@ -77,7 +77,7 @@ export function BankSpaceCard({ s, me }: { s: Shipment; me: Me }) {
                 {/* the bank's link, sent however the bank already talks */}
                 {space && last && (() => {
                   const url = `${location.origin}/request/?t=${last.token}`, m = requestMessage(st, s, last, url);
-                  return <ShareLink url={url} chat={requestChat(st, s, last, url)} mail={{ to: m.email, subject: m.subject, body: m.body }} className="pt-1.5" />;
+                  return <ShareLink url={url} chat={requestChat(st, s, last, url)} title={m.subject} className="pt-1.5" />;
                 })()}
                 {!space && last?.until && <div className="text-faint">{tx(`Closed ${fmtDate(last.until, lang)}`, `أُغلقت ${fmtDate(last.until, lang)}`)}</div>}
               </li>

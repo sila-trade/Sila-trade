@@ -55,7 +55,7 @@ export const papersFor = (o: Pick<Org, "kind" | "country" | "profile" | "carrier
 export const MILESTONE: Record<Milestone, { label: Bi; hint: Bi }> = {
   before_shipping: { label: b("Before shipping", "قبل الشحن"), hint: b("from the exporter, before the goods leave", "من المصدّر قبل مغادرة البضائع") },
   before_arrival: { label: b("Before arrival", "قبل الوصول"), hint: b("before the goods reach Kuwait", "قبل وصول البضائع إلى الكويت") },
-  before_declaration: { label: b("Before declaration", "قبل البيان الجمركي"), hint: b("before the broker files in MicroClear", "قبل تقديم المخلّص البيان في مايكروكلير") },
+  before_declaration: { label: b("Before declaration", "قبل البيان الجمركي"), hint: b("before the broker files in the customs system", "قبل تقديم المخلّص البيان في النظام الجمركي") },
   before_release: { label: b("Before release", "قبل الإفراج"), hint: b("after the declaration, before customs releases the goods", "بعد البيان وقبل أن تفرج الجمارك عن البضاعة") },
 };
 export const MILESTONES: Milestone[] = ["before_shipping", "before_arrival", "before_declaration", "before_release"];
@@ -72,7 +72,7 @@ export const STAGE: Record<Stage, { label: Bi; tone: Tone; hint: Bi }> = {
   collecting: { label: b("Collecting documents", "جمع المستندات"), tone: "info", hint: b("Checklist items still to be submitted", "بنود في القائمة لم تُقدَّم بعد") },
   problems: { label: b("Problems to fix", "مشكلات للتصحيح"), tone: "bad", hint: b("A document failed a check or was returned", "مستند لم يجتز التحقق أو أُعيد للتصحيح") },
   ready: { label: b("Ready to declare", "جاهز للبيان"), tone: "ok", hint: b("Every document is in and checked", "جميع المستندات مقدّمة ومتحقق منها") },
-  declared: { label: b("Declaration approved", "اعتُمد البيان"), tone: "mark", hint: b("Approved by the licensed broker; filed in MicroClear from the declaration sheet", "اعتمده المخلّص المرخّص؛ ويُقدَّم في مايكروكلير من ورقة البيان") },
+  declared: { label: b("Declaration approved", "اعتُمد البيان"), tone: "mark", hint: b("Approved by the licensed broker; filed in the customs system from the declaration sheet", "اعتمده المخلّص المرخّص؛ ويُقدَّم في النظام الجمركي من ورقة البيان") },
   cancelled: { label: b("Cancelled", "أُلغي"), tone: "neutral", hint: b("Cancelled before it was declared", "أُلغي قبل تقديم البيان") },
 };
 export const STAGES: Stage[] = ["collecting", "problems", "ready"];
@@ -93,8 +93,8 @@ export const CHECK_STATE: Record<CheckState, { label: Bi; tone: Tone }> = {
 export const DECL_STATE: Record<DeclState, { label: Bi; tone: Tone }> = {
   not_ready: { label: b("Not ready", "غير جاهز"), tone: "neutral" },
   draft: { label: b("Prepared, awaiting approval", "مُعدّ بانتظار الاعتماد"), tone: "info" },
-  approved: { label: b("Approved, to key into MicroClear", "معتمد للإدخال في مايكروكلير"), tone: "info" },
-  filed: { label: b("Filed in MicroClear", "مقدّم في مايكروكلير"), tone: "mark" },
+  approved: { label: b("Approved, to key into the customs system", "معتمد للإدخال في النظام الجمركي"), tone: "info" },
+  filed: { label: b("Filed in the customs system", "مقدّم في النظام الجمركي"), tone: "mark" },
   audited: { label: b("Checked by customs", "فحصته الجمارك"), tone: "mark" },
   released: { label: b("Released", "تم الإفراج"), tone: "ok" },
 };
