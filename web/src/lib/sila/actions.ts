@@ -734,7 +734,7 @@ export function nameSupplier(st: State, a: Actor, shipId: string, pick: string |
   addEvent(s, now(), b(`${orgName(st, id).en} named as the supplier`, `سُمّي ${orgName(st, id).ar} مورّداً`), nameOf(st, a));
   askSupplier(st, s, a);
   recheck(st, s);
-  tellParties(st, s, a.org, b(`Supplier: ${orgName(st, id).en} · ${s.id}`, `المورد: ${orgName(st, id).ar} · ${s.id}`), b(`Named by ${orgName(st, a.org).en}; its request is sent`, `سمّته ${orgName(st, a.org).ar}، وأُرسل إليه الطلب`));
+  tellParties(st, s, [a.org, id], b(`Supplier: ${orgName(st, id).en} · ${s.id}`, `المورد: ${orgName(st, id).ar} · ${s.id}`), b(`Named by ${orgName(st, a.org).en}; its request is sent`, `سمّته ${orgName(st, a.org).ar}، وأُرسل إليه الطلب`));
 }
 
 /**
@@ -1452,7 +1452,7 @@ export function askLine(st: State, a: Actor, shipId: string, line: string | NewP
   const act = ebl ? b("issue", "إصدار") : b("send", "إرسال");
   notify(st, "trade", id, b(`${orgName(st, a.org).en} asks you to ${act.en} the ${billOn(s).en}${ebl ? " in Sila" : ""}${order ? "; the delivery order is yours too when the goods arrive" : ""}`, `يطلب ${orgName(st, a.org).ar} ${act.ar} ${billOn(s).ar}${ebl ? " في صلة" : ""}${order ? "؛ وإذن التسليم عليكم أيضاً عند وصول البضاعة" : ""}`), b(`${s.id} · ${s.goods.en}`, `${s.id} · ${s.goods.ar}`), `/trade/shipment/?id=${s.id}`, { mail: "bill_of_lading" });
   addEvent(s, now(), b(`${orgName(st, id).en} asked to ${act.en} the ${billOn(s).en}`, `طُلب من ${orgName(st, id).ar} ${act.ar} ${billOn(s).ar}`), nameOf(st, a));
-  tellParties(st, s, a.org, ebl ? b(`${upperFirst(billOn(s).en)}: ${orgName(st, id).en} issues it in Sila · ${s.id}`, `${billOn(s).ar}: يصدرها ${orgName(st, id).ar} في صلة · ${s.id}`)
+  tellParties(st, s, [a.org, id], ebl ? b(`${upperFirst(billOn(s).en)}: ${orgName(st, id).en} issues it in Sila · ${s.id}`, `${billOn(s).ar}: يصدرها ${orgName(st, id).ar} في صلة · ${s.id}`)
     : b(`${upperFirst(billOn(s).en)}: ${orgName(st, id).en} sends it · ${s.id}`, `${billOn(s).ar}: يرسلها ${orgName(st, id).ar} · ${s.id}`), b(`Named by ${orgName(st, a.org).en}`, `سمّاه ${orgName(st, a.org).ar}`));
 }
 
@@ -1480,7 +1480,7 @@ export function nameForwarder(st: State, a: Actor, shipId: string, fwd: string |
     notify(st, wsOf(st, id), id, b(`${orgName(st, a.org).en} needs ${keys.length} document${keys.length > 1 ? "s" : ""}`, `${orgName(st, a.org).ar} تطلب ${arDocsOf(keys.length, true)}`), b(`${s.id} · ${s.goods.en}`, `${s.id} · ${s.goods.ar}`), fileHref(wsOf(st, id), s.id), { mail: "documents_asked" });
   }
   addEvent(s, now(), b(`${orgName(st, id).en} named as the forwarder`, `سُمّي ${orgName(st, id).ar} وكيلاً للشحن`), nameOf(st, a));
-  tellParties(st, s, a.org, b(`Forwarder: ${orgName(st, id).en} sends the transport document · ${s.id}`, `وكيل الشحن: يرسل ${orgName(st, id).ar} مستند النقل · ${s.id}`), b(`Named by ${orgName(st, a.org).en}`, `سمّاه ${orgName(st, a.org).ar}`));
+  tellParties(st, s, [a.org, id], b(`Forwarder: ${orgName(st, id).en} sends the transport document · ${s.id}`, `وكيل الشحن: يرسل ${orgName(st, id).ar} مستند النقل · ${s.id}`), b(`Named by ${orgName(st, a.org).en}`, `سمّاه ${orgName(st, a.org).ar}`));
 }
 
 /**
