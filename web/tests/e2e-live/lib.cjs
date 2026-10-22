@@ -441,17 +441,20 @@ async function layoutProblemsImpl(p) {
       }
       return null;
     };
+    // (one placed by a bar across the top of the screen, the sticky header, is placed as on the screen)
+    const W = window.innerWidth;
+    const screenWide = (n) => { const r = n.getBoundingClientRect(); return Math.abs(r.top) < 1 && Math.abs(r.left) < 1 && Math.abs(r.width - W) < 2; };
     for (const el of document.querySelectorAll("body *")) {
       if (getComputedStyle(el).position !== "fixed" || !el.getClientRects().length) continue;
       const h = holder(el);
-      if (h) out.push(`${tag(el)}, fixed, is placed by ${tag(h)}`);
+      if (h && !screenWide(h)) out.push(`${tag(el)}, fixed, is placed by ${tag(h)}`);
     }
     for (const el of document.querySelectorAll("main *")) {
       const c = getComputedStyle(el);
-      if (!el.getClientRects().length || c.textOverflow === "ellipsis" || c.overflowX !== "hidden") continue;
+      // (text kept for screen readers only is cut to a pixel on purpose)
+      if (!el.getClientRects().length || c.textOverflow === "ellipsis" || c.overflowX !== "hidden" || el.clientWidth <= 1) continue;
       if (el.scrollWidth > el.clientWidth + 2) out.push(`${tag(el)} cuts its text (${el.scrollWidth}px in ${el.clientWidth}px): ${el.innerText.replace(/\s+/g, " ").slice(0, 60)}`);
     }
-    const W = window.innerWidth;
     // (a row that scrolls sideways, such as the tabs, holds what is past the edge on purpose)
     const scrolls = (el) => { for (let n = el.parentElement; n && n !== document.body; n = n.parentElement) if (/auto|scroll/.test(getComputedStyle(n).overflowX)) return true; return false; };
     for (const el of document.querySelectorAll("main button, main a, main input, main select, main h1, main h2, main h3")) {
