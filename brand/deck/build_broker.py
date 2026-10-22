@@ -25,7 +25,7 @@ from build_plan import (NAVY, INK, BODY, MUTED, SEA, SEA_SOFT, LINE, OK, OK_SOFT
 
 SLIDES = []
 BOLD = '<b style="font-weight:600">'
-SNAPSHOT = "4712f51"
+SNAPSHOT = "1b8894d"
 SCREENS = "The Sila platform as it runs, on sample files (23 Oct 2026)"
 SCREENS_IN = "the" + SCREENS[3:]  # the same, after other sources
 CCL = "GCC Common Customs Law (Kuwait Law 10/2003)"
