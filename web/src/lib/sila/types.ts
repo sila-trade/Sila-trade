@@ -691,6 +691,10 @@ export type Shipment = {
   /** the originals sent on paper by whoever holds them (the bill's full set, the certificates an agency takes as
    * originals): by courier with its tracking number, through the banks, or with the truck */
   originalsSent?: { by: string; at: string; courier?: string; ref?: string };
+  /** a paper bill sent back for correction once its originals were out: the full set goes back from whoever holds it
+   * (`from`) to the bill's sender (`to`), which has the carrier issue the corrected bill against it, so no earlier
+   * original stays in circulation; `sent` records the courier */
+  originalsBack?: { from: string; to: string; at: string; by: string; sent?: { at: string; by: string; courier: string; ref?: string } };
   codes?: { by: string; at: string }; // the broker confirmed the HS codes against the tariff
   checklist: ChecklistItem[];
   docs: string[];

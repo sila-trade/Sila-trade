@@ -109,6 +109,11 @@ export function submitBlockers(st: St, s: Shipment, a: Actor, it: ChecklistItem)
   const toCorrect = s.payment === "lc" && !!it.doc && it.owner === a.org && !(st.bankSets ?? []).some((x) => x.shipment === s.id && x.docs.includes(it.doc!))
     && againstTerms(st, s).some((r) => r.ok === false && !r.credit && r.docs.includes(it.doc!));
   if (!isOpen(it) && !amending && !refused && !toCorrect) out.push(blocker("already_in", `The ${lower(it.label.en)} is already in`, `${it.label.ar} مقدّمة بالفعل`));
+  // a paper bill sent back once its originals were out: the corrected one is issued against the full set, which comes back
+  // first from whoever holds it
+  if (it.type === "BL" && s.originalsBack && !s.originalsBack.sent) out.push(blocker("originals_out",
+    `The corrected bill is issued against the full set of originals: ${short(st, s.originalsBack.from, { en: "the importer", ar: "المستورد" }).en} sends them back first`,
+    `تصدر البوليصة المصححة مقابل المجموعة الكاملة من الأصول: تعيدها ${short(st, s.originalsBack.from, { en: "", ar: "المستورد" }).ar} أولاً`));
   // an eBL is issued in Sila by the line or forwarder, and its title passes on Sila's register: never uploaded (a bill
   // the line won't issue in Sila is paper or a sea waybill: the importer changes the form on the file)
   if ((it.type === "BL" || it.type === "EBL") && s.billKind === "ebl") out.push(s.forwarder

@@ -203,6 +203,7 @@ export const sendAdvice = (a: Actor, ...args: Args<"sendAdvice">) => { command("
 export const sendSetOriginals = (a: Actor, ...args: Args<"sendSetOriginals">) => { command("sendSetOriginals", a, ...args); };
 export const receiveOriginals = (a: Actor, ...args: Args<"receiveOriginals">) => { command("receiveOriginals", a, ...args); };
 export const sendOriginals = (a: Actor, ...args: Args<"sendOriginals">) => { command("sendOriginals", a, ...args); };
+export const returnOriginals = (a: Actor, ...args: Args<"returnOriginals">) => { command("returnOriginals", a, ...args); };
 export const setCollectionTerms = (a: Actor, ...args: Args<"setCollectionTerms">) => { command("setCollectionTerms", a, ...args); };
 export const instructCollection = (a: Actor, ...args: Args<"instructCollection">) => { command("instructCollection", a, ...args); };
 export const refuseCollection = (a: Actor, ...args: Args<"refuseCollection">) => { command("refuseCollection", a, ...args); };

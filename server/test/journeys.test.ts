@@ -128,7 +128,7 @@ const UNPAID: Pace[] = ["unpaid-held", "unpaid-lapsed", "unpaid-delivered", "unp
  * called off); a supplier's application refused once and given again; the bank's people changed by Sila's team.
  */
 const MORE_TURNS: Pace[] = ["line-declines", "agent-declines", "appointment-declined", "credit-declined", "amendment-declined", "amendment-rejected",
-  "returns-every", "broker-returns", "customs-asks-docs", "answered-in-words", "question-follow-up", "agency-asks-docs", "bank-asks", "reminders",
+  "paper-amended", "returns-every", "broker-returns", "customs-asks-docs", "answered-in-words", "question-follow-up", "agency-asks-docs", "bank-asks", "reminders",
   "agency-undertaking", "agency-retest", "agency-refuses", "agency-other-path", "measure-test", "measure-ban", "ban-lifted", "ban-cancels", "rule-added", "rule-off",
   "deleted", "cancel-at-opening", "cancel-shared", "cancel-drafted", "cancel-arrived", "cancel-ebl", "corrects-goods", "corrects-payment", "corrects-terms", "corrects-bill", "corrects-broker", "dates-moved", "messages",
   "ebl-away-refused", "ebl-away-back", "ebl-from-platform", "ebl-attached", "ebl-from-carrier", "ebl-carrier-paper", "set-made", "set-presented", "presents-as-is", "corrects-for-bank", "presents-short", "space-closed",
@@ -183,7 +183,7 @@ const DIMS = { pay: Object.keys(PAYS), term: TERMS, carriage: Object.keys(CARRIA
 const timingsOf = (pay: string): Pace[] => (pay === "dp" || pay === "da" ? ["as-told", "bank-late", "takes-late", "pays-late"] : pay === "lc" ? ["as-told", "pays-late"] : ["as-told"]);
 /** and the turns its file may take (the generated walks take these too) */
 const pacesOf = (pay: string): Pace[] => [...timingsOf(pay), "returns-invoice", "broker-declines", "customs-asks", "supplier-declines", "forwarder-declines", "cancelled", "arrival-moves",
-  ...(pay === "open" || pay === "advance" ? FORMS_OF_BILL : []),
+  ...(pay === "open" || pay === "advance" ? [...FORMS_OF_BILL, "paper-amended" as Pace] : []),
   "line-declines", "agent-declines", "appointment-declined", "returns-every", "broker-returns", "customs-asks-docs", "answered-in-words", "question-follow-up", "agency-asks-docs", "reminders",
   "agency-undertaking", "agency-retest", "agency-refuses", "agency-other-path", "measure-test", "measure-ban", "ban-lifted", "ban-cancels", "rule-added", "rule-off",
   "deleted", "cancel-at-opening", "cancel-shared", "cancel-drafted", "cancel-arrived", "cancel-ebl", "corrects-goods", "corrects-payment", "corrects-terms", "corrects-bill", "corrects-broker", "dates-moved", "messages",
@@ -271,6 +271,8 @@ const VALID: [string[], (c: Combo) => boolean][] = [
   [["pace", "share"], (c) => c.pace !== "sharing-off" || c.share === "yes"],
   [["pace", "books"], (c) => c.pace !== "forwarder-removed" || c.books === "forwarder"],
   [["pace", "seller"], (c) => c.pace !== "account-changed" || c.seller === "ningbo"],
+  // a paper bill corrected once its originals reached the importer by courier (outside the banks): the full set goes back
+  [["pace", "carriage", "pay"], (c) => c.pace !== "paper-amended" || (c.carriage === "sea-paper" && (c.pay === "open" || c.pay === "advance"))],
   // a file not sent to customs at opening, to send later; one sent, to withdraw; documents sent by hand to switch to
   // automatic, and the other way; a supplier new to Sila verifying itself for an eBL; the bank's people on its account
   // (each rule reads only the choices it needs, so a pair that can't be opened is refused as soon as the two are chosen)
@@ -457,7 +459,7 @@ const exercised = new Set<string>();
 type Pace = "as-told" | "bank-late" | "takes-late" | "pays-late" | "returns-invoice" | "broker-declines" | "customs-asks" | "waived" | "not-waived" | "unpaid-again" | "dishonoured" | "bank-declines"
   | "amended" | "supplier-declines" | "forwarder-declines" | "cancelled" | "arrival-moves" | "credit-cancelled" | "credit-kept" | "telex" | "straight"
   | "line-declines" | "agent-declines" | "appointment-declined" | "credit-declined" | "amendment-declined" | "amendment-rejected"
-  | "returns-every" | "broker-returns" | "customs-asks-docs" | "answered-in-words" | "question-follow-up" | "agency-asks-docs" | "bank-asks" | "reminders"
+  | "paper-amended" | "returns-every" | "broker-returns" | "customs-asks-docs" | "answered-in-words" | "question-follow-up" | "agency-asks-docs" | "bank-asks" | "reminders"
   | "agency-undertaking" | "agency-retest" | "agency-refuses" | "agency-other-path" | "measure-test" | "measure-ban" | "ban-lifted" | "ban-cancels" | "rule-added" | "rule-off"
   | "deleted" | "cancel-at-opening" | "cancel-shared" | "cancel-drafted" | "cancel-arrived" | "cancel-ebl" | "corrects-goods" | "corrects-payment" | "corrects-terms" | "corrects-bill"
   | "corrects-broker" | "dates-moved" | "messages"
@@ -1599,6 +1601,13 @@ function moveOnce(): boolean {
   // a rule Sila turns off while its document is still to come
   const ruled = s.checklist.find((i) => i.owner === s.exporter && i.state === "to_submit" && st.rules.some((r) => r.id === i.rule && r.active && r.layer !== "baseline"));
   if (pace === "rule-off" && !turned && ruled) { taking("sila", `turns off the rule asking the ${ruled.label.en}`, () => COMMANDS.toggleRule(st, actor("sila"), ruled.rule!)); return true; }
+  // a paper bill the importer sends back once its originals reached it: the full set goes back to the bill's sender, and
+  // the corrected bill is issued against it (its own originals then travel again)
+  const billIn = s.checklist.find((i) => i.type === "BL" && !!i.doc && i.state !== "needs_correction");
+  if (pace === "paper-amended" && !turned && billIn && s.originalsSent && !isDeclared(s) && rules.canReturn(st, actor(imp), s, billIn)) {
+    taking(imp, `sends the ${billIn.label.en} back for correction once its originals reached it`, () => COMMANDS.returnItem(st, actor(imp), id, billIn.key, { en: "The notify party is not ours", ar: "طرف الإشعار ليس لنا" }));
+    return true;
+  }
   // every document from another party sent back once for correction as it comes in: by the importer, or its broker
   const returner = pace === "returns-every" ? imp : pace === "broker-returns" ? s.broker : undefined;
   const back = returner && s.checklist.find((i) => !!i.doc && !once.has(i.key) && i.state !== "needs_correction" && !["MANDATE", "LC"].includes(i.type) && st.orgs[i.owner]?.kind !== "bank"
@@ -1680,6 +1689,7 @@ function moveOnce(): boolean {
     // the arrival date the transport document didn't give: the importer adds it from the carrier's notice
     if (p?.tone === "do" && p.primary?.kind === "link" && p.primary.href === "#dates" && org === file().importer) { doing(org, "adds when the goods arrive", () => COMMANDS.updateDates(st, actor(org), id, undefined, iso(Math.max(ETA, Date.parse(file().etd ?? iso(ETD)) + 20 * DAY)))); return true; }
     if (p?.tone === "do" && p.primary?.kind === "link" && p.primary.href === "#originals") { doing(org, "sends the originals by courier", () => COMMANDS.sendOriginals(st, actor(org), id, "DHL", `DHL-${step}`)); return true; }
+    if (p?.tone === "do" && p.primary?.kind === "link" && p.primary.href === "#originals-back") { doing(org, "sends the original bills of lading back by courier", () => COMMANDS.returnOriginals(st, actor(org), id, "Aramex", `ARX-${step}`)); return true; }
     // the seller's documents all in for the bank but not presented with the last of them (Sila's check held them, or they
     // were in before the bank was): it corrects the document held, or presents them as they are
     if ((p?.tone === "do" || p?.tone === "fix") && p.primary?.kind === "link" && p.primary.href === "#bank" && org === file().exporter) {

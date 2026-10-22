@@ -23,7 +23,7 @@ import { type BriefFigures, monthName } from "./brief";
 import { isAdmin, isLicensed } from "./roles";
 import { addsFor, approveBlockers, fileBlockers, outcomeBlockers, prepareBlockers, submitBlockers } from "./procedure";
 import { flag, need, needNone, type Blocker } from "./refuse";
-import { canRecordAfterFiling, canCheckCredit, canConfirmPayment, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canAskImporter, canAddMeasure, canPlanAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, claimsAccount, canClearFiles, canRecordExemption, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canAnswerShipment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, eblActive, canSendEblAway, canAnswerSurrender, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerCollection, canReleaseGoods, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment, declinableAs, bankHolds, creditStands, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel } from "./policy";
+import { canReturnOriginals, canRecordAfterFiling, canCheckCredit, canConfirmPayment, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canAskImporter, canAddMeasure, canPlanAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, claimsAccount, canClearFiles, canRecordExemption, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canAnswerShipment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, eblActive, canSendEblAway, canAnswerSurrender, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerCollection, canReleaseGoods, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment, declinableAs, bankHolds, creditStands, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel } from "./policy";
 import { NAMES_SIGNERS, namedAs, surrenderee, validBic, validCarrierCode, validLei } from "./parties";
 import { bankAtWork, bankRole, bankSpace, CUSTOMS, docsOn, inForce, needsDoc, releasePlan, seesChecklist, seesDoc, toRelease, usersOf, waitsForInvoice } from "./view";
 import type { MailKind } from "./mail";
@@ -935,6 +935,12 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   it.doc = doc.id;
   it.state = "checked";
   it.returnedBy = undefined; delete it.bankReturn;
+  // the corrected paper bill, issued against the earlier set sent back: its own originals travel as the first set did
+  if (type === "BL" && s.originalsBack?.sent) {
+    const back = orgName(st, s.originalsBack.to);
+    delete s.originalsBack; delete s.originalsSent;
+    addEvent(s, now(), b(`The corrected bill of lading replaces the earlier one, whose originals went back to ${back.en}`, `حلّت البوليصة المصححة محل السابقة، التي أُعيدت أصولها إلى ${back.ar}`), nameOf(st, a));
+  }
   // the bill is uploaded as the line issued it: a draft started in Sila before, never issued, goes
   if ((it.type === "BL" || it.type === "EBL") && s.bl && !s.bl.doc) delete s.bl;
   // the supplier's invoice fills in what the importer didn't have when it opened the file
@@ -2807,6 +2813,25 @@ export function sendOriginals(st: State, a: Actor, shipId: string, courier = "",
     notify(st, wsOf(st, p), p, b(`${from.en} sent the originals · ${s.id}`, `أرسلت ${from.ar} الأصول · ${s.id}`), b(`${upperFirst(what.en)}, ${via.en}.`, `${what.ar}، ${via.ar}.`), fileHref(wsOf(st, p), s.id), { mail: "update" });
   audit(st, a, wsOf(st, a.org), b(`Sent the originals for ${s.id} ${via.en}`, `أرسل الأصول للملف ${s.id} ${via.ar}`));
 }
+/**
+ * A paper bill sent back for correction once its originals were out: whoever holds the full set sends it back to the
+ * bill's sender by courier, with the tracking number, and the carrier issues the corrected bill against it.
+ */
+export function returnOriginals(st: State, a: Actor, shipId: string, courier: string, ref = "") {
+  const s = ship(st, shipId);
+  need(canReturnOriginals(st, a, s), "not_yours", "Only whoever holds the original bills of lading records sending them back", "لا يسجّل إعادة أصول بوليصة الشحن إلا من يحوزها");
+  need(courier.trim(), "no_courier", "Name the courier", "اذكروا شركة الشحن السريع");
+  const back = s.originalsBack!;
+  back.sent = { at: now(), by: a.person, courier: courier.trim(), ...(ref.trim() ? { ref: ref.trim() } : {}) };
+  const via = b(`by ${courier.trim()}${ref.trim() ? ` (${ref.trim()})` : ""}`, `عبر ${courier.trim()}${ref.trim() ? ` (${ref.trim()})` : ""}`);
+  const from = orgName(st, a.org), to = orgName(st, back.to);
+  addEvent(s, now(), b(`${from.en} sent the original bills of lading back to ${to.en} ${via.en}`, `أعادت ${from.ar} أصول بوليصة الشحن إلى ${to.ar} ${via.ar}`), nameOf(st, a));
+  for (const p of [...new Set([back.to, s.broker].filter((x): x is string => !!x && !!st.orgs[x] && x !== a.org))])
+    notify(st, wsOf(st, p), p, b(`${from.en} sent the original bills of lading back · ${s.id}`, `أعادت ${from.ar} أصول بوليصة الشحن · ${s.id}`),
+      p === back.to ? b(`${upperFirst(via.en)}. The corrected bill is issued against them.`, `${via.ar}. تصدر البوليصة المصححة مقابلها.`) : b(`To ${to.en}, ${via.en}.`, `إلى ${to.ar}، ${via.ar}.`),
+      fileHref(wsOf(st, p), s.id), { mail: "update" });
+  audit(st, a, wsOf(st, a.org), b(`Sent the original bills of lading for ${s.id} back ${via.en}`, `أعاد أصول بوليصة الشحن للملف ${s.id} ${via.ar}`));
+}
 export function nameBank(st: State, a: Actor, shipId: string, bank: string | NewParty) {
   const s = ship(st, shipId);
   need(canNameBank(st, s, a), "not_importer", "Only the importer names its bank, on a file paid through the banks", "لا يسمّي البنك إلا المستورد، في ملف يُدفع عبر البنوك");
@@ -4443,8 +4468,19 @@ export function returnItem(st: State, a: Actor, shipId: string, key: string, rea
   }
   // a bill issued in Sila is corrected by its issuer as an amendment: a new version of the same bill
   if (s.bl?.doc && it.doc === s.bl.doc) { askAmendment(st, a, shipId, reason.en); return; }
+  // a paper bill whose originals are out is corrected against the full set: it goes back to the bill's sender, which has
+  // the carrier issue the corrected bill, so no earlier original stays in circulation (whoever holds one may claim the
+  // goods). Gone through the banks, the set is with the bank: the correction goes through it
+  const owed = it.type === "BL" && !st.docs[it.doc]?.ebl && s.originalsSent ? originalsOwed(st, s) : undefined;
+  need(!owed?.bills || owed.how !== "bank", "originals_at_bank", `The original bills of lading are with ${orgName(st, owed?.to ?? "").en}: a corrected bill is issued against the full set, which the bank holds`,
+    `أصول بوليصة الشحن لدى ${orgName(st, owed?.to ?? "").ar}: تصدر البوليصة المصححة مقابل المجموعة الكاملة، وهي لدى البنك`);
   it.state = "needs_correction"; it.reason = reason; it.returnedBy = a.person;
   addEvent(s, now(), b(`${it.label.en} returned for correction`, `أُعيد للتصحيح: ${it.label.ar}`), nameOf(st, a));
+  if (owed?.bills) {
+    s.originalsBack = { from: owed.to, to: owed.from, at: now(), by: a.person };
+    addEvent(s, now(), b(`The original bills of lading go back to ${orgName(st, owed.from).en} first: the corrected bill is issued against the full set`,
+      `تعود أصول بوليصة الشحن أولاً إلى ${orgName(st, owed.from).ar}: تصدر البوليصة المصححة مقابل المجموعة الكاملة`), nameOf(st, a));
+  }
   notify(st, wsOf(st, it.owner), it.owner, b(`${docOn(s, it.type, "short").en} needs correction · ${s.id}`, `${docOn(s, it.type, "short").ar} بحاجة إلى تصحيح · ${s.id}`), reason, fileHref(wsOf(st, it.owner), s.id), { mail: "correction" });
   // the importer, who deals with its supplier, hears of it on its desk (the day's e-mail), unless it sent it back
   if (a.org !== s.importer && it.owner !== s.importer) notify(st, "trade", s.importer, b(`${docOn(s, it.type, "short").en} sent back to ${orgName(st, it.owner).en} · ${s.id}`, `إعادة ${docOn(s, it.type, "short").ar} إلى ${orgName(st, it.owner).ar} للتصحيح · ${s.id}`), reason, `/trade/shipment/?id=${s.id}`);
@@ -5957,7 +5993,7 @@ const RAW = {
   cancelShipment, sendCreditCancel, answerCreditCancel, recordCreditCancel, deleteShipment, clearFiles, recordExemption, correctDetails, answerOrder, declineRequest, answerCollection, confirmCredit, confirmPayment, sendAdvice, sendSetOriginals, receiveOriginals, setShared, releaseDocuments, shareWithBank, askImporter, closeBankSpace, releaseGoods, appointBroker, setMandateSharing, renewPaper, addPaper, endMandate, inviteOrg,
   papersToAccounts, recheckFiles, retariffFiles, inviteClient, inviteBroker, changeEmail, setContact, setCustomsCode, setOwnEmail, acceptAppointment, declineAppointment, acceptShipment, declineShipment, claimAccount, registerCompany, addMember, addPersonAt, renamePersonAt, addOrg, setAccess, removeMember, joined, returnItem,
   prepareDeclaration, approveDeclaration, recordFiled, recordAfterFiling,
-  makeBankSet, nameBank, sendOriginals, setCollectionTerms, instructCollection, declineAmendment, presentBankSet, presentAsTheyAre, recordBankAct, answerAmendment, answerWaiver, honourCollection, refuseCollection, declineCredit, recordSetPdf, recordPackagePdf, recordBrief, answerQuestion, replyQuestion, viewPack, setDigest, setPostConfig,
+  makeBankSet, nameBank, sendOriginals, returnOriginals, setCollectionTerms, instructCollection, declineAmendment, presentBankSet, presentAsTheyAre, recordBankAct, answerAmendment, answerWaiver, honourCollection, refuseCollection, declineCredit, recordSetPdf, recordPackagePdf, recordBrief, answerQuestion, replyQuestion, viewPack, setDigest, setPostConfig,
   markReviewed, askQuestion, askDocuments, passOn, askOptional, viewAgencyFile, markAgencyChecked, planAgency,
   recordOutcome, addMeasure, liftMeasure, decideAlert, checkByHand, screened, diligenced, reviewFinding, changeAccount,
   decideVerification, resolveReview, suspendOrg, removeOrg, removePersonAt, editOrg, addRule, toggleRule, publishRules, remindDue, sendDigests, sendMessage, readMessages, markRead,

@@ -13,9 +13,10 @@ import { AGENT_NAME, BILL_KINDS, countriesBy, DECL_STATE, DOC, docOn, GOODS, has
 import type { Me } from "@/lib/sila/me";
 import { requestChat, requestMessage } from "@/lib/sila/request-message";
 import { InvitationLink, InvitationShare, ShareLink } from "./share-link";
-import { appointBroker, cancelShipment, correctDetails, deleteShipment, inviteBroker, inviteOrg, releaseDocuments, requestItems, returnItem, setDistribution, setShared, unreadFor, untouched, updateDates } from "@/lib/sila/store";
+import { appointBroker, cancelShipment, correctDetails, deleteShipment, inviteBroker, inviteOrg, releaseDocuments, requestItems, returnItem, returnOriginals, setDistribution, setShared, unreadFor, untouched, updateDates } from "@/lib/sila/store";
 import { SignDrawer } from "../sign-drawer";
-import { atCustoms, bankHolds, creditStands, brokerAsked, byLink, canSetDistribution, onImporterSide, releaseTargets, canAmend as mayAmend, canDate as mayDate, canDelete as mayDelete, canReplace, canShare as mayShare } from "@/lib/sila/policy";
+import { problemText } from "@/components/live/auth";
+import { atCustoms, bankHolds, creditStands, brokerAsked, byLink, canReturnOriginals, canSetDistribution, onImporterSide, releaseTargets, canAmend as mayAmend, canDate as mayDate, canDelete as mayDelete, canReplace, canShare as mayShare } from "@/lib/sila/policy";
 import type { BlKind, Doc, DocType, Payment, Shipment } from "@/lib/sila/types";
 import { LedgerTimeline } from "../ledger";
 import { OnChain } from "./on-chain";
@@ -320,7 +321,33 @@ type TabId = "overview" | "documents" | "customs";
 const TAB_IDS: TabId[] = ["overview", "documents", "customs"];
 /** older links to a file's tabs: the checks are with the documents, the goods and duty with customs */
 // (and a card on a tab that a next step links to: the credit to check is on the documents tab)
-const OLD_TAB: Record<string, TabId> = { checklist: "documents", checks: "documents", goods: "customs", questions: "customs", "credit-check": "documents" };
+const OLD_TAB: Record<string, TabId> = { checklist: "documents", checks: "documents", goods: "customs", questions: "customs", "credit-check": "documents", "originals-back": "documents" };
+
+/**
+ * A paper bill sent back for correction once its originals were out: whoever holds the full set records sending it back
+ * to the bill's sender, by courier with the tracking number (the corrected bill is issued against it).
+ */
+function OriginalsBackCard({ s, me }: { s: Shipment; me: Me }) {
+  const tx = useTx();
+  const { L } = useT();
+  const [courier, setCourier] = useState("");
+  const [ref, setRef] = useState("");
+  const [err, setErr] = useState("");
+  if (!canReturnOriginals(me.st, me.actor, s)) return null;
+  const to = L(me.st.orgs[s.originalsBack!.to]?.short ?? { en: "", ar: "" }), n = s.originals?.issued;
+  return (
+    <Card id="originals-back" className="px-5 py-4">
+      <h2 className="text-[13.5px] font-semibold">{tx(`Send the original bills of lading back to ${to}`, `أعيدوا أصول بوليصة الشحن إلى ${to}`)}</h2>
+      <p className="mt-0.5 text-[12.5px] text-muted">{tx(`The full set${n ? ` of ${n}` : ""}, by courier: the corrected bill is issued against it.`, `المجموعة الكاملة${n ? ` (${n})` : ""}، بالبريد السريع: تصدر البوليصة المصححة مقابلها.`)}</p>
+      <div className="mt-3 flex flex-wrap items-end gap-3">
+        <div className="w-48"><label htmlFor="back-courier" className={label}>{tx("Courier", "شركة البريد")}</label><input id="back-courier" value={courier} onChange={(e) => setCourier(e.target.value)} maxLength={80} className={field} /></div>
+        <div className="w-48"><label htmlFor="back-ref" className={label}>{tx("Tracking number", "رقم التتبع")}</label><input id="back-ref" value={ref} onChange={(e) => setRef(e.target.value)} maxLength={80} className={cx(field, "ltr")} /></div>
+        <button disabled={!courier.trim()} onClick={() => { try { setErr(""); returnOriginals(me.actor, s.id, courier, ref); } catch (e) { setErr(problemText(e, tx)); } }} className={btn.primary}>{tx("Record sending them", "سجّلوا الإرسال")}</button>
+      </div>
+      {err && <p className="mt-2 text-[12.5px] text-bad">{err}</p>}
+    </Card>
+  );
+}
 const tabFrom = (h: string): TabId | undefined => (TAB_IDS as string[]).includes(h) ? (h as TabId) : OLD_TAB[h];
 /** a link to the file's history (#history, or the older #details) opens it */
 const HISTORY = ["history", "details"];
@@ -862,6 +889,7 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
         {at === "documents" && (
           <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
             <div className="min-w-0 space-y-6">
+              <OriginalsBackCard s={s} me={me} />
               <Checklist s={s} me={me} initial="open" onSubmit={setSubmitKey} onView={setViewDoc} onOpen={setSheetKey} onBroker={choosable ? () => setChoosing(true) : undefined} onReturn={me.ws === "broker" || me.org.id === s.importer ? setReturnKey : undefined} onRemind={remind} />
               {s.checks.length > 0 && <Checks s={s} st={me.st} me={me} onView={setViewDoc} />}
             </div>

@@ -184,6 +184,7 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   // the importer's record of what it did at its bank (paid, accepted, settled there): the day and its own reference
   honourCollection: spec(t(id, id, iso.optional(), text(80).optional()), onFile, { ws: ["trade"] }),
   sendOriginals: spec(t(id, text(80).optional(), text(80).optional()), onFile, { link: true }),
+  returnOriginals: spec(t(id, text(80), text(80).optional()), onFile),
   sendSetOriginals: spec(t(id, id, text(80), text(80).optional()), onFile, { link: true }),
   // (a collection's documents found missing or other than listed, advised at once: URC 522 Art. 12(a))
   receiveOriginals: spec(t(id, id, text(80).optional(), z.array(z.object({ doc: id, how: z.enum(SHORTS) }).strict()).max(60).optional()), onFile, { link: true }),

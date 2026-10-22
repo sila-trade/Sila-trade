@@ -1061,6 +1061,20 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     if (d.state === "not_ready" && preparable(s)) return prepareNow();
   }
 
+  // ---- a paper bill sent back once its originals were out: the full set goes back to the bill's sender first, and the
+  // corrected bill is issued against it
+  const back = s.originalsBack && !s.originalsBack.sent ? s.originalsBack : undefined;
+  if (back && back.from === me.org.id) {
+    const n = s.originals?.issued;
+    return { tone: "do", title: tx(`Send the original bills of lading back to ${name(back.to)}`, `أعيدوا أصول بوليصة الشحن إلى ${name(back.to)}`),
+      body: tx(`The corrected bill is issued against the full set${n ? ` of ${n}` : ""}: send ${n === 1 ? "it" : "them all"} back by courier and record it here.`,
+        `تصدر البوليصة المصححة مقابل المجموعة الكاملة${n ? ` (${n})` : ""}: أعيدوها كلها بالبريد السريع وسجّلوا ذلك هنا.`),
+      primary: { kind: "link", href: "#originals-back", label: tx("Record sending them", "سجّلوا الإرسال") }, secondary: message(back.to) };
+  }
+  if (back && ownFix?.type === "BL") return { tone: "wait", title: tx(`Waiting for the original bills of lading from ${name(back.from)}`, `بانتظار أصول بوليصة الشحن من ${name(back.from)}`),
+    body: `${ownFix.reason ? sentence(L(ownFix.reason)) : ""}${tx(`The corrected bill is issued against the full set, which ${name(back.from)} sends back to you first.`, `تصدر البوليصة المصححة مقابل المجموعة الكاملة، التي تعيدها ${name(back.from)} إليكم أولاً.`)}`,
+    primary: message(back.from) };
+
   // ---- the documents (what this viewer owes itself comes before following another party's correction)
   if (fix && (ownFix || !mineNow.length)) {
     const theirs = fix.owner !== me.org.id;

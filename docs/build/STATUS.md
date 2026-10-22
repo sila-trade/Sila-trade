@@ -120,13 +120,15 @@ mail Sila sent; every act is still checked as that seat, the audit names the adm
 | TradeTrust title mirror (#86) | Who holds custody of title on the mirror | Owner |
 | Sila's seal on the PDFs it makes (#87) | The server seals each PDF it makes once a key and certificate are set (`SEAL_KEY`, `SEAL_CERT`); which certificate (a key in an HSM, or a qualified provider's, with its timestamp service) is still to choose | Owner |
 | Kuwait's tariff straight from KGAC | KGAC's sites don't answer from outside Kuwait, so the tariff comes from hscode-kw.com's copy of it (`npm run ref:tariff`); from a Kuwaiti host, or under an agreement with KGAC, it can come from KGAC itself | Owner, KGAC |
-| Amending a paper bill issued in Sila | The holder of an eBL asks the issuer for an amendment from the file; a paper bill has no such step on the screens (the rule allows it to the importer or the broker). Amending paper means the originals going back to the issuer, which the flow would have to carry | Owner |
 
 Settled with the owner on 23 October: the document rules are the law's, the same at every post (ADR 0029); a broker
 doesn't release for the importer (automatic sending covers a client who leaves it to the broker); a release isn't
 withdrawn (practice has no recall; a new version, a party leaving the file and a bank's closed space already end
 access); a file for goods already sailed opens (dates come from the booking and the transport document, past days
-allowed); a bill to the order of the credit's bank is offered and checked.
+allowed); a bill to the order of the credit's bank is offered and checked. A paper bill sent back once its originals reached the importer is
+corrected against the full set: the importer sends it back to the bill's sender by courier (`returnOriginals`), the
+corrected bill waits for it, and its own originals travel again; through the banks the set is the bank's, so the
+importer can't ask around it.
 
 ## Fixed while running every party through
 
