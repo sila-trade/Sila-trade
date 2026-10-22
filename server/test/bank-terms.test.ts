@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
-import { againstTerms, creditOf, examineBy, nextActs, presentBy, dueFrom } from "@core/bank";
+import { againstTerms, creditOf, examineBy, nextActs, presentBy, presentation, dueFrom } from "@core/bank";
+import { runChecks } from "@core/engine";
+import { sameCompany } from "@core/parties";
 import { planFor } from "@core/plan";
 import { viewFor } from "@core/view";
 import { resetEnv, setEnv } from "@core/env";
@@ -50,6 +52,90 @@ describe("a credit's own terms", () => {
     expect(againstTerms(st, file()).find((r) => r.label.en === "Amount")!.ok).toBe(false);
     credit().tolerance = 10;
     expect(againstTerms(st, file()).find((r) => r.label.en === "Amount")!.ok).toBe(true);
+  });
+});
+
+describe("the insurance against the credit (UCP 600 Art. 28)", () => {
+  const row = (label: string) => againstTerms(st, file()).find((r) => r.label.en === label);
+  // the seller's certificate for 110 % of the invoice, in the credit's currency, dated the day after the bill
+  function insure(extra: Record<string, unknown> = {}) {
+    const inv = st.docs[itemOf("INV").doc!], bl = st.docs[itemOf("BL").doc!];
+    inv.currency = credit().currency;
+    const day = new Date(Date.parse(bl.date) + 86_400_000).toISOString().slice(0, 10);
+    COMMANDS.addDocument(st, seller, FILE, "INSCERT", { name: "ins.pdf", size: 900 }, { number: "MC-26-0415", date: day, currency: credit().currency, total: Math.ceil((inv.total ?? 0) * 1.1), ...extra });
+    return Object.values(st.docs).find((d) => d.type === "INSCERT" && d.shipment === FILE)!;
+  }
+
+  it("is dated by the shipment, or shows its cover effective by then (e)", () => {
+    setEnv({ now: () => Date.parse(AT) + 30 * 86_400_000 });
+    const ins = insure(), bl = st.docs[itemOf("BL").doc!];
+    expect(row("Insurance")).toMatchObject({ ok: false, docs: [ins.id] });
+    expect(row("Insurance")!.detail.en).toMatch(/^The insurance is dated .+, after the goods were shipped on .+, and shows no cover effective by then$/);
+    expect(row("Insurance")!.detail.ar).toMatch(/ولا يبيّن تغطية سارية/);
+    // Sila's own check says it too, and holds the presentation on it for the seller to decide
+    expect(runChecks(st, file()).find((c) => c.key === "credit")).toMatchObject({ state: "fail" });
+    // the cover effective from the day of shipment: it stands
+    ins.effective = bl.date.slice(0, 10);
+    expect(row("Insurance")).toMatchObject({ ok: true });
+    expect(row("Insurance")!.detail.en).toMatch(/^Insured for USD [0-9,]+; insurance dated after shipment, its cover effective from /);
+    // (effective only from the day after: no better)
+    ins.effective = new Date(Date.parse(bl.date) + 86_400_000).toISOString().slice(0, 10);
+    expect(row("Insurance")!.ok).toBe(false);
+    // dated on the day of shipment: no effective date needed
+    ins.date = bl.date; delete ins.effective;
+    expect(row("Insurance")!.ok).toBe(true);
+  });
+
+  it("covers the voyage from the country of loading to the country of discharge ((f)(iii))", () => {
+    setEnv({ now: () => Date.parse(AT) + 30 * 86_400_000 });
+    const bl = st.docs[itemOf("BL").doc!];
+    bl.polCode = "THLCH"; bl.podCode = "KWSWK";
+    const ins = insure({ effective: bl.date.slice(0, 10), polCode: "THLCH", podCode: "AEJEA" });
+    expect(row("Insurance")).toMatchObject({ ok: false });
+    expect(row("Insurance")!.detail.en).toBe("The insurance covers the voyage to the United Arab Emirates; the goods are discharged in Kuwait");
+    ins.podCode = "KWSWK"; ins.polCode = "CNNBO";
+    expect(row("Insurance")!.detail.en).toBe("The insurance covers the voyage from China; the goods are loaded in Thailand");
+    ins.polCode = "THBKK";
+    expect(row("Insurance")!.ok).toBe(true);
+    // without the places as codes on both, Sila says nothing of them: the bank reads them
+    delete bl.podCode; ins.podCode = "AEJEA";
+    expect(row("Insurance")!.ok).toBe(true);
+  });
+
+  it("holds the presentation on what it finds, as on any other term", () => {
+    setEnv({ now: () => Date.parse(AT) + 30 * 86_400_000 });
+    insure();
+    const held = presentation(st, file(), new Date(Date.parse(AT) + 30 * 86_400_000).toISOString())?.held ?? againstTerms(st, file()).filter((r) => r.ok === false);
+    expect(held.map((r) => r.label.en)).toContain("Insurance");
+  });
+
+  it("an invoice that names its buyer is made out to the applicant (Art. 18(a)(ii)), its legal form aside", () => {
+    const inv = st.docs[itemOf("INV").doc!], imp = st.orgs[file().importer];
+    delete inv.buyerName;
+    expect(row("Invoice made out to the applicant")).toBeUndefined();
+    inv.buyerName = `${imp.name.en.toUpperCase()} CO. W.L.L.`;
+    expect(row("Invoice made out to the applicant")).toMatchObject({ ok: true, docs: [inv.id] });
+    inv.buyerName = "Al Rawdah Foods Co.";
+    expect(row("Invoice made out to the applicant")).toMatchObject({ ok: false });
+    expect(row("Invoice made out to the applicant")!.detail.en).toBe(`The invoice is made out to Al Rawdah Foods Co., not the applicant ${imp.name.en}`);
+    expect(runChecks(st, file()).find((c) => c.key === "credit")?.detail.en).toMatch(/the invoice is made out to Al Rawdah Foods Co\., not the applicant/i);
+  });
+
+  it("reads a company's name as a bank does: case, punctuation and legal form aside, nothing else", () => {
+    const o = { name: { en: "Gulf Horizon Trading Company", ar: "شركة أفق الخليج التجارية" }, short: { en: "Gulf Horizon", ar: "أفق الخليج" } };
+    expect(["gulf horizon trading co. w.l.l.", "GULF HORIZON TRADING CO", "Gulf Horizon Trading Company K.S.C.C.", "Gulf Horizon"].map((x) => sameCompany(o, x))).toEqual([true, true, true, true]);
+    expect(["Gulf Horizon Logistics", "Horizon Trading", "", undefined].map((x) => sameCompany(o, x))).toEqual([false, false, false, false]);
+  });
+
+  it("an invoice that states a credit's number states this credit's (Art. 14(d))", () => {
+    const inv = st.docs[itemOf("INV").doc!];
+    delete inv.creditRef;
+    expect(row("Credit number on the invoice")).toBeUndefined();
+    inv.creditRef = "LC-2026-0999";
+    expect(row("Credit number on the invoice")).toMatchObject({ ok: false, docs: [inv.id, credit().id] });
+    expect(row("Credit number on the invoice")!.detail.en).toBe(`The invoice states credit LC-2026-0999; this credit is ${credit().number}`);
+    inv.creditRef = ` ${credit().number.toLowerCase()} `;
+    expect(row("Credit number on the invoice")!.ok).toBe(true);
   });
 });
 

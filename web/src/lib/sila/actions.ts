@@ -754,7 +754,7 @@ export type Confirmed = {
 export type Entered = Partial<Pick<Doc,
   | "number" | "date" | "currency" | "incoterm" | "total" | "packages" | "grossKg" | "netKg" | "vessel" | "voyage" | "flight" | "plate" | "container"
   | "validUntil" | "issuedIn" | "form" | "lines" | "consignee" | "covers" | "legalised" | "holder" | "producer" | "producerName" | "verifyRef" | "produced" | "body"
-  | "inspectedAt" | "ter" | "gcc" | "basis" | "latestShipment" | "creditBy" | "freeUntil" | "calls" | "creditRef" | "premium" | "cover" | "availableWith" | "rules" | "presentationDays" | "tolerance" | "marks"
+  | "inspectedAt" | "ter" | "gcc" | "basis" | "latestShipment" | "creditBy" | "freeUntil" | "calls" | "creditRef" | "buyerName" | "premium" | "effective" | "cover" | "availableWith" | "rules" | "presentationDays" | "tolerance" | "marks"
   | "payBank" | "payBic" | "payAccount" | "advance">> & {
   /** the authority, chamber, carrier or body named on the document as its issuer */
   issuingBody?: string;

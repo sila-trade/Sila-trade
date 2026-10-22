@@ -113,6 +113,9 @@ export function Paper({ doc, st }: { doc: Doc; st: State }) {
             ? <Box label={tx("Sum insured", "مبلغ التأمين")}>{doc.total !== undefined ? <span className="ltr">{doc.currency} {n(doc.total)}</span> : "—"}</Box>
             : doc.type === "MANDATE" ? <Box label={tx("For", "لـ")}>{doc.shipment ? tx(`Shipment ${doc.shipment}`, `الشحنة ${doc.shipment}`) : doc.validUntil ? tx(`Until ${fmtDate(doc.validUntil, "en")}`, `حتى ${fmtDate(doc.validUntil, "ar")}`) : "—"}</Box>
             : <Box label={tx("Valid until", "صالح حتى")}>{doc.validUntil ? fmtDate(doc.validUntil, lang) : tx("No expiry", "دون انتهاء")}</Box>}
+          {/* the voyage an insurance covers, and the day its cover takes effect, where it states them */}
+          {(doc.type === "INSCERT" || doc.type === "INSPOL") && (doc.pol || doc.pod) && <Box label={tx("Voyage", "الرحلة")}>{L(doc.pol ?? { en: "—", ar: "—" })} <span className="inline-block rtl:-scale-x-100">→</span> {L(doc.pod ?? { en: "—", ar: "—" })}</Box>}
+          {(doc.type === "INSCERT" || doc.type === "INSPOL") && doc.effective && <Box label={tx("Cover effective from", "سريان التغطية من")}>{fmtDate(doc.effective, lang)}</Box>}
         </>}
       </div>
 

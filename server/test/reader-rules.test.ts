@@ -356,6 +356,33 @@ describe("a document's fields and goods, read where they are printed", () => {
     expect(r.issuingBody?.value).toBe("Mutual Marine Assurance");
   });
 
+  it("an invoice's buyer, its name from its box (UCP 600 Art. 18(a)(ii))", async () => {
+    const bytes = await pdf([
+      { x: 48, y: 50, s: "Ningbo Everbright Lighting Co., Ltd.", size: 14 },
+      ...row(100, [[48, "Invoice no."], [250, "Date"]]),
+      ...row(114, [[48, "NE-INV-26-0931"], [250, "2026-10-20"]]),
+      ...row(140, [[48, "Sold to"]]),
+      ...row(154, [[48, "Gulf Horizon Trading Co. W.L.L."]]),
+      ...row(166, [[48, "Shuwaikh Industrial Area, Kuwait"]]),
+    ]);
+    const { reading: r } = await readWithRules("INV", bytes);
+    expect(r.buyerName?.value).toBe("Gulf Horizon Trading Co. W.L.L.");
+  });
+
+  it("an insurance certificate's voyage, from and to, and the day its cover takes effect (UCP 600 Art. 28(e), (f)(iii))", async () => {
+    const bytes = await pdf([
+      { x: 48, y: 50, s: "Mutual Marine Assurance", size: 14 },
+      ...row(100, [[48, "Certificate no."], [250, "Date"]]),
+      ...row(114, [[48, "MMA-MC-26-55190"], [250, "2026-10-23"]]),
+      ...row(140, [[48, "From"], [250, "To"]]),
+      ...row(154, [[48, "Ningbo, China"], [250, "Shuwaikh, Kuwait"]]),
+      ...row(180, [[48, "Cover effective from"], [250, "2026-10-21"]]),
+    ]);
+    const { reading: r } = await readWithRules("INSCERT", bytes);
+    expect([r.pol?.value, r.pod?.value, r.effective?.value]).toEqual(["Ningbo, China", "Shuwaikh, Kuwait", "2026-10-21"]);
+    expect(r.date?.value).toBe("2026-10-23");
+  });
+
   it("a goods description wrapped onto the next row, its last word a kind of package (\"12 per\" over \"case\")", async () => {
     const bytes = await pdf([
       { x: 48, y: 50, s: "Al-Qassim Farms Trading Co.", size: 14 },

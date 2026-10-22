@@ -123,7 +123,7 @@ describe("a credit's amount", () => {
   // the credit is the importer's copy of it, in the file: its number, amount and currency as stated
   const inv = { id: "D-INV", type: "INV", total: 23520, currency: "USD" };
   const lc = { id: "D-LC", type: "LC", number: "BB-ILC-1", total: 23520, currency: "USD" };
-  const file = { id: "SF-1", currency: "USD", payment: "lc", checklist: [{ type: "INV", doc: "D-INV" }, { type: "LC", doc: "D-LC" }], checks: [] } as never;
+  const file = { id: "SF-1", currency: "USD", payment: "lc", checklist: [{ type: "INV", doc: "D-INV" }, { type: "LC", doc: "D-LC" }], docs: [], checks: [] } as never;
   it("the invoice is made out in the credit's currency, and within its amount (UCP 600 Art. 18 a)", () => {
     expect(againstTerms({ docs: { "D-INV": inv, "D-LC": lc } } as never, file).find((r) => r.label.en === "Amount")).toMatchObject({ ok: true, detail: { en: "Invoice USD 23,520; credit USD 23,520" } });
     expect(againstTerms({ docs: { "D-INV": { ...inv, currency: "EUR" }, "D-LC": lc } } as never, file).find((r) => r.label.en === "Amount"))

@@ -291,6 +291,8 @@ export type Doc = {
   calls?: DocType[];
   /** an invoice under a letter of credit: the credit's number, as the invoice states it */
   creditRef?: string;
+  /** a commercial invoice: the buyer it is made out to, as it prints it (under a credit, the applicant: UCP 600 Art. 18(a)(ii)) */
+  buyerName?: string;
   /** a pro-forma or an invoice: the seller's bank as it states it (the bank, its BIC, the account): where a credit is
    * advised to the seller, and where it is paid */
   payBank?: string;
@@ -301,6 +303,9 @@ export type Doc = {
   advance?: number;
   /** an insurance certificate or policy: the premium paid for the cover (in `currency`), which customs adds to the value */
   premium?: number;
+  /** an insurance certificate or policy: the day its cover takes effect, where it states one apart from its own date
+   * (dated after shipment, it must show cover effective by the shipment: UCP 600 Art. 28(e)) */
+  effective?: string;
   /** a letter of credit: the insurance cover it calls for, in % of the CIF or CIP value (110 where it doesn't say, UCP 600 art. 28 (f)) */
   cover?: number;
   /** a letter of credit: the bank it is available with, as it names it ("Any bank" when any bank may take the documents) */
@@ -319,7 +324,8 @@ export type Doc = {
   container?: string;
   pol?: Bi;
   pod?: Bi;
-  /** the ports or places of loading and discharge as UN/LOCODE codes, when the sender picked them from its list */
+  /** the ports or places of loading and discharge as UN/LOCODE codes, when the sender picked them from its list (an
+   * insurance document's `pol` and `pod`: the voyage it covers, from and to, UCP 600 Art. 28(f)(iii)) */
   polCode?: string;
   podCode?: string;
   legalised?: boolean;

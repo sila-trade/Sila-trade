@@ -133,7 +133,7 @@ const MORE_TURNS: Pace[] = ["line-declines", "agent-declines", "appointment-decl
   "ebl-away-refused", "ebl-away-back", "ebl-from-platform", "ebl-attached", "ebl-from-carrier", "ebl-carrier-paper", "set-made", "set-presented", "presents-as-is", "corrects-for-bank", "presents-short", "space-closed",
   "after-filing", "exemption", "adds-document", "codes-confirmed", "broker-ended", "broker-quits", "sharing-off", "supplier-suspended", "broker-suspended", "forwarder-removed", "supplier-removed",
   "person-leaves", "licence-lapsed", "details-changed", "account-changed", "files-cleared", "shared-later", "withdrawn", "auto-later", "auto-off", "licence-renewed", "monitoring-cleared", "monitoring-confirmed", "verification-refused", "bank-staff", "tariff-changed", "originals-short",
-  "corrects-codes", "broker-removed", "line-removed", "agent-removed", "importer-removed", "release-adds-rule", "tariff-adds", "unshared-early", "resent", "prepares-early", "transfer-currency", "transfer-short", "invoice-differs", "unappointed-waiting",
+  "corrects-codes", "broker-removed", "line-removed", "agent-removed", "importer-removed", "release-adds-rule", "tariff-adds", "unshared-early", "resent", "prepares-early", "transfer-currency", "transfer-short", "invoice-differs", "unappointed-waiting", "insurance-late", "invoice-other-buyer",
   "unpaid-held", "unpaid-lapsed", "unpaid-delivered", "refused-returning", "refused-instructions", "maturity-differs"];
 /**
  * Who books the carriage and sends its document: the party that books it (the importer under E and F terms, the
@@ -197,7 +197,7 @@ const pacesOf = (pay: string): Pace[] => [...timingsOf(pay), "returns-invoice", 
   ...(pay === "dp" || pay === "da" ? ["originals-short"] as Pace[] : []),
   // (under D/A the bank's space has run out by the draft's maturity: there is nothing left to close)
   ...(pay === "lc" || pay === "dp" ? ["space-closed"] as Pace[] : []),
-  ...(pay === "lc" ? ["set-presented", "presents-as-is", "corrects-for-bank", "presents-short"] as Pace[] : []),
+  ...(pay === "lc" ? ["set-presented", "presents-as-is", "corrects-for-bank", "presents-short", "insurance-late", "invoice-other-buyer"] as Pace[] : []),
   ...(pay === "lc" ? ["waived", "not-waived", "amended", "credit-cancelled", "credit-kept", "credit-declined", "amendment-declined", "amendment-rejected"] as Pace[] : []), ...(pay === "dp" ? ["unpaid-again", "bank-declines"] as Pace[] : []), ...(pay === "da" ? ["dishonoured", "bank-declines", "maturity-differs"] as Pace[] : []),
   // (a collection unpaid, or its draft not accepted: the seller has the bank hold the documents, gives no instruction in
   // the 60 days, or has them released to another buyer; a credit's documents refused, returned to the seller or acted on
@@ -270,6 +270,8 @@ const VALID: [string[], (c: Combo) => boolean][] = [
   // (the appointment of the broker a file waits for, ended before the broker answers)
   // (the importer's other broker, already appointed, isn't the one it finds again by e-mail)
   [["pace", "broker"], (c) => c.pace !== "corrects-broker" || c.broker !== "known-in-file"],
+  // (the seller's insurance certificate issued after loading, under a credit: where the seller insures)
+  [["pace", "term"], (c) => c.pace !== "insurance-late" || c.term === "CIF" || c.term === "CIP"],
   [["pace", "broker"], (c) => c.pace !== "unappointed-waiting" || ["api", "invited", "in-file", "known-in-file", "waits"].includes(c.broker)],
   [["pace", "share"], (c) => c.pace !== "unshared-early" || c.share === "yes"],
   [["pace", "broker"], (c) => c.pace !== "unshared-early" || ["api", "invited", "in-file", "known-in-file", "waits"].includes(c.broker)],
@@ -444,7 +446,7 @@ type Pace = "as-told" | "bank-late" | "takes-late" | "pays-late" | "returns-invo
   | "broker-ended" | "broker-quits" | "sharing-off" | "supplier-suspended" | "broker-suspended" | "forwarder-removed" | "supplier-removed"
   | "person-leaves" | "licence-lapsed" | "details-changed" | "account-changed" | "files-cleared"
   | "shared-later" | "withdrawn" | "auto-later" | "auto-off" | "licence-renewed" | "monitoring-cleared" | "monitoring-confirmed" | "verification-refused" | "bank-staff" | "tariff-changed"
-  | "originals-short" | "corrects-codes" | "broker-removed" | "line-removed" | "agent-removed" | "importer-removed" | "release-adds-rule" | "tariff-adds" | "unshared-early" | "resent" | "prepares-early" | "transfer-currency" | "transfer-short" | "invoice-differs" | "unappointed-waiting"
+  | "originals-short" | "corrects-codes" | "broker-removed" | "line-removed" | "agent-removed" | "importer-removed" | "release-adds-rule" | "tariff-adds" | "unshared-early" | "resent" | "prepares-early" | "transfer-currency" | "transfer-short" | "invoice-differs" | "unappointed-waiting" | "insurance-late" | "invoice-other-buyer"
   | "unpaid-held" | "unpaid-lapsed" | "unpaid-delivered" | "refused-returning" | "refused-instructions" | "maturity-differs";
 /** Kuwait's tariff changed by a walk, put back before the next */
 let tariffMoved = false;
@@ -781,7 +783,9 @@ function entered(type: string): Entered {
   const off = type === "INV" && pace === "invoice-differs" && !once.has("inv-differs");
   if (off) { once.add("inv-differs"); turned = true; }
   const stated = off ? lines.map((l, i) => (i ? l : { ...l, qty: 90, value: 900 })).slice(0, Math.max(1, lines.length - 1)) : lines;
-  if (type === "INV" || type === "PROFORMA") return { ...base, currency: euros ? "EUR" : "USD", incoterm: s.incoterm, lines: stated, total: stated.reduce((x, l) => x + l.value, 0), ...(type === "PROFORMA" && how.deposit ? { advance: 300 } : {}) } as Entered;
+  // (under a credit, the invoice made out to the importer by its legal name; or, the turn, to another buyer until corrected)
+  const buyerName = type === "INV" && s.payment === "lc" ? (pace === "invoice-other-buyer" && !once.has("buyer-corrected") ? "Al Rawdah Foods Co." : `${st.orgs[s.importer].name.en} W.L.L.`) : undefined;
+  if (type === "INV" || type === "PROFORMA") return { ...base, currency: euros ? "EUR" : "USD", incoterm: s.incoterm, lines: stated, total: stated.reduce((x, l) => x + l.value, 0), ...(type === "PROFORMA" && how.deposit ? { advance: 300 } : {}), ...(buyerName ? { buyerName } : {}) } as Entered;
   // paid in advance: the transfer for what the proforma asks before shipment (the deposit, or all of it)
   // (or, the turn, in euros, or a hundred short)
   if (type === "SETTLE" && s.payment === "advance") {
@@ -791,6 +795,15 @@ function entered(type: string): Entered {
   // food's batch and expiry on the list, and the health certificate's reference to verify it: the law asks both
   if (type === "PL") return { ...base, lines: lines.map((l) => ({ ...l, batch: "B-1", expires: iso(now + 365 * DAY).slice(0, 10) })) };
   if (type === "HEALTH") return { ...base, verifyRef: `V-${n}` };
+  // the insurance: the sum insured (110 % of the invoice, or the 120 % a credit of its own terms asks), in dollars, its
+  // cover effective from the planned shipment, over the voyage the transport document gives (or, the turn, issued after
+  // loading and stating no such cover, until the seller has it corrected: UCP 600 Art. 28(e))
+  if (type === "INSCERT" || type === "INSPOL") {
+    const late = pace === "insurance-late" && !once.has("ins-corrected");
+    const shipped = s.checklist.map((i) => (TRANSPORT.includes(i.type) && i.doc ? st.docs[i.doc] : undefined)).find(Boolean)?.date;
+    return { ...base, currency: "USD", total: Math.round(total * (how.credit === "terms" ? 1.2 : 1.1)), ...(late ? {} : { effective: (shipped ?? iso(ETD)).slice(0, 10) }),
+      ...(how.details && s.origin.locode ? { polCode: s.origin.locode } : {}), ...(how.details && POSTS[s.post].locode ? { podCode: POSTS[s.post].locode } : {}) };
+  }
   if (TRANSPORT.includes(type)) return { ...base, consignee: s.payment === "lc" || s.payment === "cad" ? (s.billKind === "paper" ? s.exporter : s.bank ?? s.importer) : s.importer, packages: 10 * lines.length, grossKg: 110 * lines.length, pol: "Origin", pod: "Kuwait",
     // (opened with its full details, the ports are picked from UN/LOCODE's list)
     ...(how.details && s.origin.locode ? { polCode: s.origin.locode } : {}), ...(how.details && POSTS[s.post].locode ? { podCode: POSTS[s.post].locode } : {}) };
@@ -839,6 +852,12 @@ function sendTold(): boolean {
     // (the broker that prepares early has the file before the seller's certificates are all in: the seller sends them
     // once a broker has it)
     if (pace === "prepares-early" && !turned && !file().broker && org === file().exporter && !["INV", "PL", "PROFORMA", "SETTLE"].includes(it.type) && !TRANSPORT.includes(it.type)) continue;
+    // (the insurance certificate issued once the goods are loaded, the day after)
+    if (pace === "insurance-late" && it.type === "INSCERT" && !once.has("ins-corrected")) {
+      const shipped = file().checklist.map((i) => (TRANSPORT.includes(i.type) && i.doc ? st.docs[i.doc] : undefined)).find(Boolean);
+      if (!shipped) continue;
+      now = Math.max(now, Date.parse(shipped.date) + DAY);
+    }
     submit(it.key, org); return true;
   }
   return false;
@@ -1599,11 +1618,22 @@ function moveOnce(): boolean {
       const due = presentationDue(st, file(), iso(now));
       if (due?.held.length) turned = true;
       if (due?.held.length && pace === "corrects-for-bank" && !once.has("inv-corrected")) { once.add("inv-corrected"); submit(file().checklist.find((i) => i.type === "INV")!.key, org); return true; }
+      // (the invoice made out to another buyer: the seller reissues it to the applicant)
+      if (due?.held.length && pace === "invoice-other-buyer" && !once.has("buyer-corrected")) {
+        if (!due.held.some((r) => r.label.en === "Invoice made out to the applicant")) problems.push(`step ${step}: the presentation is held on ${due.held.map((r) => r.label.en).join(", ")}, not the invoice made out to another buyer`);
+        once.add("buyer-corrected"); submit(file().checklist.find((i) => i.type === "INV")!.key, org); return true;
+      }
+      // (the insurance certificate issued after loading: the seller has the insurer state its cover effective from shipment)
+      if (due?.held.length && pace === "insurance-late" && !once.has("ins-corrected")) {
+        if (!due.held.some((r) => r.label.en === "Insurance" && /after the goods were shipped/.test(r.detail.en))) problems.push(`step ${step}: the presentation is held on ${due.held.map((r) => r.label.en).join(", ")}, not the insurance dated after shipment`);
+        once.add("ins-corrected"); submit(file().checklist.find((i) => i.type === "INSCERT")!.key, org); return true;
+      }
       // (or makes its own set of them and presents that, through its bank)
       if (due?.held.length && pace === "set-presented") {
         doing(org, "makes its own set of the documents and presents it", () => { const x = COMMANDS.makeBankSet(st, actor(org), id, due.docs)!; COMMANDS.presentBankSet(st, actor(org), id, x, SELLER_BANK.name); });
         return true;
       }
+      if (((pace === "insurance-late" && once.has("ins-corrected")) || (pace === "invoice-other-buyer" && once.has("buyer-corrected"))) && due?.held.length) problems.push(`step ${step}: the corrected document still leaves the presentation held on ${due.held.map((r) => r.label.en).join(", ")}`);
       doing(org, due?.held.length ? "presents its documents as they are" : "presents its documents to the bank", () => COMMANDS.presentAsTheyAre(st, actor(org), id)); return true;
     }
     // a credit's documents refused and not waived: the seller sends a corrected commercial invoice, presented again

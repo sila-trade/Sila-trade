@@ -72,7 +72,8 @@ withdrawn before its broker accepts, and a withdrawn file sent in again; the bro
 the documents are in (the approval waits for them) and filing with MicroClear's printout; the supplier's invoice
 stating other quantities or fewer lines than the file declares; under advance payment, the transfer in another currency
 or short of what the proforma asks; under D/A, the bank recording a maturity other than the tenor, on paper and as it
-endorses the eBL.
+endorses the eBL; under a credit, the insurance certificate issued after loading without cover from shipment, and the
+invoice made out to another buyer, each holding the presentation until the seller corrects it.
 
 ## 5. Regulatory requirements
 

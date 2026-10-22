@@ -169,7 +169,8 @@ describe("the documents against the credit's terms, as they arrive", () => {
     inv.creditRef = "LC-26-NBK-0042";
     const credit = () => runChecks(st, file()).find((c) => c.key === "credit")!;
     expect(credit().state).toBe("pass");
-    COMMANDS.addDocument(st, seller, FILE, "INSCERT", { name: "ins.pdf", size: 900 }, { number: "MC-26-0091", currency: "USD", total: Math.round((inv.total ?? 0) * 1.05) });
+    // (issued on the day of shipment: UCP 600, art. 28 (e))
+    COMMANDS.addDocument(st, seller, FILE, "INSCERT", { name: "ins.pdf", size: 900 }, { number: "MC-26-0091", date: bl.date.slice(0, 10), currency: "USD", total: Math.round((inv.total ?? 0) * 1.05) });
     const ins = Object.values(st.docs).find((d) => d.type === "INSCERT" && d.shipment === FILE)!;
     expect(credit()).toMatchObject({ state: "fail", docs: [ins.id, docOfType("LC")] });
     expect(credit().detail?.en).toMatch(/covers USD [0-9,.]+, under the 110 % of the invoice the credit calls for/);
