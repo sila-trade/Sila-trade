@@ -403,6 +403,12 @@ const TRANSPORT = ["BL", "SWB", "EBL", "AWB", "CMR", "HAWB", "HBL"];
 /** an order the file records someone went past on purpose, Sila's flag on it (the step of the file's `wentAhead`) */
 const WENT: Record<string, string[]> = { "set:sent": ["bank:present"] };
 const OUT = process.env.JOURNEY_OUT;
+// TEXT_OUT=<dir>: every text each party is told, once per walk, in English and Arabic with whom it is for (its step, its
+// notices and e-mails, the file's checks, customs' signals), one JSON line each, for auditing what each reader is told:
+// each text once, with the first walk that shows it, and every walk taken (without the screens' checks, unless full)
+const TEXT = process.env.TEXT_OUT;
+let texts: string[] = [];
+const textSeen = new Set<string>();
 // JOURNEY_STATES=<dir>: the whole state at every step, one file each, for walking each party's screens through it
 const STATES = process.env.JOURNEY_STATES;
 // SILA_WALKS=quick (the quick lane before a commit, scripts/test.mjs): every walk and what must hold at its end, without
@@ -413,7 +419,7 @@ const QUICK = process.env.SILA_WALKS === "quick";
  * keep that gate quick, a fixed fifth of them, or one walk for each value of `key` (each turn once). The pairs and the
  * requirements they meet are checked in full either way.
  */
-const sampled = <T,>(xs: T[], key?: (x: T) => string) => (!QUICK ? xs : key ? xs.filter((x, i) => xs.findIndex((y) => key(y) === key(x)) === i) : xs.filter((_, i) => i % 5 === 0));
+const sampled = <T,>(xs: T[], key?: (x: T) => string) => (!QUICK || TEXT ? xs : key ? xs.filter((x, i) => xs.findIndex((y) => key(y) === key(x)) === i) : xs.filter((_, i) => i % 5 === 0));
 let config = "";
 // the order things happened in (workflow/trace.ts), checked against the trade's (workflow/flows.ts)
 let trace: Trace = new Map();
@@ -500,6 +506,8 @@ function planAt(org: string, w: typeof words | typeof arabic, at: number): Plan 
   const me = { ws: o.kind === "broker" ? "broker" : "trade", org: o, person: p, actor: { org, person: p.id }, admin: true, licensed: isLicensed(p), st: v } as unknown as Parameters<typeof planFor>[1];
   try { return planFor(s, me, at, w as never); } catch (e) { problems.push(`${org}'s plan throws: ${(e as Error).message}`); return undefined; }
 }
+/** whom a party is to this file, as the audit of what it is told reads it */
+const roleOf = (org: string) => { const s = file(); return !s ? "?" : org === s.importer ? "importer" : org === s.broker || org === s.awaitingBroker ? "broker" : org === s.exporter ? "seller" : org === s.forwarder ? "forwarder" : org === s.bank ? "importer's bank" : org === s.sellerBank ? "seller's bank" : org === s.agent ? "shipping agent" : org === s.line ? "line" : org === CUSTOMS ? "customs" : st.orgs[org]?.kind ?? org; };
 const parties = () => { const s = file(); return [...new Set([s.importer, s.broker, s.awaitingBroker, s.exporter, s.forwarder, s.bank, s.sellerBank, s.agent, s.line].filter((x): x is string => !!x && !!st.orgs[x]))]; };
 /** the companies the walks name by their e-mail, not on Sila: the seller's bank, an agent at arrival, another agent the
  * importer asks for the delivery order, a line the supplier books with */
@@ -665,6 +673,16 @@ function snapshotOf(where: string) {
   };
   for (const x of notices) if (x.href.includes(id) || x.title.en.includes(id) || x.body.en.includes(id)) { log.push(`  ✉ ${nm(x.org)}: ${x.title.en} — ${x.body.en}`); said(nm(x.org), `${x.title.en} — ${x.body.en}`); }
   for (const m of mails) if (m.shipment === id && !st.orgs[m.to]?.member && m.token) { log.push(`  ✉ ${nm(m.to)} (link e-mail, ${m.kind ?? ""}): ${m.subject.en}${m.body ? ` — ${m.body.en}` : ""}`); said(nm(m.to), `${m.subject.en} ${m.body?.en ?? ""}`); }
+  if (TEXT) {
+    // (the companies' names in both languages, each once, to read the texts by)
+    for (const o of Object.values(st.orgs)) if (!textSeen.has(`org:${o.id}:${o.short.en}`)) { textSeen.add(`org:${o.id}:${o.short.en}`); texts.push(JSON.stringify({ k: "org", id: o.id, kind: o.kind, short: o.short, name: o.name })); }
+    const put = (r: object) => { const k = JSON.stringify(r); if (!textSeen.has(k)) { textSeen.add(k); texts.push(JSON.stringify({ step, ...r })); } };
+    for (const org of parties()) { const e = planOf(org), a = planOf(org, arabic); if (e) put({ k: "plan", role: roleOf(org), who: nm(org), tone: e.tone, en: [e.title, e.body, e.primary?.label, e.secondary?.label], ar: [a?.title, a?.body, a?.primary?.label, a?.secondary?.label] }); }
+    for (const x of notices) put({ k: "notice", role: roleOf(x.org), who: nm(x.org), en: [x.title.en, x.body.en], ar: [x.title.ar, x.body.ar] });
+    for (const m of mails) put({ k: "mail", role: roleOf(m.to), who: nm(m.to), en: [m.subject.en, m.body?.en], ar: [m.subject.ar, m.body?.ar] });
+    for (const c of s.checks) put({ k: "check", state: c.state, en: [c.label.en, c.detail.en, ...Object.values(c.why ?? {}).map((w) => w.en)], ar: [c.label.ar, c.detail.ar, ...Object.values(c.why ?? {}).map((w) => w.ar)] });
+    for (const g of signalsOf(st, s, now)) put({ k: "signal", role: "customs", level: g.level, en: [g.text.en, g.why.en, g.more?.en], ar: [g.text.ar, g.why.ar, g.more?.ar] });
+  }
   for (const org of parties()) {
     const p = planOf(org), l = line(p);
     if (seenPlans[org] !== l) { log.push(`  ${nm(org)}: ${l}`); seenPlans[org] = l; said(nm(org), l); }
@@ -852,10 +870,15 @@ function sendTold(): boolean {
     // (the broker that prepares early has the file before the seller's certificates are all in: the seller sends them
     // once a broker has it)
     if (pace === "prepares-early" && !turned && !file().broker && org === file().exporter && !["INV", "PL", "PROFORMA", "SETTLE"].includes(it.type) && !TRANSPORT.includes(it.type)) continue;
-    // (the insurance certificate issued once the goods are loaded, the day after)
+    // (the insurance certificate issued once the goods are loaded, the day after: a seller with its own transport
+    // document sends that first, once the goods are loaded)
     if (pace === "insurance-late" && it.type === "INSCERT" && !once.has("ins-corrected")) {
       const shipped = file().checklist.map((i) => (TRANSPORT.includes(i.type) && i.doc ? st.docs[i.doc] : undefined)).find(Boolean);
-      if (!shipped) continue;
+      if (!shipped) {
+        const tr = file().checklist.find((i) => TRANSPORT.includes(i.type) && isOpen(i) && i.owner === org && !refusals(submitBlockers(st, file(), actor(org), i)).length);
+        if (tr && now >= Date.parse(file().etd ?? iso(ETD))) { submit(tr.key, org); return true; }
+        continue;
+      }
       now = Math.max(now, Date.parse(shipped.date) + DAY);
     }
     submit(it.key, org); return true;
@@ -1790,10 +1813,10 @@ function moveOnce(): boolean {
   return false;
 }
 
-beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); if (OUT) fs.mkdirSync(OUT, { recursive: true }); if (STATES) fs.mkdirSync(STATES, { recursive: true }); });
+beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); if (OUT) fs.mkdirSync(OUT, { recursive: true }); if (STATES) fs.mkdirSync(STATES, { recursive: true }); if (TEXT) fs.mkdirSync(TEXT, { recursive: true }); });
 beforeEach(() => {
   if (tariffMoved) { loadTariffFile(tariffPath()); tariffMoved = false; }
-  resetEnv(); now = AT; n = 1; step = 0; log = []; problems = []; seenPlans = {}; trace = new Map(); pace = "as-told"; turned = false; how = SETUP; lineOrigin = undefined; supplier = undefined; client = undefined; declined = new Set(); once = new Set(); wasParties = []; extra = ""; setEnv({ fabricate: false, now: () => now });
+  resetEnv(); now = AT; n = 1; step = 0; log = []; texts = []; problems = []; seenPlans = {}; trace = new Map(); pace = "as-told"; turned = false; how = SETUP; lineOrigin = undefined; supplier = undefined; client = undefined; declined = new Set(); once = new Set(); wasParties = []; extra = ""; setEnv({ fabricate: false, now: () => now });
   st = seed(iso(AT));
   st.orgs.qibla = { ...st.orgs.qibla, member: true };
   seenNotices = st.notices.length; seenMails = st.mails.length;
@@ -1850,6 +1873,7 @@ function walk(name: string, opening: Partial<NewShipment>, p: Pace, setup: Setup
     if (st.docs && Object.values(st.docs).some((d) => d.shipment === id)) problems.push("the file is deleted, but its documents are kept");
     log.push("", "## Checks", ...(problems.length ? [...new Set(problems)].map((x) => `- ${x}`) : ["- none"]));
     if (OUT) fs.writeFileSync(`${OUT}/${config}.md`, log.join("\n"));
+    if (TEXT) fs.writeFileSync(`${TEXT}/${config}.jsonl`, texts.join("\n"));
     if (!OUT) expect([...new Set(problems)]).toEqual([]);
     return;
   }
@@ -1884,6 +1908,7 @@ function walk(name: string, opening: Partial<NewShipment>, p: Pace, setup: Setup
   for (const o of ORDERS) if (holds(o, choicesOf(s)) && o.does.split("|").some((x) => trace.has(x))) exercised.add(o.id);
   log.push("", "## Checks", ...(problems.length ? [...new Set(problems)].map((x) => `- ${x}`) : ["- none"]));
   if (OUT) fs.writeFileSync(`${OUT}/${config}.md`, log.join("\n"));
+  if (TEXT) fs.writeFileSync(`${TEXT}/${config}.jsonl`, texts.join("\n"));
   if (!OUT) expect([...new Set(problems)]).toEqual([]);
 }
 
