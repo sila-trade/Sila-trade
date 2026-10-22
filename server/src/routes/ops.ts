@@ -1,5 +1,6 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { OPERATOR } from "@core/gov";
+import { reservedEmail } from "@core/banks";
 import type { Pool } from "pg";
 import { NETWORKS, type Config } from "../config";
 import { chainFrom, recordsFrom } from "../chain/chain";
@@ -53,6 +54,25 @@ export function opsRoutes(app: FastifyInstance, pool: Pool, config: Config, jobs
     const last = (await pool.query<{ last_error: string | null }>("select last_error from outbox where last_error is not null order by id desc limit 1")).rows[0]?.last_error ?? null;
     return { transport: config.MAIL_TRANSPORT, gmail: config.MAIL_TRANSPORT === "gmail" ? { ready: !!(config.GMAIL_CLIENT_ID && config.GMAIL_CLIENT_SECRET), account: await gmailLink(pool) } : undefined,
       replyTo: config.MAIL_REPLY_TO ?? null, counts: Object.fromEntries(counts.map((x) => [x.status, Number(x.n)])), lastError: last };
+  });
+
+  // the last fifty e-mails, or those to an address: when, to whom, what, and whether it went (and why not). The text
+  // only in a sandbox, which keeps the links in it (outbox.ts): elsewhere they are gone once it is out
+  route("GET", "/api/admin/mail/recent", async (req) => {
+    await admin(req);
+    const to = String((req.query as { to?: string }).to ?? "").trim().toLowerCase().slice(0, 200);
+    const { rows } = await pool.query<{ id: number; status: string; at: Date; sent: Date | null; error: string | null; to: string | null; subject: string | null; text: string | null; held: string | null; seen: boolean | null; into: string | null; together: number | null }>(
+      `select o.id, o.status, o.created_at as at, o.sent_at as sent, o.last_error as error,
+          coalesce(o.payload->'rendered'->>'to', o.payload->>'to', m.data->>'email') as "to",
+          coalesce(o.payload->'rendered'->>'subject', m.data->'subject'->>'en', o.payload->>'template') as subject,
+          o.payload->'rendered'->>'text' as text, o.payload->>'held' as held, (o.payload->>'seen')::boolean as seen, o.payload->>'into' as "into", (o.payload->>'together')::int as together
+        from outbox o left join mails m on o.kind = 'mail' and m.id = o.ref
+        where o.kind in ('account', 'mail') and ($1 = '' or lower(coalesce(o.payload->'rendered'->>'to', o.payload->>'to', m.data->>'email', '')) like '%' || $1 || '%')
+        order by o.id desc limit 50`, [to.replace(/[\\%_]/g, (c) => `\\${c}`)]);
+    const sandbox = config.SANDBOX === "on";
+    return rows.map((r) => ({ id: r.id, status: r.status, at: r.at, sent: r.sent, to: r.to, subject: r.subject, error: r.error,
+      ...(r.held ? { held: r.held } : {}), ...(r.seen ? { seen: true } : {}), ...(r.into ? { into: Number(r.into) } : {}), ...(r.together ? { together: r.together } : {}),
+      ...(r.status === "skipped" && r.to && reservedEmail(r.to) ? { example: true } : {}), ...(sandbox && r.text ? { text: r.text } : {}) }));
   });
 
   // the public chain (docs/adr/0022): the network planned or connected, what is recorded and what is on chain, the
