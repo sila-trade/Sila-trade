@@ -6,7 +6,7 @@ import { entryKind } from "@core/catalog";
 import { extrasFor } from "@core/library";
 import { containerDigit, goodToAdd, hasArrived, isActionable, isDeclared, isOpen, postRule } from "@core/engine";
 import { fileMeets, REQUIREMENTS } from "@core/regulation";
-import { setTariff, tariffLines, type TariffData } from "@core/tariff";
+import { lineOf, setTariff, tariffLines, type TariffData } from "@core/tariff";
 import { resetEnv, setEnv } from "@core/env";
 import { planFor, type Plan } from "@core/plan";
 import { bankAsks, creditAgainstApplication } from "@core/credit";
@@ -23,6 +23,7 @@ import { sellerCarries } from "@core/incoterms";
 import { agencyDecides, approveBlockers, flags, outcomeBlockers, prepareBlockers, refusals, submitBlockers } from "@core/procedure";
 import { signalsOf } from "@core/signals";
 import { finalOutcome, type DocType, type State, type UnpaidInstruction } from "@core/types";
+import { wcoDataset } from "@core/wco";
 import { seed } from "@core/seed";
 import { reportIdOf } from "@core/filing";
 import { owns } from "../../web/src/lib/i18n";
@@ -137,7 +138,7 @@ const MORE_TURNS: Pace[] = ["line-declines", "agent-declines", "appointment-decl
   "corrects-codes", "broker-removed", "line-removed", "agent-removed", "importer-removed", "release-adds-rule", "tariff-adds", "unshared-early", "resent", "prepares-early", "transfer-currency", "transfer-short", "invoice-differs", "unappointed-waiting", "insurance-late", "invoice-other-buyer",
   "unpaid-held", "unpaid-lapsed", "unpaid-delivered", "refused-returning", "returning-named", "refused-instructions", "maturity-differs", "flawed",
   "waiver-declined", "not-waived-returned", "instructions-honoured", "refused-twice", "waived-holding",
-  "unpaid-returned", "unpaid-protested", "unpaid-delivered-free", "held-returned", "unpaid-again-refused", "dishonoured-held"];
+  "unpaid-returned", "unpaid-protested", "unpaid-delivered-free", "held-returned", "unpaid-again-refused", "dishonoured-held", "named-bill"];
 /**
  * Who books the carriage and sends its document: the party that books it (the importer under E and F terms, the
  * supplier under C and D) through its forwarder, through its shipping line (the supplier, by sea: Sila's screens give the
@@ -213,7 +214,7 @@ const pacesOf = (pay: string): Pace[] => [...timingsOf(pay), "returns-invoice", 
   // presenter's instructions; a collection unpaid where the seller has the documents returned, the draft protested, released to
   // another party free of payment, held then returned, presented again on new terms and unpaid again, or an accepted
   // draft unpaid at maturity held until the importer pays it)
-  ...(pay === "lc" ? ["waiver-declined", "not-waived-returned", "instructions-honoured", "refused-twice", "waived-holding"] as Pace[] : []),
+  ...(pay === "lc" ? ["waiver-declined", "not-waived-returned", "instructions-honoured", "refused-twice", "waived-holding", "named-bill"] as Pace[] : []),
   ...(pay === "dp" || pay === "da" ? ["unpaid-returned", "unpaid-delivered-free", "held-returned"] as Pace[] : []), ...(pay === "dp" ? ["unpaid-again-refused"] as Pace[] : []), ...(pay === "da" ? ["unpaid-protested", "dishonoured-held"] as Pace[] : [])];
 const buyerBooks = (c: Combo) => BUYER_BOOKS.includes(c.term);
 /** what can be opened at all, and what each turn needs to happen: each rule read once what it reads is chosen */
@@ -471,7 +472,7 @@ type Pace = "as-told" | "bank-late" | "takes-late" | "pays-late" | "returns-invo
   | "originals-short" | "corrects-codes" | "broker-removed" | "line-removed" | "agent-removed" | "importer-removed" | "release-adds-rule" | "tariff-adds" | "unshared-early" | "resent" | "prepares-early" | "transfer-currency" | "transfer-short" | "invoice-differs" | "unappointed-waiting" | "insurance-late" | "invoice-other-buyer"
   | "unpaid-held" | "unpaid-lapsed" | "unpaid-delivered" | "refused-returning" | "returning-named" | "refused-instructions" | "maturity-differs" | "flawed"
   | "waiver-declined" | "not-waived-returned" | "instructions-honoured" | "refused-twice" | "waived-holding"
-  | "unpaid-returned" | "unpaid-protested" | "unpaid-delivered-free" | "held-returned" | "unpaid-again-refused" | "dishonoured-held";
+  | "unpaid-returned" | "unpaid-protested" | "unpaid-delivered-free" | "held-returned" | "unpaid-again-refused" | "dishonoured-held" | "named-bill";
 /** Kuwait's tariff changed by a walk, put back before the next */
 let tariffMoved = false;
 /** the importer a broker opens its file for, where it isn't Gulf Horizon (a client the broker invited to Sila) */
@@ -584,7 +585,7 @@ const TYPED = ["No capacity this month", "Invoice description differs from the c
   "Imports of these goods are suspended", "A document the credit calls for was not presented", "The supplier is on a sanctions list", "The registry extract doesn't name the signatory", "Another company of the same name", "The same company, listed by the Security Council", "A report names a company of this name", "A pre-shipment inspection is now asked for these goods", "Its commercial registration lapsed", "Registered twice by mistake",
   "Starting the trial again", "The invoice is in euros; the credit is in US dollars", "Two cartons more than declared", "Hold them: the buyer says it pays next week",
   "Its customs broker licence was revoked", "Its commercial registration was cancelled", "The buyer won't pay after all", "Packing list does not show the credit number",
-  "Applicant waived the discrepancies"];
+  "Applicant waived the discrepancies", "Bill of lading does not show the credit number"];
 /** the English words left in a text meant in Arabic, once the names it carries (companies, people, documents' numbers) and the parties' own words are taken out */
 function english(text: string): string[] {
   let t = ` ${text} `;
@@ -1805,12 +1806,13 @@ function moveOnce(): boolean {
     // (the corrected presentation refused again: held this time for the applicant's waiver)
     const twice = pace === "refused-twice" && turned && once.has("inv-corrected") && !once.has("refused-again") && !set.acts?.length;
     const disposal = twice ? "waiver" as const : ({ waived: "waiver", "not-waived": "holding", "refused-returning": "returning", "returning-named": "returning", "refused-instructions": "instructions",
-      "waiver-declined": "waiver", "not-waived-returned": "holding", "instructions-honoured": "instructions", "refused-twice": "holding", "waived-holding": "holding" } as const)[pace as "waived"];
+      "waiver-declined": "waiver", "not-waived-returned": "holding", "instructions-honoured": "instructions", "refused-twice": "holding", "waived-holding": "holding", "named-bill": "holding" } as const)[pace as "waived"];
     // (refused naming the invoice, with notice of return: the seller corrects it while the documents come back)
-    const named = pace === "returning-named" ? set.docs.filter((d) => st.docs[d]?.type === "INV") : [];
+    // (or naming the transport document its carrier's side issued: asked of its issuer in the seller's name)
+    const named = pace === "returning-named" ? set.docs.filter((d) => st.docs[d]?.type === "INV") : pace === "named-bill" ? set.docs.filter((d) => TRANSPORT.includes(st.docs[d]?.type ?? "")) : [];
     if (pick === "complying" && s.payment === "lc" && disposal && (!turned || twice) && planOf(s.bank)?.tone === "do") {
       if (twice) once.add("refused-again");
-      (twice ? doing : taking)(s.bank, twice ? "refuses the corrected documents too" : "refuses the documents", () => COMMANDS.recordBankAct(st, actor(s.bank!), id, set.id, "discrepant", `QB-R${step}`, twice ? "Packing list does not show the credit number" : "Invoice description differs from the credit", named, { disposal })); return true;
+      (twice ? doing : taking)(s.bank, twice ? "refuses the corrected documents too" : "refuses the documents", () => COMMANDS.recordBankAct(st, actor(s.bank!), id, set.id, "discrepant", `QB-R${step}`, twice ? "Packing list does not show the credit number" : pace === "named-bill" ? "Bill of lading does not show the credit number" : "Invoice description differs from the credit", named, { disposal })); return true;
     }
     // (when its step says so: a bank may record a payment made at its counter, but the walk follows what it is told)
     if (pick && planOf(s.bank)?.tone === "do") {
@@ -1903,6 +1905,27 @@ function everyBody() {
     COMMANDS.addPersonAt(st, sila, org, { name: `${b.id.toUpperCase()} officer`, email: `officer@${b.id}.gov.kw`, admin: true });
   }
 }
+/** What a clearance system couldn't take from the file's WCO dataset: a goods item per line, each with a code of Kuwait's
+ *  tariff, an origin and a value, adding up to the invoice; the importer's licence and customs code; the transport
+ *  document; the office. */
+function wcoProblems(s: ReturnType<typeof file>): string[] {
+  const w = JSON.parse(JSON.stringify(wcoDataset(st, s))) as ReturnType<typeof wcoDataset>, d = w.Declaration, items = d.GoodsShipment.GovernmentAgencyGoodsItem;
+  const out: string[] = [];
+  if (!items.length || d.GoodsItemQuantity !== items.length) out.push(`${d.GoodsItemQuantity} goods items declared, ${items.length} given`);
+  for (const [i, x] of items.entries()) {
+    const hs = x.Commodity.Classification[0]?.ID ?? "";
+    if (!/^\d{12}$/.test(hs) || !lineOf(hs)) out.push(`item ${i + 1}: ${hs || "no code"} isn't a line of Kuwait's tariff`);
+    if (!/^[A-Z]{2}$/.test(x.Origin.CountryCode ?? "")) out.push(`item ${i + 1}: no country of origin`);
+    if (!(x.StatisticalValueAmount.value > 0) || !/^[A-Z]{3}$/.test(x.StatisticalValueAmount.currencyID ?? "")) out.push(`item ${i + 1}: no value in a currency`);
+  }
+  const sum = items.reduce((a, x) => a + x.StatisticalValueAmount.value, 0);
+  if (!(d.InvoiceAmount.value > 0) || Math.abs(sum - d.InvoiceAmount.value) > 0.01 * Math.max(1, items.length)) out.push(`the items add up to ${sum}, the invoice to ${d.InvoiceAmount.value}`);
+  if (!d.Importer?.ImportLicenceID || !d.Importer.CustomsCodeID) out.push("the importer's licence or customs code is missing");
+  if (!d.Exporter?.Name) out.push("no exporter");
+  if (s.checklist.some((i) => TRANSPORT.includes(i.type) && !!i.doc) && !d.GoodsShipment.Consignment.TransportContractDocument?.ID) out.push("no transport document");
+  if (!d.DeclarationOffice.Name) out.push("no office");
+  return out;
+}
 /** One file opened with these choices, walked to the end of Sila's part, and what must hold checked. */
 function walk(name: string, opening: Partial<NewShipment>, p: Pace, setup: Setup = SETUP) {
   config = name;
@@ -1980,6 +2003,8 @@ function walk(name: string, opening: Partial<NewShipment>, p: Pace, setup: Setup
     if (c?.state !== "warn" || !want.test(c.detail.en)) problems.push(`the transfer check reads ${c?.state ?? "nothing"}: ${c?.detail.en ?? ""}`);
     for (const o of [s.importer, s.exporter]) if (!viewFor(st, o).shipments.find((x) => x.id === s.id)?.checks.some((x) => x.key === "transfer" && x.state === "warn")) problems.push(`${nm(o)} isn't shown the transfer that differs from the proforma`);
   }
+  // (filed, the file downloads on the WCO Data Model as a clearance system would take it: government page, wco.ts)
+  if (!s.cancelled && ["filed", "audited", "released"].includes(s.declaration.state)) for (const x of wcoProblems(s)) problems.push(`the WCO dataset: ${x}`);
   if (pace === "telex" && s.originals?.how !== "telex") problems.push(`the bill was never released by telex (its originals: ${s.originals?.how ?? "none"})`);
   if (pace === "straight" && e?.ebl?.form !== "straight") problems.push(`the eBL was issued ${e?.ebl?.form ?? "never"}, not straight to the importer`);
   // (each open document with what Sila refuses it on, if anything)
@@ -2118,7 +2143,7 @@ on("regulated")("goods bringing in every requirement of the registry, walked", (
 on("paths")("the paths that go wrong", () => {
   it("a client its broker invites to Sila registers, gives its papers, is verified, signs the appointment, and its broker opens its first file", () => {
     const k = COMMANDS.inviteClient(st, actor("mirqab"), "Wafra Trading", "ops@wafra-trading.example")!;
-    const reg = COMMANDS.registerCompany(st, null, { kind: "trading", name: "Wafra Trading", cr: "CR-55120", city: "Kuwait", email: "ops@wafra-trading.example", licence: "IL-2026-55120",
+    const reg = COMMANDS.registerCompany(st, null, { kind: "trading", name: "Wafra Trading", cr: "CR-55120", city: "Kuwait", email: "ops@wafra-trading.example", licence: "IL-2026-55120", customsCode: "155120",
       person: { name: "Noura Al-Wafra", role: "Director", email: "noura@wafra-trading.example" } }, k);
     const me = { org: k, person: reg.person };
     for (const t of rules.papersMissing(st, k)) COMMANDS.addPaper(st, me, t, PDF(`${t}.pdf`), { number: `${t}-55120`, validUntil: iso(AT + 400 * DAY) } as Entered, t === "SIG" ? { signatories: ["Noura Al-Wafra"] } : undefined);

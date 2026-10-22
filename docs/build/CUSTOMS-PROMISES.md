@@ -14,5 +14,12 @@ what delivers it, the test that proves it from the officer's seat, and what was 
 | 7 | Look up a shipment by declaration, bill of lading, container or truck plate. | `components/sila/lookup.tsx` over the file's references. | `lookup-refs.test.ts`. | |
 | 8 | A filing package with the declaration: the check report and every document in one PDF the officer can verify. | `server/src/pdf/filing.ts`. | `pdf.test.ts` (database lane). | |
 | 9 | A monthly integrity brief for the head of each post: problems caught before filing, in aggregate. | `brief.ts`, kept each month by `server/src/ops/briefs.ts`. | `brief.test.ts` (database lane); `checks.test.ts`. | **Fixed.** It counted only checks failing now, so a problem caught and put right before filing, which is the value it reports, counted as nothing. The file now keeps each check that failed before its declaration (`caught`), and the brief counts those. |
-| 10 | Each file downloads on the WCO Data Model, ready for a clearance system. | `wco.ts`. | None before this step. | |
+| 10 | Each file downloads on the WCO Data Model, ready for a clearance system. | `wco.ts`; the download on customs' pack and the broker's sheet. | Since 23 Oct, every walk that reaches a filed declaration (all 4,229): one goods item per line with a code of Kuwait's tariff, an origin and a value, adding up to the invoice; the importer's licence and customs code; the transport document; the office (`journeys.test.ts`, `wcoProblems`). | No test before. It passes; the one walk without a customs code registered its client without one, which the sign-up form doesn't allow. |
 | 11 | Posts can opt in to a heads-up of the arrivals due, for files the trader agreed to share. | The officer's choice (`setDigest`), and the post's arrivals within the notice its head set, in the day's e-mail (`sendDigests`). | `reach.test.ts`. | |
+
+## What the decks promised that the product doesn't do
+
+The business plan (English and Arabic) and the strategy deck of September promised a QR code on every document printed
+from Sila, to scan and verify. Sila has none (the owner's rule: no QR anywhere); it verifies a document by its number,
+or by the copy received. Each now says so, and the PDFs are made again. The government deck had no QR left; three
+Arabic lines for text it no longer carries are removed from its translations.

@@ -17,23 +17,24 @@ below, with the turn that would walk it.
 ## The numbers
 
 Statements / branches / functions covered, in per cent. "Functions" counts every function the file defines, the
-callbacks inside the rules among them.
+callbacks inside the rules among them. Walks alone: 22 Oct → 23 Oct, after the planted defects (2.6b) and the banks'
+orders (2.6c): 4,271 walks.
 
 | File | Walks alone | Walks and the other core tests |
 |---|---|---|
-| actions.ts (the commands) | 89.3 / 76.9 / 87.8 | 94.8 / 85.7 / 94.9 |
-| plan.ts (each party's step) | 96.5 / 83.5 / 93.2 | 96.7 / 84.2 / 93.2 |
-| policy.ts (who may act) | 80.4 / 81.5 / 82.6 | 89.9 / 89.8 / 90.3 |
-| bank.ts | 91.0 / 83.2 / 89.0 | 92.0 / 85.8 / 90.3 |
-| procedure.ts (the order of acts) | 75.7 / 76.2 / 70.2 | 89.9 / 89.2 / 84.2 |
-| agency.ts | 84.1 / 63.6 / 82.0 | 92.6 / 78.1 / 93.3 |
-| view.ts | 78.8 / 80.7 / 74.5 | 90.1 / 89.5 / 87.9 |
-| engine.ts (checks, reading) | 76.2 / 65.3 / 68.1 | 95.5 / 86.5 / 93.4 |
+| actions.ts (the commands) | 89.3 / 76.9 / 87.8 → 89.3 / 77.2 / 88.0 | 94.8 / 85.7 / 94.9 |
+| plan.ts (each party's step) | 96.5 / 83.5 / 93.2 → 97.5 / 84.3 / 93.8 | 96.7 / 84.2 / 93.2 |
+| policy.ts (who may act) | 80.4 / 81.5 / 82.6 → 80.5 / 81.4 / 82.6 | 89.9 / 89.8 / 90.3 |
+| bank.ts | 91.0 / 83.2 / 89.0 → 91.5 / 84.3 / 89.8 | 92.0 / 85.8 / 90.3 |
+| procedure.ts (the order of acts) | 75.7 / 76.2 / 70.2 → 76.0 / 76.6 / 69.6 | 89.9 / 89.2 / 84.2 |
+| agency.ts | 84.1 / 63.6 / 82.0 → 84.4 / 65.1 / 82.7 | 92.6 / 78.1 / 93.3 |
+| view.ts | 78.8 / 80.7 / 74.5 → 81.4 / 81.3 / 76.5 | 90.1 / 89.5 / 87.9 |
+| engine.ts (checks, reading) | 76.2 / 65.3 / 68.1 → 81.7 / 69.5 / 77.8 | 95.5 / 86.5 / 93.4 |
 | parties.ts | 77.3 / 74.3 / 80.0 | 98.2 / 90.8 / 100.0 |
 | credit.ts | 43.6 / 32.0 / 58.3 | 96.4 / 64.5 / 100.0 |
 | originals.ts | 100.0 / 92.3 / 100.0 | 100.0 / 92.3 / 100.0 |
 | review.ts (verification) | 84.1 / 66.4 / 83.9 | 92.6 / 78.3 / 89.3 |
-| **All twelve** | **86.2 / 76.2 / 82.1** | **94.4 / 85.3 / 93.1** |
+| **All twelve** | **86.2 / 76.2 / 82.1 → 87.3 / 77.2 / 84.4** | **94.4 / 85.3 / 93.1** |
 
 1,094 lines and branches are reached by no core test: 213 of them in `planOf` (the steps), the rest across 257 other
 functions.
@@ -52,6 +53,22 @@ Eight of the step texts a party can be shown appeared in no walk and no test (li
 | plan.ts 934 | "Waiting for the original bills of lading" | Reachable only after an eBL is switched to paper under a credit or a collection (the one place Sila records the originals travelling through the banks), then returned unpaid. For a paper bill from the start, the broker reads the same from another branch ("Waiting for an original bill of lading", walked). The two should become one. | An eBL switched to paper under a collection, then unpaid and returned; then merge the branches. |
 | plan.ts 1156 | "(Agency) asks for (n) documents" (the importer passes the ask on or sends the documents itself) | Unreachable, removed on 22 Oct: the branch at line 292 already leads with every open ask owned by the importer or its broker, with the same title and actions (walked in the customs and agency ask turns). | None. |
 | plan.ts 1520 | "Next: (document)" (a document made from another, while the other is open) | Unreachable in practice, never reached in 4,067 walks. Of the documents it is made from (the health certificate for PAFN's food release, the inspection report for the KUCAS certificate, the safety data sheets for the chemicals approval, the proforma for the credit), each can be sent as soon as it is asked for, so while it is open its owner's step or "Waiting on" leads; held for a credit or an advance payment not yet in, "Waiting for the letter of credit" or "Waiting for the payment" leads. Kept as a safe wording. | None. |
+
+### Where they stand on 23 Oct
+
+Six step texts no walk shows (line numbers as of 23 Oct):
+- `plan.ts` 323, confirming a field Sila read: the retired demo's, as above.
+- 523, the seller presenting a set it made: shown only after the declaration, as above.
+- 572, "(Bank) refused the documents" for a document someone else issued: walked since 23 Oct by the "named-bill" turn
+  (the bank names the bill of lading; its issuer is asked for an amended copy in the seller's name). Its wording was
+  wrong for that case: it told the seller to correct the carrier's bill. It now says who is asked, and the seller waits.
+- 945, "Waiting for (bank)'s release": reachable only where the goods are consigned to a bank other than the one the
+  documents went through (URC 522 Art. 10): marked in the code with that reason; no walk consigns them so.
+- 967, "Waiting for the original bills of lading": as above.
+- 1544, "Next: (document)": as above.
+
+Removed as dead on 23 Oct: `bankConfirmed` (`banks.ts`: a bank's own domain is checked where it joins) and
+`releaseGroup` (`view.ts`: replaced by `releasePlan`).
 
 ## Commands and rules no core test calls
 

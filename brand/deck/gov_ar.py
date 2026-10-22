@@ -290,8 +290,6 @@ TEXT = {
         'يتحقق الموظفون من أي مستند في ثوانٍ، ويصلون إلى أي ملف',
     'Verify a paper at the counter or in the yard':
         'التحقق من مستند عند الشباك أو في الساحة',
-    'Every document printed from Sila, and the check report attached to each declaration, carries a QR code. Scanning it shows who sent the document, when, and whether this copy matches the original.':
-        'يحمل كل مستند يُطبع من صلة، وتقرير الفحص المرفق بكل بيان، رمز QR. ومسحه يُظهر من أرسل المستند ومتى، وهل تطابق هذه النسخة الأصل.',
     'Find any shared file':
         'الوصول إلى أي ملف مُرسَل',
     'By declaration, bill of lading, air waybill, road consignment note, container or truck plate: the documents and checks behind it, in one place.':
@@ -312,12 +310,8 @@ TEXT = {
         'بيانات جاهزة لأنظمة الكويت',
     'Each file downloads as an import declaration on the WCO Data Model, ready for customs to load when it chooses.':
         'يُنزَّل كل ملف بيانَ استيراد وفق نموذج بيانات منظمة الجمارك العالمية، جاهزًا لتحمّله الجمارك متى شاءت.',
-    'Source: The Sila platform as built: verification by QR or number, look-up, questions, the filing package, the integrity brief, the WCO dataset; WCO Data Model.':
-        'المصدر: منصة صلة كما هي مبنية: التحقق برمز QR أو بالرقم، والبحث، والأسئلة، وحزمة التقديم، وتقرير النزاهة، ومجموعة بيانات منظمة الجمارك العالمية؛ نموذج بيانات منظمة الجمارك العالمية.',
     'Every document and act on Sila can be proven, years later':
         'كل مستند وإجراء على صلة يمكن إثباته، ولو بعد سنوات',
-    'By anyone, by QR or number':
-        'من أي أحد، برمز QR أو بالرقم',
     'In a customs audit':
         'في التدقيق الجمركي',
     'Years later, the file as it was: who sent each document, when, and every version since.':

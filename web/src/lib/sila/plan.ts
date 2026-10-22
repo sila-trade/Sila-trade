@@ -569,7 +569,17 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
         // once the bank has sent them back, the originals with them (UCP 600 Art. 16(c)(iii)(c))
         const returning = refusal?.disposal === "returning" && last.kind === "discrepant";
         const again = returning ? tx(`They are presented to ${at} again once it has sent them back to you${by ? `; the credit allows presenting until ${day(by, "en")}` : ""}.`, `وتُقدَّم إلى ${at} مجدداً بعد أن يعيدها إليك${by ? `؛ ويسمح الاعتماد بالتقديم حتى ${day(by, "ar")}` : ""}.`) : "";
-        if (fixing.length) return { tone: "fix", title: tx(`${at} refused the documents`, `رفض ${at} المستندات`), body: `${what}${late ? ended : returning ? `${tx(`Correct the ${fixing.map((i) => lowerFirst(i.label.en)).join(", ")} meanwhile.`, `صحّح ${fixing.map((i) => i.label.ar).join("، ")} في الأثناء.`)} ${again}` : tx(`Correct the ${fixing.map((i) => lowerFirst(i.label.en)).join(", ")}, then present the documents again${before}.`, `صحّح ${fixing.map((i) => i.label.ar).join("، ")}، ثم قدّم المستندات مجدداً${before}.`)}`, primary: open, secondary: message(s.importer) };
+        if (fixing.length) {
+          // (a document another issued, the carrier's bill, is asked of its issuer in the seller's name, bankAct: the
+          // seller corrects its own, and the amended copy comes from the issuer)
+          const mine = fixing.filter((i) => i.owner === s.exporter), theirs = fixing.filter((i) => i.owner !== s.exporter);
+          const issuers = [...new Set(theirs.map((i) => i.owner))], who = issuers.map((o) => name(o)).join(", ");
+          const asked = theirs.length ? tx(`${who} ${issuers.length > 1 ? "are" : "is"} asked in your name for an amended ${theirs.map((i) => lowerFirst(i.label.en)).join(", ")}. `, `طُلب باسمك من ${who} تعديل ${theirs.map((i) => i.label.ar).join("، ")}. `) : "";
+          const fix = !mine.length ? "" : returning ? tx(`Correct the ${mine.map((i) => lowerFirst(i.label.en)).join(", ")} meanwhile. `, `صحّح ${mine.map((i) => i.label.ar).join("، ")} في الأثناء. `)
+            : tx(`Correct the ${mine.map((i) => lowerFirst(i.label.en)).join(", ")}, then present the documents again${before}. `, `صحّح ${mine.map((i) => i.label.ar).join("، ")}، ثم قدّم المستندات مجدداً${before}. `);
+          const next = returning ? again : mine.length ? "" : tx(`They are presented again once the amended copy is in${by ? `; the credit allows presenting until ${day(by, "en")}` : ""}.`, `وتُقدَّم مجدداً بعد ورود النسخة المعدّلة${by ? `؛ ويسمح الاعتماد بالتقديم حتى ${day(by, "ar")}` : ""}.`);
+          return { tone: mine.length ? "fix" : "wait", title: tx(`${at} refused the documents`, `رفض ${at} المستندات`), body: `${what}${late ? ended : `${asked}${fix}${next}`.trim()}`, primary: open, secondary: message(s.importer) };
+        }
         if (refusal?.docs?.length && last.kind !== "returned") return { tone: "wait", title: tx(`Corrected: they go to ${at} again`, `صُحّحت: تُرسل إلى ${at} مجدداً`), body: `${what}${returning ? `${tx("The documents sent back are corrected.", "صُحّحت المستندات المعادة.")} ${again}` : tx(`The documents sent back are corrected; they are presented again with the rest once all are in${before}.`, `صُحّحت المستندات المعادة، وتُقدَّم مجدداً مع البقية عند اكتمالها${before}.`)}`, primary: open };
         // (a refusal naming no document: any of them is corrected as a new version, and they are presented again)
         const correct = returning ? `${tx("Send corrected versions of the documents meanwhile.", "أرسل نسخاً مصحّحة من المستندات في الأثناء.")} ${again}`
@@ -938,6 +948,9 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     // paid through the banks: what the bank has to do comes first
     { const p = bankPlan(); if (p) return p; }
     // goods consigned to the bank: the agent gives them to the importer only on the bank's release
+    // (reached where they are consigned to a bank other than the one the documents went through, URC 522 Art. 10 and
+    // consignedToBank: the documents released, that bank still holds the goods. No walk consigns them so; with the
+    // file's own bank, its release gives the goods' too, and the bank's step above leads until then)
     if (heldByBank(s)) {
       const bank = name(s.bankHold!.bank), tr = L(docOn(s, bl?.type ?? (s.mode === "air" ? "AWB" : s.mode === "land" ? "CMR" : "BL"), "short") ?? { en: "", ar: "" });
       const after = isImporter ? tx(`, after you ${s.payment === "lc" ? "settle under the credit" : s.collection === "da" ? "accept the bill of exchange" : "pay against the documents"}`, s.payment === "lc" ? "، بعد السداد بموجب الاعتماد" : s.collection === "da" ? "، بعد قبول الكمبيالة" : "، بعد السداد مقابل المستندات") : "";
