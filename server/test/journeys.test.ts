@@ -134,7 +134,7 @@ const MORE_TURNS: Pace[] = ["line-declines", "agent-declines", "appointment-decl
   "after-filing", "exemption", "adds-document", "codes-confirmed", "broker-ended", "broker-quits", "sharing-off", "supplier-suspended", "broker-suspended", "forwarder-removed", "supplier-removed",
   "person-leaves", "licence-lapsed", "details-changed", "account-changed", "files-cleared", "shared-later", "withdrawn", "auto-later", "auto-off", "licence-renewed", "monitoring-cleared", "monitoring-confirmed", "verification-refused", "bank-staff", "tariff-changed", "originals-short",
   "corrects-codes", "broker-removed", "line-removed", "agent-removed", "importer-removed", "release-adds-rule", "tariff-adds", "unshared-early", "resent", "prepares-early", "transfer-currency", "transfer-short", "invoice-differs", "unappointed-waiting", "insurance-late", "invoice-other-buyer",
-  "unpaid-held", "unpaid-lapsed", "unpaid-delivered", "refused-returning", "refused-instructions", "maturity-differs"];
+  "unpaid-held", "unpaid-lapsed", "unpaid-delivered", "refused-returning", "returning-named", "refused-instructions", "maturity-differs"];
 /**
  * Who books the carriage and sends its document: the party that books it (the importer under E and F terms, the
  * supplier under C and D) through its forwarder, through its shipping line (the supplier, by sea: Sila's screens give the
@@ -200,9 +200,10 @@ const pacesOf = (pay: string): Pace[] => [...timingsOf(pay), "returns-invoice", 
   ...(pay === "lc" ? ["set-presented", "presents-as-is", "corrects-for-bank", "presents-short", "insurance-late", "invoice-other-buyer"] as Pace[] : []),
   ...(pay === "lc" ? ["waived", "not-waived", "amended", "credit-cancelled", "credit-kept", "credit-declined", "amendment-declined", "amendment-rejected"] as Pace[] : []), ...(pay === "dp" ? ["unpaid-again", "bank-declines"] as Pace[] : []), ...(pay === "da" ? ["dishonoured", "bank-declines", "maturity-differs"] as Pace[] : []),
   // (a collection unpaid, or its draft not accepted: the seller has the bank hold the documents, gives no instruction in
-  // the 60 days, or has them released to another buyer; a credit's documents refused, returned to the seller or acted on
-  // as its instructions with the presentation said)
-  ...(pay === "dp" || pay === "da" ? ["unpaid-held", "unpaid-lapsed", "unpaid-delivered"] as Pace[] : []), ...(pay === "lc" ? ["refused-returning", "refused-instructions"] as Pace[] : [])];
+  // the 60 days, or has them released to another buyer; a credit's documents refused, returned to the seller (the
+  // invoice named, corrected while they come back, or nothing named) or acted on as its instructions with the
+  // presentation said)
+  ...(pay === "dp" || pay === "da" ? ["unpaid-held", "unpaid-lapsed", "unpaid-delivered"] as Pace[] : []), ...(pay === "lc" ? ["refused-returning", "returning-named", "refused-instructions"] as Pace[] : [])];
 const buyerBooks = (c: Combo) => BUYER_BOOKS.includes(c.term);
 /** what can be opened at all, and what each turn needs to happen: each rule read once what it reads is chosen */
 const VALID: [string[], (c: Combo) => boolean][] = [
@@ -453,7 +454,7 @@ type Pace = "as-told" | "bank-late" | "takes-late" | "pays-late" | "returns-invo
   | "person-leaves" | "licence-lapsed" | "details-changed" | "account-changed" | "files-cleared"
   | "shared-later" | "withdrawn" | "auto-later" | "auto-off" | "licence-renewed" | "monitoring-cleared" | "monitoring-confirmed" | "verification-refused" | "bank-staff" | "tariff-changed"
   | "originals-short" | "corrects-codes" | "broker-removed" | "line-removed" | "agent-removed" | "importer-removed" | "release-adds-rule" | "tariff-adds" | "unshared-early" | "resent" | "prepares-early" | "transfer-currency" | "transfer-short" | "invoice-differs" | "unappointed-waiting" | "insurance-late" | "invoice-other-buyer"
-  | "unpaid-held" | "unpaid-lapsed" | "unpaid-delivered" | "refused-returning" | "refused-instructions" | "maturity-differs";
+  | "unpaid-held" | "unpaid-lapsed" | "unpaid-delivered" | "refused-returning" | "returning-named" | "refused-instructions" | "maturity-differs";
 /** Kuwait's tariff changed by a walk, put back before the next */
 let tariffMoved = false;
 /** the importer a broker opens its file for, where it isn't Gulf Horizon (a client the broker invited to Sila) */
@@ -1660,7 +1661,7 @@ function moveOnce(): boolean {
       doing(org, due?.held.length ? "presents its documents as they are" : "presents its documents to the bank", () => COMMANDS.presentAsTheyAre(st, actor(org), id)); return true;
     }
     // a credit's documents refused and not waived: the seller sends a corrected commercial invoice, presented again
-    if (p?.tone === "fix" && org === file().exporter && (pace === "not-waived" || pace === "set-presented" || pace === "refused-returning" || pace === "refused-instructions") && /discrepanc|refused the documents|returned the documents/.test(p.title) && p.primary?.kind === "link"
+    if (p?.tone === "fix" && org === file().exporter && (pace === "not-waived" || pace === "set-presented" || pace === "refused-returning" || pace === "returning-named" || pace === "refused-instructions") && /discrepanc|refused the documents|returned the documents/.test(p.title) && p.primary?.kind === "link"
       // (refused with notice of return: the seller corrects them once they are back)
       && !(pace === "refused-returning" && !/returned the documents/.test(p.title))) { once.add("inv-corrected"); submit(file().checklist.find((i) => i.type === "INV")!.key, org); return true; }
     // a question from customs: answered in words, in the file
@@ -1738,9 +1739,11 @@ function moveOnce(): boolean {
     // the bank refuses a credit's documents, held for the applicant's waiver or for corrected ones
     // (held for the applicant's waiver, or for corrected documents; returned to the seller; or dealt with as the seller's
     // instructions with the presentation said: UCP 600 Art. 16(c)(iii))
-    const disposal = ({ waived: "waiver", "not-waived": "holding", "refused-returning": "returning", "refused-instructions": "instructions" } as const)[pace as "waived"];
+    const disposal = ({ waived: "waiver", "not-waived": "holding", "refused-returning": "returning", "returning-named": "returning", "refused-instructions": "instructions" } as const)[pace as "waived"];
+    // (refused naming the invoice, with notice of return: the seller corrects it while the documents come back)
+    const named = pace === "returning-named" ? set.docs.filter((d) => st.docs[d]?.type === "INV") : [];
     if (pick === "complying" && s.payment === "lc" && disposal && !turned && planOf(s.bank)?.tone === "do") {
-      taking(s.bank, "refuses the documents", () => COMMANDS.recordBankAct(st, actor(s.bank!), id, set.id, "discrepant", `QB-R${step}`, "Invoice description differs from the credit", [], { disposal })); return true;
+      taking(s.bank, "refuses the documents", () => COMMANDS.recordBankAct(st, actor(s.bank!), id, set.id, "discrepant", `QB-R${step}`, "Invoice description differs from the credit", named, { disposal })); return true;
     }
     // (when its step says so: a bank may record a payment made at its counter, but the walk follows what it is told)
     if (pick && planOf(s.bank)?.tone === "do") {
