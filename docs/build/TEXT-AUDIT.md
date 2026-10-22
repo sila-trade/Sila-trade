@@ -58,6 +58,7 @@ Found in the corpus of 668 walks (16,923 distinct texts) and the 10,376 bilingua
 | 17 | Address | The seller attaching an eBL its carrier issued from its own system read "with Ningbo Everbright Lighting as shipper": itself. "Correct the document and they go to the bank" left "they" with nothing to refer to. | "with you as shipper"; "the documents go to the bank". |
 | 18 | Arabic | "إذن التسليم … يستخدمها": a feminine verb on a masculine document, in every "who uses it" line. | "لاستخدام …", which agrees with any document. |
 | 19 | Logic | Under a credit refused "returning the documents" (UCP 600 Art. 16(c)(iii)(c)), the seller was told to correct and present again at once: the corrected documents went to the bank before it had sent the first ones back, the seller was asked to courier originals the bank still held, and the bank never recorded the return. After the return the bank read "Your part on this file is done" though corrected documents may still come under the credit. | The documents go again only once the bank records them returned; meanwhile the seller corrects what was found. After the return the seller's step leads with the documents, and the bank waits for a new presentation until the credit's last day for presenting. |
+| 20 | Address | A supplier, shipping line or forwarder named on a file got its own request, then the notice the other parties get about it: "Supplier: Ningbo Everbright Lighting. Named by Gulf Horizon Trading; its request is sent", read by Ningbo. | It gets its own request only. |
 
 ## Before and after
 
