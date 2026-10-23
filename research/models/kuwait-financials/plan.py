@@ -80,6 +80,10 @@ CASES = {
     "Accredited, no mandate": (no_ports(m2.AGGR), None, None, None),
     "A customs pilot": (no_ports(m2.BASE), None, None, None),
     "No government decision": (no_ports(m2.CONS), None, None, None),
+    # the owner's action plan to 2030 (brand/deck/build_timeline.py): mandatory for imports by month 12 (the fee in full
+    # from 2028), half of all declarations from 2028, and the customs system's maintenance and support from 2030 at the
+    # same KD 5m a year; the build, under its own contract, is not included
+    "The action plan": (mandate_from(m2.AGGR, 2027), ramp([.05] + [.50] * 8), fee_ramp(2027), 2030),
 }
 
 if __name__ == "__main__":
@@ -87,6 +91,6 @@ if __name__ == "__main__":
         s = streams(p, ds, fr, rf)
         tot = {y: sum(s[k][y] for k in s) for y in RY}
         print(f"{name:24s}", " ".join(f"{tot[y] / 1e6:5.2f}" for y in RY), f"| 2027-35 {sum(tot.values()) / 1e6:.1f}")
-        if name == "The plan":
+        if name in ("The plan", "The action plan"):
             for k in s:
                 print(f"  {k:22s}", " ".join(f"{s[k][y] / 1e6:5.2f}" for y in RY), f"| {sum(s[k].values()) / 1e6:.1f}")
