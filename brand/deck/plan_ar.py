@@ -644,23 +644,6 @@ TEXT = {
         "الربط بالبيانات الجمركية، وقراءة المستندات المرفوعة داخل الكويت؛ التقديم على نطاق وطني؛ تقديم البيانات مباشرة",
     "Declarations filed automatically; Kuwait's customs system run beside MicroClear": "تقديم البيانات آليًا؛ وتشغيل النظام الجمركي للكويت إلى جانب MicroClear",
     "The customs system handed to the state, run by Sila": "تسليم النظام الجمركي للدولة، وتشغيله بواسطة صلة",
-    "To secure": "المطلوب إنجازه",
-    "Ten brokerages declaring their clients' live files from Sila": "عشرة مكاتب تخليص تقدّم بيانات ملفات عملائها الفعلية من صلة",
-    "The largest brokerages and their importers on Sila before the mandate": "كبرى مكاتب التخليص ومستوردوها على صلة قبل الإلزام",
-    "Importers moving their declarations from brokers to Sila": "مستوردون ينقلون تقديم بياناتهم من المخلّصين إلى صلة",
-    "Brokers kept as partners, filing the rest of the declarations through Sila": "المخلّصون شركاء، يقدّمون بقية البيانات عبر صلة",
-    "Customs' written agreement to a pilot at one post, its officers on the desk": "موافقة الجمارك المكتوبة على تجربة في مركز واحد، يعمل موظفوه على مكتب الجمارك في صلة",
-    "The customs instruction for the mandate, and the rule letting Sila declare": "التعليمات الجمركية بالإلزام، والقاعدة التي تسمح لصلة بتقديم البيان",
-    "Customs' own figures on release time and duty; every agency on its desk": "أرقام الجمارك نفسها عن مدة الإفراج والرسوم، وكل جهة رقابية على مكتبها",
-    "Customs' acceptance of Sila's system after its run beside MicroClear": "قبول الجمارك نظام صلة بعد تشغيله إلى جانب MicroClear",
-    "Supplier registration with the Central Agency for Public Tenders": "التسجيل مورّدًا لدى الجهاز المركزي للمناقصات العامة",
-    "First awards from customs or an agency, each a working reference": "أولى الترسيات من الجمارك أو جهة رقابية، وكلٌّ منها مرجع عامل",
-    "Contracts beyond trade, from the bodies the first ones work with": "عقود خارج نطاق التجارة، من الجهات التي تتعامل معها الجهات الأولى",
-    "The customs system's service contract, on terms the state can renew or end": "عقد خدمة النظام الجمركي، بشروط تستطيع الدولة تجديدها أو إنهاءها",
-    "Hosting in Kuwait with a licensed provider; the national cybersecurity controls": "استضافة في الكويت لدى مزوّد مرخَّص، وتطبيق الضوابط الوطنية للأمن السيبراني",
-    "The data-exchange agreement for the customs link; capacity for every import": "اتفاقية تبادل البيانات للربط الجمركي، وقدرة تستوعب كل الواردات",
-    "Customs' consent to run the system beside MicroClear on live declarations": "موافقة الجمارك على تشغيل النظام إلى جانب MicroClear على بيانات فعلية",
-    "Acceptance tests passed; the handover agreed with customs": "اجتياز اختبارات القبول، والاتفاق مع الجمارك على التسليم",
 }
 
 

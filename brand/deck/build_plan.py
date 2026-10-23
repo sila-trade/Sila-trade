@@ -970,51 +970,30 @@ slide(f"""
 """, src="Model: research/models/kuwait-financials/plan.py (the mandate at CargoX&#39;s take and Sila declaring, both from 2027); research 09 §2.3. Nominal; KD 1 = USD 3.25.")
 
 # ================================================================================================= 23 roadmap
-# each entry: where the track stands at the end of the period, and what has to be secured in it to get there
 COLS = ["First month", "2027", "2028–29", "2030"]
-TRACKS = [("users", "Brokers and traders", [
-              ("10+ brokerages on Sila", "Ten brokerages declaring their clients&#39; live files from Sila"),
-              ("Their clients&#39; imports on Sila, then every import by mandate; Sila declares directly: brokerage optional",
-               "The largest brokerages and their importers on Sila before the mandate"),
-              ("Sila declares a growing share: a quarter of all declarations by 2029", "Importers moving their declarations from brokers to Sila"),
-              ("Over a third of all declarations filed by Sila", "Brokers kept as partners, filing the rest of the declarations through Sila")]),
-          ("shield-check", "Customs and agencies", [
-              ("A limited pilot with customs", "Customs&#39; written agreement to a pilot at one post, its officers on the desk"),
-              ("The approving agencies on Sila; a customs instruction makes Sila mandatory and lets it declare",
-               "The customs instruction for the mandate, and the rule letting Sila declare"),
-              ("Customs and the agencies see every import before it arrives", "Customs&#39; own figures on release time and duty; every agency on its desk"),
-              ("Kuwait chooses its next customs system, already proven", "Customs&#39; acceptance of Sila&#39;s system after its run beside MicroClear")]),
-          ("landmark", "Government contracts", [
-              ("Start securing government contracts", "Supplier registration with the Central Agency for Public Tenders"),
-              ("First contracts around customs and the agencies", "First awards from customs or an agency, each a working reference"),
-              ("Pre-arrival analytics, agency systems and systems for authorities beyond trade", "Contracts beyond trade, from the bodies the first ones work with"),
-              ("The customs system: run for the state under its own contract", "The customs system&#39;s service contract, on terms the state can renew or end")]),
-          ("blocks", "Product", [
-              ("Live: documents, checks, the customs and agency desks", "Hosting in Kuwait with a licensed provider; the national cybersecurity controls"),
-              ("The customs data link and uploads read in Kuwait; filing at national scale; direct declarations",
-               "The data-exchange agreement for the customs link; capacity for every import"),
-              ("Declarations filed automatically; Kuwait&#39;s customs system run beside MicroClear",
-               "Customs&#39; consent to run the system beside MicroClear on live declarations"),
-              ("The customs system handed to the state, run by Sila", "Acceptance tests passed; the handover agreed with customs")])]
+TRACKS = [("users", "Brokers and traders", ["10+ brokerages on Sila", "Their clients&#39; imports on Sila, then every import by mandate; Sila declares directly: brokerage optional",
+                                            "Sila declares a growing share: a quarter of all declarations by 2029", "Over a third of all declarations filed by Sila"]),
+          ("shield-check", "Customs and agencies", ["A limited pilot with customs", "The approving agencies on Sila; a customs instruction makes Sila mandatory and lets it declare",
+                                                   "Customs and the agencies see every import before it arrives", "Kuwait chooses its next customs system, already proven"]),
+          ("landmark", "Government contracts", ["Start securing government contracts", "First contracts around customs and the agencies",
+                                               "Pre-arrival analytics, agency systems and systems for authorities beyond trade", "The customs system: run for the state under its own contract"]),
+          ("blocks", "Product", ["Live: documents, checks, the customs and agency desks", "The customs data link and uploads read in Kuwait; filing at national scale; direct declarations",
+                                 "Declarations filed automatically; Kuwait&#39;s customs system run beside MicroClear", "The customs system handed to the state, run by Sila"])]
 
 
-def roadmap(x0=120, y0=166, lab=270, gap=8, rh=186):
+def roadmap(x0=120, y0=200, lab=300, gap=8, rh=164):
     n = len(COLS)
     cw = (1680 - lab - gap * (n - 1)) / n
     out = [at(round(x0 + lab + i * (cw + gap)), y0, round(cw), f'<div style="font-size:21px;font-weight:600;color:{NAVY if i == n - 1 else SEA};padding-left:4px">{c}</div>') for i, c in enumerate(COLS)]
-    out.append(f'<div style="position:absolute;left:{x0 + lab}px;top:{y0 + 36}px;width:{1680 - lab}px;height:3px;background:linear-gradient(90deg,{LINE},{SEA})"></div>')
+    out.append(f'<div style="position:absolute;left:{x0 + lab}px;top:{y0 + 40}px;width:{1680 - lab}px;height:3px;background:linear-gradient(90deg,{LINE},{SEA})"></div>')
     for r, (icon_name, name, cells) in enumerate(TRACKS):
-        y = y0 + 54 + r * (rh + 8)
+        y = y0 + 64 + r * (rh + 12)
         out.append(at(x0, y, lab - 24, f'<div style="height:{rh}px;display:flex;align-items:center;gap:14px">{bubble(icon_name, 48)}<div style="font-size:20px;font-weight:600;line-height:1.3">{name}</div></div>'))
-        for i, (t, need) in enumerate(cells):
+        for i, t in enumerate(cells):
             last, first = i == n - 1, i == 0
             style = "background:" + NAVY + ";border-color:" + NAVY if last else ("border:2px solid " + SEA if first else "")
-            fg, sub, rule, labc = ("#fff", "#dbe7f6", RULE_DARK, PALE) if last else (NAVY, BODY, LINE, MUTED)
-            out.append(at(round(x0 + lab + i * (cw + gap)), y, round(cw), f'<div class="card" style="height:{rh}px;padding:16px 18px;display:flex;flex-direction:column;{style}">'
-                                                        f'<p style="font-size:17px;line-height:1.38;color:{fg};font-weight:{600 if first or last else 400}">{t}</p>'
-                                                        f'<div style="margin-top:auto;padding-top:9px;border-top:1px solid {rule}">'
-                                                        f'<div style="font-size:13.5px;font-weight:600;color:{labc}">To secure</div>'
-                                                        f'<p style="font-size:15px;line-height:1.38;color:{sub};margin-top:2px">{need}</p></div></div>'))
+            out.append(at(round(x0 + lab + i * (cw + gap)), y, round(cw), f'<div class="card" style="height:{rh}px;padding:20px 20px;display:flex;align-items:center;{style}">'
+                                                        f'<p style="font-size:18px;line-height:1.4;color:{"#fff" if last else NAVY};font-weight:{600 if first or last else 400}">{t}</p></div>'))
     return "".join(out)
 
 
