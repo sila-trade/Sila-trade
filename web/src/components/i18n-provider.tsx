@@ -1,7 +1,7 @@
 "use client";
 import { SPELLED } from "@/lib/sila/spell";
 import { createContext, useCallback, useContext, useEffect, useSyncExternalStore } from "react";
-import { DICT, tidy, type Bi, type DictKey, type Lang } from "@/lib/i18n";
+import { DICT, isolateNames, tidy, type Bi, type DictKey, type Lang } from "@/lib/i18n";
 
 const KEY = "lang";
 const EVT = "sanad-lang";
@@ -39,6 +39,7 @@ export function useT() {
   const t = (k: DictKey) => DICT[k][lang];
   // a body named by its initials alone (an agency's short name, "PAFN") reads in full, its initials after (spell.ts)
   // a name ending in a full stop ("Trading Est.") at the end of a sentence built elsewhere doesn't get a second one
-  const L = (b: Bi) => (lang === "en" && SPELLED[b.en] ? `${SPELLED[b.en]} (${b.en})` : tidy(b[lang] ?? ""));
+  // in Arabic, a Latin company name keeps its full stop at its end (isolateNames)
+  const L = (b: Bi) => (lang === "en" && SPELLED[b.en] ? `${SPELLED[b.en]} (${b.en})` : lang === "ar" ? isolateNames(tidy(b.ar ?? "")) : tidy(b.en ?? ""));
   return { t, L, lang, setLang };
 }

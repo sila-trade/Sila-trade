@@ -215,6 +215,24 @@ export const enDays = (n: number) => (n === 1 ? "1 day" : `${n} days`);
 export const arProblems = (n: number) => arN(n, ["مشكلة واحدة", "مشكلتان", "مشكلات", "مشكلة"]);
 /** "n steps", as a subject or a label. */
 export const arSteps = (n: number) => arN(n, ["خطوة واحدة", "خطوتان", "خطوات", "خطوة"]);
+/**
+ * Latin company names that end in a full stop ("Rawabi Office Systems Co."), set apart in Arabic text as one unit
+ * (Unicode's first-strong isolate) so the stop stays at the name's end: left bare in a right-to-left line, the bidi
+ * algorithm moves it to the name's far side (".Rawabi Office Systems Co"). The names are the companies in the screen's
+ * state (setLatinNames), so a sentence's own full stop is never touched.
+ */
+let latinNames: RegExp | null = null;
+let latinKey = "";
+export function setLatinNames(names: string[]) {
+  const own = [...new Set(names.filter((n) => /[A-Za-z]/.test(n) && !/[\u0600-\u06FF]/.test(n) && n.endsWith(".")))].sort((a, b) => b.length - a.length);
+  const key = own.join("\n");
+  if (key === latinKey) return;
+  latinKey = key;
+  latinNames = own.length ? new RegExp(`(?<!\u2068)(?:${own.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})`, "g") : null;
+}
+export const isolateNames = (s: string) => (latinNames && s ? s.replace(latinNames, (m) => `\u2068${m}\u2069`) : s);
+/** Text as it is copied out of Sila (into the customs system, say): without the marks that only set its direction on screen. */
+export const plainText = (s: string) => s.replace(/[\u200E\u200F\u2066-\u2069]/g, "");
 /** A sentence that ends on a name ending in a full stop ("Pvt. Ltd.", "K.S.C.") keeps one full stop, not two. */
 // (in Arabic the preposition لـ before the article joins it: "لـالأفق" is written "للأفق")
 export const tidy = (s: string) => s.replace(/(?<!\.)\.\.(?!\.)(?=[\s"'”)]|$)/g, ".").replace(/([.!?؟])(["'”»])\./g, "$1$2").replace(/لـال/g, "لل");
