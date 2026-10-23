@@ -26,7 +26,6 @@ SLIDES = []
 BOLD = '<b style="font-weight:600">'
 SNAPSHOT = "ca78f85"
 SCREENS = "The Sila platform as it runs, with sample companies and files."
-WORLD_BANK = "World Bank, Doing Business 2020: Kuwait, trading across borders (2019 data; documentary compliance to import: 96 hours)."
 
 
 def slide(body, src="", hero=None):
@@ -154,40 +153,32 @@ slide(f"""
 """)
 
 # ================================================================================================= 3 what changes for you
-VALUE = [("Chasing each party for its documents on WhatsApp and e-mail",
-          "Each party sends its own into the file", "Sila asks each one for what it owes, by when, and reminds whoever is late."),
-         ("Retyping the declaration from scans",
-          "The declaration values, ready to copy", "From the documents their senders confirmed, grouped as on the customs declaration."),
-         ("Finding errors after you file",
-          "Errors caught before you declare", "Each document is checked as it arrives; what is wrong goes back to whoever sent it."),
-         ("Customs queries the documents could have answered",
-          "Customs sees the file before arrival", "With your client&#39;s consent, customs and the agencies read the documents they use, and ask you on the file."),
-         ("Clients spread across chats, inboxes and folders",
-          "Every client in one place", "Each client&#39;s files, papers and messages, on one desk for your whole team.")]
+# one promise in the title; the office's day today against the same day with Sila, row for row, one line each
+TODAY = ["You chase the supplier, the forwarder and the shipping agent for documents, on WhatsApp and e-mail.",
+         "You retype the declaration from scans and photos.",
+         "Errors show up after you file, as questions from customs.",
+         "Each client&#39;s papers and files sit across chats, inboxes and folders."]
+WITH = ["Each party sends its own documents into the file. Sila asks them, and chases whoever is late.",
+        "The declaration&#39;s values come ready to copy, from documents their senders confirmed.",
+        "Each document is checked as it arrives. What is wrong goes back to whoever sent it, before you declare.",
+        "Every client&#39;s files, papers and messages are on one desk, for your whole team."]
 
 
-def value_table(y=196):
-    cols = "560px 40px 1fr"
-    head = (f'<div style="display:grid;grid-template-columns:{cols};gap:28px;font-size:18px;font-weight:600;color:{MUTED};padding:0 34px 12px">'
-            '<div>What stops</div><div></div><div>What you get</div></div>')
-    rows = "".join(f'<div style="display:grid;grid-template-columns:{cols};gap:28px;align-items:center;padding:0 34px;height:100px;{"" if k == 0 else f"border-top:1px solid {LINE};"}">'
-                   f'<p style="font-size:20px;line-height:1.4;color:{MUTED}">{a}</p>'
-                   f'<div>{ic("arrow-right", 28, SEA, 2.2)}</div>'
-                   f'<div><div style="font-size:22px;font-weight:600;line-height:1.3;color:{NAVY}">{h}</div>'
-                   f'<p style="font-size:18.5px;line-height:1.4;color:{BODY};margin-top:3px">{t}</p></div></div>' for k, (a, h, t) in enumerate(VALUE))
-    return at(120, y, 1680, f'{head}<div class="card" style="padding:0;overflow:hidden">{rows}</div>')
+def before_after(y=190, row=118):
+    def col(head, lines, dark):
+        fg, sub = ("#fff", PALE) if dark else (NAVY, BODY)
+        rows = "".join(f'<div style="height:{row}px;display:flex;align-items:center;{"" if k == 0 else f"border-top:1px solid {mix(PALE, .25, NAVY) if dark else LINE};"}">'
+                       f'<p style="font-size:22px;line-height:1.4;color:{fg if dark else sub}">{t}</p></div>' for k, t in enumerate(lines))
+        return (f'<div class="card{" dark" if dark else ""}" style="padding:26px 36px 8px">'
+                f'<div style="font-size:24px;font-weight:600;color:{fg};padding-bottom:14px">{head}</div>{rows}</div>')
+    return at(120, y, 1680, f'<div style="display:grid;grid-template-columns:1fr 1fr;gap:28px">{col("Today", TODAY, False)}{col("With Sila", WITH, True)}</div>')
 
 
 slide(f"""
-{title("Your clients&#39; files come to you complete and checked")}
-{value_table()}
-{at(120, 808, 1680, f'<div style="display:grid;grid-template-columns:1fr 1fr;gap:28px">'
-    f'<div class="card dark" style="padding:24px 34px;display:flex;align-items:center;gap:28px;height:128px">'
-    f'<span style="font-size:60px;font-weight:600;line-height:1;color:#fff;flex:none">96 hours</span>'
-    f'<p style="font-size:19px;line-height:1.45;color:{PALE}">to get, prepare and submit the documents for one import into Kuwait, in the World Bank&#39;s last measure</p></div>'
-    f'<div class="card" style="padding:24px 34px;display:flex;align-items:center;height:128px">'
-    f'<p style="font-size:22px;line-height:1.4;font-weight:600;color:{NAVY}">All of it free for brokers, for every client and every file.</p></div></div>')}
-""", src=WORLD_BANK)
+{title("Your office stops chasing, retyping and correcting")}
+{before_after()}
+{band(BOLD + "Free for brokers, for every client and every file.", 832, size=22)}
+""")
 
 # ================================================================================================= 4 appointments
 APPOINT = [("Signed in Sila", "Your client signs your appointment once, and for each shipment it asks you to clear, until either of you ends it."),
