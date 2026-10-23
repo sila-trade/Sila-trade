@@ -173,10 +173,10 @@ export function BlFields({ f, set, s, st, readOnly }: { f: BlForm; set: (p: Part
             <div key={i} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-end gap-2">
               {inp(`bl-c${i}`, i === 0 ? tx("Container number", "رقم الحاوية") : "", c.no, (v) => set({ containers: f.containers.map((x, j) => (j === i ? { ...x, no: v.toUpperCase() } : x)) }), { ltr: true })}
               {inp(`bl-s${i}`, i === 0 ? tx("Seal", "الختم") : "", c.seal, (v) => set({ containers: f.containers.map((x, j) => (j === i ? { ...x, seal: v.toUpperCase() } : x)) }), { ltr: true })}
-              <button type="button" aria-label={tx("Remove the container", "أزل الحاوية")} onClick={() => set({ containers: f.containers.filter((_, j) => j !== i) })} className={cx(btn.ghost, "px-2 py-2")}><Minus className="size-4" /></button>
+              <button type="button" aria-label={tx("Remove the container", "أزيلوا الحاوية")} onClick={() => set({ containers: f.containers.filter((_, j) => j !== i) })} className={cx(btn.ghost, "px-2 py-2")}><Minus className="size-4" /></button>
             </div>
           ))}
-          {!shared && <button type="button" onClick={() => set({ containers: [...f.containers, { no: "", seal: "" }] })} className={cx(btn.ghost, "px-2 py-1 text-[12.5px]")}><Plus className="size-4" />{tx("Add a container", "أضف حاوية")}</button>}
+          {!shared && <button type="button" onClick={() => set({ containers: [...f.containers, { no: "", seal: "" }] })} className={cx(btn.ghost, "px-2 py-1 text-[12.5px]")}><Plus className="size-4" />{tx("Add a container", "أضيفوا حاوية")}</button>}
         </div>
       ))}
       {sec(tx("Goods", "البضاعة"), (

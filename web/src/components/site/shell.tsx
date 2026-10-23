@@ -75,8 +75,8 @@ export function SiteHeader({ overlay = false }: { overlay?: boolean }) {
 
   const solid = !overlay || scrolled || open || mobile;
   const cta = s
-    ? <Link href={homeFor(s)} className={cx(btn.primary, "whitespace-nowrap max-sm:px-3")}><span className="sm:hidden">{tx("Workspace", "مساحة العمل")}</span><span className="max-sm:hidden">{tx("Open your workspace", "افتح مساحة عملك")}</span><ArrowRight className="size-4 rtl:-scale-x-100" /></Link>
-    : <Link href="/contact/" className={cx(btn.primary, "whitespace-nowrap max-sm:px-3")}>{tx("Talk to us", "تواصل معنا")}</Link>;
+    ? <Link href={homeFor(s)} className={cx(btn.primary, "whitespace-nowrap max-sm:px-3")}><span className="sm:hidden">{tx("Workspace", "مساحة العمل")}</span><span className="max-sm:hidden">{tx("Open your workspace", "افتحوا مساحة عملكم")}</span><ArrowRight className="size-4 rtl:-scale-x-100" /></Link>
+    : <Link href="/contact/" className={cx(btn.primary, "whitespace-nowrap max-sm:px-3")}>{tx("Talk to us", "تواصلوا معنا")}</Link>;
   return (
     <header ref={ref} className={cx("site-header fixed inset-x-0 top-0 z-50 transition-[color,background-color,border-color,opacity,transform] duration-700 ease-out", solid ? "border-b border-line bg-white/90 backdrop-blur-xl" : "bg-transparent")}>
       <div className="mx-auto flex h-16 max-w-[1240px] items-center gap-6 px-5 sm:px-8">
@@ -140,10 +140,10 @@ export function SiteHeader({ overlay = false }: { overlay?: boolean }) {
           </nav>
           <div className="grid grid-cols-2 gap-2 border-t border-line bg-white px-5 py-3">
             {s ? (
-              <Link href={homeFor(s)} className={cx(btnLg.primary, "col-span-2")}>{tx("Open your workspace", "افتح مساحة عملك")}</Link>
+              <Link href={homeFor(s)} className={cx(btnLg.primary, "col-span-2")}>{tx("Open your workspace", "افتحوا مساحة عملكم")}</Link>
             ) : (
               <>
-                <Link href="/contact/" className={btnLg.primary}>{tx("Talk to us", "تواصل معنا")}</Link>
+                <Link href="/contact/" className={btnLg.primary}>{tx("Talk to us", "تواصلوا معنا")}</Link>
                 <Link href="/login/" className={btnLg.secondary}>{tx("Sign in", "تسجيل الدخول")}</Link>
               </>
             )}
@@ -468,7 +468,7 @@ export function SignInLink({ className, variant = "button" }: { className?: stri
   const tx = useTx();
   return (
     <Link href={s ? homeFor(s) : "/login/"} className={className}>
-      {s ? tx("Open your workspace", "افتح مساحة عملك") : variant === "text" ? tx("Already on Sila? Sign in", "لديك حساب في صلة؟ سجّل الدخول") : tx("Sign in", "تسجيل الدخول")}
+      {s ? tx("Open your workspace", "افتحوا مساحة عملكم") : variant === "text" ? tx("Already on Sila? Sign in", "لديكم حساب في صلة؟ سجّلوا الدخول") : tx("Sign in", "تسجيل الدخول")}
       {variant === "button" && <ArrowRight className="size-4 rtl:-scale-x-100" />}
     </Link>
   );
@@ -479,7 +479,7 @@ type Action = { href: string; label: React.ReactNode };
 /** The closing call to action: its button matches its title; optional audience links beside it. */
 export function CtaBand({ title, sub, primary, secondary, links }: { title: React.ReactNode; sub: React.ReactNode; primary?: Action; secondary?: Action; links?: Action[] }) {
   const tx = useTx();
-  const p = primary ?? { href: "/contact/", label: tx("Talk to us", "تواصل معنا") };
+  const p = primary ?? { href: "/contact/", label: tx("Talk to us", "تواصلوا معنا") };
   return (
     <section className="mx-auto max-w-[1240px] px-5 py-12 sm:px-8 sm:py-16 lg:py-20">
       <div className="overflow-hidden rounded-3xl border border-line bg-[linear-gradient(135deg,#dfe9f7_0%,#eef4fb_55%,#ffffff_100%)] px-6 py-10 sm:px-14 sm:py-14">

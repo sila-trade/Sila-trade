@@ -392,7 +392,7 @@ export function seed(nowIso = new Date().toISOString()): State {
   st.notices = [
     { id: "N2", ws: "trade", org: "gulf", at: at(-1, 11), title: b("Checklist ready", "القائمة جاهزة"), body: b("SF-26-0412 · the broker appointment filled itself", "SF-26-0412 · اكتمل تفويض المخلّص تلقائياً"), href: "/trade/shipment/?id=SF-26-0412", read: true },
     { id: "N3", ws: "trade", org: "dhow", at: at(-2, 8), title: b("Import licence expires in 24 days", "رخصة الاستيراد تنتهي خلال 24 يوماً"), body: b("IL-2025-097311 · renew with MOCI", "IL-2025-097311 · جدّدها لدى وزارة التجارة"), href: "/trade/papers/", read: false },
-    { id: "N4", ws: "broker", org: "mirqab", at: at(0, 8), title: b("Declaration waiting for your approval", "بيان بانتظار اعتمادك"), body: b("SF-26-0398 · prepared by Mona Al-Kandari", "SF-26-0398 · أعدّته منى الكندري"), href: "/broker/declaration/?id=SF-26-0398", read: false },
+    { id: "N4", ws: "broker", org: "mirqab", at: at(0, 8), title: b("Declaration waiting for your approval", "بيان بانتظار اعتمادكم"), body: b("SF-26-0398 · prepared by Mona Al-Kandari", "SF-26-0398 · أعدّته منى الكندري"), href: "/broker/declaration/?id=SF-26-0398", read: false },
     { id: "N5", ws: "broker", org: "mirqab", at: at(-1, 14), title: b("Weight mismatch on SF-26-0389", "عدم تطابق الوزن في SF-26-0389"), body: b("The road consignment note disagrees with the packing list", "مستند النقل البري لا يطابق قائمة التعبئة"), href: "/broker/file/?id=SF-26-0389", read: false },
     { id: "N6", ws: "broker", org: "mirqab", at: at(-1, 11), title: b("New file from Gulf Horizon Trading", "ملف جديد من الأفق الخليجي"), body: b("SF-26-0412 · LED lamps · sea, Shuwaikh", "SF-26-0412 · مصابيح LED · بحري، الشويخ"), href: "/broker/file/?id=SF-26-0412", read: true },
     { id: "N8", ws: "customs", org: "kgac", post: "shuwaikh", at: at(-2, 9), title: b("Duplicate invoice on a shared file", "فاتورة مكررة في ملف مشارك"), body: b("SF-26-0416 reuses invoice CL-2026-0871 from SF-26-0353", "SF-26-0416 يكرر الفاتورة CL-2026-0871 من SF-26-0353"), href: "/customs/pack/?id=SF-26-0416#checks", read: false, desk: true },
@@ -405,7 +405,7 @@ export function seed(nowIso = new Date().toISOString()): State {
     st.messages.push({ id, from, by, to, at: at(day, hour), text, shipment, type, read });
   msg("M-01", "mirqab", "p-mona", "gulf", -1, 12, b("The LED lamps need a KUCAS technical inspection report from Ningbo before they ship; then we apply to PAI for the certificate. Can you ask Ningbo to book the inspection now? It usually takes about a week.", "تحتاج مصابيح LED إلى تقرير فحص فني (KUCAS) من نينغبو قبل شحنها، ثم نتقدّم إلى الهيئة للشهادة. هل يمكنكم الطلب من نينغبو حجز الفحص الآن؟ يستغرق عادة نحو أسبوع."), "SF-26-0412", "KTIR");
   msg("M-02", "gulf", "p-fatima", "mirqab", -1, 13, b("Done. Chen Wei says they will book the inspection this week and submit the invoice and packing list by Thursday.", "تم. يقول تشن وي إنهم سيحجزون الفحص هذا الأسبوع ويقدّمون الفاتورة وقائمة التعبئة قبل الخميس."), "SF-26-0412");
-  msg("M-03", "mirqab", "p-khalid", "gulf", 0, 7, b("Filed yesterday in MicroClear as TD-26-0884731. Please approve the duty payment request on KGAC eServices today so we can collect tomorrow.", "قُدّم أمس في مايكروكلير برقم TD-26-0884731. يرجى اعتماد طلب دفع الرسوم في الخدمات الإلكترونية للجمارك اليوم لنستلم غداً."), "SF-26-0377", undefined, false);
+  msg("M-03", "mirqab", "p-khalid", "gulf", 0, 7, b("Filed yesterday in the customs system as TD-26-0884731. Please approve the duty payment request on KGAC eServices today so we can collect tomorrow.", "قُدّم أمس في النظام الجمركي برقم TD-26-0884731. يرجى اعتماد طلب دفع الرسوم في الخدمات الإلكترونية للجمارك اليوم لنستلم غداً."), "SF-26-0377", undefined, false);
   msg("M-04", "mirqab", "p-mona", "dhow", -1, 14, b("The road consignment note shows 1,240 kg more than the packing list. Is Najd correcting the note, or was more loaded?", "يُظهر سند النقل البري 1,240 كغ أكثر من قائمة التعبئة. هل ستصحح نجد السند أم حُمّلت كمية أكبر؟"), "SF-26-0389", "CMR");
   msg("M-05", "dhow", "p-saud", "mirqab", 0, 7, b("Najd says the weighbridge figure includes the pallets. They are reissuing the note today with the same weight as the packing list.", "تقول نجد إن وزن الميزان يشمل المنصات، وستعيد إصدار السند اليوم بالوزن نفسه في قائمة التعبئة."), "SF-26-0389", "CMR", false);
   msg("M-06", "mirqab", "p-khalid", "dhow", -1, 17, b("We will prepare the spices declaration first thing tomorrow. I will approve it once the flight lands and the delivery order is in.", "سنُعدّ بيان التوابل صباح الغد، وسأعتمده بعد هبوط الرحلة ووصول إذن التسليم."), "SF-26-0398");
@@ -419,11 +419,11 @@ export function seed(nowIso = new Date().toISOString()): State {
     { at: at(-3, 10), who: b("Noura Al-Mutairi (Customs)", "نورة المطيري (الجمارك)"), what: b("Reviewed SF-26-0377 before arrival", "راجعت الملف SF-26-0377 قبل الوصول"), ws: "customs", post: "shuwaikh" },
     { at: at(-39), who: b("Mariam Al-Ali (Sila)", "مريم العلي (صلة)"), what: b("Verified Siam Tyre Industry", "وثّقت سيام للإطارات"), ws: "admin" },
   ];
-  // each customs post's own settings, as its head set them; Shuwaikh's head approved the document rules for its lane
+  // each customs post's own way of working, as its head set it: the notice it asks before arrival
   const set = (by: string) => ({ at: at(-20, 9), by });
   st.posts = {
-    shuwaikh: { notice: 5, noticeBy: set("p-fahad"), off: [], approved: { at: at(-20, 10), by: "p-fahad", rules: st.rules.filter((r) => r.active).map((r) => r.id) } },
-    shuaiba: { notice: 3, noticeBy: set("p-shuaiba"), off: [] }, airport: { notice: 2, noticeBy: set("p-airport"), off: [] }, nuwaiseeb: { notice: 2, noticeBy: set("p-nuwaiseeb"), off: [] },
+    shuwaikh: { notice: 5, noticeBy: set("p-fahad") },
+    shuaiba: { notice: 3, noticeBy: set("p-shuaiba") }, airport: { notice: 2, noticeBy: set("p-airport") }, nuwaiseeb: { notice: 2, noticeBy: set("p-nuwaiseeb") },
   };
   // what the agencies check, on the documents: Al-Dhow has brought in dates, molasses and turmeric before (not dried
   // chillies); the molasses is short-dated; the tiles reuse the inspection report from the earlier shipment; the tyres

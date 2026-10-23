@@ -97,7 +97,8 @@ async function renderMails(pool: Pool | PoolClient, c: Config, ms: Mail[]): Prom
     const url = m.token ? `${c.PUBLIC_URL}/request/?t=${encodeURIComponent(m.token)}` : `${c.PUBLIC_URL}${m.href ?? "/"}`;
     // (a contact who gave the company's name as their own is greeted as the company, by its own name on Sila)
     const asOrg = !!person && !!org && [org.name.en, org.short.en].some((n) => n.trim().toLowerCase() === person.data.name.en.trim().toLowerCase());
-    const to = person && !person.data.unnamed && !asOrg ? person.data.name : org?.short ?? { en: "there", ar: "" };
+    // (a brokerage invited by its e-mail alone goes by it until it registers: greeted without a name)
+    const to = person && !person.data.unnamed && !asOrg ? person.data.name : org && org.name.en !== org.email ? org.short : { en: "there", ar: "" };
     const file = ship ? { id: ship.id, goods: ship.goods, arrives: POSTS[ship.post]?.name,
       // the arrival day as the app shows it, in each language (Arabic months, Western digits)
       at: ship.eta ? { en: fmtDate(ship.eta, "en"), ar: fmtDate(ship.eta, "ar") } : undefined } : undefined;

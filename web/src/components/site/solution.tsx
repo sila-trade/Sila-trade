@@ -53,7 +53,7 @@ export function SolutionPage({ title, sub, scene, items, action, end, compare }:
           </div>
         </Section>
       )}
-      <Section tone={compare ? "plain" : "white"} title={tx("What Sila does for you", "ما تقدّمه لك صلة")}>
+      <Section tone={compare ? "plain" : "white"} title={tx("What Sila does for you", "ما تقدّمه لكم صلة")}>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {items.map((it) => <Card key={it.title} icon={it.icon} title={it.title}>{it.line}</Card>)}
         </div>

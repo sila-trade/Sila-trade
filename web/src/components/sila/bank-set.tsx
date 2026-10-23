@@ -48,7 +48,7 @@ export function BankSetCard({ s, me, token, className }: { s: Shipment; me: Me; 
       <CardHeader title={tx("Document set for the bank", "مجموعة مستندات للبنك")} count={sets.length || undefined}
         sub={lc ? tx(`The documents ${ref ?? "the credit"} calls for, checked against its terms, in one PDF to present.`, `المستندات التي يطلبها ${ref ?? "الاعتماد"}، مفحوصة مقابل شروطه، في ملف PDF واحد للتقديم.`)
           : tx(`The documents ${ref ?? "the collection"} lists, in one PDF to send with it.`, `المستندات التي يذكرها ${ref ?? "التحصيل"}، في ملف PDF واحد يُرسل معه.`)}
-        action={<Link href={bankSetHref(me, s, undefined, token)} className={cx(btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}><Plus className="size-4" />{tx("Make a set", "أعدّ مجموعة")}</Link>} />
+        action={<Link href={bankSetHref(me, s, undefined, token)} className={cx(btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}><Plus className="size-4" />{tx("Make a set", "أعدّوا مجموعة")}</Link>} />
       {!sets.length && <p className="px-5 py-3.5 text-[12.5px] text-muted">{tx("None made yet.", "لم تُعدّ أي مجموعة بعد.")}</p>}
       <ul className="divide-y divide-line">
         {sets.map((x) => (
@@ -99,8 +99,8 @@ export function BankSetMaker({ s, me, token, back }: { s: Shipment; me: Me; toke
         <div className="min-w-0 max-w-2xl">
           <div className="mb-1 text-[13px] text-muted">{tx("Shipment file", "ملف الشحنة")} <span className="ltr font-mono text-[12.5px]">{s.id}</span></div>
           <h1 className="title text-[22px] text-fg sm:text-[26px]">{tx("Document set for the bank", "مجموعة مستندات للبنك")}</h1>
-          <p className="mt-1.5 text-[13.5px] text-muted">{lc ? tx("Pick the documents to present under the credit. Sila puts them in one PDF with a schedule and a reference the bank can verify.", "اختر المستندات لتقديمها بموجب الاعتماد. تضعها صلة في ملف PDF واحد مع بيان بها ومرجع يتحقق منه البنك.")
-            : tx("Pick the documents to send for collection. Sila puts them in one PDF with a schedule and a reference the bank can verify.", "اختر المستندات لإرسالها للتحصيل. تضعها صلة في ملف PDF واحد مع بيان بها ومرجع يتحقق منه البنك.")}</p>
+          <p className="mt-1.5 text-[13.5px] text-muted">{lc ? tx("Pick the documents to present under the credit. Sila puts them in one PDF with a schedule and a reference the bank can verify.", "اختاروا المستندات لتقديمها بموجب الاعتماد. تضعها صلة في ملف PDF واحد مع بيان بها ومرجع يتحقق منه البنك.")
+            : tx("Pick the documents to send for collection. Sila puts them in one PDF with a schedule and a reference the bank can verify.", "اختاروا المستندات لإرسالها للتحصيل. تضعها صلة في ملف PDF واحد مع بيان بها ومرجع يتحقق منه البنك.")}</p>
         </div>
         <HasOwnBack /><Link href={back.href} className={btn.ghost}><ArrowLeft className="size-4 rtl:-scale-x-100" />{back.label}</Link>
       </div>
@@ -130,7 +130,7 @@ export function BankSetMaker({ s, me, token, back }: { s: Shipment; me: Me; toke
                 <Minus className="size-4 shrink-0 text-faint" />
                 <span className="min-w-0 flex-1 text-[13px] text-muted">{L(docOn(s, t))}</span>
                 <span className="shrink-0 text-[12px] text-warn">{s.checklist.some((i) => i.type === t && i.held && i.state !== "needs_correction")
-                  ? tx(`In the file; ${L(st.orgs[s.importer]?.short ?? { en: "the buyer", ar: "المشتري" })} hasn't sent it to you yet`, `في الملف؛ لم يرسله ${L(st.orgs[s.importer]?.short ?? { en: "", ar: "المشتري" })} إليك بعد`)
+                  ? tx(`In the file; ${L(st.orgs[s.importer]?.short ?? { en: "the buyer", ar: "المشتري" })} hasn't sent it to you yet`, `في الملف؛ لم يرسله ${L(st.orgs[s.importer]?.short ?? { en: "", ar: "المشتري" })} إليكم بعد`)
                   : tx("Not in the file yet", "لم يصل إلى الملف بعد")}</span>
               </li>
             ))}
@@ -151,11 +151,11 @@ export function BankSetMaker({ s, me, token, back }: { s: Shipment; me: Me; toke
             )}
             {s.bank && me.org.id === s.exporter && <div className="flex justify-between gap-3 text-[12.5px]"><span className="text-muted">{tx("Presented to", "يُقدَّم إلى")}</span><span className="text-end">{L(st.orgs[s.bank]?.short ?? { en: "", ar: "" })}</span></div>}
             {/* the seller's own bank, if it presents through one, is asked once, when it presents the set */}
-            {own ? <div className="flex justify-between gap-3 text-[12.5px]"><span className="text-muted">{tx("Through your bank", "عبر بنكك")}</span><span className="text-end">{L(own.short)}</span></div>
-              : me.org.id !== s.exporter && <div><label className={label} htmlFor="bs-bank">{tx("Presented to", "يُقدَّم إلى")}</label><input id="bs-bank" value={bank} onChange={(e) => setBank(e.target.value)} placeholder={tx("Your bank", "بنكك")} className={field} /></div>}
+            {own ? <div className="flex justify-between gap-3 text-[12.5px]"><span className="text-muted">{tx("Through your bank", "عبر بنككم")}</span><span className="text-end">{L(own.short)}</span></div>
+              : me.org.id !== s.exporter && <div><label className={label} htmlFor="bs-bank">{tx("Presented to", "يُقدَّم إلى")}</label><input id="bs-bank" value={bank} onChange={(e) => setBank(e.target.value)} placeholder={tx("Your bank", "بنككم")} className={field} /></div>}
             {!k && <div><label className={label} htmlFor="bs-ref">{lc ? tx("Credit number", "رقم الاعتماد") : tx("Collection reference, if you have it", "مرجع التحصيل، إن وُجد")}</label><input id="bs-ref" value={ref} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr")} /></div>}
-            <button disabled={!picked.length} onClick={make} className={cx(btn.primary, "w-full")}><FileStack className="size-4" />{tx("Make the set", "أعدّ المجموعة")}</button>
-            <p className="text-[12px] text-muted">{me.org.id === s.exporter && s.bank ? tx("The set keeps each document at the version picked. You present it from the next page.", "تحتفظ المجموعة بكل مستند بالإصدار المختار، وتقدّمها من الصفحة التالية.") : tx("The set keeps each document at the version picked. It is recorded in the file's history.", "تحتفظ المجموعة بكل مستند بالإصدار المختار، وتُسجَّل في سجل الملف.")}</p>
+            <button disabled={!picked.length} onClick={make} className={cx(btn.primary, "w-full")}><FileStack className="size-4" />{tx("Make the set", "أعدّوا المجموعة")}</button>
+            <p className="text-[12px] text-muted">{me.org.id === s.exporter && s.bank ? tx("The set keeps each document at the version picked. You present it from the next page.", "تحتفظ المجموعة بكل مستند بالإصدار المختار، وتقدّمونها من الصفحة التالية.") : tx("The set keeps each document at the version picked. It is recorded in the file's history.", "تحتفظ المجموعة بكل مستند بالإصدار المختار، وتُسجَّل في سجل الملف.")}</p>
           </div>
         </Card>
       </div>
@@ -213,21 +213,21 @@ export function BankSetPrint({ s, me, set, token, back }: { s: Shipment; me: Me;
         <div className="min-w-0 max-w-2xl">
           <div className="mb-1 text-[13px] text-muted">{tx("Shipment file", "ملف الشحنة")} <span className="ltr font-mono text-[12.5px]">{s.id}</span></div>
           {/* to the importer, a collection's documents its bank presented to it, to pay for */}
-          <h1 className="title text-[22px] text-fg sm:text-[26px]">{toDrawee ? tx("Documents presented to you", "مستندات مقدّمة إليك") : tx("Document set for the bank", "مجموعة مستندات للبنك")}</h1>
+          <h1 className="title text-[22px] text-fg sm:text-[26px]">{toDrawee ? tx("Documents presented to you", "مستندات مقدّمة إليكم") : tx("Document set for the bank", "مجموعة مستندات للبنك")}</h1>
           <p className="mt-1.5 text-[13.5px] text-muted"><span className="ltr font-mono">{set.id}</span> · {toDrawee ? tx(`${docs.length} documents from ${short(set.org)}, presented by ${short(set.to)} on ${fmtDate(toDrawee.at, "en")}.`, `${arDocs(docs.length)} من ${short(set.org)}، قدّمها ${short(set.to)} في ${fmtDate(toDrawee.at, "ar")}.`)
             : tx(`${docs.length} documents, made ${fmtDate(set.at, "en")} by ${short(set.org)}.`, `${arDocs(docs.length)}، أعدّتها ${short(set.org)} في ${fmtDate(set.at, "ar")}.`)}</p>
-          {failed && <p role="alert" className="mt-1 text-[13px] text-bad">{tx("The PDF couldn't be prepared. Try again in a moment.", "تعذّر تجهيز ملف PDF. حاول مجدداً بعد قليل.")}</p>}
+          {failed && <p role="alert" className="mt-1 text-[13px] text-bad">{tx("The PDF couldn't be prepared. Try again in a moment.", "تعذّر تجهيز ملف PDF. حاولوا مجدداً بعد قليل.")}</p>}
         </div>
         <div className="flex flex-wrap gap-2">
           <HasOwnBack /><Link href={back.href} className={btn.ghost}><ArrowLeft className="size-4 rtl:-scale-x-100" />{back.label}</Link>
-          {canMakeBankSet(st, s, me.actor) && <Link href={bankSetHref(me, s, undefined, token)} className={btn.secondary}><Plus className="size-4" />{tx("Make another", "أعدّ مجموعة أخرى")}</Link>}
+          {canMakeBankSet(st, s, me.actor) && <Link href={bankSetHref(me, s, undefined, token)} className={btn.secondary}><Plus className="size-4" />{tx("Make another", "أعدّوا مجموعة أخرى")}</Link>}
           {/* the product: Sila's own PDF of the set, made on the server from the documents' files and kept with its
               fingerprint; the demo prints the page */}
           <button disabled={saving} onClick={() => {
             if (!LIVE) { window.print(); return; }
             setSaving(true); setFailed(false);
             void download(`/api/bank-sets/${encodeURIComponent(set.id)}/pdf`, `${set.id}.pdf`).catch(() => setFailed(true)).finally(() => setSaving(false));
-          }} className={btn.primary}><FileDown className="size-4" />{saving ? tx("Preparing…", "جارٍ التجهيز…") : tx("Save as PDF", "احفظ بصيغة PDF")}</button>
+          }} className={btn.primary}><FileDown className="size-4" />{saving ? tx("Preparing…", "جارٍ التجهيز…") : tx("Save as PDF", "احفظوا بصيغة PDF")}</button>
         </div>
       </div>
 

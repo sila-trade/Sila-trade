@@ -104,21 +104,21 @@ export function Checklist({ s, me, onSubmit, onReturn, onRemind, onView, onOpen,
 
       {toConfirm.length > 0 && (
         <section>
-          {head(tx("To confirm", "للتأكيد"), tx(`${toConfirm.length} on your documents`, `${toConfirm.length} في مستنداتك`))}
+          {head(tx("To confirm", "للتأكيد"), tx(`${toConfirm.length} on your documents`, `${toConfirm.length} في مستنداتكم`))}
           <ul className="divide-y divide-line">{toConfirm.map((i) => row(i))}</ul>
         </section>
       )}
 
       {mineNow.length > 0 && (
         <section>
-          {head(tx("Your turn", "دورك"), tx(`${mineNow.length} to send`, `${mineNow.length} للإرسال`))}
+          {head(tx("Your turn", "دوركم"), tx(`${mineNow.length} to send`, `${mineNow.length} للإرسال`))}
           <ul className="divide-y divide-line">{mineNow.map((i) => row(i))}</ul>
         </section>
       )}
 
       {othersNow.length > 0 && (
         <section>
-          {head(party ? tx("Waiting on others", "بانتظار الآخرين") : tx("Still to come", "بانتظار التقديم"), party && !mineNow.length && !(me.org.id === s.importer && releasePlan(me.st, s)) ? tx("nothing for you to do", "لا شيء عليك") : undefined)}
+          {head(party ? tx("Waiting on others", "بانتظار الآخرين") : tx("Still to come", "بانتظار التقديم"), party && !mineNow.length && !(me.org.id === s.importer && releasePlan(me.st, s)) ? tx("nothing for you to do", "لا شيء عليكم") : undefined)}
           {owners.map((o) => {
             const items = othersNow.filter((i) => ownerOf(i) === o);
             // the appointment isn't chased: the broker answers it in its requests
@@ -159,7 +159,7 @@ export function Checklist({ s, me, onSubmit, onReturn, onRemind, onView, onOpen,
                   <p className="mt-0.5 text-[12.5px] text-muted">{L(r.optional!)}</p>
                 </div>
                 <button onClick={() => askOptional(me.actor, s.id, r.id)} className={cx(btn.secondary, "shrink-0 px-3 py-1.5")}>
-                  {by === me.org.id ? tx("Add it to the list", "أضفه إلى القائمة") : tx(`Ask ${L(me.st.orgs[by]?.short ?? { en: "the supplier", ar: "المورد" })} for it`, `اطلبه من ${L(me.st.orgs[by]?.short ?? { en: "", ar: "المورد" })}`)}
+                  {by === me.org.id ? tx("Add it to the list", "أضيفوه إلى القائمة") : tx(`Ask ${L(me.st.orgs[by]?.short ?? { en: "the supplier", ar: "المورد" })} for it`, `اطلبوه من ${L(me.st.orgs[by]?.short ?? { en: "", ar: "المورد" })}`)}
                 </button>
               </li>
             );
@@ -169,7 +169,7 @@ export function Checklist({ s, me, onSubmit, onReturn, onRemind, onView, onOpen,
 
       {held.length > 0 && (
         <section>
-          {head(tx(`With ${L(me.st.orgs[s.importer]?.short ?? { en: "the importer", ar: "المستورد" })}`, `لدى ${L(me.st.orgs[s.importer]?.short ?? { en: "the importer", ar: "المستورد" })}`), tx("in, not sent to you yet", "مقدّمة ولم تُرسل إليك بعد"))}
+          {head(tx(`With ${L(me.st.orgs[s.importer]?.short ?? { en: "the importer", ar: "المستورد" })}`, `لدى ${L(me.st.orgs[s.importer]?.short ?? { en: "the importer", ar: "المستورد" })}`), tx("in, not sent to you yet", "مقدّمة ولم تُرسل إليكم بعد"))}
           <ul className="divide-y divide-line">{held.map((i) => row(i, false, true))}</ul>
         </section>
       )}
@@ -200,7 +200,8 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, onBroker, re
   const waitsOnBroker = brokerTurn(me.st, s, it);
   const mine = it.owner === me.org.id && !waitsOnBroker;
   // a party that won't use its link: the importer or its broker adds its document as received outside Sila
-  const forThem = !readOnly && !mine && isOpen(it) && !!onSubmit && addsFor(me.st, s, me.actor, it);
+  // (never one that is with the importer, not sent on to this party yet: it is the importer's and its sender's)
+  const forThem = !readOnly && !mine && isOpen(it) && !it.held && !!onSubmit && addsFor(me.st, s, me.actor, it);
   // asked for by customs or an agency, with the importer's side to decide: ask whoever issues it, or answer it yourselves
   const passable = !readOnly && canPassOn(s, me.actor, it);
   // the broker's appointment is signed in Sila, never uploaded: where it stands, and the importer's step on it
@@ -232,15 +233,17 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, onBroker, re
             <Explain title={it.label} body={[...(docHelp(it.type, s)?.body ?? []), ...(rule ? [ruleNote(rule, s)] : []), ...(it.addedBy === "credit" ? [{ en: "The letter of credit calls for it: the supplier presents it to the bank to be paid.", ar: "يطلبه الاعتماد المستندي: يقدّمه المورد إلى البنك ليُدفع له." }] : [])]} className="-ms-1" />
           </div>
           <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-muted">
-            {owner && <span className="inline-flex items-center gap-1">{mine ? <span className="font-medium text-navy-800">{tx("You", "أنت")}</span> : <OrgLine org={me.st.orgs[it.owner]} />}</span>}
+            {owner && <span className="inline-flex items-center gap-1">{mine ? <span className="font-medium text-navy-800">{tx("You", "أنتم")}</span> : <OrgLine org={me.st.orgs[it.owner]} />}</span>}
             {it.addedBy === "credit" && <span>{tx("For the letter of credit", "للاعتماد المستندي")}</span>}
             {doc && !isOpen(it) ? <span>{it.type === "MANDATE" ? tx("Signed", "وُقّع") : tx("Submitted", "قُدّم")} {fmtDate(doc.at, lang)}</span>
-              : it.held ? null
-              : stage === "choose" ? <span>{isImporter ? tx("Signed in Sila as you choose your broker", "يوقَّع في صلة عند اختيار مخلّصك") : tx(`Waiting for ${short(s.importer, "the importer", "المستورد")} to choose the broker`, `بانتظار أن تختار ${short(s.importer, "the importer", "المستورد")} المخلّص`)}</span>
+              // with the importer, not sent on yet: a party it isn't sent to sees only that its sender is correcting it (the
+              // importer's reason stays between the two of them), and the file isn't its problem
+              : it.held ? (it.state === "needs_correction" ? <span>{tx("Being corrected by its sender", "يصحّحه مرسله")}</span> : null)
+              : stage === "choose" ? <span>{isImporter ? tx("Signed in Sila as you choose your broker", "يوقَّع في صلة عند اختيار مخلّصكم") : tx(`Waiting for ${short(s.importer, "the importer", "المستورد")} to choose the broker`, `بانتظار أن تختار ${short(s.importer, "the importer", "المستورد")} المخلّص`)}</span>
               : stage === "invited" ? <span>{tx(`Waiting for ${short(s.awaitingBroker)} to register on Sila`, `بانتظار تسجيل ${short(s.awaitingBroker)} في صلة`)}</span>
-              : stage === "sign" ? <span>{isImporter ? tx(`${short(s.awaitingBroker)} is on Sila: sign their appointment`, `${short(s.awaitingBroker)} في صلة: وقّع تفويضه`) : tx(`Waiting for ${short(s.importer, "the importer", "المستورد")} to sign the appointment`, `بانتظار توقيع ${short(s.importer, "the importer", "المستورد")} للتفويض`)}</span>
+              : stage === "sign" ? <span>{isImporter ? tx(`${short(s.awaitingBroker)} is on Sila: sign their appointment`, `${short(s.awaitingBroker)} في صلة: وقّعوا تفويضه`) : tx(`Waiting for ${short(s.importer, "the importer", "المستورد")} to sign the appointment`, `بانتظار توقيع ${short(s.importer, "the importer", "المستورد")} للتفويض`)}</span>
               : stage === "asked" ? <span>{tx(`Signed ${fmtDate(signedOn, "en")}; waiting for ${short(s.awaitingBroker)} to accept`, `وُقّع ${fmtDate(signedOn, "ar")}، بانتظار قبول ${short(s.awaitingBroker)}`)}</span>
-              : stage === "file" ? <span>{isImporter ? tx(`Sign ${owns(short(s.broker))} appointment for this shipment`, `وقّع تفويض ${short(s.broker)} لهذه الشحنة`) : tx(`Waiting for ${short(s.importer, "the importer", "المستورد")} to sign it for this shipment`, `بانتظار توقيع ${short(s.importer, "the importer", "المستورد")} له لهذه الشحنة`)}</span>
+              : stage === "file" ? <span>{isImporter ? tx(`Sign ${owns(short(s.broker))} appointment for this shipment`, `وقّعوا تفويض ${short(s.broker)} لهذه الشحنة`) : tx(`Waiting for ${short(s.importer, "the importer", "المستورد")} to sign it for this shipment`, `بانتظار توقيع ${short(s.importer, "the importer", "المستورد")} له لهذه الشحنة`)}</span>
               : later ? <span>{laterText(it, s, me.st, lang)}</span>
                 // no deadline until the dates that set it are known
                 : it.dueAt ? <span className={cx(overdue && "font-medium text-warn")}>{tx("Due", "الموعد")} {fmtDate(it.dueAt, lang)} · {rel(it.dueAt, lang)}</span> : null}
@@ -254,7 +257,7 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, onBroker, re
           </div>
           {/* the eBL in Sila, where it stands: drafted, with the shipper, approved, or being amended by its issuer */}
           {(it.type === "BL" || it.type === "EBL") && s.bl && s.bl.state !== "issued" && (() => {
-            const who = (id: string) => (id === me.org.id ? tx("you", "أنت") : L(me.st.orgs[id]?.short ?? { en: "", ar: "" }));
+            const who = (id: string) => (id === me.org.id ? tx("you", "أنتم") : L(me.st.orgs[id]?.short ?? { en: "", ar: "" }));
             const bl = s.bl;
             return <div className="mt-1 text-[12px] font-medium text-sea-600">{bl.doc ? tx(`Being amended by ${who(bl.issuer)}`, `يعدّلها ${who(bl.issuer)}`)
               : bl.state === "checking" ? tx(`Draft with ${who(bl.shipper)} to check`, `المسودة لدى ${who(bl.shipper)} للمراجعة`)
@@ -265,7 +268,7 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, onBroker, re
           {it.type === "LC" && it.doc && amendmentNote(me.st.docs[it.doc]) && <div className="mt-0.5 text-[12px] text-muted">{L(amendmentNote(me.st.docs[it.doc])!)}</div>}
           {it.state === "in_review" && <ReadToConfirm it={it} s={s} me={me} readOnly={readOnly} />}
           {isOpen(it) && <AgencyNote s={s} st={me.st} it={it} />}
-          {surrender && isOpen(it) && <div className="mt-0.5 text-[12px] text-muted">{tx(`${L(me.st.orgs[it.owner]?.short ?? { en: "", ar: "" })} issues it into the file once you surrender the eBL and their charges are paid.`, `تصدره ${L(me.st.orgs[it.owner]?.short ?? { en: "", ar: "" })} في الملف بعد تسليمك البوليصة الإلكترونية ودفع رسومها.`)}</div>}
+          {surrender && isOpen(it) && <div className="mt-0.5 text-[12px] text-muted">{tx(`${L(me.st.orgs[it.owner]?.short ?? { en: "", ar: "" })} issues it into the file once you surrender the eBL and their charges are paid.`, `تصدره ${L(me.st.orgs[it.owner]?.short ?? { en: "", ar: "" })} في الملف بعد تسليمكم البوليصة الإلكترونية ودفع رسومها.`)}</div>}
           {it.amendAsked && <div className="mt-2 flex items-start gap-2 rounded-lg bg-mark-soft px-3 py-2 text-[12.5px] text-mark"><Wrench className="mt-px size-3.5 shrink-0" /><span>{L(it.amendAsked.reason)}</span></div>}
           {it.reason && (it.state === "needs_correction" || it.addedBy === "customs") && (
             <div className={cx("mt-2 flex items-start gap-2 rounded-lg px-3 py-2 text-[12.5px]", it.addedBy === "customs" ? "bg-mark-soft text-mark" : "bg-bad-soft text-bad")}>
@@ -276,25 +279,26 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, onBroker, re
         </div>
         <div className="flex shrink-0 items-center gap-1">
           {correcting ? <span className="px-1 text-[12px] text-muted">{L(askedAgain(it.type))}</span>
-            : !waitsOnBroker && <ItemBadge it={it} arrives={readOnly ? s.eta : undefined} quiet />}
+            // (one being corrected before it was sent on: the line under its name says so, no problem badge for this party)
+            : !waitsOnBroker && !(it.held && it.state === "needs_correction") && <ItemBadge it={it} arrives={readOnly ? s.eta : undefined} quiet />}
           {doc && <button onClick={() => onView(doc.id)} className={cx(btn.ghost, "px-2 py-1.5")} aria-label={tx("View", "عرض")}><Eye className="size-4" /><span className="hidden sm:inline">{tx("View", "عرض")}</span></button>}
           {!readOnly && (me.ws === "broker" || me.org.id === s.importer) && onReturn && doc && it.state === "checked" && !it.fromPapers && it.type !== "MANDATE" && it.owner !== me.org.id && (
-            <button onClick={() => onReturn(it.key)} className={cx(btn.ghost, "px-2 py-1.5")} title={amendable(me, it) ? tx("Ask for an amendment", "اطلب تعديلاً") : tx("Return for correction", "إعادة للتصحيح")} aria-label={amendable(me, it) ? tx("Ask for an amendment", "اطلب تعديلاً") : tx("Return for correction", "إعادة للتصحيح")}><RotateCcw className="size-4" /></button>
+            <button onClick={() => onReturn(it.key)} className={cx(btn.ghost, "px-2 py-1.5")} title={amendable(me, it) ? tx("Ask for an amendment", "اطلبوا تعديلاً") : tx("Return for correction", "إعادة للتصحيح")} aria-label={amendable(me, it) ? tx("Ask for an amendment", "اطلبوا تعديلاً") : tx("Return for correction", "إعادة للتصحيح")}><RotateCcw className="size-4" /></button>
           )}
         </div>
       </div>
       {!readOnly && isImporter && stage === "file" && s.broker && <div className="mt-2"><AppointButton me={me} broker={s.broker} file={s.id} /></div>}
       {appointing && (
         <div className="mt-2 flex flex-wrap gap-2">
-          <button onClick={onBroker} className={cx(btn.primary, "px-3 py-1.5")}><Handshake className="size-4" />{stage === "sign" ? tx("Sign the appointment", "وقّع التفويض") : tx("Choose the broker", "اختر المخلّص")}</button>
+          <button onClick={onBroker} className={cx(btn.primary, "px-3 py-1.5")}><Handshake className="size-4" />{stage === "sign" ? tx("Sign the appointment", "وقّعوا التفويض") : tx("Choose the broker", "اختاروا المخلّص")}</button>
         </div>
       )}
       {askAgent && <NameAgent s={s} me={me} />}
       {!readOnly && isOpen(it) && it.type !== "MANDATE" && ((surrender && !later) || (mine && onSubmit) || forThem || passable) && (
         <div className="mt-2 flex flex-wrap gap-2">
-          {passable && <button onClick={() => passOn(me.actor, s.id, [it.key])} className={cx(btn.primary, "px-3 py-1.5")}><Send className="size-4 rtl:-scale-x-100" />{tx(`Ask ${L(me.st.orgs[it.from!]?.short ?? { en: "the supplier", ar: "المورد" })} for it`, `اطلبه من ${L(me.st.orgs[it.from!]?.short ?? { en: "", ar: "المورد" })}`)}</button>}
-          {forThem && !why && <button onClick={() => onSubmit!(it.key)} className={cx(btn.ghost, "px-2.5 py-1 text-[12.5px] text-muted")}><FileUp className="size-3.5" />{tx("Upload as received outside Sila", "ارفعه كما استلمته خارج صلة")}</button>}
-          {surrender && !later && <button onClick={() => setSigning(surrender)} className={cx(btn.primary, "px-3 py-1.5")}><ArrowRightLeft className="size-4" />{tx("Surrender the eBL", "سلّم البوليصة")}</button>}
+          {passable && <button onClick={() => passOn(me.actor, s.id, [it.key])} className={cx(btn.primary, "px-3 py-1.5")}><Send className="size-4 rtl:-scale-x-100" />{tx(`Ask ${L(me.st.orgs[it.from!]?.short ?? { en: "the supplier", ar: "المورد" })} for it`, `اطلبوه من ${L(me.st.orgs[it.from!]?.short ?? { en: "", ar: "المورد" })}`)}</button>}
+          {forThem && !why && <button onClick={() => onSubmit!(it.key)} className={cx(btn.ghost, "px-2.5 py-1 text-[12.5px] text-muted")}><FileUp className="size-3.5" />{tx("Upload as received outside Sila", "ارفعوه كما استلمتموه خارج صلة")}</button>}
+          {surrender && !later && <button onClick={() => setSigning(surrender)} className={cx(btn.primary, "px-3 py-1.5")}><ArrowRightLeft className="size-4" />{tx("Surrender the eBL", "سلّموا البوليصة")}</button>}
           {mine && onSubmit && (why
             ? <span className="text-[12.5px] text-muted">{L(why)}</span>
             : <>
@@ -332,7 +336,7 @@ function Exempt({ s, me, it }: { s: Shipment; me: Me; it: ChecklistItem }) {
         <input value={ref} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr mt-1 w-48 py-1.5")} /></label>
       <label className="text-[12.5px] font-medium">{tx("Decided on", "تاريخ القرار")}
         <input type="date" value={on} onChange={(e) => setOn(e.target.value)} className={cx(field, "mt-1 py-1.5")} /></label>
-      <button disabled={!ref.trim()} onClick={() => { recordExemption(me.actor, s.id, it.key, ref, on || undefined); setOpen(false); }} className={cx(btn.primary, "px-3 py-1.5")}>{tx("Record the exemption", "سجّل الإعفاء")}</button>
+      <button disabled={!ref.trim()} onClick={() => { recordExemption(me.actor, s.id, it.key, ref, on || undefined); setOpen(false); }} className={cx(btn.primary, "px-3 py-1.5")}>{tx("Record the exemption", "سجّلوا الإعفاء")}</button>
       <button onClick={() => setOpen(false)} className={cx(btn.ghost, "px-3 py-1.5")}>{tx("Cancel", "إلغاء")}</button>
     </div>
   );
@@ -372,17 +376,17 @@ function ReadToConfirm({ it, s, me, readOnly }: { it: ChecklistItem; s: Shipment
     return <div className="mt-1 text-[12px] font-medium text-sea-600">{tx(`Waiting for ${L(me.st.orgs[uploader ?? ""]?.short ?? { en: "", ar: "" })} to confirm the ${f}`, `بانتظار أن تؤكد ${L(me.st.orgs[uploader ?? ""]?.short ?? { en: "", ar: "" })} ${f}`)}</div>;
   return (
     <div className="mt-2 rounded-lg bg-info-soft px-3 py-2.5 text-[12.5px]">
-      <div className="flex items-start gap-2 text-info"><ScanText className="mt-px size-3.5 shrink-0" /><span>{tx(`Sila read the ${f} as "${r.read}" (${r.confidence}% sure). Is that what your document says?`, `قرأت صلة ${f} على أنه «${r.read}» (بثقة ${r.confidence}%). هل هذا ما يقوله مستندك؟`)}</span></div>
+      <div className="flex items-start gap-2 text-info"><ScanText className="mt-px size-3.5 shrink-0" /><span>{tx(`Sila read the ${f} as "${r.read}" (${r.confidence}% sure). Is that what your document says?`, `قرأت صلة ${f} على أنه «${r.read}» (بثقة ${r.confidence}%). هل هذا ما يقوله مستندكم؟`)}</span></div>
       {fixing ? (
         <div className="mt-2 flex flex-wrap items-center gap-2">
           <input value={value} onChange={(e) => setValue(e.target.value)} aria-label={tx(`The ${f} on the document`, `${f} في المستند`)} className={cx(field, "ltr w-56 py-1.5 font-mono text-[12.5px]")} />
-          <button disabled={!value.trim()} onClick={() => resolveReview(me.actor, r.id, value)} className={cx(btn.primary, "px-3 py-1.5")}>{tx("Save the correction", "احفظ التصحيح")}</button>
+          <button disabled={!value.trim()} onClick={() => resolveReview(me.actor, r.id, value)} className={cx(btn.primary, "px-3 py-1.5")}>{tx("Save the correction", "احفظوا التصحيح")}</button>
           <button onClick={() => setFixing(false)} className={cx(btn.ghost, "px-3 py-1.5")}>{tx("Cancel", "إلغاء")}</button>
         </div>
       ) : (
         <div className="mt-2 flex flex-wrap gap-2">
           <button onClick={() => resolveReview(me.actor, r.id)} className={cx(btn.primary, "px-3 py-1.5")}><Check className="size-4" />{tx(`It says ${r.read}`, `يذكر ${r.read}`)}</button>
-          <button onClick={() => { setValue(r.read); setFixing(true); }} className={cx(btn.secondary, "px-3 py-1.5")}>{tx("Correct it", "صحّحه")}</button>
+          <button onClick={() => { setValue(r.read); setFixing(true); }} className={cx(btn.secondary, "px-3 py-1.5")}>{tx("Correct it", "صحّحوه")}</button>
         </div>
       )}
     </div>
@@ -399,7 +403,7 @@ export function NameAgent({ s, me }: { s: Shipment; me: Me }) {
   const as = AGENT_NAME[s.mode === "air" ? "air" : "sea"];
   if (!open) return (
     <div className="mt-2 flex flex-wrap items-center gap-2">
-      <button onClick={() => setOpen(true)} className={cx(btn.primary, "px-3 py-1.5")}><Send className="size-4 rtl:-scale-x-100" />{tx(`Name ${as.en}`, `سمِّ ${as.ar}`)}</button>
+      <button onClick={() => setOpen(true)} className={cx(btn.primary, "px-3 py-1.5")}><Send className="size-4 rtl:-scale-x-100" />{tx(`Name ${as.en}`, `سمّوا ${as.ar}`)}</button>
       <span className="text-[12.5px] text-muted">{tx("It issues the delivery order here, from its own link.", "يصدر إذن التسليم هنا، من رابطه الخاص.")}</span>
     </div>
   );
@@ -407,7 +411,7 @@ export function NameAgent({ s, me }: { s: Shipment; me: Me }) {
     <div className="mt-2 max-w-md space-y-2 rounded-xl border border-line bg-surface-solid/70 p-3">
       <AgentPicker id={`agent-${s.id}`} mode={s.mode} value={agent} onChange={setAgent} st={me.st} title={s.mode === "air" ? tx("The airline's cargo agent at the arrival airport", "وكيل الشحن لشركة الطيران في مطار الوصول") : tx("The shipping line's agent at the port of discharge", "وكيل الخط الملاحي في ميناء التفريغ")} />
       <div className="flex gap-2">
-        <button disabled={!agent || !partyOk(agent)} onClick={() => { correctDetails(me.actor, s.id, { agent: agent! }); setOpen(false); }} className={cx(btn.primary, "px-3 py-1.5")}><Send className="size-4 rtl:-scale-x-100" />{tx("Send its link", "أرسل رابطه")}</button>
+        <button disabled={!agent || !partyOk(agent)} onClick={() => { correctDetails(me.actor, s.id, { agent: agent! }); setOpen(false); }} className={cx(btn.primary, "px-3 py-1.5")}><Send className="size-4 rtl:-scale-x-100" />{tx("Send its link", "أرسلوا رابطه")}</button>
         <button onClick={() => setOpen(false)} className={cx(btn.ghost, "px-3 py-1.5")}>{tx("Cancel", "إلغاء")}</button>
       </div>
     </div>

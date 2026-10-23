@@ -5,8 +5,8 @@ import { useEffect, useState } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { useTx } from "@/components/sila/bits";
 import { DailyBars, ShareRows } from "@/components/sila/bars";
-import { Card, CardHeader, PageHeader, Stat } from "@/components/ui";
-import { fmtDate, kwDays } from "@/lib/format";
+import { Card, CardHeader, field, More, PageHeader, Stat } from "@/components/ui";
+import { fmtDate, fmtWhen, kwDays } from "@/lib/format";
 import { stage } from "@/lib/sila/engine";
 import { useMe } from "@/lib/sila/me";
 import { useT } from "@/components/i18n-provider";
@@ -39,19 +39,71 @@ function MailCard() {
         sub={m.transport === "log" ? tx("Not sent: written to the log only.", "لا يُرسل: يُكتب في السجل فقط.")
           : account ? tx(`Sent from ${account.email}${m.replyTo ? `; replies to ${m.replyTo}` : ""}.`, `يُرسل من ${account.email}${m.replyTo ? `؛ والردود إلى ${m.replyTo}` : ""}.`)
           : m.transport === "gmail" ? tx("No Gmail account connected yet.", "لم يُربط حساب Gmail بعد.") : tx(`Sent through ${m.transport}.`, `يُرسل عبر ${m.transport}.`)}
-        action={m.gmail?.ready ? <a href="/api/admin/gmail/start" className={cx(account ? btn.secondary : btn.primary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}>{account ? tx("Connect another", "اربط حساباً آخر") : tx("Connect Gmail", "اربط Gmail")}</a> : undefined} />
+        action={m.gmail?.ready ? <a href="/api/admin/gmail/start" className={cx(account ? btn.secondary : btn.primary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}>{account ? tx("Connect another", "اربطوا حساباً آخر") : tx("Connect Gmail", "اربطوا Gmail")}</a> : undefined} />
       <div className="px-5 py-3.5 text-[12.5px] text-muted">
         {tx(`${m.counts.sent ?? 0} sent · ${waiting} waiting`, `${m.counts.sent ?? 0} أُرسلت · ${waiting} بالانتظار`)}
         {unsure > 0 && tx(` · ${unsure} not confirmed by the provider, not sent again`, ` · ${unsure} لم يؤكّد المزوّد إرسالها، ولا تُرسل مجدداً`)}
         {account && <span className="text-faint"> · {tx(`connected ${fmtDate(account.at, "en")}`, `رُبط ${fmtDate(account.at, lang)}`)}</span>}
         {m.lastError && waiting > 0 && !account && <div className="mt-1 text-bad">{m.lastError}</div>}
         {result === "connected" && account && <div role="status" className="mt-1 text-ok">{tx(`Connected: Sila now sends from ${account.email}, starting with the ${waiting} waiting.`, `تم الربط: تُرسل صلة الآن من ${account.email}، بدءاً بالرسائل المنتظرة (${waiting}).`)}</div>}
-        {result === "refused" && <div role="alert" className="mt-1 text-bad">{tx("Google's page wasn't completed, or the link was older than 15 minutes. Connect again.", "لم تكتمل صفحة Google، أو مضى على الرابط أكثر من 15 دقيقة. اربط مجدداً.")}</div>}
-        {result === "failed" && <div role="alert" className="mt-1 text-bad">{tx("Google didn't accept the connection. Connect again.", "لم تقبل Google الربط. اربط مجدداً.")}</div>}
+        {result === "refused" && <div role="alert" className="mt-1 text-bad">{tx("Google's page wasn't completed, or the link was older than 15 minutes. Connect again.", "لم تكتمل صفحة Google، أو مضى على الرابط أكثر من 15 دقيقة. اربطوا مجدداً.")}</div>}
+        {result === "failed" && <div role="alert" className="mt-1 text-bad">{tx("Google didn't accept the connection. Connect again.", "لم تقبل Google الربط. اربطوا مجدداً.")}</div>}
+        <div className="mt-2"><More show={tx("Show recent e-mails", "اعرضوا آخر الرسائل")} hide={tx("Hide recent e-mails", "أخفوا آخر الرسائل")}><RecentMail /></More></div>
       </div>
     </Card>
   );
 }
+
+type Sent = { id: number; status: string; at: string; sent: string | null; to: string | null; subject: string | null; error: string | null; held?: string; seen?: true; into?: number; together?: number; example?: true; text?: string };
+
+/** The last fifty e-mails, or those to one address: whether each went, and why not. In a sandbox, the e-mail itself. */
+function RecentMail() {
+  const tx = useTx();
+  const { lang } = useT();
+  const [to, setTo] = useState("");
+  const [list, setList] = useState<Sent[] | null>(null);
+  useEffect(() => {
+    const t = setTimeout(() => api<Sent[]>("GET", `/api/admin/mail/recent?to=${encodeURIComponent(to.trim())}`).then(setList).catch(() => setList([])), to ? 300 : 0);
+    return () => clearTimeout(t);
+  }, [to]);
+  const status = (m: Sent) => {
+    if (m.status === "sent") return m.into ? tx(`Sent in one e-mail with #${m.into}`, `أُرسلت في رسالة واحدة مع #${m.into}`) : m.together ? tx(`Sent, ${m.together} updates in one`, `أُرسلت، ${arN(m.together, ["تحديث واحد", "تحديثان", "تحديثات", "تحديثاً"])} في رسالة واحدة`) : tx("Sent", "أُرسلت");
+    if (m.status === "pending" || m.status === "sending") return tx("Waiting to go", "بانتظار الإرسال");
+    if (m.status === "held") return m.held === "sender" ? tx("Held: the sender's limit for the hour", "محجوزة: حدّ المرسل في الساعة")
+      : m.held === "same" ? tx("Held: the same e-mail to this address minutes before", "محجوزة: الرسالة نفسها إلى هذا العنوان قبل دقائق")
+      : tx("Held: this address's limit for the hour", "محجوزة: حدّ هذا العنوان في الساعة");
+    if (m.status === "skipped") return m.example ? tx("Not sent: an example address", "لم تُرسل: عنوان للأمثلة")
+      : m.seen ? tx("Not sent: read in Sila first", "لم تُرسل: قُرئت في صلة قبلها")
+      : m.into ? tx(`Not sent, with #${m.into}`, `لم تُرسل، مع #${m.into}`) : tx("Not sent: not one valid address", "لم تُرسل: ليس عنواناً واحداً صحيحاً");
+    if (m.status === "failed") return tx(`Failed: ${m.error ?? ""}`, `تعذّر الإرسال: ${m.error ?? ""}`);
+    if (m.status === "unsure") return tx("Not confirmed by the provider, not sent again", "لم يؤكّدها المزوّد، ولا تُرسل مجدداً");
+    if (m.status === "expired") return tx("Not sent: waited more than two hours", "لم تُرسل: انتظرت أكثر من ساعتين");
+    return m.status;
+  };
+  return (
+    <div className="mb-2 space-y-2">
+      <input value={to} onChange={(e) => setTo(e.target.value)} placeholder={tx("Search by address", "ابحثوا بالعنوان")} aria-label={tx("Search by address", "ابحثوا بالعنوان")} className={cx(field, "ltr max-w-sm")} />
+      {list && !list.length && <div>{tx("No e-mails.", "لا رسائل.")}</div>}
+      <ul className="divide-y divide-line">
+        {list?.map((m) => (
+          <li key={m.id} className="py-1.5">
+            <details>
+              <summary className="cursor-pointer list-none">
+                <span className="text-fg">{m.subject}</span>
+                <span className="block"><span className="ltr">{m.to}</span> · {fmtWhen(m.sent ?? m.at, lang)} · <span className={m.status === "sent" ? "text-ok" : m.status === "pending" || m.status === "sending" ? "" : "text-warn"}>{status(m)}</span></span>
+              </summary>
+              {m.text ? <pre dir="auto" className="mt-1.5 whitespace-pre-wrap break-words rounded-lg bg-surface-2 p-2.5 font-sans text-[12px] text-fg">{linked(m.text)}</pre>
+                : <div className="mt-1 text-faint">{tx(`#${m.id} · the text isn't kept once it is out`, `#${m.id} · لا يُحفظ النص بعد إرساله`)}</div>}
+            </details>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** An e-mail's text with its links to open. */
+const linked = (text: string) => text.split(/(https?:\/\/\S+)/g).map((p, i) => (/^https?:\/\//.test(p) ? <a key={i} href={p} target="_blank" rel="noreferrer" className="text-accent-text underline">{p}</a> : p));
 
 
 type ChainStatus = {
@@ -81,7 +133,7 @@ function ChainCard() {
           {c.connected && tx(` · ${done} on chain · ${recorded - done - failed} waiting`, ` · ${done} على السلسلة · ${recorded - done - failed} بالانتظار`)}</div>
         {c.connected && <div>{tx(`${c.tokens} tokens · ${c.companies} companies · ${c.keys.approved} keys approved, ${c.keys.disabled} disabled`, `${arN(c.tokens, ["رمز واحد", "رمزان", "رموز", "رمزاً"])} · ${arN(c.companies, ["شركة واحدة", "شركتان", "شركات", "شركة"])} · المفاتيح المعتمدة ${c.keys.approved}، والمعطّلة ${c.keys.disabled}`)}</div>}
         {c.relayer && <div>{tx("Relayer", "المُرحِّل")} <span className="ltr font-mono text-[11.5px]">{c.relayer.address.slice(0, 10)}…</span>{c.relayer.balance && <> · {c.relayer.balance} {c.network?.currency ?? ""}</>}</div>}
-        {failed > 0 && <div className="text-bad">{tx(`${failed} refused by the contract: see the server log`, `${failed} رفضها العقد: راجع سجل الخادم`)}</div>}
+        {failed > 0 && <div className="text-bad">{tx(`${failed} refused by the contract: see the server log`, `${failed} رفضها العقد: راجعوا سجل الخادم`)}</div>}
       </div>
     </Card>
   );

@@ -75,18 +75,18 @@ export function LiveVerifyBox({ initial = "" }: { initial?: string }) {
         </form>
         <label className="mt-4 flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 border-dashed border-line-strong bg-white/50 px-6 py-8 text-center hover:border-sea-400">
           <Upload className="size-6 text-sea-500" strokeWidth={1.5} />
-          <span className="text-[13px] font-semibold">{tx("Or choose the PDF you received", "أو اختر ملف PDF الذي استلمته")}</span>
-          <span className="text-[12px] text-muted">{tx("Your browser checks it is exactly the file that was signed. It stays on your device.", "يتحقق متصفحك من أنه الملف نفسه الذي وُقّع، ويبقى على جهازك.")}</span>
+          <span className="text-[13px] font-semibold">{tx("Or choose the PDF you received", "أو اختاروا ملف PDF الذي استلمتموه")}</span>
+          <span className="text-[12px] text-muted">{tx("Your browser checks it is exactly the file that was signed. It stays on your device.", "يتحقق متصفحكم من أنه الملف نفسه الذي وُقّع، ويبقى على جهازكم.")}</span>
           <input type="file" className="hidden" onChange={async (e) => { const f = e.target.files?.[0]; if (f) { const h = await sha256(f); setQ(h); void run(h); } }} />
         </label>
-        <p className="mt-4 text-[12px] text-faint">{tx("Use the number printed on the document, a bill of lading number, or the reference on a document set for a bank.", "استخدم الرقم المطبوع على المستند، أو رقم بوليصة الشحن، أو مرجع مجموعة المستندات المقدّمة إلى البنك.")}</p>
+        <p className="mt-4 text-[12px] text-faint">{tx("Use the number printed on the document, a bill of lading number, or the reference on a document set for a bank.", "استخدموا الرقم المطبوع على المستند، أو رقم بوليصة الشحن، أو مرجع مجموعة المستندات المقدّمة إلى البنك.")}</p>
       </div>
 
       <div className={cx("rounded-2xl border border-line bg-white p-5 shadow-card sm:p-6", phase === "idle" && "max-lg:hidden")}>
         {phase === "idle" && (
           <div className="flex h-full flex-col items-center justify-center gap-3 py-10 text-center text-muted">
             <ShieldCheck className="size-10 text-sea-400" strokeWidth={1.3} />
-            <p className="max-w-xs text-[13px]">{tx("You will see who sent the document, who signed it, when, and whether your copy has changed.", "سترى من أرسل المستند ومن وقّعه ومتى، وما إذا كانت نسختك قد تغيّرت.")}</p>
+            <p className="max-w-xs text-[13px]">{tx("You will see who sent the document, who signed it, when, and whether your copy has changed.", "سترون من أرسل المستند ومن وقّعه ومتى، وما إذا كانت نسختكم قد تغيّرت.")}</p>
           </div>
         )}
         {phase === "checking" && (
@@ -99,7 +99,7 @@ export function LiveVerifyBox({ initial = "" }: { initial?: string }) {
         {phase === "done" && failed && (
           <div className="flex h-full flex-col items-center justify-center gap-3 py-10 text-center">
             <CircleAlert className="size-10 text-warn" strokeWidth={1.4} />
-            <p className="max-w-xs text-[12.5px] text-muted">{tx("Sila can't be reached right now. Try again in a moment.", "تعذّر الوصول إلى صلة الآن. حاول بعد قليل.")}</p>
+            <p className="max-w-xs text-[12.5px] text-muted">{tx("Sila can't be reached right now. Try again in a moment.", "تعذّر الوصول إلى صلة الآن. حاولوا بعد قليل.")}</p>
           </div>
         )}
         {phase === "done" && res?.set && <LiveSet set={res.set} asked={asked} />}
@@ -134,7 +134,7 @@ export function LiveVerifyBox({ initial = "" }: { initial?: string }) {
               </div>
             )}
             {byFile && proof && <LedgerProof proof={proof} name={`sila-proof-${hit.number || "document"}.json`} />}
-            <p className="mt-4 text-[12px] text-faint">{byFile ? tx("Your file is exactly the one this company signed. This confirms who sent it, not that everything it says is correct.", "ملفك هو نفسه الذي وقّعته هذه الشركة. ويؤكد هذا من أرسله، لا صحة كل ما فيه.") : tx("A document with this number was sent through Sila by this company. To check your copy hasn't been changed, choose the PDF.", "أُرسل مستند بهذا الرقم عبر صلة من هذه الشركة. وللتأكد من أن نسختك لم تتغير اختر ملف PDF.")}</p>
+            <p className="mt-4 text-[12px] text-faint">{byFile ? tx("Your file is exactly the one this company signed. This confirms who sent it, not that everything it says is correct.", "ملفكم هو نفسه الذي وقّعته هذه الشركة. ويؤكد هذا من أرسله، لا صحة كل ما فيه.") : tx("A document with this number was sent through Sila by this company. To check your copy hasn't been changed, choose the PDF.", "أُرسل مستند بهذا الرقم عبر صلة من هذه الشركة. وللتأكد من أن نسختكم لم تتغير اختاروا ملف PDF.")}</p>
           </div>
         )}
       </div>
@@ -198,7 +198,7 @@ function LedgerProof({ proof, name }: { proof: Proven; name: string }) {
             ))}
           </ul>
           {b.batch.anchor && <p className="mt-2 text-[12px] text-muted">{tx("Transaction", "المعاملة")} <span className="ltr break-all font-mono text-[11px]">{proof.explorer ? <a className="text-accent-text hover:underline" href={`${proof.explorer.replace(/\/$/, "")}/tx/${b.batch.anchor.tx}`} target="_blank" rel="noreferrer">{short(b.batch.anchor.tx)}</a> : short(b.batch.anchor.tx)}</span></p>}
-          <button type="button" onClick={() => downloadBundle(b, name)} className={cx(btn.secondary, "mt-3 px-3 py-1.5")}><Download className="size-4" />{tx("Download the proof", "نزّل الإثبات")}</button>
+          <button type="button" onClick={() => downloadBundle(b, name)} className={cx(btn.secondary, "mt-3 px-3 py-1.5")}><Download className="size-4" />{tx("Download the proof", "نزّلوا الإثبات")}</button>
         </div>
       )}
     </details>
@@ -225,8 +225,8 @@ function LiveMade({ res }: { res: Resp }) {
         <div className="flex justify-between gap-3 px-4 py-2.5"><dt className="text-muted">{tx("Pages", "الصفحات")}</dt><dd>{made.pages}</dd></div>
       </dl>
       <p className="mt-4 text-[12px] text-faint">{p
-        ? tx("Your file is exactly the PDF Sila made for this check report, from the documents on the file.", "ملفك هو نفسه ملف PDF الذي أعدّته صلة لتقرير الفحص هذا من مستندات الملف.")
-        : tx("Your file is exactly the brief Sila made for this post and month.", "ملفك هو نفسه التقرير الذي أعدّته صلة لهذا المركز وهذا الشهر.")}</p>
+        ? tx("Your file is exactly the PDF Sila made for this check report, from the documents on the file.", "ملفكم هو نفسه ملف PDF الذي أعدّته صلة لتقرير الفحص هذا من مستندات الملف.")
+        : tx("Your file is exactly the brief Sila made for this post and month.", "ملفكم هو نفسه التقرير الذي أعدّته صلة لهذا المركز وهذا الشهر.")}</p>
     </div>
   );
 }
@@ -255,7 +255,7 @@ function LiveSet({ set, asked }: { set: NonNullable<Resp["set"]>; asked: string 
           </li>
         ))}
       </ul>
-      <p className="mt-4 text-[12px] text-faint">{tx("Each document was signed in Sila by the company that sent it. Compare the fingerprints with the pages you hold, or choose a document's PDF to check it is unchanged.", "كل مستند وقّعته في صلة الشركة التي أرسلته. قارن البصمات بالصفحات التي لديك، أو اختر ملف PDF لمستند للتأكد من أنه لم يتغير.")}</p>
+      <p className="mt-4 text-[12px] text-faint">{tx("Each document was signed in Sila by the company that sent it. Compare the fingerprints with the pages you hold, or choose a document's PDF to check it is unchanged.", "كل مستند وقّعته في صلة الشركة التي أرسلته. قارنوا البصمات بالصفحات التي لديكم، أو اختاروا ملف PDF لمستند للتأكد من أنه لم يتغير.")}</p>
     </div>
   );
 }

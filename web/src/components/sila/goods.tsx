@@ -6,7 +6,7 @@ import { originClaim } from "@/lib/sila/engine";
 import { customsValue, valueUplift, type ValuePart } from "@/lib/sila/value";
 import type { Me } from "@/lib/sila/me";
 import { confirmCodes } from "@/lib/sila/store";
-import { conformityOf, dutyEstimate, dutyGap, lineName } from "@/lib/sila/tariff";
+import { conformityOf, dutyEstimate, dutyGap, FX_CBK, lineName, ratesAsOf } from "@/lib/sila/tariff";
 import type { Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { btn, Card, CardHeader, cx, Empty } from "../ui";
@@ -43,6 +43,8 @@ function PartLine({ name, p, rule, kind }: { name: string; p: ValuePart; rule: s
 export function ValueAndDuty({ v, est, trader }: { v: ReturnType<typeof customsValue>; est: ReturnType<typeof dutyEstimate>; trader?: boolean }) {
   const { lang } = useT();
   const tx = useTx();
+  // the Central Bank of Kuwait's table, named with its date, once the server has it; approximate rates until then
+  const rates = ratesAsOf();
   return (
     <>
       <div className="flex items-baseline justify-between gap-3"><span className="font-medium text-fg">{tx("Customs value (CIF)", "القيمة الجمركية (CIF)")}</span><span className="tabular-nums text-fg">{v.rated ? fmtFils(v.kwd, lang) : "—"}</span></div>
@@ -53,7 +55,7 @@ export function ValueAndDuty({ v, est, trader }: { v: ReturnType<typeof customsV
       </ul>
       <div className="mt-2.5 flex items-baseline justify-between gap-3"><span className="font-medium text-fg">{tx("Estimated duty", "الرسوم التقديرية")}</span><span className="font-semibold tabular-nums text-fg">{fmtFils(est.kwd, lang)}</span></div>
       <p className="mt-1 leading-relaxed text-faint">{!v.rated || !est.rated ? tx("No exchange rate for one of the currencies, so no estimate.", "لا سعر صرف لإحدى العملات، فلا تقدير.")
-        : <>{!v.complete && tx("Without the freight, still to come, so the duty will be higher. ", "دون أجور الشحن التي لم تصل بعد، فستكون الرسوم أعلى. ")}{v.dutyInPrice && tx("The DDP price includes Kuwait's duty and the delivery after import: customs values the goods without them where the invoice shows them apart, and the supplier pays the duty. ", "يشمل سعر DDP الرسوم الكويتية والتوصيل بعد الاستيراد، وتقدّر الجمارك قيمة البضاعة دونهما متى فصلتهما الفاتورة، ويدفع المورد الرسوم. ")}{trader && v.insurance.state === "none" && !v.insurance.doc && tx("If the goods are insured, add the insurance certificate with its premium. ", "إن كانت البضاعة مؤمّنة، أضف شهادة التأمين مع قسطها. ")}{est.each.some((x) => x.free) && tx("With the duty-free origin as claimed. ", "مع الإعفاء الجمركي للمنشأ كما طُلب. ")}{tx("At approximate exchange rates.", "بأسعار صرف تقريبية.")}</>} {tx("MicroClear makes the final calculation.", "ويجري مايكروكلير الحساب النهائي.")}</p>
+        : <>{!v.complete && tx("Without the freight, still to come, so the duty will be higher. ", "دون أجور الشحن التي لم تصل بعد، فستكون الرسوم أعلى. ")}{v.dutyInPrice && tx("The DDP price includes Kuwait's duty and the delivery after import: customs values the goods without them where the invoice shows them apart, and the supplier pays the duty. ", "يشمل سعر DDP الرسوم الكويتية والتوصيل بعد الاستيراد، وتقدّر الجمارك قيمة البضاعة دونهما متى فصلتهما الفاتورة، ويدفع المورد الرسوم. ")}{trader && v.insurance.state === "none" && !v.insurance.doc && tx("If the goods are insured, add the insurance certificate with its premium. ", "إن كانت البضاعة مؤمّنة، أضيفوا شهادة التأمين مع قسطها. ")}{est.each.some((x) => x.free) && tx("With the duty-free origin as claimed. ", "مع الإعفاء الجمركي للمنشأ كما طُلب. ")}{rates?.source === FX_CBK ? tx(`At the Central Bank of Kuwait's rates of ${fmtDate(rates.date, "en")}.`, `بأسعار صرف بنك الكويت المركزي في ${fmtDate(rates.date, "ar")}.`) : tx("At approximate exchange rates.", "بأسعار صرف تقريبية.")}</>} {tx("The customs system makes the final calculation.", "ويجري النظام الجمركي الحساب النهائي.")}</p>
     </>
   );
 }
@@ -73,7 +75,7 @@ export function GoodsCard({ s, me }: { s: Shipment; me: Me }) {
         if (it?.held && it.state !== "needs_correction") {
           const imp = L(me.st.orgs[s.importer]?.short ?? { en: "the importer", ar: "المستورد" });
           return <Empty icon="documents" title={tx(`The invoice is with ${imp}`, `الفاتورة لدى ${imp}`)}
-            sub={tx(`Each line's code, duty and approvals show here once ${imp} sends it to you.`, `يظهر هنا رمز كل بند ورسومه وموافقاته بعد أن ترسلها ${imp} إليك.`)} />;
+            sub={tx(`Each line's code, duty and approvals show here once ${imp} sends it to you.`, `يظهر هنا رمز كل بند ورسومه وموافقاته بعد أن ترسلها ${imp} إليكم.`)} />;
         }
         const who = L(me.st.orgs[it?.owner ?? s.exporter]?.short ?? { en: "the supplier", ar: "المورد" });
         return <Empty icon="documents" title={tx("Waiting for the supplier's invoice", "بانتظار فاتورة المورد")}
@@ -119,7 +121,7 @@ export function GoodsCard({ s, me }: { s: Shipment; me: Me }) {
           ? <p className="mt-1.5 flex items-start gap-1.5 text-bad"><TriangleAlert className="mt-0.5 size-3.5 shrink-0" />{tx(`The duty-free claim isn't met (${claim!.problems.map((x) => x.en).join("; ")}): about ${fmtFils(unbacked, "en")} at the tariff's rates.`, `لم يثبت الإعفاء (${claim!.problems.map((x) => x.ar).join("؛ ")}): نحو ${fmtFils(unbacked, "ar")} بأسعار التعرفة.`)}</p>
           : <p className="mt-1.5 text-muted">{tx(`None once the certificate of origin backs the duty-free claim; about ${fmtFils(unbacked, "en")} otherwise.`, `لا رسوم بعد أن تثبت شهادة المنشأ الإعفاء؛ ونحو ${fmtFils(unbacked, "ar")} دونها.`)}</p>)}
         {s.declaration.duty && (
-          <div className="mt-2 flex items-baseline justify-between gap-3"><span className="text-muted">{tx("MicroClear's figure", "رقم مايكروكلير")}</span><span className="tabular-nums text-fg">{fmtFils(s.declaration.duty.amount, lang)}</span></div>
+          <div className="mt-2 flex items-baseline justify-between gap-3"><span className="text-muted">{tx("The customs system's figure", "رقم النظام الجمركي")}</span><span className="tabular-nums text-fg">{fmtFils(s.declaration.duty.amount, lang)}</span></div>
         )}
         {s.declaration.duty && gap !== undefined && (
           <p className="mt-1.5 flex items-start gap-1.5 text-warn"><TriangleAlert className="mt-0.5 size-3.5 shrink-0" />{tx(`${Math.round(Math.abs(gap) * 100)}% ${gap > 0 ? "above" : "below"} the estimate: worth checking the codes, the origin and the value before paying.`, `${gap > 0 ? "أعلى" : "أقل"} من التقدير بنسبة ${Math.round(Math.abs(gap) * 100)}%: يُستحسن مراجعة الرموز والمنشأ والقيمة قبل الدفع.`)}</p>
@@ -128,8 +130,8 @@ export function GoodsCard({ s, me }: { s: Shipment; me: Me }) {
           {s.codes
             ? <span className="inline-flex items-center gap-1.5 text-ok"><CircleCheck className="size-4" />{tx(`Codes confirmed by ${L(by?.name ?? { en: "the broker", ar: "المخلّص" })}, ${fmtDate(s.codes.at, "en")}`, `أكّد الرموز ${L(by?.name ?? { en: "the broker", ar: "المخلّص" })}، ${fmtDate(s.codes.at, "ar")}`)}</span>
             : broker
-              ? <button disabled={lines.some((l) => l.hs.length !== 12) || (ready && est.unknown > 0) || est.each.some((x) => x.prohibited.length > 0)} onClick={() => confirmCodes(me.actor, s.id)} className={cx(btn.secondary, "w-full")}><CircleCheck className="size-4" />{tx("Confirm the codes", "أكّد الرموز")}</button>
-              : <span className="inline-flex items-center gap-1.5 text-muted"><TriangleAlert className="size-4 text-faint" />{tx("Your broker confirms the codes before declaring.", "يؤكد مخلّصك الرموز قبل البيان.")}</span>}
+              ? <button disabled={lines.some((l) => l.hs.length !== 12) || (ready && est.unknown > 0) || est.each.some((x) => x.prohibited.length > 0)} onClick={() => confirmCodes(me.actor, s.id)} className={cx(btn.secondary, "w-full")}><CircleCheck className="size-4" />{tx("Confirm the codes", "أكّدوا الرموز")}</button>
+              : <span className="inline-flex items-center gap-1.5 text-muted"><TriangleAlert className="size-4 text-faint" />{tx("Your broker confirms the codes before declaring.", "يؤكد مخلّصكم الرموز قبل البيان.")}</span>}
         </div>
       </div>
     </Card>

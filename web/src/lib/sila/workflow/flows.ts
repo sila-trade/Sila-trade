@@ -133,14 +133,14 @@ export const ORDERS: Order[] = [
   { id: "approve-after-release", step: "S14", does: "decl:approved", after: [RELEASED], when: { payment: BANKS },
     why: "Paid through the banks, the declaration is filed from the originals the bank releases.", rule: "CCL Art. 27(1); TRADE-FLOWS S11, S14" },
   { id: "approve-after-do", step: "S14", does: "decl:approved", after: ["in:DO"], when: { mode: ["sea", "air"] },
-    why: "By sea and air MicroClear takes the declaration against the delivery order.", rule: "CCL Art. 111; KGAC import workflow; TRADE-FLOWS S13–S14" },
+    why: "By sea and air the customs system takes the declaration against the delivery order.", rule: "CCL Art. 111; KGAC import workflow; TRADE-FLOWS S13–S14" },
   { id: "prepare-after-broker", step: "S14", does: "decl:draft", after: ["broker:in"],
     why: "The declaration is the appointed broker's.", rule: "CCL Art. 108–111" },
   // (the broker may prepare its working draft as the documents come in, the sheet flagging what isn't: approved once it has them)
   { id: "approve-after-docs", step: "S14", does: "decl:approved", after: ["in:seller-docs", "in:transport"],
     why: "The declaration is made from the commercial invoice, the packing list, the certificates and the transport document.", rule: "CCL Art. 27(1), 47–49; TRADE-FLOWS S14" },
   { id: "file-after-approve", step: "S14", does: "decl:filed", after: ["decl:approved"],
-    why: "Filed in MicroClear once the licensed broker approves it.", rule: "CCL Art. 110; TRADE-FLOWS S14" },
+    why: "Filed in the customs system once the licensed broker approves it.", rule: "CCL Art. 110; TRADE-FLOWS S14" },
 ];
 
 /** Each event the orders are written in, in words (trace.ts says when Sila records it). */
@@ -174,7 +174,7 @@ export const EVENTS: Record<string, string> = {
   "told:ready": "the broker is told the file is ready to declare",
   "decl:draft": "the declaration is prepared",
   "decl:approved": "the licensed broker approves the declaration",
-  "decl:filed": "the declaration is filed in MicroClear",
+  "decl:filed": "the declaration is filed in the customs system",
   "amend:asked": "the importer asks its bank to amend the credit",
   "amend:issued": "the bank's amendment to the credit is in",
   "amend:answered": "the seller accepts or rejects the amendment",

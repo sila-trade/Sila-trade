@@ -75,9 +75,8 @@ type Spec = {
 const t = <T extends z.ZodType[]>(...items: T) => z.tuple(items as never) as unknown as z.ZodType<unknown[]>;
 const onFile = (a: never[]): Need => ({ files: [a[0] as string] });
 const spec = (args: Spec["args"], need: Spec["need"] = onFile, more: Partial<Spec> = {}): Spec => ({ args, need, ...more });
-/** The files still running (not cancelled, the declaration not approved), every one or a post's: what a change to the rules reaches. */
+/** The files still running (not cancelled, the declaration not approved): what a change to the rules reaches. */
 const running = () => ({ filesWhere: [{ where: `not cancelled and decl_state not in ${DECLARED}`, params: [] as unknown[] }] });
-const runningAt = (post: string) => ({ filesWhere: [{ where: `post = $1 and not cancelled and decl_state not in ${DECLARED}`, params: [post] as unknown[] }] });
 
 /** What a paper states beside its number (actions.ts PaperDetails): a registration's name and address, a bank's BIC and LEI, a carrier's code, the people an authority to sign names. */
 const paperDetails = z.object({ name: text(200).optional(), address: text(300).optional(), bic: text(11).optional(), lei: text(20).optional(), code: text(4).optional(), provider: z.enum(["SMDG", "NMFTA"]).optional(),
@@ -106,7 +105,7 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   registerCompany: spec(t(z.object({
     kind: z.enum(["trading", "broker"]), name: text(200), cr: text(60), city: text(80), email, licence: text(60), customsCode: text(40).optional(),
     person: z.object({ name: text(200), role: text(120), email }).strict(),
-  }).strict(), id.optional()), (a) => (a[1] ? { orgs: [a[1] as string], mandatesOf: [a[1] as string] } : {}), { system: true }),
+  }).strict(), id.optional()), (a) => (a[1] ? { orgs: [a[1] as string], mandatesOf: [a[1] as string], filesWhere: [{ where: "data->>'awaitingBroker' = $1", params: [a[1] as string] }] } : {}), { system: true }),
 
   // ---- the importer's side opens and keeps the file
   createShipment: spec(t(z.object({
@@ -185,6 +184,7 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   // the importer's record of what it did at its bank (paid, accepted, settled there): the day and its own reference
   honourCollection: spec(t(id, id, iso.optional(), text(80).optional()), onFile, { ws: ["trade"] }),
   sendOriginals: spec(t(id, text(80).optional(), text(80).optional()), onFile, { link: true }),
+  returnOriginals: spec(t(id, text(80), text(80).optional()), onFile),
   sendSetOriginals: spec(t(id, id, text(80), text(80).optional()), onFile, { link: true }),
   // (a collection's documents found missing or other than listed, advised at once: URC 522 Art. 12(a))
   receiveOriginals: spec(t(id, id, text(80).optional(), z.array(z.object({ doc: id, how: z.enum(SHORTS) }).strict()).max(60).optional()), onFile, { link: true }),
@@ -240,9 +240,8 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   askQuestion: spec(t(id, bi, docType.optional()), onFile, { ws: ["customs", "agency"] }),
   askDocuments: spec(t(id, z.array(z.object({ type: docType, text: bi }).strict()).min(1).max(30), iso.optional()), onFile, { ws: ["customs", "agency"] }),
   setDigest: spec(t(z.boolean(), z.enum(["arrivals", "daily"]).optional()), () => ({})),
-  // a change to the rules reaches the files running where it applies (actions.ts applyRules)
-  setPostConfig: spec(t(id, z.object({ notice: z.number().int().min(0).max(30).optional(), below: z.number().int().min(0).max(90).optional(), off: z.array(id).max(200).optional() }).strict()), (a) => runningAt(a[0] as string), { ws: ["customs"] }),
-  approvePostRules: spec(t(id), (a) => runningAt(a[0] as string), { ws: ["customs"] }),
+  // the post's own way of working: its notice (the documents a file needs are the law's, the same at every post)
+  setPostConfig: spec(t(id, z.object({ notice: z.number().int().min(0).max(30) }).strict()), () => ({}), { ws: ["customs"] }),
 
   // ---- agencies
   viewAgencyFile: spec(t(id), onFile, { ws: ["agency"] }),
@@ -257,6 +256,11 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   // the files that were waiting for this brokerage to register go to it with the appointment
   appointBroker: spec(t(id, z.boolean(), id.optional()), (a, actor) => ({ orgs: [a[0] as string], mandatesOf: [actor.org], papersOf: [actor.org], files: a[2] ? [a[2] as string] : [],
     filesWhere: [{ where: "importer = $1 and data->>'awaitingBroker' = $2", params: [actor.org, a[0] as string] }] }), { ws: ["trade"] }),
+  // by the brokerage's e-mail: one on Sila (its own address, or someone's working there) is appointed, one that isn't is
+  // invited with its appointment signed; the files waiting for that brokerage go to it with the appointment
+  appointBrokerByEmail: spec(t(email, z.boolean(), id.optional()), (a, actor) => ({ ...(a[2] ? { files: [a[2] as string] } : {}), mandatesOf: [actor.org], papersOf: [actor.org],
+    partyEmails: [{ email: a[0] as string, kind: "broker" as const }],
+    filesWhere: [{ where: "importer = $1 and data->>'awaitingBroker' in (select id from orgs where kind = 'broker' and lower(email) = lower($2) union select org from people where lower(email) = lower($2) and not \"left\")", params: [actor.org, a[0] as string] }] }), { ws: ["trade"] }),
   setMandateSharing: spec(t(id, z.boolean()), (a) => ({ mandates: [a[0] as string] }), { ws: ["trade"] }),
   endMandate: spec(t(id), (a) => ({ mandates: [a[0] as string] }), { ws: ["trade", "broker"] }),
   renewPaper: spec(t(docType, file.optional(), entered.optional(), paperDetails), (_a, actor) => ({ papersOf: [actor.org], verificationsOf: [actor.org], filesWhere: [{ where: "importer = $1 and decl_state = 'not_ready'", params: [actor.org] }] }), { ws: ["trade", "broker"] }),

@@ -187,6 +187,8 @@ describe("lines shown together read apart", () => {
   });
   it("a file's goods read as words in a sentence, though the tariff writes some lines in title case", () => {
     expect(goodsName(tariffLines([{ hs: "901819200004" }, { hs: "901819100001" }])!).en).toBe("Stethoscope and blood pressure monitors");
+    // ("Other of swivel seats with variable height adjustment" names its goods once the "Other of" is set aside)
+    expect(goodsName(tariffLines([{ hs: "940310100000" }, { hs: "940139000000" }])!).en).toBe("Desks and swivel seats with variable height…");
   });
   it("names the goods in Arabic as in English: the list's first item where the English is that item, a clause that excludes dropped, \"(including …)\" kept", () => {
     // ("Other dried dates other than pressed or fresh" is "Dried dates": the "other" is about the lines beside it)

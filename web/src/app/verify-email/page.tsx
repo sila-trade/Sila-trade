@@ -40,18 +40,18 @@ function Inner() {
       .catch((e) => setProblem(problemText(e, tx)));
   }, [token, change, tx]);
   if (revert) return (
-    <AuthPage title={tx("Take your account back", "استعد حسابك")}>
-      {back ? <Done title={tx(`Your account is back on ${back}`, `حسابك عاد إلى ${back}`)}><p className="mt-0.5 text-muted">{tx("Every session was signed out. Set a new password from the link Sila sent there.", "أُنهيت كل الجلسات. عيّن كلمة مرور جديدة من الرابط الذي أرسلته صلة إليه.")}</p></Done>
+    <AuthPage title={tx("Take your account back", "استعيدوا حسابكم")}>
+      {back ? <Done title={tx(`Your account is back on ${back}`, `حسابكم عاد إلى ${back}`)}><p className="mt-0.5 text-muted">{tx("Every session was signed out. Set a new password from the link Sila sent there.", "أُنهيت كل الجلسات. عيّنوا كلمة مرور جديدة من الرابط الذي أرسلته صلة إليه.")}</p></Done>
         : <>
-          <p className="text-[13.5px] text-muted">{tx("Your Sila sign-in e-mail was changed. If it wasn't you, take the account back to this address: every session ends, and you set a new password.", "تغيّر بريد الدخول إلى صلة. إن لم تكن أنت فاستعد الحساب إلى هذا العنوان: تنتهي كل الجلسات وتعيّن كلمة مرور جديدة.")}</p>
-          <button type="button" disabled={busy} onClick={takeBack} className={cx(btn.primary, "mt-4")}>{busy && <Loader2 className="size-4 animate-spin" />}{tx("Take the account back", "استعد الحساب")}</button>
+          <p className="text-[13.5px] text-muted">{tx("Your Sila sign-in e-mail was changed. If it wasn't you, take the account back to this address: every session ends, and you set a new password.", "تغيّر بريد الدخول إلى صلة. إن لم تكونوا أنتم فاستعيدوا الحساب إلى هذا العنوان: تنتهي كل الجلسات وتعيّنون كلمة مرور جديدة.")}</p>
+          <button type="button" disabled={busy} onClick={takeBack} className={cx(btn.primary, "mt-4")}>{busy && <Loader2 className="size-4 animate-spin" />}{tx("Take the account back", "استعيدوا الحساب")}</button>
           <Problem text={problem} />
         </>}
     </AuthPage>
   );
   return (
-    <AuthPage title={tx("Confirming your e-mail", "تأكيد بريدك الإلكتروني")}>
-      {moved ? <><Done title={tx(`Your e-mail is now ${moved}`, `بريدك الآن ${moved}`)}><p className="mt-0.5 text-muted">{tx("Sign in with it from now on.", "سجّل الدخول به من الآن.")}</p></Done><p className="mt-4 text-[13px]"><Link href="/account/" className="font-medium text-accent-text">{tx("Open your account", "افتح حسابك")}</Link></p></>
+    <AuthPage title={tx("Confirming your e-mail", "تأكيد بريدكم الإلكتروني")}>
+      {moved ? <><Done title={tx(`Your e-mail is now ${moved}`, `بريدكم الآن ${moved}`)}><p className="mt-0.5 text-muted">{tx("Sign in with it from now on.", "سجّلوا الدخول به من الآن.")}</p></Done><p className="mt-4 text-[13px]"><Link href="/account/" className="font-medium text-accent-text">{tx("Open your account", "افتحوا حسابكم")}</Link></p></>
         : problem ? <><Problem text={problem} /><p className="mt-4 text-[13px]"><Link href="/login/" className="font-medium text-accent-text">{tx("Sign in", "تسجيل الدخول")}</Link></p></>
         : <p className="inline-flex items-center gap-2 text-[13px] text-muted"><Loader2 className="size-4 animate-spin" />{tx("One moment…", "لحظة…")}</p>}
     </AuthPage>

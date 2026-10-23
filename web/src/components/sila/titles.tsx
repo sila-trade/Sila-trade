@@ -105,7 +105,7 @@ export function BankDesk({ me }: { me: Me }) {
                     {now && <div className="mt-0.5 text-[12.5px] font-medium text-fg">{now}</div>}
                     <BankFacts s={s} me={me} />
                   </div>
-                  <Link href={`/trade/shipment/?id=${encodeURIComponent(s.id)}`} className={cx(now ? btn.primary : btn.secondary, "px-3 py-1.5")}>{tx("Open", "افتح")}</Link>
+                  <Link href={`/trade/shipment/?id=${encodeURIComponent(s.id)}`} className={cx(now ? btn.primary : btn.secondary, "px-3 py-1.5")}>{tx("Open", "افتحوا")}</Link>
                 </li>
               ))}
             </ul>
@@ -188,8 +188,8 @@ export function TitlesDesk({ me }: { me: Me }) {
                       {me.org.kind === "bank" && bankRole(s, org) && <div className="mt-0.5 text-[12px] text-muted">{L(bankRole(s, org)!)}</div>}
                       {me.org.kind === "bank" && <BankFacts s={s} me={me} />}
                     </div>
-                    {next.length > 0 && <button onClick={() => setOpen(open === key ? null : key)} className={cx(open === key ? btn.ghost : btn.primary, "px-3 py-1.5")}>{open === key ? tx("Close", "إغلاق") : tx("Pass on", "انقلها")}</button>}
-                    {!next.length && <span className="text-[12.5px] text-muted">{e.form === "straight" ? tx("A straight bill: its consignee surrenders it", "بوليصة اسمية: يسلّمها المرسل إليه") : tx("Surrender it to the carrier's agent for delivery", "سلّمها لوكيل الناقل لاستلام البضاعة")}</span>}
+                    {next.length > 0 && <button onClick={() => setOpen(open === key ? null : key)} className={cx(open === key ? btn.ghost : btn.primary, "px-3 py-1.5")}>{open === key ? tx("Close", "إغلاق") : tx("Pass on", "انقلوها")}</button>}
+                    {!next.length && <span className="text-[12.5px] text-muted">{e.form === "straight" ? tx("A straight bill: its consignee surrenders it", "بوليصة اسمية: يسلّمها المرسل إليه") : tx("Surrender it to the carrier's agent for delivery", "سلّموها لوكيل الناقل لاستلام البضاعة")}</span>}
                   </div>
                   {open === key && <div className="mt-3"><TitlePass s={s} doc={d} me={me} /></div>}
                 </li>

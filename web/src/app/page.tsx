@@ -45,7 +45,7 @@ export default function Home() {
 
   return (
     <SitePage overlay>
-      <FilmCurtain focus={{ desk: "50% 55%", phone: "50% 50%" }} label={tx("Continue to the site", "تابع إلى الموقع")}>
+      <FilmCurtain focus={{ desk: "50% 55%", phone: "50% 50%" }} label={tx("Continue to the site", "تابعوا إلى الموقع")}>
         {/* What Sila is */}
         <section className="mx-auto max-w-[1040px] px-5 pb-12 pt-24 sm:px-8 sm:pb-16 sm:pt-32">
           <h1 className="hx-display max-w-[44rem] text-fg">{tx("Trade and customs on one platform", "التجارة والجمارك على منصة واحدة")}</h1>
@@ -53,7 +53,7 @@ export default function Home() {
             {tx("From the supplier's invoice to customs release: every document verified at its source, every party working from one file, and customs ready before the goods arrive.",
               "من فاتورة المورد إلى الإفراج الجمركي: كل مستند موثّق من مصدره، وكل الأطراف تعمل على ملف واحد، والجمارك جاهزة قبل وصول البضاعة.")}
           </p>
-          <div className="mt-8"><Link href="/contact/" className={btnLg.primary}>{tx("Talk to us", "تواصل معنا")}<ArrowRight className="size-4 rtl:-scale-x-100" /></Link></div>
+          <div className="mt-8"><Link href="/contact/" className={btnLg.primary}>{tx("Talk to us", "تواصلوا معنا")}<ArrowRight className="size-4 rtl:-scale-x-100" /></Link></div>
         </section>
 
         {/* What it does, one capability at a time */}
@@ -64,7 +64,7 @@ export default function Home() {
                 <h2 className="hx-2 text-fg">{f.title}</h2>
                 <p className="mt-3 max-w-3xl text-body text-muted">{f.line}</p>
                 <ScreenMini scene={f.scene} className="mt-7 max-w-[760px]" />
-                <ArrowLink href={f.href} className="mt-6" label={tx(`Learn more: ${f.title}`, `اعرف المزيد: ${f.title}`)}>{tx("Learn more", "اعرف المزيد")}</ArrowLink>
+                <ArrowLink href={f.href} className="mt-6" label={tx(`Learn more: ${f.title}`, `اعرفوا المزيد: ${f.title}`)}>{tx("Learn more", "اعرفوا المزيد")}</ArrowLink>
               </section>
             ))}
           </div>

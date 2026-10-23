@@ -440,9 +440,12 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
       const o = await pool.query<{ data: Org }>("select data from orgs where id = $1", [t.data?.org]);
       // a broker's client company, or an importer's broker: the kind of company it registers as, and who invited it
       const broker = o.rows[0]?.data.kind === "broker";
-      const m = await pool.query<{ by: string }>(`select ${broker ? "importer" : "broker"} as by from mandates where ${broker ? "broker" : "importer"} = $1 and data->>'state' = 'pending' order by id limit 1`, [t.data?.org]);
+      // (an appointment the importer signed as it invited the brokerage waits for its answer: "requested")
+      const m = await pool.query<{ by: string; state: string }>(`select ${broker ? "importer" : "broker"} as by, data->>'state' as state from mandates where ${broker ? "broker" : "importer"} = $1 and data->>'state' in ('pending', 'requested') order by id limit 1`, [t.data?.org]);
       const by = m.rows[0] ? (await pool.query<{ data: Org }>("select data from orgs where id = $1", [m.rows[0].by])).rows[0]?.data.short ?? null : null;
-      return { kind: broker ? "broker" : "client", email: t.email, org: o.rows[0]?.data.short ?? null, orgName: o.rows[0]?.data.name ?? null, by };
+      // a brokerage invited by its e-mail alone goes by it until it names itself here: no name to fill in
+      const named = o.rows[0] && o.rows[0].data.name.en !== o.rows[0].data.email ? o.rows[0].data : undefined;
+      return { kind: broker ? "broker" : "client", email: t.email, org: named?.short ?? null, orgName: named?.name ?? null, by, signed: m.rows[0]?.state === "requested" };
     }
     const p = await pool.query<{ data: Person }>("select data from people where id = $1", [t.person]);
     const o = p.rows[0] ? await pool.query<{ data: Org }>("select data from orgs where id = $1", [p.rows[0].data.org]) : null;

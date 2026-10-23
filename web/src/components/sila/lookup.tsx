@@ -39,7 +39,7 @@ export function Lookup({ files: visible, Row, examples }: { files: Shipment[]; R
   const docs = k ? Object.values(st.docs).filter((d) => d.number.toLowerCase() === k || d.fingerprint === k) : [];
   return (
     <>
-      <PageHeader title={tx("Look up and verify", "ابحث وتحقق")}
+      <PageHeader title={tx("Look up and verify", "ابحثوا وتحققوا")}
         sub={tx("Declaration, B/L, AWB, road note, container, plate or document number.", "رقم البيان أو البوليصة أو بوليصة الشحن الجوي أو سند النقل البري أو الحاوية أو اللوحة أو المستند.")} />
 
       <Card className="mb-6 p-5">
@@ -53,7 +53,7 @@ export function Lookup({ files: visible, Row, examples }: { files: Shipment[]; R
         </form>
         {!LIVE && (
           <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] text-muted">
-            <span>{tx("Try", "جرّب")}:</span>
+            <span>{tx("Try", "جرّبوا")}:</span>
             {examples.map((x) => <button key={x} onClick={() => { setQ(x); setRan(x); }} className="ltr font-mono text-[12px] text-accent-text hover:underline">{x}</button>)}
           </div>
         )}

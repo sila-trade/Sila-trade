@@ -12,16 +12,16 @@ export function nextStep(s: Shipment, st: State, me: string): { text: Bi; tone: 
   const k = stage(s);
   const d = s.declaration;
   if (k === "declared") return d.tempNo
-    ? { text: b(`Filed in MicroClear · ${d.tempNo}`, `قُدّم في مايكروكلير · ${d.tempNo}`), tone: "neutral" }
-    : { text: b("Approved · file it in MicroClear and record its number", "معتمد · قدّمه في مايكروكلير وسجّل رقمه"), tone: "mark" };
+    ? { text: b(`Filed in the customs system · ${d.tempNo}`, `قُدّم في النظام الجمركي · ${d.tempNo}`), tone: "neutral" }
+    : { text: b("Approved · file it in the customs system and record its number", "معتمد · قدّموه في النظام الجمركي وسجّلوا رقمه"), tone: "mark" };
   if (k === "ready") {
     // paid for through the banks: approved once the importer's bank releases the documents to it
     const bank = docsWithBank(st, s);
     const bn = bank?.bank ? st.orgs[bank.bank]?.short : undefined;
     if (d.state === "draft" && bank) return { text: b(`Approve once ${bn?.en ?? "the bank"} releases the documents`, `يُعتمد بعد أن يُفرج ${bn?.ar ?? "البنك"} عن المستندات`), tone: "neutral" };
-    if (d.state === "draft") return { text: b("Approve the declaration", "اعتمد البيان"), tone: "ok" };
-    if (d.state === "approved") return { text: b("Key into MicroClear, record the number", "أدخله في مايكروكلير وسجّل الرقم"), tone: "ok" };
-    return { text: b("Prepare the declaration", "أعدّ البيان"), tone: "ok" };
+    if (d.state === "draft") return { text: b("Approve the declaration", "اعتمدوا البيان"), tone: "ok" };
+    if (d.state === "approved") return { text: b("Key into the customs system, record the number", "أدخلوه في النظام الجمركي وسجّلوا الرقم"), tone: "ok" };
+    return { text: b("Prepare the declaration", "أعدّوا البيان"), tone: "ok" };
   }
   if (k === "problems") {
     const it = s.checklist.find((i) => i.state === "needs_correction");
@@ -31,7 +31,7 @@ export function nextStep(s: Shipment, st: State, me: string): { text: Bi; tone: 
   const now = Date.now();
   const mine = s.checklist.filter((i) => i.owner === me && isActionable(i, s, now));
   const others = s.checklist.filter((i) => i.owner !== me && isOpen(i));
-  if (mine.length && !others.length) return { text: b(`You owe: ${mine.map((i) => docOn(s, i.type, "short").en).join(", ")}`, `عليك: ${mine.map((i) => docOn(s, i.type, "short").ar).join("، ")}`), tone: "warn" };
+  if (mine.length && !others.length) return { text: b(`You owe: ${mine.map((i) => docOn(s, i.type, "short").en).join(", ")}`, `عليكم: ${mine.map((i) => docOn(s, i.type, "short").ar).join("، ")}`), tone: "warn" };
   const owners = [...new Set(others.map((i) => i.owner))];
   const first = st.orgs[owners[0]]?.short;
   const n = others.length, more = owners.length - 1;

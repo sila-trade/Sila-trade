@@ -73,7 +73,7 @@ export default function Account() {
               </div>
             </div>
             <div className="flex flex-wrap gap-2">
-              <Link href={`/${seat.ws}/papers/`} className={btn.secondary}>{tx("Open", "افتح")}</Link>
+              <Link href={`/${seat.ws}/papers/`} className={btn.secondary}>{tx("Open", "افتحوا")}</Link>
               <Link href={seat.ws === "broker" ? "/broker/team/" : "/trade/settings/"} className={btn.secondary}>{seat.ws === "broker" ? tx("Team", "الفريق") : tx("Company and team", "الشركة والفريق")}</Link>
             </div>
           </Card>
@@ -85,23 +85,23 @@ export default function Account() {
             <h2 className="text-[15px] font-semibold">{tx("Two-step sign-in", "الدخول بخطوتين")}</h2>
             {creds?.codes.length ? <Badge tone="ok">{tx("On", "مفعّل")}</Badge> : null}
           </div>
-          <p className="mt-1 text-[13px] text-muted">{tx("Signing in also asks for a code from an authenticator app on your phone.", "يطلب الدخول أيضاً رمزاً من تطبيق مصادقة على هاتفك.")}</p>
+          <p className="mt-1 text-[13px] text-muted">{tx("Signing in also asks for a code from an authenticator app on your phone.", "يطلب الدخول أيضاً رمزاً من تطبيق مصادقة على هاتفكم.")}</p>
           {!!creds?.codes.length && (
             <ul className="mt-3 divide-y divide-line rounded-xl border border-line">
               {creds.codes.map((c) => (
                 <li key={c.id} className="flex items-center gap-3 px-4 py-2.5 text-[13px]">
                   <Smartphone className="size-4 shrink-0 text-muted" />
                   <span className="min-w-0 flex-1"><span className="font-medium">{c.name || tx("Authenticator app", "تطبيق المصادقة")}</span>{c.createdAt && <span className="block text-[12px] text-muted">{tx(`Set up ${fmtDate(c.createdAt, lang)}`, `أُعدّ ${fmtDate(c.createdAt, lang)}`)}</span>}</span>
-                  <a href={step("remove", c.id)} className="rounded-lg p-1.5 text-muted hover:bg-surface-2 hover:text-bad" aria-label={tx("Turn it off", "أوقفه")}><Trash2 className="size-4" /></a>
+                  <a href={step("remove", c.id)} className="rounded-lg p-1.5 text-muted hover:bg-surface-2 hover:text-bad" aria-label={tx("Turn it off", "أوقفوه")}><Trash2 className="size-4" /></a>
                 </li>
               ))}
             </ul>
           )}
           <div className="mt-4 flex flex-wrap gap-2">
-            <a href={step("code")} className={creds?.codes.length ? btn.secondary : btn.primary}><KeyRound className="size-4" />{creds?.codes.length ? tx("Add another app", "أضف تطبيقاً آخر") : tx("Set it up", "أعدّه")}</a>
+            <a href={step("code")} className={creds?.codes.length ? btn.secondary : btn.primary}><KeyRound className="size-4" />{creds?.codes.length ? tx("Add another app", "أضيفوا تطبيقاً آخر") : tx("Set it up", "أعدّوه")}</a>
             {!!creds?.codes.length && <a href={step("recovery")} className={btn.secondary}>{creds.recovery ? tx("New recovery codes", "رموز استرداد جديدة") : tx("Recovery codes", "رموز الاسترداد")}</a>}
           </div>
-          {!!creds?.codes.length && <p className="mt-2 text-[12px] text-muted">{tx("Recovery codes sign you in if you lose your phone. Each works once.", "تُدخلك رموز الاسترداد إن فقدت هاتفك. يعمل كل منها مرة واحدة.")}</p>}
+          {!!creds?.codes.length && <p className="mt-2 text-[12px] text-muted">{tx("Recovery codes sign you in if you lose your phone. Each works once.", "تُدخلكم رموز الاسترداد إن فقدتم هاتفكم. يعمل كل منها مرة واحدة.")}</p>}
         </Card>
 
         <Card className="p-5">
@@ -110,7 +110,7 @@ export default function Account() {
             <h2 className="text-[15px] font-semibold">{tx("Passkeys", "مفاتيح المرور")}</h2>
             {!!creds?.passkeys.length && <Badge tone="ok">{creds.passkeys.length}</Badge>}
           </div>
-          <p className="mt-1 text-[13px] text-muted">{tx("Sign in and sign with your fingerprint, face or device PIN. The key stays on your device.", "سجّل الدخول ووقّع ببصمتك أو وجهك أو رمز جهازك. يبقى المفتاح على جهازك.")}</p>
+          <p className="mt-1 text-[13px] text-muted">{tx("Sign in and sign with your fingerprint, face or device PIN. The key stays on your device.", "سجّلوا الدخول ووقّعوا ببصمتكم أو وجهكم أو رمز جهازكم. يبقى المفتاح على جهازكم.")}</p>
           {!!creds?.passkeys.length && (
             <ul className="mt-3 divide-y divide-line rounded-xl border border-line">
               {creds.passkeys.map((k) => (
@@ -121,7 +121,7 @@ export default function Account() {
               ))}
             </ul>
           )}
-          <a href={step("passkey")} className={cx(btn.primary, "mt-4")}><Fingerprint className="size-4" />{tx("Add a passkey", "أضف مفتاح مرور")}</a>
+          <a href={step("passkey")} className={cx(btn.primary, "mt-4")}><Fingerprint className="size-4" />{tx("Add a passkey", "أضيفوا مفتاح مرور")}</a>
         </Card>
 
         {seat && <ApiKeysCard orgName={L(seat.orgName)} />}
@@ -130,11 +130,11 @@ export default function Account() {
           <Card className="flex flex-wrap items-center justify-between gap-3 p-5">
             <div>
               <h2 className="text-[15px] font-semibold">{tx("Daily e-mail", "البريد اليومي")}</h2>
-              <p className="mt-1 text-[13px] text-muted">{tx("Once a morning, what is new for you on Sila, with a link. Never a document.", "مرة كل صباح، الجديد لك في صلة مع رابط، ولا يحمل أي مستند.")}</p>
+              <p className="mt-1 text-[13px] text-muted">{tx("Once a morning, what is new for you on Sila, with a link. Never a document.", "مرة كل صباح، الجديد لكم في صلة مع رابط، ولا يحمل أي مستند.")}</p>
             </div>
             <label className="flex cursor-pointer items-center gap-2 text-[13.5px]">
               <input type="checkbox" checked={me.mail.daily} onChange={(e) => void api("POST", "/api/commands/setDigest", { args: [e.target.checked, "daily"], key: `daily-${Date.now()}` }).then(() => refreshMe())} className="size-4 accent-sea-500" />
-              {tx("Send it", "أرسله")}
+              {tx("Send it", "أرسلوه")}
             </label>
           </Card>
         )}
@@ -143,14 +143,14 @@ export default function Account() {
             <h2 className="text-[15px] font-semibold">{tx("Password", "كلمة المرور")}</h2>
             <p className="mt-1 text-[13px] text-muted">{tx("At least 12 characters.", "12 حرفاً على الأقل.")}</p>
           </div>
-          <a href={step("password")} className={btn.secondary}>{tx("Change it", "غيّرها")}</a>
+          <a href={step("password")} className={btn.secondary}>{tx("Change it", "غيّروها")}</a>
         </Card>
         <Card className="flex flex-wrap items-center justify-between gap-3 p-5">
           <div>
-            <h2 className="text-[15px] font-semibold">{tx("Your data", "بياناتك")}</h2>
-            <p className="mt-1 text-[13px] text-muted">{tx("What Sila holds about you, in one file: your account and how you sign in, sessions, signatures, the documents you sent, your messages and notices, what you did in Sila and the e-mails it sent you.", "ما تحتفظ به صلة عنك في ملف واحد: حسابك وطريقة دخولك وجلساتك وتوقيعاتك والمستندات التي أرسلتها ورسائلك وإشعاراتك وما قمت به في صلة والرسائل التي أرسلتها إليك.")}</p>
+            <h2 className="text-[15px] font-semibold">{tx("Your data", "بياناتكم")}</h2>
+            <p className="mt-1 text-[13px] text-muted">{tx("What Sila holds about you, in one file: your account and how you sign in, sessions, signatures, the documents you sent, your messages and notices, what you did in Sila and the e-mails it sent you.", "ما تحتفظ به صلة عنكم في ملف واحد: حسابكم وطريقة دخولكم وجلساتكم وتوقيعاتكم والمستندات التي أرسلتموها ورسائلكم وإشعاراتكم وما قمتم به في صلة والرسائل التي أرسلتها إليكم.")}</p>
           </div>
-          <a href="/api/auth/my-data" download className={btn.secondary}>{tx("Download", "نزّل")}</a>
+          <a href="/api/auth/my-data" download className={btn.secondary}>{tx("Download", "نزّلوا")}</a>
         </Card>
         <Card className="flex flex-wrap items-center justify-between gap-3 p-5">
           <div className="text-[13.5px]">{tx("Sign out of Sila on this device.", "تسجيل الخروج من صلة على هذا الجهاز.")}</div>
@@ -188,16 +188,16 @@ function ApiKeysCard({ orgName }: { orgName: string }) {
     window.history.replaceState(null, "", "/account/");
     api<ApiKey & { key: string }>("POST", "/api/auth/api-keys/issue", { token: back })
       .then((k) => { setFresh(k); void load(); })
-      .catch((e) => setProblem(e instanceof ApiError && e.code === "link_expired" ? tx("No key was made: the request ran out. Ask for it again.", "لم يُنشأ مفتاح: انتهت مهلة الطلب. اطلبه مجدداً.") : problemText(e, tx)));
+      .catch((e) => setProblem(e instanceof ApiError && e.code === "link_expired" ? tx("No key was made: the request ran out. Ask for it again.", "لم يُنشأ مفتاح: انتهت مهلة الطلب. اطلبوه مجدداً.") : problemText(e, tx)));
   }, [back, load, tx]);
-  const why = back === "cancelled" ? tx("No key was made: you didn't sign in again.", "لم يُنشأ مفتاح: لم تسجّل الدخول مجدداً.")
-    : back === "expired" ? tx("No key was made: the request ran out. Ask for it again.", "لم يُنشأ مفتاح: انتهت مهلة الطلب. اطلبه مجدداً.")
-    : back === "not_this_person" ? tx("No key was made: sign in again as yourself.", "لم يُنشأ مفتاح: سجّل الدخول مجدداً بحسابك.") : null;
+  const why = back === "cancelled" ? tx("No key was made: you didn't sign in again.", "لم يُنشأ مفتاح: لم تسجّلوا الدخول مجدداً.")
+    : back === "expired" ? tx("No key was made: the request ran out. Ask for it again.", "لم يُنشأ مفتاح: انتهت مهلة الطلب. اطلبوه مجدداً.")
+    : back === "not_this_person" ? tx("No key was made: sign in again as yourself.", "لم يُنشأ مفتاح: سجّلوا الدخول مجدداً بحسابكم.") : null;
   const ask = async () => {
     if (!form?.name.trim()) return;
     setProblem(null);
     try { const r = await api<{ reauth: string }>("POST", "/api/auth/api-keys", { name: form.name.trim(), access: form.access, days: form.days }); window.location.assign(r.reauth); }
-    catch (e) { setProblem(e instanceof ApiError && e.code === "too_many_keys" ? tx(`You have ${max} keys. Revoke one first.`, `لديك ${max} مفاتيح. ألغِ أحدها أولاً.`) : problemText(e, tx)); }
+    catch (e) { setProblem(e instanceof ApiError && e.code === "too_many_keys" ? tx(`You have ${max} keys. Revoke one first.`, `لديكم ${max} مفاتيح. ألغوا أحدها أولاً.`) : problemText(e, tx)); }
   };
   const revoke = async (k: ApiKey) => {
     setProblem(null);
@@ -214,14 +214,14 @@ function ApiKeysCard({ orgName }: { orgName: string }) {
         <KeySquare className="size-4 text-sea-600" />
         <h2 className="text-[15px] font-semibold">{tx("API keys", "مفاتيح API")}</h2>
       </div>
-      <p className="mt-1 text-[13px] text-muted">{tx(`Your own systems use Sila as you, at ${orgName}. A key never signs: acts that need your signature stay in Sila.`, `تستخدم أنظمتك صلة باسمك لدى ${orgName}. لا يوقّع المفتاح أبداً: الأعمال التي تحتاج توقيعك تبقى في صلة.`)}</p>
+      <p className="mt-1 text-[13px] text-muted">{tx(`Your own systems use Sila as you, at ${orgName}. A key never signs: acts that need your signature stay in Sila.`, `تستخدم أنظمتكم صلة باسمكم لدى ${orgName}. لا يوقّع المفتاح أبداً: الأعمال التي تحتاج توقيعكم تبقى في صلة.`)}</p>
 
       {fresh && (
         <div className="mt-3">
-          <Done title={tx("Copy your key now: Sila shows it only this once", "انسخ مفتاحك الآن: لا تعرضه صلة إلا هذه المرة")}>
+          <Done title={tx("Copy your key now: Sila shows it only this once", "انسخوا مفتاحكم الآن: لا تعرضه صلة إلا هذه المرة")}>
             <div className="mt-2 flex flex-wrap items-center gap-2">
               <code className="ltr min-w-0 flex-1 break-all rounded-lg border border-line bg-white px-3 py-2 font-mono text-[12.5px]">{fresh.key}</code>
-              <button type="button" onClick={() => void copy()} className={btn.secondary}>{copied ? <Check className="size-4" /> : <Copy className="size-4" />}{copied ? tx("Copied", "نُسخ") : tx("Copy", "انسخ")}</button>
+              <button type="button" onClick={() => void copy()} className={btn.secondary}>{copied ? <Check className="size-4" /> : <Copy className="size-4" />}{copied ? tx("Copied", "نُسخ") : tx("Copy", "انسخوا")}</button>
             </div>
             <button type="button" onClick={() => { setFresh(null); setCopied(false); }} className={cx(btn.ghost, "mt-2")}>{tx("Done", "تم")}</button>
           </Done>
@@ -246,7 +246,7 @@ function ApiKeysCard({ orgName }: { orgName: string }) {
       )}
 
       {form === null ? (
-        <button type="button" disabled={(keys?.length ?? 0) >= max} onClick={() => { setForm({ name: "", access: "read", days: 90 }); setProblem(null); }} className={cx(btn.primary, "mt-4")}><KeySquare className="size-4" />{tx("Create a key", "أنشئ مفتاحاً")}</button>
+        <button type="button" disabled={(keys?.length ?? 0) >= max} onClick={() => { setForm({ name: "", access: "read", days: 90 }); setProblem(null); }} className={cx(btn.primary, "mt-4")}><KeySquare className="size-4" />{tx("Create a key", "أنشئوا مفتاحاً")}</button>
       ) : (
         <div className="mt-4 space-y-3 rounded-xl border border-line p-4">
           <label className="block text-[13px]">
@@ -258,7 +258,7 @@ function ApiKeysCard({ orgName }: { orgName: string }) {
             {(["read", "act"] as const).map((a) => (
               <label key={a} className="mt-1.5 flex cursor-pointer items-start gap-2">
                 <input type="radio" name="access" checked={form.access === a} onChange={() => setForm({ ...form, access: a })} className="mt-0.5 accent-sea-500" />
-                <span><span className="font-medium">{accessText(a)}</span><span className="block text-[12px] text-muted">{a === "read" ? tx("Reads your files and their changes, as you see them.", "يقرأ ملفاتك وتغيّراتها كما تراها.") : tx("Also does what you can do in Sila, except what you sign.", "يفعل أيضاً ما يمكنك فعله في صلة، عدا ما توقّعه.")}</span></span>
+                <span><span className="font-medium">{accessText(a)}</span><span className="block text-[12px] text-muted">{a === "read" ? tx("Reads your files and their changes, as you see them.", "يقرأ ملفاتكم وتغيّراتها كما ترونها.") : tx("Also does what you can do in Sila, except what you sign.", "يفعل أيضاً ما يمكنكم فعله في صلة، عدا ما توقّعونه.")}</span></span>
               </label>
             ))}
           </fieldset>
@@ -269,9 +269,9 @@ function ApiKeysCard({ orgName }: { orgName: string }) {
               <option value={365}>{tx("One year", "سنة واحدة")}</option>
             </select>
           </label>
-          <p className="text-[12px] text-muted">{tx("You sign in again first. Then Sila shows the key once.", "تسجّل الدخول مجدداً أولاً، ثم تعرض صلة المفتاح مرة واحدة.")}</p>
+          <p className="text-[12px] text-muted">{tx("You sign in again first. Then Sila shows the key once.", "تسجّلون الدخول مجدداً أولاً، ثم تعرض صلة المفتاح مرة واحدة.")}</p>
           <div className="flex flex-wrap gap-2">
-            <button type="button" disabled={!form.name.trim()} onClick={() => void ask()} className={btn.primary}>{tx("Sign in again and create", "سجّل الدخول مجدداً وأنشئه")}</button>
+            <button type="button" disabled={!form.name.trim()} onClick={() => void ask()} className={btn.primary}>{tx("Sign in again and create", "سجّلوا الدخول مجدداً وأنشئوه")}</button>
             <button type="button" onClick={() => { setForm(null); setProblem(null); }} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>
           </div>
         </div>
@@ -315,21 +315,21 @@ function EmailCard({ current }: { current: string }) {
         <Mail className="size-4 text-sea-600" />
         <h2 className="text-[15px] font-semibold">{tx("E-mail", "البريد الإلكتروني")}</h2>
       </div>
-      <p className="mt-1 text-[13px] text-muted">{tx("You sign in with it, and Sila writes to you there at every company you work for.", "تسجّل الدخول به، وتراسلك صلة عليه في كل شركة تعمل لها.")}</p>
+      <p className="mt-1 text-[13px] text-muted">{tx("You sign in with it, and Sila writes to you there at every company you work for.", "تسجّلون الدخول به، وتراسلكم صلة عليه في كل شركة تعملون لها.")}</p>
       {v === null ? (
         <div className="mt-3 flex flex-wrap items-center gap-3">
           <span className="ltr text-[13.5px] font-medium">{current}</span>
-          <button type="button" onClick={() => { setV(""); setSent(null); }} className={btn.secondary}>{tx("Change it", "غيّره")}</button>
+          <button type="button" onClick={() => { setV(""); setSent(null); }} className={btn.secondary}>{tx("Change it", "غيّروه")}</button>
         </div>
       ) : (
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <input type="email" value={v} onChange={(e) => setV(e.target.value)} autoComplete="email" autoFocus aria-label={tx("New e-mail", "البريد الجديد")} className={cx(field, "ltr min-w-[240px] flex-1")} />
-          <button type="button" disabled={!ok} onClick={() => void send()} className={btn.primary}>{tx("Send the link", "أرسل الرابط")}</button>
+          <button type="button" disabled={!ok} onClick={() => void send()} className={btn.primary}>{tx("Send the link", "أرسلوا الرابط")}</button>
           <button type="button" onClick={() => { setV(null); setProblem(null); }} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>
         </div>
       )}
-      {(sent || back === "sent") && <div className="mt-3"><Done title={sent ? tx(`Open the link sent to ${sent}`, `افتح الرابط المرسل إلى ${sent}`) : tx("Open the link sent to the new address", "افتح الرابط المرسل إلى العنوان الجديد")}><p className="mt-0.5 text-muted">{tx(`Until then Sila writes to ${current}.`, `حتى ذلك الحين تراسلك صلة على ${current}.`)}</p></Done></div>}
-      {back && back !== "sent" && <div className="mt-3"><Problem text={tx("The e-mail wasn't changed: sign in again as yourself to change it.", "لم يتغيّر البريد: سجّل الدخول مجدداً بحسابك لتغييره.")} /></div>}
+      {(sent || back === "sent") && <div className="mt-3"><Done title={sent ? tx(`Open the link sent to ${sent}`, `افتحوا الرابط المرسل إلى ${sent}`) : tx("Open the link sent to the new address", "افتحوا الرابط المرسل إلى العنوان الجديد")}><p className="mt-0.5 text-muted">{tx(`Until then Sila writes to ${current}.`, `حتى ذلك الحين تراسلكم صلة على ${current}.`)}</p></Done></div>}
+      {back && back !== "sent" && <div className="mt-3"><Problem text={tx("The e-mail wasn't changed: sign in again as yourself to change it.", "لم يتغيّر البريد: سجّلوا الدخول مجدداً بحسابكم لتغييره.")} /></div>}
       {problem && <div className="mt-3"><Problem text={problem} /></div>}
     </Card>
   );

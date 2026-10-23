@@ -45,8 +45,8 @@ export type Body = {
 const body = (id: BodyId, name: Bi, role: Bi, x: Partial<Body> = {}): Body => ({ id, name, role, ...x });
 
 export const BODIES: Body[] = [
-  body("kgac", b("General Administration of Customs", "الإدارة العامة للجمارك"), b("Clears goods in and out: the declaration, duty, inspection and release, in its customs system (MicroClear). Releases restricted goods only once the agency that approves them has.", "تتولى التخليص على البضائع: البيان الجمركي والرسوم والمعاينة والإفراج في نظامها الآلي (مايكروكلير)، ولا تفرج عن البضائع المقيدة إلا بعد موافقة الجهة المختصة."),
-    { abbr: "KGAC", systems: [b("MicroClear (the automated customs system)", "النظام الجمركي الآلي (مايكروكلير)"), b("Customs eServices", "الخدمات الإلكترونية للجمارك")], site: "https://www.customs.gov.kw" }),
+  body("kgac", b("General Administration of Customs", "الإدارة العامة للجمارك"), b("Clears goods in and out: the declaration, duty, inspection and release, in its automated customs system. Releases restricted goods only once the agency that approves them has.", "تتولى التخليص على البضائع: البيان الجمركي والرسوم والمعاينة والإفراج في نظامها الجمركي الآلي، ولا تفرج عن البضائع المقيدة إلا بعد موافقة الجهة المختصة."),
+    { abbr: "KGAC", systems: [b("The automated customs system", "النظام الجمركي الآلي"), b("Customs eServices", "الخدمات الإلكترونية للجمارك")], site: "https://www.customs.gov.kw" }),
   body("moci", b("Ministry of Commerce and Industry", "وزارة التجارة والصناعة"), b("Licenses importers (the import licence and commercial registration), issues Kuwaiti certificates of origin, and polices commercial fraud and consumer protection.", "ترخّص للمستوردين (ترخيص الاستيراد والسجل التجاري)، وتصدر شهادات المنشأ الكويتية، وتراقب الغش التجاري وحماية المستهلك."),
     { abbr: "MOCI", site: "https://www.moci.gov.kw" }),
   body("moci-metals", b("Ministry of Commerce and Industry, Precious Metals Department", "وزارة التجارة والصناعة – إدارة المعادن الثمينة"), b("Inspects and hallmarks imported gold, jewellery and precious stones.", "تفحص الذهب والمجوهرات والأحجار الكريمة المستوردة وتدمغها."), { parent: "moci", kgac: [27] }),
@@ -299,6 +299,8 @@ export const INSTRUMENTS: Instrument[] = [
   inst("egov-moh-pesticides", "moh-rodent", "service", b("MOH: licence to import pesticides", "وزارة الصحة: ترخيص استيراد المبيدات"), b("MOH pesticide import licence (e-service)", "ترخيص استيراد المبيدات (خدمة إلكترونية)"),
     "https://e.gov.kw/sites/kgoenglish/Pages/Services/MOH/LicenseImportPesticides.aspx", { text: "reference", kuwaitOnly: true }),
   // ---------------------------------------------------------------- environment (EPA)
+  inst("epa-chem-release", "epa-chem", "service", b("EPA, Chemical Safety Department: the chemical import licence and the customs release of chemicals", "الهيئة العامة للبيئة – إدارة السلامة الكيميائية: ترخيص استيراد المواد الكيميائية والإفراج الجمركي عنها"), b("EPA chemical import and release", "استيراد المواد الكيميائية والإفراج عنها"),
+    "https://epa.gov.kw/IndustrialDept/ChemicalSection", { text: "reference" }),
   inst("kw-law-42-2014", "epa", "law", b("Law 42 of 2014 on Environment Protection, as amended by Law 99/2015", "القانون رقم 42 لسنة 2014 في شأن حماية البيئة وتعديلاته بالقانون 99/2015"), b("Environment Protection Law 42/2014", "قانون حماية البيئة 42/2014"),
     "https://kdipa.gov.kw/wp-content/uploads/2022/08/Law-No.-42-of-2014-regarding-Environment-protection.pdf", { note: b("English translation hosted by KDIPA; the Arabic is authentic.", "ترجمة إنجليزية تستضيفها هيئة تشجيع الاستثمار؛ والنص العربي هو المعتمد.") }),
   inst("kw-law-21-1995", "epa", "law", b("Law 21 of 1995 establishing the Environment Public Authority", "القانون رقم 21 لسنة 1995 بإنشاء الهيئة العامة للبيئة"), b("EPA Law 21/1995", "قانون الهيئة العامة للبيئة 21/1995"), "https://naserlawyer.com",

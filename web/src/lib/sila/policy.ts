@@ -215,6 +215,9 @@ export const canReplace = (st: St, s: Shipment, a: Actor, d: Pick<Doc, "id" | "s
 /** Whether the file's documents go out automatically or wait to be released: the importer's to decide, on a live file. */
 export const canSetDistribution = (st: St, a: Actor, s: Shipment) => isLive(s) && a.org === s.importer && !!person(st, a);
 /** Sending a document back for correction: the importer, or the broker once the document is released to it. */
+/** Sending a paper bill's earlier originals back for its correction: whoever holds them, once, on a live file. */
+export const canReturnOriginals = (st: St, a: Actor, s: Shipment) =>
+  isLive(s) && !!s.originalsBack && !s.originalsBack.sent && a.org === s.originalsBack.from && !!person(st, a);
 export const canReturn = (st: St, a: Actor, s: Shipment, it: ChecklistItem) =>
   isLive(s) && !!it.doc && it.owner !== a.org && (a.org === s.importer || a.org === s.broker) && !!person(st, a) && seesDoc(st, s, a.org, it.doc)
   // an eBL is corrected as the carrier's amendment, which only the one holding it asks

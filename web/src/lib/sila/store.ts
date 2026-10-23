@@ -203,6 +203,7 @@ export const sendAdvice = (a: Actor, ...args: Args<"sendAdvice">) => { command("
 export const sendSetOriginals = (a: Actor, ...args: Args<"sendSetOriginals">) => { command("sendSetOriginals", a, ...args); };
 export const receiveOriginals = (a: Actor, ...args: Args<"receiveOriginals">) => { command("receiveOriginals", a, ...args); };
 export const sendOriginals = (a: Actor, ...args: Args<"sendOriginals">) => { command("sendOriginals", a, ...args); };
+export const returnOriginals = (a: Actor, ...args: Args<"returnOriginals">) => { command("returnOriginals", a, ...args); };
 export const setCollectionTerms = (a: Actor, ...args: Args<"setCollectionTerms">) => { command("setCollectionTerms", a, ...args); };
 export const instructCollection = (a: Actor, ...args: Args<"instructCollection">) => { command("instructCollection", a, ...args); };
 export const refuseCollection = (a: Actor, ...args: Args<"refuseCollection">) => { command("refuseCollection", a, ...args); };
@@ -270,6 +271,7 @@ export const shareWithBank = (a: Actor, ...args: Args<"shareWithBank">) => { com
 export const askImporter = (a: Actor, ...args: Args<"askImporter">) => { command("askImporter", a, ...args); };
 export const closeBankSpace = (a: Actor, ...args: Args<"closeBankSpace">) => { command("closeBankSpace", a, ...args); };
 export const appointBroker = (a: Actor, ...args: Args<"appointBroker">) => command("appointBroker", a, ...args);
+export const appointBrokerByEmail = (a: Actor, ...args: Args<"appointBrokerByEmail">) => command("appointBrokerByEmail", a, ...args);
 export const acceptAppointment = (a: Actor, ...args: Args<"acceptAppointment">) => command("acceptAppointment", a, ...args);
 export const declineAppointment = (a: Actor, ...args: Args<"declineAppointment">) => command("declineAppointment", a, ...args);
 export const acceptShipment = (a: Actor, ...args: Args<"acceptShipment">) => command("acceptShipment", a, ...args);
@@ -302,7 +304,6 @@ export const answerQuestion = (a: Actor, ...args: Args<"answerQuestion">) => { c
 export const viewPack = (a: Actor, ...args: Args<"viewPack">) => { command("viewPack", a, ...args); };
 export const setDigest = (a: Actor, ...args: Args<"setDigest">) => { command("setDigest", a, ...args); };
 export const setPostConfig = (a: Actor, ...args: Args<"setPostConfig">) => { command("setPostConfig", a, ...args); };
-export const approvePostRules = (a: Actor, ...args: Args<"approvePostRules">) => { command("approvePostRules", a, ...args); };
 export const markReviewed = (a: Actor, ...args: Args<"markReviewed">) => { command("markReviewed", a, ...args); };
 export const askQuestion = (a: Actor, ...args: Args<"askQuestion">) => { command("askQuestion", a, ...args); };
 export const askDocuments = (a: Actor, ...args: Args<"askDocuments">) => { command("askDocuments", a, ...args); };

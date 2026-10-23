@@ -32,7 +32,7 @@ export function useLaw(id: string | undefined) {
 
 /** The citations in words, each instrument a link to its articles. */
 export function Cites({ cs, className }: { cs?: Cite[]; className?: string }) {
-  const { L } = useT();
+  const { L, lang } = useT();
   const [open, setOpen] = useState<string | null>(null);
   if (!cs?.length) return null;
   const laws = [...new Set(cs.map((c) => c.law))];
@@ -40,7 +40,7 @@ export function Cites({ cs, className }: { cs?: Cite[]; className?: string }) {
     <span className={cx("text-[12px] text-faint", className)}>
       {laws.map((law, i) => (
         <span key={law}>
-          {i > 0 && "; "}
+          {i > 0 && (lang === "ar" ? "؛ " : "; ")}
           <button type="button" onClick={() => setOpen(law)} className="text-start underline decoration-dotted underline-offset-2 hover:text-accent-text">
             {L(citeText(cs.filter((c) => c.law === law)))}
           </button>

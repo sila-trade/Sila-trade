@@ -54,7 +54,7 @@ function Performance() {
                 {t.mode === "prefill" ? <Badge tone="ok">{tx("On senders' forms", "في نماذج المرسلين")}</Badge> : null}
                 {t.mode === "prefill"
                   ? <button onClick={() => void set(t.type, "shadow")} className={btn.ghost}>{tx("Back to measuring only", "العودة إلى القياس فقط")}</button>
-                  : <button onClick={() => void set(t.type, "prefill")} className={btn.secondary}>{tx("Read onto forms", "اقرأ في النماذج")}</button>}
+                  : <button onClick={() => void set(t.type, "prefill")} className={btn.secondary}>{tx("Read onto forms", "اقرؤوا في النماذج")}</button>}
               </li>
             ))}
           </ul>
@@ -91,7 +91,7 @@ function Queue() {
                   </div>
                   <span className="ltr font-mono text-[12.5px]">{r.read}</span>
                   <Badge tone={r.confidence < 65 ? "bad" : "warn"}>{r.confidence}% {tx("sure", "ثقة")}</Badge>
-                  <button onClick={() => setView(r.doc)} aria-label={tx("View the document", "اعرض المستند")} title={tx("View the document", "اعرض المستند")} className={cx(btn.ghost, "px-2.5 py-1.5")}><Eye className="size-4" /></button>
+                  <button onClick={() => setView(r.doc)} aria-label={tx("View the document", "اعرضوا المستند")} title={tx("View the document", "اعرضوا المستند")} className={cx(btn.ghost, "px-2.5 py-1.5")}><Eye className="size-4" /></button>
                 </li>
               );
             })}

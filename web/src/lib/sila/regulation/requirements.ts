@@ -261,9 +261,10 @@ export const REQUIREMENTS: Requirement[] = [
     "before-import", [...epa("101"), ...cite("cites-1973")], "text", { onList: b("The species the CITES appendices list", "الأنواع المدرجة في ملاحق اتفاقية سايتس"), unmet: { what: b("Not admitted", "لا تُقبل"), cite: epa("101") } }),
   R("cites-ivory", "paaf", { hs: IVORY }, "document", b("CITES permits or certificates for ivory of the species the convention lists, from the CITES authority of the exporting country", "تصاريح أو شهادات سايتس للعاج من الأنواع المدرجة بالاتفاقية، من سلطة سايتس في البلد المصدر"), "with-documents", cite("cites-1973"), "secondary",
     { doc: "CITES", by: "exporter", onList: b("The species the CITES appendices list", "الأنواع المدرجة في ملاحق اتفاقية سايتس") }),
-  // the safety data sheet: the trade's own document for chemicals, which the importer and EPA's chemical safety desk work from
-  R("sds", "epa-chem", { kgac: [30, 32] }, "document", b("A safety data sheet for each chemical product", "صحيفة بيانات السلامة لكل منتج كيميائي"), "with-documents", [], "practice", { doc: "SDS", by: "exporter",
-    ask: { rule: "G-SDS", owner: "exporter", due: "before_shipping", goods: ["chemicals"], source: b("Restrictions configured per HS code, with the approving agency (WTO TFA notification)", "القيود محددة لكل رمز مع الجهة المعتمدة (إخطار منظمة التجارة)"),
+  // the safety data sheet: the Environment Public Authority's chemical release asks for a current one, approved, with the
+  // invoice, the bill of lading and the import licence (its own published procedure, under Law 42/2014 Arts. 22–23)
+  R("sds", "epa-chem", { kgac: [30, 32] }, "document", b("A safety data sheet for each chemical product", "صحيفة بيانات السلامة لكل منتج كيميائي"), "with-documents", cite("epa-chem-release"), "service", { doc: "SDS", by: "exporter",
+    ask: { rule: "G-SDS", owner: "exporter", due: "before_shipping", goods: ["chemicals"], source: b("The Environment Public Authority's customs release of chemicals asks for a current, approved safety data sheet, with the invoice, the bill of lading and the import licence", "يطلب الإفراج الجمركي عن المواد الكيميائية لدى الهيئة العامة للبيئة صحيفة بيانات سلامة حديثة ومعتمدة، مع الفاتورة وبوليصة الشحن وترخيص الاستيراد"),
       note: b("Safety data sheet for each product", "صحيفة بيانات السلامة لكل منتج") } }),
 
   // ---------------------------------------------------------------- telecommunications (CITRA, KGAC agency 28)

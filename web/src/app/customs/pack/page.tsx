@@ -130,9 +130,9 @@ function StandsCard({ s, me }: { s: Shipment; me: Me }) {
   // what the licensed broker signed it past: what to weigh against the declaration in MicroClear
   const past = (s.wentAhead ?? []).filter((w) => w.step === "approve").flatMap((w) => w.open);
   // where it stands, in one line
-  const title = d.release ? tx(`Released · MicroClear ${d.release.ref}`, `أُفرج عنها · مايكروكلير ${d.release.ref}`)
-    : d.tempNo ? tx(`Filed in MicroClear · ${d.tempNo}`, `قُدّم في مايكروكلير · ${d.tempNo}`)
-    : d.state === "approved" ? tx("Declaration approved, to be filed in MicroClear", "البيان معتمد، ويُقدَّم في مايكروكلير")
+  const title = d.release ? tx(`Released · ${d.release.ref}`, `أُفرج عنها · ${d.release.ref}`)
+    : d.tempNo ? tx(`Filed in the customs system · ${d.tempNo}`, `قُدّم في النظام الجمركي · ${d.tempNo}`)
+    : d.state === "approved" ? tx("Declaration approved, to be filed in the customs system", "البيان معتمد، ويُقدَّم في النظام الجمركي")
     : d.state === "draft" ? tx("Declaration prepared, waiting for the licensed broker's approval", "البيان مُعدّ، بانتظار اعتماد المخلّص المرخّص")
     : arrived ? tx("Arrived, not declared yet", "وصلت، ولم يُقدَّم البيان بعد")
     : r ? tx("Reviewed before arrival", "رُوجع قبل الوصول") : tx("Pre-arrival review", "المراجعة قبل الوصول");
@@ -149,7 +149,7 @@ function StandsCard({ s, me }: { s: Shipment; me: Me }) {
       <CardHeader title={<span className="inline-flex items-center gap-1">{title}{!declared && !arrived && <TermHelp term="preArrival" />}</span>}
         sub={r && !arrived && !declared && !d.preparedAt ? `${person(r.by)} · ${fmtDate(r.at, lang, true)}` : undefined} />
       <div className="space-y-3 px-5 py-4 text-[12.5px]">
-        {!r && !arrived && !declared && <button onClick={() => markReviewed(me.actor, s.id)} className={cx(btn.primary, "w-full sm:w-auto")}><CheckCheck className="size-4" />{tx("Mark reviewed before arrival", "علّمه مراجَعاً قبل الوصول")}</button>}
+        {!r && !arrived && !declared && <button onClick={() => markReviewed(me.actor, s.id)} className={cx(btn.primary, "w-full sm:w-auto")}><CheckCheck className="size-4" />{tx("Mark reviewed before arrival", "علّموه مراجَعاً قبل الوصول")}</button>}
         {d.state === "not_ready" && <p className="text-muted">{open
           ? tx(`${broker} prepares the declaration from the documents: ${open} still open.`, `يُعدّ ${broker} البيان من المستندات: ${open} لم تكتمل بعد.`)
           : tx(`Every document is in: ${broker} prepares the declaration.`, `اكتملت المستندات: يُعدّ ${broker} البيان.`)}</p>}
@@ -159,8 +159,8 @@ function StandsCard({ s, me }: { s: Shipment; me: Me }) {
           <ul className="mt-1.5 list-disc space-y-1 ps-5 text-muted">{past.map((x, i) => <li key={i}>{L(x.reason)}</li>)}</ul>
         </div>}
         {declared && <p className="text-muted">{d.tempNo
-          ? tx("Customs decides in MicroClear and the agencies in their own systems. What they decide can be recorded here, by choice, for the importer and its broker to see.", "تقرّر الجمارك في مايكروكلير والجهات في أنظمتها. ويمكن تسجيل ما تقرّره هنا اختيارياً، ليراه المستورد ومخلّصه.")
-          : tx(`${broker} files it in MicroClear and records its number here.`, `يقدّمه ${broker} في مايكروكلير ويسجّل رقمه هنا.`)}</p>}
+          ? tx("Customs decides in its own system and the agencies in theirs. What they decide can be recorded here, by choice, for the importer and its broker to see.", "تقرّر الجمارك في نظامها والجهات في أنظمتها. ويمكن تسجيل ما تقرّره هنا اختيارياً، ليراه المستورد ومخلّصه.")
+          : tx(`${broker} files it in the customs system and records its number here.`, `يقدّمه ${broker} في النظام الجمركي ويسجّل رقمه هنا.`)}</p>}
         <AfterFiling s={s} me={me} />
       </div>
     </Card>
@@ -217,9 +217,9 @@ function SignalsCard({ s, me, onGo }: { s: Shipment; me: Me; onGo: (t: Tab) => v
   const noted = govChecks(s).filter((c) => c.state === "warn");
   // where the evidence for each signal is
   const where = (key: string): [Tab, string] | undefined =>
-    key === "check-origin" || key === "check-export" || key.startsWith("valuation-") ? ["goods", tx("See the goods", "اعرض البضاعة")]
-      : key.startsWith("check-") ? ["checks", tx("See the check", "اعرض الفحص")]
-        : key.startsWith("approval-") ? ["documents", tx("See the documents", "اعرض المستندات")]
+    key === "check-origin" || key === "check-export" || key.startsWith("valuation-") ? ["goods", tx("See the goods", "اعرضوا البضاعة")]
+      : key.startsWith("check-") ? ["checks", tx("See the check", "اعرضوا الفحص")]
+        : key.startsWith("approval-") ? ["documents", tx("See the documents", "اعرضوا المستندات")]
           : undefined;
   return (
     <Card>

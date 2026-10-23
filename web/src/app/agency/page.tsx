@@ -21,8 +21,8 @@ function QuickLookup() {
     <form role="search" onSubmit={(e) => { e.preventDefault(); if (q.trim()) router.push(`/agency/lookup/?q=${encodeURIComponent(q.trim())}`); }} className="flex gap-2">
       <div className="relative min-w-0 flex-1">
         <Search className="pointer-events-none absolute inset-y-0 start-3 my-auto size-4 text-faint" />
-        <input value={q} onChange={(e) => setQ(e.target.value)} aria-label={tx("Look up a number", "ابحث برقم")} className={cx(field, "ps-9")}
-          placeholder={tx("Look up a file, container, bill or certificate number", "ابحث برقم ملف أو حاوية أو بوليصة أو شهادة")} />
+        <input value={q} onChange={(e) => setQ(e.target.value)} aria-label={tx("Look up a number", "ابحثوا برقم")} className={cx(field, "ps-9")}
+          placeholder={tx("Look up a file, container, bill or certificate number", "ابحثوا برقم ملف أو حاوية أو بوليصة أو شهادة")} />
       </div>
       <button disabled={!q.trim()} className={cx(btn.secondary, "shrink-0")}>{tx("Look up", "بحث")}</button>
     </form>

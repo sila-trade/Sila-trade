@@ -22,13 +22,13 @@ function Inner() {
     setPending(false);
   };
   return (
-    <AuthPage title={tx("Set a new password", "عيّن كلمة مرور جديدة")} sub={tx("At least 12 characters. Every other session is signed out.", "12 حرفاً على الأقل. تُنهى كل الجلسات الأخرى.")}>
+    <AuthPage title={tx("Set a new password", "عيّنوا كلمة مرور جديدة")} sub={tx("At least 12 characters. Every other session is signed out.", "12 حرفاً على الأقل. تُنهى كل الجلسات الأخرى.")}>
       {done ? <div className="space-y-4"><Done title={tx("Password changed", "تغيّرت كلمة المرور")} /><SignInNext href={done} /></div> : (
         <form onSubmit={submit} className="space-y-4" noValidate>
           <Problem text={problem} />
           <div><label htmlFor="password" className={label}>{tx("New password", "كلمة المرور الجديدة")}</label><PasswordField id="password" auto="new-password" /></div>
           <div><label htmlFor="again" className={label}>{tx("Again", "مرة أخرى")}</label><PasswordField id="again" auto="new-password" /></div>
-          <button type="submit" disabled={pending || !token} className={cx(btn.primary, "w-full py-2.5")}>{pending && <Loader2 className="size-4 animate-spin" />}{tx("Save the password", "احفظ كلمة المرور")}</button>
+          <button type="submit" disabled={pending || !token} className={cx(btn.primary, "w-full py-2.5")}>{pending && <Loader2 className="size-4 animate-spin" />}{tx("Save the password", "احفظوا كلمة المرور")}</button>
         </form>
       )}
     </AuthPage>

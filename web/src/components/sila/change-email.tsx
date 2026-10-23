@@ -24,7 +24,7 @@ export function ContactLine({ me }: { me: Me }) {
   if (v === null) return (
     <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
       <span className="ltr break-all">{o.email || "—"}</span>
-      {canSetContact(me.st, me.actor) && <button type="button" onClick={() => setV(o.email)} className="text-[12.5px] font-medium text-accent-text hover:underline">{tx("Change", "غيّر")}</button>}
+      {canSetContact(me.st, me.actor) && <button type="button" onClick={() => setV(o.email)} className="text-[12.5px] font-medium text-accent-text hover:underline">{tx("Change", "غيّروا")}</button>}
     </span>
   );
   const ok = isEmail(v) && v.trim().toLowerCase() !== o.email.trim().toLowerCase();
@@ -63,7 +63,7 @@ export function CustomsCodeLine({ me }: { me: Me }) {
   if (v === null) return (
     <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
       <span className="ltr break-all">{code || (may ? tx("Not given yet", "لم يُقدَّم بعد") : "—")}</span>
-      {may && <button type="button" onClick={() => setV(code)} className="text-[12.5px] font-medium text-accent-text hover:underline">{code ? tx("Change", "غيّر") : tx("Add", "أضف")}</button>}
+      {may && <button type="button" onClick={() => setV(code)} className="text-[12.5px] font-medium text-accent-text hover:underline">{code ? tx("Change", "غيّروا") : tx("Add", "أضيفوا")}</button>}
     </span>
   );
   const ok = v.trim().length >= 2 && v.trim() !== code;
@@ -92,12 +92,12 @@ export function EmailLine({ org, me, s, className }: { org: Org; me: Me; s?: Shi
   // (what waits for the proforma, the credit or the payment in advance is asked when its time comes, not again now)
   const owed = s ? s.checklist.filter((i) => i.owner === org.id && isOpen(i) && !heldBack(me.st, s, i)).map((i) => i.key) : [];
   const invite = org.kind === "broker" && me.st.mandates.some((m) => m.state === "pending" && m.broker === org.id && m.importer === me.org.id);
-  const again = s && owed.length ? { label: tx("Send the request again", "أرسل الطلب مجدداً"), go: () => requestItems(me.actor, s.id, org.id, owed) }
-    : invite ? { label: tx("Send the invitation again", "أرسل الدعوة مجدداً"), go: () => inviteBroker(me.actor, L(org.name), org.email) } : undefined;
+  const again = s && owed.length ? { label: tx("Send the request again", "أرسلوا الطلب مجدداً"), go: () => requestItems(me.actor, s.id, org.id, owed) }
+    : invite ? { label: tx("Send the invitation again", "أرسلوا الدعوة مجدداً"), go: () => inviteBroker(me.actor, L(org.name), org.email) } : undefined;
   if (v === null) return (
     <span className={cx("flex min-w-0 flex-wrap items-baseline gap-x-2 text-[12px] text-muted", className)}>
       <span className="ltr break-all">{org.email}</span>
-      {may && saved !== "changed" && <button type="button" onClick={() => setV(org.email)} className="font-medium text-accent-text hover:underline">{tx("Change e-mail", "غيّر البريد")}</button>}
+      {may && saved !== "changed" && <button type="button" onClick={() => setV(org.email)} className="font-medium text-accent-text hover:underline">{tx("Change e-mail", "غيّروا البريد")}</button>}
       {saved === "changed" && again && <button type="button" onClick={async () => { await again.go(); setSaved("sent"); }} className="font-medium text-accent-text hover:underline">{again.label}</button>}
       {saved === "sent" && <span>{tx("Sent", "أُرسل")}</span>}
     </span>

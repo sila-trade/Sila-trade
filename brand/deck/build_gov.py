@@ -237,7 +237,7 @@ slide(f"""
     f'<div><div style="font-size:20px;font-weight:600;color:{NAVY}">{h}</div><p style="font-size:17.5px;line-height:1.45;color:{BODY};margin-top:4px">{t}</p></div>' for h, t in [
         ("Fixed rules", "The same file always gets the same answer; AI only reads uploads into fields."),
         ("The article on every finding", "Customs sees the rule behind each finding and the law it cites."),
-        ("Signed by each post", "A new or changed rule applies at a post once its head signs it.")]) + '</div>')}
+        ("Kept to the law", "Sila follows the regulators' sources and updates each rule; every post applies the same rules.")]) + '</div>')}
 """, src="Kuwait&#39;s customs tariff; GCC Common Customs Law (Law 10/2003) and its rules of implementation; GCC Economic Agreement (2001); GAFTA rules of origin; WTO Customs Valuation Agreement; PAFN Resolution 6/2023; PAI&#39;s KUCAS guidelines; Law 20/2014; the rules core of the Sila platform.")
 
 VALUE_GAIN = [("What is at stake", "About KD 240m of customs revenue a year is assessed on declared values, and KD 2.6bn of imports a year enter duty free on certificates of origin."),
@@ -357,7 +357,7 @@ def plan_shots(scale=0.58):
     """PAFN's view of one file: the plan with its reason, then what the lab tests for, at one scale"""
     img = lambda name, w, h: (f'<img src="{IMG}/{name.replace(".jpg", "-ar.jpg") if AR else name}" style="display:block;width:{round(w * scale)}px;'
                               f'height:{round(h * scale)}px;border-radius:14px;border:1px solid {CARD_LINE}" alt="">')
-    why, tests = ((1436, 398), (1436, 404)) if AR else ((1436, 450), (1436, 654))
+    why, tests = ((1436, 398), (1436, 409)) if AR else ((1436, 450), (1436, 654))
     return (img("screen-agency-why.jpg", *why) + '<div style="height:20px"></div>' + img("screen-agency-tests.jpg", *tests)
             + f'<p style="font-size:17px;line-height:1.4;color:{MUTED};margin-top:14px">The food authority&#39;s view of a spice shipment under a sampling order</p>')
 
@@ -506,7 +506,7 @@ GRADE = [("Decisions stay with their owner", "Sila never grants what customs or 
          ("Each sees only what it needs", "Customs and each authority see the documents they use; every party only what its role needs."),
          ("Every access logged", "Each officer&#39;s opening of a file is logged, and the trader sees when customs opened it."),
          ("Signed and fingerprinted", "Binding acts are signed; every record is fingerprinted, chained and kept as evidence under Law 20/2014."),
-         ("Rules signed by each post", "A new rule applies at a post once its head signs it."),
+         ("The same rules at every post", "No post signs or switches a rule; a change in the law reaches every post at once."),
          ("Open standards, no lock-in", "The WCO Data Model, the Harmonized System and UN/LOCODE; each file downloads in full."),
          ("Government data held in Kuwait", "Government data will be held only in Kuwait, with a CITRA-licensed provider; today&#39;s test deployment holds no government data.")]
 
@@ -516,7 +516,7 @@ slide(f"""
 {"".join(item("", h, t, size=58, hs=24, ls=20) for h, t in GRADE)}
 </div>
 {band("", BOLD + "Built to Kuwait&#39;s own rules:</b> Law 20/2014 on electronic transactions; CITRA&#39;s cloud framework (Resolution 112), licensed or permitted providers for government data; NCSC Decision 1/2025, data classified and kept in Kuwait unless NCSC approves; NCSC Decision 2/2026, the national cybersecurity controls.", y=800)}
-""", src="The Sila platform as built: authorisation per action, the access log, signatures and the evidence ledger, post rule sign-off, the WCO dataset; Sila&#39;s AI scope; Law 20/2014; CITRA Resolution 112 (cloud computing framework); NCSC Decisions 1/2025 and 2/2026.")
+""", src="The Sila platform as built: authorisation per action, the access log, signatures and the evidence ledger, the regulation watch, the WCO dataset; Sila&#39;s AI scope; Law 20/2014; CITRA Resolution 112 (cloud computing framework); NCSC Decisions 1/2025 and 2/2026.")
 
 # ================================================================================================= how to start
 STEPS3 = [("One post", "Its imports arrive checked and ranked; the post measures release time and duty found against the months before."),

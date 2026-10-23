@@ -30,27 +30,18 @@ stage("parties", async (k) => {
   const desk = await accept(C.CUSTOMS.desk.email, /\/customs\//);
   await shot(adm, "sila-admin-organisations");
 
-  // each head signs the post's document rules (production starts with none signed); Shuwaikh's head first sets how
-  // much notice the post asks for and turns off a rule the post doesn't use
-  const sh = heads.shuwaikh;
-  if (sh) {
-    await go(sh, "/customs/post/");
-    ok(/Not signed\. All rules apply until you sign\./.test(await main(sh)), "Shuwaikh's document rules start unsigned: every rule applies");
-    await shot(sh, "customs-post-rules-unsigned");
-    const notice = sh.locator("#post-notice, input[type=number]").first();
-    if (await notice.count()) { await notice.fill("3"); const saveN = sh.getByRole("button", { name: /^Save/ }).first(); if (await saveN.count()) { await saveN.click(); await sh.waitForTimeout(1200); } }
-  }
+  // each head sets how much notice the post asks for; the document rules are the law's, the same at every post, with
+  // nothing for a head to sign or switch
   for (const [key, p] of Object.entries(heads)) {
     if (!p) continue;
     await go(p, "/customs/post/");
-    const signBtn = p.getByRole("button", { name: "Sign the rules for this post" });
-    if (!(await signBtn.count())) { ok(false, `the head of ${key} has no rules to sign: ${await seen(p)}`); continue; }
-    await signBtn.click(); await p.waitForTimeout(400);
-    await signHere(p, PW, "Sign the rules");
-    const signed = await until(p, (st) => !!st.posts?.[key]?.approved);
-    ok(!!signed.posts?.[key]?.approved && signed.posts[key].approved.rules.length > 10, `the head of ${key} signs the post's document rules (${signed.posts?.[key]?.approved?.rules.length} rules)`);
+    await p.fill("#notice", "3"); await p.waitForTimeout(300);
+    const set = await until(p, (st) => st.posts?.[key]?.notice === 3);
+    const page = await main(p);
+    ok(!!set.posts?.[key]?.noticeBy && !/Sign the rules|Not signed/.test(page) && /the same at every post/.test(page), `the head of ${key} sets the post's notice; its document rules show as the law sets them`);
   }
-  if (sh) await shot(sh, "customs-post-rules-signed");
+  const sh = heads.shuwaikh;
+  if (sh) await shot(sh, "customs-post-settings");
 
   // Shuwaikh's head adds three officers; one moves to another post the same week and is removed
   const addOfficer = async (head, who) => {

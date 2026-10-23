@@ -93,8 +93,8 @@ export function Checks({ s: file, st, me }: { s: Shipment; st?: State; me?: Me; 
           <li>
             <button onClick={() => setShowAll(!showAll)} aria-expanded={showAll} className="flex w-full items-center gap-2 px-5 py-3 text-start text-[12.5px] font-medium text-accent-text hover:bg-surface-2">
               <ChevronDown className={cx("size-4 transition", showAll && "rotate-180")} />
-              {showAll ? tx("Hide the other checks", "أخفِ الفحوصات الأخرى")
-                : issues ? tx(`Show the other ${rest}`, `اعرض الفحوصات الأخرى (${rest})`) : tx(`Show the ${rest} checks`, `اعرض الفحوصات (${rest})`)}
+              {showAll ? tx("Hide the other checks", "أخفوا الفحوصات الأخرى")
+                : issues ? tx(`Show the other ${rest}`, `اعرضوا الفحوصات الأخرى (${rest})`) : tx(`Show the ${rest} checks`, `اعرضوا الفحوصات (${rest})`)}
             </button>
           </li>
         )}
@@ -130,8 +130,8 @@ function Explain({ c, s, st, me }: { c: Check; s: Shipment; st: State; me?: Me }
       </dl>
       {me?.ws === "customs" && (
         <div className="flex flex-wrap gap-x-4 gap-y-1.5 border-t border-line px-3.5 py-2.5">
-          {askable.map((t) => <button key={t} onClick={() => askDocuments(me.actor, s.id, [{ type: t, text: c.detail }], byOf(by))} className="inline-flex items-center gap-1.5 font-medium text-accent-text hover:underline"><FileText className="size-3.5" />{tx(`Ask for a corrected ${lowerFirst(L(docOn(s, t)))}`, `اطلب ${L(docOn(s, t))} مصحّحة`)}</button>)}
-          <a href="#questions" className="inline-flex items-center gap-1.5 font-medium text-accent-text hover:underline"><MessageSquareText className="size-3.5" />{tx("Ask the broker", "اسأل المخلّص")}</a>
+          {askable.map((t) => <button key={t} onClick={() => askDocuments(me.actor, s.id, [{ type: t, text: c.detail }], byOf(by))} className="inline-flex items-center gap-1.5 font-medium text-accent-text hover:underline"><FileText className="size-3.5" />{tx(`Ask for a corrected ${lowerFirst(L(docOn(s, t)))}`, `اطلبوا ${L(docOn(s, t))} مصحّحة`)}</button>)}
+          <a href="#questions" className="inline-flex items-center gap-1.5 font-medium text-accent-text hover:underline"><MessageSquareText className="size-3.5" />{tx("Ask the broker", "اسألوا المخلّص")}</a>
           {askable.length > 0 && <AnswerBy id={`by-${c.key}`} value={by} onChange={setBy} />}
         </div>
       )}
@@ -162,7 +162,7 @@ function OtherFile({ s, other, st, me }: { s: Shipment; other: Shipment; st: Sta
   const { L, lang } = useT();
   const tx = useTx();
   const href = hrefFor(other, me);
-  if (!href) return <p className="border-b border-line bg-bad-soft/40 px-3.5 py-2.5 text-fg">{tx("Also on file", "موجودة أيضاً في الملف")} <span className="ltr font-mono font-medium">{other.id}</span> <span className="text-muted">· {tx("not sent to you", "غير مرسل إليك")}</span></p>;
+  if (!href) return <p className="border-b border-line bg-bad-soft/40 px-3.5 py-2.5 text-fg">{tx("Also on file", "موجودة أيضاً في الملف")} <span className="ltr font-mono font-medium">{other.id}</span> <span className="text-muted">· {tx("not sent to you", "غير مرسل إليكم")}</span></p>;
   const a = docOf(st, s, "INV"), o = docOf(st, other, "INV");
   // narrow columns: names and stages wrap instead of running into each other
   const stageText = (x: Shipment) => { const k = STAGE[stage(x)]; return <span className={cx("font-medium", k.tone === "bad" ? "text-bad" : k.tone === "ok" ? "text-ok" : k.tone === "warn" ? "text-warn" : k.tone === "mark" ? "text-mark" : k.tone === "info" ? "text-info" : "text-muted")}>{L(stageName(x, stage(x)))}</span>; };

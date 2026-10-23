@@ -29,7 +29,7 @@ export function AfterFiling({ s, me }: { s: Shipment; me: Me }) {
   return (
     <div className="space-y-2.5 text-[12.5px]">
       {rows.length > 0 && <dl className="divide-y divide-line rounded-xl border border-line">{rows.map(([k, v]) => <div key={k} className="flex justify-between gap-4 px-3.5 py-2"><dt className="shrink-0 text-muted">{k}</dt><dd className="min-w-0 text-end">{v}</dd></div>)}</dl>}
-      {can && !d.release && !d.disposal && <More show={tx("Record what MicroClear shows (optional)", "سجّل ما يظهر في مايكروكلير (اختياري)")} hide={tx("Hide", "إخفاء")}><RecordForm s={s} me={me} /></More>}
+      {can && !d.release && !d.disposal && <More show={tx("Record what the customs system shows (optional)", "سجّلوا ما يظهر في النظام الجمركي (اختياري)")} hide={tx("Hide", "إخفاء")}><RecordForm s={s} me={me} /></More>}
     </div>
   );
 }
@@ -65,9 +65,9 @@ function RecordForm({ s, me }: { s: Shipment; me: Me }) {
           ))}
         </fieldset>
         {result === "differs" && <div><label htmlFor="exam-note" className={label}>{tx("What differed", "ما اختلف")}</label><input id="exam-note" value={note} onChange={(e) => setNote(e.target.value)} className={cx(field, "py-2")} /></div>}
-      </> : <div><label htmlFor="rel-ref" className={label}>{kind === "release" ? tx("Release reference in MicroClear", "مرجع الإفراج في مايكروكلير") : tx("Reference in MicroClear", "المرجع في مايكروكلير")}</label><input id="rel-ref" value={ref} onChange={(e) => setRef(e.target.value)} autoComplete="off" spellCheck={false} className={cx(field, "ltr py-2 font-mono")} /></div>}
+      </> : <div><label htmlFor="rel-ref" className={label}>{kind === "release" ? tx("Release reference in the customs system", "مرجع الإفراج في النظام الجمركي") : tx("Reference in the customs system", "المرجع في النظام الجمركي")}</label><input id="rel-ref" value={ref} onChange={(e) => setRef(e.target.value)} autoComplete="off" spellCheck={false} className={cx(field, "ltr py-2 font-mono")} /></div>}
       <div><label htmlFor="after-on" className={label}>{tx("On", "بتاريخ")}</label><input id="after-on" type="date" value={on} max={kwDayOf(new Date().toISOString())} onChange={(e) => setOn(e.target.value)} className={cx(field, "ltr py-2")} /></div>
-      <button disabled={!ready} onClick={go} className={cx(btn.primary, "w-full sm:w-auto")}>{tx("Record it", "سجّله")}</button>
+      <button disabled={!ready} onClick={go} className={cx(btn.primary, "w-full sm:w-auto")}>{tx("Record it", "سجّلوه")}</button>
     </div>
   );
 }

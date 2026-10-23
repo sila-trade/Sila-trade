@@ -77,8 +77,8 @@ export function SetAtBank({ s, me, set }: { s: Shipment; me: Me; set: BankSet })
   return (
     <Card className="mb-6 print:hidden">
       <CardHeader title={tx("At the bank", "لدى البنك")}
-        sub={set.to ? undefined : s.bank ? tx(`Present it to ${bank}, ${owns(L(st.orgs[s.importer]?.short ?? { en: "", ar: "" }))} bank for this ${s.payment === "lc" ? "credit" : "collection"}.`, `قدّمها إلى ${bank}، بنك ${L(st.orgs[s.importer]?.short ?? { en: "", ar: "" })} لهذا ${s.payment === "lc" ? "الاعتماد" : "التحصيل"}.`)
-          : tx(`${L(st.orgs[s.importer]?.short ?? { en: "The buyer", ar: "المشتري" })} hasn't named its bank yet. You present the set once it has.`, `لم يسمِّ ${L(st.orgs[s.importer]?.short ?? { en: "", ar: "المشتري" })} بنكه بعد، وتقدّم المجموعة بعد أن يسمّيه.`)}
+        sub={set.to ? undefined : s.bank ? tx(`Present it to ${bank}, ${owns(L(st.orgs[s.importer]?.short ?? { en: "", ar: "" }))} bank for this ${s.payment === "lc" ? "credit" : "collection"}.`, `قدّموها إلى ${bank}، بنك ${L(st.orgs[s.importer]?.short ?? { en: "", ar: "" })} لهذا ${s.payment === "lc" ? "الاعتماد" : "التحصيل"}.`)
+          : tx(`${L(st.orgs[s.importer]?.short ?? { en: "The buyer", ar: "المشتري" })} hasn't named its bank yet. You present the set once it has.`, `لم تسمِّ ${L(st.orgs[s.importer]?.short ?? { en: "", ar: "المشتري" })} بنكها بعد، وتقدّمون المجموعة بعد أن تسمّيه.`)}
         action={present ? <PresentButton s={s} me={me} set={set} /> : undefined} />
       {set.to && (
         <ol className="divide-y divide-line">
@@ -117,7 +117,7 @@ export function SetAtBank({ s, me, set }: { s: Shipment; me: Me; set: BankSet })
             <li className="flex items-start gap-3 px-5 py-3 text-[13px]">
               <Landmark className="mt-0.5 size-4 shrink-0 text-faint" />
               <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-2 font-medium">{x.kind === "presented" && me.org.id === s.importer ? s.collection === "da" ? tx("Presented to you for acceptance", "قُدّمت إليك للقبول") : tx("Presented to you for payment", "قُدّمت إليك للسداد") : L(actName(s, x.kind, all.slice(0, i + 1)))}
+                <div className="flex flex-wrap items-center gap-2 font-medium">{x.kind === "presented" && me.org.id === s.importer ? s.collection === "da" ? tx("Presented to you for acceptance", "قُدّمت إليكم للقبول") : tx("Presented to you for payment", "قُدّمت إليكم للسداد") : L(actName(s, x.kind, all.slice(0, i + 1)))}
                   {x.kind === "discrepant" && <Badge tone="bad">{tx("Refused", "مرفوض")}</Badge>}
                   {(x.kind === "released" || x.kind === "accepted") && <Badge tone="ok">{tx("Released", "أُفرج عنها")}</Badge>}
                 </div>
@@ -167,13 +167,13 @@ export function SendOriginalsForm({ s, me, set }: { s: Shipment; me: Me; set: Ba
   const owed = shortOwed(set);
   return (
     <div id="set-originals" className="border-t border-line px-5 py-4">
-      <h3 className="text-[13.5px] font-semibold">{owed ? tx(`Send ${bank} what it lacks`, `أرسل إلى ${bank} ما ينقصه`) : tx(`Send the originals to ${bank}`, `أرسل الأصول إلى ${bank}`)}</h3>
+      <h3 className="text-[13.5px] font-semibold">{owed ? tx(`Send ${bank} what it lacks`, `أرسلوا إلى ${bank} ما ينقصه`) : tx(`Send the originals to ${bank}`, `أرسلوا الأصول إلى ${bank}`)}</h3>
       <p className="mt-0.5 text-[12.5px] text-muted">{owed ? L(shortList(me.st, s, set)) : s.payment === "lc" ? tx(`It examines the originals${by ? `; they must reach it by ${fmtDate(by, "en")}` : ""}.`, `يفحص الأصول${by ? `، ويجب أن تصله بحلول ${fmtDate(by, "ar")}` : ""}.`) : tx("It presents the originals to the importer.", "يقدّم الأصول إلى المستورد.")}</p>
       <div className="mt-3 grid max-w-lg gap-3 sm:grid-cols-2">
         <div><label className={label} htmlFor={`oc-${set.id}`}>{tx("Courier", "شركة البريد")}</label><input id={`oc-${set.id}`} value={courier} maxLength={80} onChange={(e) => setCourier(e.target.value)} className={field} /></div>
         <div><label className={label} htmlFor={`ot-${set.id}`}>{tx("Tracking number", "رقم التتبع")}</label><input id={`ot-${set.id}`} value={ref} maxLength={80} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr")} /></div>
       </div>
-      <button disabled={!courier.trim()} onClick={() => sendSetOriginals(me.actor, s.id, set.id, courier.trim(), ref.trim())} className={cx(btn.primary, "mt-3")}>{tx("Record sending them", "سجّل الإرسال")}</button>
+      <button disabled={!courier.trim()} onClick={() => sendSetOriginals(me.actor, s.id, set.id, courier.trim(), ref.trim())} className={cx(btn.primary, "mt-3")}>{tx("Record sending them", "سجّلوا الإرسال")}</button>
     </div>
   );
 }
@@ -204,7 +204,7 @@ function ReceiveOriginalsForm({ s, me, set }: { s: Shipment; me: Me; set: BankSe
               </select>
             </li>) : null; })}
         </ul>
-        <p className="mt-1.5 text-[12px] text-muted">{tx("The seller hears it at once; you present the documents as you received them.", "تُبلَّغ البائع فوراً، وتقدّمون المستندات كما وصلتكم.")}</p>
+        <p className="mt-1.5 text-[12px] text-muted">{tx("The seller hears it at once; you present the documents as you received them.", "يُبلَّغ البائع فوراً، وتقدّمون المستندات كما وصلتكم.")}</p>
       </details>}
       <div className="mt-3 max-w-sm"><label className={label} htmlFor={`or-${set.id}`}>{tx("Your reference (optional)", "مرجعكم (اختياري)")}</label><input id={`or-${set.id}`} value={ref} maxLength={80} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr")} /></div>
       <button onClick={() => receiveOriginals(me.actor, s.id, set.id, ref.trim(), short)} className={cx(btn.primary, "mt-3")}>{short.length ? tx("Record them received and advise the seller", "سجّلوا الاستلام وأبلغوا البائع") : tx("Record them received", "سجّلوا الاستلام")}</button>
@@ -246,7 +246,7 @@ function AdviceSent({ s, me, set, inline }: { s: Shipment; me: Me; set: BankSet;
   const da = s.payment === "cad" && s.collection === "da";
   const asks = <>{da ? tx(`Draft for ${adviceTotal(adv)}`, `كمبيالة بمبلغ ${adviceTotal(adv)}`) : adviceTotal(adv)}{adv.payBy ? tx(`, by ${fmtDate(adv.payBy, "en")}`, `، بحلول ${fmtDate(adv.payBy, "ar")}`) : ""}</>;
   const open = adv.doc && me.st.docs[adv.doc] ? <>
-    <button onClick={() => setView(true)} className={cx(btn.secondary, "shrink-0 px-3 py-1.5 text-[12.5px]")}>{tx("Open the request", "افتح الطلب")}</button>
+    <button onClick={() => setView(true)} className={cx(btn.secondary, "shrink-0 px-3 py-1.5 text-[12.5px]")}>{tx("Open the request", "افتحوا الطلب")}</button>
     <DocModal docId={view ? adv.doc : null} st={me.st} me={me} onClose={() => setView(false)} />
   </> : null;
   // with the presentation it went with: what it asks, and the document itself
@@ -314,30 +314,30 @@ function PresentationAnswer({ s, me, set }: { s: Shipment; me: Me; set: BankSet 
   const adv = set.advice, matures = maturityOf(set);
   const said = ask === "maturity" ? set.atMaturity : set.drawee;
   const refusable = ask !== "settle" && !said;
-  const refuse = ask === "maturity" ? tx("Tell the bank you won't pay", "أبلغ البنك أنك لن تسدّد") : ask === "accept" ? tx("Refuse to accept", "ارفض القبول") : tx("Refuse the documents", "ارفض المستندات");
-  const mark = ask === "accept" ? tx("Mark it accepted", "علّمها مقبولة") : ask === "settle" ? tx("Mark it settled", "علّمه مسوّى") : tx("Mark it paid", "علّمه مسدّداً");
+  const refuse = ask === "maturity" ? tx("Tell the bank you won't pay", "أبلغوا البنك أنكم لن تسدّدوا") : ask === "accept" ? tx("Refuse to accept", "ارفضوا القبول") : tx("Refuse the documents", "ارفضوا المستندات");
+  const mark = ask === "accept" ? tx("Mark it accepted", "علّموها مقبولة") : ask === "settle" ? tx("Mark it settled", "علّموه مسوّى") : tx("Mark it paid", "علّموه مسدّداً");
   const refuseBox = mode === "refuse" && <div className="mt-3"><label className={label} htmlFor={`why-${set.id}`}>{tx(`Why (${bank} and ${seller} read this)`, `السبب (يقرؤه ${bank} و${seller})`)}</label><textarea id={`why-${set.id}`} rows={3} value={why} onChange={(e) => setWhy(e.target.value)} className={field} /></div>;
   const refuseButtons = <>
-    <button disabled={!why.trim()} onClick={() => { refuseCollection(me.actor, s.id, set.id, why.trim()); setMode(""); setWhy(""); }} className={btn.danger}>{tx(`Send to ${bank}`, `أرسل إلى ${bank}`)}</button>
+    <button disabled={!why.trim()} onClick={() => { refuseCollection(me.actor, s.id, set.id, why.trim()); setMode(""); setWhy(""); }} className={btn.danger}>{tx(`Send to ${bank}`, `أرسلوا إلى ${bank}`)}</button>
     <button onClick={() => { setMode(""); setWhy(""); }} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>
   </>;
   // no advice yet: nothing to pay against (the accepted draft at maturity is paid on the advice given with it)
   if (!adv && ask !== "maturity") return (
     <div className="border-t border-line px-5 py-4">
       <h3 className="text-[13.5px] font-semibold">{tx(`Waiting for ${owns(bank)} ${requestName(s).en}`, `بانتظار ${requestName(s).ar} من ${bank}`)}</h3>
-      <p className="mt-1 text-[12.5px] text-muted">{tx(`${bank} sends you its ${requestName(s).en} here: what it asks, and by when.`, `يرسل إليك ${bank} ${requestName(s).ar} هنا: ما يطلبه وموعده.`)}</p>
+      <p className="mt-1 text-[12.5px] text-muted">{tx(`${bank} sends you its ${requestName(s).en} here: what it asks, and by when.`, `يرسل إليكم ${bank} ${requestName(s).ar} هنا: ما يطلبه وموعده.`)}</p>
       {refuseBox}
       {refusable && <div className="mt-3 flex flex-wrap gap-2">{mode === "refuse" ? refuseButtons : <button onClick={() => setMode("refuse")} className={btn.secondary}>{refuse}</button>}</div>}
     </div>
   );
-  const what = ask === "maturity" ? tx(`Pay the accepted draft${adv ? ` for ${adviceTotal(adv)}` : ""}${matures ? ` by ${fmtDate(matures, "en")}` : ""} through ${bank}, then mark it paid.`, `سدّد الكمبيالة المقبولة${adv ? ` بمبلغ ${adviceTotal(adv)}` : ""}${matures ? ` بحلول ${fmtDate(matures, "ar")}` : ""} عبر ${bank}، ثم علّمها مسدّدة.`)
-    : ask === "accept" ? tx(`Sign your acceptance on the draft at ${bank}${adv!.payBy ? ` by ${fmtDate(adv!.payBy, "en")}` : ""}, then mark it accepted. The bank releases the documents to you against it.`, `وقّع قبولك على الكمبيالة لدى ${bank}${adv!.payBy ? ` بحلول ${fmtDate(adv!.payBy, "ar")}` : ""}، ثم علّمها مقبولة. ويفرج البنك عن المستندات إليك مقابلها.`)
-    : tx(`Pay ${adviceTotal(adv!)}${adv!.payBy ? ` by ${fmtDate(adv!.payBy, "en")}` : ""} through ${bank}, at the branch or in its online banking, as its request says. Then mark it ${ask === "settle" ? "settled" : "paid"}: the bank releases the documents to you once it has the funds.`, `سدّد ${adviceTotal(adv!)}${adv!.payBy ? ` بحلول ${fmtDate(adv!.payBy, "ar")}` : ""} عبر ${bank}، في الفرع أو عبر خدماته المصرفية الإلكترونية، كما يذكر طلبه. ثم علّمه ${ask === "settle" ? "مسوّى" : "مسدّداً"}: ويفرج البنك عن المستندات إليك بعد وصول المبلغ إليه.`);
+  const what = ask === "maturity" ? tx(`Pay the accepted draft${adv ? ` for ${adviceTotal(adv)}` : ""}${matures ? ` by ${fmtDate(matures, "en")}` : ""} through ${bank}, then mark it paid.`, `سدّدوا الكمبيالة المقبولة${adv ? ` بمبلغ ${adviceTotal(adv)}` : ""}${matures ? ` بحلول ${fmtDate(matures, "ar")}` : ""} عبر ${bank}، ثم علّموها مسدّدة.`)
+    : ask === "accept" ? tx(`Sign your acceptance on the draft at ${bank}${adv!.payBy ? ` by ${fmtDate(adv!.payBy, "en")}` : ""}, then mark it accepted. The bank releases the documents to you against it.`, `وقّعوا قبولكم على الكمبيالة لدى ${bank}${adv!.payBy ? ` بحلول ${fmtDate(adv!.payBy, "ar")}` : ""}، ثم علّموها مقبولة. ويفرج البنك عن المستندات إليكم مقابلها.`)
+    : tx(`Pay ${adviceTotal(adv!)}${adv!.payBy ? ` by ${fmtDate(adv!.payBy, "en")}` : ""} through ${bank}, at the branch or in its online banking, as its request says. Then mark it ${ask === "settle" ? "settled" : "paid"}: the bank releases the documents to you once it has the funds.`, `سدّدوا ${adviceTotal(adv!)}${adv!.payBy ? ` بحلول ${fmtDate(adv!.payBy, "ar")}` : ""} عبر ${bank}، في الفرع أو عبر خدماته المصرفية الإلكترونية، كما يذكر طلبه. ثم علّموه ${ask === "settle" ? "مسوّى" : "مسدّداً"}: ويفرج البنك عن المستندات إليكم بعد وصول المبلغ إليه.`);
   const min = asked ? kwDay(asked.at) : undefined;
   return (
     <div className="border-t border-line px-5 py-4">
       <p className="text-[13px]">{what}</p>
-      {said && !said.pay && <p className="mt-2 text-[12.5px] text-muted">{tx(`You refused on ${fmtDate(said.at, "en")}. While ${bank} holds the documents you can still ${ask === "accept" ? "accept the draft" : "pay"}.`, `رفضت في ${fmtDate(said.at, "ar")}. وما دام ${bank} يحتفظ بالمستندات يمكنك ${ask === "accept" ? "قبول الكمبيالة" : "السداد"}.`)}</p>}
+      {said && !said.pay && <p className="mt-2 text-[12.5px] text-muted">{tx(`You refused on ${fmtDate(said.at, "en")}. While ${bank} holds the documents you can still ${ask === "accept" ? "accept the draft" : "pay"}.`, `رفضتم في ${fmtDate(said.at, "ar")}. وما دام ${bank} يحتفظ بالمستندات يمكنكم ${ask === "accept" ? "قبول الكمبيالة" : "السداد"}.`)}</p>}
       {mode === "done" && <div className="mt-3 max-w-xs"><label className={label} htmlFor={`on-${set.id}`}>{ask === "accept" ? tx("Signed on", "تاريخ التوقيع") : tx("Paid on", "تاريخ السداد")}</label><input id={`on-${set.id}`} type="date" value={on} min={min} max={today} onChange={(e) => setOn(e.target.value)} className={cx(field, "ltr")} /></div>}
       {refuseBox}
       <div className="mt-3 flex flex-wrap gap-2">
@@ -407,17 +407,17 @@ function InstructBank({ s, me, set }: { s: Shipment; me: Me; set: BankSet }) {
   const what = upperFirst(L(instructionWhat(st, s, set, { kind, at: "", by: "", ...terms })));
   return (
     <div className="border-t border-line px-5 py-4">
-      <h3 className="text-[13.5px] font-semibold">{tx(`Instruct ${bank}`, `أعطِ ${bank} تعليماتك`)}</h3>
-      <p className="mt-0.5 text-[12.5px] text-muted">{tx("As your own bank would on your behalf. The bank acts on it and records what it does.", "كما يفعل بنكك نيابة عنك. يتصرف البنك وفقها ويسجّل ما يفعله.")}</p>
+      <h3 className="text-[13.5px] font-semibold">{tx(`Instruct ${bank}`, `أعطوا ${bank} تعليماتكم`)}</h3>
+      <p className="mt-0.5 text-[12.5px] text-muted">{tx("As your own bank would on your behalf. The bank acts on it and records what it does.", "كما يفعل بنككم نيابة عنكم. يتصرف البنك وفقها ويسجّل ما يفعله.")}</p>
       <SignDrawer open={signing} onClose={() => setSigning(false)} tone="company" signer={signer(me)} act={{ name: "instructCollection", subject: s.id }}
-        title={tx(`Your instruction to ${bank} on set ${set.id}`, `تعليماتك إلى ${bank} على المجموعة ${set.id}`)}
+        title={tx(`Your instruction to ${bank} on set ${set.id}`, `تعليماتكم إلى ${bank} على المجموعة ${set.id}`)}
         fields={[
           { label: tx("Set", "المجموعة"), value: set.id, mono: true },
           { label: tx("Bank", "البنك"), value: bank },
           { label: tx("Instruction", "التعليمات"), value: what },
           ...(note.trim() ? [{ label: tx("Note", "ملاحظة"), value: note.trim() }] : []),
         ]}
-        confirmLabel={tx("Sign and send", "وقّع وأرسل")}
+        confirmLabel={tx("Sign and send", "وقّعوا وأرسلوا")}
         onSigned={() => { instructCollection(me.actor, s.id, set.id, kind, note, terms); setSigning(false); }} />
       <div className="mt-3 flex flex-wrap gap-2">
         {kinds.map((k) => <button key={k} onClick={() => setKind(k)} aria-pressed={kind === k} className={cx(kind === k ? btn.primary : btn.secondary, "px-3 py-1.5")}>{label_[k]}</button>)}
@@ -436,7 +436,7 @@ function InstructBank({ s, me, set }: { s: Shipment; me: Me; set: BankSet }) {
       )}
       <div className="mt-3 max-w-lg"><label htmlFor="ins-note" className={label}>{tx("Note to the bank (optional)", "ملاحظة للبنك (اختياري)")}</label><input id="ins-note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={1000} className={field} /></div>
       <p className="mt-3 text-[13px]">{what}.</p>
-      <button disabled={!ok} onClick={() => setSigning(true)} className={cx(btn.primary, "mt-3")}>{tx("Send the instruction", "أرسل التعليمات")}</button>
+      <button disabled={!ok} onClick={() => setSigning(true)} className={cx(btn.primary, "mt-3")}>{tx("Send the instruction", "أرسلوا التعليمات")}</button>
     </div>
   );
 }
@@ -464,7 +464,7 @@ export function CollectionTerms({ s, me }: { s: Shipment; me: Me }) {
   const opt = (on: boolean, pick: () => void, text: string) => <button type="button" onClick={pick} aria-pressed={on} className={cx(on ? btn.primary : btn.secondary, "px-3 py-1.5")}>{text}</button>;
   return (
     <Card id="collection" className="mt-6">
-      <CardHeader title={tx("Collection instruction", "تعليمات التحصيل")} sub={can ? tx(`Your documents go to ${bank} with it.`, `تُرسل مستنداتك إلى ${bank} معها.`) : tx(`Given ${fmtDate(k!.at, "en")}; it went with your documents.`, `أُعطيت في ${fmtDate(k!.at, "ar")}، وأُرسلت مع مستنداتك.`)} />
+      <CardHeader title={tx("Collection instruction", "تعليمات التحصيل")} sub={can ? tx(`Your documents go to ${bank} with it.`, `تُرسل مستنداتكم إلى ${bank} معها.`) : tx(`Given ${fmtDate(k!.at, "en")}; it went with your documents.`, `أُعطيت في ${fmtDate(k!.at, "ar")}، وأُرسلت مع مستنداتكم.`)} />
       {can ? (
         <div className="space-y-4 px-5 py-4 text-[13px]">
           <div className="flex flex-wrap gap-3">
@@ -478,7 +478,7 @@ export function CollectionTerms({ s, me }: { s: Shipment; me: Me }) {
             <div className="w-28"><label htmlFor="ct-days" className={label}>{tx("Tenor, days", "الأجل بالأيام")}</label><input id="ct-days" type="number" min={1} max={360} value={days} onChange={(e) => setDays(e.target.value)} className={field} /></div>
             <div className="flex flex-wrap gap-2">{opt(from === "sight", () => setFrom("sight"), tx("After sight", "من الاطلاع"))}{opt(from === "bl", () => setFrom("bl"), tx("After the transport document's date", "من تاريخ مستند النقل"))}</div>
           </div>}
-          <button disabled={!account.trim() || (da && !(Number(days) >= 1 && Number(days) <= 360))} onClick={() => setSigning(true)} className={btn.primary}>{k ? tx("Save the instruction", "احفظ التعليمات") : tx("Give the instruction", "أعطِ التعليمات")}</button>
+          <button disabled={!account.trim() || (da && !(Number(days) >= 1 && Number(days) <= 360))} onClick={() => setSigning(true)} className={btn.primary}>{k ? tx("Save the instruction", "احفظوا التعليمات") : tx("Give the instruction", "أعطوا التعليمات")}</button>
           <SignDrawer open={signing} onClose={() => setSigning(false)} tone="company" signer={signer(me)} act={{ name: "setCollectionTerms", subject: s.id }}
             title={tx(`Collection instruction to ${bank}`, `تعليمات التحصيل إلى ${bank}`)}
             fields={[
@@ -488,7 +488,7 @@ export function CollectionTerms({ s, me }: { s: Shipment; me: Me }) {
               { label: da ? tx("If not accepted", "عند عدم القبول") : tx("If unpaid", "عند عدم السداد"), value: L(INSTRUCTION[onUnpaid]) },
               ...(da ? [{ label: tx("Tenor", "الأجل"), value: L(tenorText({ days: Math.round(Number(days)), from })) }] : []),
             ]}
-            confirmLabel={tx("Sign and send", "وقّع وأرسل")}
+            confirmLabel={tx("Sign and send", "وقّعوا وأرسلوا")}
             onSigned={() => { setCollectionTerms(me.actor, s.id, { account, remitting, charges, protest, onUnpaid, ...(da ? { tenor: { days: Math.round(Number(days)), from } } : {}) }); setSigning(false); }} />
         </div>
       ) : <TermsLine s={s} />}
@@ -504,8 +504,8 @@ function WaiverAnswer({ s, me, set }: { s: Shipment; me: Me; set: BankSet }) {
   const bank = L(me.st.orgs[set.to ?? ""]?.short ?? { en: "", ar: "" });
   return (
     <div className="border-t border-line px-5 py-4">
-      <h3 className="text-[13.5px] font-semibold">{tx(`Answer ${owns(bank)} refusal`, `أجب على رفض ${bank}`)}</h3>
-      <p className="mt-1 text-[12.5px] text-muted">{tx(`Tell ${bank} whether you waive the discrepancies. Whether it then takes up the documents is its decision.`, `أبلغ ${bank} إن كنت تتنازل عن أوجه عدم المطابقة. وقبوله المستندات بعد ذلك قراره.`)}</p>
+      <h3 className="text-[13.5px] font-semibold">{tx(`Answer ${owns(bank)} refusal`, `أجيبوا على رفض ${bank}`)}</h3>
+      <p className="mt-1 text-[12.5px] text-muted">{tx(`Tell ${bank} whether you waive the discrepancies. Whether it then takes up the documents is its decision.`, `أبلغوا ${bank} إن كنتم تتنازلون عن أوجه عدم المطابقة. وقبوله المستندات بعد ذلك قراره.`)}</p>
       <div className="mt-3 flex flex-wrap gap-2">
         <button onClick={() => setWaive(true)} className={btn.primary}>{tx("Waive the discrepancies", "تنازل عن أوجه عدم المطابقة")}</button>
         <button onClick={() => setWaive(false)} className={btn.secondary}>{tx("Don't waive", "لا تتنازل")}</button>
@@ -518,9 +518,9 @@ function WaiverAnswer({ s, me, set }: { s: Shipment; me: Me; set: BankSet }) {
           // what the applicant waives: the discrepancies as the bank's notice states them, and its reference
           { label: tx("Discrepancies", "أوجه عدم المطابقة"), value: set.acts?.[set.acts.length - 1]?.note ?? "" },
           ...(set.acts?.[set.acts.length - 1]?.ref ? [{ label: tx("Bank's reference", "مرجع البنك"), value: set.acts[set.acts.length - 1].ref!, mono: true }] : []),
-          { label: tx("Your answer", "إجابتك"), value: waive ? tx("Waive the discrepancies", "التنازل عن أوجه عدم المطابقة") : tx("Don't waive", "عدم التنازل") },
+          { label: tx("Your answer", "إجابتكم"), value: waive ? tx("Waive the discrepancies", "التنازل عن أوجه عدم المطابقة") : tx("Don't waive", "عدم التنازل") },
         ]}
-        confirmLabel={tx("Sign and send", "وقّع وأرسل")}
+        confirmLabel={tx("Sign and send", "وقّعوا وأرسلوا")}
         onSigned={() => { answerWaiver(me.actor, s.id, set.id, !!waive); setWaive(null); }} />
     </div>
   );
@@ -538,11 +538,11 @@ function PresentButton({ s, me, set }: { s: Shipment; me: Me; set: BankSet }) {
   const last = s.payment === "lc" ? presentBy(me.st, s) : undefined;
   return (
     <>
-      <button onClick={() => setOpen(true)} className={cx(btn.primary, "shrink-0 px-3 py-1.5 text-[12.5px]")}><Send className="size-4" />{tx(`Present to ${bank}`, `قدّمها إلى ${bank}`)}</button>
-      <Modal open={open && !signing} onClose={() => setOpen(false)} title={tx(`Present ${set.id} to ${bank}`, `قدّم ${set.id} إلى ${bank}`)}
+      <button onClick={() => setOpen(true)} className={cx(btn.primary, "shrink-0 px-3 py-1.5 text-[12.5px]")}><Send className="size-4" />{tx(`Present to ${bank}`, `قدّموها إلى ${bank}`)}</button>
+      <Modal open={open && !signing} onClose={() => setOpen(false)} title={tx(`Present ${set.id} to ${bank}`, `قدّموا ${set.id} إلى ${bank}`)}
         footer={<>
           <button onClick={() => setOpen(false)} className={btn.secondary}>{tx("Cancel", "إلغاء")}</button>
-          <button onClick={() => setSigning(true)} className={btn.primary}>{tx("Review and sign", "راجع ووقّع")}</button>
+          <button onClick={() => setSigning(true)} className={btn.primary}>{tx("Review and sign", "راجعوا ووقّعوا")}</button>
         </>}>
         <div className="space-y-3 text-[13px]">
           <p className="text-muted">{s.payment === "lc" ? tx(`${bank} examines the documents against the credit and records its decision here, with its reference.`, `يفحص ${bank} المستندات مقابل الاعتماد ويسجّل قراره هنا بمرجعه.`) : s.collection === "da" ? tx(`${bank} presents the documents to the buyer and releases them against its acceptance of the bill of exchange, recording each step here with its reference.`, `يقدّم ${bank} المستندات إلى المشتري ويفرج عنها مقابل قبوله الكمبيالة، ويسجّل كل خطوة هنا بمرجعها.`) : tx(`${bank} presents the documents to the buyer and releases them against payment, recording each step here with its reference.`, `يقدّم ${bank} المستندات إلى المشتري ويفرج عنها مقابل السداد، ويسجّل كل خطوة هنا بمرجعها.`)}</p>
@@ -550,7 +550,7 @@ function PresentButton({ s, me, set }: { s: Shipment; me: Me; set: BankSet }) {
           {/* the bank it gave when it made the set isn't asked again */}
           {s.sellerBank ? <p>{tx(`Through ${L(me.st.orgs[s.sellerBank]?.name ?? { en: "", ar: "" })}.`, `عبر ${L(me.st.orgs[s.sellerBank]?.name ?? { en: "", ar: "" })}.`)}</p>
             : set.bank ? <p>{tx(`Through ${set.bank}.`, `عبر ${set.bank}.`)}</p>
-            : <div><label className={label} htmlFor="ps-through">{tx("Through your bank (optional)", "عبر بنكك (اختياري)")}</label><input id="ps-through" value={through} onChange={(e) => setThrough(e.target.value)} className={field} /></div>}
+            : <div><label className={label} htmlFor="ps-through">{tx("Through your bank (optional)", "عبر بنككم (اختياري)")}</label><input id="ps-through" value={through} onChange={(e) => setThrough(e.target.value)} className={field} /></div>}
         </div>
       </Modal>
       <SignDrawer open={signing} onClose={() => setSigning(false)} tone="company" signer={signer(me)} act={{ name: "presentBankSet", subject: s.id }}
@@ -562,7 +562,7 @@ function PresentButton({ s, me, set }: { s: Shipment; me: Me; set: BankSet }) {
           ...(s.sellerBank ? [{ label: tx("Through", "عبر"), value: L(me.st.orgs[s.sellerBank]?.name ?? { en: "", ar: "" }) }] : through.trim() ? [{ label: tx("Through", "عبر"), value: through.trim() }] : []),
           { label: tx("Under", "بموجب"), value: s.payment === "lc" ? tx("Letter of credit", "اعتماد مستندي") : tx("Documentary collection", "تحصيل مستندي") },
         ]}
-        confirmLabel={tx("Sign and present", "وقّع وقدّم")}
+        confirmLabel={tx("Sign and present", "وقّعوا وقدّموا")}
         onSigned={() => { presentBankSet(me.actor, s.id, set.id, through); setSigning(false); setOpen(false); }} />
     </>
   );
@@ -634,7 +634,7 @@ function RecordAct({ s, me, set, acts, bare, initial }: { s: Shipment; me: Me; s
           </div>
         </fieldset>
       )}
-      <button disabled={!ok} onClick={() => setSigning(true)} className={cx(btn.primary, "mt-3")}>{tx("Review and sign", "راجع ووقّع")}</button>
+      <button disabled={!ok} onClick={() => setSigning(true)} className={cx(btn.primary, "mt-3")}>{tx("Review and sign", "راجعوا ووقّعوا")}</button>
       <SignDrawer open={signing} onClose={() => setSigning(false)} tone="company" signer={signer(me)} act={{ name: "recordBankAct", subject: s.id }}
         title={tx(`${L(actName(s, pick, set.acts))}: set ${set.id}`, `${L(actName(s, pick, set.acts))}: المجموعة ${set.id}`)}
         fields={[
@@ -647,7 +647,7 @@ function RecordAct({ s, me, set, acts, bare, initial }: { s: Shipment; me: Me; s
           ...(pick === "accepted" && maturity ? [{ label: tx("Matures on", "تستحق في"), value: fmtDate(maturity, lang) }] : []),
           ...(sent.length ? [{ label: tx("Returned for correction", "تُعاد للتصحيح"), value: sent.map((id) => L(docOn(s, st.docs[id]?.type ?? "OTHER") ?? { en: id, ar: id })).join(tx(", ", "، ")) }] : []),
         ]}
-        confirmLabel={tx("Sign and record", "وقّع وسجّل")}
+        confirmLabel={tx("Sign and record", "وقّعوا وسجّلوا")}
         onSigned={() => { recordBankAct(me.actor, s.id, set.id, pick, ref, said, sent, { ...(pick === "discrepant" && disposal ? { disposal } : {}), ...(pick === "accepted" && maturity ? { maturity: new Date(`${maturity}T12:00:00Z`).toISOString() } : {}) }); setSigning(false); setRef(""); setNote(""); setBack([]); setMaturity(""); setDisposal(null); }} />
     </div>
   );
@@ -737,7 +737,7 @@ export function GoodsAtBank({ s, me }: { s: Shipment; me: Me }) {
               { label: tx("Released to", "أُفرج عنها إلى"), value: imp },
               ...(ref.trim() ? [{ label: tx("Your reference", "مرجعكم"), value: ref.trim(), mono: true }] : []),
             ]}
-            confirmLabel={tx("Sign and release", "وقّع وأفرج")}
+            confirmLabel={tx("Sign and release", "وقّعوا وأفرجوا")}
             onSigned={() => { releaseGoods(me.actor, s.id, ref.trim(), elsewhere && ended ? other.trim() : undefined); setSigning(false); setRef(""); }} />
         </div>
       ) : null}
@@ -779,7 +779,7 @@ export function AmendmentAnswer({ s, me }: { s: Shipment; me: Me }) {
           { label: tx("From", "من"), value: bank },
           { label: tx("Your answer", "إجابتكم"), value: accept ? tx("Accept", "قبول") : tx("Reject", "رفض") },
         ]}
-        confirmLabel={tx("Sign and send", "وقّع وأرسل")}
+        confirmLabel={tx("Sign and send", "وقّعوا وأرسلوا")}
         onSigned={() => { answerAmendment(me.actor, s.id, d.id, !!accept); setAccept(null); }} />
     </Card>
   );
@@ -796,7 +796,7 @@ export function DeclineAmendment({ s, me, itemKey }: { s: Shipment; me: Me; item
   if (!it || !canDeclineAmendment(me.st, s, me.actor, it)) return null;
   return (
     <>
-      <button onClick={() => setOpen(true)} className={cx(btn.secondary, "px-3 py-1.5")}>{tx("Decline the amendment", "اعتذر عن التعديل")}</button>
+      <button onClick={() => setOpen(true)} className={cx(btn.secondary, "px-3 py-1.5")}>{tx("Decline the amendment", "اعتذروا عن التعديل")}</button>
       <Modal open={open} onClose={() => setOpen(false)} title={tx("Decline the amendment", "الاعتذار عن التعديل")}
         footer={<>
           <button onClick={() => setOpen(false)} className={btn.secondary}>{tx("Cancel", "إلغاء")}</button>
@@ -813,7 +813,7 @@ export function DeclineAmendment({ s, me, itemKey }: { s: Shipment; me: Me; item
           ...(ref.trim() ? [{ label: tx("Your reference", "مرجعكم"), value: ref.trim(), mono: true }] : []),
           { label: tx("Reason", "السبب"), value: why.trim() },
         ]}
-        confirmLabel={tx("Sign and send", "وقّع وأرسل")}
+        confirmLabel={tx("Sign and send", "وقّعوا وأرسلوا")}
         onSigned={() => { declineAmendment(me.actor, s.id, itemKey, ref, why); setSign(false); }} />
     </>
   );
@@ -847,7 +847,7 @@ export function DeclineCredit({ s, me }: { s: Shipment; me: Me }) {
           ...(ref.trim() ? [{ label: tx("Your reference", "مرجعكم"), value: ref.trim(), mono: true }] : []),
           { label: tx("Reason", "السبب"), value: why.trim() },
         ]}
-        confirmLabel={tx("Sign and send", "وقّع وأرسل")}
+        confirmLabel={tx("Sign and send", "وقّعوا وأرسلوا")}
         onSigned={() => { declineCredit(me.actor, s.id, ref, why); setSign(false); }} />
     </>
   );

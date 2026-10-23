@@ -114,7 +114,7 @@ export function NextStep({ s, me, here, onSubmit, onRemind, onMessage, onOpen, o
         const r = me.st.requests.find((x) => x.id === (plan.secondary?.kind === "share" ? plan.secondary.request : ""));
         if (!r) return null;
         const url = `${location.origin}/request/?t=${r.token}`, m = requestMessage(me.st, s, r, url);
-        return <ShareLink url={url} chat={requestChat(me.st, s, r, url)} mail={{ to: m.email, subject: m.subject, body: m.body }} className="mt-3 sm:mt-0 sm:basis-full sm:justify-end" />;
+        return <ShareLink url={url} chat={requestChat(me.st, s, r, url)} title={m.subject} className="mt-3 sm:mt-0 sm:basis-full sm:justify-end" />;
       })()}
       <SurrenderSign s={s} me={me} doc={surrender} onClose={() => setSurrender(null)} />
       <ReleaseModal s={s} me={me} open={releasing} onClose={() => setReleasing(false)} />
@@ -141,7 +141,7 @@ function AutoSend({ s, me }: { s: Shipment; me: Me }) {
   const route = autoRoute(me.st, s, releaseTargets(me.st, me.actor, s));
   const who = route.map((x) => L(partyLabel(me.st, s, x.org)));
   const gov = !autoGov(me.st, s) ? "" : !s.customs.shared ? "share" : !invoiceIn(s) ? "invoice" : "";
-  const label = on ? tx("Sent on automatically as they come in", "تُرسل تلقائياً عند وصولها") : tx("Send them on automatically as they come in", "أرسلها تلقائياً عند وصولها");
+  const label = on ? tx("Sent on automatically as they come in", "تُرسل تلقائياً عند وصولها") : tx("Send them on automatically as they come in", "أرسلوها تلقائياً عند وصولها");
   return (
     <div className="mt-3 rounded-lg border border-line bg-surface-2/60 px-3 py-2.5 text-[12.5px]">
       <div className="flex items-start gap-3">

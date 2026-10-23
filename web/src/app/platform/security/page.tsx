@@ -50,8 +50,8 @@ export default function Security() {
           </Callout>
         </div>
       </Section>
-      <CtaBand title={tx("Questions from your security team?", "أسئلة من فريق الأمان لديك؟")} sub={tx("We walk them through encryption, signing, access and hosting.", "نشرح لهم التشفير والتوقيع والصلاحيات والاستضافة.")}
-        primary={{ href: "/contact/#security", label: tx("Talk to us", "تواصل معنا") }} />
+      <CtaBand title={tx("Questions from your security team?", "أسئلة من فريق الأمان لديكم؟")} sub={tx("We walk them through encryption, signing, access and hosting.", "نشرح لهم التشفير والتوقيع والصلاحيات والاستضافة.")}
+        primary={{ href: "/contact/#security", label: tx("Talk to us", "تواصلوا معنا") }} />
     </SitePage>
   );
 }

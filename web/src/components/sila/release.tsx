@@ -86,9 +86,9 @@ function Picker({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => void }
     return (
       <Modal open wide onClose={onClose} title={tx("Send documents", "إرسال المستندات")}
         footer={<>
-          <button onClick={() => setByHand(true)} className={cx(btn.ghost, "me-auto")}>{tx("Choose documents", "اختر المستندات")}</button>
+          <button onClick={() => setByHand(true)} className={cx(btn.ghost, "me-auto")}>{tx("Choose documents", "اختاروا المستندات")}</button>
           <button onClick={onClose} className={btn.secondary}>{tx("Cancel", "إلغاء")}</button>
-          <button onClick={() => send(waiting)} className={btn.primary}>{tx("Send", "أرسل")}</button>
+          <button onClick={() => send(waiting)} className={btn.primary}>{tx("Send", "أرسلوا")}</button>
         </>}>
         <p className="mb-3 text-[13px] text-muted">{tx("Each document goes only to the parties that use it.", "يذهب كل مستند إلى الأطراف التي تستخدمه فقط.")}</p>
         <ul className="divide-y divide-line rounded-xl border border-line">
@@ -115,7 +115,7 @@ function Picker({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => void }
     <Modal open wide onClose={onClose} title={tx("Send documents", "إرسال المستندات")}
       footer={<>
         <button onClick={onClose} className={btn.secondary}>{tx("Cancel", "إلغاء")}</button>
-        <button disabled={!out.length} onClick={() => send(out)} className={btn.primary}>{tx("Send", "أرسل")}</button>
+        <button disabled={!out.length} onClick={() => send(out)} className={btn.primary}>{tx("Send", "أرسلوا")}</button>
       </>}>
       <div className="space-y-5">
         <section>
@@ -140,7 +140,7 @@ function Picker({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => void }
         </section>
         <section>
           <h3 className="mb-1.5 text-[13px] font-semibold text-fg">{tx("Goes to", "يذهب إلى")}</h3>
-          {!picked.length ? <p className="text-[12.5px] text-muted">{tx("Pick the documents: the parties that use them show here.", "اختر المستندات لتظهر هنا الأطراف التي تستخدمها.")}</p>
+          {!picked.length ? <p className="text-[12.5px] text-muted">{tx("Pick the documents: the parties that use them show here.", "اختاروا المستندات لتظهر هنا الأطراف التي تستخدمها.")}</p>
             : !users.length ? <p className="text-[12.5px] text-muted">{tx("Every party that uses these documents has them already.", "لدى كل طرف يستخدم هذه المستندات نسخته منها.")}</p>
             : <ul className="divide-y divide-line rounded-xl border border-line">
               {users.map((o) => (

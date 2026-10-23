@@ -174,7 +174,7 @@ function DocumentCheck({ s, me, checks, ahead }: { s: Shipment; me: Me; checks: 
       )}
       {coming.length > 0 && <p className="flex items-start gap-2 text-muted"><CircleDashed className="mt-0.5 size-4 shrink-0 text-faint" /><span>{tx("Not sent yet: ", "لم تُرسل بعد: ")}{names(coming)}</span></p>}
       {fine.length > 0 && <p className="flex items-start gap-2 text-muted"><CircleCheck className="mt-0.5 size-4 shrink-0 text-ok" /><span>{tx("In order: ", "سليمة: ")}{names(fine)}</span></p>}
-      {toAsk.length > 0 && <div className="flex flex-wrap items-center gap-x-4 gap-y-2"><button onClick={askAll} className={cx(btn.primary, "w-full sm:w-auto")}>{toAsk.length === 1 ? tx(`Ask for ${reissuedByIssuer(toAsk[0].doc!) ? "a" : "an"} ${lowerFirst(againName(toAsk[0].doc!).en)}`, `اطلب ${againName(toAsk[0].doc!).ar}`) : tx(`Ask for the ${toAsk.length} documents again`, `اطلب المستندات مجدداً (${toAsk.length})`)}</button>
+      {toAsk.length > 0 && <div className="flex flex-wrap items-center gap-x-4 gap-y-2"><button onClick={askAll} className={cx(btn.primary, "w-full sm:w-auto")}>{toAsk.length === 1 ? tx(`Ask for ${reissuedByIssuer(toAsk[0].doc!) ? "a" : "an"} ${lowerFirst(againName(toAsk[0].doc!).en)}`, `اطلبوا ${againName(toAsk[0].doc!).ar}`) : tx(`Ask for the ${toAsk.length} documents again`, `اطلبوا المستندات مجدداً (${toAsk.length})`)}</button>
         <AnswerBy id="agency-by" value={by} onChange={setBy} /></div>}
       <div><More show={tx(`What Sila checked (${checks.length})`, `ما فحصته صلة (${checks.length})`)} hide={tx("Hide", "إخفاء")}><div className="my-2"><CheckRows checks={checks} /></div></More></div>
     </div>
@@ -217,8 +217,8 @@ export function AgencySteps({ s, me }: { s: Shipment; me: Me }) {
   const status = final ? tx(`${L(outcomeName(me.org, final.kind)).split(":")[0]} on ${fmtDate(final.at, "en")} · ${final.ref}`, `${L(outcomeName(me.org, final.kind)).split(":")[0]} في ${fmtDate(final.at, "ar")} · ${final.ref}`)
     // a release under undertaking or a re-test stands until the final outcome, even recorded before the goods arrived
     : o ? tx(`${L(outcomeName(me.org, o.kind))} (${o.ref}). The final outcome is decided in your system; you may record it here`, `${L(outcomeName(me.org, o.kind))} (${o.ref}). تُقرَّر النتيجة النهائية في نظامكم، ويمكنكم تسجيلها هنا`)
-    : !toDecide.length ? (s.declaration.finalNo ?? s.declaration.tempNo) ? tx(`Filed in MicroClear as ${(s.declaration.finalNo ?? s.declaration.tempNo)}. The outcome is decided in your system; you may record it here`, `قُدّم في مايكروكلير برقم ${(s.declaration.finalNo ?? s.declaration.tempNo)}. تُقرَّر النتيجة في نظامكم، ويمكنكم تسجيلها هنا`) : tx("Arrived. The outcome is decided in your system; you may record it here", "وصلت البضاعة. تُقرَّر النتيجة في نظامكم، ويمكنكم تسجيلها هنا")
-    : before && sum.fail && unasked.length ? tx(`${sum.fail} problem${sum.fail === 1 ? "" : "s"} in the documents: ask for them to be put right before arrival`, `${arProblems(sum.fail)} في المستندات: اطلب تصحيحها قبل الوصول`)
+    : !toDecide.length ? (s.declaration.finalNo ?? s.declaration.tempNo) ? tx(`Filed in the customs system as ${(s.declaration.finalNo ?? s.declaration.tempNo)}. The outcome is decided in your system; you may record it here`, `قُدّم في النظام الجمركي برقم ${(s.declaration.finalNo ?? s.declaration.tempNo)}. تُقرَّر النتيجة في نظامكم، ويمكنكم تسجيلها هنا`) : tx("Arrived. The outcome is decided in your system; you may record it here", "وصلت البضاعة. تُقرَّر النتيجة في نظامكم، ويمكنكم تسجيلها هنا")
+    : before && sum.fail && unasked.length ? tx(`${sum.fail} problem${sum.fail === 1 ? "" : "s"} in the documents: ask for them to be put right before arrival`, `${arProblems(sum.fail)} في المستندات: اطلبوا تصحيحها قبل الوصول`)
     : before && owed.length ? tx(`Documents requested: waiting on ${owing}, due ${fmtDate(owed[0].dueAt!, "en")}`, `طُلبت المستندات: بانتظار ${owing}، الموعد ${fmtDate(owed[0].dueAt!, "ar")}`)
     : before && plans && !side?.plan ? (hasArrived(s, now) ? tx("To plan", "للتخطيط") : s.eta ? tx(`To plan before arrival on ${fmtDate(s.eta, "en")}`, `للتخطيط قبل الوصول في ${fmtDate(s.eta, "ar")}`) : tx("To plan before arrival", "للتخطيط قبل الوصول"))
     : before && !side?.checked ? (sum.pending ? tx(`Waiting for ${sum.pending} document${sum.pending === 1 ? "" : "s"}`, `بانتظار ${arDocsOf(sum.pending)}`) : tx("Documents to sign off", "مستندات للمراجعة"))
@@ -239,8 +239,8 @@ export function AgencySteps({ s, me }: { s: Shipment; me: Me }) {
           // a body whose rules Sila doesn't check: the documents it has on the file, to check in its own terms
           ? tx(`Yours to check, under Documents: ${yours.map((x) => x.en).join(", ")}.`, `للمراجعة، في المستندات: ${yours.map((x) => x.ar).join("، ")}.`)
           : tx("Nothing to check on the documents for these goods.", "لا شيء يُفحص في مستندات هذه البضاعة.")}</p>}
-        {!sum.fail && !sum.pending && <button onClick={() => markAgencyChecked(me.actor, s.id)} className={cx(btn.primary, "w-full sm:w-auto")}><CheckCheck className="size-4" />{tx("Mark the documents checked", "علّم المستندات مراجَعةً")}</button>}
-        {(sum.fail > 0 || sum.pending > 0) && <p className="text-[12px] text-faint">{sum.fail ? tx("You mark them checked once they're put right.", "تعلّمها مراجَعةً بعد تصحيحها.") : tx("You mark them checked once they're all in.", "تعلّمها مراجَعةً بعد وصولها كلها.")}</p>}
+        {!sum.fail && !sum.pending && <button onClick={() => markAgencyChecked(me.actor, s.id)} className={cx(btn.primary, "w-full sm:w-auto")}><CheckCheck className="size-4" />{tx("Mark the documents checked", "علّموا المستندات مراجَعةً")}</button>}
+        {(sum.fail > 0 || sum.pending > 0) && <p className="text-[12px] text-faint">{sum.fail ? tx("You mark them checked once they're put right.", "تعلّمونها مراجَعةً بعد تصحيحها.") : tx("You mark them checked once they're all in.", "تعلّمونها مراجَعةً بعد وصولها كلها.")}</p>}
       </>,
     } : {
       name: tx("Check the documents", "مراجعة المستندات"), state: "skipped",
@@ -253,7 +253,7 @@ export function AgencySteps({ s, me }: { s: Shipment; me: Me }) {
         <span className="block">{side.booked && <>{L(BOOKING[side.booked.kind])} {tx("on", "في")} {day(side.booked.on)} · {L(side.booked.place)} · </>}{who(side.plan.by)} · {tx("the importer and broker see it", "يراه المستورد والمخلّص")}</span>
         {/* the arrival moved past the day planned: the goods aren't there on it */}
         {before && side.booked && s.eta && kwDayOf(side.booked.on) < kwDayOf(s.eta) && <span className="block font-medium text-warn">{tx(`The goods now arrive on ${fmtDate(s.eta, "en")}, after this day.`, `تصل البضاعة الآن في ${fmtDate(s.eta, "ar")}، بعد هذا اليوم.`)}</span>}
-        {before && <button onClick={() => setEditingPlan(true)} className="mt-1 text-[12.5px] font-medium text-accent-text hover:underline">{tx("Change the plan", "غيّر الخطة")}</button>}
+        {before && <button onClick={() => setEditingPlan(true)} className="mt-1 text-[12.5px] font-medium text-accent-text hover:underline">{tx("Change the plan", "غيّروا الخطة")}</button>}
       </>,
     } : before && (side?.checked || editingPlan || !ahead) ? {
       name: tx("Plan on arrival", "الخطة عند الوصول"), state: "current",
@@ -349,7 +349,7 @@ function PlanForm({ s, me, onDone, onCancel }: { s: Shipment; me: Me; onDone: ()
         </div>
         {missing}
         <div className="flex flex-wrap items-center gap-2">
-          <button onClick={() => save(call.path!)} className={btn.primary}><CalendarCheck className="size-4" />{call.set ? tx("Confirm the plan", "أكّد الخطة") : L(pathName(me.org, call.path)).split(/[;؛،]/)[0]}</button>
+          <button onClick={() => save(call.path!)} className={btn.primary}><CalendarCheck className="size-4" />{call.set ? tx("Confirm the plan", "أكّدوا الخطة") : L(pathName(me.org, call.path)).split(/[;؛،]/)[0]}</button>
           {call.alt && !call.set && <button onClick={() => save(call.alt!)} className={btn.secondary}>{L(pathName(me.org, call.alt)).split(/[;؛،]/)[0]}</button>}
           {/* the agency decides in its own system: what it set there is recorded, whatever the rules give */}
           {call.set && <button onClick={() => setChoosing(true)} className={btn.ghost}>{tx("Your system set another plan", "حدّد نظامكم خطة أخرى")}</button>}
@@ -371,7 +371,7 @@ function PlanForm({ s, me, onDone, onCancel }: { s: Shipment; me: Me; onDone: ()
       {missing}
       {call?.path && <p className="text-muted">{call.set ? tx("Required by law", "مطلوب قانوناً") : tx("Default under the law, unless the condition below applies", "الخطة الافتراضية بموجب القانون، ما لم ينطبق الشرط أدناه")}: <span className="font-medium text-fg">{L(call.required ?? pathName(me.org, call.path))}</span> <Cites cs={call.cite} /></p>}
       {or}
-      {call?.path && call.set && <p className="text-muted">{tx("Record the plan your system set.", "سجّل الخطة التي حددها نظامكم.")}</p>}
+      {call?.path && call.set && <p className="text-muted">{tx("Record the plan your system set.", "سجّلوا الخطة التي حددها نظامكم.")}</p>}
       {why}
       <fieldset className="space-y-1.5">
         <legend className={label}>{tx("On arrival", "عند الوصول")}</legend>
@@ -390,7 +390,7 @@ function PlanForm({ s, me, onDone, onCancel }: { s: Shipment; me: Me; onDone: ()
         </div>
       )}
       <div className="flex flex-wrap gap-2">
-        <button onClick={() => save(path)} className={btn.primary}><CalendarCheck className="size-4" />{tx("Save the plan", "احفظ الخطة")}</button>
+        <button onClick={() => save(path)} className={btn.primary}><CalendarCheck className="size-4" />{tx("Save the plan", "احفظوا الخطة")}</button>
         {(onCancel || (call?.path && !side?.plan)) && <button onClick={() => (onCancel ? onCancel() : setChoosing(false))} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>}
       </div>
       {how}
@@ -516,7 +516,7 @@ function MissingProof({ p, q, onAsk }: { p: Proof; q?: { at: string }; onAsk?: (
       <TriangleAlert className="mt-0.5 size-4 shrink-0 text-warn" />
       <span className="min-w-0 flex-1 basis-48"><span className="font-medium text-fg">{tx("Missing: ", "ناقص: ")}{L(p.what)}</span>{p.detail && <span className="block text-[12.5px] text-muted">{L(p.detail)}</span>}</span>
       {onAsk && (q ? <span className="shrink-0 text-muted">{tx(`Asked ${fmtDate(q.at, "en")}`, `طُلب ${fmtDate(q.at, "ar")}`)}</span>
-        : <button type="button" onClick={onAsk} className={cx(btn.secondary, "shrink-0 px-2.5 py-1 text-[12.5px]")}>{tx("Ask the broker", "اطلب من المخلّص")}</button>)}
+        : <button type="button" onClick={onAsk} className={cx(btn.secondary, "shrink-0 px-2.5 py-1 text-[12.5px]")}>{tx("Ask the broker", "اطلبوا من المخلّص")}</button>)}
     </div>
   );
 }
@@ -627,7 +627,7 @@ function EarlyOutcome({ s, me, open }: { s: Shipment; me: Me; open: Blocker[] })
   return (
     <>
       <span className="block">{L(open[0].reason)}</span>
-      {!shown ? <button onClick={() => setShown(true)} className={cx(btn.secondary, "mt-2 px-3 py-1.5 text-[12.5px]")}>{tx("Record it now", "سجّلها الآن")}</button>
+      {!shown ? <button onClick={() => setShown(true)} className={cx(btn.secondary, "mt-2 px-3 py-1.5 text-[12.5px]")}>{tx("Record it now", "سجّلوها الآن")}</button>
         : <div className="mt-2 text-fg"><OutcomeForm s={s} me={me} open={open} /></div>}
     </>
   );
@@ -645,7 +645,7 @@ function OutcomeForm({ s, me, open = [] }: { s: Shipment; me: Me; open?: Blocker
   const ready = !!kind && !!ref.trim() && (!refused || !!note.trim());
   return (
     <div className="space-y-2.5">
-      <div className="text-[13px] font-medium text-fg">{tx("Record the outcome decided in your system (optional)", "سجّل النتيجة الصادرة في نظامكم (اختياري)")}</div>
+      <div className="text-[13px] font-medium text-fg">{tx("Record the outcome decided in your system (optional)", "سجّلوا النتيجة الصادرة في نظامكم (اختياري)")}</div>
       <fieldset className="space-y-1.5">
         <legend className="sr-only">{tx("Outcome", "النتيجة")}</legend>
         {kinds.map((k) => (
@@ -659,7 +659,7 @@ function OutcomeForm({ s, me, open = [] }: { s: Shipment; me: Me; open?: Blocker
       {refused && <p className="text-muted">{regimeOf(me.org)?.scheme === "food"
         ? tx(`A refusal goes on ${owns(exp.en)} record: two make its food high risk (Resolution 6/2023, Art. 6).`, `يُسجَّل الرفض في سجل ${exp.ar}: رفضان يجعلان أغذيته عالية الخطورة (القرار 6/2023، المادة 6).`)
         : tx(`A refusal goes on ${owns(exp.en)} record, shown on its next files.`, `يُسجَّل الرفض في سجل ${exp.ar}، ويظهر في ملفاته التالية.`)}</p>}
-      <GoAhead disabled={!ready} open={open} listed={open.length > 0} anyway={tx("Record it anyway", "سجّلها على أي حال")} onGo={() => kind && recordOutcome(me.actor, s.id, kind, ref, note.trim())} className={btn.primary}>{tx("Record the outcome", "سجّل النتيجة")}</GoAhead>
+      <GoAhead disabled={!ready} open={open} listed={open.length > 0} anyway={tx("Record it anyway", "سجّلوها على أي حال")} onGo={() => kind && recordOutcome(me.actor, s.id, kind, ref, note.trim())} className={btn.primary}>{tx("Record the outcome", "سجّلوا النتيجة")}</GoAhead>
     </div>
   );
 }

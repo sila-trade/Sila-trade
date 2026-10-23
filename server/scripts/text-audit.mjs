@@ -58,9 +58,10 @@ const RULES = [
   ["P2", "arabic", "the Arabic is the English", (e, a) => /[a-z]{3}/.test(e) && (a ?? "").trim() === e.trim()],
   ["P3", "arabic", "English left in the Arabic", (e, a) => (a ?? "").replace(/https?:\/\/\S+|\S+@\S+/g, "").match(/[A-Za-z][A-Za-z.\/-]*[A-Za-z0-9]/g)?.some((w) => !KEEP.has(w) && !/^[A-Z0-9-]+\d/.test(w) && !/^[A-Z]{1,3}$/.test(w) && ![...orgs.values()].some((o) => o.short.ar.includes(w) || o.name.ar.includes(w))) ?? false],
   ["P4", "arabic", "a masculine verb on a feminine document", (e, a) => /(شهادة|قائمة|فاتورة|بوليصة|رخصة)[^،.]{0,30} يحتاج/.test(a ?? "")],
-  // (the person on screen is "you" singular, a company written to is "you" plural: one text keeps to one)
-  ["P5", "arabic", "singular and plural address in one text", (e, a) => /(?<!\S)(لكم|إليكم|عليكم|منكم|لديكم|دوركم|بمرجعكم|مستنداتكم)(?!\S)/.test(a ?? "")
-    && /(?<!\S)(لك|إليك|عليك|منك|لديك|دورك|بمرجعك|مستنداتك)(?!\S)/.test(a ?? "")],
+  // (Sila addresses every reader in the plural of respect, on screen as in a notice or an e-mail: "you" singular is a
+  // defect wherever it shows, as a pronoun, as أنت, or as an imperative only the singular spells: سمِّ، أعطِ، ألغِ)
+  ["P5", "arabic", "the reader addressed in the singular", (e, a) => /(?<![\u0621-\u0652])([وف]?أنت|لك|إليك|عليك|منك|لديك|دورك|بمرجعك|مستنداتك|شركتك|حسابك|بنكك|فاتورتك|طلبك)(?![\u0621-\u0652])/.test(a ?? "")
+    || /(?<![\u0621-\u0652])(سمِّ|سمِّه|سمِّها|أعطِ|ألغِ|أبقِ|أبقِه|أبقِها|أجرِ|أجرِه|ادعُ|ادعُهم|أخفِ|أنهِ|امضِ)(?![\u0621-\u0652])/.test(a ?? "")],
   // decisions stay with whoever owns them
   ["D1", "decisions", "Sila deciding", (e) => /\bSila (approv|releas|clear|accept|reject|refus|decid|grant|permit)\w*/.test(e) || /\b(approved|cleared|released) by Sila\b/.test(e)],
   // register

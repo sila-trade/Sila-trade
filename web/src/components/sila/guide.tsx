@@ -40,7 +40,7 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
   // (a party not named yet, the supplier of a file a broker opened, is no one to show)
   // (a list read as one: "Ningbo Brightway and you")
   const who = (st: Step) => {
-    const xs = st.who.filter(Boolean).map((o) => (o === me.org.id ? tx("you", "أنت") : o === UNNAMED_AGENT ? unnamed : L(me.st.orgs[o]?.short ?? { en: o, ar: o })));
+    const xs = st.who.filter(Boolean).map((o) => (o === me.org.id ? tx("you", "أنتم") : o === UNNAMED_AGENT ? unnamed : L(me.st.orgs[o]?.short ?? { en: o, ar: o })));
     return xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(lang === "ar" ? "، " : ", ")}${lang === "ar" ? " و" : " and "}${xs.at(-1)}`;
   };
   const title = (st: Step) => L(stepTitle(s, st.key));
@@ -58,13 +58,13 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
     if (d.state === "draft") return isBroker ? null : tx("Prepared, waiting for the licensed broker's approval", "مُعدّ، بانتظار اعتماد المخلّص المرخّص");
     // approved or filed: the next-step card says where it stands, and the step folds to its date
     if (d.state === "approved" || isDeclared(s)) return null;
-    if (st.state === "now" && isBroker && held.length) return tx(`Starts once ${importer} sends you the documents.`, `يبدأ بعد أن يرسل إليك ${importer} المستندات.`);
+    if (st.state === "now" && isBroker && held.length) return tx(`Starts once ${importer} sends you the documents.`, `يبدأ بعد أن يرسل إليكم ${importer} المستندات.`);
     return null;
   };
   // where the money stands: the supplier's to present, the bank's to decide, or what the bank decided
   function paying(st: Step): React.ReactNode {
     if (st.state === "upcoming") return null;
-    const seller = L(me.st.orgs[s.exporter]?.short ?? { en: "", ar: "" }), bank = L(me.st.orgs[s.bank ?? ""]?.short ?? (me.org.id === s.importer ? { en: "your bank", ar: "بنكك" } : { en: "the importer's bank", ar: "بنك المستورد" }));
+    const seller = L(me.st.orgs[s.exporter]?.short ?? { en: "", ar: "" }), bank = L(me.st.orgs[s.bank ?? ""]?.short ?? (me.org.id === s.importer ? { en: "your bank", ar: "بنككم" } : { en: "the importer's bank", ar: "بنك المستورد" }));
     const presented = sets.filter((x) => x.shipment === s.id && !!x.to && !!x.presentedAt && !x.replacedBy).sort((a, c) => a.presentedAt!.localeCompare(c.presentedAt!));
     const last = presented.at(-1);
     if (!last) {
@@ -74,7 +74,7 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
       if (due) return tx(`${owns(seller)} documents are ready for ${bank}`, `مستندات ${seller} جاهزة لـ${bank}`);
       // a collection: the bank takes it on first, and the documents go to it with the last of them (URC 522 Art. 1(c))
       if (s.payment === "cad") return collectingOf(s)?.answer === "accepted"
-        ? tx(`${owns(seller)} documents go to ${bank} with the last one in; the bank then presents them to ${me.org.id === s.importer ? "you" : L(me.st.orgs[s.importer]?.short ?? { en: "the importer", ar: "المستورد" })}`, `تُرسل مستندات ${seller} إلى ${bank} مع آخرها، ثم يقدّمها البنك ${me.org.id === s.importer ? "إليك" : `إلى ${L(me.st.orgs[s.importer]?.short ?? { en: "", ar: "المستورد" })}`}`)
+        ? tx(`${owns(seller)} documents go to ${bank} with the last one in; the bank then presents them to ${me.org.id === s.importer ? "you" : L(me.st.orgs[s.importer]?.short ?? { en: "the importer", ar: "المستورد" })}`, `تُرسل مستندات ${seller} إلى ${bank} مع آخرها، ثم يقدّمها البنك ${me.org.id === s.importer ? "إليكم" : `إلى ${L(me.st.orgs[s.importer]?.short ?? { en: "", ar: "المستورد" })}`}`)
         : tx(`${bank} takes on the collection first; ${owns(seller)} documents then go to it with the last one in`, `يقبل ${bank} التحصيل أولاً، ثم تُرسل إليه مستندات ${seller} مع آخرها`);
       return tx(`The documents go to ${bank} as they come in, and are presented with the last one${by ? ` (last day ${fmtDate(by, "en")})` : ""}`, `تصل المستندات إلى ${bank} عند ورودها، وتُقدَّم مع آخرها${by ? ` (آخر يوم ${fmtDate(by, "ar")})` : ""}`);
     }
@@ -82,22 +82,22 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
     // a credit's complying documents, or an accepted draft falling due: to the importer, what it pays and where it stands
     if (act && me.org.id === s.importer && ((s.payment === "lc" && act.kind === "complying") || (s.payment === "cad" && s.collection === "da" && act.kind === "accepted"))) {
       const due = last.advice ? adviceTotal(last.advice) : collectionDue(me.st, last), lc = s.payment === "lc", said = lc ? last.drawee : last.atMaturity, matures = maturityOf(last);
-      if (said?.pay) return tx(`You marked it paid; ${bank} confirms it${lc ? " and releases the documents" : ""}`, `علّمته مسدّداً، ويؤكّده ${bank}${lc ? " ويفرج عن المستندات" : ""}`);
+      if (said?.pay) return tx(`You marked it paid; ${bank} confirms it${lc ? " and releases the documents" : ""}`, `علّمتموه مسدّداً، ويؤكّده ${bank}${lc ? " ويفرج عن المستندات" : ""}`);
       if (!last.advice && lc) return tx(`Waiting for ${owns(bank)} ${requestName(s).en}`, `بانتظار ${requestName(s).ar} من ${bank}`);
-      if (said) return tx(`You told ${bank} you won't pay the draft`, `أبلغت ${bank} أنك لن تسدّد الكمبيالة`);
+      if (said) return tx(`You told ${bank} you won't pay the draft`, `أبلغتم ${bank} أنكم لن تسدّدوا الكمبيالة`);
       return <>{lc ? tx(`The documents comply: settle${due ? ` ${due}` : ""} with ${bank}`, `المستندات مطابقة: سوِّ${due ? ` ${due}` : ""} مع ${bank}`) : tx(`Draft accepted${due ? `: ${due}` : ""}${matures ? `, due ${fmtDate(matures, "en")}` : ""}`, `قُبلت الكمبيالة${due ? `: ${due}` : ""}${matures ? `، تستحق في ${fmtDate(matures, "ar")}` : ""}`)}{" "}
-        <Link href={bankSetHref(me, s, last.id)} className="whitespace-nowrap text-accent-text hover:underline">{tx("Open", "افتح")}</Link></>;
+        <Link href={bankSetHref(me, s, last.id)} className="whitespace-nowrap text-accent-text hover:underline">{tx("Open", "افتحوا")}</Link></>;
     }
     // a collection presented to the importer: to it, what it pays and where its answer stands
     if (act && s.payment === "cad" && me.org.id === s.importer && (act.kind === "presented" || act.kind === "unpaid")) {
       const due = last.advice ? adviceTotal(last.advice) : collectionDue(me.st, last), da = s.collection === "da", said = last.drawee;
-      if (said?.pay) return da ? tx(`You marked the draft accepted on ${fmtDate(said.on ?? said.at, "en")}; ${bank} releases the documents`, `علّمت الكمبيالة مقبولة في ${fmtDate(said.on ?? said.at, "ar")}، ويفرج ${bank} عن المستندات`)
-        : tx(`You marked it paid on ${fmtDate(said.on ?? said.at, "en")}; ${bank} releases the documents once it has the funds`, `علّمته مسدّداً في ${fmtDate(said.on ?? said.at, "ar")}، ويفرج ${bank} عن المستندات بعد وصول المبلغ`);
+      if (said?.pay) return da ? tx(`You marked the draft accepted on ${fmtDate(said.on ?? said.at, "en")}; ${bank} releases the documents`, `علّمتم الكمبيالة مقبولة في ${fmtDate(said.on ?? said.at, "ar")}، ويفرج ${bank} عن المستندات`)
+        : tx(`You marked it paid on ${fmtDate(said.on ?? said.at, "en")}; ${bank} releases the documents once it has the funds`, `علّمتموه مسدّداً في ${fmtDate(said.on ?? said.at, "ar")}، ويفرج ${bank} عن المستندات بعد وصول المبلغ`);
       if (!last.advice && act.kind === "presented") return tx(`Waiting for ${owns(bank)} ${requestName(s).en}`, `بانتظار ${requestName(s).ar} من ${bank}`);
       if (act.kind === "unpaid") return `${bank}: ${L(actTo(actName(s, act.kind), "importer"))}${act.ref ? `${refIn(act.ref)}` : ""}`;
-      if (said) return da ? tx(`You refused to accept the draft`, `رفضت قبول الكمبيالة`) : tx(`You refused the documents`, `رفضت المستندات`);
-      return <>{da ? tx(`${bank} asks you to accept the draft${due ? ` for ${due}` : ""}`, `يطلب ${bank} قبولك الكمبيالة${due ? ` بمبلغ ${due}` : ""}`) : tx(`${bank} asks you to pay${due ? ` ${due}` : ""}`, `يطلب ${bank} سداد${due ? ` ${due}` : " المبلغ"}`)}{" "}
-        <Link href={bankSetHref(me, s, last.id)} className="whitespace-nowrap text-accent-text hover:underline">{tx("Open", "افتح")}</Link></>;
+      if (said) return da ? tx(`You refused to accept the draft`, `رفضتم قبول الكمبيالة`) : tx(`You refused the documents`, `رفضتم المستندات`);
+      return <>{da ? tx(`${bank} asks you to accept the draft${due ? ` for ${due}` : ""}`, `يطلب ${bank} قبولكم الكمبيالة${due ? ` بمبلغ ${due}` : ""}`) : tx(`${bank} asks you to pay${due ? ` ${due}` : ""}`, `يطلب ${bank} سداد${due ? ` ${due}` : " المبلغ"}`)}{" "}
+        <Link href={bankSetHref(me, s, last.id)} className="whitespace-nowrap text-accent-text hover:underline">{tx("Open", "افتحوا")}</Link></>;
     }
     // (the bank reading it is "you": its own acts need no name)
     // (and the importer or the seller its act names reads "you")
@@ -156,7 +156,7 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
                         // row's unless it has its own
                         // a request the importer holds names who issues it: the importer decides who sends it
                         const who = it.from && it.owner === me.org.id && me.st.orgs[it.from] ? tx(`Issued by ${me.st.orgs[it.from].short.en}`, `تصدره ${me.st.orgs[it.from].short.ar}`)
-                          : st.who.length === 1 && (st.who[0] === it.owner || st.who[0] === UNNAMED_AGENT) ? "" : it.owner === me.org.id ? tx("From you", "منك") : L(me.st.orgs[it.owner]?.short ?? { en: "", ar: "" });
+                          : st.who.length === 1 && (st.who[0] === it.owner || st.who[0] === UNNAMED_AGENT) ? "" : it.owner === me.org.id ? tx("From you", "منكم") : L(me.st.orgs[it.owner]?.short ?? { en: "", ar: "" });
                         const when = isOpen(it) && (wait || it.dueAt) && !(!wait && it.dueAt === st.when) ? (wait && from ? tx(`from ${fmtDate(from, "en")}`, `من ${fmtDate(from, "ar")}`) : wait ? laterText(it, s, me.st, lang, true) : tx(`due ${fmtDate(it.dueAt, "en")}`, `الموعد ${fmtDate(it.dueAt, "ar")}`)) : "";
                         // asked for by customs or an agency: who asked; the one it replaces waits on it, not checked
                         const asker = it.question && isOpen(it) ? askerOf(it) : undefined;

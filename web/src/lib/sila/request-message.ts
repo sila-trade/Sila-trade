@@ -63,7 +63,7 @@ export function requestMessage(st: State, s: Shipment, r: Request, url: string) 
 }
 
 /**
- * The request as a short chat message (WhatsApp, or wherever the parties already talk): who asks, for what shipment,
+ * The request as a short message (shared from the device, wherever the parties already talk): who asks, for what shipment,
  * how many documents and by when, and the link. The documents still come back only through the link.
  */
 export function requestChat(st: State, s: Shipment, r: Request, url: string) {
@@ -95,9 +95,13 @@ export function inviteChat(st: State, from: string, to: string, url: string) {
   const o = st.orgs[to], by = st.orgs[from];
   const lang = langOfCountry(o?.country);
   const tx = (en: string, ar: string) => (lang === "ar" ? ar : en);
+  // a brokerage invited by its e-mail alone goes by it until it registers: greeted without a name
+  const hi = o && o.name.en !== o.email ? { en: `Hello ${o.short.en},`, ar: `مرحباً ${o.short.ar}،` } : { en: "Hello,", ar: "مرحباً،" };
   return [
-    o?.kind === "broker"
-      ? tx(`Hello ${o.short.en}, ${by?.short.en ?? ""} invites you to Sila as its customs broker. Register here:`, `مرحباً ${o.short.ar}، تدعوكم ${by?.short.ar ?? ""} إلى صلة مخلّصاً جمركياً لها. سجّلوا من هنا:`)
+    o?.kind === "broker" && st.mandates.some((m) => m.importer === from && m.broker === to && m.state === "requested")
+      ? tx(`${hi.en} ${by?.short.en ?? ""} has appointed you as its customs broker on Sila. Register here to accept:`, `${hi.ar} فوّضتكم ${by?.short.ar ?? ""} مخلّصاً جمركياً لها في صلة. سجّلوا من هنا لقبول التفويض:`)
+      : o?.kind === "broker"
+      ? tx(`${hi.en} ${by?.short.en ?? ""} invites you to Sila as its customs broker. Register here:`, `${hi.ar} تدعوكم ${by?.short.ar ?? ""} إلى صلة مخلّصاً جمركياً لها. سجّلوا من هنا:`)
       : tx(`Hello ${o?.short.en ?? ""}, ${by?.short.en ?? ""} invites you to Sila, to appoint them as your customs broker. Register here:`, `مرحباً ${o?.short.ar ?? ""}، يدعوكم ${by?.short.ar ?? ""} إلى صلة لتفويضه مخلّصاً جمركياً لكم. سجّلوا من هنا:`),
     url,
   ].join("\n");

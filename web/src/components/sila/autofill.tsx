@@ -7,7 +7,7 @@ import { CARRIAGE } from "@/lib/sila/gov";
 import type { DocType, Shipment, State } from "@/lib/sila/types";
 import { btn, cx } from "../ui";
 import { useTx } from "./bits";
-import { changedFields, EntryFields, type LawField } from "./entry";
+import { changedFields, EntryFields, withoutFields, type LawField } from "./entry";
 import { TRANSPORT_ITEMS } from "@/lib/sila/catalog";
 
 // Autofill, the same on every form a sender states an uploaded document on: Sila reads the file as it uploads, and
@@ -52,6 +52,11 @@ export function useAutofill() {
       set(placed); setDoubt(read.doubt); setFilled(changedFields(entered, placed));
       setStated(r.mode === "prefill" && r.entered ? Object.values(r.entered).filter((v) => v !== undefined && v !== "" && !(Array.isArray(v) && !v.length)).length : 0); setFill("done");
     },
+    /** read with low confidence where the form shows no mark: never kept, the sender being the only one to confirm it */
+    drop(keys: string[]) {
+      setFilled((x) => x.filter((k) => !keys.includes(k)));
+      setDoubt((x) => x.filter((k) => !keys.includes(k)));
+    },
     /** the sender changed the form: what they changed is theirs now, no longer tinted or marked */
     edit(prev: Entered, next: Entered) {
       const changed = changedFields(prev, next);
@@ -72,6 +77,17 @@ export function AutofillForm({ a, type, value, onChange, s, st, parties, title, 
   by?: string;
 }) {
   const tx = useTx();
+  // a value read with low confidence is kept only where the form shows its mark for the sender to confirm; one the form
+  // has no field for (a name, say) is dropped, never kept unseen (research/21_AI_SCOPE.md)
+  const form = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!form.current || !a.doubt.length) return;
+    const marked = new Set([...form.current.querySelectorAll("[data-doubt]")].map((e) => e.getAttribute("data-doubt")));
+    const unseen = a.doubt.filter((k) => !marked.has(k));
+    if (!unseen.length) return;
+    onChange(withoutFields(value, unseen));
+    a.drop(unseen);
+  }, [a, onChange, value]);
   const n = a.filled.length, m = a.doubt.length;
   // (and the bank a bill is consigned to the order of, which the form's consignee list names too)
   const named = s?.bank && !parties.some((p) => p.id === s.bank) ? [...parties, { id: s.bank, name: st.orgs[s.bank]?.name.en ?? "" }] : parties;
@@ -80,7 +96,7 @@ export function AutofillForm({ a, type, value, onChange, s, st, parties, title, 
       <div className="mb-1 flex flex-wrap items-center gap-x-3 gap-y-2">
         <span className="text-[13px] font-semibold">{title ?? tx("The document's details, as it states them", "بيانات المستند كما يذكرها")}</span>
         {a.view && <button type="button" onClick={() => a.setShowDoc(!a.showDoc)} className="inline-flex items-center gap-1 text-[12px] font-medium text-sea-700 hover:underline">
-          <FileText className="size-3.5" />{a.showDoc ? tx("Hide the document", "أخفِ المستند") : tx("Show the document", "اعرض المستند")}</button>}
+          <FileText className="size-3.5" />{a.showDoc ? tx("Hide the document", "أخفوا المستند") : tx("Show the document", "اعرضوا المستند")}</button>}
         {a.fill !== "done" && <button type="button" onClick={() => a.run(value, named, onChange, s && TRANSPORT_ITEMS.includes(type) ? s.origin.from ?? s.origin.country : undefined, s?.checklist.find((i) => CARRIAGE.includes(i.type))?.type, s?.exporter)} disabled={a.fill === "reading"} className={cx(btn.secondary, "ms-auto")}>
           {a.fill === "reading" ? <LoaderCircle className="size-4 animate-spin" /> : <ScanText className="size-4" />}
           {a.fill === "reading" ? tx("Reading the document…", "جارٍ قراءة المستند…") : tx("Autofill from the document", "املأ من المستند")}</button>}
@@ -88,13 +104,13 @@ export function AutofillForm({ a, type, value, onChange, s, st, parties, title, 
       <p className="mb-3 text-[12px] text-muted">
         {a.fill === "done" ? (n
           ? tx(`Sila filled ${n} ${n === 1 ? "field" : "fields"} from the document. Check each one against it and edit any that differ.${m ? ` ${m} ${m === 1 ? "is" : "are"} marked where Sila isn't sure.` : ""}`,
-            `ملأت صلة ${n} من الحقول من المستند. راجع كل حقل مقابله وعدّل ما يختلف.${m ? ` ${m} منها مؤشَّرة حيث لا تتأكد صلة.` : ""}`)
+            `ملأت صلة ${n} من الحقول من المستند. راجعوا كل حقل مقابله وعدّلوا ما يختلف.${m ? ` ${m} منها مؤشَّرة حيث لا تتأكد صلة.` : ""}`)
           : a.stated || m
           ? tx(`What Sila read matches the form. Check each field against the document and edit any that differ.${m ? ` ${m} ${m === 1 ? "is" : "are"} marked where Sila isn't sure.` : ""}`,
-            `ما قرأته صلة يطابق النموذج. راجع كل حقل مقابل المستند وعدّل ما يختلف.${m ? ` ${m} منها مؤشَّرة حيث لا تتأكد صلة.` : ""}`)
-          : tx("Sila found nothing to fill on this document. Type its details.", "لم تجد صلة ما تملؤه من هذا المستند. اكتب بياناته."))
-          : a.fill === "unreadable" ? tx("Sila couldn't read this file. Type its details from it.", "تعذّر على صلة قراءة هذا الملف. اكتب بياناته منه.")
-          : a.fill === "off" ? tx("Sila doesn't read this kind of document. Type its details.", "لا تقرأ صلة هذا النوع من المستندات. اكتب بياناته.")
+            `ما قرأته صلة يطابق النموذج. راجعوا كل حقل مقابل المستند وعدّلوا ما يختلف.${m ? ` ${m} منها مؤشَّرة حيث لا تتأكد صلة.` : ""}`)
+          : tx("Sila found nothing to fill on this document. Type its details.", "لم تجد صلة ما تملؤه من هذا المستند. اكتبوا بياناته."))
+          : a.fill === "unreadable" ? tx("Sila couldn't read this file. Type its details from it.", "تعذّر على صلة قراءة هذا الملف. اكتبوا بياناته منه.")
+          : a.fill === "off" ? tx("Sila doesn't read this kind of document. Type its details.", "لا تقرأ صلة هذا النوع من المستندات. اكتبوا بياناته.")
           : a.view?.name}
       </p>
       <div className={cx(a.view && a.showDoc && "lg:grid lg:grid-cols-2 lg:gap-5")}>
@@ -104,7 +120,7 @@ export function AutofillForm({ a, type, value, onChange, s, st, parties, title, 
               : <iframe src={a.view.url} title={a.view.name} className="h-[60vh] w-full rounded-lg border border-line lg:h-[70vh]" />}
           </div>
         )}
-        <div className="min-w-0">
+        <div ref={form} className="min-w-0">
           <EntryFields type={type} value={value} onChange={(e) => { a.edit(value, e); onChange(e); }} s={s} st={st} doubt={a.doubt} filled={a.filled} law={law} by={by} />
         </div>
       </div>

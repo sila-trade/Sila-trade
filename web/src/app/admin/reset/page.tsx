@@ -21,7 +21,7 @@ export default function Reset() {
   const st = me.st;
   // files opened since the start have no starting point to go back to
   const files = st.shipments.filter((s) => s.createdAt <= st.seededAt).sort((a, b) => a.id.localeCompare(b.id));
-  const again = { title: tx("Start this file again?", "البدء بهذا الملف من جديد؟"), body: tx("The file, its documents, requests, messages and history go back to where they started.", "يعود الملف ومستنداته وطلباته ورسائله وسجله إلى حيث بدأت."), confirm: tx("Start again", "ابدأ من جديد"), danger: true };
+  const again = { title: tx("Start this file again?", "البدء بهذا الملف من جديد؟"), body: tx("The file, its documents, requests, messages and history go back to where they started.", "يعود الملف ومستنداته وطلباته ورسائله وسجله إلى حيث بدأت."), confirm: tx("Start again", "ابدأوا من جديد"), danger: true };
   return (
     <>
       {confirming}
@@ -38,7 +38,7 @@ export default function Reset() {
                   <span className="block text-[12px] text-faint">{tx("Arrives", "الوصول")} {fmtDate(s.eta, lang)}</span>
                 </span>
                 <StageBadge s={s} />
-                <button onClick={() => ask({ ...again, run: () => restoreFile(s.id) })} className={cx(btn.secondary, "px-3 py-1.5 text-[12.5px]")}><RotateCcw className="size-3.5" />{tx("Start again", "ابدأ من جديد")}</button>
+                <button onClick={() => ask({ ...again, run: () => restoreFile(s.id) })} className={cx(btn.secondary, "px-3 py-1.5 text-[12.5px]")}><RotateCcw className="size-3.5" />{tx("Start again", "ابدأوا من جديد")}</button>
               </li>
             ))}
           </ul>
@@ -47,8 +47,8 @@ export default function Reset() {
           <CardHeader title={tx("Every file", "كل الملفات")} />
           <div className="space-y-3 px-5 py-4">
             <p className="text-[13px] text-muted">{tx("Every file, document, request, message and notice goes back to its starting point, and files opened since are removed.", "تعود كل الملفات والمستندات والطلبات والرسائل والإشعارات إلى نقطة البداية، وتُحذف الملفات المفتوحة بعدها.")}</p>
-            <button onClick={() => ask({ title: tx("Start every file again?", "البدء بكل الملفات من جديد؟"), body: tx("This affects everyone using Sila.", "يشمل ذلك كل من يستخدم صلة."), confirm: tx("Start over", "ابدأ من جديد"), danger: true, run: resetDemo })} className={btn.danger}>
-              <RotateCcw className="size-4" />{tx("Start every file again", "ابدأ كل الملفات من جديد")}
+            <button onClick={() => ask({ title: tx("Start every file again?", "البدء بكل الملفات من جديد؟"), body: tx("This affects everyone using Sila.", "يشمل ذلك كل من يستخدم صلة."), confirm: tx("Start over", "ابدأوا من جديد"), danger: true, run: resetDemo })} className={btn.danger}>
+              <RotateCcw className="size-4" />{tx("Start every file again", "ابدأوا كل الملفات من جديد")}
             </button>
           </div>
         </Card>
@@ -78,9 +78,9 @@ function Clear() {
             <input value={why} onChange={(e) => setWhy(e.target.value)} className="mt-1 w-full rounded-md border border-line bg-surface px-3 py-2 text-[13.5px]" />
           </label>
           {done && <p className="text-[13px] text-muted">{tx("Every file was cleared.", "مُسحت كل الملفات.")}</p>}
-          <button disabled={!why.trim() || !n} onClick={() => ask({ title: tx(`Clear all ${n} files?`, `مسح كل الملفات (${n})؟`), body: tx("This affects everyone using this sandbox and can't be undone.", "يشمل ذلك كل من يستخدم بيئة التجربة هذه، ولا يمكن التراجع عنه."), confirm: tx("Clear every file", "امسح كل الملفات"), danger: true,
+          <button disabled={!why.trim() || !n} onClick={() => ask({ title: tx(`Clear all ${n} files?`, `مسح كل الملفات (${n})؟`), body: tx("This affects everyone using this sandbox and can't be undone.", "يشمل ذلك كل من يستخدم بيئة التجربة هذه، ولا يمكن التراجع عنه."), confirm: tx("Clear every file", "امسحوا كل الملفات"), danger: true,
             run: async () => { if (await clearFiles(me.actor, why)) { setWhy(""); setDone(true); } } })} className={btn.danger}>
-            <Trash2 className="size-4" />{tx("Clear every file", "امسح كل الملفات")}
+            <Trash2 className="size-4" />{tx("Clear every file", "امسحوا كل الملفات")}
           </button>
         </div>
       </Card>

@@ -74,20 +74,20 @@ export default function TradeHome() {
         <span className="block text-[14px] font-semibold text-fg group-hover:underline">{tx(`Renew your ${lowerFirst(L(DOC[p.type].name))}`, `جدّد ${L(DOC[p.type].name)}`)}</span>
         <span className="mt-0.5 block text-[12.5px] text-muted">{tx(`Expires ${fmtDate(p.validUntil!, "en")}; every new file uses it`, `تنتهي ${fmtDate(p.validUntil!, "ar")}، وتُستخدم في كل ملف جديد`)}</span>
       </Link>
-      <Link href="/trade/papers/" className={cx(btn.secondary, "px-3 py-1.5")}>{tx("Open", "افتح")}<ChevronRight className="size-4 rtl:-scale-x-100" /></Link>
+      <Link href="/trade/papers/" className={cx(btn.secondary, "px-3 py-1.5")}>{tx("Open", "افتحوا")}<ChevronRight className="size-4 rtl:-scale-x-100" /></Link>
     </li>
   ));
 
   return (
     <>
       <PageHeader
-        title={importer ? tx("Your shipments", "شحناتك") : tx("Your shipments to Kuwait", "شحناتك إلى الكويت")}
+        title={importer ? tx("Your shipments", "شحناتكم") : tx("Your shipments to Kuwait", "شحناتكم إلى الكويت")}
         actions={importer ? <Link href="/trade/new/" className={btn.primary}><FilePlus2 className="size-4" />{tx("New shipment", "شحنة جديدة")}</Link> : undefined} />
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="min-w-0 space-y-6">
           <NeedsYou me={me} files={files} lead={lead} extra={extra} />
           {!importer && me.st.shipments.some((s) => docsOn(s).some((id) => me.st.docs[id]?.ebl?.holder === me.org.id)) && <TitlesDesk me={me} />}
-          <Arriving me={me} files={files} title={importer ? undefined : tx("Your shipments, by arrival", "شحناتك حسب الوصول")} />
+          <Arriving me={me} files={files} title={importer ? undefined : tx("Your shipments, by arrival", "شحناتكم حسب الوصول")} />
         </div>
         <div className="space-y-6">
           <DueSoon me={me} files={files} />
@@ -112,7 +112,7 @@ function PapersNeeded({ me }: { me: Me }) {
   return (
     <div className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-surface-solid px-5 py-4">
       <p className="min-w-0 flex-1 basis-60 text-[13px]">{missing ? tx(`${reason}: add your company's papers.`, `${reason}: أضيفوا أوراق شركتكم.`) : tx(`${reason}. Sila is checking your papers.`, `${reason}. تراجع صلة أوراقكم.`)}</p>
-      {missing && <Link href="/trade/papers/" className={cx(btn.primary, "px-3 py-1.5")}>{tx("Add papers", "أضف الأوراق")}</Link>}
+      {missing && <Link href="/trade/papers/" className={cx(btn.primary, "px-3 py-1.5")}>{tx("Add papers", "أضيفوا الأوراق")}</Link>}
     </div>
   );
 }

@@ -32,9 +32,9 @@ type Props = {
 
 /** How a person signs in the live product (server: auth/signing.ts). */
 const LIVE_METHODS: Record<Method, [typeof Fingerprint, Bi, Bi]> = {
-  idp: [KeyRound, { en: "Sign in again", ar: "سجّل الدخول مرة أخرى" }, { en: "Your password or passkey, then not again for 15 minutes", ar: "كلمة المرور أو مفتاح المرور، ثم لا تُطلب مجدداً لمدة 15 دقيقة" }],
-  name: [PenLine, { en: "Your full name", ar: "اسمك الكامل" }, { en: "Typed on this request link", ar: "يُكتب على رابط الطلب هذا" }],
-  code: [Mail, { en: "Your full name and the code Sila e-mailed", ar: "اسمك الكامل والرمز الذي أرسلته صلة" }, { en: "Sent to your company's address on record", ar: "أُرسل إلى عنوان شركتكم المسجّل" }],
+  idp: [KeyRound, { en: "Sign in again", ar: "سجّلوا الدخول مرة أخرى" }, { en: "Your password or passkey, then not again for 15 minutes", ar: "كلمة المرور أو مفتاح المرور، ثم لا تُطلب مجدداً لمدة 15 دقيقة" }],
+  name: [PenLine, { en: "Your full name", ar: "اسمكم الكامل" }, { en: "Typed on this request link", ar: "يُكتب على رابط الطلب هذا" }],
+  code: [Mail, { en: "Your full name and the code Sila e-mailed", ar: "اسمكم الكامل والرمز الذي أرسلته صلة" }, { en: "Sent to your company's address on record", ar: "أُرسل إلى عنوان شركتكم المسجّل" }],
 };
 
 /**
@@ -74,7 +74,7 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
   // on a link, the code was typed a little while ago in this browser: the same person signs again, without a new one
   const again = LIVE && begun?.confirmed && begun.name ? begun.name : "";
   const unnamed = !again && ((signer ? !!signer.unnamed : !!me?.person.unnamed) || (LIVE && !!begun?.methods.length && begun.methods.every((m) => m === "name" || m === "code")));
-  const who = { name: again ? { en: again, ar: again } : unnamed ? (begun?.signatories?.length ? { en: "The signatory you choose below", ar: "المفوض الذي تختاره أدناه" } : { en: "The name you type below", ar: "الاسم الذي تكتبه أدناه" }) : signer?.name ?? me?.person.name ?? { en: "—", ar: "—" },
+  const who = { name: again ? { en: again, ar: again } : unnamed ? (begun?.signatories?.length ? { en: "The signatory you choose below", ar: "المفوض الذي تختارونه أدناه" } : { en: "The name you type below", ar: "الاسم الذي تكتبونه أدناه" }) : signer?.name ?? me?.person.name ?? { en: "—", ar: "—" },
     role: unnamed || again ? { en: "", ar: "" } : signer?.role ?? me?.person.role ?? { en: "", ar: "" }, org: signer?.org ?? me?.org.name ?? { en: "", ar: "" } };
   const demoDigest = useMemo(() => fakeHash(title + "|" + fields.map((f) => `${f.label}=${f.value}`).join("|")), [title, fields]);
   const digest = LIVE ? begun?.digest ?? "" : demoDigest;
@@ -84,16 +84,16 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
 
   const message = (e: unknown) => {
     if (e instanceof ApiError) {
-      if (e.code === "popup_blocked") return tx("Your browser blocked the signing window. Allow pop-ups for Sila, then sign again.", "منع متصفحك نافذة التوقيع. اسمح بالنوافذ المنبثقة لصلة ثم وقّع من جديد.");
-      if (e.code === "cancelled" || e.code === "access_denied") return tx("The signing window closed before you signed in.", "أُغلقت نافذة التوقيع قبل أن تسجّل الدخول.");
-      if (e.code === "not_this_person") return tx("Sign in as yourself to sign. Someone else's sign-in doesn't sign for you.", "سجّل الدخول بحسابك أنت لتوقّع. دخول شخص آخر لا يوقّع عنك.");
-      if (e.code === "signed_out") return tx("You were signed out. Sign in again, then sign.", "خرجت من صلة. سجّل الدخول مجدداً ثم وقّع.");
-      if (e.code === "too_many_attempts") return tx("Too many attempts. Wait a few minutes and try again.", "محاولات كثيرة. انتظر بضع دقائق ثم حاول مرة أخرى.");
-      if (e.code === "no_signature" || e.code === "already_used" || e.code === "not_signed_yet") return tx("This signing expired. Close it and sign again.", "انتهت مهلة هذا التوقيع. أغلقه ووقّع من جديد.");
-      if (e.code === "type_your_full_name") return begun?.signatories?.length ? tx("Choose who signs.", "اختر من يوقّع.") : tx("Type your full name.", "اكتب اسمك الكامل.");
-      if (e.code === "not_a_signatory") return tx("Choose one of your company's authorised signatories.", "اختر أحد المفوضين بالتوقيع لدى شركتكم.");
-      if (e.code === "wrong_code") return tx("That isn't the code Sila e-mailed. Type the code from the latest e-mail.", "هذا ليس الرمز الذي أرسلته صلة. اكتب الرمز من آخر رسالة.");
-      if (e.code === "code_needed") return tx("Type the code Sila e-mailed.", "اكتب الرمز الذي أرسلته صلة.");
+      if (e.code === "popup_blocked") return tx("Your browser blocked the signing window. Allow pop-ups for Sila, then sign again.", "منع متصفحكم نافذة التوقيع. اسمحوا بالنوافذ المنبثقة لصلة ثم وقّعوا من جديد.");
+      if (e.code === "cancelled" || e.code === "access_denied") return tx("The signing window closed before you signed in.", "أُغلقت نافذة التوقيع قبل أن تسجّلوا الدخول.");
+      if (e.code === "not_this_person") return tx("Sign in as yourself to sign. Someone else's sign-in doesn't sign for you.", "سجّلوا الدخول بحسابكم أنتم لتوقّعوا. دخول شخص آخر لا يوقّع عنكم.");
+      if (e.code === "signed_out") return tx("You were signed out. Sign in again, then sign.", "خرجتم من صلة. سجّلوا الدخول مجدداً ثم وقّعوا.");
+      if (e.code === "too_many_attempts") return tx("Too many attempts. Wait a few minutes and try again.", "محاولات كثيرة. انتظروا بضع دقائق ثم حاولوا مرة أخرى.");
+      if (e.code === "no_signature" || e.code === "already_used" || e.code === "not_signed_yet") return tx("This signing expired. Close it and sign again.", "انتهت مهلة هذا التوقيع. أغلقوه ووقّعوا من جديد.");
+      if (e.code === "type_your_full_name") return begun?.signatories?.length ? tx("Choose who signs.", "اختاروا من يوقّع.") : tx("Type your full name.", "اكتبوا اسمكم الكامل.");
+      if (e.code === "not_a_signatory") return tx("Choose one of your company's authorised signatories.", "اختاروا أحد المفوضين بالتوقيع لدى شركتكم.");
+      if (e.code === "wrong_code") return tx("That isn't the code Sila e-mailed. Type the code from the latest e-mail.", "هذا ليس الرمز الذي أرسلته صلة. اكتبوا الرمز من آخر رسالة.");
+      if (e.code === "code_needed") return tx("Type the code Sila e-mailed.", "اكتبوا الرمز الذي أرسلته صلة.");
     }
     return e instanceof Error ? e.message : String(e);
   };
@@ -204,7 +204,7 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
               {tone === "danger" && (
                 <div className="flex items-start gap-2.5 rounded-xl border border-bad/25 bg-bad-soft px-3.5 py-3 text-[12.5px] text-bad">
                   <TriangleAlert className="mt-0.5 size-4 shrink-0" />
-                  {tx("This is a negative decision. The affected party is notified with the reason you gave.", "هذا قرار سلبي. سيُبلَّغ الطرف المعني بالسبب الذي ذكرته.")}
+                  {tx("This is a negative decision. The affected party is notified with the reason you gave.", "هذا قرار سلبي. سيُبلَّغ الطرف المعني بالسبب الذي ذكرتموه.")}
                 </div>
               )}
 
@@ -277,11 +277,11 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
               <p className="mt-1.5 max-w-xs text-[12.5px] leading-relaxed text-muted">
                 {method === "idp" && begun?.confirmed ? tx("Checking…", "جارٍ التحقق…")
                   : method === "idp"
-                  ? tx("Sign in again in the window that opened. It closes by itself once you have.", "سجّل الدخول مرة أخرى في النافذة التي فُتحت. تُغلق وحدها بعد ذلك.")
+                  ? tx("Sign in again in the window that opened. It closes by itself once you have.", "سجّلوا الدخول مرة أخرى في النافذة التي فُتحت. تُغلق وحدها بعد ذلك.")
                   : method === "passkey"
-                  ? tx("Confirm with your fingerprint, face or device PIN.", "أكّد باستخدام البصمة أو الوجه أو رمز الجهاز.")
+                  ? tx("Confirm with your fingerprint, face or device PIN.", "أكّدوا باستخدام البصمة أو الوجه أو رمز الجهاز.")
                   : LIVE ? tx("Checking…", "جارٍ التحقق…")
-                  : tx(`Open Kuwait Mobile ID on your phone and confirm the code ${code}.`, `افتح تطبيق هويتي على هاتفك وأكّد الرمز ${code}.`)}
+                  : tx(`Open Kuwait Mobile ID on your phone and confirm the code ${code}.`, `افتحوا تطبيق هويتي على هاتفكم وأكّدوا الرمز ${code}.`)}
               </p>
               {!LIVE && <>
                 <div className="mt-6 h-1 w-48 overflow-hidden rounded-full bg-surface-2">

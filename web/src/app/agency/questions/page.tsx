@@ -22,7 +22,7 @@ export default function AgencyQuestions() {
     <>
       <PageHeader title={tx("Questions", "الأسئلة")} />
       <Card>
-        {rows.length === 0 ? <Empty icon="inbox" title={tx("No questions", "لا أسئلة")} sub={tx("Ask from a file's Questions tab.", "اسأل من تبويب الأسئلة في الملف.")} /> : (
+        {rows.length === 0 ? <Empty icon="inbox" title={tx("No questions", "لا أسئلة")} sub={tx("Ask from a file's Questions tab.", "اسألوا من تبويب الأسئلة في الملف.")} /> : (
           <ul className="divide-y divide-line">
             {rows.map(({ s, q }) => (
               <li key={q.id} className="px-5 py-4">

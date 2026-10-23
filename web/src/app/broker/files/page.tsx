@@ -15,7 +15,7 @@ export default function Files() {
   return (
     <>
       <PageHeader title={tx("All files", "كل الملفات")}
-        actions={<Link href="/broker/new/" className={btn.primary}><FilePlus2 className="size-4" />{tx("Open a file", "افتح ملفاً")}</Link>} />
+        actions={<Link href="/broker/new/" className={btn.primary}><FilePlus2 className="size-4" />{tx("Open a file", "افتحوا ملفاً")}</Link>} />
       <ShipmentTable rows={brokerFiles(me.st, me.org.id)} st={me.st} href={(s) => `/broker/file/?id=${s.id}`} />
       <OlderFiles className="mt-3 px-1" />
     </>

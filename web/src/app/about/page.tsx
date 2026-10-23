@@ -20,7 +20,7 @@ export default function About() {
           <Card icon={Languages} title={tx("Arabic and English", "العربية والإنجليزية")}>{tx("Every screen and notice works in both, equally.", "كل شاشة وكل إشعار متاح باللغتين على حد سواء.")}</Card>
         </div>
       </Section>
-      <CtaBand title={tx("Talk to us about your shipments", "تحدث إلينا عن شحناتك")} sub={tx("We reply in Arabic or English.", "نرد بالعربية أو الإنجليزية.")} />
+      <CtaBand title={tx("Talk to us about your shipments", "تحدّثوا إلينا عن شحناتكم")} sub={tx("We reply in Arabic or English.", "نرد بالعربية أو الإنجليزية.")} />
     </SitePage>
   );
 }

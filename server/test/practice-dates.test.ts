@@ -5,7 +5,7 @@ import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import { signalsOf } from "@core/signals";
 import type { State } from "@core/types";
-import { LOOK_CLOSELY, valueLevel } from "@core/valuation";
+import { LOOK_CLOSELY } from "@core/valuation";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 import { scenarioState } from "../src/core/fixtures";
 
@@ -93,11 +93,10 @@ describe("days no rule sets", () => {
 });
 
 describe("the value checked against one published level", () => {
-  it("half of Kuwait's import price unless the post's head sets its own", () => {
-    expect(valueLevel(st, "shuwaikh")).toBe(LOOK_CLOSELY);
-    COMMANDS.setPostConfig(st, { org: "kgac", person: "p-fahad" }, "shuwaikh", { below: 40 });
-    expect(valueLevel(st, "shuwaikh")).toBe(0.4);
-    expect(() => COMMANDS.setPostConfig(st, { org: "kgac", person: "p-fahad" }, "shuwaikh", { below: 95 })).toThrow(expect.objectContaining({ code: "bad_level" }));
+  it("half of Kuwait's import price, the same at every post: targeting isn't a post's to set", () => {
+    expect(LOOK_CLOSELY).toBe(0.5);
+    COMMANDS.setPostConfig(st, { org: "kgac", person: "p-fahad" }, "shuwaikh", { notice: 3 });
+    expect(Object.keys(st.posts.shuwaikh).sort()).toEqual(["notice", "noticeBy"]);
   });
 
   it("every signal says why it got its level, and none compares a value with other traders' shipments", () => {

@@ -54,10 +54,15 @@ Run end to end so far, across the 11 files:
 | Incoterms | CFR, CPT, CIF and FCA. The wizard offers all 11 |
 | Goods | Food under PAFN, conformity goods under PAI, agricultural and live animals under PAAF, medicine and cosmetics under MOH, chemicals under EPA |
 
-Not yet run end to end:
+Not yet run end to end on 20 October:
 - Incoterms EXW, FAS, FOB, CIP, DAP, DPU and DDP (seller's or buyer's carriage changes who uploads what);
 - land freight under a credit or a collection;
 - restricted goods needing a licence.
+
+**Closed 22 October** (`f95ffdd`, release `6b22fa1`): the walks (`server/test/journeys.test.ts`) take every Incoterm,
+every payment (advance, open account, D/P, D/A, credit), sea on a paper bill, a waybill or an eBL, air and road (road
+under a credit and a collection included), and goods under each agency the tariff names (CCL Art. 24: restricted
+goods are released on that body's approval). The release gate runs them all, with every party's view at every step.
 
 ## Gates
 

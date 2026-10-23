@@ -26,7 +26,7 @@ export function OlderFiles({ className }: { className?: string }) {
     <p className={cx("text-[12.5px] text-muted", className)}>
       {tx(`${n} more ${n === 1 ? "file" : "files"} finished more than 90 days ago.`, `أُنجز ${arN(n, ["ملف آخر", "ملفان آخران", "ملفات أخرى", "ملفاً آخر"])} قبل أكثر من 90 يوماً.`)}{" "}
       <button disabled={busy} onClick={() => { setBusy(true); void wantHistory().catch(() => {}).finally(() => { setBusy(false); setN(0); }); }} className="font-medium text-accent-text hover:underline">
-        {busy ? tx("Loading…", "جارٍ التحميل…") : tx("Show them", "اعرضها")}
+        {busy ? tx("Loading…", "جارٍ التحميل…") : tx("Show them", "اعرضوها")}
       </button>
     </p>
   );
@@ -55,7 +55,7 @@ export function ShipmentTable({ rows, st, href, self }: { rows: Shipment[]; st: 
       <div className="mb-4 space-y-3">
         <div className="relative max-w-xl">
           <Search className="pointer-events-none absolute inset-y-0 start-3.5 my-auto size-4 text-faint" />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={tx("Search by file, invoice, B/L, goods or company", "ابحث بالملف أو الفاتورة أو البوليصة أو البضاعة أو الشركة")}
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={tx("Search by file, invoice, B/L, goods or company", "ابحثوا بالملف أو الفاتورة أو البوليصة أو البضاعة أو الشركة")}
             className="w-full rounded-xl border border-line bg-surface py-2.5 pe-3 ps-10 text-[13px] outline-none placeholder:text-faint focus:border-sea-400" />
         </div>
         <Tabs value={tab} onChange={setTab} items={[{ value: "all" as const, label: tx("All", "الكل"), count: rows.length - kept }, ...STAGES.map((k) => ({ value: k, label: L(STAGE[k].label), count: rows.filter((s) => stage(s) === k).length })),

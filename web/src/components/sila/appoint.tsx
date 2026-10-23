@@ -26,7 +26,7 @@ export function requestsOf(st: State, broker: string): { m: Mandate; files: Aske
   return st.mandates.filter((m) => m.broker === broker && m.state === "requested").sort((a, b) => b.from.localeCompare(a.from))
     .map((m) => ({ m, files: asked.filter((x) => x.importer === m.importer) }));
 }
-const askedOf = (st: State, broker: string): Asked[] => st.asked ?? st.shipments.filter((s) => s.awaitingBroker === broker && s.broker !== broker && !s.cancelled && (!!s.brokerAskedAt || !s.broker)).map(askedBrief);
+const askedOf = (st: State, broker: string): Asked[] => st.asked ?? st.shipments.filter((s) => s.awaitingBroker === broker && s.broker !== broker && !s.cancelled && (!!s.brokerAskedAt || !s.broker)).map((s) => askedBrief(st, s));
 /** The shipments the brokerage's clients asked it to take on, each for its answer, the latest first. */
 export const shipmentsAskedOf = (st: State, broker: string) => askedOf(st, broker).filter((x) => !!x.askedAt).sort((a, b) => b.askedAt!.localeCompare(a.askedAt!));
 /**
@@ -70,8 +70,8 @@ export function AppointButton({ me, broker, file, className }: { me: Me; broker:
   return (
     <>
       <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-2">
-        {!sent && <label className="flex items-center gap-2 text-[12.5px] text-muted"><input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} className="size-4 accent-[#0e2a4f]" />{tx("Send my files to customs before arrival", "أرسل ملفاتي إلى الجمارك قبل الوصول")}</label>}
-        <button onClick={() => setOpen(true)} className={className ?? cx(btn.primary, "px-3 py-1.5")}><Handshake className="size-4" />{tx("Sign the appointment", "وقّع التفويض")}</button>
+        {!sent && <label className="flex items-center gap-2 text-[12.5px] text-muted"><input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} className="size-4 accent-[#0e2a4f]" />{tx("Send my files to customs before arrival", "إرسال ملفاتي إلى الجمارك قبل الوصول")}</label>}
+        <button onClick={() => setOpen(true)} className={className ?? cx(btn.primary, "px-3 py-1.5")}><Handshake className="size-4" />{tx("Sign the appointment", "وقّعوا التفويض")}</button>
       </span>
       <SignDrawer open={open} onClose={() => setOpen(false)} act={{ name: "appointBroker", subject: broker }} title={file ? tx("Customs broker appointment for this shipment", "تفويض المخلّص الجمركي لهذه الشحنة") : tx("Customs broker appointment", "تفويض المخلّص الجمركي")}
         fields={[{ label: tx("Customs broker", "المخلّص الجمركي"), value: o ? L(o.name) : "" }, { label: tx("Licence", "الرخصة"), value: o?.ids.brokerLicence ?? "" },
@@ -92,7 +92,7 @@ export function AppointRow({ me, broker }: { me: Me; broker: string }) {
   return (
       <li className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3.5">
         <span className="min-w-0 flex-1 basis-60">
-          <span className="block text-[14px] font-semibold text-fg">{tx(`Sign ${owns(name)} appointment as your customs broker`, `وقّع تفويض ${name} مخلّصاً جمركياً لك`)}</span>
+          <span className="block text-[14px] font-semibold text-fg">{tx(`Sign ${owns(name)} appointment as your customs broker`, `وقّعوا تفويض ${name} مخلّصاً جمركياً لكم`)}</span>
           <span className="mt-0.5 block text-[12.5px] text-muted">{invitedUs ? tx("They invited you to Sila.", "دعوكم إلى صلة.") : tx("They registered on Sila.", "سجّلوا في صلة.")}</span>
         </span>
         <AppointButton me={me} broker={broker} />

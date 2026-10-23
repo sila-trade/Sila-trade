@@ -69,6 +69,49 @@ describe("an importer bringing its customs broker to Sila", () => {
     expect(answered.length).toBeGreaterThan(0);
     expect(answered.every((m) => m.to === "gulf" && m.kind === "appointment_answered")).toBe(true);
   });
+
+  it("appoints it by its e-mail alone, signed as the file opens: once it registers, the appointment and the shipment wait for its answer", () => {
+    const s = st.shipments.find((x) => x.importer === "gulf" && !x.broker && !x.cancelled) ?? st.shipments.find((x) => x.importer === "gulf" && !x.cancelled)!;
+    delete s.broker; delete s.awaitingBroker; delete s.brokerAskedAt;
+    const before = st.mails.length;
+    const { broker, state } = COMMANDS.appointBrokerByEmail(st, imp, "desk@najd-clearing.com.kw", true, s.id);
+    expect(state).toBe("requested");
+    // named by its e-mail until it names itself; invited, the invitation saying the appointment is signed
+    expect(st.orgs[broker]).toMatchObject({ kind: "broker", member: false, name: { en: "desk@najd-clearing.com.kw" } });
+    expect(st.mandates.find((m) => m.importer === "gulf" && m.broker === broker)).toMatchObject({ state: "requested", shareWithCustoms: true });
+    expect(s.awaitingBroker).toBe(broker);
+    expect(fresh(before)).toEqual([expect.objectContaining({ to: broker, email: "desk@najd-clearing.com.kw", kind: "invite_broker", subject: expect.objectContaining({ en: expect.stringMatching(/has appointed you as its customs broker/) }) })]);
+
+    // it registers from the invitation, under its own name: the appointment is asked of it at once, by e-mail, with
+    // the shipment waiting on it, and the importer hears it is with them; nothing more to sign
+    const n = st.mails.length;
+    const reg = COMMANDS.registerCompany(st, null, { kind: "broker", name: "Najd Customs Clearance", cr: "CR-88120", city: "Shuwaikh", email: "desk@najd-clearing.com.kw", licence: "CB-3312",
+      person: { name: "Saleh Al-Najdi", role: "Licensed broker", email: "saleh@najd-clearing.com.kw" } }, broker);
+    expect(st.orgs[broker].name.en).toBe("Najd Customs Clearance");
+    const sent = fresh(n);
+    expect(sent).toContainEqual(expect.objectContaining({ to: broker, person: reg.person, email: "saleh@najd-clearing.com.kw", kind: "appointment_asked", href: "/broker/requests/",
+      lines: [expect.objectContaining({ en: expect.stringContaining(s.id) })] }));
+    expect(sent.filter((m) => m.to === "gulf").every((m) => m.kind === "registered")).toBe(true);
+    expect(st.notices.find((x) => x.org === "gulf" && /registered on Sila/.test(x.title.en))?.body.en).toMatch(/with them to accept/);
+
+    // verified by Sila, it accepts: in force, and the shipment is its to take on
+    givePapers(st, { org: broker, person: reg.person });
+    const v = st.verifications.find((x) => x.org === broker && !x.person && x.state === "pending_review")!;
+    for (const c of handChecks(st, v)) COMMANDS.checkByHand(st, { org: "sila", person: "p-mariam" }, v.id, c.key);
+    COMMANDS.decideVerification(st, { org: "sila", person: "p-mariam" }, v.id, true, "Papers match their issuers");
+    COMMANDS.acceptAppointment(st, { org: broker, person: reg.person }, "gulf");
+    expect(st.mandates.find((m) => m.importer === "gulf" && m.broker === broker)?.state).toBe("active");
+    expect(s.awaitingBroker === broker || s.broker === broker).toBe(true);
+  });
+
+  it("appoints one already on Sila by the e-mail of someone working there, asked at once", () => {
+    const staff = Object.values(st.people).find((p) => p.org === "bahar" && p.email)!;
+    const n = st.mails.length;
+    expect(COMMANDS.appointBrokerByEmail(st, imp, staff.email!.toUpperCase(), false)).toEqual({ broker: "bahar", state: "requested" });
+    expect(fresh(n).every((m) => m.to === "bahar" && m.kind === "appointment_asked")).toBe(true);
+    // one that is the importer's broker already is appointed again for the shipment, not invited
+    expect(COMMANDS.appointBrokerByEmail(st, imp, st.orgs.mirqab.email, true).broker).toBe("mirqab");
+  });
 });
 
 describe("e-mails for people working in Sila", () => {

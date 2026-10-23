@@ -33,8 +33,8 @@ export const reportIdOf = (s: Shipment) =>
 export function dutyOnFiling(st: State, s: Shipment): Bi {
   const est = sheetDuty(st, s);
   return est.rated && est.each.length && !est.unknown && est.kwd === 0
-    ? { en: "Sila's estimate puts no duty on these goods; MicroClear's assessment confirms it.", ar: "لا رسوم على هذه البضائع في تقدير صلة، ويؤكد ذلك تقييم مايكروكلير." }
-    : { en: "The duty payment request comes to you on Customs eServices.", ar: "يصلك طلب دفع الرسوم على الخدمات الإلكترونية للجمارك." };
+    ? { en: "Sila's estimate puts no duty on these goods; the customs system's assessment confirms it.", ar: "لا رسوم على هذه البضائع في تقدير صلة، ويؤكد ذلك تقييم النظام الجمركي." }
+    : { en: "The duty payment request comes to you on Customs eServices.", ar: "يصلكم طلب دفع الرسوم على الخدمات الإلكترونية للجمارك." };
 }
 
 /** Sila's duty estimate for the file's invoice lines, on the customs value (the same figure on the sheet, its items and the PDF). */

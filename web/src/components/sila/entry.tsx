@@ -100,13 +100,13 @@ export function fromPrevious(e: Entered, prev: Doc): Entered {
 
 /** What has to be there before the sender can sign: the number, and for goods documents, goods lines that hold up. */
 export function entryProblem(type: DocType, e: Entered, tx: (en: string, ar: string) => string, codes: string[] = [], seller = false): string | null {
-  if (!e.number?.trim()) return tx("Enter the number on the document.", "أدخل الرقم الوارد في المستند.");
+  if (!e.number?.trim()) return tx("Enter the number on the document.", "أدخلوا الرقم الوارد في المستند.");
   // as the server holds it: a document isn't dated after today (a day's grace for an issuer ahead of Kuwait)
-  if (e.date && e.date.slice(0, 10) > kwDay(new Date(clock() + 864e5).toISOString())) return tx("The date on the document is after today: check it.", "تاريخ المستند بعد اليوم: راجعه.");
+  if (e.date && e.date.slice(0, 10) > kwDay(new Date(clock() + 864e5).toISOString())) return tx("The date on the document is after today: check it.", "تاريخ المستند بعد اليوم: راجعوه.");
   const k = kindOf(type);
   if (k) {
     const lines = e.lines ?? [];
-    if (!lines.length) return tx("Add the goods lines the document lists.", "أضف بنود البضاعة الواردة في المستند.");
+    if (!lines.length) return tx("Add the goods lines the document lists.", "أضيفوا بنود البضاعة الواردة في المستند.");
     // a line of the file's goods has the file's code (picked from Kuwait's tariff): one is checked only where the
     // document gives it, and asked only for a line the file doesn't have
     const bad = lines.findIndex((l, i) => !l.desc.en.trim() || badCode(k, l.hs, codes[i]));
@@ -115,40 +115,40 @@ export function entryProblem(type: DocType, e: Entered, tx: (en: string, ar: str
       : tx(`Line ${bad + 1}: a description and an HS code of 6 to 12 digits.`, `البند ${bad + 1}: وصف ورمز نظام منسق من 6 إلى 12 رقماً.`);
     // an invoice and a certificate of origin state where each line's goods come from
     const noOrigin = k === "packing" ? -1 : lines.findIndex((l) => !l.origin);
-    if (noOrigin >= 0) return tx(`Line ${noOrigin + 1}: pick the country of origin.`, `البند ${noOrigin + 1}: اختر بلد المنشأ.`);
-    if (k === "invoice" && !e.currency) return tx("Pick the currency the document is in.", "اختر عملة المستند.");
+    if (noOrigin >= 0) return tx(`Line ${noOrigin + 1}: pick the country of origin.`, `البند ${noOrigin + 1}: اختاروا بلد المنشأ.`);
+    if (k === "invoice" && !e.currency) return tx("Pick the currency the document is in.", "اختاروا عملة المستند.");
     if (k === "invoice" && lines.some((l) => !(l.qty > 0) || !(l.value > 0))) return tx("Each line needs its quantity and value.", "يحتاج كل بند إلى الكمية والقيمة.");
     if (k === "packing" && lines.some((l) => !(l.packages > 0) || !(l.grossKg > 0))) return tx("Each line needs its packages and gross weight.", "يحتاج كل بند إلى عدد الطرود والوزن القائم.");
   }
-  if (e.incoterm?.trim() && !incotermOf(e.incoterm).rule) return tx("Pick the Incoterm the document names.", "اختر شرط التسليم الوارد في المستند.");
-  if (TRANSPORT.includes(type) && e.consignee === undefined) return tx("Pick the consignee the document names.", "اختر المرسل إليه المذكور في المستند.");
-  if (TRANSPORT.includes(type) && e.pol?.trim() && !e.polCode) return tx("Pick the place it was loaded at from the list.", "اختر مكان الشحن من القائمة.");
-  if ((type === "INSCERT" || type === "INSPOL") && ((e.pol?.trim() && !e.polCode) || (e.pod?.trim() && !e.podCode))) return tx("Pick the places of the voyage from the list.", "اختر أماكن الرحلة من القائمة.");
+  if (e.incoterm?.trim() && !incotermOf(e.incoterm).rule) return tx("Pick the Incoterm the document names.", "اختاروا شرط التسليم الوارد في المستند.");
+  if (TRANSPORT.includes(type) && e.consignee === undefined) return tx("Pick the consignee the document names.", "اختاروا المرسل إليه المذكور في المستند.");
+  if (TRANSPORT.includes(type) && e.pol?.trim() && !e.polCode) return tx("Pick the place it was loaded at from the list.", "اختاروا مكان الشحن من القائمة.");
+  if ((type === "INSCERT" || type === "INSPOL") && ((e.pol?.trim() && !e.polCode) || (e.pod?.trim() && !e.podCode))) return tx("Pick the places of the voyage from the list.", "اختاروا أماكن الرحلة من القائمة.");
   // a pro-forma states the seller's bank: the credit is advised to the seller, and paid, through it
   if (type === "PROFORMA" && (!e.payBank?.trim() || !e.payBic?.trim())) return seller
     ? tx("Enter your bank and its SWIFT code, as your pro-forma states them.", "أدخلوا بنككم ورمز السويفت كما تذكرهما فاتورتكم المبدئية.")
-    : tx("Enter the seller's bank and its SWIFT code, as the pro-forma states them.", "أدخل بنك البائع ورمز السويفت كما تذكرهما الفاتورة المبدئية.");
+    : tx("Enter the seller's bank and its SWIFT code, as the pro-forma states them.", "أدخلوا بنك البائع ورمز السويفت كما تذكرهما الفاتورة المبدئية.");
   // an IBAN carries its own check digits: one that fails them has a mistyped character
-  if (e.payAccount?.trim() && /^[A-Z]{2}\d{2}/i.test(e.payAccount.trim()) && !validIban(e.payAccount)) return tx("The IBAN's check digits don't match: check each character.", "رقما التحقق في الآيبان لا يطابقان: راجع كل حرف ورقم.");
+  if (e.payAccount?.trim() && /^[A-Z]{2}\d{2}/i.test(e.payAccount.trim()) && !validIban(e.payAccount)) return tx("The IBAN's check digits don't match: check each character.", "رقما التحقق في الآيبان لا يطابقان: راجعوا كل حرف ورقم.");
   if (e.payBic?.trim() && !/^[A-Z]{4}[A-Z]{2}[A-Z0-9]{2}([A-Z0-9]{3})?$/.test(e.payBic.trim().toUpperCase())) return tx("A SWIFT code is 8 or 11 letters and digits: bank, country, place, and an optional branch.", "رمز السويفت من 8 أو 11 حرفاً ورقماً: البنك والبلد والمكان وفرع اختياري.");
-  if (type === "KTIR" && !e.body?.trim()) return tx("Name the inspection body.", "اذكر جهة الفحص.");
+  if (type === "KTIR" && !e.body?.trim()) return tx("Name the inspection body.", "اذكروا جهة الفحص.");
   // KUCAS: the inspection rests on a technical evaluation of the product, or on a GCC conformity certificate instead
-  if (type === "KTIR" && !e.ter?.number?.trim() && !e.gcc?.trim()) return tx("Enter the technical evaluation report it rests on, or the GCC conformity certificate.", "أدخل تقرير التقييم الفني الذي يستند إليه، أو شهادة المطابقة الخليجية.");
-  if (type === "KTIR" && e.ter?.number?.trim() && !e.ter.tested) return tx("Enter the date the technical evaluation was tested.", "أدخل تاريخ اختبار التقييم الفني.");
-  if (type === "DOCONF" && !e.basis) return tx("Pick what the declaration rests on.", "اختر ما يستند إليه الإعلان.");
-  if (type === "DOCONF" && e.basis !== "ce" && !e.body?.trim()) return e.basis === "lab" ? tx("Name the laboratory that tested the equipment.", "اذكر المختبر الذي فحص الجهاز.") : tx("Name the certification body.", "اذكر جهة الاعتماد.");
-  if (type === "DOCONF" && e.basis !== "ce" && !e.ter?.number?.trim()) return e.basis === "lab" ? tx("Enter the test report's number.", "أدخل رقم تقرير الفحص.") : tx("Enter the certificate's number.", "أدخل رقم الشهادة.");
-  if (type === "DOCONF" && e.ter?.number?.trim() && !e.ter.tested) return e.basis === "mra" ? tx("Enter the date the certificate was issued.", "أدخل تاريخ إصدار الشهادة.") : tx("Enter the date of the test report.", "أدخل تاريخ تقرير الفحص.");
-  if (type === "LC" && (!e.currency || !(Number(e.total) > 0))) return tx("Enter the credit's currency and amount.", "أدخل عملة الاعتماد ومبلغه.");
-  if (type === "FREIGHT" && (!e.currency || !(Number(e.total) > 0))) return tx("Enter the freight's currency and amount.", "أدخل عملة أجور الشحن ومبلغها.");
-  if (type === "BANKADV" && (!e.currency || !(Number(e.total) > 0))) return tx("Enter the amount the request asks, and its currency.", "أدخل المبلغ المطلوب في الطلب وعملته.");
+  if (type === "KTIR" && !e.ter?.number?.trim() && !e.gcc?.trim()) return tx("Enter the technical evaluation report it rests on, or the GCC conformity certificate.", "أدخلوا تقرير التقييم الفني الذي يستند إليه، أو شهادة المطابقة الخليجية.");
+  if (type === "KTIR" && e.ter?.number?.trim() && !e.ter.tested) return tx("Enter the date the technical evaluation was tested.", "أدخلوا تاريخ اختبار التقييم الفني.");
+  if (type === "DOCONF" && !e.basis) return tx("Pick what the declaration rests on.", "اختاروا ما يستند إليه الإعلان.");
+  if (type === "DOCONF" && e.basis !== "ce" && !e.body?.trim()) return e.basis === "lab" ? tx("Name the laboratory that tested the equipment.", "اذكروا المختبر الذي فحص الجهاز.") : tx("Name the certification body.", "اذكروا جهة الاعتماد.");
+  if (type === "DOCONF" && e.basis !== "ce" && !e.ter?.number?.trim()) return e.basis === "lab" ? tx("Enter the test report's number.", "أدخلوا رقم تقرير الفحص.") : tx("Enter the certificate's number.", "أدخلوا رقم الشهادة.");
+  if (type === "DOCONF" && e.ter?.number?.trim() && !e.ter.tested) return e.basis === "mra" ? tx("Enter the date the certificate was issued.", "أدخلوا تاريخ إصدار الشهادة.") : tx("Enter the date of the test report.", "أدخلوا تاريخ تقرير الفحص.");
+  if (type === "LC" && (!e.currency || !(Number(e.total) > 0))) return tx("Enter the credit's currency and amount.", "أدخلوا عملة الاعتماد ومبلغه.");
+  if (type === "FREIGHT" && (!e.currency || !(Number(e.total) > 0))) return tx("Enter the freight's currency and amount.", "أدخلوا عملة أجور الشحن ومبلغها.");
+  if (type === "BANKADV" && (!e.currency || !(Number(e.total) > 0))) return tx("Enter the amount the request asks, and its currency.", "أدخلوا المبلغ المطلوب في الطلب وعملته.");
   if (type === "BANKADV" && e.validUntil && e.validUntil.slice(0, 10) < kwDay(new Date(clock()).toISOString())) return tx("The day to pay by is today or later.", "يوم السداد اليوم أو بعده.");
-  if ((type === "INSCERT" || type === "INSPOL") && (e.total !== undefined || e.premium !== undefined) && !e.currency) return tx("Enter the currency of the amounts.", "أدخل عملة المبالغ.");
-  if ((type === "INSCERT" || type === "INSPOL") && e.premium !== undefined && !(Number(e.premium) >= 0)) return tx("Enter the premium's amount.", "أدخل مبلغ قسط التأمين.");
-  if (type === "LC" && !e.validUntil) return tx("Enter the credit's expiry date.", "أدخل تاريخ انتهاء الاعتماد.");
+  if ((type === "INSCERT" || type === "INSPOL") && (e.total !== undefined || e.premium !== undefined) && !e.currency) return tx("Enter the currency of the amounts.", "أدخلوا عملة المبالغ.");
+  if ((type === "INSCERT" || type === "INSPOL") && e.premium !== undefined && !(Number(e.premium) >= 0)) return tx("Enter the premium's amount.", "أدخلوا مبلغ قسط التأمين.");
+  if (type === "LC" && !e.validUntil) return tx("Enter the credit's expiry date.", "أدخلوا تاريخ انتهاء الاعتماد.");
   if (type === "LC" && e.latestShipment && e.latestShipment > e.validUntil!) return tx("The latest shipment date is after the expiry.", "آخر موعد للشحن بعد تاريخ الانتهاء.");
   if (type === "LC" && e.cover !== undefined && !(Number(e.cover) >= 100 && Number(e.cover) <= 200)) return tx("The insurance cover is a percentage from 100 to 200.", "تغطية التأمين نسبة من 100 إلى 200.");
-  if (type === "LC" && !e.calls?.length) return tx("Tick the documents the credit calls for.", "حدّد المستندات التي يطلبها الاعتماد.");
+  if (type === "LC" && !e.calls?.length) return tx("Tick the documents the credit calls for.", "حدّدوا المستندات التي يطلبها الاعتماد.");
   return null;
 }
 /** A goods line's code is wrong when given and not 6 to 12 digits, or missing where neither the file nor a packing list has one. */
@@ -233,13 +233,26 @@ export function RequiredNote({ why }: { why?: Bi }) {
 function Check({ k }: { k: string }) {
   const tx = useTx(), missing = useContext(Missing), doubt = useContext(Doubt), law = useContext(Law);
   if (missing.includes(k)) return <RequiredNote why={law.find((f) => f.key === k)?.why} />;
-  return doubt.includes(k) ? <p className="mt-1 text-[12px] text-warn">{tx("Read with low confidence: check it against the document.", "قُرئ بثقة منخفضة: راجعه مقابل المستند.")}</p> : null;
+  // (each mark names its field: the form keeps a value read with low confidence only where its mark shows, autofill.tsx)
+  return doubt.includes(k) ? <p data-doubt={k} className="mt-1 text-[12px] text-warn">{tx("Read with low confidence: check it against the document.", "قُرئ بثقة منخفضة: راجعوه مقابل المستند.")}</p> : null;
 }
 
 export function EntryFields({ type, value, onChange, s, st, doubt = [], filled = [], law = [], by }: { type: DocType; value: Entered; onChange: (e: Entered) => void; s?: Shipment; st: Pick<State, "orgs">; doubt?: string[]; filled?: string[]; law?: LawField[]; by?: string }) {
   return <Doubt.Provider value={doubt}><Filled.Provider value={filled}><Law.Provider value={law}><Missing.Provider value={[...entryMissing(type, value, fileCodes(s)), ...lawMissing(value, law)]}>
     <Fields type={type} value={value} onChange={onChange} s={s} st={st} doubt={doubt} filled={filled} by={by} />
   </Missing.Provider></Law.Provider></Filled.Provider></Doubt.Provider>;
+}
+
+/** A form without the fields named (`lines.<i>.<field>` and `covers.<field>` too): what the reader read there is dropped. */
+export function withoutFields(e: Entered, keys: string[]): Entered {
+  const out = JSON.parse(JSON.stringify(e)) as Record<string, unknown> & Entered;
+  for (const k of keys) {
+    const [a, b, c] = k.split(".");
+    if (a === "lines" && c && out.lines?.[Number(b)]) delete (out.lines[Number(b)] as Record<string, unknown>)[c];
+    else if (a === "covers" && b && out.covers) delete (out.covers as Record<string, unknown>)[b];
+    else if (!b) delete out[a];
+  }
+  return out;
 }
 
 /** The fields that differ between two versions of a form (a goods line's as `lines.<i>.<field>`): what the sender changed. */
@@ -363,10 +376,10 @@ function Fields({ type, value, onChange, s, st, doubt, filled, by }: { type: Doc
               <option value="arab">{tx("Arab (GAFTA) certificate of origin", "شهادة منشأ عربية")}</option>
             </select></div>
           <div><label htmlFor="e-issuedIn" className={label}>{tx("Issued in", "صدرت في")}</label>
-            <select id="e-issuedIn" value={value.issuedIn ?? ""} onChange={(e) => set({ issuedIn: e.target.value })} className={field}>
+            <select id="e-issuedIn" value={value.issuedIn ?? ""} onChange={(e) => set({ issuedIn: e.target.value })} className={cx(field, d("issuedIn"))}>
               <option value="">—</option>
               {countriesBy((n) => tx(n.en, n.ar)).map(([code, n]) => <option key={code} value={code}>{tx(n.en, n.ar)}</option>)}
-            </select></div>
+            </select><Check k="issuedIn" /></div>
           {text("issuingBody", tx("Issued by (the chamber)", "الجهة المصدرة (الغرفة)"))}
           {/* a duty-free origin: the producer the certificate names (the supplier, when it made the goods) */}
           {s && (value.form === "gcc" || value.form === "arab") && <label className="flex items-center gap-2 self-end pb-2 text-[13px] sm:col-span-2"><input type="checkbox" checked={value.producer === s.exporter} onChange={(e) => set({ producer: e.target.checked ? s.exporter : undefined, ...(e.target.checked ? { producerName: "" } : {}) })} />{tx(`It names ${st.orgs[s.exporter]?.name.en ?? "the supplier"} as the producer`, `تذكر ${st.orgs[s.exporter]?.name.ar ?? "المورد"} منتِجاً`)}</label>}
@@ -457,27 +470,27 @@ function Fields({ type, value, onChange, s, st, doubt, filled, by }: { type: Doc
         <div>
           <div className="mb-2 text-[13px] font-semibold">{tx("What it covers", "ما تشمله")}</div>
           <div className="grid gap-3 sm:grid-cols-3">
-            <div><label htmlFor="c-packages" className={label}>{tx("Packages", "الطرود")}</label><input id="c-packages" type="number" min={0} value={covers.packages ?? ""} onChange={(e) => setCovers({ packages: e.target.value === "" ? undefined : Number(e.target.value) })} className={cx(field, "ltr")} /></div>
-            <div><label htmlFor="c-net" className={label}>{tx("Net weight, kg", "الوزن الصافي، كغ")}</label><input id="c-net" type="number" min={0} step="any" value={covers.netKg ?? ""} onChange={(e) => setCovers({ netKg: e.target.value === "" ? undefined : Number(e.target.value) })} className={cx(field, "ltr")} /></div>
-            <div><label htmlFor="c-batches" className={label}>{tx("Batches", "التشغيلات")}</label><input id="c-batches" value={(covers.batches ?? []).join(", ")} onChange={(e) => setCovers({ batches: e.target.value.split(/[,;]+/).map((x) => x.trim()).filter(Boolean) })} placeholder="B-2401, B-2402" className={cx(field, "ltr")} />
+            <div><label htmlFor="c-packages" className={label}>{tx("Packages", "الطرود")}</label><input id="c-packages" type="number" min={0} value={covers.packages ?? ""} onChange={(e) => setCovers({ packages: e.target.value === "" ? undefined : Number(e.target.value) })} className={cx(field, "ltr", d("covers.packages"))} /><Check k="covers.packages" /></div>
+            <div><label htmlFor="c-net" className={label}>{tx("Net weight, kg", "الوزن الصافي، كغ")}</label><input id="c-net" type="number" min={0} step="any" value={covers.netKg ?? ""} onChange={(e) => setCovers({ netKg: e.target.value === "" ? undefined : Number(e.target.value) })} className={cx(field, "ltr", d("covers.netKg"))} /><Check k="covers.netKg" /></div>
+            <div><label htmlFor="c-batches" className={label}>{tx("Batches", "التشغيلات")}</label><input id="c-batches" value={(covers.batches ?? []).join(", ")} onChange={(e) => setCovers({ batches: e.target.value.split(/[,;]+/).map((x) => x.trim()).filter(Boolean) })} placeholder="B-2401, B-2402" className={cx(field, "ltr", d("covers.batches"))} /><Check k="covers.batches" />
               {type === "HEALTH" && !covers.batches?.length && <p className="mt-1 text-[12px] text-muted">{tx("Good to add: the batches let the Public Authority for Food and Nutrition match the certificate to the packing list.", "يُستحسن إضافتها: تتيح التشغيلات للهيئة العامة للغذاء والتغذية مطابقة الشهادة بقائمة التعبئة.")}</p>}</div>
           </div>
         </div>
       )}
       {/* a certificate of analysis reports on batches: the ones it names, as the packing list names them */}
       {type === "COA" && (
-        <div><label htmlFor="c-batches" className={label}>{tx("Batches it covers", "التشغيلات التي تشملها")}</label><input id="c-batches" value={(covers.batches ?? []).join(", ")} onChange={(e) => setCovers({ batches: e.target.value.split(/[,;]+/).map((x) => x.trim()).filter(Boolean) })} placeholder="B-2401, B-2402" className={cx(field, "ltr")} /></div>
+        <div><label htmlFor="c-batches" className={label}>{tx("Batches it covers", "التشغيلات التي تشملها")}</label><input id="c-batches" value={(covers.batches ?? []).join(", ")} onChange={(e) => setCovers({ batches: e.target.value.split(/[,;]+/).map((x) => x.trim()).filter(Boolean) })} placeholder="B-2401, B-2402" className={cx(field, "ltr", d("covers.batches"))} /><Check k="covers.batches" /></div>
       )}
       {type === "DOCONF" && (
-        <div><label htmlFor="c-models" className={label}>{tx("Models it covers", "الطرازات التي يشملها")}</label><input id="c-models" value={(covers.models ?? []).join(", ")} onChange={(e) => setCovers({ models: e.target.value.split(/[,;]+/).map((x) => x.trim()).filter(Boolean) })} className={cx(field, "ltr")} /></div>
+        <div><label htmlFor="c-models" className={label}>{tx("Models it covers", "الطرازات التي يشملها")}</label><input id="c-models" value={(covers.models ?? []).join(", ")} onChange={(e) => setCovers({ models: e.target.value.split(/[,;]+/).map((x) => x.trim()).filter(Boolean) })} className={cx(field, "ltr", d("covers.models"))} /><Check k="covers.models" /></div>
       )}
       {type === "GTEC" && (
-        <div><label htmlFor="c-models" className={label}>{tx("Models it lists", "الطرازات الواردة فيها")}</label><input id="c-models" value={(covers.models ?? []).join(", ")} onChange={(e) => setCovers({ models: e.target.value.split(/[,;]+/).map((x) => x.trim()).filter(Boolean) })} className={cx(field, "ltr")} /></div>
+        <div><label htmlFor="c-models" className={label}>{tx("Models it lists", "الطرازات الواردة فيها")}</label><input id="c-models" value={(covers.models ?? []).join(", ")} onChange={(e) => setCovers({ models: e.target.value.split(/[,;]+/).map((x) => x.trim()).filter(Boolean) })} className={cx(field, "ltr", d("covers.models"))} /><Check k="covers.models" /></div>
       )}
       {type === "KTIR" && (
         <div className="grid gap-3 sm:grid-cols-2">
-          <div><label htmlFor="c-models" className={label}>{tx("Models it covers", "الطرازات التي يشملها")}</label><input id="c-models" value={(covers.models ?? []).join(", ")} onChange={(e) => setCovers({ models: e.target.value.split(/[,;]+/).map((x) => x.trim()).filter(Boolean) })} className={cx(field, "ltr")} /></div>
-          <div><label htmlFor="c-qty" className={label}>{tx("Quantity it covers", "الكمية التي يشملها")}</label><input id="c-qty" type="number" min={0} value={covers.qty ?? ""} onChange={(e) => setCovers({ qty: e.target.value === "" ? undefined : Number(e.target.value) })} className={cx(field, "ltr")} /></div>
+          <div><label htmlFor="c-models" className={label}>{tx("Models it covers", "الطرازات التي يشملها")}</label><input id="c-models" value={(covers.models ?? []).join(", ")} onChange={(e) => setCovers({ models: e.target.value.split(/[,;]+/).map((x) => x.trim()).filter(Boolean) })} className={cx(field, "ltr", d("covers.models"))} /><Check k="covers.models" /></div>
+          <div><label htmlFor="c-qty" className={label}>{tx("Quantity it covers", "الكمية التي يشملها")}</label><input id="c-qty" type="number" min={0} value={covers.qty ?? ""} onChange={(e) => setCovers({ qty: e.target.value === "" ? undefined : Number(e.target.value) })} className={cx(field, "ltr", d("covers.qty"))} /><Check k="covers.qty" /></div>
         </div>
       )}
       {k && <LinesEditor kind={k} type={type} lines={value.lines ?? []} onChange={(lines) => set({ lines })} origin={s?.origin.country ?? "CN"} currency={value.currency ?? s?.currency ?? "USD"}
@@ -527,7 +540,7 @@ function LinesEditor({ kind, type, lines, onChange, origin, currency, codes, foo
             <li key={i} className="rounded-xl border border-line bg-surface-solid/80 p-3">
               <div className="mb-2 flex items-center justify-between text-[12.5px] text-muted">
                 <span>{tx(`Line ${i + 1}`, `البند ${i + 1}`)}</span>
-                {lines.length > 1 && <button type="button" onClick={() => onChange(lines.filter((_, j) => j !== i))} aria-label={tx(`Remove line ${i + 1}`, `احذف البند ${i + 1}`)} className="rounded p-1 hover:bg-surface-2 hover:text-fg"><Trash2 className="size-4" /></button>}
+                {lines.length > 1 && <button type="button" onClick={() => onChange(lines.filter((_, j) => j !== i))} aria-label={tx(`Remove line ${i + 1}`, `احذفوا البند ${i + 1}`)} className="rounded p-1 hover:bg-surface-2 hover:text-fg"><Trash2 className="size-4" /></button>}
               </div>
               <div className="grid gap-3 sm:grid-cols-4">
                 <div className={span}><label htmlFor={`l${i}-desc`} className={label}>{tx("Description", "الوصف")}</label>
@@ -583,7 +596,7 @@ function LinesEditor({ kind, type, lines, onChange, origin, currency, codes, foo
           );
         })}
       </ol>
-      <button type="button" onClick={() => onChange([...lines, blank(lines[lines.length - 1]?.origin ?? origin)])} className={cx(btn.ghost, "mt-2")}><Plus className="size-4" />{tx("Add a line", "أضف بنداً")}</button>
+      <button type="button" onClick={() => onChange([...lines, blank(lines[lines.length - 1]?.origin ?? origin)])} className={cx(btn.ghost, "mt-2")}><Plus className="size-4" />{tx("Add a line", "أضيفوا بنداً")}</button>
     </div>
   );
 }

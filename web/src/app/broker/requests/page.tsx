@@ -52,10 +52,10 @@ export default function Requests() {
         <p role="status" className="mb-4 text-[13px] text-muted">
           {answered.file
             ? answered.yes
-              ? <>{tx(`You accepted shipment ${answered.file}. `, `قبلتم الشحنة ${answered.file}. `)}<Link href={`/broker/file/?id=${answered.file}`} className="font-medium text-accent-text hover:underline">{tx("Open the file", "افتح الملف")}</Link></>
+              ? <>{tx(`You accepted shipment ${answered.file}. `, `قبلتم الشحنة ${answered.file}. `)}<Link href={`/broker/file/?id=${answered.file}`} className="font-medium text-accent-text hover:underline">{tx("Open the file", "افتحوا الملف")}</Link></>
               : tx(`You declined shipment ${answered.file}. ${name(answered.importer)} was told.`, `اعتذرتم عن الشحنة ${answered.file}، وأُبلغت ${name(answered.importer)} بذلك.`)
             : answered.yes
-            ? <>{tx(`You accepted ${owns(name(answered.importer))} appointment. `, `قبلتم تفويض ${name(answered.importer)}. `)}<Link href={`/broker/clients/?id=${answered.importer}`} className="font-medium text-accent-text hover:underline">{tx("Open the client", "افتح العميل")}</Link></>
+            ? <>{tx(`You accepted ${owns(name(answered.importer))} appointment. `, `قبلتم تفويض ${name(answered.importer)}. `)}<Link href={`/broker/clients/?id=${answered.importer}`} className="font-medium text-accent-text hover:underline">{tx("Open the client", "افتحوا العميل")}</Link></>
             : tx(`You declined ${owns(name(answered.importer))} appointment. They were told.`, `اعتذرتم عن تفويض ${name(answered.importer)}، وأُبلغوا بذلك.`)}
         </p>
       )}
@@ -75,8 +75,8 @@ export default function Requests() {
                     </span>
                   </span>
                   <span className="flex gap-2">
-                    <button onClick={() => setDeclining({ importer: x.importer, file: x.id })} className={cx(btn.secondary, "px-3 py-1.5")}><X className="size-4" />{tx("Decline", "اعتذر")}</button>
-                    <button onClick={() => void take(x.importer, x.id)} className={cx(btn.primary, "px-3 py-1.5")}><Check className="size-4" />{tx("Accept", "اقبل")}</button>
+                    <button onClick={() => setDeclining({ importer: x.importer, file: x.id })} className={cx(btn.secondary, "px-3 py-1.5")}><X className="size-4" />{tx("Decline", "اعتذروا")}</button>
+                    <button onClick={() => void take(x.importer, x.id)} className={cx(btn.primary, "px-3 py-1.5")}><Check className="size-4" />{tx("Accept", "اقبلوا")}</button>
                   </span>
                 </li>
               );
@@ -110,8 +110,8 @@ export default function Requests() {
               )}
               <div className="flex flex-wrap items-center gap-2 border-t border-line px-5 py-3">
                 <span className="me-auto text-[12.5px] text-muted">{m.shareWithCustoms ? tx("They consent to sending their files to customs before arrival.", "يوافقون على إرسال ملفاتهم إلى الجمارك قبل الوصول.") : tx("Their files aren't sent to customs before arrival.", "لا تُرسل ملفاتهم إلى الجمارك قبل الوصول.")}</span>
-                <button onClick={() => setDeclining({ importer: m.importer })} className={cx(btn.secondary, "px-3 py-1.5")}><X className="size-4" />{tx("Decline", "اعتذر")}</button>
-                <button onClick={() => void accept(m.importer)} className={cx(btn.primary, "px-3 py-1.5")}><Check className="size-4" />{tx("Accept", "اقبل")}</button>
+                <button onClick={() => setDeclining({ importer: m.importer })} className={cx(btn.secondary, "px-3 py-1.5")}><X className="size-4" />{tx("Decline", "اعتذروا")}</button>
+                <button onClick={() => void accept(m.importer)} className={cx(btn.primary, "px-3 py-1.5")}><Check className="size-4" />{tx("Accept", "اقبلوا")}</button>
               </div>
             </Card>
           ))}
@@ -134,7 +134,7 @@ export default function Requests() {
         onDecline={(x) => { setBrief(null); setDeclining(brief?.appointment ? { importer: x.importer } : { importer: x.importer, file: x.id }); }}
         onAccept={(x) => { setBrief(null); void (brief?.appointment ? accept(x.importer) : take(x.importer, x.id)); }} />
       <Modal open={!!declining} onClose={() => { setDeclining(null); setReason(""); }} title={declining?.file ? tx(`Decline shipment ${declining.file}`, `الاعتذار عن الشحنة ${declining.file}`) : declining ? tx(`Decline ${owns(name(declining.importer))} appointment`, `الاعتذار عن تفويض ${name(declining.importer)}`) : ""}
-        footer={<><button onClick={() => { setDeclining(null); setReason(""); }} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button><button onClick={() => void decline()} className={btn.primary}>{tx("Decline", "اعتذر")}</button></>}>
+        footer={<><button onClick={() => { setDeclining(null); setReason(""); }} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button><button onClick={() => void decline()} className={btn.primary}>{tx("Decline", "اعتذروا")}</button></>}>
         <p className="text-[13px] text-muted">{declining?.file ? tx("They are told, and choose another broker for it.", "يُبلَّغون بذلك، ويختارون مخلّصاً آخر لها.") : tx("They are told, and choose another broker for their shipments.", "يُبلَّغون بذلك، ويختارون مخلّصاً آخر لشحناتهم.")}</p>
         <label className={cx(label, "mt-4")} htmlFor="decline-why">{tx("Reason (optional)", "السبب (اختياري)")}</label>
         <textarea id="decline-why" rows={3} maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} className={field} />
@@ -169,7 +169,7 @@ function Brief({ x, appointment, onClose, name, onAccept, onDecline }: { x: Aske
   ] as [string, React.ReactNode][]).filter(([, v]) => !!v);
   return (
     <Modal open onClose={onClose} title={tx(`Shipment ${x.id}`, `الشحنة ${x.id}`)}
-      footer={<><button onClick={() => onDecline(x)} className={btn.secondary}><X className="size-4" />{appointment ? tx("Decline the appointment", "اعتذر عن التفويض") : tx("Decline", "اعتذر")}</button><button onClick={() => onAccept(x)} className={btn.primary}><Check className="size-4" />{appointment ? tx("Accept the appointment", "اقبل التفويض") : tx("Accept", "اقبل")}</button></>}>
+      footer={<><button onClick={() => onDecline(x)} className={btn.secondary}><X className="size-4" />{appointment ? tx("Decline the appointment", "اعتذروا عن التفويض") : tx("Decline", "اعتذروا")}</button><button onClick={() => onAccept(x)} className={btn.primary}><Check className="size-4" />{appointment ? tx("Accept the appointment", "اقبلوا التفويض") : tx("Accept", "اقبلوا")}</button></>}>
       <dl className="divide-y divide-line text-[13px]">
         {rows.map(([k, v]) => <div key={k} className="grid gap-x-4 py-2 sm:grid-cols-[10rem_1fr]"><dt className="text-muted">{k}</dt><dd className="text-fg">{v}</dd></div>)}
       </dl>

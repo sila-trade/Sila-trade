@@ -38,19 +38,19 @@ function Inner() {
   // a link for one kind of company ("Register your brokerage"): straight to its form
   const asked: Kind | "" = params.get("kind") === "broker" ? "broker" : params.get("kind") === "trading" ? "trading" : "";
   // live mode: the invitation is a token, and the server says which company it is for and who invited it
-  const [liveInv, setLiveInv] = useState<{ kind: string; email: string; org: Bi; orgName: Bi; by: Bi | null } | null>(null);
+  const [liveInv, setLiveInv] = useState<{ kind: string; email: string; org: Bi | null; orgName: Bi | null; by: Bi | null; signed?: boolean } | null>(null);
   const [invState, setInvState] = useState<"loading" | "ok" | "bad">(LIVE && invite ? "loading" : "ok");
   useEffect(() => {
     if (!LIVE || !invite) return;
-    api<{ kind: string; email: string; org: Bi; orgName: Bi; by: Bi | null }>("GET", `/api/auth/invite?token=${encodeURIComponent(invite)}`)
+    api<{ kind: string; email: string; org: Bi | null; orgName: Bi | null; by: Bi | null; signed?: boolean }>("GET", `/api/auth/invite?token=${encodeURIComponent(invite)}`)
       .then((r) => {
         if (r.kind !== "client" && r.kind !== "broker") { setInvState("bad"); return; }
         setLiveInv(r); setInvState("ok"); setKind(r.kind === "broker" ? "broker" : "trading");
-        setF((x) => ({ ...x, name: x.name || r.orgName.en, email: x.email || r.email }));
+        setF((x) => ({ ...x, name: x.name || r.orgName?.en || "", email: x.email || r.email }));
       })
       .catch(() => setInvState("bad"));
   }, [invite]);
-  const inv = LIVE ? (liveInv ? { id: "", name: liveInv.orgName, email: liveInv.email, kind: liveInv.kind === "broker" ? "broker" : "trading" } : undefined)
+  const inv = LIVE ? (liveInv ? { id: "", name: liveInv.orgName ?? { en: liveInv.email, ar: liveInv.email }, email: liveInv.email, kind: liveInv.kind === "broker" ? "broker" : "trading" } : undefined)
     : invite && st.orgs[invite] && !st.orgs[invite].member && (st.orgs[invite].kind === "trading" || st.orgs[invite].kind === "broker") ? st.orgs[invite] : undefined;
   // who invited: the broker of an invited client, or the importer of an invited broker
   const by = LIVE || !inv ? undefined : inv.kind === "broker" ? st.orgs[st.mandates.find((m) => m.broker === inv.id && m.state === "pending")?.importer ?? ""]
@@ -58,7 +58,8 @@ function Inner() {
   // the kind the link decides (an invitation's, or the one asked for): no choosing then
   const fixed: Kind | "" = inv ? (inv.kind === "broker" ? "broker" : "trading") : asked;
   const [kind, setKind] = useState<Kind | "">(fixed);
-  const [f, setF] = useState({ name: inv?.name.en ?? "", cr: "", city: "", email: inv?.email ?? "", licence: "", customsCode: "", person: "", role: "", personEmail: "" });
+  // (a brokerage invited by its e-mail alone goes by it until it names itself here: no name filled in for it)
+  const [f, setF] = useState({ name: inv && inv.name.en !== inv.email ? inv.name.en : "", cr: "", city: "", email: inv?.email ?? "", licence: "", customsCode: "", person: "", role: "", personEmail: "" });
   const [pw, setPw] = useState({ a: "", b: "" });
   const [sent, setSent] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -124,29 +125,32 @@ function Inner() {
       </header>
       <div className="mx-auto max-w-[880px] px-4 pb-16 pt-8 sm:px-8">
         <Link href={LIVE ? "/login/" : "/workspaces/"} className="-mt-2 mb-2 inline-flex items-center gap-1.5 py-2 text-[13px] text-muted hover:text-fg"><ArrowLeft className="size-4 rtl:-scale-x-100" />{LIVE ? tx("Sign in", "تسجيل الدخول") : tx("Workspaces", "مساحات العمل")}</Link>
-        <h1 className="title text-[24px] sm:text-[28px]">{fixed === "broker" ? tx("Register your brokerage", "سجّل مكتب التخليص") : tx("Register your company", "سجّل شركتك")}</h1>
-        <p className="mt-2 max-w-2xl text-[14px] leading-relaxed text-muted">{fixed === "broker" ? tx("Your company's papers come next, once. You start while Sila checks them.", "تأتي أوراق مكتبك بعد ذلك، مرة واحدة. وتبدأ العمل بينما تتحقق منها صلة.")
-          : fixed === "trading" ? tx("Your company's papers come next, once. You start while Sila checks them.", "تأتي أوراق شركتك بعد ذلك، مرة واحدة. وتبدأ العمل بينما تتحقق منها صلة.")
-          : tx("For trading companies and customs brokerages. Your company's papers come next, once; you start while Sila checks them. Customs officers get access from the head of their post.", "للشركات التجارية ومكاتب التخليص. تُقدَّم أوراق شركتك بعد ذلك مرة واحدة، وتبدأ العمل أثناء تحقق صلة منها. ويحصل موظفو الجمارك على صلاحية الدخول من رئيس مركزهم.")}</p>
+        <h1 className="title text-[24px] sm:text-[28px]">{fixed === "broker" ? tx("Register your brokerage", "سجّلوا مكتب التخليص") : tx("Register your company", "سجّلوا شركتكم")}</h1>
+        <p className="mt-2 max-w-2xl text-[14px] leading-relaxed text-muted">{fixed === "broker" ? tx("Your company's papers come next, once. You start while Sila checks them.", "تأتي أوراق مكتبكم بعد ذلك، مرة واحدة. وتبدؤون العمل بينما تتحقق منها صلة.")
+          : fixed === "trading" ? tx("Your company's papers come next, once. You start while Sila checks them.", "تأتي أوراق شركتكم بعد ذلك، مرة واحدة. وتبدؤون العمل بينما تتحقق منها صلة.")
+          : tx("For trading companies and customs brokerages. Your company's papers come next, once; you start while Sila checks them. Customs officers get access from the head of their post.", "للشركات التجارية ومكاتب التخليص. تُقدَّم أوراق شركتكم بعد ذلك مرة واحدة، وتبدؤون العمل أثناء تحقق صلة منها. ويحصل موظفو الجمارك على صلاحية الدخول من رئيس مركزهم.")}</p>
 
         {inv && by && inv.kind !== "broker" && <p className="mt-4 rounded-xl border border-sea-200 bg-white px-4 py-3 text-[13.5px] leading-relaxed">{tx(`${L(by.name)} invited you to Sila, to appoint them as your customs broker. Register here, then sign the appointment.`, `دعاكم ${L(by.name)} إلى صلة لتفوّضوه مخلّصاً جمركياً لكم. سجّلوا هنا، ثم وقّعوا التفويض.`)}</p>}
         {inv && by && inv.kind === "broker" && <p className="mt-4 rounded-xl border border-sea-200 bg-white px-4 py-3 text-[13.5px] leading-relaxed">{tx(`${L(by.name)} invited ${L(inv.name)} to Sila as its customs broker. Register your brokerage here; ${L(by.short)} then signs your appointment.`, `دعت ${L(by.name)} ${L(inv.name)} إلى صلة مخلّصاً جمركياً لها. سجّلوا مكتبكم هنا، ثم توقّع ${L(by.short)} تفويضكم.`)}</p>}
         {LIVE && liveInv && liveInv.kind !== "broker" && <p className="mt-4 rounded-xl border border-sea-200 bg-white px-4 py-3 text-[13.5px] leading-relaxed">{liveInv.by
           ? tx(`${L(liveInv.by)} invited you to Sila, to appoint them as your customs broker. Register here, then sign the appointment.`, `دعاكم ${L(liveInv.by)} إلى صلة لتفوّضوه مخلّصاً جمركياً لكم. سجّلوا هنا، ثم وقّعوا التفويض.`)
           : tx("Your customs broker invited you to Sila. Register here, then sign the appointment.", "دعاكم مخلّصكم الجمركي إلى صلة. سجّلوا هنا، ثم وقّعوا التفويض.")}</p>}
-        {LIVE && liveInv && liveInv.kind === "broker" && <p className="mt-4 rounded-xl border border-sea-200 bg-white px-4 py-3 text-[13.5px] leading-relaxed">{liveInv.by
-          ? tx(`${L(liveInv.by)} invited ${L(liveInv.orgName)} to Sila as its customs broker. Register your brokerage here; ${L(liveInv.by)} then signs your appointment.`, `دعت ${L(liveInv.by)} ${L(liveInv.orgName)} إلى صلة مخلّصاً جمركياً لها. سجّلوا مكتبكم هنا، ثم توقّع ${L(liveInv.by)} تفويضكم.`)
-          : tx(`A client invited ${L(liveInv.orgName)} to Sila as its customs broker. Register your brokerage here; your client then signs your appointment.`, `دعا أحد العملاء ${L(liveInv.orgName)} إلى صلة مخلّصاً جمركياً له. سجّلوا مكتبكم هنا، ثم يوقّع عميلكم تفويضكم.`)}</p>}
-        {LIVE && invite && invState === "bad" && <p className="mt-4 rounded-xl border border-line bg-white px-4 py-3 text-[13.5px] leading-relaxed">{tx("This invitation link is no longer valid: it was used, or a newer one was sent. Ask whoever invited you to send it again, or register below.", "رابط الدعوة هذا لم يعد صالحاً: استُخدم، أو أُرسل رابط أحدث. اطلب ممن دعاك إرساله مجدداً، أو سجّل أدناه.")}</p>}
-        {sent ? <Card className="mt-6 p-5 sm:p-6"><Done title={tx("Check your e-mail", "تحقق من بريدك")}><p className="mt-1 text-muted">{tx(`Sila sent a link to ${f.personEmail}. Open it to confirm the address and sign in. Then you add these papers, which finish registering:`, `أرسلت صلة رابطاً إلى ${f.personEmail}. افتحه لتأكيد العنوان وتسجيل الدخول، ثم أضف هذه الأوراق لإكمال التسجيل:`)}</p>
+        {LIVE && liveInv && liveInv.kind === "broker" && <p className="mt-4 rounded-xl border border-sea-200 bg-white px-4 py-3 text-[13.5px] leading-relaxed">{liveInv.by && liveInv.signed
+          // signed as it invited the brokerage: the appointment waits for its answer once it has registered
+          ? tx(`${L(liveInv.by)} has appointed you as its customs broker. Register your brokerage here: the appointment waits for your answer in Sila.`, `فوّضتكم ${L(liveInv.by)} مخلّصاً جمركياً لها. سجّلوا مكتبكم هنا، وينتظر التفويض ردّكم في صلة.`)
+          : liveInv.by
+          ? tx(`${L(liveInv.by)} invited you to Sila as its customs broker. Register your brokerage here; ${L(liveInv.by)} then signs your appointment.`, `دعتكم ${L(liveInv.by)} إلى صلة مخلّصاً جمركياً لها. سجّلوا مكتبكم هنا، ثم توقّع ${L(liveInv.by)} تفويضكم.`)
+          : tx("A client invited you to Sila as its customs broker. Register your brokerage here; your client then signs your appointment.", "دعاكم أحد العملاء إلى صلة مخلّصاً جمركياً له. سجّلوا مكتبكم هنا، ثم يوقّع عميلكم تفويضكم.")}</p>}
+        {LIVE && invite && invState === "bad" && <p className="mt-4 rounded-xl border border-line bg-white px-4 py-3 text-[13.5px] leading-relaxed">{tx("This invitation link is no longer valid: it was used, or a newer one was sent. Ask whoever invited you to send it again, or register below.", "رابط الدعوة هذا لم يعد صالحاً: استُخدم، أو أُرسل رابط أحدث. اطلبوا ممن دعاكم إرساله مجدداً، أو سجّلوا أدناه.")}</p>}
+        {sent ? <Card className="mt-6 p-5 sm:p-6"><Done title={tx("Check your e-mail", "تحققوا من بريدكم")}><p className="mt-1 text-muted">{tx(`Sila sent a link to ${f.personEmail}. Open it to confirm the address and sign in. Then you add these papers, which finish registering:`, `أرسلت صلة رابطاً إلى ${f.personEmail}. افتحوه لتأكيد العنوان وتسجيل الدخول، ثم أضيفوا هذه الأوراق لإكمال التسجيل:`)}</p>
           <ul className="mt-2 list-disc space-y-1 ps-5 text-[13px] text-fg">{needs.map((n) => <li key={n}>{n}</li>)}</ul></Done></Card> :
         <Card className="mt-6 space-y-6 p-5 sm:p-6">
           {!fixed && invState !== "loading" && (
             <section>
               <h2 className="text-[16px] font-semibold">{tx("What kind of company?", "ما نوع الشركة؟")}</h2>
               <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                {choice("trading", Building2, tx("Trading company", "شركة تجارية"), tx("You import goods: open shipments, get your suppliers' documents, appoint a broker.", "تستورد البضائع: افتح الشحنات واستلم مستندات الموردين وفوّض مخلّصاً."))}
-                {choice("broker", BriefcaseBusiness, tx("Customs brokerage", "مكتب تخليص جمركي"), tx("You clear goods for clients: files that fill themselves, and the declaration sheet.", "تخلّص البضائع لعملائك: ملفات تكتمل تلقائياً وورقة بيان جاهزة."))}
+                {choice("trading", Building2, tx("Trading company", "شركة تجارية"), tx("You import goods: open shipments, get your suppliers' documents, appoint a broker.", "تستوردون البضائع: افتحوا الشحنات واستلموا مستندات الموردين وفوّضوا مخلّصاً."))}
+                {choice("broker", BriefcaseBusiness, tx("Customs brokerage", "مكتب تخليص جمركي"), tx("You clear goods for clients: files that fill themselves, and the declaration sheet.", "تخلّصون البضائع لعملائكم: ملفات تكتمل تلقائياً وورقة بيان جاهزة."))}
               </div>
             </section>
           )}
@@ -165,7 +169,7 @@ function Inner() {
             </section>
             <section>
               <h2 className="text-[16px] font-semibold">{kind === "broker" ? tx("The licensed broker", "المخلّص المرخّص") : tx("Who signs for the company", "المفوض بالتوقيع")}</h2>
-              <p className="mt-1 text-[13px] text-muted">{kind === "broker" ? tx("They approve declarations and run the team. Add colleagues from Team once you're in.", "يعتمد البيانات ويدير الفريق، ويمكنك إضافة الزملاء من الفريق بعد الدخول.") : tx("They sign for the company and run the team. Add colleagues once you're in.", "يوقّع عن الشركة ويدير الفريق، ويمكنك إضافة الزملاء بعد الدخول.")}</p>
+              <p className="mt-1 text-[13px] text-muted">{kind === "broker" ? tx("They approve declarations and run the team. Add colleagues from Team once you're in.", "يعتمد البيانات ويدير الفريق، ويمكنكم إضافة الزملاء من الفريق بعد الدخول.") : tx("They sign for the company and run the team. Add colleagues once you're in.", "يوقّع عن الشركة ويدير الفريق، ويمكنكم إضافة الزملاء بعد الدخول.")}</p>
               <div className="mt-3 grid gap-3 sm:grid-cols-3">
                 {input("person", tx("Full name", "الاسم الكامل"))}
                 {input("role", tx("Role", "الصفة"), { placeholder: kind === "broker" ? tx("Licensed broker", "مخلّص مرخّص") : tx("General manager", "المدير العام") })}
@@ -181,13 +185,13 @@ function Inner() {
               </div>
             </section>}
             <section>
-              <h2 className="text-[16px] font-semibold">{tx("Next: your company's papers", "التالي: أوراق شركتك")}</h2>
-              <p className="mt-1 text-[13px] text-muted">{LIVE ? tx("Once you've confirmed your e-mail and signed in, you add them before anything else. They stay on your account, and no shipment asks for them again.", "بعد تأكيد بريدك وتسجيل الدخول تضيفها قبل أي شيء آخر. تبقى في حسابك ولا تطلبها أي شحنة مجدداً.") : tx("Straight after this, before anything else. They stay on your account, and no shipment asks for them again.", "مباشرة بعد هذه الخطوة وقبل أي شيء آخر. تبقى في حسابك ولا تطلبها أي شحنة مجدداً.")}</p>
+              <h2 className="text-[16px] font-semibold">{tx("Next: your company's papers", "التالي: أوراق شركتكم")}</h2>
+              <p className="mt-1 text-[13px] text-muted">{LIVE ? tx("Once you've confirmed your e-mail and signed in, you add them before anything else. They stay on your account, and no shipment asks for them again.", "بعد تأكيد بريدكم وتسجيل الدخول تضيفونها قبل أي شيء آخر. تبقى في حسابكم ولا تطلبها أي شحنة مجدداً.") : tx("Straight after this, before anything else. They stay on your account, and no shipment asks for them again.", "مباشرة بعد هذه الخطوة وقبل أي شيء آخر. تبقى في حسابكم ولا تطلبها أي شحنة مجدداً.")}</p>
               <ul className="mt-3 list-disc space-y-1 ps-5 text-[13px] text-fg">{needs.map((n) => <li key={n}>{n}</li>)}</ul>
             </section>
             {LIVE && <Problem text={problem} />}
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-5">
-              <button disabled={!ok || pending} onClick={LIVE ? submitLive : submit} className={btn.primary}>{tx("Register and start", "سجّل وابدأ")}</button>
+              <button disabled={!ok || pending} onClick={LIVE ? submitLive : submit} className={btn.primary}>{tx("Register and start", "سجّلوا وابدأوا")}</button>
               {!ok && <p className="w-full text-[12.5px] text-warn">{tx(`Still needed: ${missing.join(", ")}.`, `ما زال مطلوباً: ${missing.join("، ")}.`)}</p>}
             </div>
           </>}

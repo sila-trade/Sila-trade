@@ -91,13 +91,13 @@ export function GoodsPicker({ codes, onChange, label: lab }: { codes: string[]; 
         </ul>
       )}
       {found.length === 10 && <p className="mt-1 text-[12px] text-faint">{tx("The first 10 lines. More words or digits narrow it.", "أول 10 بنود. كلمات أو أرقام أكثر تضيّق البحث.")}</p>}
-      {ready && q.trim().length > 1 && !found.length && <p className="mt-1 text-[12px] text-faint">{tx("No line of Kuwait's tariff matches that. Try other words, or clear the search and pick from the categories.", "لا يطابق ذلك أي بند في التعرفة الكويتية. جرّب كلمات أخرى، أو امسح البحث واختر من الفئات.")}</p>}
+      {ready && q.trim().length > 1 && !found.length && <p className="mt-1 text-[12px] text-faint">{tx("No line of Kuwait's tariff matches that. Try other words, or clear the search and pick from the categories.", "لا يطابق ذلك أي بند في التعرفة الكويتية. جرّبوا كلمات أخرى، أو امسحوا البحث واختاروا من الفئات.")}</p>}
       {ready && !q.trim() && !browsing && (
         <button type="button" onClick={() => setOpened(true)} className="mt-2 text-[12.5px] font-medium text-accent-text hover:underline">{tx("Or browse the tariff by category", "أو تصفّح التعرفة حسب الفئة")}</button>
       )}
       {ready && !q.trim() && browsing && (
         <div className="mt-2 rounded-xl border border-line bg-white">
-          <nav aria-label={tx("Where you are in the tariff", "موقعك في التعرفة")} className="flex flex-wrap items-center gap-1 border-b border-line px-3 py-2 text-[12.5px]">
+          <nav aria-label={tx("Where you are in the tariff", "موقعكم في التعرفة")} className="flex flex-wrap items-center gap-1 border-b border-line px-3 py-2 text-[12.5px]">
             <button type="button" onClick={() => setBrowse({})} className={cx("hover:underline", browse.ch ? "text-accent-text" : "font-medium text-fg")}>{tx("All categories", "كل الفئات")}</button>
             {browse.ch && <><ChevronRight className="size-3.5 text-faint rtl:-scale-x-100" /><button type="button" onClick={() => setBrowse({ ch: browse.ch })} className={cx("hover:underline", browse.h ? "text-accent-text" : "font-medium text-fg")}>{browse.ch} · {L(HS_CHAPTERS[browse.ch])}</button></>}
             {browse.h && <><ChevronRight className="size-3.5 text-faint rtl:-scale-x-100" /><span className="font-medium text-fg"><span className="ltr">{dotted(browse.h)}</span></span></>}

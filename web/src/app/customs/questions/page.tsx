@@ -29,7 +29,7 @@ export default function CustomsQuestions() {
         { value: "answered", label: tx("Answered", "تمت الإجابة"), count: all.length - waiting.length },
       ]} />
       <Card>
-        {rows.length === 0 ? <Empty icon="inbox" title={tab === "open" ? tx("Nothing waiting on a broker", "لا شيء بانتظار المخلّصين") : tx("No answers yet", "لا إجابات بعد")} sub={tx("Ask from a file's Questions tab.", "اسأل من تبويب الأسئلة في الملف.")} /> : (
+        {rows.length === 0 ? <Empty icon="inbox" title={tab === "open" ? tx("Nothing waiting on a broker", "لا شيء بانتظار المخلّصين") : tx("No answers yet", "لا إجابات بعد")} sub={tx("Ask from a file's Questions tab.", "اسألوا من تبويب الأسئلة في الملف.")} /> : (
           <ul className="divide-y divide-line">
             {rows.map(({ s, q }) => (
               <li key={q.id}>

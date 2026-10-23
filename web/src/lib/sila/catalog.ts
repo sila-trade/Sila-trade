@@ -55,7 +55,7 @@ export const papersFor = (o: Pick<Org, "kind" | "country" | "profile" | "carrier
 export const MILESTONE: Record<Milestone, { label: Bi; hint: Bi }> = {
   before_shipping: { label: b("Before shipping", "قبل الشحن"), hint: b("from the exporter, before the goods leave", "من المصدّر قبل مغادرة البضائع") },
   before_arrival: { label: b("Before arrival", "قبل الوصول"), hint: b("before the goods reach Kuwait", "قبل وصول البضائع إلى الكويت") },
-  before_declaration: { label: b("Before declaration", "قبل البيان الجمركي"), hint: b("before the broker files in MicroClear", "قبل تقديم المخلّص البيان في مايكروكلير") },
+  before_declaration: { label: b("Before declaration", "قبل البيان الجمركي"), hint: b("before the broker files in the customs system", "قبل تقديم المخلّص البيان في النظام الجمركي") },
   before_release: { label: b("Before release", "قبل الإفراج"), hint: b("after the declaration, before customs releases the goods", "بعد البيان وقبل أن تفرج الجمارك عن البضاعة") },
 };
 export const MILESTONES: Milestone[] = ["before_shipping", "before_arrival", "before_declaration", "before_release"];
@@ -72,7 +72,7 @@ export const STAGE: Record<Stage, { label: Bi; tone: Tone; hint: Bi }> = {
   collecting: { label: b("Collecting documents", "جمع المستندات"), tone: "info", hint: b("Checklist items still to be submitted", "بنود في القائمة لم تُقدَّم بعد") },
   problems: { label: b("Problems to fix", "مشكلات للتصحيح"), tone: "bad", hint: b("A document failed a check or was returned", "مستند لم يجتز التحقق أو أُعيد للتصحيح") },
   ready: { label: b("Ready to declare", "جاهز للبيان"), tone: "ok", hint: b("Every document is in and checked", "جميع المستندات مقدّمة ومتحقق منها") },
-  declared: { label: b("Declaration approved", "اعتُمد البيان"), tone: "mark", hint: b("Approved by the licensed broker; filed in MicroClear from the declaration sheet", "اعتمده المخلّص المرخّص؛ ويُقدَّم في مايكروكلير من ورقة البيان") },
+  declared: { label: b("Declaration approved", "اعتُمد البيان"), tone: "mark", hint: b("Approved by the licensed broker; filed in the customs system from the declaration sheet", "اعتمده المخلّص المرخّص؛ ويُقدَّم في النظام الجمركي من ورقة البيان") },
   cancelled: { label: b("Cancelled", "أُلغي"), tone: "neutral", hint: b("Cancelled before it was declared", "أُلغي قبل تقديم البيان") },
 };
 export const STAGES: Stage[] = ["collecting", "problems", "ready"];
@@ -93,8 +93,8 @@ export const CHECK_STATE: Record<CheckState, { label: Bi; tone: Tone }> = {
 export const DECL_STATE: Record<DeclState, { label: Bi; tone: Tone }> = {
   not_ready: { label: b("Not ready", "غير جاهز"), tone: "neutral" },
   draft: { label: b("Prepared, awaiting approval", "مُعدّ بانتظار الاعتماد"), tone: "info" },
-  approved: { label: b("Approved, to key into MicroClear", "معتمد للإدخال في مايكروكلير"), tone: "info" },
-  filed: { label: b("Filed in MicroClear", "مقدّم في مايكروكلير"), tone: "mark" },
+  approved: { label: b("Approved, to key into the customs system", "معتمد للإدخال في النظام الجمركي"), tone: "info" },
+  filed: { label: b("Filed in the customs system", "مقدّم في النظام الجمركي"), tone: "mark" },
   audited: { label: b("Checked by customs", "فحصته الجمارك"), tone: "mark" },
   released: { label: b("Released", "تم الإفراج"), tone: "ok" },
 };
@@ -203,17 +203,17 @@ export const LAYER: Record<Layer, Bi> = {
 
 /** How the importer pays, in plain words, and what it means for the original documents. */
 export const PAYMENTS: { k: Payment; name: Bi; hint: Bi }[] = [
-  { k: "advance", name: b("Advance payment", "الدفع المقدّم"), hint: b("You pay the supplier before the goods ship.", "تدفع للمورد قبل شحن البضاعة.") },
-  { k: "open", name: b("Open account", "الحساب المفتوح"), hint: b("You pay on agreed terms after the goods ship, such as 30 or 60 days.", "تدفع بشروط متفق عليها بعد الشحن، كأن تكون بعد 30 أو 60 يوماً.") },
+  { k: "advance", name: b("Advance payment", "الدفع المقدّم"), hint: b("You pay the supplier before the goods ship.", "تدفعون للمورد قبل شحن البضاعة.") },
+  { k: "open", name: b("Open account", "الحساب المفتوح"), hint: b("You pay on agreed terms after the goods ship, such as 30 or 60 days.", "تدفعون بشروط متفق عليها بعد الشحن، كأن تكون بعد 30 أو 60 يوماً.") },
   // (URC 522's name: against payment or against acceptance of a draft, chosen under it)
-  { k: "cad", name: b("Documentary collection", "التحصيل المستندي"), hint: b("You pay, or accept a draft, at your bank, which then hands you the shipping documents.", "تدفع لبنكك أو تقبل لديه كمبيالة، فيسلّمك مستندات الشحن.") },
-  { k: "lc", name: b("Letter of credit", "اعتماد مستندي"), hint: b("Your bank pays the supplier when its documents meet the credit's terms.", "يدفع بنكك للمورد عندما تطابق مستنداته شروط الاعتماد.") },
+  { k: "cad", name: b("Documentary collection", "التحصيل المستندي"), hint: b("You pay, or accept a draft, at your bank, which then hands you the shipping documents.", "تدفعون لبنككم أو تقبلون لديه كمبيالة، فيسلّمكم مستندات الشحن.") },
+  { k: "lc", name: b("Letter of credit", "اعتماد مستندي"), hint: b("Your bank pays the supplier when its documents meet the credit's terms.", "يدفع بنككم للمورد عندما تطابق مستنداته شروط الاعتماد.") },
 ];
 
 /** A documentary collection by its terms (URC 522): the documents against payment, or against acceptance of a draft. */
 export const COLLECTIONS: Record<"dp" | "da", { name: Bi; hint: Bi }> = {
-  dp: { name: b("Documents against payment (D/P)", "المستندات مقابل الدفع (D/P)"), hint: b("You pay your bank, which then hands you the shipping documents.", "تدفع لبنكك فيسلّمك مستندات الشحن.") },
-  da: { name: b("Documents against acceptance (D/A)", "المستندات مقابل القبول (D/A)"), hint: b("You accept a draft payable later at your bank, which then hands you the shipping documents.", "تقبل لدى بنكك كمبيالة تُدفع لاحقاً فيسلّمك مستندات الشحن.") },
+  dp: { name: b("Documents against payment (D/P)", "المستندات مقابل الدفع (D/P)"), hint: b("You pay your bank, which then hands you the shipping documents.", "تدفعون لبنككم فيسلّمكم مستندات الشحن.") },
+  da: { name: b("Documents against acceptance (D/A)", "المستندات مقابل القبول (D/A)"), hint: b("You accept a draft payable later at your bank, which then hands you the shipping documents.", "تقبلون لدى بنككم كمبيالة تُدفع لاحقاً فيسلّمكم مستندات الشحن.") },
 };
 /** How a file is paid, named as its terms are: a collection by its own, where the party sees them (a broker or the
  * carrier's side doesn't: the sale's terms with the banks are the sale's, so it reads the general name). */
@@ -262,10 +262,14 @@ export const GOODS_ORDER: Goods[] = ["general", "food", "meat", "agri", "medical
 export const READ_FIELD: Record<string, Bi> = { "country of origin": b("country of origin", "بلد المنشأ"), "legalisation stamp": b("legalisation stamp", "ختم التصديق") };
 export const readField = (f: string): Bi => READ_FIELD[f] ?? b(f, f);
 
+// the law each baseline rule rests on: the documents a declaration needs are the Director General's to specify (GCC
+// Common Customs Law, Art. 48), the invoice among them by the law itself (Art. 27(1))
 const S = {
-  trade: b("US International Trade Administration, Kuwait country guide, Apr 2026", "دليل إدارة التجارة الدولية الأمريكية عن الكويت، أبريل 2026"),
-  kgac: b("KGAC declaration process", "إجراءات البيان لدى الجمارك"),
-  reg: b("KGAC eServices registration", "التسجيل في الخدمات الإلكترونية للجمارك"),
+  docs: b("GCC Common Customs Law, Art. 48: the documents the Director General specifies for a customs declaration", "قانون الجمارك الموحد لدول مجلس التعاون، المادة 48: المستندات التي يحددها المدير العام للبيان الجمركي"),
+  invoice: b("GCC Common Customs Law, Art. 27(1): a customs declaration is accompanied by a detailed original invoice; and Art. 48", "قانون الجمارك الموحد لدول مجلس التعاون، المادة 27(1): يُرفق بالبيان الجمركي أصل فاتورة مفصّلة؛ والمادة 48"),
+  mandate: b("GCC Common Customs Law, Arts. 110–111: who may declare goods, and the delivery order endorsed to the broker", "قانون الجمارك الموحد لدول مجلس التعاون، المادتان 110 و111: من يجوز له التصريح عن البضاعة، وإذن التسليم المظهّر للمخلّص"),
+  bl: b("GCC Common Customs Law, Arts. 30 and 48: the ship's manifest, and the documents a customs declaration needs", "قانون الجمارك الموحد لدول مجلس التعاون، المادتان 30 و48: بيان حمولة السفينة، والمستندات التي يحتاجها البيان الجمركي"),
+  order: b("GCC Common Customs Law, Art. 111: the delivery order endorsed to the broker authorises the clearance", "قانون الجمارك الموحد لدول مجلس التعاون، المادة 111: إذن التسليم المظهّر للمخلّص تفويض بإتمام التخليص"),
 };
 
 // the code lists the requirements read, in one place (regulation/lists.ts)
@@ -273,32 +277,32 @@ export { GMARK_LIST2, HALAL_HS, MEAT_HS, onList, VEHICLES } from "./regulation/l
 
 /**
  * Kuwait's document rules: the source of every checklist (07 §5.2). A baseline for every import, then layers for the
- * transport mode, the origin and the type of goods. Kept by Sila admin; KGAC approves them for its pilot lane.
+ * transport mode, the origin and the type of goods. Each is written from the law it cites, the same at every post (ADR 0029).
  */
 export const RULES: Rule[] = [
   // baseline: every import
-  { id: "B-INV", layer: "baseline", type: "INV", owner: "exporter", due: "before_shipping", when: {}, active: true, source: S.trade,
+  { id: "B-INV", layer: "baseline", type: "INV", owner: "exporter", due: "before_shipping", when: {}, active: true, source: S.invoice,
     note: b("Detailed, with quantities, values and weights; legalised by a chamber", "مفصّلة بالكميات والقيم والأوزان؛ مصدّقة من غرفة تجارة") },
-  { id: "B-PL", layer: "baseline", type: "PL", owner: "exporter", due: "before_shipping", when: {}, active: true, source: S.trade,
+  { id: "B-PL", layer: "baseline", type: "PL", owner: "exporter", due: "before_shipping", when: {}, active: true, source: S.docs,
     note: b("Packages and weights per line, stamped", "الطرود والأوزان لكل بند، مختومة") },
   // the importer's commercial registration, import licence and signatory are its account's, given when it registered
-  { id: "B-MANDATE", layer: "baseline", type: "MANDATE", owner: "importer", due: "before_declaration", when: {}, active: true, source: S.trade,
+  { id: "B-MANDATE", layer: "baseline", type: "MANDATE", owner: "importer", due: "before_declaration", when: {}, active: true, source: S.mandate,
     note: b("Letter of representation for this shipment, signed in Sila (GCC Common Customs Law Arts. 110–111)", "خطاب التمثيل لهذه الشحنة، يُوقَّع في صلة (قانون الجمارك الموحد لدول مجلس التعاون، المادتان 110–111)") },
   // origin
-  { id: "O-COO", layer: "origin", type: "COO", owner: "exporter", due: "before_shipping", when: { origin: "other" }, active: true, source: S.trade,
+  { id: "O-COO", layer: "origin", type: "COO", owner: "exporter", due: "before_shipping", when: { origin: "other" }, active: true, source: S.docs,
     note: b("Certified by the chamber of commerce and legalised by the Kuwaiti embassy", "مصدّقة من غرفة التجارة والسفارة الكويتية") },
   { id: "O-COO-GCC", layer: "origin", type: "COO", label: b("GCC certificate of origin", "شهادة المنشأ الخليجية"), owner: "exporter", due: "before_shipping", when: { origin: "gcc" }, active: true, source: b("GCC customs union rules", "قواعد الاتحاد الجمركي الخليجي"),
     note: b("National product of a GCC state, for duty-free entry", "منتج وطني لدولة خليجية، للإعفاء من الرسوم") },
   { id: "O-COO-ARAB", layer: "origin", type: "COO", label: b("Arab certificate of origin (GAFTA)", "شهادة المنشأ العربية (منطقة التجارة الحرة العربية)"), owner: "exporter", due: "before_shipping", when: { origin: "arab" }, active: true, source: b("Greater Arab Free Trade Area, rules of origin", "منطقة التجارة الحرة العربية الكبرى، قواعد المنشأ"),
     note: b("Goods of Arab origin, for duty-free entry", "بضائع ذات منشأ عربي، للإعفاء من الرسوم") },
   // transport mode
-  { id: "M-BL", layer: "mode", type: "BL", owner: "forwarder", due: "before_arrival", when: { modes: ["sea"] }, active: true, source: S.trade,
+  { id: "M-BL", layer: "mode", type: "BL", owner: "forwarder", due: "before_arrival", when: { modes: ["sea"] }, active: true, source: S.bl,
     note: b("Shows the number of originals and the on-board note. The consignee is the Kuwaiti licence holder or, paid through the banks, as the credit or the collection says: to the bank's order, or to order and endorsed", "تبيّن عدد النسخ الأصلية وتأشيرة الشحن. المرسل إليه صاحب الرخصة الكويتي، أو في الدفع عبر البنوك كما يذكر الاعتماد أو التحصيل: لأمر البنك، أو لأمر تُظهَّر") },
   { id: "M-AWB", layer: "mode", type: "AWB", owner: "forwarder", due: "before_arrival", when: { modes: ["air"] }, active: true, source: b("Air manifest on arrival (Common Customs Law Arts 38–39)", "بيان الحمولة الجوي عند الوصول (القانون الموحد، المادتان 38–39)"),
     note: b("Master or house air waybill", "بوليصة الشحن الجوي الرئيسية أو الفرعية") },
   { id: "M-CMR", layer: "mode", type: "CMR", owner: "forwarder", due: "before_arrival", when: { modes: ["land"] }, active: true, source: b("Land manifest on arrival (Art. 36)", "بيان الحمولة البري عند الوصول (المادة 36)"),
     note: b("Truck plate and consignee", "لوحة الشاحنة والمرسل إليه") },
-  { id: "M-DO", layer: "mode", type: "DO", owner: "agent", due: "before_declaration", when: { modes: ["sea", "air"] }, active: true, source: S.kgac,
+  { id: "M-DO", layer: "mode", type: "DO", owner: "agent", due: "before_declaration", when: { modes: ["sea", "air"] }, active: true, source: S.order,
     note: b("The release to collect the goods, issued after arrival; the declaration is made against it", "إذن استلام البضاعة، يصدر بعد الوصول؛ ويُقدَّم البيان مقابله") },
   // terms of sale: customs values the goods CIF at the port or place of import, adding to the price the freight and the
   // insurance it leaves out, from actual figures (GCC Common Customs Law, implementing rules on customs value). Under E
@@ -322,7 +326,7 @@ export const RULES: Rule[] = [
   // traces the payment with; the seller ships once the money is in its account (an MT103 shows the transfer was sent,
   // not that it arrived)
   { id: "P-SETTLE", layer: "payment", type: "SETTLE", owner: "importer", due: "before_shipping", when: { payments: ["advance"] }, active: true, source: b("Under advance payment, the sale's terms: the buyer pays against the seller's proforma invoice before the goods ship", "في الدفع المقدّم، شروط البيع: يدفع المشتري بموجب الفاتورة المبدئية للبائع قبل شحن البضاعة"),
-    note: b("Your bank's copy of the SWIFT MT103 for the transfer: the seller traces the payment with it, and ships once the money is in its account", "نسخة بنكك من رسالة SWIFT MT103 للتحويل: يتتبّع بها البائع الدفعة، ويشحن بعد وصول المبلغ إلى حسابه") },
+    note: b("Your bank's copy of the SWIFT MT103 for the transfer: the seller traces the payment with it, and ships once the money is in its account", "نسخة بنككم من رسالة SWIFT MT103 للتحويل: يتتبّع بها البائع الدفعة، ويشحن بعد وصول المبلغ إلى حسابه") },
   { id: "P-LC", layer: "payment", type: "LC", owner: "importer", due: "before_shipping", when: { payments: ["lc"] }, active: true, source: b("ICC Uniform Customs and Practice for Documentary Credits (UCP 600)", "الأصول والأعراف الموحدة للاعتمادات المستندية (UCP 600) الصادرة عن غرفة التجارة الدولية"),
     note: b("The issued credit: its number, amount, latest shipment date, expiry and the documents it calls for", "الاعتماد الصادر: رقمه ومبلغه وآخر موعد للشحن وتاريخ انتهائه والمستندات التي يطلبها") },
   // a collection against acceptance: the seller's draft goes with the documents, and the importer accepts it at the

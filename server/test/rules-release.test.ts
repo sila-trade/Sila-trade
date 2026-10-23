@@ -26,11 +26,11 @@ describe("the document rules, release by release", () => {
     expect((await pool.query("select count(*)::int as n from rules")).rows[0].n).toBe(0);
   });
 
-  it("starts production with the release's rules and no head's signature at any post", async () => {
+  it("starts production with the release's rules, the same at every post, and nothing a head set", async () => {
     await loadScenario(pool, "base");
-    const posts = (await pool.query<{ id: string; data: { approved?: unknown } }>("select id, data from posts order by id")).rows;
+    const posts = (await pool.query<{ id: string; data: object }>("select id, data from posts order by id")).rows;
     expect(posts.map((p) => p.id)).toEqual(["airport", "nuwaiseeb", "shuaiba", "shuwaikh"]);
-    expect(posts.filter((p) => p.data.approved)).toEqual([]);
+    expect(posts.filter((p) => Object.keys(p.data).length)).toEqual([]);
     expect(await rulesDrift(pool)).toMatchObject({ rules: RULES.length, off: [], own: 0 });
     // the release is already there: nothing to publish
     expect(await publishRules(pool)).toMatchObject({ added: [], changed: [], retired: [] });
@@ -38,8 +38,6 @@ describe("the document rules, release by release", () => {
 
   it("brings an older database up to this release, keeping what Sila's staff decided", async () => {
     const rule = (id: string) => pool.query<{ data: { note: { en: string }; when: object; active: boolean }; active: boolean }>("select data, active from rules where id = $1", [id]).then((r) => r.rows[0]);
-    // Shuwaikh's head signed the rules there, under the older release
-    await pool.query(`update posts set data = jsonb_set(data, '{approved}', $1) where id = 'shuwaikh'`, [{ at: "2026-10-01T08:00:00.000Z", by: "p-head", rules: RULES.filter((r) => r.id !== "G-GTEC").map((r) => r.id) }]);
     // as an older release left it: a rule it didn't have yet, one worded and scoped differently, one since retired
     await pool.query("delete from rules where id = 'G-GTEC'");
     await pool.query(`update rules set data = jsonb_set(jsonb_set(data, '{note,en}', '"Older wording"'), '{when}', '{"goods": ["meat"]}'), version = version + 1 where id = 'G-HALAL'`);
@@ -62,10 +60,8 @@ describe("the document rules, release by release", () => {
     expect(await rule("G-TYPE")).toMatchObject({ active: false, data: { note: RULES.find((x) => x.id === "G-TYPE")!.note } });
     expect(await rule("R-ab12c")).toMatchObject({ active: true });
 
-    // the new rule waits at Shuwaikh for the head's signature, and the post hears so
-    const notices = (await pool.query<{ data: { post?: string; ws: string; title: { en: string }; body: { en: string }; href: string } }>("select data from notices")).rows.map((r) => r.data);
-    expect(notices).toEqual([expect.objectContaining({ ws: "customs", post: "shuwaikh", href: "/customs/post/", title: expect.objectContaining({ en: "1 new document rule to sign" }),
-      body: expect.objectContaining({ en: "Sila published Gulf type-examination certificate (G-mark). It applies at Shuwaikh Port once the post's rules are signed again." }) })]);
+    // a published rule applies at every post at once: the law's, with nothing for a head of post to sign (ADR 0029)
+    expect((await pool.query("select data from notices where data->>'ws' = 'customs'")).rows).toEqual([]);
     // audited as Sila, and in the ledger
     const audit = (await pool.query<{ data: { who: { en: string }; what: { en: string } } }>("select data from audit order by at desc limit 1")).rows[0].data;
     expect(audit.who.en).toBe("Sila");

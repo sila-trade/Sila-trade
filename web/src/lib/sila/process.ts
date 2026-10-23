@@ -191,7 +191,7 @@ export function stepsOf(s: Shipment, now: number, creditIn = true, sets: Pick<Ba
 export const STEP: Record<StepKey, { title: Bi; sea?: Bi; air?: Bi; land?: Bi; swb?: Bi; telex?: Bi; paper?: Bi; ebl?: Bi; detail: Bi; detailBy?: Partial<Record<Mode, Bi>> }> = {
   papers: {
     title: b("Broker appointment", "تفويض المخلّص"),
-    detail: b("Your broker's appointment for this shipment, signed in Sila; the broker accepts the shipment. Your company's own papers are on your account; customs and your broker use them from there.", "تفويض مخلّصك لهذه الشحنة، يُوقَّع في صلة، ويقبل المخلّص الشحنة. أوراق شركتك في حسابك، وتستخدمها الجمارك ومخلّصك من هناك."),
+    detail: b("Your broker's appointment for this shipment, signed in Sila; the broker accepts the shipment. Your company's own papers are on your account; customs and your broker use them from there.", "تفويض مخلّصكم لهذه الشحنة، يُوقَّع في صلة، ويقبل المخلّص الشحنة. أوراق شركتكم في حسابكم، وتستخدمها الجمارك ومخلّصكم من هناك."),
   },
   proforma: {
     title: b("The proforma invoice", "الفاتورة المبدئية"),
@@ -241,10 +241,10 @@ export const STEP: Record<StepKey, { title: Bi; sea?: Bi; air?: Bi; land?: Bi; s
     title: b("The customs declaration", "البيان الجمركي"),
     land: b("The customs declaration and pre-clearance", "البيان الجمركي والتخليص المسبق"),
     detailBy: {
-      land: b("The broker prepares the declaration from the checked documents, the licensed broker approves it, and it is filed in MicroClear before the truck reaches the border, so it isn't held at the land post (Customs Instruction 24/2026). Its number is the pre-clearance reference.", "يُعدّ المخلّص البيان من المستندات المفحوصة، ويعتمده المخلّص المرخّص، ويُقدَّم في مايكروكلير قبل وصول الشاحنة إلى الحدود حتى لا تُحتجز في المنفذ البري (التعليمات الجمركية 24/2026)، ورقمه هو رقم التخليص المسبق."),
-      air: b("The broker prepares the declaration from the checked documents as soon as they are in, before the goods arrive. MicroClear takes it only after the flight lands, against the delivery order the airline's cargo agent issues: the licensed broker approves it and it is filed in MicroClear then.", "يُعدّ المخلّص البيان من المستندات المفحوصة فور اكتمالها، قبل وصول البضاعة. ولا يقبله مايكروكلير إلا بعد هبوط الرحلة، مقابل إذن التسليم الذي يصدره وكيل الشحن الجوي لشركة الطيران: فيعتمده المخلّص المرخّص ويُقدَّم في مايكروكلير عندها."),
+      land: b("The broker prepares the declaration from the checked documents, the licensed broker approves it, and it is filed in the customs system before the truck reaches the border, so it isn't held at the land post (Customs Instruction 24/2026). Its number is the pre-clearance reference.", "يُعدّ المخلّص البيان من المستندات المفحوصة، ويعتمده المخلّص المرخّص، ويُقدَّم في النظام الجمركي قبل وصول الشاحنة إلى الحدود حتى لا تُحتجز في المنفذ البري (التعليمات الجمركية 24/2026)، ورقمه هو رقم التخليص المسبق."),
+      air: b("The broker prepares the declaration from the checked documents as soon as they are in, before the goods arrive. The customs system takes it only after the flight lands, against the delivery order the airline's cargo agent issues: the licensed broker approves it and it is filed in the customs system then.", "يُعدّ المخلّص البيان من المستندات المفحوصة فور اكتمالها، قبل وصول البضاعة. ولا يقبله النظام الجمركي إلا بعد هبوط الرحلة، مقابل إذن التسليم الذي يصدره وكيل الشحن الجوي لشركة الطيران: فيعتمده المخلّص المرخّص ويُقدَّم في النظام الجمركي عندها."),
     },
-    detail: b("The broker prepares the declaration from the checked documents as soon as they are in, before the goods arrive. MicroClear takes it only after the ship arrives, against the delivery order the shipping agent issues: the licensed broker approves it and it is filed in MicroClear then.", "يُعدّ المخلّص البيان من المستندات المفحوصة فور اكتمالها، قبل وصول البضاعة. ولا يقبله مايكروكلير إلا بعد وصول السفينة، مقابل إذن التسليم الذي يصدره الوكيل الملاحي: فيعتمده المخلّص المرخّص ويُقدَّم في مايكروكلير عندها."),
+    detail: b("The broker prepares the declaration from the checked documents as soon as they are in, before the goods arrive. The customs system takes it only after the ship arrives, against the delivery order the shipping agent issues: the licensed broker approves it and it is filed in the customs system then.", "يُعدّ المخلّص البيان من المستندات المفحوصة فور اكتمالها، قبل وصول البضاعة. ولا يقبله النظام الجمركي إلا بعد وصول السفينة، مقابل إذن التسليم الذي يصدره الوكيل الملاحي: فيعتمده المخلّص المرخّص ويُقدَّم في النظام الجمركي عندها."),
   },
 };
 

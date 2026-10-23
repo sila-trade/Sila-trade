@@ -49,8 +49,8 @@ export default function Contact() {
   return (
     <SitePage>
       <PageHero
-        title={tx("Talk to the Sila team", "تحدث إلى فريق صلة")}
-        sub={tx("Tell us who you are and how your shipments move today. We reply in Arabic or English.", "أخبرنا من أنت وكيف تُدار شحناتك اليوم، ونرد بالعربية أو الإنجليزية.")} />
+        title={tx("Talk to the Sila team", "تحدّثوا إلى فريق صلة")}
+        sub={tx("Tell us who you are and how your shipments move today. We reply in Arabic or English.", "أخبرنا من أنتم وكيف تُدار شحناتكم اليوم، ونرد بالعربية أو الإنجليزية.")} />
 
       <Section tone="white">
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-[1.5fr_1fr] lg:gap-12">
@@ -69,23 +69,23 @@ export default function Contact() {
                 <input id="c-email" type="email" required autoComplete="email" value={f.email} onChange={set("email")} className={cx(input, "ltr")} />
               </div>
               <div>
-                <label htmlFor="c-role" className={label}>{tx("You are", "دورك")}</label>
+                <label htmlFor="c-role" className={label}>{tx("You are", "دوركم")}</label>
                 <select id="c-role" required value={f.role} onChange={set("role")} className={input}>
-                  <option value="" disabled>{tx("Choose one", "اختر")}</option>
+                  <option value="" disabled>{tx("Choose one", "اختاروا")}</option>
                   {roles.map(([r, t]) => <option key={r} value={r}>{t}</option>)}
                 </select>
               </div>
               <div className="sm:col-span-2">
                 <label htmlFor="c-message" className={label}>{tx("Message", "الرسالة")}</label>
                 <textarea id="c-message" required rows={5} value={f.message} onChange={set("message")} className={input}
-                  placeholder={tx("How do your shipments move today, and what would you like Sila to help with?", "كيف تنتقل شحناتك اليوم، وبماذا تريد أن تساعدك صلة؟")} />
+                  placeholder={tx("How do your shipments move today, and what would you like Sila to help with?", "كيف تنتقل شحناتكم اليوم، وبماذا تريد أن تساعدكم صلة؟")} />
               </div>
             </div>
             <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-5">
-              <button type="submit" className={btnLg.primary}><Send className="size-4 rtl:-scale-x-100" />{tx("Send message", "أرسل الرسالة")}</button>
+              <button type="submit" className={btnLg.primary}><Send className="size-4 rtl:-scale-x-100" />{tx("Send message", "أرسلوا الرسالة")}</button>
               <p className="text-caption text-faint">{sent
                 ? tx(`Your e-mail app should now be open with the message. If it didn't open, write to ${CONTACT_EMAIL}.`, `يُفترض أن يكون تطبيق البريد قد فُتح بالرسالة. وإن لم يُفتح فراسلنا على ${CONTACT_EMAIL}.`)
-                : tx("Opens your e-mail app with the message ready to send.", "يفتح تطبيق البريد لديك والرسالة جاهزة للإرسال.")}</p>
+                : tx("Opens your e-mail app with the message ready to send.", "يفتح تطبيق البريد لديكم والرسالة جاهزة للإرسال.")}</p>
             </div>
           </form>
 

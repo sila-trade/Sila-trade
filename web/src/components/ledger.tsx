@@ -166,7 +166,7 @@ export function LedgerTimeline({ events, history }: { events: LedgerEvent[]; his
                 <div className="text-[13.5px] font-medium leading-snug text-fg">{L(e.action)}</div>
                 <div className="mt-0.5 text-[12.5px] text-muted">{L(e.actor)} · {fmtDate(e.at, lang, true)}</div>
                 <div className="mt-1 flex flex-wrap items-center gap-x-2 text-[12px] text-faint">
-                  <CopyHash value={e.hash} label={tx("Copy the step's fingerprint", "انسخ بصمة الخطوة")} />
+                  <CopyHash value={e.hash} label={tx("Copy the step's fingerprint", "انسخوا بصمة الخطوة")} />
                   {!sealed(e) && <span className="text-warn">{t("pendingAnchor")}</span>}
                 </div>
               </div>

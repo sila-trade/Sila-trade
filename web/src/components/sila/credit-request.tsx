@@ -152,13 +152,13 @@ export function CreditCheck({ s, me }: { s: Shipment; me: Me }) {
   const draft = off.map((r) => (lang === "en" ? `${r.k.en}: applied for ${r.asked.en}; the credit says ${r.issued.en}.` : `${r.k.ar}: المطلوب ${r.asked.ar}؛ وفي الاعتماد ${r.issued.ar}.`)).join(" ");
   if (checked) return (
     <Card className="mt-6" id="credit-check">
-      <CardHeader title={tx("The credit against your application", "الاعتماد مقابل طلبك")} />
-      <p className="flex items-center gap-2 px-5 py-3.5 text-[13px] text-muted"><CircleCheck className="size-4 shrink-0 text-ok" />{tx(`You took credit ${k.ref}`, `قبلت الاعتماد ${k.ref}`)} · {L(me.st.people[checked.by]?.name ?? { en: "", ar: "" })} · {fmtDate(checked.at, lang)}</p>
+      <CardHeader title={tx("The credit against your application", "الاعتماد مقابل طلبكم")} />
+      <p className="flex items-center gap-2 px-5 py-3.5 text-[13px] text-muted"><CircleCheck className="size-4 shrink-0 text-ok" />{tx(`You took credit ${k.ref}`, `قبلتم الاعتماد ${k.ref}`)} · {L(me.st.people[checked.by]?.name ?? { en: "", ar: "" })} · {fmtDate(checked.at, lang)}</p>
     </Card>
   );
   return (
     <Card className="mt-6" id="credit-check">
-      <CardHeader title={tx("The credit against your application", "الاعتماد مقابل طلبك")}
+      <CardHeader title={tx("The credit against your application", "الاعتماد مقابل طلبكم")}
         sub={off.length ? tx(`Credit ${k.ref} from ${bank} differs on ${off.length === 1 ? "one term" : `${off.length} terms`}.`, `يختلف الاعتماد ${k.ref} من ${bank} في ${off.length === 1 ? "شرط واحد" : `${off.length} شروط`}.`) : tx(`Credit ${k.ref} from ${bank}.`, `الاعتماد ${k.ref} من ${bank}.`)} />
       <ul className="divide-y divide-line">
         {rows.map((r) => (
@@ -176,14 +176,14 @@ export function CreditCheck({ s, me }: { s: Shipment; me: Me }) {
             <div className="max-w-xl space-y-3">
               <div><label className={label} htmlFor="amend-text">{tx(`What ${bank} amends (it reads this)`, `ما يعدّله ${bank} (يقرؤه البنك)`)}</label><textarea id="amend-text" rows={4} value={text} onChange={(e) => setText(e.target.value)} className={field} /></div>
               <div className="flex flex-wrap gap-2">
-                <button disabled={!text.trim() || !lc} onClick={() => { returnItem(me.actor, s.id, lc!.key, { en: text.trim(), ar: text.trim() }); setAsking(false); }} className={btn.primary}>{tx(`Send to ${bank}`, `أرسل إلى ${bank}`)}</button>
+                <button disabled={!text.trim() || !lc} onClick={() => { returnItem(me.actor, s.id, lc!.key, { en: text.trim(), ar: text.trim() }); setAsking(false); }} className={btn.primary}>{tx(`Send to ${bank}`, `أرسلوا إلى ${bank}`)}</button>
                 <button onClick={() => setAsking(false)} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>
               </div>
             </div>
           ) : (
             <div className="flex flex-wrap gap-2">
-              <button onClick={() => { setText(draft); setAsking(true); }} className={off.length ? btn.primary : btn.secondary}>{tx("Ask the bank to amend it", "اطلب من البنك تعديله")}</button>
-              <button onClick={() => confirmCredit(me.actor, s.id)} className={off.length ? btn.secondary : btn.primary}>{off.length ? tx("Take it as issued", "اقبله كما صدر") : tx("Take it", "اقبله")}</button>
+              <button onClick={() => { setText(draft); setAsking(true); }} className={off.length ? btn.primary : btn.secondary}>{tx("Ask the bank to amend it", "اطلبوا من البنك تعديله")}</button>
+              <button onClick={() => confirmCredit(me.actor, s.id)} className={off.length ? btn.secondary : btn.primary}>{off.length ? tx("Take it as issued", "اقبلوه كما صدر") : tx("Take it", "اقبلوه")}</button>
             </div>
           )}
         </div>

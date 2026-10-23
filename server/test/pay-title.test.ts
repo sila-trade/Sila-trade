@@ -332,7 +332,7 @@ describe("payment and title, every combination", () => {
     }
     plan("mirqab", "to approve", /^Approve the declaration$/, "do");
     COMMANDS.approveDeclaration(st, actor("mirqab"), id);
-    plan("mirqab", "approved", /^File it in MicroClear$/, "do");
+    plan("mirqab", "approved", /^File it in the customs system$/, "do");
     check("approved");
     // against acceptance the bank's part runs past the declaration, to the draft's maturity
     if (pay === "da") {

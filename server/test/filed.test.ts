@@ -38,7 +38,7 @@ describe("recording the filing in MicroClear", () => {
     expect(d.tempNo).toBe("IM-2026-118204");
     expect(d.filedAt).toBeDefined();
     expect(stage(file())).toBe("declared");
-    expect(file().events.at(-1)?.action.en).toBe("Filed in MicroClear · temporary declaration IM-2026-118204");
+    expect(file().events.at(-1)?.action.en).toBe("Filed in the customs system · temporary declaration IM-2026-118204");
     expect(() => COMMANDS.recordFiled(st, broker, OPEN, "IM-2026-999999")).toThrow(/already recorded/);
   });
 
@@ -55,6 +55,6 @@ describe("recording the filing in MicroClear", () => {
     expect(d.release).toMatchObject({ ref: "REL-2026-1", org: "mirqab" });
     // the decision stays customs': the file stays filed, and the history says who recorded what
     expect(d.state).toBe("filed");
-    expect(file().events.at(-1)?.action.en).toBe("Released by customs · MicroClear REL-2026-1");
+    expect(file().events.at(-1)?.action.en).toBe("Released by customs · REL-2026-1");
   });
 });

@@ -111,7 +111,7 @@ export function PackRow({ s, st, ranked }: { s: Shipment; st: State; ranked?: bo
   const notes = [
     ...agencyNotes(st, s).map((x) => L(x)),
     done < total ? tx(`${done} of ${total} documents in`, `${done} من ${total} مستندات مقدّمة`) : "",
-    isDeclared(s) ? (s.declaration.tempNo ? tx(`Filed in MicroClear · ${s.declaration.tempNo}`, `قُدّم في مايكروكلير · ${s.declaration.tempNo}`) : tx("Declaration approved", "البيان معتمد")) : "",
+    isDeclared(s) ? (s.declaration.tempNo ? tx(`Filed in the customs system · ${s.declaration.tempNo}`, `قُدّم في النظام الجمركي · ${s.declaration.tempNo}`) : tx("Declaration approved", "البيان معتمد")) : "",
   ].filter(Boolean);
   return (
     <Link href={`/customs/pack/?id=${s.id}`} className="block px-5 py-3 hover:bg-surface-2">
@@ -181,7 +181,7 @@ export function ValueCard({ s, st, me }: { s: Shipment; st: State; me?: Me }) {
       {!!review?.stake && me?.ws === "customs" && (() => {
         const asked = s.checklist.some((i) => i.question && i.type === "REMIT" && !i.doc);
         return <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line px-5 py-3 text-[12.5px]">{asked ? <span className="text-muted">{tx("Proof of the price paid is asked for.", "طُلب إثبات الثمن المدفوع.")}</span>
-          : <><button onClick={() => askDocuments(me.actor, s.id, [{ type: "REMIT", text: { en: "Proof of the price paid for this invoice: the remittance or the bank's payment advice", ar: "إثبات الثمن المدفوع عن هذه الفاتورة: الحوالة أو إشعار الدفع من البنك" } }], byOf(by))} className="font-medium text-accent-text hover:underline">{tx("Ask for proof of the price paid", "اطلب إثبات الثمن المدفوع")}</button>
+          : <><button onClick={() => askDocuments(me.actor, s.id, [{ type: "REMIT", text: { en: "Proof of the price paid for this invoice: the remittance or the bank's payment advice", ar: "إثبات الثمن المدفوع عن هذه الفاتورة: الحوالة أو إشعار الدفع من البنك" } }], byOf(by))} className="font-medium text-accent-text hover:underline">{tx("Ask for proof of the price paid", "اطلبوا إثبات الثمن المدفوع")}</button>
             <AnswerBy id="remit-by" value={by} onChange={setBy} /></>}</div>;
       })()}
       {/* what the duty comes to on the documents' figures, for the officer to set against the declaration */}
@@ -201,10 +201,10 @@ export function ValueCard({ s, st, me }: { s: Shipment; st: State; me?: Me }) {
         </div>
       )}
       <div className="border-t border-line bg-surface-2/50 px-5 py-4">
-        <label htmlFor="declared" className="flex items-center gap-1.5 text-[12.5px] font-medium text-fg"><Scale className="size-3.5 text-muted" />{tx("Compare with the declaration in MicroClear", "قارن بالبيان في مايكروكلير")}</label>
+        <label htmlFor="declared" className="flex items-center gap-1.5 text-[12.5px] font-medium text-fg"><Scale className="size-3.5 text-muted" />{tx("Compare with the declaration in the customs system", "قارن بالبيان في النظام الجمركي")}</label>
         {/* Sila isn't connected to MicroClear: the officer reads the declared value there and enters it here to compare */}
         <p className="mb-2.5 mt-1 text-[12px] text-muted">
-          {tx("Enter the invoice value declared in MicroClear.", "أدخل قيمة الفاتورة المصرّح بها في مايكروكلير.")}
+          {tx("Enter the invoice value declared in the customs system.", "أدخلوا قيمة الفاتورة المصرّح بها في النظام الجمركي.")}
           {!(s.declaration.tempNo || s.declaration.finalNo) && <span className="text-faint"> {tx("Not declared yet.", "لم يُقدَّم البيان بعد.")}</span>}
         </p>
         <div className="flex items-center gap-2">
@@ -246,7 +246,7 @@ export function InvoiceCompare({ s, st }: { s: Shipment; st: State }) {
       </div>
       <div className="border-t border-line px-5 py-3">
         <button onClick={() => setShowInv(!showInv)} aria-expanded={showInv} className="inline-flex items-center gap-1 text-[12.5px] font-medium text-accent-text">
-          <FileText className="size-3.5" />{showInv ? tx("Hide the invoice", "إخفاء الفاتورة") : tx("Open the invoice as signed", "افتح الفاتورة كما وُقّعت")}
+          <FileText className="size-3.5" />{showInv ? tx("Hide the invoice", "إخفاء الفاتورة") : tx("Open the invoice as signed", "افتحوا الفاتورة كما وُقّعت")}
         </button>
         {showInv && <DocInline id={inv.id} st={st} onClose={() => setShowInv(false)} />}
       </div>
@@ -323,7 +323,7 @@ export function OriginCard({ s, st }: { s: Shipment; st: State }) {
               <ul className="mt-1 space-y-0.5 text-muted">{claim.goods.map((g, i) => <li key={i} className="flex justify-between gap-3"><span className="min-w-0 truncate">{L(g.l.desc)} <span className="ltr font-mono text-[12px]">{dotted(g.l.hs)}</span></span><span className="ltr shrink-0 tabular-nums">{fmtNum(Math.round(g.value), lang)} × {g.rate}% = {fmtNum(Math.round(g.kwd), lang)}</span></li>)}</ul>
             </More>
           )}
-          <p className="mt-2 text-[12px] text-faint">{tx("Customs decides the claim on the declaration, in MicroClear.", "تقرر الجمارك في الإعفاء على البيان الجمركي، في نظام مايكروكلير.")}</p>
+          <p className="mt-2 text-[12px] text-faint">{tx("Customs decides the claim on the declaration, in the customs system.", "تقرر الجمارك في الإعفاء على البيان الجمركي، في النظام الجمركي.")}</p>
         </div>
       )}
     </Card>
@@ -352,7 +352,7 @@ export function ExportCard({ s, st, me }: { s: Shipment; st: State; me?: Me }) {
   if (!g) return (
     <Card>
       <CardHeader title={tx("Export declaration", "بيان التصدير")} sub={asked ? tx(`Asked of ${L(imp)} on ${fmtDate(asked.at, lang)}${passed ? `, passed to ${L(exp?.short ?? { en: "", ar: "" })}` : ""}`, `طُلب من ${L(imp)} في ${fmtDate(asked.at, lang)}${passed ? `، وأحالته إلى ${L(exp?.short ?? { en: "", ar: "" })}` : ""}`) : tx(`Not on the file. The export declaration filed in ${landIn(s.origin.from ?? s.origin.country).en} states the goods and their value on leaving.`, `ليس في الملف. يذكر بيان التصدير المقدّم في ${from} البضاعة وقيمتها عند المغادرة.`)}
-        action={me?.ws === "customs" && !asked && atCustoms(s) ? <button onClick={ask} className={cx(btn.secondary, "shrink-0 whitespace-nowrap")}><FileSearch className="size-4" />{tx("Ask the importer for it", "اطلبه من المستورد")}</button> : undefined} />
+        action={me?.ws === "customs" && !asked && atCustoms(s) ? <button onClick={ask} className={cx(btn.secondary, "shrink-0 whitespace-nowrap")}><FileSearch className="size-4" />{tx("Ask the importer for it", "اطلبوه من المستورد")}</button> : undefined} />
     </Card>
   );
   const money = (v: number, cur?: string) => `${cur ?? s.currency} ${fmtNum(Math.round(v), lang)}`;
