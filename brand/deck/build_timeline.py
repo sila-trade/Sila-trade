@@ -8,6 +8,10 @@ the customs system's maintenance and support from 2030 at the plan's KD 5m a yea
 not included.
 
     python3 build_timeline.py && NODE_PATH=$(npm root -g) DECK=timeline node render.js --previews
+
+In Arabic (timeline_ar.py has every text), the page mirrored:
+
+    DECK_LANG=ar python3 build_timeline.py && NODE_PATH=$(npm root -g) DECK=timeline-ar node render.js --previews
 """
 import os
 
@@ -142,6 +146,9 @@ if __name__ == "__main__":
     for a, b in (("@page{size:1920px 1080px", f"@page{{size:1920px {PAGE_H}px"), ("width:1920px;height:1080px;overflow:hidden", f"width:1920px;height:{PAGE_H}px;overflow:hidden")):
         assert a in doc, a
         doc = doc.replace(a, b)
-    with open(os.path.join(P.HERE, "timeline.html"), "w", encoding="utf-8") as f:
+    if P.AR:
+        import timeline_ar
+        doc = P.arabic(doc, timeline_ar, "Sila action plan")
+    with open(os.path.join(P.HERE, "timeline-ar.html" if P.AR else "timeline.html"), "w", encoding="utf-8") as f:
         f.write(doc)
     print("pages", len(SLIDES))
