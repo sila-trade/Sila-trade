@@ -14,13 +14,17 @@ through its own screens with the A–Z scenario's cast: assets/img/broker-*.jpg,
 pixels, in English on Kuwait time.
 
     python3 build_broker.py && NODE_PATH=$(npm root -g) DECK=broker node render.js --previews
+
+In Arabic (broker_ar.py has every text; the screens are the same ones taken in Arabic, assets/img/broker-*-ar.jpg):
+
+    DECK_LANG=ar python3 build_broker.py && NODE_PATH=$(npm root -g) DECK=broker-ar node render.js --previews
 """
 import os
 
 from PIL import Image
 
 import build_plan as P
-from build_plan import (NAVY, INK, BODY, MUTED, SEA, SEA_SOFT, LINE, OK, BAD, PALE, CARD_LINE, IMG, at, ic, title, mix)
+from build_plan import (AR, NAVY, INK, BODY, MUTED, SEA, SEA_SOFT, LINE, OK, BAD, PALE, CARD_LINE, IMG, at, ic, title, mix)
 
 SLIDES = []
 BOLD = '<b style="font-weight:600">'
@@ -54,8 +58,14 @@ def band(text, y, x=120, w=1680, color=SEA, bg=SEA_SOFT, size=20):
                        f'align-items:center;padding:16px 26px"><span style="font-size:{size}px;line-height:1.45;color:{NAVY}">{text}</span></div>')
 
 
+def screen(name):
+    """a screen's picture: in Arabic, the same screen taken in Arabic"""
+    return f"{name}-ar" if AR else name
+
+
 def shot(name, x, y, w, caption="", h=None, top=0):
     """a screen of the platform at its own proportions (or cut to h, from `top` px of the picture down)"""
+    name = screen(name)
     iw, ih = Image.open(os.path.join(P.HERE, IMG, name + ".jpg")).size
     full = round(w * ih / iw)
     box = (f'<div style="width:{w}px;height:{h or full}px;overflow:hidden;border-radius:14px;border:1px solid {CARD_LINE};background:#fff">'
@@ -64,9 +74,14 @@ def shot(name, x, y, w, caption="", h=None, top=0):
     return at(x, y, w, box + cap)
 
 
+def place(x, y, w, inner):
+    """a block that stays where the picture leaves room, in Arabic too (the picture isn't mirrored)"""
+    return at(1920 - x - w if AR else x, y, w, inner)
+
+
 def tall(name, w):
     """the height a screen takes at width w"""
-    iw, ih = Image.open(os.path.join(P.HERE, IMG, name + ".jpg")).size
+    iw, ih = Image.open(os.path.join(P.HERE, IMG, screen(name) + ".jpg")).size
     return round(w * ih / iw)
 
 
@@ -116,7 +131,7 @@ def column(steps, dark_last=True, hs=21, ls=17.5):
 # ================================================================================================= 1 cover
 COVER_TEXT = ('<div style="font-size:84px;font-weight:600;line-height:1.05">Sila for customs brokers</div>'
               f'<p style="margin-top:30px;font-size:36px;line-height:1.3;font-weight:500;color:{NAVY}">Every client file, checked before you declare</p>')
-slide(at(120, 64, 1100, COVER_TEXT), hero="cover-film.jpg")
+slide(place(120, 64, 1100, COVER_TEXT), hero="cover-film.jpg")
 
 # ================================================================================================= 2 in one page
 OVERVIEW = [("Sila is a trade and customs platform.",
@@ -255,11 +270,12 @@ def rule_list(head, sub, rows, color):
                       f'<p style="font-size:18px;line-height:1.4;color:{BODY}">{t}</p></div>' for t in rows) + '</div>')
 
 
+# the English screen is cut below its header (its progress bar); the Arabic one is taken already cut
+CORRECTED_CUT = {} if AR else dict(h=tall("broker-corrected", 600) - round(148 * 600 / 1488), top=148)
 slide(f"""
 {title("Errors are caught before you declare, and put right by whoever sent them")}
 {shot("broker-checks", 120, 196, 600, "The checks on a file, each with the documents it compared")}
-{shot("broker-corrected", 120, 196 + tall("broker-checks", 600) + 76, 600, "A document its sender is correcting: nothing for you to do",
-      h=tall("broker-corrected", 600) - round(148 * 600 / 1488), top=148)}
+{shot("broker-corrected", 120, 196 + tall("broker-checks", 600) + 76, 600, "A document its sender is correcting: nothing for you to do", **CORRECTED_CUT)}
 {at(780, 196, 1020, rule_list("Holds your approval until put right", "Sent back to its sender with the reason; you approve once the corrected one is in.", HOLD, BAD))}
 {at(780, 556, 1020, rule_list("Flagged for you to weigh", "Your call: approving past a flag is recorded on the file.", FLAG, SEA))}
 {band("You don&#39;t chase the correction, and customs doesn&#39;t find the error after you file.", 902, x=780, w=1020)}
@@ -353,12 +369,16 @@ slide(f"""
 """)
 
 # ================================================================================================= 14 close
-slide(at(120, 300, 900, '<div style="font-size:96px;font-weight:600;line-height:1">Sila</div>'
+slide(place(120, 300, 900, '<div style="font-size:96px;font-weight:600;line-height:1">Sila</div>'
                         f'<p style="margin-top:28px;font-size:36px;line-height:1.3;font-weight:500;color:{NAVY}">Every client file, checked before you declare</p>'
                         f'<p style="margin-top:44px;font-size:26px;line-height:1.5;color:{INK}">sila.team.kw@gmail.com</p>'), hero="hero-emblem-brand-right.jpg")
 
 
 if __name__ == "__main__":
-    with open(os.path.join(P.HERE, "broker.html"), "w", encoding="utf-8") as f:
-        f.write(P.html(SLIDES, "Sila for customs brokers"))
+    doc = P.html(SLIDES, "Sila for customs brokers")
+    if AR:
+        import broker_ar
+        doc = P.arabic(doc, broker_ar, "Sila for customs brokers")
+    with open(os.path.join(P.HERE, "broker-ar.html" if AR else "broker.html"), "w", encoding="utf-8") as f:
+        f.write(doc)
     print("slides", len(SLIDES))
