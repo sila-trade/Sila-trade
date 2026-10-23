@@ -150,7 +150,7 @@ async function wrapped(page) {
   await page.goto("file://" + path.join(here, `${deck}.html`), { waitUntil: "load" });
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(500);
-  const out = path.join(here, { plan: "Sila-Business-Plan.pdf", "plan-ar": "Sila-Business-Plan-AR.pdf", gov: "Sila-for-Government.pdf", "gov-ar": "Sila-for-Government-AR.pdf", broker: "Sila-for-Brokers.pdf", "broker-ar": "Sila-for-Brokers-AR.pdf" }[deck] || "Sila-Trusted-Trade-Lane.pdf");
+  const out = path.join(here, { plan: "Sila-Business-Plan.pdf", "plan-ar": "Sila-Business-Plan-AR.pdf", gov: "Sila-for-Government.pdf", "gov-ar": "Sila-for-Government-AR.pdf", broker: "Sila-for-Brokers.pdf", "broker-ar": "Sila-for-Brokers-AR.pdf", timeline: "Sila-Timeline.pdf" }[deck] || "Sila-Trusted-Trade-Lane.pdf");
   if (process.env.COPY_WHOLE && (deck === "plan" || deck === "gov" || deck === "broker")) await copyable(page, here);  // the copy fonts are Inter's, so the Arabic keeps Chromium's own text
   const paras = process.env.COPY_WHOLE ? [] : await wrapped(page);
   await page.pdf({ path: out, width: "1920px", height: "1080px", printBackground: true, preferCSSPageSize: true });
@@ -163,7 +163,7 @@ async function wrapped(page) {
   }
   console.log("PDF", out, (fs.statSync(out).size / 1e6).toFixed(1) + " MB");
   if (process.argv.includes("--previews")) {
-    const dir = path.join(here, /^(plan|gov|broker)/.test(deck) ? `previews-${deck}` : "previews");
+    const dir = path.join(here, /^(plan|gov|broker|timeline)/.test(deck) ? `previews-${deck}` : "previews");
     fs.mkdirSync(dir, { recursive: true });
     const n = await page.$$eval("section.slide", (s) => s.length);
     for (let i = 0; i < n; i++) {
