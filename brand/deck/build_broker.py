@@ -119,15 +119,15 @@ COVER_TEXT = ('<div style="font-size:84px;font-weight:600;line-height:1.05">Sila
 slide(at(120, 64, 1100, COVER_TEXT), hero="cover-film.jpg")
 
 # ================================================================================================= 2 in one page
-OVERVIEW = [("No more chasing documents.",
-             "On Sila each shipment has one file, and the supplier, the forwarder and the shipping agent send their own "
-             "documents into it. Sila asks them, and reminds whoever is late."),
-            ("Errors fixed before you declare.",
-             "Each document is checked as it arrives, against the others and Kuwait&#39;s tariff. What is wrong goes back to "
-             "whoever sent it while the goods travel, not to you after you file."),
-            ("Nothing to retype, nothing new to file in.",
-             "Every value of the declaration comes ready to copy, from documents their senders signed. Your team prepares the "
-             "sheet, you approve it, and you file in the customs system as you do today.")]
+OVERVIEW = [("Sila is a trade and customs platform.",
+             "Each shipment, by sea, air or land and from any origin, has one file, and every party to it sends its documents "
+             "into that file, through Sila."),
+            ("Each document is checked as it arrives.",
+             "Fixed rules compare it with the other documents and Kuwait&#39;s tariff. What is wrong goes back to whoever sent it, "
+             "while the goods are on their way."),
+            ("You declare faster, with nothing to retype.",
+             "Every value of the declaration comes ready to copy, from documents their senders signed and Sila checked. Your "
+             "team prepares it, you approve it, and you file in the customs system as you do today: no new system to learn.")]
 
 
 def flow_card():
@@ -141,13 +141,13 @@ def flow_card():
             + down(30, 14)
             + box("Your client", "Sends each document on to you, by hand or automatically")
             + down(30, 14)
-            + box("Your office", "Every value ready to copy; you approve the sheet", dark=True)
+            + box("Your office", "Your team prepares the declaration sheet; you approve it", dark=True)
             + down(30, 14)
             + f'<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">{chip("You file in the customs system", h=68, fs=20)}{chip("Customs decides", h=68, fs=20)}</div></div>')
 
 
 slide(f"""
-{title("Your clients&#39; documents reach you checked, ready to declare")}
+{title("Declare from documents checked before they reach you")}
 {at(120, 286, 840, '<div class="txt">' + "".join(f'<p style="font-size:27px;line-height:1.5;margin-bottom:56px">{BOLD}{h}</b> {t}</p>' for h, t in OVERVIEW) + '</div>')}
 {at(1040, 246, 760, flow_card())}
 """)
