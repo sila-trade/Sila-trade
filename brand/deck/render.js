@@ -152,8 +152,11 @@ async function wrapped(page) {
   await page.waitForTimeout(500);
   const out = path.join(here, { plan: "Sila-Business-Plan.pdf", "plan-ar": "Sila-Business-Plan-AR.pdf", gov: "Sila-for-Government.pdf", "gov-ar": "Sila-for-Government-AR.pdf", broker: "Sila-for-Brokers.pdf", "broker-ar": "Sila-for-Brokers-AR.pdf", timeline: "Sila-Timeline.pdf" }[deck] || "Sila-Trusted-Trade-Lane.pdf");
   if (process.env.COPY_WHOLE && (deck === "plan" || deck === "gov" || deck === "broker")) await copyable(page, here);  // the copy fonts are Inter's, so the Arabic keeps Chromium's own text
-  const paras = process.env.COPY_WHOLE ? [] : await wrapped(page);
-  await page.pdf({ path: out, width: "1920px", height: "1080px", printBackground: true, preferCSSPageSize: true });
+  // the timeline is one page, taller than a slide: printed at its own height, its paragraphs left as printed
+  const tall = deck === "timeline";
+  const paras = process.env.COPY_WHOLE || tall ? [] : await wrapped(page);
+  const height = tall ? `${await page.$eval("section.slide", (s) => s.offsetHeight)}px` : "1080px";
+  await page.pdf({ path: out, width: "1920px", height, printBackground: true, preferCSSPageSize: true });
   // each wrapped paragraph as one text object (onebox.py)
   if (paras.length) {
     const tmp = path.join(os.tmpdir(), `paras-${process.pid}.json`);
