@@ -125,10 +125,10 @@ OVERVIEW = [("Sila is a trade and customs platform.",
             ("Each document is checked as it arrives.",
              "Fixed rules compare it with the other documents and Kuwait&#39;s tariff. What is wrong goes back to whoever sent it, "
              "while the goods are on their way."),
-            ("No chaos and no surprises when the goods arrive.",
-             "Documents are collected and checked while the goods travel, and with your client&#39;s consent customs and the "
-             "agencies review the file before arrival. You know any inspection and the duty ahead, and declare as the goods "
-             "land, in the customs system as you do today.")]
+            ("Ready to clear on arrival.",
+             "Documents are collected and checked while the goods are in transit and, with your client&#39;s consent, customs "
+             "and the agencies review the file before arrival. Any inspection and the duty are known in advance, and you "
+             "declare as soon as the goods arrive, in the customs system as you do today.")]
 
 
 def flow_card():
