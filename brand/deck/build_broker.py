@@ -310,7 +310,7 @@ TEAM = [("Your staff prepare", "Anyone in your office prepares the declaration s
         ("Any file, found at once", "Search by file, invoice, bill of lading, goods or company; declared files stay under Archive."),
         ("Your office software", "API keys that read your files, or act, as the person who made them. A key never signs.")]
 slide(f"""
-{title("Hand the groundwork to your staff, and keep the signature")}
+{title("Declarations prepared by your staff, approved by your brokers")}
 {shot("broker-files", 120, 196, 860)}
 {shot("broker-team", 120, 196 + tall("broker-files", 860) + 24, 860)}
 {points(1060, 200, 740, TEAM, gap=34)}
