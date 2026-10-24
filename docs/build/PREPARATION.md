@@ -1,7 +1,7 @@
 # Preparing the product: the week of 25–31 October
 
-Nothing ships this week. The product is prepared for its first users. The architecture comes first, then each function
-is consolidated, then the tests that prove both.
+Nothing ships this week. The product is prepared for its first users. The architecture comes first, so every test
+this week runs on the system we will ship. Then the functions, window by window, as each party works them.
 
 ## 1. Architecture
 
@@ -63,6 +63,32 @@ The core is sound and needs no rewrite.
 
 ## 2. Functionalities
 
+**Not settled.** The automated walks prove the rules, and that each screen shows what the rules say. They don't prove
+that a person working through the windows finds each one right. Your manual runs found issues. Customs and the
+agencies have only been compared automatically, never worked window by window. So the functions are worked through as
+each party works them, every window, on the new stack:
+
+| Party | Who | Files |
+|---|---|---|
+| Customs | An officer at each post (Shuwaikh, Shuaiba, the airport, Nuwaiseeb), the pre-arrival desk, the head of a post | Sea, air and road, each shared before arrival |
+| Agencies | PAFN, PAI, PAAF, the Ministry of Health, the Environment Public Authority, and each other body the tariff names | A file with goods each one approves |
+| The trade | The importer (manager and colleague), the broker (clerk and licensed broker), the supplier, the forwarder, the line and its agent, the banks | The same files, from opening to the declaration and after |
+| Sila | The admin | Verification, rules, monitoring, the e-mail view |
+
+Each window is checked for:
+
+- **What it shows:** true, current, and only what that party may see.
+- **What to do now:** the one thing to do now, and that it works and is recorded.
+- **Words:** the trade's own names, in English and Arabic, on a laptop and a phone.
+- **What follows:** what changes in this party's windows and the others' after the act, and the notices and e-mails
+  it sends.
+- **For customs and the agencies:** what the government page promises them (`CUSTOMS-PROMISES.md`).
+
+Every issue goes in one list with its screenshot, its window and its party, and is fixed the same day. Your
+manual-run issues go in the same list first.
+
+The consolidation by area:
+
 | Area | State | Consolidation this week |
 |---|---|---|
 | Accounts and companies | Registration, verification of Kuwaiti papers, teams, invitations, a broker appointed by e-mail alone, the second factor | Each open audit item checked against the code, then closed or finished: <ul><li>deletion only while nothing has left the file;</li><li>verification only of complete applications;</li><li>the same-name warning.</li></ul> |
@@ -106,18 +132,19 @@ Sunday, then closed, finished this week, or put in this table.
 | T6 | Failure on the stack: <ul><li>the worker killed while sending mail, then restarted (no mail twice);</li><li>a web instance killed under load (no request lost beyond a retry);</li><li>Keycloak restarted (sessions hold or ask to sign in again).</li></ul> | A1, the outbox's once-only claim |
 | T7 | ZAP signed in as each role. The isolation test on the stack | A2, isolation |
 | T8 | A smoke check after any deploy: health, jobs, sign-in, a mail delivered, public verification | A5 |
+| T9 | Window by window, every party, on the stack (section 2); your manual run on the same stack | The functions |
 
 ## 4. Day by day
 
 | Day | Work |
 |---|---|
-| Sunday 25 | <ul><li>The architecture written up: the topology and A1–A12 decided in `ARCHITECTURE.md`.</li><li>The three fixes released: full gate, CI, staging.</li><li>The task list checked against the code.</li></ul> |
-| Monday 26 | <ul><li>The stack built (A1–A6): web ×2, worker, Keycloak and Sila in separate databases, the three roles, OCR, ClamAV, the TLS proxy, backups, alerts.</li><li>Brought up from an empty database with the base data.</li></ul> |
-| Tuesday 27 | <ul><li>T1 and T6 on the stack.</li><li>T2, the restore drill.</li><li>A7 (the old sign-in data dropped) and A12 (reminders paged).</li></ul> |
-| Wednesday 28 | <ul><li>Banks not on Sila.</li><li>The eBL switch.</li><li>The admin's open item.</li><li>T3, real-world documents, and the reader's rules fixed.</li></ul> |
-| Thursday 29 | <ul><li>Guidance items finished or closed.</li><li>The declaration sheet against the customs system's entry.</li><li>T4 and T5, and the A9–A11 decisions from their numbers.</li></ul> |
-| Friday 30 | <ul><li>T7 security per role.</li><li>The customs and agency screens in Arabic.</li><li>The old demo retired, if you approve.</li><li>The full gate on the week's batch.</li></ul> |
-| Saturday 31 | <ul><li>Release to staging: CI, deploy, T8.</li><li>`STATUS.md` rewritten as the one resume point: architecture, functions, tests.</li><li>Review with you.</li></ul> |
+| Sunday 25 | <ul><li>The architecture written up: the topology and A1–A12 decided in `ARCHITECTURE.md`.</li><li>The stack definition started.</li><li>The three fixes released.</li><li>Your manual-run issues and the task list in one list.</li><li>The old demo retired, if you approve, so the functions aren't worked on code that goes.</li></ul> |
+| Monday 26 | <ul><li>The stack built and brought up from an empty database: web ×2, worker, separate databases, the three roles, OCR, ClamAV, the TLS proxy, backups, alerts.</li><li>T1 (the live suites) and T6 (failures) on it; T2, the restore drill.</li><li>T4 and T5 started; they run on their own overnight.</li></ul> |
+| Tuesday 27 | <ul><li>Customs, window by window: an officer at each post, the pre-arrival desk, the head of a post, on sea, air and road files.</li><li>Fixes the same day.</li></ul> |
+| Wednesday 28 | <ul><li>The agencies, window by window: PAFN, PAI, PAAF, the Ministry of Health, the Environment Public Authority, and the other bodies the tariff names.</li><li>Fixes the same day.</li></ul> |
+| Thursday 29 | <ul><li>The trade, window by window: importer, broker, supplier, forwarder, line and agent, banks; then Sila's admin.</li><li>Your manual run on the stack, with an account for each party.</li></ul> |
+| Friday 30 | <ul><li>Fixes from your run.</li><li>The functional items: banks not on Sila, the eBL switch, the admin item, the declaration sheet against the customs system's entry.</li><li>T3 (real-world documents) and T7 (security per role).</li><li>A7 and A12, and the A9–A11 decisions from the overnight numbers.</li></ul> |
+| Saturday 31 | <ul><li>The full gate on the week's batch.</li><li>Release to staging: CI, deploy, T8.</li><li>`STATUS.md` rewritten as the one resume point.</li><li>Review with you.</li></ul> |
 
 ## 5. Product decisions for you
 
