@@ -381,6 +381,19 @@ describe("a document's fields and goods, read where they are printed", () => {
     expect(r.buyerName?.value).toBe("Gulf Horizon Trading Co. W.L.L.");
   });
 
+  it("a box headed \"Buyer / consignee\": two labels joined, the buyer's name under them", async () => {
+    const bytes = await pdf([
+      { x: 48, y: 50, s: "Horizon Gulf General Trading L.L.C.", size: 14 },
+      ...row(100, [[48, "Invoice no."], [250, "Date"]]),
+      ...row(114, [[48, "HGT-INV-26-1101"], [250, "2026-09-17"]]),
+      ...row(140, [[48, "Seller / exporter"], [250, "Buyer / consignee"]]),
+      ...row(154, [[48, "Horizon Gulf General Trading L.L.C."], [250, "Nour Trading Co"]]),
+      ...row(166, [[48, "Dubai, United Arab Emirates"], [250, "Kuwait City, Kuwait"]]),
+    ]);
+    const { reading: r } = await readWithRules("INV", bytes);
+    expect(r.buyerName?.value).toBe("Nour Trading Co");
+  });
+
   it("an insurance certificate's voyage, from and to, and the day its cover takes effect (UCP 600 Art. 28(e), (f)(iii))", async () => {
     const bytes = await pdf([
       { x: 48, y: 50, s: "Mutual Marine Assurance", size: 14 },

@@ -170,6 +170,8 @@ function* everyLabeled(rows: Row[], re: RegExp, more = false, ok: (s: string) =>
         const lab = words.slice(0, n).join(" "), val = words.slice(n).join(" ");
         if (!re.test(key(lab)) || known(val)) continue;
         const below = under(rows, r, cell, more);
+        // "Buyer / consignee": two labels joined, not a label and its value; the value is under them
+        if (/^[/&]/.test(val)) { if (below && ok(below.s)) yield { s: below.s, conf: Math.min(0.85, below.c), label: cell.s }; break; }
         // a reference broken at its hyphen runs on under it ("Documentary credit STB-" over "ILC-26-007402")
         if (/-$/.test(val) && below && ok(val + below.s)) { yield { s: val + below.s, conf: Math.min(0.85, cell.c, below.c), label: lab }; break; }
         if (ok(val)) yield { s: val, conf: Math.min(0.85, cell.c), label: lab };
