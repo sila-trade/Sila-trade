@@ -32,8 +32,8 @@ async function parties(t) {
   await head.goto(`${B}/customs/post/`); await head.waitForTimeout(1500);
   await head.fill("#notice", "3"); await head.waitForTimeout(300);
   const set = await until(head, (st) => st.posts?.shuwaikh?.notice === 3);
-  const page = await main(head);
-  ok(set.posts?.shuwaikh?.noticeBy && !/Sign the rules|Not signed/.test(page) && /the same at every post/.test(page) && (await head.locator('input[type="checkbox"]').count()) === 0,
+  const shown = await main(head);
+  ok(set.posts?.shuwaikh?.noticeBy && !/Sign the rules|Not signed/.test(shown) && /the same at every post/.test(shown) && (await head.locator('input[type="checkbox"]').count()) === 0,
     "the head of Shuwaikh Port sets the post's notice (3 days); the document rules show as the law sets them, with nothing to sign or switch");
   // the head adds an officer at the post
   await head.goto(`${B}/customs/officers/`); await head.waitForTimeout(1500);

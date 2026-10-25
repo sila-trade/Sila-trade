@@ -110,8 +110,8 @@ treatment (reporting, cross-file analytics) it gets a column or a read table wri
 | Viewer | Files | Also |
 |---|---|---|
 | Trading company, brokerage | Files it is a party to (`parties @> {org}`) | Its people, mandates, papers, verifications, notices, messages; the public directory (brokers, banks, carriers, agencies, customs); other companies' people without e-mail addresses |
-| Customs officer | Files shared with customs at the officer's post (all posts for the pre-arrival desk) | The post's people, settings and audit |
-| Agency | Shared files whose goods it approves (`agencies && {its numbers}`) | Its measures |
+| Customs officer | Files shared with customs at the officer's post and the posts the desk shows (all posts for the pre-arrival desk); how many are open at each post | The post's people, settings and audit |
+| Agency | Shared files whose goods it approves (`agencies && {its numbers}`), at the person's post and the posts the desk shows; how many it still acts on at each post | Its measures |
 | Sila operator | Everything | Verifications, monitoring, the mail outbox, the audit log |
 | Request link | The one file, as its one party | Nothing else |
 
@@ -238,8 +238,17 @@ notices read): one process serves about 210 requests a second (p95 82 ms with 10
 instances on the same four-core machine as Postgres served 80 people at once at about 290 a second, p95 under 530 ms,
 with no errors. The heavy reads (the state slice) are indexed by party, post
 and agency, and carry the files still moving and those finished within 90 days; an older file comes when its page asks
-for it by its address, and the whole history when a list asks for it (`/api/state?files=…`, `?history=1`). Large tables (`audit`, `notices`, `commands`) are
+for it by its address, and the whole history when a list asks for it (`/api/state?files=…`, `?history=1`). A customs
+or agency desk reads the files at the posts its location shows and its person's own (`?posts=…`, `deskPosts`), and is
+told how many open files each post has, counted from columns written on each save (an agency's from `agencies_live`,
+its `agencyLive` on every file); a number looked up is found at any post (`/api/lookup`), matched on what the desk
+sees of each file, and the files found are asked for by name. Large tables (`audit`, `notices`, `commands`) are
 partitioned by month when they need it. Files move from Postgres chunks to object storage behind the same adapter.
+
+Each night the build plan's load targets are held on ten times a brokerage's starting data (`.github/workflows/load.yml`:
+500 open files and 50 people, one web instance): 10 operations a second for five minutes and 100 a second for 30
+seconds, each kind of request's p95 under 300 ms, or the run fails. On this four-core machine: 10 a second, p95 35 ms;
+100 a second, p95 42 ms.
 
 ## 13. Evidence ledger and anchoring
 
