@@ -4,7 +4,8 @@
 #   replays to any moment since; through the day, each archived log segment as the database closes it.
 # Everything is encrypted to BACKUP_AGE_RECIPIENT's public key: this host never holds the key that opens a backup. Kept
 # BACKUP_KEEP_DAYS. BACKUP_SYNC, when set, is run after each pass to copy /backups off this host (an rclone or aws
-# command, say). /backups/last.json says when the last night's backup finished, for the monitor.
+# command, say). /backups/last.json says when the last night's backup finished and how long it took, /backups/sync.json
+# whether the last copy off the host worked: both for the monitor.
 set -eu
 : "${BACKUP_AGE_RECIPIENT:?the public key the backups are encrypted to}"
 KEEP="${BACKUP_KEEP_DAYS:-14}"
@@ -36,7 +37,12 @@ nightly() {
   log "nightly backup $day done in $(($(date +%s) - started)) s"
 }
 
-ship() { if [ -n "${BACKUP_SYNC:-}" ]; then sh -c "$BACKUP_SYNC" && log "copied off the host" || log "copy off the host FAILED"; fi; }
+# the copy off the host, and whether it worked (/backups/sync.json, for the monitor)
+ship() {
+  [ -n "${BACKUP_SYNC:-}" ] || return 0
+  if sh -c "$BACKUP_SYNC"; then ok=true; log "copied off the host"; else ok=false; log "copy off the host FAILED"; fi
+  printf '{"at":"%s","ok":%s}\n' "$(date -Iseconds)" "$ok" > /backups/sync.json
+}
 
 # `backup.sh now`: one nightly pass at once (the restore drill takes its own)
 if [ "${1:-}" = "now" ]; then nightly; ship; exit 0; fi

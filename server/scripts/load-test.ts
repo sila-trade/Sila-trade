@@ -8,7 +8,7 @@ import { createSession } from "../src/auth/sessions";
 // the screens do, and the throughput and response times are measured. For a test database only: refused in
 // production and on a database not named for testing.
 //
-//   npm run load -- prepare                    sessions for everyone, into .load-sessions.json
+//   npm run load -- prepare [--org ID]         sessions for everyone (or one company's people), into .load-sessions.json
 //   npm run load -- run --base URL --c 50 --s 30   50 people at once for 30 seconds
 
 const [what, ...rest] = process.argv.slice(2);
@@ -25,7 +25,8 @@ if (what === "prepare") {
     if (!/load|test/.test(db)) throw new Error(`refusing to give sessions out on "${db}": a load test runs on a database named for it`);
     const people = (await pool.query<{ id: string; org: string; kind: string; email: string; name: string; user_id: string | null }>(
       `select p.id, p.org, o.kind, p.data->>'email' as email, p.data->'name'->>'en' as name, p.user_id from people p join orgs o on o.id = p.org
-        where not p."left" and coalesce(p.data->>'email', '') <> '' and o.kind not in ('bank', 'carrier') and (o.kind <> 'trading' or o.data->>'profile' = 'importer')`)).rows;
+        where not p."left" and coalesce(p.data->>'email', '') <> '' and o.kind not in ('bank', 'carrier') and (o.kind <> 'trading' or o.data->>'profile' = 'importer')
+          and ($1::text is null or p.org = $1)`, [opt("org", "") || null])).rows;
     const seats: Seat[] = [];
     for (const p of people) {
       let user = p.user_id;

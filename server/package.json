@@ -23,6 +23,7 @@
     "verify-proof": "tsx scripts/verify-proof.ts",
     "check-order": "tsx --env-file-if-exists=.env scripts/check-order.ts",
     "load": "tsx --env-file-if-exists=.env scripts/load-test.ts",
+    "scale": "tsx --env-file-if-exists=.env scripts/scale.ts",
     "dcsa": "tsx --env-file-if-exists=.env scripts/dcsa.ts",
     "reader-samples": "tsx scripts/reader-samples.ts",
     "reader-eval": "tsx --env-file-if-exists=.env scripts/reader-eval.ts"
