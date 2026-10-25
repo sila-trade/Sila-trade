@@ -6,6 +6,7 @@ import { keycloakOn } from "../auth/accounts";
 import { allKcUsers, deleteKcUser } from "../auth/kc-admin";
 import { createStaff } from "../auth/staff";
 import { loadScenario } from "../core/fixtures";
+import { connect } from "../db/client";
 import { tx } from "../db/q";
 /** The append-only evidence: its guards refuse a truncate, a delete or a change; a test reset lifts them for its own database. */
 const GUARDED = ["audit", "ledger_events", "ledger_batches", "signatures"];
@@ -24,13 +25,17 @@ export function testRoutes(app: FastifyInstance, pool: Pool, config: Config) {
     // the reference data stays (the tariff, and what the feeds brought in: exchange rates, import prices): it is what
     // production starts from too, not part of a scenario, and a feed fills it again only on its next day
     const tables = (await pool.query<{ tablename: string }>("select tablename from pg_tables where schemaname = 'public' and tablename not like 'ref\\_%'")).rows.map((r) => r.tablename);
-    // the evidence's guards are lifted for this one transaction
-    await tx(pool, async (c) => {
-      for (const t of GUARDED) await c.query(`alter table "${t}" disable trigger user`);
-      await c.query(`truncate ${tables.map((t) => `"${t}"`).join(", ")} restart identity`);
-      for (const t of GUARDED) await c.query(`alter table "${t}" enable trigger user`);
-    });
-    await pool.query("alter sequence file_seq restart with 1001");
+    // the evidence's guards are lifted for this one transaction, by the schema's owner (where the app serves under its
+    // own login, which can't)
+    const owner = config.TEST_RESET_DATABASE_URL ? await connect(config.TEST_RESET_DATABASE_URL, "pg", 1) : null;
+    try {
+      await tx(owner?.pool ?? pool, async (c) => {
+        for (const t of GUARDED) await c.query(`alter table "${t}" disable trigger user`);
+        await c.query(`truncate ${tables.map((t) => `"${t}"`).join(", ")} restart identity`);
+        for (const t of GUARDED) await c.query(`alter table "${t}" enable trigger user`);
+      });
+      await (owner?.pool ?? pool).query("alter sequence file_seq restart with 1001");
+    } finally { await owner?.close(); }
     // and every sign-in at Keycloak, but Sila's own clients' service accounts
     if (keycloakOn(config)) for (const u of await allKcUsers(config)) if (!u.username.startsWith("service-account-")) await deleteKcUser(config, u.id);
     await loadScenario(pool, b.scenario, { password: b.password, config });

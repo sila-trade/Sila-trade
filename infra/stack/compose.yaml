@@ -53,7 +53,9 @@ x-app-env: &app-env
   READER_OCR_TOKEN: ${OCR_TOKEN}
   # the model reader stays off: reading is Sila's rules over the PDF's text and the OCR's
   READER_PROVIDER: "off"
+  # the live suites against this stack (never in production): the test routes, and the reset under the schema's owner
   TEST_ROUTES: ${TEST_ROUTES:-false}
+  TEST_RESET_DATABASE_URL: ${TEST_RESET_DATABASE_URL:-}
 
 services:
   db:

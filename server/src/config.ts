@@ -38,6 +38,9 @@ const Schema = z.object({
   SEAL_PASSPHRASE: z.string().optional(),
   SEAL_NAME: z.string().default("Sila"),
   TEST_ROUTES: bool.default(false),
+  /** where the app serves under its own login (server/src/db/roles.ts): the schema owner's connection, for the test
+   * reset alone, which empties the evidence tables past their guards; never set where TEST_ROUTES is off */
+  TEST_RESET_DATABASE_URL: z.string().optional(),
   /** e-mails about one file to one address go out as one (mail/burst.ts): this many minutes after the last of them, and
    * at most MAIL_BATCH_MAX_MINUTES after the first; 0 sends each at once (the default where the test routes are on) */
   MAIL_BATCH_MINUTES: z.coerce.number().min(0).max(60).optional(),
