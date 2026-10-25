@@ -101,7 +101,7 @@ const due = (r: SourceRow | undefined, everyHours: number) => {
  * Read each source that is due (or all, `force`). A changed one goes to Sila's reviewer; a failed one keeps its last
  * good text with the error. Returns which changed, which failed, and which were read for the first time.
  */
-export async function checkSources(pool: Pool, ctx: RegulationCtx, log: Log, force = false, publish?: (c: Change) => void) {
+export async function checkSources(pool: Pool, ctx: RegulationCtx, log: Log, force: boolean, publish: (c: Change) => void) {
   const rows = new Map((await pool.query<SourceRow>("select id, url, sha256, text, checked_at, changed_at, error, error_at from reg_sources")).rows.map((r) => [r.id, r]));
   const changed: string[] = [], failed: string[] = [], first: string[] = [];
   for (const s of ctx.sources) {

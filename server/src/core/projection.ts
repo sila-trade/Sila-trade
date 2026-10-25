@@ -49,10 +49,30 @@ export async function projection(pool: Pool | Q, v: Viewer, reach: Reach = {}): 
 
 /**
  * The same, with the moment a later read asks its lists' changes since: a minute before the snapshot, so a write still
- * committing as it was taken comes again (and is merged once).
+ * committing as it was taken comes again (and is merged once); and the snapshot itself, which says what was written
+ * after it (http/kept.ts).
  */
-export async function projectionSince(pool: Pool, v: Viewer, reach: Reach = {}): Promise<{ st: State; cursor: string }> {
-  return snapshot(pool, async (q) => ({ cursor: (await q.query<{ c: string }>("select now() - interval '1 minute' as c")).rows[0].c, st: await project(q, v, reach) }));
+export async function projectionSince(pool: Pool, v: Viewer, reach: Reach = {}): Promise<{ st: State; cursor: string; snap: string }> {
+  return snapshot(pool, async (q) => {
+    const at = (await q.query<{ c: string; snap: string }>("select now() - interval '1 minute' as c, pg_current_snapshot()::text as snap")).rows[0];
+    return { cursor: at.c, snap: at.snap, st: await project(q, v, reach) };
+  });
+}
+
+/** The notices a person reads: their own, their desk's, and their post's. */
+const NOTICES = "org = $1 and ws = $2 and (person is null or person = $3) and (post is null or $4::text is null or post = $4)";
+const noticesOf = (v: Extract<Viewer, { kind: "seat" }>) => [v.org, v.ws, v.person, v.post ?? null];
+
+/** What is a person's own in their state, not their company's desk's: their notices, and a head of post's integrity
+ * briefs (http/kept.ts). */
+export async function personal(pool: Pool, v: Extract<Viewer, { kind: "seat" }>): Promise<Pick<State, "notices" | "briefs">> {
+  return snapshot(pool, async (q) => {
+    const briefs = await briefsSeen(q, v);
+    return {
+      notices: await rows(q, "notices", NOTICES, noticesOf(v), `order by at desc limit ${RECENT.notices}`),
+      briefs: briefs ? await rows(q, "briefs", briefs[0], briefs[1], "order by id desc") : emptyState().briefs,
+    };
+  });
 }
 
 /** How many of each of the viewer's own lists its state carries, newest first (a screen merging changes keeps as many). */
@@ -143,7 +163,7 @@ async function project(q: Q, v: Viewer, reach: Reach = {}): Promise<State> {
     st.verifications = admin ? await rows(q, "verifications", "org not in (select id from orgs where data->'removed' is not null)", []) : (await rows<State["verifications"][number]>(q, "verifications", "org = $1", [v.org])).map((x) => ({
       ...x, evidence: x.evidence.map((e) => (e.label.en === "Sanctions lists" && e.ok === false ? { ...e, note: POSSIBLE } : e)),
     }));
-    st.notices = await recent("notices", "org = $1 and ws = $2 and (person is null or person = $3) and (post is null or $4::text is null or post = $4)", [v.org, v.ws, v.person, v.post ?? null]);
+    st.notices = await recent("notices", NOTICES, noticesOf(v));
     st.messages = await recent("messages", "from_org = $1 or to_org = $1", [v.org]);
     // the e-mails Sila sent this company; what it sent another company (a request, a message's copy) is theirs alone
     st.mails = admin ? await recent("mails", "true", []) : await recent("mails", "to_org = $1", [v.org]);

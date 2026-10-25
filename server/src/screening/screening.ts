@@ -46,7 +46,7 @@ const versionOf = (rows: ListRow[]) => rows.filter((r) => r.sha256).sort((a, b) 
  * Fetch each list that is due (never fetched, or last checked longer ago than `everyHours`), and when its file changed,
  * replace what Sila keeps of it. A list that fails to fetch or parse keeps its last good version, with the error noted.
  */
-export async function refreshLists(pool: Pool, ctx: ScreeningCtx, log: Log, force = false, publish?: (c: Change) => void): Promise<{ changed: ListId[]; failed: ListId[] }> {
+export async function refreshLists(pool: Pool, ctx: ScreeningCtx, log: Log, force: boolean, publish: (c: Change) => void): Promise<{ changed: ListId[]; failed: ListId[] }> {
   const rows = new Map((await listRows(pool)).map((r) => [r.id, r]));
   const changed: ListId[] = [], failed: ListId[] = [];
   let checked = 0;
@@ -171,7 +171,7 @@ const toMatch = (h: Hit): SanctionMatch => ({ list: h.list, ref: h.ref.slice(0, 
  * this company or person before) go to Sila's reviewer through `screened`; a company waiting for verification gets
  * the screening on its evidence either way.
  */
-export async function screenDue(pool: Pool, log: Log, publish?: (c: Change) => void): Promise<{ screened: number; raised: number }> {
+export async function screenDue(pool: Pool, log: Log, publish: (c: Change) => void): Promise<{ screened: number; raised: number }> {
   const lists = await listRows(pool);
   const version = versionOf(lists);
   if (!version) return { screened: 0, raised: 0 };

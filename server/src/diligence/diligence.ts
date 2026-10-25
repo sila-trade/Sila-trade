@@ -307,7 +307,7 @@ async function checkParty(pool: Pool, ctx: DiligenceCtx, p: Party, publish?: (c:
  * Check the parties that are due (new, changed, or last checked DILIGENCE_EVERY_DAYS ago), a few at a time: the
  * public sources ask callers to go gently. `only`: one party, now (Sila's admin asking again).
  */
-export async function diligenceDue(pool: Pool, ctx: DiligenceCtx, log: Log, publish?: (c: Change) => void, limit = 4, only?: string): Promise<{ checked: string[]; failed: string[] }> {
+export async function diligenceDue(pool: Pool, ctx: DiligenceCtx, log: Log, publish: (c: Change) => void, limit = 4, only?: string): Promise<{ checked: string[]; failed: string[] }> {
   const due = (await partiesDue(pool, ctx, only)).slice(0, only ? 1 : limit);
   const checked: string[] = [], bad: string[] = [];
   for (const p of due) {

@@ -8,13 +8,14 @@ import { createStaff } from "../auth/staff";
 import { loadScenario } from "../core/fixtures";
 import { connect } from "../db/client";
 import { tx } from "../db/q";
+import type { Bus } from "../http/bus";
 /** The append-only evidence: its guards refuse a truncate, a delete or a change; a test reset lifts them for its own database. */
 const GUARDED = ["audit", "ledger_events", "ledger_batches", "signatures"];
 
 // Test-only routes, for the end-to-end suite against a live server: put the database back to a scenario, and read the
 // last e-mail sent to an address (there is no mailbox in tests). Refused in production (config.ts).
 
-export function testRoutes(app: FastifyInstance, pool: Pool, config: Config) {
+export function testRoutes(app: FastifyInstance, pool: Pool, config: Config, bus: Bus) {
   if (!config.TEST_ROUTES || config.NODE_ENV === "production") return;
   app.post("/api/test/reset", async (req) => {
     const b = z.object({
@@ -40,6 +41,8 @@ export function testRoutes(app: FastifyInstance, pool: Pool, config: Config) {
     if (keycloakOn(config)) for (const u of await allKcUsers(config)) if (!u.username.startsWith("service-account-")) await deleteKcUser(config, u.id);
     await loadScenario(pool, b.scenario, { password: b.password, config });
     if (b.staff) await createStaff(pool, config, b.staff);
+    // what was read before is read again (http/kept.ts)
+    bus.publish({ orgs: ["*"], shipments: [], quiet: true });
     return { ok: true };
   });
   // the newest e-mail to an address (`all`: the last fifty, newest first)

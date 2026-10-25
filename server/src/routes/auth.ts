@@ -18,7 +18,8 @@ import { createAuthToken, peekAuthToken, revokeAuthTokens, useAuthToken } from "
 import { createApiKey, DAYS, listApiKeys, liveKeyCount, MAX_KEYS, revokeApiKey, type KeyRow } from "../auth/apikeys";
 import type { Config } from "../config";
 import type { Bus } from "../http/bus";
-import { execute, HttpError, parseArgs, type Caller } from "../core/execute";
+import { execute, HttpError, parseArgs, type Caller, type Outcome } from "../core/execute";
+import { changeOf } from "../http/refresh";
 import { tx } from "../db/q";
 import { liveLink, sendError, wsOfKind } from "../http/caller";
 import { queueMail } from "../mail/outbox";
@@ -37,6 +38,8 @@ const password = z.string().min(1).max(200);
 const lang = z.enum(["en", "ar"]).optional();
 
 export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus?: Bus) {
+  // what an account's step changed is heard by the reads kept (http/kept.ts); the screens are told nothing new
+  const heard = <T extends Outcome>(out: T) => { if (out.changed) bus?.publish({ ...changeOf(out), quiet: true }); return out; };
   const ipOf = (req: FastifyRequest) => req.ip;
   const userByEmail = async (e: string) => (await pool.query<User>("select * from users where lower(email) = lower($1)", [e])).rows[0];
   const userById = async (id: string) => (await pool.query<User>("select * from users where id = $1", [id])).rows[0];
@@ -49,7 +52,7 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
   /** a person's address, at every company they work for */
   const ownEmailEverywhere = async (userId: string, email: string, key: string) => {
     for (const seat of await seatsOf(userId)) {
-      await execute(pool, { kind: "system", actor: { org: seat.org.id, person: seat.person.id } }, "setOwnEmail", [email], `${key}:${seat.person.id}`, { publicUrl: config.PUBLIC_URL });
+      heard(await execute(pool, { kind: "system", actor: { org: seat.org.id, person: seat.person.id } }, "setOwnEmail", [email], `${key}:${seat.person.id}`, { publicUrl: config.PUBLIC_URL }));
     }
   };
   const seatsOf = async (userId: string) => (await pool.query<{ person: Person; org: Org }>(
@@ -119,7 +122,7 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
       const reg = { kind: b.kind, name: b.company.name, cr: b.company.cr, city: b.company.city, email: b.company.email, licence: b.company.licence, ...(b.kind === "trading" ? { customsCode: b.company.customsCode } : {}), person: { name: b.person.name, role: b.person.role, email: b.person.email } };
       const parsed = parseArgs("registerCompany", [reg, inviteOrg], system);
       // each registration is its own: one that takes over an unconfirmed account makes a new company, not the earlier one again
-      const out = await execute(pool, system, parsed.name, parsed.args, `register:${userId}:${randomUUID()}`, { publicUrl: config.PUBLIC_URL });
+      const out = heard(await execute(pool, system, parsed.name, parsed.args, `register:${userId}:${randomUUID()}`, { publicUrl: config.PUBLIC_URL }));
       const made = out.result as { org: string; person: string };
       await pool.query("update people set user_id = $1 where id = $2", [userId, made.person]);
       // a new company: its screening and due diligence start now
@@ -265,7 +268,7 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
     if (!seat) throw new HttpError(410, "invitation_expired");
     await tx(pool, async (q) => { if (!(await takeInvitation(q, u.email, seat.person.id, u.id))) throw new HttpError(410, "invitation_expired"); });
     // the team no longer shows them as invited
-    await execute(pool, { kind: "system", actor: { org: seat.org.id, person: seat.person.id } }, "joined", [], `joined:${seat.person.id}`, { publicUrl: config.PUBLIC_URL });
+    heard(await execute(pool, { kind: "system", actor: { org: seat.org.id, person: seat.person.id } }, "joined", [], `joined:${seat.person.id}`, { publicUrl: config.PUBLIC_URL }));
     return { ok: true, seat: seatView(seat) };
   });
 
@@ -484,11 +487,11 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
     const claim = t.data?.claim as string | undefined;
     if (claim) {
       // a party's account asked for from its request link: its company joins Sila, its verification starts
-      await execute(pool, { kind: "system", actor: { org: person.org, person: person.id } }, "claimAccount", [person.org, String(t.data?.name ?? "")], `claim:${claim}`, { publicUrl: config.PUBLIC_URL });
+      heard(await execute(pool, { kind: "system", actor: { org: person.org, person: person.id } }, "claimAccount", [person.org, String(t.data?.name ?? "")], `claim:${claim}`, { publicUrl: config.PUBLIC_URL }));
       return { ok: true, ...signInNext(u, "/trade/") };
     }
     // in from the invitation: the team no longer shows them as invited
-    await execute(pool, { kind: "system", actor: { org: person.org, person: person.id } }, "joined", [], `joined:${person.id}`, { publicUrl: config.PUBLIC_URL });
+    heard(await execute(pool, { kind: "system", actor: { org: person.org, person: person.id } }, "joined", [], `joined:${person.id}`, { publicUrl: config.PUBLIC_URL }));
     return { ok: true, ...signInNext(u) };
   });
 

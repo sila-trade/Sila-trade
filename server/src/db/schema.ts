@@ -10,6 +10,7 @@ const ts = (name: string) => timestamp(name, { withTimezone: true, mode: "string
 const created = () => ts("created_at").notNull().defaultNow();
 const updated = () => ts("updated_at").notNull().defaultNow();
 const bytea = customType<{ data: Buffer }>({ dataType: () => "bytea" });
+const xid8 = customType<{ data: string }>({ dataType: () => "xid8" });
 
 /** The columns every aggregate table has. */
 const aggregate = <T>() => ({
@@ -312,6 +313,8 @@ export const commands = pgTable("commands", {
   changed: jsonb("changed"),
   ms: integer("ms"),
   at: created(),
+  /** the transaction it was written in: whether a read was taken before it (http/kept.ts) */
+  xact: xid8("xact").default(sql`pg_current_xact_id()`),
 }, (t) => [index("commands_at").on(t.at), index("commands_org").on(t.org, t.at)]);
 
 /** Sila's own settings that change at run time, not in its configuration: the mailbox it sends from, connected by its admin. */

@@ -78,13 +78,15 @@ async function main() {
 
   console.error("reading the sanctions lists…");
   const screening = screeningFrom(config)!;
-  const lists = await refreshLists(pool, screening, log, true);
+  // (a script of its own: no screen of it to tell; a running server's kept reads are read again within a minute)
+  const told = () => {};
+  const lists = await refreshLists(pool, screening, log, true, told);
   if (lists.failed.length) console.error("  lists not read:", lists.failed.join(", "));
-  await screenDue(pool, log);
+  await screenDue(pool, log, told);
 
   console.error("due diligence…");
   const ctx = diligenceFrom(config)!;
-  for (const id of ids) await diligenceDue(pool, ctx, log, undefined, 1, id);
+  for (const id of ids) await diligenceDue(pool, ctx, log, told, 1, id);
 
   for (const [i, id] of ids.entries()) {
     const o = { ...(await pool.query<{ data: Org }>("select data from orgs where id = $1", [id])).rows[0].data, id };

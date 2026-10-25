@@ -134,9 +134,18 @@ replaced, the lists' new rows added by id and cut to the length the whole slice 
 posts, takes a row out of a list, names more than 20 files or one the viewer doesn't see, is fetched whole, and so is
 any change ten minutes after the last whole read. Who is on each file is read from the file's columns, not from its
 document. Every step of the server tests that run commands checks, for every company, that the merged slice is the
-whole slice read again (`test/delta.ts`). Measured on a brokerage of 500 files and 50 people working at once (A9):
-a whole slice is 8 MB and 0.3-0.5 s to build; a changed file with what the lists gained, 40 KB and 20 ms of the
-database's time; 206 reads a second where whole slices allowed 6.
+whole slice read again (`test/delta.ts`).
+
+A whole slice is the same for everyone at a company's desk but for each person's notices and a head of post's monthly
+briefs. It is kept for the desk for a minute at most and handed to its next person, with that person's own part read
+for them (`http/kept.ts`), until the desk hears of a change (every instance hears every change, quiet ones too, and
+where it was made before the answer goes) or the command log holds a command touching the desk written after the slice
+was read (by its transaction, whatever process wrote it). Building one works out each file's agencies and who uses each
+kind of its documents once, not once per checklist line, and names each set of tariff lines once.
+
+Measured on a brokerage of 500 files and 50 people working at once (A9): a whole slice is 8 MB and 0.2-0.4 s to
+build; a changed file with what the lists gained, 40 KB and 20 ms of the database's time; 209 reads a second where
+whole slices allowed 6, and whole slices themselves 16 a second.
 
 ## 6. Accounts and access
 
@@ -373,9 +382,10 @@ Measured (25 October):
   read through the OCR: 94.6% of their 460 fields as their digital originals read (84.1% before the page was levelled
   and the rules read OCR boxes as cells); a field the OCR misreads ("ElA" for "EIA") is marked for the sender to check.
 - **Scale (A9).** A brokerage of 500 open files and 50 people (`npm run scale`, `npm run load`), one web instance: a
-  person's whole slice 8 MB, 181 KB compressed, built in 0.27-0.5 s; 50 people reading whole slices at once, 5 reads a
-  second, 12.7 s each; the same 50 reading a changed file with what their lists gained, 206 a second, 0.25 s each
-  (0.34 s for 95 in 100) under that load; a change of no file, their lists alone, 256 a second. A command on one file
+  person's whole slice 8 MB, 181 KB compressed, built in 0.19-0.4 s; 50 people reading whole slices at once, 16 reads
+  a second, 3.6 s each (5.7 and 12.7 s before the slice was kept for the desk); the same 50 reading a changed file with
+  what their lists gained, 209 a second, 0.24 s each (0.33 s for 95 in 100) under that load; a change of no file, their
+  lists alone, 256 a second. A command on one file
   31 ms; a message to a client not on a file, which loads every file shared with it (249), 0.3 s. The day's reminders
   over 378 open files, 2 pages, 1.8 s.
 - **A phone over 4G (A10)**, Lighthouse's mobile profile (150 ms, 1.6 Mbps, the processor slowed four times): the first

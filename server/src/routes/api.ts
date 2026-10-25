@@ -24,6 +24,7 @@ import { admissible } from "../lib/scan";
 import { forPdf } from "../lib/image";
 import type { Bus } from "../http/bus";
 import { CHANGED_MAX, changeOf, refreshFor } from "../http/refresh";
+import { KeptReads } from "../http/kept";
 import { awake } from "../ops/idle";
 import { removeCompanies } from "../ops/remove-companies";
 import { restorePartners } from "../ops/restore-partners";
@@ -45,6 +46,8 @@ let downloads = 0;
 /** state reads under way, by viewer and what they ask */
 const reading = new Map<string, ReturnType<typeof projectionSince>>();
 export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus: Bus, interop = false) {
+  // whole reads kept for a company's desk until it hears of a change (http/kept.ts)
+  const kept = new KeptReads(bus);
   // stopping: the live streams end first (a browser reconnects to the next server), or closing waits on them for ever
   app.addHook("preClose", (done) => { for (const ends of [...streams.values()]) for (const end of [...ends]) end(); done(); });
   // the web build served, read once: the build id every page of it carries (a page compares its own, so one restored
@@ -170,7 +173,7 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     // the same read asked again while it runs (several tabs, a burst of changes) waits for the one under way
     const key = `${uploader(w)}|${files.join(",")}|${history ? 1 : 0}|${only?.join(",") ?? "*"}|${since ?? ""}`;
     let run = reading.get(key);
-    if (!run) { run = projectionSince(pool, w.viewer, { files, history, only, since }).finally(() => reading.delete(key)); reading.set(key, run); }
+    if (!run) { run = kept.read(pool, w.viewer, { files, history, only, since }).finally(() => reading.delete(key)); reading.set(key, run); }
     const { st, cursor } = await run;
     reply.header("cache-control", "no-store");
     return {
@@ -227,7 +230,8 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     if (isSigned(name) && w.kind === "seat" && w.key) throw new HttpError(403, "sign_in_sila", "An act that needs your signature is signed in Sila, not through an API key");
     if (isSigned(name) && !b.data.signature) throw new HttpError(428, "signature_required", "sign the act first");
     const out = await execute(pool, w.caller, name, args, b.data.key, { publicUrl: config.PUBLIC_URL, signature: isSigned(name) ? b.data.signature : undefined, config });
-    if (out.changed && !out.quiet) bus.publish(changeOf(out));
+    // (a quiet change, something read or marked, goes to the reads kept, not to the screens)
+    if (out.changed) bus.publish({ ...changeOf(out), ...(out.quiet ? { quiet: true } : {}) });
     // a supplier verified from a link changed only the link's file: Sila carries where it stands to its other files
     if (name === "giveKyb" && w.caller.kind === "link" && out.changed && !out.replay) {
       const carried = await execute(pool, { kind: "system", actor: w.caller.actor }, "kybCarried", [w.caller.actor.org], `kyb-carried:${b.data.key}`, { publicUrl: config.PUBLIC_URL });

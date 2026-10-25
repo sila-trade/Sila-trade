@@ -184,13 +184,13 @@ export async function execute(pool: Pool, caller: Caller, name: CommandName, arg
         if (caller.kind !== "system") for (const ch of changes) if (ch.table === "docs" && ch.op === "insert" && (ch.row as { file?: { sha256?: string } })?.file?.sha256) await queueMeasure(q, ch.id);
         // its e-mails, without bursts (mail/burst.ts)
         await queueWorkflowMails(q, written.mails, caller.kind === "seat" ? `org:${caller.actor.org}` : caller.kind === "link" ? `link:${caller.requestId}` : null);
+        const tables = [...new Set(changes.map((c) => c.table))], gone = [...new Set(changes.filter((c) => c.op === "delete").map((c) => c.table))];
         await q.query(
           "insert into commands (id, name, user_id, person, org, request, args, result, status, changed, ms) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)",
           [cmdId, name, caller.kind === "system" ? null : caller.userId ?? null, caller.actor.person, caller.actor.org, caller.kind === "link" ? caller.requestId : null,
             JSON.stringify(args), JSON.stringify(result ?? null), changes.length ? "changed" : "unchanged",
-            { orgs: written.orgs, shipments: written.shipments, rows: changes.length }, Date.now() - started],
+            { orgs: written.orgs, shipments: written.shipments, tables, rows: changes.length }, Date.now() - started],
         );
-        const tables = [...new Set(changes.map((c) => c.table))], gone = [...new Set(changes.filter((c) => c.op === "delete").map((c) => c.table))];
         return { result: result ?? null, changed: changes.length > 0, orgs: written.orgs, shipments: written.shipments, tables, gone, mails: written.mails, quiet: QUIET.includes(name) };
       });
     } catch (e) {

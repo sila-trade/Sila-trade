@@ -12,7 +12,7 @@ import { changeOf, refreshFor } from "../src/http/refresh";
 // doesn't hear of the change sees no file of its change otherwise.
 
 /** a state with its rows in id order (two reads of the same rows may list them differently) */
-const norm = (st: State) => JSON.parse(JSON.stringify(st, (_k, v: unknown) =>
+export const norm = (st: State) => JSON.parse(JSON.stringify(st, (_k, v: unknown) =>
   Array.isArray(v) && v.length && v.every((x) => x && typeof x === "object" && typeof (x as { id?: unknown }).id === "string")
     ? [...v].sort((a, b) => String(a.id).localeCompare(String(b.id))) : v));
 

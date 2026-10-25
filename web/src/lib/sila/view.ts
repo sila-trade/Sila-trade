@@ -175,11 +175,11 @@ const PACKING_PAPERS: DocType[] = ["PL", "SI", "VGM", "DGD"];
  * - whoever asked for it, for a document sent in answer to a question (`id`);
  * - never the party that sends it.
  */
-export function usersOf(st: St, s: Shipment, type: DocType, id?: string): string[] {
+export function usersOf(st: St, s: Shipment, type: DocType, id?: string, known?: string[]): string[] {
   // the credit isn't the importer's to pass on: its bank issues it and the advising bank advises it to the
   // beneficiary (UCP 600, Art. 9); the supplier's reference copy is its own to see (seesDoc)
   if (type === "LC") return [];
-  const agencies = Object.values(st.orgs).filter((o) => o.kind === "agency" && forAgency(st, s, o)).map((o) => o.id);
+  const agencies = known ?? fileAgencies(st, s);
   // the forwarder drafts the transport document from the shipper's papers: until it has issued it
   const issuesBl = !!s.forwarder && s.checklist.some((i) => (i.type === "EBL" || CARRIAGE.includes(i.type)) && i.owner === s.forwarder && isOpen(i));
   // what only the credit calls for stays between the sale's parties and their banks: never customs' or an agency's
@@ -198,6 +198,10 @@ export function usersOf(st: St, s: Shipment, type: DocType, id?: string): string
   return [...new Set([...(broker ? [s.broker!] : []), ...carrier, ...seller, ...(issuesBl && SHIPPER_PAPERS.includes(type) && !sellerCarries(s.incoterm) ? [s.forwarder!] : []), ...gov, ...askers])]
     .filter((o) => o !== s.importer && o !== sender && !!st.orgs[o]);
 }
+
+/** The agencies whose goods the file carries (`among`: the agencies on Sila, when they are already listed). */
+const fileAgencies = (st: St, s: Shipment, among = Object.values(st.orgs).filter((o) => o.kind === "agency")) =>
+  among.filter((o) => forAgency(st, s, o)).map((o) => o.id);
 
 /**
  * Does this party use this document on the file: one it is for (usersOf), whether or not the file is shared with
@@ -366,6 +370,7 @@ export const sentFromFile = (st: Pick<State, "bankSets" | "docs">, s: Shipment) 
 
 function releasedTo(st: State, org: string): State {
   const seen = new Set<string>(), hidden = new Set<string>(), hiddenOn = new Map<string, Set<string>>(), names = govNames(st);
+  const agencyOrgs = Object.values(st.orgs).filter((o) => o.kind === "agency");
   let changed = false;
   const shipments = st.shipments.map((s) => {
     if (org === s.importer) { for (const id of docsOn(s)) seen.add(id); return s; }
@@ -381,8 +386,13 @@ function releasedTo(st: State, org: string): State {
     // what passed with the banks is the sale's: nobody else reads that it happened
     const kept = s.events.some((e) => bankStep(st, s, e) && !banking(st, s, org, e));
     const refused = outside && s.checklist.some((i) => bankReturned(st, i));
+    // who uses each kind of document on the file, and what customs or an agency has no use for, worked out once each
+    let agencies: string[] | undefined;
+    const uses = new Map<DocType, string[]>(), skips = new Map<string, boolean>();
+    const users = (t: DocType) => { let u = uses.get(t); if (!u) uses.set(t, (u = usersOf(st, s, t, undefined, (agencies ??= fileAgencies(st, s, agencyOrgs))))); return u; };
+    const skipped = (t: DocType, q?: string) => { const k = `${t}:${q ?? ""}`; let x = skips.get(k); if (x === undefined) skips.set(k, (x = govSkips(st, s, org, t, q))); return x; };
     // the banks' rows (the credit, and what only the credit calls for that it doesn't use) and who the banks are
-    const bankRow = (i: ChecklistItem) => outside && i.owner !== org && (BANK_PAPERS.includes(i.type) || (i.addedBy === "credit" && !usersOf(st, s, i.type).includes(org)));
+    const bankRow = (i: ChecklistItem) => outside && i.owner !== org && (BANK_PAPERS.includes(i.type) || (i.addedBy === "credit" && !users(i.type).includes(org)));
     const banks = outside && (s.payment === "lc" || s.payment === "cad" || ((gov || broker) && !!s.bank) || !!s.sellerBank || !!s.collection || (!!s.bankHold && org !== s.agent && !broker) || s.checklist.some(bankRow));
     const asked = s.checklist.some((i) => i.amendAsked && org !== i.owner);
     const away = !seesGovSide(st, s, org);
@@ -403,7 +413,7 @@ function releasedTo(st: State, org: string): State {
     const checklist = s.checklist
       // customs and an agency don't see the items they have no use for at all (the credit, the arrival notice), nor
       // what only the credit calls for; the broker sees what it sends or works with (not the banks' papers)
-      .filter((i) => !govSkips(st, s, org, i.type, i.question) && !((gov || broker) && i.addedBy === "credit") && !bankRow(i) && (!broker || i.owner === org || usersOf(st, s, i.type).includes(org))
+      .filter((i) => !skipped(i.type, i.question) && !((gov || broker) && i.addedBy === "credit") && !bankRow(i) && (!broker || i.owner === org || users(i.type).includes(org))
         // what customs or an agency asked of someone else is between them and the importer's side; and each body
         // reads its own questions only
         && !(away && i.addedBy === "customs" && i.owner !== org) && !(gov && !!i.question && askerOf(i.question) !== org)
@@ -434,7 +444,7 @@ function releasedTo(st: State, org: string): State {
       creditCancel: cancelHidden ? undefined : s.creditCancel,
       // (what customs or an agency doesn't see still counts toward the file's stage: not ready to declare while one of
       // those is to come; a view made again from this one, as the browser makes it, keeps what the server found)
-      openElsewhere: s.openElsewhere || (gov && s.checklist.some((i) => govSkips(st, s, org, i.type, i.question) && i.state !== "checked" && gateOf(i) !== "release" && !fromFiling(i))) || undefined,
+      openElsewhere: s.openElsewhere || (gov && s.checklist.some((i) => skipped(i.type, i.question) && i.state !== "checked" && gateOf(i) !== "release" && !fromFiling(i))) || undefined,
       checklist,
       // a step it doesn't see is left out; the next one it sees carries that step's fingerprint, so its history checks
       events: s.events.flatMap((e, n) => {

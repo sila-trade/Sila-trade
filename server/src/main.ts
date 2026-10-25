@@ -223,6 +223,8 @@ if (config.ROLE !== "web") {
       log.info({ day, step: "remindDue", files: r.files, pages: r.pages, reminded: r.shipments.length }, "daily round");
       const out = await execute(pool, SYSTEM, "sendDigests", [], `round:sendDigests:${day}`, { publicUrl: config.PUBLIC_URL });
       if (!out.replay) log.info({ day, step: "sendDigests", changed: out.changed }, "daily round");
+      // what the round changed is heard by the reads kept (http/kept.ts); the screens are told nothing new
+      if (r.shipments.length || out.changed) bus.publish({ orgs: ["*"], shipments: [], quiet: true });
       void work();
     } catch (e) { log.error({ err: (e as Error).message }, "daily round"); }
     finally { rounding = false; }

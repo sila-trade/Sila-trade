@@ -7,6 +7,7 @@ import { resetEnv } from "@core/env";
 import { riskOf, verdict } from "@core/diligence";
 import { kybStatus } from "@core/kyb";
 import type { Org, State } from "@core/types";
+import { Bus, type Change } from "../src/http/bus";
 import { buildApp } from "../src/app";
 import { loadConfig } from "../src/config";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
@@ -30,6 +31,8 @@ const xml = (id: string) => fs.readFileSync(path.join(FX, `${id}.xml`), "utf8");
 const csv = (id: string) => fs.readFileSync(path.join(FX, `${id}.csv`), "utf8");
 let app: FastifyInstance, pool: Pool, close: () => Promise<void>;
 const quiet = { info: () => {}, warn: () => {} };
+// the jobs tell the app what they changed, as main.ts wires them
+const bus = new Bus(), heard = (c: Change) => bus.publish(c);
 /** the mirror, as a stand-in: each list's file, or what a test puts in its place */
 const served: Record<string, string> = {};
 const mirror: Getter = async (url) => {
@@ -55,7 +58,7 @@ beforeAll(async () => {
   for (const u of await allKcUsers(config)) if (!u.username.startsWith("service-account-")) await deleteKcUser(config, u.id);
   await loadScenario(pool, "demo", { password: PW, config });
   ctx = screeningFrom(config, mirror)!;
-  app = await buildApp(config, pool, undefined, null, null, ctx);
+  app = await buildApp(config, pool, bus, null, null, ctx);
 });
 afterAll(async () => { await app.close(); await close(); });
 
@@ -144,18 +147,18 @@ describe("screening on Sila", () => {
   beforeAll(async () => { await admin.login("mariam@sila.kw"); await imp.login("fatima@gulfhorizon.com.kw"); });
 
   it("fetches the lists, and screens every company and signatory against them", async () => {
-    expect(await refreshLists(pool, ctx, quiet)).toEqual({ changed: ["un", "eu", "ofac", "uk", "us"], failed: [] });
+    expect(await refreshLists(pool, ctx, quiet, false, heard)).toEqual({ changed: ["un", "eu", "ofac", "uk", "us"], failed: [] });
     const lists = (await pool.query("select id, entries, published from sanction_lists order by id")).rows;
     expect(lists).toEqual([{ id: "eu", entries: 2, published: expect.stringMatching(/^2026-09-22/) }, { id: "ofac", entries: 7, published: "2026-10-02" }, { id: "uk", entries: 4, published: "2026-10-02" },
       { id: "un", entries: 3, published: expect.stringMatching(/^2026-10-03/) }, { id: "us", entries: 6, published: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) }]);
     // not due again until a day has passed
-    expect(await refreshLists(pool, ctx, quiet)).toEqual({ changed: [], failed: [] });
-    const run = await screenDue(pool, quiet);
+    expect(await refreshLists(pool, ctx, quiet, false, heard)).toEqual({ changed: [], failed: [] });
+    const run = await screenDue(pool, quiet, heard);
     const companies = Number((await pool.query("select count(*) from orgs where kind in ('trading', 'broker', 'carrier', 'bank')")).rows[0].count);
     expect(run.screened).toBeGreaterThan(companies);
     expect(run.raised).toBe(0);
     // and nobody again until something changes
-    expect(await screenDue(pool, quiet)).toEqual({ screened: 0, raised: 0 });
+    expect(await screenDue(pool, quiet, heard)).toEqual({ screened: 0, raised: 0 });
     // every viewer sees which lists, and when the companies in view were screened
     const st = await imp.state();
     expect(st.screening?.lists.map((l) => l.id)).toEqual(["un", "eu", "ofac", "uk", "us"]);
@@ -169,7 +172,7 @@ describe("screening on Sila", () => {
     // until the screening has run, the reviewer sees that it hasn't
     const before = await admin.state();
     expect(before.verifications.find((v) => before.orgs[v.org]?.name.en === "Blue Pearl Foodstuff")!.evidence.find((e) => e.label.en === "Sanctions lists")).toMatchObject({ ok: null, note: { en: "Not screened yet" } });
-    expect((await screenDue(pool, quiet)).raised).toBe(1);
+    expect((await screenDue(pool, quiet, heard)).raised).toBe(1);
     const st = await admin.state();
     const line = (name: string) => st.verifications.find((v) => st.orgs[v.org]?.name.en === name)!.evidence.find((e) => e.label.en === "Sanctions lists");
     expect(line("Al Rasheed Trust Co.")).toMatchObject({ ok: false, note: { en: expect.stringMatching(/^Possible match with (AL RASHID TRUST|Al-Rasheed Trust|Al Rasheed Trust) on the UN Security Council list \(QDe\.005\)/) } });
@@ -181,7 +184,7 @@ describe("screening on Sila", () => {
     let o = (await admin.state()).orgs[org];
     // its three checks wait for what it gives
     expect(Object.values(o.kyb!.checks).map((c) => c.state)).toEqual(["missing", "missing", "missing"]);
-    expect((await screenDue(pool, quiet)).raised).toBe(1);
+    expect((await screenDue(pool, quiet, heard)).raised).toBe(1);
     o = (await admin.state()).orgs[org];
     const alert = o.kyb!.alerts[0];
     expect(alert).toMatchObject({ kind: "sanctions", state: "open", text: { en: expect.stringMatching(/^Possible match with (Mahan Air|MAHAN AIR) on the /) } });
@@ -191,8 +194,8 @@ describe("screening on Sila", () => {
     expect((await admin.cmd("decideAlert", [org, alert.id, true, "A different company: registration and address don't match."])).json().changed).toBe(true);
     // the lists change: everyone is screened again, and what was decided isn't raised again
     served.ofac = `${xml("ofac")}\n<!-- republished -->\n`;
-    expect((await refreshLists(pool, ctx, quiet, true)).changed).toEqual(["ofac"]);
-    const again = await screenDue(pool, quiet);
+    expect((await refreshLists(pool, ctx, quiet, true, heard)).changed).toEqual(["ofac"]);
+    const again = await screenDue(pool, quiet, heard);
     expect(again.screened).toBeGreaterThan(10);
     expect(again.raised).toBe(0);
     expect((await admin.state()).orgs[org].kyb!.alerts.filter((a) => a.kind === "sanctions")).toHaveLength(1);
@@ -200,7 +203,7 @@ describe("screening on Sila", () => {
 
   it("a supplier on a US export-control list only: confirmed, it stays on its record and raises its risk; nothing is suspended or refused", async () => {
     const org = (await imp.cmd("inviteOrg", ["China Telecom Corp. Ltd", "CN", "trade@chinatelecom.example", "exporter"])).json().result as string;
-    expect((await screenDue(pool, quiet)).raised).toBe(1);
+    expect((await screenDue(pool, quiet, heard)).raised).toBe(1);
     let o = (await admin.state()).orgs[org];
     const alert = o.kyb!.alerts.find((a) => a.kind === "sanctions")!;
     expect(alert.matches!.every((m) => m.list === "us")).toBe(true);
@@ -218,7 +221,7 @@ describe("screening on Sila", () => {
 
   it("the person who signs for a company is screened too; a company Sila doesn't verify as foreign carries the alert itself", async () => {
     expect((await imp.cmd("addMember", [{ name: "Usama Bin Ladin", email: "u.bl@gulfhorizon.com.kw", title: "Director", admin: true }])).json().changed).toBe(true);
-    expect((await screenDue(pool, quiet)).raised).toBe(1);
+    expect((await screenDue(pool, quiet, heard)).raised).toBe(1);
     const st = await admin.state();
     const gulf = st.orgs.gulf as Org;
     expect(gulf.kyb).toBeUndefined();
@@ -235,7 +238,7 @@ describe("screening on Sila", () => {
 
   it("keeps the last good list when a download is cut off, and shows Sila's admin why", async () => {
     served.ofac = xml("ofac").replace(/<sdnEntry>[\s\S]*<\/sdnEntry>/, (all) => all.split("</sdnEntry>")[0] + "</sdnEntry>");
-    expect(await refreshLists(pool, ctx, quiet, true)).toEqual({ changed: [], failed: ["ofac"] });
+    expect(await refreshLists(pool, ctx, quiet, true, heard)).toEqual({ changed: [], failed: ["ofac"] });
     const s = (await admin.call("GET", "/api/screening")).json();
     expect(s.lists.find((l: { id: string }) => l.id === "ofac")).toMatchObject({ entries: 7, error: "only 1 listed (was 7)" });
     // Al Rasheed Trust (UN), Mahan Air (EU and US), China Telecom (US CMIC), Usama Bin Ladin (US)
@@ -269,7 +272,7 @@ describe("screening on Sila", () => {
     expect((await imp.call("GET", "/api/ops")).statusCode).toBe(403);
     // the list comes back: all well again
     delete served.ofac;
-    await refreshLists(pool, ctx, quiet, true);
+    await refreshLists(pool, ctx, quiet, true, heard);
     // the monitor's answer is a look at most 30 seconds old, however often it asks
     expect((await new Browser().call("GET", "/api/health/jobs")).json()).toEqual({ ok: false, stuck: ["sanctions:ofac"] });
     vi.setSystemTime(Date.now() + 31_000);
