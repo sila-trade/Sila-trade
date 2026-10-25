@@ -12,7 +12,7 @@ import { execute, HttpError, parseArgs } from "../core/execute";
 import { isSigned, REGISTRY } from "../core/registry";
 import { sandboxOn } from "../auth/sandbox";
 import { awaitsVerification, mustRegister } from "@core/policy";
-import { briefsSeen, olderFiles, projection, seesBlob, type Viewer } from "../core/projection";
+import { briefsSeen, olderFiles, projection, seesBlob, visibleFiles, type Viewer } from "../core/projection";
 import type { Brief, Doc, Org, Person, Shipment } from "@core/types";
 import { blobStream, readBlob, storeBlob } from "../core/blobs";
 import { bankSetPdf } from "../pdf/bank-set";
@@ -43,6 +43,8 @@ const streams = new Map<string, (() => void)[]>();
 let downloads = 0;
 /** state reads under way, by viewer and what they ask */
 const reading = new Map<string, ReturnType<typeof projection>>();
+/** the most files a screen fetches again at once after a change (more: everything) */
+const CHANGED_MAX = 20;
 export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus: Bus, interop = false) {
   // stopping: the live streams end first (a browser reconnects to the next server), or closing waits on them for ever
   app.addHook("preClose", (done) => { for (const ends of [...streams.values()]) for (const end of [...ends]) end(); done(); });
@@ -154,20 +156,34 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
   });
 
   // the viewer's state: its current files, plus particular older ones (?files=a,b) or the whole history (?history=1)
+  /**
+   * What a screen fetches again after a change (core merge.ts): the change's files alone when the viewer reads every one
+   * of them; everything when the change names no file, more than a screen fetches at once, or one the viewer doesn't
+   * read (a file it has just lost, or another's: its name isn't the viewer's to learn).
+   */
+  const refresh = async (v: Viewer, e: { orgs: string[]; shipments: string[] }): Promise<{ files: string[] } | { all: true }> => {
+    if (!e.shipments.length || e.shipments.length > CHANGED_MAX || e.orgs.includes("*")) return { all: true };
+    const seen = await visibleFiles(pool, v, e.shipments).catch(() => []);
+    return seen.length === new Set(e.shipments).size ? { files: seen } : { all: true };
+  };
+
   route("GET", "/api/state", async (req, reply) => {
     const w = await who(pool, config, req);
-    const q = z.object({ files: z.string().max(2000).optional(), history: z.enum(["1"]).optional() }).safeParse(req.query);
-    const files = (q.success ? q.data.files ?? "" : "").split(",").map((x) => x.trim()).filter((x) => /^[A-Za-z0-9-]{1,40}$/.test(x)).slice(0, 100);
+    const q = z.object({ files: z.string().max(2000).optional(), history: z.enum(["1"]).optional(), only: z.string().max(1000).optional() }).safeParse(req.query);
+    const ids = (x?: string, n = 100) => (x ?? "").split(",").map((y) => y.trim()).filter((y) => /^[A-Za-z0-9-]{1,40}$/.test(y)).slice(0, n);
+    const files = ids(q.success ? q.data.files : undefined);
     const history = q.success && q.data.history === "1";
+    // a change's files alone, for a screen that holds the rest (core merge.ts)
+    const only = q.success && q.data.only !== undefined ? ids(q.data.only, CHANGED_MAX) : undefined;
     if (!(await hit(pool, LIMITS.state(uploader(w))))) throw new HttpError(429, "too_many_attempts");
     // the same read asked again while it runs (several tabs, a burst of changes) waits for the one under way
-    const key = `${uploader(w)}|${files.join(",")}|${history ? 1 : 0}`;
+    const key = `${uploader(w)}|${files.join(",")}|${history ? 1 : 0}|${only?.join(",") ?? "*"}`;
     let run = reading.get(key);
-    if (!run) { run = projection(pool, w.viewer, { files, history }).finally(() => reading.delete(key)); reading.set(key, run); }
+    if (!run) { run = projection(pool, w.viewer, { files, history, only }).finally(() => reading.delete(key)); reading.set(key, run); }
     const st = await run;
     reply.header("cache-control", "no-store");
     return {
-      state: st, viewer: w.viewer, older: history ? 0 : await olderFiles(pool, w.viewer), sandbox: sandboxOn(config) || undefined,
+      state: st, viewer: w.viewer, ...(only ? { only } : { older: history ? 0 : await olderFiles(pool, w.viewer) }), sandbox: sandboxOn(config) || undefined,
       // a link's party the file's eBL passes through registers first: decided on the whole file, which its own view of
       // it doesn't show (another's draft bill, documents not released to it)
       register: w.kind === "link" ? (await registerFirst(pool, w.caller.shipment, w.caller.actor.org)) || undefined : undefined,
@@ -229,7 +245,7 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     if (out.mails.length || (["sendEblAway", "surrenderElsewhere", "askSurrender"].includes(name) && out.changed)) bus.wakeMailer();
     // what changed may be a party Sila checks (named, invited, its papers or details given): its checks run now
     if (out.changed && !out.replay) bus.wakeChecks();
-    return { result: out.result, changed: out.changed, replay: !!out.replay };
+    return { result: out.result, changed: out.changed, replay: !!out.replay, refresh: out.changed ? await refresh(w.viewer, out) : { files: [] } };
   });
 
   // a company invited to register, its link for the inviter to pass on themselves (copied, or sent over WhatsApp):
@@ -270,8 +286,8 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     res.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-store", connection: "keep-alive", "x-accel-buffering": "no" });
     const send = (x: string) => { if (res.writableLength > 64 * 1024) res.destroy(); else res.write(x); };
     send(": connected\n\n");
-    // only that something it shows changed: which files and companies is for /api/state to say, as the viewer may see
-    const off = bus.subscribe(w.viewer, () => send("event: changed\ndata: {}\n\n"));
+    // that something it shows changed, and which of its files: those alone are fetched again (or everything, refresh)
+    const off = bus.subscribe(w.viewer, (e) => { void refresh(w.viewer, e).then((r) => { if (!closed) send(`event: changed\ndata: ${JSON.stringify(r)}\n\n`); }); });
     // still signed in (read without touching the session), or the link still there
     const holds = async () => (w.kind === "seat" && w.key ? keyHolds(pool, w.key.id) : w.kind === "seat"
       ? (await pool.query(`select 1 from sessions s join people p on p.id = s.person and not p."left" where s.id = $1 and s.expires_at > now() and s.last_seen_at + make_interval(secs => s.idle_seconds) > now()`, [w.session.id])).rowCount

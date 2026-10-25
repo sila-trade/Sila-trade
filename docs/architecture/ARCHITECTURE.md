@@ -17,7 +17,7 @@ that shows it, and what keeps it safe. Decisions and their reasons are in `docs/
    │  /api/commands/*  every change, through the shared rules      │
    │  /api/blobs       uploads: SHA-256 of the bytes, then stored  │
    │  /api/ref/*       tariff, document rules, agencies, posts     │
-   │  /api/events      server-sent events: "something changed"     │
+   │  /api/events      server-sent events: which files changed     │
    │  /*               the live web build (same origin)            │
    │  worker loop      e-mail outbox, link expiry, monitoring      │
    └───────────────┬───────────────────────────────┬───────────────┘
@@ -123,6 +123,15 @@ lading's draft. `viewFor` in the rules core does it, so the demo's screens show 
 
 Request tokens are shown only to the company that sent the request. Bank sets only to their maker and the importer's
 side. Document files are served only to viewers who see a document that carries them (`seesDoc`).
+
+A screen holds its slice and is brought up to date from what changed. A change tells each screen that sees it which of
+its files changed (`/api/events`, and the answer to the command that made it); the screen fetches those files alone
+(`/api/state?only=…`) and merges them into what it holds (`merge.ts` in the rules core): their rows replaced, the rest
+of the slice that isn't one file's (notices, messages, appointments, papers) as the whole slice has it. A change that
+names no file, more than 20, or one the viewer doesn't see is fetched whole, and so is any change ten minutes after the
+last whole read. Every step of the server tests that run commands checks, for every company, that the merged slice is
+the whole slice read again (`test/delta.ts`). Measured on a brokerage of 500 files and 50 people working at once (A9):
+a whole slice is 8 MB and 0.4 s to build; a changed file, 0.13 s; 55 reads a second where whole slices allowed 5.
 
 ## 6. Accounts and access
 
@@ -338,7 +347,12 @@ October 2026 (`docs/build/PREPARATION.md`, A1–A12). Staging stays on Render un
 | A3 | One definition of the deployment: app, worker, Keycloak, PostgreSQL, OCR, ClamAV, Caddy, backups and the monitor. The stack's settings and secrets in `infra/stack/.env.example`, the app's in `server/.env.example` | `infra/stack/` |
 | A4 | The write-ahead log archived as each segment closes (at most five minutes apart); each night an export of each database and a base backup; every piece encrypted with age to a public key whose private half stays off the host; kept 14 days; `BACKUP_SYNC` copies them off the host. `backup/drill.sh` restores the newest export into an empty database and the cluster to a moment from the base backup and the log, timed and counted against the live database | `backup/` |
 | A5 | Alerts from outside the app (`monitor/monitor.mjs`): each web instance against the number the stack runs, stuck background work, the sign-in, server errors over 2% of the front end's requests in five minutes, last night's backup. Posted to `ALERT_WEBHOOK` when a check goes wrong, hourly while it stays wrong, and when it is right again; nothing in the first three minutes after a start. Every service logs JSON lines, rotated (20 MB × 10) | `monitor/`, `compose.yaml` |
-| A6 | Reading is Sila's rules over a PDF's text and the OCR's, inside the stack (`READER_OCR_URL`); the model reader stays off | `compose.yaml`, section 16 |
+| A6 | Reading is Sila's rules over a PDF's text and the OCR's, inside the stack (`READER_OCR_URL`); the model reader stays off. The OCR turns a page's boxes level before the rules read them (a scan a little askew) | `compose.yaml`, `infra/ocr`, section 16 |
+| A7 | The sign-in data kept before Keycloak is gone from Sila's database (migration 0031) | `server/drizzle` |
+| A9 | A change sends each screen the files it touched; the screen fetches those alone and merges them (section 5) | `merge.ts`, `routes/api.ts` |
+| A10 | The tariff loads after the first screen, in the background: on a phone over 4G it costs the first screen 0.3 s of 6.5, so it stays whole | `phone.cjs` |
+| A11 | Documents stay in the database until a night's backup takes 30 minutes (`BACKUP_MAX_MINUTES`; the monitor alerts): about 10 GB of documents at the rehearsal's rate (18 s for 100 MB). Then they move to object storage, behind `blobs.storage` | `monitor.mjs` |
+| A12 | The daily reminders a page of 200 open files at a time, each page its own command and reminding its own files only | `ops/round.ts` |
 
 Rehearsed results (four cores): both web instances, the worker, Keycloak, OCR and ClamAV healthy behind HTTPS; a browser
 signs in through Keycloak's public host and back (secure, HTTP-only, same-site session); 7,110 requests with a web
@@ -346,3 +360,20 @@ instance killed for 15 seconds, all answered; six e-mails with the worker killed
 one in flight is never sent again); a session held through a Keycloak restart, and a sign-in during it shown a page
 that retries; the export and the point-in-time recovery restored with matching counts, recovery stopping before the
 first transaction after the moment asked; the from-empty live suite through the stack, 43 of 43.
+
+Measured (25 October):
+
+- **Uploads.** A PDF carrying the standard antivirus test file refused; with the antivirus stopped, every upload refused
+  until it is back. 64 test documents of 19 kinds scanned (150-200 dpi, grey, turned up to 1.5°, specked, JPEG) and
+  read through the OCR: 94.6% of their 460 fields as their digital originals read (84.1% before the page was levelled
+  and the rules read OCR boxes as cells); a field the OCR misreads ("ElA" for "EIA") is marked for the sender to check.
+- **Scale (A9).** A brokerage of 500 open files and 50 people (`npm run scale`, `npm run load`), one web instance: a
+  person's whole slice 8 MB, 181 KB compressed, built in 0.27-0.5 s; 50 people reading whole slices at once, 5 reads a
+  second, 12.7 s each; the same 50 reading a changed file, 55 a second, 1 s each under that load. A command on one file
+  31 ms; a message to a client not on a file, which loads every file shared with it (249), 0.3 s. The day's reminders
+  over 378 open files, 2 pages, 1.8 s.
+- **A phone over 4G (A10)**, Lighthouse's mobile profile (150 ms, 1.6 Mbps, the processor slowed four times): the first
+  screen 6.5 s on a first visit (1.9 MB, of it the tariff 794 KB, loaded by 11.9 s), 1.6 s on a return visit; without
+  the tariff the first screen comes 0.3 s sooner. The first visit's time is the app's own code over the network.
+- **Backups (A11).** A database of 120 MB (100 MB of documents): the nightly backup 18 s, each restore 4 s, the counts
+  matching. Staging's files carry 4.4 MB of documents each on average (13.9 MB at most).

@@ -9,6 +9,9 @@ import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 import { loadScenario, scenarioState } from "../src/core/fixtures";
 import { freshDb } from "./db";
 import { dbState } from "./state";
+import { deltaHolds, everyone } from "./delta";
+import type { Viewer } from "../src/core/projection";
+import { CUSTOMS, OPERATOR } from "@core/gov";
 
 // The import's procedure (core procedure.ts), as the real product runs it: a food import by land from Saudi Arabia.
 // Before each step, what the procedure has to say about it: who may not take it and what the record can't hold are
@@ -27,7 +30,9 @@ const LICENSED = seat("broker", "mirqab", "p-khalid");
 const PAFN = seat("agency", "pafn", "p-dana");
 let FILE = "", supplier: Caller;
 let k = 0;
-const run = (c: Caller, name: string, args: unknown[]) => execute(pool, c, name as never, args, `p${k++}`);
+/** each step's parties, whose screens are brought up to date from the files it changed (delta.ts) */
+let viewers: Viewer[] = [];
+const run = async (c: Caller, name: string, args: unknown[]) => deltaHolds(pool, [...viewers, ...await everyone(pool)], () => execute(pool, c, name as never, args, `p${k++}`));
 /** the step is refused, with this code (and nothing changes) */
 async function refused(c: Caller, name: string, args: unknown[], code: string) {
   const before = JSON.stringify(await file());
@@ -47,6 +52,12 @@ beforeAll(async () => {
   installServerEnv();
   loadTariffFile(tariffPath());
   await loadScenario(pool, "demo");
+  const one = async (org: string) => (await pool.query<{ id: string }>(`select id from people where org = $1 and not "left" order by id limit 1`, [org])).rows[0].id;
+  viewers = [
+    { kind: "seat", ws: "trade", org: "dhow", person: "p-saud" }, { kind: "seat", ws: "broker", org: "mirqab", person: "p-mona" },
+    { kind: "seat", ws: "broker", org: "mirqab", person: "p-khalid" }, { kind: "seat", ws: "agency", org: "pafn", person: "p-dana" },
+    { kind: "seat", ws: "customs", org: CUSTOMS, person: await one(CUSTOMS) }, { kind: "seat", ws: "admin", org: OPERATOR, person: await one(OPERATOR) },
+  ];
 });
 afterAll(async () => { await close(); });
 

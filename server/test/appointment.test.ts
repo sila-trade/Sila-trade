@@ -12,6 +12,7 @@ import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 import { loadScenario } from "../src/core/fixtures";
 import { freshDb } from "./db";
 import { dbState } from "./state";
+import { deltaHolds, everyone } from "./delta";
 
 // An importer signs a customs broker's appointment, from a shipment or on its own. The brokerage answers it: accepted,
 // the shipments it was signed for are the broker's; declined, the importer chooses another broker. The importer hears
@@ -21,7 +22,8 @@ let pool: Pool, close: () => Promise<void>;
 const seat = (ws: Ws, org: string, person: string): Caller =>
   ({ kind: "seat", userId: "00000000-0000-0000-0000-000000000000", sessionId: "test", ws, actor: { org, person } });
 let k = 0;
-const run = (c: Caller, name: string, args: unknown[]) => execute(pool, c, name as never, args, `ap${k++}`);
+// (every step: each company's screen brought up to date from the files it changed is its screen read again; delta.ts)
+const run = async (c: Caller, name: string, args: unknown[]) => deltaHolds(pool, await everyone(pool), () => execute(pool, c, name as never, args, `ap${k++}`));
 const made = async (c: Caller, name: string, args: unknown[]) => (await run(c, name, args)).result as string;
 const gulf = seat("trade", "gulf", "p-fatima"), bahar = seat("broker", "bahar", "p-ali");
 const NEW_FILE = { mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "FOB Ningbo", codes: ["940330100000"], share: false, payment: "open" };

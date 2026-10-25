@@ -37,11 +37,20 @@ const RECENT = { notices: 300, messages: 1000, mails: 500, audit: 1000 };
  * a post's or Sila's years of files never load at once.
  */
 const CURRENT = `((not cancelled and decl_state not in ${DECLARED}) or updated_at > now() - interval '90 days')`;
-export type Reach = { files?: string[]; history?: boolean };
+/** `only`: a change's files alone, for a screen that holds the rest (merge.ts): the files' rows those files', the rest
+ * of the state as the whole state has it */
+export type Reach = { files?: string[]; history?: boolean; only?: string[] };
 
 /** One viewer's state, read in one snapshot so that no command shows half done (`q` for a caller already in one). */
 export async function projection(pool: Pool | Q, v: Viewer, reach: Reach = {}): Promise<State> {
   return "connect" in pool ? snapshot(pool as Pool, (q) => project(q, v, reach)) : project(pool, v, reach);
+}
+
+/** Which of these files the viewer may read (a change's files, before it is told which to fetch again). */
+export async function visibleFiles(pool: Pool, v: Viewer, ids: string[]): Promise<string[]> {
+  if (!ids.length) return [];
+  const [where, params] = scopeOf(v);
+  return (await pool.query<{ id: string }>(`select id from shipments where id = any($${params.length + 1}) and (${where})`, [...params, ids])).rows.map((r) => r.id);
 }
 
 /** How many of the viewer's files the state leaves out (finished more than 90 days ago, not asked for). */
@@ -81,7 +90,15 @@ async function project(q: Q, v: Viewer, reach: Reach = {}): Promise<State> {
   // the files: the ones the viewer may read, current unless the history or particular files were asked for
   const [scope, params] = scopeOf(v);
   const reach_ = v.kind === "link" || reach.history ? "" : ` and (${CURRENT} or id = any($${params.length + 1}))`;
-  const files: Shipment[] = await rows(q, "shipments", `(${scope})${reach_}`, reach_ ? [...params, reach.files ?? []] : params, "order by opened_at desc");
+  const all = `(${scope})${reach_}`, allParams = reach_ ? [...params, reach.files ?? []] : params;
+  const files: Shipment[] = reach.only
+    ? await rows(q, "shipments", `(${scope}) and id = any($${params.length + 1})`, [...params, reach.only], "order by opened_at desc")
+    : await rows(q, "shipments", all, allParams, "order by opened_at desc");
+  // a change's files alone: who is on all the viewer's files, for what depends on all of them (the papers, whose
+  // people's addresses it sees, the government side's officers)
+  const light = reach.only ? (await q.query<{ importer: string; exporter: string; broker: string | null; forwarder: string | null; agent: string | null; line: string | null; awaiting: string | null }>(
+    `select importer, exporter, broker, data->>'forwarder' as forwarder, data->>'agent' as agent, data->>'line' as line, data->>'awaitingBroker' as awaiting from shipments where ${all}`, allParams)).rows : undefined;
+  const importers = light ? light.map((r) => r.importer) : files.map((s) => s.importer);
   st.shipments = files;
   const ids = files.map((s) => s.id);
   const byId = new Map(files.map((s) => [s.id, s]));
@@ -127,7 +144,7 @@ async function project(q: Q, v: Viewer, reach: Reach = {}): Promise<State> {
   }
   // the papers the files use, and the viewer's own (a broker sees its clients')
   const clients = st.mandates.filter((m) => m.state === "active" && v.kind === "seat" && m.broker === v.org).map((m) => m.importer);
-  const paperOrgs = [...new Set([...files.map((s) => s.importer), ...(v.kind === "seat" ? [v.org] : []), ...clients])];
+  const paperOrgs = [...new Set([...importers, ...(v.kind === "seat" ? [v.org] : []), ...clients])];
   st.papers = admin ? await rows(q, "papers", "true", []) : await rows(q, "papers", "org = any($1)", [paperOrgs]);
   const more = [...refs, ...st.papers.map((p) => p.doc), ...st.mandates.map((m) => m.doc).filter((x): x is string => !!x)].filter((d) => !st.docs[d]);
   if (more.length) for (const d of await rows<State["docs"][string]>(q, "docs", "id = any($1)", [[...new Set(more)]])) st.docs[d.id] = d;
@@ -155,7 +172,7 @@ async function project(q: Q, v: Viewer, reach: Reach = {}): Promise<State> {
   if (given.length) for (const d of await rows<State["docs"][string]>(q, "docs", "id = any($1)", [[...new Set(given)]])) st.docs[d.id] = d;
   // an importer's earlier products, for the agencies' first-import rule, without showing them the files
   if (v.kind === "seat" && v.ws === "agency") {
-    const imps = [...new Set(files.map((s) => s.importer))];
+    const imps = [...new Set(importers)];
     const r = await q.query<{ importer: string; hs: string[] }>(
       `select importer, array_agg(distinct substr(l->>'hs', 1, 6)) as hs from shipments, jsonb_array_elements(data->'lines') l where decl_state in ${DECLARED} and importer = any($1) group by importer`, [imps]);
     for (const x of r.rows) if (st.orgs[x.importer]) st.orgs[x.importer] = { ...st.orgs[x.importer], imported: [...new Set([...(st.orgs[x.importer].imported ?? []), ...x.hs])] };
@@ -164,10 +181,11 @@ async function project(q: Q, v: Viewer, reach: Reach = {}): Promise<State> {
   const people = admin ? await rows<Person>(q, "people", "true", []) : await rows<Person>(q, "people", "org = any($1)", [Object.keys(st.orgs)]);
   // the companies the viewer works with: on its shipments, or under an appointment. Their people's work addresses are
   // the viewer's to see (who Sila writes to there); a government body's officers, and anyone else's, are not
-  const partners = new Set([...files.flatMap((s) => [...partiesOf(s), s.line, s.awaitingBroker]), ...st.mandates.flatMap((m) => [m.importer, m.broker]), ...known]
+  const partners = new Set([...(light ? light.flatMap((r) => [r.exporter, r.forwarder, r.agent, r.importer, r.broker, r.line, r.awaiting]) : files.flatMap((s) => [...partiesOf(s), s.line, s.awaitingBroker])),
+    ...st.mandates.flatMap((m) => [m.importer, m.broker]), ...known]
     .filter((x): x is string => !!x && x !== v.org && !shared(st.orgs[x])));
   // a government body's officers are known to those who work with it on a file: the importer's side and the bodies
-  const govSide = admin || shared(st.orgs[v.org]) || files.some((s) => seesGovSide(st, s, v.org));
+  const govSide = admin || shared(st.orgs[v.org]) || (light ? light.some((r) => r.importer === v.org || r.broker === v.org) : files.some((s) => seesGovSide(st, s, v.org)));
   for (const p of people) {
     if (!govSide && shared(st.orgs[p.org]) && st.orgs[p.org]?.kind !== "operator") continue;
     st.people[p.id] = admin || p.org === v.org ? p : { ...p, email: partners.has(p.org) ? p.email : "", digest: undefined, checking: undefined, invited: undefined };

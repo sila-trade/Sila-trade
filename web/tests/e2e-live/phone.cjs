@@ -26,6 +26,8 @@ const PROFILES = [
   for (const prof of PROFILES) {
     const c = await browser.newContext({ ...ctx, storageState: session, viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 3 });
     const p = await c.newPage();
+    // TARIFF=off: the same load without the tariff, to see what it costs the first screen
+    if (process.env.TARIFF === "off") await p.route("**/data/kw-tariff.json", (r) => r.abort());
     const cdp = await c.newCDPSession(p);
     await cdp.send("Network.enable");
     if (prof.net) await cdp.send("Network.emulateNetworkConditions", { offline: false, ...prof.net });
@@ -40,7 +42,7 @@ const PROFILES = [
       await p.locator("main").getByText(/SF-\d\d-\d+/).first().waitFor({ timeout: 120000 });
       const first = Date.now() - t0;
       const end = Date.now() + 120000;
-      while (!tariff && Date.now() < end) await p.waitForTimeout(100);
+      while (!tariff && Date.now() < end && process.env.TARIFF !== "off") await p.waitForTimeout(100);
       await p.waitForLoadState("networkidle").catch(() => {});
       p.off("requestfinished", onDone);
       const kb = (n) => `${Math.round(n / 1024)} KB`;

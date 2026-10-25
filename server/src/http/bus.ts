@@ -95,7 +95,7 @@ export class Bus {
   get size() { return this.subs.size; }
 }
 
-function hears(v: Viewer, e: Change) {
+export function hears(v: Viewer, e: Change) {
   if (v.kind === "link") return e.shipments.includes(v.shipment);
   if (v.ws === "admin" || e.orgs.includes("*") || e.orgs.includes(v.org)) return true;
   // customs and the agencies see shared files: a shared file's change names customs

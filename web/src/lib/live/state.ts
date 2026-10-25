@@ -5,6 +5,7 @@ import { reportProblem } from "../problems";
 import type { CommandName } from "../sila/actions";
 import type { State } from "../sila/types";
 import { setEnv } from "../sila/env";
+import { mergeFiles } from "../sila/merge";
 import type { Bi } from "../i18n";
 import { api, ApiError, linkToken, readHeaders } from "./api";
 import { preview } from "./preview";
@@ -13,7 +14,9 @@ import { takeSignature } from "./sign";
 // The viewer's slice of Sila, from the server. Each action runs on this copy first (instant), then on the server, whose
 // answer replaces it; changes others make arrive as server-sent events and refresh it (docs/architecture §3, §5).
 
-type StateResponse = { state: State; viewer: unknown; me: { org: string; person: string }; older?: number; sandbox?: boolean; register?: boolean };
+type StateResponse = { state: State; viewer: unknown; me: { org: string; person: string }; older?: number; sandbox?: boolean; register?: boolean; only?: string[] };
+/** what a change asks the screen to fetch again: its files alone, or everything */
+type Refresh = { files: string[] } | { all: true };
 
 // The state carries the files still moving and the ones finished in the last 90 days. A file opened by its address
 // that it doesn't carry is asked for by name; the whole history when a list asks for it. Both stay asked for until the
@@ -21,12 +24,12 @@ type StateResponse = { state: State; viewer: unknown; me: { org: string; person:
 const wanted = new Set<string>();
 let history = false;
 let older = 0;
-const stateUrl = () => {
-  const q = [...(wanted.size ? [`files=${encodeURIComponent([...wanted].join(","))}`] : []), ...(history ? ["history=1"] : [])];
+const stateUrl = (only?: string[]) => {
+  const q = [...(wanted.size ? [`files=${encodeURIComponent([...wanted].join(","))}`] : []), ...(history ? ["history=1"] : []), ...(only ? [`only=${encodeURIComponent(only.join(","))}`] : [])];
   return `/api/state${q.length ? `?${q.join("&")}` : ""}`;
 };
 // a sandbox deployment lists Sila's test bank, as the server does (core/banks.ts)
-const took = (r: StateResponse) => { current = r.state; older = r.older ?? 0; register = !!r.register; setEnv({ sandbox: !!r.sandbox }); };
+const took = (r: StateResponse) => { current = r.state; older = r.older ?? 0; register = !!r.register; lastWhole = Date.now(); setEnv({ sandbox: !!r.sandbox }); };
 /** On a request link: its party registers before it acts on the file, as the server decided on the whole file (policy: mustRegister). */
 let register = false;
 export const linkMustRegister = () => register;
@@ -40,6 +43,11 @@ let events: EventSource | null = null;
 let timer: ReturnType<typeof setTimeout> | null = null;
 /** a refetch under way, a change heard meanwhile, and when the last one started */
 let fetching = false, dirty = false, lastFetch = 0;
+/** the files changes named since the last fetch, whether one asked for everything, and when everything was last read */
+const pending = new Set<string>();
+let pendingAll = false, lastWhole = 0;
+/** the most files fetched again at once (the server's too), and how long a screen goes on changes alone */
+const FILES_AT_ONCE = 20, WHOLE_EVERY = 10 * 60_000;
 const subs = new Set<() => void>();
 
 export const stateReady = () => loaded;
@@ -49,6 +57,19 @@ export async function refetch() {
   const r = await api<StateResponse>("GET", stateUrl());
   took(r);
   replaceState(r.state);
+}
+
+/** What changed, fetched again: the files a change named alone (merge.ts), or everything when it asks for that, when
+ * they are many, or when the screen has gone a while on changes alone. */
+async function refetchChanged(r: Refresh) {
+  const files = "files" in r ? r.files : [];
+  if ("all" in r || !current || files.length > FILES_AT_ONCE || Date.now() - lastWhole > WHOLE_EVERY) return refetch();
+  if (!files.length) return;
+  try {
+    const part = await api<StateResponse>("GET", stateUrl(files));
+    current = mergeFiles(current, part.state, part.only ?? files);
+    replaceState(current);
+  } catch { await refetch(); }
 }
 
 /** How many of the viewer's files finished more than 90 days ago and aren't loaded. */
@@ -99,13 +120,17 @@ function listen() {
   if (events || typeof EventSource === "undefined") return;
   // a header can't go with an event stream: the desk Sila's admin is viewing goes in the address
   events = new EventSource(preview() ? `/api/events?preview=${encodeURIComponent(preview()!.person)}` : "/api/events");
-  // one refetch at a time, at most one every two seconds, and one more after it when something changed meanwhile
-  events.addEventListener("changed", () => {
+  // one refetch at a time, at most one every two seconds, and one more after it when something changed meanwhile: the
+  // files the changes named since the last, or everything
+  events.addEventListener("changed", (e) => {
+    try { const r = JSON.parse((e as MessageEvent).data || "{}") as Partial<{ files: string[]; all: true }>; if (Array.isArray(r.files)) for (const f of r.files) pending.add(f); else pendingAll = true; } catch { pendingAll = true; }
     if (fetching) { dirty = true; return; }
     if (timer) return;
     timer = setTimeout(function again() {
       timer = null; fetching = true; dirty = false; lastFetch = Date.now();
-      void refetch().catch(() => {}).finally(() => {
+      const r: Refresh = pendingAll ? { all: true } : { files: [...pending] };
+      pending.clear(); pendingAll = false;
+      void refetchChanged(r).catch(() => {}).finally(() => {
         fetching = false;
         if (dirty) timer = setTimeout(again, Math.max(0, 2000 - (Date.now() - lastFetch)));
       });
@@ -182,8 +207,8 @@ export function ensureState(force = false): Promise<void> {
         // one at a time, in the order the screen made them: a save and then a send must reach Sila in that order
         const run = async () => {
           try {
-            const out = await api<{ result: unknown; changed: boolean }>("POST", `/api/commands/${name}`, { args, key: newKey(), ...(signature ? { signature } : {}) });
-            await refetch();
+            const out = await api<{ result: unknown; changed: boolean; refresh?: Refresh }>("POST", `/api/commands/${name}`, { args, key: newKey(), ...(signature ? { signature } : {}) });
+            await refetchChanged(out.refresh ?? { all: true });
             return out.result;
           } catch (e) {
             await refetch().catch(() => {});
@@ -209,7 +234,7 @@ export function resetLiveState() {
   if (lookAgain) { document.removeEventListener("visibilitychange", lookAgain); window.removeEventListener("focus", lookAgain); }
   linkPoll = null; lookAgain = null;
   events?.close(); events = null; if (retryTimer) clearTimeout(retryTimer); retryTimer = null; retries = 0; ready = null; loaded = false; current = null; loadedFor = null;
-  wanted.clear(); answered.clear(); history = false; older = 0;
+  wanted.clear(); answered.clear(); history = false; older = 0; pending.clear(); pendingAll = false; lastWhole = 0;
   subs.forEach((f) => f());
 }
 
