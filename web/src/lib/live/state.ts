@@ -14,7 +14,8 @@ import { takeSignature } from "./sign";
 // The viewer's slice of Sila, from the server. Each action runs on this copy first (instant), then on the server, whose
 // answer replaces it; changes others make arrive as server-sent events and refresh it (docs/architecture §3, §5).
 
-type StateResponse = { state: State; viewer: unknown; me: { org: string; person: string }; older?: number; sandbox?: boolean; register?: boolean; only?: string[]; cursor?: string; caps?: Caps };
+type StateResponse = { state: State; viewer: unknown; me: { org: string; person: string }; older?: number; sandbox?: boolean; register?: boolean; only?: string[]; cursor?: string; caps?: Caps;
+  posts?: string[] | "all"; postCounts?: Record<string, number> };
 /** what a change asks the screen to fetch again: its files and what its lists gained, everything, or nothing */
 type Refresh = { files: string[] } | { all: true } | { none: true };
 
@@ -24,13 +25,16 @@ type Refresh = { files: string[] } | { all: true } | { none: true };
 const wanted = new Set<string>();
 let history = false;
 let older = 0;
+// A customs or agency desk reads the files at the posts its location shows, besides its person's own (server:
+// deskPosts), and is told how many open files each post has; a number looked up is found at any post (lookUp).
+let posts: string | null = null, counts: Record<string, number> | undefined, read: string[] | "all" | undefined;
 const stateUrl = (only?: string[], since?: string) => {
   const q = [...(wanted.size ? [`files=${encodeURIComponent([...wanted].join(","))}`] : []), ...(history ? ["history=1"] : []), ...(only ? [`only=${encodeURIComponent(only.join(","))}`] : []),
-    ...(only && since ? [`since=${encodeURIComponent(since)}`] : [])];
+    ...(only && since ? [`since=${encodeURIComponent(since)}`] : []), ...(posts ? [`posts=${encodeURIComponent(posts)}`] : [])];
   return `/api/state${q.length ? `?${q.join("&")}` : ""}`;
 };
 // a sandbox deployment lists Sila's test bank, as the server does (core/banks.ts)
-const took = (r: StateResponse) => { current = r.state; older = r.older ?? 0; register = !!r.register; lastWhole = Date.now(); cursor = r.cursor ?? null; setEnv({ sandbox: !!r.sandbox }); };
+const took = (r: StateResponse) => { current = r.state; older = r.older ?? 0; register = !!r.register; lastWhole = Date.now(); cursor = r.cursor ?? null; counts = r.postCounts; read = r.posts; setEnv({ sandbox: !!r.sandbox }); };
 /** On a request link: its party registers before it acts on the file, as the server decided on the whole file (policy: mustRegister). */
 let register = false;
 export const linkMustRegister = () => register;
@@ -74,6 +78,26 @@ async function refetchChanged(r: Refresh) {
     if (part.cursor) cursor = part.cursor;
     replaceState(current);
   } catch { await refetch(); }
+}
+
+/** The posts a customs or agency desk shows ("all", or one): their files are read if they aren't. */
+export function wantPosts(p: string): Promise<void> {
+  if (posts === p) return Promise.resolve();
+  posts = p;
+  // (what was read already has them: the officer's own post, where the desk opens)
+  if (read === "all" || (p !== "all" && read?.includes(p))) return Promise.resolve();
+  return refetch();
+}
+/** A customs or agency desk's open files at each post, as the server counts them. */
+export const postCounts = () => counts;
+
+/** A number looked up on a customs or agency desk: the files carrying it that it may read, wherever they are, asked for. */
+export async function lookUp(q: string): Promise<void> {
+  const r = await api<{ files: string[] }>("GET", `/api/lookup?q=${encodeURIComponent(q)}`);
+  const fresh = r.files.filter((id) => !wanted.has(id) && !current?.shipments.some((s) => s.id === id));
+  if (!fresh.length) return;
+  for (const id of fresh) wanted.add(id);
+  await refetch();
 }
 
 /** How many of the viewer's files finished more than 90 days ago and aren't loaded. */
@@ -238,7 +262,7 @@ export function resetLiveState() {
   if (lookAgain) { document.removeEventListener("visibilitychange", lookAgain); window.removeEventListener("focus", lookAgain); }
   linkPoll = null; lookAgain = null;
   events?.close(); events = null; if (retryTimer) clearTimeout(retryTimer); retryTimer = null; retries = 0; ready = null; loaded = false; current = null; loadedFor = null;
-  wanted.clear(); answered.clear(); history = false; older = 0; pending.clear(); pendingAll = false; lastWhole = 0; cursor = null;
+  wanted.clear(); answered.clear(); history = false; older = 0; pending.clear(); pendingAll = false; lastWhole = 0; cursor = null; posts = null; counts = undefined; read = undefined;
   subs.forEach((f) => f());
 }
 

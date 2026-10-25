@@ -3,7 +3,7 @@ import { kwDays } from "@/lib/format";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Search } from "lucide-react";
-import { AgencyRow, isOpenForAgency, releaseOf } from "@/components/sila/agency";
+import { AgencyRow, agencyLive } from "@/components/sila/agency";
 import { useNow, useTx } from "@/components/sila/bits";
 import { ALL_POSTS, LocationPicker, useLocation } from "@/components/sila/customs";
 import { btn, Card, cx, Empty, field, PageHeader, TabBar, useHashTab } from "@/components/ui";
@@ -66,7 +66,7 @@ export default function AgencyDesk() {
   const side = (s: Shipment) => s.agencies?.[me.org.id];
   const fails = (s: Shipment) => checkSummary(agencyChecks(st, s, me.org)).fail;
   // still the agency's to act on: open, its own certificate not issued, and not both checked and planned
-  const live = (s: Shipment) => isOpenForAgency(s, me.org.id) && !releaseOf(s, me.org);
+  const live = (s: Shipment) => agencyLive(s, me.org);
   const lists: Record<Tab, Shipment[]> = {
     todo: files.filter((s) => live(s) && (!side(s)?.checked || !side(s)?.plan)),
     planned: files.filter((s) => live(s) && !!side(s)?.checked && !!side(s)?.plan),

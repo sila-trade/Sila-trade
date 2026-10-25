@@ -2,14 +2,13 @@
 import { atCustoms } from "@/lib/sila/policy";
 import { govName } from "@/lib/sila/law";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { CircleAlert, CircleCheck, CircleDashed, CircleX, FileSearch, FileText, Scale, ShieldAlert, ShieldCheck } from "lucide-react";
-import { fmtDate, fmtNum, kwDay } from "@/lib/format";
+import { fmtDate, fmtNum } from "@/lib/format";
 import { POSTS } from "@/lib/sila/catalog";
-import { docOf, exportGaps, goodsLines, isDeclared, land, landIn, originClaim, progress, stage } from "@/lib/sila/engine";
+import { docOf, exportGaps, goodsLines, isDeclared, land, landIn, originClaim, progress } from "@/lib/sila/engine";
 import { forAgency, outcomeName, pathName, regimeOf } from "@/lib/sila/agency";
 import { type Bi, lowerFirst } from "@/lib/i18n";
-import { clock } from "@/lib/sila/env";
 import type { Me } from "@/lib/sila/me";
 import { askDocuments, askQuestion } from "@/lib/sila/store";
 import { attentionOf, signalsOf, valueReview, type ValueFinding } from "@/lib/sila/signals";
@@ -19,12 +18,14 @@ import { Badge, btn, Card, CardHeader, cx, field, Flag, More } from "../ui";
 import { AnswerBy, byOf, OrgLine, rel, useNow, useTx } from "./bits";
 import { TariffNote } from "./tariff-codes";
 import { DocInline } from "./doc-inline";
-import { sharedAt } from "@/lib/sila/brief";
+import { isOpenForCustoms, sharedAt } from "@/lib/sila/brief";
 import { dotted, dutyEstimate } from "@/lib/sila/tariff";
 import { Cites } from "./law";
 import { customsValue, valueUplift } from "@/lib/sila/value";
 import { ValueAndDuty } from "./goods";
 import { HOME } from "@/lib/sila/home";
+import { LIVE } from "@/lib/mode";
+import { postCounts, wantPosts } from "@/lib/live/state";
 
 /** Every customs post: every officer sees the files sent to any of them. */
 export const ALL_POSTS = Object.keys(POSTS);
@@ -49,14 +50,21 @@ export function useLocation(me: Me | null | undefined): [string, (post: string) 
     try { const v = typeof window === "undefined" ? null : window.localStorage.getItem(LOCATION); return v && (v === "all" || POSTS[v]) ? v : null; } catch { return null; }
   });
   const set = (post: string) => { setPicked(post); try { window.localStorage.setItem(LOCATION, post); } catch { /* the choice lasts for this visit */ } };
-  return [picked ?? home, set];
+  // live, the files of the posts shown are read (the server reads the officer's own post's, unless asked for more)
+  const shown = picked ?? home, ready = !!me;
+  useEffect(() => { if (LIVE && ready) void wantPosts(shown).catch(() => {}); }, [shown, ready]);
+  return [shown, set];
 }
 
-/** Where the officer is looking: every post, or one, with how many open files each has (customs' count unless given). */
+/**
+ * Where the officer is looking: every post, or one, with how many open files each has (customs' count unless given;
+ * live, the server's, which reads the files of the posts shown only: state.ts, wantPosts).
+ */
 export function LocationPicker({ st, value, onChange, count }: { st: State; value: string; onChange: (post: string) => void; count?: (posts: string[]) => number }) {
   const { L } = useT();
   const tx = useTx();
-  const n = count ?? ((posts: string[]) => sharedAt(st, posts).filter(isOpenForCustoms).length);
+  const server = LIVE ? postCounts() : undefined;
+  const n = server ? (posts: string[]) => posts.reduce((k, p) => k + (server[p] ?? 0), 0) : count ?? ((posts: string[]) => sharedAt(st, posts).filter(isOpenForCustoms).length);
   return (
     <label className="flex items-center gap-2 text-[12.5px] text-muted">
       <span className="shrink-0">{tx("Location", "الموقع")}</span>
@@ -68,15 +76,7 @@ export function LocationPicker({ st, value, onChange, count }: { st: State; valu
   );
 }
 
-/**
- * A file customs and the agencies still work on, from when it is shared: until it is declared, and once its declaration
- * is approved or filed in MicroClear, until its goods arrive (customs' audit and the agencies' release begin with the
- * declaration; after arrival the file is under Arrived). A declared file with no arrival date yet stays.
- */
-export const isOpenForCustoms = (s: Shipment) => {
-  if (stage(s) === "cancelled" || s.declaration.state === "released") return false;
-  return !isDeclared(s) || !s.eta || kwDay(s.eta) >= kwDay(new Date(clock()).toISOString());
-};
+export { isOpenForCustoms };
 
 /**
  * Each agency whose release the goods need, in a few words for a list: "PAFN: not planned yet", "PAFN: samples for the

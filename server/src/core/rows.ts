@@ -1,4 +1,4 @@
-import { forAgency } from "@core/agency";
+import { agencyLive, forAgency } from "@core/agency";
 import { fileParties, stage } from "@core/engine";
 import { atCustoms } from "@core/policy";
 import type { AuditEntry, Org, Shipment, State } from "@core/types";
@@ -26,6 +26,9 @@ export type Coll = {
 const agencyOrgsOf = (s: Shipment, ctx: Ctx) =>
   !s.customs.shared ? [] : (s.customs.agencies ?? []).filter((id) => ctx.st.orgs[id]?.kind === "agency" && forAgency(ctx.st, s, ctx.st.orgs[id]));
 
+/** The agencies still acting on the file (agencyLive): each agency's desk counts its open files by post from it. */
+const agenciesLiveOf = (s: Shipment, ctx: Ctx) => agencyOrgsOf(s, ctx).filter((id) => agencyLive(s, ctx.st.orgs[id]));
+
 /** Every company on a file, for the index: as the workspaces list it (engine.ts). */
 export { fileParties };
 
@@ -41,7 +44,7 @@ export const COLLS: Coll[] = [
   c<State["docs"][string]>("docs", "docs", "record", (d) => d.id, (d) => ({ shipment: d.shipment ?? null, type: d.type, number: d.number ?? null, submitted_by: d.submittedBy ?? null, fingerprint: d.fingerprint ?? null, supersedes: d.supersedes ?? null, blob: (d as { file?: { sha256?: string } }).file?.sha256 ?? null })),
   c<Shipment>("shipments", "shipments", "array", (s) => s.id, (s, ctx) => ({
     importer: s.importer, exporter: s.exporter, broker: s.broker ?? null, forwarder: s.forwarder ?? null, agent: s.agent ?? null, line: s.line ?? null,
-    awaiting_broker: s.awaitingBroker ?? null, broker_asked: !!s.brokerAskedAt, post: s.post, parties: fileParties(s), agency_orgs: agencyOrgsOf(s, ctx),
+    awaiting_broker: s.awaitingBroker ?? null, broker_asked: !!s.brokerAskedAt, post: s.post, parties: fileParties(s), agency_orgs: agencyOrgsOf(s, ctx), agencies_live: agenciesLiveOf(s, ctx),
     // the file reached the post (policy: atCustoms): customs' seats read it from then
     shared: atCustoms(s), cancelled: !!s.cancelled, decl_state: s.declaration.state, stage: stage(s), eta: s.eta, opened_at: s.createdAt,
   })),

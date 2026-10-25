@@ -56,6 +56,8 @@ export const shipments = pgTable("shipments", {
   parties: text("parties").array().notNull(),
   /** the agencies (their organisations) that approve the goods: the files each agency sees */
   agencyOrgs: text("agency_orgs").array().notNull(),
+  /** those of them still acting on it (agencyLive): an agency's open files by post; none yet on a file not saved since */
+  agenciesLive: text("agencies_live").array(),
   shared: boolean("shared").notNull().default(false),
   cancelled: boolean("cancelled").notNull().default(false),
   declState: text("decl_state").notNull(),
@@ -65,6 +67,7 @@ export const shipments = pgTable("shipments", {
 }, (t) => [
   index("shipments_parties").using("gin", t.parties),
   index("shipments_agency_orgs").using("gin", t.agencyOrgs),
+  index("shipments_agencies_live").using("gin", t.agenciesLive),
   index("shipments_post_shared").on(t.post, t.shared),
   index("shipments_importer").on(t.importer, t.declState),
   index("shipments_eta").on(t.eta),

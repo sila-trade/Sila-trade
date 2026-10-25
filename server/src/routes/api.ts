@@ -12,7 +12,7 @@ import { execute, HttpError, parseArgs } from "../core/execute";
 import { isSigned, REGISTRY } from "../core/registry";
 import { sandboxOn } from "../auth/sandbox";
 import { awaitsVerification, mustRegister } from "@core/policy";
-import { briefsSeen, capsOf, olderFiles, projection, projectionSince, seesBlob, type Viewer } from "../core/projection";
+import { briefsSeen, capsOf, deskPosts, lookupFiles, olderFiles, postCounts, projection, projectionSince, seesBlob, type Viewer } from "../core/projection";
 import type { Brief, Doc, Org, Person, Shipment } from "@core/types";
 import { blobStream, readBlob, storeBlob } from "../core/blobs";
 import { bankSetPdf } from "../pdf/bank-set";
@@ -32,6 +32,7 @@ import { createAuthToken } from "../auth/tokens";
 import { PDFDocument } from "pdf-lib";
 import { systemCaller } from "../core/execute";
 import { OPERATOR } from "@core/gov";
+import { POSTS } from "@core/catalog";
 
 // The product's API: the viewer's state, every change as a command, live notice of changes, uploads, and Kuwait's
 // tariff for look-ups.
@@ -162,27 +163,44 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
   route("GET", "/api/state", async (req, reply) => {
     const w = await who(pool, config, req);
     const q = z.object({ files: z.string().max(2000).optional(), history: z.enum(["1"]).optional(), only: z.string().max(1000).optional(),
-      since: z.string().regex(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d{1,6})?Z$/).optional() }).safeParse(req.query);
+      since: z.string().regex(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d{1,6})?Z$/).optional(), posts: z.string().max(400).optional() }).safeParse(req.query);
     const ids = (x?: string, n = 100) => (x ?? "").split(",").map((y) => y.trim()).filter((y) => /^[A-Za-z0-9-]{1,40}$/.test(y)).slice(0, n);
     const files = ids(q.success ? q.data.files : undefined);
     const history = q.success && q.data.history === "1";
     // a change's files alone, for a screen that holds the rest (core merge.ts)
     const only = q.success && q.data.only !== undefined ? ids(q.data.only, CHANGED_MAX) : undefined;
     const since = only && q.success ? q.data.since : undefined;
+    // a customs or agency desk: the posts its desk shows (core projection.ts, deskPosts)
+    const posts = q.success && q.data.posts ? q.data.posts.split(",").filter((p) => p === "all" || Object.hasOwn(POSTS, p)) : undefined;
     if (!(await hit(pool, LIMITS.state(uploader(w))))) throw new HttpError(429, "too_many_attempts");
     // the same read asked again while it runs (several tabs, a burst of changes) waits for the one under way
-    const key = `${uploader(w)}|${files.join(",")}|${history ? 1 : 0}|${only?.join(",") ?? "*"}|${since ?? ""}`;
+    const key = `${uploader(w)}|${files.join(",")}|${history ? 1 : 0}|${only?.join(",") ?? "*"}|${since ?? ""}|${posts?.join(",") ?? ""}`;
     let run = reading.get(key);
-    if (!run) { run = kept.read(pool, w.viewer, { files, history, only, since }).finally(() => reading.delete(key)); reading.set(key, run); }
+    if (!run) { run = kept.read(pool, w.viewer, { files, history, only, since, posts }).finally(() => reading.delete(key)); reading.set(key, run); }
     const { st, cursor } = await run;
     reply.header("cache-control", "no-store");
     return {
-      state: st, viewer: w.viewer, cursor, ...(only ? { only, ...(since ? { caps: capsOf(w.viewer) } : {}) } : { older: history ? 0 : await olderFiles(pool, w.viewer) }), sandbox: sandboxOn(config) || undefined,
+      state: st, viewer: w.viewer, cursor, ...(only ? { only, ...(since ? { caps: capsOf(w.viewer) } : {}) } : { older: history ? 0 : await olderFiles(pool, w.viewer, { posts }) }), sandbox: sandboxOn(config) || undefined,
+      // a customs or agency desk: the posts read ("all": every one), and the open files at each, for its location picker
+      ...(!only && w.viewer.kind === "seat" && (w.viewer.ws === "customs" || w.viewer.ws === "agency")
+        ? { posts: deskPosts(w.viewer, { posts }) ?? "all", postCounts: await postCounts(pool, w.viewer) } : {}),
       // a link's party the file's eBL passes through registers first: decided on the whole file, which its own view of
       // it doesn't show (another's draft bill, documents not released to it)
       register: w.kind === "link" ? (await registerFirst(pool, w.caller.shipment, w.caller.actor.org)) || undefined : undefined,
       me: w.kind === "seat" ? { org: w.org.id, person: w.person.id } : { org: w.caller.actor.org, person: w.caller.actor.person },
     };
+  });
+
+  // a number looked up on a customs or agency desk: the files carrying it that the desk may read, at any post (core
+  // projection.ts, lookupFiles); the screen then asks for them by name
+  route("GET", "/api/lookup", async (req, reply) => {
+    const w = await who(pool, config, req);
+    if (w.viewer.kind !== "seat" || (w.viewer.ws !== "customs" && w.viewer.ws !== "agency")) throw new HttpError(404, "not_found");
+    const q = z.object({ q: z.string().min(1).max(100) }).safeParse(req.query);
+    if (!q.success) throw new HttpError(422, "invalid");
+    if (!(await hit(pool, LIMITS.state(uploader(w))))) throw new HttpError(429, "too_many_attempts");
+    reply.header("cache-control", "no-store");
+    return { files: await lookupFiles(pool, w.viewer, q.data.q) };
   });
 
   // what a caller may send (docs/API.md): each command's arguments as JSON Schema, whether a request link may send it,

@@ -313,10 +313,15 @@ describe("invitations", () => {
     await head.login("s.alajmi@customs.gov.kw", "post-head-password-2026");
     const st = (await head.call("GET", "/api/state")).json();
     expect(st.viewer).toMatchObject({ ws: "customs", post: "shuaiba" });
-    // every file sent to customs, whatever its post: the desk opens on the head's own post
+    // the desk opens on the head's own post: its files, and how many are open at each post
     const files = st.state.shipments as { post: string; customs: { shared: boolean } }[];
-    expect(files.every((s) => s.customs.shared)).toBe(true);
-    expect(new Set(files.map((s) => s.post)).size).toBeGreaterThan(1);
+    expect(files.every((s) => s.customs.shared && s.post === "shuaiba")).toBe(true);
+    expect(st.posts).toEqual(["shuaiba"]);
+    expect(Object.keys(st.postCounts).length).toBeGreaterThan(1);
+    // every file sent to customs, whatever its post, when the desk shows every post
+    const all = (await head.call("GET", "/api/state?posts=all")).json();
+    expect(all.posts).toBe("all");
+    expect(new Set((all.state.shipments as { post: string }[]).map((s) => s.post)).size).toBeGreaterThan(1);
   });
   it("someone already on Sila takes an invitation from inside it, and picks the seat", async () => {
     const admin = new Browser();

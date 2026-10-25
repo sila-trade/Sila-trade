@@ -1,6 +1,7 @@
 import { type Bi } from "../i18n";
 import { atCustoms } from "./policy";
-import { DAY, docOf, stage } from "./engine";
+import { DAY, docOf, isDeclared, stage } from "./engine";
+import { clock } from "./env";
 import { kybStatus } from "./kyb";
 import { dutyAtStake, signalsOf } from "./signals";
 import type { Shipment, Stage, State } from "./types";
@@ -95,6 +96,17 @@ export function briefOf(st: State, files: Shipment[], now: number): BriefFigures
 export const sharedAt = (st: State, posts: string | string[]) => {
   const set = new Set(Array.isArray(posts) ? posts : [posts]);
   return st.shipments.filter((s) => atCustoms(s) && set.has(s.post));
+};
+
+/**
+ * A file customs and the agencies still work on, from when it is shared: until it is declared, and once its declaration
+ * is approved or filed in the customs system, until its goods arrive (customs' audit and the agencies' release begin
+ * with the declaration; after arrival the file is under Arrived). A declared file with no arrival date yet stays. The
+ * pre-arrival desk's open files (server: core/projection.ts, postCounts).
+ */
+export const isOpenForCustoms = (s: Shipment) => {
+  if (stage(s) === "cancelled" || s.declaration.state === "released") return false;
+  return !isDeclared(s) || !s.eta || kwDay(s.eta) >= kwDay(new Date(clock()).toISOString());
 };
 
 /** The month a moment falls in, at home, as YYYY-MM. */
