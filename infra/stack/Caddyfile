@@ -1,11 +1,15 @@
 # Sila's TLS front end (compose.yaml): the app on SILA_HOST, shared between the web instances as they come and go;
 # Keycloak's sign-in pages on SIGNIN_HOST. CADDY_TLS is the e-mail Let's Encrypt knows the certificates by, or
-# "internal" (Caddy's own CA, for a rehearsal). The response counts per status are for the monitor.
+# "internal" (Caddy's own CA, for a rehearsal). The response counts per status are for the monitor, on a port of their
+# own inside the stack; Caddy's admin stays inside its own container (whoever reaches it can change its configuration).
 {
 	servers {
 		metrics
 	}
-	admin 0.0.0.0:2019
+}
+
+http://:9180 {
+	metrics /metrics
 }
 
 {$SILA_HOST} {

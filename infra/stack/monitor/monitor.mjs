@@ -56,7 +56,9 @@ async function signin() {
 }
 /** the share of 5xx among the front end's responses over the last five minutes (Caddy's own counts) */
 async function errors() {
-  const m = (await get("http://proxy:2019/metrics")).text;
+  const r = await get("http://proxy:9180/metrics");
+  if (r.status !== 200) return [false, `the front end's counts answered ${r.status}`];
+  const m = r.text;
   let total = 0, errors = 0;
   for (const line of m.split("\n")) {
     const x = /^caddy_http_request_duration_seconds_count\{(.*)\} (\d+(?:\.\d+)?(?:e\+\d+)?)$/.exec(line);
