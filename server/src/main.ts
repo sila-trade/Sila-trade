@@ -26,6 +26,7 @@ import { checkSources, regulationFrom, waitingFor, watchingEvery } from "./regul
 import { diligenceDue, diligenceFrom } from "./diligence/diligence";
 import { execute, systemCaller } from "./core/execute";
 import { makeBriefs } from "./ops/briefs";
+import { remindInPages } from "./ops/round";
 import { movePapersToAccounts, recheckOpenFiles, retariffOpenFiles } from "./ops/papers";
 import { sandboxOn } from "./auth/sandbox";
 import { sealFrom } from "./pdf/seal";
@@ -217,10 +218,11 @@ if (config.ROLE !== "web") {
       // a brief that fails to make is tried again at the next round, without holding up the reminders
       await makeBriefs(pool, { publicUrl: config.PUBLIC_URL, seal }, (c) => bus.publish(c))
         .then((briefs) => { if (briefs.length) log.info({ briefs }, "integrity briefs"); }, (e) => log.error({ err: (e as Error).message }, "integrity briefs"));
-      for (const name of ["remindDue", "sendDigests"] as const) {
-        const out = await execute(pool, SYSTEM, name, [], `round:${name}:${day}`, { publicUrl: config.PUBLIC_URL });
-        if (!out.replay) log.info({ day, step: name, changed: out.changed }, "daily round");
-      }
+      // the reminders a page of open files at a time (ops/round.ts), then the day's e-mail
+      const r = await remindInPages(pool, day, { publicUrl: config.PUBLIC_URL });
+      log.info({ day, step: "remindDue", files: r.files, pages: r.pages, reminded: r.shipments.length }, "daily round");
+      const out = await execute(pool, SYSTEM, "sendDigests", [], `round:sendDigests:${day}`, { publicUrl: config.PUBLIC_URL });
+      if (!out.replay) log.info({ day, step: "sendDigests", changed: out.changed }, "daily round");
       void work();
     } catch (e) { log.error({ err: (e as Error).message }, "daily round"); }
     finally { rounding = false; }

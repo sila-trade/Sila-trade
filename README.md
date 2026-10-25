@@ -136,8 +136,7 @@ day's jobs while nobody is in (`server/src/ops/idle.ts`).
 - **Keycloak** is required in production: `infra/keycloak/Dockerfile`, its own database (or a `keycloak` schema), its
   address in `KEYCLOAK_URL` (and `KEYCLOAK_PUBLIC_URL` when the browser reaches it elsewhere), the two client secrets
   shared with the server. See `infra/keycloak/README.md`.
-- **A new environment** starts with `npm run db:seed -- base` and `npm run admin:create` for Sila's staff (or
-  `npm run kc:import` where a database already holds accounts from before Keycloak).
+- **A new environment** starts with `npm run db:seed -- base` and `npm run admin:create` for Sila's staff.
 - **The demo** is the static build, deployed by Render from the `platform-frontend` branch, with
   `NEXT_PUBLIC_DEMO_HASH` set there.
 - **A deploy** is `node scripts/deploy.mjs <commit> [--wait]`, with `RENDER_API_KEY` and `RENDER_SERVICES`

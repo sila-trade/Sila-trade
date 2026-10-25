@@ -30,9 +30,10 @@ that shows it, and what keeps it safe. Decisions and their reasons are in `docs/
    app server is its OpenID Connect client (section 6)
 ```
 
-One deployable today: the app server serves the API and the live web build from one origin, so the session cookie is
-first-party and never crosses sites. The worker loop runs inside it; it can run as its own process without code
-changes (same entry point, `ROLE=worker`). The demo stays a separate static site and keeps working with no server.
+One deployable: the app server serves the API and the live web build from one origin, so the session cookie is
+first-party and never crosses sites. In production it runs as two web instances and a worker from the same image
+(`ROLE=web`, `ROLE=worker`), with Keycloak, PostgreSQL, the OCR and ClamAV beside them (section 19). The demo stays a
+separate static site and keeps working with no server.
 
 ## 2. The rules are one codebase
 
@@ -145,8 +146,8 @@ Decision record: [ADR 0015](../adr/0015-keycloak.md) (replaces 0004).
   account page and brought back to it.
 - **The second factor.** The authenticator code is optional for everyone: each person turns it on, or off, from the
   account page, and Keycloak then asks for it at every sign-in. A passkey sign-in counts as two.
-- **Accounts from before Keycloak** move with `npm run kc:import` (`auth/kc-import.ts`): the argon2 password hash and
-  the authenticator secret go to Keycloak as they are, so nobody resets anything.
+- **Accounts from before Keycloak** moved to it with their password hashes and authenticator secrets, so nobody reset
+  anything; what sign-in kept before it is gone from Sila's database (migration 0031).
 - **Seats.** A user works as a person at an organisation. A user with seats at several organisations picks one; the seat
   decides the workspace (trading, brokerage, customs, agency, Sila).
 - **Registration** creates the company, its first person (an admin) and the user together, then queues the company for
@@ -191,7 +192,8 @@ admin and not sent again (`server/src/mail/once.ts`). Open screens hear `changed
 | Local / tests | This container or a laptop, with Keycloak beside the app server | Local PostgreSQL | Fixtures |
 | CI | GitHub Actions, Keycloak in a container with the realm from `infra/keycloak` | PostgreSQL service container | Fixtures |
 | Staging | Render (app server) | Neon, Frankfurt | Synthetic and demo scenarios only |
-| Production | Kuwait (gate G1) | PostgreSQL in Kuwait, two sites | Real |
+| Rehearsal | This container, from `infra/stack` (section 19) | PostgreSQL in the stack, Sila and Keycloak apart | Fixtures |
+| Production | Kuwait (gate G1), from `infra/stack` | PostgreSQL in Kuwait, two sites | Real |
 
 Configuration is environment variables only (`server/.env.example`); secrets never enter git.
 
@@ -199,7 +201,7 @@ Configuration is environment variables only (`server/.env.example`); secrets nev
 
 TLS everywhere; secure headers; strict content security policy on the live build; sign-in, passwords and the second
 factor at Keycloak (brute-force protection, password policy); hashed session and link tokens; optional MFA for everyone; CSRF header; rate limits; parameterised SQL only; JSON size limits; upload type and
-size checks; append-only audit; least-privilege database role for the app; secrets from the environment; dependency and
+size checks; append-only audit; least-privilege database role for the app (it owns nothing: section 19); secrets from the environment; dependency and
 secret scanning in CI. No real customer data before gate G1 (Kuwait hosting, penetration test, DPIA).
 
 ## 12. Scaling
@@ -306,3 +308,41 @@ Decision record: [ADR 0016](../adr/0016-regulation-watcher.md).
 | For Sila | Admin › Document rules (the changes first, then Sources), `GET /api/regulation`, `POST /api/regulation/check` | Each source's last read and error; reading them all now |
 | Schedule | `server/src/main.ts`, `REGULATION_WATCH`, `REGULATION_WATCH_EVERY_HOURS` (168), `REGULATION_MIRROR` | Due sources read every 10 minutes' check: a week apart (a day with 24), six hours after a failure |
 | Keeping up | `server/src/ops/status.ts` | Each source read within twice its interval without an error; the changes waiting for a reviewer |
+
+## 19. Production
+
+The production setup (`infra/stack/compose.yaml`): one definition that runs on any host with Docker, rehearsed on 25
+October 2026 (`docs/build/PREPARATION.md`, A1–A12). Staging stays on Render until the host in Kuwait is chosen.
+
+```
+                          browser
+                             │ HTTPS (Let's Encrypt; Caddy's own CA in a rehearsal)
+             ┌───────────── Caddy ──────────────┐
+             │ SILA_HOST              SIGNIN_HOST│  a page that retries while nothing behind it answers
+             ▼                                  ▼
+   web ×2 (ROLE=web)                       Keycloak 26 ──── its own database
+   the API and the live build              (KC_CACHE=local, one instance)
+             │   changes between them through Postgres (BUS=pg)
+   worker (ROLE=worker): the outbox, the daily round, screening, the feeds, the ledger, readings
+             │                    │                   │
+     PostgreSQL 16          OCR (rules reader)     ClamAV (every upload)
+     sila · keycloak
+     log archived ──► backup: nightly exports and base backups, encrypted to a key held off the host
+   monitor: every web instance, stuck jobs, the sign-in, 5xx at the front end, last night's backup ──► webhook
+```
+
+| # | Decision | Where |
+|---|---|---|
+| A1 | Requests and the background work in separate processes from one image: two web instances (`ROLE=web`) and one worker (`ROLE=worker`). The worker has no port; whether it keeps up is the web's `/api/health/jobs`. A web instance can stop at any time: Caddy sends its requests to the other and retries a request that couldn't reach it | `compose.yaml` |
+| A2 | Sila and Keycloak in separate databases. Four logins (`db/init.sh`): `sila_owner` owns Sila's schema and the migrations run under it, as a one-shot step before the app starts; `sila_app` serves, with rights on rows only, granted after every migration (`server/src/db/roles.ts`): it can't alter a table or drop, switch off or get round an append-only guard, and on those tables has only what each guard lets through (security finding O1); `sila_backup` reads everything and takes base backups; `keycloak` owns Keycloak's database | `db/init.sh`, `server/src/db/roles.ts`, `db-roles.test.ts` |
+| A3 | One definition of the deployment: app, worker, Keycloak, PostgreSQL, OCR, ClamAV, Caddy, backups and the monitor. The stack's settings and secrets in `infra/stack/.env.example`, the app's in `server/.env.example` | `infra/stack/` |
+| A4 | The write-ahead log archived as each segment closes (at most five minutes apart); each night an export of each database and a base backup; every piece encrypted with age to a public key whose private half stays off the host; kept 14 days; `BACKUP_SYNC` copies them off the host. `backup/drill.sh` restores the newest export into an empty database and the cluster to a moment from the base backup and the log, timed and counted against the live database | `backup/` |
+| A5 | Alerts from outside the app (`monitor/monitor.mjs`): each web instance against the number the stack runs, stuck background work, the sign-in, server errors over 2% of the front end's requests in five minutes, last night's backup. Posted to `ALERT_WEBHOOK` when a check goes wrong, hourly while it stays wrong, and when it is right again; nothing in the first three minutes after a start. Every service logs JSON lines, rotated (20 MB × 10) | `monitor/`, `compose.yaml` |
+| A6 | Reading is Sila's rules over a PDF's text and the OCR's, inside the stack (`READER_OCR_URL`); the model reader stays off | `compose.yaml`, section 16 |
+
+Rehearsed results (four cores): both web instances, the worker, Keycloak, OCR and ClamAV healthy behind HTTPS; a browser
+signs in through Keycloak's public host and back (secure, HTTP-only, same-site session); 7,110 requests with a web
+instance killed for 15 seconds, all answered; six e-mails with the worker killed while sending, each delivered once (the
+one in flight is never sent again); a session held through a Keycloak restart, and a sign-in during it shown a page
+that retries; the export and the point-in-time recovery restored with matching counts, recovery stopping before the
+first transaction after the moment asked; the from-empty live suite through the stack, 43 of 43.

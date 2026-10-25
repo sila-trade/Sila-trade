@@ -208,7 +208,7 @@ const out = [];
   sp.link = req.token;
   await sp.goto("about:blank"); await sp.goto(`${B}/request/?t=${req.token}`); await sp.waitForTimeout(1800);
   await sp.locator("textarea").first().fill("Booked on MSC AURORA, loading today. Telex release as agreed.");
-  await sp.getByRole("button", { name: "Send" }).first().click(); await sp.waitForTimeout(1200);
+  await sp.getByRole("button", { name: "Send", exact: true }).first().click(); await sp.waitForTimeout(1200);
   const heard = await until(imp, (st) => st.messages.some((m) => /MSC AURORA/.test(m.text.en)));
   ok(heard.messages.some((m) => /MSC AURORA/.test(m.text.en) && m.from === sup.id && m.to === heard.shipments.find((x) => x.id === fileId)?.importer), "the supplier's message from its link reaches the importer");
   await imp.goto(`${B}/trade/messages/?file=${fileId}&with=${sup.id}`); await imp.waitForTimeout(1800);
@@ -216,7 +216,7 @@ const out = [];
   const box = imp.locator("main textarea").first();
   if (await box.count()) {
     await box.fill("Thank you. Please send the KUCAS inspection report as soon as it is issued.");
-    await imp.getByRole("button", { name: "Send" }).first().click(); await imp.waitForTimeout(1200);
+    await imp.getByRole("button", { name: "Send", exact: true }).first().click(); await imp.waitForTimeout(1200);
   }
   const answered = await until(sp, (st) => st.messages.some((m) => /KUCAS inspection report as soon/.test(m.text.en)));
   ok(answered.messages.some((m) => /KUCAS inspection report as soon/.test(m.text.en) && m.to === sup.id), "the importer answers on the file, and the supplier reads it on its link");

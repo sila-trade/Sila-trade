@@ -73,6 +73,9 @@ type Spec = {
 };
 
 const t = <T extends z.ZodType[]>(...items: T) => z.tuple(items as never) as unknown as z.ZodType<unknown[]>;
+/** The files the daily reminders look at: those still moving, and the D/A collections whose accepted draft falls due
+ * after the declaration. */
+export const REMINDED = `not cancelled and (decl_state not in ${DECLARED} or (data->>'payment' = 'cad' and data->>'bankSettled' is null))`;
 const onFile = (a: never[]): Need => ({ files: [a[0] as string] });
 const spec = (args: Spec["args"], need: Spec["need"] = onFile, more: Partial<Spec> = {}): Spec => ({ args, need, ...more });
 /** The files still running (not cancelled, the declaration not approved): what a change to the rules reaches. */
@@ -392,8 +395,10 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   publishRules: spec(t(), () => running(), { system: true }),
   // Sila's daily round (main.ts): the day's reminders on open files, and the day's e-mail to the people working in Sila
   // (with the D/A collections whose accepted draft falls due after the declaration)
-  remindDue: spec(t(), () => ({ filesWhere: [{ where: `not cancelled and decl_state not in ${DECLARED}`, params: [] },
-    { where: "not cancelled and data->>'payment' = 'cad' and data->>'bankSettled' is null", params: [] }], kybOrgs: true }), { system: true }),
+  // (in pages of the files' ids, as the round takes them, ops/round.ts: the first page also asks companies for their papers)
+  remindDue: spec(t(z.array(id).max(1000).optional(), z.boolean().optional()), (a) => (a[0]
+    ? { filesWhere: [{ where: "id = any($1)", params: [a[0]] }], kybOrgs: a[1] !== false }
+    : { filesWhere: [{ where: REMINDED, params: [] }], kybOrgs: true }), { system: true }),
   sendDigests: spec(t(), () => ({ digests: true }), { system: true }),
   // ---- the regulation watcher (ADR 0016): what it found at a source, and what Sila's reviewer made of it
   regulationChanged: spec(t(z.object({

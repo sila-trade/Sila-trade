@@ -69,7 +69,7 @@ async function invitePerson({ q, st, caller, result, publicUrl }: HookCtx) {
 }
 
 /**
- * Sign-ins whose people no longer work anywhere: they go, with their sessions, passkeys and unused links, and Keycloak's
+ * Sign-ins whose people no longer work anywhere: they go, with their sessions and unused links, and Keycloak's
  * sign-in too, so the same address starts afresh. One who still works for another company keeps theirs.
  */
 async function signInsGo(q: Q, kc: Config | undefined, people: string[]) {
@@ -81,7 +81,6 @@ async function signInsGo(q: Q, kc: Config | undefined, people: string[]) {
   await q.query("delete from sessions where user_id = any($1)", [ids]);
   await q.query("update auth_tokens set used_at = now() where used_at is null and user_id = any($1)", [ids]);
   await q.query("update people set user_id = null where user_id = any($1)", [ids]);
-  await q.query("delete from passkeys where user_id = any($1)", [ids]);
   await q.query("delete from users where id = any($1)", [ids]);
   if (kc && keycloakOn(kc)) for (const u of gone) if (u.kc_id) await deleteKcUser(kc, u.kc_id).catch(() => undefined);
 }
