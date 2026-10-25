@@ -4799,14 +4799,17 @@ export function viewPack(st: State, a: Actor, shipId: string) {
  * on an open file that is overdue or due within two days hears of it, once a day per document: a supplier, forwarder
  * or agent by e-mail with its request link (the link lists them), anyone else in their workspace. The file records it.
  */
-export function remindDue(st: State, _a: Actor, _page?: string[], first = true) {
-  // (a round in pages, main.ts: the files are the page's; the companies are asked for their papers once, on the first)
+export function remindDue(st: State, _a: Actor, page?: string[], first = true) {
+  // (a round in pages, server ops/round.ts: the companies are asked for their papers once, on the first; each page
+  // reminds its own files only, never another loaded beside them, such as one carrying the same document number)
   if (first) kybRound(st);
+  const ours = page && new Set(page);
+  const files = ours ? st.shipments.filter((s) => ours.has(s.id)) : st.shipments;
   const at = clock(), soon = PERIODS.reminderWindowDays * DAY, again = PERIODS.reminderGapHours * 3_600_000;
   // an accepted draft falling due (it runs past the declaration): the importer a week and a day ahead, until it has told
   // its bank to pay it; the collecting bank on the day, to record whether it was paid (URC 522 Art. 26(c)(iii))
   for (const set of st.bankSets ?? []) {
-    const s = st.shipments.find((x) => x.id === set.shipment);
+    const s = files.find((x) => x.id === set.shipment);
     const matures = maturityOf(set);
     if (!s || s.cancelled || s.bankSettled || s.payment !== "cad" || s.collection !== "da" || set.acts?.at(-1)?.kind !== "accepted" || !matures || !set.to) continue;
     if (set.remindedAt && at - Date.parse(set.remindedAt) < again) continue;
@@ -4825,7 +4828,7 @@ export function remindDue(st: State, _a: Actor, _page?: string[], first = true) 
   // a collection gone unpaid with no instruction from the seller: the seller a month and a week before the 60 days are
   // up, the bank on the day it may return the documents (URC 522 Art. 26(c)(iii))
   for (const set of st.bankSets ?? []) {
-    const s = st.shipments.find((x) => x.id === set.shipment);
+    const s = files.find((x) => x.id === set.shipment);
     const last = set.acts?.at(-1), free = returnFreeFrom(set);
     if (!s || s.cancelled || s.payment !== "cad" || !set.to || set.to !== s.bank || last?.kind !== "unpaid" || !free || unpaidInstruction(set) || ["return", "protest"].includes(s.collectionTerms?.onUnpaid ?? "")) continue;
     if (set.remindedAt && at - Date.parse(set.remindedAt) < again) continue;
@@ -4840,7 +4843,7 @@ export function remindDue(st: State, _a: Actor, _page?: string[], first = true) 
       set.remindedAt = now();
     }
   }
-  for (const s of st.shipments) {
+  for (const s of files) {
     if (isClosed(s)) continue;
     const owed = new Map<string, ChecklistItem[]>();
     for (const it of s.checklist) {

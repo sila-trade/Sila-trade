@@ -4,6 +4,7 @@ import { resetEnv } from "@core/env";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 import { loadScenario } from "../src/core/fixtures";
 import { remindInPages } from "../src/ops/round";
+import { REMINDED } from "../src/core/registry";
 import { freshDb } from "./db";
 import { dbState } from "./state";
 
@@ -17,6 +18,16 @@ beforeAll(async () => {
   installServerEnv();
   loadTariffFile(tariffPath());
   await loadScenario(pool, "demo");
+  // two open files on different pages with the same invoice number, the second with a document due: the reuse check
+  // loads it beside the first one's page (read only), and only its own page reminds it
+  const st = await dbState(pool);
+  const ids = (await pool.query<{ id: string }>(`select id from shipments where ${REMINDED} order by id`)).rows.map((r) => r.id);
+  const inv = (id: string) => st.shipments.find((s) => s.id === id)!.checklist.find((i) => i.type === "INV" && i.doc)?.doc;
+  const owes = (id: string) => st.shipments.find((s) => s.id === id)!.checklist.some((i) => (i.state === "to_submit" || i.state === "needs_correction") && !!i.dueAt && Date.parse(i.dueAt) - Date.now() < 2 * 86_400_000);
+  const due = ids.find((id) => inv(id) && owes(id))!;
+  const other = ids.find((id) => inv(id) && Math.floor(ids.indexOf(id) / 2) !== Math.floor(ids.indexOf(due) / 2))!;
+  expect([due, other].every(Boolean)).toBe(true);
+  await pool.query("update docs set number = $1, data = jsonb_set(data, '{number}', to_jsonb($1::text)) where id = $2", [st.docs[inv(due)!].number, inv(other)]);
 });
 afterAll(async () => { await close(); });
 
