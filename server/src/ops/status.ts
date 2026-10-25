@@ -86,10 +86,10 @@ export async function opsStatus(pool: Pool, config: Config, jobs: Jobs) {
       detail: `${d.checked} of ${d.parties} parties checked (people in public office, the LEI register, ownership, the e-mail domain, the papers); last run ${mins(ago(d.last))}`
         + (missing > 0 ? `; ${missing} waiting for their first check` : "") + (d.late ? `; ${d.late} overdue` : "") + ((d.failing ?? []).length ? `; couldn't read last time: ${d.failing!.join(", ")}` : "") });
   }
-  // verification: what waits for a reviewer
+  // verification: what waits for a reviewer (a company Sila removed waits for nobody: its reviewer's list leaves it out)
   {
     const v = (await pool.query<{ waiting: number; oldest: string | null }>(
-      "select count(*)::int as waiting, min(created_at) as oldest from verifications where state = 'pending_review'")).rows[0];
+      "select count(*)::int as waiting, min(created_at) as oldest from verifications where state = 'pending_review' and org not in (select id from orgs where data->'removed' is not null)")).rows[0];
     const old = ago(v.oldest) ?? 0;
     checks.push({ name: "verification", ok: old < 2 * 1440, detail: `${v.waiting} waiting for a reviewer${v.oldest ? `, the oldest ${mins(old)}` : ""}` });
   }
