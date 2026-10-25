@@ -109,7 +109,6 @@ export async function removeCompanies(pool: Pool, config: Config, o: { orgs: str
       kcIds = users.map((u) => u.kc_id).filter((x): x is string => !!x);
       const del = async (table: string, where: string, params: unknown[] = []) => { r.counts[table] = (await q.query(`delete from ${table} where ${where}`, params)).rowCount ?? 0; };
       await del("sessions", "user_id = any($1::uuid[])", [userIds]);
-      await del("passkeys", "user_id = any($1::uuid[])", [userIds]);
       await del("oidc_flows", "user_id = any($1::uuid[])", [userIds]);
       await del("auth_tokens", "user_id = any($1::uuid[]) or person = any($2) or data->>'org' in (select id from gone_orgs)", [userIds, ids.people ?? []]);
       await del("users", "id = any($1::uuid[])", [userIds]);

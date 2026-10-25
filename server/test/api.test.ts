@@ -9,9 +9,6 @@ import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 import { loadScenario } from "../src/core/fixtures";
 import { allKcUsers, deleteKcUser, kcCredentials, kcUser, signOutKcUser, totpCredential, updateKcUser } from "../src/auth/kc-admin";
 import { createStaff } from "../src/auth/staff";
-import { importAccounts } from "../src/auth/kc-import";
-import { hashPassword } from "../src/auth/passwords";
-import { seal } from "../src/auth/crypto";
 import { drainOutbox } from "../src/mail/outbox";
 import { browsers } from "./browser";
 import { freshDb, lastSignCode } from "./db";
@@ -189,27 +186,6 @@ describe("two-step sign-in", () => {
     } finally {
       await prod.close();
     }
-  });
-});
-
-describe("accounts from before Keycloak", () => {
-  it("move with their password and authenticator app, and sign in as before", async () => {
-    const secret = "KRSXG5CTMVRXEZLUKN2XAZLSKNSWG4TF";
-    const { rows } = await pool.query<{ id: string }>("insert into users (email, name, username, password_hash, totp_secret, totp_enabled_at, email_verified_at) values ('early@kap.com.kw', 'Early User', 'early', $1, $2, now(), now()) returning id",
-      [await hashPassword("an-early-password-2025"), seal(config.APP_SECRET, "totp", secret)]);
-    await pool.query("update people set user_id = $1 where id = 'p-kap'", [rows[0].id]);
-    expect(await importAccounts(pool, config, { dryRun: true })).toMatchObject({ accounts: 1, codes: 1 });
-    expect((await pool.query("select kc_id from users where id = $1", [rows[0].id])).rows[0].kc_id).toBeNull();
-    expect(await importAccounts(pool, config)).toMatchObject({ accounts: 1, codes: 1, noPassword: 0 });
-    // again: nobody left to move
-    expect((await importAccounts(pool, config)).accounts).toBe(0);
-    const b = new Browser();
-    expect((await b.login("early", "an-early-password-2025")).error).toBe("otp");
-    const c = new Browser();
-    c.otp = () => codeAt(secret, stepNow());
-    expect((await c.login("Early", "an-early-password-2025")).ok).toBe(true);
-    expect((await c.call("GET", "/api/state")).json().me.org).toBe("kap");
-    await pool.query("update people set user_id = (select id from users where lower(email) = 'talal@kap.com.kw') where id = 'p-kap'");
   });
 });
 

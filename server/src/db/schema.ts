@@ -160,17 +160,7 @@ export const users = pgTable("users", {
   /** an optional short sign-in name (Sila's own staff), used instead of the e-mail */
   username: text("username"),
   name: text("name").notNull(),
-  passwordHash: text("password_hash"),
   emailVerifiedAt: ts("email_verified_at"),
-  /** the TOTP secret, encrypted with a key from APP_SECRET */
-  totpSecret: text("totp_secret"),
-  totpEnabledAt: ts("totp_enabled_at"),
-  /** the last 30-second step a code was accepted for: a code works once */
-  totpLastStep: integer("totp_last_step"),
-  /** SHA-256 of each unused recovery code */
-  recoveryCodes: text("recovery_codes").array(),
-  failedLogins: integer("failed_logins").notNull().default(0),
-  lockedUntil: ts("locked_until"),
   lastLoginAt: ts("last_login_at"),
   disabledAt: ts("disabled_at"),
   lang: text("lang").notNull().default("en"),
@@ -244,20 +234,6 @@ export const oidcFlows = pgTable("oidc_flows", {
   createdAt: created(),
   expiresAt: ts("expires_at").notNull(),
 }, (t) => [index("oidc_flows_expires").on(t.expiresAt)]);
-
-/** A person's passkeys (WebAuthn): the public key the authenticator made, and its signature counter. */
-export const passkeys = pgTable("passkeys", {
-  /** the credential id, base64url */
-  id: text("id").primaryKey(),
-  userId: uuid("user_id").notNull(),
-  /** the COSE public key, base64url */
-  publicKey: text("public_key").notNull(),
-  counter: bigint("counter", { mode: "number" }).notNull().default(0),
-  transports: text("transports").array().notNull().default(sql`'{}'::text[]`),
-  name: text("name").notNull(),
-  createdAt: created(),
-  lastUsedAt: ts("last_used_at"),
-}, (t) => [index("passkeys_user").on(t.userId)]);
 
 /**
  * A signature on a consequential act: what the signer saw (title and fields, hashed), who, how (a passkey, the

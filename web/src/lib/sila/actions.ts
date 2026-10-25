@@ -4799,8 +4799,9 @@ export function viewPack(st: State, a: Actor, shipId: string) {
  * on an open file that is overdue or due within two days hears of it, once a day per document: a supplier, forwarder
  * or agent by e-mail with its request link (the link lists them), anyone else in their workspace. The file records it.
  */
-export function remindDue(st: State, _a: Actor) {
-  kybRound(st);
+export function remindDue(st: State, _a: Actor, _page?: string[], first = true) {
+  // (a round in pages, main.ts: the files are the page's; the companies are asked for their papers once, on the first)
+  if (first) kybRound(st);
   const at = clock(), soon = PERIODS.reminderWindowDays * DAY, again = PERIODS.reminderGapHours * 3_600_000;
   // an accepted draft falling due (it runs past the declaration): the importer a week and a day ahead, until it has told
   // its bank to pay it; the collecting bank on the day, to record whether it was paid (URC 522 Art. 26(c)(iii))
