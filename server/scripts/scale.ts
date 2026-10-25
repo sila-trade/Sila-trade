@@ -126,7 +126,13 @@ if (what === "prepare") {
     console.log(`state of one of ${ORG}'s people: ${st!.shipments.length} files, ${Object.keys(st!.docs).length} documents, ${st!.notices.length} notices, ${st!.messages.length} messages, ${st!.audit.length} history`);
     console.log(`  ${kb(json.length)} as JSON, ${kb(gzipSync(json).length)} compressed; built in ${median(times).toFixed(0)} ms (median of ${times.length}, slowest ${Math.max(...times).toFixed(0)} ms)`);
     const one = st!.shipments.find((s) => s.broker === ORG && !s.cancelled)!;
-    const caller: Caller = { kind: "seat", userId: "", sessionId: "", ws: "broker", actor: { org: ORG, person } };
+    // the person's account, as signing in would have made it
+    let user = (await pool.query<{ user_id: string | null }>("select user_id from people where id = $1", [person])).rows[0].user_id;
+    if (!user) {
+      user = (await pool.query<{ id: string }>("insert into users (email, name, email_verified_at) values ($1, $2, now()) returning id", [`${person.toLowerCase()}@mirqab.load.test`, person])).rows[0].id;
+      await pool.query("update people set user_id = $1 where id = $2", [user, person]);
+    }
+    const caller: Caller = { kind: "seat", userId: user, sessionId: "", ws: "broker", actor: { org: ORG, person } };
     const runs = async (label: string, args: unknown[]) => {
       const xs: number[] = [];
       for (let i = 0; i < 5; i++) { const t = performance.now(); await execute(pool, caller, "sendMessage", args, `scale:${label}:${Date.now()}:${i}`, PUBLIC); xs.push(performance.now() - t); }
