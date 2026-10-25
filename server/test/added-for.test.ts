@@ -1,6 +1,7 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
 import { resetEnv, setEnv } from "@core/env";
+import { correctable, submitWhy } from "@core/plan";
 import { addsFor } from "@core/procedure";
 import { seed } from "@core/seed";
 import type { Doc, State } from "@core/types";
@@ -14,6 +15,7 @@ import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
 const AT = "2026-10-01T09:00:00.000Z";
 const imp = { org: "gulf", person: "p-fatima" };
+const supplier = { org: "ningbo", person: "p-chen" };
 const OPEN = { mode: "sea" as const, country: "CN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CFR Shuwaikh", codes: ["940330100000"], payment: "open" as const };
 let st: State;
 // the broker takes on the shipment its client asked it to clear
@@ -54,6 +56,66 @@ describe("a document added for a party that won't use its link", () => {
     // the importer's own item is just its own
     const own = s.checklist.find((i) => i.owner === "gulf");
     if (own) expect(addsFor(st, s, imp, own)).toBe(false);
+  });
+
+  it("an eBL is issued in Sila only: on an eBL file the bill of lading isn't offered to add for the supplier", () => {
+    const id = take(COMMANDS.createShipment(st, imp, { ...OPEN, billKind: "ebl", share: false, broker: "mirqab" }) as string);
+    const s = file(id), bl = s.checklist.find((i) => i.type === "BL")!;
+    expect(bl.owner).toBe("ningbo");
+    for (const a of [imp, brokerOf(id)]) {
+      expect(addsFor(st, s, a, bl)).toBe(false);
+      expect(() => COMMANDS.submitDocument(st, a, id, bl.key, { name: "bl.pdf", size: 1000 }, "member", undefined, { number: "X" })).toThrow();
+    }
+    // the supplier is told why on its link: the line it names issues it
+    expect(submitWhy(st, s, supplier, bl)?.en).toMatch(/eBL is issued in Sila/);
+  });
+});
+
+describe("a document its sender corrects of its own accord", () => {
+  const send = (id: string, a: typeof imp, type: string, number: string) => {
+    const it = file(id).checklist.find((i) => i.type === type)!;
+    COMMANDS.submitDocument(st, a, id, it.key, { name: `${number}.pdf`, size: 1000 }, a.org === "gulf" ? "member" : "link", undefined, { number });
+    return file(id).checklist.find((i) => i.key === it.key)!;
+  };
+
+  it("sends a corrected version while the document can still change: the earlier one stays on the record", () => {
+    const id = take(COMMANDS.createShipment(st, imp, { ...OPEN, share: false, broker: "mirqab" }) as string);
+    send(id, supplier, "PROFORMA", "NB-PI-1");
+    const first = send(id, supplier, "PL", "NB-PL-1");
+    expect(correctable(st, file(id), supplier, first)).toBe(true);
+    const was = first.doc!;
+    const now = send(id, supplier, "PL", "NB-PL-2");
+    expect(st.docs[now.doc!]).toMatchObject({ number: "NB-PL-2", version: 2, supersedes: was });
+    expect(st.docs[was].number).toBe("NB-PL-1");
+    // another party's document isn't its to correct
+    expect(correctable(st, file(id), imp, now)).toBe(false);
+  });
+
+  it("the importer corrects what it added for the supplier, never what the supplier sent itself", () => {
+    const id = take(COMMANDS.createShipment(st, imp, { ...OPEN, share: false, broker: "mirqab" }) as string);
+    const added = send(id, imp, "PL", "NB-PL-1");
+    expect(correctable(st, file(id), imp, added)).toBe(true);
+    send(id, supplier, "PL", "NB-PL-2");
+    const theirs = file(id).checklist.find((i) => i.key === added.key)!;
+    expect(correctable(st, file(id), imp, theirs)).toBe(false);
+    expect(correctable(st, file(id), supplier, theirs)).toBe(true);
+  });
+
+  it("not once it has left the file: in a bank's set, on an approved declaration, or a bill whose originals are out", () => {
+    const id = take(COMMANDS.createShipment(st, imp, { ...OPEN, share: false, broker: "mirqab" }) as string);
+    const pl = send(id, supplier, "PL", "NB-PL-1");
+    const s = file(id);
+    s.declaration = { ...s.declaration, state: "approved" };
+    expect(correctable(st, s, supplier, pl)).toBe(false);
+    s.declaration = { ...s.declaration, state: "not_ready" };
+    st.bankSets = [{ id: "set-1", shipment: id, org: "ningbo", by: "p-chen", at: AT, docs: [pl.doc!], terms: [] }];
+    expect(correctable(st, s, supplier, pl)).toBe(false);
+    st.bankSets = [];
+    expect(correctable(st, s, supplier, pl)).toBe(true);
+    s.originalsSent = { by: "p-chen", at: AT };
+    expect(correctable(st, s, supplier, pl)).toBe(true);
+    const bl = { ...pl, type: "BL" as const };
+    expect(correctable(st, s, supplier, bl)).toBe(false);
   });
 });
 

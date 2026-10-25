@@ -15,7 +15,7 @@ import { chooseSeat, currentMe, signInUrl } from "@/lib/live/session";
 import { ArrowLeft, BadgeCheck, ChevronDown, CircleCheck, FilePen, FileUp, Lock, Mail, Plus, Wrench } from "lucide-react";
 import { LangToggle } from "@/components/lang-toggle";
 import { Logo } from "@/components/logo";
-import { amendmentNote, FromTo, ItemBadge, laterText, rel, useNow, useTx } from "@/components/sila/bits";
+import { amendmentNote, correctable, FromTo, ItemBadge, laterText, rel, useNow, useTx } from "@/components/sila/bits";
 import { submitBlockers } from "@/lib/sila/procedure";
 import { canAcceptOrder, canDate, canDeclineOrder, canNameForwarder, canReplace, declinableAs, mustRegister } from "@/lib/sila/policy";
 import { Thread } from "@/components/sila/messages";
@@ -314,7 +314,9 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
                   // the credit's bank amends the credit it issued: a new version, accepted or rejected by the beneficiary
                   : it.type === "LC" && bank && it.owner === org.id ? <span className="flex flex-wrap items-center justify-end gap-2"><DeclineAmendment s={s} me={me} itemKey={it.key} /><button onClick={() => setKey(it.key)} className={cx(it.amendAsked ? btn.primary : btn.secondary, "px-3 py-1.5")}><FileUp className="size-4" />{tx("Send an amendment", "أرسلوا تعديلاً")}</button></span>
                   // refused, or returned, by the bank under the credit, or held by Sila's check before it: a corrected version
-                  : s.payment === "lc" && it.doc && !submitBlockers(st, s, { org: org.id, person: person.id }, it).some((x) => !x.flag) ? <button onClick={() => setKey(it.key)} className={cx(btn.secondary, "px-3 py-1.5")}><FileUp className="size-4" />{tx("Send a corrected version", "أرسلوا نسخة مصحّحة")}</button>
+                  // its own document, corrected of its own accord while it can change (or refused, or returned, by the
+                  // bank under the credit, or held by Sila's check before it): a corrected version, the earlier one kept
+                  : correctable(st, s, { org: org.id, person: person.id }, it) ? <span className="flex items-center gap-2"><CircleCheck className="size-5 text-ok" /><button onClick={() => setKey(it.key)} className={cx(btn.ghost, "px-2.5 py-1 text-[12.5px]")}><FileUp className="size-4" />{tx("Send a corrected version", "أرسلوا نسخة مصحّحة")}</button></span>
                   : !correcting(it) && <CircleCheck className="size-5 text-ok" />}
               </li>
             );

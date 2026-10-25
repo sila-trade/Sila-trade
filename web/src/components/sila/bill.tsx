@@ -2,8 +2,9 @@
 import { Minus, Plus } from "lucide-react";
 import { fmtDate, fmtNum, kwDay } from "@/lib/format";
 import { billHint, COUNTRY, POSTS } from "@/lib/sila/catalog";
-import { blDraft, creditBank } from "@/lib/sila/engine";
-import type { BlForm, BlKind, Originals, Shipment, State } from "@/lib/sila/types";
+import { blDraft, creditBank, originalsHow } from "@/lib/sila/engine";
+import type { BlForm, BlKind, Shipment, State } from "@/lib/sila/types";
+import type { Bi } from "@/lib/i18n";
 import { useT } from "../i18n-provider";
 import { btn, cx, field, label } from "../ui";
 import { useTx } from "./bits";
@@ -211,18 +212,13 @@ export function BlFields({ f, set, s, st, readOnly }: { f: BlForm; set: (p: Part
   );
 }
 
-/** How a paper bill's originals travel: by courier, through the banks, or surrendered at origin (a telex release). */
-export function OriginalsHow({ id, value, onChange }: { id: string; value: Originals["how"]; onChange: (v: Originals["how"]) => void }) {
-  const tx = useTx();
-  return (
-    <div><label htmlFor={id} className={label}>{tx("The original bills", "أصول البوليصة")}</label>
-      <select id={id} value={value} onChange={(e) => onChange(e.target.value as Originals["how"])} className={field}>
-        <option value="courier">{tx("Sent by courier", "تُرسل بالبريد السريع")}</option>
-        <option value="bank">{tx("Sent through the banks", "تُرسل عبر البنوك")}</option>
-        <option value="telex">{tx("Surrendered at origin (telex release)", "سُلّمت في بلد الشحن (إفراج برقي)")}</option>
-      </select></div>
-  );
-}
+/** How a paper bill's originals travel, as the file has it (actions.ts originalsHow): through the banks under a credit
+ * or a collection, else by courier or, as the importer agreed with the supplier, surrendered at origin. */
+export const originalsRoute = (s: Shipment): Bi => ({
+  bank: { en: "Sent through the banks, under the file's payment terms", ar: "تُرسل عبر البنوك، وفق شروط الدفع في الملف" },
+  courier: { en: "Sent by courier, as agreed on the file", ar: "تُرسل بالبريد السريع، كما اتُّفق في الملف" },
+  telex: { en: "Surrendered at origin (telex release), as agreed on the file", ar: "تُسلَّم في بلد الشحن (إفراج برقي)، كما اتُّفق في الملف" },
+})[originalsHow(s)];
 
 /** The originals issued on paper: one to nine, the full set. */
 export function OriginalsCount({ id, value, onChange, disabled }: { id: string; value?: number; onChange: (v?: number) => void; disabled?: boolean }) {

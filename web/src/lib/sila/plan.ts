@@ -5,7 +5,7 @@ import { AGENT_NAME, CARRIAGE_TYPES, DOC, docOn, hasAgent, POSTS, readField, sel
 import { sheetAs, whoTo } from "./guide";
 import { DAY, deliveredAgainst, hasArrived, heldByBank, isActionable, isClosed, isDeclared, isDueSoon, isLater, isOpen, isOverdue, justAsked, orderOf, preparable, remindedToday as askedToday, ruleNote, waitsFor } from "./engine";
 import { permitsFirst, stepRank } from "./process";
-import { approveBlockers, billAtBank, correctionsOpen, eblHeld, flags, refusals, submitBlockers } from "./procedure";
+import { addsFor, approveBlockers, billAtBank, correctionsOpen, eblHeld, flags, refusals, submitBlockers } from "./procedure";
 import type { Blocker } from "./refuse";
 import type { Actor } from "./policy";
 import { bankSpace, CUSTOMS, docsOn, hadEarlier, releasePlan, usersOf } from "./view";
@@ -39,9 +39,14 @@ export function bankSetHref(me: Pick<Me, "ws" | "via">, s: Shipment, set?: strin
   return t ? `/request/bank-set/?t=${t}${q}` : `/${me.ws === "broker" ? "broker" : "trade"}/bank-set/?id=${s.id}${q}`;
 }
 
-/** Why `actor` can't send this checklist item (procedure.ts refusals: the file was cancelled). Nothing when it can. */
+/** Why `actor` can't send this checklist item, its own or one it adds for a party that won't use its link (procedure.ts
+ * refusals: the file was cancelled, an eBL issued in Sila only). Nothing when it can. */
 export const submitWhy = (st: State, s: Shipment, actor: Actor, it: ChecklistItem): Bi | undefined =>
-  it.owner === actor.org ? refusals(submitBlockers(st, s, actor, it)).find((x) => x.code !== "already_in")?.reason : undefined;
+  it.owner === actor.org || addsFor(st, s, actor, it) ? refusals(submitBlockers(st, s, actor, it)).find((x) => x.code !== "already_in")?.reason : undefined;
+
+/** A document in that `actor` may still send a corrected version of, of its own accord (procedure.ts: correctsOwn). */
+export const correctable = (st: State, s: Shipment, actor: Actor, it: ChecklistItem) =>
+  !isOpen(it) && !!it.doc && !refusals(submitBlockers(st, s, actor, it)).length;
 
 /**
  * What is still open before this item (procedure.ts flags): what it is made from isn't in, the declaration isn't filed

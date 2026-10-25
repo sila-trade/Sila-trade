@@ -36,6 +36,8 @@ function flows(k) {
     if (opts.collect === "da") await p.getByRole("button", { name: /^Against acceptance/ }).click();
     // by sea, the bill of lading the buyer and seller agreed on
     if (opts.bill) await p.getByRole("button", { name: opts.bill }).click();
+    // a paper bill no bank holds title through: surrendered at origin (a telex release), as agreed with the supplier
+    if (opts.telex) await p.getByRole("button", { name: /^Telex release/ }).click();
     await p.getByRole("button", { name: /^Continue/ }).click(); await p.waitForTimeout(400);
     // the transport: where it arrives (by sea, one of two ports) and the forwarder; where it leaves and when come with
     // the booking, set on the file once it is open

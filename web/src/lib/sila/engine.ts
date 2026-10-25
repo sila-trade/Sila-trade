@@ -3,7 +3,7 @@ import { HOME } from "./home";
 import { clock, demoHash, digest, fabricating, newId } from "./env";
 import { CARRIAGE_TYPES, COUNTRY, DOC, docOn, entryKind, GCC, GOODS, incotermOf, MEAT_HS, onList, originGroup, PAPER_TYPES, RULES, sellerCarries, termsOf, TRANSPORT_ITEMS } from "./catalog";
 import { agencyName, agencyRef, barredBy, dutyLine, goodsName, hasRate, type KwLine, lineName, lineOf, tariffLines, tariffReady, toKwd } from "./tariff";
-import type { BlForm, BlKind, Check, ChecklistItem, Collection, Doc, DocType, Goods, ItemState, LedgerEvent, Line, Measure, Milestone, Payment, Request, Rule, Shipment, Stage, State } from "./types";
+import type { BlForm, BlKind, Check, ChecklistItem, Collection, Doc, DocType, Goods, ItemState, LedgerEvent, Line, Measure, Milestone, Originals, Payment, Request, Rule, Shipment, Stage, State } from "./types";
 import { lowerFirst, arDocs, noStop, owns, upperFirst } from "../i18n";
 import { dayStart, fmtDate, kwDay, kwDays } from "../format";
 import { type Cite, cite, citeText, goodsOfNumber, isFoodBy, numbersOf } from "./law";
@@ -520,6 +520,14 @@ export function creditDoc(st: Pick<State, "docs">, s: Shipment): Doc | undefined
  * What the shipping agent gives the delivery order against, by the bill the file carries: an eBL surrendered to it, a
  * sea waybill's named consignee (no original), the origin office's telex release, or an original paper bill handed in.
  */
+/**
+ * How a paper bill's originals travel, as the importer opened the file: through the banks under a credit or a
+ * collection; else by courier, or surrendered at origin (a telex release) where it agreed so with the supplier. The
+ * bill's sender states how many were issued, never how they travel.
+ */
+export const originalsHow = (s: Pick<Shipment, "payment" | "originals">): Originals["how"] =>
+  s.payment === "lc" || s.payment === "cad" ? "bank" : s.originals?.how === "telex" ? "telex" : "courier";
+
 export function deliveredAgainst(s: Shipment, st: Pick<State, "docs">): Bi {
   // an air waybill is no document of title: the airline delivers to the consignee it names, or on the release of the
   // bank it names (Montreal Convention, Art. 13); a road consignment note likewise

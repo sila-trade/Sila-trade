@@ -70,7 +70,7 @@ export function laterText(it: ChecklistItem, s: Shipment, st: Pick<State, "orgs"
  */
 export const notYet = (st: Pick<State, "orgs" | "docs">, s: Shipment, it: ChecklistItem, now: number) => isLater(it, s, now) || (isOpen(it) && heldBack(st, s, it));
 
-export { submitOpen, submitWhy } from "@/lib/sila/plan";
+export { correctable, submitOpen, submitWhy } from "@/lib/sila/plan";
 
 export const MODE_ICON: Record<Mode, LucideIcon> = { sea: Ship, air: Plane, land: Truck };
 

@@ -105,9 +105,7 @@ function matrix(k) {
     add(/certificate of origin|Certificate of origin/, { pdf: () => C.origin(g, { number: f.certs?.coo ?? `${f.key.toUpperCase()}-COO-${R.n}`, date: D.cert, chamber: `${sup.country} Chamber of Commerce`, issuedIn: sup.country, form: cooForm }),
       fill: () => all(fields({ number: f.certs?.coo ?? `${f.key.toUpperCase()}-COO-${R.n}`, issuingBody: `${sup.country} Chamber of Commerce`, date: D.cert, form: cooForm, issuedIn: sup.country }),
         async (p) => { if (cooForm === "gcc") await p.getByText("as the producer", { exact: false }).click().catch(() => {}); }, lineFields(g.lines, "origin")) });
-    // a paper bill surrendered at origin (a telex release) says so as it is sent
-    const surrendered = (t) => ({ ...t, fill: (v) => all(t.fill(v), async (p) => { if (f.originals && await p.locator("#sub-orig").count()) await p.selectOption("#sub-orig", f.originals); }) });
-    add(/^Bill of lading|^Sea waybill/, surrendered(transport("Bill of lading", f.bl ?? `${f.key.toUpperCase()}-BL-${R.n}`)));
+    add(/^Bill of lading|^Sea waybill/, transport("Bill of lading", f.bl ?? `${f.key.toUpperCase()}-BL-${R.n}`));
     add(/^Air waybill/, transport("Air waybill", f.awb ?? `${f.key.toUpperCase()}-AWB-${R.n}`));
     add(/consignment note|CMR/, { pdf: (v) => transport("CMR international consignment note", f.cmr, { consignee: d.cmrConsignee && v === 1 ? d.cmrConsignee : imp.name }).pdf(),
       fill: (v) => all(fields({ number: f.cmr, date: D.etd, plate: f.truck, packages: totalPk, grossKg: totalKg }), consignee(d.cmrConsignee && v === 1 ? "__other" : imp.name)) });
@@ -535,7 +533,7 @@ function matrix(k) {
 
     // the file, opened as the importer (or, for its client, the broker) opens one
     const opener = f.importer === C.FANAR ? R.parties.broker.page : R.parties.importer.page;
-    const o = await F.openFile(opener, f, { payment: f.payment, collect: f.collection?.da ? "da" : undefined, bill: f.bill, mode: f.mode, etd: day(f.etdDays ?? 0), eta: day((f.etdDays ?? 0) + (f.mode.test("Air") ? 3 : f.mode.test("Sea") ? 18 : 4)), incoterm: f.incoterm.split(" ")[0], tag: f.key, post: f.post, forClient: f.importer === C.FANAR ? ctx.orgs?.fanar : undefined });
+    const o = await F.openFile(opener, f, { payment: f.payment, collect: f.collection?.da ? "da" : undefined, bill: f.bill, telex: f.originals === "telex", mode: f.mode, etd: day(f.etdDays ?? 0), eta: day((f.etdDays ?? 0) + (f.mode.test("Air") ? 3 : f.mode.test("Sea") ? 18 : 4)), incoterm: f.incoterm.split(" ")[0], tag: f.key, post: f.post, forClient: f.importer === C.FANAR ? ctx.orgs?.fanar : undefined });
     R.id = o.id; ctx.matrix = { ...(ctx.matrix ?? {}), [f.key]: o.id }; k.save();
     ok(!!R.id, `${f.key}: ${f.goods} from ${f.supplier.country}, ${f.incoterm}, ${String(f.payment).replace(/[/^$\\]|i$/g, "")}: file ${R.id} opened`);
     J.push(`# ${R.id}: ${f.goods}`, "", `${f.supplier.name} (${f.supplier.country}) to ${imp.name}, ${f.incoterm}, ${R.payText}; ${f.lines.map((l) => `${l.hs} ${l.desc}`).join("; ")}.`, "");

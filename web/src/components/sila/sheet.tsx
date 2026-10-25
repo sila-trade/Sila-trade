@@ -14,7 +14,7 @@ import type { Me } from "@/lib/sila/me";
 import type { Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { btn, cx, Modal } from "../ui";
-import { ItemBadge, laterText, notYet, OrgLine, submitOpen, submitWhy, useNow, useTx } from "./bits";
+import { correctable, ItemBadge, laterText, notYet, OrgLine, submitOpen, submitWhy, useNow, useTx } from "./bits";
 import { APPROVED_BODIES } from "@/lib/sila/agency";
 import { AppointButton, appointStage } from "./appoint";
 import { owns } from "@/lib/i18n";
@@ -184,6 +184,8 @@ export function RequirementSheet({ s, me, itemKey, onClose, onSubmit, onRemind, 
             {canPassOn(s, me.actor, it) && <button onClick={() => { passOn(me.actor, s.id, [it.key]); onClose(); }} className={btn.primary}><Send className="size-4 rtl:-scale-x-100" />{tx(`Ask ${L(me.st.orgs[it.from!]?.short ?? { en: "the supplier", ar: "" })} for it`, `اطلبوه من ${L(me.st.orgs[it.from!]?.short ?? { en: "", ar: "المورد" })}`)}</button>}
             {askable && !asking && <button onClick={() => setAsking(true)} className={btn.primary}><Send className="size-4 rtl:-scale-x-100" />{tx(`Ask ${agentName.en} for it`, `اطلبوه من ${agentName.ar}`)}</button>}
             {!appoint && mine && open && !why && <button onClick={() => { onClose(); onSubmit(it.key); }} className={later || canPassOn(s, me.actor, it) || askable ? btn.secondary : btn.primary}>{it.state === "needs_correction" ? <><Wrench className="size-4" />{tx("Send a correction", "أرسلوا التصحيح")}</> : <><FileUp className="size-4" />{tx("Submit", "قدّموا")}</>}</button>}
+            {/* its sender corrects a document already in, of its own accord: a new version, the earlier one kept */}
+            {!appoint && !open && correctable(me.st, s, me.actor, it) && <button onClick={() => { onClose(); onSubmit(it.key); }} className={btn.secondary}><FileUp className="size-4" />{tx("Send a corrected version", "أرسلوا نسخة مصحّحة")}</button>}
             {canChase && isDueSoon(it, now) && <button onClick={() => { onRemind(it.owner, [it.key]); onClose(); }} className={btn.primary}><BellRing className="size-4" />{tx(`Remind ${ownerName}`, `ذكّروا ${ownerName}`)}</button>}
             {canChase && owner?.member && <button onClick={() => { onClose(); onMessage(it.owner); }} className={btn.secondary}><MessagesSquare className="size-4" />{tx("Message", "راسلوا")}</button>}
             {doc && <button onClick={() => { onClose(); onView(doc.id); }} className={btn.secondary}><Eye className="size-4" />{tx("Open", "افتحوا")}</button>}

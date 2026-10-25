@@ -2,7 +2,7 @@ import { dateFormat, fmtDate, kwDay, kwDays } from "../format";
 import { CONTACT, HOME, isHome } from "./home";
 import { type Bi, lowerFirst, arDaysOf, arDocs, arDocsOf, arFiles, arFor, arN, enDays, noStop, owns, upperFirst } from "../i18n";
 import { againName, AGENT_NAME, agentRole, BILL_KINDS, CARRIAGE_TYPES, WAYBILLS, COUNTRY, DOC, billOn, docOn, FROM_ABROAD, hasAgent, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, readField, RULES, sellerCarries, TRANSPORT_ITEMS } from "./catalog";
-import { barredOrigin, addDays, canonRule, paperOf, addEvent, ruleNote, orderOf, kybNeed, containerList, creditDoc, isClosed, isDeclared, blComplete, blDraft, buildChecklist, exemptible, goodToAdd, itemFor, DAY, docOf, dueAt, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, fileParties, readDocument, recheck, repay, rerule, reterms, retariff, rulesAt, stage, standInLines, uid, creditBank, orderBill, postNotice } from "./engine";
+import { originalsHow, barredOrigin, addDays, canonRule, paperOf, addEvent, ruleNote, orderOf, kybNeed, containerList, creditDoc, isClosed, isDeclared, blComplete, blDraft, buildChecklist, exemptible, goodToAdd, itemFor, DAY, docOf, dueAt, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, fileParties, readDocument, recheck, repay, rerule, reterms, retariff, rulesAt, stage, standInLines, uid, creditBank, orderBill, postNotice } from "./engine";
 import { barredBy, codeName, goodsName, type KwLine, linesUnder, tariffLines, tariffReady } from "./tariff";
 import { filesUnder } from "./regulation/impact";
 import { placeCheck, placeOf } from "./places";
@@ -483,6 +483,9 @@ export type NewShipment = {
   share: boolean; transportRef?: string; payment?: Payment; collection?: "dp" | "da";
   /** by sea, the transport document the buyer and seller agreed on: an eBL, a paper bill of lading, or a sea waybill */
   billKind?: BlKind;
+  /** a paper bill no bank holds title through (open account, paid in advance): its originals surrendered at origin (a
+   * telex release), as the buyer and seller agreed, instead of sent by courier */
+  telex?: boolean;
   /** A broker opening a file for a client who appointed it. */
   importer?: string;
   /** a brokerage the importer invited, not on Sila yet: the file goes to it once the importer signs its appointment */
@@ -606,6 +609,9 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
   need(!d.forwarder || !sellerCarries(d.incoterm), "seller_books", "Under these terms the seller books the carriage and names its forwarder", "بموجب هذه الشروط يحجز البائع النقل ويسمّي وكيل الشحن");
   need(!d.termsCode || placeCheck(d.termsCode) !== null, "place_from_list", "Pick the delivery terms' place in UN/LOCODE's list of places", "اختاروا مكان شرط التسليم من قائمة الأماكن الدولية (UN/LOCODE)");
   need(!d.billKind || d.mode === "sea", "not_by_sea", "Only a shipment by sea has a bill of lading", "لا بوليصة شحن إلا للشحن البحري");
+  // a telex release surrenders the originals at origin: for a paper bill no bank holds title through
+  need(!d.telex || (d.mode === "sea" && (d.billKind ?? "paper") === "paper" && d.payment !== "lc" && d.payment !== "cad"), "telex_banks",
+    "A telex release is for a paper bill of lading no bank holds title through: not under a letter of credit or a collection", "الإفراج البرقي لبوليصة ورقية لا يحوز بنك سند ملكيتها: لا بموجب اعتماد مستندي أو تحصيل");
   // the post is one the goods can arrive at: a port by sea, the airport by air, and by land the border facing the
   // neighbour the truck comes from (Saudi Arabia at Nuwaiseeb and Salmi, Iraq at Abdali)
   const post = POSTS[d.post], from = d.from ?? d.country;
@@ -627,6 +633,7 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
     checklist: [], docs: [], checks: [], declaration: { state: "not_ready" }, customs: { shared: false, questions: [], notes: [], views: [] },
     events: [], createdAt: now(), createdBy: a.org,
     ...(d.autoRelease && importer === a.org ? { autoRelease: { by: a.person, at: now() } } : {}),
+    ...(d.telex ? { originals: { how: "telex" as const } } : {}),
     // only documents that are optional and apply to these goods stay asked for
     ...(d.asked?.length ? { asked: [...new Set(d.asked)].filter((r) => st.rules.some((x) => x.id === r && x.optional)) } : {}),
   };
@@ -749,7 +756,8 @@ export type Confirmed = {
   dates?: { etd: string; eta?: string }; agent?: string | NewParty;
   /** by sea: the container numbers on the bill of lading (none for a shared container) */
   containers?: string;
-  originals?: { how: "courier" | "bank" | "telex"; issued?: number; ref?: string };
+  /** a paper bill: how many originals the carrier issued (how they travel is the file's: engine.ts originalsHow) */
+  originals?: { issued?: number };
 };
 
 /**
@@ -978,13 +986,10 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   if (CARRIAGE_TYPES.includes(type)) { holdFor(st, s, doc.consignee); askFreight(st, s); }
   // a credit the bank uploaded itself: that bank is the file's
   if (type === "LC" && st.orgs[a.org]?.kind === "bank" && s.payment === "lc") s.bank ??= a.org;
-  // a paper bill of lading: its originals travel through the banks when they are paid through them, else by courier
-  // (as for one issued in Sila); a sender may still say otherwise. A sea waybill, as the parties agreed, has none
-  if (type === "BL" && s.billKind !== "swb") s.originals = confirmed?.originals ? { ...confirmed.originals } : { how: s.payment === "cad" || s.payment === "lc" ? "bank" : "courier" };
-  // released by telex at origin while a bank needs the originals: kept on the file for the sale's parties and banks
-  if (type === "BL" && (s.payment === "lc" || s.payment === "cad") && s.originals?.how === "telex") {
-    goneAhead(st, s, a, "telex", [flag("telex_release", "Released by telex at origin: the bank holds no title once the originals are surrendered there", "أُفرج عنها برقياً في بلد الشحن: لا يحوز البنك سند الملكية بعد تسليم الأصول هناك")], "banks");
-  }
+  // a paper bill of lading: its originals travel through the banks when they are paid through them, else by courier or,
+  // as the importer agreed with the supplier at opening, surrendered at origin; its sender states how many were issued.
+  // A sea waybill, as the parties agreed, has none
+  if (type === "BL" && s.billKind !== "swb") s.originals = { how: originalsHow(s), ...(issued ? { issued } : {}) };
   // a waybill carries no title: one naming the importer as consignee lets the goods go to it whatever the banks hold
   // (URC 522, Art. 10(a)): kept on the file for the sale's parties and banks, like a telex release
   if (WAYBILLS.includes(type) && (s.payment === "lc" || s.payment === "cad") && !!doc.consignee && doc.consignee === s.importer)
@@ -2392,6 +2397,8 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
     if (s.bl && !s.bl.doc && c.billKind !== "ebl") { delete s.bl; addEvent(s, now(), b("The draft eBL is dropped: the bill is now uploaded as issued", "أُلغيت مسودة البوليصة الإلكترونية: تُرفع البوليصة الآن كما صدرت"), nameOf(st, a)); }
     changed.push(b("transport document", "مستند النقل"));
   }
+  // a telex release agreed at opening lapses with a bank holding title through the bill, or with another kind of bill
+  if (s.originals?.how === "telex" && !bill?.doc && (s.payment === "lc" || s.payment === "cad" || (s.billKind ?? "paper") !== "paper")) delete s.originals;
   if (c.terms) {
     const rule = incotermOf(c.terms.rule).rule;
     need(!!rule, "incoterm_rule", "Name one of the Incoterms 2020 rules, then its place", "اذكر أحد شروط إنكوترمز 2020 ثم مكانه");

@@ -83,6 +83,8 @@ type Form = {
   bill?: BlKind | "";
   /** a collection's terms: documents against payment (the usual), or against acceptance of a draft */
   collection?: "dp" | "da";
+  /** a paper bill no bank holds title through: its originals surrendered at origin (a telex release), not couriered */
+  telex?: boolean;
   codes: string[]; value: string; currency: string; mode: Mode | ""; post: string; incoterm: string;
   /** the optional documents (their rules' ids) to ask the supplier for too */
   asked?: string[];
@@ -203,6 +205,8 @@ function Wizard() {
   const post = POSTS[f.post]?.mode === mode ? f.post : posts.length === 1 ? posts[0][0] : "";
   const terms = mode ? termsFor(mode) : [];
   const incoterm = terms.some((t) => t.k === f.incoterm) ? f.incoterm : "";
+  // a telex release, for a paper bill no bank holds title through
+  const telex = mode === "sea" && f.bill === "paper" && !!f.payment && f.payment !== "lc" && f.payment !== "cad" && !!f.telex;
   // the forwarder is named by whoever books the main transport: the importer under E and F terms; under C and D terms the
   // supplier books it and sends the transport document itself (or names its line from its own link)
   const fwdPick = youBook(incoterm) ? f.forwarder : "";
@@ -215,7 +219,7 @@ function Wizard() {
 
   const draft: Shipment = {
     id: "draft", goods, category, mode: mode ?? "sea", payment: f.payment || undefined, ...(f.payment === "cad" ? { collection: f.collection ?? "dp" } : {}),
-    ...(mode === "sea" && f.bill ? { billKind: f.bill } : {}), origin: { country }, post,
+    ...(mode === "sea" && f.bill ? { billKind: f.bill } : {}), ...(telex ? { originals: { how: "telex" as const } } : {}), origin: { country }, post,
     // a new supplier and a new forwarder each stand in under their own id, so the preview names each one's documents right
     importer: importer || "x", exporter: f.exporter === "__new" ? "__new_supplier" : f.exporter || "x",
     forwarder: fwdPick === "__new" ? "__new_forwarder" : fwdPick || undefined, broker: broker || undefined,
@@ -288,6 +292,7 @@ function Wizard() {
       share: (!!to || !!waiting) && f.share && (pick === "invite" || !!mandate?.shareWithCustoms), payment: (f.payment || undefined) as Payment | undefined,
       ...(f.payment === "cad" ? { collection: f.collection ?? "dp" } : {}),
       ...(mode === "sea" && f.bill ? { billKind: f.bill } : {}),
+      ...(telex ? { telex: true } : {}),
       importer: forBroker ? importer : undefined,
       ...(!forBroker && f.auto ? { autoRelease: true } : {}),
       ...(optional.some((r) => asking(r.id)) ? { asked: optional.filter((r) => asking(r.id)).map((r) => r.id) } : {}),
@@ -361,6 +366,7 @@ function Wizard() {
       : forBroker ? tx("The eBL passes to the client in Sila, with nothing to courier.", "تنتقل البوليصة الإلكترونية إلى العميل في صلة دون بريد.") : tx("The eBL passes to you in Sila, with nothing to courier.", "تنتقل البوليصة الإلكترونية إليكم في صلة دون بريد.")
     : f.bill === "paper"
       ? banks ? tx("The paper originals travel through the banks.", "تمر الأصول الورقية عبر البنوك.")
+        : telex ? forBroker ? tx("The supplier surrenders the originals at origin (telex release): the shipping agent releases the goods to the client without one.", "يسلّم المورد الأصول في بلد الشحن (إفراج برقي): يسلّم الوكيل الملاحي البضاعة إلى العميل دون أصل.") : tx("The supplier surrenders the originals at origin (telex release): the shipping agent releases the goods to you without one.", "يسلّم المورد الأصول في بلد الشحن (إفراج برقي): يسلّم الوكيل الملاحي البضاعة إليكم دون أصل.")
         : forBroker ? tx("The paper originals come to the client by courier.", "تصل الأصول الورقية إلى العميل بالبريد السريع.") : tx("The paper originals come to you by courier.", "تصلكم الأصول الورقية بالبريد السريع.")
       : forBroker ? tx("No originals: the goods are released to the client as named consignee.", "لا أصول: تُسلَّم البضاعة إلى العميل بصفته المرسل إليه المسمّى.") : tx("No originals: the goods are released to you as named consignee.", "لا أصول: تُسلَّم إليكم البضاعة بصفتكم المرسل إليه المسمّى."));
 
@@ -528,6 +534,15 @@ function Wizard() {
                       </button>
                     ))}
                   </div>
+                  {/* a paper bill no bank holds title through: its originals couriered, or surrendered at origin as agreed */}
+                  {f.bill === "paper" && !banks && <div className="mt-3 flex flex-wrap gap-2">
+                    {([[false, tx("Originals by courier", "الأصول بالبريد السريع"), forBroker ? tx("The supplier sends the client the originals.", "يرسل المورد الأصول إلى العميل.") : tx("The supplier sends you the originals.", "يرسل المورد إليكم الأصول.")],
+                      [true, tx("Telex release", "إفراج برقي"), tx("The supplier surrenders the originals at origin; none travel.", "يسلّم المورد الأصول في بلد الشحن، ولا يُرسل أي أصل.")]] as const).map(([k, n, h]) => (
+                      <button key={String(k)} onClick={() => set({ telex: k })} className={cx(choice(!!f.telex === k), "flex-1 basis-56")}>
+                        <span className="block font-medium text-fg">{n}</span><span className="mt-0.5 block text-[12px] text-muted">{h}</span>
+                      </button>
+                    ))}
+                  </div>}
                 </div>}
                 {means.length > 0 && (
                   <div className="rounded-xl bg-ice-100/70 px-4 py-4">

@@ -394,6 +394,46 @@ describe("a document's fields and goods, read where they are printed", () => {
     expect(r.buyerName?.value).toBe("Nour Trading Co");
   });
 
+  it("an invoice's number beside its title with its date after it, and the unit its quantity's heading names", async () => {
+    const bytes = await pdf([
+      ...row(50, [[40, "COMMERCIAL INVOICE"], [400, "No. NTS-INV-2026-0001 · 22 Oct 2026"]], 12),
+      ...row(90, [[45, "SELLER / EXPORTER"], [303, "BUYER / CONSIGNEE"]]),
+      ...row(103, [[45, "Nour Test Supplier LLC"], [303, "Nour Trading Co"]]),
+      ...row(160, [[46, "#"], [64, "Description of goods"], [307, "HS code"], [359, "Qty (pcs)"], [411, "Unit price (USD)"], [498, "Amount (USD)"]]),
+      ...row(180, [[46, "1"], [64, "Aluminium extruded profiles, hollow, alloyed"], [306, "7604.21"], [371, "1,200"], [448, "18.50"], [511, "22,200.00"]]),
+      ...row(200, [[64, "Total"], [371, "1,200"], [511, "22,200.00"]]),
+    ]);
+    const { reading: r } = await readWithRules("INV", bytes);
+    expect(r.number?.value).toBe("NTS-INV-2026-0001");
+    expect(r.lines?.[0]).toMatchObject({ hs: { value: "760421" }, qty: { value: 1200 }, unit: { value: "pcs" }, value: { value: 22200 } });
+  });
+
+  it("a certificate of origin in numbered boxes: its goods, their origin, and the chamber and date of its certification box", async () => {
+    const bytes = await pdf([
+      ...row(50, [[40, "CERTIFICATE OF ORIGIN"], [295, "No. GAFTA-LB-2026-0001 · Greater Arab Free Trade Area"]], 12),
+      ...row(100, [[45, "1. EXPORTER"], [303, "2. CONSIGNEE"]]),
+      ...row(113, [[45, "Nour test supplier"], [303, "Nour Trading Co"]]),
+      ...row(180, [[45, "5. COUNTRY OF ORIGIN"], [303, "6. COUNTRY OF DESTINATION"]]),
+      ...row(193, [[45, "Lebanon"], [303, "State of Kuwait"]]),
+      ...row(240, [[46, "7. Marks"], [116, "8. Packages and description"], [261, "9. HS code"], [320, "10. Origin criterion"], [420, "11. Gross weight"]]),
+      ...row(260, [[46, "NTC / KWI"], [116, "40 cartons: Hat-forms, hat bodies"], [261, "6501.00"], [320, "Wholly produced"], [440, "380 kg"]]),
+      ...row(270, [[46, "C/No. 1-40"], [116, "and hoods of felt, 2,000 pcs"]]),
+      ...row(295, [[116, "Total: 40 cartons, 2,000 pieces"], [440, "380 kg"]]),
+      ...row(330, [[45, "13. DECLARATION BY THE EXPORTER"], [303, "14. CERTIFICATION"]]),
+      ...row(343, [[45, "The undersigned declares that the goods"], [303, "It is certified that the declaration of the"]]),
+      ...row(356, [[303, "exporter is correct."]]),
+      ...row(369, [[303, "Beirut Chamber of Commerce"]]),
+      ...row(394, [[45, "Zouk Mosbeh, 25 Oct 2026"], [303, "Beirut, Lebanon, 26 Oct 2026"]]),
+    ]);
+    const { reading: r } = await readWithRules("COO", bytes);
+    expect(r.number?.value).toBe("GAFTA-LB-2026-0001");
+    expect(r.issuingBody?.value).toBe("Beirut Chamber of Commerce");
+    expect(r.date?.value).toBe("2026-10-26");
+    expect(r.lines).toHaveLength(1);
+    expect(r.lines?.[0]).toMatchObject({ hs: { value: "650100" }, origin: { value: "LB" } });
+    expect(String(r.lines?.[0].desc?.value)).toMatch(/^40 cartons: Hat-forms, hat bodies and hoods of felt/);
+  });
+
   it("an insurance certificate's voyage, from and to, and the day its cover takes effect (UCP 600 Art. 28(e), (f)(iii))", async () => {
     const bytes = await pdf([
       { x: 48, y: 50, s: "Mutual Marine Assurance", size: 14 },

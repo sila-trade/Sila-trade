@@ -892,7 +892,7 @@ function entered(type: string): Entered {
 function submit(key: string, by?: string) {
   const it = file().checklist.find((i) => i.key === key)!, o = by ?? it.owner;
   doing(o, `sends the ${it.label.en}`, () => COMMANDS.submitDocument(st, actor(o), id, key, { name: `${it.type}.pdf`, size: 1000, sha256: (n++).toString(16).padStart(64, "0") }, st.orgs[o].member ? "member" : "link",
-    TRANSPORT.includes(it.type) ? { dates: { etd: iso(now), eta: file().eta ?? iso(ETA) }, ...(file().mode !== "land" ? { agent: agentNamed() } : {}), ...(pace === "telex" && it.type === "BL" ? { originals: { how: "telex" as const } } : {}),
+    TRANSPORT.includes(it.type) ? { dates: { etd: iso(now), eta: file().eta ?? iso(ETA) }, ...(file().mode !== "land" ? { agent: agentNamed() } : {}),
       // (the containers the bill lists, opened with its full details)
       ...(how.details && file().mode === "sea" ? { containers: ["MSKU123456", "TGHU765432"].map((x) => `${x}${containerDigit(`${x}0`)}`).join(", ") } : {}) } : undefined, entered(it.type)));
 }
@@ -1963,6 +1963,8 @@ function walk(name: string, opening: Partial<NewShipment>, p: Pace, setup: Setup
   else if (setup.broker === "opens") { const k = client ?? "gulf"; by = "mirqab"; supplier = o.exporter; Object.assign(o, { importer: k, broker: "mirqab", share: setup.share && !!st.mandates.find((m) => m.importer === k && m.broker === "mirqab")?.shareWithCustoms }); delete o.exporter; delete o.autoRelease; }
   // signed as the file opens, or chosen later: the opening names no broker, so nothing goes to customs until one is
   if (["signed", "later", "in-file", "known-in-file", "waits"].includes(setup.broker)) o.share = false;
+  // a paper bill surrendered at origin (a telex release), as the importer agreed it with the supplier at opening
+  if (p === "telex") o.telex = true;
   id = COMMANDS.createShipment(st, actor(by), o as NewShipment) as string;
   if (setup.broker === "signed") COMMANDS.appointBroker(st, actor("gulf"), "mirqab", setup.share, id);
   log.push(`# ${name}`, `checklist: ${file().checklist.map((i) => `${i.type}(${nm(i.owner)})`).join(", ")}`);
