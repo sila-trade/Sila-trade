@@ -9,7 +9,7 @@ import { submitDocument } from "@/lib/sila/store";
 import type { Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { SignDrawer } from "../sign-drawer";
-import { btn, cx, Modal } from "../ui";
+import { btn, cx, label, Modal } from "../ui";
 import { submitOpen, useTx } from "./bits";
 import { onDay, partyOk, readContainers, SailingFields, type SailingValue } from "./sailing";
 import { OriginalsCount, originalsRoute } from "./bill";
@@ -192,7 +192,7 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
                   <div className="mb-2 text-[13px] font-semibold">{s.mode === "sea" ? tx("The sailing", "الإبحار") : s.mode === "air" ? tx("The flight", "الرحلة الجوية") : tx("The journey", "الرحلة البرية")}</div>
                   <SailingFields s={s} me={me} value={sail} onChange={setSail} containers={entryContainers === undefined} />
                   {paperBill && <div className="mt-3 grid gap-3 sm:grid-cols-2"><OriginalsCount id="sub-count" value={issued} onChange={setIssued} />
-                    <div className="text-[12.5px]"><div className="mb-1.5 font-medium text-fg">{tx("The original bills", "أصول البوليصة")}</div><div className="text-muted">{L(originalsRoute(s))}</div></div></div>}
+                    <div><div className={label}>{tx("The original bills", "أصول البوليصة")}</div><p className="py-2 text-[13px] text-fg">{L(originalsRoute(s))}</p></div></div>}
                 </div>
               )}
               <p className="mt-3 text-[12px] text-muted">{tx("After you sign, the checks run straight away. Everyone on the file sees the result.", "بعد التوقيع تُشغَّل الفحوصات فوراً ويرى الجميع النتيجة.")}</p>
