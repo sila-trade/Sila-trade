@@ -3,7 +3,7 @@ import { lowerFirst } from "@/lib/i18n";
 import Link from "next/link";
 import { useState } from "react";
 import { ChevronRight, CircleCheck, FileUp } from "lucide-react";
-import { dateFormat, fmtDate, kwDay, kwDays } from "@/lib/format";
+import { dateFormat, fmtDate, kwDay } from "@/lib/format";
 import { heldBack } from "@/lib/sila/bank";
 import { docOn, POSTS } from "@/lib/sila/catalog";
 import { fileParties, isActionable, isClosed, isOverdue, cmpDate } from "@/lib/sila/engine";
@@ -15,7 +15,6 @@ import { MODE_ICON, PartiesLine, rel, StageBadge, useNow, useTx } from "./bits";
 import { planFor, type Words } from "@/lib/sila/plan";
 import { SubmitModal } from "./submit";
 import { HOME } from "@/lib/sila/home";
-import { PERIODS } from "@/lib/sila/periods";
 
 /** Where a file opens for this workspace. */
 export const fileLink = (me: Me, id: string) => (me.ws === "broker" ? `/broker/file/?id=${id}` : `/trade/shipment/?id=${id}`);
@@ -136,14 +135,14 @@ export function Arriving({ me, files, title }: { me: Me; files: Shipment[]; titl
 }
 
 /**
- * Documents due in the next two weeks across every file, from anyone: the deadlines to keep an eye on, one line per file
- * and party, so a supplier owing four documents is one line, not four. A shipping line or agent sees only its own.
+ * Every document still owed with a due date, across every file and from anyone, soonest first (the overdue lead): the
+ * deadlines to keep an eye on, one line per file and party, so a supplier owing four documents is one line, not four. A shipping line or agent sees only its own.
  */
 export function DueSoon({ me, files, own }: { me: Me; files: Shipment[]; own?: boolean }) {
   const { L, lang } = useT();
   const tx = useTx();
   const now = useNow();
-  const rows: { s: Shipment; i: ChecklistItem }[] = files.flatMap((s) => s.checklist.filter((i) => (!own || i.owner === me.org.id) && isActionable(i, s, now) && !heldBack(me.st, s, i) && !!i.dueAt && kwDays(i.dueAt, now) < PERIODS.dueSoonDays).map((i) => ({ s, i })))
+  const rows: { s: Shipment; i: ChecklistItem }[] = files.flatMap((s) => s.checklist.filter((i) => (!own || i.owner === me.org.id) && isActionable(i, s, now) && !heldBack(me.st, s, i) && !!i.dueAt).map((i) => ({ s, i })))
     .sort((a, b) => cmpDate(a.i.dueAt, b.i.dueAt));
   const groups: { s: Shipment; owner: string; items: ChecklistItem[] }[] = [];
   for (const { s, i } of rows) {
@@ -154,8 +153,8 @@ export function DueSoon({ me, files, own }: { me: Me; files: Shipment[]; own?: b
   return (
     <Card>
       {/* one line per file and party, counted as shown */}
-      <CardHeader title={tx("Due in the next two weeks", "المستحق خلال أسبوعين")} count={groups.length || undefined} />
-      {rows.length === 0 ? <p className="px-5 py-5 text-[13.5px] text-muted">{tx("Nothing due in the next two weeks.", "لا شيء مستحق خلال الأسبوعين القادمين.")}</p> : (
+      <CardHeader title={tx("Documents due", "المستندات المستحقة")} count={groups.length || undefined} />
+      {rows.length === 0 ? <p className="px-5 py-5 text-[13.5px] text-muted">{tx("No documents due.", "لا مستندات مستحقة.")}</p> : (
         <ul className="divide-y divide-line">
           {groups.slice(0, 8).map(({ s, owner, items }) => {
             const late = items.some((i) => isOverdue(i, now));

@@ -1,6 +1,5 @@
 "use client";
 import Link from "next/link";
-import { kwDays } from "@/lib/format";
 import { useState } from "react";
 import { ChevronRight, FilePlus2, UserPlus } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
@@ -15,7 +14,7 @@ import { inviteClient } from "@/lib/sila/store";
 import { requestsOf, shipmentsAskedOf } from "@/components/sila/appoint";
 import { InvitationLink } from "@/components/sila/share-link";
 import { arDocs, arN, arOpenFiles } from "@/lib/i18n";
-import { PERIODS } from "@/lib/sila/periods";
+import { heldBack } from "@/lib/sila/bank";
 
 /**
  * The broker's desk: one card per client, the ones that need the broker first. A card shows the client's open files
@@ -38,7 +37,7 @@ export default function Desk() {
   const clients = clientsOf(me);
   const count = (k: ReturnType<typeof stage>) => live.filter((s) => stage(s) === k).length;
   const myItems = owedNow(live, me.org.id, now).length;
-  const dueCount = live.flatMap((s) => s.checklist.filter((i) => isActionable(i, s, now) && !!i.dueAt && kwDays(i.dueAt, now) < PERIODS.dueSoonDays)).length;
+  const dueCount = live.flatMap((s) => s.checklist.filter((i) => isActionable(i, s, now) && !heldBack(me.st, s, i) && !!i.dueAt)).length;
   const summary: [number, string, string][] = [
     [count("problems"), tx("to fix", "للتصحيح"), "text-bad"],
     [myItems, tx(`document${myItems === 1 ? "" : "s"} you owe`, myItems === 1 ? "مستند عليكم" : "مستندات عليكم"), "text-warn"],
@@ -82,7 +81,7 @@ export default function Desk() {
             <TabBar label={tx("Desk", "المكتب")} value={view} onChange={setView} items={[
               { value: "clients", label: tx("Clients", "العملاء"), count: clients.length },
               { value: "arriving", label: tx("Arriving", "الوصول"), count: live.length || undefined },
-              { value: "due", label: tx("Due soon", "المستحق قريباً"), count: dueCount || undefined },
+              { value: "due", label: tx("Due", "المستحق"), count: dueCount || undefined },
             ]} />
           </div>
           <section className={cx(view !== "clients" && "max-xl:hidden")}>

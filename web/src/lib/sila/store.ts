@@ -9,6 +9,7 @@ import type { Notice, State, Ws } from "./types";
 import type { Actor } from "./policy";
 import { LIVE, SHOWING } from "../mode";
 import { setEnv } from "./env";
+import { setLatinNames } from "../i18n";
 import { preview } from "../live/preview";
 
 // The browser's side of the state. In the demo it is the whole world, kept in this browser. In live mode it is the
@@ -75,7 +76,16 @@ function subscribe(cb: () => void) {
 
 const SERVER: State | null = null;
 export function useSila(): State {
-  return useSyncExternalStore(subscribe, load, () => (LIVE ? EMPTY : SERVER ?? (seedCache ??= seed("2026-10-01T09:00:00.000Z"))));
+  const st = useSyncExternalStore(subscribe, load, () => (LIVE ? EMPTY : SERVER ?? (seedCache ??= seed("2026-10-01T09:00:00.000Z"))));
+  namesOf(st);
+  return st;
+}
+/** The companies' names the Arabic screens set apart (i18n.ts isolateNames), each time the companies change. */
+let namesFor: State["orgs"] | null = null;
+function namesOf(st: State) {
+  if (st.orgs === namesFor) return;
+  namesFor = st.orgs;
+  setLatinNames(Object.values(st.orgs).flatMap((o) => [o.name?.ar ?? "", o.short?.ar ?? ""]));
 }
 let seedCache: State | null = null;
 

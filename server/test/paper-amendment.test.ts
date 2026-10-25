@@ -24,7 +24,7 @@ const open = () => {
 };
 const sender = (id: string) => ({ org: bill(id).owner, person: Object.values(st.people).find((p) => p.org === bill(id).owner)!.id });
 const issue = (id: string, number: string) => COMMANDS.submitDocument(st, sender(id), id, bill(id).key, { name: `${number}.pdf`, size: 1000 }, "member",
-  { dates: { etd: "2026-10-05", eta: "2026-10-25" }, originals: { how: "courier", issued: 3 } }, { number, consignee: "gulf" });
+  { dates: { etd: "2026-10-05", eta: "2026-10-25" }, originals: { issued: 3 } }, { number, consignee: "gulf" });
 
 beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
 beforeEach(() => { resetEnv(); setEnv({ fabricate: false, sandbox: true, now: () => Date.parse(AT) }); st = seed(AT); });

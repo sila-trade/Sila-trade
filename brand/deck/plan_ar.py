@@ -4,7 +4,7 @@ Each key is a text exactly as the English deck renders it (entities decoded, spa
 text it cannot find here, so a change to the English must be carried here too. The words follow the platform's own
 Arabic (the site and the product): صلة, المخلّص الجمركي, الجهات الرقابية, البيان الجمركي, ورقة البيان, التقديم المسبق,
 الاعتماد المستندي, التحصيل المستندي; agencies are named in full; Western digits, as in the product; amounts in د.ك.
-Product and company names stay in Latin script (CargoX, MicroClear, GCS), as on the Arabic one-pager.
+Product and company names stay in Latin script (CargoX, GCS), as on the Arabic one-pager.
 """
 import re
 
@@ -29,8 +29,8 @@ TEXT = {
     "from a company's registration to the declaration. Everyone in Kuwait uses it free, so it is adopted quickly. Sila earns from the mandate, the declarations it files and the customs system contract.":
         "من تسجيل الشركة حتى البيان الجمركي. ويستخدمه الجميع في الكويت مجانًا، فينتشر استخدامه بسرعة. وتجني صلة إيراداتها من الإلزام، ومن البيانات الجمركية التي تقدّمها، ومن عقد النظام الجمركي.",
     "The plan.": "الخطة.",
-    "Give customs and the agencies so much value that in 2027 a customs instruction makes Sila the only pre-arrival channel for imports, as CargoX is in Egypt, and customs lets Sila file declarations itself, so brokerage becomes optional. Then, at the 2030 decision on MicroClear's contract, Kuwait contracts Sila for its own customs system, already proven, and keeps its fees.":
-        "تقدّم صلة للجمارك والجهات الرقابية من القيمة ما يدفع الجمارك في 2027 إلى إصدار تعليمات تجعل صلة القناة الوحيدة للتقديم المسبق للواردات، كما هي CargoX في مصر، وإلى السماح لها بتقديم البيانات الجمركية بنفسها، فيصبح المخلّص اختياريًا. ثم في قرار 2030 بشأن عقد MicroClear، تتعاقد الكويت مع صلة على نظامها الجمركي الخاص، وقد أثبت كفاءته، وتحتفظ بالرسوم.",
+    "Give customs and the agencies so much value that in 2027 a customs instruction makes Sila the mandatory pre-arrival system for imports, as CargoX is in Egypt, and lets Sila file declarations itself: half of all declarations by 2028. Kuwait then contracts Sila to build its new customs system, in service in 2030, maintained and supported by Sila; the state keeps its fees.":
+        "تقدّم صلة للجمارك والجهات الرقابية من القيمة ما يدفع الجمارك في 2027 إلى إصدار تعليمات تجعل صلة النظام الإلزامي للتقديم المسبق للواردات، كما هي CargoX في مصر، وتسمح لها بتقديم البيانات الجمركية بنفسها: نصف جميع البيانات بحلول 2028. ثم تتعاقد الكويت مع صلة لبناء نظامها الجمركي الجديد، ليدخل الخدمة في 2030، وتتولى صلة صيانته ودعمه، وتحتفظ الدولة برسومه.",
     "of imports a year, their documents passed around by e-mail, WhatsApp and courier":
         "قيمة الواردات سنويًا، تتنقل مستنداتها عبر البريد الإلكتروني وواتساب والبريد السريع",
     "≈ 490k": "≈ 490 ألف",
@@ -38,20 +38,20 @@ TEXT = {
     "At departure": "عند المغادرة",
     "customs and the agencies see each import at or before departure for Kuwait":
         "تطّلع الجمارك والجهات الرقابية على كل شحنة واردة عند مغادرتها إلى الكويت أو قبل ذلك",
-    "a year of revenue by 2030 on the plan; about KD 18m by 2035 with the customs system":
-        "إيرادات سنوية بحلول 2030 وفق الخطة، ونحو 18 مليون د.ك بحلول 2035 مع النظام الجمركي",
+    "a year of revenue by 2030 on the plan; about KD 18m by 2035":
+        "إيرادات سنوية بحلول 2030 وفق الخطة، ونحو 18 مليون د.ك بحلول 2035",
     "Value": "القيمة",
     "Free for everyone in Kuwait, for quick adoption": "مجانية للجميع في الكويت، لتسريع انتشارها",
     "Mandate, 2027": "الإلزام، 2027",
-    "Sila becomes the only pre-arrival channel": "تصبح صلة القناة الوحيدة للتقديم المسبق",
+    "Sila becomes the mandatory pre-arrival system": "تصبح صلة النظام الإلزامي للتقديم المسبق",
     "Brokerage optional, 2027": "المخلّص اختياري، 2027",
     "Sila files declarations itself": "تقدّم صلة البيانات الجمركية بنفسها",
     "The customs system, 2030": "النظام الجمركي، 2030",
-    "Kuwait's own, run by Sila": "نظام الكويت الخاص، تشغّله صلة",
+    "Built under contract; maintained and supported by Sila": "يُبنى بعقد، وتتولى صلة صيانته ودعمه",
     "In parallel, from launch:": "بالتوازي، منذ الإطلاق:",
     "government technology contracts, from customs to any government system": "عقود تقنية حكومية، من الجمارك إلى أي نظام حكومي",
-    "Source: Imports: CSB via Al-Rai (18 Mar 2025). Files: research 09 §2.2. MicroClear's BOT of 9 Feb 2005: note 14 §1.1. Revenue: the plan's model (slide 22).":
-        "المصدر: الواردات: الإدارة المركزية للإحصاء عبر جريدة الراي (18 مارس 2025). الملفات: البحث 09 §2.2. عقد MicroClear بنظام البناء والتشغيل ونقل الملكية، المؤرخ 9 فبراير 2005: المذكرة 14 §1.1. الإيرادات: نموذج الخطة (الشريحة 22).",
+    "Source: Imports: CSB via Al-Rai (18 Mar 2025). Files: research 09 §2.2. The customs system's BOT contract of 9 Feb 2005: note 14 §1.1. Revenue: the plan's model (slide 22).":
+        "المصدر: الواردات: الإدارة المركزية للإحصاء عبر جريدة الراي (18 مارس 2025). الملفات: البحث 09 §2.2. عقد النظام الجمركي بنظام البناء والتشغيل ونقل الملكية، المؤرخ 9 فبراير 2005: المذكرة 14 §1.1. الإيرادات: نموذج الخطة (الشريحة 22).",
 
     # 3 market
     "490,000 import files a year, with no shared place for their documents": "490,000 ملف استيراد سنويًا، بلا مكان مشترك لمستنداتها",
@@ -69,7 +69,8 @@ TEXT = {
     "Sea 195k": "بحرًا 195 ألفًا",
     "Air 125k": "جوًا 125 ألفًا",
     "Land 170k": "برًا 170 ألفًا",
-    "Each is filed in MicroClear by a licensed customs broker.": "يقدّم مخلّص جمركي مرخّص كلَّ ملف منها في MicroClear.",
+    "Each is filed in the customs system by a licensed customs broker.":
+        "يقدّم مخلّص جمركي مرخّص كلَّ ملف منها في النظام الجمركي.",
     "KGAC publishes no count: 490,000 is triangulated from containers, air tonnage and trucks.":
         "لا تنشر الإدارة العامة للجمارك عددًا لها: الرقم 490,000 مُقدَّر بمطابقة أعداد الحاويات وأطنان الشحن الجوي والشاحنات.",
     "Who does the work": "من يقوم بالعمل",
@@ -98,7 +99,7 @@ TEXT = {
     "Customs and the agencies don't know the goods are coming. The sea manifest is due 36 hours after the ship arrives.":
         "لا تعلم الجمارك والجهات الرقابية بقدوم البضاعة. ولا يحلّ موعد تقديم بيان الحمولة البحري إلا بعد 36 ساعة من وصول السفينة.",
     "After arrival": "بعد الوصول",
-    "Retyped into MicroClear": "إعادة إدخال يدوي في MicroClear",
+    "Retyped into the customs system": "إعادة إدخال يدوي في النظام الجمركي",
     "The broker keys in the documents' data; customs and the agencies see the import for the first time.":
         "يُدخل المخلّص بيانات المستندات يدويًا، فترى الجمارك والجهات الرقابية الشحنة للمرة الأولى.",
     "The agencies plan only now": "الجهات الرقابية لا تخطط إلا الآن",
@@ -108,8 +109,8 @@ TEXT = {
         "تُستجلَب الشهادة الناقصة أو الخاطئة من الخارج والبضاعة تنتظر، وقد تُحجز الأغذية بسببها.",
     "Problems are found after landing, when they are slowest and dearest to fix. Demurrage runs from day 6: KD 10–20 a box a day.":
         "تُكتشف المشكلات بعد الوصول، حين يكون إصلاحها أبطأ وأعلى كلفة. وتبدأ رسوم تأخير الحاويات من اليوم السادس: 10–20 د.ك للحاوية يوميًا.",
-    "Source: GCC Common Customs Law Art. 30(e) (manifest within 36 hours of the ship entering port; note 14); KGAC import workflow and MicroClear (note 14 §1); PAFN Resolution 6/2023 Art. 54; Maersk Kuwait import tariff.":
-        "المصدر: قانون الجمارك الموحد لدول مجلس التعاون، المادة 30 (هـ) (بيان الحمولة خلال 36 ساعة من دخول السفينة الميناء؛ المذكرة 14)؛ إجراءات الاستيراد في الإدارة العامة للجمارك وMicroClear (المذكرة 14 §1)؛ قرار الهيئة العامة للغذاء والتغذية رقم 6/2023، المادة 54؛ تعرفة الاستيراد لدى Maersk في الكويت.",
+    "Source: GCC Common Customs Law Art. 30(e) (manifest within 36 hours of the ship entering port; note 14); KGAC import workflow and the customs system (note 14 §1); PAFN Resolution 6/2023 Art. 54; Maersk Kuwait import tariff.":
+        "المصدر: قانون الجمارك الموحد لدول مجلس التعاون، المادة 30 (هـ) (بيان الحمولة خلال 36 ساعة من دخول السفينة الميناء؛ المذكرة 14)؛ إجراءات الاستيراد في الإدارة العامة للجمارك والنظام الجمركي (المذكرة 14 §1)؛ قرار الهيئة العامة للغذاء والتغذية رقم 6/2023، المادة 54؛ تعرفة الاستيراد لدى Maersk في الكويت.",
 
     # 5 cost today
     "The paperwork costs traders money and the state duty": "الأعمال الورقية تكلّف التجار مالًا وتُفوّت على الدولة رسومًا جمركية",
@@ -150,16 +151,19 @@ TEXT = {
     "Sila for Customs gives customs these: files ranked by what the checks found, checked values and origin": "«صلة للجمارك» تقدّم ذلك كله: ملفات مرتّبة بحسب ما كشفته الفحوص، وقيم ومنشأ مفحوصة",
     "End 2026": "نهاية 2026",
     "1 Aug 2026": "1 أغسطس 2026",
-    "Saudi Arabia and Kuwait agree a customs data link at Al Khafji and Al Ruqai, so clearance can start before trucks reach the border": "اتفاق سعودي كويتي على ربط البيانات الجمركية في منفذي الخفجي والرقعي، لتبدأ إجراءات التخليص قبل وصول الشاحنات",
+    "Saudi Arabia and Kuwait agree to exchange customs data at Al Khafji and Al Ruqai, so clearance can start before trucks reach the border":
+        "اتفاق سعودي كويتي على تبادل البيانات الجمركية في منفذي الخفجي والرقعي، لتبدأ إجراءات التخليص قبل وصول الشاحنات",
     "Sila is built to work beside government links, not compete with them": "صلة مبنية لتعمل إلى جانب الروابط الحكومية، لا لتنافسها",
     "Today": "اليوم",
     "Kuwait has no layer that checks trade documents, sent by their issuers, before sea and air goods arrive": "لا تملك الكويت طبقة تفحص مستندات التجارة، مُرسَلةً من مُصدريها، قبل وصول البضائع بحرًا وجوًا",
     "Sila is that layer: one file per shipment, each document sent by its issuer and checked": "صلة هي هذه الطبقة: ملف واحد لكل شحنة، كل مستند فيه يرسله مُصدره ويُفحص",
     "About 2030": "نحو 2030",
-    "MicroClear's 25-year contract ends, with no successor tendered": "ينتهي عقد MicroClear الممتد 25 عامًا، دون طرح مناقصة لنظام يخلفه",
-    "Sila offers the next customs system, proven beside MicroClear": "تقدّم صلة النظام الجمركي التالي، وقد أثبت كفاءته إلى جانب MicroClear",
-    "Source: note 14 §0–2: GCC customs link (2 Jan 2026), Instruction 24/2026 (13 May 2026), KGAC at the WCO Council (Times Kuwait, 28 Jun 2026), Saudi–Kuwait customs link (TradeArabia, 1 Aug 2026), KPA; MicroClear BOT (9 Feb 2005).":
-        "المصدر: المذكرة 14 §0–2: الربط الجمركي الخليجي (2 يناير 2026)، التعليمات الجمركية رقم 24/2026 (13 مايو 2026)، الإدارة العامة للجمارك في مجلس منظمة الجمارك العالمية (Times Kuwait، 28 يونيو 2026)، الربط الجمركي السعودي الكويتي (TradeArabia، 1 أغسطس 2026)، مؤسسة الموانئ الكويتية؛ عقد MicroClear بنظام البناء والتشغيل ونقل الملكية (9 فبراير 2005).",
+    "The customs system's 25-year contract ends, with no successor tendered":
+        "ينتهي عقد النظام الجمركي الممتد 25 عامًا، دون طرح مناقصة لنظام يخلفه",
+    "Sila offers to build the next customs system, under contract":
+        "تعرض صلة بناء النظام الجمركي التالي، بعقد",
+    "Source: note 14 §0–2: GCC customs link (2 Jan 2026), Instruction 24/2026 (13 May 2026), KGAC at the WCO Council (Times Kuwait, 28 Jun 2026), Saudi–Kuwait customs link (TradeArabia, 1 Aug 2026), KPA; the customs system's BOT contract (9 Feb 2005).":
+        "المصدر: المذكرة 14 §0–2: الربط الجمركي الخليجي (2 يناير 2026)، التعليمات الجمركية رقم 24/2026 (13 مايو 2026)، الإدارة العامة للجمارك في مجلس منظمة الجمارك العالمية (Times Kuwait، 28 يونيو 2026)، الربط الجمركي السعودي الكويتي (TradeArabia، 1 أغسطس 2026)، مؤسسة الموانئ الكويتية؛ عقد النظام الجمركي بنظام البناء والتشغيل ونقل الملكية (9 فبراير 2005).",
 
     # 7 the platform
     "Sila connects every party to a shipment on one platform": "صلة تربط كل أطراف الشحنة على منصة واحدة",
@@ -335,8 +339,8 @@ TEXT = {
     "Files reach customs and the agencies before the goods leave; that value is the case for the mandate.":
         "تصل الملفات إلى الجمارك والجهات الرقابية قبل مغادرة البضاعة، وهذه القيمة هي حجّة الإلزام.",
     "Then Sila declares itself": "ثم تقدّم صلة البيان بنفسها",
-    "Once Sila is the only channel and may declare, it files the declarations, and the brokers' fees come to Sila.":
-        "متى أصبحت صلة القناة الوحيدة وسُمح لها بتقديم البيان، قدّمت البيانات الجمركية بنفسها، وصارت أتعاب المخلّصين إليها.",
+    "Once Sila is the mandatory pre-arrival system and may declare, it files the declarations, and the brokers' fees come to Sila.":
+        "متى أصبحت صلة النظام الإلزامي للتقديم المسبق وسُمح لها بتقديم البيان، قدّمت البيانات الجمركية بنفسها، وصارت أتعاب المخلّصين إليها.",
     "Source: research 05 §2 (the start), §5 (brokers as distribution); research 09 §4.2 (adoption).":
         "المصدر: البحث 05 §2 (البداية)، و§5 (المخلّصون قناةً للانتشار)؛ البحث 09 §4.2 (الانتشار).",
 
@@ -350,20 +354,22 @@ TEXT = {
     "Earns": "العائد",
     "Nothing: free by design, for quick adoption": "لا شيء: مجانية عن قصد، لتسريع الانتشار",
     "Mandate": "الإلزام",
-    "A customs instruction makes Sila the only pre-arrival channel for imports, as CargoX is in Egypt; Instruction 24/2026 is the precedent.":
-        "تعليمات جمركية تجعل صلة القناة الوحيدة للتقديم المسبق للواردات، كما هي CargoX في مصر؛ والتعليمات رقم 24/2026 سابقة لذلك.",
+    "A customs instruction makes Sila the mandatory pre-arrival system for imports, as CargoX is in Egypt; Instruction 24/2026 is the precedent.":
+        "تعليمات جمركية تجعل صلة النظام الإلزامي للتقديم المسبق للواردات، كما هي CargoX في مصر؛ والتعليمات رقم 24/2026 سابقة لذلك.",
     "Proven value to customs and the agencies": "قيمة مُثبتة للجمارك والجهات الرقابية",
     "A filing fee on every import, paid by the foreign exporter; in full from 2028": "رسم تقديم على كل شحنة واردة يدفعه المصدّر الأجنبي، كاملًا من 2028",
     "Brokerage optional": "المخلّص اختياري",
-    "Sila files declarations itself; importers no longer need a broker.": "تقدّم صلة البيانات الجمركية بنفسها، فلا يعود المستورد بحاجة إلى مخلّص.",
+    "Sila files declarations itself, half of all declarations by 2028; importers no longer need a broker.":
+        "تقدّم صلة البيانات الجمركية بنفسها، نصف جميع البيانات بحلول 2028، فلا يعود المستورد بحاجة إلى مخلّص.",
     "A customs rule letting Sila declare; today only licensed brokers may": "قاعدة جمركية تسمح لصلة بتقديم البيان، إذ لا يحق ذلك اليوم إلا للمخلّصين المرخّصين",
     "The declaration fees brokers earn today": "رسوم البيانات التي يتقاضاها المخلّصون اليوم",
-    "The 2030 decision": "قرار 2030",
+    "2028–30": "2028–2030",
     "The customs system": "النظام الجمركي",
-    "Sila builds it and runs it beside MicroClear; at the 2030 decision, Kuwait contracts Sila for it as the state's own.":
-        "تبنيه صلة وتشغّله إلى جانب MicroClear، وفي قرار 2030 تتعاقد الكويت مع صلة عليه نظامًا مملوكًا للدولة.",
-    "Winning the 2030 decision": "الفوز بقرار 2030",
-    "A state contract for the system: an estimated KD 5m a year of profit from running it": "عقد حكومي للنظام: ربح تقديري قدره 5 ملايين د.ك سنويًا من تشغيله",
+    "Kuwait contracts Sila to build it; it goes into service in 2030 as the state's own, and Sila maintains and supports it.":
+        "تتعاقد الكويت مع صلة لبنائه، فيدخل الخدمة في 2030 نظامًا مملوكًا للدولة، وتتولى صلة صيانته ودعمه.",
+    "The contract to build it, secured in 2028": "عقد بنائه، يُبرم في 2028",
+    "The build contract, then maintenance and support: an estimated KD 5m a year from 2030":
+        "عقد البناء، ثم الصيانة والدعم: مبلغ تقديري قدره 5 ملايين د.ك سنويًا من 2030",
     "government technology contracts, built from the same platform": "عقود تقنية حكومية، مبنية من المنصة نفسها",
     "Source: research 05 §3 (stages), research 18 §4 (what customs gets, by level); note 13 §6.1 (pre-arrival duties come from KGAC instructions, like 24/2026); note 14 §1.3 (declarations by licensed brokers only; KGAC FAQ).":
         "المصدر: البحث 05 §3 (المراحل)، والبحث 18 §4 (ما تحصل عليه الجمارك، حسب المستوى)؛ المذكرة 13 §6.1 (التزامات ما قبل الوصول تصدر بتعليمات من الإدارة العامة للجمارك، مثل 24/2026)؛ المذكرة 14 §1.3 (البيانات من المخلّصين المرخّصين فقط؛ الأسئلة الشائعة للإدارة العامة للجمارك).",
@@ -414,12 +420,13 @@ TEXT = {
 
     # 16 the 2030 decision
     "In 2030 the customs contract ends, with no successor chosen": "في 2030 ينتهي عقد النظام الجمركي، دون اختيار نظام يخلفه",
-    "GCS signs a 25-year contract to build and run MicroClear": "GCS توقّع عقدًا لمدة 25 عامًا لبناء MicroClear وتشغيله",
+    "GCS signs a 25-year contract to build and run the customs system":
+        "GCS توقّع عقدًا لمدة 25 عامًا لبناء النظام الجمركي وتشغيله",
     "The court orders customs to pay GCS KD 64.5m; still unpaid": "المحكمة تُلزم الجمارك بدفع 64.5 مليون د.ك لشركة GCS، ولم تُدفع بعد",
     "The contract ends; the system passes to customs": "ينتهي العقد، وينتقل النظام إلى الجمارك",
     "How customs runs today": "كيف تعمل الجمارك اليوم",
-    "GCS, a private company, built MicroClear and runs it under a 25-year build-operate-transfer contract, paid by fees on traders. When the contract ends, the system becomes the state's.":
-        "بنت شركة GCS الخاصة نظام MicroClear، وتشغّله بعقد بناء وتشغيل ونقل ملكية مدته 25 عامًا، تموّله رسوم يدفعها التجار. وعند انتهاء العقد، يصبح النظام ملكًا للدولة.",
+    "GCS, a private company, built the customs system and runs it under a 25-year build-operate-transfer contract, paid by fees on traders. When the contract ends, the system becomes the state's.":
+        "بنت شركة GCS الخاصة النظام الجمركي، وتشغّله بعقد بناء وتشغيل ونقل ملكية مدته 25 عامًا، تموّله رسوم يدفعها التجار. وعند انتهاء العقد، يصبح النظام ملكًا للدولة.",
     "Customs and GCS are in court": "الجمارك وGCS أمام القضاء",
     "In 2022 Kuwait's highest court ordered customs to pay GCS KD 64.5m for its failures under the contract, including a guarantee customs cashed in 2007. It was still unpaid at the end of 2025, and other claims run both ways.":
         "في 2022 ألزمت أعلى محكمة في الكويت الجمارك بدفع 64.5 مليون د.ك لشركة GCS عن إخلالها بالعقد، بما في ذلك كفالة سيّلتها الجمارك في 2007. ولم يُدفع المبلغ حتى نهاية 2025، وثمة مطالبات أخرى متبادلة بين الطرفين.",
@@ -450,24 +457,27 @@ TEXT = {
     "It owns its system and data": "تملك نظامها وبياناتها",
     "Built for Kuwait on the WCO Data Model, and the state's from the first day.": "مبني للكويت وفق نموذج بيانات منظمة الجمارك العالمية، ومملوك للدولة من اليوم الأول.",
     "Today: a private operator's system under a 25-year contract": "اليوم: نظام لمشغّل خاص بعقد مدته 25 عامًا",
-    "It pays only for a proven system": "لا تدفع إلا مقابل نظام مُثبت",
-    "Sila builds the system and proves it beside MicroClear; the state contracts for it once customs accepts it.":
-        "تبني صلة النظام وتُثبت كفاءته إلى جانب MicroClear، ولا تتعاقد الدولة عليه إلا بعد أن تقبله الجمارك.",
+    "It pays for a system built to its contract": "تدفع مقابل نظام يُبنى وفق عقدها",
+    "Sila builds the system under the state's contract; customs accepts it before it goes into service.":
+        "تبني صلة النظام بعقد مع الدولة، وتقبله الجمارك قبل دخوله الخدمة.",
     "Today: a 25-year concession paid for by traders' fees": "اليوم: امتياز لمدة 25 عامًا تموّله رسوم التجار",
     "It works on clear terms": "تعمل بشروط واضحة",
     "A service contract with set terms the state can renew or end.": "عقد خدمة بشروط محدّدة، للدولة أن تجدّده أو تنهيه.",
     "Today: customs and GCS in court both ways; KD 64.5m ordered against customs in 2022": "اليوم: نزاعات قضائية متبادلة بين الجمارك وGCS، وحُكم على الجمارك بدفع 64.5 مليون د.ك في 2022",
     "It has no gap in 2030": "لا فجوة في 2030",
-    "A successor already running when MicroClear's contract ends.": "نظام بديل يعمل فعلًا حين ينتهي عقد MicroClear.",
+    "The new system in service when the current contract ends, in 2030.":
+        "النظام الجديد في الخدمة حين ينتهي العقد الحالي، في 2030.",
     "Today: no successor tendered, and tenders take years": "اليوم: لم تُطرح مناقصة لنظام بديل، والمناقصات تستغرق سنوات",
     "How the transition runs": "كيف يجري الانتقال",
     "From 2027": "من 2027",
     "Every import's documents and data on Sila before arrival": "مستندات كل شحنة واردة وبياناتها على صلة قبل الوصول",
-    "Side by side": "جنبًا إلى جنب",
-    "Sila's system runs beside MicroClear until customs accepts it": "يعمل نظام صلة إلى جانب MicroClear حتى تقبله الجمارك",
-    "Kuwait contracts Sila for the system, as the state's own": "تتعاقد الكويت مع صلة على النظام، نظامًا مملوكًا للدولة",
-    "Handover": "التسليم",
-    "The state's system takes over, and its fees stay with the state": "يتولى نظام الدولة العمل، وتبقى رسومه للدولة",
+    "2028": "2028",
+    "Kuwait contracts Sila to build the new customs system":
+        "تتعاقد الكويت مع صلة لبناء النظام الجمركي الجديد",
+    "Sila builds it; customs accepts it": "تبنيه صلة، وتقبله الجمارك",
+    "2030": "2030",
+    "The new system in service, maintained and supported by Sila; its fees stay with the state":
+        "النظام الجديد في الخدمة، وتتولى صلة صيانته ودعمه، وتبقى رسومه للدولة",
     "Source: GCS's parent's annual report 2025 (Makhazen: the KD 64.5m award, note 15); Kuwait Times, 7 Dec 2015 (customs' 5% of handling fees); Egypt: WCO News 99 (2022); GCS, 2019 (the 2005 contract).":
         "المصدر: التقرير السنوي 2025 للشركة الأم لشركة GCS (مخازن: حكم بقيمة 64.5 مليون د.ك، المذكرة 15)؛ Kuwait Times، 7 ديسمبر 2015 (نسبة 5% للجمارك من رسوم المناولة)؛ مصر: WCO News، العدد 99 (2022)؛ GCS، 2019 (عقد 2005).",
 
@@ -483,19 +493,19 @@ TEXT = {
     "AD Ports' Maqta Gateway": "بوابة المقطع التابعة لمجموعة موانئ أبوظبي",
     "A UAE–Kuwait pre-arrival corridor under a 2022 MoU with customs": "ممر للتقديم المسبق بين الإمارات والكويت بموجب مذكرة تفاهم مع الجمارك في 2022",
     "One corridor; Sila covers every origin and every mode": "ممر واحد، بينما تغطي صلة كل المناشئ وكل وسائل النقل",
-    "For the customs system, 2030": "المنافسة على النظام الجمركي، 2030",
-    "GCS and ICS: MicroClear": "GCS وICS: نظام MicroClear",
+    "For the customs system contract, 2028": "المنافسة على عقد النظام الجمركي، 2028",
+    "GCS and ICS": "GCS وICS",
     "Kuwait's customs system: GCS runs it on ICS's software": "النظام الجمركي للكويت: تشغّله GCS على برمجيات ICS",
-    "Brokers file in it from Sila's checked sheet; by 2030 the trade, officers and agencies already work on Sila":
-        "يقدّم المخلّصون البيانات فيه من ورقة صلة المفحوصة، وبحلول 2030 يكون التجار والموظفون والجهات الرقابية يعملون على صلة",
+    "Brokers file in it from Sila's checked sheet; by 2028 the trade, officers and agencies already work on Sila":
+        "يقدّم المخلّصون البيانات فيه من ورقة صلة المفحوصة، وبحلول 2028 يكون التجار والموظفون والجهات الرقابية يعملون على صلة",
     "Webb Fontaine, CrimsonLogic, Korea's UNIPASS": "Webb Fontaine وCrimsonLogic وUNIPASS الكوري",
     "Single windows for other states, such as Bahrain, Oman and Ghana": "نوافذ واحدة لدول أخرى، مثل البحرين وعُمان وغانا",
     "They bring software to install; Sila brings the trade already on it": "تجلب برمجيات للتثبيت، وتجلب صلة التجارة العاملة عليها فعلًا",
     "Connected, not rivals:": "ربطٌ لا منافسة:",
-    "the GCC data links carry data on trade between GCC states; forwarders keep their own systems (CargoWise) and banks their own checks (Komgo).":
-        "تنقل روابط البيانات الخليجية بيانات التجارة بين دول المجلس، ويحتفظ وكلاء الشحن بأنظمتهم (CargoWise) والبنوك بفحوصاتها (Komgo).",
-    "Source: research 09 §8.3; research 18 §2–3 (what CargoX gives governments); note 14 §1–2, §6–7 (Kuwait landscape: MicroClear, Maqta Gateway, the GCC links).":
-        "المصدر: البحث 09 §8.3؛ البحث 18 §2–3 (ما تقدّمه CargoX للحكومات)؛ المذكرة 14 §1–2 و§6–7 (المشهد في الكويت: MicroClear وبوابة المقطع والروابط الخليجية).",
+    "the GCC customs links carry data on trade between GCC states; forwarders keep their own systems (CargoWise) and banks their own checks (Komgo).":
+        "تنقل الروابط الجمركية الخليجية بيانات التجارة بين دول المجلس، ويحتفظ وكلاء الشحن بأنظمتهم (CargoWise) والبنوك بفحوصاتها (Komgo).",
+    "Source: research 09 §8.3; research 18 §2–3 (what CargoX gives governments); note 14 §1–2, §6–7 (Kuwait landscape: the customs system, Maqta Gateway, the GCC links).":
+        "المصدر: البحث 09 §8.3؛ البحث 18 §2–3 (ما تقدّمه CargoX للحكومات)؛ المذكرة 14 §1–2 و§6–7 (المشهد في الكويت: النظام الجمركي وبوابة المقطع والروابط الخليجية).",
 
     # 19 pricing
     "Free until mandatory, then pricing power at every step": "مجانية حتى الإلزام، ثم قوة تسعير في كل خطوة",
@@ -569,8 +579,9 @@ TEXT = {
     "What brokers earn today, estimated": "ما يجنيه المخلّصون اليوم، تقديرًا",
     "Customs system contract": "عقد النظام الجمركي",
     "The state, under a contract for its own system; the national fees stay with the state": "الدولة، بعقد لنظامها الخاص، وتبقى الرسوم الوطنية للدولة",
-    "A separate product": "منتج مستقل",
-    "An estimated KD 5m a year of profit from running it": "ربح تقديري قدره 5 ملايين د.ك سنويًا من تشغيله",
+    "Contract 2028; in service 2030": "التعاقد في 2028، ودخول الخدمة في 2030",
+    "The build by its contract; then maintenance and support, an estimated KD 5m a year":
+        "البناء وفق عقده، ثم الصيانة والدعم بمبلغ تقديري قدره 5 ملايين د.ك سنويًا",
     "Other government contracts": "عقود حكومية أخرى",
     "Any government system, from customs outward": "أي نظام حكومي، انطلاقًا من الجمارك",
     "In parallel": "بالتوازي",
@@ -588,9 +599,9 @@ TEXT = {
     "The plan, KD m a year": "الخطة، مليون د.ك سنويًا",
     "The plan": "الخطة",
     "Customs system": "النظام الجمركي",
-    "Profit on running it, from 2031": "ربح تشغيله، من 2031",
+    "Maintenance and support, from 2030": "الصيانة والدعم، من 2030",
     "Declarations": "البيانات الجمركية",
-    "Sila declares, 2027": "صلة تقدّم البيان، 2027",
+    "Sila declares, 2027; half of all from 2028": "صلة تقدّم البيان، 2027، والنصف من 2028",
     "The mandate, 2027; in full from 2028": "الإلزام، 2027، وكاملًا من 2028",
     "Other paths: 2035 · 2027–35": "مسارات أخرى: 2035 · 2027–2035",
     "Mandate in 2030": "الإلزام في 2030",
@@ -601,49 +612,60 @@ TEXT = {
     "A pilot and a paid fast lane on its lanes": "تجربة، ومسار سريع مدفوع على الخطوط المشمولة بها",
     "No government decision": "لا قرار حكومي",
     "Sila stays free, so it earns nothing": "تبقى صلة مجانية، فلا تجني شيئًا",
-    "Revenue before costs, except the customs system, shown as Sila's profit on running it.": "الإيرادات قبل التكاليف، باستثناء النظام الجمركي الذي يظهر ربحًا لصلة من تشغيله.",
+    "Revenue before costs.": "الإيرادات قبل التكاليف.",
     # the bold labels of the note keep their words on one line
     "Free in Kuwait:": "مجانية في الكويت:",
     "no fees on importers, brokers, banks, customs or the agencies, for quick adoption.": "لا رسوم على المستوردين أو المخلّصين أو البنوك أو الجمارك أو الجهات الرقابية، لتسريع الانتشار.",
     "Filing fee:": "رسم التقديم:",
     "rises through 2027 and is charged in full from 2028.": "يرتفع خلال 2027 ويُستوفى كاملًا من 2028.",
     "Declarations:": "البيانات الجمركية:",
-    "5% of all declarations in 2027, rising to half by 2032, at today's lowest broker fees (KD 30 by sea, KD 15 otherwise), filed automatically from the checked sheet.":
-        "5% من جميع البيانات في 2027، ترتفع إلى النصف بحلول 2032، بأدنى أتعاب المخلّصين اليوم (30 د.ك بحرًا، و15 د.ك لغير ذلك)، وتُقدَّم آليًا من الورقة المفحوصة.",
+    "5% of all declarations in 2027 and half from 2028, at today's lowest broker fees (KD 30 by sea, KD 15 otherwise), filed automatically from the checked sheet.":
+        "5% من جميع البيانات في 2027 والنصف من 2028، بأدنى أتعاب المخلّصين اليوم (30 د.ك بحرًا، و15 د.ك لغير ذلك)، وتُقدَّم آليًا من الورقة المفحوصة.",
     "Customs system:": "النظام الجمركي:",
-    "an estimated KD 5m a year from 2031; fixed payments, such as for the build, are not included.": "ربح تقديري قدره 5 ملايين د.ك سنويًا من 2031، دون احتساب المدفوعات الثابتة، كمقابل البناء.",
+    "maintenance and support, an estimated KD 5m a year from 2030; the build is priced by its contract and not included.":
+        "الصيانة والدعم بمبلغ تقديري قدره 5 ملايين د.ك سنويًا من 2030، أما البناء فيُسعَّر بعقده ولا يدخل في هذه الأرقام.",
     "Not included:": "غير مشمول:",
     "the other government contracts.": "العقود الحكومية الأخرى.",
     "Source: Model: research/models/kuwait-financials/plan.py (the mandate at CargoX's take and Sila declaring, both from 2027); research 09 §2.3. Nominal; KD 1 = USD 3.25.":
         "المصدر: النموذج: research/models/kuwait-financials/plan.py (الإلزام بنسبة ما تتقاضاه CargoX، وتقديم صلة للبيانات، وكلاهما من 2027)؛ البحث 09 §2.3. بالقيم الاسمية؛ 1 د.ك = 3.25 دولار.",
 
     # 23 roadmap
-    "Roadmap: from launch to the 2030 customs decision": "خارطة الطريق: من الإطلاق إلى قرار 2030 الجمركي",
+    "Roadmap: from launch to the new customs system in 2030":
+        "خارطة الطريق: من الإطلاق إلى النظام الجمركي الجديد في 2030",
     "First month": "الشهر الأول",
     "2028–29": "2028–2029",
     "Brokers and traders": "المخلّصون والتجار",
-    "10+ brokerages on Sila": "أكثر من 10 مكاتب تخليص على صلة",
+    "One friendly brokerage and its client, in closed tests":
+        "مكتب تخليص صديق واحد وعميله، في اختبارات مغلقة",
     "Their clients' imports on Sila, then every import by mandate; Sila declares directly: brokerage optional":
         "واردات عملائهم على صلة، ثم كل الواردات بالإلزام، وصلة تقدّم البيانات مباشرة: المخلّص اختياري",
-    "Sila declares a growing share: a quarter of all declarations by 2029": "حصة متنامية تقدّمها صلة: ربع جميع البيانات بحلول 2029",
-    "Over a third of all declarations filed by Sila": "أكثر من ثلث جميع البيانات تقدّمها صلة",
+    "Half of all declarations filed by Sila, from 2028": "نصف جميع البيانات تقدّمها صلة، من 2028",
+    "Sila continues as the mandatory pre-arrival system, filing half of all declarations":
+        "تستمر صلة نظامًا إلزاميًا للتقديم المسبق، وتقدّم نصف جميع البيانات",
     "Customs and agencies": "الجمارك والجهات الرقابية",
-    "A limited pilot with customs": "تجربة محدودة مع الجمارك",
+    "A customs official from our network reviews the documentation":
+        "موظف جمارك من شبكة علاقاتنا يراجع الوثائق",
     "The approving agencies on Sila; a customs instruction makes Sila mandatory and lets it declare":
         "الجهات الرقابية على صلة، وتعليمات جمركية تجعل صلة إلزامية وتسمح لها بتقديم البيان",
-    "Customs and the agencies see every import before it arrives": "الجمارك والجهات الرقابية ترى كل شحنة واردة قبل وصولها",
-    "Kuwait chooses its next customs system, already proven": "الكويت تختار نظامها الجمركي التالي، وقد أثبت كفاءته",
+    "Kuwait contracts Sila to build the new customs system (2028)":
+        "تتعاقد الكويت مع صلة لبناء النظام الجمركي الجديد (2028)",
+    "The new customs system in service": "النظام الجمركي الجديد في الخدمة",
     "Government contracts": "العقود الحكومية",
-    "Start securing government contracts": "البدء في الفوز بعقود حكومية",
+    "Establish which contracts we can take, and who gives them out":
+        "تحديد العقود التي يمكننا الفوز بها، ومن يمنحها",
     "First contracts around customs and the agencies": "أولى العقود حول الجمارك والجهات الرقابية",
-    "Pre-arrival analytics, agency systems and systems for authorities beyond trade": "تحليلات ما قبل الوصول، وأنظمة الجهات الرقابية، وأنظمة لجهات خارج نطاق التجارة",
-    "The customs system: run for the state under its own contract": "النظام الجمركي: تشغيله للدولة بعقد خاص به",
+    "Agency systems and systems for authorities beyond trade":
+        "أنظمة الجهات الرقابية، وأنظمة لجهات خارج نطاق التجارة",
+    "The customs system's maintenance and support contract": "عقد صيانة النظام الجمركي ودعمه",
     "Product": "المنتج",
-    "Live: documents, checks, the customs and agency desks": "قيد التشغيل: المستندات، والفحوصات، ومكاتب الجمارك والجهات الرقابية",
-    "The customs data link and uploads read in Kuwait; filing at national scale; direct declarations":
-        "الربط بالبيانات الجمركية، وقراءة المستندات المرفوعة داخل الكويت؛ التقديم على نطاق وطني؛ تقديم البيانات مباشرة",
-    "Declarations filed automatically; Kuwait's customs system run beside MicroClear": "تقديم البيانات آليًا؛ وتشغيل النظام الجمركي للكويت إلى جانب MicroClear",
-    "The customs system handed to the state, run by Sila": "تسليم النظام الجمركي للدولة، وتشغيله بواسطة صلة",
+    "Live: documents, checks, pre-arrival analytics, the customs and agency desks":
+        "قيد التشغيل: المستندات، والفحوصات، وتحليلات ما قبل الوصول، ومكاتب الجمارك والجهات الرقابية",
+    "Uploads read in Kuwait; filing at national scale; direct declarations":
+        "قراءة المستندات المرفوعة داخل الكويت؛ التقديم على نطاق وطني؛ تقديم البيانات مباشرة",
+    "Declarations filed automatically; the new customs system built (2029)":
+        "تقديم البيانات آليًا؛ وبناء النظام الجمركي الجديد (2029)",
+    "The new customs system, working with Sila's pre-arrival filing":
+        "النظام الجمركي الجديد، يعمل مع التقديم المسبق على صلة",
 }
 
 

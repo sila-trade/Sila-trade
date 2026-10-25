@@ -19,7 +19,7 @@ import { PERIODS } from "@/lib/sila/periods";
 
 /**
  * A trading company's overview: what needs it now (one line per file, with the button), what's on the way by
- * arrival date, and what's due in the next two weeks. The details live in each shipment's own page.
+ * arrival date, and the documents due. The details live in each shipment's own page.
  */
 export default function TradeHome() {
   const me = useMe();

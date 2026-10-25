@@ -6,13 +6,13 @@ import { readDocument } from "@/lib/sila/engine";
 import { DOC_GROUPS } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
 import { submitDocument } from "@/lib/sila/store";
-import type { Originals, Shipment } from "@/lib/sila/types";
+import type { Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { SignDrawer } from "../sign-drawer";
-import { btn, cx, Modal } from "../ui";
+import { btn, cx, label, Modal } from "../ui";
 import { submitOpen, useTx } from "./bits";
 import { onDay, partyOk, readContainers, SailingFields, type SailingValue } from "./sailing";
-import { OriginalsCount, OriginalsHow } from "./bill";
+import { OriginalsCount, originalsRoute } from "./bill";
 import { LIVE } from "@/lib/mode";
 import { uploadChosen, uploadTrouble } from "@/lib/live/state";
 import { creditDoc, docOf, isOpen, partiesOf, ruleNote } from "@/lib/sila/engine";
@@ -43,9 +43,9 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
   const [phase, setPhase] = useState<"choose" | "reading" | "read">("choose");
   const [sign, setSign] = useState(false);
   const [sailSet, setSail] = useState<SailingValue>({ etd: kwDayOf(s.etd), eta: kwDayOf(s.eta), containers: readContainers(s) });
-  // a paper bill's originals: sent by courier, through the banks, or surrendered at origin (a telex release)
-  // (a corrected bill starts from what its sender stated with the one it replaces: how the originals travel, how many)
-  const [originals, setOriginals] = useState<Originals["how"]>(s.originals?.how ?? (s.payment === "lc" || s.payment === "cad" ? "bank" : "courier"));
+  // a paper bill's originals: how many were issued (a corrected bill starts from the one it replaces); how they travel is
+  // the file's, as the importer opened it: through the banks under a credit or a collection, else by courier or, as it
+  // agreed with the supplier, surrendered at origin (a telex release)
   const [issued, setIssued] = useState<number | undefined>(s.originals?.issued);
   const paperBill = it?.type === "BL" && s.billKind !== "swb";
   const input = useRef<HTMLInputElement>(null);
@@ -90,7 +90,7 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
   const entryContainers = LIVE && entered && (DOC_GROUPS.sea as readonly string[]).includes(it.type) ? entered.container ?? "" : undefined;
   // the dates once both are given (the form can't be signed before)
   const confirmed = transport ? { ...(sail.etd ? { dates: { etd: onDay(s.etd, sail.etd), ...(sail.eta ? { eta: onDay(s.eta, sail.eta) } : {}) } } : {}), agent: sail.agent, ...(s.mode === "sea" ? { containers: entryContainers ?? sail.containers ?? "" } : {}),
-    ...(paperBill ? { originals: { how: originals, ...(issued ? { issued } : {}) } } : {}) }
+    ...(paperBill && issued ? { originals: { issued } } : {}) }
     : undefined;
   const n = (x: number) => fmtNum(x, lang);
   // why it can't be signed yet, in a word: the document's fields, then the sailing
@@ -111,7 +111,7 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
 
   return (
     <>
-      <Modal open={!sign} onClose={onClose} wide={LIVE && phase === "read" ? autofillWidth(auto) : false} title={<>{it.state === "needs_correction" ? tx("Fix and resubmit", "صحّحوا وأعيدوا التقديم") : tx("Submit", "تقديم")} · {L(it.label)}</>}
+      <Modal open={!sign} onClose={onClose} wide={LIVE && phase === "read" ? autofillWidth(auto) : false} title={<>{it.state === "needs_correction" ? tx("Fix and resubmit", "صحّحوا وأعيدوا التقديم") : !isOpen(it) ? tx("Send a corrected version", "أرسلوا نسخة مصحّحة") : tx("Submit", "تقديم")} · {L(it.label)}</>}
         footer={phase === "read" ? <>
           {entryWrong && <span className="me-auto self-center text-[12px] text-muted">{entryWrong}</span>}
           <button onClick={onClose} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>
@@ -146,7 +146,8 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
                   // a correction starts from the version it replaces; so does a document asked for again in a question
                   // (a credit's bank sending an amendment starts from the credit as it stands, and says which amendment it is)
                   // (an amendment starts from the credit in force, never from an amendment not accepted)
-                  const was = it.type === "LC" && !isOpen(it) && it.doc ? creditDoc(me.st, s) ?? me.st.docs[it.doc] : it.state === "needs_correction" && it.doc ? me.st.docs[it.doc] : it.question && it.type !== "OTHER" ? docOf(me.st, s, it.type) : undefined;
+                  // (a corrected version, asked for or of the sender's own accord, starts from the one it replaces)
+                  const was = it.type === "LC" && !isOpen(it) && it.doc ? creditDoc(me.st, s) ?? me.st.docs[it.doc] : (it.state === "needs_correction" || !isOpen(it)) && it.doc ? me.st.docs[it.doc] : it.question && it.type !== "OTHER" ? docOf(me.st, s, it.type) : undefined;
                   const { file: f, up } = await uploadChosen(fs), start = was ? fromPrevious(startEntry(it.type, s, me.st, me.org.id, it.rule), was) : startEntry(it.type, s, me.st, me.org.id, it.rule);
                   auto.begin(f, up.sha256, it.type);
                   setFile(up); setEntered(start); setPhase("read");
@@ -188,9 +189,10 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
               </dl></>}
               {transport && (
                 <div className="mt-4">
-                  <div className="mb-2 text-[13px] font-semibold">{s.mode === "sea" ? tx("The sailing it shows", "بيانات الإبحار كما تظهر فيه") : s.mode === "air" ? tx("The flight it shows", "بيانات الرحلة الجوية كما تظهر فيه") : tx("The journey it shows", "بيانات الرحلة البرية كما تظهر فيه")}</div>
+                  <div className="mb-2 text-[13px] font-semibold">{s.mode === "sea" ? tx("The sailing", "الإبحار") : s.mode === "air" ? tx("The flight", "الرحلة الجوية") : tx("The journey", "الرحلة البرية")}</div>
                   <SailingFields s={s} me={me} value={sail} onChange={setSail} containers={entryContainers === undefined} />
-                  {paperBill && <div className="mt-3 grid gap-3 sm:grid-cols-2"><OriginalsHow id="sub-orig" value={originals} onChange={setOriginals} /><OriginalsCount id="sub-count" value={issued} onChange={setIssued} /></div>}
+                  {paperBill && <div className="mt-3 grid gap-3 sm:grid-cols-2"><OriginalsCount id="sub-count" value={issued} onChange={setIssued} />
+                    <div><div className={label}>{tx("The original bills", "أصول البوليصة")}</div><p className="py-2 text-[13px] text-fg">{L(originalsRoute(s))}</p></div></div>}
                 </div>
               )}
               <p className="mt-3 text-[12px] text-muted">{tx("After you sign, the checks run straight away. Everyone on the file sees the result.", "بعد التوقيع تُشغَّل الفحوصات فوراً ويرى الجميع النتيجة.")}</p>

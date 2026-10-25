@@ -14,7 +14,7 @@ import { hasText, pdfText, type TextLine } from "./text";
 // without a label, a date that could be read two ways, or one the OCR wasn't sure of, is marked for the sender to check.
 // Without the OCR a scan is unreadable and the sender types it. The sender checks every field either way.
 
-export const RULES_VERSION = "r26";
+export const RULES_VERSION = "r27";
 
 /** a cell's text, where it stands, and how sure the text itself is (1 for a PDF's own text; an OCR's own score for a scan) */
 type Cell = { s: string; x0: number; x1: number; c: number };
@@ -56,7 +56,8 @@ function byLabel(c: Cell): Cell[] {
   }).filter((x) => x.s);
 }
 
-const key = (s: string) => s.toLowerCase().replace(/[:：]\s*$/, "").replace(/\s+/g, " ").replace(/\s*(n[°º]|#)$/, " no").replace(/^(n[°º]|#)\s*/, "no ").trim();
+// (a form's box keeps its label without the box's number: "5. Country of origin", "8. HS code")
+const key = (s: string) => s.toLowerCase().replace(/^\d{1,2}[.)]\s+(?=\p{L})/u, "").replace(/[:：]\s*$/, "").replace(/\s+/g, " ").replace(/\s*(n[°º]|#)$/, " no").replace(/^(n[°º]|#)\s*/, "no ").trim();
 const overlap = (a: Cell, b: Cell) => Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0);
 
 // ---------------------------------------------------------------- labels
@@ -170,6 +171,8 @@ function* everyLabeled(rows: Row[], re: RegExp, more = false, ok: (s: string) =>
         const lab = words.slice(0, n).join(" "), val = words.slice(n).join(" ");
         if (!re.test(key(lab)) || known(val)) continue;
         const below = under(rows, r, cell, more);
+        // "Buyer / consignee": two labels joined, not a label and its value; the value is under them
+        if (/^[/&]/.test(val)) { if (below && ok(below.s)) yield { s: below.s, conf: Math.min(0.85, below.c), label: cell.s }; break; }
         // a reference broken at its hyphen runs on under it ("Documentary credit STB-" over "ILC-26-007402")
         if (/-$/.test(val) && below && ok(val + below.s)) { yield { s: val + below.s, conf: Math.min(0.85, cell.c, below.c), label: lab }; break; }
         if (ok(val)) yield { s: val, conf: Math.min(0.85, cell.c), label: lab };
@@ -223,6 +226,32 @@ function formRunOn(rows: Row[], s: string): string {
   return s;
 }
 /** a document's own number or reference: a short run with a figure in it (not a sentence that mentions one) */
+/** the words that name a government office or a chamber, the issuer of a licence or a certificate */
+const AUTHORITY = /\b(ministry|authority|administration|chamber|council|directorate|department|customs|municipality|agency|bureau|commission|central bank|ihk|handelskammer|kammer|chambre|c[aá]mara|camera|odas[ıi]|cci)\b/i;
+/** a certificate's certification box, by its heading ("13. Certification", "Certification by the issuing authority") */
+const CERTIFIED = /^(certification|certification by the issuing authority|certificate of the issuing authority|certified by|visa of the issuing authority|attestation)( \(.*\))?$/;
+/**
+ * A certificate of origin's certification box, lower down than the exporter at its head: the chamber or office it
+ * names, and the date it was certified on, from the lines under its heading on its side of the page (up to the next
+ * numbered box).
+ */
+function certification(rows: Row[]): { by?: Cell; date?: Found } | undefined {
+  const at = rows.findIndex((x) => x.cells.some((c) => CERTIFIED.test(key(c.s))));
+  if (at < 0) return undefined;
+  const h = rows[at].cells.find((c) => CERTIFIED.test(key(c.s)))!, box: Cell[] = [];
+  for (const row of rows.slice(at + 1, at + 10)) {
+    if (row.page !== rows[at].page) break;
+    const c = row.cells.find((x) => Math.abs(x.x0 - h.x0) < 6);
+    if (!c) continue;
+    if (/^\d{1,2}[.)]\s+\p{L}/u.test(c.s)) break;
+    box.push(c);
+  }
+  // (its name, not the sentence that certifies: "It is certified that the declaration of the exporter is correct")
+  const by = box.find((c) => AUTHORITY.test(c.s) && !/^(it is|we|the undersigned|certified|hereby|stamp|signature)\b/i.test(c.s.trim()) && !/[:：]/.test(c.s));
+  const dated = box.map((c) => ({ c, d: dateIn(c.s) })).find((x) => x.d);
+  return { by, date: dated ? { s: dated.d!.s, conf: Math.min(dated.d!.conf, dated.c.c) } : undefined };
+}
+
 const reference = (s: string) => /\d/.test(s) && s.length <= 40 && s.trim().split(/\s+/).length <= 4;
 
 // ---------------------------------------------------------------- values with their own checks
@@ -328,7 +357,7 @@ const COLUMNS: [keyof ReadLine, RegExp][] = [
   ["year", /^(year|model year|year of manufacture|year of make|manufacturing year|make year|yom|سنة الصنع|سنة الصنع\/الموديل)$/],
   ["produced", /^(produced|production|production date|date of production|prod\.? date|manufactured|manufacturing date|mfg\.? date|mfd\.?|date of manufacture|slaughtered|slaughter date|date of slaughter|packed on|packing date)$/],
   ["expires", /^(expires|expiry|expiry date|exp\.? date|exp\.?|best before|best before date|bbd|use by|use-by date|date of expiry|shelf life until)$/],
-  ["desc", /^(description|descr\.?|description of goods|goods|item|items|product|products|commodity|goods description|item description|product description|nature and quantity of goods|nature of goods|nature of the goods|designation|désignation|bezeichnung|beschreibung|warenbezeichnung|descripción|açıklama|mal cinsi|الوصف|البيان|وصف البضاعة)$/],
+  ["desc", /^(description|descr\.?|description of goods|(number and kind of packages[;,]? |packages and )description( of goods)?|goods|item|items|product|products|commodity|goods description|item description|product description|nature and quantity of goods|nature of goods|nature of the goods|designation|désignation|bezeichnung|beschreibung|warenbezeichnung|descripción|açıklama|mal cinsi|الوصف|البيان|وصف البضاعة)$/],
 ];
 /** the goods table column a heading names (a note in brackets after it, like "(include HS code if known)", aside) */
 function column(s: string): keyof ReadLine | undefined {
@@ -442,6 +471,8 @@ function goodsLines(t: NonNullable<ReturnType<typeof table>>, origin?: string): 
   const out: ReadLine[] = [];
   // the kind the packages' heading names: "Cartons", "No. of cartons", "Ctns"
   const headKind = kindIn(t.cols.find((c) => c.k === "packages")?.cell.s);
+  // the unit the quantity's heading names: "Qty (pcs)", "Quantity (kg)"
+  const headUnit = /\(([a-z]{1,8})\.?\)$/i.exec(t.cols.find((c) => c.k === "qty")?.cell.s.trim() ?? "")?.[1]?.toLowerCase();
   // a line's batch and dates as printed, which a wrapped cell continues on the row under it, read once the rows are in
   const raw = new Map<ReadLine, Partial<Record<"batch" | "produced" | "expires", string>>>(), conf = new Map<ReadLine, (k: keyof ReadLine) => number>();
   for (const row of t.body) {
@@ -490,6 +521,7 @@ function goodsLines(t: NonNullable<ReturnType<typeof table>>, origin?: string): 
       if (unit && !by.has("unit")) l.unit = rvc("qty", unit.toLowerCase(), 0.9);
     }
     if (by.has("unit")) l.unit = rvc("unit", by.get("unit")!.toLowerCase().replace(/\.$/, ""), 0.95);
+    else if (l.qty && !l.unit && headUnit) l.unit = rv(headUnit, 0.9);
     for (const k of ["unitPrice", "value", "packages", "netKg", "grossKg"] as const) {
       const n = by.has(k) ? (k === "packages" ? countIn : amountIn)(by.get(k)!) : undefined;
       if (n !== undefined) l[k] = rvc(k, n, 0.9);
@@ -585,6 +617,12 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
     const c = rows.slice(0, 15).flatMap((x) => x.cells).find((x) => /^(?:commercial |tax |proforma )?invoice\s+[A-Z0-9]*\d[\w/.-]*$/i.test(x.s));
     if (c) no = { s: c.s.replace(/^(?:commercial |tax |proforma )?invoice\s+/i, ""), conf: Math.min(0.85, c.c) };
   }
+  // "COMMERCIAL INVOICE    No. NTS-INV-2026-0001 · 22 Oct 2026": the number beside the document's title, its date after it
+  if (!no && kind === "invoice") {
+    const title = rows.slice(0, 4).find((x) => x.cells.some((c) => /^(commercial |tax |export |proforma |pro forma )?invoice$/i.test(c.s.trim())));
+    const c = title?.cells.find((x) => /^(?:(?:no|nr)[.:#\s]|#)\s*[:#]?\s*[A-Z0-9][\w/.-]*\d/i.test(x.s.trim()));
+    if (c) no = { s: c.s.trim().replace(/^(?:(?:no|nr)\.?\s*[:#]?|#)\s*/i, "").split(/\s+/)[0], conf: Math.min(0.85, c.c) };
+  }
   // one wrapped before its first figure ("TRANSFORMERS-COO-" over "26-1"): no reference until the line under it joins
   // it, one word with no space in it
   if (!no) {
@@ -603,9 +641,12 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
   const d = date && dateIn(date.s);
   if (d) put("date", d.s, Math.min(d.conf, date!.conf));
   else {
+    // a certificate of origin is dated where it is certified: its certification box's date
+    const certified = kind === "origin" ? certification(rows)?.date : undefined;
     // "Facture n° 562044387 du 02 Juillet 2015": the first date at the head of the first page, for the sender to check
-    const top = rows.slice(0, 12).map((x) => dateIn(x.text)).find(Boolean);
-    if (top) put("date", top.s, Math.min(0.7, top.conf));
+    const top = certified ? undefined : rows.slice(0, 12).map((x) => dateIn(x.text)).find(Boolean);
+    if (certified) put("date", certified.s, Math.min(0.85, certified.conf));
+    else if (top) put("date", top.s, Math.min(0.7, top.conf));
   }
 
   const asked = (k: Scalar) => FIELDS[kind].includes(k) || extra.includes(k);
@@ -754,7 +795,6 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
   // a government office or chamber in the letterhead ("Ministry of Commerce and Industry", "Kuwait Chamber of Commerce
   // and" over "Industry"): the issuer of a licence or a certificate, its name run on where the line broke it
   if (asked("issuingBody") && !r.issuingBody) {
-    const AUTHORITY = /\b(ministry|authority|administration|chamber|council|directorate|department|customs|municipality|agency|bureau|commission|central bank|ihk|handelskammer|kammer|chambre|c[aá]mara|camera|odas[ıi]|cci)\b/i;
     // a name, not a line saying what it was issued under: most of its words start with a capital ("Kuwait Chamber of
     // Commerce and"), where "Issued under the international convention on customs formalities" doesn't
     const nameLike = (s: string) => {
@@ -786,6 +826,8 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
       put("issuingBody", on ? `${name}${hyphen ? "" : " "}${on.s}` : name, Math.min(at === 0 ? 0.95 : 0.85, c.c));
     }
   }
+  // a certificate of origin with no chamber in its letterhead: the one in its certification box, never the exporter
+  if (asked("issuingBody") && !r.issuingBody && kind === "origin") { const by = certification(rows)?.by; if (by) put("issuingBody", by.s.trim(), Math.min(0.85, by.c)); }
   // a company's mark printed before its name, its own initials ("MA Mishref Air Logistics Co."), isn't part of the name
   const unmark = (x: string) => {
     const m = /^(\p{Lu}{2,4})\s+(\p{Lu}.*)$/u.exec(x.trim());

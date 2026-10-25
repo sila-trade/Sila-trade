@@ -65,7 +65,7 @@ export function SailingFields({ s, me, value, onChange, containers = true }: { s
   return (
     <div className="grid gap-3 sm:grid-cols-2">
       <div><label className={label} htmlFor="sail-etd">{s.mode === "sea" ? tx("Sailed on", "أبحرت في") : s.mode === "air" ? tx("Flight date", "تاريخ الرحلة") : tx("Left on", "غادرت في")}</label><input id="sail-etd" type="date" value={value.etd} onChange={(e) => onChange({ ...value, etd: e.target.value })} className={cx(field, !value.etd && required)} />{!value.etd && <RequiredNote />}</div>
-      <div><label className={label} htmlFor="sail-eta">{s.mode === "land" ? tx("Expected at the border", "الوصول المتوقع إلى المنفذ") : tx("Expected to arrive", "الوصول المتوقع")}</label><input id="sail-eta" type="date" min={value.etd} value={value.eta} onChange={(e) => onChange({ ...value, eta: e.target.value })} className={cx(field, !value.eta && required)} />{!value.eta && <RequiredNote />}</div>
+      <div><label className={label} htmlFor="sail-eta">{s.mode === "land" ? tx("Expected at the border (carrier's schedule)", "الوصول المتوقع إلى المنفذ (من جدول الناقل)") : tx("Expected to arrive (carrier's schedule)", "الوصول المتوقع (من جدول الناقل)")}</label><input id="sail-eta" type="date" min={value.etd} value={value.eta} onChange={(e) => onChange({ ...value, eta: e.target.value })} className={cx(field, !value.eta && required)} />{!value.eta && <RequiredNote />}</div>
       {s.mode === "sea" && containers && (
         <div className="sm:col-span-2">
           <label className={label} htmlFor="sail-containers">{tx(`Container numbers, as on the ${billOn(s).en}`, "أرقام الحاويات كما في البوليصة")}</label>

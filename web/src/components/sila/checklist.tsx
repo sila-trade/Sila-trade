@@ -18,7 +18,7 @@ import { addsFor } from "@/lib/sila/procedure";
 import { owns } from "@/lib/i18n";
 import { useT } from "../i18n-provider";
 import { Badge, btn, Card, cx, field } from "../ui";
-import { amendmentNote, ItemBadge, laterText, notYet, OrgLine, Progress, questionTag, rel, submitOpen, submitWhy, useNow, useTx } from "./bits";
+import { amendmentNote, correctable, ItemBadge, laterText, notYet, OrgLine, Progress, questionTag, rel, submitOpen, submitWhy, useNow, useTx } from "./bits";
 import { AgencyNote } from "./agency";
 import { Explain } from "./explain";
 import { docHelp } from "@/lib/sila/terms";
@@ -282,6 +282,8 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, onBroker, re
             // (one being corrected before it was sent on: the line under its name says so, no problem badge for this party)
             : !waitsOnBroker && !(it.held && it.state === "needs_correction") && <ItemBadge it={it} arrives={readOnly ? s.eta : undefined} quiet />}
           {doc && <button onClick={() => onView(doc.id)} className={cx(btn.ghost, "px-2 py-1.5")} aria-label={tx("View", "عرض")}><Eye className="size-4" /><span className="hidden sm:inline">{tx("View", "عرض")}</span></button>}
+          {/* its sender corrects a document already in, of its own accord: a new version, the earlier one kept */}
+          {!readOnly && !!onSubmit && !correcting && correctable(me.st, s, me.actor, it) && <button onClick={() => onSubmit(it.key)} className={cx(btn.ghost, "px-2 py-1.5")} title={tx("Send a corrected version", "أرسلوا نسخة مصحّحة")} aria-label={tx("Send a corrected version", "أرسلوا نسخة مصحّحة")}><FileUp className="size-4" /><span className="hidden sm:inline">{tx("Correct", "تصحيح")}</span></button>}
           {!readOnly && (me.ws === "broker" || me.org.id === s.importer) && onReturn && doc && it.state === "checked" && !it.fromPapers && it.type !== "MANDATE" && it.owner !== me.org.id && (
             <button onClick={() => onReturn(it.key)} className={cx(btn.ghost, "px-2 py-1.5")} title={amendable(me, it) ? tx("Ask for an amendment", "اطلبوا تعديلاً") : tx("Return for correction", "إعادة للتصحيح")} aria-label={amendable(me, it) ? tx("Ask for an amendment", "اطلبوا تعديلاً") : tx("Return for correction", "إعادة للتصحيح")}><RotateCcw className="size-4" /></button>
           )}
@@ -297,7 +299,7 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, onBroker, re
       {!readOnly && isOpen(it) && it.type !== "MANDATE" && ((surrender && !later) || (mine && onSubmit) || forThem || passable) && (
         <div className="mt-2 flex flex-wrap gap-2">
           {passable && <button onClick={() => passOn(me.actor, s.id, [it.key])} className={cx(btn.primary, "px-3 py-1.5")}><Send className="size-4 rtl:-scale-x-100" />{tx(`Ask ${L(me.st.orgs[it.from!]?.short ?? { en: "the supplier", ar: "المورد" })} for it`, `اطلبوه من ${L(me.st.orgs[it.from!]?.short ?? { en: "", ar: "المورد" })}`)}</button>}
-          {forThem && !why && <button onClick={() => onSubmit!(it.key)} className={cx(btn.ghost, "px-2.5 py-1 text-[12.5px] text-muted")}><FileUp className="size-3.5" />{tx("Upload as received outside Sila", "ارفعوه كما استلمتموه خارج صلة")}</button>}
+          {forThem && (why ? <span className="text-[12.5px] text-muted">{L(why)}</span> : <button onClick={() => onSubmit!(it.key)} className={cx(btn.ghost, "px-2.5 py-1 text-[12.5px] text-muted")}><FileUp className="size-3.5" />{tx("Upload as received outside Sila", "ارفعوه كما استلمتموه خارج صلة")}</button>)}
           {surrender && !later && <button onClick={() => setSigning(surrender)} className={cx(btn.primary, "px-3 py-1.5")}><ArrowRightLeft className="size-4" />{tx("Surrender the eBL", "سلّموا البوليصة")}</button>}
           {mine && onSubmit && (why
             ? <span className="text-[12.5px] text-muted">{L(why)}</span>

@@ -107,7 +107,10 @@ async function renderMails(pool: Pool | PoolClient, c: Config, ms: Mail[]): Prom
   }
 }
 
-/** Several e-mails about one file as one: how many and what (documents submitted, or updates), each on its line. */
+/**
+ * Several e-mails about one file as one, each on its line. The subject says what: documents submitted, or else the
+ * newest event and how many more ("Declaration approved, and 6 more updates"), so the e-mail says where the file stands.
+ */
 export function together(ms: Mail[]): { kind: ReturnType<typeof mailKind>; subject: Bi; body?: Bi; lines: Bi[]; many: true } {
   const id = ms[0].shipment ?? "";
   const bare = (x: Bi): Bi => ({ en: x.en.replace(` · ${id}`, ""), ar: x.ar.replace(` · ${id}`, "") });
@@ -118,10 +121,11 @@ export function together(ms: Mail[]): { kind: ReturnType<typeof mailKind>; subje
   const said = (x: Mail) => !!x.body?.en.trim() && x.body.en !== x.subject.en && !x.body.en.startsWith(id);
   const shared = ms.every((x) => said(x) && x.body!.en === ms[0].body!.en) ? ms[0].body : undefined;
   const lines = oldest.map((x) => (shared || !said(x) ? bare(x.subject) : { en: `${bare(x.subject).en} · ${x.body!.en}`, ar: `${bare(x.subject).ar} · ${x.body!.ar}` }));
-  const n = ms.length, r = n % 100;
+  const n = ms.length, r = n % 100, head = bare(ms[0].subject), more = n - 1;
   const subject = ms.every((x) => / submitted$/.test(bare(x.subject).en))
     ? { en: `${n} documents submitted · ${id}`, ar: `${r >= 3 && r <= 10 ? "قُدّمت" : "قُدّم"} ${arDocs(n)} · ${id}` }
-    : { en: `${n} updates · ${id}`, ar: `${arN(n, ["تحديث واحد", "تحديثان", "تحديثات", "تحديثاً"])} · ${id}` };
+    : { en: `${head.en}, and ${more} more ${more === 1 ? "update" : "updates"} · ${id}`,
+      ar: `${head.ar}، و${arN(more, ["تحديث آخر", "تحديثان آخران", "تحديثات أخرى", "تحديثاً آخر"])} · ${id}` };
   return { kind, subject, ...(shared ? { body: shared } : {}), lines, many: true };
 }
 

@@ -1,32 +1,35 @@
 """Sila for customs brokers: what a brokerage gains from Sila, on the platform's own screens.
 
-A deck for licensed customs brokerages, laid out as the deck for government (build_gov.py): each slide's benefit in its
-title, one visual, one value per line. It claims only what the platform does as it runs (web/src/lib/sila): documents
+A deck for customs brokerages, laid out as the deck for government (build_gov.py): each slide's benefit to the broker in
+its title, one visual, one value per line. It claims only what the platform does as it runs (web/src/lib/sila): documents
 come from their issuers, signed and fingerprinted, and reach the broker through its client (by hand, or automatically
-as they come in); fixed rules check each one and send what is wrong back to its sender; the brokerage's team prepares
-the declaration sheet, its licensed broker approves it (signed), and the brokerage files it in the customs system itself
-with Sila's filing package (Sila isn't connected to that system); customs and the agencies decide in their own systems.
-The customs system is never named, no law is cited, and the only figure is the World Bank's. No prices, no market
-strategy, no decorative icons.
+as they come in, on the client's consent on the file); fixed rules check each one and send what is wrong back to its
+sender; the brokerage's staff prepare the declaration sheet, a broker on its team approves it (signed), and the
+brokerage files it in the customs system itself with Sila's filing package (Sila isn't connected to that system);
+customs and the agencies decide in their own systems. The customs system is never named, no law is cited, no figure is
+claimed. No prices, no market strategy, no decorative icons.
 
 The screens are the live product on a local server (the snapshot of the code at the commit in SNAPSHOT), its data made
 through its own screens with the A–Z scenario's cast: assets/img/broker-*.jpg, taken at 1440 px wide and twice the
-pixels, in English with British dates (dd/mm/yyyy) on Kuwait time.
+pixels, in English on Kuwait time.
 
     python3 build_broker.py && NODE_PATH=$(npm root -g) DECK=broker node render.js --previews
+
+In Arabic (broker_ar.py has every text; the screens are the same ones taken in Arabic, assets/img/broker-*-ar.jpg):
+
+    DECK_LANG=ar python3 build_broker.py && NODE_PATH=$(npm root -g) DECK=broker-ar node render.js --previews
 """
 import os
 
 from PIL import Image
 
 import build_plan as P
-from build_plan import (NAVY, INK, BODY, MUTED, SEA, SEA_SOFT, LINE, OK, BAD, PALE, CARD_LINE, IMG, at, ic, title, mix)
+from build_plan import (AR, NAVY, INK, BODY, MUTED, SEA, SEA_SOFT, LINE, OK, BAD, PALE, CARD_LINE, IMG, at, ic, title, mix)
 
 SLIDES = []
 BOLD = '<b style="font-weight:600">'
-SNAPSHOT = "ca78f85"
+SNAPSHOT = "3dca3f3"
 SCREENS = "The Sila platform as it runs, with sample companies and files."
-WORLD_BANK = "World Bank, Doing Business 2020: Kuwait, trading across borders (2019 data; documentary compliance to import: 96 hours)."
 
 
 def slide(body, src="", hero=None):
@@ -55,8 +58,14 @@ def band(text, y, x=120, w=1680, color=SEA, bg=SEA_SOFT, size=20):
                        f'align-items:center;padding:16px 26px"><span style="font-size:{size}px;line-height:1.45;color:{NAVY}">{text}</span></div>')
 
 
+def screen(name):
+    """a screen's picture: in Arabic, the same screen taken in Arabic"""
+    return f"{name}-ar" if AR else name
+
+
 def shot(name, x, y, w, caption="", h=None, top=0):
     """a screen of the platform at its own proportions (or cut to h, from `top` px of the picture down)"""
+    name = screen(name)
     iw, ih = Image.open(os.path.join(P.HERE, IMG, name + ".jpg")).size
     full = round(w * ih / iw)
     box = (f'<div style="width:{w}px;height:{h or full}px;overflow:hidden;border-radius:14px;border:1px solid {CARD_LINE};background:#fff">'
@@ -65,9 +74,14 @@ def shot(name, x, y, w, caption="", h=None, top=0):
     return at(x, y, w, box + cap)
 
 
+def place(x, y, w, inner):
+    """a block that stays where the picture leaves room, in Arabic too (the picture isn't mirrored)"""
+    return at(1920 - x - w if AR else x, y, w, inner)
+
+
 def tall(name, w):
     """the height a screen takes at width w"""
-    iw, ih = Image.open(os.path.join(P.HERE, IMG, name + ".jpg")).size
+    iw, ih = Image.open(os.path.join(P.HERE, IMG, screen(name) + ".jpg")).size
     return round(w * ih / iw)
 
 
@@ -117,7 +131,7 @@ def column(steps, dark_last=True, hs=21, ls=17.5):
 # ================================================================================================= 1 cover
 COVER_TEXT = ('<div style="font-size:84px;font-weight:600;line-height:1.05">Sila for customs brokers</div>'
               f'<p style="margin-top:30px;font-size:36px;line-height:1.3;font-weight:500;color:{NAVY}">Every client file, checked before you declare</p>')
-slide(at(120, 64, 1100, COVER_TEXT), hero="cover-film.jpg")
+slide(place(120, 64, 1100, COVER_TEXT), hero="cover-film.jpg")
 
 # ================================================================================================= 2 in one page
 OVERVIEW = [("Sila is a trade and customs platform.",
@@ -126,9 +140,10 @@ OVERVIEW = [("Sila is a trade and customs platform.",
             ("Each document is checked as it arrives.",
              "Fixed rules compare it with the other documents and Kuwait&#39;s tariff. What is wrong goes back to whoever sent it, "
              "while the goods are on their way."),
-            ("You declare from checked data, and file as you do today.",
-             "Your team prepares the declaration sheet from the checked documents and you sign it. You file it in the customs "
-             "system; customs and the agencies decide in their own systems.")]
+            ("Ready to clear on arrival.",
+             "Documents are collected and checked while the goods are in transit and, with your client&#39;s consent, customs "
+             "and the agencies review the file before arrival. Any inspection and the duty are known in advance, and you "
+             "declare as soon as the goods arrive, in the customs system as you do today.")]
 
 
 def flow_card():
@@ -140,61 +155,53 @@ def flow_card():
             + label("Each document from whoever issues it")
             + f'<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px">{chip("Supplier", h=68, fs=20)}{chip("Forwarder", h=68, fs=20)}{chip("Shipping agent", h=68, fs=20)}</div>'
             + down(30, 14)
-            + box("Your client", "Sees each document first, and sends it on")
+            + box("Your client", "Sends each document on to you, by hand or automatically")
             + down(30, 14)
-            + box("Your office", "Your team prepares the declaration sheet; you sign it", dark=True)
+            + box("Your office", "Your team prepares the declaration sheet; you approve it", dark=True)
             + down(30, 14)
             + f'<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">{chip("You file in the customs system", h=68, fs=20)}{chip("Customs decides", h=68, fs=20)}</div></div>')
 
 
 slide(f"""
-{title("Declare from documents checked at their source")}
+{title("Declare from documents checked before they reach you")}
 {at(120, 286, 840, '<div class="txt">' + "".join(f'<p style="font-size:27px;line-height:1.5;margin-bottom:56px">{BOLD}{h}</b> {t}</p>' for h, t in OVERVIEW) + '</div>')}
 {at(1040, 246, 760, flow_card())}
 """)
 
 # ================================================================================================= 3 what changes for you
-VALUE = [("Chasing each party for its documents on WhatsApp and e-mail",
-          "Each party sends its own into the file", "Sila asks each one for what it owes, by when, and reminds whoever is late."),
-         ("Retyping the declaration from scans",
-          "The declaration values, ready to copy", "From the documents their senders confirmed, grouped as on the customs declaration."),
-         ("Finding errors after you file",
-          "Errors caught before you declare", "Each document is checked as it arrives; what is wrong goes back to whoever sent it."),
-         ("Customs queries the documents could have answered",
-          "Customs sees the file before arrival", "With your client&#39;s consent, customs and the agencies read the documents they use, and ask you on the file."),
-         ("Clients spread across chats, inboxes and folders",
-          "Every client in one place", "Each client&#39;s files, papers and messages, on one desk for your whole team.")]
+# one promise in the title; the office's day today against the same day with Sila, row for row, one line each
+TODAY = ["You chase the supplier, the forwarder and the shipping agent for documents, on WhatsApp and e-mail.",
+         "You retype the declaration from scans and photos.",
+         "Errors show up after you file, as questions from customs.",
+         "Each client&#39;s papers and files sit across chats, inboxes and folders."]
+WITH = ["Each party sends its own documents into the file. Sila asks them, and chases whoever is late.",
+        "The declaration&#39;s values come ready to copy, from documents their senders confirmed.",
+        "Each document is checked as it arrives. What is wrong goes back to whoever sent it, before you declare.",
+        "Every client&#39;s files, papers and messages are on one desk, for your whole team."]
 
 
-def value_table(y=196):
-    cols = "560px 40px 1fr"
-    head = (f'<div style="display:grid;grid-template-columns:{cols};gap:28px;font-size:18px;font-weight:600;color:{MUTED};padding:0 34px 12px">'
-            '<div>What stops</div><div></div><div>What you get</div></div>')
-    rows = "".join(f'<div style="display:grid;grid-template-columns:{cols};gap:28px;align-items:center;padding:0 34px;height:100px;{"" if k == 0 else f"border-top:1px solid {LINE};"}">'
-                   f'<p style="font-size:20px;line-height:1.4;color:{MUTED}">{a}</p>'
-                   f'<div>{ic("arrow-right", 28, SEA, 2.2)}</div>'
-                   f'<div><div style="font-size:22px;font-weight:600;line-height:1.3;color:{NAVY}">{h}</div>'
-                   f'<p style="font-size:18.5px;line-height:1.4;color:{BODY};margin-top:3px">{t}</p></div></div>' for k, (a, h, t) in enumerate(VALUE))
-    return at(120, y, 1680, f'{head}<div class="card" style="padding:0;overflow:hidden">{rows}</div>')
+def before_after(y=190, row=118):
+    def col(head, lines, dark):
+        fg, sub = ("#fff", PALE) if dark else (NAVY, BODY)
+        rows = "".join(f'<div style="height:{row}px;display:flex;align-items:center;{"" if k == 0 else f"border-top:1px solid {mix(PALE, .25, NAVY) if dark else LINE};"}">'
+                       f'<p style="font-size:22px;line-height:1.4;color:{fg if dark else sub}">{t}</p></div>' for k, t in enumerate(lines))
+        return (f'<div class="card{" dark" if dark else ""}" style="padding:26px 36px 8px">'
+                f'<div style="font-size:24px;font-weight:600;color:{fg};padding-bottom:14px">{head}</div>{rows}</div>')
+    return at(120, y, 1680, f'<div style="display:grid;grid-template-columns:1fr 1fr;gap:28px">{col("Today", TODAY, False)}{col("With Sila", WITH, True)}</div>')
 
 
 slide(f"""
-{title("Your clients&#39; files come to you complete and checked")}
-{value_table()}
-{at(120, 808, 1680, f'<div style="display:grid;grid-template-columns:1fr 1fr;gap:28px">'
-    f'<div class="card dark" style="padding:24px 34px;display:flex;align-items:center;gap:28px;height:128px">'
-    f'<span style="font-size:60px;font-weight:600;line-height:1;color:#fff;flex:none">96 hours</span>'
-    f'<p style="font-size:19px;line-height:1.45;color:{PALE}">to get, prepare and submit the documents for one import into Kuwait, in the World Bank&#39;s last measure</p></div>'
-    f'<div class="card" style="padding:24px 34px;display:flex;align-items:center;height:128px">'
-    f'<p style="font-size:22px;line-height:1.4;font-weight:600;color:{NAVY}">All of it free for brokers, for every client and every file.</p></div></div>')}
-""", src=WORLD_BANK)
+{title("Your office stops chasing, retyping and correcting")}
+{before_after()}
+{band(BOLD + "Free for brokers, for every client and every file.</b>", 832, size=22)}
+""")
 
 # ================================================================================================= 4 appointments
-APPOINT = [("Signed in Sila", "Your client signs your appointment once, and for each shipment it asks you to clear, until either of you ends it."),
+APPOINT = [("Appointed once, signed", "Your client signs your appointment in Sila once. It stands for every shipment it asks you to clear, until either of you ends it."),
            ("Each shipment in brief", "Before you answer: the route and dates, the terms, the goods by tariff line, the approvals and the documents."),
-           ("Accept or decline", "A new client, and each shipment. Declined, the client is told and chooses another broker.")]
-SENT = [("Your office", "the documents you declare from, as each comes in"),
-        ("Customs and the agencies", "the file and the documents each uses, before arrival"),
+           ("Accept or decline", "A new client, and each shipment. If you decline, the client is told and chooses another broker.")]
+SENT = [("Your office", "the documents you declare from"),
+        ("Customs and the agencies", "the documents each reviews, before the goods arrive"),
         ("Whoever had a document", "its corrected version, your client&#39;s bank included")]
 
 
@@ -203,8 +210,8 @@ def consent_card(y):
                    f'<span style="font-size:18.5px;font-weight:600;line-height:1.4;color:{NAVY}">{h}</span>'
                    f'<span style="font-size:18.5px;line-height:1.4;color:{BODY}">{t}</span></div>' for h, t in SENT)
     return at(120, y, 1060, f'<div class="card" style="padding:20px 28px;background:{SEA_SOFT};border-color:{mix(SEA, .22, SEA_SOFT)}">'
-                            f'<div style="font-size:21px;font-weight:600;line-height:1.3;color:{NAVY}">Sent on by your client&#39;s consent, not by hand</div>'
-                            f'<p style="font-size:17px;line-height:1.45;color:{MUTED};margin-top:4px">Its appointment consents to customs seeing its files; on each file, it can send documents on automatically.</p>{rows}</div>')
+                            f'<div style="font-size:21px;font-weight:600;line-height:1.3;color:{NAVY}">Each document goes where it is used, with nobody forwarding it</div>'
+                            f'<p style="font-size:17px;line-height:1.45;color:{MUTED};margin-top:4px">With one consent on the file, your client&#39;s documents go on as they come in, each to the parties that use it.</p>{rows}</div>')
 
 
 slide(f"""
@@ -218,7 +225,7 @@ slide(f"""
 # ================================================================================================= 5 the desk
 DESK = [("Your next step on every file", "A client to answer, a declaration to prepare, approve or file, a question from customs: each opens where you act."),
         ("Every client at a glance", "Its open files, what each still needs and what is ready to declare, without opening one."),
-        ("The weeks ahead", "Every client&#39;s arrivals by date, and what each party owes in the next two weeks."),
+        ("Arrivals and what is due", "Every client&#39;s arrivals by date, and each document still owed, soonest first."),
         ("New work from here", "Open a file for a client, or invite a new client by e-mail.")]
 slide(f"""
 {title("The desk shows what needs you across every client")}
@@ -227,15 +234,14 @@ slide(f"""
 """, src=SCREENS)
 
 # ================================================================================================= 6 a client's profile
-CLIENT = [("Where each file stands", "What each party still owes, with any document out for correction marked, so you can answer your client at a glance."),
-          ("The appointment and its consent", "Since when you act for it, and whether its files go to customs before arrival."),
-          ("Company papers, never asked for twice", "Registration, import licence, signature authentication and chamber membership, with their dates, added to every new file."),
-          ("Its HS codes, remembered", "The codes declared for this client before, so the same goods are declared the same way."),
-          ("Messages, tied to the file", "Each one with the file it is about, seen by your whole team; no side chats to search.")]
+CLIENT = [("Where every file stands, on one page", "Each open file, what each party still owes and by when, and any document being corrected: "
+                                                     "the answer to your client&#39;s call, without opening a file."),
+          ("Company papers, asked for once", "Its commercial registration, import licence, signature authentication and chamber membership, "
+                                             "kept with their expiry dates and added to every new file. One about to expire shows in time to renew it.")]
 slide(f"""
-{title("Each client&#39;s files, papers and messages in one profile")}
+{title("Answer any client at a glance, and never ask for the same paper twice")}
 {shot("broker-client", 120, 196, 900)}
-{points(1090, 200, 710, CLIENT, gap=32)}
+{points(1090, 200, 710, CLIENT, gap=44, hs=24, ls=20)}
 """, src=SCREENS)
 
 # ================================================================================================= 7 signed and sealed
@@ -264,10 +270,12 @@ def rule_list(head, sub, rows, color):
                       f'<p style="font-size:18px;line-height:1.4;color:{BODY}">{t}</p></div>' for t in rows) + '</div>')
 
 
+# the English screen is cut below its header (its progress bar); the Arabic one is taken already cut
+CORRECTED_CUT = {} if AR else dict(h=tall("broker-corrected", 600) - round(148 * 600 / 1488), top=148)
 slide(f"""
 {title("Errors are caught before you declare, and put right by whoever sent them")}
-{shot("broker-checks", 120, 196, 600)}
-{shot("broker-corrected", 120, 196 + tall("broker-checks", 600) + 24, 600)}
+{shot("broker-checks", 120, 196, 600, "The checks on a file, each with the documents it compared")}
+{shot("broker-corrected", 120, 196 + tall("broker-checks", 600) + 76, 600, "A document its sender is correcting: nothing for you to do", **CORRECTED_CUT)}
 {at(780, 196, 1020, rule_list("Holds your approval until put right", "Sent back to its sender with the reason; you approve once the corrected one is in.", HOLD, BAD))}
 {at(780, 556, 1020, rule_list("Flagged for you to weigh", "Your call: approving past a flag is recorded on the file.", FLAG, SEA))}
 {band("You don&#39;t chase the correction, and customs doesn&#39;t find the error after you file.", 902, x=780, w=1020)}
@@ -282,71 +290,95 @@ slide(f"""
 {title("Documents reach you as data their senders confirmed, not scans to retype")}
 {shot("broker-autofill", 120, 196, 740, "A supplier&#39;s commercial invoice, read by Autofill, before the supplier signs it")}
 {at(940, 196, 860, column(AUTO))}
-{band(BOLD + "Fixed rules, not AI judgement.</b> Sila&#39;s reading only fills the sender&#39;s form; every check is a fixed rule that gives the same answer every time.", 870, x=940, w=860, size=19)}
+{band(BOLD + "Fixed rules, not AI judgement.</b> Sila&#39;s reading only fills the sender&#39;s form; every check is a fixed rule that gives the same answer every time.", 844, x=940, w=860, size=19)}
 """, src=SCREENS)
 
 # ================================================================================================= 10 the sheet and the filing package
-SHEET = [("Every value ready to copy", "Grouped as on the customs declaration, each with a copy button: key the customs system from the sheet, not from scans."),
-         ("Each value names its document", "The checked document it came from is beside it, if customs asks."),
-         ("One filing package to attach", "The check report, the declaration values and the signed documents in one PDF, or each document on its own."),
-         ("Verifiable by customs", "Its SHA-256 fingerprint shows the PDF is the one Sila made from the file, unchanged."),
-         ("The declaration number on the file", "Record the temporary declaration number, for your client and your team.")]
+SHEET = [("Every value ready to copy", "Grouped as on the customs declaration, each with a copy button: you key the customs system from the sheet, not from scans."),
+         ("Each value names its document", "The checked document it came from is beside it, so a question from customs is answered from the file."),
+         ("One filing package to attach", "The check report, the declaration values and the signed documents in one PDF, which customs can verify on Sila; or each document on its own."),
+         ("Your client sees it filed", "Record the temporary declaration number, and your client and your team see it on the file.")]
 slide(f"""
-{title("Key the declaration from the sheet, and attach one filing package")}
+{title("File without retyping: every value ready to copy, one package to attach")}
 {shot("broker-sheet", 120, 196, 880)}
-{points(1070, 200, 730, SHEET, gap=28)}
+{points(1070, 200, 730, SHEET, gap=40)}
 {band("Sila isn&#39;t connected to the customs system: you file there, as today, and customs decides there.", 890, x=1070, w=730, size=19)}
 """, src=SCREENS)
 
 # ================================================================================================= 11 codes, value, duty, agencies
-GOODS = [("Codes checked before you declare", "Each line&#39;s 12-digit code against Kuwait&#39;s tariff, with its description, its rate and the agencies it names; you confirm them."),
-         ("A duty estimate for your client", "Tell your client what to pay before the goods land: the customs value (CIF: the invoice, the freight and any insurance premium) and the duty, at the Central Bank of Kuwait&#39;s rates. The customs system makes the final calculation."),
-         ("The agencies&#39; plans, before arrival", "PAFN and PAI check the documents and set their inspection or sampling, with the day, while the goods travel: you know what happens on arrival, and when.")]
+GOODS = [("Codes checked before you declare", "Each line&#39;s 12-digit code against Kuwait&#39;s tariff, with its description, its rate and the agencies it names. "
+                                              "A code not in the tariff, or goods it prohibits, is caught before you file."),
+         ("Your client&#39;s duty, before the goods land", "The customs value and the estimated duty, at the Central Bank of Kuwait&#39;s rates, so your client "
+                                                           "knows what to pay. The customs system makes the final calculation."),
+         ("The agencies&#39; plans, before arrival", "The agencies check the documents and set any inspection or sampling, with its day, while the goods "
+                                                    "travel: you and your client know what happens on arrival, and when.")]
 slide(f"""
 {title("Know the codes, the duty and the agencies&#39; plans before the goods land")}
 {shot("broker-goods", 120, 196, 1060)}
 {shot("broker-agency", 120, 196 + tall("broker-goods", 1060) + 30, 532)}
-{points(1240, 200, 560, GOODS, gap=36)}
+{points(1240, 200, 560, GOODS, gap=44, hs=23, ls=19.5)}
 """, src=SCREENS)
 
 # ================================================================================================= 12 your team and every file
-TEAM = [("Your team prepares", "Anyone in your office prepares the declaration from the checked documents; you hear when one waits for you."),
-        ("You approve, with your signature", "Only your licensed brokers approve, each licence checked by Sila first; the signature stays on the file."),
-        ("Who did what, on every file", "Every step, who took it and when, kept with the file."),
-        ("Every file, searchable", "By file, invoice, bill of lading, goods or company; declared files under Archive."),
-        ("Your office software", "API keys that act as the person who made them, read only or read and act. A key never signs.")]
+TEAM = [("Your staff prepare", "Anyone in your office prepares the declaration sheet from the checked documents; you are told when one waits for your approval."),
+        ("Only a broker approves", "A declaration is approved only by a broker on your team, with their signature; your staff can&#39;t. The signature stays on the file."),
+        ("Each person&#39;s work, on record", "Every step on every file, with who took it and when: what each person prepared and approved."),
+        ("Any file, found at once", "Search by file, invoice, bill of lading, goods or company; declared files stay under Archive."),
+        ("Your office software", "API keys that read your files, or act, as the person who made them. A key never signs.")]
 slide(f"""
-{title("Your team does the groundwork; you sign what is filed")}
+{title("Declarations prepared by your staff, approved by your brokers")}
 {shot("broker-files", 120, 196, 860)}
 {shot("broker-team", 120, 196 + tall("broker-files", 860) + 24, 860)}
 {points(1060, 200, 740, TEAM, gap=34)}
 """, src=SCREENS)
 
 # ================================================================================================= 13 what you need to start
-START = [("Register your brokerage", "With its commercial registration, customs broker licence, signature authentication and chamber of commerce membership."),
-         ("Sila verifies it", "Each paper is checked with its issuer before your brokerage acts on a file."),
-         ("Add your team", "Each person by e-mail. A licensed broker&#39;s own licence is checked before they approve."),
+START = [("Register your brokerage", "Its details and the papers below, uploaded as PDFs or photos."),
+         ("Sila verifies it", "Each paper is checked with its issuer before your brokerage works on a file."),
+         ("Add your team", "Each person by e-mail. Each broker who approves declarations adds their own licence."),
          ("Bring your clients", "Invite them by e-mail, or they appoint you from Sila.")]
-start, _ = strip(START, 206, 230, gap=44, dark_last=False, hs=23, ls=18.5)
+start, _ = strip(START, 206, 180, gap=44, dark_last=False, hs=23, ls=18.5)
+NEEDED = [("Commercial registration", "Ministry of Commerce and Industry"),
+          ("Customs broker licence", "General Administration of Customs"),
+          ("Signature authentication", "Kuwait Chamber of Commerce and Industry"),
+          ("Chamber of commerce membership", "Kuwait Chamber of Commerce and Industry")]
 TERMS = [("Free for brokers", "No fee to register, to work your clients&#39; files or to add your team."),
-         ("A browser, on a computer or a phone", "Nothing to install; your papers upload as PDFs or photos."),
+         ("A browser, on a computer or a phone", "Nothing to install."),
          ("Arabic and English", "Every screen, for everyone on your team.")]
+
+
+def needed_card(y, h):
+    head = (f'<div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;font-size:17px;font-weight:600;color:{MUTED};'
+            f'padding-bottom:10px;border-bottom:2px solid {LINE}"><span>Paper</span><span>Issued by</span></div>')
+    rows = "".join(f'<div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;padding:13px 0;border-bottom:1px solid {LINE}">'
+                   f'<span style="font-size:20px;font-weight:600;line-height:1.35;color:{NAVY}">{p}</span>'
+                   f'<span style="font-size:20px;line-height:1.35;color:{BODY}">{by}</span></div>' for p, by in NEEDED)
+    return at(120, y, 1000, f'<div class="card" style="padding:28px 36px;height:{h}px">'
+                            f'<div style="font-size:24px;font-weight:600;color:{NAVY};margin-bottom:16px">What you need</div>{head}{rows}'
+                            f'<p style="font-size:19px;line-height:1.45;color:{BODY};margin-top:22px">And for your team: an e-mail address for each person, '
+                            f'and each broker who approves declarations, their own customs broker licence.</p></div>')
+
+
 slide(f"""
-{title("Start free, with your brokerage&#39;s papers")}
+{title("Start free, with your brokerage&#39;s four papers")}
 {start}
-{shot("broker-papers", 120, 486, 1000, "Your brokerage&#39;s papers, verified by Sila")}
-{at(1160, 486, 640, f'<div class="card dark" style="padding:34px 38px;height:{tall("broker-papers", 1000)}px;display:flex;flex-direction:column;justify-content:space-between">'
+{needed_card(436, 470)}
+{at(1160, 436, 640, f'<div class="card dark" style="padding:34px 38px;height:470px;display:flex;flex-direction:column;justify-content:space-between">'
     + "".join(f'<div><div style="font-size:23px;font-weight:600;line-height:1.3;color:#fff">{h}</div><p style="font-size:18.5px;line-height:1.45;color:{PALE};margin-top:6px">{t}</p></div>'
               for h, t in TERMS) + '</div>')}
-""", src=SCREENS)
+""")
 
 # ================================================================================================= 14 close
-slide(at(120, 300, 900, '<div style="font-size:96px;font-weight:600;line-height:1">Sila</div>'
+slide(place(120, 300, 900, '<div style="font-size:96px;font-weight:600;line-height:1">Sila</div>'
                         f'<p style="margin-top:28px;font-size:36px;line-height:1.3;font-weight:500;color:{NAVY}">Every client file, checked before you declare</p>'
                         f'<p style="margin-top:44px;font-size:26px;line-height:1.5;color:{INK}">sila.team.kw@gmail.com</p>'), hero="hero-emblem-brand-right.jpg")
 
 
 if __name__ == "__main__":
-    with open(os.path.join(P.HERE, "broker.html"), "w", encoding="utf-8") as f:
-        f.write(P.html(SLIDES, "Sila for customs brokers"))
+    doc = P.html(SLIDES, "Sila for customs brokers")
+    if AR:
+        import broker_ar
+        doc = P.arabic(doc, broker_ar, "Sila for customs brokers")
+    with open(os.path.join(P.HERE, "broker-ar.html" if AR else "broker.html"), "w", encoding="utf-8") as f:
+        f.write(doc)
     print("slides", len(SLIDES))

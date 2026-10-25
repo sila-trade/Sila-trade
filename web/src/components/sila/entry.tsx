@@ -52,7 +52,7 @@ export function startEntry(type: DocType, s: Shipment, st: Pick<State, "docs" | 
   // a certificate of analysis names the batches it reports on
   if (type === "COA") Object.assign(e, { covers: { batches: [] } });
   // a delivery order states the carrier's free time: the declaration's documents are due by its last day
-  if (type === "DO") Object.assign(e, { freeUntil: "" });
+  if (type === "DO") Object.assign(e, { freeUntil: "", issuingBody: "" });
   if (k === "packing") Object.assign(e, { marks: "" });
   // a certificate of origin in the form the file asks for it (the GCC's, the Arab one), which its sender can change
   if (k === "origin") Object.assign(e, { issuedIn: "", issuingBody: "", ...(rule === "O-COO-GCC" ? { form: "gcc" } : rule === "O-COO-ARAB" ? { form: "arab" } : {}) });
@@ -328,6 +328,9 @@ function Fields({ type, value, onChange, s, st, doubt, filled, by }: { type: Doc
         {type === "PROFORMA" && s?.payment === "advance" && num("advance", tx("Asked in advance, if only part of the price", "المطلوب مقدماً، إن كان جزءاً من السعر"))}
         {type === "PROFORMA" && s?.payment === "lc" && date("creditBy", tx("Credit to be opened by, if it says", "آخر موعد لفتح الاعتماد، إن ذُكر"))}
         {type === "DO" && date("freeUntil", tx("Free time ends, if it says", "آخر يوم في المهلة المجانية، إن ذُكر"))}
+        {/* uploaded by the importer's side as received, the delivery order names who issued it (the agent or the cargo
+            terminal), for the filing package to say */}
+        {type === "DO" && st.orgs[by ?? ""]?.kind !== "carrier" && <div className="sm:col-span-2">{text("issuingBody", tx("Issued by (the shipping agent, the airline's handling agent or the cargo terminal)", "الجهة المصدرة (الوكيل الملاحي أو وكيل المناولة لشركة الطيران أو محطة الشحن)"))}</div>}
         {/* an export declaration states its goods' value line by line, in the currency it declares them in */}
         {type === "EXPORTDECL" && currency(tx("Currency", "العملة"))}
         {/* the marks printed on the packages: the declaration's "marks and numbers" */}

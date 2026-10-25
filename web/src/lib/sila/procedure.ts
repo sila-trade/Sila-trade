@@ -90,7 +90,24 @@ export const billAtBank = (st: St, s: Shipment): Blocker[] => {
  */
 export const addsFor = (st: Pick<State, "orgs">, s: Shipment, a: Actor, it: ChecklistItem) =>
   (a.org === s.importer || (!!s.broker && a.org === s.broker)) && it.owner !== a.org && it.owner !== s.importer && it.owner !== s.broker
-  && inChain(st, it.owner) && it.type !== "MANDATE" && it.type !== "EBL";
+  && inChain(st, it.owner) && it.type !== "MANDATE" && it.type !== "EBL" && !(it.type === "BL" && s.billKind === "ebl");
+
+/**
+ * A document its sender corrects of its own accord: a new version takes its place and the earlier one stays on the
+ * record (the importer or its broker, for a party that won't use its link, corrects what it added for it). Not once
+ * the document has left the file: in a bank's set (presented under a credit, or sent for collection: corrected when the
+ * bank refuses or returns it), on a declaration the licensed broker approved (customs asks for an amended copy), or a
+ * paper bill whose originals are out (corrected against the full set, returned for correction). A credit is amended by
+ * its bank, what is issued or signed in Sila is amended there, and a company paper is renewed on the company's account.
+ */
+const correctsOwn = (st: St, s: Shipment, a: Actor, it: ChecklistItem) => {
+  const doc = it.doc ? st.docs[it.doc] : undefined;
+  if (!doc || isOpen(it) || it.fromPapers || it.type === "LC" || it.type === "MANDATE" || doc.ebl || s.bl?.doc === doc.id) return false;
+  if (it.owner !== a.org && !(addsFor(st, s, a, it) && doc.addedFor === it.owner)) return false;
+  if ((st.bankSets ?? []).some((x) => x.shipment === s.id && x.docs.includes(doc.id))) return false;
+  if (["approved", "filed", "audited", "released"].includes(s.declaration.state)) return false;
+  return !(it.type === "BL" && s.originalsSent);
+};
 
 /** What stands before a document can go into its checklist slot (its owner sending it, or one adding it for the owner). */
 export function submitBlockers(st: St, s: Shipment, a: Actor, it: ChecklistItem): Blocker[] {
@@ -108,7 +125,7 @@ export function submitBlockers(st: St, s: Shipment, a: Actor, it: ChecklistItem)
   // new version takes its place, and they go to the bank once nothing holds them)
   const toCorrect = s.payment === "lc" && !!it.doc && it.owner === a.org && !(st.bankSets ?? []).some((x) => x.shipment === s.id && x.docs.includes(it.doc!))
     && againstTerms(st, s).some((r) => r.ok === false && !r.credit && r.docs.includes(it.doc!));
-  if (!isOpen(it) && !amending && !refused && !toCorrect) out.push(blocker("already_in", `The ${lower(it.label.en)} is already in`, `${it.label.ar} مقدّمة بالفعل`));
+  if (!isOpen(it) && !amending && !refused && !toCorrect && !correctsOwn(st, s, a, it)) out.push(blocker("already_in", `The ${lower(it.label.en)} is already in`, `${it.label.ar} مقدّمة بالفعل`));
   // a paper bill sent back once its originals were out: the corrected one is issued against the full set, which comes back
   // first from whoever holds it
   if (it.type === "BL" && s.originalsBack && !s.originalsBack.sent) out.push(blocker("originals_out",

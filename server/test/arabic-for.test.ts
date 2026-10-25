@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { arFor } from "../../web/src/lib/i18n";
+import { arFor, isolateNames, plainText, setLatinNames } from "../../web/src/lib/i18n";
 
 // "for" in Arabic joins the noun after it as Arabic writes it: "للاعتماد المستندي", never "لـالاعتماد المستندي"
 describe("Arabic 'for' before a noun", () => {
@@ -8,5 +8,20 @@ describe("Arabic 'for' before a noun", () => {
     expect(arFor("التحصيل المستندي")).toBe("للتحصيل المستندي");
     expect(arFor("ميناء الشويخ")).toBe("لميناء الشويخ");
     expect(arFor("Warba Bank")).toBe("لـWarba Bank");
+  });
+});
+
+// a Latin company name ending in a full stop keeps the stop at its end in Arabic text, and leaves it when copied
+describe("Latin company names in Arabic text", () => {
+  it("sets apart only the companies' own names, once, and copies them plain", () => {
+    setLatinNames(["Rawabi Office Systems Co.", "Al-Sanabel Foodstuff Co.", "Rheinwerk Elektrotechnik GmbH", "شركة الصلبوخ."]);
+    const ar = isolateNames("تطلب Rawabi Office Systems Co. أن تخلّصوا الشحنة SF-26-01005.");
+    expect(ar).toBe("تطلب ⁨Rawabi Office Systems Co.⁩ أن تخلّصوا الشحنة SF-26-01005.");
+    // a name without a full stop, an Arabic one, a sentence's own stop and a name already set apart stay as they are
+    expect(isolateNames("Rheinwerk Elektrotechnik GmbH · شركة الصلبوخ.")).toBe("Rheinwerk Elektrotechnik GmbH · شركة الصلبوخ.");
+    expect(isolateNames(ar)).toBe(ar);
+    expect(isolateNames("Al-Sanabel Foodstuff Co.")).toBe("⁨Al-Sanabel Foodstuff Co.⁩");
+    expect(plainText(ar)).toBe("تطلب Rawabi Office Systems Co. أن تخلّصوا الشحنة SF-26-01005.");
+    setLatinNames([]);
   });
 });

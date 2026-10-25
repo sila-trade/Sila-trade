@@ -103,7 +103,7 @@ describe("a file's e-mails to one address, as one", () => {
     await close_(ids);
     expect(await drainOutbox(pool, config(), quiet)).toBe(2);
     const out = (await rows(ids)).filter((x) => x.payload.rendered).map((x) => x.payload.rendered as { to: string; subject: string; text: string });
-    const bank = out.find((x) => /letter of credit/.test(x.subject))!, gulf = out.find((x) => /^2 updates/.test(x.subject))!;
+    const bank = out.find((x) => /letter of credit/.test(x.subject))!, gulf = out.find((x) => /^New dates, and 1 more update · SF-26-0909/.test(x.subject))!;
     expect(bank.text).not.toMatch(/Details corrected|New dates/);
     expect(gulf.text).not.toMatch(/letter of credit/);
     expect(out.every((x) => x.to === shared)).toBe(true);
@@ -147,7 +147,7 @@ describe("a file's e-mails to one address, as one", () => {
     expect((await rows(both))[0].status).toBe("skipped");
   });
 
-  it("names a mix of events as updates, with the button of the one that asks most", async () => {
+  it("names a mix of events by the newest and how many more, with the button of the one that asks most", async () => {
     const ids = await queue([
       { shipment: "SF-26-0907", subject: "Packing list submitted · SF-26-0907", body: "by Fawaz & co", kind: "received" },
       { shipment: "SF-26-0907", subject: "Commercial invoice needs correction · SF-26-0907", body: "Back with Fawaz & co for correction", kind: "update" },
@@ -156,7 +156,7 @@ describe("a file's e-mails to one address, as one", () => {
     expect(await drainOutbox(pool, config(), quiet)).toBe(1);
     const lead = (await rows(ids)).find((r) => r.payload.rendered)!;
     const rendered = lead.payload.rendered as { subject: string; text: string };
-    expect(rendered.subject).toMatch(/^2 updates · SF-26-0907/);
+    expect(rendered.subject).toMatch(/^Commercial invoice needs correction, and 1 more update · SF-26-0907/);
     expect(rendered.text).toContain("- Packing list submitted · by Fawaz & co");
     expect(rendered.text).toContain("- Commercial invoice needs correction · Back with Fawaz & co for correction");
     expect(rendered.text).toContain("Review and send:");

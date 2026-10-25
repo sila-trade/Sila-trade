@@ -70,7 +70,7 @@ export function laterText(it: ChecklistItem, s: Shipment, st: Pick<State, "orgs"
  */
 export const notYet = (st: Pick<State, "orgs" | "docs">, s: Shipment, it: ChecklistItem, now: number) => isLater(it, s, now) || (isOpen(it) && heldBack(st, s, it));
 
-export { submitOpen, submitWhy } from "@/lib/sila/plan";
+export { correctable, submitOpen, submitWhy } from "@/lib/sila/plan";
 
 export const MODE_ICON: Record<Mode, LucideIcon> = { sea: Ship, air: Plane, land: Truck };
 
@@ -149,7 +149,9 @@ const isOpenItem = (it: ChecklistItem) => it.state === "to_submit" || it.state =
 
 export function Progress({ s, className }: { s: Shipment; className?: string }) {
   const { done, total } = progress(s);
-  const bad = s.checklist.some((i) => i.state === "needs_correction");
+  // as the file's stage counts it: a document with the importer that this party hasn't been sent, or one a bank refused
+  // in the seller's presentation, isn't this file's problem here
+  const bad = s.checklist.some((i) => i.state === "needs_correction" && !i.held && !i.bankReturn);
   return (
     <div className={cx("flex items-center gap-2.5", className)}>
       <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-2">

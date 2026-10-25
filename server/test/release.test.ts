@@ -77,9 +77,9 @@ describe("a document sent into a file", () => {
     const by = (org: string) => (org === supplier.org ? supplier : { org, person: Object.values(st.people).find((p) => p.org === org)!.id });
     const due = () => file().checklist.filter((i) => (i.state === "to_submit" || i.state === "needs_correction") && gateOf(i) !== "release");
     for (let round = 0; round < 4 && due().length; round++) {
-      // a paper bill says how its originals travel, as the form asks
+      // a paper bill says how many originals were issued, as the form asks
       for (const i of due().filter((x) => x.type !== "DO")) COMMANDS.submitDocument(st, by(i.owner), FILE, i.key, { name: `${i.type}.pdf`, size: 1000 }, i.owner === supplier.org ? "link" : "member",
-        i.type === "BL" ? { originals: { how: "courier", ref: "DHL 7730118842" } } : undefined);
+        i.type === "BL" ? { originals: { issued: 3 } } : undefined);
       for (const r of st.reviews.filter((x) => x.shipment === FILE && x.state === "open")) COMMANDS.resolveReview(st, by(st.docs[r.doc].submittedBy), r.id);
     }
     for (const i of due()) COMMANDS.submitDocument(st, by(i.owner), FILE, i.key, { name: `${i.type}.pdf`, size: 1000 }, "member");

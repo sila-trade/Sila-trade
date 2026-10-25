@@ -24,7 +24,7 @@ import { useMe } from "@/lib/sila/me";
 import { isLicensed, teamOf } from "@/lib/sila/roles";
 import { approveDeclaration, prepareDeclaration, recordFiled } from "@/lib/sila/store";
 import type { Doc, Shipment } from "@/lib/sila/types";
-import { arN, lowerFirst, unitIn } from "@/lib/i18n";
+import { arN, lowerFirst, plainText, unitIn } from "@/lib/i18n";
 import { useT } from "@/components/i18n-provider";
 import { uploadChosen, useFileById } from "@/lib/live/state";
 import { api } from "@/lib/live/api";
@@ -38,10 +38,13 @@ const savedName = (s: Shipment, d: Doc) => {
   return `${s.id} ${docOn(s, d.type).en} ${d.number}`.replace(/[\\/:*?"<>|]+/g, "-").trim() + ext;
 };
 
+/** A reference with an Arabic date after it ("IHK-K-26-0418821 · 23 أكتوبر 2026"): only the reference reads left to right. */
+const mixed = (v: string) => /[\u0600-\u06FF]/.test(v) && v.includes(" · ");
+
 function CopyBtn({ value }: { value: string }) {
   const [done, setDone] = useState(false);
   return (
-    <button onClick={() => { navigator.clipboard?.writeText(value).catch(() => {}); setDone(true); setTimeout(() => setDone(false), 1200); }}
+    <button onClick={() => { navigator.clipboard?.writeText(plainText(value)).catch(() => {}); setDone(true); setTimeout(() => setDone(false), 1200); }}
       className="shrink-0 rounded-md p-1 text-faint hover:bg-surface-2 hover:text-fg" aria-label="copy">
       {done ? <Check className="size-3.5 text-ok" /> : <Copy className="size-3.5" />}
     </button>
@@ -215,7 +218,7 @@ function Inner() {
                 {h.group !== header[i - 1]?.group && <div className="bg-surface-2/60 px-5 py-1.5 text-[12px] font-semibold text-muted">{L(SHEET_GROUPS[h.group])}</div>}
                 <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 px-5 py-2.5 sm:grid-cols-[13rem_minmax(0,1fr)_auto]">
                   <dt className="col-span-2 text-[12px] text-muted sm:col-span-1 sm:text-[13px]">{h.k}</dt>
-                  <dd className={cx("min-w-0 break-words font-medium", h.id && h.v !== "—" && "ltr text-start font-mono text-[12.5px]")}>{h.v}</dd>
+                  <dd className={cx("min-w-0 break-words font-medium", h.id && h.v !== "—" && !mixed(h.v) && "ltr text-start font-mono text-[12.5px]")}>{h.id && mixed(h.v) ? <><span className="ltr font-mono text-[12.5px]">{h.v.slice(0, h.v.indexOf(" · "))}</span>{h.v.slice(h.v.indexOf(" · "))}</> : h.v}</dd>
                   <div className="flex items-center gap-1.5">{src(h.from)}<CopyBtn value={h.v} /></div>
                 </div>
               </div>))}
