@@ -38,13 +38,25 @@ const RECENT = { notices: 300, messages: 1000, mails: 500, audit: 1000 };
  */
 const CURRENT = `((not cancelled and decl_state not in ${DECLARED}) or updated_at > now() - interval '90 days')`;
 /** `only`: a change's files alone, for a screen that holds the rest (merge.ts): the files' rows those files', the rest
- * of the state as the whole state has it */
-export type Reach = { files?: string[]; history?: boolean; only?: string[] };
+ * of the state as the whole state has it; with `since` (a read's `cursor`), of the viewer's own lists only what was
+ * written after it */
+export type Reach = { files?: string[]; history?: boolean; only?: string[]; since?: string };
 
 /** One viewer's state, read in one snapshot so that no command shows half done (`q` for a caller already in one). */
 export async function projection(pool: Pool | Q, v: Viewer, reach: Reach = {}): Promise<State> {
   return "connect" in pool ? snapshot(pool as Pool, (q) => project(q, v, reach)) : project(pool, v, reach);
 }
+
+/**
+ * The same, with the moment a later read asks its lists' changes since: a minute before the snapshot, so a write still
+ * committing as it was taken comes again (and is merged once).
+ */
+export async function projectionSince(pool: Pool, v: Viewer, reach: Reach = {}): Promise<{ st: State; cursor: string }> {
+  return snapshot(pool, async (q) => ({ cursor: (await q.query<{ c: string }>("select now() - interval '1 minute' as c")).rows[0].c, st: await project(q, v, reach) }));
+}
+
+/** How many of each of the viewer's own lists its state carries, newest first (a screen merging changes keeps as many). */
+export const capsOf = (v: Viewer) => ({ ...RECENT, audit: v.kind === "seat" && (v.ws === "admin" || v.ws === "customs") ? RECENT.audit : 300 });
 
 /** Which of these files the viewer may read (a change's files, before it is told which to fetch again). */
 export async function visibleFiles(pool: Pool, v: Viewer, ids: string[]): Promise<string[]> {
@@ -97,7 +109,7 @@ async function project(q: Q, v: Viewer, reach: Reach = {}): Promise<State> {
   // a change's files alone: who is on all the viewer's files, for what depends on all of them (the papers, whose
   // people's addresses it sees, the government side's officers)
   const light = reach.only ? (await q.query<{ importer: string; exporter: string; broker: string | null; forwarder: string | null; agent: string | null; line: string | null; awaiting: string | null }>(
-    `select importer, exporter, broker, data->>'forwarder' as forwarder, data->>'agent' as agent, data->>'line' as line, data->>'awaitingBroker' as awaiting from shipments where ${all}`, allParams)).rows : undefined;
+    `select importer, exporter, broker, forwarder, agent, line, awaiting_broker as awaiting from shipments where ${all}`, allParams)).rows : undefined;
   const importers = light ? light.map((r) => r.importer) : files.map((s) => s.importer);
   st.shipments = files;
   const ids = files.map((s) => s.id);
@@ -119,26 +131,33 @@ async function project(q: Q, v: Viewer, reach: Reach = {}): Promise<State> {
     st.regulation = await regulationState(q);
   }
 
+  // the viewer's own lists, newest first; to a screen that holds them, what was written since its last read (merge.ts)
+  const caps = capsOf(v), since = reach.only && reach.since ? reach.since : undefined;
+  const recent = <T>(table: keyof typeof caps, where: string, params: unknown[]) => {
+    const col = table === "audit" ? "created_at" : "updated_at";
+    return since ? rows<T>(q, table, `(${where}) and ${col} > $${params.length + 1}`, [...params, since], `order by at desc limit ${caps[table]}`)
+      : rows<T>(q, table, where, params, `order by at desc limit ${caps[table]}`);
+  };
   if (v.kind === "seat") {
     st.mandates = admin ? await rows(q, "mandates", "true", []) : await rows(q, "mandates", "importer = $1 or broker = $1", [v.org]);
     st.verifications = admin ? await rows(q, "verifications", "org not in (select id from orgs where data->'removed' is not null)", []) : (await rows<State["verifications"][number]>(q, "verifications", "org = $1", [v.org])).map((x) => ({
       ...x, evidence: x.evidence.map((e) => (e.label.en === "Sanctions lists" && e.ok === false ? { ...e, note: POSSIBLE } : e)),
     }));
-    st.notices = await rows(q, "notices", "org = $1 and ws = $2 and (person is null or person = $3) and (post is null or $4::text is null or post = $4)", [v.org, v.ws, v.person, v.post ?? null], `order by at desc limit ${RECENT.notices}`);
-    st.messages = await rows(q, "messages", "from_org = $1 or to_org = $1", [v.org], `order by at desc limit ${RECENT.messages}`);
+    st.notices = await recent("notices", "org = $1 and ws = $2 and (person is null or person = $3) and (post is null or $4::text is null or post = $4)", [v.org, v.ws, v.person, v.post ?? null]);
+    st.messages = await recent("messages", "from_org = $1 or to_org = $1", [v.org]);
     // the e-mails Sila sent this company; what it sent another company (a request, a message's copy) is theirs alone
-    st.mails = admin ? await rows(q, "mails", "true", [], `order by at desc limit ${RECENT.mails}`) : await rows(q, "mails", "to_org = $1", [v.org], `order by at desc limit ${RECENT.mails}`);
-    st.audit = admin ? await rows(q, "audit", "true", [], `order by at desc limit ${RECENT.audit}`)
-      : v.ws === "customs" ? await rows(q, "audit", "ws = 'customs' and ($1::text is null or post = $1)", [v.post ?? null], `order by at desc limit ${RECENT.audit}`)
-        : await rows(q, "audit", "org = $1", [v.org], "order by at desc limit 300");
+    st.mails = admin ? await recent("mails", "true", []) : await recent("mails", "to_org = $1", [v.org]);
+    st.audit = admin ? await recent("audit", "true", [])
+      : v.ws === "customs" ? await recent("audit", "ws = 'customs' and ($1::text is null or post = $1)", [v.post ?? null])
+        : await recent("audit", "org = $1", [v.org]);
   } else {
-    st.messages = await rows(q, "messages", "shipment = $1 and (from_org = $2 or to_org = $2)", [v.shipment, v.org], `order by at desc limit ${RECENT.messages}`);
+    st.messages = await recent("messages", "shipment = $1 and (from_org = $2 or to_org = $2)", [v.shipment, v.org]);
   }
   // a broker's requests: what each shipment an appointment it hasn't answered was signed for is, and from whom, and the
   // shipments its clients asked it to take on
   if (v.kind === "seat" && v.ws === "broker") {
     const asking = st.mandates.filter((m) => m.broker === v.org && m.state === "requested").map((m) => m.importer);
-    st.asked = (await rows<Shipment>(q, "shipments", "data->>'awaitingBroker' = $1 and (importer = any($2) or data->>'brokerAskedAt' is not null) and not cancelled", [v.org, asking]))
+    st.asked = (await rows<Shipment>(q, "shipments", "awaiting_broker = $1 and (importer = any($2) or broker_asked) and not cancelled", [v.org, asking]))
       .filter((s) => s.broker !== v.org && (s.brokerAskedAt || !s.broker))
       .map((s) => askedBrief(st, s));
   }
@@ -214,7 +233,10 @@ async function project(q: Q, v: Viewer, reach: Reach = {}): Promise<State> {
   st.bankSets = st.bankSets!.filter((x) => { const s = byId.get(x.shipment); return admin || x.org === v.org || x.to === v.org || x.via === v.org || (s && onImporterSide(s, v.org)); });
   // each file's goods named as Sila names them now, from its tariff lines and invoice (not as when it was opened)
   for (const s of st.shipments) { nameGoods(st, s); nameItems(st, s); }
-  return viewFor(st, v.org);
+  const seen = viewFor(st, v.org);
+  // (Sila's rules and the posts change for everyone, and a screen then reads everything again: a change's files go
+  // without them, refresh.ts)
+  return reach.only ? { ...seen, rules: [], posts: {} } : seen;
 }
 
 /**

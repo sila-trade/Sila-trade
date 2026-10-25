@@ -44,6 +44,12 @@ export const shipments = pgTable("shipments", {
   importer: text("importer").notNull(),
   exporter: text("exporter").notNull(),
   broker: text("broker"),
+  forwarder: text("forwarder"),
+  agent: text("agent"),
+  line: text("line"),
+  /** the brokerage asked to take the file on, and whether it was asked on the file (not by its client's appointment) */
+  awaitingBroker: text("awaiting_broker"),
+  brokerAsked: boolean("broker_asked").notNull().default(false),
   post: text("post").notNull(),
   /** every company on the file: importer, supplier, forwarder, agent, broker, the line, the bank */
   parties: text("parties").array().notNull(),
@@ -61,6 +67,7 @@ export const shipments = pgTable("shipments", {
   index("shipments_post_shared").on(t.post, t.shared),
   index("shipments_importer").on(t.importer, t.declState),
   index("shipments_eta").on(t.eta),
+  index("shipments_awaiting_broker").on(t.awaitingBroker),
   index("shipments_package_sha256").on(sql`(${t.data}->'declaration'->'package'->>'sha256')`),
 ]);
 
@@ -121,7 +128,7 @@ export const notices = pgTable("notices", {
   person: text("person"),
   at: ts("at").notNull(),
   read: boolean("read").notNull().default(false),
-}, (t) => [index("notices_owner").on(t.org, t.ws, t.at)]);
+}, (t) => [index("notices_owner").on(t.org, t.ws, t.at), index("notices_updated").on(t.updatedAt)]);
 
 export const messages = pgTable("messages", {
   ...aggregate<Message>(),
@@ -129,14 +136,14 @@ export const messages = pgTable("messages", {
   toOrg: text("to_org").notNull(),
   shipment: text("shipment"),
   at: ts("at").notNull(),
-}, (t) => [index("messages_from").on(t.fromOrg, t.at), index("messages_to").on(t.toOrg, t.at), index("messages_shipment").on(t.shipment)]);
+}, (t) => [index("messages_from").on(t.fromOrg, t.at), index("messages_to").on(t.toOrg, t.at), index("messages_shipment").on(t.shipment), index("messages_updated").on(t.updatedAt)]);
 
 export const mails = pgTable("mails", {
   ...aggregate<Mail>(),
   toOrg: text("to_org").notNull(),
   shipment: text("shipment"),
   at: ts("at").notNull(),
-}, (t) => [index("mails_to").on(t.toOrg), index("mails_shipment").on(t.shipment)]);
+}, (t) => [index("mails_to").on(t.toOrg), index("mails_shipment").on(t.shipment), index("mails_updated").on(t.updatedAt)]);
 
 /** Append-only: a trigger refuses updates and deletes (migration 0001). */
 export const audit = pgTable("audit", {
@@ -147,7 +154,7 @@ export const audit = pgTable("audit", {
   post: text("post"),
   data: jsonb("data").$type<AuditEntry>().notNull(),
   createdAt: created(),
-}, (t) => [index("audit_at").on(t.at), index("audit_org").on(t.org, t.at), index("audit_post").on(t.post, t.at)]);
+}, (t) => [index("audit_at").on(t.at), index("audit_org").on(t.org, t.at), index("audit_post").on(t.post, t.at), index("audit_created").on(t.createdAt)]);
 
 /** File numbers: SF-<year>-<n>, one sequence for every company. */
 export const fileSeq = pgSequence("file_seq", { startWith: 1001 });

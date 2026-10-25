@@ -225,6 +225,13 @@
       "when": 1792945975966,
       "tag": "0031_legacy_sign_in",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1792959491340,
+      "tag": "0032_partial_reads",
+      "breakpoints": true
     }
   ]
 }

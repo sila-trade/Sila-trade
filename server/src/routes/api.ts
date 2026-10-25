@@ -12,7 +12,7 @@ import { execute, HttpError, parseArgs } from "../core/execute";
 import { isSigned, REGISTRY } from "../core/registry";
 import { sandboxOn } from "../auth/sandbox";
 import { awaitsVerification, mustRegister } from "@core/policy";
-import { briefsSeen, olderFiles, projection, seesBlob, visibleFiles, type Viewer } from "../core/projection";
+import { briefsSeen, capsOf, olderFiles, projection, projectionSince, seesBlob, type Viewer } from "../core/projection";
 import type { Brief, Doc, Org, Person, Shipment } from "@core/types";
 import { blobStream, readBlob, storeBlob } from "../core/blobs";
 import { bankSetPdf } from "../pdf/bank-set";
@@ -23,6 +23,7 @@ import { liveLink, sendError, who, type Who } from "../http/caller";
 import { admissible } from "../lib/scan";
 import { forPdf } from "../lib/image";
 import type { Bus } from "../http/bus";
+import { CHANGED_MAX, changeOf, refreshFor } from "../http/refresh";
 import { awake } from "../ops/idle";
 import { removeCompanies } from "../ops/remove-companies";
 import { restorePartners } from "../ops/restore-partners";
@@ -42,9 +43,7 @@ const streams = new Map<string, (() => void)[]>();
 /** downloads under way */
 let downloads = 0;
 /** state reads under way, by viewer and what they ask */
-const reading = new Map<string, ReturnType<typeof projection>>();
-/** the most files a screen fetches again at once after a change (more: everything) */
-const CHANGED_MAX = 20;
+const reading = new Map<string, ReturnType<typeof projectionSince>>();
 export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus: Bus, interop = false) {
   // stopping: the live streams end first (a browser reconnects to the next server), or closing waits on them for ever
   app.addHook("preClose", (done) => { for (const ends of [...streams.values()]) for (const end of [...ends]) end(); done(); });
@@ -155,35 +154,27 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     return r;
   });
 
-  // the viewer's state: its current files, plus particular older ones (?files=a,b) or the whole history (?history=1)
-  /**
-   * What a screen fetches again after a change (core merge.ts): the change's files alone when the viewer reads every one
-   * of them; everything when the change names no file, more than a screen fetches at once, or one the viewer doesn't
-   * read (a file it has just lost, or another's: its name isn't the viewer's to learn).
-   */
-  const refresh = async (v: Viewer, e: { orgs: string[]; shipments: string[] }): Promise<{ files: string[] } | { all: true }> => {
-    if (!e.shipments.length || e.shipments.length > CHANGED_MAX || e.orgs.includes("*")) return { all: true };
-    const seen = await visibleFiles(pool, v, e.shipments).catch(() => []);
-    return seen.length === new Set(e.shipments).size ? { files: seen } : { all: true };
-  };
-
+  // the viewer's state: its current files, plus particular older ones (?files=a,b) or the whole history (?history=1);
+  // or a change's files alone (?only=a,b, none: its lists alone) with what its lists gained since a read (?since=cursor)
   route("GET", "/api/state", async (req, reply) => {
     const w = await who(pool, config, req);
-    const q = z.object({ files: z.string().max(2000).optional(), history: z.enum(["1"]).optional(), only: z.string().max(1000).optional() }).safeParse(req.query);
+    const q = z.object({ files: z.string().max(2000).optional(), history: z.enum(["1"]).optional(), only: z.string().max(1000).optional(),
+      since: z.string().regex(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d{1,6})?Z$/).optional() }).safeParse(req.query);
     const ids = (x?: string, n = 100) => (x ?? "").split(",").map((y) => y.trim()).filter((y) => /^[A-Za-z0-9-]{1,40}$/.test(y)).slice(0, n);
     const files = ids(q.success ? q.data.files : undefined);
     const history = q.success && q.data.history === "1";
     // a change's files alone, for a screen that holds the rest (core merge.ts)
     const only = q.success && q.data.only !== undefined ? ids(q.data.only, CHANGED_MAX) : undefined;
+    const since = only && q.success ? q.data.since : undefined;
     if (!(await hit(pool, LIMITS.state(uploader(w))))) throw new HttpError(429, "too_many_attempts");
     // the same read asked again while it runs (several tabs, a burst of changes) waits for the one under way
-    const key = `${uploader(w)}|${files.join(",")}|${history ? 1 : 0}|${only?.join(",") ?? "*"}`;
+    const key = `${uploader(w)}|${files.join(",")}|${history ? 1 : 0}|${only?.join(",") ?? "*"}|${since ?? ""}`;
     let run = reading.get(key);
-    if (!run) { run = projection(pool, w.viewer, { files, history, only }).finally(() => reading.delete(key)); reading.set(key, run); }
-    const st = await run;
+    if (!run) { run = projectionSince(pool, w.viewer, { files, history, only, since }).finally(() => reading.delete(key)); reading.set(key, run); }
+    const { st, cursor } = await run;
     reply.header("cache-control", "no-store");
     return {
-      state: st, viewer: w.viewer, ...(only ? { only } : { older: history ? 0 : await olderFiles(pool, w.viewer) }), sandbox: sandboxOn(config) || undefined,
+      state: st, viewer: w.viewer, cursor, ...(only ? { only, ...(since ? { caps: capsOf(w.viewer) } : {}) } : { older: history ? 0 : await olderFiles(pool, w.viewer) }), sandbox: sandboxOn(config) || undefined,
       // a link's party the file's eBL passes through registers first: decided on the whole file, which its own view of
       // it doesn't show (another's draft bill, documents not released to it)
       register: w.kind === "link" ? (await registerFirst(pool, w.caller.shipment, w.caller.actor.org)) || undefined : undefined,
@@ -236,16 +227,16 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     if (isSigned(name) && w.kind === "seat" && w.key) throw new HttpError(403, "sign_in_sila", "An act that needs your signature is signed in Sila, not through an API key");
     if (isSigned(name) && !b.data.signature) throw new HttpError(428, "signature_required", "sign the act first");
     const out = await execute(pool, w.caller, name, args, b.data.key, { publicUrl: config.PUBLIC_URL, signature: isSigned(name) ? b.data.signature : undefined, config });
-    if (out.changed && !out.quiet) bus.publish({ orgs: out.orgs, shipments: out.shipments });
+    if (out.changed && !out.quiet) bus.publish(changeOf(out));
     // a supplier verified from a link changed only the link's file: Sila carries where it stands to its other files
     if (name === "giveKyb" && w.caller.kind === "link" && out.changed && !out.replay) {
       const carried = await execute(pool, { kind: "system", actor: w.caller.actor }, "kybCarried", [w.caller.actor.org], `kyb-carried:${b.data.key}`, { publicUrl: config.PUBLIC_URL });
-      if (carried.changed) bus.publish({ orgs: carried.orgs, shipments: carried.shipments });
+      if (carried.changed) bus.publish(changeOf(carried));
     }
     if (out.mails.length || (["sendEblAway", "surrenderElsewhere", "askSurrender"].includes(name) && out.changed)) bus.wakeMailer();
     // what changed may be a party Sila checks (named, invited, its papers or details given): its checks run now
     if (out.changed && !out.replay) bus.wakeChecks();
-    return { result: out.result, changed: out.changed, replay: !!out.replay, refresh: out.changed ? await refresh(w.viewer, out) : { files: [] } };
+    return { result: out.result, changed: out.changed, replay: !!out.replay, refresh: out.changed ? await refreshFor(pool, w.viewer, changeOf(out)) : { none: true } };
   });
 
   // a company invited to register, its link for the inviter to pass on themselves (copied, or sent over WhatsApp):
@@ -287,7 +278,7 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     const send = (x: string) => { if (res.writableLength > 64 * 1024) res.destroy(); else res.write(x); };
     send(": connected\n\n");
     // that something it shows changed, and which of its files: those alone are fetched again (or everything, refresh)
-    const off = bus.subscribe(w.viewer, (e) => { void refresh(w.viewer, e).then((r) => { if (!closed) send(`event: changed\ndata: ${JSON.stringify(r)}\n\n`); }); });
+    const off = bus.subscribe(w.viewer, (e) => { void refreshFor(pool, w.viewer, e).then((r) => { if (!closed) send(`event: changed\ndata: ${JSON.stringify(r)}\n\n`); }); });
     // still signed in (read without touching the session), or the link still there
     const holds = async () => (w.kind === "seat" && w.key ? keyHolds(pool, w.key.id) : w.kind === "seat"
       ? (await pool.query(`select 1 from sessions s join people p on p.id = s.person and not p."left" where s.id = $1 and s.expires_at > now() and s.last_seen_at + make_interval(secs => s.idle_seconds) > now()`, [w.session.id])).rowCount
@@ -432,7 +423,7 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
       await storeBlob(pool, h, buf, "application/pdf", OPERATOR);
       // a first request at the same moment may have kept its own: the set keeps one, and that one is served
       const out = await execute(pool, systemCaller("system"), "recordSetPdf", [at.shipment, id, { sha256: h, size: buf.length, pages: made.pages }], `set-pdf:${id}`, { publicUrl: config.PUBLIC_URL });
-      if (out.changed && !out.quiet) bus.publish({ orgs: out.orgs, shipments: out.shipments });
+      if (out.changed && !out.quiet) bus.publish(changeOf(out));
       return out.result as string;
     });
     return servePdf(reply, sha, `${id}.pdf`);
@@ -459,7 +450,7 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
       const h = createHash("sha256").update(buf).digest("hex");
       await storeBlob(pool, h, buf, "application/pdf", OPERATOR);
       const out = await execute(pool, systemCaller("system"), "recordPackagePdf", [id, report, { sha256: h, size: buf.length, pages: made.pages }], `package-pdf:${id}:${report}`, { publicUrl: config.PUBLIC_URL });
-      if (out.changed && !out.quiet) bus.publish({ orgs: out.orgs, shipments: out.shipments });
+      if (out.changed && !out.quiet) bus.publish(changeOf(out));
       return out.result as string;
     });
     return servePdf(reply, sha, `${report}.pdf`);

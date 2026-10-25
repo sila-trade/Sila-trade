@@ -162,7 +162,8 @@ export async function drainOutbox(pool: Pool, c: Config, log: Log, max = 20, sto
     const drop = !keepLinks && r.kind === "account" ? " - 'data'" : "";
     await pool.query(`update outbox set status = $2, sent_at = now()${status === "sent" ? ", attempts = attempts + 1" : ""}, payload = (payload${drop}) || $3 where id = $1`, [r.id, status, rendered ?? {}]);
     // a client's invitation to register carries its token in the e-mail's link: not kept once it is out
-    if (!keepLinks && r.kind === "mail" && r.ref) await pool.query("update mails set data = jsonb_set(data, '{href}', '\"/register/\"') where id = $1 and data->>'href' like '/register/?invite=%'", [r.ref]);
+    // (and a screen that holds the e-mail is sent it again: projection.ts, recent)
+    if (!keepLinks && r.kind === "mail" && r.ref) await pool.query("update mails set data = jsonb_set(data, '{href}', '\"/register/\"'), version = version + 1, updated_at = now() where id = $1 and data->>'href' like '/register/?invite=%'", [r.ref]);
   };
   let sent = 0;
   for (let n = 0; n < max && !stop(); n++) {

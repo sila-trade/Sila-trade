@@ -5,7 +5,8 @@ import { CUSTOMS } from "@core/gov";
 // Who hears that something changed (server-sent events). In-process for one instance; with more than one, the same
 // interface sits on Postgres LISTEN/NOTIFY (docs/architecture/ARCHITECTURE.md §12).
 
-export type Change = { orgs: string[]; shipments: string[] };
+/** who and which files a change concerns, and the tables it wrote and deleted from (http/refresh.ts) */
+export type Change = { orgs: string[]; shipments: string[]; tables?: string[]; gone?: string[] };
 type Sub = { viewer: Viewer; send: (e: Change) => void };
 
 export class Bus {

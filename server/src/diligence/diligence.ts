@@ -7,6 +7,7 @@ import { DOC } from "@core/catalog";
 import type { Config } from "../config";
 import { execute, systemCaller } from "../core/execute";
 import type { Change } from "../http/bus";
+import { changeOf } from "../http/refresh";
 import { get as httpGet, type Getter } from "../lib/get";
 import { lookUpLei, type LeiRecord } from "../registries/gleif";
 import { checkVat, vatOf } from "../registries/vies";
@@ -295,7 +296,7 @@ async function checkParty(pool: Pool, ctx: DiligenceCtx, p: Party, publish?: (c:
   const r: Diligenced = { checks, ...(extract ? { extract } : {}), ...(letter ? { letter } : {}), ...(vat ? { vat } : {}) };
   const key = `dd:${p.org.id}:${createHash("sha256").update(JSON.stringify([checks.map(({ at: _, ...c }) => c), extract ?? null, letter ?? null, vat ?? null])).digest("hex").slice(0, 16)}`;
   const out = await execute(pool, SYSTEM, "diligenced", [p.org.id, r], key);
-  if (out.changed) publish?.({ orgs: [...out.orgs, OPERATOR], shipments: out.shipments });
+  if (out.changed) publish?.({ ...changeOf(out), orgs: [...out.orgs, OPERATOR] });
   const bad = checks.filter((c) => c.state === "failed").map((c) => c.key);
   await pool.query(`insert into diligence_runs (org, input, at, failed) values ($1, $2, now(), $3)
     on conflict (org) do update set input = $2, at = now(), failed = $3`, [p.org.id, inputOf(p), bad.length ? bad.join(",") : null]);

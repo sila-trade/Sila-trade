@@ -5,7 +5,7 @@ import { reportProblem } from "../problems";
 import type { CommandName } from "../sila/actions";
 import type { State } from "../sila/types";
 import { setEnv } from "../sila/env";
-import { mergeFiles } from "../sila/merge";
+import { mergeFiles, type Caps } from "../sila/merge";
 import type { Bi } from "../i18n";
 import { api, ApiError, linkToken, readHeaders } from "./api";
 import { preview } from "./preview";
@@ -14,9 +14,9 @@ import { takeSignature } from "./sign";
 // The viewer's slice of Sila, from the server. Each action runs on this copy first (instant), then on the server, whose
 // answer replaces it; changes others make arrive as server-sent events and refresh it (docs/architecture §3, §5).
 
-type StateResponse = { state: State; viewer: unknown; me: { org: string; person: string }; older?: number; sandbox?: boolean; register?: boolean; only?: string[] };
-/** what a change asks the screen to fetch again: its files alone, or everything */
-type Refresh = { files: string[] } | { all: true };
+type StateResponse = { state: State; viewer: unknown; me: { org: string; person: string }; older?: number; sandbox?: boolean; register?: boolean; only?: string[]; cursor?: string; caps?: Caps };
+/** what a change asks the screen to fetch again: its files and what its lists gained, everything, or nothing */
+type Refresh = { files: string[] } | { all: true } | { none: true };
 
 // The state carries the files still moving and the ones finished in the last 90 days. A file opened by its address
 // that it doesn't carry is asked for by name; the whole history when a list asks for it. Both stay asked for until the
@@ -24,12 +24,13 @@ type Refresh = { files: string[] } | { all: true };
 const wanted = new Set<string>();
 let history = false;
 let older = 0;
-const stateUrl = (only?: string[]) => {
-  const q = [...(wanted.size ? [`files=${encodeURIComponent([...wanted].join(","))}`] : []), ...(history ? ["history=1"] : []), ...(only ? [`only=${encodeURIComponent(only.join(","))}`] : [])];
+const stateUrl = (only?: string[], since?: string) => {
+  const q = [...(wanted.size ? [`files=${encodeURIComponent([...wanted].join(","))}`] : []), ...(history ? ["history=1"] : []), ...(only ? [`only=${encodeURIComponent(only.join(","))}`] : []),
+    ...(only && since ? [`since=${encodeURIComponent(since)}`] : [])];
   return `/api/state${q.length ? `?${q.join("&")}` : ""}`;
 };
 // a sandbox deployment lists Sila's test bank, as the server does (core/banks.ts)
-const took = (r: StateResponse) => { current = r.state; older = r.older ?? 0; register = !!r.register; lastWhole = Date.now(); setEnv({ sandbox: !!r.sandbox }); };
+const took = (r: StateResponse) => { current = r.state; older = r.older ?? 0; register = !!r.register; lastWhole = Date.now(); cursor = r.cursor ?? null; setEnv({ sandbox: !!r.sandbox }); };
 /** On a request link: its party registers before it acts on the file, as the server decided on the whole file (policy: mustRegister). */
 let register = false;
 export const linkMustRegister = () => register;
@@ -43,9 +44,10 @@ let events: EventSource | null = null;
 let timer: ReturnType<typeof setTimeout> | null = null;
 /** a refetch under way, a change heard meanwhile, and when the last one started */
 let fetching = false, dirty = false, lastFetch = 0;
-/** the files changes named since the last fetch, whether one asked for everything, and when everything was last read */
+/** the files changes named since the last fetch, whether one asked for everything, when everything was last read, and
+ * the server's moment its lists' changes are asked from */
 const pending = new Set<string>();
-let pendingAll = false, lastWhole = 0;
+let pendingAll = false, lastWhole = 0, cursor: string | null = null;
 /** the most files fetched again at once (the server's too), and how long a screen goes on changes alone */
 const FILES_AT_ONCE = 20, WHOLE_EVERY = 10 * 60_000;
 const subs = new Set<() => void>();
@@ -59,15 +61,17 @@ export async function refetch() {
   replaceState(r.state);
 }
 
-/** What changed, fetched again: the files a change named alone (merge.ts), or everything when it asks for that, when
- * they are many, or when the screen has gone a while on changes alone. */
+/** What changed, fetched again: the files a change named and what the viewer's lists gained since the last read
+ * (merge.ts), or everything when it asks for that, when they are many, or when the screen has gone a while on changes
+ * alone. */
 async function refetchChanged(r: Refresh) {
+  if ("none" in r) return;
   const files = "files" in r ? r.files : [];
-  if ("all" in r || !current || files.length > FILES_AT_ONCE || Date.now() - lastWhole > WHOLE_EVERY) return refetch();
-  if (!files.length) return;
+  if ("all" in r || !current || !cursor || files.length > FILES_AT_ONCE || Date.now() - lastWhole > WHOLE_EVERY) return refetch();
   try {
-    const part = await api<StateResponse>("GET", stateUrl(files));
-    current = mergeFiles(current, part.state, part.only ?? files);
+    const part = await api<StateResponse>("GET", stateUrl(files, cursor));
+    current = mergeFiles(current, part.state, part.only ?? files, part.caps);
+    if (part.cursor) cursor = part.cursor;
     replaceState(current);
   } catch { await refetch(); }
 }
@@ -234,7 +238,7 @@ export function resetLiveState() {
   if (lookAgain) { document.removeEventListener("visibilitychange", lookAgain); window.removeEventListener("focus", lookAgain); }
   linkPoll = null; lookAgain = null;
   events?.close(); events = null; if (retryTimer) clearTimeout(retryTimer); retryTimer = null; retries = 0; ready = null; loaded = false; current = null; loadedFor = null;
-  wanted.clear(); answered.clear(); history = false; older = 0; pending.clear(); pendingAll = false; lastWhole = 0;
+  wanted.clear(); answered.clear(); history = false; older = 0; pending.clear(); pendingAll = false; lastWhole = 0; cursor = null;
   subs.forEach((f) => f());
 }
 

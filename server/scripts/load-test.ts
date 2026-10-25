@@ -10,7 +10,8 @@ import { createSession } from "../src/auth/sessions";
 //
 //   npm run load -- prepare [--org ID]         sessions for everyone (or one company's people), into .load-sessions.json
 //   npm run load -- run --base URL --c 50 --s 30   50 people at once for 30 seconds
-//   (--changed: each state read is a change's one file, as screens fetch after a change, not the whole state)
+//   (--changed: each state read is a change's one file and what the person's lists gained since a read, as screens
+//   fetch after a change, not the whole state; --lists: a change of no file, its lists alone)
 
 const [what, ...rest] = process.argv.slice(2);
 const opt = (k: string, d: string) => { const i = rest.indexOf(`--${k}`); return i >= 0 ? rest[i + 1] : d; };
@@ -42,7 +43,7 @@ if (what === "prepare") {
     console.log(`${seats.length} sessions in ${FILE}`);
   } finally { await close(); }
 } else if (what === "run") {
-  const base = opt("base", "http://localhost:8095"), c = Number(opt("c", "20")), secs = Number(opt("s", "20")), changed = rest.includes("--changed");
+  const base = opt("base", "http://localhost:8095"), c = Number(opt("c", "20")), secs = Number(opt("s", "20")), changed = rest.includes("--changed"), lists = rest.includes("--lists");
   const seats = JSON.parse(fs.readFileSync(FILE, "utf8")) as Seat[];
   const csrf = new Map<string, string>();
   const times: Record<string, number[]> = { state: [], me: [], write: [] };
@@ -67,10 +68,10 @@ if (what === "prepare") {
       else await call("write", s, "POST", "/api/commands/markRead", { args: [s.ws], key: `load-${i}-${done}` });
     }
   };
-  // a file every seat reads, for the change's one file
+  // a file every seat reads, for the change's one file, and the moment the lists' changes are asked from
   const first = seats[0];
-  const one = changed ? (JSON.parse(await (await fetch(`${base}/api/state`, { headers: { cookie: `sila_session=${first.token}` } })).text()) as { state: { shipments: { id: string }[] } }).state.shipments[0]?.id : undefined;
-  const stateUrl = one ? `/api/state?only=${one}` : "/api/state";
+  const read = changed || lists ? JSON.parse(await (await fetch(`${base}/api/state`, { headers: { cookie: `sila_session=${first.token}` } })).text()) as { state: { shipments: { id: string }[] }; cursor: string } : undefined;
+  const stateUrl = read ? `/api/state?only=${changed ? read.state.shipments[0]?.id ?? "" : ""}&since=${read.cursor}` : "/api/state";
   const t0 = Date.now();
   await Promise.all(Array.from({ length: c }, (_, i) => person(i)));
   const took = (Date.now() - t0) / 1000;

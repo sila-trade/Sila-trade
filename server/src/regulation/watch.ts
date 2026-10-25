@@ -5,6 +5,7 @@ import type { Config } from "../config";
 import { execute, systemCaller } from "../core/execute";
 import type { Q } from "../db/q";
 import type { Change } from "../http/bus";
+import { changeOf } from "../http/refresh";
 import { get as httpGet, type Getter } from "../lib/get";
 import { SOURCES, type Source } from "./sources";
 import { HOME } from "@core/home";
@@ -142,7 +143,7 @@ export async function checkSources(pool: Pool, ctx: RegulationCtx, log: Log, for
         ...(more ? { more } : {}), ...(s.kind === "file" ? { file: true as const } : {}),
       };
       const out = await execute(pool, SYSTEM, "regulationChanged", [found], `reg:${s.id}:${digest}`);
-      if (out.changed) publish?.({ orgs: [...out.orgs, OPERATOR], shipments: out.shipments });
+      if (out.changed) publish?.({ ...changeOf(out), orgs: [...out.orgs, OPERATOR] });
       await pool.query("update reg_sources set url = $2, sha256 = $3, text = $4, checked_at = now(), changed_at = now(), error = null, error_at = null where id = $1", [s.id, s.url, digest, text]);
       changed.push(s.id);
       log.info({ source: s.id, added: d.added.length, removed: d.removed.length }, "regulation source changed");

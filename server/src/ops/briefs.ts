@@ -1,5 +1,7 @@
 import { createHash } from "node:crypto";
 import type { Pool } from "pg";
+import type { Change } from "../http/bus";
+import { changeOf } from "../http/refresh";
 import { briefOf, monthBefore, monthOf, sharedIn } from "@core/brief";
 import { briefId } from "@core/actions";
 import { POSTS } from "@core/catalog";
@@ -18,7 +20,7 @@ import { OPERATOR } from "@core/gov";
 
 const SYSTEM = systemCaller("system");
 
-export async function makeBriefs(pool: Pool, o: { publicUrl: string; seal: Seal | null; now?: number }, publish: (c: { orgs: string[]; shipments: string[] }) => void): Promise<string[]> {
+export async function makeBriefs(pool: Pool, o: { publicUrl: string; seal: Seal | null; now?: number }, publish: (c: Change) => void): Promise<string[]> {
   const now = o.now ?? Date.now();
   const month = monthBefore(monthOf(now));
   // the month at home: from its first day's midnight there to the next month's
@@ -46,7 +48,7 @@ export async function makeBriefs(pool: Pool, o: { publicUrl: string; seal: Seal 
     const sha256 = createHash("sha256").update(buf).digest("hex");
     await storeBlob(pool, sha256, buf, "application/pdf", OPERATOR);
     const out = await execute(pool, SYSTEM, "recordBrief", [post, month, figures, { sha256, size: buf.length, pages: pdf.pages }], `brief:${id}`, { publicUrl: o.publicUrl });
-    if (out.changed && !out.quiet) publish({ orgs: out.orgs, shipments: out.shipments });
+    if (out.changed && !out.quiet) publish(changeOf(out));
     if (!out.replay) made.push(id);
   }
   return made;

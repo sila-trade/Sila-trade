@@ -80,7 +80,7 @@ export async function removeCompanies(pool: Pool, config: Config, o: { orgs: str
 
       // another company's file waiting on one of them as its broker waits on none
       const waiting = (await q.query<{ id: string; data: Shipment }>(
-        "select id, data from shipments where id not in (select id from gone_files) and data->>'awaitingBroker' in (select id from gone_orgs)")).rows;
+        "select id, data from shipments where id not in (select id from gone_files) and awaiting_broker in (select id from gone_orgs)")).rows;
       const changes: Change[] = waiting.map((x) => { const { awaitingBroker: _, ...row } = x.data; return { table: "shipments", id: x.id, op: "update" as const, row, was: x.data }; });
       r.released = waiting.map((x) => x.id);
 
@@ -95,7 +95,7 @@ export async function removeCompanies(pool: Pool, config: Config, o: { orgs: str
         for (const x of rows) changes.push({ table: coll.table, id: x.id, op: "delete", was: x.data });
       }
       if (changes.length) r.events = (await appendEvents(q, { at: new Date().toISOString(), cmd: "removeCompanies", by: { ...o.by, via: "system" }, changes })).length;
-      for (const c of changes) if (c.op === "update") await q.query("update shipments set data = $2, version = version + 1, updated_at = now() where id = $1", [c.id, c.row]);
+      for (const c of changes) if (c.op === "update") await q.query("update shipments set data = $2, awaiting_broker = null, version = version + 1, updated_at = now() where id = $1", [c.id, c.row]);
 
       // their sign-ins (an account goes only when nobody else's seat is on it) and addresses, before their people go
       const users = (await q.query<{ id: string; kc_id: string | null }>(`select id, kc_id from users where id in (select user_id from people where id = any($1) and user_id is not null)

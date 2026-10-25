@@ -43,7 +43,9 @@ export class HttpError extends Error {
 /** The rules refused the command: 409, with its code and the reason in both languages (core refuse.ts). */
 const refusedError = (code: string, reason: Bi) => new HttpError(409, "refused", reason.en, reason, code);
 
-export type Outcome = { result: unknown; changed: boolean; orgs: string[]; shipments: string[]; mails: string[]; quiet: boolean; replay?: boolean };
+/** `tables`: the tables the change wrote, and `gone` those it deleted rows from (a screen merges what it can: refresh.ts;
+ * a command answered again from the log doesn't say) */
+export type Outcome = { result: unknown; changed: boolean; orgs: string[]; shipments: string[]; tables?: string[]; gone?: string[]; mails: string[]; quiet: boolean; replay?: boolean };
 
 const KUWAIT_YEAR = () => Number(dateFormat("en-GB", { year: "2-digit", timeZone: HOME.timeZone }).format(new Date()));
 
@@ -188,7 +190,8 @@ export async function execute(pool: Pool, caller: Caller, name: CommandName, arg
             JSON.stringify(args), JSON.stringify(result ?? null), changes.length ? "changed" : "unchanged",
             { orgs: written.orgs, shipments: written.shipments, rows: changes.length }, Date.now() - started],
         );
-        return { result: result ?? null, changed: changes.length > 0, orgs: written.orgs, shipments: written.shipments, mails: written.mails, quiet: QUIET.includes(name) };
+        const tables = [...new Set(changes.map((c) => c.table))], gone = [...new Set(changes.filter((c) => c.op === "delete").map((c) => c.table))];
+        return { result: result ?? null, changed: changes.length > 0, orgs: written.orgs, shipments: written.shipments, tables, gone, mails: written.mails, quiet: QUIET.includes(name) };
       });
     } catch (e) {
       // another writer got to the same rows first: try again on what they left, a moment later and not in step with them
