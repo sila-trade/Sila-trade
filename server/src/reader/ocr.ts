@@ -20,9 +20,18 @@ export async function ocrText(cfg: OcrConfig, bytes: Buffer, pages?: number[], f
     // as many words as a document's own text may carry (text.ts): more is not a trade document
     if (words.length > MAX_RUNS) return null;
     const lines = [...new Set(words.map((w) => w.page))].sort((x, y) => x - y)
-      .flatMap((p) => linesOf(p, words.filter((w) => w.page === p).map(({ s, x, y, w, h, c }) => ({ s, x, y, w, h, c: Math.max(0, Math.min(1, Number(c ?? 0))) }))));
+      .flatMap((p) => linesOf(p, words.filter((w) => w.page === p).map(({ s, x, y, w, h, c }) => mended({ s, x, y, w, h, c: Math.max(0, Math.min(1, Number(c ?? 0))) }))));
     return { pages: a.pages, lines, text: lines.map((l) => l.text).join("\n") };
   } catch {
     return null;
   }
+}
+
+/**
+ * An OCR's usual slip where a trade document never prints what it read: an "l" at a word's end read as "!" ("Brazi!").
+ * A word mended is less sure than the OCR said, for the sender to check.
+ */
+export function mended(w: Word): Word {
+  const s = w.s.replace(/(?<=\p{L}{2})!(?=$|[\s,.;:)])/gu, "l");
+  return s === w.s ? w : { ...w, s, c: Math.min(w.c ?? 1, 0.8) };
 }

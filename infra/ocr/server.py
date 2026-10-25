@@ -25,6 +25,17 @@ engine = RapidOCR()
 one_at_a_time = threading.Semaphore(1)
 
 
+def tilt(boxes) -> float:
+    """How far the page's lines slope, in radians: the median slope of its longer boxes' top edges (each box's corners
+    run from its top left, clockwise). Nothing under a fifth of a degree, and nothing past ten (a page turned on its side
+    is not a tilt)."""
+    slopes = sorted(math.atan2(float(b[1][1]) - float(b[0][1]), float(b[1][0]) - float(b[0][0])) for b in boxes if float(b[1][0]) - float(b[0][0]) > 60)
+    if len(slopes) < 5:
+        return 0.0
+    a = slopes[len(slopes) // 2]
+    return a if math.radians(0.2) < abs(a) < math.radians(10) else 0.0
+
+
 def read(data: bytes, pages: list[int] | None):
     doc = pymupdf.open(stream=data)
     image = not doc.is_pdf
@@ -50,7 +61,12 @@ def read(data: bytes, pages: list[int] | None):
         k = 595 / page.rect.width if image else 1
         height = page.rect.height * k
         sx, sy = page.rect.width * k / pix.width, height / pix.height
+        # a page scanned or photographed a little askew: its boxes turned back level about the page's centre, so a
+        # line's words stand on one line and a column's under its heading (the text itself the OCR reads as it is)
+        a, cx, cy = tilt(out.boxes), pix.width / 2, pix.height / 2
+        cos, sin = math.cos(a), math.sin(a)
         for box, text, score in zip(out.boxes, out.txts, out.scores):
+            box = [(cx + (p[0] - cx) * cos + (p[1] - cy) * sin, cy - (p[0] - cx) * sin + (p[1] - cy) * cos) for p in box] if a else box
             xs, ys = [float(p[0]) for p in box], [float(p[1]) for p in box]
             x0, x1, top, bottom = min(xs) * sx, max(xs) * sx, min(ys) * sy, max(ys) * sy
             s = " ".join(str(text).split())
