@@ -34,8 +34,8 @@ const CUSTOMS_USES: DocType[] = [
   ...APPROVALS,
   // valuation on CIF: the freight and the insurance the price leaves out (valuationUses)
   "FREIGHT", "INSCERT", "INSPOL",
-  // the importer's licence for the goods
-  "IL",
+  // the importer's licence for the goods, and its broker's appointment, on which the broker clears (CCL Art. 110)
+  "IL", "MANDATE",
   // the declaration and what follows it, and the exporting country's declaration it is compared with
   "DECL", "CHECKREP", "PRE", "RELEASE", "DUTY", "EXPORTDECL", "TIR", "ATA", "GATE",
 ];

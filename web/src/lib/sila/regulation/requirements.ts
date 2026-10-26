@@ -316,7 +316,8 @@ export const REQUIREMENTS: Requirement[] = [
     "before-import", cite("kw-law-13-1991", "16", "17", "R21"), "text", { by: "importer",
       unmet: { what: b("Up to seven years in prison and a fine of up to KD 7,000; the shop closed and the weapons confiscated", "الحبس حتى سبع سنوات وغرامة حتى 7000 دينار، وغلق المحل ومصادرة الأسلحة"), cite: cite("kw-law-13-1991", "24") },
       ...approval(b("The Minister of Interior's licence to import the weapons or ammunition, valid one year, before the goods ship", "ترخيص وزير الداخلية باستيراد الأسلحة أو الذخائر، ساري لمدة عام، قبل شحن البضاعة")) }),
-  release("moi-traffic", [86], b("Technical inspection of the vehicle by the General Traffic Department", "الفحص الفني للمركبة من الإدارة العامة للمرور"), [], "list"),
+  // (named only on silencers and exhaust parts, 8708.92: not on vehicles, which customs examines as any goods)
+  release("moi-traffic", [86], b("The release of the silencers and exhaust parts by the General Traffic Department's technical inspection section", "إفراج قسم الفحص الفني في الإدارة العامة للمرور عن كاتمات الصوت وأجزاء العوادم"), [], "list"),
   release("cbk", [10], b("The Central Bank of Kuwait's approval", "موافقة بنك الكويت المركزي"), [], "list", approval(b("The Central Bank of Kuwait's approval, before the goods ship", "موافقة بنك الكويت المركزي، قبل شحن البضاعة"))),
   release("moc", [11], b("The Ministry of Communications' approval", "موافقة وزارة المواصلات"), [], "list"),
   release("mod", [12], b("The Ministry of Defence's approval", "موافقة وزارة الدفاع"), [], "list", approval(b("The Ministry of Defence's approval, before the goods ship", "موافقة وزارة الدفاع، قبل شحن البضاعة"))),
