@@ -19,7 +19,7 @@ for (const f of fs.readdirSync(dir).filter((x) => x.endsWith(".json"))) {
   }
 }
 const all = [...rows.values()].map((r) => ({ ...r, to: r.to.sort(), mail: r.mail.sort() })).sort((a, b) => a.en.localeCompare(b.en));
-fs.writeFileSync(OUT, `${JSON.stringify({ note: "Every notice and e-mail Sila sends about a file: its title with the file's particulars taken out ({file}, {name}, {ref}, {date}, {n}), in English and Arabic, who it may go to by their part on the file, and the e-mails it may go as. Recorded from every walk (scripts/messages/merge.mjs) and reviewed; server/test/catalogue.ts checks every walk against it.", rows: all }, null, 1)}\n`);
+fs.writeFileSync(OUT, `${JSON.stringify({ note: "Every notice and e-mail Sila sends about a file: its title with the file's particulars taken out ({file}, {goods}, {name}, {ref}, {date}, {n}), in English and Arabic, who it may go to by their part on the file, and the e-mails it may go as. Recorded from every walk (scripts/messages/merge.mjs) and reviewed; server/test/catalogue.ts checks every walk against it.", rows: all }, null, 1)}\n`);
 
 // the same, for reading: by who is told
 const parts = [...new Set(all.flatMap((r) => r.to))].sort();

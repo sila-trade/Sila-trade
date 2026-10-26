@@ -1,6 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { agencyChecks, agencyLive, agencyPlans, deciders, deskTab, lineRisk, planMeaning, refusals, releaseOf, sidesFor, suggestPath } from "@core/agency";
-import { resetEnv } from "@core/env";
+import { resetEnv, setEnv } from "@core/env";
 import { numbersOf } from "@core/law";
 import { planFor } from "@core/plan";
 import { seed } from "@core/seed";
@@ -19,7 +19,8 @@ const file = (id: string) => st.shipments.find((x) => x.id === id)!;
 const pafn = () => st.orgs.pafn as Org, pai = () => st.orgs.pai as Org;
 
 beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
-beforeEach(() => { resetEnv(); st = seed(AT); });
+// (the agencies' own acts, built for when they act on Sila: env.ts agenciesAct; the MVP has them view only)
+beforeEach(() => { resetEnv(); setEnv({ agenciesAct: true }); st = seed(AT); });
 
 describe("PAFN: the food's risk (Resolution 6/2023 Art. 1, 6)", () => {
   const SPICES = "SF-26-0398";
@@ -145,7 +146,7 @@ describe("the importer's file once its declaration is approved", () => {
     return planFor(v.shipments.find((x) => x.id === id)!, me, Date.parse(AT), words as never);
   };
 
-  it("leaves the goods to the agency until it records its release from its own system; then nothing more is asked on Sila", () => {
+  it("leaves the goods to the agency until it records its release from its own system; the steps to the goods free to sell follow", () => {
     const s = file("SF-26-0398");
     const agency = deciders(st, s).find((d) => d.org)!.org!;
     s.declaration = { ...s.declaration, state: "approved", approvedAt: AT };
@@ -156,6 +157,7 @@ describe("the importer's file once its declaration is approved", () => {
     s.agencies = { ...s.agencies, [agency.id]: { ...s.agencies?.[agency.id], outcome: { kind: "retest", ref: "LAB-1", by: "p-x", at: AT } } } as never;
     expect(importerPlan(s.id).body).toMatch(/The goods stay held until the results\.$/);
     (s.agencies as Record<string, { outcome?: unknown }>)[agency.id].outcome = { kind: "released", ref: "LAB-2", by: "p-x", at: AT };
-    expect(importerPlan(s.id).body).toMatch(/decided: released \(LAB-2\)\. Nothing more is needed from you on Sila\.$/);
+    // (after the filing the importer records the duty, the release and the goods received: ending.ts)
+    expect(importerPlan(s.id).body).toMatch(/decided: released \(LAB-2\)\.$/);
   });
 });

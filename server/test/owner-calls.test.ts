@@ -207,7 +207,8 @@ describe("a question from customs is a conversation on the file", () => {
     const q = file().customs.questions.at(-1)!;
     expect(q.state).toBe("open");
     expect(() => COMMANDS.replyQuestion(st, seller, FILE, q.id, { en: "Us", ar: "نحن" })).toThrow(expect.objectContaining({ code: "not_in_conversation" }));
-    expect(() => COMMANDS.replyQuestion(st, { org: "pafn", person: "p-ahmad" }, FILE, q.id, { en: "?", ar: "?" })).toThrow(expect.objectContaining({ code: "not_in_conversation" }));
+    // (an agency only views on Sila: it has no say in customs' conversation, nor any other)
+    expect(() => COMMANDS.replyQuestion(st, { org: "pafn", person: "p-ahmad" }, FILE, q.id, { en: "?", ar: "?" })).toThrow(expect.objectContaining({ code: "view_only" }));
     COMMANDS.replyQuestion(st, broker, FILE, q.id, { en: "The supplier's warehouse in Jebel Ali", ar: "مستودع المورد في جبل علي" });
     expect(file().customs.questions.at(-1)).toMatchObject({ state: "answered" });
     COMMANDS.replyQuestion(st, officer, FILE, q.id, { en: "Send the stuffing report", ar: "أرسلوا تقرير التعبئة" });

@@ -1909,10 +1909,10 @@ function moveOnce(): boolean {
       return true;
     }
     // held by a body's decision until its next one (its results, its permission to circulate): recorded from its notice
-    // when it comes, as the file tells the broker it is held
+    // when it comes, as the file tells the broker it is held (of its own: the notice comes from the body's system)
     const held = !cur && s.broker ? end.find((x) => x.state === "held" && !!x.says && !deskFirst(x)) : undefined, bp = held ? planOf(s.broker!) : undefined;
     if (held && bp?.tone === "wait" && /^Held/.test(bp.title)) {
-      doing(s.broker!, `records ${held.name.en.toLowerCase()} from its notice`, () => COMMANDS.recordStep(st, actor(s.broker!), id, held.id, { ref: `${held.id.replace(/[^a-z]/gi, "").toUpperCase().slice(0, 8)}-${step}`, on: iso(now), kind: "released" }));
+      ofItsOwn(s.broker!, `records ${held.name.en.toLowerCase()} from its notice`, () => COMMANDS.recordStep(st, actor(s.broker!), id, held.id, { ref: `${held.id.replace(/[^a-z]/gi, "").toUpperCase().slice(0, 8)}-${step}`, on: iso(now), kind: "released" }));
       return true;
     }
   }
