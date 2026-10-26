@@ -338,5 +338,9 @@ October): on Polygon PoS (chain 137), the chain CargoX uses.
 4. **Every window** is checked in English and in Arabic, on a laptop and on a phone.
 5. **The declaration's field order** in the customs system is set aside: the sheet carries every field, and the broker
    keys it in, it doesn't paste it.
-6. **Open:** several invoices on one file (a bill covering more than one invoice, or one invoice shipped in parts), to
-   decide once a broker says how often it happens.
+6. **Several invoices on one file,** in the core: a transport document covering more than one invoice, each with its
+   packing list, every invoice and list carrying several goods; the checks add them up across the documents. One invoice
+   shipped in parts goes on several files, the lots adding up to no more than the invoice. (PAFN's own system already
+   takes every invoice of a shipment separately.)
+7. **No duty step after the filing.** Sila estimates the duty before the filing; the customs system raises and collects
+   it as part of its release, which the broker records. Nothing after the filing waits on the duty.
