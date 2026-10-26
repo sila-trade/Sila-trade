@@ -1,4 +1,4 @@
-import { linesOf, MAX_RUNS, type PdfText, type Word } from "./text";
+import { linesOf, MAX_RUNS, readingOrder, rightToLeftPage, type PdfText, type Word } from "./text";
 
 // Sila's OCR service (infra/ocr): the words of a scan or a photo where they stand, with how sure the OCR is of each, as
 // the lines Sila's rules read (reader/rules.ts). It runs on Sila's own machines; nothing goes anywhere else.
@@ -19,8 +19,13 @@ export async function ocrText(cfg: OcrConfig, bytes: Buffer, pages?: number[], f
     const words = (a.words ?? []).filter((w) => typeof w.s === "string" && w.s.trim() && [w.x, w.y, w.w, w.h].every(Number.isFinite));
     // as many words as a document's own text may carry (text.ts): more is not a trade document
     if (words.length > MAX_RUNS) return null;
-    const lines = [...new Set(words.map((w) => w.page))].sort((x, y) => x - y)
-      .flatMap((p) => linesOf(p, words.filter((w) => w.page === p).map(({ s, x, y, w, h, c }) => mended({ s, x, y, w, h, c: Math.max(0, Math.min(1, Number(c ?? 0))) }))));
+    const lines = [...new Set(words.map((w) => w.page))].sort((x, y) => x - y).flatMap((p) => {
+      const on = words.filter((w) => w.page === p), width = Math.max(...on.map((w) => w.x + w.w));
+      const ls = linesOf(p, on.map(({ s, x, y, w, h, c }) => mended({ s, x, y, w, h, c: Math.max(0, Math.min(1, Number(c ?? 0))) })));
+      // (a line with Arabic in it in the order it reads, the page's own direction first, as a PDF's own text is)
+      const rtl = rightToLeftPage(ls);
+      return ls.map((l) => readingOrder(l, width, rtl));
+    });
     return { pages: a.pages, lines, text: lines.map((l) => l.text).join("\n") };
   } catch {
     return null;
@@ -32,6 +37,8 @@ export async function ocrText(cfg: OcrConfig, bytes: Buffer, pages?: number[], f
  * A word mended is less sure than the OCR said, for the sender to check.
  */
 export function mended(w: Word): Word {
-  const s = w.s.replace(/(?<=\p{L}{2})!(?=$|[\s,.;:)])/gu, "l");
-  return s === w.s ? w : { ...w, s, c: Math.min(w.c ?? 1, 0.8) };
+  // (the marks an OCR may put round a run of the other direction print nothing: taken out, as sure as before)
+  const bare = w.s.replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, "");
+  const s = bare.replace(/(?<=\p{L}{2})!(?=$|[\s,.;:)])/gu, "l");
+  return s === bare ? (bare === w.s ? w : { ...w, s }) : { ...w, s, c: Math.min(w.c ?? 1, 0.8) };
 }
