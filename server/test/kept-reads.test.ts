@@ -89,6 +89,18 @@ describe("a whole read kept for a company's desk", () => {
     expect((await read(a)).state.shipments.length).toBe(before + 1);
   });
 
+  it("is read again after a change to another company the desk sees (the directory: a name, a registration)", async () => {
+    const [a] = seats.filter((s) => s.org === "gulf"), admin = seats.find((s) => s.person === "p-mariam")!;
+    expect((await read(a)).state.orgs.ningbo).toBeDefined();
+    const o = (await read(admin)).state.orgs.ningbo;
+    await act(admin, "editOrg", ["ningbo", { name: "Ningbo Renamed Co.", email: o.email ?? "" }]);
+    expect((await read(a)).state.orgs.ningbo.name.en).toBe("Ningbo Renamed Co.");
+    // and through the command log alone, as from another process
+    await execute(pool, { kind: "seat", userId: "00000000-0000-0000-0000-000000000000", sessionId: "t", ws: "admin", actor: { org: "sila", person: "p-mariam" } }, "editOrg",
+      ["ningbo", { name: "Ningbo Renamed Again Co.", email: o.email ?? "" }], "kept-directory");
+    expect((await read(a)).state.orgs.ningbo.name.en).toBe("Ningbo Renamed Again Co.");
+  });
+
   it("is kept when a person marks their own notices read, which they then read as read", async () => {
     const [a, b] = seats.filter((s) => s.org === "gulf");
     await read(a);

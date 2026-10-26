@@ -13,6 +13,14 @@ import type { Bus, Change } from "./bus";
 const KEEP_MS = 60_000, KEPT_MAX = 16;
 /** what is read for each person (projection.ts, personal) */
 const PERSONAL = new Set(["notices", "briefs"]);
+/**
+ * What every desk may show of other companies: the directory (a company's name, whether it is registered or verified,
+ * its people), their papers, the agencies' measures, Sila's rules and the posts. A change to them is told only to the
+ * company it is, so it reads every desk's kept state again; so does a document of no file (a paper, an eBL not on a
+ * file yet), and a change that doesn't say what it wrote.
+ */
+const SHARED = ["orgs", "people", "papers", "measures", "rules", "posts"];
+const everyone = (e: Change) => !e.tables || e.tables.some((t) => SHARED.includes(t)) || (e.tables.includes("docs") && !e.shipments.length);
 type Read = { st: State; cursor: string; snap: string };
 type Seat = Extract<Viewer, { kind: "seat" }>;
 
@@ -29,7 +37,7 @@ export class KeptReads {
   private hear(e: Change) {
     if (e.tables?.length && e.tables.every((t) => PERSONAL.has(t))) return;
     this.all++;
-    for (const o of new Set(e.orgs)) this.heard.set(o, (this.heard.get(o) ?? 0) + 1);
+    for (const o of new Set(everyone(e) ? ["*"] : e.orgs)) this.heard.set(o, (this.heard.get(o) ?? 0) + 1);
   }
 
   /** How many changes the desk has heard of (who hears what: bus.ts, hears). */
@@ -39,11 +47,14 @@ export class KeptReads {
   }
 
   /** Whether a command that changed what the desk reads was written after the read (who hears what: bus.ts, hears;
-   * a person's own notices or briefs alone aren't the desk's). */
+   * what every desk shows of other companies: SHARED; a person's own notices or briefs alone aren't the desk's). */
   private async since(pool: Pool, v: Seat, r: Read) {
     const orgs = v.ws === "admin" ? null : ["*", v.org, ...(v.ws === "customs" || v.ws === "agency" ? [CUSTOMS] : [])];
     return !!(await pool.query(`select 1 from commands where created_at > $1 and status = 'changed' and not pg_visible_in_snapshot(xact, $2::pg_snapshot)
-      and ($3::text[] is null or changed->'orgs' ?| $3::text[]) and not coalesce(changed->'tables' <@ $4::jsonb, false) limit 1`, [r.cursor, r.snap, orgs, JSON.stringify([...PERSONAL])])).rowCount;
+      and not coalesce(changed->'tables' <@ $4::jsonb, false)
+      and ($3::text[] is null or changed->'orgs' ?| $3::text[] or changed->'tables' is null or changed->'tables' ?| $5::text[]
+        or (changed->'tables' ? 'docs' and jsonb_array_length(coalesce(changed->'shipments', '[]'::jsonb)) = 0)) limit 1`,
+    [r.cursor, r.snap, orgs, JSON.stringify([...PERSONAL]), SHARED])).rowCount;
   }
 
   /** The viewer's state (a change's files alone, and a link's, are read each time). */
