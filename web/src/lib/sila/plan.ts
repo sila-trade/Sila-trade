@@ -1,4 +1,4 @@
-import { agenciesReleased, agencyDecides, deciders, finalFor, isRefusal, outcomeName } from "./agency";
+import { agencyDecides, deciders, isRefusal, outcomeName } from "./agency";
 import { endingOf, stepNow } from "./ending";
 import { bankCalls, bankOpen, titleNextNow, actName, adviceDue, adviceLine, requestName, adviceTotal, money, refIn, collectionDue, instructionWhat, maturityOf, returnFreeFrom, tenorText, unpaidInstruction, creditConfirmed, creditOf, DISPOSAL, examineBy, advancePending, heldBack, heldForAdvance, heldForCredit, heldForProforma, nextActs, presentationDue, presentBy, proformaPending, shortDue, shortList, shortOwed } from "./bank";
 import { fmtDate, kwDay, relDays } from "../format";
@@ -892,32 +892,28 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
         body: `${what} (${out.ref}, ${day(out.at, lang)}). ${out.note ? sentence(out.note) : ""}${isBroker ? tx("File what it decided in the customs system: the re-export declaration, or the destruction under customs' supervision, within the time it gives. Then record its reference here.", "قدّموا ما قرّرته في النظام الجمركي: بيان إعادة التصدير، أو الإتلاف تحت إشراف الجمارك، خلال المهلة التي تحددها. ثم سجّلوا مرجعه هنا.") : tx(`${broker} files what it decided in the customs system, within the time it gives.`, `تقدّم ${broker} ما قرّرته في النظام الجمركي خلال المهلة التي تحددها.`)}`,
         primary: isBroker ? { kind: "link", href: sheet, label: tx("Record the customs system's reference", "سجّلوا مرجع النظام الجمركي") } : message(s.broker ?? refusal.org.id), ...(isBroker ? { secondary: message(s.importer) } : {}) };
     }
-    // the agencies still deciding (or re-testing): the broker's part isn't done while they are
-    // (a body not on Sila decides in its own system, and Sila doesn't hear of it: nothing to wait on here)
-    const pending = decided.some((x) => !!x && (!x.out || !finalFor(x.org, x.out.kind)));
     const by = d.approvedBy ? L(st.people[d.approvedBy]?.name ?? { en: broker, ar: broker }) : broker;
     const on = d.approvedAt ? tx(` on ${day(d.approvedAt, "en")}`, ` في ${day(d.approvedAt, "ar")}`) : "";
-    // filed: the file goes on to the goods free to sell (ending.ts); its steps are the importer's and its broker's to
-    // record, each body's decision its own
+    // filed: the file goes on to the goods free to sell (ending.ts); every step is the importer's and its broker's to
+    // record, a body's decision from its notice: none waits on a body acting on Sila
     if (d.state !== "approved") {
       const no = d.tempNo ?? "", at = d.filedAt ? tx(` on ${day(d.filedAt, "en")}`, ` في ${day(d.filedAt, "ar")}`) : "";
       const end = endingOf(st, s, now), cur = stepNow(end);
       const ours = isImporter || (isBroker && s.broker === me.org.id);
       const steps = { kind: "link" as const, href: isBroker ? sheet : `/trade/shipment/?id=${s.id}#customs`, label: tx("Open the steps", "افتحوا الخطوات") };
       if (ours && end.find((x) => x.id === "free")?.state === "done") return { tone: "done", title: tx("Free to sell", "حرة للبيع"), body: tx(`${L(s.goods)}: released, received, every hold and obligation met.`, `${L(s.goods)}: أُفرج عنها واستُلمت واستُوفي كل قيد والتزام.`), primary: steps };
-      if (ours && cur && cur.who !== "agency") return { tone: "do", title: L(cur.name), body: `${cur.hint ? L(cur.hint) : ""}${cur.due ? tx(`, by ${day(cur.due, "en")}`, `، بحلول ${day(cur.due, "ar")}`) : ""}. ${tx("Record it with its reference once it's done.", "سجّلوها بمرجعها حين تتم.")}`, primary: steps };
+      if (ours && cur) return { tone: "do", title: L(cur.name), body: `${cur.hint ? L(cur.hint) : ""}${cur.due ? tx(`, by ${day(cur.due, "en")}`, `، بحلول ${day(cur.due, "ar")}`) : ""}. ${tx("Record it with its reference once it's done.", "سجّلوها بمرجعها حين تتم.")}`, primary: steps };
       const holds = end.filter((x) => x.state === "held");
-      if (ours && holds.length && !cur) return { tone: "wait", title: tx("Held after release", "محتجزة بعد الإفراج"), body: holds.map((x) => `${L(x.name)}: ${x.hint ? L(x.hint) : ""}`).join(" "), primary: steps };
+      if (ours && holds.length && !cur) return { tone: "wait", title: d.release ? tx("Held after release", "محتجزة بعد الإفراج") : tx("Held", "محتجزة"), body: holds.map((x) => `${L(x.name)}: ${x.hint ? L(x.hint) : ""}`).join(" "), primary: steps };
       return isBroker && s.broker === me.org.id
-        ? pending ? { tone: "wait", title: tx("Filed in the customs system", "قُدّم في النظام الجمركي"), body: `${tx(`Temporary declaration ${no}${at}.`, `البيان المؤقت ${no}${at}.`)} ${L(agencyDecides(st, s))} ${tx("Customs' audit, the duty and the release follow in the customs system.", "ويتبع التدقيق الجمركي والرسوم والإفراج في النظام الجمركي.")}`, primary: { kind: "link", href: sheet, label: tx("Open the declaration sheet", "افتحوا ورقة البيان") } }
-        : { tone: "done", title: tx("Filed in the customs system", "قُدّم في النظام الجمركي"), body: tx(`Temporary declaration ${no}${at}. Sila's part is done; customs' audit, the duty and the release follow in the customs system.`, `البيان المؤقت ${no}${at}. انتهى دور صلة، ويتبع التدقيق الجمركي والرسوم والإفراج في النظام الجمركي.`), primary: { kind: "link", href: sheet, label: tx("Open the declaration sheet", "افتحوا ورقة البيان") } }
+        ? { tone: "done", title: tx("Filed in the customs system", "قُدّم في النظام الجمركي"), body: tx(`Temporary declaration ${no}${at}. Sila's part is done; customs' audit, the duty and the release follow in the customs system.`, `البيان المؤقت ${no}${at}. انتهى دور صلة، ويتبع التدقيق الجمركي والرسوم والإفراج في النظام الجمركي.`), primary: { kind: "link", href: sheet, label: tx("Open the declaration sheet", "افتحوا ورقة البيان") } }
         // (the duty payment request, and what the agencies decide on, are the importer's: the others just know it's filed)
         : { tone: "done", title: tx("Filed in the customs system", "قُدّم في النظام الجمركي"), body: `${tx(`${broker} filed it in the customs system${at}${no ? `, temporary declaration ${no}` : ""}.`, `قدّمه ${broker} في النظام الجمركي${at}${no ? `، البيان المؤقت ${no}` : ""}.`)}${isImporter ? ` ${L(dutyOnFiling(st, s))} ${L(agencyDecides(st, s))}` : ""}`.trim() };
     }
     return isBroker && s.broker === me.org.id
       ? { tone: "do", title: tx("File it in the customs system", "قدّموه في النظام الجمركي"), body: tx(`${by} approved it${on}. Key it into the customs system from the declaration sheet with the filing package, then record the temporary declaration number the customs system gives.`, `اعتمده ${by}${on}. أدخلوه في النظام الجمركي من ورقة البيان مع ملف التقديم، ثم سجّلوا الرقم الذي يعطيه النظام الجمركي.`),
         primary: { kind: "link", href: sheet, label: tx("Open the declaration sheet", "افتحوا ورقة البيان") } }
-      : { tone: "done", title: tx("Declaration approved", "اعتُمد البيان"), body: `${(by === broker ? tx(`${broker} approved the declaration${on} and files it in the customs system.`, `اعتمد ${broker} البيان${on} ويقدّمه في النظام الجمركي.`) : tx(`${by} approved the declaration${on}, and ${broker} files it in the customs system.`, `اعتمد ${by} البيان${on}، ويقدّمه ${broker} في النظام الجمركي.`))} ${isImporter ? `${L(agencyDecides(st, s))} ` : ""}${isImporter && !agenciesReleased(st, s) ? "" : tx("Nothing more is needed from you on Sila.", "لا شيء مطلوب منكم بعد ذلك على صلة.")}`.replace(/\s+/g, " ").trim() };
+      : { tone: "done", title: tx("Declaration approved", "اعتُمد البيان"), body: `${(by === broker ? tx(`${broker} approved the declaration${on} and files it in the customs system.`, `اعتمد ${broker} البيان${on} ويقدّمه في النظام الجمركي.`) : tx(`${by} approved the declaration${on}, and ${broker} files it in the customs system.`, `اعتمد ${by} البيان${on}، ويقدّمه ${broker} في النظام الجمركي.`))} ${isImporter ? `${L(agencyDecides(st, s))} ` : ""}${isImporter ? "" : tx("Nothing more is needed from you on Sila.", "لا شيء مطلوب منكم بعد ذلك على صلة.")}`.replace(/\s+/g, " ").trim() };
   }
   // an eBL from another platform, or from its carrier's own system, that reached the importer naming this file's
   // supplier as shipper, where Sila couldn't tell which of its files it is for (another from that supplier is open too):

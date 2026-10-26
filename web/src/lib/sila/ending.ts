@@ -2,7 +2,8 @@ import { spellOut } from "./spell";
 import type { Bi } from "../i18n";
 import { kwDay, kwDays } from "../format";
 import { clock } from "./env";
-import { deciders, finalFor, isRefusal, outcomeName } from "./agency";
+import { deciders, finalAt, isRefusal, outcomeAt } from "./agency";
+import { DESK } from "./desk";
 import { authorityOf, type Cite, cite } from "./law";
 import { addDays, isDeclared, RELEASED_BY } from "./engine";
 import { lineOf } from "./tariff";
@@ -11,29 +12,35 @@ import type { Outcome, Shipment, State } from "./types";
 // What follows the declaration, to the goods free to sell (docs/build/STAGE-B-PLAN.md §4.3, decided 26 October): the
 // duty paid, each body's decision, customs' release and the gate pass, delivery, then the holds that outlast the release
 // and the dated obligations of the bodies that act once the goods are here. Each step is recorded with the reference the
-// body or system gave it: a desk on Sila records its own decision; otherwise the broker or the importer records it from
-// the body's notice. Nothing here decides: the file says where the goods stand.
+// body or system gave it. A body decides in its own system, and Sila is not its platform: the broker or the importer
+// records its decision from its notice, and a body that works on Sila may record it first on its desk. Nothing waits on
+// a body acting on Sila, and what a decision means (a hold after it) is the body's law, whoever recorded it. Nothing
+// here decides: the file says where the goods stand.
 
 // initials of a body spelled out the first time a text uses them (spell.ts)
 const b = (en: string, ar: string): Bi => ({ en: spellOut(en), ar });
 
+/** What the broker or the importer may record of a body's decision or hold, from its notice. */
+export type Recorded = "released" | "refused" | "temporary";
 /** A step recorded on the file by the broker or the importer, with the reference it has in the system that gave it. */
-export type StepRecord = { ref?: string; on: string; by: string; org: string; at: string; kind?: "released" | "refused"; note?: string };
+export type StepRecord = { ref?: string; on: string; by: string; org: string; at: string; kind?: Recorded; note?: string };
 
 /**
  * A step of the ending. `who`: whose to record. `state`: done; `now`, the one in hand; `held`, waiting on a body's
- * result; `later`. `keep`: a standing obligation that doesn't hold the goods (CITRA's records).
+ * next decision in its own system, recorded from its notice when it comes; `later`. `keep`: a standing obligation that doesn't hold the goods (CITRA's records).
  */
 export type EndStep = {
   id: string;
   name: Bi; done: Bi;
-  who: "broker" | "importer" | "agency";
+  who: "broker" | "importer";
   state: "done" | "now" | "held" | "later";
   rec?: { ref?: string; on: string; by?: string; org?: string; what?: Bi };
   due?: string;
   hint?: Bi;
   cite?: Cite[];
   keep?: true;
+  /** a body's decision or hold: what its notice may say, in its own terms, as the broker or the importer records it */
+  says?: { kind: Recorded; name: Bi }[];
   /** a body's decision: the body (its authority) and, where it works on Sila, its agency */
   body?: string; org?: string;
 };
@@ -45,12 +52,14 @@ export function workingDaysAfter(iso: string, n: number): string {
   return d;
 }
 
-/** The steps the broker or the importer may record (a body's decision as `decision:<body>`). */
+/** The steps the broker or the importer may record (a body's decision as `decision:<body>`, its hold as `hold:<body>`). */
 export const RECORDED = ["duty", "gate", "delivered", "deposit", "antiquity"] as const;
+export const recordable = (step: string) => (RECORDED as readonly string[]).includes(step) || step.startsWith("decision:") || step.startsWith("hold:");
+const REFUSED = { kind: "refused" as const, name: b("Refused", "مرفوضة") };
 
 const numbersOn = (s: Shipment) => new Set(s.lines.flatMap((l) => lineOf(l.hs)?.agencies ?? []));
 /** a release kind: the body lets the goods go (under undertaking, or to the licensed warehouse, they stay held after) */
-const lets = (k?: Outcome | "released" | "refused") => !!k && ["released", "temporary", "circulation"].includes(k);
+const lets = (k?: Outcome) => !!k && ["released", "temporary", "circulation"].includes(k);
 
 /**
  * The file's ending, in order, from the declaration on. Empty before the declaration is approved. The broker's and the
@@ -62,35 +71,46 @@ export function endingOf(st: Pick<State, "docs" | "orgs" | "people">, s: Shipmen
   const filed = d.state !== "approved";
   const out: EndStep[] = [];
   const rec = (r?: StepRecord) => (r ? { ref: r.ref, on: r.on, by: r.by, org: r.org } : undefined);
+  /** refused goods: re-exported or destroyed, filed in the customs system, never released or free to sell */
+  const disposal = (): EndStep => ({ id: "disposal", name: b("Re-export or destruction", "إعادة التصدير أو الإتلاف"), done: d.disposal?.how === "destroy" ? b("Destroyed under customs' supervision", "أُتلفت تحت إشراف الجمارك") : b("Re-export declared", "قُدّم بيان إعادة التصدير"),
+    who: "broker", state: d.disposal ? "done" : "now", rec: d.disposal ? { ref: d.disposal.ref, on: d.disposal.on, by: d.disposal.by, org: d.disposal.org } : undefined,
+    hint: b("Filed in the customs system, within the time the body gives", "تُقدَّم في النظام الجمركي خلال المهلة التي تحددها الجهة") });
 
   // the duty the customs system raised, paid on its eServices
   const paid = after.duty ?? (d.duty?.paidAt ? { on: d.duty.paidAt } as StepRecord : undefined);
   out.push({ id: "duty", name: b("Pay the duty", "سداد الرسوم"), done: b("Duty paid", "سُدّدت الرسوم"), who: "importer", state: paid ? "done" : filed ? "now" : "later", rec: rec(paid),
     hint: b("The importer pays what the customs system raised, on the customs eServices", "يسدّد المستورد ما أصدره النظام الجمركي، عبر الخدمات الإلكترونية للجمارك") });
 
-  // each body's decision: the desk's own on Sila, or the trader's record from the body's notice
+  // each body's decision, in its own system: recorded by the broker or the importer from its notice, or by the body on its
+  // desk where it works on Sila; the later record stands (its release on the file, however it came, where neither is)
   const bodies = deciders(st, s);
+  type Decision = { kind: Outcome; ref?: string; on: string; at: string; by: string; org: string };
+  const decisionOf = (x: (typeof bodies)[number]): Decision | undefined => {
+    const desk = x.org ? s.agencies?.[x.org.id]?.outcome : undefined, mine = after[`decision:${x.id}`];
+    if (desk && (!mine || desk.at >= mine.at)) return { kind: desk.kind, ref: desk.ref, on: desk.at, at: desk.at, by: desk.by, org: x.org!.id };
+    if (mine) return { kind: mine.kind ?? "released", ref: mine.ref, on: mine.on, at: mine.at, by: mine.by, org: mine.org };
+    const it = s.checklist.find((i) => !!i.doc && !!RELEASED_BY[i.type] && authorityOf(RELEASED_BY[i.type]!) === x.id), doc = it ? st.docs[it.doc!] : undefined;
+    return doc ? { kind: "released", ref: doc.number, on: doc.at, at: doc.at, by: doc.person ?? "", org: doc.submittedBy ?? "" } : undefined;
+  };
+  const decisions = new Map(bodies.map((x) => [x.id, decisionOf(x)]));
   let refused: EndStep | undefined;
   for (const x of bodies) {
-    const out1 = x.org ? s.agencies?.[x.org.id]?.outcome : undefined;
-    // its own release on the file (its certificate of conformity, its food release), however it came: its decision
-    const issued = !out1 ? s.checklist.find((i) => !!i.doc && !!RELEASED_BY[i.type] && authorityOf(RELEASED_BY[i.type]!) === x.id) : undefined;
-    const theirs = after[`decision:${x.id}`] ?? (issued ? { ref: st.docs[issued.doc!]?.number, on: st.docs[issued.doc!]?.at ?? "", by: st.docs[issued.doc!]?.person ?? "", org: st.docs[issued.doc!]?.submittedBy ?? "", at: "", kind: "released" as const } : undefined);
-    const name = x.name;
-    const what = out1 ? outcomeName(x.org, out1.kind) : theirs ? (theirs.kind === "refused" ? b("Refused", "مرفوضة") : b("Released", "أُفرج عنها")) : undefined;
-    const refusal = out1 ? isRefusal(out1.kind) : theirs?.kind === "refused";
-    // decided: it let the goods go, or refused them; a hold in quarantine, a treatment or a re-test keeps them held
-    const done = (!!out1 && (lets(out1.kind) || refusal || finalFor(x.org, out1.kind))) || !!theirs;
-    // a desk the file reached records its own decision; one it never reached decides in its own system, and the broker
-    // records that from its notice
+    const r = decisions.get(x.id), k = r?.kind, name = x.name;
+    const what = k ? outcomeAt(x.id, k) : undefined;
+    const refusal = !!k && isRefusal(k);
+    // decided: it let the goods go (under undertaking, or to the licensed warehouse, a hold follows), or refused them; a
+    // hold in quarantine, a treatment or a re-test keeps them held until its next decision
+    const done = !!k && (lets(k) || refusal || finalAt(x.id, k));
     const atDesk = !!x.org && s.customs.shared && !!s.customs.agencies?.includes(x.org.id);
     const step: EndStep = {
-      id: `decision:${x.id}`, body: x.id, org: x.org?.id, who: atDesk ? "agency" : "broker",
+      id: `decision:${x.id}`, body: x.id, org: x.org?.id, who: "broker",
       name: b(`${name.en}'s decision`, `قرار ${name.ar}`), done: b(`${name.en}: ${what?.en ?? ""}`, `${name.ar}: ${what?.ar ?? ""}`),
-      state: done ? "done" : out1 ? "held" : filed ? "now" : "later",
-      rec: out1 ? { ref: out1.ref, on: out1.at, by: out1.by, org: x.org!.id, what } : theirs ? { ref: theirs.ref, on: theirs.on, by: theirs.by, org: theirs.org, what } : undefined,
-      hint: atDesk ? b(`${name.en} records it on its desk; or you record it from its notice, with its reference`, `تسجّله ${name.ar} على مكتبها؛ أو تسجّلونه من إشعارها بمرجعه`)
-        : b(`Recorded from its notice, with its reference`, `يُسجَّل من إشعارها بمرجعه`),
+      state: done ? "done" : k ? "held" : filed ? "now" : "later",
+      rec: r ? { ref: r.ref, on: r.on, by: r.by, org: r.org, what } : undefined,
+      // a release under undertaking where its law has one
+      says: [{ kind: "released", name: outcomeAt(x.id, "released") }, ...(DESK[x.id]?.outcomes.temporary ? [{ kind: "temporary" as const, name: outcomeAt(x.id, "temporary") }] : []), REFUSED],
+      hint: atDesk ? b(`Recorded from its notice, with its reference, unless ${name.en} records it first on its desk`, `يُسجَّل من إشعارها بمرجعه، ما لم تسجّله ${name.ar} أولاً على مكتبها`)
+        : b("Recorded from its notice, with its reference", "يُسجَّل من إشعارها بمرجعه"),
     };
     out.push(step);
     if (refusal) refused = step;
@@ -98,9 +118,7 @@ export function endingOf(st: Pick<State, "docs" | "orgs" | "people">, s: Shipmen
 
   // refused: the goods are re-exported or destroyed, not released
   if (refused) {
-    out.push({ id: "disposal", name: b("Re-export or destruction", "إعادة التصدير أو الإتلاف"), done: d.disposal?.how === "destroy" ? b("Destroyed under customs' supervision", "أُتلفت تحت إشراف الجمارك") : b("Re-export declared", "قُدّم بيان إعادة التصدير"),
-      who: "broker", state: d.disposal ? "done" : "now", rec: d.disposal ? { ref: d.disposal.ref, on: d.disposal.on, by: d.disposal.by, org: d.disposal.org } : undefined,
-      hint: b("Filed in the customs system, within the time the body gives", "تُقدَّم في النظام الجمركي خلال المهلة التي تحددها الجهة") });
+    out.push(disposal());
     return out;
   }
 
@@ -117,21 +135,30 @@ export function endingOf(st: Pick<State, "docs" | "orgs" | "people">, s: Shipmen
     state: after.delivered ? "done" : after.gate ? "now" : "later", rec: rec(after.delivered),
     hint: b("At the importer's premises or its licensed warehouse", "في مقر المستورد أو مستودعه المرخص") });
 
-  // the holds that outlast the release: a desk's decision that doesn't end its part
+  // the holds a decision leaves, by the body's law: the Ministry of Health's release to the licensed warehouse until its
+  // permission to circulate, a release under undertaking until the results. Lifted as the decision was recorded: from
+  // the body's notice, or by the body on its desk (its permission to circulate)
   for (const x of bodies) {
-    const o = x.org ? s.agencies?.[x.org.id]?.outcome : undefined;
-    if (!o || !lets(o.kind) || finalFor(x.org, o.kind)) continue;
-    out.push({ id: `hold:${x.id}`, body: x.id, org: x.org?.id, who: "agency", state: "held",
-      name: x.id === "moh" ? b("Permission to circulate", "تصريح التداول") : b(`${x.name.en}'s results`, `نتائج ${x.name.ar}`),
-      done: x.id === "moh" ? b("Permitted to circulate", "صُرّح بتداولها") : b(`${x.name.en}: released`, `${x.name.ar}: أُفرج عنها`),
-      hint: x.id === "moh" ? b("The goods stay in the licensed warehouse, not sold or circulated, until the Ministry permits it", "تبقى البضاعة في المستودع المرخص دون بيع أو تداول حتى تصرّح الوزارة")
-        : b("Not sold or used until the results are in, under the undertaking", "لا تُباع ولا تُستعمل حتى صدور النتائج، بموجب التعهد") });
-  }
-  // a desk's hold that ended, after the release
-  for (const x of bodies) {
-    const o = x.org ? s.agencies?.[x.org.id]?.outcome : undefined;
-    if (o && (o.kind === "circulation") && released) out.push({ id: `hold:${x.id}`, body: x.id, org: x.org?.id, who: "agency", state: "done",
-      name: b("Permission to circulate", "تصريح التداول"), done: b("Permitted to circulate", "صُرّح بتداولها"), rec: { ref: o.ref, on: o.at, by: o.by, org: x.org!.id } });
+    const r = decisions.get(x.id), k = r?.kind;
+    const lifted = after[`hold:${x.id}`] ?? (k === "circulation" && r ? { ...r, kind: "released" as const } : undefined);
+    if (!lifted && !(k && lets(k) && !finalAt(x.id, k))) continue;
+    const circulate = !!DESK[x.id]?.outcomes.circulation && k !== "temporary";
+    const no = lifted?.kind === "refused";
+    const step: EndStep = {
+      id: `hold:${x.id}`, body: x.id, org: x.org?.id, who: "broker", state: lifted ? "done" : "held",
+      name: circulate ? b("Permission to circulate", "تصريح التداول") : b(`${x.name.en}'s results`, `نتائج ${x.name.ar}`),
+      done: no ? b(`${x.name.en}: refused`, `${x.name.ar}: مرفوضة`) : circulate ? b("Permitted to circulate", "صُرّح بتداولها") : b(`${x.name.en}: released`, `${x.name.ar}: أُفرج عنها`),
+      rec: lifted ? { ref: lifted.ref, on: lifted.on, by: lifted.by, org: lifted.org } : undefined,
+      says: [{ kind: "released", name: circulate ? b("Permitted to circulate", "صُرّح بتداولها") : b("Released", "أُفرج عنها") }, REFUSED],
+      hint: circulate ? b("The goods stay in the licensed warehouse, not sold or circulated, until the Ministry permits it", "تبقى البضاعة في المستودع المرخص دون بيع أو تداول حتى تصرّح الوزارة")
+        : b("Not sold or used until the results are in, under the undertaking", "لا تُباع ولا تُستعمل حتى صدور النتائج، بموجب التعهد"),
+    };
+    out.push(step);
+    // the results refused the goods: re-exported or destroyed, never free to sell
+    if (no) {
+      out.push(disposal());
+      return out;
+    }
   }
 
   // the dated obligations of the bodies that act once the goods are here

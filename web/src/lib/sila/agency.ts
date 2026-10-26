@@ -130,10 +130,6 @@ const HELD: Partial<Record<Outcome, Bi>> = {
   retest: b("The goods stay held until the results.", "وتبقى البضاعة محتجزة حتى صدور النتائج."),
 };
 
-/** Every body that decides on the goods has recorded from its own system that it released them (none on the file: true). */
-export const agenciesReleased = (st: Pick<State, "docs" | "orgs">, s: Shipment) =>
-  deciders(st, s).every((d) => ["released", "circulation"].includes((d.org ? s.agencies?.[d.org.id]?.outcome?.kind : undefined) ?? "") || s.after?.[`decision:${d.id}`]?.kind === "released");
-
 /**
  * Who decides on the goods after the declaration, one line per body: each in its own system (PAFN's Imported Food
  * Department takes the original health certificate). Who opens an agency's transaction is the importer's or its
@@ -300,6 +296,9 @@ export const outcomeName = (o: Pick<Org, "id" | "agencies"> | undefined, k: Outc
  * warehouse leaves the permission to circulate to come), else as the kind reads (a hold or a re-test doesn't).
  */
 export const finalFor = (o: Pick<Org, "id" | "agencies"> | undefined, k: Outcome) => regimeOf(o)?.outcomes[k]?.final ?? finalOutcome(k);
+/** The same two, by the body (its authority) whether or not it works on Sila: its law says what a decision means. */
+export const outcomeAt = (body: string, k: Outcome): Bi => DESK[body]?.outcomes[k]?.name ?? OUTCOME_WORDS[k];
+export const finalAt = (body: string, k: Outcome) => DESK[body]?.outcomes[k]?.final ?? finalOutcome(k);
 export const isRefusal = (k: Outcome) => k === "reexport" || k === "destroy" || k === "refused";
 
 const lowerFirstBi = (x: Bi): Bi => ({ en: lowerFirst(x.en), ar: x.ar });

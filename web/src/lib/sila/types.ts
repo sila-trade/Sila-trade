@@ -709,7 +709,7 @@ export type Shipment = {
   /** What follows the declaration, recorded by the broker or the importer with the reference the body or system gave
    * it (ending.ts): the duty paid, a body's decision from its notice (`decision:<body>`), the gate pass, the goods
    * received, the printed-matter deposit, the antiquity report. */
-  after?: Record<string, { ref?: string; on: string; by: string; org: string; at: string; kind?: "released" | "refused"; note?: string }>;
+  after?: Record<string, { ref?: string; on: string; by: string; org: string; at: string; kind?: "released" | "refused" | "temporary"; note?: string }>;
   customs: CustomsSide;
   /** by agency org id */
   agencies?: Record<string, AgencySide>;

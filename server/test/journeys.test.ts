@@ -1,7 +1,7 @@
 import fs from "node:fs";
-import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS as ACTS, isSigned, type Entered, type NewShipment } from "@core/actions";
-import { endingOf, stepNow } from "@core/ending";
+import { type EndStep, endingOf, stepNow } from "@core/ending";
 import { actName, bankSetDocs, creditOf, dueFrom, heldBack, importerAsk, maturityFrom, maturityOf, nextActs, notIn, presentationDue, presentBy, returnFreeFrom, titleNextNow, unpaidInstruction } from "@core/bank";
 import { entryKind } from "@core/catalog";
 import { extrasFor } from "@core/library";
@@ -22,7 +22,7 @@ import { isLicensed } from "@core/roles";
 import { sellerCarries } from "@core/incoterms";
 import { agencyDecides, approveBlockers, flags, outcomeBlockers, prepareBlockers, refusals, submitBlockers } from "@core/procedure";
 import { signalsOf } from "@core/signals";
-import { finalOutcome, type DocType, type State, type UnpaidInstruction } from "@core/types";
+import type { DocType, State, UnpaidInstruction } from "@core/types";
 import { wcoDataset } from "@core/wco";
 import { seed } from "@core/seed";
 import { reportIdOf } from "@core/filing";
@@ -34,6 +34,7 @@ import { choicesOf, observe } from "@core/workflow/trace";
 import { type Combo, complete, every, pairwise, unmet } from "@core/workflow/combos";
 import { leaks } from "@core/workflow/sees";
 import { messageProblems } from "@core/workflow/messages";
+import { catalogueProblems, flushRecorded } from "./catalogue";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
 // Every way a file runs, walked from opening to the end of Sila's part, each step taken by the party Sila tells to take
@@ -166,7 +167,9 @@ type CreditTerms = "plain" | "terms" | "eucp";
  * and the collection's own terms, a deposit asked in advance rather than the whole price, the agent at arrival (on Sila,
  * from its link, or another the importer asks), and the line a supplier names (on Sila, or by its e-mail).
  */
-type Setup = { books: Books; broker: BrokerWay; supplier: "account" | "new"; release: "auto" | "hand"; share: boolean; dates: boolean; agencies: "seed" | "all";
+type Setup = { books: Books; broker: BrokerWay; supplier: "account" | "new"; release: "auto" | "hand"; share: boolean; dates: boolean;
+  /** the bodies on Sila: the seeded desks, every body, or every body with none acting on its desk (the file never waits on one) */
+  agencies: "seed" | "all" | "silent";
   bank: "account" | "link"; sellerBank: boolean; credit: CreditTerms; collect: "plain" | "terms"; deposit: boolean; agent: "sila" | "link" | "asked"; line: "sila" | "email";
   /** the documents no rule requires that help the goods through: none asked, asked as the file opens, or later */
   optional: "none" | "opening" | "later";
@@ -177,7 +180,7 @@ const SETUP: Setup = { books: "self", broker: "api", supplier: "account", releas
   bank: "account", sellerBank: false, credit: "plain", collect: "plain", deposit: false, agent: "sila", line: "sila", optional: "none", details: false };
 const DIMS = { pay: Object.keys(PAYS), term: TERMS, carriage: Object.keys(CARRIAGE), post: Object.keys(POSTS), goods: Object.keys(GOODS), seller: Object.keys(SELLERS),
   books: ["forwarder", "line", "self", "later"], broker: ["api", "signed", "invited", "later", "opens", "in-file", "known-in-file", "waits"], supplier: ["account", "new"], release: ["auto", "hand"],
-  share: ["yes", "no"], dates: ["known", "later"], agencies: ["seed", "all"], bank: ["account", "link"], sellerBank: ["none", "named"], credit: ["plain", "terms", "eucp"],
+  share: ["yes", "no"], dates: ["known", "later"], agencies: ["seed", "all", "silent"], bank: ["account", "link"], sellerBank: ["none", "named"], credit: ["plain", "terms", "eucp"],
   collect: ["plain", "terms"], deposit: ["full", "part"], agent: ["sila", "link", "asked"], line: ["sila", "email"], optional: ["none", "opening", "later"], details: ["plain", "full"],
   pace: [...TIMINGS, ...TURNS, ...FORMS_OF_BILL] };
 /** the paces a payment's parties may keep (the picked walks keep these) */
@@ -387,10 +390,13 @@ const REGULATED: Record<string, string[]> = {
   // plant, an animal product and telecoms equipment
   "lamps, beef and lipstick": ["940542000000", "020130000000", "330410000000"], "biscuits, methanol and buses": ["190531000000", "290511000000", "870210000000"],
   "tomatoes, guts and routers": ["070200000000", "050400110000", "851762100000"],
+  // each desk's own goods, walked with every desk on Sila: the Ministry of Health's release to the warehouse and its
+  // permission to circulate, EPA's release on the licence, PAAF's veterinary quarantine
+  medicines: ["300410000001"], "caustic soda": ["281511000000"], "live sheep": ["010410900001"],
 };
 /** Goods the tariff marks prohibited: live swine, and asbestos (Kuwait's ban on its import) */
 const PROHIBITED: Record<string, string> = { "live swine": "010310000000", asbestos: "252410000000" };
-const REG_DIMS = { goods: Object.keys(REGULATED), carriage: Object.keys(CARRIAGE), seller: Object.keys(SELLERS), pay: Object.keys(PAYS), agencies: ["seed", "all"], arrival: ["2026", "2027"] };
+const REG_DIMS = { goods: Object.keys(REGULATED), carriage: Object.keys(CARRIAGE), seller: Object.keys(SELLERS), pay: Object.keys(PAYS), agencies: ["seed", "all", "silent"], arrival: ["2026", "2027"] };
 // (a credit is issued for a shipment in this walk's months: a 2027 arrival is walked on the other payments)
 const regValid = (c: Combo) => VALID.slice(0, 4).every(([ks, f]) => ks.some((k) => c[k] === undefined) || f({ ...c, post: c.post ?? regPost(c) }))
   && !(c.arrival === "2027" && c.pay === "lc");
@@ -687,6 +693,8 @@ function snapshotOf(where: string) {
   seenNotices = st.notices.length; seenMails = st.mails.length;
   // each goes once, to a company with a part in the file, and is true for the one it tells (workflow/messages.ts)
   for (const x of messageProblems(st, s, notices, mails, wasParties)) problems.push(`${where}: ${x}`);
+  // each is one the message catalogue lists, to a part it names, in both languages (catalogue.ts)
+  for (const x of catalogueProblems(st, s, notices, mails)) problems.push(`${where}: ${x}`);
   wasParties = parties();
   if (!QUICK) screens(where, notices.filter((x) => x.href.includes(id) || x.title.en.includes(id) || x.body.en.includes(id)), mails.filter((m) => m.shipment === id));
   // what each party is told speaks of the payment the file was opened with: a credit only under a credit, a
@@ -750,7 +758,8 @@ function regulate(): boolean {
       if (!vs.customs.reviewed && !hasArrived(vs, now) && !isDeclared(vs)) return at("marks the file reviewed before arrival", () => COMMANDS.markReviewed(st, a, id));
       continue;
     }
-    if (!agencyDecides(vs, org) || releasedBy(vs, org)) continue;
+    // (a walk whose desks stay silent: none acts on Sila, and the file goes on without them)
+    if (how.agencies === "silent" || !agencyDecides(vs, org, v) || releasedBy(vs, org)) continue;
     const side = vs.agencies?.[org], c = checkSummary(agencyChecks(v, vs, v.orgs[org])), paths = agencyScope(st.orgs[org])?.paths ?? [];
     // an agency asks for a document before it checks the file: the certificate of conformity
     if (pace === "agency-asks-docs" && !turned && !side?.checked) { turned = true; return at("asks for the certificate of conformity", () => COMMANDS.askDocuments(st, a, id, [{ type: "COC", text: { en: "The certificate of conformity for the model shipped", ar: "شهادة المطابقة للطراز المشحون" } }], iso(now + 10 * DAY))); }
@@ -767,7 +776,9 @@ function regulate(): boolean {
       // first released under undertaking, or re-tested, or refused, where the turn has it and the agency decides so
       const first = o ? undefined : pace === "agency-undertaking" ? "temporary" : pace === "agency-retest" ? "retest" : pace === "agency-refuses" ? kinds.find(isRefusal) : undefined;
       if (first && kinds.includes(first)) { turned = true; return at(`records the outcome from its system (${first})`, () => COMMANDS.recordOutcome(st, a, id, first, `${st.orgs[org].short.en}-${step}`)); }
-      const kind = kinds.includes("released") ? "released" : kinds.find((k) => finalOutcome(k))!;
+      // (after a decision that doesn't end its part, the one that does: the Ministry of Health's permission to circulate
+      // after its release to the licensed warehouse)
+      const kind = o && kinds.includes("circulation") ? "circulation" : kinds.includes("released") ? "released" : kinds.find((k) => finalFor(st.orgs[org], k))!;
       return at(`records the outcome from its system (${kind})`, () => COMMANDS.recordOutcome(st, a, id, kind, `${st.orgs[org].short.en}-${step}`));
     }
   }
@@ -1877,15 +1888,24 @@ function moveOnce(): boolean {
     }
   }
   // what follows the filing, to the goods free to sell (ending.ts): the importer and its broker record each step the
-  // file tells them, with the reference the body or system gave it (a body not on Sila: its decision from its notice)
+  // file tells them, with the reference the body or system gave it, a body's decision from its notice. (Where a desk
+  // that has the file acts in this walk, its notice follows its own record: the broker records what it hasn't.)
   {
-    const cur = stepNow(endingOf(st, s, now));
+    const end = endingOf(st, s, now), cur = stepNow(end);
+    const deskFirst = (x: EndStep) => !!x.org && how.agencies !== "silent" && rules.agencySees(st, actor(x.org), file());
     const by = cur?.who === "importer" ? imp : s.broker;
     const p = by ? planOf(by) : undefined;
-    if (cur && by && cur.who !== "agency" && p?.tone === "do" && p.title === cur.name.en) {
+    if (cur && by && !(cur.id.startsWith("decision:") && deskFirst(cur)) && p?.tone === "do" && p.title === cur.name.en) {
       const ref = `${cur.id.replace(/[^a-z]/gi, "").toUpperCase().slice(0, 8)}-${step}`;
       if (cur.id === "release") { doing(by, "records the release the customs system shows", () => COMMANDS.recordAfterFiling(st, actor(by), id, "release", { ref, on: iso(now) })); return true; }
-      doing(by, `records ${cur.name.en.toLowerCase()}`, () => COMMANDS.recordStep(st, actor(by), id, cur.id, { ...(cur.id === "delivered" ? {} : { ref }), on: iso(now), ...(cur.id.startsWith("decision:") ? { kind: "released" as const } : {}) }));
+      doing(by, `records ${cur.name.en.toLowerCase()}`, () => COMMANDS.recordStep(st, actor(by), id, cur.id, { ...(cur.id === "delivered" ? {} : { ref }), on: iso(now), ...(cur.says ? { kind: "released" as const } : {}) }));
+      return true;
+    }
+    // held by a body's decision until its next one (its results, its permission to circulate): recorded from its notice
+    // when it comes, as the file tells the broker it is held
+    const held = !cur && s.broker ? end.find((x) => x.state === "held" && !!x.says && !deskFirst(x)) : undefined, bp = held ? planOf(s.broker!) : undefined;
+    if (held && bp?.tone === "wait" && /^Held/.test(bp.title)) {
+      doing(s.broker!, `records ${held.name.en.toLowerCase()} from its notice`, () => COMMANDS.recordStep(st, actor(s.broker!), id, held.id, { ref: `${held.id.replace(/[^a-z]/gi, "").toUpperCase().slice(0, 8)}-${step}`, on: iso(now), kind: "released" }));
       return true;
     }
   }
@@ -1920,6 +1940,8 @@ function moveOnce(): boolean {
 }
 
 beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); if (OUT) fs.mkdirSync(OUT, { recursive: true }); if (STATES) fs.mkdirSync(STATES, { recursive: true }); if (TEXT) fs.mkdirSync(TEXT, { recursive: true }); });
+// (recording the message catalogue: what this file's walks sent)
+afterAll(() => flushRecorded());
 beforeEach(() => {
   if (tariffMoved) { loadTariffFile(tariffPath()); tariffMoved = false; }
   resetEnv(); now = AT; n = 1; step = 0; log = []; texts = []; problems = []; seenPlans = {}; trace = new Map(); pace = "as-told"; turned = false; how = SETUP; lineOrigin = undefined; supplier = undefined; client = undefined; declined = new Set(); once = new Set(); failed = new Set(); wasParties = []; extra = ""; setEnv({ fabricate: false, now: () => now });
@@ -1963,7 +1985,7 @@ function walk(name: string, opening: Partial<NewShipment>, p: Pace, setup: Setup
   config = name;
   pace = p;
   how = setup;
-  if (setup.agencies === "all") everyBody();
+  if (setup.agencies !== "seed") everyBody();
   // (the importer keeps a second brokerage appointed, to give the file to)
   if (p === "corrects-broker") st.mandates.push({ id: "MDT-GULF-BAHAR", importer: "gulf", broker: "bahar", state: "active", from: iso(AT - 100 * DAY), shareWithCustoms: true } as State["mandates"][number]);
   // the importer's bank working from its link, Sila's team not having opened its account
@@ -2082,7 +2104,7 @@ on("picked")("every configuration, walked by whoever Sila tells to act", () => {
 
 /** a generated walk's name: its choices, the plain ones left out */
 const label = (c: Combo) => [c.pay, c.term, c.carriage, c.post, c.goods, `from ${c.seller}`, `books ${c.books}`, `broker ${c.broker}`, `supplier ${c.supplier}`, `release ${c.release}`,
-  c.share === "no" ? "not shared" : "", c.dates === "later" ? "dates later" : "", c.agencies === "all" ? "every agency" : "", c.bank === "link" ? "bank by link" : "",
+  c.share === "no" ? "not shared" : "", c.dates === "later" ? "dates later" : "", c.agencies === "all" ? "every agency" : c.agencies === "silent" ? "every agency silent" : "", c.bank === "link" ? "bank by link" : "",
   c.sellerBank === "named" ? "seller's bank" : "", c.credit === "plain" ? "" : `credit ${c.credit}`, c.collect === "terms" ? "collection terms" : "", c.deposit === "part" ? "deposit" : "",
   c.agent === "sila" ? "" : `agent ${c.agent}`, c.line === "email" ? "line by e-mail" : "", c.optional === "none" ? "" : `optional ${c.optional}`, c.details === "full" ? "full details" : "",
   c.pace === "as-told" ? "" : c.pace].filter(Boolean).join(", ");
@@ -2170,7 +2192,7 @@ on("regulated")("goods bringing in every requirement of the registry, walked", (
     walk("reg-barred-origin-on-invoice", { ...PAYS.open, mode: "sea", billKind: "paper", post: "shuwaikh", exporter: "ningbo", country: "CN", incoterm: "CIF Shuwaikh", codes: ["940542000000"] }, "as-told", SETUP);
     expect(file().cancelled?.reason.en).toBe("Goods of a barred origin");
   });
-  const label = (c: Combo) => [c.goods, c.pay, c.carriage, `from ${c.seller}`, c.agencies === "all" ? "every agency" : "", c.arrival === "2027" ? "arrives 2027" : ""].filter(Boolean).join(", ");
+  const label = (c: Combo) => [c.goods, c.pay, c.carriage, `from ${c.seller}`, c.agencies === "all" ? "every agency" : c.agencies === "silent" ? "every agency silent" : "", c.arrival === "2027" ? "arrives 2027" : ""].filter(Boolean).join(", ");
   for (const c of sampled(REG_PAIRS).filter((_, i) => i % SHARES === SHARE - 1)) it(label(c), () => {
     const [opening, setup] = regOpening(c);
     walk(`reg-${label(c).replace(/, /g, "-").replace(/ /g, "_")}`, opening, "as-told", setup);

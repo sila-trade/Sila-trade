@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { fmtDate, kwDayOf } from "@/lib/format";
-import { type EndStep, endingOf, RECORDED, stepNow } from "@/lib/sila/ending";
+import { type EndStep, endingOf, type Recorded, recordable, stepNow } from "@/lib/sila/ending";
 import type { Me } from "@/lib/sila/me";
 import { canRecordStep } from "@/lib/sila/policy";
 import { recordStep } from "@/lib/sila/store";
@@ -15,7 +15,8 @@ import { StepList } from "./steps";
 /**
  * What follows the declaration, to the goods free to sell (ending.ts): the duty, each body's decision, customs' release
  * and the gate pass, the goods received, the holds that outlast the release and the dated obligations. The importer and
- * its broker record each step with the reference the body or system gave it; a desk on Sila records its own decision.
+ * its broker record each step with the reference the body or system gave it, a body's decision from its notice; a body
+ * that works on Sila may record its own first. A step waiting on a body's next decision stays open to record it.
  */
 export function EndingCard({ s, me, className }: { s: Shipment; me: Me; className?: string }) {
   const { L, lang } = useT();
@@ -35,7 +36,7 @@ export function EndingCard({ s, me, className }: { s: Shipment; me: Me; classNam
     <StepList className={className} title={tx("To the goods free to sell", "حتى تصبح البضاعة حرة للبيع")} status={status}
       steps={steps.map((x) => ({
         name: L(x.name), done: L(x.done),
-        state: x.state === "done" ? "done" : x.id === cur?.id ? "current" : "later",
+        state: x.state === "done" ? "done" : x.id === cur?.id || x.state === "held" ? "current" : "later",
         meta: x.rec && <>{x.rec.ref && <span className="ltr font-mono">{x.rec.ref}</span>}{x.rec.ref && " · "}{fmtDate(x.rec.on, lang)}{(x.rec.by || x.rec.org) && <> · {who(x.rec.by, x.rec.org)}</>}</>,
         hint: <>{x.hint && L(x.hint)}{x.due && <> · {tx("by", "بحلول")} {fmtDate(x.due, lang)}</>}{x.cite && <> <Cites cs={x.cite} /></>}</>,
         body: <StepBody s={s} me={me} x={x} can={can} />,
@@ -46,16 +47,18 @@ export function EndingCard({ s, me, className }: { s: Shipment; me: Me; classNam
 function StepBody({ s, me, x, can }: { s: Shipment; me: Me; x: EndStep; can: boolean }) {
   const { L, lang } = useT();
   const tx = useTx();
-  const recordable = (RECORDED as readonly string[]).includes(x.id) || x.id.startsWith("decision:");
-  const hint = <p className="text-muted">{x.hint && L(x.hint)}{x.due && <> · {tx("by", "بحلول")} {fmtDate(x.due, lang)}</>}</p>;
-  if (!can || !recordable) return hint;
+  // held: what the body decided so far, with its reference
+  const sofar = x.state === "held" && x.rec?.what && <p><span className="font-semibold">{L(x.rec.what)}</span>{x.rec.ref && <> · <span className="ltr font-mono">{x.rec.ref}</span></>} · {fmtDate(x.rec.on, lang)}</p>;
+  const hint = <>{sofar}<p className="text-muted">{x.hint && L(x.hint)}{x.due && <> · {tx("by", "بحلول")} {fmtDate(x.due, lang)}</>}</p></>;
+  if (!can || !recordable(x.id)) return hint;
   return <>{hint}<RecordForm s={s} me={me} x={x} /></>;
 }
 
 function RecordForm({ s, me, x }: { s: Shipment; me: Me; x: EndStep }) {
   const tx = useTx();
-  const decision = x.id.startsWith("decision:");
-  const [kind, setKind] = useState<"released" | "refused">("released");
+  const { L } = useT();
+  const decision = !!x.says;
+  const [kind, setKind] = useState<Recorded>("released");
   const [ref, setRef] = useState("");
   const [on, setOn] = useState(kwDayOf(new Date().toISOString()));
   const needsRef = x.id !== "delivered";
@@ -66,10 +69,10 @@ function RecordForm({ s, me, x }: { s: Shipment; me: Me; x: EndStep }) {
       {decision && (
         <fieldset className="flex flex-wrap gap-2">
           <legend className="sr-only">{tx("Its decision", "قرارها")}</legend>
-          {(["released", "refused"] as const).map((k) => (
+          {x.says!.map(({ kind: k, name }) => (
             <label key={k} className={cx("flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-1.5", kind === k ? "border-sea-400 bg-accent-soft" : "border-line")}>
               <input type="radio" name={`decision-${x.id}`} checked={kind === k} onChange={() => setKind(k)} className="size-4" />
-              {k === "released" ? tx("Released", "أُفرج عنها") : tx("Refused", "مرفوضة")}
+              {L(name)}
             </label>
           ))}
         </fieldset>

@@ -1,0 +1,3770 @@
+{
+ "note": "Every notice and e-mail Sila sends about a file: its title with the file's particulars taken out ({file}, {name}, {ref}, {date}, {n}), in English and Arabic, who it may go to by their part on the file, and the e-mails it may go as. Recorded from every walk (scripts/messages/merge.mjs) and reviewed; server/test/catalogue.ts checks every walk against it.",
+ "rows": [
+  {
+   "en": "{name} ({name}): released · {file}",
+   "ar": "{name}: أُفرج عنها · {file}",
+   "to": [
+    "customs",
+    "importer"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "{name} {name}-{ref} · {file}",
+   "ar": "{name} {name}-{ref} · {file}",
+   "to": [
+    "broker",
+    "importer"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "{name} {ref} · {file}",
+   "ar": "{name} {ref} · {file}",
+   "to": [
+    "broker",
+    "importer"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "{name} accepted amendment {n} · {file}",
+   "ar": "قبلت {name} التعديل {n} · {file}",
+   "to": [
+    "importer",
+    "importer's bank"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "{name} accepted shipment {file}",
+   "ar": "قبلت {name} الشحنة {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "appointment_answered"
+   ]
+  },
+  {
+   "en": "{name} accepted the documents as complying · {file}",
+   "ar": "قبل {name} المستندات مطابقةً · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "presented"
+   ]
+  },
+  {
+   "en": "{name} accepted your appointment",
+   "ar": "قبلت {name} تفويضكم",
+   "to": [
+    "importer"
+   ],
+   "mail": []
+  },
+  {
+   "en": "{name} accepted your appointment · {file}",
+   "ar": "قبلت {name} تفويضكم · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "appointment_answered"
+   ]
+  },
+  {
+   "en": "{name} agrees to cancel letter of credit {ref} · {file}",
+   "ar": "توافق {name} على إلغاء الاعتماد {ref} · {file}",
+   "to": [
+    "importer",
+    "importer's bank"
+   ],
+   "mail": [
+    "decision"
+   ]
+  },
+  {
+   "en": "{name} asks · {file}",
+   "ar": "{name} تسأل · {file}",
+   "to": [
+    "broker",
+    "importer"
+   ],
+   "mail": []
+  },
+  {
+   "en": "{name} asks for {n} documents",
+   "ar": "{name} تطلب مستندين",
+   "to": [
+    "broker",
+    "importer"
+   ],
+   "mail": []
+  },
+  {
+   "en": "{name} asks for {n} documents · {file}",
+   "ar": "{name} تطلب مستندين · {file}",
+   "to": [
+    "broker",
+    "importer"
+   ],
+   "mail": [
+    "question"
+   ]
+  },
+  {
+   "en": "{name} asks for an amendment to the letter of credit · {file}",
+   "ar": "{name} تطلب تعديل الاعتماد المستندي · {file}",
+   "to": [
+    "importer's bank"
+   ],
+   "mail": [
+    "correction"
+   ]
+  },
+  {
+   "en": "{name} asks for the amended commercial invoice",
+   "ar": "{name} تطلب نسخة معدّلة من الفاتورة التجارية",
+   "to": [
+    "broker",
+    "importer",
+    "supplier"
+   ],
+   "mail": []
+  },
+  {
+   "en": "{name} asks for the amended commercial invoice · {file}",
+   "ar": "{name} تطلب نسخة معدّلة من الفاتورة التجارية · {file}",
+   "to": [
+    "broker",
+    "importer",
+    "supplier"
+   ],
+   "mail": [
+    "question"
+   ]
+  },
+  {
+   "en": "{name} asks for the certificate of conformity (KUCAS), asked by {name}",
+   "ar": "{name} تطلب شهادة المطابقة (KUCAS)، بطلب من {name}",
+   "to": [
+    "broker",
+    "importer"
+   ],
+   "mail": []
+  },
+  {
+   "en": "{name} asks for the certificate of conformity (KUCAS), asked by {name} · {file}",
+   "ar": "{name} تطلب شهادة المطابقة (KUCAS)، بطلب من {name} · {file}",
+   "to": [
+    "broker",
+    "importer"
+   ],
+   "mail": [
+    "question"
+   ]
+  },
+  {
+   "en": "{name} asks for the technical inspection report (KUCAS)",
+   "ar": "{name} تطلب تقرير الفحص الفني (KUCAS)",
+   "to": [
+    "supplier"
+   ],
+   "mail": []
+  },
+  {
+   "en": "{name} asks for the technical inspection report (KUCAS) · {file}",
+   "ar": "{name} تطلب تقرير الفحص الفني (KUCAS) · {file}",
+   "to": [
+    "supplier"
+   ],
+   "mail": [
+    "documents_asked"
+   ]
+  },
+  {
+   "en": "{name} asks to cancel letter of credit {ref} · {file}",
+   "ar": "{name} يطلب إلغاء الاعتماد {ref} · {file}",
+   "to": [
+    "supplier"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "{name} asks you for the {name} contract, the purchase order · {file}",
+   "ar": "يطلب منكم {name} عقد البيع، أمر الشراء · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "{name} asks you for the insurance policy, the sales contract, the purchase order · {file}",
+   "ar": "يطلب منكم {name} وثيقة التأمين، عقد البيع، أمر الشراء · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "{name} asks you for the letter of credit, against proforma invoice {ref} · {file}",
+   "ar": "{name} تطلب منكم الاعتماد المستندي، مقابل الفاتورة المبدئية {ref} · {file}",
+   "to": [
+    "importer's bank"
+   ],
+   "mail": [
+    "bank"
+   ]
+  },
+  {
+   "en": "{name} asks you for the sales contract, the purchase order · {file}",
+   "ar": "يطلب منكم {name} عقد البيع، أمر الشراء · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "{name} asks you to accept the draft for USD {n}{ref} · {file}",
+   "ar": "يطلب {name} قبولكم الكمبيالة بمبلغ USD {n}{ref} · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "presented"
+   ]
+  },
+  {
+   "en": "{name} asks you to accept the draft for USD {ref} · {file}",
+   "ar": "يطلب {name} قبولكم الكمبيالة بمبلغ USD {ref} · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "presented"
+   ]
+  },
+  {
+   "en": "{name} asks you to cancel letter of credit {ref} · {file}",
+   "ar": "{name} تطلب إلغاء الاعتماد {ref} · {file}",
+   "to": [
+    "importer's bank"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "{name} asks you to clear shipment {file}",
+   "ar": "تطلب {name} أن تخلّصوا الشحنة {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": []
+  },
+  {
+   "en": "{name} asks you to issue the bill of lading in {name}; the delivery order is yours too when the goods arrive",
+   "ar": "يطلب {name} إصدار بوليصة الشحن في {name}؛ وإذن التسليم عليكم أيضاً عند وصول البضاعة",
+   "to": [
+    "agent"
+   ],
+   "mail": []
+  },
+  {
+   "en": "{name} asks you to issue the bill of lading in {name}; the delivery order is yours too when the goods arrive · {file}",
+   "ar": "يطلب {name} إصدار بوليصة الشحن في {name}؛ وإذن التسليم عليكم أيضاً عند وصول البضاعة · {file}",
+   "to": [
+    "agent"
+   ],
+   "mail": [
+    "bill_of_lading"
+   ]
+  },
+  {
+   "en": "{name} asks you to pay USD {n}{ref} for {name}' documents · {file}",
+   "ar": "يطلب {name} سداد USD {n}{ref} مقابل مستندات {name} · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "presented"
+   ]
+  },
+  {
+   "en": "{name} asks you to pay USD {n}{ref} for {name}'s documents · {file}",
+   "ar": "يطلب {name} سداد USD {n}{ref} مقابل مستندات {name} · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "presented"
+   ]
+  },
+  {
+   "en": "{name} asks you to pay USD {ref} for {name}' documents · {file}",
+   "ar": "يطلب {name} سداد USD {ref} مقابل مستندات {name} · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "presented"
+   ]
+  },
+  {
+   "en": "{name} asks you to pay USD {ref} for {name}'s documents · {file}",
+   "ar": "يطلب {name} سداد USD {ref} مقابل مستندات {name} · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "presented"
+   ]
+  },
+  {
+   "en": "{name} asks you to send the bill of lading; the delivery order is yours too when the goods arrive",
+   "ar": "يطلب {name} إرسال بوليصة الشحن؛ وإذن التسليم عليكم أيضاً عند وصول البضاعة",
+   "to": [
+    "agent"
+   ],
+   "mail": []
+  },
+  {
+   "en": "{name} asks you to send the bill of lading; the delivery order is yours too when the goods arrive · {file}",
+   "ar": "يطلب {name} إرسال بوليصة الشحن؛ وإذن التسليم عليكم أيضاً عند وصول البضاعة · {file}",
+   "to": [
+    "agent"
+   ],
+   "mail": [
+    "bill_of_lading"
+   ]
+  },
+  {
+   "en": "{name} asks you to send the sea waybill; the delivery order is yours too when the goods arrive",
+   "ar": "يطلب {name} إرسال البوليصة البحرية غير القابلة للتداول؛ وإذن التسليم عليكم أيضاً عند وصول البضاعة",
+   "to": [
+    "agent"
+   ],
+   "mail": []
+  },
+  {
+   "en": "{name} asks you to send the sea waybill; the delivery order is yours too when the goods arrive · {file}",
+   "ar": "يطلب {name} إرسال البوليصة البحرية غير القابلة للتداول؛ وإذن التسليم عليكم أيضاً عند وصول البضاعة · {file}",
+   "to": [
+    "agent"
+   ],
+   "mail": [
+    "bill_of_lading"
+   ]
+  },
+  {
+   "en": "{name} checked the documents · {file}",
+   "ar": "راجعت {name} المستندات · {file}",
+   "to": [
+    "broker",
+    "importer"
+   ],
+   "mail": []
+  },
+  {
+   "en": "{name} confirmed your payment arrived · {file}",
+   "ar": "أكّدت {name} وصول دفعتكم · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "{name} couldn't verify {name}",
+   "ar": "تعذّر على {name} توثيق {name}",
+   "to": [
+    "importer"
+   ],
+   "mail": []
+  },
+  {
+   "en": "{name} couldn't verify {name} · {file}",
+   "ar": "تعذّر على {name} توثيق {name} · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "{name} couldn't verify your company · {file}",
+   "ar": "تعذّر على {name} توثيق شركتكم · {file}",
+   "to": [
+    "supplier"
+   ],
+   "mail": [
+    "verification"
+   ]
+  },
+  {
+   "en": "{name} declined shipment {file}",
+   "ar": "اعتذرت {name} عن الشحنة {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "appointment_answered"
+   ]
+  },
+  {
+   "en": "{name} declined the amendment to the letter of credit · {file}",
+   "ar": "اعتذر {name} عن تعديل الاعتماد المستندي · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "decision"
+   ]
+  },
+  {
+   "en": "{name} declined the bill of lading · {file}",
+   "ar": "اعتذرت {name} عن بوليصة الشحن · {file}",
+   "to": [
+    "broker",
+    "importer",
+    "supplier"
+   ],
+   "mail": [
+    "correction"
+   ]
+  },
+  {
+   "en": "{name} declined the booking · {file}",
+   "ar": "اعتذرت {name} عن الحجز · {file}",
+   "to": [
+    "broker",
+    "importer"
+   ],
+   "mail": [
+    "correction"
+   ]
+  },
+  {
+   "en": "{name} declined the collection · {file}",
+   "ar": "اعتذر {name} عن التحصيل · {file}",
+   "to": [
+    "importer",
+    "supplier"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "{name} declined the delivery order · {file}",
+   "ar": "اعتذرت {name} عن إذن التسليم · {file}",
+   "to": [
+    "broker",
+    "importer"
+   ],
+   "mail": [
+    "correction"
+   ]
+  },
+  {
+   "en": "{name} declined the letter of credit · {file}",
+   "ar": "اعتذر {name} عن الاعتماد المستندي · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "{name} declined the order · {file}",
+   "ar": "اعتذرت {name} عن الطلب · {file}",
+   "to": [
+    "broker",
+    "forwarder",
+    "importer"
+   ],
+   "mail": [
+    "correction",
+    "decision"
+   ]
+  },
+  {
+   "en": "{name} declined the sea waybill · {file}",
+   "ar": "اعتذرت {name} عن البوليصة البحرية غير القابلة للتداول · {file}",
+   "to": [
+    "broker",
+    "importer",
+    "supplier"
+   ],
+   "mail": [
+    "correction"
+   ]
+  },
+  {
+   "en": "{name} declined your appointment",
+   "ar": "اعتذرت {name} عن تفويضكم",
+   "to": [
+    "importer"
+   ],
+   "mail": []
+  },
+  {
+   "en": "{name} declined your appointment · {file}",
+   "ar": "اعتذرت {name} عن تفويضكم · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "appointment_answered"
+   ]
+  },
+  {
+   "en": "{name} doesn't waive the discrepancies · {file}",
+   "ar": "لا تتنازل {name} عن أوجه عدم المطابقة · {file}",
+   "to": [
+    "importer's bank",
+    "supplier"
+   ],
+   "mail": [
+    "bank_act",
+    "decision"
+   ]
+  },
+  {
+   "en": "{name} gave its release · {file}",
+   "ar": "أعطى {name} إفراجه · {file}",
+   "to": [
+    "agent",
+    "forwarder",
+    "importer"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "{name} has your proforma: send your shipping documents · {file}",
+   "ar": "وصلت فاتورتكم المبدئية إلى {name}: أرسلوا مستندات الشحن · {file}",
+   "to": [
+    "supplier"
+   ],
+   "mail": [
+    "documents_asked"
+   ]
+  },
+  {
+   "en": "{name} honours {name}' documents under the credit: settle EUR {n}{ref} · {file}",
+   "ar": "يسدّد {name} قيمة مستندات {name} بموجب الاعتماد: سوّوا EUR {n}{ref} · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "presented"
+   ]
+  },
+  {
+   "en": "{name} honours {name}' documents under the credit: settle USD {n}{ref} · {file}",
+   "ar": "يسدّد {name} قيمة مستندات {name} بموجب الاعتماد: سوّوا USD {n}{ref} · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "presented"
+   ]
+  },
+  {
+   "en": "{name} honours {name}' documents under the credit: settle USD {ref} · {file}",
+   "ar": "يسدّد {name} قيمة مستندات {name} بموجب الاعتماد: سوّوا USD {ref} · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "presented"
+   ]
+  },
+  {
+   "en": "{name} honours {name}'s documents under the credit: settle EUR {n}{ref} · {file}",
+   "ar": "يسدّد {name} قيمة مستندات {name} بموجب الاعتماد: سوّوا EUR {n}{ref} · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "presented"
+   ]
+  },
+  {
+   "en": "{name} honours {name}'s documents under the credit: settle USD {n}{ref} · {file}",
+   "ar": "يسدّد {name} قيمة مستندات {name} بموجب الاعتماد: سوّوا USD {n}{ref} · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "presented"
+   ]
+  },
+  {
+   "en": "{name} honours {name}'s documents under the credit: settle USD {ref} · {file}",
+   "ar": "يسدّد {name} قيمة مستندات {name} بموجب الاعتماد: سوّوا USD {ref} · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "presented"
+   ]
+  },
+  {
+   "en": "{name} is suspended on {name} · {file}",
+   "ar": "عُلّق {name} في {name} · {file}",
+   "to": [
+    "broker",
+    "importer"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "{name} is waiting for {n} document",
+   "ar": "{name} بانتظار مستند واحد",
+   "to": [
+    "agent",
+    "forwarder",
+    "supplier"
+   ],
+   "mail": []
+  },
+  {
+   "en": "{name} is waiting for {n} document · {file}",
+   "ar": "{name} بانتظار مستند واحد · {file}",
+   "to": [
+    "agent",
+    "forwarder",
+    "supplier"
+   ],
+   "mail": [
+    "reminder"
+   ]
+  },
+  {
+   "en": "{name} keeps letter of credit {ref} · {file}",
+   "ar": "تبقي {name} الاعتماد {ref} · {file}",
+   "to": [
+    "importer",
+    "importer's bank"
+   ],
+   "mail": [
+    "decision"
+   ]
+  },
+  {
+   "en": "{name} marked the accepted draft paid · {file}",
+   "ar": "علّمت {name} الكمبيالة المقبولة مسدّدة · {file}",
+   "to": [
+    "importer's bank"
+   ],
+   "mail": [
+    "bank_act"
+   ]
+  },
+  {
+   "en": "{name} marked the draft accepted · {file}",
+   "ar": "علّمت {name} الكمبيالة مقبولة · {file}",
+   "to": [
+    "importer's bank"
+   ],
+   "mail": [
+    "bank_act"
+   ]
+  },
+  {
+   "en": "{name} marked your request {ref} as paid · {file}",
+   "ar": "علّمت {name} طلبكم {ref} مسدّداً · {file}",
+   "to": [
+    "importer's bank"
+   ],
+   "mail": [
+    "bank_act"
+   ]
+  },
+  {
+   "en": "{name} marked your request {ref} as settled · {file}",
+   "ar": "علّمت {name} طلبكم {ref} مسوّى · {file}",
+   "to": [
+    "importer's bank"
+   ],
+   "mail": [
+    "bank_act"
+   ]
+  },
+  {
+   "en": "{name} names you as its bank for the collection · {file}",
+   "ar": "{name} تسمّيكم بنكاً للتحصيل · {file}",
+   "to": [
+    "importer's bank"
+   ],
+   "mail": [
+    "collection_asked"
+   ]
+  },
+  {
+   "en": "{name} names you as the airline's cargo agent",
+   "ar": "سمّتكم {name} بصفة وكيل الشحن لشركة الطيران",
+   "to": [
+    "agent"
+   ],
+   "mail": []
+  },
+  {
+   "en": "{name} names you as the airline's cargo agent · {file}",
+   "ar": "سمّتكم {name} بصفة وكيل الشحن لشركة الطيران · {file}",
+   "to": [
+    "agent"
+   ],
+   "mail": [
+    "documents_asked"
+   ]
+  },
+  {
+   "en": "{name} names you as the bank the credit nominates · {file}",
+   "ar": "{name} تسمّيكم البنك الذي يسمّيه الاعتماد · {file}",
+   "to": [
+    "supplier's bank"
+   ],
+   "mail": [
+    "bank"
+   ]
+  },
+  {
+   "en": "{name} names you as the shipping agent",
+   "ar": "سمّتكم {name} بصفة الوكيل الملاحي",
+   "to": [
+    "agent"
+   ],
+   "mail": []
+  },
+  {
+   "en": "{name} names you as the shipping agent · {file}",
+   "ar": "سمّتكم {name} بصفة الوكيل الملاحي · {file}",
+   "to": [
+    "agent"
+   ],
+   "mail": [
+    "documents_asked"
+   ]
+  },
+  {
+   "en": "{name} needs {n} document",
+   "ar": "{name} تطلب مستنداً واحداً",
+   "to": [
+    "forwarder"
+   ],
+   "mail": []
+  },
+  {
+   "en": "{name} needs {n} document · {file}",
+   "ar": "{name} تطلب مستنداً واحداً · {file}",
+   "to": [
+    "forwarder",
+    "supplier"
+   ],
+   "mail": [
+    "documents_asked"
+   ]
+  },
+  {
+   "en": "{name} needs {n} documents",
+   "ar": "{name} تطلب {n} مستندات",
+   "to": [
+    "forwarder",
+    "supplier"
+   ],
+   "mail": []
+  },
+  {
+   "en": "{name} needs {n} documents · {file}",
+   "ar": "{name} تطلب {n} مستندات · {file}",
+   "to": [
+    "forwarder",
+    "supplier"
+   ],
+   "mail": [
+    "documents_asked"
+   ]
+  },
+  {
+   "en": "{name} needs {n} documents, under letter of credit {ref}",
+   "ar": "{name} تطلب {n} مستندات، بموجب الاعتماد {ref}",
+   "to": [
+    "supplier"
+   ],
+   "mail": []
+  },
+  {
+   "en": "{name} needs {n} documents, under letter of credit {ref} · {file}",
+   "ar": "{name} تطلب {n} مستندات، بموجب الاعتماد {ref} · {file}",
+   "to": [
+    "supplier"
+   ],
+   "mail": [
+    "documents_asked"
+   ]
+  },
+  {
+   "en": "{name} needs {n} documents; the credit {ref} calls for {n} of them",
+   "ar": "{name} تطلب {n} مستندات؛ يطلب الاعتماد {ref} {n} منها",
+   "to": [
+    "supplier"
+   ],
+   "mail": []
+  },
+  {
+   "en": "{name} needs {n} documents; the credit {ref} calls for {n} of them · {file}",
+   "ar": "{name} تطلب {n} مستندات؛ يطلب الاعتماد {ref} {n} منها · {file}",
+   "to": [
+    "supplier"
+   ],
+   "mail": [
+    "documents_asked"
+   ]
+  },
+  {
+   "en": "{name} needs your freight invoice",
+   "ar": "{name} تطلب فاتورة الشحن",
+   "to": [
+    "forwarder"
+   ],
+   "mail": []
+  },
+  {
+   "en": "{name} needs your freight invoice · {file}",
+   "ar": "{name} تطلب فاتورة الشحن · {file}",
+   "to": [
+    "forwarder"
+   ],
+   "mail": [
+    "documents_asked"
+   ]
+  },
+  {
+   "en": "{name} needs your proforma invoice",
+   "ar": "{name} تطلب فاتورتكم المبدئية",
+   "to": [
+    "supplier"
+   ],
+   "mail": []
+  },
+  {
+   "en": "{name} needs your proforma invoice · {file}",
+   "ar": "{name} تطلب فاتورتكم المبدئية · {file}",
+   "to": [
+    "supplier"
+   ],
+   "mail": [
+    "documents_asked"
+   ]
+  },
+  {
+   "en": "{name} opened a file for you: name your supplier",
+   "ar": "فتح {name} ملفاً لكم: سمّوا مورّدكم",
+   "to": [
+    "importer"
+   ],
+   "mail": []
+  },
+  {
+   "en": "{name} opened a file for you: name your supplier · {file}",
+   "ar": "فتح {name} ملفاً لكم: سمّوا مورّدكم · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "new_file"
+   ]
+  },
+  {
+   "en": "{name} paid against your proforma invoice",
+   "ar": "دفعت {name} بموجب فاتورتكم المبدئية",
+   "to": [
+    "supplier"
+   ],
+   "mail": []
+  },
+  {
+   "en": "{name} paid against your proforma invoice · {file}",
+   "ar": "دفعت {name} بموجب فاتورتكم المبدئية · {file}",
+   "to": [
+    "supplier"
+   ],
+   "mail": [
+    "paid"
+   ]
+  },
+  {
+   "en": "{name} planned the goods' check · {file}",
+   "ar": "خطّطت {name} لفحص البضاعة · {file}",
+   "to": [
+    "broker",
+    "importer"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "{name} presented the documents to {name} · {file}",
+   "ar": "قدّمت {name} المستندات إلى {name} · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "{name} received the originals · {file}",
+   "ar": "تسلّم {name} الأصول · {file}",
+   "to": [
+    "importer",
+    "supplier",
+    "supplier's bank"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "{name} received the originals it advised of · {file}",
+   "ar": "تسلّم {name} الأصول التي أبلغ عنها · {file}",
+   "to": [
+    "supplier"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "{name} refused the documents · {file}",
+   "ar": "رفض {name} المستندات · {file}",
+   "to": [
+    "importer",
+    "supplier"
+   ],
+   "mail": [
+    "correction",
+    "presented"
+   ]
+  },
+  {
+   "en": "{name} refuses the documents · {file}",
+   "ar": "ترفض {name} المستندات · {file}",
+   "to": [
+    "importer's bank"
+   ],
+   "mail": [
+    "bank_act"
+   ]
+  },
+  {
+   "en": "{name} refuses to accept the draft · {file}",
+   "ar": "ترفض {name} قبول الكمبيالة · {file}",
+   "to": [
+    "importer's bank"
+   ],
+   "mail": [
+    "bank_act"
+   ]
+  },
+  {
+   "en": "{name} rejected amendment {n} · {file}",
+   "ar": "رفضت {name} التعديل {n} · {file}",
+   "to": [
+    "importer",
+    "importer's bank"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "{name} released the documents to another party · {file}",
+   "ar": "أفرج {name} عن المستندات لطرف آخر · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "decision"
+   ]
+  },
+  {
+   "en": "{name} replied · {file}",
+   "ar": "ردّت {name} · {file}",
+   "to": [
+    "broker",
+    "importer"
+   ],
+   "mail": []
+  },
+  {
+   "en": "{name} sent the {name} contract you asked for · {file}",
+   "ar": "أرسلت {name} عقد البيع الذي طلبتموه · {file}",
+   "to": [
+    "importer's bank"
+   ],
+   "mail": [
+    "bank"
+   ]
+  },
+  {
+   "en": "{name} sent the cancellation of the credit · {file}",
+   "ar": "أرسل {name} إلغاء الاعتماد · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": []
+  },
+  {
+   "en": "{name} sent the insurance policy you asked for · {file}",
+   "ar": "أرسلت {name} وثيقة التأمين الذي طلبتموه · {file}",
+   "to": [
+    "importer's bank"
+   ],
+   "mail": [
+    "bank"
+   ]
+  },
+  {
+   "en": "{name} sent the original bills of lading back · {file}",
+   "ar": "أعادت {name} أصول بوليصة الشحن · {file}",
+   "to": [
+    "broker",
+    "forwarder",
+    "line",
+    "supplier"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "{name} sent the originals · {file}",
+   "ar": "أرسلت {name} الأصول · {file}",
+   "to": [
+    "broker",
+    "importer",
+    "importer's bank"
+   ],
+   "mail": [
+    "bank_act",
+    "update"
+   ]
+  },
+  {
+   "en": "{name} sent the originals to {name} · {file}",
+   "ar": "أرسلت {name} الأصول إلى {name} · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "{name} sent the originals you advised of · {file}",
+   "ar": "أرسلت {name} الأصول التي أبلغتم عنها · {file}",
+   "to": [
+    "importer's bank"
+   ],
+   "mail": [
+    "bank_act"
+   ]
+  },
+  {
+   "en": "{name} sent the purchase order you asked for · {file}",
+   "ar": "أرسلت {name} أمر الشراء الذي طلبتموه · {file}",
+   "to": [
+    "importer's bank"
+   ],
+   "mail": [
+    "bank"
+   ]
+  },
+  {
+   "en": "{name} sent the sales contract you asked for · {file}",
+   "ar": "أرسلت {name} عقد البيع الذي طلبتموه · {file}",
+   "to": [
+    "importer's bank"
+   ],
+   "mail": [
+    "bank"
+   ]
+  },
+  {
+   "en": "{name} sent you {n} documents · {file}",
+   "ar": "أرسلت {name} إليكم {n} مستندات · {file}",
+   "to": [
+    "broker",
+    "importer's bank"
+   ],
+   "mail": [
+    "bank",
+    "released"
+   ]
+  },
+  {
+   "en": "{name} sent you the air waybill · {file}",
+   "ar": "أرسلت {name} إليكم بوليصة الشحن الجوي · {file}",
+   "to": [
+    "broker",
+    "importer's bank"
+   ],
+   "mail": [
+    "bank",
+    "released"
+   ]
+  },
+  {
+   "en": "{name} sent you the approval from another agency · {file}",
+   "ar": "أرسلت {name} إليكم موافقة جهة حكومية أخرى · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
+   "en": "{name} sent you the bill of lading · {file}",
+   "ar": "أرسلت {name} إليكم بوليصة الشحن · {file}",
+   "to": [
+    "broker",
+    "importer's bank"
+   ],
+   "mail": [
+    "bank",
+    "released"
+   ]
+  },
+  {
+   "en": "{name} sent you the certificate of analysis · {file}",
+   "ar": "أرسلت {name} إليكم شهادة التحليل · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
+   "en": "{name} sent you the certificate of conformity (KUCAS) · {file}",
+   "ar": "أرسلت {name} إليكم شهادة المطابقة (KUCAS) · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
+   "en": "{name} sent you the certificate of origin · {file}",
+   "ar": "أرسلت {name} إليكم شهادة المنشأ · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
+   "en": "{name} sent you the CITES permit · {file}",
+   "ar": "أرسلت {name} إليكم تصريح سايتس · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
+   "en": "{name} sent you the commercial invoice · {file}",
+   "ar": "أرسلت {name} إليكم الفاتورة التجارية · {file}",
+   "to": [
+    "broker",
+    "forwarder"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
+   "en": "{name} sent you the electronic bill of lading (eBL) · {file}",
+   "ar": "أرسلت {name} إليكم بوليصة الشحن الإلكترونية · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
+   "en": "{name} sent you the freight invoice · {file}",
+   "ar": "أرسلت {name} إليكم فاتورة الشحن · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
+   "en": "{name} sent you the Gulf type-examination certificate (G-mark) · {file}",
+   "ar": "أرسلت {name} إليكم شهادة فحص النوع الخليجية (علامة G) · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
+   "en": "{name} sent you the halal certificate · {file}",
+   "ar": "أرسلت {name} إليكم شهادة الحلال · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
+   "en": "{name} sent you the health certificate · {file}",
+   "ar": "أرسلت {name} إليكم الشهادة الصحية · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
+   "en": "{name} sent you the import approval ({name}) · {file}",
+   "ar": "أرسلت {name} إليكم موافقة استيراد ({name}) · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
+   "en": "{name} sent you the import approval (EPA) · {file}",
+   "ar": "أرسلت {name} إليكم موافقة استيراد (الهيئة العامة للبيئة) · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
+   "en": "{name} sent you the import permit ({name}) · {file}",
+   "ar": "أرسلت {name} إليكم إذن استيراد (الهيئة العامة للزراعة) · {file}",
+   "to": [
+    "broker",
+    "supplier"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
+   "en": "{name} sent you the import permit (PAAF) · {file}",
+   "ar": "أرسلت {name} إليكم إذن استيراد (الهيئة العامة للزراعة) · {file}",
+   "to": [
+    "broker",
+    "supplier"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
+   "en": "{name} sent you the inspection certificate · {file}",
+   "ar": "أرسلت {name} إليكم شهادة الفحص · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
+   "en": "{name} sent you the insurance policy · {file}",
+   "ar": "أرسلت {name} إليكم وثيقة التأمين · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
+   "en": "{name} sent you the master's report on live animals · {file}",
+   "ar": "أرسلت {name} إليكم تقرير الربان عن الحيوانات الحية · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
+   "en": "{name} sent you the packing list · {file}",
+   "ar": "أرسلت {name} إليكم قائمة التعبئة · {file}",
+   "to": [
+    "broker",
+    "forwarder"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
+   "en": "{name} sent you the phytosanitary certificate · {file}",
+   "ar": "أرسلت {name} إليكم شهادة الصحة النباتية · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
+   "en": "{name} sent you the proforma invoice · {file}",
+   "ar": "أرسلت {name} إليكم الفاتورة المبدئية · {file}",
+   "to": [
+    "importer's bank"
+   ],
+   "mail": [
+    "bank"
+   ]
+  },
+  {
+   "en": "{name} sent you the release request letter ({name}) · {file}",
+   "ar": "أرسلت {name} إليكم كتاب طلب الإفراج ({name}) · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
+   "en": "{name} sent you the release request letter (Ministry of Health) · {file}",
+   "ar": "أرسلت {name} إليكم كتاب طلب الإفراج (وزارة الصحة) · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
+   "en": "{name} sent you the road consignment note (CMR) · {file}",
+   "ar": "أرسلت {name} إليكم سند النقل البري (CMR) · {file}",
+   "to": [
+    "broker",
+    "importer's bank"
+   ],
+   "mail": [
+    "bank",
+    "released"
+   ]
+  },
+  {
+   "en": "{name} sent you the safety data sheet (SDS) · {file}",
+   "ar": "أرسلت {name} إليكم صحيفة بيانات السلامة · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
+   "en": "{name} sent you the sea waybill · {file}",
+   "ar": "أرسلت {name} إليكم بوليصة بحرية غير قابلة للتداول · {file}",
+   "to": [
+    "broker",
+    "importer's bank"
+   ],
+   "mail": [
+    "bank",
+    "released"
+   ]
+  },
+  {
+   "en": "{name} sent you the technical inspection report (KUCAS) · {file}",
+   "ar": "أرسلت {name} إليكم تقرير الفحص الفني (KUCAS) · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
+   "en": "{name} sent you the temperature records · {file}",
+   "ar": "أرسلت {name} إليكم سجلات درجات الحرارة · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
+   "en": "{name} sent you the type approval ({name}) · {file}",
+   "ar": "أرسلت {name} إليكم اعتماد النوع (هيئة الاتصالات) · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
+   "en": "{name} sent you the type approval (CITRA) · {file}",
+   "ar": "أرسلت {name} إليكم اعتماد النوع (هيئة الاتصالات) · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
+   "en": "{name} sent you the veterinary certificate · {file}",
+   "ar": "أرسلت {name} إليكم الشهادة البيطرية · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
+   "en": "{name} sent you the weight certificate · {file}",
+   "ar": "أرسلت {name} إليكم شهادة الوزن · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
+   "en": "{name} took on the collection · {file}",
+   "ar": "قبل {name} التحصيل · {file}",
+   "to": [
+    "importer",
+    "supplier"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "{name} waives the discrepancies · {file}",
+   "ar": "تتنازل {name} عن أوجه عدم المطابقة · {file}",
+   "to": [
+    "importer's bank",
+    "supplier"
+   ],
+   "mail": [
+    "bank_act",
+    "decision"
+   ]
+  },
+  {
+   "en": "{name} was removed from {name} · {file}",
+   "ar": "أُزيلت {name} من {name} · {file}",
+   "to": [
+    "broker",
+    "importer",
+    "supplier"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "{name} won't pay the accepted draft when it falls due · {file}",
+   "ar": "لن تسدّد {name} الكمبيالة المقبولة عند استحقاقها · {file}",
+   "to": [
+    "importer's bank"
+   ],
+   "mail": [
+    "bank_act"
+   ]
+  },
+  {
+   "en": "{name}: accepted draft returned to the presenter · {file}",
+   "ar": "{name}: أُعيدت الكمبيالة المقبولة إلى مقدّمها · {file}",
+   "to": [
+    "importer",
+    "supplier"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "{name}: complying presentation, honoured · {file}",
+   "ar": "{name}: تقديم مطابق، يُسدَّد · {file}",
+   "to": [
+    "supplier"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "{name}: documents not as listed · {file}",
+   "ar": "{name}: مستندات لم ترد كما في القائمة · {file}",
+   "to": [
+    "supplier"
+   ],
+   "mail": [
+    "correction"
+   ]
+  },
+  {
+   "en": "{name}: documents released to the importer · {file}",
+   "ar": "{name}: أُفرج عن المستندات للمستورد · {file}",
+   "to": [
+    "supplier"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "{name}: documents released to you · {file}",
+   "ar": "{name}: أُفرج عن المستندات إليكم · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "{name}: documents returned to the presenter · {file}",
+   "ar": "{name}: أُعيدت المستندات إلى مقدّمها · {file}",
+   "to": [
+    "importer",
+    "supplier"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "{name}: draft accepted, documents released to the importer · {file}",
+   "ar": "{name}: قُبلت الكمبيالة وأُفرج عن المستندات للمستورد · {file}",
+   "to": [
+    "supplier"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "{name}: draft accepted, documents released to you · {file}",
+   "ar": "{name}: قُبلت الكمبيالة وأُفرج عن المستندات إليكم · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "{name}: draft not accepted by the importer · {file}",
+   "ar": "{name}: لم يقبل المستورد الكمبيالة · {file}",
+   "to": [
+    "supplier"
+   ],
+   "mail": [
+    "decision"
+   ]
+  },
+  {
+   "en": "{name}: draft not accepted by you · {file}",
+   "ar": "{name}: لم تقبل الكمبيالة · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "{name}: draft not paid at maturity · {file}",
+   "ar": "{name}: لم تُسدَّد الكمبيالة في موعد استحقاقها · {file}",
+   "to": [
+    "importer",
+    "supplier"
+   ],
+   "mail": [
+    "decision",
+    "update"
+   ]
+  },
+  {
+   "en": "{name}: draft paid at maturity · {file}",
+   "ar": "{name}: سُدّدت الكمبيالة في موعد استحقاقها · {file}",
+   "to": [
+    "importer",
+    "supplier",
+    "supplier's bank"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "{name}: Further testing · {file}",
+   "ar": "{name}: اختبارات إضافية · {file}",
+   "to": [
+    "broker",
+    "customs",
+    "importer"
+   ],
+   "mail": [
+    "decision"
+   ]
+  },
+  {
+   "en": "{name}: have the draft protested and return it · {file}",
+   "ar": "{name}: الاحتجاج على الكمبيالة وإعادتها · {file}",
+   "to": [
+    "importer's bank"
+   ],
+   "mail": [
+    "bank_act"
+   ]
+  },
+  {
+   "en": "{name}: hold the accepted draft while the importer may still pay it · {file}",
+   "ar": "{name}: الاحتفاظ بالكمبيالة المقبولة ما دام المستورد قد يسدّدها · {file}",
+   "to": [
+    "importer's bank"
+   ],
+   "mail": [
+    "bank_act"
+   ]
+  },
+  {
+   "en": "{name}: hold the documents while the importer may still pay · {file}",
+   "ar": "{name}: الاحتفاظ بالمستندات ما دام المستورد قد يسدّد · {file}",
+   "to": [
+    "importer's bank"
+   ],
+   "mail": [
+    "bank_act"
+   ]
+  },
+  {
+   "en": "{name}: honoured on the applicant's waiver · {file}",
+   "ar": "{name}: سُدّدت بناءً على تنازل طالب الاعتماد · {file}",
+   "to": [
+    "supplier"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "{name}: not paid by the importer · {file}",
+   "ar": "{name}: لم يسدّد المستورد · {file}",
+   "to": [
+    "supplier"
+   ],
+   "mail": [
+    "decision"
+   ]
+  },
+  {
+   "en": "{name}: not paid by you · {file}",
+   "ar": "{name}: لم تسدّد · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "{name}: paid, documents released to the importer · {file}",
+   "ar": "{name}: سُدّدت وأُفرج عن المستندات للمستورد · {file}",
+   "to": [
+    "supplier"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "{name}: paid, documents released to you · {file}",
+   "ar": "{name}: سُدّدت وأُفرج عن المستندات إليكم · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "{name}: present the documents again for USD {ref} · {file}",
+   "ar": "{name}: تقديم المستندات مجدداً بمبلغ USD {ref} · {file}",
+   "to": [
+    "importer's bank"
+   ],
+   "mail": [
+    "bank_act"
+   ]
+  },
+  {
+   "en": "{name}: presented to the importer for acceptance · {file}",
+   "ar": "{name}: قُدّمت إلى المستورد للقبول · {file}",
+   "to": [
+    "supplier",
+    "supplier's bank"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "{name}: presented to the importer for payment · {file}",
+   "ar": "{name}: قُدّمت إلى المستورد للسداد · {file}",
+   "to": [
+    "supplier",
+    "supplier's bank"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "{name}: proceeds remitted to the seller · {file}",
+   "ar": "{name}: حُوّلت الحصيلة إلى البائع · {file}",
+   "to": [
+    "importer",
+    "supplier's bank"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "{name}: proceeds remitted to you · {file}",
+   "ar": "{name}: حُوّلت الحصيلة إليكم · {file}",
+   "to": [
+    "supplier"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "{name}: Re-test within {n} days · {file}",
+   "ar": "{name}: إعادة الفحص خلال {n} يوماً · {file}",
+   "to": [
+    "broker",
+    "customs",
+    "importer"
+   ],
+   "mail": [
+    "decision"
+   ]
+  },
+  {
+   "en": "{name}: Refused: re-export within {n} days · {file}",
+   "ar": "{name}: مرفوضة: إعادة التصدير خلال {n} يوماً · {file}",
+   "to": [
+    "broker",
+    "customs",
+    "importer"
+   ],
+   "mail": [
+    "decision"
+   ]
+  },
+  {
+   "en": "{name}: Refused: re-export within {n} weeks · {file}",
+   "ar": "{name}: مرفوضة: إعادة التصدير خلال أسبوعين · {file}",
+   "to": [
+    "broker",
+    "customs",
+    "importer"
+   ],
+   "mail": [
+    "decision"
+   ]
+  },
+  {
+   "en": "{name}: release the documents and the goods consigned to it to Al Rawdah Foods, Kuwait, against payment of USD {ref} · {file}",
+   "ar": "{name}: الإفراج عن المستندات والبضاعة المرسلة إليه إلى Al Rawdah Foods, Kuwait، مقابل سداد USD {ref} · {file}",
+   "to": [
+    "importer's bank"
+   ],
+   "mail": [
+    "bank_act"
+   ]
+  },
+  {
+   "en": "{name}: release the documents and the goods consigned to it to Al Rawdah Foods, Kuwait, free of payment · {file}",
+   "ar": "{name}: الإفراج عن المستندات والبضاعة المرسلة إليه إلى Al Rawdah Foods, Kuwait، دون سداد · {file}",
+   "to": [
+    "importer's bank"
+   ],
+   "mail": [
+    "bank_act"
+   ]
+  },
+  {
+   "en": "{name}: release the documents to Al Rawdah Foods, Kuwait, against payment of USD {ref} · {file}",
+   "ar": "{name}: الإفراج عن المستندات إلى Al Rawdah Foods, Kuwait، مقابل سداد USD {ref} · {file}",
+   "to": [
+    "importer's bank"
+   ],
+   "mail": [
+    "bank_act"
+   ]
+  },
+  {
+   "en": "{name}: release the documents to Al Rawdah Foods, Kuwait, free of payment · {file}",
+   "ar": "{name}: الإفراج عن المستندات إلى Al Rawdah Foods, Kuwait، دون سداد · {file}",
+   "to": [
+    "importer's bank"
+   ],
+   "mail": [
+    "bank_act"
+   ]
+  },
+  {
+   "en": "{name}: Released · {file}",
+   "ar": "{name}: أُفرج عنها · {file}",
+   "to": [
+    "broker",
+    "customs",
+    "importer"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "{name}: released to another party on your instruction · {file}",
+   "ar": "{name}: أُفرج عنها لطرف آخر بتعليماتكم · {file}",
+   "to": [
+    "supplier"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "{name}: Released to the licensed warehouse · {file}",
+   "ar": "{name}: أُفرج عنها إلى المستودع المرخص · {file}",
+   "to": [
+    "broker",
+    "customs",
+    "importer"
+   ],
+   "mail": [
+    "decision"
+   ]
+  },
+  {
+   "en": "{name}: Released under undertaking, pending the results · {file}",
+   "ar": "{name}: إفراج مؤقت بتعهد حتى ظهور النتائج · {file}",
+   "to": [
+    "broker",
+    "customs",
+    "importer"
+   ],
+   "mail": [
+    "decision"
+   ]
+  },
+  {
+   "en": "{name}: Released under undertaking, pending the tests · {file}",
+   "ar": "{name}: إفراج مؤقت بتعهد حتى انتهاء الاختبارات · {file}",
+   "to": [
+    "broker",
+    "customs",
+    "importer"
+   ],
+   "mail": [
+    "decision"
+   ]
+  },
+  {
+   "en": "{name}: return the documents · {file}",
+   "ar": "{name}: إعادة المستندات · {file}",
+   "to": [
+    "importer's bank"
+   ],
+   "mail": [
+    "bank_act"
+   ]
+  },
+  {
+   "en": "{name}'s bank: {name} · {file}",
+   "ar": "بنك {name}: {name} · {file}",
+   "to": [
+    "supplier"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "Air waybill needs correction · {file}",
+   "ar": "البوليصة الجوية بحاجة إلى تصحيح · {file}",
+   "to": [
+    "forwarder",
+    "importer"
+   ],
+   "mail": [
+    "correction",
+    "update"
+   ]
+  },
+  {
+   "en": "Air waybill sent back to {name} · {file}",
+   "ar": "إعادة البوليصة الجوية إلى {name} للتصحيح · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": []
+  },
+  {
+   "en": "Air waybill submitted · {file}",
+   "ar": "قُدّم بوليصة الشحن الجوي · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "received"
+   ]
+  },
+  {
+   "en": "Also needed: Health certificate · {file}",
+   "ar": "مطلوب أيضاً: الشهادة الصحية · {file}",
+   "to": [
+    "supplier"
+   ],
+   "mail": [
+    "documents_asked"
+   ]
+  },
+  {
+   "en": "Also needed: Inspection certificate · {file}",
+   "ar": "مطلوب أيضاً: شهادة الفحص · {file}",
+   "to": [
+    "supplier"
+   ],
+   "mail": [
+    "documents_asked"
+   ]
+  },
+  {
+   "en": "Amendment {n} to letter of credit {ref}",
+   "ar": "التعديل {n} على الاعتماد {ref}",
+   "to": [
+    "supplier"
+   ],
+   "mail": []
+  },
+  {
+   "en": "Amendment {n} to letter of credit {ref} · {file}",
+   "ar": "التعديل {n} على الاعتماد {ref} · {file}",
+   "to": [
+    "supplier"
+   ],
+   "mail": [
+    "documents_asked"
+   ]
+  },
+  {
+   "en": "Amendment {n} to letter of credit {ref} from {name} · {file}",
+   "ar": "التعديل {n} على الاعتماد {ref} من {name} · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "Amendment asked on bill of lading {ref}",
+   "ar": "طُلب تعديل البوليصة {ref}",
+   "to": [
+    "forwarder",
+    "line"
+   ],
+   "mail": []
+  },
+  {
+   "en": "Amendment asked on bill of lading {ref} · {file}",
+   "ar": "طُلب تعديل البوليصة {ref} · {file}",
+   "to": [
+    "forwarder",
+    "line"
+   ],
+   "mail": [
+    "bill_of_lading"
+   ]
+  },
+  {
+   "en": "Another government agency: released · {file}",
+   "ar": "جهة حكومية أخرى: أُفرج عنها · {file}",
+   "to": [
+    "customs",
+    "importer"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "Antiquity reported · {file}",
+   "ar": "أُبلغ عن الأثر · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "B/L needs correction · {file}",
+   "ar": "البوليصة بحاجة إلى تصحيح · {file}",
+   "to": [
+    "forwarder",
+    "line",
+    "supplier"
+   ],
+   "mail": [
+    "correction"
+   ]
+  },
+  {
+   "en": "B/L sent back to {name} · {file}",
+   "ar": "إعادة البوليصة إلى {name} للتصحيح · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": []
+  },
+  {
+   "en": "B/L: an amended copy is asked · {file}",
+   "ar": "البوليصة: مطلوب نسخة معدّلة · {file}",
+   "to": [
+    "forwarder"
+   ],
+   "mail": [
+    "correction"
+   ]
+  },
+  {
+   "en": "Bill of exchange needs correction · {file}",
+   "ar": "الكمبيالة بحاجة إلى تصحيح · {file}",
+   "to": [
+    "supplier"
+   ],
+   "mail": [
+    "correction"
+   ]
+  },
+  {
+   "en": "Bill of exchange submitted · {file}",
+   "ar": "قُدّم الكمبيالة · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "received"
+   ]
+  },
+  {
+   "en": "Bill of lading amended · {file}",
+   "ar": "عُدّلت بوليصة الشحن · {file}",
+   "to": [
+    "agent",
+    "broker",
+    "importer",
+    "supplier"
+   ],
+   "mail": [
+    "bill_of_lading"
+   ]
+  },
+  {
+   "en": "Bill of lading issued · {file}",
+   "ar": "صدرت بوليصة الشحن · {file}",
+   "to": [
+    "importer",
+    "supplier"
+   ],
+   "mail": [
+    "bill_of_lading"
+   ]
+  },
+  {
+   "en": "Bill of lading needs correction · {file}",
+   "ar": "بوليصة الشحن بحاجة إلى تصحيح · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "Bill of lading submitted · {file}",
+   "ar": "قُدّم بوليصة الشحن · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "received"
+   ]
+  },
+  {
+   "en": "Bill of lading: {name} issues it in {name} · {file}",
+   "ar": "بوليصة الشحن: يصدرها {name} في {name} · {file}",
+   "to": [
+    "broker",
+    "importer"
+   ],
+   "mail": []
+  },
+  {
+   "en": "Bill of lading: {name} sends it · {file}",
+   "ar": "بوليصة الشحن: يرسلها {name} · {file}",
+   "to": [
+    "broker",
+    "importer"
+   ],
+   "mail": []
+  },
+  {
+   "en": "Cancelled · {file}",
+   "ar": "أُلغي · {file}",
+   "to": [
+    "agency",
+    "agent",
+    "broker",
+    "customs",
+    "forwarder",
+    "importer",
+    "importer's bank",
+    "line",
+    "supplier",
+    "supplier's bank"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "Central Bank of Kuwait (CBK): released · {file}",
+   "ar": "بنك الكويت المركزي: أُفرج عنها · {file}",
+   "to": [
+    "customs",
+    "importer"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "Certificate of analysis needs correction · {file}",
+   "ar": "شهادة التحليل بحاجة إلى تصحيح · {file}",
+   "to": [
+    "importer",
+    "supplier"
+   ],
+   "mail": [
+    "correction",
+    "update"
+   ]
+  },
+  {
+   "en": "Certificate of analysis sent back to {name} · {file}",
+   "ar": "إعادة شهادة التحليل إلى {name} للتصحيح · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": []
+  },
+  {
+   "en": "Certificate of analysis submitted · {file}",
+   "ar": "قُدّم شهادة التحليل · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "received"
+   ]
+  },
+  {
+   "en": "Certificate of origin needs correction · {file}",
+   "ar": "شهادة المنشأ بحاجة إلى تصحيح · {file}",
+   "to": [
+    "importer",
+    "supplier"
+   ],
+   "mail": [
+    "correction",
+    "update"
+   ]
+  },
+  {
+   "en": "Certificate of origin sent back to {name} · {file}",
+   "ar": "إعادة شهادة المنشأ إلى {name} للتصحيح · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": []
+  },
+  {
+   "en": "Certificate of origin submitted · {file}",
+   "ar": "قُدّم شهادة المنشأ · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "received"
+   ]
+  },
+  {
+   "en": "Check the draft bill of lading · {file}",
+   "ar": "راجعوا مسودة بوليصة الشحن · {file}",
+   "to": [
+    "supplier"
+   ],
+   "mail": [
+    "bill_of_lading"
+   ]
+  },
+  {
+   "en": "Choose a broker for {file}",
+   "ar": "اختاروا مخلّصاً للملف {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "CITES permit submitted · {file}",
+   "ar": "قُدّم تصريح سايتس · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": []
+  },
+  {
+   "en": "Codes confirmed · {file}",
+   "ar": "أُكّدت الرموز · {file}",
+   "to": [
+    "agent",
+    "forwarder",
+    "importer",
+    "supplier"
+   ],
+   "mail": []
+  },
+  {
+   "en": "Commercial invoice needs correction · {file}",
+   "ar": "الفاتورة التجارية بحاجة إلى تصحيح · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "Commercial invoice submitted · {file}",
+   "ar": "قُدّم الفاتورة التجارية · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "received"
+   ]
+  },
+  {
+   "en": "Communication and Information Technology Regulatory Authority (CITRA): released · {file}",
+   "ar": "الهيئة العامة للاتصالات وتقنية المعلومات: أُفرج عنها · {file}",
+   "to": [
+    "customs",
+    "importer"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "Declaration approved · {file}",
+   "ar": "اعتُمد البيان · {file}",
+   "to": [
+    "customs",
+    "importer"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "Delivery order needs correction · {file}",
+   "ar": "إذن التسليم بحاجة إلى تصحيح · {file}",
+   "to": [
+    "agent",
+    "forwarder"
+   ],
+   "mail": [
+    "correction"
+   ]
+  },
+  {
+   "en": "Delivery order sent back to {name} · {file}",
+   "ar": "إعادة إذن التسليم إلى {name} للتصحيح · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": []
+  },
+  {
+   "en": "Delivery order submitted · {file}",
+   "ar": "قُدّم إذن التسليم · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "received"
+   ]
+  },
+  {
+   "en": "Details corrected · {file}",
+   "ar": "صُحّحت التفاصيل · {file}",
+   "to": [
+    "agent",
+    "broker",
+    "forwarder",
+    "supplier"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "Directorate General of Civil Aviation (DGCA): released · {file}",
+   "ar": "الإدارة العامة للطيران المدني: أُفرج عنها · {file}",
+   "to": [
+    "customs",
+    "importer"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "Documents presented for collection · {file}",
+   "ar": "مستندات مقدّمة للتحصيل · {file}",
+   "to": [
+    "importer's bank"
+   ],
+   "mail": [
+    "bank_act"
+   ]
+  },
+  {
+   "en": "Documents presented through you under the letter of credit · {file}",
+   "ar": "مستندات مقدّمة عبركم بموجب الاعتماد المستندي · {file}",
+   "to": [
+    "supplier's bank"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "Documents presented under the letter of credit · {file}",
+   "ar": "مستندات مقدّمة بموجب الاعتماد المستندي · {file}",
+   "to": [
+    "importer's bank"
+   ],
+   "mail": [
+    "bank_act"
+   ]
+  },
+  {
+   "en": "Draft bill of lading approved · {file}",
+   "ar": "اعتُمدت مسودة البوليصة · {file}",
+   "to": [
+    "agent",
+    "forwarder"
+   ],
+   "mail": [
+    "bill_of_lading"
+   ]
+  },
+  {
+   "en": "Duty paid · {file}",
+   "ar": "سُدّدت الرسوم · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "eBL {ref} from {name}",
+   "ar": "بوليصة إلكترونية {ref} من {name}",
+   "to": [
+    "importer",
+    "supplier"
+   ],
+   "mail": []
+  },
+  {
+   "en": "eBL {ref} from {name} · {file}",
+   "ar": "بوليصة إلكترونية {ref} من {name} · {file}",
+   "to": [
+    "importer",
+    "supplier"
+   ],
+   "mail": [
+    "ebl"
+   ]
+  },
+  {
+   "en": "eBL endorsed · {file}",
+   "ar": "ظُهّرت البوليصة الإلكترونية · {file}",
+   "to": [
+    "agent",
+    "broker",
+    "forwarder",
+    "importer",
+    "supplier"
+   ],
+   "mail": []
+  },
+  {
+   "en": "eBL not taken by WAVE · {file}",
+   "ar": "لم تقبل WAVE البوليصة الإلكترونية · {file}",
+   "to": [
+    "agent",
+    "broker",
+    "forwarder",
+    "importer",
+    "supplier"
+   ],
+   "mail": []
+  },
+  {
+   "en": "eBL now held on WAVE · {file}",
+   "ar": "البوليصة الإلكترونية الآن على WAVE · {file}",
+   "to": [
+    "agent",
+    "broker",
+    "forwarder",
+    "importer",
+    "supplier"
+   ],
+   "mail": []
+  },
+  {
+   "en": "eBL returned to you · {file}",
+   "ar": "أُعيدت إليكم البوليصة الإلكترونية · {file}",
+   "to": [
+    "supplier"
+   ],
+   "mail": [
+    "ebl"
+   ]
+  },
+  {
+   "en": "eBL surrender accepted · {file}",
+   "ar": "قُبل تسلّم البوليصة · {file}",
+   "to": [
+    "broker",
+    "forwarder",
+    "importer",
+    "supplier"
+   ],
+   "mail": [
+    "ebl"
+   ]
+  },
+  {
+   "en": "eBL surrendered for delivery · {file}",
+   "ar": "سُلّمت البوليصة لاستلام البضاعة · {file}",
+   "to": [
+    "broker",
+    "forwarder",
+    "supplier"
+   ],
+   "mail": []
+  },
+  {
+   "en": "eBL surrendered to {name} · {file}",
+   "ar": "سُلّمت البوليصة الإلكترونية إلى {name} · {file}",
+   "to": [
+    "broker",
+    "importer",
+    "supplier"
+   ],
+   "mail": []
+  },
+  {
+   "en": "eBL surrendered to you for delivery · {file}",
+   "ar": "سُلّمت إليكم البوليصة لاستلام البضاعة · {file}",
+   "to": [
+    "agent",
+    "forwarder",
+    "line"
+   ],
+   "mail": [
+    "ebl"
+   ]
+  },
+  {
+   "en": "eBL transferred · {file}",
+   "ar": "نُقلت البوليصة الإلكترونية · {file}",
+   "to": [
+    "agent",
+    "broker",
+    "forwarder"
+   ],
+   "mail": []
+  },
+  {
+   "en": "Environment Public Authority (EPA): released · {file}",
+   "ar": "الهيئة العامة للبيئة: أُفرج عنها · {file}",
+   "to": [
+    "customs",
+    "importer"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "File withdrawn · {file}",
+   "ar": "سُحب الملف · {file}",
+   "to": [
+    "agency",
+    "customs"
+   ],
+   "mail": []
+  },
+  {
+   "en": "Filed in the customs system · {file}",
+   "ar": "قُدّم في النظام الجمركي · {file}",
+   "to": [
+    "agency",
+    "customs",
+    "importer"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "Forwarder: {name} sends the transport document · {file}",
+   "ar": "وكيل الشحن: يرسل {name} مستند النقل · {file}",
+   "to": [
+    "broker",
+    "importer"
+   ],
+   "mail": []
+  },
+  {
+   "en": "Free to sell · {file}",
+   "ar": "حرة للبيع · {file}",
+   "to": [
+    "broker",
+    "importer"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "Freight invoice needs correction · {file}",
+   "ar": "فاتورة الشحن بحاجة إلى تصحيح · {file}",
+   "to": [
+    "forwarder"
+   ],
+   "mail": [
+    "correction"
+   ]
+  },
+  {
+   "en": "Freight invoice sent back to {name} · {file}",
+   "ar": "إعادة فاتورة الشحن إلى {name} للتصحيح · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": []
+  },
+  {
+   "en": "Freight invoice submitted · {file}",
+   "ar": "قُدّم فاتورة الشحن · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "received"
+   ]
+  },
+  {
+   "en": "Gate pass issued · {file}",
+   "ar": "صدر تصريح الخروج · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "Goods consigned to {name} · {file}",
+   "ar": "بضاعة مرسلة إلى {name} · {file}",
+   "to": [
+    "importer",
+    "supplier"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "Goods received · {file}",
+   "ar": "استُلمت البضاعة · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "Gulf type-examination certificate (G-mark) submitted · {file}",
+   "ar": "قُدّم شهادة فحص النوع الخليجية (علامة G) · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": []
+  },
+  {
+   "en": "Halal certificate needs correction · {file}",
+   "ar": "شهادة الحلال بحاجة إلى تصحيح · {file}",
+   "to": [
+    "importer",
+    "supplier"
+   ],
+   "mail": [
+    "correction",
+    "update"
+   ]
+  },
+  {
+   "en": "Halal certificate sent back to {name} · {file}",
+   "ar": "إعادة شهادة الحلال إلى {name} للتصحيح · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": []
+  },
+  {
+   "en": "Halal certificate submitted · {file}",
+   "ar": "قُدّم شهادة الحلال · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "received"
+   ]
+  },
+  {
+   "en": "Health certificate needs correction · {file}",
+   "ar": "الشهادة الصحية بحاجة إلى تصحيح · {file}",
+   "to": [
+    "importer",
+    "supplier"
+   ],
+   "mail": [
+    "correction",
+    "update"
+   ]
+  },
+  {
+   "en": "Health certificate sent back to {name} · {file}",
+   "ar": "إعادة الشهادة الصحية إلى {name} للتصحيح · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": []
+  },
+  {
+   "en": "Health certificate submitted · {file}",
+   "ar": "قُدّم الشهادة الصحية · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "received"
+   ]
+  },
+  {
+   "en": "Import permit needs correction · {file}",
+   "ar": "إذن الاستيراد بحاجة إلى تصحيح · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "correction"
+   ]
+  },
+  {
+   "en": "Inspection certificate submitted · {file}",
+   "ar": "قُدّم شهادة الفحص · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "received"
+   ]
+  },
+  {
+   "en": "Instruct {name} on your unpaid documents · {file}",
+   "ar": "أعطوا {name} تعليماتكم على مستنداتكم غير المسددة · {file}",
+   "to": [
+    "supplier"
+   ],
+   "mail": [
+    "reminder"
+   ]
+  },
+  {
+   "en": "Insurance certificate needs correction · {file}",
+   "ar": "شهادة التأمين بحاجة إلى تصحيح · {file}",
+   "to": [
+    "supplier"
+   ],
+   "mail": [
+    "correction"
+   ]
+  },
+  {
+   "en": "Insurance certificate submitted · {file}",
+   "ar": "قُدّم شهادة التأمين · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "received"
+   ]
+  },
+  {
+   "en": "Invoice needs correction · {file}",
+   "ar": "الفاتورة بحاجة إلى تصحيح · {file}",
+   "to": [
+    "supplier"
+   ],
+   "mail": [
+    "correction"
+   ]
+  },
+  {
+   "en": "Invoice sent back to {name} · {file}",
+   "ar": "إعادة الفاتورة إلى {name} للتصحيح · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": []
+  },
+  {
+   "en": "Kuwait Fire Force (KFF): released · {file}",
+   "ar": "قوة الإطفاء العام: أُفرج عنها · {file}",
+   "to": [
+    "customs",
+    "importer"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "Kuwait Petroleum Corporation (KPC): released · {file}",
+   "ar": "مؤسسة البترول الكويتية: أُفرج عنها · {file}",
+   "to": [
+    "customs",
+    "importer"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "Letter of credit {ref} issued by {name} · {file}",
+   "ar": "أصدر {name} الاعتماد {ref} · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "Letter of credit {ref} stands · {file}",
+   "ar": "الاعتماد {ref} قائم · {file}",
+   "to": [
+    "importer",
+    "supplier"
+   ],
+   "mail": [
+    "decision"
+   ]
+  },
+  {
+   "en": "Master's report on live animals submitted · {file}",
+   "ar": "قُدّم تقرير الربان عن الحيوانات الحية · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": []
+  },
+  {
+   "en": "Message from {name} · {file}",
+   "ar": "رسالة من {name} · {file}",
+   "to": [
+    "broker",
+    "importer",
+    "supplier"
+   ],
+   "mail": [
+    "message"
+   ]
+  },
+  {
+   "en": "Ministry of Commerce and Industry (MOCI): released · {file}",
+   "ar": "وزارة التجارة والصناعة: أُفرج عنها · {file}",
+   "to": [
+    "customs",
+    "importer"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "Ministry of Communications: released · {file}",
+   "ar": "وزارة المواصلات: أُفرج عنها · {file}",
+   "to": [
+    "customs",
+    "importer"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "Ministry of Defence: released · {file}",
+   "ar": "وزارة الدفاع: أُفرج عنها · {file}",
+   "to": [
+    "customs",
+    "importer"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "Ministry of Health (MOH): released · {file}",
+   "ar": "وزارة الصحة: أُفرج عنها · {file}",
+   "to": [
+    "customs",
+    "importer"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "Ministry of Information: released · {file}",
+   "ar": "وزارة الإعلام: أُفرج عنها · {file}",
+   "to": [
+    "customs",
+    "importer"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "Ministry of Interior (MOI): released · {file}",
+   "ar": "وزارة الداخلية: أُفرج عنها · {file}",
+   "to": [
+    "customs",
+    "importer"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "National Council for Culture, Arts and Letters (NCCAL): released · {file}",
+   "ar": "المجلس الوطني للثقافة والفنون والآداب: أُفرج عنها · {file}",
+   "to": [
+    "customs",
+    "importer"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "New dates · {file}",
+   "ar": "مواعيد جديدة · {file}",
+   "to": [
+    "broker",
+    "forwarder",
+    "importer",
+    "supplier"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "New file for you: Animal guts",
+   "ar": "ملف جديد لكم: مصارين حيوانات كاملة او قطعا طازجة أو مبردة",
+   "to": [
+    "agency"
+   ],
+   "mail": []
+  },
+  {
+   "en": "New file for you: Bees",
+   "ar": "ملف جديد لكم: حيوانات حية أخر",
+   "to": [
+    "agency"
+   ],
+   "mail": []
+  },
+  {
+   "en": "New file for you: Caviar",
+   "ar": "ملف جديد لكم: خبياري ( كافيار)",
+   "to": [
+    "agency"
+   ],
+   "mail": []
+  },
+  {
+   "en": "New file for you: Dog or cat food, put up for retail sale",
+   "ar": "ملف جديد لكم: أغذية كلاب أو قطط، مهيأة للبيع بالتجزئة",
+   "to": [
+    "agency"
+   ],
+   "mail": []
+  },
+  {
+   "en": "New file for you: Frankincense seeds",
+   "ar": "ملف جديد لكم: بذور اللبان",
+   "to": [
+    "agency"
+   ],
+   "mail": []
+  },
+  {
+   "en": "New file for you: Fruit of the genus Capsicum or of the genus…",
+   "ar": "ملف جديد لكم: مجروشه أو مسحوقة",
+   "to": [
+    "agency"
+   ],
+   "mail": []
+  },
+  {
+   "en": "New file for you: Lip make-up preparations",
+   "ar": "ملف جديد لكم: محضرات تجميل الشفاه",
+   "to": [
+    "agency"
+   ],
+   "mail": []
+  },
+  {
+   "en": "New file for you: Locust",
+   "ar": "ملف جديد لكم: حيوانات حية أخر",
+   "to": [
+    "agency"
+   ],
+   "mail": []
+  },
+  {
+   "en": "New file for you: Luminaires and lighting fittings",
+   "ar": "ملف جديد لكم: وحدات إنارة ولوازم إنارة…",
+   "to": [
+    "agency"
+   ],
+   "mail": []
+  },
+  {
+   "en": "New file for you: Luminaires and lighting fittings and {n} more",
+   "ar": "ملف جديد لكم: وحدات إنارة ولوازم إنارة… وصنفان آخران",
+   "to": [
+    "agency"
+   ],
+   "mail": []
+  },
+  {
+   "en": "New file for you: Luminaires and lighting fittings and meat of bovine animals",
+   "ar": "ملف جديد لكم: وحدات إنارة ولوازم إنارة… ودون عظام",
+   "to": [
+    "agency"
+   ],
+   "mail": []
+  },
+  {
+   "en": "New file for you: Machines which perform two or more of the…",
+   "ar": "ملف جديد لكم: آلات تقوم بوظيفتين أو أكثر من مهام الطباعة أو…",
+   "to": [
+    "agency"
+   ],
+   "mail": []
+  },
+  {
+   "en": "New file for you: Meat of bovine animals",
+   "ar": "ملف جديد لكم: دون عظام",
+   "to": [
+    "agency"
+   ],
+   "mail": []
+  },
+  {
+   "en": "New file for you: Methanol",
+   "ar": "ملف جديد لكم: ميثانول (كحول الميثيل)",
+   "to": [
+    "agency"
+   ],
+   "mail": []
+  },
+  {
+   "en": "New file for you: Mixtures containing halogenated derivatives of…",
+   "ar": "ملف جديد لكم: محتوية على كربونات هيدرو برومو فلورو (HBFCs)",
+   "to": [
+    "agency"
+   ],
+   "mail": []
+  },
+  {
+   "en": "New file for you: Motor vehicles for the transport of ten or more…",
+   "ar": "ملف جديد لكم: مجهزة فقط بمحرك ذو مكابس يتم الاشتعال الداخلي…",
+   "to": [
+    "agency"
+   ],
+   "mail": []
+  },
+  {
+   "en": "New file for you: Native Crude mineral Sulphur",
+   "ar": "ملف جديد لكم: الكبريت المعدني الخام الطبيعي",
+   "to": [
+    "agency"
+   ],
+   "mail": []
+  },
+  {
+   "en": "New file for you: Noise reduction",
+   "ar": "ملف جديد لكم: خافض الضوضاء",
+   "to": [
+    "agency"
+   ],
+   "mail": []
+  },
+  {
+   "en": "New file for you: Non agglomerated peat for use as agricultural…",
+   "ar": "ملف جديد لكم: خنور غير مكتل للاستخدام كأتربة زراعية",
+   "to": [
+    "agency"
+   ],
+   "mail": []
+  },
+  {
+   "en": "New file for you: Orange",
+   "ar": "ملف جديد لكم: برتقال محضر أو محفوظ بطريقة أخرى",
+   "to": [
+    "agency"
+   ],
+   "mail": []
+  },
+  {
+   "en": "New file for you: Orangutans",
+   "ar": "ملف جديد لكم: انسان الغاب (اورنجتان)",
+   "to": [
+    "agency"
+   ],
+   "mail": []
+  },
+  {
+   "en": "New file for you: Other",
+   "ar": "ملف جديد لكم: مبيدات للحشرات أو للقوارض أو للفطريات أو…",
+   "to": [
+    "agency"
+   ],
+   "mail": []
+  },
+  {
+   "en": "New file for you: Prepared or preserved meat or meat offal of…",
+   "ar": "ملف جديد لكم: ديوك ودجاج رومي",
+   "to": [
+    "agency"
+   ],
+   "mail": []
+  },
+  {
+   "en": "New file for you: Radioactive elements and isotopes and compounds…",
+   "ar": "ملف جديد لكم: معدة لأغراض طبية تشخيصية",
+   "to": [
+    "agency"
+   ],
+   "mail": []
+  },
+  {
+   "en": "New file for you: Semi-milled or wholly milled rice",
+   "ar": "ملف جديد لكم: أرز مضروب كلياً أو جزئياً",
+   "to": [
+    "agency"
+   ],
+   "mail": []
+  },
+  {
+   "en": "New file for you: Sweet biscuits",
+   "ar": "ملف جديد لكم: بسكويت محلى",
+   "to": [
+    "agency"
+   ],
+   "mail": []
+  },
+  {
+   "en": "New file for you: Sweet biscuits and {n} more",
+   "ar": "ملف جديد لكم: بسكويت محلى وصنفان آخران",
+   "to": [
+    "agency"
+   ],
+   "mail": []
+  },
+  {
+   "en": "New file for you: Switching board and telephone exchange apparatus",
+   "ar": "ملف جديد لكم: أجهزة لوحات تحويل ومقاسم (سنترال)",
+   "to": [
+    "agency"
+   ],
+   "mail": []
+  },
+  {
+   "en": "New file for you: Table fans with a selfcontained electric motor…",
+   "ar": "ملف جديد لكم: مراوح طاولة ذات محرك كهربائي مندمج بها لا…",
+   "to": [
+    "agency"
+   ],
+   "mail": []
+  },
+  {
+   "en": "New file for you: Tomatoes, fresh or chilled",
+   "ar": "ملف جديد لكم: طماطم ، طازجة أو مبردة",
+   "to": [
+    "agency"
+   ],
+   "mail": []
+  },
+  {
+   "en": "New file for you: Tomatoes, fresh or chilled and {n} more",
+   "ar": "ملف جديد لكم: طماطم ، طازجة أو مبردة وصنفان آخران",
+   "to": [
+    "agency"
+   ],
+   "mail": []
+  },
+  {
+   "en": "New file for you: Tomatoes, fresh or chilled and meat of bovine animals",
+   "ar": "ملف جديد لكم: طماطم ، طازجة أو مبردة ودون عظام",
+   "to": [
+    "agency"
+   ],
+   "mail": []
+  },
+  {
+   "en": "New file for you: Tomatoes, whole or in pieces",
+   "ar": "ملف جديد لكم: بندورة، كاملة أو مقطعة",
+   "to": [
+    "agency"
+   ],
+   "mail": []
+  },
+  {
+   "en": "New file for you: Trout",
+   "ar": "ملف جديد لكم: أسماك السلمون المرقط (تروتا)",
+   "to": [
+    "agency"
+   ],
+   "mail": []
+  },
+  {
+   "en": "New file for you: Unmanufactured tobacco in natural condition",
+   "ar": "ملف جديد لكم: تبغ خام بأضلاعه في حالته الطبيعية",
+   "to": [
+    "agency"
+   ],
+   "mail": []
+  },
+  {
+   "en": "New file from {name}",
+   "ar": "ملف جديد من {name}",
+   "to": [
+    "broker"
+   ],
+   "mail": []
+  },
+  {
+   "en": "New file from {name} · {file}",
+   "ar": "ملف جديد من {name} · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "new_file"
+   ]
+  },
+  {
+   "en": "New file sent in",
+   "ar": "ملف جديد مرسل",
+   "to": [
+    "customs"
+   ],
+   "mail": []
+  },
+  {
+   "en": "No instruction on the unpaid documents · {file}",
+   "ar": "لا تعليمات على المستندات غير المسددة · {file}",
+   "to": [
+    "importer's bank"
+   ],
+   "mail": [
+    "bank_act"
+   ]
+  },
+  {
+   "en": "Packing list needs correction · {file}",
+   "ar": "قائمة التعبئة بحاجة إلى تصحيح · {file}",
+   "to": [
+    "importer",
+    "supplier"
+   ],
+   "mail": [
+    "correction",
+    "update"
+   ]
+  },
+  {
+   "en": "Packing list sent back to {name} · {file}",
+   "ar": "إعادة قائمة التعبئة إلى {name} للتصحيح · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": []
+  },
+  {
+   "en": "Packing list submitted · {file}",
+   "ar": "قُدّم قائمة التعبئة · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "received"
+   ]
+  },
+  {
+   "en": "Physical examination · {file}",
+   "ar": "المعاينة · {file}",
+   "to": [
+    "customs",
+    "importer"
+   ],
+   "mail": [
+    "decision"
+   ]
+  },
+  {
+   "en": "Phytosanitary certificate needs correction · {file}",
+   "ar": "شهادة الصحة النباتية بحاجة إلى تصحيح · {file}",
+   "to": [
+    "importer",
+    "supplier"
+   ],
+   "mail": [
+    "correction",
+    "update"
+   ]
+  },
+  {
+   "en": "Phytosanitary certificate sent back to {name} · {file}",
+   "ar": "إعادة شهادة الصحة النباتية إلى {name} للتصحيح · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": []
+  },
+  {
+   "en": "Phytosanitary certificate submitted · {file}",
+   "ar": "قُدّم شهادة الصحة النباتية · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "received"
+   ]
+  },
+  {
+   "en": "Printed matter deposited · {file}",
+   "ar": "أُودعت المطبوعات · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "Proforma invoice needs correction · {file}",
+   "ar": "الفاتورة المبدئية بحاجة إلى تصحيح · {file}",
+   "to": [
+    "supplier"
+   ],
+   "mail": [
+    "correction"
+   ]
+  },
+  {
+   "en": "Proforma invoice submitted · {file}",
+   "ar": "قُدّم الفاتورة المبدئية · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "received"
+   ]
+  },
+  {
+   "en": "Public Authority for Agriculture Affairs and Fish Resources (PAAF): released · {file}",
+   "ar": "الهيئة العامة لشئون الزراعة والثروة السمكية: أُفرج عنها · {file}",
+   "to": [
+    "customs",
+    "importer"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "Re-export declared · {file}",
+   "ar": "بيان إعادة التصدير · {file}",
+   "to": [
+    "customs",
+    "importer"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "Ready to declare · {file}",
+   "ar": "جاهز للبيان · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "ready"
+   ]
+  },
+  {
+   "en": "Release recorded · {file}",
+   "ar": "سُجّل الإفراج · {file}",
+   "to": [
+    "customs"
+   ],
+   "mail": []
+  },
+  {
+   "en": "Release request needs correction · {file}",
+   "ar": "طلب الإفراج بحاجة إلى تصحيح · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "correction"
+   ]
+  },
+  {
+   "en": "Released by customs · {file}",
+   "ar": "أفرجت {name} عن البضاعة · {file}",
+   "to": [
+    "broker",
+    "importer"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "Reviewed by customs · {file}",
+   "ar": "راجعته {name} · {file}",
+   "to": [
+    "broker",
+    "importer"
+   ],
+   "mail": []
+  },
+  {
+   "en": "Road consignment note (CMR) needs correction · {file}",
+   "ar": "سند النقل البري (CMR) بحاجة إلى تصحيح · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "Road consignment note (CMR) submitted · {file}",
+   "ar": "قُدّم سند النقل البري (CMR) · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "received"
+   ]
+  },
+  {
+   "en": "Road consignment note needs correction · {file}",
+   "ar": "سند النقل البري بحاجة إلى تصحيح · {file}",
+   "to": [
+    "forwarder",
+    "supplier"
+   ],
+   "mail": [
+    "correction"
+   ]
+  },
+  {
+   "en": "Road consignment note sent back to {name} · {file}",
+   "ar": "إعادة سند النقل البري إلى {name} للتصحيح · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": []
+  },
+  {
+   "en": "Road consignment note: an amended copy is asked · {file}",
+   "ar": "سند النقل البري: مطلوب نسخة معدّلة · {file}",
+   "to": [
+    "forwarder"
+   ],
+   "mail": [
+    "correction"
+   ]
+  },
+  {
+   "en": "Safety data sheet (SDS) submitted · {file}",
+   "ar": "قُدّم صحيفة بيانات السلامة · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": []
+  },
+  {
+   "en": "Sea waybill needs correction · {file}",
+   "ar": "بوليصة بحرية غير قابلة للتداول بحاجة إلى تصحيح · {file}",
+   "to": [
+    "forwarder",
+    "importer",
+    "line"
+   ],
+   "mail": [
+    "correction",
+    "update"
+   ]
+  },
+  {
+   "en": "Sea waybill sent back to {name} · {file}",
+   "ar": "إعادة بوليصة بحرية غير قابلة للتداول إلى {name} للتصحيح · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": []
+  },
+  {
+   "en": "Sea waybill submitted · {file}",
+   "ar": "قُدّم بوليصة بحرية غير قابلة للتداول · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "received"
+   ]
+  },
+  {
+   "en": "Sea waybill: {name} sends it · {file}",
+   "ar": "البوليصة البحرية غير القابلة للتداول: يرسلها {name} · {file}",
+   "to": [
+    "broker",
+    "importer"
+   ],
+   "mail": []
+  },
+  {
+   "en": "Sea waybill: an amended copy is asked · {file}",
+   "ar": "بوليصة بحرية غير قابلة للتداول: مطلوب نسخة معدّلة · {file}",
+   "to": [
+    "forwarder",
+    "line"
+   ],
+   "mail": [
+    "correction"
+   ]
+  },
+  {
+   "en": "Sent in again · {file}",
+   "ar": "أُرسل مجدداً · {file}",
+   "to": [
+    "agency",
+    "customs"
+   ],
+   "mail": []
+  },
+  {
+   "en": "Shipment {file} went to another broker",
+   "ar": "انتقلت الشحنة {file} إلى مخلّص آخر",
+   "to": [
+    "broker"
+   ],
+   "mail": []
+  },
+  {
+   "en": "Supplier: {name} · {file}",
+   "ar": "المورد: {name} · {file}",
+   "to": [
+    "broker",
+    "forwarder"
+   ],
+   "mail": []
+  },
+  {
+   "en": "Technical inspection report (KUCAS) submitted · {file}",
+   "ar": "قُدّم تقرير الفحص الفني (KUCAS) · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "received"
+   ]
+  },
+  {
+   "en": "Temperature records needs correction · {file}",
+   "ar": "سجلات الحرارة بحاجة إلى تصحيح · {file}",
+   "to": [
+    "agent",
+    "forwarder"
+   ],
+   "mail": [
+    "correction"
+   ]
+  },
+  {
+   "en": "Temperature records sent back to {name} · {file}",
+   "ar": "إعادة سجلات الحرارة إلى {name} للتصحيح · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": []
+  },
+  {
+   "en": "Temperature records submitted · {file}",
+   "ar": "قُدّم سجلات درجات الحرارة · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "received"
+   ]
+  },
+  {
+   "en": "The accepted draft fell due on {date} · {file}",
+   "ar": "استحقت الكمبيالة المقبولة في {date} · {file}",
+   "to": [
+    "importer's bank"
+   ],
+   "mail": [
+    "bank_act"
+   ]
+  },
+  {
+   "en": "The delivery order changed after the declaration was prepared · {file}",
+   "ar": "تغيّرت إذن التسليم بعد إعداد البيان · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "The document rules changed · {file}",
+   "ar": "تغيّرت قواعد المستندات · {file}",
+   "to": [
+    "broker",
+    "importer"
+   ],
+   "mail": []
+  },
+  {
+   "en": "The draft for USD {n}{ref} falls due on {date} · {file}",
+   "ar": "تستحق الكمبيالة بمبلغ USD {n}{ref} في {date} · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "reminder"
+   ]
+  },
+  {
+   "en": "The draft for USD {ref} falls due on {date} · {file}",
+   "ar": "تستحق الكمبيالة بمبلغ USD {ref} في {date} · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "reminder"
+   ]
+  },
+  {
+   "en": "The goods now arrive after your planned inspection",
+   "ar": "تصل البضاعة بعد موعد المعاينة المخطط",
+   "to": [
+    "agency"
+   ],
+   "mail": []
+  },
+  {
+   "en": "The goods now arrive after your planned sampling",
+   "ar": "تصل البضاعة بعد موعد أخذ العينات المخطط",
+   "to": [
+    "agency"
+   ],
+   "mail": []
+  },
+  {
+   "en": "Veterinary certificate submitted · {file}",
+   "ar": "قُدّم الشهادة البيطرية · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": []
+  },
+  {
+   "en": "Weight certificate added · {file}",
+   "ar": "أُضيف شهادة الوزن · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "received"
+   ]
+  },
+  {
+   "en": "You hold the eBL · {file}",
+   "ar": "لديكم البوليصة الإلكترونية · {file}",
+   "to": [
+    "importer",
+    "importer's bank",
+    "supplier's bank"
+   ],
+   "mail": [
+    "bank",
+    "ebl"
+   ]
+  },
+  {
+   "en": "Your company is verified on {name} · {file}",
+   "ar": "وُثّقت شركتكم في {name} · {file}",
+   "to": [
+    "supplier"
+   ],
+   "mail": [
+    "verification"
+   ]
+  },
+  {
+   "en": "Your documents are presented to {name} · {file}",
+   "ar": "قُدّمت مستنداتكم إلى {name} · {file}",
+   "to": [
+    "supplier"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "Your question was answered",
+   "ar": "أُجيب عن سؤالكم",
+   "to": [
+    "agency",
+    "customs"
+   ],
+   "mail": []
+  }
+ ]
+}

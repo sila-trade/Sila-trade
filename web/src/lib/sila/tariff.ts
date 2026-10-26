@@ -436,7 +436,8 @@ function nameOf(kw: KwLine[]): Bi {
     return t;
   };
   // in Arabic a line that is only a qualifier ("غيرها", "بنسج تويل", "يزن…") takes its heading's name
-  const arVague = (x: string) => x.length < 5 || /^(غيرها|غير ذلك|غير |أخرى|الأخرى|من |بنسج|ذات |تزيد|لا تزيد|يزن|يزيد|يحتوي|تحتوي|مقاسها|مقطعها|بشكل|بعرض|بطول|بوزن|بسعة|مصبوغ|مبيض|مطبوع|معامل|تعمل|بالضغط)/.test(x);
+  // (a short word is still a name, "نحل" bees, "جراد" locusts: only a qualifier is vague, "دون عظام" boneless among them)
+  const arVague = (x: string) => x.length < 3 || /^(غيرها|غيره|غير ذلك|غير |أخرى|أخر$|الأخرى|من |دون |بنسج|ذات |تزيد|لا تزيد|يزن|يزيد|يحتوي|تحتوي|مقاسها|مقطعها|بشكل|بعرض|بطول|بوزن|بسعة|مصبوغ|مبيض|مطبوع|معامل|تعمل|بالضغط)/.test(x);
   // a line the tariff writes in title case ("Blood Pressure Monitors") reads as a name in a sentence: "Blood pressure
   // monitors"; acronyms and single words stay as written
   const sentence = (x: string) => {
@@ -446,7 +447,7 @@ function nameOf(kw: KwLine[]): Bi {
   };
   // a state and nothing else, as the English's onlyState: "مجففة"، "طازجة أو مبردة"، "غير مجروش ولا مسحوق"
   const arState = (x: string) => x.replace(/[،,.]/g, " ").split(/\s+/).filter(Boolean)
-    .every((w) => /^(و?لا|أو|و|غير|وغير)$/.test(w) || /^و?(طازج|مبرد|مجمد|مجفف|مجروش|مسحوق|مطحون|مقشور|مملح|مدخن|مطبوخ|كامل)(ة|ات)?$/.test(w));
+    .every((w) => /^(و?لا|أو|و|غير|وغير)$/.test(w) || /^و?(طازج|مبرد|مجمد|مجفف|مجروش|مسحوق|مطحون|مقشور|مملح|مدخن|مطبوخ|كامل|جامد|سائل)(ة|ات)?$/.test(w));
   // an Arabic list's items, split where firstItem splits ("زنجبيل وزعفران وكركم" → زنجبيل، زعفران، كركم; a lone "و" too)
   const arItems = (t: string) => {
     const words = t.split(" "), out: string[][] = [[words[0]]];
@@ -516,7 +517,9 @@ function nameOf(kw: KwLine[]): Bi {
     // fresh" is "Dried dates"; a state it may or may not be in goes too ("Ginger weither crushed or ground", the GCC
     // copy's spelling), and so does the "of" of "Other of swivel seats with variable height adjustment", where a name
     // of its own follows
-    const en = said.replace(/\s+(other than|whether|weither)\b.*$/i, "").replace(/^others?\s+(?:of\s+(?=(?:\S+\s+){2}\S))?([a-z])/i, (_, c: string) => c.toUpperCase());
+    const own = said.replace(/\s+(other than|whether|weither)\b.*$/i, "").replace(/^others?\s+(?:of\s+(?=(?:\S+\s+){2}\S))?([a-z])/i, (_, c: string) => c.toUpperCase());
+    // a line that is only "Other" names nothing: its heading names the goods
+    const en = /^(others?|solid|liquid|in aqueous solution.*)\.?$/i.test(own) ? sentence(short(l.heading.en)) : own;
     // the Arabic from the heading where the line's own words only qualify ("غيرها") or give a state ("مجففة، غير
     // مجروشة ولا مسحوقة" for dried chillies); its item by the tariff's words ("Other toys"), else by the goods' ("Dried dates")
     const vagueAr = arVague(a) || arState(a);
