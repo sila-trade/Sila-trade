@@ -167,6 +167,7 @@ async function start() {
     const s = await until(brk, (st) => (st.asked ?? []).some((x) => x.id === fileId) || st.shipments.some((x) => x.id === fileId && x.broker), 8000);
     if (!(s?.asked ?? []).some((x) => x.id === fileId && x.askedAt)) return false;
     await brk.goto(`${B}/broker/requests/`); await brk.waitForTimeout(1500);
+    await onPagesImpl(brk, fileId);
     await brk.locator("li").filter({ hasText: fileId }).getByRole("button", { name: /^Accept$/ }).click(); await brk.waitForTimeout(1200);
     return !!(await until(brk, (st) => st.shipments.some((x) => x.id === fileId && x.broker)))?.shipments.some((x) => x.id === fileId && x.broker);
   };
@@ -314,6 +315,7 @@ async function start() {
    */
   const verifyApp = async (adm, name, note, activity) => {
     await adm.goto("about:blank"); await adm.goto(`${B}/admin/verifications/`); await adm.waitForTimeout(1500);
+    await onPagesImpl(adm, name);
     const card = adm.getByText(name, { exact: true }).first().locator("xpath=ancestor::*[.//button[normalize-space()='Verify']][1]");
     const v = card.getByRole("button", { name: "Verify", exact: true });
     if (!(await v.count())) return ok(false, `Sila has no ${name} to verify: ${(await main(adm)).split("\n").slice(0, 30).join(" / ")}`);
@@ -409,7 +411,24 @@ async function start() {
     console.log(out.join("\n"));
     await browser.close();
   };
-  return { B, OUT, out, ok, errs, browser, pages, page, file, main, keycloak, signHere, state, until, takeShipment, mailTo, local, signIn, accept, register, registerOnLink, acceptSurrender, papers, openOnLink, send, proformaOnLink, freightOnLink, giveChecklist, verifyApp, release, setDates: setDatesImpl, shareWithBank, creditOnLink, day, finish, pickGoods: pickGoodsImpl, pickPlace: pickPlaceImpl, pickPort: pickPortImpl, blPort: blPortImpl };
+  return { B, OUT, out, ok, errs, browser, pages, page, file, main, onPages: onPagesImpl, keycloak, signHere, state, until, takeShipment, mailTo, local, signIn, accept, register, registerOnLink, acceptSurrender, papers, openOnLink, send, proformaOnLink, freightOnLink, giveChecklist, verifyApp, release, setDates: setDatesImpl, shareWithBank, creditOnLink, day, finish, pickGoods: pickGoodsImpl, pickPlace: pickPlaceImpl, pickPort: pickPortImpl, blPort: blPortImpl };
+}
+
+/**
+ * A list in pages (components/sila/pages.tsx) turned to the page that shows the row holding `text`, as a person pages
+ * through it from the first; that row (none when no page has it).
+ */
+async function onPagesImpl(p, text) {
+  const row = () => p.locator("[data-row]").filter({ hasText: text });
+  if (await row().count()) return row();
+  const turn = async (name) => {
+    const b = p.locator(`nav button[aria-label="${name}"]:not([disabled])`).first();
+    if (!(await b.count())) return false;
+    await b.click(); await p.waitForTimeout(300); return true;
+  };
+  for (let i = 0; i < 50 && await turn("Previous page"); i++);
+  for (let i = 0; i < 50 && !(await row().count()) && await turn("Next page"); i++);
+  return row();
 }
 
 /**
@@ -464,4 +483,4 @@ async function layoutProblemsImpl(p) {
   });
 }
 
-module.exports = { start, layoutProblems: layoutProblemsImpl, B, OUT, addBroker: addBrokerImpl, keycloak: keycloakImpl, signHere: signHereImpl, signIn: signInImpl, enrol: enrolImpl, totpOf, pickGoods: pickGoodsImpl, pickPlace: pickPlaceImpl, pickPort: pickPortImpl, blPort: blPortImpl, setDates: setDatesImpl, dotted };
+module.exports = { start, layoutProblems: layoutProblemsImpl, B, OUT, onPages: onPagesImpl, addBroker: addBrokerImpl, keycloak: keycloakImpl, signHere: signHereImpl, signIn: signInImpl, enrol: enrolImpl, totpOf, pickGoods: pickGoodsImpl, pickPlace: pickPlaceImpl, pickPort: pickPortImpl, blPort: blPortImpl, setDates: setDatesImpl, dotted };

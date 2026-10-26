@@ -7,7 +7,7 @@
 // BASE=http://localhost:8080 node tests/e2e-live/empty.cjs
 const fs = require("fs"); const path = require("path"); const { chromium } = require("playwright");
 // signing in and signing are Keycloak's pages (docs/adr/0015)
-const { addBroker, keycloak, signHere: kcSign, signIn, pickGoods, pickPort, setDates } = require("./lib.cjs");
+const { addBroker, keycloak, signHere: kcSign, signIn, pickGoods, pickPort, setDates, onPages } = require("./lib.cjs");
 const B = process.env.BASE || "http://localhost:8080", OUT = path.resolve(__dirname, "out");
 const STAFF = "harbour-staff-2026-k", IMP = "bayan-imports-2026-r", BRK = "waha-clearing-2026-t", HEAD = "harbour-watch-2026-q";
 const PDF = (tag) => Buffer.from(`%PDF-1.7\n% ${tag}\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n`);
@@ -35,6 +35,7 @@ const out = [];
 
   // ---- and brings in the head of a customs post, who accepts and works in customs
   await adm.goto(`${B}/admin/organisations/`); await adm.waitForTimeout(1000);
+  await adm.getByPlaceholder("Search by name, e-mail or identifier").fill("Customs"); await adm.waitForTimeout(300);
   await adm.locator("tr").filter({ hasText: "Customs" }).filter({ has: adm.getByRole("button", { name: "Add a person" }) }).first().getByRole("button", { name: "Add a person" }).click(); await adm.waitForTimeout(300);
   await adm.fill("#m-name", "Saad Al-Azmi"); await adm.fill("#m-email", "saad.azmi@customs.example"); await adm.fill("#m-title", "Head of post");
   const post = "shuwaikh";
@@ -93,10 +94,11 @@ const out = [];
 
   // ---- Sila's reviewer verifies both, signed
   await adm.goto(`${B}/admin/verifications/`); await adm.waitForTimeout(1500);
-  ok(/Bayan Foods/.test(await main(adm)) && /Al-Waha/.test(await main(adm)), "both wait in Sila's verification queue");
+  ok(await (await onPages(adm, "Bayan Foods")).count() > 0 && await (await onPages(adm, "Al-Waha")).count() > 0, "both wait in Sila's verification queue");
   await adm.screenshot({ path: `${OUT}/empty-2-verifications.png`, fullPage: true });
 
   for (const name of ["Bayan Foods Trading", "Al-Waha Customs Clearance"]) {
+    await onPages(adm, name);
     { const card = adm.locator("div").filter({ has: adm.getByText(name, { exact: true }) }).filter({ has: adm.getByRole("button", { name: "Verify" }) }).last(); for (let i = 0; i < 12 && await card.getByRole("button", { name: "Checked with the issuer" }).count(); i++) { await card.getByRole("button", { name: "Checked with the issuer" }).first().click(); await adm.waitForTimeout(1200); } await card.getByRole("button", { name: "Verify" }).click(); } await adm.waitForTimeout(300);
     await adm.getByRole("dialog").getByRole("button").last().click(); await adm.waitForTimeout(1200);
   }
@@ -145,6 +147,7 @@ const out = [];
   { const asked = await until(brk, (st) => (st.asked ?? []).some((x) => x.id === fileId));
     ok((asked?.asked ?? []).some((x) => x.id === fileId && x.askedAt), "the broker is asked to take the shipment on");
     await brk.goto(`${B}/broker/requests/`); await brk.waitForTimeout(1500);
+    await onPages(brk, fileId);
     await brk.locator("li").filter({ hasText: fileId }).getByRole("button", { name: /^Accept$/ }).click(); await brk.waitForTimeout(1200);
     ok(!!(await until(brk, (st) => st.shipments.some((x) => x.id === fileId && x.broker)))?.shipments.some((x) => x.id === fileId && x.broker), "the broker accepts it: the file is theirs"); }
   // it ships and arrives today, so the whole file can be walked through in one run

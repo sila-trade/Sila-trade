@@ -3,7 +3,7 @@
 // confirmation, and the account page. BASE=http://localhost:8080 node tests/e2e-live/live.cjs
 const fs = require("fs"); const path = require("path"); const { execFileSync } = require("child_process"); const { chromium } = require("playwright");
 // signing in and signing are Keycloak's pages (docs/adr/0015)
-const { keycloak, signHere, signIn, enrol } = require("./lib.cjs");
+const { keycloak, signHere, signIn, enrol, onPages } = require("./lib.cjs");
 // with a chain (ANCHOR_TEST_RPC: the node the server anchors to), the verify steps also prove the anchor
 const RPC = process.env.ANCHOR_TEST_RPC;
 const B = process.env.BASE || "http://localhost:8080", PW = "sila-dev-password-2026", OUT = path.resolve(__dirname, "out");
@@ -176,6 +176,7 @@ const PDF = Buffer.from("%PDF-1.7\n1 0 obj << /Type /Catalog >> endobj\ntrailer 
   const adm = await page();
   await signIn(adm, "mariam@sila.kw", PW, /\/(admin|workspaces)\//);
   await adm.goto(`${B}/admin/verifications/`); await adm.waitForTimeout(1500);
+  await onPages(adm, "Bayan Foods");
   // a paper that passes Sila's checks is among the passed ones, opened on demand
   const passed = adm.locator("div").filter({ hasText: "Bayan Foods" }).filter({ hasText: /Sila's checks/ }).last().getByRole("button", { name: /\d+ passed/ });
   if (await passed.count()) { await passed.first().click(); await adm.waitForTimeout(300); }
@@ -194,6 +195,7 @@ const PDF = Buffer.from("%PDF-1.7\n1 0 obj << /Type /Catalog >> endobj\ntrailer 
 
   // ---- Sila adds the head of a customs post, who accepts the invitation and works in customs
   await adm.goto(`${B}/admin/organisations/`); await adm.waitForTimeout(1000);
+  await adm.getByPlaceholder("Search by name, e-mail or identifier").fill("Customs"); await adm.waitForTimeout(300);
   await adm.locator("tr").filter({ hasText: "Customs" }).filter({ has: adm.getByRole("button", { name: "Add a person" }) }).first().getByRole("button", { name: "Add a person" }).click(); await adm.waitForTimeout(300);
   await adm.fill("#m-name", "Saad Al-Azmi"); await adm.fill("#m-email", "saad.azmi@customs.example"); await adm.fill("#m-title", "Head of post");
   await adm.selectOption("#m-post", { index: 1 });

@@ -114,6 +114,7 @@ const checksum = (v) => sha(canonical(v));
   await imp.locator("main").getByText("Laptop").first().waitFor({ timeout: 20000 }).catch(() => {});
   ok(/Laptop/.test(await imp.locator("main").innerText()), "she adds a passkey to her account, on Keycloak's page");
   await imp.goto(`${B}/trade/documents/`); await imp.waitForTimeout(1500);
+  await kc.onPages(imp, "ZTST26BL000417");
   const loose = imp.locator("li").filter({ hasText: "ZTST26BL000417" });
   ok(await loose.count() === 1 && /From ZTST/.test(await loose.innerText()), "the received eBL waits to be attached");
   await loose.locator("select").selectOption("SF-26-0412");

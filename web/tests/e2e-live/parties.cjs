@@ -16,6 +16,7 @@ async function parties(t) {
   await signIn(adm, "admin", PW.staff, /\/admin\/$/);
   const addPerson = async (orgRow, name, email, title, post) => {
     await adm.goto(`${B}/admin/organisations/`); await adm.waitForTimeout(1000);
+    await adm.getByPlaceholder("Search by name, e-mail or identifier").fill(orgRow); await adm.waitForTimeout(300);
     await adm.locator("tr").filter({ hasText: orgRow }).filter({ has: adm.getByRole("button", { name: "Add a person" }) }).first().getByRole("button", { name: "Add a person" }).click(); await adm.waitForTimeout(300);
     await adm.fill("#m-name", name); await adm.fill("#m-email", email); await adm.fill("#m-title", title);
     if (post !== undefined) await adm.selectOption("#m-post", post);
@@ -75,6 +76,7 @@ async function parties(t) {
   // Sila verifies both, signed; the importer appoints the brokerage
   await adm.goto(`${B}/admin/verifications/`); await adm.waitForTimeout(1500);
   for (const name of ["Bayan Foods Trading", "Al-Waha Customs Clearance"]) {
+    await require("./lib.cjs").onPages(adm, name);
     { const card = adm.locator("div").filter({ has: adm.getByText(name, { exact: true }) }).filter({ has: adm.getByRole("button", { name: "Verify" }) }).last(); for (let i = 0; i < 12 && await card.getByRole("button", { name: "Checked with the issuer" }).count(); i++) { await card.getByRole("button", { name: "Checked with the issuer" }).first().click(); await adm.waitForTimeout(1200); } await card.getByRole("button", { name: "Verify" }).click(); } await adm.waitForTimeout(300);
     await adm.getByRole("dialog").getByRole("button").last().click(); await adm.waitForTimeout(1200);
   }

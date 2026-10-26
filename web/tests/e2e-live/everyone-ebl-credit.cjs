@@ -70,6 +70,7 @@ let t;
     ok(/sila\.team\.kw@gmail\.com/.test(await main(p)) && !(await p.getByRole("button", { name: /^(Register|Create my account)$/ }).count()),
       `${who}'s link says to get in touch with Sila's team for its account, and has nothing to register with`);
     await adm.goto(`${B}/admin/organisations/`); await adm.waitForTimeout(1000);
+    await adm.getByPlaceholder("Search by name, e-mail or identifier").fill(row); await adm.waitForTimeout(300);
     await adm.locator("tr").filter({ hasText: row }).filter({ has: adm.getByRole("button", { name: "Add a person" }) }).first().getByRole("button", { name: "Add a person" }).click(); await adm.waitForTimeout(300);
     await adm.fill("#m-name", name); await adm.fill("#m-email", email); await adm.fill("#m-title", "Trade finance");
     await adm.getByRole("button", { name: "Add and invite" }).click(); await adm.waitForTimeout(1500);
