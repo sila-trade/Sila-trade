@@ -148,7 +148,7 @@ export function endingOf(st: Pick<State, "docs" | "orgs" | "people">, s: Shipmen
     const step: EndStep = {
       id: `hold:${x.id}`, body: x.id, org: x.org?.id, who: "broker", state: lifted ? "done" : "held",
       name: circulate ? b("Permission to circulate", "تصريح التداول") : b(`${x.name.en}'s results`, `نتائج ${x.name.ar}`),
-      done: no ? b(`${x.name.en}: refused`, `${x.name.ar}: مرفوضة`) : circulate ? b("Permitted to circulate", "صُرّح بتداولها") : b(`${x.name.en}: released`, `${x.name.ar}: أُفرج عنها`),
+      done: no ? b(`${x.name.en}: Refused`, `${x.name.ar}: مرفوضة`) : circulate ? b("Permitted to circulate", "صُرّح بتداولها") : b(`${x.name.en}: Released`, `${x.name.ar}: أُفرج عنها`),
       rec: lifted ? { ref: lifted.ref, on: lifted.on, by: lifted.by, org: lifted.org } : undefined,
       says: [{ kind: "released", name: circulate ? b("Permitted to circulate", "صُرّح بتداولها") : b("Released", "أُفرج عنها") }, REFUSED],
       hint: circulate ? b("The goods stay in the licensed warehouse, not sold or circulated, until the Ministry permits it", "تبقى البضاعة في المستودع المرخص دون بيع أو تداول حتى تصرّح الوزارة")

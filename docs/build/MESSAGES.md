@@ -1,55 +1,18 @@
 # Message catalogue
 
 Every notice and e-mail Sila sends about a file, by who is told. Generated from `server/test/spec/messages.json`
-(`scripts/messages/merge.mjs`), which every walk is checked against. `{file}`, `{name}`, `{ref}`, `{date}` and `{n}` stand
+(`scripts/messages/merge.mjs`), which every walk is checked against. `{file}`, `{goods}`, `{name}`, `{ref}`, `{date}` and `{n}` stand
 for the file's particulars.
 
-## To the agency (42)
+## To the agency (5)
 
 | English | Arabic | E-mail |
 |---|---|---|
 | Cancelled · {file} | أُلغي · {file} | update |
 | File withdrawn · {file} | سُحب الملف · {file} | notice only |
 | Filed in the customs system · {file} | قُدّم في النظام الجمركي · {file} | update |
-| New file for you: Animal guts | ملف جديد لكم: مصارين حيوانات كاملة او قطعا طازجة أو مبردة | notice only |
-| New file for you: Bees | ملف جديد لكم: حيوانات حية أخر | notice only |
-| New file for you: Caviar | ملف جديد لكم: خبياري ( كافيار) | notice only |
-| New file for you: Dog or cat food, put up for retail sale | ملف جديد لكم: أغذية كلاب أو قطط، مهيأة للبيع بالتجزئة | notice only |
-| New file for you: Frankincense seeds | ملف جديد لكم: بذور اللبان | notice only |
-| New file for you: Fruit of the genus Capsicum or of the genus… | ملف جديد لكم: مجروشه أو مسحوقة | notice only |
-| New file for you: Lip make-up preparations | ملف جديد لكم: محضرات تجميل الشفاه | notice only |
-| New file for you: Locust | ملف جديد لكم: حيوانات حية أخر | notice only |
-| New file for you: Luminaires and lighting fittings | ملف جديد لكم: وحدات إنارة ولوازم إنارة… | notice only |
-| New file for you: Luminaires and lighting fittings and {n} more | ملف جديد لكم: وحدات إنارة ولوازم إنارة… وصنفان آخران | notice only |
-| New file for you: Luminaires and lighting fittings and meat of bovine animals | ملف جديد لكم: وحدات إنارة ولوازم إنارة… ودون عظام | notice only |
-| New file for you: Machines which perform two or more of the… | ملف جديد لكم: آلات تقوم بوظيفتين أو أكثر من مهام الطباعة أو… | notice only |
-| New file for you: Meat of bovine animals | ملف جديد لكم: دون عظام | notice only |
-| New file for you: Methanol | ملف جديد لكم: ميثانول (كحول الميثيل) | notice only |
-| New file for you: Mixtures containing halogenated derivatives of… | ملف جديد لكم: محتوية على كربونات هيدرو برومو فلورو (HBFCs) | notice only |
-| New file for you: Motor vehicles for the transport of ten or more… | ملف جديد لكم: مجهزة فقط بمحرك ذو مكابس يتم الاشتعال الداخلي… | notice only |
-| New file for you: Native Crude mineral Sulphur | ملف جديد لكم: الكبريت المعدني الخام الطبيعي | notice only |
-| New file for you: Noise reduction | ملف جديد لكم: خافض الضوضاء | notice only |
-| New file for you: Non agglomerated peat for use as agricultural… | ملف جديد لكم: خنور غير مكتل للاستخدام كأتربة زراعية | notice only |
-| New file for you: Orange | ملف جديد لكم: برتقال محضر أو محفوظ بطريقة أخرى | notice only |
-| New file for you: Orangutans | ملف جديد لكم: انسان الغاب (اورنجتان) | notice only |
-| New file for you: Other | ملف جديد لكم: مبيدات للحشرات أو للقوارض أو للفطريات أو… | notice only |
-| New file for you: Prepared or preserved meat or meat offal of… | ملف جديد لكم: ديوك ودجاج رومي | notice only |
-| New file for you: Radioactive elements and isotopes and compounds… | ملف جديد لكم: معدة لأغراض طبية تشخيصية | notice only |
-| New file for you: Semi-milled or wholly milled rice | ملف جديد لكم: أرز مضروب كلياً أو جزئياً | notice only |
-| New file for you: Sweet biscuits | ملف جديد لكم: بسكويت محلى | notice only |
-| New file for you: Sweet biscuits and {n} more | ملف جديد لكم: بسكويت محلى وصنفان آخران | notice only |
-| New file for you: Switching board and telephone exchange apparatus | ملف جديد لكم: أجهزة لوحات تحويل ومقاسم (سنترال) | notice only |
-| New file for you: Table fans with a selfcontained electric motor… | ملف جديد لكم: مراوح طاولة ذات محرك كهربائي مندمج بها لا… | notice only |
-| New file for you: Tomatoes, fresh or chilled | ملف جديد لكم: طماطم ، طازجة أو مبردة | notice only |
-| New file for you: Tomatoes, fresh or chilled and {n} more | ملف جديد لكم: طماطم ، طازجة أو مبردة وصنفان آخران | notice only |
-| New file for you: Tomatoes, fresh or chilled and meat of bovine animals | ملف جديد لكم: طماطم ، طازجة أو مبردة ودون عظام | notice only |
-| New file for you: Tomatoes, whole or in pieces | ملف جديد لكم: بندورة، كاملة أو مقطعة | notice only |
-| New file for you: Trout | ملف جديد لكم: أسماك السلمون المرقط (تروتا) | notice only |
-| New file for you: Unmanufactured tobacco in natural condition | ملف جديد لكم: تبغ خام بأضلاعه في حالته الطبيعية | notice only |
+| New file for you: {goods} | ملف جديد لكم: {goods} | notice only |
 | Sent in again · {file} | أُرسل مجدداً · {file} | notice only |
-| The goods now arrive after your planned inspection | تصل البضاعة بعد موعد المعاينة المخطط | notice only |
-| The goods now arrive after your planned sampling | تصل البضاعة بعد موعد أخذ العينات المخطط | notice only |
-| Your question was answered | أُجيب عن سؤالكم | notice only |
 
 ## To the agent (25)
 
@@ -81,28 +44,22 @@ for the file's particulars.
 | eBL transferred · {file} | نُقلت البوليصة الإلكترونية · {file} | notice only |
 | Temperature records needs correction · {file} | سجلات الحرارة بحاجة إلى تصحيح · {file} | correction |
 
-## To the broker (94)
+## To the broker (83)
 
 | English | Arabic | E-mail |
 |---|---|---|
-| {name} {name}-{ref} · {file} | {name} {name}-{ref} · {file} | update |
-| {name} {ref} · {file} | {name} {ref} · {file} | update |
 | {name} asks · {file} | {name} تسأل · {file} | notice only |
 | {name} asks for {n} documents | {name} تطلب مستندين | notice only |
 | {name} asks for {n} documents · {file} | {name} تطلب مستندين · {file} | question |
 | {name} asks for the amended commercial invoice | {name} تطلب نسخة معدّلة من الفاتورة التجارية | notice only |
 | {name} asks for the amended commercial invoice · {file} | {name} تطلب نسخة معدّلة من الفاتورة التجارية · {file} | question |
-| {name} asks for the certificate of conformity (KUCAS), asked by {name} | {name} تطلب شهادة المطابقة (KUCAS)، بطلب من {name} | notice only |
-| {name} asks for the certificate of conformity (KUCAS), asked by {name} · {file} | {name} تطلب شهادة المطابقة (KUCAS)، بطلب من {name} · {file} | question |
 | {name} asks you to clear shipment {file} | تطلب {name} أن تخلّصوا الشحنة {file} | notice only |
-| {name} checked the documents · {file} | راجعت {name} المستندات · {file} | notice only |
 | {name} declined the bill of lading · {file} | اعتذرت {name} عن بوليصة الشحن · {file} | correction |
 | {name} declined the booking · {file} | اعتذرت {name} عن الحجز · {file} | correction |
 | {name} declined the delivery order · {file} | اعتذرت {name} عن إذن التسليم · {file} | correction |
 | {name} declined the order · {file} | اعتذرت {name} عن الطلب · {file} | correction, decision |
 | {name} declined the sea waybill · {file} | اعتذرت {name} عن البوليصة البحرية غير القابلة للتداول · {file} | correction |
 | {name} is suspended on {name} · {file} | عُلّق {name} في {name} · {file} | update |
-| {name} planned the goods' check · {file} | خطّطت {name} لفحص البضاعة · {file} | update |
 | {name} replied · {file} | ردّت {name} · {file} | notice only |
 | {name} sent the original bills of lading back · {file} | أعادت {name} أصول بوليصة الشحن · {file} | update |
 | {name} sent the originals · {file} | أرسلت {name} الأصول · {file} | bank_act, update |
@@ -111,7 +68,6 @@ for the file's particulars.
 | {name} sent you the approval from another agency · {file} | أرسلت {name} إليكم موافقة جهة حكومية أخرى · {file} | released |
 | {name} sent you the bill of lading · {file} | أرسلت {name} إليكم بوليصة الشحن · {file} | bank, released |
 | {name} sent you the certificate of analysis · {file} | أرسلت {name} إليكم شهادة التحليل · {file} | released |
-| {name} sent you the certificate of conformity (KUCAS) · {file} | أرسلت {name} إليكم شهادة المطابقة (KUCAS) · {file} | released |
 | {name} sent you the certificate of origin · {file} | أرسلت {name} إليكم شهادة المنشأ · {file} | released |
 | {name} sent you the CITES permit · {file} | أرسلت {name} إليكم تصريح سايتس · {file} | released |
 | {name} sent you the commercial invoice · {file} | أرسلت {name} إليكم الفاتورة التجارية · {file} | released |
@@ -141,14 +97,6 @@ for the file's particulars.
 | {name} sent you the veterinary certificate · {file} | أرسلت {name} إليكم الشهادة البيطرية · {file} | released |
 | {name} sent you the weight certificate · {file} | أرسلت {name} إليكم شهادة الوزن · {file} | released |
 | {name} was removed from {name} · {file} | أُزيلت {name} من {name} · {file} | update |
-| {name}: Further testing · {file} | {name}: اختبارات إضافية · {file} | decision |
-| {name}: Re-test within {n} days · {file} | {name}: إعادة الفحص خلال {n} يوماً · {file} | decision |
-| {name}: Refused: re-export within {n} days · {file} | {name}: مرفوضة: إعادة التصدير خلال {n} يوماً · {file} | decision |
-| {name}: Refused: re-export within {n} weeks · {file} | {name}: مرفوضة: إعادة التصدير خلال أسبوعين · {file} | decision |
-| {name}: Released · {file} | {name}: أُفرج عنها · {file} | update |
-| {name}: Released to the licensed warehouse · {file} | {name}: أُفرج عنها إلى المستودع المرخص · {file} | decision |
-| {name}: Released under undertaking, pending the results · {file} | {name}: إفراج مؤقت بتعهد حتى ظهور النتائج · {file} | decision |
-| {name}: Released under undertaking, pending the tests · {file} | {name}: إفراج مؤقت بتعهد حتى انتهاء الاختبارات · {file} | decision |
 | Antiquity reported · {file} | أُبلغ عن الأثر · {file} | update |
 | Bill of lading amended · {file} | عُدّلت بوليصة الشحن · {file} | bill_of_lading |
 | Bill of lading: {name} issues it in {name} · {file} | بوليصة الشحن: يصدرها {name} في {name} · {file} | notice only |
@@ -170,6 +118,10 @@ for the file's particulars.
 | New dates · {file} | مواعيد جديدة · {file} | update |
 | New file from {name} | ملف جديد من {name} | notice only |
 | New file from {name} · {file} | ملف جديد من {name} · {file} | new_file |
+| Precautionary measure lifted: {name} circular {name}-{ref} · {file} | رُفع الإجراء الاحترازي: تعميم {name} {name}-{ref} · {file} | update |
+| Precautionary measure lifted: {name} circular {ref} · {file} | رُفع الإجراء الاحترازي: تعميم {name} {ref} · {file} | update |
+| Precautionary measure on the goods: {name} circular {name}-{ref} · {file} | إجراء احترازي على البضاعة: تعميم {name} {name}-{ref} · {file} | update |
+| Precautionary measure on the goods: {name} circular {ref} · {file} | إجراء احترازي على البضاعة: تعميم {name} {ref} · {file} | update |
 | Printed matter deposited · {file} | أُودعت المطبوعات · {file} | update |
 | Ready to declare · {file} | جاهز للبيان · {file} | ready |
 | Released by customs · {file} | أفرجت {name} عن البضاعة · {file} | update |
@@ -180,46 +132,42 @@ for the file's particulars.
 | The delivery order changed after the declaration was prepared · {file} | تغيّرت إذن التسليم بعد إعداد البيان · {file} | update |
 | The document rules changed · {file} | تغيّرت قواعد المستندات · {file} | notice only |
 
-## To the customs (34)
+## To the customs (30)
 
 | English | Arabic | E-mail |
 |---|---|---|
-| {name} ({name}): released · {file} | {name}: أُفرج عنها · {file} | update |
-| {name}: Further testing · {file} | {name}: اختبارات إضافية · {file} | decision |
-| {name}: Re-test within {n} days · {file} | {name}: إعادة الفحص خلال {n} يوماً · {file} | decision |
-| {name}: Refused: re-export within {n} days · {file} | {name}: مرفوضة: إعادة التصدير خلال {n} يوماً · {file} | decision |
-| {name}: Refused: re-export within {n} weeks · {file} | {name}: مرفوضة: إعادة التصدير خلال أسبوعين · {file} | decision |
-| {name}: Released · {file} | {name}: أُفرج عنها · {file} | update |
-| {name}: Released to the licensed warehouse · {file} | {name}: أُفرج عنها إلى المستودع المرخص · {file} | decision |
-| {name}: Released under undertaking, pending the results · {file} | {name}: إفراج مؤقت بتعهد حتى ظهور النتائج · {file} | decision |
-| {name}: Released under undertaking, pending the tests · {file} | {name}: إفراج مؤقت بتعهد حتى انتهاء الاختبارات · {file} | decision |
-| Another government agency: released · {file} | جهة حكومية أخرى: أُفرج عنها · {file} | update |
+| {name} ({name}): Refused · {file} | {name}: مرفوضة · {file} | decision |
+| {name} ({name}): Released · {file} | {name}: أُفرج عنها · {file} | update |
+| {name} ({name}): Released to the licensed warehouse · {file} | {name}: أُفرج عنها إلى المستودع المرخص · {file} | update |
+| {name} ({name}): Released under undertaking, pending the results · {file} | {name}: إفراج مؤقت بتعهد حتى ظهور النتائج · {file} | decision |
+| {name} ({name}): Released under undertaking, pending the tests · {file} | {name}: إفراج مؤقت بتعهد حتى انتهاء الاختبارات · {file} | decision |
+| Another government agency: Released · {file} | جهة حكومية أخرى: أُفرج عنها · {file} | update |
 | Cancelled · {file} | أُلغي · {file} | update |
-| Central Bank of Kuwait (CBK): released · {file} | بنك الكويت المركزي: أُفرج عنها · {file} | update |
-| Communication and Information Technology Regulatory Authority (CITRA): released · {file} | الهيئة العامة للاتصالات وتقنية المعلومات: أُفرج عنها · {file} | update |
+| Central Bank of Kuwait (CBK): Released · {file} | بنك الكويت المركزي: أُفرج عنها · {file} | update |
+| Communication and Information Technology Regulatory Authority (CITRA): Released · {file} | الهيئة العامة للاتصالات وتقنية المعلومات: أُفرج عنها · {file} | update |
 | Declaration approved · {file} | اعتُمد البيان · {file} | update |
-| Directorate General of Civil Aviation (DGCA): released · {file} | الإدارة العامة للطيران المدني: أُفرج عنها · {file} | update |
-| Environment Public Authority (EPA): released · {file} | الهيئة العامة للبيئة: أُفرج عنها · {file} | update |
+| Directorate General of Civil Aviation (DGCA): Released · {file} | الإدارة العامة للطيران المدني: أُفرج عنها · {file} | update |
+| Environment Public Authority (EPA): Released · {file} | الهيئة العامة للبيئة: أُفرج عنها · {file} | update |
 | File withdrawn · {file} | سُحب الملف · {file} | notice only |
 | Filed in the customs system · {file} | قُدّم في النظام الجمركي · {file} | update |
-| Kuwait Fire Force (KFF): released · {file} | قوة الإطفاء العام: أُفرج عنها · {file} | update |
-| Kuwait Petroleum Corporation (KPC): released · {file} | مؤسسة البترول الكويتية: أُفرج عنها · {file} | update |
-| Ministry of Commerce and Industry (MOCI): released · {file} | وزارة التجارة والصناعة: أُفرج عنها · {file} | update |
-| Ministry of Communications: released · {file} | وزارة المواصلات: أُفرج عنها · {file} | update |
-| Ministry of Defence: released · {file} | وزارة الدفاع: أُفرج عنها · {file} | update |
-| Ministry of Health (MOH): released · {file} | وزارة الصحة: أُفرج عنها · {file} | update |
-| Ministry of Information: released · {file} | وزارة الإعلام: أُفرج عنها · {file} | update |
-| Ministry of Interior (MOI): released · {file} | وزارة الداخلية: أُفرج عنها · {file} | update |
-| National Council for Culture, Arts and Letters (NCCAL): released · {file} | المجلس الوطني للثقافة والفنون والآداب: أُفرج عنها · {file} | update |
+| Kuwait Fire Force (KFF): Released · {file} | قوة الإطفاء العام: أُفرج عنها · {file} | update |
+| Kuwait Petroleum Corporation (KPC): Released · {file} | مؤسسة البترول الكويتية: أُفرج عنها · {file} | update |
+| Ministry of Commerce and Industry (MOCI): Released · {file} | وزارة التجارة والصناعة: أُفرج عنها · {file} | update |
+| Ministry of Communications: Released · {file} | وزارة المواصلات: أُفرج عنها · {file} | update |
+| Ministry of Defence: Released · {file} | وزارة الدفاع: أُفرج عنها · {file} | update |
+| Ministry of Health (MOH): Released to the licensed warehouse · {file} | وزارة الصحة: أُفرج عنها إلى المستودع المرخص · {file} | update |
+| Ministry of Information: Released · {file} | وزارة الإعلام: أُفرج عنها · {file} | update |
+| Ministry of Interior (MOI): Released · {file} | وزارة الداخلية: أُفرج عنها · {file} | update |
+| National Council for Culture, Arts and Letters (NCCAL): Released · {file} | المجلس الوطني للثقافة والفنون والآداب: أُفرج عنها · {file} | update |
 | New file sent in | ملف جديد مرسل | notice only |
 | Physical examination · {file} | المعاينة · {file} | decision |
-| Public Authority for Agriculture Affairs and Fish Resources (PAAF): released · {file} | الهيئة العامة لشئون الزراعة والثروة السمكية: أُفرج عنها · {file} | update |
+| Public Authority for Agriculture Affairs and Fish Resources (PAAF): Released · {file} | الهيئة العامة لشئون الزراعة والثروة السمكية: أُفرج عنها · {file} | update |
 | Re-export declared · {file} | بيان إعادة التصدير · {file} | update |
 | Release recorded · {file} | سُجّل الإفراج · {file} | notice only |
 | Sent in again · {file} | أُرسل مجدداً · {file} | notice only |
 | Your question was answered | أُجيب عن سؤالكم | notice only |
 
-## To the forwarder (38)
+## To the forwarder (39)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -229,14 +177,15 @@ for the file's particulars.
 | {name} is waiting for {n} document · {file} | {name} بانتظار مستند واحد · {file} | reminder |
 | {name} needs {n} document | {name} تطلب مستنداً واحداً | notice only |
 | {name} needs {n} document · {file} | {name} تطلب مستنداً واحداً · {file} | documents_asked |
-| {name} needs {n} documents | {name} تطلب {n} مستندات | notice only |
-| {name} needs {n} documents · {file} | {name} تطلب {n} مستندات · {file} | documents_asked |
+| {name} needs {n} documents | {name} تطلب مستندين | notice only |
+| {name} needs {n} documents · {file} | {name} تطلب مستندين · {file} | documents_asked |
 | {name} needs your freight invoice | {name} تطلب فاتورة الشحن | notice only |
 | {name} needs your freight invoice · {file} | {name} تطلب فاتورة الشحن · {file} | documents_asked |
 | {name} sent the original bills of lading back · {file} | أعادت {name} أصول بوليصة الشحن · {file} | update |
 | {name} sent you the commercial invoice · {file} | أرسلت {name} إليكم الفاتورة التجارية · {file} | released |
 | {name} sent you the packing list · {file} | أرسلت {name} إليكم قائمة التعبئة · {file} | released |
-| Air waybill needs correction · {file} | البوليصة الجوية بحاجة إلى تصحيح · {file} | correction, update |
+| Air waybill needs correction · {file} | بوليصة الشحن الجوي بحاجة إلى تصحيح · {file} | correction, update |
+| Air waybill: an amended copy is asked · {file} | البوليصة الجوية: مطلوب نسخة معدّلة · {file} | correction |
 | Amendment asked on bill of lading {ref} | طُلب تعديل البوليصة {ref} | notice only |
 | Amendment asked on bill of lading {ref} · {file} | طُلب تعديل البوليصة {ref} · {file} | bill_of_lading |
 | B/L needs correction · {file} | البوليصة بحاجة إلى تصحيح · {file} | correction |
@@ -262,13 +211,15 @@ for the file's particulars.
 | Supplier: {name} · {file} | المورد: {name} · {file} | notice only |
 | Temperature records needs correction · {file} | سجلات الحرارة بحاجة إلى تصحيح · {file} | correction |
 
-## To the importer (182)
+## To the importer (178)
 
 | English | Arabic | E-mail |
 |---|---|---|
-| {name} ({name}): released · {file} | {name}: أُفرج عنها · {file} | update |
-| {name} {name}-{ref} · {file} | {name} {name}-{ref} · {file} | update |
-| {name} {ref} · {file} | {name} {ref} · {file} | update |
+| {name} ({name}): Refused · {file} | {name}: مرفوضة · {file} | decision |
+| {name} ({name}): Released · {file} | {name}: أُفرج عنها · {file} | update |
+| {name} ({name}): Released to the licensed warehouse · {file} | {name}: أُفرج عنها إلى المستودع المرخص · {file} | update |
+| {name} ({name}): Released under undertaking, pending the results · {file} | {name}: إفراج مؤقت بتعهد حتى ظهور النتائج · {file} | decision |
+| {name} ({name}): Released under undertaking, pending the tests · {file} | {name}: إفراج مؤقت بتعهد حتى انتهاء الاختبارات · {file} | decision |
 | {name} accepted amendment {n} · {file} | قبلت {name} التعديل {n} · {file} | update |
 | {name} accepted shipment {file} | قبلت {name} الشحنة {file} | appointment_answered |
 | {name} accepted the documents as complying · {file} | قبل {name} المستندات مطابقةً · {file} | presented |
@@ -280,8 +231,6 @@ for the file's particulars.
 | {name} asks for {n} documents · {file} | {name} تطلب مستندين · {file} | question |
 | {name} asks for the amended commercial invoice | {name} تطلب نسخة معدّلة من الفاتورة التجارية | notice only |
 | {name} asks for the amended commercial invoice · {file} | {name} تطلب نسخة معدّلة من الفاتورة التجارية · {file} | question |
-| {name} asks for the certificate of conformity (KUCAS), asked by {name} | {name} تطلب شهادة المطابقة (KUCAS)، بطلب من {name} | notice only |
-| {name} asks for the certificate of conformity (KUCAS), asked by {name} · {file} | {name} تطلب شهادة المطابقة (KUCAS)، بطلب من {name} · {file} | question |
 | {name} asks you for the {name} contract, the purchase order · {file} | يطلب منكم {name} عقد البيع، أمر الشراء · {file} | update |
 | {name} asks you for the insurance policy, the sales contract, the purchase order · {file} | يطلب منكم {name} وثيقة التأمين، عقد البيع، أمر الشراء · {file} | update |
 | {name} asks you for the sales contract, the purchase order · {file} | يطلب منكم {name} عقد البيع، أمر الشراء · {file} | update |
@@ -291,7 +240,6 @@ for the file's particulars.
 | {name} asks you to pay USD {n}{ref} for {name}'s documents · {file} | يطلب {name} سداد USD {n}{ref} مقابل مستندات {name} · {file} | presented |
 | {name} asks you to pay USD {ref} for {name}' documents · {file} | يطلب {name} سداد USD {ref} مقابل مستندات {name} · {file} | presented |
 | {name} asks you to pay USD {ref} for {name}'s documents · {file} | يطلب {name} سداد USD {ref} مقابل مستندات {name} · {file} | presented |
-| {name} checked the documents · {file} | راجعت {name} المستندات · {file} | notice only |
 | {name} confirmed your payment arrived · {file} | أكّدت {name} وصول دفعتكم · {file} | update |
 | {name} couldn't verify {name} | تعذّر على {name} توثيق {name} | notice only |
 | {name} couldn't verify {name} · {file} | تعذّر على {name} توثيق {name} · {file} | update |
@@ -317,7 +265,6 @@ for the file's particulars.
 | {name} keeps letter of credit {ref} · {file} | تبقي {name} الاعتماد {ref} · {file} | decision |
 | {name} opened a file for you: name your supplier | فتح {name} ملفاً لكم: سمّوا مورّدكم | notice only |
 | {name} opened a file for you: name your supplier · {file} | فتح {name} ملفاً لكم: سمّوا مورّدكم · {file} | new_file |
-| {name} planned the goods' check · {file} | خطّطت {name} لفحص البضاعة · {file} | update |
 | {name} presented the documents to {name} · {file} | قدّمت {name} المستندات إلى {name} · {file} | update |
 | {name} received the originals · {file} | تسلّم {name} الأصول · {file} | update |
 | {name} refused the documents · {file} | رفض {name} المستندات · {file} | correction, presented |
@@ -336,22 +283,14 @@ for the file's particulars.
 | {name}: draft not accepted by you · {file} | {name}: لم تقبل الكمبيالة · {file} | update |
 | {name}: draft not paid at maturity · {file} | {name}: لم تُسدَّد الكمبيالة في موعد استحقاقها · {file} | decision, update |
 | {name}: draft paid at maturity · {file} | {name}: سُدّدت الكمبيالة في موعد استحقاقها · {file} | update |
-| {name}: Further testing · {file} | {name}: اختبارات إضافية · {file} | decision |
 | {name}: not paid by you · {file} | {name}: لم تسدّد · {file} | update |
 | {name}: paid, documents released to you · {file} | {name}: سُدّدت وأُفرج عن المستندات إليكم · {file} | update |
 | {name}: proceeds remitted to the seller · {file} | {name}: حُوّلت الحصيلة إلى البائع · {file} | update |
-| {name}: Re-test within {n} days · {file} | {name}: إعادة الفحص خلال {n} يوماً · {file} | decision |
-| {name}: Refused: re-export within {n} days · {file} | {name}: مرفوضة: إعادة التصدير خلال {n} يوماً · {file} | decision |
-| {name}: Refused: re-export within {n} weeks · {file} | {name}: مرفوضة: إعادة التصدير خلال أسبوعين · {file} | decision |
-| {name}: Released · {file} | {name}: أُفرج عنها · {file} | update |
-| {name}: Released to the licensed warehouse · {file} | {name}: أُفرج عنها إلى المستودع المرخص · {file} | decision |
-| {name}: Released under undertaking, pending the results · {file} | {name}: إفراج مؤقت بتعهد حتى ظهور النتائج · {file} | decision |
-| {name}: Released under undertaking, pending the tests · {file} | {name}: إفراج مؤقت بتعهد حتى انتهاء الاختبارات · {file} | decision |
-| Air waybill needs correction · {file} | البوليصة الجوية بحاجة إلى تصحيح · {file} | correction, update |
+| Air waybill needs correction · {file} | بوليصة الشحن الجوي بحاجة إلى تصحيح · {file} | correction, update |
 | Air waybill sent back to {name} · {file} | إعادة البوليصة الجوية إلى {name} للتصحيح · {file} | notice only |
 | Air waybill submitted · {file} | قُدّم بوليصة الشحن الجوي · {file} | received |
 | Amendment {n} to letter of credit {ref} from {name} · {file} | التعديل {n} على الاعتماد {ref} من {name} · {file} | update |
-| Another government agency: released · {file} | جهة حكومية أخرى: أُفرج عنها · {file} | update |
+| Another government agency: Released · {file} | جهة حكومية أخرى: أُفرج عنها · {file} | update |
 | B/L sent back to {name} · {file} | إعادة البوليصة إلى {name} للتصحيح · {file} | notice only |
 | Bill of exchange submitted · {file} | قُدّم الكمبيالة · {file} | received |
 | Bill of lading amended · {file} | عُدّلت بوليصة الشحن · {file} | bill_of_lading |
@@ -361,7 +300,7 @@ for the file's particulars.
 | Bill of lading: {name} issues it in {name} · {file} | بوليصة الشحن: يصدرها {name} في {name} · {file} | notice only |
 | Bill of lading: {name} sends it · {file} | بوليصة الشحن: يرسلها {name} · {file} | notice only |
 | Cancelled · {file} | أُلغي · {file} | update |
-| Central Bank of Kuwait (CBK): released · {file} | بنك الكويت المركزي: أُفرج عنها · {file} | update |
+| Central Bank of Kuwait (CBK): Released · {file} | بنك الكويت المركزي: أُفرج عنها · {file} | update |
 | Certificate of analysis needs correction · {file} | شهادة التحليل بحاجة إلى تصحيح · {file} | correction, update |
 | Certificate of analysis sent back to {name} · {file} | إعادة شهادة التحليل إلى {name} للتصحيح · {file} | notice only |
 | Certificate of analysis submitted · {file} | قُدّم شهادة التحليل · {file} | received |
@@ -373,11 +312,11 @@ for the file's particulars.
 | Codes confirmed · {file} | أُكّدت الرموز · {file} | notice only |
 | Commercial invoice needs correction · {file} | الفاتورة التجارية بحاجة إلى تصحيح · {file} | update |
 | Commercial invoice submitted · {file} | قُدّم الفاتورة التجارية · {file} | received |
-| Communication and Information Technology Regulatory Authority (CITRA): released · {file} | الهيئة العامة للاتصالات وتقنية المعلومات: أُفرج عنها · {file} | update |
+| Communication and Information Technology Regulatory Authority (CITRA): Released · {file} | الهيئة العامة للاتصالات وتقنية المعلومات: أُفرج عنها · {file} | update |
 | Declaration approved · {file} | اعتُمد البيان · {file} | update |
 | Delivery order sent back to {name} · {file} | إعادة إذن التسليم إلى {name} للتصحيح · {file} | notice only |
 | Delivery order submitted · {file} | قُدّم إذن التسليم · {file} | received |
-| Directorate General of Civil Aviation (DGCA): released · {file} | الإدارة العامة للطيران المدني: أُفرج عنها · {file} | update |
+| Directorate General of Civil Aviation (DGCA): Released · {file} | الإدارة العامة للطيران المدني: أُفرج عنها · {file} | update |
 | eBL {ref} from {name} | بوليصة إلكترونية {ref} من {name} | notice only |
 | eBL {ref} from {name} · {file} | بوليصة إلكترونية {ref} من {name} · {file} | ebl |
 | eBL endorsed · {file} | ظُهّرت البوليصة الإلكترونية · {file} | notice only |
@@ -385,7 +324,7 @@ for the file's particulars.
 | eBL now held on WAVE · {file} | البوليصة الإلكترونية الآن على WAVE · {file} | notice only |
 | eBL surrender accepted · {file} | قُبل تسلّم البوليصة · {file} | ebl |
 | eBL surrendered to {name} · {file} | سُلّمت البوليصة الإلكترونية إلى {name} · {file} | notice only |
-| Environment Public Authority (EPA): released · {file} | الهيئة العامة للبيئة: أُفرج عنها · {file} | update |
+| Environment Public Authority (EPA): Released · {file} | الهيئة العامة للبيئة: أُفرج عنها · {file} | update |
 | Filed in the customs system · {file} | قُدّم في النظام الجمركي · {file} | update |
 | Forwarder: {name} sends the transport document · {file} | وكيل الشحن: يرسل {name} مستند النقل · {file} | notice only |
 | Free to sell · {file} | حرة للبيع · {file} | update |
@@ -404,29 +343,34 @@ for the file's particulars.
 | Inspection certificate submitted · {file} | قُدّم شهادة الفحص · {file} | received |
 | Insurance certificate submitted · {file} | قُدّم شهادة التأمين · {file} | received |
 | Invoice sent back to {name} · {file} | إعادة الفاتورة إلى {name} للتصحيح · {file} | notice only |
-| Kuwait Fire Force (KFF): released · {file} | قوة الإطفاء العام: أُفرج عنها · {file} | update |
-| Kuwait Petroleum Corporation (KPC): released · {file} | مؤسسة البترول الكويتية: أُفرج عنها · {file} | update |
+| Kuwait Fire Force (KFF): Released · {file} | قوة الإطفاء العام: أُفرج عنها · {file} | update |
+| Kuwait Petroleum Corporation (KPC): Released · {file} | مؤسسة البترول الكويتية: أُفرج عنها · {file} | update |
 | Letter of credit {ref} issued by {name} · {file} | أصدر {name} الاعتماد {ref} · {file} | update |
 | Letter of credit {ref} stands · {file} | الاعتماد {ref} قائم · {file} | decision |
 | Master's report on live animals submitted · {file} | قُدّم تقرير الربان عن الحيوانات الحية · {file} | notice only |
 | Message from {name} · {file} | رسالة من {name} · {file} | message |
-| Ministry of Commerce and Industry (MOCI): released · {file} | وزارة التجارة والصناعة: أُفرج عنها · {file} | update |
-| Ministry of Communications: released · {file} | وزارة المواصلات: أُفرج عنها · {file} | update |
-| Ministry of Defence: released · {file} | وزارة الدفاع: أُفرج عنها · {file} | update |
-| Ministry of Health (MOH): released · {file} | وزارة الصحة: أُفرج عنها · {file} | update |
-| Ministry of Information: released · {file} | وزارة الإعلام: أُفرج عنها · {file} | update |
-| Ministry of Interior (MOI): released · {file} | وزارة الداخلية: أُفرج عنها · {file} | update |
-| National Council for Culture, Arts and Letters (NCCAL): released · {file} | المجلس الوطني للثقافة والفنون والآداب: أُفرج عنها · {file} | update |
+| Ministry of Commerce and Industry (MOCI): Released · {file} | وزارة التجارة والصناعة: أُفرج عنها · {file} | update |
+| Ministry of Communications: Released · {file} | وزارة المواصلات: أُفرج عنها · {file} | update |
+| Ministry of Defence: Released · {file} | وزارة الدفاع: أُفرج عنها · {file} | update |
+| Ministry of Health (MOH): Released to the licensed warehouse · {file} | وزارة الصحة: أُفرج عنها إلى المستودع المرخص · {file} | update |
+| Ministry of Information: Released · {file} | وزارة الإعلام: أُفرج عنها · {file} | update |
+| Ministry of Interior (MOI): Released · {file} | وزارة الداخلية: أُفرج عنها · {file} | update |
+| National Council for Culture, Arts and Letters (NCCAL): Released · {file} | المجلس الوطني للثقافة والفنون والآداب: أُفرج عنها · {file} | update |
 | New dates · {file} | مواعيد جديدة · {file} | update |
 | Packing list needs correction · {file} | قائمة التعبئة بحاجة إلى تصحيح · {file} | correction, update |
 | Packing list sent back to {name} · {file} | إعادة قائمة التعبئة إلى {name} للتصحيح · {file} | notice only |
 | Packing list submitted · {file} | قُدّم قائمة التعبئة · {file} | received |
+| Permitted to circulate · {file} | صُرّح بتداولها · {file} | update |
 | Physical examination · {file} | المعاينة · {file} | decision |
 | Phytosanitary certificate needs correction · {file} | شهادة الصحة النباتية بحاجة إلى تصحيح · {file} | correction, update |
 | Phytosanitary certificate sent back to {name} · {file} | إعادة شهادة الصحة النباتية إلى {name} للتصحيح · {file} | notice only |
 | Phytosanitary certificate submitted · {file} | قُدّم شهادة الصحة النباتية · {file} | received |
+| Precautionary measure lifted: {name} circular {name}-{ref} · {file} | رُفع الإجراء الاحترازي: تعميم {name} {name}-{ref} · {file} | update |
+| Precautionary measure lifted: {name} circular {ref} · {file} | رُفع الإجراء الاحترازي: تعميم {name} {ref} · {file} | update |
+| Precautionary measure on the goods: {name} circular {name}-{ref} · {file} | إجراء احترازي على البضاعة: تعميم {name} {name}-{ref} · {file} | update |
+| Precautionary measure on the goods: {name} circular {ref} · {file} | إجراء احترازي على البضاعة: تعميم {name} {ref} · {file} | update |
 | Proforma invoice submitted · {file} | قُدّم الفاتورة المبدئية · {file} | received |
-| Public Authority for Agriculture Affairs and Fish Resources (PAAF): released · {file} | الهيئة العامة لشئون الزراعة والثروة السمكية: أُفرج عنها · {file} | update |
+| Public Authority for Agriculture Affairs and Fish Resources (PAAF): Released · {file} | الهيئة العامة لشئون الزراعة والثروة السمكية: أُفرج عنها · {file} | update |
 | Re-export declared · {file} | بيان إعادة التصدير · {file} | update |
 | Release request needs correction · {file} | طلب الإفراج بحاجة إلى تصحيح · {file} | correction |
 | Released by customs · {file} | أفرجت {name} عن البضاعة · {file} | update |
@@ -529,8 +473,8 @@ for the file's particulars.
 | {name} is waiting for {n} document | {name} بانتظار مستند واحد | notice only |
 | {name} is waiting for {n} document · {file} | {name} بانتظار مستند واحد · {file} | reminder |
 | {name} needs {n} document · {file} | {name} تطلب مستنداً واحداً · {file} | documents_asked |
-| {name} needs {n} documents | {name} تطلب {n} مستندات | notice only |
-| {name} needs {n} documents · {file} | {name} تطلب {n} مستندات · {file} | documents_asked |
+| {name} needs {n} documents | {name} تطلب مستندين | notice only |
+| {name} needs {n} documents · {file} | {name} تطلب مستندين · {file} | documents_asked |
 | {name} needs {n} documents, under letter of credit {ref} | {name} تطلب {n} مستندات، بموجب الاعتماد {ref} | notice only |
 | {name} needs {n} documents, under letter of credit {ref} · {file} | {name} تطلب {n} مستندات، بموجب الاعتماد {ref} · {file} | documents_asked |
 | {name} needs {n} documents; the credit {ref} calls for {n} of them | {name} تطلب {n} مستندات؛ يطلب الاعتماد {ref} {n} منها | notice only |

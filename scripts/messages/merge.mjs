@@ -24,7 +24,7 @@ fs.writeFileSync(OUT, `${JSON.stringify({ note: "Every notice and e-mail Sila se
 // the same, for reading: by who is told
 const parts = [...new Set(all.flatMap((r) => r.to))].sort();
 const md = ["# Message catalogue", "", "Every notice and e-mail Sila sends about a file, by who is told. Generated from `server/test/spec/messages.json`",
-  "(`scripts/messages/merge.mjs`), which every walk is checked against. `{file}`, `{name}`, `{ref}`, `{date}` and `{n}` stand",
+  "(`scripts/messages/merge.mjs`), which every walk is checked against. `{file}`, `{goods}`, `{name}`, `{ref}`, `{date}` and `{n}` stand",
   "for the file's particulars.", ""];
 for (const p of parts) {
   const mine = all.filter((r) => r.to.includes(p));

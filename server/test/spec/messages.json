@@ -1,8 +1,19 @@
 {
- "note": "Every notice and e-mail Sila sends about a file: its title with the file's particulars taken out ({file}, {name}, {ref}, {date}, {n}), in English and Arabic, who it may go to by their part on the file, and the e-mails it may go as. Recorded from every walk (scripts/messages/merge.mjs) and reviewed; server/test/catalogue.ts checks every walk against it.",
+ "note": "Every notice and e-mail Sila sends about a file: its title with the file's particulars taken out ({file}, {goods}, {name}, {ref}, {date}, {n}), in English and Arabic, who it may go to by their part on the file, and the e-mails it may go as. Recorded from every walk (scripts/messages/merge.mjs) and reviewed; server/test/catalogue.ts checks every walk against it.",
  "rows": [
   {
-   "en": "{name} ({name}): released · {file}",
+   "en": "{name} ({name}): Refused · {file}",
+   "ar": "{name}: مرفوضة · {file}",
+   "to": [
+    "customs",
+    "importer"
+   ],
+   "mail": [
+    "decision"
+   ]
+  },
+  {
+   "en": "{name} ({name}): Released · {file}",
    "ar": "{name}: أُفرج عنها · {file}",
    "to": [
     "customs",
@@ -13,10 +24,10 @@
    ]
   },
   {
-   "en": "{name} {name}-{ref} · {file}",
-   "ar": "{name} {name}-{ref} · {file}",
+   "en": "{name} ({name}): Released to the licensed warehouse · {file}",
+   "ar": "{name}: أُفرج عنها إلى المستودع المرخص · {file}",
    "to": [
-    "broker",
+    "customs",
     "importer"
    ],
    "mail": [
@@ -24,14 +35,25 @@
    ]
   },
   {
-   "en": "{name} {ref} · {file}",
-   "ar": "{name} {ref} · {file}",
+   "en": "{name} ({name}): Released under undertaking, pending the results · {file}",
+   "ar": "{name}: إفراج مؤقت بتعهد حتى ظهور النتائج · {file}",
    "to": [
-    "broker",
+    "customs",
     "importer"
    ],
    "mail": [
-    "update"
+    "decision"
+   ]
+  },
+  {
+   "en": "{name} ({name}): Released under undertaking, pending the tests · {file}",
+   "ar": "{name}: إفراج مؤقت بتعهد حتى انتهاء الاختبارات · {file}",
+   "to": [
+    "customs",
+    "importer"
+   ],
+   "mail": [
+    "decision"
    ]
   },
   {
@@ -150,26 +172,6 @@
     "broker",
     "importer",
     "supplier"
-   ],
-   "mail": [
-    "question"
-   ]
-  },
-  {
-   "en": "{name} asks for the certificate of conformity (KUCAS), asked by {name}",
-   "ar": "{name} تطلب شهادة المطابقة (KUCAS)، بطلب من {name}",
-   "to": [
-    "broker",
-    "importer"
-   ],
-   "mail": []
-  },
-  {
-   "en": "{name} asks for the certificate of conformity (KUCAS), asked by {name} · {file}",
-   "ar": "{name} تطلب شهادة المطابقة (KUCAS)، بطلب من {name} · {file}",
-   "to": [
-    "broker",
-    "importer"
    ],
    "mail": [
     "question"
@@ -374,15 +376,6 @@
    "mail": [
     "bill_of_lading"
    ]
-  },
-  {
-   "en": "{name} checked the documents · {file}",
-   "ar": "راجعت {name} المستندات · {file}",
-   "to": [
-    "broker",
-    "importer"
-   ],
-   "mail": []
   },
   {
    "en": "{name} confirmed your payment arrived · {file}",
@@ -795,7 +788,7 @@
   },
   {
    "en": "{name} needs {n} documents",
-   "ar": "{name} تطلب {n} مستندات",
+   "ar": "{name} تطلب مستندين",
    "to": [
     "forwarder",
     "supplier"
@@ -804,7 +797,7 @@
   },
   {
    "en": "{name} needs {n} documents · {file}",
-   "ar": "{name} تطلب {n} مستندات · {file}",
+   "ar": "{name} تطلب مستندين · {file}",
    "to": [
     "forwarder",
     "supplier"
@@ -919,17 +912,6 @@
    ],
    "mail": [
     "paid"
-   ]
-  },
-  {
-   "en": "{name} planned the goods' check · {file}",
-   "ar": "خطّطت {name} لفحص البضاعة · {file}",
-   "to": [
-    "broker",
-    "importer"
-   ],
-   "mail": [
-    "update"
    ]
   },
   {
@@ -1169,16 +1151,6 @@
   {
    "en": "{name} sent you the certificate of analysis · {file}",
    "ar": "أرسلت {name} إليكم شهادة التحليل · {file}",
-   "to": [
-    "broker"
-   ],
-   "mail": [
-    "released"
-   ]
-  },
-  {
-   "en": "{name} sent you the certificate of conformity (KUCAS) · {file}",
-   "ar": "أرسلت {name} إليكم شهادة المطابقة (KUCAS) · {file}",
    "to": [
     "broker"
    ],
@@ -1656,18 +1628,6 @@
    ]
   },
   {
-   "en": "{name}: Further testing · {file}",
-   "ar": "{name}: اختبارات إضافية · {file}",
-   "to": [
-    "broker",
-    "customs",
-    "importer"
-   ],
-   "mail": [
-    "decision"
-   ]
-  },
-  {
    "en": "{name}: have the draft protested and return it · {file}",
    "ar": "{name}: الاحتجاج على الكمبيالة وإعادتها · {file}",
    "to": [
@@ -1801,42 +1761,6 @@
    ]
   },
   {
-   "en": "{name}: Re-test within {n} days · {file}",
-   "ar": "{name}: إعادة الفحص خلال {n} يوماً · {file}",
-   "to": [
-    "broker",
-    "customs",
-    "importer"
-   ],
-   "mail": [
-    "decision"
-   ]
-  },
-  {
-   "en": "{name}: Refused: re-export within {n} days · {file}",
-   "ar": "{name}: مرفوضة: إعادة التصدير خلال {n} يوماً · {file}",
-   "to": [
-    "broker",
-    "customs",
-    "importer"
-   ],
-   "mail": [
-    "decision"
-   ]
-  },
-  {
-   "en": "{name}: Refused: re-export within {n} weeks · {file}",
-   "ar": "{name}: مرفوضة: إعادة التصدير خلال أسبوعين · {file}",
-   "to": [
-    "broker",
-    "customs",
-    "importer"
-   ],
-   "mail": [
-    "decision"
-   ]
-  },
-  {
    "en": "{name}: release the documents and the goods consigned to it to Al Rawdah Foods, Kuwait, against payment of USD {ref} · {file}",
    "ar": "{name}: الإفراج عن المستندات والبضاعة المرسلة إليه إلى Al Rawdah Foods, Kuwait، مقابل سداد USD {ref} · {file}",
    "to": [
@@ -1877,18 +1801,6 @@
    ]
   },
   {
-   "en": "{name}: Released · {file}",
-   "ar": "{name}: أُفرج عنها · {file}",
-   "to": [
-    "broker",
-    "customs",
-    "importer"
-   ],
-   "mail": [
-    "update"
-   ]
-  },
-  {
    "en": "{name}: released to another party on your instruction · {file}",
    "ar": "{name}: أُفرج عنها لطرف آخر بتعليماتكم · {file}",
    "to": [
@@ -1896,42 +1808,6 @@
    ],
    "mail": [
     "update"
-   ]
-  },
-  {
-   "en": "{name}: Released to the licensed warehouse · {file}",
-   "ar": "{name}: أُفرج عنها إلى المستودع المرخص · {file}",
-   "to": [
-    "broker",
-    "customs",
-    "importer"
-   ],
-   "mail": [
-    "decision"
-   ]
-  },
-  {
-   "en": "{name}: Released under undertaking, pending the results · {file}",
-   "ar": "{name}: إفراج مؤقت بتعهد حتى ظهور النتائج · {file}",
-   "to": [
-    "broker",
-    "customs",
-    "importer"
-   ],
-   "mail": [
-    "decision"
-   ]
-  },
-  {
-   "en": "{name}: Released under undertaking, pending the tests · {file}",
-   "ar": "{name}: إفراج مؤقت بتعهد حتى انتهاء الاختبارات · {file}",
-   "to": [
-    "broker",
-    "customs",
-    "importer"
-   ],
-   "mail": [
-    "decision"
    ]
   },
   {
@@ -1956,7 +1832,7 @@
   },
   {
    "en": "Air waybill needs correction · {file}",
-   "ar": "البوليصة الجوية بحاجة إلى تصحيح · {file}",
+   "ar": "بوليصة الشحن الجوي بحاجة إلى تصحيح · {file}",
    "to": [
     "forwarder",
     "importer"
@@ -1982,6 +1858,16 @@
    ],
    "mail": [
     "received"
+   ]
+  },
+  {
+   "en": "Air waybill: an amended copy is asked · {file}",
+   "ar": "البوليصة الجوية: مطلوب نسخة معدّلة · {file}",
+   "to": [
+    "forwarder"
+   ],
+   "mail": [
+    "correction"
    ]
   },
   {
@@ -2053,7 +1939,7 @@
    ]
   },
   {
-   "en": "Another government agency: released · {file}",
+   "en": "Another government agency: Released · {file}",
    "ar": "جهة حكومية أخرى: أُفرج عنها · {file}",
    "to": [
     "customs",
@@ -2205,7 +2091,7 @@
    ]
   },
   {
-   "en": "Central Bank of Kuwait (CBK): released · {file}",
+   "en": "Central Bank of Kuwait (CBK): Released · {file}",
    "ar": "بنك الكويت المركزي: أُفرج عنها · {file}",
    "to": [
     "customs",
@@ -2335,7 +2221,7 @@
    ]
   },
   {
-   "en": "Communication and Information Technology Regulatory Authority (CITRA): released · {file}",
+   "en": "Communication and Information Technology Regulatory Authority (CITRA): Released · {file}",
    "ar": "الهيئة العامة للاتصالات وتقنية المعلومات: أُفرج عنها · {file}",
    "to": [
     "customs",
@@ -2399,7 +2285,7 @@
    ]
   },
   {
-   "en": "Directorate General of Civil Aviation (DGCA): released · {file}",
+   "en": "Directorate General of Civil Aviation (DGCA): Released · {file}",
    "ar": "الإدارة العامة للطيران المدني: أُفرج عنها · {file}",
    "to": [
     "customs",
@@ -2582,7 +2468,7 @@
    "mail": []
   },
   {
-   "en": "Environment Public Authority (EPA): released · {file}",
+   "en": "Environment Public Authority (EPA): Released · {file}",
    "ar": "الهيئة العامة للبيئة: أُفرج عنها · {file}",
    "to": [
     "customs",
@@ -2829,7 +2715,7 @@
    "mail": []
   },
   {
-   "en": "Kuwait Fire Force (KFF): released · {file}",
+   "en": "Kuwait Fire Force (KFF): Released · {file}",
    "ar": "قوة الإطفاء العام: أُفرج عنها · {file}",
    "to": [
     "customs",
@@ -2840,7 +2726,7 @@
    ]
   },
   {
-   "en": "Kuwait Petroleum Corporation (KPC): released · {file}",
+   "en": "Kuwait Petroleum Corporation (KPC): Released · {file}",
    "ar": "مؤسسة البترول الكويتية: أُفرج عنها · {file}",
    "to": [
     "customs",
@@ -2892,7 +2778,7 @@
    ]
   },
   {
-   "en": "Ministry of Commerce and Industry (MOCI): released · {file}",
+   "en": "Ministry of Commerce and Industry (MOCI): Released · {file}",
    "ar": "وزارة التجارة والصناعة: أُفرج عنها · {file}",
    "to": [
     "customs",
@@ -2903,7 +2789,7 @@
    ]
   },
   {
-   "en": "Ministry of Communications: released · {file}",
+   "en": "Ministry of Communications: Released · {file}",
    "ar": "وزارة المواصلات: أُفرج عنها · {file}",
    "to": [
     "customs",
@@ -2914,7 +2800,7 @@
    ]
   },
   {
-   "en": "Ministry of Defence: released · {file}",
+   "en": "Ministry of Defence: Released · {file}",
    "ar": "وزارة الدفاع: أُفرج عنها · {file}",
    "to": [
     "customs",
@@ -2925,8 +2811,8 @@
    ]
   },
   {
-   "en": "Ministry of Health (MOH): released · {file}",
-   "ar": "وزارة الصحة: أُفرج عنها · {file}",
+   "en": "Ministry of Health (MOH): Released to the licensed warehouse · {file}",
+   "ar": "وزارة الصحة: أُفرج عنها إلى المستودع المرخص · {file}",
    "to": [
     "customs",
     "importer"
@@ -2936,7 +2822,7 @@
    ]
   },
   {
-   "en": "Ministry of Information: released · {file}",
+   "en": "Ministry of Information: Released · {file}",
    "ar": "وزارة الإعلام: أُفرج عنها · {file}",
    "to": [
     "customs",
@@ -2947,7 +2833,7 @@
    ]
   },
   {
-   "en": "Ministry of Interior (MOI): released · {file}",
+   "en": "Ministry of Interior (MOI): Released · {file}",
    "ar": "وزارة الداخلية: أُفرج عنها · {file}",
    "to": [
     "customs",
@@ -2958,7 +2844,7 @@
    ]
   },
   {
-   "en": "National Council for Culture, Arts and Letters (NCCAL): released · {file}",
+   "en": "National Council for Culture, Arts and Letters (NCCAL): Released · {file}",
    "ar": "المجلس الوطني للثقافة والفنون والآداب: أُفرج عنها · {file}",
    "to": [
     "customs",
@@ -2982,280 +2868,8 @@
    ]
   },
   {
-   "en": "New file for you: Animal guts",
-   "ar": "ملف جديد لكم: مصارين حيوانات كاملة او قطعا طازجة أو مبردة",
-   "to": [
-    "agency"
-   ],
-   "mail": []
-  },
-  {
-   "en": "New file for you: Bees",
-   "ar": "ملف جديد لكم: حيوانات حية أخر",
-   "to": [
-    "agency"
-   ],
-   "mail": []
-  },
-  {
-   "en": "New file for you: Caviar",
-   "ar": "ملف جديد لكم: خبياري ( كافيار)",
-   "to": [
-    "agency"
-   ],
-   "mail": []
-  },
-  {
-   "en": "New file for you: Dog or cat food, put up for retail sale",
-   "ar": "ملف جديد لكم: أغذية كلاب أو قطط، مهيأة للبيع بالتجزئة",
-   "to": [
-    "agency"
-   ],
-   "mail": []
-  },
-  {
-   "en": "New file for you: Frankincense seeds",
-   "ar": "ملف جديد لكم: بذور اللبان",
-   "to": [
-    "agency"
-   ],
-   "mail": []
-  },
-  {
-   "en": "New file for you: Fruit of the genus Capsicum or of the genus…",
-   "ar": "ملف جديد لكم: مجروشه أو مسحوقة",
-   "to": [
-    "agency"
-   ],
-   "mail": []
-  },
-  {
-   "en": "New file for you: Lip make-up preparations",
-   "ar": "ملف جديد لكم: محضرات تجميل الشفاه",
-   "to": [
-    "agency"
-   ],
-   "mail": []
-  },
-  {
-   "en": "New file for you: Locust",
-   "ar": "ملف جديد لكم: حيوانات حية أخر",
-   "to": [
-    "agency"
-   ],
-   "mail": []
-  },
-  {
-   "en": "New file for you: Luminaires and lighting fittings",
-   "ar": "ملف جديد لكم: وحدات إنارة ولوازم إنارة…",
-   "to": [
-    "agency"
-   ],
-   "mail": []
-  },
-  {
-   "en": "New file for you: Luminaires and lighting fittings and {n} more",
-   "ar": "ملف جديد لكم: وحدات إنارة ولوازم إنارة… وصنفان آخران",
-   "to": [
-    "agency"
-   ],
-   "mail": []
-  },
-  {
-   "en": "New file for you: Luminaires and lighting fittings and meat of bovine animals",
-   "ar": "ملف جديد لكم: وحدات إنارة ولوازم إنارة… ودون عظام",
-   "to": [
-    "agency"
-   ],
-   "mail": []
-  },
-  {
-   "en": "New file for you: Machines which perform two or more of the…",
-   "ar": "ملف جديد لكم: آلات تقوم بوظيفتين أو أكثر من مهام الطباعة أو…",
-   "to": [
-    "agency"
-   ],
-   "mail": []
-  },
-  {
-   "en": "New file for you: Meat of bovine animals",
-   "ar": "ملف جديد لكم: دون عظام",
-   "to": [
-    "agency"
-   ],
-   "mail": []
-  },
-  {
-   "en": "New file for you: Methanol",
-   "ar": "ملف جديد لكم: ميثانول (كحول الميثيل)",
-   "to": [
-    "agency"
-   ],
-   "mail": []
-  },
-  {
-   "en": "New file for you: Mixtures containing halogenated derivatives of…",
-   "ar": "ملف جديد لكم: محتوية على كربونات هيدرو برومو فلورو (HBFCs)",
-   "to": [
-    "agency"
-   ],
-   "mail": []
-  },
-  {
-   "en": "New file for you: Motor vehicles for the transport of ten or more…",
-   "ar": "ملف جديد لكم: مجهزة فقط بمحرك ذو مكابس يتم الاشتعال الداخلي…",
-   "to": [
-    "agency"
-   ],
-   "mail": []
-  },
-  {
-   "en": "New file for you: Native Crude mineral Sulphur",
-   "ar": "ملف جديد لكم: الكبريت المعدني الخام الطبيعي",
-   "to": [
-    "agency"
-   ],
-   "mail": []
-  },
-  {
-   "en": "New file for you: Noise reduction",
-   "ar": "ملف جديد لكم: خافض الضوضاء",
-   "to": [
-    "agency"
-   ],
-   "mail": []
-  },
-  {
-   "en": "New file for you: Non agglomerated peat for use as agricultural…",
-   "ar": "ملف جديد لكم: خنور غير مكتل للاستخدام كأتربة زراعية",
-   "to": [
-    "agency"
-   ],
-   "mail": []
-  },
-  {
-   "en": "New file for you: Orange",
-   "ar": "ملف جديد لكم: برتقال محضر أو محفوظ بطريقة أخرى",
-   "to": [
-    "agency"
-   ],
-   "mail": []
-  },
-  {
-   "en": "New file for you: Orangutans",
-   "ar": "ملف جديد لكم: انسان الغاب (اورنجتان)",
-   "to": [
-    "agency"
-   ],
-   "mail": []
-  },
-  {
-   "en": "New file for you: Other",
-   "ar": "ملف جديد لكم: مبيدات للحشرات أو للقوارض أو للفطريات أو…",
-   "to": [
-    "agency"
-   ],
-   "mail": []
-  },
-  {
-   "en": "New file for you: Prepared or preserved meat or meat offal of…",
-   "ar": "ملف جديد لكم: ديوك ودجاج رومي",
-   "to": [
-    "agency"
-   ],
-   "mail": []
-  },
-  {
-   "en": "New file for you: Radioactive elements and isotopes and compounds…",
-   "ar": "ملف جديد لكم: معدة لأغراض طبية تشخيصية",
-   "to": [
-    "agency"
-   ],
-   "mail": []
-  },
-  {
-   "en": "New file for you: Semi-milled or wholly milled rice",
-   "ar": "ملف جديد لكم: أرز مضروب كلياً أو جزئياً",
-   "to": [
-    "agency"
-   ],
-   "mail": []
-  },
-  {
-   "en": "New file for you: Sweet biscuits",
-   "ar": "ملف جديد لكم: بسكويت محلى",
-   "to": [
-    "agency"
-   ],
-   "mail": []
-  },
-  {
-   "en": "New file for you: Sweet biscuits and {n} more",
-   "ar": "ملف جديد لكم: بسكويت محلى وصنفان آخران",
-   "to": [
-    "agency"
-   ],
-   "mail": []
-  },
-  {
-   "en": "New file for you: Switching board and telephone exchange apparatus",
-   "ar": "ملف جديد لكم: أجهزة لوحات تحويل ومقاسم (سنترال)",
-   "to": [
-    "agency"
-   ],
-   "mail": []
-  },
-  {
-   "en": "New file for you: Table fans with a selfcontained electric motor…",
-   "ar": "ملف جديد لكم: مراوح طاولة ذات محرك كهربائي مندمج بها لا…",
-   "to": [
-    "agency"
-   ],
-   "mail": []
-  },
-  {
-   "en": "New file for you: Tomatoes, fresh or chilled",
-   "ar": "ملف جديد لكم: طماطم ، طازجة أو مبردة",
-   "to": [
-    "agency"
-   ],
-   "mail": []
-  },
-  {
-   "en": "New file for you: Tomatoes, fresh or chilled and {n} more",
-   "ar": "ملف جديد لكم: طماطم ، طازجة أو مبردة وصنفان آخران",
-   "to": [
-    "agency"
-   ],
-   "mail": []
-  },
-  {
-   "en": "New file for you: Tomatoes, fresh or chilled and meat of bovine animals",
-   "ar": "ملف جديد لكم: طماطم ، طازجة أو مبردة ودون عظام",
-   "to": [
-    "agency"
-   ],
-   "mail": []
-  },
-  {
-   "en": "New file for you: Tomatoes, whole or in pieces",
-   "ar": "ملف جديد لكم: بندورة، كاملة أو مقطعة",
-   "to": [
-    "agency"
-   ],
-   "mail": []
-  },
-  {
-   "en": "New file for you: Trout",
-   "ar": "ملف جديد لكم: أسماك السلمون المرقط (تروتا)",
-   "to": [
-    "agency"
-   ],
-   "mail": []
-  },
-  {
-   "en": "New file for you: Unmanufactured tobacco in natural condition",
-   "ar": "ملف جديد لكم: تبغ خام بأضلاعه في حالته الطبيعية",
+   "en": "New file for you: {goods}",
+   "ar": "ملف جديد لكم: {goods}",
    "to": [
     "agency"
    ],
@@ -3328,6 +2942,16 @@
    ]
   },
   {
+   "en": "Permitted to circulate · {file}",
+   "ar": "صُرّح بتداولها · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
    "en": "Physical examination · {file}",
    "ar": "المعاينة · {file}",
    "to": [
@@ -3369,6 +2993,50 @@
    ]
   },
   {
+   "en": "Precautionary measure lifted: {name} circular {name}-{ref} · {file}",
+   "ar": "رُفع الإجراء الاحترازي: تعميم {name} {name}-{ref} · {file}",
+   "to": [
+    "broker",
+    "importer"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "Precautionary measure lifted: {name} circular {ref} · {file}",
+   "ar": "رُفع الإجراء الاحترازي: تعميم {name} {ref} · {file}",
+   "to": [
+    "broker",
+    "importer"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "Precautionary measure on the goods: {name} circular {name}-{ref} · {file}",
+   "ar": "إجراء احترازي على البضاعة: تعميم {name} {name}-{ref} · {file}",
+   "to": [
+    "broker",
+    "importer"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "Precautionary measure on the goods: {name} circular {ref} · {file}",
+   "ar": "إجراء احترازي على البضاعة: تعميم {name} {ref} · {file}",
+   "to": [
+    "broker",
+    "importer"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
    "en": "Printed matter deposited · {file}",
    "ar": "أُودعت المطبوعات · {file}",
    "to": [
@@ -3399,7 +3067,7 @@
    ]
   },
   {
-   "en": "Public Authority for Agriculture Affairs and Fish Resources (PAAF): released · {file}",
+   "en": "Public Authority for Agriculture Affairs and Fish Resources (PAAF): Released · {file}",
    "ar": "الهيئة العامة لشئون الزراعة والثروة السمكية: أُفرج عنها · {file}",
    "to": [
     "customs",
@@ -3691,22 +3359,6 @@
    ]
   },
   {
-   "en": "The goods now arrive after your planned inspection",
-   "ar": "تصل البضاعة بعد موعد المعاينة المخطط",
-   "to": [
-    "agency"
-   ],
-   "mail": []
-  },
-  {
-   "en": "The goods now arrive after your planned sampling",
-   "ar": "تصل البضاعة بعد موعد أخذ العينات المخطط",
-   "to": [
-    "agency"
-   ],
-   "mail": []
-  },
-  {
    "en": "Veterinary certificate submitted · {file}",
    "ar": "قُدّم الشهادة البيطرية · {file}",
    "to": [
@@ -3761,7 +3413,6 @@
    "en": "Your question was answered",
    "ar": "أُجيب عن سؤالكم",
    "to": [
-    "agency",
     "customs"
    ],
    "mail": []

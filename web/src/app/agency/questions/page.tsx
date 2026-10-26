@@ -7,6 +7,7 @@ import { useTx } from "@/components/sila/bits";
 import { Badge, Card, Empty, PageHeader } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
 import { agencyFiles } from "@/lib/sila/agency";
+import { agenciesAct } from "@/lib/sila/env";
 import { docOn, questionTexts } from "@/lib/sila/catalog";
 import { useMe, type Me } from "@/lib/sila/me";
 import { usePages } from "@/components/sila/pages";
@@ -15,7 +16,11 @@ import { found, SearchBox } from "@/components/sila/search";
 /** The agency's questions across its files, open first, with the answers from the importer's side. */
 export default function AgencyQuestions() {
   const me = useMe();
-  return me ? <Questions me={me} /> : null;
+  const tx = useTx();
+  if (!me) return null;
+  // (agencies only view on Sila: their questions are asked in their own system)
+  if (!agenciesAct()) return <PageHeader title={tx("Questions", "الأسئلة")} sub={tx("Your desk shows each file; you ask the importer's side in your own system.", "يعرض مكتبكم كل ملف؛ وتطرحون أسئلتكم على جهة المستورد في نظامكم.")} />;
+  return <Questions me={me} />;
 }
 
 function Questions({ me }: { me: Me }) {

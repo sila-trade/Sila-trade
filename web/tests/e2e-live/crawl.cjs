@@ -21,7 +21,12 @@ const { PW } = require("./parties.cjs");
     { who: "the importer", user: "reem@bayanfoods.example", pw: PW.imp, home: /\/trade\//, routes: ["/trade/", "/trade/documents/", "/trade/messages/", "/trade/new/", "/trade/papers/", "/trade/partners/", "/trade/settings/", "/trade/shipments/", "/trade/bank-set/", "/account/"], file: (id) => [`/trade/shipment/?id=${id}`] },
     { who: "the importer's colleague", user: "faisal@bayanfoods.example", pw: PW.colleague, home: /\/trade\//, routes: ["/trade/", "/trade/shipments/", "/trade/papers/"], file: (id) => [`/trade/shipment/?id=${id}`] },
   ];
-  for (const [lang, viewport] of [["en", { width: 1360, height: 900 }], ["ar", { width: 390, height: 844 }]]) for (const x of people) {
+  // ALL=1: each language on both screens (docs/build/MVP-PLAN.md Step 7); SHOTS=<dir>: a screenshot of every page, by
+  // language and screen, then party
+  const laptop = { width: 1360, height: 900 }, phone = { width: 390, height: 844 };
+  const combos = process.env.ALL ? [["en", laptop], ["ar", laptop], ["en", phone], ["ar", phone]] : [["en", laptop], ["ar", phone]];
+  const slug = (s) => s.replace(/^\//, "").replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "") || "home";
+  for (const [lang, viewport] of combos) for (const x of people) {
     const p = await page(x.who, { lang, viewport });
     const seen = [];
     p.on("console", (m) => { if (m.type() === "error") seen.push(`console: ${m.text().slice(0, 160)}`); });
@@ -44,9 +49,14 @@ const { PW } = require("./parties.cjs");
       const wide = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       if (wide > 1) seen.push(`scrolls sideways by ${wide}px`);
       for (const x of await layoutProblems(p)) seen.push(x);
+      if (process.env.SHOTS) {
+        const dir = require("path").join(process.env.SHOTS, `${lang}-${viewport === phone ? "phone" : "laptop"}`, slug(x.who));
+        require("fs").mkdirSync(dir, { recursive: true });
+        await p.screenshot({ path: require("path").join(dir, `${slug(r)}.png`), fullPage: true });
+      }
       for (const e of new Set(seen)) bad.push(`${r}: ${e}`);
     }
-    ok(!bad.length, `${x.who} opens every page of the workspace and each file they see (${routes.length} pages, ${lang === "ar" ? "Arabic on a phone" : "English on a laptop"})${bad.length ? `: ${bad.slice(0, 4).join(" | ")}` : ""}`);
+    ok(!bad.length, `${x.who} opens every page of the workspace and each file they see (${routes.length} pages, ${lang === "ar" ? "Arabic" : "English"} on a ${viewport === phone ? "phone" : "laptop"})${bad.length ? `: ${bad.slice(0, 4).join(" | ")}` : ""}`);
     await p.context().close();
   }
   await t.finish();
