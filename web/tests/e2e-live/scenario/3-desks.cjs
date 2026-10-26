@@ -30,8 +30,15 @@ stage("desks", async (k) => {
   await shot(col, "desks-file-opened");
   const DB = C.BANKS.gulf;
   await k.shareWithBank(col, k.PW, id, { name: DB.name, email: DB.email, ask: ["Letter of credit"] });
-  const bm = await mail(DB.email);
-  ok(!!bm?.link, `Rawabi asks Gulf Bank for the credit through a link: Sila e-mails the bank (${bm?.subject ?? "none"})`);
+  // a bank not on Sila isn't e-mailed by Sila: Rawabi's next step is to send it the link, which it does by its own e-mail
+  const bankUrl = await k.bankLink(col, id, DB.email);
+  await go(col, `/trade/shipment/?id=${id}`, 1800);
+  // (its next step, or the bank card's line where something else of its own comes first)
+  const step = await main(col);
+  ok(!!bankUrl && (/Send Gulf Bank the link to this file/.test(step) && /It sends the letter of credit there/.test(step) || /Sila doesn't e-mail it: send it the link/.test(step)) && !(await k.mailTo(DB.email)),
+    `Rawabi asks Gulf Bank for the credit through a link it sends the bank; Sila doesn't e-mail a bank that isn't on Sila (${step.split("\n").slice(0, 8).join(" / ")})`);
+  await shot(col, "desks-send-bank-link");
+  const bm = bankUrl ? { link: k.local(bankUrl) } : undefined;
   const bk = await k.page("gulf"); bk.link = bm?.link ? new URL(bm.link).searchParams.get("t") : undefined;
   if (bk.link) await k.creditOnLink(bk, bk.link, DB.officer, { number: f.lc.ref, date: day(-1), bank: `${DB.name} K.S.C.P.`, currency: "USD", amount, latest: day(f.lc.latestDays), expiry: day(f.lc.expiryDays),
     calls: ["Commercial invoice", "Packing list", "Certificate of origin", "Bill of lading"] });

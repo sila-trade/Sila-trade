@@ -23,7 +23,7 @@ import { type BriefFigures, monthName } from "./brief";
 import { isAdmin, isLicensed } from "./roles";
 import { addsFor, approveBlockers, fileBlockers, outcomeBlockers, prepareBlockers, submitBlockers } from "./procedure";
 import { flag, need, needNone, type Blocker } from "./refuse";
-import { canReturnOriginals, canRecordAfterFiling, canCheckCredit, canConfirmPayment, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canAskImporter, canAddMeasure, canPlanAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, claimsAccount, canClearFiles, canRecordExemption, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canAnswerShipment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, eblActive, canSendEblAway, canAnswerSurrender, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerCollection, canReleaseGoods, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment, declinableAs, bankHolds, creditStands, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel, canRecordBankRelease } from "./policy";
+import { bankJoined, remindable, canReturnOriginals, canRecordAfterFiling, canCheckCredit, canConfirmPayment, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canAskImporter, canAddMeasure, canPlanAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, claimsAccount, canClearFiles, canRecordExemption, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canAnswerShipment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, eblActive, canSendEblAway, canAnswerSurrender, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerCollection, canReleaseGoods, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment, declinableAs, bankHolds, creditStands, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel, canRecordBankRelease } from "./policy";
 import { NAMES_SIGNERS, namedAs, surrenderee, validBic, validCarrierCode, validLei } from "./parties";
 import { bankAtWork, bankRole, bankSpace, CUSTOMS, docsOn, inForce, needsDoc, releasePlan, seesChecklist, seesDoc, toRelease, usersOf, waitsForInvoice } from "./view";
 import type { MailKind } from "./mail";
@@ -344,6 +344,9 @@ function notify(st: State, ws: Ws, org: string, title: Bi, body: Bi, href: strin
   const shipment = id && st.shipments.some((x) => x.id === id) ? id : undefined;
   const subject = shipment && !title.en.includes(shipment) ? b(`${title.en} · ${shipment}`, `${title.ar} · ${shipment}`) : title;
   if (byLink(st, org)) {
+    // a bank that hasn't joined the file hears from its customer, who sends it the link: never from Sila
+    const on = shipment ? st.shipments.find((x) => x.id === shipment) : undefined;
+    if (st.orgs[org]?.kind === "bank" && !(on && bankJoined(st, on, org))) return;
     const reqs = st.requests.filter((r) => r.to === org && r.shipment === shipment);
     const req = reqs.find((r) => r.state === "open") ?? reqs[reqs.length - 1];
     st.mails.unshift({ id: uid("ML"), at: now(), to: org, email: contactOf(st, org), shipment, subject, body, token: req?.token, ...(to?.lines?.length ? { lines: to.lines } : {}),
@@ -1952,6 +1955,7 @@ export function requestItems(st: State, a: Actor, shipId: string, to: string, ke
   stillOpen(s);
   need(onImporterSide(s, a.org), "not_importer_side", "Only the importer or its broker asks for documents", "لا يطلب المستندات إلا المستورد أو مخلّصه");
   need(keys.length, "nothing_asked", "Pick the documents to ask for", "اختاروا المستندات المطلوبة");
+  need(remindable(st, s, to), "send_the_link", "Sila doesn't e-mail a bank that isn't on Sila: send it the link to the file yourself", "لا ترسل صلة بريداً إلى بنك غير مسجّل فيها: أرسلوا إليه رابط الملف بأنفسكم");
   // a party is asked only for what it owes on this file: no request, and no link, for anyone else
   need(to !== s.importer && keys.every((k) => s.checklist.some((i) => i.key === k && i.owner === to && isOpen(i))), "not_theirs",
     "Ask each party only for the documents it still owes on this file", "اطلبوا من كل طرف المستندات التي لا تزال عليه في هذا الملف فقط");

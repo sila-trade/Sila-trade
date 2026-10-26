@@ -113,7 +113,7 @@ export function NextStep({ s, me, here, onSubmit, onRemind, onMessage, onOpen, o
         </div>
       )}
       {sharing && (() => {
-        const r = me.st.requests.find((x) => x.id === (plan.secondary?.kind === "share" ? plan.secondary.request : ""));
+        const r = me.st.requests.find((x) => x.id === (plan.primary?.kind === "share" ? plan.primary.request : plan.secondary?.kind === "share" ? plan.secondary.request : ""));
         if (!r) return null;
         const url = `${location.origin}/request/?t=${r.token}`, m = requestMessage(me.st, s, r, url);
         return <ShareLink url={url} chat={requestChat(me.st, s, r, url)} title={m.subject} className="mt-3 sm:mt-0 sm:basis-full sm:justify-end" />;

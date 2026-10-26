@@ -369,6 +369,20 @@ export const canInstructCollection = (st: St, s: Shipment, a: Actor, set: Pick<B
  * the importer records that release under the bank's reference, once, while they are still with that bank. A bank on
  * Sila records its release itself, and an eBL is released by the bank endorsing it.
  */
+/**
+ * A bank that has joined the file: one with an account on Sila, or one that has opened the link to the file its customer
+ * sent it, or acted there. Sila e-mails only a bank that has joined; one that hasn't hears from its customer, who sends it
+ * the link the way they already talk.
+ */
+export const bankJoined = (st: Pick<State, "orgs" | "requests"> & Partial<Pick<State, "bankSets" | "docs">>, s: Pick<Shipment, "id" | "collecting" | "docs">, bank: string) =>
+  !!st.orgs[bank]?.member || st.requests.some((r) => r.shipment === s.id && r.to === bank && !!r.opened)
+  || (s.collecting?.org === bank && !!s.collecting.answer)
+  || (st.bankSets ?? []).some((x) => x.shipment === s.id && x.to === bank && (!!x.received || !!x.acts?.length || !!x.advice))
+  // (a document it sent, the credit it issued; an eBL it took and passed on)
+  || s.docs.some((id) => { const d = st.docs?.[id]; return d?.submittedBy === bank || !!d?.ebl?.steps.some((x) => x.by === bank); });
+/** Whom Sila may remind by e-mail on a file: anyone but a bank that hasn't joined it. */
+export const remindable = (st: Pick<State, "orgs" | "requests"> & Partial<Pick<State, "bankSets" | "docs">>, s: Pick<Shipment, "id" | "collecting" | "docs">, org: string) =>
+  st.orgs[org]?.kind !== "bank" || bankJoined(st, s, org);
 export const canRecordBankRelease = (st: St & Partial<Pick<State, "bankSets">>, s: Shipment, a: Actor) => {
   if (s.cancelled || isClosed(s) || a.org !== s.importer || !person(st, a) || !s.bank || st.orgs[s.bank]?.member || s.bankRelease || eblActive(st, s)) return false;
   // (a bank that took the collection on in Sila, or recorded anything on its link, works on the file here and records

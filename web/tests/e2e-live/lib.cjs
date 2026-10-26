@@ -351,6 +351,17 @@ async function start() {
    * "Send" on the bank card (or "Send more" for one already sent to), the bank named by e-mail the first time, what
    * to ask it for and what to share, then the importer's signature.
    */
+  // a bank not on Sila isn't e-mailed by Sila: whoever named it (the importer, or the seller its own bank) sends it the
+  // link to the file the way they already talk. The link, as the file shows it to them
+  const bankLink = async (p, fileId, email) => {
+    for (let i = 0; i < 20; i++) {
+      const st = await state(p);
+      const r = [...(st.requests ?? [])].reverse().find((x) => x.shipment === fileId && x.state === "open" && st.orgs[x.to]?.kind === "bank" && (!st.orgs[x.to].email || st.orgs[x.to].email.toLowerCase() === email.toLowerCase()));
+      if (r?.token) return `${B}/request/?t=${r.token}`;
+      await p.waitForTimeout(500);
+    }
+    return undefined;
+  };
   const shareWithBank = async (p, pw, fileId, { name, email, ask = [], share = [], again = false, nameOnly = false }) => {
     await p.goto("about:blank"); await p.goto(`${B}/trade/shipment/?id=${fileId}#documents`); await p.waitForTimeout(1800);
     const exact = (x) => new RegExp(`^${x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`);
@@ -414,7 +425,7 @@ async function start() {
     console.log(out.join("\n"));
     await browser.close();
   };
-  return { B, OUT, out, ok, errs, browser, pages, page, file, main, onPages: onPagesImpl, keycloak, signHere, state, until, takeShipment, mailTo, local, signIn, accept, register, registerOnLink, acceptSurrender, papers, openOnLink, send, proformaOnLink, freightOnLink, giveChecklist, verifyApp, release, setDates: setDatesImpl, shareWithBank, creditOnLink, day, finish, pickGoods: pickGoodsImpl, pickPlace: pickPlaceImpl, pickPort: pickPortImpl, blPort: blPortImpl };
+  return { B, OUT, out, ok, errs, browser, pages, page, file, main, onPages: onPagesImpl, keycloak, signHere, state, until, takeShipment, mailTo, bankLink, local, signIn, accept, register, registerOnLink, acceptSurrender, papers, openOnLink, send, proformaOnLink, freightOnLink, giveChecklist, verifyApp, release, setDates: setDatesImpl, shareWithBank, creditOnLink, day, finish, pickGoods: pickGoodsImpl, pickPlace: pickPlaceImpl, pickPort: pickPortImpl, blPort: blPortImpl };
 }
 
 /**

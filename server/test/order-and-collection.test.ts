@@ -3,8 +3,8 @@ import { COMMANDS } from "@core/actions";
 import { bankCalls, answersCall, docsWithBank, nextActs, presentationDue, dueFrom } from "@core/bank";
 import { resetEnv, setEnv } from "@core/env";
 import { collectingOf, isOpen, orderOf } from "@core/engine";
-import { canAnswerCollection, canAnswerPresentation, canAskImporter, canRecordBankRelease } from "@core/policy";
-import { seesDoc, viewFor } from "@core/view";
+import { bankJoined, canAnswerCollection, canAnswerPresentation, canAskImporter, canRecordBankRelease } from "@core/policy";
+import { bankSpace, seesDoc, viewFor } from "@core/view";
 import { approveBlockers, submitBlockers } from "@core/procedure";
 import { planFor } from "@core/plan";
 import { seed } from "@core/seed";
@@ -107,8 +107,9 @@ describe("the collecting bank", () => {
     const id = open({ payment: "cad", collection: "dp" });
     proforma(id);
     const desk = bankFor(id);
-    // named, it is asked at once on its link to take the collection on
-    expect(st.mails.some((m) => m.to === desk.org && m.kind === "collection_asked" && /names you as its bank for the collection/.test(m.subject.en))).toBe(true);
+    // named, it is asked on its link to take the collection on: a bank not on Sila hears of it from the importer, who
+    // sends it the link, never from Sila
+    expect(st.mails.some((m) => m.to === desk.org)).toBe(false);
     expect(canAnswerCollection(st, file(id), desk)).toBe(true);
     // its own asks of the importer, under a collection too
     expect(canAskImporter(st, file(id), desk)).toBe(true);
@@ -124,6 +125,8 @@ describe("the collecting bank", () => {
     expect(set).toMatchObject({ to: desk.org, auto: true });
     expect(st.notices.some((n) => n.org === "gulf" && /took on the collection/.test(n.title.en))).toBe(true);
     expect(canAnswerCollection(st, file(id), desk)).toBe(false);
+    // working on the file from its link, it has joined it: Sila e-mails it the documents presented
+    expect(st.mails.some((m) => m.to === desk.org && m.shipment === id)).toBe(true);
     COMMANDS.receiveOriginals(st, desk, id, set.id);
     advise(desk, id, set.id, "STB-P-1");
     COMMANDS.recordBankAct(st, desk, id, set.id, "released", "STB-R-1");
@@ -139,16 +142,27 @@ describe("the collecting bank", () => {
     // (the original bills of lading come to the importer through the bank)
     const id = open({ payment: "cad", collection: "dp", billKind: "paper" });
     proforma(id);
-    const desk = bankFor(id);
-    sendListed(id);
-    // (the importer has signed its broker's appointment for the shipment, and sent what came in on to the parties that use it)
+    // (the importer has signed its broker's appointment for the shipment, and its own documents, the import permit among
+    // them, are in)
     if (isOpen(item(id, "MANDATE") ?? { state: "checked" } as never)) COMMANDS.appointBroker(st, imp, "mirqab", true, id);
-    COMMANDS.releaseDocuments(st, imp, id, ["mirqab", "kgac", "pafn"], file(id).checklist.filter((i) => i.doc).map((i) => i.doc!));
-    // (and its own documents, the import permit among them, are in)
     for (const i of file(id).checklist) if (i.owner === imp.org && isOpen(i)) i.state = "checked";
-    // not answered yet: it may take the collection on in Sila, or handle it in its own system, whose release the importer records
+    const desk = bankFor(id);
+    // a bank not on Sila isn't e-mailed by Sila: the importer's step is to send it the link, where it takes the collection on
+    expect(st.mails.some((m) => m.to === desk.org)).toBe(false);
+    const link = bankSpace(st, file(id), desk.org)!;
+    expect(planOf(id, "gulf")).toMatchObject({ tone: "do", title: "Send Sila Test Bank the link to this file", primary: { kind: "share", request: link.id } });
+    sendListed(id);
+    // (and sent what came in on to the parties that use it)
+    COMMANDS.releaseDocuments(st, imp, id, ["mirqab", "kgac", "pafn"], file(id).checklist.filter((i) => i.doc).map((i) => i.doc!));
+    for (const i of file(id).checklist) if (i.owner === imp.org && isOpen(i)) i.state = "checked";
+    // not answered yet: it may take the collection on in Sila, or handle it in its own system, whose release the importer
+    // records; the link stays beside it
     expect(canRecordBankRelease(st, file(id), imp)).toBe(true);
-    expect(planOf(id, "gulf")).toMatchObject({ primary: { kind: "bankRelease" }, body: expect.stringMatching(/^Sila Test Bank hasn't taken on the collection on Sila\. Where it handles it in its own system/) });
+    expect(planOf(id, "gulf")).toMatchObject({ primary: { kind: "bankRelease" }, secondary: { kind: "share" }, body: expect.stringMatching(/^Sila Test Bank hasn't taken on the collection on Sila, which it does from the link to this file you send it\. Where it handles the collection in its own system instead/) });
+    // the bank opens the link: it has joined the file, and Sila e-mails it from now on
+    COMMANDS.openedLink(st, desk, link.token);
+    expect(bankJoined(st, file(id), desk.org)).toBe(true);
+    expect(planOf(id, "gulf").secondary?.kind).not.toBe("share");
     COMMANDS.answerCollection(st, desk, id, true, "STB-COL-3");
     // taken on, everything in, no instruction: nothing goes to it, and both read that the seller's instruction is what is
     // missing; the bank works on the file in Sila, and records its own release
@@ -162,6 +176,26 @@ describe("the collecting bank", () => {
     // presented to it in Sila, before it has recorded anything: still the bank's to release
     expect(planOf(id, "gulf").primary?.kind).not.toBe("bankRelease");
     expect(planOf(id, "gulf").body).not.toMatch(/isn't on Sila|hasn't taken on/);
+  });
+
+  it("under a credit too, the importer sends its bank the link: Sila doesn't e-mail a bank that isn't on Sila", () => {
+    const id = open({ payment: "lc" });
+    proforma(id);
+    if (isOpen(item(id, "MANDATE") ?? { state: "checked" } as never)) COMMANDS.appointBroker(st, imp, "mirqab", true, id);
+    for (const i of file(id).checklist) if (i.owner === imp.org && isOpen(i) && i.type !== "LC") i.state = "checked";
+    COMMANDS.shareWithBank(st, imp, id, { name: "Sila Test Bank", email: "tester@example.com", country: "KW" }, [item(id, "PROFORMA")!.doc!], [item(id, "LC")!.key]);
+    const bank = file(id).bank!;
+    expect(st.mails.some((m) => m.to === bank)).toBe(false);
+    // ahead of waiting on the supplier: until then the bank knows nothing of the file
+    const space = bankSpace(st, file(id), bank)!;
+    expect(planOf(id, "gulf")).toMatchObject({ tone: "do", title: "Send Sila Test Bank the link to this file", primary: { kind: "share", request: space.id }, body: expect.stringMatching(/It sends the letter of credit there\.$/) });
+    // the broker reads that the importer sends it; no reminder goes to a bank Sila doesn't e-mail
+    expect(() => COMMANDS.requestItems(st, imp, id, bank, [item(id, "LC")!.key])).toThrow(expect.objectContaining({ code: "send_the_link" }));
+    // the bank opens it: Sila e-mails it from now on, and the importer waits on its credit
+    COMMANDS.openedLink(st, { org: bank, person: "" }, space.token);
+    expect(planOf(id, "gulf").title).not.toMatch(/the link to this file/);
+    COMMANDS.requestItems(st, imp, id, bank, [item(id, "LC")!.key]);
+    expect(st.mails.some((m) => m.to === bank && m.token === space.token)).toBe(true);
   });
 
   it("against acceptance: accepted, paid at maturity, then remitted", () => {

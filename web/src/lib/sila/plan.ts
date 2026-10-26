@@ -13,7 +13,7 @@ import { namedAs } from "./parties";
 import { ORIGINAL_CERTS, originalsOwed, originalsWhat, paperCerts } from "./originals";
 import { eblReady } from "./kyb";
 import { isLicensed, teamOf } from "./roles";
-import { amends, awaitsVerification, brokerAsked, byLink, papersMissing, canRecordBankRelease, canAnswerAmendment, canCheckCredit, canConfirmPayment, canAnswerCollection, canAnswerWaiver, canNameBank, canNameSupplier, canPresentSet, canSetCollectionTerms, canShare } from "./policy";
+import { amends, bankJoined, remindable, awaitsVerification, brokerAsked, byLink, papersMissing, canRecordBankRelease, canAnswerAmendment, canCheckCredit, canConfirmPayment, canAnswerCollection, canAnswerWaiver, canNameBank, canNameSupplier, canPresentSet, canSetCollectionTerms, canShare } from "./policy";
 import { creditAgainstApplication } from "./credit";
 import { dutyOnFiling } from "./filing";
 import { type Bi, lowerFirst, owns, tidy, upperFirst, arDocs, arDocsOf, arFor } from "../i18n";
@@ -358,11 +358,16 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     const what = s.payment === "lc" ? tx("examines the documents under the credit and releases them once you settle", "يفحص المستندات بموجب الاعتماد ويفرج عنها بعد تسويتكم")
       : da ? tx("presents the documents to you and releases them once you accept the bill of exchange", "يقدّم إليكم المستندات ويفرج عنها بعد قبولكم الكمبيالة") : tx("presents the documents to you and releases them once you pay", "يقدّم إليكم المستندات ويفرج عنها بعد سدادكم");
     // (named for a collection it hasn't answered on Sila yet: it may still take it on there)
-    const lead = s.payment === "cad" && !collectingOf(s) ? tx(`${bankName} hasn't taken on the collection on Sila. Where it handles it in its own system, it ${what}.`, `لم يقبل ${bankName} التحصيل في صلة. وحين يتولاه في نظامه، ${what}.`)
+    const lead = s.payment === "cad" && !collectingOf(s) ? tx(`${bankName} hasn't taken on the collection on Sila, which it does from the link to this file you send it. Where it handles the collection in its own system instead, it ${what}.`, `لم يقبل ${bankName} التحصيل في صلة، ويقبله من رابط هذا الملف الذي ترسلونه إليه. وحين يتولى التحصيل في نظامه بدلاً من ذلك، ${what}.`)
       : tx(`${bankName} isn't on Sila: it ${what}, in its own system.`, `${bankName} غير مسجّل في صلة: ${what}، في نظامه.`);
     return { tone: "do", title: s.payment === "lc" ? tx(`Settle with ${bankName}`, `سوّوا مع ${bankName}`) : da ? tx(`Accept the draft at ${bankName}`, `اقبلوا الكمبيالة لدى ${bankName}`) : tx(`Pay ${bankName} for the documents`, `ادفعوا لـ${bankName} قيمة المستندات`),
       body: `${lead} ${tx(`Once it has released them to you (${given}), record it here with the bank's reference: your broker declares from them.`, `بعد أن يفرج عنها إليكم (${given})، سجّلوا ذلك هنا بمرجع البنك: يصرّح مخلّصكم بالبضاعة منها.`)}`,
-      primary: { kind: "bankRelease", label: tx("Record the release", "سجّلوا الإفراج") }, secondary: message(s.bank) };
+      primary: { kind: "bankRelease", label: tx("Record the release", "سجّلوا الإفراج") }, secondary: bankLink() ?? message(s.bank) };
+  };
+  // the bank's link to the file while the bank hasn't joined it: Sila doesn't e-mail it, the importer sends it
+  const bankLink = (bank = s.bank): Action | undefined => {
+    const r = isImporter && bank && !bankJoined(st, s, bank) ? st.requests.filter((x) => x.shipment === s.id && x.to === bank && x.state === "open" && !!x.token).pop() : undefined;
+    return r ? { kind: "share", request: r.id, label: tx("Send the link", "أرسلوا الرابط") } : undefined;
   };
   const bankPlan = (): Plan | undefined => {
     // done once the bank released the documents, or (with an eBL) once title came on from the bank to the importer
@@ -1488,6 +1493,21 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
   if (isImporter && canRecordBankRelease(st, s, me.actor) && !s.checklist.some((i) => i.owner === s.exporter && isOpen(i))) return outsideBank();
   // under a credit the supplier's proforma comes first: the importer applies to its bank with it
   if (bankToName && !(s.payment === "lc" && s.checklist.some((i) => i.type === "PROFORMA" && isOpen(i)))) return nameBankPlan();
+  // a bank that isn't on Sila hears of the file from the importer, who sends it the link: a collecting bank takes the
+  // collection on there (URC 522 Art. 1(c)) and the seller's documents go to it; a bank asked for a document (the credit)
+  // sends it there. Before waiting on anyone else: until then the bank knows nothing of the file
+  { const collecting = s.payment === "cad" && !!s.bank && !collectingOf(s);
+    const owed = othersNow.filter((i) => st.orgs[i.owner]?.kind === "bank" && !!bankLink(i.owner));
+    const bank = collecting && bankLink() ? s.bank : owed[0]?.owner;
+    const send = bank ? bankLink(bank) : undefined;
+    if (send && bank) {
+      const asked = owed.filter((i) => i.owner === bank);
+      return { tone: "do", title: tx(`Send ${name(bank)} the link to this file`, `أرسلوا إلى ${name(bank)} رابط هذا الملف`),
+        body: `${tx(`${name(bank)} isn't on Sila, and Sila doesn't e-mail it: send it the link the way you usually reach it.`, `${name(bank)} غير مسجّل في صلة، ولا ترسل إليه صلة بريداً: أرسلوا إليه الرابط بالطريقة التي تتواصلون بها عادة.`)} ${collecting && bank === s.bank
+          ? tx(`It takes on the collection there, and ${owns(name(s.exporter))} documents go to it for collection.`, `فيقبل التحصيل منه، وتُرسل إليه مستندات ${name(s.exporter)} للتحصيل.`)
+          : tx(`It sends ${asked.length === 1 ? doc(asked[0]) : lowerFirst(list(asked))} there.`, `ويرسل منه ${asked.length === 1 ? doc(asked[0]) : list(asked)}.`)}`,
+        primary: send, ...(message(bank) ? { secondary: message(bank) } : {}) };
+    } }
   // (before waiting on its broker's answer) under E and F terms with no forwarder on the file, the importer contracts the carriage itself, and tells the seller
   // when and where to hand the goods over (Incoterms 2020 B4, B10). It gives the dates its booking has: with them on
   // the file, the booking is made
@@ -1595,7 +1615,9 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     const asked = askedRecently(st.requests, s, owner, now);
     const viaLink = byLink(st, owner);
     const req = st.requests.filter((r) => r.shipment === s.id && r.to === owner).pop();
-    const canRemind = (isBroker || isImporter) && soon && !reminded && !asked;
+    // a bank that hasn't joined the file isn't e-mailed by Sila: the importer sends it the link
+    const unjoined = st.orgs[owner]?.kind === "bank" && !bankJoined(st, s, owner);
+    const canRemind = (isBroker || isImporter) && soon && !reminded && !asked && remindable(st, s, owner);
     // a document of the viewer's made from one of theirs: say what comes next, so the wait has a reason
     // (in the import's order: PAAF's import permit, then the credit applied for with it)
     const madeFroms = later.filter((i) => i.owner === me.org.id && theirs.includes(waitsFor(i, s)!)).sort((a, c) => stepRank(a) - stepRank(c));
@@ -1608,12 +1630,13 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     return {
       tone: "wait",
       title: tx(`Waiting on ${name(owner)}`, `بانتظار ${name(owner)}`),
-      body: `${list(theirs)}${tx(", ", "، ")}${due(theirs[0].dueAt, false, theirs[0].due)}. ${viaLink ? (req?.sent ? tx(`Request e-mailed ${day(req.sent, "en")}`, `أُرسل الطلب بالبريد في ${day(req.sent, "ar")}`) : tx("The request went by link", "أُرسل الطلب برابط")) + (req?.opened ? tx(", opened. ", "، وقد فُتح. ") : tx(", not opened yet. ", "، ولم يُفتح بعد. ")) : asked && req ? tx("Requested today. ", "أُرسل الطلب اليوم. ") : ""}${reminded ? tx("Reminded today. ", "أُرسل التذكير اليوم. ") : ""}${thenYou}${rest.length ? tx(`Also waiting on ${rest.map(name).join(", ")}. `, `وبانتظار ${rest.map(name).join("، ")} أيضاً. `) : ""}${theirs.some((i) => isOverdue(i, now)) && canRemind ? tx("It's overdue: a reminder may help.", "متأخر، وقد يفيد التذكير.") : tx("Nothing for you to do yet.", "لا شيء عليكم الآن.")}`,
-      // a reminder leads once something is overdue; before that, a message
+      body: `${list(theirs)}${tx(", ", "، ")}${due(theirs[0].dueAt, false, theirs[0].due)}. ${unjoined ? tx(`${name(owner)} isn't on Sila: ${name(s.importer)} sends it the link to the file. `, `${name(owner)} غير مسجّل في صلة: ترسل إليه ${name(s.importer)} رابط الملف. `) : viaLink ? (req?.sent ? tx(`Request e-mailed ${day(req.sent, "en")}`, `أُرسل الطلب بالبريد في ${day(req.sent, "ar")}`) : tx("The request went by link", "أُرسل الطلب برابط")) + (req?.opened ? tx(", opened. ", "، وقد فُتح. ") : tx(", not opened yet. ", "، ولم يُفتح بعد. ")) : asked && req ? tx("Requested today. ", "أُرسل الطلب اليوم. ") : ""}${reminded ? tx("Reminded today. ", "أُرسل التذكير اليوم. ") : ""}${thenYou}${rest.length ? tx(`Also waiting on ${rest.map(name).join(", ")}. `, `وبانتظار ${rest.map(name).join("، ")} أيضاً. `) : ""}${theirs.some((i) => isOverdue(i, now)) && canRemind ? tx("It's overdue: a reminder may help.", "متأخر، وقد يفيد التذكير.") : tx("Nothing for you to do yet.", "لا شيء عليكم الآن.")}`,
+      // a reminder leads once something is overdue; before that, a message (a bank that hasn't joined: its link)
       primary: canRemind && theirs.some((i) => isOverdue(i, now)) ? { kind: "remind", owner, keys: theirs.map((i) => i.key), label: tx(`Remind ${name(owner)}`, `ذكّروا ${name(owner)}`) } : message(owner),
       // while waiting: the party's link, to send however it already talks; else let customs review the file before the
       // goods arrive
-      secondary: viaLink && req?.token && (isBroker || isImporter) ? { kind: "share", request: req.id, label: tx("Share the link", "شاركوا الرابط") }
+      secondary: unjoined ? undefined
+        : viaLink && req?.token && (isBroker || isImporter) ? { kind: "share", request: req.id, label: tx("Share the link", "شاركوا الرابط") }
         : shareNow ? { kind: "link", href: "#customs", label: tx("Send to customs", "أرسلوا إلى الجمارك") } : undefined,
       // and whether what comes in goes on by itself, and to whom
       ...(isImporter ? { auto: true as const } : {}),

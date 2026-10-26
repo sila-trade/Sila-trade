@@ -62,8 +62,9 @@ let t;
 
   // the importer asks its bank for the credit, through a link: Sila e-mails Burgan Bank, which uploads it there
   await t.shareWithBank(col, PW.colleague, fileId, { name: "Burgan Bank", email: "tradefinance@burgan.example", ask: ["Letter of credit"] });
-  let bankUrl; for (let i = 0; i < 20 && !bankUrl; i++) { bankUrl = await t.mailTo("tradefinance@burgan.example"); if (!bankUrl) await col.waitForTimeout(500); }
-  ok(!!bankUrl, "Sila e-mails the bank its link");
+  // (a bank not on Sila isn't e-mailed by Sila: the importer sends it the link from the file)
+  const bankUrl = await t.bankLink(col, fileId, "tradefinance@burgan.example");
+  ok(!!bankUrl && !(await t.mailTo("tradefinance@burgan.example")), "the importer has its bank's link to send it; Sila doesn't e-mail a bank that isn't on Sila");
   const bk = await page("bank"); bk.link = bankUrl ? new URL(t.local(bankUrl)).searchParams.get("t") : undefined;
   if (bk.link) await t.creditOnLink(bk, bk.link, "Hamad Al-Ghanim", { number: "BB-ILC-26-004417", date: day(-2), bank: "Burgan Bank K.P.S.C.", currency: "USD", amount: 23520, latest: day(10), expiry: day(30),
     calls: ["Commercial invoice", "Packing list", "Certificate of origin", "Bill of lading"] });

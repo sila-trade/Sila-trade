@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
 import { itemFor, paperOf } from "@core/engine";
 import { resetEnv, setEnv } from "@core/env";
+import { bankJoined } from "@core/policy";
+import { planFor } from "@core/plan";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
 import { bankSpace, seesDoc, viewFor } from "@core/view";
@@ -29,8 +31,16 @@ beforeEach(() => {
   s.checklist.push(itemFor(st.rules.find((r) => r.id === "P-LC")!, s));
 });
 
+// what Sila tells a party to do on the file now, as its screens show it
+const words = { L: (x: { en: string }) => x.en, lang: "en" as const, tx: (en: string) => en };
+const planOf = (org: string) => {
+  const v = viewFor(st, org), p = Object.values(v.people).find((x) => x.org === org)!;
+  const me = { ws: v.orgs[org].kind === "broker" ? "broker" : "trade", org: v.orgs[org], person: p, actor: { org, person: p.id }, admin: true, licensed: true, st: v } as unknown as Parameters<typeof planFor>[1];
+  return planFor(v.shipments.find((x) => x.id === FILE)!, me, Date.parse(AT), words as never);
+};
+
 describe("the importer's exchange space with its bank", () => {
-  it("shares what the importer picks and asks the bank for the credit, by a link e-mailed to it", () => {
+  it("shares what the importer picks and asks the bank for the credit, by a link the importer sends it", () => {
     const cr = onFile(0), il = onFile(1);
     const token = COMMANDS.shareWithBank(st, imp, FILE, BANK, [cr], [credit().key]);
     const bank = bankOrg();
@@ -38,7 +48,13 @@ describe("the importer's exchange space with its bank", () => {
     const space = bankSpace(st, file(), bank.id)!;
     expect(space).toMatchObject({ token, to: bank.id, from: "gulf", via: "link", keys: [credit().key] });
     expect(Date.parse(space.until!) - Date.now()).toBeGreaterThan(29 * 864e5);
-    expect(st.mails[0]).toMatchObject({ to: bank.id, email: BANK.email, token, shipment: FILE });
+    // a bank not on Sila hears of it from the importer, who sends it the link: Sila doesn't e-mail it, and the importer's
+    // next step is to send it; the broker reads that the importer sends it
+    expect(bankJoined(st, file(), bank.id)).toBe(false);
+    expect(st.mails.some((m) => m.to === bank.id)).toBe(false);
+    // (here the seller's documents are in already: settling with the bank leads, its link beside it)
+    expect(planOf("gulf")).toMatchObject({ primary: { kind: "bankRelease" }, secondary: { kind: "share", request: space.id } });
+    expect(() => COMMANDS.requestItems(st, imp, FILE, bank.id, [credit().key])).toThrow(expect.objectContaining({ code: "send_the_link" }));
     // the bank sees what was shared, with the importer's import licence that a request for a credit carries, and
     // nothing else on the file
     const licence = paperOf(st, "gulf", "IL")!.id;
@@ -53,8 +69,11 @@ describe("the importer's exchange space with its bank", () => {
     expect(st.docs[lc]).toMatchObject({ type: "LC", submittedBy: bank.id });
     expect(seesDoc(st, file(), "gulf", lc)).toBe(true);
     expect(seesDoc(st, file(), "mirqab", lc)).toBe(false);
+    // working on the file from its link, it has joined it: Sila e-mails it what follows
+    expect(bankJoined(st, file(), bank.id)).toBe(true);
     // the same e-mail again is the same bank and the same space
     expect(COMMANDS.shareWithBank(st, imp, FILE, BANK, [il], [])).toBe(token);
+    expect(st.mails[0]).toMatchObject({ to: bank.id, email: BANK.email, token, shipment: FILE });
     expect(Object.values(st.orgs).filter((o) => o.kind === "bank" && o.email === BANK.email)).toHaveLength(1);
     expect(seesDoc(st, file(), bank.id, il)).toBe(true);
   });

@@ -95,8 +95,9 @@ let t;
 
   // ================================================================ the importer's bank: the credit from its link, then its account and papers
   await t.shareWithBank(col, PW.colleague, fileId, { name: "Burgan Bank", email: "tradefinance@burgan.example", ask: ["Letter of credit"] });
-  let bankUrl; for (let i = 0; i < 20 && !bankUrl; i++) { bankUrl = await t.mailTo("tradefinance@burgan.example"); if (!bankUrl) await col.waitForTimeout(500); }
-  ok(!!bankUrl, "Sila e-mails the importer's bank its link");
+  // (a bank not on Sila isn't e-mailed by Sila: the importer sends it the link from the file)
+  const bankUrl = await t.bankLink(col, fileId, "tradefinance@burgan.example");
+  ok(!!bankUrl && !(await t.mailTo("tradefinance@burgan.example")), "the importer has its bank's link to send it; Sila doesn't e-mail a bank that isn't on Sila");
   const bkToken = bankUrl ? new URL(t.local(bankUrl)).searchParams.get("t") : undefined;
   const BANK_PW = "burgan-tf-2026-w", SBANK_PW = "boc-foshan-2026-z", FWD_PW = "pearl-freight-2026-y", SUP_PW = "hongda-foshan-2026-v";
   // the eBL agreed passes through the banks under the credit, the issuing bank among them: it has its account on Sila
@@ -144,8 +145,9 @@ let t;
   const sbNamed = await until(col, (st) => !!fileOf(st)?.sellerBank);
   const nominated = fileOf(sbNamed)?.sellerBank;
   ok(!!nominated && sbNamed.orgs[nominated]?.kind === "bank" && sbNamed.orgs[nominated]?.country === "CN", "the supplier names its own bank, the one the credit nominates, by its e-mail");
-  let sbUrl; for (let i = 0; i < 20 && !sbUrl; i++) { sbUrl = await t.mailTo("tradeservices@boc-foshan.example"); if (!sbUrl) await col.waitForTimeout(500); }
-  ok(!!sbUrl && /\/request\/\?t=/.test(sbUrl), "Sila e-mails the supplier's bank its link to the file");
+  // (the supplier sends its bank the link from its own file: Sila doesn't e-mail a bank that isn't on Sila)
+  const sbUrl = await t.bankLink(sp, fileId, "tradeservices@boc-foshan.example");
+  ok(!!sbUrl && !(await t.mailTo("tradeservices@boc-foshan.example")) && /Send it the link|send it the link to this file/i.test(await main(sp)), "the supplier has its bank's link to send it, and its file says to; Sila doesn't e-mail it");
   const sbToken = sbUrl ? new URL(t.local(sbUrl)).searchParams.get("t") : undefined;
   const nb = await openBank("the nominated bank", sbToken, "Bank of China, Foshan Branch", "Li Wei", "li.wei@boc-foshan.example", SBANK_PW);
 

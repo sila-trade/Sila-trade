@@ -1993,7 +1993,8 @@ function walk(name: string, opening: Partial<NewShipment>, p: Pace, setup: Setup
   const heard = (org: string) => st.notices.some((x) => x.org === org && x.title.en === `Cancelled · ${id}`) || st.mails.some((m) => m.to === org && m.subject.en === `Cancelled · ${id}`);
   // (the credit's bank that recorded the credit cancelled closed the file itself)
   const closer = s.creditCancel?.outcome?.cancelled ? s.creditCancel.outcome.by : undefined;
-  if (s.cancelled) for (const org of parties()) if (org !== s.importer && st.people[closer ?? ""]?.org !== org && !heard(org)) problems.push(`the file is cancelled, but ${nm(org)} isn't told`);
+  // (a bank that never joined the file heard nothing of it from Sila: its customer tells it)
+  if (s.cancelled) for (const org of parties()) if (org !== s.importer && st.people[closer ?? ""]?.org !== org && !heard(org) && rules.remindable(st, s, org)) problems.push(`the file is cancelled, but ${nm(org)} isn't told`);
   // an eBL ends surrendered to the carrier's side, the delivery order issued on it
   const e = s.docs.map((d) => st.docs[d]).find((d) => !!d?.ebl);
   if (s.billKind === "ebl" && !s.cancelled && (!e?.ebl || e.ebl.state !== "surrendered")) problems.push(`the eBL ended ${e?.ebl ? `${e.ebl.state}, held by ${nm(e.ebl.holder)}` : "never issued"}`);

@@ -265,10 +265,10 @@ function matrix(k) {
     await dlg.locator("#nb-email").fill(bank.email);
     await dlg.getByRole("button", { name: /^Name (it and ask for the credit|the bank)$/ }).click(); await p.waitForTimeout(1500);
     await signIfAsked(p, who);
-    // its link, from the e-mail Sila sends the bank
-    let url; for (let i = 0; i < 20 && !url; i++) { url = await k.mailTo(bank.email); if (!url) await p.waitForTimeout(500); }
+    // its link, which the importer sends it (Sila doesn't e-mail a bank that isn't on Sila)
+    const url = await k.bankLink(p, R.id, bank.email);
     if (url) { R.bankLink = new URL(k.local(url)).searchParams.get("t"); R.parties.bank = R.parties.bank ?? R.linkParty("bank", bank.name, bank.officer, bank.email); R.parties.bank.token = R.bankLink; R.parties.bank.page ??= await k.page(bank.email); }
-    R.log(who, `names ${bank.name} for the ${R.f.lc ? "letter of credit" : "collection"}${url ? "; Sila e-mails the bank its link" : ", but no link reached the bank"}`);
+    R.log(who, `names ${bank.name} for the ${R.f.lc ? "letter of credit" : "collection"}${url ? ", and sends the bank its link" : ", but has no link to send the bank"}`);
     return true;
   }
 

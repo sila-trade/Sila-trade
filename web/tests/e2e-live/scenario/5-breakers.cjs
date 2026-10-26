@@ -147,10 +147,15 @@ stage("breakers", async (k) => {
   // the last of them; it hands them over against payment in its own system (Sila carries the documents, not its decision)
   const SB = C.BANKS.cbk;
   await k.shareWithBank(fan, k.PW, id, { name: SB.name, email: SB.email, nameOnly: true });
-  // (the link is in the e-mail Sila queues for the bank: it goes with the file's other e-mails to that address)
-  let bankUrl; for (let i = 0; i < 20 && !bankUrl; i++) { bankUrl = await k.mailTo(SB.email); if (!bankUrl) await fan.waitForTimeout(500); }
+  // a bank not on Sila isn't e-mailed by Sila: Al-Fanar's next step is to send it the link to the file, which it does
+  // by its own e-mail to the bank's collections desk
+  const bankUrl = await k.bankLink(fan, id, SB.email);
+  await go(fan, `/trade/shipment/?id=${id}#documents`, 1800);
+  const yourBank = await fan.locator("#bank").innerText().catch(() => "");
+  ok(!!bankUrl && /Sila doesn't e-mail it: send it the link/.test(yourBank) && await fan.locator("#bank").getByRole("button", { name: /Copy link/ }).count() > 0 && !(await k.mailTo(SB.email)),
+    `Al-Fanar names its bank for the collection and sends it the link from the file; Sila doesn't e-mail a bank that isn't on Sila (${yourBank.split("\n").slice(0, 6).join(" / ")})`);
+  await shot(fan, "breakers-send-bank-link");
   const bm = bankUrl ? { link: k.local(bankUrl) } : undefined;
-  ok(!!bm?.link, "Al-Fanar names its bank for the collection: Sila e-mails Commercial Bank of Kuwait its link");
   if (bm?.link) {
     const bk = await k.page("cbk"); bk.link = new URL(bm.link).searchParams.get("t");
     // (the link opens the bank's files on Sila; this one by its number)

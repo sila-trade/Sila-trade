@@ -12,7 +12,7 @@ import { isOpen, partnersOf } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
 import { closeBankSpace, nameBank, nameSellerBank, recordBankRelease, shareWithBank } from "@/lib/sila/store";
 import { banksHere } from "@/lib/sila/banks";
-import { canNameBank } from "@/lib/sila/policy";
+import { bankJoined, canNameBank } from "@/lib/sila/policy";
 import type { Shipment } from "@/lib/sila/types";
 import { bankAtWork, bankRole, bankSpace, currentDocs, released } from "@/lib/sila/view";
 import { useT } from "../i18n-provider";
@@ -76,7 +76,8 @@ export function BankSpaceCard({ s, me }: { s: Shipment; me: Me }) {
                   {last && <Link href={`/request/?t=${last.token}`} className="inline-flex items-center gap-1 font-medium text-accent-text">{tx("See what the bank sees", "اعرضوا ما يراه البنك")}<ArrowUpRight className="size-3.5 rtl:-scale-x-100" /></Link>}
                   {(space || owed.length > 0) && !bankAtWork(me.st, s, bank) && <button onClick={() => closeBankSpace(me.actor, s.id, bank)} className="font-medium text-muted hover:text-fg">{tx("Close the space", "أغلقوا المساحة")}</button>}
                 </div>
-                {/* the bank's link, sent however the bank already talks */}
+                {/* the bank's link, sent however the bank already talks (one that hasn't joined the file hears of it only so) */}
+                {space && last && !bankJoined(st, s, bank) && <div className="text-muted">{tx("Not on Sila, and Sila doesn't e-mail it: send it the link below. It works on the file from there.", "غير مسجّل في صلة، ولا ترسل إليه صلة بريداً: أرسلوا إليه الرابط أدناه، ويعمل على الملف منه.")}</div>}
                 {space && last && (() => {
                   const url = `${location.origin}/request/?t=${last.token}`, m = requestMessage(st, s, last, url);
                   return <ShareLink url={url} chat={requestChat(st, s, last, url)} title={m.subject} className="pt-1.5" />;
@@ -297,8 +298,19 @@ export function SellerBankLine({ s, me }: { s: Shipment; me: Me }) {
   const [other, setOther] = useState({ name: credit ? "" : said ?? "", country: "", email: "" });
   if (me.org.id !== s.exporter || (s.payment !== "lc" && s.payment !== "cad")) return null;
   const named = s.sellerBank ? me.st.orgs[s.sellerBank] : undefined;
+  // its link to the file, from the seller: a bank that hasn't joined the file hears of it only so
+  const link = named && !bankJoined(me.st, s, named.id) ? me.st.requests.find((r) => r.shipment === s.id && r.to === named.id && r.from === s.exporter && r.state === "open") : undefined;
   if (named) return (
-    <p className="text-[12.5px] text-muted">{tx(`You present through ${L(named.name)}.`, `تقدّمون عبر ${L(named.name)}.`)}{named.verified !== "verified" && tx(" The eBL passes to it once Sila has verified it.", " تنتقل إليه البوليصة الإلكترونية بعد أن توثّقه صلة.")}</p>
+    <div className="space-y-1.5 text-[12.5px] text-muted">
+      <p>{tx(`You present through ${L(named.name)}.`, `تقدّمون عبر ${L(named.name)}.`)}{named.verified !== "verified" && tx(" The eBL passes to it once Sila has verified it.", " تنتقل إليه البوليصة الإلكترونية بعد أن توثّقه صلة.")}</p>
+      {link && (() => {
+        const url = `${location.origin}/request/?t=${link.token}`, m = requestMessage(me.st, s, link, url);
+        return <>
+          <p>{tx(`${L(named.short)} isn't on Sila, and Sila doesn't e-mail it: send it the link to this file.`, `${L(named.short)} غير مسجّل في صلة، ولا ترسل إليه صلة بريداً: أرسلوا إليه رابط هذا الملف.`)}</p>
+          <ShareLink url={url} chat={requestChat(me.st, s, link, url)} title={m.subject} />
+        </>;
+      })()}
+    </div>
   );
   const ok = pick === "__new" ? !!other.name.trim() && !!other.country && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(other.email.trim()) : !!pick;
   const countries = Object.entries(COUNTRY).sort((x, y) => L(x[1]).localeCompare(L(y[1])));

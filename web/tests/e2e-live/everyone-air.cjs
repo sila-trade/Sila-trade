@@ -107,8 +107,12 @@ let t;
   // (URC 522, Art. 1(c)); the documents then go to it, presented in the seller's name; it hands them over against
   // payment in its own system: Sila carries the documents, not the decision
   await t.shareWithBank(col, PW.colleague, fileId, { name: "Burgan Bank", email: "tradefinance@burgan.example", nameOnly: true });
-  let bankUrl; for (let i = 0; i < 20 && !bankUrl; i++) { bankUrl = await t.mailTo("tradefinance@burgan.example"); if (!bankUrl) await col.waitForTimeout(500); }
-  ok(!!bankUrl, "Sila e-mails the bank its link to the collection");
+  // (a bank not on Sila isn't e-mailed by Sila: the importer's next step is to send it the link)
+  const bankUrl = await t.bankLink(col, fileId, "tradefinance@burgan.example");
+  await col.goto("about:blank"); await col.goto(`${B}/trade/shipment/?id=${fileId}#documents`); await col.waitForTimeout(1800);
+  const yourBank = await col.locator("#bank").innerText().catch(() => "");
+  ok(!!bankUrl && !(await t.mailTo("tradefinance@burgan.example")) && /Sila doesn't e-mail it: send it the link/.test(yourBank) && await col.locator("#bank").getByRole("button", { name: /Copy link/ }).count() > 0,
+    `the importer sends its bank the link to the collection from the file; Sila doesn't e-mail a bank that isn't on Sila (${yourBank.split("\n").slice(0, 6).join(" / ")})`);
   const bk = await page("bank"); bk.link = bankUrl ? new URL(t.local(bankUrl)).searchParams.get("t") : undefined;
   // its link opens on its clients' files: the file it acts on, opened from there
   const openBankFile = async () => {

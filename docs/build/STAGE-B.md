@@ -61,9 +61,12 @@ someone new to Sila would read them. What didn't say what it is:
 | B20 | Sila's admin, Autofill and organisations | "1 documents", "1 files"; customs and the agencies at "0" files, which they see without being parties to them | Singular where it is one; no count for customs and the agencies |
 | B21 | Importer and its collecting bank, the file, a collection | Once the bank had taken the collection on in Sila, the importer was still told the bank "isn't on Sila" and offered to record the bank's release itself. With everything in but the seller's collection instruction, the bank read that the documents come "as they come in", and so did the importer | A bank that took the collection on, or recorded anything on its link, records its own release; the importer isn't offered to (`canRecordBankRelease`). Before the bank answers, the importer reads that it hasn't taken the collection on in Sila yet. Both read that the documents wait for the seller's collection instruction (URC 522 Art. 4) |
 | B22 | Sila's admin, platform health | The FATF country lists the due diligence weighs countries by are kept in the code, as of June 2026; nothing said when the next plenary (ending 30 October) leaves them behind | Platform health lists their age with their source, and calls them behind 140 days on, under know your customer (`reference:country-risk`) |
+| B23 | Importer, seller and bank, a file paid through the banks | The week's plan says Sila e-mails no bank that hasn't joined; Sila e-mailed every bank named by its e-mail, its link to the file, whether it had ever heard of Sila or not | A bank with no account that hasn't opened its link or acted on the file hears of it from its customer, never from Sila: naming it, the importer's next step is "Send the bank the link to this file" (Copy link, or the device's share), ahead of waiting on anyone else; the bank card says so; the seller sees the same for its own bank. No reminder goes to such a bank. Once it opens the link or acts there, Sila e-mails it what follows (`bankJoined`) |
 
-B21 came from the scenario's stage 5, B22 from the sweep for stale reference data. B21 has
-`order-and-collection.test.ts` (it fails without the fix) and stage 5; B22 `diligence.test.ts`.
+B21 came from the scenario's stage 5, B22 from the sweep for stale reference data, B23 from the week's plan. B21 has
+`order-and-collection.test.ts` (it fails without the fix) and stage 5; B22 `diligence.test.ts`; B23
+`order-and-collection.test.ts` and `bank-space.test.ts` (both fail without it), the walks, stages 3 and 5 and the live
+suites with a bank, which take the bank's link from the importer's file and check Sila sent the bank nothing.
 
 The scenario, further: on a file its broker opened the client signs the broker's appointment for that shipment (GCC
 Common Customs Law Arts. 110–111); the collecting bank takes on the collection on its link before the documents go to it,
@@ -101,9 +104,3 @@ It found four defects, each fixed and tested:
 The last run: 6,228 requests, none failed on Sila's side, everything held. Under the burst (4 cores, the database on the
 same machine) a request took a few hundred milliseconds typically and under 3 s at worst; account e-mails went out within
 4 s, file e-mails within 30 s.
-
-## For your decision
-
-- **E-mails to a bank that hasn't joined.** The week's plan says Sila e-mails no bank that hasn't joined. Today Sila
-  e-mails the bank its link to the file, and the importer can copy the same link. Stopping Sila's e-mail adds a step for
-  the importer (send the link to its bank itself) and changes the live suites; not done until you say.
