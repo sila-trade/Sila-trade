@@ -41,13 +41,15 @@ describe("a transport document covering several invoices", () => {
     expect([inv2.label.en, pl2.label.en]).toEqual(["Commercial invoice 2", "Packing list 2"]);
     // and keep it as the server names the file's documents again on every send
     nameItems(st, file(id));
-    expect(file(id).checklist.filter((i) => i.part === 2).map((i) => i.label.en).sort()).toEqual(["Commercial invoice 2", "Packing list 2"]);
+    expect(file(id).checklist.filter((i) => i.part === 2).map((i) => i.label.en).sort()).toEqual(["Certificate of origin 2", "Commercial invoice 2", "Packing list 2"]);
     expect([inv2.owner, pl2.owner]).toEqual([item(id, keyOf(id, "INV")).owner, item(id, keyOf(id, "PL")).owner]);
     const req = st.requests.find((r) => r.shipment === id && r.to === inv2.owner && r.state === "open")!;
     expect(req.keys).toEqual(expect.arrayContaining([inv2.key, pl2.key]));
+    // with its own certificate of origin: a chamber certifies one invoice
+    expect(file(id).checklist.filter((i) => i.part === 2).map((i) => i.type).sort()).toEqual(["COO", "INV", "PL"]);
     // the broker and the supplier may add one too; a third is numbered on
     COMMANDS.addInvoice(st, broker, id);
-    expect(file(id).checklist.filter((i) => i.part === 3).map((i) => i.type).sort()).toEqual(["INV", "PL"]);
+    expect(file(id).checklist.filter((i) => i.part === 3).map((i) => i.type).sort()).toEqual(["COO", "INV", "PL"]);
     expect(() => COMMANDS.addInvoice(st, { org: "wafra", person: "p-x" }, id)).toThrow(expect.objectContaining({ code: "not_now" }));
   });
 

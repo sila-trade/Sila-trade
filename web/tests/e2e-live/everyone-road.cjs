@@ -110,23 +110,32 @@ let t;
     await sp.fill("#e-number", "JSF-PL-26-0815"); await sp.fill("#e-date", day(0)); await sp.fill("#l0-desc", "Steel office desks, 120 x 60 cm");
     await sp.fill("#l0-packages", "20"); await sp.fill("#l0-netKg", "1100"); await sp.fill("#l0-grossKg", "1280");
   });
+  // each invoice's own certificate of origin, from the producer's chamber
+  await docOnLink(sp, tok(sup), "Faisal Al-Qahtani", "certificate of origin 2", async () => {
+    await sp.fill("#e-number", "SCC-GCC-26-118871");
+    if (await sp.locator("#e-issuingBody").count()) await sp.fill("#e-issuingBody", "Asharqia Chamber");
+    await sp.selectOption("#e-form", "gcc"); await sp.selectOption("#e-issuedIn", "SA");
+    await sp.fill("#l0-desc", "Steel office desks, 120 x 60 cm"); if (await sp.locator("#l0-hs").count()) await sp.fill("#l0-hs", "940310"); await sp.selectOption("#l0-origin", "SA");
+    { const producer = sp.getByText("as the producer", { exact: false }); if (await producer.count()) await producer.first().click(); }
+  });
   // the forwarder's CMR consignment note, with the truck: both invoices' goods
   const fw = await page("forwarder"); fw.link = fwdTok;
   await docOnLink(fw, fwdTok, "Saeed Al-Dosari", "CMR", async () => {
     await fw.fill("#e-number", "DOT-CMR-26-55102"); if (await fw.locator("#e-plate").count()) await fw.fill("#e-plate", "KSA 4721 RBA");
     if (await fw.locator("#e-date").count()) await fw.fill("#e-date", day(0));
     if (await fw.locator("#l0-packages").count()) { await fw.fill("#l0-packages", "80"); await fw.fill("#l0-grossKg", "5000"); }
+    if (await fw.locator("#e-packages").count()) { await fw.fill("#e-packages", "80"); await fw.fill("#e-grossKg", "5000"); }
     await fw.selectOption("#e-pod", "nuwaiseeb"); await fw.selectOption("#e-consignee", s0.importer);
   });
   // terms that leave the transport to the buyer: the haulage to Kuwait is part of the customs value
   if ((await t.state(col)).shipments.find((x) => x.id === fileId)?.checklist.some((i) => i.type === "FREIGHT")) {
     await t.freightOnLink(fw, fwdTok, "Saeed Al-Dosari", { number: "DOT-FI-26-55102", issuer: "Dammam Overland Transport", currency: "SAR", total: 2900 });
   }
-  const sent = await until(col, (st) => { const x = st.shipments.find((y) => y.id === fileId); return ["INV", "PL", "COO", "CMR"].every((ty) => x?.checklist.find((i) => i.type === ty)?.state === "checked"); });
+  const sent = await until(col, (st) => { const x = st.shipments.find((y) => y.id === fileId); return ["INV", "PL", "COO", "CMR"].every((ty) => x?.checklist.find((i) => i.type === ty)?.state === "checked") && !!x?.checklist.filter((i) => i.part).every((i) => i.state === "checked"); });
   const s1 = sent.shipments.find((x) => x.id === fileId);
   {
     const c = (k) => s1?.checks.find((x) => x.key === k);
-    ok(s1?.checklist.filter((i) => ["INV", "PL"].includes(i.type) && i.part === 2).every((i) => i.state === "checked"), "the second invoice and its packing list are in and checked");
+    ok(s1?.checklist.filter((i) => i.part === 2).length === 3 && s1?.checklist.filter((i) => i.part === 2).every((i) => i.state === "checked"), "the second invoice, its packing list and its certificate of origin are in and checked");
     ok(c("weights")?.state === "pass" && c("math")?.state === "pass", `the checks read both invoices together: weights ${c("weights")?.state} (${c("weights")?.detail.en}), sums ${c("math")?.state} (${c("math")?.detail.en})`);
   }
   ok(["INV", "PL", "COO", "CMR"].every((ty) => s1.checklist.find((i) => i.type === ty)?.state === "checked"), `the supplier's documents and the CMR are in and checked (${s1.checklist.map((i) => `${i.type} ${i.state}`).join(", ")})`);

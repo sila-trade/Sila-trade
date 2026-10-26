@@ -491,8 +491,9 @@ export const creditBank = (st: Pick<State, "docs" | "orgs">, s: Shipment): strin
   return by && st.orgs[by]?.kind === "bank" ? by : undefined;
 };
 
-/** The documents a transport document's several invoices come in: each invoice and its packing list (`part`). */
-export const PARTED: readonly DocType[] = ["INV", "PL"];
+/** The documents a transport document's several invoices come in: each invoice with its packing list and its certificate
+ * of origin (a chamber certifies one invoice), by `part`. */
+export const PARTED: readonly DocType[] = ["INV", "PL", "COO"];
 
 /**
  * The file's document of a type. Where the transport document covers several invoices, the invoices (and their packing
