@@ -4,7 +4,9 @@
 //   jobs       the background work keeps up (/api/health/jobs names what is stuck)
 //   signin     Keycloak is ready
 //   errors     server errors stay under 2% of the requests through the front end over the last five minutes
-//   backup     last night's backup finished within 26 hours
+//   backup     last night's backup finished within 26 hours, in BACKUP_MAX_MINUTES at most (30: past it, documents move
+//              out of the database to object storage, ARCHITECTURE.md §19, A11)
+//   offsite    the backups are copied off the host (BACKUP_SYNC), and the last copy worked
 // A check that goes wrong is posted to ALERT_WEBHOOK once (a Slack-style {"text": …} body, which most alerting tools
 // take), again every hour while it stays wrong, and once more when it is right again. Every look is a JSON line in the
 // log. Nothing is posted in the first MONITOR_GRACE_SECONDS after a start (180). No dependencies: Node's own fetch and DNS.
@@ -54,7 +56,9 @@ async function signin() {
 }
 /** the share of 5xx among the front end's responses over the last five minutes (Caddy's own counts) */
 async function errors() {
-  const m = (await get("http://proxy:2019/metrics")).text;
+  const r = await get("http://proxy:9180/metrics");
+  if (r.status !== 200) return [false, `the front end's counts answered ${r.status}`];
+  const m = r.text;
   let total = 0, errors = 0;
   for (const line of m.split("\n")) {
     const x = /^caddy_http_request_duration_seconds_count\{(.*)\} (\d+(?:\.\d+)?(?:e\+\d+)?)$/.exec(line);
@@ -69,14 +73,24 @@ async function errors() {
   const share = requests > 0 ? failed / requests : 0;
   return [requests < 20 || share < 0.02, `${failed} of ${requests} requests failed with a server error in the last ${Math.round((now - first.at) / 60_000)} min`];
 }
+const json = async (path) => JSON.parse(await readFile(path, "utf8").catch(() => "null"));
 async function backup() {
-  const last = JSON.parse(await readFile("/backups/last.json", "utf8").catch(() => "null"));
+  const last = await json("/backups/last.json");
   if (!last) return [true, "no backup yet"];
-  const hours = (Date.now() - Date.parse(last.at)) / 3_600_000;
-  return [hours < 26, `last backup ${Math.round(hours)} h ago`];
+  const hours = (Date.now() - Date.parse(last.at)) / 3_600_000, minutes = Math.round(last.seconds / 60);
+  const max = Number(process.env.BACKUP_MAX_MINUTES || 30);
+  if (hours >= 26) return [false, `last backup ${Math.round(hours)} h ago`];
+  return [minutes <= max, minutes <= max ? `last backup ${Math.round(hours)} h ago, in ${minutes} min`
+    : `last backup took ${minutes} min, more than ${max}: documents to move out of the database to object storage`];
+}
+async function offsite() {
+  const [last, sync] = [await json("/backups/last.json"), await json("/backups/sync.json")];
+  if (!last) return [true, "no backup yet"];
+  if (!sync) return [false, "the backups are not copied off the host (BACKUP_SYNC is not set)"];
+  return [sync.ok, sync.ok ? `copied off the host at ${sync.at}` : `copying the backups off the host failed at ${sync.at}`];
 }
 
-const CHECKS = { web, jobs, signin, errors, backup };
+const CHECKS = { web, jobs, signin, errors, backup, offsite };
 
 async function round() {
   for (const [name, check] of Object.entries(CHECKS)) {

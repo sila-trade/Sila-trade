@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { CalendarCheck, CheckCheck, ChevronDown, CircleCheck, CircleDashed, CircleX, FileText, ShieldBan, TriangleAlert } from "lucide-react";
 import { fmtDate, homeAt, kwDayOf } from "@/lib/format";
-import { agencyScope, agencyChecks, agencyItems, agencyLines, deciders, forAgency, BOOKING, checkSummary, CLASS, isRefusal, kucasClass, lineRisk, measuresFor, measureText, needsBooking, outcomesOf, regimeOf, outcomeName, pathName, PLAN_RULES, planMeaning, PLACES, refusals, RISK, sidesFor, suggestPath, type AgencyCheck } from "@/lib/sila/agency";
+import { agencyScope, agencyChecks, agencyItems, agencyLines, releaseOf, deciders, forAgency, BOOKING, checkSummary, CLASS, isRefusal, kucasClass, lineRisk, measuresFor, measureText, needsBooking, outcomesOf, regimeOf, outcomeName, pathName, PLAN_RULES, planMeaning, PLACES, refusals, RISK, sidesFor, suggestPath, type AgencyCheck } from "@/lib/sila/agency";
 import { againName, DOC, docOn, POSTS, reissuedByIssuer } from "@/lib/sila/catalog";
 import { seesDoc } from "@/lib/sila/view";
 import { hasArrived, isOpen } from "@/lib/sila/engine";
@@ -20,7 +20,7 @@ import { authority, type Cite, govName } from "@/lib/sila/law";
 import { Cites } from "./law";
 import type { Bi } from "@/lib/i18n";
 import { finalOutcome } from "@/lib/sila/types";
-import type { AgencyPath, ChecklistItem, DocType, Measure, Org, Outcome, Shipment, State } from "@/lib/sila/types";
+import type { AgencyPath, ChecklistItem, DocType, Measure, Outcome, Shipment, State } from "@/lib/sila/types";
 import { useMe } from "@/lib/sila/me";
 import { useT } from "../i18n-provider";
 import { Badge, btn, Card, CardHeader, cx, field, Flag, label, More } from "../ui";
@@ -30,11 +30,7 @@ import { StepList, type Step } from "./steps";
 /** What an agency still acts on: a live file whose goods it hasn't decided on yet (procedure.ts). */
 export const isOpenForAgency = agencyDecides;
 
-/** The agency's own approval on the file (food release, conformity certificate) already issued: nothing left to plan. */
-export function releaseOf(s: Shipment, o: Org) {
-  const { approvals } = agencyItems(s, o);
-  return approvals.length > 0 && approvals.every((i) => !isOpen(i)) ? approvals[0] : undefined;
-}
+export { agencyLive, releaseOf } from "@/lib/sila/agency";
 
 /** Where the agency checks the goods: the arrival post's inspection yard, or the importer's warehouse. */
 export const placesFor = (s: Shipment): Bi[] => [

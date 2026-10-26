@@ -132,7 +132,7 @@ export async function buildApp(config: Config, pool: Pool, bus = new Bus(), dcsa
     diligenceDays: (diligence === undefined ? config.DILIGENCE === "on" : !!diligence) ? config.DILIGENCE_EVERY_DAYS : undefined,
   });
   verifyRoutes(app, pool);
-  testRoutes(app, pool, config);
+  testRoutes(app, pool, config, bus);
   app.decorate("bus", bus);
 
   // the live web build, when there is one

@@ -5,6 +5,7 @@ import type { Config } from "../config";
 import { execute, systemCaller } from "../core/execute";
 import type { Q } from "../db/q";
 import type { Change } from "../http/bus";
+import { changeOf } from "../http/refresh";
 import { get as httpGet, type Getter } from "../lib/get";
 import { EXT, LISTS, PARSE, type ListId, type Listed } from "./lists";
 import { closer, Index, type Hit } from "./match";
@@ -45,7 +46,7 @@ const versionOf = (rows: ListRow[]) => rows.filter((r) => r.sha256).sort((a, b) 
  * Fetch each list that is due (never fetched, or last checked longer ago than `everyHours`), and when its file changed,
  * replace what Sila keeps of it. A list that fails to fetch or parse keeps its last good version, with the error noted.
  */
-export async function refreshLists(pool: Pool, ctx: ScreeningCtx, log: Log, force = false, publish?: (c: Change) => void): Promise<{ changed: ListId[]; failed: ListId[] }> {
+export async function refreshLists(pool: Pool, ctx: ScreeningCtx, log: Log, force: boolean, publish: (c: Change) => void): Promise<{ changed: ListId[]; failed: ListId[] }> {
   const rows = new Map((await listRows(pool)).map((r) => [r.id, r]));
   const changed: ListId[] = [], failed: ListId[] = [];
   let checked = 0;
@@ -170,7 +171,7 @@ const toMatch = (h: Hit): SanctionMatch => ({ list: h.list, ref: h.ref.slice(0, 
  * this company or person before) go to Sila's reviewer through `screened`; a company waiting for verification gets
  * the screening on its evidence either way.
  */
-export async function screenDue(pool: Pool, log: Log, publish?: (c: Change) => void): Promise<{ screened: number; raised: number }> {
+export async function screenDue(pool: Pool, log: Log, publish: (c: Change) => void): Promise<{ screened: number; raised: number }> {
   const lists = await listRows(pool);
   const version = versionOf(lists);
   if (!version) return { screened: 0, raised: 0 };
@@ -197,7 +198,7 @@ export async function screenDue(pool: Pool, log: Log, publish?: (c: Change) => v
     if (fresh.length || (s.kind === "company" && needLine.has(s.org))) {
       const key = `screen:${s.subject}:${version}:${createHash("sha256").update(fresh.map((h) => `${h.list}:${h.ref}`).join(",")).digest("hex").slice(0, 16)}`;
       const out = await execute(pool, SYSTEM, "screened", [s.org, { ...(s.person ? { person: s.person } : {}), ...(s.signatory ? { signatory: true } : {}), name: s.names[0].slice(0, 300), matches: fresh.slice(0, 50).map(toMatch) }], key);
-      if (out.changed) publish?.({ orgs: [...out.orgs, OPERATOR], shipments: out.shipments });
+      if (out.changed) publish?.({ ...changeOf(out), orgs: [...out.orgs, OPERATOR] });
       for (const h of fresh) await pool.query("insert into sanction_hits (subject, list, ref, org, name, listed, words) values ($1, $2, $3, $4, $5, $6, $7) on conflict do nothing", [s.subject, h.list, h.ref, s.org, s.names[0], h.listed, JSON.stringify(h.words)]);
       if (fresh.length) { raised++; log.info({ subject: s.subject, matches: fresh.length, closest: `${fresh[0].list}:${fresh[0].ref}` }, "possible sanctions match"); }
     }

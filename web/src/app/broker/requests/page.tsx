@@ -12,6 +12,7 @@ import { approvalsOf, lineOf, lineName } from "@/lib/sila/tariff";
 import { dotted, useTariff } from "@/components/sila/tariff-codes";
 import type { Asked } from "@/lib/sila/types";
 import { useMe } from "@/lib/sila/me";
+import { usePages } from "@/components/sila/pages";
 import { acceptAppointment, acceptShipment, declineAppointment, declineShipment } from "@/lib/sila/store";
 import { owns, termsIn } from "@/lib/i18n";
 
@@ -31,10 +32,11 @@ export default function Requests() {
   const [answered, setAnswered] = useState<{ importer: string; file?: string; yes: boolean } | null>(null);
   // a shipment's brief, opened before answering it (under an appointment, the answer is the appointment's)
   const [brief, setBrief] = useState<{ x: Asked; appointment?: boolean } | null>(null);
+  const shipments = me ? shipmentsAskedOf(me.st, me.org.id) : [];
+  const { shown, top, pager } = usePages(shipments, shipments.length);
   if (!me) return null;
   const st = me.st;
   const list = requestsOf(st, me.org.id);
-  const shipments = shipmentsAskedOf(st, me.org.id);
   const invites = invitationsOf(st, me.org.id);
   const name = (id: string) => L(st.orgs[id]?.short ?? { en: id, ar: id });
   const accept = async (importer: string) => { await acceptAppointment(me.actor, importer); setAnswered({ importer, yes: true }); };
@@ -62,11 +64,11 @@ export default function Requests() {
       {shipments.length > 0 && (
         <Card className="mb-4">
           <CardHeader title={tx("Shipments from your clients", "شحنات من عملائكم")} count={shipments.length} />
-          <ul className="divide-y divide-line">
-            {shipments.map((x) => {
+          <div ref={top}><ul className="divide-y divide-line">
+            {shown.map((x) => {
               const Icon = MODE_ICON[x.mode];
               return (
-                <li key={x.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3">
+                <li key={x.id} data-row className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3">
                   <Icon className="size-4 shrink-0 text-faint rtl:-scale-x-100" />
                   <span className="min-w-0 flex-1 basis-60 text-[13px]">
                     <button onClick={() => setBrief({ x })} className="block text-start font-medium text-accent-text hover:underline"><span className="ltr">{x.id}</span> · {L(x.goods)}</button>
@@ -81,7 +83,8 @@ export default function Requests() {
                 </li>
               );
             })}
-          </ul>
+          </ul></div>
+          {pager}
         </Card>
       )}
       {list.length === 0 && (invites.length > 0 || shipments.length > 0) ? null : list.length === 0 ? <Card><Empty icon="inbox" title={tx("No requests", "لا طلبات")} sub={tx("A client's shipment or an importer's appointment shows here for your answer.", "تظهر هنا شحنة العميل أو تفويض المستورد لتجيبوا عنه.")} /></Card> : (

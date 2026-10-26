@@ -28,6 +28,7 @@ import { execute, systemCaller } from "./core/execute";
 import { makeBriefs } from "./ops/briefs";
 import { remindInPages } from "./ops/round";
 import { movePapersToAccounts, recheckOpenFiles, retariffOpenFiles } from "./ops/papers";
+import { fillAgenciesLive } from "./ops/columns";
 import { sandboxOn } from "./auth/sandbox";
 import { sealFrom } from "./pdf/seal";
 import { awake, restAfter, wakeFor, windowOpens } from "./ops/idle";
@@ -66,6 +67,11 @@ if (tariff.imported) {
 {
   const n = await movePapersToAccounts(pool);
   if (n) console.log(`company papers moved off ${n} file${n === 1 ? "" : "s"} still being prepared`);
+}
+// each file's agencies still acting on it, on the files saved before it was written (ops/columns.ts)
+{
+  const n = await fillAgenciesLive(pool);
+  if (n) console.log(`the agencies still acting on ${n} file${n === 1 ? "" : "s"} written`);
 }
 // every live file's checks as this release's rules read them
 {
@@ -223,6 +229,8 @@ if (config.ROLE !== "web") {
       log.info({ day, step: "remindDue", files: r.files, pages: r.pages, reminded: r.shipments.length }, "daily round");
       const out = await execute(pool, SYSTEM, "sendDigests", [], `round:sendDigests:${day}`, { publicUrl: config.PUBLIC_URL });
       if (!out.replay) log.info({ day, step: "sendDigests", changed: out.changed }, "daily round");
+      // what the round changed is heard by the reads kept (http/kept.ts); the screens are told nothing new
+      if (r.shipments.length || out.changed) bus.publish({ orgs: ["*"], shipments: [], quiet: true });
       void work();
     } catch (e) { log.error({ err: (e as Error).message }, "daily round"); }
     finally { rounding = false; }

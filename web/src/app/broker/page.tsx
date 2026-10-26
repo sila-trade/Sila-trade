@@ -10,6 +10,7 @@ import { Arriving, DueSoon, NeedsYou } from "@/components/sila/overview";
 import { btn, Card, cx, Empty, field, label, Modal, PageHeader, TabBar } from "@/components/ui";
 import { isActionable, isClosed, isOpen, owedNow, stage } from "@/lib/sila/engine";
 import { useMe, type Me } from "@/lib/sila/me";
+import { usePages } from "@/components/sila/pages";
 import { inviteClient } from "@/lib/sila/store";
 import { requestsOf, shipmentsAskedOf } from "@/components/sila/appoint";
 import { InvitationLink } from "@/components/sila/share-link";
@@ -87,9 +88,7 @@ export default function Desk() {
           <section className={cx(view !== "clients" && "max-xl:hidden")}>
             <h2 className="mb-3 text-[15px] font-semibold max-xl:sr-only">{tx("Clients", "العملاء")}</h2>
             {clients.length === 0 ? <Card><Empty icon="queue" title={tx("No clients yet", "لا عملاء بعد")} sub={tx("Clients appear here when they appoint you.", "يظهر العملاء هنا عندما يفوّضونكم.")} /></Card> : (
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                {clients.map((c) => <ClientCard key={c.id} me={me} c={c} />)}
-              </div>
+              <ClientCards me={me} clients={clients} />
             )}
           </section>
         </div>
@@ -171,5 +170,18 @@ function ClientCard({ me, c }: { me: Me; c: Client }) {
         </ul>
       )}
     </Link>
+  );
+}
+
+/** The brokerage's clients, a card each, in pages. */
+function ClientCards({ me, clients }: { me: Me; clients: Client[] }) {
+  const { shown, top, pager } = usePages(clients, clients.length, true, 2);
+  return (
+    <>
+      <div ref={top} className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        {shown.map((c) => <div key={c.id} data-row className="grid"><ClientCard me={me} c={c} /></div>)}
+      </div>
+      {pager}
+    </>
   );
 }

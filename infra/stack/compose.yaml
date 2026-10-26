@@ -204,7 +204,8 @@ services:
     depends_on:
       db: { condition: service_healthy }
 
-  # health, stuck jobs and the error rate, from outside the app: an alert when one goes wrong, another when it is right
+  # health, stuck jobs, the error rate and the backups, from outside the app: an alert when one goes wrong, another when
+  # it is right
   monitor:
     image: node:22-alpine
     restart: unless-stopped
@@ -215,6 +216,7 @@ services:
       ALERT_NAME: ${ALERT_NAME:-Sila}
       MONITOR_EVERY_SECONDS: ${MONITOR_EVERY_SECONDS:-60}
       WEB_EXPECTED: ${WEB_REPLICAS:-2}
+      BACKUP_MAX_MINUTES: ${BACKUP_MAX_MINUTES:-30}
     volumes:
       - ./monitor:/monitor:ro
       - backups:/backups:ro

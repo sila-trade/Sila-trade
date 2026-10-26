@@ -7,25 +7,30 @@ import { Badge, Card, Empty, PageHeader } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
 import { agencyFiles } from "@/lib/sila/agency";
 import { docOn } from "@/lib/sila/catalog";
-import { useMe } from "@/lib/sila/me";
+import { useMe, type Me } from "@/lib/sila/me";
+import { usePages } from "@/components/sila/pages";
 
 /** The agency's questions across its files, open first, with the answers from the importer's side. */
 export default function AgencyQuestions() {
   const me = useMe();
+  return me ? <Questions me={me} /> : null;
+}
+
+function Questions({ me }: { me: Me }) {
   const { L, lang } = useT();
   const tx = useTx();
-  if (!me) return null;
   const st = me.st;
   const rows = agencyFiles(st, me.org).flatMap((s) => s.customs.questions.filter((q) => q.org === me.org.id).map((q) => ({ s, q })))
     .sort((a, b) => Number(b.q.state === "open") - Number(a.q.state === "open") || b.q.at.localeCompare(a.q.at));
+  const { shown, top, pager } = usePages(rows, rows.length);
   return (
     <>
       <PageHeader title={tx("Questions", "الأسئلة")} />
       <Card>
         {rows.length === 0 ? <Empty icon="inbox" title={tx("No questions", "لا أسئلة")} sub={tx("Ask from a file's Questions tab.", "اسألوا من تبويب الأسئلة في الملف.")} /> : (
-          <ul className="divide-y divide-line">
-            {rows.map(({ s, q }) => (
-              <li key={q.id} className="px-5 py-4">
+          <><div ref={top}><ul className="divide-y divide-line">
+            {shown.map(({ s, q }) => (
+              <li key={q.id} data-row className="px-5 py-4">
                 <div className="flex flex-wrap items-center gap-2 text-[12px] text-muted">
                   <ShieldQuestion className="size-4 text-mark" />
                   <Link href={`/agency/file/?id=${s.id}#questions`} className="ltr font-mono text-[12px] text-accent-text hover:underline">{s.id}</Link>
@@ -37,7 +42,7 @@ export default function AgencyQuestions() {
                 {q.answer && <p className="mt-2 rounded-xl bg-ok-soft px-3 py-2 text-[12.5px]"><span className="font-medium text-ok">{L(st.people[q.answer.by]?.name ?? { en: "", ar: "" })}:</span> {L(q.answer.text)}</p>}
               </li>
             ))}
-          </ul>
+          </ul></div>{pager}</>
         )}
       </Card>
     </>

@@ -5,11 +5,14 @@ import { CUSTOMS } from "@core/gov";
 // Who hears that something changed (server-sent events). In-process for one instance; with more than one, the same
 // interface sits on Postgres LISTEN/NOTIFY (docs/architecture/ARCHITECTURE.md §12).
 
-export type Change = { orgs: string[]; shipments: string[] };
+/** who and which files a change concerns, and the tables it wrote and deleted from (http/refresh.ts); a quiet one
+ * (something read, a notice marked) goes to the reads kept (http/kept.ts), never to a screen */
+export type Change = { orgs: string[]; shipments: string[]; tables?: string[]; gone?: string[]; quiet?: boolean };
 type Sub = { viewer: Viewer; send: (e: Change) => void };
 
 export class Bus {
   private subs = new Set<Sub>();
+  private hearing = new Set<(e: Change) => void>();
   private mailer: (() => void) | null = null;
   private checker: (() => void) | null = null;
   private notify: ((e: Change | { mail: true } | { checks: true }) => Promise<void>) | null = null;
@@ -59,7 +62,12 @@ export class Bus {
     return () => { this.subs.delete(s); };
   }
 
+  /** Every change, from this instance or another, as it is heard (before any screen is told). */
+  onChange(f: (e: Change) => void) { this.hearing.add(f); }
+
   publish(e: Change) {
+    // this instance hears it at once: an answer to the change and the read after it come before the notification does
+    for (const f of this.hearing) f(e);
     if (this.notify) {
       this.notify(e).catch(() => this.deliver(e));
       // while the listening connection is being reopened, this instance's own viewers still hear it
@@ -70,6 +78,8 @@ export class Bus {
   }
 
   private deliver(e: Change) {
+    for (const f of this.hearing) f(e);
+    if (e.quiet) return;
     for (const s of this.subs) if (hears(s.viewer, e)) { try { s.send(e); } catch { this.subs.delete(s); } }
   }
 
@@ -95,7 +105,7 @@ export class Bus {
   get size() { return this.subs.size; }
 }
 
-function hears(v: Viewer, e: Change) {
+export function hears(v: Viewer, e: Change) {
   if (v.kind === "link") return e.shipments.includes(v.shipment);
   if (v.ws === "admin" || e.orgs.includes("*") || e.orgs.includes(v.org)) return true;
   // customs and the agencies see shared files: a shared file's change names customs

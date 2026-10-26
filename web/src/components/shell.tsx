@@ -28,7 +28,7 @@ import { LangToggle } from "./lang-toggle";
 import { Logo } from "./logo";
 import { nowMinute } from "./sila/bits";
 import { isOpenForCustoms, ownPosts } from "./sila/customs";
-import { isOpenForAgency, releaseOf } from "./sila/agency";
+import { agencyLive } from "./sila/agency";
 import { agencyFiles, agencyScope, regimeOf, takesMeasures } from "@/lib/sila/agency";
 import type { Words } from "@/lib/sila/plan";
 import { liveFiles, needsYou } from "./sila/overview";
@@ -96,7 +96,7 @@ const NAV: Record<Ws, Group[]> = {
   ],
   agency: [
     { items: [
-      { href: "/agency", label: b("Files", "الملفات"), icon: LayoutDashboard, exact: true, also: ["/agency/file"], count: (me) => agencyFiles(me.st, me.org).filter((s) => isOpenForAgency(s, me.org.id) && !releaseOf(s, me.org) && (!s.agencies?.[me.org.id]?.checked || (!!agencyScope(me.org)?.paths.length && !s.agencies?.[me.org.id]?.plan))).length },
+      { href: "/agency", label: b("Files", "الملفات"), icon: LayoutDashboard, exact: true, also: ["/agency/file"], count: (me) => agencyFiles(me.st, me.org).filter((s) => agencyLive(s, me.org) && (!s.agencies?.[me.org.id]?.checked || (!!agencyScope(me.org)?.paths.length && !s.agencies?.[me.org.id]?.plan))).length },
       { href: "/agency/lookup", label: b("Look up and verify", "البحث والتحقق"), icon: ScanSearch },
       { href: "/agency/measures", label: b("Measures", "الإجراءات الاحترازية"), icon: ShieldBan, show: (me) => takesMeasures(me.org), count: (me) => (me.st.measures ?? []).filter((m) => m.org === me.org.id && !m.lifted).length },
       { href: "/agency/questions", label: b("Questions", "الأسئلة"), icon: MessageSquareText },

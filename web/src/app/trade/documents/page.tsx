@@ -8,7 +8,8 @@ import { DocModal } from "@/components/sila/paper";
 import { btn, Card, cx, Empty, field, PageHeader, Tabs, Td, Th } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
 import { docOn } from "@/lib/sila/catalog";
-import { useMe } from "@/lib/sila/me";
+import { useMe, type Me } from "@/lib/sila/me";
+import { usePages } from "@/components/sila/pages";
 import { partiesOf } from "@/lib/sila/engine";
 import { attachEbl } from "@/lib/sila/store";
 import type { Doc, Shipment } from "@/lib/sila/types";
@@ -16,11 +17,14 @@ import type { Doc, Shipment } from "@/lib/sila/types";
 /** Everything this company sent into files and received from others (CargoX's inbox and sent, by shipment). */
 export default function Documents() {
   const me = useMe();
+  return me ? <Sent me={me} /> : null;
+}
+
+function Sent({ me }: { me: Me }) {
   const { L, lang } = useT();
   const tx = useTx();
   const [tab, setTab] = useState<"received" | "sent">("received");
   const [view, setView] = useState<string | null>(null);
-  if (!me) return null;
   const st = me.st;
   const files = st.shipments.filter((s) => partiesOf(s).includes(me.org.id));
   const rows = files.flatMap((s) => s.docs.map((id) => ({ s, d: st.docs[id] }))).filter(({ d }) => d && d.source !== "papers");
@@ -30,6 +34,8 @@ export default function Documents() {
   // eBLs other platforms sent to this company that no file has claimed yet
   const loose = Object.values(st.docs).filter((d) => d.type === "EBL" && !d.shipment && d.ebl?.holder === me.org.id);
   const open = files.filter((s) => !s.cancelled && s.mode === "sea");
+  // in pages that fit the screen
+  const { shown, top, pager } = usePages(list, tab);
   return (
     <>
       <PageHeader title={tx("Sent and received", "المرسلة والمستلمة")}
@@ -42,13 +48,13 @@ export default function Documents() {
       )}
       <div className="mb-4"><Tabs value={tab} onChange={setTab} items={[{ value: "received", label: tx("Received", "المستلمة"), count: received.length }, { value: "sent", label: tx("Sent", "المرسلة"), count: sent.length }]} /></div>
       <Card className="overflow-hidden">
-        {list.length === 0 ? <Empty icon="documents" title={tx("Nothing here yet", "لا شيء بعد")} /> : (
-          <div className="overflow-x-auto">
+        {list.length === 0 ? <Empty icon="documents" title={tx("Nothing here yet", "لا شيء بعد")} /> : (<>
+          <div ref={top} className="overflow-x-auto">
             <table className="w-full min-w-[760px]">
               <thead className="border-b border-line"><tr><Th>{tx("Document", "المستند")}</Th><Th>{tx("Shipment", "الشحنة")}</Th><Th>{tab === "sent" ? tx("Into the file of", "إلى ملف") : tx("From", "من")}</Th><Th>{tx("When", "متى")}</Th><Th /></tr></thead>
               <tbody className="divide-y divide-line">
-                {list.map(({ s, d }) => (
-                  <tr key={d.id} className="hover:bg-surface-2">
+                {shown.map(({ s, d }) => (
+                  <tr key={d.id} data-row className="hover:bg-surface-2">
                     <Td><div className="font-medium">{L(docOn(s, d.type))}{d.version > 1 && <span className="text-faint"> · v{d.version}</span>}</div><div className="ltr text-start font-mono text-[12px] text-faint">{d.number}</div></Td>
                     <Td><Link href={`/trade/shipment/?id=${s.id}`} className="ltr font-mono text-[12px] text-accent-text hover:underline">{s.id}</Link><div className="max-w-[200px] truncate text-[12px] text-muted">{L(s.goods)}</div></Td>
                     <Td><OrgLine org={st.orgs[tab === "sent" ? s.importer : d.submittedBy]} className="text-[13px]" /></Td>
@@ -59,7 +65,8 @@ export default function Documents() {
               </tbody>
             </table>
           </div>
-        )}
+          {pager}
+        </>)}
       </Card>
       <DocModal docId={view} st={st} onClose={() => setView(null)} />
     </>

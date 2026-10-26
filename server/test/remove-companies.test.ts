@@ -10,6 +10,7 @@ import { checkLedger } from "../src/ledger/check";
 import { removeCompanies } from "../src/ops/remove-companies";
 import { freshDb } from "./db";
 import { dbState } from "./state";
+import { deltaHolds, everyone } from "./delta";
 
 // Test companies taken out for good: what they brought in goes, another company's file waiting on one of them as its
 // broker waits no more, anything else of another company that names one stops it, and the ledger still checks out.
@@ -19,7 +20,8 @@ const config = { ...loadConfig(), KEYCLOAK_URL: "" };
 const seat = (ws: Ws, org: string, person: string): Caller => ({ kind: "seat", userId: "00000000-0000-0000-0000-000000000000", sessionId: "t", ws, actor: { org, person } });
 const system: Caller = { kind: "system", actor: { org: "sila", person: "system" } };
 let k = 0;
-const run = (c: Caller, name: string, args: unknown[]) => execute(pool, c, name as never, args, `rc${k++}`);
+// (every step: each company's screen brought up to date from the files it changed is its screen read again; delta.ts)
+const run = async (c: Caller, name: string, args: unknown[]) => deltaHolds(pool, await everyone(pool), () => execute(pool, c, name as never, args, `rc${k++}`));
 const made = async (c: Caller, name: string, args: unknown[]) => (await run(c, name, args)).result;
 const gulf = seat("trade", "gulf", "p-fatima"), by = { org: "sila", person: "p-mariam" };
 const n = async (sql: string, p: unknown[] = []) => Number((await pool.query<{ n: string }>(sql, p)).rows[0].n);

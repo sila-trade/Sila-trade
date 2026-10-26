@@ -8,6 +8,7 @@ import { loadScenario } from "../src/core/fixtures";
 import { tx } from "../src/db/q";
 import { queueWorkflowMails, RECIPIENT_HOURLY, SENDER_HOURLY } from "../src/mail/burst";
 import { freshDb } from "./db";
+import { deltaHolds, everyone } from "./delta";
 
 // No bursts of e-mail: the same e-mail to the same address goes once in half an hour, a conversation e-mails once until
 // it is read, an address gets a bounded number of Sila's e-mails an hour and a company has a bounded number sent for it.
@@ -26,7 +27,8 @@ afterAll(async () => { await close(); });
 const seat = (ws: Ws, org: string, person: string): Caller => ({ kind: "seat", userId: "00000000-0000-0000-0000-000000000000", sessionId: "test", ws, actor: { org, person } });
 const link = (shipment: string, org: string, person: string): Caller => ({ kind: "link", requestId: `REQ-${org}`, shipment, actor: { org, person } });
 let k = 0;
-const run = (c: Caller, name: string, args: unknown[]) => execute(pool, c, name as never, args, `burst-${k++}`);
+// (every step: each company's screen brought up to date from the files it changed is its screen read again; delta.ts)
+const run = async (c: Caller, name: string, args: unknown[]) => deltaHolds(pool, await everyone(pool), () => execute(pool, c, name as never, args, `burst-${k++}`));
 /** what the outbox holds for these mails: going out, or held and why */
 const fate = async (ids: string[]) => (await pool.query<{ status: string; held: string | null }>("select status, payload->>'held' as held from outbox where kind = 'mail' and ref = any($1) order by id", [ids])).rows;
 

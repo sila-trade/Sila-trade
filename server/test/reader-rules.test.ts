@@ -1,8 +1,11 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { PDFDocument, StandardFonts, type PDFFont, type PDFPage } from "pdf-lib";
-import { amountIn, awbOk, containerOk, countryIn, dateIn, payByIn, readRows, readWithRules } from "../src/reader/rules";
+import { amountIn, awbOk, backToFront, containerOk, countryIn, dateIn, payByIn, readRows, readWithRules } from "../src/reader/rules";
 import { callsIn } from "../src/reader/fields";
-import { linesOf, type Word } from "../src/reader/text";
+import { arabicText, garbled, linesOf, pdfText, readingOrder, type Word } from "../src/reader/text";
+import { mended, ocrText } from "../src/reader/ocr";
 
 // Sila's own reader, by fixed rules on a PDF's own text: the values printed beside or under their labels, the goods
 // table under its headings, and the values with their own checks (a container's check digit, an air waybill's, dates,
@@ -537,6 +540,78 @@ const ocr = (boxes: [number, number, string, number?][]) => {
   const words: Word[] = boxes.map(([top, x, s, c]) => ({ s, x, y: 842 - top - 10, w: s.length * 5, h: 10, c: c ?? 0.99 }));
   return linesOf(1, words);
 };
+
+describe("Arabic, as it is written", () => {
+  const fixture = (name: string) => readFileSync(path.join(import.meta.dirname, "fixtures/pdf", name));
+  /** an OCR that answers with these words on page 1 (where they stand doesn't matter here) */
+  const seeing = (texts: string[], asked: string[] = []) => (async (url: string) => {
+    asked.push(url);
+    return new Response(JSON.stringify({ pages: 1, words: texts.map((s, i) => ({ page: 1, s, x: 40, y: 700 - i * 20, w: 60, h: 10, c: 0.98 })) }), { status: 200 });
+  }) as unknown as typeof fetch;
+  // (a commercial invoice in Arabic, as a Gulf supplier issues it, printed to PDF by a browser)
+  const PAGE = ["INV-2026-0412", "12/10/2026", "0804.10", "400", "31.25", "12,500.00", "8,400", "8,000"];
+
+  it("reads an Arabic invoice as written, each figure among its Arabic words as its page shows it", async () => {
+    const asked: string[] = [];
+    const { reading: r } = await readWithRules("INV", fixture("inv-arabic.pdf"), { url: "http://ocr" }, seeing(PAGE, asked));
+    expect(asked).toEqual(["http://ocr/ocr?pages=1"]);
+    expect(r).toMatchObject({ number: { value: "INV-2026-0412" }, date: { value: "2026-10-12" }, currency: { value: "SAR" }, incoterm: { value: "FOB" }, total: { value: 12500 },
+      buyerName: { value: "شركة بيان للتجارة, الكويت" }, issuingBody: { value: "شركة الخليج للأغذية المحدودة" } });
+    expect(r.lines?.[0]).toMatchObject({ desc: { value: "تمور خلاص معبأة" }, hs: { value: "080410" }, qty: { value: 400 }, unitPrice: { value: 31.25 }, value: { value: 12500 } });
+  });
+
+  it("leaves a figure among Arabic words for the sender when no OCR read its page, or the page shows another", async () => {
+    // (a word processor can keep a figure other than as it prints: "2018م" kept as "8112م")
+    const { reading: none } = await readWithRules("INV", fixture("inv-arabic.pdf"));
+    expect(none.number).toBeUndefined(); expect(none.date).toBeUndefined(); expect(none.total).toBeUndefined();
+    expect(none).toMatchObject({ currency: { value: "SAR" }, incoterm: { value: "FOB" } });
+    const { reading: other } = await readWithRules("INV", fixture("inv-arabic.pdf"), { url: "http://ocr" }, seeing(PAGE.map((x) => x.replace("12,500.00", "12,600.00"))));
+    expect(other.total).toBeUndefined(); expect(other.lines?.[0]?.value).toBeUndefined();
+    expect(other.number?.value).toBe("INV-2026-0412");
+  });
+
+  it("reads a page whose letters lost their dots by OCR, and leaves its Arabic for the sender without one", async () => {
+    // (a font that draws a letter's dots apart from it: the PDF's text keeps the letters undotted, the dots as nothing)
+    const pdf = fixture("inv-arabic-undotted.pdf");
+    expect(garbled((await pdfText(pdf))!.text)).toBe(true);
+    const { reading } = await readWithRules("INV", pdf);
+    expect(JSON.stringify(reading)).not.toMatch(/[\u0600-\u06FF]/);
+    expect(reading.number).toBeUndefined();
+    const asked: string[] = [];
+    await readWithRules("INV", pdf, { url: "http://ocr" }, seeing([], asked));
+    expect(asked).toEqual(["http://ocr/ocr?pages=1"]);
+  });
+
+  it("puts back what a PDF gives back to front: a ligature's letters, lam-alef after an alef; the Persian yeh and kaf as Arabic", () => {
+    expect(arabicText("اإلدارة العامة للجمارك")).toBe("الإدارة العامة للجمارك");
+    expect(arabicText("االتصاالت")).toBe("الاتصالات");
+    expect(arabicText("بنك الكویت المرکزي")).toBe("بنك الكويت المركزي");
+    expect(arabicText("٢٠٢٦/١٠/١٢")).toBe("2026/10/12");
+    // a page given letter by letter (as a browser prints): "علي" ends in one shape, "لي", which pdf.js turns to "يل";
+    // "فاتورة"'s last two letters stand apart, which pdf.js puts together in their order, "رة"
+    const line = (pieces: [string, number, number][]) => ({ page: 1, y: 0, text: "", words: pieces.map(([s, x, w]) => ({ s, x, y: 0, w, h: 10 })) });
+    expect(readingOrder(line([["يل", 10, 8], ["ع", 18, 6], ["ى", 30, 4], ["ل", 34, 3], ["إ", 37, 3]]), 100, true).text).toBe("إلى علي");
+    expect(readingOrder(line([["رة", 0, 10], ["و", 10, 5], ["ت", 15, 4], ["ا", 19, 3], ["ف", 22, 5]]), 100, true).text).toBe("فاتورة");
+  });
+
+  it("reads Arabic that reads back to front as nothing", () => {
+    expect(backToFront("ةروتاف ةيراجت ةكرش جيلخلا ةيدوعسلا ةكلمملا")).toBe(true);
+    expect(backToFront("فاتورة تجارية شركة الخليج المملكة العربية السعودية")).toBe(false);
+  });
+
+  it("knows a label printed beside its translation", () => {
+    const r = readRows("invoice", ocr([[40, 40, "رقم الفاتورة Invoice No.: GFC-INV-26-4676"], [60, 40, "Date التاريخ: 02/09/2026"], [80, 40, "Currency / العملة: SAR"]]));
+    expect(r).toMatchObject({ number: { value: "GFC-INV-26-4676" }, date: { value: "2026-09-02" }, currency: { value: "SAR" } });
+  });
+
+  it("an OCR's Arabic words in the order they read, right to left", async () => {
+    const words = ([["رقم", 520, 20], ["الفاتورة:", 470, 45], ["INV-26-0001", 400, 60], ["العملة:", 230, 35], ["SAR", 200, 22]] as const).map(([s, x, w]) => ({ page: 1, s, x, y: 700, w, h: 10, c: 0.95 }));
+    const t = await ocrText({ url: "http://ocr" }, Buffer.from("x"), [1], (async () => new Response(JSON.stringify({ pages: 1, words }), { status: 200 })) as unknown as typeof fetch);
+    expect(t!.lines[0].text).toBe("رقم الفاتورة: INV-26-0001\tالعملة: SAR");
+    // (the marks an OCR puts round a run of the other direction print nothing: taken out, the word as sure as it was)
+    expect(mended({ s: "INV-26-0001\u200f", x: 0, y: 0, w: 60, h: 10, c: 0.93 })).toEqual({ s: "INV-26-0001", x: 0, y: 0, w: 60, h: 10, c: 0.93 });
+  });
+});
 
 describe("a scan, read through Sila's OCR", () => {
   it("a commercial invoice: two-line headings, an HS code under its line, roomy rows, the seller's block and the OCR's doubts", () => {

@@ -16,6 +16,7 @@ import { projection } from "../src/core/projection";
 import { filingDocs, reportIdOf } from "@core/filing";
 import { freshDb } from "./db";
 import { dbState } from "./state";
+import { deltaHolds, everyone } from "./delta";
 
 // A bank document set as one PDF, made by Sila on the server: the schedule, then each document as its sender uploaded
 // it. Made once, kept with its fingerprint (and in the ledger), the same bytes after; only those who see the set get
@@ -25,7 +26,8 @@ let pool: Pool, close: () => Promise<void>, app: FastifyInstance;
 const config = loadConfig();
 const seat = (ws: Ws, org: string, person: string): Caller => ({ kind: "seat", userId: "00000000-0000-0000-0000-000000000000", sessionId: "test", ws, actor: { org, person } });
 let k = 0;
-const run = (c: Caller, name: string, args: unknown[]) => execute(pool, c, name as never, args, `pdf-${k++}`);
+// (every step: each company's screen brought up to date from the files it changed is its screen read again; delta.ts)
+const run = async (c: Caller, name: string, args: unknown[]) => deltaHolds(pool, await everyone(pool), () => execute(pool, c, name as never, args, `pdf-${k++}`));
 
 /** a session for a person in the scenario (no Keycloak here: the session is what sign-in leaves behind) */
 async function sessionOf(person: string) {

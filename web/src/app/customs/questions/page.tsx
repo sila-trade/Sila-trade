@@ -7,6 +7,7 @@ import { Card, Empty, PageHeader, TabBar, useHashTab } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
 import { docOn } from "@/lib/sila/catalog";
 import { useMe } from "@/lib/sila/me";
+import { usePages } from "@/components/sila/pages";
 import { useT } from "@/components/i18n-provider";
 
 /** Questions this post sent to the importer's side, open first. Answers come back inside Sila, often with the document. */
@@ -18,9 +19,10 @@ export default function CustomsQuestions() {
   const waiting = all.filter(({ q }) => q.state === "open");
   // opens on the questions still waiting on a broker, or on the answers when none are
   const { tab, go, bar } = useHashTab(["open", "answered"] as const, waiting.length || !all.length ? "open" : "answered");
+  const rows = tab === "open" ? waiting : all.filter(({ q }) => q.state !== "open");
+  const { shown, top, pager } = usePages(rows, tab);
   if (!me) return null;
   const st = me.st;
-  const rows = tab === "open" ? waiting : all.filter(({ q }) => q.state !== "open");
   return (
     <>
       <PageHeader title={tx("Questions", "الأسئلة")} />
@@ -30,9 +32,9 @@ export default function CustomsQuestions() {
       ]} />
       <Card>
         {rows.length === 0 ? <Empty icon="inbox" title={tab === "open" ? tx("Nothing waiting on a broker", "لا شيء بانتظار المخلّصين") : tx("No answers yet", "لا إجابات بعد")} sub={tx("Ask from a file's Questions tab.", "اسألوا من تبويب الأسئلة في الملف.")} /> : (
-          <ul className="divide-y divide-line">
-            {rows.map(({ s, q }) => (
-              <li key={q.id}>
+          <><div ref={top}><ul className="divide-y divide-line">
+            {shown.map(({ s, q }) => (
+              <li key={q.id} data-row>
                 <Link href={`/customs/pack/?id=${s.id}#questions`} className="block px-5 py-4 hover:bg-surface-2">
                   <div className="flex flex-wrap items-center gap-2 text-[12px] text-muted">
                     <ShieldQuestion className="size-4 text-mark" />
@@ -46,7 +48,7 @@ export default function CustomsQuestions() {
                 </Link>
               </li>
             ))}
-          </ul>
+          </ul></div>{pager}</>
         )}
       </Card>
     </>

@@ -1,12 +1,14 @@
 "use client";
 import { useState } from "react";
-import { Badge, btn, Card, cx, field, label, Modal, PageHeader, Tabs, Td, Th } from "@/components/ui";
+import { Search } from "lucide-react";
+import { Badge, btn, Card, cx, Empty, field, label, Modal, PageHeader, Tabs, Td, Th } from "@/components/ui";
 import { OrgLine, useTx } from "@/components/sila/bits";
 import { countriesBy, COUNTRY, MODE, POSTS, PROFILE } from "@/lib/sila/catalog";
 import { useMe } from "@/lib/sila/me";
 import { addOrg, addPersonAt, editOrg, removeOrg, removePersonAt, suspendOrg } from "@/lib/sila/store";
 import { canRemoveOrg, canRemovePersonAt } from "@/lib/sila/policy";
 import { MODES, type Mode, type Org, type OrgKind } from "@/lib/sila/types";
+import { usePages } from "@/components/sila/pages";
 import { useT } from "@/components/i18n-provider";
 import { partiesOf } from "@/lib/sila/engine";
 import { arFiles, arN } from "@/lib/i18n";
@@ -20,6 +22,7 @@ export default function Organisations() {
   const { L } = useT();
   const tx = useTx();
   const [tab, setTab] = useState<OrgKind | "all">("all");
+  const [q, setQ] = useState("");
   const [edit, setEdit] = useState<Org | null>(null);
   const [suspend, setSuspend] = useState<Org | null>(null);
   const [remove, setRemove] = useState<Org | null>(null);
@@ -36,11 +39,15 @@ export default function Organisations() {
   const [body, setBody] = useState<{ id: string; email: string } | null>(null);
   const [at, setAt] = useState<Org | null>(null);
   const [m, setM] = useState({ name: "", email: "", title: "", post: "" });
+  // a company Sila removed is gone from the list (its record stays in the audit log)
+  const orgs = me ? Object.values(me.st.orgs).filter((o) => !o.removed) : [];
+  // (found by its name in either language, its e-mail or an identifier)
+  const k = q.trim().toLowerCase();
+  const all = orgs.filter((o) => (tab === "all" || o.kind === tab) && (!k || [o.name.en, o.name.ar, o.short.en, o.short.ar, o.email, ...Object.values(o.ids)].some((x) => typeof x === "string" && x.toLowerCase().includes(k))));
+  // in pages that fit the screen
+  const { shown: list, top, pager } = usePages(all, `${tab}|${q}`);
   if (!me) return null;
   const st = me.st;
-  // a company Sila removed is gone from the list (its record stays in the audit log)
-  const orgs = Object.values(st.orgs).filter((o) => !o.removed);
-  const list = orgs.filter((o) => tab === "all" || o.kind === tab);
   const kind = (k: OrgKind) => ({ trading: tx("Trading company", "شركة تجارية"), broker: tx("Customs broker", "مخلّص جمركي"), customs: tx("Customs", "الجمارك"), agency: tx("Government agency", "جهة حكومية"), operator: tx("Operator", "المشغّل"), carrier: tx("Carrier or shipping agent", "ناقل أو وكيل ملاحي"), bank: tx("Bank", "بنك") })[k];
   const emailOk = (x: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x.trim());
   const people = (id: string) => Object.values(st.people).filter((p) => p.org === id && !p.left).length;
@@ -57,7 +64,13 @@ export default function Organisations() {
           <button onClick={() => { setN({ en: banksHere()[0].id, ar: "", email: "", country: HOME.country, city: "", modes: [] }); setAddingBank(true); }} className={btn.secondary}>{tx("Add a bank", "أضيفوا بنكاً")}</button>
           <button onClick={() => { setN({ en: "", ar: "", email: "", country: HOME.country, city: "", modes: [] }); setAdding(true); }} className={btn.primary}>{tx("Add a carrier or agent", "أضيفوا ناقلاً أو وكيلاً")}</button>
         </>} />
-      <div className="mb-4"><Tabs value={tab} onChange={setTab} items={[
+      <div className="mb-4 space-y-3">
+        <div className="relative max-w-xl">
+          <Search className="pointer-events-none absolute inset-y-0 start-3.5 my-auto size-4 text-faint" />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={tx("Search by name, e-mail or identifier", "ابحثوا بالاسم أو البريد الإلكتروني أو المعرّف")}
+            className="w-full rounded-xl border border-line bg-surface py-2.5 pe-3 ps-10 text-[13px] outline-none placeholder:text-faint focus:border-sea-400" />
+        </div>
+        <Tabs value={tab} onChange={setTab} items={[
         { value: "all", label: tx("All", "الكل"), count: orgs.length },
         { value: "trading", label: tx("Trading", "تجارية"), count: orgs.filter((o) => o.kind === "trading").length },
         { value: "broker", label: tx("Brokers", "مخلّصون"), count: orgs.filter((o) => o.kind === "broker").length },
@@ -66,11 +79,12 @@ export default function Organisations() {
         { value: "carrier", label: tx("Carriers and agents", "الناقلون والوكلاء"), count: orgs.filter((o) => o.kind === "carrier").length },
         { value: "bank", label: tx("Banks", "البنوك"), count: orgs.filter((o) => o.kind === "bank").length },
       ]} /></div>
-      <Card className="overflow-hidden">
+      <Card className="overflow-hidden"><div ref={top}>
+        {all.length === 0 ? <Empty icon="verify" title={tx("No organisations found", "لم يُعثر على جهات")} /> : <>
         {/* on a phone, each organisation in two lines; only what isn't in order carries a badge */}
         <ul className="divide-y divide-line text-[12.5px] md:hidden">
           {list.map((o) => (
-            <li key={o.id} className="px-4 py-3">
+            <li key={o.id} data-row className="px-4 py-3">
               <div className="flex items-start justify-between gap-2">
                 <OrgLine org={o} className="min-w-0 font-medium" />
                 <span className="flex shrink-0 flex-wrap justify-end gap-1">{o.suspended ? <Badge tone="bad">{tx("Suspended", "معلّق")}</Badge> : o.verified !== "verified" && <Badge tone={o.verified === "pending" ? "warn" : "neutral"}>{o.verified === "pending" ? tx("Pending", "قيد المراجعة") : tx("Not verified", "غير موثّقة")}</Badge>}</span>
@@ -94,7 +108,7 @@ export default function Organisations() {
             <thead className="border-b border-line"><tr><Th>{tx("Organisation", "الجهة")}</Th><Th>{tx("Type", "النوع")}</Th><Th>{tx("Country", "الدولة")}</Th><Th>{tx("Identifiers", "المعرّفات")}</Th><Th>{tx("Files", "الملفات")}</Th><Th>{tx("Status", "الحالة")}</Th><Th /></tr></thead>
             <tbody className="divide-y divide-line">
               {list.map((o) => (
-                <tr key={o.id} className="hover:bg-surface-2">
+                <tr key={o.id} data-row className="hover:bg-surface-2">
                   <Td><OrgLine org={o} className="font-medium" /><div className="ltr text-start text-[12px] text-faint">{o.email}</div></Td>
                   <Td className="text-[12.5px] text-muted">{kind(o.kind)}{o.profile ? ` · ${L(PROFILE[o.profile])}` : ""}</Td>
                   <Td className="text-[12.5px]">{L(COUNTRY[o.country] ?? { en: o.country, ar: o.country })}</Td>
@@ -113,7 +127,8 @@ export default function Organisations() {
             </tbody>
           </table>
         </div>
-      </Card>
+        </>}
+      </div>{pager}</Card>
       <Modal open={!!edit} onClose={() => setEdit(null)} title={tx(`Edit ${edit ? L(edit.short) : ""}`, `تعديل ${edit ? L(edit.short) : ""}`)}
         footer={<><button onClick={() => setEdit(null)} className={btn.secondary}>{tx("Cancel", "إلغاء")}</button><button disabled={!f.name.trim()} onClick={() => { if (edit) editOrg(me.actor, edit.id, f); setEdit(null); }} className={btn.primary}>{tx("Save", "حفظ")}</button></>}>
         <div className="grid gap-3 sm:grid-cols-2">

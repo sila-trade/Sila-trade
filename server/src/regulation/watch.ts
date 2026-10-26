@@ -5,6 +5,7 @@ import type { Config } from "../config";
 import { execute, systemCaller } from "../core/execute";
 import type { Q } from "../db/q";
 import type { Change } from "../http/bus";
+import { changeOf } from "../http/refresh";
 import { get as httpGet, type Getter } from "../lib/get";
 import { SOURCES, type Source } from "./sources";
 import { HOME } from "@core/home";
@@ -100,7 +101,7 @@ const due = (r: SourceRow | undefined, everyHours: number) => {
  * Read each source that is due (or all, `force`). A changed one goes to Sila's reviewer; a failed one keeps its last
  * good text with the error. Returns which changed, which failed, and which were read for the first time.
  */
-export async function checkSources(pool: Pool, ctx: RegulationCtx, log: Log, force = false, publish?: (c: Change) => void) {
+export async function checkSources(pool: Pool, ctx: RegulationCtx, log: Log, force: boolean, publish: (c: Change) => void) {
   const rows = new Map((await pool.query<SourceRow>("select id, url, sha256, text, checked_at, changed_at, error, error_at from reg_sources")).rows.map((r) => [r.id, r]));
   const changed: string[] = [], failed: string[] = [], first: string[] = [];
   for (const s of ctx.sources) {
@@ -142,7 +143,7 @@ export async function checkSources(pool: Pool, ctx: RegulationCtx, log: Log, for
         ...(more ? { more } : {}), ...(s.kind === "file" ? { file: true as const } : {}),
       };
       const out = await execute(pool, SYSTEM, "regulationChanged", [found], `reg:${s.id}:${digest}`);
-      if (out.changed) publish?.({ orgs: [...out.orgs, OPERATOR], shipments: out.shipments });
+      if (out.changed) publish?.({ ...changeOf(out), orgs: [...out.orgs, OPERATOR] });
       await pool.query("update reg_sources set url = $2, sha256 = $3, text = $4, checked_at = now(), changed_at = now(), error = null, error_at = null where id = $1", [s.id, s.url, digest, text]);
       changed.push(s.id);
       log.info({ source: s.id, added: d.added.length, removed: d.removed.length }, "regulation source changed");

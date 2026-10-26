@@ -2,7 +2,7 @@ import { spellOut } from "./spell";
 import { fmtDate, kwDay, kwDays } from "../format";
 import { clock } from "./env";
 import { type Bi, arN, enDays, lowerFirst } from "../i18n";
-import { docOf, isDeclared, landIn, measuresOn, RELEASED_BY } from "./engine";
+import { docOf, isDeclared, isOpen, landIn, measuresOn, RELEASED_BY } from "./engine";
 import { GMARK_LIST2, HALAL_HS, MEAT_HS, onList, VEHICLES } from "./catalog";
 import { agencyOwn } from "./gov";
 import { docsOf } from "./regulation";
@@ -200,6 +200,21 @@ export function agencyItems(s: Shipment, o: Org) {
   const certificates = s.checklist.filter((i) => a.certificates.includes(i.type));
   return { approvals, certificates };
 }
+
+/** The agency's own approval on the file (food release, conformity certificate) already issued: nothing left to plan. */
+export function releaseOf(s: Shipment, o: Org) {
+  const { approvals } = agencyItems(s, o);
+  return approvals.length > 0 && approvals.every((i) => !isOpen(i)) ? approvals[0] : undefined;
+}
+
+/**
+ * A file the agency still acts on: live, its goods not decided by the agency, and its own approval not issued yet. Its
+ * desk's open files, and written on each file for the counts by post (server: core/rows.ts).
+ */
+export const agencyLive = (s: Shipment, o: Org) => {
+  const out = s.agencies?.[o.id]?.outcome;
+  return !s.cancelled && !(out && finalOutcome(out.kind)) && !releaseOf(s, o);
+};
 
 /** The agencies working on an approval on the file (its documents checked, or a plan made). */
 export function sidesFor(st: Pick<State, "orgs">, s: Shipment, it: ChecklistItem): { o: Org; side: AgencySide }[] {

@@ -10,6 +10,7 @@ const ts = (name: string) => timestamp(name, { withTimezone: true, mode: "string
 const created = () => ts("created_at").notNull().defaultNow();
 const updated = () => ts("updated_at").notNull().defaultNow();
 const bytea = customType<{ data: Buffer }>({ dataType: () => "bytea" });
+const xid8 = customType<{ data: string }>({ dataType: () => "xid8" });
 
 /** The columns every aggregate table has. */
 const aggregate = <T>() => ({
@@ -44,11 +45,19 @@ export const shipments = pgTable("shipments", {
   importer: text("importer").notNull(),
   exporter: text("exporter").notNull(),
   broker: text("broker"),
+  forwarder: text("forwarder"),
+  agent: text("agent"),
+  line: text("line"),
+  /** the brokerage asked to take the file on, and whether it was asked on the file (not by its client's appointment) */
+  awaitingBroker: text("awaiting_broker"),
+  brokerAsked: boolean("broker_asked").notNull().default(false),
   post: text("post").notNull(),
   /** every company on the file: importer, supplier, forwarder, agent, broker, the line, the bank */
   parties: text("parties").array().notNull(),
   /** the agencies (their organisations) that approve the goods: the files each agency sees */
   agencyOrgs: text("agency_orgs").array().notNull(),
+  /** those of them still acting on it (agencyLive): an agency's open files by post; none yet on a file not saved since */
+  agenciesLive: text("agencies_live").array(),
   shared: boolean("shared").notNull().default(false),
   cancelled: boolean("cancelled").notNull().default(false),
   declState: text("decl_state").notNull(),
@@ -58,9 +67,11 @@ export const shipments = pgTable("shipments", {
 }, (t) => [
   index("shipments_parties").using("gin", t.parties),
   index("shipments_agency_orgs").using("gin", t.agencyOrgs),
+  index("shipments_agencies_live").using("gin", t.agenciesLive),
   index("shipments_post_shared").on(t.post, t.shared),
   index("shipments_importer").on(t.importer, t.declState),
   index("shipments_eta").on(t.eta),
+  index("shipments_awaiting_broker").on(t.awaitingBroker),
   index("shipments_package_sha256").on(sql`(${t.data}->'declaration'->'package'->>'sha256')`),
 ]);
 
@@ -121,7 +132,7 @@ export const notices = pgTable("notices", {
   person: text("person"),
   at: ts("at").notNull(),
   read: boolean("read").notNull().default(false),
-}, (t) => [index("notices_owner").on(t.org, t.ws, t.at)]);
+}, (t) => [index("notices_owner").on(t.org, t.ws, t.at), index("notices_updated").on(t.updatedAt)]);
 
 export const messages = pgTable("messages", {
   ...aggregate<Message>(),
@@ -129,14 +140,14 @@ export const messages = pgTable("messages", {
   toOrg: text("to_org").notNull(),
   shipment: text("shipment"),
   at: ts("at").notNull(),
-}, (t) => [index("messages_from").on(t.fromOrg, t.at), index("messages_to").on(t.toOrg, t.at), index("messages_shipment").on(t.shipment)]);
+}, (t) => [index("messages_from").on(t.fromOrg, t.at), index("messages_to").on(t.toOrg, t.at), index("messages_shipment").on(t.shipment), index("messages_updated").on(t.updatedAt)]);
 
 export const mails = pgTable("mails", {
   ...aggregate<Mail>(),
   toOrg: text("to_org").notNull(),
   shipment: text("shipment"),
   at: ts("at").notNull(),
-}, (t) => [index("mails_to").on(t.toOrg), index("mails_shipment").on(t.shipment)]);
+}, (t) => [index("mails_to").on(t.toOrg), index("mails_shipment").on(t.shipment), index("mails_updated").on(t.updatedAt)]);
 
 /** Append-only: a trigger refuses updates and deletes (migration 0001). */
 export const audit = pgTable("audit", {
@@ -147,7 +158,7 @@ export const audit = pgTable("audit", {
   post: text("post"),
   data: jsonb("data").$type<AuditEntry>().notNull(),
   createdAt: created(),
-}, (t) => [index("audit_at").on(t.at), index("audit_org").on(t.org, t.at), index("audit_post").on(t.post, t.at)]);
+}, (t) => [index("audit_at").on(t.at), index("audit_org").on(t.org, t.at), index("audit_post").on(t.post, t.at), index("audit_created").on(t.createdAt)]);
 
 /** File numbers: SF-<year>-<n>, one sequence for every company. */
 export const fileSeq = pgSequence("file_seq", { startWith: 1001 });
@@ -305,6 +316,8 @@ export const commands = pgTable("commands", {
   changed: jsonb("changed"),
   ms: integer("ms"),
   at: created(),
+  /** the transaction it was written in: whether a read was taken before it (http/kept.ts) */
+  xact: xid8("xact").default(sql`pg_current_xact_id()`),
 }, (t) => [index("commands_at").on(t.at), index("commands_org").on(t.org, t.at)]);
 
 /** Sila's own settings that change at run time, not in its configuration: the mailbox it sends from, connected by its admin. */

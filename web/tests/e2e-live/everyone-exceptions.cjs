@@ -165,6 +165,7 @@ let t;
   const askedQ = await until(brk, (st) => (fileOf(st)?.customs?.questions ?? []).some((q) => q.state === "open"));
   ok((fileOf(askedQ)?.customs?.questions ?? []).some((q) => /flat-packed/.test(q.text.en)), "the officer at the post asks the broker a question on the file");
   await brk.goto("about:blank"); await brk.goto(`${B}/broker/questions/`); await brk.waitForTimeout(1800);
+  await t.onPages(brk, "flat-packed");
   ok(/flat-packed/.test(await main(brk)), "the broker finds it among its questions");
   await brk.getByPlaceholder("Answer in words").first().fill("Yes: flat-packed, one carton per desk, 150 cartons in all.");
   await brk.getByRole("button", { name: "Answer" }).first().click(); await brk.waitForTimeout(1000);

@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Search, ShieldCheck } from "lucide-react";
 import { useT } from "../i18n-provider";
@@ -10,8 +10,10 @@ import { btn, Card, CardHeader, cx, PageHeader } from "../ui";
 import { DOC } from "@/lib/sila/catalog";
 import { useMe } from "@/lib/sila/me";
 import { LIVE } from "@/lib/mode";
+import { lookUp } from "@/lib/live/state";
 import type { Shipment, State } from "@/lib/sila/types";
 import { arN } from "@/lib/i18n";
+import { carries, lookupKey, registered } from "@/lib/sila/lookup";
 
 /**
  * One search box for every identifier customs already uses: a file's references and its documents' numbers. Customs and
@@ -27,29 +29,35 @@ export function Lookup({ files: visible, Row, examples }: { files: Shipment[]; R
   const agency = me?.ws === "agency";
   const [ran, setRan] = useState(sp.get("q") ?? "");
   const [view, setView] = useState<string | null>(null);
+  // live, the desk holds its posts' files: the server finds the number at any post, and those files are asked for
+  const [busy, setBusy] = useState(false);
+  const run = (x: string) => {
+    if (!LIVE) { setRan(x); return; }
+    setBusy(true);
+    void lookUp(x).catch(() => {}).finally(() => { setBusy(false); setRan(x); });
+  };
+  const first = sp.get("q") ?? "";
+  useEffect(() => { if (LIVE && first) void lookUp(first).catch(() => {}); }, [first]);
   if (!me) return null;
   const st = me.st;
   const k = ran.trim().toLowerCase();
   const shared = visible;
   // the file's own references, and the numbers of its documents this desk sees (a road note, a certificate)
-  const match = (s: Shipment) => [s.id, s.refs.invoice, s.refs.bl, s.refs.awb, s.refs.cmr, s.refs.do, s.refs.container, s.refs.plate, s.declaration.tempNo, s.declaration.finalNo,
-    ...s.docs.map((id) => st.docs[id]?.number)]
-    .some((x) => x?.toLowerCase().replace(/\s/g, "").includes(k.replace(/\s/g, "")));
-  const files = k ? shared.filter(match) : [];
-  const docs = k ? Object.values(st.docs).filter((d) => d.number.toLowerCase() === k || d.fingerprint === k) : [];
+  const files = k ? shared.filter((s) => carries(st, s, lookupKey(k))) : [];
+  const docs = registered(st, k);
   return (
     <>
       <PageHeader title={tx("Look up and verify", "ابحثوا وتحققوا")}
         sub={tx("Declaration, B/L, AWB, road note, container, plate or document number.", "رقم البيان أو البوليصة أو بوليصة الشحن الجوي أو سند النقل البري أو الحاوية أو اللوحة أو المستند.")} />
 
       <Card className="mb-6 p-5">
-        <form onSubmit={(e) => { e.preventDefault(); setRan(q); }} className="flex flex-col gap-3 sm:flex-row">
+        <form onSubmit={(e) => { e.preventDefault(); run(q); }} className="flex flex-col gap-3 sm:flex-row">
           <div className="relative flex-1">
             <Search className="pointer-events-none absolute inset-y-0 start-3.5 my-auto size-4 text-faint" />
             <input value={q} onChange={(e) => setQ(e.target.value)} aria-label={tx("Number to look up", "الرقم المطلوب")} className="w-full rounded-xl border border-line bg-surface-solid/80 py-3 pe-3 ps-10 text-[14px] outline-none placeholder:text-faint focus:border-sea-400 max-sm:text-[16px]"
               placeholder={tx("e.g. TD-26-0884731, PGLU2690550, CMAU 301877-2, KSA 7734 TRD", "مثال: TD-26-0884731 أو PGLU2690550 أو CMAU 301877-2 أو KSA 7734 TRD")} />
           </div>
-          <button disabled={!q.trim()} className={btn.primary}><Search className="size-4" />{tx("Look up", "بحث")}</button>
+          <button disabled={!q.trim() || busy} className={btn.primary}><Search className="size-4" />{tx("Look up", "بحث")}</button>
         </form>
         {!LIVE && (
           <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] text-muted">

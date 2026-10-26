@@ -11,6 +11,7 @@ import { loadScenario } from "../src/core/fixtures";
 import { movePapersToAccounts } from "../src/ops/papers";
 import { freshDb } from "./db";
 import { dbState } from "./state";
+import { deltaHolds, everyone } from "./delta";
 
 // A company's papers are its account's: an importer and a brokerage give them when they register, before they open a
 // file or take an appointment, and no shipment asks for them; the checks and the declaration sheet read them from the
@@ -21,7 +22,8 @@ const seat = (ws: Ws, org: string, person: string): Caller =>
   ({ kind: "seat", userId: "00000000-0000-0000-0000-000000000000", sessionId: "test", ws, actor: { org, person } });
 const system: Caller = { kind: "system", actor: { org: "sila", person: "system" } };
 let k = 0;
-const run = (c: Caller, name: string, args: unknown[]) => execute(pool, c, name as never, args, `pp${k++}`);
+// (every step: each company's screen brought up to date from the files it changed is its screen read again; delta.ts)
+const run = async (c: Caller, name: string, args: unknown[]) => deltaHolds(pool, await everyone(pool), () => execute(pool, c, name as never, args, `pp${k++}`));
 const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString();
 const pdf = (n: string) => ({ name: `${n}.pdf`, size: 40_000, sha256: n.padEnd(64, "0").replace(/[^0-9a-f]/g, "a").slice(0, 64) });
 const PAPER_TYPES = ["CR", "IL", "SIG", "KCCI", "CBL", "EXTRACT"];

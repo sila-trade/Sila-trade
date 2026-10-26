@@ -12,7 +12,7 @@ import { execute, HttpError, parseArgs } from "../core/execute";
 import { isSigned, REGISTRY } from "../core/registry";
 import { sandboxOn } from "../auth/sandbox";
 import { awaitsVerification, mustRegister } from "@core/policy";
-import { briefsSeen, olderFiles, projection, seesBlob, type Viewer } from "../core/projection";
+import { briefsSeen, capsOf, deskPosts, lookupFiles, olderFiles, postCounts, projection, projectionSince, seesBlob, type Viewer } from "../core/projection";
 import type { Brief, Doc, Org, Person, Shipment } from "@core/types";
 import { blobStream, readBlob, storeBlob } from "../core/blobs";
 import { bankSetPdf } from "../pdf/bank-set";
@@ -23,6 +23,8 @@ import { liveLink, sendError, who, type Who } from "../http/caller";
 import { admissible } from "../lib/scan";
 import { forPdf } from "../lib/image";
 import type { Bus } from "../http/bus";
+import { CHANGED_MAX, changeOf, refreshFor } from "../http/refresh";
+import { KeptReads } from "../http/kept";
 import { awake } from "../ops/idle";
 import { removeCompanies } from "../ops/remove-companies";
 import { restorePartners } from "../ops/restore-partners";
@@ -30,6 +32,7 @@ import { createAuthToken } from "../auth/tokens";
 import { PDFDocument } from "pdf-lib";
 import { systemCaller } from "../core/execute";
 import { OPERATOR } from "@core/gov";
+import { POSTS } from "@core/catalog";
 
 // The product's API: the viewer's state, every change as a command, live notice of changes, uploads, and Kuwait's
 // tariff for look-ups.
@@ -42,8 +45,10 @@ const streams = new Map<string, (() => void)[]>();
 /** downloads under way */
 let downloads = 0;
 /** state reads under way, by viewer and what they ask */
-const reading = new Map<string, ReturnType<typeof projection>>();
+const reading = new Map<string, ReturnType<typeof projectionSince>>();
 export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus: Bus, interop = false) {
+  // whole reads kept for a company's desk until it hears of a change (http/kept.ts)
+  const kept = new KeptReads(bus);
   // stopping: the live streams end first (a browser reconnects to the next server), or closing waits on them for ever
   app.addHook("preClose", (done) => { for (const ends of [...streams.values()]) for (const end of [...ends]) end(); done(); });
   // the web build served, read once: the build id every page of it carries (a page compares its own, so one restored
@@ -153,26 +158,49 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     return r;
   });
 
-  // the viewer's state: its current files, plus particular older ones (?files=a,b) or the whole history (?history=1)
+  // the viewer's state: its current files, plus particular older ones (?files=a,b) or the whole history (?history=1);
+  // or a change's files alone (?only=a,b, none: its lists alone) with what its lists gained since a read (?since=cursor)
   route("GET", "/api/state", async (req, reply) => {
     const w = await who(pool, config, req);
-    const q = z.object({ files: z.string().max(2000).optional(), history: z.enum(["1"]).optional() }).safeParse(req.query);
-    const files = (q.success ? q.data.files ?? "" : "").split(",").map((x) => x.trim()).filter((x) => /^[A-Za-z0-9-]{1,40}$/.test(x)).slice(0, 100);
+    const q = z.object({ files: z.string().max(2000).optional(), history: z.enum(["1"]).optional(), only: z.string().max(1000).optional(),
+      since: z.string().regex(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d{1,6})?Z$/).optional(), posts: z.string().max(400).optional() }).safeParse(req.query);
+    const ids = (x?: string, n = 100) => (x ?? "").split(",").map((y) => y.trim()).filter((y) => /^[A-Za-z0-9-]{1,40}$/.test(y)).slice(0, n);
+    const files = ids(q.success ? q.data.files : undefined);
     const history = q.success && q.data.history === "1";
+    // a change's files alone, for a screen that holds the rest (core merge.ts)
+    const only = q.success && q.data.only !== undefined ? ids(q.data.only, CHANGED_MAX) : undefined;
+    const since = only && q.success ? q.data.since : undefined;
+    // a customs or agency desk: the posts its desk shows (core projection.ts, deskPosts)
+    const posts = q.success && q.data.posts ? q.data.posts.split(",").filter((p) => p === "all" || Object.hasOwn(POSTS, p)) : undefined;
     if (!(await hit(pool, LIMITS.state(uploader(w))))) throw new HttpError(429, "too_many_attempts");
     // the same read asked again while it runs (several tabs, a burst of changes) waits for the one under way
-    const key = `${uploader(w)}|${files.join(",")}|${history ? 1 : 0}`;
+    const key = `${uploader(w)}|${files.join(",")}|${history ? 1 : 0}|${only?.join(",") ?? "*"}|${since ?? ""}|${posts?.join(",") ?? ""}`;
     let run = reading.get(key);
-    if (!run) { run = projection(pool, w.viewer, { files, history }).finally(() => reading.delete(key)); reading.set(key, run); }
-    const st = await run;
+    if (!run) { run = kept.read(pool, w.viewer, { files, history, only, since, posts }).finally(() => reading.delete(key)); reading.set(key, run); }
+    const { st, cursor } = await run;
     reply.header("cache-control", "no-store");
     return {
-      state: st, viewer: w.viewer, older: history ? 0 : await olderFiles(pool, w.viewer), sandbox: sandboxOn(config) || undefined,
+      state: st, viewer: w.viewer, cursor, ...(only ? { only, ...(since ? { caps: capsOf(w.viewer) } : {}) } : { older: history ? 0 : await olderFiles(pool, w.viewer, { posts }) }), sandbox: sandboxOn(config) || undefined,
+      // a customs or agency desk: the posts read ("all": every one), and the open files at each, for its location picker
+      ...(!only && w.viewer.kind === "seat" && (w.viewer.ws === "customs" || w.viewer.ws === "agency")
+        ? { posts: deskPosts(w.viewer, { posts }) ?? "all", postCounts: await postCounts(pool, w.viewer) } : {}),
       // a link's party the file's eBL passes through registers first: decided on the whole file, which its own view of
       // it doesn't show (another's draft bill, documents not released to it)
       register: w.kind === "link" ? (await registerFirst(pool, w.caller.shipment, w.caller.actor.org)) || undefined : undefined,
       me: w.kind === "seat" ? { org: w.org.id, person: w.person.id } : { org: w.caller.actor.org, person: w.caller.actor.person },
     };
+  });
+
+  // a number looked up on a customs or agency desk: the files carrying it that the desk may read, at any post (core
+  // projection.ts, lookupFiles); the screen then asks for them by name
+  route("GET", "/api/lookup", async (req, reply) => {
+    const w = await who(pool, config, req);
+    if (w.viewer.kind !== "seat" || (w.viewer.ws !== "customs" && w.viewer.ws !== "agency")) throw new HttpError(404, "not_found");
+    const q = z.object({ q: z.string().min(1).max(100) }).safeParse(req.query);
+    if (!q.success) throw new HttpError(422, "invalid");
+    if (!(await hit(pool, LIMITS.state(uploader(w))))) throw new HttpError(429, "too_many_attempts");
+    reply.header("cache-control", "no-store");
+    return { files: await lookupFiles(pool, w.viewer, q.data.q) };
   });
 
   // what a caller may send (docs/API.md): each command's arguments as JSON Schema, whether a request link may send it,
@@ -220,16 +248,17 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     if (isSigned(name) && w.kind === "seat" && w.key) throw new HttpError(403, "sign_in_sila", "An act that needs your signature is signed in Sila, not through an API key");
     if (isSigned(name) && !b.data.signature) throw new HttpError(428, "signature_required", "sign the act first");
     const out = await execute(pool, w.caller, name, args, b.data.key, { publicUrl: config.PUBLIC_URL, signature: isSigned(name) ? b.data.signature : undefined, config });
-    if (out.changed && !out.quiet) bus.publish({ orgs: out.orgs, shipments: out.shipments });
+    // (a quiet change, something read or marked, goes to the reads kept, not to the screens)
+    if (out.changed) bus.publish({ ...changeOf(out), ...(out.quiet ? { quiet: true } : {}) });
     // a supplier verified from a link changed only the link's file: Sila carries where it stands to its other files
     if (name === "giveKyb" && w.caller.kind === "link" && out.changed && !out.replay) {
       const carried = await execute(pool, { kind: "system", actor: w.caller.actor }, "kybCarried", [w.caller.actor.org], `kyb-carried:${b.data.key}`, { publicUrl: config.PUBLIC_URL });
-      if (carried.changed) bus.publish({ orgs: carried.orgs, shipments: carried.shipments });
+      if (carried.changed) bus.publish(changeOf(carried));
     }
     if (out.mails.length || (["sendEblAway", "surrenderElsewhere", "askSurrender"].includes(name) && out.changed)) bus.wakeMailer();
     // what changed may be a party Sila checks (named, invited, its papers or details given): its checks run now
     if (out.changed && !out.replay) bus.wakeChecks();
-    return { result: out.result, changed: out.changed, replay: !!out.replay };
+    return { result: out.result, changed: out.changed, replay: !!out.replay, refresh: out.changed ? await refreshFor(pool, w.viewer, changeOf(out)) : { none: true } };
   });
 
   // a company invited to register, its link for the inviter to pass on themselves (copied, or sent over WhatsApp):
@@ -270,8 +299,8 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     res.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-store", connection: "keep-alive", "x-accel-buffering": "no" });
     const send = (x: string) => { if (res.writableLength > 64 * 1024) res.destroy(); else res.write(x); };
     send(": connected\n\n");
-    // only that something it shows changed: which files and companies is for /api/state to say, as the viewer may see
-    const off = bus.subscribe(w.viewer, () => send("event: changed\ndata: {}\n\n"));
+    // that something it shows changed, and which of its files: those alone are fetched again (or everything, refresh)
+    const off = bus.subscribe(w.viewer, (e) => { void refreshFor(pool, w.viewer, e).then((r) => { if (!closed) send(`event: changed\ndata: ${JSON.stringify(r)}\n\n`); }); });
     // still signed in (read without touching the session), or the link still there
     const holds = async () => (w.kind === "seat" && w.key ? keyHolds(pool, w.key.id) : w.kind === "seat"
       ? (await pool.query(`select 1 from sessions s join people p on p.id = s.person and not p."left" where s.id = $1 and s.expires_at > now() and s.last_seen_at + make_interval(secs => s.idle_seconds) > now()`, [w.session.id])).rowCount
@@ -416,7 +445,7 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
       await storeBlob(pool, h, buf, "application/pdf", OPERATOR);
       // a first request at the same moment may have kept its own: the set keeps one, and that one is served
       const out = await execute(pool, systemCaller("system"), "recordSetPdf", [at.shipment, id, { sha256: h, size: buf.length, pages: made.pages }], `set-pdf:${id}`, { publicUrl: config.PUBLIC_URL });
-      if (out.changed && !out.quiet) bus.publish({ orgs: out.orgs, shipments: out.shipments });
+      if (out.changed && !out.quiet) bus.publish(changeOf(out));
       return out.result as string;
     });
     return servePdf(reply, sha, `${id}.pdf`);
@@ -443,7 +472,7 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
       const h = createHash("sha256").update(buf).digest("hex");
       await storeBlob(pool, h, buf, "application/pdf", OPERATOR);
       const out = await execute(pool, systemCaller("system"), "recordPackagePdf", [id, report, { sha256: h, size: buf.length, pages: made.pages }], `package-pdf:${id}:${report}`, { publicUrl: config.PUBLIC_URL });
-      if (out.changed && !out.quiet) bus.publish({ orgs: out.orgs, shipments: out.shipments });
+      if (out.changed && !out.quiet) bus.publish(changeOf(out));
       return out.result as string;
     });
     return servePdf(reply, sha, `${report}.pdf`);

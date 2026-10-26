@@ -8,6 +8,7 @@ import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 import { loadScenario } from "../src/core/fixtures";
 import { freshDb } from "./db";
 import { dbState } from "./state";
+import { deltaHolds, everyone } from "./delta";
 
 // A company's address is its own to give: whoever added it can't redirect it, and a company on Sila sets its own
 // contact e-mail. A brokerage an importer invited is that importer's contact, out of others' sight.
@@ -16,7 +17,8 @@ let pool: Pool, close: () => Promise<void>;
 const seat = (ws: Ws, org: string, person: string): Caller =>
   ({ kind: "seat", userId: "00000000-0000-0000-0000-000000000000", sessionId: "test", ws, actor: { org, person } });
 let k = 0;
-const run = (c: Caller, name: string, args: unknown[]) => execute(pool, c, name as never, args, `ce${k++}`);
+// (every step: each company's screen brought up to date from the files it changed is its screen read again; delta.ts)
+const run = async (c: Caller, name: string, args: unknown[]) => deltaHolds(pool, await everyone(pool), () => execute(pool, c, name as never, args, `ce${k++}`));
 const made = async (c: Caller, name: string, args: unknown[]) => (await run(c, name, args)).result as string;
 const gulf = seat("trade", "gulf", "p-fatima"), kap = seat("trade", "kap", "p-kap");
 

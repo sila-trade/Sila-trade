@@ -7,6 +7,7 @@ import { Matches } from "@/components/sila/kyb";
 import { fmtDate } from "@/lib/format";
 import { COUNTRY, PROFILE } from "@/lib/sila/catalog";
 import { useMe } from "@/lib/sila/me";
+import { Paged } from "@/components/sila/pages";
 import { checkByHand, decideVerification } from "@/lib/sila/store";
 import { LIVE } from "@/lib/mode";
 import { OpenFile } from "@/components/live/file";
@@ -64,12 +65,11 @@ export default function Verifications() {
         </div>
       )}
       {list.length === 0 ? <Card><Empty icon="verify" title={tx("Nothing to review", "لا شيء للمراجعة")} /></Card> : (
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-          {list.map((v) => {
+        <Paged items={list} resetOn={tab} fewest={2} className="grid grid-cols-1 gap-5 lg:grid-cols-2">{(shown) => shown.map((v) => {
             const o = st.orgs[v.org];
             const inviter = st.requests.find((r) => r.to === v.org);
             return (
-              <Card key={v.id}>
+              <div key={v.id} data-row className="grid"><Card>
                 <CardHeader title={<OrgLine org={o} />} sub={[v.person && tx(`${owns(L(st.people[v.person]?.name ?? { en: "", ar: "" }))} broker licence`, `رخصة ${L(st.people[v.person]?.name ?? { en: "", ar: "" })} للتخليص الجمركي`), v.id, fmtDate(v.at, lang),
                   o.kind === "broker" ? tx("Customs brokerage", "مكتب تخليص") : o.profile ? L(PROFILE[o.profile]) : o.kind === "carrier" ? (o.carrier?.provider === "SMDG" ? tx("Shipping line", "خط ملاحي") : tx("Carrier or agent", "ناقل أو وكيل")) : o.kind === "bank" ? tx("Bank", "بنك") : "",
                   L(COUNTRY[o.country] ?? { en: o.country, ar: o.country }), o.email].filter(Boolean).join(" · ")} action={v.state !== "pending_review" && <Badge tone={v.state === "verified" ? "ok" : "bad"}>{v.state === "verified" ? tx("Verified", "موثّقة") : tx("Rejected", "مرفوضة")}</Badge>} />
@@ -107,10 +107,9 @@ export default function Verifications() {
                     </div>
                   );
                 })() : v.decidedAt && <div className="border-t border-line px-5 py-3 text-[12px] text-muted">{v.decidedBy ? L(st.people[v.decidedBy]?.name ?? { en: "", ar: "" }) : tx("Sila's automatic checks", "فحوص صلة الآلية")} · {fmtDate(v.decidedAt, lang)}{v.note ? ` · ${v.note}` : ""}</div>}
-              </Card>
+              </Card></div>
             );
-          })}
-        </div>
+          })}</Paged>
       )}
       <DocModal docId={view} st={st} onClose={() => setView(null)} />
       <Modal open={!!decide} onClose={() => setDecide(null)} title={target?.person ? (decide?.approve ? tx("Confirm the licence", "اعتماد الرخصة") : tx("Don't confirm the licence", "عدم اعتماد الرخصة")) : decide?.approve ? tx("Verify company", "توثيق الشركة") : tx("Reject verification", "رفض التوثيق")}

@@ -9,6 +9,7 @@ import { freshDb } from "./db";
 import { dbState } from "./state";
 import fs from "node:fs";
 import { goodsName, lineOf, linesUnder, namesOf, setTariff, tariffLines, type TariffData } from "@core/tariff";
+import { deltaHolds, everyone } from "./delta";
 
 // The supplier's invoice decides the approvals: once its codes are all lines of Kuwait's tariff, the file gets the
 // releases they call for and loses the open ones they don't, the supplier's request follows, and the supplier hears of
@@ -19,7 +20,8 @@ let pool: Pool, close: () => Promise<void>;
 const seat = (ws: Ws, org: string, person: string): Caller =>
   ({ kind: "seat", userId: "00000000-0000-0000-0000-000000000000", sessionId: "test", ws, actor: { org, person } });
 let k = 0;
-const run = (c: Caller, name: string, args: unknown[]) => execute(pool, c, name as never, args, `t${k++}`);
+// (every step: each company's screen brought up to date from the files it changed is its screen read again; delta.ts)
+const run = async (c: Caller, name: string, args: unknown[]) => deltaHolds(pool, await everyone(pool), () => execute(pool, c, name as never, args, `t${k++}`));
 const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString();
 const pdf = (n: string) => ({ name: `${n}.pdf`, size: 40_000, sha256: n.padEnd(64, "0").replace(/[^0-9a-f]/g, "a").slice(0, 64) });
 const fileOf = async (id: string): Promise<Shipment> => (await dbState(pool)).shipments.find((s) => s.id === id)!;

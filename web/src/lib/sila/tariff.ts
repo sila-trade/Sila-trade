@@ -394,6 +394,17 @@ export function namesOf(ls: KwLine[], underHeading = false): Bi[] {
  * more by the first and how many others. Nothing typed: the tariff's own words.
  */
 export function goodsName(kw: KwLine[]): Bi {
+  // (the same lines are named the same until the tariff changes: a state of many files names each set once)
+  const key = `${version}:${kw.map((l) => l.code).join(",")}`;
+  const known = named.get(key);
+  if (known) return { ...known };
+  if (named.size > 5000) named.clear();
+  const name = nameOf(kw);
+  named.set(key, name);
+  return { ...name };
+}
+const named = new Map<string, Bi>();
+function nameOf(kw: KwLine[]): Bi {
   // a name's first clause ("Long life milk", not its containers and fat content), without a botanical name in
   // brackets or a qualifier that only narrows it; a long clause to its first comma
   // (the Arabic as the English: a clause that excludes or qualifies goes, "(including …)" stays; a list whose first

@@ -97,6 +97,7 @@ const FX = path.resolve(__dirname, "../../../server/test/fixtures/sanctions");
   ok(/On hold/.test(cardText) && /Screened .* against the UN Security Council list, the EU sanctions list, the US SDN list, the UK Sanctions List and the US Consolidated Screening List\./.test(cardText) && !/Registry watched/.test(cardText), "its company card: on hold, screened against the five lists (and nothing it doesn't do)");
 
   await adm.goto(`${B}/admin/verifications/`); await adm.waitForTimeout(1200);
+  await kc.onPages(adm, "Al Rasheed Trust Co.");
   const v = await adm.locator("main").innerText();
   ok(/Al Rasheed Trust Co\./.test(v) && /Sanctions lists[\s\S]{0,40}Possible match with .*Trust on the UN Security Council list \(QDe\.005\)/.test(v), "the new company's verification shows the possible match on its evidence");
 

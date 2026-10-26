@@ -7,6 +7,7 @@ import { resetEnv, setEnv } from "@core/env";
 import { accountProblem, countryRisk, iban, registryProblem, riskOf } from "@core/diligence";
 import { handChecks, reviewOf, reviewSummary } from "@core/review";
 import type { Org, State, Verification } from "@core/types";
+import { Bus, type Change } from "../src/http/bus";
 import { buildApp } from "../src/app";
 import { storeBlob } from "../src/core/blobs";
 import { execute } from "../src/core/execute";
@@ -33,6 +34,8 @@ const FX = path.join(__dirname, "fixtures");
 const read = (f: string) => fs.readFileSync(path.join(FX, f));
 let app: FastifyInstance, pool: Pool, close: () => Promise<void>;
 const quiet = { info: () => {}, warn: () => {} };
+// the jobs tell the app what they changed, as main.ts wires them
+const bus = new Bus(), heard = (c: Change) => bus.publish(c);
 const asked: string[] = [];
 /** each source as a stand-in, answering as the real one did */
 let registerDown = false;
@@ -94,9 +97,9 @@ beforeAll(async () => {
   for (const u of await allKcUsers(config)) if (!u.username.startsWith("service-account-")) await deleteKcUser(config, u.id);
   await loadScenario(pool, "demo", { password: PW, config });
   const screening = screeningFrom(config, sources)!;
-  await refreshLists(pool, screening, quiet);
+  await refreshLists(pool, screening, quiet, false, heard);
   ctx = diligenceFrom(config, sources, async () => {})!;
-  app = await buildApp(config, pool, undefined, null, null, screening, undefined, ctx);
+  app = await buildApp(config, pool, bus, null, null, screening, undefined, ctx);
 });
 afterAll(async () => { await app.close(); await close(); });
 
@@ -153,7 +156,7 @@ describe("every party that comes into play", () => {
   it("is checked automatically: people, registry, ownership and domain, each with where the check was made", async () => {
     const reg = await new Browser().call("POST", "/api/auth/register", { kind: "trading", company: { name: "Agility Public Warehousing Company", cr: "CR-28925", city: "Kuwait City", email: "trade@agility-new.com.kw", licence: "IL-2026-77", customsCode: "100077" }, person: { name: "Khalid Al-Rashidi", role: "Director", email: "khalid@agility-new.com.kw" }, password: "a-long-new-password-1" });
     expect(reg.statusCode).toBe(201);
-    const run = await diligenceDue(pool, ctx, quiet, undefined, 50);
+    const run = await diligenceDue(pool, ctx, quiet, heard, 50);
     const st = await admin.state();
     const o = Object.values(st.orgs).find((x) => x.name.en === "Agility Public Warehousing Company")!;
     expect(run.checked).toContain(o.id);
@@ -205,7 +208,7 @@ describe("every party that comes into play", () => {
     registerDown = true;
     const org = (await imp.cmd("inviteOrg", ["Shenzhen Brightway Lighting", "CN", "brightway.sales@163.com", "exporter"])).json().result as string;
     // not due again for 30 days, unless it changes; the new supplier is due now
-    const run = await diligenceDue(pool, ctx, quiet, undefined, 50);
+    const run = await diligenceDue(pool, ctx, quiet, heard, 50);
     expect(run.checked).toEqual([org]);
     expect(run.failed).toEqual([org]);
     const o = (await admin.state()).orgs[org];
@@ -215,9 +218,9 @@ describe("every party that comes into play", () => {
     expect(riskOf(o)).toMatchObject({ risk: "medium", factors: [{ on: "domain" }] });
     // a failed source is tried again after DILIGENCE_RETRY_HOURS, not straight away
     registerDown = false;
-    expect((await diligenceDue(pool, ctx, quiet, undefined, 50)).checked).toEqual([]);
+    expect((await diligenceDue(pool, ctx, quiet, heard, 50)).checked).toEqual([]);
     await pool.query("update diligence_runs set at = now() - interval '2 hours' where org = $1", [org]);
-    expect((await diligenceDue(pool, ctx, quiet, undefined, 50)).checked).toEqual([org]);
+    expect((await diligenceDue(pool, ctx, quiet, heard, 50)).checked).toEqual([org]);
     expect((await admin.state()).orgs[org].dd!.checks.find((x) => x.key === "registry")?.state).toBe("none");
   });
 
@@ -251,7 +254,7 @@ describe("a company that can't be what it says", () => {
 
   it("writing from a domain reserved for examples: weighs high, with why; the reviewer decides, with a reason to verify it", async () => {
     const org = await register("Gulf Example Trading", "gulf-trading.example", "CR 600001");
-    await diligenceDue(pool, ctx, quiet, undefined, 50);
+    await diligenceDue(pool, ctx, quiet, heard, 50);
     const st = await admin.state(), v = await verification(org);
     expect(v).toMatchObject({ state: "pending_review" });
     expect(v.auto).toBeUndefined();
@@ -269,7 +272,7 @@ describe("a company that can't be what it says", () => {
 
   it("writing from a domain that doesn't exist: weighs high", async () => {
     const org = await register("Ghost Trading Co.", "ghost-trading.com.kw", "CR 600002");
-    await diligenceDue(pool, ctx, quiet, undefined, 50);
+    await diligenceDue(pool, ctx, quiet, heard, 50);
     const st = await admin.state(), v = await verification(org);
     expect(v.state).toBe("pending_review");
     expect(weighs(st, v).filter(([, sev]) => sev === "high").map(([, , note]) => note)).toEqual(["The e-mail domain ghost-trading.com.kw doesn't exist"]);
@@ -277,7 +280,7 @@ describe("a company that can't be what it says", () => {
 
   it("writing from a domain whose mail goes to a throwaway mail service: weighs high", async () => {
     const org = await register("Inboxly Trading Co.", "inboxly.com", "CR 600009");
-    await diligenceDue(pool, ctx, quiet, undefined, 50);
+    await diligenceDue(pool, ctx, quiet, heard, 50);
     const st = await admin.state(), v = await verification(org);
     expect(weighs(st, v).filter(([, sev]) => sev === "high").map(([, , note]) => note)).toEqual(["Mail for inboxly.com goes to in.mail.tm, a throwaway mail service: not an address a company holds"]);
   });
@@ -289,14 +292,14 @@ describe("a company that can't be what it says", () => {
     const sys = (org: string) => ({ kind: "system" as const, actor: { org, person: `p-${org.slice(4)}` } });
     await execute(pool, sys(first), "addPaper", ["CR", file, { number: "CR 600003", issuingBody: "Ministry of Commerce and Industry" }], `t-cr-${first}`);
     await execute(pool, sys(copier), "addPaper", ["CR", file, { number: "CR 600004", issuingBody: "Ministry of Commerce and Industry" }], `t-cr-${copier}`);
-    await diligenceDue(pool, ctx, quiet, undefined, 50);
+    await diligenceDue(pool, ctx, quiet, heard, 50);
     let st = await admin.state();
     expect(weighs(st, await verification(copier)).find(([key]) => key === "cr")).toEqual(["cr", "high", "The same file another company gave Sila first"]);
     expect((await verification(copier)).state).toBe("pending_review");
     expect(weighs(st, await verification(first)).find(([key]) => key === "cr")?.[1]).not.toBe("high");
     // corrected, it gives its own paper: the same application, the finding gone
     await execute(pool, sys(copier), "renewPaper", ["CR", await pdf("wahacopy-cr", "upload:test"), { number: "CR 600004" }], `t-cr2-${copier}`);
-    await diligenceDue(pool, ctx, quiet, undefined, 50);
+    await diligenceDue(pool, ctx, quiet, heard, 50);
     st = await admin.state();
     expect(st.verifications.filter((v) => v.org === copier && !v.person).map((v) => v.state)).toEqual(["pending_review"]);
     expect(weighs(st, await verification(copier)).find(([key]) => key === "cr")?.[1]).not.toBe("high");
@@ -324,7 +327,7 @@ describe("a company that can't be what it says", () => {
     const org = (await imp.cmd("inviteOrg", ["Najd Palm Dates Company", "SA", "export@najdpalm.com.sa", "exporter"])).json().result as string;
     const extract = await pdf("najd-palm-cr", "upload:test");
     await execute(pool, { kind: "system", actor: { org, person: `p-${org}` } }, "giveKyb", [{ registryNo: "1010 445566", authority: "Ministry of Commerce, Saudi Arabia", signatory: "Saad Al-Otaibi", iban: "SA35 1000 0000 1234 5678 9012", bank: "Al Rajhi Bank" }, extract], "t-najd");
-    await diligenceDue(pool, ctx, quiet, undefined, 50);
+    await diligenceDue(pool, ctx, quiet, heard, 50);
     const st = await admin.state(), o = st.orgs[org];
     // found by the number, in its country; the register's English name shown, not its Arabic legal name
     expect(asked.some((u) => u.includes("filter%5Bentity.registeredAs%5D=1010445566&filter%5Bentity.legalAddress.country%5D=SA"))).toBe(true);
@@ -340,7 +343,7 @@ describe("a company that can't be what it says", () => {
     const imp = new Browser(); await imp.login("fatima@gulfhorizon.com.kw");
     const org = (await imp.cmd("inviteOrg", ["Qassim Gold Dates", "SA", "sales@qassimgold.com.sa", "exporter"])).json().result as string;
     await execute(pool, { kind: "system", actor: { org, person: `p-${org}` } }, "giveKyb", [{ registryNo: "1010445566", authority: "Ministry of Commerce, Saudi Arabia", signatory: "Fahad Al-Qahtani", iban: "SA35 1000 0000 1234 5678 9012" }, await pdf("qassim-cr", "upload:test")], "t-qassim");
-    await diligenceDue(pool, ctx, quiet, undefined, 50);
+    await diligenceDue(pool, ctx, quiet, heard, 50);
     const o = (await admin.state()).orgs[org];
     expect(o.dd!.checks.find((c) => c.key === "registry")).toMatchObject({ state: "found", note: { en: expect.stringMatching(/^The registration number given, 1010445566, is NAJD PALM DATES COMPANY's at the LEI register/) } });
     expect(o.kyb!.checks.registry.state).not.toBe("ok");
@@ -353,7 +356,7 @@ describe("a company that can't be what it says", () => {
     const org = (await imp.cmd("inviteOrg", ["Gulf Test Bank", "KW", "trade@gulftestbank.example", "exporter"])).json().result as string;
     // the LEI its papers gave
     await pool.query("update orgs set data = jsonb_set(data, '{ids,lei}', '\"5493001KJTIIGC8Y1R12\"') where id = $1", [org]);
-    await diligenceDue(pool, ctx, quiet, undefined, 50);
+    await diligenceDue(pool, ctx, quiet, heard, 50);
     const o = (await admin.state()).orgs[org];
     expect(o.dd!.checks.find((c) => c.key === "registry")).toMatchObject({ state: "found", lei: "5493001KJTIIGC8Y1R12",
       note: { en: expect.stringMatching(/^The LEI given, 5493001KJTIIGC8Y1R12, is Bloomberg Finance L\.P\.'s \(US\) at the LEI register, not Gulf Test Bank's/) } });
@@ -365,14 +368,14 @@ describe("a company that can't be what it says", () => {
   it("a name that is only its legal form and three letters (BRF S.A.): found at the register in its own country", async () => {
     const imp = new Browser(); await imp.login("fatima@gulfhorizon.com.kw");
     const org = (await imp.cmd("inviteOrg", ["BRF S.A.", "BR", "export@brf-global.com", "exporter"])).json().result as string;
-    await diligenceDue(pool, ctx, quiet, undefined, 50);
+    await diligenceDue(pool, ctx, quiet, heard, 50);
     expect((await admin.state()).orgs[org].dd!.checks.find((c) => c.key === "registry")).toMatchObject({ state: "clear", lei: "254900MTXR9LUVQFU480" });
   });
 
   it("a name the register's search misses with its legal form (Arçelik A.Ş.): found by its own words", async () => {
     const imp = new Browser(); await imp.login("fatima@gulfhorizon.com.kw");
     const org = (await imp.cmd("inviteOrg", ["Arçelik A.Ş.", "TR", "export@arcelik.com.tr", "exporter"])).json().result as string;
-    await diligenceDue(pool, ctx, quiet, undefined, 50);
+    await diligenceDue(pool, ctx, quiet, heard, 50);
     expect((await admin.state()).orgs[org].dd!.checks.find((c) => c.key === "registry")).toMatchObject({ state: "clear", lei: "789000748KTQCUMJ0R25", registeredAs: "54957" });
   });
 
@@ -403,7 +406,7 @@ describe("a company that can't be what it says", () => {
     const fatima = new Browser(); await fatima.login("fatima@gulfhorizon.com.kw");
     expect((await fatima.state()).notices.filter((n) => n.title.en === "Sila couldn't verify Ningbo Everbright Lighting")).toHaveLength(1);
     // the background checks run again: nothing is said twice
-    await diligenceDue(pool, ctx, quiet, undefined, 50);
+    await diligenceDue(pool, ctx, quiet, heard, 50);
     const again = await admin.state();
     for (const id of ["SF-26-0412", "SF-26-0361"]) expect(again.shipments.find((s) => s.id === id)!.events.filter((e) => /^Sila couldn't verify Ningbo/.test(e.action.en))).toHaveLength(1);
     // corrected to its Chinese account (the bank's number, its SWIFT code beside it): a new application; verified by the reviewer, the rejection lifts
@@ -424,7 +427,7 @@ describe("a company that can't be what it says", () => {
       { name: "extract.pdf", size: f.size, sha256: f.sha256, mime: "application/pdf" }]);
     expect(r.statusCode).toBe(200);
     // the background checks find the file was another company's first
-    await diligenceDue(pool, ctx, quiet, undefined, 50);
+    await diligenceDue(pool, ctx, quiet, heard, 50);
     const st = await admin.state();
     expect(st.orgs.izmir.kyb?.refused).toBeUndefined();
     expect(weighs(st, await verification("izmir")).find(([key]) => key === "paper-EXTRACT-copied")).toEqual(["paper-EXTRACT-copied", "high", expect.stringMatching(/the same file another company gave Sila first$/)]);
@@ -460,8 +463,8 @@ describe("a company that can't be what it says", () => {
     const letter = await textPdf("bright-letter", ["Bank of Hangzhou", "Account confirmation", "Account holder: Hangzhou Bright Optics Co., Ltd.", "Account number: 6222 0210 0998 7654 321", "SWIFT: HZCBCN2H"]);
     await execute(pool, { kind: "system", actor: { org, person: `p-${org}` } }, "giveKyb", [{ registryNo: "91330000733796106P", authority: "Zhejiang Administration for Market Regulation", issued: new Date(Date.now() - 20 * 86_400_000).toISOString(),
       signatory: "Zhou Lan", title: "Legal representative", iban: "6222 0210 0998 7654 321", bank: "Bank of Hangzhou, HZCBCN2H" }, extract, letter], "t-bright");
-    await screenDue(pool, quiet);
-    await diligenceDue(pool, ctx, quiet, undefined, 50);
+    await screenDue(pool, quiet, heard);
+    await diligenceDue(pool, ctx, quiet, heard, 50);
     const o = (await admin.state()).orgs[org];
     expect(o.kyb!.checks.registry).toMatchObject({ state: "ok", ref: "91330000733796106P" });
     expect(o.kyb!.checks.signatory).toMatchObject({ state: "ok", source: { en: "Zhou Lan, Legal representative: named on the registry extract" } });
@@ -486,8 +489,8 @@ describe("a company that can't be what it says", () => {
     expect((await verification(org)).ready).toBeUndefined();
     await paper("KCCI", "KCCI-88412", "Kuwait Chamber of Commerce and Industry");
     expect((await verification(org)).ready).toBeTruthy();
-    await screenDue(pool, quiet);
-    await diligenceDue(pool, ctx, quiet, undefined, 50);
+    await screenDue(pool, quiet, heard);
+    await diligenceDue(pool, ctx, quiet, heard, 50);
     const st = await admin.state(), v = st.verifications.find((x) => x.org === org && !x.person)!;
     // the checks are in, nothing found; its four papers agree with the registration and their files, which the reviewer
     // still checks by hand with their issuers, and decides
@@ -509,8 +512,8 @@ describe("a company that can't be what it says", () => {
     await execute(pool, sys, "addPaper", ["CR", await pdf("nakheel-cr-scan", "upload:test"), { number: "CR 600012", issuingBody: "Ministry of Commerce and Industry" }], "t-nakheel-cr");
     for (const [type, number] of [["IL", "IL-CR 600012"], ["SIG", "SIG-1"], ["KCCI", "KCCI-1"]])
       await execute(pool, sys, "addPaper", [type, await textPdf(`nakheel-${type}`, ["Al-Nakheel Trading", `No. ${number}`]), { number, issuingBody: "Ministry of Commerce and Industry" }], `t-nakheel-${type}`);
-    await screenDue(pool, quiet);
-    await diligenceDue(pool, ctx, quiet, undefined, 50);
+    await screenDue(pool, quiet, heard);
+    await diligenceDue(pool, ctx, quiet, heard, 50);
     const st = await admin.state(), v = await verification(org);
     expect(v.state).toBe("pending_review");
     expect(weighs(st, v).find(([key]) => key === "cr")).toEqual(["cr", "medium", "A scan or a photo: Sila couldn't read CR 600012 on it. Compare it by eye"]);

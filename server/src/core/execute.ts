@@ -43,7 +43,9 @@ export class HttpError extends Error {
 /** The rules refused the command: 409, with its code and the reason in both languages (core refuse.ts). */
 const refusedError = (code: string, reason: Bi) => new HttpError(409, "refused", reason.en, reason, code);
 
-export type Outcome = { result: unknown; changed: boolean; orgs: string[]; shipments: string[]; mails: string[]; quiet: boolean; replay?: boolean };
+/** `tables`: the tables the change wrote, and `gone` those it deleted rows from (a screen merges what it can: refresh.ts;
+ * a command answered again from the log doesn't say) */
+export type Outcome = { result: unknown; changed: boolean; orgs: string[]; shipments: string[]; tables?: string[]; gone?: string[]; mails: string[]; quiet: boolean; replay?: boolean };
 
 const KUWAIT_YEAR = () => Number(dateFormat("en-GB", { year: "2-digit", timeZone: HOME.timeZone }).format(new Date()));
 
@@ -182,13 +184,14 @@ export async function execute(pool: Pool, caller: Caller, name: CommandName, arg
         if (caller.kind !== "system") for (const ch of changes) if (ch.table === "docs" && ch.op === "insert" && (ch.row as { file?: { sha256?: string } })?.file?.sha256) await queueMeasure(q, ch.id);
         // its e-mails, without bursts (mail/burst.ts)
         await queueWorkflowMails(q, written.mails, caller.kind === "seat" ? `org:${caller.actor.org}` : caller.kind === "link" ? `link:${caller.requestId}` : null);
+        const tables = [...new Set(changes.map((c) => c.table))], gone = [...new Set(changes.filter((c) => c.op === "delete").map((c) => c.table))];
         await q.query(
           "insert into commands (id, name, user_id, person, org, request, args, result, status, changed, ms) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)",
           [cmdId, name, caller.kind === "system" ? null : caller.userId ?? null, caller.actor.person, caller.actor.org, caller.kind === "link" ? caller.requestId : null,
             JSON.stringify(args), JSON.stringify(result ?? null), changes.length ? "changed" : "unchanged",
-            { orgs: written.orgs, shipments: written.shipments, rows: changes.length }, Date.now() - started],
+            { orgs: written.orgs, shipments: written.shipments, tables, rows: changes.length }, Date.now() - started],
         );
-        return { result: result ?? null, changed: changes.length > 0, orgs: written.orgs, shipments: written.shipments, mails: written.mails, quiet: QUIET.includes(name) };
+        return { result: result ?? null, changed: changes.length > 0, orgs: written.orgs, shipments: written.shipments, tables, gone, mails: written.mails, quiet: QUIET.includes(name) };
       });
     } catch (e) {
       // another writer got to the same rows first: try again on what they left, a moment later and not in step with them

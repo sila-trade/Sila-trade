@@ -3,13 +3,14 @@ import { kwDays } from "@/lib/format";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Search } from "lucide-react";
-import { AgencyRow, isOpenForAgency, releaseOf } from "@/components/sila/agency";
+import { AgencyRow, agencyLive } from "@/components/sila/agency";
 import { useNow, useTx } from "@/components/sila/bits";
 import { ALL_POSTS, LocationPicker, useLocation } from "@/components/sila/customs";
 import { btn, Card, cx, Empty, field, PageHeader, TabBar, useHashTab } from "@/components/ui";
 import { agencyChecks, agencyFiles, checkSummary } from "@/lib/sila/agency";
 import { cmpDate } from "@/lib/sila/engine";
-import { useMe } from "@/lib/sila/me";
+import { useMe, type Me } from "@/lib/sila/me";
+import { useGroupPages } from "@/components/sila/pages";
 import type { Shipment } from "@/lib/sila/types";
 
 /** Look up any number. */
@@ -52,12 +53,15 @@ function useWindow(): [Window, (w: Window) => void] {
  */
 export default function AgencyDesk() {
   const me = useMe();
+  return me ? <Desk me={me} /> : null;
+}
+
+function Desk({ me }: { me: Me }) {
   const tx = useTx();
   const now = useNow();
   const [post, setPost] = useLocation(me);
   const [win, setWin] = useWindow();
   const { tab, go, bar } = useHashTab(["todo", "planned", "finished"] as const);
-  if (!me) return null;
   const st = me.st;
   const all = agencyFiles(st, me.org);
   const at = (posts: string[]) => all.filter((s) => posts.includes(s.post));
@@ -66,7 +70,7 @@ export default function AgencyDesk() {
   const side = (s: Shipment) => s.agencies?.[me.org.id];
   const fails = (s: Shipment) => checkSummary(agencyChecks(st, s, me.org)).fail;
   // still the agency's to act on: open, its own certificate not issued, and not both checked and planned
-  const live = (s: Shipment) => isOpenForAgency(s, me.org.id) && !releaseOf(s, me.org);
+  const live = (s: Shipment) => agencyLive(s, me.org);
   const lists: Record<Tab, Shipment[]> = {
     todo: files.filter((s) => live(s) && (!side(s)?.checked || !side(s)?.plan)),
     planned: files.filter((s) => live(s) && !!side(s)?.checked && !!side(s)?.plan),
@@ -84,6 +88,8 @@ export default function AgencyDesk() {
     { key: "later", title: tx("Later", "لاحقاً"), files: rows.filter((s) => !!s.eta && dayOffset(s.eta, now) > 7) },
     { key: "unknown", title: tx("Arrival date not known yet", "لم يُعرف موعد الوصول بعد"), files: rows.filter((s) => !s.eta) },
   ].map((d) => ({ ...d, files: d.files.sort(urgent) })).filter((d) => d.files.length);
+  // in pages that fit the screen
+  const { shown, top, pager } = useGroupPages(days, `${tab}|${post}|${win}`);
 
   return (
     <>
@@ -106,16 +112,17 @@ export default function AgencyDesk() {
         { value: "planned", label: tx("Planned", "مخطط لها"), count: lists.planned.length },
         { value: "finished", label: tx("Decided", "صدر فيها القرار"), count: lists.finished.length },
       ]} />
-      {days.length ? (
-        <div className="space-y-5">
-          {days.map((d) => (
+      {days.length ? (<>
+        <div ref={top} className="space-y-5">
+          {shown.map((d) => (
             <Card key={d.key}>
-              {d.title && <div className="flex items-baseline gap-2 border-b border-line bg-surface-2 px-5 py-2 text-[12.5px] font-semibold">{d.title}<span className="font-normal tabular-nums text-faint">{d.files.length}</span></div>}
-              <div className="divide-y divide-line">{d.files.map((s) => <AgencyRow key={s.id} s={s} st={st} inTodo={tab === "todo"} />)}</div>
+              {d.title && <div className="flex items-baseline gap-2 border-b border-line bg-surface-2 px-5 py-2 text-[12.5px] font-semibold">{d.title}<span className="font-normal tabular-nums text-faint">{d.total}</span></div>}
+              <div className="divide-y divide-line">{d.files.map((s) => <div key={s.id} data-row><AgencyRow s={s} st={st} inTodo={tab === "todo"} /></div>)}</div>
             </Card>
           ))}
         </div>
-      ) : <Card><Empty icon="filings" title={tab === "todo" ? tx("Nothing to check", "لا شيء للمراجعة") : tx("Nothing here", "لا شيء هنا")} /></Card>}
+        {pager}
+      </>) : <Card><Empty icon="filings" title={tab === "todo" ? tx("Nothing to check", "لا شيء للمراجعة") : tx("Nothing here", "لا شيء هنا")} /></Card>}
     </>
   );
 }

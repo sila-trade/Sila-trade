@@ -5,6 +5,7 @@ import { reportProblem } from "../problems";
 import type { CommandName } from "../sila/actions";
 import type { State } from "../sila/types";
 import { setEnv } from "../sila/env";
+import { mergeFiles, type Caps } from "../sila/merge";
 import type { Bi } from "../i18n";
 import { api, ApiError, linkToken, readHeaders } from "./api";
 import { preview } from "./preview";
@@ -13,7 +14,10 @@ import { takeSignature } from "./sign";
 // The viewer's slice of Sila, from the server. Each action runs on this copy first (instant), then on the server, whose
 // answer replaces it; changes others make arrive as server-sent events and refresh it (docs/architecture §3, §5).
 
-type StateResponse = { state: State; viewer: unknown; me: { org: string; person: string }; older?: number; sandbox?: boolean; register?: boolean };
+type StateResponse = { state: State; viewer: unknown; me: { org: string; person: string }; older?: number; sandbox?: boolean; register?: boolean; only?: string[]; cursor?: string; caps?: Caps;
+  posts?: string[] | "all"; postCounts?: Record<string, number> };
+/** what a change asks the screen to fetch again: its files and what its lists gained, everything, or nothing */
+type Refresh = { files: string[] } | { all: true } | { none: true };
 
 // The state carries the files still moving and the ones finished in the last 90 days. A file opened by its address
 // that it doesn't carry is asked for by name; the whole history when a list asks for it. Both stay asked for until the
@@ -21,12 +25,16 @@ type StateResponse = { state: State; viewer: unknown; me: { org: string; person:
 const wanted = new Set<string>();
 let history = false;
 let older = 0;
-const stateUrl = () => {
-  const q = [...(wanted.size ? [`files=${encodeURIComponent([...wanted].join(","))}`] : []), ...(history ? ["history=1"] : [])];
+// A customs or agency desk reads the files at the posts its location shows, besides its person's own (server:
+// deskPosts), and is told how many open files each post has; a number looked up is found at any post (lookUp).
+let posts: string | null = null, counts: Record<string, number> | undefined, read: string[] | "all" | undefined;
+const stateUrl = (only?: string[], since?: string) => {
+  const q = [...(wanted.size ? [`files=${encodeURIComponent([...wanted].join(","))}`] : []), ...(history ? ["history=1"] : []), ...(only ? [`only=${encodeURIComponent(only.join(","))}`] : []),
+    ...(only && since ? [`since=${encodeURIComponent(since)}`] : []), ...(posts ? [`posts=${encodeURIComponent(posts)}`] : [])];
   return `/api/state${q.length ? `?${q.join("&")}` : ""}`;
 };
 // a sandbox deployment lists Sila's test bank, as the server does (core/banks.ts)
-const took = (r: StateResponse) => { current = r.state; older = r.older ?? 0; register = !!r.register; setEnv({ sandbox: !!r.sandbox }); };
+const took = (r: StateResponse) => { current = r.state; older = r.older ?? 0; register = !!r.register; lastWhole = Date.now(); cursor = r.cursor ?? null; counts = r.postCounts; read = r.posts; setEnv({ sandbox: !!r.sandbox }); };
 /** On a request link: its party registers before it acts on the file, as the server decided on the whole file (policy: mustRegister). */
 let register = false;
 export const linkMustRegister = () => register;
@@ -40,6 +48,12 @@ let events: EventSource | null = null;
 let timer: ReturnType<typeof setTimeout> | null = null;
 /** a refetch under way, a change heard meanwhile, and when the last one started */
 let fetching = false, dirty = false, lastFetch = 0;
+/** the files changes named since the last fetch, whether one asked for everything, when everything was last read, and
+ * the server's moment its lists' changes are asked from */
+const pending = new Set<string>();
+let pendingAll = false, lastWhole = 0, cursor: string | null = null;
+/** the most files fetched again at once (the server's too), and how long a screen goes on changes alone */
+const FILES_AT_ONCE = 20, WHOLE_EVERY = 10 * 60_000;
 const subs = new Set<() => void>();
 
 export const stateReady = () => loaded;
@@ -49,6 +63,41 @@ export async function refetch() {
   const r = await api<StateResponse>("GET", stateUrl());
   took(r);
   replaceState(r.state);
+}
+
+/** What changed, fetched again: the files a change named and what the viewer's lists gained since the last read
+ * (merge.ts), or everything when it asks for that, when they are many, or when the screen has gone a while on changes
+ * alone. */
+async function refetchChanged(r: Refresh) {
+  if ("none" in r) return;
+  const files = "files" in r ? r.files : [];
+  if ("all" in r || !current || !cursor || files.length > FILES_AT_ONCE || Date.now() - lastWhole > WHOLE_EVERY) return refetch();
+  try {
+    const part = await api<StateResponse>("GET", stateUrl(files, cursor));
+    current = mergeFiles(current, part.state, part.only ?? files, part.caps);
+    if (part.cursor) cursor = part.cursor;
+    replaceState(current);
+  } catch { await refetch(); }
+}
+
+/** The posts a customs or agency desk shows ("all", or one): their files are read if they aren't. */
+export function wantPosts(p: string): Promise<void> {
+  if (posts === p) return Promise.resolve();
+  posts = p;
+  // (what was read already has them: the officer's own post, where the desk opens)
+  if (read === "all" || (p !== "all" && read?.includes(p))) return Promise.resolve();
+  return refetch();
+}
+/** A customs or agency desk's open files at each post, as the server counts them. */
+export const postCounts = () => counts;
+
+/** A number looked up on a customs or agency desk: the files carrying it that it may read, wherever they are, asked for. */
+export async function lookUp(q: string): Promise<void> {
+  const r = await api<{ files: string[] }>("GET", `/api/lookup?q=${encodeURIComponent(q)}`);
+  const fresh = r.files.filter((id) => !wanted.has(id) && !current?.shipments.some((s) => s.id === id));
+  if (!fresh.length) return;
+  for (const id of fresh) wanted.add(id);
+  await refetch();
 }
 
 /** How many of the viewer's files finished more than 90 days ago and aren't loaded. */
@@ -99,13 +148,17 @@ function listen() {
   if (events || typeof EventSource === "undefined") return;
   // a header can't go with an event stream: the desk Sila's admin is viewing goes in the address
   events = new EventSource(preview() ? `/api/events?preview=${encodeURIComponent(preview()!.person)}` : "/api/events");
-  // one refetch at a time, at most one every two seconds, and one more after it when something changed meanwhile
-  events.addEventListener("changed", () => {
+  // one refetch at a time, at most one every two seconds, and one more after it when something changed meanwhile: the
+  // files the changes named since the last, or everything
+  events.addEventListener("changed", (e) => {
+    try { const r = JSON.parse((e as MessageEvent).data || "{}") as Partial<{ files: string[]; all: true }>; if (Array.isArray(r.files)) for (const f of r.files) pending.add(f); else pendingAll = true; } catch { pendingAll = true; }
     if (fetching) { dirty = true; return; }
     if (timer) return;
     timer = setTimeout(function again() {
       timer = null; fetching = true; dirty = false; lastFetch = Date.now();
-      void refetch().catch(() => {}).finally(() => {
+      const r: Refresh = pendingAll ? { all: true } : { files: [...pending] };
+      pending.clear(); pendingAll = false;
+      void refetchChanged(r).catch(() => {}).finally(() => {
         fetching = false;
         if (dirty) timer = setTimeout(again, Math.max(0, 2000 - (Date.now() - lastFetch)));
       });
@@ -182,8 +235,8 @@ export function ensureState(force = false): Promise<void> {
         // one at a time, in the order the screen made them: a save and then a send must reach Sila in that order
         const run = async () => {
           try {
-            const out = await api<{ result: unknown; changed: boolean }>("POST", `/api/commands/${name}`, { args, key: newKey(), ...(signature ? { signature } : {}) });
-            await refetch();
+            const out = await api<{ result: unknown; changed: boolean; refresh?: Refresh }>("POST", `/api/commands/${name}`, { args, key: newKey(), ...(signature ? { signature } : {}) });
+            await refetchChanged(out.refresh ?? { all: true });
             return out.result;
           } catch (e) {
             await refetch().catch(() => {});
@@ -209,7 +262,7 @@ export function resetLiveState() {
   if (lookAgain) { document.removeEventListener("visibilitychange", lookAgain); window.removeEventListener("focus", lookAgain); }
   linkPoll = null; lookAgain = null;
   events?.close(); events = null; if (retryTimer) clearTimeout(retryTimer); retryTimer = null; retries = 0; ready = null; loaded = false; current = null; loadedFor = null;
-  wanted.clear(); answered.clear(); history = false; older = 0;
+  wanted.clear(); answered.clear(); history = false; older = 0; pending.clear(); pendingAll = false; lastWhole = 0; cursor = null; posts = null; counts = undefined; read = undefined;
   subs.forEach((f) => f());
 }
 

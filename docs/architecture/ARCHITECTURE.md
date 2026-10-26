@@ -17,7 +17,7 @@ that shows it, and what keeps it safe. Decisions and their reasons are in `docs/
    │  /api/commands/*  every change, through the shared rules      │
    │  /api/blobs       uploads: SHA-256 of the bytes, then stored  │
    │  /api/ref/*       tariff, document rules, agencies, posts     │
-   │  /api/events      server-sent events: "something changed"     │
+   │  /api/events      server-sent events: which files changed     │
    │  /*               the live web build (same origin)            │
    │  worker loop      e-mail outbox, link expiry, monitoring      │
    └───────────────┬───────────────────────────────┬───────────────┘
@@ -110,8 +110,8 @@ treatment (reporting, cross-file analytics) it gets a column or a read table wri
 | Viewer | Files | Also |
 |---|---|---|
 | Trading company, brokerage | Files it is a party to (`parties @> {org}`) | Its people, mandates, papers, verifications, notices, messages; the public directory (brokers, banks, carriers, agencies, customs); other companies' people without e-mail addresses |
-| Customs officer | Files shared with customs at the officer's post (all posts for the pre-arrival desk) | The post's people, settings and audit |
-| Agency | Shared files whose goods it approves (`agencies && {its numbers}`) | Its measures |
+| Customs officer | Files shared with customs at the officer's post and the posts the desk shows (all posts for the pre-arrival desk); how many are open at each post | The post's people, settings and audit |
+| Agency | Shared files whose goods it approves (`agencies && {its numbers}`), at the person's post and the posts the desk shows; how many it still acts on at each post | Its measures |
 | Sila operator | Everything | Verifications, monitoring, the mail outbox, the audit log |
 | Request link | The one file, as its one party | Nothing else |
 
@@ -123,6 +123,29 @@ lading's draft. `viewFor` in the rules core does it, so the demo's screens show 
 
 Request tokens are shown only to the company that sent the request. Bank sets only to their maker and the importer's
 side. Document files are served only to viewers who see a document that carries them (`seesDoc`).
+
+A screen holds its slice and is brought up to date from what changed. A change tells each screen that sees it what to
+fetch again (`/api/events`, and the answer to the command that made it; `http/refresh.ts`): the files it changed, and
+what the screen's own lists (notices, messages, e-mails, the history) gained since its last read
+(`/api/state?only=…&since=…`; each read returns the moment to ask from, a minute before it, so a write still committing
+as it was taken comes again). The screen merges them into what it holds (`merge.ts` in the rules core): the files' rows
+replaced, the lists' new rows added by id and cut to the length the whole slice carries, the rest that isn't one file's
+(appointments, papers) as the whole slice has it. A change that writes a company or a person, Sila's rules or the
+posts, takes a row out of a list, names more than 20 files or one the viewer doesn't see, is fetched whole, and so is
+any change ten minutes after the last whole read. Who is on each file is read from the file's columns, not from its
+document. Every step of the server tests that run commands checks, for every company, that the merged slice is the
+whole slice read again (`test/delta.ts`).
+
+A whole slice is the same for everyone at a company's desk but for each person's notices and a head of post's monthly
+briefs. It is kept for the desk for a minute at most and handed to its next person, with that person's own part read
+for them (`http/kept.ts`), until the desk hears of a change (every instance hears every change, quiet ones too, and
+where it was made before the answer goes) or the command log holds a command touching the desk written after the slice
+was read (by its transaction, whatever process wrote it). Building one works out each file's agencies and who uses each
+kind of its documents once, not once per checklist line, and names each set of tariff lines once.
+
+Measured on a brokerage of 500 files and 50 people working at once (A9): a whole slice is 8 MB and 0.2-0.4 s to
+build; a changed file with what the lists gained, 40 KB and 20 ms of the database's time; 209 reads a second where
+whole slices allowed 6, and whole slices themselves 16 a second.
 
 ## 6. Accounts and access
 
@@ -215,8 +238,17 @@ notices read): one process serves about 210 requests a second (p95 82 ms with 10
 instances on the same four-core machine as Postgres served 80 people at once at about 290 a second, p95 under 530 ms,
 with no errors. The heavy reads (the state slice) are indexed by party, post
 and agency, and carry the files still moving and those finished within 90 days; an older file comes when its page asks
-for it by its address, and the whole history when a list asks for it (`/api/state?files=…`, `?history=1`). Large tables (`audit`, `notices`, `commands`) are
+for it by its address, and the whole history when a list asks for it (`/api/state?files=…`, `?history=1`). A customs
+or agency desk reads the files at the posts its location shows and its person's own (`?posts=…`, `deskPosts`), and is
+told how many open files each post has, counted from columns written on each save (an agency's from `agencies_live`,
+its `agencyLive` on every file); a number looked up is found at any post (`/api/lookup`), matched on what the desk
+sees of each file, and the files found are asked for by name. Large tables (`audit`, `notices`, `commands`) are
 partitioned by month when they need it. Files move from Postgres chunks to object storage behind the same adapter.
+
+Each night the build plan's load targets are held on ten times a brokerage's starting data (`.github/workflows/load.yml`:
+500 open files and 50 people, one web instance): 10 operations a second for five minutes and 100 a second for 30
+seconds, each kind of request's p95 under 300 ms, or the run fails. On this four-core machine: 10 a second, p95 35 ms;
+100 a second, p95 42 ms.
 
 ## 13. Evidence ledger and anchoring
 
@@ -338,7 +370,12 @@ October 2026 (`docs/build/PREPARATION.md`, A1–A12). Staging stays on Render un
 | A3 | One definition of the deployment: app, worker, Keycloak, PostgreSQL, OCR, ClamAV, Caddy, backups and the monitor. The stack's settings and secrets in `infra/stack/.env.example`, the app's in `server/.env.example` | `infra/stack/` |
 | A4 | The write-ahead log archived as each segment closes (at most five minutes apart); each night an export of each database and a base backup; every piece encrypted with age to a public key whose private half stays off the host; kept 14 days; `BACKUP_SYNC` copies them off the host. `backup/drill.sh` restores the newest export into an empty database and the cluster to a moment from the base backup and the log, timed and counted against the live database | `backup/` |
 | A5 | Alerts from outside the app (`monitor/monitor.mjs`): each web instance against the number the stack runs, stuck background work, the sign-in, server errors over 2% of the front end's requests in five minutes, last night's backup. Posted to `ALERT_WEBHOOK` when a check goes wrong, hourly while it stays wrong, and when it is right again; nothing in the first three minutes after a start. Every service logs JSON lines, rotated (20 MB × 10) | `monitor/`, `compose.yaml` |
-| A6 | Reading is Sila's rules over a PDF's text and the OCR's, inside the stack (`READER_OCR_URL`); the model reader stays off | `compose.yaml`, section 16 |
+| A6 | Reading is Sila's rules over a PDF's text and the OCR's, inside the stack (`READER_OCR_URL`); the model reader stays off. The OCR is two fixed engines cross-checked (PaddleOCR's models and Tesseract, which reads Arabic): what they read alike is sure, the rest is left or marked for the sender. A photo's page is squared up and a scan's boxes turned level before the rules read them | `compose.yaml`, `infra/ocr`, section 16 |
+| A7 | The sign-in data kept before Keycloak is gone from Sila's database (migration 0031) | `server/drizzle` |
+| A9 | A change sends each screen the files it touched and what its lists gained; the screen fetches those alone and merges them (section 5) | `merge.ts`, `http/refresh.ts` |
+| A10 | The tariff loads after the first screen, in the background: on a phone over 4G it costs the first screen 0.3 s of 6.5, so it stays whole | `phone.cjs` |
+| A11 | Documents stay in the database until a night's backup takes 30 minutes (`BACKUP_MAX_MINUTES`; the monitor alerts): about 10 GB of documents at the rehearsal's rate (18 s for 100 MB). Then they move to object storage, behind `blobs.storage` | `monitor.mjs` |
+| A12 | The daily reminders a page of 200 open files at a time, each page its own command and reminding its own files only | `ops/round.ts` |
 
 Rehearsed results (four cores): both web instances, the worker, Keycloak, OCR and ClamAV healthy behind HTTPS; a browser
 signs in through Keycloak's public host and back (secure, HTTP-only, same-site session); 7,110 requests with a web
@@ -346,3 +383,25 @@ instance killed for 15 seconds, all answered; six e-mails with the worker killed
 one in flight is never sent again); a session held through a Keycloak restart, and a sign-in during it shown a page
 that retries; the export and the point-in-time recovery restored with matching counts, recovery stopping before the
 first transaction after the moment asked; the from-empty live suite through the stack, 43 of 43.
+
+Measured (25 October):
+
+- **Uploads.** A PDF carrying the standard antivirus test file refused; with the antivirus stopped, every upload refused
+  until it is back. 64 test documents of 19 kinds scanned (150-200 dpi, grey, turned up to 1.5°, specked, JPEG) and
+  read through the OCR: 94.6% of their 460 fields as their digital originals read (84.1% before the page was levelled
+  and the rules read OCR boxes as cells); a field the OCR misreads ("ElA" for "EIA") is marked for the sender to check.
+- **Reading, two engines (26 October).** The OCR cross-checks PaddleOCR with Tesseract (`infra/ocr/README.md`): English
+  scans 95.6% right with 1 field wrong and filled as sure (7 before), photos 98.0% with 2 (11 before); 28 Arabic and
+  bilingual documents 93.3% right from the PDF, 76.0% scanned and 81.7% photographed, none wrong as sure.
+- **Scale (A9).** A brokerage of 500 open files and 50 people (`npm run scale`, `npm run load`), one web instance: a
+  person's whole slice 8 MB, 181 KB compressed, built in 0.19-0.4 s; 50 people reading whole slices at once, 16 reads
+  a second, 3.6 s each (5.7 and 12.7 s before the slice was kept for the desk); the same 50 reading a changed file with
+  what their lists gained, 209 a second, 0.24 s each (0.33 s for 95 in 100) under that load; a change of no file, their
+  lists alone, 256 a second. A command on one file
+  31 ms; a message to a client not on a file, which loads every file shared with it (249), 0.3 s. The day's reminders
+  over 378 open files, 2 pages, 1.8 s.
+- **A phone over 4G (A10)**, Lighthouse's mobile profile (150 ms, 1.6 Mbps, the processor slowed four times): the first
+  screen 6.5 s on a first visit (1.9 MB, of it the tariff 794 KB, loaded by 11.9 s), 1.6 s on a return visit; without
+  the tariff the first screen comes 0.3 s sooner. The first visit's time is the app's own code over the network.
+- **Backups (A11).** A database of 120 MB (100 MB of documents): the nightly backup 18 s, each restore 4 s, the counts
+  matching. Staging's files carry 4.4 MB of documents each on average (13.9 MB at most).
