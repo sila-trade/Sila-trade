@@ -3,7 +3,7 @@ import { bankCalls, bankOpen, titleNextNow, actName, adviceDue, adviceLine, requ
 import { fmtDate, kwDay, relDays } from "../format";
 import { AGENT_NAME, CARRIAGE_TYPES, DOC, docOn, hasAgent, POSTS, readField, sellerCarries, TRANSPORT_ITEMS } from "./catalog";
 import { sheetAs, whoTo } from "./guide";
-import { DAY, deliveredAgainst, hasArrived, heldByBank, isActionable, isClosed, isDeclared, isDueSoon, isLater, isOpen, isOverdue, askedRecently, orderOf, preparable, remindedToday as askedToday, ruleNote, waitsFor } from "./engine";
+import { DAY, collectingOf, deliveredAgainst, hasArrived, heldByBank, isActionable, isClosed, isDeclared, isDueSoon, isLater, isOpen, isOverdue, askedRecently, orderOf, preparable, remindedToday as askedToday, ruleNote, waitsFor } from "./engine";
 import { permitsFirst, stepRank } from "./process";
 import { addsFor, approveBlockers, billAtBank, correctionsOpen, eblHeld, flags, refusals, submitBlockers } from "./procedure";
 import type { Blocker } from "./refuse";
@@ -355,9 +355,13 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
   const outsideBank = (): Plan => {
     const da = s.collection === "da", endorsed = s.mode === "sea" && (s.billKind ?? "paper") === "paper";
     const given = endorsed ? tx("the bill of lading endorsed to you, or its release letter", "بتظهير بوليصة الشحن إليكم أو بخطاب الإفراج") : tx("its release letter", "بخطاب الإفراج");
+    const what = s.payment === "lc" ? tx("examines the documents under the credit and releases them once you settle", "يفحص المستندات بموجب الاعتماد ويفرج عنها بعد تسويتكم")
+      : da ? tx("presents the documents to you and releases them once you accept the bill of exchange", "يقدّم إليكم المستندات ويفرج عنها بعد قبولكم الكمبيالة") : tx("presents the documents to you and releases them once you pay", "يقدّم إليكم المستندات ويفرج عنها بعد سدادكم");
+    // (named for a collection it hasn't answered on Sila yet: it may still take it on there)
+    const lead = s.payment === "cad" && !collectingOf(s) ? tx(`${bankName} hasn't taken on the collection on Sila. Where it handles it in its own system, it ${what}.`, `لم يقبل ${bankName} التحصيل في صلة. وحين يتولاه في نظامه، ${what}.`)
+      : tx(`${bankName} isn't on Sila: it ${what}, in its own system.`, `${bankName} غير مسجّل في صلة: ${what}، في نظامه.`);
     return { tone: "do", title: s.payment === "lc" ? tx(`Settle with ${bankName}`, `سوّوا مع ${bankName}`) : da ? tx(`Accept the draft at ${bankName}`, `اقبلوا الكمبيالة لدى ${bankName}`) : tx(`Pay ${bankName} for the documents`, `ادفعوا لـ${bankName} قيمة المستندات`),
-      body: tx(`${bankName} isn't on Sila: it ${s.payment === "lc" ? "examines the documents under the credit and releases them once you settle" : da ? "presents the documents to you and releases them once you accept the bill of exchange" : "presents the documents to you and releases them once you pay"}, in its own system. Once it has released them to you (${given}), record it here with the bank's reference: your broker declares from them.`,
-        `${bankName} غير مسجّل في صلة: ${s.payment === "lc" ? "يفحص المستندات بموجب الاعتماد ويفرج عنها بعد تسويتكم" : da ? "يقدّم إليكم المستندات ويفرج عنها بعد قبولكم الكمبيالة" : "يقدّم إليكم المستندات ويفرج عنها بعد سدادكم"}، في نظامه. بعد أن يفرج عنها إليكم (${given})، سجّلوا ذلك هنا بمرجع البنك: يصرّح مخلّصكم بالبضاعة منها.`),
+      body: `${lead} ${tx(`Once it has released them to you (${given}), record it here with the bank's reference: your broker declares from them.`, `بعد أن يفرج عنها إليكم (${given})، سجّلوا ذلك هنا بمرجع البنك: يصرّح مخلّصكم بالبضاعة منها.`)}`,
       primary: { kind: "bankRelease", label: tx("Record the release", "سجّلوا الإفراج") }, secondary: message(s.bank) };
   };
   const bankPlan = (): Plan | undefined => {
@@ -372,7 +376,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     if (s.bankRelease) return undefined;
     // a bank not on Sila that has recorded nothing on its link works in its own system: the importer settles with it there,
     // and records its release here under the bank's reference
-    if (canRecordBankRelease(st, s, me.actor) && !atBank.received && !atBank.acts?.length && !atBank.advice) return outsideBank();
+    if (canRecordBankRelease(st, s, me.actor)) return outsideBank();
     // a credit's refused documents went back to the seller: nothing is due under that presentation; it may present
     // corrected documents while the credit allows (UCP 600 Art. 16(c)(iii)(c), 14(c))
     if (s.payment === "lc" && lastAct?.kind === "returned") return { tone: "wait", title: tx(`${bankName} returned the documents to ${name(s.exporter)}`, `أعاد ${bankName} المستندات إلى ${name(s.exporter)}`),
@@ -681,6 +685,8 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
   // to it to release. Each is its decision, recorded here under its own reference (its part runs past the declaration)
   const bankBody = () => s.bank === me.org.id && !s.bankSettled && !s.cancelled
     ? s.payment === "lc" ? tx(`${owns(name(s.exporter))} documents under the credit come to you as they come in, and are presented with the last.`, `تصلكم مستندات ${name(s.exporter)} بموجب الاعتماد عند ورودها، وتُقدَّم مع آخرها.`)
+      // (they never go for collection without the seller's collection instruction: URC 522 Art. 4(a))
+      : !s.collectionTerms ? tx(`${owns(name(s.exporter))} documents come to you for collection with its collection instruction, which it hasn't given yet.`, `تصلكم مستندات ${name(s.exporter)} للتحصيل مع تعليمات التحصيل منها، ولم تعطها بعد.`)
       : tx(`${owns(name(s.exporter))} documents for collection come to you as they come in, and go for collection with the last.`, `تصلكم مستندات ${name(s.exporter)} للتحصيل عند ورودها، وتُرسل للتحصيل مع آخرها.`)
     : tx("Your part on this file is done.", "انتهى دوركم في هذا الملف.");
   if (me.org.kind === "bank") {
@@ -964,6 +970,10 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     return { tone: "wait", title: tx(`Waiting for the presentation to ${bank}`, `بانتظار تقديم المستندات إلى ${bank}`),
       body: s.payment === "lc"
         ? tx(`${owns(seller)} documents go to ${bank} as they come in, and are presented to it under the credit with the last one. You settle with the bank once it has examined them.`, `تصل مستندات ${seller} إلى ${bank} عند ورودها، وتُقدَّم إليه بموجب الاعتماد مع آخرها. وتسوّون مع البنك بعد أن يفحصها.`)
+        // (a collecting bank takes the collection on first, and the documents go to it only with the seller's collection
+        // instruction: URC 522 Arts. 1(c), 4(a))
+        : collectingOf(s)?.answer !== "accepted" ? tx(`${bank} takes on the collection first, then ${owns(seller)} documents go to it for collection. The bank then presents them to you.`, `يقبل ${bank} التحصيل أولاً، ثم تُرسل إليه مستندات ${seller} للتحصيل. ثم يقدّمها البنك إليكم.`)
+        : !s.collectionTerms ? tx(`${owns(seller)} documents go to ${bank} for collection with its collection instruction, which it hasn't given yet. The bank then presents them to you.`, `تُرسل مستندات ${seller} إلى ${bank} للتحصيل مع تعليمات التحصيل منها، ولم تعطها بعد. ثم يقدّمها البنك إليكم.`)
         : tx(`${owns(seller)} documents go to ${bank} as they come in, and go for collection with the last one. The bank then presents them to you.`, `تصل مستندات ${seller} إلى ${bank} عند ورودها، وتُرسل للتحصيل مع آخرها. ثم يقدّمها البنك إليكم.`),
       primary: message(s.exporter) };
   }

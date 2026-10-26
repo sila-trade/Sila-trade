@@ -59,10 +59,18 @@ someone new to Sila would read them. What didn't say what it is:
 | B18 | Sila's admin, platform health | Each of some fifty government sources the regulation watcher reads on time had its own row | They fold to one line, opened on demand; a source behind stays listed first |
 | B19 | Sila's admin, the menu | "View as customs or an a…", cut off | "Customs and agencies", as the page is titled |
 | B20 | Sila's admin, Autofill and organisations | "1 documents", "1 files"; customs and the agencies at "0" files, which they see without being parties to them | Singular where it is one; no count for customs and the agencies |
+| B21 | Importer and its collecting bank, the file, a collection | Once the bank had taken the collection on in Sila, the importer was still told the bank "isn't on Sila" and offered to record the bank's release itself. With everything in but the seller's collection instruction, the bank read that the documents come "as they come in", and so did the importer | A bank that took the collection on, or recorded anything on its link, records its own release; the importer isn't offered to (`canRecordBankRelease`). Before the bank answers, the importer reads that it hasn't taken the collection on in Sila yet. Both read that the documents wait for the seller's collection instruction (URC 522 Art. 4) |
+| B22 | Sila's admin, platform health | The FATF country lists the due diligence weighs countries by are kept in the code, as of June 2026; nothing said when the next plenary (ending 30 October) leaves them behind | Platform health lists their age with their source, and calls them behind 140 days on, under know your customer (`reference:country-risk`) |
+
+B21 came from the scenario's stage 5, B22 from the sweep for stale reference data. B21 has
+`order-and-collection.test.ts` (it fails without the fix) and stage 5; B22 `diligence.test.ts`.
 
 The scenario, further: on a file its broker opened the client signs the broker's appointment for that shipment (GCC
-Common Customs Law Arts. 110–111); the collecting bank takes on the collection on its link before the documents go to it
-(URC 522); the broker answers the airport officer's question once the export declaration is in.
+Common Customs Law Arts. 110–111); the collecting bank takes on the collection on its link before the documents go to it,
+the seller gives its collection instruction on its link, the bank records the originals received and presents the
+documents with its request for payment, the importer marks it paid and the bank records the release, and only then does
+the broker approve the declaration (URC 522 Arts. 4–6); the broker answers the airport officer's question once the
+export declaration is in; the file's history is read in its own window.
 
 ## A hundred companies at once
 

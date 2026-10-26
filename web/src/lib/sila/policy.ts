@@ -371,6 +371,9 @@ export const canInstructCollection = (st: St, s: Shipment, a: Actor, set: Pick<B
  */
 export const canRecordBankRelease = (st: St & Partial<Pick<State, "bankSets">>, s: Shipment, a: Actor) => {
   if (s.cancelled || isClosed(s) || a.org !== s.importer || !person(st, a) || !s.bank || st.orgs[s.bank]?.member || s.bankRelease || eblActive(st, s)) return false;
+  // (a bank that took the collection on in Sila, or recorded anything on its link, works on the file here and records
+  // its own release)
+  if (collectingOf(s)?.answer === "accepted" || (st.bankSets ?? []).some((x) => x.shipment === s.id && x.to === s.bank && (!!x.received || !!x.acts?.length || !!x.advice))) return false;
   const w = docsWithBank({ bankSets: st.bankSets ?? [] }, s);
   return !!w && w.bank === s.bank && !w.ended;
 };

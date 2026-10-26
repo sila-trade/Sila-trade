@@ -3,6 +3,7 @@ import type { Config } from "../config";
 import { rulesDrift } from "../reference/rules";
 import { SOURCES } from "../regulation/sources";
 import { waitingForKuwait } from "../regulation/watch";
+import { COUNTRY_RISK } from "../../../web/src/lib/sila/diligence";
 import { arN } from "../../../web/src/lib/i18n";
 
 // Whether the background work is keeping up: e-mail, eBL transfers and readings waiting in the outbox, the ledger's
@@ -17,6 +18,17 @@ const ago = (iso: string | null | undefined) => (iso ? Math.round((Date.now() - 
 const mins = (m: number | null) => (m === null ? "never" : m < 90 ? `${m} min ago` : m < 2880 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`);
 const minsAr = (m: number | null) => (m === null ? "لم يحدث بعد" : m < 90 ? `منذ ${arN(m, ["دقيقة", "دقيقتين", "دقائق", "دقيقة"])}`
   : m < 2880 ? `منذ ${arN(Math.round(m / 60), ["ساعة", "ساعتين", "ساعات", "ساعة"])}` : `منذ ${arN(Math.round(m / 1440), ["يوم", "يومين", "أيام", "يوماً"])}`);
+
+/**
+ * The FATF lists the due diligence weighs countries by, kept as reference data (diligence.ts): FATF revises them at each
+ * plenary (February, June, October), about four months apart, so lists older than that and a fortnight are behind one.
+ */
+export function countryRiskCheck(now = Date.now()): Check {
+  const age = Math.floor((now - Date.parse(`${COUNTRY_RISK.asOf}T00:00:00Z`)) / 86_400_000), behind = age > 140;
+  return { name: "reference:country-risk", ok: !behind,
+    detail: `${COUNTRY_RISK.source.en}: ${age} days old${behind ? ". FATF has met since: update the lists from its statements (diligence.ts)" : ""}`,
+    ar: `${COUNTRY_RISK.source.ar}: منذ ${arN(age, ["يوم", "يومين", "أيام", "يوماً"])}${behind ? ". اجتمعت المجموعة بعدها: حدّثوا القوائم من بياناتها (diligence.ts)" : ""}` };
+}
 
 export async function opsStatus(pool: Pool, config: Config, jobs: Jobs) {
   const checks: Check[] = [];
@@ -116,6 +128,7 @@ export async function opsStatus(pool: Pool, config: Config, jobs: Jobs) {
   checks.push(t ? { name: "reference:tariff", ok: age === null || age <= 120, detail: `version ${t.id}, ${t.lines} lines, imported ${mins(ago(t.imported_at))} (${t.checksum.slice(0, 12)})${t.source?.tariff ? `: ${t.source.tariff}` : ""}${age !== null && age > 120 ? `. Read ${age} days ago: refresh it (npm run ref:tariff)` : ""}`,
     ar: `الإصدار ${t.id}، البنود: ${t.lines}، استُورد ${minsAr(ago(t.imported_at))} (${t.checksum.slice(0, 12)})${t.source?.tariff ? `: ${t.source.tariff}` : ""}${age !== null && age > 120 ? `. قُرئ منذ ${arN(age, ["يوم", "يومين", "أيام", "يوماً"])}: حدّثوه (npm run ref:tariff)` : ""}` }
     : { name: "reference:tariff", ok: false, detail: "no active version: the look-ups find nothing", ar: "لا إصدار فعّال: لا تجد عمليات البحث شيئاً" });
+  checks.push(countryRiskCheck());
   // the document rules: every rule this release carries, as it carries it (the server publishes them on start)
   const r = await rulesDrift(pool);
   const stale = [...r.off, ...r.retire];

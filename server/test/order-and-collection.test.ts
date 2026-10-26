@@ -3,9 +3,10 @@ import { COMMANDS } from "@core/actions";
 import { bankCalls, answersCall, docsWithBank, nextActs, presentationDue, dueFrom } from "@core/bank";
 import { resetEnv, setEnv } from "@core/env";
 import { collectingOf, isOpen, orderOf } from "@core/engine";
-import { canAnswerCollection, canAnswerPresentation, canAskImporter } from "@core/policy";
-import { seesDoc } from "@core/view";
+import { canAnswerCollection, canAnswerPresentation, canAskImporter, canRecordBankRelease } from "@core/policy";
+import { seesDoc, viewFor } from "@core/view";
 import { approveBlockers, submitBlockers } from "@core/procedure";
+import { planFor } from "@core/plan";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
@@ -54,6 +55,14 @@ const sets = (id: string) => (st.bankSets ?? []).filter((x) => x.shipment === id
 const proforma = (id: string) => COMMANDS.submitDocument(st, supplier, id, item(id, "PROFORMA")!.key, pdf("PROFORMA"), "link", undefined, { number: "PI-1", date: AT.slice(0, 10), currency: "USD", total: 30000 });
 /** the seller's collection instruction (URC 522 Art. 4), which its documents go for collection with */
 const terms = (id: string) => COMMANDS.setCollectionTerms(st, supplier, id, { account: "IN12 3456", charges: "drawer", protest: false, onUnpaid: "hold", ...(file(id).collection === "da" ? { tenor: { days: 60, from: "sight" as const } } : {}) });
+
+// what Sila tells a party to do on the file now, as its screens show it
+const words = { L: (x: { en: string }) => x.en, lang: "en" as const, tx: (en: string) => en };
+const planOf = (id: string, org: string) => {
+  const v = viewFor(st, org), p = Object.values(v.people).find((x) => x.org === org)!;
+  const me = { ws: "trade", org: v.orgs[org], person: p, actor: { org, person: p.id }, admin: true, licensed: true, st: v } as unknown as Parameters<typeof planFor>[1];
+  return planFor(v.shipments.find((x) => x.id === id)!, me, Date.parse(AT), words as never);
+};
 
 beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
 beforeEach(() => { resetEnv(); setEnv({ fabricate: false, sandbox: true, now: () => Date.parse(AT) }); st = seed(AT); });
@@ -124,6 +133,35 @@ describe("the collecting bank", () => {
     COMMANDS.recordBankAct(st, desk, id, set.id, "remitted", "STB-REM-1");
     expect(file(id).bankSettled).toBeTruthy();
     expect(nextActs(file(id), sets(id)[0], st.bankSets)).toEqual([]);
+  });
+
+  it("until it takes the collection on and the seller gives its instruction, the bank and the importer read what the documents wait for", () => {
+    // (the original bills of lading come to the importer through the bank)
+    const id = open({ payment: "cad", collection: "dp", billKind: "paper" });
+    proforma(id);
+    const desk = bankFor(id);
+    sendListed(id);
+    // (the importer has signed its broker's appointment for the shipment, and sent what came in on to the parties that use it)
+    if (isOpen(item(id, "MANDATE") ?? { state: "checked" } as never)) COMMANDS.appointBroker(st, imp, "mirqab", true, id);
+    COMMANDS.releaseDocuments(st, imp, id, ["mirqab", "kgac", "pafn"], file(id).checklist.filter((i) => i.doc).map((i) => i.doc!));
+    // (and its own documents, the import permit among them, are in)
+    for (const i of file(id).checklist) if (i.owner === imp.org && isOpen(i)) i.state = "checked";
+    // not answered yet: it may take the collection on in Sila, or handle it in its own system, whose release the importer records
+    expect(canRecordBankRelease(st, file(id), imp)).toBe(true);
+    expect(planOf(id, "gulf")).toMatchObject({ primary: { kind: "bankRelease" }, body: expect.stringMatching(/^Sila Test Bank hasn't taken on the collection on Sila\. Where it handles it in its own system/) });
+    COMMANDS.answerCollection(st, desk, id, true, "STB-COL-3");
+    // taken on, everything in, no instruction: nothing goes to it, and both read that the seller's instruction is what is
+    // missing; the bank works on the file in Sila, and records its own release
+    expect(sets(id)).toHaveLength(0);
+    expect(canRecordBankRelease(st, file(id), imp)).toBe(false);
+    expect(() => COMMANDS.recordBankRelease(st, imp, id, "STB-REL-1")).toThrow(expect.objectContaining({ code: "not_now" }));
+    expect(planOf(id, desk.org).body).toMatch(/documents come to you for collection with its collection instruction, which it hasn't given yet\.$/);
+    expect(planOf(id, "gulf").body).toMatch(/documents go to Sila Test Bank for collection with its collection instruction, which it hasn't given yet\./);
+    terms(id);
+    expect(sets(id)[0]?.to).toBe(desk.org);
+    // presented to it in Sila, before it has recorded anything: still the bank's to release
+    expect(planOf(id, "gulf").primary?.kind).not.toBe("bankRelease");
+    expect(planOf(id, "gulf").body).not.toMatch(/isn't on Sila|hasn't taken on/);
   });
 
   it("against acceptance: accepted, paid at maturity, then remitted", () => {

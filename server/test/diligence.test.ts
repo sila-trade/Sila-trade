@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { FastifyInstance } from "fastify";
 import type { Pool } from "pg";
 import { resetEnv, setEnv } from "@core/env";
-import { accountProblem, countryRisk, iban, registryProblem, riskOf } from "@core/diligence";
+import { COUNTRY_RISK, accountProblem, countryRisk, iban, registryProblem, riskOf } from "@core/diligence";
 import { handChecks, reviewOf, reviewSummary } from "@core/review";
 import type { Org, State, Verification } from "@core/types";
 import { Bus, type Change } from "../src/http/bus";
@@ -15,6 +15,7 @@ import { loadConfig } from "../src/config";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 import { loadScenario } from "../src/core/fixtures";
 import { diligenceDue, diligenceFrom, type DiligenceCtx } from "../src/diligence/diligence";
+import { countryRiskCheck } from "../src/ops/status";
 import { importTariff } from "../src/reference/tariff";
 import { refreshLists, screenDue, screeningFrom } from "../src/screening/screening";
 import { PDFDocument, StandardFonts } from "pdf-lib";
@@ -140,6 +141,11 @@ describe("the rules", () => {
     expect(countryRisk("LB")).toBe("monitored");
     expect(countryRisk("KW")).toBeUndefined();
     expect(countryRisk("DE")).toBeUndefined();
+    // kept as reference data: Sila's health page says when the lists are behind a FATF plenary (about four months apart)
+    const day = (n: number) => Date.parse(`${COUNTRY_RISK.asOf}T12:00:00Z`) + n * 86_400_000;
+    expect(countryRiskCheck(day(10))).toMatchObject({ ok: true, detail: expect.stringMatching(/^FATF plenary of .*: 10 days old$/), ar: expect.stringMatching(/[\u0600-\u06FF]/) });
+    expect(countryRiskCheck(day(140)).ok).toBe(true);
+    expect(countryRiskCheck(day(141))).toMatchObject({ ok: false, detail: expect.stringMatching(/141 days old\. FATF has met since: update the lists/) });
   });
   it("a party with nothing against it is low risk; a government body isn't checked", () => {
     const o = { id: "x", kind: "trading", country: "DE", email: "a@b.de", name: { en: "X", ar: "X" } } as Org;

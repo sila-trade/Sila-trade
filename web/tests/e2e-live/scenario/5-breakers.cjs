@@ -153,15 +153,73 @@ stage("breakers", async (k) => {
   ok(!!bm?.link, "Al-Fanar names its bank for the collection: Sila e-mails Commercial Bank of Kuwait its link");
   if (bm?.link) {
     const bk = await k.page("cbk"); bk.link = new URL(bm.link).searchParams.get("t");
-    await go(bk, bm.link, 2000);
+    // (the link opens the bank's files on Sila; this one by its number)
+    const openBank = async () => {
+      await go(bk, bm.link, 2000);
+      const row = bk.locator("main a").filter({ hasText: id }).first();
+      if (await row.count()) { await row.click(); await bk.waitForTimeout(1800); }
+    };
+    await openBank();
     // a collecting bank takes the collection on first (URC 522 Art. 1(c)); the documents go to it with the last of them
     const take = bk.getByRole("button", { name: /^Take on the collection$/ });
     ok(await take.count() > 0, "the collecting bank's link asks it first to take on the collection, or decline it");
-    if (await take.count()) { await take.first().click(); await bk.waitForTimeout(1500); await go(bk, bm.link, 2000); }
+    if (await take.count()) { await take.first().click(); await bk.waitForTimeout(1500); await openBank(); }
+    // taken on, the seller's documents wait for its collection instruction (URC 522 Art. 4(a)): the bank and Al-Fanar read
+    // that, and Al-Fanar isn't offered to record a release the bank records itself
+    ok(/with its collection instruction, which it hasn't given yet/.test(await main(bk)), `taken on, the bank reads that the documents come with Rheinwerk's collection instruction (${(await main(bk)).split("\n").slice(0, 8).join(" / ")})`);
+    await go(fan, `/trade/shipment/?id=${id}`, 1800);
+    ok(!/isn.t on Sila/.test(await main(fan)) && !(await fan.getByRole("button", { name: /^Record the release$/ }).count()), "the bank took the collection on in Sila: Al-Fanar isn't asked to record its release");
+    // Rheinwerk gives its collection instruction on its link, signed: its account, its bank, what happens if unpaid
+    await go(sp, `/request/?t=${o.supTok}`, 1800);
+    const terms = sp.locator("#ct-account");
+    ok(await terms.count() > 0, "the bank named and taking it on, Rheinwerk is asked for its collection instruction on its link");
+    if (await terms.count()) {
+      await terms.fill("DE89 3705 0198 0000 4417 26"); await sp.fill("#ct-bank", "Sparkasse KölnBonn");
+      await sp.getByRole("button", { name: /^Give the instruction$/ }).click(); await sp.waitForTimeout(400);
+      await signHere(sp, f.supplier.contact, "Sign and send");
+      await until(fan, (st) => !!F.fileOf(st, id)?.collectionTerms);
+    }
+    await openBank();
     await shot(bk, "breakers-bank-collection");
     const bt = await main(bk);
-    ok(/'s documentary collection/.test(bt) && /presented \d+ documents/.test(bt) && /For collection/.test(bt), `the bank has the documents presented for collection, on its link (${bt.split("\n").slice(0, 4).join(" / ")})`);
-    ok(!/Record the discrepancies|Paid: release the documents/.test(bt), "a collection: the bank presents the documents in its own system; nothing to decide in Sila");
+    ok(/You took on the collection/.test(bt) && /Sila sent them for/.test(bt) && /Commercial invoice/.test(bt) && /Record them received/.test(bt), `with the instruction, the documents are presented to the bank for collection, in Rheinwerk's name (${bt.split("\n").slice(0, 12).join(" / ")})`);
+    ok(!/The documents comply|Record the discrepancies/.test(bt), "a collection: the bank only sees the documents, it examines nothing in Sila");
+    // the originals reach it by courier: it records them received under its collection number, then presents them to
+    // Al-Fanar by uploading its request for payment as its own system issues it (URC 522 Arts. 5, 6)
+    await bk.locator("input[id^=or-]").first().fill("CBK-IC-26-30418");
+    await bk.getByRole("button", { name: /^Record them received$/ }).first().click();
+    await until(bk, (st) => st.bankSets?.some((x) => x.shipment === id && x.received?.ref === "CBK-IC-26-30418"));
+    await openBank();
+    await bk.getByRole("button", { name: /^Upload the request$/ }).first().click(); await bk.waitForTimeout(500);
+    await bk.locator("input[type=file]").first().setInputFiles(await k.pdf("breakers-cbk-request.pdf", {
+      issuer: { name: SB.name, lines: ["Trade finance, collections", "Kuwait City"], color: "#1f3b70", mark: "CB" },
+      title: "Advice of documents for collection", meta: [["Our reference", "CBK-P-26-30418"], ["Date", day(0)], ["Amount", "EUR 35,800.00"]],
+      parties: [{ label: "Drawee", lines: [C.FANAR.name, "Kuwait"] }, { label: "Drawer", lines: [f.supplier.name, "Cologne, Germany"] }],
+      cert: `We hold for collection, documents against payment, the documents of ${f.supplier.name} under invoice ${f.invoiceNo}. Please pay EUR 35,800.00 against them.`,
+      signer: { name: SB.officer, role: SB.name }, stamp: { text: `${SB.name.toUpperCase()} · COLLECTIONS`, color: "#1f3b70" }, place: "Kuwait City", date: day(0),
+    })); await bk.waitForTimeout(1500);
+    await bk.fill("#e-number", "CBK-P-26-30418");
+    await bk.selectOption("#e-currency", "EUR");
+    await bk.fill("#e-total", "35800");
+    await bk.getByRole("button", { name: /^Review and sign$/ }).first().click();
+    await signHere(bk, SB.officer);
+    const presented = await until(fan, (st) => st.bankSets?.some((x) => x.shipment === id && x.acts?.some((a) => a.kind === "presented" && a.ref === "CBK-P-26-30418")));
+    ok(!!presented?.bankSets?.some((x) => x.shipment === id && x.advice?.amount === 35800), "the bank presents the documents to Al-Fanar with its request for payment: EUR 35,800");
+    // Al-Fanar pays through the bank, outside Sila, and marks the request paid; the bank confirms the funds in its own
+    // system and records the release under its reference
+    await go(fan, `/trade/shipment/?id=${id}`, 1800);
+    ok(/asks you to pay EUR 35,800|Pay .*EUR 35,800 for the documents/.test(await main(fan)), `presented, Al-Fanar reads what the bank's request asks (${(await main(fan)).split("\n").filter((l) => /EUR 35,800/.test(l)).join(" / ")})`);
+    await fan.getByRole("link", { name: /^Open the request$|^Open$/ }).first().click(); await fan.waitForTimeout(1800);
+    await fan.getByRole("button", { name: /^Mark it paid$/ }).click();
+    await fan.getByRole("button", { name: /^Confirm$/ }).click();
+    await until(fan, (st) => st.bankSets?.some((x) => x.shipment === id && x.drawee?.pay));
+    await openBank();
+    ok(/marked your request as paid/.test(await main(bk)), "the bank sees its request marked paid, and its step is to confirm and release");
+    await bk.locator("input[id^=ref-]").first().fill("CBK-REL-26-30418");
+    await bk.getByRole("button", { name: /^Review and sign$/ }).first().click();
+    await signHere(bk, SB.officer);
+    const rel = await until(fan, (st) => st.bankSets?.some((x) => x.shipment === id && x.acts?.some((a) => a.kind === "released")));
+    ok(!!rel?.bankSets?.some((x) => x.shipment === id && x.acts?.some((a) => a.kind === "released" && a.ref === "CBK-REL-26-30418")), "paid, the bank releases the documents to Al-Fanar under its reference");
   }
   const sig = F.item(await k.state(fan), id, "SIG");
   ok(!sig || sig.state === "checked", `Al-Fanar's signature authentication comes from its company papers (${sig ? sig.state : "not asked per file"})`);
