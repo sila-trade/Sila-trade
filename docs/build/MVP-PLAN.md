@@ -217,6 +217,9 @@ cards, and every difference is decided: the app fixed, or the card.
 - no misread reaches a check unconfirmed;
 - every field meets its target, set per field from the first measurement.
 
+Decided 26 October: the reader was measured on the 81 real documents already (T3); it is not measured again unless
+something needs it, and the runs of Steps 7 and 9 enter documents by hand.
+
 ### Step 7. Every window of every core party
 
 1. **The parties:**
@@ -275,14 +278,15 @@ This runs on its own stack. The real accounts on staging (yours and your partner
 
 **Done when:** the scenario is green from an empty database twice in a row.
 
-### Step 10. Blockchain, before the release
+### Step 10. Blockchain, later, on Polygon PoS as CargoX
 
 1. **Evidence on chain:** the fingerprints of every document and act, anchored in batches. Anyone can check a document
    against the chain without trusting Sila.
 2. **eBL title on chain:** each eBL's title, moved by the holder's signature (where the eBL is on).
 3. **Corridors that use TradeTrust:** after the custody decision.
 
-**Done when:** the anchors run on their own on staging and the verify page checks against the chain, before Step 11.
+**Done when:** the anchors run on their own on staging and the verify page checks against the chain. Later (decided 26
+October): on Polygon PoS (chain 137), the chain CargoX uses.
 
 ### Step 11. Release, and your run
 
@@ -330,5 +334,9 @@ This runs on its own stack. The real accounts on staging (yours and your partner
    - the check report;
    - officers, the arrival notice and the integrity brief for the head.
 2. **The eBL is on,** as part of the core. Banks on an eBL credit or collection join Sila to hold it.
-3. **Blockchain goes on before the release.**
+3. **Blockchain comes later,** on Polygon PoS (chain 137), the chain CargoX uses.
 4. **Every window** is checked in English and in Arabic, on a laptop and on a phone.
+5. **The declaration's field order** in the customs system is set aside: the sheet carries every field, and the broker
+   keys it in, it doesn't paste it.
+6. **Open:** several invoices on one file (a bill covering more than one invoice, or one invoice shipped in parts), to
+   decide once a broker says how often it happens.
