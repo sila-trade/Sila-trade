@@ -33,6 +33,18 @@ stage("breakers", async (k) => {
   ok(o.s?.importer === fanarId && o.s?.mode === "air" && o.s?.post === "airport" && o.s?.payment === "cad", `the broker opens ${id} for Al-Fanar: by air to the airport, paid cash against documents`);
   const s0 = F.fileOf(await k.state(fan), id);
   ok(!!s0, "the client sees the file its broker opened");
+  // the broker declares under the client's appointment for this shipment (GCC Common Customs Law Arts. 110–111): the
+  // client's next step on the file, signed
+  await go(fan, `/trade/shipment/?id=${id}`, 1800);
+  ok(/sign .*appointment for shipment/i.test(await main(fan)), "the client's next step on the file its broker opened: sign the broker's appointment for this shipment");
+  for (let i = 0; i < 2 && !(await fan.getByLabel("Review and sign").count()); i++) {
+    const sign = fan.getByRole("button", { name: /^Sign the appointment$/ });
+    if (!(await sign.count())) break;
+    await sign.last().click(); await fan.waitForTimeout(700);
+  }
+  if (await fan.getByLabel("Review and sign").count()) await signHere(fan, k.PW); else ok(false, `the client can't sign the appointment: ${await seen(fan, 30)}`);
+  const appointed = await until(fan, (st) => F.item(st, id, "MANDATE")?.state === "checked");
+  ok(F.item(appointed, id, "MANDATE")?.state === "checked", "the client signs its broker's appointment for this shipment: the file's own paper");
   ok(!!s0?.checklist.some((i) => i.type === "KTIR") && !s0?.checklist.some((i) => i.type === "COC"), `the broker asked for the KUCAS inspection report its client wants (good to add, not required); PAI's certificate follows in its own system: ${s0?.checklist.map((i) => i.type).join(", ")}`);
 
   // ---------------------------------------------------------------- the supplier, on its link (an account is optional; it stays on the link)
@@ -136,6 +148,10 @@ stage("breakers", async (k) => {
   if (bm?.link) {
     const bk = await k.page("cbk"); bk.link = new URL(bm.link).searchParams.get("t");
     await go(bk, bm.link, 2000);
+    // a collecting bank takes the collection on first (URC 522 Art. 1(c)); the documents go to it with the last of them
+    const take = bk.getByRole("button", { name: /^Take on the collection$/ });
+    ok(await take.count() > 0, "the collecting bank's link asks it first to take on the collection, or decline it");
+    if (await take.count()) { await take.first().click(); await bk.waitForTimeout(1500); await go(bk, bm.link, 2000); }
     await shot(bk, "breakers-bank-collection");
     const bt = await main(bk);
     ok(/'s documentary collection/.test(bt) && /presented \d+ documents/.test(bt) && /For collection/.test(bt), `the bank has the documents presented for collection, on its link (${bt.split("\n").slice(0, 4).join(" / ")})`);
