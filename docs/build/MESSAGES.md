@@ -44,7 +44,7 @@ for the file's particulars.
 | eBL transferred · {file} | نُقلت البوليصة الإلكترونية · {file} | notice only |
 | Temperature records needs correction · {file} | سجلات الحرارة بحاجة إلى تصحيح · {file} | correction |
 
-## To the broker (83)
+## To the broker (87)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -114,14 +114,18 @@ for the file's particulars.
 | Forwarder: {name} sends the transport document · {file} | وكيل الشحن: يرسل {name} مستند النقل · {file} | notice only |
 | Free to sell · {file} | حرة للبيع · {file} | update |
 | Goods received · {file} | استُلمت البضاعة · {file} | update |
+| Import ban lifted: {name} circular {name}-{ref} · {file} | رُفع حظر الاستيراد: تعميم {name} {name}-{ref} · {file} | update |
+| Import ban lifted: {name} circular {ref} · {file} | رُفع حظر الاستيراد: تعميم {name} {ref} · {file} | update |
+| Import ban on the goods: {name} circular {name}-{ref} · {file} | حظر الاستيراد على البضاعة: تعميم {name} {name}-{ref} · {file} | update |
+| Import ban on the goods: {name} circular {ref} · {file} | حظر الاستيراد على البضاعة: تعميم {name} {ref} · {file} | update |
 | Message from {name} · {file} | رسالة من {name} · {file} | message |
 | New dates · {file} | مواعيد جديدة · {file} | update |
 | New file from {name} | ملف جديد من {name} | notice only |
 | New file from {name} · {file} | ملف جديد من {name} · {file} | new_file |
 | Precautionary measure lifted: {name} circular {name}-{ref} · {file} | رُفع الإجراء الاحترازي: تعميم {name} {name}-{ref} · {file} | update |
 | Precautionary measure lifted: {name} circular {ref} · {file} | رُفع الإجراء الاحترازي: تعميم {name} {ref} · {file} | update |
-| Precautionary measure on the goods: {name} circular {name}-{ref} · {file} | إجراء احترازي على البضاعة: تعميم {name} {name}-{ref} · {file} | update |
-| Precautionary measure on the goods: {name} circular {ref} · {file} | إجراء احترازي على البضاعة: تعميم {name} {ref} · {file} | update |
+| Precautionary measure on the goods: {name} circular {name}-{ref} · {file} | الإجراء الاحترازي على البضاعة: تعميم {name} {name}-{ref} · {file} | update |
+| Precautionary measure on the goods: {name} circular {ref} · {file} | الإجراء الاحترازي على البضاعة: تعميم {name} {ref} · {file} | update |
 | Printed matter deposited · {file} | أُودعت المطبوعات · {file} | update |
 | Ready to declare · {file} | جاهز للبيان · {file} | ready |
 | Released by customs · {file} | أفرجت {name} عن البضاعة · {file} | update |
@@ -211,7 +215,7 @@ for the file's particulars.
 | Supplier: {name} · {file} | المورد: {name} · {file} | notice only |
 | Temperature records needs correction · {file} | سجلات الحرارة بحاجة إلى تصحيح · {file} | correction |
 
-## To the importer (178)
+## To the importer (181)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -339,6 +343,10 @@ for the file's particulars.
 | Health certificate needs correction · {file} | الشهادة الصحية بحاجة إلى تصحيح · {file} | correction, update |
 | Health certificate sent back to {name} · {file} | إعادة الشهادة الصحية إلى {name} للتصحيح · {file} | notice only |
 | Health certificate submitted · {file} | قُدّم الشهادة الصحية · {file} | received |
+| Import ban lifted: {name} circular {name}-{ref} · {file} | رُفع حظر الاستيراد: تعميم {name} {name}-{ref} · {file} | update |
+| Import ban lifted: {name} circular {ref} · {file} | رُفع حظر الاستيراد: تعميم {name} {ref} · {file} | update |
+| Import ban on the goods: {name} circular {name}-{ref} · {file} | حظر الاستيراد على البضاعة: تعميم {name} {name}-{ref} · {file} | update |
+| Import ban on the goods: {name} circular {ref} · {file} | حظر الاستيراد على البضاعة: تعميم {name} {ref} · {file} | update |
 | Import permit needs correction · {file} | إذن الاستيراد بحاجة إلى تصحيح · {file} | correction |
 | Inspection certificate submitted · {file} | قُدّم شهادة الفحص · {file} | received |
 | Insurance certificate submitted · {file} | قُدّم شهادة التأمين · {file} | received |
@@ -367,8 +375,8 @@ for the file's particulars.
 | Phytosanitary certificate submitted · {file} | قُدّم شهادة الصحة النباتية · {file} | received |
 | Precautionary measure lifted: {name} circular {name}-{ref} · {file} | رُفع الإجراء الاحترازي: تعميم {name} {name}-{ref} · {file} | update |
 | Precautionary measure lifted: {name} circular {ref} · {file} | رُفع الإجراء الاحترازي: تعميم {name} {ref} · {file} | update |
-| Precautionary measure on the goods: {name} circular {name}-{ref} · {file} | إجراء احترازي على البضاعة: تعميم {name} {name}-{ref} · {file} | update |
-| Precautionary measure on the goods: {name} circular {ref} · {file} | إجراء احترازي على البضاعة: تعميم {name} {ref} · {file} | update |
+| Precautionary measure on the goods: {name} circular {name}-{ref} · {file} | الإجراء الاحترازي على البضاعة: تعميم {name} {name}-{ref} · {file} | update |
+| Precautionary measure on the goods: {name} circular {ref} · {file} | الإجراء الاحترازي على البضاعة: تعميم {name} {ref} · {file} | update |
 | Proforma invoice submitted · {file} | قُدّم الفاتورة المبدئية · {file} | received |
 | Public Authority for Agriculture Affairs and Fish Resources (PAAF): Released · {file} | الهيئة العامة لشئون الزراعة والثروة السمكية: أُفرج عنها · {file} | update |
 | Re-export declared · {file} | بيان إعادة التصدير · {file} | update |

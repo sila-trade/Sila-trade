@@ -2647,6 +2647,50 @@
    ]
   },
   {
+   "en": "Import ban lifted: {name} circular {name}-{ref} · {file}",
+   "ar": "رُفع حظر الاستيراد: تعميم {name} {name}-{ref} · {file}",
+   "to": [
+    "broker",
+    "importer"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "Import ban lifted: {name} circular {ref} · {file}",
+   "ar": "رُفع حظر الاستيراد: تعميم {name} {ref} · {file}",
+   "to": [
+    "broker",
+    "importer"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "Import ban on the goods: {name} circular {name}-{ref} · {file}",
+   "ar": "حظر الاستيراد على البضاعة: تعميم {name} {name}-{ref} · {file}",
+   "to": [
+    "broker",
+    "importer"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "Import ban on the goods: {name} circular {ref} · {file}",
+   "ar": "حظر الاستيراد على البضاعة: تعميم {name} {ref} · {file}",
+   "to": [
+    "broker",
+    "importer"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
    "en": "Import permit needs correction · {file}",
    "ar": "إذن الاستيراد بحاجة إلى تصحيح · {file}",
    "to": [
@@ -3016,7 +3060,7 @@
   },
   {
    "en": "Precautionary measure on the goods: {name} circular {name}-{ref} · {file}",
-   "ar": "إجراء احترازي على البضاعة: تعميم {name} {name}-{ref} · {file}",
+   "ar": "الإجراء الاحترازي على البضاعة: تعميم {name} {name}-{ref} · {file}",
    "to": [
     "broker",
     "importer"
@@ -3027,7 +3071,7 @@
   },
   {
    "en": "Precautionary measure on the goods: {name} circular {ref} · {file}",
-   "ar": "إجراء احترازي على البضاعة: تعميم {name} {ref} · {file}",
+   "ar": "الإجراء الاحترازي على البضاعة: تعميم {name} {ref} · {file}",
    "to": [
     "broker",
     "importer"

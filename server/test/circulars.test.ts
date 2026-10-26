@@ -167,7 +167,7 @@ describe("Sila reads a circular into the measure it orders, and its reviewer app
     expect(st.measures!.find((m) => m.ref === "31/2026")!.lifted).toMatchObject({ circular: { ref: "44/2026", change: c.id } });
     expect(c.state).toBe("measure");
     expect(runChecks(st, file(id)).find((x) => x.key === "measures")).toBeUndefined();
-    expect(st.notices.some((n) => n.org === "gulf" && n.title.en.startsWith("Customs 44/2026"))).toBe(true);
+    expect(st.notices.some((n) => n.org === "gulf" && n.title.en.startsWith("Import ban lifted: Customs circular 44/2026 · "))).toBe(true);
     expect(st.audit[0].what.en).toBe("Recorded that Customs 44/2026 lifts 31/2026, as Sila read it");
   });
 });

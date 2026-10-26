@@ -5298,7 +5298,8 @@ export function publishBan(st: State, a: Actor, c: { body: string; ref: string; 
     if (!hit.length) continue;
     const what = { en: hit.map((m) => measureText(st, m).en).join(" "), ar: hit.map((m) => measureText(st, m).ar).join(" ") };
     addEvent(s, now(), b(`${o.short.en} ${c.ref.trim()}: ${what.en}`, `${o.short.ar} ${c.ref.trim()}: ${what.ar}`), o.short, "gov");
-    tellImporter(st, s, b(`Precautionary measure on the goods: ${o.short.en} circular ${c.ref.trim()} · ${s.id}`, `إجراء احترازي على البضاعة: تعميم ${o.short.ar} ${c.ref.trim()} · ${s.id}`), what, "update");
+    const k = measureKind(hit);
+    tellImporter(st, s, b(`${k.en} on the goods: ${o.short.en} circular ${c.ref.trim()} · ${s.id}`, `${k.ar} على البضاعة: تعميم ${o.short.ar} ${c.ref.trim()} · ${s.id}`), what, "update");
     recheck(st, s);
   }
   const kind = c.action === "test" ? b("every consignment sampled", "سحب عينات من كل إرسالية") : b("a ban", "حظر");
@@ -5306,6 +5307,10 @@ export function publishBan(st: State, a: Actor, c: { body: string; ref: string; 
   audit(st, a, "admin", b(`Recorded ${o.short.en} ${c.ref.trim()}: ${kind.en} on ${hs.join(", ")}${countries.length ? ` from ${countries.join(", ")}` : ""}${how.en}`, `سجّل ${o.short.ar} ${c.ref.trim()}: ${kind.ar} على ${hs.join("، ")}${countries.length ? ` من ${countries.join("، ")}` : ""}${how.ar}`));
   return made.map((m) => m.id);
 }
+
+/** What a circular's measures are, by the trade's name: a ban on the goods' import, or (sampling every consignment) a
+ * precautionary measure (PAFN Resolution 6/2023 Art. 57–58). */
+const measureKind = (ms: Pick<Measure, "action">[]): Bi => ms.some((m) => m.action === "ban") ? b("Import ban", "حظر الاستيراد") : b("Precautionary measure", "الإجراء الاحترازي");
 
 /**
  * The body lifted its measure by another circular: Sila's reviewer records that circular's number and date (as Sila read
@@ -5328,7 +5333,7 @@ export function liftBan(st: State, a: Actor, c: { body: string; lifts: string[];
   // every open file it was on: on its history, to its importer and broker, and its checks run again
   const what = b(`${short.en} ${ref} lifts ${lifted.join(", ")}: the measure no longer applies to these goods.`, `${short.ar} ${ref} يرفع ${lifted.join("، ")}: لم يعد الإجراء يسري على هذه البضاعة.`);
   for (const s of files) {
-    if (!isClosed(s) && !s.cancelled) { addEvent(s, now(), what, short, "gov"); tellImporter(st, s, b(`Precautionary measure lifted: ${short.en} circular ${ref} · ${s.id}`, `رُفع الإجراء الاحترازي: تعميم ${short.ar} ${ref} · ${s.id}`), what, "update"); }
+    if (!isClosed(s) && !s.cancelled) { addEvent(s, now(), what, short, "gov"); tellImporter(st, s, b(`${measureKind(ms).en} lifted: ${short.en} circular ${ref} · ${s.id}`, `رُفع ${measureKind(ms).ar}: تعميم ${short.ar} ${ref} · ${s.id}`), what, "update"); }
     recheck(st, s);
   }
   const how = readingTaken(change?.proposal, { action: "lift", body: c.body, ref, issued: kwDay(issued), lifts: lifted });
