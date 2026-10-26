@@ -114,10 +114,10 @@ Each is fixed with a test that fails without the fix.
    - With an eBL, the bank holds and endorses on Sila.
    - Tests: the walks with every bank silent, on every paper payment, reach the same end.
 4. **Customs.**
-   - Find every place the trade or the broker waits on a customs act on Sila, and remove each one. For example, new
-     document rules today wait for each post head's sign-off; a rule from the law should not.
+   - Find every place the trade or the broker waits on a customs act on Sila, and remove each one. The post head's
+     sign-off over the rules is already gone (22 October, ADR 0029).
    - Tests: the walks with customs silent reach the same end.
-5. **The eBL in the MVP:** as decided (section 5).
+5. **The eBL:** on, as part of the core.
 
 **Done when:** a walk with every outside party silent reaches the same end as one where they act, and the core
 parties' screens read the same.
@@ -142,16 +142,8 @@ Kept as test data (`server/test/spec/`), never read by the app:
    - what it sees;
    - its signals;
    - what it may do.
-6. **Your open practice questions, decided,** because they change the rules:
-   - notional insurance;
-   - Ministry of Health cosmetics;
-   - certificates of analysis for several batches;
-   - MT103 against the proforma;
-   - PAAF plant quarantine;
-   - courier and postal shipments;
-   - Doha Port.
-
-   The data questions are decided with them:
+6. **The practice decisions of 20 October** (`PRACTICE-REVIEW.md`) written into the cards. Two data questions are
+   decided with them:
    - the two 2008.30 lines carrying 99 without a prohibition;
    - the traffic department's requirement text.
 
@@ -235,7 +227,7 @@ cards, and every difference is decided: the app fixed, or the card.
    - Sila's admin;
    - each agency's view-only desk;
    - a bank holding an eBL.
-2. **Every window,** in English on a laptop and in Arabic on a phone, checked against the window checklist
+2. **Every window,** in English and in Arabic, each on a laptop and on a phone, checked against the window checklist
    (`PREPARATION.md` §2) and the design rules:
    - the true state;
    - the one thing to do now;
@@ -279,9 +271,20 @@ cards, and every difference is decided: the app fixed, or the card.
    - the restore drill;
    - the smoke check after deploy.
 
+This runs on its own stack. The real accounts on staging (yours and your partner's) are left as they are.
+
 **Done when:** the scenario is green from an empty database twice in a row.
 
-### Step 10. Release, and your run
+### Step 10. Blockchain, before the release
+
+1. **Evidence on chain:** the fingerprints of every document and act, anchored in batches. Anyone can check a document
+   against the chain without trusting Sila.
+2. **eBL title on chain:** each eBL's title, moved by the holder's signature (where the eBL is on).
+3. **Corridors that use TradeTrust:** after the custody decision.
+
+**Done when:** the anchors run on their own on staging and the verify page checks against the chain, before Step 11.
+
+### Step 11. Release, and your run
 
 1. **The full gate:**
    - CI green;
@@ -290,19 +293,11 @@ cards, and every difference is decided: the app fixed, or the card.
 2. **Your run** as each party, on staging. The fixes follow the same day.
 3. **For the pilot:**
    - terms and privacy for the pilot;
+   - Sila's eBL rulebook, which every eBL user accepts, in force before the first real eBL (a negotiable eBL rests on
+     its platform's rulebook; Law 20/2014 recognises the electronic record);
    - support;
    - the first design-partner brokers and their importers, run alongside their current process;
    - the Kuwait hosting plan.
-
-### Step 11. Blockchain, once the MVP runs
-
-1. **Evidence on chain:** the fingerprints of every document and act, anchored in batches. Anyone can check a document
-   against the chain without trusting Sila.
-2. **eBL title on chain:** each eBL's title, moved by the holder's signature (where the eBL is on).
-3. **Corridors that use TradeTrust:** after the custody decision.
-
-**Done when:** the evidence anchors run on their own on staging, then in production, and the verify page checks
-against the chain.
 
 ## 4. The old task list, folded in
 
@@ -319,24 +314,21 @@ against the chain.
 | Uncovered configurations (411); coverage and dead code (453, 463) | Step 4 |
 | Real-supplier checks (188) | Step 6 |
 | Only verified importers and brokers act (180); security (223, 229); compliance (143) | Step 8 |
-| Production readiness (85); CI (409); test and deploy (140, 194); staging (488) | Steps 9 and 10 |
+| Production readiness (85); CI (409); test and deploy (140, 194); staging (488) | Steps 9 and 11 |
 | Function-by-function readiness (215); the owner's calls of 15 October (167) | Step 2: each checked against the code, done or carried |
 | Sandbox bank (227) | Step 9, if the eBL is on |
 | Workflow simulation (121) | Closed: the simulation was taken out of the product (11 October) |
-| TradeTrust (86), anchoring (93) | Step 11 |
+| TradeTrust (86), anchoring (93) | Step 10 |
 | Government deck (364, 365) | Apart from the build, unchanged |
 
-## 5. Decisions for you
+## 5. Decided (26 October)
 
-1. **Customs in the MVP:**
+1. **Customs** keeps everything built:
    - look-up;
    - verify a document;
-   - the pre-arrival review of shared files, with questions and requests to the broker;
-   - the check report in the declaration;
-   - officers and the arrival notice for the head;
-   - the integrity brief.
-
-   All of it is built. Proposed: all of it, with the post head's sign-off no longer holding rules from the law.
-2. **The eBL in the MVP:** on, or off until Sila's eBL rulebook is in force (`PREPARATION.md` §5.3). Off means every
-   MVP file is on paper or a sea waybill, and the banks are optional on all of them.
-3. **The practice questions** in Step 2.6, needed before Step 3 ends.
+   - the pre-arrival review with questions and requests to the broker;
+   - the check report;
+   - officers, the arrival notice and the integrity brief for the head.
+2. **The eBL is on,** as part of the core. Banks on an eBL credit or collection join Sila to hold it.
+3. **Blockchain goes on before the release.**
+4. **Every window** is checked in English and in Arabic, on a laptop and on a phone.
