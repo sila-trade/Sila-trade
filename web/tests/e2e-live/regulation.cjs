@@ -62,6 +62,8 @@ const pages = {
   ok(st.notices.some((n) => /Customs circulars and instructions changed/.test(n.title.en)), "Sila's admin hears of it");
   await adm.goto("about:blank"); await adm.goto(`${B}/admin/rules/`); await adm.waitForTimeout(1500);
   const card = adm.locator("li").filter({ hasText: "Customs circulars and instructions" }).filter({ has: adm.getByRole("button", { name: "No change to the rules" }) });
+  // (the page fills in a moment after it loads, longer on a busy machine)
+  await card.first().waitFor({ timeout: 15000 }).catch(() => {});
   ok(await card.count() === 1, "the rules page leads with the change to review");
   await card.getByText(/lines? changed/).click(); await adm.waitForTimeout(300);
   ok((await card.innerText()).includes("الصندوق الوطني"), "its lines open on demand");
