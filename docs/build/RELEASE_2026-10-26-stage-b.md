@@ -66,4 +66,8 @@ Checked on the work branch before the merge, each from an empty database with no
 | Fifteen live suites | All pass |
 | A hundred companies at once | 6,848 requests, none failed on Sila's side |
 
-The `scripts/check.sh --full` result for the batch with `sila-redesign` merged in is below.
+`scripts/check.sh --full` on e7eda83, the work branch with `sila-redesign` merged in:
+- types and lint;
+- every walk, with its checks on every party's screen at every step: 104 files, 4,970 tests passed;
+- the database lane: 48 files, 368 tests passed;
+- the web build.
