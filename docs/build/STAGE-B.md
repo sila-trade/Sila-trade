@@ -109,3 +109,17 @@ password signed in. Under the burst (4 cores, the database on the same machine) 
 typically and under 3 s at worst, except a brokerage taking on a shipment, which took 4 s typically and 6 s at worst with
 80 at once: the files share their supplier's and their brokerage's records, which take one write at a time. Account
 e-mails went out within 5 s, file e-mails within 30 s.
+
+## Checked before release
+
+On the work branch as it stands, each from an empty database on the local stack, nothing else running beside it:
+
+| Check | Result |
+|---|---|
+| The A–Z scenario, eight stages | 313 checks, none failed |
+| The fifteen live suites, in CI's order | All pass (the reader and regulation suites after the two test fixes above) |
+| Every walk, each party's screen checked at every step | 104 files, 4,970 tests pass |
+| The database tests | 48 files pass |
+| The text audit gate, the core's coverage floor, the web build | Pass |
+| A hundred companies at once | 6,848 requests, none failed on Sila's side |
+
