@@ -39,6 +39,12 @@ const person = (st: St, a: Actor) => {
 };
 
 /** The file's importer or its broker records what follows the declaration, once it is filed (ending.ts). */
+/**
+ * A transport document covering several invoices: the importer, its broker or the supplier adds the next invoice (with
+ * its packing list) while the declaration isn't approved yet.
+ */
+export const canAddInvoice = (st: St, a: Actor, s: Shipment) => !s.cancelled && !isClosed(s) && ["not_ready", "draft"].includes(s.declaration.state)
+  && [s.importer, s.broker, s.exporter].includes(a.org) && (!!person(st, a) || a.org === s.exporter);
 export const canRecordStep = (st: St, a: Actor, s: Shipment) => s.declaration.state !== "approved" && isDeclaredState(s) && !s.cancelled && !!person(st, a) && (a.org === s.importer || a.org === s.broker);
 const isDeclaredState = (s: Shipment) => ["filed", "audited", "released"].includes(s.declaration.state);
 

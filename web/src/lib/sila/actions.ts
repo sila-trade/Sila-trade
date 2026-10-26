@@ -24,7 +24,7 @@ import { type BriefFigures, monthName } from "./brief";
 import { isAdmin, isLicensed } from "./roles";
 import { addsFor, approveBlockers, fileBlockers, outcomeBlockers, prepareBlockers, submitBlockers } from "./procedure";
 import { flag, need, needNone, type Blocker } from "./refuse";
-import { bankJoined, remindable, canReturnOriginals, canRecordAfterFiling, canCheckCredit, canConfirmPayment, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canAskImporter, canPlanAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, claimsAccount, canClearFiles, canRecordExemption, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canAnswerShipment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, eblActive, canSendEblAway, canAnswerSurrender, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerCollection, canReleaseGoods, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment, declinableAs, bankHolds, creditStands, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel, canRecordBankReleaseFromNotice, canSetBackstop, canRecordStep } from "./policy";
+import { bankJoined, remindable, canReturnOriginals, canRecordAfterFiling, canCheckCredit, canConfirmPayment, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canAskImporter, canPlanAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, claimsAccount, canClearFiles, canRecordExemption, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canAnswerShipment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, eblActive, canSendEblAway, canAnswerSurrender, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerCollection, canReleaseGoods, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment, declinableAs, bankHolds, creditStands, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel, canRecordBankReleaseFromNotice, canSetBackstop, canRecordStep, canAddInvoice } from "./policy";
 import { NAMES_SIGNERS, namedAs, surrenderee, validBic, validCarrierCode, validLei } from "./parties";
 import { bankAtWork, bankSpace, CUSTOMS, docsOn, inForce, needsDoc, releasePlan, seesChecklist, seesDoc, toRelease, usersOf, getsLater } from "./view";
 import type { MailKind } from "./mail";
@@ -223,6 +223,48 @@ function requestOf(st: State, s: Shipment, to: string, from: string, keys: strin
   if (keys.length) { r.keys = [...new Set([...r.keys, ...keys])]; r.state = "open"; }
   return r;
 }
+/**
+ * A transport document covering several invoices (decided 26 October, docs/build/MVP-PLAN.md §5): the next invoice, with
+ * its packing list, owed by whoever owes the first and added to its one request. The checks read the invoices together
+ * (engine.ts docOf). An added pair nobody has sent anything for yet can be taken off again.
+ */
+export function addInvoice(st: State, a: Actor, shipId: string) {
+  const s = ship(st, shipId);
+  need(canAddInvoice(st, a, s), "not_now", "The importer, its broker or the supplier adds an invoice, before the declaration is approved", "يضيف الفاتورةَ المستوردُ أو مخلّصه أو المورد، قبل اعتماد البيان");
+  const first = (type: DocType) => s.checklist.find((i) => i.type === type && !i.part && !i.question);
+  const inv = first("INV"), pl = first("PL");
+  need(!!inv && !!pl, "no_invoice", "This file has no invoice and packing list to add to", "لا فاتورة ولا قائمة تعبئة في هذا الملف للإضافة إليهما");
+  const n = Math.max(1, ...s.checklist.map((i) => i.part ?? 1)) + 1;
+  const next = (base: ChecklistItem): ChecklistItem => ({ key: `${base.key}-${n}`, type: base.type, label: b(`${DOC[base.type].name.en} ${n}`, `${DOC[base.type].name.ar} ${n}`),
+    owner: base.owner, due: base.due, ...(base.dueAt ? { dueAt: base.dueAt } : {}), state: "to_submit", ...(base.rule ? { rule: base.rule } : {}), ...(base.layer ? { layer: base.layer } : {}),
+    addedBy: base.addedBy, part: n });
+  const added = [next(inv!), next(pl!)];
+  s.checklist.push(...added);
+  requestOf(st, s, inv!.owner, s.importer, added.map((i) => i.key));
+  const what = b(`Invoice ${n} added, with its packing list`, `أُضيفت الفاتورة ${n} مع قائمة تعبئتها`);
+  addEvent(s, now(), what, nameOf(st, a));
+  if (a.org !== inv!.owner) notify(st, wsOf(st, inv!.owner), inv!.owner, b(`Also needed: invoice ${n} and its packing list · ${s.id}`, `مطلوب أيضاً: الفاتورة ${n} وقائمة تعبئتها · ${s.id}`),
+    b("The shipment goes under more than one invoice", "تُشحن البضاعة بأكثر من فاتورة"), fileHref(wsOf(st, inv!.owner), s.id));
+  audit(st, a, a.org === s.broker ? "broker" : "trade", b(`${what.en} · ${s.id}`, `${what.ar} · ${s.id}`));
+  recheck(st, s);
+}
+
+/** An invoice added to the file, and its packing list, taken off again while nothing has been sent for either. */
+export function dropInvoice(st: State, a: Actor, shipId: string, part: number) {
+  const s = ship(st, shipId);
+  need(canAddInvoice(st, a, s), "not_now", "The importer, its broker or the supplier takes an invoice off, before the declaration is approved", "يحذف الفاتورةَ المستوردُ أو مخلّصه أو المورد، قبل اعتماد البيان");
+  const pair = s.checklist.filter((i) => i.part === part);
+  need(pair.length > 0, "no_such_invoice", "There is no such invoice on this file", "لا توجد هذه الفاتورة في هذا الملف");
+  need(pair.every((i) => !i.doc && i.state === "to_submit"), "already_sent", "Something was sent for this invoice: correct it instead", "أُرسل شيء لهذه الفاتورة: صحّحوه بدلاً من ذلك");
+  const keys = pair.map((i) => i.key);
+  s.checklist = s.checklist.filter((i) => i.part !== part);
+  for (const r of st.requests) if (r.shipment === s.id) r.keys = r.keys.filter((k) => !keys.includes(k));
+  const what = b(`Invoice ${part} taken off the file, with its packing list`, `حُذفت الفاتورة ${part} من الملف مع قائمة تعبئتها`);
+  addEvent(s, now(), what, nameOf(st, a));
+  audit(st, a, a.org === s.broker ? "broker" : "trade", b(`${what.en} · ${s.id}`, `${what.ar} · ${s.id}`));
+  recheck(st, s);
+}
+
 /**
  * The goods are loaded: the freight invoice the importer's forwarder bills on the transport document is asked now, on
  * its one request (customs adds the freight to the value where the price leaves it out).
@@ -963,15 +1005,17 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   // the supplier's invoice fills in what the importer didn't have when it opened the file
   if (type === "INV") {
     // a corrected invoice's number is the file's from now on
-    if (prev || !s.refs.invoice) s.refs.invoice = doc.number;
+    if (!it.part && (prev || !s.refs.invoice)) s.refs.invoice = doc.number;
     // the supplier's invoice states the goods: its lines replace the importer's estimates (the demo keeps its own)
     // (and a corrected invoice's lines replace the earlier one's); the importer's own stay kept, for whoever doesn't see the invoice.
     // The classification stays the file's: a line the invoice codes differently (by its six digits) keeps the file's code
     // from Kuwait's tariff, and the declared check shows the difference for the parties to settle (keepFileCodes)
-    if (doc.lines?.length && (!s.lines.length || (!fabricating() && (!!s.opened || s.lines.every((l) => l.estimate))))) {
+    // (a transport document covering several invoices: their lines together)
+    const lines = docOf(st, s, "INV")?.lines ?? doc.lines;
+    if (lines?.length && (!s.lines.length || (!fabricating() && (!!s.opened || s.lines.every((l) => l.estimate))))) {
       const was = s.lines;
       s.opened ??= s.lines;
-      s.lines = underFileCodes(was, doc.lines.map(({ estimate: _e, ...l }) => l));
+      s.lines = underFileCodes(was, lines.map(({ estimate: _e, ...l }) => l));
     }
     applyTariff(st, s);
     // an agency the file reached whose goods this invoice no longer lists hears so
@@ -6163,7 +6207,7 @@ export const isSigned = (name: string) => (SIGNED as readonly string[]).includes
 
 const RAW = {
   openedLink, createShipment, submitDocument, surrenderEbl, eblToPaper, answerSurrender, sendEblAway, surrenderElsewhere, eblAnswered, askSurrender, surrenderAnswered, receiveEbl, eblIssuedByCarrier, attachEbl, askLine, askForOrder, nameForwarder, nameSupplier, startBl, saveBl, sendBlForCheck,
-  answerBl, issueBl, endorseEbl, transferEbl, nameSellerBank, askAmendment, addDocument, confirmCodes, requestItems, updateDates,
+  answerBl, issueBl, endorseEbl, transferEbl, nameSellerBank, askAmendment, addDocument, confirmCodes, requestItems, updateDates, addInvoice, dropInvoice,
   cancelShipment, sendCreditCancel, answerCreditCancel, recordCreditCancel, deleteShipment, clearFiles, recordExemption, correctDetails, answerOrder, declineRequest, answerCollection, confirmCredit, confirmPayment, sendAdvice, sendSetOriginals, receiveOriginals, setShared, releaseDocuments, shareWithBank, askImporter, closeBankSpace, releaseGoods, appointBroker, appointBrokerByEmail, setMandateSharing, renewPaper, addPaper, endMandate, inviteOrg,
   papersToAccounts, recheckFiles, retariffFiles, inviteClient, inviteBroker, changeEmail, setContact, setCustomsCode, setOwnEmail, acceptAppointment, declineAppointment, acceptShipment, declineShipment, claimAccount, registerCompany, addMember, addPersonAt, renamePersonAt, addOrg, setAccess, removeMember, joined, returnItem,
   prepareDeclaration, approveDeclaration, recordFiled, recordAfterFiling,

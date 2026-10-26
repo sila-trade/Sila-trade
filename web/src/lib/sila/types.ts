@@ -492,6 +492,9 @@ export type ChecklistItem = {
   held?: true;
   fromPapers?: boolean;
   agencies?: number[]; // the agencies Kuwait's tariff names for the goods, by KGAC's numbers, when they decided the item
+  /** a transport document covering several invoices: the second invoice and on (2, 3, …), each with its packing list of
+   * the same part; the first is the file's own (no part) */
+  part?: number;
   /** when Sila last reminded its owner of it (the daily round) */
   remindedAt?: string;
 };

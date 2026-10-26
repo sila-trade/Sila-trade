@@ -17,7 +17,8 @@ import { LangToggle } from "@/components/lang-toggle";
 import { Logo } from "@/components/logo";
 import { amendmentNote, correctable, FromTo, ItemBadge, laterText, rel, useNow, useTx } from "@/components/sila/bits";
 import { submitBlockers } from "@/lib/sila/procedure";
-import { canAcceptOrder, canDate, canDeclineOrder, canNameForwarder, canReplace, declinableAs, mustRegister } from "@/lib/sila/policy";
+import { canAcceptOrder, canAddInvoice, canDate, canDeclineOrder, canNameForwarder, canReplace, declinableAs, mustRegister } from "@/lib/sila/policy";
+import { MoreInvoices } from "./checklist";
 import { Thread } from "@/components/sila/messages";
 import { SubmitModal } from "@/components/sila/submit";
 import { btn, Card, CardHeader, cx, Empty, field, label } from "@/components/ui";
@@ -336,6 +337,7 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
             );
           })}
         </ul>
+        {!bank && canAddInvoice(st, me.actor, s) && <MoreInvoices s={s} me={me} />}
       </Card>}
 
 

@@ -1,13 +1,13 @@
 "use client";
 import { releasePlan } from "@/lib/sila/view";
 import { useState } from "react";
-import { ArrowRightLeft, BellRing, Check, ChevronDown, Eye, FileUp, Handshake, RotateCcw, ScanText, Send, ShieldQuestion, Wrench } from "lucide-react";
+import { ArrowRightLeft, BellRing, Check, ChevronDown, Eye, FileUp, Handshake, Plus, RotateCcw, ScanText, Send, ShieldQuestion, Wrench } from "lucide-react";
 import { fmtDate } from "@/lib/format";
 import { askedAgain, DOC, readField } from "@/lib/sila/catalog";
 import { exemptible, goodToAdd, isActionable, isDueSoon, isOpen, isOverdue, askedRecently, ownerOf as ruleOwner, remindedToday, cmpDate, ruleNote } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
-import { askOptional, correctDetails, passOn, recordExemption, resolveReview } from "@/lib/sila/store";
-import { canAmend, canPassOn, canRecordExemption, onImporterSide } from "@/lib/sila/policy";
+import { addInvoice, askOptional, correctDetails, dropInvoice, passOn, recordExemption, resolveReview } from "@/lib/sila/store";
+import { canAddInvoice, canAmend, canPassOn, canRecordExemption, onImporterSide } from "@/lib/sila/policy";
 import { bodyShort, type BodyId } from "@/lib/sila/law";
 import { AGENT_NAME, hasAgent } from "@/lib/sila/catalog";
 import type { NewParty } from "@/lib/sila/actions";
@@ -185,8 +185,22 @@ export function Checklist({ s, me, onSubmit, onReturn, onRemind, onView, onOpen,
           {(showDone || open.length === 0) && <ul className="divide-y divide-line">{done.map((i) => row(i, false, true))}</ul>}
         </section>
       )}
+      {!readOnly && canAddInvoice(me.st, me.actor, s) && <MoreInvoices s={s} me={me} />}
       <Exemptions s={s} />
     </Card>
+  );
+}
+
+/** A transport document covering several invoices: the next one, with its packing list; one added and not sent yet can go. */
+export function MoreInvoices({ s, me }: { s: Shipment; me: Me }) {
+  const tx = useTx();
+  const parts = [...new Set(s.checklist.filter((i) => i.part).map((i) => i.part!))];
+  const unsent = parts.filter((n) => s.checklist.filter((i) => i.part === n).every((i) => !i.doc && i.state === "to_submit"));
+  return (
+    <div className="flex flex-wrap items-center gap-2 border-t border-line px-5 py-3">
+      <button onClick={() => addInvoice(me.actor, s.id)} className={cx(btn.secondary, "px-3 py-1.5")}><Plus className="size-4" />{tx("Add an invoice", "أضيفوا فاتورة")}</button>
+      {unsent.map((n) => <button key={n} onClick={() => dropInvoice(me.actor, s.id, n)} className={cx(btn.ghost, "px-3 py-1.5")}>{tx(`Take invoice ${n} off`, `احذفوا الفاتورة ${n}`)}</button>)}
+    </div>
   );
 }
 

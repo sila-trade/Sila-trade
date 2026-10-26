@@ -489,8 +489,40 @@ export const creditBank = (st: Pick<State, "docs" | "orgs">, s: Shipment): strin
   return by && st.orgs[by]?.kind === "bank" ? by : undefined;
 };
 
+/** The documents a transport document's several invoices come in: each invoice and its packing list (`part`). */
+export const PARTED: readonly DocType[] = ["INV", "PL"];
+
+/**
+ * The file's document of a type. Where the transport document covers several invoices, the invoices (and their packing
+ * lists) read as one: their lines together and their totals added up, the numbers listed (`partDocs` gives each).
+ */
 export function docOf(st: Pick<State, "docs"> & Partial<Pick<State, "papers">>, s: Shipment, type: DocType): Doc | undefined {
-  const it = s.checklist.find((i) => i.type === type && i.doc && !i.question);
+  if (PARTED.includes(type)) {
+    const parts = partDocs(st, s, type);
+    if (parts.length > 1) return together(parts);
+  }
+  return oneDocOf(st, s, type);
+}
+
+/** Each invoice (or packing list) on the file in sent order: the first, then each further part, as sent last. */
+export function partDocs(st: Pick<State, "docs"> & Partial<Pick<State, "papers">>, s: Shipment, type: DocType): Doc[] {
+  const first = oneDocOf(st, s, type);
+  const more = s.checklist.filter((i) => i.type === type && !!i.part && !!i.doc && !i.question).sort((a, b) => a.part! - b.part!)
+    .map((i) => st.docs[i.doc!]).filter((d): d is Doc => !!d);
+  return [...(first ? [first] : []), ...more];
+}
+
+/** Several invoices or packing lists read as one: the lines together, the totals added (unless one doesn't state it). */
+function together(ds: Doc[]): Doc {
+  const sum = (k: "total" | "packages" | "grossKg" | "netKg") => ds.every((d) => d[k] !== undefined) ? Math.round(ds.reduce((n, d) => n + (d[k] ?? 0), 0) * 1000) / 1000 : undefined;
+  // a total in more than one currency isn't one sum
+  const oneCurrency = new Set(ds.map((d) => d.currency?.trim().toUpperCase()).filter(Boolean)).size <= 1;
+  return { ...ds[0], number: ds.map((d) => d.number).join(", "), lines: ds.flatMap((d) => d.lines ?? []), total: oneCurrency ? sum("total") : undefined,
+    packages: sum("packages"), grossKg: sum("grossKg"), netKg: sum("netKg") };
+}
+
+function oneDocOf(st: Pick<State, "docs"> & Partial<Pick<State, "papers">>, s: Shipment, type: DocType): Doc | undefined {
+  const it = s.checklist.find((i) => i.type === type && i.doc && !i.question && !i.part);
   // a document of this type sent again in answer to a question, newer than the checklist's, is the one that counts
   const answer = s.checklist.filter((i) => i.type === type && i.doc && i.question).map((i) => st.docs[i.doc!]).filter(Boolean).sort((a, b) => b.at.localeCompare(a.at))[0];
   const base = it?.doc ? st.docs[it.doc] : undefined;
@@ -717,19 +749,30 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
   // 2b. what the law bars on these goods beyond the tariff's own marks: a vehicle's age, from the invoice's year of
   //     manufacture; a bar that turns on what Sila can't read from the file, as a condition every party sees
   checks.push(...lawBars(st, s, inv));
-  // 3. invoice arithmetic
-  if (!inv) checks.push({ key: "math", label: b("Invoice adds up", "حسابات الفاتورة صحيحة"), state: "pending", detail: b("Waiting for the invoice", "بانتظار الفاتورة"), docs: [] });
-  else {
-    const lines = inv.lines ?? [];
-    const lineBad = lines.filter((l) => Math.abs(l.qty * l.unitPrice - l.value) > 0.5);
-    const sum = lines.reduce((a, l) => a + l.value, 0);
-    const ok = !lineBad.length && Math.abs(sum - (inv.total ?? 0)) <= 0.5;
-    checks.push({ key: "math", label: b("Invoice adds up", "حسابات الفاتورة صحيحة"), state: ok ? "pass" : "fail",
-      // a line whose quantity times price isn't its amount is named first: the total can agree with the wrong amounts
-      detail: ok ? b(`Lines total ${inv.currency} ${fmt(sum)}`, `مجموع البنود ${inv.currency} ${fmt(sum)}`)
-        : lineBad.length ? b(lineBad.map((l) => `Line ${lines.indexOf(l) + 1}: ${fmt(l.qty)} × ${fmt(l.unitPrice)} is ${fmt(l.qty * l.unitPrice)}, the invoice says ${fmt(l.value)}`).join("; "),
-          lineBad.map((l) => `البند ${lines.indexOf(l) + 1}: ${fmt(l.qty)} × ${fmt(l.unitPrice)} = ${fmt(l.qty * l.unitPrice)}، والفاتورة تذكر ${fmt(l.value)}`).join("؛ "))
-        : b(`Lines total ${fmt(sum)} but the invoice says ${fmt(inv.total ?? 0)}`, `مجموع البنود ${fmt(sum)} والفاتورة تذكر ${fmt(inv.total ?? 0)}`), docs: [inv.id] });
+  // 3. invoice arithmetic: each invoice adds up on its own (a transport document covering several invoices: each of them)
+  {
+    const invs = partDocs(st, s, "INV");
+    const label = b("Invoice adds up", "حسابات الفاتورة صحيحة");
+    if (!invs.length) checks.push({ key: "math", label, state: "pending", detail: b("Waiting for the invoice", "بانتظار الفاتورة"), docs: [] });
+    else {
+      const many = invs.length > 1;
+      const each = invs.map((d) => {
+        const lines = d.lines ?? [];
+        const lineBad = lines.filter((l) => Math.abs(l.qty * l.unitPrice - l.value) > 0.5);
+        const sum = lines.reduce((a, l) => a + l.value, 0);
+        const ok = !lineBad.length && Math.abs(sum - (d.total ?? 0)) <= 0.5;
+        // a line whose quantity times price isn't its amount is named first: the total can agree with the wrong amounts
+        const said = ok ? b(`Lines total ${d.currency} ${fmt(sum)}`, `مجموع البنود ${d.currency} ${fmt(sum)}`)
+          : lineBad.length ? b(lineBad.map((l) => `Line ${lines.indexOf(l) + 1}: ${fmt(l.qty)} × ${fmt(l.unitPrice)} is ${fmt(l.qty * l.unitPrice)}, the invoice says ${fmt(l.value)}`).join("; "),
+            lineBad.map((l) => `البند ${lines.indexOf(l) + 1}: ${fmt(l.qty)} × ${fmt(l.unitPrice)} = ${fmt(l.qty * l.unitPrice)}، والفاتورة تذكر ${fmt(l.value)}`).join("؛ "))
+          : b(`Lines total ${fmt(sum)} but the invoice says ${fmt(d.total ?? 0)}`, `مجموع البنود ${fmt(sum)} والفاتورة تذكر ${fmt(d.total ?? 0)}`);
+        return { d, ok, said: many ? b(`Invoice ${d.number}: ${lowerFirst(said.en)}`, `الفاتورة ${d.number}: ${said.ar}`) : said };
+      });
+      const bad = each.filter((x) => !x.ok);
+      checks.push({ key: "math", label, state: bad.length ? "fail" : "pass",
+        detail: bad.length ? b(bad.map((x) => x.said.en).join("; "), bad.map((x) => x.said.ar).join("؛ ")) : b(each.map((x) => x.said.en).join("; "), each.map((x) => x.said.ar).join("؛ ")),
+        docs: (bad.length ? bad : each).map((x) => x.d.id) });
+    }
   }
   // 3b. the transport document's references carry their own check digits: an air waybill's serial (IATA: its eighth
   //     digit is the first seven's remainder by seven) and each container's (ISO 6346); one that fails was mistyped or
@@ -1036,7 +1079,7 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
     if (c) checks.push(c);
   }
   // 8b. the invoice is on the deal's delivery terms (rule and named place)
-  checks.push(termsCheck(s, inv));
+  checks.push(termsOfAll(s, partDocs(st, s, "INV")));
   // 9. under a letter of credit, each document against the credit's terms as it arrives: the invoice within the credit's
   //    amount, in its currency, stating its number; the goods shipped by its latest shipment date (UCP 600 Art. 18, 20)
   {
@@ -1100,6 +1143,15 @@ export function samePlace(a: string, b: string) {
  * The supplier's invoice is on the deal's delivery terms: the same Incoterms rule, and the same named place where the
  * importer named one (which decides who pays the transport and the insurance, and so the value customs charges duty on).
  */
+/** The delivery terms on every invoice of the file: the first that differs is the check's; each is the same deal. */
+function termsOfAll(s: Shipment, invs: Doc[]): Check {
+  if (invs.length < 2) return termsCheck(s, invs[0]);
+  const each = invs.map((d) => ({ d, c: termsCheck(s, d) }));
+  const worst = each.find((x) => x.c.state === "fail") ?? each.find((x) => x.c.state === "warn");
+  if (!worst) return { ...each[0].c, docs: invs.map((d) => d.id), detail: b(`${s.incoterm} on the file and its ${invs.length} invoices`, `${s.incoterm} في الملف وفواتيره (${invs.length})`) };
+  return { ...worst.c, detail: b(`Invoice ${worst.d.number}: ${lowerFirst(worst.c.detail.en)}`, `الفاتورة ${worst.d.number}: ${worst.c.detail.ar}`) };
+}
+
 function termsCheck(s: Shipment, inv?: Doc): Check {
   const label = b("Invoice on the deal's terms", "الفاتورة على شروط الصفقة");
   if (!inv) return { key: "terms", label, state: "pending", detail: b("Waiting for the invoice", "بانتظار الفاتورة"), docs: [] };
