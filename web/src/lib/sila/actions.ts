@@ -1822,7 +1822,7 @@ export function nameSellerBank(st: State, a: Actor, shipId: string, pick: string
   need(canNameSellerBank(st, s, a), "not_seller", "Only the seller names its bank, on a file paid through the banks", "لا يسمّي بنكه إلا البائع، في ملف يُدفع عبر البنوك");
   need(typeof pick !== "string" || (st.orgs[pick]?.kind === "bank" && !st.orgs[pick].removed), "not_a_bank", "Pick a bank on Sila, or name yours by its trade finance e-mail", "اختاروا بنكاً في صلة، أو سمّوا بنككم ببريد تمويل التجارة لديه");
   need(typeof pick === "string" || (!!pick.name.trim() && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(pick.email.trim()) && !!pick.country), "no_bank", "Give the bank's name, country and trade finance e-mail", "أدخلوا اسم البنك وبلده وبريد تمويل التجارة لديه");
-  // a bank not on Sila yet works from the link Sila sends it, and takes an eBL once Sila's team has opened its account
+  // a bank not on Sila yet works from the link the seller sends it, and takes an eBL once Sila's team has opened its account
   const bank = named(st, pick, "bank");
   need(bank !== s.bank, "same_bank", "That is the buyer's bank on this file", "هذا بنك المشتري في هذا الملف");
   if (s.sellerBank === bank) return;
