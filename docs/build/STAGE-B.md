@@ -85,7 +85,9 @@ supplier (ten of them the same supplier, at the same moment), opens a file the b
 link, accepts the order and sends its proforma, invoice, packing list and certificate of origin at the same time (signed
 with the code Sila e-mails it) while the importer moves the dates, then its bill naming the one shipping agent every file
 uses; the importer sends them to its broker and customs, and the broker prepares the declaration. One company also sends
-its registration twice in the same moment, the second time with its address in capitals.
+its registration twice in the same moment, the second time with its address in capitals. Then every importer invites a
+colleague, who accepts from the e-mail, sets a password and signs in; and a fifth of the companies forget their password
+at the same moment and reset it from the e-mail.
 
 What must hold, read from the database at the end: no request failed on Sila's side; each company sees its own files and
 no other's, and each brokerage only its clients'; every document sent is on its file; one sign-in and one company for the
@@ -101,6 +103,9 @@ It found four defects, each fixed and tested:
 | A busy agent's request e-mails past 30 in an hour were held, never sent: for a party without an account its link is its only way to the file | An e-mail carrying a party's link to a file isn't held by the hourly number for its address (the sender's and the same e-mail's limits still hold) (`mail-burst.test.ts`) |
 | A burst of file e-mails held up sign-up confirmations and signing codes behind them, one sender at a time | Account e-mails go first, and three senders drain the outbox together (`mail.test.ts`) |
 
-The last run: 6,228 requests, none failed on Sila's side, everything held. Under the burst (4 cores, the database on the
-same machine) a request took a few hundred milliseconds typically and under 3 s at worst; account e-mails went out within
-4 s, file e-mails within 30 s.
+The last run: 6,848 requests, none failed on Sila's side, everything held. Every colleague signed in and saw its
+company's files and no other's; after a reset the old password was refused, the session from before it ended, and the new
+password signed in. Under the burst (4 cores, the database on the same machine) a request took a few hundred milliseconds
+typically and under 3 s at worst, except a brokerage taking on a shipment, which took 4 s typically and 6 s at worst with
+80 at once: the files share their supplier's and their brokerage's records, which take one write at a time. Account
+e-mails went out within 5 s, file e-mails within 30 s.

@@ -90,7 +90,11 @@ const until = async <T>(f: () => Promise<T | undefined>, ms = 30000, every = 400
   const end = Date.now() + ms;
   for (;;) { const x = await f().catch(() => undefined); if (x) return x; if (Date.now() > end) return undefined; await sleep(every); }
 };
-const stateOf = async (b: B) => (await b.call("GET", "/api/state")).json().state as State;
+const stateOf = async (b: B) => {
+  const r = await b.call("GET", "/api/state");
+  if (r.statusCode !== 200) throw new Error(`state → ${r.statusCode} ${r.body.slice(0, 200)}`);
+  return r.json().state as State;
+};
 const cmd = async (b: B, name: string, args: unknown[]) => {
   const r = await b.cmd(name, args);
   const j = r.statusCode < 500 ? r.json() : {};
@@ -280,8 +284,12 @@ async function phase<T>(name: string, items: T[], f: (x: T) => Promise<unknown>)
     if (r.statusCode !== 200) return fail(`${c.name} resets → ${r.statusCode} ${r.body.slice(0, 200)}`);
     const old = await new Browser().login(c.personEmail, PW);
     if (old.ok) fail(`${c.name}: the old password still signs in`);
-    const now = await new Browser().login(c.personEmail, PW2);
-    if (!now.ok) fail(`${c.name}: the new password doesn't sign in (${now.error})`);
+    // the reset ends the sessions signed in with the old password: the company works on from the new one
+    if ((await c.b.call("GET", "/api/state")).statusCode < 400) fail(`${c.name}: a session from before the reset still works`);
+    const nb = new Browser(); nb.ip = c.ip;
+    const now = await nb.login(c.personEmail, PW2);
+    if (!now.ok) return fail(`${c.name}: the new password doesn't sign in (${now.error})`);
+    c.b = nb;
   });
 
   // ---------------------------------------------------------------- what must hold
