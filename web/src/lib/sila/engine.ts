@@ -1310,7 +1310,7 @@ function reuseCheck(st: Pick<State, "docs" | "shipments">, s: Shipment): Check {
   const parted = invoicePairs(st, s).map((p) => p.inv).filter((d) => d.partial && refOf(d.number));
   if (!found.length && !over.length) {
     const lots = parted.map((d) => { const k = new Set(earlierParts(st, s, d).map((x) => x.o.id)).size; return k
-      ? b(`Invoice ${d.number} ships in partial shipments: this one and the ${k} before it stay within its quantities`, `الفاتورة ${d.number} مشحونة على شحنات جزئية: لا تتجاوز هذه الشحنة والشحنات السابقة (${k}) كمياتها`)
+      ? b(`Invoice ${d.number} ships in partial shipments: this one and the ${k === 1 ? "one" : k} before it stay within its quantities`, `الفاتورة ${d.number} مشحونة على شحنات جزئية: لا تتجاوز هذه الشحنة والشحنات السابقة (${k}) كمياتها`)
       : b(`Invoice ${d.number} ships in partial shipments: this is the first`, `الفاتورة ${d.number} مشحونة على شحنات جزئية: هذه أولاها`); });
     const rest = mine.filter((d) => !parted.includes(d));
     const alone = !rest.length ? [] : [rest.length === 1 ? b(`${rest[0].number} appears only on this file`, `${rest[0].number} لا يظهر إلا في هذا الملف`)
@@ -1327,7 +1327,7 @@ function reuseCheck(st: Pick<State, "docs" | "shipments">, s: Shipment): Check {
   // a partial shipment that takes more of a line than the invoice has: back to its packing list, which lists this part
   for (const o of over) {
     const g = b(noStop(o.line.desc.en), noStop(o.line.desc.ar)), k = o.earlier.length, u = o.line.unit;
-    const x = b(`${g.en}: ${fmt(o.shipped)} ${u} in this partial shipment${k ? ` and the ${k} before it` : ""}; invoice ${o.inv.number} lists ${fmt(o.line.qty)}`,
+    const x = b(`${g.en}: ${fmt(o.shipped)} ${u} in this partial shipment${k ? ` and the ${k === 1 ? "one" : k} before it` : ""}; invoice ${o.inv.number} lists ${fmt(o.line.qty)}`,
       `${g.ar}: ${fmt(o.shipped)} ${u} في هذه الشحنة الجزئية${k ? ` والشحنات السابقة (${k})` : ""}؛ والفاتورة ${o.inv.number} تذكر ${fmt(o.line.qty)}`);
     const at = (o.pl ?? o.inv).id;
     why[at] = why[at] ? b(`${why[at].en}; ${x.en}`, `${why[at].ar}؛ ${x.ar}`) : x;

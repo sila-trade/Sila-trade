@@ -65,7 +65,7 @@ describe("an invoice shipped in parts", () => {
     const b = open();
     invoice(b); packing(b, 500);
     expect(check(b, "duplicate")).toMatchObject({ state: "pass" });
-    expect(check(b, "duplicate").detail.en).toMatch(/^Invoice NB-INV-9 ships in partial shipments: this one and the 1 before it stay within its quantities/);
+    expect(check(b, "duplicate").detail.en).toMatch(/^Invoice NB-INV-9 ships in partial shipments: this one and the one before it stay within its quantities/);
     expect(customsValue(st, file(b)).invoice?.amount).toBe(5000);
     // a third part of 200 makes 1,100 of the 1,000 fans: its packing list goes back
     const c = open();

@@ -1199,8 +1199,10 @@ function moveOnce(): boolean {
     const extra = s.lines.some((l) => l.hs === "020130000000") ? "940542000000" : "020130000000";
     taking(imp, "adds a line to the goods", () => COMMANDS.correctDetails(st, actor(imp), id, { codes: [...s.lines.map((l) => l.hs!), extra] })); return true;
   }
-  // the transport document covers two invoices: the importer adds the second, with its packing list, before the first is in
-  if (pace === "two-invoices" && !turned && !s.checklist.some((i) => i.type === "INV" && !!i.doc) && s.declaration.state === "not_ready") {
+  // the transport document covers two invoices: the importer adds the second, with its packing list, once the supplier is
+  // asked for the first and before it sends it (the second goes on the same request, and the supplier is told)
+  const inv1 = s.checklist.find((i) => i.type === "INV" && !i.part && !i.question);
+  if (pace === "two-invoices" && !turned && inv1 && !inv1.doc && st.requests.some((r) => r.shipment === id && r.to === inv1.owner && r.state === "open" && r.keys.includes(inv1.key)) && s.declaration.state === "not_ready") {
     taking(imp, "adds a second invoice", () => COMMANDS.addInvoice(st, actor(imp), id)); return true;
   }
   // the goods' lines reclassified once the supplier's invoice lists them, before the declaration is prepared: each keeps
