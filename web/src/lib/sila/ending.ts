@@ -9,10 +9,10 @@ import { addDays, isDeclared, RELEASED_BY } from "./engine";
 import { lineOf } from "./tariff";
 import type { Outcome, Shipment, State } from "./types";
 
-// What follows the declaration, to the goods free to sell (docs/build/STAGE-B-PLAN.md §4.3, decided 26 October): the
-// duty paid, each body's decision, customs' release and the gate pass, delivery, then the holds that outlast the release
-// and the dated obligations of the bodies that act once the goods are here. Each step is recorded with the reference the
-// body or system gave it. A body decides in its own system, and Sila is not its platform: the broker or the importer
+// What follows the declaration, to the goods free to sell (docs/build/STAGE-B-PLAN.md §4.3, decided 26 October): each
+// body's decision, customs' release (the duty paid in the customs system with it: Sila only estimates it, before the
+// filing) and the gate pass, delivery, then the holds that outlast the release and the dated obligations of the bodies
+// that act once the goods are here. Each step is recorded with the reference the body or system gave it. A body decides in its own system, and Sila is not its platform: the broker or the importer
 // records its decision from its notice, and a body that works on Sila may record it first on its desk. Nothing waits on
 // a body acting on Sila, and what a decision means (a hold after it) is the body's law, whoever recorded it. Nothing
 // here decides: the file says where the goods stand.
@@ -53,7 +53,7 @@ export function workingDaysAfter(iso: string, n: number): string {
 }
 
 /** The steps the broker or the importer may record (a body's decision as `decision:<body>`, its hold as `hold:<body>`). */
-export const RECORDED = ["duty", "gate", "delivered", "deposit", "antiquity"] as const;
+export const RECORDED = ["gate", "delivered", "deposit", "antiquity"] as const;
 export const recordable = (step: string) => (RECORDED as readonly string[]).includes(step) || step.startsWith("decision:") || step.startsWith("hold:");
 const REFUSED = { kind: "refused" as const, name: b("Refused", "مرفوضة") };
 
@@ -75,11 +75,6 @@ export function endingOf(st: Pick<State, "docs" | "orgs" | "people">, s: Shipmen
   const disposal = (): EndStep => ({ id: "disposal", name: b("Re-export or destruction", "إعادة التصدير أو الإتلاف"), done: d.disposal?.how === "destroy" ? b("Destroyed under customs' supervision", "أُتلفت تحت إشراف الجمارك") : b("Re-export declared", "قُدّم بيان إعادة التصدير"),
     who: "broker", state: d.disposal ? "done" : "now", rec: d.disposal ? { ref: d.disposal.ref, on: d.disposal.on, by: d.disposal.by, org: d.disposal.org } : undefined,
     hint: b("Filed in the customs system, within the time the body gives", "تُقدَّم في النظام الجمركي خلال المهلة التي تحددها الجهة") });
-
-  // the duty the customs system raised, paid on its eServices
-  const paid = after.duty ?? (d.duty?.paidAt ? { on: d.duty.paidAt } as StepRecord : undefined);
-  out.push({ id: "duty", name: b("Pay the duty", "سداد الرسوم"), done: b("Duty paid", "سُدّدت الرسوم"), who: "importer", state: paid ? "done" : filed ? "now" : "later", rec: rec(paid),
-    hint: b("The importer pays what the customs system raised, on the customs eServices", "يسدّد المستورد ما أصدره النظام الجمركي، عبر الخدمات الإلكترونية للجمارك") });
 
   // each body's decision, in its own system: recorded by the broker or the importer from its notice, or by the body on its
   // desk where it works on Sila; the later record stands (its release on the file, however it came, where neither is)
@@ -123,11 +118,11 @@ export function endingOf(st: Pick<State, "docs" | "orgs" | "people">, s: Shipmen
     return out;
   }
 
-  // customs releases once the duty is paid and every body has let the goods go
+  // customs releases once every body has let the goods go (the duty is paid in the customs system, part of its release)
   const decided = out.filter((x) => x.id.startsWith("decision:")).every((x) => x.state === "done");
   const released = !!d.release;
   out.push({ id: "release", name: b("Customs release", "إفراج الجمارك"), done: b("Released by customs", "أفرجت الجمارك عن البضاعة"), who: "broker",
-    state: released ? "done" : paid && decided ? "now" : "later", rec: d.release ? { ref: d.release.ref, on: d.release.on, by: d.release.by, org: d.release.org } : undefined,
+    state: released ? "done" : decided ? "now" : "later", rec: d.release ? { ref: d.release.ref, on: d.release.on, by: d.release.by, org: d.release.org } : undefined,
     hint: b("In the customs system, once the duty is paid and every body has released the goods", "في النظام الجمركي، بعد سداد الرسوم وإفراج كل جهة عن البضاعة") });
   out.push({ id: "gate", name: b("Gate pass", "تصريح الخروج"), done: b("Gate pass issued", "صدر تصريح الخروج"), who: "broker",
     state: after.gate ? "done" : released ? "now" : "later", rec: rec(after.gate),

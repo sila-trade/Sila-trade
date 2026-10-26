@@ -57,7 +57,6 @@ describe("agencies only view", () => {
     const id = sentIn();
     const s = file(id);
     s.declaration = { ...s.declaration, state: "filed", approvedAt: AT, approvedBy: "p-khalid", tempNo: "T-26-0001", filedAt: AT, duty: { amount: 120 } };
-    COMMANDS.recordStep(st, imp, id, "duty", { ref: "PAY-26-1" });
     COMMANDS.recordStep(st, broker, id, "decision:pafn", { ref: "PAFN-R-26-1", kind: "released" });
     const seen = viewFor(st, "pafn").shipments.find((x) => x.id === id)!;
     expect(Object.keys(seen.after ?? {})).toEqual(["decision:pafn"]);

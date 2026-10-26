@@ -4692,7 +4692,6 @@ export function recordStep(st: State, a: Actor, shipId: string, step: string, d:
   const wasFree = endingOf(st, s).find((x) => x.id === "free")?.state === "done";
   const t = now(), on = d.on ?? t;
   s.after = { ...s.after, [step]: { ...(ref ? { ref } : {}), on, by: a.person, org: a.org, at: t, ...(decision ? { kind: d.kind } : {}), ...(note ? { note } : {}) } };
-  if (step === "duty" && s.declaration.duty && !s.declaration.duty.paidAt) s.declaration.duty.paidAt = on;
   // the step as it now reads (a body's decision in its own terms: the Ministry of Health's release is to the warehouse)
   const done = endingOf(st, s).find((x) => x.id === step)?.done ?? it!.done;
   const what = b(`${done.en}${ref ? ` · ${ref}` : ""}`, `${done.ar}${ref ? ` · ${ref}` : ""}`);
