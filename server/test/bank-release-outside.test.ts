@@ -3,7 +3,7 @@ import { COMMANDS } from "@core/actions";
 import { docsWithBank } from "@core/bank";
 import { resetEnv } from "@core/env";
 import { planFor } from "@core/plan";
-import { canRecordBankRelease } from "@core/policy";
+import { canRecordBankRelease, canRecordBankReleaseFromNotice } from "@core/policy";
 import { approveBlockers } from "@core/procedure";
 import { stepsOf } from "@core/process";
 import { seed } from "@core/seed";
@@ -14,7 +14,9 @@ import { observe } from "@core/workflow/trace";
 
 // A bank not on Sila works in its own system: it examines the documents, the importer settles there, and the bank
 // releases them to it (the bill of lading endorsed, its release letter). Nothing in Sila records that unless the importer
-// does, under the bank's reference; until then the broker can't approve the declaration (procedure.ts docsAtBank).
+// does, under the bank's reference; until then the broker can't approve the declaration (procedure.ts docsAtBank). A
+// bank on Sila records its release itself, and the importer may still record it from the bank's notice: the file never
+// waits on a bank acting on Sila (docs/build/MVP-PLAN.md §1).
 
 const AT = "2026-10-01T09:00:00.000Z";
 const FILE = "SF-26-0415";
@@ -62,10 +64,29 @@ describe("the release by a bank not on Sila", () => {
     expect(docsWithBank(viewFor(st, "bahar"), b)).toBeUndefined();
   });
 
-  it("is the bank's own to record where it is on Sila", () => {
+  it("where the bank is on Sila it records the release itself, and the importer may still record it from the bank's notice", () => {
     st.orgs[file().bank!].member = true;
+    // nothing presented to it on Sila yet: it doesn't have them to release
+    expect(canRecordBankReleaseFromNotice(st, file(), imp)).toBe(false);
+    st.bankSets = [...(st.bankSets ?? []), { id: "BDS-TEST", shipment: FILE, to: file().bank!, docs: file().checklist.filter((i) => i.owner === "siam" && i.doc).map((i) => i.doc!), presentedAt: AT, by: "p-somchai" } as never];
+    // not the importer's step: the bank's
     expect(canRecordBankRelease(st, file(), imp)).toBe(false);
-    expect(() => COMMANDS.recordBankRelease(st, imp, FILE, "QB-REL-1")).toThrow(expect.objectContaining({ code: "not_now" }));
+    expect(canRecordBankReleaseFromNotice(st, file(), imp)).toBe(true);
+    expect(canRecordBankReleaseFromNotice(st, file(), broker)).toBe(false);
+    COMMANDS.recordBankRelease(st, imp, FILE, "QB-REL-1");
+    expect(file().bankRelease?.ref).toBe("QB-REL-1");
+    expect(docsWithBank(st, file())).toBeUndefined();
+    expect(approveBlockers(st, file(), broker).map((b) => b.code)).not.toContain("bank_documents");
+  });
+
+  it("while a bank on Sila holds the documents, the importer waits on it with the release from its notice to hand", () => {
+    st.orgs[file().bank!].member = true;
+    const s = file();
+    COMMANDS.resolveReview(st, { org: "siam", person: "p-somchai" }, "RV-0415-COO");
+    st.bankSets = [...(st.bankSets ?? []), { id: "BDS-TEST", shipment: FILE, to: s.bank!, docs: s.checklist.filter((i) => i.owner === "siam" && i.doc).map((i) => i.doc!), presentedAt: AT, by: "p-somchai", received: { at: AT, by: "p-x" } } as never];
+    const v = viewFor(st, "kap"), p = planFor(v.shipments.find((x) => x.id === FILE)!, meFor("kap", v), Date.parse(AT), EN as never);
+    expect(p.tone).toBe("wait");
+    expect(p.secondary?.kind).toBe("bankRelease");
   });
 
   it("is the importer's next step once the seller's documents are in, presented outside Sila", () => {

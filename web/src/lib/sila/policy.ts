@@ -390,14 +390,24 @@ export const bankJoined = (st: Pick<State, "orgs" | "requests"> & Partial<Pick<S
 /** Whom Sila may remind by e-mail on a file: anyone but a bank that hasn't joined it. */
 export const remindable = (st: Pick<State, "orgs" | "requests"> & Partial<Pick<State, "bankSets" | "docs">>, s: Pick<Shipment, "id" | "collecting" | "docs">, org: string) =>
   st.orgs[org]?.kind !== "bank" || bankJoined(st, s, org);
-export const canRecordBankRelease = (st: St & Partial<Pick<State, "bankSets">>, s: Shipment, a: Actor) => {
-  if (s.cancelled || isClosed(s) || a.org !== s.importer || !person(st, a) || !s.bank || st.orgs[s.bank]?.member || s.bankRelease || eblActive(st, s)) return false;
-  // (a bank that took the collection on in Sila, or recorded anything on its link, works on the file here and records
-  // its own release)
-  if (collectingOf(s)?.answer === "accepted" || (st.bankSets ?? []).some((x) => x.shipment === s.id && x.to === s.bank && (!!x.received || !!x.acts?.length || !!x.advice))) return false;
+export const canRecordBankRelease = (st: St & Partial<Pick<State, "bankSets">>, s: Shipment, a: Actor) =>
+  bankReleaseOpen(st, s, a) && !bankWorksHere(st, s);
+/**
+ * The importer records its bank's release of the paper documents from the bank's notice, under the bank's reference,
+ * once, while they are with that bank: whether or not the bank works on Sila, so the file never waits on a bank acting
+ * here (docs/build/MVP-PLAN.md §1). A bank working on Sila has them once they were presented to it there, and may
+ * record its release first; an eBL is released by the bank endorsing it.
+ */
+export const canRecordBankReleaseFromNotice = (st: St & Partial<Pick<State, "bankSets">>, s: Shipment, a: Actor) =>
+  bankReleaseOpen(st, s, a) && (!bankWorksHere(st, s) || (st.bankSets ?? []).some((x) => x.shipment === s.id && x.to === s.bank && !!x.presentedAt && !x.replacedBy));
+const bankReleaseOpen = (st: St & Partial<Pick<State, "bankSets">>, s: Shipment, a: Actor) => {
+  if (s.cancelled || isClosed(s) || a.org !== s.importer || !person(st, a) || !s.bank || s.bankRelease || eblActive(st, s)) return false;
   const w = docsWithBank({ bankSets: st.bankSets ?? [] }, s);
   return !!w && w.bank === s.bank && !w.ended;
 };
+/** The importer's bank works on the file in Sila: it has an account, took the collection on there, or acted on its link. */
+const bankWorksHere = (st: St & Partial<Pick<State, "bankSets">>, s: Shipment) => !!st.orgs[s.bank ?? ""]?.member || collectingOf(s)?.answer === "accepted"
+  || (st.bankSets ?? []).some((x) => x.shipment === s.id && x.to === s.bank && (!!x.received || !!x.acts?.length || !!x.advice));
 /** Releasing the goods consigned to it: the bank, once, while it holds them (after a collection ended unpaid too: they
  * stay at its disposal until it releases them). */
 export const canReleaseGoods = (st: St, s: Shipment, a: Actor) =>

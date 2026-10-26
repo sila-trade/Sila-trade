@@ -121,7 +121,7 @@ export function NextStep({ s, me, here, onSubmit, onRemind, onMessage, onOpen, o
       <SurrenderSign s={s} me={me} doc={surrender} onClose={() => setSurrender(null)} />
       <ReleaseModal s={s} me={me} open={releasing} onClose={() => setReleasing(false)} />
       <NameBank s={s} me={me} open={naming} onClose={() => setNaming(false)} />
-      {plan.primary?.kind === "bankRelease" && <RecordBankRelease s={s} me={me} open={recording} onClose={() => setRecording(false)} />}
+      {(plan.primary?.kind === "bankRelease" || plan.secondary?.kind === "bankRelease") && <RecordBankRelease s={s} me={me} open={recording} onClose={() => setRecording(false)} />}
       {!s.exporter && <NameSupplier s={s} me={me} open={supplying} onClose={() => setSupplying(false)} />}
     </section>
   );

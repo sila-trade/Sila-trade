@@ -411,7 +411,7 @@ export function waitsFor(it: ChecklistItem, s: { checklist?: ChecklistItem[] }):
   const pre = t ? s.checklist?.find((i) => i.type === t) : undefined;
   return pre && isOpen(pre) ? pre : undefined;
 }
-type When = Pick<Shipment, "etd" | "eta" | "mode"> & { checklist?: ChecklistItem[]; declaration?: Shipment["declaration"]; bankHold?: Shipment["bankHold"] };
+type When = Pick<Shipment, "etd" | "eta" | "mode"> & Partial<Pick<Shipment, "bankRelease" | "originals">> & { checklist?: ChecklistItem[]; declaration?: Shipment["declaration"]; bankHold?: Shipment["bankHold"] };
 /** Open, and something can be done about it now (a correction always can). */
 export const isActionable = (it: ChecklistItem, s: When, now: number) => {
   if (!isOpen(it)) return false;
@@ -421,7 +421,7 @@ export const isActionable = (it: ChecklistItem, s: When, now: number) => {
   if (ON_ARRIVAL.includes(it.type) && (!s.eta || kwDay(now) < kwDay(s.eta))) return false;
   // and the delivery order against the transport document, and on the bank's release where they are consigned to a bank
   if (it.type === "DO" && s.checklist?.some((i) => TRANSPORT.includes(i.type) && isOpen(i) && !i.doc)) return false;
-  if (it.type === "DO" && s.bankHold && !s.bankHold.released) return false;
+  if (it.type === "DO" && s.bankHold && !bankReleasedAt(s)) return false;
   // the freight invoice follows the booking: once the transport document is issued
   if (it.type === "FREIGHT" && s.checklist?.some((i) => TRANSPORT.includes(i.type) && isOpen(i))) return false;
   // what follows the declaration (an agency's release, a land pre-clearance) is in other systems: never Sila's to ask
@@ -1628,8 +1628,11 @@ export function readContainers(s: Shipment) {
  * of lading it holds haven't reached the importer (handing them over is how a bank releases goods shipped on paper).
  * When it released them: its record, else the day the importer received the originals from it.
  */
-export const bankReleasedAt = (s: Shipment): string | undefined =>
-  s.bankHold?.released?.at ?? (s.bankHold && s.originals?.how === "bank" ? s.originals.receivedAt : undefined);
+export const bankReleasedAt = (s: Partial<Pick<Shipment, "bankHold" | "bankRelease" | "originals">>): string | undefined =>
+  s.bankHold?.released?.at
+  // (its release of the documents, recorded by the importer from its notice: the bill endorsed to it, or its release letter)
+  ?? (s.bankHold && s.bankRelease?.bank === s.bankHold.bank ? s.bankRelease.on : undefined)
+  ?? (s.bankHold && s.originals?.how === "bank" ? s.originals.receivedAt : undefined);
 export const heldByBank = (s: Shipment) => !!s.bankHold && !bankReleasedAt(s);
 
 /**

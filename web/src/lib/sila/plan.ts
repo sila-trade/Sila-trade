@@ -14,7 +14,7 @@ import { namedAs } from "./parties";
 import { ORIGINAL_CERTS, originalsOwed, originalsWhat, paperCerts } from "./originals";
 import { eblReady } from "./kyb";
 import { isLicensed, teamOf } from "./roles";
-import { amends, bankJoined, remindable, awaitsVerification, brokerAsked, byLink, papersMissing, canRecordBankRelease, canAnswerAmendment, canCheckCredit, canConfirmPayment, canAnswerCollection, canAnswerWaiver, canNameBank, canNameSupplier, canPresentSet, canSetCollectionTerms, canShare } from "./policy";
+import { amends, bankJoined, remindable, awaitsVerification, brokerAsked, byLink, papersMissing, canRecordBankRelease, canRecordBankReleaseFromNotice, canAnswerAmendment, canCheckCredit, canConfirmPayment, canAnswerCollection, canAnswerWaiver, canNameBank, canNameSupplier, canPresentSet, canSetCollectionTerms, canShare } from "./policy";
 import { creditAgainstApplication } from "./credit";
 import { dutyOnFiling } from "./filing";
 import { type Bi, lowerFirst, owns, tidy, upperFirst, arDocs, arDocsOf, arFor } from "../i18n";
@@ -370,7 +370,12 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     const r = isImporter && bank && !bankJoined(st, s, bank) ? st.requests.filter((x) => x.shipment === s.id && x.to === bank && x.state === "open" && !!x.token).pop() : undefined;
     return r ? { kind: "share", request: r.id, label: tx("Send the link", "أرسلوا الرابط") } : undefined;
   };
+  // a bank working on Sila that goes quiet holds nothing: the importer records its release from its notice, as an aside
   const bankPlan = (): Plan | undefined => {
+    const p = bankPlanOf();
+    return p?.tone === "wait" && canRecordBankReleaseFromNotice(st, s, me.actor) ? { ...p, secondary: { kind: "bankRelease", label: tx("Record its release", "سجّلوا إفراجه") } } : p;
+  };
+  const bankPlanOf = (): Plan | undefined => {
     // done once the bank released the documents, or (with an eBL) once title came on from the bank to the importer
     const fromBank = !!bl?.ebl && bl.ebl.steps.some((x) => x.by === s.bank && x.to === s.importer && x.kind === "endorsed");
     // (and once the bank's last act is in: the documents released or accepted against, paid at maturity, dishonoured, or
