@@ -110,7 +110,7 @@ let t;
   // the correction goes to the importer first too; it releases it to the broker, who had the first one
   ok(!!fileOf(await state(brk))?.checklist.find((i) => i.type === "INV")?.held, "the corrected invoice is with the importer, not yet the broker's");
   await col.goto("about:blank"); await col.goto(`${B}/trade/shipment/?id=${fileId}`); await col.waitForTimeout(1800);
-  ok(/Send the commercial invoice on/.test(await main(col)), `the importer's next step: send the corrected invoice on (${(await main(col)).split("\n").slice(0, 6).join(" / ")})`);
+  ok(/Send the commercial invoice to /.test(await main(col)), `the importer's next step: send the corrected invoice on (${(await main(col)).split("\n").slice(0, 6).join(" / ")})`);
   await release(col, PW.colleague, fileId);
   const seen2 = await until(brk, (st) => { const it = fileOf(st)?.checklist.find((i) => i.type === "INV"); return !it?.held && st.docs[it?.doc]?.number === "HD-INV-26-0311-A"; });
   ok(seen2.docs[fileOf(seen2)?.checklist.find((i) => i.type === "INV")?.doc]?.number === "HD-INV-26-0311-A", "released, the broker has the corrected invoice");

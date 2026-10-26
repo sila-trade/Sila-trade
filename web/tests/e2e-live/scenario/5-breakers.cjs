@@ -118,6 +118,12 @@ stage("breakers", async (k) => {
   const s2 = F.fileOf(answered, id);
   ok(Object.values(answered.docs).some((d) => d.shipment === id && d.type === "EXPORTDECL" && d.number === "26DE355004417A1B2"), "the supplier adds its export declaration from its link, signed; released, customs has it");
   ok(s2?.checks?.some((c) => /export/i.test(c.label?.en ?? c.key)), `Sila compares the invoice with the export declaration (${s2?.checks?.filter((c) => /export/i.test(c.label?.en ?? c.key)).map((c) => `${c.state}: ${c.detail?.en}`).join("; ")})`);
+  // the question was asked in words: it stays open until the importer's side answers it, here the broker from its list
+  await go(brk, "/broker/questions/", 1800);
+  await brk.getByPlaceholder(/Answer in words/).first().fill("The German export declaration 26DE355004417A1B2 is on the file, sent by Rheinwerk from its link.");
+  await brk.getByRole("button", { name: "Answer" }).first().click(); await brk.waitForTimeout(1200);
+  const exAnswered = await until(air, (st) => (F.fileOf(st, id)?.customs?.questions ?? []).some((x) => /export declaration/i.test(x.text.en) && x.state === "answered"));
+  ok((F.fileOf(exAnswered, id)?.customs?.questions ?? []).some((x) => /export declaration/i.test(x.text.en) && x.state === "answered"), "the broker answers the airport officer's question: nothing waits on the importer's side");
 
   // ---------------------------------------------------------------- PAI, the bank, the approvals, the declaration
   await go(pai, `/agency/file/?id=${id}`, 2200);

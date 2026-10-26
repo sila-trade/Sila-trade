@@ -78,7 +78,7 @@ export default function CustomsDesk() {
   const ranks: { key: string; title: string; files: Shipment[] }[] = [
     { key: "close", title: tx("Look closely", "يستحق التدقيق"), files: lists.close },
     { key: "check", title: tx("Worth a check", "يستحق المراجعة"), files: lists.check },
-    { key: "low", title: tx("Minor", "طفيف"), files: lists.none.filter((x) => level(x) === "low") },
+    { key: "low", title: tx("Minor signals", "مؤشرات طفيفة"), files: lists.none.filter((x) => level(x) === "low") },
     { key: "none", title: tx("No signals", "لا مؤشرات"), files: lists.none.filter((x) => level(x) !== "low") },
   ].filter((r) => r.files.length);
   const days: { key: string; title: string; files: Shipment[] }[] = [
@@ -112,10 +112,10 @@ export default function CustomsDesk() {
       <div className="mb-5"><QuickLookup /></div>
 
       <TabBar barRef={bar} label={tx("Files", "الملفات")} value={tab} onChange={go} items={[
-        { value: "all", label: tx("All", "الكل"), count: toReview.length },
+        { value: "all", label: tx("To review", "للمراجعة"), count: toReview.length },
         { value: "close", label: tx("Look closely", "يستحق التدقيق"), count: lists.close.length, tone: lists.close.length ? "bad" : undefined },
         { value: "check", label: tx("Worth a check", "يستحق المراجعة"), count: lists.check.length, tone: lists.check.length ? "warn" : undefined },
-        { value: "none", label: tx("No signals", "لا مؤشرات"), count: lists.none.length },
+        { value: "none", label: tx("Minor or no signals", "مؤشرات طفيفة أو لا مؤشرات"), count: lists.none.length },
         { value: "reviewed", label: tx("Reviewed", "رُوجعت"), count: lists.reviewed.length },
       ]} />
       {groups.length ? (<>

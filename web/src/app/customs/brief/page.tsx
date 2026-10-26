@@ -44,6 +44,7 @@ export default function Brief() {
   }).length);
   const labels = weekly.map((_, i) => (i === 7 ? tx("This week", "هذا الأسبوع") : lang === "ar" ? `قبل ${7 - i}` : `−${7 - i}w`));
   const sigKinds = (Object.keys(SIGNALS) as SignalKind[]).map((key) => ({ key, label: L(SIGNALS[key]), n: g.signals[key] }));
+  const flagged = sigKinds.reduce((n, k) => n + k.n, 0);
   const onHold = g.onHold.map((id) => st.orgs[id]).filter((o) => !!o);
   // the briefs Sila kept for each month just ended, newest first
   const months = (st.briefs ?? []).filter((x) => !me.person.post || x.post === me.person.post);
@@ -56,7 +57,8 @@ export default function Brief() {
       <TabBar barRef={bar} label={tx("Integrity brief", "تقرير النزاهة")} value={tab} onChange={go} items={[
         { value: "overview", label: tx("Overview", "نظرة عامة") },
         { value: "files", label: tx("Files sent in", "الملفات المرسلة"), count: live },
-        { value: "problems", label: tx("Problems and signals", "المشكلات والمؤشرات"), count: totalCaught, tone: totalCaught ? "warn" : undefined },
+        // (what the tab lists: the problems the checks found and the signals on the files)
+        { value: "problems", label: tx("Problems and signals", "المشكلات والمؤشرات"), count: totalCaught + flagged, tone: totalCaught + flagged ? "warn" : undefined },
         { value: "months", label: tx("Monthly briefs", "التقارير الشهرية"), count: months.length },
       ]} />
       {/* one tab on screen; the whole brief on paper */}

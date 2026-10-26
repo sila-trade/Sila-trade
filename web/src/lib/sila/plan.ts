@@ -507,7 +507,11 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
       const next = bankPlan(), by = atBank?.advice?.payBy;
       const then = next?.tone === "do" ? tx(` Then ${lowerFirst(next.title)}${by && !next.title.includes(day(by, "en")) ? ` by ${day(by, "en")}` : ""}.`, ` ثم ${next.title}${by && !next.title.includes(day(by, "ar")) ? ` بحلول ${day(by, "ar")}` : ""}.`) : "";
       return {
-        tone: "do", title: docs.length === 1 ? tx(`Send the ${lowerFirst(L(docOn(s, docs[0].type)))} on`, `أرسلوا ${L(docOn(s, docs[0].type))}`) : tx(`Send ${docs.length} documents on`, `أرسلوا ${arDocsOf(docs.length, true)}`),
+        // (to whom, in the title: it is read alone in the importer's list of what needs it)
+        tone: "do", title: same
+          ? (docs.length === 1 ? tx(`Send the ${lowerFirst(L(docOn(s, docs[0].type)))} to ${names(to.map((o) => L(partyLabel(st, s, o))))}`, `أرسلوا ${L(docOn(s, docs[0].type))} إلى ${names(to.map((o) => L(partyLabel(st, s, o))))}`)
+            : tx(`Send ${docs.length} documents to ${names(to.map((o) => L(partyLabel(st, s, o))))}`, `أرسلوا ${arDocsOf(docs.length, true)} إلى ${names(to.map((o) => L(partyLabel(st, s, o))))}`))
+          : tx(`Send ${docs.length} documents to the parties that use them`, `أرسلوا ${arDocsOf(docs.length, true)} إلى الأطراف التي تستخدمها`),
         body: `${from.length ? tx(`${what} from ${names(from.map(name))}. `, `${what} من ${names(from.map(name))}. `) : `${what}. `}${same
           ? sendTo(to, them)
           : tx(`Each goes to the parties that use it: ${names(to.map((o) => L(partyLabel(st, s, o))))}.`, `يذهب كلٌّ منها إلى الأطراف التي تستخدمه: ${names(to.map((o) => L(partyLabel(st, s, o))))}.`)}${then}`,
