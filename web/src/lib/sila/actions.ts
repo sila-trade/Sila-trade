@@ -3,12 +3,12 @@ import { CONTACT, HOME, isHome } from "./home";
 import { type Bi, lowerFirst, arDaysOf, arDocs, arDocsOf, arFiles, arFor, arN, enDays, noStop, owns, upperFirst } from "../i18n";
 import { againName, AGENT_NAME, agentRole, BILL_KINDS, CARRIAGE_TYPES, WAYBILLS, COUNTRY, DOC, billOn, docOn, FROM_ABROAD, hasAgent, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, readField, RULES, sellerCarries, TRANSPORT_ITEMS } from "./catalog";
 import { originalsHow, barredOrigin, addDays, canonRule, paperOf, addEvent, ruleNote, orderOf, kybNeed, containerList, creditDoc, isClosed, isDeclared, blComplete, blDraft, buildChecklist, exemptible, goodToAdd, itemFor, DAY, docOf, dueAt, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, fileParties, readDocument, recheck, repay, rerule, reterms, retariff, rulesAt, stage, standInLines, uid, creditBank, orderBill, postNotice } from "./engine";
-import { barredBy, codeName, goodsName, type KwLine, linesUnder, tariffLines, tariffReady } from "./tariff";
+import { barredBy, goodsName, type KwLine, linesUnder, tariffLines, tariffReady } from "./tariff";
 import { filesUnder } from "./regulation/impact";
 import { placeCheck, placeOf } from "./places";
 import { clock, digest, eblOn, fabricating, fileRef, newToken, nowIso, partialState } from "./env";
 import { agencyOf, permitsFirst } from "./process";
-import { agencyDecides, agencyFiles, agencyScope, bodyOf, BOOKING, deciders, bookingKind, forAgency, isRefusal, lawRequires, measuresFor, measureText, outcomeName, outcomesOf, pathName } from "./agency";
+import { agencyDecides, agencyScope, bodyOf, BOOKING, deciders, bookingKind, forAgency, isRefusal, lawRequires, measuresFor, measureText, outcomeName, outcomesOf, pathName } from "./agency";
 import { citeText, AGENCY_BODIES, authority, bodyShort, numbersOf } from "./law";
 import { closerMatch, KYB_KEYS, KYB_NAME, SANCTION_LIST, UNCHECKED, usListsOf, usListsOnly } from "./kyb";
 import { accountOf, accountProblem, checked as ddChecked, DD_NAME, findingKey } from "./diligence";
@@ -23,7 +23,7 @@ import { type BriefFigures, monthName } from "./brief";
 import { isAdmin, isLicensed } from "./roles";
 import { addsFor, approveBlockers, fileBlockers, outcomeBlockers, prepareBlockers, submitBlockers } from "./procedure";
 import { flag, need, needNone, type Blocker } from "./refuse";
-import { bankJoined, remindable, canReturnOriginals, canRecordAfterFiling, canCheckCredit, canConfirmPayment, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canAskImporter, canAddMeasure, canPlanAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, claimsAccount, canClearFiles, canRecordExemption, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canAnswerShipment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, eblActive, canSendEblAway, canAnswerSurrender, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerCollection, canReleaseGoods, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment, declinableAs, bankHolds, creditStands, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel, canRecordBankRelease } from "./policy";
+import { bankJoined, remindable, canReturnOriginals, canRecordAfterFiling, canCheckCredit, canConfirmPayment, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canAskImporter, canPlanAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, claimsAccount, canClearFiles, canRecordExemption, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canAnswerShipment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, eblActive, canSendEblAway, canAnswerSurrender, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerCollection, canReleaseGoods, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment, declinableAs, bankHolds, creditStands, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel, canRecordBankRelease } from "./policy";
 import { NAMES_SIGNERS, namedAs, surrenderee, validBic, validCarrierCode, validLei } from "./parties";
 import { bankAtWork, bankRole, bankSpace, CUSTOMS, docsOn, inForce, needsDoc, releasePlan, seesChecklist, seesDoc, toRelease, usersOf, waitsForInvoice } from "./view";
 import type { MailKind } from "./mail";
@@ -5186,44 +5186,15 @@ export function recordOutcome(st: State, a: Actor, shipId: string, kind: Outcome
 }
 
 /**
- * A precautionary measure the agency put in place in its own system, added to Sila so the files it covers show it to
- * the agency's inspectors, the importer and the broker before the goods arrive.
+ * A measure a body put in its own circular (KGAC's ban on poultry from countries with avian influenza, PAAF's on live
+ * birds from an infected region, PAFN's precautionary measure sampling every consignment of a product, Resolution
+ * 6/2023 Art. 57–58), which Sila's reviewer records with the circular's reference and date: a measure on each code from
+ * each country it names, so every open file with those goods from there shows it, with the reference, to its parties,
+ * to customs and to the body. A measure comes onto Sila only from the body's circular, never from one person's say:
+ * Sila records it, and lifts it when the body's circular does. Found in a change at a source, the change is reviewed
+ * by it.
  */
-export function addMeasure(st: State, a: Actor, m: Omit<Measure, "id" | "org" | "by" | "since">) {
-  const o = st.orgs[a.org];
-  need(canAddMeasure(st, a), "not_agency", "Only an agency whose rules provide measures adds them", "لا يضيف الإجراءات إلا جهة تنص قواعدها عليها");
-  need(m.ref.trim(), "no_reference", "Give the measure's reference in the agency's own system", "أدخلوا مرجع الإجراء في نظام الجهة");
-  need(m.hs, "no_product", "Give the product's HS code", "أدخلوا رمز المنتج");
-  // the code is a heading or subheading of Kuwait's tariff, so the measure reaches the files whose goods fall under it
-  need(codeName(m.hs) !== null, "hs_not_in_tariff", "No line of Kuwait's tariff falls under that code", "لا يندرج تحت هذا الرمز أي بند في التعرفة الكويتية");
-  const measure: Measure = { ...m, ref: m.ref.trim(), id: uid("PM"), org: a.org, by: a.person, since: now() };
-  st.measures = [...(st.measures ?? []), measure];
-  const what = measureText(st, measure);
-  // everyone with a shared file the measure covers hears of it
-  for (const s of agencyFiles(st, o).filter((x) => measuresFor(st, x, o.id).some((y) => y.id === measure.id))) {
-    addEvent(s, now(), b(`${o.short.en} measure ${measure.ref}: ${what.en}`, `إجراء ${o.short.ar} ${measure.ref}: ${what.ar}`), o.short, "gov");
-    tellImporter(st, s, b(`${o.short.en} measure · ${s.id}`, `إجراء من ${o.short.ar} · ${s.id}`), what, "update");
-  }
-  audit(st, a, "agency", b(`Added measure ${measure.ref}: ${what.en}`, `أضاف الإجراء ${measure.ref}: ${what.ar}`));
-}
-
-/** The agency lifted a measure in its own system. */
-export function liftMeasure(st: State, a: Actor, id: string) {
-  const m = st.measures?.find((x) => x.id === id && x.org === a.org);
-  need(m, "no_measure", "There is no such measure of your agency", "لا يوجد هذا الإجراء لدى جهتكم");
-  if (m.lifted) return;
-  m.lifted = { by: a.person, at: now() };
-  audit(st, a, "agency", b(`Lifted measure ${m.ref}`, `رفع الإجراء ${m.ref}`));
-}
-
-/**
- * A ban a body put in its own circular (KGAC's on poultry from countries with avian influenza, an agency's on a
- * product), which Sila's reviewer records with the circular's reference: a measure on each code from each country it
- * names, so every open file with those goods from there shows it, with the reference, to its parties and to customs.
- * The ban is the body's: Sila records it, and lifts it when the body does. Found in a change at a source, the change is
- * reviewed by it.
- */
-export function publishBan(st: State, a: Actor, c: { body: string; ref: string; issued: string; url?: string; change?: string; product: Bi; hazard: Bi; hs: string[]; countries: string[] }) {
+export function publishBan(st: State, a: Actor, c: { body: string; ref: string; issued: string; url?: string; change?: string; product: Bi; hazard: Bi; hs: string[]; countries: string[]; action?: Measure["action"] }) {
   need(canReviewRegulation(st, a), "not_sila", "Only Sila's reviewers record a body's circulars", "لا يسجّل تعاميم الجهات إلا مراجعو صلة");
   need(isGov(st, c.body) && !!st.orgs[c.body], "no_body", "Name the body that issued the circular", "سمّوا الجهة التي أصدرت التعميم");
   need(c.ref.trim(), "no_reference", "Give the circular's number", "أدخلوا رقم التعميم");
@@ -5236,7 +5207,7 @@ export function publishBan(st: State, a: Actor, c: { body: string; ref: string; 
   need(!c.change || change?.state === "open", "already_decided", "The change is already reviewed", "رُوجع التغيير بالفعل");
   const since = c.issued ? new Date(c.issued).toISOString() : now();
   const made: Measure[] = hs.flatMap((code) => (countries.length ? countries : [undefined]).map((country) => ({
-    id: uid("PM"), org: c.body, ref: c.ref.trim(), hs: code, product: c.product, ...(country ? { country } : {}), action: "ban" as const, hazard: c.hazard, since, by: a.person,
+    id: uid("PM"), org: c.body, ref: c.ref.trim(), hs: code, product: c.product, ...(country ? { country } : {}), action: c.action ?? "ban", hazard: c.hazard, since, by: a.person,
     circular: { ...(c.url ? { url: c.url } : {}), ...(change ? { change: change.id } : {}) },
   })));
   st.measures = [...(st.measures ?? []), ...made];
@@ -5251,11 +5222,12 @@ export function publishBan(st: State, a: Actor, c: { body: string; ref: string; 
     tellImporter(st, s, b(`${o.short.en} ${c.ref.trim()} · ${s.id}`, `${o.short.ar} ${c.ref.trim()} · ${s.id}`), what, "update");
     recheck(st, s);
   }
-  audit(st, a, "admin", b(`Recorded ${o.short.en} ${c.ref.trim()}: a ban on ${hs.join(", ")}${countries.length ? ` from ${countries.join(", ")}` : ""}`, `سجّل ${o.short.ar} ${c.ref.trim()}: حظر على ${hs.join("، ")}${countries.length ? ` من ${countries.join("، ")}` : ""}`));
+  const kind = c.action === "test" ? b("every consignment sampled", "سحب عينات من كل إرسالية") : b("a ban", "حظر");
+  audit(st, a, "admin", b(`Recorded ${o.short.en} ${c.ref.trim()}: ${kind.en} on ${hs.join(", ")}${countries.length ? ` from ${countries.join(", ")}` : ""}`, `سجّل ${o.short.ar} ${c.ref.trim()}: ${kind.ar} على ${hs.join("، ")}${countries.length ? ` من ${countries.join("، ")}` : ""}`));
   return made.map((m) => m.id);
 }
 
-/** The body lifted the ban of its circular: Sila's reviewer records it, and the files it covered are checked again. */
+/** The body lifted the measure of its circular, by another: Sila's reviewer records it, and the files it covered are checked again. */
 export function liftBan(st: State, a: Actor, body: string, ref: string) {
   need(canReviewRegulation(st, a), "not_sila", "Only Sila's reviewers record a body's circulars", "لا يسجّل تعاميم الجهات إلا مراجعو صلة");
   const ms = (st.measures ?? []).filter((m) => m.circular && m.org === body && m.ref === ref && !m.lifted);
@@ -6083,7 +6055,7 @@ const RAW = {
   prepareDeclaration, approveDeclaration, recordFiled, recordAfterFiling,
   makeBankSet, nameBank, sendOriginals, returnOriginals, setCollectionTerms, instructCollection, declineAmendment, presentBankSet, presentAsTheyAre, recordBankAct, answerAmendment, answerWaiver, honourCollection, refuseCollection, recordBankRelease, declineCredit, recordSetPdf, recordPackagePdf, recordBrief, answerQuestion, replyQuestion, viewPack, setDigest, setPostConfig,
   markReviewed, askQuestion, askDocuments, passOn, askOptional, viewAgencyFile, markAgencyChecked, planAgency,
-  recordOutcome, addMeasure, liftMeasure, decideAlert, checkByHand, screened, diligenced, reviewFinding, changeAccount,
+  recordOutcome, decideAlert, checkByHand, screened, diligenced, reviewFinding, changeAccount,
   decideVerification, resolveReview, suspendOrg, removeOrg, removePersonAt, editOrg, addRule, toggleRule, publishRules, remindDue, sendDigests, sendMessage, readMessages, markRead,
   regulationChanged, decideRegChange, publishBan, liftBan, setDistribution, giveKyb, kybCarried,
 } as const;

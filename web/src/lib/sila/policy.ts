@@ -1,4 +1,4 @@
-import { agencyScope, forAgency, takesMeasures } from "./agency";
+import { agencyScope, forAgency } from "./agency";
 import { isHome } from "./home";
 import { advancePending, adviceDue, awaitingOriginals, creditConfirmed, creditOf, docsWithBank, importerAsk, proformaPending, shortDue, shortOwed, unpaidInstruction } from "./bank";
 import { DOC_GROUPS, hasAgent, papersFor, sellerCarries } from "./catalog";
@@ -69,8 +69,6 @@ export const agencySees = (st: St, a: Actor, s: Shipment) =>
   kind(st, a) === "agency" && !!person(st, a) && atAgency(s, a.org) && !s.cancelled && forAgency(st as State, s, st.orgs[a.org]);
 /** The agency's plan for the goods on arrival: where its scheme has a plan step (a body deciding only in its own system has none). */
 export const canPlanAgency = (st: St, a: Actor, s: Shipment) => agencySees(st, a, s) && (agencyScope(st.orgs[a.org])?.paths.length ?? 0) > 0;
-/** A precautionary measure on products: an agency whose rules provide them (PAFN Resolution 6/2023 Art. 57–58). */
-export const canAddMeasure = (st: St, a: Actor) => kind(st, a) === "agency" && !!person(st, a) && takesMeasures(st.orgs[a.org]);
 
 /**
  * Correcting the e-mail of a company not on Sila yet (a typo, the wrong person): the company that brought it in. The

@@ -327,8 +327,6 @@ export const viewAgencyFile = (a: Actor, ...args: Args<"viewAgencyFile">) => { c
 export const markAgencyChecked = (a: Actor, ...args: Args<"markAgencyChecked">) => { command("markAgencyChecked", a, ...args); };
 export const planAgency = (a: Actor, ...args: Args<"planAgency">) => { command("planAgency", a, ...args); };
 export const recordOutcome = (a: Actor, ...args: Args<"recordOutcome">) => { command("recordOutcome", a, ...args); };
-export const addMeasure = (a: Actor, ...args: Args<"addMeasure">) => { command("addMeasure", a, ...args); };
-export const liftMeasure = (a: Actor, ...args: Args<"liftMeasure">) => { command("liftMeasure", a, ...args); };
 export const decideAlert = (a: Actor, ...args: Args<"decideAlert">) => { command("decideAlert", a, ...args); };
 export const reviewFinding = (a: Actor, ...args: Args<"reviewFinding">) => { command("reviewFinding", a, ...args); };
 export const changeAccount = (a: Actor, ...args: Args<"changeAccount">) => { command("changeAccount", a, ...args); };

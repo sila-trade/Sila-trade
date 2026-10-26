@@ -87,6 +87,17 @@ describe("a ban the reviewer records from a body's circular", () => {
     expect(runChecks(st, file(hit)).find((x) => x.key === "measures")).toBeUndefined();
   });
 
+  it("carries an agency's precautionary measure, every consignment sampled, as its circular orders it (PAFN Resolution 6/2023 Art. 57–58)", () => {
+    const id = open(["040630000001"], "AE");
+    ban({ body: "pafn", ref: "PAFN-PM-26-044", hs: ["040630"], countries: ["AE"], action: "test", product: { en: "Processed cheese", ar: "جبن مطبوخ" }, hazard: { en: "Listeria monocytogenes", ar: "الليستيريا المستوحدة" } });
+    const m = st.measures!.find((x) => x.ref === "PAFN-PM-26-044")!;
+    expect(m).toMatchObject({ org: "pafn", action: "test", country: "AE", circular: {} });
+    // the goods aren't barred: the file goes on, and PAFN samples them on arrival
+    expect(runChecks(st, file(id)).find((x) => x.key === "measures")?.state).not.toBe("fail");
+    COMMANDS.liftBan(st, reviewer, "pafn", "PAFN-PM-26-044");
+    expect(st.measures!.find((x) => x.ref === "PAFN-PM-26-044")!.lifted).toBeTruthy();
+  });
+
   it("found in a change at a source, reviews that change", () => {
     COMMANDS.regulationChanged(st, { org: "sila", person: "" }, { source: "kgac-circulars", publisher: { en: "KGAC", ar: "الجمارك" }, title: { en: "Circulars", ar: "التعاميم" }, url: "https://www.customs.gov.kw/CustomAnnouncement", rules: [], added: ["Circular 31/2026: poultry from China"], removed: [] });
     const change = st.regChanges![0];

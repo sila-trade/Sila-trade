@@ -1,11 +1,11 @@
-// Stage 4, food from a GCC country by road: PAFN first puts a precautionary measure on processed cheese from the UAE
-// (sample every consignment). Al-Sanabel's coordinator opens a file for UHT milk and processed cheese from Al Ain,
+// Stage 4, food from a GCC country by road: PAFN's circular puts a precautionary measure on processed cheese from the UAE
+// (every consignment sampled), which Sila's reviewer records. Al-Sanabel's coordinator opens a file for UHT milk and processed cheese from Al Ain,
 // paid in advance, trucked by an overland carrier through the Nuwaiseeb border, and corrects the goods' description.
 // The GCC certificate of origin, issued by the producer's chamber, makes the goods duty-free; the producer is asked for nothing. The
 // supplier sends its documents (the health certificate covering both batches), the carrier its CMR; PAFN sees the
 // measure on the file, checks and plans its samples; the border post's head sees the file; the licensed broker approves
 // the declaration without duty, Sila's last step; the truck reaches the border and PAFN notes its lab result on its
-// desk. PAFN lifts the measure once the alert is closed.
+// desk. PAFN's next circular lifts the measure once the alert is closed, and Sila's reviewer records it.
 const { stage } = require("./kit.cjs");
 const { flows } = require("./flows.cjs");
 const C = require("./cast.cjs");
@@ -27,15 +27,31 @@ stage("dairy", async (k) => {
   const adm = k.admin;
 
   // ---------------------------------------------------------------- PAFN's precautionary measure, from a GCC rapid alert
-  await go(pafn, "/agency/measures/", 1800);
-  await pafn.getByRole("button", { name: "Add a measure" }).click(); await pafn.waitForTimeout(300);
-  await pafn.fill("#m-product", "Processed cheese"); await pafn.fill("#m-hs", "0406"); await pafn.selectOption("#m-country", "AE").catch(() => {});
-  await pafn.fill("#m-hazard", "Listeria monocytogenes: GCC rapid alert GCC-RASFF 2026/118 on processed cheese");
-  await pafn.fill("#m-ref", "PAFN-PM-26-044");
-  await pafn.locator("label").filter({ hasText: "Sample every consignment" }).click().catch(() => {});
-  await pafn.getByRole("button", { name: "Add the measure" }).click(); await pafn.waitForTimeout(1500);
+  // PAFN publishes its circular; Sila's reviewer records it with the circular's number (a measure comes onto Sila only
+  // from the body's circular), and PAFN's desk shows it
+  const circular = async (title, fill) => {
+    await go(adm, "/admin/rules/", 1800);
+    await adm.getByRole("tab", { name: /^Sources/ }).click().catch(() => adm.getByRole("button", { name: /^Sources/ }).click());
+    await adm.waitForTimeout(800);
+    await adm.getByRole("button", { name: "Check a circular" }).click(); await adm.waitForTimeout(300);
+    await adm.fill("#circ-text", title);
+    await adm.getByRole("button", { name: "Record a measure from it" }).click(); await adm.waitForTimeout(500);
+    await fill();
+    await adm.getByRole("dialog").getByRole("button", { name: "Record it" }).click(); await adm.waitForTimeout(1500);
+  };
+  await circular("PAFN Circular PAFN-PM-26-044: every consignment of processed cheese (HS 0406) from the United Arab Emirates sampled, GCC rapid alert 2026/118, Listeria monocytogenes", async () => {
+    const pafnOrg = Object.values((await k.state(adm)).orgs).find((o) => o.kind === "agency" && o.short?.en === "PAFN");
+    await adm.selectOption("#ban-body", pafnOrg.id);
+    await adm.fill("#ban-ref", "PAFN-PM-26-044");
+    await adm.locator("label").filter({ hasText: "Every consignment sampled" }).click();
+    await adm.fill("#ban-product", "Processed cheese"); await adm.fill("#ban-product-ar", "جبن مطبوخ");
+    await adm.fill("#ban-hazard", "Listeria monocytogenes: GCC rapid alert 2026/118"); await adm.fill("#ban-hazard-ar", "الليستيريا المستوحدة: الإنذار الخليجي السريع 2026/118");
+    await adm.fill("#ban-hs", "0406");
+  });
   const measured = await until(pafn, (st) => (st.measures ?? []).some((m) => m.ref === "PAFN-PM-26-044"));
-  ok((measured.measures ?? []).some((m) => m.ref === "PAFN-PM-26-044" && !m.lifted), "PAFN puts a precautionary measure on processed cheese from the UAE: sample every consignment");
+  ok((measured.measures ?? []).some((m) => m.ref === "PAFN-PM-26-044" && !m.lifted && m.action === "test" && m.circular), "Sila records PAFN's circular on processed cheese: every consignment sampled");
+  await go(pafn, "/agency/measures/", 1800);
+  ok(/PAFN-PM-26-044/.test(await main(pafn)) && !(await pafn.getByRole("button", { name: /Add a measure|Lift/ }).count()), "PAFN's desk shows the measure from its circular, and has no way to add or lift one itself");
   await shot(pafn, "dairy-pafn-measure");
 
   // ---------------------------------------------------------------- the file, and a correction to its details
@@ -160,18 +176,15 @@ stage("dairy", async (k) => {
   await go(col, `/trade/shipment/?id=${id}`, 2000);
   await shot(col, "dairy-done");
 
-  // ---------------------------------------------------------------- the alert closes: PAFN lifts its measure
-  await go(pafn, "/agency/measures/", 1800);
-  const lift = pafn.locator("li, tr, div").filter({ hasText: "PAFN-PM-26-044" }).getByRole("button", { name: "Lift" });
-  if (await lift.count()) {
-    await lift.first().click(); await pafn.waitForTimeout(400);
-    const why = pafn.getByRole("dialog").locator("textarea, input").first();
-    if (await why.count()) await why.fill("GCC rapid alert 2026/118 closed on 4 October: the producer's recall is complete.");
-    const yes = pafn.getByRole("dialog").getByRole("button", { name: /Lift/ });
-    if (await yes.count()) await yes.first().click();
-    await pafn.waitForTimeout(1200);
+  // ---------------------------------------------------------------- the alert closes: PAFN's next circular lifts the measure
+  await go(adm, "/admin/rules/", 1800);
+  await adm.getByRole("tab", { name: /^Sources/ }).click().catch(() => adm.getByRole("button", { name: /^Sources/ }).click());
+  await adm.waitForTimeout(800);
+  const row = adm.locator("li").filter({ hasText: "PAFN-PM-26-044" });
+  if (await row.count()) {
+    await row.getByRole("button", { name: "The body lifted it" }).click(); await adm.waitForTimeout(1200);
     const lifted = await until(pafn, (st) => (st.measures ?? []).some((m) => m.ref === "PAFN-PM-26-044" && m.lifted));
-    ok((lifted.measures ?? []).some((m) => m.ref === "PAFN-PM-26-044" && m.lifted), "PAFN lifts the measure once the alert is closed");
-  } else ok(false, `PAFN has no way to lift the measure: ${await seen(pafn)}`);
+    ok((lifted.measures ?? []).some((m) => m.ref === "PAFN-PM-26-044" && m.lifted), "Sila records PAFN's circular lifting the measure once the alert is closed");
+  } else ok(false, `Sila's reviewer has no measure PAFN-PM-26-044 to lift: ${await seen(adm)}`);
   void imp;
 });

@@ -861,6 +861,8 @@ function entered(type: string): Entered {
   // (flawed: the certificate of origin gives another country of origin for the first line than the file and the invoice)
   if (type === "COO" && flaw) return { ...base, lines: planted(lines.map((l, i) => (i ? l : { ...l, origin: l.origin === "VN" ? "TH" : "VN" }))) };
   if (type === "HEALTH") return { ...base, verifyRef: `V-${n}`, validUntil: flaw ? ranOut : yearOn, covers: { batches: [flaw ? planted("B-9") : "B-1"] } };
+  // the inspection report names its body and the technical evaluation it rests on, as the entry form asks (KUCAS §1–2)
+  if (type === "KTIR") return { ...base, body: "SGS", inspectedAt: day, ter: { number: `TER-${n}`, tested: iso(now - 240 * DAY).slice(0, 10) } } as Entered;
   if (entryKind(type as DocType) === "certificate") return { ...base, validUntil: flaw ? planted(ranOut) : yearOn, ...(type === "COA" ? { covers: { batches: [flaw ? "B-7" : "B-1"] } } : {}) };
   // the insurance: the sum insured (110 % of the invoice, or the 120 % a credit of its own terms asks), in dollars, its
   // cover effective from the planned shipment, over the voyage the transport document gives (or, the turn, issued after
@@ -1562,18 +1564,19 @@ function moveOnce(): boolean {
   if (s.payment === "cad" && !s.bank && (pace !== "bank-late" || sellerDone())) { doing(imp, "names its bank for the collection", () => COMMANDS.nameBank(st, actor(imp), id, "qibla")); return true; }
   if (s.payment === "cad" && s.bank && !s.collecting && pace === "bank-declines" && !turned) { taking(s.bank, "declines the collection", () => COMMANDS.answerCollection(st, actor(s.bank!), id, false, "QB-X", "No relationship with the remitting bank")); return true; }
   if (s.payment === "cad" && s.bank && !s.collecting && (pace !== "takes-late" || sellerDone())) { doing(s.bank, "takes on the collection", () => COMMANDS.answerCollection(st, actor(s.bank!), id, true)); return true; }
-  // PAFN's measure on the food among the goods, from their origin, taken while the file runs: a ban, lifted at once, or a
-  // test, lifted once the goods are in
+  // PAFN's measure on the food among the goods, from their origin, in a circular published while the file runs and
+  // recorded by Sila's reviewer: a ban, lifted at once, or every consignment sampled, lifted once the goods are in, each
+  // by PAFN's next circular (a measure comes onto Sila only from the body's circular)
   const invoiced = s.checklist.some((i) => i.type === "INV" && !!i.doc);
-  const pafn = Object.values(st.orgs).find((o) => o.kind === "agency" && !o.removed && authority(o) === "pafn" && Object.values(st.people).some((p) => p.org === o.id && !p.left));
+  const pafn = Object.values(st.orgs).find((o) => o.kind === "agency" && !o.removed && authority(o) === "pafn");
   const food = s.lines.find((l) => l.hs?.startsWith("0201"));
   if ((pace === "measure-test" || pace === "measure-ban") && !turned && pafn && food && invoiced && !isDeclared(s)) {
-    taking(pafn.id, `takes a measure on the goods from their origin (${pace === "measure-ban" ? "a ban" : "a test"})`, () => COMMANDS.addMeasure(st, actor(pafn.id), { ref: "PAFN-M-26-114", hs: food.hs!.slice(0, 6),
-      product: { en: "Chilled beef", ar: "لحم بقري مبرد" }, country: s.origin.country, action: pace === "measure-ban" ? "ban" : "test", hazard: { en: "Foot-and-mouth disease reported", ar: "الإبلاغ عن الحمى القلاعية" } }));
+    taking("sila", `records PAFN's circular on the goods from their origin (${pace === "measure-ban" ? "a ban" : "every consignment sampled"})`, () => COMMANDS.publishBan(st, actor("sila"), { body: pafn.id, ref: "PAFN-M-26-114", issued: iso(now), hs: [food.hs!.slice(0, 6)],
+      product: { en: "Chilled beef", ar: "لحم بقري مبرد" }, countries: [s.origin.country], action: pace === "measure-ban" ? "ban" : "test", hazard: { en: "Foot-and-mouth disease reported", ar: "الإبلاغ عن الحمى القلاعية" } }));
     return true;
   }
   const measure = (st.measures ?? []).find((m) => m.ref === "PAFN-M-26-114" && !m.lifted);
-  if (measure && (measure.action === "ban" || now >= arrival())) { ofItsOwn(measure.org, "lifts its measure", () => COMMANDS.liftMeasure(st, actor(measure.org), measure.id)); return true; }
+  if (measure && (measure.action === "ban" || now >= arrival())) { ofItsOwn("sila", "records PAFN's circular lifting its measure", () => COMMANDS.liftBan(st, actor("sila"), measure.org, measure.ref)); return true; }
   // a body's ban on the goods from their origin, recorded by Sila from its circular: lifted, or the file cancelled under it
   if ((pace === "ban-lifted" || pace === "ban-cancels") && !turned && invoiced && !isDeclared(s)) {
     taking("sila", "records a customs circular banning the goods from their origin", () => COMMANDS.publishBan(st, actor("sila"), { body: CUSTOMS, ref: "KGAC-C-26-31", issued: iso(now),

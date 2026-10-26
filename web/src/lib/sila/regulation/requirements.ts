@@ -228,7 +228,7 @@ export const REQUIREMENTS: Requirement[] = [
       unmet: { what: b("Not released or permitted for circulation; re-exported or destroyed", "لا يُفرج عنها ولا يُصرَّح بتداولها، وتُعاد أو تُتلف"), cite: cite("moh-340-2025", "16", "17") } }),
   R("moh-controlled", "moh-drugs", { kgac: [29] }, "licence", b("A narcotic or psychotropic substance, or a chemical precursor, is released only on an import permit from the Ministry's Control of Licences for Narcotic and Psychotropic Substances and Preparations", "لا يُفرج عن المواد المخدرة أو المؤثرات العقلية أو السلائف الكيميائية إلا بإذن استيراد صادر من مراقبة تراخيص المواد والمستحضرات المخدرة والمؤثرات العقلية"),
     "before-import", cite("moh-340-2025", "3", "7"), "text", { by: "importer",
-      onList: b("where the product is on the schedules of narcotics, psychotropics or precursors of Law 159/2025", "إذا كان المنتج مدرجاً في جداول المخدرات أو المؤثرات العقلية أو السلائف في القانون 159/2025"),
+      onList: b("The schedules of narcotics, psychotropics and precursors of Law 159/2025", "جداول المخدرات والمؤثرات العقلية والسلائف في القانون 159/2025"),
       unmet: { what: b("Not released", "لا يُفرج عنها"), cite: cite("moh-340-2025", "3", "7") } }),
   release("moh-rodent", [37], b("MOH's licence to import public-health pesticides", "ترخيص وزارة الصحة باستيراد مبيدات الصحة العامة"), cite("egov-moh-pesticides"), "service"),
   release("moh-radiation", [38], b("MOH Radiation Protection Department's import licence and approval to release the radiation source or device", "ترخيص إدارة الوقاية من الإشعاع بالاستيراد والموافقة على الإفراج عن المصدر أو الجهاز المشع"), cite("egov-moh-radiation"), "service"),

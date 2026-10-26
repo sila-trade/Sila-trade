@@ -442,13 +442,14 @@ licenses. On Sila: the release only, which is what they are. Their texts (the Ce
    on the file (the Ministry of Health's circulation permit, PAFN's and PAI's final release).
 5. **Customs:** the WCO office code for every post.
 
-## 8. For you to decide
+## 8. Decided (26 October)
 
-1. **PAAF:** one account with the veterinary and agricultural quarantines as two views of its desk (recommended), or
-   each department as its own agency.
-2. **Bans and measures:** recorded by the body's officer and by Sila's reviewer from its circulars (recommended), as
-   for PAFN.
-3. **Licensing bodies:** no desk on Sila unless the body asks for one (recommended); their value is the check on the
-   trader's side. Or invite each to a desk like the examining bodies'.
-4. **The Ministry of Health's second stage:** the circulation permit recorded on the file, by the Ministry's officer or
-   the importer with the Ministry's reference (recommended), so the file shows when the goods may be sold.
+1. **PAAF:** one account, the veterinary and agricultural quarantines as two views of its desk.
+2. **Bans and measures come only from the body's circulars.** Sila's reviewer records each from the published
+   circular, with its number and date (a ban, or every consignment sampled), and records it lifted from the circular
+   that lifts it. No officer adds or lifts one on Sila on their own say. The regulation watcher puts new circulars in
+   front of the reviewer.
+3. **Licensing bodies have no desk.** The company applies to the body in its own system; the licence comes onto the
+   file as a document, checked against the consignment before shipping.
+4. **Nothing after arrival.** Sila's value for the government side is before arrival; after it, each body works in
+   its own system as today, and Sila asks nothing more of it (no second stage for the Ministry of Health).

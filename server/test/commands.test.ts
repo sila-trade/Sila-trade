@@ -95,7 +95,7 @@ const CASES: [string, Caller, string, unknown[]][] = [
   ["officer marks a file reviewed", seat("customs", "kgac", "p-fahad"), "markReviewed", ["SF-26-0418"]],
   ["agency opens a file", seat("agency", "pafn", "p-dana"), "viewAgencyFile", ["SF-26-0389"]],
   ["agency plans sampling", seat("agency", "pafn", "p-dana"), "planAgency", ["SF-26-0389", "sample", { on: "2026-10-09T06:00:00.000Z", place: { en: "Nuwaiseeb border post", ar: "منفذ النويصيب" } }]],
-  ["agency adds a measure", seat("agency", "pafn", "p-dana"), "addMeasure", [{ ref: "PAFN-M-2026-031", hs: "0910", product: { en: "Turmeric", ar: "كركم" }, country: "IN", action: "test", hazard: { en: "Lead chromate", ar: "كرومات الرصاص" } }]],
+  ["Sila records an agency's circular", seat("admin", "sila", "p-mariam"), "publishBan", [{ body: "pafn", ref: "PAFN-M-2026-031", issued: "2026-10-01T09:00:00+03:00", hs: ["0910"], product: { en: "Turmeric", ar: "كركم" }, countries: ["IN"], action: "test", hazard: { en: "Lead chromate", ar: "كرومات الرصاص" } }]],
   ["supplier confirms what Sila read", seat("trade", "hansa", "p-jonas"), "resolveReview", ["RV-0409-COO", "DE"]],
   ["Sila verifies a supplier", seat("admin", "sila", "p-mariam"), "decideVerification", ["KYB-0091", true, "Registry extract matches"]],
   ["supplier changes its bank account", seat("trade", "siam", "p-somchai"), "changeAccount", ["123-4-56789-0", "Kasikornbank, KASITHBK"]],

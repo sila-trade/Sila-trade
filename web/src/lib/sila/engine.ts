@@ -920,7 +920,8 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
       const tested = r.ter?.tested, years = r.ter?.cb ? 3 : 2;
       const valid = !!tested && kwDays(s.eta ?? new Date(clock()).toISOString(), tested) <= years * 365;
       const bad: Bi[] = [
-        ...(approvedBody(r.body) ? [] : [b(`issued by ${r.body || "a body"}, which the Public Authority for Industry doesn't approve (${APPROVED_BODIES.join(", ")})`, `صادر عن ${r.body || "جهة"} لا تعتمدها الهيئة العامة للصناعة (${APPROVED_BODIES.join("، ")})`)]),
+        ...(approvedBody(r.body) ? [] : !r.body?.trim() ? [b("it names no inspection body", "لا يذكر جهة الفحص")]
+          : [b(`issued by ${r.body}, which the Public Authority for Industry doesn't approve (${APPROVED_BODIES.join(", ")})`, `صادر عن ${r.body} التي لا تعتمدها الهيئة العامة للصناعة (${APPROVED_BODIES.join("، ")})`)]),
         ...(notCovered.length ? [b(`it doesn't cover model ${notCovered.join(", ")} on the invoice`, `لا يشمل الطراز ${notCovered.join("، ")} المذكور في الفاتورة`)] : []),
         ...(r.covers?.qty !== undefined && r.covers.qty < qty ? [b(`it covers ${r.covers.qty.toLocaleString("en")}; the invoice has ${qty.toLocaleString("en")}`, `يشمل ${r.covers.qty.toLocaleString("en")}، والفاتورة فيها ${qty.toLocaleString("en")}`)] : []),
         ...(r.gcc ? [] : !r.ter ? [b("it names no technical evaluation (test) report behind it", "لا يذكر تقرير التقييم الفني (الاختبار) الذي يستند إليه")]

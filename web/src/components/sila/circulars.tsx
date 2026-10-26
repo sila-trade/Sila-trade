@@ -17,7 +17,8 @@ import type { Measure, RegChange, State } from "@/lib/sila/types";
 
 // A body's circulars on Sila's rules page (docs/build/REGULATORY-GAPS.md): what a text touches, read by fixed rules
 // (the codes and goods it names, the countries, the requirements and the open files), the ban the reviewer records from
-// it with the body's reference, and the bans in force, lifted when the body lifts them.
+// it with the body's reference (a ban, or every consignment sampled), and the measures in force, lifted when a circular
+// of the body lifts them. A measure comes onto Sila only this way: from the body's circular, never from one person's say.
 
 const country = (cc: string) => COUNTRY[cc] ?? { en: cc, ar: cc };
 
@@ -47,14 +48,14 @@ const byBody = (ids: string[]): [BodyId, number][] => {
   return [...n].sort((p, q) => q[1] - p[1]);
 };
 
-/** The ban the reviewer records from a circular: the body, its number and date, what it covers and why, the codes and countries. */
+/** The measure the reviewer records from a circular: the body, its number and date, a ban or every consignment sampled, what it covers and why, the codes and countries. */
 export function BanForm({ st, open, onClose, text, change }: { st: State; open: boolean; onClose: () => void; text: string; change?: RegChange }) {
   const me = useMe();
   const { L } = useT();
   const tx = useTx();
   const x = useMemo(() => impactOf(st, text), [st, text]);
   const bodies = Object.values(st.orgs).filter((o) => isGov(st, o.id));
-  const [f, setF] = useState(() => ({ body: "kgac", ref: "", issued: kwDay(clock()), url: change?.url ?? "", productEn: "", productAr: "", hazardEn: "", hazardAr: "",
+  const [f, setF] = useState(() => ({ body: "kgac", ref: "", issued: kwDay(clock()), url: change?.url ?? "", action: "ban" as Measure["action"], productEn: "", productAr: "", hazardEn: "", hazardAr: "",
     hs: [...new Set([...x.codes.map((c) => c.code), ...x.goods.flatMap((g) => g.codes)])].join(", "), countries: x.countries }));
   const hs = f.hs.split(/[\s,،;]+/).map((c) => c.replace(/\D/g, "")).filter(Boolean);
   const reaches = filesUnder(st, hs, f.countries).length;
@@ -62,14 +63,14 @@ export function BanForm({ st, open, onClose, text, change }: { st: State; open: 
   const save = () => {
     if (!me) return;
     publishBan(me.actor, { body: f.body, ref: f.ref.trim(), issued: `${f.issued}T09:00:00+03:00`, ...(f.url.trim() ? { url: f.url.trim() } : {}), ...(change ? { change: change.id } : {}),
-      product: { en: f.productEn.trim(), ar: f.productAr.trim() || f.productEn.trim() }, hazard: { en: f.hazardEn.trim(), ar: f.hazardAr.trim() || f.hazardEn.trim() }, hs, countries: f.countries });
+      product: { en: f.productEn.trim(), ar: f.productAr.trim() || f.productEn.trim() }, hazard: { en: f.hazardEn.trim(), ar: f.hazardAr.trim() || f.hazardEn.trim() }, hs, countries: f.countries, action: f.action });
     onClose();
   };
   const input = (id: string, lab: string, k: keyof typeof f, ltr = false) => (
     <div><label htmlFor={id} className={label}>{lab}</label><input id={id} value={f[k] as string} onChange={(e) => setF({ ...f, [k]: e.target.value })} className={cx(field, ltr && "ltr")} /></div>
   );
   return (
-    <Modal open={open} onClose={onClose} wide title={tx("Record the body's ban", "تسجيل حظر الجهة")}
+    <Modal open={open} onClose={onClose} wide title={tx("Record the body's measure", "تسجيل إجراء الجهة")}
       footer={<><button onClick={onClose} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button><button disabled={!ok} onClick={save} className={btn.primary}>{tx("Record it", "سجّلوه")}</button></>}>
       <div className="grid gap-3 sm:grid-cols-2">
         <div><label htmlFor="ban-body" className={label}>{tx("Issued by", "الجهة المصدرة")}</label>
@@ -77,8 +78,19 @@ export function BanForm({ st, open, onClose, text, change }: { st: State; open: 
         {input("ban-ref", tx("Circular number", "رقم التعميم"), "ref")}
         <div><label htmlFor="ban-issued" className={label}>{tx("Dated", "بتاريخ")}</label><input id="ban-issued" type="date" value={f.issued} onChange={(e) => setF({ ...f, issued: e.target.value })} className={cx(field, "ltr")} /></div>
         {input("ban-url", tx("Where it is published", "مكان نشره"), "url", true)}
-        {input("ban-product", tx("Goods it bars, in English", "البضاعة المحظورة بالإنجليزية"), "productEn")}
-        {input("ban-product-ar", tx("Goods it bars, in Arabic", "البضاعة المحظورة بالعربية"), "productAr")}
+        <fieldset className="sm:col-span-2">
+          <legend className={label}>{tx("What it orders", "ما يقرّره")}</legend>
+          <div className="flex flex-wrap gap-2">
+            {(["ban", "test"] as const).map((a) => (
+              <label key={a} className={cx("flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-[13px]", f.action === a ? "border-sea-400 bg-accent-soft" : "border-line")}>
+                <input type="radio" name="ban-action" checked={f.action === a} onChange={() => setF({ ...f, action: a })} className="size-4" />
+                {a === "ban" ? tx("Imports suspended", "إيقاف الاستيراد") : tx("Every consignment sampled", "سحب عينات من كل إرسالية")}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        {input("ban-product", tx("Goods it covers, in English", "البضاعة المشمولة بالإنجليزية"), "productEn")}
+        {input("ban-product-ar", tx("Goods it covers, in Arabic", "البضاعة المشمولة بالعربية"), "productAr")}
         {input("ban-hazard", tx("Why, in English", "السبب بالإنجليزية"), "hazardEn")}
         {input("ban-hazard-ar", tx("Why, in Arabic", "السبب بالعربية"), "hazardAr")}
         <div className="sm:col-span-2">{input("ban-hs", tx("Tariff codes it covers", "رموز التعرفة المشمولة"), "hs", true)}</div>
@@ -92,14 +104,14 @@ export function BanForm({ st, open, onClose, text, change }: { st: State; open: 
         <div className="mt-2 flex flex-wrap gap-1.5">
           {f.countries.map((cc) => <button key={cc} type="button" onClick={() => setF({ ...f, countries: f.countries.filter((y) => y !== cc) })} className="rounded-full border border-line px-2.5 py-0.5 text-[12px] hover:bg-surface-2" aria-label={tx(`Remove ${country(cc).en}`, `إزالة ${country(cc).ar}`)}>{L(country(cc))} ×</button>)}
         </div>
-        {!f.countries.length && <p className="mt-1 text-[12px] text-muted">{tx("None: the ban covers the goods from any country.", "لا شيء: يشمل الحظر البضاعة من أي بلد.")}</p>}
+        {!f.countries.length && <p className="mt-1 text-[12px] text-muted">{tx("None: it covers the goods from any country.", "لا شيء: يشمل البضاعة من أي بلد.")}</p>}
       </fieldset>
-      <p className="mt-3 text-[12.5px] text-muted">{reaches === 1 ? tx("1 open file has these goods: it shows the ban, and its importer and broker are told.", "ملف مفتوح واحد فيه هذه البضاعة: يظهر فيه الحظر ويُبلَّغ مستورده ومخلّصه.") : tx(`${reaches} open files have these goods: each shows the ban, and their importers and brokers are told.`, `${reaches} من الملفات المفتوحة فيها هذه البضاعة: يظهر الحظر في كل منها ويُبلَّغ المستوردون والمخلّصون.`)}</p>
+      <p className="mt-3 text-[12.5px] text-muted">{reaches === 1 ? tx("1 open file has these goods: it shows the measure, and its importer and broker are told.", "ملف مفتوح واحد فيه هذه البضاعة: يظهر فيه الإجراء ويُبلَّغ مستورده ومخلّصه.") : tx(`${reaches} open files have these goods: each shows the measure, and their importers and brokers are told.`, `${reaches} من الملفات المفتوحة فيها هذه البضاعة: يظهر الإجراء في كل منها ويُبلَّغ المستوردون والمخلّصون.`)}</p>
     </Modal>
   );
 }
 
-/** A circular a reviewer pastes, what it touches, and the bans recorded from circulars that are in force. */
+/** A circular a reviewer pastes, what it touches, and the measures recorded from circulars that are in force. */
 export function Circulars({ st }: { st: State }) {
   const me = useMe();
   const { L, lang } = useT();
@@ -114,9 +126,9 @@ export function Circulars({ st }: { st: State }) {
   const close = () => { setChecking(false); setText(""); };
   return (
     <Card>
-      <CardHeader title={tx("Bans from circulars", "الحظر الوارد في التعاميم")} count={byRef.size}
+      <CardHeader title={tx("Measures from circulars", "الإجراءات الواردة في التعاميم")} count={byRef.size}
         action={<button onClick={() => setChecking(true)} className={cx(btn.secondary, "px-3 py-1.5 text-[12.5px]")}>{tx("Check a circular", "افحص تعميماً")}</button>} />
-      {byRef.size === 0 ? <p className="px-5 py-3.5 text-[12.5px] text-muted">{tx("None in force.", "لا يوجد حظر سارٍ.")}</p> : (
+      {byRef.size === 0 ? <p className="px-5 py-3.5 text-[12.5px] text-muted">{tx("None in force.", "لا إجراءات سارية.")}</p> : (
         <ul className="divide-y divide-line">
           {[...byRef.values()].map((ms) => {
             const m = ms[0], o = st.orgs[m.org];
@@ -125,7 +137,7 @@ export function Circulars({ st }: { st: State }) {
               <li key={`${m.org}|${m.ref}`} className="flex flex-wrap items-start gap-x-4 gap-y-2 px-5 py-3.5">
                 <div className="min-w-0 flex-1 basis-72 text-[12.5px]">
                   <div className="text-[13.5px] font-semibold">{o ? L(o.short) : m.org} {m.ref}</div>
-                  <div className="mt-0.5 text-muted">{L(m.product)} · {L(m.hazard)} · {fmtDate(m.since, lang)}</div>
+                  <div className="mt-0.5 text-muted">{m.action === "test" ? tx("Every consignment sampled", "عينات من كل إرسالية") : tx("Imports suspended", "الاستيراد موقوف")} · {L(m.product)} · {L(m.hazard)} · {fmtDate(m.since, lang)}</div>
                   <div className="mt-0.5 text-faint"><span className="ltr font-mono">{codes.map(dotted).join(", ")}</span>{lands.length ? ` · ${lands.map((c) => L(country(c))).join(tx(", ", "، "))}` : ""}</div>
                 </div>
                 <button onClick={() => liftBan(me.actor, m.org, m.ref)} className={cx(btn.ghost, "px-3 py-1.5 text-[12.5px]")}>{tx("The body lifted it", "رفعته الجهة")}</button>
@@ -135,7 +147,7 @@ export function Circulars({ st }: { st: State }) {
         </ul>
       )}
       <Modal open={checking} onClose={close} wide title={tx("Check a circular", "افحص تعميماً")}
-        footer={<><button onClick={close} className={btn.ghost}>{tx("Close", "إغلاق")}</button><button disabled={!text.trim()} onClick={() => setRecording(true)} className={btn.primary}>{tx("Record a ban from it", "سجّلوا حظراً منه")}</button></>}>
+        footer={<><button onClick={close} className={btn.ghost}>{tx("Close", "إغلاق")}</button><button disabled={!text.trim()} onClick={() => setRecording(true)} className={btn.primary}>{tx("Record a measure from it", "سجّلوا إجراءً منه")}</button></>}>
         <label htmlFor="circ-text" className={label}>{tx("The circular's text", "نص التعميم")}</label>
         <textarea id="circ-text" dir="auto" value={text} onChange={(e) => setText(e.target.value)} rows={6} className={field} />
         {text.trim() && <div className="mt-3"><ImpactOf st={st} text={text} /></div>}
@@ -145,7 +157,7 @@ export function Circulars({ st }: { st: State }) {
   );
 }
 
-/** The ban form, opened for a text (and the change it was found in). */
+/** The measure form, opened for a text (and the change it was found in). */
 export function BanFormFor({ st, text, change, onClose }: { st: State; text: string; change?: RegChange; onClose: () => void }) {
   return <BanForm st={st} open onClose={onClose} text={text} change={change} />;
 }

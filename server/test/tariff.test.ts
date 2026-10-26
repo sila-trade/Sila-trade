@@ -258,12 +258,15 @@ describe("an invoice's incoterm is one of Incoterms 2020's rules", () => {
   });
 });
 
-describe("an agency's measure names a heading of Kuwait's tariff", () => {
+describe("a measure from an agency's circular names codes of Kuwait's tariff", () => {
   it("takes a code a line of the tariff falls under, and no other", async () => {
-    const PAFN = seat("agency", "pafn", "p-dana");
-    const m = { ref: "PAFN-M-2026-090", product: { en: "Processed cheese", ar: "جبن مطبوخ" }, action: "test", hazard: { en: "Listeria", ar: "ليستيريا" } };
-    await expect(run(PAFN, "addMeasure", [{ ...m, hs: "9999" }])).rejects.toMatchObject({ refused: "hs_not_in_tariff" });
-    await run(PAFN, "addMeasure", [{ ...m, hs: "040630" }]);
-    expect((await dbState(pool)).measures?.some((x) => x.ref === "PAFN-M-2026-090" && x.hs === "040630")).toBe(true);
+    const SILA = seat("admin", "sila", "p-mariam");
+    const m = { body: "pafn", ref: "PAFN-M-2026-090", issued: "2026-10-01T09:00:00+03:00", product: { en: "Processed cheese", ar: "جبن مطبوخ" }, countries: [], action: "test", hazard: { en: "Listeria", ar: "ليستيريا" } };
+    await expect(run(SILA, "publishBan", [{ ...m, hs: ["9999"] }])).rejects.toMatchObject({ refused: "hs_not_in_tariff" });
+    await run(SILA, "publishBan", [{ ...m, hs: ["040630"] }]);
+    expect((await dbState(pool)).measures?.some((x) => x.ref === "PAFN-M-2026-090" && x.hs === "040630" && x.action === "test")).toBe(true);
+  });
+  it("comes onto Sila only from the circular: an agency's officer has no command to add one", async () => {
+    await expect(run(seat("agency", "pafn", "p-dana"), "addMeasure", [{ ref: "X", hs: "040630" }])).rejects.toBeTruthy();
   });
 });

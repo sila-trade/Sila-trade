@@ -253,9 +253,6 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   markAgencyChecked: spec(t(id), onFile, { ws: ["agency"] }),
   planAgency: spec(t(id, z.enum(AGENCY_PATHS), z.object({ on: iso, place: bi }).strict().optional()), onFile, { ws: ["agency"] }),
   recordOutcome: spec(t(id, z.enum(OUTCOMES), text(80), text(1000).optional()), onFile, { ws: ["agency"] }),
-  addMeasure: spec(t(z.object({ ref: text(80), hs: z.string().regex(/^\d{4,6}$/), product: bi, country: z.string().length(2).optional(), exporter: id.optional(), action: z.enum(["ban", "test"]), hazard: bi }).strict()),
-    (_a, actor) => ({ filesWhere: [{ where: "$1 = any(agency_orgs) and not cancelled", params: [actor.org] }] }), { ws: ["agency"] }),
-  liftMeasure: spec(t(id), () => ({}), { ws: ["agency"] }),
 
   // ---- companies, teams and appointments
   // the files that were waiting for this brokerage to register go to it with the appointment
@@ -412,6 +409,7 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   publishBan: spec(t(z.object({
     body: id, ref: text(80), issued: iso, url: z.string().url().max(500).optional(), change: id.optional(), product: bi, hazard: bi,
     hs: z.array(z.string().regex(/^(\d{2}|\d{4}|\d{6}|\d{8}|\d{10}|\d{12})$/)).min(1).max(100), countries: z.array(z.string().length(2)).max(250),
+    action: z.enum(["ban", "test"]).optional(),
   }).strict()), (a) => ({ ...((a[0] as { change?: string }).change ? { regChanges: [(a[0] as { change: string }).change] } : {}), filesWhere: [{ where: `not cancelled and decl_state not in ${DECLARED}`, params: [] }] }), { ws: ["admin"] }),
   liftBan: spec(t(id, text(80)), () => ({ filesWhere: [{ where: `not cancelled and decl_state not in ${DECLARED}`, params: [] }] }), { ws: ["admin"] }),
 };
