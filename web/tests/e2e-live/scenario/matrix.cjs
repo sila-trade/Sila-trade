@@ -7,7 +7,6 @@
 const fs = require("fs");
 const path = require("path");
 const C = require("./cast.cjs");
-const M = require("./cast-matrix.cjs");
 const { flows } = require("./flows.cjs");
 
 function matrix(k) {
@@ -230,7 +229,7 @@ function matrix(k) {
     await primary.click(); await p.waitForTimeout(900);
     // a page it leads to
     if (p.url() !== before && !p.url().startsWith(before.split("#")[0] + "#")) return await page(R, who, step, label);
-    // a question customs or an agency asked: the importer answers it on the file, in words
+    // a question customs asked: the importer answers it on the file, in words
     if (/#questions$/.test(p.url()) && await p.locator("#questions input, #questions textarea").count()) {
       await p.locator("#questions input, #questions textarea").first().fill(R.answer);
       await p.locator("#questions").getByRole("button", { name: "Send", exact: true }).first().click(); await p.waitForTimeout(1200);
@@ -437,39 +436,28 @@ function matrix(k) {
     return false;
   }
 
-  /** the agencies and customs: once the file reaches each, it checks the documents and plans; customs reviews it */
+  /** customs: once the file reaches it, it reviews it before arrival */
   async function government(R) {
     let acted = false;
     for (const g of R.gov) {
       if (g.done) continue;
       const p = g.page;
-      await go(p, g.kind === "customs" ? `/customs/pack/?id=${R.id}` : `/agency/file/?id=${R.id}`, 2200);
+      await go(p, `/customs/pack/?id=${R.id}`, 2200);
       const text = await main(p).catch(() => "");
       if (/Not sent to (you|customs)/.test(text)) continue;
       R.view(g, text.split("\n").filter(Boolean).slice(0, 30).join(" / "));
-      if (g.kind === "customs") {
-        // a value well below what such goods import at: the officer asks, in words, before the goods arrive
-        if (!g.asked && /Look closely|Worth a check/.test(text) && /below|value|benchmark/i.test(text)) {
-          await go(p, `/customs/pack/?id=${R.id}#questions`, 2000);
-          const q = p.locator("main textarea").first();
-          if (await q.count()) {
-            await q.fill("The declared value is well below what these goods usually import at. Please send the supplier's price list, or the proforma the order was placed against.");
-            await p.getByRole("button", { name: "Send", exact: true }).last().click(); await p.waitForTimeout(1200);
-            g.asked = true; R.log(g, "asks the importer and its broker about the value, in words"); acted = true;
-          }
+      // a value well below what such goods import at: the officer asks, in words, before the goods arrive
+      if (!g.asked && /Look closely|Worth a check/.test(text) && /below|value|benchmark/i.test(text)) {
+        await go(p, `/customs/pack/?id=${R.id}#questions`, 2000);
+        const q = p.locator("main textarea").first();
+        if (await q.count()) {
+          await q.fill("The declared value is well below what these goods usually import at. Please send the supplier's price list, or the proforma the order was placed against.");
+          await p.getByRole("button", { name: "Send", exact: true }).last().click(); await p.waitForTimeout(1200);
+          g.asked = true; R.log(g, "asks the importer and its broker about the value, in words"); acted = true;
         }
-        const review = p.getByRole("button", { name: /Mark reviewed|Review before arrival/ });
-        if (await review.count()) { await review.first().click(); await p.waitForTimeout(800); await signIfAsked(p, g); R.log(g, "reviews the file before arrival, signed"); g.done = true; acted = true; }
-        continue;
       }
-      const check = p.getByRole("button", { name: /Mark the documents checked/ });
-      if (await check.count() && await check.isEnabled()) { await check.click(); await p.waitForTimeout(800); await signIfAsked(p, g); R.log(g, "checks the documents, signed"); acted = true; }
-      await go(p, `/agency/file/?id=${R.id}`, 1800);
-      const now2 = p.getByRole("button", { name: /^Plan now$/ });
-      if (await now2.count()) { await now2.first().click(); await p.waitForTimeout(600); }
-      const plan = p.getByRole("button", { name: /^(Confirm the plan|Save the plan)$/ });
-      if (await plan.count() && await plan.first().isEnabled()) { const l = (await plan.first().innerText()).trim(); await plan.first().click(); await p.waitForTimeout(800); await signIfAsked(p, g); R.log(g, `${l.toLowerCase()} for the goods on arrival`); acted = true; }
-      if (!(await p.getByRole("button", { name: /Mark the documents checked/ }).count())) g.done = true;
+      const review = p.getByRole("button", { name: /Mark reviewed|Review before arrival/ });
+      if (await review.count()) { await review.first().click(); await p.waitForTimeout(800); await signIfAsked(p, g); R.log(g, "reviews the file before arrival, signed"); g.done = true; acted = true; }
     }
     return acted;
   }
@@ -526,10 +514,9 @@ function matrix(k) {
     R.parties.importer = await seat("importer", imp.name, imp.personEmail, /\/trade\//, tradeUrl);
     R.parties.broker = await seat("broker", C.BROKER.name, C.BROKER.personEmail, /\/broker\//, brokerUrl);
     R.parties.clerk = await seat("clerk", `${C.BROKER.name} (clerk)`, C.BROKER.clerk.email, /\/broker\//, brokerUrl);
-    // government: customs at the post (every officer sees every file; one at the post acts), and each agency
+    // customs at the post (every officer sees every file; one at the post acts); the bodies decide in their own systems
     const officer = { shuwaikh: C.CUSTOMS.shuwaikhOfficer, airport: C.CUSTOMS.airportOfficer, nuwaiseeb: C.CUSTOMS.borderHead }[f.post] ?? C.CUSTOMS.shuwaikhOfficer;
     R.gov = [{ key: "customs", kind: "customs", name: `Customs (${officer.name})`, page: await k.as(officer.email, /\/customs\//) }];
-    for (const [key, a] of [["pafn", C.AGENCIES.pafn], ["pai", C.AGENCIES.pai], ...Object.entries(M.AGENCIES)]) R.gov.push({ key, kind: "agency", name: a.org, page: await k.as(a.email, /\/agency\//) });
 
     // the file, opened as the importer (or, for its client, the broker) opens one
     const opener = f.importer === C.FANAR ? R.parties.broker.page : R.parties.importer.page;
@@ -582,7 +569,7 @@ function matrix(k) {
     const s = F.fileOf(fin, R.id);
     J.push("", "## At the end", `Checklist: ${s?.checklist.map((i) => `${i.label.en} ${i.state}`).join(", ")}`, `Checks: ${s?.checks.map((c) => `${c.key} ${c.state}${c.state !== "pass" ? ` (${c.detail.en})` : ""}`).join("; ")}`);
     for (const g of R.gov) {
-      await go(g.page, g.kind === "customs" ? `/customs/pack/?id=${R.id}` : `/agency/file/?id=${R.id}`, 2000);
+      await go(g.page, `/customs/pack/?id=${R.id}`, 2000);
       const t = await main(g.page).catch(() => "");
       if (!/Not sent to/.test(t)) { J.push(`- ${g.name}: ${t.split("\n").filter(Boolean).slice(0, 40).join(" / ").slice(0, 1500)}`); await shot(g.page, `matrix-${f.key}-${g.key}`); }
     }

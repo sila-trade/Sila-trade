@@ -2,10 +2,9 @@
 // (circuit breakers and LED floodlights from Cologne), cash against documents through Commercial Bank of Kuwait, the
 // forwarder's house air waybill. The supplier signs up from its link and Sila verifies it; it changes the bank account
 // on its invoices in its settings, on its record from then. The airport's officer asks the exporter for its
-// export declaration, which Sila compares with the invoice. PAI checks the conformity documents and plans clearance on
-// the inspection report; Al-Fanar shares the documents with its bank by link, which presents them outside Sila; the
-// broker adds the delivery order from the cargo terminal; the licensed broker approves the declaration, Sila's last step.
-// PAI's certificate follows in its own system.
+// export declaration, which Sila compares with the invoice. Al-Fanar shares the documents with its bank by link, which
+// presents them outside Sila; the broker adds the delivery order from the cargo terminal; the licensed broker approves
+// the declaration, Sila's last step, files it, and records PAI's clearance from its notice.
 const { stage } = require("./kit.cjs");
 const { flows } = require("./flows.cjs");
 const C = require("./cast.cjs");
@@ -21,7 +20,6 @@ stage("breakers", async (k) => {
   const brk = await k.as(C.BROKER.personEmail, /\/broker\//);
   const clerk = await k.as(C.BROKER.clerk.email, /\/broker\//);
   const fan = await k.as(C.FANAR.personEmail, /\/trade\//);
-  const pai = await k.as(C.AGENCIES.pai.email, /\/agency\//);
   const air = await k.as(C.CUSTOMS.airportOfficer.email, /\/customs\//);
   const adm = k.admin;
   const fanarId = ctx.orgs?.fanar;
@@ -83,7 +81,7 @@ stage("breakers", async (k) => {
   ok(!!F.item(frt, id, "FREIGHT")?.doc, "FCA: the forwarder sends its freight invoice, signed; the freight is part of the customs value");
   const sent = await until(fan, (st) => ["INV", "PL", "COO", "KTIR", "AWB"].every((t) => F.item(st, id, t)?.doc));
   ok(["INV", "PL", "COO", "KTIR", "AWB"].every((t) => F.item(sent, id, t)?.doc), `the supplier's documents and the air waybill are in (${["INV", "PL", "COO", "KTIR", "AWB"].map((t) => `${t} ${F.item(sent, id, t)?.state}`).join(", ")})`);
-  await F.release(fan, id, [/^Customs/, /^PAI$/]);
+  await F.release(fan, id, [/^Customs/]);
 
   // ---------------------------------------------------------------- customs at the airport asks, in words, for the export declaration
   // (a question is a conversation with the importer and its broker: the supplier adds the document from its link)
@@ -125,24 +123,7 @@ stage("breakers", async (k) => {
   const exAnswered = await until(air, (st) => (F.fileOf(st, id)?.customs?.questions ?? []).some((x) => /export declaration/i.test(x.text.en) && x.state === "answered"));
   ok((F.fileOf(exAnswered, id)?.customs?.questions ?? []).some((x) => /export declaration/i.test(x.text.en) && x.state === "answered"), "the broker answers the airport officer's question: nothing waits on the importer's side");
 
-  // ---------------------------------------------------------------- PAI, the bank, the approvals, the declaration
-  await go(pai, `/agency/file/?id=${id}`, 2200);
-  await shot(pai, "breakers-pai-file");
-  const check = pai.getByRole("button", { name: /Mark the documents checked/ });
-  if (await check.count() && await check.isEnabled()) { await check.click(); await pai.waitForTimeout(1200); }
-  else ok(false, `PAI can't mark the documents checked: ${(await main(pai)).split("\n").slice(0, 40).join(" / ")}`);
-  await go(pai, `/agency/file/?id=${id}`, 1800);
-  // where the law leaves a choice, each path is its own button; a plan the law fixes is confirmed
-  const path = pai.getByRole("button", { name: /^(Clearance on the inspection report|Confirm the plan)$/ });
-  if (await path.count()) await path.first().click();
-  else {
-    const docsOnly = pai.locator("label").filter({ hasText: /Clearance on the inspection report/ }).first();
-    if (await docsOnly.count()) await docsOnly.click();
-    await pai.getByRole("button", { name: /Save the plan|Confirm the plan/ }).click().catch(() => {});
-  }
-  await pai.waitForTimeout(1500);
-  const planned = await until(fan, (st) => !!F.fileOf(st, id)?.agencies?.pai?.plan);
-  ok(!!F.fileOf(planned, id)?.agencies?.pai?.checked && F.fileOf(planned, id)?.agencies?.pai?.plan?.path === "documents", "PAI checks the documents, signed, and plans clearance on the inspection report");
+  // ---------------------------------------------------------------- the bank, the approvals, the declaration
   // the collection: Al-Fanar names Commercial Bank of Kuwait; the documents reach it by link as they come in, presented with
   // the last of them; it hands them over against payment in its own system (Sila carries the documents, not its decision)
   const SB = C.BANKS.cbk;
@@ -243,4 +224,7 @@ stage("breakers", async (k) => {
   ok(/Declared|Declaration approved/.test(await main(fan)) && /Nothing more is needed from you on Sila|decides (on the declaration )?in its own system/.test(await main(fan)) && !(await fan.getByRole("button", { name: /^Mark as paid/ }).count()), `${id} is declared: the duty is paid in KGAC's eServices, nothing more is asked on Sila`);
   await go(fan, `/trade/shipment/?id=${id}`, 2000);
   await shot(fan, "breakers-done");
+  // filed in the customs system; PAI's clearance on the inspection report comes in its notice, recorded by the broker
+  await k.filed(brk, id, "TD-26-30418");
+  await k.recordDecision(brk, id, "pai", "PAI-CLR-26-30418");
 });
