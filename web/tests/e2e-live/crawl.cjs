@@ -84,7 +84,11 @@ const { PW } = require("./parties.cjs");
       require("fs").mkdirSync(dir, { recursive: true });
       await p.screenshot({ path: require("path").join(dir, `${slug(l.who)}.png`), fullPage: true });
     }
-    ok(!seen.length, `${l.who} opens its link (${lang === "ar" ? "Arabic" : "English"} on a ${viewport === phone ? "phone" : "laptop"})${seen.length ? `: ${[...new Set(seen)].slice(0, 4).join(" | ")}` : ""}`);
+    // a link that closed (its party owes nothing more after the declaration: view.ts linkLive) says so; the calls it
+    // no longer answers are expected there
+    const closed = /This link no longer works|لم يعد هذا الرابط يعمل/.test(text);
+    const bad = closed ? seen.filter((x) => !/status of (401|410)/.test(x)) : seen;
+    ok(!bad.length, `${l.who} opens its link${closed ? ", closed now and saying so" : ""} (${lang === "ar" ? "Arabic" : "English"} on a ${viewport === phone ? "phone" : "laptop"})${bad.length ? `: ${[...new Set(bad)].slice(0, 4).join(" | ")}` : ""}`);
     await p.context().close();
   }
   await t.finish();
