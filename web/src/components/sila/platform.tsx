@@ -175,6 +175,15 @@ export function System() {
     { title: ["Sila's own running", "تشغيل صلة"], of: (n) => n.startsWith("outbox") || n.startsWith("ledger") },
   ];
   const all = s?.checks ?? [];
+  // the government sources the regulation watcher reads on time fold to one line (a source behind stays listed)
+  const source = (n: string) => n.startsWith("regulation:") && n !== "regulation:review";
+  const [sources, setSources] = useState(false);
+  const row = (c: Ops["checks"][number], label = name(c.name)) => (
+    <li key={c.name} className="flex items-start gap-3 px-5 py-3">
+      {c.ok ? <CircleCheck className="mt-0.5 size-4 shrink-0 text-ok" /> : <CircleAlert className="mt-0.5 size-4 shrink-0 text-bad" />}
+      <div className="min-w-0"><div className="text-[13.5px] font-semibold">{label}</div><div className={cx("text-start text-[12px] text-muted", !(lang === "ar" && c.ar) && "ltr")}>{lang === "ar" && c.ar ? c.ar : c.detail}</div></div>
+    </li>
+  );
   return (
     <div className="space-y-6">
       <Card>
@@ -187,12 +196,23 @@ export function System() {
             <div key={a.title[0]} className="border-b border-line last:border-b-0">
               <h3 className="bg-surface-2 px-5 py-2 text-[12.5px] font-semibold text-muted">{tx(a.title[0], a.title[1])}</h3>
               <ul className="divide-y divide-line">
-                {checks.map((c) => (
-                  <li key={c.name} className="flex items-start gap-3 px-5 py-3">
-                    {c.ok ? <CircleCheck className="mt-0.5 size-4 shrink-0 text-ok" /> : <CircleAlert className="mt-0.5 size-4 shrink-0 text-bad" />}
-                    <div className="min-w-0"><div className="text-[13.5px] font-semibold">{name(c.name)}</div><div className={cx("text-start text-[12px] text-muted", !(lang === "ar" && c.ar) && "ltr")}>{lang === "ar" && c.ar ? c.ar : c.detail}</div></div>
-                  </li>
-                ))}
+                {checks.filter((c) => !c.ok || !source(c.name)).map((c) => row(c))}
+                {checks.some((c) => c.ok && source(c.name)) && (() => {
+                  const fine = checks.filter((c) => c.ok && source(c.name));
+                  return (
+                    <li key="sources">
+                      <div className="flex items-start gap-3 px-5 py-3">
+                        <CircleCheck className="mt-0.5 size-4 shrink-0 text-ok" />
+                        <div className="min-w-0 flex-1">
+                          <div className="text-[13.5px] font-semibold">{tx("Regulation watcher", "مراقب الأنظمة")}</div>
+                          <div className="text-[12px] text-muted">{tx(`${fine.length} government ${fine.length === 1 ? "source" : "sources"} read on time`, `مصادر حكومية قُرئت في موعدها: ${fine.length}`)}</div>
+                        </div>
+                        <button onClick={() => setSources(!sources)} className="shrink-0 text-[12.5px] font-medium text-accent-text hover:underline">{sources ? tx("Hide them", "إخفاؤها") : tx("Show them", "عرضها")}</button>
+                      </div>
+                      {sources && <ul className="divide-y divide-line border-t border-line bg-surface-2/40">{fine.map((c) => row(c))}</ul>}
+                    </li>
+                  );
+                })()}
               </ul>
             </div>
           );

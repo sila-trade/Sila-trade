@@ -1,5 +1,4 @@
 import { agencyScope, forAgency, takesMeasures } from "./agency";
-import { reviewed, supplierApplication } from "./review";
 import { isHome } from "./home";
 import { advancePending, adviceDue, awaitingOriginals, creditConfirmed, creditOf, docsWithBank, importerAsk, proformaPending, shortDue, shortOwed, unpaidInstruction } from "./bank";
 import { DOC_GROUPS, hasAgent, papersFor, sellerCarries } from "./catalog";
@@ -512,10 +511,11 @@ export function applicationComplete(st: Pick<State, "orgs" | "papers" | "docs">,
   if (o.kyb) return !!o.kyb.given;
   return papersFor(o).every((t) => { const p = st.papers.find((x) => x.org === o.id && x.type === t); return !!p && !!st.docs[p.doc]?.file; });
 }
-/** The applications Sila's reviewer decides now: each complete, Sila's checks on it (a person's licence and a sign-up at
- * once). One still being completed is the company's to finish, not the reviewer's. */
+/** The applications Sila's reviewer decides now: each complete, Sila's checks on it (a person's licence and a sign-up that
+ * gives no papers at once). One still being completed, whatever the company, is the company's to finish, not the
+ * reviewer's: it can't be verified until it is (decideVerification). */
 export const reviewQueue = (st: Pick<State, "orgs" | "papers" | "docs" | "verifications">) =>
-  st.verifications.filter((v) => v.state === "pending_review" && (!(reviewed(st, v) || supplierApplication(st, v)) || applicationComplete(st, v)));
+  st.verifications.filter((v) => v.state === "pending_review" && applicationComplete(st, v));
 /** Checking a company's paper with its issuer, on an application still to decide: Sila's reviewers. */
 export const canCheckByHand = (st: St, a: Actor, v?: Verification) => isSila(st, a) && v?.state === "pending_review";
 

@@ -1,7 +1,7 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
 import { resetEnv, setEnv } from "@core/env";
-import { applicationComplete, claimsAccount, givesPapers, leftFile } from "@core/policy";
+import { applicationComplete, claimsAccount, givesPapers, leftFile, reviewQueue } from "@core/policy";
 import { papersFor } from "@core/catalog";
 import { handChecks, highOn } from "@core/review";
 import { seed } from "@core/seed";
@@ -38,11 +38,14 @@ beforeEach(() => { resetEnv(); setEnv({ fabricate: false, sandbox: true, now: ()
 describe("verifying a company", () => {
   it("only once its application is complete, and each paper is checked with its issuer, with who and when", () => {
     const { org, person, v } = forwarderApplying("tester@example.com");
-    // nothing uploaded: a Kuwaiti forwarder's registration, signatories and chamber membership are still to come
+    // nothing uploaded: a Kuwaiti forwarder's registration, signatories and chamber membership are still to come, and the
+    // application isn't the reviewer's yet (it couldn't be verified)
     expect(applicationComplete(st, v())).toBe(false);
+    expect(reviewQueue(st).map((x) => x.id)).not.toContain(v().id);
     expect(() => COMMANDS.decideVerification(st, mariam, v().id, true, "")).toThrow(expect.objectContaining({ code: "incomplete" }));
     givePapers(org, person, 1);
     expect(applicationComplete(st, v())).toBe(true);
+    expect(reviewQueue(st).map((x) => x.id)).toContain(v().id);
     // complete, but its papers aren't checked with their issuers yet
     const papers = handChecks(st, v());
     expect(papers.map((c) => c.key).sort()).toEqual(papersFor(st.orgs[org]).map((t) => t.toLowerCase()).sort());
@@ -57,6 +60,16 @@ describe("verifying a company", () => {
     COMMANDS.decideVerification(st, mariam, id, true, "");
     expect(st.orgs[org].verified).toBe("verified");
     expect(() => COMMANDS.checkByHand(st, mariam, id, "cr")).toThrow(expect.objectContaining({ code: "not_sila" }));
+  });
+
+  it("a Kuwaiti shipping agent's application is the reviewer's once its papers are in, as any company's", () => {
+    const org = COMMANDS.addOrg(st, mariam, { kind: "carrier", name: { en: "Gulf Bridge Shipping Agencies", ar: "جسر الخليج للوكالات الملاحية" }, email: "do@gulfbridge-agency.com.kw", country: "KW", modes: ["sea"] }) as string;
+    const person = Object.values(st.people).find((p) => p.org === org)!.id;
+    COMMANDS.claimAccount(st, { org, person }, org, "Hamad Al-Mutairi");
+    const v = st.verifications.find((x) => x.org === org && !x.person && x.state === "pending_review")!;
+    expect(papersFor(st.orgs[org]).length).toBeGreaterThan(0);
+    expect(applicationComplete(st, v)).toBe(false);
+    expect(reviewQueue(st).map((x) => x.id)).not.toContain(v.id);
   });
 
   it("another company by the same name weighs high: verified only with the reviewer's reason", () => {

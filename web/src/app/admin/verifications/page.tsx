@@ -43,8 +43,9 @@ export default function Verifications() {
   const checkedApp = (v: Verification) => reviewed(st, v) || supplierApplication(st, v);
   const complete = (v: Verification) => applicationComplete(st, v);
   const missing = (org: string) => { const o = st.orgs[org]; return o ? papersFor(o).filter((t) => { const p = st.papers.find((x) => x.org === org && x.type === t); return !p || !st.docs[p.doc]?.file; }) : []; };
-  const queued = (v: Verification) => v.state === "pending_review" && (!checkedApp(v) || complete(v));
-  const registering = st.verifications.filter((v) => v.state === "pending_review" && checkedApp(v) && !complete(v));
+  // (complete or not is the same for every company: one still giving its papers can't be verified yet)
+  const queued = (v: Verification) => v.state === "pending_review" && complete(v);
+  const registering = st.verifications.filter((v) => v.state === "pending_review" && !complete(v));
   // (an application found by its company's name in either language, its e-mail or an identifier, or the person checked)
   const named = (v: Verification) => { const o = st.orgs[v.org], p = v.person ? st.people[v.person] : undefined; return found(q, o?.name.en, o?.name.ar, o?.short.en, o?.short.ar, o?.email, ...Object.values(o?.ids ?? {}), p?.name.en, p?.name.ar, p?.email); };
   const list = st.verifications.filter((v) => (tab === "pending" ? queued(v) : v.state !== "pending_review") && named(v));
