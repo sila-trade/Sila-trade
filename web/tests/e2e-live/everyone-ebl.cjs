@@ -275,6 +275,7 @@ let t;
   ok(/Declared|Declaration approved/.test(await main(col)) && /Nothing more is needed from you on Sila|decides on the declaration in its own system/.test(await main(col)), "declared: nothing more asked of the importer; the agencies decide in their own systems");
   // filed in the customs system; PAFN's release comes in its notice, recorded by the broker with its reference
   await t.filed(brk, fileId, "TD-26-0731");
+  await t.paid(col, fileId, "KC-DUTY-26-0731");
   await t.recordDecision(brk, fileId, "pafn", "PAFN-REL-26-0731");
 
   await t.finish();

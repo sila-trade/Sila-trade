@@ -226,5 +226,6 @@ stage("breakers", async (k) => {
   await shot(fan, "breakers-done");
   // filed in the customs system; PAI's clearance on the inspection report comes in its notice, recorded by the broker
   await k.filed(brk, id, "TD-26-30418");
+  await k.paid(fan, id, "KC-DUTY-26-30418");
   await k.recordDecision(brk, id, "pai", "PAI-CLR-26-30418");
 });

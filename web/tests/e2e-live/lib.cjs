@@ -438,6 +438,16 @@ async function start() {
     const st = await until(brk, (s) => s.shipments.find((x) => x.id === fileId)?.declaration.state === "filed");
     ok(st?.shipments.find((x) => x.id === fileId)?.declaration.state === "filed", `the broker files the declaration in the customs system and records its number (${no})`);
   };
+  /** the duty the customs system raised, paid on its eServices: the importer records it with the receipt's number */
+  const paid = async (imp, fileId, ref) => {
+    await imp.goto("about:blank"); await imp.goto(`${B}/trade/shipment/?id=${fileId}#customs`); await imp.waitForTimeout(1800);
+    const box = imp.locator('[id="ref-duty"]');
+    if (!(await box.count())) return ok(false, `the importer has no duty to record: ${(await main(imp)).split("\n").slice(0, 30).join(" / ")}`);
+    await box.fill(ref);
+    await box.locator("xpath=ancestor::div[contains(@class,'space-y')][1]").getByRole("button", { name: "Record it" }).click(); await imp.waitForTimeout(1500);
+    const st = await until(imp, (s) => !!s.shipments.find((x) => x.id === fileId)?.after?.duty);
+    return ok(st?.shipments.find((x) => x.id === fileId)?.after?.duty?.ref === ref, `the importer pays the duty on the customs eServices and records it (${ref})`);
+  };
   const recordDecision = async (brk, fileId, body, ref, decision = /^Released/) => {
     await brk.goto(`${B}/broker/declaration/?id=${fileId}`); await brk.waitForTimeout(1800);
     const step = `decision:${body}`, refBox = brk.locator(`[id="ref-${step}"]`);
@@ -449,7 +459,7 @@ async function start() {
     const st = await until(brk, (s) => !!s.shipments.find((x) => x.id === fileId)?.after?.[step]);
     return ok(st?.shipments.find((x) => x.id === fileId)?.after?.[step]?.ref === ref, `the broker records ${body.toUpperCase()}'s decision from its notice, with its reference (${ref})`);
   };
-  return { B, OUT, out, ok, errs, browser, pages, page, file, main, onPages: onPagesImpl, keycloak, signHere, state, until, takeShipment, filed, recordDecision, mailTo, bankLink, local, signIn, accept, register, registerOnLink, acceptSurrender, papers, openOnLink, send, proformaOnLink, freightOnLink, giveChecklist, verifyApp, release, setDates: setDatesImpl, shareWithBank, creditOnLink, day, finish, pickGoods: pickGoodsImpl, pickPlace: pickPlaceImpl, pickPort: pickPortImpl, blPort: blPortImpl };
+  return { B, OUT, out, ok, errs, browser, pages, page, file, main, onPages: onPagesImpl, keycloak, signHere, state, until, takeShipment, filed, paid, recordDecision, mailTo, bankLink, local, signIn, accept, register, registerOnLink, acceptSurrender, papers, openOnLink, send, proformaOnLink, freightOnLink, giveChecklist, verifyApp, release, setDates: setDatesImpl, shareWithBank, creditOnLink, day, finish, pickGoods: pickGoodsImpl, pickPlace: pickPlaceImpl, pickPort: pickPortImpl, blPort: blPortImpl };
 }
 
 /**

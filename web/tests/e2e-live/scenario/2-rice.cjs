@@ -246,6 +246,7 @@ stage("rice", async (k) => {
   await shot(col, "rice-history");
   // filed in the customs system; PAFN's release comes in its notice, which the broker records with its reference
   await k.filed(brk, id, "TD-26-0921");
+  await k.paid(col, id, "KC-DUTY-26-0921");
   await k.recordDecision(brk, id, "pafn", "PAFN-REL-26-0921");
   await shot(brk, "rice-decision-recorded");
   void [B];
