@@ -3,9 +3,9 @@ import type { Pool } from "pg";
 import type { BankSet, Brief, Doc, Org, Person } from "@core/types";
 
 type Bi = Org["name"];
-import { hit, LIMITS } from "../auth/ratelimit";
+import { hit, LIMITS, lookerOf } from "../auth/ratelimit";
 import { HttpError } from "../core/execute";
-import { sendError } from "../http/caller";
+import { sendError, sessionOf } from "../http/caller";
 
 // Public verification (Sila Verify), with no account. By the file's SHA-256, whoever holds the file learns who sent
 // and signed it, when, whether a newer version exists, and gets the ledger proof separately. By a document's number,
@@ -60,7 +60,7 @@ export function verifyRoutes(app: FastifyInstance, pool: Pool) {
   }
 
   route("/api/verify", async (req, reply) => {
-    if (!(await hit(pool, LIMITS.proof(req.ip)))) throw new HttpError(429, "too_many_attempts");
+    if (!(await hit(pool, LIMITS.proof(lookerOf(await sessionOf(pool, req), req.ip))))) throw new HttpError(429, "too_many_attempts");
     reply.header("cache-control", "no-store");
     const q = String((req.query as { q?: string }).q ?? "").trim();
     if (!q || q.length > 120) throw new HttpError(422, "invalid", "q is a document number, a file's SHA-256 or a bank set's reference");

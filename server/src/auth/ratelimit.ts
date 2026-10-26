@@ -16,18 +16,21 @@ export async function hit(pool: Pool, { key, max, windowSeconds }: Limit): Promi
 
 export const LIMITS = {
   // signing in and the second factor are held off by Keycloak's brute-force protection (docs/adr/0015)
-  register: (ip: string): Limit => ({ key: `register:${ip}`, max: 10, windowSeconds: 3600 }),
+  // (a per-address limit is shared by everyone behind one address: a large company's office, a ministry, a hotel at a
+  // launch event. It holds off a script, not a room of people; what stops abuse is the limit per mailbox, the e-mail
+  // confirmed before anything else, and Sila checking every company by hand)
+  register: (ip: string): Limit => ({ key: `register:${ip}`, max: 100, windowSeconds: 3600 }),
   mail: (email: string): Limit => ({ key: `mail:${email}`, max: 5, windowSeconds: 3600 }),
   /** account e-mails one person (`user:<id>`) or one address (`ip:<ip>`) has Sila send, whatever the addresses */
-  mailBy: (who: string): Limit => ({ key: `mailby:${who}`, max: who.startsWith("user:") ? 5 : 20, windowSeconds: 3600 }),
+  mailBy: (who: string): Limit => ({ key: `mailby:${who}`, max: who.startsWith("user:") ? 5 : 100, windowSeconds: 3600 }),
   /** an account asked for from a request link: the e-mail to the company's contact, a few times an hour at most */
   claim: (request: string): Limit => ({ key: `claim:${request}`, max: 3, windowSeconds: 3600 }),
   /** a holder checking who a party code names on another platform, before sending an eBL there */
   receiver: (org: string): Limit => ({ key: `receiver:${org}`, max: 60, windowSeconds: 3600 }),
   /** sign-ins started, per address (a flow is kept ten minutes for each) */
-  oidc: (ip: string): Limit => ({ key: `oidc:${ip}`, max: 300, windowSeconds: 600 }),
+  oidc: (ip: string): Limit => ({ key: `oidc:${ip}`, max: 3000, windowSeconds: 600 }),
   /** links that don't exist, per address */
-  link: (ip: string): Limit => ({ key: `link:${ip}`, max: 30, windowSeconds: 900 }),
+  link: (ip: string): Limit => ({ key: `link:${ip}`, max: 100, windowSeconds: 900 }),
   /** API keys that aren't good, per address */
   apiKey: (ip: string): Limit => ({ key: `apikey:${ip}`, max: 30, windowSeconds: 900 }),
   /** API keys made, per person */
@@ -55,11 +58,14 @@ export const LIMITS = {
   signCode: (request: string): Limit => ({ key: `signcode:${request}`, max: 10, windowSeconds: 3600 }),
   /** other eBL platforms calling Sila (DCSA PINT), per address */
   dcsa: (ip: string): Limit => ({ key: `dcsa:${ip}`, max: 600, windowSeconds: 300 }),
-  /** the public verifier's look-ups, per address */
-  proof: (ip: string): Limit => ({ key: `proof:${ip}`, max: 120, windowSeconds: 300 }),
-  /** look-ups in Kuwait's tariff (public data), per address */
-  tariff: (ip: string): Limit => ({ key: `tariff:${ip}`, max: 300, windowSeconds: 300 }),
+  /** the verifier's look-ups, per person signed in (`user:`; a customs officer checking documents) or per address */
+  proof: (who: string): Limit => ({ key: `proof:${who}`, max: who.startsWith("user:") ? 120 : 300, windowSeconds: 300 }),
+  /** look-ups in Kuwait's tariff (public data), per person signed in or per address */
+  tariff: (who: string): Limit => ({ key: `tariff:${who}`, max: who.startsWith("user:") ? 300 : 1200, windowSeconds: 300 }),
 };
+
+/** Whom a look-up counts against: the person signed in, or else the address it comes from. */
+export const lookerOf = (session: { userId: string } | null, ip: string) => (session ? `user:${session.userId}` : `ip:${ip}`);
 
 /** Count `n` more (bytes, say) at once; true while still within the limit. */
 export async function hitBy(pool: Pool, { key, max, windowSeconds }: Limit, n: number): Promise<boolean> {

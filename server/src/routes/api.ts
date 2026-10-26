@@ -6,7 +6,7 @@ import type { Pool } from "pg";
 import { z } from "zod";
 import { lineOf } from "@core/tariff";
 import { keyHolds } from "../auth/apikeys";
-import { hit, hitBy, LIMITS } from "../auth/ratelimit";
+import { hit, hitBy, LIMITS, lookerOf } from "../auth/ratelimit";
 import type { Config } from "../config";
 import { execute, HttpError, parseArgs } from "../core/execute";
 import { isSigned, REGISTRY } from "../core/registry";
@@ -19,7 +19,7 @@ import { bankSetPdf } from "../pdf/bank-set";
 import { filingPdf } from "../pdf/filing";
 import { sealFrom } from "../pdf/seal";
 import { reportIdOf } from "@core/filing";
-import { liveLink, sendError, who, type Who } from "../http/caller";
+import { liveLink, sendError, sessionOf, who, type Who } from "../http/caller";
 import { admissible } from "../lib/scan";
 import { forPdf } from "../lib/image";
 import type { Bus } from "../http/bus";
@@ -494,7 +494,7 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
   // ---------------------------------------------------------------- reference data
 
   // Kuwait's tariff is public data: anyone may look a line up, as often as a person typing would
-  const looked = async (req: FastifyRequest) => { if (!(await hit(pool, LIMITS.tariff(req.ip)))) throw new HttpError(429, "too_many_attempts"); };
+  const looked = async (req: FastifyRequest) => { if (!(await hit(pool, LIMITS.tariff(lookerOf(await sessionOf(pool, req), req.ip))))) throw new HttpError(429, "too_many_attempts"); };
 
   route("GET", "/api/ref/tariff/:code", async (req) => {
     await looked(req);

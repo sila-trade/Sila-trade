@@ -89,6 +89,19 @@ describe("an account nobody confirmed", () => {
   });
 });
 
+describe("registering from one address", () => {
+  it("a room of companies registers at once from one network (a launch event, a large office): the limit holds off a script, not people", async () => {
+    const room = "198.51.100.77";
+    const codes: number[] = [];
+    for (let i = 0; i < 12; i++) {
+      const b = new Browser(); b.ip = room;
+      codes.push((await b.call("POST", "/api/auth/register", { kind: "broker", company: { name: `Launch Day Brokerage ${i}`, cr: `CR-LD-${i}`, city: "Kuwait", email: `info@launch${i}.example`, licence: `CB-LD-${i}` },
+        person: { name: `Owner ${i}`, role: "Owner", email: `owner@launch${i}.example` }, password: `launch-day-pass-2026-${i}` })).statusCode);
+    }
+    expect(codes).toEqual(Array(12).fill(201));
+  });
+});
+
 describe("sessions", () => {
   it("a session that ran out ends at Keycloak too", async () => {
     const ended: string[] = [];

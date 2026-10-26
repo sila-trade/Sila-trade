@@ -408,15 +408,30 @@ describe("request links", () => {
     expect((await imp.cmd("closeBankSpace", ["SF-26-0415", "qibla"])).json().refused).toBe("bank_at_work");
     expect((await bank.call("GET", "/api/state")).statusCode).toBe(200);
   });
+  it("people signed in behind one address (a customs post, a large office) look things up each within their own allowance", async () => {
+    const post = "198.51.100.40";
+    const officer = new Browser(), colleague = new Browser(), visitor = new Browser();
+    officer.ip = post; colleague.ip = post; visitor.ip = post;
+    expect((await officer.login("f.alrashidi@customs.gov.kw")).ok).toBe(true);
+    expect((await colleague.login("n.almutairi@customs.gov.kw")).ok).toBe(true);
+    const look = (b: typeof officer) => b.call("GET", "/api/verify?q=NO-SUCH-DOCUMENT");
+    const codes: number[] = [];
+    for (let i = 0; i < 121; i++) codes.push((await look(officer)).statusCode);
+    expect(codes.slice(0, 120).every((c) => c !== 429)).toBe(true);
+    expect(codes[120]).toBe(429);
+    // the officer's look-ups are its own: the colleague at the same post, and the public page from it, still look up
+    expect((await look(colleague)).statusCode).not.toBe(429);
+    expect((await look(visitor)).statusCode).not.toBe(429);
+  });
   it("an address guessing at links is held off; one working on real links is not", async () => {
     const s = new Browser();
     s.ip = "203.0.113.7"; s.link = "t-0412";
     for (let i = 0; i < 40; i++) expect((await s.call("GET", "/api/state")).statusCode).toBe(200);
     s.link = "t-a-guess";
     const codes: number[] = [];
-    for (let i = 0; i < 31; i++) codes.push((await s.call("GET", "/api/state")).statusCode);
-    expect(codes.slice(0, 30).every((c) => c === 404)).toBe(true);
-    expect(codes[30]).toBe(429);
+    for (let i = 0; i < 101; i++) codes.push((await s.call("GET", "/api/state")).statusCode);
+    expect(codes.slice(0, 100).every((c) => c === 404)).toBe(true);
+    expect(codes[100]).toBe(429);
     s.link = "t-0412";
     expect((await s.call("GET", "/api/state")).statusCode).toBe(429);
     const other = new Browser();

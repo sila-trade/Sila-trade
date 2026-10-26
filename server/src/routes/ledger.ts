@@ -1,10 +1,10 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { Pool } from "pg";
 import { isHex32, verifyChain, type EventBody } from "@ledger/index";
-import { hit, LIMITS } from "../auth/ratelimit";
+import { hit, LIMITS, lookerOf } from "../auth/ratelimit";
 import type { Config } from "../config";
 import { HttpError } from "../core/execute";
-import { sendError, who } from "../http/caller";
+import { sendError, sessionOf, who } from "../http/caller";
 import { buildBatch, listBatches, proofForEvent, proofsForFile } from "../ledger/batch";
 import { checkLedger } from "../ledger/check";
 import { anchoringFrom, anchorPending } from "../ledger/anchor";
@@ -19,7 +19,7 @@ import type { Org } from "@core/types";
 export function ledgerRoutes(app: FastifyInstance, pool: Pool, config: Config) {
   const route = (method: "GET" | "POST", url: string, handler: (req: FastifyRequest, reply: FastifyReply) => Promise<unknown>) =>
     app.route({ method, url, handler: async (req, reply) => { try { return await handler(req, reply); } catch (e) { return sendError(reply, e); } } });
-  const limited = async (req: FastifyRequest) => { if (!(await hit(pool, LIMITS.proof(req.ip)))) throw new HttpError(429, "too_many_attempts"); };
+  const limited = async (req: FastifyRequest) => { if (!(await hit(pool, LIMITS.proof(lookerOf(await sessionOf(pool, req), req.ip))))) throw new HttpError(429, "too_many_attempts"); };
   const admin = async (req: FastifyRequest) => {
     const w = await who(pool, config, req, { write: req.method === "POST" });
     if (w.kind !== "seat" || w.viewer.kind !== "seat" || w.viewer.ws !== "admin") throw new HttpError(403, "forbidden");
