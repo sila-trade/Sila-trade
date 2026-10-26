@@ -2,7 +2,7 @@ import { dateFormat, fmtDate, kwDay, kwDays } from "../format";
 import { CONTACT, HOME, isHome } from "./home";
 import { type Bi, lowerFirst, arDaysOf, arDocs, arDocsOf, arFiles, arFor, arN, enDays, noStop, owns, upperFirst } from "../i18n";
 import { againName, AGENT_NAME, agentRole, BILL_KINDS, CARRIAGE_TYPES, WAYBILLS, COUNTRY, DOC, billOn, docOn, FROM_ABROAD, hasAgent, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, readField, RULES, sellerCarries, TRANSPORT_ITEMS } from "./catalog";
-import { originalsHow, barredOrigin, addDays, canonRule, paperOf, addEvent, ruleNote, orderOf, kybNeed, containerList, creditDoc, isClosed, isDeclared, blComplete, blDraft, buildChecklist, exemptible, goodToAdd, itemFor, DAY, docOf, dueAt, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, fileParties, readDocument, recheck, repay, rerule, reterms, retariff, rulesAt, stage, standInLines, uid, creditBank, orderBill, postNotice } from "./engine";
+import { originalsHow, inParts, shippedInvoice, barredOrigin, addDays, canonRule, paperOf, addEvent, ruleNote, orderOf, kybNeed, containerList, creditDoc, isClosed, isDeclared, blComplete, blDraft, buildChecklist, exemptible, goodToAdd, itemFor, DAY, docOf, dueAt, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, fileParties, readDocument, recheck, repay, rerule, reterms, retariff, rulesAt, stage, standInLines, uid, creditBank, orderBill, postNotice } from "./engine";
 import { barredBy, goodsName, type KwLine, linesUnder, tariffLines, tariffReady } from "./tariff";
 import { filesUnder } from "./regulation/impact";
 import { type CircularReading, proposes, readCircular } from "./regulation/circular";
@@ -821,7 +821,7 @@ export type Confirmed = {
  */
 export type Entered = Partial<Pick<Doc,
   | "number" | "date" | "currency" | "incoterm" | "total" | "packages" | "grossKg" | "netKg" | "vessel" | "voyage" | "flight" | "plate" | "container"
-  | "validUntil" | "issuedIn" | "form" | "lines" | "consignee" | "covers" | "legalised" | "dutyPaid" | "holder" | "producer" | "producerName" | "verifyRef" | "produced" | "body"
+  | "validUntil" | "issuedIn" | "form" | "lines" | "consignee" | "covers" | "legalised" | "dutyPaid" | "partial" | "holder" | "producer" | "producerName" | "verifyRef" | "produced" | "body"
   | "inspectedAt" | "ter" | "gcc" | "basis" | "latestShipment" | "creditBy" | "freeUntil" | "calls" | "creditRef" | "buyerName" | "premium" | "effective" | "cover" | "availableWith" | "rules" | "presentationDays" | "tolerance" | "marks"
   | "payBank" | "payBic" | "payAccount" | "advance">> & {
   /** the authority, chamber, carrier or body named on the document as its issuer */
@@ -1007,15 +1007,16 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   // the bill is uploaded as the line issued it: a draft started in Sila before, never issued, goes
   if ((it.type === "BL" || it.type === "EBL") && s.bl && !s.bl.doc) delete s.bl;
   // the supplier's invoice fills in what the importer didn't have when it opened the file
-  if (type === "INV") {
+  // (a partial shipment's goods are the part of the invoice its packing list lists: they come in with whichever is last)
+  if (type === "INV" || (type === "PL" && inParts(st, s))) {
     // a corrected invoice's number is the file's from now on
-    if (!it.part && (prev || !s.refs.invoice)) s.refs.invoice = doc.number;
+    if (type === "INV" && !it.part && (prev || !s.refs.invoice)) s.refs.invoice = doc.number;
     // the supplier's invoice states the goods: its lines replace the importer's estimates (the demo keeps its own)
     // (and a corrected invoice's lines replace the earlier one's); the importer's own stay kept, for whoever doesn't see the invoice.
     // The classification stays the file's: a line the invoice codes differently (by its six digits) keeps the file's code
     // from Kuwait's tariff, and the declared check shows the difference for the parties to settle (keepFileCodes)
     // (a transport document covering several invoices: their lines together)
-    const lines = docOf(st, s, "INV")?.lines ?? doc.lines;
+    const lines = inParts(st, s) ? shippedInvoice(st, s)?.lines : docOf(st, s, "INV")?.lines ?? doc.lines;
     if (lines?.length && (!s.lines.length || (!fabricating() && (!!s.opened || s.lines.every((l) => l.estimate))))) {
       const was = s.lines;
       s.opened ??= s.lines;

@@ -342,6 +342,9 @@ function Fields({ type, value, onChange, s, st, doubt, filled, by }: { type: Doc
         {type === "INV" && s?.payment === "lc" && text("creditRef", tx("Letter of credit number, as the invoice states it", "رقم الاعتماد المستندي كما تذكره الفاتورة"), { ltr: true })}
         {/* under a credit the invoice is made out to the applicant (UCP 600 Art. 18(a)(ii)) */}
         {type === "INV" && s?.payment === "lc" && text("buyerName", tx("Made out to, as the invoice names the buyer", "صادرة باسم، كما تذكر الفاتورة المشتري"))}
+        {/* an invoice whose goods ship in parts, each on a file of its own: this file's part is what its packing list lists */}
+        {type === "INV" && <label className="flex items-center gap-2 text-[13px] sm:col-span-2"><input id="e-partial" type="checkbox" checked={!!value.partial} onChange={(e) => set({ partial: e.target.checked })} className="size-4" />
+          {tx("Partial shipment: this shipment carries part of the invoice's goods, as its packing list lists them", "شحنة جزئية: تحمل هذه الشحنة جزءاً من بضاعة الفاتورة، كما تذكرها قائمة التعبئة")}</label>}
         {/* medical, health and cosmetic products: the Ministry of Health releases them on an invoice naming their maker */}
         {type === "INV" && !!s?.checklist.some((i) => i.rule === "G-RELREQ") && text("producerName", tx("Maker, as the invoice names it", "الشركة المصنعة كما تذكرها الفاتورة"))}
         {/* the seller's bank a pro-forma states: the credit is advised, and paid, through it (an invoice's, where it was read) */}

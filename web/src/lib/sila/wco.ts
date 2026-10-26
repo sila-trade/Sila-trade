@@ -1,7 +1,7 @@
 import { docOn, originGroup, POSTS, TRANSPORT_ITEMS } from "./catalog";
 import { HOME } from "./home";
 import { nowIso } from "./env";
-import { docOf, exportDeclOf, leavesFrom, linesOf } from "./engine";
+import { docOf, exportDeclOf, leavesFrom, linesOf, shippedInvoice } from "./engine";
 import { tariffQty } from "./filing";
 import type { Doc, DocType, Shipment, State } from "./types";
 
@@ -20,7 +20,8 @@ const DOC_CODE: Partial<Record<DocType, string>> = {
 const MODE: Record<Shipment["mode"], string> = { sea: "1", land: "3", air: "4" };
 
 export function wcoDataset(st: State, s: Shipment) {
-  const inv = docOf(st, s, "INV"), pl = docOf(st, s, "PL"), coo = docOf(st, s, "COO");
+  // (of an invoice shipped in partial shipments, the part this file carries)
+  const inv = shippedInvoice(st, s), pl = docOf(st, s, "PL"), coo = docOf(st, s, "COO");
   const tr = TRANSPORT_ITEMS.map((t) => docOf(st, s, t)).find(Boolean);
   const lines = inv?.lines ?? linesOf(s);
   const party = (id?: string) => {

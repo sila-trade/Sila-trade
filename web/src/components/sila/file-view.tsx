@@ -28,7 +28,7 @@ import { Badge, btn, Card, CardHeader, cx, field, label, Modal, Switch, TabBar }
 import { EmailLine } from "./change-email";
 import { PartyModal } from "./party";
 import { DocIcon, Journey, OrgLine, Parties, RouteLine, StageBadge, rel, useNow, useTx } from "./bits";
-import { addDays, DAY, docOf, goodsLines, hasArrived, invoiceCurrency, isActionable, isOpen, orderOf, originClaim, partDocs, partiesOf, partnersOf } from "@/lib/sila/engine";
+import { addDays, DAY, docOf, goodsLines, hasArrived, invoiceCurrency, inParts, isActionable, isOpen, orderOf, originClaim, partDocs, partiesOf, partnersOf } from "@/lib/sila/engine";
 import { approvalsOf, dutyEstimate, lineOf, tariffLines, tariffReady } from "@/lib/sila/tariff";
 import { dotted, GoodsPicker, useTariff } from "./tariff-codes";
 import { BankSetCard } from "./bank-set";
@@ -398,7 +398,7 @@ function Facts({ s, me }: { s: Shipment; me: Me }) {
   const approvals = approvalsOf([...new Set(s.lines.map((l) => l.hs))]);
   // the approvals and the duty are the customs side's: the importer's, its broker's and the officers'
   const govSide = seesGovSide(me.st, s, me.org.id);
-  const invNos = partDocs(me.st, s, "INV").map((d) => d.number);
+  const invNos = partDocs(me.st, s, "INV").map((d) => d.number), partial = inParts(me.st, s);
   const rows: [React.ReactNode, React.ReactNode][] = ([
     // (when it ships is on the tracker above; where it arrives is said here)
     [s.eta && hasArrived(s) ? tx("Arrived", "الوصول") : tx("Arrives", "الوصول"), `${s.eta ? fmtDate(s.eta, lang) : tx("With the booking", "مع الحجز")} · ${L(POSTS[s.post].name)}`],
@@ -410,7 +410,8 @@ function Facts({ s, me }: { s: Shipment; me: Me }) {
     [<>{tx("Payment", "الدفع")}{pay && <Explain title={pay.name} body={[pay.hint, ...(s.payment === "lc" ? [TERM.lc.body] : s.payment === "cad" ? [TERM.collection.body] : [])]} className="ms-1" />}</>, pay && L(pay.name)],
     [tx("Letter of credit", "الاعتماد المستندي"), credit && <><span className="ltr font-mono">{credit.ref}</span>{credit.bank ? ` · ${L(credit.bank)}` : ""}{credit.expiry && <span className="block text-muted">{tx(`Expires ${fmtDate(credit.expiry, "en")}`, `ينتهي ${fmtDate(credit.expiry, "ar")}`)}</span>}</>],
     // (a transport document covering several invoices: each one's number)
-    [invNos.length > 1 ? tx("Invoices", "الفواتير") : tx("Invoice", "الفاتورة"), sent("INV") && mono(invNos.length > 1 ? invNos.join(", ") : s.refs.invoice)],
+    // (and one whose goods ship in parts: this file carries one of them)
+    [invNos.length > 1 ? tx("Invoices", "الفواتير") : tx("Invoice", "الفاتورة"), sent("INV") && <>{mono(invNos.length > 1 ? invNos.join(", ") : s.refs.invoice)}{partial && tx(" · partial shipment", " · شحنة جزئية")}</>],
     // by sea, the form agreed until the bill is in, then its number
     [sent("BL", "EBL") ? L(docOn(s, "BL")) : tx("Transport document", "مستند النقل"), sent("BL", "EBL") ? mono(s.refs.bl) : s.mode === "sea" && billAgreed && L(billAgreed.name)],
     [tx("Air waybill", "بوليصة الشحن الجوي"), sent("AWB") && mono(s.refs.awb)],

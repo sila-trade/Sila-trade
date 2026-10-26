@@ -295,6 +295,9 @@ export type Doc = {
   calls?: DocType[];
   /** an invoice under a letter of credit: the credit's number, as the invoice states it */
   creditRef?: string;
+  /** a commercial invoice whose goods ship in parts, each part on a file of its own (partial shipments): the part a file
+   * carries is what its own packing list lists, at the invoice's prices (engine: lotOf) */
+  partial?: boolean;
   /** a commercial invoice: the buyer it is made out to, as it prints it (under a credit, the applicant: UCP 600 Art. 18(a)(ii)) */
   buyerName?: string;
   /** a pro-forma or an invoice: the seller's bank as it states it (the bank, its BIC, the account): where a credit is

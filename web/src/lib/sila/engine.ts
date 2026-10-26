@@ -251,10 +251,11 @@ export function itemFor(r: Rule, s: Shipment, kw?: KwLine[]): ChecklistItem {
 /**
  * The goods lines as the file classifies them: once the supplier's invoice is merged into the file, its lines with the
  * file's codes (a line it codes differently keeps the file's, and the declared check shows it); where the file keeps its
- * own lines, the invoice's as it states them; before any invoice, the importer's.
+ * own lines, the invoice's as it states them; before any invoice, the importer's. (Of an invoice shipped in partial
+ * shipments, the part this file carries, once its packing list is in.)
  */
 export function goodsLines(st: Pick<State, "docs">, s: Shipment): Line[] {
-  const inv = docOf(st, s, "INV");
+  const inv = shippedInvoice(st, s);
   return s.opened || !inv?.lines?.length ? s.lines : inv.lines;
 }
 
@@ -525,6 +526,55 @@ function together(ds: Doc[]): Doc {
     packages: sum("packages"), grossKg: sum("grossKg"), netKg: sum("netKg") };
 }
 
+/** Each invoice on the file with its own packing list: the first with the first, each further one with the list of its number. */
+function invoicePairs(st: Pick<State, "docs"> & Partial<Pick<State, "papers">>, s: Shipment): { inv: Doc; pl?: Doc }[] {
+  const part = (type: DocType, n: number) => { const i = s.checklist.find((x) => x.type === type && x.part === n && !!x.doc && !x.question); return i ? st.docs[i.doc!] : undefined; };
+  const first = oneDocOf(st, s, "INV");
+  return [...(first ? [{ inv: first, pl: oneDocOf(st, s, "PL") }] : []),
+    ...s.checklist.filter((i) => i.type === "INV" && !!i.part && !!i.doc && !i.question).sort((a, b) => a.part! - b.part!)
+      .map((i) => ({ inv: st.docs[i.doc!], pl: part("PL", i.part!) })).filter((p): p is { inv: Doc; pl: Doc | undefined } => !!p.inv)];
+}
+
+/**
+ * The part of an invoice shipped in parts that a file carries: each line of its own packing list, as the invoice line it
+ * is (by its code, else its description, else its place where both list as many), at the invoice's price, with the
+ * packing list's quantity, weights and packages. A line the invoice doesn't list is left out (the declared check says
+ * the packing list lists more than the file declares). Undefined until the packing list lists its goods.
+ */
+export function lotOf(inv: Doc, pl?: Doc): { of: number; line: Line }[] | undefined {
+  const il = inv.lines ?? [], pls = pl?.lines ?? [];
+  if (!il.length || !pls.length) return undefined;
+  const code = (hs?: string) => (hs ?? "").replace(/\D/g, "");
+  const words = (l: Line) => new Set(l.desc.en.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 3));
+  return pls.flatMap((x, i) => {
+    const c = code(x.hs), mine = words(x);
+    const j = c ? [il.findIndex((y) => code(y.hs) === c), il.findIndex((y) => code(y.hs).slice(0, 6) === c.slice(0, 6))].find((k) => k >= 0) ?? -1
+      : [mine.size ? il.findIndex((y) => [...words(y)].filter((w) => mine.has(w)).length >= Math.min(2, mine.size)) : -1, il.length === pls.length ? i : -1].find((k) => k >= 0) ?? -1;
+    if (j < 0) return [];
+    const l = il[j];
+    return [{ of: j, line: { ...l, qty: x.qty, value: Math.round(x.qty * l.unitPrice * 100) / 100, netKg: x.netKg, grossKg: x.grossKg, packages: x.packages, kind: x.kind ?? l.kind,
+      ...(x.batch ? { batch: x.batch, produced: x.produced, expires: x.expires } : {}) } }];
+  });
+}
+
+/** Whether one of the file's invoices ships in parts, this file carrying one of them. */
+export const inParts = (st: Pick<State, "docs"> & Partial<Pick<State, "papers">>, s: Shipment) => invoicePairs(st, s).some((p) => p.inv.partial);
+
+/**
+ * The invoice as this shipment bears on it: the file's invoices together, but of one shipped in parts only the part this
+ * file carries, its lines and their value. What the declaration declares and customs values. Undefined while that part
+ * isn't known (its packing list isn't in).
+ */
+export function shippedInvoice(st: Pick<State, "docs"> & Partial<Pick<State, "papers">>, s: Shipment): Doc | undefined {
+  const inv = docOf(st, s, "INV"), pairs = invoicePairs(st, s);
+  if (!inv || !pairs.some((p) => p.inv.partial)) return inv;
+  const parts = pairs.map((p) => (p.inv.partial ? lotOf(p.inv, p.pl)?.map((x) => x.line) : p.inv.lines ?? []));
+  if (parts.some((x) => !x)) return undefined;
+  const sum = (ls: Line[]) => ls.reduce((n, l) => n + (l.value || 0), 0);
+  const total = pairs.reduce((n, p, i) => n + (p.inv.partial ? sum(parts[i]!) : p.inv.total ?? sum(p.inv.lines ?? [])), 0);
+  return { ...inv, lines: parts.flat() as Line[], total: Math.round(total * 100) / 100 };
+}
+
 function oneDocOf(st: Pick<State, "docs"> & Partial<Pick<State, "papers">>, s: Shipment, type: DocType): Doc | undefined {
   const it = s.checklist.find((i) => i.type === type && i.doc && !i.question && !i.part);
   // a document of this type sent again in answer to a question, newer than the checklist's, is the one that counts
@@ -713,9 +763,10 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
   const checks: Check[] = [];
 
   // 1. weights and packages agree across invoice, packing list and transport document: each compared only between the
-  // documents that state it (an invoice often states neither, and an empty field is not a zero)
+  // documents that state it (an invoice often states neither, and an empty field is not a zero; one shipped in parts
+  // states the whole order's)
   {
-    const ds = ([inv, pl, tr].filter(Boolean) as Doc[]).filter((d) => (d.grossKg ?? 0) > 0 || (d.packages ?? 0) > 0);
+    const ds = ([inParts(st, s) ? undefined : inv, pl, tr].filter(Boolean) as Doc[]).filter((d) => (d.grossKg ?? 0) > 0 || (d.packages ?? 0) > 0);
     if (ds.length < 2) checks.push({ key: "weights", label: b("Weights and packages agree", "تطابق الأوزان والطرود"), state: "pending", detail: b("Needs at least two of invoice, packing list and transport document", "يلزم مستندان على الأقل من الفاتورة وقائمة التعبئة ومستند النقل"), docs: [] });
     else {
       const kg = ds.map((d) => d.grossKg ?? 0).filter((x) => x > 0), pk = ds.map((d) => d.packages ?? 0).filter((x) => x > 0);
@@ -1045,8 +1096,11 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
   {
     const label = b("Documents match what the file declares", "المستندات تطابق ما يصرّح به الملف");
     const coo = docOf(st, s, "COO");
-    const ds = ([inv, pl, coo].filter(Boolean) as Doc[]).filter((d) => d.lines?.length);
+    // (an invoice shipped in parts lists the whole order: the file declares the part its packing list lists, at the
+    // invoice's prices, and the reuse check holds the parts to the invoice)
+    const ds = ([inParts(st, s) ? undefined : inv, pl, coo].filter(Boolean) as Doc[]).filter((d) => d.lines?.length);
     if (!inv || !s.lines.length) checks.push({ key: "declared", label, state: "pending", detail: b("Waiting for the invoice", "بانتظار الفاتورة"), docs: [] });
+    else if (!shippedInvoice(st, s)) checks.push({ key: "declared", label, state: "pending", detail: b("Waiting for the packing list: it lists the part of the invoice this shipment carries", "بانتظار قائمة التعبئة: تذكر جزء الفاتورة الذي تحمله هذه الشحنة"), docs: [] });
     else {
       const six = (hs: string) => hs.replace(/\D/g, "").slice(0, 6);
       const diffs: { text: Bi; doc: string }[] = [];
@@ -1185,7 +1239,8 @@ const refOf = (x?: string) => (x ?? "").replace(/[\s\-/.]/g, "").toUpperCase();
 /**
  * Each paper on the file issued for one consignment that an earlier live file already carries: the same kind and number,
  * from the same supplier, or from the same issuer where both name it (a chamber's certificate, a carrier's bill). Another
- * supplier's invoice that happens to carry the same number is no duplicate.
+ * supplier's invoice that happens to carry the same number is no duplicate; nor is an invoice both files ship in partial
+ * shipments (lotsOver holds the parts to it).
  */
 export function reusedOn(st: Pick<State, "docs" | "shipments">, s: Shipment): { item: ChecklistItem; doc: Doc; other: Shipment }[] {
   const out: { item: ChecklistItem; doc: Doc; other: Shipment }[] = [];
@@ -1196,9 +1251,32 @@ export function reusedOn(st: Pick<State, "docs" | "shipments">, s: Shipment): { 
     const other = st.shipments.find((o) => o.id !== s.id && !o.cancelled && o.createdAt < s.createdAt && o.checklist.some((i) => {
       const d = i.doc ? st.docs[i.doc] : undefined;
       if (!d || !sameKind(i.type, item.type) || refOf(d.number) !== refOf(doc.number)) return false;
+      if (item.type === "INV" && doc.partial && d.partial) return false;
       return o.exporter === s.exporter || (!!body && refOf(d.issuingBody?.en) === body);
     }));
     if (other) out.push({ item, doc, other });
+  }
+  return out;
+}
+/** The parts of an invoice shipped in partial shipments that earlier live files of the same supplier's carry. */
+const earlierParts = (st: Pick<State, "docs" | "shipments">, s: Shipment, inv: Doc) => st.shipments
+  .filter((o) => o.id !== s.id && !o.cancelled && o.createdAt < s.createdAt && o.exporter === s.exporter)
+  .flatMap((o) => invoicePairs(st, o).filter((p) => p.inv.partial && refOf(p.inv.number) === refOf(inv.number)).map((p) => ({ o, lot: lotOf(p.inv, p.pl) ?? [] })));
+/**
+ * An invoice shipped in partial shipments, against the parts earlier live files of the same supplier's carry: each of its
+ * lines whose parts, this file's with theirs, come to more than the invoice lists.
+ */
+export function lotsOver(st: Pick<State, "docs" | "shipments">, s: Shipment): { inv: Doc; pl?: Doc; line: Line; shipped: number; earlier: Shipment[] }[] {
+  const out: { inv: Doc; pl?: Doc; line: Line; shipped: number; earlier: Shipment[] }[] = [];
+  for (const { inv, pl } of invoicePairs(st, s)) {
+    const mine = inv.partial && refOf(inv.number) ? lotOf(inv, pl) : undefined;
+    if (!mine) continue;
+    const before = earlierParts(st, s, inv);
+    const qty = (lot: { of: number; line: Line }[], j: number) => lot.filter((x) => x.of === j).reduce((n, x) => n + x.line.qty, 0);
+    (inv.lines ?? []).forEach((line, j) => {
+      const shipped = qty(mine, j) + before.reduce((n, x) => n + qty(x.lot, j), 0);
+      if (shipped > line.qty + 1e-9) out.push({ inv, pl, line, shipped, earlier: [...new Set(before.map((x) => x.o))] });
+    });
   }
   return out;
 }
@@ -1220,18 +1298,35 @@ function reuseCheck(st: Pick<State, "docs" | "shipments">, s: Shipment): Check {
   const label = b("Documents not used on another file", "المستندات غير مستخدمة في ملف آخر");
   const mine = s.checklist.filter((i) => i.doc && ONCE.includes(i.type) && refOf(st.docs[i.doc]?.number)).map((i) => st.docs[i.doc!]!);
   if (!mine.length) return { key: "duplicate", label, state: "pending", detail: b("Waiting for the invoice", "بانتظار الفاتورة"), docs: [] };
-  const found = reusedOn(st, s);
-  if (!found.length) {
+  const found = reusedOn(st, s), over = lotsOver(st, s);
+  // an invoice this file ships part of: what its parts come to so far
+  const parted = invoicePairs(st, s).map((p) => p.inv).filter((d) => d.partial && refOf(d.number));
+  if (!found.length && !over.length) {
+    const lots = parted.map((d) => { const k = new Set(earlierParts(st, s, d).map((x) => x.o.id)).size; return k
+      ? b(`Invoice ${d.number} ships in partial shipments: this one and the ${k} before it stay within its quantities`, `الفاتورة ${d.number} مشحونة على شحنات جزئية: لا تتجاوز هذه الشحنة والشحنات السابقة (${k}) كمياتها`)
+      : b(`Invoice ${d.number} ships in partial shipments: this is the first`, `الفاتورة ${d.number} مشحونة على شحنات جزئية: هذه أولاها`); });
+    const rest = mine.filter((d) => !parted.includes(d));
+    const alone = !rest.length ? [] : [rest.length === 1 ? b(`${rest[0].number} appears only on this file`, `${rest[0].number} لا يظهر إلا في هذا الملف`)
+      : b(`None of the ${rest.length} documents is on another file`, `لا يظهر أيٌّ من المستندات (${rest.length}) في ملف آخر`)];
+    const said = [...lots, ...alone];
     return { key: "duplicate", label, state: "pass", docs: mine.map((d) => d.id),
-      detail: mine.length === 1 ? b(`${mine[0].number} appears only on this file`, `${mine[0].number} لا يظهر إلا في هذا الملف`)
-        : b(`None of the ${mine.length} documents is on another file`, `لا يظهر أيٌّ من المستندات (${mine.length}) في ملف آخر`) };
+      detail: b(said.map((x, i) => (i ? lowerFirst(x.en) : x.en)).join("; "), said.map((x) => x.ar).join("؛ ")) };
   }
   // each paper's row says only its own; the check says them all, by the file they are on
   const why: Record<string, Bi> = {};
   for (const f of found) why[f.doc.id] = onOther(s, f.other, paperNamed(f.item, f.doc, true), false);
   const groups = [...new Set(found.map((f) => f.other.id))].map((id) => found.filter((f) => f.other.id === id));
   const parts = groups.map((g) => onOther(s, g[0].other, listOf(g.map((f, i) => paperNamed(f.item, f.doc, i === 0))), g.length > 1));
-  return { key: "duplicate", label, state: "fail", docs: found.map((f) => f.doc.id), why,
+  // a partial shipment that takes more of a line than the invoice has: back to its packing list, which lists this part
+  for (const o of over) {
+    const g = b(noStop(o.line.desc.en), noStop(o.line.desc.ar)), k = o.earlier.length, u = o.line.unit;
+    const x = b(`${g.en}: ${fmt(o.shipped)} ${u} in this partial shipment${k ? ` and the ${k} before it` : ""}; invoice ${o.inv.number} lists ${fmt(o.line.qty)}`,
+      `${g.ar}: ${fmt(o.shipped)} ${u} في هذه الشحنة الجزئية${k ? ` والشحنات السابقة (${k})` : ""}؛ والفاتورة ${o.inv.number} تذكر ${fmt(o.line.qty)}`);
+    const at = (o.pl ?? o.inv).id;
+    why[at] = why[at] ? b(`${why[at].en}; ${x.en}`, `${why[at].ar}؛ ${x.ar}`) : x;
+    parts.push(x);
+  }
+  return { key: "duplicate", label, state: "fail", docs: [...new Set([...found.map((f) => f.doc.id), ...over.map((o) => (o.pl ?? o.inv).id)])], why,
     detail: b(parts.map((x) => x.en).join("; "), parts.map((x) => x.ar).join("؛ ")) };
 }
 
@@ -1511,7 +1606,8 @@ const COSTS_IN: Record<string, number> = { EXW: 0, FCA: 1, FAS: 2, FOB: 3, CFR: 
  * unit agree to rounding. The duty at stake is what an invoice under the export value would carry at each line's rate.
  */
 export function exportGaps(st: Pick<State, "docs">, s: Shipment) {
-  const ed = exportDeclOf(st, s), inv = docOf(st, s, "INV");
+  // (a partial shipment's export declaration is for the part it carries)
+  const ed = exportDeclOf(st, s), inv = shippedInvoice(st, s);
   if (!ed?.lines?.length || !inv?.lines?.length) return undefined;
   const cur = (d: Doc) => (d.currency?.trim() || s.currency).toUpperCase();
   const rules = { export: incotermOf(ed.incoterm).rule || "FOB", invoice: incotermOf(inv.incoterm).rule || incotermOf(s.incoterm).rule };
@@ -1587,7 +1683,7 @@ function blame(st: Pick<State, "docs">, s: Shipment, c: Check): DocType[] {
     // one of them while each is its first version: Sila can't tell which is wrong, so each goes back to its sender with
     // what the other states, and the first corrected clears them all. A document that states neither weight nor
     // packages is no party to it.
-    const ds = (["INV", "PL", ...TRANSPORT] as DocType[]).map((t) => docOf(st, s, t)).filter((d): d is Doc => !!d && (kgOf(d) > 0 || pkOf(d) > 0));
+    const ds = (["INV", "PL", ...TRANSPORT] as DocType[]).filter((t) => t !== "INV" || !inParts(st, s)).map((t) => docOf(st, s, t)).filter((d): d is Doc => !!d && (kgOf(d) > 0 || pkOf(d) > 0));
     const odd = oddWeights(ds);
     if (odd) return [odd.type];
     // with none, a document its sender sent again since stands (sent back, and sent again stating the same, its sender

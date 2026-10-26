@@ -1,5 +1,5 @@
 import { incotermOf, insuranceInPrice, sellerCarries, termsOf } from "./catalog";
-import { docOf } from "./engine";
+import { docOf, shippedInvoice } from "./engine";
 import { hasRate, toKwd } from "./tariff";
 import type { Doc, Shipment, State } from "./types";
 
@@ -50,7 +50,8 @@ const latest = (st: Pick<State, "docs"> & Partial<Pick<State, "papers">>, s: Shi
   docOf(st, s, type) ?? s.docs.map((id) => st.docs[id]).filter((d): d is Doc => d?.type === type).sort((a, b) => b.at.localeCompare(a.at))[0];
 
 export function customsValue(st: Pick<State, "docs"> & Partial<Pick<State, "papers">>, s: Shipment): CustomsValue {
-  const inv = docOf(st, s, "INV");
+  // (of an invoice shipped in partial shipments, the part this file carries: the goods imported are what customs values)
+  const inv = shippedInvoice(st, s);
   const rule = incotermOf(inv?.incoterm).rule || incotermOf(s.incoterm).rule;
   const cur = (d: Doc) => d.currency?.trim().toUpperCase() || s.currency;
   let rated = true;
