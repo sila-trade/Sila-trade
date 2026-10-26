@@ -220,6 +220,19 @@ export const agencyLive = (s: Shipment, o: Org) => {
   return !s.cancelled && !(out && finalOutcome(out.kind)) && !releaseOf(s, o);
 };
 
+/** The agency plans the goods' arrival on Sila (its scheme is written here); any other body decides in its own system. */
+export const agencyPlans = (o: Pick<Org, "id" | "agencies">) => (agencyScope(o)?.paths.length ?? 0) > 0;
+
+/**
+ * Where a file sits on the agency's desk: still to check (and plan, for an agency that plans), checked (and planned),
+ * or decided. A body that doesn't plan on Sila is done with a file before arrival once its documents are checked.
+ */
+export function deskTab(s: Shipment, o: Org): "todo" | "planned" | "finished" {
+  if (!agencyLive(s, o)) return "finished";
+  const side = s.agencies?.[o.id];
+  return side?.checked && (side.plan || !agencyPlans(o)) ? "planned" : "todo";
+}
+
 /** The agencies working on an approval on the file (its documents checked, or a plan made). */
 export function sidesFor(st: Pick<State, "orgs">, s: Shipment, it: ChecklistItem): { o: Org; side: AgencySide }[] {
   return Object.entries(s.agencies ?? {}).flatMap(([id, side]) => {

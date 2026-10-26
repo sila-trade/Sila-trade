@@ -1,6 +1,7 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { agencyChecks, agencyLive, deciders, lineRisk, planMeaning, refusals, releaseOf, sidesFor, suggestPath } from "@core/agency";
+import { agencyChecks, agencyLive, agencyPlans, deciders, deskTab, lineRisk, planMeaning, refusals, releaseOf, sidesFor, suggestPath } from "@core/agency";
 import { resetEnv } from "@core/env";
+import { numbersOf } from "@core/law";
 import { planFor } from "@core/plan";
 import { seed } from "@core/seed";
 import { viewFor } from "@core/view";
@@ -115,6 +116,23 @@ describe("the agency's part on a file", () => {
     expect(sidesFor(st, s, approvals[0]).map((x) => x.o.id)).toEqual(["pai"]);
     expect(sidesFor(st, s, s.checklist.find((i) => i.type === "KTIR")!).map((x) => x.o.id)).toEqual(["pai"]);
     expect(sidesFor(st, s, s.checklist.find((i) => i.type === "INV")!)).toEqual([]);
+  });
+
+  it("sits on the desk by what is left: an agency that plans waits for its plan, any other body only for its check", () => {
+    const s = file("SF-26-0398");
+    // PAAF works on Sila without a scheme written here: it checks the documents and decides in its own system
+    const paaf = { ...pafn(), id: "paaf", name: { en: "Public Authority for Agriculture Affairs and Fish Resources", ar: "" }, short: { en: "PAAF", ar: "" }, agencies: numbersOf("paaf") } as Org;
+    expect([agencyPlans(pafn()), agencyPlans(pai()), agencyPlans(paaf)]).toEqual([true, true, false]);
+    s.agencies = {};
+    expect([deskTab(s, pafn()), deskTab(s, paaf)]).toEqual(["todo", "todo"]);
+    const sides: NonNullable<typeof s.agencies> = { pafn: { views: [], checked: { by: "p-x", at: AT } }, paaf: { views: [], checked: { by: "p-y", at: AT } } };
+    s.agencies = sides;
+    // checked: PAFN still plans the arrival; PAAF has nothing more before the goods come
+    expect([deskTab(s, pafn()), deskTab(s, paaf)]).toEqual(["todo", "planned"]);
+    sides.pafn.plan = { path: "documents", by: "p-x", at: AT };
+    expect(deskTab(s, pafn())).toBe("planned");
+    sides.paaf.outcome = { kind: "released", ref: "PAAF-1", by: "p-y", at: AT };
+    expect(deskTab(s, paaf)).toBe("finished");
   });
 });
 

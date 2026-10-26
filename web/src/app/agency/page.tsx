@@ -7,7 +7,7 @@ import { AgencyRow, agencyLive } from "@/components/sila/agency";
 import { useNow, useTx } from "@/components/sila/bits";
 import { ALL_POSTS, LocationPicker, useLocation } from "@/components/sila/customs";
 import { btn, Card, cx, Empty, field, PageHeader, TabBar, useHashTab } from "@/components/ui";
-import { agencyChecks, agencyFiles, checkSummary } from "@/lib/sila/agency";
+import { agencyChecks, agencyFiles, agencyPlans, checkSummary, deskTab } from "@/lib/sila/agency";
 import { cmpDate } from "@/lib/sila/engine";
 import { useMe, type Me } from "@/lib/sila/me";
 import { useGroupPages } from "@/components/sila/pages";
@@ -48,8 +48,8 @@ function useWindow(): [Window, (w: Window) => void] {
 /**
  * The agency's desk, laid out as customs' is: every file whose goods it approves, at the location and within the arrival
  * window picked. The files come by what the agency still has to do with them: those
- * still to check or plan before they arrive, by arrival day with document problems first; those checked and planned;
- * and those the agency has decided.
+ * still to check or plan before they arrive, by arrival day with document problems first; those checked and planned
+ * (checked, for a body that doesn't plan on Sila); and those the agency has decided (deskTab).
  */
 export default function AgencyDesk() {
   const me = useMe();
@@ -67,14 +67,14 @@ function Desk({ me }: { me: Me }) {
   const at = (posts: string[]) => all.filter((s) => posts.includes(s.post));
   const within = (x: Shipment) => win === "all" || (!!x.eta && dayOffset(x.eta, now) <= Number(win));
   const files = at(post === "all" ? ALL_POSTS : [post]).filter(within).sort((a, b) => cmpDate(a.eta, b.eta));
-  const side = (s: Shipment) => s.agencies?.[me.org.id];
   const fails = (s: Shipment) => checkSummary(agencyChecks(st, s, me.org)).fail;
-  // still the agency's to act on: open, its own certificate not issued, and not both checked and planned
   const live = (s: Shipment) => agencyLive(s, me.org);
+  // a body that doesn't plan on Sila checks the documents and decides in its own system: no plan to wait for
+  const plans = agencyPlans(me.org);
   const lists: Record<Tab, Shipment[]> = {
-    todo: files.filter((s) => live(s) && (!side(s)?.checked || !side(s)?.plan)),
-    planned: files.filter((s) => live(s) && !!side(s)?.checked && !!side(s)?.plan),
-    finished: files.filter((s) => !live(s)),
+    todo: files.filter((s) => deskTab(s, me.org) === "todo"),
+    planned: files.filter((s) => deskTab(s, me.org) === "planned"),
+    finished: files.filter((s) => deskTab(s, me.org) === "finished"),
   };
   // document problems first, then the soonest arrival
   const urgent = (a: Shipment, c: Shipment) => Number(fails(c) > 0) - Number(fails(a) > 0) || cmpDate(a.eta, c.eta);
@@ -108,8 +108,8 @@ function Desk({ me }: { me: Me }) {
       <div className="mb-5"><QuickLookup /></div>
 
       <TabBar barRef={bar} label={tx("Files", "الملفات")} value={tab} onChange={go} items={[
-        { value: "todo", label: tx("To check and plan", "للمراجعة والتخطيط"), count: lists.todo.length, tone: lists.todo.length ? "warn" : undefined },
-        { value: "planned", label: tx("Planned", "مخطط لها"), count: lists.planned.length },
+        { value: "todo", label: plans ? tx("To check and plan", "للمراجعة والتخطيط") : tx("To check", "للمراجعة"), count: lists.todo.length, tone: lists.todo.length ? "warn" : undefined },
+        { value: "planned", label: plans ? tx("Planned", "مخطط لها") : tx("Checked", "رُوجعت"), count: lists.planned.length },
         { value: "finished", label: tx("Decided", "صدر فيها القرار"), count: lists.finished.length },
       ]} />
       {days.length ? (<>
