@@ -6,6 +6,8 @@ import { waitingForKuwait } from "../regulation/watch";
 import { fatfLists } from "../../../web/src/lib/sila/diligence";
 import { latestCountryRisk } from "../reference/country-risk";
 import { arN } from "../../../web/src/lib/i18n";
+import { applicationComplete } from "../../../web/src/lib/sila/policy";
+import type { Doc, Org, Paper, Verification } from "../../../web/src/lib/sila/types";
 
 // Whether the background work is keeping up: e-mail, eBL transfers and readings waiting in the outbox, the ledger's
 // batches and anchors, the sanctions lists, the valuation benchmarks and the government sources. For Sila's admin (`GET /api/ops`) and for an
@@ -117,13 +119,22 @@ export async function opsStatus(pool: Pool, config: Config, jobs: Jobs) {
       ar: `الأطراف المفحوصة: ${d.checked} من ${d.parties} (ذوو المناصب العامة، سجل LEI، الملكية، نطاق البريد، الأوراق)؛ آخر تشغيل ${minsAr(ago(d.last))}`
         + (missing > 0 ? `؛ بانتظار فحصها الأول: ${missing}` : "") + (d.late ? `؛ متأخرة: ${d.late}` : "") + ((d.failing ?? []).length ? `؛ تعذّرت قراءتها آخر مرة: ${d.failing!.join("، ")}` : "") });
   }
-  // verification: what waits for a reviewer (a company Sila removed waits for nobody: its reviewer's list leaves it out)
+  // verification: what waits for a reviewer, as the reviewer's list holds it (policy.ts reviewQueue): complete
+  // applications only. One still being completed is the company's to finish, however old, and a company Sila removed
+  // waits for nobody
   {
-    const v = (await pool.query<{ waiting: number; oldest: string | null }>(
-      "select count(*)::int as waiting, min(created_at) as oldest from verifications where state = 'pending_review' and org not in (select id from orgs where data->'removed' is not null)")).rows[0];
-    const old = ago(v.oldest) ?? 0;
-    checks.push({ name: "verification", ok: old < 2 * 1440, detail: `${v.waiting} waiting for a reviewer${v.oldest ? `, the oldest ${mins(old)}` : ""}`,
-      ar: `بانتظار المراجعة: ${v.waiting}${v.oldest ? `؛ أقدمها ${minsAr(old)}` : ""}` });
+    const pending = (await pool.query<{ data: Verification; created_at: string }>(
+      "select data, created_at from verifications where state = 'pending_review' and org not in (select id from orgs where data->'removed' is not null)")).rows;
+    const ids = [...new Set(pending.map((r) => r.data.org))];
+    const orgs = Object.fromEntries((await pool.query<{ id: string; data: Org }>("select id, data from orgs where id = any($1)", [ids])).rows.map((r) => [r.id, r.data]));
+    const papers = (await pool.query<{ data: Paper }>("select data from papers where org = any($1)", [ids])).rows.map((r) => r.data);
+    const docs = Object.fromEntries((await pool.query<{ id: string; data: Doc }>("select id, data from docs where id = any($1)", [papers.map((p) => p.doc)])).rows.map((r) => [r.id, r.data]));
+    const queued = pending.filter((r) => applicationComplete({ orgs, papers, docs }, r.data));
+    const oldest = queued.map((r) => r.created_at).sort()[0] ?? null, completing = pending.length - queued.length;
+    const old = ago(oldest) ?? 0;
+    checks.push({ name: "verification", ok: old < 2 * 1440,
+      detail: `${queued.length} waiting for a reviewer${oldest ? `, the oldest ${mins(old)}` : ""}${completing ? `; ${completing} still completing their application` : ""}`,
+      ar: `بانتظار المراجعة: ${queued.length}${oldest ? `؛ أقدمها ${minsAr(old)}` : ""}${completing ? `؛ لا تزال تستكمل طلبها: ${completing}` : ""}` });
   }
   // the tariff the rules check against: the active version, from which file and when it was retrieved
   // (KGAC and PAI change it a few times a year: a copy read more than four months ago is due a refresh)

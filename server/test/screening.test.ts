@@ -285,4 +285,19 @@ describe("screening on Sila", () => {
       expect(stuck(all).stuck).toEqual([]);
     } finally { vi.useRealTimers(); }
   });
+  it("the reviewer is behind only on complete applications: one a company is still completing waits on the company", async () => {
+    const check = async () => ((await admin.call("GET", "/api/ops")).json().checks as { name: string; ok: boolean; detail: string }[]).find((c) => c.name === "verification")!;
+    // a company that registered three days ago and hasn't given its papers
+    const r = await new Browser().call("POST", "/api/auth/register", { kind: "trading", company: { name: "Unfinished Trading Co.", cr: "CR-UNF-1", city: "Kuwait City", email: "info@unfinished.example", licence: "IL-UNF-1", customsCode: "100911" },
+      person: { name: "Hessa Al-Bader", role: "Owner", email: "hessa@unfinished.example" }, password: "unfinished-pass-2026-x" });
+    expect(r.statusCode).toBe(201);
+    const id = (await pool.query<{ id: string }>("select v.id from verifications v join orgs o on o.id = v.org where o.data->'name'->>'en' = 'Unfinished Trading Co.'")).rows[0].id;
+    await pool.query("update verifications set created_at = now() where state = 'pending_review'");
+    await pool.query("update verifications set created_at = now() - interval '3 days' where id = $1", [id]);
+    expect(await check()).toMatchObject({ ok: true, detail: expect.stringMatching(/still completing their application$/) });
+    // complete, three days with nobody deciding it is behind
+    await pool.query("update verifications set data = jsonb_set(data, '{ready}', 'true') where id = $1", [id]);
+    expect(await check()).toMatchObject({ ok: false, detail: expect.stringMatching(/waiting for a reviewer, the oldest 3 days ago/) });
+    await pool.query("update verifications set data = data - 'ready', created_at = now() where id = $1", [id]);
+  });
 });
