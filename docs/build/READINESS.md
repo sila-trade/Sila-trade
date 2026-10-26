@@ -116,7 +116,7 @@ against OpenSSL. Until there is a certificate they go out unsealed (#87).
 |---|---|---|
 | Always-on hosting | On the free plan the app sleeps after 15 idle minutes and sign-in (Keycloak) takes about 3 minutes to wake; jobs pause while asleep | A paid plan for the app and sign-in (Render Starter or equivalent) |
 | Sending e-mail | Mail is written to the log; nobody outside can confirm a registration or get a reminder. Render's free plan blocks outbound SMTP, so a Gmail password can't be used there; the server now sends through Brevo's HTTPS API instead | A free Brevo account on SilaTeam@proton.me and its API key |
-| Kuwait hosting | Real customer data belongs in Kuwait (gate G1); KGAC's sites only answer from there | A Kuwaiti host for the database, app and sign-in |
+| Kuwait hosting | Real customer data belongs in Kuwait (gate G1); KGAC's sites only answer from there, and so does Kuwait's Financial Intelligence Unit, which then becomes the source of FATF's lists (read until then from HM Treasury's copy, kept as a cross-check) | A Kuwaiti host for the database, app and sign-in |
 | Penetration test | Gate G1 before real data | An outside tester |
 | Sila's seal on its PDFs | A PDF Sila produces can be verified on its own; the server seals once `SEAL_KEY` and `SEAL_CERT` are set | A signing certificate (HSM or a qualified provider) |
 | Anchoring on a public chain | Evidence stays verifiable without trusting Sila | A chain, a deployed contract and a funded key |
