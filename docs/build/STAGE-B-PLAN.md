@@ -34,6 +34,21 @@ Every authority the tariff names is set up the same way and has one written work
 The Ministry of Communications (11) stays the body's own release until confirmed: its line on smartphones beside CITRA
 looks like a leftover.
 
+Tariff number 99 is no ministry: it marks prohibited goods (121 of its 123 lines carry the tariff's prohibition). Its two
+lines without one, preserved orange and lemon (2008.30), are a data question resolved in the specs.
+
+**Beyond the tariff.** Ministries the tariff doesn't name that still touch an import, each sourced into the matrix or
+recorded as having no step at import, in the spec work:
+
+| Ministry | Where it touches an import | On Sila |
+|---|---|---|
+| Commerce and Industry | <ul><li>The importer's licence (Law 43/1964)</li><li>Its bans (asbestos, modified exhausts, cars over ten years)</li><li>Consumer-protection recalls</li><li>Trademarks</li></ul> | <ul><li>The licence is checked from the importer's papers.</li><li>The bans are in the matrix.</li><li>Recalls come in as circulars through the reviewer.</li><li>Counterfeits are seized by customs under the GCC trademark law.</li></ul> |
+| Foreign Affairs | Legalisation by Kuwait's embassies; diplomats' duty exemptions | The legalisation is checked on the certificate of origin; the exemptions are not yet on the declaration sheet |
+| Finance | Customs sits under it; duty exemptions (a factory's inputs on PAI's industrial exemption, government imports) | These change the duty, not the release: they go on the declaration sheet |
+| Awqaf and Islamic Affairs | Printed copies of the Quran, which the Ministry of Information's rules exclude | To research |
+| Electricity and Water | Energy efficiency of air conditioners and appliances | To research |
+| The Municipality | Imported food before PAFN took it over | To confirm it has no role now |
+
 ## 3. The spec: what each body's workflow should be
 
 Each body gets a card, written from its law and the matrix (`GOVERNMENT-WORKFLOWS.md` §5), and kept as test data apart
