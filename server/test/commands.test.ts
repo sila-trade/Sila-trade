@@ -8,6 +8,7 @@ import type { State, Ws } from "@core/types";
 import { execute, parseArgs, type Caller } from "../src/core/execute";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 import { loadScenario } from "../src/core/fixtures";
+import { checkLedger } from "../src/ledger/check";
 import { freshDb } from "./db";
 import { byId, dbState } from "./state";
 
@@ -156,6 +157,42 @@ describe("commands on a slice match the whole state", () => {
     expect(agent.rows[0].agent).toBe("gma");
   });
 
+  it("a supplier several importers name at the same moment is one company", async () => {
+    // (the server's own clock, identifiers and file numbers: the run's fixed ones would collide)
+    installServerEnv();
+    try {
+      const email = "export@same-moment.example";
+      const out = await Promise.allSettled([seat("trade", "gulf", "p-fatima"), seat("trade", "sahara", "p-hamad")].flatMap((c, i) => [0, 1, 2].map((j) => {
+        const p = parseArgs("inviteOrg", [`Same Moment Trading ${i}${j}`, "CN", j % 2 ? email.toUpperCase() : email, "exporter"], c);
+        return execute(pool, c, p.name, p.args, `same-moment-${i}-${j}`);
+      })));
+      expect(out.filter((x) => x.status === "rejected")).toEqual([]);
+      const { rows } = await pool.query<{ id: string }>("select id from orgs where lower(email) = $1", [email]);
+      expect(rows).toHaveLength(1);
+      expect(new Set(out.map((x) => (x as PromiseFulfilledResult<{ result: unknown }>).value.result))).toEqual(new Set([rows[0].id]));
+    } finally { deterministic(); }
+  });
+  it("files opened at the same moment, each with a new supplier, don't conflict over the importer", async () => {
+    // (each company on a file keeps the others among its partners: added to in place, so the importer's record, which
+    // every one of these files adds to, takes them all)
+    installServerEnv();
+    try {
+      const c = seat("trade", "gulf", "p-fatima");
+      const run = async (name: string, args: unknown[], key: string) => { const p = parseArgs(name, args, c); return execute(pool, c, p.name, p.args, key); };
+      const suppliers: string[] = [];
+      for (let n = 0; n < 30; n++) suppliers.push((await run("inviteOrg", [`Busy Day Supplier ${n}`, "CN", `sales${n}@busy-day.example`, "exporter"], `busy-sup-${n}`)).result as string);
+      const out = await Promise.allSettled(suppliers.map((exporter, n) => run("createShipment", [{ mode: "sea", country: "CN", locode: "CNNBO", post: "shuwaikh", etd: "2026-10-10T06:00:00.000Z", eta: "2026-11-02T06:00:00.000Z",
+        exporter, broker: "mirqab", currency: "USD", incoterm: "FOB Ningbo", codes: ["940330100000"], value: 1000 + n, share: true, payment: "open" }], `busy-file-${n}`)));
+      expect(out.filter((x) => x.status === "rejected").map((x) => String((x as PromiseRejectedResult).reason))).toEqual([]);
+      const partners = async (id: string) => (await pool.query<{ p: string[] }>("select array(select jsonb_array_elements_text(coalesce(data->'partners', '[]'::jsonb))) as p from orgs where id = $1", [id])).rows[0].p;
+      const p = await partners("gulf");
+      expect(p).toEqual(expect.arrayContaining(suppliers));
+      expect(new Set(p).size).toBe(p.length);
+      for (const x of suppliers) expect(await partners(x)).toContain("gulf");
+      // and every row is as its latest recorded event left it
+      expect((await checkLedger(pool)).problems.filter((x) => x.kind === "row")).toEqual([]);
+    } finally { deterministic(); }
+  });
   it("a link can't reach another file", async () => {
     await expect(execute(pool, link("SF-26-0412", "ningbo", "p-chen"), "updateDates", ["SF-26-0361", "2026-10-06T06:00:00.000Z", "2026-10-26T06:00:00.000Z"], "scope")).rejects.toMatchObject({ code: "outside_the_link" });
   });

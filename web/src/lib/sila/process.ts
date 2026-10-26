@@ -168,8 +168,9 @@ export function stepsOf(s: Shipment, now: number, creditIn = true, sets: Pick<Ba
     const presented = sets.filter((x) => x.shipment === s.id && !!x.to && !!x.presentedAt && !x.replacedBy).sort((a, c) => a.presentedAt!.localeCompare(c.presentedAt!));
     const last = presented.at(-1);
     const due = docState(supplier) === "done" && docState(shipping) === "done";
-    const state: StepState = last ? (bankOpen(s, last, presented) ? "now" : "done") : due ? "now" : "upcoming";
-    docs.push({ key: "payment", who: s.bank ? [s.exporter, s.bank] : [s.exporter], items: [], state, when: last?.presentedAt });
+    // (a bank not on Sila released the documents in its own system, and the importer recorded it with the bank's reference)
+    const state: StepState = s.bankRelease ? "done" : last ? (bankOpen(s, last, presented) ? "now" : "done") : due ? "now" : "upcoming";
+    docs.push({ key: "payment", who: s.bank ? [s.exporter, s.bank] : [s.exporter], items: [], state, when: last?.presentedAt ?? s.bankRelease?.on });
   }
   // the carrier's agent gives what arrives with the goods; until the file names it, the items wait with the importer or its
   // broker, but the step is still the agent's to take

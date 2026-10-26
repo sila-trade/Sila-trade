@@ -6,7 +6,9 @@ import { wakeFor } from "../ops/idle";
 // E-mail without bursts. Sila e-mails what someone needs to know, and not in floods: the same e-mail to the same
 // address goes once in half an hour, an address gets at most RECIPIENT_HOURLY of Sila's workflow e-mails an hour, and
 // a company (or a request link) has Sila send at most SENDER_HOURLY for it an hour. Past any of these the e-mail is
-// held, not sent: the work goes on, and what it was about is in Sila (the notice, the file, the conversation).
+// held, not sent: the work goes on, and what it was about is in Sila (the notice, the file, the conversation). An
+// e-mail carrying a party's link to a file is that party's only way to it: a busy agent or forwarder, asked on many
+// files in an hour, gets each (the sender's and the same e-mail's limits still hold).
 
 export const SAME_MINUTES = 30, RECIPIENT_HOURLY = 30, SENDER_HOURLY = 300;
 /** invitations to join a company, a day: fewer while Sila hasn't verified it */
@@ -40,8 +42,8 @@ export const batchOf = (to: string, shipment: string, org = "", person = "") => 
  */
 export async function queueWorkflowMails(q: Q, ids: string[], sender: string | null): Promise<number> {
   if (!ids.length) return 0;
-  const { rows } = await q.query<{ id: string; email: string | null; subject: string | null; shipment: string | null; kind: MailKind | null; org: string | null; person: string | null }>(
-    "select id, data->>'email' as email, data->'subject'->>'en' as subject, data->>'shipment' as shipment, data->>'kind' as kind, data->>'to' as org, data->>'person' as person from mails where id = any($1)", [ids]);
+  const { rows } = await q.query<{ id: string; email: string | null; subject: string | null; shipment: string | null; kind: MailKind | null; org: string | null; person: string | null; link: boolean }>(
+    "select id, data->>'email' as email, data->'subject'->>'en' as subject, data->>'shipment' as shipment, data->>'kind' as kind, data->>'to' as org, data->>'person' as person, data ? 'token' as link from mails where id = any($1)", [ids]);
   const byId = new Map(rows.map((r) => [r.id, r]));
   let out = 0;
   for (const id of ids) {
@@ -56,7 +58,7 @@ export async function queueWorkflowMails(q: Q, ids: string[], sender: string | n
       if (sender && (await bump(q, `mailout:${sender}`, 3600)) > SENDER_HOURLY) held = "sender";
       else if ((await bump(q, `mailsame:${same}`, SAME_MINUTES * 60)) > 1) held = "same";
       // an e-mail joining one already waiting adds no e-mail to the address's hour
-      else if (!joins && (await bump(q, `mailto:${to}`, 3600)) > RECIPIENT_HOURLY) held = "recipient";
+      else if (!joins && !m?.link && (await bump(q, `mailto:${to}`, 3600)) > RECIPIENT_HOURLY) held = "recipient";
     }
     if (held) { await q.query("insert into outbox (kind, ref, payload, status) values ('mail', $1, $2, 'held')", [id, { mail: id, held }]); continue; }
     if (!batch) { await q.query("insert into outbox (kind, ref, payload) values ('mail', $1, $2)", [id, { mail: id }]); out++; continue; }

@@ -61,12 +61,12 @@ describe("e-mail without bursts", () => {
   });
 
   it("holds an address's e-mails past its hourly number, and a company's past its own", async () => {
-    const insert = (n: number, email: (i: number) => string) => tx(pool, async (q) => {
+    const insert = (n: number, email: (i: number) => string, token?: (i: number) => string) => tx(pool, async (q) => {
       const ids: string[] = [];
       for (let i = 0; i < n; i++) {
         const id = `ML-BURST-${k}-${i}`;
         await q.query("insert into mails (id, data, version, to_org, at) values ($1, $2, 1, 'gulf', now())",
-          [id, { id, at: new Date().toISOString(), to: "gulf", email: email(i), subject: { en: `Update ${k}-${i}`, ar: `Update ${k}-${i}` }, body: { en: "", ar: "" }, kind: "update" }]);
+          [id, { id, at: new Date().toISOString(), to: "gulf", email: email(i), subject: { en: `Update ${k}-${i}`, ar: `Update ${k}-${i}` }, body: { en: "", ar: "" }, kind: "update", ...(token ? { token: token(i) } : {}) }]);
         ids.push(id);
       }
       k++;
@@ -80,6 +80,10 @@ describe("e-mail without bursts", () => {
     const wide = await insert(SENDER_HOURLY + 3, (i) => `p${i}@burst-wide.example`);
     expect(await tx(pool, (q) => queueWorkflowMails(q, wide, "org:burst-b"))).toBe(SENDER_HOURLY);
     expect((await fate(wide)).filter((r) => r.held === "sender")).toHaveLength(3);
+    // a party's link to a file goes whatever the hour brought it: a busy shipping agent asked on many files
+    const links = await insert(RECIPIENT_HOURLY + 5, () => "ops@burst-agent.example", (i) => `tok-burst-${i}`);
+    expect(await tx(pool, (q) => queueWorkflowMails(q, links, "org:burst-c"))).toBe(RECIPIENT_HOURLY + 5);
+    expect((await fate(links)).filter((r) => r.held)).toHaveLength(0);
     // Sila's own rounds have no sender budget
     const round = await insert(5, (i) => `r${i}@burst-round.example`);
     expect(await tx(pool, (q) => queueWorkflowMails(q, round, null))).toBe(5);

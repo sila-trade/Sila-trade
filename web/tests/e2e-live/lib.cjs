@@ -229,6 +229,9 @@ async function start() {
     const text = await p.locator("main").innerText();
     ok(/Register for the electronic bill of lading/.test(text) && (await p.getByRole("button", { name: /^Register$/ }).count()) === 1 && !(await p.getByRole("button", { name: "Create my account" }).count()),
       `${who}'s link asks it once to register for the eBL, before it issues, holds or passes it`);
+    // (below the step the link leads with: the setup never stands above what is asked of the party)
+    const reg = text.indexOf("Register for the electronic bill of lading"), lead = text.search(/Your turn|Waiting for|Asked of you/);
+    ok(lead < 0 || lead < reg, `${who}'s eBL registration stands below what its link leads with`);
     await p.getByLabel("Your name").fill(name);
     await p.getByRole("button", { name: /^Register$/ }).click(); await p.waitForTimeout(2000);
     ok(/Check your e-mail/.test(await p.locator("main").innerText()), `${who} registers from its link; Sila e-mails its contact`);

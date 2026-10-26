@@ -7,8 +7,20 @@ import { CUSTOMS, OPERATOR } from "@core/gov";
 // Write what a command changed: the slice before and after, compared row by row. New rows are inserted; changed rows
 // are updated only if nobody changed them since they were read (`version`); removed rows are deleted the same way.
 
-/** A row a command changed: its new content, or for a delete what it was (the ledger files it under its history). */
-export type Change = { table: string; id: string; op: "insert" | "update" | "delete"; row?: unknown; was?: unknown };
+/**
+ * A row a command changed: its new content, or for a delete what it was (the ledger files it under its history).
+ * `append`: a company whose only change is others added to its partners, written in place (see `write`).
+ */
+export type Change = { table: string; id: string; op: "insert" | "update" | "delete"; row?: unknown; was?: unknown; append?: string[] };
+
+/** The companies only added to a company's partners (actions.ts meet), when that is all that changed on it. */
+function partnersAdded(prev: unknown, row: unknown): string[] | undefined {
+  const p = prev as { partners?: string[] }, r = row as { partners?: string[] };
+  const was = p.partners ?? [], now = r.partners ?? [];
+  if (now.length <= was.length || was.some((x, i) => now[i] !== x)) return undefined;
+  if (JSON.stringify({ ...p, partners: undefined }) !== JSON.stringify({ ...r, partners: undefined })) return undefined;
+  return now.slice(was.length);
+}
 export type Written = { changes: Change[]; orgs: string[]; shipments: string[]; mails: string[] };
 
 export function diff(before: State, after: State, slice: Slice): Change[] {
@@ -21,7 +33,8 @@ export function diff(before: State, after: State, slice: Slice): Change[] {
       if (JSON.stringify(prev) === JSON.stringify(row)) continue;
       if (coll.appendOnly) throw new Error(`${coll.table} is append-only: ${id} changed`);
       if (slice.readonly.has(`${coll.table}:${id}`)) throw new Error(`${coll.table}:${id} was loaded to read only, and the command changed it`);
-      out.push({ table: coll.table, id, op: "update", row });
+      const append = coll.table === "orgs" ? partnersAdded(prev, row) : undefined;
+      out.push({ table: coll.table, id, op: "update", row, ...(append ? { append } : {}) });
     }
     for (const id of a.keys()) {
       if (b.has(id)) continue;
@@ -54,6 +67,15 @@ export async function write(q: Q, changes: Change[], slice: Slice, after: State)
       await q.query(`insert into audit (${["id", "data", ...quoted].join(", ")}) values (${["$1", "$2", ...names.map((_, i) => `$${i + 3}`)].join(", ")})`, [ch.id, ch.row, ...Object.values(cols)]);
     } else if (ch.op === "insert") {
       await q.query(`insert into ${ch.table} (${["id", "data", ...quoted].join(", ")}) values (${["$1", "$2", ...names.map((_, i) => `$${i + 3}`)].join(", ")})`, [ch.id, ch.row, ...Object.values(cols)]);
+    } else if (ch.append) {
+      // a company only met others on a file: they are added to its partners as it stands now, whoever wrote it since it
+      // was read, so that files naming the same busy agent, brokerage or supplier at the same moment don't conflict over
+      // it; the row as written is what the ledger records
+      const r = await q.query<{ data: unknown }>(`update orgs set data = jsonb_set(data, '{partners}', coalesce(data->'partners', '[]'::jsonb) || coalesce((select jsonb_agg(x order by o)
+          from jsonb_array_elements($2::jsonb) with ordinality t(x, o) where not coalesce(data->'partners', '[]'::jsonb) @> jsonb_build_array(x)), '[]'::jsonb)),
+        version = version + 1, updated_at = now() where id = $1 returning data`, [ch.id, JSON.stringify(ch.append)]);
+      if (r.rowCount !== 1) throw new Conflict(`${ch.table}:${ch.id} changed since it was read`);
+      ch.row = r.rows[0].data;
     } else {
       const set = quoted.map((n, i) => `${n} = $${i + 4}`).join(", ");
       const r = await q.query(`update ${ch.table} set data = $3, version = version + 1, updated_at = now()${set ? `, ${set}` : ""} where id = $1 and version = $2`, [ch.id, version, ch.row, ...Object.values(cols)]);

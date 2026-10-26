@@ -65,6 +65,14 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
   function paying(st: Step): React.ReactNode {
     if (st.state === "upcoming") return null;
     const seller = L(me.st.orgs[s.exporter]?.short ?? { en: "", ar: "" }), bank = L(me.st.orgs[s.bank ?? ""]?.short ?? (me.org.id === s.importer ? { en: "your bank", ar: "بنككم" } : { en: "the importer's bank", ar: "بنك المستورد" }));
+    // released by a bank not on Sila, in its own system: the bank's act, as the importer recorded it with its reference
+    const r = s.bankRelease;
+    if (r) {
+      const by = L(me.st.orgs[s.importer]?.short ?? { en: "the importer", ar: "المستورد" });
+      return me.org.id === s.importer
+        ? tx(`${bank} released the documents on ${fmtDate(r.on, "en")}${refIn(r.ref)}, as you recorded it`, `أفرج ${bank} عن المستندات في ${fmtDate(r.on, "ar")}${refIn(r.ref)}، كما سجّلتموه`)
+        : tx(`${bank} released the documents on ${fmtDate(r.on, "en")}${refIn(r.ref)}, as ${by} recorded it`, `أفرج ${bank} عن المستندات في ${fmtDate(r.on, "ar")}${refIn(r.ref)}، كما سجّلته ${by}`);
+    }
     const presented = sets.filter((x) => x.shipment === s.id && !!x.to && !!x.presentedAt && !x.replacedBy).sort((a, c) => a.presentedAt!.localeCompare(c.presentedAt!));
     const last = presented.at(-1);
     if (!last) {

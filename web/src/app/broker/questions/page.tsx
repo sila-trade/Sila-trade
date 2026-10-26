@@ -5,7 +5,7 @@ import { MessageSquareReply, ShieldQuestion } from "lucide-react";
 import { Badge, btn, Card, cx, Empty, field, PageHeader } from "@/components/ui";
 import { useTx } from "@/components/sila/bits";
 import { fmtDate } from "@/lib/format";
-import { docOn } from "@/lib/sila/catalog";
+import { docOn, questionTexts } from "@/lib/sila/catalog";
 import { isOpen } from "@/lib/sila/engine";
 import { useMe, type Me } from "@/lib/sila/me";
 import { usePages } from "@/components/sila/pages";
@@ -27,8 +27,8 @@ function Questions({ me }: { me: Me }) {
   const [find, setFind] = useState("");
   const all = st.shipments.filter((s) => s.broker === me.org.id).flatMap((s) => s.customs.questions.map((q) => ({ s, q })))
     .sort((a, b) => Number(b.q.state === "open") - Number(a.q.state === "open") || b.q.at.localeCompare(a.q.at));
-  // (a question found by its file, the goods, the invoice, the document asked, or its words and answer)
-  const rows = all.filter(({ s, q }) => found(find, s.id, s.goods.en, s.goods.ar, s.refs.invoice, q.text.en, q.text.ar, q.answer?.text.en, q.answer?.text.ar, q.type && docOn(s, q.type, "short").en, q.type && docOn(s, q.type, "short").ar));
+  // (a question found by its file, the goods, the invoice, the document asked, or its words, answer and replies)
+  const rows = all.filter(({ s, q }) => found(find, ...questionTexts(s, q)));
   const { shown, top, pager } = usePages(rows, `${all.length}|${find}`);
   return (
     <>

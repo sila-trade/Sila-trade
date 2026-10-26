@@ -167,6 +167,10 @@ export function deciders(st: Pick<State, "docs" | "orgs">, s: Shipment): { id: s
   return [...onSila.map((o) => ({ id: authority(o), org: o, name: o.short })), ...others];
 }
 
+/** Every body that decides on the goods has recorded from its own system that it released them (none on the file: true). */
+export const agenciesReleased = (st: Pick<State, "docs" | "orgs">, s: Shipment) =>
+  deciders(st, s).every((d) => !!d.org && s.agencies?.[d.org.id]?.outcome?.kind === "released");
+
 /**
  * Who decides on the goods after the declaration, one line per body: each in its own system (PAFN's Imported Food
  * Department takes the original health certificate). Who opens an agency's transaction is the importer's or its

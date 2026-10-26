@@ -4,7 +4,7 @@ import { useState } from "react";
 import { ArrowRightLeft, BellRing, Check, ChevronDown, Eye, FileUp, Handshake, RotateCcw, ScanText, Send, ShieldQuestion, Wrench } from "lucide-react";
 import { fmtDate } from "@/lib/format";
 import { askedAgain, DOC, readField } from "@/lib/sila/catalog";
-import { exemptible, goodToAdd, isActionable, isDueSoon, isOpen, isOverdue, justAsked, ownerOf as ruleOwner, remindedToday, cmpDate, ruleNote } from "@/lib/sila/engine";
+import { exemptible, goodToAdd, isActionable, isDueSoon, isOpen, isOverdue, askedRecently, ownerOf as ruleOwner, remindedToday, cmpDate, ruleNote } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
 import { askOptional, correctDetails, passOn, recordExemption, resolveReview } from "@/lib/sila/store";
 import { canAmend, canPassOn, canRecordExemption, onImporterSide } from "@/lib/sila/policy";
@@ -128,7 +128,7 @@ export function Checklist({ s, me, onSubmit, onReturn, onRemind, onView, onOpen,
               <div key={o} className="border-b border-line last:border-b-0">
                 <div className="flex flex-wrap items-center justify-between gap-2 px-5 pb-1 pt-3">
                   <span className="text-[12.5px] font-medium text-muted"><OrgLine org={me.st.orgs[o]} /></span>
-                  {canRemind && soon && (justAsked(s, now) ? <span className="text-[12px] text-faint">{tx("Asked today", "طُلب اليوم")}</span> : reminded(o)
+                  {canRemind && soon && (askedRecently(me.st.requests, s, o, now) ? <span className="text-[12px] text-faint">{tx("Asked today", "طُلب اليوم")}</span> : reminded(o)
                     ? <span className="text-[12px] text-faint">{tx("Reminded today", "ذُكّروا اليوم")}</span>
                     : <button onClick={() => onRemind!(o, chase.map((i) => i.key))} className={cx(btn.secondary, "px-2.5 py-1 text-[12.5px]")}><BellRing className="size-3.5" />{tx("Remind", "تذكير")}</button>)}
                 </div>

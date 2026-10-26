@@ -108,7 +108,9 @@ if (config.ROLE !== "web") {
     running = true;
     let finished = () => {};
     sending = new Promise((r) => { finished = r; });
-    try { do { again = false; while ((await drainOutbox(pool, config, log, 20, () => stopping)) > 0 && !stopping); } while (again && !stopping); }
+    // (three at a time: each claims its own e-mail, so a provider's slow answer doesn't hold up a signing code behind it)
+    const sender = async () => { while ((await drainOutbox(pool, config, log, 20, () => stopping)) > 0 && !stopping); };
+    try { do { again = false; await Promise.all([sender(), sender(), sender()]); } while (again && !stopping); }
     catch (e) { log.error({ err: (e as Error).message }, "outbox"); }
     finally { running = false; finished(); }
   };

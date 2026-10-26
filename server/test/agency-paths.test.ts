@@ -1,7 +1,10 @@
-import { beforeEach, describe, expect, it } from "vitest";
-import { agencyChecks, agencyLive, lineRisk, planMeaning, refusals, releaseOf, sidesFor, suggestPath } from "@core/agency";
+import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { agencyChecks, agencyLive, deciders, lineRisk, planMeaning, refusals, releaseOf, sidesFor, suggestPath } from "@core/agency";
 import { resetEnv } from "@core/env";
+import { planFor } from "@core/plan";
 import { seed } from "@core/seed";
+import { viewFor } from "@core/view";
+import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 import type { ChecklistItem, Line, Measure, Org, State } from "@core/types";
 
 // The paths the agencies' rules suggest on a file, each as its regulation sets it, and the agency's own part on the file
@@ -14,6 +17,7 @@ let st: State;
 const file = (id: string) => st.shipments.find((x) => x.id === id)!;
 const pafn = () => st.orgs.pafn as Org, pai = () => st.orgs.pai as Org;
 
+beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
 beforeEach(() => { resetEnv(); st = seed(AT); });
 
 describe("PAFN: the food's risk (Resolution 6/2023 Art. 1, 6)", () => {
@@ -111,5 +115,28 @@ describe("the agency's part on a file", () => {
     expect(sidesFor(st, s, approvals[0]).map((x) => x.o.id)).toEqual(["pai"]);
     expect(sidesFor(st, s, s.checklist.find((i) => i.type === "KTIR")!).map((x) => x.o.id)).toEqual(["pai"]);
     expect(sidesFor(st, s, s.checklist.find((i) => i.type === "INV")!)).toEqual([]);
+  });
+});
+
+describe("the importer's file once its declaration is approved", () => {
+  const words = { L: (b: { en: string }) => b.en, lang: "en" as const, tx: (en: string) => en };
+  const importerPlan = (id: string) => {
+    const org = file(id).importer, v = viewFor(st, org), p = Object.values(v.people).find((x) => x.org === org)!;
+    const me = { ws: "trade", org: v.orgs[org], person: p, actor: { org, person: p.id }, admin: true, licensed: false, st: v } as unknown as Parameters<typeof planFor>[1];
+    return planFor(v.shipments.find((x) => x.id === id)!, me, Date.parse(AT), words as never);
+  };
+
+  it("leaves the goods to the agency until it records its release from its own system; then nothing more is asked on Sila", () => {
+    const s = file("SF-26-0398");
+    const agency = deciders(st, s).find((d) => d.org)!.org!;
+    s.declaration = { ...s.declaration, state: "approved", approvedAt: AT };
+    const before = importerPlan(s.id);
+    expect(before).toMatchObject({ tone: "done", title: "Declaration approved" });
+    expect(before.body).not.toMatch(/Nothing more is needed/);
+    // a re-test keeps the goods held: still the agency's
+    s.agencies = { ...s.agencies, [agency.id]: { ...s.agencies?.[agency.id], outcome: { kind: "retest", ref: "LAB-1", by: "p-x", at: AT } } } as never;
+    expect(importerPlan(s.id).body).toMatch(/The goods stay held until the results\.$/);
+    (s.agencies as Record<string, { outcome?: unknown }>)[agency.id].outcome = { kind: "released", ref: "LAB-2", by: "p-x", at: AT };
+    expect(importerPlan(s.id).body).toMatch(/decided: released \(LAB-2\)\. Nothing more is needed from you on Sila\.$/);
   });
 });

@@ -6,7 +6,7 @@ import { LIBRARY } from "./library";
 import type { Tone } from "../labels";
 import { partyPapers, roleOf } from "./parties";
 import { goodsRules } from "./regulation/checklist";
-import type { BlKind, CheckState, DeclState, DocType, Goods, ItemState, Layer, Milestone, Mode, Org, Payment, Profile, Rule, Shipment, Stage } from "./types";
+import type { BlKind, CheckState, DeclState, DocType, Goods, ItemState, Layer, Milestone, Mode, Org, Payment, Profile, Question, Rule, Shipment, Stage } from "./types";
 
 // initials of a body spelled out the first time a text uses them (spell.ts)
 const b = (en: string, ar: string): Bi => ({ en: spellOut(en), ar });
@@ -24,6 +24,15 @@ export function docOn(s: (Pick<Shipment, "mode" | "billKind"> & { collection?: S
   if (t === "BANKADV" && s?.payment === "cad" && s.collection === "da") return form === "short" ? { en: "Request for acceptance", ar: "طلب القبول" } : { en: "Bank's request for acceptance", ar: "طلب البنك قبول الكمبيالة" };
   return DOC[t]?.[form] ?? { en: t, ar: t };
 }
+/**
+ * What a question on a file is found by in the officers' and brokers' questions lists: the file, its goods and
+ * invoice, the document asked about, the question, its answer and the conversation after it, in both languages.
+ */
+export const questionTexts = (s: Pick<Shipment, "id" | "goods" | "refs" | "mode" | "billKind" | "collection" | "payment">, q: Question): (string | undefined)[] => [
+  s.id, s.goods.en, s.goods.ar, s.refs.invoice, q.text.en, q.text.ar, q.answer?.text.en, q.answer?.text.ar,
+  ...(q.type ? [docOn(s, q.type, "short").en, docOn(s, q.type, "short").ar, docOn(s, q.type).en, docOn(s, q.type).ar] : []),
+  ...(q.thread ?? []).flatMap((m) => [m.text.en, m.text.ar]),
+];
 /** The file's bill as a sentence names it (lower case in English, definite in Arabic): a sea waybill when that is what was agreed. */
 export const billOn = (s: Pick<Shipment, "mode" | "billKind"> | null | undefined): Bi =>
   s?.mode === "sea" && s.billKind === "swb" ? { en: "sea waybill", ar: "البوليصة البحرية غير القابلة للتداول" } : { en: "bill of lading", ar: "بوليصة الشحن" };

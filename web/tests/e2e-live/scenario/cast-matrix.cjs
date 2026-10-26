@@ -37,7 +37,7 @@ const FISH = {
     { desc: "Frozen sea bass fillets, skin on, IQF, 10 kg cartons", hs: "030489900000", qty: 12000, unit: "kg", price: 9.4, origin: "IT", packages: 1200, net: 12000, gross: 13080, batch: "IT-SB-2609-22", producedDays: -12, expiresDays: 540 },
     { desc: "Oscietra caviar, farmed Acipenser gueldenstaedtii, 50 g tins", hs: "160431000000", qty: 40, unit: "kg", price: 1650, origin: "IT", packages: 8, net: 40, gross: 62, batch: "IT-CV-2609-03", producedDays: -20, expiresDays: 120 },
   ],
-  lc: { ref: "DB-ILC-26-007402", bank: C.BANKS.dasman, latestDays: 12, expiryDays: 40 },
+  lc: { ref: "GB-ILC-26-007402", bank: C.BANKS.gulf, latestDays: 12, expiryDays: 40 },
   certs: { health: "IZSPLV-HC-26-0418", healthRef: "TRACES-IT-26-118204", cites: "IT-CITES-26-B0417", temp: "SOL-REEFER-0418", permit: "PAAF-FIP-26-20418" },
 };
 
@@ -53,7 +53,7 @@ const TECH = {
     { desc: "Laptop computer, 14 inch, Core i5, 16 GB, 512 GB SSD", hs: "847130000002", qty: 500, unit: "pcs", price: 389, origin: "CN", model: "HX-BOOK-14I5", packages: 100, net: 900, gross: 1150 },
     { desc: "Split air conditioner, 18,000 BTU, R32, inverter", hs: "841510109999", qty: 200, unit: "set", price: 61, origin: "CN", model: "HX-AC-18R32", packages: 400, net: 7600, gross: 8800 },
   ],
-  collection: { bank: C.BANKS.sharq, tenorDays: 90, da: true },
+  collection: { bank: C.BANKS.cbk, tenorDays: 90, da: true },
   certs: { gmark: "GSO-GTC-26-118042", citra: "CITRA-TA-26-04411", epa: "EPA-ODS-26-1182" },
   // what the documents get wrong, as printed and typed: the laptops' line amount (500 × 389 is 194,500, the invoice
   // says 184,500), the packing list's package count against the bill (520 against 500), the G-mark certificate
@@ -107,7 +107,7 @@ const PRODUCE = {
     { desc: "Sukkari dates, pressed, 5 kg cartons", hs: "080410290000", qty: 18000, unit: "kg", price: 14.5, origin: "SA", packages: 3600, net: 18000, gross: 19800, batch: "QF-SK-2609-41", producedDays: -15, expiresDays: 350 },
     { desc: "Fresh tomatoes, grade 1, 6 kg crates", hs: "070200000000", qty: 6000, unit: "kg", price: 3.1, origin: "SA", packages: 1000, net: 6000, gross: 6900, batch: "QF-TM-2610-02", producedDays: -4, expiresDays: 12 },
   ],
-  collection: { bank: C.BANKS.sharq },
+  collection: { bank: C.BANKS.cbk },
   certs: { health: "SFDA-HC-26-77120", healthRef: "SFDA-77120-KQ", phyto: "MEWA-PC-26-31877", permit: "PAAF-PIP-26-31922", coo: "QCCI-GCC-26-118870" },
   // the CMR names another consignee, the health certificate lists other batches than the packing list, the tomatoes
   // came from Egypt yet go on the GCC certificate, and the health certificate is dated the day after the truck left
@@ -122,7 +122,7 @@ const CHICKEN = {
   forwarder: { name: "Itajaí Reefer Logistics Ltda.", email: "docs@itajaireefer.example", country: "BR", contact: "Paulo Mendes", role: "Documentation", color: "#1d5f3b", addr: ["Rua Blumenau 880", "Itajaí, SC 88305-101, Brazil"], reg: "CNPJ 12.553.880/0001-40" },
   pol: "Itajaí", place: "Itajaí", agent: "Shamiya Marine Agencies", vessel: "CMA CGM AMAZONIA", voyage: "0ME3RW", container: "CGMU5520878", seal: "BR7720411", bl: "IRL26ITJ0882",
   lines: [{ desc: "Frozen chicken breasts, boneless, skinless, 2 kg bags, 12 kg cartons", hs: "020714000015", qty: 26000, unit: "kg", price: 2.65, origin: "BR", packages: 2166, net: 26000, gross: 27300, batch: "ASG-FB-2609-88", producedDays: -18, expiresDays: 345 }],
-  collection: { bank: C.BANKS.dasman },
+  collection: { bank: C.BANKS.gulf },
   certs: { health: "MAPA-CSI-26-118804", healthRef: "SIGSIF-118804-BR", halal: "FAMBRAS-HC-26-30418", temp: "IRL-REEFER-0882" },
 };
 
@@ -145,7 +145,7 @@ const FRIDGES = {
     bank: { name: "Ege Ticaret Bankası A.Ş., İzmir", bic: "ETBKTRIS", account: "TR33 0006 1005 1978 6457 8413 26" } }),
   pol: "Izmir (Alsancak)", place: "Izmir", vessel: "ASCL AEGEAN", voyage: "26E14", container: "ASCU4471105", seal: "TR5520871",
   lines: [{ desc: "Refrigerator, two doors, 450 L, R600a, A++", hs: "841821000000", qty: 220, unit: "pcs", price: 268, origin: "TR", model: "EBE-NF450", packages: 220, net: 14300, gross: 15620 }],
-  lc: { ref: "DB-ILC-26-007455", bank: C.BANKS.dasman, latestDays: 14, expiryDays: 45 },
+  lc: { ref: "GB-ILC-26-007455", bank: C.BANKS.gulf, latestDays: 14, expiryDays: 45 },
   certs: { gmark: "GSO-GTC-26-220418", epa: "EPA-ODS-26-1240", ins: "ANA-MC-26-55120" },
 };
 
@@ -184,7 +184,7 @@ const TRANSFORMERS = {
   forwarder: { name: "Gulf Heavylift Logistics W.L.L.", email: "projects@gulfheavylift.example", country: "KW", contact: "Khaled Al-Saeed", role: "Project cargo", color: "#5a3e1b", addr: ["Shuwaikh Port, Gate 4, Office 21", "Kuwait"], reg: "CR 457730" },
   pol: "Mersin", place: "Mersin", vessel: "BBC MERSIN", voyage: "26-07", bl: "GHL26MER0207",
   lines: [{ desc: "Oil-immersed distribution transformer, 1,000 kVA, 11/0.433 kV", hs: "850422000000", qty: 6, unit: "pcs", price: 18400, origin: "TR", model: "AT-ONAN-1000", packages: 6, net: 15600, gross: 16800 }],
-  lc: { ref: "DB-ILC-26-007488", bank: C.BANKS.dasman, latestDays: 14, expiryDays: 45 },
+  lc: { ref: "GB-ILC-26-007488", bank: C.BANKS.gulf, latestDays: 14, expiryDays: 45 },
 };
 
 /** M13: blood glucose test strips from Germany by air under a letter of credit, carriage and insurance paid (CIP) */
@@ -195,7 +195,7 @@ const STRIPS = {
   forwarder: { name: "Main Air Cargo GmbH", email: "export@mainaircargo.example", country: "DE", contact: "Tobias Wolf", role: "Air export", color: "#3a4a6b", addr: ["Cargo City Süd, Building 532", "60549 Frankfurt am Main, Germany"], reg: "HRB 99120 (Amtsgericht Frankfurt)" },
   pol: "Frankfurt (FRA)", place: "Frankfurt", flight: "LH 8226", awb: "020-55128846",
   lines: [{ desc: "Blood glucose test strips, 50 strips per vial", hs: "382219900000", qty: 40000, unit: "pack", price: 4.8, origin: "DE", packages: 200, net: 1200, gross: 1450, batch: "RD-GS-2609-12", producedDays: -30, expiresDays: 540 }],
-  lc: { ref: "DB-ILC-26-007512", bank: C.BANKS.dasman, latestDays: 10, expiryDays: 30 },
+  lc: { ref: "GB-ILC-26-007512", bank: C.BANKS.gulf, latestDays: 10, expiryDays: 30 },
   certs: { coa: "RD-COA-26-1209", ins: "MRV-AC-26-44120" },
 };
 
@@ -229,7 +229,7 @@ const OLIVEOIL = {
   forwarder: { name: "Ramtha Overland Transport Co.", email: "dispatch@ramthaoverland.example", country: "JO", contact: "Hani Al-Zoubi", role: "Dispatch", color: "#56602a", addr: ["Ramtha Free Zone Road", "Ramtha, Jordan"], reg: "JO-CCD-288120" },
   pol: "Ajloun", place: "Ajloun", truck: "JO 41-28817", cmr: "ROT-CMR-26-11872",
   lines: [{ desc: "Extra virgin olive oil, 1 L glass bottles, 12 per carton", hs: "150920000000", qty: 14400, unit: "L", price: 6.2, origin: "JO", packages: 1200, net: 13200, gross: 19800, batch: "AOP-EV-2610-03", producedDays: -20, expiresDays: 540 }],
-  collection: { bank: C.BANKS.sharq, tenorDays: 60, da: true },
+  collection: { bank: C.BANKS.cbk, tenorDays: 60, da: true },
   certs: { health: "JFDA-HC-26-41187", healthRef: "JFDA-41187-AJ", coo: "ACI-AO-26-77120" },
 };
 

@@ -193,6 +193,10 @@ export class Slice {
   }
 
   async load(need: Need, actor: { org: string; person: string } | null) {
+    // a company found or made by its e-mail (a supplier invited, a bank, a carrier or a brokerage named by its address):
+    // one command at a time for an address, so that two naming it at the same moment find one company, not make two
+    const emails = [need.orgEmail, ...(need.partyEmails ?? []).map((p) => p.email)].filter((x): x is string => !!x).map((x) => x.trim().toLowerCase());
+    for (const e of [...new Set(emails)].sort()) await this.q.query("select pg_advisory_xact_lock(hashtext($1))", [`party-email:${e}`]);
     await this.base();
     if (actor?.org) await this.orgs([actor.org]);
     // a company Sila hasn't verified acts on nothing until it is: whether its papers are in decides what it is told

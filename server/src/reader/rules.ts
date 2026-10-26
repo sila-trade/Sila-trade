@@ -14,7 +14,7 @@ import { garbled, hasText, pdfText, type TextLine } from "./text";
 // without a label, a date that could be read two ways, or one the OCR wasn't sure of, is marked for the sender to check.
 // Without the OCR a scan is unreadable and the sender types it. The sender checks every field either way.
 
-export const RULES_VERSION = "r28";
+export const RULES_VERSION = "r29";
 
 /** a cell's text, where it stands, and how sure the text itself is (1 for a PDF's own text; an OCR's own score for a scan) */
 type Cell = { s: string; x0: number; x1: number; c: number };
@@ -690,12 +690,12 @@ const GENERIC_NO = /^((d\/o|delivery order|release order|release|order|document|
 
 /** The rules on a document's lines. */
 
-/** "To r der", "TO 0RDER": the words "to order" as an OCR garbles them, not a name (two letters off at most, no "of") */
+/** "To r der", "TO 0RDER", "T0 ORDER": the words "to order" as an OCR garbles them, not a name (two letters off at most, no "of") */
 function nearOrder(x: string) {
   const m = /^t[o0]\s+(.+)$/i.exec(x.trim());
-  if (!m || / of /i.test(x)) return false;
+  if (!m || / of /i.test(x) || /^to (the )?order\b/i.test(x.trim())) return false;
   const rest = m[1].replace(/[^a-z0-9]/gi, "").toLowerCase().replace(/0/g, "o");
-  if (rest === "order" || rest.length < 3 || rest.length > 7) return false;
+  if (rest.length < 3 || rest.length > 7) return false;
   // the edit distance to "order"
   let row = Array.from({ length: 6 }, (_, j) => j);
   for (let i = 1; i <= rest.length; i++) {

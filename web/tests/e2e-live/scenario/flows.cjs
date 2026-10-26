@@ -77,7 +77,7 @@ function flows(k) {
     if (opts.forClient && opts.client) await nameSupplier(opts.client, id, f, opts.knownSupplier);
     // under a letter of credit the supplier is asked for its proforma first; its forwarder once the credit is in
     const underCredit = /credit/i.test(String(opts.payment));
-    let st = await until(p, (s) => s.shipments.some((x) => x.id === id) && s.requests.filter((r) => r.shipment === id).length >= (f.forwarder && ownFwd && !underCredit && !/advance/i.test(String(opts.payment)) ? 2 : 1));
+    let st = await until(p, (s) => s.shipments.some((x) => x.id === id) && s.requests.some((r) => r.shipment === id));
     // the supplier sends its proforma invoice first: it is asked for its shipping documents, and says who carries the goods,
     // once the proforma is in (TRADE-FLOWS S3–S4); paid in advance, the stage sends it itself, with its bank's details
     // (on a file its broker opened, the request to the supplier is the client's: its link read from the client's state)
@@ -89,6 +89,13 @@ function flows(k) {
       const g = { currency: "USD", ...f, supplier: { addr: [], ...f.supplier }, incoterm: f.incoterm ?? opts.incoterm, importer: f.importer ?? { name: buyer, addr: ["Kuwait"] },
         lines: f.lines ?? [{ desc: f.desc ?? f.goods, hs: opts.codes?.[0] ?? f.hs, qty: f.packages ?? 100, unit: "pkg", price: 10, origin: f.supplier.country }] };
       await proforma(await k.page(f.supplier.email), proTok, g, opts.tag);
+    }
+    // the importer's own forwarder (F terms) is asked for its transport document once the proforma is in: its link is
+    // read after it, from the state of whoever asked it (the client, on a file its broker opened)
+    if (f.forwarder && ownFwd && !underCredit && !/advance/i.test(String(opts.payment))) {
+      const asker = theirs ? opts.client : p;
+      const x = await until(asker, (s) => s.requests.some((r) => r.shipment === id && r.token && s.orgs[r.to]?.name.en === f.forwarder.name), 20000);
+      if (x) { if (theirs) theirs = x; else st = x; }
     }
     // a link is its holder's and its sender's: the forwarder the supplier names has its link from the supplier, not the importer
     // (under C and D terms the supplier books the transport; under a credit, once the credit is in, and paid in advance,

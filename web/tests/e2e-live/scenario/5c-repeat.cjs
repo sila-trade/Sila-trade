@@ -132,9 +132,19 @@ stage("repeat", async (k) => {
       await shot(imp, "repeat-ebl-held");
       await paper.click(); await imp.waitForTimeout(400);
       await signHere(imp, k.PW, /Ask for paper originals/);
+      // (as DCSA's surrender for a switch to paper: the request goes to the eBL's issuer, which issues the originals)
+      const asked = await until(imp, (st) => Object.values(st.docs).find((d) => d.number === f.bl)?.ebl?.state === "surrendering", 20000);
+      const a = Object.values(asked.docs).find((x) => x.number === f.bl);
+      ok(a?.ebl?.state === "surrendering" && a.ebl.steps.some((x) => x.kind === "paper"), `Al-Sanabel asks ${f.forwarder.name} for paper originals instead, signed (${a?.ebl?.state})`);
+      await go(fw, `/request/?t=${fwTok}`, 2000);
+      const issue = fw.getByRole("button", { name: /^Issue paper originals$/ });
+      if (await issue.count()) {
+        await issue.first().click(); await fw.waitForTimeout(400);
+        await signHere(fw, k.PW, "Sign and send");
+      } else ok(false, `the forwarder isn't asked for the paper originals: ${await seen(fw, 30)}`);
       const sw = await until(imp, (st) => Object.values(st.docs).find((d) => d.number === f.bl)?.ebl?.state === "paper", 20000);
       const d = Object.values(sw.docs).find((x) => x.number === f.bl);
-      ok(d?.ebl?.state === "paper" && d.ebl.steps.some((x) => x.kind === "paper"), `Al-Sanabel asks for paper originals instead, signed: the eBL is switched to paper and ${f.forwarder.name} issues the originals (${d?.ebl?.state})`);
+      ok(d?.ebl?.state === "paper", `${f.forwarder.name}, which issued the eBL, issues paper originals instead, signed: the eBL is switched to paper (${d?.ebl?.state})`);
       await go(imp, `/trade/shipment/?id=${id}#history`, 2000);
       ok(/eBL switched to paper/.test(await main(imp)), "the file's history records the change of medium");
       await shot(imp, "repeat-history");

@@ -15,6 +15,18 @@ local stack, and on the screens it leaves behind.
 | B5 | Broker, agency, customs: questions | The three questions lists, in pages, had no search | Searched by file, goods, invoice, document or the question's words |
 | B6 | Sila's admin, platform health | Each job's detail came from the server in English only | Each check carries its Arabic beside the English |
 | B7 | Sila's admin, every window | The home page led with charts; health, e-mail and the chain sat inside Monitoring; the menu's names didn't say what each window is | Overview leads with "Needs you" (companies waiting for verification, screening results to decide, regulation changes, Sila's jobs behind), each with where to act. Platform health is its own window; Monitoring is Screening; the menu names each window by what it is |
+| B8 | Importer, the file, a bank not on Sila | Once the importer recorded the bank's release, the file's steps still showed the payment as under way: the step finished only on a presentation in Sila | The payment step finishes on the recorded release, in one line: the bank, the day, its reference, as the importer recorded it |
+| B9 | Importer, the file, goods an agency approves | With an agency on the file, "Declaration approved" never said "Nothing more is needed from you on Sila", even after the agency recorded that it released the goods | Said once every agency on the file has recorded its release; a re-test or a body not on Sila keeps the goods with the agency |
+| B10 | Importer and broker, the file's parties | The parties list offered "Send a reminder" minutes after a request went out, while the documents list held reminders back that day; and a party first asked on an older file (a forwarder named after the payment) could be reminded the day it was asked | A party asked or reminded that day isn't offered a reminder, in either list, by its own request's date |
+| B11 | Supplier and forwarder, uploading a scanned bill | A bill whose scan read "T0 ORDER" kept those words as the consignee's name instead of TO ORDER (the negotiable bill read as a straight one); the readings kept from before the change were used again | Read as TO ORDER for the sender to confirm; the reader's rules are a new version, so a file uploaded again is read again |
+| B12 | Broker, agency, customs: questions | The search (B5) didn't find words from the replies after the answer | Found by every word said on the question, in one place for the three lists |
+| B13 | Every importer naming the same supplier | Ten importers inviting one supplier's e-mail at the same moment made three supplier companies (found by the 100-party run below, with three more defects listed there) | A company found or made by its e-mail is looked up one command at a time per address: one company, every file on it (`commands.test.ts`, which finds three without the fix) |
+
+Each has a test: B1, B2 and B8 `bank-release-outside.test.ts` and the scenario's stage 3; B3 `api.test.ts`; B4 the live
+suites' eBL registration check (`lib.cjs`); B5 and B12 `questions-search.test.ts`; B6 `screening.test.ts` (every check in
+Arabic, and the type requires it); B7 the live suites' admin checks (`empty.cjs`, `crawl.cjs`, `screening.cjs`,
+`reader.cjs`); B9 `agency-paths.test.ts` and stage 4; B10 `remind-day.test.ts` and stage 4; B11 `reader-consignee.test.ts`;
+B13 `commands.test.ts` and the 100-party run.
 
 ## The scenario, brought up to the product
 
@@ -26,6 +38,42 @@ product works now, without changing the order of anything:
 - Sila's admin finds a company in the organisations list by searching (the list is in pages).
 - An invitation's link is copied or shared from the device; there is no WhatsApp button.
 - The fabric order: the supplier sends its proforma when asked, then names its shipping line.
+- The importer's own forwarder (F terms) is asked for its transport document once the proforma is in: its link is read
+  after it.
+- An eBL switched to paper is a request to the line that issued it, which issues the originals (DCSA's surrender for a
+  switch to paper): the forwarder accepts it on its link.
+- The banks in the cast are licensed in Kuwait (Gulf Bank, Commercial Bank of Kuwait): the importer picks its bank from
+  the Central Bank's list, and a name not on it was silently taken as the first bank listed.
+
+## A hundred companies at once
+
+`server/scripts/stress.ts` runs Sila as a hundred companies would on a launch day, over HTTP, from an empty database on
+the local stack: 80 importers and 20 brokerages register in the same moment from their own addresses, confirm their
+e-mail from the message Sila sent, sign in at Keycloak, give their papers (signed), and Sila's reviewer checks each by
+hand and verifies it. Then every importer at once appoints a brokerage by its e-mail (which accepts), invites its
+supplier (ten of them the same supplier, at the same moment), opens a file the brokerage takes; each supplier, on its
+link, accepts the order and sends its proforma, invoice, packing list and certificate of origin at the same time (signed
+with the code Sila e-mails it) while the importer moves the dates, then its bill naming the one shipping agent every file
+uses; the importer sends them to its broker and customs, and the broker prepares the declaration. One company also sends
+its registration twice in the same moment, the second time with its address in capitals.
+
+What must hold, read from the database at the end: no request failed on Sila's side; each company sees its own files and
+no other's, and each brokerage only its clients'; every document sent is on its file; one sign-in and one company for the
+double registration, and one of its two e-mails confirms it; one supplier company for the ten importers; each e-mail went
+once, only to an address someone in the run has; no e-mail failed; the outbox emptied.
+
+It found four defects, each fixed and tested:
+
+| Found | Fixed |
+|---|---|
+| Ten importers inviting one supplier at the same moment made three supplier companies (B13) | A company found or made by its e-mail is looked up one command at a time per address (`commands.test.ts`) |
+| Files naming the same busy party at once (the shipping agent on every bill, a supplier, the importer itself) failed with "the file changed while saving": each company on a file keeps the others on its record, and every file rewrote the busy one's | That record is only added to, in place, whoever wrote it since; the ledger records it as written (`commands.test.ts`: 30 files at once fail without it) |
+| A busy agent's request e-mails past 30 in an hour were held, never sent: for a party without an account its link is its only way to the file | An e-mail carrying a party's link to a file isn't held by the hourly number for its address (the sender's and the same e-mail's limits still hold) (`mail-burst.test.ts`) |
+| A burst of file e-mails held up sign-up confirmations and signing codes behind them, one sender at a time | Account e-mails go first, and three senders drain the outbox together (`mail.test.ts`) |
+
+The last run: 6,228 requests, none failed on Sila's side, everything held. Under the burst (4 cores, the database on the
+same machine) a request took a few hundred milliseconds typically and under 3 s at worst; account e-mails went out within
+4 s, file e-mails within 30 s.
 
 ## For your decision
 

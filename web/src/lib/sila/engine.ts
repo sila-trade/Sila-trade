@@ -1582,6 +1582,9 @@ export function blDraft(st: Pick<State, "orgs" | "docs">, s: Shipment, issuer: s
 
 /** The request went out when the file opened: chasing it within 12 hours is too soon. */
 export const justAsked = (s: Shipment, now = clock()) => now - new Date(s.createdAt).getTime() < PERIODS.freshFileHours * 3_600_000;
+/** A party asked for documents on the file within the last day: by the file's opening, or by its own request since. */
+export const askedRecently = (requests: Request[], s: Shipment, org: string, now = clock()) =>
+  justAsked(s, now) || requests.some((r) => r.shipment === s.id && r.to === org && now - new Date(r.at).getTime() < 864e5);
 /** Someone on the buyer's side (or Sila, as things fell due) reminded this party in the last day: a request Sila made as
  * the file moved on (the credit came in, the agent was named) is no reminder. */
 export const remindedToday = (requests: Request[], s: Shipment, org: string, now = clock()) =>

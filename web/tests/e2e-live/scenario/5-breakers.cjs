@@ -1,5 +1,5 @@
 // Stage 5, regulated goods by air, opened by the broker for its client: Ras Salmiya opens a file for Al-Fanar
-// (circuit breakers and LED floodlights from Cologne), cash against documents through Sharq Commercial Bank, the
+// (circuit breakers and LED floodlights from Cologne), cash against documents through Commercial Bank of Kuwait, the
 // forwarder's house air waybill. The supplier signs up from its link and Sila verifies it; it changes the bank account
 // on its invoices in its settings, on its record from then. The airport's officer asks the exporter for its
 // export declaration, which Sila compares with the invoice. PAI checks the conformity documents and plans clearance on
@@ -43,7 +43,7 @@ stage("breakers", async (k) => {
   ok((await sp.getByRole("button", { name: "Create my account" }).count()) > 0, "its link offers it an account, optional: it works from the link here");
 
   // ---------------------------------------------------------------- the supplier's documents and the forwarder's air waybill
-  await F.onLink(sp, o.supTok, "Commercial invoice", await k.pdf("breakers-invoice.pdf", C.invoice(f, { number: f.invoiceNo, date: D.inv, payment: "Documents against payment through Sharq Commercial Bank" })), F.invoiceFields(f, f.invoiceNo, D.inv, "EUR"), f.supplier.contact);
+  await F.onLink(sp, o.supTok, "Commercial invoice", await k.pdf("breakers-invoice.pdf", C.invoice(f, { number: f.invoiceNo, date: D.inv, payment: "Documents against payment through Commercial Bank of Kuwait" })), F.invoiceFields(f, f.invoiceNo, D.inv, "EUR"), f.supplier.contact);
   await F.onLink(sp, o.supTok, "Packing list", await k.pdf("breakers-packing.pdf", C.packing(f, { number: "RW-PL-04417", date: D.inv })), F.packingFields(f, "RW-PL-04417", D.inv), f.supplier.contact);
   await F.onLink(sp, o.supTok, "Certificate of origin", await k.pdf("breakers-origin.pdf", C.origin(f, { number: "IHK-K-26-0418821", date: D.inv, chamber: "IHK Köln (Cologne Chamber of Commerce and Industry)", issuedIn: "Germany", chamberColor: "#1f3b70" })),
     async (p) => { await p.fill("#e-number", "IHK-K-26-0418821"); if (await p.locator("#e-issuingBody").count()) await p.fill("#e-issuingBody", "IHK Köln"); if (await p.locator("#e-issuedIn").count()) await p.selectOption("#e-issuedIn", "DE"); await F.originLines(f)(p); }, f.supplier.contact);
@@ -125,16 +125,16 @@ stage("breakers", async (k) => {
   await pai.waitForTimeout(1500);
   const planned = await until(fan, (st) => !!F.fileOf(st, id)?.agencies?.pai?.plan);
   ok(!!F.fileOf(planned, id)?.agencies?.pai?.checked && F.fileOf(planned, id)?.agencies?.pai?.plan?.path === "documents", "PAI checks the documents, signed, and plans clearance on the inspection report");
-  // the collection: Al-Fanar names Sharq Commercial Bank; the documents reach it by link as they come in, presented with
+  // the collection: Al-Fanar names Commercial Bank of Kuwait; the documents reach it by link as they come in, presented with
   // the last of them; it hands them over against payment in its own system (Sila carries the documents, not its decision)
-  const SB = C.BANKS.sharq;
+  const SB = C.BANKS.cbk;
   await k.shareWithBank(fan, k.PW, id, { name: SB.name, email: SB.email, nameOnly: true });
   // (the link is in the e-mail Sila queues for the bank: it goes with the file's other e-mails to that address)
   let bankUrl; for (let i = 0; i < 20 && !bankUrl; i++) { bankUrl = await k.mailTo(SB.email); if (!bankUrl) await fan.waitForTimeout(500); }
   const bm = bankUrl ? { link: k.local(bankUrl) } : undefined;
-  ok(!!bm?.link, "Al-Fanar names its bank for the collection: Sila e-mails Sharq Commercial Bank its link");
+  ok(!!bm?.link, "Al-Fanar names its bank for the collection: Sila e-mails Commercial Bank of Kuwait its link");
   if (bm?.link) {
-    const bk = await k.page("sharq"); bk.link = new URL(bm.link).searchParams.get("t");
+    const bk = await k.page("cbk"); bk.link = new URL(bm.link).searchParams.get("t");
     await go(bk, bm.link, 2000);
     await shot(bk, "breakers-bank-collection");
     const bt = await main(bk);

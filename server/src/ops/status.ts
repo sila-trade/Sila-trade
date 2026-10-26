@@ -10,7 +10,7 @@ import { arN } from "../../../web/src/lib/i18n";
 // uptime monitor (`GET /api/health?deep=1` answers 503 when something is stuck).
 
 /** `detail` in English, `ar` the same in Arabic (Sila's admin reads either) */
-export type Check = { name: string; ok: boolean; detail: string; ar?: string };
+export type Check = { name: string; ok: boolean; detail: string; ar: string };
 export type Jobs = { anchoring: boolean; screening: boolean; benchmarks: boolean; fx?: boolean; screeningHours: number; regulationHours?: number; diligenceDays?: number };
 
 const ago = (iso: string | null | undefined) => (iso ? Math.round((Date.now() - Date.parse(iso)) / 60_000) : null);

@@ -6,7 +6,7 @@ import { useTx } from "@/components/sila/bits";
 import { ALL_POSTS, sharedAt } from "@/components/sila/customs";
 import { Card, Empty, PageHeader, TabBar, useHashTab } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
-import { docOn } from "@/lib/sila/catalog";
+import { docOn, questionTexts } from "@/lib/sila/catalog";
 import { useMe } from "@/lib/sila/me";
 import { usePages } from "@/components/sila/pages";
 import { found, SearchBox } from "@/components/sila/search";
@@ -22,8 +22,8 @@ export default function CustomsQuestions() {
   // opens on the questions still waiting on a broker, or on the answers when none are
   const { tab, go, bar } = useHashTab(["open", "answered"] as const, waiting.length || !all.length ? "open" : "answered");
   const [find, setFind] = useState("");
-  // (a question found by its file, the goods, the invoice, the document asked, or its words and answer)
-  const rows = (tab === "open" ? waiting : all.filter(({ q }) => q.state !== "open")).filter(({ s, q }) => found(find, s.id, s.goods.en, s.goods.ar, s.refs.invoice, q.text.en, q.text.ar, q.answer?.text.en, q.answer?.text.ar, q.type && docOn(s, q.type, "short").en, q.type && docOn(s, q.type, "short").ar));
+  // (a question found by its file, the goods, the invoice, the document asked, or its words, answer and replies)
+  const rows = (tab === "open" ? waiting : all.filter(({ q }) => q.state !== "open")).filter(({ s, q }) => found(find, ...questionTexts(s, q)));
   const { shown, top, pager } = usePages(rows, `${tab}|${find}`);
   if (!me) return null;
   const st = me.st;

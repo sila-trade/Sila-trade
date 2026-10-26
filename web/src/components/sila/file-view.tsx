@@ -295,8 +295,10 @@ export function PartiesCard({ s, me }: { s: Shipment; me: Me }) {
                   })()}
                 </>
               )}
+              {/* (as the documents' list: a party asked or reminded today isn't reminded again that day) */}
               {keys.length > 0 && (today(r!.reminded)
                 ? <div className="text-faint">{tx("Reminded today", "ذُكّر اليوم")}</div>
+                : today(r!.at) ? <div className="text-faint">{tx("Asked today", "طُلب اليوم")}</div>
                 : <button onClick={() => requestItems(me.actor, s.id, o, keys)} className={cx(btn.secondary, "mt-1 px-2.5 py-1 text-[12.5px]")}><BellRing className="size-3.5" />{tx("Send a reminder", "أرسلوا تذكيراً")}</button>)}
             </li>
           );

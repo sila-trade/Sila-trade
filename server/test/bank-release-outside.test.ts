@@ -5,6 +5,7 @@ import { resetEnv } from "@core/env";
 import { planFor } from "@core/plan";
 import { canRecordBankRelease } from "@core/policy";
 import { approveBlockers } from "@core/procedure";
+import { stepsOf } from "@core/process";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
 import type { Bi } from "../../web/src/lib/i18n";
@@ -40,8 +41,12 @@ describe("the release by a bank not on Sila", () => {
     // with the bank's reference, on a day from the file's opening to today
     expect(() => COMMANDS.recordBankRelease(st, imp, FILE, "  ")).toThrow(expect.objectContaining({ code: "no_ref" }));
     expect(() => COMMANDS.recordBankRelease(st, imp, FILE, "QB-REL-1", "2099-01-01")).toThrow(expect.objectContaining({ code: "bad_day" }));
+    const payment = () => stepsOf(file(), Date.parse(AT), true, st.bankSets).find((x) => x.key === "payment")?.state;
+    expect(payment()).not.toBe("done");
     COMMANDS.recordBankRelease(st, imp, FILE, "QB-REL-1");
     expect(file().bankRelease).toMatchObject({ bank: file().bank, ref: "QB-REL-1", by: imp.person });
+    // the import's payment step is done: the bank released the documents
+    expect(payment()).toBe("done");
     expect(docsWithBank(st, file())).toBeUndefined();
     expect(approveBlockers(st, file(), broker).map((b) => b.code)).not.toContain("bank_documents");
     expect(file().events.some((e) => /recorded that Qibla Bank released the documents to it.*QB-REL-1/.test(e.action.en))).toBe(true);

@@ -196,7 +196,8 @@ async function claimNext(pool: Pool): Promise<Row[] | null> {
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
-    const first = (await client.query<Row>("select id, kind, ref, payload, attempts from outbox where status = 'pending' and kind in ('account', 'mail') and next_at <= now() order by id limit 1 for update skip locked")).rows[0];
+    // an account's e-mail first (a confirmation, a signing code, a reset: someone is waiting for it), then the files' in order
+    const first = (await client.query<Row>("select id, kind, ref, payload, attempts from outbox where status = 'pending' and kind in ('account', 'mail') and next_at <= now() order by (kind <> 'account'), id limit 1 for update skip locked")).rows[0];
     let rows = first ? [first] : [];
     const batch = first?.kind === "mail" && typeof first.payload.batch === "string" ? first.payload.batch : undefined;
     if (batch) {

@@ -1,8 +1,8 @@
 // Stage 3, office furniture from China under a letter of credit: Rawabi's purchasing manager opens the file and asks
-// Dasman Bank, through a link, for the credit, which the bank uploads there. The supplier, on its link, sends its
+// Gulf Bank, through a link, for the credit, which the bank uploads there. The supplier, on its link, sends its
 // documents; the broker sends the certificate of origin back once; the forwarder uploads the paper house bill it issued,
 // to the bank's order, naming its agent at Shuwaikh; the documents reach the bank with the last of them; Rawabi shares
-// the shipping documents with Dasman Bank, which examines and pays in its own system; customs' valuation officer asks the
+// the shipping documents with Gulf Bank, which examines and pays in its own system; customs' valuation officer asks the
 // broker a question; the shipping agent issues the delivery order; Rawabi records the bank's release of the documents;
 // the licensed broker approves the declaration, Sila's last step.
 const { stage } = require("./kit.cjs");
@@ -28,16 +28,16 @@ stage("desks", async (k) => {
   const id = o.id; ctx.desks = { id, sup: o.sup?.id, fwd: o.fwd?.id, supTok: o.supTok, fwdTok: o.fwdTok };
   ok(o.s?.payment === "lc" && !!o.s?.checklist.some((i) => i.type === "LC" && i.owner === o.s.importer) && !!o.supTok && !o.fwdTok, `${C.RAWABI.colleague.name} opens ${id}, paid by letter of credit: the credit is Rawabi's to bring`);
   await shot(col, "desks-file-opened");
-  const DB = C.BANKS.dasman;
+  const DB = C.BANKS.gulf;
   await k.shareWithBank(col, k.PW, id, { name: DB.name, email: DB.email, ask: ["Letter of credit"] });
   const bm = await mail(DB.email);
-  ok(!!bm?.link, `Rawabi asks Dasman Bank for the credit through a link: Sila e-mails the bank (${bm?.subject ?? "none"})`);
-  const bk = await k.page("dasman"); bk.link = bm?.link ? new URL(bm.link).searchParams.get("t") : undefined;
-  if (bk.link) await k.creditOnLink(bk, bk.link, DB.officer, { number: f.lc.ref, date: day(-1), bank: "Dasman Bank K.S.C.", currency: "USD", amount, latest: day(f.lc.latestDays), expiry: day(f.lc.expiryDays),
+  ok(!!bm?.link, `Rawabi asks Gulf Bank for the credit through a link: Sila e-mails the bank (${bm?.subject ?? "none"})`);
+  const bk = await k.page("gulf"); bk.link = bm?.link ? new URL(bm.link).searchParams.get("t") : undefined;
+  if (bk.link) await k.creditOnLink(bk, bk.link, DB.officer, { number: f.lc.ref, date: day(-1), bank: `${DB.name} K.S.C.P.`, currency: "USD", amount, latest: day(f.lc.latestDays), expiry: day(f.lc.expiryDays),
     calls: ["Commercial invoice", "Packing list", "Certificate of origin", "Bill of lading"] });
   const credited = await until(col, (st) => !!F.item(st, id, "LC")?.doc);
   const lc = credited.docs[F.item(credited, id, "LC")?.doc];
-  ok(lc?.number === f.lc.ref && lc?.total === amount, `Dasman Bank uploads its credit ${f.lc.ref} for USD ${amount} from its link, signed`);
+  ok(lc?.number === f.lc.ref && lc?.total === amount, `Gulf Bank uploads its credit ${f.lc.ref} for USD ${amount} from its link, signed`);
   await shot(bk, "desks-bank-credit");
   // the credit in, the forwarder is asked for the bill of lading the credit calls for
   const fwAsked = await until(col, (st) => st.requests.some((r) => r.shipment === id && r.to === o.fwd?.id));
@@ -46,7 +46,7 @@ stage("desks", async (k) => {
 
   // ---------------------------------------------------------------- the supplier's documents from its link
   const sp = await k.page("jiaxin"); sp.link = o.supTok;
-  await F.onLink(sp, o.supTok, "Commercial invoice", await k.pdf("desks-invoice.pdf", C.invoice(f, { number: f.invoiceNo, date: D.inv, payment: `Irrevocable documentary credit ${f.lc.ref}, Dasman Bank` })), F.invoiceFields(f, f.invoiceNo, D.inv, "USD"), f.supplier.contact);
+  await F.onLink(sp, o.supTok, "Commercial invoice", await k.pdf("desks-invoice.pdf", C.invoice(f, { number: f.invoiceNo, date: D.inv, payment: `Irrevocable documentary credit ${f.lc.ref}, Gulf Bank` })), F.invoiceFields(f, f.invoiceNo, D.inv, "USD"), f.supplier.contact);
   await F.onLink(sp, o.supTok, "Packing list", await k.pdf("desks-packing.pdf", C.packing(f, { number: "JX-PL-2026-0731", date: D.pl })), F.packingFields(f, "JX-PL-2026-0731", D.pl), f.supplier.contact);
   const cooSpec = (consignee) => { const x = C.origin({ ...f, importer: consignee }, { number: "CCPIT-FS-26-40177", date: D.coo, chamber: "CCPIT Foshan Sub-Council", issuedIn: "China", chamberColor: "#8a2a2a" }); return x; };
   await F.onLink(sp, o.supTok, "Certificate of origin", await k.pdf("desks-origin-v1.pdf", cooSpec({ name: "TO ORDER", addr: ["Kuwait"] })),
@@ -106,7 +106,7 @@ stage("desks", async (k) => {
   const set = (sets?.bankSets ?? []).find((x) => x.shipment === id && x.to);
   if (set) {
     ok(true, `the documents the credit calls for go to the bank with the last of them, as set ${set.id}: each at its version, with Sila's pre-check against the credit`);
-    const v = await k.page("verify"); await go(v, `/verify/?ref=${encodeURIComponent(set.ref ?? set.id)}`, 2000); await shot(v, "desks-bank-set-verified"); ok(/set|verified|Dasman|documents/i.test(await main(v)), "anyone can verify the set by its reference");
+    const v = await k.page("verify"); await go(v, `/verify/?ref=${encodeURIComponent(set.ref ?? set.id)}`, 2000); await shot(v, "desks-bank-set-verified"); ok(/set|verified|Gulf Bank|documents/i.test(await main(v)), "anyone can verify the set by its reference");
     // the set as one PDF, made by Sila from the documents' own files and kept: verifiable by its fingerprint
     const open = sp.getByRole("link", { name: "Open" });
     if (await open.count()) { await open.first().click(); await sp.waitForTimeout(1800); }
@@ -120,20 +120,20 @@ stage("desks", async (k) => {
     } else ok(false, `the set has no way to save it as a PDF: ${await seen(sp, 30)}`);
   } else ok(false, `the documents didn't go to the bank: ${await seen(sp, 40)}`);
 
-  // ---------------------------------------------------------------- Dasman Bank has the documents the credit calls for
+  // ---------------------------------------------------------------- Gulf Bank has the documents the credit calls for
   // (they reached it as they came in and were presented with the last; it examines them and pays in its own system:
   // Sila carries the documents, not its decision)
   if (bm?.link) {
     await go(bk, bm.link, 2000);
     const bt = await main(bk);
-    ok(/'s letter of credit/.test(bt) && /presented \d+ documents under/.test(bt) && /Presented under the credit/.test(bt), `Dasman Bank has the documents presented under its credit, on its link (${bt.split("\n").slice(0, 4).join(" / ")})`);
+    ok(/'s letter of credit/.test(bt) && /presented \d+ documents under/.test(bt) && /Presented under the credit/.test(bt), `Gulf Bank has the documents presented under its credit, on its link (${bt.split("\n").slice(0, 4).join(" / ")})`);
     ok(!/Record the discrepancies|Waive the discrepancies/.test(bt), "the bank's examination stays in its own system: nothing to decide in Sila");
     await shot(bk, "desks-bank-documents");
   }
   // the issuing bank's space stays open while its credit runs: Rawabi has no way to close it (the bank examines and
   // pays in its own system)
   await go(col, `/trade/shipment/?id=${id}#documents`, 1800);
-  ok(!(await col.getByRole("button", { name: /^Close the space$/ }).count()), "Dasman Bank's space stays open while its credit runs: Rawabi can't close it");
+  ok(!(await col.getByRole("button", { name: /^Close the space$/ }).count()), "Gulf Bank's space stays open while its credit runs: Rawabi can't close it");
 
   // ---------------------------------------------------------------- customs' valuation officer asks the broker; the broker answers
   await go(valuer, `/customs/pack/?id=${id}`, 2200);
@@ -145,7 +145,7 @@ stage("desks", async (k) => {
     await valuer.getByRole("button", { name: "Send", exact: true }).last().click(); await valuer.waitForTimeout(1200);
     await go(brk, "/broker/questions/", 1800);
     ok(/price list or the proforma/.test(await main(brk)), "the broker finds customs' question among its government questions");
-    await brk.getByPlaceholder(/Answer in words/).first().fill("Proforma JX-PI-2026-0612 of 2 September quotes USD 96 per desk FOB Nansha for 120 units; it is attached to the credit at Dasman Bank and we will hand a copy at the inspection.");
+    await brk.getByPlaceholder(/Answer in words/).first().fill("Proforma JX-PI-2026-0612 of 2 September quotes USD 96 per desk FOB Nansha for 120 units; it is attached to the credit at Gulf Bank and we will hand a copy at the inspection.");
     await brk.getByRole("button", { name: "Answer" }).first().click(); await brk.waitForTimeout(1200);
     const ans = await until(valuer, (st) => (F.fileOf(st, id)?.customs?.questions ?? []).some((x) => x.state === "answered"));
     ok((F.fileOf(ans, id)?.customs?.questions ?? []).some((x) => x.state === "answered" && /JX-PI-2026-0612/.test(x.answer?.text?.en ?? "")), "the broker answers; the valuation officer sees the answer");
@@ -172,18 +172,18 @@ stage("desks", async (k) => {
   await F.release(col, id, [/^Customs/]);
   const ready = await until(brk, (st) => F.fileOf(st, id)?.checklist.every((i) => i.state === "checked"), 20000);
   ok(F.fileOf(ready, id)?.checklist.every((i) => i.state === "checked"), `every document is in and checked (${F.fileOf(ready, id)?.checklist.filter((i) => i.state !== "checked").map((i) => `${i.type} ${i.state}`).join(", ") || "all"})`);
-  // Dasman Bank isn't on Sila: it examines the documents, Rawabi settles under the credit, and the bank releases them, all
+  // Gulf Bank isn't on Sila: it examines the documents, Rawabi settles under the credit, and the bank releases them, all
   // in its own system. Rawabi records the release with the bank's reference, signed; the broker declares from them
   await go(imp, `/trade/shipment/?id=${id}`, 2000);
   ok(/Settle with /.test(await main(imp)) && /isn.t on Sila/.test(await main(imp)), `with the documents at its bank, Rawabi's next step is to settle there and record the release (${(await seen(imp, 12))})`);
   const rec = imp.getByRole("button", { name: "Record the release" });
   if (await rec.count()) {
     await rec.first().click(); await imp.waitForTimeout(300);
-    await imp.fill("#br-ref", "DB-REL-26-4471");
+    await imp.fill("#br-ref", "GB-REL-26-4471");
     await imp.getByRole("dialog").getByRole("button", { name: "Review and sign" }).click();
     await signHere(imp, k.PW);
     const rel = await until(imp, (st) => !!F.fileOf(st, id)?.bankRelease);
-    ok(F.fileOf(rel, id)?.bankRelease?.ref === "DB-REL-26-4471", "Rawabi records Dasman Bank's release of the documents with the bank's reference, signed");
+    ok(F.fileOf(rel, id)?.bankRelease?.ref === "GB-REL-26-4471", "Rawabi records Gulf Bank's release of the documents with the bank's reference, signed");
     await go(imp, `/trade/shipment/?id=${id}`, 2000);
     ok(!/Settle with |Waiting for the originals|examining the documents/.test(await main(imp)), `recorded, nothing on Rawabi's file waits on the bank any more (${(await seen(imp, 12))})`);
     await shot(imp, "desks-bank-release-recorded");
