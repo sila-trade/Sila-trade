@@ -278,7 +278,9 @@ export function nameItems(st: Pick<State, "rules" | "posts">, s: Shipment) {
   for (const it of s.checklist) {
     if (it.addedBy !== "rules" || it.type === "AGENCY" || it.type === "BL") continue;
     const r = rules.find((x) => x.id === it.rule);
-    if (r && r.type === it.type) it.label = r.label ?? DOC[r.type].name;
+    // (a transport document's further invoice and packing list keep their number: "Commercial invoice 2")
+    const name = r && r.type === it.type ? r.label ?? DOC[r.type].name : undefined;
+    if (name) it.label = it.part ? b(`${name.en} ${it.part}`, `${name.ar} ${it.part}`) : name;
   }
 }
 

@@ -72,7 +72,7 @@ let t;
 
   // the supplier's documents: a GCC certificate of origin makes the goods duty-free
   const docOnLink = async (who, token, signer, name, fill) => {
-    if (!(await openOnLink(who, token, name))) return ok(false, `the link has no ${name.toLowerCase()} to upload: ${(await main(who)).split("\n").slice(0, 30).join(" / ")}`);
+    if (!(await openOnLink(who, token, name))) return ok(false, `the link has no ${name.toLowerCase()} to upload: ${(await who.locator("main li").allInnerTexts()).map((x) => x.replace(/\s+/g, " ").slice(0, 80)).join(" | ")}`);
     await fill();
     return ok(await send(who, signer, name), `${name.toLowerCase()} sent, signed`);
   };

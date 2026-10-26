@@ -1,6 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
-import { docOf, goodsLines, partDocs, runChecks } from "@core/engine";
+import { docOf, goodsLines, nameItems, partDocs, runChecks } from "@core/engine";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
@@ -39,6 +39,9 @@ describe("a transport document covering several invoices", () => {
     COMMANDS.addInvoice(st, imp, id);
     const inv2 = file(id).checklist.find((i) => i.type === "INV" && i.part === 2)!, pl2 = file(id).checklist.find((i) => i.type === "PL" && i.part === 2)!;
     expect([inv2.label.en, pl2.label.en]).toEqual(["Commercial invoice 2", "Packing list 2"]);
+    // and keep it as the server names the file's documents again on every send
+    nameItems(st, file(id));
+    expect(file(id).checklist.filter((i) => i.part === 2).map((i) => i.label.en).sort()).toEqual(["Commercial invoice 2", "Packing list 2"]);
     expect([inv2.owner, pl2.owner]).toEqual([item(id, keyOf(id, "INV")).owner, item(id, keyOf(id, "PL")).owner]);
     const req = st.requests.find((r) => r.shipment === id && r.to === inv2.owner && r.state === "open")!;
     expect(req.keys).toEqual(expect.arrayContaining([inv2.key, pl2.key]));
