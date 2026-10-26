@@ -45,6 +45,25 @@ product works now, without changing the order of anything:
 - The banks in the cast are licensed in Kuwait (Gulf Bank, Commercial Bank of Kuwait): the importer picks its bank from
   the Central Bank's list, and a name not on it was silently taken as the first bank listed.
 
+## Every window, as each party sees it
+
+Each party's windows photographed on the scenario's data, in English on a laptop and in Arabic on a phone, and read as
+someone new to Sila would read them. What didn't say what it is:
+
+| # | Party, window | Issue | Fixed |
+|---|---|---|---|
+| B14 | Customs, pre-arrival | The first tab, "All", counted only the files still to review, beside "Reviewed" and a post count that holds both; "Minor" didn't say minor what; "No signals" held the files with minor signals | "To review", "Minor signals", "Minor or no signals" |
+| B15 | Customs, integrity brief | "Problems and signals" counted the problems only: 0, with a signal on the list | Counts both, as the tab lists both |
+| B16 | Importer, home and file | "Send the commercial invoice on": on to whom, read alone in the list of what needs the importer | "Send the commercial invoice to Ras Salmiya Customs Clearance and customs" |
+| B17 | Sila's admin, company verification | A shipping agent that claimed its account, nothing uploaded, stood under "To review" with Verify on, which the server refuses | Only complete applications are the reviewer's, whatever the company; the rest wait as still completing (`verification-controls.test.ts`) |
+| B18 | Sila's admin, platform health | Each of some fifty government sources the regulation watcher reads on time had its own row | They fold to one line, opened on demand; a source behind stays listed first |
+| B19 | Sila's admin, the menu | "View as customs or an a…", cut off | "Customs and agencies", as the page is titled |
+| B20 | Sila's admin, Autofill and organisations | "1 documents", "1 files"; customs and the agencies at "0" files, which they see without being parties to them | Singular where it is one; no count for customs and the agencies |
+
+The scenario, further: on a file its broker opened the client signs the broker's appointment for that shipment (GCC
+Common Customs Law Arts. 110–111); the collecting bank takes on the collection on its link before the documents go to it
+(URC 522); the broker answers the airport officer's question once the export declaration is in.
+
 ## A hundred companies at once
 
 `server/scripts/stress.ts` runs Sila as a hundred companies would on a launch day, over HTTP, from an empty database on
