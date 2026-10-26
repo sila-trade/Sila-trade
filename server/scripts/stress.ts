@@ -4,9 +4,11 @@
 // and Sila's reviewer verifies each; then every importer, at once, appoints a brokerage by its e-mail (which accepts),
 // adds a supplier, opens a file, and the suppliers, on their links, accept the order and send their documents, several
 // at the same time on the same file, while the importer moves the dates; the importer sends the documents on and its
-// broker prepares the declaration. Every request is timed; at the end the database is read for what must hold: no
-// request failed on Sila's side, each e-mail went once to the one address it is for, every company sees its own files
-// and no other's, no document was lost, the outbox and the ledger are whole.
+// broker prepares the declaration. Every importer then invites a colleague, who joins from the e-mail and signs in, and
+// a fifth of the companies forget their password at the same moment and reset it from the e-mail. Every request is
+// timed; at the end the database is read for what must hold: no request failed on Sila's side, each e-mail went once to
+// the one address it is for, every company (and each colleague) sees its own files and no other's, no document was
+// lost, the outbox and the ledger are whole.
 //
 //   cd server && BASE=http://localhost:8080 DATABASE_URL=postgresql://…/sila_scenario STAFF_PW=… \
 //     npx tsx scripts/stress.ts [importers=80] [brokers=20]
@@ -250,6 +252,38 @@ async function phase<T>(name: string, items: T[], f: (x: T) => Promise<unknown>)
     await cmd(broker.b, "prepareDeclaration", [file]);
   });
 
+  // ---------------------------------------------------------------- 6. every importer brings a colleague onto its team
+  const colleagues = new Map<string, { email: string; b: B }>();
+  await phase("invite a colleague, who joins and signs in", importers, async (c) => {
+    const email = `ops@${c.domain}`;
+    await cmd(c.b, "addMember", [{ name: `Operations ${c.i}`, email, title: "Operations" }]);
+    const m = await until(async () => (await mailsTo(email)).find((x) => x.payload.template === "invite"));
+    const url = m?.payload.data?.url ?? m?.payload.rendered?.text.match(/https?:\/\/\S+accept\/\?token=\S+/)?.[0];
+    if (!url) return fail(`${c.name}: its colleague has no invitation`);
+    const b = new Browser(); b.ip = `10.150.${c.i % 250}.${1 + (c.i % 200)}`;
+    const r = await b.call("POST", "/api/auth/invite/accept", { token: decodeURIComponent(new URL(url).searchParams.get("token") ?? ""), password: PW });
+    if (r.statusCode >= 300) return fail(`${c.name}'s colleague accepts → ${r.statusCode} ${r.body.slice(0, 200)}`);
+    const signed = await b.login(email, PW);
+    if (!signed.ok) return fail(`${c.name}'s colleague signs in: ${signed.error}`);
+    colleagues.set(c.org!, { email, b });
+  });
+  // ---------------------------------------------------------------- 7. a fifth forget their password at the same moment
+  const forgetful = companies.filter((c) => c.i % 5 === 0), PW2 = `Stress-${randomBytes(6).toString("hex")}-New`;
+  await phase("forget the password, reset it from the e-mail, sign in with the new one", forgetful, async (c) => {
+    const b = new Browser(); b.ip = `10.160.${c.i % 250}.${1 + (c.i % 200)}`;
+    const asked = await b.call("POST", "/api/auth/password/forgot", { email: c.personEmail });
+    if (asked.statusCode !== 200) return fail(`${c.name} asks to reset → ${asked.statusCode} ${asked.body.slice(0, 200)}`);
+    const m = await until(async () => (await mailsTo(c.personEmail)).find((x) => x.payload.template === "reset"));
+    const url = m?.payload.data?.url ?? m?.payload.rendered?.text.match(/https?:\/\/\S+reset-password\/\?token=\S+/)?.[0];
+    if (!url) return fail(`${c.name}: no reset e-mail`);
+    const r = await b.call("POST", "/api/auth/password/reset", { token: decodeURIComponent(new URL(url).searchParams.get("token") ?? ""), password: PW2 });
+    if (r.statusCode !== 200) return fail(`${c.name} resets → ${r.statusCode} ${r.body.slice(0, 200)}`);
+    const old = await new Browser().login(c.personEmail, PW);
+    if (old.ok) fail(`${c.name}: the old password still signs in`);
+    const now = await new Browser().login(c.personEmail, PW2);
+    if (!now.ok) fail(`${c.name}: the new password doesn't sign in (${now.error})`);
+  });
+
   // ---------------------------------------------------------------- what must hold
   console.log("── what must hold");
   // each company sees its own files, and no other company's
@@ -260,6 +294,13 @@ async function phase<T>(name: string, items: T[], f: (x: T) => Promise<unknown>)
     if (mine && !st.shipments.some((x) => x.id === mine)) fail(`${c.name} doesn't see its own file ${mine}`);
     const strangers = Object.values(st.orgs).filter((o) => o.kind === "trading" && o.id !== c.org && importers.some((x) => x.org === o.id));
     if (strangers.length) fail(`${c.name} sees ${strangers.length} other importers' records`);
+  }
+  for (const c of importers) {
+    const col = colleagues.get(c.org!);
+    if (!col) continue;
+    const st = await stateOf(col.b), mine = files.get(c.org!)?.file;
+    if (mine && !st.shipments.some((x) => x.id === mine)) fail(`${c.name}'s colleague doesn't see the company's file ${mine}`);
+    if (st.shipments.some((x) => x.importer !== c.org)) fail(`${c.name}'s colleague sees files not the company's`);
   }
   for (const c of brokerages) {
     const st = await stateOf(c.b);
@@ -289,7 +330,7 @@ async function phase<T>(name: string, items: T[], f: (x: T) => Promise<unknown>)
   }
   const doubled = mail.filter((m) => !!m.to && m.n > 1 && m.template !== "signCode" && m.template !== "code" && m.to !== dbl);
   if (doubled.length) fail(`${doubled.length} e-mails sent more than once to the same address: ${doubled.slice(0, 5).map((m) => `${m.to} "${m.subject ?? m.template}" ×${m.n}`).join("; ")}`);
-  const known = new Set([...companies.flatMap((c) => [c.personEmail, c.email]), ...[...files.values()].map((f) => f.supplierEmail), "reviewer@sila.example", `agency@sma${RUN}.example`, dbl, `info@dbl${RUN}.example`].map((x) => x.toLowerCase()));
+  const known = new Set([...companies.flatMap((c) => [c.personEmail, c.email, `ops@${c.domain}`]), ...[...files.values()].map((f) => f.supplierEmail), "reviewer@sila.example", `agency@sma${RUN}.example`, dbl, `info@dbl${RUN}.example`].map((x) => x.toLowerCase()));
   const strangersMailed = mail.filter((m) => m.to && !known.has(m.to) && !/@(customs|pafn|pai)\b/.test(m.to));
   if (strangersMailed.length) fail(`e-mail to addresses nobody in the run has: ${[...new Set(strangersMailed.map((m) => m.to))].slice(0, 5).join(", ")}`);
   const failedMail = mail.reduce((x, m) => x + m.failed, 0);
