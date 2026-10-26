@@ -370,7 +370,7 @@ October 2026 (`docs/build/PREPARATION.md`, A1–A12). Staging stays on Render un
 | A3 | One definition of the deployment: app, worker, Keycloak, PostgreSQL, OCR, ClamAV, Caddy, backups and the monitor. The stack's settings and secrets in `infra/stack/.env.example`, the app's in `server/.env.example` | `infra/stack/` |
 | A4 | The write-ahead log archived as each segment closes (at most five minutes apart); each night an export of each database and a base backup; every piece encrypted with age to a public key whose private half stays off the host; kept 14 days; `BACKUP_SYNC` copies them off the host. `backup/drill.sh` restores the newest export into an empty database and the cluster to a moment from the base backup and the log, timed and counted against the live database | `backup/` |
 | A5 | Alerts from outside the app (`monitor/monitor.mjs`): each web instance against the number the stack runs, stuck background work, the sign-in, server errors over 2% of the front end's requests in five minutes, last night's backup. Posted to `ALERT_WEBHOOK` when a check goes wrong, hourly while it stays wrong, and when it is right again; nothing in the first three minutes after a start. Every service logs JSON lines, rotated (20 MB × 10) | `monitor/`, `compose.yaml` |
-| A6 | Reading is Sila's rules over a PDF's text and the OCR's, inside the stack (`READER_OCR_URL`); the model reader stays off. The OCR turns a page's boxes level before the rules read them (a scan a little askew) | `compose.yaml`, `infra/ocr`, section 16 |
+| A6 | Reading is Sila's rules over a PDF's text and the OCR's, inside the stack (`READER_OCR_URL`); the model reader stays off. The OCR is two fixed engines cross-checked (PaddleOCR's models and Tesseract, which reads Arabic): what they read alike is sure, the rest is left or marked for the sender. A photo's page is squared up and a scan's boxes turned level before the rules read them | `compose.yaml`, `infra/ocr`, section 16 |
 | A7 | The sign-in data kept before Keycloak is gone from Sila's database (migration 0031) | `server/drizzle` |
 | A9 | A change sends each screen the files it touched and what its lists gained; the screen fetches those alone and merges them (section 5) | `merge.ts`, `http/refresh.ts` |
 | A10 | The tariff loads after the first screen, in the background: on a phone over 4G it costs the first screen 0.3 s of 6.5, so it stays whole | `phone.cjs` |
@@ -390,6 +390,9 @@ Measured (25 October):
   until it is back. 64 test documents of 19 kinds scanned (150-200 dpi, grey, turned up to 1.5°, specked, JPEG) and
   read through the OCR: 94.6% of their 460 fields as their digital originals read (84.1% before the page was levelled
   and the rules read OCR boxes as cells); a field the OCR misreads ("ElA" for "EIA") is marked for the sender to check.
+- **Reading, two engines (26 October).** The OCR cross-checks PaddleOCR with Tesseract (`infra/ocr/README.md`): English
+  scans 95.6% right with 1 field wrong and filled as sure (7 before), photos 98.0% with 2 (11 before); 28 Arabic and
+  bilingual documents 93.3% right from the PDF, 76.0% scanned and 81.7% photographed, none wrong as sure.
 - **Scale (A9).** A brokerage of 500 open files and 50 people (`npm run scale`, `npm run load`), one web instance: a
   person's whole slice 8 MB, 181 KB compressed, built in 0.19-0.4 s; 50 people reading whole slices at once, 16 reads
   a second, 3.6 s each (5.7 and 12.7 s before the slice was kept for the desk); the same 50 reading a changed file with

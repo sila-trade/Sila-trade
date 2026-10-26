@@ -1,12 +1,20 @@
 # Sila OCR
 
-Reads the text of a scan or a photo for Sila's reader, on Sila's own machines. Without it, Sila reads only PDFs that
-carry their own text, and the sender types a scan's details.
+Reads the text of a scan or a photo for Sila's reader, on Sila's own machines, in Arabic and English. Without it, Sila
+reads only PDFs that carry their own text, and the sender types a scan's details.
 
-- **What runs:** RapidOCR's PP-OCR detection and recognition models on ONNX Runtime (about 30 MB), on the CPU.
-- **What it does:** turns each page's pixels into text and where it stands. Sila's fixed rules then decide which text is
-  which field (`server/src/reader/rules.ts`), and the sender checks every field it fills (research/21).
-- **What it doesn't do:** keep files, call out to the internet, or decide anything.
+- **What runs:** two fixed OCR engines on the CPU, on every page:
+  - PaddleOCR's PP-OCR detection and recognition models (RapidOCR, ONNX Runtime, about 30 MB) for Latin letters and figures;
+  - Tesseract 5 with its Arabic and English models (Debian's packages), which reads Arabic and gives a second reading of the rest.
+- **What it does:** a photographed page is squared up (its four corners found against what is round it) and its light
+  evened out; then both engines read it. What the two read alike is sure; what they read differently, or only one of
+  them saw, is unsure, and Sila's fixed rules (`server/src/reader/rules.ts`) leave it, or mark it, for the sender to
+  check rather than fill a field with a wrong value. Arabic only Tesseract reads, at its own confidence; the figures
+  among Arabic words are checked against PaddleOCR's like any others. A PDF's own text that a word processor stored
+  other than it prints (an Arabic page's figures, letters drawn without their dots) is checked against, or read by, this
+  service too (`readWithRules`).
+- **What it doesn't do:** keep files, call out to the internet, or decide anything. No generative model: an engine that
+  writes out what it believes is on the page can give a clean, wrong value; these read what they see, and say how sure.
 
 Run it beside the server and point the server at it:
 
@@ -15,8 +23,30 @@ docker build -t sila-ocr infra/ocr && docker run -p 8090:8090 -e OCR_TOKEN=… s
 READER_OCR_URL=http://ocr:8090 READER_OCR_TOKEN=…   # on the server
 ```
 
-Sizing: about 5 seconds a page on 4 CPU cores and 400 MB of memory per page being read; one file at a time.
+Sizing: 2 to 4.5 seconds a page on 4 CPU cores (the two engines side by side), about 1 GB of memory at its peak; one
+file at a time.
 
-Measured on real documents (October 2026): a real scanned commercial invoice, all 21 fields right; a real scanned bill of
-lading, 8 of 11 (the rest left for the sender); 20 scanned invoices, 96% of fields right, and every wrong one but one
-marked for the sender. Docling with its default OCR (EasyOCR) read the same scans at about 35% in a minute a page.
+## Measured (26 October 2026)
+
+Field by field through Sila's rules, against what each document states. A field is right, left blank, wrong but marked
+for the sender to check, or wrong and filled as sure (the one that must not happen).
+
+| Documents | PaddleOCR alone (before) | Both engines, cross-checked |
+|---|---|---|
+| English, 63 documents of 19 kinds (586 fields), scanned | 95.6% right; 7 wrong as sure | 95.6% right; 1 wrong as sure |
+| The same, photographed | 92.2% right; 11 wrong as sure, and 9 values the document doesn't state | 98.0% right; 2 wrong as sure, none it doesn't state |
+| Arabic and bilingual, 28 documents of 6 kinds (104 fields), the PDF itself | 66.3% right; 3 wrong as sure | 93.3% right; none wrong as sure |
+| The same, scanned | 39.4% right; 7 wrong as sure | 76.0% right; none wrong as sure |
+| The same, photographed | 36.5% right; 8 wrong as sure | 81.7% right; none wrong as sure |
+
+- Without this service, an Arabic PDF's own text gives 43.3% of its fields and none wrong: the figures among Arabic
+  words stay blank, as a word processor may store them other than it prints them (two of six published Kuwaiti PDFs
+  made in Word carried wrong figures in their text).
+- The scans and photos are made from the documents by script: grey, 150-200 dpi, turned up to 1.5°, specks, JPEG; a
+  phone photo skewed in perspective, its light falling off across the page, soft focus, the table round the page.
+  Arabic trade documents aren't published, so the Arabic set (commercial invoices, packing lists, bills of lading,
+  certificates of origin, health certificates, delivery orders) is generated in seven Arabic typefaces.
+- Arabic print alone (KITAB-Bench, 110 images, character error rate): Tesseract 0.27, 0.05 on printed lines; PaddleOCR's
+  Arabic models 0.55 (PP-OCRv5) and 0.83 (PP-OCRv4); its Latin model reads no Arabic.
+- What is still filled wrongly as sure: a word both engines misread alike ("To r der" for "TO ORDER", "806 Im" for
+  "806 lm").
