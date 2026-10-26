@@ -526,6 +526,12 @@ function together(ds: Doc[]): Doc {
     packages: sum("packages"), grossKg: sum("grossKg"), netKg: sum("netKg") };
 }
 
+/** The file's document of a type to compare with the others: of one in several parts (invoices), once every part is in. */
+function wholeDocOf(st: Pick<State, "docs"> & Partial<Pick<State, "papers">>, s: Shipment, type: DocType): Doc | undefined {
+  const d = docOf(st, s, type);
+  return d && (!PARTED.includes(type) || s.checklist.every((i) => i.type !== type || !i.part || !!i.doc)) ? d : undefined;
+}
+
 /** Each invoice on the file with its own packing list: the first with the first, each further one with the list of its number. */
 function invoicePairs(st: Pick<State, "docs"> & Partial<Pick<State, "papers">>, s: Shipment): { inv: Doc; pl?: Doc }[] {
   const part = (type: DocType, n: number) => { const i = s.checklist.find((x) => x.type === type && x.part === n && !!x.doc && !x.question); return i ? st.docs[i.doc!] : undefined; };
@@ -766,7 +772,7 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
   // documents that state it (an invoice often states neither, and an empty field is not a zero; one shipped in parts
   // states the whole order's)
   {
-    const ds = ([inParts(st, s) ? undefined : inv, pl, tr].filter(Boolean) as Doc[]).filter((d) => (d.grossKg ?? 0) > 0 || (d.packages ?? 0) > 0);
+    const ds = ([inParts(st, s) ? undefined : wholeDocOf(st, s, "INV"), wholeDocOf(st, s, "PL"), tr].filter(Boolean) as Doc[]).filter((d) => (d.grossKg ?? 0) > 0 || (d.packages ?? 0) > 0);
     if (ds.length < 2) checks.push({ key: "weights", label: b("Weights and packages agree", "تطابق الأوزان والطرود"), state: "pending", detail: b("Needs at least two of invoice, packing list and transport document", "يلزم مستندان على الأقل من الفاتورة وقائمة التعبئة ومستند النقل"), docs: [] });
     else {
       const kg = ds.map((d) => d.grossKg ?? 0).filter((x) => x > 0), pk = ds.map((d) => d.packages ?? 0).filter((x) => x > 0);
@@ -1098,7 +1104,8 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
     const coo = docOf(st, s, "COO");
     // (an invoice shipped in parts lists the whole order: the file declares the part its packing list lists, at the
     // invoice's prices, and the reuse check holds the parts to the invoice)
-    const ds = ([inParts(st, s) ? undefined : inv, pl, coo].filter(Boolean) as Doc[]).filter((d) => d.lines?.length);
+    // (and invoices in several parts compared once all of them are in)
+    const ds = ([inParts(st, s) ? undefined : wholeDocOf(st, s, "INV"), wholeDocOf(st, s, "PL"), wholeDocOf(st, s, "COO")].filter(Boolean) as Doc[]).filter((d) => d.lines?.length);
     if (!inv || !s.lines.length) checks.push({ key: "declared", label, state: "pending", detail: b("Waiting for the invoice", "بانتظار الفاتورة"), docs: [] });
     else if (!shippedInvoice(st, s)) checks.push({ key: "declared", label, state: "pending", detail: b("Waiting for the packing list: it lists the part of the invoice this shipment carries", "بانتظار قائمة التعبئة: تذكر جزء الفاتورة الذي تحمله هذه الشحنة"), docs: [] });
     else {
@@ -1683,7 +1690,7 @@ function blame(st: Pick<State, "docs">, s: Shipment, c: Check): DocType[] {
     // one of them while each is its first version: Sila can't tell which is wrong, so each goes back to its sender with
     // what the other states, and the first corrected clears them all. A document that states neither weight nor
     // packages is no party to it.
-    const ds = (["INV", "PL", ...TRANSPORT] as DocType[]).filter((t) => t !== "INV" || !inParts(st, s)).map((t) => docOf(st, s, t)).filter((d): d is Doc => !!d && (kgOf(d) > 0 || pkOf(d) > 0));
+    const ds = (["INV", "PL", ...TRANSPORT] as DocType[]).filter((t) => t !== "INV" || !inParts(st, s)).map((t) => wholeDocOf(st, s, t)).filter((d): d is Doc => !!d && (kgOf(d) > 0 || pkOf(d) > 0));
     const odd = oddWeights(ds);
     if (odd) return [odd.type];
     // with none, a document its sender sent again since stands (sent back, and sent again stating the same, its sender

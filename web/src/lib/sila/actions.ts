@@ -226,7 +226,8 @@ function requestOf(st: State, s: Shipment, to: string, from: string, keys: strin
 /**
  * A transport document covering several invoices (decided 26 October, docs/build/MVP-PLAN.md §5): the next invoice, with
  * its packing list and, where the file asks one, its certificate of origin, each owed by whoever owes the file's first
- * and added to its one request. The checks read them together (engine.ts docOf). An added invoice nobody has sent
+ * and added to its one request once the first is asked (before that, asked with it: after the proforma, the credit or
+ * the payment, askSupplier). The checks read them together (engine.ts docOf). An added invoice nobody has sent
  * anything for yet can be taken off again.
  */
 export function addInvoice(st: State, a: Actor, shipId: string) {
@@ -242,11 +243,13 @@ export function addInvoice(st: State, a: Actor, shipId: string) {
   // (with its own certificate of origin, where the file asks one: a chamber certifies each invoice)
   const added = [next(inv!), next(pl!), ...(coo ? [next(coo)] : [])];
   s.checklist.push(...added);
-  for (const owner of [...new Set(added.map((i) => i.owner))]) requestOf(st, s, owner, s.importer, added.filter((i) => i.owner === owner).map((i) => i.key));
+  const asked = (i: ChecklistItem) => st.requests.some((r) => r.shipment === s.id && r.to === i.owner && r.keys.includes(i.key));
+  const askedNow = added.filter((i) => asked(first(i.type)!));
+  for (const owner of [...new Set(askedNow.map((i) => i.owner))]) requestOf(st, s, owner, s.importer, askedNow.filter((i) => i.owner === owner).map((i) => i.key));
   const what = coo ? b(`Invoice ${n} added, with its packing list and certificate of origin`, `أُضيفت الفاتورة ${n} مع قائمة تعبئتها وشهادة منشئها`)
     : b(`Invoice ${n} added, with its packing list`, `أُضيفت الفاتورة ${n} مع قائمة تعبئتها`);
   addEvent(s, now(), what, nameOf(st, a));
-  if (a.org !== inv!.owner) notify(st, wsOf(st, inv!.owner), inv!.owner, b(`Also needed: invoice ${n}${coo ? ", its packing list and certificate of origin" : " and its packing list"} · ${s.id}`, `مطلوب أيضاً: الفاتورة ${n}${coo ? " وقائمة تعبئتها وشهادة منشئها" : " وقائمة تعبئتها"} · ${s.id}`),
+  if (a.org !== inv!.owner && askedNow.some((i) => i.type === "INV")) notify(st, wsOf(st, inv!.owner), inv!.owner, b(`Also needed: invoice ${n}${coo ? ", its packing list and certificate of origin" : " and its packing list"} · ${s.id}`, `مطلوب أيضاً: الفاتورة ${n}${coo ? " وقائمة تعبئتها وشهادة منشئها" : " وقائمة تعبئتها"} · ${s.id}`),
     b("The shipment goes under more than one invoice", "تُشحن البضاعة بأكثر من فاتورة"), fileHref(wsOf(st, inv!.owner), s.id));
   audit(st, a, a.org === s.broker ? "broker" : "trade", b(`${what.en} · ${s.id}`, `${what.ar} · ${s.id}`));
   recheck(st, s);

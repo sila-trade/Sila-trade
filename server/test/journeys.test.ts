@@ -965,7 +965,8 @@ const isDo = (org: string) => { const p = planOf(org); return !!p && (p.tone ===
 const BL_FORM = (s: ReturnType<typeof file>, k: number) => ({ number: `EBL-${k}`, booking: `BK-${k}`, vessel: "MSC Aurora", voyage: "AR241E", pol: "Ningbo", onBoard: iso(ETD), eta: s.eta ?? iso(ETA),
   // (opened with its full details: the port picked from UN/LOCODE's list, and the originals it is issued in)
   ...(how.details ? { polCode: "CNNBO" } : {}),
-  goods: s.lines.map((l) => ({ desc: l.desc?.en ?? "Goods", packages: 10, kind: "cartons", grossKg: 110, cbm: 2, hs: (l.hs ?? "940542").slice(0, 6) })), containers: [{ no: "TCLU1234568", seal: "SL0042" }] });
+  // (under two invoices, the goods the file opened with: each invoice has half of them)
+  goods: (pace === "two-invoices" ? s.opened ?? s.lines : s.lines).map((l) => ({ desc: l.desc?.en ?? "Goods", packages: 10, kind: "cartons", grossKg: 110, cbm: 2, hs: (l.hs ?? "940542").slice(0, 6) })), containers: [{ no: "TCLU1234568", seal: "SL0042" }] });
 
 /**
  * The eBL, as the parties work it in Sila: the supplier names the line (where the bill is its own), the line or the
