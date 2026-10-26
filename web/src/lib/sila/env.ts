@@ -32,6 +32,11 @@ export type Env = {
    * mailbox, so a bank's part can be played through. A production deployment never does.
    */
   sandbox?: boolean;
+  /**
+   * eBLs issued, received and passed on in Sila. On unless the deployment turns them off: production keeps them off until
+   * Sila's eBL rulebook is in force, and a bill is then on paper or a sea waybill.
+   */
+  ebl?: boolean;
 };
 
 /**
@@ -59,6 +64,7 @@ let env: Env = DEFAULTS;
 /** Install the server's clock, identifiers and hash (or a test's). */
 export function setEnv(e: Partial<Env>) { env = { ...env, ...e }; }
 export const inSandbox = () => !!env.sandbox;
+export const eblOn = () => env.ebl !== false;
 export function resetEnv() { env = DEFAULTS; }
 /** Run with some settings changed, then put them back (the demo's scenario is built with the demo's own). */
 export function withEnv<T>(e: Partial<Env>, fn: () => T): T {

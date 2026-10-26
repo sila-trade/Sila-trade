@@ -6,7 +6,7 @@ import { originalsHow, barredOrigin, addDays, canonRule, paperOf, addEvent, rule
 import { barredBy, codeName, goodsName, type KwLine, linesUnder, tariffLines, tariffReady } from "./tariff";
 import { filesUnder } from "./regulation/impact";
 import { placeCheck, placeOf } from "./places";
-import { clock, digest, fabricating, fileRef, newToken, nowIso, partialState } from "./env";
+import { clock, digest, eblOn, fabricating, fileRef, newToken, nowIso, partialState } from "./env";
 import { agencyOf, permitsFirst } from "./process";
 import { agencyDecides, agencyFiles, agencyScope, bodyOf, BOOKING, deciders, bookingKind, forAgency, isRefusal, lawRequires, measuresFor, measureText, outcomeName, outcomesOf, pathName } from "./agency";
 import { citeText, AGENCY_BODIES, authority, bodyShort, numbersOf } from "./law";
@@ -569,8 +569,12 @@ function needPapers(st: State, org: string) {
     `لم تُكمل ${orgName(st, org).ar} تسجيلها: ما زال مطلوباً ${missing.map((t) => DOC[t].name.ar).join("، ")}`);
 }
 
+/** Where eBLs are off (env.ts): a bill is on paper or a sea waybill. */
+const EBL_OFF = b("eBLs aren't issued in Sila yet: the bill is on paper or a sea waybill", "لا تصدر البوالص الإلكترونية في صلة بعد: تكون البوليصة ورقية أو بوليصة بحرية غير قابلة للتداول");
+
 export function createShipment(st: State, a: Actor, d: NewShipment): string {
   let id = "";
+  need(eblOn() || d.billKind !== "ebl", "ebl_off", EBL_OFF.en, EBL_OFF.ar);
   // the importer opens its own files; a broker opens one only for a client who appointed it
   const importer = d.importer ?? a.org;
   need(importer === a.org || inForce(st, importer, a.org), "not_appointed",
@@ -1374,6 +1378,7 @@ const away = (e: NonNullable<Doc["ebl"]>) => e.state === "elsewhere" || (e.state
  * the same document again.
  */
 export function receiveEbl(st: State, _a: Actor | null, r: ReceivedEbl): string | undefined {
+  if (!eblOn()) return undefined;
   // title comes only to a verified trading company that isn't suspended or held (it may have changed since the start)
   if (st.orgs[r.holder]?.kind !== "trading" || !eblReady(st, r.holder)) return undefined;
   const t = now();
@@ -1397,7 +1402,7 @@ export function receiveEbl(st: State, _a: Actor | null, r: ReceivedEbl): string 
 export function eblIssuedByCarrier(st: State, _a: Actor | null, carrierId: string, r: Omit<ReceivedEbl, "carrier" | "platform" | "history" | "carrierParty">): string | undefined {
   const carrier = st.orgs[carrierId];
   const holder = st.orgs[r.holder];
-  if (!carrier || carrier.kind !== "carrier" || !holder || holder.kind !== "trading" || !eblReady(st, r.holder)) return undefined;
+  if (!eblOn() || !carrier || carrier.kind !== "carrier" || !holder || holder.kind !== "trading" || !eblReady(st, r.holder)) return undefined;
   if (Object.values(st.docs).some((d) => d.ebl?.dcsa?.td === r.td)) return undefined;
   const step: EblStep = { at: now(), kind: "issued", by: carrier.id, to: r.holder };
   return placeEbl(st, { ...r, carrier: { name: carrier.name.en }, platform: "", history: [] }, carrier, step, b("Sila", "صلة"), { td: r.td, shipper: r.shipper, api: true, ...dated(r) });
@@ -1652,6 +1657,7 @@ export function issueBl(st: State, a: Actor, shipId: string, kind: BlKind, accep
   const open = amending || bl.state === "approved" ? [] : [flag("not_approved", "The shipper hasn't approved the draft yet", "لم يعتمد الشاحن المسودة بعد")];
 // only an eBL is issued in Sila: a paper bill or a sea waybill is uploaded as its issuer issued it (startBl)
   need(kind === "ebl", "upload_only", UPLOAD_ONLY.en, UPLOAD_ONLY.ar);
+  need(eblOn(), "ebl_off", EBL_OFF.en, EBL_OFF.ar);
   need(eblReady(st, a.org) && eblReady(st, bl.toOrder ? bl.shipper : bl.consignee), "not_verified", "An eBL is issued only between companies Sila has verified", "لا تصدر البوليصة الإلكترونية إلا بين شركات وثّقتها صلة");
   if (acceptTerms) st.orgs[a.org].eblTerms ??= now();
   const t = now();
@@ -2318,6 +2324,7 @@ export type Correction = { codes?: string[]; payment?: Payment; collection?: Col
  * broker can change to another appointed broker.
  */
 export function correctDetails(st: State, a: Actor, shipId: string, c: Correction, via?: "appointed") {
+  need(eblOn() || c.billKind !== "ebl", "ebl_off", EBL_OFF.en, EBL_OFF.ar);
   const s = ship(st, shipId);
   needAmend(st, s, a);
   need(!c.exporter || c.exporter === s.exporter || a.org === s.importer, "client_names_supplier", "The client names its own supplier", "يسمّي العميل مورّده بنفسه");

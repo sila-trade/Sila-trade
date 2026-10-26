@@ -7,7 +7,7 @@ import { OrgLine, useTx } from "./bits";
 import { GoodsPicker, useTariff } from "./tariff-codes";
 import { btn, Card, CardHeader, cx, field, label, PageHeader } from "../ui";
 import { type Bi, arDocs, lowerFirst, owns, upperFirst } from "@/lib/i18n";
-import { BILL_CHOICES, billHint, countriesBy, COUNTRY, DOC, docOn, MILESTONE, originGroup, PAYMENTS, POSTS, RULES } from "@/lib/sila/catalog";
+import { billChoices, billHint, countriesBy, COUNTRY, DOC, docOn, MILESTONE, originGroup, PAYMENTS, POSTS, RULES } from "@/lib/sila/catalog";
 import { barredOrigin, buildChecklist, goodsOf, landIn, partnersOf, ruleApplies, rulesAt, standInLines } from "@/lib/sila/engine";
 import { citeText } from "@/lib/sila/law";
 import { INCOTERMS } from "@/lib/sila/incoterms";
@@ -528,7 +528,7 @@ function Wizard() {
                     ? forBroker ? tx("As agreed with the supplier. The client asks the carrier or its forwarder for it when booking.", "كما اتُّفق مع المورد، ويطلبها العميل من الناقل أو وكيل شحنه عند الحجز.") : tx("As agreed with the supplier. You ask the carrier or your forwarder for it when booking.", "كما اتُّفق مع المورد، وتطلبونها من الناقل أو وكيل شحنكم عند الحجز.")
                     : tx(`As agreed with ${supplier}, who asks its carrier for it.`, `كما اتُّفق مع ${supplier}، ويطلبها من ناقله.`)}</p>
                   <div className="mt-3 grid gap-2 sm:grid-cols-3">
-                    {BILL_CHOICES.map((k) => (
+                    {billChoices().map((k) => (
                       <button key={k.k} onClick={() => set({ bill: k.k })} className={choice(f.bill === k.k)}>
                         <span className="block font-medium text-fg">{L(k.name)}</span><span className="mt-0.5 block text-[12px] text-muted">{L(billHint(k.k, f.payment || undefined))}</span>
                       </button>

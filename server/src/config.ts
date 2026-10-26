@@ -129,6 +129,9 @@ const Schema = z.object({
   // a sandbox (ADR 0017): a deployment holding test data only, where Sila's admins can open any party's seat and read
   // every e-mail Sila sent. Never on a deployment that holds real companies' data.
   SANDBOX: z.enum(["off", "on"]).default("off"),
+  /** eBLs issued, received and passed on in Sila (core env.ts); production keeps them off until Sila's eBL rulebook is in
+   * force, and a file's bill is then on paper or a sea waybill */
+  EBL: z.enum(["off", "on"]).default("on"),
   /** an antivirus daemon (ClamAV's clamd, host:port) every upload is scanned by before it is kept; unset: PDFs are still
    * refused when they carry active content (lib/scan.ts) */
   CLAMAV: z.string().regex(/^[\w.-]+:\d{2,5}$/, "CLAMAV is host:port").optional(),

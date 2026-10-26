@@ -21,6 +21,7 @@ import { btn, Card, CardHeader, cx, Empty } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
 import { billOn, docOn, paymentOf } from "@/lib/sila/catalog";
 import { blComplete, suggestKind } from "@/lib/sila/engine";
+import { eblOn } from "@/lib/sila/env";
 import { eblReady, issueBl, onBoardYet, saveBl, sendBlForCheck, startBl, useSila } from "@/lib/sila/store";
 import { blEdits } from "@/lib/sila/actions";
 import type { BlForm, BlKind, Me, Shipment, State } from "@/lib/sila/types";
@@ -117,11 +118,11 @@ function Editor({ s, st, org, person }: { s: Shipment; st: State; org: string; p
   // the eBL suggested but not open to this bill yet (its issuer or first holder not verified): a sea waybill, as goods
   // on open account usually travel; under a collection or a credit, on paper unless every bank named can hold an eBL
   const holder = bl.toOrder ? bl.shipper : bl.consignee;
-  const eblOpen = eblReady(st, org) && eblReady(st, holder);
+  const eblOpen = eblOn() && eblReady(st, org) && eblReady(st, holder);
   const kindFor = suggestKind(s, (b) => eblReady(st, b));
   // the form the buyer and seller agreed, when the file records it, is the one issued; else the issuer chooses
   const suggested: BlKind = s.billKind ?? (kindFor === "ebl" && !eblOpen ? (s.payment === "cad" || s.payment === "lc" ? "paper" : "swb") : kindFor);
-  const offered: BlKind[] = s.billKind ? [s.billKind] : ["ebl", "swb", "paper"];
+  const offered: BlKind[] = s.billKind ? [s.billKind] : (["ebl", "swb", "paper"] as BlKind[]).filter((k) => k !== "ebl" || eblOn());
   const [kind, setKind] = useState<BlKind>(bl.kind ?? suggested);
   const [terms, setTerms] = useState(!!st.orgs[org].eblTerms);
   const [sign, setSign] = useState(false);

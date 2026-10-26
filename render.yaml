@@ -96,6 +96,9 @@ services:
       # mail Sila sent. Off wherever real companies work.
       - key: SANDBOX
         value: "on"
+      # eBLs issued in Sila: on here to try them; a production deployment keeps them off until Sila's eBL rulebook
+      - key: EBL
+        value: "on"
       # the client's address: two proxies in front (Cloudflare, then Render's balancer)
       - key: TRUST_PROXY
         value: "2"

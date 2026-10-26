@@ -42,6 +42,8 @@ const config = loadConfig();
 installServerEnv();
 // a sandbox lists Sila's test bank beside the licensed ones (core/banks.ts)
 if (sandboxOn(config)) setEnv({ sandbox: true });
+// no eBLs in Sila until its rulebook is in force, where the deployment says so
+if (config.EBL === "off") setEnv({ ebl: false });
 loadTariffFile(tariffPath(config.TARIFF_FILE));
 const { db, pool, close } = await connect(config.DATABASE_URL, config.DB_DRIVER, config.DB_POOL);
 if (process.env.MIGRATE_ON_START !== "false") await migrate(db, config.DB_DRIVER);

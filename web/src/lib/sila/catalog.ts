@@ -1,4 +1,5 @@
 import { spellOut } from "./spell";
+import { eblOn } from "./env";
 import { type Bi, lowerFirst } from "../i18n";
 import { ISO_COUNTRIES } from "./countries";
 import { LIBRARY } from "./library";
@@ -233,8 +234,8 @@ export const BILL_KINDS: { k: BlKind; name: Bi; hint: Bi }[] = [
 ];
 
 /** The forms a file may ask for: an eBL, which the line or forwarder issues in Sila, or a paper bill or a sea waybill,
- * which it uploads as it issued them. */
-export const BILL_CHOICES = BILL_KINDS;
+ * which it uploads as it issued them. An eBL only where Sila issues them (env.ts), or on a file that already asks for one. */
+export const billChoices = (current?: BlKind) => BILL_KINDS.filter((k) => k.k !== "ebl" || eblOn() || current === "ebl");
 
 /** A bill form's hint, as the file is paid: through the banks, a sea waybill names the bank or the importer as the terms make it. */
 export const billHint = (k: BlKind, payment?: Payment): Bi => k !== "swb" ? BILL_KINDS.find((x) => x.k === k)!.hint

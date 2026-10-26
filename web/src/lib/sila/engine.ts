@@ -1,6 +1,6 @@
 import type { Bi } from "../i18n";
 import { HOME } from "./home";
-import { clock, demoHash, digest, fabricating, newId } from "./env";
+import { clock, demoHash, digest, eblOn, fabricating, newId } from "./env";
 import { CARRIAGE_TYPES, COUNTRY, DOC, docOn, entryKind, GCC, GOODS, incotermOf, MEAT_HS, onList, originGroup, PAPER_TYPES, RULES, sellerCarries, termsOf, TRANSPORT_ITEMS } from "./catalog";
 import { agencyName, agencyRef, barredBy, dutyLine, goodsName, hasRate, type KwLine, lineName, lineOf, tariffLines, tariffReady, toKwd } from "./tariff";
 import type { BlForm, BlKind, Check, ChecklistItem, Collection, Doc, DocType, Goods, ItemState, LedgerEvent, Line, Measure, Milestone, Originals, Payment, Request, Rule, Shipment, Stage, State } from "./types";
@@ -1530,9 +1530,10 @@ export const blComplete = (f: Pick<BlForm, "number" | "booking" | "vessel" | "vo
 export const suggestKind = (s: Pick<Shipment, "billKind" | "payment" | "bank" | "sellerBank" | "bankHold">, ready?: (org: string) => boolean): BlKind => {
   if (s.billKind) return s.billKind;
   if (s.payment === "advance") return "swb";
-  if (s.payment !== "cad" && s.payment !== "lc") return "ebl";
+  // (where Sila issues no eBLs, as a bill no bank holds title through: a sea waybill)
+  if (s.payment !== "cad" && s.payment !== "lc") return eblOn() ? "ebl" : "swb";
   const banks = [s.bank, s.sellerBank, s.bankHold?.bank].filter((x): x is string => !!x);
-  return ready && s.bank && banks.every(ready) ? "ebl" : "paper";
+  return eblOn() && ready && s.bank && banks.every(ready) ? "ebl" : "paper";
 };
 
 /** A new bill of lading, pre-filled from the file: the parties, ports, goods from the invoice, containers, freight. */
