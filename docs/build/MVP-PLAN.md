@@ -1,0 +1,332 @@
+# The MVP: what it is, and the plan to a spotless core
+
+Written 26 October 2026, with the owner. Replaces the order of `STAGE-B-PLAN.md` from B5 on, and the open task list.
+What B0–B4 built stays (the timing, the onboarding, the schemes, the ending).
+
+## 1. What the MVP is
+
+**The core users.** The product is built and tested around three:
+
+- **The trade:**
+  - the importer;
+  - its supplier abroad, with an account or by a request link.
+- **The broker:** the licensed brokerage that declares the goods.
+- **Customs:** the seven posts (officers, the pre-arrival desk, the head of each post).
+
+**The other senders.** Every shipment needs documents from the forwarder and from the shipping line or its agent: the
+transport document and the delivery order. They send them through Sila, with an account or a link. If they never join,
+the importer or the broker uploads what they issued.
+
+**Banks: optional, unless an eBL passes through them** (as `BANK-ONBOARDING.md` already says):
+
+- **With paper documents,** the bank may work from the file's link, or never open it. Nothing waits for it, and the
+  importer records its bank's release.
+- **With an eBL under a credit or a collection,** the title passes through the banks. Each must therefore be
+  registered and verified on Sila to hold and endorse it.
+
+**Agencies: view only.**
+
+- **What they get:** each body is onboarded the same way. Its desk receives the file at its time and shows everything
+  the real product will:
+  - the documents it reads;
+  - Sila's checks;
+  - the plan and the tests its law suggests;
+  - the decisions the broker recorded.
+- **What they can't do:** no actions. The server refuses every agency command (check, plan, ask, question, outcome,
+  measure, settings) and no screen offers one.
+- **Precautionary measures** from a body's circulars are recorded by Sila's team, as rules are.
+
+**One deployment.** The same product for everyone, with no separate version for showing the agencies.
+
+**What stays in the core though it concerns a body.** What the law asks of the trader stays in the core whether or not
+the body ever uses Sila:
+
+- the certificates and approvals on the checklist;
+- the bans;
+- each body's decision, as a step the broker or the importer records from the body's notice with its reference;
+- the holds and dated obligations after release (the Ministry of Health's licensed warehouse, a release under
+  undertaking, the printed-matter deposit, the antiquity report).
+
+**The one rule.** Nothing in the trade's or the broker's path waits for a party outside the core to act on Sila. This
+covers agencies, banks on paper, carriers and forwarders not on Sila. Each one's act has a record the importer or the
+broker can make from its notice. The same audit covers customs: it decides in the customs system, and on Sila it
+reviews, asks and verifies.
+
+## 2. What the core does, for one shipment
+
+1. **Open:** the goods by tariff code, then the mode, post, origin, Incoterm, payment terms and parties. Sila builds the
+   checklist from the law for that combination.
+2. **Collect:** each document is asked of whoever issues it, and they submit it in Sila. E-mail carries only notices
+   and links.
+3. **Read and check:**
+   - Sila reads each upload into fields, and the sender confirms what was read with low confidence.
+   - Fixed rules check each document, and the documents against each other.
+   - A failing document goes back to its sender with the reason.
+4. **Declare:**
+   - the broker prepares the declaration sheet in the customs system's field order;
+   - the licensed broker approves it;
+   - the broker files it in the customs system and records the declaration number, with Sila's check report attached.
+5. **Customs:**
+   - with the importer's consent, the post gets the file at the invoice and packing list;
+   - it reviews the file before arrival, sees the documents, Sila's checks and risk signals, and may ask the broker;
+   - it decides in the customs system.
+6. **To the goods free to sell:**
+   - the duty;
+   - each body's decision;
+   - customs' release and the gate pass;
+   - receipt of the goods;
+   - the holds and dated obligations.
+7. **Evidence:** every document is fingerprinted and versioned, every act is on record, and anyone can check them on the
+   verify page.
+
+**The shipment types the core must get right:**
+
+| Dimension | Values |
+|---|---|
+| Mode and post | Sea, air and land, at all seven posts |
+| Origin | Any country. GCC, Arab and other origins follow different origin rules; barred origins stop the file |
+| Incoterms | All eleven |
+| Payment | Open account, advance, letter of credit, collection |
+| Transport document | Original bill (to order or straight), sea waybill, telex release, eBL, air waybill, road consignment note |
+| Goods | Free; regulated (approvals and certificates from law, every requirement group); prohibited (refused at opening) |
+| Parties | Each with an account or by link; the broker appointed or invited; the supplier new or known |
+
+## 3. The plan
+
+Each step says what it proves and when it is done. Findings go in one list with their screenshot, window and party.
+Each is fixed with a test that fails without the fix.
+
+### Step 1. Fence the core
+
+1. **Agencies view only.**
+   - The server refuses every agency command; their screens keep what they see, without buttons.
+   - Their questions and requests to traders go.
+   - Measures are recorded by Sila's team.
+   - Tests:
+     - every agency command is refused;
+     - each desk still shows its files at their time, with the same content.
+2. **Body decisions and holds.**
+   - These come from the body's law and are recorded by the broker or the importer from its notice. This is the paused
+     change of 26 October, without the desk's own record.
+   - Tests: a file for each body's goods reaches free to sell on the trader's records alone.
+3. **Banks.**
+   - Every bank act on a paper payment has the importer's record for when the bank isn't on Sila.
+   - With an eBL, the bank holds and endorses on Sila.
+   - Tests: the walks with every bank silent, on every paper payment, reach the same end.
+4. **Customs.**
+   - Find every place the trade or the broker waits on a customs act on Sila, and remove each one. For example, new
+     document rules today wait for each post head's sign-off; a rule from the law should not.
+   - Tests: the walks with customs silent reach the same end.
+5. **The eBL in the MVP:** as decided (section 5).
+
+**Done when:** a walk with every outside party silent reaches the same end as one where they act, and the core
+parties' screens read the same.
+
+### Step 2. The core's spec, from the law, apart from the code
+
+Kept as test data (`server/test/spec/`), never read by the app:
+
+1. **The shipment types:** what each dimension in section 2 changes (the checklist, who issues what, the originals'
+   path, the dates).
+2. **A card per document type:**
+   - who issues it, and when it is due;
+   - the fields Sila reads;
+   - each check, with its law;
+   - who sees it, and who may send it back.
+3. **A card per requirement group of regulated goods:**
+   - the documents and approvals the trader needs, and from whom;
+   - the steps after the declaration.
+4. **A card per core party:** at each stage, what it sees, its one next step, and its messages.
+5. **Customs' card:**
+   - when the post gets the file;
+   - what it sees;
+   - its signals;
+   - what it may do.
+6. **Your open practice questions, decided,** because they change the rules:
+   - notional insurance;
+   - Ministry of Health cosmetics;
+   - certificates of analysis for several batches;
+   - MT103 against the proforma;
+   - PAAF plant quarantine;
+   - courier and postal shipments;
+   - Doha Port.
+
+   The data questions are decided with them:
+   - the two 2008.30 lines carrying 99 without a prohibition;
+   - the traffic department's requirement text.
+
+**Done when:** the cards are complete and you have reviewed a sample of each kind. The tests compare the app with the
+cards, and every difference is decided: the app fixed, or the card.
+
+### Step 3. Every rule proven
+
+1. Every checklist rule and every check cites its law. A rule without a source is removed or sourced.
+2. Every check fires on its planted defect, for every document type and every pair checked against each other. It stays
+   silent on a clean file.
+3. **The tariff, every line:**
+   - its bodies;
+   - its prohibitions;
+   - its name in English and Arabic.
+4. **Dates:**
+   - Kuwait's days and working days;
+   - presentation and other periods;
+   - transport document dates;
+   - insurance dates.
+5. **The declaration:** the sheet checked against the customs system's entry, field by field, and the WCO dataset.
+
+**Done when:** the core tests generated from the cards are all green.
+
+### Step 4. Every shipment type walked
+
+1. The walks cover the space in section 2 pairwise, and every exception, including:
+   - corrections and returns;
+   - cancellations at each stage;
+   - a broker or supplier declining;
+   - dates moved;
+   - every eBL path;
+   - every outside party silent.
+2. Every walk ends at the goods free to sell, or at its right stop.
+3. At every step, every core party's view is checked:
+   - true;
+   - its one next step;
+   - nothing it may not see.
+4. Every branch of the rules core is walked or shown unreachable. Dead code is removed.
+
+**Done when:** every walk is green and the coverage floor is raised to what is measured.
+
+### Step 5. Every message
+
+1. The catalogue records every notice and e-mail the walks send to a core party:
+   - its words, in English and Arabic;
+   - who it goes to, by the part they play on the file;
+   - how it goes.
+2. You review the catalogue (`MESSAGES.md`).
+3. Every walk is held to it.
+
+**Done when:**
+- no walk sends a message the catalogue doesn't list, or sends one twice;
+- no e-mail goes to a party not on Sila except its link.
+
+### Step 6. Reading real documents
+
+1. **A labelled set of real documents** for every type on the checklist:
+   - from the issuers the trade actually uses;
+   - in English and Arabic;
+   - scanned and digital.
+2. **Measured:**
+   - accuracy per field;
+   - low-confidence reads marked;
+   - false alarms per check.
+3. Where the reader misreads, its rules are fixed and the case is kept as a regression test.
+4. The reader and the antivirus run on staging.
+5. Real suppliers run through Sila's screening and due diligence, and whatever gets them wrong is fixed.
+
+**Done when:**
+- no misread reaches a check unconfirmed;
+- every field meets its target, set per field from the first measurement.
+
+### Step 7. Every window of every core party
+
+1. **The parties:**
+   - the importer (manager and colleague);
+   - the supplier, the forwarder, the line and its agent;
+   - the broker (clerk and licensed broker);
+   - customs (officer, pre-arrival desk, head);
+   - Sila's admin;
+   - each agency's view-only desk;
+   - a bank holding an eBL.
+2. **Every window,** in English on a laptop and in Arabic on a phone, checked against the window checklist
+   (`PREPARATION.md` §2) and the design rules:
+   - the true state;
+   - the one thing to do now;
+   - the trade's own names;
+   - finished work in one line;
+   - nothing repeated;
+   - native Arabic.
+3. The live suites are updated to one journey per party across the shipment types.
+
+**Done when:** every window passes, and you have the screenshots.
+
+### Step 8. Security and data
+
+1. **Isolation, per role:**
+   - on the server, every command and every read;
+   - ZAP signed in as each role.
+2. **Sign-in:**
+   - the Keycloak policy;
+   - the second factor;
+   - only verified importers and brokers act.
+3. **Uploads:**
+   - the antivirus;
+   - active content refused.
+4. **The inline-script policy.**
+5. **The audit log:** complete, with retention.
+6. **Readiness for an outside penetration test,** to the controls `READINESS.md` lists.
+
+**Done when:** no finding above low is open.
+
+### Step 9. The stack from an empty database
+
+1. **The scenario rebuilt for the core:**
+   - every core party registers and is verified;
+   - files run across sea, air and land, all seven posts, every payment, the eBL if on, and every requirement group of
+     goods;
+   - every party works in its own login, with real e-mail and real PDFs;
+   - every e-mail is matched to the catalogue.
+2. **100 parties at once:**
+   - scale (a brokerage with 500 files);
+   - failure (the worker, a web instance and Keycloak killed);
+   - the restore drill;
+   - the smoke check after deploy.
+
+**Done when:** the scenario is green from an empty database twice in a row.
+
+### Step 10. Release, and your run
+
+1. **The full gate:**
+   - CI green;
+   - release to staging, with the reader and the antivirus;
+   - the smoke check.
+2. **Your run** as each party, on staging. The fixes follow the same day.
+3. **For the pilot:**
+   - terms and privacy for the pilot;
+   - support;
+   - the first design-partner brokers and their importers, run alongside their current process;
+   - the Kuwait hosting plan.
+
+## 4. The old task list, folded in
+
+| Old task | Goes to |
+|---|---|
+| Agencies optional (508) | Step 1 |
+| Customs and agencies window by window (497); each agency's real process (498) | Step 7 (the desks view only) |
+| Government decisions: bans from circulars, licences as documents, milestones, arrival plans (499) | Steps 2–3 |
+| B5 spec cards and catalogue (504) | Steps 2 and 5 |
+| B6 scenario, every window (505) | Steps 7 and 9 |
+| B7 release (506) | Step 10 |
+| Rules from law only, plural Arabic, paper bill amendment, paper-to-bank test (471) | Steps 3 and 7 |
+| Transport document dates and notional insurance (230) | Steps 2 and 3 |
+| Uncovered configurations (411); coverage and dead code (453, 463) | Step 4 |
+| Real-supplier checks (188) | Step 6 |
+| Only verified importers and brokers act (180); security (223, 229); compliance (143) | Step 8 |
+| Production readiness (85); CI (409); test and deploy (140, 194); staging (488) | Steps 9 and 10 |
+| Function-by-function readiness (215); the owner's calls of 15 October (167) | Step 2: each checked against the code, done or carried |
+| Sandbox bank (227) | Step 9, if the eBL is on |
+| Workflow simulation (121) | Closed: the simulation was taken out of the product (11 October) |
+| TradeTrust (86), anchoring (93) | After the MVP |
+| Government deck (364, 365) | Apart from the build, unchanged |
+
+## 5. Decisions for you
+
+1. **Customs in the MVP:**
+   - look-up;
+   - verify a document;
+   - the pre-arrival review of shared files, with questions and requests to the broker;
+   - the check report in the declaration;
+   - officers and the arrival notice for the head;
+   - the integrity brief.
+
+   All of it is built. Proposed: all of it, with the post head's sign-off no longer holding rules from the law.
+2. **The eBL in the MVP:** on, or off until Sila's eBL rulebook is in force (`PREPARATION.md` §5.3). Off means every
+   MVP file is on paper or a sea waybill, and the banks are optional on all of them.
+3. **The practice questions** in Step 2.6, needed before Step 3 ends.
