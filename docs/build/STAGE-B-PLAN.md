@@ -99,11 +99,15 @@ party (importer, broker, supplier, forwarder, line and agent, banks).
 
    Each desk has its suggested tests by goods, each cited. What can't be sourced is marked in the cards
    (`server/test/spec/bodies.ts`).
-3. **The ending (decided 26 October).** After the declaration, the file goes on until the goods are free to sell:
-   duty paid, each body's decision, customs' release and gate pass, delivery, then the holds and dated obligations,
-   the steps of the bodies that act only once the goods are here among them. Each result is recorded by the body if it
-   chooses to work on Sila, otherwise by the broker or importer from the body's notice, always with the body's
-   reference.
+3. **The ending (decided and built 26 October).** After the declaration, the file goes on until the goods are free to
+   sell (`web/src/lib/sila/ending.ts`, a step list on the file's customs tab and the broker's declaration page):
+   duty paid, each body's decision, customs' release (or the re-export or destruction of refused goods) and the gate
+   pass, the goods received, then the holds that outlast the release (the Ministry of Health's permission to
+   circulate, a release under undertaking) and the dated obligations of the bodies that act once the goods are here
+   (the printed-matter deposit within ten working days of receipt, the antiquity report within three days of
+   arrival). A desk the file reached records its own decision; any other body's is recorded by the broker or importer
+   from its notice, with its reference; a body's own release on the file counts as its decision. The importer and
+   broker hear once when the goods are free to sell. Every walk now runs to that end.
 4. **One onboarding for every body.** Sila's admin adds each authority the same way: the organisation, its tariff
    numbers, its head, and its officers by invitation.
 5. **Customs:** the WCO office code for all seven posts.

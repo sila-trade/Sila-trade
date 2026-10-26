@@ -372,8 +372,9 @@ export const CUSTOMS = {
 // ------------------------------------------------------------------ the bodies that act once the goods are here
 
 /** No desk: a dated step in the file's ending, recorded from the body's notice with its reference. */
-export const ENDING_STEPS: { body: string; numbers: number[]; on: Sample; step: string; when: "before release" | "after release"; days?: number; cite: Ref[] }[] = [
-  { body: "moci-metals", numbers: [27], on: { code: "711319100000", goods: "gold jewellery" }, step: "examined and hallmarked by the Precious Metals Department", when: "before release", cite: [r("moci-165-2019", "1", "2", "3")] },
-  { body: "moinfo", numbers: [7], on: { code: "490199190000", goods: "printed books" }, step: "the printed-matter deposit, within ten working days of receiving the shipment", when: "after release", days: 10, cite: [r("moinfo-62-2023", "4")] },
-  { body: "nccal", numbers: [19], on: { code: "970610000000", goods: "antiques over 250 years old" }, step: "the antiquity reported within three days of arrival", when: "after release", days: 3, cite: [r("kw-amiri-11-1960", "22")] },
+/** `id`: the step on the file's ending: the body's decision (`decision:<authority>`), or the obligation's own. */
+export const ENDING_STEPS: { body: string; id: string; numbers: number[]; on: Sample; step: string; when: "before release" | "after release"; days?: number; cite: Ref[] }[] = [
+  { body: "moci-metals", id: "decision:moci", numbers: [27], on: { code: "711319100000", goods: "gold jewellery" }, step: "examined and hallmarked by the Precious Metals Department", when: "before release", cite: [r("moci-165-2019", "1", "2", "3")] },
+  { body: "moinfo", id: "deposit", numbers: [7], on: { code: "490199190000", goods: "printed books" }, step: "the printed-matter deposit, within ten working days of receiving the shipment", when: "after release", days: 10, cite: [r("moinfo-62-2023", "4")] },
+  { body: "nccal", id: "antiquity", numbers: [19], on: { code: "970610000000", goods: "antiques over 250 years old" }, step: "the antiquity reported within three days of arrival", when: "after release", days: 3, cite: [r("kw-amiri-11-1960", "22")] },
 ];

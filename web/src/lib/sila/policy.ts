@@ -38,6 +38,10 @@ const person = (st: St, a: Actor) => {
   return p && p.org === a.org && !p.left ? p : undefined;
 };
 
+/** The file's importer or its broker records what follows the declaration, once it is filed (ending.ts). */
+export const canRecordStep = (st: St, a: Actor, s: Shipment) => s.declaration.state !== "approved" && isDeclaredState(s) && !s.cancelled && !!person(st, a) && (a.org === s.importer || a.org === s.broker);
+const isDeclaredState = (s: Shipment) => ["filed", "audited", "released"].includes(s.declaration.state);
+
 /** The head of an agency's desk: an admin of the agency. */
 export const canSetBackstop = (st: St, a: Actor) => kind(st, a) === "agency" && isAdmin(person(st, a));
 

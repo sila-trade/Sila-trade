@@ -2,6 +2,7 @@ import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
 import { agencyChecks, agencyScope, finalFor, forAgency, isRefusal, outcomeName, outcomesOf } from "@core/agency";
 import { groupFor } from "@core/conformity";
+import { endingOf } from "@core/ending";
 import { goodToAdd } from "@core/engine";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
@@ -18,8 +19,6 @@ import { CUSTOMS, DESKS, type DeskCard, ENDING_STEPS, MILESTONE, POSTS } from ".
 // failure and turns red the day the app meets the card, so its entry goes with the change that closes it.
 
 const GAPS: Record<string, string> = {
-  // B4 the ending: what follows release, to the goods free to sell
-  "pafn:after": "B4", "paaf:after": "B4", "pai:after": "B4", "moh:after": "B4", "citra:after": "B4", "ending:steps": "B4",
 };
 const part = (key: string, name: string, fn: () => void) => (GAPS[key] ? it.fails : it)(GAPS[key] ? `${name} (open: ${GAPS[key]})` : name, fn);
 
@@ -51,6 +50,8 @@ const put = (id: string, type: string, by = supplier, entered: Record<string, un
   const it = file(id).checklist.find((i) => i.type === type)!;
   COMMANDS.submitDocument(st, by, id, it.key, { name: `${type}.pdf`, size: 1000 }, by === supplier ? "link" : "member", undefined, { number: `${type}-1`, ...entered });
 };
+/** The file declared and filed in the customs system: what follows is its ending. */
+const filed = (id: string) => { const s = file(id); s.declaration = { ...s.declaration, state: "filed", approvedAt: day(20), approvedBy: "p-khalid", tempNo: "T-26-1", filedAt: day(20) }; return s; };
 /** The desk on Sila, put there by Sila's staff as every body is. */
 const desk = (c: DeskCard) => {
   const o = c.body === "pafn" || c.body === "pai" ? c.body : (COMMANDS.addOrg(st, sila, { kind: "agency", body: c.body, email: `desk@${c.body}.example` }) as string);
@@ -145,9 +146,18 @@ for (const c of DESKS) {
       }
     });
 
-    if (c.after.length) part(`${c.body}:after`, "what follows release is in the file's ending", () => {
-      const s = file(open([c.after[0].on?.[0] ?? c.reach[0].code]));
-      expect((s as unknown as { ending?: unknown[] }).ending?.length ?? 0).toBeGreaterThan(0);
+    if (c.after.length) part(`${c.body}:after`, "its decision, and what holds the goods after it, are in the file's ending", () => {
+      const o = desk(c);
+      const s = filed(open([c.after[0].on?.[0] ?? c.reach[0].code]));
+      const steps = () => endingOf(st, s).map((x) => `${x.id}:${x.state}`);
+      expect(steps()).toContain(`decision:${c.body}:now`);
+      expect(steps().at(-1)).toBe("free:later");
+      // a decision that doesn't end its part holds the goods, before the release or after it
+      const interim = c.decisions.find((d) => !d.final && !d.refusal);
+      if (interim) {
+        s.agencies = { ...s.agencies, [o.id]: { views: [], outcome: { kind: interim.id as Outcome, ref: "D-1", by: "p-x", at: AT } } };
+        expect(endingOf(st, s).some((x) => x.state === "held"), interim.id).toBe(true);
+      }
     });
   });
 }
@@ -190,9 +200,6 @@ describe("customs: every post against its card", () => {
 
 describe("the bodies that act once the goods are here: steps in the file's ending, no desk", () => {
   part("ending:steps", "each one's step is on the file of its goods", () => {
-    for (const x of ENDING_STEPS) {
-      const s = file(open([x.on.code]));
-      expect((s as unknown as { ending?: unknown[] }).ending?.length ?? 0, x.body).toBeGreaterThan(0);
-    }
+    for (const x of ENDING_STEPS) expect(endingOf(st, filed(open([x.on.code]))).map((y) => y.id), x.body).toContain(x.id);
   });
 });

@@ -2,6 +2,7 @@
 import { isGov } from "@/lib/sila/gov";
 import { govName } from "@/lib/sila/law";
 import { AgenciesCard } from "./agency";
+import { EndingCard } from "./ending";
 import { HasOwnBack } from "../shell";
 import { agencyWhen, forAgency } from "@/lib/sila/agency";
 import Link from "next/link";
@@ -917,6 +918,7 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
               <CustomsCard s={s} me={me} />
               <AgenciesCard s={s} me={me} />
             </div>
+            <EndingCard s={s} me={me} />
             {(me.ws === "broker" || s.customs.questions.length > 0) && <Questions s={s} me={me} />}
           </div>
         )}

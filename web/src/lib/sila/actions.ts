@@ -24,11 +24,12 @@ import { type BriefFigures, monthName } from "./brief";
 import { isAdmin, isLicensed } from "./roles";
 import { addsFor, approveBlockers, fileBlockers, outcomeBlockers, prepareBlockers, submitBlockers } from "./procedure";
 import { flag, need, needNone, type Blocker } from "./refuse";
-import { bankJoined, remindable, canReturnOriginals, canRecordAfterFiling, canCheckCredit, canConfirmPayment, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canAskImporter, canPlanAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, claimsAccount, canClearFiles, canRecordExemption, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canAnswerShipment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, eblActive, canSendEblAway, canAnswerSurrender, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerCollection, canReleaseGoods, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment, declinableAs, bankHolds, creditStands, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel, canRecordBankRelease, canSetBackstop } from "./policy";
+import { bankJoined, remindable, canReturnOriginals, canRecordAfterFiling, canCheckCredit, canConfirmPayment, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canAskImporter, canPlanAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, claimsAccount, canClearFiles, canRecordExemption, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canAnswerShipment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, eblActive, canSendEblAway, canAnswerSurrender, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerCollection, canReleaseGoods, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment, declinableAs, bankHolds, creditStands, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel, canRecordBankRelease, canSetBackstop, canRecordStep } from "./policy";
 import { NAMES_SIGNERS, namedAs, surrenderee, validBic, validCarrierCode, validLei } from "./parties";
 import { bankAtWork, bankRole, bankSpace, CUSTOMS, docsOn, inForce, needsDoc, releasePlan, seesChecklist, seesDoc, toRelease, usersOf, getsLater } from "./view";
 import type { MailKind } from "./mail";
 import { MODES, SHORTS } from "./types";
+import { endingOf, RECORDED } from "./ending";
 import { originalsOwed, originalsWhat, paperCerts } from "./originals";
 import type { AgencyPath, BankActKind, BankSet, BlForm, Disposal, DdCheck, DdKey, KybGiven, BlKind, ChecklistItem, Doc, DocFile, DocType, Ebl, EblElsewhere, EblStep, Goods, LedgerEvent, Org, KybCheck, KybKey, Line, Measure, Message, Mode, Notice, OtherPlatformParty, Outcome, Question, PaperFinding, Payment, Person, RegChange, Rule, SanctionMatch, Shipment, State, Verification, Ws, Collection, CollectionInstruction, Short, UnpaidInstruction } from "./types";
 
@@ -4643,6 +4644,7 @@ export function recordAfterFiling(st: State, a: Actor, shipId: string, kind: "ex
   need(!d.on || kwDay(d.on) <= kwDay(now()), "future", "Give the day it happened, not a day to come", "أدخلوا اليوم الذي حدث فيه، لا يوماً قادماً");
   const t = now(), on = d.on ?? t, who = { by: a.person, org: a.org, at: t };
   const note = d.note?.trim(), ref = d.ref?.trim().toUpperCase();
+  const wasFree = endingOf(st, s).find((x) => x.id === "free")?.state === "done";
   let what: Bi;
   if (kind === "examination") {
     need(d.result === "matches" || d.result === "differs", "no_result", "Say whether the goods matched the declaration", "حدّدوا إن طابقت البضاعة البيان");
@@ -4656,7 +4658,7 @@ export function recordAfterFiling(st: State, a: Actor, shipId: string, kind: "ex
     what = b(`Released by customs · ${ref}`, `أفرجت الجمارك عن البضاعة · ${ref}`);
   } else {
     // goods an agency refused: what the broker filed in MicroClear for them, the re-export or the destruction
-    need(Object.values(s.agencies ?? {}).some((x) => !!x.outcome && isRefusal(x.outcome.kind)), "not_refused", "No agency refused these goods", "لم ترفض أي جهة هذه البضاعة");
+    need(Object.values(s.agencies ?? {}).some((x) => !!x.outcome && isRefusal(x.outcome.kind)) || Object.entries(s.after ?? {}).some(([k, x]) => k.startsWith("decision:") && x.kind === "refused"), "not_refused", "No agency refused these goods", "لم ترفض أي جهة هذه البضاعة");
     need(/^[A-Za-z0-9][A-Za-z0-9/.-]{2,39}$/.test(ref ?? ""), "bad_number", "Give the reference the customs system shows", "أدخلوا المرجع كما يظهر في النظام الجمركي");
     s.declaration.disposal = { how: kind, ref: ref!, on, ...who };
     what = kind === "reexport" ? b(`Re-export declared · ${ref}`, `بيان إعادة التصدير · ${ref}`)
@@ -4664,9 +4666,49 @@ export function recordAfterFiling(st: State, a: Actor, shipId: string, kind: "ex
   }
   addEvent(s, t, what, nameOf(st, a), "gov");
   tellDeclarant(st, s, a.org, b(`${what.en.split(/[:·]/)[0].trim()} · ${s.id}`, `${what.ar.split(/[:·]/)[0].trim()} · ${s.id}`), what, kind === "examination" && d.result === "differs" ? "decision" : "update");
-  // recorded by the broker: the post reads it on its desk, without an e-mail
-  if (a.org === s.broker && atCustoms(s)) notify(st, "customs", CUSTOMS, b(`${what.en.split(/[:·]/)[0].trim()} · ${s.id}`, `${what.ar.split(/[:·]/)[0].trim()} · ${s.id}`), what, `/customs/pack/?id=${s.id}`, { post: s.post });
+  // recorded by the broker: the post reads it on its desk, without an e-mail (the release in its own words: its own act)
+  const toPost = kind === "release" ? b(`Release recorded · ${ref}`, `سُجّل الإفراج · ${ref}`) : what;
+  if (a.org === s.broker && atCustoms(s)) notify(st, "customs", CUSTOMS, b(`${toPost.en.split(/[:·]/)[0].trim()} · ${s.id}`, `${toPost.ar.split(/[:·]/)[0].trim()} · ${s.id}`), toPost, `/customs/pack/?id=${s.id}`, { post: s.post });
   audit(st, a, a.org === s.broker ? "broker" : "customs", b(`Recorded on ${s.id}: ${what.en}`, `سجّل على ${s.id}: ${what.ar}`), a.org === s.broker ? undefined : s.post);
+  tellIfFree(st, s, wasFree);
+}
+
+/**
+ * The importer or its broker records a step of what follows the declaration (ending.ts), with the reference the body or
+ * system gave it: the duty paid, a body's decision from its notice (one that decides on its own desk on Sila records it
+ * there; until it does, the trader may), the gate pass, the goods received, the printed-matter deposit, the antiquity
+ * report. The steps are the bodies' acts, recorded on the file so every party reads where the goods stand.
+ */
+export function recordStep(st: State, a: Actor, shipId: string, step: string, d: { ref?: string; on?: string; kind?: "released" | "refused"; note?: string }) {
+  const s = ship(st, shipId);
+  need(canRecordStep(st, a, s), "not_yours", "The file's importer or its broker records what follows the declaration, once it is filed", "يسجّل مستورد الملف أو مخلّصه ما يلي البيان بعد تقديمه");
+  const it = endingOf(st, s).find((x) => x.id === step);
+  need(it && ((RECORDED as readonly string[]).includes(step) || step.startsWith("decision:")), "no_such_step", "There is no such step on this file", "لا توجد هذه الخطوة في هذا الملف");
+  need(it!.state !== "done", "already_recorded", "That step is recorded already", "هذه الخطوة مسجّلة بالفعل");
+  const decision = step.startsWith("decision:");
+  need(!decision || d.kind === "released" || d.kind === "refused", "no_kind", "Say whether the body released or refused the goods", "حدّدوا هل أفرجت الجهة عن البضاعة أم رفضتها");
+  const ref = d.ref?.trim().toUpperCase(), note = d.note?.trim();
+  need(step === "delivered" || /^[A-Za-z0-9][A-Za-z0-9/.-]{2,39}$/.test(ref ?? ""), "bad_number", "Give the reference the body or the system gave it", "أدخلوا المرجع الذي أعطته الجهة أو النظام");
+  need(!d.on || kwDay(d.on) <= kwDay(now()), "future", "Give the day it happened, not a day to come", "أدخلوا اليوم الذي حدث فيه، لا يوماً قادماً");
+  const wasFree = endingOf(st, s).find((x) => x.id === "free")?.state === "done";
+  const t = now(), on = d.on ?? t;
+  s.after = { ...s.after, [step]: { ...(ref ? { ref } : {}), on, by: a.person, org: a.org, at: t, ...(decision ? { kind: d.kind } : {}), ...(note ? { note } : {}) } };
+  if (step === "duty" && s.declaration.duty && !s.declaration.duty.paidAt) s.declaration.duty.paidAt = on;
+  const what = decision ? b(`${it!.done.en.split(":")[0]}: ${d.kind === "refused" ? "refused" : "released"}${ref ? ` · ${ref}` : ""}`, `${it!.done.ar.split(":")[0]}: ${d.kind === "refused" ? "مرفوضة" : "أُفرج عنها"}${ref ? ` · ${ref}` : ""}`)
+    : b(`${it!.done.en}${ref ? ` · ${ref}` : ""}`, `${it!.done.ar}${ref ? ` · ${ref}` : ""}`);
+  addEvent(s, t, what, nameOf(st, a), "gov");
+  tellDeclarant(st, s, a.org, b(`${what.en.split(" · ")[0]} · ${s.id}`, `${what.ar.split(" · ")[0]} · ${s.id}`), what, decision && d.kind === "refused" ? "decision" : "update");
+  // customs releases on the bodies' decisions: the post reads a recorded one on its desk
+  if (decision && atCustoms(s)) notify(st, "customs", CUSTOMS, b(`${what.en.split(" · ")[0]} · ${s.id}`, `${what.ar.split(" · ")[0]} · ${s.id}`), what, `/customs/pack/?id=${s.id}`, { post: s.post });
+  audit(st, a, a.org === s.broker ? "broker" : "trade", b(`Recorded on ${s.id}: ${what.en}`, `سجّل على ${s.id}: ${what.ar}`));
+  tellIfFree(st, s, wasFree);
+}
+
+/** The goods became free to sell with the last step: the importer and its broker hear it once. */
+function tellIfFree(st: State, s: Shipment, wasFree: boolean) {
+  if (wasFree || endingOf(st, s).find((x) => x.id === "free")?.state !== "done") return;
+  addEvent(s, now(), b("Free to sell: released, received, every hold and obligation met", "حرة للبيع: أُفرج عنها واستُلمت واستُوفي كل قيد والتزام"), b("Sila", "صلة"), "gov");
+  for (const p of new Set([s.importer, s.broker].filter((x): x is string => !!x))) notify(st, wsOf(st, p), p, b(`Free to sell · ${s.id}`, `حرة للبيع · ${s.id}`), b(`${s.goods.en}: released, received, every hold and obligation met.`, `${s.goods.ar}: أُفرج عنها واستُلمت واستُوفي كل قيد والتزام.`), fileHref(wsOf(st, p), s.id), { mail: "update" });
 }
 
 /**
@@ -5182,6 +5224,7 @@ export function recordOutcome(st: State, a: Actor, shipId: string, kind: Outcome
   need(agencySees(st, a, s), "not_visible", "The file isn't sent to your agency, or its goods aren't yours to release", "الملف غير مرسل إلى جهتكم أو بضاعته ليست من اختصاصكم");
   need(outcomesOf(o).includes(kind), "not_an_outcome", "That isn't an outcome your agency decides", "ليست هذه نتيجة تقررها جهتكم");
   const open = needNone(outcomeBlockers(st, s, a.org, ref));
+  const wasFree = endingOf(st, s).find((x) => x.id === "free")?.state === "done";
   const side = sideOf(s, a.org);
   side.outcome = { kind, ref: ref.trim(), by: a.person, at: now(), note: note || undefined };
   // a release is the agency's approval on the file (its food release, its conformity clearance), with its reference
@@ -5204,6 +5247,7 @@ export function recordOutcome(st: State, a: Actor, shipId: string, kind: Outcome
   // customs releases the goods after the agencies: it hears of the decision at the post, without an e-mail
   if (atCustoms(s)) notify(st, "customs", CUSTOMS, b(`${o.short.en}: ${outcomeName(o, kind).en} · ${s.id}`, `${o.short.ar}: ${outcomeName(o, kind).ar} · ${s.id}`), what, `/customs/pack/?id=${s.id}`, { post: s.post });
   audit(st, a, "agency", what);
+  tellIfFree(st, s, wasFree);
 }
 
 /**
@@ -6105,7 +6149,7 @@ const RAW = {
   cancelShipment, sendCreditCancel, answerCreditCancel, recordCreditCancel, deleteShipment, clearFiles, recordExemption, correctDetails, answerOrder, declineRequest, answerCollection, confirmCredit, confirmPayment, sendAdvice, sendSetOriginals, receiveOriginals, setShared, releaseDocuments, shareWithBank, askImporter, closeBankSpace, releaseGoods, appointBroker, appointBrokerByEmail, setMandateSharing, renewPaper, addPaper, endMandate, inviteOrg,
   papersToAccounts, recheckFiles, retariffFiles, inviteClient, inviteBroker, changeEmail, setContact, setCustomsCode, setOwnEmail, acceptAppointment, declineAppointment, acceptShipment, declineShipment, claimAccount, registerCompany, addMember, addPersonAt, renamePersonAt, addOrg, setAccess, removeMember, joined, returnItem,
   prepareDeclaration, approveDeclaration, recordFiled, recordAfterFiling,
-  makeBankSet, nameBank, sendOriginals, returnOriginals, setCollectionTerms, instructCollection, declineAmendment, presentBankSet, presentAsTheyAre, recordBankAct, answerAmendment, answerWaiver, honourCollection, refuseCollection, recordBankRelease, declineCredit, recordSetPdf, recordPackagePdf, recordBrief, answerQuestion, replyQuestion, viewPack, setDigest, setPostConfig, setBackstop,
+  makeBankSet, nameBank, sendOriginals, returnOriginals, setCollectionTerms, instructCollection, declineAmendment, presentBankSet, presentAsTheyAre, recordBankAct, answerAmendment, answerWaiver, honourCollection, refuseCollection, recordBankRelease, declineCredit, recordSetPdf, recordPackagePdf, recordBrief, answerQuestion, replyQuestion, viewPack, setDigest, setPostConfig, setBackstop, recordStep,
   markReviewed, askQuestion, askDocuments, passOn, askOptional, viewAgencyFile, markAgencyChecked, planAgency,
   recordOutcome, decideAlert, checkByHand, screened, diligenced, reviewFinding, changeAccount,
   decideVerification, resolveReview, suspendOrg, removeOrg, removePersonAt, editOrg, addRule, toggleRule, publishRules, remindDue, sendDigests, sendMessage, readMessages, markRead,

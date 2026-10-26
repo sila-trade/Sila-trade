@@ -132,7 +132,7 @@ const HELD: Partial<Record<Outcome, Bi>> = {
 
 /** Every body that decides on the goods has recorded from its own system that it released them (none on the file: true). */
 export const agenciesReleased = (st: Pick<State, "docs" | "orgs">, s: Shipment) =>
-  deciders(st, s).every((d) => !!d.org && ["released", "circulation"].includes(s.agencies?.[d.org.id]?.outcome?.kind ?? ""));
+  deciders(st, s).every((d) => ["released", "circulation"].includes((d.org ? s.agencies?.[d.org.id]?.outcome?.kind : undefined) ?? "") || s.after?.[`decision:${d.id}`]?.kind === "released");
 
 /**
  * Who decides on the goods after the declaration, one line per body: each in its own system (PAFN's Imported Food

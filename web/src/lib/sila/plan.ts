@@ -1,4 +1,5 @@
 import { agenciesReleased, agencyDecides, deciders, finalFor, isRefusal, outcomeName } from "./agency";
+import { endingOf, stepNow } from "./ending";
 import { bankCalls, bankOpen, titleNextNow, actName, adviceDue, adviceLine, requestName, adviceTotal, money, refIn, collectionDue, instructionWhat, maturityOf, returnFreeFrom, tenorText, unpaidInstruction, creditConfirmed, creditOf, DISPOSAL, examineBy, advancePending, heldBack, heldForAdvance, heldForCredit, heldForProforma, nextActs, presentationDue, presentBy, proformaPending, shortDue, shortList, shortOwed } from "./bank";
 import { fmtDate, kwDay, relDays } from "../format";
 import { AGENT_NAME, CARRIAGE_TYPES, DOC, docOn, hasAgent, POSTS, readField, sellerCarries, TRANSPORT_ITEMS } from "./catalog";
@@ -896,9 +897,17 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     const pending = decided.some((x) => !!x && (!x.out || !finalFor(x.org, x.out.kind)));
     const by = d.approvedBy ? L(st.people[d.approvedBy]?.name ?? { en: broker, ar: broker }) : broker;
     const on = d.approvedAt ? tx(` on ${day(d.approvedAt, "en")}`, ` في ${day(d.approvedAt, "ar")}`) : "";
-    // filed: MicroClear's number recorded, Sila's part done; what customs decides comes through MicroClear
+    // filed: the file goes on to the goods free to sell (ending.ts); its steps are the importer's and its broker's to
+    // record, each body's decision its own
     if (d.state !== "approved") {
       const no = d.tempNo ?? "", at = d.filedAt ? tx(` on ${day(d.filedAt, "en")}`, ` في ${day(d.filedAt, "ar")}`) : "";
+      const end = endingOf(st, s, now), cur = stepNow(end);
+      const ours = isImporter || (isBroker && s.broker === me.org.id);
+      const steps = { kind: "link" as const, href: isBroker ? sheet : `/trade/shipment/?id=${s.id}#customs`, label: tx("Open the steps", "افتحوا الخطوات") };
+      if (ours && end.find((x) => x.id === "free")?.state === "done") return { tone: "done", title: tx("Free to sell", "حرة للبيع"), body: tx(`${L(s.goods)}: released, received, every hold and obligation met.`, `${L(s.goods)}: أُفرج عنها واستُلمت واستُوفي كل قيد والتزام.`), primary: steps };
+      if (ours && cur && cur.who !== "agency") return { tone: "do", title: L(cur.name), body: `${cur.hint ? L(cur.hint) : ""}${cur.due ? tx(`, by ${day(cur.due, "en")}`, `، بحلول ${day(cur.due, "ar")}`) : ""}. ${tx("Record it with its reference once it's done.", "سجّلوها بمرجعها حين تتم.")}`, primary: steps };
+      const holds = end.filter((x) => x.state === "held");
+      if (ours && holds.length && !cur) return { tone: "wait", title: tx("Held after release", "محتجزة بعد الإفراج"), body: holds.map((x) => `${L(x.name)}: ${x.hint ? L(x.hint) : ""}`).join(" "), primary: steps };
       return isBroker && s.broker === me.org.id
         ? pending ? { tone: "wait", title: tx("Filed in the customs system", "قُدّم في النظام الجمركي"), body: `${tx(`Temporary declaration ${no}${at}.`, `البيان المؤقت ${no}${at}.`)} ${L(agencyDecides(st, s))} ${tx("Customs' audit, the duty and the release follow in the customs system.", "ويتبع التدقيق الجمركي والرسوم والإفراج في النظام الجمركي.")}`, primary: { kind: "link", href: sheet, label: tx("Open the declaration sheet", "افتحوا ورقة البيان") } }
         : { tone: "done", title: tx("Filed in the customs system", "قُدّم في النظام الجمركي"), body: tx(`Temporary declaration ${no}${at}. Sila's part is done; customs' audit, the duty and the release follow in the customs system.`, `البيان المؤقت ${no}${at}. انتهى دور صلة، ويتبع التدقيق الجمركي والرسوم والإفراج في النظام الجمركي.`), primary: { kind: "link", href: sheet, label: tx("Open the declaration sheet", "افتحوا ورقة البيان") } }

@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS as ACTS, isSigned, type Entered, type NewShipment } from "@core/actions";
+import { endingOf, stepNow } from "@core/ending";
 import { actName, bankSetDocs, creditOf, dueFrom, heldBack, importerAsk, maturityFrom, maturityOf, nextActs, notIn, presentationDue, presentBy, returnFreeFrom, titleNextNow, unpaidInstruction } from "@core/bank";
 import { entryKind } from "@core/catalog";
 import { extrasFor } from "@core/library";
@@ -11,7 +12,7 @@ import { resetEnv, setEnv } from "@core/env";
 import { planFor, type Plan } from "@core/plan";
 import { bankAsks, creditAgainstApplication } from "@core/credit";
 import { originalsOwed } from "@core/originals";
-import { agencyChecks, agencyItems, agencyScope, checkSummary, isRefusal, needsBooking, outcomesOf, suggestPath } from "@core/agency";
+import { agencyChecks, agencyItems, agencyScope, checkSummary, finalFor, isRefusal, needsBooking, outcomesOf, suggestPath } from "@core/agency";
 import { applicationComplete, atCustoms, canAnswerPresentation, canDate, canDeclineOrder, canSendAdvice, creditStands, declinableAs } from "@core/policy";
 import * as rules from "@core/policy";
 import { papersFor, POSTS, RULES } from "@core/catalog";
@@ -762,7 +763,7 @@ function regulate(): boolean {
       return at(`plans the goods' check on arrival (${path})`, () => COMMANDS.planAgency(st, a, id, path, needsBooking(st.orgs[org], path) ? { on, place: { en: "Inspection yard", ar: "ساحة المعاينة" } } : undefined));
     }
     const o = side?.outcome, kinds = outcomesOf(st.orgs[org]);
-    if ((!o || !finalOutcome(o.kind)) && !outcomeBlockers(v, vs, org, "-").length) {
+    if ((!o || !finalFor(st.orgs[org], o.kind)) && !outcomeBlockers(v, vs, org, "-").length) {
       // first released under undertaking, or re-tested, or refused, where the turn has it and the agency decides so
       const first = o ? undefined : pace === "agency-undertaking" ? "temporary" : pace === "agency-retest" ? "retest" : pace === "agency-refuses" ? kinds.find(isRefusal) : undefined;
       if (first && kinds.includes(first)) { turned = true; return at(`records the outcome from its system (${first})`, () => COMMANDS.recordOutcome(st, a, id, first, `${st.orgs[org].short.en}-${step}`)); }
@@ -1875,6 +1876,19 @@ function moveOnce(): boolean {
       doing(s.broker, `records the ${how === "destroy" ? "destruction" : "re-export"} filed in MicroClear`, () => COMMANDS.recordAfterFiling(st, actor(s.broker!), id, how, { ref: "RX-26-0001" })); return true;
     }
   }
+  // what follows the filing, to the goods free to sell (ending.ts): the importer and its broker record each step the
+  // file tells them, with the reference the body or system gave it (a body not on Sila: its decision from its notice)
+  {
+    const cur = stepNow(endingOf(st, s, now));
+    const by = cur?.who === "importer" ? imp : s.broker;
+    const p = by ? planOf(by) : undefined;
+    if (cur && by && cur.who !== "agency" && p?.tone === "do" && p.title === cur.name.en) {
+      const ref = `${cur.id.replace(/[^a-z]/gi, "").toUpperCase().slice(0, 8)}-${step}`;
+      if (cur.id === "release") { doing(by, "records the release the customs system shows", () => COMMANDS.recordAfterFiling(st, actor(by), id, "release", { ref, on: iso(now) })); return true; }
+      doing(by, `records ${cur.name.en.toLowerCase()}`, () => COMMANDS.recordStep(st, actor(by), id, cur.id, { ...(cur.id === "delivered" ? {} : { ref }), on: iso(now), ...(cur.id.startsWith("decision:") ? { kind: "released" as const } : {}) }));
+      return true;
+    }
+  }
   // a party that times its own step late does it once nothing else moves
   if (s.payment === "cad" && !s.bank) { doing(imp, "names its bank for the collection", () => COMMANDS.nameBank(st, actor(imp), id, "qibla")); return true; }
   if (s.payment === "cad" && s.bank && !s.collecting) { doing(s.bank, "takes on the collection", () => COMMANDS.answerCollection(st, actor(s.bank!), id, true)); return true; }
@@ -1993,7 +2007,9 @@ function walk(name: string, opening: Partial<NewShipment>, p: Pace, setup: Setup
     return;
   }
   // (a cancelled file ends there: its links stop, and nobody is asked for anything more on it)
-  const finished = !!s.cancelled || (s.declaration.state === "filed" && (!s.bank || !!s.bankSettled || s.payment === "open" || s.payment === "advance"));
+  // (filed, the file goes on to the goods free to sell, or to their re-export or destruction: ending.ts)
+  const ended = endingOf(st, s, now).at(-1);
+  const finished = !!s.cancelled || (s.declaration.state === "filed" && (!ended || ended.state === "done") && (!s.bank || !!s.bankSettled || s.payment === "open" || s.payment === "advance"));
   if (s.cancelled) for (const r of st.requests.filter((x) => x.shipment === id && x.state === "open")) problems.push(`the file is cancelled, but ${owns(nm(r.to))} link still asks for ${r.keys.length} document(s)`);
   // (on its desk, or on its link by e-mail)
   const heard = (org: string) => st.notices.some((x) => x.org === org && x.title.en === `Cancelled · ${id}`) || st.mails.some((m) => m.to === org && m.subject.en === `Cancelled · ${id}`);
@@ -2030,7 +2046,7 @@ function walk(name: string, opening: Partial<NewShipment>, p: Pace, setup: Setup
   if (pace === "straight" && e?.ebl?.form !== "straight") problems.push(`the eBL was issued ${e?.ebl?.form ?? "never"}, not straight to the importer`);
   // (each open document with what Sila refuses it on, if anything)
   const why = (i: (typeof s.checklist)[number]) => { const r = st.orgs[i.owner] ? refusals(submitBlockers(st, s, actor(i.owner), i)).map((x) => x.code) : ["no party"]; return r.length ? ` [${r.join(", ")}]` : ""; };
-  if (!finished) problems.push(`stuck: declaration ${s.declaration.state}, bank ${s.bank ? (s.bankSettled ? "settled" : "not settled") : "none"}; open: ${s.checklist.filter(isOpen).map((i) => `${i.type}(${nm(i.owner)})${why(i)}`).join(", ")}`);
+  if (!finished) problems.push(`stuck: declaration ${s.declaration.state}${ended && ended.state !== "done" ? ` (to the goods free to sell: ${endingOf(st, s, now).filter((x) => x.state !== "done" && !x.keep).map((x) => `${x.id} ${x.state}`).join(", ")})` : ""}, bank ${s.bank ? (s.bankSettled ? "settled" : "not settled") : "none"}; open: ${s.checklist.filter(isOpen).map((i) => `${i.type}(${nm(i.owner)})${why(i)}`).join(", ")}`);
   for (const org of parties()) { const pl = planOf(org); if (pl && (pl.tone === "do" || pl.tone === "fix")) problems.push(`at the end ${nm(org)} is still told "${pl.title}"`); }
   // the order it all happened in, against the trade's (TRADE-FLOWS.md, workflow/flows.ts)
   for (const b of breaches(trace, choicesOf(s)).filter((x) => !(WENT[x.order.does] ?? []).some((w) => s.wentAhead?.some((y) => y.step === w)))) problems.push(`out of order at step ${b.at}: ${b.order.does} (${b.order.step}, ${b.order.id}) before ${b.missing.join(", ")}. ${b.order.why}`);
