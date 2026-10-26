@@ -48,7 +48,7 @@ function Performance() {
                 <ScanText className="size-5 shrink-0 text-sea-500" strokeWidth={1.5} />
                 <div className="min-w-0 flex-1 basis-56">
                   <div className="text-[13.5px] font-semibold">{L(DOC[t.type]?.name ?? { en: t.type, ar: t.type })}</div>
-                  <div className="mt-0.5 text-[12px] text-muted">{tx(`${t.documents} documents · ${t.agreed} of ${t.total} fields as senders stated them`, `${arDocs(t.documents)} · ${t.agreed} من ${arN(t.total, ["حقل واحد", "حقلين", "حقول", "حقلاً"])} كما ذكرها المرسلون`)}</div>
+                  <div className="mt-0.5 text-[12px] text-muted">{tx(`${t.documents} ${t.documents === 1 ? "document" : "documents"} · ${t.agreed} of ${t.total} fields as senders stated them`, `${arDocs(t.documents)} · ${t.agreed} من ${arN(t.total, ["حقل واحد", "حقلين", "حقول", "حقلاً"])} كما ذكرها المرسلون`)}</div>
                 </div>
                 {t.rate !== null && <span className="ltr text-[13px] font-semibold tabular-nums">{pct(t.rate)}</span>}
                 {t.mode === "prefill" ? <Badge tone="ok">{tx("Fills forms", "يملأ النماذج")}</Badge> : null}
