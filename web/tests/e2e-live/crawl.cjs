@@ -59,5 +59,33 @@ const { PW } = require("./parties.cjs");
     ok(!bad.length, `${x.who} opens every page of the workspace and each file they see (${routes.length} pages, ${lang === "ar" ? "Arabic" : "English"} on a ${viewport === phone ? "phone" : "laptop"})${bad.length ? `: ${bad.slice(0, 4).join(" | ")}` : ""}`);
     await p.context().close();
   }
+  // the parties who work from a link (the supplier, the forwarder, the shipping agent, a bank not on Sila): each link the
+  // importer's files sent, opened as its party opens it, with the same checks
+  const imp = people.find((x) => x.who === "the importer");
+  const ip = await page("links", {});
+  await signIn(ip, imp.user, imp.pw, imp.home);
+  const ist = await state(ip);
+  await ip.context().close();
+  const links = (ist?.requests ?? []).filter((r) => r.token).map((r) => ({ token: r.token, who: `${ist.orgs[r.to]?.name?.en ?? r.to} (link, ${r.shipment})` }));
+  for (const [lang, viewport] of combos) for (const l of links) {
+    const p = await page(l.who, { lang, viewport });
+    const seen = [];
+    p.on("console", (m) => { if (m.type() === "error") seen.push(`console: ${m.text().slice(0, 160)}`); });
+    p.link = l.token;
+    await p.goto(`${B}/request/?t=${l.token}`); await p.waitForTimeout(1800);
+    const text = await p.locator("body").innerText().catch(() => "");
+    const screen = text.match(/Something went wrong|Application error|could not be found|Unhandled Runtime Error/i)?.[0];
+    if (screen) seen.push(`error screen: ${screen}`);
+    const wide = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    if (wide > 1) seen.push(`scrolls sideways by ${wide}px`);
+    for (const x of await layoutProblems(p)) seen.push(x);
+    if (process.env.SHOTS) {
+      const dir = require("path").join(process.env.SHOTS, `${lang}-${viewport === phone ? "phone" : "laptop"}`, "links");
+      require("fs").mkdirSync(dir, { recursive: true });
+      await p.screenshot({ path: require("path").join(dir, `${slug(l.who)}.png`), fullPage: true });
+    }
+    ok(!seen.length, `${l.who} opens its link (${lang === "ar" ? "Arabic" : "English"} on a ${viewport === phone ? "phone" : "laptop"})${seen.length ? `: ${[...new Set(seen)].slice(0, 4).join(" | ")}` : ""}`);
+    await p.context().close();
+  }
   await t.finish();
 })().catch((e) => { console.log(`ERROR ${e.message}`); process.exit(1); });
