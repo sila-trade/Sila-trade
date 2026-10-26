@@ -89,8 +89,9 @@ function tariffMatch(r: Rule, kw: KwLine[], s: Pick<Shipment, "mode" | "origin">
  * Whether a rule applies to a file. `kw` is the file's goods lines in Kuwait's tariff, when every one of them is a
  * line of it: then the agencies the tariff names decide the approvals, not the type of goods the importer chose.
  */
-export function ruleApplies(r: Rule, s: Pick<Shipment, "mode" | "origin" | "category"> & { incoterm?: string; payment?: Payment; collection?: Collection }, kw?: KwLine[]) {
+export function ruleApplies(r: Rule, s: Pick<Shipment, "mode" | "origin" | "category"> & { post?: string; incoterm?: string; payment?: Payment; collection?: Collection }, kw?: KwLine[]) {
   if (!r.active) return false;
+  if (r.when.posts && !(s.post && r.when.posts.includes(s.post))) return false;
   if (r.when.payments && !(s.payment && r.when.payments.includes(s.payment))) return false;
   if (r.when.collections && !(s.payment === "cad" && r.when.collections.includes(s.collection ?? "dp"))) return false;
   if (r.when.incoterms && !r.when.incoterms.some((t) => (s.incoterm ?? "").toUpperCase().startsWith(t))) return false;

@@ -24,6 +24,7 @@ const imp = { org: "gulf", person: "p-fatima" }, broker = { org: "mirqab", perso
 const TYPE: Record<string, DocType[]> = {
   "commercial invoice": ["INV"], "packing list": ["PL"], "certificate of origin": ["COO"], "broker's appointment": ["MANDATE"], "proforma invoice": ["PROFORMA"],
   "bill of lading": ["BL"], "electronic bill of lading": ["BL", "EBL"], "sea waybill": ["SWB", "BL"], "air waybill": ["AWB"], "road consignment note": ["CMR"],
+  "customs declaration at the first point of entry": ["ENTRYDECL"],
   "delivery order": ["DO"], "freight invoice": ["FREIGHT"], "insurance certificate": ["INSCERT"], "letter of credit": ["LC"], "transfer confirmation": ["SETTLE"], "bill of exchange": ["BOE"],
 };
 const CORE = new Set(Object.values(TYPE).flat());
@@ -90,6 +91,7 @@ describe("who among the broker and customs each document goes to", () => {
       : doc === "sea waybill" ? { mode: "sea", bill: "swb", origin: "other", incoterm: "CIF", payment: "open" }
       : doc === "air waybill" ? { mode: "air", origin: "other", incoterm: "CIF", payment: "open" }
       : doc === "road consignment note" ? { mode: "land", origin: "gcc", incoterm: "DAP", payment: "open" }
+      : doc === "customs declaration at the first point of entry" ? { mode: "land", origin: "other", incoterm: "DAP", payment: "open" }
       : { mode: "sea", bill: "paper", origin: "other", incoterm: "CIF", payment: "lc" };
     const out: string[] = [];
     for (const [doc, sees] of Object.entries(SEES)) {

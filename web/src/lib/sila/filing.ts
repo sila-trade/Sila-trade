@@ -31,6 +31,7 @@ export const reportIdOf = (s: Shipment) =>
 
 /** What the importer reads about the duty once the declaration is filed: none to pay where Sila's estimate puts none on the goods. */
 export function dutyOnFiling(st: State, s: Shipment): Bi {
+  if (paidAtEntry(st, s)) return { en: "The duty was paid at the goods' first point of entry into the GCC; the customs system doesn't charge it again.", ar: "سُدّدت الرسوم في منفذ دخول البضاعة الأول إلى دول المجلس، ولا يحصّلها النظام الجمركي مرة أخرى." };
   const est = sheetDuty(st, s);
   return est.rated && est.each.length && !est.unknown && est.kwd === 0
     ? { en: "Sila's estimate puts no duty on these goods; the customs system's assessment confirms it.", ar: "لا رسوم على هذه البضائع في تقدير صلة، ويؤكد ذلك تقييم النظام الجمركي." }
@@ -47,7 +48,16 @@ export function sheetDuty(st: State, s: Shipment) {
  * Sila's duty estimate in words, as the sheet, the filing step and the package say it: duty-free as GCC goods only as far
  * as the certificate bears the claim out (as the file and customs see it), the duty otherwise; none when unrated.
  */
+/**
+ * Foreign goods trucked in from another GCC state, cleared at their first point of entry there: the copy of its
+ * declaration shows the duty paid for Kuwait's account, which Kuwait doesn't charge again (GCC customs union).
+ */
+export const paidAtEntry = (st: Pick<State, "docs">, s: Shipment) => { const d = docOf(st, s, "ENTRYDECL"); return d?.dutyPaid ? d : undefined; };
+
 export function dutySaid(st: State, s: Shipment, { tx, lang }: Words): string | undefined {
+  const entry = paidAtEntry(st, s);
+  if (entry) { const at = entry.issuedIn ? COUNTRY[entry.issuedIn] : undefined;
+    return tx(`None: paid at the first point of entry${at ? `, ${at.en}` : ""}, declaration ${entry.number}`, `لا رسوم: سُدّدت في منفذ الدخول الأول${at ? `، ${at.ar}` : ""}، البيان ${entry.number}`); }
   const est = sheetDuty(st, s);
   if (!est.each.length) return undefined;
   // 0% on every line in the tariff (and no origin claim behind it): nothing to convert into dinars

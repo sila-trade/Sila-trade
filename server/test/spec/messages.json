@@ -416,6 +416,16 @@
    ]
   },
   {
+   "en": "{name} declaration at the first point of entry submitted · {file}",
+   "ar": "قُدّم البيان الجمركي في منفذ الدخول الأول · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "received"
+   ]
+  },
+  {
    "en": "{name} declined shipment {file}",
    "ar": "اعتذرت {name} عن الشحنة {file}",
    "to": [
@@ -1184,6 +1194,16 @@
    "to": [
     "broker",
     "forwarder"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
+   "en": "{name} sent you the customs declaration at the first point of entry · {file}",
+   "ar": "أرسلت {name} إليكم البيان الجمركي في منفذ الدخول الأول · {file}",
+   "to": [
+    "broker"
    ],
    "mail": [
     "released"

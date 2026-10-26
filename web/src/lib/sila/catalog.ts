@@ -325,6 +325,13 @@ export const RULES: Rule[] = [
     note: b("Master or house air waybill", "بوليصة الشحن الجوي الرئيسية أو الفرعية") },
   { id: "M-CMR", layer: "mode", type: "CMR", owner: "forwarder", due: "before_arrival", when: { modes: ["land"] }, active: true, source: b("Land manifest on arrival (Art. 36)", "بيان الحمولة البري عند الوصول (المادة 36)"),
     note: b("Truck plate and consignee", "لوحة الشاحنة والمرسل إليه") },
+  // foreign goods trucked in from another GCC state entered the customs union at that state's port, which cleared them and
+  // collected the duty, a copy of its declaration travelling with them under seal; or they crossed in transit, duty
+  // suspended, and are charged at the Kuwaiti border (GCC customs union; GCC Common Customs Law Arts. 69–73). At Abdali,
+  // facing Iraq, Kuwait is the first point of entry
+  { id: "M-ENTRY", layer: "mode", type: "ENTRYDECL", owner: "forwarder", due: "before_arrival", when: { modes: ["land"], posts: ["nuwaiseeb", "salmi"], origin: "non_gcc" }, active: true,
+    source: b("GCC customs union: duty is collected once, at the first point of entry, and the goods move on with a copy of its declaration (GCC Common Customs Law Arts. 69–73 for transit)", "الاتحاد الجمركي الخليجي: تُحصّل الرسوم مرة واحدة في منفذ الدخول الأول، وتنتقل البضاعة بنسخة من بيانه (قانون الجمارك الموحد، المواد 69–73 للعبور)"),
+    note: b("The declaration of the GCC port the goods first entered: where it shows the duty paid there, Kuwait doesn't charge it again; goods in transit are charged at the border", "بيان المنفذ الخليجي الذي دخلت منه البضاعة أولاً: إذا أثبت سداد الرسوم هناك لا تُحصّل مرة أخرى في الكويت؛ وتُحصّل على البضاعة العابرة في المنفذ") },
   { id: "M-DO", layer: "mode", type: "DO", owner: "agent", due: "before_declaration", when: { modes: ["sea", "air"] }, active: true, source: S.order,
     note: b("The release to collect the goods, issued after arrival; the declaration is made against it", "إذن استلام البضاعة، يصدر بعد الوصول؛ ويُقدَّم البيان مقابله") },
   // terms of sale: customs values the goods CIF at the port or place of import, adding to the price the freight and the

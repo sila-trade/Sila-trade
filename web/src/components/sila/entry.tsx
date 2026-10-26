@@ -6,7 +6,7 @@ import { homeAt, kwDay } from "@/lib/format";
 import type { Entered } from "@/lib/sila/actions";
 import { APPROVED_BODIES } from "@/lib/sila/agency";
 import { BANK_TYPES } from "@/lib/sila/bank";
-import { CARRIAGE_TYPES, countriesBy, DOC, DOC_GROUPS, INCOTERMS, incotermOf, onList, PACKAGE_KINDS, POSTS, TRANSPORT_ITEMS, VEHICLES } from "@/lib/sila/catalog";
+import { CARRIAGE_TYPES, countriesBy, COUNTRY, DOC, DOC_GROUPS, GCC, INCOTERMS, incotermOf, onList, PACKAGE_KINDS, POSTS, TRANSPORT_ITEMS, VEHICLES } from "@/lib/sila/catalog";
 import { bankDocsFor } from "@/lib/sila/engine";
 import { clock } from "@/lib/sila/env";
 import { validIban } from "@/lib/sila/parties";
@@ -56,6 +56,8 @@ export function startEntry(type: DocType, s: Shipment, st: Pick<State, "docs" | 
   if (k === "packing") Object.assign(e, { marks: "" });
   // a certificate of origin in the form the file asks for it (the GCC's, the Arab one), which its sender can change
   if (k === "origin") Object.assign(e, { issuedIn: "", issuingBody: "", ...(rule === "O-COO-GCC" ? { form: "gcc" } : rule === "O-COO-ARAB" ? { form: "arab" } : {}) });
+  // the declaration at the goods' first GCC point of entry: where, which office, and whether it shows the duty paid there
+  if (type === "ENTRYDECL") Object.assign(e, { issuedIn: "", issuingBody: "", dutyPaid: true });
   if (TRANSPORT.includes(type)) Object.assign(e, {
     container: "", pol: "", pod: "",
     ...(SEA.includes(type) ? { vessel: "", voyage: "" } : {}), ...(AIR.includes(type) ? { flight: "" } : {}), ...(ROAD.includes(type) ? { plate: "" } : {}),
@@ -372,6 +374,16 @@ function Fields({ type, value, onChange, s, st, doubt, filled, by }: { type: Doc
               {parties.map((p) => <option key={p} value={p}>{p === s?.exporter && (type === "BL" || type === "EBL") ? tx(`To order of the shipper, ${st.orgs[p]?.name.en ?? p}`, `لأمر الشاحن، ${st.orgs[p]?.name.ar ?? p}`) : tx(st.orgs[p]?.name.en ?? p, st.orgs[p]?.name.ar ?? p)}</option>)}
               <option value="__other">{tx("Someone else", "طرف آخر")}</option>
             </select><Check k="consignee" /></div>
+        </>}
+        {type === "ENTRYDECL" && <>
+          <div><label htmlFor="e-issuedIn" className={label}>{tx("Country of the first point of entry", "دولة منفذ الدخول الأول")}</label>
+            <select id="e-issuedIn" value={value.issuedIn ?? ""} onChange={(e) => set({ issuedIn: e.target.value })} className={cx(field, d("issuedIn"))}>
+              <option value="">—</option>
+              {GCC.filter((c) => c !== "KW").map((c) => <option key={c} value={c}>{tx(COUNTRY[c].en, COUNTRY[c].ar)}</option>)}
+            </select><Check k="issuedIn" /></div>
+          {text("issuingBody", tx("Customs office", "المركز الجمركي"))}
+          <label className="flex items-center gap-2 self-end pb-2 text-[13px] sm:col-span-2"><input type="checkbox" checked={!!value.dutyPaid} onChange={(e) => set({ dutyPaid: e.target.checked })} className="size-4" />
+            {tx("The duty was paid there (not in transit)", "سُدّدت الرسوم هناك (ليست عبوراً)")}</label>
         </>}
         {type === "COO" && <>
           <div><label htmlFor="e-form" className={label}>{tx("Form", "النموذج")}</label>

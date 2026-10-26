@@ -44,7 +44,7 @@ for the file's particulars.
 | eBL transferred · {file} | نُقلت البوليصة الإلكترونية · {file} | notice only |
 | Temperature records needs correction · {file} | سجلات الحرارة بحاجة إلى تصحيح · {file} | correction |
 
-## To the broker (87)
+## To the broker (88)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -71,6 +71,7 @@ for the file's particulars.
 | {name} sent you the certificate of origin · {file} | أرسلت {name} إليكم شهادة المنشأ · {file} | released |
 | {name} sent you the CITES permit · {file} | أرسلت {name} إليكم تصريح سايتس · {file} | released |
 | {name} sent you the commercial invoice · {file} | أرسلت {name} إليكم الفاتورة التجارية · {file} | released |
+| {name} sent you the customs declaration at the first point of entry · {file} | أرسلت {name} إليكم البيان الجمركي في منفذ الدخول الأول · {file} | released |
 | {name} sent you the electronic bill of lading (eBL) · {file} | أرسلت {name} إليكم بوليصة الشحن الإلكترونية · {file} | released |
 | {name} sent you the freight invoice · {file} | أرسلت {name} إليكم فاتورة الشحن · {file} | released |
 | {name} sent you the Gulf type-examination certificate (G-mark) · {file} | أرسلت {name} إليكم شهادة فحص النوع الخليجية (علامة G) · {file} | released |
@@ -215,7 +216,7 @@ for the file's particulars.
 | Supplier: {name} · {file} | المورد: {name} · {file} | notice only |
 | Temperature records needs correction · {file} | سجلات الحرارة بحاجة إلى تصحيح · {file} | correction |
 
-## To the importer (181)
+## To the importer (182)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -247,6 +248,7 @@ for the file's particulars.
 | {name} confirmed your payment arrived · {file} | أكّدت {name} وصول دفعتكم · {file} | update |
 | {name} couldn't verify {name} | تعذّر على {name} توثيق {name} | notice only |
 | {name} couldn't verify {name} · {file} | تعذّر على {name} توثيق {name} · {file} | update |
+| {name} declaration at the first point of entry submitted · {file} | قُدّم البيان الجمركي في منفذ الدخول الأول · {file} | received |
 | {name} declined shipment {file} | اعتذرت {name} عن الشحنة {file} | appointment_answered |
 | {name} declined the amendment to the letter of credit · {file} | اعتذر {name} عن تعديل الاعتماد المستندي · {file} | decision |
 | {name} declined the bill of lading · {file} | اعتذرت {name} عن بوليصة الشحن · {file} | correction |

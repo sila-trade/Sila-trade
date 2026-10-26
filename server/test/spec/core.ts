@@ -64,6 +64,12 @@ export function needed(x: Shape): Needed[] {
   // endorses it to its broker: by sea and air; by road the goods are declared at the border against the carrier's
   // manifest (S13, §5)
   if (x.mode !== "land") out.push({ doc: "delivery order", from: "importer side", when: "on_arrival", cite: [r("kw-dl-28-1980", "184", "185"), r("gcc-ccl", "111")] });
+  // foreign goods trucked in through a Saudi-facing border (Nuwaiseeb) entered the customs union at another member
+  // state's port: the declaration there, its copy travelling with them under seal, shows the duty collected for
+  // Kuwait's account, or the goods crossed in transit and are charged at the border (GCC customs union; CCL Arts. 69–73).
+  // From the party that books the carriage, like the consignment note
+  if (x.mode === "land" && x.origin !== "gcc") out.push({ doc: "customs declaration at the first point of entry", from: BUYER_CARRIES.includes(x.incoterm) ? "carrier" : "supplier", when: "at_shipment",
+    cite: [r("gcc-ccl", "69", "70", "71", "72", "73")] });
   // the freight the buyer pays its carrier enters the customs value (CIF): its invoice where the buyer books the main
   // carriage (Incoterms B4)
   if (BUYER_CARRIES.includes(x.incoterm)) out.push({ doc: "freight invoice", from: "carrier", when: "before_declaration", cite: [r("icc-incoterms-2020", "B4")] });
@@ -91,6 +97,8 @@ export const SEES: Record<string, { broker: boolean; customs: boolean; cite: Ref
   "sea waybill": { broker: true, customs: true, cite: [r("gcc-ccl", "48")] },
   "air waybill": { broker: true, customs: true, cite: [r("gcc-ccl", "48")] },
   "road consignment note": { broker: true, customs: true, cite: [r("gcc-ccl", "36")] },
+  // the duty paid at the first point of entry, or the transit the goods came under
+  "customs declaration at the first point of entry": { broker: true, customs: true, cite: [r("gcc-ccl", "69", "72")] },
   "delivery order": { broker: true, customs: true, cite: [r("gcc-ccl", "111")] },
   "broker's appointment": { broker: true, customs: true, cite: [r("gcc-ccl", "110")] },
   // the freight enters the customs value
@@ -109,6 +117,8 @@ export const BASE: Shape = { mode: "sea", bill: "paper", origin: "other", incote
 export const SHAPES: Shape[] = [
   BASE,
   { ...BASE, bill: "swb" }, { ...BASE, bill: "ebl" }, { ...BASE, mode: "air", bill: undefined }, { ...BASE, mode: "land", bill: undefined, origin: "gcc", incoterm: "DAP" },
+  // foreign goods trucked in through Nuwaiseeb
+  { ...BASE, mode: "land", bill: undefined, origin: "other", incoterm: "DAP" },
   { ...BASE, origin: "gcc" }, { ...BASE, origin: "arab" },
   ...(["EXW", "FCA", "FAS", "FOB", "CFR", "CPT", "CIP", "DAP", "DPU", "DDP"] as const).map((incoterm) => ({ ...BASE, incoterm })),
   ...(["advance", "lc", "dp", "da"] as const).map((payment) => ({ ...BASE, payment })),

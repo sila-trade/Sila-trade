@@ -42,7 +42,7 @@ const enteredFields = {
   flight: text(40).optional(), plate: text(40).optional(), container: text(500).optional(), validUntil: iso.optional(), issuedIn: z.string().length(2).optional(),
   issuingBody: text(200).optional(), form: z.enum(["gcc", "arab", "general"]).optional(), lines: z.array(docLine).max(500).optional(), consignee: id.optional(),
   covers: z.object({ packages: z.number().int().min(0).max(1e9).optional(), netKg: money.optional(), batches: z.array(text(60)).max(500).optional(), models: z.array(text(120)).max(500).optional(), qty: money.optional() }).strict().optional(),
-  legalised: z.boolean().optional(), holder: id.optional(), producer: id.optional(), producerName: text(200).optional(), verifyRef: text(80).optional(), produced: iso.optional(), body: text(120).optional(),
+  legalised: z.boolean().optional(), dutyPaid: z.boolean().optional(), holder: id.optional(), producer: id.optional(), producerName: text(200).optional(), verifyRef: text(80).optional(), produced: iso.optional(), body: text(120).optional(),
   inspectedAt: iso.optional(), ter: z.object({ number: text(80), tested: iso, cb: z.boolean().optional() }).strict().optional(), gcc: text(80).optional(), basis: z.enum(["ce", "lab", "mra"]).optional(),
   pol: text(120).optional(), pod: text(120).optional(), polCode: locode.optional(), podCode: locode.optional(),
   latestShipment: iso.optional(), creditBy: iso.optional(), freeUntil: iso.optional(), calls: z.array(docType).max(40).optional(), creditRef: text(80).optional(), buyerName: text(200).optional(), premium: money.optional(), effective: iso.optional(), cover: z.number().min(100).max(200).optional(), availableWith: text(120).optional(), rules: text(40).optional(), presentationDays: z.number().int().min(1).max(365).optional(), tolerance: z.number().min(0).max(50).optional(),
@@ -390,7 +390,7 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
     layer: z.enum(LAYERS), type: docType, label: bi.optional(), owner: z.enum(RULE_OWNERS), due: z.enum(MILESTONES),
     // each condition a short list: every rule is weighed on every file, so none may be made heavy
     when: z.object({ modes: z.array(z.enum(MODES)).min(1).max(MODES.length).optional(), origin: z.enum(ORIGIN_GROUPS).optional(), goods: z.array(z.enum(GOODS_KINDS)).min(1).max(GOODS_KINDS.length).optional(), agencies: z.array(z.number().int().min(0).max(999)).max(50).optional(), hs: z.array(z.string().regex(/^\d{2,12}$/)).max(500).optional(), conformity: z.boolean().optional(), incoterms: z.array(text(10)).max(11).optional(), payments: z.array(z.enum(PAYMENT_KINDS)).min(1).max(PAYMENT_KINDS.length).optional(), collections: z.array(z.enum(COLLECTIONS)).min(1).max(COLLECTIONS.length).optional(),
-      trigger: trigger.refine((x) => JSON.stringify(x).length <= 20_000, "trigger too large").optional() }).strict(),
+      posts: z.array(id).min(1).max(20).optional(), trigger: trigger.refine((x) => JSON.stringify(x).length <= 20_000, "trigger too large").optional() }).strict(),
     source: bi, note: bi, optional: bi.optional(),
     // a goods rule built from the requirements: the requirements it asks for, and the body that issues its permit
     law: z.array(z.string().regex(/^[a-z0-9-]{2,60}$/)).min(1).max(20).optional(), issuer: z.string().regex(/^[a-z-]{2,30}$/).optional(),

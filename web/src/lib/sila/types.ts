@@ -202,7 +202,7 @@ export const DOC_TYPES = [
   // company papers
   "CR", "IL", "SIG", "MANDATE", "KCCI", "CBL", "EXTRACT", "BANKREF", "UBO", "AUTH", "BANKLIC", "KPALIC", "AGENTAPPT", "CARRIAGE",
   // customs and port
-  "DECL", "CHECKREP", "PRE", "RELEASE", "DUTY", "EXPORTDECL", "TIR", "ATA", "GATE",
+  "DECL", "CHECKREP", "PRE", "RELEASE", "DUTY", "EXPORTDECL", "ENTRYDECL", "TIR", "ATA", "GATE",
   // general
   "COVER", "NOTE", "VCOPY", "WARRANTY", "CHARTER", "INTENT", "OTHER",
 ] as const;
@@ -370,6 +370,11 @@ export type Doc = {
   issuedIn?: string;
   producer?: string;
   producerName?: string;
+  /**
+   * the customs declaration at the first GCC point of entry (issued in `issuedIn`, by the office in `issuingBody`):
+   * whether it shows the duty paid there, for Kuwait's account, or the goods moved on in transit, duty suspended
+   */
+  dutyPaid?: boolean;
 };
 
 /** An electronic bill of lading: who holds title now, and every step that got it there (01 §7; research/08 §2.2). */
@@ -935,7 +940,7 @@ export type Rule = {
    * the lines fall under) and `conformity` (a line on PAI's conformity list). Until then, `goods` (the type of goods the
    * importer chose) stands in for them.
    */
-  when: { modes?: Mode[]; origin?: OriginGroup; goods?: Goods[]; trigger?: Trigger; agencies?: number[]; hs?: string[]; conformity?: boolean; incoterms?: string[]; payments?: Payment[]; collections?: Collection[] };
+  when: { modes?: Mode[]; posts?: string[]; origin?: OriginGroup; goods?: Goods[]; trigger?: Trigger; agencies?: number[]; hs?: string[]; conformity?: boolean; incoterms?: string[]; payments?: Payment[]; collections?: Collection[] };
   /** the requirements (regulation/requirements.ts) a goods rule asks the document for */
   law?: string[];
   /** the Kuwaiti body (law.ts) that issues a permit or approval the rule asks for */

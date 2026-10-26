@@ -36,8 +36,9 @@ const CUSTOMS_USES: DocType[] = [
   "FREIGHT", "INSCERT", "INSPOL",
   // the importer's licence for the goods, and its broker's appointment, on which the broker clears (CCL Art. 110)
   "IL", "MANDATE",
-  // the declaration and what follows it, and the exporting country's declaration it is compared with
-  "DECL", "CHECKREP", "PRE", "RELEASE", "DUTY", "EXPORTDECL", "TIR", "ATA", "GATE",
+  // the declaration and what follows it, the exporting country's declaration it is compared with, and the first GCC
+  // point of entry's declaration for foreign goods trucked in from another member state
+  "DECL", "CHECKREP", "PRE", "RELEASE", "DUTY", "EXPORTDECL", "ENTRYDECL", "TIR", "ATA", "GATE",
 ];
 
 /** What every agency looks at, before its own certificates: the invoice and the packing list (the transport document

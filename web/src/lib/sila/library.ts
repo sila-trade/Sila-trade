@@ -293,6 +293,8 @@ export const LIBRARY: LibraryEntry[] = [
     b("Proof that duty and fees were paid through the customs eServices.", "إثبات سداد الرسوم في الخدمات الإلكترونية للجمارك.")),
   E("EXPORTDECL", "customs", "signed", b("Export declaration", "بيان التصدير"), b("Export declaration", "بيان التصدير"),
     b("The exporting country's customs declaration for the goods, with its reference (an MRN in the EU). Sila compares its goods and value with the invoice.", "البيان الجمركي لبلد التصدير عن البضاعة، مع مرجعه (رقم MRN في الاتحاد الأوروبي). تقارن صلة بضاعته وقيمته بالفاتورة.")),
+  E("ENTRYDECL", "customs", "signed", b("Customs declaration at the first point of entry", "البيان الجمركي في منفذ الدخول الأول"), b("First entry declaration", "بيان منفذ الدخول الأول"),
+    b("The customs declaration of the GCC port the foreign goods first entered, whose copy travels with them under seal: where it shows the duty paid there, Kuwait doesn't charge it again (GCC customs union).", "البيان الجمركي للمنفذ الخليجي الذي دخلت منه البضاعة الأجنبية أولاً، وترافقها نسخة منه تحت الختم: إذا أثبت سداد الرسوم هناك، لا تُحصّل مرة أخرى في الكويت (الاتحاد الجمركي الخليجي).")),
   E("TIR", "customs", "signed", b("TIR carnet", "دفتر النقل البري الدولي (TIR)"), b("TIR carnet", "دفتر TIR"),
     b("The international transit document for road freight under customs seal.", "مستند العبور الدولي للنقل البري تحت الختم الجمركي.")),
   E("ATA", "customs", "signed", b("ATA carnet", "دفتر الإدخال المؤقت (ATA)"), b("ATA carnet", "دفتر ATA"),
@@ -324,7 +326,7 @@ const ADDED_BY: Partial<Record<DocType, FileRole[]>> = {
   INSPECTION: ["importer", "exporter"], SURVEY: ["importer", "forwarder"], DMG: ["importer", "broker", "forwarder"], CLAIM: ["importer"],
   PROFORMA: ["exporter"], ORSP: ["exporter"], WEIGHT: ["exporter"], BOM: ["exporter"], COA: ["exporter"], FUMIGATION: ["exporter"],
   DUALUSE: ["exporter"], FREESALE: ["exporter"], SDS: ["exporter"], WARRANTY: ["exporter"], DGD: ["exporter"], PAYREQ: ["exporter"],
-  BKRQ: ["exporter"], SI: ["exporter"], EXPORTDECL: ["exporter", "forwarder"], VGM: ["exporter", "forwarder"],
+  BKRQ: ["exporter"], SI: ["exporter"], EXPORTDECL: ["exporter", "forwarder"], ENTRYDECL: ["forwarder", "exporter"], VGM: ["exporter", "forwarder"],
   BKCF: ["forwarder"], MATE: ["forwarder"], MANIFEST: ["forwarder"], HAWB: ["forwarder"], DN: ["forwarder"], TIR: ["forwarder"],
   DECL: ["broker"], RELEASE: ["broker"], DUTY: ["broker", "importer"], GATE: ["broker"],
 };
