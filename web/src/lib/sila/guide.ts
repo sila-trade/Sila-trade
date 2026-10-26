@@ -296,10 +296,10 @@ export const SHEET: Partial<Record<DocType, Sheet>> = {
     when: b("Before the goods ship.", "قبل شحن البضاعة."),
   },
   AGENCY: {
-    what: b("A release Kuwait's tariff requires from another agency for these goods, such as Kuwait Petroleum Corporation for fuels or the Ministry of Information for recorded media.", "إفراج تشترطه التعرفة الكويتية من جهة أخرى لهذه البضاعة، مثل مؤسسة البترول الكويتية للوقود أو وزارة الإعلام للمصنفات."),
+    what: b("An approval, licence or permit Kuwait's tariff or law requires from another agency before these goods are imported, such as Kuwait Petroleum Corporation's approval for fuels or the Ministry of Interior's licence for weapons. The agency decides in its own system; the file carries its approval.", "موافقة أو ترخيص أو تصريح تشترطه التعرفة الكويتية أو القانون من جهة أخرى قبل استيراد هذه البضاعة، مثل موافقة مؤسسة البترول الكويتية للوقود أو ترخيص وزارة الداخلية للأسلحة. تقرر الجهة في نظامها، ويحمل الملف موافقتها."),
     who: b("Applied for by the importer or its broker at the agency the item names.", "يتقدم بطلبه المستورد أو مخلّصه لدى الجهة المذكورة في البند."),
-    you: b("You or your broker apply at the agency the item names.", "تتقدّمون أنتم أو مخلّصكم بطلبه لدى الجهة المذكورة في البند."),
-    when: b("Before the declaration.", "قبل البيان."),
+    you: b("You or your broker apply at the agency the item names, and put its approval on the file.", "تتقدّمون أنتم أو مخلّصكم بطلبه لدى الجهة المذكورة في البند، وتضعون موافقتها في الملف."),
+    when: b("Before the goods ship.", "قبل شحن البضاعة."),
   },
   FOOD: {
     what: b("The Public Authority for Food and Nutrition's release for food. Samples may be taken for testing before release.", "إفراج الهيئة العامة للغذاء والتغذية عن الأغذية، وقد تُسحب عينات للفحص قبل الإفراج."),

@@ -6,7 +6,7 @@ import { agencyName, agencyRef, barredBy, dutyLine, goodsName, hasRate, type KwL
 import type { BlForm, BlKind, Check, ChecklistItem, Collection, Doc, DocType, Goods, ItemState, LedgerEvent, Line, Measure, Milestone, Originals, Payment, Request, Rule, Shipment, Stage, State } from "./types";
 import { lowerFirst, arDocs, noStop, owns, upperFirst } from "../i18n";
 import { dayStart, fmtDate, kwDay, kwDays } from "../format";
-import { type Cite, cite, citeText, goodsOfNumber, isFoodBy, numbersOf } from "./law";
+import { BODY, BODY_BY_KGAC, type Cite, cite, citeText, goodsOfNumber, isFoodBy, numbersOf } from "./law";
 import { agenciesNamed, type FileFacts, fileMeets, linesMeeting, readsLines } from "./regulation/trigger";
 import { REQUIREMENTS, type Requirement } from "./regulation/requirements";
 import { eblReady } from "./kyb";
@@ -204,12 +204,21 @@ export function goodToAdd(st: Pick<State, "rules" | "posts">, s: Shipment): Rule
   return rulesAt(st).filter((r) => r.optional && ruleApplies(r, s, kw) && !wanted(r, s));
 }
 
+/** The agencies an approval names, a body left out where one of its own departments is named (the Interior Ministry's security systems department, for a drone with a camera). */
+const narrowest = (ns: number[]) => ns.filter((n) => !ns.some((m) => m !== n && BODY[BODY_BY_KGAC[m]]?.parent === BODY_BY_KGAC[n]));
+const listed = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}` : xs[0]);
+
 /** A checklist item for a rule; the agencies the tariff names for the goods name who grants it. */
 export function itemFor(r: Rule, s: Shipment, kw?: KwLine[]): ChecklistItem {
   // a permit or approval names the body that issues it, whatever line brought it in (PAAF's permit for fish PAFN releases)
-  const agencies = (kw && (r.when.agencies || r.when.trigger) ? tariffMatch(r, kw, s).agencies : []).filter((n) => !r.issuer || numbersOf(r.issuer).includes(n));
+  const tariffed = (kw && (r.when.agencies || r.when.trigger) ? tariffMatch(r, kw, s).agencies : []).filter((n) => !r.issuer || numbersOf(r.issuer).includes(n));
+  // an approval the law asks of the goods whatever their line names (a drone: the Civil Aviation Authority's permit and
+  // the Interior Ministry's approval, Decree-Law 89/2026 Art. 12) names the bodies the law names too
+  const byLaw = r.type === "AGENCY" && kw ? askedHere(r, s).filter((q) => !agenciesNamed(q.when).length).flatMap((q) => BODY[q.body]?.kgac?.slice(0, 1) ?? []) : [];
+  const agencies = narrowest([...new Set([...tariffed, ...byLaw])]).sort((x, y) => x - y);
+  // a body that licenses before import gives its approval, and the importer puts it on the file
   const name = r.type === "AGENCY" && agencies.length
-    ? { en: `Release from ${agencies.map((a) => agencyRef(a).en).join(" and ")}`, ar: `إفراج ${agencies.map((a) => agencyName(a).ar).join(" و")}` }
+    ? { en: `Approval from ${listed(agencies.map((a) => agencyRef(a).en))}`, ar: `موافقة ${agencies.map((a) => agencyName(a).ar).join(" و")}` }
     // a sea waybill is not a bill of lading: the file calls it what the parties agreed
     : r.type === "BL" && s.billKind === "swb" ? docOn(s, r.type)
     : r.label ?? DOC[r.type].name;
@@ -953,6 +962,21 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
         docs: [g.id] });
     }
   }
+  // 5j. telecommunications equipment on a type approval for its models: the certificate covers every unit of the types it
+  //     approves, for three years (CITRA Decision 153/2021, Arts. 4, 11; its validity is 5b's)
+  {
+    const radio = goodsLines(st, s).filter((l) => (lineOf(l.hs)?.agencies ?? []).includes(28));
+    const t = docOf(st, s, "TYPE");
+    if (radio.length && t?.covers?.models?.length) {
+      const approved = t.covers.models;
+      const missing = [...new Set(radio.map((l) => l.model).filter((m): m is string => !!m && !approved.includes(m)))];
+      const name = docOn(s, "TYPE", "short");
+      checks.push({ key: "type-approval", label: b("Type approval for the models", "اعتماد النوع للطرازات"), state: missing.length ? "fail" : "pass",
+        detail: missing.length ? b(`${name.en} ${t.number} doesn't cover model ${missing.join(", ")} on the invoice`, `${name.ar} ${t.number} لا يشمل الطراز ${missing.join("، ")} المذكور في الفاتورة`)
+          : b(`${t.number}: ${approved.join(", ")}`, `${t.number}: ${approved.join("، ")}`),
+        docs: [t.id] });
+    }
+  }
   // 6. the documents say what the file declares: each line's code on the invoice, the packing list and the certificate
   //    of origin, and its quantity on the invoice (the others state packages and weights; no quantity where the importer
   //    gave estimates when opening the file)
@@ -1482,7 +1506,7 @@ function blame(st: Pick<State, "docs">, s: Shipment, c: Check): DocType[] {
   if (c.key === "validity" || c.key === "certificate-goods" || c.key === "analysis-batches") return c.docs.map((id) => st.docs[id]?.type).filter((t): t is DocType => !!t);
   // an inspection report or type-examination certificate that isn't for these goods, and food that runs out before it
   // lands: back to the sender, for the right paper or other goods
-  if (c.key === "inspection-report" || c.key === "gmark" || c.key === "shelf-life") return c.docs.map((id) => st.docs[id]?.type).filter((t): t is DocType => !!t);
+  if (c.key === "inspection-report" || c.key === "gmark" || c.key === "type-approval" || c.key === "shelf-life") return c.docs.map((id) => st.docs[id]?.type).filter((t): t is DocType => !!t);
   // the documents that differ from what the file declares, or don't back its origin
   if (c.key === "declared" || c.key === "origin") return c.docs.map((id) => st.docs[id]?.type).filter((t): t is DocType => !!t);
   // the invoice states less than the goods were declared for export at

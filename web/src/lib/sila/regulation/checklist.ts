@@ -12,7 +12,7 @@ import type { Trigger } from "./trigger";
 // requirement here asks it.
 
 /** The order the goods rules are listed in (the checklist keeps it): the long-standing rules first, then the newer. */
-export const GOODS_RULE_ORDER = ["G-HEALTH", "G-HALAL", "G-PHYTO", "G-VET", "G-PAAF", "G-KTIR", "G-GTEC", "G-TYPE", "G-CHEM", "G-SDS", "G-COA", "G-RELREQ", "G-CITES", "G-TEMP", "G-MASTER"];
+export const GOODS_RULE_ORDER = ["G-HEALTH", "G-HALAL", "G-PHYTO", "G-VET", "G-PAAF", "G-KTIR", "G-GTEC", "G-TYPE", "G-CHEM", "G-SDS", "G-COA", "G-RELREQ", "G-CITES", "G-TEMP", "G-MASTER", "G-AGENCY"];
 
 /**
  * A rule's note where the requirements behind it say different things (PAAF's permit for plants, animals, fish or a
@@ -22,6 +22,7 @@ export const GOODS_RULE_ORDER = ["G-HEALTH", "G-HALAL", "G-PHYTO", "G-VET", "G-P
 const GENERAL: Record<string, Bi> = {
   "G-PAAF": { en: spellOut("PAAF's import permit for the goods, before they ship"), ar: "إذن استيراد من الهيئة العامة للزراعة للبضاعة، قبل شحنها" },
   "G-COA": { en: "The laboratory's analysis of the batch", ar: "تحليل المختبر للتشغيلة" },
+  "G-AGENCY": { en: "The approval of each body the item names, before the goods ship", ar: "موافقة كل جهة يذكرها البند، قبل شحن البضاعة" },
 };
 
 const unique = (cs: Cite[]) => [...new Map(cs.map((c) => [`${c.law}|${c.art ?? ""}|${c.item ?? ""}`, c])).values()];

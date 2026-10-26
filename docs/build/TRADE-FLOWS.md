@@ -245,6 +245,7 @@ has no use for it in practice.
 | Import licence, CR, signature authentication | Holds | Copy | Never (needs only the licence holder's name for the B/L) | KYC; licence declared on the LC form | Never | Civil ID copy of the collector | Registered once on eServices | File number, PAM authentication | Entity registered on PAI's portal |
 | Customs declaration | Copy; approves the payment | Files it | Never | Never | Never | No | Receives it | Yes (Art. 18; routed) | Its details in the application |
 | Agency release (PAFN, PAI) | Receives | Receives | Never | Never | Never | No | Receives (routing) | Issues | Issues |
+| Approval of a body that licenses before import (Interior Ministry, DGCA, Fire Force, KPC and the others the line names) | Obtains it before shipment | Copy, its reference on the declaration | Never | If the credit application declares it (restricted goods) | Never | No | Its reference on the declaration (CCL Art. 24) | No | No |
 
 ---
 

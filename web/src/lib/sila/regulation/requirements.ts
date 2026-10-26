@@ -2,7 +2,7 @@ import { spellOut } from "../spell";
 import type { Bi } from "../../i18n";
 import { type BodyId, BODY_BY_KGAC, type Cite, cite } from "../law";
 import type { DocType, Goods, Milestone, RuleOwner } from "../types";
-import { ANIMAL_FEED, ASBESTOS, BARRED_ANIMALS, BEES, CAVIAR, CHEMICAL_PRODUCTS, CHILLED_MEAT, COLD_CHAIN, CONVENTION_PESTICIDES, FIREWORKS, FISH_SHRIMP, GMARK_LIST2, GROUND_PEPPER, HALAL_HS,
+import { ANIMAL_FEED, ASBESTOS, BARRED_ANIMALS, BEES, CAVIAR, CHEMICAL_PRODUCTS, CHILLED_MEAT, COLD_CHAIN, CONVENTION_PESTICIDES, DRONES, FIREWORKS, FISH_SHRIMP, GMARK_LIST2, GROUND_PEPPER, HALAL_HS,
   HIGH_RISK, IVORY, LIVE_ANIMALS, MEAT_HS, NATURAL_FERTILISERS, PESTICIDES, SOIL, TOBACCO_NICOTINE, VEHICLES } from "./lists";
 import type { Trigger } from "./trigger";
 
@@ -93,6 +93,13 @@ const tariff = cite("kw-tariff");
 const release = (body: BodyId, codes: number[], what: Bi, extra: Cite[] = [], basis: Requirement["basis"] = "list", x: Partial<Requirement> = {}): Requirement =>
   R(`${body}-release`, body, { kgac: codes }, "approval", what, "before-release", [...ccl("24"), ...tariff, ...cite("cabinet-73-2015"), ...extra], basis,
     { by: "agency", unmet: { what: b("Customs doesn't release the goods", "لا تفرج الجمارك عن البضاعة"), cite: ccl("24") }, ...x });
+
+/**
+ * the approval, licence or permit of a body that licenses before import: the importer obtains it in the body's own
+ * system and puts it on the file before the goods ship, where Sila checks it is in force when they arrive. The body has
+ * no desk on Sila; its decision is the document.
+ */
+const approval = (note: Bi): Partial<Requirement> => ({ doc: "AGENCY", ask: { rule: "G-AGENCY", owner: "importer", due: "before_shipping", note } });
 
 // the goods each body's law covers, on the lines the tariff names the body on
 /** PAAF's veterinary quarantine: every line the tariff names its Animal Health Department on, and the live animals and fish it names PAAF on (Law 2/2013, Art. 1–2) */
@@ -230,8 +237,12 @@ export const REQUIREMENTS: Requirement[] = [
     "before-import", cite("moh-340-2025", "3", "7"), "text", { by: "importer",
       onList: b("The schedules of narcotics, psychotropics and precursors of Law 159/2025", "جداول المخدرات والمؤثرات العقلية والسلائف في القانون 159/2025"),
       unmet: { what: b("Not released", "لا يُفرج عنها"), cite: cite("moh-340-2025", "3", "7") } }),
-  release("moh-rodent", [37], b("MOH's licence to import public-health pesticides", "ترخيص وزارة الصحة باستيراد مبيدات الصحة العامة"), cite("egov-moh-pesticides"), "service"),
-  release("moh-radiation", [38], b("MOH Radiation Protection Department's import licence and approval to release the radiation source or device", "ترخيص إدارة الوقاية من الإشعاع بالاستيراد والموافقة على الإفراج عن المصدر أو الجهاز المشع"), cite("egov-moh-radiation"), "service"),
+  R("moh-agent", "moh-drugs", { kgac: [29] }, "licence", b("Only the local agent, local distributor or company branch the Ministry of Health licenses obtains the release, and the invoice gives its details", "يحصل على الإفراج الوكيل أو الموزع المحلي أو فرع الشركة المرخص من وزارة الصحة، وتتضمن الفاتورة بياناته"),
+    "before-import", cite("moh-340-2025", "3"), "text", { by: "importer" }),
+  release("moh-rodent", [37], b("MOH's licence to import public-health pesticides", "ترخيص وزارة الصحة باستيراد مبيدات الصحة العامة"), cite("egov-moh-pesticides"), "service",
+    approval(b("The Ministry of Health's licence to import the public-health pesticides, before the goods ship", "ترخيص وزارة الصحة باستيراد مبيدات الصحة العامة، قبل شحن البضاعة"))),
+  release("moh-radiation", [38], b("MOH Radiation Protection Department's import licence and approval to release the radiation source or device", "ترخيص إدارة الوقاية من الإشعاع بالاستيراد والموافقة على الإفراج عن المصدر أو الجهاز المشع"), cite("egov-moh-radiation"), "service",
+    approval(b("The Radiation Protection Department's licence to import the radiation source or device, before the goods ship", "ترخيص إدارة الوقاية من الإشعاع باستيراد المصدر أو الجهاز المشع، قبل شحن البضاعة"))),
   R("tobacco-seeds", "moh", { hs: ["120799", "1209"] }, "prohibition", b("Tobacco seeds and seedlings may be imported only for scientific purposes", "يحظر استيراد بذور التبغ وشجيراته إلا للأغراض العلمية"), "before-import", cite("kw-law-15-1995", "1"), "text"),
   R("moh-nicotine", "moh", { all: [{ hs: TOBACCO_NICOTINE }, { from: "2027-01-01" }] }, "registration", b("Every tobacco and nicotine product registered and approved by the Ministry of Health, its maker and supplier disclosing its ingredients, nicotine concentration, country of origin and batch; products of unknown origin, failing the approved specifications or over the approved limits for nicotine, ingredients or emissions may not be imported", "تسجيل جميع منتجات التبغ والنيكوتين واعتمادها من وزارة الصحة، مع إفصاح المصنع والمورد عن مكوناتها وتركيز النيكوتين وبلد المنشأ والتشغيلة؛ ويحظر استيراد مجهول المصدر منها أو غير المطابق للمواصفات المعتمدة أو المتجاوز للحدود المعتمدة للنيكوتين أو المكونات أو الانبعاثات"),
     "before-import", cite("moh-237-2026"), "secondary", { by: "importer" }),
@@ -285,30 +296,47 @@ export const REQUIREMENTS: Requirement[] = [
   // ---------------------------------------------------------------- fire safety (KFF, KGAC agency 14)
   release("kff", [14], b("The Kuwait Fire Force's approval of the fire-safety equipment, on samples approved by it", "موافقة قوة الإطفاء العام على معدات السلامة، على عينات تعتمدها"), [...cite("kw-law-13-2020", "5", "7"), ...cite("egov-kff-release")], "service"),
   R("kff-approved", "kff", { kgac: [14] }, "approval", b("Fire equipment and engineering services not approved by the Kuwait Fire Force may not be imported; its agent supplies samples and test devices when applying for the approval", "لا يجوز استيراد معدات إطفاء أو خدمات هندسية غير معتمدة من قوة الإطفاء؛ ويزوّد الوكيل قوة الإطفاء بعينات وأجهزة فحص عند طلب الاعتماد"),
-    "before-import", cite("kw-law-13-2020", "R90", "R91"), "text", { by: "importer", unmet: { what: b("Up to a year in prison and a fine of KD 5,000 to 50,000", "الحبس حتى سنة وغرامة من 5000 إلى 50000 دينار"), cite: cite("kw-law-13-2020", "21") } }),
+    "before-import", cite("kw-law-13-2020", "R90", "R91"), "text", { by: "importer",
+      ...approval(b("The Kuwait Fire Force's approval, before the goods ship", "موافقة قوة الإطفاء العام، قبل شحن البضاعة")), unmet: { what: b("Up to a year in prison and a fine of KD 5,000 to 50,000", "الحبس حتى سنة وغرامة من 5000 إلى 50000 دينار"), cite: cite("kw-law-13-2020", "21") } }),
 
   // ---------------------------------------------------------------- the other agencies the tariff names
   release("moinfo", [7], b("The Ministry of Information's approval", "موافقة وزارة الإعلام"), cite("kw-dl-102-2026"), "secondary"),
+  R("printed-deposit", "moinfo", { kgac: [7] }, "document", b("For printed matter imported from abroad, the importer notifies the Ministry and deposits a paper or electronic copy within ten working days of receiving the shipment, signing the undertaking; a book deposited before needs only the deposit receipt, and nothing is circulated before its copy is deposited", "في حالة المطبوعات المستوردة من الخارج يخطر المستورد الوزارة ويودع نسخة ورقية أو إلكترونية خلال عشرة أيام عمل من موعد استلام الشحنة بعد توقيع التعهد اللازم؛ ويكتفى بإيصال الإيداع لكتاب سبق إيداعه، ولا يجوز عرض المطبوع للتداول قبل إيداع نسخة منه"),
+    "on-arrival", cite("moinfo-62-2023", "4", "5", "6"), "text", { by: "importer", unmet: { what: b("The importer is summoned to deposit the copy, or legal action is taken", "يُستدعى المستورد لإيداع النسخة أو تُتخذ الإجراءات القانونية ضده"), cite: cite("moinfo-62-2023", "4") } }),
   release("moinfo-works", [71], b("Approval of the artistic works (films, recordings) by the Ministry of Information", "إجازة المصنفات الفنية (الأفلام والتسجيلات) من وزارة الإعلام"), cite("kw-dl-102-2026"), "secondary"),
-  release("moinfo-eng", [72], b("The Ministry of Information's approval of broadcasting equipment", "موافقة وزارة الإعلام على أجهزة البث"), [], "list"),
-  release("moi", [8], b("The Ministry of Interior's approval", "موافقة وزارة الداخلية"), [], "list"),
+  release("moinfo-eng", [72], b("The Ministry of Information's approval of broadcasting equipment", "موافقة وزارة الإعلام على أجهزة البث"), [], "list", approval(b("The Ministry of Information's approval of the broadcasting equipment, before the goods ship", "موافقة وزارة الإعلام على أجهزة البث، قبل شحن البضاعة"))),
+  release("moi", [8], b("The Ministry of Interior's approval", "موافقة وزارة الداخلية"), [], "list", approval(b("The Ministry of Interior's approval, before the goods ship", "موافقة وزارة الداخلية، قبل شحن البضاعة"))),
   R("moi-fireworks", "moi", { all: [{ kgac: [8] }, { hs: FIREWORKS }] }, "approval", b("Fireworks are operated only with the security approvals of the competent bodies, and importing, storing or operating them against the rules is a crime", "لا تُشغَّل الألعاب النارية إلا بعد الحصول على الموافقات الأمنية اللازمة من الجهات المختصة، واستيرادها أو تخزينها أو تشغيلها بطرق مخالفة للأنظمة والتعليمات جريمة يعاقب عليها القانون"),
     "before-import", cite("moi-fireworks-2025"), "secondary", { by: "importer" }),
   release("moi-forensic", [81], b("The approval of MOI's Forensic Laboratories", "موافقة إدارة المختبرات الجنائية"), [], "list"),
-  release("moi-counterfeit", [82], b("The approval of MOI's Counterfeiting and Forgery Department", "موافقة إدارة مكافحة التزييف والتزوير"), [], "list"),
-  release("moi-security", [83], b("The approval of MOI's General Department of Security Systems", "موافقة الإدارة العامة للأنظمة الأمنية"), [], "list"),
-  release("moi-weapons", [85], b("A weapons and ammunition licence from MOI", "ترخيص الأسلحة والذخائر من وزارة الداخلية"), cite("kw-law-13-1991"), "secondary"),
+  release("moi-counterfeit", [82], b("The approval of MOI's Counterfeiting and Forgery Department", "موافقة إدارة مكافحة التزييف والتزوير"), [], "list", approval(b("The approval of MOI's Counterfeiting and Forgery Department, before the goods ship", "موافقة إدارة مكافحة التزييف والتزوير، قبل شحن البضاعة"))),
+  release("moi-security", [83], b("The approval of MOI's General Department of Security Systems", "موافقة الإدارة العامة للأنظمة الأمنية"), [], "list", approval(b("The approval of MOI's General Department of Security Systems, before the goods ship", "موافقة الإدارة العامة للأنظمة الأمنية، قبل شحن البضاعة"))),
+  release("moi-weapons", [85], b("Release by MOI's General Department of Weapons Investigations, on the Minister's import licence", "إفراج الإدارة العامة لمباحث السلاح بوزارة الداخلية، على ترخيص الوزير بالاستيراد"), cite("kw-law-13-1991", "16"), "text"),
+  R("weapons-licence", "moi-weapons", { kgac: [85] }, "licence", b("Weapons and ammunition are imported only under a licence from the Minister of Interior or the Minister's delegate, which may be limited to types of weapon or carry conditions and may not be transferred; it is granted only to a Kuwaiti of 21 or over, of good conduct, holding the licences of the other bodies concerned, and runs one year without renewal", "لا يجوز بغير ترخيص من وزير الداخلية أو من يفوضه استيراد الأسلحة أو الذخائر، وله قصر الترخيص على أنواع معينة أو تقييده بشروط، ولا يجوز النزول عنه أو تحويله إلى الغير؛ ويشترط فيمن يرخص له أن يكون كويتي الجنسية لا يقل سنه عن إحدى وعشرين سنة، محمود السيرة، حاصلاً على التراخيص اللازمة من الجهات المعنية الأخرى، ويصدر ترخيص الاستيراد لمدة عام غير قابلة للتجديد"),
+    "before-import", cite("kw-law-13-1991", "16", "17", "R21"), "text", { by: "importer",
+      unmet: { what: b("Up to seven years in prison and a fine of up to KD 7,000; the shop closed and the weapons confiscated", "الحبس حتى سبع سنوات وغرامة حتى 7000 دينار، وغلق المحل ومصادرة الأسلحة"), cite: cite("kw-law-13-1991", "24") },
+      ...approval(b("The Minister of Interior's licence to import the weapons or ammunition, valid one year, before the goods ship", "ترخيص وزير الداخلية باستيراد الأسلحة أو الذخائر، ساري لمدة عام، قبل شحن البضاعة")) }),
   release("moi-traffic", [86], b("Technical inspection of the vehicle by the General Traffic Department", "الفحص الفني للمركبة من الإدارة العامة للمرور"), [], "list"),
-  release("cbk", [10], b("The Central Bank of Kuwait's approval", "موافقة بنك الكويت المركزي"), [], "list"),
+  release("cbk", [10], b("The Central Bank of Kuwait's approval", "موافقة بنك الكويت المركزي"), [], "list", approval(b("The Central Bank of Kuwait's approval, before the goods ship", "موافقة بنك الكويت المركزي، قبل شحن البضاعة"))),
   release("moc", [11], b("The Ministry of Communications' approval", "موافقة وزارة المواصلات"), [], "list"),
-  release("mod", [12], b("The Ministry of Defence's approval", "موافقة وزارة الدفاع"), [], "list"),
-  release("mod-cwc", [88], b("The approval of the national committee for the Chemical Weapons Convention", "موافقة اللجنة الوطنية لاتفاقية حظر الأسلحة الكيميائية"), [], "list"),
-  release("dgca", [13], b("The Directorate General of Civil Aviation's approval", "موافقة الإدارة العامة للطيران المدني"), [], "list"),
-  release("kpc", [15], b("Kuwait Petroleum Corporation's approval", "موافقة مؤسسة البترول الكويتية"), [], "list"),
+  release("mod", [12], b("The Ministry of Defence's approval", "موافقة وزارة الدفاع"), [], "list", approval(b("The Ministry of Defence's approval, before the goods ship", "موافقة وزارة الدفاع، قبل شحن البضاعة"))),
+  release("mod-cwc", [88], b("The approval of the national committee for the Chemical Weapons Convention", "موافقة اللجنة الوطنية لاتفاقية حظر الأسلحة الكيميائية"), [], "list", approval(b("The approval of the national committee for the Chemical Weapons Convention, before the goods ship", "موافقة اللجنة الوطنية لاتفاقية حظر الأسلحة الكيميائية، قبل شحن البضاعة"))),
+  release("dgca", [13], b("The Directorate General of Civil Aviation's approval", "موافقة الإدارة العامة للطيران المدني"), [], "list", approval(b("The Directorate General of Civil Aviation's approval, before the goods ship", "موافقة الإدارة العامة للطيران المدني، قبل شحن البضاعة"))),
+  R("drone-permit", "dgca", { hs: DRONES }, "licence", b("No drone, its programming or systems, or any of its parts may be imported without a permit from the Civil Aviation Authority", "لا يجوز استيراد الطائرة بدون طيار أو برمجتها أو أنظمتها أو قطع أو أجزاء منها إلا بعد الحصول على تصريح من الهيئة العامة للطيران المدني"),
+    "before-import", cite("kw-dl-89-2026", "12"), "text", { by: "importer", unmet: { what: b("Up to three years in prison and a fine of KD 3,000 to 5,000; the drone may be confiscated", "الحبس حتى ثلاث سنوات وغرامة من 3000 إلى 5000 دينار، ويجوز مصادرة الطائرة"), cite: cite("kw-dl-89-2026", "35", "37") },
+      ...approval(b("The Civil Aviation Authority's permit and the Ministry of Interior's approval for the drones, before the goods ship", "تصريح الهيئة العامة للطيران المدني وموافقة وزارة الداخلية للطائرات بدون طيار، قبل شحن البضاعة")) }),
+  R("drone-approval", "moi", { hs: DRONES }, "approval", b("No drone, its programming or systems, or any of its parts may be imported without the approval of the Ministry of Interior", "لا يجوز استيراد الطائرة بدون طيار أو برمجتها أو أنظمتها أو قطع أو أجزاء منها إلا بعد الحصول على موافقة وزارة الداخلية"),
+    "before-import", cite("kw-dl-89-2026", "12"), "text", { by: "importer", unmet: { what: b("Up to three years in prison and a fine of KD 3,000 to 5,000; the drone may be confiscated", "الحبس حتى ثلاث سنوات وغرامة من 3000 إلى 5000 دينار، ويجوز مصادرة الطائرة"), cite: cite("kw-dl-89-2026", "35", "37") },
+      ...approval(b("The Civil Aviation Authority's permit and the Ministry of Interior's approval for the drones, before the goods ship", "تصريح الهيئة العامة للطيران المدني وموافقة وزارة الداخلية للطائرات بدون طيار، قبل شحن البضاعة")) }),
+  R("drone-frequencies", "citra", { hs: DRONES }, "document", b("The radio frequencies a drone's operating and control systems use lie within the bands CITRA assigns and allows", "تكون الترددات اللاسلكية المستخدمة في أنظمة تشغيل الطائرة والتحكم فيها ضمن النطاقات المخصصة والمسموح بها من هيئة الاتصالات"),
+    "before-import", cite("kw-dl-89-2026", "22"), "text", { by: "importer" }),
+  release("kpc", [15], b("Kuwait Petroleum Corporation's approval", "موافقة مؤسسة البترول الكويتية"), [], "list", approval(b("Kuwait Petroleum Corporation's approval, before the goods ship", "موافقة مؤسسة البترول الكويتية، قبل شحن البضاعة"))),
   release("nccal", [19], b("The National Council for Culture, Arts and Letters' approval", "موافقة المجلس الوطني للثقافة والفنون والآداب"), cite("kw-amiri-11-1960"), "list"),
   R("nccal-notice", "nccal", { kgac: [19] }, "document", b("Whoever imports an antiquity reports it to the National Council for Culture, Arts and Letters within three days of its arrival", "على كل من يستورد أثراً أن يبلغ عنه المجلس الوطني للثقافة والفنون والآداب خلال ثلاثة أيام من وصوله"),
     "on-arrival", cite("kw-amiri-11-1960", "22"), "text", { by: "importer" }),
-  release("moci-metals", [27], b("Inspection and hallmarking by MOCI's Precious Metals Department", "الفحص والدمغ من إدارة المعادن الثمينة بوزارة التجارة والصناعة"), [], "list"),
+  release("moci-metals", [27], b("Inspection and hallmarking by MOCI's Precious Metals Department", "الفحص والدمغ من إدارة المعادن الثمينة بوزارة التجارة والصناعة"), cite("moci-165-2019", "3"), "list"),
+  R("hallmark", "moci-metals", { kgac: [27] }, "inspection", b("Imported precious metal articles are examined and hallmarked under Decree-Law 23/1980, except those bearing a brand whose hallmark a published resolution approves, and 24-carat gold and silver bars of 1 to 100 grams of those brands, engraved with serial numbers and backed by a certificate of origin the Embassy of Kuwait attests and the purchase invoice", "تُفحص مشغولات المعادن الثمينة المستوردة وتُدمغ وفق المرسوم بالقانون 23/1980، عدا الموسومة بعلامة تجارية اعتُمد خاتم دمغها بقرار منشور، والسبائك الذهبية والفضية عيار 24 من وزن 1 إلى 100 جرام الموسومة بتلك العلامات المحفورة بأرقام مسلسلة والمصحوبة بشهادة منشأ مصدقة من سفارة دولة الكويت وفاتورة الشراء"),
+    "before-release", cite("moci-165-2019", "1", "2", "3"), "text", { by: "agency" }),
   release("other", [99], b("Another government agency's approval, as the tariff marks it", "موافقة جهة حكومية أخرى كما يحددها التعريف الجمركي"), [], "list"),
   R("exhausts", "moci", { hs: ["870892"] }, "prohibition", b("Modified sports exhaust systems may not be imported", "يحظر استيراد أنظمة العوادم الرياضية المعدلة"), "before-import", cite("moci-76-2022", "1"), "text"),
   R("asbestos", "moci", { hs: ASBESTOS }, "prohibition", b("Asbestos materials, and the pipes, sheets and every other product made with asbestos, may not be imported", "يحظر استيراد مواد الأسبستوس وأنابيبه وألواحه وسائر المنتجات المصنوعة منه"), "before-import", cite("kw-decree-26-1995", "2", "annex"), "text",

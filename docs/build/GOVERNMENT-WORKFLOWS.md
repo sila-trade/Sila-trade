@@ -83,19 +83,19 @@ the body's reference.
 | Ministry of Health (4, 37, 38) | Tobacco, public-health pesticides, radiation sources | Registration (tobacco, from 2027); import licences | Release on the licence | Licenses | Requirements on the e-service references |
 | PAI (5, 51–53) | KUCAS regulated products | Pre-shipment inspection report from an approved body, or none (local route); G-mark certificate for List 2 | On the report, or inspection and tests at the port; temporary clearance | Examines or licenses | Scheme on Sila; its document rules now run for the trade |
 | EPA (30, 31, 32) | Chemicals, ozone-depleting substances and equipment, wastes | Approval after testing (Law 42/2014, Arts. 21, 23); safety data sheet; ozone approval (Arts. 58, 59, 62) | Samples to accredited laboratories for chemicals | Examines (chemicals), licenses (ozone) | 8 requirements |
-| CITRA (28) | Telecoms and radio equipment | Type approval certificate before import, valid three years for the type (Reg. 153/2021, Arts. 4, 11, 15) | Release at its offices at the posts; serial numbers kept for it (Art. 15) | Licenses | 4 requirements |
-| Interior Ministry, weapons (85) | Weapons and ammunition | The Minister's import licence, held by a Kuwaiti licensee (Decree-Law 13/1991 as amended by 90/2025, Arts. 16–17) | Release on the licence | Licenses | Release only → the licence before import |
+| CITRA (28) | Telecoms and radio equipment | Type approval certificate before import, valid three years for the type (Reg. 153/2021, Arts. 4, 11, 15) | Release at its offices at the posts; serial numbers kept for it (Art. 15) | Licenses | 4 requirements; the certificate checked against the invoice's models (26 October) |
+| Interior Ministry, weapons (85) | Weapons and ammunition | The Minister's import licence, held by a Kuwaiti licensee (Decree-Law 13/1991 as amended by 90/2025, Arts. 16–17) | Release on the licence | Licenses | The licence on the file before shipping, in force on arrival (26 October) |
 | Interior Ministry, traffic (86) | Vehicles | Within ten years of manufacture (MOCI Res. 59/2010) | Technical inspection | Examines | Release and the age rule |
-| Interior Ministry (8, 81, 82, 83) | Security systems, counterfeiting equipment, controlled chemicals, fireworks | The department's approval | Release on it | Licenses | Release only; texts **to obtain** |
-| MOCI, precious metals (27) | Gold, jewellery, precious stones | — | Assay and hallmark, unless the brand's own hallmark is approved (Decree-Law 23/1980; Res. 165/2019, 98/2023) | Examines | Release only → the hallmark |
-| Ministry of Information (7, 71, 72) | Printed matter, films and recordings, broadcast equipment | A media licence for a media business (Decree-Law 102/2026) | Printed matter: the importer notifies and deposits a copy within ten working days of receiving the shipment (Decision 62/2023, Art. 4) | Examines | Release only → the deposit |
-| Fire Force (14) | Fire equipment, dangerous and flammable materials | The Fire Force's approval of the equipment (Exec. Reg. Art. 91); a licence for dangerous materials (Law 13/2020, Art. 21) | Release on the approval | Licenses | 2 requirements |
-| DGCA (13) | Aircraft and parts, drones | Drones and their parts: DGCA's permit and the Interior Ministry's approval (Decree-Law 89/2026, Art. 12); radio frequencies within CITRA's bands (Art. 22) | Release on the permit | Licenses | Release only → the 2026 drones law |
+| Interior Ministry (8, 81, 82, 83) | Security systems, counterfeiting equipment, controlled chemicals, fireworks | The department's approval | Release on it | Licenses | The approval on the file before shipping (26 October); texts **to obtain** |
+| MOCI, precious metals (27) | Gold, jewellery, precious stones | — | Assay and hallmark, unless the brand's own hallmark is approved (Decree-Law 23/1980; Res. 165/2019, 98/2023) | Examines | The hallmark and its exemptions from Res. 165/2019 (26 October) |
+| Ministry of Information (7, 71, 72) | Printed matter, films and recordings, broadcast equipment | A media licence for a media business (Decree-Law 102/2026) | Printed matter: the importer notifies and deposits a copy within ten working days of receiving the shipment (Decision 62/2023, Art. 4) | Examines | The deposit from Decision 62/2023, shown to the importer (26 October) |
+| Fire Force (14) | Fire equipment, dangerous and flammable materials | The Fire Force's approval of the equipment (Exec. Reg. Art. 91); a licence for dangerous materials (Law 13/2020, Art. 21) | Release on the approval | Licenses | The approval on the file before shipping (26 October) |
+| DGCA (13) | Aircraft and parts, drones | Drones and their parts: DGCA's permit and the Interior Ministry's approval (Decree-Law 89/2026, Art. 12); radio frequencies within CITRA's bands (Art. 22) | Release on the permit | Licenses | The approval on the file before shipping; for drones the permit and the Interior Ministry's approval from Decree-Law 89/2026 (26 October) |
 | NCCAL (19) | Antiquities, works of art | — | The importer reports the antiquity within three days of arrival (Amiri Decree 11/1960, Art. 22) | Licenses | 2 requirements |
-| Central Bank (10) | Banknotes and coins | Its approval (Law 32/1968, **text to obtain**) | Release on it | Licenses | Release only |
-| KPC (15) | Petroleum products the tariff names | Its approval | Release on it | Licenses | Release only |
-| Defence (12, 88) | Military goods; chemical-weapons-convention chemicals | Its approval, or the national committee's | Release on it | Licenses | Release only |
-| Ministry of Communications (11) | Communications goods the tariff names | Its approval | Release on it | Licenses | Release only |
+| Central Bank (10) | Banknotes and coins | Its approval (Law 32/1968, **text to obtain**) | Release on it | Licenses | The approval on the file before shipping (26 October) |
+| KPC (15) | Petroleum products the tariff names | Its approval | Release on it | Licenses | The approval on the file before shipping (26 October) |
+| Defence (12, 88) | Military goods; chemical-weapons-convention chemicals | Its approval, or the national committee's | Release on it | Licenses | The approval on the file before shipping (26 October) |
+| Ministry of Communications (11) | Communications goods the tariff names | Its approval | Release on it | **To confirm** | Release only: the tariff names it on smartphones beside CITRA, a likely leftover from before CITRA took over telecoms (Law 37/2014), so Sila doesn't ask the importer for it |
 | Prohibited (99) | Goods the tariff bars | — | Not admitted | Prohibits | Stopped for the trader |
 
 Every importer also holds MOCI's import licence (Law 43/1964): Sila checks it from the importer's own papers.
@@ -341,8 +341,8 @@ or forged); re-exported or destroyed (Art. 17).
   document and serial numbers for CITRA (Art. 15).
 - **At the border:** release at CITRA's offices at the posts, on the certificate.
 - **Way:** licenses before import, with a check at the port.
-- **On Sila:** 4 requirements. To add: the type approval certificate's number and models on the file, checked against
-  the invoice's models before shipping; the serial numbers carried on the packing list.
+- **On Sila:** 4 requirements; the type approval certificate's models checked against the invoice's before shipping
+  (26 October). Still to add: the serial numbers carried on the packing list.
 
 ### The Interior Ministry
 
@@ -350,7 +350,8 @@ Five departments with their own tariff numbers, and the Ministry's general appro
 
 - **Weapons (85).** No import or trade in weapons or ammunition without the Minister's licence, held only by a Kuwaiti
   of good standing; the licensee keeps registers the Ministry stamps (Decree-Law 13/1991, as amended by Decree-Law
-  90/2025, Arts. 16–18). Way: licenses. To add: the licence, before import, by the importer.
+  90/2025, Arts. 16–18); the import licence runs one year without renewal (Resolution 214/1992, Art. 21). Way:
+  licenses. On Sila (26 October): the licence on the file, from the importer before shipping, in force on arrival.
 - **Traffic (86).** Technical inspection of imported vehicles; a vehicle more than ten years past its year of
   manufacture may not be imported (MOCI Resolution 59/2010, already checked from the invoice's year). Way: examines.
   The inspection's place and steps: **to confirm**; the traffic law's executive regulation is **to obtain**.
@@ -367,19 +368,25 @@ Five departments with their own tariff numbers, and the Ministry's general appro
 - **At the border:** the articles are assayed and hallmarked by the department before they are sold, unless the
   brand's hallmark is approved. Where the department does it, and how long: **to confirm**.
 - **Way:** examines.
-- **On Sila:** the release only. To add: the hallmark step, with the approved brands' exemption.
+- **On Sila (26 October):** the hallmark and its exemptions in the matrix (Resolution 165/2019 Arts. 1–3): approved
+  brands' articles, and their 24-carat bars of 1 to 100 g on an embassy-attested certificate of origin and the
+  invoice. It happens after arrival, so it is no work for the department on Sila.
 
 ### The Ministry of Information
 
 - **Goods:** printed matter (7), films and recordings (71), broadcast equipment (72).
-- **Law:** the Media Regulation Law (Decree-Law 102/2026) licenses media businesses; the Ministry's Decision 62/2023
-  sets how books and printed matter are censored.
+- **Law:** the Media Regulation Law (Decree-Law 102/2026, 27 September 2026) takes effect six months after its
+  publication and repeals the printed-matter law (3/2006) Decision 62/2023 was issued under; it leaves printed matter
+  from abroad to its executive regulation (Art. 22), needs the Ministry's and CITRA's prior approval to import
+  broadcast equipment, with no customs release without both (Art. 27), and the Ministry's approval for cinema
+  equipment (Art. 50). Until then Decision 62/2023 sets how books and printed matter are censored.
 - **At the border:** for printed matter imported from abroad, the importer notifies the Ministry and deposits a paper
   or electronic copy within ten working days of receiving the shipment, signing its undertaking (Decision 62/2023,
   Art. 4); a book already deposited needs only the deposit receipt (Art. 5). Films, recordings and broadcast equipment
   are approved by their departments: **to confirm** how.
 - **Way:** examines (after arrival).
-- **On Sila:** the release only. To add: the deposit, due ten working days after arrival.
+- **On Sila (26 October):** the deposit in the matrix, shown to the importer as what the law asks after the goods
+  arrive; the broadcast equipment's approval (72) on the file before shipping.
 
 ### The Fire Force
 
@@ -388,7 +395,7 @@ Five departments with their own tariff numbers, and the Ministry's general appro
   (Reg. Art. 91); its agent supplies samples and test devices when applying for the approval (Art. 90). Importing
   dangerous or flammable materials without a licence is an offence (Law, Art. 21).
 - **Way:** licenses before import.
-- **On Sila:** 2 requirements. To add: the approval's reference on the file before shipping.
+- **On Sila (26 October):** the approval on the file before shipping.
 
 ### DGCA: the Directorate General of Civil Aviation
 
@@ -398,7 +405,9 @@ Five departments with their own tariff numbers, and the Ministry's general appro
   commercial licence as well (Art. 12). Their radio frequencies must lie within CITRA's bands (Art. 22). The Civil
   Aviation Law (Decree-Law 85/2025) governs aircraft.
 - **Way:** licenses before import.
-- **On Sila:** the release only. To add: the drones rule from the 2026 decree-law, which the corpus didn't hold.
+- **On Sila (26 October):** the approval on the file before shipping; for drones (88.06) both the permit and the
+  Interior Ministry's approval, whatever the tariff names on the line, and the radio frequencies within CITRA's bands
+  (Art. 22). The decree-law is in the corpus.
 
 ### NCCAL: the National Council for Culture, Arts and Letters
 
@@ -414,8 +423,9 @@ Five departments with their own tariff numbers, and the Ministry's general appro
 Each approves goods the tariff names it on: banknotes and coins (Central Bank, 10); petroleum products (KPC, 15);
 military goods and the chemicals the Chemical Weapons Convention schedules (Defence and its national committee, 12 and
 88); communications goods (Ministry of Communications, 11). Each approves before import, in its own system. Way:
-licenses. On Sila: the release only, which is what they are. Their texts (the Central Bank's Law 32/1968 among them) are
-**to obtain**, to name each approval as the body names it.
+licenses. On Sila (26 October): the approval on the file before shipping, except the Ministry of Communications', which
+the tariff still names on smartphones beside CITRA (**to confirm**; it stays the body's own release). Their texts (the
+Central Bank's Law 32/1968 among them) are **to obtain**, to name each approval as the body names it.
 
 ## 6. Customs itself
 
@@ -432,14 +442,24 @@ licenses. On Sila: the release only, which is what they are. Their texts (the Ce
 
 1. **Done (26 October):** the Ministry of Health's rules on Resolution 340/2025; each agency's document rules checked
    for the trade before shipping, the sender putting right what fails; the desk of a body without a plan step.
-2. **The matrix, filled:** the 2026 drones law, the weapons import licence, the printed-matter deposit, the hallmark,
-   CITRA's type approval against the models, the Ministry of Health's licensed agent and registration numbers; the
-   texts still to obtain added to the corpus.
+2. **Done (26 October): the matrix, filled.** A licensing body's approval is one item on the file, "Approval from"
+   the bodies the tariff names on the goods and the bodies a law names whatever the line says, obtained by the
+   importer and put on the file before the goods ship; its validity on arrival is checked like any certificate's.
+   Bodies: the Interior Ministry (8, 82, 83; the weapons licence for 85, Decree-Law 13/1991 Arts. 16–17, valid a
+   year), DGCA (13; for drones the permit and the Interior Ministry's approval, Decree-Law 89/2026 Art. 12), the Fire
+   Force (14), KPC (15), the Central Bank (10), Defence (12, 88), broadcast equipment (72) and the Ministry of Health's
+   pesticide and radiation licences (37, 38). Left as the body's own release: the forensic laboratories (81, which
+   examine), the Ministry of Communications (11, above). CITRA's type approval is checked against the invoice's
+   models. The printed-matter deposit (Decision 62/2023 Arts. 4–6), the hallmark and its exemptions (Resolution
+   165/2019) and the Ministry of Health's licensed agent (Resolution 340/2025 Art. 3) are in the matrix as what the
+   law asks; none is work for a body on Sila. The corpus holds the drones decree-law, the weapons decree-law with its
+   regulation, Decision 62/2023, the Media Law's import articles and Resolution 165/2019. Resolution 340/2025 asks no
+   registration number on the documents, so Sila checks none.
 3. **When each sees a file:** customs at the commercial set with risk-only ranking before shipment; each agency at
    shipment, with its head's backstop.
-4. **Each agency's file from the matrix**, by its way: an examining body's arrival plan and outcomes from its law (PAAF
-   first); a licensing body's checks on the trader's side and no desk unless it asks; a two-stage body's second stage
-   on the file (the Ministry of Health's circulation permit, PAFN's and PAI's final release).
+4. **Each agency's file from the matrix**, by its way: an examining body's arrival plan from its law (PAAF first); a
+   licensing body's approval on the trader's side and no desk (done, item 2). Nothing after arrival (§8): no second
+   stage on the file.
 5. **Customs:** the WCO office code for every post.
 
 ## 8. Decided (26 October)

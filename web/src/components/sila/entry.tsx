@@ -66,6 +66,8 @@ export function startEntry(type: DocType, s: Shipment, st: Pick<State, "docs" | 
   if (COVERS_GOODS.includes(type)) Object.assign(e, { covers: {} });
   if (type === "HEALTH") Object.assign(e, { verifyRef: "", produced: "" });
   if (type === "GTEC") Object.assign(e, { verifyRef: "", covers: { models: [] } });
+  // a type approval covers every unit of the types it names (CITRA Decision 153/2021, Art. 11)
+  if (type === "TYPE") Object.assign(e, { covers: { models: [] } });
   if (type === "KTIR") Object.assign(e, { body: "", inspectedAt: "", ter: { number: "", tested: "" }, covers: { models: [] } });
   // a declaration of conformity: what it rests on (CITRA Decision 153/2021, Arts. 6–7), the report or certificate behind it
   if (type === "DOCONF") Object.assign(e, { body: "", ter: { number: "", tested: "" }, covers: { models: [] } });
@@ -486,6 +488,9 @@ function Fields({ type, value, onChange, s, st, doubt, filled, by }: { type: Doc
       )}
       {type === "DOCONF" && (
         <div><label htmlFor="c-models" className={label}>{tx("Models it covers", "الطرازات التي يشملها")}</label><input id="c-models" value={(covers.models ?? []).join(", ")} onChange={(e) => setCovers({ models: e.target.value.split(/[,;]+/).map((x) => x.trim()).filter(Boolean) })} className={cx(field, "ltr", d("covers.models"))} /><Check k="covers.models" /></div>
+      )}
+      {type === "TYPE" && (
+        <div><label htmlFor="c-models" className={label}>{tx("Models it approves", "الطرازات المعتمدة")}</label><input id="c-models" value={(covers.models ?? []).join(", ")} onChange={(e) => setCovers({ models: e.target.value.split(/[,;]+/).map((x) => x.trim()).filter(Boolean) })} className={cx(field, "ltr", d("covers.models"))} /><Check k="covers.models" /></div>
       )}
       {type === "GTEC" && (
         <div><label htmlFor="c-models" className={label}>{tx("Models it lists", "الطرازات الواردة فيها")}</label><input id="c-models" value={(covers.models ?? []).join(", ")} onChange={(e) => setCovers({ models: e.target.value.split(/[,;]+/).map((x) => x.trim()).filter(Boolean) })} className={cx(field, "ltr", d("covers.models"))} /><Check k="covers.models" /></div>

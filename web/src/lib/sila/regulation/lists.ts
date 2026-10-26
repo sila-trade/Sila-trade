@@ -90,6 +90,12 @@ export const IVORY = ["960110", "660200100006", "82119120", "960610000002"];
 /** Fireworks, signalling flares, rain rockets and the other pyrotechnic articles of heading 36.04. */
 export const FIREWORKS = ["3604"];
 /**
+ * Unmanned aircraft, heading 88.06 of HS 2022, which Decree-Law 89/2026 (Art. 12) puts under the Civil Aviation
+ * Authority's permit and the Interior Ministry's approval. Their parts share 88.07 with every other aircraft's, so only
+ * whole drones are named here.
+ */
+export const DRONES = ["8806"];
+/**
  * The vehicles MOCI Resolution 59/2010 bars more than ten years past their year of manufacture: motor vehicles for
  * people and for goods, special-purpose motor vehicles, and motorcycles with a combustion engine.
  */

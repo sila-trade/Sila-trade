@@ -15,7 +15,7 @@ const CARRIAGE: DocType[] = ["BL", "EBL", "SWB", "HBL", "FBL", "TELEX", "AWB", "
 /** The banks' and the payment's own papers. */
 const BANK_PAPERS: DocType[] = ["LC", "BOE", "PN", "GUARANTEE", "PAYREQ", "REMIT", "SETTLE", "DCA", "BANKADV", "BANKREF"];
 /** What the declaration and the agencies' decisions on it are: the importer's side and the authorities' business. */
-const CLEARANCE: DocType[] = ["DECL", "FOOD", "COC", "MOH", "AGENCY", "RELEASE", "DUTY"];
+const CLEARANCE: DocType[] = ["DECL", "FOOD", "COC", "MOH", "RELEASE", "DUTY"];
 
 export const NEVER: Never[] = [
   { types: ["PROFORMA"], roles: ["carrier", "customs", "agency"], why: "the proforma is the sale's offer, no document of carriage or of the declaration", ref: "TRADE-FLOWS §7, §8" },
@@ -26,6 +26,7 @@ export const NEVER: Never[] = [
   { types: CARRIAGE, roles: ["agency"], why: "an agency rules on the goods, not their carriage", ref: "TRADE-FLOWS §7 (PAFN Art. 46 aside)" },
   { types: ["DO", "MANDATE", ...CLEARANCE], roles: ["supplier", "buyerBank", "sellerBank"], why: "the delivery order, the broker's appointment and the clearance are the importer's side's", ref: "TRADE-FLOWS §7 (GCC CCL Arts. 110, 111)" },
   { types: ["IL"], roles: ["supplier", "sellerBank"], why: "the importer's licence and company papers stay with the importer, its broker and its bank", ref: "TRADE-FLOWS §7" },
+  { types: ["AGENCY"], roles: ["supplier", "sellerBank"], why: "the approval a licensing body gives the importer stays with the importer, its broker and its bank", ref: "TRADE-FLOWS §7" },
 ];
 
 /** The parts `org` plays on the file. */

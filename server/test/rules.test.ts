@@ -52,12 +52,13 @@ describe("Kuwait's tariff, HS 2022", () => {
     expect(lineOf("880621100000")?.agencies).toEqual([83]);
     expect(lineOf("880621900000")?.agencies).toEqual([13]);
   });
-  it("so a drone with a camera names the Interior Ministry, whose release is given on the declaration, not asked before it", () => {
+  it("so a drone with a camera needs the Interior Ministry's security systems approval and the Civil Aviation Authority's permit, from the importer before it ships", () => {
     const s = { mode: "air", origin: { country: "CN" }, category: "general", etd: "2026-10-10T00:00:00.000Z", eta: "2026-10-11T00:00:00.000Z", lines: [{ hs: "880621100000" }], importer: "imp", exporter: "exp", broker: "brk" } as never;
     const kw = tariffLines([{ hs: "880621100000" }]);
     expect(kw!.flatMap((l) => l.agencies)).toContain(83);
     const items = RULES.filter((r) => ruleApplies(r, s, kw)).map((r) => itemFor(r, s, kw));
-    expect(items.find((i) => i.type === "AGENCY")).toBeUndefined();
+    // (Decree-Law 89/2026, Art. 12: both, whatever the tariff names on the line)
+    expect(items.find((i) => i.type === "AGENCY")).toMatchObject({ agencies: [13, 83], owner: "imp", due: "before_shipping" });
   });
 });
 
