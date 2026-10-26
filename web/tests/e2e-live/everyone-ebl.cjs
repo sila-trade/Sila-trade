@@ -190,22 +190,9 @@ let t;
   await release(col, PW.colleague, fileId, [/^Customs/, /^PAFN$/]);
   const rel1 = await until(brk, (st) => !st.shipments.find((x) => x.id === fileId)?.checklist.some((i) => i.held));
   ok(!rel1.shipments.find((x) => x.id === fileId)?.checklist.some((i) => i.held), "the importer's colleague releases the supplier's documents and the eBL to the broker, customs and PAFN");
-  await pafn.goto(`${B}/agency/`); await pafn.waitForTimeout(1800);
-  ok((await main(pafn)).includes(fileId), "PAFN's desk lists the food file before arrival");
-  await pafn.goto(`${B}/agency/file/?id=${fileId}`); await pafn.waitForTimeout(2000);
+  // PAFN's desk only views the food file before arrival: it checks, samples and decides in its own system
+  await t.deskViews(pafn, fileId, "PAFN");
   await pafn.screenshot({ path: `${t.OUT}/ebl-3-pafn.png`, fullPage: true });
-  const checkDocs = pafn.getByRole("button", { name: /Mark the documents checked/ });
-  if (await checkDocs.count() && await checkDocs.isEnabled()) { await checkDocs.click(); await pafn.waitForTimeout(1200); }
-  else ok(false, `PAFN can't mark the documents checked: ${(await main(pafn)).split("\n").slice(0, 40).join(" / ")}`);
-  await pafn.goto(`${B}/agency/file/?id=${fileId}`); await pafn.waitForTimeout(1800);
-  { const another = pafn.getByRole("button", { name: /Choose another|Record a different plan|Your system set another plan/ }); if (await another.count()) { await another.click(); await pafn.waitForTimeout(300); } }
-  const sample = pafn.locator("label").filter({ hasText: /Samples for the lab/ }).first();
-  if (await sample.count()) await sample.click();
-  if (await pafn.locator("#ag-day").count()) await pafn.fill("#ag-day", day(6));
-  await pafn.getByRole("button", { name: /Save the plan|Confirm the plan/ }).click().catch(() => {}); await pafn.waitForTimeout(1500);
-  const planned = await until(col, (st) => { const x = st.shipments.find((y) => y.id === fileId); return !!x?.agencies?.pafn?.checked && !!x?.agencies?.pafn?.plan; });
-  const side = planned.shipments.find((x) => x.id === fileId)?.agencies?.pafn;
-  ok(!!side?.checked && side?.plan?.path === "sample", `PAFN checks the documents (signed) and plans samples for the lab, with the day expected (${side?.plan?.path}, ${side?.booked?.on?.slice(0, 10)})`);
 
   const submitOwn = async (who, pw, base, name, fill) => {
     await who.goto(`${B}${base}?id=${fileId}#documents`); await who.waitForTimeout(1800);
@@ -290,6 +277,9 @@ let t;
   await col.screenshot({ path: `${t.OUT}/ebl-4-done.png`, fullPage: true });
   // nothing more of the importer on Sila: the agencies' release (PAFN's, PAAF's) is decided in their own systems
   ok(/Declared|Declaration approved/.test(await main(col)) && /Nothing more is needed from you on Sila|decides on the declaration in its own system/.test(await main(col)), "declared: nothing more asked of the importer; the agencies decide in their own systems");
+  // filed in the customs system; PAFN's release comes in its notice, recorded by the broker with its reference
+  await t.filed(brk, fileId, "TD-26-0731");
+  await t.recordDecision(brk, fileId, "pafn", "PAFN-REL-26-0731");
 
   await t.finish();
 })().catch(async (e) => { if (t) { console.log(t.out.join("\n")); } console.log("ERROR " + e.message); process.exit(1); });

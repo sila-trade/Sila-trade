@@ -2,10 +2,11 @@
 // basmati rice from India. The supplier and its forwarder finish sign-up from their links and Sila verifies them (the
 // supplier from the checklist it gives, on record as the producer). The supplier sends its documents (the health
 // certificate's reference is required by law, so the form takes it); the importer sends the certificate back once for the
-// batches it covers, so PAFN can match it to the packing list; PAFN asks for the residue analysis, checks the documents,
-// and plans samples; the forwarder issues an eBL to order that the supplier endorses once paid and the importer
+// batches it covers, so PAFN can match it to the packing list; PAFN's desk views the file (it asks, checks and samples
+// in its own system); the forwarder issues an eBL to order that the supplier endorses once paid and the importer
 // surrenders for the delivery order; customs reviews it before arrival; the licensed broker approves the declaration,
-// Sila's last step. Messages go both ways on the file and between the broker and its client.
+// Sila's last step; the broker files it and records PAFN's release from its notice. Messages go both ways on the file and
+// between the broker and its client.
 const { stage } = require("./kit.cjs");
 const { flows } = require("./flows.cjs");
 const C = require("./cast.cjs");
@@ -108,41 +109,10 @@ stage("rice", async (k) => {
   const rel1 = await until(brk, (st) => !F.fileOf(st, id)?.checklist.some((i) => i.held && i.doc));
   ok(!!F.fileOf(rel1, id) && !F.fileOf(rel1, id).checklist.some((i) => i.held && i.doc), "the importer releases them to the broker, customs at Shuwaikh and PAFN, signed");
 
-  // ---------------------------------------------------------------- PAFN before arrival: a question, the check, the plan
-  await go(pafn, "/agency/", 1800);
-  ok((await main(pafn)).includes(id), "PAFN's desk lists the food file before arrival");
-  await shot(pafn, "rice-pafn-desk");
-  await go(pafn, `/agency/file/?id=${id}#questions`, 2000);
-  const q = pafn.locator("main textarea").first();
-  if (await q.count()) {
-    await q.fill("Please send the laboratory analysis for batch SAA-2609-B14: aflatoxin B1 and total, and pesticide residues.");
-    await pafn.getByRole("button", { name: "Send", exact: true }).last().click(); await pafn.waitForTimeout(1200);
-    const asked = await until(col, (st) => (F.fileOf(st, id)?.customs?.questions ?? []).some((x) => /aflatoxin/.test(x.text.en)));
-    ok((F.fileOf(asked, id)?.customs?.questions ?? []).some((x) => /aflatoxin/.test(x.text.en)), "PAFN asks for the residue analysis on the file, in words, to the importer and its broker");
-  } else ok(false, `PAFN has no way to ask a question: ${await seen(pafn)}`);
-  // the importer answers it in the file's conversation with PAFN
-  await go(imp, `/trade/shipment/?id=${id}#questions`, 2000);
-  const box = imp.locator("#questions input").first();
-  if (await box.count()) {
-    await box.fill("The analysis is done by Interfield Laboratories, Kochi (TUV-IN-26-AF-30915): aflatoxin B1 0.6 µg/kg, total 1.1 µg/kg, residues below 0.01 mg/kg.");
-    await imp.locator("#questions").getByRole("button", { name: "Send", exact: true }).first().click(); await imp.waitForTimeout(1200);
-    const answered = await until(pafn, (st) => (F.fileOf(st, id)?.customs?.questions ?? []).some((x) => /aflatoxin/.test(x.text.en) && x.state === "answered"));
-    ok((F.fileOf(answered, id)?.customs?.questions ?? []).some((x) => /aflatoxin/.test(x.text.en) && x.state === "answered"), "the importer answers, and PAFN sees the question answered");
-  } else ok(false, `the importer has no way to answer PAFN: ${await seen(imp)}`);
-  await go(pafn, `/agency/file/?id=${id}`, 2000);
+  // ---------------------------------------------------------------- PAFN before arrival: its desk views the file
+  // (PAFN asks, checks, samples and decides in its own system; the broker records its decision from its notice)
+  await k.deskViews(pafn, id, "PAFN");
   await shot(pafn, "rice-pafn-file");
-  const check = pafn.getByRole("button", { name: /Mark the documents checked/ });
-  if (await check.count() && await check.isEnabled()) { await check.click(); await pafn.waitForTimeout(1200); }
-  else ok(false, `PAFN can't mark the documents checked: ${(await main(pafn)).split("\n").slice(0, 40).join(" / ")}`);
-  await go(pafn, `/agency/file/?id=${id}`, 1800);
-  { const another = pafn.getByRole("button", { name: /Choose another|Record a different plan|Your system set another plan/ }); if (await another.count()) { await another.click(); await pafn.waitForTimeout(300); } }
-  const sample = pafn.locator("label").filter({ hasText: /Samples for the lab/ }).first();
-  if (await sample.count()) await sample.click();
-  if (await pafn.locator("#ag-day").count()) await pafn.fill("#ag-day", day(17));
-  await pafn.getByRole("button", { name: /Save the plan|Confirm the plan/ }).click().catch(() => {}); await pafn.waitForTimeout(1500);
-  const planned = await until(col, (st) => { const x = F.fileOf(st, id)?.agencies?.pafn; return !!x?.checked && !!x?.plan; });
-  const side = F.fileOf(planned, id)?.agencies?.pafn;
-  ok(!!side?.checked && side?.plan?.path === "sample", `PAFN checks the documents (signed) and plans samples for the lab (${side?.plan?.path}, expected ${side?.booked?.on?.slice(0, 10)})`);
   // ---------------------------------------------------------------- customs before arrival: every officer sees it; each desk opens on its own post
   await go(desk, "/customs/", 1800);
   await shot(desk, "rice-customs-desk");
@@ -280,5 +250,9 @@ stage("rice", async (k) => {
   await shot(col, "rice-done");
   await go(col, `/trade/shipment/?id=${id}#history`, 2000);
   await shot(col, "rice-history");
+  // filed in the customs system; PAFN's release comes in its notice, which the broker records with its reference
+  await k.filed(brk, id, "TD-26-0921");
+  await k.recordDecision(brk, id, "pafn", "PAFN-REL-26-0921");
+  await shot(brk, "rice-decision-recorded");
   void [B];
 });

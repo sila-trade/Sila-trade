@@ -165,29 +165,9 @@ let t;
     const asked = (await t.state(col)).shipments.find((x) => x.id === fileId)?.checklist.filter((i) => papers.includes(i.type)).map((i) => i.type) ?? [];
     ok(asked.length === 0, `the file asks for none of the company's papers ${asked.join(", ")}`);
   }
-  // PAI's officer sees the regulated file at the desk before arrival, checks the documents and plans the check
-  await pai.goto(`${B}/agency/`); await pai.waitForTimeout(1800);
-  ok((await main(pai)).includes(fileId), `PAI's desk lists the file before arrival (${(await main(pai)).split("\n").slice(0, 8).join(" / ")})`);
-  await pai.goto(`${B}/agency/file/?id=${fileId}`); await pai.waitForTimeout(2000);
+  // PAI's desk sees the regulated file before arrival, and only views it: PAI checks, plans and decides in its own system
+  await t.deskViews(pai, fileId, "PAI");
   await pai.screenshot({ path: `${t.OUT}/everyone-7-pai.png`, fullPage: true });
-  const checkDocs = pai.getByRole("button", { name: /Mark the documents checked/ });
-  if (await checkDocs.count() && await checkDocs.isEnabled()) { await checkDocs.click(); await pai.waitForTimeout(1200); }
-  else ok(false, `PAI can't mark the documents checked: ${(await main(pai)).split("\n").slice(0, 40).join(" / ")}`);
-  const paiChecked = await until(col, (st) => !!st.shipments.find((x) => x.id === fileId)?.agencies?.pai?.checked);
-  ok(!!paiChecked.shipments.find((x) => x.id === fileId)?.agencies?.pai?.checked, "PAI checks the documents before arrival, signed (not a release)");
-  await pai.goto(`${B}/agency/file/?id=${fileId}`); await pai.waitForTimeout(1800);
-  // where the law leaves a choice, each path is its own button that records it
-  const pathButton = pai.getByRole("button", { name: /^Clearance on the inspection report$/ });
-  const savePlan = pai.getByRole("button", { name: /Save the plan|Confirm the plan/ });
-  if (await pathButton.count()) { await pathButton.first().click(); await pai.waitForTimeout(1500); }
-  else if (await savePlan.count()) {
-    { const another = pai.getByRole("button", { name: /Choose another|Record a different plan|Your system set another plan/ }); if (await another.count()) { await another.click(); await pai.waitForTimeout(300); } }
-    const docsOnly = pai.locator("label").filter({ hasText: /documents/i }).first();
-    if (await docsOnly.count()) await docsOnly.click();
-    await savePlan.click(); await pai.waitForTimeout(1500);
-  }
-  const planned = await until(col, (st) => !!st.shipments.find((x) => x.id === fileId)?.agencies?.pai?.plan);
-  ok(!!planned.shipments.find((x) => x.id === fileId)?.agencies?.pai?.plan, `PAI plans the goods' check on arrival (${planned.shipments.find((x) => x.id === fileId)?.agencies?.pai?.plan?.path})`);
   // the bill of lading and the signature authentication, released to the broker and customs
   await release(imp, PW.imp, fileId, [/^Customs/]);
   const rel2 = await until(brk, (st) => Object.values(st.docs).some((d) => d.number === "OLKNB2604417"));
@@ -277,6 +257,9 @@ let t;
   const fin = await main(col);
   // (the payment under the credit is the banks' to settle; the agency decides in its own system)
   ok(/Declared|Declaration approved/.test(fin) && /Nothing more is needed from you on Sila|decides (on the declaration )?in its own system/.test(fin), "declared: nothing more is asked of the importer");
+  // filed in the customs system; PAI's clearance comes in its notice, which the broker records with its reference
+  await t.filed(brk, fileId, "TD-26-0417");
+  await t.recordDecision(brk, fileId, "pai", "PAI-CLR-26-0417");
 
   module.exports.ctx = { adm, head, desk, officer, pai, pafn, brk, clerk, imp, col, sp, fw, brokerOrg, sup, fwd, bank, fileId, tok, day, main };
   await t.finish();

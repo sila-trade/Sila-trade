@@ -1,11 +1,10 @@
-// Every party to a food import whose documents PAFN finds wanting, from an empty database: frozen bovine half-carcasses
+// Every party to a food import whose health certificate Sila finds wanting twice, from an empty database: frozen bovine half-carcasses
 // from Saudi Arabia by truck through the Nuwaiseeb border, paid in advance, the supplier booking the transport. The
 // supplier's packing list can't be signed without what Kuwait's food rules require of it (each item's batch and expiry,
 // marked red with the article), and the health certificate without its reference. Two defects are planted: the
 // certificate names the wrong batch, which Sila's own check sends back to the supplier at once; the one sent in its
-// place is dated before the goods were made, which PAFN finds and asks to be replaced before the goods arrive. The
-// request goes to the importer, who passes it on to the supplier; the supplier sends it put right, and PAFN signs the
-// documents off.
+// place is dated before the goods were made, which Sila's check sends back too. The supplier sends it put right, the
+// importer sends the documents on, and PAFN's desk views them (it checks and decides in its own system).
 // BASE=http://localhost:8080 node tests/e2e-live/everyone-meat.cjs
 const { start } = require("./lib.cjs");
 const { parties, PW } = require("./parties.cjs");
@@ -148,74 +147,28 @@ let t;
     await fillIf([["#e-issuingBody", "Ministry of Environment, Water and Agriculture"], ["#e-validUntil", day(30)], ["#e-verifyRef", "MEWA-HC-26-33012"], ["#e-produced", day(-2)], ["#e-date", day(-6)], ["#c-packages", "120"], ["#c-net", "9600"], ["#c-batches", "ASM-B-2610-07"]]);
   });
 
-  // ================================================================ the importer sends them on; PAFN finds the certificate's date
-  await release(col, PW.colleague, fileId, [/^Customs/, /^PAFN$/]);
-  await until(col, (st) => !st.shipments.find((x) => x.id === fileId)?.checklist.some((i) => i.held));
-  await pafn.goto(`${B}/agency/file/?id=${fileId}`); await pafn.waitForTimeout(2200);
-  const before = await main(pafn);
-  await pafn.screenshot({ path: `${t.OUT}/meat-2-pafn-before.png`, fullPage: true });
-  ok(/before the goods were made/.test(before) && !/Doesn't cover batch/.test(before), "PAFN sees the health certificate was issued before the goods were made (its batches now match)");
-  seen("PAFN before asking", before.split("\n").filter((l) => /batch|seize|Samples|held|Ask for/i.test(l)).join(" / "));
-  const ask = pafn.getByRole("button", { name: /^Ask for (the \d+ documents again|an amended|a replacement)/ });
-  ok(await ask.count() > 0, `PAFN's one button asks for the document again (${(await ask.allInnerTexts()).join(", ")})`);
-  await ask.first().click(); await pafn.waitForTimeout(1500);
-  const askedSt = await until(col, (st) => (st.shipments.find((x) => x.id === fileId)?.checklist.filter((i) => i.question) ?? []).length >= 1);
-  const sA = askedSt.shipments.find((x) => x.id === fileId);
-  const added = sA.checklist.filter((i) => i.question);
-  ok(added.length === 1 && added[0].type === "HEALTH" && added[0].label.en === "Replacement health certificate", `one item goes on the checklist: ${added.map((i) => i.label.en).join(", ")}`);
-  ok(added.every((i) => i.owner === sA.importer && i.from === sup.id), "it is the importer's to decide on, the supplier named as who issues it");
-  await pafn.goto(`${B}/agency/file/?id=${fileId}`); await pafn.waitForTimeout(1800);
-  const pafnAfter = await main(pafn);
-  seen("PAFN after asking", pafnAfter.split("\n").filter((l) => /asked|requested|amended|replacement/i.test(l)).join(" / "));
-  ok(/Documents requested: waiting on/.test(pafnAfter), "PAFN's file says the document is requested and who it waits on");
+  // ================================================================ Sila's check sends it back again: dated before the goods were made
+  const back2 = await until(col, (st) => { const i = st.shipments.find((x) => x.id === fileId)?.checklist.find((y) => y.type === "HEALTH"); return i?.state === "needs_correction" && /before the goods were made/.test(i?.reason?.en ?? ""); });
+  const hcBack2 = back2?.shipments.find((x) => x.id === fileId)?.checklist.find((i) => i.type === "HEALTH");
+  ok(/before the goods were made/.test(hcBack2?.reason?.en ?? ""), `Sila's check sends the second certificate back too: ${hcBack2?.reason?.en ?? hcBack2?.state}`);
+  await sp.goto("about:blank"); await sp.goto(`${B}/request/?t=${tok(back2 ?? await t.state(col))}`); await sp.waitForTimeout(1800);
+  await sp.screenshot({ path: `${t.OUT}/meat-2-supplier-back.png`, fullPage: true });
+  ok(/before the goods were made/.test(await main(sp)), "the supplier's link says why, on the certificate");
 
-  // ================================================================ the importer decides: it asks the supplier
-  seen("history", sA.events.slice(-3).map((e) => e.action.en).join(" / "));
-  ok(sA.events.some((e) => /^PAFN asked .+ for replacement health certificate: /.test(e.action.en)), "the history says what PAFN asked for, of whom, and why");
-  const notes = (st, org) => st.notices.filter((n) => n.org === org && (n.href ?? "").includes(fileId)).map((n) => `${n.title.en} — ${n.body.en}`);
-  const impNotes = notes(await t.state(col), sA.importer).filter((n) => /Public Authority for Food and Nutrition asks/.test(n));
-  seen("importer's notices", impNotes.join(" | ") || "none");
-  ok(impNotes.length === 1 && /ask Al-Safi Meat .* for it, or reply instead/.test(impNotes[0]), "the importer is told once, with its choice: ask the supplier, or reply");
-  ok(notes(await t.state(brk), sA.broker).filter((n) => /Public Authority for Food and Nutrition asks/.test(n)).length === 1, "and so is the broker");
-  const lastSupplierMail = async () => (await (await fetch(`${B}/api/test/mail?to=${encodeURIComponent("export@alsafimeat.example")}`)).json())?.payload;
-  const beforePass = await lastSupplierMail();
-  ok(!/Public Authority for Food and Nutrition/.test(`${beforePass?.subject?.en ?? beforePass?.rendered?.subject ?? ""} ${beforePass?.rendered?.text ?? ""}`), "the supplier hears nothing until the importer decides");
-  await col.goto("about:blank"); await col.goto(`${B}/trade/shipment/?id=${fileId}`); await col.waitForTimeout(2000);
-  await col.screenshot({ path: `${t.OUT}/meat-3-importer.png`, fullPage: true });
-  const impText = await main(col);
-  seen("importer's next step", impText.split("\n").filter((l) => /PAFN|asks for|Ask Al-Safi|yourself/i.test(l)).slice(0, 6).join(" / "));
-  const passBtn = col.getByRole("button", { name: /^Ask Al-Safi Meat.* for it$/ }).first();
-  ok(/(PAFN|Public Authority for Food and Nutrition( \(PAFN\))?) asks for the replacement health certificate/.test(impText) && await passBtn.count() > 0, "the importer's next step: PAFN asks for the replacement certificate, with Ask Al-Safi Meat for it");
-  await passBtn.click(); await col.waitForTimeout(1200);
-  const passed = await until(col, (st) => st.shipments.find((x) => x.id === fileId)?.checklist.find((i) => i.question)?.owner === sup.id);
-  const sP = passed.shipments.find((x) => x.id === fileId);
-  ok(sP.checklist.find((i) => i.question)?.owner === sup.id && sP.events.some((e) => /asked Al-Safi Meat .* for replacement health certificate/.test(e.action.en)), "passed on: the supplier owes it now, and the history says the importer asked");
-  // the supplier, in its e-mail and on its link
-  const mail = await lastSupplierMail();
-  const subject = mail?.subject?.en ?? mail?.rendered?.subject ?? "";
-  seen("supplier's e-mail", `${subject} :: ${(mail?.rendered?.text ?? "").slice(0, 400)}`);
-  ok(/asks for the replacement health certificate/.test(subject) && /Asked by the Public Authority for Food and Nutrition/.test(mail?.rendered?.text ?? ""), `the supplier gets one e-mail: what is asked, and who asked, in full (${subject})`);
-  await sp.goto("about:blank"); await sp.goto(`${B}/request/?t=${tok(passed)}`); await sp.waitForTimeout(1800);
-  await sp.screenshot({ path: `${t.OUT}/meat-6-supplier-asked.png`, fullPage: true });
-  const spText = await main(sp);
-  seen("supplier's link", spText.split("\n").filter((l) => /Food and Nutrition|Replacement|batch/i.test(l)).join(" / "));
-  ok(/Replacement health certificate/.test(spText) && /Asked by the Public Authority for Food and Nutrition/.test(spText), "the supplier's link lists the replacement certificate, with who asked");
-
-  // ================================================================ the supplier puts it right; PAFN signs the documents off
-  await docOnLink("Replacement health certificate", async () => {
+  // ================================================================ the supplier puts it right; the importer sends them on; PAFN views
+  await docOnLink("Health certificate", async () => {
     await sp.fill("#e-number", "MEWA-HC-26-33012-R");
     await fillIf([["#e-issuingBody", "Ministry of Environment, Water and Agriculture"], ["#e-validUntil", day(30)], ["#e-verifyRef", "MEWA-HC-26-33012-R"], ["#e-produced", day(-2)], ["#e-date", day(0)], ["#c-packages", "120"], ["#c-net", "9600"], ["#c-batches", "ASM-B-2610-07"]]);
   });
+  const right = await until(col, (st) => st.shipments.find((x) => x.id === fileId)?.checklist.find((i) => i.type === "HEALTH")?.state === "checked");
+  ok(right?.shipments.find((x) => x.id === fileId)?.checklist.find((i) => i.type === "HEALTH")?.state === "checked", "the certificate put right passes Sila's checks");
   await release(col, PW.colleague, fileId, [/^Customs/, /^PAFN$/]);
-  await pafn.goto(`${B}/agency/file/?id=${fileId}`); await pafn.waitForTimeout(2200);
+  await until(col, (st) => !st.shipments.find((x) => x.id === fileId)?.checklist.some((i) => i.held));
+  // PAFN's desk sees the documents with Sila's checks passing, and only views: it decides in its own system
+  await t.deskViews(pafn, fileId, "PAFN");
   const after = await main(pafn);
   await pafn.screenshot({ path: `${t.OUT}/meat-7-pafn-after.png`, fullPage: true });
-  ok(!/Doesn't cover batch|before the goods were made/.test(after), "with it put right, PAFN's checks pass");
-  const signOff = pafn.getByRole("button", { name: /Mark the documents checked/ });
-  ok(await signOff.count() > 0 && await signOff.isEnabled(), "and PAFN can sign the documents off");
-  if (await signOff.count() && await signOff.isEnabled()) { await signOff.click(); await pafn.waitForTimeout(1200); }
-  const checked = await until(col, (st) => !!st.shipments.find((x) => x.id === fileId)?.agencies?.pafn?.checked);
-  ok(!!checked.shipments.find((x) => x.id === fileId)?.agencies?.pafn?.checked, "PAFN's sign-off is on the file");
+  ok(!/Doesn't cover batch|before the goods were made/.test(after), "PAFN's desk shows the certificate put right, its checks passing");
 
   await t.finish();
 })().catch(async (e) => { if (t) { console.log(t.out.join("\n")); } console.log("ERROR " + e.message); process.exit(1); });

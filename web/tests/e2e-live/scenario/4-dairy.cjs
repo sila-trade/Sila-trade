@@ -3,9 +3,9 @@
 // paid in advance, trucked by an overland carrier through the Nuwaiseeb border, and corrects the goods' description.
 // The GCC certificate of origin, issued by the producer's chamber, makes the goods duty-free; the producer is asked for nothing. The
 // supplier sends its documents (the health certificate covering both batches), the carrier its CMR; PAFN sees the
-// measure on the file, checks and plans its samples; the border post's head sees the file; the licensed broker approves
-// the declaration without duty, Sila's last step; the truck reaches the border and PAFN notes its lab result on its
-// desk. PAFN's next circular lifts the measure once the alert is closed, and Sila's reviewer records it.
+// measure on its desk (it samples at the border in its own system); the border post's head sees the file; the licensed
+// broker approves the declaration without duty, Sila's last step, files it, and records PAFN's lab release from its
+// notice. PAFN's next circular lifts the measure once the alert is closed, and Sila's reviewer records it.
 const { stage } = require("./kit.cjs");
 const { flows } = require("./flows.cjs");
 const C = require("./cast.cjs");
@@ -123,17 +123,8 @@ stage("dairy", async (k) => {
   await go(pafn, `/agency/file/?id=${id}`, 2200);
   await shot(pafn, "dairy-pafn-file");
   ok(/PAFN-PM-26-044|Sample every consignment|precautionary/i.test(await main(pafn)), "PAFN's file shows the measure that covers the cheese");
-  const check = pafn.getByRole("button", { name: /Mark the documents checked/ });
-  if (await check.count() && await check.isEnabled()) { await check.click(); await pafn.waitForTimeout(1200); }
-  else ok(false, `PAFN can't mark the documents checked: ${(await main(pafn)).split("\n").slice(0, 40).join(" / ")}`);
-  await go(pafn, `/agency/file/?id=${id}`, 1800);
-  { const another = pafn.getByRole("button", { name: /Choose another|Record a different plan|Your system set another plan/ }); if (await another.count()) { await another.click(); await pafn.waitForTimeout(300); } }
-  const sample = pafn.locator("label").filter({ hasText: /Samples for the lab/ }).first();
-  if (await sample.count()) await sample.click();
-  if (await pafn.locator("#ag-day").count()) await pafn.fill("#ag-day", day(3));
-  await pafn.getByRole("button", { name: /Save the plan|Confirm the plan/ }).click().catch(() => {}); await pafn.waitForTimeout(1500);
-  const planned = await until(col, (st) => !!F.fileOf(st, id)?.agencies?.pafn?.plan);
-  ok(F.fileOf(planned, id)?.agencies?.pafn?.plan?.path === "sample", "PAFN checks the documents, signed, and plans samples at the border as its measure asks");
+  // PAFN's desk views the file with its measure; it checks and samples at the border in its own system
+  await k.deskViews(pafn, id, "PAFN");
 
   // ---------------------------------------------------------------- the border post; the declaration before the truck arrives
   await go(border, "/customs/", 1800);
@@ -154,27 +145,14 @@ stage("dairy", async (k) => {
   // reference the land post looks up (Customs Instructions No. 24 of 2026)
   const { est } = await F.declare(clerk, brk, id);
   ok(/^none|KWD.0\.000/.test(est ?? ""), `Sila's duty estimate: none, GCC origin backed by the producer's certificate (${est})`);
-  // before the truck arrives, PAFN's decision is early: its screen says so, and leaves the step to PAFN
-  await go(pafn, `/agency/file/?id=${id}`, 1800);
-  ok(/The goods aren't here yet/.test(await main(pafn)) && await pafn.getByRole("button", { name: "Record it now" }).count() > 0, "PAFN's outcome before the truck arrives is early: its screen says so, and leaves it to PAFN");
-  // PAFN samples at the border and notes its lab result from its own system, with its reference: its call, recorded as
-  // taken ahead of the arrival date on the file
-  await go(pafn, `/agency/file/?id=${id}`, 1800);
-  const early = pafn.getByRole("button", { name: "Record it now" });
-  if (await early.count()) { await early.click(); await pafn.waitForTimeout(400); }
-  const rel = pafn.locator("label").filter({ has: pafn.locator("input[name=outcome]") }).filter({ hasText: /^Released/ }).first();
-  if (await rel.count()) {
-    await rel.click(); await pafn.fill("#out-ref", "PAFN-LAB-26-71877");
-    await pafn.getByRole("button", { name: /Record (the outcome|it anyway)/ }).first().click(); await pafn.waitForTimeout(800);
-    const anyway = pafn.getByRole("alertdialog").getByRole("button", { name: /anyway/ });
-    if (await anyway.count()) { await anyway.click(); await pafn.waitForTimeout(1200); }
-  } else ok(false, `PAFN can't record its outcome: ${await seen(pafn, 40)}`);
-  const lab = await until(col, (st) => !!F.fileOf(st, id)?.agencies?.pafn?.outcome);
-  ok(!!F.fileOf(lab, id)?.agencies?.pafn?.outcome, `PAFN notes its lab result from its own system, with its reference (${F.fileOf(lab, id)?.agencies?.pafn?.outcome?.ref})`);
   await go(col, `/trade/shipment/?id=${id}`, 1800);
   ok(/Declared|Declaration approved/.test(await main(col)) && /Nothing more is needed from you on Sila|decides (on the declaration )?in its own system/.test(await main(col)), `${id} is declared: nothing more is asked of the importer`);
   await go(col, `/trade/shipment/?id=${id}`, 2000);
   await shot(col, "dairy-done");
+  // PAFN samples at the border and gives its lab result in its own system: the broker files the declaration and records
+  // PAFN's release from its notice, with its reference
+  await k.filed(brk, id, "TD-26-1188");
+  await k.recordDecision(brk, id, "pafn", "PAFN-LAB-26-71877");
 
   // ---------------------------------------------------------------- the alert closes: PAFN's next circular lifts the measure
   await go(adm, "/admin/rules/", 1800);

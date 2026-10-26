@@ -182,27 +182,13 @@ let t;
   }
   const s3 = (await t.state(col)).shipments.find((x) => x.id === fileId);
 
-  // ================================================================ PAI checks the conformity documents and plans; the approvals come in
+  // ================================================================ PAI views the file; the approvals come in
   // what the supplier and the forwarder sent reaches the importer first: released to the broker, customs and PAI
   await release(col, PW.colleague, fileId, [/^Customs/, /^PAI$/]);
   const rel1 = await until(brk, (st) => st.shipments.find((x) => x.id === fileId)?.checklist.filter((i) => i.held).length === 0 && Object.values(st.docs).some((d) => d.type === "INV" && d.shipment === fileId));
   ok(!!rel1 && Object.values(rel1.docs).some((d) => d.type === "AWB" && d.shipment === fileId), "the importer's colleague releases what came in to the broker, customs and PAI, signed");
-  await pai.goto(`${B}/agency/file/?id=${fileId}`); await pai.waitForTimeout(2000);
-  const checkDocs = pai.getByRole("button", { name: /Mark the documents checked/ });
-  if (await checkDocs.count() && await checkDocs.isEnabled()) { await checkDocs.click(); await pai.waitForTimeout(1200); }
-  else ok(false, `PAI can't mark the documents checked: ${(await main(pai)).split("\n").slice(0, 40).join(" / ")}`);
-  await pai.goto(`${B}/agency/file/?id=${fileId}`); await pai.waitForTimeout(1800);
-  // where the law leaves a choice, each path is its own button; a plan the law fixes is confirmed
-  const path = pai.getByRole("button", { name: /^(Clearance on the inspection report|Confirm the plan)$/ });
-  if (await path.count()) await path.first().click();
-  else {
-    const docsOnly = pai.locator("label").filter({ hasText: /Clearance on the inspection report/ }).first();
-    if (await docsOnly.count()) await docsOnly.click();
-    await pai.getByRole("button", { name: /Save the plan|Confirm the plan/ }).click().catch(() => {});
-  }
-  await pai.waitForTimeout(1500);
-  const paiSide = (await until(col, (st) => !!st.shipments.find((x) => x.id === fileId)?.agencies?.pai?.plan)).shipments.find((x) => x.id === fileId)?.agencies?.pai;
-  ok(!!paiSide?.checked && paiSide?.plan?.path === "documents", `PAI checks the documents (signed) and plans clearance on the inspection report (${paiSide?.plan?.path})`);
+  // PAI's desk only views the file: it checks the conformity documents and decides in its own system
+  await t.deskViews(pai, fileId, "PAI");
 
   const submitOwn = async (who, pw, base, name, fill) => {
     await who.goto("about:blank"); await who.goto(`${B}${base}?id=${fileId}#documents`); await who.waitForTimeout(1800);
@@ -255,6 +241,9 @@ let t;
   await col.goto("about:blank"); await col.goto(`${B}/trade/shipment/?id=${fileId}`); await col.waitForTimeout(1800);
   await col.screenshot({ path: `${t.OUT}/air-2-done.png`, fullPage: true });
   ok(/Declared|Declaration approved/.test(await main(col)) && /Nothing more is needed from you on Sila|decides (on the declaration )?in its own system/.test(await main(col)), "by air: declared, nothing more asked");
+  // filed in the customs system; PAI's clearance on the inspection report comes in its notice, recorded by the broker
+  await t.filed(brk, fileId, "TD-26-88214");
+  await t.recordDecision(brk, fileId, "pai", "PAI-CLR-26-88214");
 
   await t.finish();
 })().catch(async (e) => { if (t) { console.log(t.out.join("\n")); } console.log("ERROR " + e.message); process.exit(1); });
