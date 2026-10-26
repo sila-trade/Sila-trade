@@ -19,7 +19,7 @@ import type { Bi } from "@/lib/i18n";
 import { tidy } from "@/lib/i18n";
 import { POSTS } from "@/lib/sila/catalog";
 import { DAY } from "@/lib/sila/engine";
-import { inSandbox } from "@/lib/sila/env";
+import { agenciesAct, inSandbox } from "@/lib/sila/env";
 import { type Me } from "@/lib/sila/me";
 import { teamOf, titleOf } from "@/lib/sila/roles";
 import { joined, markRead, noticesFor, unreadFor } from "@/lib/sila/store";
@@ -100,10 +100,10 @@ const NAV: Record<Ws, Group[]> = {
       { href: "/agency/lookup", label: b("Look up and verify", "البحث والتحقق"), icon: ScanSearch },
       // (any body's circulars may carry measures: shown once one is recorded, or for a body whose rules provide them)
       { href: "/agency/measures", label: b("Measures", "الإجراءات الاحترازية"), icon: ShieldBan, show: (me) => takesMeasures(me.org) || (me.st.measures ?? []).some((m) => m.org === me.org.id), count: (me) => (me.st.measures ?? []).filter((m) => m.org === me.org.id && !m.lifted).length },
-      { href: "/agency/questions", label: b("Questions", "الأسئلة"), icon: MessageSquareText },
+      { href: "/agency/questions", label: b("Questions", "الأسئلة"), icon: MessageSquareText, show: () => agenciesAct() },
     ] },
     { title: b("Desk", "المكتب"), items: [
-      { href: "/agency/settings", label: b("Desk settings", "إعدادات المكتب"), icon: SlidersHorizontal, show: (me) => me.admin },
+      { href: "/agency/settings", label: b("Desk settings", "إعدادات المكتب"), icon: SlidersHorizontal, show: (me) => me.admin && agenciesAct() },
     ] },
   ],
   admin: [

@@ -36,7 +36,8 @@ const put = (id: string, type: string, entered: Record<string, unknown> = {}) =>
 const atPafn = (id: string) => !!file(id).customs.agencies?.includes("pafn");
 
 beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
-beforeEach(() => { resetEnv(); setEnv({ now: () => Date.parse(AT) }); st = seed(AT); });
+// (the agencies' own acts, built for when they act on Sila: env.ts agenciesAct; the MVP has them view only)
+beforeEach(() => { resetEnv(); setEnv({ now: () => Date.parse(AT), agenciesAct: true }); st = seed(AT); });
 
 describe("customs gets the file with the commercial set", () => {
   it("not with the invoice alone; with the invoice and the packing list", () => {

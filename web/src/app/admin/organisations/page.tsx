@@ -1,4 +1,5 @@
 "use client";
+import { agenciesAct } from "@/lib/sila/env";
 import { useState } from "react";
 import { Search } from "lucide-react";
 import { Badge, btn, Card, cx, Empty, field, label, Modal, PageHeader, Tabs, Td, Th } from "@/components/ui";
@@ -183,7 +184,8 @@ export default function Organisations() {
       </Modal>
       <Modal open={!!body} onClose={() => setBody(null)} title={tx("Add a government agency", "أضيفوا جهة حكومية")}
         footer={<><button onClick={() => setBody(null)} className={btn.secondary}>{tx("Cancel", "إلغاء")}</button><button disabled={!body || !emailOk(body.email)} onClick={() => { if (body) addOrg(me.actor, { kind: "agency", body: body.id, email: body.email.trim() }); setBody(null); }} className={btn.primary}>{tx("Add", "إضافة")}</button></>}>
-        <p className="mb-3 text-[13px] text-muted">{tx("It sees the files whose goods the tariff names it for, and records its decisions with its own reference. Add its head next.", "ترى الملفات التي يحددها لها التعريف الجمركي، وتسجّل قراراتها بمرجعها. أضيفوا رئيسها بعد ذلك.")}</p>
+        <p className="mb-3 text-[13px] text-muted">{agenciesAct() ? tx("It sees the files whose goods the tariff names it for, and records its decisions with its own reference. Add its head next.", "ترى الملفات التي يحددها لها التعريف الجمركي، وتسجّل قراراتها بمرجعها. أضيفوا رئيسها بعد ذلك.")
+          : tx("It sees the files whose goods the tariff names it for, and the decisions the brokers record from its notices. Add its head next.", "ترى الملفات التي يحددها لها التعريف الجمركي، والقرارات التي يسجّلها المخلّصون من إشعاراتها. أضيفوا رئيسها بعد ذلك.")}</p>
         {body && <div className="grid gap-3">
           <div><label className={label} htmlFor="b-body">{tx("Agency", "الجهة")}</label>
             <select id="b-body" value={body.id} onChange={(e) => setBody({ ...body, id: e.target.value })} className={field}>{offBodies.map((x) => <option key={x.id} value={x.id}>{L(bodyName(x.id))}</option>)}</select></div>

@@ -1,5 +1,5 @@
 "use client";
-import { atCustoms } from "@/lib/sila/policy";
+import { agencyActs, atCustoms } from "@/lib/sila/policy";
 import { lowerFirst, arDocsOf, arN, arProblems, owns } from "@/lib/i18n";
 import Link from "next/link";
 import { useState } from "react";
@@ -17,6 +17,8 @@ import { askDocuments, askQuestion, markAgencyChecked, planAgency, recordOutcome
 import { agencyNames, lineOf } from "@/lib/sila/tariff";
 import { acceptedFor, standingOf, type Proof } from "@/lib/sila/conformity";
 import { authority, type Cite, govName } from "@/lib/sila/law";
+import { endingOf } from "@/lib/sila/ending";
+import { agenciesAct } from "@/lib/sila/env";
 import { Cites } from "./law";
 import type { Bi } from "@/lib/i18n";
 import type { AgencyPath, ChecklistItem, DocType, Measure, Outcome, Shipment, State } from "@/lib/sila/types";
@@ -55,7 +57,10 @@ export function AgencyRow({ s, st, inTodo }: { s: Shipment; st: State; inTodo?: 
     open && c.fail > 0 && <Badge key="f" tone="bad">{tx(`${c.fail} document problem${c.fail === 1 ? "" : "s"}`, `${arProblems(c.fail)} في المستندات`)}</Badge>,
     released ? <span key="r" className="text-ok">{tx("Released", "أُفرج عنها")}</span>
       : side?.plan ? <span key="p" className="text-fg">{L(pathName(me.org, side.plan.path)).split(/[;؛،]/)[0]}{side.booked && <span className="text-muted"> · {L(BOOKING[side.booked.kind])} · {fmtDate(side.booked.on, lang)}</span>}</span>
-      // (not on the list of files to check and plan: the list says it)
+      // its decision as the broker recorded it from its notice
+      : s.after?.[`decision:${authority(me.org)}`] ? <span key="d" className={s.after[`decision:${authority(me.org)}`].kind === "refused" ? "text-bad" : "text-ok"}>{s.after[`decision:${authority(me.org)}`].kind === "refused" ? tx("Refused", "مرفوضة") : tx("Released", "أُفرج عنها")}</span>
+      // (not on the list of files to check and plan: the list says it; while only viewing, the plan its rules give)
+      : open && !agenciesAct() && suggestPath(st, s, me.org)?.path ? <span key="t" className="text-muted">{L(pathName(me.org, suggestPath(st, s, me.org)!.path!)).split(/[;؛،]/)[0]}</span>
       : open && !inTodo && suggestPath(st, s, me.org)?.path ? <span key="t" className="font-medium text-warn">{tx("To plan", "للتخطيط")}</span> : null,
     open && !c.fail && c.pending > 0 && !side?.plan && <span key="c" className="text-muted">{tx("Documents to come", "مستندات قادمة")}</span>,
   ].filter(Boolean);
@@ -122,7 +127,7 @@ const worst = (a: About) => (a.checks.some((c) => c.state === "fail") ? "fail" :
  * importer's side for every correction (one question per document, onto the checklist of whoever sent it). What's still
  * to come and what's in order are one line each; every check and its rule open on demand.
  */
-function DocumentCheck({ s, me, checks, ahead }: { s: Shipment; me: Me; checks: AgencyCheck[]; ahead: boolean }) {
+function DocumentCheck({ s, me, checks, ahead, readOnly }: { s: Shipment; me: Me; checks: AgencyCheck[]; ahead: boolean; readOnly?: boolean }) {
   const { L, lang } = useT();
   const tx = useTx();
   const groups = byDocument(checks);
@@ -131,7 +136,7 @@ function DocumentCheck({ s, me, checks, ahead }: { s: Shipment; me: Me; checks: 
   // the documents in order (the goods themselves only say something when something is wrong with them)
   const fine = groups.filter((g) => worst(g) === "pass" && !!g.doc);
   const asked = (g: About) => askedFor(s, me.org.id, g.doc);
-  const toAsk = wrong.filter((g) => g.doc && !asked(g));
+  const toAsk = readOnly ? [] : wrong.filter((g) => g.doc && !asked(g));
   const [by, setBy] = useState("");
   const askAll = () => askDocuments(me.actor, s.id, toAsk.map((g) => {
     const said = g.checks.filter((c) => c.state === "fail" || c.state === "warn");
@@ -298,40 +303,14 @@ function PlanForm({ s, me, onDone, onCancel }: { s: Shipment; me: Me; onDone: ()
   const booking = needsBooking(me.org, path);
   // the plan stands without a day: the day is added once the arrival date is known
   const save = (p: AgencyPath) => { planAgency(me.actor, s.id, p, needsBooking(me.org, p) && day ? { on: homeAt(day, "09:00"), place: places[place] } : undefined); onDone(); };
-  const rules = PLAN_RULES[authority(me.org)] ?? [];
-  const reasons = (rs: { text: Bi; cite: Cite[] }[] | undefined, tone?: "bad") => !!rs?.length && (
-    <ul className={cx("space-y-1.5 text-[12.5px]", tone === "bad" ? "text-bad" : "text-fg")}>
-      {rs.map((r, i) => <li key={i}><span className="first-letter:uppercase">{L(r.text)}</span> <Cites cs={r.cite} /></li>)}
-    </ul>
-  );
-  const how = (rules.length > 0 || !!call?.always?.length) && (
-    <More show={tx("All the rules", "كل القواعد")} hide={tx("Hide", "إخفاء")}>
-      {!!call?.always?.length && (
-        <div className="my-2">
-          <div className="mb-1 text-[12px] font-medium text-muted">{tx("On every consignment, whatever the plan", "على كل إرسالية، أياً كانت الخطة")}</div>
-          {reasons(call.always)}
-        </div>
-      )}
-      <ol className="my-2 divide-y divide-line rounded-lg border border-line bg-surface-solid text-[12.5px]">
-        {rules.map((r, i) => (
-          <li key={i} className="px-3 py-2">
-            <div className="text-fg">{L(r.when)} <span className="text-muted">{tx("→", "←")} {L(r.then)}</span></div>
-            <Cites cs={r.cite} />
-          </li>
-        ))}
-      </ol>
-      <p className="text-[12px] text-faint">{tx("The first rule that applies sets the plan.", "أول قاعدة تنطبق تحدد الخطة.")}</p>
-    </More>
-  );
-  // what's missing comes first: the plan is what it therefore takes
-  const missing = !!call?.seizure?.length && <div className="rounded-xl bg-bad-soft px-3 py-2.5"><div className="mb-1 text-[12px] font-medium text-bad">{tx("Missing: the consignment may be held until it is put right", "ناقص: قد تُحجز الإرسالية حتى يُصحَّح")}</div>{reasons(call!.seizure!, "bad")}</div>;
-  const why = !!call?.triggers?.length && <div><div className="mb-1 text-[12px] font-medium text-muted">{tx("Why, on this file", "السبب في هذا الملف")}</div>{reasons(call!.triggers!)}</div>;
+  const reasons = (rs: { text: Bi; cite: Cite[] }[] | undefined, tone?: "bad") => <Reasons rs={rs} tone={tone} />;
+  const how = <AllRules me={me} call={call} />;
+  const hasRules = (PLAN_RULES[authority(me.org)] ?? []).length > 0 || !!call?.always?.length;
+  const missing = <Missing call={call} />;
+  const why = <Why call={call} />;
   // the goods can't come in: nothing to plan
-  if (call && !call.path) return <div className="space-y-3"><div className="rounded-xl bg-bad-soft px-3 py-2.5 text-bad"><div className="font-medium">{L(call.required ?? call.why)}</div><Cites cs={call.cite} /></div>{missing}{why}{how}</div>;
-  // the condition under which the rules allow the other plan, said where the choice is made
-  const or = call?.path && !call.set && call.alt && call.altWhen && (
-    <p className="text-[12.5px] text-muted"><span className="font-medium text-fg">{tx("Or", "أو")} {L(pathName(me.org, call.alt)).split(/[;؛،]/)[0].toLowerCase()}</span>: {L(call.altWhen.text)} <Cites cs={call.altWhen.cite} /></p>
-  );
+  if (call && !call.path) return <div className="space-y-3"><NoEntry call={call} />{missing}{why}{how}</div>;
+  const or = <Or me={me} call={call} />;
   if (call?.path && !choosing) {
     const book = needsBooking(me.org, call.path) || (!!call.alt && needsBooking(me.org, call.alt));
     return (
@@ -350,7 +329,7 @@ function PlanForm({ s, me, onDone, onCancel }: { s: Shipment; me: Me; onDone: ()
           {call.set && <button onClick={() => setChoosing(true)} className={btn.ghost}>{tx("Your system set another plan", "حدّد نظامكم خطة أخرى")}</button>}
         </div>
         {or}
-        {(!!call.triggers?.length || !!how) && (
+        {(!!call.triggers?.length || hasRules) && (
           <More show={tx("Why this plan", "لماذا هذه الخطة")} hide={tx("Hide", "إخفاء")}>
             <div className="my-2 space-y-3">
               {!!call.triggers?.length && reasons(call.triggers)}
@@ -389,6 +368,126 @@ function PlanForm({ s, me, onDone, onCancel }: { s: Shipment; me: Me; onDone: ()
         {(onCancel || (call?.path && !side?.plan)) && <button onClick={() => (onCancel ? onCancel() : setChoosing(false))} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>}
       </div>
       {how}
+    </div>
+  );
+}
+
+type Call = ReturnType<typeof suggestPath>;
+/** Reasons the rules give, each with its law. */
+function Reasons({ rs, tone }: { rs?: { text: Bi; cite: Cite[] }[]; tone?: "bad" }) {
+  const { L } = useT();
+  if (!rs?.length) return null;
+  return (
+    <ul className={cx("space-y-1.5 text-[12.5px]", tone === "bad" ? "text-bad" : "text-fg")}>
+      {rs.map((r, i) => <li key={i}><span className="first-letter:uppercase">{L(r.text)}</span> <Cites cs={r.cite} /></li>)}
+    </ul>
+  );
+}
+/** Every rule that sets the agency's plan, in order, and what applies to every consignment, on demand. */
+function AllRules({ me, call }: { me: Me; call: Call }) {
+  const { L } = useT();
+  const tx = useTx();
+  const rules = PLAN_RULES[authority(me.org)] ?? [];
+  if (!rules.length && !call?.always?.length) return null;
+  return (
+    <More show={tx("All the rules", "كل القواعد")} hide={tx("Hide", "إخفاء")}>
+      {!!call?.always?.length && (
+        <div className="my-2">
+          <div className="mb-1 text-[12px] font-medium text-muted">{tx("On every consignment, whatever the plan", "على كل إرسالية، أياً كانت الخطة")}</div>
+          <Reasons rs={call.always} />
+        </div>
+      )}
+      <ol className="my-2 divide-y divide-line rounded-lg border border-line bg-surface-solid text-[12.5px]">
+        {rules.map((r, i) => (
+          <li key={i} className="px-3 py-2">
+            <div className="text-fg">{L(r.when)} <span className="text-muted">{tx("→", "←")} {L(r.then)}</span></div>
+            <Cites cs={r.cite} />
+          </li>
+        ))}
+      </ol>
+      <p className="text-[12px] text-faint">{tx("The first rule that applies sets the plan.", "أول قاعدة تنطبق تحدد الخطة.")}</p>
+    </More>
+  );
+}
+/** What's missing comes first: the plan is what it therefore takes. */
+function Missing({ call }: { call: Call }) {
+  const tx = useTx();
+  if (!call?.seizure?.length) return null;
+  return <div className="rounded-xl bg-bad-soft px-3 py-2.5"><div className="mb-1 text-[12px] font-medium text-bad">{tx("Missing: the consignment may be held until it is put right", "ناقص: قد تُحجز الإرسالية حتى يُصحَّح")}</div><Reasons rs={call.seizure} tone="bad" /></div>;
+}
+function Why({ call }: { call: Call }) {
+  const tx = useTx();
+  if (!call?.triggers?.length) return null;
+  return <div><div className="mb-1 text-[12px] font-medium text-muted">{tx("Why, on this file", "السبب في هذا الملف")}</div><Reasons rs={call.triggers} /></div>;
+}
+/** The goods can't come in: nothing to plan. */
+function NoEntry({ call }: { call: NonNullable<Call> }) {
+  const { L } = useT();
+  return <div className="rounded-xl bg-bad-soft px-3 py-2.5 text-bad"><div className="font-medium">{L(call.required ?? call.why)}</div><Cites cs={call.cite} /></div>;
+}
+/** The condition under which the rules allow the other plan. */
+function Or({ me, call }: { me: Me; call: Call }) {
+  const { L } = useT();
+  const tx = useTx();
+  if (!call?.path || call.set || !call.alt || !call.altWhen) return null;
+  return <p className="text-[12.5px] text-muted"><span className="font-medium text-fg">{tx("Or", "أو")} {L(pathName(me.org, call.alt)).split(/[;؛،]/)[0].toLowerCase()}</span>: {L(call.altWhen.text)} <Cites cs={call.altWhen.cite} /></p>;
+}
+
+/**
+ * The file as the agency's desk shows it while agencies only view on Sila (env.ts): its decision as the broker recorded
+ * it from the agency's notice, Sila's checks on the documents it reads, and the plan its rules give for arrival. The
+ * agency decides in its own system.
+ */
+export function AgencyReview({ s, me }: { s: Shipment; me: Me }) {
+  const { L, lang } = useT();
+  const tx = useTx();
+  const now = useNow();
+  const st = me.st;
+  const checks = agencyChecks(st, s, me.org);
+  const sum = checkSummary(checks);
+  const body = authority(me.org);
+  const end = endingOf(st, s, now);
+  const decision = end.find((x) => x.id === `decision:${body}`), hold = end.find((x) => x.id === `hold:${body}`);
+  const call = suggestPath(st, s, me.org);
+  const plans = (agencyScope(me.org)?.paths.length ?? 0) > 0;
+  const filed = s.declaration.finalNo ?? s.declaration.tempNo;
+  const who = (org?: string) => L(st.orgs[org ?? ""]?.short ?? { en: "", ar: "" });
+  const yours = s.checklist.filter((i) => i.doc && seesDoc(st, s, me.org.id, i.doc)).map((i) => docOn(s, i.type));
+  const rec = decision?.state === "done" ? decision.rec : undefined;
+  return (
+    <div className="space-y-6">
+      <Card>
+        <CardHeader title={tx("Decision", "القرار")} sub={rec
+          ? <>{L(rec.what ?? decision!.done)}{rec.ref && <> · <span className="ltr font-mono">{rec.ref}</span></>} · {fmtDate(rec.on, lang)}</>
+          : filed ? tx(`Filed in the customs system as ${filed}`, `قُدّم في النظام الجمركي برقم ${filed}`)
+          : s.eta ? hasArrived(s, now) ? tx(`Arrived on ${fmtDate(s.eta, "en")}`, `وصلت في ${fmtDate(s.eta, "ar")}`) : tx(`Arrives on ${fmtDate(s.eta, "en")}`, `تصل في ${fmtDate(s.eta, "ar")}`)
+          : tx("Arrival date not known yet", "لم يُعرف موعد الوصول بعد")} />
+        <div className="space-y-2 px-5 py-4 text-[13px]">
+          <p className="text-muted">{rec
+            ? tx(`Recorded by ${who(rec.org)} from your notice.`, `سجّلتها ${who(rec.org)} من إشعاركم.`)
+            : tx("You decide in your own system. The broker records your decision here, with its reference, from your notice.", "تبتّون في نظامكم، ويسجّل المخلّص قراركم هنا بمرجعه من إشعاركم.")}</p>
+          {hold && <p><span className="font-medium text-fg">{L(hold.state === "done" ? hold.done : hold.name)}</span>{hold.rec?.ref && <> · <span className="ltr font-mono">{hold.rec.ref}</span></>}{hold.state !== "done" && hold.hint && <span className="text-muted"> · {L(hold.hint)}</span>}</p>}
+        </div>
+      </Card>
+      <Card>
+        <CardHeader title={tx("Documents", "المستندات")} sub={sum.fail ? tx(`${sum.fail} problem${sum.fail === 1 ? "" : "s"}`, arProblems(sum.fail)) : sum.pending ? tx(`Waiting for ${sum.pending} document${sum.pending === 1 ? "" : "s"}`, `بانتظار ${arDocsOf(sum.pending)}`) : checks.length ? tx("In order", "سليمة") : undefined} />
+        <div className="px-5 py-4 text-[13px]">
+          {checks.length ? <DocumentCheck s={s} me={me} checks={checks} ahead={false} readOnly />
+            : <p className="text-muted">{yours.length ? tx(`On the file: ${yours.map((x) => x.en).join(", ")}.`, `في الملف: ${yours.map((x) => x.ar).join("، ")}.`) : tx("Nothing to check on the documents for these goods.", "لا شيء يُفحص في مستندات هذه البضاعة.")}</p>}
+        </div>
+      </Card>
+      {plans && call && (
+        <Card>
+          <CardHeader title={tx("Arrival plan", "خطة الوصول")} sub={call.path ? (call.set ? tx("Required by law", "مطلوب قانوناً") : tx("Default under the law", "الخطة الافتراضية بموجب القانون")) : undefined} />
+          <div className="space-y-3 px-5 py-4 text-[13px]">
+            {call.path ? <div className="font-medium text-fg">{L(call.required ?? pathName(me.org, call.path))} <Cites cs={call.cite} /></div> : <NoEntry call={call} />}
+            <Missing call={call} />
+            <Or me={me} call={call} />
+            <Why call={call} />
+            <AllRules me={me} call={call} />
+          </div>
+        </Card>
+      )}
     </div>
   );
 }
@@ -450,6 +549,8 @@ export function AgencyConformity({ s, me }: { s: Shipment; me: Me }) {
   const { consignment, groups } = standingOf(me.st, s, me.org);
   if (!groups.length) return null;
   const asked = (type?: DocType) => s.customs.questions.find((q) => q.org === me.org.id && q.type === type && q.state === "open");
+  // (asking the broker is an act: only where agencies act on Sila)
+  const acts = agencyActs(me.st, me.actor, s);
   const ask = (p: Proof, goods: Bi) => askQuestion(me.actor, s.id, { en: `Please add the ${lowerFirst(p.what.en)} for the ${goods.en.toLowerCase()} to the file.`, ar: `يرجى إضافة ${p.what.ar} الخاصة بـ${goods.ar} إلى الملف.` }, p.doc);
   const b = (en: string, ar: string): Bi => ({ en, ar });
   const head = "mb-1 mt-3 text-[12px] font-semibold text-muted first:mt-0";
@@ -460,7 +561,7 @@ export function AgencyConformity({ s, me }: { s: Shipment; me: Me }) {
         {consignment && (
           <li className="px-5 py-3.5 text-[13px]">
             <div className="mb-1.5 font-semibold">{tx("This shipment", "هذه الشحنة")}</div>
-            {consignment.missing ? <MissingProof p={consignment.missing} q={asked(consignment.missing.doc)} onAsk={() => ask(consignment.missing!, b("shipment", "الشحنة"))} />
+            {consignment.missing ? <MissingProof p={consignment.missing} q={asked(consignment.missing.doc)} onAsk={acts ? () => ask(consignment.missing!, b("shipment", "الشحنة")) : undefined} />
               : consignment.onFile && <OnFileProof p={consignment.onFile} />}
           </li>
         )}
@@ -469,7 +570,7 @@ export function AgencyConformity({ s, me }: { s: Shipment; me: Me }) {
             <div className="font-semibold">{L(group.goods)}</div>
             <ul className="mt-2 space-y-2">
               {/* what comes inside the shipment's missing report is asked for there, once */}
-              {missing.map((p, i) => <li key={`m${i}`}><MissingProof p={p} q={asked(p.doc)} onAsk={consignment?.missing?.doc === p.doc ? undefined : () => ask(p, group.goods)} /></li>)}
+              {missing.map((p, i) => <li key={`m${i}`}><MissingProof p={p} q={asked(p.doc)} onAsk={!acts || consignment?.missing?.doc === p.doc ? undefined : () => ask(p, group.goods)} /></li>)}
               {onFile.map((p, i) => <li key={`f${i}`}><OnFileProof p={p} /></li>)}
             </ul>
             <p className="mt-2 text-fg">{L(testing)}</p>

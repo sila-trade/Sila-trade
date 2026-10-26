@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Pool } from "pg";
-import { resetEnv } from "@core/env";
+import { resetEnv, setEnv } from "@core/env";
 import { addsFor, agencyDecides, approveBlockers, outcomeBlockers, outOfOrder, prepareBlockers, submitBlockers, unrecorded } from "@core/procedure";
 import type { Blocker } from "@core/refuse";
 import type { Shipment, State, Ws } from "@core/types";
@@ -50,6 +50,8 @@ beforeAll(async () => {
   resetEnv();
   ({ pool, close } = await freshDb());
   installServerEnv();
+  // (the agencies' own acts, built for when they act on Sila: env.ts agenciesAct; the MVP has them view only)
+  setEnv({ agenciesAct: true });
   loadTariffFile(tariffPath());
   await loadScenario(pool, "demo");
   const one = async (org: string) => (await pool.query<{ id: string }>(`select id from people where org = $1 and not "left" order by id limit 1`, [org])).rows[0].id;

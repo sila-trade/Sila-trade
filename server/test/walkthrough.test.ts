@@ -30,7 +30,8 @@ const put = (id: string, t: string) => {
 const SAILS = { etd: "2026-10-10", eta: "2026-10-30" };
 
 beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
-beforeEach(() => { resetEnv(); st = seed(AT); });
+// (the agencies' own acts, built for when they act on Sila: env.ts agenciesAct; the MVP has them view only)
+beforeEach(() => { resetEnv(); setEnv({ agenciesAct: true }); st = seed(AT); });
 
 describe("the walkthrough's file", () => {
   it("consent to share with customs, given as the file opens, holds until the broker accepts; PAAF's permit stays the importer's", () => {

@@ -1,7 +1,7 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
 import { originClaim } from "@core/engine";
-import { nowIso, resetEnv } from "@core/env";
+import { nowIso, resetEnv, setEnv } from "@core/env";
 import { agencySees, atAgency, atCustoms, customsSees, releaseTargets } from "@core/policy";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
@@ -29,7 +29,8 @@ const send = (id: string, type: string, entered: Record<string, unknown>) => {
 };
 
 beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
-beforeEach(() => { resetEnv(); st = seed(AT); });
+// (the agencies' own acts, built for when they act on Sila: env.ts agenciesAct; the MVP has them view only)
+beforeEach(() => { resetEnv(); setEnv({ agenciesAct: true }); st = seed(AT); });
 
 describe("when a file reaches customs and the agencies", () => {
   it("consent at opening tells nobody: no desk lists the file, no officer or agency is notified", () => {

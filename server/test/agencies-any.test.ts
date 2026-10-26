@@ -2,7 +2,7 @@ import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
 import { agencyDecides, agencyScope, deciders, lawRequires, outcomesOf, regimeOf, suggestPath } from "@core/agency";
 import { govUses } from "@core/gov";
-import { resetEnv } from "@core/env";
+import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import { seesDoc } from "@core/view";
 import type { State } from "@core/types";
@@ -24,7 +24,8 @@ const file = (id: string) => st.shipments.find((s) => s.id === id)!;
 
 beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
 beforeEach(() => {
-  resetEnv(); st = seed(AT);
+  // (the agencies' own acts, built for when they act on Sila: env.ts agenciesAct; the MVP has them view only)
+  resetEnv(); setEnv({ agenciesAct: true }); st = seed(AT);
   sila.person = Object.values(st.people).find((p) => st.orgs[p.org]?.kind === "operator")!.id;
   sila.org = st.people[sila.person].org;
 });

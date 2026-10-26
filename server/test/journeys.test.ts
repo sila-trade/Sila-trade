@@ -8,7 +8,7 @@ import { extrasFor } from "@core/library";
 import { containerDigit, goodToAdd, hasArrived, isActionable, isDeclared, isOpen } from "@core/engine";
 import { fileMeets, REQUIREMENTS } from "@core/regulation";
 import { lineOf, setTariff, tariffLines, type TariffData } from "@core/tariff";
-import { resetEnv, setEnv } from "@core/env";
+import { agenciesAct, resetEnv, setEnv } from "@core/env";
 import { planFor, type Plan } from "@core/plan";
 import { bankAsks, creditAgainstApplication } from "@core/credit";
 import { originalsOwed } from "@core/originals";
@@ -98,10 +98,9 @@ const UNPAID: Pace[] = ["unpaid-held", "unpaid-lapsed", "unpaid-delivered", "unp
  * back once for correction as it comes in, by the importer, or by its broker; customs asking for the invoice again and
  * for a document not on the file, the importer passing on what another issues; a document asked for answered in words,
  * customs insisting, the document then asked of its issuer; customs replying to the importer's answer, and the importer
- * answering again; an agency asking for a document before it checks the file; the importer's bank asking the importer
- * for its own documents; the importer and its broker reminding the parties late with theirs. Each agency deciding on the
- * goods releasing them under undertaking first, or re-testing first, or refusing them; an agency checking them another
- * way than the one Sila suggests; PAFN's measure on the goods from their origin taken while the file runs, a test or a
+ * answering again; the importer's bank asking the importer for its own documents; the importer and its broker
+ * reminding the parties late with theirs. A body's decision on the goods, as the broker records it from its notice,
+ * releasing them under undertaking first, or refusing them (agencies only view on Sila: docs/build/MVP-PLAN.md §1); PAFN's measure on the goods from their origin taken while the file runs, a test or a
  * ban, then lifted; a body's ban Sila records from its circular, lifted, or the file cancelled under it; a document rule
  * Sila's staff add from a change the watcher found, which the post's head signs; a rule Sila turns off, or the post's
  * head turns off at the post, while its document is still to come. The file deleted as it opens (opened by mistake);
@@ -130,8 +129,8 @@ const UNPAID: Pace[] = ["unpaid-held", "unpaid-lapsed", "unpaid-delivered", "unp
  * called off); a supplier's application refused once and given again; the bank's people changed by Sila's team.
  */
 const MORE_TURNS: Pace[] = ["line-declines", "agent-declines", "appointment-declined", "credit-declined", "amendment-declined", "amendment-rejected",
-  "paper-amended", "returns-every", "broker-returns", "customs-asks-docs", "answered-in-words", "question-follow-up", "agency-asks-docs", "bank-asks", "reminders",
-  "agency-undertaking", "agency-retest", "agency-refuses", "agency-other-path", "measure-test", "measure-ban", "ban-lifted", "ban-cancels", "rule-added", "rule-off",
+  "paper-amended", "returns-every", "broker-returns", "customs-asks-docs", "answered-in-words", "question-follow-up", "bank-asks", "reminders",
+  "agency-undertaking", "agency-refuses", "measure-test", "measure-ban", "ban-lifted", "ban-cancels", "rule-added", "rule-off",
   "deleted", "cancel-at-opening", "cancel-shared", "cancel-drafted", "cancel-arrived", "cancel-ebl", "corrects-goods", "corrects-payment", "corrects-terms", "corrects-bill", "corrects-broker", "dates-moved", "messages",
   "ebl-away-refused", "ebl-away-back", "ebl-from-platform", "ebl-attached", "ebl-from-carrier", "ebl-carrier-paper", "set-made", "set-presented", "presents-as-is", "corrects-for-bank", "presents-short", "space-closed",
   "after-filing", "exemption", "adds-document", "codes-confirmed", "broker-ended", "broker-quits", "sharing-off", "supplier-suspended", "broker-suspended", "forwarder-removed", "supplier-removed",
@@ -168,8 +167,8 @@ type CreditTerms = "plain" | "terms" | "eucp";
  * from its link, or another the importer asks), and the line a supplier names (on Sila, or by its e-mail).
  */
 type Setup = { books: Books; broker: BrokerWay; supplier: "account" | "new"; release: "auto" | "hand"; share: boolean; dates: boolean;
-  /** the bodies on Sila: the seeded desks, every body, or every body with none acting on its desk (the file never waits on one) */
-  agencies: "seed" | "all" | "silent";
+  /** the bodies on Sila: the seeded desks, or every body (each only viewing: docs/build/MVP-PLAN.md §1) */
+  agencies: "seed" | "all";
   bank: "account" | "link"; sellerBank: boolean; credit: CreditTerms; collect: "plain" | "terms"; deposit: boolean; agent: "sila" | "link" | "asked"; line: "sila" | "email";
   /** the documents no rule requires that help the goods through: none asked, asked as the file opens, or later */
   optional: "none" | "opening" | "later";
@@ -180,7 +179,7 @@ const SETUP: Setup = { books: "self", broker: "api", supplier: "account", releas
   bank: "account", sellerBank: false, credit: "plain", collect: "plain", deposit: false, agent: "sila", line: "sila", optional: "none", details: false };
 const DIMS = { pay: Object.keys(PAYS), term: TERMS, carriage: Object.keys(CARRIAGE), post: Object.keys(POSTS), goods: Object.keys(GOODS), seller: Object.keys(SELLERS),
   books: ["forwarder", "line", "self", "later"], broker: ["api", "signed", "invited", "later", "opens", "in-file", "known-in-file", "waits"], supplier: ["account", "new"], release: ["auto", "hand"],
-  share: ["yes", "no"], dates: ["known", "later"], agencies: ["seed", "all", "silent"], bank: ["account", "link"], sellerBank: ["none", "named"], credit: ["plain", "terms", "eucp"],
+  share: ["yes", "no"], dates: ["known", "later"], agencies: ["seed", "all"], bank: ["account", "link"], sellerBank: ["none", "named"], credit: ["plain", "terms", "eucp"],
   collect: ["plain", "terms"], deposit: ["full", "part"], agent: ["sila", "link", "asked"], line: ["sila", "email"], optional: ["none", "opening", "later"], details: ["plain", "full"],
   pace: [...TIMINGS, ...TURNS, ...FORMS_OF_BILL] };
 /** the paces a payment's parties may keep (the picked walks keep these) */
@@ -188,8 +187,8 @@ const timingsOf = (pay: string): Pace[] => (pay === "dp" || pay === "da" ? ["as-
 /** and the turns its file may take (the generated walks take these too) */
 const pacesOf = (pay: string): Pace[] => [...timingsOf(pay), "returns-invoice", "broker-declines", "customs-asks", "supplier-declines", "forwarder-declines", "cancelled", "arrival-moves",
   ...(pay === "open" || pay === "advance" ? [...FORMS_OF_BILL, "paper-amended" as Pace] : []),
-  "line-declines", "agent-declines", "appointment-declined", "returns-every", "broker-returns", "customs-asks-docs", "answered-in-words", "question-follow-up", "agency-asks-docs", "reminders",
-  "agency-undertaking", "agency-retest", "agency-refuses", "agency-other-path", "measure-test", "measure-ban", "ban-lifted", "ban-cancels", "rule-added", "rule-off",
+  "line-declines", "agent-declines", "appointment-declined", "returns-every", "broker-returns", "customs-asks-docs", "answered-in-words", "question-follow-up", "reminders",
+  "agency-undertaking", "agency-refuses", "measure-test", "measure-ban", "ban-lifted", "ban-cancels", "rule-added", "rule-off",
   "deleted", "cancel-at-opening", "cancel-shared", "cancel-drafted", "cancel-arrived", "cancel-ebl", "corrects-goods", "corrects-payment", "corrects-terms", "corrects-bill", "corrects-broker", "dates-moved", "messages",
   "ebl-away-refused", "ebl-from-carrier", "ebl-carrier-paper", "after-filing", "exemption", "adds-document", "codes-confirmed", "broker-ended", "broker-quits", "sharing-off",
   "supplier-suspended", "broker-suspended", "forwarder-removed", "supplier-removed", "person-leaves", "licence-lapsed", "details-changed", "account-changed", "files-cleared",
@@ -396,7 +395,7 @@ const REGULATED: Record<string, string[]> = {
 };
 /** Goods the tariff marks prohibited: live swine, and asbestos (Kuwait's ban on its import) */
 const PROHIBITED: Record<string, string> = { "live swine": "010310000000", asbestos: "252410000000" };
-const REG_DIMS = { goods: Object.keys(REGULATED), carriage: Object.keys(CARRIAGE), seller: Object.keys(SELLERS), pay: Object.keys(PAYS), agencies: ["seed", "all", "silent"], arrival: ["2026", "2027"] };
+const REG_DIMS = { goods: Object.keys(REGULATED), carriage: Object.keys(CARRIAGE), seller: Object.keys(SELLERS), pay: Object.keys(PAYS), agencies: ["seed", "all"], arrival: ["2026", "2027"] };
 // (a credit is issued for a shipment in this walk's months: a 2027 arrival is walked on the other payments)
 const regValid = (c: Combo) => VALID.slice(0, 4).every(([ks, f]) => ks.some((k) => c[k] === undefined) || f({ ...c, post: c.post ?? regPost(c) }))
   && !(c.arrival === "2027" && c.pay === "lc");
@@ -745,8 +744,9 @@ function snapshotOf(where: string) {
 }
 /**
  * Customs and the agencies at their desks, each act when the desk's own view of the file leads with it: customs reviews
- * the file before the goods arrive; an agency checks the documents once they are all in and right, plans the goods'
- * check on arrival, and records the outcome its own system gave on the filed declaration.
+ * the file before the goods arrive. Where agencies act on Sila (env.ts), an agency checks the documents once they are
+ * all in and right, plans the goods' check on arrival, and records the outcome its own system gave on the filed
+ * declaration; in the MVP they only view.
  */
 function regulate(): boolean {
   for (const org of regulators()) {
@@ -758,8 +758,8 @@ function regulate(): boolean {
       if (!vs.customs.reviewed && !hasArrived(vs, now) && !isDeclared(vs)) return at("marks the file reviewed before arrival", () => COMMANDS.markReviewed(st, a, id));
       continue;
     }
-    // (a walk whose desks stay silent: none acts on Sila, and the file goes on without them)
-    if (how.agencies === "silent" || !agencyDecides(vs, org, v) || releasedBy(vs, org)) continue;
+    // (agencies only view on Sila: none acts, and the file goes on without them; their acts are walked where turned on)
+    if (!agenciesAct() || !agencyDecides(vs, org, v) || releasedBy(vs, org)) continue;
     const side = vs.agencies?.[org], c = checkSummary(agencyChecks(v, vs, v.orgs[org])), paths = agencyScope(st.orgs[org])?.paths ?? [];
     // an agency asks for a document before it checks the file: the certificate of conformity
     if (pace === "agency-asks-docs" && !turned && !side?.checked) { turned = true; return at("asks for the certificate of conformity", () => COMMANDS.askDocuments(st, a, id, [{ type: "COC", text: { en: "The certificate of conformity for the model shipped", ar: "شهادة المطابقة للطراز المشحون" } }], iso(now + 10 * DAY))); }
@@ -1892,13 +1892,20 @@ function moveOnce(): boolean {
   // that has the file acts in this walk, its notice follows its own record: the broker records what it hasn't.)
   {
     const end = endingOf(st, s, now), cur = stepNow(end);
-    const deskFirst = (x: EndStep) => !!x.org && how.agencies !== "silent" && rules.agencySees(st, actor(x.org), file());
+    const deskFirst = (x: EndStep) => agenciesAct() && !!x.org && rules.agencySees(st, actor(x.org), file());
     const by = cur?.who === "importer" ? imp : s.broker;
     const p = by ? planOf(by) : undefined;
     if (cur && by && !(cur.id.startsWith("decision:") && deskFirst(cur)) && p?.tone === "do" && p.title === cur.name.en) {
       const ref = `${cur.id.replace(/[^a-z]/gi, "").toUpperCase().slice(0, 8)}-${step}`;
       if (cur.id === "release") { doing(by, "records the release the customs system shows", () => COMMANDS.recordAfterFiling(st, actor(by), id, "release", { ref, on: iso(now) })); return true; }
-      doing(by, `records ${cur.name.en.toLowerCase()}`, () => COMMANDS.recordStep(st, actor(by), id, cur.id, { ...(cur.id === "delivered" ? {} : { ref }), on: iso(now), ...(cur.says ? { kind: "released" as const } : {}) }));
+      // refused goods: the re-export the broker filed in the customs system
+      if (cur.id === "disposal") { doing(by, "records the re-export filed in the customs system", () => COMMANDS.recordAfterFiling(st, actor(by), id, "reexport", { ref, on: iso(now) })); return true; }
+      // a body's decision as its notice reads: where the turn has it, a refusal, or a release under undertaking where the
+      // body's law has one; otherwise its release
+      const said = !cur.says ? undefined : pace === "agency-refuses" && !turned ? "refused" as const
+        : pace === "agency-undertaking" && !turned && cur.says.some((x) => x.kind === "temporary") ? "temporary" as const : "released" as const;
+      if (said && said !== "released") turned = true;
+      doing(by, `records ${cur.name.en.toLowerCase()}${said && said !== "released" ? ` (${said})` : ""}`, () => COMMANDS.recordStep(st, actor(by), id, cur.id, { ...(cur.id === "delivered" ? {} : { ref }), on: iso(now), ...(said ? { kind: said } : {}) }));
       return true;
     }
     // held by a body's decision until its next one (its results, its permission to circulate): recorded from its notice
@@ -1985,7 +1992,7 @@ function walk(name: string, opening: Partial<NewShipment>, p: Pace, setup: Setup
   config = name;
   pace = p;
   how = setup;
-  if (setup.agencies !== "seed") everyBody();
+  if (setup.agencies === "all") everyBody();
   // (the importer keeps a second brokerage appointed, to give the file to)
   if (p === "corrects-broker") st.mandates.push({ id: "MDT-GULF-BAHAR", importer: "gulf", broker: "bahar", state: "active", from: iso(AT - 100 * DAY), shareWithCustoms: true } as State["mandates"][number]);
   // the importer's bank working from its link, Sila's team not having opened its account
@@ -2104,7 +2111,7 @@ on("picked")("every configuration, walked by whoever Sila tells to act", () => {
 
 /** a generated walk's name: its choices, the plain ones left out */
 const label = (c: Combo) => [c.pay, c.term, c.carriage, c.post, c.goods, `from ${c.seller}`, `books ${c.books}`, `broker ${c.broker}`, `supplier ${c.supplier}`, `release ${c.release}`,
-  c.share === "no" ? "not shared" : "", c.dates === "later" ? "dates later" : "", c.agencies === "all" ? "every agency" : c.agencies === "silent" ? "every agency silent" : "", c.bank === "link" ? "bank by link" : "",
+  c.share === "no" ? "not shared" : "", c.dates === "later" ? "dates later" : "", c.agencies === "all" ? "every agency" : "", c.bank === "link" ? "bank by link" : "",
   c.sellerBank === "named" ? "seller's bank" : "", c.credit === "plain" ? "" : `credit ${c.credit}`, c.collect === "terms" ? "collection terms" : "", c.deposit === "part" ? "deposit" : "",
   c.agent === "sila" ? "" : `agent ${c.agent}`, c.line === "email" ? "line by e-mail" : "", c.optional === "none" ? "" : `optional ${c.optional}`, c.details === "full" ? "full details" : "",
   c.pace === "as-told" ? "" : c.pace].filter(Boolean).join(", ");
@@ -2192,7 +2199,7 @@ on("regulated")("goods bringing in every requirement of the registry, walked", (
     walk("reg-barred-origin-on-invoice", { ...PAYS.open, mode: "sea", billKind: "paper", post: "shuwaikh", exporter: "ningbo", country: "CN", incoterm: "CIF Shuwaikh", codes: ["940542000000"] }, "as-told", SETUP);
     expect(file().cancelled?.reason.en).toBe("Goods of a barred origin");
   });
-  const label = (c: Combo) => [c.goods, c.pay, c.carriage, `from ${c.seller}`, c.agencies === "all" ? "every agency" : c.agencies === "silent" ? "every agency silent" : "", c.arrival === "2027" ? "arrives 2027" : ""].filter(Boolean).join(", ");
+  const label = (c: Combo) => [c.goods, c.pay, c.carriage, `from ${c.seller}`, c.agencies === "all" ? "every agency" : "", c.arrival === "2027" ? "arrives 2027" : ""].filter(Boolean).join(", ");
   for (const c of sampled(REG_PAIRS).filter((_, i) => i % SHARES === SHARE - 1)) it(label(c), () => {
     const [opening, setup] = regOpening(c);
     walk(`reg-${label(c).replace(/, /g, "-").replace(/ /g, "_")}`, opening, "as-told", setup);

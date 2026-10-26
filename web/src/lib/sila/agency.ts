@@ -1,8 +1,8 @@
 import { spellOut } from "./spell";
 import { fmtDate, kwDay, kwDays } from "../format";
-import { clock } from "./env";
+import { agenciesAct, clock } from "./env";
 import { type Bi, arN, enDays, lowerFirst } from "../i18n";
-import { docOf, isDeclared, isOpen, landIn, measuresOn, RELEASED_BY, shipped } from "./engine";
+import { docOf, hasArrived, isDeclared, isOpen, landIn, measuresOn, RELEASED_BY, shipped } from "./engine";
 import { PERIODS } from "./periods";
 import { DESK, type Desk, type DeskCheck, GERMPLASM, MEDICAL_DEVICES, PLAN_RULES, type Step, VET_POSTS } from "./desk";
 export { PLAN_RULES } from "./desk";
@@ -200,7 +200,7 @@ export function releaseOf(s: Shipment, o: Org) {
  */
 export const agencyLive = (s: Shipment, o: Org) => {
   const out = s.agencies?.[o.id]?.outcome;
-  return !s.cancelled && !(out && finalFor(o, out.kind)) && !releaseOf(s, o);
+  return !s.cancelled && !(out && finalFor(o, out.kind)) && !releaseOf(s, o) && !s.after?.[`decision:${authority(o)}`];
 };
 
 /** The agency plans the goods' arrival on Sila (its scheme is written here); any other body decides in its own system. */
@@ -210,8 +210,10 @@ export const agencyPlans = (o: Pick<Org, "id" | "agencies">) => (agencyScope(o)?
  * Where a file sits on the agency's desk: still to check (and plan, for an agency that plans), checked (and planned),
  * or decided. A body that doesn't plan on Sila is done with a file before arrival once its documents are checked.
  */
-export function deskTab(s: Shipment, o: Org): "todo" | "planned" | "finished" {
+export function deskTab(s: Shipment, o: Org, now = clock()): "todo" | "planned" | "finished" {
   if (!agencyLive(s, o)) return "finished";
+  // only viewing on Sila: by where the goods stand (arriving, arrived), until its decision is on the file
+  if (!agenciesAct()) return hasArrived(s, now) ? "planned" : "todo";
   const side = s.agencies?.[o.id];
   return side?.checked && (side.plan || !agencyPlans(o)) ? "planned" : "todo";
 }

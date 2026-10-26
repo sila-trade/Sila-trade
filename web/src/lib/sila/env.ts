@@ -37,6 +37,12 @@ export type Env = {
    * Sila's eBL rulebook is in force, and a bill is then on paper or a sea waybill.
    */
   ebl?: boolean;
+  /**
+   * Agencies act on Sila: check, plan, ask, record their decisions. Off: each agency sees its files on its desk as the
+   * product shows them, and acts in its own system only, so nothing in the trade's or the broker's path can wait on one
+   * (docs/build/MVP-PLAN.md §1). The agencies' acts stay built and tested for when they are turned on.
+   */
+  agenciesAct?: boolean;
 };
 
 /**
@@ -65,6 +71,7 @@ let env: Env = DEFAULTS;
 export function setEnv(e: Partial<Env>) { env = { ...env, ...e }; }
 export const inSandbox = () => !!env.sandbox;
 export const eblOn = () => env.ebl !== false;
+export const agenciesAct = () => !!env.agenciesAct;
 export function resetEnv() { env = DEFAULTS; }
 /** Run with some settings changed, then put them back (the demo's scenario is built with the demo's own). */
 export function withEnv<T>(e: Partial<Env>, fn: () => T): T {

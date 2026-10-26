@@ -1,4 +1,5 @@
 import { agencyDue, bodyOf, forAgency } from "./agency";
+import { authority } from "./law";
 import { fromFiling, gateOf, isDeclared, isOpen, partiesOf, RELEASED_BY } from "./engine";
 import { answersFor, CUSTOMS, govNeeds, govSkips, govUses, isGov } from "./gov";
 import { valuationUses } from "./value";
@@ -361,6 +362,11 @@ export const seesGovSide = (st: Pick<State, "orgs">, s: Pick<Shipment, "importer
 /** Steps written before the mark that are customs' or an agency's, or the declaration's. */
 const GOV_STEP = /^(To customs before arrival|Withdrawn from customs|Not to go to customs|Reviewed by customs|Declaration sheet prepared|Declaration approved)|question answered$/;
 /** The names customs and the agencies take their steps under. */
+/** A body's own records among what follows the declaration (ending.ts): its decision, and the hold that follows it. */
+const ownAfter = (s: Shipment, body: string) => {
+  const mine = Object.entries(s.after ?? {}).filter(([k]) => k === `decision:${body}` || k === `hold:${body}`);
+  return mine.length ? Object.fromEntries(mine) : undefined;
+};
 const govNames = (st: Pick<State, "orgs">) => new Set(Object.values(st.orgs).filter((o) => o.kind === "customs" || o.kind === "agency").map((o) => o.short.en));
 /** A step on customs' or an agency's side: marked when written, or (written before the mark) taken by customs or an agency. */
 const govStep = (names: Set<string>, e: LedgerEvent) =>
@@ -470,7 +476,11 @@ function releasedTo(st: State, org: string): State {
       // agencies' status)
       ...(gov && !away ? {
         customs: { ...s.customs, questions: s.customs.questions.filter((q) => (q.org ?? CUSTOMS) === org) },
-        ...(st.orgs[org]?.kind === "agency" ? { agencies: s.agencies?.[org] ? { [org]: s.agencies[org] } : undefined } : {}),
+        ...(st.orgs[org]?.kind === "agency" ? {
+          agencies: s.agencies?.[org] ? { [org]: s.agencies[org] } : undefined,
+          // of what follows the declaration, only its own decision and hold as the broker recorded them
+          after: ownAfter(s, authority(st.orgs[org])),
+        } : {}),
       } : {}),
       // to anyone off the importer's side: whether the file is shared, and the questions behind what it is asked itself
       // (the question's words, not who asked it or what was answered)

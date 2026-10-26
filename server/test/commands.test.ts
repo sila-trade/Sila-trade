@@ -31,6 +31,8 @@ function deterministic() {
     digest: (s) => createHash("sha256").update(s).digest("hex"),
     fileRef: () => { const r = nextRef; nextRef = undefined; return r; },
     begin: () => { n = 0; },
+    // (every command, the agencies' own acts among them: built for when they act on Sila)
+    agenciesAct: true,
   });
 }
 

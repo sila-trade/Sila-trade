@@ -9,7 +9,8 @@ import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 // After the declaration the file goes on to the goods free to sell (docs/build/STAGE-B-PLAN.md §4.3): the duty, each
 // body's decision, customs' release and the gate pass, the goods received, then the holds that outlast the release and
 // the dated obligations of the bodies that act once the goods are here. The importer and its broker record each step
-// with the reference the body or system gave it; a desk on Sila records its own decision.
+// with the reference the body or system gave it, a body's decision from its notice: an agency on Sila only views
+// (docs/build/MVP-PLAN.md §1), and nothing waits on it.
 
 const AT = "2026-10-01T09:00:00.000Z";
 const day = (n: number) => new Date(Date.parse(AT) + n * 86_400_000).toISOString();
@@ -44,10 +45,12 @@ describe("the file's ending", () => {
     const id = filed(["841810000000"]);
     COMMANDS.recordStep(st, imp, id, "duty", { ref: "KGAC-PAY-26-5512" });
     expect(file(id).declaration.duty?.paidAt).toBeTruthy();
-    // PAI decides on its desk (the file reached it when the goods shipped); EPA isn't on Sila: the broker records its
-    // decision from its notice
+    // PAI's desk has the file but only views it: its release is refused there, and the broker records PAI's decision
+    // from its notice, as it does EPA's (not on Sila)
     file(id).customs = { ...file(id).customs, shared: true, reachedAt: AT, agencies: ["pai"] };
-    COMMANDS.recordOutcome(st, { org: "pai", person: Object.values(st.people).find((p) => p.org === "pai")!.id }, id, "released", "PAI-CA-26-0918");
+    expect(() => COMMANDS.recordOutcome(st, { org: "pai", person: Object.values(st.people).find((p) => p.org === "pai")!.id }, id, "released", "PAI-CA-26-0918"))
+      .toThrow(expect.objectContaining({ code: "view_only" }));
+    COMMANDS.recordStep(st, broker, id, "decision:pai", { ref: "PAI-CA-26-0918", kind: "released" });
     COMMANDS.recordStep(st, broker, id, "decision:epa", { ref: "EPA-OZ-26-114", kind: "released" });
     expect(steps(id)).toContain("release:now");
     COMMANDS.recordAfterFiling(st, broker, id, "release", { ref: "REL-26-77810" });
@@ -81,17 +84,35 @@ describe("the file's ending", () => {
     expect(steps(id).at(-1)).toBe("disposal:done");
   });
 
-  it("a desk's decision that keeps the goods holds them: in quarantine before the release, in the licensed warehouse after it", () => {
-    // medicines: the Ministry of Health's release to the licensed warehouse, then its permission to circulate
-    const moh = COMMANDS.addOrg(st, { org: "sila", person: Object.values(st.people).find((p) => st.orgs[p.org]?.kind === "operator")!.id }, { kind: "agency", body: "moh", email: "drugs@moh.example" }) as string;
-    const id = filed(["300410000001"]);
-    file(id).agencies = { [moh]: { views: [], outcome: { kind: "released", ref: "MOH-R-1", by: "p-x", at: AT } } };
+  it("a body's decision means what its law says, whoever recorded it: the Ministry of Health's release keeps the goods in the licensed warehouse until its permission to circulate", () => {
+    // medicines, with the Ministry on Sila (viewing) or not: the same steps, recorded by the broker from its notices
+    for (const onSila of [false, true]) {
+      st = seed(AT);
+      if (onSila) COMMANDS.addOrg(st, { org: "sila", person: Object.values(st.people).find((p) => st.orgs[p.org]?.kind === "operator")!.id }, { kind: "agency", body: "moh", email: "drugs@moh.example" });
+      const id = filed(["300410000001"]);
+      COMMANDS.recordStep(st, imp, id, "duty", { ref: "PAY-1" });
+      COMMANDS.recordStep(st, broker, id, "decision:moh", { ref: "MOH-R-1", kind: "released" });
+      expect(endingOf(st, file(id)).find((x) => x.id === "decision:moh")?.done.en).toMatch(/licensed warehouse/);
+      expect(steps(id)).toContain("hold:moh:held");
+      COMMANDS.recordAfterFiling(st, broker, id, "release", { ref: "REL-1" });
+      COMMANDS.recordStep(st, broker, id, "gate", { ref: "GP-1" });
+      COMMANDS.recordStep(st, imp, id, "delivered", {});
+      expect(steps(id).at(-1)).toBe("free:later");
+      COMMANDS.recordStep(st, broker, id, "hold:moh", { ref: "MOH-C-1", kind: "released" });
+      expect(steps(id)).toContain("hold:moh:done");
+      expect(steps(id).at(-1)).toBe("free:done");
+    }
+  });
+
+  it("a release under undertaking, recorded from the body's notice, holds the goods until its results; results that refuse them turn the ending to re-export or destruction", () => {
+    // biscuits: PAFN's release under undertaking pending the results
+    const id = filed(["190531000000"]);
     COMMANDS.recordStep(st, imp, id, "duty", { ref: "PAY-1" });
-    expect(steps(id)).toContain("decision:moh:done");
-    expect(steps(id)).toContain("hold:moh:held");
-    expect(steps(id).at(-1)).toBe("free:later");
-    file(id).agencies![moh].outcome = { kind: "circulation", ref: "MOH-C-1", by: "p-x", at: AT };
-    expect(steps(id)).not.toContain("hold:moh:held");
+    COMMANDS.recordStep(st, broker, id, "decision:pafn", { ref: "PAFN-T-1", kind: "temporary" });
+    expect(steps(id)).toContain("decision:pafn:done");
+    expect(steps(id)).toContain("hold:pafn:held");
+    COMMANDS.recordStep(st, broker, id, "hold:pafn", { ref: "PAFN-LAB-1", kind: "refused" });
+    expect(steps(id).at(-1)).toBe("disposal:now");
   });
 
   it("the bodies that act once the goods are here: the printed-matter deposit within ten working days of receipt, the antiquity report within three days of arrival", () => {

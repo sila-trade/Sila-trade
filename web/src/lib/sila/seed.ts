@@ -470,9 +470,9 @@ export function seed(nowIso = new Date().toISOString()): State {
     addEvent(x, at(-2, 11), b("PAFN checked the documents before arrival", "راجعت هيئة الغذاء المستندات قبل الوصول"), b("PAFN", "هيئة الغذاء"));
   });
   // PAI's releases, given on the filed declarations once the goods were in, recorded as PAI records them (its
-  // certificate on the file, with its reference)
+  // certificate on the file, with its reference): the test world's history, from when agencies acted on Sila (env.ts)
   const paiReleased = (id: string, when: string, ref: string) =>
-    withEnv({ now: () => Date.parse(when) }, () => recordOutcome(st, { org: "pai", person: "p-faisal" }, id, "released", ref));
+    withEnv({ now: () => Date.parse(when), agenciesAct: true }, () => recordOutcome(st, { org: "pai", person: "p-faisal" }, id, "released", ref));
   paiReleased("SF-26-0353", at(-25, 14), "PAI-COC-26-11820");
   // the fridges (SF-26-0377) are declared and here; PAI's decision on them is still to come
   side("SF-26-0389", "pafn", (x) => {

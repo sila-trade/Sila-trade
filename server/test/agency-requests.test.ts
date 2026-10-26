@@ -4,7 +4,7 @@ import { isOpen } from "@core/engine";
 import { stepsOf } from "@core/process";
 import { lawRequires } from "@core/agency";
 import { goodToAdd } from "@core/engine";
-import { resetEnv } from "@core/env";
+import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
@@ -28,7 +28,8 @@ const ASKS = [
 ];
 
 beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
-beforeEach(() => { resetEnv(); st = seed(AT); });
+// (the agencies' own acts, built for when they act on Sila: env.ts agenciesAct; the MVP has them view only)
+beforeEach(() => { resetEnv(); setEnv({ agenciesAct: true }); st = seed(AT); });
 
 // the supplier's invoice, packing list and health certificate in and the goods shipped (the bill of lading), sent on as
 // they come: the file reaches PAFN with them

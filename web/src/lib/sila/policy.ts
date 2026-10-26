@@ -3,7 +3,7 @@ import { isHome } from "./home";
 import { advancePending, adviceDue, awaitingOriginals, creditConfirmed, creditOf, docsWithBank, importerAsk, proformaPending, shortDue, shortOwed, unpaidInstruction } from "./bank";
 import { DOC_GROUPS, hasAgent, papersFor, sellerCarries } from "./catalog";
 import { collectingOf, docOf, exemptible, isClosed, isOpen, orderOf, partiesOf } from "./engine";
-import { clock, fabricating, inSandbox } from "./env";
+import { agenciesAct, clock, fabricating, inSandbox } from "./env";
 import { kwDay } from "../format";
 import { eblReady } from "./kyb";
 import { paperCerts } from "./originals";
@@ -43,7 +43,7 @@ export const canRecordStep = (st: St, a: Actor, s: Shipment) => s.declaration.st
 const isDeclaredState = (s: Shipment) => ["filed", "audited", "released"].includes(s.declaration.state);
 
 /** The head of an agency's desk: an admin of the agency. */
-export const canSetBackstop = (st: St, a: Actor) => kind(st, a) === "agency" && isAdmin(person(st, a));
+export const canSetBackstop = (st: St, a: Actor) => agenciesAct() && kind(st, a) === "agency" && isAdmin(person(st, a));
 
 /** Sila's own staff. */
 export const isSila = (st: St, a: Actor) => kind(st, a) === "operator" && !!person(st, a);
@@ -74,8 +74,10 @@ export const canRecordAfterFiling = (st: St, a: Actor, s: Shipment) => s.declara
 /** An agency sees a file that reached it, while its goods are the agency's. */
 export const agencySees = (st: St, a: Actor, s: Shipment) =>
   kind(st, a) === "agency" && !!person(st, a) && atAgency(s, a.org) && !s.cancelled && forAgency(st as State, s, st.orgs[a.org]);
+/** An agency acting on a file it sees (checking, planning, asking, recording): only where agencies act on Sila (env.ts). */
+export const agencyActs = (st: St, a: Actor, s: Shipment) => agenciesAct() && agencySees(st, a, s);
 /** The agency's plan for the goods on arrival: where its scheme has a plan step (a body deciding only in its own system has none). */
-export const canPlanAgency = (st: St, a: Actor, s: Shipment) => agencySees(st, a, s) && (agencyScope(st.orgs[a.org])?.paths.length ?? 0) > 0;
+export const canPlanAgency = (st: St, a: Actor, s: Shipment) => agencyActs(st, a, s) && (agencyScope(st.orgs[a.org])?.paths.length ?? 0) > 0;
 
 /**
  * Correcting the e-mail of a company not on Sila yet (a typo, the wrong person): the company that brought it in. The
@@ -242,7 +244,7 @@ export const canMakeBankSet = (st: St, s: Shipment, a: Actor) =>
 export const canPassOn = (s: Shipment, a: Actor, it: ChecklistItem) =>
   onImporterSide(s, a.org) && !!it.question && !!it.from && onImporterSide(s, it.owner) && isOpen(it) && !s.cancelled;
 export const canReplyQuestion = (st: St, a: Actor, s: Shipment, q: { org?: string }) =>
-  !!person(st, a) && !s.cancelled && (onImporterSide(s, a.org) || (q.org ? a.org === q.org && agencySees(st, a, s) : customsSees(st, a, s)));
+  !!person(st, a) && !s.cancelled && (onImporterSide(s, a.org) || (q.org ? a.org === q.org && agencyActs(st, a, s) : customsSees(st, a, s)));
 /** Naming the bank a credit or a collection goes through: the importer, on a file paid through the banks. */
 export const canNameBank = (st: St, s: Shipment, a: Actor) =>
   bankingLive(s) && (s.payment === "lc" || s.payment === "cad") && a.org === s.importer && !!person(st, a)

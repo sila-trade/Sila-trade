@@ -6,7 +6,8 @@ import { termsIn } from "@/lib/i18n";
 import { useT } from "@/components/i18n-provider";
 import { LedgerTimeline } from "@/components/ledger";
 import { OnChain } from "@/components/sila/on-chain";
-import { AgencyGoods, AgencyConformity, AgencySteps, AgencyViews, SupplierRecord } from "@/components/sila/agency";
+import { AgencyGoods, AgencyConformity, AgencyReview, AgencySteps, AgencyViews, SupplierRecord } from "@/components/sila/agency";
+import { agenciesAct } from "@/lib/sila/env";
 import { Parties, useTx } from "@/components/sila/bits";
 import { Checklist } from "@/components/sila/checklist";
 import { FileHeader } from "@/components/sila/file-view";
@@ -25,9 +26,10 @@ type Tab = "review" | "documents" | "goods" | "questions" | "history";
 const TABS: Tab[] = ["review", "documents", "goods", "questions", "history"];
 
 /**
- * A shared file, for the agency that approves its goods: its work as steps (what's wrong with the documents and the one
- * press that asks for every correction, Sila's plan for arrival to confirm, the outcome), then the documents, the goods
- * that need the agency, questions to the broker and the history. The release itself is given in the agency's own system.
+ * A shared file, for the agency that approves its goods: its decision as the broker recorded it, Sila's checks on the
+ * documents it reads and the plan its rules give for arrival (its work as steps, where agencies act on Sila: env.ts),
+ * then the documents, the goods that need the agency, questions to the broker (where it acts) and the history. The
+ * release itself is given in the agency's own system.
  */
 function Inner() {
   const id = useSearchParams().get("id") ?? "";
@@ -43,11 +45,12 @@ function Inner() {
   if (!me) return null;
   if (!s) return waiting ? null : <Card><Empty icon="verify" title={tx("Not sent to you", "غير مرسل إليكم")} sub={tx("You see the files traders send before arrival whose goods you approve. A document can still be verified on its own by its number.", "تطّلعون على الملفات التي يرسلها التجار قبل الوصول وتخضع بضائعها لاعتمادكم. يمكن التحقق من أي مستند منفرداً برقمه.")} /></Card>;
   const openQs = s.customs.questions.filter((q) => q.org === me.org.id && q.state === "open").length;
+  const acts = agenciesAct();
   const tabs: { value: Tab; label: React.ReactNode; count?: number; tone?: "warn" | "bad" | "mark" }[] = [
     { value: "review", label: tx("Review", "المراجعة") },
     { value: "documents", label: tx("Documents", "المستندات"), count: s.checklist.filter(isOpen).length || undefined },
     { value: "goods", label: tx("Goods", "البضاعة") },
-    { value: "questions", label: tx("Questions", "الأسئلة"), count: openQs || undefined, tone: openQs ? "mark" : undefined },
+    ...(acts ? [{ value: "questions" as const, label: tx("Questions", "الأسئلة"), count: openQs || undefined, tone: openQs ? "mark" as const : undefined }] : []),
     { value: "history", label: tx("History", "السجل") },
   ];
   return (
@@ -58,7 +61,7 @@ function Inner() {
         {tab === "review" && (
           <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
             <div className="min-w-0 space-y-6">
-              <AgencySteps s={s} me={me} />
+              {acts ? <AgencySteps s={s} me={me} /> : <AgencyReview s={s} me={me} />}
             </div>
             <div className="space-y-6">
               <Facts s={s} me={me} />
@@ -67,7 +70,7 @@ function Inner() {
         )}
         {tab === "documents" && <div className="max-w-4xl"><Checklist s={s} me={me} onView={setView} readOnly /></div>}
         {tab === "goods" && <div className="max-w-[760px] space-y-6"><AgencyConformity s={s} me={me} /><AgencyGoods s={s} me={me} /></div>}
-        {tab === "questions" && <div className="max-w-[760px]"><Questions s={s} me={me} /></div>}
+        {tab === "questions" && acts && <div className="max-w-[760px]"><Questions s={s} me={me} /></div>}
         {tab === "history" && (
           <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
             <div className="min-w-0 space-y-6">

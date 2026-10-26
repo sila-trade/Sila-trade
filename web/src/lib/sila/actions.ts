@@ -7,7 +7,7 @@ import { barredBy, goodsName, type KwLine, linesUnder, tariffLines, tariffReady 
 import { filesUnder } from "./regulation/impact";
 import { type CircularReading, proposes, readCircular } from "./regulation/circular";
 import { placeCheck, placeOf } from "./places";
-import { clock, digest, eblOn, fabricating, fileRef, newToken, nowIso, partialState } from "./env";
+import { agenciesAct, clock, digest, eblOn, fabricating, fileRef, newToken, nowIso, partialState } from "./env";
 import { agencyOf, permitsFirst } from "./process";
 import { agencyDecides, agencyDue, agencyScope, agencyWhen, bodyOf, BOOKING, bookingKind, finalFor, forAgency, isRefusal, lawRequires, measuresFor, measureText, outcomeName, outcomesOf, pathName } from "./agency";
 import { citeText, AGENCY_BODIES, authority, bodyShort, DESKS } from "./law";
@@ -4809,6 +4809,7 @@ export function answerQuestion(st: State, a: Actor, shipId: string, qid: string,
  * hears it.
  */
 export function replyQuestion(st: State, a: Actor, shipId: string, qid: string, text: Bi) {
+  viewOnly(st, a);
   const s = ship(st, shipId);
   const q = s.customs.questions.find((x) => x.id === qid);
   need(q, "no_question", "There is no such question on the file", "لا يوجد هذا السؤال في الملف");
@@ -5014,11 +5015,17 @@ export function setPostConfig(st: State, a: Actor, post: string, c: { notice: nu
   st.posts[post] = c.notice ? { notice: c.notice, noticeBy: { at: now(), by: a.person } } : {};
 }
 
+/** Agencies only view on Sila unless they act there (env.ts): an act of theirs is refused, with where it is made. */
+function viewOnly(st: State, a: Actor) {
+  need(agenciesAct() || st.orgs[a.org]?.kind !== "agency", "view_only", "Your desk shows the file; the decision is made and recorded in your own system", "يعرض مكتبكم الملف؛ ويُتخذ القرار ويُسجَّل في نظامكم");
+}
+
 /**
  * The head of an agency's desk sets how many days before arrival it gets a file at the latest, where the goods haven't
  * shipped and their documents aren't all in (agency.ts agencyDue); 0 goes back to the default.
  */
 export function setBackstop(st: State, a: Actor, days: number) {
+  viewOnly(st, a);
   need(canSetBackstop(st, a), "not_head", "Only the head of the agency's desk sets when it gets a file", "لا يحدّد موعد تسلّم الملف إلا رئيس مكتب الجهة");
   const o = st.orgs[a.org];
   if (days) o.backstop = { days, at: now(), by: a.person }; else delete o.backstop;
@@ -5041,6 +5048,7 @@ export function markReviewed(st: State, a: Actor, shipId: string) {
  * whoever owes it (07 §5.2). Agencies ask the same way: the question carries the agency's name.
  */
 export function askQuestion(st: State, a: Actor, shipId: string, text: Bi, type?: DocType) {
+  viewOnly(st, a);
   // a document asked for goes onto the checklist of whoever owes it
   if (type) return askDocuments(st, a, shipId, [{ type, text }]);
   const s = ship(st, shipId);
@@ -5065,6 +5073,7 @@ export function askQuestion(st: State, a: Actor, shipId: string, text: Bi, type?
  * without one, the request has no due date.
  */
 export function askDocuments(st: State, a: Actor, shipId: string, asks: { type: DocType; text: Bi }[], answerBy?: string) {
+  viewOnly(st, a);
   const s = ship(st, shipId);
   need(customsSees(st, a, s) || agencySees(st, a, s), "not_visible", "The file isn't sent to you", "الملف غير مرسل إليكم");
   need(!s.cancelled, "cancelled", "The file was cancelled", "أُلغي الملف"); // (customs and the agencies ask on the declaration too)
@@ -5184,6 +5193,7 @@ export function viewAgencyFile(st: State, a: Actor, shipId: string) {
 
 /** The agency checked the documents before arrival. Not a release: that is given in the agency's own system. */
 export function markAgencyChecked(st: State, a: Actor, shipId: string) {
+  viewOnly(st, a);
   const s = ship(st, shipId), o = st.orgs[a.org];
   need(o?.kind === "agency" && agencySees(st, a, s), "not_visible", "The file isn't sent to your agency, or its goods aren't yours to release", "الملف غير مرسل إلى جهتكم أو بضاعته ليست من اختصاصكم");
   const decided = s.agencies?.[a.org]?.outcome;
@@ -5200,6 +5210,7 @@ export function markAgencyChecked(st: State, a: Actor, shipId: string) {
  * itself is made in the agency's own system.
  */
 export function planAgency(st: State, a: Actor, shipId: string, path: AgencyPath, booking?: { on: string; place: Bi }) {
+  viewOnly(st, a);
   const s = ship(st, shipId), o = st.orgs[a.org];
   need(agencySees(st, a, s), "not_visible", "The file isn't sent to your agency, or its goods aren't yours to release", "الملف غير مرسل إلى جهتكم أو بضاعته ليست من اختصاصكم");
   need(canPlanAgency(st, a, s) && !!agencyScope(o)?.paths.includes(path), "no_plan", "Your agency's scheme has no such plan on Sila: it decides in its own system", "لا توجد هذه الخطة في نظام جهتكم على صلة: تبتّ في نظامها");
@@ -5221,6 +5232,7 @@ export function planAgency(st: State, a: Actor, shipId: string, path: AgencyPath
  * here with its reference. A refusal goes on the supplier's record: its next food consignments are high risk for a year.
  */
 export function recordOutcome(st: State, a: Actor, shipId: string, kind: Outcome, ref: string, note = "") {
+  viewOnly(st, a);
   const s = ship(st, shipId), o = st.orgs[a.org];
   need(agencySees(st, a, s), "not_visible", "The file isn't sent to your agency, or its goods aren't yours to release", "الملف غير مرسل إلى جهتكم أو بضاعته ليست من اختصاصكم");
   need(outcomesOf(o).includes(kind), "not_an_outcome", "That isn't an outcome your agency decides", "ليست هذه نتيجة تقررها جهتكم");

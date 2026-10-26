@@ -6,6 +6,7 @@ import { agencyWhen, backstopDays } from "@/lib/sila/agency";
 import { useMe } from "@/lib/sila/me";
 import { PERIODS } from "@/lib/sila/periods";
 import { setBackstop } from "@/lib/sila/store";
+import { agenciesAct } from "@/lib/sila/env";
 
 /**
  * The desk's own way of working, for its head: how many days before arrival it gets a file at the latest, where the
@@ -17,6 +18,8 @@ export default function DeskSettings() {
   const tx = useTx();
   if (!me) return null;
   if (!me.admin) return <Card className="p-8 text-center text-muted">{tx("For the head of the desk.", "لرئيس المكتب.")}</Card>;
+  // (agencies only view on Sila: nothing to set, the timing stands as the law and Sila give it)
+  if (!agenciesAct()) return <PageHeader title={tx("Desk settings", "إعدادات المكتب")} sub={L(agencyWhen(me.org))} />;
   const set = me.org.backstop?.days;
   return (
     <>

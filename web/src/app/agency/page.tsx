@@ -7,7 +7,9 @@ import { AgencyRow, agencyLive } from "@/components/sila/agency";
 import { useNow, useTx } from "@/components/sila/bits";
 import { ALL_POSTS, LocationPicker, useLocation } from "@/components/sila/customs";
 import { btn, Card, cx, Empty, field, PageHeader, TabBar, useHashTab } from "@/components/ui";
-import { agencyChecks, agencyFiles, agencyLines, agencyPlans, checkSummary, deskTab, regimeOf } from "@/lib/sila/agency";
+import { agencyChecks, agencyFiles, agencyLines, agencyPlans, agencyWhen, checkSummary, deskTab, regimeOf } from "@/lib/sila/agency";
+import { agenciesAct } from "@/lib/sila/env";
+import { useT } from "@/components/i18n-provider";
 import { lineOf } from "@/lib/sila/tariff";
 import { cmpDate } from "@/lib/sila/engine";
 import { useMe, type Me } from "@/lib/sila/me";
@@ -48,9 +50,10 @@ function useWindow(): [Window, (w: Window) => void] {
 
 /**
  * The agency's desk, laid out as customs' is: every file whose goods it approves, at the location and within the arrival
- * window picked. The files come by what the agency still has to do with them: those
- * still to check or plan before they arrive, by arrival day with document problems first; those checked and planned
- * (checked, for a body that doesn't plan on Sila); and those the agency has decided (deskTab).
+ * window picked. Where agencies act on Sila, the files come by what the agency still has to do with them: those still
+ * to check or plan before they arrive, by arrival day with document problems first; those checked and planned (checked,
+ * for a body that doesn't plan on Sila); and those the agency has decided. While they only view, by where the goods
+ * stand: arriving, arrived, and decided (its decision on the file) (deskTab).
  */
 export default function AgencyDesk() {
   const me = useMe();
@@ -59,7 +62,9 @@ export default function AgencyDesk() {
 
 function Desk({ me }: { me: Me }) {
   const tx = useTx();
+  const { L } = useT();
   const now = useNow();
+  const acts = agenciesAct();
   const [post, setPost] = useLocation(me);
   const [win, setWin] = useWindow();
   const { tab, go, bar } = useHashTab(["todo", "planned", "finished"] as const);
@@ -79,9 +84,9 @@ function Desk({ me }: { me: Me }) {
   // a body that doesn't plan on Sila checks the documents and decides in its own system: no plan to wait for
   const plans = agencyPlans(me.org);
   const lists: Record<Tab, Shipment[]> = {
-    todo: files.filter((s) => deskTab(s, me.org) === "todo"),
-    planned: files.filter((s) => deskTab(s, me.org) === "planned"),
-    finished: files.filter((s) => deskTab(s, me.org) === "finished"),
+    todo: files.filter((s) => deskTab(s, me.org, now) === "todo"),
+    planned: files.filter((s) => deskTab(s, me.org, now) === "planned"),
+    finished: files.filter((s) => deskTab(s, me.org, now) === "finished"),
   };
   // document problems first, then the soonest arrival
   const urgent = (a: Shipment, c: Shipment) => Number(fails(c) > 0) - Number(fails(a) > 0) || cmpDate(a.eta, c.eta);
@@ -100,7 +105,7 @@ function Desk({ me }: { me: Me }) {
 
   return (
     <>
-      <PageHeader title={tx("Files", "الملفات")} actions={
+      <PageHeader title={tx("Files", "الملفات")} sub={acts ? undefined : L(agencyWhen(me.org))} actions={
         <div className="flex flex-wrap items-center gap-2">
           {views && (
             <select value={view} onChange={(e) => setView(e.target.value)} aria-label={tx("View", "العرض")} className={cx(field, "w-auto min-w-0 py-2 text-fg")}>
@@ -121,8 +126,8 @@ function Desk({ me }: { me: Me }) {
       <div className="mb-5"><QuickLookup /></div>
 
       <TabBar barRef={bar} label={tx("Files", "الملفات")} value={tab} onChange={go} items={[
-        { value: "todo", label: plans ? tx("To check and plan", "للمراجعة والتخطيط") : tx("To check", "للمراجعة"), count: lists.todo.length, tone: lists.todo.length ? "warn" : undefined },
-        { value: "planned", label: plans ? tx("Planned", "مخطط لها") : tx("Checked", "رُوجعت"), count: lists.planned.length },
+        { value: "todo", label: !acts ? tx("Arriving", "قادمة") : plans ? tx("To check and plan", "للمراجعة والتخطيط") : tx("To check", "للمراجعة"), count: lists.todo.length, tone: acts && lists.todo.length ? "warn" : undefined },
+        { value: "planned", label: !acts ? tx("Arrived", "وصلت") : plans ? tx("Planned", "مخطط لها") : tx("Checked", "رُوجعت"), count: lists.planned.length },
         { value: "finished", label: tx("Decided", "صدر فيها القرار"), count: lists.finished.length },
       ]} />
       {days.length ? (<>
@@ -135,7 +140,7 @@ function Desk({ me }: { me: Me }) {
           ))}
         </div>
         {pager}
-      </>) : <Card><Empty icon="filings" title={tab === "todo" ? tx("Nothing to check", "لا شيء للمراجعة") : tx("Nothing here", "لا شيء هنا")} /></Card>}
+      </>) : <Card><Empty icon="filings" title={tab === "todo" && acts ? tx("Nothing to check", "لا شيء للمراجعة") : tx("Nothing here", "لا شيء هنا")} /></Card>}
     </>
   );
 }
