@@ -1,0 +1,136 @@
+# Stage B, consolidated: the plumbing, every party, every angle
+
+Written 26 October 2026. Replaces the customs and agencies days of `PREPARATION.md` §4 and the open items of
+`STAGE-B.md`. Every finding of the work below goes in one issue list with its screenshot, window and party.
+
+## 1. Where it stands
+
+- **The agencies were built two ways.** PAFN (the food scheme) and PAI (KUCAS) have a desk with an arrival plan, the
+  certificates they read, their outcomes in their own terms and suggested tests from their law. Every other body runs on
+  one generic shell: no plan, no certificates read, no suggested tests, outcomes "released" or "refused" only.
+- **The stack scenario mirrors that.**
+  - PAFN and PAI are set up in its first stage, and PAAF, the Ministry of Health, the Environment Public Authority and
+    CITRA in a later one.
+  - Its run with their files stopped partway.
+  - The other eleven authorities are never set up at all.
+- **This morning's screen review counts for nothing on the agency side.** It photographed the desks before the agency
+  rules, the matrix and the suggested tests existed.
+- **Proven so far:** the rules engine's walks (every configuration, every party's view at every step), and files
+  reaching the customs posts, PAFN and PAI on the stack.
+- **Not proven:** that every body gets the right file at the right time, sees the right things, is offered the right
+  tests, and that every party gets the right messages.
+
+## 2. One model for every body
+
+Every authority the tariff names is set up the same way and has one written workflow, by the way it works.
+
+| Way | Bodies (tariff numbers) | On Sila |
+|---|---|---|
+| **Examines the goods** | <ul><li>PAFN (2)</li><li>PAAF: veterinary (1, 24) and agricultural (26) quarantine, one account, two views</li><li>PAI (5, 51–53)</li><li>Ministry of Health, drugs (29)</li><li>Environment Public Authority, chemicals (30)</li><li>CITRA (28)</li><li>MOCI precious metals (27)</li><li>Interior Ministry traffic (86)</li><li>Ministry of Information: printed matter (7), films and recordings (71)</li><li>Interior Ministry forensic laboratories (81)</li></ul> | <ul><li>A desk.</li><li>The file at shipment, or at the head's backstop.</li><li>Its documents already checked for the trade.</li><li>Its arrival plan and suggested tests from its law.</li><li>Its outcomes in its own terms, recorded on Sila optionally.</li><li>Holds after release.</li></ul> |
+| **Licenses before import** | <ul><li>Interior Ministry (8, 82, 83, 85)</li><li>DGCA (13)</li><li>Fire Force (14)</li><li>KPC (15)</li><li>Central Bank (10)</li><li>Defence (12, 88)</li><li>Ministry of Health licences (37, 38)</li><li>EPA ozone (31) and waste (32)</li><li>Ministry of Information broadcast equipment (72)</li></ul> | <ul><li>No desk.</li><li>Its approval on the trader's file before shipping, checked against the goods and in force on arrival (built today).</li></ul> |
+| **Reports after arrival** | NCCAL (19) | No desk: the importer's three-day report, on the file as a dated step |
+| **Prohibits** | Line 99 and the bans in the law | Stopped on the trader's side before anything ships |
+
+The Ministry of Communications (11) stays the body's own release until confirmed: its line on smartphones beside CITRA
+looks like a leftover.
+
+## 3. The spec: what each body's workflow should be
+
+Each body gets a card, written from its law and the matrix (`GOVERNMENT-WORKFLOWS.md` §5), and kept as test data apart
+from the app's code (`server/test/spec/bodies.ts`). The tests compare the app with the card. A disagreement means the
+app or the card is wrong; each one is decided, never papered over.
+
+A card holds:
+
+1. **Goods:** its tariff numbers, and sample lines for each requirement group.
+2. **Before shipping:** what the trader must have (documents and approvals), from whom, and by when.
+3. **Sila's checks for the trade:** what each one checks, who gets a failing document back, and with what words.
+4. **When the body gets the file:** the milestone, and what it sees there (the documents it reads, nothing else).
+5. **On its desk:**
+   - the arrival plan's options;
+   - the suggested tests for these goods, each with its legal basis;
+   - the questions it may ask.
+6. **Its decision:** the outcomes in its own terms, and what each one does to the file and to the supplier's record.
+7. **After arrival:** holds (lab results, circulation permit, temporary clearance), and dated obligations (deposit,
+   report).
+8. **Messages:** for each event, who is told, by notice or e-mail, and the words, in English and Arabic.
+
+The same card format covers the customs posts (risk only before shipment, the whole file after it) and every trade
+party (importer, broker, supplier, forwarder, line and agent, banks).
+
+## 4. Build first, so nothing is tested twice
+
+1. **Timing.**
+   - Customs gets the file at the supplier's invoice and packing list.
+   - Each agency gets it when the goods ship, or N days before arrival, as its head sets.
+   - Before shipment, customs' desk ranks a file on risk only.
+2. **Every examining body's scheme from its law:**
+   - PAAF: veterinary and agricultural, one account, two views;
+   - the Ministry of Health: release to the licensed warehouse, then samples;
+   - EPA chemicals: samples to accredited laboratories;
+   - CITRA: type approval and serial numbers;
+   - MOCI precious metals: assay and hallmark, brand exemptions;
+   - Interior Ministry traffic: vehicle inspection;
+   - the Ministry of Information: deposit of printed matter, approval of films;
+   - forensic laboratories.
+
+   Each scheme gets its plan options, the certificates it reads, its outcomes and its suggested tests, each cited.
+   Where the law is silent, the step stays generic and is marked to confirm.
+3. **The ending.** After the declaration, the file goes on until the goods are free to sell: duty paid, each body's
+   decision, customs' release and gate pass, delivery, then the holds and dated obligations. Each result is recorded
+   by the body if it chooses to work on Sila, otherwise by the broker or importer from the body's notice, always with
+   the body's reference.
+4. **One onboarding for every body.** Sila's admin adds each authority the same way: the organisation, its tariff
+   numbers, its head, and its officers by invitation.
+5. **Customs:** the WCO office code for all seven posts.
+6. **One message catalogue:** every event, who is told, how and in what words. The 158 notices and 30 helpers in the
+   code are read into it once, and every message a test sees must match a row.
+
+## 5. Test from every angle
+
+| Angle | What it proves | How |
+|---|---|---|
+| A. Rules, per body | The checklist, the approvals, Sila's checks and the suggested tests for every sample line match the card | Core tests generated from the cards |
+| B. Routing, per body | The file reaches the body at its milestone and not before; the body sees only what the routing matrix allows; goods leaving its scope take the file off its desk | Core tests, plus the leak check every walk already runs |
+| C. Messages | Every party gets every message the catalogue says, once, in both languages, and nothing it doesn't say; no e-mail to a party not on Sila | Every walk records every notice and e-mail and matches it to the catalogue |
+| D. Walks | Every configuration, now with every body's goods and every body on Sila, end to end including the new ending | The existing walk generator, extended |
+| E. The stack | The real screens, real accounts and real e-mail, from an empty database | The scenario rebuilt (below), run alone |
+| F. Screens | Every window shows the truth, the one thing to do now, the trade's words in both languages, and what follows | Every window of every party, English on a laptop, Arabic on a phone, each checked against the window checklist (`PREPARATION.md` §2) and `CUSTOMS-PROMISES.md` |
+
+**The stack scenario, rebuilt:**
+
+1. **One setup stage:**
+   - Sila's admin onboards all seven customs posts (head, officers, the pre-arrival desk) and every examining body the
+     same way;
+   - the trade parties register and are verified.
+2. **One file per body's goods.** Each examining body gets one, each licensing body's approval appears on one, and
+   there are combined files (a fridge with PAI and EPA, a drone with DGCA and the Interior Ministry).
+3. **Coverage of posts and modes:** sea, air and road, across all seven posts, Shuaiba and Doha included.
+4. **Every party works every file through its own screens:** delivery is asserted on each desk at its milestone, and
+   every message in the mailbox is matched to the catalogue.
+
+## 6. Days
+
+| Day | Work |
+|---|---|
+| Tue 27 | The cards for every body, the customs posts and the trade parties; the message catalogue; the decisions below put to you |
+| Wed 28 | Timing; one onboarding; the WCO office codes; angles A and B for the bodies already built |
+| Thu 29 | The schemes for PAAF, the Ministry of Health, EPA chemicals and CITRA, with their suggested tests |
+| Fri 30 | The schemes for precious metals, traffic, the Ministry of Information and the forensic laboratories; the ending |
+| Sat 31 | Angles A–D green; the scenario rebuilt |
+| Sun 1 | Angle E on the stack, alone; angle F, every window of every party; fixes the same day; the screenshots sent to you |
+| Mon 2 | Fixes from your review; the full gate; one release to staging; your manual run on staging with an account per party |
+
+## 7. Decisions for you
+
+1. **The ending as in §4.3:**
+   - the file goes on to the goods being free to sell;
+   - a body records its decision on Sila if it chooses to, otherwise the trader records it with the body's reference.
+2. **The backstop's default:** five days before arrival until a body's head sets their own.
+3. **Desks for:**
+   - the forensic laboratories (they test samples);
+   - the Ministry of Information's films and recordings (it approves the works).
+
+   NCCAL has no desk, only the importer's dated report.
+4. **Contacts:** any of these bodies you can ask, to confirm the steps their law leaves open: where the traffic
+   department inspects vehicles, how precious metals hallmarks, and how films are approved.
