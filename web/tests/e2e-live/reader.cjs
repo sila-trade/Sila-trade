@@ -78,7 +78,7 @@ const PORT = Number(process.env.MODEL_PORT || 8098);
     `the file was read once, at Autofill, and measured: ${pl?.agreed}/${pl?.total} fields as the sender signed them (the one it corrected counts against the reading)`);
   await adm.goto(`${B}/admin/reviews/`); await adm.waitForTimeout(1200);
   const row = adm.locator("li").filter({ hasText: "Packing list" });
-  ok(/1 documents/.test(await row.innerText()) && /Fills forms/.test(await row.innerText()), "Admin › Autofill shows the type's measure, filling senders' forms");
+  ok(/\b1 document\b/.test(await row.innerText()) && /Fills forms/.test(await row.innerText()), "Admin › Autofill shows the type's measure, filling senders' forms");
   await row.getByRole("button", { name: "Stop filling forms" }).click(); await adm.waitForTimeout(800);
   ok(!/Fills forms/.test(await row.innerText()) && await row.getByRole("button", { name: "Fill senders' forms" }).count() === 1, "Sila sets it back to measuring only");
   await adm.screenshot({ path: `${OUT}/reader-2-admin.png`, fullPage: true });
@@ -111,8 +111,8 @@ const PORT = Number(process.env.MODEL_PORT || 8098);
 
   // ---- and Sila turns the type onto senders' forms again
   await adm.goto(`${B}/admin/reviews/`); await adm.waitForTimeout(1200);
-  await row.getByRole("button", { name: "Read onto forms" }).click(); await adm.waitForTimeout(800);
-  ok(/On senders' forms/.test(await row.innerText()) && /2 documents/.test(await row.innerText()), "Sila turns it onto senders' forms again");
+  await row.getByRole("button", { name: "Fill senders' forms" }).click(); await adm.waitForTimeout(800);
+  ok(/Fills forms/.test(await row.innerText()) && /2 documents/.test(await row.innerText()), "Sila turns it onto senders' forms again");
 
   ok(errs.length === 0, `no page errors ${errs.slice(0, 3).join(" | ")}`);
   console.log(out.join("\n"));
