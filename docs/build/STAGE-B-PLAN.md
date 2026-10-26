@@ -27,7 +27,7 @@ Every authority the tariff names is set up the same way and has one written work
 | Way | Bodies (tariff numbers) | On Sila |
 |---|---|---|
 | **Decides from the documents before arrival, and plans its work on them** | <ul><li>PAFN (2)</li><li>PAAF: veterinary (1, 24) and agricultural (26) quarantine, one account, two views</li><li>PAI (5, 51–53)</li><li>Ministry of Health, drugs (29)</li><li>Environment Public Authority, chemicals (30)</li><li>CITRA (28)</li></ul> | <ul><li>A desk.</li><li>The file at shipment, or at the head's backstop (five days before arrival unless the head sets another).</li><li>Its documents already checked for the trade.</li><li>Its arrival plan and suggested tests from its law.</li><li>Its outcomes in its own terms, recorded on Sila optionally.</li><li>Holds after release.</li></ul> |
-| **Acts only once the goods are here** | <ul><li>MOCI precious metals: assay and hallmark (27)</li><li>Interior Ministry traffic: vehicle inspection (86)</li><li>Ministry of Information: the printed-matter deposit (7), films and recordings (71)</li><li>Interior Ministry forensic laboratories (81)</li><li>NCCAL: the antiquity report within three days (19)</li></ul> | <ul><li>No desk.</li><li>Its step in the file's ending: what the importer does and by when, from its law.</li><li>Its result recorded from its notice, with its reference.</li></ul> |
+| **Acts only once the goods are here** | <ul><li>MOCI precious metals: assay and hallmark (27)</li><li>Interior Ministry traffic (86): named only on exhausts and silencers (8708.92), beside the ban on modified sports exhausts; not on cars</li><li>Ministry of Information: the printed-matter deposit (7), films and recordings (71)</li><li>Interior Ministry forensic laboratories (81)</li><li>NCCAL: the antiquity report within three days (19)</li></ul> | <ul><li>No desk.</li><li>Its step in the file's ending: what the importer does and by when, from its law.</li><li>Its result recorded from its notice, with its reference.</li></ul> |
 | **Licenses before import** | <ul><li>Interior Ministry (8, 82, 83, 85)</li><li>DGCA (13)</li><li>Fire Force (14)</li><li>KPC (15)</li><li>Central Bank (10)</li><li>Defence (12, 88)</li><li>Ministry of Health licences (37, 38)</li><li>EPA ozone (31) and waste (32)</li><li>Ministry of Information broadcast equipment (72)</li></ul> | <ul><li>No desk.</li><li>Its approval on the trader's file before shipping, checked against the goods and in force on arrival (built today).</li></ul> |
 | **Prohibits** | Line 99 and the bans in the law | Stopped on the trader's side before anything ships |
 
@@ -125,9 +125,12 @@ party (importer, broker, supplier, forwarder, line and agent, banks).
 2. **The backstop:** an agency gets the file when the goods ship, known from the transport document; where that comes
    late (a carrier not on Sila, a consignment note uploaded at the border), it gets the file five days before the
    expected arrival anyway. Its head may set another number.
-3. **Desks only where the body decides from the documents before arrival:** no desk for the forensic laboratories or
-   the films (laboratories are told what to test and find the time; outside Sila's scope for now). By the same
-   reasoning, proposed: no desk for precious metals, traffic, the printed-matter deposit or NCCAL; their steps are in
-   the file's ending.
+3. **Desks only where the body screens the file before arrival:** no desk for the forensic laboratories or the films
+   (laboratories are told what to test and find the time; outside Sila's scope for now), nor for precious metals,
+   traffic, the printed-matter deposit or NCCAL. Their steps are in the file's ending.
+5. **Correction:** the traffic department (86) is on no car's line; the tariff names it only on exhausts and silencers.
+   Imported cars carry no agency: customs examines them as any goods, and Sila checks the ten-year age limit from the
+   invoice (MOCI Resolution 59/2010). Registration with traffic follows clearance, outside the import. The requirement
+   that says "technical inspection of the vehicle" is corrected with the specs.
 4. **The open steps:** researched by Sila from the laws, the bodies' e-services and their published procedures, not
    asked of contacts.

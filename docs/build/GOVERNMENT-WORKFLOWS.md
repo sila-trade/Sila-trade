@@ -36,8 +36,7 @@ with the body**: Kuwait's government sites don't answer from outside Kuwait.
      entry point;
    - PAFN's inspectors, who examine the food and take samples to its labs (Resolution 6/2023, Arts. 29–42);
    - PAI's inspectors, when there is no pre-shipment inspection report (KUCAS);
-   - CITRA's offices at the posts;
-   - the Interior Ministry's traffic inspectors for vehicles.
+   - CITRA's offices at the posts.
 
    They inspect in the customs yard, often alongside customs' own examination. Goods wait in the port, in
    quarantine, or in the importer's warehouse under an undertaking.
@@ -68,7 +67,7 @@ the body's reference.
 
 | Way | What the body does | Bodies | What Sila gives it |
 |---|---|---|---|
-| **Examines the goods** | Inspects, samples or quarantines at the border | PAFN, PAAF, PAI (without a report), EPA (chemicals), the Interior Ministry's traffic department (vehicles), MOCI's precious metals department (assay and hallmark), the Ministry of Information (printed matter, films) | The file at shipment, documents checked, the arrival plan from its law, outcomes in its own terms |
+| **Examines the goods** | Inspects, samples or quarantines at the border | PAFN, PAAF, PAI (without a report), EPA (chemicals), MOCI's precious metals department (assay and hallmark), the Ministry of Information (printed matter, films) | The file at shipment, documents checked, the arrival plan from its law, outcomes in its own terms |
 | **Licenses before import** | Its act is a licence, permit or approval issued before shipment in its own system; the release only matches it | The Interior Ministry (weapons, security systems, counterfeiting equipment, controlled chemicals), DGCA (aircraft parts, drones), CITRA (type approval), the Fire Force, the Central Bank, KPC, Defence (military goods, chemical-weapons chemicals), the Ministry of Communications, the Ministry of Health's tobacco, radiation and pesticide licences, EPA's ozone approvals, NCCAL | The trader's check that the licence is on the file, in force, for these goods, before shipping. No desk needed unless the body asks for one |
 | **Releases in two stages** | Releases to the importer's warehouse, then a separate permit to sell or use | The Ministry of Health (circulation permit after samples), PAFN (temporary release pending results), PAI (temporary clearance pending tests) | Both stages on the file, so the importer knows when it may sell |
 | **Prohibits** | Nothing to release | Tariff number 99 (prohibited), hazardous waste (EPA), asbestos, modified exhausts | Stopped on the trader's side before anything ships |
@@ -85,7 +84,7 @@ the body's reference.
 | EPA (30, 31, 32) | Chemicals, ozone-depleting substances and equipment, wastes | Approval after testing (Law 42/2014, Arts. 21, 23); safety data sheet; ozone approval (Arts. 58, 59, 62) | Samples to accredited laboratories for chemicals | Examines (chemicals), licenses (ozone) | 8 requirements |
 | CITRA (28) | Telecoms and radio equipment | Type approval certificate before import, valid three years for the type (Reg. 153/2021, Arts. 4, 11, 15) | Release at its offices at the posts; serial numbers kept for it (Art. 15) | Licenses | 4 requirements; the certificate checked against the invoice's models (26 October) |
 | Interior Ministry, weapons (85) | Weapons and ammunition | The Minister's import licence, held by a Kuwaiti licensee (Decree-Law 13/1991 as amended by 90/2025, Arts. 16–17) | Release on the licence | Licenses | The licence on the file before shipping, in force on arrival (26 October) |
-| Interior Ministry, traffic (86) | Vehicles | Within ten years of manufacture (MOCI Res. 59/2010) | Technical inspection | Examines | Release and the age rule |
+| Interior Ministry, traffic (86) | Exhausts and silencers (8708.92) only; no car line names it | — (modified sports exhausts are banned, MOCI Res. 76/2022) | Its approval of the parts | After arrival, no desk | The ban; the release |
 | Interior Ministry (8, 81, 82, 83) | Security systems, counterfeiting equipment, controlled chemicals, fireworks | The department's approval | Release on it | Licenses | The approval on the file before shipping (26 October); texts **to obtain** |
 | MOCI, precious metals (27) | Gold, jewellery, precious stones | — | Assay and hallmark, unless the brand's own hallmark is approved (Decree-Law 23/1980; Res. 165/2019, 98/2023) | Examines | The hallmark and its exemptions from Res. 165/2019 (26 October) |
 | Ministry of Information (7, 71, 72) | Printed matter, films and recordings, broadcast equipment | A media licence for a media business (Decree-Law 102/2026) | Printed matter: the importer notifies and deposits a copy within ten working days of receiving the shipment (Decision 62/2023, Art. 4) | Examines | The deposit from Decision 62/2023, shown to the importer (26 October) |
@@ -352,9 +351,11 @@ Five departments with their own tariff numbers, and the Ministry's general appro
   of good standing; the licensee keeps registers the Ministry stamps (Decree-Law 13/1991, as amended by Decree-Law
   90/2025, Arts. 16–18); the import licence runs one year without renewal (Resolution 214/1992, Art. 21). Way:
   licenses. On Sila (26 October): the licence on the file, from the importer before shipping, in force on arrival.
-- **Traffic (86).** Technical inspection of imported vehicles; a vehicle more than ten years past its year of
-  manufacture may not be imported (MOCI Resolution 59/2010, already checked from the invoice's year). Way: examines.
-  The inspection's place and steps: **to confirm**; the traffic law's executive regulation is **to obtain**.
+- **Traffic (86).** The tariff names the General Traffic Department only on exhausts and silencers (8708.92), beside
+  the ban on modified sports exhausts (MOCI Resolution 76/2022), not on cars. Imported cars carry no agency: customs
+  examines them as any goods, and a car more than ten years past its year of manufacture may not be imported (MOCI
+  Resolution 59/2010, checked from the invoice's year). Registration with traffic follows clearance. Way: after
+  arrival, no desk.
 - **Security systems (83), counterfeiting equipment (82), controlled chemicals (81, forensic laboratories),
   fireworks.** The department's approval before release. Way: licenses. Their texts are **to obtain**.
 - **Drones.** The Ministry's approval with DGCA's permit (below).
