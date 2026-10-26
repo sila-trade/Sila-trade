@@ -76,6 +76,12 @@ let t;
     await fill();
     return ok(await send(who, signer, name), `${name.toLowerCase()} sent, signed`);
   };
+  // two invoices on one truck (decided 26 October): the supplier adds the second, with its packing list, on its link
+  await sp.goto("about:blank"); await sp.goto(`${B}/request/?t=${tok(sup)}`); await sp.waitForTimeout(1800);
+  const more = sp.getByRole("button", { name: "Add an invoice" });
+  if (await more.count()) { await more.click(); await sp.waitForTimeout(1200); }
+  const two = await until(col, (st) => st.shipments.find((x) => x.id === fileId)?.checklist.filter((i) => i.part === 2).length === 2);
+  ok(!!two, "the supplier adds a second invoice, with its packing list, on its link: the truck carries goods under two invoices");
   await docOnLink(sp, tok(sup), "Faisal Al-Qahtani", "Commercial invoice", async () => {
     await sp.fill("#e-number", "JSF-INV-26-0814"); await sp.fill("#e-date", day(0));
     // a Saudi supplier invoices in riyals, whatever currency the importer opened the file in
@@ -94,12 +100,22 @@ let t;
     await sp.fill("#l0-desc", "Steel office desks, 160 x 80 cm"); if (await sp.locator("#l0-hs").count()) await sp.fill("#l0-hs", "940310"); await sp.selectOption("#l0-origin", "SA");
     { const producer = sp.getByText("as the producer", { exact: false }); if (await producer.count()) await producer.first().click(); }
   });
-  // the forwarder's CMR consignment note, with the truck
+  await docOnLink(sp, tok(sup), "Faisal Al-Qahtani", "Commercial invoice 2", async () => {
+    await sp.fill("#e-number", "JSF-INV-26-0815"); await sp.fill("#e-date", day(0));
+    await sp.locator("#e-currency").selectOption("SAR");
+    await sp.fill("#l0-desc", "Steel office desks, 120 x 60 cm"); if (await sp.locator("#l0-hs").count()) await sp.fill("#l0-hs", "940310100000"); await sp.fill("#l0-qty", "20"); await sp.fill("#l0-unitPrice", "480");
+    if (await sp.locator("#l0-origin").count()) await sp.locator("#l0-origin").selectOption("SA");
+  });
+  await docOnLink(sp, tok(sup), "Faisal Al-Qahtani", "Packing list 2", async () => {
+    await sp.fill("#e-number", "JSF-PL-26-0815"); await sp.fill("#e-date", day(0)); await sp.fill("#l0-desc", "Steel office desks, 120 x 60 cm");
+    await sp.fill("#l0-packages", "20"); await sp.fill("#l0-netKg", "1100"); await sp.fill("#l0-grossKg", "1280");
+  });
+  // the forwarder's CMR consignment note, with the truck: both invoices' goods
   const fw = await page("forwarder"); fw.link = fwdTok;
   await docOnLink(fw, fwdTok, "Saeed Al-Dosari", "CMR", async () => {
     await fw.fill("#e-number", "DOT-CMR-26-55102"); if (await fw.locator("#e-plate").count()) await fw.fill("#e-plate", "KSA 4721 RBA");
     if (await fw.locator("#e-date").count()) await fw.fill("#e-date", day(0));
-    if (await fw.locator("#l0-packages").count()) { await fw.fill("#l0-packages", "60"); await fw.fill("#l0-grossKg", "3720"); }
+    if (await fw.locator("#l0-packages").count()) { await fw.fill("#l0-packages", "80"); await fw.fill("#l0-grossKg", "5000"); }
     await fw.selectOption("#e-pod", "nuwaiseeb"); await fw.selectOption("#e-consignee", s0.importer);
   });
   // terms that leave the transport to the buyer: the haulage to Kuwait is part of the customs value
@@ -108,6 +124,11 @@ let t;
   }
   const sent = await until(col, (st) => { const x = st.shipments.find((y) => y.id === fileId); return ["INV", "PL", "COO", "CMR"].every((ty) => x?.checklist.find((i) => i.type === ty)?.state === "checked"); });
   const s1 = sent.shipments.find((x) => x.id === fileId);
+  {
+    const c = (k) => s1?.checks.find((x) => x.key === k);
+    ok(s1?.checklist.filter((i) => ["INV", "PL"].includes(i.type) && i.part === 2).every((i) => i.state === "checked"), "the second invoice and its packing list are in and checked");
+    ok(c("weights")?.state === "pass" && c("math")?.state === "pass", `the checks read both invoices together: weights ${c("weights")?.state} (${c("weights")?.detail.en}), sums ${c("math")?.state} (${c("math")?.detail.en})`);
+  }
   ok(["INV", "PL", "COO", "CMR"].every((ty) => s1.checklist.find((i) => i.type === ty)?.state === "checked"), `the supplier's documents and the CMR are in and checked (${s1.checklist.map((i) => `${i.type} ${i.state}`).join(", ")})`);
   const invoice = sent.docs[s1.checklist.find((i) => i.type === "INV")?.doc];
   ok(invoice?.currency === "SAR" && invoice?.total === 38400, `the invoice is in riyals (${invoice?.currency} ${invoice?.total}), the file in ${s1.currency}`);

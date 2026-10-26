@@ -243,7 +243,6 @@ let t;
   ok(/Declared|Declaration approved/.test(await main(col)) && /Nothing more is needed from you on Sila|decides (on the declaration )?in its own system/.test(await main(col)), "by air: declared, nothing more asked");
   // filed in the customs system; PAI's clearance on the inspection report comes in its notice, recorded by the broker
   await t.filed(brk, fileId, "TD-26-88214");
-  await t.paid(col, fileId, "KC-DUTY-26-88214");
   await t.recordDecision(brk, fileId, "pai", "PAI-CLR-26-88214");
 
   await t.finish();

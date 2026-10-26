@@ -146,7 +146,6 @@ stage("dairy", async (k) => {
   // PAFN samples at the border and gives its lab result in its own system: the broker files the declaration and records
   // PAFN's release from its notice, with its reference
   await k.filed(brk, id, "TD-26-1188");
-  await k.paid(col, id, "KC-DUTY-26-1188");
   await k.recordDecision(brk, id, "pafn", "PAFN-LAB-26-71877");
 
   // ---------------------------------------------------------------- the alert closes: PAFN's next circular lifts the measure

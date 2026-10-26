@@ -256,7 +256,6 @@ let t;
   ok(/Declared|Declaration approved/.test(fin) && /Nothing more is needed from you on Sila|decides (on the declaration )?in its own system/.test(fin), "declared: nothing more is asked of the importer");
   // filed in the customs system; PAI's clearance comes in its notice, which the broker records with its reference
   await t.filed(brk, fileId, "TD-26-0417");
-  await t.paid(col, fileId, "KC-DUTY-26-0417");
   await t.recordDecision(brk, fileId, "pai", "PAI-CLR-26-0417");
 
   module.exports.ctx = { adm, head, desk, officer, pai, pafn, brk, clerk, imp, col, sp, fw, brokerOrg, sup, fwd, bank, fileId, tok, day, main };
