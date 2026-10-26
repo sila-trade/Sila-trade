@@ -117,7 +117,7 @@ On the work branch as it stands, each from an empty database on the local stack,
 | Check | Result |
 |---|---|
 | The A–Z scenario, eight stages | 313 checks, none failed |
-| The fifteen live suites, in CI's order | All pass (the reader and regulation suites after the two test fixes above) |
+| The fifteen live suites, in CI's order | All pass (the reader and regulation suites rerun after two of their checks were fixed: a button the screen review renamed, and a fixed pause that missed the rules page on a busy machine) |
 | Every walk, each party's screen checked at every step | 104 files, 4,970 tests pass |
 | The database tests | 48 files pass |
 | The text audit gate, the core's coverage floor, the web build | Pass |
