@@ -2,8 +2,7 @@
 // basmati rice from India. The supplier and its forwarder finish sign-up from their links and Sila verifies them (the
 // supplier from the checklist it gives, on record as the producer). The supplier sends its documents (the health
 // certificate's reference is required by law, so the form takes it); the importer sends the certificate back once for the
-// batches it covers, so PAFN can match it to the packing list; PAFN's desk views the file (it asks, checks and samples
-// in its own system); the forwarder issues an eBL to order that the supplier endorses once paid and the importer
+// batches it covers, so PAFN can match it to the packing list; the forwarder issues an eBL to order that the supplier endorses once paid and the importer
 // surrenders for the delivery order; customs reviews it before arrival; the licensed broker approves the declaration,
 // Sila's last step; the broker files it and records PAFN's release from its notice. Messages go both ways on the file and
 // between the broker and its client.
@@ -24,7 +23,6 @@ stage("rice", async (k) => {
   const imp = await k.as(C.SANABEL.personEmail, /\/trade\//);
   const brk = await k.as(C.BROKER.personEmail, /\/broker\//);
   const clerk = await k.as(C.BROKER.clerk.email, /\/broker\//);
-  const pafn = await k.as(C.AGENCIES.pafn.email, /\/agency\//);
   const officer = await k.as(C.CUSTOMS.shuwaikhOfficer.email, /\/customs\//);
   const head = await k.as(C.CUSTOMS.shuwaikhHead.email, /\/customs\//);
   const desk = await k.as(C.CUSTOMS.desk.email, /\/customs\//);
@@ -105,14 +103,10 @@ stage("rice", async (k) => {
   // ---------------------------------------------------------------- what came in, released to the broker, customs and PAFN
   const held = await k.state(brk);
   ok(!!F.item(held, id, "INV")?.held, "the broker doesn't see the supplier's documents yet: they reach the importer first");
-  await F.release(imp, id, [/^Customs/, /^PAFN$/]);
+  await F.release(imp, id, [/^Customs/]);
   const rel1 = await until(brk, (st) => !F.fileOf(st, id)?.checklist.some((i) => i.held && i.doc));
   ok(!!F.fileOf(rel1, id) && !F.fileOf(rel1, id).checklist.some((i) => i.held && i.doc), "the importer releases them to the broker, customs at Shuwaikh and PAFN, signed");
 
-  // ---------------------------------------------------------------- PAFN before arrival: its desk views the file
-  // (PAFN asks, checks, samples and decides in its own system; the broker records its decision from its notice)
-  await k.deskViews(pafn, id, "PAFN");
-  await shot(pafn, "rice-pafn-file");
   // ---------------------------------------------------------------- customs before arrival: every officer sees it; each desk opens on its own post
   await go(desk, "/customs/", 1800);
   await shot(desk, "rice-customs-desk");

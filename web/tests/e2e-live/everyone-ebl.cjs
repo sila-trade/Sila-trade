@@ -187,13 +187,9 @@ let t;
 
   // ================================================================ PAFN's desk before arrival; the importer's own; the releases from the agencies' systems
   // what came in, with the importer first: released to the broker, customs and PAFN, signed
-  await release(col, PW.colleague, fileId, [/^Customs/, /^PAFN$/]);
+  await release(col, PW.colleague, fileId, [/^Customs/]);
   const rel1 = await until(brk, (st) => !st.shipments.find((x) => x.id === fileId)?.checklist.some((i) => i.held));
   ok(!rel1.shipments.find((x) => x.id === fileId)?.checklist.some((i) => i.held), "the importer's colleague releases the supplier's documents and the eBL to the broker, customs and PAFN");
-  // PAFN's desk only views the food file before arrival: it checks, samples and decides in its own system
-  await t.deskViews(pafn, fileId, "PAFN");
-  await pafn.screenshot({ path: `${t.OUT}/ebl-3-pafn.png`, fullPage: true });
-
   const submitOwn = async (who, pw, base, name, fill) => {
     await who.goto(`${B}${base}?id=${fileId}#documents`); await who.waitForTimeout(1800);
     const row = who.locator("li").filter({ hasText: name }).getByRole("button", { name: /^(Submit|Send a correction|Upload)$/ });

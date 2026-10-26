@@ -426,17 +426,6 @@ async function start() {
     await browser.close();
   };
   /**
-   * A body's desk on Sila only views (docs/build/MVP-PLAN.md §1): it lists the file and opens it, with none of the
-   * desk's own acts. The body checks, plans, asks and decides in its own system.
-   */
-  const deskViews = async (p, fileId, who) => {
-    await p.goto(`${B}/agency/`); await p.waitForTimeout(1800);
-    ok((await main(p)).includes(fileId), `${who}'s desk lists the file (${(await main(p)).split("\n").slice(0, 8).join(" / ")})`);
-    await p.goto(`${B}/agency/file/?id=${fileId}`); await p.waitForTimeout(2000);
-    const acts = await p.locator("main").getByRole("button", { name: /Mark the documents checked|Save the plan|Confirm the plan|Record (the outcome|it)|^Ask / }).count();
-    ok(acts === 0, `${who} opens the file and only views it: no check, plan, question or decision of its own on Sila`);
-  };
-  /**
    * The declaration filed in the customs system, recorded by the broker with its temporary number (once), then a body's
    * decision recorded from the body's notice, with its reference: what the step's form offers (`decision`: its words,
    * Released by default).
@@ -460,7 +449,7 @@ async function start() {
     const st = await until(brk, (s) => !!s.shipments.find((x) => x.id === fileId)?.after?.[step]);
     return ok(st?.shipments.find((x) => x.id === fileId)?.after?.[step]?.ref === ref, `the broker records ${body.toUpperCase()}'s decision from its notice, with its reference (${ref})`);
   };
-  return { B, OUT, out, ok, errs, browser, pages, page, file, main, onPages: onPagesImpl, keycloak, signHere, state, until, takeShipment, deskViews, filed, recordDecision, mailTo, bankLink, local, signIn, accept, register, registerOnLink, acceptSurrender, papers, openOnLink, send, proformaOnLink, freightOnLink, giveChecklist, verifyApp, release, setDates: setDatesImpl, shareWithBank, creditOnLink, day, finish, pickGoods: pickGoodsImpl, pickPlace: pickPlaceImpl, pickPort: pickPortImpl, blPort: blPortImpl };
+  return { B, OUT, out, ok, errs, browser, pages, page, file, main, onPages: onPagesImpl, keycloak, signHere, state, until, takeShipment, filed, recordDecision, mailTo, bankLink, local, signIn, accept, register, registerOnLink, acceptSurrender, papers, openOnLink, send, proformaOnLink, freightOnLink, giveChecklist, verifyApp, release, setDates: setDatesImpl, shareWithBank, creditOnLink, day, finish, pickGoods: pickGoodsImpl, pickPlace: pickPlaceImpl, pickPort: pickPortImpl, blPort: blPortImpl };
 }
 
 /**

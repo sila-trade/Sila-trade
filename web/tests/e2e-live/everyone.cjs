@@ -110,7 +110,7 @@ let t;
   const supplierDocs = ["BW-INV-26-0117", "BW-PL-26-0117", "CCPIT-NB-26-77310", "KTIR-26-118204"];
   const brk0 = await state(brk);
   ok(!supplierDocs.some((n) => Object.values(brk0?.docs ?? {}).some((d) => d.number === n)) && brk0?.shipments.find((x) => x.id === fileId)?.checklist.find((i) => i.type === "INV")?.held, "the broker doesn't see them yet: they are with the importer");
-  await release(col, PW.colleague, fileId, [/^Customs/, /^PAI$/]);
+  await release(col, PW.colleague, fileId, [/^Customs/]);
   const rel1 = await until(brk, (st) => supplierDocs.every((n) => Object.values(st.docs).some((d) => d.number === n)));
   ok(supplierDocs.every((n) => Object.values(rel1.docs).some((d) => d.number === n)), "the importer's colleague releases them to the broker, customs at Shuwaikh and PAI, signed; the broker sees them");
 
@@ -165,9 +165,6 @@ let t;
     const asked = (await t.state(col)).shipments.find((x) => x.id === fileId)?.checklist.filter((i) => papers.includes(i.type)).map((i) => i.type) ?? [];
     ok(asked.length === 0, `the file asks for none of the company's papers ${asked.join(", ")}`);
   }
-  // PAI's desk sees the regulated file before arrival, and only views it: PAI checks, plans and decides in its own system
-  await t.deskViews(pai, fileId, "PAI");
-  await pai.screenshot({ path: `${t.OUT}/everyone-7-pai.png`, fullPage: true });
   // the bill of lading and the signature authentication, released to the broker and customs
   await release(imp, PW.imp, fileId, [/^Customs/]);
   const rel2 = await until(brk, (st) => Object.values(st.docs).some((d) => d.number === "OLKNB2604417"));

@@ -4,7 +4,7 @@
 // marked red with the article), and the health certificate without its reference. Two defects are planted: the
 // certificate names the wrong batch, which Sila's own check sends back to the supplier at once; the one sent in its
 // place is dated before the goods were made, which Sila's check sends back too. The supplier sends it put right, the
-// importer sends the documents on, and PAFN's desk views them (it checks and decides in its own system).
+// importer sends the documents on to its broker and customs.
 // BASE=http://localhost:8080 node tests/e2e-live/everyone-meat.cjs
 const { start } = require("./lib.cjs");
 const { parties, PW } = require("./parties.cjs");
@@ -155,20 +155,15 @@ let t;
   await sp.screenshot({ path: `${t.OUT}/meat-2-supplier-back.png`, fullPage: true });
   ok(/before the goods were made/.test(await main(sp)), "the supplier's link says why, on the certificate");
 
-  // ================================================================ the supplier puts it right; the importer sends them on; PAFN views
+  // ================================================================ the supplier puts it right; the importer sends them on
   await docOnLink("Health certificate", async () => {
     await sp.fill("#e-number", "MEWA-HC-26-33012-R");
     await fillIf([["#e-issuingBody", "Ministry of Environment, Water and Agriculture"], ["#e-validUntil", day(30)], ["#e-verifyRef", "MEWA-HC-26-33012-R"], ["#e-produced", day(-2)], ["#e-date", day(0)], ["#c-packages", "120"], ["#c-net", "9600"], ["#c-batches", "ASM-B-2610-07"]]);
   });
   const right = await until(col, (st) => st.shipments.find((x) => x.id === fileId)?.checklist.find((i) => i.type === "HEALTH")?.state === "checked");
   ok(right?.shipments.find((x) => x.id === fileId)?.checklist.find((i) => i.type === "HEALTH")?.state === "checked", "the certificate put right passes Sila's checks");
-  await release(col, PW.colleague, fileId, [/^Customs/, /^PAFN$/]);
+  await release(col, PW.colleague, fileId, [/^Customs/]);
   await until(col, (st) => !st.shipments.find((x) => x.id === fileId)?.checklist.some((i) => i.held));
-  // PAFN's desk sees the documents with Sila's checks passing, and only views: it decides in its own system
-  await t.deskViews(pafn, fileId, "PAFN");
-  const after = await main(pafn);
-  await pafn.screenshot({ path: `${t.OUT}/meat-7-pafn-after.png`, fullPage: true });
-  ok(!/Doesn't cover batch|before the goods were made/.test(after), "PAFN's desk shows the certificate put right, its checks passing");
 
   await t.finish();
 })().catch(async (e) => { if (t) { console.log(t.out.join("\n")); } console.log("ERROR " + e.message); process.exit(1); });

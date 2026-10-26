@@ -182,14 +182,11 @@ let t;
   }
   const s3 = (await t.state(col)).shipments.find((x) => x.id === fileId);
 
-  // ================================================================ PAI views the file; the approvals come in
+  // ================================================================ the approvals come in
   // what the supplier and the forwarder sent reaches the importer first: released to the broker, customs and PAI
-  await release(col, PW.colleague, fileId, [/^Customs/, /^PAI$/]);
+  await release(col, PW.colleague, fileId, [/^Customs/]);
   const rel1 = await until(brk, (st) => st.shipments.find((x) => x.id === fileId)?.checklist.filter((i) => i.held).length === 0 && Object.values(st.docs).some((d) => d.type === "INV" && d.shipment === fileId));
   ok(!!rel1 && Object.values(rel1.docs).some((d) => d.type === "AWB" && d.shipment === fileId), "the importer's colleague releases what came in to the broker, customs and PAI, signed");
-  // PAI's desk only views the file: it checks the conformity documents and decides in its own system
-  await t.deskViews(pai, fileId, "PAI");
-
   const submitOwn = async (who, pw, base, name, fill) => {
     await who.goto("about:blank"); await who.goto(`${B}${base}?id=${fileId}#documents`); await who.waitForTimeout(1800);
     const row = who.locator("li").filter({ hasText: name }).getByRole("button", { name: /^(Submit|Send a correction|Upload)$/ });

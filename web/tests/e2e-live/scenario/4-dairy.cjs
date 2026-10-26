@@ -2,8 +2,8 @@
 // (every consignment sampled), which Sila's reviewer records. Al-Sanabel's coordinator opens a file for UHT milk and processed cheese from Al Ain,
 // paid in advance, trucked by an overland carrier through the Nuwaiseeb border, and corrects the goods' description.
 // The GCC certificate of origin, issued by the producer's chamber, makes the goods duty-free; the producer is asked for nothing. The
-// supplier sends its documents (the health certificate covering both batches), the carrier its CMR; PAFN sees the
-// measure on its desk (it samples at the border in its own system); the border post's head sees the file; the licensed
+// supplier sends its documents (the health certificate covering both batches), the carrier its CMR; the importer sees
+// PAFN's measure on its file; the border post's head sees the file; the licensed
 // broker approves the declaration without duty, Sila's last step, files it, and records PAFN's lab release from its
 // notice. PAFN's next circular lifts the measure once the alert is closed, and Sila's reviewer records it.
 const { stage } = require("./kit.cjs");
@@ -18,7 +18,6 @@ stage("dairy", async (k) => {
   f.invoiceNo = "RDI/EX/2026/1187"; f.marks = "AL-SANABEL KUWAIT";
   const D = { inv: day(-1), etd: day(0), eta: day(2) };
 
-  const pafn = await k.as(C.AGENCIES.pafn.email, /\/agency\//);
   const col = await k.as(C.SANABEL.colleague.email, /\/trade\//);
   const imp = await k.as(C.SANABEL.personEmail, /\/trade\//);
   const brk = await k.as(C.BROKER.personEmail, /\/broker\//);
@@ -48,11 +47,8 @@ stage("dairy", async (k) => {
     await adm.fill("#ban-hazard", "Listeria monocytogenes: GCC rapid alert 2026/118"); await adm.fill("#ban-hazard-ar", "الليستيريا المستوحدة: الإنذار الخليجي السريع 2026/118");
     await adm.fill("#ban-hs", "0406");
   });
-  const measured = await until(pafn, (st) => (st.measures ?? []).some((m) => m.ref === "PAFN-PM-26-044"));
+  const measured = await until(adm, (st) => (st.measures ?? []).some((m) => m.ref === "PAFN-PM-26-044"));
   ok((measured.measures ?? []).some((m) => m.ref === "PAFN-PM-26-044" && !m.lifted && m.action === "test" && m.circular), "Sila records PAFN's circular on processed cheese: every consignment sampled");
-  await go(pafn, "/agency/measures/", 1800);
-  ok(/PAFN-PM-26-044/.test(await main(pafn)) && !(await pafn.getByRole("button", { name: /Add a measure|Lift/ }).count()), "PAFN's desk shows the measure from its circular, and has no way to add or lift one itself");
-  await shot(pafn, "dairy-pafn-measure");
 
   // ---------------------------------------------------------------- the file, and a correction to its details
   // the order starts as the milk alone; the cheese is added once the supplier confirms it
@@ -115,16 +111,14 @@ stage("dairy", async (k) => {
   ok(["INV", "PL", "COO", "HEALTH", "CMR"].every((t) => F.item(sent, id, t)?.state === "checked"), `the producer's documents and the CMR are in (${["INV", "PL", "COO", "HEALTH", "CMR"].map((t) => `${t} ${F.item(sent, id, t)?.state}`).join(", ")})`);
   const s1 = F.fileOf(sent, id);
   ok(s1.checks.some((c) => /origin/i.test(c.label?.en ?? c.key) && c.state === "pass"), `the GCC origin is backed: ${s1.checks.filter((c) => /origin/i.test(c.label?.en ?? c.key)).map((c) => `${c.key} ${c.state}`).join(", ")}`);
-  await F.release(col, id, [/^Customs/, /^PAFN$/]);
+  await F.release(col, id, [/^Customs/]);
 
-  // ---------------------------------------------------------------- PAFN with its measure
+  // ---------------------------------------------------------------- the measure on the importer's file
   const sig = F.item(await k.state(col), id, "SIG");
   ok(!sig || sig.state === "checked", `the importer's signature authentication comes from its company papers (${sig ? sig.state : "not asked per file"})`);
-  await go(pafn, `/agency/file/?id=${id}`, 2200);
-  await shot(pafn, "dairy-pafn-file");
-  ok(/PAFN-PM-26-044|Sample every consignment|precautionary/i.test(await main(pafn)), "PAFN's file shows the measure that covers the cheese");
-  // PAFN's desk views the file with its measure; it checks and samples at the border in its own system
-  await k.deskViews(pafn, id, "PAFN");
+  await go(col, `/trade/shipment/?id=${id}`, 2200);
+  await shot(col, "dairy-importer-measure");
+  ok(/PAFN-PM-26-044|Sample every consignment|precautionary/i.test(await main(col)), "the importer's file shows PAFN's measure that covers the cheese");
 
   // ---------------------------------------------------------------- the border post; the declaration before the truck arrives
   await go(border, "/customs/", 1800);
@@ -164,7 +158,7 @@ stage("dairy", async (k) => {
     await row.getByRole("button", { name: "The body lifted it" }).click(); await adm.waitForTimeout(500);
     await adm.fill("#lift-ref", "PAFN-PM-26-051");
     await adm.getByRole("button", { name: "Record the lift" }).click(); await adm.waitForTimeout(1200);
-    const lifted = await until(pafn, (st) => (st.measures ?? []).some((m) => m.ref === "PAFN-PM-26-044" && m.lifted));
+    const lifted = await until(adm, (st) => (st.measures ?? []).some((m) => m.ref === "PAFN-PM-26-044" && m.lifted));
     ok((lifted.measures ?? []).some((m) => m.ref === "PAFN-PM-26-044" && m.lifted?.circular?.ref === "PAFN-PM-26-051"), "Sila records PAFN's circular lifting the measure once the alert is closed, by its number");
   } else ok(false, `Sila's reviewer has no measure PAFN-PM-26-044 to lift: ${await seen(adm)}`);
   void imp;
