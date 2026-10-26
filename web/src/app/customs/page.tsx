@@ -6,6 +6,7 @@ import { Search } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
 import { useNow, useTx } from "@/components/sila/bits";
 import { ALL_POSTS, isOpenForCustoms, LocationPicker, PackRow, sharedAt, useLocation } from "@/components/sila/customs";
+import { useGroupPages } from "@/components/sila/pages";
 import { attentionOf, signalsOf } from "@/lib/sila/signals";
 import { btn, Card, cx, Empty, field, PageHeader, TabBar, useHashTab } from "@/components/ui";
 import { POSTS } from "@/lib/sila/catalog";
@@ -72,8 +73,6 @@ export default function CustomsDesk() {
   };
   // opens on every file to review, the most serious first
   const { tab, go, bar } = useHashTab(["all", "close", "check", "none", "reviewed"] as const, "all");
-  if (!me) return null;
-  const st = me.st;
   const rows = tab === "all" ? toReview : lists[tab];
   // all of them: one section per level, in rank order
   const ranks: { key: string; title: string; files: Shipment[] }[] = [
@@ -90,6 +89,11 @@ export default function CustomsDesk() {
     { key: "later", title: tx("Later", "لاحقاً"), files: rows.filter((x) => !!x.eta && dayOffset(x.eta, now) > 7) },
     { key: "unknown", title: tx("Arrival date not known yet", "لم يُعرف موعد الوصول بعد"), files: rows.filter((x) => !x.eta) },
   ].filter((d) => d.files.length);
+  // in pages that fit the screen: all of them by level, a tab by arrival day
+  const groups = tab === "all" ? ranks : days;
+  const { shown, top, pager } = useGroupPages(groups, `${tab}|${post}|${win}`);
+  if (!me) return null;
+  const st = me.st;
 
   return (
     <>
@@ -114,25 +118,17 @@ export default function CustomsDesk() {
         { value: "none", label: tx("No signals", "لا مؤشرات"), count: lists.none.length },
         { value: "reviewed", label: tx("Reviewed", "رُوجعت"), count: lists.reviewed.length },
       ]} />
-      {tab === "all" && ranks.length ? (
-        <div className="space-y-5">
-          {ranks.map((d) => (
+      {groups.length ? (<>
+        <div ref={top} className="space-y-5">
+          {shown.map((d) => (
             <Card key={d.key}>
-              <div className="flex items-baseline gap-2 border-b border-line bg-surface-2 px-5 py-2 text-[12.5px] font-semibold">{d.title}<span className="font-normal tabular-nums text-faint">{d.files.length}</span></div>
-              <div className="divide-y divide-line">{d.files.map((x) => <PackRow key={x.id} s={x} st={st} ranked />)}</div>
+              <div className="flex items-baseline gap-2 border-b border-line bg-surface-2 px-5 py-2 text-[12.5px] font-semibold">{d.title}<span className="font-normal tabular-nums text-faint">{d.total}</span></div>
+              <div className="divide-y divide-line">{d.files.map((x) => <div key={x.id} data-row><PackRow s={x} st={st} ranked={tab === "all"} /></div>)}</div>
             </Card>
           ))}
         </div>
-      ) : tab !== "all" && days.length ? (
-        <div className="space-y-5">
-          {days.map((d) => (
-            <Card key={d.key}>
-              <div className="flex items-baseline gap-2 border-b border-line bg-surface-2 px-5 py-2 text-[12.5px] font-semibold">{d.title}<span className="font-normal tabular-nums text-faint">{d.files.length}</span></div>
-              <div className="divide-y divide-line">{d.files.map((x) => <PackRow key={x.id} s={x} st={st} />)}</div>
-            </Card>
-          ))}
-        </div>
-      ) : <Card><Empty icon="filings" title={tab === "reviewed" ? tx("Nothing reviewed here", "لا شيء رُوجع هنا") : tx("Nothing here", "لا شيء هنا")} /></Card>}
+        {pager}
+      </>) : <Card><Empty icon="filings" title={tab === "reviewed" ? tx("Nothing reviewed here", "لا شيء رُوجع هنا") : tx("Nothing here", "لا شيء هنا")} /></Card>}
       <label className="mt-5 flex cursor-pointer items-center gap-2 text-[12.5px] text-muted">
         <input type="checkbox" checked={!!me.person.digest} onChange={(e) => setDigest(me.actor, e.target.checked)} className="size-4 accent-sea-500" />
         {me.person.post

@@ -3,6 +3,7 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { LIVE } from "@/lib/mode";
 import { olderFiles, wantHistory } from "@/lib/live/state";
+import { usePages } from "./pages";
 import { Search } from "lucide-react";
 import { fmtDate } from "@/lib/format";
 import { ARCHIVED, STAGE, STAGES } from "@/lib/sila/catalog";
@@ -50,6 +51,7 @@ export function ShipmentTable({ rows, st, href, self }: { rows: Shipment[]; st: 
     return rows.filter((s) => inTab(s) && (!k || [s.id, s.refs.invoice, s.refs.bl, s.refs.awb, s.refs.cmr, s.goods.en, s.goods.ar, st.orgs[s.exporter]?.short.en, st.orgs[s.importer]?.short.en].some((x) => x?.toLowerCase().includes(k))));
   }, [rows, q, tab, st]);
   const kept = rows.filter(archived).length;
+  const { shown, top, pager } = usePages(filtered, `${tab}|${q}`);
   return (
     <>
       <div className="mb-4 space-y-3">
@@ -62,15 +64,15 @@ export function ShipmentTable({ rows, st, href, self }: { rows: Shipment[]; st: 
           ...(kept ? [{ value: "archive" as const, label: tx("Archive", "الأرشيف"), count: kept }] : [])]} />
       </div>
       <Card className="overflow-hidden">
-        {filtered.length === 0 ? <Empty icon="queue" title={tx("No shipments here", "لا شحنات هنا")} /> : (
-          <div className="overflow-x-auto">
+        {filtered.length === 0 ? <Empty icon="queue" title={tx("No shipments here", "لا شحنات هنا")} /> : (<>
+          <div ref={top} className="overflow-x-auto">
             <table className="w-full min-w-[860px]">
               <thead className="border-b border-line"><tr>
                 <Th>{tx("File", "الملف")}</Th><Th>{tx("From", "من")}</Th><Th>{tx("To", "إلى")}</Th><Th>{tx("Checklist", "قائمة المستندات")}</Th><Th>{tx("Stage", "المرحلة")}</Th><Th>{tx("Arrival", "الوصول")}</Th>
               </tr></thead>
               <tbody className="divide-y divide-line">
-                {filtered.map((s) => (
-                  <tr key={s.id} onClick={() => router.push(href(s))} className="cursor-pointer transition hover:bg-surface-2">
+                {shown.map((s) => (
+                  <tr key={s.id} data-row onClick={() => router.push(href(s))} className="cursor-pointer transition hover:bg-surface-2">
                     <Td><div className="ltr text-start font-mono text-[12px] text-faint">{s.id}</div><div className="max-w-[220px] truncate font-medium">{L(s.goods)}</div></Td>
                     <Td className="max-w-[15rem]"><ShipSide s={s} st={st} side="from" self={self} /></Td>
                     <Td className="max-w-[15rem]"><ShipSide s={s} st={st} side="to" self={self} /></Td>
@@ -82,7 +84,8 @@ export function ShipmentTable({ rows, st, href, self }: { rows: Shipment[]; st: 
               </tbody>
             </table>
           </div>
-        )}
+          {pager}
+        </>)}
       </Card>
     </>
   );

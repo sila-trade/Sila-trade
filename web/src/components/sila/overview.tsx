@@ -1,7 +1,7 @@
 "use client";
 import { lowerFirst } from "@/lib/i18n";
 import Link from "next/link";
-import { useState } from "react";
+import { cloneElement, isValidElement, useState } from "react";
 import { ChevronRight, CircleCheck, FileUp } from "lucide-react";
 import { dateFormat, fmtDate, kwDay } from "@/lib/format";
 import { heldBack } from "@/lib/sila/bank";
@@ -15,6 +15,7 @@ import { MODE_ICON, PartiesLine, rel, StageBadge, useNow, useTx } from "./bits";
 import { planFor, type Words } from "@/lib/sila/plan";
 import { SubmitModal } from "./submit";
 import { HOME } from "@/lib/sila/home";
+import { usePages } from "./pages";
 
 /** Where a file opens for this workspace. */
 export const fileLink = (me: Me, id: string) => (me.ws === "broker" ? `/broker/file/?id=${id}` : `/trade/shipment/?id=${id}`);
@@ -50,16 +51,18 @@ export function NeedsYou({ me, files, lead, extra }: { me: Me; files: Shipment[]
   const [sel, setSel] = useState<{ s: Shipment; key: string } | null>(null);
   const rows = needsYou(me, files, now, { L, lang, tx });
   const n = rows.length + (lead?.length ?? 0) + (extra?.length ?? 0);
+  // (the lines a desk puts before and after the files' own, in pages with them)
+  const items: ({ node: React.ReactNode } | { r: (typeof rows)[number] })[] = [...(lead ?? []).map((node) => ({ node })), ...rows.map((r) => ({ r })), ...(extra ?? []).map((node) => ({ node }))];
+  const { shown, top, pager } = usePages(items, n);
   return (
     <Card>
       <CardHeader title={tx("Needs you", "بانتظاركم")} count={n || undefined} />
       {n === 0 ? (
         <div className="flex items-center gap-3 px-5 py-5 text-[13.5px] text-muted"><CircleCheck className="size-5 shrink-0 text-ok" />{tx("Nothing needs you right now. It shows here the moment something does.", "لا شيء بانتظاركم الآن، وسيظهر هنا فور حدوثه.")}</div>
       ) : (
-        <ul className="divide-y divide-line">
-          {lead}
-          {rows.map(({ s, p }) => (
-            <li key={s.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3.5">
+        <div ref={top}><ul className="divide-y divide-line">
+          {shown.map((x) => "node" in x ? (isValidElement(x.node) ? cloneElement(x.node as React.ReactElement<{ "data-row"?: boolean }>, { "data-row": true }) : x.node) : (({ s, p }) => (
+            <li key={s.id} data-row className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3.5">
               <Link href={fileLink(me, s.id)} className="group min-w-0 flex-1 basis-60">
                 <span className="block text-[14px] font-semibold text-fg group-hover:underline">{withRef(p.title, s.id)}</span>
                 {/* a line that names its shipment says what it carries and from whom instead */}
@@ -74,10 +77,10 @@ export function NeedsYou({ me, files, lead, extra }: { me: Me; files: Shipment[]
                 : p.primary?.kind === "broker" ? <Link href={`${fileLink(me, s.id)}#broker`} className={cx(btn.primary, "px-3 py-1.5")}>{p.primary.label}<ChevronRight className="size-4 rtl:-scale-x-100" /></Link>
                 : <Link href={fileLink(me, s.id)} className={cx(btn.secondary, "px-3 py-1.5")}>{tx("Open", "افتحوا")}<ChevronRight className="size-4 rtl:-scale-x-100" /></Link>}
             </li>
-          ))}
-          {extra}
-        </ul>
+          ))(x.r))}
+        </ul></div>
       )}
+      {n > 0 && pager}
       {sel && <SubmitModal key={sel.s.id + sel.key} s={sel.s} itemKey={sel.key} me={me} onClose={() => setSel(null)} />}
     </Card>
   );
@@ -100,16 +103,17 @@ export function Arriving({ me, files, title }: { me: Me; files: Shipment[]; titl
   const tx = useTx();
   const now = useNow();
   const sorted = [...files].sort((a, b) => cmpDate(a.eta, b.eta));
+  const { shown, top, pager } = usePages(sorted, sorted.length);
   return (
     <Card>
       <CardHeader title={title ?? tx("Arriving", "الوصول")} count={sorted.length || undefined} />
       {sorted.length === 0 ? <p className="px-5 py-5 text-[13.5px] text-muted">{tx("Nothing on the way.", "لا شحنات في الطريق.")}</p> : (
-        <ul className="@container divide-y divide-line">
-          {sorted.map((s) => {
+        <div ref={top}><ul className="@container divide-y divide-line">
+          {shown.map((s) => {
             const Icon = MODE_ICON[s.mode];
             const p = planFor(s, me, now, { L, lang, tx });
             return (
-              <li key={s.id}>
+              <li key={s.id} data-row>
                 <Link href={fileLink(me, s.id)} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3.5 hover:bg-surface-2">
                   <span className="w-14 shrink-0 text-center">
                     <span className="block text-[17px] font-semibold leading-none tabular-nums text-fg">{s.eta ? dateFormat(HOME.locale[lang], { day: "numeric", timeZone: HOME.timeZone }).format(new Date(s.eta)) : "—"}</span>
@@ -128,8 +132,9 @@ export function Arriving({ me, files, title }: { me: Me; files: Shipment[]; titl
               </li>
             );
           })}
-        </ul>
+        </ul></div>
       )}
+      {pager}
     </Card>
   );
 }
@@ -149,17 +154,18 @@ export function DueSoon({ me, files, own }: { me: Me; files: Shipment[]; own?: b
     const g = groups.find((x) => x.s.id === s.id && x.owner === i.owner);
     if (g) g.items.push(i); else groups.push({ s, owner: i.owner, items: [i] });
   }
+  const { shown, top, pager } = usePages(groups, groups.length);
   const names = (s: Shipment, items: ChecklistItem[]) => items.map((i, n) => { const x = L(items.length > 1 && !i.question ? docOn(s, i.type, "short") : i.label); return lang === "en" && n > 0 ? `${lowerFirst(x)}` : x; }).join(lang === "ar" ? "، " : ", ");
   return (
     <Card>
       {/* one line per file and party, counted as shown */}
       <CardHeader title={tx("Documents due", "المستندات المستحقة")} count={groups.length || undefined} />
       {rows.length === 0 ? <p className="px-5 py-5 text-[13.5px] text-muted">{tx("No documents due.", "لا مستندات مستحقة.")}</p> : (
-        <ul className="divide-y divide-line">
-          {groups.slice(0, 8).map(({ s, owner, items }) => {
+        <div ref={top}><ul className="divide-y divide-line">
+          {shown.map(({ s, owner, items }) => {
             const late = items.some((i) => isOverdue(i, now));
             return (
-              <li key={s.id + owner}>
+              <li key={s.id + owner} data-row>
                 <Link href={`${fileLink(me, s.id)}#documents`} className="block px-5 py-3 hover:bg-surface-2">
                   <span className="flex items-baseline justify-between gap-3">
                     <span className="min-w-0 truncate text-[13px] font-medium text-fg">{owner === me.org.id ? tx("You", "أنتم") : L(me.st.orgs[owner]?.short ?? { en: "", ar: "" })}<span className="font-normal text-muted"> · {L(s.goods)}</span></span>
@@ -170,8 +176,9 @@ export function DueSoon({ me, files, own }: { me: Me; files: Shipment[]; own?: b
               </li>
             );
           })}
-        </ul>
+        </ul></div>
       )}
+      {pager}
     </Card>
   );
 }

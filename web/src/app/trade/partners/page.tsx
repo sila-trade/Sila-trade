@@ -12,7 +12,9 @@ import { Badge, btn, Card, CardHeader, cx, Empty, field, PageHeader } from "@/co
 import { fmtDate } from "@/lib/format";
 import { COUNTRY, PROFILE } from "@/lib/sila/catalog";
 import { partiesOf, stage } from "@/lib/sila/engine";
-import { useMe } from "@/lib/sila/me";
+import { useMe, type Me } from "@/lib/sila/me";
+import { usePages } from "@/components/sila/pages";
+import type { Org, Shipment } from "@/lib/sila/types";
 import { appointBroker, appointBrokerByEmail, endMandate, setMandateSharing } from "@/lib/sila/store";
 import { brokerageAt } from "@/lib/sila/actions";
 import { hasDraft } from "@/lib/drafts";
@@ -113,23 +115,7 @@ export default function Partners() {
               </div>
             </Card>
           )}
-          <Card>
-            <CardHeader title={tx("Trading partners", "الشركاء التجاريون")} count={others.length} sub={tx("From your shipment files. There is no public directory; you reach a company through a file.", "من ملفات شحناتكم. لا يوجد دليل عام؛ تصلون إلى الشركة عبر ملف.")} />
-            <ul className="divide-y divide-line">
-              {others.map((o) => (
-                <li key={o.id} className="flex items-center gap-4 px-5 py-3.5">
-                  <div className="min-w-0 flex-1">
-                    <OrgLine org={o} className="text-[13.5px] font-semibold" />
-                    <div className="mt-0.5 text-[12px] text-muted">{[o.kind === "broker" ? tx("Customs broker", "مخلّص جمركي") : o.profile ? L(PROFILE[o.profile]) : o.kind === "carrier" ? (files.some((s) => s.agent === o.id) ? tx("Shipping agent", "وكيل ملاحي") : tx("Shipping line", "خط ملاحي")) : o.kind === "bank" ? tx("Bank", "بنك") : "", L(COUNTRY[o.country] ?? { en: o.country, ar: o.country })].filter(Boolean).join(" · ")}</div>
-                    <SupplierLine o={o} />
-                    <EmailLine org={o} me={me} className="mt-0.5" />
-                  </div>
-                  <span className="text-[12px] text-muted">{(() => { const n = files.filter((s) => partiesOf(s).includes(o.id)).length; return tx(`${n} file${n === 1 ? "" : "s"}`, n === 1 ? "ملف واحد" : `${n} ملفات`); })()}</span>
-                  {!o.member && <Badge tone="warn">{tx("Not on Sila yet", "غير مسجّل في صلة بعد")}</Badge>}
-                </li>
-              ))}
-            </ul>
-          </Card>
+          <TradingPartners me={me} files={files} others={others} />
         </div>
       </div>
       {(() => {
@@ -145,5 +131,32 @@ export default function Partners() {
         );
       })()}
     </>
+  );
+}
+
+/** The companies the viewer's files share with it, in pages. */
+function TradingPartners({ me, files, others }: { me: Me; files: Shipment[]; others: Org[] }) {
+  const { L } = useT();
+  const tx = useTx();
+  const { shown, top, pager } = usePages(others, others.length);
+  return (
+    <Card>
+      <CardHeader title={tx("Trading partners", "الشركاء التجاريون")} count={others.length} sub={tx("From your shipment files. There is no public directory; you reach a company through a file.", "من ملفات شحناتكم. لا يوجد دليل عام؛ تصلون إلى الشركة عبر ملف.")} />
+      <div ref={top}><ul className="divide-y divide-line">
+        {shown.map((o) => (
+          <li key={o.id} data-row className="flex items-center gap-4 px-5 py-3.5">
+            <div className="min-w-0 flex-1">
+              <OrgLine org={o} className="text-[13.5px] font-semibold" />
+              <div className="mt-0.5 text-[12px] text-muted">{[o.kind === "broker" ? tx("Customs broker", "مخلّص جمركي") : o.profile ? L(PROFILE[o.profile]) : o.kind === "carrier" ? (files.some((s) => s.agent === o.id) ? tx("Shipping agent", "وكيل ملاحي") : tx("Shipping line", "خط ملاحي")) : o.kind === "bank" ? tx("Bank", "بنك") : "", L(COUNTRY[o.country] ?? { en: o.country, ar: o.country })].filter(Boolean).join(" · ")}</div>
+              <SupplierLine o={o} />
+              <EmailLine org={o} me={me} className="mt-0.5" />
+            </div>
+            <span className="text-[12px] text-muted">{(() => { const n = files.filter((s) => partiesOf(s).includes(o.id)).length; return tx(`${n} file${n === 1 ? "" : "s"}`, n === 1 ? "ملف واحد" : `${n} ملفات`); })()}</span>
+            {!o.member && <Badge tone="warn">{tx("Not on Sila yet", "غير مسجّل في صلة بعد")}</Badge>}
+          </li>
+        ))}
+      </ul></div>
+      {pager}
+    </Card>
   );
 }

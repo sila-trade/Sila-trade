@@ -7,32 +7,37 @@ import { useTx } from "@/components/sila/bits";
 import { fmtDate } from "@/lib/format";
 import { docOn } from "@/lib/sila/catalog";
 import { isOpen } from "@/lib/sila/engine";
-import { useMe } from "@/lib/sila/me";
+import { useMe, type Me } from "@/lib/sila/me";
+import { usePages } from "@/components/sila/pages";
 import { replyQuestion } from "@/lib/sila/store";
 import { useT } from "@/components/i18n-provider";
 
 /** Questions from customs officers and the agencies across this brokerage's files. Answer in words, or the owner submits the document. */
 export default function BrokerQuestions() {
   const me = useMe();
+  return me ? <Questions me={me} /> : null;
+}
+
+function Questions({ me }: { me: Me }) {
   const { L, lang } = useT();
   const tx = useTx();
   const [reply, setReply] = useState<Record<string, string>>({});
-  if (!me) return null;
   const st = me.st;
   const rows = st.shipments.filter((s) => s.broker === me.org.id).flatMap((s) => s.customs.questions.map((q) => ({ s, q })))
     .sort((a, b) => Number(b.q.state === "open") - Number(a.q.state === "open") || b.q.at.localeCompare(a.q.at));
+  const { shown, top, pager } = usePages(rows, rows.length);
   return (
     <>
       <PageHeader title={tx("Government questions", "أسئلة الجهات الحكومية")} />
       <Card>
         {rows.length === 0 ? <Empty icon="inbox" title={tx("No questions", "لا أسئلة")} /> : (
-          <ul className="divide-y divide-line">
-            {rows.map(({ s, q }) => {
+          <><div ref={top}><ul className="divide-y divide-line">
+            {shown.map(({ s, q }) => {
               const item = s.checklist.find((i) => i.question === q.id);
               // a document asked for: the document answers it; words here are a reply to the officer
               const owed = !!item && isOpen(item);
               return (
-                <li key={q.id} className="px-5 py-4">
+                <li key={q.id} data-row className="px-5 py-4">
                   <div className="flex flex-wrap items-center gap-2 text-[12px] text-muted">
                     <ShieldQuestion className="size-4 text-mark" />
                     <Link href={`/broker/file/?id=${s.id}`} className="ltr font-mono text-[12px] text-accent-text hover:underline">{s.id}</Link>
@@ -52,7 +57,7 @@ export default function BrokerQuestions() {
                 </li>
               );
             })}
-          </ul>
+          </ul></div>{pager}</>
         )}
       </Card>
     </>
