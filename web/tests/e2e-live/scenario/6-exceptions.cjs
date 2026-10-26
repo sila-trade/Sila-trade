@@ -45,13 +45,14 @@ stage("exceptions", async (k) => {
   ok(d?.type === "PROFORMA" && d.submittedBy === o.s?.exporter, `the importer has the supplier's proforma in the file, signed by the supplier (${d?.type ?? "not sent"})`);
   // with the proforma in, it is asked for its shipping documents: under CFR it books the carriage and names its line
   await go(sp, `/request/?t=${o.supTok}`);
-  const nameLine = sp.getByRole("button", { name: "Name the line" });
+  // the bill of lading's row asks who sends it: the shipping line, by its name and e-mail
+  const nameLine = sp.getByRole("button", { name: "The shipping line" });
   if (await nameLine.count()) {
     await nameLine.first().click(); await sp.waitForTimeout(300);
     await sp.getByLabel("Shipping line").selectOption("__new");
     await sp.getByLabel("Line's name").fill("Aegean Feeder Lines");
-    await sp.getByLabel("Documentation e-mail").fill("docs@aegeanfeeder.example");
-    await sp.getByRole("button", { name: "Ask them to issue it in Sila" }).click(); await sp.waitForTimeout(1500);
+    await sp.getByLabel("Their e-mail").fill("docs@aegeanfeeder.example");
+    await sp.getByRole("button", { name: /^Ask them to (issue it in Sila|send it)$/ }).click(); await sp.waitForTimeout(1500);
     const withLine = await until(col, (st) => st.requests.some((r) => r.shipment === id && st.orgs[r.to]?.name.en === "Aegean Feeder Lines"));
     ok(withLine.requests.some((r) => r.shipment === id && withLine.orgs[r.to]?.name.en === "Aegean Feeder Lines"), "the supplier names the shipping line that will issue the bill of lading; the line gets its own link");
     const lm = await mail("docs@aegeanfeeder.example");
