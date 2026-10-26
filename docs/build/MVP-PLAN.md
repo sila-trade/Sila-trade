@@ -294,6 +294,16 @@ cards, and every difference is decided: the app fixed, or the card.
    - the first design-partner brokers and their importers, run alongside their current process;
    - the Kuwait hosting plan.
 
+### Step 11. Blockchain, once the MVP runs
+
+1. **Evidence on chain:** the fingerprints of every document and act, anchored in batches. Anyone can check a document
+   against the chain without trusting Sila.
+2. **eBL title on chain:** each eBL's title, moved by the holder's signature (where the eBL is on).
+3. **Corridors that use TradeTrust:** after the custody decision.
+
+**Done when:** the evidence anchors run on their own on staging, then in production, and the verify page checks
+against the chain.
+
 ## 4. The old task list, folded in
 
 | Old task | Goes to |
@@ -313,7 +323,7 @@ cards, and every difference is decided: the app fixed, or the card.
 | Function-by-function readiness (215); the owner's calls of 15 October (167) | Step 2: each checked against the code, done or carried |
 | Sandbox bank (227) | Step 9, if the eBL is on |
 | Workflow simulation (121) | Closed: the simulation was taken out of the product (11 October) |
-| TradeTrust (86), anchoring (93) | After the MVP |
+| TradeTrust (86), anchoring (93) | Step 11 |
 | Government deck (364, 365) | Apart from the build, unchanged |
 
 ## 5. Decisions for you
