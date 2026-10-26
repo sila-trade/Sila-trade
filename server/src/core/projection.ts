@@ -10,6 +10,7 @@ import { benchmarksFor } from "../reference/comtrade";
 import { regulationState } from "../regulation/watch";
 import { screeningState } from "../screening/screening";
 import { latestRates } from "../reference/fx";
+import { latestCountryRisk } from "../reference/country-risk";
 import { COLL, DECLARED, emptyState } from "./rows";
 import { clock } from "@core/env";
 import { HOME } from "@core/home";
@@ -302,6 +303,8 @@ async function project(q: Q, v: Viewer, reach: Reach = {}): Promise<State> {
   st.screening = await screeningState(q, Object.keys(st.orgs));
   // the Central Bank of Kuwait's rates the estimates convert with, so the browser's match the server's
   st.fx = await latestRates(q);
+  // and FATF's lists as last read, so the browser weighs countries as the server does
+  { const r = await latestCountryRisk(q); if (r) st.countryRisk = { asOf: r.asOf, source: r.source, callForAction: r.callForAction, monitored: r.monitored }; }
   // a document set is its maker's and the importer's side's, and the bank's it was presented to
   st.bankSets = st.bankSets!.filter((x) => { const s = byId.get(x.shipment); return admin || x.org === v.org || x.to === v.org || x.via === v.org || (s && onImporterSide(s, v.org)); });
   // each file's goods named as Sila names them now, from its tariff lines and invoice (not as when it was opened)

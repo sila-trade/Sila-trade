@@ -3,7 +3,8 @@ import type { Config } from "../config";
 import { rulesDrift } from "../reference/rules";
 import { SOURCES } from "../regulation/sources";
 import { waitingForKuwait } from "../regulation/watch";
-import { COUNTRY_RISK } from "../../../web/src/lib/sila/diligence";
+import { fatfLists } from "../../../web/src/lib/sila/diligence";
+import { latestCountryRisk } from "../reference/country-risk";
 import { arN } from "../../../web/src/lib/i18n";
 
 // Whether the background work is keeping up: e-mail, eBL transfers and readings waiting in the outbox, the ledger's
@@ -20,14 +21,17 @@ const minsAr = (m: number | null) => (m === null ? "لم يحدث بعد" : m < 
   : m < 2880 ? `منذ ${arN(Math.round(m / 60), ["ساعة", "ساعتين", "ساعات", "ساعة"])}` : `منذ ${arN(Math.round(m / 1440), ["يوم", "يومين", "أيام", "يوماً"])}`);
 
 /**
- * The FATF lists the due diligence weighs countries by, kept as reference data (diligence.ts): FATF revises them at each
- * plenary (February, June, October), about four months apart, so lists older than that and a fortnight are behind one.
+ * FATF's lists the due diligence weighs countries by (server/src/reference/country-risk.ts). FATF revises them at each
+ * plenary (February, June, October), about four months apart, and HM Treasury republishes them within days: lists older
+ * than that and a fortnight are behind a plenary; a daily read that hasn't succeeded for three days is stuck.
  */
-export function countryRiskCheck(now = Date.now()): Check {
-  const age = Math.floor((now - Date.parse(`${COUNTRY_RISK.asOf}T00:00:00Z`)) / 86_400_000), behind = age > 140;
-  return { name: "reference:country-risk", ok: !behind,
-    detail: `${COUNTRY_RISK.source.en}: ${age} days old${behind ? ". FATF has met since: update the lists from its statements (diligence.ts)" : ""}`,
-    ar: `${COUNTRY_RISK.source.ar}: منذ ${arN(age, ["يوم", "يومين", "أيام", "يوماً"])}${behind ? ". اجتمعت المجموعة بعدها: حدّثوا القوائم من بياناتها (diligence.ts)" : ""}` };
+export function countryRiskCheck(lists: { asOf: string; source: { en: string; ar: string } }, readAt: string | undefined, reading: boolean, now = Date.now(), upSeconds = process.uptime()): Check {
+  const age = Math.floor((now - Date.parse(`${lists.asOf}T00:00:00Z`)) / 86_400_000), behind = age > 140;
+  const since = readAt ? Math.round((now - Date.parse(readAt)) / 60_000) : null;
+  const stuck = reading && (since === null ? upSeconds > 3600 : since > 3 * 1440);
+  return { name: "reference:country-risk", ok: !behind && !stuck,
+    detail: `${lists.source.en}: ${age} days old; ${since !== null ? `read ${mins(since)}` : reading ? "not read yet" : "the daily read is off"}${behind ? ". FATF has met since and HM Treasury's notice hasn't followed: check it" : ""}${stuck && since !== null ? ". The daily read has failed for three days: see the server's log" : ""}`,
+    ar: `${lists.source.ar}: منذ ${arN(age, ["يوم", "يومين", "أيام", "يوماً"])}؛ ${since !== null ? `قُرئت ${minsAr(since)}` : reading ? "لم تُقرأ بعد" : "القراءة اليومية متوقفة"}${behind ? ". اجتمعت المجموعة بعدها ولم يتبعها إشعار الخزانة البريطانية: راجعوه" : ""}${stuck && since !== null ? ". تتعذّر القراءة اليومية منذ ثلاثة أيام: راجعوا سجل الخادم" : ""}` };
 }
 
 export async function opsStatus(pool: Pool, config: Config, jobs: Jobs) {
@@ -128,7 +132,7 @@ export async function opsStatus(pool: Pool, config: Config, jobs: Jobs) {
   checks.push(t ? { name: "reference:tariff", ok: age === null || age <= 120, detail: `version ${t.id}, ${t.lines} lines, imported ${mins(ago(t.imported_at))} (${t.checksum.slice(0, 12)})${t.source?.tariff ? `: ${t.source.tariff}` : ""}${age !== null && age > 120 ? `. Read ${age} days ago: refresh it (npm run ref:tariff)` : ""}`,
     ar: `الإصدار ${t.id}، البنود: ${t.lines}، استُورد ${minsAr(ago(t.imported_at))} (${t.checksum.slice(0, 12)})${t.source?.tariff ? `: ${t.source.tariff}` : ""}${age !== null && age > 120 ? `. قُرئ منذ ${arN(age, ["يوم", "يومين", "أيام", "يوماً"])}: حدّثوه (npm run ref:tariff)` : ""}` }
     : { name: "reference:tariff", ok: false, detail: "no active version: the look-ups find nothing", ar: "لا إصدار فعّال: لا تجد عمليات البحث شيئاً" });
-  checks.push(countryRiskCheck());
+  checks.push(countryRiskCheck(fatfLists(), (await latestCountryRisk(pool))?.fetchedAt, config.COUNTRY_RISK === "on"));
   // the document rules: every rule this release carries, as it carries it (the server publishes them on start)
   const r = await rulesDrift(pool);
   const stale = [...r.off, ...r.retire];

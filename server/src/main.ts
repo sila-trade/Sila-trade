@@ -12,6 +12,7 @@ import { refreshLists, releaseIndex, screenDue, screeningFrom } from "./screenin
 import { benchmarksFrom, refreshBenchmarks } from "./reference/comtrade";
 import { importTariff } from "./reference/tariff";
 import { fxFrom, installRates, refreshRates } from "./reference/fx";
+import { installCountryRisk, refreshCountryRisk, riskFrom } from "./reference/country-risk";
 import { publishRules } from "./reference/rules";
 import { drainOutbox, sweepMail } from "./mail/outbox";
 import { sweepRateLimits } from "./auth/ratelimit";
@@ -53,6 +54,8 @@ const tariff = await importTariff(pool, tariffPath(config.TARIFF_FILE));
 if (tariff.imported) console.log(`tariff version ${tariff.id} imported and active: ${tariff.lines} lines (${tariff.checksum.slice(0, 12)})`);
 // and the exchange rates it converts with: the Central Bank of Kuwait's latest table, once fetched
 await installRates(pool);
+// and FATF's lists the due diligence weighs countries by, as last read
+await installCountryRisk(pool);
 // the document rules every checklist is built from, as this release carries them
 {
   const r = await publishRules(pool);
@@ -199,6 +202,23 @@ if (config.ROLE !== "web") {
     finally { rating = false; }
   };
   const rates = fx ? setInterval(() => { if (awake()) void rate(); }, 3_600_000) : undefined;
+  // FATF's lists, as HM Treasury republishes them after each plenary: read once a day (checked hourly, and soon after
+  // starting), applied as read; a change is logged with what came and went
+  const risk = config.COUNTRY_RISK === "on" ? riskFrom(config.COUNTRY_RISK_URL) : null;
+  let weighing = false;
+  const weigh = async () => {
+    if (!risk || weighing) return;
+    weighing = true;
+    try {
+      const last = await pool.query<{ at: string | null }>("select max(fetched_at) as at from ref_country_risk");
+      if (last.rows[0].at && Date.now() - Date.parse(last.rows[0].at) < 20 * 3_600_000) return;
+      const r = await refreshCountryRisk(pool, risk);
+      log.info({ asOf: r.asOf, callForAction: r.callForAction.length, monitored: r.monitored.length, changed: r.changed }, "country risk");
+    } catch (e) { log.error({ err: (e as Error).message }, "country risk"); }
+    finally { weighing = false; }
+  };
+  const weighs = risk ? setInterval(() => { if (awake()) void weigh(); }, 3_600_000) : undefined;
+  if (risk) setTimeout(() => void weigh(), 60_000).unref();
   // the regulation watcher: the government sources Sila's rules rest on, each read when due (a week apart unless set)
   const regulation = regulationFrom(config);
   if (regulation) { watchingEvery(regulation.everyHours); waitingFor(regulation); }
@@ -251,7 +271,7 @@ if (config.ROLE !== "web") {
   const windows = config.IDLE_AFTER_MINUTES ? setInterval(() => {
     if (!windowOpens() || awake()) return;
     wakeFor(15 * 60_000);
-    void round(); void screen(); void diligenceRun(); void rate(); void value(); void watch(); void work();
+    void round(); void screen(); void diligenceRun(); void rate(); void weigh(); void value(); void watch(); void work();
   }, 60_000) : undefined;
   // the evidence ledger: waiting events into a Merkle batch every few minutes
   const batchNow = () => void buildBatch(pool).then((b) => b && log.info({ batch: b.n, size: b.size, root: b.root }, "ledger batch")).catch((e) => log.error({ err: (e as Error).message }, "ledger batch"));
@@ -286,7 +306,7 @@ if (config.ROLE !== "web") {
   if (screening) log.info({ every: `${screening.everyHours} h`, from: [...new Set(Object.values(screening.urls).map((u) => new URL(u).host))] }, "sanctions screening on");
   if (regulation) log.info({ every: `${regulation.everyHours} h`, sources: regulation.sources.length }, "regulation watcher on");
   if (diligence) log.info({ every: `${diligence.everyDays} d`, from: [diligence.src.wikidata, diligence.src.gleif, diligence.src.rdap].map((u) => new URL(u).host) }, "due diligence on");
-  process.once("beforeExit", () => { clearInterval(tick); clearInterval(sweep); clearInterval(batch); clearInterval(anchor); clearInterval(chained); clearInterval(screens); clearInterval(diligences); clearInterval(values); clearInterval(rates); clearInterval(watches); clearInterval(rounds); clearInterval(windows); });
+  process.once("beforeExit", () => { clearInterval(tick); clearInterval(sweep); clearInterval(batch); clearInterval(anchor); clearInterval(chained); clearInterval(screens); clearInterval(diligences); clearInterval(values); clearInterval(rates); clearInterval(weighs); clearInterval(watches); clearInterval(rounds); clearInterval(windows); });
   void work();
   void transfers();
   void screen();

@@ -711,6 +711,20 @@ export const refFxRates = pgTable("ref_fx_rates", {
   fetchedAt: ts("fetched_at").notNull(),
 }, (t) => [primaryKey({ columns: [t.day, t.currency] })]);
 
+/**
+ * FATF's two public lists, as HM Treasury's advisory notice republishes them in full after each plenary (read through
+ * GOV.UK's content API: FATF's own site turns automated readers away), kept by the day FATF published them. The due
+ * diligence weighs countries by the latest; a read finding the same lists again only notes when it read them.
+ */
+export const refCountryRisk = pgTable("ref_country_risk", {
+  asOf: text("as_of").primaryKey(),
+  callForAction: jsonb("call_for_action").$type<string[]>().notNull(),
+  monitored: jsonb("monitored").$type<string[]>().notNull(),
+  url: text("url").notNull(),
+  published: text("published"),
+  fetchedAt: ts("fetched_at").notNull(),
+});
+
 /** Which aggregate table holds which part of the rules' state. */
 export const AGGREGATES = {
   orgs, people, shipments, docs, papers, mandates, requests, verifications, reviews, rules, posts, measures, bankSets, briefs, notices, messages, mails,

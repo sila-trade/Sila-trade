@@ -71,30 +71,44 @@ export function findingOf(c: DdCheck, o?: Org): { title: Bi; lines: Bi[]; means?
 }
 
 /**
- * Country risk, as reference data with its source and date. FATF publishes its lists after each plenary (February,
- * June, October); its site blocks automated reads, so the lists are updated here after each one. Countries under a
- * comprehensive embargo: the US Treasury's country programmes (Cuba, Iran, North Korea); Iran and North Korea are
- * under UN sanctions too.
+ * Country risk, as reference data with its source and date. FATF updates its two public lists at each plenary
+ * (February, June, October); its own site turns automated readers away, and HM Treasury republishes both lists in full
+ * a few days later. The server reads that notice every day (server/src/reference/country-risk.ts) and puts the latest
+ * lists here (`setCountryRisk`), on the server and, through each viewer's state, in the browser; until its first read,
+ * the lists as this release carries them. Countries under a comprehensive embargo: the US Treasury's country programmes
+ * (Cuba, Iran, North Korea); Iran and North Korea are under UN sanctions too.
  */
-export const COUNTRY_RISK = {
-  asOf: "2026-06-19",
-  source: b("FATF plenary of 17–19 June 2026; US Treasury (OFAC) country programmes", "اجتماع مجموعة العمل المالي 17–19 يونيو 2026؛ برامج الدول لدى وزارة الخزانة الأمريكية"),
+export type FatfLists = {
+  /** the day FATF published them */
+  asOf: string;
+  source: Bi;
   /** high-risk jurisdictions subject to a call for action (Myanmar: a call to apply enhanced due diligence) */
-  callForAction: ["KP", "IR", "MM"],
+  callForAction: readonly string[];
   /** jurisdictions under increased monitoring */
+  monitored: readonly string[];
+};
+const SHIPPED: FatfLists = {
+  asOf: "2026-06-19",
+  source: b("FATF plenary of 17–19 June 2026", "اجتماع مجموعة العمل المالي 17–19 يونيو 2026"),
+  callForAction: ["KP", "IR", "MM"],
   monitored: ["AO", "BO", "BA", "BG", "CM", "CI", "CD", "HT", "IQ", "KE", "KW", "LA", "LB", "MC", "NP", "PG", "SS", "SY", "VE", "VN", "VG", "YE"],
-  /** comprehensive embargo */
-  embargo: ["CU", "IR", "KP"],
-} as const;
+};
+/** comprehensive embargo: the US Treasury's (OFAC) country programmes */
+export const EMBARGO: readonly string[] = ["CU", "IR", "KP"];
+let fatf: FatfLists = SHIPPED;
+/** The FATF lists the rules weigh countries by now. */
+export const fatfLists = () => fatf;
+/** Put the latest lists read into the rules (none: back to the lists this release carries). */
+export function setCountryRisk(lists?: FatfLists) { fatf = lists ?? SHIPPED; }
 /** Sila's home jurisdiction: its own risk assessment covers it, so it isn't a factor on each party there. */
 export const HOME = HOME_SITE.country;
 
 export type CountryRisk = "embargo" | "callForAction" | "monitored";
 export function countryRisk(code?: string): CountryRisk | undefined {
   const c = (code ?? "").toUpperCase();
-  if ((COUNTRY_RISK.embargo as readonly string[]).includes(c)) return "embargo";
-  if ((COUNTRY_RISK.callForAction as readonly string[]).includes(c)) return "callForAction";
-  if (c !== HOME && (COUNTRY_RISK.monitored as readonly string[]).includes(c)) return "monitored";
+  if (EMBARGO.includes(c)) return "embargo";
+  if (fatf.callForAction.includes(c)) return "callForAction";
+  if (c !== HOME && fatf.monitored.includes(c)) return "monitored";
   return undefined;
 }
 const countryName = (c: string) => COUNTRY[c] ?? b(c, c);

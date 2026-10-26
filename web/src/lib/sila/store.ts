@@ -5,6 +5,7 @@ import { reportProblem } from "../problems";
 import { recheck } from "./engine";
 import { seed, VERSION } from "./seed";
 import { loadTariff, setRates } from "./tariff";
+import { setCountryRisk } from "./diligence";
 import type { Notice, State, Ws } from "./types";
 import type { Actor } from "./policy";
 import { LIVE, SHOWING } from "../mode";
@@ -93,6 +94,8 @@ let seedCache: State | null = null;
 export function replaceState(next: State) {
   // the rates the server converts with, so estimates here match its own
   if (next.fx) setRates(next.fx.kwd, { date: next.fx.date, source: next.fx.source });
+  // and FATF's lists as the server last read them
+  if (next.countryRisk) setCountryRisk(next.countryRisk);
   state = next;
   window.dispatchEvent(new Event(EVT));
   emit();
