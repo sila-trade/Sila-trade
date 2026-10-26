@@ -146,7 +146,7 @@ stage("repeat", async (k) => {
       const d = Object.values(sw.docs).find((x) => x.number === f.bl);
       ok(d?.ebl?.state === "paper", `${f.forwarder.name}, which issued the eBL, issues paper originals instead, signed: the eBL is switched to paper (${d?.ebl?.state})`);
       await go(imp, `/trade/shipment/?id=${id}#history`, 2000);
-      ok(/eBL switched to paper/.test(await main(imp)), "the file's history records the change of medium");
+      ok(/took the eBL back and issues paper originals/.test(await main(imp)), "the file's history records the change of medium: the line took the eBL back and issues paper originals");
       await shot(imp, "repeat-history");
     } else ok(false, `no way to ask for paper originals: ${(await dlg.innerText()).split("\n").slice(0, 25).join(" / ")}`);
   } else ok(false, `Al-Sanabel can't open the eBL on the file: ${await seen(imp, 30)}`);
