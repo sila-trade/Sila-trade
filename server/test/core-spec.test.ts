@@ -11,6 +11,8 @@ import fs from "node:fs";
 import { CHECK_LAW } from "@core/check-law";
 import { needed, SEES, SHAPES, type Shape } from "./spec/core";
 import { LICENSING, NOT_PROHIBITED, PROHIBITED } from "./spec/goods";
+import { DECLARATION } from "./spec/declaration";
+import { sheetRows } from "@core/filing";
 
 // The app against the core's spec (spec/core.ts, MVP-PLAN Step 2): for every shape of shipment, the documents the file
 // holds (from whom, by when), and who among the broker and customs each one goes to. A difference is listed under GAPS
@@ -127,5 +129,17 @@ describe("every check Sila runs on the documents", () => {
     expect(keys.length).toBeGreaterThan(20);
     expect(keys.filter((k) => !CHECK_LAW[k] || (!CHECK_LAW[k].cite.length && !CHECK_LAW[k].practice))).toEqual([]);
     for (const [k, x] of Object.entries(CHECK_LAW)) expect(/[\u0600-\u06FF]/.test(x.rule.ar), `${k} in Arabic`).toBe(true);
+  });
+});
+
+describe("the declaration sheet", () => {
+  it("carries every field of the GCC unified declaration, by mode", () => {
+    const words = { L: (x: { en: string }) => x.en, tx: (en: string) => en, lang: "en" as const };
+    for (const mode of ["sea", "air", "land"] as const) {
+      st = seed(AT);
+      const s = open({ mode, ...(mode === "sea" ? { bill: "paper" } : {}), origin: mode === "land" ? "gcc" : "other", incoterm: mode === "land" ? "DAP" : "CIF", payment: "open" } as Shape);
+      const keys = sheetRows(st, s, st.orgs[s.broker!], words as never).map((r) => r.k);
+      expect(DECLARATION.filter((f) => !keys.some((k) => f.label.test(k))).map((f) => `${mode}: ${f.field}`)).toEqual([]);
+    }
   });
 });
