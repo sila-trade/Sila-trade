@@ -4,7 +4,10 @@ import { clock } from "./env";
 import { type Bi, arN, enDays, lowerFirst } from "../i18n";
 import { docOf, isDeclared, isOpen, landIn, measuresOn, RELEASED_BY, shipped } from "./engine";
 import { PERIODS } from "./periods";
-import { approvedBody, GMARK_LIST2, HALAL_HS, MEAT_HS, onList, VEHICLES } from "./catalog";
+import { DESK, type Desk, type DeskCheck, GERMPLASM, MEDICAL_DEVICES, PLAN_RULES, type Step, VET_POSTS } from "./desk";
+export { PLAN_RULES } from "./desk";
+import { approvedBody, DOC, GMARK_LIST2, HALAL_HS, MEAT_HS, onList, POSTS, VEHICLES } from "./catalog";
+import { LIVE_ANIMALS } from "./regulation/lists";
 import { agencyOwn } from "./gov";
 import { docsOf } from "./regulation";
 import { authoritiesOf, authority, type BodyId, bodyName, bodyOf, type Cite, cite, citeText, isFoodBy } from "./law";
@@ -34,61 +37,19 @@ const b = (en: string, ar: string): Bi => ({ en: spellOut(en), ar });
 export { bodyOf } from "./law";
 
 /**
- * How a body checks and decides on the goods it approves, as its own law sets it: the food scheme (PAFN Resolution
- * 6/2023) or the conformity scheme (KUCAS). Any other body the tariff names works on Sila under its own system's terms
- * (OWN): it sees the files that reach it, asks for what it needs, and records the release or refusal its own system
- * decided, with its reference; there is no plan step until its scheme is written here.
+ * How a body checks and decides on the goods it approves: its desk (desk.ts), the one model every desk runs on. An
+ * agency put on Sila before its desk was written (OWN) sees the files that reach it, asks for what it needs, and
+ * records the release or refusal its own system decided, with its reference.
  */
-type Regime = {
-  scheme: "food" | "conformity" | "own";
-  /** the certificates it reads besides its own approvals */
-  certificates: DocType[];
-  /** the plans it may make for the goods on arrival, in its own words */
-  paths: Partial<Record<AgencyPath, Bi>>;
-  /** goods cleared on documents need no day and place (KUCAS); a food inspection is always at the port */
-  bookOnDocuments: boolean;
-  /** what clearance on documents means for the importer */
-  onDocuments: Bi;
-  /** the outcomes it decides in its own system, in its own terms */
-  outcomes: Partial<Record<Outcome, Bi>>;
-  /** its rules provide precautionary measures on products (PAFN Art. 57–58) */
-  measures: boolean;
-  /** goods the tariff lists under a decree it administers are its, whatever their line says */
-  decreeLines: boolean;
-  /** its desk, by what it does (its name, without one) */
-  desk?: Bi;
-  /** where it decides, after the declaration, and what it takes there (the file's own papers among them) */
-  decides: (o: Pick<Org, "short"> & { name?: Bi }, s: Shipment) => Bi;
-};
-const REGIMES: Record<string, Regime> = {
-  pafn: {
-    scheme: "food", certificates: ["HEALTH", "HALAL", "PHYTO", "COO"], bookOnDocuments: true, measures: true, decreeLines: false,
-    paths: { documents: b("Visual inspection, no samples", "معاينة ظاهرية دون عينات"), sample: b("Samples for the lab; goods held until the results", "عينات للمختبر، وتُحجز البضاعة حتى ظهور النتائج") },
-    onDocuments: b("A visual inspection on arrival, with no samples.", "معاينة ظاهرية عند الوصول دون عينات."),
-    outcomes: { released: b("Released", "أُفرج عنها"), temporary: b("Released under undertaking, pending the results", "إفراج مؤقت بتعهد حتى ظهور النتائج"), retest: b("Re-test within 15 days", "إعادة الفحص خلال 15 يوماً"), reexport: b("Refused: re-export within 30 days", "مرفوضة: إعادة التصدير خلال 30 يوماً"), destroy: b("Refused: destruction", "مرفوضة: الإتلاف") },
-    desk: b("Food release", "إفراج الأغذية"),
-    // (Art. 18 items 6–7: the original health certificate, and the halal certificate where the goods need one)
-    decides: (o, s) => { const halal = s.checklist.some((i) => i.type === "HALAL"); return { en: `${called(o).en} decides on the declaration in its own system; its Imported Food Department takes the original health${halal ? " and halal" : ""} certificates.`, ar: `تبتّ ${called(o).ar} في البيان في نظامها، وتتسلّم إدارة الأغذية المستوردة فيها أصول الشهادات الصحية${halal ? " وشهادات الحلال" : ""}.` }; },
-  },
-  pai: {
-    scheme: "conformity", certificates: ["KTIR", "COO"], bookOnDocuments: false, measures: false, decreeLines: true,
-    paths: { documents: b("Clearance on the inspection report", "إفراج على تقرير الفحص"), inspection: b("Technical inspection at the port", "فحص فني في المنفذ"), sample: b("Inspection and samples for the lab", "فحص وعينات للمختبر") },
-    onDocuments: b("Released on the inspection report, unless picked for a check.", "يُفرج عنها على تقرير الفحص ما لم تُختر للفحص."),
-    outcomes: { released: b("Released", "أُفرج عنها"), temporary: b("Released under undertaking, pending the tests", "إفراج مؤقت بتعهد حتى انتهاء الاختبارات"), retest: b("Further testing", "اختبارات إضافية"), reexport: b("Refused: re-export within 2 weeks", "مرفوضة: إعادة التصدير خلال أسبوعين") },
-    desk: b("Kuwait Conformity Assessment Scheme (KUCAS)", "نظام الكويت لتقييم المطابقة (KUCAS)"),
-    // (KUCAS §4: on the application made on PAI's portal with the declaration's details, the inspection report's and the undertakings)
-    decides: (o) => ({ en: `${called(o).en} decides in its own system on the application made on its portal with the declaration's details.`, ar: `تبتّ ${called(o).ar} في نظامها في الطلب المقدَّم على بوابتها ببيانات البيان الجمركي.` }),
-  },
-};
-/** Any other body the tariff names: decided in its own system, released or refused, with its reference. */
+type Regime = Omit<Desk, "scheme"> & { scheme: Desk["scheme"] | "own" };
 const OWN: Regime = {
-  scheme: "own", certificates: [], bookOnDocuments: true, measures: false, decreeLines: false, paths: {},
+  scheme: "own", desk: b("Release", "الإفراج"), uses: ["AGENCY"], certificates: [], bookOnDocuments: true, measures: false, decreeLines: false, paths: {}, plan: [], checks: [],
   onDocuments: b("Decided in its own system.", "يُبتّ فيها في نظامها."),
-  outcomes: { released: b("Released", "أُفرج عنها"), refused: b("Refused", "مرفوضة") },
+  outcomes: { released: { name: b("Released", "أُفرج عنها"), final: true }, refused: { name: b("Refused", "مرفوضة"), final: true } },
   decides: (o) => ({ en: `${called(o).en} decides on the declaration in its own system.`, ar: `تبتّ ${called(o).ar} في البيان في نظامها.` }),
 };
-/** An agency's scheme: by the authority it is, whatever its record's id; OWN for any agency without one written here. */
-export const regimeOf = (o?: Pick<Org, "id" | "agencies">): Regime | undefined => (o?.agencies?.length ? REGIMES[authority(o)] ?? OWN : undefined);
+/** An agency's desk: by the authority it is, whatever its record's id; OWN for an agency without one. */
+export const regimeOf = (o?: Pick<Org, "id" | "agencies">): Regime | undefined => (o?.agencies?.length ? DESK[authority(o)] ?? OWN : undefined);
 
 /** Another body's permits and approvals an agency's rules may name (PAAF's permit for fish PAFN releases): read on the file it is asked on (gov.ts lawAsks), not the agency's own certificates. */
 const PERMITS: DocType[] = ["PAAF", "TYPE", "CHEM", "MOH", "COC", "FOOD", "AGENCY"];
@@ -107,7 +68,10 @@ function scopeOf(o: Pick<Org, "id" | "agencies">) {
   // with every document its requirements ask of a file (regulation/requirements.ts): PAFN reads the temperature records,
   // PAAF's permit for fish, the Sudan-dye certificate and the CITES permit for caviar as well as its health certificate
   const law = docsOf(authority(o)).filter((t) => t !== "INV" && t !== "PL" && !PERMITS.includes(t));
-  return r ? { approves: approves(o), certificates: r.scheme === "own" ? agencyOwn(o) : [...new Set([...r.certificates, ...law])], paths: Object.keys(r.paths) as AgencyPath[] } : undefined;
+  if (!r) return undefined;
+  const certificates = r.scheme === "own" ? agencyOwn(o) : [...new Set([...r.certificates, ...law])];
+  // what it reads: its certificates, and every other document its desk takes (EPA's release takes the bill of lading)
+  return { approves: approves(o), certificates, reads: [...new Set([...certificates, ...r.uses])], paths: Object.keys(r.paths) as AgencyPath[] };
 }
 
 /** The plan for the goods on arrival, in the agency's own terms. */
@@ -157,9 +121,18 @@ export function deciders(st: Pick<State, "docs" | "orgs">, s: Shipment): { id: s
   return [...onSila.map((o) => ({ id: authority(o), org: o, name: o.short })), ...others];
 }
 
+/** What a decision that doesn't end the desk's part means for the goods meanwhile. */
+const HELD: Partial<Record<Outcome, Bi>> = {
+  temporary: b("Under the undertaking the goods may not be sold or used until the results are in.", "وبموجب التعهد لا يجوز بيع البضاعة أو استعمالها حتى صدور النتائج."),
+  released: b("The goods stay in the licensed warehouse, not sold or circulated, until the permission to circulate.", "وتبقى البضاعة في المستودع المرخص دون بيع أو تداول حتى تصريح التداول."),
+  quarantine: b("The animals stay in the veterinary quarantine for the incubation period, for the tests.", "وتبقى الحيوانات في المحجر البيطري طوال فترة الحضانة لإجراء الفحوص."),
+  treat: b("The goods stay held until they are treated, within a week of the written notice.", "وتبقى البضاعة محتجزة حتى معالجتها خلال أسبوع من الإخطار الكتابي."),
+  retest: b("The goods stay held until the results.", "وتبقى البضاعة محتجزة حتى صدور النتائج."),
+};
+
 /** Every body that decides on the goods has recorded from its own system that it released them (none on the file: true). */
 export const agenciesReleased = (st: Pick<State, "docs" | "orgs">, s: Shipment) =>
-  deciders(st, s).every((d) => !!d.org && s.agencies?.[d.org.id]?.outcome?.kind === "released");
+  deciders(st, s).every((d) => !!d.org && ["released", "circulation"].includes(s.agencies?.[d.org.id]?.outcome?.kind ?? ""));
 
 /**
  * Who decides on the goods after the declaration, one line per body: each in its own system (PAFN's Imported Food
@@ -173,7 +146,8 @@ export function agencyDecides(st: Pick<State, "docs" | "orgs">, s: Shipment): Bi
     const out = d.org ? s.agencies?.[d.org.id]?.outcome : undefined;
     if (!out) return (d.org ? regimeOf(d.org) ?? OWN : OWN).decides({ short: d.name, name: d.org?.name }, s);
     const what = outcomeName(d.org, out.kind);
-    return { en: `${called({ short: d.name, name: d.org?.name }).en} decided: ${lowerFirstBi(what).en} (${out.ref}).${finalOutcome(out.kind) ? "" : out.kind === "temporary" ? " Under the undertaking the goods may not be sold or used until the results are in." : " The goods stay held until the results."}`, ar: `قرّرت ${d.name.ar}: ${what.ar} (${out.ref}).${finalOutcome(out.kind) ? "" : out.kind === "temporary" ? " وبموجب التعهد لا يجوز بيع البضاعة أو استعمالها حتى صدور النتائج." : " وتبقى البضاعة محتجزة حتى صدور النتائج."}` };
+    const then = finalFor(d.org, out.kind) ? undefined : HELD[out.kind] ?? HELD.retest!;
+    return { en: `${called({ short: d.name, name: d.org?.name }).en} decided: ${lowerFirstBi(what).en} (${out.ref}).${then ? ` ${then.en}` : ""}`, ar: `قرّرت ${d.name.ar}: ${what.ar} (${out.ref}).${then ? ` ${then.ar}` : ""}` };
   });
   return { en: lines.map((x) => x.en).join(" "), ar: lines.map((x) => x.ar).join(" ") };
 }
@@ -230,7 +204,7 @@ export function releaseOf(s: Shipment, o: Org) {
  */
 export const agencyLive = (s: Shipment, o: Org) => {
   const out = s.agencies?.[o.id]?.outcome;
-  return !s.cancelled && !(out && finalOutcome(out.kind)) && !releaseOf(s, o);
+  return !s.cancelled && !(out && finalFor(o, out.kind)) && !releaseOf(s, o);
 };
 
 /** The agency plans the goods' arrival on Sila (its scheme is written here); any other body decides in its own system. */
@@ -318,8 +292,14 @@ export const takesMeasures = (o?: Pick<Org, "id" | "agencies">) => !!regimeOf(o)
 
 /** The outcomes an agency decides in its own system (PAFN Art. 40–42, 47, 50; KUCAS), recorded on the file. */
 export const outcomesOf = (o?: Pick<Org, "id" | "agencies">) => Object.keys(regimeOf(o)?.outcomes ?? {}) as Outcome[];
-const OUTCOME_WORDS: Record<Outcome, Bi> = { released: b("Released", "أُفرج عنها"), temporary: b("Released under undertaking", "إفراج مؤقت بتعهد"), retest: b("Further testing", "اختبارات إضافية"), reexport: b("Refused: re-export", "مرفوضة: إعادة التصدير"), destroy: b("Refused: destruction", "مرفوضة: الإتلاف"), refused: b("Refused", "مرفوضة") };
-export const outcomeName = (o: Pick<Org, "id" | "agencies"> | undefined, k: Outcome): Bi => regimeOf(o)?.outcomes[k] ?? OUTCOME_WORDS[k];
+const OUTCOME_WORDS: Record<Outcome, Bi> = { released: b("Released", "أُفرج عنها"), temporary: b("Released under undertaking", "إفراج مؤقت بتعهد"), retest: b("Further testing", "اختبارات إضافية"), reexport: b("Refused: re-export", "مرفوضة: إعادة التصدير"), destroy: b("Refused: destruction", "مرفوضة: الإتلاف"), refused: b("Refused", "مرفوضة"),
+  quarantine: b("Held in quarantine", "محجوزة في المحجر"), treat: b("Treatment", "المعالجة"), circulation: b("Permitted to circulate", "صُرّح بتداولها") };
+export const outcomeName = (o: Pick<Org, "id" | "agencies"> | undefined, k: Outcome): Bi => regimeOf(o)?.outcomes[k]?.name ?? OUTCOME_WORDS[k];
+/**
+ * The decision ends the desk's part on the goods: by its own law (the Ministry of Health's release to the licensed
+ * warehouse leaves the permission to circulate to come), else as the kind reads (a hold or a re-test doesn't).
+ */
+export const finalFor = (o: Pick<Org, "id" | "agencies"> | undefined, k: Outcome) => regimeOf(o)?.outcomes[k]?.final ?? finalOutcome(k);
 export const isRefusal = (k: Outcome) => k === "reexport" || k === "destroy" || k === "refused";
 
 const lowerFirstBi = (x: Bi): Bi => ({ en: lowerFirst(x.en), ar: x.ar });
@@ -479,11 +459,86 @@ function paiChecks(st: State, s: Shipment, o: Org): AgencyCheck[] {
 /** The importer asked for an inspection report on this file. */
 const reportAsked = (s: Shipment) => s.checklist.some((i) => i.type === "KTIR");
 
-/** The agency's checks on a file's documents, before arrival. */
+/** The agency's checks on a file's documents, before arrival: the ones its desk names, each built from its kind. */
 export function agencyChecks(st: State, s: Shipment, o: Org): AgencyCheck[] {
-  const r = regimeOf(o);
-  return r?.scheme === "food" ? pafnChecks(st, s, o) : r?.scheme === "conformity" ? paiChecks(st, s, o) : [];
+  return (regimeOf(o)?.checks ?? []).flatMap((c) => CHECKS[c.kind](st, s, o, c));
 }
+
+// ------------------------------------------------------------------ the checks a desk's record names, by kind
+
+const asked = (s: Shipment, t?: DocType) => !!t && s.checklist.some((i) => i.type === t);
+const arrival = (s: Shipment) => s.eta ?? new Date(clock()).toISOString();
+/** the goods lines of the agency's, as the invoice gives them */
+const invLines = (st: State, s: Shipment, o: Org) => { const mine = new Set(agencyLines(st, s, o).map((l) => l.hs)); return (docOf(st, s, "INV")?.lines ?? []).filter((l) => mine.has(l.hs)); };
+const check = (c: DeskCheck, x: Omit<AgencyCheck, "key" | "label" | "rule" | "cite" | "doc">): AgencyCheck => ({ key: `${c.kind}-${(c.doc ?? "file").toLowerCase()}`, label: c.label, doc: c.doc, ...by(c.cite), ...x });
+
+const CHECKS: Record<DeskCheck["kind"], (st: State, s: Shipment, o: Org, c: DeskCheck) => AgencyCheck[]> = {
+  pafn: (st, s, o) => pafnChecks(st, s, o),
+  pai: (st, s, o) => paiChecks(st, s, o),
+  // a permit, licence or approval in force when the goods arrive
+  "in-force": (st, s, _o, c) => {
+    if (!asked(s, c.doc)) return [];
+    const d = docOf(st, s, c.doc!), name = DOC[c.doc!].name;
+    return [check(c, !d ? { state: "pending", detail: waiting(name) }
+      : !d.validUntil ? { state: "warn", detail: b("Gives no date it runs to, so it can't be checked against the arrival", "لا تذكر تاريخ انتهاء، فلا يمكن مطابقتها بموعد الوصول") }
+        : kwDay(d.validUntil) < kwDay(arrival(s)) ? { state: "fail", detail: b(`${d.number} runs out on ${de(d.validUntil)}, before the goods arrive`, `${d.number} ينتهي في ${da(d.validUntil)}، قبل وصول البضاعة`) }
+          : { state: "pass", detail: b(`${d.number} · valid to ${de(d.validUntil)}`, `${d.number} · ساري حتى ${da(d.validUntil)}`) })];
+  },
+  // a certificate issued before the goods shipped
+  "before-shipping": (st, s, _o, c) => {
+    if (!asked(s, c.doc)) return [];
+    const d = docOf(st, s, c.doc!), name = DOC[c.doc!].name;
+    return [check(c, !d ? { state: "pending", detail: waiting(name) }
+      : !d.date ? { state: "warn", detail: b("Gives no date of issue", "لا تذكر تاريخ الإصدار") }
+        : !s.etd ? { state: "pending", detail: b(`Issued ${de(d.date)}; the shipping date isn't known yet`, `صدرت ${da(d.date)}؛ لم يُعرف موعد الشحن بعد`) }
+          : kwDay(d.date) > kwDay(s.etd) ? { state: "fail", detail: b(`Issued on ${de(d.date)}, after the goods shipped (${de(s.etd)})`, `صدرت في ${da(d.date)}، بعد شحن البضاعة (${da(s.etd)})`) }
+            : { state: "pass", detail: b(`${d.number} · issued ${de(d.date)}; shipped ${de(s.etd)}`, `${d.number} · صدرت ${da(d.date)}؛ الشحن ${da(s.etd)}`) })];
+  },
+  // the invoice gives each of the agency's lines its batch and its manufacturing and expiry dates
+  "lines-give": (st, s, o, c) => {
+    const inv = docOf(st, s, "INV"), lines = invLines(st, s, o);
+    const missing = lines.filter((l) => !l.batch || !l.produced || !l.expires);
+    return [check(c, !inv ? { state: "pending", detail: waiting(b("Invoice", "الفاتورة")) }
+      : missing.length ? { state: "fail", detail: b(`No batch number, manufacturing or expiry date for ${missing.map((l) => l.desc.en).join(", ")}`, `لا رقم تشغيلة أو تاريخ صنع أو انتهاء لـ${missing.map((l) => l.desc.ar).join("، ")}`) }
+        : { state: "pass", detail: b(`${lines.length} item${lines.length === 1 ? "" : "s"}: ${lines.map((l) => l.batch).join(", ")}`, `${arN(lines.length, ["صنف واحد", "صنفان", "أصناف", "صنفاً"])}: ${lines.map((l) => l.batch).join("، ")}`) })];
+  },
+  // a certificate covers every batch the invoice gives
+  "covers-batches": (st, s, o, c) => {
+    if (!asked(s, c.doc)) return [];
+    const d = docOf(st, s, c.doc!), name = DOC[c.doc!].name;
+    const batches = invLines(st, s, o).map((l) => l.batch).filter(Boolean) as string[];
+    const uncovered = d?.covers?.batches ? batches.filter((x) => !d.covers!.batches!.includes(x)) : [];
+    return [check(c, !d ? { state: "pending", detail: waiting(name) }
+      : batches.length && !d.covers?.batches?.length ? { state: "warn", detail: b("Lists no batch numbers, so it can't be matched to the goods on the invoice", "لا تذكر أرقام التشغيلات، فلا يمكن مطابقتها بالبضاعة في الفاتورة") }
+        : uncovered.length ? { state: "fail", detail: b(`Doesn't cover batch ${uncovered.join(", ")} on the invoice`, `لا تشمل التشغيلة ${uncovered.join("، ")} المذكورة في الفاتورة`) }
+          : { state: "pass", detail: b(`${d.number}${batches.length ? ` · ${batches.join(", ")}` : ""}`, `${d.number}${batches.length ? ` · ${batches.join("، ")}` : ""}`) })];
+  },
+  // an approval covers the models the invoice gives
+  "covers-models": (st, s, o, c) => {
+    if (!asked(s, c.doc)) return [];
+    const d = docOf(st, s, c.doc!), name = DOC[c.doc!].name;
+    const models = [...new Set((invLines(st, s, o).length ? invLines(st, s, o) : agencyLines(st, s, o)).map((l) => l.model).filter(Boolean) as string[])];
+    const notCovered = d?.covers?.models?.length ? models.filter((m) => !d.covers!.models!.includes(m)) : [];
+    return [check(c, !d ? { state: "pending", detail: waiting(name) }
+      : models.length && !d.covers?.models?.length ? { state: "warn", detail: b("Lists no models, so it can't be matched to the invoice", "لا تذكر طرازات، فلا يمكن مطابقتها بالفاتورة") }
+        : notCovered.length ? { state: "fail", detail: b(`Doesn't cover model ${notCovered.join(", ")} on the invoice`, `لا تشمل الطراز ${notCovered.join("، ")} المذكور في الفاتورة`) }
+          : { state: "pass", detail: b(`${d.number}${models.length ? ` · ${models.join(", ")}` : ""}`, `${d.number}${models.length ? ` · ${models.join("، ")}` : ""}`) })];
+  },
+  // a document its law asks is on the file
+  "on-file": (st, s, _o, c) => {
+    if (!asked(s, c.doc)) return [];
+    const d = docOf(st, s, c.doc!);
+    return [check(c, d ? { state: "pass", detail: b(d.number, d.number) } : { state: "pending", detail: waiting(DOC[c.doc!].name) })];
+  },
+  // live animals come in only at a post with a veterinary quarantine (the file's post: not a document to correct)
+  entry: (st, s, o, c) => {
+    const live = agencyLines(st, s, o).filter((l) => onList(LIVE_ANIMALS, l.hs));
+    if (!live.length) return [];
+    const post = POSTS[s.post]?.name ?? b(s.post, s.post);
+    return [check(c, VET_POSTS.includes(s.post) ? { state: "pass", detail: b(`Arriving at ${post.en}, which has a veterinary quarantine`, `تصل إلى ${post.ar}، وفيه محجر بيطري`) }
+      : { state: "fail", fixed: false, detail: b(`${post.en} has no veterinary quarantine: live animals enter only at ${VET_POSTS.map((p) => POSTS[p].name.en).join(", ")}`, `لا محجر بيطري في ${post.ar}: لا تدخل الحيوانات الحية إلا من ${VET_POSTS.map((p) => POSTS[p].name.ar).join("، ")}`) })];
+  },
+};
 
 /** What the checks add up to: problems that would stop the goods on arrival, things still to come, the rest fine. */
 export function checkSummary(checks: AgencyCheck[]) {
@@ -537,25 +592,6 @@ export type PlanCall = {
   required?: Bi; triggers?: Reason[]; seizure?: Reason[]; always?: Reason[];
 };
 
-/** Each agency's rules for the plan, in the order they are applied: what triggers each, what follows, where it's written. */
-type PlanRule = { when: Bi; then: Bi; cite: Cite[]; basis: Bi };
-const rule = (when: Bi, then: Bi, cs: Cite[]): PlanRule => ({ when, then, cite: cs, basis: citeText(cs) });
-export const PLAN_RULES: Record<string, PlanRule[]> = {
-  pafn: [
-    rule(b("A PAFN ban or precautionary prohibition covers the goods or their origin", "قرار حظر أو حظر احترازي من الهيئة يشمل البضاعة أو منشأها"), b("Not admitted: the consignment is re-exported", "لا تُقبل: يعاد تصدير الإرسالية"), art6("5", "57", "58")),
-    rule(b("A PAFN measure has every consignment of the goods sampled", "إجراء من الهيئة يقضي بسحب عينات من كل إرسالية من هذه البضاعة"), b("Samples for the lab; the food held until the results", "عينات للمختبر، ويُتحفظ على الغذاء حتى ظهور النتائج"), art6("6", "32", "34")),
-    rule(b("The food is imported for the first time, or its record shows repeated non-compliance", "الغذاء مستورد لأول مرة، أو يبين سجله تكرار عدم المطابقة"), b("High risk whatever the food: strict control and further documents; samples for the lab; the food held until the results", "عالي الخطورة أياً كان نوعه: إجراءات مشددة ووثائق إضافية، وعينات للمختبر، ويُتحفظ عليه حتى ظهور النتائج"), art6("6", "34", "49")),
-    rule(b("Meat of all kinds, poultry, birds, fish, dairy, and their products", "اللحوم بأنواعها والدواجن والطيور والأسماك والألبان ومنتجاتها"), b("High-risk food: samples for the lab after the visual inspection; the food held until the results", "أغذية عالية الخطورة: عينات للمختبر بعد الفحص الظاهري، ويُتحفظ عليها حتى ظهور النتائج"), art6("1", "34", "49")),
-    rule(b("Any other food", "أي غذاء آخر"), b("Samples for the lab after the visual inspection, or the visual inspection alone where the risk programme of the Public Authority for Food and Nutrition (PAFN) for the food provides for it", "عينات للمختبر بعد الفحص الظاهري، أو الاكتفاء بالفحص الظاهري حيث ينص على ذلك برنامج الهيئة لدرجة خطورة الغذاء"), art6("1", "32", "34", "35")),
-  ],
-  pai: [
-    rule(b("Low-voltage goods on List 2 without a valid G-mark certificate", "سلع جهد منخفض في القائمة 2 دون شهادة علامة G سارية"), b("Technical inspection at the port: they can't be placed on the market", "فحص فني في المنفذ: لا يجوز طرحها في السوق"), cite("gso-lvd")),
-    rule(b("The inspection report fails a check", "تقرير الفحص لا يجتاز فحصاً"), b("Local procedures: technical inspection, and a sample tested in the laboratory of the Public Authority for Industry (PAI)", "الإجراءات المحلية: فحص فني، وعينة تُختبر في مختبر الهيئة"), ks("1", "2", "4")),
-    rule(b("No inspection report from a PAI-approved body, or one not yet checkable", "لا تقرير فحص من جهة معتمدة لدى الهيئة، أو تقرير لم يكتمل فحصه"), b("Local procedures: technical inspection at the port", "الإجراءات المحلية: فحص فني في المنفذ"), ks("1", "3", "4")),
-    rule(b("Inspection report in order", "تقرير الفحص سليم"), b("Clearance Approval on the report; samples where the risk assessment system of the Public Authority for Industry (PAI) selects the consignment: frequently for process products, from time to time for others", "موافقة إفراج على التقرير؛ وعينات حيث يختار نظام تقييم المخاطر لدى الهيئة الإرسالية: كثيراً لمنتجات التصنيع على دفعات، ومن حين لآخر لغيرها"), ks("3", "4")),
-  ],
-};
-
 /** The document problems Resolution 6/2023 makes grounds to seize a consignment (Art. 54), by the check that finds them. */
 const SEIZURE: Record<string, { cite: Cite[]; text: Bi }> = {
   "pl": { cite: art6("15", "54.1"), text: b("the packing list is incomplete", "قائمة التعبئة ناقصة") },
@@ -564,99 +600,148 @@ const SEIZURE: Record<string, { cite: Cite[]; text: Bi }> = {
   "hc-dates": { cite: art6("54.4", "54.5"), text: b("the health certificate is dated wrongly", "تاريخ الشهادة الصحية مخالف") },
 };
 
+/**
+ * The plan for the goods: the first step of the desk's plan (desk.ts) that applies sets it. Each step's condition is one
+ * of the vocabulary below; a step the desk's record gives in full (its plan, the law's words) is built from that record,
+ * and PAFN's and PAI's steps from the risk and the inspection report as their schemes read.
+ */
 export function suggestPath(st: State, s: Shipment, o: Org): PlanCall | undefined {
   const lines = agencyLines(st, s, o);
-  if (!lines.length) return undefined;
-  if (regimeOf(o)?.scheme === "food") {
-    const ms = measuresFor(st, s, o.id);
-    const ban = ms.find((m) => m.action === "ban"), every = ms.find((m) => m.action !== "ban");
-    const text = (m: Measure) => b(`${m.ref}: ${measureText(st, m).en}`, `${m.ref}: ${measureText(st, m).ar}`);
-    // what PAFN does on every consignment, whatever the path
-    const chilled = lines.some((l) => /^(0201|0204|02071|02072|02074|02075|02076)/.test(hs6(l.hs)));
-    const always: Reason[] = [
-      { text: b("The documents checked against the consignment, and the product's identity and its container", "مطابقة الوثائق للإرسالية، والتحقق من هوية المنتج وحاويته"), cite: art6("29", "30") },
-      { text: b("A visual inspection of the food: packaging, smell, temperature, pests, freezer burn, labels, shelf life", "فحص ظاهري للغذاء: العبوات والرائحة والحرارة والآفات وحروق التجميد والبطاقات ومدة الصلاحية"), cite: art6("31") },
-      ...(chilled ? [{ text: b("A veterinary inspection of the chilled carcasses and cuts, poultry and birds", "كشف بيطري على الذبائح وقطع اللحوم المبردة والدواجن والطيور"), cite: art6("31") }] : []),
-    ];
-    // documents that are grounds to seize the consignment until they are put right
-    const checks = pafnChecks(st, s, o);
-    const seizure: Reason[] = checks.filter((c) => c.state === "fail" && SEIZURE[c.key]).map((c) => ({ text: b(`${SEIZURE[c.key].text.en}: ${lc(c.detail.en)}`, `${SEIZURE[c.key].text.ar}: ${c.detail.ar}`), cite: SEIZURE[c.key].cite }));
-    // meat, poultry and birds without their halal slaughter certificate: ground (7) (a meat product's halal certificate, Art. 26, is required but not listed as a ground)
-    if (!docOf(st, s, "HALAL") && lines.some((l) => onList(MEAT_HS, l.hs))) seizure.push({ text: b("No halal slaughter certificate on the file for the meat", "لا شهادة ذبح حلال في الملف للحوم"), cite: art6("23", "54.7") });
-    if (ban) return { why: text(ban), basis: res("57", "58"), cite: art6("57", "58"), set: true, required: b("Not admitted: the consignment is re-exported", "لا تُقبل: يعاد تصدير الإرسالية"), triggers: [{ text: text(ban), cite: art6("57", "58") }], seizure, always };
-    const hold = b("the food held until the results", "ويُتحفظ على الغذاء حتى ظهور النتائج");
-    const sampled = b(`Samples for the lab after the visual inspection; ${hold.en}`, `عينات للمختبر بعد الفحص الظاهري، ${hold.ar}`);
-    if (every) return { path: "sample", set: true, why: text(every), basis: res("6", "32", "34"), cite: art6("6", "32", "34", "49"), required: sampled, triggers: [{ text: text(every), cite: art6("6", "32") }], seizure, always };
-    // high risk whatever the food (Art. 6) or by its kind (Art. 1): every reason on this file, each with its article
+  const d = regimeOf(o);
+  if (!lines.length || !d) return undefined;
+  const x: Ctx = { st, s, o, lines, d };
+  for (const step of d.plan) { const call = STEPS[step.if]?.(x, step); if (call) return call; }
+  return undefined;
+}
+
+type Ctx = { st: State; s: Shipment; o: Org; lines: Line[]; d: Regime };
+/** A step the desk's record gives in full, with what brings it in on this file. */
+const stepCall = (x: Ctx, step: Step, triggers: Reason[]): PlanCall => ({
+  path: step.path, alt: step.alt, set: !!step.set || !step.path, altWhen: step.altWhen,
+  why: triggers[0]?.text ?? step.rule.when, basis: step.rule.basis, cite: step.rule.cite, required: step.required ?? step.rule.then, triggers, always: x.d.always,
+});
+const lineAs = (l: Line, what: Bi): Bi => b(`${l.desc.en} (${dotted(l.hs)}): ${lowerFirst(what.en)}`, `${l.desc.ar} (${dotted(l.hs)}): ${what.ar}`);
+const measureReason = (st: State, m: Measure, cs: Cite[]): Reason => ({ text: b(`${m.ref}: ${measureText(st, m).en}`, `${m.ref}: ${measureText(st, m).ar}`), cite: cs });
+
+const STEPS: Record<string, (x: Ctx, step: Step) => PlanCall | undefined> = {
+  // ---- any desk: its circulars' measures, and the plan its law gives otherwise
+  ban: (x, step) => { const m = measuresFor(x.st, x.s, x.o.id).find((y) => y.action === "ban"); return m ? stepCall(x, step, [measureReason(x.st, m, step.rule.cite)]) : undefined; },
+  "every-sampled": (x, step) => { const m = measuresFor(x.st, x.s, x.o.id).find((y) => y.action !== "ban"); return m ? stepCall(x, step, [measureReason(x.st, m, step.rule.cite)]) : undefined; },
+  default: (x, step) => stepCall(x, step, x.lines.map((l) => ({ text: lineAs(l, step.rule.when), cite: step.rule.cite }))),
+  // ---- PAAF: live animals to the quarantine; semen, embryos and hatching eggs sampled
+  "live-animals": (x, step) => { const ls = x.lines.filter((l) => onList(LIVE_ANIMALS, l.hs)); return ls.length ? stepCall(x, step, ls.map((l) => ({ text: lineAs(l, step.rule.when), cite: step.rule.cite }))) : undefined; },
+  germplasm: (x, step) => { const ls = x.lines.filter((l) => GERMPLASM.includes(hs6(l.hs))); return ls.length ? stepCall(x, step, ls.map((l) => ({ text: lineAs(l, step.rule.when), cite: step.rule.cite }))) : undefined; },
+  // ---- the Ministry of Health: a repeat batch, and devices that may need no examination
+  "repeat-batch": (x, step) => {
+    if (!x.lines.every((l) => importedBefore(x.st, x.s, l))) return undefined;
+    const imp = x.st.orgs[x.s.importer]?.short ?? b("the importer", "المستورد");
+    return stepCall(x, step, x.lines.map((l) => ({ text: b(`${l.desc.en} (${dotted(l.hs)}): imported by ${imp.en} before`, `${l.desc.ar} (${dotted(l.hs)}): سبق أن استوردها ${imp.ar}`), cite: step.rule.cite })));
+  },
+  devices: (x, step) => (x.lines.every((l) => onList(MEDICAL_DEVICES, l.hs)) ? stepCall(x, step, x.lines.map((l) => ({ text: lineAs(l, step.rule.when), cite: step.rule.cite }))) : undefined),
+  // ---- CITRA: no equipment without its type approval
+  "type-fails": (x, step) => {
+    const bad = agencyChecks(x.st, x.s, x.o).filter((c) => c.doc === "TYPE" && c.state === "fail");
+    return bad.length ? stepCall(x, step, bad.map((c) => ({ text: b(`${c.label.en}: ${lc(c.detail.en)}`, `${c.label.ar}: ${c.detail.ar}`), cite: c.cite }))) : undefined;
+  },
+  // ---- PAFN (Resolution 6/2023)
+  "pafn-ban": (x) => { const f = pafnFacts(x); return f.ban ? { why: f.text(f.ban), basis: res("57", "58"), cite: art6("57", "58"), set: true, required: b("Not admitted: the consignment is re-exported", "لا تُقبل: يعاد تصدير الإرسالية"), triggers: [{ text: f.text(f.ban), cite: art6("57", "58") }], seizure: f.seizure, always: f.always } : undefined; },
+  "pafn-every": (x) => { const f = pafnFacts(x); return f.every ? { path: "sample", set: true, why: f.text(f.every), basis: res("6", "32", "34"), cite: art6("6", "32", "34", "49"), required: f.sampled, triggers: [{ text: f.text(f.every), cite: art6("6", "32") }], seizure: f.seizure, always: f.always } : undefined; },
+  // high risk whatever the food (Art. 6) or by its kind (Art. 1): every reason on this file, each with its article
+  "pafn-high": (x) => {
+    const f = pafnFacts(x), { st, s, o, lines } = x;
     const imp = st.orgs[s.importer]?.short ?? b("the importer", "المستورد");
     const exp = st.orgs[s.exporter]?.short ?? b("the supplier", "المورد");
     const triggers: Reason[] = [];
-    for (const l of lines.filter((x) => !importedBefore(st, s, x))) triggers.push({ text: b(`First import of ${lowerFirst(l.desc.en)} by ${imp.en} on record`, `أول استيراد لـ${l.desc.ar} من ${imp.ar} حسب السجل`), cite: art6("6") });
+    for (const l of lines.filter((y) => !importedBefore(st, s, y))) triggers.push({ text: b(`First import of ${lowerFirst(l.desc.en)} by ${imp.en} on record`, `أول استيراد لـ${l.desc.ar} من ${imp.ar} حسب السجل`), cite: art6("6") });
     const failed = refusals(st, s.exporter, o.id);
     if (failed.length > 1) triggers.push({ text: b(`${failed.length} consignments from ${exp.en} refused by PAFN, the last on ${de(failed[0].at)}: repeated non-compliance`, `رفضت الهيئة ${failed.length} شحنات من ${exp.ar}، آخرها في ${da(failed[0].at)}: تكرار عدم المطابقة`), cite: art6("6") });
-    const typed = lines.map((l) => ({ l, ...riskByType(l.hs, l.desc.en) }));
-    for (const x of typed.filter((y) => y.risk === "high")) triggers.push({ text: b(`${x.l.desc.en} (${dotted(x.l.hs)}): ${x.kind.en} is high-risk food`, `${x.l.desc.ar} (${dotted(x.l.hs)}): ${x.kind.ar} من الأغذية عالية الخطورة`), cite: art6("1") });
-    if (triggers.length) {
-      // the articles in their order in the resolution, each once
-      const arts = (...more: string[]) => [...new Set([...triggers.flatMap((t) => t.cite.map((c) => c.art!)), ...more])].sort((x, y) => parseFloat(x) - parseFloat(y));
-      return { path: "sample", set: true, why: triggers[0].text, basis: res(...arts("34")), cite: art6(...arts("34", "49")), required: sampled, triggers, seizure, always };
-    }
-    const top = typed.find((x) => x.risk === "medium") ?? typed.find((x) => x.risk === "low") ?? typed[0];
-    const named = top.risk !== "unset";
-    const classed: Reason = named
+    for (const y of lines.map((l) => ({ l, ...riskByType(l.hs, l.desc.en) })).filter((y) => y.risk === "high")) triggers.push({ text: b(`${y.l.desc.en} (${dotted(y.l.hs)}): ${y.kind.en} is high-risk food`, `${y.l.desc.ar} (${dotted(y.l.hs)}): ${y.kind.ar} من الأغذية عالية الخطورة`), cite: art6("1") });
+    if (!triggers.length) return undefined;
+    // the articles in their order in the resolution, each once
+    const arts = (...more: string[]) => [...new Set([...triggers.flatMap((t) => t.cite.map((c) => c.art!)), ...more])].sort((p, q) => parseFloat(p) - parseFloat(q));
+    return { path: "sample", set: true, why: triggers[0].text, basis: res(...arts("34")), cite: art6(...arts("34", "49")), required: f.sampled, triggers, seizure: f.seizure, always: f.always };
+  },
+  "pafn-default": (x) => {
+    const f = pafnFacts(x);
+    const typed = x.lines.map((l) => ({ l, ...riskByType(l.hs, l.desc.en) }));
+    const top = typed.find((y) => y.risk === "medium") ?? typed.find((y) => y.risk === "low") ?? typed[0];
+    const classed: Reason = top.risk !== "unset"
       ? { text: b(`${top.l.desc.en} (${dotted(top.l.hs)}): ${top.kind.en}, ${RISK[top.risk].en.toLowerCase()} food`, `${top.l.desc.ar} (${dotted(top.l.hs)}): ${top.kind.ar}، أغذية ${RISK[top.risk].ar}`), cite: art6("1") }
       : { text: b(`${top.l.desc.en} (${dotted(top.l.hs)}): Art. 1 names no risk class for it; its path is set in the automated system for imported food of the Public Authority for Food and Nutrition (PAFN)`, `${top.l.desc.ar} (${dotted(top.l.hs)}): لا تسمي له المادة 1 درجة خطورة؛ ويحدد مساره النظام الآلي للأغذية المستوردة`), cite: art6("1", "32") };
     return {
-      path: "sample", alt: "documents", set: false,
-      why: classed.text,
-      basis: res("32", "34", "35"), cite: art6("32", "34", "35"),
-      required: sampled,
+      path: "sample", alt: "documents", set: false, why: classed.text, basis: res("32", "34", "35"), cite: art6("32", "34", "35"), required: f.sampled,
       altWhen: { text: b("where the risk programme of the Public Authority for Food and Nutrition (PAFN) for this food provides for it, in PAFN's automated system for imported food", "حيث ينص على ذلك برنامج الهيئة لدرجة خطورة هذا الغذاء، في النظام الآلي للأغذية المستوردة"), cite: art6("32", "35") },
-      triggers: [classed],
-      seizure, always,
+      triggers: [classed], seizure: f.seizure, always: f.always,
     };
-  }
-  if (regimeOf(o)?.scheme === "conformity") {
-    const checks = paiChecks(st, s, o);
-    const has = (k: string) => checks.find((c) => c.key === k);
-    const local = b("Technical inspection at the port by the Conformity Unit of the Public Authority for Industry (PAI), which issues the Certificate of Conformity or the Clearance Approval", "فحص فني في المنفذ من وحدة المطابقة بالهيئة، التي تصدر شهادة المطابقة أو موافقة الإفراج");
-    const always: Reason[] = [{ text: b("Customs refers the consignment to the Conformity Unit of the Public Authority for Industry (PAI); its Certificate of Conformity or Clearance Approval comes before final customs clearance", "تحيل الجمارك الإرسالية إلى وحدة المطابقة بالهيئة؛ وشهادة المطابقة أو موافقة الإفراج شرط للإفراج الجمركي النهائي"), cite: ks("4") }];
-    const g = has("gmark");
-    if (g && g.state !== "pass") return { path: "inspection", set: true, why: b("No valid G-mark certificate for List 2 goods: they can't be placed on the market without it", "لا شهادة علامة G سارية لسلع القائمة 2: لا يجوز طرحها في السوق دونها"), basis: PLAN_RULES.pai[0].basis, cite: cite("gso-lvd"),
-      required: local, triggers: [{ text: b(`${g.label.en}: ${lc(g.detail.en)}`, `${g.label.ar}: ${g.detail.ar}`), cite: g.cite }], always };
-    // no report on the file, and none asked for: the importer takes the goods through the local route
-    if (!reportAsked(s) && !docOf(st, s, "KTIR")) return { path: "inspection", set: true, basis: PLAN_RULES.pai[2].basis, cite: PLAN_RULES.pai[2].cite, required: local, always,
-      why: b("No inspection report from a PAI-approved body on the file: the local route applies", "لا تقرير فحص من جهة معتمدة لدى الهيئة في الملف: يُطبق المسار المحلي"), triggers: [] };
-    // a report that fails a check decides it, whatever is still to check on it
-    const bad = checks.find((c) => c.state === "fail");
-    if (bad) return { path: "sample", set: true, why: b(`The inspection report doesn't stand: ${lc(bad.detail.en)}`, `تقرير الفحص لا يُعتد به: ${bad.detail.ar}`), basis: PLAN_RULES.pai[1].basis, cite: PLAN_RULES.pai[1].cite,
+  },
+  // ---- PAI (KUCAS)
+  "pai-gmark": (x) => {
+    const g = paiChecks(x.st, x.s, x.o).find((c) => c.key === "gmark");
+    return g && g.state !== "pass" ? { path: "inspection", set: true, why: b("No valid G-mark certificate for List 2 goods: they can't be placed on the market without it", "لا شهادة علامة G سارية لسلع القائمة 2: لا يجوز طرحها في السوق دونها"), basis: PLAN_RULES.pai[0].basis, cite: cite("gso-lvd"),
+      required: PAI_LOCAL, triggers: [{ text: b(`${g.label.en}: ${lc(g.detail.en)}`, `${g.label.ar}: ${g.detail.ar}`), cite: g.cite }], always: x.d.always } : undefined;
+  },
+  // a report that fails a check decides it, whatever is still to check on it
+  "pai-fails": (x) => {
+    const fails = paiChecks(x.st, x.s, x.o).filter((c) => c.state === "fail");
+    return fails.length ? { path: "sample", set: true, why: b(`The inspection report doesn't stand: ${lc(fails[0].detail.en)}`, `تقرير الفحص لا يُعتد به: ${fails[0].detail.ar}`), basis: PLAN_RULES.pai[1].basis, cite: PLAN_RULES.pai[1].cite,
       required: b("Local procedures: technical inspection, and a sample tested in full in the laboratory of the Public Authority for Industry (PAI); where the test takes more than 4 days, a temporary clearance against the importer's undertaking not to dispose of the goods", "الإجراءات المحلية: فحص فني، وعينة تُختبر كاملة في مختبر الهيئة؛ وإذا تجاوز الاختبار 4 أيام، إفراج مؤقت مقابل تعهد المستورد بعدم التصرف في البضاعة"),
-      triggers: checks.filter((c) => c.state === "fail").map((c) => ({ text: b(`${c.label.en}: ${lc(c.detail.en)}`, `${c.label.ar}: ${c.detail.ar}`), cite: c.cite })), always };
-    if (checks.some((c) => c.state === "pending")) {
-      const tir = docOf(st, s, "KTIR");
-      return { path: "inspection", set: true, basis: PLAN_RULES.pai[2].basis, cite: PLAN_RULES.pai[2].cite, required: local, always,
-        why: tir ? b("The inspection report can't be fully checked yet: the local route applies unless it passes", "لا يمكن فحص تقرير الفحص كاملاً بعد: يُطبق المسار المحلي ما لم يجتز الفحص")
-          : b("No inspection report from a PAI-approved body yet: the local route applies unless one arrives", "لا تقرير فحص من جهة معتمدة لدى الهيئة بعد: يُطبق المسار المحلي ما لم يصل"),
-        triggers: checks.filter((c) => c.state === "pending").map((c) => ({ text: b(`${c.label.en}: ${lc(c.detail.en)}`, `${c.label.ar}: ${c.detail.ar}`), cite: c.cite })) };
-    }
-    const proc = lines.filter((l) => kucasClass(l.hs) === "process");
-    const clearance = b("Clearance Approval on the inspection report from the PAI-approved body", "موافقة إفراج على تقرير الفحص من الجهة المعتمدة لدى الهيئة");
+      triggers: fails.map((c) => ({ text: b(`${c.label.en}: ${lc(c.detail.en)}`, `${c.label.ar}: ${c.detail.ar}`), cite: c.cite })), always: x.d.always } : undefined;
+  },
+  // no report on the file and none asked for: the importer takes the goods through the local route; one not yet checkable
+  "pai-no-report": (x) => {
+    const { st, s, o } = x, tir = docOf(st, s, "KTIR");
+    const base = { path: "inspection" as const, set: true, basis: PLAN_RULES.pai[2].basis, cite: PLAN_RULES.pai[2].cite, required: PAI_LOCAL, always: x.d.always };
+    if (!reportAsked(s) && !tir) return { ...base, why: b("No inspection report from a PAI-approved body on the file: the local route applies", "لا تقرير فحص من جهة معتمدة لدى الهيئة في الملف: يُطبق المسار المحلي"), triggers: [] };
+    const pending = paiChecks(st, s, o).filter((c) => c.state === "pending");
+    if (!pending.length) return undefined;
+    return { ...base, why: tir ? b("The inspection report can't be fully checked yet: the local route applies unless it passes", "لا يمكن فحص تقرير الفحص كاملاً بعد: يُطبق المسار المحلي ما لم يجتز الفحص")
+      : b("No inspection report from a PAI-approved body yet: the local route applies unless one arrives", "لا تقرير فحص من جهة معتمدة لدى الهيئة بعد: يُطبق المسار المحلي ما لم يصل"),
+    triggers: pending.map((c) => ({ text: b(`${c.label.en}: ${lc(c.detail.en)}`, `${c.label.ar}: ${c.detail.ar}`), cite: c.cite })) };
+  },
+  "pai-in-order": (x) => {
+    const proc = x.lines.filter((l) => kucasClass(l.hs) === "process");
     const select = { text: b("where the risk assessment system of the Public Authority for Industry (PAI) selects the consignment for technical inspection and samples: frequently for process products, from time to time for others", "حيث يختار نظام تقييم المخاطر لدى الهيئة الإرسالية للفحص الفني وأخذ العينات: كثيراً لمنتجات التصنيع على دفعات، ومن حين لآخر لغيرها"), cite: ks("3") };
-    const triggers: Reason[] = (proc.length ? proc : lines).map((l) => ({ text: b(`${l.desc.en} (${dotted(l.hs)}): ${CLASS[kucasClass(l.hs)].en.toLowerCase()}`, `${l.desc.ar} (${dotted(l.hs)}): ${CLASS[kucasClass(l.hs)].ar}`), cite: ks("1", "3") }));
+    const triggers: Reason[] = (proc.length ? proc : x.lines).map((l) => ({ text: b(`${l.desc.en} (${dotted(l.hs)}): ${CLASS[kucasClass(l.hs)].en.toLowerCase()}`, `${l.desc.ar} (${dotted(l.hs)}): ${CLASS[kucasClass(l.hs)].ar}`), cite: ks("1", "3") }));
     return proc.length
       ? { path: "sample", alt: "documents", set: false, why: b(`Inspection report in order; ${CLASS.process.en.toLowerCase()}`, `تقرير الفحص سليم؛ ${CLASS.process.ar}`), basis: PLAN_RULES.pai[3].basis, cite: PLAN_RULES.pai[3].cite,
         required: b("Samples tested for the essential requirements, as process products are sampled frequently", "عينات تُختبر للمتطلبات الأساسية، إذ تُسحب عينات منتجات التصنيع على دفعات كثيراً"),
-        altWhen: { text: b("where the risk assessment system of the Public Authority for Industry (PAI) doesn't select the consignment for samples", "حيث لا يختار نظام تقييم المخاطر لدى الهيئة الإرسالية لأخذ العينات"), cite: ks("3", "4") }, triggers, always }
+        altWhen: { text: b("where the risk assessment system of the Public Authority for Industry (PAI) doesn't select the consignment for samples", "حيث لا يختار نظام تقييم المخاطر لدى الهيئة الإرسالية لأخذ العينات"), cite: ks("3", "4") }, triggers, always: x.d.always }
       : { path: "documents", alt: "sample", set: false, why: b(`Inspection report in order; ${CLASS.non_process.en.toLowerCase()}`, `تقرير الفحص سليم؛ ${CLASS.non_process.ar}`), basis: PLAN_RULES.pai[3].basis, cite: PLAN_RULES.pai[3].cite,
-        required: clearance, altWhen: select, triggers, always };
-  }
-  return undefined;
+        required: b("Clearance Approval on the inspection report from the PAI-approved body", "موافقة إفراج على تقرير الفحص من الجهة المعتمدة لدى الهيئة"), altWhen: select, triggers, always: x.d.always };
+  },
+};
+
+/** The local route under KUCAS: the Conformity Unit's inspection at the port. */
+const PAI_LOCAL = b("Technical inspection at the port by the Conformity Unit of the Public Authority for Industry (PAI), which issues the Certificate of Conformity or the Clearance Approval", "فحص فني في المنفذ من وحدة المطابقة بالهيئة، التي تصدر شهادة المطابقة أو موافقة الإفراج");
+
+/** What PAFN's steps share: the measures, what it does on every consignment, and the documents that are grounds to seize. */
+function pafnFacts(x: Ctx) {
+  const { st, s, o, lines } = x;
+  const ms = measuresFor(st, s, o.id);
+  const text = (m: Measure) => b(`${m.ref}: ${measureText(st, m).en}`, `${m.ref}: ${measureText(st, m).ar}`);
+  // what PAFN does on every consignment, whatever the path
+  const chilled = lines.some((l) => /^(0201|0204|02071|02072|02074|02075|02076)/.test(hs6(l.hs)));
+  const always: Reason[] = [
+    { text: b("The documents checked against the consignment, and the product's identity and its container", "مطابقة الوثائق للإرسالية، والتحقق من هوية المنتج وحاويته"), cite: art6("29", "30") },
+    { text: b("A visual inspection of the food: packaging, smell, temperature, pests, freezer burn, labels, shelf life", "فحص ظاهري للغذاء: العبوات والرائحة والحرارة والآفات وحروق التجميد والبطاقات ومدة الصلاحية"), cite: art6("31") },
+    ...(chilled ? [{ text: b("A veterinary inspection of the chilled carcasses and cuts, poultry and birds", "كشف بيطري على الذبائح وقطع اللحوم المبردة والدواجن والطيور"), cite: art6("31") }] : []),
+  ];
+  // documents that are grounds to seize the consignment until they are put right
+  const seizure: Reason[] = pafnChecks(st, s, o).filter((c) => c.state === "fail" && SEIZURE[c.key]).map((c) => ({ text: b(`${SEIZURE[c.key].text.en}: ${lc(c.detail.en)}`, `${SEIZURE[c.key].text.ar}: ${c.detail.ar}`), cite: SEIZURE[c.key].cite }));
+  // meat, poultry and birds without their halal slaughter certificate: ground (7) (a meat product's halal certificate, Art. 26, is required but not listed as a ground)
+  if (!docOf(st, s, "HALAL") && lines.some((l) => onList(MEAT_HS, l.hs))) seizure.push({ text: b("No halal slaughter certificate on the file for the meat", "لا شهادة ذبح حلال في الملف للحوم"), cite: art6("23", "54.7") });
+  const hold = b("the food held until the results", "ويُتحفظ على الغذاء حتى ظهور النتائج");
+  return {
+    ban: ms.find((m) => m.action === "ban"), every: ms.find((m) => m.action !== "ban"), text, always, seizure,
+    sampled: b(`Samples for the lab after the visual inspection; ${hold.en}`, `عينات للمختبر بعد الفحص الظاهري، ${hold.ar}`),
+  };
 }
 
 /** For the importer and broker: what the agency's plan means for them. */
 export function planMeaning(o: Pick<Org, "id" | "agencies">, p: AgencyPath): Bi {
   if (p === "sample") return b("Samples go to the lab and the goods wait for the results, at the port or in your own licensed warehouse if the agency agrees.", "تذهب العينات إلى المختبر وتنتظر البضاعة النتائج، في الميناء أو في مستودعكم المرخّص إن وافقت الجهة.");
   if (p === "inspection") return b("The goods are inspected at the port before release.", "تُفحص البضاعة في المنفذ قبل الإفراج.");
+  if (p === "quarantine") return b("The animals are held in the veterinary quarantine for the period on the import permit, for observation and tests; you provide their care and feed until they are released.", "تُحجز الحيوانات في المحجر البيطري طوال المدة المحددة في إذن الاستيراد للمراقبة والفحوص، وتتولون رعايتها وإطعامها حتى الإفراج عنها.");
   return regimeOf(o)?.onDocuments ?? b("Released on documents.", "يُفرج عنها على المستندات.");
 }
 

@@ -7,7 +7,8 @@ import { AgencyRow, agencyLive } from "@/components/sila/agency";
 import { useNow, useTx } from "@/components/sila/bits";
 import { ALL_POSTS, LocationPicker, useLocation } from "@/components/sila/customs";
 import { btn, Card, cx, Empty, field, PageHeader, TabBar, useHashTab } from "@/components/ui";
-import { agencyChecks, agencyFiles, agencyPlans, checkSummary, deskTab } from "@/lib/sila/agency";
+import { agencyChecks, agencyFiles, agencyLines, agencyPlans, checkSummary, deskTab, regimeOf } from "@/lib/sila/agency";
+import { lineOf } from "@/lib/sila/tariff";
 import { cmpDate } from "@/lib/sila/engine";
 import { useMe, type Me } from "@/lib/sila/me";
 import { useGroupPages } from "@/components/sila/pages";
@@ -64,7 +65,13 @@ function Desk({ me }: { me: Me }) {
   const { tab, go, bar } = useHashTab(["todo", "planned", "finished"] as const);
   const st = me.st;
   const all = agencyFiles(st, me.org);
-  const at = (posts: string[]) => all.filter((s) => posts.includes(s.post));
+  // one account, several views (PAAF: the veterinary and the agricultural quarantine): a view's files are those with a
+  // goods line under its numbers
+  const views = regimeOf(me.org)?.views;
+  const [view, setView] = useState("all");
+  const shownView = views?.find((v) => v.id === view);
+  const inView = (x: Shipment) => !shownView || agencyLines(st, x, me.org).some((l) => (lineOf(l.hs)?.agencies ?? []).some((n) => shownView.numbers.includes(n)));
+  const at = (posts: string[]) => all.filter((s) => posts.includes(s.post) && inView(s));
   const within = (x: Shipment) => win === "all" || (!!x.eta && dayOffset(x.eta, now) <= Number(win));
   const files = at(post === "all" ? ALL_POSTS : [post]).filter(within).sort((a, b) => cmpDate(a.eta, b.eta));
   const fails = (s: Shipment) => checkSummary(agencyChecks(st, s, me.org)).fail;
@@ -95,6 +102,12 @@ function Desk({ me }: { me: Me }) {
     <>
       <PageHeader title={tx("Files", "الملفات")} actions={
         <div className="flex flex-wrap items-center gap-2">
+          {views && (
+            <select value={view} onChange={(e) => setView(e.target.value)} aria-label={tx("View", "العرض")} className={cx(field, "w-auto min-w-0 py-2 text-fg")}>
+              <option value="all">{tx("All files", "كل الملفات")}</option>
+              {views.map((v) => <option key={v.id} value={v.id}>{tx(v.name.en, v.name.ar)}</option>)}
+            </select>
+          )}
           <LocationPicker st={st} value={post} onChange={setPost} count={(posts) => at(posts).filter(live).length} />
           <label className="flex items-center gap-2 text-[12.5px] text-muted">
             <span className="shrink-0">{tx("Arriving", "الوصول")}</span>

@@ -1,12 +1,12 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
-import { agencyChecks, agencyScope, forAgency, isRefusal, outcomeName, outcomesOf } from "@core/agency";
+import { agencyChecks, agencyScope, finalFor, forAgency, isRefusal, outcomeName, outcomesOf } from "@core/agency";
 import { groupFor } from "@core/conformity";
 import { goodToAdd } from "@core/engine";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import { signalsOf } from "@core/signals";
-import { finalOutcome, type Outcome, type State } from "@core/types";
+import type { Outcome, State } from "@core/types";
 import { NEVER } from "@core/workflow/sees";
 import { wcoDataset } from "@core/wco";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
@@ -18,13 +18,6 @@ import { CUSTOMS, DESKS, type DeskCard, ENDING_STEPS, MILESTONE, POSTS } from ".
 // failure and turns red the day the app meets the card, so its entry goes with the change that closes it.
 
 const GAPS: Record<string, string> = {
-  // B3 schemes: every desk at the depth of PAFN's and PAI's
-  "paaf:paths": "B3", "moh:paths": "B3", "epa:paths": "B3", "citra:paths": "B3",
-  "paaf:tests": "B3", "moh:tests": "B3", "epa:tests": "B3", "citra:tests": "B3",
-  "paaf:decisions": "B3", "moh:decisions": "B3",
-  "paaf:reads": "B3", "moh:reads": "B3", "epa:reads": "B3",
-  "paaf:checks": "B3", "moh:checks": "B3", "epa:checks": "B3", "citra:checks": "B3",
-  "paaf:entry": "B3",
   // B4 the ending: what follows release, to the goods free to sell
   "pafn:after": "B4", "paaf:after": "B4", "pai:after": "B4", "moh:after": "B4", "citra:after": "B4", "ending:steps": "B4",
 };
@@ -91,9 +84,12 @@ for (const c of DESKS) {
 
     part(`${c.body}:checks`, "Sila checks each document its rules ask, for the trade, before arrival", () => {
       const o = desk(c);
-      const s = askOptional(c, open([c.reach[0].code]), c.reach[0].code);
-      const docs = new Set(agencyChecks(st, s, o).map((x) => x.doc));
-      for (const k of c.checks) expect(docs.has(k.doc as never), `${k.what} (${k.doc})`).toBe(true);
+      // each on goods its rules ask that document of
+      for (const k of c.checks) {
+        const code = c.before.find((a) => a.doc === k.doc)?.on[0] ?? c.reach[0].code;
+        const s = askOptional(c, open([code]), code);
+        expect(agencyChecks(st, s, o).map((x) => x.doc), `${k.what} (${k.doc}, on ${code})`).toContain(k.doc);
+      }
     });
 
     part(`${c.body}:milestone`, `the file reaches it once the goods ship or its documents are in and checked, else ${MILESTONE.backstopDays} days before arrival`, () => {
@@ -111,9 +107,9 @@ for (const c of DESKS) {
 
     part(`${c.body}:reads`, "it reads the documents its rules name, and never the sale's, the credit's or the banks'", () => {
       const o = desk(c);
-      const reads = agencyScope(o)!.certificates;
+      const reads = agencyScope(o)!.reads;
       for (const t of c.reads) expect(reads, t).toContain(t);
-      const never = new Set(NEVER.filter((n) => n.roles.includes("agency")).flatMap((n) => n.types));
+      const never = new Set(NEVER.filter((n) => n.roles.includes("agency") && !n.except?.includes(c.body)).flatMap((n) => n.types));
       for (const t of c.never) expect(never.has(t as never), t).toBe(true);
       for (const t of c.reads) expect(never.has(t as never), t).toBe(false);
     });
@@ -145,7 +141,7 @@ for (const c of DESKS) {
       expect([...outcomesOf(o)].sort()).toEqual(c.decisions.map((d) => d.id).sort());
       for (const d of c.decisions) {
         expect(outcomeName(o, d.id as Outcome), d.id).toEqual(d.name);
-        expect({ final: finalOutcome(d.id as Outcome), refusal: isRefusal(d.id as Outcome) }, d.id).toEqual({ final: d.final, refusal: d.refusal });
+        expect({ final: finalFor(o, d.id as Outcome), refusal: isRefusal(d.id as Outcome) }, d.id).toEqual({ final: d.final, refusal: d.refusal });
       }
     });
 

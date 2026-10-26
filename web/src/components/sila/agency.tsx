@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { CalendarCheck, CheckCheck, ChevronDown, CircleCheck, CircleDashed, CircleX, FileText, ShieldBan, TriangleAlert } from "lucide-react";
 import { fmtDate, homeAt, kwDayOf } from "@/lib/format";
-import { agencyScope, agencyChecks, agencyItems, agencyLines, releaseOf, deciders, forAgency, BOOKING, checkSummary, CLASS, isRefusal, kucasClass, lineRisk, measuresFor, measureText, needsBooking, outcomesOf, regimeOf, outcomeName, pathName, PLAN_RULES, planMeaning, PLACES, refusals, RISK, sidesFor, suggestPath, type AgencyCheck } from "@/lib/sila/agency";
+import { agencyScope, agencyChecks, finalFor, agencyItems, agencyLines, releaseOf, deciders, forAgency, BOOKING, checkSummary, CLASS, isRefusal, kucasClass, lineRisk, measuresFor, measureText, needsBooking, outcomesOf, regimeOf, outcomeName, pathName, PLAN_RULES, planMeaning, PLACES, refusals, RISK, sidesFor, suggestPath, type AgencyCheck } from "@/lib/sila/agency";
 import { againName, DOC, docOn, POSTS, reissuedByIssuer } from "@/lib/sila/catalog";
 import { seesDoc } from "@/lib/sila/view";
 import { hasArrived, isOpen } from "@/lib/sila/engine";
@@ -19,7 +19,6 @@ import { acceptedFor, standingOf, type Proof } from "@/lib/sila/conformity";
 import { authority, type Cite, govName } from "@/lib/sila/law";
 import { Cites } from "./law";
 import type { Bi } from "@/lib/i18n";
-import { finalOutcome } from "@/lib/sila/types";
 import type { AgencyPath, ChecklistItem, DocType, Measure, Outcome, Shipment, State } from "@/lib/sila/types";
 import { useMe } from "@/lib/sila/me";
 import { useT } from "../i18n-provider";
@@ -33,10 +32,10 @@ export const isOpenForAgency = agencyDecides;
 export { agencyLive, releaseOf } from "@/lib/sila/agency";
 
 /** Where the agency checks the goods: the arrival post's inspection yard, or the importer's warehouse. */
-export const placesFor = (s: Shipment): Bi[] => [
-  { en: `Inspection yard, ${POSTS[s.post].name.en}`, ar: `ساحة المعاينة، ${POSTS[s.post].name.ar}` },
-  PLACES[1],
-];
+export const placesFor = (s: Shipment, path?: AgencyPath): Bi[] => path === "quarantine"
+  // live animals go to the post's veterinary quarantine (Decree 151/2015, Arts. 5, 7)
+  ? [{ en: `Veterinary quarantine, ${POSTS[s.post].name.en}`, ar: `المحجر البيطري، ${POSTS[s.post].name.ar}` }]
+  : [{ en: `Inspection yard, ${POSTS[s.post].name.en}`, ar: `ساحة المعاينة، ${POSTS[s.post].name.ar}` }, PLACES[1]];
 
 /**
  * A file as a row in the agency's lists, in three lines: the goods and when they land; who sends them and where they
@@ -199,7 +198,7 @@ export function AgencySteps({ s, me }: { s: Shipment; me: Me }) {
   const day = (iso: string) => fmtDate(iso, lang);
   const o = side?.outcome;
   // a re-test isn't the outcome yet: the agency records another once the result is in
-  const final = o && finalOutcome(o.kind) ? o : undefined;
+  const final = o && finalFor(me.org, o.kind) ? o : undefined;
   const relDoc = released?.doc ? st.docs[released.doc] : undefined;
   // what the agency asked for and is still owed, and the problems it hasn't asked about yet
   const owed = s.checklist.filter((i) => i.question && isOpen(i) && s.customs.questions.some((q) => q.id === i.question && q.org === me.org.id));
@@ -290,8 +289,8 @@ function PlanForm({ s, me, onDone, onCancel }: { s: Shipment; me: Me; onDone: ()
   const side = s.agencies?.[me.org.id];
   const call = suggestPath(me.st, s, me.org);
   const paths = agencyScope(me.org)?.paths ?? [];
-  const places = placesFor(s);
   const [path, setPath] = useState<AgencyPath>(side?.plan?.path ?? call?.path ?? paths[0]);
+  const places = placesFor(s, path);
   const [day, setDay] = useState(() => kwDayOf(side?.booked?.on ?? s.eta));
   const [place, setPlace] = useState(() => Math.max(0, places.findIndex((p) => p.en === side?.booked?.place.en)));
   // the rule's plan, confirmed in one press; another plan, the one the agency set in its own system, is recorded under "Your system set another plan"

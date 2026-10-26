@@ -1,6 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
-import { agencyDecides, agencyScope, deciders, lawRequires, outcomesOf, regimeOf } from "@core/agency";
+import { agencyDecides, agencyScope, deciders, lawRequires, outcomesOf, regimeOf, suggestPath } from "@core/agency";
 import { govUses } from "@core/gov";
 import { resetEnv } from "@core/env";
 import { seed } from "@core/seed";
@@ -55,29 +55,30 @@ describe("an agency on Sila", () => {
     expect(lawRequires(st, file(id), "PL", { lines: file(id).lines }).map((x) => x.key)).toContain("lines.0.batch");
   });
 
-  it("put on Sila by its staff, without a scheme here, records its release or refusal and has no plan step", () => {
+  it("put on Sila by its staff, works on its desk from its own law: PAAF's quarantine", () => {
     const paaf = COMMANDS.addOrg(st, sila, { kind: "agency", body: "paaf", email: "ports@paaf.example" }) as string;
     expect(st.orgs[paaf].agencies).toEqual([1, 24, 26]);
     // one agency per body
     expect(COMMANDS.addOrg(st, sila, { kind: "agency", body: "paaf", email: "other@paaf.example" })).toBe(paaf);
     expect(() => COMMANDS.addOrg(st, sila, { kind: "agency", body: "gcc", email: "x@gcc.example" })).toThrow(expect.objectContaining({ code: "not_a_body" }));
     const o = st.orgs[paaf];
-    expect(regimeOf(o)?.scheme).toBe("own");
-    expect(agencyScope(o)?.paths).toEqual([]);
-    expect(outcomesOf(o)).toEqual(["released", "refused"]);
+    expect(regimeOf(o)?.scheme).toBe("quarantine");
+    expect(agencyScope(o)?.paths).toEqual(["quarantine", "sample", "inspection"]);
+    expect(outcomesOf(o)).toEqual(["released", "quarantine", "treat", "reexport", "destroy"]);
     expect(govUses(st, paaf)).toEqual(expect.arrayContaining(["INV", "PL", "PHYTO", "PAAF"]));
     const head = COMMANDS.addPersonAt(st, sila, paaf, { name: "Head of quarantine", email: "head@paaf.example" }) as string;
     const officer = { org: paaf, person: head };
-    // live plants: the file reaches PAAF once they ship
+    // live plants: the file reaches PAAF once they ship; inspected at the point of entry, sampled where it finds cause
     const id = sentIn(["060290009999"]);
     expect(file(id).customs.agencies).toContain(paaf);
+    expect(suggestPath(st, file(id), o)).toMatchObject({ path: "inspection", alt: "sample", set: false });
     expect(() => COMMANDS.planAgency(st, officer, id, "documents")).toThrow(expect.objectContaining({ code: "no_plan" }));
-    expect(() => COMMANDS.recordOutcome(st, officer, id, "destroy", "Q-1")).toThrow(expect.objectContaining({ code: "not_an_outcome" }));
-    COMMANDS.recordOutcome(st, officer, id, "refused", "Q-26-118", "Soil on the roots");
-    expect(file(id).agencies?.[paaf]?.outcome?.kind).toBe("refused");
+    expect(() => COMMANDS.recordOutcome(st, officer, id, "temporary", "Q-1")).toThrow(expect.objectContaining({ code: "not_an_outcome" }));
+    COMMANDS.recordOutcome(st, officer, id, "reexport", "Q-26-118", "Soil on the roots");
+    expect(file(id).agencies?.[paaf]?.outcome?.kind).toBe("reexport");
     // the refusal is on the supplier's record, and customs at the post hears of it
-    expect(st.orgs.ningbo.refused?.some((r) => r.org === paaf && r.file === id)).toBe(true);
-    expect(st.notices.some((n) => n.ws === "customs" && n.title.en.startsWith(`${o.short.en}: Refused · ${id}`))).toBe(true);
+    expect(st.orgs.ningbo.refused?.some((r) => r.org === paaf && r.file === id)).toBe(true)
+    expect(st.notices.some((n) => n.ws === "customs" && n.title.en.startsWith(`${o.short.en}: Refused: returned at the importer's cost · ${id}`))).toBe(true);
   });
 });
 

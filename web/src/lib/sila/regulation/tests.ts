@@ -12,6 +12,13 @@ import { GMARK_LIST2 } from "./lists";
 // initials of a body spelled out the first time a text uses them (spell.ts)
 const b = (en: string, ar: string): Bi => ({ en: spellOut(en), ar });
 
+/** each desk's own law, by its articles */
+const vet = (...a: string[]) => cite("gcc-vet-quarantine", ...a);
+const vetReg = (...a: string[]) => cite("kw-decree-151-2015", ...a);
+const agri = (...a: string[]) => cite("gcc-agri-quarantine", ...a);
+const moh = (...a: string[]) => cite("moh-340-2025", ...a);
+const epa = (...a: string[]) => cite("kw-law-42-2014", ...a);
+const citra = (...a: string[]) => cite("citra-153-2021", ...a);
 /** Resolution 6/2023's provisions ("2.12": Art. 2, item 12), and the Gulf standards in the corpus */
 const r6 = (...a: string[]) => cite("pafn-res-6-2023", ...a);
 const gso = (...ids: string[]) => ids.flatMap((id) => cite(`gso-${id}`));
@@ -182,6 +189,53 @@ export const GROUPS: Group[] = [
   { id: "kucas", agency: "pai", scheme: "kucas", hs: [], goods: b("Regulated products", "المنتجات الخاضعة للمطابقة"),
     tests: [{ what: b("Full tests to the applicable Kuwaiti, Gulf, international or national standard, in that order, with Kuwait's national deviations", "اختبارات كاملة وفق المواصفة الكويتية أو الخليجية أو الدولية أو الوطنية المطبّقة بهذا الترتيب، مع الانحرافات الوطنية الكويتية"), basis: "KUCAS §2" }],
     inspect: [MARKED, MANUAL], sources: [SRC.kucas, SRC.kucasSheet] },
+
+  // ------------------------------------------------------------------ the veterinary and agricultural quarantine (PAAF)
+  { id: "live-animals", agency: "paaf", scheme: "law", hs: ["01", "0301"], goods: b("Live animals", "الحيوانات الحية"),
+    tests: [test(b("Clinical examination in the veterinary quarantine", "الفحص السريري في المحجر البيطري"), vet("7", "8")),
+      test(b("The tests the import permit names, for the epidemic and infectious diseases PAAF sets", "الفحوص التي يحددها إذن الاستيراد، للأمراض الوبائية والمعدية التي تحددها الهيئة"), vetReg("6", "7"), vet("8"))],
+    inspect: [b("The animals' marks and numbers against the veterinary health certificate", "علامات الحيوانات وأعدادها مقابل الشهادة الصحية البيطرية"), b("The master's or captain's report: deaths on the voyage, no contact with diseased animals or infected areas", "تقرير الربان أو القائد: النفوق أثناء الرحلة، وعدم المخالطة مع حيوانات مريضة أو مناطق موبوءة")], sources: [] },
+  { id: "germplasm", agency: "paaf", scheme: "law", hs: ["040711", "040719", "051110", "051199"], goods: b("Semen, embryos and hatching eggs", "السائل المنوي والأجنة وبيض التفريخ"),
+    tests: [test(b("The necessary tests for epidemic disease, on samples from every consignment", "الفحوص اللازمة للأمراض الوبائية، على عينات من كل إرسالية"), vet("16", "17"))],
+    inspect: [b("The certificate of origin and the attested veterinary certificate that they come from animals free of disease and genetic defects", "شهادة المنشأ والشهادة البيطرية المصدقة بأنها من حيوانات خالية من الأمراض والعيوب الوراثية")], sources: [] },
+  { id: "feed", agency: "paaf", scheme: "law", hs: ["2309"], goods: b("Animal feed", "الأعلاف"),
+    tests: [test(b("Toxins, mycotoxins above all", "السموم، ولا سيما السموم الفطرية"), vet("22")), test(b("Forbidden matter: shed blood and pork", "المواد المحظورة: الدم المسفوح ولحم الخنزير"), vet("22"))],
+    inspect: [b("The veterinary health certificate that the feed is free of epidemic and infectious disease", "الشهادة الصحية البيطرية بخلو العلف من الأمراض الوبائية والمعدية")], sources: [] },
+  { id: "plants", agency: "paaf", scheme: "law", hs: ["06", "07", "08", "09", "10", "12", "14"], goods: b("Plants and plant products", "النباتات والمنتجات النباتية"),
+    tests: [test(b("The pests the import permit names, on samples where the inspection finds cause", "الآفات التي يحددها إذن الاستيراد، على عينات حيث يكشف التفتيش سبباً"), agri("18", "21"))],
+    inspect: [b("Declared on arrival and checked against the phytosanitary certificate and the import permit", "الإفصاح عنها عند الوصول ومطابقتها لشهادة الصحة النباتية وإذن الاستيراد"), b("No soil, sand or untreated organic fertiliser", "خلوها من التربة والرمل والأسمدة العضوية غير المعالجة")], sources: [] },
+  { id: "paaf", agency: "paaf", scheme: "law", hs: [], goods: b("Animal products and articles that can harbour pests", "المنتجات الحيوانية والمواد التي قد تحمل الآفات"),
+    tests: [test(b("Examination at the point of entry for pests and signs of disease", "الفحص في نقطة الدخول للكشف عن الآفات وعلامات المرض"), agri("18"), vet("5"))],
+    inspect: [b("Declared on arrival and checked against the import permit and the exporting country's certificate", "الإفصاح عنها عند الوصول ومطابقتها لإذن الاستيراد وشهادة بلد التصدير")], sources: [] },
+
+  // ------------------------------------------------------------------ medicines and medical products (the Ministry of Health)
+  { id: "medicines", agency: "moh", scheme: "law", hs: ["3001", "3002", "3003", "3004"], goods: b("Medicines", "الأدوية"),
+    tests: [test(b("The samples compared with the invoice and the registration certificate", "مقارنة العينات بالفاتورة وشهادة التسجيل"), moh("4")),
+      test(b("Laboratory analysis, with the reference standards and reagents the agent supplies", "التحليل المخبري، بالمواد المرجعية والكواشف التي يوفرها الوكيل"), moh("4"))],
+    inspect: [b("Held in the licensed warehouse, not sold or circulated, until the permission to circulate", "تبقى في المستودع المرخص دون بيع أو تداول حتى تصريح التداول")], sources: [] },
+  { id: "health-products", agency: "moh", scheme: "law", hs: ["3303", "3304", "3305", "3306", "3307", "3401"], goods: b("Health and cosmetic products", "المنتجات الصحية ومستحضرات التجميل"),
+    tests: [test(b("The samples compared with the invoice and the registration", "مقارنة العينات بالفاتورة والتسجيل"), moh("4")),
+      test(b("Examination visually or in the laboratory, as the product requires", "الفحص ظاهرياً أو مخبرياً بحسب المنتج"), moh("4"))],
+    inspect: [b("Held in the licensed warehouse until the permission to circulate", "تبقى في المستودع المرخص حتى تصريح التداول")], sources: [] },
+  { id: "devices", agency: "moh", scheme: "law", hs: ["3005", "3006", "9018", "9019", "9020", "9021", "9022", "9402"], goods: b("Medical devices and supplies", "الأجهزة والمستلزمات الطبية"),
+    tests: [test(b("A visual examination against the invoice and the registration, where the device needs one", "فحص ظاهري مقابل الفاتورة والتسجيل، حيث يحتاجه الجهاز"), moh("4", "5"))],
+    inspect: [b("The devices against the invoice and the registration: models, batches and expiry", "مطابقة الأجهزة للفاتورة والتسجيل: الطرازات والتشغيلات وتواريخ الانتهاء")],
+    note: b("A device that needs no examination is released and permitted to circulate together.", "يُفرج عن الجهاز الذي لا يحتاج فحصاً ويُصرَّح بتداوله معاً."), sources: [] },
+  { id: "moh", agency: "moh", scheme: "law", hs: [], goods: b("Products under the Ministry of Health's control", "المنتجات الخاضعة لرقابة وزارة الصحة"),
+    tests: [test(b("The samples compared with the invoice and the registration, and examined as the product requires", "مقارنة العينات بالفاتورة والتسجيل، وفحصها بحسب المنتج"), moh("4"))],
+    inspect: [b("Held in the licensed warehouse until the permission to circulate", "تبقى في المستودع المرخص حتى تصريح التداول")], sources: [] },
+
+  // ------------------------------------------------------------------ chemicals (the Environment Public Authority)
+  { id: "chemicals", agency: "epa", scheme: "law", hs: [], goods: b("Chemicals", "المواد الكيميائية"),
+    tests: [test(b("The goods matched to the import licence and the safety data sheet", "مطابقة البضاعة لترخيص الاستيراد وصحيفة بيانات السلامة"), epa("23")),
+      test(b("Laboratory identification of the substance, on samples a qualified company takes", "التعرف المخبري على المادة، على عينات تسحبها شركة مؤهلة"), epa("23"))],
+    inspect: [b("The invoice matched to the licence and signed", "مطابقة الفاتورة للترخيص وتوقيعها")], sources: [] },
+
+  // ------------------------------------------------------------------ telecommunications equipment (CITRA)
+  { id: "telecom", agency: "citra", scheme: "law", hs: [], goods: b("Telecommunications equipment", "أجهزة الاتصالات"),
+    tests: [test(b("The CE declaration of conformity and the documents behind it", "إعلان المطابقة الأوروبي والمستندات التي يستند إليها"), citra("6")),
+      test(b("Testing by an ISO/IEC 17025 laboratory, for equipment without the CE mark", "الاختبار في مختبر معتمد وفق ISO/IEC 17025، للأجهزة التي لا تحمل علامة المطابقة الأوروبية"), citra("7"))],
+    inspect: [b("The models and serial numbers against the type approval", "الطرازات والأرقام المتسلسلة مقابل شهادة اعتماد النوع")], sources: [] },
 ];
 
 // food: what the inspector checks on every consignment (Art. 29–31), and the sources: the instruments the tests cite
@@ -189,4 +243,8 @@ for (const g of GROUPS.filter((x) => x.scheme === "food")) {
   g.inspect = FOOD_INSPECT;
   const laws = [...new Set(["pafn-res-6-2023", ...g.tests.flatMap((t) => (t.cite ?? []).map((c) => c.law))])];
   g.sources = laws.map((id) => ({ name: INSTRUMENT[id].title.en, url: INSTRUMENT[id].source }));
+}
+// every other desk: the sources are the instruments its tests cite
+for (const g of GROUPS.filter((x) => x.scheme === "law")) {
+  g.sources = [...new Set(g.tests.flatMap((t) => (t.cite ?? []).map((c) => c.law)))].filter((id) => INSTRUMENT[id]).map((id) => ({ name: INSTRUMENT[id].title.en, url: INSTRUMENT[id].source }));
 }

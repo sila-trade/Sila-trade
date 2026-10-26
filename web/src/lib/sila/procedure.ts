@@ -1,11 +1,10 @@
 import type { Bi } from "../i18n";
 import { HOME } from "./home";
-import { outcomeName } from "./agency";
+import { finalFor, outcomeName } from "./agency";
 import { againstTerms, docsWithBank, heldForAdvance, heldForCredit, heldForProforma } from "./bank";
 import { bankReleasedAt, fromFiling, gateOf, hasArrived, ON_ARRIVAL, heldByBank, holdsApproval, isOpen, orderOf, plainError, waitsFor } from "./engine";
 import { inChain, isLicensedOn, type Actor } from "./policy";
 import { blocker, flag, refusals, flags, type Blocker } from "./refuse";
-import { finalOutcome } from "./types";
 import type { ChecklistItem, Shipment, State } from "./types";
 import { dateFormat, kwDay } from "../format";
 import { fabricating } from "./env";
@@ -400,9 +399,9 @@ export { flags, refusals };
  * Does the agency still decide on this file's goods? Until its own outcome (a re-test isn't one): before arrival it
  * checks and plans, after the declaration it decides in its own system.
  */
-export function agencyDecides(s: Shipment, org?: string) {
+export function agencyDecides(s: Shipment, org?: string, st?: Pick<State, "orgs">) {
   const o = org ? s.agencies?.[org]?.outcome : undefined;
-  return !s.cancelled && !(o && finalOutcome(o.kind));
+  return !s.cancelled && !(o && finalFor(org ? st?.orgs[org] : undefined, o.kind));
 }
 
 /** An agency recording, on its own desk, the outcome it gave in its own system: once the goods are here. */
@@ -413,7 +412,7 @@ export function outcomeBlockers(st: Pick<State, "orgs">, s: Shipment, org: strin
   // in Sila comes first, its filing after)
   if (!["filed", "audited", "released"].includes(s.declaration.state)) out.push(flag("not_declared", "Not filed in the customs system yet: the decision is on the filed declaration", "لم يُقدَّم البيان في النظام الجمركي بعد: يكون القرار على البيان المقدَّم"));
   const o = s.agencies?.[org]?.outcome;
-  if (o && finalOutcome(o.kind)) out.push(blocker("already_decided", `The outcome is already recorded: ${outcomeName(st.orgs[org], o.kind).en} (ref ${o.ref})`, `النتيجة مسجّلة بالفعل: ${outcomeName(st.orgs[org], o.kind).ar} (المرجع ${o.ref})`));
+  if (o && finalFor(st.orgs[org], o.kind)) out.push(blocker("already_decided", `The outcome is already recorded: ${outcomeName(st.orgs[org], o.kind).en} (ref ${o.ref})`, `النتيجة مسجّلة بالفعل: ${outcomeName(st.orgs[org], o.kind).ar} (المرجع ${o.ref})`));
   if (!ref.trim()) out.push(blocker("no_reference", "Give the reference the decision has in the agency's own system", "أدخلوا مرجع القرار في نظام الجهة"));
   return out;
 }

@@ -120,8 +120,9 @@ describe("the agency's part on a file", () => {
 
   it("sits on the desk by what is left: an agency that plans waits for its plan, any other body only for its check", () => {
     const s = file("SF-26-0398");
-    // PAAF works on Sila without a scheme written here: it checks the documents and decides in its own system
-    const paaf = { ...pafn(), id: "paaf", name: { en: "Public Authority for Agriculture Affairs and Fish Resources", ar: "" }, short: { en: "PAAF", ar: "" }, agencies: numbersOf("paaf") } as Org;
+    // an agency put on Sila before its desk was written (the civil aviation authority): it checks the documents and
+    // decides in its own system
+    const paaf = { ...pafn(), id: "paaf", name: { en: "Directorate General of Civil Aviation", ar: "" }, short: { en: "DGCA", ar: "" }, agencies: numbersOf("dgca") } as Org;
     expect([agencyPlans(pafn()), agencyPlans(pai()), agencyPlans(paaf)]).toEqual([true, true, false]);
     s.agencies = {};
     expect([deskTab(s, pafn()), deskTab(s, paaf)]).toEqual(["todo", "todo"]);

@@ -593,7 +593,7 @@ export type AgencySide = {
   /** the outcome on the goods, as decided in the agency's own system */
   outcome?: { kind: Outcome; ref: string; by: string; at: string; note?: string };
 };
-export const AGENCY_PATHS = ["documents", "inspection", "sample"] as const;
+export const AGENCY_PATHS = ["documents", "inspection", "sample", "quarantine"] as const;
 export type AgencyPath = (typeof AGENCY_PATHS)[number];
 
 /**
@@ -1181,10 +1181,11 @@ export type Measure = {
 };
 
 /** What the agency decided on the goods in its own system, recorded on the file with its reference. */
-export const OUTCOMES = ["released", "reexport", "destroy", "retest", "refused", "temporary"] as const;
+export const OUTCOMES = ["released", "reexport", "destroy", "retest", "refused", "temporary", "quarantine", "treat", "circulation"] as const;
 export type Outcome = (typeof OUTCOMES)[number];
-/** An outcome that ends the agency's part: not a re-test, nor a temporary release under undertaking pending the results. */
-export const finalOutcome = (kind: Outcome) => kind !== "retest" && kind !== "temporary";
+/** An outcome that ends the agency's part: not a re-test, a temporary release under undertaking pending the results, a
+ * hold in quarantine or a treatment (agency.ts finalFor: a desk's law may say otherwise of a kind). */
+export const finalOutcome = (kind: Outcome) => kind !== "retest" && kind !== "temporary" && kind !== "quarantine" && kind !== "treat";
 
 /**
  * Who is looking, in a workspace: the company and person, how they act, and the state as they see it. `admin`: adds and

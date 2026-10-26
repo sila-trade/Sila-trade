@@ -1,3 +1,4 @@
+import { authority } from "../law";
 import { CUSTOMS, docsOn, seesDoc } from "../view";
 import type { DocType, Shipment, State } from "../types";
 
@@ -8,7 +9,8 @@ import type { DocType, Shipment, State } from "../types";
 /** The parts a company plays on a file, as the routing matrix names them. */
 export type Role = "importer" | "broker" | "supplier" | "buyerBank" | "sellerBank" | "carrier" | "customs" | "agency";
 
-export type Never = { types: DocType[]; roles: Role[]; why: string; ref: string };
+/** `except`: the bodies the rule leaves out, by the authority an agency is (law.ts). */
+export type Never = { types: DocType[]; roles: Role[]; why: string; ref: string; except?: string[] };
 
 /** The documents of carriage, by every mode. */
 const CARRIAGE: DocType[] = ["BL", "EBL", "SWB", "HBL", "FBL", "TELEX", "AWB", "HAWB", "CMR", "CIM"];
@@ -23,7 +25,7 @@ export const NEVER: Never[] = [
   { types: ["LC"], roles: ["broker", "carrier", "customs", "agency"], why: "the credit stays between the applicant, the beneficiary and their banks", ref: "TRADE-FLOWS §7 (UCP 600 Art. 4)" },
   { types: BANK_PAPERS, roles: ["customs", "agency"], why: "bank and payment papers never go to customs or an agency, unless the importer gives them in answer to a valuation query", ref: "TRADE-FLOWS §8 (WTO Valuation Decision 6.1)" },
   { types: ["INSCERT", "INSPOL"], roles: ["carrier", "agency"], why: "the insurance is the sale's, never the carrier's or an agency's", ref: "TRADE-FLOWS §7, §8" },
-  { types: CARRIAGE, roles: ["agency"], why: "an agency rules on the goods, not their carriage", ref: "TRADE-FLOWS §7 (PAFN Art. 46 aside)" },
+  { types: CARRIAGE, roles: ["agency"], why: "an agency rules on the goods, not their carriage, unless its release takes the transport document (EPA's chemical release, with the invoice and the licence)", ref: "TRADE-FLOWS §7 (PAFN Art. 46 aside)", except: ["epa"] },
   { types: ["DO", "MANDATE", ...CLEARANCE], roles: ["supplier", "buyerBank", "sellerBank"], why: "the delivery order, the broker's appointment and the clearance are the importer's side's", ref: "TRADE-FLOWS §7 (GCC CCL Arts. 110, 111)" },
   { types: ["IL"], roles: ["supplier", "sellerBank"], why: "the importer's licence and company papers stay with the importer, its broker and its bank", ref: "TRADE-FLOWS §7" },
   { types: ["AGENCY"], roles: ["supplier", "sellerBank"], why: "the approval a licensing body gives the importer stays with the importer, its broker and its bank", ref: "TRADE-FLOWS §7" },
@@ -60,7 +62,7 @@ export function leaks(st: State, s: Shipment): Leak[] {
       if (org === d.issuer || org === d.submittedBy) continue;
       const roles = rolesOn(st, s, org);
       // a party with two parts sees what either part may (a carrier that is also the seller's forwarder)
-      const hit = NEVER.find((r) => r.types.includes(d.type) && roles.length > 0 && roles.every((x) => r.roles.includes(x)));
+      const hit = NEVER.find((r) => r.types.includes(d.type) && roles.length > 0 && roles.every((x) => r.roles.includes(x)) && !r.except?.includes(authority(st.orgs[org])));
       if (hit && seesDoc(st, s, org, id)) out.push({ org, doc: id, type: d.type, role: roles.find((x) => hit.roles.includes(x))!, rule: hit });
     }
   }

@@ -1,7 +1,7 @@
 import type { Bi } from "../i18n";
 import { HOME } from "./home";
 import { clock, demoHash, digest, eblOn, fabricating, newId } from "./env";
-import { approvedBody, APPROVED_BODIES, CARRIAGE_TYPES, COUNTRY, DOC, docOn, entryKind, GCC, GMARK_LIST2, GOODS, incotermOf, MEAT_HS, onList, originGroup, PAPER_TYPES, RULES, sellerCarries, termsOf, TRANSPORT_ITEMS } from "./catalog";
+import { approvedBody, APPROVED_BODIES, CARRIAGE_TYPES, COUNTRY, DOC, docOn, entryKind, GCC, GMARK_LIST2, GOODS, incotermOf, MEAT_HS, onList, originGroup, PAPER_TYPES, POSTS, RULES, sellerCarries, termsOf, TRANSPORT_ITEMS } from "./catalog";
 import { agencyName, agencyRef, barredBy, dutyLine, goodsName, hasRate, type KwLine, lineName, lineOf, tariffLines, tariffReady, toKwd } from "./tariff";
 import type { BlForm, BlKind, Check, ChecklistItem, Collection, Doc, DocType, Goods, ItemState, LedgerEvent, Line, Measure, Milestone, Originals, Payment, Request, Rule, Shipment, Stage, State } from "./types";
 import { lowerFirst, arDocs, noStop, owns, upperFirst } from "../i18n";
@@ -11,6 +11,8 @@ import { agenciesNamed, type FileFacts, fileMeets, linesMeeting, readsLines } fr
 import { REQUIREMENTS, type Requirement } from "./regulation/requirements";
 import { eblReady } from "./kyb";
 import { PERIODS } from "./periods";
+import { VET_POSTS } from "./desk";
+import { LIVE_ANIMALS } from "./regulation/lists";
 import { sameCompany } from "./parties";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
@@ -977,6 +979,17 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
         detail: missing.length ? b(`${name.en} ${t.number} doesn't cover model ${missing.join(", ")} on the invoice`, `${name.ar} ${t.number} لا يشمل الطراز ${missing.join("، ")} المذكور في الفاتورة`)
           : b(`${t.number}: ${approved.join(", ")}`, `${t.number}: ${approved.join("، ")}`),
         docs: [t.id] });
+    }
+  }
+  // 5k. live animals enter only through a post with a veterinary quarantine (Decree 151/2015, Art. 5): the file's post,
+  //     the importer's to change, not a document's
+  {
+    const live = goodsLines(st, s).filter((l) => (lineOf(l.hs)?.agencies ?? []).includes(24) && onList(LIVE_ANIMALS, l.hs));
+    if (live.length && !VET_POSTS.includes(s.post)) {
+      const post = POSTS[s.post]?.name ?? b(s.post, s.post);
+      checks.push({ key: "entry", label: b("Live animals enter at a post with a veterinary quarantine", "الحيوانات الحية تدخل من منفذ فيه محجر بيطري"), state: "fail",
+        detail: b(`${post.en} has no veterinary quarantine: live animals enter only at ${VET_POSTS.map((p) => POSTS[p].name.en).join(", ")} (Decree 151/2015, Art. 5)`,
+          `لا محجر بيطري في ${post.ar}: لا تدخل الحيوانات الحية إلا من ${VET_POSTS.map((p) => POSTS[p].name.ar).join("، ")} (المرسوم 151/2015، المادة 5)`), docs: [] });
     }
   }
   // 6. the documents say what the file declares: each line's code on the invoice, the packing list and the certificate

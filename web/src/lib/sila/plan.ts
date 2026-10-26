@@ -1,4 +1,4 @@
-import { agenciesReleased, agencyDecides, deciders, isRefusal, outcomeName } from "./agency";
+import { agenciesReleased, agencyDecides, deciders, finalFor, isRefusal, outcomeName } from "./agency";
 import { bankCalls, bankOpen, titleNextNow, actName, adviceDue, adviceLine, requestName, adviceTotal, money, refIn, collectionDue, instructionWhat, maturityOf, returnFreeFrom, tenorText, unpaidInstruction, creditConfirmed, creditOf, DISPOSAL, examineBy, advancePending, heldBack, heldForAdvance, heldForCredit, heldForProforma, nextActs, presentationDue, presentBy, proformaPending, shortDue, shortList, shortOwed } from "./bank";
 import { fmtDate, kwDay, relDays } from "../format";
 import { AGENT_NAME, CARRIAGE_TYPES, DOC, docOn, hasAgent, POSTS, readField, sellerCarries, TRANSPORT_ITEMS } from "./catalog";
@@ -17,7 +17,7 @@ import { amends, bankJoined, remindable, awaitsVerification, brokerAsked, byLink
 import { creditAgainstApplication } from "./credit";
 import { dutyOnFiling } from "./filing";
 import { type Bi, lowerFirst, owns, tidy, upperFirst, arDocs, arDocsOf, arFor } from "../i18n";
-import { finalOutcome, type ChecklistItem, type Org, type Shipment, type State, type Me } from "./types";
+import { type ChecklistItem, type Org, type Shipment, type State, type Me } from "./types";
 import type { Term } from "./terms";
 
 // Every party's next step on a file, worked out from the file alone: the screens show it, the e-mails and lists can use
@@ -893,7 +893,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     }
     // the agencies still deciding (or re-testing): the broker's part isn't done while they are
     // (a body not on Sila decides in its own system, and Sila doesn't hear of it: nothing to wait on here)
-    const pending = decided.some((x) => !!x && (!x.out || !finalOutcome(x.out.kind)));
+    const pending = decided.some((x) => !!x && (!x.out || !finalFor(x.org, x.out.kind)));
     const by = d.approvedBy ? L(st.people[d.approvedBy]?.name ?? { en: broker, ar: broker }) : broker;
     const on = d.approvedAt ? tx(` on ${day(d.approvedAt, "en")}`, ` في ${day(d.approvedAt, "ar")}`) : "";
     // filed: MicroClear's number recorded, Sila's part done; what customs decides comes through MicroClear

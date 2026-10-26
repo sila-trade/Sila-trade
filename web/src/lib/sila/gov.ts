@@ -1,3 +1,4 @@
+import { DESK } from "./desk";
 import { authority } from "./law";
 import { docsAsked } from "./regulation";
 import { lineOf } from "./tariff";
@@ -39,26 +40,17 @@ const CUSTOMS_USES: DocType[] = [
   "DECL", "CHECKREP", "PRE", "RELEASE", "DUTY", "EXPORTDECL", "TIR", "ATA", "GATE",
 ];
 
-/** What every agency looks at, before its own certificates: the invoice and the packing list (never the transport
- * document: an agency rules on the goods, not on their carriage). */
+/** What every agency looks at, before its own certificates: the invoice and the packing list (the transport document
+ * only where its desk's release takes it: an agency rules on the goods, not on their carriage). */
 const AGENCY_BASE: DocType[] = ["INV", "PL"];
 
-/** Each agency's own documents, by the authority it is (law.ts; the origin where it rules on origin; PAFN's port
- * inspectors sample the goods against the delivery order once they have landed). */
-const AGENCY_USES: Record<string, DocType[]> = {
-  pafn: ["COO", "HEALTH", "HALAL", "VET", "COA", "FREESALE", "FUMIGATION", "PHYTO", "FOOD", "DO"],
-  paaf: ["COO", "PHYTO", "PAAF", "VET", "FUMIGATION", "HEALTH"],
-  pai: ["KTIR", "GTEC", "COC", "INSPECTION"],
-  moh: ["COO", "MOH", "COA", "FREESALE"],
-  citra: ["TYPE", "DOCONF"],
-  epa: ["CHEM", "SDS", "DGD"],
-};
 
 /** A government party on a file: customs, or an agency. */
 export const isGov = (st: Pick<State, "orgs">, org: string) => org === CUSTOMS || st.orgs[org]?.kind === "agency";
 
-/** An agency's own documents: its authority's, with every document its requirements ask of a file (regulation/), or (a body not listed) the release it gives. */
-export const agencyOwn = (o: Pick<Org, "id" | "agencies">): DocType[] => AGENCY_USES[authority(o)] ?? ["AGENCY"];
+/** An agency's own documents: its desk's (desk.ts: PAFN's port inspectors sample the goods against the delivery order
+ * once they have landed; EPA's release takes the bill of lading), or (a body without a desk) the release it gives. */
+export const agencyOwn = (o: Pick<Org, "id" | "agencies">): DocType[] => DESK[authority(o)]?.uses ?? ["AGENCY"];
 
 /**
  * The documents an agency's requirements ask of this file's goods (regulation/): PAFN takes the temperature records of

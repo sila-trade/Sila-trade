@@ -82,15 +82,23 @@ party (importer, broker, supplier, forwarder, line and agent, banks).
      desk's settings), which the daily round keeps.
    - The importer and its broker read on the file when each agency gets it; a release sent earlier is refused with
      the same words.
-2. **Every desk's scheme from its law,** at the depth PAFN's and PAI's have:
-   - PAAF: veterinary and agricultural, one account, two views;
-   - the Ministry of Health: release to the licensed warehouse, then samples;
-   - EPA chemicals: samples to accredited laboratories;
-   - CITRA: type approval and serial numbers.
+2. **Every desk's scheme from its law (built 26 October),** in one model: each desk is a record in
+   `web/src/lib/sila/desk.ts` (what it reads, its plans, the rules that choose one, its checks, its decisions and which
+   end its part, where its law lets the goods in), and `agency.ts` runs any desk from its record. PAFN and PAI moved
+   onto it unchanged in behaviour; the four others are new:
+   - PAAF: veterinary and agricultural, one account, two views on its desk. Live animals to the veterinary quarantine
+     (and only at the six posts that have one: Shuaiba is stopped on the trader's side), semen, embryos and hatching
+     eggs sampled, everything else inspected at the point of entry; its decisions include the hold in quarantine and
+     the treatment within a week.
+   - The Ministry of Health: release to the licensed warehouse, then samples for the permission to circulate (visual
+     alone for repeat batches; release and circulation together for devices that need no examination). The release to
+     the warehouse doesn't end its part; the permission to circulate does.
+   - EPA chemicals: release on the licence (the invoice matched and signed), samples by a qualified company where it
+     selects the consignment. Its release takes the bill of lading, the one agency the routing rules let see it.
+   - CITRA: release on the type approval for the models it covers; not admitted where it doesn't cover them.
 
-   Each scheme gets its plan options, the certificates it reads, its outcomes and its suggested tests, each cited. The
-   open steps are researched from the laws, the bodies' e-services and their published procedures; what can't be
-   sourced is marked.
+   Each desk has its suggested tests by goods, each cited. What can't be sourced is marked in the cards
+   (`server/test/spec/bodies.ts`).
 3. **The ending (decided 26 October).** After the declaration, the file goes on until the goods are free to sell:
    duty paid, each body's decision, customs' release and gate pass, delivery, then the holds and dated obligations,
    the steps of the bodies that act only once the goods are here among them. Each result is recorded by the body if it
