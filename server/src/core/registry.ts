@@ -411,7 +411,9 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
     hs: z.array(z.string().regex(/^(\d{2}|\d{4}|\d{6}|\d{8}|\d{10}|\d{12})$/)).min(1).max(100), countries: z.array(z.string().length(2)).max(250),
     action: z.enum(["ban", "test"]).optional(),
   }).strict()), (a) => ({ ...((a[0] as { change?: string }).change ? { regChanges: [(a[0] as { change: string }).change] } : {}), filesWhere: [{ where: `not cancelled and decl_state not in ${DECLARED}`, params: [] }] }), { ws: ["admin"] }),
-  liftBan: spec(t(id, text(80)), () => ({ filesWhere: [{ where: `not cancelled and decl_state not in ${DECLARED}`, params: [] }] }), { ws: ["admin"] }),
+  // the body's circular lifting its measure, recorded by Sila's reviewer: every open file it can be on is loaded
+  liftBan: spec(t(z.object({ body: id, lifts: z.array(text(80)).min(1).max(20), ref: text(80), issued: iso, url: z.string().url().max(500).optional(), change: id.optional() }).strict()),
+    (a) => ({ ...((a[0] as { change?: string }).change ? { regChanges: [(a[0] as { change: string }).change] } : {}), filesWhere: [{ where: `not cancelled and decl_state not in ${DECLARED}`, params: [] }] }), { ws: ["admin"] }),
 };
 
 /** Commands that change nothing anyone else needs to hear about at once. */

@@ -5,6 +5,7 @@ import { againName, AGENT_NAME, agentRole, BILL_KINDS, CARRIAGE_TYPES, WAYBILLS,
 import { originalsHow, barredOrigin, addDays, canonRule, paperOf, addEvent, ruleNote, orderOf, kybNeed, containerList, creditDoc, isClosed, isDeclared, blComplete, blDraft, buildChecklist, exemptible, goodToAdd, itemFor, DAY, docOf, dueAt, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, fileParties, readDocument, recheck, repay, rerule, reterms, retariff, rulesAt, stage, standInLines, uid, creditBank, orderBill, postNotice } from "./engine";
 import { barredBy, goodsName, type KwLine, linesUnder, tariffLines, tariffReady } from "./tariff";
 import { filesUnder } from "./regulation/impact";
+import { type CircularReading, proposes, readCircular } from "./regulation/circular";
 import { placeCheck, placeOf } from "./places";
 import { clock, digest, eblOn, fabricating, fileRef, newToken, nowIso, partialState } from "./env";
 import { agencyOf, permitsFirst } from "./process";
@@ -5223,19 +5224,46 @@ export function publishBan(st: State, a: Actor, c: { body: string; ref: string; 
     recheck(st, s);
   }
   const kind = c.action === "test" ? b("every consignment sampled", "سحب عينات من كل إرسالية") : b("a ban", "حظر");
-  audit(st, a, "admin", b(`Recorded ${o.short.en} ${c.ref.trim()}: ${kind.en} on ${hs.join(", ")}${countries.length ? ` from ${countries.join(", ")}` : ""}`, `سجّل ${o.short.ar} ${c.ref.trim()}: ${kind.ar} على ${hs.join("، ")}${countries.length ? ` من ${countries.join("، ")}` : ""}`));
+  const how = readingTaken(change?.proposal, { action: c.action ?? "ban", body: c.body, ref: c.ref.trim(), issued: kwDay(since), product: c.product, hazard: c.hazard, hs, countries });
+  audit(st, a, "admin", b(`Recorded ${o.short.en} ${c.ref.trim()}: ${kind.en} on ${hs.join(", ")}${countries.length ? ` from ${countries.join(", ")}` : ""}${how.en}`, `سجّل ${o.short.ar} ${c.ref.trim()}: ${kind.ar} على ${hs.join("، ")}${countries.length ? ` من ${countries.join("، ")}` : ""}${how.ar}`));
   return made.map((m) => m.id);
 }
 
-/** The body lifted the measure of its circular, by another: Sila's reviewer records it, and the files it covered are checked again. */
-export function liftBan(st: State, a: Actor, body: string, ref: string) {
+/**
+ * The body lifted its measure by another circular: Sila's reviewer records that circular's number and date (as Sila read
+ * it in a change at a source, or corrected), the measures it lifts stop applying, and every open file they were on is
+ * checked again, its importer and broker told.
+ */
+export function liftBan(st: State, a: Actor, c: { body: string; lifts: string[]; ref: string; issued: string; url?: string; change?: string }) {
   need(canReviewRegulation(st, a), "not_sila", "Only Sila's reviewers record a body's circulars", "لا يسجّل تعاميم الجهات إلا مراجعو صلة");
-  const ms = (st.measures ?? []).filter((m) => m.circular && m.org === body && m.ref === ref && !m.lifted);
-  need(ms.length, "no_measure", "No ban of that circular is in force", "لا يوجد حظر سارٍ لهذا التعميم");
+  const ref = c.ref.trim();
+  need(ref, "no_reference", "Give the number of the circular that lifts it", "أدخلوا رقم التعميم الذي يرفعه");
+  const ms = (st.measures ?? []).filter((m) => m.circular && m.org === c.body && c.lifts.includes(m.ref) && !m.lifted);
+  need(ms.length, "no_measure", "No measure of that circular is in force", "لا يوجد إجراء سارٍ لهذا التعميم");
+  const change = c.change ? st.regChanges?.find((x) => x.id === c.change) : undefined;
+  need(!c.change || change?.state === "open", "already_decided", "The change is already reviewed", "رُوجع التغيير بالفعل");
+  const issued = c.issued ? new Date(c.issued).toISOString() : now();
   const files = st.shipments.filter((s) => measuresFor(st, s).some((m) => ms.includes(m)));
-  for (const m of ms) m.lifted = { by: a.person, at: now() };
-  for (const s of files) recheck(st, s);
-  audit(st, a, "admin", b(`Recorded that ${st.orgs[body]?.short.en ?? body} lifted ${ref}`, `سجّل رفع ${st.orgs[body]?.short.ar ?? body} للتعميم ${ref}`));
+  for (const m of ms) m.lifted = { by: a.person, at: now(), circular: { ref, issued, ...(c.url ? { url: c.url } : {}), ...(change ? { change: change.id } : {}) } };
+  const o = st.orgs[c.body], short = o?.short ?? b(c.body, c.body), lifted = [...new Set(ms.map((m) => m.ref))];
+  if (change) { change.state = "measure"; change.decided = { by: a.person, at: now(), note: `${short.en} ${ref}: lifts ${lifted.join(", ")}`, rules: [], measures: ms.map((m) => m.id) }; }
+  // every open file it was on: on its history, to its importer and broker, and its checks run again
+  const what = b(`${short.en} ${ref} lifts ${lifted.join(", ")}: the measure no longer applies to these goods.`, `${short.ar} ${ref} يرفع ${lifted.join("، ")}: لم يعد الإجراء يسري على هذه البضاعة.`);
+  for (const s of files) {
+    if (!isClosed(s) && !s.cancelled) { addEvent(s, now(), what, short, "gov"); tellImporter(st, s, b(`${short.en} ${ref} · ${s.id}`, `${short.ar} ${ref} · ${s.id}`), what, "update"); }
+    recheck(st, s);
+  }
+  const how = readingTaken(change?.proposal, { action: "lift", body: c.body, ref, issued: kwDay(issued), lifts: lifted });
+  audit(st, a, "admin", b(`Recorded that ${short.en} ${ref} lifts ${lifted.join(", ")}${how.en}`, `سجّل أن ${short.ar} ${ref} يرفع ${lifted.join("، ")}${how.ar}`));
+}
+
+/** Whether the reviewer recorded what Sila read in a circular as it read it, or corrected it: said in the audit. */
+function readingTaken(read: CircularReading | undefined, got: Omit<CircularReading, "hs" | "countries" | "missing"> & Partial<Pick<CircularReading, "hs" | "countries">>): Bi {
+  if (!read) return b("", "");
+  const same = (x?: string[], y?: string[]) => [...(x ?? [])].sort().join() === [...(y ?? [])].sort().join();
+  const as = read.action === got.action && read.body === got.body && read.ref === got.ref && read.issued === got.issued
+    && (got.action === "lift" ? same(read.lifts, got.lifts) : read.product?.en === got.product?.en && read.hazard?.en === got.hazard?.en && same(read.hs, got.hs) && same(read.countries, got.countries));
+  return as ? b(", as Sila read it", "، كما قرأته صلة") : b(", correcting what Sila read", "، مع تصحيح ما قرأته صلة");
 }
 
 // ------------------------------------------------------------------ verification of foreign companies
@@ -5941,8 +5969,12 @@ export type RegFound = Pick<RegChange, "source" | "publisher" | "title" | "url" 
  */
 export function regulationChanged(st: State, a: Actor, c: RegFound) {
   const n = c.added.length + c.removed.length + (c.more ?? 0);
-  const said = c.file ? b("Its document changed.", "تغيّر مستنده.") : b(`${n} line${n === 1 ? "" : "s"} changed.`, `تغيّر ${n === 1 ? "سطر واحد" : `${n} أسطر`}.`);
-  (st.regChanges ??= []).unshift({ ...c, id: uid("RC"), at: now(), state: "open" });
+  // what the lines it added order, read by fixed rules: Sila's proposal, for the reviewer to approve or correct
+  const read = c.file || !c.added.length ? undefined : readCircular(st, c.added.join("\n"), c.source);
+  const proposal = read && proposes(read) ? read : undefined;
+  const found = proposal ? proposal.action === "lift" ? b(" Sila read a lift of a measure in it.", " قرأت صلة فيه رفع إجراء.") : b(" Sila read a measure in it.", " قرأت صلة فيه إجراءً.") : b("", "");
+  const said = c.file ? b("Its document changed.", "تغيّر مستنده.") : b(`${n} line${n === 1 ? "" : "s"} changed.${found.en}`, `تغيّر ${n === 1 ? "سطر واحد" : `${n} أسطر`}.${found.ar}`);
+  (st.regChanges ??= []).unshift({ ...c, id: uid("RC"), at: now(), state: "open", ...(proposal ? { proposal } : {}) });
   notify(st, "admin", OPERATOR, b(`${c.title.en} changed (${c.publisher.en})`, `تغيّر ${c.title.ar} (${c.publisher.ar})`), said, "/admin/rules/");
   audit(st, a, "admin", b(`The regulation watcher found a change: ${c.title.en} (${c.publisher.en})`, `وجد مراقب الأنظمة تغييراً: ${c.title.ar} (${c.publisher.ar})`));
 }

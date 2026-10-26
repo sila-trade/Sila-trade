@@ -11,7 +11,7 @@ import { useMe } from "@/lib/sila/me";
 import { decideRegChange } from "@/lib/sila/store";
 import type { RegChange, State } from "@/lib/sila/types";
 import { arN } from "@/lib/i18n";
-import { BanFormFor, ImpactOf } from "./circulars";
+import { approveReading, BanFormFor, ImpactOf, LiftForm, ReadingOf } from "./circulars";
 
 // The regulation watcher on Sila's rules page (ADR 0016): what changed at the government sources the rules rest on,
 // for a reviewer to say what it means for Sila's rules; and the sources it reads, with how each last went.
@@ -28,6 +28,7 @@ export function RegChanges({ st }: { st: State }) {
   const [note, setNote] = useState("");
   const [rules, setRules] = useState<string[]>([]);
   const [banning, setBanning] = useState<RegChange | null>(null);
+  const [lifting, setLifting] = useState<RegChange | null>(null);
   if (!me || !open.length) return null;
   const close = () => { setDeciding(null); setNote(""); setRules([]); };
   const ruleName = (id: string) => { const r = st.rules.find((x) => x.id === id); return r ? `${id} · ${L(r.label ?? DOC[r.type].name)}` : id; };
@@ -53,6 +54,8 @@ export function RegChanges({ st }: { st: State }) {
                     </ul>
                   </details>
                 )}
+                {/* the measure, or the lift, Sila read in it: the reviewer approves it as read, or corrects it */}
+                {c.proposal && <div className="mt-2"><ReadingOf st={st} r={c.proposal} /></div>}
                 {/* what the lines it now says touch in Sila: codes, goods, countries, requirements, open files */}
                 {!c.file && c.added.length > 0 && <details className="mt-2 text-[12.5px]">
                   <summary className="cursor-pointer text-accent-text">{tx("What it touches", "ما يمسّه")}</summary>
@@ -60,9 +63,11 @@ export function RegChanges({ st }: { st: State }) {
                 </details>}
               </div>
               <div className="flex flex-wrap gap-2">
-                <button onClick={() => setBanning(c)} className={cx(btn.secondary, "px-3 py-1.5 text-[12.5px]")}>{tx("Record a ban from it", "سجّلوا حظراً منه")}</button>
+                {c.proposal && !c.proposal.missing.length && <button onClick={() => approveReading(me.actor, c.proposal!, c)} className={cx(btn.primary, "px-3 py-1.5 text-[12.5px]")}>{tx("Approve", "اعتمدوه")}</button>}
+                <button onClick={() => (c.proposal?.action === "lift" ? setLifting(c) : setBanning(c))} className={cx(btn.secondary, "px-3 py-1.5 text-[12.5px]")}>
+                  {c.proposal ? (c.proposal.missing.length ? tx("Complete it", "أكملوه") : tx("Correct it", "صحّحوه")) : tx("Record a measure from it", "سجّلوا إجراءً منه")}</button>
                 <button onClick={() => { setNote(""); setRules([]); setDeciding({ c, outcome: "no_change" }); }} className={cx(btn.secondary, "px-3 py-1.5 text-[12.5px]")}>{tx("No change to the rules", "لا تغيير في القواعد")}</button>
-                <button onClick={() => { setNote(""); setRules([]); setDeciding({ c, outcome: "rules_changed" }); }} className={cx(btn.primary, "px-3 py-1.5 text-[12.5px]")}>{tx("Rules changed", "تغيّرت القواعد")}</button>
+                <button onClick={() => { setNote(""); setRules([]); setDeciding({ c, outcome: "rules_changed" }); }} className={cx(c.proposal ? btn.secondary : btn.primary, "px-3 py-1.5 text-[12.5px]")}>{tx("Rules changed", "تغيّرت القواعد")}</button>
               </div>
             </div>
           </li>
@@ -88,6 +93,7 @@ export function RegChanges({ st }: { st: State }) {
         <textarea id="reg-note" value={note} onChange={(e) => setNote(e.target.value)} rows={3} className={field} />
       </Modal>
       {banning && <BanFormFor st={st} text={banning.added.join("\n")} change={banning} onClose={() => setBanning(null)} />}
+      {lifting?.proposal && <LiftForm st={st} body={lifting.proposal.body ?? "kgac"} lifts={lifting.proposal.lifts ?? []} reading={lifting.proposal} change={lifting} onClose={() => setLifting(null)} />}
     </Card>
   );
 }

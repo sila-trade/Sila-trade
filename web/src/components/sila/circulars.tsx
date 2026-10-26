@@ -9,6 +9,7 @@ import { clock } from "@/lib/sila/env";
 import { isGov } from "@/lib/sila/gov";
 import { authorityOf, type BodyId, bodyShort } from "@/lib/sila/law";
 import { REQUIREMENT } from "@/lib/sila/regulation";
+import { type CircularReading, proposes, readCircular } from "@/lib/sila/regulation/circular";
 import { filesUnder, impactOf } from "@/lib/sila/regulation/impact";
 import { useMe } from "@/lib/sila/me";
 import { liftBan, publishBan } from "@/lib/sila/store";
@@ -16,9 +17,10 @@ import { dotted } from "@/lib/sila/tariff";
 import type { Measure, RegChange, State } from "@/lib/sila/types";
 
 // A body's circulars on Sila's rules page (docs/build/REGULATORY-GAPS.md): what a text touches, read by fixed rules
-// (the codes and goods it names, the countries, the requirements and the open files), the ban the reviewer records from
-// it with the body's reference (a ban, or every consignment sampled), and the measures in force, lifted when a circular
-// of the body lifts them. A measure comes onto Sila only this way: from the body's circular, never from one person's say.
+// (the codes and goods it names, the countries, the requirements and the open files); the measure it orders, which Sila
+// reads from it (regulation/circular.ts) and Sila's reviewer approves as read or corrects, with the body's reference (a
+// ban, or every consignment sampled); and the measures in force, lifted the same way, from the circular that lifts them.
+// A measure comes onto Sila only this way: from the body's circular, never from one person's say.
 
 const country = (cc: string) => COUNTRY[cc] ?? { en: cc, ar: cc };
 
@@ -48,15 +50,48 @@ const byBody = (ids: string[]): [BodyId, number][] => {
   return [...n].sort((p, q) => q[1] - p[1]);
 };
 
-/** The measure the reviewer records from a circular: the body, its number and date, a ban or every consignment sampled, what it covers and why, the codes and countries. */
+/** What Sila couldn't read in a circular, as the reviewer is asked for it. */
+const MISSING: Record<CircularReading["missing"][number], { en: string; ar: string }> = {
+  action: { en: "what it orders", ar: "ما يقرّره" }, body: { en: "the body that issued it", ar: "الجهة التي أصدرته" }, ref: { en: "its number", ar: "رقمه" },
+  issued: { en: "its date", ar: "تاريخه" }, product: { en: "the goods", ar: "البضاعة" }, hazard: { en: "why", ar: "السبب" }, hs: { en: "the tariff codes", ar: "رموز التعرفة" },
+  lifts: { en: "the measure it lifts", ar: "الإجراء الذي يرفعه" },
+};
+
+/** What Sila read in a circular, in one line, and what it couldn't read. */
+export function ReadingOf({ st, r }: { st: State; r: CircularReading }) {
+  const { L, lang } = useT();
+  const tx = useTx();
+  const o = r.body ? st.orgs[r.body] : undefined;
+  const head = [o ? L(o.short) : "", r.ref ?? ""].filter(Boolean).join(" ");
+  const what = r.action === "lift" ? tx(`lifts ${(r.lifts ?? []).join(", ")}`, `يرفع ${(r.lifts ?? []).join("، ")}`)
+    : [r.action === "test" ? tx("Every consignment sampled", "سحب عينات من كل إرسالية") : r.action === "ban" ? tx("Imports suspended", "إيقاف الاستيراد") : "",
+      r.product ? L(r.product) : "", r.countries.length ? tx(`from ${r.countries.map((c) => country(c).en).join(", ")}`, `من ${r.countries.map((c) => country(c).ar).join("، ")}`) : "", r.hazard ? L(r.hazard) : ""].filter(Boolean).join(" · ");
+  return (
+    <div className="rounded-lg border border-line bg-surface-2/60 px-3 py-2.5 text-[12.5px]">
+      <div className="font-medium">{tx("Sila read", "قرأت صلة")}: {head}{head && r.issued ? `, ${fmtDate(r.issued, lang)}` : ""}{head || r.issued ? ": " : ""}{what}</div>
+      {r.action !== "lift" && r.hs.length > 0 && <div className="mt-0.5 text-faint"><span className="ltr font-mono">{r.hs.map(dotted).join(", ")}</span></div>}
+      {r.missing.length > 0 && <div className="mt-0.5 text-muted">{tx(`Sila couldn't read ${r.missing.map((m) => MISSING[m].en).join(", ")}: give them before you record it.`, `لم تقرأ صلة ${r.missing.map((m) => MISSING[m].ar).join("، ")}: أدخلوها قبل التسجيل.`)}</div>}
+    </div>
+  );
+}
+
+/** Records what Sila read, as it read it: the measure, or the lift. Only a complete reading is approved this way. */
+export function approveReading(actor: { org: string; person: string }, r: CircularReading, change?: RegChange) {
+  if (r.missing.length || !r.body || !r.ref || !r.issued) return;
+  const issued = `${r.issued}T09:00:00+03:00`, from = { ...(change?.url ? { url: change.url } : {}), ...(change ? { change: change.id } : {}) };
+  if (r.action === "lift") liftBan(actor, { body: r.body, lifts: r.lifts ?? [], ref: r.ref, issued, ...from });
+  else if (r.action && r.product && r.hazard) publishBan(actor, { body: r.body, ref: r.ref, issued, product: r.product, hazard: r.hazard, hs: r.hs, countries: r.countries, action: r.action, ...from });
+}
+
+/** The measure the reviewer records from a circular: what Sila read in it, corrected where it needs to be. */
 export function BanForm({ st, open, onClose, text, change }: { st: State; open: boolean; onClose: () => void; text: string; change?: RegChange }) {
   const me = useMe();
   const { L } = useT();
   const tx = useTx();
-  const x = useMemo(() => impactOf(st, text), [st, text]);
+  const r = useMemo(() => change?.proposal ?? readCircular(st, text, change?.source), [st, text, change]);
   const bodies = Object.values(st.orgs).filter((o) => isGov(st, o.id));
-  const [f, setF] = useState(() => ({ body: "kgac", ref: "", issued: kwDay(clock()), url: change?.url ?? "", action: "ban" as Measure["action"], productEn: "", productAr: "", hazardEn: "", hazardAr: "",
-    hs: [...new Set([...x.codes.map((c) => c.code), ...x.goods.flatMap((g) => g.codes)])].join(", "), countries: x.countries }));
+  const [f, setF] = useState(() => ({ body: r.body ?? "kgac", ref: r.ref ?? "", issued: r.issued ?? kwDay(clock()), url: change?.url ?? "", action: (r.action === "test" ? "test" : "ban") as Measure["action"],
+    productEn: r.product?.en ?? "", productAr: r.product?.ar ?? "", hazardEn: r.hazard?.en ?? "", hazardAr: r.hazard?.ar ?? "", hs: r.hs.join(", "), countries: r.countries }));
   const hs = f.hs.split(/[\s,،;]+/).map((c) => c.replace(/\D/g, "")).filter(Boolean);
   const reaches = filesUnder(st, hs, f.countries).length;
   const ok = !!f.ref.trim() && !!f.productEn.trim() && !!f.hazardEn.trim() && hs.length > 0;
@@ -111,7 +146,43 @@ export function BanForm({ st, open, onClose, text, change }: { st: State; open: 
   );
 }
 
-/** A circular a reviewer pastes, what it touches, and the measures recorded from circulars that are in force. */
+/** The body's circular lifting a measure in force: its number and date, and the measures it lifts. */
+export function LiftForm({ st, body, lifts, reading, change, onClose }: { st: State; body: string; lifts: string[]; reading?: CircularReading; change?: RegChange; onClose: () => void }) {
+  const me = useMe();
+  const { L } = useT();
+  const tx = useTx();
+  const inForce = [...new Set((st.measures ?? []).filter((m) => m.circular && !m.lifted && m.org === body).map((m) => m.ref))];
+  const [f, setF] = useState(() => ({ ref: reading?.ref ?? "", issued: reading?.issued ?? kwDay(clock()), url: change?.url ?? "", lifts }));
+  const ok = !!f.ref.trim() && f.lifts.length > 0;
+  const save = () => {
+    if (!me) return;
+    liftBan(me.actor, { body, lifts: f.lifts, ref: f.ref.trim(), issued: `${f.issued}T09:00:00+03:00`, ...(f.url.trim() ? { url: f.url.trim() } : {}), ...(change ? { change: change.id } : {}) });
+    onClose();
+  };
+  const o = st.orgs[body];
+  return (
+    <Modal open onClose={onClose} title={tx(`${o ? L(o.short) : body}: the circular that lifts it`, `${o ? L(o.short) : body}: التعميم الذي يرفعه`)}
+      footer={<><button onClick={onClose} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button><button disabled={!ok} onClick={save} className={btn.primary}>{tx("Record the lift", "سجّلوا الرفع")}</button></>}>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div><label htmlFor="lift-ref" className={label}>{tx("Circular number", "رقم التعميم")}</label><input id="lift-ref" value={f.ref} onChange={(e) => setF({ ...f, ref: e.target.value })} className={field} /></div>
+        <div><label htmlFor="lift-issued" className={label}>{tx("Dated", "بتاريخ")}</label><input id="lift-issued" type="date" value={f.issued} onChange={(e) => setF({ ...f, issued: e.target.value })} className={cx(field, "ltr")} /></div>
+        <div className="sm:col-span-2"><label htmlFor="lift-url" className={label}>{tx("Where it is published", "مكان نشره")}</label><input id="lift-url" value={f.url} onChange={(e) => setF({ ...f, url: e.target.value })} className={cx(field, "ltr")} /></div>
+      </div>
+      <fieldset className="mt-3">
+        <legend className={label}>{tx("The measures it lifts", "الإجراءات التي يرفعها")}</legend>
+        <div className="space-y-1">
+          {inForce.map((ref) => (
+            <label key={ref} className="flex cursor-pointer items-center gap-2 text-[13px]">
+              <input type="checkbox" checked={f.lifts.includes(ref)} onChange={(e) => setF({ ...f, lifts: e.target.checked ? [...f.lifts, ref] : f.lifts.filter((x) => x !== ref) })} className="size-4" />{ref}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+    </Modal>
+  );
+}
+
+/** A circular a reviewer pastes, what Sila reads in it and what it touches, and the measures recorded from circulars that are in force. */
 export function Circulars({ st }: { st: State }) {
   const me = useMe();
   const { L, lang } = useT();
@@ -119,11 +190,16 @@ export function Circulars({ st }: { st: State }) {
   const [text, setText] = useState("");
   const [checking, setChecking] = useState(false);
   const [recording, setRecording] = useState(false);
+  const [lifting, setLifting] = useState<{ body: string; lifts: string[]; reading?: CircularReading } | null>(null);
+  const reading = useMemo(() => (text.trim() ? readCircular(st, text) : undefined), [st, text]);
   if (!me) return null;
   // one line per circular: its body and number, with what it covers
   const byRef = new Map<string, Measure[]>();
   for (const m of (st.measures ?? []).filter((x) => x.circular && !x.lifted)) byRef.set(`${m.org}|${m.ref}`, [...(byRef.get(`${m.org}|${m.ref}`) ?? []), m]);
   const close = () => { setChecking(false); setText(""); };
+  const complete = !!reading && proposes(reading) && !reading.missing.length;
+  // a lift opens with the measures Sila read it lifts; a measure with the form, filled with what Sila read
+  const correct = () => { if (reading?.action === "lift") setLifting({ body: reading.body ?? "kgac", lifts: reading.lifts ?? [], reading }); else setRecording(true); };
   return (
     <Card>
       <CardHeader title={tx("Measures from circulars", "الإجراءات الواردة في التعاميم")} count={byRef.size}
@@ -140,19 +216,23 @@ export function Circulars({ st }: { st: State }) {
                   <div className="mt-0.5 text-muted">{m.action === "test" ? tx("Every consignment sampled", "عينات من كل إرسالية") : tx("Imports suspended", "الاستيراد موقوف")} · {L(m.product)} · {L(m.hazard)} · {fmtDate(m.since, lang)}</div>
                   <div className="mt-0.5 text-faint"><span className="ltr font-mono">{codes.map(dotted).join(", ")}</span>{lands.length ? ` · ${lands.map((c) => L(country(c))).join(tx(", ", "، "))}` : ""}</div>
                 </div>
-                <button onClick={() => liftBan(me.actor, m.org, m.ref)} className={cx(btn.ghost, "px-3 py-1.5 text-[12.5px]")}>{tx("The body lifted it", "رفعته الجهة")}</button>
+                <button onClick={() => setLifting({ body: m.org, lifts: [m.ref] })} className={cx(btn.ghost, "px-3 py-1.5 text-[12.5px]")}>{tx("The body lifted it", "رفعته الجهة")}</button>
               </li>
             );
           })}
         </ul>
       )}
       <Modal open={checking} onClose={close} wide title={tx("Check a circular", "افحص تعميماً")}
-        footer={<><button onClick={close} className={btn.ghost}>{tx("Close", "إغلاق")}</button><button disabled={!text.trim()} onClick={() => setRecording(true)} className={btn.primary}>{tx("Record a measure from it", "سجّلوا إجراءً منه")}</button></>}>
+        footer={<><button onClick={close} className={btn.ghost}>{tx("Close", "إغلاق")}</button>
+          <button disabled={!text.trim()} onClick={correct} className={complete ? btn.secondary : btn.primary}>{complete ? tx("Correct it", "صحّحوه") : reading?.action === "lift" ? tx("Record the lift", "سجّلوا الرفع") : tx("Record a measure from it", "سجّلوا إجراءً منه")}</button>
+          {complete && <button onClick={() => { approveReading(me.actor, reading); close(); }} className={btn.primary}>{tx("Approve", "اعتمدوه")}</button>}</>}>
         <label htmlFor="circ-text" className={label}>{tx("The circular's text", "نص التعميم")}</label>
         <textarea id="circ-text" dir="auto" value={text} onChange={(e) => setText(e.target.value)} rows={6} className={field} />
+        {reading && reading.action && <div className="mt-3"><ReadingOf st={st} r={reading} /></div>}
         {text.trim() && <div className="mt-3"><ImpactOf st={st} text={text} /></div>}
       </Modal>
       {recording && <BanFormFor st={st} text={text} onClose={() => { setRecording(false); close(); }} />}
+      {lifting && <LiftForm st={st} body={lifting.body} lifts={lifting.lifts} reading={lifting.reading} onClose={() => { setLifting(null); close(); }} />}
     </Card>
   );
 }

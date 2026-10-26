@@ -3,6 +3,7 @@ import { COMMANDS } from "@core/actions";
 import { runChecks } from "@core/engine";
 import { resetEnv } from "@core/env";
 import { codesIn, countriesIn, goodsIn, impactOf } from "@core/regulation/impact";
+import { dateIn, proposes, readCircular, refsIn } from "@core/regulation/circular";
 import { planFor } from "@core/plan";
 import { signalsOf } from "@core/signals";
 import { viewFor } from "@core/view";
@@ -83,7 +84,7 @@ describe("a ban the reviewer records from a body's circular", () => {
     const plan = planFor(v.shipments.find((x) => x.id === hit)!, me, Date.parse(AT), { L: (x: { en: string }) => x.en, lang: "en", tx: (en: string) => en } as never);
     expect(plan).toMatchObject({ tone: "wait", title: "Imports of these goods are suspended" });
     expect(plan.body).toContain("Circular 31/2026");
-    COMMANDS.liftBan(st, reviewer, "kgac", "Circular 31/2026");
+    COMMANDS.liftBan(st, reviewer, { body: "kgac", lifts: ["Circular 31/2026"], ref: "Circular 44/2026", issued: "2026-05-01T09:00:00+03:00" });
     expect(runChecks(st, file(hit)).find((x) => x.key === "measures")).toBeUndefined();
   });
 
@@ -94,8 +95,8 @@ describe("a ban the reviewer records from a body's circular", () => {
     expect(m).toMatchObject({ org: "pafn", action: "test", country: "AE", circular: {} });
     // the goods aren't barred: the file goes on, and PAFN samples them on arrival
     expect(runChecks(st, file(id)).find((x) => x.key === "measures")?.state).not.toBe("fail");
-    COMMANDS.liftBan(st, reviewer, "pafn", "PAFN-PM-26-044");
-    expect(st.measures!.find((x) => x.ref === "PAFN-PM-26-044")!.lifted).toBeTruthy();
+    COMMANDS.liftBan(st, reviewer, { body: "pafn", lifts: ["PAFN-PM-26-044"], ref: "PAFN-PM-26-051", issued: "2026-11-02T09:00:00+03:00" });
+    expect(st.measures!.find((x) => x.ref === "PAFN-PM-26-044")!.lifted).toMatchObject({ circular: { ref: "PAFN-PM-26-051" } });
   });
 
   it("found in a change at a source, reviews that change", () => {
@@ -104,5 +105,69 @@ describe("a ban the reviewer records from a body's circular", () => {
     ban({ change: change.id });
     expect(change.state).toBe("measure");
     expect(change.decided?.measures?.length).toBe(1);
+  });
+});
+
+describe("Sila reads a circular into the measure it orders, and its reviewer approves it or corrects it", () => {
+  beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
+  beforeEach(() => { resetEnv(); installServerEnv(); st = seed(AT); });
+  const ARABIC = "تعميم رقم (31) لسنة 2026 بتاريخ 31/03/2026 بشأن وقف استيراد الدواجن ومنتجاتها من الصين بسبب ظهور إنفلونزا الطيور";
+  const found = (added: string[], source = "kgac-circulars") => {
+    COMMANDS.regulationChanged(st, { org: "sila", person: "" }, { source, publisher: { en: "KGAC", ar: "الجمارك" }, title: { en: "Circulars", ar: "التعاميم" }, url: "https://www.customs.gov.kw/CustomAnnouncement", rules: [], added, removed: [] });
+    return st.regChanges![0];
+  };
+
+  it("reads its number, its date and what it orders, as circulars print them", () => {
+    expect(refsIn("تعميم رقم (31) لسنة 2026 برفع الحظر الوارد بالقرار رقم ٤٤ لسنة ٢٠٢٥")).toEqual(["31/2026", "44/2025"]);
+    expect(refsIn("Circular No. 12/2026; PAFN-PM-26-044")).toEqual(["12/2026", "PAFN-PM-26-044"]);
+    expect(dateIn("بتاريخ ١٢/١٠/٢٠٢٦")).toBe("2026-10-12");
+    expect(dateIn("dated 12 October 2026")).toBe("2026-10-12");
+    expect(dateIn("صدر في 5 أكتوبر 2026")).toBe("2026-10-05");
+    expect(dateIn("31/02/2026")).toBeUndefined();
+  });
+
+  it("an Arabic circular suspending imports: the body, its number and date, the goods, the country and why", () => {
+    const r = readCircular(st, ARABIC, "kgac-circulars");
+    expect(r).toMatchObject({ action: "ban", body: "kgac", ref: "31/2026", issued: "2026-03-31", countries: ["CN"], hazard: { en: "Avian influenza" }, missing: [] });
+    expect(r.hs).toContain("0207");
+    expect(r.product?.en).toBe("Poultry and birds, their meat and eggs");
+  });
+
+  it("an English one sampling every consignment, naming its body, codes and country", () => {
+    const r = readCircular(st, "PAFN precautionary measure PAFN-PM-26-044 of 12 October 2026: every consignment of processed cheese under 0406.30 from the United Arab Emirates is sampled for Listeria monocytogenes.");
+    expect(r).toMatchObject({ action: "test", body: "pafn", ref: "PAFN-PM-26-044", issued: "2026-10-12", hs: ["040630"], countries: ["AE"], hazard: { en: "Listeria monocytogenes" }, missing: [] });
+  });
+
+  it("what it can't read it says, and a text that orders nothing proposes nothing", () => {
+    expect(readCircular(st, "وقف استيراد الدواجن من الصين").missing).toEqual(["body", "ref", "issued", "hazard"]);
+    expect(proposes(readCircular(st, "The Authority held its annual meeting on 3 May 2026."))).toBe(false);
+  });
+
+  it("found at a source, the change carries Sila's reading; recorded as read, the audit says so, and corrected, that it was", () => {
+    const c = found([ARABIC]);
+    expect(c.proposal).toMatchObject({ action: "ban", body: "kgac", ref: "31/2026" });
+    expect(st.notices[0].body.en).toContain("Sila read a measure in it.");
+    const r = c.proposal!;
+    COMMANDS.publishBan(st, reviewer, { body: r.body!, ref: r.ref!, issued: `${r.issued}T09:00:00+03:00`, product: r.product!, hazard: r.hazard!, hs: r.hs, countries: r.countries, action: "ban", change: c.id });
+    expect(c.state).toBe("measure");
+    expect(st.audit[0].what.en).toMatch(/^Recorded Customs 31\/2026: a ban on .*, as Sila read it$/);
+    const d = found([ARABIC.replace("31", "32")]), q = d.proposal!;
+    COMMANDS.publishBan(st, reviewer, { body: q.body!, ref: q.ref!, issued: `${q.issued}T09:00:00+03:00`, product: q.product!, hazard: q.hazard!, hs: ["0207"], countries: q.countries, action: "ban", change: d.id });
+    expect(st.audit[0].what.en).toMatch(/, correcting what Sila read$/);
+  });
+
+  it("a circular lifting one: Sila reads which measure it lifts, and the lift goes on record with the lifting circular, its files' importers told", () => {
+    const id = open(["020714000015"], "CN");
+    ban({ ref: "31/2026" });
+    const c = found(["تعميم رقم 44 لسنة 2026 بتاريخ 01/05/2026 برفع الحظر المفروض بالتعميم رقم 31 لسنة 2026 على استيراد الدواجن من الصين"]);
+    expect(c.proposal).toMatchObject({ action: "lift", body: "kgac", ref: "44/2026", issued: "2026-05-01", lifts: ["31/2026"], missing: [] });
+    expect(() => COMMANDS.liftBan(st, reviewer, { body: "kgac", lifts: ["31/2026"], ref: " ", issued: AT })).toThrow();
+    expect(() => COMMANDS.liftBan(st, { org: "pafn", person: Object.values(st.people).find((p) => p.org === "pafn")!.id }, { body: "kgac", lifts: ["31/2026"], ref: "44/2026", issued: AT })).toThrow();
+    COMMANDS.liftBan(st, reviewer, { body: "kgac", lifts: c.proposal!.lifts!, ref: c.proposal!.ref!, issued: `${c.proposal!.issued}T09:00:00+03:00`, change: c.id });
+    expect(st.measures!.find((m) => m.ref === "31/2026")!.lifted).toMatchObject({ circular: { ref: "44/2026", change: c.id } });
+    expect(c.state).toBe("measure");
+    expect(runChecks(st, file(id)).find((x) => x.key === "measures")).toBeUndefined();
+    expect(st.notices.some((n) => n.org === "gulf" && n.title.en.startsWith("Customs 44/2026"))).toBe(true);
+    expect(st.audit[0].what.en).toBe("Recorded that Customs 44/2026 lifts 31/2026, as Sila read it");
   });
 });

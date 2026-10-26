@@ -1576,14 +1576,14 @@ function moveOnce(): boolean {
     return true;
   }
   const measure = (st.measures ?? []).find((m) => m.ref === "PAFN-M-26-114" && !m.lifted);
-  if (measure && (measure.action === "ban" || now >= arrival())) { ofItsOwn("sila", "records PAFN's circular lifting its measure", () => COMMANDS.liftBan(st, actor("sila"), measure.org, measure.ref)); return true; }
+  if (measure && (measure.action === "ban" || now >= arrival())) { ofItsOwn("sila", "records PAFN's circular lifting its measure", () => COMMANDS.liftBan(st, actor("sila"), { body: measure.org, lifts: [measure.ref], ref: "PAFN-M-26-131", issued: iso(now) })); return true; }
   // a body's ban on the goods from their origin, recorded by Sila from its circular: lifted, or the file cancelled under it
   if ((pace === "ban-lifted" || pace === "ban-cancels") && !turned && invoiced && !isDeclared(s)) {
     taking("sila", "records a customs circular banning the goods from their origin", () => COMMANDS.publishBan(st, actor("sila"), { body: CUSTOMS, ref: "KGAC-C-26-31", issued: iso(now),
       product: { en: "These goods", ar: "هذه البضاعة" }, hazard: { en: "Pending a safety review of the origin's exports", ar: "إلى حين مراجعة سلامة صادرات بلد المنشأ" }, hs: [s.lines[0].hs!], countries: [s.origin.country] }));
     return true;
   }
-  if (pace === "ban-lifted" && turned && (st.measures ?? []).some((m) => m.ref === "KGAC-C-26-31" && !m.lifted)) { ofItsOwn("sila", "records the ban lifted", () => COMMANDS.liftBan(st, actor("sila"), CUSTOMS, "KGAC-C-26-31")); return true; }
+  if (pace === "ban-lifted" && turned && (st.measures ?? []).some((m) => m.ref === "KGAC-C-26-31" && !m.lifted)) { ofItsOwn("sila", "records the ban lifted", () => COMMANDS.liftBan(st, actor("sila"), { body: CUSTOMS, lifts: ["KGAC-C-26-31"], ref: "KGAC-C-26-44", issued: iso(now) })); return true; }
   // a document rule Sila's staff add for these goods from a change the watcher found; the post's head signs it
   if (pace === "rule-added" && !turned && proformaIn && !isDeclared(s)) {
     taking("sila", "adds a document rule from a change the watcher found", () => {

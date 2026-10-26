@@ -182,9 +182,12 @@ stage("dairy", async (k) => {
   await adm.waitForTimeout(800);
   const row = adm.locator("li").filter({ hasText: "PAFN-PM-26-044" });
   if (await row.count()) {
-    await row.getByRole("button", { name: "The body lifted it" }).click(); await adm.waitForTimeout(1200);
+    // the lift is recorded from PAFN's circular that lifts it, by its number
+    await row.getByRole("button", { name: "The body lifted it" }).click(); await adm.waitForTimeout(500);
+    await adm.fill("#lift-ref", "PAFN-PM-26-051");
+    await adm.getByRole("button", { name: "Record the lift" }).click(); await adm.waitForTimeout(1200);
     const lifted = await until(pafn, (st) => (st.measures ?? []).some((m) => m.ref === "PAFN-PM-26-044" && m.lifted));
-    ok((lifted.measures ?? []).some((m) => m.ref === "PAFN-PM-26-044" && m.lifted), "Sila records PAFN's circular lifting the measure once the alert is closed");
+    ok((lifted.measures ?? []).some((m) => m.ref === "PAFN-PM-26-044" && m.lifted?.circular?.ref === "PAFN-PM-26-051"), "Sila records PAFN's circular lifting the measure once the alert is closed, by its number");
   } else ok(false, `Sila's reviewer has no measure PAFN-PM-26-044 to lift: ${await seen(adm)}`);
   void imp;
 });

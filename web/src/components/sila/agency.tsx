@@ -684,9 +684,10 @@ export function MeasureRow({ m, st, action }: { m: Measure; st: State; action?: 
   return (
     <li className="flex items-start justify-between gap-3 px-5 py-3 text-[12.5px]">
       <span className="min-w-0">
-        <span className="flex flex-wrap items-center gap-2"><span className="font-medium">{L(m.product)}</span>{m.action === "ban" ? <Badge tone="bad">{tx("Suspended", "موقوف")}</Badge> : <Badge tone="warn">{tx("Every consignment sampled", "عينات من كل شحنة")}</Badge>}</span>
+        <span className="flex flex-wrap items-center gap-2"><span className="font-medium">{L(m.product)}</span>{m.lifted ? <Badge tone="ok">{tx("Lifted", "مرفوع")}</Badge> : m.action === "ban" ? <Badge tone="bad">{tx("Suspended", "موقوف")}</Badge> : <Badge tone="warn">{tx("Every consignment sampled", "عينات من كل شحنة")}</Badge>}</span>
         <span className="mt-0.5 block text-muted">{L(measureText(st, m))}</span>
-        <span className="block text-[12px] text-faint"><span className="ltr font-mono">{m.ref}</span> · HS <span className="ltr font-mono">{m.hs}</span> · {tx("since", "منذ")} {fmtDate(m.since, lang)}</span>
+        <span className="block text-[12px] text-faint"><span className="ltr font-mono">{m.ref}</span> · HS <span className="ltr font-mono">{m.hs}</span> · {tx("since", "منذ")} {fmtDate(m.since, lang)}
+          {m.lifted && <> · {m.lifted.circular ? tx(`lifted by ${m.lifted.circular.ref}, ${fmtDate(m.lifted.circular.issued ?? m.lifted.at, "en")}`, `رُفع بالتعميم ${m.lifted.circular.ref}، ${fmtDate(m.lifted.circular.issued ?? m.lifted.at, "ar")}`) : tx(`lifted ${fmtDate(m.lifted.at, "en")}`, `رُفع ${fmtDate(m.lifted.at, "ar")}`)}</>}</span>
       </span>
       {action}
     </li>

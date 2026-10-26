@@ -465,10 +465,12 @@ Central Bank's Law 32/1968 among them) are **to obtain**, to name each approval 
 ## 8. Decided (26 October)
 
 1. **PAAF:** one account, the veterinary and agricultural quarantines as two views of its desk.
-2. **Bans and measures come only from the body's circulars.** Sila's reviewer records each from the published
-   circular, with its number and date (a ban, or every consignment sampled), and records it lifted from the circular
-   that lifts it. No officer adds or lifts one on Sila on their own say. The regulation watcher puts new circulars in
-   front of the reviewer.
+2. **Bans and measures come only from the body's circulars.** The regulation watcher finds a new circular at its
+   source, and Sila reads it by fixed rules into the measure it orders: the body, its number and date, a ban or every
+   consignment sampled, the goods and codes, the countries and the reason. Sila's reviewer approves the reading, or
+   corrects it, and only then does it reach the files. A lift works the same way: Sila reads which measure the
+   circular lifts, and the reviewer records the lift with the lifting circular's number. No officer adds or lifts one
+   on Sila on their own say, and the audit says whether the reviewer took Sila's reading as read or corrected it.
 3. **Licensing bodies have no desk.** The company applies to the body in its own system; the licence comes onto the
    file as a document, checked against the consignment before shipping.
 4. **Nothing after arrival.** Sila's value for the government side is before arrival; after it, each body works in

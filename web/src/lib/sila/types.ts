@@ -1,4 +1,5 @@
 import type { Trigger } from "./regulation/trigger";
+import type { CircularReading } from "./regulation/circular";
 import type { Bi } from "../i18n";
 import type { MailKind } from "./mail";
 
@@ -1029,6 +1030,8 @@ export type RegChange = {
   /** a document whose text isn't read: its file changed */
   file?: true;
   state: "open" | "no_change" | "rules_changed" | "measure";
+  /** the measure, or the lift, Sila read in the lines it added (regulation/circular.ts): for the reviewer to approve or correct */
+  proposal?: CircularReading;
   decided?: { by: string; at: string; note: string; rules: string[]; measures?: string[] };
 };
 
@@ -1167,7 +1170,9 @@ export type BankAct = {
  */
 export type Measure = {
   id: string; org: string; ref: string; hs: string; product: Bi; country?: string; exporter?: string;
-  action: "ban" | "test"; hazard: Bi; since: string; by: string; lifted?: { by: string; at: string };
+  action: "ban" | "test"; hazard: Bi; since: string; by: string;
+  /** lifted by the body's circular that lifts it, as Sila's reviewer recorded it */
+  lifted?: { by: string; at: string; circular?: { ref: string; issued?: string; url?: string; change?: string } };
   /** a measure the body took in its own circular, which Sila's reviewer recorded with the circular's reference: where
    * it is published, and the change at a source it was found in */
   circular?: { url?: string; change?: string };

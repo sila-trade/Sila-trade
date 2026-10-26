@@ -38,7 +38,7 @@ export default function Measures() {
       {lifted.length > 0 && (
         <Card className="mt-6">
           <CardHeader title={tx("Lifted", "مرفوعة")} count={lifted.length} />
-          <ul className="divide-y divide-line">{lifted.map((m) => <MeasureRow key={m.id} m={m} st={me.st} action={source(m.circular?.url)} />)}</ul>
+          <ul className="divide-y divide-line">{lifted.map((m) => <MeasureRow key={m.id} m={m} st={me.st} action={source(m.lifted?.circular?.url ?? m.circular?.url)} />)}</ul>
         </Card>
       )}
     </>
