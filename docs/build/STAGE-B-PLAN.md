@@ -37,17 +37,13 @@ looks like a leftover.
 Tariff number 99 is no ministry: it marks prohibited goods (121 of its 123 lines carry the tariff's prohibition). Its two
 lines without one, preserved orange and lemon (2008.30), are a data question resolved in the specs.
 
-**Beyond the tariff.** Ministries the tariff doesn't name that still touch an import, each sourced into the matrix or
-recorded as having no step at import, in the spec work:
-
-| Ministry | Where it touches an import | On Sila |
-|---|---|---|
-| Commerce and Industry | <ul><li>The importer's licence (Law 43/1964)</li><li>Its bans (asbestos, modified exhausts, cars over ten years)</li><li>Consumer-protection recalls</li><li>Trademarks</li></ul> | <ul><li>The licence is checked from the importer's papers.</li><li>The bans are in the matrix.</li><li>Recalls come in as circulars through the reviewer.</li><li>Counterfeits are seized by customs under the GCC trademark law.</li></ul> |
-| Foreign Affairs | Legalisation by Kuwait's embassies; diplomats' duty exemptions | The legalisation is checked on the certificate of origin; the exemptions are not yet on the declaration sheet |
-| Finance | Customs sits under it; duty exemptions (a factory's inputs on PAI's industrial exemption, government imports) | These change the duty, not the release: they go on the declaration sheet |
-| Awqaf and Islamic Affairs | Printed copies of the Quran, which the Ministry of Information's rules exclude | To research |
-| Electricity and Water | Energy efficiency of air conditioners and appliances | To research |
-| The Municipality | Imported food before PAFN took it over | To confirm it has no role now |
+**Who uses Sila on the government side:** the bodies that act on a file before the goods arrive. Customs at all seven
+posts (the pre-arrival desk ranks risk, officers prepare, heads oversee), and the six desks: PAFN (plans the inspection
+and samples before the food lands), PAAF (plans the veterinary or plant quarantine's examination and space), PAI
+(clears on the inspection report, or plans the port inspection and tests), the Ministry of Health (plans the release to
+the licensed warehouse and the samples), the Environment Public Authority (plans the chemical samples for accredited
+laboratories) and CITRA (checks the type approval and models before release at its office). Every other body's rule
+reaches the trader as an approval on the file, a ban, or a dated step in the file's ending.
 
 ## 3. The spec: what each body's workflow should be
 
@@ -122,17 +118,17 @@ party (importer, broker, supplier, forwarder, line and agent, banks).
 4. **Every party works every file through its own screens:** delivery is asserted on each desk at its milestone, and
    every message in the mailbox is matched to the catalogue.
 
-## 6. Days
+## 6. Order
 
-| Day | Work |
-|---|---|
-| Tue 27 | The cards for every body, the customs posts and the trade parties; the message catalogue; the decisions below put to you |
-| Wed 28 | Timing; one onboarding; the WCO office codes; angles A and B for the bodies already built |
-| Thu 29 | The schemes for PAAF, the Ministry of Health, EPA chemicals and CITRA, with their suggested tests |
-| Fri 30 | The ending, with the steps of the bodies that act once the goods are here |
-| Sat 31 | Angles A–D green; the scenario rebuilt |
-| Sun 1 | Angle E on the stack, alone; angle F, every window of every party; fixes the same day; the screenshots sent to you |
-| Mon 2 | Fixes from your review; the full gate; one release to staging; your manual run on staging with an account per party |
+All of it on 26 October, in this order, each piece committed with its tests as it is done:
+
+1. Timing, with the backstop, and customs' risk-only ranking before shipment.
+2. One onboarding for every desk; the WCO office codes.
+3. The schemes for PAAF, the Ministry of Health, EPA chemicals and CITRA, with their suggested tests.
+4. The ending.
+5. The cards and the message catalogue; angles A–D green.
+6. The scenario rebuilt; angle E on the stack, alone; angle F, every window of every party, with the screenshots sent.
+7. The full gate; one release to staging; the owner's run.
 
 ## 7. Decisions (26 October)
 
