@@ -126,7 +126,8 @@ const UNPAID: Pace[] = ["unpaid-held", "unpaid-lapsed", "unpaid-delivered", "unp
  * sandbox. The importer's choices as the file runs: sent to customs after all, or withdrawn; its documents switched to
  * go automatically, or held for it to send; its import licence running out before arrival, renewed. Sila's monitoring:
  * a possible sanctions match and a news report on the supplier, cleared, or confirmed (the supplier suspended, the sale
- * called off); a supplier's application refused once and given again; the bank's people changed by Sila's team.
+ * called off); a supplier's application refused once and given again; the bank's people changed by Sila's team. The
+ * transport document covering two invoices, the importer adding the second as the file opens.
  */
 const MORE_TURNS: Pace[] = ["line-declines", "agent-declines", "appointment-declined", "credit-declined", "amendment-declined", "amendment-rejected",
   "paper-amended", "returns-every", "broker-returns", "customs-asks-docs", "answered-in-words", "question-follow-up", "bank-asks", "reminders",
@@ -138,7 +139,7 @@ const MORE_TURNS: Pace[] = ["line-declines", "agent-declines", "appointment-decl
   "corrects-codes", "broker-removed", "line-removed", "agent-removed", "importer-removed", "release-adds-rule", "tariff-adds", "unshared-early", "resent", "prepares-early", "transfer-currency", "transfer-short", "invoice-differs", "unappointed-waiting", "insurance-late", "invoice-other-buyer",
   "unpaid-held", "unpaid-lapsed", "unpaid-delivered", "refused-returning", "returning-named", "refused-instructions", "maturity-differs", "flawed",
   "waiver-declined", "not-waived-returned", "instructions-honoured", "refused-twice", "waived-holding",
-  "unpaid-returned", "unpaid-protested", "unpaid-delivered-free", "held-returned", "unpaid-again-refused", "dishonoured-held", "named-bill"];
+  "unpaid-returned", "unpaid-protested", "unpaid-delivered-free", "held-returned", "unpaid-again-refused", "dishonoured-held", "named-bill", "two-invoices"];
 /**
  * Who books the carriage and sends its document: the party that books it (the importer under E and F terms, the
  * supplier under C and D) through its forwarder, through its shipping line (the supplier, by sea: Sila's screens give the
@@ -193,7 +194,7 @@ const pacesOf = (pay: string): Pace[] => [...timingsOf(pay), "returns-invoice", 
   "ebl-away-refused", "ebl-from-carrier", "ebl-carrier-paper", "after-filing", "exemption", "adds-document", "codes-confirmed", "broker-ended", "broker-quits", "sharing-off",
   "supplier-suspended", "broker-suspended", "forwarder-removed", "supplier-removed", "person-leaves", "licence-lapsed", "details-changed", "account-changed", "files-cleared",
   "shared-later", "withdrawn", "auto-later", "auto-off", "licence-renewed", "monitoring-cleared", "monitoring-confirmed", "verification-refused", "tariff-changed",
-  "corrects-codes", "broker-removed", "line-removed", "agent-removed", "importer-removed", "release-adds-rule", "tariff-adds", "unshared-early", "resent", "prepares-early", "invoice-differs", "unappointed-waiting", "flawed",
+  "corrects-codes", "broker-removed", "line-removed", "agent-removed", "importer-removed", "release-adds-rule", "tariff-adds", "unshared-early", "resent", "prepares-early", "invoice-differs", "unappointed-waiting", "flawed", "two-invoices",
   // (title passes from the seller to the buyer itself only where no bank holds it; a bank takes no eBL from another platform)
   ...(pay === "open" || pay === "advance" ? ["ebl-away-back", "ebl-from-platform", "ebl-attached"] as Pace[] : []),
   // (paid in advance, the importer's transfer in another currency than the proforma asks, or short of it)
@@ -478,7 +479,7 @@ type Pace = "as-told" | "bank-late" | "takes-late" | "pays-late" | "returns-invo
   | "originals-short" | "corrects-codes" | "broker-removed" | "line-removed" | "agent-removed" | "importer-removed" | "release-adds-rule" | "tariff-adds" | "unshared-early" | "resent" | "prepares-early" | "transfer-currency" | "transfer-short" | "invoice-differs" | "unappointed-waiting" | "insurance-late" | "invoice-other-buyer"
   | "unpaid-held" | "unpaid-lapsed" | "unpaid-delivered" | "refused-returning" | "returning-named" | "refused-instructions" | "maturity-differs" | "flawed"
   | "waiver-declined" | "not-waived-returned" | "instructions-honoured" | "refused-twice" | "waived-holding"
-  | "unpaid-returned" | "unpaid-protested" | "unpaid-delivered-free" | "held-returned" | "unpaid-again-refused" | "dishonoured-held" | "named-bill";
+  | "unpaid-returned" | "unpaid-protested" | "unpaid-delivered-free" | "held-returned" | "unpaid-again-refused" | "dishonoured-held" | "named-bill" | "two-invoices";
 /** Kuwait's tariff changed by a walk, put back before the next */
 let tariffMoved = false;
 /** the importer a broker opens its file for, where it isn't Gulf Horizon (a client the broker invited to Sila) */
@@ -829,7 +830,10 @@ function taking(org: string, what: string, f: () => void) {
 
 function entered(type: string): Entered {
   const s = file(), day = iso(now).slice(0, 10), base = { number: `${type}-${n}`, date: day } as Entered;
-  const lines = s.lines.map((l) => ({ ...l, desc: l.desc ?? { en: "Goods", ar: "بضاعة" }, qty: 100, unit: "pcs", unitPrice: 10, value: 1000, netKg: 100, grossKg: 110, packages: 10, origin: lineOrigin ?? s.origin.country,
+  // (the turn: two invoices, each with half of every line the file opened with, as are their packing lists and
+  // certificates of origin; the transport document carries all of it)
+  const two = pace === "two-invoices" && s.checklist.some((i) => i.type === "INV" && !!i.part), half = two && ["INV", "PL", "COO"].includes(type) ? 2 : 1;
+  const lines = (two ? s.opened ?? s.lines : s.lines).map((l) => ({ ...l, desc: l.desc ?? { en: "Goods", ar: "بضاعة" }, qty: 100 / half, unit: "pcs", unitPrice: 10, value: 1000 / half, netKg: 100 / half, grossKg: 110 / half, packages: 10 / half, origin: lineOrigin ?? s.origin.country,
     // (a vehicle's year of manufacture, which the law asks on its invoice: made last year)
     year: new Date(now).getUTCFullYear() - 1 }));
   const total = lines.reduce((x, l) => x + l.value, 0);
@@ -1193,6 +1197,10 @@ function moveOnce(): boolean {
   if (pace === "corrects-goods" && !turned && !before && !s.checklist.some((i) => i.type === "INV" && !!i.doc)) {
     const extra = s.lines.some((l) => l.hs === "020130000000") ? "940542000000" : "020130000000";
     taking(imp, "adds a line to the goods", () => COMMANDS.correctDetails(st, actor(imp), id, { codes: [...s.lines.map((l) => l.hs!), extra] })); return true;
+  }
+  // the transport document covers two invoices: the importer adds the second, with its packing list, before the first is in
+  if (pace === "two-invoices" && !turned && !s.checklist.some((i) => i.type === "INV" && !!i.doc) && s.declaration.state === "not_ready") {
+    taking(imp, "adds a second invoice", () => COMMANDS.addInvoice(st, actor(imp), id)); return true;
   }
   // the goods' lines reclassified once the supplier's invoice lists them, before the declaration is prepared: each keeps
   // its line on the invoice, with its new code
@@ -2052,6 +2060,11 @@ function walk(name: string, opening: Partial<NewShipment>, p: Pace, setup: Setup
   if (pace !== "as-told" && (TURNS.includes(pace) || MORE_TURNS.includes(pace)) && !turned) problems.push(`the walk never took its turn (${pace})`);
   // (the invoice that differed from the file: sent back by Sila's check, and in as the file declares by the end)
   if (pace === "invoice-differs" && s.checks.find((x) => x.key === "declared")?.state !== "pass") problems.push(`the documents still differ from what the file declares: ${s.checks.find((x) => x.key === "declared")?.detail.en}`);
+  // (two invoices: both in by the end, and the documents read together agree)
+  if (pace === "two-invoices" && turned && !s.cancelled) {
+    if (!s.checklist.some((i) => i.type === "INV" && i.part === 2 && !!i.doc)) problems.push("the second invoice never came in");
+    for (const k of ["weights", "declared", "math"]) if (s.checks.find((x) => x.key === k)?.state === "fail") problems.push(`with two invoices, the "${k}" check fails: ${s.checks.find((x) => x.key === k)?.detail.en}`);
+  }
   // (each defect planted in a document's first version failed its check once, and was put right by the end)
   if (pace === "flawed" && !s.cancelled) {
     const of: Record<string, string[]> = { INV: ["math", "hs", "terms"], PL: ["weights"], HEALTH: ["certificate-goods", "validity"], COA: ["analysis-batches", "validity"], COO: ["origin"] };
