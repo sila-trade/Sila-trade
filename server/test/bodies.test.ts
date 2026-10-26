@@ -18,8 +18,6 @@ import { CUSTOMS, DESKS, type DeskCard, ENDING_STEPS, MILESTONE, POSTS } from ".
 // failure and turns red the day the app meets the card, so its entry goes with the change that closes it.
 
 const GAPS: Record<string, string> = {
-  // B2 onboarding: a desk answers for its own numbers, never a licensing body's; only the six bodies get one
-  "moh:reach": "B2", "epa:reach": "B2", "onboarding:no-desk": "B2", "customs:office-codes": "B2",
   // B3 schemes: every desk at the depth of PAFN's and PAI's
   "paaf:paths": "B3", "moh:paths": "B3", "epa:paths": "B3", "citra:paths": "B3",
   "paaf:tests": "B3", "moh:tests": "B3", "epa:tests": "B3", "citra:tests": "B3",
@@ -41,7 +39,7 @@ const file = (id: string) => st.shipments.find((s) => s.id === id)!;
 /** A file for these goods, cleared by the importer's broker and shared with customs, its documents going out as they come in (the importer's consent). */
 const open = (codes: string[], x: { post?: string; mode?: "sea" | "air" | "land"; etd?: number; eta?: number } = {}) => {
   const id = COMMANDS.createShipment(st, imp, { mode: x.mode ?? "sea", country: "IN", post: x.post ?? "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CFR Shuwaikh",
-    codes, payment: "open", billKind: "paper", etd: day(x.etd ?? 10), eta: day(x.eta ?? 30), share: true, broker: "mirqab" }) as string;
+    codes, payment: "open", ...((x.mode ?? "sea") === "sea" ? { billKind: "paper" as const } : {}), etd: day(x.etd ?? 10), eta: day(x.eta ?? 30), share: true, broker: "mirqab" }) as string;
   // the broker takes it on, and with it the file is shared with customs
   const s = file(id);
   if (s.awaitingBroker && s.brokerAskedAt) COMMANDS.acceptShipment(st, { org: s.awaitingBroker, person: Object.values(st.people).find((p) => p.org === s.awaitingBroker && !p.left)!.id }, id);
@@ -166,10 +164,11 @@ describe("onboarding: one way for every desk", () => {
 });
 
 describe("customs: every post against its card", () => {
-  part("customs:office-codes", "every post has the office code the declaration names it by", () => {
+  part("customs:office-codes", "every post is named in the declaration, by its code where it has one", () => {
     for (const p of POSTS) {
-      const id = open(["841810000000"], { post: p.id, mode: p.mode });
-      expect(wcoDataset(st, file(id)).Declaration.DeclarationOffice.ID, p.id).toBeTruthy();
+      const office = wcoDataset(st, file(open(["841810000000"], { post: p.id, mode: p.mode }))).Declaration.DeclarationOffice;
+      expect(office.ID, p.id).toBe(p.code);
+      expect(office.Name, p.id).toBeTruthy();
     }
   });
 

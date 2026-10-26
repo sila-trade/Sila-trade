@@ -10,7 +10,7 @@ import { placeCheck, placeOf } from "./places";
 import { clock, digest, eblOn, fabricating, fileRef, newToken, nowIso, partialState } from "./env";
 import { agencyOf, permitsFirst } from "./process";
 import { agencyDecides, agencyDue, agencyScope, agencyWhen, bodyOf, BOOKING, deciders, bookingKind, forAgency, isRefusal, lawRequires, measuresFor, measureText, outcomeName, outcomesOf, pathName } from "./agency";
-import { citeText, AGENCY_BODIES, authority, bodyShort, numbersOf } from "./law";
+import { citeText, AGENCY_BODIES, authority, bodyShort, DESKS } from "./law";
 import { closerMatch, KYB_KEYS, KYB_NAME, SANCTION_LIST, UNCHECKED, usListsOf, usListsOnly } from "./kyb";
 import { accountOf, accountProblem, checked as ddChecked, DD_NAME, findingKey } from "./diligence";
 import { isGov, OPERATOR } from "./gov";
@@ -4468,12 +4468,12 @@ export function addOrg(st: State, a: Actor, d: NewOrg): string | undefined {
   need(canAddOrg(st, a), "not_sila", "Only Sila's staff add to the directory", "لا يضيف إلى الدليل إلا موظفو صلة");
   if (d.kind === "agency") {
     const body = AGENCY_BODIES.find((x) => x.id === d.body);
-    need(body, "not_a_body", "Pick a body the tariff names for releases", "اختاروا جهة يحددها التعريف الجمركي للإفراج");
+    need(body, "not_a_body", "Pick a body that acts on a file before the goods arrive: only those have a desk on Sila", "اختاروا جهة تعمل على الملف قبل وصول البضاعة: لا مكتب على صلة إلا لها");
     const known = Object.values(st.orgs).find((o) => o.kind === "agency" && !o.removed && authority(o) === body.id);
     if (known) return known.id;
     const id = newOrgId();
     st.orgs[id] = { id, kind: "agency", name: body.name, short: bodyShort(body.id), country: HOME.country, city: HOME.city,
-      verified: "verified", member: true, email: d.email.trim(), ids: {}, agencies: numbersOf(body.id) };
+      verified: "verified", member: true, email: d.email.trim(), ids: {}, agencies: DESKS[body.id] };
     audit(st, a, "admin", b(`Put ${body.name.en} on Sila (${d.email.trim()})`, `أضاف ${body.name.ar} إلى صلة (${d.email.trim()})`));
     return id;
   }

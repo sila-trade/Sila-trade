@@ -122,8 +122,16 @@ export const authorityOf = (id: string): string => BODY[id as BodyId]?.parent ??
 export const authority = (o?: { id: string; agencies?: number[] }) => authorityOf(bodyOf(o));
 /** The tariff's agency numbers for an authority: its own and its departments'. */
 export const numbersOf = (id: string) => [...(BODY[id as BodyId]?.kgac ?? []), ...BODIES.filter((x) => x.parent === id).flatMap((x) => x.kgac ?? [])];
-/** The authorities the tariff names for releases besides customs: the bodies Sila can put on the platform as agencies. */
-export const AGENCY_BODIES = BODIES.filter((x) => !x.parent && x.id !== "kgac" && x.id !== "other" && numbersOf(x.id).length > 0);
+/**
+ * The bodies that act on a file before the goods arrive, each a desk on Sila, with the tariff's numbers its desk answers
+ * for (docs/build/STAGE-B-PLAN.md §2). A body's other numbers mark a licence the importer brings (the Ministry of
+ * Health's for public-health pesticides and radiation, the Environment Public Authority's for ozone and waste): an
+ * approval on the trader's file, not a file for the desk. Every other body the tariff names acts through the trader's
+ * file: an approval before shipping, a ban, or a step once the goods are here.
+ */
+export const DESKS: Record<string, number[]> = { pafn: [2], paaf: [1, 24, 26], pai: [5, 51, 52, 53], moh: [4, 29], epa: [30], citra: [28] };
+/** The bodies Sila can put on the platform as agencies: the desks. */
+export const AGENCY_BODIES = BODIES.filter((x) => !!DESKS[x.id]);
 /** The authorities the tariff's agency numbers stand for, each once. */
 export const authoritiesOf = (numbers: number[]) => [...new Set(numbers.map((n) => BODY_BY_KGAC[n]).filter((x): x is BodyId => !!x).map(authorityOf))];
 

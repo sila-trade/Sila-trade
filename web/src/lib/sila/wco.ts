@@ -18,8 +18,6 @@ const DOC_CODE: Partial<Record<DocType, string>> = {
 };
 /** UN/ECE Recommendation 19 transport mode codes. */
 const MODE: Record<Shipment["mode"], string> = { sea: "1", land: "3", air: "4" };
-/** Each post by its UN/LOCODE, where it has one (KGAC's own office codes replace these once a pilot gives them). */
-const OFFICE: Record<string, string> = { shuwaikh: "KWSWK", shuaiba: "KWSAA", airport: "KWKWI" };
 
 export function wcoDataset(st: State, s: Shipment) {
   const inv = docOf(st, s, "INV"), pl = docOf(st, s, "PL"), coo = docOf(st, s, "COO");
@@ -42,7 +40,9 @@ export function wcoDataset(st: State, s: Shipment) {
       GoodsItemQuantity: lines.length,
       TotalPackageQuantity: pl?.packages ?? inv?.packages ?? lines.reduce((a, l) => a + l.packages, 0),
       InvoiceAmount: { value: inv?.total ?? lines.reduce((a, l) => a + l.value, 0), currencyID: inv?.currency ?? s.currency },
-      DeclarationOffice: { ID: OFFICE[s.post], Name: POSTS[s.post]?.name.en },
+      // each post by its UN/LOCODE (catalog.ts POSTS); the land posts have none, and are named until Kuwait Customs' own
+      // office codes replace these
+      DeclarationOffice: { ID: POSTS[s.post]?.locode, Name: POSTS[s.post]?.name.en },
       Declarant: party(s.broker),
       Agent: s.broker ? { ...party(s.broker), FunctionCode: "2" } : undefined,
       Exporter: party(s.exporter),
