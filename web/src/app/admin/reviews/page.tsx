@@ -36,7 +36,7 @@ function Performance() {
   const pct = (x: number) => `${Math.round(x * 1000) / 10}%`;
   return (
     <>
-      <PageHeader title={tx("Reading documents", "قراءة المستندات")} sub={st?.on ? tx(`Reader ${st.reader}. Autofill reads every type onto senders' forms; each sender checks the fields before signing.`, `القارئ ${st.reader}. تقرأ التعبئة التلقائية كل نوع في نماذج المرسلين، ويراجع كل مرسل الحقول قبل التوقيع.`) : undefined} />
+      <PageHeader title={tx("Autofill", "التعبئة التلقائية")} sub={st?.on ? tx("Sila reads each uploaded document onto its sender's form, and the sender checks every field before signing. Below, for each type, how often what Sila read is what the sender then confirmed.", "تقرأ صلة كل مستند مرفوع في نموذج مرسله، ويراجع المرسل كل حقل قبل التوقيع. وفيما يلي، لكل نوع، نسبة ما قرأته صلة وأكّده المرسل كما هو.") : undefined} />
       {problem && <p role="alert" className="mb-3 text-[12.5px] text-bad">{problem}</p>}
       <Card>
         <CardHeader title={tx("By document type", "حسب نوع المستند")} count={st?.types.length} />
@@ -51,10 +51,10 @@ function Performance() {
                   <div className="mt-0.5 text-[12px] text-muted">{tx(`${t.documents} documents · ${t.agreed} of ${t.total} fields as senders stated them`, `${arDocs(t.documents)} · ${t.agreed} من ${arN(t.total, ["حقل واحد", "حقلين", "حقول", "حقلاً"])} كما ذكرها المرسلون`)}</div>
                 </div>
                 {t.rate !== null && <span className="ltr text-[13px] font-semibold tabular-nums">{pct(t.rate)}</span>}
-                {t.mode === "prefill" ? <Badge tone="ok">{tx("On senders' forms", "في نماذج المرسلين")}</Badge> : null}
+                {t.mode === "prefill" ? <Badge tone="ok">{tx("Fills forms", "يملأ النماذج")}</Badge> : null}
                 {t.mode === "prefill"
-                  ? <button onClick={() => void set(t.type, "shadow")} className={btn.ghost}>{tx("Back to measuring only", "العودة إلى القياس فقط")}</button>
-                  : <button onClick={() => void set(t.type, "prefill")} className={btn.secondary}>{tx("Read onto forms", "اقرؤوا في النماذج")}</button>}
+                  ? <button onClick={() => void set(t.type, "shadow")} className={btn.ghost} title={tx("Sila keeps reading this type and measuring itself, without filling senders' forms", "تواصل صلة قراءة هذا النوع وقياس دقتها، دون ملء نماذج المرسلين")}>{tx("Stop filling forms", "أوقفوا ملء النماذج")}</button>
+                  : <button onClick={() => void set(t.type, "prefill")} className={btn.secondary}>{tx("Fill senders' forms", "املؤوا نماذج المرسلين")}</button>}
               </li>
             ))}
           </ul>

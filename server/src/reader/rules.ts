@@ -689,6 +689,22 @@ export function payByIn(text: string): Found | undefined {
 const GENERIC_NO = /^((d\/o|delivery order|release order|release|order|document|reference|ref\.?|permit|certificate|licence|license|report|receipt|notice|letter|registration)\s?(no|nr|number|#)\.?|no\.?|number|ref\.?|reference|(our|sender's|transaction) (ref\.?|reference)|رقم الإذن|رقم إذن التسليم|رقم المرجع|المرجع)$/;
 
 /** The rules on a document's lines. */
+
+/** "To r der", "TO 0RDER": the words "to order" as an OCR garbles them, not a name (two letters off at most, no "of") */
+function nearOrder(x: string) {
+  const m = /^t[o0]\s+(.+)$/i.exec(x.trim());
+  if (!m || / of /i.test(x)) return false;
+  const rest = m[1].replace(/[^a-z0-9]/gi, "").toLowerCase().replace(/0/g, "o");
+  if (rest === "order" || rest.length < 3 || rest.length > 7) return false;
+  // the edit distance to "order"
+  let row = Array.from({ length: 6 }, (_, j) => j);
+  for (let i = 1; i <= rest.length; i++) {
+    const next = [i];
+    for (let j = 1; j <= 5; j++) next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (rest[i - 1] === "order"[j - 1] ? 0 : 1));
+    row = next;
+  }
+  return row[5] <= 2;
+}
 export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBER[kind], extra: Scalar[] = []): Reading {
   const rows: Row[] = lines.map((l) => ({ page: l.page, y: l.y, h: Math.max(...l.words.map((w) => w.h)), cells: cellsOf(l), text: l.text }));
   const text = lines.map((l) => l.text).join("\n");
@@ -858,7 +874,10 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
       const on = c && rows[r + 1]?.cells.find((x) => Math.abs(x.x0 - c.x0) < 12 && /^[\p{L}&.' -]{2,40}$/u.test(x.s.trim()) && x.s.trim().split(/\s+/).length <= 4 && !(known(x.s.trim()) && /\s/.test(x.s.trim())));
       if (on) f = { ...f, s: `${at} ${on.s.trim()}` };
     }
-    if (f) put("consigneeName", /^to (the )?order\b/i.test(f.s) && !/ of /i.test(f.s) ? "TO ORDER" : f.s.replace(/[,;:\s]+$/, ""), 0.9);
+    // (as sure as the reading of the box; the words "to order" the OCR garbled, "To r der", are filled for the sender to
+    // confirm: a bill to order is negotiable, one to a named consignee is not)
+    if (f) put("consigneeName", /^to (the )?order\b/i.test(f.s) && !/ of /i.test(f.s) ? "TO ORDER" : nearOrder(f.s) ? "TO ORDER" : f.s.replace(/[,;:\s]+$/, ""),
+      nearOrder(f.s) ? Math.min(0.7, f.conf) : Math.min(0.9, f.conf));
   }
   if (asked("producerName")) {
     const f = labeled(rows, LABEL.producerName!);

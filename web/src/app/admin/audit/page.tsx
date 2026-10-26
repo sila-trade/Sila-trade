@@ -1,8 +1,9 @@
 "use client";
 import { useState } from "react";
-import { Card, PageHeader, Tabs, Td, Th } from "@/components/ui";
+import { Card, Empty, PageHeader, Tabs, Td, Th } from "@/components/ui";
 import { useTx } from "@/components/sila/bits";
 import { usePages } from "@/components/sila/pages";
+import { found, SearchBox } from "@/components/sila/search";
 import { fmtDate } from "@/lib/format";
 import { useMe } from "@/lib/sila/me";
 import type { Ws } from "@/lib/sila/types";
@@ -14,17 +15,23 @@ export default function Audit() {
   const { L, lang } = useT();
   const tx = useTx();
   const [tab, setTab] = useState<Ws | "all">("all");
+  const [q, setQ] = useState("");
+  // (found by who acted, or by what they did: a file's number or a company's name in it, in either language)
+  const rows = me ? me.st.audit.filter((a) => (tab === "all" || a.ws === tab) && found(q, a.who.en, a.who.ar, a.what.en, a.what.ar)) : [];
   // in pages that fit the screen
-  const { shown, top, pager } = usePages(me ? me.st.audit.filter((a) => tab === "all" || a.ws === tab) : [], tab);
+  const { shown, top, pager } = usePages(rows, `${tab}|${q}`);
   if (!me) return null;
   const name: Record<Ws, string> = { trade: tx("Trading", "تجارية"), broker: tx("Broker", "المخلّص"), customs: tx("Customs", "الجمارك"), agency: tx("Agencies", "الجهات الرقابية"), admin: tx("Sila admin", "إدارة صلة") };
   return (
     <>
       <PageHeader title={tx("Audit log", "سجل التدقيق")}
         sub={tx("Every consequential action, by whom and where.", "كل إجراء مؤثر، ومن قام به وأين.")} />
-      <div className="mb-4"><Tabs value={tab} onChange={setTab} items={[{ value: "all" as const, label: tx("All", "الكل"), count: me.st.audit.length }, ...(["trade", "broker", "customs", "agency", "admin"] as Ws[]).map((w) => ({ value: w, label: name[w], count: me.st.audit.filter((a) => a.ws === w).length }))]} /></div>
+      <div className="mb-4 space-y-3">
+        <SearchBox value={q} onChange={setQ} placeholder={tx("Search by person, file number or company", "ابحثوا بالشخص أو رقم الملف أو الشركة")} />
+        <Tabs value={tab} onChange={setTab} items={[{ value: "all" as const, label: tx("All", "الكل"), count: me.st.audit.length }, ...(["trade", "broker", "customs", "agency", "admin"] as Ws[]).map((w) => ({ value: w, label: name[w], count: me.st.audit.filter((a) => a.ws === w).length }))]} /></div>
       <Card className="overflow-hidden">
-        <div ref={top} className="overflow-x-auto">
+        {rows.length === 0 && <Empty icon="verify" title={tx("Nothing found", "لم يُعثر على شيء")} />}
+        <div ref={top} className={rows.length ? "overflow-x-auto" : "hidden"}>
           <table className="w-full min-w-[640px]">
             <thead className="border-b border-line"><tr><Th>{tx("When", "متى")}</Th><Th>{tx("Who", "من")}</Th><Th>{tx("What", "ماذا")}</Th><Th>{tx("Workspace", "المساحة")}</Th></tr></thead>
             <tbody className="divide-y divide-line">

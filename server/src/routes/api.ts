@@ -261,8 +261,9 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     return { result: out.result, changed: out.changed, replay: !!out.replay, refresh: out.changed ? await refreshFor(pool, w.viewer, changeOf(out)) : { none: true } };
   });
 
-  // a company invited to register, its link for the inviter to pass on themselves (copied, or sent over WhatsApp):
-  // the same one-time invitation Sila e-mails, while it waits; whoever registers from it still confirms their own e-mail
+  // a company invited to register, its link for the inviter to pass on themselves (copied, or through the device's share
+  // sheet): the same one-time invitation Sila e-mails, while it waits; whoever registers from it still confirms their own
+  // e-mail
   route("POST", "/api/invitations/:org/link", async (req) => {
     const w = await who(pool, config, req, { write: true, link: false });
     if (w.kind !== "seat") throw new HttpError(403, "not_from_a_link");
@@ -271,10 +272,11 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     if (awaitsVerification({ orgs: { [w.org.id]: w.org } }, w.org.id)) throw new HttpError(403, "not_verified");
     if (!(await hit(pool, LIMITS.commands(uploader(w))))) throw new HttpError(429, "too_many_attempts");
     const org = (req.params as { org: string }).org;
-    // a brokerage invited by more than one importer is one record: its link then goes only to its own mailbox, in
-    // Sila's e-mail, never to one importer to pass on (who could register as the brokerage another importer invited)
+    // invited, its appointment unsigned or signed as it was invited (by e-mail alone). A brokerage invited by more than
+    // one importer is one record: its link then goes only to its own mailbox, in Sila's e-mail, never to one importer to
+    // pass on (who could register as the brokerage another importer invited)
     const { rows } = await pool.query<{ email: string }>(
-      `select o.email from orgs o join mandates m on m.data->>'state' = 'pending'
+      `select o.email from orgs o join mandates m on m.data->>'state' in ('pending', 'requested')
          and ((m.importer = o.id and m.broker = $2 and m.data->>'invitedBy' = $2)
            or (m.broker = o.id and m.importer = $2 and not exists (select 1 from mandates x where x.broker = o.id and x.importer <> $2 and x.data->>'state' <> 'ended')))
        where o.id = $1 and not o.member and o.email is not null limit 1`, [org, w.org.id]);

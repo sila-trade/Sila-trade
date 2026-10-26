@@ -12,7 +12,7 @@ import { requestChat, requestMessage } from "@/lib/sila/request-message";
 import { ReleaseModal } from "./release";
 import { autoGov, autoRoute, invoiceIn, needsDoc, releasePlan } from "@/lib/sila/view";
 import { canSetDistribution, releaseTargets } from "@/lib/sila/policy";
-import { NameBank } from "./bank-space";
+import { NameBank, RecordBankRelease } from "./bank-space";
 import { NameSupplier } from "./name-supplier";
 import { tidy } from "@/lib/i18n";
 import type { Shipment } from "@/lib/sila/types";
@@ -45,6 +45,7 @@ export function NextStep({ s, me, here, onSubmit, onRemind, onMessage, onOpen, o
   const [surrender, setSurrender] = useState<string | null>(null);
   const [releasing, setReleasing] = useState(false);
   const [naming, setNaming] = useState(false);
+  const [recording, setRecording] = useState(false);
   const [supplying, setSupplying] = useState(false);
   const [sharing, setSharing] = useState(false);
   const supplier = me.st.orgs[s.exporter];
@@ -64,6 +65,7 @@ export function NextStep({ s, me, here, onSubmit, onRemind, onMessage, onOpen, o
     else if (a.kind === "broker") onBroker?.();
     else if (a.kind === "details") onDetails?.();
     else if (a.kind === "bank") setNaming(true);
+    else if (a.kind === "bankRelease") setRecording(true);
     else if (a.kind === "supplier") setSupplying(true);
     else if (a.kind === "share") setSharing(!sharing);
   };
@@ -119,6 +121,7 @@ export function NextStep({ s, me, here, onSubmit, onRemind, onMessage, onOpen, o
       <SurrenderSign s={s} me={me} doc={surrender} onClose={() => setSurrender(null)} />
       <ReleaseModal s={s} me={me} open={releasing} onClose={() => setReleasing(false)} />
       <NameBank s={s} me={me} open={naming} onClose={() => setNaming(false)} />
+      {plan.primary?.kind === "bankRelease" && <RecordBankRelease s={s} me={me} open={recording} onClose={() => setRecording(false)} />}
       {!s.exporter && <NameSupplier s={s} me={me} open={supplying} onClose={() => setSupplying(false)} />}
     </section>
   );

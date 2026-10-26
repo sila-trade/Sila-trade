@@ -5,12 +5,12 @@ import { requestChat, requestMessage } from "@/lib/sila/request-message";
 import Link from "next/link";
 import { useState } from "react";
 import { ArrowUpRight, Landmark, Plus } from "lucide-react";
-import { fmtDate } from "@/lib/format";
+import { fmtDate, kwDay } from "@/lib/format";
 import { COUNTRY, DOC, docOn } from "@/lib/sila/catalog";
 import { BANK_DOCS, creditNames, creditOf, notForBank } from "@/lib/sila/bank";
 import { isOpen, partnersOf } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
-import { closeBankSpace, nameBank, nameSellerBank, shareWithBank } from "@/lib/sila/store";
+import { closeBankSpace, nameBank, nameSellerBank, recordBankRelease, shareWithBank } from "@/lib/sila/store";
 import { banksHere } from "@/lib/sila/banks";
 import { canNameBank } from "@/lib/sila/policy";
 import type { Shipment } from "@/lib/sila/types";
@@ -18,6 +18,8 @@ import { bankAtWork, bankRole, bankSpace, currentDocs, released } from "@/lib/si
 import { useT } from "../i18n-provider";
 import { btn, Card, CardHeader, cx, field, label, Modal } from "../ui";
 import { useTx } from "./bits";
+import { clock } from "@/lib/sila/env";
+import { SignDrawer } from "../sign-drawer";
 import { HOME } from "@/lib/sila/home";
 import { PERIODS, periodText } from "@/lib/sila/periods";
 import { permitsFirst } from "@/lib/sila/process";
@@ -231,6 +233,48 @@ export function NameBank({ s, me, open, onClose }: { s: Shipment; me: Me; open: 
         </div>}
       </div>
     </Modal>
+  </>);
+}
+
+/**
+ * The importer's bank isn't on Sila and released the documents in its own system: the importer records the release here
+ * with the bank's reference and the day, signed, and its broker declares from them. The release is the bank's.
+ */
+export function RecordBankRelease({ s, me, open, onClose }: { s: Shipment; me: Me; open: boolean; onClose: () => void }) {
+  const { L, lang } = useT();
+  const tx = useTx();
+  const today = kwDay(clock()), from = kwDay(s.createdAt);
+  const [ref, setRef] = useState("");
+  const [on, setOn] = useState(today);
+  const [signing, setSigning] = useState(false);
+  const bank = L(me.st.orgs[s.bank ?? ""]?.short ?? { en: "", ar: "" });
+  const ok = !!ref.trim() && !!on && on <= today && on >= from;
+  const given = s.mode === "sea" && (s.billKind ?? "paper") === "paper" ? tx("the bill of lading endorsed to you, or its release letter", "بتظهير بوليصة الشحن إليكم أو بخطاب الإفراج") : tx("its release letter", "بخطاب الإفراج");
+  const how = s.payment === "lc" ? tx("once you settled under the credit", "بعد تسويتكم بموجب الاعتماد") : s.collection === "da" ? tx("against your acceptance of the draft", "مقابل قبولكم الكمبيالة") : tx("against your payment", "مقابل سدادكم");
+  return (<>
+    <Modal open={open && !signing} onClose={onClose} title={tx(`Record the release by ${bank}`, `سجّلوا إفراج ${bank}`)}
+      footer={<>
+        <button onClick={onClose} className={btn.secondary}>{tx("Cancel", "إلغاء")}</button>
+        <button disabled={!ok} onClick={() => setSigning(true)} className={btn.primary}>{tx("Review and sign", "راجعوا ووقّعوا")}</button>
+      </>}>
+      <div className="space-y-3">
+        <p className="text-[13px] text-muted">{tx(`${bank} released the documents to you ${how}: ${given}. Give its reference for the release, as on its letter or advice.`, `أفرج ${bank} لكم عن المستندات ${how}: ${given}. أدخلوا مرجعه للإفراج كما في خطابه أو إشعاره.`)}</p>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div><label className={label} htmlFor="br-ref">{tx("The bank's reference", "مرجع البنك")}</label><input id="br-ref" value={ref} maxLength={80} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr")} /></div>
+          <div><label className={label} htmlFor="br-on">{tx("Released on", "تاريخ الإفراج")}</label><input id="br-on" type="date" value={on} min={from} max={today} onChange={(e) => setOn(e.target.value)} className={cx(field, "ltr")} /></div>
+        </div>
+      </div>
+    </Modal>
+    <SignDrawer open={signing} onClose={() => setSigning(false)} act={{ name: "recordBankRelease", subject: s.id }}
+      title={tx(`Release of the documents by ${bank}`, `إفراج ${bank} عن المستندات`)}
+      fields={[
+        { label: tx("Shipment", "الشحنة"), value: s.id, mono: true },
+        { label: tx("Bank", "البنك"), value: bank },
+        { label: tx("The bank's reference", "مرجع البنك"), value: ref.trim(), mono: true },
+        { label: tx("Released on", "تاريخ الإفراج"), value: fmtDate(`${on}T12:00:00Z`, lang) },
+      ]}
+      confirmLabel={tx("Sign and record", "وقّعوا وسجّلوا")}
+      onSigned={() => { recordBankRelease(me.actor, s.id, ref.trim(), new Date(`${on}T12:00:00Z`).toISOString()); setSigning(false); setRef(""); onClose(); }} />
   </>);
 }
 

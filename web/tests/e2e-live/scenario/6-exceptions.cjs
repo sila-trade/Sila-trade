@@ -1,6 +1,6 @@
 // Stage 6, the turns a real week takes besides the files that run their course: Rawabi opens an order of upholstery
-// fabric from Izmir; the supplier names its shipping line, which gets its own link; the importer adds the proforma from
-// the document library; then the order is cancelled and every link says so. The broker asks Sila to check its clerk's
+// fabric from Izmir; the supplier sends its proforma, then names its shipping line, which gets its own link; then the
+// order is cancelled and every link says so. The broker asks Sila to check its clerk's
 // own licence; Al-Sanabel renews its import licence; Rawabi turns off its consent to share with customs and back on,
 // ends its broker's appointment and signs a new one; a company registers with papers that don't match and Sila rejects
 // it; Sila suspends the Turkish supplier on a registry notice and reinstates it, fixes Rawabi's address, adds a rule
@@ -25,10 +25,25 @@ stage("exceptions", async (k) => {
 
   // ---------------------------------------------------------------- an order, its line, a library document, then cancelled
   const f = { goods: C.CANCELLED.goods, supplier: { ...C.CANCELLED.supplier }, place: C.CANCELLED.place };
-  const o = await F.openFile(col, f, { codes: ["520932000000"], payment: /open account/i, bill: /^Paper bill of lading/, mode: /^Sea$/, etd: day(6), eta: day(24), incoterm: "CFR", tag: "fabric" });
+  const o = await F.openFile(col, f, { codes: ["520932000000"], payment: /open account/i, bill: /^Paper bill of lading/, mode: /^Sea$/, etd: day(6), eta: day(24), incoterm: "CFR", tag: "fabric", proforma: false });
   const id = o.id; ctx.fabric = { id, supTok: o.supTok };
   ok(!!id && !!o.supTok, `${C.RAWABI.colleague.name} opens ${id} for ${f.goods} from Izmir, the supplier on a link`);
   const sp = await k.page("ege"); sp.link = o.supTok;
+  // the supplier is asked for its proforma first (TRADE-FLOWS S3): the goods, the price, the terms and its bank, as it prints them
+  const pf = { ...f, importer: C.RAWABI, incoterm: "CFR Shuwaikh", currency: "USD", pol: "Izmir (Alsancak)", pod: "Shuwaikh Port", lines: [{ desc: "Cotton upholstery fabric, 280 cm, 420 g/m²", hs: "520932000000", qty: 6000, unit: "m", price: 4.9, origin: "TR" }],
+    supplier: { ...f.supplier, contact: "Selin Aydın", role: "Export manager", color: "#5c3a1e", addr: ["Kemalpaşa OSB, 35730 Izmir, Türkiye"], reg: "Izmir TSO 211884",
+      bank: { name: "Türkiye İş Bankası, Izmir Alsancak branch", bic: "ISBKTRIS", account: "TR29 0006 4000 0011 2345 6789 01" } } };
+  const file = await k.pdf("fabric-proforma.pdf", { ...C.invoice(pf, { number: "EGE-PI-2026-0388", date: day(-6), payment: "30% advance, 70% against copy B/L" }), title: "Proforma invoice" });
+  await F.onLink(sp, o.supTok, "Proforma invoice", file, async (p) => {
+    await F.invoiceFields(pf, "EGE-PI-2026-0388", day(-6), "USD")(p);
+    // the bank details the pro-forma prints: the seller's bank, its SWIFT code and the account
+    await p.fill("#e-payBank", pf.supplier.bank.name); await p.fill("#e-payBic", pf.supplier.bank.bic); await p.fill("#e-payAccount", pf.supplier.bank.account);
+    await shot(p, "fabric-supplier-sends-proforma");
+  }, pf.supplier.contact);
+  const withPf = await until(col, (st) => Object.values(st.docs).some((d) => d.shipment === id && d.number === "EGE-PI-2026-0388"));
+  const d = Object.values(withPf.docs).find((x) => x.shipment === id && x.number === "EGE-PI-2026-0388");
+  ok(d?.type === "PROFORMA" && d.submittedBy === o.s?.exporter, `the importer has the supplier's proforma in the file, signed by the supplier (${d?.type ?? "not sent"})`);
+  // with the proforma in, it is asked for its shipping documents: under CFR it books the carriage and names its line
   await go(sp, `/request/?t=${o.supTok}`);
   const nameLine = sp.getByRole("button", { name: "Name the line" });
   if (await nameLine.count()) {
@@ -43,32 +58,6 @@ stage("exceptions", async (k) => {
     ok(!!lm?.link, `the line is e-mailed its link (${lm?.subject ?? "none"})`);
     ctx.fabric.lineTok = lm?.link ? new URL(lm.link).searchParams.get("t") : undefined;
   } else ok(false, `the supplier can't name the line: ${await seen(sp, 30)}`);
-  // the supplier adds its pro-forma invoice from the document library, on its link (a document only its issuer adds)
-  await go(sp, `/request/?t=${o.supTok}`, 1500);
-  const add = sp.getByRole("button", { name: "Add a document" });
-  if (await add.count()) {
-    await add.first().click(); await sp.waitForTimeout(600);
-    const dlg = sp.getByRole("dialog");
-    await dlg.getByRole("button", { name: /Proforma invoice/ }).first().click().catch(() => {}); await sp.waitForTimeout(400);
-    const pf = { ...f, importer: C.RAWABI, incoterm: "CFR Shuwaikh", currency: "USD", pol: "Izmir (Alsancak)", pod: "Shuwaikh Port", lines: [{ desc: "Cotton upholstery fabric, 280 cm, 420 g/m²", hs: "520932000000", qty: 6000, unit: "m", price: 4.9, origin: "TR" }],
-      supplier: { ...f.supplier, contact: "Selin Aydın", role: "Export manager", color: "#5c3a1e", addr: ["Kemalpaşa OSB, 35730 Izmir, Türkiye"], reg: "Izmir TSO 211884",
-        bank: { name: "Türkiye İş Bankası, Izmir Alsancak branch", bic: "ISBKTRIS", account: "TR29 0006 4000 0011 2345 6789 01" } } };
-    const file = await k.pdf("fabric-proforma.pdf", { ...C.invoice(pf, { number: "EGE-PI-2026-0388", date: day(-6), payment: "30% advance, 70% against copy B/L" }), title: "Proforma invoice" });
-    const input = dlg.locator("input[type=file]");
-    if (await input.count()) { await input.first().setInputFiles(file); await sp.locator("#e-number").waitFor({ timeout: 20000 }).catch(() => {}); }
-    if (await sp.locator("#e-number").count()) await F.invoiceFields(pf, "EGE-PI-2026-0388", day(-6), "USD")(sp);
-    // the bank details the pro-forma prints: the seller's bank, its SWIFT code and the account
-    if (await sp.locator("#e-payBank").count()) { await sp.fill("#e-payBank", pf.supplier.bank.name); await sp.fill("#e-payBic", pf.supplier.bank.bic); await sp.fill("#e-payAccount", pf.supplier.bank.account); }
-    await shot(sp, "fabric-supplier-adds-proforma");
-    const signAdd = dlg.getByRole("button", { name: "Sign and add to the file" });
-    if (await signAdd.count() && await signAdd.isEnabled()) {
-      await signAdd.click(); await sp.waitForTimeout(400);
-      await F.sign(sp, pf.supplier.contact);
-      const added = await until(col, (st) => Object.values(st.docs).some((d) => d.shipment === id && d.number === "EGE-PI-2026-0388"));
-      const d = Object.values(added.docs).find((x) => x.shipment === id && x.number === "EGE-PI-2026-0388");
-      ok(d?.type === "PROFORMA" && d.submittedBy === o.s?.exporter, `the supplier adds its pro-forma invoice from the document library on its link, signed (${d?.type ?? "not added"})`);
-    } else ok(false, `the pro-forma can't be added: ${(await dlg.innerText().catch(() => "")).split("\n").slice(-8).join(" / ")}`);
-  } else ok(false, `no way to add a document from the supplier's link: ${await seen(sp, 30)}`);
   await shot(col, "fabric-file");
   // the order in doubt, the importer stops sharing the file with customs: the post no longer sees it
   const seenBefore = F.fileOf(await k.state(officer), id);
@@ -155,8 +144,9 @@ stage("exceptions", async (k) => {
     await signHere(raw, k.PW);
     await until(raw, (st) => st.mandates.some((m) => m.importer === ctx.orgs.rawabi && m.state === "requested"));
     await go(brk, "/broker/requests/", 1500);
-    const accept = brk.getByRole("button", { name: /^Accept$/ });
-    if (await accept.count()) { await accept.first().click(); await brk.waitForTimeout(1200); }
+    // (the appointment's own card: the requests list shipments waiting for an answer too)
+    const accept = brk.locator("div").filter({ hasText: "Asks you to be its customs broker" }).filter({ hasText: C.RAWABI.name }).getByRole("button", { name: /^Accept$/ });
+    if (await accept.count()) { await accept.last().click(); await brk.waitForTimeout(1200); }
     const again = await until(raw, (st) => st.mandates.some((m) => m.importer === ctx.orgs.rawabi && m.state === "active"));
     ok(again.mandates.some((m) => m.importer === ctx.orgs.rawabi && m.state === "active"), "and signs a new appointment for the coming year, which the broker accepts");
   } else ok(false, `no appointment to end: ${await seen(raw, 30)}`);
@@ -209,7 +199,9 @@ stage("exceptions", async (k) => {
   } else ok(false, `Sila has no way to reject the registration: ${await seen(adm, 40)}`);
 
   // ---------------------------------------------------------------- Sila suspends the Turkish supplier on a registry notice, then reinstates it
-  await go(adm, "/admin/organisations/", 1800);
+  // (the list is in pages: Sila's admin finds a company by its name)
+  const findOrg = async (p, q) => { const box = p.getByPlaceholder("Search by name, e-mail or identifier"); if (await box.count()) { await box.fill(q); await p.waitForTimeout(600); } };
+  await go(adm, "/admin/organisations/", 1800); await findOrg(adm, C.CANCELLED.supplier.name);
   const egeRow = adm.locator("tr, li, div").filter({ hasText: C.CANCELLED.supplier.name }).filter({ has: adm.getByRole("button", { name: "Suspend" }) }).last();
   if (await egeRow.count()) {
     await egeRow.getByRole("button", { name: "Suspend" }).click(); await adm.waitForTimeout(300);
@@ -220,12 +212,13 @@ stage("exceptions", async (k) => {
     await go(sp, `/request/?t=${o.supTok}`);
     // (its only file was cancelled: its link says that first, and offers nothing to act on either way)
     ok(/account is suspended|cancelled this shipment|This shipment was cancelled/.test(await main(sp)) && !(await sp.getByRole("button", { name: /^(Upload|Send a correction)$/ }).count()), `its people can't act while it is suspended: its link offers nothing to do (${(await main(sp)).split("\n").filter(Boolean).slice(3, 5).join(" / ")})`);
-    await go(adm, "/admin/organisations/", 1800);
+    await go(adm, "/admin/organisations/", 1800); await findOrg(adm, C.CANCELLED.supplier.name);
     await adm.locator("tr, li, div").filter({ hasText: C.CANCELLED.supplier.name }).getByRole("button", { name: "Reinstate" }).last().click(); await adm.waitForTimeout(1200);
     const back = await until(adm, (st) => !Object.values(st.orgs).find((o2) => o2.name.en === C.CANCELLED.supplier.name)?.suspended);
     ok(!Object.values(back.orgs).find((o2) => o2.name.en === C.CANCELLED.supplier.name)?.suspended, "and reinstates it once the chamber confirms the dues are paid");
   } else ok(false, `no way to suspend the supplier: ${await seen(adm, 30)}`);
   // Sila fixes Rawabi's address
+  await findOrg(adm, C.RAWABI.name);
   const rawRow = adm.locator("tr, li").filter({ hasText: C.RAWABI.name }).filter({ has: adm.getByRole("button", { name: "Edit" }) }).first();
   if (await rawRow.count()) {
     await rawRow.getByRole("button", { name: "Edit" }).click(); await adm.waitForTimeout(300);
@@ -336,6 +329,7 @@ stage("exceptions", async (k) => {
     await signHere(san, k.PW); await san.waitForTimeout(1200);
     const inv = await mail("ops@alrayan-brokers.example");
     ok(!!inv?.link && /\/register\/\?invite=/.test(inv.link) && /has appointed you/.test(inv?.subject ?? "") && /waits for their answer once they register/.test(await main(san)), `Al-Sanabel appoints a brokerage not on Sila by its e-mail, signed: Sila e-mails it the invitation (${inv?.subject ?? "none"}), and the appointment waits for its answer once it registers`);
+    await san.getByRole("button", { name: /^(Copy link|Link copied)$/ }).waitFor({ timeout: 8000 }).catch(() => {});
     ok(await san.getByRole("button", { name: /^(Copy link|Link copied)$/ }).count() > 0 && !(await san.getByRole("link", { name: "WhatsApp" }).count()), "and has the invitation's link to copy or share itself, no WhatsApp button");
   } else ok(false, `Al-Sanabel can't invite a broker: ${await seen(san, 30)}`);
   void B;

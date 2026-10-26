@@ -31,7 +31,7 @@ const out = [];
   // ---- Sila's reviewer signs in with the staff account, by username
   const adm = await page();
   await signIn(adm, "admin", STAFF, /\/admin\/$/);
-  ok(/Operations overview/.test(await main(adm)), "Sila's reviewer is in the Sila workspace");
+  ok(/Overview/.test(await main(adm)) && /Needs you/.test(await main(adm)), "Sila's reviewer is in the Sila workspace");
 
   // ---- and brings in the head of a customs post, who accepts and works in customs
   await adm.goto(`${B}/admin/organisations/`); await adm.waitForTimeout(1000);

@@ -13,7 +13,7 @@ import { namedAs } from "./parties";
 import { ORIGINAL_CERTS, originalsOwed, originalsWhat, paperCerts } from "./originals";
 import { eblReady } from "./kyb";
 import { isLicensed, teamOf } from "./roles";
-import { amends, awaitsVerification, brokerAsked, byLink, papersMissing, canAnswerAmendment, canCheckCredit, canConfirmPayment, canAnswerCollection, canAnswerWaiver, canNameBank, canNameSupplier, canPresentSet, canSetCollectionTerms, canShare } from "./policy";
+import { amends, awaitsVerification, brokerAsked, byLink, papersMissing, canRecordBankRelease, canAnswerAmendment, canCheckCredit, canConfirmPayment, canAnswerCollection, canAnswerWaiver, canNameBank, canNameSupplier, canPresentSet, canSetCollectionTerms, canShare } from "./policy";
 import { creditAgainstApplication } from "./credit";
 import { dutyOnFiling } from "./filing";
 import { type Bi, lowerFirst, owns, tidy, upperFirst, arDocs, arDocsOf, arFor } from "../i18n";
@@ -73,6 +73,8 @@ export type Action =
   | { kind: "confirm"; review: string; label: string }
   | { kind: "broker"; label: string }
   | { kind: "bank"; label: string }
+  /** the importer records its bank's release of the documents, where the bank isn't on Sila */
+  | { kind: "bankRelease"; label: string }
   /** the importer names its supplier, on a file its broker opened */
   | { kind: "supplier"; label: string }
   /** the request link of a party that works from one: copied, or shared from the device */
@@ -349,6 +351,15 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
   // under a credit, the last day to present (corrected documents too), while it hasn't passed
   const presentLast = s.payment === "lc" ? presentBy(st, s) : undefined;
   const again = presentLast && kwDay(new Date(now).toISOString()) <= kwDay(presentLast) ? presentLast : undefined;
+  // the importer's bank isn't on Sila: what releases the documents, at the bank, and the record of it here
+  const outsideBank = (): Plan => {
+    const da = s.collection === "da", endorsed = s.mode === "sea" && (s.billKind ?? "paper") === "paper";
+    const given = endorsed ? tx("the bill of lading endorsed to you, or its release letter", "بتظهير بوليصة الشحن إليكم أو بخطاب الإفراج") : tx("its release letter", "بخطاب الإفراج");
+    return { tone: "do", title: s.payment === "lc" ? tx(`Settle with ${bankName}`, `سوّوا مع ${bankName}`) : da ? tx(`Accept the draft at ${bankName}`, `اقبلوا الكمبيالة لدى ${bankName}`) : tx(`Pay ${bankName} for the documents`, `ادفعوا لـ${bankName} قيمة المستندات`),
+      body: tx(`${bankName} isn't on Sila: it ${s.payment === "lc" ? "examines the documents under the credit and releases them once you settle" : da ? "presents the documents to you and releases them once you accept the bill of exchange" : "presents the documents to you and releases them once you pay"}, in its own system. Once it has released them to you (${given}), record it here with the bank's reference: your broker declares from them.`,
+        `${bankName} غير مسجّل في صلة: ${s.payment === "lc" ? "يفحص المستندات بموجب الاعتماد ويفرج عنها بعد تسويتكم" : da ? "يقدّم إليكم المستندات ويفرج عنها بعد قبولكم الكمبيالة" : "يقدّم إليكم المستندات ويفرج عنها بعد سدادكم"}، في نظامه. بعد أن يفرج عنها إليكم (${given})، سجّلوا ذلك هنا بمرجع البنك: يصرّح مخلّصكم بالبضاعة منها.`),
+      primary: { kind: "bankRelease", label: tx("Record the release", "سجّلوا الإفراج") }, secondary: message(s.bank) };
+  };
   const bankPlan = (): Plan | undefined => {
     // done once the bank released the documents, or (with an eBL) once title came on from the bank to the importer
     const fromBank = !!bl?.ebl && bl.ebl.steps.some((x) => x.by === s.bank && x.to === s.importer && x.kind === "endorsed");
@@ -357,6 +368,11 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     // (against acceptance, the accepted draft is still the importer's to pay when it falls due: URC 522 Art. 26(c)(iii))
     const owesDraft = s.payment === "cad" && s.collection === "da" && lastAct?.kind === "accepted";
     if (!isImporter || !atBank) return undefined;
+    // released in the bank's own system, as the importer recorded: nothing more at the bank
+    if (s.bankRelease) return undefined;
+    // a bank not on Sila that has recorded nothing on its link works in its own system: the importer settles with it there,
+    // and records its release here under the bank's reference
+    if (canRecordBankRelease(st, s, me.actor) && !atBank.received && !atBank.acts?.length && !atBank.advice) return outsideBank();
     // a credit's refused documents went back to the seller: nothing is due under that presentation; it may present
     // corrected documents while the credit allows (UCP 600 Art. 16(c)(iii)(c), 14(c))
     if (s.payment === "lc" && lastAct?.kind === "returned") return { tone: "wait", title: tx(`${bankName} returned the documents to ${name(s.exporter)}`, `أعاد ${bankName} المستندات إلى ${name(s.exporter)}`),
@@ -673,6 +689,10 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     const advise = set ? { kind: "link" as const, href: `${bankSetHref(me, s, set.id)}#advice`, label: tx("Send your request", "أرسلوا طلبكم") } : undefined;
     const last = set?.acts?.[set.acts.length - 1];
     const titlePass = { kind: "link" as const, href: "/trade/#titles", label: tx("Open the eBL", "افتحوا البوليصة") };
+    // it released the documents in its own system, and the importer recorded it under its reference
+    if (s.bankRelease?.bank === me.org.id && !held) return { tone: "done", title: tx("The documents are released", "أُفرج عن المستندات"),
+      body: tx(`${buyer} recorded on ${day(s.bankRelease.on, "en")} that you released the documents to it, under your reference ${s.bankRelease.ref}.`, `سجّلت ${buyer} في ${day(s.bankRelease.on, "ar")} أنكم أفرجتم لها عن المستندات، بمرجعكم ${s.bankRelease.ref}.`),
+      ...(message(s.importer) ? { primary: message(s.importer) } : {}) };
     // named for a collection: it takes it on, or declines it, before the documents come to it (URC 522, Art. 1(c))
     if (canAnswerCollection(st, s, me.actor)) {
       const space = bankSpace(st, s, me.org.id);
@@ -924,7 +944,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
   // ---- paid through the banks: the original documents (or the bank's release of goods consigned to it) come from the
   // importer's bank once it is paid or the draft accepted, and the delivery order follows them (P3.7–P3.10, P4.15–P4.17)
   const titleBank = bl?.ebl?.state === "active" && st.orgs[bl.ebl.holder]?.kind === "bank" ? bl.ebl.holder : undefined;
-  const released = !!atBank?.acts?.some((x) => x.kind === "released" || x.kind === "accepted") || !!bl?.ebl?.steps.some((x) => x.by === s.bank && x.to === s.importer);
+  const released = !!s.bankRelease || !!atBank?.acts?.some((x) => x.kind === "released" || x.kind === "accepted") || !!bl?.ebl?.steps.some((x) => x.by === s.bank && x.to === s.importer);
   // (the broker knows the bank only where the goods are consigned to it: the rest of the banking is the sale's)
   const withBank = (s.payment === "lc" || s.payment === "cad") && !!dlv && isOpen(dlv) && !ownFix
     && (heldByBank(s) || (isImporter && ((s.originals?.how === "bank" && !released) || !!titleBank)));
@@ -933,6 +953,9 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
   // to it, which happens with the last of them; before that it waits on whoever still owes one)
   const atItsBank = !s.bank || !!atBank || !!titleBank;
   if (withBank && isImporter && !atItsBank) {
+    // the seller's documents all in, presented outside Sila (through its own bank) to a bank not on it: settled there,
+    // and its release recorded here
+    if (canRecordBankRelease(st, s, me.actor) && !s.checklist.some((i) => i.owner === s.exporter && isOpen(i))) return outsideBank();
     const bank = name(s.bank!), seller = name(s.exporter);
     return { tone: "wait", title: tx(`Waiting for the presentation to ${bank}`, `بانتظار تقديم المستندات إلى ${bank}`),
       body: s.payment === "lc"
@@ -946,6 +969,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     const bank = bankId ? name(bankId) : isImporter ? tx("your bank", "بنككم") : tx(`${owns(name(s.importer))} bank`, `بنك ${name(s.importer)}`);
     const how = s.payment === "lc" ? tx("pay it under the credit (or sign its terms under a usance credit)", "سدّدوا له بموجب الاعتماد (أو وقّعوا شروطه في الاعتماد الآجل)")
       : s.collection === "da" ? tx("accept the bill of exchange there", "اقبلوا الكمبيالة لديه") : tx("pay it against the documents", "ادفعوا له مقابل المستندات");
+    if (isImporter && canRecordBankRelease(st, s, me.actor)) return outsideBank();
     return isImporter
       ? { tone: "do", title: tx(`Settle with ${bank}`, `سوّوا مع ${bank}`), body: tx(`The original documents${s.bankHold ? " and the release of the goods" : ""} come to you through ${bank}: ${how}. The delivery order follows.`, `تصلكم المستندات الأصلية${s.bankHold ? " والإفراج عن البضاعة" : ""} عبر ${bank}: ${how}. ويتبعها إذن التسليم.`), primary: bankId ? message(bankId) : { kind: "bank", label: tx("Name your bank", "سمّوا بنككم") } }
       : { tone: "wait", title: tx(`Waiting for ${owns(bank)} release`, `بانتظار إفراج ${bank}`), body: lastAct?.kind === "returned"
@@ -1446,6 +1470,8 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
       primary: { kind: "link", href: "#originals", label: tx(!owedOriginals.bills && owedOriginals.certs.length === 1 ? "Record sending it" : "Record sending them", "سجّلوا الإرسال") }, secondary: message(s.importer) };
   }
   { const p = bankPlan(); if (p) return p; }
+  // the seller's documents all in and presented outside Sila to a bank not on it: settled there, its release recorded here
+  if (isImporter && canRecordBankRelease(st, s, me.actor) && !s.checklist.some((i) => i.owner === s.exporter && isOpen(i))) return outsideBank();
   // under a credit the supplier's proforma comes first: the importer applies to its bank with it
   if (bankToName && !(s.payment === "lc" && s.checklist.some((i) => i.type === "PROFORMA" && isOpen(i)))) return nameBankPlan();
   // (before waiting on its broker's answer) under E and F terms with no forwarder on the file, the importer contracts the carriage itself, and tells the seller

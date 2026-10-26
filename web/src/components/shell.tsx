@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
+  Activity,
   Archive, ArrowLeft, ArrowLeftRight, BarChart3, Bell, Building2, Check, ChevronDown, FilePlus2, Files, FolderOpen, House,
   Eye, Inbox, Landmark, LayoutDashboard, ListChecks, LogOut, type LucideIcon, Menu, MessageSquareText, MessagesSquare, Package, Radar, RotateCcw, ScanSearch, ShieldBan, ShieldCheck,
   SlidersHorizontal, UserCog, Users, UsersRound, X,
@@ -34,7 +35,7 @@ import type { Words } from "@/lib/sila/plan";
 import { liveFiles, needsYou } from "./sila/overview";
 import { requestsOf, shipmentsAskedOf, toAppointAlone } from "./sila/appoint";
 import { FinishRegistering } from "./sila/finish-registering";
-import { atCustoms, awaitsVerification, papersMissing, registersPapers } from "@/lib/sila/policy";
+import { atCustoms, awaitsVerification, papersMissing, registersPapers, reviewQueue } from "@/lib/sila/policy";
 import { PARTY, roleOf } from "@/lib/sila/parties";
 import { cx, useFocusTrap } from "./ui";
 import { PERIODS } from "@/lib/sila/periods";
@@ -105,15 +106,17 @@ const NAV: Record<Ws, Group[]> = {
   admin: [
     { items: [{ href: "/admin", label: b("Overview", "نظرة عامة"), icon: LayoutDashboard, exact: true }] },
     { title: b("Trust", "الثقة"), items: [
-      { href: "/admin/verifications", label: b("Verifications", "التوثيق"), icon: ShieldCheck, count: (me) => me.st.verifications.filter((v) => v.state === "pending_review").length },
-      { href: "/admin/monitoring", label: b("Monitoring", "المراقبة"), icon: Radar, count: (me) => Object.values(me.st.orgs).filter((o) => !o.removed).reduce((n, o) => n + alertsOf(o).filter((a) => a.state === "open").length + openFindings(o).length, 0) },
-      { href: "/admin/reviews", label: LIVE ? b("Reading documents", "قراءة المستندات") : b("Uncertain reads", "قراءات غير مؤكدة"), icon: ListChecks, count: (me) => me.st.reviews.filter((r) => r.state === "open").length },
+      { href: "/admin/verifications", label: b("Company verification", "توثيق الشركات"), icon: ShieldCheck, count: (me) => reviewQueue(me.st).length },
+      { href: "/admin/monitoring", label: b("Screening", "الفحص"), icon: Radar, count: (me) => Object.values(me.st.orgs).filter((o) => !o.removed).reduce((n, o) => n + alertsOf(o).filter((a) => a.state === "open").length + openFindings(o).length, 0) },
       { href: "/admin/organisations", label: b("Organisations", "الجهات"), icon: Building2 },
-      // customs and the agencies as their officers see Sila, read-only (live/preview.ts)
-      ...(LIVE ? [{ href: "/admin/desks", label: b("Customs and agencies", "الجمارك والجهات"), icon: Landmark }] : []),
     ] },
     { title: b("Platform", "المنصة"), items: [
-      { href: "/admin/rules", label: b("Document rules", "قواعد المستندات"), icon: Files },
+      ...(LIVE ? [{ href: "/admin/health", label: b("Platform health", "سلامة المنصة"), icon: Activity }] : []),
+      { href: "/admin/rules", label: b("Document rules", "قواعد المستندات"), icon: Files, count: (me) => (me.st.regChanges ?? []).filter((c) => c.state === "open").length },
+      // how well Sila reads each type of document onto senders' forms
+      { href: "/admin/reviews", label: b("Autofill", "التعبئة التلقائية"), icon: ListChecks },
+      // customs and the agencies as their officers see Sila, read-only (live/preview.ts)
+      ...(LIVE ? [{ href: "/admin/desks", label: b("View as customs or an agency", "العرض كالجمارك أو جهة"), icon: Landmark }] : []),
       { href: "/admin/audit", label: b("Audit log", "سجل التدقيق"), icon: Archive },
       // live, only a sandbox starts over (by clearing its files)
       { href: "/admin/reset", label: b("Start over", "البدء من جديد"), icon: RotateCcw, show: () => !LIVE || inSandbox() },

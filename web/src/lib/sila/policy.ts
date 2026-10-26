@@ -1,6 +1,7 @@
 import { agencyScope, forAgency, takesMeasures } from "./agency";
+import { reviewed, supplierApplication } from "./review";
 import { isHome } from "./home";
-import { advancePending, adviceDue, awaitingOriginals, creditConfirmed, creditOf, importerAsk, proformaPending, shortDue, shortOwed, unpaidInstruction } from "./bank";
+import { advancePending, adviceDue, awaitingOriginals, creditConfirmed, creditOf, docsWithBank, importerAsk, proformaPending, shortDue, shortOwed, unpaidInstruction } from "./bank";
 import { DOC_GROUPS, hasAgent, papersFor, sellerCarries } from "./catalog";
 import { collectingOf, docOf, exemptible, isClosed, isOpen, orderOf, partiesOf } from "./engine";
 import { clock, fabricating, inSandbox } from "./env";
@@ -363,6 +364,17 @@ export const canInstructCollection = (st: St, s: Shipment, a: Actor, set: Pick<B
   return s.payment === "cad" && !s.cancelled && a.org === s.exporter && !!person(st, a) && !!set.to && set.to === s.bank && !!last
     && (last.kind === "unpaid" || last.kind === "dishonoured") && !(given && given.kind !== "hold");
 };
+/**
+ * The importer's bank not on Sila (on its link, or not on the file at all) works in its own system: once it has released
+ * the documents to the importer (against payment or acceptance of a collection, URC 522 Art. 7; settled under a credit),
+ * the importer records that release under the bank's reference, once, while they are still with that bank. A bank on
+ * Sila records its release itself, and an eBL is released by the bank endorsing it.
+ */
+export const canRecordBankRelease = (st: St & Partial<Pick<State, "bankSets">>, s: Shipment, a: Actor) => {
+  if (s.cancelled || isClosed(s) || a.org !== s.importer || !person(st, a) || !s.bank || st.orgs[s.bank]?.member || s.bankRelease || eblActive(st, s)) return false;
+  const w = docsWithBank({ bankSets: st.bankSets ?? [] }, s);
+  return !!w && w.bank === s.bank && !w.ended;
+};
 /** Releasing the goods consigned to it: the bank, once, while it holds them (after a collection ended unpaid too: they
  * stay at its disposal until it releases them). */
 export const canReleaseGoods = (st: St, s: Shipment, a: Actor) =>
@@ -500,6 +512,10 @@ export function applicationComplete(st: Pick<State, "orgs" | "papers" | "docs">,
   if (o.kyb) return !!o.kyb.given;
   return papersFor(o).every((t) => { const p = st.papers.find((x) => x.org === o.id && x.type === t); return !!p && !!st.docs[p.doc]?.file; });
 }
+/** The applications Sila's reviewer decides now: each complete, Sila's checks on it (a person's licence and a sign-up at
+ * once). One still being completed is the company's to finish, not the reviewer's. */
+export const reviewQueue = (st: Pick<State, "orgs" | "papers" | "docs" | "verifications">) =>
+  st.verifications.filter((v) => v.state === "pending_review" && (!(reviewed(st, v) || supplierApplication(st, v)) || applicationComplete(st, v)));
 /** Checking a company's paper with its issuer, on an application still to decide: Sila's reviewers. */
 export const canCheckByHand = (st: St, a: Actor, v?: Verification) => isSila(st, a) && v?.state === "pending_review";
 

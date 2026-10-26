@@ -53,3 +53,9 @@ day after the second batch of fixes.
 
 The banks' domains (`web/src/lib/sila/banks.ts`) come from the banks' own sites. A bank whose trade finance desk writes
 from another domain is refused until the domain is added there.
+
+A bank not on Sila that works only in its own system releases the documents there. The importer records that release
+(`recordBankRelease`, 26 October): its own signed statement, shown as the importer's ("… recorded that the bank
+released the documents"), with the bank's reference and the day. It is never written as the bank's act, it is refused
+where the bank is on Sila or an eBL is on the file, and the broker sees only that the documents are out of the bank
+(`server/test/bank-release-outside.test.ts`).

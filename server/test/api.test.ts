@@ -196,7 +196,7 @@ describe("invitations", () => {
     const broker = (await imp.cmd("inviteBroker", ["Fahaheel Clearing", "ops@fahaheel-clearing.example"])).json().result as string;
     const href = (await pool.query<{ href: string }>("select data->>'href' as href from mails where to_org = $1 and data->>'kind' = 'invite_broker' order by at desc limit 1", [broker])).rows[0].href;
     const token = decodeURIComponent(href.replace("/register/?invite=", ""));
-    // the importer can send the invitation's link itself (copied, over WhatsApp): a one-time link of its own, for this
+    // the importer can send the invitation's link itself (copied, or shared): a one-time link of its own, for this
     // brokerage only; nobody else gets one
     const shared = await imp.call("POST", `/api/invitations/${broker}/link`);
     expect(shared.statusCode, shared.body).toBe(200);
@@ -229,6 +229,9 @@ describe("invitations", () => {
     const mail = (await pool.query<{ data: { href: string; subject: { en: string } } }>("select data from mails where to_org = $1 and data->>'kind' = 'invite_broker' order by at desc limit 1", [broker])).rows[0].data;
     expect(mail.subject.en).toMatch(/has appointed you as its customs broker/);
     const token = decodeURIComponent(mail.href.replace("/register/?invite=", ""));
+    // the importer has the invitation's link to send itself too, its appointment already signed
+    const shared = await imp.call("POST", `/api/invitations/${broker}/link`);
+    expect(shared.statusCode, shared.body).toBe(200);
     // the invitation names who appointed it, and no name for the brokerage: it names itself as it registers
     const b = new Browser();
     const inv = (await b.call("GET", `/api/auth/invite?token=${encodeURIComponent(token)}`)).json();

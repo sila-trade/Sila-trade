@@ -9,7 +9,7 @@ const { PW } = require("./parties.cjs");
   const t = await start();
   const { B, ok, page, signIn, state } = t;
   const people = [
-    { who: "Sila's reviewer", user: "admin", pw: PW.staff, home: /\/admin\//, routes: ["/admin/", "/admin/audit/", "/admin/monitoring/", "/admin/organisations/", "/admin/reviews/", "/admin/rules/", "/admin/verifications/", "/account/"] },
+    { who: "Sila's reviewer", user: "admin", pw: PW.staff, home: /\/admin\//, routes: ["/admin/", "/admin/audit/", "/admin/monitoring/", "/admin/organisations/", "/admin/reviews/", "/admin/rules/", "/admin/verifications/", "/admin/health/", "/account/"] },
     { who: "the head of the post", user: "saad.azmi@customs.example", pw: PW.head, home: /\/customs\//, routes: ["/customs/", "/customs/arrivals/", "/customs/brief/", "/customs/lookup/", "/customs/officers/", "/customs/post/", "/customs/questions/"], file: (id) => [`/customs/pack/?id=${id}`] },
     { who: "the officer", user: "a.enezi@customs.example", pw: PW.officer, home: /\/customs\//, routes: ["/customs/", "/customs/arrivals/", "/customs/lookup/", "/customs/questions/"], file: (id) => [`/customs/pack/?id=${id}`] },
     { who: "the pre-arrival desk", user: "noura.desk@customs.example", pw: PW.desk, home: /\/customs\//, routes: ["/customs/", "/customs/arrivals/", "/customs/brief/", "/customs/lookup/"], file: (id) => [`/customs/pack/?id=${id}`] },

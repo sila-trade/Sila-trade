@@ -1,0 +1,98 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import { COMMANDS } from "@core/actions";
+import { docsWithBank } from "@core/bank";
+import { resetEnv } from "@core/env";
+import { planFor } from "@core/plan";
+import { canRecordBankRelease } from "@core/policy";
+import { approveBlockers } from "@core/procedure";
+import { seed } from "@core/seed";
+import type { State } from "@core/types";
+import type { Bi } from "../../web/src/lib/i18n";
+import { viewFor } from "@core/view";
+import { observe } from "@core/workflow/trace";
+
+// A bank not on Sila works in its own system: it examines the documents, the importer settles there, and the bank
+// releases them to it (the bill of lading endorsed, its release letter). Nothing in Sila records that unless the importer
+// does, under the bank's reference; until then the broker can't approve the declaration (procedure.ts docsAtBank).
+
+const AT = "2026-10-01T09:00:00.000Z";
+const FILE = "SF-26-0415";
+const imp = { org: "kap", person: "p-kap" }, broker = { org: "bahar", person: "p-ali" };
+const EN = { L: (b: Bi) => b.en, lang: "en" as const, tx: (en: string) => en };
+let st: State;
+const file = () => st.shipments.find((s) => s.id === FILE)!;
+const meFor = (org: string, v: State) => {
+  const p = Object.values(v.people).find((x) => x.org === org)!;
+  return { ws: v.orgs[org].kind === "broker" ? "broker" : "trade", org: v.orgs[org], person: p, actor: { org, person: p.id }, admin: true, licensed: true, st: v } as unknown as Parameters<typeof planFor>[1];
+};
+
+beforeEach(() => { resetEnv(); st = seed(AT); });
+
+describe("the release by a bank not on Sila", () => {
+  it("is recorded by the importer under the bank's reference, and the broker approves from the documents", () => {
+    expect(st.orgs[file().bank!].member).toBe(false);
+    expect(docsWithBank(st, file())).toMatchObject({ bank: file().bank, ask: "settle" });
+    expect(approveBlockers(st, file(), broker).map((b) => b.code)).toContain("bank_documents");
+    // the importer's to record, not the broker's
+    expect(canRecordBankRelease(st, file(), imp)).toBe(true);
+    expect(canRecordBankRelease(st, file(), broker)).toBe(false);
+    expect(() => COMMANDS.recordBankRelease(st, broker, FILE, "QB-REL-1")).toThrow(expect.objectContaining({ code: "not_now" }));
+    // with the bank's reference, on a day from the file's opening to today
+    expect(() => COMMANDS.recordBankRelease(st, imp, FILE, "  ")).toThrow(expect.objectContaining({ code: "no_ref" }));
+    expect(() => COMMANDS.recordBankRelease(st, imp, FILE, "QB-REL-1", "2099-01-01")).toThrow(expect.objectContaining({ code: "bad_day" }));
+    COMMANDS.recordBankRelease(st, imp, FILE, "QB-REL-1");
+    expect(file().bankRelease).toMatchObject({ bank: file().bank, ref: "QB-REL-1", by: imp.person });
+    expect(docsWithBank(st, file())).toBeUndefined();
+    expect(approveBlockers(st, file(), broker).map((b) => b.code)).not.toContain("bank_documents");
+    expect(file().events.some((e) => /recorded that Qibla Bank released the documents to it.*QB-REL-1/.test(e.action.en))).toBe(true);
+    // the workflow reads it as the bank's release, after what that release follows
+    expect([...observe(st, file(), Date.parse(AT))]).toEqual(expect.arrayContaining(["set:sent", "bank:complying", "importer:honoured", "bank:released"]));
+    // once
+    expect(canRecordBankRelease(st, file(), imp)).toBe(false);
+    expect(() => COMMANDS.recordBankRelease(st, imp, FILE, "QB-REL-2")).toThrow(expect.objectContaining({ code: "not_now" }));
+    // the broker reads that the documents are out of the bank, not the bank's reference
+    const b = viewFor(st, "bahar").shipments.find((s) => s.id === FILE)!;
+    expect(b.bankRelease).toBeUndefined();
+    expect(b.bankDocs).toBe(false);
+    expect(docsWithBank(viewFor(st, "bahar"), b)).toBeUndefined();
+  });
+
+  it("is the bank's own to record where it is on Sila", () => {
+    st.orgs[file().bank!].member = true;
+    expect(canRecordBankRelease(st, file(), imp)).toBe(false);
+    expect(() => COMMANDS.recordBankRelease(st, imp, FILE, "QB-REL-1")).toThrow(expect.objectContaining({ code: "not_now" }));
+  });
+
+  it("is the importer's next step once the seller's documents are in, presented outside Sila", () => {
+    const planOf = () => { const v = viewFor(st, "kap"); return planFor(v.shipments.find((s) => s.id === FILE)!, meFor("kap", v), Date.parse(AT), EN as never); };
+    const coo = file().checklist.find((i) => i.type === "COO")!;
+    COMMANDS.resolveReview(st, { org: "siam", person: "p-somchai" }, "RV-0415-COO");
+    expect(coo.state).toBe("checked");
+    expect((st.bankSets ?? []).some((x) => x.shipment === FILE)).toBe(false);
+    const p = planOf();
+    expect(p).toMatchObject({ tone: "do", title: "Settle with Qibla Bank", primary: { kind: "bankRelease" } });
+    expect(p.body).toMatch(/isn't on Sila.*record it here with the bank's reference/);
+    COMMANDS.recordBankRelease(st, imp, FILE, "QB-REL-1");
+    // the documents are the importer's: nothing more waits on the bank
+    expect(planOf().primary?.kind).not.toBe("bankRelease");
+    expect(planOf().title).not.toMatch(/Settle with|Waiting for the (originals|presentation)|examining/);
+  });
+
+  it("once recorded, the importer's step no longer waits on a set presented in Sila", () => {
+    // the seller presented its documents to the bank's link, and the bank recorded nothing there
+    const s = file();
+    COMMANDS.resolveReview(st, { org: "siam", person: "p-somchai" }, "RV-0415-COO");
+    st.bankSets = [...(st.bankSets ?? []), { id: "BDS-TEST", shipment: FILE, to: s.bank!, docs: s.checklist.filter((i) => i.owner === "siam" && i.doc).map((i) => i.doc!), presentedAt: AT, by: "p-somchai" } as never];
+    const planOf = () => { const v = viewFor(st, "kap"); return planFor(v.shipments.find((x) => x.id === FILE)!, meFor("kap", v), Date.parse(AT), EN as never); };
+    expect(planOf()).toMatchObject({ title: "Settle with Qibla Bank", primary: { kind: "bankRelease" } });
+    COMMANDS.recordBankRelease(st, imp, FILE, "QB-REL-1");
+    expect(planOf().title).not.toMatch(/Settle with|Waiting for the (originals|presentation)|examining/);
+  });
+
+  it("isn't offered while a document of the seller's is still owed", () => {
+    const coo = file().checklist.find((i) => i.type === "COO")!;
+    COMMANDS.returnItem(st, imp, FILE, coo.key, { en: "The consignee isn't the one on the credit", ar: "المرسل إليه ليس المذكور في الاعتماد" });
+    const v = viewFor(st, "kap"), p = planFor(v.shipments.find((s) => s.id === FILE)!, meFor("kap", v), Date.parse(AT), EN as never);
+    expect(p.primary?.kind).not.toBe("bankRelease");
+  });
+});

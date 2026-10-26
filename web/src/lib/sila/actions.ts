@@ -23,7 +23,7 @@ import { type BriefFigures, monthName } from "./brief";
 import { isAdmin, isLicensed } from "./roles";
 import { addsFor, approveBlockers, fileBlockers, outcomeBlockers, prepareBlockers, submitBlockers } from "./procedure";
 import { flag, need, needNone, type Blocker } from "./refuse";
-import { canReturnOriginals, canRecordAfterFiling, canCheckCredit, canConfirmPayment, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canAskImporter, canAddMeasure, canPlanAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, claimsAccount, canClearFiles, canRecordExemption, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canAnswerShipment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, eblActive, canSendEblAway, canAnswerSurrender, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerCollection, canReleaseGoods, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment, declinableAs, bankHolds, creditStands, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel } from "./policy";
+import { canReturnOriginals, canRecordAfterFiling, canCheckCredit, canConfirmPayment, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canAskImporter, canAddMeasure, canPlanAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, claimsAccount, canClearFiles, canRecordExemption, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canAnswerShipment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, eblActive, canSendEblAway, canAnswerSurrender, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerCollection, canReleaseGoods, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment, declinableAs, bankHolds, creditStands, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel, canRecordBankRelease } from "./policy";
 import { NAMES_SIGNERS, namedAs, surrenderee, validBic, validCarrierCode, validLei } from "./parties";
 import { bankAtWork, bankRole, bankSpace, CUSTOMS, docsOn, inForce, needsDoc, releasePlan, seesChecklist, seesDoc, toRelease, usersOf, waitsForInvoice } from "./view";
 import type { MailKind } from "./mail";
@@ -3485,6 +3485,29 @@ export function honourCollection(st: State, a: Actor, shipId: string, setId: str
 }
 
 /**
+ * The importer's bank isn't on Sila: it releases the documents in its own system, against payment or acceptance of a
+ * collection (URC 522 Art. 7) or once the importer settled under the credit, and hands them over (the bill of lading
+ * endorsed, its release letter). The importer records that release here under the bank's reference, and the day it
+ * came: its broker declares from the documents. The release is the bank's decision; Sila keeps it as the importer
+ * states it, with the bank's own reference.
+ */
+export function recordBankRelease(st: State, a: Actor, shipId: string, ref: string, on = "") {
+  const s = ship(st, shipId);
+  stillOpen(s);
+  need(canRecordBankRelease(st, s, a), "not_now", "Only the importer records the release by its bank when the bank isn't on Sila, once, while the documents are with it", "لا يسجّل الإفراج إلا المستورد حين لا يكون بنكه في صلة، مرة واحدة، ما دامت المستندات لدى البنك");
+  const theirs = ref.trim().slice(0, 80), t = now();
+  need(theirs, "no_ref", "Give the bank's reference for the release", "أدخلوا مرجع البنك للإفراج");
+  need(!on || (!Number.isNaN(Date.parse(on)) && kwDay(on) <= kwDay(t) && kwDay(on) >= kwDay(s.createdAt)), "bad_day", `Give the day the bank released them: from ${fmtDate(s.createdAt, "en")} to today`, `أدخلوا يوم إفراج البنك عنها: من ${fmtDate(s.createdAt, "ar")} إلى اليوم`);
+  const day = on ? new Date(on).toISOString() : t;
+  s.bankRelease = { bank: s.bank!, ref: theirs, on: day, at: t, by: a.person };
+  const imp = orgName(st, a.org), bank = orgName(st, s.bank);
+  addEvent(s, t, b(`${imp.en} recorded that ${bank.en} released the documents to it on ${fmtDate(day, "en")}${refIn(theirs)}`, `سجّلت ${imp.ar} أن ${bank.ar} أفرج لها عن المستندات في ${fmtDate(day, "ar")}${refIn(theirs)}`), nameOf(st, a), "banks");
+  audit(st, a, "trade", b(`Recorded the release of the documents by ${bank.en} on ${s.id}${refIn(theirs)}`, `سجّل إفراج ${bank.ar} عن المستندات في ${s.id}${refIn(theirs)}`));
+  // the importer has the documents now: its broker declares from them
+  tellBrokerIfReady(st, s, s.bank);
+}
+
+/**
  * The importer refuses the documents of a collection (or to accept the draft, or says it won't pay the accepted draft
  * when it falls due), and says why: the bank records it and passes the reasons on to the seller (URC 522 Art. 26(c)(iii)).
  * A credit's complying documents are honoured by the bank whatever the importer says: nothing to refuse there.
@@ -6035,14 +6058,15 @@ export const noticesFor = (st: State, ws: Ws, org: string, person?: Person): Not
 /**
  * The acts signed, because they bind someone in law: a document sent into a file (its sender attests it), the broker's
  * appointment, the licensed broker's approval of the declaration, issuing, transferring and surrendering title (eBL),
- * presenting documents to a bank and the bank's decision on them (and its release of goods consigned to it). Everything
- * else is a plain act, kept in the file's history with who did it and when.
+ * presenting documents to a bank and the bank's decision on them (and its release of goods consigned to it, and the
+ * importer's record of the release by a bank not on Sila). Everything else is a plain act, kept in the file's history
+ * with who did it and when.
  */
 export const SIGNED = [
   "submitDocument", "addDocument", "addPaper", "renewPaper", "appointBroker", "appointBrokerByEmail", "approveDeclaration", "issueBl", "endorseEbl", "transferEbl", "surrenderEbl", "eblToPaper", "answerSurrender",
   "sendEblAway", "surrenderElsewhere", "askSurrender", "presentBankSet", "presentAsTheyAre", "recordBankAct", "releaseGoods", "giveKyb",
   "answerAmendment", "answerWaiver", "declineCredit", "setCollectionTerms", "instructCollection", "declineAmendment", "sendAdvice",
-  "sendCreditCancel", "answerCreditCancel", "recordCreditCancel",
+  "sendCreditCancel", "answerCreditCancel", "recordCreditCancel", "recordBankRelease",
 ] as const satisfies readonly (keyof typeof COMMANDS)[];
 export const isSigned = (name: string) => (SIGNED as readonly string[]).includes(name);
 
@@ -6052,7 +6076,7 @@ const RAW = {
   cancelShipment, sendCreditCancel, answerCreditCancel, recordCreditCancel, deleteShipment, clearFiles, recordExemption, correctDetails, answerOrder, declineRequest, answerCollection, confirmCredit, confirmPayment, sendAdvice, sendSetOriginals, receiveOriginals, setShared, releaseDocuments, shareWithBank, askImporter, closeBankSpace, releaseGoods, appointBroker, appointBrokerByEmail, setMandateSharing, renewPaper, addPaper, endMandate, inviteOrg,
   papersToAccounts, recheckFiles, retariffFiles, inviteClient, inviteBroker, changeEmail, setContact, setCustomsCode, setOwnEmail, acceptAppointment, declineAppointment, acceptShipment, declineShipment, claimAccount, registerCompany, addMember, addPersonAt, renamePersonAt, addOrg, setAccess, removeMember, joined, returnItem,
   prepareDeclaration, approveDeclaration, recordFiled, recordAfterFiling,
-  makeBankSet, nameBank, sendOriginals, returnOriginals, setCollectionTerms, instructCollection, declineAmendment, presentBankSet, presentAsTheyAre, recordBankAct, answerAmendment, answerWaiver, honourCollection, refuseCollection, declineCredit, recordSetPdf, recordPackagePdf, recordBrief, answerQuestion, replyQuestion, viewPack, setDigest, setPostConfig,
+  makeBankSet, nameBank, sendOriginals, returnOriginals, setCollectionTerms, instructCollection, declineAmendment, presentBankSet, presentAsTheyAre, recordBankAct, answerAmendment, answerWaiver, honourCollection, refuseCollection, recordBankRelease, declineCredit, recordSetPdf, recordPackagePdf, recordBrief, answerQuestion, replyQuestion, viewPack, setDigest, setPostConfig,
   markReviewed, askQuestion, askDocuments, passOn, askOptional, viewAgencyFile, markAgencyChecked, planAgency,
   recordOutcome, addMeasure, liftMeasure, decideAlert, checkByHand, screened, diligenced, reviewFinding, changeAccount,
   decideVerification, resolveReview, suspendOrg, removeOrg, removePersonAt, editOrg, addRule, toggleRule, publishRules, remindDue, sendDigests, sendMessage, readMessages, markRead,

@@ -118,8 +118,8 @@ export function opsRoutes(app: FastifyInstance, pool: Pool, config: Config, jobs
     const isAdmin = !!person && (await pool.query("select 1 from people where id = $1 and org = $2 and not \"left\" and (data->>'admin')::boolean", [person, OPERATOR])).rowCount;
     // the state works once, for the round trip the admin started last (spent even when Google answers with an error)
     const spent = !!q.state && stateOk(config, q.state, person) && (await spendConsent(pool, q.state, person));
-    if (q.error || !q.code || !isAdmin || !spent) return reply.redirect("/admin/?mail=refused");
-    try { await connectGmail(pool, config, q.code); } catch (e) { req.log.warn({ err: (e as Error).message }, "gmail connection failed"); return reply.redirect("/admin/?mail=failed"); }
-    return reply.redirect("/admin/?mail=connected");
+    if (q.error || !q.code || !isAdmin || !spent) return reply.redirect("/admin/health/?mail=refused");
+    try { await connectGmail(pool, config, q.code); } catch (e) { req.log.warn({ err: (e as Error).message }, "gmail connection failed"); return reply.redirect("/admin/health/?mail=failed"); }
+    return reply.redirect("/admin/health/?mail=connected");
   });
 }

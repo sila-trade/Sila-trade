@@ -19,6 +19,7 @@ import type { Choices } from "./flows";
  *   `advance:received`, `terms:given` (the seller's collection instruction)
  * - `set:sent` (the documents went to the importer's bank) and `bank:<act>` for what that bank recorded on them;
  *   `importer:honoured`: the importer paid, accepted the draft, or settled with its bank, as it answered the presentation
+ *   (a bank not on Sila: the importer's record of its release stands for these, as the release follows them)
  * - `loaded`, `arrived` (by the file's dates and the clock); `told:ready` (the broker told the file is ready to
  *   declare); `decl:draft`, `decl:approved`, `decl:filed`
  * - a credit amended: `amend:asked` (the applicant asked its bank), `amend:issued` (the bank's amendment is in),
@@ -58,6 +59,12 @@ export function observe(st: Pick<State, "requests" | "notices" | "bankSets" | "d
     // the importer's answer to the presentation: it paid, accepted the draft, or settled with its bank
     if (x.drawee?.pay) e.add("importer:honoured");
     for (const a of x.acts ?? []) e.add(`bank:${a.kind}`);
+  }
+  // a bank not on Sila released the documents in its own system, as the importer recorded: what that release follows
+  // happened there too (the documents reached it, a credit's were taken up, the importer paid, accepted or settled)
+  if (s.bankRelease) {
+    for (const x of ["set:sent", "importer:honoured", ...(s.payment === "lc" ? ["bank:complying"] : [])]) e.add(x);
+    e.add(s.payment === "cad" && s.collection === "da" ? "bank:accepted" : "bank:released");
   }
   const amendments = s.docs.map((d) => st.docs[d]).filter((d) => d?.type === "LC" && !!d.amendment);
   if (amendments.length || s.checklist.some((i) => i.type === "LC" && !!i.amendAsked)) e.add("amend:asked");

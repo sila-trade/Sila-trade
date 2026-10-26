@@ -787,6 +787,11 @@ export type Shipment = {
   bankHold?: { bank: string; released?: { at: string; ref: string; by: string; to?: string } };
   /** the importer's bank released the documents (or the draft was accepted): the banks' part on the file is done */
   bankSettled?: string;
+  /**
+   * The importer's bank isn't on Sila and released the documents in its own system: the importer recorded that release,
+   * under the bank's reference (`on`, the day the bank released them).
+   */
+  bankRelease?: { bank: string; ref: string; on: string; at: string; by: string };
   /** under a credit: when it first counted, and the supplier was asked for its documents under it */
   creditAskedAt?: string;
   /** the applicant checked the credit its bank issued (this version of it) against its application, and took it */

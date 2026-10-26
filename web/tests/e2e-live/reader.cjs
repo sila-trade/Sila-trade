@@ -78,9 +78,9 @@ const PORT = Number(process.env.MODEL_PORT || 8098);
     `the file was read once, at Autofill, and measured: ${pl?.agreed}/${pl?.total} fields as the sender signed them (the one it corrected counts against the reading)`);
   await adm.goto(`${B}/admin/reviews/`); await adm.waitForTimeout(1200);
   const row = adm.locator("li").filter({ hasText: "Packing list" });
-  ok(/1 documents/.test(await row.innerText()) && /On senders' forms/.test(await row.innerText()), "Admin › Reading documents shows the type's measure, on senders' forms");
-  await row.getByRole("button", { name: "Back to measuring only" }).click(); await adm.waitForTimeout(800);
-  ok(!/On senders' forms/.test(await row.innerText()) && await row.getByRole("button", { name: "Read onto forms" }).count() === 1, "Sila sets it back to measuring only");
+  ok(/1 documents/.test(await row.innerText()) && /Fills forms/.test(await row.innerText()), "Admin › Autofill shows the type's measure, filling senders' forms");
+  await row.getByRole("button", { name: "Stop filling forms" }).click(); await adm.waitForTimeout(800);
+  ok(!/Fills forms/.test(await row.innerText()) && await row.getByRole("button", { name: "Fill senders' forms" }).count() === 1, "Sila sets it back to measuring only");
   await adm.screenshot({ path: `${OUT}/reader-2-admin.png`, fullPage: true });
 
   // ---- measuring only: Izmir's Autofill fills nothing and it types the fields; the file is read in the background

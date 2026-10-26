@@ -565,11 +565,14 @@ export function adviceDue(s: Shipment, set: BankSet, all: BankSet[] = []): boole
  * bank releases them to the applicant once it has settled. The broker declares from them, so the declaration is
  * approved, and the broker told the file is ready, once the bank has released them. Paid through the banks, they come
  * through a bank before one is named, or after the one named declined (`bank` absent then). Undefined where no bank
- * stands between (paid otherwise) and once released; `ended`, where the bank sent them elsewhere.
+ * stands between (paid otherwise) and once released (by the bank, or recorded by the importer where the bank isn't on
+ * Sila); `ended`, where the bank sent them elsewhere.
  */
-export function docsWithBank(st: { bankSets?: Pick<BankSet, "shipment" | "to" | "acts">[] }, s: Pick<Shipment, "id" | "payment" | "collection" | "bank" | "collecting" | "bankSettled" | "bankDocs">):
+export function docsWithBank(st: { bankSets?: Pick<BankSet, "shipment" | "to" | "acts">[] }, s: Pick<Shipment, "id" | "payment" | "collection" | "bank" | "collecting" | "bankSettled" | "bankDocs" | "bankRelease">):
   { bank?: string; ask: "pay" | "accept" | "settle"; ended?: "returned" | "delivered" } | undefined {
   if (s.payment !== "cad" && s.payment !== "lc") return undefined;
+  // a bank not on Sila released them in its own system: the importer recorded it under the bank's reference
+  if (s.bankRelease) return undefined;
   // (worked out where the bank's records are seen, for a party that doesn't see them)
   if (s.bankDocs !== undefined) return s.bankDocs ? { ...(s.bank ? { bank: s.bank } : {}), ...s.bankDocs } : undefined;
   if (s.payment === "lc" && s.bankSettled) return undefined;

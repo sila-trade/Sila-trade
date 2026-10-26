@@ -44,7 +44,7 @@ stage("repeat", async (k) => {
   await open(fw, fwTok);
   const issueLink = fw.getByRole("link", { name: /^(Issue the bill of lading|Issue it in Sila|Issue the eBL in Sila)$/ });
   if (await issueLink.count()) {
-    await issueLink.click(); await fw.waitForURL(/request\/bl/); await fw.waitForTimeout(1200);
+    await issueLink.click(); await fw.waitForURL(/(request|trade)\/bl/); await fw.waitForTimeout(1200);
     const fillForm = fw.getByRole("button", { name: /Fill in the form/ });
     if (await fillForm.count()) { await fillForm.click(); await fw.waitForTimeout(500); }
     const sharedBox = fw.locator("label").filter({ hasText: "Part of a shared container" }).locator("input[type=checkbox]");

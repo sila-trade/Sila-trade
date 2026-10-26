@@ -140,9 +140,10 @@ stage("parties", async (k) => {
     await dlg.getByLabel("Their e-mail").fill(C.FANAR.personEmail);
     await shot(brk, "broker-invites-client");
     await dlg.getByRole("button", { name: "Send the invitation" }).click(); await brk.waitForTimeout(1500);
-    // the broker can send the invitation itself too: a one-time link of its own, on WhatsApp or copied
-    const wa = await dlg.getByRole("link", { name: "WhatsApp" }).getAttribute("href").catch(() => "");
-    ok(/register%2F%3Finvite%3D[^&]{20,}/.test(wa ?? ""), "after inviting, the broker has the invitation's link to send on WhatsApp or copy");
+    // the broker can send the invitation itself too: a one-time link of its own, copied or shared
+    const copy = dlg.getByRole("button", { name: /^(Copy link|Link copied)$/ });
+    await copy.waitFor({ timeout: 8000 }).catch(() => {});
+    ok(await copy.count() > 0 && !(await dlg.getByRole("link", { name: "WhatsApp" }).count()), "after inviting, the broker has the invitation's link to copy or share itself");
     await dlg.getByRole("button", { name: "Done" }).click().catch(() => {});
     const m = await mail(C.FANAR.personEmail);
     if (m?.link) {

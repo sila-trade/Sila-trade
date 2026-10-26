@@ -161,19 +161,19 @@ describe("the workflow's e-mails", () => {
     await pool.query("insert into people (id, data, org, email, \"left\") values ('p-gm-other', $1, 'gulf', 'x@gulf.example', false) on conflict (id) do nothing",
       [{ id: "p-gm-other", org: "gulf", name: { en: "X", ar: "X" }, role: { en: "X", ar: "X" }, admin: true, email: "x@gulf.example" }]);
     const notSila = await app.inject({ method: "GET", url: `/api/admin/gmail/callback?code=c-1&state=${encodeURIComponent(consentState(c, "p-gm-other"))}` });
-    expect(notSila.headers.location).toBe("/admin/?mail=refused");
+    expect(notSila.headers.location).toBe("/admin/health/?mail=refused");
     const forged = await app.inject({ method: "GET", url: `/api/admin/gmail/callback?code=c-1&state=${encodeURIComponent(consentState(c, "p-gm-admin").replace(/.$/, "x"))}` });
-    expect(forged.headers.location).toBe("/admin/?mail=refused");
+    expect(forged.headers.location).toBe("/admin/health/?mail=refused");
     // an e-mail that gave up while no account was connected (the outbox before it learnt to wait)
     const gaveUp = (await pool.query<{ id: number }>("insert into outbox (kind, payload, status, attempts, last_error) values ('mail', '{}', 'failed', 8, 'No Gmail account is connected yet: Sila''s admin connects one under Operations') returning id")).rows[0].id;
     // a state signed right but never started from /start (or started before the last one) connects nothing
     const unstarted = await app.inject({ method: "GET", url: `/api/admin/gmail/callback?code=c-1&state=${encodeURIComponent(consentState(c, "p-gm-admin"))}` });
-    expect(unstarted.headers.location).toBe("/admin/?mail=refused");
+    expect(unstarted.headers.location).toBe("/admin/health/?mail=refused");
     const state = await pendingConsent(pool, c, "p-gm-admin");
     const back = await app.inject({ method: "GET", url: `/api/admin/gmail/callback?code=c-1&state=${encodeURIComponent(state)}` });
-    expect(back.headers.location).toBe("/admin/?mail=connected");
+    expect(back.headers.location).toBe("/admin/health/?mail=connected");
     // and only once: the same state again is refused
-    expect((await app.inject({ method: "GET", url: `/api/admin/gmail/callback?code=c-2&state=${encodeURIComponent(state)}` })).headers.location).toBe("/admin/?mail=refused");
+    expect((await app.inject({ method: "GET", url: `/api/admin/gmail/callback?code=c-2&state=${encodeURIComponent(state)}` })).headers.location).toBe("/admin/health/?mail=refused");
     expect((await gmailLink(pool))?.email).toBe("sila.platform@gmail.com");
     // connecting doesn't send it after all: an e-mail that gave up stays given up, never sent hours late
     expect((await pool.query("select status, attempts from outbox where id = $1", [gaveUp])).rows[0]).toEqual({ status: "failed", attempts: 8 });

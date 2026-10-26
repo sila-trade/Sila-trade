@@ -10,6 +10,7 @@ import { fmtDate } from "@/lib/format";
 import { docOn } from "@/lib/sila/catalog";
 import { useMe, type Me } from "@/lib/sila/me";
 import { usePages } from "@/components/sila/pages";
+import { found, SearchBox } from "@/components/sila/search";
 import { partiesOf } from "@/lib/sila/engine";
 import { attachEbl } from "@/lib/sila/store";
 import type { Doc, Shipment } from "@/lib/sila/types";
@@ -24,18 +25,23 @@ function Sent({ me }: { me: Me }) {
   const { L, lang } = useT();
   const tx = useTx();
   const [tab, setTab] = useState<"received" | "sent">("received");
+  const [q, setQ] = useState("");
   const [view, setView] = useState<string | null>(null);
   const st = me.st;
   const files = st.shipments.filter((s) => partiesOf(s).includes(me.org.id));
   const rows = files.flatMap((s) => s.docs.map((id) => ({ s, d: st.docs[id] }))).filter(({ d }) => d && d.source !== "papers");
   const sent = rows.filter(({ d }) => d.submittedBy === me.org.id);
   const received = rows.filter(({ d }) => d.submittedBy !== me.org.id);
-  const list = (tab === "sent" ? sent : received).sort((a, b) => b.d.at.localeCompare(a.d.at));
+  // (found by the document's name or number, its file's number or goods, or the company it went to or came from)
+  const other = (s: Shipment, d: Doc) => st.orgs[tab === "sent" ? s.importer : d.submittedBy];
+  const list = (tab === "sent" ? sent : received)
+    .filter(({ s, d }) => { const t = docOn(s, d.type), o = other(s, d); return found(q, t.en, t.ar, d.number, s.id, s.goods.en, s.goods.ar, o?.name.en, o?.name.ar); })
+    .sort((a, b) => b.d.at.localeCompare(a.d.at));
   // eBLs other platforms sent to this company that no file has claimed yet
   const loose = Object.values(st.docs).filter((d) => d.type === "EBL" && !d.shipment && d.ebl?.holder === me.org.id);
   const open = files.filter((s) => !s.cancelled && s.mode === "sea");
   // in pages that fit the screen
-  const { shown, top, pager } = usePages(list, tab);
+  const { shown, top, pager } = usePages(list, `${tab}|${q}`);
   return (
     <>
       <PageHeader title={tx("Sent and received", "المرسلة والمستلمة")}
@@ -46,9 +52,11 @@ function Sent({ me }: { me: Me }) {
           <ul className="divide-y divide-line">{loose.map((d) => <Loose key={d.id} d={d} files={open} onView={() => setView(d.id)} />)}</ul>
         </Card>
       )}
-      <div className="mb-4"><Tabs value={tab} onChange={setTab} items={[{ value: "received", label: tx("Received", "المستلمة"), count: received.length }, { value: "sent", label: tx("Sent", "المرسلة"), count: sent.length }]} /></div>
+      <div className="mb-4 space-y-3">
+        <SearchBox value={q} onChange={setQ} placeholder={tx("Search by document, number, file or company", "ابحثوا بالمستند أو الرقم أو الملف أو الشركة")} />
+        <Tabs value={tab} onChange={setTab} items={[{ value: "received", label: tx("Received", "المستلمة"), count: received.length }, { value: "sent", label: tx("Sent", "المرسلة"), count: sent.length }]} /></div>
       <Card className="overflow-hidden">
-        {list.length === 0 ? <Empty icon="documents" title={tx("Nothing here yet", "لا شيء بعد")} /> : (<>
+        {list.length === 0 ? <Empty icon="documents" title={q.trim() ? tx("Nothing found", "لم يُعثر على شيء") : tx("Nothing here yet", "لا شيء بعد")} /> : (<>
           <div ref={top} className="overflow-x-auto">
             <table className="w-full min-w-[760px]">
               <thead className="border-b border-line"><tr><Th>{tx("Document", "المستند")}</Th><Th>{tx("Shipment", "الشحنة")}</Th><Th>{tab === "sent" ? tx("Into the file of", "إلى ملف") : tx("From", "من")}</Th><Th>{tx("When", "متى")}</Th><Th /></tr></thead>
@@ -57,7 +65,7 @@ function Sent({ me }: { me: Me }) {
                   <tr key={d.id} data-row className="hover:bg-surface-2">
                     <Td><div className="font-medium">{L(docOn(s, d.type))}{d.version > 1 && <span className="text-faint"> · v{d.version}</span>}</div><div className="ltr text-start font-mono text-[12px] text-faint">{d.number}</div></Td>
                     <Td><Link href={`/trade/shipment/?id=${s.id}`} className="ltr font-mono text-[12px] text-accent-text hover:underline">{s.id}</Link><div className="max-w-[200px] truncate text-[12px] text-muted">{L(s.goods)}</div></Td>
-                    <Td><OrgLine org={st.orgs[tab === "sent" ? s.importer : d.submittedBy]} className="text-[13px]" /></Td>
+                    <Td><OrgLine org={other(s, d)} className="text-[13px]" /></Td>
                     <Td className="whitespace-nowrap text-[12.5px] text-muted">{fmtDate(d.at, lang, true)}</Td>
                     <Td><button onClick={() => setView(d.id)} className="rounded-lg p-1.5 text-muted hover:bg-surface-2 hover:text-fg" aria-label={tx("View", "عرض")}><Eye className="size-4" /></button></Td>
                   </tr>

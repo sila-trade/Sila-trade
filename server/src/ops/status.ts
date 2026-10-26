@@ -3,16 +3,20 @@ import type { Config } from "../config";
 import { rulesDrift } from "../reference/rules";
 import { SOURCES } from "../regulation/sources";
 import { waitingForKuwait } from "../regulation/watch";
+import { arN } from "../../../web/src/lib/i18n";
 
 // Whether the background work is keeping up: e-mail, eBL transfers and readings waiting in the outbox, the ledger's
 // batches and anchors, the sanctions lists, the valuation benchmarks and the government sources. For Sila's admin (`GET /api/ops`) and for an
 // uptime monitor (`GET /api/health?deep=1` answers 503 when something is stuck).
 
-export type Check = { name: string; ok: boolean; detail: string };
+/** `detail` in English, `ar` the same in Arabic (Sila's admin reads either) */
+export type Check = { name: string; ok: boolean; detail: string; ar?: string };
 export type Jobs = { anchoring: boolean; screening: boolean; benchmarks: boolean; fx?: boolean; screeningHours: number; regulationHours?: number; diligenceDays?: number };
 
 const ago = (iso: string | null | undefined) => (iso ? Math.round((Date.now() - Date.parse(iso)) / 60_000) : null);
 const mins = (m: number | null) => (m === null ? "never" : m < 90 ? `${m} min ago` : m < 2880 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`);
+const minsAr = (m: number | null) => (m === null ? "لم يحدث بعد" : m < 90 ? `منذ ${arN(m, ["دقيقة", "دقيقتين", "دقائق", "دقيقة"])}`
+  : m < 2880 ? `منذ ${arN(Math.round(m / 60), ["ساعة", "ساعتين", "ساعات", "ساعة"])}` : `منذ ${arN(Math.round(m / 1440), ["يوم", "يومين", "أيام", "يوماً"])}`);
 
 export async function opsStatus(pool: Pool, config: Config, jobs: Jobs) {
   const checks: Check[] = [];
@@ -27,20 +31,23 @@ export async function opsStatus(pool: Pool, config: Config, jobs: Jobs) {
     const unsure = box.find((r) => r.kind === kind && r.status === "unsure")?.n ?? 0;
     const due = waiting.map((r) => r.due).filter(Boolean).sort()[0] ?? null;
     const late = due ? ago(due)! : 0;
-    checks.push({ name: `outbox:${kind}`, ok: late < 15, detail: `${waiting.reduce((n, r) => n + r.n, 0)} waiting${due ? `, oldest due ${mins(late)}` : ""}${failed ? `, ${failed} failed for good` : ""}${unsure ? `, ${unsure} not confirmed by the provider (not sent again)` : ""}` });
+    checks.push({ name: `outbox:${kind}`, ok: late < 15, detail: `${waiting.reduce((n, r) => n + r.n, 0)} waiting${due ? `, oldest due ${mins(late)}` : ""}${failed ? `, ${failed} failed for good` : ""}${unsure ? `, ${unsure} not confirmed by the provider (not sent again)` : ""}`,
+      ar: `بالانتظار: ${waiting.reduce((n, r) => n + r.n, 0)}${due ? `؛ أقدمها مستحق ${minsAr(late)}` : ""}${failed ? `؛ تعذّر نهائياً: ${failed}` : ""}${unsure ? `؛ لم يؤكدها المزوّد ولا تُرسل مجدداً: ${unsure}` : ""}` });
   }
 
   // the ledger: events wait for a batch at most a few batch intervals; a batch waits for its anchor a few intervals
   if (config.LEDGER_BATCH_SECONDS > 0) {
     const e = (await pool.query<{ n: number; oldest: string | null }>("select count(*)::int as n, min(at) as oldest from ledger_events where batch is null")).rows[0];
     const late = ago(e.oldest) ?? 0;
-    checks.push({ name: "ledger:batches", ok: late * 60 < 3 * config.LEDGER_BATCH_SECONDS + 300, detail: `${e.n} events waiting${e.oldest ? `, oldest from ${mins(late)}` : ""}` });
+    checks.push({ name: "ledger:batches", ok: late * 60 < 3 * config.LEDGER_BATCH_SECONDS + 300, detail: `${e.n} events waiting${e.oldest ? `, oldest from ${mins(late)}` : ""}`,
+      ar: `أحداث بالانتظار: ${e.n}${e.oldest ? `؛ أقدمها ${minsAr(late)}` : ""}` });
   }
   if (jobs.anchoring) {
     const b = (await pool.query<{ n: number; oldest: string | null; last: string | null }>(
       "select count(*) filter (where state <> 'anchored')::int as n, min(built_at) filter (where state <> 'anchored') as oldest, max(anchored_at) as last from ledger_batches")).rows[0];
     const late = ago(b.oldest) ?? 0;
-    checks.push({ name: "ledger:anchors", ok: late * 60 < 3 * config.ANCHOR_INTERVAL_SECONDS + 600, detail: `${b.n} batches waiting for their anchor${b.oldest ? `, oldest built ${mins(late)}` : ""}; last anchored ${mins(ago(b.last))}` });
+    checks.push({ name: "ledger:anchors", ok: late * 60 < 3 * config.ANCHOR_INTERVAL_SECONDS + 600, detail: `${b.n} batches waiting for their anchor${b.oldest ? `, oldest built ${mins(late)}` : ""}; last anchored ${mins(ago(b.last))}`,
+      ar: `دفعات بانتظار تثبيتها: ${b.n}${b.oldest ? `؛ أقدمها بُنيت ${minsAr(late)}` : ""}؛ آخر تثبيت ${minsAr(ago(b.last))}` });
   }
 
   // the sanctions lists: each checked within twice its interval, without an error
@@ -49,30 +56,36 @@ export async function opsStatus(pool: Pool, config: Config, jobs: Jobs) {
     for (const id of ["un", "eu", "ofac", "uk", "us"]) {
       const l = lists.find((x) => x.id === id);
       const m = ago(l?.checked_at);
-      checks.push({ name: `sanctions:${id}`, ok: m !== null && m < 2 * 60 * jobs.screeningHours && !l?.error, detail: `checked ${mins(m)}${l?.error ? `; last fetch failed: ${l.error}` : ""}` });
+      checks.push({ name: `sanctions:${id}`, ok: m !== null && m < 2 * 60 * jobs.screeningHours && !l?.error, detail: `checked ${mins(m)}${l?.error ? `; last fetch failed: ${l.error}` : ""}`,
+        ar: `آخر فحص ${minsAr(m)}${l?.error ? `؛ تعذّر آخر جلب: ${l.error}` : ""}` });
     }
   }
   if (jobs.benchmarks) {
     const b = (await pool.query<{ n: number; failed: number; none: number }>("select count(*)::int as n, count(*) filter (where error is not null)::int as failed, count(*) filter (where usd_kg is null and error is null)::int as none from ref_benchmarks")).rows[0];
-    checks.push({ name: "benchmarks", ok: true, detail: `${b.n - b.failed - b.none} products and origins with a benchmark, ${b.none} with none on Comtrade, ${b.failed} to try again` });
+    checks.push({ name: "benchmarks", ok: true, detail: `${b.n - b.failed - b.none} products and origins with a benchmark, ${b.none} with none on Comtrade, ${b.failed} to try again`,
+      ar: `منتجات ومناشئ لها مرجع: ${b.n - b.failed - b.none}؛ بلا مرجع في كومتريد: ${b.none}؛ لإعادة المحاولة: ${b.failed}` });
   }
   // the exchange rates: the bank publishes on working days, so a table older than four days means the fetch is failing
   if (jobs.fx) {
     const r = (await pool.query<{ day: string | null; at: string | null; n: number }>("select max(day) as day, max(fetched_at) as at, count(*) filter (where day = (select max(day) from ref_fx_rates))::int as n from ref_fx_rates")).rows[0];
     const old = r.day ? Math.round((Date.now() - Date.parse(`${r.day}T00:00:00Z`)) / 86_400_000) : null;
-    checks.push({ name: "reference:fx", ok: old !== null && old <= 4, detail: r.day ? `Central Bank of Kuwait, ${r.n} currencies for ${r.day}; fetched ${mins(ago(r.at))}` : "never fetched: estimates use round figures" });
+    checks.push({ name: "reference:fx", ok: old !== null && old <= 4, detail: r.day ? `Central Bank of Kuwait, ${r.n} currencies for ${r.day}; fetched ${mins(ago(r.at))}` : "never fetched: estimates use round figures",
+      ar: r.day ? `بنك الكويت المركزي، العملات: ${r.n} ليوم ${r.day}؛ جُلبت ${minsAr(ago(r.at))}` : "لم تُجلب بعد: تستخدم التقديرات أرقاماً تقريبية" });
   }
   // the regulation watcher: each source read within twice its interval, and the changes waiting for a reviewer
   if (jobs.regulationHours) {
     const src = (await pool.query<{ id: string; checked_at: string | null; error: string | null }>("select id, checked_at, error from reg_sources order by id")).rows;
     const open = (await pool.query<{ n: number; oldest: string | null }>("select count(*)::int as n, min(at) as oldest from reg_changes where state = 'open'")).rows[0];
     for (const s of SOURCES) {
-      if (waitingForKuwait(s.id)) { checks.push({ name: `regulation:${s.id}`, ok: true, detail: `${s.title.en} (${s.publisher.en}): answers only from Kuwait; read once Sila runs there` }); continue; }
+      if (waitingForKuwait(s.id)) { checks.push({ name: `regulation:${s.id}`, ok: true, detail: `${s.title.en} (${s.publisher.en}): answers only from Kuwait; read once Sila runs there`,
+        ar: `${s.title.ar} (${s.publisher.ar}): لا يجيب إلا من داخل الكويت؛ يُقرأ حين تعمل صلة هناك` }); continue; }
       const r = src.find((x) => x.id === s.id);
       const m = ago(r?.checked_at);
-      checks.push({ name: `regulation:${s.id}`, ok: m !== null && m < 2 * 60 * jobs.regulationHours && !r?.error, detail: `${s.title.en} (${s.publisher.en}): read ${mins(m)}${r?.error ? `; last read failed: ${r.error}` : ""}` });
+      checks.push({ name: `regulation:${s.id}`, ok: m !== null && m < 2 * 60 * jobs.regulationHours && !r?.error, detail: `${s.title.en} (${s.publisher.en}): read ${mins(m)}${r?.error ? `; last read failed: ${r.error}` : ""}`,
+        ar: `${s.title.ar} (${s.publisher.ar}): آخر قراءة ${minsAr(m)}${r?.error ? `؛ تعذّرت آخر قراءة: ${r.error}` : ""}` });
     }
-    checks.push({ name: "regulation:review", ok: true, detail: `${open.n} change${open.n === 1 ? "" : "s"} waiting for a reviewer${open.oldest ? `, the oldest found ${mins(ago(open.oldest))}` : ""}` });
+    checks.push({ name: "regulation:review", ok: true, detail: `${open.n} change${open.n === 1 ? "" : "s"} waiting for a reviewer${open.oldest ? `, the oldest found ${mins(ago(open.oldest))}` : ""}`,
+      ar: `تغييرات بانتظار المراجعة: ${open.n}${open.oldest ? `؛ أقدمها رُصد ${minsAr(ago(open.oldest))}` : ""}` });
   }
   // due diligence on every party: each checked within its interval, and the sources that couldn't be read last time
   if (jobs.diligenceDays) {
@@ -84,25 +97,31 @@ export async function opsStatus(pool: Pool, config: Config, jobs: Jobs) {
     const missing = d.parties - d.checked;
     checks.push({ name: "diligence", ok: !d.late && missing <= 4 && !(d.failing ?? []).length,
       detail: `${d.checked} of ${d.parties} parties checked (people in public office, the LEI register, ownership, the e-mail domain, the papers); last run ${mins(ago(d.last))}`
-        + (missing > 0 ? `; ${missing} waiting for their first check` : "") + (d.late ? `; ${d.late} overdue` : "") + ((d.failing ?? []).length ? `; couldn't read last time: ${d.failing!.join(", ")}` : "") });
+        + (missing > 0 ? `; ${missing} waiting for their first check` : "") + (d.late ? `; ${d.late} overdue` : "") + ((d.failing ?? []).length ? `; couldn't read last time: ${d.failing!.join(", ")}` : ""),
+      ar: `الأطراف المفحوصة: ${d.checked} من ${d.parties} (ذوو المناصب العامة، سجل LEI، الملكية، نطاق البريد، الأوراق)؛ آخر تشغيل ${minsAr(ago(d.last))}`
+        + (missing > 0 ? `؛ بانتظار فحصها الأول: ${missing}` : "") + (d.late ? `؛ متأخرة: ${d.late}` : "") + ((d.failing ?? []).length ? `؛ تعذّرت قراءتها آخر مرة: ${d.failing!.join("، ")}` : "") });
   }
   // verification: what waits for a reviewer (a company Sila removed waits for nobody: its reviewer's list leaves it out)
   {
     const v = (await pool.query<{ waiting: number; oldest: string | null }>(
       "select count(*)::int as waiting, min(created_at) as oldest from verifications where state = 'pending_review' and org not in (select id from orgs where data->'removed' is not null)")).rows[0];
     const old = ago(v.oldest) ?? 0;
-    checks.push({ name: "verification", ok: old < 2 * 1440, detail: `${v.waiting} waiting for a reviewer${v.oldest ? `, the oldest ${mins(old)}` : ""}` });
+    checks.push({ name: "verification", ok: old < 2 * 1440, detail: `${v.waiting} waiting for a reviewer${v.oldest ? `, the oldest ${mins(old)}` : ""}`,
+      ar: `بانتظار المراجعة: ${v.waiting}${v.oldest ? `؛ أقدمها ${minsAr(old)}` : ""}` });
   }
   // the tariff the rules check against: the active version, from which file and when it was retrieved
   // (KGAC and PAI change it a few times a year: a copy read more than four months ago is due a refresh)
   const t = (await pool.query<{ id: number; checksum: string; lines: number; source: { tariff?: string; asOf?: string }; imported_at: string }>("select id, checksum, lines, source, created_at as imported_at from ref_tariff_versions where active")).rows[0];
   const age = t?.source?.asOf ? Math.floor((Date.now() - Date.parse(`${t.source.asOf}T00:00:00Z`)) / 86_400_000) : null;
-  checks.push(t ? { name: "reference:tariff", ok: age === null || age <= 120, detail: `version ${t.id}, ${t.lines} lines, imported ${mins(ago(t.imported_at))} (${t.checksum.slice(0, 12)})${t.source?.tariff ? `: ${t.source.tariff}` : ""}${age !== null && age > 120 ? `. Read ${age} days ago: refresh it (npm run ref:tariff)` : ""}` }
-    : { name: "reference:tariff", ok: false, detail: "no active version: the look-ups find nothing" });
+  checks.push(t ? { name: "reference:tariff", ok: age === null || age <= 120, detail: `version ${t.id}, ${t.lines} lines, imported ${mins(ago(t.imported_at))} (${t.checksum.slice(0, 12)})${t.source?.tariff ? `: ${t.source.tariff}` : ""}${age !== null && age > 120 ? `. Read ${age} days ago: refresh it (npm run ref:tariff)` : ""}`,
+    ar: `الإصدار ${t.id}، البنود: ${t.lines}، استُورد ${minsAr(ago(t.imported_at))} (${t.checksum.slice(0, 12)})${t.source?.tariff ? `: ${t.source.tariff}` : ""}${age !== null && age > 120 ? `. قُرئ منذ ${arN(age, ["يوم", "يومين", "أيام", "يوماً"])}: حدّثوه (npm run ref:tariff)` : ""}` }
+    : { name: "reference:tariff", ok: false, detail: "no active version: the look-ups find nothing", ar: "لا إصدار فعّال: لا تجد عمليات البحث شيئاً" });
   // the document rules: every rule this release carries, as it carries it (the server publishes them on start)
   const r = await rulesDrift(pool);
   const stale = [...r.off, ...r.retire];
   checks.push({ name: "reference:rules", ok: !stale.length, detail: stale.length ? `${stale.length} rules differ from this release (${stale.join(", ")}): a restart publishes them`
-    : `${r.rules} rules as this release carries them (${r.release.slice(0, 12)})${r.own ? `, and ${r.own} added by Sila's staff` : ""}` });
+    : `${r.rules} rules as this release carries them (${r.release.slice(0, 12)})${r.own ? `, and ${r.own} added by Sila's staff` : ""}`,
+    ar: stale.length ? `قواعد تختلف عن هذا الإصدار: ${stale.length} (${stale.join("، ")})؛ ينشرها إعادة تشغيل الخادم`
+      : `القواعد كما يحملها هذا الإصدار: ${r.rules} (${r.release.slice(0, 12)})${r.own ? `، وأضاف فريق صلة: ${r.own}` : ""}` });
   return { ok: checks.every((c) => c.ok), at: new Date().toISOString(), checks };
 }

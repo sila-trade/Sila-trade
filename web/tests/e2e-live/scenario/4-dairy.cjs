@@ -68,6 +68,9 @@ stage("dairy", async (k) => {
     const paid = await until(col, (st) => !!F.fileOf(st, id)?.advanceReceived);
     ok(!!F.fileOf(paid, id)?.advanceReceived, "the producer confirms the importer's transfer arrived: it is asked for its shipping documents now");
   } else ok(false, `the producer has no payment to confirm: ${await seen(sp, 30)}`);
+  // DAP: the producer books the truck, and names its carrier from the CMR's row now it is asked for it
+  const { fwdTok } = await F.supplierForwarder(col, id, f, o.supTok);
+  ctx.dairy.fwdTok = fwdTok;
 
   // ---------------------------------------------------------------- the producer's documents and the carrier's CMR
   await F.onLink(sp, o.supTok, "Commercial invoice", await k.pdf("dairy-invoice.pdf", C.invoice(f, { number: f.invoiceNo, date: D.inv, payment: "Paid in advance by transfer, 3 October" })), F.invoiceFields(f, f.invoiceNo, D.inv, "AED"), f.supplier.contact);
@@ -83,10 +86,10 @@ stage("dairy", async (k) => {
     if (await p.locator("#c-batches").count()) await p.fill("#c-batches", f.lines.map((l) => l.batch).join(", "));
     if (await p.locator("#c-packages").count()) await p.fill("#c-packages", "2200");
   }, f.supplier.contact);
-  const fw = await k.page("overland"); fw.link = o.fwdTok;
+  const fw = await k.page("overland"); fw.link = fwdTok;
   const cmr = C.certificate(null, { title: "CMR international consignment note", number: f.cmr, date: D.etd, issuer: f.forwarder.name, issuerColor: f.forwarder.color, lines: f.forwarder.addr,
     text: `Sender: ${f.supplier.name}, Al Ain. Consignee: ${C.SANABEL.name}, Kuwait. Place of taking over: Al Ain. Place of delivery: Nuwaiseeb border, Kuwait, in transit through Saudi Arabia (Batha, Al Khafji). Refrigerated truck ${f.truck}, 4 °C. 2,200 cases, 26,120 kg gross.` });
-  await F.onLink(fw, o.fwdTok, "CMR", await k.pdf("dairy-cmr.pdf", cmr), async (p) => {
+  await F.onLink(fw, fwdTok, "CMR", await k.pdf("dairy-cmr.pdf", cmr), async (p) => {
     await p.fill("#e-number", f.cmr); if (await p.locator("#e-plate").count()) await p.fill("#e-plate", f.truck);
     if (await p.locator("#e-date").count()) await p.fill("#e-date", D.etd);
     for (const [sel, v] of [["#e-packages", "2200"], ["#e-grossKg", "26120"]]) if (await p.locator(sel).count()) await p.fill(sel, v);

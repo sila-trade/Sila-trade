@@ -84,7 +84,7 @@ const FX = path.resolve(__dirname, "../../../server/test/fixtures/sanctions");
   // ---- screened: the supplier's possible match is an alert; the new company's is on its verification
   await adm.getByRole("button", { name: "Screen now" }).click();
   await adm.getByText(/[1-9] possible match/).first().waitFor({ timeout: 30000 });
-  await tab(adm, "Alerts");
+  await tab(adm, "To decide");
   const row = adm.locator("li").filter({ hasText: "Mahan Air" }).filter({ hasText: "Sanctions screening" }).first();
   await row.waitFor({ timeout: 15000 });
   ok(/Possible match with (Mahan Air|MAHAN AIR) on the (EU sanctions list|US SDN list)/.test(await row.innerText()), "Monitoring shows the supplier's possible match");
@@ -92,6 +92,8 @@ const FX = path.resolve(__dirname, "../../../server/test/fixtures/sanctions");
   ok(/EU sanctions list\s*EU\.12240\.1/.test(await row.innerText()) && /US SDN list\s*SDN-12927/.test(await row.innerText()), "the reviewer compares the matches: list, reference, name");
   await adm.screenshot({ path: `${OUT}/screening-2-alert.png`, fullPage: true });
   await tab(adm, "Parties");
+  // (the parties are in pages: found by name)
+  await adm.getByPlaceholder("Search by name, e-mail or country").fill("Mahan Air"); await adm.waitForTimeout(600);
   const card = adm.locator("div").filter({ has: adm.getByText("Mahan Air", { exact: true }) }).filter({ hasText: "Screened" }).last();
   const cardText = await card.innerText();
   ok(/On hold/.test(cardText) && /Screened .* against the UN Security Council list, the EU sanctions list, the US SDN list, the UK Sanctions List and the US Consolidated Screening List\./.test(cardText) && !/Registry watched/.test(cardText), "its company card: on hold, screened against the five lists (and nothing it doesn't do)");
@@ -103,10 +105,12 @@ const FX = path.resolve(__dirname, "../../../server/test/fixtures/sanctions");
 
   // ---- the reviewer clears the alert, signed
   await adm.goto(`${B}/admin/monitoring/`); await adm.waitForTimeout(1200);
-  await adm.locator("li").filter({ hasText: "Mahan Air" }).filter({ hasText: "Sanctions screening" }).first().getByRole("button", { name: "Clear" }).click();
+  await adm.locator("li").filter({ hasText: "Mahan Air" }).filter({ hasText: "Sanctions screening" }).first().getByRole("button", { name: "Not a match" }).click();
   await adm.getByRole("dialog").locator("textarea").fill("A different company: registration and address don't match.");
   await adm.getByRole("dialog").getByRole("button").last().click(); await adm.waitForTimeout(1200);
   await adm.waitForTimeout(1500);
+  // (decided, it is with the decided ones)
+  await tab(adm, "Decided");
   const cleared = adm.locator("li").filter({ hasText: "Mahan Air" }).filter({ hasText: "Sanctions screening" }).first();
   ok(/Cleared · Mariam Al-Ali/.test(await cleared.innerText()), "the reviewer cleared it, by name");
   await adm.screenshot({ path: `${OUT}/screening-3-cleared.png`, fullPage: true });

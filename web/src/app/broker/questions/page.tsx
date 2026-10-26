@@ -9,6 +9,7 @@ import { docOn } from "@/lib/sila/catalog";
 import { isOpen } from "@/lib/sila/engine";
 import { useMe, type Me } from "@/lib/sila/me";
 import { usePages } from "@/components/sila/pages";
+import { found, SearchBox } from "@/components/sila/search";
 import { replyQuestion } from "@/lib/sila/store";
 import { useT } from "@/components/i18n-provider";
 
@@ -23,14 +24,18 @@ function Questions({ me }: { me: Me }) {
   const tx = useTx();
   const [reply, setReply] = useState<Record<string, string>>({});
   const st = me.st;
-  const rows = st.shipments.filter((s) => s.broker === me.org.id).flatMap((s) => s.customs.questions.map((q) => ({ s, q })))
+  const [find, setFind] = useState("");
+  const all = st.shipments.filter((s) => s.broker === me.org.id).flatMap((s) => s.customs.questions.map((q) => ({ s, q })))
     .sort((a, b) => Number(b.q.state === "open") - Number(a.q.state === "open") || b.q.at.localeCompare(a.q.at));
-  const { shown, top, pager } = usePages(rows, rows.length);
+  // (a question found by its file, the goods, the invoice, the document asked, or its words and answer)
+  const rows = all.filter(({ s, q }) => found(find, s.id, s.goods.en, s.goods.ar, s.refs.invoice, q.text.en, q.text.ar, q.answer?.text.en, q.answer?.text.ar, q.type && docOn(s, q.type, "short").en, q.type && docOn(s, q.type, "short").ar));
+  const { shown, top, pager } = usePages(rows, `${all.length}|${find}`);
   return (
     <>
       <PageHeader title={tx("Government questions", "أسئلة الجهات الحكومية")} />
+      {all.length > 0 && <div className="mb-4"><SearchBox value={find} onChange={setFind} placeholder={tx("Search by file, goods, document or question", "ابحثوا بالملف أو البضاعة أو المستند أو السؤال")} /></div>}
       <Card>
-        {rows.length === 0 ? <Empty icon="inbox" title={tx("No questions", "لا أسئلة")} /> : (
+        {rows.length === 0 ? <Empty icon="inbox" title={find.trim() ? tx("Nothing found", "لم يُعثر على شيء") : tx("No questions", "لا أسئلة")} /> : (
           <><div ref={top}><ul className="divide-y divide-line">
             {shown.map(({ s, q }) => {
               const item = s.checklist.find((i) => i.question === q.id);

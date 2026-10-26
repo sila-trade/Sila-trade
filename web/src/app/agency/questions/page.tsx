@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { useState } from "react";
 import { ShieldQuestion } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
 import { useTx } from "@/components/sila/bits";
@@ -9,6 +10,7 @@ import { agencyFiles } from "@/lib/sila/agency";
 import { docOn } from "@/lib/sila/catalog";
 import { useMe, type Me } from "@/lib/sila/me";
 import { usePages } from "@/components/sila/pages";
+import { found, SearchBox } from "@/components/sila/search";
 
 /** The agency's questions across its files, open first, with the answers from the importer's side. */
 export default function AgencyQuestions() {
@@ -20,14 +22,18 @@ function Questions({ me }: { me: Me }) {
   const { L, lang } = useT();
   const tx = useTx();
   const st = me.st;
-  const rows = agencyFiles(st, me.org).flatMap((s) => s.customs.questions.filter((q) => q.org === me.org.id).map((q) => ({ s, q })))
+  const [find, setFind] = useState("");
+  const all = agencyFiles(st, me.org).flatMap((s) => s.customs.questions.filter((q) => q.org === me.org.id).map((q) => ({ s, q })))
     .sort((a, b) => Number(b.q.state === "open") - Number(a.q.state === "open") || b.q.at.localeCompare(a.q.at));
-  const { shown, top, pager } = usePages(rows, rows.length);
+  // (a question found by its file, the goods, the invoice, the document asked, or its words and answer)
+  const rows = all.filter(({ s, q }) => found(find, s.id, s.goods.en, s.goods.ar, s.refs.invoice, q.text.en, q.text.ar, q.answer?.text.en, q.answer?.text.ar, q.type && docOn(s, q.type, "short").en, q.type && docOn(s, q.type, "short").ar));
+  const { shown, top, pager } = usePages(rows, `${all.length}|${find}`);
   return (
     <>
       <PageHeader title={tx("Questions", "الأسئلة")} />
+      {all.length > 0 && <div className="mb-4"><SearchBox value={find} onChange={setFind} placeholder={tx("Search by file, goods, document or question", "ابحثوا بالملف أو البضاعة أو المستند أو السؤال")} /></div>}
       <Card>
-        {rows.length === 0 ? <Empty icon="inbox" title={tx("No questions", "لا أسئلة")} sub={tx("Ask from a file's Questions tab.", "اسألوا من تبويب الأسئلة في الملف.")} /> : (
+        {rows.length === 0 ? <Empty icon="inbox" title={find.trim() ? tx("Nothing found", "لم يُعثر على شيء") : tx("No questions", "لا أسئلة")} sub={tx("Ask from a file's Questions tab.", "اسألوا من تبويب الأسئلة في الملف.")} /> : (
           <><div ref={top}><ul className="divide-y divide-line">
             {shown.map(({ s, q }) => (
               <li key={q.id} data-row className="px-5 py-4">

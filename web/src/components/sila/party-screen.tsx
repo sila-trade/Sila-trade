@@ -208,7 +208,6 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
         {bank && space?.until && !bankRole(s, org.id) && <p className="-mt-2 text-[13px] text-muted">{tx(`This space is open until ${fmtDate(space.until, "en")}.`, `هذه المساحة مفتوحة حتى ${fmtDate(space.until, "ar")}.`)}</p>}
       </div>
 
-      {register && <AccountCard org={org} token={token} />}
       <Card className="mt-6 px-5 py-4">
         <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
           <div className="min-w-0">
@@ -353,7 +352,9 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
       <OriginalsCard s={s} me={me} />
       <CollectionTerms s={s} me={me} />
       <SentByYou s={s} me={me} />
-      {/* one card for the company's setup: verification first; once it's given, the account it may work from instead */}
+      {/* the company's setup, after what is asked of it on this file: the account an eBL passing through it needs, then
+          verification (once it's given, the account it may work from instead) */}
+      {register && <AccountCard org={org} token={token} />}
       {!org.kyb?.refused && <div id="verify"><VerifyCompany me={me} className="mt-6" onLink footer={!org.member && !register && org.kyb?.given ? <AccountLine org={org} token={token} /> : undefined} /></div>}
       <ReleasedToYou s={s} me={me} />
       {org.id === s.exporter && !presentFirst && <PresentToBank s={s} me={me} token={seat ? undefined : token} className="mt-6" />}

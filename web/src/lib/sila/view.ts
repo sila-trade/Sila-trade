@@ -484,7 +484,7 @@ function releasedTo(st: State, org: string): State {
       // the broker know the bank the goods are consigned to, which gives its release; customs and the agencies, none
       // (and whether the file still waits for its credit, worked out here where the credit is seen)
       ...(outside ? { bank: gov || broker ? undefined : s.bank, sellerBank: undefined, collection: undefined, bankHold: org === s.agent || broker ? s.bankHold : undefined,
-        creditAskedAt: undefined, bankSettled: undefined,
+        creditAskedAt: undefined, bankSettled: undefined, bankRelease: undefined,
         // (the forwarder's transport document waits for the credit's terms, and the broker waits on the supplier's
         // documents that follow it: whether the credit is in, not its terms; customs and the agencies, nothing)
         creditPending: s.payment === "lc" && !gov ? creditPending(st, s) : undefined,

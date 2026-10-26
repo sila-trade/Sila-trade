@@ -8,6 +8,7 @@ import { fmtDate } from "@/lib/format";
 import { COUNTRY, PROFILE } from "@/lib/sila/catalog";
 import { useMe } from "@/lib/sila/me";
 import { Paged } from "@/components/sila/pages";
+import { found, SearchBox } from "@/components/sila/search";
 import { checkByHand, decideVerification } from "@/lib/sila/store";
 import { LIVE } from "@/lib/mode";
 import { OpenFile } from "@/components/live/file";
@@ -29,6 +30,7 @@ export default function Verifications() {
   const { L, lang } = useT();
   const tx = useTx();
   const [tab, setTab] = useState<"pending" | "done">("pending");
+  const [q, setQ] = useState("");
   const [decide, setDecide] = useState<{ id: string; approve: boolean } | null>(null);
   const [note, setNote] = useState("");
   // a foreign supplier: whether it makes the goods or only trades them (a duty-free GCC origin needs a producer)
@@ -43,7 +45,9 @@ export default function Verifications() {
   const missing = (org: string) => { const o = st.orgs[org]; return o ? papersFor(o).filter((t) => { const p = st.papers.find((x) => x.org === org && x.type === t); return !p || !st.docs[p.doc]?.file; }) : []; };
   const queued = (v: Verification) => v.state === "pending_review" && (!checkedApp(v) || complete(v));
   const registering = st.verifications.filter((v) => v.state === "pending_review" && checkedApp(v) && !complete(v));
-  const list = st.verifications.filter((v) => (tab === "pending" ? queued(v) : v.state !== "pending_review"));
+  // (an application found by its company's name in either language, its e-mail or an identifier, or the person checked)
+  const named = (v: Verification) => { const o = st.orgs[v.org], p = v.person ? st.people[v.person] : undefined; return found(q, o?.name.en, o?.name.ar, o?.short.en, o?.short.ar, o?.email, ...Object.values(o?.ids ?? {}), p?.name.en, p?.name.ar, p?.email); };
+  const list = st.verifications.filter((v) => (tab === "pending" ? queued(v) : v.state !== "pending_review") && named(v));
   const target = decide ? st.verifications.find((v) => v.id === decide.id) : undefined;
   // verifying what weighs high takes the reviewer's reason, on the record
   const high = target && decide?.approve ? highOn(st, target) : 0;
@@ -53,7 +57,9 @@ export default function Verifications() {
     <>
       <PageHeader title={tx("Company verification", "توثيق الشركات")}
         sub={tx("Each application comes here once it is complete, with Sila's checks on it. You decide every one.", "يصل كل طلب إلى هنا عند اكتماله، ومعه نتائج فحوص صلة. وتبتّون في كل طلب.")} />
-      <div className="mb-4"><Tabs value={tab} onChange={setTab} items={[{ value: "pending", label: tx("To review", "للمراجعة"), count: st.verifications.filter(queued).length }, { value: "done", label: tx("Decided", "تم البت"), count: st.verifications.filter((v) => v.state !== "pending_review").length }]} /></div>
+      <div className="mb-4 space-y-3">
+        <SearchBox value={q} onChange={setQ} placeholder={tx("Search by company, person, e-mail or identifier", "ابحثوا بالشركة أو الشخص أو البريد الإلكتروني أو المعرّف")} />
+        <Tabs value={tab} onChange={setTab} items={[{ value: "pending", label: tx("To review", "للمراجعة"), count: st.verifications.filter(queued).length }, { value: "done", label: tx("Decided", "تم البت"), count: st.verifications.filter((v) => v.state !== "pending_review").length }]} /></div>
       {tab === "pending" && registering.length > 0 && (
         <div className="mb-4 text-[12.5px] text-muted">
           <More show={tx(`${registering.length} still completing ${registering.length === 1 ? "its application" : "their applications"}`, `${registering.length} ${registering.length === 1 ? "شركة تستكمل طلبها" : "شركات تستكمل طلباتها"}`)} hide={tx("Hide", "إخفاء")}>
@@ -64,8 +70,8 @@ export default function Verifications() {
           </More>
         </div>
       )}
-      {list.length === 0 ? <Card><Empty icon="verify" title={tx("Nothing to review", "لا شيء للمراجعة")} /></Card> : (
-        <Paged items={list} resetOn={tab} fewest={2} className="grid grid-cols-1 gap-5 lg:grid-cols-2">{(shown) => shown.map((v) => {
+      {list.length === 0 ? <Card><Empty icon="verify" title={q.trim() ? tx("Nothing found", "لم يُعثر على شيء") : tab === "pending" ? tx("Nothing to review", "لا شيء للمراجعة") : tx("Nothing decided yet", "لم يُبتّ في شيء بعد")} /></Card> : (
+        <Paged items={list} resetOn={`${tab}|${q}`} fewest={2} className="grid grid-cols-1 gap-5 lg:grid-cols-2">{(shown) => shown.map((v) => {
             const o = st.orgs[v.org];
             const inviter = st.requests.find((r) => r.to === v.org);
             return (

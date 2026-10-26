@@ -11,6 +11,7 @@ import { btn, Card, cx, Empty, field, label, Modal, PageHeader, TabBar } from "@
 import { isActionable, isClosed, isOpen, owedNow, stage } from "@/lib/sila/engine";
 import { useMe, type Me } from "@/lib/sila/me";
 import { usePages } from "@/components/sila/pages";
+import { found, SearchBox } from "@/components/sila/search";
 import { inviteClient } from "@/lib/sila/store";
 import { requestsOf, shipmentsAskedOf } from "@/components/sila/appoint";
 import { InvitationLink } from "@/components/sila/share-link";
@@ -173,11 +174,16 @@ function ClientCard({ me, c }: { me: Me; c: Client }) {
   );
 }
 
-/** The brokerage's clients, a card each, in pages. */
+/** The brokerage's clients, a card each, in pages, found by name, e-mail or identifier. */
 function ClientCards({ me, clients }: { me: Me; clients: Client[] }) {
-  const { shown, top, pager } = usePages(clients, clients.length, true, 2);
+  const tx = useTx();
+  const [q, setQ] = useState("");
+  const listed = clients.filter((c) => { const o = me.st.orgs[c.id]; return found(q, o?.name.en, o?.name.ar, o?.short.en, o?.short.ar, o?.email, ...Object.values(o?.ids ?? {})); });
+  const { shown, top, pager } = usePages(listed, `${clients.length}|${q}`, true, 2);
   return (
     <>
+      <div className="mb-3"><SearchBox value={q} onChange={setQ} placeholder={tx("Search by client name, e-mail or identifier", "ابحثوا باسم العميل أو البريد الإلكتروني أو المعرّف")} /></div>
+      {listed.length === 0 && <Card><Empty icon="queue" title={tx("Nothing found", "لم يُعثر على شيء")} /></Card>}
       <div ref={top} className="grid grid-cols-1 gap-4 md:grid-cols-2">
         {shown.map((c) => <div key={c.id} data-row className="grid"><ClientCard me={me} c={c} /></div>)}
       </div>

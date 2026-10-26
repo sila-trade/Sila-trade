@@ -19,6 +19,9 @@ function onboard(k) {
   };
   const addPerson = async (orgRow, who) => {
     await go(k.admin, "/admin/organisations/", 1200);
+    // (the list is in pages: found by its name)
+    const box = k.admin.getByPlaceholder("Search by name, e-mail or identifier");
+    if (typeof orgRow === "string" && await box.count()) { await box.fill(orgRow); await k.admin.waitForTimeout(600); }
     const row = k.admin.locator("tr").filter({ hasText: orgRow }).filter({ has: k.admin.getByRole("button", { name: "Add a person" }) }).first();
     await row.getByRole("button", { name: "Add a person" }).click(); await k.admin.waitForTimeout(300);
     await k.admin.fill("#m-name", who.name); await k.admin.fill("#m-email", who.email); await k.admin.fill("#m-title", who.title);

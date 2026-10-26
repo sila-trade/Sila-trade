@@ -186,6 +186,8 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   confirmPayment: spec(t(id, iso.optional()), onFile, { link: true }),
   // the importer's record of what it did at its bank (paid, accepted, settled there): the day and its own reference
   honourCollection: spec(t(id, id, iso.optional(), text(80).optional()), onFile, { ws: ["trade"] }),
+  // and of its bank's release of the documents, where the bank isn't on Sila: the bank's reference and the day
+  recordBankRelease: spec(t(id, text(80), iso.optional()), onFile, { ws: ["trade"] }),
   sendOriginals: spec(t(id, text(80).optional(), text(80).optional()), onFile, { link: true }),
   returnOriginals: spec(t(id, text(80), text(80).optional()), onFile),
   sendSetOriginals: spec(t(id, id, text(80), text(80).optional()), onFile, { link: true }),

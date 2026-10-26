@@ -14,6 +14,7 @@ import { COUNTRY, PROFILE } from "@/lib/sila/catalog";
 import { partiesOf, stage } from "@/lib/sila/engine";
 import { useMe, type Me } from "@/lib/sila/me";
 import { usePages } from "@/components/sila/pages";
+import { found, SearchBox } from "@/components/sila/search";
 import type { Org, Shipment } from "@/lib/sila/types";
 import { appointBroker, appointBrokerByEmail, endMandate, setMandateSharing } from "@/lib/sila/store";
 import { brokerageAt } from "@/lib/sila/actions";
@@ -134,14 +135,18 @@ export default function Partners() {
   );
 }
 
-/** The companies the viewer's files share with it, in pages. */
+/** The companies the viewer's files share with it, in pages, found by name, e-mail or country. */
 function TradingPartners({ me, files, others }: { me: Me; files: Shipment[]; others: Org[] }) {
   const { L } = useT();
   const tx = useTx();
-  const { shown, top, pager } = usePages(others, others.length);
+  const [q, setQ] = useState("");
+  const listed = others.filter((o) => found(q, o.name.en, o.name.ar, o.short.en, o.short.ar, o.email, COUNTRY[o.country]?.en, COUNTRY[o.country]?.ar));
+  const { shown, top, pager } = usePages(listed, `${others.length}|${q}`);
   return (
     <Card>
       <CardHeader title={tx("Trading partners", "الشركاء التجاريون")} count={others.length} sub={tx("From your shipment files. There is no public directory; you reach a company through a file.", "من ملفات شحناتكم. لا يوجد دليل عام؛ تصلون إلى الشركة عبر ملف.")} />
+      {others.length > 0 && <div className="border-b border-line px-5 py-3"><SearchBox value={q} onChange={setQ} placeholder={tx("Search by company, e-mail or country", "ابحثوا بالشركة أو البريد الإلكتروني أو الدولة")} /></div>}
+      {others.length > 0 && listed.length === 0 && <Empty icon="contacts" title={tx("Nothing found", "لم يُعثر على شيء")} />}
       <div ref={top}><ul className="divide-y divide-line">
         {shown.map((o) => (
           <li key={o.id} data-row className="flex items-center gap-4 px-5 py-3.5">

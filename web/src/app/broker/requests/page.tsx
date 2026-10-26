@@ -13,6 +13,7 @@ import { dotted, useTariff } from "@/components/sila/tariff-codes";
 import type { Asked } from "@/lib/sila/types";
 import { useMe } from "@/lib/sila/me";
 import { usePages } from "@/components/sila/pages";
+import { found, SearchBox } from "@/components/sila/search";
 import { acceptAppointment, acceptShipment, declineAppointment, declineShipment } from "@/lib/sila/store";
 import { owns, termsIn } from "@/lib/i18n";
 
@@ -32,8 +33,12 @@ export default function Requests() {
   const [answered, setAnswered] = useState<{ importer: string; file?: string; yes: boolean } | null>(null);
   // a shipment's brief, opened before answering it (under an appointment, the answer is the appointment's)
   const [brief, setBrief] = useState<{ x: Asked; appointment?: boolean } | null>(null);
+  const [q, setQ] = useState("");
   const shipments = me ? shipmentsAskedOf(me.st, me.org.id) : [];
-  const { shown, top, pager } = usePages(shipments, shipments.length);
+  // (a shipment found by its file number, its goods, or its client's or supplier's name)
+  const called = (id: string) => [me?.st.orgs[id]?.name.en, me?.st.orgs[id]?.name.ar];
+  const asked = shipments.filter((x) => found(q, x.id, x.goods.en, x.goods.ar, ...called(x.importer), ...called(x.exporter)));
+  const { shown, top, pager } = usePages(asked, `${shipments.length}|${q}`);
   if (!me) return null;
   const st = me.st;
   const list = requestsOf(st, me.org.id);
@@ -64,6 +69,8 @@ export default function Requests() {
       {shipments.length > 0 && (
         <Card className="mb-4">
           <CardHeader title={tx("Shipments from your clients", "شحنات من عملائكم")} count={shipments.length} />
+          <div className="border-b border-line px-5 py-3"><SearchBox value={q} onChange={setQ} placeholder={tx("Search by file, goods or company", "ابحثوا بالملف أو البضاعة أو الشركة")} /></div>
+          {asked.length === 0 && <Empty icon="inbox" title={tx("Nothing found", "لم يُعثر على شيء")} />}
           <div ref={top}><ul className="divide-y divide-line">
             {shown.map((x) => {
               const Icon = MODE_ICON[x.mode];

@@ -5,7 +5,7 @@ import { useT } from "@/components/i18n-provider";
 import { OrgLine, useNow, useTx } from "@/components/sila/bits";
 import { Diligence } from "@/components/sila/diligence";
 import { CheckMark, Matches, Monitoring as Screened, OpenAlerts } from "@/components/sila/kyb";
-import { Badge, btn, Card, CardHeader, cx, Empty, field, Modal, PageHeader, Stat, Tabs } from "@/components/ui";
+import { Badge, btn, Card, CardHeader, cx, Empty, field, Modal, PageHeader, Tabs } from "@/components/ui";
 import { fmtDate, fmtTime } from "@/lib/format";
 import { api } from "@/lib/live/api";
 import { LIVE } from "@/lib/mode";
@@ -13,8 +13,9 @@ import { COUNTRY } from "@/lib/sila/catalog";
 import { checked as ddChecked, DD_NAME, findingOf, openFindings, riskOf, RULES } from "@/lib/sila/diligence";
 import { ALERT_KIND, alertsOf, KYB_KEYS, KYB_NAME, KYB_STATUS, kybStatus, kybTone, lastScreening, SANCTION_LIST, usListsOf, usListsOnly } from "@/lib/sila/kyb";
 import { useMe } from "@/lib/sila/me";
-import { PENDING } from "@/lib/sila/connections";
 import { OpenFile } from "@/components/live/file";
+import { Paged } from "@/components/sila/pages";
+import { found, SearchBox } from "@/components/sila/search";
 import { DocModal } from "@/components/sila/paper";
 import { decideAlert, reviewFinding } from "@/lib/sila/store";
 import type { DdKey, SanctionList } from "@/lib/sila/types";
@@ -30,7 +31,8 @@ export default function MonitoringPage() {
   const { L, lang } = useT();
   const tx = useTx();
   const now = useNow();
-  const [tab, setTab] = useState<"alerts" | "companies" | "lists" | "system">("alerts");
+  const [tab, setTab] = useState<"alerts" | "decided" | "companies" | "lists">("alerts");
+  const [q, setQ] = useState("");
   const [decide, setDecide] = useState<{ org: string; alert: string; clear: boolean } | null>(null);
   const [review, setReview] = useState<{ org: string; key: DdKey; relevant: boolean } | null>(null);
   const [note, setNote] = useState("");
@@ -47,6 +49,9 @@ export default function MonitoringPage() {
   // the last screening: when the server last checked the lists (the real product), or this morning's run (the demo)
   const checked = st.screening ? st.screening.lists.map((l) => l.checked ?? "").sort().pop() || undefined : lastScreening(now);
   const open = alerts.filter((x) => x.a.state === "open").length + findings.length;
+  const decided = alerts.filter((x) => x.a.state !== "open");
+  // (a party found by its name in either language, its e-mail or its country)
+  const parties = orgs.filter((o) => found(q, o.name.en, o.name.ar, o.short.en, o.short.ar, o.email, COUNTRY[o.country]?.en, COUNTRY[o.country]?.ar));
   const target = decide ? alerts.find((x) => x.a.id === decide.alert) : undefined;
   // confirming a match on a US export-control list records it; it suspends nothing
   const listing = !!decide && !decide.clear && !!target && usListsOnly(target.a);
@@ -55,22 +60,18 @@ export default function MonitoringPage() {
   const save = () => { if (review) reviewFinding(me.actor, review.org, review.key, review.relevant, note.trim()); else if (decide) decideAlert(me.actor, decide.org, decide.alert, decide.clear, note.trim()); close(); };
   return (
     <>
-      <PageHeader title={tx("Monitoring", "المراقبة")} sub={tx("Every party: screened every day, checked when it comes into play and every month.", "كل طرف: فحص يومي، وتحقق عند دخوله وكل شهر.")} />
-      <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-3">
-        <Stat label={tx("Parties checked", "الأطراف المفحوصة")} value={orgs.length} hint={tx(`${orgs.filter((o) => riskOf(o)!.risk === "high").length} high risk`, `${orgs.filter((o) => riskOf(o)!.risk === "high").length} عالية المخاطر`)} />
-        <Stat label={tx("Open alerts", "تنبيهات مفتوحة")} value={open} hint={tx("to clear or confirm", "للإغلاق أو التأكيد")} tone={open ? "warn" : "ok"} />
-        <Stat label={tx("Last screening", "آخر فحص")} value={checked ? fmtTime(checked, lang) : "–"} hint={checked ? fmtDate(checked, lang) : tx("Not yet", "لم يتم بعد")} />
-      </div>
-      <div className="mb-4"><Tabs value={tab} onChange={setTab} label={tx("Monitoring", "المراقبة")} items={[{ value: "alerts", label: tx("Alerts", "التنبيهات"), count: open }, { value: "companies", label: tx("Parties", "الأطراف"), count: orgs.length }, ...(LIVE ? [{ value: "lists" as const, label: tx("Sanctions lists", "قوائم العقوبات") }, { value: "system" as const, label: tx("Automation", "الأتمتة") }] : [])]} /></div>
+      <PageHeader title={tx("Screening", "الفحص")} sub={tx("Every party is screened against the sanctions lists each day, and its due diligence checked when it comes into play and each month. What they find waits here for your decision.", "يُفحص كل طرف مقابل قوائم العقوبات يومياً، وتُراجع العناية الواجبة عند دخوله وكل شهر. وما يُعثر عليه ينتظر قراركم هنا.")} />
+      <p className="-mt-2 mb-4 text-[12.5px] text-muted">{checked ? tx(`Last screened ${fmtDate(checked, "en")}, ${fmtTime(checked, "en")}`, `آخر فحص ${fmtDate(checked, "ar")}، ${fmtTime(checked, "ar")}`) : tx("Not screened yet", "لم يُفحص بعد")}</p>
+      <div className="mb-4"><Tabs value={tab} onChange={setTab} label={tx("Screening", "الفحص")} items={[{ value: "alerts", label: tx("To decide", "للبت"), count: open }, { value: "decided", label: tx("Decided", "تم البت"), count: decided.length },
+        { value: "companies", label: tx("Parties", "الأطراف"), count: orgs.length }, ...(LIVE ? [{ value: "lists" as const, label: tx("Sanctions lists", "قوائم العقوبات") }] : [])]} /></div>
 
       {tab === "lists" && <Lists />}
-      {tab === "system" && <System />}
 
-      {tab === "alerts" && (
+      {(tab === "alerts" || tab === "decided") && (
         <Card>
-          {alerts.length === 0 && findings.length === 0 ? <Empty icon="verify" title={tx("Nothing found", "لم يُعثر على شيء")} /> : (
+          {(tab === "alerts" ? open : decided.length) === 0 ? <Empty icon="verify" title={tab === "alerts" ? tx("Nothing to decide", "لا شيء للبت") : tx("Nothing decided yet", "لم يُبتّ في شيء بعد")} /> : (
             <ul className="divide-y divide-line">
-              {findings.map(({ o, c }) => (
+              {tab === "alerts" && findings.map(({ o, c }) => (
                 <li key={`${o.id}:${c.key}`} className="flex flex-wrap items-start gap-x-4 gap-y-2 px-5 py-4">
                   <CircleAlert className="mt-0.5 size-4 shrink-0 text-bad" />
                   {(() => {
@@ -91,7 +92,7 @@ export default function MonitoringPage() {
                   </div>
                 </li>
               ))}
-              {alerts.map(({ o, a }) => (
+              {alerts.filter((x) => (x.a.state === "open") === (tab === "alerts")).map(({ o, a }) => (
                 <li key={a.id} className="flex flex-wrap items-start gap-x-4 gap-y-2 px-5 py-4">
                   {a.state === "open" ? <CircleAlert className="mt-0.5 size-4 shrink-0 text-bad" /> : <CircleCheck className="mt-0.5 size-4 shrink-0 text-ok" />}
                   <div className="min-w-0 flex-1 basis-72">
@@ -102,10 +103,10 @@ export default function MonitoringPage() {
                   </div>
                   {a.state === "open" && (
                     <div className="flex gap-2">
-                      <button onClick={() => { setNote(""); setDecide({ org: o.id, alert: a.id, clear: true }); }} className={cx(btn.secondary, "px-3 py-1.5 text-[12.5px]")}>{tx("Clear", "إغلاق")}</button>
+                      <button onClick={() => { setNote(""); setDecide({ org: o.id, alert: a.id, clear: true }); }} className={cx(btn.secondary, "px-3 py-1.5 text-[12.5px]")}>{a.kind === "sanctions" ? tx("Not a match", "ليس تطابقاً") : tx("No concern", "لا يُعدّ خطراً")}</button>
                       {usListsOnly(a)
                         ? <button onClick={() => { setNote(""); setDecide({ org: o.id, alert: a.id, clear: false }); }} className={cx(btn.secondary, "px-3 py-1.5 text-[12.5px]")}>{tx("Confirm the listing", "تأكيد الإدراج")}</button>
-                        : <button onClick={() => { setNote(""); setDecide({ org: o.id, alert: a.id, clear: false }); }} className={cx(btn.danger, "px-3 py-1.5 text-[12.5px]")}>{tx("Suspend company", "تعليق الشركة")}</button>}
+                        : <button onClick={() => { setNote(""); setDecide({ org: o.id, alert: a.id, clear: false }); }} className={cx(btn.danger, "px-3 py-1.5 text-[12.5px]")}>{a.kind === "sanctions" ? tx("A match: suspend the company", "تطابق: علّقوا الشركة") : tx("Suspend the company", "علّقوا الشركة")}</button>}
                     </div>
                   )}
                 </li>
@@ -115,12 +116,13 @@ export default function MonitoringPage() {
         </Card>
       )}
 
-      {tab === "companies" && (
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-          {orgs.map((o) => {
+      {tab === "companies" && (<>
+        <div className="mb-4"><SearchBox value={q} onChange={setQ} placeholder={tx("Search by name, e-mail or country", "ابحثوا بالاسم أو البريد الإلكتروني أو الدولة")} /></div>
+        {parties.length === 0 && <Card><Empty icon="verify" title={tx("Nothing found", "لم يُعثر على شيء")} /></Card>}
+        <Paged items={parties} resetOn={q} fewest={2} className="grid grid-cols-1 gap-5 lg:grid-cols-2">{(shown) => shown.map((o) => {
             const status = kybStatus(o);
             return (
-              <Card key={o.id}>
+              <div key={o.id} data-row className="grid"><Card>
                 <CardHeader title={<OrgLine org={o} />} sub={`${L(COUNTRY[o.country] ?? { en: o.country, ar: o.country })}${o.kyb?.since ? ` · ${tx("verified since", "موثّقة منذ")} ${fmtDate(o.kyb.since, lang)}` : ""}`} action={<Badge tone={kybTone(status)}>{L(KYB_STATUS[status])}</Badge>} />
                 {/* why Sila's reviewer rejected it, and what it was asked for */}
                 {o.kyb?.refused ? (
@@ -154,11 +156,19 @@ export default function MonitoringPage() {
                   })}
                 </ul>}
                 <Screened o={o} className="border-t border-line px-5 py-3" />
-              </Card>
+              </Card></div>
             );
-          })}
-        </div>
-      )}
+          })}</Paged>
+        <Card className="mt-6">
+        <CardHeader title={tx("The rules the checks apply", "القواعد التي تطبّقها الفحوص")} sub={tx("Fixed rules on what each party gives and what the sources say. They weigh what they find; Sila's reviewer decides every application.", "قواعد ثابتة على ما يقدّمه كل طرف وما تقوله المصادر. تزن ما تجده، ويبتّ مراجع صلة في كل طلب.")} />
+        {([["High: can't be right as given", "عالية: لا يصح كما قُدّم", RULES.refuse], ["Passes a check", "تجتاز فحصاً", RULES.confirm], ["Medium: needs a look", "متوسطة: تحتاج نظرة", RULES.review]] as const).map(([en, ar, list]) => (
+          <div key={en} className="border-b border-line last:border-b-0">
+            <h3 className="bg-surface-2 px-5 py-2 text-[12.5px] font-semibold text-muted">{tx(en, ar)}</h3>
+            <ul className="divide-y divide-line">{list.map((r) => <li key={r.en} className="px-5 py-2.5 text-[13px]">{L(r)}</li>)}</ul>
+          </div>
+        ))}
+      </Card>
+      </>)}
 
       <Modal open={!!decide || !!review} onClose={close}
         title={review ? tx(`${DD_NAME[review.key].en}: ${reviewOrg ? reviewOrg.short.en : ""}`, `${DD_NAME[review.key].ar}: ${reviewOrg ? reviewOrg.short.ar : ""}`) : decide?.clear ? tx(`Clear the alert: ${target ? target.o.short.en : ""}`, `إغلاق التنبيه: ${target ? target.o.short.ar : ""}`) : listing ? tx(`Confirm the listing: ${target!.o.short.en}`, `تأكيد الإدراج: ${target!.o.short.ar}`) : tx(`Suspend ${target ? target.o.short.en : "the company"}`, `تعليق ${target ? target.o.short.ar : "الشركة"}`)}
@@ -206,86 +216,5 @@ function Lists() {
         </ul>
       )}
     </Card>
-  );
-}
-
-type Ops = { ok: boolean; at: string; checks: { name: string; ok: boolean; detail: string }[] };
-
-/**
- * Everything Sila does by itself, by area (the rules and regulations it checks against, what it knows of every party,
- * its reference data, its own running), each as the server sees it, what is behind first; then the sources it should be
- * fed by that it can't read yet, with what connecting each takes.
- */
-function System() {
-  const { L, lang } = useT();
-  const tx = useTx();
-  const [s, setS] = useState<Ops | null>(null);
-  const [problem, setProblem] = useState("");
-  useEffect(() => { api<Ops>("GET", "/api/ops").then(setS).catch((e: Error) => setProblem(e.message)); }, []);
-  const name = (n: string) => {
-    const [kind, what] = n.split(":");
-    if (kind === "sanctions" && what in SANCTION_LIST) return L(SANCTION_LIST[what as SanctionList]);
-    if (kind === "regulation") return what === "review" ? tx("Regulation changes to review", "تغييرات نظامية للمراجعة") : tx("Regulation watcher", "مراقب الأنظمة");
-    const known: Record<string, [string, string]> = {
-      "outbox:mail": ["E-mail", "البريد الإلكتروني"], "outbox:read": ["Reading uploads", "قراءة الملفات المرفوعة"], "outbox:ebl": ["eBL transfers", "نقل البوالص الإلكترونية"], "outbox:account": ["Account e-mails", "رسائل الحسابات"],
-      "ledger:batches": ["Ledger batches", "دفعات السجل"], "ledger:anchors": ["Anchoring on the chain", "التثبيت على السلسلة"],
-      benchmarks: ["Valuation benchmarks (UN Comtrade)", "مراجع القيمة (كومتريد)"], "reference:tariff": ["Kuwait's tariff", "التعريفة الجمركية الكويتية"], "reference:fx": ["Exchange rates (Central Bank of Kuwait)", "أسعار الصرف (بنك الكويت المركزي)"], "reference:rules": ["Document rules", "قواعد المستندات"],
-      "registry:lei": ["LEI register watch", "مراقبة سجل LEI"], diligence: ["Due diligence", "العناية الواجبة"], verification: ["Company verification", "توثيق الشركات"],
-    };
-    const k = known[n];
-    return k ? tx(k[0], k[1]) : n;
-  };
-  const AREAS: { title: [string, string]; of: (n: string) => boolean }[] = [
-    { title: ["Rules and regulations", "القواعد والأنظمة"], of: (n) => n.startsWith("regulation") || n === "reference:tariff" || n === "reference:rules" },
-    { title: ["Know your customer and anti-money laundering", "اعرف عميلكم ومكافحة غسل الأموال"], of: (n) => n.startsWith("sanctions") || n === "diligence" || n === "verification" || n.startsWith("registry") },
-    { title: ["Reference data", "البيانات المرجعية"], of: (n) => n === "reference:fx" || n === "benchmarks" },
-    { title: ["Sila's own running", "تشغيل صلة"], of: (n) => n.startsWith("outbox") || n.startsWith("ledger") },
-  ];
-  const all = s?.checks ?? [];
-  return (
-    <div className="space-y-6">
-      <Card>
-        <CardHeader title={tx("What Sila does by itself", "ما تقوم به صلة وحدها")} sub={s ? (s.ok ? tx("Everything is keeping up", "كل شيء يسير في موعده") : tx("Something is behind", "هناك ما تأخّر")) + ` · ${fmtDate(s.at, lang, true)}` : undefined} />
-        {problem && <p role="alert" className="px-5 pt-3 text-[12.5px] text-bad">{problem}</p>}
-        {AREAS.map((a) => {
-          const checks = all.filter((c) => a.of(c.name)).sort((x, y) => Number(x.ok) - Number(y.ok));
-          if (!checks.length) return null;
-          return (
-            <div key={a.title[0]} className="border-b border-line last:border-b-0">
-              <h3 className="bg-surface-2 px-5 py-2 text-[12.5px] font-semibold text-muted">{tx(a.title[0], a.title[1])}</h3>
-              <ul className="divide-y divide-line">
-                {checks.map((c) => (
-                  <li key={c.name} className="flex items-start gap-3 px-5 py-3">
-                    {c.ok ? <CircleCheck className="mt-0.5 size-4 shrink-0 text-ok" /> : <CircleAlert className="mt-0.5 size-4 shrink-0 text-bad" />}
-                    <div className="min-w-0"><div className="text-[13.5px] font-semibold">{name(c.name)}</div><div className="ltr text-start text-[12px] text-muted">{c.detail}</div></div>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          );
-        })}
-      </Card>
-      <Card>
-        <CardHeader title={tx("The rules the checks apply", "القواعد التي تطبّقها الفحوص")} sub={tx("Fixed rules on what each party gives and what the sources say. They weigh what they find; Sila's reviewer decides every application.", "قواعد ثابتة على ما يقدّمه كل طرف وما تقوله المصادر. تزن ما تجده، ويبتّ مراجع صلة في كل طلب.")} />
-        {([["High: can't be right as given", "عالية: لا يصح كما قُدّم", RULES.refuse], ["Passes a check", "تجتاز فحصاً", RULES.confirm], ["Medium: needs a look", "متوسطة: تحتاج نظرة", RULES.review]] as const).map(([en, ar, list]) => (
-          <div key={en} className="border-b border-line last:border-b-0">
-            <h3 className="bg-surface-2 px-5 py-2 text-[12.5px] font-semibold text-muted">{tx(en, ar)}</h3>
-            <ul className="divide-y divide-line">{list.map((r) => <li key={r.en} className="px-5 py-2.5 text-[13px]">{L(r)}</li>)}</ul>
-          </div>
-        ))}
-      </Card>
-      <Card>
-        <CardHeader title={tx("Not connected yet", "لم يُربط بعد")} count={PENDING.length} sub={tx("The sources Sila should be fed by, and what connecting each takes.", "المصادر التي ينبغي أن تغذّي صلة، وما يتطلبه ربط كل منها.")} />
-        <ul className="divide-y divide-line">
-          {PENDING.map((p) => (
-            <li key={p.name.en} className="px-5 py-3">
-              <div className="text-[13.5px] font-semibold">{L(p.name)}</div>
-              <div className="text-[12.5px] text-muted">{L(p.gives)}</div>
-              <div className="mt-0.5 text-[12px] text-faint">{tx("Needs", "يتطلب")}: {L(p.needs)}</div>
-            </li>
-          ))}
-        </ul>
-      </Card>
-    </div>
   );
 }

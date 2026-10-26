@@ -1,9 +1,10 @@
 // Stage 3, office furniture from China under a letter of credit: Rawabi's purchasing manager opens the file and asks
 // Dasman Bank, through a link, for the credit, which the bank uploads there. The supplier, on its link, sends its
 // documents; the broker sends the certificate of origin back once; the forwarder uploads the paper house bill it issued,
-// to the bank's order, naming its agent at Shuwaikh; the documents reach the bank with the last of them; Rawabi shares the shipping documents with Dasman Bank, which examines and pays in its own
-// system; customs' valuation officer asks the broker a question; the shipping agent issues the delivery order; the
-// licensed broker approves the declaration, Sila's last step.
+// to the bank's order, naming its agent at Shuwaikh; the documents reach the bank with the last of them; Rawabi shares
+// the shipping documents with Dasman Bank, which examines and pays in its own system; customs' valuation officer asks the
+// broker a question; the shipping agent issues the delivery order; Rawabi records the bank's release of the documents;
+// the licensed broker approves the declaration, Sila's last step.
 const { stage } = require("./kit.cjs");
 const { flows } = require("./flows.cjs");
 const C = require("./cast.cjs");
@@ -171,6 +172,22 @@ stage("desks", async (k) => {
   await F.release(col, id, [/^Customs/]);
   const ready = await until(brk, (st) => F.fileOf(st, id)?.checklist.every((i) => i.state === "checked"), 20000);
   ok(F.fileOf(ready, id)?.checklist.every((i) => i.state === "checked"), `every document is in and checked (${F.fileOf(ready, id)?.checklist.filter((i) => i.state !== "checked").map((i) => `${i.type} ${i.state}`).join(", ") || "all"})`);
+  // Dasman Bank isn't on Sila: it examines the documents, Rawabi settles under the credit, and the bank releases them, all
+  // in its own system. Rawabi records the release with the bank's reference, signed; the broker declares from them
+  await go(imp, `/trade/shipment/?id=${id}`, 2000);
+  ok(/Settle with /.test(await main(imp)) && /isn.t on Sila/.test(await main(imp)), `with the documents at its bank, Rawabi's next step is to settle there and record the release (${(await seen(imp, 12))})`);
+  const rec = imp.getByRole("button", { name: "Record the release" });
+  if (await rec.count()) {
+    await rec.first().click(); await imp.waitForTimeout(300);
+    await imp.fill("#br-ref", "DB-REL-26-4471");
+    await imp.getByRole("dialog").getByRole("button", { name: "Review and sign" }).click();
+    await signHere(imp, k.PW);
+    const rel = await until(imp, (st) => !!F.fileOf(st, id)?.bankRelease);
+    ok(F.fileOf(rel, id)?.bankRelease?.ref === "DB-REL-26-4471", "Rawabi records Dasman Bank's release of the documents with the bank's reference, signed");
+    await go(imp, `/trade/shipment/?id=${id}`, 2000);
+    ok(!/Settle with |Waiting for the originals|examining the documents/.test(await main(imp)), `recorded, nothing on Rawabi's file waits on the bank any more (${(await seen(imp, 12))})`);
+    await shot(imp, "desks-bank-release-recorded");
+  } else ok(false, `Rawabi can't record its bank's release: ${await seen(imp)}`);
   const { est } = await F.declare(clerk, brk, id);
   ok(!!est, `Sila estimates the duty from the tariff: 5% on furniture (${est})`);
   await go(imp, `/trade/shipment/?id=${id}`, 2000);
