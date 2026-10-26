@@ -1,7 +1,7 @@
 import type { Bi } from "../i18n";
 import { HOME } from "./home";
 import { clock, demoHash, digest, eblOn, fabricating, newId } from "./env";
-import { CARRIAGE_TYPES, COUNTRY, DOC, docOn, entryKind, GCC, GOODS, incotermOf, MEAT_HS, onList, originGroup, PAPER_TYPES, RULES, sellerCarries, termsOf, TRANSPORT_ITEMS } from "./catalog";
+import { approvedBody, APPROVED_BODIES, CARRIAGE_TYPES, COUNTRY, DOC, docOn, entryKind, GCC, GMARK_LIST2, GOODS, incotermOf, MEAT_HS, onList, originGroup, PAPER_TYPES, RULES, sellerCarries, termsOf, TRANSPORT_ITEMS } from "./catalog";
 import { agencyName, agencyRef, barredBy, dutyLine, goodsName, hasRate, type KwLine, lineName, lineOf, tariffLines, tariffReady, toKwd } from "./tariff";
 import type { BlForm, BlKind, Check, ChecklistItem, Collection, Doc, DocType, Goods, ItemState, LedgerEvent, Line, Measure, Milestone, Originals, Payment, Request, Rule, Shipment, Stage, State } from "./types";
 import { lowerFirst, arDocs, noStop, owns, upperFirst } from "../i18n";
@@ -810,20 +810,31 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
       const other = packed.length ? named.filter((x) => !packed.includes(x.trim())) : [];
       const left = s.etd ?? tr?.date;
       const late = !!hc.date && !!left && kwDay(hc.date) > kwDay(left);
+      // issued after the goods were made: the latest production it says it covers, or the packing list's
+      const made = hc.produced ?? (pl?.lines ?? []).map((l) => l.produced).filter((x): x is string => !!x).sort().pop();
+      const early = !!hc.date && !!made && kwDay(hc.date) < kwDay(made);
+      // and every food batch shipped is on it, once it names batches
+      const goods = goodsLines(st, s);
+      const foodBatches = [...new Set((pl?.lines ?? []).filter((l, i) => { const hs = goods[i]?.hs || l.hs; return !!hs && isFoodBy(lineOf(hs)?.agencies ?? []); }).map((l) => l.batch?.trim()).filter((x): x is string => !!x))];
+      const leftOut = named.length ? foodBatches.filter((x) => !named.some((n) => n.trim() === x)) : [];
       const name = docOn(s, "HEALTH", "short");
       const bad = [
         ...(other.length ? [b(`${name.en} ${hc.number} names batch${other.length > 1 ? "es" : ""} ${other.join(", ")}, not on the packing list (${packed.join(", ")})`, `${name.ar} ${hc.number} تذكر التشغيلة ${other.join("، ")}، وليست في قائمة التعبئة (${packed.join("، ")})`)] : []),
         ...(late ? [other.length ? b(`dated ${fmtDate(hc.date!, "en")}, after the goods left on ${fmtDate(left!, "en")}`, `ومؤرخة في ${fmtDate(hc.date!, "ar")}، بعد خروج البضاعة في ${fmtDate(left!, "ar")}`)
           : b(`${name.en} ${hc.number} is dated ${fmtDate(hc.date!, "en")}, after the goods left on ${fmtDate(left!, "en")}`, `${name.ar} ${hc.number} مؤرخة في ${fmtDate(hc.date!, "ar")}، بعد خروج البضاعة في ${fmtDate(left!, "ar")}`)] : []),
       ];
-      if (packed.length && named.length || left) checks.push({ key: "certificate-goods", label: b("Health certificate is for these goods", "الشهادة الصحية لهذه البضاعة"), state: bad.length ? "fail" : "pass",
+      // (the certificate named once: what follows says "it")
+      const it = () => (bad.length ? b("it", "") : b(`${name.en} ${hc.number}`, `${name.ar} ${hc.number}`));
+      if (early) { const w = it(); bad.push(b(`${w.en} is dated ${fmtDate(hc.date!, "en")}, before the goods were made (${fmtDate(made!, "en")})`, `${w.ar ? `${w.ar} ` : ""}مؤرخة في ${fmtDate(hc.date!, "ar")}، قبل إنتاج البضاعة (${fmtDate(made!, "ar")})`)); }
+      if (leftOut.length) { const w = it(); bad.push(b(`${w.en} doesn't name batch${leftOut.length > 1 ? "es" : ""} ${leftOut.join(", ")} on the packing list`, `${w.ar ? `${w.ar} ` : ""}لا تذكر التشغيلة ${leftOut.join("، ")} المذكورة في قائمة التعبئة`)); }
+      if (packed.length && named.length || left || early) checks.push({ key: "certificate-goods", label: b("Health certificate is for these goods", "الشهادة الصحية لهذه البضاعة"), state: bad.length ? "fail" : "pass",
         detail: bad.length ? b(bad.map((x) => x.en).join("; "), bad.map((x) => x.ar).join("؛ "))
           : b(`${hc.number}${named.length ? `: batches ${named.join(", ")}` : ""}${left ? `; issued before the goods left` : ""}`, `${hc.number}${named.length ? `: التشغيلات ${named.join("، ")}` : ""}${left ? `؛ صدرت قبل خروج البضاعة` : ""}`),
         docs: [hc.id] });
     }
   }
   // 5d. a certificate of analysis reports on one batch: every batch the packing list ships has one naming it, and none
-  //     names a batch not shipped (MOH Decision 211/2022 Art. 3(2): the batch's certificate; PAFN: the batch's analysis).
+  //     names a batch not shipped (MOH Resolution 340/2025 Art. 3(2): the batch's certificate; PAFN: the batch's analysis).
   //     One document may carry the certificates of several batches
   {
     // (each as last sent: a corrected one stands in place of the first, which stays on the record)
@@ -862,12 +873,84 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
     }
   }
   // 5e. the Ministry of Health releases on an invoice naming the products' maker (the finished product's manufacturer,
-  //     the marketing authorisation holder or the batch release site) (MOH Decision 211/2022 Art. 3(1))
+  //     the marketing authorisation holder or the batch release site), and each product's batch and manufacturing and
+  //     expiry dates (MOH Resolution 340/2025 Art. 3(1))
   if (inv && s.checklist.some((i) => i.rule === "G-RELREQ")) {
     const maker = inv.producerName?.trim();
-    checks.push({ key: "invoice-maker", label: b("Invoice names the maker", "الفاتورة تذكر الشركة المصنعة"), state: maker ? "pass" : "warn",
-      detail: maker ? b(maker, maker) : b("The Ministry of Health releases medical, health and cosmetic products on an invoice naming their maker", "تُفرج وزارة الصحة عن المنتجات الطبية والصحية ومستحضرات التجميل على فاتورة تذكر الشركة المصنعة"),
+    const goods = goodsLines(st, s);
+    const medical = (inv.lines ?? []).map((l, i) => ({ l, n: i + 1, hs: goods[i]?.hs || l.hs })).filter((x) => !!x.hs && (lineOf(x.hs)?.agencies ?? []).includes(29));
+    const undated = medical.filter((x) => !x.l.batch?.trim() || !x.l.produced || !x.l.expires);
+    const lines = undated.map((x) => x.n).join(", ");
+    const gaps = [
+      ...(maker ? [] : [b("the maker", "الشركة المصنعة")]),
+      ...(undated.length ? [b(`the batch and the manufacturing and expiry dates of line ${lines}`, `رقم التشغيلة وتاريخي التصنيع والانتهاء للبند ${lines}`)] : []),
+    ];
+    checks.push({ key: "invoice-maker", label: b("Invoice names the maker, each batch and its dates", "الفاتورة تذكر الشركة المصنعة وكل تشغيلة وتواريخها"), state: gaps.length ? "warn" : "pass",
+      detail: gaps.length
+        ? b(`The Ministry of Health releases medical, health and cosmetic products on an invoice that gives ${gaps.map((g) => g.en).join(" and ")}`, `تُفرج وزارة الصحة عن المنتجات الطبية والصحية ومستحضرات التجميل على فاتورة تذكر ${gaps.map((g) => g.ar).join(" و")}`)
+        : b(medical.length ? `${maker}; batches ${medical.map((x) => x.l.batch).join(", ")}` : maker!, medical.length ? `${maker}؛ التشغيلات ${medical.map((x) => x.l.batch).join("، ")}` : maker!),
       docs: [inv.id] });
+  }
+  // 5g. food in date when it arrives (PAFN Resolution 6/2023 Art. 17, 31): food that runs out before it lands can't be
+  //     released, and the seller ships other goods
+  {
+    const goods = goodsLines(st, s);
+    const food = (pl?.lines ?? []).filter((l, i) => { const hs = goods[i]?.hs || l.hs; return !!l.expires && !!hs && isFoodBy(lineOf(hs)?.agencies ?? []); });
+    if (pl && food.length) {
+      const by = kwDay(s.eta ?? clock());
+      const gone = food.filter((l) => kwDay(l.expires!) <= by);
+      const soonest = [...food].sort((a, c) => a.expires!.localeCompare(c.expires!))[0];
+      checks.push({ key: "shelf-life", label: b("Food in date when it arrives", "الأغذية صالحة عند وصولها"), state: gone.length ? "fail" : "pass",
+        detail: gone.length
+          ? b(gone.map((l) => `${l.desc.en} runs out on ${fmtDate(l.expires!, "en")}`).join("; ") + (s.eta ? `, by the time it arrives (${fmtDate(s.eta, "en")})` : ""), gone.map((l) => `${l.desc.ar} تنتهي صلاحيته في ${fmtDate(l.expires!, "ar")}`).join("؛ ") + (s.eta ? `، عند وصوله (${fmtDate(s.eta, "ar")})` : ""))
+          : b(`The first to run out, ${soonest.desc.en}, is good to ${fmtDate(soonest.expires!, "en")}`, `أقربها انتهاءً، ${soonest.desc.ar}، صالح حتى ${fmtDate(soonest.expires!, "ar")}`),
+        docs: [pl.id] });
+    }
+  }
+  // 5h. KUCAS goods on an inspection report: from a body PAI approves, covering the consignment's models and quantity,
+  //     on a technical evaluation still valid when the goods arrive (2 years from testing, 3 for a CB report) or a GCC
+  //     conformity certificate, and inspected before the goods shipped (KUCAS guidelines §1–4). Without a report the
+  //     goods take PAI's own inspection at the port: nothing to check here
+  {
+    const r = docOf(st, s, "KTIR");
+    if (r) {
+      const kucas = goodsLines(st, s).filter((l) => (lineOf(l.hs)?.agencies ?? []).some((a) => [5, 51, 52, 53].includes(a)) || lineOf(l.hs)?.decree !== undefined);
+      const qty = kucas.reduce((n, l) => n + l.qty, 0), models = kucas.map((l) => l.model).filter((x): x is string => !!x);
+      const notCovered = r.covers?.models?.length ? models.filter((m) => !r.covers!.models!.includes(m)) : [];
+      const tested = r.ter?.tested, years = r.ter?.cb ? 3 : 2;
+      const valid = !!tested && kwDays(s.eta ?? new Date(clock()).toISOString(), tested) <= years * 365;
+      const bad: Bi[] = [
+        ...(approvedBody(r.body) ? [] : [b(`issued by ${r.body || "a body"}, which the Public Authority for Industry doesn't approve (${APPROVED_BODIES.join(", ")})`, `صادر عن ${r.body || "جهة"} لا تعتمدها الهيئة العامة للصناعة (${APPROVED_BODIES.join("، ")})`)]),
+        ...(notCovered.length ? [b(`it doesn't cover model ${notCovered.join(", ")} on the invoice`, `لا يشمل الطراز ${notCovered.join("، ")} المذكور في الفاتورة`)] : []),
+        ...(r.covers?.qty !== undefined && r.covers.qty < qty ? [b(`it covers ${r.covers.qty.toLocaleString("en")}; the invoice has ${qty.toLocaleString("en")}`, `يشمل ${r.covers.qty.toLocaleString("en")}، والفاتورة فيها ${qty.toLocaleString("en")}`)] : []),
+        ...(r.gcc ? [] : !r.ter ? [b("it names no technical evaluation (test) report behind it", "لا يذكر تقرير التقييم الفني (الاختبار) الذي يستند إليه")]
+          : !valid ? [b(`its test report ${r.ter.number}${tested ? ` (tested ${fmtDate(tested, "en")})` : ""} runs out before the goods arrive`, `تقرير الاختبار ${r.ter.number}${tested ? ` (اختُبر ${fmtDate(tested, "ar")})` : ""} ينتهي قبل وصول البضاعة`)] : []),
+      ];
+      const after = !!r.inspectedAt && !!s.etd && kwDay(r.inspectedAt) > kwDay(s.etd);
+      const name = docOn(s, "KTIR", "short");
+      checks.push({ key: "inspection-report", label: b("Inspection report for these goods, from an approved body", "تقرير فحص لهذه البضاعة من جهة معتمدة"), state: bad.length ? "fail" : after ? "warn" : "pass",
+        detail: bad.length ? b(`${name.en} ${r.number}: ${bad.map((x) => x.en).join("; ")}`, `${name.ar} ${r.number}: ${bad.map((x) => x.ar).join("؛ ")}`)
+          : after ? b(`${name.en} ${r.number}: the goods were inspected on ${fmtDate(r.inspectedAt!, "en")}, after they shipped (${fmtDate(s.etd!, "en")})`, `${name.ar} ${r.number}: فُحصت البضاعة في ${fmtDate(r.inspectedAt!, "ar")}، بعد شحنها (${fmtDate(s.etd!, "ar")})`)
+          : b(`${r.number} · ${approvedBody(r.body)}${r.gcc ? ` · GCC conformity certificate ${r.gcc}` : r.ter ? ` · test report ${r.ter.number}` : ""}`, `${r.number} · ${approvedBody(r.body)}${r.gcc ? ` · شهادة مطابقة خليجية ${r.gcc}` : r.ter ? ` · تقرير الاختبار ${r.ter.number}` : ""}`),
+        docs: [r.id] });
+    }
+  }
+  // 5i. low-voltage appliances on the Gulf List (2): a notified body's type-examination certificate for the models, in
+  //     force when the goods arrive (GSO technical regulation for low-voltage equipment, Art. 20, Annex 4)
+  {
+    const list2 = goodsLines(st, s).filter((l) => GMARK_LIST2.some((p) => l.hs.replace(/\D/g, "").startsWith(p)));
+    const g = docOf(st, s, "GTEC");
+    if (list2.length && g) {
+      const models = list2.map((l) => l.model).filter((x): x is string => !!x);
+      const missing = g.covers?.models?.length ? models.filter((m) => !g.covers!.models!.includes(m)) : [];
+      const lapsed = !!g.validUntil && kwDay(g.validUntil) < kwDay(s.eta ?? clock());
+      const name = docOn(s, "GTEC", "short");
+      checks.push({ key: "gmark", label: b("Type-examination certificate for the models, in force on arrival", "شهادة فحص النوع للطرازات، سارية عند الوصول"), state: lapsed || missing.length ? "fail" : "pass",
+        detail: lapsed ? b(`${name.en} ${g.number} runs out on ${fmtDate(g.validUntil!, "en")}, before the goods arrive`, `${name.ar} ${g.number} تنتهي في ${fmtDate(g.validUntil!, "ar")}، قبل وصول البضاعة`)
+          : missing.length ? b(`${name.en} ${g.number} doesn't cover model ${missing.join(", ")}`, `${name.ar} ${g.number} لا تشمل الطراز ${missing.join("، ")}`)
+            : b(`${g.number}${g.validUntil ? `, valid to ${fmtDate(g.validUntil, "en")}` : ""}`, `${g.number}${g.validUntil ? `، سارية حتى ${fmtDate(g.validUntil, "ar")}` : ""}`),
+        docs: [g.id] });
+    }
   }
   // 6. the documents say what the file declares: each line's code on the invoice, the packing list and the certificate
   //    of origin, and its quantity on the invoice (the others state packages and weights; no quantity where the importer
@@ -1396,6 +1479,9 @@ function blame(st: Pick<State, "docs">, s: Shipment, c: Check): DocType[] {
   // (or a health certificate for other batches, or issued after the goods left, or certificates of analysis that miss a
   // batch shipped or name one that isn't: the ones for these goods in their place)
   if (c.key === "validity" || c.key === "certificate-goods" || c.key === "analysis-batches") return c.docs.map((id) => st.docs[id]?.type).filter((t): t is DocType => !!t);
+  // an inspection report or type-examination certificate that isn't for these goods, and food that runs out before it
+  // lands: back to the sender, for the right paper or other goods
+  if (c.key === "inspection-report" || c.key === "gmark" || c.key === "shelf-life") return c.docs.map((id) => st.docs[id]?.type).filter((t): t is DocType => !!t);
   // the documents that differ from what the file declares, or don't back its origin
   if (c.key === "declared" || c.key === "origin") return c.docs.map((id) => st.docs[id]?.type).filter((t): t is DocType => !!t);
   // the invoice states less than the goods were declared for export at

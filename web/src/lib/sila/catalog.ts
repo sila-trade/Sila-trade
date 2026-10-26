@@ -285,6 +285,19 @@ const S = {
 // the code lists the requirements read, in one place (regulation/lists.ts)
 export { GMARK_LIST2, HALAL_HS, MEAT_HS, onList, VEHICLES } from "./regulation/lists";
 
+/** The bodies PAI approves to inspect and test KUCAS goods in the exporting country. */
+export const APPROVED_BODIES = ["SGS", "Bureau Veritas", "Intertek", "TÜV SÜD", "TÜV Rheinland"];
+/** A name's words: letters folded (TÜV is TUV), split at anything that isn't a letter or digit. */
+const nameWords = (x: string) => x.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+/**
+ * The approved body a report's issuer belongs to, by its name's words in order: "Intertek Testing Services Shanghai"
+ * and "SGS-CSTC Standards Technical Services" are Intertek and SGS; "SGSX Ltd" is not SGS.
+ */
+export const approvedBody = (issuer?: string) => {
+  const name = nameWords(issuer ?? "");
+  return name.length ? APPROVED_BODIES.find((n) => { const w = nameWords(n); return name.some((_, i) => w.every((x, j) => name[i + j] === x)); }) : undefined;
+};
+
 /**
  * Kuwait's document rules: the source of every checklist (07 §5.2). A baseline for every import, then layers for the
  * transport mode, the origin and the type of goods. Each is written from the law it cites, the same at every post (ADR 0029).

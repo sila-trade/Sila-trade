@@ -90,9 +90,16 @@ function lawDir(): string | undefined {
     .find((p): p is string => !!p && fs.existsSync(p));
 }
 
+/** The law publishers whose pages the corpus reads, and where on each the instrument's text runs. */
+const LAW_PAGES: Record<string, { from: RegExp; until: RegExp }> = {
+  "naserlawyer.com": { from: /^Facebook X Email LinkedIn WhatsApp$/, until: /^Facebook X Email LinkedIn WhatsApp$/ },
+  // the law office of Mesfer Ayedh: from its "Download PDF" link to the note that its site works through its app
+  "mesferlaw.com": { from: /^Download PDF$/, until: /^الموقع متاح حاليا خلال التطبيق فقط$/ },
+};
+
 /**
- * Every instrument whose text the corpus holds (docs/adr/0025), watched where the corpus read it: a page between the
- * publisher's share bars (the same lines scripts/law/build.py reads its articles from), a PDF by its bytes. A change goes
+ * Every instrument whose text the corpus holds (docs/adr/0025), watched where the corpus read it: a law publisher's page
+ * where its text runs (LAW_PAGES: the lines scripts/law/build.py reads its articles from), anything else by its bytes. A change goes
  * to the reviewer with the requirements that cite the instrument; the corpus is then rebuilt and the rules reviewed.
  */
 export function corpusSources(dir = lawDir()): Source[] {
@@ -105,9 +112,8 @@ export function corpusSources(dir = lawDir()): Source[] {
     const publisher = BODY[inst.body]?.name ?? inst.short;
     const rules = REQUIREMENTS.filter((r) => r.cite.some((c) => c.law === t.id)).map((r) => r.id);
     for (const [i, u] of [t.source.url, ...(t.translations ?? []).map((x) => x.url)].entries()) {
-      const page = !/\.pdf($|\?)/i.test(u) && new URL(u).host === "naserlawyer.com";
-      out.push({ id: `law:${t.id}${i ? `:${i}` : ""}`, publisher, title: inst.title, url: u, rules,
-        ...(page ? { from: /^Facebook X Email LinkedIn WhatsApp$/, until: /^Facebook X Email LinkedIn WhatsApp$/ } : { kind: "file" as const }) });
+      const marks = !/\.pdf($|\?)/i.test(u) ? LAW_PAGES[new URL(u).host] : undefined;
+      out.push({ id: `law:${t.id}${i ? `:${i}` : ""}`, publisher, title: inst.title, url: u, rules, ...(marks ?? { kind: "file" as const }) });
     }
   }
   return out;

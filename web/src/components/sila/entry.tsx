@@ -521,9 +521,11 @@ function LinesEditor({ kind, type, lines, onChange, origin, currency, codes, foo
   );
   // a food line asks its batch and dates: by the file's code for it, or the document's, or else by the shipment's goods
   const food = (hs: string) => (hs ? isFoodBy(lineOf(hs)?.agencies ?? []) : foodGoods);
-  // and a medical, health or cosmetic line its batch and dates too: the Ministry of Health matches them to the
-  // certificates of analysis and the samples (MOH Decision 211/2022, Arts. 3, 4)
-  const batched = (hs: string) => food(hs) || (!!hs && (lineOf(hs)?.agencies ?? []).includes(29));
+  // and a medical, health or cosmetic line its batch and dates too, on the packing list and on the invoice: the Ministry
+  // of Health releases on an invoice that gives them, and matches them to the certificates of analysis and the samples
+  // (MOH Resolution 340/2025, Arts. 3, 4)
+  const medical = (hs: string) => !!hs && (lineOf(hs)?.agencies ?? []).includes(29);
+  const batched = (hs: string) => food(hs) || medical(hs);
   const total = lines.reduce((n, l) => n + (l.value || 0), 0);
   return (
     <div>
@@ -576,14 +578,14 @@ function LinesEditor({ kind, type, lines, onChange, origin, currency, codes, foo
                   </select><Check k={`lines.${i}.kind`} /></div>}
                 {numIn(i, "netKg", tx("Net kg", "الصافي كغ"))}{numIn(i, "grossKg", tx("Gross kg", "القائم كغ"))}
               </div>}
-              {kind === "packing" && batched(code) && (() => {
-                // the law's own fields on a food line: starred, and why once under them while one is empty
+              {(kind === "packing" && batched(code) || type === "INV" && medical(code)) && (() => {
+                // the law's own fields on a food or medical line: starred, and why once under them while one is empty
                 const star = (f: string) => law.some((x) => x.key === `lines.${i}.${f}`) && <span className="text-bad"> *</span>;
                 const why = law.find((x) => missing.includes(x.key) && x.key.startsWith(`lines.${i}.`))?.why;
                 return <div className="mt-3">
                   <div className="grid gap-3 sm:grid-cols-3">
                     <div><label htmlFor={`l${i}-batch`} className={label}>{tx("Batch", "التشغيلة")}{star("batch")}</label><input id={`l${i}-batch`} value={l.batch ?? ""} onChange={(e) => put(i, { batch: e.target.value })} className={cx(field, "ltr", mark(`lines.${i}.batch`))} /></div>
-                    <div><label htmlFor={`l${i}-produced`} className={label}>{tx("Produced", "تاريخ الإنتاج")}</label><input id={`l${i}-produced`} type="date" value={(l.produced ?? "").slice(0, 10)} onChange={(e) => put(i, { produced: e.target.value })} className={cx(field, "ltr", mark(`lines.${i}.produced`))} /></div>
+                    <div><label htmlFor={`l${i}-produced`} className={label}>{tx("Produced", "تاريخ الإنتاج")}{star("produced")}</label><input id={`l${i}-produced`} type="date" value={(l.produced ?? "").slice(0, 10)} onChange={(e) => put(i, { produced: e.target.value })} className={cx(field, "ltr", mark(`lines.${i}.produced`))} /></div>
                     <div><label htmlFor={`l${i}-expires`} className={label}>{tx("Expires", "تاريخ الانتهاء")}{star("expires")}</label><input id={`l${i}-expires`} type="date" value={(l.expires ?? "").slice(0, 10)} onChange={(e) => put(i, { expires: e.target.value })} className={cx(field, "ltr", mark(`lines.${i}.expires`))} /></div>
                   </div>
                   {why && <RequiredNote why={why} />}

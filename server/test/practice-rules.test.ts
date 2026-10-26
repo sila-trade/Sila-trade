@@ -7,8 +7,8 @@ import type { Doc, DocType, Line, State } from "@core/types";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
 // The owner's practice questions of 20 Oct, decided from the law and the trade's practice:
-// - MOH Decision 211/2022 releases medical, health and cosmetic products on the invoice naming the maker, the finished
-//   product's certificate of analysis and the agent's letter asking for release (Art. 3);
+// - MOH Resolution 340/2025 releases medical, health and cosmetic products on the invoice naming the maker, each batch
+//   and its dates, the finished product's certificate of analysis and the agent's undertaking (Art. 3);
 // - a certificate of analysis reports on a batch: each batch shipped has one naming it;
 // - paid in advance, the importer's transfer is checked against the proforma (amount, currency, account), a flag only;
 // - PAAF may lift the plant import permit and phytosanitary certificate for goods it judges low-risk (GCC Agricultural
@@ -34,7 +34,7 @@ const LIPSTICK = "330410000000", TOMATOES = "070200000000", SHEEP = "01041010000
 beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
 beforeEach(() => { resetEnv(); st = seed(AT); });
 
-describe("MOH Decision 211/2022: a cosmetic is released on the documents of Art. 3", () => {
+describe("MOH Resolution 340/2025: a cosmetic is released on the documents of Art. 3", () => {
   it("asks the batches' certificate of analysis of the supplier and the release letter of the importer", () => {
     const s = file(open({ codes: [LIPSTICK], country: "FR" }));
     const coa = s.checklist.find((i) => i.rule === "G-COA"), letter = s.checklist.find((i) => i.rule === "G-RELREQ");
@@ -68,6 +68,9 @@ describe("MOH Decision 211/2022: a cosmetic is released on the documents of Art.
     const inv = put(id, "INV", { currency: "USD", total: 500, lines: [line(LIPSTICK)] });
     expect(check(id, "invoice-maker")).toMatchObject({ state: "warn" });
     inv.producerName = "Laboratoires Rive Gauche SAS";
+    // and each product's batch and manufacturing and expiry dates (Resolution 340/2025 Art. 3(1))
+    expect(check(id, "invoice-maker")!.detail.en).toMatch(/gives the batch and the manufacturing and expiry dates of line 1$/);
+    Object.assign(inv.lines![0], { batch: "LR-2610", produced: "2026-08-01", expires: "2029-07-31" });
     expect(check(id, "invoice-maker")).toMatchObject({ state: "pass" });
     // goods the Ministry doesn't release are asked no maker
     const other = open({ codes: ["940330100000"] });

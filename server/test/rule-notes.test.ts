@@ -50,7 +50,7 @@ describe("what Sila says of a document several requirements ask", () => {
     expect(sheetAs(pepper, "COA")!.what.en).not.toMatch(/medic/i);
     expect(ruleNote(rule("G-COA"), medicine).en).toMatch(/each batch shipped/);
     expect(sheetAs(medicine, "COA")!.what.en).not.toMatch(/pepper/);
-    // a cosmetic is released by the same Administration, on the same documents (MOH Decision 211/2022, Arts. 1, 3)
+    // a cosmetic is released by the same Administration, on the same documents (MOH Resolution 340/2025, Arts. 1, 3)
     const lipstick = file("330410000000", "FR");
     expect(ruleNote(rule("G-COA"), lipstick).en).toMatch(/each batch shipped/);
     expect(ruleNote(rule("G-RELREQ"), lipstick).en).toMatch(/not to sell them until it permits their circulation/);

@@ -290,7 +290,7 @@ export const SHEET: Partial<Record<DocType, Sheet>> = {
     when: b("Before the goods ship.", "قبل شحن البضاعة."),
   },
   COA: {
-    what: b("A laboratory's analysis of the batch. For ground red pepper, an original certificate from the country of origin that it is free of Sudan I and Para red (PAFN arrival documents, item 16); for medical products, the finished product's analysis, or for medical devices the batch's quality conformity certificate (MOH Resolution 211/2022, Art. 3).", "تحليل مختبري للتشغيلة. وللفلفل الأحمر المطحون شهادة أصلية من بلد المنشأ بخلوه من صبغتي السودان والبارا ريد (مستندات الوصول، البند 16)؛ وللمنتجات الطبية تحليل المنتج في شكله النهائي، أو شهادة مطابقة جودة التشغيلة للأجهزة الطبية (قرار وزارة الصحة 211/2022، المادة 3)."),
+    what: b("A laboratory's analysis of the batch. For ground red pepper, an original certificate from the country of origin that it is free of Sudan I and Para red (PAFN arrival documents, item 16); for medical products, the finished product's analysis, or for medical devices the batch's quality conformity certificate (MOH Resolution 340/2025, Art. 3).", "تحليل مختبري للتشغيلة. وللفلفل الأحمر المطحون شهادة أصلية من بلد المنشأ بخلوه من صبغتي السودان والبارا ريد (مستندات الوصول، البند 16)؛ وللمنتجات الطبية تحليل المنتج في شكله النهائي، أو شهادة مطابقة جودة التشغيلة للأجهزة الطبية (قرار وزارة الصحة 340/2025، المادة 3)."),
     who: b("The manufacturer or its laboratory, through the exporter.", "الشركة المصنعة أو مختبرها، عبر المصدّر."),
     you: b("You give the laboratory's analysis for the batch.", "تقدّمون تحليل المختبر للتشغيلة."),
     when: b("Before the goods ship.", "قبل شحن البضاعة."),

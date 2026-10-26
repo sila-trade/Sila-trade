@@ -66,7 +66,7 @@ const SELLERS: Record<string, { exporter: string; country: string; from: string;
   ningbo: { exporter: "ningbo", country: "CN", from: "CN", city: "Ningbo", locode: "CNNBO" }, najd: { exporter: "najd", country: "SA", from: "SA", city: "Riyadh", locode: "SARUH" },
   jebel: { exporter: "jebel", country: "EG", from: "AE", city: "Jebel Ali", locode: "AEJEA" }, basra: { exporter: "basra", country: "IQ", from: "IQ", city: "Basra", locode: "IQBSR" },
 };
-// lamps (KUCAS), rice (PAFN), tomatoes (PAFN and PAAF's plant quarantine), lipstick (MOH Decision 211/2022), routers
+// lamps (KUCAS), rice (PAFN), tomatoes (PAFN and PAAF's plant quarantine), lipstick (MOH Resolution 340/2025), routers
 // (KUCAS and CITRA), beef (PAFN, halal), biscuits (PAFN); every other requirement in the registry comes with REGULATED
 const GOODS: Record<string, string[]> = { lamps: ["940542000000"], rice: ["100630000000"], tomatoes: ["070200000000"], lipstick: ["330410000000"],
   routers: ["851762100000"], beef: ["020130000000"], biscuits: ["190531000000"],
@@ -833,7 +833,10 @@ function entered(type: string): Entered {
   // check sends it back, and the supplier sends it put right)
   const off = type === "INV" && pace === "invoice-differs" && !once.has("inv-differs");
   if (off) { once.add("inv-differs"); turned = true; }
-  const stated = off ? lines.map((l, i) => (i ? l : { ...l, qty: 90, value: 900 })).slice(0, Math.max(1, lines.length - 1)) : lines;
+  // (each line's batch and its production and expiry dates on the invoice: the Ministry of Health releases medical,
+  // health and cosmetic products on an invoice that gives them, Resolution 340/2025 Art. 3)
+  const dated = type === "INV" ? lines.map((l) => ({ ...l, batch: "B-1", produced: iso(now - 30 * DAY).slice(0, 10), expires: iso(now + 365 * DAY).slice(0, 10) })) : lines;
+  const stated = off ? dated.map((l, i) => (i ? l : { ...l, qty: 90, value: 900 })).slice(0, Math.max(1, dated.length - 1)) : dated;
   // (under a credit, the invoice made out to the importer by its legal name; or, the turn, to another buyer until corrected)
   const buyerName = type === "INV" && s.payment === "lc" ? (pace === "invoice-other-buyer" && !once.has("buyer-corrected") ? "Al Rawdah Foods Co." : `${st.orgs[s.importer].name.en} W.L.L.`) : undefined;
   // (flawed: the first line's amount isn't its quantity times its price, its code is no line of Kuwait's tariff (a code

@@ -3,7 +3,7 @@ import { fmtDate, kwDay, kwDays } from "../format";
 import { clock } from "./env";
 import { type Bi, arN, enDays, lowerFirst } from "../i18n";
 import { docOf, isDeclared, isOpen, landIn, measuresOn, RELEASED_BY } from "./engine";
-import { GMARK_LIST2, HALAL_HS, MEAT_HS, onList, VEHICLES } from "./catalog";
+import { approvedBody, GMARK_LIST2, HALAL_HS, MEAT_HS, onList, VEHICLES } from "./catalog";
 import { agencyOwn } from "./gov";
 import { docsOf } from "./regulation";
 import { authoritiesOf, authority, type BodyId, bodyName, bodyOf, type Cite, cite, citeText, isFoodBy } from "./law";
@@ -120,18 +120,7 @@ export const BOOKING: Record<"sample" | "inspection", Bi> = { sample: b("Samplin
 /** Where the agency checks the goods: the importer's warehouse is the other choice, for goods released under undertaking. */
 export const PLACES: Bi[] = [b("Port inspection yard", "ساحة المعاينة في الميناء"), b("Importer's warehouse", "مستودع المستورد")];
 
-/** The bodies PAI approves to inspect and test KUCAS goods in the exporting country. */
-export const APPROVED_BODIES = ["SGS", "Bureau Veritas", "Intertek", "TÜV SÜD", "TÜV Rheinland"];
-/** A name's words: letters folded (TÜV is TUV), split at anything that isn't a letter or digit. */
-const words = (x: string) => x.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
-/**
- * The approved body a report's issuer belongs to, by its name's words in order: "Intertek Testing Services Shanghai"
- * and "SGS-CSTC Standards Technical Services" are Intertek and SGS; "SGSX Ltd" is not SGS.
- */
-export const approvedBody = (issuer?: string) => {
-  const name = words(issuer ?? "");
-  return name.length ? APPROVED_BODIES.find((n) => { const w = words(n); return name.some((_, i) => w.every((x, j) => name[i + j] === x)); }) : undefined;
-};
+export { APPROVED_BODIES, approvedBody } from "./catalog";
 
 /** The goods lines as the invoice gives them, or the file's own until it arrives. */
 const linesOf = (st: Pick<State, "docs">, s: Shipment): Line[] => docOf(st, s, "INV")?.lines ?? s.lines;
@@ -491,6 +480,9 @@ export function lawRequires(st: Pick<State, "docs" | "orgs">, s: Shipment, type:
     const goods = linesOf(st, s);
     const why = b("Required for vehicles in Kuwait: the year of manufacture decides the tariff line and whether the vehicle may be imported (MOCI Resolution 59/2010, Art. 2)", "مطلوب للمركبات في الكويت: تحدد سنة الصنع بند التعرفة وجواز استيراد المركبة (قرار وزارة التجارة والصناعة 59/2010، المادة 2)");
     (e.lines ?? []).forEach((l, i) => { const code = goods[i]?.hs || l.hs; if (code && onList(VEHICLES, code)) out.push({ key: `lines.${i}.year`, why }); });
+    // a medical, health or cosmetic product: its batch and manufacturing and expiry dates
+    const med = b("Required for medical, health and cosmetic products in Kuwait: the Ministry of Health releases on an invoice that gives them (Resolution 340/2025, Art. 3)", "مطلوب للمنتجات الطبية والصحية ومستحضرات التجميل في الكويت: تُفرج وزارة الصحة على فاتورة تذكرها (القرار 340/2025، المادة 3)");
+    (e.lines ?? []).forEach((l, i) => { const code = goods[i]?.hs || l.hs; if (code && (lineOf(code)?.agencies ?? []).includes(29)) out.push({ key: `lines.${i}.batch`, why: med }, { key: `lines.${i}.produced`, why: med }, { key: `lines.${i}.expires`, why: med }); });
   }
   // food, by the tariff's numbers for the food authority (Resolution 6/2023 is its), whether or not it works on Sila
   const isFood = (hs: string) => isFoodBy(lineOf(hs)?.agencies ?? []);

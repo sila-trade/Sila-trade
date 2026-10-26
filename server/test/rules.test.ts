@@ -216,9 +216,11 @@ describe("a duty-free origin through a free zone", () => {
     recheck(st, s);
     const c = s.checks.find((x) => x.key === "certificate-goods")!;
     expect(c.state).toBe("fail");
-    expect(c.detail.en).toMatch(/names batch OTHER-9, not on the packing list \(PL-B-1.*\); dated 19 Oct 2026, after the goods left on 18 Oct 2026$/);
+    // and the food batch it leaves out (MOH and PAFN match certificates to the packing list's batches)
+    expect(c.detail.en).toMatch(/names batch OTHER-9, not on the packing list \(PL-B-1.*\); dated 19 Oct 2026, after the goods left on 18 Oct 2026; it doesn't name batch PL-B-2 on the packing list$/);
     expect(s.checklist.find((i) => i.type === "HEALTH")?.state).toBe("needs_correction");
-    st.docs["D-HC-T"] = { ...st.docs["D-HC-T"], date: "2026-10-17", covers: { batches: ["PL-B-1"] } } as never;
+    // the right one: dated before the goods left, for the batches shipped
+    st.docs["D-HC-T"] = { ...st.docs["D-HC-T"], date: "2026-10-17", covers: { batches: ["PL-B-1", "PL-B-2"] } } as never;
     recheck(st, s);
     expect(s.checks.find((x) => x.key === "certificate-goods")?.state).toBe("pass");
   });

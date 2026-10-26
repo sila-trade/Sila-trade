@@ -1900,12 +1900,13 @@ function lawStated(st: State, s: Shipment, type: DocType, e?: Entered) {
   };
   const missing = lawRequires(st, s, type, { lines: e?.lines }).filter((r) => !has(r.key));
   if (!missing.length) return;
-  const field = (k: string): Bi => k.endsWith(".year") ? b("year of manufacture", "سنة الصنع") : k.endsWith(".batch") ? b("batch", "رقم التشغيلة") : k.endsWith(".expires") ? b("expiry date", "تاريخ الانتهاء") : k === "verifyRef" ? b("reference to verify it with its issuer", "مرجع التحقق منها لدى مصدرها") : b(k, k);
+  const field = (k: string): Bi => k.endsWith(".year") ? b("year of manufacture", "سنة الصنع") : k.endsWith(".batch") ? b("batch", "رقم التشغيلة") : k.endsWith(".produced") ? b("production date", "تاريخ الإنتاج") : k.endsWith(".expires") ? b("expiry date", "تاريخ الانتهاء") : k === "verifyRef" ? b("reference to verify it with its issuer", "مرجع التحقق منها لدى مصدرها") : b(k, k);
   const lines = [...new Set(missing.map((r) => r.key.match(/^lines\.(\d+)\./)?.[1]).filter((x): x is string => !!x))].map((i) => Number(i) + 1);
   const what = [...new Map(missing.map((r) => [field(r.key).en, field(r.key)])).values()];
   const why = [...new Map(missing.map((r) => [r.why.en, r.why])).values()];
+  const list = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}` : xs[0]);
   need(false, "law_requires",
-    `Missing: the ${what.map((x) => x.en).join(" and ")}${lines.length ? ` of line ${lines.join(", ")}` : ""}. ${why.map((x) => x.en).join(". ")}`,
+    `Missing: the ${list(what.map((x) => x.en))}${lines.length ? ` of line ${lines.join(", ")}` : ""}. ${why.map((x) => x.en).join(". ")}`,
     `ناقص: ${what.map((x) => x.ar).join(" و")}${lines.length ? ` في البند ${lines.join("، ")}` : ""}. ${why.map((x) => x.ar).join(". ")}`);
 }
 
