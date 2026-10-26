@@ -77,9 +77,11 @@ let t;
   });
   const afterInv = await until(col, (st) => st.shipments.find((x) => x.id === fileId)?.checklist.some((i) => i.type === "INV" && i.state === "checked"));
   const s1 = afterInv.shipments.find((x) => x.id === fileId);
-  // (the releases the tariff names, the Ministry of Information's among them, are decided on the declaration in the
-  // agencies' own systems, as PAI's certificate is: none is on the file)
-  ok(["KTIR", "TYPE"].every((ty) => s1.checklist.some((i) => i.type === ty)) && !s1.checklist.some((i) => ["COC", "AGENCY"].includes(i.type)), "the routers' tariff line brings in PAI's inspection report and CITRA's type approval (the agencies' releases come in their own systems)");
+  // (the Ministry of Information licenses the import before the goods ship, from the importer; PAI's certificate is decided
+  // on the declaration in its own system: not on the file)
+  const moi = s1.checklist.find((i) => i.type === "AGENCY" && i.agencies?.includes(72));
+  ok(["KTIR", "TYPE"].every((ty) => s1.checklist.some((i) => i.type === ty)) && moi?.owner === s1.importer && moi?.due === "before_shipping" && !s1.checklist.some((i) => i.type === "COC"),
+    "the routers' tariff line brings in PAI's inspection report, CITRA's type approval, and the Ministry of Information's approval, the importer's before shipping");
   const inv = afterInv.docs[s1.checklist.find((i) => i.type === "INV")?.doc];
   ok(inv?.total === 46200, `the invoice states the amount the collection is for (${inv?.currency} ${inv?.total})`);
   await docOnLink("Technical inspection report", async () => {
@@ -198,6 +200,7 @@ let t;
   };
   const papersFill = (number, body, valid) => async (w) => { await w.fill("#e-number", number); for (const [id, v] of [["#e-issuingBody", body], ["#e-validUntil", valid], ["#e-date", day(0)]]) if (await w.locator(id).count()) await w.fill(id, v); };
   await submitOwn(col, PW.colleague, "/trade/shipment/", "Type approval", papersFill("CITRA-TA-26-04117", "CITRA", day(700)));
+  await submitOwn(col, PW.colleague, "/trade/shipment/", "Approval from the Ministry of Information", papersFill("MOI-EA-26-30917", "Ministry of Information, Engineering Affairs Sector", day(180)));
   // PAI's conformity clearance comes on the declaration (core procedure.ts): nothing to upload for it yet
 
   // the importer's own documents, released to the broker and customs (the broker's are its own)

@@ -139,7 +139,7 @@ let t;
   ok(/Desks/.test(await main(desk)) && /Approved/.test(await main(desk)), "customs' pre-arrival desk sees the declared file for the Nuwaiseeb border");
   await col.goto("about:blank"); await col.goto(`${B}/trade/shipment/?id=${fileId}`); await col.waitForTimeout(1800);
   await col.screenshot({ path: `${t.OUT}/road-2-done.png`, fullPage: true });
-  ok(/Declared|Declaration approved/.test(await main(col)) && /Nothing more is needed from you on Sila/.test(await main(col)), "by road: declared, nothing more asked");
+  ok(/Declared|Declaration approved/.test(await main(col)) && /files it in the customs system/.test(await main(col)), "by road: declared, the broker files it in the customs system");
 
   await col.screenshot({ path: `${t.OUT}/road-1-file.png`, fullPage: true });
 
