@@ -26,9 +26,9 @@ Every authority the tariff names is set up the same way and has one written work
 
 | Way | Bodies (tariff numbers) | On Sila |
 |---|---|---|
-| **Examines the goods** | <ul><li>PAFN (2)</li><li>PAAF: veterinary (1, 24) and agricultural (26) quarantine, one account, two views</li><li>PAI (5, 51–53)</li><li>Ministry of Health, drugs (29)</li><li>Environment Public Authority, chemicals (30)</li><li>CITRA (28)</li><li>MOCI precious metals (27)</li><li>Interior Ministry traffic (86)</li><li>Ministry of Information: printed matter (7), films and recordings (71)</li><li>Interior Ministry forensic laboratories (81)</li></ul> | <ul><li>A desk.</li><li>The file at shipment, or at the head's backstop.</li><li>Its documents already checked for the trade.</li><li>Its arrival plan and suggested tests from its law.</li><li>Its outcomes in its own terms, recorded on Sila optionally.</li><li>Holds after release.</li></ul> |
+| **Decides from the documents before arrival, and plans its work on them** | <ul><li>PAFN (2)</li><li>PAAF: veterinary (1, 24) and agricultural (26) quarantine, one account, two views</li><li>PAI (5, 51–53)</li><li>Ministry of Health, drugs (29)</li><li>Environment Public Authority, chemicals (30)</li><li>CITRA (28)</li></ul> | <ul><li>A desk.</li><li>The file at shipment, or at the head's backstop (five days before arrival unless the head sets another).</li><li>Its documents already checked for the trade.</li><li>Its arrival plan and suggested tests from its law.</li><li>Its outcomes in its own terms, recorded on Sila optionally.</li><li>Holds after release.</li></ul> |
+| **Acts only once the goods are here** | <ul><li>MOCI precious metals: assay and hallmark (27)</li><li>Interior Ministry traffic: vehicle inspection (86)</li><li>Ministry of Information: the printed-matter deposit (7), films and recordings (71)</li><li>Interior Ministry forensic laboratories (81)</li><li>NCCAL: the antiquity report within three days (19)</li></ul> | <ul><li>No desk.</li><li>Its step in the file's ending: what the importer does and by when, from its law.</li><li>Its result recorded from its notice, with its reference.</li></ul> |
 | **Licenses before import** | <ul><li>Interior Ministry (8, 82, 83, 85)</li><li>DGCA (13)</li><li>Fire Force (14)</li><li>KPC (15)</li><li>Central Bank (10)</li><li>Defence (12, 88)</li><li>Ministry of Health licences (37, 38)</li><li>EPA ozone (31) and waste (32)</li><li>Ministry of Information broadcast equipment (72)</li></ul> | <ul><li>No desk.</li><li>Its approval on the trader's file before shipping, checked against the goods and in force on arrival (built today).</li></ul> |
-| **Reports after arrival** | NCCAL (19) | No desk: the importer's three-day report, on the file as a dated step |
 | **Prohibits** | Line 99 and the bans in the law | Stopped on the trader's side before anything ships |
 
 The Ministry of Communications (11) stays the body's own release until confirmed: its line on smartphones beside CITRA
@@ -64,22 +64,20 @@ party (importer, broker, supplier, forwarder, line and agent, banks).
    - Customs gets the file at the supplier's invoice and packing list.
    - Each agency gets it when the goods ship, or N days before arrival, as its head sets.
    - Before shipment, customs' desk ranks a file on risk only.
-2. **Every examining body's scheme from its law:**
+2. **Every desk's scheme from its law,** at the depth PAFN's and PAI's have:
    - PAAF: veterinary and agricultural, one account, two views;
    - the Ministry of Health: release to the licensed warehouse, then samples;
    - EPA chemicals: samples to accredited laboratories;
-   - CITRA: type approval and serial numbers;
-   - MOCI precious metals: assay and hallmark, brand exemptions;
-   - Interior Ministry traffic: vehicle inspection;
-   - the Ministry of Information: deposit of printed matter, approval of films;
-   - forensic laboratories.
+   - CITRA: type approval and serial numbers.
 
-   Each scheme gets its plan options, the certificates it reads, its outcomes and its suggested tests, each cited.
-   Where the law is silent, the step stays generic and is marked to confirm.
-3. **The ending.** After the declaration, the file goes on until the goods are free to sell: duty paid, each body's
-   decision, customs' release and gate pass, delivery, then the holds and dated obligations. Each result is recorded
-   by the body if it chooses to work on Sila, otherwise by the broker or importer from the body's notice, always with
-   the body's reference.
+   Each scheme gets its plan options, the certificates it reads, its outcomes and its suggested tests, each cited. The
+   open steps are researched from the laws, the bodies' e-services and their published procedures; what can't be
+   sourced is marked.
+3. **The ending (decided 26 October).** After the declaration, the file goes on until the goods are free to sell:
+   duty paid, each body's decision, customs' release and gate pass, delivery, then the holds and dated obligations,
+   the steps of the bodies that act only once the goods are here among them. Each result is recorded by the body if it
+   chooses to work on Sila, otherwise by the broker or importer from the body's notice, always with the body's
+   reference.
 4. **One onboarding for every body.** Sila's admin adds each authority the same way: the organisation, its tariff
    numbers, its head, and its officers by invitation.
 5. **Customs:** the WCO office code for all seven posts.
@@ -116,21 +114,20 @@ party (importer, broker, supplier, forwarder, line and agent, banks).
 | Tue 27 | The cards for every body, the customs posts and the trade parties; the message catalogue; the decisions below put to you |
 | Wed 28 | Timing; one onboarding; the WCO office codes; angles A and B for the bodies already built |
 | Thu 29 | The schemes for PAAF, the Ministry of Health, EPA chemicals and CITRA, with their suggested tests |
-| Fri 30 | The schemes for precious metals, traffic, the Ministry of Information and the forensic laboratories; the ending |
+| Fri 30 | The ending, with the steps of the bodies that act once the goods are here |
 | Sat 31 | Angles A–D green; the scenario rebuilt |
 | Sun 1 | Angle E on the stack, alone; angle F, every window of every party; fixes the same day; the screenshots sent to you |
 | Mon 2 | Fixes from your review; the full gate; one release to staging; your manual run on staging with an account per party |
 
-## 7. Decisions for you
+## 7. Decisions (26 October)
 
-1. **The ending as in §4.3:**
-   - the file goes on to the goods being free to sell;
-   - a body records its decision on Sila if it chooses to, otherwise the trader records it with the body's reference.
-2. **The backstop's default:** five days before arrival until a body's head sets their own.
-3. **Desks for:**
-   - the forensic laboratories (they test samples);
-   - the Ministry of Information's films and recordings (it approves the works).
-
-   NCCAL has no desk, only the importer's dated report.
-4. **Contacts:** any of these bodies you can ask, to confirm the steps their law leaves open: where the traffic
-   department inspects vehicles, how precious metals hallmarks, and how films are approved.
+1. **The ending as in §4.3:** yes.
+2. **The backstop:** an agency gets the file when the goods ship, known from the transport document; where that comes
+   late (a carrier not on Sila, a consignment note uploaded at the border), it gets the file five days before the
+   expected arrival anyway. Its head may set another number.
+3. **Desks only where the body decides from the documents before arrival:** no desk for the forensic laboratories or
+   the films (laboratories are told what to test and find the time; outside Sila's scope for now). By the same
+   reasoning, proposed: no desk for precious metals, traffic, the printed-matter deposit or NCCAL; their steps are in
+   the file's ending.
+4. **The open steps:** researched by Sila from the laws, the bodies' e-services and their published procedures, not
+   asked of contacts.
