@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { agencyChecks, PLAN_RULES, suggestPath } from "@core/agency";
 import { RULES } from "@core/catalog";
+import { CHECK_LAW } from "@core/check-law";
 import { LIBRARY } from "@core/library";
 import { GROUPS } from "@core/conformity";
 import { originClaim } from "@core/engine";
@@ -40,7 +41,7 @@ function cites(x: unknown, out: Cite[] = [], seen = new Set<unknown>()): Cite[] 
 describe("the corpus", () => {
   const st = seed();
   const all = [
-    ...cites(REQUIREMENTS), ...cites(PLAN_RULES), ...cites(GROUPS),
+    ...cites(REQUIREMENTS), ...cites(PLAN_RULES), ...cites(GROUPS), ...cites(CHECK_LAW),
     // and what the rules say on the example files
     ...st.shipments.flatMap((s) => [st.orgs.pafn, st.orgs.pai].filter(Boolean).flatMap((o) => cites([suggestPath(st, s, o), agencyChecks(st, s, o)]))),
     ...st.shipments.flatMap((s) => cites(originClaim(st, s))),

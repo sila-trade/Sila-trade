@@ -7,6 +7,8 @@ import type { DocType, Shipment, State } from "@core/types";
 import { usersOf } from "@core/view";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 import { partOn } from "./catalogue";
+import fs from "node:fs";
+import { CHECK_LAW } from "@core/check-law";
 import { needed, SEES, SHAPES, type Shape } from "./spec/core";
 import { LICENSING, NOT_PROHIBITED, PROHIBITED } from "./spec/goods";
 
@@ -114,4 +116,16 @@ describe("the tariff's prohibition", () => {
   const sea: Shape = { mode: "sea", bill: "paper", origin: "other", incoterm: "CIF", payment: "open" };
   for (const p of PROHIBITED) it(`${p.goods} open no file`, () => { expect(() => open(sea, [p.code])).toThrow(expect.objectContaining({ code: "prohibited" })); });
   for (const p of NOT_PROHIBITED) it(`${p.goods} open a file, as food`, () => { expect(open(sea, [p.code]).checklist.some((i) => i.type === p.asks)).toBe(true); });
+});
+
+describe("every check Sila runs on the documents", () => {
+  it("says its rule and the law it rests on (or the practice decision it applies)", () => {
+    // the checks the engine makes (an origin claim's own proofs aside: they cite their agreement's articles themselves)
+    const src = fs.readFileSync(new URL("../../web/src/lib/sila/engine.ts", import.meta.url), "utf8");
+    const proofs = new Set(["form", "issued", "producer", "maker", "zone"]);
+    const keys = [...new Set([...src.matchAll(/key: "([a-z][a-z0-9-]*)"/g)].map((m) => m[1]))].filter((k) => !proofs.has(k));
+    expect(keys.length).toBeGreaterThan(20);
+    expect(keys.filter((k) => !CHECK_LAW[k] || (!CHECK_LAW[k].cite.length && !CHECK_LAW[k].practice))).toEqual([]);
+    for (const [k, x] of Object.entries(CHECK_LAW)) expect(/[\u0600-\u06FF]/.test(x.rule.ar), `${k} in Arabic`).toBe(true);
+  });
 });

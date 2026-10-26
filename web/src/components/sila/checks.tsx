@@ -5,34 +5,22 @@ import Link from "next/link";
 import { useState } from "react";
 import { ArrowUpRight, CircleCheck, CircleDashed, CircleX, FileText, MessageSquareText, TriangleAlert, ChevronDown } from "lucide-react";
 import { fmtDate, fmtNum } from "@/lib/format";
-import { type Bi, lowerFirst } from "@/lib/i18n";
+import { lowerFirst } from "@/lib/i18n";
 import { CHECK_STATE, docOn, STAGE, stageName } from "@/lib/sila/catalog";
 import { docOf, reusedOn, stage } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
 import { askDocuments } from "@/lib/sila/store";
+import { CHECK_LAW } from "@/lib/sila/check-law";
 import type { Check, CheckState, Shipment, State } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { Card, cx, Flag } from "../ui";
 import { AnswerBy, byOf, OrgLine, useTx } from "./bits";
 import { DocInline } from "./doc-inline";
+import { Cites } from "./law";
 
 const ICON: Record<CheckState, typeof CircleCheck> = { pass: CircleCheck, warn: TriangleAlert, fail: CircleX, pending: CircleDashed };
 const TONE: Record<CheckState, string> = { pass: "text-ok", warn: "text-warn", fail: "text-bad", pending: "text-faint" };
-const b = (en: string, ar: string): Bi => ({ en, ar });
 
-/** The rule each check applies, in one line. */
-const RULE: Record<string, Bi> = {
-  weights: b("Packages equal, and gross weights under 1 kg apart, on the invoice, packing list and transport document.", "عدد الطرود متطابق، والفرق في الوزن القائم أقل من كيلوغرام واحد، في الفاتورة وقائمة التعبئة ومستند النقل."),
-  hs: b("A 12-digit line of Kuwait's tariff on every invoice line, for goods that are not prohibited.", "بند من 12 رقماً في التعرفة الكويتية لكل بند في الفاتورة، لبضائع غير ممنوعة."),
-  math: b("Quantity × unit price on every line, and the lines add up to the total.", "الكمية × سعر الوحدة في كل بند، ومجموع البنود يساوي الإجمالي."),
-  "vehicle-age": b("Each vehicle no more than ten years past its year of manufacture, counted to the year it arrives, unless the Ministry of Commerce and Industry exempts it.", "ألا يمضي على سنة صنع المركبة أكثر من عشر سنوات حتى سنة وصولها، ما لم تستثنها وزارة التجارة والصناعة."),
-  measures: b("No ban the deciding body put on the goods, in its own system or its circular, covers them from where they come.", "لا يشمل البضاعة من منشئها حظر أصدرته الجهة المختصة في نظامها أو تعميمها."),
-  conditions: b("The bars the law sets on these goods that turn on what the file doesn't show; the body that applies each one decides.", "أوجه الحظر التي يفرضها القانون على هذه البضاعة ويتوقف تطبيقها على ما لا يظهر في الملف؛ وتقرر كل جهة فيما يخصها."),
-  consignee: b("The consignee holds a Kuwaiti import licence valid on arrival.", "المرسل إليه يحمل رخصة استيراد كويتية سارية عند الوصول."),
-  duplicate: b("Each consignment's own invoice, packing list, transport document and certificates, on no other file.", "لكل شحنة فاتورتها وقائمة تعبئتها ومستند نقلها وشهاداتها، ولا تُستخدم في ملف آخر."),
-  issuer: b("Each document sent in Sila by its sender and unchanged since; the importer and its broker verified.", "كل مستند أرسله مرسله في صلة ولم يتغير منذ ذلك، والمستورد ومخلّصه موثّقان."),
-  export: b("The invoice against the export declaration: the same goods and quantities, and values in one currency on the same Incoterms basis.", "الفاتورة مقابل بيان التصدير: البضاعة والكميات نفسها، والقيم بعملة واحدة وعلى أساس إنكوترمز نفسه."),
-};
 
 /** The checks run on every document of the file, each with its rule, the evidence and, when it fails, where it stands. */
 export function Checks({ s: file, st, me }: { s: Shipment; st?: State; me?: Me; onView?: (docId: string) => void }) {
@@ -119,7 +107,8 @@ function Explain({ c, s, st, me }: { c: Check; s: Shipment; st: State; me?: Me }
     <div className={cx("mt-3 overflow-hidden rounded-xl border bg-white/70 text-[12.5px]", c.state === "fail" ? "border-bad/20" : "border-warn/25")}>
       {other && <OtherFile s={s} other={other} st={st} me={me} />}
       <dl className="divide-y divide-line">
-        {RULE[c.key] && <Fact k={tx("Rule", "القاعدة")}>{L(RULE[c.key])}</Fact>}
+        {/* the rule the check applies, and the law it rests on (check-law.ts) */}
+        {CHECK_LAW[c.key] && <Fact k={tx("Rule", "القاعدة")}>{L(CHECK_LAW[c.key].rule)} {CHECK_LAW[c.key].cite.length > 0 && <Cites cs={CHECK_LAW[c.key].cite} />}{CHECK_LAW[c.key].practice && <span className="block text-muted">{tx("Practice: ", "العرف: ")}{L(CHECK_LAW[c.key].practice!)}</span>}</Fact>}
         {(returned || c.key === "issuer") && (
           <Fact k={tx("Status", "الحالة")}>
             {returned

@@ -58,7 +58,8 @@ type Source = { d: TariffData; index: Map<string, number> };
 const unbalanced = (x: string) => ((x.match(/\)/g)?.length ?? 0) > (x.match(/\(/g)?.length ?? 0) ? x.replace(/\)(?=[^)]*$)/, "").trim() : x);
 const tidy = (d: TariffData) => {
   for (const h of Object.values(d.headings)) h[0] = h[0].replace(/\b((?:sub)?headings?), (?=\d)/g, "$1 ");
-  for (const l of d.lines) l[1] = unbalanced(l[1]);
+  // (and without the level dashes some lines open on, "ـ ـ ـ Other": the line's own words)
+  for (const l of d.lines) { l[1] = unbalanced(l[1]).replace(/^[ـ\-–\s]+/, ""); l[2] = l[2].replace(/^[ـ\-–\s]+/, ""); }
   return d;
 };
 const indexed = (d: TariffData): Source => ({ d: tidy(d), index: new Map(d.lines.map((l, i) => [l[0], i])) });
@@ -410,11 +411,13 @@ function nameOf(kw: KwLine[]): Bi {
   // (the Arabic as the English: a clause that excludes or qualifies goes, "(including …)" stays; a list whose first
   // item is the English name keeps that item, "تمر" of "تمر وتين وأناناس…" as "Dates" of "Dates, figs, pineapples…")
   const short = (x: string, first = 0) => {
-    let t = x.split(/[;؛]\s?|:\s/)[0].replace(/\s*\(([A-Z][a-z]+ [a-z]+|other than|excluding|عدا|باستثناء)[^)]*\)?/g, "")
+    let t = x.split(/[;؛]\s?|:\s/)[0].replace(/\s*\(([A-Z][a-z]+ [a-z]+|other than|excluding|for example|e\.g\.|عدا|باستثناء|مثل|مثلاً)[^)]*\)?/g, "")
       .replace(/,\s*(other than|whether or not|not |excluding|except|including|of a kind|in containers|in packings|in immediate)[^,]*.*$/i, "")
       .replace(/،\s*(عدا|باستثناء|بخلاف|سواء|وإن|لا |بما في)[^،]*.*$/, "")
       .replace(/\s+including\b.*$/i, "").replace(/(?<!\()\s+بما (فيها|فيه|في ذلك)\s.*$/, "").replace(/ (Pieces|Powder|Bulk|Packages|Containers|Bags|Cans|Bottles)\b/g, (w) => w.toLowerCase());
-    if (t.length > 48) t = t.split(/[,،]\s?/)[0];
+    // (at a comma that separates, followed by a space: never inside a chemical name's numbering, "1,1,1-trichloroethane",
+    // "1،2 ثنائي", "N, N-dialkyl"; nor where the first item alone names nothing, "Parts" of "Parts, trimmings and…")
+    if (t.length > 48) { const first = t.split(/(?<!\d)،(?!\d)\s?|,\s/)[0]; if ((first.match(/[A-Za-z\u0621-\u064A]/g) ?? []).length >= 3 && !/^(parts?|أجزاء)$/i.test(first.trim())) t = first; }
     if (first && t.length > 48 && /[\u0600-\u06ff]/.test(t)) t = firstItem(t, first);
     t = t.replace(/[.:،؛,;]\s*$/, "").trim() || x.trim();
     const cut = t.length > 48 ? t.slice(0, 48).replace(/[\s,،]+\S*$/, "") : t;
@@ -508,7 +511,15 @@ function nameOf(kw: KwLine[]): Bi {
     if (!/\bnot\b/i.test(en)) t = t.replace(/\s+(غير|ولا)\s+(محتوي|محتوية|مركز|مركزة|مضاف)\S*\s.*$/, "");
     return t.trim() || ar;
   };
+  // (a name that comes out with no word of its own, a chemical's numbering or a code, "1", "N", "SPF": its heading's)
   const name = (l: KwLine): Bi => {
+    const x = named(l), en = madeWhole(x.en), ar = madeWhole(x.ar);
+    // ("Parts" alone, its heading's parts: "أجزاء عنفات (توربينات) هيدروليكية…")
+    const head = short(l.heading.ar);
+    return { en: /^parts?$/i.test(en) ? `Parts of ${lowerFirst(sentence(short(l.heading.en)))}` : (en.match(/[A-Za-z]/g) ?? []).length >= 3 ? en : sentence(short(l.heading.en)),
+      ar: /^أجزاء$/.test(ar) && !/^أجزاء/.test(head) ? `أجزاء ${head}` : (ar.match(/[\u0621-\u064A]/g) ?? []).length >= 3 ? ar : head };
+  };
+  const named = (l: KwLine): Bi => {
     const n = lineName(l);
     // "من كاميرات فيديو" ("of video cameras") names its goods once the "of" is set aside
     const a = l.desc.ar.trim().replace(/^من\s+(?=\S{3,})/, "");
@@ -518,8 +529,10 @@ function nameOf(kw: KwLine[]): Bi {
     // copy's spelling), and so does the "of" of "Other of swivel seats with variable height adjustment", where a name
     // of its own follows
     const own = said.replace(/\s+(other than|whether|weither)\b.*$/i, "").replace(/^others?\s+(?:of\s+(?=(?:\S+\s+){2}\S))?([a-z])/i, (_, c: string) => c.toUpperCase());
-    // a line that is only "Other" names nothing: its heading names the goods
-    const en = /^(others?|solid|liquid|in aqueous solution.*)\.?$/i.test(own) ? sentence(short(l.heading.en)) : own;
+    // a line that is only "Other" names nothing: its heading names the goods; one that is only "Parts", the heading's parts
+    const parts = /^parts?\.?$/i.test(own);
+    const en = /^(others?|solid|liquid|in aqueous solution.*)\.?$/i.test(own) ? sentence(short(l.heading.en)) : parts ? `Parts of ${lowerFirst(sentence(short(l.heading.en)))}` : own;
+    if (parts && /^أجزاء\.?$/.test(a)) return { en, ar: `أجزاء ${short(l.heading.ar)}` };
     // the Arabic from the heading where the line's own words only qualify ("غيرها") or give a state ("مجففة، غير
     // مجروشة ولا مسحوقة" for dried chillies); its item by the tariff's words ("Other toys"), else by the goods' ("Dried dates")
     const vagueAr = arVague(a) || arState(a);
@@ -541,6 +554,23 @@ function nameOf(kw: KwLine[]): Bi {
   if (names.length === 1) return names[0];
   if (names.length === 2) return { en: `${names[0].en} and ${lowerFirst(names[1].en)}`, ar: `${names[0].ar} و${names[1].ar}` };
   return { en: `${names[0].en} and ${names.length - 1} more`, ar: `${names[0].ar} و${arN(names.length - 1, ["صنف آخر", "صنفان آخران", "أصناف أخرى", "صنفاً آخر"])}` };
+}
+
+/**
+ * A name as the tariff's text gives it, made whole: without the level dashes some lines open on ("ـ ـ"), a closing
+ * bracket with nothing open, or a bracket left open where the text or a cut runs out ("خامات كوبريت (( اوكسيد"): cut
+ * before it, or the bracket dropped where nothing comes before it.
+ */
+function madeWhole(x: string): string {
+  let out = "", depth = 0, open = -1;
+  for (const c of x.replace(/^[ـ\-–\s]+/, "").trim()) {
+    if (c === ")") { if (!depth) continue; depth--; if (!depth) open = -1; }
+    if (c === "(") { if (!depth) open = out.length; depth++; }
+    out += c;
+  }
+  if (!depth) return out.trim();
+  const before = out.slice(0, open).replace(/[\s,،:;-]+$/, "").trim();
+  return before ? `${before}${out.endsWith("…") ? "…" : ""}` : out.replace(/[()]/g, "").trim();
 }
 
 /** PAI's conformity listing for a line, in words. */
