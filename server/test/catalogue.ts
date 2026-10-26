@@ -16,8 +16,10 @@ const seen = new Map<string, Row>();
 
 const MONTHS = "Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec";
 /** A title with the file's particulars taken out: what kind of message it is, in its own words. */
-export function shape(st: Pick<State, "orgs" | "people">, text: string): string {
+export function shape(st: Pick<State, "orgs" | "people">, text: string, s?: Pick<Shipment, "goods">): string {
   let x = text.replace(/\bSF-\d{2}-\d{3,5}\b/g, "{file}");
+  // the file's goods, as the tariff names them, in either language
+  for (const g of [s?.goods.en, s?.goods.ar, s?.goods.en && s.goods.en[0].toLowerCase() + s.goods.en.slice(1)]) if (g && g.length > 2) x = x.split(g).join("{goods}");
   const names = [...new Set([...Object.values(st.orgs).flatMap((o) => [o.name.en, o.short.en, o.name.ar, o.short.ar]), ...Object.values(st.people).flatMap((p) => [p.name.en, p.name.ar])])]
     .filter((n) => n && n.length > 2).sort((a, b) => b.length - a.length);
   for (const n of names) x = x.split(n).join("{name}");
@@ -49,7 +51,7 @@ export function catalogueProblems(st: State, s: Shipment, notices: Notice[], mai
   const out: string[] = [];
   const about = (n: Notice) => n.href.includes(`id=${s.id}`) || n.title.en.includes(s.id);
   const check = (title: { en: string; ar: string }, org: string, mail?: string) => {
-    const en = shape(st, title.en), ar = shape(st, title.ar), part = partOn(st, s, org);
+    const en = shape(st, title.en, s), ar = shape(st, title.ar, s), part = partOn(st, s, org);
     if (!/[؀-ۿ]/.test(title.ar)) out.push(`"${title.en}" has no Arabic`);
     if (RECORD) {
       const r = seen.get(en) ?? { en, ar, to: [], mail: [] };
