@@ -2,7 +2,8 @@ import { spellOut } from "./spell";
 import { fmtDate, kwDay, kwDays } from "../format";
 import { clock } from "./env";
 import { type Bi, arN, enDays, lowerFirst } from "../i18n";
-import { docOf, isDeclared, isOpen, landIn, measuresOn, RELEASED_BY } from "./engine";
+import { docOf, isDeclared, isOpen, landIn, measuresOn, RELEASED_BY, shipped } from "./engine";
+import { PERIODS } from "./periods";
 import { approvedBody, GMARK_LIST2, HALAL_HS, MEAT_HS, onList, VEHICLES } from "./catalog";
 import { agencyOwn } from "./gov";
 import { docsOf } from "./regulation";
@@ -193,6 +194,29 @@ export function agencyItems(s: Shipment, o: Org) {
   const certificates = s.checklist.filter((i) => a.certificates.includes(i.type));
   return { approvals, certificates };
 }
+
+/** How many days before arrival a desk gets a file at the latest: the number its head set, else the default. */
+export const backstopDays = (o: Pick<Org, "backstop">) => o.backstop?.days ?? PERIODS.agencyBackstopDays;
+
+/**
+ * A desk gets the file at whichever comes first: the goods ship (a transport document is on the file), every document
+ * it uses is in and has passed Sila's checks (the invoice, the packing list, its approvals and the certificates it
+ * reads), or its head's number of days before arrival. Until then the documents are the trade's to put right.
+ */
+export function agencyDue(s: Shipment, o: Org): boolean {
+  if (shipped(s)) return true;
+  const { approvals, certificates } = agencyItems(s, o);
+  const used = [...s.checklist.filter((i) => (i.type === "INV" || i.type === "PL") && !i.question), ...approvals, ...certificates];
+  if (used.length && used.every((i) => i.state === "checked")) return true;
+  return !!s.eta && kwDays(s.eta, clock()) <= backstopDays(o);
+}
+
+/** When the desk gets the file, in words for the importer and its broker. */
+export const agencyWhen = (o: Org): Bi => {
+  const n = backstopDays(o);
+  return b(`${o.short.en} gets the file when the goods ship, or once the documents it uses are in and checked; at the latest ${n} day${n === 1 ? "" : "s"} before arrival.`,
+    `تتسلّم ${o.short.ar} الملف عند شحن البضاعة، أو حين تكتمل المستندات التي تستخدمها وتجتاز الفحص؛ وفي موعد أقصاه ${arN(n, ["يوم واحد", "يومان", "أيام", "يوماً"])} قبل الوصول.`);
+};
 
 /** The agency's own approval on the file (food release, conformity certificate) already issued: nothing left to plan. */
 export function releaseOf(s: Shipment, o: Org) {

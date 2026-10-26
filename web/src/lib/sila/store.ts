@@ -318,6 +318,7 @@ export const answerQuestion = (a: Actor, ...args: Args<"answerQuestion">) => { c
 export const viewPack = (a: Actor, ...args: Args<"viewPack">) => { command("viewPack", a, ...args); };
 export const setDigest = (a: Actor, ...args: Args<"setDigest">) => { command("setDigest", a, ...args); };
 export const setPostConfig = (a: Actor, ...args: Args<"setPostConfig">) => { command("setPostConfig", a, ...args); };
+export const setBackstop = (a: Actor, ...args: Args<"setBackstop">) => { command("setBackstop", a, ...args); };
 export const markReviewed = (a: Actor, ...args: Args<"markReviewed">) => { command("markReviewed", a, ...args); };
 export const askQuestion = (a: Actor, ...args: Args<"askQuestion">) => { command("askQuestion", a, ...args); };
 export const askDocuments = (a: Actor, ...args: Args<"askDocuments">) => { command("askDocuments", a, ...args); };

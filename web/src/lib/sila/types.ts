@@ -44,6 +44,8 @@ export type Org = {
   removed?: { at: string; reason: string };
   /** A government agency: the agencies it answers for, by KGAC's numbers in Kuwait's tariff (PAFN 2; PAI 5, 51–53). */
   agencies?: number[];
+  /** An agency: how many days before arrival its desk gets a file at the latest, as its head set it (periods.ts otherwise). */
+  backstop?: { days: number; at: string; by: string };
   /** A foreign company's verification, kept up to date all the time (research/18 §6). */
   kyb?: Kyb;
   /** What sanctions screening found on a company that isn't verified as a foreign company (its own checks hold its alerts). */

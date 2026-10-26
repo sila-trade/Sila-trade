@@ -8,9 +8,10 @@ import type { State } from "@core/types";
 import { invoiceIn, toRelease } from "@core/view";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
-// When a file reaches customs and the agencies. The importer's consent is given at opening; the file reaches the post,
-// and each agency whose goods it is, with the first documents sent to it, from the supplier's invoice on. Until then no
-// desk lists it and nobody there is told. And goods re-exported from a GCC state (Spanish salmon from Dammam) are not a
+// When a file reaches customs and the agencies. The importer's consent is given at opening; the file reaches the post
+// with the supplier's invoice and packing list, and each agency whose goods it is when the goods ship, its documents are
+// all in and checked, or its days before arrival come (desk-timing.test.ts). Until then no desk lists it and nobody
+// there is told. And goods re-exported from a GCC state (Spanish salmon from Dammam) are not a
 // GCC origin claim: no GCC certificate is asked for, and the certificate the Dammam chamber issues for them passes.
 
 const AT = "2026-10-01T09:00:00.000Z";
@@ -43,34 +44,42 @@ describe("when a file reaches customs and the agencies", () => {
     expect(st.mails.slice(0, st.mails.length - mails).filter((m) => m.to === "kgac" || m.to === "pafn")).toHaveLength(0);
   });
 
-  it("before the supplier's invoice, nothing goes to customs or the agencies, by hand or automatically", () => {
+  it("before the supplier's invoice and packing list, nothing goes to customs or the agencies, by hand or automatically", () => {
     const id = take(COMMANDS.createShipment(st, imp, { ...SALMON, share: true, broker: "mirqab" }) as string);
     send(id, "COO", { issuedIn: "SA", issuingBody: "Asharqia Chamber", form: "general", lines: [{ ...line, hs: "030311" }] });
     expect(invoiceIn(file(id))).toBe(false);
     expect(releaseTargets(st, imp, file(id))).not.toContain("kgac");
     expect(toRelease(st, file(id)).flatMap((x) => x.to)).not.toContain("kgac");
     const coo = file(id).checklist.find((i) => i.type === "COO")!.doc!;
-    expect(() => COMMANDS.releaseDocuments(st, imp, id, ["kgac"], [coo])).toThrow(/from the supplier's invoice/);
+    expect(() => COMMANDS.releaseDocuments(st, imp, id, ["kgac"], [coo])).toThrow(/with the supplier's invoice and packing list/);
+    // the invoice alone isn't the commercial set
+    send(id, "INV", { currency: "USD", incoterm: "CIF Shuwaikh Port", total: 20000, lines: [line] });
+    expect(() => COMMANDS.releaseDocuments(st, imp, id, ["kgac"], [coo])).toThrow(/with the supplier's invoice and packing list/);
     expect(atCustoms(file(id))).toBe(false);
   });
 
-  it("the invoice sent on reaches the post and the food agency, with one notice each; later documents add none", () => {
+  it("the invoice and packing list sent on reach the post, the shipped goods the food agency, with one notice each; later documents add none", () => {
     const id = take(COMMANDS.createShipment(st, imp, { ...SALMON, share: true, broker: "mirqab" }) as string);
     send(id, "INV", { currency: "USD", incoterm: "CIF Shuwaikh Port", total: 20000, lines: [line] });
+    send(id, "PL", { lines: [{ ...line, batch: "ES-VGO-2609-041", produced: "2026-09-18", expires: "2028-09-17" }] });
     expect(invoiceIn(file(id))).toBe(true);
     const plan = toRelease(st, file(id));
     expect(plan.flatMap((x) => x.to)).toContain("kgac");
+    expect(plan.flatMap((x) => x.to)).not.toContain("pafn");
     const notices = st.notices.length;
     COMMANDS.setDistribution(st, imp, id, true);
     expect(atCustoms(file(id))).toBe(true);
-    expect(atAgency(file(id), "pafn")).toBe(true);
+    expect(atAgency(file(id), "pafn")).toBe(false);
     expect(customsSees(st, seat("kgac"), file(id))).toBe(true);
+    // the sea waybill: the goods shipped, and the food agency gets the file
+    send(id, "BL", {});
+    expect(atAgency(file(id), "pafn")).toBe(true);
     expect(agencySees(st, seat("pafn"), file(id))).toBe(true);
     const fresh = () => st.notices.slice(0, st.notices.length - notices);
     expect(fresh().filter((n) => n.org === "kgac").map((n) => n.title.en)).toEqual(["New file sent in"]);
     expect(fresh().filter((n) => n.org === "pafn").map((n) => n.title.en)).toEqual([expect.stringMatching(/^New file for you/)]);
     const after = st.notices.length;
-    send(id, "PL", { lines: [{ ...line, batch: "ES-VGO-2609-041", produced: "2026-09-18", expires: "2028-09-17" }] });
+    send(id, "COO", { issuedIn: "SA", issuingBody: "Asharqia Chamber", form: "general", legalised: true, lines: [{ ...line, hs: "030311" }] });
     expect(st.notices.slice(0, st.notices.length - after).filter((n) => n.org === "kgac" || n.org === "pafn")).toHaveLength(0);
   });
 
@@ -80,6 +89,8 @@ describe("when a file reaches customs and the agencies", () => {
     COMMANDS.setPostConfig(st, { org: "kgac", person: "p-fahad" }, "shuwaikh", { notice: 5 });
     const mails = st.mails.length;
     send(id, "INV", { currency: "USD", incoterm: "CIF Shuwaikh Port", total: 20000, lines: [line] });
+    send(id, "PL", { lines: [{ ...line, batch: "ES-VGO-2609-041", produced: "2026-09-18", expires: "2028-09-17" }] });
+    // (arriving in two days: within the food agency's five, so it gets the file now)
     COMMANDS.setDistribution(st, imp, id, true);
     expect(atCustoms(file(id)) && atAgency(file(id), "pafn")).toBe(true);
     const gov = () => st.mails.slice(0, st.mails.length - mails).filter((m) => m.to === "kgac" || m.to === "pafn");

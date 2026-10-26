@@ -375,6 +375,8 @@ export const cmpDate = (a?: string, b?: string) => (a ?? "~").localeCompare(b ??
 /** Overdue from the day after it was due, in Kuwait: due today is due all day. */
 export const isOverdue = (it: ChecklistItem, now: number) => (it.state === "to_submit" || it.state === "needs_correction") && !!it.dueAt && kwDay(it.dueAt) < kwDay(now);
 export const isOpen = (it: ChecklistItem) => it.state === "to_submit" || it.state === "needs_correction";
+/** The goods have shipped: a transport document is on the file (the bill of lading, the air waybill, the consignment note). */
+export const shipped = (s: Shipment) => s.checklist.some((i) => CARRIAGE_TYPES.includes(i.type) && !i.question && (!!i.doc || !!i.held));
 export const progress = (s: Shipment) => ({ done: s.checklist.filter((i) => i.state === "checked").length, total: s.checklist.length });
 
 /** The notice a post's head set, in days before arrival; none until a head sets one. */

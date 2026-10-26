@@ -36,6 +36,12 @@ const open = (incoterm: string, termsCode?: string, more: Record<string, unknown
 const invoice = (id: string, incoterm: string, total = 30000) =>
   COMMANDS.submitDocument(st, supplier, id, item(id, "INV")!.key, { name: "inv.pdf", size: 1000, sha256: "a".repeat(64) }, "link", undefined, { number: "INV-1", currency: "USD", incoterm, total, lines: [{ ...RICE, value: total }] });
 const terms = (id: string) => runChecks(st, file(id)).find((c) => c.key === "terms")!;
+/** A document from whoever owes it on the file (the packing list, the bill of lading). */
+const put = (id: string, t: string) => {
+  const it = item(id, t)!;
+  const by = it.owner === supplier.org ? supplier : { org: it.owner, person: Object.values(st.people).find((p) => p.org === it.owner && !p.left)!.id };
+  COMMANDS.submitDocument(st, by, id, it.key, { name: `${t}.pdf`, size: 1000, sha256: t === "PL" ? "b".repeat(64) : "c".repeat(64) }, by === supplier ? "link" : "member", undefined, { number: `${t}-1` });
+};
 
 describe("the Incoterm's named place", () => {
   it("is optional when the file opens, and comes from the supplier's invoice", () => {
@@ -190,9 +196,10 @@ describe("the importer's release", () => {
 
 describe("an agency's question", () => {
   it("its answer reaches the agency that asked; it may still ask once the file is declared, until it is cancelled", () => {
-    const id = open("FOB Mundra", "INMUN", { share: true });
-    // the file reaches PAFN with the supplier's invoice, sent on
+    const id = open("FOB Mundra", "INMUN", { share: true, etd: "2026-10-10", eta: "2026-10-30" });
+    // the file reaches PAFN once the goods ship, the supplier's invoice and packing list sent on
     invoice(id, "FOB Mundra");
+    put(id, "PL"); put(id, "BL");
     const sent = releasePlan(st, file(id))!;
     COMMANDS.releaseDocuments(st, imp, id, sent.to, sent.docs, sent.plan);
     const pafn = Object.values(st.orgs).find((o) => o.kind === "agency" && o.short.en === "PAFN")!.id;
@@ -201,7 +208,7 @@ describe("an agency's question", () => {
     const q = file(id).checklist.find((i) => i.question)!;
     // the importer passes the request on to the supplier, who issues it
     COMMANDS.passOn(st, imp, id, [q.key]);
-    COMMANDS.submitDocument(st, supplier, id, q.key, { name: "hc.pdf", size: 1000, sha256: "9".repeat(64) }, "link", undefined, { number: "HC-1", verifyRef: "EIC-HC-1" });
+    COMMANDS.submitDocument(st, supplier, id, q.key, { name: "hc.pdf", size: 1000, sha256: "9".repeat(64) }, "link", undefined, { number: "HC-1", verifyRef: "EIC-HC-1", date: "2026-10-05" });
     const doc = file(id).checklist.find((i) => i.key === q.key)!.doc!;
     expect(releasePlan(st, file(id))!.plan.find((x) => x.doc === doc)!.to).toContain(pafn);
     file(id).declaration.state = "approved";
@@ -217,12 +224,13 @@ describe("sharing a file with customs", () => {
   it("sends, in the same signed step, the documents customs and the agencies use, and nothing else", () => {
     const id = open("FOB Mundra", "INMUN");
     invoice(id, "FOB Mundra");
+    put(id, "PL");
     COMMANDS.submitDocument(st, imp, id, item(id, "FREIGHT")!.key, { name: "freight.pdf", size: 1000, sha256: "d".repeat(64) }, "member", undefined, { number: "FW-9", currency: "USD", total: 1800 });
     COMMANDS.addDocument(st, imp, id, "PO", { name: "po.pdf", size: 1000, sha256: "f".repeat(64) }, { number: "PO-5" });
     const share = govShare(st, file(id), imp.org);
     const types = share.docs.map((d) => st.docs[d].type).sort();
-    // the invoice and the freight invoice (the value), never the purchase order
-    expect(types).toEqual(["FREIGHT", "INV"]);
+    // the invoice, the packing list and the freight invoice (the value), never the purchase order
+    expect(types).toEqual(["FREIGHT", "INV", "PL"]);
     expect(share.to).toContain(CUSTOMS);
     COMMANDS.releaseDocuments(st, imp, id, share.to, share.docs);
     expect(file(id).customs.shared).toBe(true);

@@ -1,4 +1,4 @@
-import { bodyOf, forAgency } from "./agency";
+import { agencyDue, bodyOf, forAgency } from "./agency";
 import { fromFiling, gateOf, isDeclared, isOpen, partiesOf, RELEASED_BY } from "./engine";
 import { answersFor, CUSTOMS, govNeeds, govSkips, govUses, isGov } from "./gov";
 import { valuationUses } from "./value";
@@ -250,12 +250,16 @@ export function hadEarlier(st: St, s: Shipment, id: string): string[] {
  * back for correction still states the supplier's goods; what is sent on waits for its correction as any document does.)
  */
 export const invoiceIn = (s: Shipment) => s.checklist.some((i) => i.type === "INV" && (!!i.doc || !!i.held));
+/** The commercial set is in: the supplier's invoice, and its packing list where the file asks one. */
+export const commercialIn = (s: Shipment) => invoiceIn(s) && s.checklist.filter((i) => i.type === "PL" && !i.question).every((i) => !!i.doc || !!i.held);
+
 /**
- * Customs or an agency the file hasn't reached yet: it gets nothing until the supplier's invoice is in, which confirms
- * the goods (an agency's own among them) and their value. Once reached, what it uses and what it asked for go to it.
+ * Customs or an agency the file hasn't reached, and that doesn't get it yet. Customs gets it with the commercial set,
+ * which confirms the goods and their value; an agency when the goods ship, its documents are in and checked, or its
+ * head's days before arrival come (agency.ts agencyDue). Once reached, what it uses and what it asked for go to it.
  */
-export const waitsForInvoice = (st: St, s: Shipment, o: string) =>
-  !invoiceIn(s) && (o === CUSTOMS ? !s.customs.reachedAt : st.orgs[o]?.kind === "agency" && !s.customs.agencies?.includes(o));
+export const getsLater = (st: St, s: Shipment, o: string) =>
+  o === CUSTOMS ? !s.customs.reachedAt && !commercialIn(s) : st.orgs[o]?.kind === "agency" && !s.customs.agencies?.includes(o) && !agencyDue(s, st.orgs[o]);
 
 /** A company paper on the file only because it went with a request to the importer's bank (the import licence with a
  *  credit request): it goes nowhere else from the file. */
@@ -273,7 +277,7 @@ export function toRelease(st: St, s: Shipment): { doc: string; to: string[] }[] 
     // (a party that had the earlier version gets the new one while it still has a part on the file: not an agency the
     // goods left the scope of, nor a forwarder or agent replaced)
     const had = hadEarlier(st, s, id).filter((o) => onFile(st, s, o));
-    const to = [...new Set([...usersOf(st, s, d.type, id), ...had])].filter((o) => o !== s.importer && !seesDoc(st, s, o, id) && !waitsForInvoice(st, s, o));
+    const to = [...new Set([...usersOf(st, s, d.type, id), ...had])].filter((o) => o !== s.importer && !seesDoc(st, s, o, id) && !getsLater(st, s, o));
     if (to.length) out.push({ doc: id, to });
   }
   return out;
@@ -286,7 +290,7 @@ export function toRelease(st: St, s: Shipment): { doc: string; to: string[] }[] 
  */
 export function govShare(st: St, s: Shipment, by: string): { to: string[]; docs: string[] } {
   const agencies = Object.values(st.orgs).filter((o) => o.kind === "agency" && forAgency(st, s, o)).map((o) => o.id);
-  const gov = [CUSTOMS, ...agencies].filter((o) => !!st.orgs[o] && !waitsForInvoice(st, s, o));
+  const gov = [CUSTOMS, ...agencies].filter((o) => !!st.orgs[o] && !getsLater(st, s, o));
   const docs = currentDocs(st, s).filter((id) => seesDoc(st, s, by, id) && !toBankOnly(st, s, id) && s.checklist.find((i) => i.doc === id)?.state !== "needs_correction"
     && gov.some((o) => govNeeds(st, s, o, id) && !seesDoc(st, s, o, id)));
   return { to: gov.filter((o) => docs.some((d) => govNeeds(st, s, o, d))), docs };

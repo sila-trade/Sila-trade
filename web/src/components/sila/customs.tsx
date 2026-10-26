@@ -107,10 +107,13 @@ export function PackRow({ s, st, ranked }: { s: Shipment; st: State; ranked?: bo
   const level = attentionOf(sig);
   const reviewer = s.customs.reviewed ? st.people[s.customs.reviewed.by] : undefined;
   const { done, total } = progress(s);
+  const fixing = s.checklist.filter((i) => i.state === "needs_correction").length;
   const exp = st.orgs[s.exporter], imp = st.orgs[s.importer];
   const notes = [
     ...agencyNotes(st, s).map((x) => L(x)),
-    done < total ? tx(`${done} of ${total} documents in`, `${done} من ${total} مستندات مقدّمة`) : "",
+    // where the documents stand: what is in has passed Sila's checks, or how many are back with their senders
+    fixing ? tx(`${done} of ${total} documents checked · ${fixing} being corrected`, `${done} من ${total} مستندات مفحوصة · ${fixing} قيد التصحيح`)
+      : done < total ? tx(`${done} of ${total} documents in and checked`, `${done} من ${total} مستندات مقدّمة ومفحوصة`) : "",
     isDeclared(s) ? (s.declaration.tempNo ? tx(`Filed in the customs system · ${s.declaration.tempNo}`, `قُدّم في النظام الجمركي · ${s.declaration.tempNo}`) : tx("Declaration approved", "البيان معتمد")) : "",
   ].filter(Boolean);
   return (

@@ -51,7 +51,7 @@ describe("a file set to send automatically", () => {
     expect(releasePlan(st, file())?.docs).toContain(coo);
   });
 
-  it("sends each document as it comes in, to the parties that use it, and customs only once shared and from the invoice", () => {
+  it("sends each document as it comes in, to the parties that use it, and customs only once shared and from the invoice and packing list", () => {
     COMMANDS.setDistribution(st, imp, FILE, true);
     COMMANDS.setShared(st, imp, FILE, false);
     send("COO");
@@ -59,10 +59,12 @@ describe("a file set to send automatically", () => {
     expect(seesDoc(st, file(), "mirqab", coo)).toBe(true);
     expect(seesDoc(st, file(), CUSTOMS, coo)).toBe(false);
     expect(st.notices.some((n) => n.org === "mirqab" && n.title.en.includes(FILE))).toBe(true);
-    // shared with customs: still nothing before the supplier's invoice; with it, what the post uses goes
+    // shared with customs: still nothing before the supplier's invoice and packing list; with them, what the post uses goes
     COMMANDS.setShared(st, imp, FILE, true);
     expect(seesDoc(st, file(), CUSTOMS, coo)).toBe(false);
     send("INV");
+    expect(seesDoc(st, file(), CUSTOMS, coo)).toBe(false);
+    send("PL");
     expect(seesDoc(st, file(), CUSTOMS, coo)).toBe(true);
   });
 

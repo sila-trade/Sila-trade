@@ -3,7 +3,7 @@ import { isGov } from "@/lib/sila/gov";
 import { govName } from "@/lib/sila/law";
 import { AgenciesCard } from "./agency";
 import { HasOwnBack } from "../shell";
-import { forAgency } from "@/lib/sila/agency";
+import { agencyWhen, forAgency } from "@/lib/sila/agency";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -135,18 +135,20 @@ export function CustomsCard({ s, me }: { s: Shipment; me: Me }) {
   return (
     <Card>
       {/* whoever has the switch reads where things stand on it; anyone else in the header and the card */}
-      <CardHeader title={tx("Customs", "الجمارك")} sub={<>{canShare ? "" : <>{atCustoms(s) ? tx("Sent to customs", "أُرسل إلى الجمارك") : s.customs.shared ? tx("Goes to customs from the supplier's invoice", "يُرسل إلى الجمارك ابتداءً من فاتورة المورد") : tx("Not sent to customs", "لم يُرسل إلى الجمارك")} · </>}{post.pilot ? tx(`${L(post.name)} reviews files before arrival`, `تراجع جمارك ${L(post.name)} الملفات قبل الوصول`) : L(post.name)}</>} action={atCustoms(s) ? <ShieldCheck className="size-5 text-sea-500" /> : <ShieldOff className="size-5 text-faint" />} />
+      <CardHeader title={tx("Customs", "الجمارك")} sub={<>{canShare ? "" : <>{atCustoms(s) ? tx("Sent to customs", "أُرسل إلى الجمارك") : s.customs.shared ? tx("Goes to customs with the supplier's invoice and packing list", "يُرسل إلى الجمارك مع فاتورة المورد وقائمة التعبئة") : tx("Not sent to customs", "لم يُرسل إلى الجمارك")} · </>}{post.pilot ? tx(`${L(post.name)} reviews files before arrival`, `تراجع جمارك ${L(post.name)} الملفات قبل الوصول`) : L(post.name)}</>} action={atCustoms(s) ? <ShieldCheck className="size-5 text-sea-500" /> : <ShieldOff className="size-5 text-faint" />} />
       <div className="space-y-2.5 px-5 py-4 text-[12.5px] empty:hidden">
         {s.customs.reviewed ? (
           <div className="flex items-start gap-2 rounded-xl bg-ok-soft px-3 py-2 text-ok"><Check className="mt-0.5 size-4 shrink-0" /><span>{tx("Reviewed before arrival by", "رُوجع قبل الوصول من")} {L(me.st.people[s.customs.reviewed.by]?.name ?? { en: "", ar: "" })} · {fmtDate(s.customs.reviewed.at, lang)}</span></div>
         ) : canShare ? null : atCustoms(s) ? (
           <p className="text-muted">{tx("Customs and the agencies that approve these goods see this file before arrival, with the documents sent to them.", "تطّلع الجمارك والجهات التي تعتمد هذه البضاعة على هذا الملف قبل الوصول، مع المستندات المرسلة إليها.")}</p>
         ) : s.customs.shared ? (
-          <p className="text-muted">{tx("The post sees it before arrival once the supplier's invoice is in and sent.", "يطّلع عليه المركز قبل الوصول بعد وصول فاتورة المورد وإرسالها.")}</p>
+          <p className="text-muted">{tx("The post sees it before arrival once the supplier's invoice and packing list are in and sent.", "يطّلع عليه المركز قبل الوصول بعد وصول فاتورة المورد وقائمة التعبئة وإرسالهما.")}</p>
         ) : (
           <p className="text-muted">{tx("The importer decides whether the post sees it before arrival.", "يقرّر المستورد إن كان المركز الجمركي يطّلع عليه قبل الوصول.")}</p>
         )}
         {atCustoms(s) && <div className="text-muted">{tx("Viewed by customs", "اطّلاع الجمارك")}: {views ? tx(`${views} time${views > 1 ? "s" : ""}, last ${rel(s.customs.views[views - 1].at, lang)}`, `${arN(views, ["مرة واحدة", "مرتان", "مرات", "مرة"])}، آخرها ${rel(s.customs.views[views - 1].at, lang)}`) : tx("not yet", "ليس بعد")}</div>}
+        {/* an agency gets the file at its own milestone, later than the post: when, for each one it hasn't reached */}
+        {s.customs.shared && agencies.filter((o) => !s.customs.agencies?.includes(o.id)).map((o) => <p key={o.id} className="text-muted">{L(agencyWhen(o))}</p>)}
         {atCustoms(s) && agencies.length > 0 && !canShare && <div className="text-muted">{tx(`Also seen before arrival by ${agencies.map((o) => govName(o).en).join(" and ")}, for ${agencies.length > 1 ? "their" : "its"} release of the goods`, `تطّلع عليه أيضاً قبل الوصول ${agencies.map((o) => govName(o).ar).join(" و")} لإفراجها عن البضاعة`)}</div>}
         {s.customs.questions.length > 0 && <div className="text-muted">{tx("Questions", "الأسئلة")}: {s.customs.questions.filter((q) => q.state === "open").length} {tx("open", "مفتوحة")} / {s.customs.questions.length}</div>}
         {/* what goes with it: the documents in now that the post and the agencies use */}

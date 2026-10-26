@@ -30,12 +30,14 @@ const ASKS = [
 beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
 beforeEach(() => { resetEnv(); st = seed(AT); });
 
-// the supplier's invoice, packing list and health certificate in, sent on as they come: the file reaches PAFN with them
+// the supplier's invoice, packing list and health certificate in and the goods shipped (the bill of lading), sent on as
+// they come: the file reaches PAFN with them
 function sentIn() {
   const id = take(COMMANDS.createShipment(st, imp, { ...RICE, share: true, broker: "mirqab" }) as string);
-  for (const t of ["INV", "PL", "HEALTH"]) {
+  for (const t of ["INV", "PL", "HEALTH", "BL"]) {
     const it = file(id).checklist.find((i) => i.type === t)!;
-    COMMANDS.submitDocument(st, supplier, id, it.key, { name: `${t}.pdf`, size: 1000 }, "link", undefined, { number: `${t}-1` });
+    const by = it.owner === supplier.org ? supplier : { org: it.owner, person: Object.values(st.people).find((p) => p.org === it.owner && !p.left)!.id };
+    COMMANDS.submitDocument(st, by, id, it.key, { name: `${t}.pdf`, size: 1000 }, by === supplier ? "link" : "member", undefined, { number: `${t}-1` });
   }
   COMMANDS.setDistribution(st, imp, id, true);
   return id;

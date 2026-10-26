@@ -102,6 +102,9 @@ const NAV: Record<Ws, Group[]> = {
       { href: "/agency/measures", label: b("Measures", "الإجراءات الاحترازية"), icon: ShieldBan, show: (me) => takesMeasures(me.org) || (me.st.measures ?? []).some((m) => m.org === me.org.id), count: (me) => (me.st.measures ?? []).filter((m) => m.org === me.org.id && !m.lifted).length },
       { href: "/agency/questions", label: b("Questions", "الأسئلة"), icon: MessageSquareText },
     ] },
+    { title: b("Desk", "المكتب"), items: [
+      { href: "/agency/settings", label: b("Desk settings", "إعدادات المكتب"), icon: SlidersHorizontal, show: (me) => me.admin },
+    ] },
   ],
   admin: [
     { items: [{ href: "/admin", label: b("Overview", "نظرة عامة"), icon: LayoutDashboard, exact: true }] },

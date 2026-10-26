@@ -29,11 +29,13 @@ beforeEach(() => {
   sila.org = st.people[sila.person].org;
 });
 
+/** A file whose goods have shipped: the invoice, the packing list and the bill of lading in, sent as they come. */
 function sentIn(codes: string[]) {
   const id = take(COMMANDS.createShipment(st, imp, { ...BASE, codes }) as string);
-  for (const t of ["INV", "PL"]) {
+  for (const t of ["INV", "PL", "BL"]) {
     const it = file(id).checklist.find((i) => i.type === t)!;
-    COMMANDS.submitDocument(st, supplier, id, it.key, { name: `${t}.pdf`, size: 1000 }, "link", undefined, { number: `${t}-1` });
+    const by = it.owner === supplier.org ? supplier : { org: it.owner, person: Object.values(st.people).find((p) => p.org === it.owner && !p.left)!.id };
+    COMMANDS.submitDocument(st, by, id, it.key, { name: `${t}.pdf`, size: 1000 }, by === supplier ? "link" : "member", undefined, { number: `${t}-1` });
   }
   COMMANDS.setDistribution(st, imp, id, true);
   return id;
@@ -66,7 +68,7 @@ describe("an agency on Sila", () => {
     expect(govUses(st, paaf)).toEqual(expect.arrayContaining(["INV", "PL", "PHYTO", "PAAF"]));
     const head = COMMANDS.addPersonAt(st, sila, paaf, { name: "Head of quarantine", email: "head@paaf.example" }) as string;
     const officer = { org: paaf, person: head };
-    // live plants: the file reaches PAAF with the invoice
+    // live plants: the file reaches PAAF once they ship
     const id = sentIn(["060290009999"]);
     expect(file(id).customs.agencies).toContain(paaf);
     expect(() => COMMANDS.planAgency(st, officer, id, "documents")).toThrow(expect.objectContaining({ code: "no_plan" }));

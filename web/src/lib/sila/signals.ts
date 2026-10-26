@@ -2,7 +2,7 @@ import { type Bi, lowerFirst } from "../i18n";
 import { HOME } from "./home";
 import { atCustoms } from "./policy";
 import { clock } from "./env";
-import { DAY, docOf, exportGaps, gateOf, invoiceCurrency, isOpen, land, originClaim, postNotice } from "./engine";
+import { DAY, docOf, exportGaps, gateOf, invoiceCurrency, isOpen, land, originClaim, postNotice, shipped } from "./engine";
 import { isApproval } from "./process";
 import { hasRate } from "./tariff";
 import type { Line, Shipment, State } from "./types";
@@ -12,6 +12,11 @@ import { LOOK_CLOSELY, lineKg, valuationOf, valuationText } from "./valuation";
 import { customsValue, valueUplift } from "./value";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
+
+/** The checks that are risk, not a document's own correctness: the duty-free origin claim, the export declaration, a
+ * document already used on another file. Before the goods ship only these rank a file; the rest are the trade's to
+ * put right, and rank it once the goods ship with them. */
+const RISK_CHECKS = ["origin", "export", "duplicate"];
 
 /**
  * Sila's signals on a file shared with customs (research/10 A7): what its checks found, plus what an officer would
@@ -121,6 +126,7 @@ export function signalsOf(st: State, s: Shipment, now = clock()): Signal[] {
     // (a ban is told below, measure by measure, with the body that decided it; the check against the credit is the
     // parties' and their banks', on a document customs doesn't see)
     if (c.key === "measures" || c.key === "credit") continue;
+    if (!shipped(s) && !RISK_CHECKS.includes(c.key)) continue;
     // (an origin flag is the duty-free claim's, or goods no certificate of origin covers)
     const found = c.key === "origin" ? originClaim(st, s) : undefined;
     const claim = found?.state === "fail" || found?.state === "warn" ? found : undefined;

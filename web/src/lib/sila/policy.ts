@@ -7,9 +7,9 @@ import { clock, fabricating, inSandbox } from "./env";
 import { kwDay } from "../format";
 import { eblReady } from "./kyb";
 import { paperCerts } from "./originals";
-import { isLicensed } from "./roles";
+import { isAdmin, isLicensed } from "./roles";
 import type { BankSet, ChecklistItem, Doc, DocType, Shipment, State, Verification } from "./types";
-import { CUSTOMS, docsOn, seesDoc, sentFromFile, waitsForInvoice } from "./view";
+import { CUSTOMS, docsOn, seesDoc, sentFromFile, getsLater } from "./view";
 
 /** A party in the trade chain outside the importer's side and the government: a supplier, forwarder, line, agent or bank. */
 export const inChain = (st: Pick<State, "orgs">, org: string) => {
@@ -37,6 +37,9 @@ const person = (st: St, a: Actor) => {
   const p = st.people[a.person];
   return p && p.org === a.org && !p.left ? p : undefined;
 };
+
+/** The head of an agency's desk: an admin of the agency. */
+export const canSetBackstop = (st: St, a: Actor) => kind(st, a) === "agency" && isAdmin(person(st, a));
 
 /** Sila's own staff. */
 export const isSila = (st: St, a: Actor) => kind(st, a) === "operator" && !!person(st, a);
@@ -198,9 +201,9 @@ export function releaseTargets(st: St, a: Actor, s: Shipment): string[] {
   const agencies = Object.values(st.orgs).filter((o) => o.kind === "agency" && forAgency(st as State, s, o)).map((o) => o.id);
   // the importer sends on to the parties on its file (never the credit, which its bank issues to the beneficiary's), its
   // bank among them for a new version of what it sent it (view.ts needsDoc: a bank uses nothing else from the release)
-  // customs and the agencies the file hasn't reached yet: only from the supplier's invoice (view.ts waitsForInvoice)
-  if (a.org === s.importer) return [...new Set([s.broker, s.exporter, s.forwarder, s.agent, s.line, s.bank, CUSTOMS, ...agencies])].filter((o): o is string => !!o && o !== s.importer && !!st.orgs[o] && !waitsForInvoice(st, s, o));
-  if (a.org === s.broker && canShare(st, a, s)) return [CUSTOMS, ...agencies].filter((o) => !!st.orgs[o] && !waitsForInvoice(st, s, o));
+  // customs and the agencies the file hasn't reached yet: customs from the commercial set, an agency from its milestone (view.ts getsLater)
+  if (a.org === s.importer) return [...new Set([s.broker, s.exporter, s.forwarder, s.agent, s.line, s.bank, CUSTOMS, ...agencies])].filter((o): o is string => !!o && o !== s.importer && !!st.orgs[o] && !getsLater(st, s, o));
+  if (a.org === s.broker && canShare(st, a, s)) return [CUSTOMS, ...agencies].filter((o) => !!st.orgs[o] && !getsLater(st, s, o));
   return [];
 }
 /**

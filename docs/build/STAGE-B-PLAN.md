@@ -71,10 +71,17 @@ party (importer, broker, supplier, forwarder, line and agent, banks).
 
 ## 4. Build first, so nothing is tested twice
 
-1. **Timing.**
-   - Customs gets the file at the supplier's invoice and packing list.
-   - Each agency gets it when the goods ship, or N days before arrival, as its head sets.
-   - Before shipment, customs' desk ranks a file on risk only.
+1. **Timing (built 26 October).**
+   - Customs gets the file at the supplier's invoice and packing list, weeks before the goods ship, and may review it
+     from then on. Before shipment its desk ranks a file on risk only (the origin claim, the export declaration,
+     valuation, the supplier's sanctions and registry, measures, a duplicate); a document back with its sender for
+     correction is the trade's, and ranks the file only if the goods ship with it. Each row says where the documents
+     stand: in and checked, or how many are being corrected, so officers review the files that check out first.
+   - Each agency gets it at whichever comes first: the goods ship (a transport document on the file), every document
+     it uses is in and has passed Sila's checks, or its head's number of days before arrival (five unless set, on the
+     desk's settings), which the daily round keeps.
+   - The importer and its broker read on the file when each agency gets it; a release sent earlier is refused with
+     the same words.
 2. **Every desk's scheme from its law,** at the depth PAFN's and PAI's have:
    - PAAF: veterinary and agricultural, one account, two views;
    - the Ministry of Health: release to the licensed warehouse, then samples;

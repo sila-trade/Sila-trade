@@ -16,8 +16,8 @@ let st: State;
 const file = (x = st) => x.shipments.find((s) => s.id === FILE)!;
 const itemOf = (type: string, x = st) => file(x).checklist.find((i) => i.type === type)!;
 const send = (type: string, a = supplier) => COMMANDS.submitDocument(st, a, FILE, itemOf(type).key, { name: `${type}.pdf`, size: 1000 }, "link");
-// the file reaches the post with the supplier's invoice, sent to customs
-const reach = () => { send("INV"); COMMANDS.releaseDocuments(st, imp, FILE, [CUSTOMS], [itemOf("INV").doc!]); };
+// the file reaches the post with the supplier's invoice and packing list, sent to customs
+const reach = () => { send("INV"); send("PL"); COMMANDS.releaseDocuments(st, imp, FILE, [CUSTOMS], [itemOf("INV").doc!]); };
 
 beforeEach(() => { resetEnv(); st = seed(AT); });
 
@@ -99,7 +99,7 @@ describe("a document sent into a file", () => {
   });
 
   it("in a new version goes to the importer first again, suggested to whoever had the one before", () => {
-    send("INV");
+    send("INV"); send("PL");
     const v1 = itemOf("INV").doc!;
     COMMANDS.releaseDocuments(st, imp, FILE, ["mirqab", CUSTOMS], [v1]);
     COMMANDS.returnItem(st, imp, FILE, itemOf("INV").key, { en: "Wrong consignee", ar: "المرسل إليه خطأ" });
@@ -113,7 +113,7 @@ describe("a document sent into a file", () => {
   });
 
   it("in a new version reaches whoever had the one before, by itself on a file that sends automatically", () => {
-    send("INV");
+    send("INV"); send("PL");
     const v1 = itemOf("INV").doc!;
     COMMANDS.releaseDocuments(st, imp, FILE, ["mirqab", CUSTOMS], [v1]);
     COMMANDS.setDistribution(st, imp, FILE, true);
@@ -130,7 +130,7 @@ describe("a document sent into a file", () => {
 describe("who may release, and to whom", () => {
   it("the importer, to the parties the file names; releasing to customs shares the file", () => {
     COMMANDS.setShared(st, imp, FILE, false);
-    send("INV");
+    send("INV"); send("PL");
     const inv = itemOf("INV").doc!;
     COMMANDS.releaseDocuments(st, imp, FILE, [CUSTOMS], [inv]);
     expect(file().customs.shared).toBe(true);
@@ -145,7 +145,7 @@ describe("who may release, and to whom", () => {
     expect(JSON.stringify(file())).toBe(before);
   });
   it("not the supplier; the broker only to customs and the agencies, what was released to it", () => {
-    send("INV");
+    send("INV"); send("PL");
     const inv = itemOf("INV").doc!;
     expect(() => COMMANDS.releaseDocuments(st, supplier, FILE, ["mirqab"], [inv])).toThrow(expect.objectContaining({ code: "not_releaser" }));
     expect(seesDoc(st, file(), "mirqab", inv)).toBe(false);

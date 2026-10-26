@@ -249,6 +249,8 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   setPostConfig: spec(t(id, z.object({ notice: z.number().int().min(0).max(30) }).strict()), () => ({}), { ws: ["customs"] }),
 
   // ---- agencies
+  // the desk's own way of working: how many days before arrival it gets a file at the latest (0: the default)
+  setBackstop: spec(t(z.number().int().min(0).max(30)), () => ({}), { ws: ["agency"] }),
   viewAgencyFile: spec(t(id), onFile, { ws: ["agency"] }),
   markAgencyChecked: spec(t(id), onFile, { ws: ["agency"] }),
   planAgency: spec(t(id, z.enum(AGENCY_PATHS), z.object({ on: iso, place: bi }).strict().optional()), onFile, { ws: ["agency"] }),

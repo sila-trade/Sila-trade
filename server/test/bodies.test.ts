@@ -18,9 +18,6 @@ import { CUSTOMS, DESKS, type DeskCard, ENDING_STEPS, MILESTONE, POSTS } from ".
 // failure and turns red the day the app meets the card, so its entry goes with the change that closes it.
 
 const GAPS: Record<string, string> = {
-  // B1 timing: an agency gets the file at shipment or when its documents are in and checked, else 5 days before arrival
-  "pafn:milestone": "B1", "paaf:milestone": "B1", "pai:milestone": "B1", "moh:milestone": "B1", "epa:milestone": "B1", "citra:milestone": "B1",
-  "customs:risk-only": "B1",
   // B2 onboarding: a desk answers for its own numbers, never a licensing body's; only the six bodies get one
   "moh:reach": "B2", "epa:reach": "B2", "onboarding:no-desk": "B2", "customs:office-codes": "B2",
   // B3 schemes: every desk at the depth of PAFN's and PAI's
@@ -42,9 +39,9 @@ const sila = { org: "sila", person: "" };
 let st: State;
 const file = (id: string) => st.shipments.find((s) => s.id === id)!;
 /** A file for these goods, cleared by the importer's broker and shared with customs, its documents going out as they come in (the importer's consent). */
-const open = (codes: string[], x: { post?: string; mode?: "sea" | "air" | "land"; eta?: number } = {}) => {
+const open = (codes: string[], x: { post?: string; mode?: "sea" | "air" | "land"; etd?: number; eta?: number } = {}) => {
   const id = COMMANDS.createShipment(st, imp, { mode: x.mode ?? "sea", country: "IN", post: x.post ?? "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CFR Shuwaikh",
-    codes, payment: "open", billKind: "paper", etd: day(10), eta: day(x.eta ?? 30), share: true, broker: "mirqab" }) as string;
+    codes, payment: "open", billKind: "paper", etd: day(x.etd ?? 10), eta: day(x.eta ?? 30), share: true, broker: "mirqab" }) as string;
   // the broker takes it on, and with it the file is shared with customs
   const s = file(id);
   if (s.awaitingBroker && s.brokerAskedAt) COMMANDS.acceptShipment(st, { org: s.awaitingBroker, person: Object.values(st.people).find((p) => p.org === s.awaitingBroker && !p.left)!.id }, id);
@@ -108,7 +105,7 @@ for (const c of DESKS) {
       put(a, "INV"); put(a, "PL");
       expect(file(a).customs.agencies ?? []).not.toContain(o.id);
       // the backstop: arriving within the head's days, nothing shipped yet
-      const b = open([c.reach[0].code], { eta: MILESTONE.backstopDays - 1 });
+      const b = open([c.reach[0].code], { etd: 1, eta: MILESTONE.backstopDays - 1 });
       put(b, "INV"); put(b, "PL");
       COMMANDS.remindDue(st, { org: "system", person: "system" });
       expect(file(b).customs.agencies ?? []).toContain(o.id);
