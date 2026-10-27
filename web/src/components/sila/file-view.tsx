@@ -457,12 +457,16 @@ function Facts({ s, me }: { s: Shipment; me: Me }) {
             <span><span className="text-muted">{tx("Broker", "المخلّص")}</span> <span className="ms-3 text-fg">{awaited
               ? askedNow
                 ? tx(`${awaited.short.en}, asked: the file goes to it once it accepts`, `${awaited.short.ar}، طُلب: يصله الملف عند قبوله`)
+                : awaited.member && s.clearance?.named?.broker === awaited.id
+                  ? tx(`${awaited.short.en}, named by ${me.st.orgs[s.clearance.by]?.short.en ?? ""}: sign its appointment`, `${awaited.short.ar}، سمّته ${me.st.orgs[s.clearance.by]?.short.ar ?? ""}: وقّعوا تفويضه`)
                 : awaited.member
                   ? tx(`${awaited.short.en}, registered: sign its appointment`, `${awaited.short.ar}، سجّل: وقّعوا تفويضه`)
                   : tx(`${awaited.short.en}, invited: waiting for them to register`, `${awaited.short.ar}، مدعو: بانتظار تسجيله`)
+              // the clearance left to another party, which names the broker
+              : s.clearance && !s.clearance.named ? tx(`${me.st.orgs[s.clearance.by]?.short.en ?? ""} names it`, `تسمّيه ${me.st.orgs[s.clearance.by]?.short.ar ?? ""}`)
               : tx("Not chosen yet", "لم يُختر بعد")}</span>
               {awaited && !awaited.member && !askedNow && <InvitationShare st={me.st} from={me.org.id} org={awaited.id} className="mt-1.5 flex" />}</span>
-            <button onClick={() => setFix("broker")} className={cx(askedNow ? btn.secondary : btn.primary, "px-3 py-1.5 text-[12.5px]")}>{askedNow ? tx("Change the broker", "غيّروا المخلّص") : awaited?.member ? tx("Confirm the broker", "أكّدوا المخلّص") : tx("Choose the broker", "اختاروا المخلّص")}</button>
+            <button onClick={() => setFix("broker")} className={cx(askedNow || (!awaited && s.clearance && !s.clearance.named) ? btn.secondary : btn.primary, "px-3 py-1.5 text-[12.5px]")}>{askedNow ? tx("Change the broker", "غيّروا المخلّص") : awaited?.member ? tx("Confirm the broker", "أكّدوا المخلّص") : tx("Choose the broker", "اختاروا المخلّص")}</button>
           </div>
         )}
       </Card>

@@ -52,7 +52,7 @@ let t;
   // ---- the importer signs the named brokerage's appointment, as the goods owner
   await col.goto("about:blank"); await col.goto(`${B}/trade/shipment/?id=${fileId}`); await col.waitForTimeout(1800);
   ok(/named .+ to clear it/.test(await main(col)), "the importer's next step says who named the broker, and asks it to sign");
-  await col.getByRole("button", { name: /^Confirm the broker$/ }).click(); await col.waitForTimeout(500);
+  await col.getByLabel("Next step").getByRole("button", { name: /^Confirm the broker$/ }).click(); await col.waitForTimeout(500);
   ok(/Named by Shuwaikh Clearing & Delivery/.test(await col.getByRole("dialog").innerText()), "the broker the forwarder named is the one offered, first");
   await col.getByRole("dialog").getByRole("button", { name: /^Sign the appointment$/ }).click();
   await signHere(col, PW.colleague, /^Sign appointment/);
