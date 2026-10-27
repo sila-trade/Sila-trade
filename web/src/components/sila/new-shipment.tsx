@@ -620,7 +620,7 @@ function Wizard() {
                     {clrPick === "__new" && <>
                       <div><label className={label} htmlFor="clr-name">{tx("Company name", "اسم الشركة")}</label><input id="clr-name" autoComplete="off" value={f.clrName ?? ""} onChange={(e) => set({ clrName: e.target.value })} className={field} /></div>
                       <div><label className={label} htmlFor="clr-email">{tx("Their e-mail", "بريدهم")}</label><input id="clr-email" autoComplete="off" type="email" value={f.clrEmail ?? ""} onChange={(e) => set({ clrEmail: e.target.value })} className={cx(field, "ltr")} /></div>
-                      <div><label className={label} htmlFor="clr-country">{tx("Country", "الدولة")}</label><select id="clr-country" value={f.clrCountry ?? ""} onChange={(e) => set({ clrCountry: e.target.value })} className={field}><option value="" disabled>{tx("Choose", "اختاروا")}</option>{countriesBy(L, [HOME.country]).map(([k, v]) => <option key={k} value={k}>{L(v)}</option>)}</select></div>
+                      <div><label className={label} htmlFor="clr-country">{tx("Country", "الدولة")}</label><select id="clr-country" value={f.clrCountry ?? ""} onChange={(e) => set({ clrCountry: e.target.value })} className={field}><option value="" disabled>{tx("Choose", "اختاروا")}</option>{countriesBy(L).map(([k, v]) => <option key={k} value={k}>{L(v)}</option>)}</select></div>
                     </>}
                     <p className="text-[12px] text-faint">{tx("They get their own link to name the broker; no account needed.", "يصلهم رابط خاص لتسمية المخلّص دون حاجة إلى حساب.")}</p>
                   </div>
@@ -674,7 +674,8 @@ function Wizard() {
                     : signing ? tx(`You sign ${owns(brokerName)} appointment; once they accept, they get your company papers and this file.`, `توقّعون تفويض ${brokerName}، وعند قبوله تصله أوراق شركتكم وهذا الملف.`)
                     : byEmail ? tx(`You sign the appointment of the brokerage at ${brokerName}. Sila e-mails them an invitation; once they register, it waits for their answer, and this file goes to them when they accept.`, `توقّعون تفويض مكتب التخليص صاحب البريد ${brokerName}. ترسل صلة إليه دعوة، وعند تسجيله ينتظر التفويض ردّه، ويصله هذا الملف عند قبوله.`)
                     : arranging ? (() => {
-                        const who = arranging === "supplier" ? supplier : clrPick === "__new" ? (f.clrName?.trim() || tx("they", "هم")) : L(st.orgs[clrPick]?.short ?? { en: "", ar: "" });
+                        const who = arranging === "supplier" ? supplier : clrPick === "__new" && f.clrName?.trim() ? f.clrName.trim() : clrPick && clrPick !== "__new" ? L(st.orgs[clrPick]?.short ?? { en: "", ar: "" })
+                          : arranging === "line" ? tx("the shipping line or its agent", "الخط الملاحي أو وكيله") : tx("your forwarder", "وكيل شحنكم");
                         return tx(`${upperFirst(who)} is asked to name the customs broker; you sign its appointment once it does, and the broker gets the file when it accepts.`, `يُطلب من ${who} تسمية المخلّص الجمركي، وتوقّعون تفويضه عندها، ويصل الملف إلى المخلّص عند قبوله.`);
                       })()
                     : pick === "invite" ? tx("Give the brokerage's e-mail.", "اذكروا البريد الإلكتروني لمكتب التخليص.")
