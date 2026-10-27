@@ -341,3 +341,46 @@ October): on Polygon PoS (chain 137), the chain CargoX uses.
 3. **The eBL between platforms** (DCSA) is decided once the core is consolidated.
 4. **Now: Steps 7, 8 and 9,** each checked thoroughly and critically: every window of every core party, security and
    data, and the stack from an empty database. Everything has to work without a fault.
+
+## 7. Progress (27 October)
+
+### Step 7, every window of every core party: done
+
+- **The live journeys** on the core build, each party in its own login: by air, eBL, eBL under a credit, meat, the
+  exceptions, by road and the whole import with every party. All pass.
+- **The crawl,** every page of every core party (Sila's reviewer; customs' head, officer and pre-arrival desk; the
+  licensed broker and clerk; the importer and a colleague) and every request link, in English and Arabic on a laptop
+  and a phone: 49 of 49, with no page, console or API error, no page scrolling sideways, no text cut. Each page's
+  scripts and styles pinned by hash, so any inline code the build didn't pin would have shown as an error.
+- **Read critically against the design rules,** screen by screen, and fixed:
+  - the importer told nothing more is needed once approved only while the steps after the filing are off;
+  - a reference in Arabic text kept whole on one line; a card's count kept apart from a name in Latin letters;
+  - the filing package lists the checks to note, those that passed open on demand; the steps card no longer repeats
+    its last step;
+  - a link whose party owes nothing more after the declaration says so, instead of "no longer works";
+  - the shipments list, the sent-and-received documents and Sila's audit log read in a few lines on a phone, instead
+    of a table cut at the edge; the first tab of the shipments list is "Open"; a tab row shows the tab that is on;
+  - customs' search box gets a hint that fits a phone; the integrity brief shows no problems in green;
+  - the agencies are set aside on Sila's own screens too (its organisations, desks and audit log);
+  - a credit its bank took up the documents under and released can't be amended (UCP 600: it is used).
+
+### Step 8, security and data: done, no finding above low
+
+- **Isolation, every command:** each command the walks give (every set of walks) is tried again by every company with
+  no part in the file, and the commands no walk gives are tried by hand, each first by its own party. None goes
+  through. What is set aside answers no one; a company's appointments and team are its own; another workspace's
+  commands are refused before they run (`server/test/outsiders.test.ts`, `journeys-outsiders.test.ts`).
+- **The agencies' desks are closed** while agencies are set aside: no seat offered, chosen, kept, reached by an API
+  key or taken from an invitation (`server/test/api.test.ts`).
+- **ZAP** signed in as Sila's reviewer, customs' head and officer, the licensed broker and clerk, and the importer, and
+  signed out, on the pages and on what the API answers each of them: nothing above low (timestamps in the scripts).
+- **Scripts and styles:** no `'unsafe-inline'` left in a page's policy; each page's header names its own hashes.
+- **Uploads:** active content refused; every upload scanned by ClamAV in the stack, and production refuses to start
+  without `CLAMAV` (an address, or `off` said outright, as Render's staging needs before its next deploy).
+- **Sign-in:** Keycloak's password rules (12 characters, a blocklist), lockout after 10 failures, customs and Sila's
+  staff signed out after 30 idle minutes; the second factor each person's to turn on (your call, kept). Only verified
+  importers and brokers act.
+- **The audit log** is append-only under its own database login; trade records, the log included, are kept five
+  years after a file closes (`docs/compliance/isms/privacy.md`).
+- **The backlog:** O1 and O4 were fixed on 25 October; O2 (link tokens kept readable for "Copy link") is low and stays.
+- **Waiting outside the code:** an outside penetration tester; Kuwait hosting; a signing certificate for Sila's seal.

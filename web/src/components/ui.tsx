@@ -144,9 +144,19 @@ export function Flag({ cc }: { cc: string }) {
 
 /** Tabs that filter a list (shipments by stage, documents sent or received): the same underlined look as a view's TabBar, in place rather than sticky. */
 export function Tabs<T extends string>({ value, onChange, items, label }: { value: T; onChange: (v: T) => void; items: { value: T; label: React.ReactNode; count?: number }[]; label?: string }) {
+  // the tab shown is in sight, on a phone too where the row scrolls (a list that opens on its archive): the row scrolls
+  // sideways to it, the page doesn't move
+  const row = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const r = row.current, el = r?.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (!r || !el) return;
+    const a = el.getBoundingClientRect(), b = r.getBoundingClientRect();
+    if (a.left < b.left) r.scrollBy({ left: a.left - b.left - 8 });
+    else if (a.right > b.right) r.scrollBy({ left: a.right - b.right + 8 });
+  }, [value]);
   return (
     <div className="border-b border-line">
-      <div role="tablist" aria-label={label} className="scroll-row -mb-px flex gap-1 overflow-x-auto">
+      <div ref={row} role="tablist" aria-label={label} className="scroll-row -mb-px flex gap-1 overflow-x-auto">
         {items.map((it) => (
           <button key={it.value} role="tab" aria-selected={value === it.value} onClick={() => onChange(it.value)}
             className={cx("inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-2.5 text-[13.5px] font-medium transition",
