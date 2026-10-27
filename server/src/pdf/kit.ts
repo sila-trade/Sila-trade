@@ -84,7 +84,7 @@ export async function documentPages(out: PDFDocument, f: Fonts, st: State, d: Do
   const sha = d.file?.sha256;
   const file = sha ? await bytes(sha) : null;
   // a PDF opened only when its parts read within reason (one stored before the upload check was there may not)
-  if (file?.mime === "application/pdf" && !pdfExpands(file.bytes)) {
+  if (file?.mime === "application/pdf" && !(await pdfExpands(file.bytes))) {
     try {
       const src = await PDFDocument.load(file.bytes, { ignoreEncryption: true, updateMetadata: false });
       const pages = await out.copyPages(src, src.getPageIndices());

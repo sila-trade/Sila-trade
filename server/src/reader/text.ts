@@ -141,7 +141,7 @@ export function readingOrder(l: TextLine, width: number, rtl: boolean): TextLine
 export async function pdfText(bytes: Buffer): Promise<PdfText | null> {
   if (bytes.subarray(0, 5).toString("latin1") !== "%PDF-") return null;
   // one whose parts would fill the memory when read is not read
-  if (pdfExpands(bytes)) return null;
+  if (await pdfExpands(bytes)) return null;
   const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
   const task = pdfjs.getDocument({ data: new Uint8Array(bytes), disableFontFace: true, enableXfa: false, useSystemFonts: false, verbosity: 0, stopAtErrors: false });
   const timer = setTimeout(() => { void task.destroy(); }, TIMEOUT_MS);

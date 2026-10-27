@@ -16,8 +16,17 @@ const ACTIVE = new Map<string, string>([
   ["ImportData", "a data import"], ["GoToE", "a link into an embedded file"],
 ]);
 
+/**
+ * Each name as the file may spell it: every letter as itself or its #xx escape, and the name ending there (not followed
+ * by a letter or digit, written out or escaped). Read without unescaping a copy of the file first.
+ */
+const hex = (c: string) => c.charCodeAt(0).toString(16).replace(/[a-f]/g, (h) => `[${h}${h.toUpperCase()}]`);
+const ALNUM_ESCAPED = "#(?:3[0-9]|4[1-9A-Fa-f]|5[0-9Aa]|6[1-9A-Fa-f]|7[0-9Aa])";
+const ACTIVE_NAMES = [...ACTIVE].map(([name, kind]) =>
+  ({ kind, re: new RegExp(`/${[...name].map((c) => `(?:${c}|#${hex(c)})`).join("")}(?![A-Za-z0-9]|${ALNUM_ESCAPED})`) }));
+
 /** what a PDF's object streams may come to, decompressed, before the file is refused rather than read */
-const MAX_INFLATED = 64 * 1024 * 1024;
+const MAX_INFLATED = 16 * 1024 * 1024;
 
 /**
  * The PDF's bytes outside stream data (binary there can spell anything), and the decompressed content of its object
@@ -25,7 +34,7 @@ const MAX_INFLATED = 64 * 1024 * 1024;
  * first `endstream` after it. An object stream that can't be read (encrypted, an unknown filter, or decompressing
  * past the cap) is a reason to refuse: what it holds can't be checked.
  */
-function readable(bytes: Buffer): { text: string; unreadable?: string } {
+function readable(bytes: Buffer): { parts: string[]; unreadable?: string } {
   const raw = bytes.toString("latin1");
   const re = /stream\r?\n/g;
   let out = "", i = 0, m: RegExpExecArray | null, inflated = 0;
@@ -33,19 +42,19 @@ function readable(bytes: Buffer): { text: string; unreadable?: string } {
   while ((m = re.exec(raw))) {
     const end = raw.indexOf("endstream", re.lastIndex);
     // a stream that never ends: no PDF writer makes one, and parsers (pdf-lib's among them) take quadratic time on many
-    if (end < 0) return { text: "", unreadable: "an incomplete part (the file may be damaged)" };
+    if (end < 0) return { parts: [], unreadable: "an incomplete part (the file may be damaged)" };
     const head = raw.slice(Math.max(i, m.index - 4096), m.index);
     const dict = head.slice(head.lastIndexOf("obj"));
     if (/\/Type\s*\/ObjStm\b/.test(dict)) {
       const data = bytes.subarray(re.lastIndex, end);
-      if (/\/Encrypt\b/.test(raw)) return { text: "", unreadable: "protected (encrypted) contents" };
-      if (/\/Filter/.test(dict) && !/\/Filter\s*(\[\s*)?\/FlateDecode\s*\]?\s*[/>]/.test(dict)) return { text: "", unreadable: "compressed contents Sila can't read" };
+      if (/\/Encrypt\b/.test(raw)) return { parts: [], unreadable: "protected (encrypted) contents" };
+      if (/\/Filter/.test(dict) && !/\/Filter\s*(\[\s*)?\/FlateDecode\s*\]?\s*[/>]/.test(dict)) return { parts: [], unreadable: "compressed contents Sila can't read" };
       let content: Buffer;
       try {
         const left = MAX_INFLATED - inflated;
         content = /\/FlateDecode/.test(dict) ? zlib.inflateSync(data, { finishFlush: zlib.constants.Z_SYNC_FLUSH, maxOutputLength: left }) : data;
       } catch (e) {
-        return { text: "", unreadable: (e as { code?: string }).code === "ERR_BUFFER_TOO_LARGE" ? "compressed contents too large to check" : "compressed contents Sila can't read" };
+        return { parts: [], unreadable: (e as { code?: string }).code === "ERR_BUFFER_TOO_LARGE" ? "compressed contents too large to check" : "compressed contents Sila can't read" };
       }
       inflated += content.length;
       inner.push(content.toString("latin1"));
@@ -53,20 +62,16 @@ function readable(bytes: Buffer): { text: string; unreadable?: string } {
     out += raw.slice(i, m.index) + "stream endstream";
     i = re.lastIndex = end + 9;
   }
-  return { text: `${out}${raw.slice(i)}\n${inner.join("\n")}` };
+  return { parts: [`${out}${raw.slice(i)}`, ...inner] };
 }
 
 /** The active content a PDF holds, by kind; empty when it only shows pages. */
 export async function activePdf(bytes: Buffer): Promise<string[]> {
-  const found = new Set<string>();
-  const note = (name: string) => { const k = ACTIVE.get(name); if (k) found.add(k); };
-  // the bytes outside stream data and inside object streams, with names' #xx escapes read as what they spell: what the
-  // parser might miss or not reach
+  // the bytes outside stream data and inside object streams, names read with their #xx escapes as what they spell: what
+  // the parser might miss or not reach
   const r = readable(bytes);
   if (r.unreadable) return [r.unreadable];
-  const raw = r.text.replace(/\/((?:[A-Za-z0-9]|#[0-9A-Fa-f]{2})+)/g, (_, n: string) => `/${n.replace(/#([0-9A-Fa-f]{2})/g, (_m, h: string) => String.fromCharCode(parseInt(h, 16)))}`);
-  for (const name of ACTIVE.keys()) if (new RegExp(`/${name}(?![A-Za-z0-9])`).test(raw)) note(name);
-  return [...found];
+  return [...new Set(ACTIVE_NAMES.filter((n) => r.parts.some((p) => n.re.test(p))).map((n) => n.kind))];
 }
 
 export type Clamd = { host: string; port: number; timeoutMs: number };
@@ -104,9 +109,10 @@ export function clamScan(c: Clamd, bytes: Buffer): Promise<{ clean: true } | { c
 /**
  * Whether a PDF's compressed parts stay within reason when read: a part may grow to 16 MB, or to 100 times its own
  * size, and all of them together to 1.5 GB. A part that grows past that is a bomb (a little compressed data made to
- * fill the memory of whatever opens it), never a document. Read one part at a time, each stopped at its own limit.
+ * fill the memory of whatever opens it), never a document. Read one part at a time, each stopped at its own limit, and
+ * only counted as it is read, a piece at a time: a part is never held whole, so a bomb costs time, not memory.
  */
-export function pdfExpands(bytes: Buffer): boolean {
+export async function pdfExpands(bytes: Buffer): Promise<boolean> {
   const raw = bytes.toString("latin1");
   const re = /stream\r?\n/g;
   let m: RegExpExecArray | null, total = 0, i = 0;
@@ -117,13 +123,27 @@ export function pdfExpands(bytes: Buffer): boolean {
     const data = bytes.subarray(re.lastIndex, end);
     if (/\/FlateDecode/.test(dict.slice(dict.lastIndexOf("obj")))) {
       const most = Math.max(16 * 1024 * 1024, data.length * 100);
-      try { total += zlib.inflateSync(data, { finishFlush: zlib.constants.Z_SYNC_FLUSH, maxOutputLength: most }).length; }
-      catch (e) { if ((e as { code?: string }).code === "ERR_BUFFER_TOO_LARGE") return true; }
+      const n = await inflatedSize(data, Math.min(most, 1536 * 1024 * 1024 - total));
+      if (n > most) return true;
+      total += n;
       if (total > 1536 * 1024 * 1024) return true;
     }
     i = re.lastIndex = end + 9;
   }
   return false;
+}
+
+/** What deflated data comes to, counted as it is read, never held: past `stop`, reading stops (and a size past it is given). */
+function inflatedSize(data: Buffer, stop: number): Promise<number> {
+  return new Promise((resolve) => {
+    const z = zlib.createInflate({ finishFlush: zlib.constants.Z_SYNC_FLUSH, chunkSize: 64 * 1024 });
+    let n = 0, done = false;
+    const finish = () => { if (!done) { done = true; resolve(n); } };
+    z.on("data", (c: Buffer) => { n += c.length; if (n > stop) { finish(); z.destroy(); } });
+    // damaged data counts for what was read before it (the reader or the PDF library refuses the rest)
+    z.on("end", finish); z.on("error", finish); z.on("close", finish);
+    z.end(data);
+  });
 }
 
 /** Why a file isn't kept: a type Sila doesn't take, a PDF that does something, or what the antivirus says. */
@@ -140,7 +160,7 @@ export async function admissible(bytes: Buffer, clamav?: string): Promise<{ ok: 
   if (mime === "application/pdf") {
     const active = await activePdf(bytes);
     if (active.length) return { ok: false, code: "active_content", status: 422, message: `The PDF carries ${active.join(", ")}. Save it as a plain PDF (print to PDF) and upload that.` };
-    if (pdfExpands(bytes)) return { ok: false, code: "too_complex", status: 422, message: "The PDF can't be read safely. Save it as a plain PDF (print to PDF) and upload that." };
+    if (await pdfExpands(bytes)) return { ok: false, code: "too_complex", status: 422, message: "The PDF can't be read safely. Save it as a plain PDF (print to PDF) and upload that." };
   }
   if (mime === "image/png" && pngTooBig(bytes)) return { ok: false, code: "image_too_large", status: 422, message: "This image is too large to take. Save it as a JPEG, or smaller." };
   if (clamav) {

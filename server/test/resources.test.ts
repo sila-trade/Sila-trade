@@ -51,11 +51,13 @@ describe("what one caller can make the server hold", () => {
     const s = new Browser(); s.link = "t-0412";
     const big = await s.call("POST", "/api/blobs", png(20_000, 20_000), { "content-type": "image/png" });
     expect([big.statusCode, big.json().error]).toEqual([422, "image_too_large"]);
-    expect(pdfExpands(bomb())).toBe(true);
+    expect(await pdfExpands(bomb())).toBe(true);
     const b = await s.call("POST", "/api/blobs", bomb(), { "content-type": "application/pdf" });
     expect([b.statusCode, b.json().error]).toEqual([422, "too_complex"]);
-    // an ordinary PDF passes
-    expect(pdfExpands(Buffer.from("%PDF-1.7\n% plain\n%%EOF\n"))).toBe(false);
+    // an ordinary PDF passes, and so does a part that grows well, within reason (12 MB from a few KB)
+    expect(await pdfExpands(Buffer.from("%PDF-1.7\n% plain\n%%EOF\n"))).toBe(false);
+    const z = zlib.deflateSync(Buffer.alloc(12 * 1024 * 1024));
+    expect(await pdfExpands(Buffer.concat([Buffer.from(`%PDF-1.7\n1 0 obj\n<< /Length ${z.length} /Filter /FlateDecode >>\nstream\n`), z, Buffer.from("\nendstream\nendobj\n%%EOF\n")]))).toBe(false);
   });
 
   it("stops uploads short of a full database, so every other change still writes, and shows Sila's admin how full it is", async () => {

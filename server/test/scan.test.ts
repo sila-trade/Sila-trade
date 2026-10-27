@@ -41,6 +41,9 @@ describe("active content in PDFs", () => {
     expect(flat).toMatch(/\/Type \/Catalog/);
     const raw = flat.replace("/Type /Catalog", "/Type /Catalog /OpenAction << /S /J#61vaScript /J#53 (app.alert(1)) >>");
     expect(await activePdf(Buffer.from(raw, "latin1"))).toContain("JavaScript");
+    // the hex in either case; a name that goes on past one of them, written out or escaped, is another name
+    expect(await activePdf(Buffer.from("%PDF-1.7\n /S /#4aS (app.alert(1))", "latin1"))).toEqual(["JavaScript"]);
+    expect(await activePdf(Buffer.from("%PDF-1.7\n /JSX /JS#41 /Launch#30 /Launch#20", "latin1"))).toEqual(["a launch action"]);
   });
 
   it("judges a PDF it can't parse on its raw bytes", async () => {
@@ -50,6 +53,20 @@ describe("active content in PDFs", () => {
 });
 
 describe("the check's own cost and blind spots", () => {
+  it("reads compressed objects full of names in little time and memory, and refuses more than it can check", async () => {
+    // once: a 90 KB upload whose object stream held 63 MB of names took 22 seconds and 3 GB to check (the server has 512 MB)
+    const objStm = (mb: number) => {
+      const content = Buffer.alloc(mb * 1024 * 1024);
+      for (let i = 0; i + 8 <= content.length; i += 8) content.write("/AB /CD ", i, "latin1");
+      const z = zlib.deflateSync(content);
+      return Buffer.concat([Buffer.from(`%PDF-1.7\n1 0 obj\n<< /Type /ObjStm /N 1 /First 0 /Length ${z.length} /Filter /FlateDecode >>\nstream\n`), z, Buffer.from("\nendstream\nendobj\n%%EOF\n")]);
+    };
+    const t = Date.now();
+    expect(await activePdf(objStm(15))).toEqual([]);
+    expect(Date.now() - t).toBeLessThan(2000);
+    expect(await activePdf(objStm(17))).toEqual(["compressed contents too large to check"]);
+  });
+
   it("refuses a file of stream starts with no ends, in linear time", async () => {
     // once quadratic: about 3 minutes at 2 MB, hours at the 25 MB upload limit, the whole server stalled meanwhile; and
     // kept, it would stall the PDF builds that read it later
