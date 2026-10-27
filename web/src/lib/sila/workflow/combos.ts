@@ -19,8 +19,24 @@ export function every(dims: Dims, valid: Valid = () => true): Combo[] {
   return out.filter(valid);
 }
 
-/** A valid combination that has these choices, the rest picked in order (the first value that still leads somewhere). */
+/**
+ * A valid combination that has these choices, the rest picked in order (the first value that still leads somewhere).
+ * Remembered per choices and rule (the search revisits the same partial combinations thousands of times as the walks are
+ * generated): the same answer, once.
+ */
 export function complete(dims: Dims, valid: Valid, part: Combo): Combo | undefined {
+  let byRule = known.get(dims);
+  if (!byRule) known.set(dims, (byRule = new WeakMap()));
+  let seen = byRule.get(valid);
+  if (!seen) byRule.set(valid, (seen = new Map()));
+  const key = Object.keys(dims).map((k) => part[k] ?? "").join("\u0001") + "\u0002" + Object.keys(part).filter((k) => !(k in dims)).sort().map((k) => `${k}=${part[k]}`).join("\u0001");
+  if (seen.has(key)) { const c = seen.get(key); return c && { ...c, ...part }; }
+  const c = search(dims, valid, part);
+  seen.set(key, c);
+  return c && { ...c };
+}
+const known = new WeakMap<Dims, WeakMap<Valid, Map<string, Combo | undefined>>>();
+function search(dims: Dims, valid: Valid, part: Combo): Combo | undefined {
   if (!valid(part)) return undefined;
   const k = Object.keys(dims).find((x) => part[x] === undefined);
   if (!k) return part;

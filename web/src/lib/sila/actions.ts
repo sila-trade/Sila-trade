@@ -798,6 +798,8 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
     events: [], createdAt: now(), createdBy: a.org,
     ...(d.autoRelease && importer === a.org ? { autoRelease: { by: a.person, at: now() } } : {}),
     ...(d.telex ? { originals: { how: "telex" as const } } : {}),
+    // (opened once the goods had left: the deal and its payment are behind it)
+    ...((d.etd && kwDay(d.etd) < kwDay(now())) || (d.eta && kwDay(d.eta) <= kwDay(now())) ? { shippedAtOpening: true as const } : {}),
     ...(d.financing && importer === a.org && (d.payment === "lc" || (d.payment === "cad" && d.collection !== "da")) ? { financing: { kind: d.financing, at: now(), by: a.person } } : {}),
     ...(d.bulk && d.mode === "sea" ? { bulk: true as const } : {}),
     ...(d.multimodal && d.mode === "land" ? { multimodal: true as const } : {}),

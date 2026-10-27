@@ -768,6 +768,9 @@ export type Shipment = {
   financing?: { kind: Financing; at: string; by: string;
     answer?: { granted: boolean; ref: string; at: string; by: string; recordedBy: string; due?: string; reason?: string };
     sold?: { ref: string; at: string; by: string; recordedBy: string } };
+  /** opened once the goods had already left (the importer came to Sila mid-shipment): the deal was struck and, paid in
+   * advance, paid, so nothing waits for the proforma or the payment (bank.ts proformaPending, advancePending) */
+  shippedAtOpening?: true;
   /** another supplier's original certificates, sent by it (types.ts Shipment.suppliers) */
   originalsSentBy?: Record<string, { by: string; at: string; courier?: string; ref?: string }>;
   /** a paper bill sent back for correction once its originals were out: the full set goes back from whoever holds it

@@ -428,14 +428,27 @@ const turnValid = (c: Combo) => {
   if (w) openings.push(w); else dead.add(key);
   return !!w;
 };
-const TURN_PAIRS = running === "turns" ? pairwise(TURN_DIMS, turnValid).map((c) => complete(USUAL, validCombo, c)!) : [];
+// before a commit (scripts/test.mjs: SILA_WALKS=quick) the turns, the deals and the triples walk one of each (sampled,
+// below): only that one is generated, not the whole list it is taken from
+const SAMPLE = process.env.SILA_WALKS === "quick" && !process.env.TEXT_OUT && !process.env.BANK_OUT;
+const TURN_PAIRS = running !== "turns" ? []
+  : SAMPLE ? MORE_TURNS.map((pace) => complete(TURN_DIMS, turnValid, { pace })).filter((c): c is Combo => !!c).map((c) => complete(USUAL, validCombo, c)!)
+  : pairwise(TURN_DIMS, turnValid).map((c) => complete(USUAL, validCombo, c)!);
 // The deal in full: every payment with every Incoterms rule, every carriage and whoever books it, as far as they go
 // together; and every turn under every payment and every carriage it can be taken with. The rest of each opening is
 // completed as above, so a defect that needs the three together to show is met.
 const DEAL_DIMS = { pay: DIMS.pay, term: TERMS, carriage: DIMS.carriage, books: DIMS.books };
-const DEALS = running === "deals" ? every(DEAL_DIMS).map((c) => ({ ...c, pace: "as-told" })).filter(turnValid).map((c) => complete(USUAL, validCombo, c)!) : [];
+/** the first valid combination of `xs` for each value of `key`, in order, stopping once each value has one */
+const firstEach = (xs: Combo[], key: (c: Combo) => string, valid: (c: Combo) => boolean, values: number) => {
+  const seen = new Set<string>(), out: Combo[] = [];
+  for (const c of xs) { if (seen.size === values) break; const k = key(c); if (!seen.has(k) && valid(c)) { seen.add(k); out.push(c); } }
+  return out;
+};
+const DEALS = running !== "deals" ? []
+  : (SAMPLE ? firstEach(every(DEAL_DIMS).map((c) => ({ ...c, pace: "as-told" })), (c) => c.term, turnValid, TERMS.length) : every(DEAL_DIMS).map((c) => ({ ...c, pace: "as-told" })).filter(turnValid)).map((c) => complete(USUAL, validCombo, c)!);
 const TRIPLE_DIMS = { pay: DIMS.pay, carriage: DIMS.carriage, pace: [...DIMS.pace, ...MORE_TURNS] };
-const TRIPLES = running === "triples" ? every(TRIPLE_DIMS, turnValid).map((c) => complete(USUAL, validCombo, c)!) : [];
+const TRIPLES = running !== "triples" ? []
+  : (SAMPLE ? firstEach(every(TRIPLE_DIMS), (c) => `${c.pay} ${c.carriage}`, turnValid, DIMS.pay.length * DIMS.carriage.length) : every(TRIPLE_DIMS, turnValid)).map((c) => complete(USUAL, validCombo, c)!);
 // Goods that bring in every requirement of the registry (regulation/requirements.ts), chosen by set cover over the
 // tariff, each walked pairwise with the carriage, the seller's origin, the payment, every agency on Sila or not, and
 // an arrival before or after 1 January 2027 (the Ministry of Health's nicotine rules apply from then); and files that

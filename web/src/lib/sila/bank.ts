@@ -91,17 +91,17 @@ export const creditPending = (st: Pick<State, "docs" | "orgs">, s: Shipment) => 
  */
 export const BEFORE_PAYMENT: DocType[] = ["PROFORMA", "GTEC", "SDS"];
 export const advancePending = (s: Shipment) => s.advancePending
-  ?? (s.payment === "advance" && !s.advanceReceived && !isDeclared(s) && s.checklist.some((x) => x.rule === "P-PROFORMA"));
+  ?? (s.payment === "advance" && !s.advanceReceived && !isDeclared(s) && !s.shippedAtOpening && s.checklist.some((x) => x.rule === "P-PROFORMA"));
 export const heldForAdvance = (s: Shipment, i: { owner: string; type: string }) =>
   ((i.owner === s.exporter && !BEFORE_PAYMENT.includes(i.type as DocType)) || (!!s.forwarder && s.forwarder !== s.exporter && i.owner === s.forwarder)) && advancePending(s);
 /**
  * By collection or on open account, the deal comes first too (TRADE-FLOWS S3): the seller's proforma states the goods,
  * the price, the Incoterm and the payment term (under a collection, the importer's bank that collects). Until it is in,
  * the seller owes nothing else and the importer's forwarder nothing. Files opened before the proforma came first don't
- * wait.
+ * wait, nor files opened once the goods had shipped (the deal was struck, and paid for where it was paid in advance).
  */
 export const proformaPending = (s: Shipment) => s.proformaPending
-  ?? ((s.payment === "cad" || s.payment === "open") && !isDeclared(s) && s.checklist.some((x) => x.rule === "P-PROFORMA" && !x.doc));
+  ?? ((s.payment === "cad" || s.payment === "open") && !isDeclared(s) && !s.shippedAtOpening && s.checklist.some((x) => x.rule === "P-PROFORMA" && !x.doc));
 export const heldForProforma = (s: Shipment, i: { owner: string; type: string }) =>
   ((i.owner === s.exporter && i.type !== "PROFORMA") || (!!s.forwarder && s.forwarder !== s.exporter && i.owner === s.forwarder)) && proformaPending(s);
 /** What the seller (or the importer's forwarder) isn't asked for yet: it waits for the proforma, the credit, or the payment. */
