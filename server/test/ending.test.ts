@@ -31,6 +31,8 @@ const steps = (id: string) => endingOf(st, file(id)).map((x) => `${x.id}:${x.sta
 
 beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
 beforeEach(() => { resetEnv(); setEnv({ now: () => Date.parse(AT) }); st = seed(AT); });
+// agencies on Sila and what follows the filing: built for a later stage, off in the MVP (env.ts)
+beforeEach(() => { setEnv({ agencies: true, afterFiling: true }); });
 
 describe("the file's ending", () => {
   it("is nothing before the declaration, and goes on to the goods free to sell once it is filed", () => {

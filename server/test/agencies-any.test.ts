@@ -29,6 +29,8 @@ beforeEach(() => {
   sila.person = Object.values(st.people).find((p) => st.orgs[p.org]?.kind === "operator")!.id;
   sila.org = st.people[sila.person].org;
 });
+// agencies on Sila and what follows the filing: built for a later stage, off in the MVP (env.ts)
+beforeEach(() => { setEnv({ agencies: true, afterFiling: true }); });
 
 /** A file whose goods have shipped: the invoice, the packing list and the bill of lading in, sent as they come. */
 function sentIn(codes: string[]) {

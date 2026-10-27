@@ -38,6 +38,8 @@ const atPafn = (id: string) => !!file(id).customs.agencies?.includes("pafn");
 beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
 // (the agencies' own acts, built for when they act on Sila: env.ts agenciesAct; the MVP has them view only)
 beforeEach(() => { resetEnv(); setEnv({ now: () => Date.parse(AT), agenciesAct: true }); st = seed(AT); });
+// agencies on Sila and what follows the filing: built for a later stage, off in the MVP (env.ts)
+beforeEach(() => { setEnv({ agencies: true, afterFiling: true }); });
 
 describe("customs gets the file with the commercial set", () => {
   it("not with the invoice alone; with the invoice and the packing list", () => {

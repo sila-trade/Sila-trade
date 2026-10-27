@@ -271,7 +271,11 @@ const KYB: Record<string, KybDef> = {
 
 const signer = (org: string) => PEOPLE.find((p) => p.org === org && p.admin)?.id ?? PEOPLE.find((p) => p.org === org)!.id;
 
+/** The test world, built as it happened, agencies on Sila included (its history is from before the MVP took them out). */
 export function seed(nowIso = new Date().toISOString()): State {
+  return withEnv({ agencies: true }, () => seedWorld(nowIso));
+}
+function seedWorld(nowIso: string): State {
   const now = new Date(nowIso).getTime();
   const at = (days: number, hour = 9) => {
     const d = new Date(now + days * 86_400_000);

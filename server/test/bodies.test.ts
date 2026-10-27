@@ -65,6 +65,8 @@ beforeEach(() => {
   sila.person = Object.values(st.people).find((p) => st.orgs[p.org]?.kind === "operator")!.id;
   sila.org = st.people[sila.person].org;
 });
+// agencies on Sila and what follows the filing: built for a later stage, off in the MVP (env.ts)
+beforeEach(() => { setEnv({ agencies: true, afterFiling: true }); });
 
 for (const c of DESKS) {
   describe(`${c.name.en}: the desk against its card`, () => {

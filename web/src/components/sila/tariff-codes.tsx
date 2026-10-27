@@ -1,4 +1,5 @@
 "use client";
+import { agenciesOn } from "@/lib/sila/env";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { ChevronRight, Plus, Search, X } from "lucide-react";
 import { agencyNames, barredBy, conformityOf, dotted, headingsIn, lineName, lineOf, linesUnder, loadTariff, namesOf, searchTariff, subscribeTariff, tariffReady, tariffVersion, type KwLine } from "@/lib/sila/tariff";
@@ -24,7 +25,8 @@ export function useLineFacts() {
   const tx = useTx();
   return (l: KwLine) => [
     l.rate === null ? tx("specific duty", "رسوم نوعية") : l.rate === 0 ? tx("free of duty", "معفاة من الرسوم") : tx(`${l.rate}% duty`, `رسوم ${l.rate}%`),
-    l.agencies.length ? `${tx("released by", "تُفرج عنه")} ${agencyNames(l.agencies).map(L).join(tx("; ", "؛ "))}` : "",
+    // (which agencies release the goods: not in the MVP, with no agency on Sila)
+    agenciesOn() && l.agencies.length ? `${tx("released by", "تُفرج عنه")} ${agencyNames(l.agencies).map(L).join(tx("; ", "؛ "))}` : "",
     conformityOf(l) ? L(conformityOf(l)!) : "",
   ].filter(Boolean).join(" · ");
 }

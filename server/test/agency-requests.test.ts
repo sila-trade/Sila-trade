@@ -30,6 +30,8 @@ const ASKS = [
 beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
 // (the agencies' own acts, built for when they act on Sila: env.ts agenciesAct; the MVP has them view only)
 beforeEach(() => { resetEnv(); setEnv({ agenciesAct: true }); st = seed(AT); });
+// agencies on Sila and what follows the filing: built for a later stage, off in the MVP (env.ts)
+beforeEach(() => { setEnv({ agencies: true, afterFiling: true }); });
 
 // the supplier's invoice, packing list and health certificate in and the goods shipped (the bill of lading), sent on as
 // they come: the file reaches PAFN with them

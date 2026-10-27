@@ -197,6 +197,8 @@ describe("the importer's release", () => {
 
 describe("an agency's question", () => {
   it("its answer reaches the agency that asked; it may still ask once the file is declared, until it is cancelled", () => {
+    // (agencies on Sila: a later stage, off in the MVP)
+    setEnv({ agencies: true, afterFiling: true });
     const id = open("FOB Mundra", "INMUN", { share: true, etd: "2026-10-10", eta: "2026-10-30" });
     // the file reaches PAFN once the goods ship, the supplier's invoice and packing list sent on
     invoice(id, "FOB Mundra");

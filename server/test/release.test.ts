@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
-import { resetEnv } from "@core/env";
+import { resetEnv, setEnv } from "@core/env";
 import { gateOf, stage } from "@core/engine";
 import { canPrepare, prepareBlockers } from "@core/procedure";
 import { seed } from "@core/seed";
@@ -99,6 +99,8 @@ describe("a document sent into a file", () => {
   });
 
   it("in a new version goes to the importer first again, suggested to whoever had the one before", () => {
+    // (agencies on Sila: a later stage, off in the MVP)
+    setEnv({ agencies: true, afterFiling: true });
     send("INV"); send("PL");
     const v1 = itemOf("INV").doc!;
     COMMANDS.releaseDocuments(st, imp, FILE, ["mirqab", CUSTOMS], [v1]);

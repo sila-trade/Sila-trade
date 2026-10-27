@@ -1,4 +1,5 @@
 "use client";
+import { agenciesOn } from "@/lib/sila/env";
 import { isGov } from "@/lib/sila/gov";
 import { govName } from "@/lib/sila/law";
 import { AgenciesCard } from "./agency";
@@ -141,7 +142,8 @@ export function CustomsCard({ s, me }: { s: Shipment; me: Me }) {
         {s.customs.reviewed ? (
           <div className="flex items-start gap-2 rounded-xl bg-ok-soft px-3 py-2 text-ok"><Check className="mt-0.5 size-4 shrink-0" /><span>{tx("Reviewed before arrival by", "رُوجع قبل الوصول من")} {L(me.st.people[s.customs.reviewed.by]?.name ?? { en: "", ar: "" })} · {fmtDate(s.customs.reviewed.at, lang)}</span></div>
         ) : canShare ? null : atCustoms(s) ? (
-          <p className="text-muted">{tx("Customs and the agencies that approve these goods see this file before arrival, with the documents sent to them.", "تطّلع الجمارك والجهات التي تعتمد هذه البضاعة على هذا الملف قبل الوصول، مع المستندات المرسلة إليها.")}</p>
+          <p className="text-muted">{agenciesOn() ? tx("Customs and the agencies that approve these goods see this file before arrival, with the documents sent to them.", "تطّلع الجمارك والجهات التي تعتمد هذه البضاعة على هذا الملف قبل الوصول، مع المستندات المرسلة إليها.")
+            : tx("Customs sees this file before arrival, with the documents sent to it.", "تطّلع الجمارك على هذا الملف قبل الوصول، مع المستندات المرسلة إليها.")}</p>
         ) : s.customs.shared ? (
           <p className="text-muted">{tx("The post sees it before arrival once the supplier's invoice and packing list are in and sent.", "يطّلع عليه المركز قبل الوصول بعد وصول فاتورة المورد وقائمة التعبئة وإرسالهما.")}</p>
         ) : (
@@ -405,7 +407,8 @@ function Facts({ s, me }: { s: Shipment; me: Me }) {
     // the carrier's free time, as the delivery order states it: demurrage, detention and storage start after it
     [tx("Free time ends", "آخر يوم في المهلة المجانية"), s.freeUntil && fmtDate(s.freeUntil, lang)],
     // the agencies whose approval the goods need, by their tariff lines (the kind of goods until the tariff is in)
-    [tx("Approvals", "الموافقات"), govSide && (approvals ? (approvals.length ? approvals.map(L).join(" · ") : tx("None needed", "لا تحتاج إلى موافقات")) : L(GOODS[s.category].name))],
+    // (not in the MVP, with no agency on Sila: the approvals the law asks for are documents on the checklist)
+    [tx("Approvals", "الموافقات"), govSide && agenciesOn() && (approvals ? (approvals.length ? approvals.map(L).join(" · ") : tx("None needed", "لا تحتاج إلى موافقات")) : L(GOODS[s.category].name))],
     [<>{tx("Terms", "الشروط")}<IncotermHelp terms={s.incoterm} className="ms-1" /></>, termsIn(s.incoterm, lang)],
     [<>{tx("Payment", "الدفع")}{pay && <Explain title={pay.name} body={[pay.hint, ...(s.payment === "lc" ? [TERM.lc.body] : s.payment === "cad" ? [TERM.collection.body] : [])]} className="ms-1" />}</>, pay && L(pay.name)],
     [tx("Letter of credit", "الاعتماد المستندي"), credit && <><span className="ltr font-mono">{credit.ref}</span>{credit.bank ? ` · ${L(credit.bank)}` : ""}{credit.expiry && <span className="block text-muted">{tx(`Expires ${fmtDate(credit.expiry, "en")}`, `ينتهي ${fmtDate(credit.expiry, "ar")}`)}</span>}</>],

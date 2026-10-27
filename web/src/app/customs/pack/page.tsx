@@ -1,4 +1,5 @@
 "use client";
+import { afterFilingOn } from "@/lib/sila/env";
 import { atCustoms } from "@/lib/sila/policy";
 import { HOME } from "@/lib/sila/home";
 import { Suspense, useEffect, useState } from "react";
@@ -158,10 +159,11 @@ function StandsCard({ s, me }: { s: Shipment; me: Me }) {
           <h3 className="font-medium text-fg">{tx("Approved with these still open", "اعتُمد مع بقاء ما يلي مفتوحاً")}</h3>
           <ul className="mt-1.5 list-disc space-y-1 ps-5 text-muted">{past.map((x, i) => <li key={i}>{L(x.reason)}</li>)}</ul>
         </div>}
-        {declared && <p className="text-muted">{d.tempNo
+        {/* (in the MVP the file's part ends at the filing: what customs decides after it is the customs system's) */}
+        {declared && (!d.tempNo || afterFilingOn()) && <p className="text-muted">{d.tempNo
           ? tx("Customs decides in its own system and the agencies in theirs. What they decide can be recorded here, by choice, for the importer and its broker to see.", "تقرّر الجمارك في نظامها والجهات في أنظمتها. ويمكن تسجيل ما تقرّره هنا اختيارياً، ليراه المستورد ومخلّصه.")
           : tx(`${broker} files it in the customs system and records its number here.`, `يقدّمه ${broker} في النظام الجمركي ويسجّل رقمه هنا.`)}</p>}
-        <AfterFiling s={s} me={me} />
+        {afterFilingOn() && <AfterFiling s={s} me={me} />}
       </div>
     </Card>
   );

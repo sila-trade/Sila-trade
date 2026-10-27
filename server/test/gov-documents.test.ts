@@ -1,7 +1,7 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
 import { stage } from "@core/engine";
-import { resetEnv } from "@core/env";
+import { resetEnv, setEnv } from "@core/env";
 import { filingDocs } from "@core/filing";
 import { govNeeds } from "@core/gov";
 import { seed } from "@core/seed";
@@ -53,6 +53,8 @@ describe("what customs and the agencies get from a file", () => {
   });
 
   it("sharing suggests to customs and the agencies only what each uses", () => {
+    // (agencies on Sila: a later stage, off in the MVP)
+    setEnv({ agencies: true, afterFiling: true });
     const { id, doc } = opened();
     COMMANDS.setShared(st, imp, id, true);
     const to = (d: string) => toRelease(st, file(id)).find((r) => r.doc === d)?.to ?? [];

@@ -1,4 +1,5 @@
 "use client";
+import { agenciesOn } from "@/lib/sila/env";
 import Link from "next/link";
 import { useState } from "react";
 import { ArrowRightLeft, ArrowUpRight, BellRing, Check, CircleAlert, CircleCheck, FileUp, Hourglass, MessagesSquare, PenLine, Send, Share2, Wrench } from "lucide-react";
@@ -152,7 +153,7 @@ function AutoSend({ s, me }: { s: Shipment; me: Me }) {
         <div className="min-w-0">
           <div className="font-medium text-fg">{label}</div>
           {/* one sentence, so a name ending in a full stop ("W.L.L.") doesn't get a second one */}
-          {who.length > 0 && <div className="text-muted">{tx(`To ${who.join(", ")}${gov === "share" ? ". Customs and the agencies once you share the file" : gov === "invoice" ? ". Customs and the agencies from the supplier's invoice" : ""}`, `إلى ${who.join("، ")}${gov === "share" ? ". والجمارك والجهات بعد مشاركة الملف" : gov === "invoice" ? ". والجمارك والجهات ابتداءً من فاتورة المورد" : ""}`)}</div>}
+          {who.length > 0 && <div className="text-muted">{(({ en, ar }) => tx(`To ${who.join(", ")}${gov === "share" ? `. ${en} once you share the file` : gov === "invoice" ? `. ${en} from the supplier's invoice` : ""}`, `إلى ${who.join("، ")}${gov === "share" ? `. و${ar} بعد مشاركة الملف` : gov === "invoice" ? `. و${ar} ابتداءً من فاتورة المورد` : ""}`))(agenciesOn() ? { en: "Customs and the agencies", ar: "الجمارك والجهات" } : { en: "Customs", ar: "الجمارك" })}</div>}
           {route.length > 0 && (
             <details className="mt-1">
               <summary className="cursor-pointer text-accent-text">{tx("What each gets", "ما يصل إلى كل طرف")}</summary>

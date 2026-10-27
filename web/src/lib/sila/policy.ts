@@ -3,7 +3,7 @@ import { isHome } from "./home";
 import { advancePending, adviceDue, awaitingOriginals, creditConfirmed, creditOf, docsWithBank, importerAsk, proformaPending, shortDue, shortOwed, unpaidInstruction } from "./bank";
 import { DOC_GROUPS, hasAgent, papersFor, sellerCarries } from "./catalog";
 import { collectingOf, docOf, exemptible, isClosed, isOpen, orderOf, partiesOf } from "./engine";
-import { agenciesAct, clock, fabricating, inSandbox } from "./env";
+import { afterFilingOn, agenciesAct, clock, fabricating, inSandbox } from "./env";
 import { kwDay } from "../format";
 import { eblReady } from "./kyb";
 import { paperCerts } from "./originals";
@@ -45,7 +45,7 @@ const person = (st: St, a: Actor) => {
  */
 export const canAddInvoice = (st: St, a: Actor, s: Shipment) => !s.cancelled && !isClosed(s) && ["not_ready", "draft"].includes(s.declaration.state)
   && [s.importer, s.broker, s.exporter].includes(a.org) && (!!person(st, a) || a.org === s.exporter);
-export const canRecordStep = (st: St, a: Actor, s: Shipment) => s.declaration.state !== "approved" && isDeclaredState(s) && !s.cancelled && !!person(st, a) && (a.org === s.importer || a.org === s.broker);
+export const canRecordStep = (st: St, a: Actor, s: Shipment) => afterFilingOn() && s.declaration.state !== "approved" && isDeclaredState(s) && !s.cancelled && !!person(st, a) && (a.org === s.importer || a.org === s.broker);
 const isDeclaredState = (s: Shipment) => ["filed", "audited", "released"].includes(s.declaration.state);
 
 /** The head of an agency's desk: an admin of the agency. */
@@ -75,7 +75,7 @@ export function customsSees(st: St, a: Actor, s: Shipment) {
  * Recording, by choice, what customs decided after the filing as MicroClear shows it (the examination, the release): an
  * officer at customs, or the file's broker, which filed the declaration there and follows it (docs/adr/0028).
  */
-export const canRecordAfterFiling = (st: St, a: Actor, s: Shipment) => s.declaration.state === "filed" && !s.cancelled
+export const canRecordAfterFiling = (st: St, a: Actor, s: Shipment) => afterFilingOn() && s.declaration.state === "filed" && !s.cancelled
   && (customsSees(st, a, s) || (a.org === s.broker && !!person(st, a)));
 /** An agency sees a file that reached it, while its goods are the agency's. */
 export const agencySees = (st: St, a: Actor, s: Shipment) =>

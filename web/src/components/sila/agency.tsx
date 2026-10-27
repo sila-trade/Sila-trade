@@ -18,7 +18,7 @@ import { agencyNames, lineOf } from "@/lib/sila/tariff";
 import { acceptedFor, standingOf, type Proof } from "@/lib/sila/conformity";
 import { authority, type Cite, govName } from "@/lib/sila/law";
 import { endingOf } from "@/lib/sila/ending";
-import { agenciesAct } from "@/lib/sila/env";
+import { agenciesAct, agenciesOn } from "@/lib/sila/env";
 import { Cites } from "./law";
 import type { Bi } from "@/lib/i18n";
 import type { AgencyPath, ChecklistItem, DocType, Measure, Outcome, Shipment, State } from "@/lib/sila/types";
@@ -677,6 +677,8 @@ export function AgenciesCard({ s, me }: { s: Shipment; me: Me }) {
   // the bodies the tariff names that the file doesn't reach on Sila: they decide on the declaration in their own systems
   const off = deciders(me.st, s).filter((d) => !d.org || !sides.some((x) => x.o.id === d.org!.id));
   if (!atCustoms(s) || (!sides.length && !off.length)) return null;
+  // (no agency in the MVP: none on Sila, and none on the trade's, the broker's or customs' screens)
+  if (!agenciesOn()) return null;
   const customs = me.ws === "customs";
   // each body's decision as the file holds it: from its desk, or as the broker or the importer recorded it from its notice
   const bodies = deciders(me.st, s);

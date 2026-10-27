@@ -1,4 +1,5 @@
 "use client";
+import { agenciesOn } from "@/lib/sila/env";
 import Link from "next/link";
 import { useState } from "react";
 import { Check, X } from "lucide-react";
@@ -174,8 +175,9 @@ function Brief({ x, appointment, onClose, name, onAccept, onDecline }: { x: Aske
     [tx("Route", "المسار"), `${L(MODE[x.mode])}${from ? tx(` from ${from}`, ` من ${from}`) : ""} ${tx("to", "إلى")} ${POSTS[x.post] ? L(POSTS[x.post].name) : x.post}`],
     [tx("Dates", "المواعيد"), [x.etd ? tx(`Leaves ${fmtDate(x.etd, "en")}`, `تغادر ${fmtDate(x.etd, "ar")}`) : "", x.eta ? tx(`arrives ${fmtDate(x.eta, "en")}`, `تصل ${fmtDate(x.eta, "ar")}`) : ""].filter(Boolean).join(" · ") || tx("With the booking", "مع الحجز")],
     [tx("Terms", "الشروط"), x.incoterm ? termsIn(x.incoterm, lang) : ""],
-    [tx("Approvals", "الموافقات"), approvals ? (approvals.length ? approvals.map(L).join(" · ") : tx("None needed", "لا تحتاج إلى موافقات")) : ""],
-    [tx("Customs before arrival", "الجمارك قبل الوصول"), x.customs === undefined ? "" : x.customs ? tx(`${name(x.importer)} consents: the file goes to customs and the agencies before the goods arrive, once you accept`, `توافق ${name(x.importer)}: يُرسل الملف إلى الجمارك والجهات قبل وصول البضاعة، بعد قبولكم`) : tx("Not before arrival", "ليس قبل الوصول")],
+    [tx("Approvals", "الموافقات"), approvals && agenciesOn() ? (approvals.length ? approvals.map(L).join(" · ") : tx("None needed", "لا تحتاج إلى موافقات")) : ""],
+    [tx("Customs before arrival", "الجمارك قبل الوصول"), x.customs === undefined ? "" : x.customs ? (agenciesOn() ? tx(`${name(x.importer)} consents: the file goes to customs and the agencies before the goods arrive, once you accept`, `توافق ${name(x.importer)}: يُرسل الملف إلى الجمارك والجهات قبل وصول البضاعة، بعد قبولكم`)
+      : tx(`${name(x.importer)} consents: the file goes to customs before the goods arrive, once you accept`, `توافق ${name(x.importer)}: يُرسل الملف إلى الجمارك قبل وصول البضاعة، بعد قبولكم`)) : tx("Not before arrival", "ليس قبل الوصول")],
   ] as [string, React.ReactNode][]).filter(([, v]) => !!v);
   return (
     <Modal open onClose={onClose} title={tx(`Shipment ${x.id}`, `الشحنة ${x.id}`)}

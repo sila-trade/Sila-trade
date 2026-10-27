@@ -89,6 +89,8 @@ describe("the walkthrough's file", () => {
   });
 
   it("each release goes to the parties its documents are for: the credit never to customs; the agencies get the trade documents", () => {
+    // (agencies on Sila: a later stage, off in the MVP)
+    setEnv({ agencies: true, afterFiling: true });
     const id = take(COMMANDS.createShipment(st, imp, { ...RICE, ...SAILS, share: false, broker: "mirqab", forwarder: "wafra" }) as string);
     const lc = file(id).checklist.find((i) => i.type === "LC")!, inv = file(id).checklist.find((i) => i.type === "INV")!;
     COMMANDS.shareWithBank(st, imp, id, BANK, [], [lc.key]);
@@ -110,6 +112,8 @@ describe("the walkthrough's file", () => {
   });
 
   it("a certificate sent again in answer to an agency's question is the one the checks read", () => {
+    // (agencies on Sila: a later stage, off in the MVP)
+    setEnv({ agencies: true, afterFiling: true });
     const id = take(COMMANDS.createShipment(st, imp, { ...RICE, ...SAILS, share: true, broker: "mirqab", payment: "open" }) as string);
     const hc = file(id).checklist.find((i) => i.type === "HEALTH")!;
     COMMANDS.submitDocument(st, { org: "ningbo", person: "p-chen" }, id, file(id).checklist.find((i) => i.type === "INV")!.key, { name: "inv.pdf", size: 1000 }, "link", undefined, { number: "INV-1" });

@@ -7,7 +7,7 @@ import { barredBy, goodsName, type KwLine, linesUnder, tariffLines, tariffReady 
 import { filesUnder } from "./regulation/impact";
 import { type CircularReading, proposes, readCircular } from "./regulation/circular";
 import { placeCheck, placeOf } from "./places";
-import { agenciesAct, clock, digest, eblOn, fabricating, fileRef, newToken, nowIso, partialState } from "./env";
+import { agenciesAct, agenciesOn, clock, digest, eblOn, fabricating, fileRef, newToken, nowIso, partialState } from "./env";
 import { agencyOf, permitsFirst } from "./process";
 import { agencyDecides, agencyDue, agencyScope, agencyWhen, bodyOf, BOOKING, bookingKind, finalFor, forAgency, isRefusal, lawRequires, measuresFor, measureText, outcomeName, outcomesOf, pathName } from "./agency";
 import { citeText, AGENCY_BODIES, authority, bodyShort, DESKS } from "./law";
@@ -57,7 +57,8 @@ export function applyTariff(st: State, s: Shipment) {
   const { added, dropped } = retariff(st, s);
   const sila = b("Sila", "صلة");
   for (const it of added) {
-    const by = agencyOf(it);
+    // (the agency that releases the goods named only where agencies are on Sila: not in the MVP)
+    const by = agenciesOn() ? agencyOf(it) : undefined;
     addEvent(s, now(), b(`Added from Kuwait's tariff: ${it.label.en}${it.agencies?.length && by ? `, released by ${by.en}` : ""}`, `أُضيف من التعرفة الكويتية: ${it.label.ar}${it.agencies?.length && by ? `، تُفرج عنه ${by.ar}` : ""}`), sila);
     const req = st.requests.find((r) => r.shipment === s.id && r.to === it.owner && r.state === "open");
     if (req && !req.keys.includes(it.key)) req.keys.push(it.key);

@@ -99,8 +99,8 @@ const UNPAID: Pace[] = ["unpaid-held", "unpaid-lapsed", "unpaid-delivered", "unp
  * for a document not on the file, the importer passing on what another issues; a document asked for answered in words,
  * customs insisting, the document then asked of its issuer; customs replying to the importer's answer, and the importer
  * answering again; the importer's bank asking the importer for its own documents; the importer and its broker
- * reminding the parties late with theirs. A body's decision on the goods, as the broker records it from its notice,
- * releasing them under undertaking first, or refusing them (agencies only view on Sila: docs/build/MVP-PLAN.md §1); PAFN's measure on the goods from their origin taken while the file runs, a test or a
+ * reminding the parties late with theirs. (No agency on Sila and nothing after the filing in the MVP: docs/build/MVP-PLAN.md
+ * §1.) PAFN's measure on the goods from their origin taken while the file runs, a test or a
  * ban, then lifted; a body's ban Sila records from its circular, lifted, or the file cancelled under it; a document rule
  * Sila's staff add from a change the watcher found, which the post's head signs; a rule Sila turns off, or the post's
  * head turns off at the post, while its document is still to come. The file deleted as it opens (opened by mistake);
@@ -115,8 +115,7 @@ const UNPAID: Pace[] = ["unpaid-held", "unpaid-lapsed", "unpaid-delivered", "unp
  * a set of what it has before the rest (the bank refuses it, and the full set follows); Sila's check holding the
  * presentation (an invoice in another currency than the credit's), the seller presenting as they are or correcting the
  * invoice; the importer closing its bank's space once the bank's part is done; a collecting bank finding a document the
- * collection instruction lists missing from the originals, advising the seller, which sends it. After filing, the broker's examination
- * record and customs' release; a body's exemption from a document its law lets it lift (PAAF on plants); documents the
+ * collection instruction lists missing from the originals, advising the seller, which sends it. A body's exemption from a document its law lets it lift (PAAF on plants); documents the
  * parties add beyond the checklist, and a new version of one; the broker confirming the codes. The companies and people:
  * the importer or the broker ending the appointment (the importer appoints another); the importer's consent to send
  * files to customs withdrawn; the supplier or the broker suspended and reinstated; the forwarder or the supplier removed
@@ -131,10 +130,10 @@ const UNPAID: Pace[] = ["unpaid-held", "unpaid-lapsed", "unpaid-delivered", "unp
  */
 const MORE_TURNS: Pace[] = ["line-declines", "agent-declines", "appointment-declined", "credit-declined", "amendment-declined", "amendment-rejected",
   "paper-amended", "returns-every", "broker-returns", "customs-asks-docs", "answered-in-words", "question-follow-up", "bank-asks", "reminders",
-  "agency-undertaking", "agency-refuses", "measure-test", "measure-ban", "ban-lifted", "ban-cancels", "rule-added", "rule-off",
+  "measure-test", "measure-ban", "ban-lifted", "ban-cancels", "rule-added", "rule-off",
   "deleted", "cancel-at-opening", "cancel-shared", "cancel-drafted", "cancel-arrived", "cancel-ebl", "corrects-goods", "corrects-payment", "corrects-terms", "corrects-bill", "corrects-broker", "dates-moved", "messages",
   "ebl-away-refused", "ebl-away-back", "ebl-from-platform", "ebl-attached", "ebl-from-carrier", "ebl-carrier-paper", "set-made", "set-presented", "presents-as-is", "corrects-for-bank", "presents-short", "space-closed",
-  "after-filing", "exemption", "adds-document", "codes-confirmed", "broker-ended", "broker-quits", "sharing-off", "supplier-suspended", "broker-suspended", "forwarder-removed", "supplier-removed",
+  "exemption", "adds-document", "codes-confirmed", "broker-ended", "broker-quits", "sharing-off", "supplier-suspended", "broker-suspended", "forwarder-removed", "supplier-removed",
   "person-leaves", "licence-lapsed", "details-changed", "account-changed", "files-cleared", "shared-later", "withdrawn", "auto-later", "auto-off", "licence-renewed", "monitoring-cleared", "monitoring-confirmed", "verification-refused", "bank-staff", "tariff-changed", "originals-short",
   "corrects-codes", "broker-removed", "line-removed", "agent-removed", "importer-removed", "release-adds-rule", "tariff-adds", "unshared-early", "resent", "prepares-early", "transfer-currency", "transfer-short", "invoice-differs", "unappointed-waiting", "insurance-late", "invoice-other-buyer",
   "unpaid-held", "unpaid-lapsed", "unpaid-delivered", "refused-returning", "returning-named", "refused-instructions", "maturity-differs", "flawed",
@@ -189,9 +188,9 @@ const timingsOf = (pay: string): Pace[] => (pay === "dp" || pay === "da" ? ["as-
 const pacesOf = (pay: string): Pace[] => [...timingsOf(pay), "returns-invoice", "broker-declines", "customs-asks", "supplier-declines", "forwarder-declines", "cancelled", "arrival-moves",
   ...(pay === "open" || pay === "advance" ? [...FORMS_OF_BILL, "paper-amended" as Pace] : []),
   "line-declines", "agent-declines", "appointment-declined", "returns-every", "broker-returns", "customs-asks-docs", "answered-in-words", "question-follow-up", "reminders",
-  "agency-undertaking", "agency-refuses", "measure-test", "measure-ban", "ban-lifted", "ban-cancels", "rule-added", "rule-off",
+  "measure-test", "measure-ban", "ban-lifted", "ban-cancels", "rule-added", "rule-off",
   "deleted", "cancel-at-opening", "cancel-shared", "cancel-drafted", "cancel-arrived", "cancel-ebl", "corrects-goods", "corrects-payment", "corrects-terms", "corrects-bill", "corrects-broker", "dates-moved", "messages",
-  "ebl-away-refused", "ebl-from-carrier", "ebl-carrier-paper", "after-filing", "exemption", "adds-document", "codes-confirmed", "broker-ended", "broker-quits", "sharing-off",
+  "ebl-away-refused", "ebl-from-carrier", "ebl-carrier-paper", "exemption", "adds-document", "codes-confirmed", "broker-ended", "broker-quits", "sharing-off",
   "supplier-suspended", "broker-suspended", "forwarder-removed", "supplier-removed", "person-leaves", "licence-lapsed", "details-changed", "account-changed", "files-cleared",
   "shared-later", "withdrawn", "auto-later", "auto-off", "licence-renewed", "monitoring-cleared", "monitoring-confirmed", "verification-refused", "tariff-changed",
   "corrects-codes", "broker-removed", "line-removed", "agent-removed", "importer-removed", "release-adds-rule", "tariff-adds", "unshared-early", "resent", "prepares-early", "invoice-differs", "unappointed-waiting", "flawed", "two-invoices",

@@ -1,7 +1,7 @@
 import { spellOut } from "./spell";
 import type { Bi } from "../i18n";
 import { kwDay, kwDays } from "../format";
-import { agenciesAct, clock } from "./env";
+import { afterFilingOn, agenciesAct, clock } from "./env";
 import { deciders, decisionOf, finalAt, isRefusal, outcomeAt } from "./agency";
 import { DESK } from "./desk";
 import { type Cite, cite } from "./law";
@@ -66,7 +66,8 @@ const lets = (k?: Outcome) => !!k && ["released", "temporary", "circulation"].in
  * importer's records are on `s.after`; the declaration's own (the duty, the release, the disposal) on `s.declaration`.
  */
 export function endingOf(st: Pick<State, "docs" | "orgs" | "people">, s: Shipment, now = clock()): EndStep[] {
-  if (!isDeclared(s) || s.cancelled) return [];
+  // (none in the MVP: the file's part ends with the declaration filed in the customs system)
+  if (!afterFilingOn() || !isDeclared(s) || s.cancelled) return [];
   const d = s.declaration, after = s.after ?? {};
   const filed = d.state !== "approved";
   const out: EndStep[] = [];

@@ -1,4 +1,5 @@
 "use client";
+import { afterFilingOn, agenciesOn } from "@/lib/sila/env";
 import Link from "next/link";
 import { HOME } from "@/lib/sila/home";
 import { WcoDownload } from "@/components/sila/wco";
@@ -197,7 +198,7 @@ function Inner() {
           <StepList title={tx("Steps", "الخطوات")} status={status}
             steps={steps.map((x, i) => ({ name: x.now, done: x.done, hint: x.hint, meta: x.meta, body: x.body, state: i < at ? "done" : i === at ? "current" : "later" }))} />
           {/* what customs decided after the filing, as MicroClear shows it: recorded by choice */}
-          {d.state === "filed" && <Card className="mt-6"><CardHeader title={tx("After the filing", "بعد التقديم")} /><div className="px-5 py-4"><AfterFiling s={s} me={me} /></div></Card>}
+          {d.state === "filed" && afterFilingOn() && <Card className="mt-6"><CardHeader title={tx("After the filing", "بعد التقديم")} /><div className="px-5 py-4"><AfterFiling s={s} me={me} /></div></Card>}
           <EndingCard s={s} me={me} className="mt-6" />
         </div>
 
@@ -205,7 +206,7 @@ function Inner() {
           {toPrepare.length > 0 && (
             <Card className="border-warn/30">
               <CardHeader title={tx("Still open", "لم يكتمل بعد")} count={toPrepare.length}
-                sub={tx("You can prepare the declaration now or once these are done. An agency's release comes after the declaration.", "يمكنكم إعداد البيان الآن أو بعد إنجاز ما يلي. ويأتي إفراج الجهات بعد البيان.")}
+                sub={agenciesOn() ? tx("You can prepare the declaration now or once these are done. An agency's release comes after the declaration.", "يمكنكم إعداد البيان الآن أو بعد إنجاز ما يلي. ويأتي إفراج الجهات بعد البيان.") : tx("You can prepare the declaration now or once these are done.", "يمكنكم إعداد البيان الآن أو بعد إنجاز ما يلي.")}
                 action={<TriangleAlert className="size-5 text-warn" />} />
               <ul className="divide-y divide-line text-[12.5px]">
                 {toPrepare.map((x, i) => <li key={i} className={cx("px-5 py-2.5", x.code === "check_fails" && "text-bad")}>{L(x.reason)}</li>)}

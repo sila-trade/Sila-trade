@@ -20,6 +20,8 @@ const pafn = () => ({ org: "pafn", person: Object.values(st.people).find((p) => 
 
 beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
 beforeEach(() => { resetEnv(); st = seed(AT); });
+// agencies on Sila and what follows the filing: built for a later stage, off in the MVP (env.ts)
+beforeEach(() => { setEnv({ agencies: true, afterFiling: true }); });
 
 /** Rice, its documents in and the goods shipped, sent on as they come: the file reaches PAFN's desk. */
 function sentIn() {

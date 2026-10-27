@@ -43,6 +43,17 @@ export type Env = {
    * (docs/build/MVP-PLAN.md §1). The agencies' acts stay built and tested for when they are turned on.
    */
   agenciesAct?: boolean;
+  /**
+   * Agencies on Sila at all. Off in the MVP (decided 27 October, docs/build/MVP-PLAN.md §1): no file reaches an agency,
+   * and the trade's, the broker's and customs' screens name none beyond the documents the law asks of the trader on the
+   * checklist and the bans its checks look for. Their desks and acts stay built and tested for a later stage.
+   */
+  agencies?: boolean;
+  /**
+   * What follows the filing (ending.ts): each body's decision, customs' release, the port, the holds after release. Off
+   * in the MVP: Sila can't know them, so the file's part ends with the declaration filed in the customs system.
+   */
+  afterFiling?: boolean;
 };
 
 /**
@@ -72,6 +83,8 @@ export function setEnv(e: Partial<Env>) { env = { ...env, ...e }; }
 export const inSandbox = () => !!env.sandbox;
 export const eblOn = () => env.ebl !== false;
 export const agenciesAct = () => !!env.agenciesAct;
+export const agenciesOn = () => !!env.agencies;
+export const afterFilingOn = () => !!env.afterFiling;
 export function resetEnv() { env = DEFAULTS; }
 /** Run with some settings changed, then put them back (the demo's scenario is built with the demo's own). */
 export function withEnv<T>(e: Partial<Env>, fn: () => T): T {

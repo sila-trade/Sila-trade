@@ -1,4 +1,5 @@
 "use client";
+import { agenciesOn } from "@/lib/sila/env";
 import { CircleCheck, TriangleAlert } from "lucide-react";
 import { fmtDate, fmtFils, fmtNum } from "@/lib/format";
 import { DOC } from "@/lib/sila/catalog";
@@ -110,7 +111,7 @@ export function GoodsCard({ s, me }: { s: Shipment; me: Me }) {
               {short && <div className="mt-0.5 text-bad">{tx(`Needs all 12 digits (has ${l.hs.length})`, `يحتاج 12 رقماً (فيه ${l.hs.length})`)}</div>}
               {x.specific && <div className="mt-0.5 text-warn">{tx(`Specific duty: ${x.tariff!.note}. Estimated at 5%.`, `رسوم نوعية: ${x.tariff!.note}. التقدير على 5%.`)}</div>}
               {x.prohibited.length > 0 && <div className="mt-0.5 font-medium text-bad">{tx("Import prohibited", "الاستيراد ممنوع")} ({x.prohibited.map(L).join(tx(", ", "، "))})</div>}
-              {(x.agencies.length > 0 || (x.tariff && conformityOf(x.tariff))) && <div className="mt-0.5 text-faint">{[x.agencies.length ? `${tx("Released by", "تُفرج عنه")} ${x.agencies.map(L).join(tx(", ", "، "))}` : "", x.tariff && conformityOf(x.tariff) ? L(conformityOf(x.tariff)!) : ""].filter(Boolean).join(" · ")}</div>}
+              {((agenciesOn() && x.agencies.length > 0) || (x.tariff && conformityOf(x.tariff))) && <div className="mt-0.5 text-faint">{[agenciesOn() && x.agencies.length ? `${tx("Released by", "تُفرج عنه")} ${x.agencies.map(L).join(tx(", ", "، "))}` : "", x.tariff && conformityOf(x.tariff) ? L(conformityOf(x.tariff)!) : ""].filter(Boolean).join(" · ")}</div>}
             </li>
           );
         })}

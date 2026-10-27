@@ -1,6 +1,6 @@
 import { spellOut } from "./spell";
 import { fmtDate, kwDay, kwDays } from "../format";
-import { agenciesAct, clock } from "./env";
+import { agenciesAct, agenciesOn, clock } from "./env";
 import { type Bi, arN, enDays, lowerFirst } from "../i18n";
 import { docOf, hasArrived, isDeclared, isOpen, landIn, measuresOn, RELEASED_BY, shipped } from "./engine";
 import { PERIODS } from "./periods";
@@ -103,7 +103,7 @@ export function agenciesOf(st: Pick<State, "docs">, s: Shipment): number[] {
 /** The file needs this agency: one of its goods lines, or an approval on its checklist, is the agency's. */
 // (a document another body asked for is that body's question, not this agency's goods)
 export const forAgency = (st: Pick<State, "docs">, s: Shipment, o?: Org) =>
-  !!o?.agencies && (agenciesOf(st, s).some((a) => o.agencies!.includes(a)) || agencyLines(st, s, o).length > 0
+  agenciesOn() && !!o?.agencies && (agenciesOf(st, s).some((a) => o.agencies!.includes(a)) || agencyLines(st, s, o).length > 0
     || s.checklist.some((i) => agencyScope(o)?.approves.includes(i.type) && (!i.question || s.customs.questions.find((q) => q.id === i.question)?.org === o.id)));
 
 /**
@@ -112,6 +112,8 @@ export const forAgency = (st: Pick<State, "docs">, s: Shipment, o?: Org) =>
  * competent authority's approval), whether or not it works on Sila.
  */
 export function deciders(st: Pick<State, "docs" | "orgs">, s: Shipment): { id: string; org?: Org; name: Bi }[] {
+  // (none in the MVP: no agency on Sila, and what a body decides after the filing isn't Sila's to know)
+  if (!agenciesOn()) return [];
   const onSila = Object.values(st.orgs).filter((o) => o.kind === "agency" && !o.removed && forAgency(st, s, o));
   const theirs = new Set(onSila.map((o) => authority(o)));
   const others = authoritiesOf(agenciesOf(st, s)).filter((id) => !theirs.has(id)).map((id) => {
