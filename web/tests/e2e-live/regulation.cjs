@@ -14,8 +14,10 @@ const circular = (rows) => shell(`<form action="/CustomAnnouncement/Search"><tab
   ${rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join("")}</tr>`).join("")}</table></form><div>النظام الجمركي</div>`);
 const ROWS = [["بشأن تحديد تعرفة أتعاب عمليات التخليص الجمركي", "تعليمات", "28/4/2025", "16"], ["بشأن حظر تصدير واعادة تصدير نفايات ورق الكرتون", "تعليمات", "14/5/2025", "22"]];
 const NEW = ["بشأن الربط الالكتروني مع الصندوق الوطني لرعاية وتنمية المشروعات الصغيرة والمتوسطة", "تعليمات", "2/10/2026", "33"];
-// a law's page (or file): its articles between the publisher's share bars, the same bytes on every read
-const law = (id) => `<!doctype html><html><body><p>Facebook X Email LinkedIn WhatsApp</p><p>${id}: Article 1</p><p>Facebook X Email LinkedIn WhatsApp</p></body></html>`;
+// a law's page (or file): its articles where its publisher puts them, the same bytes on every read. The server cuts
+// each publisher's page its own way (server/src/regulation/sources.ts, LAW_PAGES): naserlawyer.com's between its share
+// bars, mesferlaw.com's from its "Download PDF" link to its note on the app; the page carries both, one inside the other
+const law = (id) => `<!doctype html><html><body><p>Facebook X Email LinkedIn WhatsApp</p><p>Download PDF</p><p>${id}: Article 1</p><p>الموقع متاح حاليا خلال التطبيق فقط</p><p>Facebook X Email LinkedIn WhatsApp</p></body></html>`;
 const pages = {
   "kgac-circulars": circular(ROWS),
   "kpa-shipping-agents": shell("<h2>Shipping Agent Process</h2><p>Contact the shipping agent to pay the fees, then receive the delivery order.</p><p>The Official Kuwait Ports Authority App</p>"),
