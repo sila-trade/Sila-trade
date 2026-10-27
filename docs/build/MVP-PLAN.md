@@ -384,3 +384,20 @@ October): on Polygon PoS (chain 137), the chain CargoX uses.
   years after a file closes (`docs/compliance/isms/privacy.md`).
 - **The backlog:** O1 and O4 were fixed on 25 October; O2 (link tokens kept readable for "Copy link") is low and stays.
 - **Waiting outside the code:** an outside penetration tester; Kuwait hosting; a signing certificate for Sila's seal.
+
+### Step 9, the core stack from an empty database: green
+
+- **The A–Z scenario from an empty database,** every party in its own login on the production stack's parts (Keycloak,
+  Postgres, the chain, the government sources' mirror). Run 1: 300 checks passed, 5 failed: the send step read the
+  file's page before a busy server had drawn it and sent nothing, unseen (4 of them, the rest of that file following
+  from it), and the dairy stage still expected PAFN's sampling on the importer's file, which is the agency's step at the
+  border and set aside. Both fixed in the scenario; nothing in the product. Run 2: 309 of 309.
+- **Each party's work read critically on the cases,** against the research, the rules (UCP 600, URC 522, the GCC
+  customs rules) and the MVP's scope. Fixed from it:
+  - Sila's reviewer could verify a foreign supplier with its registry, signatory and account still to be checked,
+    and its card then read "Verified" over them: what the rules haven't made is now checked by hand, with its issuer,
+    as on every other application;
+  - a closed agency desk still got notices from the files it was on, and its officers e-mails;
+  - an unreviewed name likeness on a sanctions list marked the importer's own bank "On hold";
+  - registering and opening an account now name Sila's terms and privacy policy before anything is collected.
+- **The upgrade,** the live build's data under tonight's build: see the release note.

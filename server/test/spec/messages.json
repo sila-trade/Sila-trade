@@ -1916,7 +1916,9 @@
    "to": [
     "supplier"
    ],
-   "mail": []
+   "mail": [
+    "request"
+   ]
   },
   {
    "en": "Amendment {n} to letter of credit {ref}",

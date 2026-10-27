@@ -100,7 +100,6 @@ const CASES: [string, Caller, string, unknown[]][] = [
   ["agency plans sampling", seat("agency", "pafn", "p-dana"), "planAgency", ["SF-26-0389", "sample", { on: "2026-10-09T06:00:00.000Z", place: { en: "Nuwaiseeb border post", ar: "منفذ النويصيب" } }]],
   ["Sila records an agency's circular", seat("admin", "sila", "p-mariam"), "publishBan", [{ body: "pafn", ref: "PAFN-M-2026-031", issued: "2026-10-01T09:00:00+03:00", hs: ["0910"], product: { en: "Turmeric", ar: "كركم" }, countries: ["IN"], action: "test", hazard: { en: "Lead chromate", ar: "كرومات الرصاص" } }]],
   ["supplier confirms what Sila read", seat("trade", "hansa", "p-jonas"), "resolveReview", ["RV-0409-COO", "DE"]],
-  ["Sila's reviewer checks a supplier's signatory with its issuer", seat("admin", "sila", "p-mariam"), "checkByHand", ["KYB-0091", "signatory"]],
   ["Sila verifies a supplier", seat("admin", "sila", "p-mariam"), "decideVerification", ["KYB-0091", true, "Registry extract matches"]],
   ["supplier changes its bank account", seat("trade", "siam", "p-somchai"), "changeAccount", ["123-4-56789-0", "Kasikornbank, KASITHBK"]],
   ["importer messages its broker", seat("trade", "gulf", "p-fatima"), "sendMessage", ["mirqab", { en: "The invoice is in", ar: "وصلت الفاتورة" }, "SF-26-0412"]],
