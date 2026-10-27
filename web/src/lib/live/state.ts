@@ -321,6 +321,7 @@ const UPLOAD_REFUSED: Record<string, Bi> = {
   unreadable_image: { en: "A photo can't be read as an image. Take it again, or upload it as it is.", ar: "تعذّرت قراءة إحدى الصور. التقطوها مجدداً أو ارفعوها كما هي." },
   infected: { en: "The antivirus found something in this file, and it wasn't kept.", ar: "وجد برنامج مكافحة الفيروسات شيئاً في هذا الملف، فلم يُحفظ." },
   scan_unavailable: { en: "The file can't be checked right now. Try again in a moment.", ar: "تعذّر فحص الملف الآن. حاولوا بعد قليل." },
+  storage_full: { en: "Sila can't keep more files for now. Try again later, or write to sila.team.kw@gmail.com.", ar: "لا تستطيع صلة حفظ ملفات أخرى الآن. حاولوا لاحقاً أو راسلونا على sila.team.kw@gmail.com." },
   too_large: { en: "The pages come to more than 25 MB together. Take fewer, or smaller, photos.", ar: "مجموع الصفحات أكثر من 25 ميغابايت. التقطوا صوراً أقل أو أصغر." },
 };
 

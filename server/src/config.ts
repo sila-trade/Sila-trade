@@ -135,6 +135,9 @@ const Schema = z.object({
   /** an antivirus daemon (ClamAV's clamd, host:port) every upload is scanned by before it is kept; unset or `off`, PDFs
    * are still refused when they carry active content (lib/scan.ts). Production needs it given, `off` included */
   CLAMAV: z.string().regex(/^([\w.-]+:\d{2,5}|off)$/, "CLAMAV is host:port, or off").optional(),
+  /** the storage the database may use, in MB (the hosting plan's; uploads are kept in the database): Sila's admin is
+   * warned from 80%, and uploads stop at 95% so every other change still writes (ops/storage.ts). Unset: no limit known */
+  STORAGE_LIMIT_MB: z.coerce.number().int().positive().optional(),
   // valuation benchmarks from UN Comtrade's public data, for the products and origins on files
   BENCHMARKS: z.enum(["off", "on"]).default("off"),
   /** Comtrade's address, or a stand-in in tests */

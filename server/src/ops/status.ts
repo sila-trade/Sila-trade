@@ -9,6 +9,7 @@ import { arN } from "../../../web/src/lib/i18n";
 import { fmtDate } from "../../../web/src/lib/format";
 import { applicationComplete } from "../../../web/src/lib/sila/policy";
 import type { Doc, Org, Paper, Verification } from "../../../web/src/lib/sila/types";
+import { STOP, WARN, storageUsed } from "./storage";
 
 // Whether the background work is keeping up: e-mail, eBL transfers and readings waiting in the outbox, the ledger's
 // batches and anchors, the sanctions lists, the valuation benchmarks and the government sources. For Sila's admin (`GET /api/ops`) and for an
@@ -153,5 +154,13 @@ export async function opsStatus(pool: Pool, config: Config, jobs: Jobs) {
     : `${r.rules} rules as this release carries them (${r.release.slice(0, 12)})${r.own ? `, and ${r.own} added by Sila's staff` : ""}`,
     ar: stale.length ? `قواعد تختلف عن هذا الإصدار: ${stale.length} (${stale.join("، ")})؛ ينشرها إعادة تشغيل الخادم`
       : `القواعد كما يحملها هذا الإصدار: ${r.rules} (${r.release.slice(0, 12)})${r.own ? `، وأضاف فريق صلة: ${r.own}` : ""}` });
+  // the database's storage, uploads included, against the plan's (STORAGE_LIMIT_MB): warned from 80%, uploads stop at 95%
+  const st = await storageUsed(pool, true), limit = config.STORAGE_LIMIT_MB;
+  const mb = (n: number) => Math.round(n / 1024 ** 2), share = limit ? st.bytes / (limit * 1024 ** 2) : 0;
+  checks.push({ name: "storage", ok: share < WARN,
+    detail: `${mb(st.bytes)} MB${limit ? ` of ${limit} MB (${Math.round(share * 100)}%)` : ""}; uploads ${mb(st.uploads)} MB in ${st.files} files`
+      + (!limit ? "; the plan's limit isn't set (STORAGE_LIMIT_MB)" : share >= STOP ? ". Full: uploads have stopped; raise the plan's storage" : share >= WARN ? ". Nearly full: uploads stop at 95%; raise the plan's storage" : ""),
+    ar: `${mb(st.bytes)} ميغابايت${limit ? ` من ${limit} (${Math.round(share * 100)}%)` : ""}؛ الملفات المرفوعة: ${st.files}، بحجم ${mb(st.uploads)} ميغابايت`
+      + (!limit ? "؛ لم يُحدَّد حدّ الخطة (STORAGE_LIMIT_MB)" : share >= STOP ? ". ممتلئة: توقف الرفع؛ ارفعوا سعة التخزين في الخطة" : share >= WARN ? ". توشك على الامتلاء: يتوقف الرفع عند 95%؛ ارفعوا سعة التخزين في الخطة" : "") });
   return { ok: checks.every((c) => c.ok), at: new Date().toISOString(), checks };
 }

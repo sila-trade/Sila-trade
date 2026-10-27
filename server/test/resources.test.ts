@@ -11,6 +11,7 @@ import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 import { loadScenario } from "../src/core/fixtures";
 import { allKcUsers, deleteKcUser } from "../src/auth/kc-admin";
 import { pdfExpands } from "../src/lib/scan";
+import { opsStatus } from "../src/ops/status";
 import { browsers } from "./browser";
 import { freshDb, lastSignCode } from "./db";
 
@@ -55,6 +56,25 @@ describe("what one caller can make the server hold", () => {
     expect([b.statusCode, b.json().error]).toEqual([422, "too_complex"]);
     // an ordinary PDF passes
     expect(pdfExpands(Buffer.from("%PDF-1.7\n% plain\n%%EOF\n"))).toBe(false);
+  });
+
+  it("stops uploads short of a full database, so every other change still writes, and shows Sila's admin how full it is", async () => {
+    const tight = { ...config, STORAGE_LIMIT_MB: 1 }, jobs = { anchoring: false, screening: false, benchmarks: false, screeningHours: 24 };
+    const was = app; app = await buildApp(tight, pool);
+    try {
+      const s = new Browser(); s.link = "t-0412";
+      const r = await s.call("POST", "/api/blobs", Buffer.from("%PDF-1.7\n% plain\n%%EOF\n"), { "content-type": "application/pdf" });
+      expect([r.statusCode, r.json().error]).toEqual([507, "storage_full"]);
+    } finally { await app.close(); app = was; }
+    const full = (await opsStatus(pool, tight, jobs)).checks.find((c) => c.name === "storage")!;
+    expect(full.ok).toBe(false);
+    expect(full.detail).toMatch(/ of 1 MB \(\d+%\).*Full: uploads have stopped/);
+    // with the plan's storage unknown, it says so, and the admin's figures stand
+    const open = (await opsStatus(pool, config, jobs)).checks.find((c) => c.name === "storage")!;
+    expect(open.ok).toBe(true);
+    expect(open.detail).toMatch(/^\d+ MB; uploads \d+ MB in \d+ files; the plan's limit isn't set/);
+    const s = new Browser(); s.link = "t-0412";
+    expect((await s.call("POST", "/api/blobs", Buffer.from("%PDF-1.7\n% plain\n%%EOF\n"), { "content-type": "application/pdf" })).statusCode).toBe(201);
   });
 
   it("knows who uploads before it reads the file, and takes a file's bytes nowhere else", async () => {

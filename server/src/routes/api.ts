@@ -33,6 +33,7 @@ import { PDFDocument } from "pdf-lib";
 import { systemCaller } from "../core/execute";
 import { OPERATOR } from "@core/gov";
 import { POSTS } from "@core/catalog";
+import { storageFull } from "../ops/storage";
 
 // The product's API: the viewer's state, every change as a command, live notice of changes, uploads, and Kuwait's
 // tariff for look-ups.
@@ -352,6 +353,11 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     const used = Number((await pool.query<{ n: string }>(
       "select coalesce(sum(b.size), 0) as n from blob_uploads u join blobs b using (sha256) where u.by = $1 and u.created_at > now() - interval '1 day' and u.sha256 <> $2", [uploader(w), sha])).rows[0].n);
     if (used + buf.length > UPLOAD_BYTES[w.kind]) throw new HttpError(429, "upload_budget", "You have uploaded as much as Sila takes in a day. Try again tomorrow, or write to sila.team.kw@gmail.com.");
+    // the database nearly full: uploads stop short of it, so every other change still writes (ops/storage.ts)
+    if (await storageFull(pool, config.STORAGE_LIMIT_MB, buf.length)) {
+      req.log.error({ limitMb: config.STORAGE_LIMIT_MB }, "storage nearly full: uploads stopped");
+      throw new HttpError(507, "storage_full", "Sila can't keep more files for now. Try again later, or write to sila.team.kw@gmail.com.");
+    }
     const client = await pool.connect();
     try {
       await client.query("BEGIN");
@@ -401,6 +407,7 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     const saved = await pdf.save();
     const bytes = Buffer.from(saved.buffer, saved.byteOffset, saved.byteLength);
     if (bytes.length > MAX_UPLOAD) throw new HttpError(413, "too_large", "The pages come to more than 25 MB together");
+    if (await storageFull(pool, config.STORAGE_LIMIT_MB, bytes.length)) throw new HttpError(507, "storage_full", "Sila can't keep more files for now. Try again later, or write to sila.team.kw@gmail.com.");
     const sha = createHash("sha256").update(bytes).digest("hex");
     await storeBlob(pool, sha, bytes, "application/pdf", uploader(w));
     reply.code(201);
