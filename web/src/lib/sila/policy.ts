@@ -446,7 +446,7 @@ export const canReleaseGoods = (st: St, s: Shipment, a: Actor) =>
  * importer states it.
  */
 export const canRecordGuarantee = (st: St & Partial<Pick<State, "bankSets">>, s: Shipment, a: Actor) => {
-  if (a.org !== s.importer || !person(st, a) || s.cancelled || isClosed(s) || s.guarantee || s.bankHold) return false;
+  if (a.org !== s.importer || !person(st, a) || s.cancelled || isClosed(s) || s.guarantee) return false;
   if (s.mode !== "sea" || (s.billKind ?? "paper") !== "paper" || s.originals?.how === "telex" || !hasArrived(s)) return false;
   if (!s.checklist.some((i) => i.type === "DO" && isOpen(i)) || !s.checklist.some((i) => i.type === "BL" && !!i.doc)) return false;
   const w = docsWithBank({ bankSets: st.bankSets ?? [] }, s);

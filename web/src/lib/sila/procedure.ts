@@ -60,6 +60,7 @@ const bankHolds = (st: Pick<State, "orgs">, s: Shipment): Blocker[] => {
  */
 export const billAtBank = (st: St, s: Shipment): Blocker[] => {
   // (issued against the bank's shipping guarantee instead, as the importer recorded)
+  // (and consigned to the bank, which gives its release instead: bankHolds)
   if (s.mode !== "sea" || (s.billKind ?? "paper") !== "paper" || s.originals?.how === "telex" || s.bankHold || s.guarantee) return [];
   const w = docsWithBank(st, s);
   if (!w) return [];

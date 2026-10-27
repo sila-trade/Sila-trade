@@ -74,7 +74,8 @@ agent). But who chooses the broker varies:
 
 - **Recording it:** once the goods are in and the original bills of lading are still with the importer's bank, the
   importer's step offers *record a shipping guarantee*: the bank's reference and the day, signed. The guarantee is the
-  bank's; Sila keeps it as the importer states it, like the release by a bank not on Sila.
+  bank's; Sila keeps it as the importer states it, like the release by a bank not on Sila. It serves too where the bill
+  is made out to the bank's order, as a credit's often is: it stands in for the bank's release of the goods.
 - **The delivery order:** it no longer waits for an original. The shipping agent is told to issue it against the
   guarantee, and whoever collects it (the broker, else the importer) is told to hand the guarantee in. The broker isn't
   told which bank.

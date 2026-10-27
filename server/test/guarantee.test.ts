@@ -4,7 +4,8 @@ import { docsWithBank } from "@core/bank";
 import { resetEnv, setEnv } from "@core/env";
 import { planFor } from "@core/plan";
 import { canRecordGuarantee, canReturnGuarantee } from "@core/policy";
-import { approveBlockers, billAtBank, refusals } from "@core/procedure";
+import { approveBlockers, billAtBank, refusals, submitBlockers } from "@core/procedure";
+import { heldByBank, isActionable } from "@core/engine";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
 import type { Bi } from "../../web/src/lib/i18n";
@@ -123,15 +124,26 @@ describe("the bank's shipping guarantee", () => {
     expect(st.notices.some((n) => n.org === "kap" && n.title.en === `Original bill of lading handed in · ${FILE}` && /returns Qibla Bank's shipping guarantee QB-SG-77/.test(n.body.en))).toBe(true);
   });
 
-  it("isn't for a bill that needs no original, or goods consigned to the bank", () => {
+  it("stands in for the release of goods consigned to the bank: the bill to its order, as a credit's often is", () => {
+    setEnv({ now: () => ARRIVED });
+    file().bankHold = { bank: "qibla" };
+    const dlv = file().checklist.find((i) => i.type === "DO")!;
+    expect(heldByBank(file())).toBe(true);
+    expect(isActionable(dlv, file(), ARRIVED)).toBe(false);
+    expect(canRecordGuarantee(st, file(), imp)).toBe(true);
+    COMMANDS.recordGuarantee(st, imp, FILE, "QB-SG-77");
+    // the agent delivers against it: nothing holds the delivery order for the bank's release
+    expect(heldByBank(file())).toBe(false);
+    expect(isActionable(dlv, file(), ARRIVED)).toBe(true);
+    expect(submitBlockers(st, file(), imp, dlv).map((b) => b.code)).not.toContain("bank_release");
+  });
+
+  it("isn't for a bill that needs no original", () => {
     setEnv({ now: () => ARRIVED });
     file().originals = { ...file().originals!, how: "telex" };
     expect(canRecordGuarantee(st, file(), imp)).toBe(false);
     file().originals = { ...file().originals!, how: "bank" };
     file().billKind = "swb";
-    expect(canRecordGuarantee(st, file(), imp)).toBe(false);
-    file().billKind = "paper";
-    file().bankHold = { bank: "qibla" };
     expect(canRecordGuarantee(st, file(), imp)).toBe(false);
   });
 });
