@@ -270,7 +270,10 @@ export class Slice {
     if (docRows.length) await this.orgs(docRows.flatMap((r) => { const d = r.data as { issuer?: string; submittedBy?: string; ebl?: { holder?: string; carrier?: string } }; return [d.issuer, d.submittedBy, d.ebl?.holder, d.ebl?.carrier].filter((x): x is string => !!x); }));
     for (const id of need.twinsOf ?? []) await this.twins(id);
     if (need.kybOrgs) {
-      await this.orgs((await this.q.query<{ id: string }>("select id from orgs where data ? 'kyb'")).rows.map((r) => r.id));
+      const kyb = (await this.q.query<{ id: string }>("select id from orgs where data ? 'kyb'")).rows.map((r) => r.id);
+      await this.orgs(kyb);
+      // their verifications: one verified over lines still to be checked goes back to Sila's reviewer
+      await this.rows("verifications", "org = any($1)", [kyb]);
       // the files they are on, for what a refusal shows there, and the requests that carry their links
       for (const id of Object.keys(this.st.orgs).filter((x) => this.st.orgs[x].kyb)) await this.filesWhere("$1 = any(parties)", [id]);
     }

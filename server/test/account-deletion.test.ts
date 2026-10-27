@@ -6,6 +6,7 @@ import { buildApp } from "../src/app";
 import { deletionAfterReauth } from "../src/auth/account-deletion";
 import { createApiKey } from "../src/auth/apikeys";
 import { createSession } from "../src/auth/sessions";
+import { endedSignIns } from "../src/core/hooks";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 import { loadScenario } from "../src/core/fixtures";
 import { loadConfig } from "../src/config";
@@ -114,5 +115,19 @@ describe("a colleague removed by the company's admin", () => {
     expect(r.statusCode, r.body).toBe(200);
     expect(await person("p-mona")).toMatchObject({ left: true, email: "" });
     expect(await userGone(mona)).toBe(true);
+  });
+});
+
+describe("a sign-in whose every seat ended before it went with the last", () => {
+  it("goes in the daily round; one with a seat left stays", async () => {
+    const old = await account("officer@deleting.example", ["p-noura"]);
+    const both = await account("two@deleting.example", ["p-fahad", "p-enezi"]);
+    // seats ended the old way, the sign-in left behind
+    await pool.query(`update people set "left" = true where id in ('p-noura', 'p-enezi')`);
+    expect(await endedSignIns(pool, undefined)).toBeGreaterThanOrEqual(1);
+    expect(await userGone(old.user)).toBe(true);
+    expect((await person("p-noura")).user_id).toBeNull();
+    expect(await userGone(both.user)).toBe(false);
+    expect(await endedSignIns(pool, undefined)).toBe(0);
   });
 });

@@ -5914,9 +5914,26 @@ function askKyb(st: State, o: Org, mail = true) {
     fileHref("trade", file), { mail: "verification" });
 }
 
-/** The daily round for foreign suppliers: each asked once for what verifies it, where a file requires it. */
+/**
+ * A foreign supplier verified while lines of it still read "to be checked" (before verifying took the reviewer's checks
+ * by hand): it goes back to Sila's reviewer, once, as an application with the checks the rules made, the rest theirs to
+ * check with the issuer.
+ */
+function verifiedUnchecked(st: State, o: Org) {
+  const k = o.kyb;
+  if (o.verified !== "verified" || !k || !KYB_KEYS.some((key) => k.checks[key].state === "pending")) return;
+  if (st.verifications.some((v) => v.org === o.id && !v.person && v.state === "pending_review")) return;
+  o.verified = "pending";
+  applicationOf(st, o);
+  checksIn(st, o.id);
+}
+
+/**
+ * The daily round for foreign suppliers: each asked once for what verifies it, where a file requires it; one verified
+ * over lines still to be checked goes back to Sila's reviewer.
+ */
 function kybRound(st: State) {
-  for (const o of Object.values(st.orgs)) if (o.kyb) askKyb(st, o);
+  for (const o of Object.values(st.orgs)) if (o.kyb) { verifiedUnchecked(st, o); askKyb(st, o); }
 }
 
 // ------------------------------------------------------------------ Sila admin

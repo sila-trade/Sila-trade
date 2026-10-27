@@ -76,7 +76,7 @@ async function signInsGo(q: Q, kc: Config | undefined, people: string[]) {
   const gone = (await q.query<{ id: string; kc_id: string | null }>(
     `select u.id, u.kc_id from users u where u.id in (select user_id from people where id = any($1) and user_id is not null)
        and not exists (select 1 from people p where p.user_id = u.id and not p."left")`, [people])).rows;
-  if (!gone.length) return;
+  if (!gone.length) return 0;
   const ids = gone.map((u) => u.id);
   await q.query("delete from sessions where user_id = any($1)", [ids]);
   await q.query("update auth_tokens set used_at = now() where used_at is null and user_id = any($1)", [ids]);
@@ -84,6 +84,17 @@ async function signInsGo(q: Q, kc: Config | undefined, people: string[]) {
   await q.query("update people set user_id = null where user_id = any($1)", [ids]);
   await q.query("delete from users where id = any($1)", [ids]);
   if (kc && keycloakOn(kc)) for (const u of gone) if (u.kc_id) await deleteKcUser(kc, u.kc_id).catch(() => undefined);
+  return gone.length;
+}
+
+/**
+ * The sign-ins whose every seat has ended without theirs going with it (seats ended before seatEnded took sign-ins, or
+ * by a path without the hook): they go too, in the daily round. Returns how many.
+ */
+export async function endedSignIns(q: Q, kc: Config | undefined) {
+  const people = (await q.query<{ id: string }>(
+    `select p.id from people p where p.user_id is not null and not exists (select 1 from people x where x.user_id = p.user_id and not x."left")`)).rows;
+  return people.length ? signInsGo(q, kc, people.map((r) => r.id)) : 0;
 }
 
 /**

@@ -26,6 +26,7 @@ import { ensureGenesis } from "./ledger/genesis";
 import { checkSources, regulationFrom, waitingFor, watchingEvery } from "./regulation/watch";
 import { diligenceDue, diligenceFrom } from "./diligence/diligence";
 import { execute, systemCaller } from "./core/execute";
+import { endedSignIns } from "./core/hooks";
 import { makeBriefs } from "./ops/briefs";
 import { remindInPages } from "./ops/round";
 import { movePapersToAccounts, recheckOpenFiles, retariffOpenFiles } from "./ops/papers";
@@ -253,6 +254,9 @@ if (config.ROLE !== "web") {
       log.info({ day, step: "remindDue", files: r.files, pages: r.pages, reminded: r.shipments.length }, "daily round");
       const out = await execute(pool, SYSTEM, "sendDigests", [], `round:sendDigests:${day}`, { publicUrl: config.PUBLIC_URL });
       if (!out.replay) log.info({ day, step: "sendDigests", changed: out.changed }, "daily round");
+      // a sign-in whose every seat has ended goes, as it does when the last one ends (core/hooks.ts)
+      const ended = await endedSignIns(pool, config);
+      if (ended) log.info({ day, step: "endedSignIns", users: ended }, "daily round");
       // what the round changed is heard by the reads kept (http/kept.ts); the screens are told nothing new
       if (r.shipments.length || out.changed) bus.publish({ orgs: ["*"], shipments: [], quiet: true });
       void work();

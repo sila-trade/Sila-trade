@@ -197,6 +197,28 @@ describe("a supplier's three checks, made by the rules", () => {
     expect(k.checks.bank).toMatchObject({ state: "ok", source: { en: expect.stringMatching(/on its bank's letter$/) } });
   });
 
+  it("a supplier verified over lines still to be checked, before that was refused, goes back to Sila's reviewer, once", () => {
+    COMMANDS.giveKyb(st, chen, given, pdf("extract.pdf"), pdf("letter.pdf"));
+    ran({ letter: { read: true, account: true, name: true } });
+    // verified as it could be then: the application approved, the registry and the signatory still to be checked
+    Object.assign(application()!, { state: "approved" });
+    nb().verified = "verified";
+    expect(nb().kyb!.checks.registry.state).toBe("pending");
+    const system = { org: "sila", person: "" };
+    COMMANDS.remindDue(st, system);
+    expect(nb().verified).toBe("pending");
+    const v = application()!;
+    expect(v).toMatchObject({ ready: expect.any(String), checked: expect.any(String) });
+    expect(handChecks(st, v).map((c) => c.key)).toEqual(["registry", "signatory"]);
+    expect(st.notices.some((n) => n.org === "sila" && n.title.en === "Ready to review: " + nb().short.en)).toBe(true);
+    COMMANDS.remindDue(st, system);
+    expect(st.verifications.filter((x) => x.org === "ningbo" && !x.person && x.state === "pending_review")).toHaveLength(1);
+    for (const c of handChecks(st, v)) COMMANDS.checkByHand(st, mariam, v.id, c.key);
+    COMMANDS.decideVerification(st, mariam, v.id, true, "");
+    COMMANDS.remindDue(st, system);
+    expect(nb().verified).toBe("verified");
+  });
+
   it("a verified supplier changes its account in its workspace: the account on its record from then, nothing held, no one alerted", () => {
     COMMANDS.giveKyb(st, chen, given, pdf("extract.pdf"), pdf("letter.pdf"));
     ran({ letter: { read: true, account: true, name: true } });
