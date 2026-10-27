@@ -1,6 +1,7 @@
 import "@fastify/cookie";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import type { Pool } from "pg";
+import { agenciesOn } from "@core/env";
 import type { Org, Person, Request, Shipment, Ws } from "@core/types";
 import { linkLive } from "@core/view";
 import { readApiKey } from "../auth/apikeys";
@@ -18,6 +19,8 @@ import { randomUUID } from "node:crypto";
 // key is no cookie a browser sends by itself, so it needs none.
 
 export const wsOfKind = (k: Org["kind"]): Ws => (k === "broker" ? "broker" : k === "customs" ? "customs" : k === "agency" ? "agency" : k === "operator" ? "admin" : "trade");
+/** A company whose workspace opens: an agency's desk only where agencies are on Sila (set aside in the MVP: docs/build/MVP-PLAN.md §1). */
+export const seatOpens = (o: Pick<Org, "kind">) => o.kind !== "agency" || agenciesOn();
 
 export type Who =
   /** `key`: through an API key; `session` then stands for the key (its id `key:<id>`), and no session is behind it */
@@ -41,6 +44,7 @@ export async function liveLink(pool: Pool, token: string) {
   if (suspended) throw new HttpError(403, "company_suspended");
   const live = r.file ? linkLive(r.file, { to: r.data.to, state: r.state, until: r.data.until }, undefined, holds) : "closed";
   if (live === "cancelled") throw new HttpError(410, "file_cancelled");
+  if (live === "done") throw new HttpError(410, "link_done");
   if (live !== "live") throw new HttpError(410, "link_closed");
   return r;
 }
@@ -95,7 +99,7 @@ export async function who(pool: Pool, config: Config, req: FastifyRequest, opts:
   if (!person || person.left || p.rows[0].user_id !== session.userId) throw new HttpError(403, "seat_gone");
   const o = await pool.query<{ data: Org }>("select data from orgs where id = $1", [person.org]);
   const org = o.rows[0]?.data;
-  if (!org) throw new HttpError(403, "seat_gone");
+  if (!org || !seatOpens(org)) throw new HttpError(403, "seat_gone");
   const ws = wsOfKind(org.kind);
   const actor = { org: org.id, person: person.id };
   return {
@@ -117,7 +121,7 @@ async function byKey(pool: Pool, req: FastifyRequest, token: string, write: bool
   const r = (await pool.query<{ person: Person; org: Org; user_id: string; disabled: string | null }>(
     `select p.data as person, o.data as org, p.user_id, u.disabled_at as disabled from people p join orgs o on o.id = p.org
        join users u on u.id = p.user_id where p.id = $1`, [k.person])).rows[0];
-  if (!r || r.person.left || r.user_id !== k.user_id || r.disabled || r.org.id !== k.org) throw new HttpError(403, "seat_gone");
+  if (!r || r.person.left || r.user_id !== k.user_id || r.disabled || r.org.id !== k.org || !seatOpens(r.org)) throw new HttpError(403, "seat_gone");
   const { person, org } = r;
   const ws = wsOfKind(org.kind);
   const actor = { org: org.id, person: person.id };
@@ -139,7 +143,7 @@ async function previewOf(pool: Pool, session: Session, target: string, write: bo
   const r = (await pool.query<{ p: Person; o: Org }>(
     `select p.data as p, o.data as o from people p join orgs o on o.id = p.org
       where p.id = $1 and not p."left" and o.data->>'kind' in ('customs', 'agency')`, [target])).rows[0];
-  if (!r) throw new HttpError(404, "no_such_desk");
+  if (!r || !seatOpens(r.o)) throw new HttpError(404, "no_such_desk");
   const { p: person, o: org } = r;
   const key = `${session.id}|${person.id}`;
   if (!previewed.has(key)) {

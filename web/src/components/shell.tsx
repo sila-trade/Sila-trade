@@ -120,7 +120,7 @@ const NAV: Record<Ws, Group[]> = {
       // how well Sila reads each type of document onto senders' forms
       { href: "/admin/reviews", label: b("Autofill", "التعبئة التلقائية"), icon: ListChecks },
       // customs and the agencies as their officers see Sila, read-only (live/preview.ts)
-      ...(LIVE ? [{ href: "/admin/desks", label: b("Customs and agencies", "الجمارك والجهات"), icon: Landmark }] : []),
+      ...(LIVE ? [{ href: "/admin/desks", label: agenciesOn() ? b("Customs and agencies", "الجمارك والجهات") : b("Customs desks", "مكاتب الجمارك"), icon: Landmark }] : []),
       { href: "/admin/audit", label: b("Audit log", "سجل التدقيق"), icon: Archive },
       // live, only a sandbox starts over (by clearing its files)
       { href: "/admin/reset", label: b("Start over", "البدء من جديد"), icon: RotateCcw, show: () => !LIVE || inSandbox() },

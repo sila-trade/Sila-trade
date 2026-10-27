@@ -1,4 +1,5 @@
 "use client";
+import { agenciesOn } from "@/lib/sila/env";
 import { useEffect, useState } from "react";
 import { Eye } from "lucide-react";
 import { btn, Card, CardHeader, Empty, PageHeader } from "@/components/ui";
@@ -30,12 +31,12 @@ export default function Desks() {
   if (!me) return null;
   return (
     <>
-      <PageHeader title={tx("Customs and agencies", "الجمارك والجهات")}
+      <PageHeader title={agenciesOn() ? tx("Customs and agencies", "الجمارك والجهات") : tx("Customs desks", "مكاتب الجمارك")}
         sub={tx("Open a desk as one of its officers to see the real files as they do. Nothing can be changed from it, and each opening is on the audit log.", "افتحوا مكتباً كما يراه أحد موظفيه لتروا الملفات الحقيقية كما يراها. لا يمكن تغيير شيء منه، وكل فتح يُسجَّل في سجل التدقيق.")} />
       {!LIVE ? <Card><Empty icon="drafts" title={tx("Available on the live platform", "متاح على المنصة الفعلية")} /></Card>
         : failed ? <Card><Empty icon="drafts" title={tx("The desks couldn't be loaded", "تعذّر تحميل المكاتب")} /></Card>
         : !desks ? null
-        : !desks.length ? <Card><Empty icon="drafts" title={tx("No customs or agency officers on Sila yet", "لا يوجد موظفو جمارك أو جهات على صلة بعد")} /></Card>
+        : !desks.length ? <Card><Empty icon="drafts" title={agenciesOn() ? tx("No customs or agency officers on Sila yet", "لا يوجد موظفو جمارك أو جهات على صلة بعد") : tx("No customs officers on Sila yet", "لا يوجد موظفو جمارك على صلة بعد")} /></Card>
         : <div className="space-y-6">
           {desks.map((d) => (
             <Card key={d.org.id}>

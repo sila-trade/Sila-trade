@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it, onTestFinished } from "vitest";
 import type { FastifyInstance } from "fastify";
 import type { Pool } from "pg";
-import { resetEnv } from "@core/env";
+import { resetEnv, setEnv } from "@core/env";
 import { verifyBundle } from "@ledger/index";
 import { buildApp } from "../src/app";
 import { loadConfig } from "../src/config";
@@ -129,6 +129,21 @@ describe("signing in", () => {
     expect((await new Browser().login("d.alshatti@pafn.gov.kw")).error).toBe("no_account");
     await pool.query("update users set disabled_at = null where lower(email) = 'd.alshatti@pafn.gov.kw'");
     expect((await new Browser().login("d.alshatti@pafn.gov.kw")).ok).toBe(true);
+  });
+  it("an agency's desk doesn't open while agencies are set aside (docs/build/MVP-PLAN.md §1)", async () => {
+    const officer = (await pool.query<{ id: string }>("select p.id from people p join users u on u.id = p.user_id where lower(u.email) = 'd.alshatti@pafn.gov.kw'")).rows[0].id;
+    const b = new Browser();
+    expect((await b.login("d.alshatti@pafn.gov.kw")).ok).toBe(true);
+    // no seat is offered, none can be chosen, and a session already at the desk reads nothing
+    expect((await b.call("GET", "/api/auth/me")).json().seats).toEqual([]);
+    expect((await b.call("POST", "/api/auth/seat", { person: officer })).json().error).toBe("not_your_seat");
+    await pool.query("update sessions set person = $1 where user_id = (select id from users where lower(email) = 'd.alshatti@pafn.gov.kw')", [officer]);
+    expect([(await b.call("GET", "/api/state")).statusCode, (await b.call("GET", "/api/state")).json().error]).toEqual([403, "seat_gone"]);
+    expect((await b.cmd("setBackstop", [5])).statusCode).toBe(403);
+    // turned on, it opens as it did
+    setEnv({ agencies: true });
+    onTestFinished(() => setEnv({ agencies: false }));
+    expect((await b.call("GET", "/api/state")).statusCode).toBe(200);
   });
   it("resets a forgotten password at Keycloak and signs every session out", async () => {
     const a = new Browser();

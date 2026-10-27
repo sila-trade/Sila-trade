@@ -1,5 +1,5 @@
 "use client";
-import { agenciesAct } from "@/lib/sila/env";
+import { agenciesAct, agenciesOn } from "@/lib/sila/env";
 import { useState } from "react";
 import { Search } from "lucide-react";
 import { Badge, btn, Card, cx, Empty, field, label, Modal, PageHeader, Tabs, Td, Th } from "@/components/ui";
@@ -41,7 +41,8 @@ export default function Organisations() {
   const [at, setAt] = useState<Org | null>(null);
   const [m, setM] = useState({ name: "", email: "", title: "", post: "" });
   // a company Sila removed is gone from the list (its record stays in the audit log)
-  const orgs = me ? Object.values(me.st.orgs).filter((o) => !o.removed) : [];
+  // (agencies are set aside in the MVP: none is listed or added: docs/build/MVP-PLAN.md §1)
+  const orgs = me ? Object.values(me.st.orgs).filter((o) => !o.removed && (o.kind !== "agency" || agenciesOn())) : [];
   // (found by its name in either language, its e-mail or an identifier)
   const k = q.trim().toLowerCase();
   const all = orgs.filter((o) => (tab === "all" || o.kind === tab) && (!k || [o.name.en, o.name.ar, o.short.en, o.short.ar, o.email, ...Object.values(o.ids)].some((x) => typeof x === "string" && x.toLowerCase().includes(k))));
@@ -57,7 +58,7 @@ export default function Organisations() {
   // (customs, the agencies and Sila aren't parties to a file: their count would read as none)
   const onFiles = (o: Org) => o.kind !== "customs" && o.kind !== "agency" && o.kind !== "operator";
   // the bodies the tariff names for releases that aren't on Sila yet
-  const offBodies = AGENCY_BODIES.filter((x) => !orgs.some((o) => o.kind === "agency" && authority(o) === x.id));
+  const offBodies = !agenciesOn() ? [] : AGENCY_BODIES.filter((x) => !orgs.some((o) => o.kind === "agency" && authority(o) === x.id));
   return (
     <>
       <PageHeader title={tx("All organisations", "كل الجهات")}
@@ -78,7 +79,7 @@ export default function Organisations() {
         { value: "trading", label: tx("Trading", "تجارية"), count: orgs.filter((o) => o.kind === "trading").length },
         { value: "broker", label: tx("Brokers", "مخلّصون"), count: orgs.filter((o) => o.kind === "broker").length },
         { value: "customs", label: tx("Customs", "الجمارك"), count: orgs.filter((o) => o.kind === "customs").length },
-        { value: "agency", label: tx("Agencies", "الجهات الرقابية"), count: orgs.filter((o) => o.kind === "agency").length },
+        ...(agenciesOn() ? [{ value: "agency" as const, label: tx("Agencies", "الجهات الرقابية"), count: orgs.filter((o) => o.kind === "agency").length }] : []),
         { value: "carrier", label: tx("Carriers and agents", "الناقلون والوكلاء"), count: orgs.filter((o) => o.kind === "carrier").length },
         { value: "bank", label: tx("Banks", "البنوك"), count: orgs.filter((o) => o.kind === "bank").length },
       ]} /></div>

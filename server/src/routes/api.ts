@@ -19,7 +19,7 @@ import { bankSetPdf } from "../pdf/bank-set";
 import { filingPdf } from "../pdf/filing";
 import { sealFrom } from "../pdf/seal";
 import { reportIdOf } from "@core/filing";
-import { liveLink, sendError, sessionOf, who, type Who } from "../http/caller";
+import { liveLink, seatOpens, sendError, sessionOf, who, type Who } from "../http/caller";
 import { admissible } from "../lib/scan";
 import { forPdf } from "../lib/image";
 import type { Bus } from "../http/bus";
@@ -116,7 +116,8 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     const rows = (await pool.query<{ p: Person; o: Org }>(
       `select p.data as p, o.data as o from people p join orgs o on o.id = p.org
         where not p."left" and o.data->>'kind' in ('customs', 'agency') order by o.id, p.id`)).rows;
-    const orgs = [...new Map(rows.map((r) => [r.o.id, r.o])).values()];
+    // (an agency's desk only where agencies are on Sila: set aside in the MVP)
+    const orgs = [...new Map(rows.map((r) => [r.o.id, r.o])).values()].filter(seatOpens);
     return { desks: orgs.map((o) => ({ org: { id: o.id, name: o.name, short: o.short, kind: o.kind },
       people: rows.filter((r) => r.o.id === o.id).map(({ p }) => ({ id: p.id, name: p.name, role: p.role, post: p.post ?? null, admin: !!p.admin })) })) };
   });

@@ -14,7 +14,7 @@ import { invitationsFor } from "../auth/invitations";
 import { peekAuthToken } from "../auth/tokens";
 import type { Config } from "../config";
 import { HttpError } from "../core/execute";
-import { sendError, wsOfKind } from "../http/caller";
+import { seatOpens, sendError, wsOfKind } from "../http/caller";
 
 // Signing in through Keycloak (docs/adr/0015). The start sends the browser to Keycloak with a one-time flow bound to
 // this browser; the callback takes the code back, checks the ID token and opens a Sila session; Keycloak's back
@@ -166,7 +166,7 @@ export function oidcRoutes(app: FastifyInstance, pool: Pool, config: Config) {
     const has = await kcCredentials(config, claims.sub).catch(() => [] as string[]);
     const mfaOn = has.includes("otp") || has.includes("webauthn-passwordless");
     await pool.query("update users set mfa_on = $2, last_login_at = now() where id = $1", [user.id, mfaOn]);
-    const seats = (await pool.query<{ person: Person; org: Org }>("select p.data as person, o.data as org from people p join orgs o on o.id = p.org where p.user_id = $1 and not p.\"left\"", [user.id])).rows;
+    const seats = (await pool.query<{ person: Person; org: Org }>("select p.data as person, o.data as org from people p join orgs o on o.id = p.org where p.user_id = $1 and not p.\"left\"", [user.id])).rows.filter((x) => seatOpens(x.org));
     const strict = seats.some((s) => strictKinds(s.org));
 
     if (flow.purpose === "action") {
@@ -192,7 +192,7 @@ export function oidcRoutes(app: FastifyInstance, pool: Pool, config: Config) {
     await pool.query("update sessions set kc_sid = $2, kc_refresh = $3, kc_checked_at = now() where id = $1", [s.id, claims.sid ?? null, tokens.refresh_token ? seal(config.APP_SECRET, "kc-refresh", tokens.refresh_token) : null]);
     reply.setCookie(COOKIE, s.token, { httpOnly: true, secure: config.secure, sameSite: "lax", path: "/", maxAge: 12 * 3600 });
     // one company: straight into its workspace; more, or an invitation waiting to be taken: the chooser
-    const waiting = (await invitationsFor(pool, user.email)).length > 0;
+    const waiting = (await invitationsFor(pool, user.email)).some((x) => seatOpens(x.org));
     const home = seats.length === 1 && !waiting ? `/${wsOfKind(seats[0].org.kind) === "admin" ? "admin" : wsOfKind(seats[0].org.kind)}/` : "/workspaces/";
     return reply.redirect(!flow.return_to || flow.return_to === "/workspaces/" ? home : flow.return_to);
   });

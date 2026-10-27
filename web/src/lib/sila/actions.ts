@@ -4521,6 +4521,8 @@ export type NewOrg = { kind: "carrier" | "bank"; name: { en: string; ar: string 
 export function addOrg(st: State, a: Actor, d: NewOrg): string | undefined {
   need(canAddOrg(st, a), "not_sila", "Only Sila's staff add to the directory", "لا يضيف إلى الدليل إلا موظفو صلة");
   if (d.kind === "agency") {
+    // (agencies are set aside in the MVP: no desk opens for one: docs/build/MVP-PLAN.md §1)
+    need(agenciesOn(), "agencies_set_aside", "Agencies don't have desks on Sila yet", "لا مكاتب للجهات الحكومية على صلة بعد");
     const body = AGENCY_BODIES.find((x) => x.id === d.body);
     need(body, "not_a_body", "Pick a body that acts on a file before the goods arrive: only those have a desk on Sila", "اختاروا جهة تعمل على الملف قبل وصول البضاعة: لا مكتب على صلة إلا لها");
     const known = Object.values(st.orgs).find((o) => o.kind === "agency" && !o.removed && authority(o) === body.id);

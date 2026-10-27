@@ -21,7 +21,7 @@ import type { Bus } from "../http/bus";
 import { execute, HttpError, parseArgs, type Caller, type Outcome } from "../core/execute";
 import { changeOf } from "../http/refresh";
 import { tx } from "../db/q";
-import { liveLink, sendError, wsOfKind } from "../http/caller";
+import { liveLink, seatOpens, sendError, wsOfKind } from "../http/caller";
 import { queueMail } from "../mail/outbox";
 import { systemCaller } from "../core/execute";
 
@@ -56,7 +56,7 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
     }
   };
   const seatsOf = async (userId: string) => (await pool.query<{ person: Person; org: Org }>(
-    "select p.data as person, o.data as org from people p join orgs o on o.id = p.org where p.user_id = $1 and not p.\"left\" order by o.id", [userId])).rows;
+    "select p.data as person, o.data as org from people p join orgs o on o.id = p.org where p.user_id = $1 and not p.\"left\" order by o.id", [userId])).rows.filter((x) => seatOpens(x.org));
   const strictSeat = (org: Org) => org.kind === "customs" || org.kind === "operator";
   // `role`: what the company is (a supplier, a forwarder, a line, a ship agent, a bank), beside the workspace it opens in
   const seatView = (s: { person: Person; org: Org }) => ({ person: s.person.id, name: s.person.name, org: s.org.id, orgName: s.org.short, ws: wsOfKind(s.org.kind), role: roleOf(s.org) ?? null, admin: !!s.person.admin, post: s.person.post ?? null, invited: !!s.person.invited });
@@ -192,7 +192,7 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
       mail: { daily: (seats.find((x) => x.person.id === s.person) ?? seats[0])?.person.daily !== false },
       seats: seats.map(seatView), seat: s.person, csrf: csrfFor(config.APP_SECRET, s.id), expiresAt: s.expiresAt,
       // seats waiting for this address (auth/invitations.ts): taken here as from the e-mail's link
-      invitations: u.email_verified_at ? (await invitationsFor(pool, u.email)).map(seatView) : [],
+      invitations: u.email_verified_at ? (await invitationsFor(pool, u.email)).filter((x) => seatOpens(x.org)).map(seatView) : [],
     };
   });
 
@@ -264,7 +264,7 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
     const b = body(z.object({ person: z.string().max(120) }), req);
     const u = await userById(s.userId);
     if (!u.email_verified_at) throw new HttpError(403, "email_not_verified");
-    const seat = (await invitationsFor(pool, u.email)).find((x) => x.person.id === b.person);
+    const seat = (await invitationsFor(pool, u.email)).find((x) => x.person.id === b.person && seatOpens(x.org));
     if (!seat) throw new HttpError(410, "invitation_expired");
     await tx(pool, async (q) => { if (!(await takeInvitation(q, u.email, seat.person.id, u.id))) throw new HttpError(410, "invitation_expired"); });
     // the team no longer shows them as invited
@@ -452,6 +452,7 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
     }
     const p = await pool.query<{ data: Person }>("select data from people where id = $1", [t.person]);
     const o = p.rows[0] ? await pool.query<{ data: Org }>("select data from orgs where id = $1", [p.rows[0].data.org]) : null;
+    if (o?.rows[0] && !seatOpens(o.rows[0].data)) throw new HttpError(410, "invitation_expired");
     return { kind: "colleague", email: t.email, name: p.rows[0]?.data.name ?? null, org: o?.rows[0]?.data.short ?? null, existing: !!(t.email && (await userByEmail(t.email))?.email_verified_at) };
   });
 
@@ -461,7 +462,8 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
     if (!t?.person || !t.email) throw new HttpError(410, "invitation_expired");
     const p = await pool.query<{ data: Person; user_id: string | null }>("select data, user_id from people where id = $1", [t.person]);
     const person = p.rows[0]?.data;
-    if (!person || person.left) throw new HttpError(410, "invitation_expired");
+    const at = person && (await pool.query<{ data: Org }>("select data from orgs where id = $1", [person.org])).rows[0]?.data;
+    if (!person || person.left || !at || !seatOpens(at)) throw new HttpError(410, "invitation_expired");
     let u = await userByEmail(t.email);
     const fresh = () => {
       if (!b.password) throw new HttpError(422, "password_needed");

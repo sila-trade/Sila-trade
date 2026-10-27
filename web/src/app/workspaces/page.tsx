@@ -13,6 +13,7 @@ import { btn, cx, field, label } from "@/components/ui";
 import { POSTS } from "@/lib/sila/catalog";
 import { PARTY } from "@/lib/sila/parties";
 import { LIVE } from "@/lib/mode";
+import { agenciesOn } from "@/lib/sila/env";
 import { acceptInvitation, chooseSeat, currentMe, ensureMe, subscribeMe, type Seat } from "@/lib/live/session";
 import { resetLiveState } from "@/lib/live/state";
 import { useSyncExternalStore } from "react";
@@ -57,7 +58,8 @@ function Workspaces() {
   if (!s) return <main className="min-h-screen bg-ice" />;
 
   // an account for one workspace sees only that one (the customs demo: its posts)
-  const options = s.scope ? OPTIONS.filter((o) => o.ws === s.scope) : OPTIONS;
+  // (agencies are set aside in the MVP: docs/build/MVP-PLAN.md §1)
+  const options = (s.scope ? OPTIONS.filter((o) => o.ws === s.scope) : OPTIONS).filter((o) => o.ws !== "agency" || agenciesOn());
   const customsOnly = s.scope === "customs";
   const open = (ws: Ws) => {
     chooseWorkspace(ws, undefined, ws === "customs" ? post : ws === "agency" ? agency : undefined);

@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { FastifyInstance } from "fastify";
 import type { Pool } from "pg";
-import { resetEnv } from "@core/env";
+import { resetEnv, setEnv } from "@core/env";
 import type { State } from "@core/types";
 import { buildApp } from "../src/app";
 import { createSession } from "../src/auth/sessions";
@@ -24,6 +24,8 @@ beforeAll(async () => {
   resetEnv();
   ({ pool, close } = await freshDb());
   installServerEnv();
+  // (the agencies' desks too: set aside in the MVP, their seats open only with agencies on)
+  setEnv({ agencies: true });
   loadTariffFile(tariffPath());
   await loadScenario(pool, "demo");
   app = await buildApp({ ...loadConfig(), LOG_LEVEL: "silent" }, pool);

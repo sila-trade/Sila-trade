@@ -8,7 +8,7 @@ import { extrasFor } from "@core/library";
 import { containerDigit, goodToAdd, hasArrived, isActionable, isDeclared, isOpen } from "@core/engine";
 import { fileMeets, REQUIREMENTS } from "@core/regulation";
 import { lineOf, setTariff, tariffLines, type TariffData } from "@core/tariff";
-import { agenciesAct, resetEnv, setEnv } from "@core/env";
+import { agenciesAct, resetEnv, setEnv, withEnv } from "@core/env";
 import { planFor, type Plan } from "@core/plan";
 import { bankAsks, creditAgainstApplication } from "@core/credit";
 import { originalsOwed } from "@core/originals";
@@ -1967,12 +1967,13 @@ beforeEach(() => {
   seenNotices = st.notices.length; seenMails = st.mails.length;
 });
 
-/** Sila's staff put every body that releases goods on Sila, each with an officer at its desk. */
+/** Sila's staff put every body that releases goods on Sila, each with an officer at its desk (made as the seed makes its
+ *  agencies, with them switched on; set aside in the MVP, their desks stay closed: docs/build/MVP-PLAN.md §1). */
 function everyBody() {
   const sila = actor("sila");
   for (const b of AGENCY_BODIES) {
     if (Object.values(st.orgs).some((o) => o.kind === "agency" && !o.removed && authority(o) === b.id)) continue;
-    const org = COMMANDS.addOrg(st, sila, { kind: "agency", body: b.id, email: `desk@${b.id}.gov.kw` }) as string;
+    const org = withEnv({ agencies: true }, () => COMMANDS.addOrg(st, sila, { kind: "agency", body: b.id, email: `desk@${b.id}.gov.kw` })) as string;
     COMMANDS.addPersonAt(st, sila, org, { name: `${b.id.toUpperCase()} officer`, email: `officer@${b.id}.gov.kw`, admin: true });
   }
 }

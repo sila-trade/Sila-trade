@@ -1,4 +1,5 @@
 "use client";
+import { agenciesOn } from "@/lib/sila/env";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ArrowUpRight, Building2, CircleCheck, Files, Radar, ShieldCheck, type LucideIcon } from "lucide-react";
@@ -56,7 +57,7 @@ export default function AdminHome() {
     { key: "broker", label: tx("Brokerages", "مكاتب تخليص"), n: orgs.filter((o) => o.kind === "broker").length },
     { key: "carrier", label: tx("Carriers and agents", "الناقلون والوكلاء"), n: orgs.filter((o) => o.kind === "carrier").length },
     { key: "bank", label: tx("Banks", "البنوك"), n: orgs.filter((o) => o.kind === "bank").length },
-    { key: "gov", label: tx("Customs and agencies", "الجمارك والجهات"), n: orgs.filter((o) => o.kind === "customs" || o.kind === "agency").length },
+    { key: "gov", label: agenciesOn() ? tx("Customs and agencies", "الجمارك والجهات") : tx("Customs", "الجمارك"), n: orgs.filter((o) => o.kind === "customs" || (o.kind === "agency" && agenciesOn())).length },
   ];
   return (
     <>
