@@ -160,6 +160,48 @@ These were checked against the code on the same pass:
 6. Is PAI's industrial exemption certificate issued for each shipment?
 7. Do the lines issue a delivery order against a bank's shipping guarantee, and on what form?
 
+## 5. Every configuration practice uses, against Sila (27 October, evening)
+
+The owner asked whether every shipment configuration of traditional practice is accounted for. Each dimension an
+import varies on, with what practice uses and what Sila does, checked in the code. **Walked**: in the rules and in the
+walks (`server/test/journeys.test.ts`). **Partly**: works, with something practice does missing. **Missing**: not on
+Sila. **Out of the MVP**: decided.
+
+### 5.1 Covered
+
+| Dimension | What is walked |
+|---|---|
+| Payment | Advance (whole, or a deposit), open account, collection D/P and D/A, letter of credit (sight; usance as the bank's own terms); refusals, waivers, amendments, cancellation, unpaid and protested drafts; banks on Sila, on a link, or recorded by the importer |
+| Delivery terms | All eleven Incoterms 2020 rules, with who books the carriage under each |
+| Mode | Sea (FCL and LCL under house bills), air (master and house air waybills), road through the land borders (duty paid at the first GCC point of entry, or in transit) |
+| Transport document | Paper bill to order, to a bank's order or straight; sea waybill; telex release; eBL in Sila and between platforms (DCSA); air waybill; road consignment note |
+| Parties | Supplier or its forwarder or line books; a trader selling goods of another origin; a supplier in a free zone; agent on Sila, on a link or not on Sila; broker appointed, invited, changed, declining |
+| Who clears | The importer's broker, or one named by its forwarder, the line's agent or the supplier (D terms) |
+| Documents | Several invoices on one transport document; one invoice shipped in parts across files; corrections; documents added beyond the checklist |
+| Goods | Every body's requirements by tariff line (food, meat, plants, medicines, cosmetics, conformity products, telecoms, chemicals, vehicles), bans and measures |
+| Duty | GCC and Arab (GAFTA) origin, duty paid at the first GCC entry, PAI's industrial exemption |
+| Contingencies | Goods before the originals (the bank's shipping guarantee), arrival moved, cancelled files, a party removed or suspended |
+
+### 5.2 Missing or partly covered
+
+| # | Configuration | Practice | Sila today | Weight |
+|---|---|---|---|---|
+| 9 | **One shipment, several suppliers** | A small importer buys from several factories; its forwarder consolidates them into one container under one bill | One supplier per file: a second invoice is always the same supplier's | High: common for SME importers buying from China |
+| 10 | **Deposit, then the balance against copies** | "30% advance, 70% against a copy of the bill of lading": the supplier releases the originals or telexes the bill once the balance arrives | The deposit is paid and confirmed; the balance and the supplier holding the bill until it is paid aren't steps | High: the usual term with Chinese suppliers |
+| 11 | **One credit over several shipments** | A credit allowing partial shipments, drawn file by file | Each file checks its invoice against the whole credit; nothing tracks what has been drawn | Medium |
+| 12 | **Originals late outside the banks** | Open account or advance, originals delayed or lost in the courier: the importer's bank issues a shipping guarantee or countersigns the line's indemnity | The guarantee is offered only while the bank holds the originals; the importer can't record courier originals received | Medium |
+| 13 | **Bulk and break-bulk** | Grain, steel, cement on chartered vessels, under charter-party bills (UCP 600 Art. 22) | The library has the charter-party bill and the charter party, but a file's transport document is a liner bill, a waybill or an eBL only | Medium: few importers, large shipments |
+| 14 | **One multimodal document** | Sea to Jebel Ali or Dammam, then road, under one combined transport bill (UCP 600 Art. 19) | Handled as a road file with the GCC port's declaration; the combined document isn't the file's transport document | Low to medium |
+| 15 | **Other exemptions** | KDIPA's licensed investments, government bodies, charities, diplomats, goods returned to Kuwait | PAI's industrial exemption only (the same mechanism would carry the others) | Medium (KDIPA), low (the rest) |
+| 16 | **Goods of no commercial value** | Free replacement parts, samples: a proforma "for customs purposes only" | Every file prices its goods from the invoice | Low |
+| 17 | **The supplier's forwarder sending its documents** | The supplier hands its whole document request to its forwarder at origin | The supplier names its forwarder for the transport document only | Medium (owner agreed in principle) |
+
+### 5.3 Out of the MVP (decided)
+
+Express couriers and post; temporary admission and ATA carnets; transit through Kuwait to Iraq; Kuwait's free trade zone,
+bonded warehouses and re-export; individuals' personal imports; the importer declaring itself; what follows the
+filing (inspection outcomes, the agencies' releases).
+
 Sources: [Maersk, inland services in Kuwait](https://maersk.com/local-information/imea/kuwait/local-solutions/inland-services);
 [Kuwait e-government, PAI customs exemption](https://e.gov.kw/sites/kgoenglish/Pages/Services/PAI/RequestApprovalExemptionFromCustomsExemptionCustomsDuties.aspx);
 [Kuwait e-government, PAI machinery](https://e.gov.kw/sites/KGOenglish/Pages/Services/PAI/MachinesImportApplying.aspx);
