@@ -152,7 +152,7 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
                   auto.begin(f, up.sha256, it.type);
                   setFile(up); setEntered(start); setPhase("read");
                 }
-                catch { setUploadProblem(uploadTrouble(fs, tx)); setPhase("choose"); }
+                catch (e) { setUploadProblem(uploadTrouble(fs, tx, e)); setPhase("choose"); }
               }} />
               {uploadProblem && <p role="alert" className="text-[12.5px] text-bad">{uploadProblem}</p>}
               {!LIVE && <button onClick={() => { setFile(null); setPhase("reading"); }} className={cx(btn.secondary, "w-full")}>

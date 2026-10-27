@@ -160,7 +160,7 @@ export function AddDocument({ s, me, open, onClose, onSubmit, replace, send }: {
                     auto.begin(f, up.sha256, entry.type);
                     setFile(up); setEntered(start);
                     setReady(true); setUploading("no");
-                  } catch { setTrouble(uploadTrouble(fs, tx)); setUploading("failed"); }
+                  } catch (e) { setTrouble(uploadTrouble(fs, tx, e)); setUploading("failed"); }
                 }} />
               </div>
             )}

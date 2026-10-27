@@ -295,6 +295,8 @@ async function asPage(f: File): Promise<File> {
  * by Sila into one PDF in the order chosen. Gives the file to show beside the form, and how Sila keeps it.
  */
 export async function uploadChosen(files: File[]): Promise<{ file: File; up: { name: string; size: number; sha256: string; mime: string } }> {
+  // over what Sila takes: said at once, before a slow line spends minutes sending it
+  if (files.some((f) => f.size > MAX_UPLOAD)) throw new ApiError(413, "file_too_large");
   if (files.length === 1) return { file: files[0], up: await uploadFile(files[0]) };
   if (!files.every((f) => f.type.startsWith("image/"))) throw new Error("pages_are_photos");
   const pages = await Promise.all(files.map(async (f) => (await uploadFile(await asPage(f))).sha256));
@@ -304,8 +306,30 @@ export async function uploadChosen(files: File[]): Promise<{ file: File; up: { n
   return { file: new File([bytes], name, { type: "application/pdf" }), up: { name, size: r.size, sha256: r.sha256, mime: r.mime } };
 }
 
-/** Why what was chosen couldn't be uploaded, said to the sender. */
-export function uploadTrouble(files: File[], tx: (en: string, ar: string) => string) {
+/** What Sila takes in one upload (server/src/routes/api.ts, MAX_UPLOAD). */
+const MAX_UPLOAD = 25 * 1024 * 1024;
+
+/** Why Sila refused an upload, from the server's reason (server/src/lib/scan.ts, routes/api.ts): what to do about it. */
+const UPLOAD_REFUSED: Record<string, Bi> = {
+  file_too_large: { en: "This file is over 25 MB. Scan it at a lower resolution, or save it smaller, and upload that.", ar: "حجم هذا الملف أكثر من 25 ميغابايت. امسحوه بدقة أقل أو احفظوه بحجم أصغر، ثم ارفعوه." },
+  FST_ERR_CTP_BODY_TOO_LARGE: { en: "This file is over 25 MB. Scan it at a lower resolution, or save it smaller, and upload that.", ar: "حجم هذا الملف أكثر من 25 ميغابايت. امسحوه بدقة أقل أو احفظوه بحجم أصغر، ثم ارفعوه." },
+  empty_file: { en: "This file is empty. Choose the document again.", ar: "هذا الملف فارغ. اختاروا المستند مجدداً." },
+  unsupported_file: { en: "Sila takes a PDF, or photos of the pages (PNG, JPEG, TIFF or WebP).", ar: "تقبل صلة ملف PDF أو صوراً للصفحات (PNG أو JPEG أو TIFF أو WebP)." },
+  active_content: { en: "This PDF carries what Sila doesn't take: a script, a file inside it, an action on opening, or protected contents it can't check. Save it as a plain PDF (print to PDF) and upload that.", ar: "يحمل ملف PDF هذا ما لا تقبله صلة: برنامجاً نصياً أو ملفاً داخله أو إجراءً عند فتحه أو محتوى محمياً لا يمكن فحصه. احفظوه كملف PDF عادي (طباعة إلى PDF) ثم ارفعوه." },
+  too_complex: { en: "This PDF can't be checked safely (it may be protected). Save it as a plain PDF (print to PDF) and upload that.", ar: "لا يمكن فحص ملف PDF هذا بأمان (قد يكون محمياً). احفظوه كملف PDF عادي (طباعة إلى PDF) ثم ارفعوه." },
+  image_too_large: { en: "This image is too large to take. Save it as a JPEG, or smaller.", ar: "هذه الصورة أكبر مما تقبله صلة. احفظوها بصيغة JPEG أو بحجم أصغر." },
+  unreadable_image: { en: "A photo can't be read as an image. Take it again, or upload it as it is.", ar: "تعذّرت قراءة إحدى الصور. التقطوها مجدداً أو ارفعوها كما هي." },
+  infected: { en: "The antivirus found something in this file, and it wasn't kept.", ar: "وجد برنامج مكافحة الفيروسات شيئاً في هذا الملف، فلم يُحفظ." },
+  scan_unavailable: { en: "The file can't be checked right now. Try again in a moment.", ar: "تعذّر فحص الملف الآن. حاولوا بعد قليل." },
+  too_large: { en: "The pages come to more than 25 MB together. Take fewer, or smaller, photos.", ar: "مجموع الصفحات أكثر من 25 ميغابايت. التقطوا صوراً أقل أو أصغر." },
+};
+
+/** Why what was chosen couldn't be uploaded, said to the sender: the server's reason where it gave one. */
+export function uploadTrouble(files: File[], tx: (en: string, ar: string) => string, e?: unknown) {
+  if (e instanceof ApiError) {
+    const why = UPLOAD_REFUSED[e.code] ?? SAID[e.code];
+    if (why) return tx(why.en, why.ar);
+  } else if (e instanceof TypeError) return tx("The upload didn't reach Sila. Check the connection and try again.", "لم يصل الملف إلى صلة. تحققوا من الاتصال وحاولوا مجدداً.");
   if (files.length > 1 && !files.every((f) => f.type.startsWith("image/"))) return tx("Choose one PDF, or several photos of the pages (one photo a page).", "اختاروا ملف PDF واحداً، أو عدة صور للصفحات (صورة لكل صفحة).");
   return tx("That couldn't be uploaded. Use a PDF or photos (PNG, JPEG, TIFF, WebP) under 25 MB.", "تعذّر الرفع. استخدموا ملف PDF أو صوراً (PNG أو JPEG أو TIFF أو WebP) بحجم أقل من 25 ميغابايت.");
 }

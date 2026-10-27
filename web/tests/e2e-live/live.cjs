@@ -68,6 +68,11 @@ const PDF = Buffer.from("%PDF-1.7\n1 0 obj << /Type /Catalog >> endobj\ntrailer 
   ok(/SF-26-0412/.test(t) && /Certificate of origin/.test(t), "signed in, the supplier sees what it is asked for on the file, in its account");
   const row = sup.locator("li").filter({ hasText: "Certificate of origin" }).getByRole("button", { name: "Upload" });
   await ((await row.count()) ? row.first() : sup.getByRole("button", { name: "Upload" }).first()).click(); await sup.waitForTimeout(500);
+  // a PDF that runs a script on opening isn't taken, and the sender is told why and what to do about it
+  fs.writeFileSync(path.join(OUT, "coo-script.pdf"), Buffer.from("%PDF-1.4\n1 0 obj << /Type /Catalog /OpenAction << /S /JavaScript /JS (app.alert(1)) >> >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n"));
+  await sup.locator("input[type=file]").first().setInputFiles(path.join(OUT, "coo-script.pdf")); await sup.waitForTimeout(1500);
+  t = await sup.locator("body").innerText();
+  ok(/carries what Sila doesn.t take/.test(t) && /print to PDF/.test(t), `a PDF that runs a script is refused, the sender told why and to save it as a plain PDF (${t.match(/[^\n]*(couldn.t be uploaded|doesn.t take)[^\n]*/)?.[0] ?? "no reason shown"})`);
   await sup.locator("input[type=file]").first().setInputFiles(path.join(OUT, "coo.pdf")); await sup.waitForTimeout(1500);
   await sup.fill("#e-number", "CCPIT-NB-2026-44120"); await sup.selectOption("#e-issuedIn", "CN");
   // the certificate lists the file's three lines, as the chamber certified them

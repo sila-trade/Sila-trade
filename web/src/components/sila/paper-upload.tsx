@@ -103,7 +103,7 @@ export function PaperUpload({ me, type, onClose }: { me: Me; type: DocType; onCl
                 const start: Entered = { number: "", date: "", holder: me.org.id, validUntil: "", issuingBody: "" };
                 auto.begin(f, up.sha256, type);
                 setEntered(start); setFile(up);
-              } catch { setFailed(uploadTrouble(fs, tx)); }
+              } catch (e) { setFailed(uploadTrouble(fs, tx, e)); }
             }} />
           </div>
         )}
