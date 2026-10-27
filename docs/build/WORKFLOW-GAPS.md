@@ -218,6 +218,8 @@ through them.
 
 ### 5.2b Built (on the work branch, not released)
 
+Row 9 (several suppliers on one shipment) is set aside for now (the owner, 27 October).
+
 - **Row 10, deposit then balance.** The proforma states the deposit; once the seller confirms it, the balance is a step
   after the transport document: the importer pays it against the bill's copy and uploads the transfer confirmation,
   checked against the seller's account. By sea the seller keeps the title (originals, telex release or eBL) until it
