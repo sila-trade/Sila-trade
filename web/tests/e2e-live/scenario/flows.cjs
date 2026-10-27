@@ -322,13 +322,17 @@ function flows(k) {
   // eslint-disable-next-line no-unused-vars
   async function release(p, id, parties = []) {
     await go(p, `/trade/shipment/?id=${id}#documents`);
+    // the file's page may still be loading on a busy server: wait for the button rather than read an empty page
     const open = p.getByRole("button", { name: /^Send documents$/ }).first();
-    if (!(await open.count())) return true;
-    await open.click(); await p.waitForTimeout(500);
+    if (!(await open.waitFor({ timeout: 15000 }).then(() => true, () => false))) return true;
+    await open.click();
     const dlg = p.getByRole("dialog");
     const next = dlg.getByRole("button", { name: /^Send$/ });
+    await next.waitFor({ timeout: 10000 });
     if (await next.isDisabled()) { await dlg.getByRole("button", { name: /^Cancel$/ }).click(); return true; }
-    await next.click(); await p.waitForTimeout(1500);
+    await next.click();
+    if (!(await dlg.waitFor({ state: "detached", timeout: 15000 }).then(() => true, () => false))) ok(false, `${id}: the documents were not sent: ${(await dlg.innerText().catch(() => "")).replace(/\n+/g, " / ").slice(0, 400)}`);
+    await p.waitForTimeout(800);
     return true;
   }
 

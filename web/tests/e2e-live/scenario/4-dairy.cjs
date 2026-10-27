@@ -2,8 +2,8 @@
 // (every consignment sampled), which Sila's reviewer records. Al-Sanabel's coordinator opens a file for UHT milk and processed cheese from Al Ain,
 // paid in advance, trucked by an overland carrier through the Nuwaiseeb border, and corrects the goods' description.
 // The GCC certificate of origin, issued by the producer's chamber, makes the goods duty-free; the producer is asked for nothing. The
-// supplier sends its documents (the health certificate covering both batches), the carrier its CMR; the importer sees
-// PAFN's measure on its file; the border post's head sees the file; the licensed
+// supplier sends its documents (the health certificate covering both batches), the carrier its CMR; PAFN's sampling,
+// its own step at the border, stops nothing on the importer's file; the border post's head sees the file; the licensed
 // broker approves the declaration without duty, Sila's last step, files it, and records PAFN's lab release from its
 // notice. PAFN's next circular lifts the measure once the alert is closed, and Sila's reviewer records it.
 const { stage } = require("./kit.cjs");
@@ -118,7 +118,9 @@ stage("dairy", async (k) => {
   ok(!sig || sig.state === "checked", `the importer's signature authentication comes from its company papers (${sig ? sig.state : "not asked per file"})`);
   await go(col, `/trade/shipment/?id=${id}`, 2200);
   await shot(col, "dairy-importer-measure");
-  ok(/PAFN-PM-26-044|Sample every consignment|precautionary/i.test(await main(col)), "the importer's file shows PAFN's measure that covers the cheese");
+  // sampling every consignment is PAFN's own step at the border, set aside with the agencies: nothing on the importer's
+  // file waits on PAFN, and only a ban (a check before filing) would stop the goods
+  ok(!/PAFN/.test(await main(col)) && !F.fileOf(await k.state(col), id)?.checks.some((c) => c.key === "measures" && c.state === "fail"), `PAFN's sampling measure stops nothing on the importer's file: it is the agency's step at the border (${await seen(col, 12)})`);
 
   // ---------------------------------------------------------------- the border post; the declaration before the truck arrives
   await go(border, "/customs/", 1800);
