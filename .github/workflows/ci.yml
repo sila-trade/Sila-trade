@@ -61,8 +61,10 @@ jobs:
           for i in $(seq 1 150); do curl -sf localhost:8180/realms/sila/.well-known/openid-configuration > /dev/null && break; sleep 1; done
           curl -sf localhost:8180/realms/sila/.well-known/openid-configuration > /dev/null || { docker logs keycloak 2>&1 | tail -60; exit 1; }
       # every test, every walk with each party's screens at every step; what each party is told kept for the check after
-      - run: npm test
+      # (the core tests on every core, the database tests one file at a time beside them: scripts/test.mjs)
+      - run: node scripts/test.mjs both
         env:
+          SILA_WALKS: full
           TEST_DATABASE_URL: postgresql://sila:sila@127.0.0.1:5432/sila_test
           TEXT_OUT: /tmp/text
       - name: What each party is told, its mechanics (no unfilled value, doubled stop, missing Arabic, the reader in the singular, Sila deciding)
@@ -154,9 +156,9 @@ jobs:
           name: e2e-logs
           path: web/tests/e2e/out/*.log
 
+  # (beside the server's tests, not after them: each has its own database and server, and either failing fails the run)
   live:
     runs-on: ubuntu-latest
-    needs: [server]
     services:
       postgres:
         image: postgres:16
