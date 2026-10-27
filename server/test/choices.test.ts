@@ -241,17 +241,6 @@ describe("found walking every configuration against practice (WORKFLOW-GAPS §7)
     expect(item(fwd, "BL")?.owner).toBe("wafra");
   });
 
-  it("foreign goods bought in another GCC state and shipped by sea: the first entry's declaration is good to add, and its duty paid there counts", () => {
-    const id = open({ country: "CN", from: "AE", incoterm: "CIF Shuwaikh" } as Partial<NewShipment>);
-    expect(file(id).origin).toMatchObject({ country: "CN", from: "AE" });
-    expect(item(id, "ENTRYDECL")).toBeUndefined();
-    COMMANDS.askOptional(st, imp, id, "M-ENTRY-GCC");
-    expect(item(id, "ENTRYDECL")).toMatchObject({ owner: "ningbo" });
-    // goods of GCC origin, or shipped from outside the GCC, have none to add
-    const gcc = open({ country: "AE", from: "AE", exporter: "jebel", incoterm: "CIF Shuwaikh" } as Partial<NewShipment>);
-    expect(() => COMMANDS.askOptional(st, imp, gcc, "M-ENTRY-GCC")).toThrow();
-  });
-
   it("the supplier hands its document request to the very forwarder the importer named", () => {
     const id = open({ incoterm: "FOB Ningbo", forwarder: "wafra" });
     proforma(id);

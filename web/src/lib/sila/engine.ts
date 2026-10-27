@@ -93,8 +93,6 @@ export function ruleApplies(r: Rule, s: Pick<Shipment, "mode" | "origin" | "cate
   if (!r.active) return false;
   if (r.when.bulk !== undefined && r.when.bulk !== !!s.bulk) return false;
   if (r.when.multimodal !== undefined && r.when.multimodal !== !!s.multimodal) return false;
-  const from = s.origin.from ?? s.origin.country;
-  if (r.when.fromGcc !== undefined && r.when.fromGcc !== (GCC.includes(from) && from !== "KW")) return false;
   if (r.when.posts && !(s.post && r.when.posts.includes(s.post))) return false;
   if (r.when.payments && !(s.payment && r.when.payments.includes(s.payment))) return false;
   if (r.when.collections && !(s.payment === "cad" && r.when.collections.includes(s.collection ?? "dp"))) return false;

@@ -14,7 +14,7 @@ for the file's particulars.
 | New file for you: {goods} | ملف جديد لكم: {goods} | notice only |
 | Sent in again · {file} | أُرسل مجدداً · {file} | notice only |
 
-## To the agent (33)
+## To the agent (34)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -29,6 +29,7 @@ for the file's particulars.
 | {name} asks you to send the sea waybill; the delivery order is yours too when the goods arrive | يطلب {name} إرسال البوليصة البحرية غير القابلة للتداول؛ وإذن التسليم عليكم أيضاً عند وصول البضاعة | notice only |
 | {name} asks you to send the sea waybill; the delivery order is yours too when the goods arrive · {file} | يطلب {name} إرسال البوليصة البحرية غير القابلة للتداول؛ وإذن التسليم عليكم أيضاً عند وصول البضاعة · {file} | bill_of_lading |
 | {name} gave its release · {file} | أعطى {name} إفراجه · {file} | update |
+| {name} had the bill of lading released by telex · {file} | طلبت {name} الإفراج البرقي عن بوليصة الشحن · {file} | update |
 | {name} has the bill of lading released by telex · {file} | تطلب {name} الإفراج البرقي عن بوليصة الشحن · {file} | update |
 | {name} is waiting for {n} document | {name} بانتظار مستند واحد | notice only |
 | {name} is waiting for {n} document · {file} | {name} بانتظار مستند واحد · {file} | reminder |
@@ -52,7 +53,7 @@ for the file's particulars.
 | Shipping guarantee for the delivery order · {file} | ضمان ملاحي لإذن التسليم · {file} | update |
 | Temperature records needs correction · {file} | سجلات الحرارة بحاجة إلى تصحيح · {file} | correction |
 
-## To the broker (102)
+## To the broker (103)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -67,6 +68,7 @@ for the file's particulars.
 | {name} declined the delivery order · {file} | اعتذرت {name} عن إذن التسليم · {file} | correction |
 | {name} declined the order · {file} | اعتذرت {name} عن الطلب · {file} | correction, decision |
 | {name} declined the sea waybill · {file} | اعتذرت {name} عن البوليصة البحرية غير القابلة للتداول · {file} | correction |
+| {name} had the bill of lading released by telex · {file} | طلبت {name} الإفراج البرقي عن بوليصة الشحن · {file} | update |
 | {name} is suspended on {name} · {file} | عُلّق {name} في {name} · {file} | update |
 | {name} named you to clear {name}'s shipment on Sila | سمّتكم {name} لتخليص شحنة {name} في صلة | invite_broker |
 | {name} replied · {file} | ردّت {name} · {file} | notice only |
@@ -256,7 +258,7 @@ for the file's particulars.
 | Supplier: {name} · {file} | المورد: {name} · {file} | notice only |
 | Temperature records needs correction · {file} | سجلات الحرارة بحاجة إلى تصحيح · {file} | correction |
 
-## To the importer (195)
+## To the importer (197)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -302,6 +304,7 @@ for the file's particulars.
 | {name} declined your appointment | اعتذرت {name} عن تفويضكم | notice only |
 | {name} declined your appointment · {file} | اعتذرت {name} عن تفويضكم · {file} | appointment_answered |
 | {name} gave its release · {file} | أعطى {name} إفراجه · {file} | update |
+| {name} had the bill of lading released by telex · {file} | طلبت {name} الإفراج البرقي عن بوليصة الشحن · {file} | update |
 | {name} honours {name}' documents under the credit: settle EUR {n}{ref} · {file} | يسدّد {name} قيمة مستندات {name} بموجب الاعتماد: سوّوا EUR {n}{ref} · {file} | presented |
 | {name} honours {name}' documents under the credit: settle USD {n}{ref} · {file} | يسدّد {name} قيمة مستندات {name} بموجب الاعتماد: سوّوا USD {n}{ref} · {file} | presented |
 | {name} honours {name}' documents under the credit: settle USD {ref} · {file} | يسدّد {name} قيمة مستندات {name} بموجب الاعتماد: سوّوا USD {ref} · {file} | presented |
@@ -391,6 +394,7 @@ for the file's particulars.
 | Health certificate needs correction · {file} | الشهادة الصحية بحاجة إلى تصحيح · {file} | correction, update |
 | Health certificate sent back to {name} · {file} | إعادة الشهادة الصحية إلى {name} للتصحيح · {file} | notice only |
 | Health certificate submitted · {file} | قُدّم الشهادة الصحية · {file} | received |
+| How the goods travel · {file} | طريقة نقل البضاعة · {file} | update |
 | Import ban lifted: {name} circular {name}-{ref} · {file} | رُفع حظر الاستيراد: تعميم {name} {name}-{ref} · {file} | update |
 | Import ban lifted: {name} circular {ref} · {file} | رُفع حظر الاستيراد: تعميم {name} {ref} · {file} | update |
 | Import ban on the goods: {name} circular {name}-{ref} · {file} | حظر الاستيراد على البضاعة: تعميم {name} {name}-{ref} · {file} | update |
@@ -520,7 +524,7 @@ for the file's particulars.
 | Sea waybill needs correction · {file} | بوليصة بحرية غير قابلة للتداول بحاجة إلى تصحيح · {file} | correction, update |
 | Sea waybill: an amended copy is asked · {file} | بوليصة بحرية غير قابلة للتداول: مطلوب نسخة معدّلة · {file} | correction |
 
-## To the supplier (96)
+## To the supplier (97)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -608,6 +612,7 @@ for the file's particulars.
 | Goods consigned to {name} · {file} | بضاعة مرسلة إلى {name} · {file} | update |
 | Halal certificate needs correction · {file} | شهادة الحلال بحاجة إلى تصحيح · {file} | correction, update |
 | Health certificate needs correction · {file} | الشهادة الصحية بحاجة إلى تصحيح · {file} | correction, update |
+| How the goods travel · {file} | طريقة نقل البضاعة · {file} | update |
 | Instruct {name} on your unpaid documents · {file} | أعطوا {name} تعليماتكم على مستنداتكم غير المسددة · {file} | reminder |
 | Insurance certificate needs correction · {file} | شهادة التأمين بحاجة إلى تصحيح · {file} | correction |
 | Invoice needs correction · {file} | الفاتورة بحاجة إلى تصحيح · {file} | correction |

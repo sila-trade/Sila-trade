@@ -351,13 +351,6 @@ export const RULES: Rule[] = [
   { id: "M-ENTRY", layer: "mode", type: "ENTRYDECL", owner: "forwarder", due: "before_arrival", when: { modes: ["land"], posts: ["nuwaiseeb", "salmi"], origin: "non_gcc" }, active: true,
     source: b("GCC customs union: duty is collected once, at the first point of entry, and the goods move on with a copy of its declaration (GCC Common Customs Law Arts. 69–73 for transit)", "الاتحاد الجمركي الخليجي: تُحصّل الرسوم مرة واحدة في منفذ الدخول الأول، وتنتقل البضاعة بنسخة من بيانه (قانون الجمارك الموحد، المواد 69–73 للعبور)"),
     note: b("The declaration of the GCC port the goods first entered: where it shows the duty paid there, Kuwait doesn't charge it again; goods in transit are charged at the border", "بيان المنفذ الخليجي الذي دخلت منه البضاعة أولاً: إذا أثبت سداد الرسوم هناك لا تُحصّل مرة أخرى في الكويت؛ وتُحصّل على البضاعة العابرة في المنفذ") },
-  // foreign goods bought in another GCC state and shipped on by sea or air (Dubai's re-exports): cleared there for its
-  // market, the duty was collected at that first point of entry and its declaration shows it; from a free zone they
-  // weren't cleared, and pay here. The seller that imported them has it
-  { id: "M-ENTRY-GCC", layer: "mode", type: "ENTRYDECL", owner: "exporter", due: "before_arrival", when: { modes: ["sea", "air"], origin: "non_gcc", fromGcc: true }, active: true,
-    optional: b("Where the goods were cleared in that state, its declaration shows the duty paid there, and Kuwait doesn't charge it again.", "إذا خُلّصت البضاعة في تلك الدولة، يُثبت بيانها سداد الرسوم هناك، فلا تُحصّلها الكويت مرة أخرى."),
-    source: b("GCC customs union: duty is collected once, at the first point of entry into the GCC (GCC Common Customs Law; the customs union's single point of entry)", "الاتحاد الجمركي الخليجي: تُحصّل الرسوم مرة واحدة في منفذ الدخول الأول إلى دول المجلس (قانون الجمارك الموحد؛ نقطة الدخول الواحدة في الاتحاد الجمركي)"),
-    note: b("The declaration of the GCC state the goods first entered, where they were cleared there: Kuwait doesn't charge the duty again. Goods from a free zone weren't cleared, and pay here", "بيان الدولة الخليجية التي دخلتها البضاعة أولاً إن خُلّصت فيها: لا تُحصّل الكويت الرسوم مرة أخرى. أما البضاعة الواردة من منطقة حرة فلم تُخلَّص، وتُحصّل رسومها هنا") },
   { id: "M-DO", layer: "mode", type: "DO", owner: "agent", due: "before_declaration", when: { modes: ["sea", "air"] }, active: true, source: S.order,
     note: b("The release to collect the goods, issued after arrival; the declaration is made against it", "إذن استلام البضاعة، يصدر بعد الوصول؛ ويُقدَّم البيان مقابله") },
   // terms of sale: customs values the goods CIF at the port or place of import, adding to the price the freight and the

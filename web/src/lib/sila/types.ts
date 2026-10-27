@@ -1026,9 +1026,7 @@ export type Rule = {
     /** bulk on a chartered vessel (true), or packed goods (false); absent, either */
     bulk?: boolean;
     /** by road under one multimodal bill from origin (true), or under the road consignment note (false); absent, either */
-    multimodal?: boolean;
-    /** shipped from another GCC state (true): goods of another origin may have entered the customs union there */
-    fromGcc?: boolean };
+    multimodal?: boolean };
   /** the requirements (regulation/requirements.ts) a goods rule asks the document for */
   law?: string[];
   /** the Kuwaiti body (law.ts) that issues a permit or approval the rule asks for */

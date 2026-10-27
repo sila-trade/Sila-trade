@@ -1,153 +1,136 @@
-# What the tests reach in the rules core (22 Oct)
+# Coverage: the trade's reference models against Sila
 
-Step 2.6 of the coverage plan: every line and branch of the rules core (`web/src/lib/sila/`) that no walk reaches,
-shown either walked or out of reach. This is where it stands after the release of 22 October. What is left is listed
-below, with the turn that would walk it.
+27 October 2026, night (`READY-PLAN.md` step 2). Each line of each reference, with its status on Sila:
+**Guided** (built, with a rules test and a walk), **By hand** (possible on Sila without guidance), **Missing**, or
+**Out** (out of the MVP by decision). "How common" is a judgement for Kuwaiti imports, not a measure. The CargoX column
+is the yardstick: whether a CargoX customer can do it.
 
+## 1. Parties (UN/CEFACT Buy-Ship-Pay: customer, supplier, intermediaries, authorities)
 
-## The floor after the MVP set the agencies aside (27 October)
-
-The MVP sets aside the agencies and what follows the filing (`MVP-PLAN.md` §1, decided 27 October): the walks no
-longer act as an agency or go past the declaration, and that code stays built behind its switches, tested by the
-agencies' own tests with the switches on. What the core tests reach fell in three files: `agency.ts` (statements 91.8 →
-89.2, branches 75.4 → 71.2, functions 92.1 → 81.5), `procedure.ts` (branches 87.9 → 86.7, functions 83.4 → 82.7) and
-`plan.ts` (statements 93.8 → 93.5). The floor (`server/scripts/coverage-floor.json`) is those numbers less half a point;
-every other file's floor rose to what it reaches now. Turning the agencies on again brings their walks back, and the
-floor back up with them.
-## How it is measured
-
-- **The walks:** `node server/scripts/walk-coverage.mjs` runs every walk in full (every step's screens checked) with v8
-  coverage on the rules core, then lists by file the functions never called, the steps (`title:` lines of `plan.ts`)
-  never shown, and the lines and branches never reached, by function. The run of 22 October: 19 files, 4,067 tests,
-  all passing.
-- **The other core tests** (the targeted rules tests beside the walks), run with the same coverage and merged with the
-  walks' run, to tell what only a targeted test reaches from what nothing reaches.
-- Not measured here: the database lane (it reaches the core through the server), the live suites (through the screens).
-
-## The numbers
-
-Statements / branches / functions covered, in per cent. "Functions" counts every function the file defines, the
-callbacks inside the rules among them. Walks alone: 22 Oct → 23 Oct, after the planted defects (2.6b) and the banks'
-orders (2.6c): 4,271 walks.
-
-| File | Walks alone | Walks and the other core tests |
+| Role | Sila | Status |
 |---|---|---|
-| actions.ts (the commands) | 89.3 / 76.9 / 87.8 → 89.3 / 77.2 / 88.0 | 94.8 / 85.7 / 94.9 |
-| plan.ts (each party's step) | 96.5 / 83.5 / 93.2 → 97.5 / 84.3 / 93.8 | 96.7 / 84.2 / 93.2 |
-| policy.ts (who may act) | 80.4 / 81.5 / 82.6 → 80.5 / 81.4 / 82.6 | 89.9 / 89.8 / 90.3 |
-| bank.ts | 91.0 / 83.2 / 89.0 → 91.5 / 84.3 / 89.8 | 92.0 / 85.8 / 90.3 |
-| procedure.ts (the order of acts) | 75.7 / 76.2 / 70.2 → 76.0 / 76.6 / 69.6 | 89.9 / 89.2 / 84.2 |
-| agency.ts | 84.1 / 63.6 / 82.0 → 84.4 / 65.1 / 82.7 | 92.6 / 78.1 / 93.3 |
-| view.ts | 78.8 / 80.7 / 74.5 → 81.4 / 81.3 / 76.5 | 90.1 / 89.5 / 87.9 |
-| engine.ts (checks, reading) | 76.2 / 65.3 / 68.1 → 81.7 / 69.5 / 77.8 | 95.5 / 86.5 / 93.4 |
-| parties.ts | 77.3 / 74.3 / 80.0 | 98.2 / 90.8 / 100.0 |
-| credit.ts | 43.6 / 32.0 / 58.3 | 96.4 / 64.5 / 100.0 |
-| originals.ts | 100.0 / 92.3 / 100.0 | 100.0 / 92.3 / 100.0 |
-| review.ts (verification) | 84.1 / 66.4 / 83.9 | 92.6 / 78.3 / 89.3 |
-| **All twelve** | **86.2 / 76.2 / 82.1 → 87.3 / 77.2 / 84.4** | **94.4 / 85.3 / 93.1** |
+| Buyer (importer) | Opens and runs the file | Guided |
+| Seller (supplier) | From its link, no account needed | Guided |
+| Seller's forwarder (C and D terms) | Named by the supplier | Guided |
+| Buyer's forwarder (E and F terms) | Named by the importer | Guided |
+| Carrier (line, airline, trucker) | The line issues its bill or eBL from its link | Guided |
+| Agent at arrival | Issues the delivery order | Guided |
+| Customs agent (broker) | Appointed by the importer, opening for a client, or named by whoever arranges the clearance | Guided |
+| Banks: issuing, collecting, advising, nominated, confirming | The importer's and the seller's banks, from an account or a link | Guided |
+| Insurer | Its certificate comes through the seller (CIF, CIP) or the importer | Guided |
+| Certification bodies, chamber of commerce, inspection companies | Their certificates come through the seller, as the trade has it | Guided |
+| Customs, other government agencies | Customs and the seeded agency desks | Guided |
+| A party acting for another | Only the supplier's forwarder | **Missing** in general (step 3) |
+| Financing bank | | **Missing** (step 4) |
+| Consolidator of several suppliers (buying agent) | | **Missing**: later by decision |
+| Warehouse, terminal, haulier at destination | After the goods are released | Out |
 
-1,094 lines and branches are reached by no core test: 213 of them in `planOf` (the steps), the rest across 257 other
-functions.
+## 2. Processes (UN/CEFACT Buy-Ship-Pay)
 
-## Steps no test shows
+| Process | Sila | Status |
+|---|---|---|
+| Establish the sales contract | The proforma; the order answered by the supplier; Incoterms and payment at opening, correctable | Guided |
+| Order goods | The importer's order to the supplier | Guided |
+| Advise on delivery (notice of shipment) | Dates moved notify every party; the transport document's arrival notifies the importer | Guided; the **shipping advice as a document is missing** (see 4) |
+| Request payment | Proforma, invoice, bank's request for payment, bill of exchange | Guided |
+| Establish the transport contract | Booking dates; the line or forwarder named | Guided |
+| Collect, transport, deliver | Transport documents, arrival, delivery order | Guided |
+| Export formalities at origin | The seller's own; its export declaration can be added | By hand |
+| Import formalities | Licences and approvals from the tariff, the declaration prepared and filed in the customs system | Guided |
+| Provide credit rating | The supplier's verification and screening | Guided |
+| Provide insurance | Insurance certificate or policy by the terms | Guided |
+| **Provide credit (financing)** | | **Missing** (step 4) |
+| Execute payment | Transfer confirmations; the banks' acts under credits and collections | Guided |
+| Issue statements | The bank's debit or credit advice can be added | By hand |
 
-Eight of the step texts a party can be shown appeared in no walk and no test (line numbers as measured on 22 October). What each turned out to be:
+## 3. The 36 key trade documents (UN/CEFACT KTDDE)
 
-| Line | The step | Verdict | The turn that walks it |
+All 36 are in Sila's library except the organic-products certificate, the advance ruling, the excise documents (Kuwait
+levies no excise) and the transit document (transit is out). What matters is whether each can be asked of the party that
+has it, which the "Ask for a document" exit (step 3) gives for every one.
+
+| Area | Documents | Status |
+|---|---|---|
+| Commercial | Purchase order, commercial invoice | Guided |
+| Transport | Packing list, bill of lading, sea waybill, delivery order, air waybill, road consignment note, cargo insurance document | Guided |
+| Transport | Shipper's letter of instruction, warehouse receipt, dangerous goods declaration | By hand (in the library) |
+| Transport | Cargo manifests, consignment security declaration, rail consignment note | Out (the carrier's to customs; no rail) |
+| Regulatory | Import licences and permits, certificate of origin (preferential and not), health, phytosanitary, veterinary, CITES, customs declaration, TIR carnet | Guided |
+| Regulatory | ATA carnet, customs bond, transit document, excise | Out |
+| Financial | Letter of credit, payment confirmation, bill of exchange | Guided |
+| Financial | Promissory note | By hand |
+
+## 4. Credits (UCP 600, ISBP 821)
+
+| Line | Status | How common | CargoX |
 |---|---|---|---|
-| plan.ts 310 | "Confirm the (field) on your (document)" | Unreachable on the real platform: only the retired demo's seed opens a field to confirm after upload. The sender confirms what Sila read with low confidence in the upload form, before signing (Autofill), so no command opens a review. It goes, with `resolveReview`, when the demo is retired. | None. |
-| plan.ts 504 | The seller's "Present the documents to (bank)" (a set it made, not presented) | Shadowed before the declaration: while Sila's pre-check holds the presentation, the step "Sila's check found a problem" leads and offers the same act (present the set or as they are); without a hold the documents go with the last of them. Reachable only after the declaration. To decide: keep it for that case, or let the pre-check step serve both. | A file declared before the seller presents, its presentation held. |
-| plan.ts 550 | "Corrected: they go to (bank) again" | Walked since 22 Oct: a refusal under a credit that names the invoice, with notice of return; the seller corrects it at once, and the documents go again once the bank records them returned. | The "returning, invoice named" turn. |
-| plan.ts 554 | "(Bank) returned the documents" (credit) | Walked since 22 Oct, and a defect fixed on the way: under a refusal "returning the documents" (UCP 600 Art. 16(c)(iii)(c)) the corrected documents went again before the bank had sent the first back, so the return was never recorded. They now go again once it is. | The "refused, returning" walks, by every carriage. |
-| plan.ts 912 | "Waiting for (bank)'s release" (goods consigned to the bank) | Possibly unreachable: walked by air under a collection, the bank's release of the documents gives its release for the goods in the same act ("Qibla Bank gave its release to Gulf Maritime Agencies for you"), and until then the bank's own step leads. To confirm for a credit, then remove the branch if no state reaches it. | A credit by air or road with goods consigned to the issuing bank, settled. |
-| plan.ts 934 | "Waiting for the original bills of lading" | Reachable only after an eBL is switched to paper under a credit or a collection (the one place Sila records the originals travelling through the banks), then returned unpaid. For a paper bill from the start, the broker reads the same from another branch ("Waiting for an original bill of lading", walked). The two should become one. | An eBL switched to paper under a collection, then unpaid and returned; then merge the branches. |
-| plan.ts 1156 | "(Agency) asks for (n) documents" (the importer passes the ask on or sends the documents itself) | Unreachable, removed on 22 Oct: the branch at line 292 already leads with every open ask owned by the importer or its broker, with the same title and actions (walked in the customs and agency ask turns). | None. |
-| plan.ts 1520 | "Next: (document)" (a document made from another, while the other is open) | Unreachable in practice, never reached in 4,067 walks. Of the documents it is made from (the health certificate for PAFN's food release, the inspection report for the KUCAS certificate, the safety data sheets for the chemicals approval, the proforma for the credit), each can be sent as soon as it is asked for, so while it is open its owner's step or "Waiting on" leads; held for a credit or an advance payment not yet in, "Waiting for the letter of credit" or "Waiting for the payment" leads. Kept as a safe wording. | None. |
+| Sight payment, deferred payment, acceptance, negotiation | Guided | Common | Not modelled |
+| Confirmation, amendment, refusal, waiver, return | Guided | Common | Not modelled |
+| Partial drawings, one credit over several shipments (Art. 31) | Guided | Common | Not modelled |
+| Tolerance (Art. 30), presentation period, expiry | Guided | Common | Not modelled |
+| Transport documents: multimodal (Art. 19, sea and road), bill of lading (20), sea waybill (21), charter party (22), air (23), road (24) | Guided | Common | Documents sent as files |
+| Courier and post receipts (Art. 25) | Out (couriers out) | | |
+| **Beneficiary's certificate; shipping advice** (called for by most credits) | **Missing**: no document type a credit can call for | **Common** | Sent as any document |
+| Clean transport document (Art. 27), on deck (26), transhipment (20 c), insurance risks (28) | **Missing** from Sila's credit check (the banks examine them) | Occasional | No |
+| Instalment drawings (Art. 32) | **Missing** | Occasional | No |
+| Transferable credit (Art. 38), assignment of proceeds (39), back-to-back | **Missing** | Occasional (traders) | No |
+| Revolving, red clause, standby (ISP98) | **Missing** | Rare | No |
 
-### Where they stand on 23 Oct
+## 5. Collections (URC 522)
 
-Six step texts no walk shows (line numbers as of 23 Oct):
-- `plan.ts` 323, confirming a field Sila read: the retired demo's, as above.
-- 523, the seller presenting a set it made: shown only after the declaration, as above.
-- 572, "(Bank) refused the documents" for a document someone else issued: walked since 23 Oct by the "named-bill" turn
-  (the bank names the bill of lading; its issuer is asked for an amended copy in the seller's name). Its wording was
-  wrong for that case: it told the seller to correct the carrier's bill. It now says who is asked, and the seller waits.
-- 945, "Waiting for (bank)'s release": reachable only where the goods are consigned to a bank other than the one the
-  documents went through (URC 522 Art. 10): marked in the code with that reason; no walk consigns them so.
-- 967, "Waiting for the original bills of lading": as above.
-- 1544, "Next: (document)": as above.
+| Line | Status | How common |
+|---|---|---|
+| Documents against payment, against acceptance | Guided | Common |
+| Goods consigned to the collecting bank (Art. 10) | Guided | Occasional |
+| Unpaid, unaccepted, protest, held, returned, released free of payment | Guided | Occasional |
+| Case of need (Art. 25), partial payments (19), clean collection | **Missing** | Rare |
 
-Removed as dead on 23 Oct: `bankConfirmed` (`banks.ts`: a bank's own domain is checked where it joins) and
-`releaseGroup` (`view.ts`: replaced by `releasePlan`).
+## 6. Incoterms 2020
 
-## Commands and rules no core test calls
+All 11 rules are guided, with who books, insures and clears; under EXW the buyer's own carrier issues the transport
+document (on the work branch). FCA's option for an on-board bill issued to the seller is **missing** (occasional, under
+credits). The notices each rule asks (A10/B10) are carried by the dates and the transport document's arrival.
 
-- **Reached by the database lane** (through the server, which the coverage above doesn't measure):
-  `papersToAccounts` (papers.test), `changeEmail` (change-email.test), `recordBrief` (brief.test), `viewPack` and
-  `viewAgencyFile` (commands.test), `unrecorded` (procedure.test).
-- **Used only by the screens** (the live suites reach them): `canChangeEmail`, `papersWhy`, `heldBy`, `setFooter`,
-  `planMeaning`, `askedBrief`, `autoRoute`, `autoGov`, `nameItems`.
+## 7. eBL (DCSA)
 
-## The rest, by kind
+Issue, endorse and transfer, surrender for delivery, amendment, switch to paper, to order or straight, interoperable
+transfer to and from other platforms: guided. The eBL for bulk under a charter party: **missing** (CargoX has it).
 
-Of the 1,094: 26 are refusals a command makes that no test provokes (`need(...)`), 60 are guards for a value that
-isn't there (`if (!x) return`), 71 are wording variants (a sentence for a case, a plural), 6 belong to the retired
-demo's stand-in documents, and the rest are branches of the rules. They gather in a few places:
+## 8. Shipment structures and title
 
-- **The steps of the banks' side under refusals, returns, protests and unpaid drafts** (plan.ts 324 to 766): the
-  presenter's, the issuing and the collecting bank's steps after a refusal, a return, a protest or a draft unpaid at
-  maturity, in the order the rules allow.
-- **Goods consigned to a bank, and the eBL at arrival** (plan.ts 876 to 950): the release by the bank, the eBL
-  surrendered to a carrier not on Sila, the originals returned.
-- **The checks on documents** (engine.ts `runChecks`, `originClaim`, `originCheck`, `exportCheck`, `blDraft`): an
-  origin claimed without its proof, an export declaration against the invoice. Since 22 Oct the "flawed" turn plants a
-  defect in the first version of each document its seller or carrier sends (the invoice's sums, code and Incoterms
-  rule; the packing list's weight; the certificate of origin's country; a certificate run out, or for another batch;
-  the transport document's consignee): each fails its check once, goes back to its sender, and is put right, in 33
-  walks across every payment and carriage. It found three defects, fixed: two documents disagreeing on weight went
-  back for ever when one was re-sent unchanged; a corrected certificate of analysis was still read with the first; and
-  a certificate of analysis for another batch only flagged, where a health certificate for another batch goes back.
-- **Corrections of a file's details and of documents** (actions.ts `correctDetails`, `submitDocument`).
-- **The credit checked against its application** (credit.ts `creditAgainstApplication`, `creditDetails`): the
-  differences an applicant can find in the issued credit, beyond the ones walked.
-- **The agencies' checks and paths** (agency.ts `paiChecks`, `pafnChecks`, `suggestPath`).
-- **Verification** (review.ts, actions.ts `decideAlert`, `screened`, `registryConfirmed`, `giveKyb`): the findings a
-  reviewer decides on.
-- **eBL interop answered by another platform** (actions.ts `eblAnswered`, `surrenderAnswered`, `refusal`): every reason
-  a platform can give for refusing a transfer (the live eBL suite answers some).
+| Line | Status | How common | CargoX |
+|---|---|---|---|
+| One invoice and one shipment; several invoices on one shipment; one invoice over several shipments | Guided | Common | Any documents |
+| Shared containers (LCL): the forwarder's house bill and its agent's delivery order | Guided in parts; **not walked end to end** | Common | Any documents |
+| Several suppliers in one shipment | **Missing**: later by decision | Common for small importers | Any documents |
+| Originals by courier or through the banks, telex release, sea waybill, shipping guarantee | Guided | Common | eBL only |
+| Goods sold at sea to another buyer | **Missing**: later | Occasional | eBL transfer |
+| Deposit with the balance under a credit or collection | **Missing**: later | Occasional | Not modelled |
 
-## The floor in CI (23 Oct)
+## 9. What CargoX does that Sila doesn't
 
-CI now runs the core lane again with v8 coverage on the rules core (204 seconds here) and fails if any of the twelve
-files falls under its floor (`server/scripts/coverage-floor.mjs`, the floor in `coverage-floor.json`: the measured run
-less half a point). The core lane walks a fixed fifth of the generated walks and every turn once, without the screens'
-checks: coverage on every walk with its screens checked ran about ten times slower, hours in CI. Its numbers on
-23 Oct, statements / branches / functions in per cent:
+| CargoX | Sila | Status |
+|---|---|---|
+| Send any document to any connected company | Within a file, to its named parties only | The exits in step 3 cover the shipment; outside a file: later |
+| Forward a received document | | Later |
+| Delegations with a time window | Per shipment, in step 3 | Planned |
+| Head office over its companies | | Later |
+| Webhooks, OAuth, SSO | API keys | Later |
 
-| File | Core lane |
-|---|---|
-| actions.ts | 94.2 / 84.7 / 94.7 |
-| plan.ts | 94.3 / 80.6 / 88.0 |
-| policy.ts | 88.9 / 87.8 / 89.5 |
-| bank.ts | 92.0 / 86.2 / 90.9 |
-| procedure.ts | 89.5 / 88.4 / 83.9 |
-| agency.ts | 92.3 / 75.9 / 92.6 |
-| view.ts | 90.1 / 89.2 / 88.2 |
-| engine.ts | 95.2 / 86.6 / 93.2 |
-| parties.ts | 98.1 / 90.8 / 100.0 |
-| credit.ts | 96.3 / 64.5 / 100.0 |
-| originals.ts | 100.0 / 92.3 / 100.0 |
-| review.ts | 92.5 / 78.2 / 89.2 |
-| **All twelve** | **93.8 / 84.0 / 92.5** |
+## 10. The holes, in the order to build them
 
-A rise is written down as the new floor (`coverage-floor.mjs <dir> --write`); a fall names the file and the measure.
+1. **Ask for a document** and **hand to another company**, per shipment (step 3). Closes: any document the parties
+   need beyond the law's, and any party acting for another.
+2. **The beneficiary's certificate and the shipping advice** as documents a credit can call for and the seller sends:
+   most credits ask for one of them.
+3. **Financing**: trust receipt and Murabaha, after research (step 4).
+4. **Shared containers walked end to end**: the forwarder's house bill, its agent's delivery order.
+5. **Sila's credit check**: clean transport document, on deck, transhipment, insurance risks.
+6. **Later, by decision**: several suppliers in one shipment; goods sold at sea; transferable, back-to-back,
+   revolving, standby and instalment credits; a deposit with the balance under a credit or collection; FCA's on-board
+   option; the eBL for bulk; collections' case of need and partial payments; sending outside a file, forwarding; head
+   offices; webhooks.
 
-## Next
-
-1. Walk the eight steps above, each with the turn named.
-2. Planted defects in the walks' documents: done for the checks above. An origin claimed duty-free without its proof
-   and an export declaration against the invoice fail in their targeted tests (`rules.test.ts`, `checks.test.ts`).
-3. The banks' side after a refusal, a return, a protest and an unpaid draft, in each order the rules allow: done on
-   23 Oct, eleven new turns (`BANKS-AUDIT.md`, "Every order the rules allow, walked"), three defects fixed.
-4. Then read the rest by function, and mark what can't be reached (for each, the reason) so the report shows only what
-   is left to walk.
+Sources: UN/CEFACT Buy-Ship-Pay reference model (ISO 20197-1) and its roles and procedures as UNECE and UNESCWA present
+them; UN/CEFACT KTDDE (digitalizetrade.org/ktdde); ICC UCP 600, ISBP 821, URC 522, Incoterms 2020; DCSA eBL; CargoX
+(`research/01`).

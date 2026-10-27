@@ -652,6 +652,18 @@
    ]
   },
   {
+   "en": "{name} had the bill of lading released by telex · {file}",
+   "ar": "طلبت {name} الإفراج البرقي عن بوليصة الشحن · {file}",
+   "to": [
+    "agent",
+    "broker",
+    "importer"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
    "en": "{name} has the bill of lading released by telex · {file}",
    "ar": "تطلب {name} الإفراج البرقي عن بوليصة الشحن · {file}",
    "to": [
@@ -2936,6 +2948,17 @@
    ],
    "mail": [
     "received"
+   ]
+  },
+  {
+   "en": "How the goods travel · {file}",
+   "ar": "طريقة نقل البضاعة · {file}",
+   "to": [
+    "importer",
+    "supplier"
+   ],
+   "mail": [
+    "update"
    ]
   },
   {

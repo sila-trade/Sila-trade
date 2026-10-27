@@ -530,6 +530,9 @@ let tariffMoved = false;
 let client: string | undefined;
 /** the importer's earlier file under a credit, for a file drawn under it after opening */
 let earlier: string | undefined;
+/** the step up to which the file was of no commercial value, where the walk turned it into a sale: the supplier was asked
+ * for its documents at once then, as no deal comes first, and the sale's order holds from the switch */
+let ncvUntil: number | undefined;
 let lineOrigin: string | undefined, pace: Pace = "as-told", turned = false, how: Setup = SETUP, supplier: string | undefined, declined = new Set<string>();
 /** what the walk did once and doesn't again: documents sent back, reminders sent, a question replied to */
 let once = new Set<string>();
@@ -1266,6 +1269,7 @@ function moveOnce(): boolean {
   // yet asked for becomes open account
   // (goods of no commercial value become a sale only while the supplier has sent nothing: after, the sale is a file of its own)
   if (pace === "corrects-payment" && !turned && before && !s.checklist.some((i) => i.type === "LC" && !!i.doc) && (s.payment !== "ncv" || !started)) {
+    if (s.payment === "ncv") ncvUntil = step;
     const c = s.payment === "open" ? { payment: "advance" as const } : s.payment === "advance" ? { payment: "open" as const } : s.payment === "cad" ? { payment: "cad" as const, collection: s.collection === "dp" ? "da" as const : "dp" as const } : { payment: "open" as const };
     taking(imp, `changes the payment (${c.payment}${"collection" in c ? ` ${c.collection}` : ""})`, () => COMMANDS.correctDetails(st, actor(imp), id, c)); return true;
   }
@@ -2070,7 +2074,7 @@ beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); if (OUT) fs.
 afterAll(() => flushRecorded());
 beforeEach(() => {
   if (tariffMoved) { loadTariffFile(tariffPath()); tariffMoved = false; }
-  resetEnv(); now = AT; n = 1; step = 0; log = []; texts = []; problems = []; seenPlans = {}; trace = new Map(); pace = "as-told"; turned = false; how = SETUP; lineOrigin = undefined; supplier = undefined; client = undefined; earlier = undefined; declined = new Set(); once = new Set(); failed = new Set(); wasParties = []; extra = ""; setEnv({ fabricate: false, now: () => now });
+  resetEnv(); now = AT; n = 1; step = 0; log = []; texts = []; problems = []; seenPlans = {}; trace = new Map(); pace = "as-told"; turned = false; how = SETUP; lineOrigin = undefined; supplier = undefined; client = undefined; earlier = undefined; ncvUntil = undefined; declined = new Set(); once = new Set(); failed = new Set(); wasParties = []; extra = ""; setEnv({ fabricate: false, now: () => now });
   st = seed(iso(AT));
   st.orgs.qibla = { ...st.orgs.qibla, member: true };
   seenNotices = st.notices.length; seenMails = st.mails.length;
@@ -2240,7 +2244,8 @@ function walk(name: string, opening: Partial<NewShipment>, p: Pace, setup: Setup
   if (!finished) problems.push(`stuck: declaration ${s.declaration.state}${ended && ended.state !== "done" ? ` (to the goods free to sell: ${endingOf(st, s, now).filter((x) => x.state !== "done" && !x.keep).map((x) => `${x.id} ${x.state}`).join(", ")})` : ""}, bank ${s.bank ? (s.bankSettled ? "settled" : "not settled") : "none"}; open: ${s.checklist.filter(isOpen).map((i) => `${i.type}(${nm(i.owner)})${why(i)}`).join(", ")}`);
   for (const org of parties()) { const pl = planOf(org); if (pl && (pl.tone === "do" || pl.tone === "fix")) problems.push(`at the end ${nm(org)} is still told "${pl.title}"`); }
   // the order it all happened in, against the trade's (TRADE-FLOWS.md, workflow/flows.ts)
-  for (const b of breaches(trace, choicesOf(s)).filter((x) => !(WENT[x.order.does] ?? []).some((w) => s.wentAhead?.some((y) => y.step === w)))) problems.push(`out of order at step ${b.at}: ${b.order.does} (${b.order.step}, ${b.order.id}) before ${b.missing.join(", ")}. ${b.order.why}`);
+  for (const b of breaches(trace, choicesOf(s)).filter((x) => !(WENT[x.order.does] ?? []).some((w) => s.wentAhead?.some((y) => y.step === w)))
+    .filter((x) => !(ncvUntil !== undefined && x.at <= ncvUntil && !(x.order.when?.payment ?? []).includes("ncv")))) problems.push(`out of order at step ${b.at}: ${b.order.does} (${b.order.step}, ${b.order.id}) before ${b.missing.join(", ")}. ${b.order.why}`);
   for (const o of ORDERS) if (holds(o, choicesOf(s)) && o.does.split("|").some((x) => trace.has(x))) exercised.add(o.id);
   log.push("", "## Checks", ...(problems.length ? [...new Set(problems)].map((x) => `- ${x}`) : ["- none"]));
   if (OUT) fs.writeFileSync(`${OUT}/${config}.md`, log.join("\n"));
