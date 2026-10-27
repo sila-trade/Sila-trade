@@ -401,30 +401,36 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
       "select b.sha256, b.size, b.mime from blobs b join blob_uploads u on u.sha256 = b.sha256 and u.by = $2 where b.sha256 = any($1)", [b.data.pages, uploader(w)])).rows.map((r) => [r.sha256, r]));
     if (meta.size !== new Set(b.data.pages).size) throw new HttpError(422, "unknown_file");
     if ([...meta.values()].some((m) => m.mime !== "image/jpeg" && m.mime !== "image/png")) throw new HttpError(415, "unsupported_file", "Photos as JPEG or PNG");
-    if (b.data.pages.reduce((n, sha) => n + Number(meta.get(sha)!.size), 0) > MAX_UPLOAD) throw new HttpError(413, "too_large", "The pages come to more than 25 MB together");
-    const pdf = await PDFDocument.create();
-    for (const sha of b.data.pages) {
-      const f = await readBlob(pool, sha);
-      if (!f) throw new HttpError(422, "unknown_file");
-      // a photo as a page carries it: a large PNG shrunk first, line by line, never decoded whole (lib/image.ts)
-      const pic = await forPdf(f.bytes, f.mime).catch(() => null);
-      if (!pic) throw new HttpError(422, "image_too_large", "This photo is too large to take. Save it as a JPEG, or smaller.");
-      // (a copy of its own: pdf-lib reads a JPEG from the start of its memory, and Node keeps a small file inside a shared one)
-      const own = new Uint8Array(pic.bytes);
-      const img = await (pic.mime === "image/png" ? pdf.embedPng(own) : pdf.embedJpg(own)).catch(() => {
-        throw new HttpError(422, "unreadable_image", "A photo can't be read as an image. Take it again, or upload it as it is.");
-      });
-      const h = (img.height * 595) / img.width;
-      pdf.addPage([595, h]).drawImage(img, { x: 0, y: 0, width: 595, height: h });
-    }
-    const saved = await pdf.save();
-    const bytes = Buffer.from(saved.buffer, saved.byteOffset, saved.byteLength);
-    if (bytes.length > MAX_UPLOAD) throw new HttpError(413, "too_large", "The pages come to more than 25 MB together");
-    if (await storageFull(pool, config.STORAGE_LIMIT_MB, bytes.length)) throw new HttpError(507, "storage_full", "Sila can't keep more files for now. Try again later, or write to sila.team.kw@gmail.com.");
-    const sha = createHash("sha256").update(bytes).digest("hex");
-    await storeBlob(pool, sha, bytes, "application/pdf", uploader(w));
-    reply.code(201);
-    return { sha256: sha, size: bytes.length, mime: "application/pdf" };
+    const total = b.data.pages.reduce((n, sha) => n + Number(meta.get(sha)!.size), 0);
+    if (total > MAX_UPLOAD) throw new HttpError(413, "too_large", "The pages come to more than 25 MB together");
+    // the photos are held while the PDF is made of them: within the room the uploads coming in share
+    if (held + total > HELD_MAX) throw new HttpError(503, "busy", "Sila is busy for a moment. Try again.");
+    held += total;
+    try {
+      const pdf = await PDFDocument.create();
+      for (const sha of b.data.pages) {
+        const f = await readBlob(pool, sha);
+        if (!f) throw new HttpError(422, "unknown_file");
+        // a photo as a page carries it: a large PNG shrunk first, line by line, never decoded whole (lib/image.ts)
+        const pic = await forPdf(f.bytes, f.mime).catch(() => null);
+        if (!pic) throw new HttpError(422, "image_too_large", "This photo is too large to take. Save it as a JPEG, or smaller.");
+        // (a copy of its own: pdf-lib reads a JPEG from the start of its memory, and Node keeps a small file inside a shared one)
+        const own = new Uint8Array(pic.bytes);
+        const img = await (pic.mime === "image/png" ? pdf.embedPng(own) : pdf.embedJpg(own)).catch(() => {
+          throw new HttpError(422, "unreadable_image", "A photo can't be read as an image. Take it again, or upload it as it is.");
+        });
+        const h = (img.height * 595) / img.width;
+        pdf.addPage([595, h]).drawImage(img, { x: 0, y: 0, width: 595, height: h });
+      }
+      const saved = await pdf.save();
+      const bytes = Buffer.from(saved.buffer, saved.byteOffset, saved.byteLength);
+      if (bytes.length > MAX_UPLOAD) throw new HttpError(413, "too_large", "The pages come to more than 25 MB together");
+      if (await storageFull(pool, config.STORAGE_LIMIT_MB, bytes.length)) throw new HttpError(507, "storage_full", "Sila can't keep more files for now. Try again later, or write to sila.team.kw@gmail.com.");
+      const sha = createHash("sha256").update(bytes).digest("hex");
+      await storeBlob(pool, sha, bytes, "application/pdf", uploader(w));
+      reply.code(201);
+      return { sha256: sha, size: bytes.length, mime: "application/pdf" };
+    } finally { held -= total; }
   });
 
   route("GET", "/api/blobs/:sha", async (req, reply) => {

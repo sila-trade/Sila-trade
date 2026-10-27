@@ -82,6 +82,8 @@ describe("what one caller can make the server hold", () => {
   });
 
   it("holds two of the largest uploads at once while they come in, and has the next wait a moment", async () => {
+    const s = new Browser(); s.link = "t-0412";
+    const photos = await Promise.all([60, 200].map(async (shade) => (await s.call("POST", "/api/blobs", await sharp({ create: { width: 120, height: 160, channels: 3, background: { r: shade, g: shade, b: shade } } }).jpeg().toBuffer(), { "content-type": "image/jpeg" })).json().sha256));
     await app.listen({ port: 0, host: "127.0.0.1" });
     const port = (app.server.address() as AddressInfo).port;
     // two uploads of the largest size on their way in, slowly: only their first bytes sent
@@ -93,14 +95,17 @@ describe("what one caller can make the server hold", () => {
     });
     const coming = [await slow(), await slow()];
     await new Promise((r) => setTimeout(r, 500));
-    const s = new Browser(); s.link = "t-0412";
     const pdf = Buffer.from("%PDF-1.7\n% one more\n%%EOF\n");
     const busy = await s.call("POST", "/api/blobs", pdf, { "content-type": "application/pdf" });
     expect([busy.statusCode, busy.json().error]).toEqual([503, "busy"]);
+    // and photos joined into a PDF, held in the same room meanwhile
+    const joining = await s.call("POST", "/api/blobs/pages", { pages: photos });
+    expect([joining.statusCode, joining.json().error]).toEqual([503, "busy"]);
     // their senders gone, the room is free again
     for (const c of coming) c.destroy();
     await new Promise((r) => setTimeout(r, 500));
     expect((await s.call("POST", "/api/blobs", pdf, { "content-type": "application/pdf" })).statusCode).toBe(201);
+    expect((await s.call("POST", "/api/blobs/pages", { pages: photos })).statusCode).toBe(201);
   });
 
   it("knows who uploads before it reads the file, and takes a file's bytes nowhere else", async () => {

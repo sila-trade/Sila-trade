@@ -268,14 +268,17 @@ export function resetLiveState() {
 }
 
 /** Upload a file the way a document needs it: Sila keeps it by the SHA-256 of its bytes. */
-export async function uploadFile(f: File): Promise<{ name: string; size: number; sha256: string; mime: string }> {
-  const send = () => api<{ sha256: string; size: number; mime: string }>("POST", "/api/blobs", undefined, { raw: f, type: f.type || "application/octet-stream" });
-  // Sila holding as many files as it takes at once: tried again once, a few seconds later
-  const r = await send().catch(async (e) => {
+/** Sent again once, a few seconds later, when Sila is holding as many files as it takes at once. */
+async function unlessBusy<T>(send: () => Promise<T>): Promise<T> {
+  return send().catch(async (e) => {
     if (!(e instanceof ApiError && e.code === "busy")) throw e;
     await new Promise((ok) => setTimeout(ok, 3000));
     return send();
   });
+}
+
+export async function uploadFile(f: File): Promise<{ name: string; size: number; sha256: string; mime: string }> {
+  const r = await unlessBusy(() => api<{ sha256: string; size: number; mime: string }>("POST", "/api/blobs", undefined, { raw: f, type: f.type || "application/octet-stream" }));
   return { name: f.name, size: r.size, sha256: r.sha256, mime: r.mime };
 }
 
@@ -309,7 +312,7 @@ export async function uploadChosen(files: File[]): Promise<{ file: File; up: { n
   const pages: string[] = [];
   let next = 0;
   await Promise.all([0, 1].map(async () => { while (next < files.length) { const i = next++; pages[i] = (await uploadFile(await asPage(files[i]))).sha256; } }));
-  const r = await api<{ sha256: string; size: number; mime: string }>("POST", "/api/blobs/pages", { pages });
+  const r = await unlessBusy(() => api<{ sha256: string; size: number; mime: string }>("POST", "/api/blobs/pages", { pages }));
   const name = `${files.length} pages.pdf`;
   const bytes = await fetch(`/api/blobs/${r.sha256}`, { credentials: "same-origin", headers: readHeaders() }).then((x) => x.blob());
   return { file: new File([bytes], name, { type: "application/pdf" }), up: { name, size: r.size, sha256: r.sha256, mime: r.mime } };
