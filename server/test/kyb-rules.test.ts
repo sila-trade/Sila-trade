@@ -264,3 +264,20 @@ describe("found on a live run", () => {
     expect(onBoardYet({ onBoard: day(2) })).toBe(false);
   });
 });
+
+describe("a possible sanctions match by name", () => {
+  const match = { id: "KA-1", at: AT, kind: "sanctions" as const, state: "open" as const, text: { en: "Possible match with Gulf Bank Company Limited on the UK Sanctions List", ar: "" } };
+  it("holds a company Sila verifies until its reviewer looks; a bank its customer named shows nothing until Sila suspends it", () => {
+    const trader = Object.values(st.orgs).find((o) => o.kind === "trading" && !o.kyb)!;
+    trader.alerts = [match];
+    expect(kybStatus(trader)).toBe("hold");
+    nb().kyb!.alerts = [match];
+    expect(kybStatus(nb())).toBe("hold");
+    const bank = Object.values(st.orgs).find((o) => o.kind === "bank")!;
+    bank.alerts = [match];
+    expect(kybStatus(bank)).not.toBe("hold");
+    bank.suspended = { at: AT, reason: "Sanctions match confirmed" };
+    expect(kybStatus(bank)).toBe("hold");
+  });
+});
+

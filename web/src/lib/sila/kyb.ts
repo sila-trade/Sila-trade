@@ -113,7 +113,9 @@ export function kybStatus(o?: Org): KybStatus {
   if (o.suspended) return "hold";
   // rejected by Sila's reviewer (a refusal from before the reviewer decided every application goes back to them)
   if (o.kyb?.refused?.by) return "refused";
-  if (!o.kyb) return o.alerts?.some(holds) ? "hold" : o.verified === "verified" ? "verified" : "none";
+  // (a bank is a regulated institution its customer names, not a company Sila verifies by its papers: a possible match
+  // on a list is for Sila's reviewer, in monitoring, and only Sila suspending the bank shows on the files)
+  if (!o.kyb) return o.kind !== "bank" && o.alerts?.some(holds) ? "hold" : o.verified === "verified" ? "verified" : "none";
   const states = KYB_KEYS.map((k) => o.kyb!.checks[k].state);
   if (o.kyb.alerts.some(holds)) return "hold";
   if (o.kyb.since) return "verified";
