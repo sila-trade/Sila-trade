@@ -9,7 +9,7 @@ let t;
 (async () => {
   t = await start();
   const { B, ok, page, main, signHere, until, day, openOnLink, send, release } = t;
-  const { adm, pai, brk, clerk, imp, col, officer, desk, brokerOrg } = await parties(t);
+  const { adm, brk, clerk, imp, col, officer, desk, brokerOrg } = await parties(t);
   await col.goto(`${B}/trade/new/`); await col.waitForTimeout(1500);
   await col.getByRole("button", { name: /A new supplier/ }).click();
   await col.fill("#new-name", "Shenzhen Linkwave Networks Co., Ltd."); await col.fill("#new-email", "trade@linkwave.example"); await col.selectOption("#new-country", "CN");
@@ -241,9 +241,8 @@ let t;
   await col.goto("about:blank"); await col.goto(`${B}/trade/shipment/?id=${fileId}`); await col.waitForTimeout(1800);
   await col.screenshot({ path: `${t.OUT}/air-2-done.png`, fullPage: true });
   ok(/Declared|Declaration approved/.test(await main(col)) && /Nothing more is needed from you on Sila|decides (on the declaration )?in its own system/.test(await main(col)), "by air: declared, nothing more asked");
-  // filed in the customs system; PAI's clearance on the inspection report comes in its notice, recorded by the broker
+  // filed in the customs system with its number: Sila's part of the file ends there (docs/build/MVP-PLAN.md §1)
   await t.filed(brk, fileId, "TD-26-88214");
-  await t.recordDecision(brk, fileId, "pai", "PAI-CLR-26-88214");
 
   await t.finish();
 })().catch(async (e) => { if (t) { console.log(t.out.join("\n")); } console.log("ERROR " + e.message); process.exit(1); });

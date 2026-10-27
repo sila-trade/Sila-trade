@@ -13,7 +13,7 @@ let t;
 (async () => {
   t = await start();
   const { B, ok, page, main, until, day, openOnLink, send, release } = t;
-  const { pafn, brk, col } = await parties(t);
+  const { brk, col } = await parties(t);
   // what each party sees, kept for the report beside the checks
   const seen = (who, text) => console.log(`SEE ${who}: ${text.replace(/\s+/g, " ").trim().slice(0, 600)}`);
 

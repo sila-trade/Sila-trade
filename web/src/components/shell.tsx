@@ -19,7 +19,7 @@ import type { Bi } from "@/lib/i18n";
 import { tidy } from "@/lib/i18n";
 import { POSTS } from "@/lib/sila/catalog";
 import { DAY } from "@/lib/sila/engine";
-import { agenciesAct, inSandbox } from "@/lib/sila/env";
+import { agenciesAct, agenciesOn, inSandbox } from "@/lib/sila/env";
 import { type Me } from "@/lib/sila/me";
 import { teamOf, titleOf } from "@/lib/sila/roles";
 import { joined, markRead, noticesFor, unreadFor } from "@/lib/sila/store";
@@ -73,7 +73,8 @@ const NAV: Record<Ws, Group[]> = {
       { href: "/broker/files", label: b("All files", "كل الملفات"), icon: Files },
       { href: "/broker/requests", label: b("Requests", "الطلبات"), icon: Inbox, count: (me) => requestsOf(me.st, me.org.id).length + shipmentsAskedOf(me.st, me.org.id).length },
       { href: "/broker/messages", label: b("Messages", "الرسائل"), icon: MessagesSquare, count: (me) => unreadFor(me.st, me.org.id) },
-      { href: "/broker/questions", label: b("Government questions", "أسئلة الجهات الحكومية"), icon: MessageSquareText, count: (me) => me.st.shipments.filter((s) => s.broker === me.org.id).reduce((n, s) => n + s.customs.questions.filter((q) => q.state === "open").length, 0) },
+      // (customs only in the MVP: no agency asks on Sila)
+      { href: "/broker/questions", label: agenciesOn() ? b("Government questions", "أسئلة الجهات الحكومية") : b("Customs questions", "أسئلة الجمارك"), icon: MessageSquareText, count: (me) => me.st.shipments.filter((s) => s.broker === me.org.id).reduce((n, s) => n + s.customs.questions.filter((q) => q.state === "open").length, 0) },
     ] },
     { title: b("Office", "المكتب"), items: [
       { href: "/broker/team", label: b("Team", "الفريق"), icon: UsersRound },

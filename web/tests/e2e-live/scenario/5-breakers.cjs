@@ -224,7 +224,6 @@ stage("breakers", async (k) => {
   ok(/Declared|Declaration approved/.test(await main(fan)) && /Nothing more is needed from you on Sila|decides (on the declaration )?in its own system/.test(await main(fan)) && !(await fan.getByRole("button", { name: /^Mark as paid/ }).count()), `${id} is declared: the duty is paid in KGAC's eServices, nothing more is asked on Sila`);
   await go(fan, `/trade/shipment/?id=${id}`, 2000);
   await shot(fan, "breakers-done");
-  // filed in the customs system; PAI's clearance on the inspection report comes in its notice, recorded by the broker
+  // filed in the customs system with its number: Sila's part of the file ends there (docs/build/MVP-PLAN.md §1)
   await k.filed(brk, id, "TD-26-30418");
-  await k.recordDecision(brk, id, "pai", "PAI-CLR-26-30418");
 });

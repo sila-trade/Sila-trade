@@ -1,4 +1,5 @@
 "use client";
+import { agenciesOn } from "@/lib/sila/env";
 import Link from "next/link";
 import { useState } from "react";
 import { MessageSquareReply, ShieldQuestion } from "lucide-react";
@@ -32,7 +33,7 @@ function Questions({ me }: { me: Me }) {
   const { shown, top, pager } = usePages(rows, `${all.length}|${find}`);
   return (
     <>
-      <PageHeader title={tx("Government questions", "أسئلة الجهات الحكومية")} />
+      <PageHeader title={agenciesOn() ? tx("Government questions", "أسئلة الجهات الحكومية") : tx("Customs questions", "أسئلة الجمارك")} />
       {all.length > 0 && <div className="mb-4"><SearchBox value={find} onChange={setFind} placeholder={tx("Search by file, goods, document or question", "ابحثوا بالملف أو البضاعة أو المستند أو السؤال")} /></div>}
       <Card>
         {rows.length === 0 ? <Empty icon="inbox" title={find.trim() ? tx("Nothing found", "لم يُعثر على شيء") : tx("No questions", "لا أسئلة")} /> : (

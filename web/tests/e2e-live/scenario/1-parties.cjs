@@ -73,10 +73,7 @@ stage("parties", async (k) => {
   const airportOfficer = heads.airport && await addOfficer(heads.airport, C.CUSTOMS.airportOfficer);
 
   // ---------------------------------------------------------------- the agencies
-  await addPerson("PAI", C.AGENCIES.pai);
-  const pai = await accept(C.AGENCIES.pai.email, /\/agency\//);
-  await addPerson("PAFN", C.AGENCIES.pafn);
-  const pafn = await accept(C.AGENCIES.pafn.email, /\/agency\//);
+  // (no agency on Sila in the MVP: docs/build/MVP-PLAN.md §1)
 
   // ---------------------------------------------------------------- the directory: a shipping agent
   await go(adm, "/admin/organisations/", 1200);
@@ -182,5 +179,5 @@ stage("parties", async (k) => {
   ok(!!ctx.orgs.broker && !!ctx.orgs.sanabel && !!ctx.orgs.rawabi, `the parties: ${Object.values(fin.orgs).length} organisations, ${Object.values(fin.people).filter((p) => !p.left).length} people`);
   await go(adm, "/admin/organisations/", 1500);
   await shot(adm, "sila-admin-organisations-all");
-  void [officer, valuer, desk, pai, pafn, sanCol, rawCol, clerk, airportOfficer];
+  void [officer, valuer, desk, sanCol, rawCol, clerk, airportOfficer];
 });

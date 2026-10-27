@@ -15,7 +15,7 @@ let t;
 (async () => {
   t = await start();
   const { B, ok, page, main, signHere, until, signIn, accept, register, papers, day, release, state } = t;
-  const { adm, head, desk, officer, pai, pafn, brk, clerk, imp, col, brokerOrg } = await parties(t);
+  const { adm, head, desk, officer, brk, clerk, imp, col, brokerOrg } = await parties(t);
   await adm.screenshot({ path: `${t.OUT}/everyone-1-people.png`, fullPage: true });
 
   // ================================================================ Part 2: the file, and the supplier's documents
@@ -252,12 +252,11 @@ let t;
   await col.goto(`${B}/trade/shipment/?id=${fileId}`); await col.waitForTimeout(1800);
   await col.screenshot({ path: `${t.OUT}/everyone-10-done.png`, fullPage: true });
   const fin = await main(col);
-  // (the payment under the credit is the banks' to settle; the agency decides in its own system)
+  // (the payment under the credit is the banks' to settle)
   ok(/Declared|Declaration approved/.test(fin) && /Nothing more is needed from you on Sila|decides (on the declaration )?in its own system/.test(fin), "declared: nothing more is asked of the importer");
-  // filed in the customs system; PAI's clearance comes in its notice, which the broker records with its reference
+  // filed in the customs system with its number: Sila's part of the file ends there (docs/build/MVP-PLAN.md §1)
   await t.filed(brk, fileId, "TD-26-0417");
-  await t.recordDecision(brk, fileId, "pai", "PAI-CLR-26-0417");
 
-  module.exports.ctx = { adm, head, desk, officer, pai, pafn, brk, clerk, imp, col, sp, fw, brokerOrg, sup, fwd, bank, fileId, tok, day, main };
+  module.exports.ctx = { adm, head, desk, officer, brk, clerk, imp, col, sp, fw, brokerOrg, sup, fwd, bank, fileId, tok, day, main };
   await t.finish();
 })().catch(async (e) => { if (t) { console.log(t.out.join("\n")); } console.log("ERROR " + e.message); process.exit(1); });

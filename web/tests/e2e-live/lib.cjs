@@ -437,19 +437,11 @@ async function start() {
     await brk.getByRole("button", { name: "Record as filed" }).click(); await brk.waitForTimeout(1500);
     const st = await until(brk, (s) => s.shipments.find((x) => x.id === fileId)?.declaration.state === "filed");
     ok(st?.shipments.find((x) => x.id === fileId)?.declaration.state === "filed", `the broker files the declaration in the customs system and records its number (${no})`);
+    // and the file's part ends there: nothing after the filing to record, no body's decision (MVP-PLAN §1)
+    const sheet = await main(brk);
+    ok(!/To the goods free to sell|After the filing|Record what the customs system shows|Customs release|Gate pass/.test(sheet), "nothing follows the filing on the sheet: Sila's part of the file ends there");
   };
-  const recordDecision = async (brk, fileId, body, ref, decision = /^Released/) => {
-    await brk.goto(`${B}/broker/declaration/?id=${fileId}`); await brk.waitForTimeout(1800);
-    const step = `decision:${body}`, refBox = brk.locator(`[id="ref-${step}"]`);
-    if (!(await refBox.count())) return ok(false, `the broker has no ${body} decision to record: ${(await main(brk)).split("\n").slice(0, 30).join(" / ")}`);
-    const form = refBox.locator("xpath=ancestor::div[contains(@class,'space-y')][1]");
-    await form.locator("label").filter({ hasText: decision }).first().click().catch(() => {});
-    await refBox.fill(ref);
-    await form.getByRole("button", { name: "Record it" }).click(); await brk.waitForTimeout(1500);
-    const st = await until(brk, (s) => !!s.shipments.find((x) => x.id === fileId)?.after?.[step]);
-    return ok(st?.shipments.find((x) => x.id === fileId)?.after?.[step]?.ref === ref, `the broker records ${body.toUpperCase()}'s decision from its notice, with its reference (${ref})`);
-  };
-  return { B, OUT, out, ok, errs, browser, pages, page, file, main, onPages: onPagesImpl, keycloak, signHere, state, until, takeShipment, filed, recordDecision, mailTo, bankLink, local, signIn, accept, register, registerOnLink, acceptSurrender, papers, openOnLink, send, proformaOnLink, freightOnLink, giveChecklist, verifyApp, release, setDates: setDatesImpl, shareWithBank, creditOnLink, day, finish, pickGoods: pickGoodsImpl, pickPlace: pickPlaceImpl, pickPort: pickPortImpl, blPort: blPortImpl };
+  return { B, OUT, out, ok, errs, browser, pages, page, file, main, onPages: onPagesImpl, keycloak, signHere, state, until, takeShipment, filed, mailTo, bankLink, local, signIn, accept, register, registerOnLink, acceptSurrender, papers, openOnLink, send, proformaOnLink, freightOnLink, giveChecklist, verifyApp, release, setDates: setDatesImpl, shareWithBank, creditOnLink, day, finish, pickGoods: pickGoodsImpl, pickPlace: pickPlaceImpl, pickPort: pickPortImpl, blPort: blPortImpl };
 }
 
 /**

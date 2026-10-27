@@ -10,7 +10,7 @@ let t;
 (async () => {
   t = await start();
   const { B, ok, page, main, signHere, until, day, openOnLink, send, release, giveChecklist, verifyApp, registerOnLink } = t;
-  const { adm, pafn, brk, clerk, imp, col, brokerOrg } = await parties(t);
+  const { adm, brk, clerk, imp, col, brokerOrg } = await parties(t);
 
   // ================================================================ the file: rice from India, open account, a forwarder booked
   await col.goto(`${B}/trade/new/`); await col.waitForTimeout(1500);
@@ -271,11 +271,10 @@ let t;
   ok(!(await brk.getByRole("button", { name: /Record the (declaration|result|release)/ }).count()), "approved: the broker files it in MicroClear; nothing to copy back");
   await col.goto(`${B}/trade/shipment/?id=${fileId}`); await col.waitForTimeout(1800);
   await col.screenshot({ path: `${t.OUT}/ebl-4-done.png`, fullPage: true });
-  // nothing more of the importer on Sila: the agencies' release (PAFN's, PAAF's) is decided in their own systems
+  // nothing more of the importer on Sila
   ok(/Declared|Declaration approved/.test(await main(col)) && /Nothing more is needed from you on Sila|decides on the declaration in its own system/.test(await main(col)), "declared: nothing more asked of the importer; the agencies decide in their own systems");
-  // filed in the customs system; PAFN's release comes in its notice, recorded by the broker with its reference
+  // filed in the customs system with its number: Sila's part of the file ends there (docs/build/MVP-PLAN.md §1)
   await t.filed(brk, fileId, "TD-26-0731");
-  await t.recordDecision(brk, fileId, "pafn", "PAFN-REL-26-0731");
 
   await t.finish();
 })().catch(async (e) => { if (t) { console.log(t.out.join("\n")); } console.log("ERROR " + e.message); process.exit(1); });

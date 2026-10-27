@@ -43,13 +43,7 @@ async function parties(t) {
   await head.getByRole("button", { name: "Send the invitation" }).click(); await head.waitForTimeout(1500);
   const officer = await accept("a.enezi@customs.example", PW.officer, /\/customs\//);
   ok(/\/customs\//.test(officer.url()), "the head adds an officer at the post, who accepts");
-  // the agencies: PAI (conformity, KUCAS) and PAFN (food)
-  await addPerson("PAI", "Hessa Al-Rashidi", "h.rashidi@pai.example", "Conformity, KUCAS");
-  const pai = await accept("h.rashidi@pai.example", PW.pai, /\/agency\//);
-  ok(/\/agency\//.test(pai.url()), "Sila adds PAI's officer for conformity, who works at the agency desk");
-  await addPerson("PAFN", "Yousef Al-Hajri", "y.hajri@pafn.example", "Imported food control");
-  const pafn = await accept("y.hajri@pafn.example", PW.pafn, /\/agency\//);
-  ok(/\/agency\//.test(pafn.url()), "and PAFN's officer for imported food");
+  // (no agency on Sila in the MVP: docs/build/MVP-PLAN.md §1)
 
   // a brokerage: its licensed broker registers it; the broker adds a clerk who prepares declarations
   const brk = await register(/Customs brokerage/, { name: "Al-Waha Customs Clearance", cr: "CR 518804", city: "Shuwaikh", email: "office@alwaha.example", licence: "CB-2026-0417", person: "Khalid Al-Mutairi", role: "Licensed broker", personEmail: "khalid@alwaha.example", pw: PW.broker });
@@ -92,7 +86,7 @@ async function parties(t) {
   const appointed = await until(imp, (st) => st.mandates.some((m) => m.broker === brokerOrg.id && m.state === "active"));
   ok(appointed.mandates.some((m) => m.broker === brokerOrg.id && m.state === "active"), "the brokerage accepts: the appointment is in force");
 
-  return { adm, head, desk, officer, pai, pafn, brk, clerk, imp, col, brokerOrg };
+  return { adm, head, desk, officer, brk, clerk, imp, col, brokerOrg };
 }
 
 module.exports = { parties, PW };

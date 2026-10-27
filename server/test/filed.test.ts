@@ -1,7 +1,7 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
 import { stage } from "@core/engine";
-import { resetEnv } from "@core/env";
+import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
@@ -43,6 +43,8 @@ describe("recording the filing in MicroClear", () => {
   });
 
   it("after the filing, the broker may record what MicroClear shows: the examination and the release", () => {
+    // (what follows the filing: a later stage, off in the MVP)
+    setEnv({ afterFiling: true });
     expect(() => COMMANDS.recordAfterFiling(st, broker, OPEN, "release", { ref: "REL-2026-1" })).toThrow(/once the declaration is filed/);
     COMMANDS.approveDeclaration(st, broker, OPEN);
     COMMANDS.recordFiled(st, broker, OPEN, "IM-2026-118204");

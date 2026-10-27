@@ -143,10 +143,8 @@ stage("dairy", async (k) => {
   ok(/Declared|Declaration approved/.test(await main(col)) && /Nothing more is needed from you on Sila|decides (on the declaration )?in its own system/.test(await main(col)), `${id} is declared: nothing more is asked of the importer`);
   await go(col, `/trade/shipment/?id=${id}`, 2000);
   await shot(col, "dairy-done");
-  // PAFN samples at the border and gives its lab result in its own system: the broker files the declaration and records
-  // PAFN's release from its notice, with its reference
+  // filed in the customs system with its number: Sila's part of the file ends there (docs/build/MVP-PLAN.md §1)
   await k.filed(brk, id, "TD-26-1188");
-  await k.recordDecision(brk, id, "pafn", "PAFN-LAB-26-71877");
 
   // ---------------------------------------------------------------- the alert closes: PAFN's next circular lifts the measure
   await go(adm, "/admin/rules/", 1800);

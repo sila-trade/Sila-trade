@@ -24,31 +24,24 @@ the importer or the broker uploads what they issued.
 - **With an eBL under a credit or a collection,** the title passes through the banks. Each must therefore be
   registered and verified on Sila to hold and endorse it.
 
-**Agencies: view only.**
+**Set aside for later (decided 27 October).** Two things are outside the MVP. They stay built and tested, switched off
+(`env.ts`: `agencies`, `afterFiling`), and come back only when the owner decides:
 
-- **What they get:** each body is onboarded the same way. Its desk receives the file at its time and shows everything
-  the real product will:
-  - the documents it reads;
-  - Sila's checks;
-  - the plan and the tests its law suggests;
-  - the decisions the broker recorded.
-- **What they can't do:** no actions. The server refuses every agency command (check, plan, ask, question, outcome,
-  measure, settings) and no screen offers one.
-- **Precautionary measures** from a body's circulars are recorded by Sila's team, as rules are.
+- **Agencies, entirely.** No file reaches an agency and no agency has a desk in use. The importer's, the broker's and
+  customs' screens name no agency: no agencies card, status, approvals row or "released by".
+- **Everything after the filing.** Sila can't know it, so the file's part ends with the declaration filed in the customs
+  system, with its number. That leaves out each body's decision, customs' release, the gate pass, the goods received,
+  the holds and dated obligations, and recording what the customs system shows.
 
-**One deployment.** The same product for everyone, with no separate version for showing the agencies.
+**One deployment.** The same product for everyone.
 
-**What stays in the core though it concerns a body.** What the law asks of the trader stays in the core whether or not
-the body ever uses Sila:
+**What stays in the core though it concerns a body.** What the law asks of the trader stays in the core:
 
-- the certificates and approvals on the checklist;
-- the bans;
-- each body's decision, as a step the broker or the importer records from the body's notice with its reference;
-- the holds and dated obligations after release (the Ministry of Health's licensed warehouse, a release under
-  undertaking, the printed-matter deposit, the antiquity report).
+- the certificates and approvals on the checklist, as documents;
+- the bans its checks look for (precautionary measures from a body's circulars, recorded by Sila's team, as rules are).
 
 **The one rule.** Nothing in the trade's or the broker's path waits for a party outside the core to act on Sila. This
-covers agencies, banks on paper, carriers and forwarders not on Sila. Each one's act has a record the importer or the
+covers banks on paper, carriers and forwarders not on Sila. Each one's act has a record the importer or the
 broker can make from its notice. The same audit covers customs: it decides in the customs system, and on Sila it
 reviews, asks and verifies.
 
@@ -65,18 +58,13 @@ reviews, asks and verifies.
 4. **Declare:**
    - the broker prepares the declaration sheet in the customs system's field order;
    - the licensed broker approves it;
-   - the broker files it in the customs system and records the declaration number, with Sila's check report attached.
+   - the broker files it in the customs system and records the declaration number, with Sila's check report attached;
+   - the file's part ends there.
 5. **Customs:**
    - with the importer's consent, the post gets the file at the invoice and packing list;
    - it reviews the file before arrival, sees the documents, Sila's checks and risk signals, and may ask the broker;
    - it decides in the customs system.
-6. **To the goods free to sell:**
-   - the duty;
-   - each body's decision;
-   - customs' release and the gate pass;
-   - receipt of the goods;
-   - the holds and dated obligations.
-7. **Evidence:** every document is fingerprinted and versioned, every act is on record, and anyone can check them on the
+6. **Evidence:** every document is fingerprinted and versioned, every act is on record, and anyone can check them on the
    verify page.
 
 **The shipment types the core must get right:**
@@ -98,14 +86,14 @@ Each is fixed with a test that fails without the fix.
 
 ### Step 1. Fence the core
 
-1. **Agencies view only.**
+1. **Agencies view only** (superseded 27 October: set aside entirely, §1).
    - The server refuses every agency command; their screens keep what they see, without buttons.
    - Their questions and requests to traders go.
    - Measures are recorded by Sila's team.
    - Tests:
      - every agency command is refused;
      - each desk still shows its files at their time, with the same content.
-2. **Body decisions and holds.**
+2. **Body decisions and holds** (superseded 27 October: nothing after the filing, §1).
    - These come from the body's law and are recorded by the broker or the importer from its notice. This is the paused
      change of 26 October, without the desk's own record.
    - Tests: a file for each body's goods reaches free to sell on the trader's records alone.
@@ -177,7 +165,7 @@ cards, and every difference is decided: the app fixed, or the card.
    - dates moved;
    - every eBL path;
    - every outside party silent.
-2. Every walk ends at the goods free to sell, or at its right stop.
+2. Every walk ends at the filing, or at its right stop.
 3. At every step, every core party's view is checked:
    - true;
    - its one next step;
@@ -228,7 +216,6 @@ something needs it, and the runs of Steps 7 and 9 enter documents by hand.
    - the broker (clerk and licensed broker);
    - customs (officer, pre-arrival desk, head);
    - Sila's admin;
-   - each agency's view-only desk;
    - a bank holding an eBL.
 2. **Every window,** in English and in Arabic, each on a laptop and on a phone, checked against the window checklist
    (`PREPARATION.md` §2) and the design rules:
@@ -308,7 +295,7 @@ October): on Polygon PoS (chain 137), the chain CargoX uses.
 | Old task | Goes to |
 |---|---|
 | Agencies optional (508) | Step 1 |
-| Customs and agencies window by window (497); each agency's real process (498) | Step 7 (the desks view only) |
+| Customs and agencies window by window (497); each agency's real process (498) | Customs: Step 7. Agencies: set aside (27 October) |
 | Government decisions: bans from circulars, licences as documents, milestones, arrival plans (499) | Steps 2–3 |
 | B5 spec cards and catalogue (504) | Steps 2 and 5 |
 | B6 scenario, every window (505) | Steps 7 and 9 |
@@ -343,4 +330,11 @@ October): on Polygon PoS (chain 137), the chain CargoX uses.
    shipped in parts goes on several files, the lots adding up to no more than the invoice. (PAFN's own system already
    takes every invoice of a shipment separately.)
 7. **No duty step after the filing.** Sila estimates the duty before the filing; the customs system raises and collects
-   it as part of its release, which the broker records. Nothing after the filing waits on the duty.
+   it as part of its release. Nothing after the filing waits on the duty.
+
+## 6. Decided (27 October)
+
+1. **Everything outside the MVP is set aside,** switched off and kept for later: the agencies entirely, and everything
+   after the filing (§1). No release until the core is consolidated.
+2. **Sila's monitoring of suppliers** (sanctions and news) and **the blockchain anchoring** stay in the MVP.
+3. **The eBL between platforms** (DCSA) is decided once the core is consolidated.

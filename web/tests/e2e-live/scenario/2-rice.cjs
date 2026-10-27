@@ -244,9 +244,8 @@ stage("rice", async (k) => {
   await shot(col, "rice-done");
   await go(col, `/trade/shipment/?id=${id}#history`, 2000);
   await shot(col, "rice-history");
-  // filed in the customs system; PAFN's release comes in its notice, which the broker records with its reference
+  // filed in the customs system with its number: Sila's part of the file ends there (docs/build/MVP-PLAN.md §1)
   await k.filed(brk, id, "TD-26-0921");
-  await k.recordDecision(brk, id, "pafn", "PAFN-REL-26-0921");
-  await shot(brk, "rice-decision-recorded");
+  await shot(brk, "rice-filed");
   void [B];
 });
