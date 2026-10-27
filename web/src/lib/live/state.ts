@@ -269,7 +269,13 @@ export function resetLiveState() {
 
 /** Upload a file the way a document needs it: Sila keeps it by the SHA-256 of its bytes. */
 export async function uploadFile(f: File): Promise<{ name: string; size: number; sha256: string; mime: string }> {
-  const r = await api<{ sha256: string; size: number; mime: string }>("POST", "/api/blobs", undefined, { raw: f, type: f.type || "application/octet-stream" });
+  const send = () => api<{ sha256: string; size: number; mime: string }>("POST", "/api/blobs", undefined, { raw: f, type: f.type || "application/octet-stream" });
+  // Sila holding as many files as it takes at once: tried again once, a few seconds later
+  const r = await send().catch(async (e) => {
+    if (!(e instanceof ApiError && e.code === "busy")) throw e;
+    await new Promise((ok) => setTimeout(ok, 3000));
+    return send();
+  });
   return { name: f.name, size: r.size, sha256: r.sha256, mime: r.mime };
 }
 
@@ -299,7 +305,10 @@ export async function uploadChosen(files: File[]): Promise<{ file: File; up: { n
   if (files.some((f) => f.size > MAX_UPLOAD)) throw new ApiError(413, "file_too_large");
   if (files.length === 1) return { file: files[0], up: await uploadFile(files[0]) };
   if (!files.every((f) => f.type.startsWith("image/"))) throw new Error("pages_are_photos");
-  const pages = await Promise.all(files.map(async (f) => (await uploadFile(await asPage(f))).sha256));
+  // two pages on their way at a time: Sila holds only so many files at once
+  const pages: string[] = [];
+  let next = 0;
+  await Promise.all([0, 1].map(async () => { while (next < files.length) { const i = next++; pages[i] = (await uploadFile(await asPage(files[i]))).sha256; } }));
   const r = await api<{ sha256: string; size: number; mime: string }>("POST", "/api/blobs/pages", { pages });
   const name = `${files.length} pages.pdf`;
   const bytes = await fetch(`/api/blobs/${r.sha256}`, { credentials: "same-origin", headers: readHeaders() }).then((x) => x.blob());

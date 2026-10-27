@@ -8,6 +8,13 @@ const { keycloak, signHere, signIn, enrol, onPages } = require("./lib.cjs");
 const RPC = process.env.ANCHOR_TEST_RPC;
 const B = process.env.BASE || "http://localhost:8080", PW = "sila-dev-password-2026", OUT = path.resolve(__dirname, "out");
 const PDF = Buffer.from("%PDF-1.7\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n");
+/** A photo of a page, in miniature (PNG, one shade of grey): what a phone sends for a paper document, page by page. */
+const photo = (shade) => {
+  const zlib = require("zlib"), w = 120, h = 160, row = Buffer.alloc(1 + w * 3, shade); row[0] = 0;
+  const chunk = (type, data) => { const t = Buffer.from(type, "latin1"), len = Buffer.alloc(4), crc = Buffer.alloc(4); len.writeUInt32BE(data.length); crc.writeUInt32BE(zlib.crc32(Buffer.concat([t, data]))); return Buffer.concat([len, t, data, crc]); };
+  const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(w, 0); ihdr.writeUInt32BE(h, 4); ihdr[8] = 8; ihdr[9] = 2;
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", ihdr), chunk("IDAT", zlib.deflateSync(Buffer.concat(Array(h).fill(row)))), chunk("IEND", Buffer.alloc(0))]);
+};
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
   const out = []; const ok = (c, m) => { out.push((c ? "PASS " : "FAIL ") + m); if (process.env.TRACE) console.error(out[out.length - 1]); }; const errs = [];
@@ -170,12 +177,18 @@ const PDF = Buffer.from("%PDF-1.7\n1 0 obj << /Type /Catalog >> endobj\ntrailer 
     if (!(await add.count())) break;
     await add.first().click(); await reg.waitForTimeout(400);
     fs.writeFileSync(path.join(OUT, `paper-${i}.pdf`), Buffer.concat([PDF, Buffer.from(`% paper ${i}\n`)]));
-    await reg.locator("input[type=file]").first().setInputFiles(path.join(OUT, `paper-${i}.pdf`)); await reg.waitForTimeout(1500);
+    // one paper photographed page by page, three photos chosen at once: Sila joins them into one PDF
+    const pages = [0, 1, 2].map((n) => { const f = path.join(OUT, `paper-${i}-page-${n}.png`); fs.writeFileSync(f, photo(90 + n * 60)); return f; });
+    await reg.locator("input[type=file]").first().setInputFiles(i === 1 ? pages : path.join(OUT, `paper-${i}.pdf`)); await reg.waitForTimeout(i === 1 ? 4000 : 1500);
     await reg.fill("#e-number", i === 0 ? "IL-2026-120044" : `P-${i}-412233`);
     if (await reg.locator("#e-validUntil").count()) await reg.fill("#e-validUntil", "2027-06-30");
     await reg.getByRole("button", { name: /^Sign and add$/ }).click(); await reg.waitForTimeout(400);
     await signHere(reg, "harbour-lights-2026-x", /^Sign/); await reg.waitForTimeout(1200);
   }
+
+  const photographed = (await until(reg, (st) => st.papers.some((p) => p.number === "P-1-412233"))).papers.find((p) => p.number === "P-1-412233");
+  const joined = photographed && (await until(reg, (st) => st.docs[photographed.doc]?.file)).docs[photographed.doc].file;
+  ok(joined?.mime === "application/pdf", `a paper photographed page by page is kept as one PDF (${joined?.mime ?? "no paper"})`);
 
   // ---- Sila's reviewer opens it beside the company's case
   const adm = await page();

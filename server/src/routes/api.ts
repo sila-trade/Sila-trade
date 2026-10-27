@@ -41,6 +41,9 @@ import { storageFull } from "../ops/storage";
 const MAX_UPLOAD = 25 * 1024 * 1024;
 /** what one person (or one request link) may upload in a day */
 const UPLOAD_BYTES = { seat: 2 * 1024 ** 3, link: 1024 ** 3 } as const;
+/** upload bodies held at once, by the size each declares: two of the largest (each is held whole while it is checked) */
+const HELD_MAX = 2 * MAX_UPLOAD;
+let held = 0;
 /** live streams open, by session or link: each one's end, oldest first */
 const streams = new Map<string, (() => void)[]>();
 /** downloads under way */
@@ -329,14 +332,22 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
   // (anywhere else a file's bytes are no body at all)
   void app.register(async (up) => {
     up.addContentTypeParser(["application/pdf", "image/png", "image/jpeg", "image/tiff", "image/webp", "application/octet-stream"], { parseAs: "buffer", bodyLimit: MAX_UPLOAD }, (_req, body, done) => done(null, body));
-    const known = new WeakMap<FastifyRequest, Who>();
+    const known = new WeakMap<FastifyRequest, Who>(), holding = new WeakMap<FastifyRequest, number>();
     up.addHook("onRequest", async (req, reply) => {
       try {
         const w = await who(pool, config, req, { write: true });
         if (!(await hit(pool, LIMITS.upload(uploader(w))))) throw new HttpError(429, "too_many_attempts");
+        // the bodies held at once stay within what the server's memory takes: past that, a moment's wait
+        const n = Math.min(Number(req.headers["content-length"]) || MAX_UPLOAD, MAX_UPLOAD);
+        if (held + n > HELD_MAX) throw new HttpError(503, "busy", "Sila is busy for a moment. Try again.");
+        held += n; holding.set(req, n);
         known.set(req, w);
       } catch (e) { return sendError(reply, e); }
     });
+    // the room a body took is free once its answer has gone, or its sender has gone
+    const free = async (req: FastifyRequest) => { const n = holding.get(req); if (n !== undefined) { holding.delete(req); held -= n; } };
+    up.addHook("onResponse", free);
+    up.addHook("onRequestAbort", free);
     up.route({ method: "POST", url: "/api/blobs", bodyLimit: MAX_UPLOAD, handler: async (req, reply) => { try {
     const w = known.get(req)!;
     const buf = req.body as Buffer;
@@ -398,7 +409,9 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
       // a photo as a page carries it: a large PNG shrunk first, line by line, never decoded whole (lib/image.ts)
       const pic = await forPdf(f.bytes, f.mime).catch(() => null);
       if (!pic) throw new HttpError(422, "image_too_large", "This photo is too large to take. Save it as a JPEG, or smaller.");
-      const img = await (pic.mime === "image/png" ? pdf.embedPng(pic.bytes) : pdf.embedJpg(pic.bytes)).catch(() => {
+      // (a copy of its own: pdf-lib reads a JPEG from the start of its memory, and Node keeps a small file inside a shared one)
+      const own = new Uint8Array(pic.bytes);
+      const img = await (pic.mime === "image/png" ? pdf.embedPng(own) : pdf.embedJpg(own)).catch(() => {
         throw new HttpError(422, "unreadable_image", "A photo can't be read as an image. Take it again, or upload it as it is.");
       });
       const h = (img.height * 595) / img.width;

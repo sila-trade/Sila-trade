@@ -1,3 +1,5 @@
+import net from "node:net";
+import type { AddressInfo } from "node:net";
 import zlib from "node:zlib";
 import { PDFDocument } from "pdf-lib";
 import sharp from "sharp";
@@ -79,6 +81,28 @@ describe("what one caller can make the server hold", () => {
     expect((await s.call("POST", "/api/blobs", Buffer.from("%PDF-1.7\n% plain\n%%EOF\n"), { "content-type": "application/pdf" })).statusCode).toBe(201);
   });
 
+  it("holds two of the largest uploads at once while they come in, and has the next wait a moment", async () => {
+    await app.listen({ port: 0, host: "127.0.0.1" });
+    const port = (app.server.address() as AddressInfo).port;
+    // two uploads of the largest size on their way in, slowly: only their first bytes sent
+    const slow = () => new Promise<net.Socket>((ok) => {
+      const c = net.connect(port, "127.0.0.1", () => {
+        c.write(`POST /api/blobs HTTP/1.1\r\nhost: localhost\r\ncontent-type: application/pdf\r\ncontent-length: ${25 * 1024 * 1024}\r\nx-sila-link: t-0412\r\n\r\n%PDF-1.7\n`);
+        ok(c);
+      });
+    });
+    const coming = [await slow(), await slow()];
+    await new Promise((r) => setTimeout(r, 500));
+    const s = new Browser(); s.link = "t-0412";
+    const pdf = Buffer.from("%PDF-1.7\n% one more\n%%EOF\n");
+    const busy = await s.call("POST", "/api/blobs", pdf, { "content-type": "application/pdf" });
+    expect([busy.statusCode, busy.json().error]).toEqual([503, "busy"]);
+    // their senders gone, the room is free again
+    for (const c of coming) c.destroy();
+    await new Promise((r) => setTimeout(r, 500));
+    expect((await s.call("POST", "/api/blobs", pdf, { "content-type": "application/pdf" })).statusCode).toBe(201);
+  });
+
   it("knows who uploads before it reads the file, and takes a file's bytes nowhere else", async () => {
     const anon = await app.inject({ method: "POST", url: "/api/blobs", payload: Buffer.alloc(1024), headers: { "content-type": "application/pdf" } });
     expect(anon.statusCode).toBe(401);
@@ -100,6 +124,10 @@ describe("what one caller can make the server hold", () => {
     const interlaced = await sharp({ create: { width: 6000, height: 5000, channels: 3, background: "#fefefe" } }).png({ progressive: true }).toBuffer();
     const i = await s.call("POST", "/api/blobs", interlaced, { "content-type": "image/png" });
     expect([i.statusCode, i.json().error]).toEqual([422, "image_too_large"]);
+    // a photo of a few KB, as a small page or a phone's preview: joined like any other
+    const small = await Promise.all([90, 150].map(async (shade) => (await s.call("POST", "/api/blobs", await sharp({ create: { width: 120, height: 160, channels: 3, background: { r: shade, g: shade, b: shade } } }).jpeg().toBuffer(), { "content-type": "image/jpeg" })).json().sha256));
+    const two = await s.call("POST", "/api/blobs/pages", { pages: small });
+    expect(two.statusCode, two.body).toBe(201);
     // a "photo" that isn't one is refused, not a failure of the server
     const jpg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.from(`a photo ${Date.now()}`)]);
     const { sha256 } = (await s.call("POST", "/api/blobs", jpg, { "content-type": "image/jpeg" })).json();
