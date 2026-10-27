@@ -2,10 +2,10 @@ import { spellOut } from "./spell";
 import type { Bi } from "../i18n";
 import { kwDay, kwDays } from "../format";
 import { agenciesAct, clock } from "./env";
-import { deciders, finalAt, isRefusal, outcomeAt } from "./agency";
+import { deciders, decisionOf, finalAt, isRefusal, outcomeAt } from "./agency";
 import { DESK } from "./desk";
-import { authorityOf, type Cite, cite } from "./law";
-import { addDays, isDeclared, RELEASED_BY } from "./engine";
+import { type Cite, cite } from "./law";
+import { addDays, isDeclared } from "./engine";
 import { lineOf } from "./tariff";
 import type { Outcome, Shipment, State } from "./types";
 
@@ -76,18 +76,9 @@ export function endingOf(st: Pick<State, "docs" | "orgs" | "people">, s: Shipmen
     who: "broker", state: d.disposal ? "done" : "now", rec: d.disposal ? { ref: d.disposal.ref, on: d.disposal.on, by: d.disposal.by, org: d.disposal.org } : undefined,
     hint: b("Filed in the customs system, within the time the body gives", "تُقدَّم في النظام الجمركي خلال المهلة التي تحددها الجهة") });
 
-  // each body's decision, in its own system: recorded by the broker or the importer from its notice, or by the body on its
-  // desk where it works on Sila; the later record stands (its release on the file, however it came, where neither is)
+  // each body's decision, in its own system (decisionOf)
   const bodies = deciders(st, s);
-  type Decision = { kind: Outcome; ref?: string; on: string; at: string; by: string; org: string };
-  const decisionOf = (x: (typeof bodies)[number]): Decision | undefined => {
-    const desk = x.org ? s.agencies?.[x.org.id]?.outcome : undefined, mine = after[`decision:${x.id}`];
-    if (desk && (!mine || desk.at >= mine.at)) return { kind: desk.kind, ref: desk.ref, on: desk.at, at: desk.at, by: desk.by, org: x.org!.id };
-    if (mine) return { kind: mine.kind ?? "released", ref: mine.ref, on: mine.on, at: mine.at, by: mine.by, org: mine.org };
-    const it = s.checklist.find((i) => !!i.doc && !!RELEASED_BY[i.type] && authorityOf(RELEASED_BY[i.type]!) === x.id), doc = it ? st.docs[it.doc!] : undefined;
-    return doc ? { kind: "released", ref: doc.number, on: doc.at, at: doc.at, by: doc.person ?? "", org: doc.submittedBy ?? "" } : undefined;
-  };
-  const decisions = new Map(bodies.map((x) => [x.id, decisionOf(x)]));
+  const decisions = new Map(bodies.map((x) => [x.id, decisionOf(st, s, x)]));
   let refused: EndStep | undefined;
   for (const x of bodies) {
     const r = decisions.get(x.id), k = r?.kind, name = x.name;
@@ -123,7 +114,7 @@ export function endingOf(st: Pick<State, "docs" | "orgs" | "people">, s: Shipmen
   const released = !!d.release;
   out.push({ id: "release", name: b("Customs release", "إفراج الجمارك"), done: b("Released by customs", "أفرجت الجمارك عن البضاعة"), who: "broker",
     state: released ? "done" : decided ? "now" : "later", rec: d.release ? { ref: d.release.ref, on: d.release.on, by: d.release.by, org: d.release.org } : undefined,
-    hint: b("In the customs system, once the duty is paid and every body has released the goods", "في النظام الجمركي، بعد سداد الرسوم وإفراج كل جهة عن البضاعة") });
+    hint: b("In the customs system, once the duty is paid and each authority concerned has released the goods", "في النظام الجمركي، بعد سداد الرسوم وإفراج كل جهة عن البضاعة") });
   out.push({ id: "gate", name: b("Gate pass", "تصريح الخروج"), done: b("Gate pass issued", "صدر تصريح الخروج"), who: "broker",
     state: after.gate ? "done" : released ? "now" : "later", rec: rec(after.gate),
     hint: b("The port lets the goods out on customs' release and the delivery order", "يُخرج الميناء البضاعة على إفراج الجمارك وإذن التسليم") });

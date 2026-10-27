@@ -1911,6 +1911,14 @@
    ]
   },
   {
+   "en": "Also needed: invoice {n} its packing list and certificate of origin · {file}",
+   "ar": "مطلوب أيضاً: الفاتورة {n} وقائمة تعبئتها وشهادة منشئها · {file}",
+   "to": [
+    "supplier"
+   ],
+   "mail": []
+  },
+  {
    "en": "Amendment {n} to letter of credit {ref}",
    "ar": "التعديل {n} على الاعتماد {ref}",
    "to": [

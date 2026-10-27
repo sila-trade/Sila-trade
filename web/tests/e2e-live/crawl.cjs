@@ -70,7 +70,16 @@ const { PW } = require("./parties.cjs");
   for (const [lang, viewport] of combos) for (const l of links) {
     const p = await page(l.who, { lang, viewport });
     const seen = [];
-    p.on("console", (m) => { if (m.type() === "error") seen.push(`console: ${m.text().slice(0, 160)}`); });
+    // (nobody signs in to open a link: the page's check on who is signed in answers 401, which is how it says so, and
+    // the browser logs it; any other call that fails is a finding)
+    let others = 0;
+    p.on("response", (r) => {
+      if (!r.url().includes("/api/") || r.status() < 400) return;
+      if (r.status() === 401 && r.url().endsWith("/api/auth/me")) return;
+      if (r.status() === 401) others++;
+      seen.push(`${r.status()} ${r.request().method()} ${r.url().replace(B, "")}`);
+    });
+    p.on("console", (m) => { if (m.type() === "error" && (others || !/status of 401/.test(m.text()))) seen.push(`console: ${m.text().slice(0, 160)}`); });
     p.link = l.token;
     await p.goto(`${B}/request/?t=${l.token}`); await p.waitForTimeout(1800);
     const text = await p.locator("body").innerText().catch(() => "");
@@ -87,7 +96,7 @@ const { PW } = require("./parties.cjs");
     // a link that closed (its party owes nothing more after the declaration: view.ts linkLive) says so; the calls it
     // no longer answers are expected there
     const closed = /This link no longer works|لم يعد هذا الرابط يعمل/.test(text);
-    const bad = closed ? seen.filter((x) => !/status of (401|410)/.test(x)) : seen;
+    const bad = closed ? seen.filter((x) => !/status of (401|410)|^(401|410) /.test(x)) : seen;
     ok(!bad.length, `${l.who} opens its link${closed ? ", closed now and saying so" : ""} (${lang === "ar" ? "Arabic" : "English"} on a ${viewport === phone ? "phone" : "laptop"})${bad.length ? `: ${[...new Set(bad)].slice(0, 4).join(" | ")}` : ""}`);
     await p.context().close();
   }

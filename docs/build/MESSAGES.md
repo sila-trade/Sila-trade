@@ -465,7 +465,7 @@ for the file's particulars.
 | Sea waybill needs correction · {file} | بوليصة بحرية غير قابلة للتداول بحاجة إلى تصحيح · {file} | correction, update |
 | Sea waybill: an amended copy is asked · {file} | بوليصة بحرية غير قابلة للتداول: مطلوب نسخة معدّلة · {file} | correction |
 
-## To the supplier (88)
+## To the supplier (89)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -521,6 +521,7 @@ for the file's particulars.
 | {name}'s bank: {name} · {file} | بنك {name}: {name} · {file} | update |
 | Also needed: Health certificate · {file} | مطلوب أيضاً: الشهادة الصحية · {file} | documents_asked |
 | Also needed: Inspection certificate · {file} | مطلوب أيضاً: شهادة الفحص · {file} | documents_asked |
+| Also needed: invoice {n} its packing list and certificate of origin · {file} | مطلوب أيضاً: الفاتورة {n} وقائمة تعبئتها وشهادة منشئها · {file} | notice only |
 | Amendment {n} to letter of credit {ref} | التعديل {n} على الاعتماد {ref} | notice only |
 | Amendment {n} to letter of credit {ref} · {file} | التعديل {n} على الاعتماد {ref} · {file} | documents_asked |
 | B/L needs correction · {file} | البوليصة بحاجة إلى تصحيح · {file} | correction |

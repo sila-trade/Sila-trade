@@ -7,7 +7,7 @@ import { CircleAlert, CircleCheck, CircleDashed, CircleX, FileSearch, FileText, 
 import { fmtDate, fmtNum } from "@/lib/format";
 import { POSTS } from "@/lib/sila/catalog";
 import { docOf, exportGaps, goodsLines, isDeclared, land, landIn, originClaim, progress } from "@/lib/sila/engine";
-import { forAgency, outcomeName, pathName, regimeOf } from "@/lib/sila/agency";
+import { deciders, decisionOf, forAgency, outcomeName, pathName, regimeOf } from "@/lib/sila/agency";
 import { type Bi, lowerFirst } from "@/lib/i18n";
 import type { Me } from "@/lib/sila/me";
 import { askDocuments, askQuestion } from "@/lib/sila/store";
@@ -83,10 +83,13 @@ export { isOpenForCustoms };
  * lab", "PAI: released". Customs' release follows theirs.
  */
 export function agencyNotes(st: State, s: Shipment): Bi[] {
+  const bodies = deciders(st, s);
   return Object.values(st.orgs).filter((o) => o.kind === "agency" && !o.removed && forAgency(st, s, o)).map((o) => {
     const side = s.agencies?.[o.id];
+    // its decision as the file holds it: from its desk, or as the broker or the importer recorded it from its notice
+    const body = bodies.find((d) => d.org?.id === o.id), dec = body ? decisionOf(st, s, body) : undefined;
     // an agency without paths of its own to plan checks the documents and decides in its system
-    const what = side?.outcome ? outcomeName(o, side.outcome.kind) : side?.plan ? pathName(o, side.plan.path)
+    const what = dec ? outcomeName(o, dec.kind) : side?.plan ? pathName(o, side.plan.path)
       : Object.keys(regimeOf(o)?.paths ?? {}).length ? { en: "not planned yet", ar: "لم يُخطط بعد" }
       : side?.checked ? { en: "documents checked", ar: "دقّقت المستندات" } : { en: "documents not checked yet", ar: "لم تُدقّق المستندات بعد" };
     const first = (x: string) => x.split(/[;:]/)[0];

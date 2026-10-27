@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { CalendarCheck, CheckCheck, ChevronDown, CircleCheck, CircleDashed, CircleX, FileText, ShieldBan, TriangleAlert } from "lucide-react";
 import { fmtDate, homeAt, kwDayOf } from "@/lib/format";
-import { agencyScope, agencyChecks, finalFor, agencyItems, agencyLines, releaseOf, deciders, forAgency, BOOKING, checkSummary, CLASS, isRefusal, kucasClass, lineRisk, measuresFor, measureText, needsBooking, outcomesOf, regimeOf, outcomeName, pathName, PLAN_RULES, planMeaning, PLACES, refusals, RISK, sidesFor, suggestPath, type AgencyCheck } from "@/lib/sila/agency";
+import { decisionOf, agencyScope, agencyChecks, finalFor, agencyItems, agencyLines, releaseOf, deciders, forAgency, BOOKING, checkSummary, CLASS, isRefusal, kucasClass, lineRisk, measuresFor, measureText, needsBooking, outcomesOf, regimeOf, outcomeName, pathName, PLAN_RULES, planMeaning, PLACES, refusals, RISK, sidesFor, suggestPath, type AgencyCheck } from "@/lib/sila/agency";
 import { againName, DOC, docOn, POSTS, reissuedByIssuer } from "@/lib/sila/catalog";
 import { seesDoc } from "@/lib/sila/view";
 import { hasArrived, isOpen } from "@/lib/sila/engine";
@@ -678,13 +678,16 @@ export function AgenciesCard({ s, me }: { s: Shipment; me: Me }) {
   const off = deciders(me.st, s).filter((d) => !d.org || !sides.some((x) => x.o.id === d.org!.id));
   if (!atCustoms(s) || (!sides.length && !off.length)) return null;
   const customs = me.ws === "customs";
+  // each body's decision as the file holds it: from its desk, or as the broker or the importer recorded it from its notice
+  const bodies = deciders(me.st, s);
+  const decided = (o: { id: string }) => { const x = bodies.find((d) => d.org?.id === o.id); return x ? decisionOf(me.st, s, x) : undefined; };
   return (
     <Card>
       <CardHeader title={tx("Agencies", "الجهات الرقابية")} count={sides.length + off.length} sub={customs ? tx("Their release comes before customs releases the goods", "يسبق إفراجُها إفراجَ الجمارك عن البضاعة") : undefined} />
       <ul className="divide-y divide-line">
         {sides.map(({ o, side, ms }) => {
-          const release = agencyItems(s, o).approvals[0];
-          const status = side.outcome ? <Badge tone={isRefusal(side.outcome.kind) ? "bad" : side.outcome.kind === "released" ? "ok" : "warn"}>{L(outcomeName(o, side.outcome.kind)).split(":")[0]}</Badge>
+          const release = agencyItems(s, o).approvals[0], dec = decided(o);
+          const status = dec ? <Badge tone={isRefusal(dec.kind) ? "bad" : dec.kind === "released" ? "ok" : "warn"}>{L(outcomeName(o, dec.kind)).split(":")[0]}</Badge>
             : side.plan ? <Badge tone="neutral">{tx("Planned", "مخطط لها")}</Badge>
               // a body without a plan step here: nothing to badge until it decides
               : agencyScope(o)?.paths.length ? <Badge tone="warn">{tx("Not planned yet", "لم يُخطط بعد")}</Badge> : null;
@@ -693,10 +696,12 @@ export function AgenciesCard({ s, me }: { s: Shipment; me: Me }) {
               <div className="flex items-center justify-between gap-2"><span className="text-[13px] font-semibold">{L(govName(o))}{release && <span className="font-normal text-muted"> · {L(release.label)}</span>}</span>{status}</div>
               {ms.map((m) => <p key={m.id} className={cx("flex items-start gap-1.5", m.action === "ban" ? "font-medium text-bad" : "text-fg")}><ShieldBan className="mt-0.5 size-3.5 shrink-0" /><span>{L(measureText(me.st, m))} <span className="ltr font-mono text-[12px] text-muted">{m.ref}</span></span></p>)}
               {/* the badge names the outcome; what follows its colon ("re-export within 30 days") is said here */}
-              {side.outcome && <p className="text-muted">{tx("Decided in its own system", "صدر في نظامها")}{(([, ...r]) => r.length ? `: ${r.join(":").trim()}` : "")(L(outcomeName(o, side.outcome.kind)).split(":"))} · <span className="ltr font-mono">{side.outcome.ref}</span> · {fmtDate(side.outcome.at, lang)}{side.outcome.note ? ` · ${side.outcome.note}` : ""}</p>}
-              {!side.outcome && side.plan && <p><span className="font-medium">{L(pathName(o, side.plan.path))}</span>{side.booked && <> · {L(BOOKING[side.booked.kind])} {tx("on", "في")} {fmtDate(side.booked.on, lang)} · {L(side.booked.place)}</>}</p>}
-              {!side.outcome && side.plan && !customs && <p className="text-muted">{L(planMeaning(o, side.plan.path))}</p>}
-              {!side.outcome && <p className="text-muted">{side.checked ? tx("Checked the documents", "راجعت المستندات") : tx("Hasn't checked the documents yet", "لم تراجع المستندات بعد")}</p>}
+              {dec && <p className="text-muted">{tx("Decided in its own system", "صدر في نظامها")}{(([, ...r]) => r.length ? `: ${r.join(":").trim()}` : "")(L(outcomeName(o, dec.kind)).split(":"))}{dec.ref && <> · <span className="ltr font-mono">{dec.ref}</span></>} · {fmtDate(dec.on, lang)}{dec.note ? ` · ${dec.note}` : ""}
+                {/* (recorded from its notice by the broker or the importer: the person, or its company where this desk doesn't see its people) */}
+                {dec.from === "record" && (({ en, ar }) => tx(` · recorded by ${en}`, ` · سجّله ${ar}`))(me.st.people[dec.by]?.name ?? me.st.orgs[dec.org]?.short ?? { en: "", ar: "" })}</p>}
+              {!dec && side.plan && <p><span className="font-medium">{L(pathName(o, side.plan.path))}</span>{side.booked && <> · {L(BOOKING[side.booked.kind])} {tx("on", "في")} {fmtDate(side.booked.on, lang)} · {L(side.booked.place)}</>}</p>}
+              {!dec && side.plan && !customs && <p className="text-muted">{L(planMeaning(o, side.plan.path))}</p>}
+              {!dec && <p className="text-muted">{side.checked ? tx("Checked the documents", "راجعت المستندات") : tx("Hasn't checked the documents yet", "لم تراجع المستندات بعد")}</p>}
             </li>
           );
         })}

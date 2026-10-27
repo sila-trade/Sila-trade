@@ -10,7 +10,7 @@ import { approvedBody, DOC, GMARK_LIST2, HALAL_HS, MEAT_HS, onList, POSTS, VEHIC
 import { LIVE_ANIMALS } from "./regulation/lists";
 import { agencyOwn } from "./gov";
 import { docsOf } from "./regulation";
-import { authoritiesOf, authority, type BodyId, bodyName, bodyOf, type Cite, cite, citeText, isFoodBy } from "./law";
+import { authoritiesOf, authority, authorityOf, type BodyId, bodyName, bodyOf, type Cite, cite, citeText, isFoodBy } from "./law";
 import { dotted, lineOf } from "./tariff";
 import { finalOutcome, type AgencyPath, type AgencySide, type ChecklistItem, type DocType, type Line, type Measure, type Org, type Outcome, type Shipment, type State } from "./types";
 
@@ -130,6 +130,20 @@ const HELD: Partial<Record<Outcome, Bi>> = {
   retest: b("The goods stay held until the results.", "وتبقى البضاعة محتجزة حتى صدور النتائج."),
 };
 
+/** A body's decision on the goods as the file holds it, and who put it there. */
+export type Decision = { kind: Outcome; ref?: string; on: string; at: string; by: string; org: string; note?: string; from: "desk" | "record" | "release" };
+/**
+ * A body's decision on the goods: recorded by the broker or the importer from its notice, or by the body on its desk where
+ * it works on Sila; the later record stands (its release on the file, however it came, where neither is).
+ */
+export function decisionOf(st: Pick<State, "docs">, s: Shipment, x: { id: string; org?: { id: string } }): Decision | undefined {
+  const desk = x.org ? s.agencies?.[x.org.id]?.outcome : undefined, mine = s.after?.[`decision:${x.id}`];
+  if (desk && (!mine || desk.at >= mine.at)) return { kind: desk.kind, ref: desk.ref, on: desk.at, at: desk.at, by: desk.by, org: x.org!.id, note: desk.note, from: "desk" };
+  if (mine) return { kind: mine.kind ?? "released", ref: mine.ref, on: mine.on, at: mine.at, by: mine.by, org: mine.org, note: mine.note, from: "record" };
+  const it = s.checklist.find((i) => !!i.doc && !!RELEASED_BY[i.type] && authorityOf(RELEASED_BY[i.type]!) === x.id), doc = it ? st.docs[it.doc!] : undefined;
+  return doc ? { kind: "released", ref: doc.number, on: doc.at, at: doc.at, by: doc.person ?? "", org: doc.submittedBy ?? "", from: "release" } : undefined;
+}
+
 /**
  * Who decides on the goods after the declaration, one line per body: each in its own system (PAFN's Imported Food
  * Department takes the original health certificate). Who opens an agency's transaction is the importer's or its
@@ -139,7 +153,7 @@ export function agencyDecides(st: Pick<State, "docs" | "orgs">, s: Shipment): Bi
   // a body that recorded its decision from its system: what it decided, with its reference; a re-test or a release under
   // undertaking keeps the goods held until the results
   const lines = deciders(st, s).map((d): Bi => {
-    const out = d.org ? s.agencies?.[d.org.id]?.outcome : undefined;
+    const out = decisionOf(st, s, d);
     if (!out) return (d.org ? regimeOf(d.org) ?? OWN : OWN).decides({ short: d.name, name: d.org?.name }, s);
     const what = outcomeName(d.org, out.kind);
     const then = finalFor(d.org, out.kind) ? undefined : HELD[out.kind] ?? HELD.retest!;

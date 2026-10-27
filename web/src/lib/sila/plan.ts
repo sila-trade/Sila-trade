@@ -884,6 +884,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     // the banking runs on past the declaration: a collection is paid, a draft falls due, the proceeds are remitted
     if (me.org.id === s.exporter && (s.payment === "lc" || s.payment === "cad")) { const p = sellerSetPlan(); if (p) return p; }
     // an agency refused the goods (re-export, destruction): decided in its system, acted on by the broker in MicroClear
+    // (decided on its desk; one the broker or the importer recorded from its notice is the ending's: its disposal step)
     const decided = deciders(st, s).map((x) => (x.org ? { org: x.org, out: s.agencies?.[x.org.id]?.outcome } : undefined));
     const refusal = decided.find((x) => !!x?.out && isRefusal(x.out.kind));
     if (refusal && (isImporter || (isBroker && s.broker === me.org.id))) {

@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
+import { agencyDecides, deciders, decisionOf } from "@core/agency";
 import { endingOf, workingDaysAfter } from "@core/ending";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
@@ -62,6 +63,16 @@ describe("the file's ending", () => {
     // the importer and its broker hear it once
     const free = st.notices.slice(0, st.notices.length - notices).filter((n) => n.title.en === `Free to sell · ${id}`);
     expect(free.map((n) => n.org).sort()).toEqual(["gulf", "mirqab"]);
+  });
+
+  it("reads a body's decision as the broker recorded it wherever the file says what the bodies decided", () => {
+    const id = filed(["841810000000"]);
+    const pai = deciders(st, file(id)).find((x) => x.id === "pai")!;
+    expect(decisionOf(st, file(id), pai)).toBeUndefined();
+    COMMANDS.recordStep(st, broker, id, "decision:pai", { ref: "PAI-CA-26-0918", kind: "released" });
+    // customs' list and its agencies card, the importer's and the broker's plan, and the file's events read it from here
+    expect(decisionOf(st, file(id), pai)).toMatchObject({ kind: "released", ref: "PAI-CA-26-0918", by: "p-khalid", from: "record" });
+    expect(agencyDecides(st, file(id)).en).toMatch(/decided: released \(PAI-CA-26-0918\)/i);
   });
 
   it("the supplier can't record a step, nor anyone before the filing; a step is recorded once, with a reference", () => {
