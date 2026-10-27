@@ -24,7 +24,7 @@ import { type BriefFigures, monthName } from "./brief";
 import { isAdmin, isLicensed } from "./roles";
 import { addsFor, approveBlockers, fileBlockers, outcomeBlockers, prepareBlockers, submitBlockers } from "./procedure";
 import { flag, need, needNone, type Blocker } from "./refuse";
-import { bankJoined, remindable, canReturnOriginals, canRecordAfterFiling, canCheckCredit, canConfirmPayment, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canAskImporter, canPlanAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, claimsAccount, canClearFiles, canRecordExemption, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canAnswerShipment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, eblActive, canSendEblAway, canAnswerSurrender, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerCollection, canReleaseGoods, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment, declinableAs, bankHolds, creditStands, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel, canRecordBankReleaseFromNotice, canSetBackstop, canRecordStep, canAddInvoice } from "./policy";
+import { bankJoined, remindable, canReturnOriginals, canRecordAfterFiling, canCheckCredit, canConfirmPayment, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canAskImporter, canPlanAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, claimsAccount, canClearFiles, canRecordExemption, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canCloseCompany, seatEndBlock, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canAnswerShipment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, eblActive, canSendEblAway, canAnswerSurrender, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerCollection, canReleaseGoods, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment, declinableAs, bankHolds, creditStands, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel, canRecordBankReleaseFromNotice, canSetBackstop, canRecordStep, canAddInvoice } from "./policy";
 import { NAMES_SIGNERS, namedAs, surrenderee, validBic, validCarrierCode, validLei } from "./parties";
 import { bankAtWork, bankSpace, CUSTOMS, docsOn, inForce, needsDoc, releasePlan, seesChecklist, seesDoc, toRelease, usersOf, getsLater } from "./view";
 import type { MailKind } from "./mail";
@@ -4443,6 +4443,17 @@ function dropCheck(st: State, p: Person) {
 }
 
 /**
+ * A seat that ends. The person stays named on the history, which each file's record keeps for the years the law asks;
+ * the address they were reached at goes with the seat (the privacy policy: personal data is deleted once the account
+ * closes). Their sign-in goes on the server once no seat is left (core/hooks.ts).
+ */
+function seatEnds(st: State, p: Person, at = now()) {
+  p.left = at;
+  dropCheck(st, p);
+  p.email = "";
+}
+
+/**
  * Adding a colleague: they get an e-mail invitation to set their sign-in and show as invited until they first sign in.
  * The head of a customs post gives officer access at that post. A broker's licence is checked by Sila before they
  * approve declarations.
@@ -4495,8 +4506,7 @@ export function addPersonAt(st: State, a: Actor, org: string, m: NewMember & { p
 export function removePersonAt(st: State, a: Actor, org: string, personId: string) {
   need(canRemovePersonAt(st, a, org, personId), "not_removable", "Sila removes people it added at customs, the agencies, lines and banks", "تزيل صلة من أضافتهم في الجمارك والجهات والخطوط والبنوك");
   const p = st.people[personId], o = st.orgs[org];
-  p.left = now();
-  dropCheck(st, p);
+  seatEnds(st, p);
   audit(st, a, "admin", b(`Removed ${owns(p.name.en)} access at ${o.short.en}`, `ألغى صلاحية ${p.name.ar} في ${o.short.ar}`), p.post);
 }
 
@@ -4578,9 +4588,60 @@ export function removeMember(st: State, a: Actor, personId: string) {
   need(p && !p.left && p.org === a.org, "not_colleague", "That person isn't on your team", "هذا الشخص ليس في فريقكم");
   need(p.id !== by.id, "own_access", "Admins change others' access, not their own", "يغيّر المسؤول صلاحيات غيره لا صلاحياته");
   need(ws !== "customs" || (p.post === by.post && !p.admin), "other_post", "A head of post removes officers of that post only", "لا يزيل رئيس المركز إلا موظفي مركزه");
-  p.left = now();
-  dropCheck(st, p);
+  seatEnds(st, p);
   audit(st, a, ws, b(`Removed ${owns(p.name.en)} access`, `ألغى صلاحية ${p.name.ar}`), p.post);
+}
+
+/** What ending a seat would leave its company without (policy.ts seatEndBlock), refused. */
+function leavesBehind(st: State, p: Person, who: "own" | "theirs") {
+  const block = seatEndBlock(st, p, who);
+  need(!block, block?.code ?? "", block?.reason.en ?? "", block?.reason.ar ?? "");
+}
+
+/**
+ * A person deleting their own account, a seat at a time: the server ends every seat the account holds after they sign in
+ * again, then its sign-in (routes/auth.ts). They come off the team as when an admin removes them.
+ */
+export function closeAccount(st: State, a: Actor) {
+  const p = st.people[a.person];
+  need(p && !p.left && p.org === a.org, "not_colleague", "That person isn't on your team", "هذا الشخص ليس في فريقكم");
+  leavesBehind(st, p, "own");
+  seatEnds(st, p);
+  audit(st, a, wsOf(st, a.org), b("Deleted their account", "حذف الحساب"), p.post);
+}
+
+/**
+ * Sila deleting someone's account at their request, a seat at a time (the server ends every seat the account holds:
+ * routes/admin.ts), on the same terms as their own deletion.
+ */
+export function deleteAccountOf(st: State, a: Actor, personId: string, reason: string) {
+  need(isSila(st, a), "not_sila", "Only Sila's staff delete someone else's account", "لا يحذف حساب شخص آخر إلا موظفو صلة");
+  const p = st.people[personId], why = reason.trim();
+  need(p && !p.left, "no_person", "There is no such person on Sila", "لا يوجد هذا الشخص في صلة");
+  need(why, "no_reason", "Say why the account is deleted", "اذكروا سبب حذف الحساب");
+  const o = st.orgs[p.org];
+  leavesBehind(st, p, "theirs");
+  seatEnds(st, p);
+  audit(st, a, "admin", b(`Deleted ${owns(p.name.en)} account at ${o.short.en}: ${why}`, `حذف حساب ${p.name.ar} في ${o.short.ar}: ${why}`));
+}
+
+/**
+ * A company's admin closing its account. Its people's seats end and its appointments with brokers or clients end, as when
+ * Sila removes a company (removeOrg), once no file it is on is still in progress, so no other party's file is left
+ * waiting on it. Its declared and cancelled files stay, as the record the law keeps.
+ */
+export function closeCompany(st: State, a: Actor) {
+  const o = st.orgs[a.org], by = st.people[a.person];
+  need(by && !by.left && by.org === a.org && isAdmin(by), "not_admin", "Only an admin of the company closes its account", "لا يغلق حساب الشركة إلا مسؤولها");
+  need(canCloseCompany(st, a), "not_closable", "This account is closed by Sila's team", "يغلق فريق صلة هذا الحساب");
+  const open = st.shipments.filter((s) => !s.cancelled && !isDeclared(s) && (partiesOf(s).includes(a.org) || s.line === a.org || s.awaitingBroker === a.org));
+  need(!open.length, "files_in_progress", `Finish or cancel these files first: ${open.map((s) => s.id).join(", ")}`, `أكملوا هذه الملفات أو ألغوها أولاً: ${open.map((s) => s.id).join("، ")}`);
+  const at = now(), why = "Closed by the company";
+  o.removed = { at, reason: why };
+  o.suspended = { at, reason: why };
+  for (const p of Object.values(st.people)) if (p.org === a.org && !p.left) seatEnds(st, p, at);
+  for (const m of st.mandates) if ((m.importer === a.org || m.broker === a.org) && m.state !== "ended") m.state = "ended";
+  audit(st, a, wsOf(st, a.org), b("Closed the company's account", "أغلق حساب الشركة"));
 }
 
 /** An invited colleague signing in for the first time. */
@@ -6000,7 +6061,7 @@ export function removeOrg(st: State, a: Actor, id: string, reason: string) {
   if (!byLink(st, id)) notify(st, wsOf(st, id), id, b("Your company was removed from Sila", "أُزيلت شركتكم من صلة"), note, "/", { mail: "account" });
   o.removed = { at, reason: why };
   o.suspended = { at, reason: why };
-  for (const p of Object.values(st.people)) if (p.org === id && !p.left) { p.left = at; dropCheck(st, p); }
+  for (const p of Object.values(st.people)) if (p.org === id && !p.left) seatEnds(st, p, at);
   for (const m of st.mandates) if ((m.importer === id || m.broker === id) && m.state !== "ended") {
     for (const s of st.shipments) if (s.importer === m.importer && s.awaitingBroker === m.broker && s.broker !== m.broker && (m.state === "requested" || s.brokerAskedAt)) { delete s.awaitingBroker; delete s.brokerAskedAt; }
     m.state = "ended";
@@ -6218,7 +6279,7 @@ export const SIGNED = [
   "submitDocument", "addDocument", "addPaper", "renewPaper", "appointBroker", "appointBrokerByEmail", "approveDeclaration", "issueBl", "endorseEbl", "transferEbl", "surrenderEbl", "eblToPaper", "answerSurrender",
   "sendEblAway", "surrenderElsewhere", "askSurrender", "presentBankSet", "presentAsTheyAre", "recordBankAct", "releaseGoods", "giveKyb",
   "answerAmendment", "answerWaiver", "declineCredit", "setCollectionTerms", "instructCollection", "declineAmendment", "sendAdvice",
-  "sendCreditCancel", "answerCreditCancel", "recordCreditCancel", "recordBankRelease",
+  "sendCreditCancel", "answerCreditCancel", "recordCreditCancel", "recordBankRelease", "closeCompany",
 ] as const satisfies readonly (keyof typeof COMMANDS)[];
 export const isSigned = (name: string) => (SIGNED as readonly string[]).includes(name);
 
@@ -6226,7 +6287,7 @@ const RAW = {
   openedLink, createShipment, submitDocument, surrenderEbl, eblToPaper, answerSurrender, sendEblAway, surrenderElsewhere, eblAnswered, askSurrender, surrenderAnswered, receiveEbl, eblIssuedByCarrier, attachEbl, askLine, askForOrder, nameForwarder, nameSupplier, startBl, saveBl, sendBlForCheck,
   answerBl, issueBl, endorseEbl, transferEbl, nameSellerBank, askAmendment, addDocument, confirmCodes, requestItems, updateDates, addInvoice, dropInvoice,
   cancelShipment, sendCreditCancel, answerCreditCancel, recordCreditCancel, deleteShipment, clearFiles, recordExemption, correctDetails, answerOrder, declineRequest, answerCollection, confirmCredit, confirmPayment, sendAdvice, sendSetOriginals, receiveOriginals, setShared, releaseDocuments, shareWithBank, askImporter, closeBankSpace, releaseGoods, appointBroker, appointBrokerByEmail, setMandateSharing, renewPaper, addPaper, endMandate, inviteOrg,
-  papersToAccounts, recheckFiles, retariffFiles, inviteClient, inviteBroker, changeEmail, setContact, setCustomsCode, setOwnEmail, acceptAppointment, declineAppointment, acceptShipment, declineShipment, claimAccount, registerCompany, addMember, addPersonAt, renamePersonAt, addOrg, setAccess, removeMember, joined, returnItem,
+  papersToAccounts, recheckFiles, retariffFiles, inviteClient, inviteBroker, changeEmail, setContact, setCustomsCode, setOwnEmail, acceptAppointment, declineAppointment, acceptShipment, declineShipment, claimAccount, registerCompany, addMember, addPersonAt, renamePersonAt, addOrg, setAccess, removeMember, closeAccount, deleteAccountOf, closeCompany, joined, returnItem,
   prepareDeclaration, approveDeclaration, recordFiled, recordAfterFiling,
   makeBankSet, nameBank, sendOriginals, returnOriginals, setCollectionTerms, instructCollection, declineAmendment, presentBankSet, presentAsTheyAre, recordBankAct, answerAmendment, answerWaiver, honourCollection, refuseCollection, recordBankRelease, declineCredit, recordSetPdf, recordPackagePdf, recordBrief, answerQuestion, replyQuestion, viewPack, setDigest, setPostConfig, setBackstop, recordStep,
   markReviewed, askQuestion, askDocuments, passOn, askOptional, viewAgencyFile, markAgencyChecked, planAgency,

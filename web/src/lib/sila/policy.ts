@@ -5,10 +5,11 @@ import { DOC_GROUPS, hasAgent, papersFor, sellerCarries } from "./catalog";
 import { collectingOf, docOf, exemptible, isClosed, isOpen, orderOf, partiesOf } from "./engine";
 import { afterFilingOn, agenciesAct, clock, fabricating, inSandbox } from "./env";
 import { kwDay } from "../format";
+import type { Bi } from "../i18n";
 import { eblReady } from "./kyb";
 import { paperCerts } from "./originals";
 import { isAdmin, isLicensed } from "./roles";
-import type { BankSet, ChecklistItem, Doc, DocType, Shipment, State, Verification } from "./types";
+import type { BankSet, ChecklistItem, Doc, DocType, Org, Person, Shipment, State, Verification } from "./types";
 import { CUSTOMS, docsOn, seesDoc, sentFromFile, getsLater } from "./view";
 
 /** A party in the trade chain outside the importer's side and the government: a supplier, forwarder, line, agent or bank. */
@@ -461,6 +462,28 @@ export const canRecordExemption = (st: St & Pick<State, "rules" | "posts">, s: S
   amends(st, s, a) && isOpen(it) && !it.doc && !isClosed(s) && !!exemptible(st, s, it);
 /** clearing every shipment file at once: Sila's staff, in a sandbox only (files elsewhere are records others keep) */
 export const canClearFiles = (st: St, a: Actor) => isSila(st, a) && inSandbox();
+/** The companies that close their own account, as Sila removes them (canRemoveOrg): not customs, an agency or Sila. */
+export const closesOwnAccount = (o: Pick<Org, "kind"> | undefined) => !!o && ["trading", "broker", "carrier", "bank"].includes(o.kind);
+/** A company's admin closes its account (actions.ts closeCompany says what files still stop it). */
+export const canCloseCompany = (st: St, a: Actor) => {
+  const p = st.people[a.person], o = st.orgs[a.org];
+  return !!p && p.org === a.org && isAdmin(p) && closesOwnAccount(o) && !o.removed;
+};
+/**
+ * What ending a person's seat would leave its company without: an admin while others still work there, or anyone at
+ * all (its only person closes the company's account instead), as the refusal says it to `who`: the person themselves
+ * (their own account) or Sila's staff (deleting it at their request). Null when nothing stops it.
+ */
+export function seatEndBlock(st: Pick<State, "orgs" | "people">, p: Person, who: "own" | "theirs"): { code: string; reason: Bi } | null {
+  const o = st.orgs[p.org], others = Object.values(st.people).filter((x) => x.org === p.org && !x.left && x.id !== p.id);
+  if (!others.length && closesOwnAccount(o)) return { code: "close_company_first", reason: who === "own"
+    ? { en: `You are the only person at ${o.short.en}: close the company's account instead`, ar: `أنتم الشخص الوحيد في ${o.short.ar}: أغلقوا حساب الشركة بدلاً من ذلك` }
+    : { en: `${p.name.en} is the only person at ${o.short.en}: remove the company instead`, ar: `لا أحد غير ${p.name.ar} في ${o.short.ar}: أزيلوا الشركة بدلاً من ذلك` } };
+  if (isAdmin(p) && others.length && !others.some((x) => isAdmin(x))) return { code: "admin_first", reason: who === "own"
+    ? { en: `Make a colleague an admin of ${o.short.en} first`, ar: `اجعلوا أحد الزملاء مسؤولاً في ${o.short.ar} أولاً` }
+    : { en: `${p.name.en} is the only admin at ${o.short.en}: a colleague is made admin first`, ar: `لا مسؤول غير ${p.name.ar} في ${o.short.ar}: يُعيَّن زميل مسؤولاً أولاً` } };
+  return null;
+}
 export const canRemoveOrg = (st: St, a: Actor, org: string) =>
   isSila(st, a) && !!st.orgs[org] && !st.orgs[org].removed && ["trading", "broker", "carrier", "bank"].includes(st.orgs[org].kind);
 /** Sila's reviewer says what a change at a government source means for Sila's own rules (ADR 0016). */

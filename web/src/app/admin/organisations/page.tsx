@@ -6,6 +6,8 @@ import { Badge, btn, Card, cx, Empty, field, label, Modal, PageHeader, Tabs, Td,
 import { OrgLine, useTx } from "@/components/sila/bits";
 import { countriesBy, COUNTRY, MODE, POSTS, PROFILE } from "@/lib/sila/catalog";
 import { useMe } from "@/lib/sila/me";
+import { api, ApiError } from "@/lib/live/api";
+import { problemText } from "@/components/live/auth";
 import { addOrg, addPersonAt, editOrg, removeOrg, removePersonAt, suspendOrg } from "@/lib/sila/store";
 import { canRemoveOrg, canRemovePersonAt } from "@/lib/sila/policy";
 import { MODES, type Mode, type Org, type OrgKind } from "@/lib/sila/types";
@@ -30,6 +32,13 @@ export default function Organisations() {
   // the people Sila added at a body it runs on the platform, and the one whose removal is being confirmed
   const [crew, setCrew] = useState<Org | null>(null);
   const [leaving, setLeaving] = useState("");
+  // deleting someone's account at their request (server: auth/account-deletion.ts): whose, why, and what stops it
+  const [erasing, setErasing] = useState<{ id: string; why: string; problem?: string } | null>(null);
+  const erase = async () => {
+    if (!erasing?.why.trim()) return;
+    try { await api("POST", "/api/admin/people/delete", { person: erasing.id, reason: erasing.why.trim() }); setErasing(null); }
+    catch (e) { setErasing({ ...erasing, problem: e instanceof ApiError && e.reason ? L(e.reason) : problemText(e, tx) }); }
+  };
   const [f, setF] = useState({ name: "", email: "", cr: "", importLicence: "", brokerLicence: "", customsCode: "", street: "", postCode: "", carrierCode: "", carrierProvider: "SMDG" as "SMDG" | "NMFTA", terms: "", modes: [] as Mode[] });
   const [why, setWhy] = useState("");
   // the directory files choose from, and the first person at a body Sila runs on the platform
@@ -221,8 +230,18 @@ export default function Organisations() {
               {canRemovePersonAt(st, me.actor, crew.id, p.id) && (leaving === p.id
                 ? <span className="flex shrink-0 gap-3"><button onClick={() => setLeaving("")} className="font-medium text-muted">{tx("Keep", "إبقاء")}</button><button onClick={() => { removePersonAt(me.actor, crew.id, p.id); setLeaving(""); }} className="font-medium text-bad">{tx("Remove access", "إلغاء الصلاحية")}</button></span>
                 : <button onClick={() => setLeaving(p.id)} className="shrink-0 font-medium text-muted hover:text-bad">{tx("Remove", "إزالة")}</button>)}
+              {erasing?.id !== p.id && <button onClick={() => setErasing({ id: p.id, why: "" })} className="shrink-0 font-medium text-muted hover:text-bad">{tx("Delete account", "حذف الحساب")}</button>}
             </li>
           ))}
+          {crew && erasing && st.people[erasing.id]?.org === crew.id && (
+            <li className="space-y-2 py-3">
+              <label className={label} htmlFor="p-erase">{tx(`Why ${L(st.people[erasing.id].name)}'s account is deleted`, `سبب حذف حساب ${L(st.people[erasing.id].name)}`)}</label>
+              <input id="p-erase" value={erasing.why} onChange={(e) => setErasing({ ...erasing, why: e.target.value, problem: undefined })} className={field} placeholder={tx("e.g. Asked by e-mail on 27 October", "مثال: طلب ذلك بالبريد في 27 أكتوبر")} />
+              {erasing.problem && <p role="alert" className="text-[12.5px] text-bad">{erasing.problem}</p>}
+              <p className="text-[12px] text-muted">{tx("Every seat the account holds ends, and its sign-in and e-mail address are deleted. The name stays on the files' records.", "تنتهي كل صلاحيات الحساب ويُحذف دخوله وبريده الإلكتروني، ويبقى الاسم على سجلات الملفات.")}</p>
+              <span className="flex gap-3"><button onClick={() => setErasing(null)} className="font-medium text-muted">{tx("Keep", "إبقاء")}</button><button disabled={!erasing.why.trim()} onClick={() => void erase()} className="font-medium text-bad disabled:opacity-50">{tx("Delete the account", "احذفوا الحساب")}</button></span>
+            </li>
+          )}
         </ul>
       </Modal>
       <Modal open={!!remove} onClose={() => setRemove(null)} title={tx(`Remove ${remove ? L(remove.short) : ""} from Sila?`, `إزالة ${remove ? L(remove.short) : ""} من صلة؟`)}

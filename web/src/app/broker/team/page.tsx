@@ -2,6 +2,7 @@
 import { Card, CardHeader, PageHeader } from "@/components/ui";
 import { useTx } from "@/components/sila/bits";
 import { TeamCard } from "@/components/sila/team";
+import { CloseCompanyCard } from "@/components/sila/close-account";
 import { ContactLine, PaperDetail } from "@/components/sila/change-email";
 import { useMe } from "@/lib/sila/me";
 import { teamOf } from "@/lib/sila/roles";
@@ -34,6 +35,7 @@ export default function Team() {
           </dl>
         </Card>
         <TeamCard me={me} />
+        <CloseCompanyCard me={me} />
         <Card className="h-fit">
           <CardHeader title={tx("Declarations by person", "البيانات حسب الشخص")} />
           <ul className="divide-y divide-line">

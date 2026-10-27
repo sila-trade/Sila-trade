@@ -9,6 +9,7 @@ import { checkIdToken, checkLogoutToken, endAtIdp, exchange, IdpUnavailable, idp
 import { hit, LIMITS } from "../auth/ratelimit";
 import { COOKIE, createSession, endSession, idleFor, readSession } from "../auth/sessions";
 import { apiKeyAfterReauth, KEY_RETURN } from "../auth/apikeys";
+import { deletionAfterReauth } from "../auth/account-deletion";
 import { emailChangeAfterReauth } from "../auth/email-change";
 import { invitationsFor } from "../auth/invitations";
 import { peekAuthToken } from "../auth/tokens";
@@ -23,6 +24,8 @@ import { seatOpens, sendError, wsOfKind } from "../http/caller";
 
 const FLOW = "sila_oidc";
 const TEN_MINUTES = 10 * 60_000;
+/** where signing in again to delete the account comes back to (routes/auth.ts /api/auth/delete) */
+const DELETE_RETURN = "/account/?for=delete";
 type Purpose = "login" | "sign" | "action" | "reauth";
 type Flow = { id: string; purpose: Purpose; nonce: string; verifier: string; return_to: string | null; signature: string | null; user_id: string | null; created_at: string; expires_at: string };
 
@@ -109,12 +112,12 @@ export function oidcRoutes(app: FastifyInstance, pool: Pool, config: Config) {
     const q = req.query as { t?: string; lang?: string; for?: string };
     const s = await readSession(pool, req.cookies[COOKIE]);
     if (!s) return reply.redirect("/login/");
-    // a new address, or a new API key (routes/auth.ts /api/auth/api-keys): the same step, then each its own way
-    const forKey = q.for === "key";
-    const t = await peekAuthToken(pool, forKey ? "apikey-pending" : "email-pending", q.t ?? "");
-    if (!t || t.user_id !== s.userId || t.data?.session !== s.id) return reply.redirect(forKey ? "/account/?apikey=expired" : "/account/?email=expired");
+    // a new address, a new API key or deleting the account (routes/auth.ts): the same step, then each its own way
+    const forKey = q.for === "key", forDelete = q.for === "delete";
+    const t = await peekAuthToken(pool, forKey ? "apikey-pending" : forDelete ? "delete-pending" : "email-pending", q.t ?? "");
+    if (!t || t.user_id !== s.userId || t.data?.session !== s.id) return reply.redirect(forKey ? "/account/?apikey=expired" : forDelete ? "/account/?delete=expired" : "/account/?email=expired");
     const u = (await pool.query<{ email: string; username: string | null }>("select email, username from users where id = $1", [s.userId])).rows[0];
-    return start(reply, { purpose: "reauth", returnTo: forKey ? KEY_RETURN : "/account/", signature: q.t, userId: s.userId, loginHint: u?.username ?? u?.email, lang: langOf(q), prompt: "login", again: req.url, arabic: (langOf(q) ?? langFrom(req)) === "ar" });
+    return start(reply, { purpose: "reauth", returnTo: forKey ? KEY_RETURN : forDelete ? DELETE_RETURN : "/account/", signature: q.t, userId: s.userId, loginHint: u?.username ?? u?.email, lang: langOf(q), prompt: "login", again: req.url, arabic: (langOf(q) ?? langFrom(req)) === "ar" });
   });
 
   route("GET", "/api/auth/oidc/callback", async (req, reply) => {
@@ -129,7 +132,7 @@ export function oidcRoutes(app: FastifyInstance, pool: Pool, config: Config) {
     if (q.error || !q.code) {
       if (flow.purpose === "sign") return reply.redirect(`/api/sign/idp/done?error=${SIGN_ERRORS.has(q.error ?? "") ? q.error : "cancelled"}`);
       if (flow.purpose === "action") return reply.redirect(flow.return_to ?? "/account/");
-      if (flow.purpose === "reauth") return reply.redirect(flow.return_to === KEY_RETURN ? "/account/?apikey=cancelled" : "/account/?email=cancelled");
+      if (flow.purpose === "reauth") return reply.redirect(flow.return_to === KEY_RETURN ? "/account/?apikey=cancelled" : flow.return_to === DELETE_RETURN ? "/account/?delete=cancelled" : "/account/?email=cancelled");
       return reply.redirect(`/login/?error=${encodeURIComponent(q.error ?? "cancelled")}`);
     }
     const idp = await idpOf(config);
@@ -153,9 +156,10 @@ export function oidcRoutes(app: FastifyInstance, pool: Pool, config: Config) {
     if (flow.purpose === "reauth") {
       // the person signed in again just now, as themselves: the address they gave gets its link, or their key is made
       const fresh = typeof claims.auth_time === "number" && claims.auth_time * 1000 >= Date.parse(flow.created_at) - 5_000;
-      const forKey = flow.return_to === KEY_RETURN;
-      if (!user || !fresh || flow.user_id !== user.id || !flow.signature) return reply.redirect(forKey ? "/account/?apikey=not_this_person" : "/account/?email=not_this_person");
+      const forKey = flow.return_to === KEY_RETURN, forDelete = flow.return_to === DELETE_RETURN;
+      if (!user || !fresh || flow.user_id !== user.id || !flow.signature) return reply.redirect(forKey ? "/account/?apikey=not_this_person" : forDelete ? "/account/?delete=not_this_person" : "/account/?email=not_this_person");
       if (forKey) return reply.redirect(`/account/?apikey=${encodeURIComponent((await apiKeyAfterReauth(pool, user.id, flow.signature)) ?? "expired")}`);
+      if (forDelete) return reply.redirect(`/account/?delete=${encodeURIComponent((await deletionAfterReauth(pool, user.id, flow.signature)) ?? "expired")}`);
       return reply.redirect(`/account/?email=${await emailChangeAfterReauth(pool, config, user.id, flow.signature)}`);
     }
     if (!user || user.disabled_at || !user.email_verified_at) {

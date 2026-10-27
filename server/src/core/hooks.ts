@@ -80,6 +80,7 @@ async function signInsGo(q: Q, kc: Config | undefined, people: string[]) {
   const ids = gone.map((u) => u.id);
   await q.query("delete from sessions where user_id = any($1)", [ids]);
   await q.query("update auth_tokens set used_at = now() where used_at is null and user_id = any($1)", [ids]);
+  await q.query("update api_keys set revoked_at = now() where revoked_at is null and user_id = any($1)", [ids]);
   await q.query("update people set user_id = null where user_id = any($1)", [ids]);
   await q.query("delete from users where id = any($1)", [ids]);
   if (kc && keycloakOn(kc)) for (const u of gone) if (u.kc_id) await deleteKcUser(kc, u.kc_id).catch(() => undefined);
@@ -102,6 +103,17 @@ async function personRemoved({ q, args, config }: HookCtx) {
   await q.query("update auth_tokens set used_at = now() where used_at is null and data->>'person' = $1", [person]);
   await signInsGo(q, config, [person]);
 }
+
+/**
+ * A seat that ended (a colleague removed, an account deleted): its invitation stops, the e-mails still waiting to reach
+ * it don't go, and its sign-in goes once its person works nowhere else.
+ */
+const seatEnded = (person: (c: HookCtx) => string) => async (c: HookCtx) => {
+  const p = person(c);
+  await c.q.query("update auth_tokens set used_at = now() where used_at is null and data->>'person' = $1", [p]);
+  await c.q.query("update outbox set status = 'expired' where status = 'pending' and kind = 'mail' and ref in (select id from mails where data->>'person' = $1)", [p]);
+  await signInsGo(c.q, c.config, [p]);
+};
 
 async function transfer({ q, st, args }: HookCtx) {
   const doc = st.docs[args[1] as string];
@@ -145,6 +157,10 @@ export const HOOKS: Partial<Record<CommandName, Hook>> = {
   changeEmail: emailChanged,
   removeOrg: removed,
   removePersonAt: personRemoved,
+  removeMember: seatEnded((c) => c.args[0] as string),
+  closeAccount: seatEnded((c) => c.caller.actor.person),
+  deleteAccountOf: seatEnded((c) => c.args[0] as string),
+  closeCompany: (c) => removed({ ...c, args: [c.caller.actor.org] }),
 };
 
 /** What the server adds to a command's result before it is written: one-time links in the e-mails it sends. */

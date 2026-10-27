@@ -90,12 +90,15 @@ export function LiveLoginForm() {
   const { lang } = useT();
   const s = useSession();
   const [error] = useState(() => (typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("error")));
+  // an account just deleted (account page): said, and nobody is taken to the sign-in
+  const [deleted] = useState(() => (typeof window === "undefined" ? false : new URLSearchParams(window.location.search).get("deleted") === "1"));
   const [email, setEmail] = useState("");
   const [resent, setResent] = useState(false);
   useEffect(() => {
-    if (s === null && !error) window.location.replace(signInUrl({ lang }));
-  }, [s, error, lang]);
+    if (s === null && !error && !deleted) window.location.replace(signInUrl({ lang }));
+  }, [s, error, deleted, lang]);
 
+  if (deleted) return <Done title={tx("Your account is deleted", "حُذف حسابكم")}>{tx("Your sign-in and e-mail address are gone from Sila.", "حُذف دخولكم وبريدكم الإلكتروني من صلة.")}</Done>;
   if (!error) return <p className="flex items-center gap-2 text-[13px] text-muted"><Loader2 className="size-4 animate-spin" />{tx("Opening the sign-in…", "جارٍ فتح صفحة الدخول…")}</p>;
   return (
     <div className="w-full space-y-4">

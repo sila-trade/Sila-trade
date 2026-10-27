@@ -21,6 +21,8 @@ export type Need = {
   verifications?: string[];
   reviews?: string[];
   people?: string[];
+  /** these people with the companies they work for and everyone there (ending a seat keeps a company its admin) */
+  colleaguesOf?: string[];
   mandates?: string[];
   measures?: boolean;
   /** unread notices for a company in a workspace */
@@ -225,6 +227,10 @@ export class Slice {
     if (need.verificationsOf?.length) await this.rows("verifications", "org = any($1)", [need.verificationsOf]);
     if (need.verifications?.length) await this.rows("verifications", "id = any($1)", [need.verifications]);
     if (need.people?.length) await this.rows("people", "id = any($1)", [need.people]);
+    if (need.colleaguesOf?.length) {
+      const rows = await this.rows("people", "id = any($1)", [need.colleaguesOf]);
+      await this.orgs(rows.map((r) => (r.data as { org: string }).org));
+    }
     if (need.reviews?.length) {
       const rows = await this.rows("reviews", "id = any($1)", [need.reviews]);
       await this.loadFiles(rows.map((r) => (r.data as { shipment: string }).shipment));

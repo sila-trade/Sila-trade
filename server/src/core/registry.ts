@@ -300,6 +300,12 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   addPersonAt: spec(t(id, z.object({ name: text(200), email, title: text(120).optional(), post: id.optional() }).strict()), (a) => ({ orgs: [a[0] as string] }), { ws: ["admin"] }),
   setAccess: spec(t(id, z.object({ admin: z.boolean().optional(), licence: text(60).nullable().optional() }).strict()), () => ({})),
   removeMember: spec(t(id), () => ({})),
+  // deleting one's own account: each seat it holds, its company's people loaded to keep an admin (routes/auth.ts)
+  closeAccount: spec(t(), () => ({})),
+  // Sila deleting someone's account at their request: each seat, with that seat's company and its people (routes/admin.ts)
+  deleteAccountOf: spec(t(id, text(500)), (a) => ({ colleaguesOf: [a[0] as string] }), { ws: ["admin"] }),
+  // a company's admin closing its account: its files still in progress (any stops it) and its appointments
+  closeCompany: spec(t(), (_a, actor) => ({ mandatesOf: [actor.org], filesWhere: [{ where: `($1 = any(parties) or awaiting_broker = $1) and not cancelled and decl_state not in ${DECLARED}`, params: [actor.org] }] }), { ws: ["trade", "broker"] }),
   removePersonAt: spec(t(id, id), (a) => ({ orgs: [a[0] as string] }), { ws: ["admin"] }),
   renamePersonAt: spec(t(id, id, bi), (a) => ({ orgs: [a[0] as string] }), { ws: ["admin"] }),
   joined: spec(t(), () => ({})),

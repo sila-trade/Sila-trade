@@ -14,6 +14,7 @@ import { passwordProblem } from "../auth/passwords";
 import { invitationsFor, takeInvitation } from "../auth/invitations";
 import { hit, LIMITS } from "../auth/ratelimit";
 import { COOKIE, csrfFor, endAllSessions, endSession, idleFor, readSession, type Session } from "../auth/sessions";
+import { askDeletion, deleteAccount } from "../auth/account-deletion";
 import { createAuthToken, peekAuthToken, revokeAuthTokens, useAuthToken } from "../auth/tokens";
 import { createApiKey, DAYS, listApiKeys, liveKeyCount, MAX_KEYS, revokeApiKey, type KeyRow } from "../auth/apikeys";
 import type { Config } from "../config";
@@ -288,6 +289,30 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
     if (u.email.toLowerCase() === b.email) throw new HttpError(422, "same_email");
     const pending = await createAuthToken(pool, "email-pending", { userId: u.id, email: b.email, data: { session: s.id } });
     return { reauth: `/api/auth/oidc/reauth?t=${encodeURIComponent(pending)}` };
+  });
+
+  // ---------------------------------------------------------------- deleting the account
+
+  /**
+   * The person deleting their own account (auth/account-deletion.ts). What stops it is said at once (a company left
+   * without an admin, or without anyone); otherwise they sign in again first (routes/oidc.ts, purpose "reauth").
+   */
+  route("POST", "/api/auth/delete", async (req) => {
+    const s = await sessionFor(req);
+    const pending = await askDeletion(pool, s.userId, s.id);
+    return { reauth: `/api/auth/oidc/reauth?for=delete&t=${encodeURIComponent(pending)}` };
+  });
+
+  /** Back from signing in again, in the session that asked: every seat ends, the sign-in goes, and so does this session. */
+  route("POST", "/api/auth/delete/confirm", async (req, reply) => {
+    const s = await sessionFor(req);
+    const b = body(z.object({ token: z.string().max(100) }), req);
+    const t = await peekAuthToken(pool, "delete-ready", b.token);
+    if (!t || t.user_id !== s.userId || t.data?.session !== s.id) throw new HttpError(410, "link_expired");
+    if (!(await useAuthToken(pool, "delete-ready", b.token))) throw new HttpError(410, "link_expired");
+    await deleteAccount(pool, config, s.userId, undefined, heard);
+    reply.clearCookie(COOKIE, { path: "/" });
+    return { ok: true };
   });
 
   /** The link opened: the address is the person's, at Keycloak, on the account, and at every company they work for. */

@@ -6,6 +6,7 @@ import { OwnChecks } from "@/components/sila/kyb";
 import { VerifyCompany } from "@/components/sila/verify-company";
 import { useSilaPlatform } from "@/components/sila/send-elsewhere";
 import { TeamCard } from "@/components/sila/team";
+import { CloseCompanyCard } from "@/components/sila/close-account";
 import { ContactLine, CustomsCodeLine, PaperDetail } from "@/components/sila/change-email";
 import { Card, CardHeader, PageHeader } from "@/components/ui";
 import { COUNTRY, PROFILE } from "@/lib/sila/catalog";
@@ -46,6 +47,7 @@ export default function Settings() {
           </dl>
         </Card>
         <TeamCard me={me} />
+        <CloseCompanyCard me={me} />
       </div>
       {/* a supplier abroad: Sila's checks on it, and changing the bank account on its invoices */}
       {o.kyb && <VerifyCompany me={me} className="mt-6" />}

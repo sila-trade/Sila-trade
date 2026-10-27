@@ -311,6 +311,7 @@ export const setCustomsCode = (a: Actor, ...args: Args<"setCustomsCode">) => com
 export const addMember = (a: Actor, ...args: Args<"addMember">) => { command("addMember", a, ...args); };
 export const setAccess = (a: Actor, ...args: Args<"setAccess">) => { command("setAccess", a, ...args); };
 export const removeMember = (a: Actor, ...args: Args<"removeMember">) => { command("removeMember", a, ...args); };
+export const closeCompany = (a: Actor) => command("closeCompany", a);
 export const returnItem = (a: Actor, ...args: Args<"returnItem">) => { command("returnItem", a, ...args); };
 export const prepareDeclaration = (a: Actor, ...args: Args<"prepareDeclaration">) => { command("prepareDeclaration", a, ...args); };
 export const approveDeclaration = (a: Actor, ...args: Args<"approveDeclaration">) => { command("approveDeclaration", a, ...args); };

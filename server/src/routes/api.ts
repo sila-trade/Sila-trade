@@ -8,7 +8,8 @@ import { lineOf } from "@core/tariff";
 import { keyHolds } from "../auth/apikeys";
 import { hit, hitBy, LIMITS, lookerOf } from "../auth/ratelimit";
 import type { Config } from "../config";
-import { execute, HttpError, parseArgs } from "../core/execute";
+import { execute, HttpError, parseArgs, type Outcome } from "../core/execute";
+import { deleteAccount } from "../auth/account-deletion";
 import { isSigned, REGISTRY } from "../core/registry";
 import { sandboxOn } from "../auth/sandbox";
 import { awaitsVerification, mustRegister } from "@core/policy";
@@ -143,6 +144,21 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
       bus.publish({ orgs: r.orgs.map((o) => o.id), shipments: [...r.files, ...r.released] });
     }
     return r;
+  });
+
+  // Sila's admin deletes someone's account at their request (auth/account-deletion.ts): every seat the account holds,
+  // or the one seat of someone invited who never signed in
+  route("POST", "/api/admin/people/delete", async (req) => {
+    const w = await who(pool, config, req, { write: true });
+    if (w.kind !== "seat" || w.viewer.kind !== "seat" || w.viewer.ws !== "admin" || w.caller.kind !== "seat") throw new HttpError(403, "sila_admins_only");
+    const b = z.object({ person: z.string().max(60), reason: z.string().trim().min(1).max(500) }).strict().safeParse(req.body);
+    if (!b.success) throw new HttpError(422, "invalid");
+    const p = (await pool.query<{ user_id: string | null }>(`select user_id from people where id = $1 and not "left"`, [b.data.person])).rows[0];
+    if (!p) throw new HttpError(404, "not_found");
+    const heard = (o: Outcome) => { if (o.changed) bus.publish(changeOf(o)); };
+    if (p.user_id) await deleteAccount(pool, config, p.user_id, { userId: w.caller.userId, sessionId: w.caller.sessionId, ...w.caller.actor, reason: b.data.reason }, heard);
+    else heard(await execute(pool, w.caller, "deleteAccountOf", [b.data.person, b.data.reason], `delete-account:${b.data.person}`, { publicUrl: config.PUBLIC_URL, config }));
+    return { ok: true };
   });
 
   // Sila's admin finds again the companies each company worked with on files since deleted or cleared

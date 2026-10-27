@@ -14,6 +14,7 @@ import { useT } from "@/components/i18n-provider";
 import { Logo } from "@/components/logo";
 import { LangToggle } from "@/components/lang-toggle";
 import { Badge, btn, Card, cx, field } from "@/components/ui";
+import { DeleteAccountCard } from "@/components/sila/close-account";
 
 type Credential = { id: string; name: string; createdAt: string | null };
 type Credentials = { password: boolean; codes: Credential[]; recovery: boolean; passkeys: Credential[] };
@@ -152,6 +153,7 @@ export default function Account() {
           </div>
           <a href="/api/auth/my-data" download className={btn.secondary}>{tx("Download", "نزّلوا")}</a>
         </Card>
+        <DeleteAccountCard />
         <Card className="flex flex-wrap items-center justify-between gap-3 p-5">
           <div className="text-[13.5px]">{tx("Sign out of Sila on this device.", "تسجيل الخروج من صلة على هذا الجهاز.")}</div>
           <button onClick={() => void logout().then(() => router.replace("/login/"))} className={btn.secondary}>{tx("Sign out", "تسجيل الخروج")}</button>
