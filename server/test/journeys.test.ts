@@ -2118,8 +2118,9 @@ function walk(name: string, opening: Partial<NewShipment>, p: Pace, setup: Setup
   }
   // (filed, the file downloads on the WCO Data Model as a clearance system would take it: government page, wco.ts)
   if (!s.cancelled && ["filed", "audited", "released"].includes(s.declaration.state)) for (const x of wcoProblems(s)) problems.push(`the WCO dataset: ${x}`);
-  // (a plant's inputs under PAI's exemption: the estimate charges nothing on the lines it covers)
-  if (pace === "industry-exemption" && turned && !s.cancelled && !sheetDuty(st, s).each.some((x) => x.exempt)) problems.push("PAI's industrial exemption leaves no line out of the duty estimate");
+  // (a plant's inputs under PAI's exemption: the estimate charges nothing on the lines it covers; goods of GCC or Arab
+  // origin owe none anyway)
+  if (pace === "industry-exemption" && turned && !s.cancelled && sheetDuty(st, s).each.some((x) => !x.exempt && !x.free && s.industry?.codes.some((c) => x.tariff?.code.startsWith(c)))) problems.push("PAI's industrial exemption leaves a line it covers in the duty estimate");
   if (pace === "telex" && s.originals?.how !== "telex") problems.push(`the bill was never released by telex (its originals: ${s.originals?.how ?? "none"})`);
   if (pace === "straight" && e?.ebl?.form !== "straight") problems.push(`the eBL was issued ${e?.ebl?.form ?? "never"}, not straight to the importer`);
   // (each open document with what Sila refuses it on, if anything)

@@ -187,7 +187,7 @@ for the file's particulars.
 | Sent in again · {file} | أُرسل مجدداً · {file} | notice only |
 | Your question was answered | أُجيب عن سؤالكم | notice only |
 
-## To the forwarder (41)
+## To the forwarder (43)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -226,10 +226,12 @@ for the file's particulars.
 | eBL transferred · {file} | نُقلت البوليصة الإلكترونية · {file} | notice only |
 | Freight invoice needs correction · {file} | فاتورة الشحن بحاجة إلى تصحيح · {file} | correction |
 | New dates · {file} | مواعيد جديدة · {file} | update |
+| Original bill of lading handed in · {file} | سُلّم أصل بوليصة الشحن · {file} | update |
 | Road consignment note needs correction · {file} | سند النقل البري بحاجة إلى تصحيح · {file} | correction |
 | Road consignment note: an amended copy is asked · {file} | سند النقل البري: مطلوب نسخة معدّلة · {file} | correction |
 | Sea waybill needs correction · {file} | بوليصة بحرية غير قابلة للتداول بحاجة إلى تصحيح · {file} | correction, update |
 | Sea waybill: an amended copy is asked · {file} | بوليصة بحرية غير قابلة للتداول: مطلوب نسخة معدّلة · {file} | correction |
+| Shipping guarantee for the delivery order · {file} | ضمان ملاحي لإذن التسليم · {file} | update |
 | Supplier: {name} · {file} | المورد: {name} · {file} | notice only |
 | Temperature records needs correction · {file} | سجلات الحرارة بحاجة إلى تصحيح · {file} | correction |
 
@@ -582,13 +584,15 @@ for the file's particulars.
 | Your company is verified on {name} · {file} | وُثّقت شركتكم في {name} · {file} | verification |
 | Your documents are presented to {name} · {file} | قُدّمت مستنداتكم إلى {name} · {file} | update |
 
-## To the supplier's bank (9)
+## To the supplier's bank (11)
 
 | English | Arabic | E-mail |
 |---|---|---|
 | {name} names you as the bank the credit nominates · {file} | {name} تسمّيكم البنك الذي يسمّيه الاعتماد · {file} | bank |
 | {name} received the originals · {file} | تسلّم {name} الأصول · {file} | update |
+| {name}: discrepant, refused · {file} | {name}: غير مطابق، مرفوض · {file} | update |
 | {name}: draft paid at maturity · {file} | {name}: سُدّدت الكمبيالة في موعد استحقاقها · {file} | update |
+| {name}: honoured on the applicant's waiver · {file} | {name}: سُدّدت بناءً على تنازل طالب الاعتماد · {file} | update |
 | {name}: presented to the importer for acceptance · {file} | {name}: قُدّمت إلى المستورد للقبول · {file} | update |
 | {name}: presented to the importer for payment · {file} | {name}: قُدّمت إلى المستورد للسداد · {file} | update |
 | {name}: proceeds remitted to the seller · {file} | {name}: حُوّلت الحصيلة إلى البائع · {file} | update |

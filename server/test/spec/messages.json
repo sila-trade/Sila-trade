@@ -1595,6 +1595,16 @@
    ]
   },
   {
+   "en": "{name}: discrepant, refused · {file}",
+   "ar": "{name}: غير مطابق، مرفوض · {file}",
+   "to": [
+    "supplier's bank"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
    "en": "{name}: documents not as listed · {file}",
    "ar": "{name}: مستندات لم ترد كما في القائمة · {file}",
    "to": [
@@ -1733,7 +1743,8 @@
    "en": "{name}: honoured on the applicant's waiver · {file}",
    "ar": "{name}: سُدّدت بناءً على تنازل طالب الاعتماد · {file}",
    "to": [
-    "supplier"
+    "supplier",
+    "supplier's bank"
    ],
    "mail": [
     "update"
@@ -3053,6 +3064,7 @@
    "ar": "سُلّم أصل بوليصة الشحن · {file}",
    "to": [
     "agent",
+    "forwarder",
     "importer",
     "importer's bank"
    ],
@@ -3415,7 +3427,8 @@
    "ar": "ضمان ملاحي لإذن التسليم · {file}",
    "to": [
     "agent",
-    "broker"
+    "broker",
+    "forwarder"
    ],
    "mail": [
     "update"
