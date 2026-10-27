@@ -13,6 +13,7 @@ import { LIVE } from "@/lib/mode";
 import { api } from "@/lib/live/api";
 import { Done, PasswordField, Problem, problemText } from "@/components/live/auth";
 import type { Bi } from "@/lib/i18n";
+import { TermsLine } from "@/components/sila/bits";
 
 type Kind = "trading" | "broker";
 
@@ -193,6 +194,7 @@ function Inner() {
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-5">
               <button disabled={!ok || pending} onClick={LIVE ? submitLive : submit} className={btn.primary}>{tx("Register and start", "سجّلوا وابدأوا")}</button>
               {!ok && <p className="w-full text-[12.5px] text-warn">{tx(`Still needed: ${missing.join(", ")}.`, `ما زال مطلوباً: ${missing.join("، ")}.`)}</p>}
+              <TermsLine act="register" className="w-full" />
             </div>
           </>}
         </Card>}

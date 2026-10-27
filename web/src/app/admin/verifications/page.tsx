@@ -89,7 +89,7 @@ export default function Verifications() {
                     return (
                       <li key={i} className="flex items-start gap-3 px-5 py-3">
                         {e.ok === true || done ? <CircleCheck className="mt-0.5 size-4 shrink-0 text-ok" /> : e.ok === false ? <CircleX className="mt-0.5 size-4 shrink-0 text-bad" /> : hand ? <Eye className="mt-0.5 size-4 shrink-0 text-info" /> : <CircleDashed className="mt-0.5 size-4 shrink-0 text-faint" />}
-                        <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-x-2 text-[13px] font-medium">{L(e.label)}{hand && !done && <Badge tone="info">{tx("Check with the issuer", "تحقّقوا لدى المصدر")}</Badge>}</div>
+                        <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-x-2 text-[13px] font-medium">{L(e.label)}{hand && !done && <Badge tone="info">{tx("Check by hand", "تحقّق يدوي")}</Badge>}</div>
                           <div className="text-[12px] text-muted">{done ? tx(`Checked with its issuer by ${st.people[done.by]?.name.en ?? "Sila's reviewer"}, ${fmtDate(done.at, "en")}`, `تحقّق منه ${st.people[done.by]?.name.ar ?? "مراجع صلة"} لدى الجهة المصدرة، ${fmtDate(done.at, "ar")}`) : L(e.note)}</div></div>
                         <div className="flex shrink-0 flex-wrap justify-end gap-2">
                           {e.doc && st.docs[e.doc] && (LIVE && st.docs[e.doc].file?.sha256

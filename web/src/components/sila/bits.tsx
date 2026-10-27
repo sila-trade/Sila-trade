@@ -1,6 +1,7 @@
 "use client";
 import { BANK_DOCS, heldBack, heldForCredit } from "@/lib/sila/bank";
 import { spellOut } from "@/lib/sila/spell";
+import Link from "next/link";
 import { useSyncExternalStore } from "react";
 import { CircleAlert, FileText, Plane, Ship, Truck, type LucideIcon } from "lucide-react";
 import { type Bi, type Lang, owns, tidy, lowerFirst } from "@/lib/i18n";
@@ -79,6 +80,22 @@ export const MODE_ICON: Record<Mode, LucideIcon> = { sea: Ship, air: Plane, land
 
 /** "in 3 days", "2 days ago", "today" */
 export const rel = (iso: string | undefined, lang: Lang, now = nowCache) => relDays(iso, lang, now);
+
+/**
+ * What a company accepts in registering or opening its account, and where its people's data is said to go, before any
+ * of it is collected (Data Privacy Protection Regulation No. 26 of 2024). `act`: the button's own verb.
+ */
+export function TermsLine({ act, className }: { act: "register" | "account"; className?: string }) {
+  const tx = useTx();
+  return (
+    <p className={cx("text-[12.5px] text-muted", className)}>
+      {act === "register" ? tx("By registering, your company accepts Sila's ", "بالتسجيل تقبل شركتكم ") : tx("By creating the account, your company accepts Sila's ", "بإنشاء الحساب تقبل شركتكم ")}
+      <Link href="/terms/" target="_blank" className="font-medium text-accent-text">{tx("general terms and conditions", "الشروط والأحكام العامة")}</Link>
+      {tx(", and you confirm you have read its ", " لصلة، وتؤكدون اطلاعكم على ")}
+      <Link href="/privacy/" target="_blank" className="font-medium text-accent-text">{tx("privacy policy", "سياسة الخصوصية")}</Link>.
+    </p>
+  );
+}
 
 export function useTx() {
   const { lang } = useT();

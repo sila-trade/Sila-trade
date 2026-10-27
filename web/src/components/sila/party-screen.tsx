@@ -15,7 +15,7 @@ import { chooseSeat, currentMe, signInUrl } from "@/lib/live/session";
 import { ArrowLeft, BadgeCheck, ChevronDown, CircleCheck, FilePen, FileUp, Lock, Mail, Plus, Wrench } from "lucide-react";
 import { LangToggle } from "@/components/lang-toggle";
 import { Logo } from "@/components/logo";
-import { amendmentNote, correctable, FromTo, ItemBadge, laterText, rel, useNow, useTx } from "@/components/sila/bits";
+import { amendmentNote, correctable, FromTo, ItemBadge, laterText, rel, TermsLine, useNow, useTx } from "@/components/sila/bits";
 import { submitBlockers } from "@/lib/sila/procedure";
 import { canAcceptOrder, canAddInvoice, canDate, canDeclineOrder, canNameForwarder, canReplace, declinableAs, mustRegister } from "@/lib/sila/policy";
 import { MoreInvoices } from "./checklist";
@@ -504,6 +504,7 @@ function AccountLine({ org, token }: { org: Org; token: string }) {
       {open && <div className="mt-3 flex flex-wrap items-end gap-3">
         <div className="min-w-48 flex-1"><label htmlFor="acc-name" className={label}>{tx("Your name", "اسمكم")}</label><input id="acc-name" value={name} onChange={(e) => setName(e.target.value)} className={field} /></div>
         <button disabled={!name.trim()} onClick={() => claim(name)} className={btn.primary}>{tx("Create my account", "إنشاء حسابي")}</button>
+        <TermsLine act="account" className="w-full" />
       </div>}
       {LIVE && <div className="mt-2"><Problem text={problem} /></div>}
     </div>
@@ -539,6 +540,7 @@ function AccountCard({ org, token }: { org: Org; token: string }) {
           </div>
           {LIVE && <div className="mt-3"><Problem text={problem} /></div>}
           <button disabled={!name.trim()} onClick={() => claim(name)} className={cx(btn.primary, "mt-4")}>{tx("Register", "سجّلوا")}</button>
+          <TermsLine act="register" className="mt-2" />
         </>
       )}
     </Card>
