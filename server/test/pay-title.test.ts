@@ -323,6 +323,13 @@ describe("payment and title, every combination", () => {
       if (ebl()!.ebl!.state !== "surrendered" || ebl()!.ebl!.holder !== to) fail("surrendered", `${ebl()!.ebl!.state} with ${ebl()!.ebl!.holder}`);
       check("surrendered");
     }
+    // outside the banks a paper bill's originals come to the importer by courier: the agent issues the delivery order
+    // against one handed in, once the importer has recorded them in hand
+    if (!byBank && form === "paper") {
+      if (agent) plan("gma", "originals on the way", /^Waiting for an original bill of lading$/, "wait");
+      COMMANDS.receiveBills(st, actor("gulf"), id);
+      check("originals in");
+    }
     if (d.mode !== "land") {
       if (agent) plan("gma", "arrived", /^Issue the delivery order for Gulf Horizon Trading$/, "do");
       send("DO");

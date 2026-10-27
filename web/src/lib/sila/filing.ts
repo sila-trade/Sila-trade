@@ -67,7 +67,8 @@ export function dutySaid(st: State, s: Shipment, { tx, lang }: Words): string | 
   // a body's duty exemption for the shipment: none on the lines it covers (customs applies it on the declaration); goods
   // returned after repair, the duty on the value the repair added
   const ex = s.dutyExempt, named = ex ? DUTY_BASIS[ex.basis].name : undefined;
-  if (ex?.basis === "repaired" && est.rated) return tx(`${fmtFils(est.kwd, "en")}, on the value the repair added (${inSentence(named!.en)} ${ex.ref})`, `${fmtFils(est.kwd, "ar")}، على ما أضافه الإصلاح من قيمة (${named!.ar} ${ex.ref})`);
+  if (ex?.basis === "repaired") return est.rated ? tx(`${fmtFils(est.kwd, "en")}, on the value the repair added (${inSentence(named!.en)} ${ex.ref})`, `${fmtFils(est.kwd, "ar")}، على ما أضافه الإصلاح من قيمة (${named!.ar} ${ex.ref})`)
+    : tx(`On the value the repair added alone (${inSentence(named!.en)} ${ex.ref})`, `على ما أضافه الإصلاح من قيمة فقط (${named!.ar} ${ex.ref})`);
   if (ex && named && est.each.some((x) => x.exempt)) {
     if (est.each.every((x) => x.exempt || x.free)) return tx(`None, under ${inSentence(named.en)} ${ex.ref}`, `لا رسوم، بموجب ${named.ar} ${ex.ref}`);
     if (!est.rated) return undefined;

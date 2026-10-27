@@ -14,7 +14,7 @@ for the file's particulars.
 | New file for you: {goods} | ملف جديد لكم: {goods} | notice only |
 | Sent in again · {file} | أُرسل مجدداً · {file} | notice only |
 
-## To the agent (30)
+## To the agent (31)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -46,10 +46,11 @@ for the file's particulars.
 | eBL surrendered to you for delivery · {file} | سُلّمت إليكم البوليصة لاستلام البضاعة · {file} | ebl |
 | eBL transferred · {file} | نُقلت البوليصة الإلكترونية · {file} | notice only |
 | Original bill of lading handed in · {file} | سُلّم أصل بوليصة الشحن · {file} | update |
+| Original bills of lading received · {file} | استُلمت أصول بوليصة الشحن · {file} | update |
 | Shipping guarantee for the delivery order · {file} | ضمان ملاحي لإذن التسليم · {file} | update |
 | Temperature records needs correction · {file} | سجلات الحرارة بحاجة إلى تصحيح · {file} | correction |
 
-## To the broker (98)
+## To the broker (99)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -136,6 +137,7 @@ for the file's particulars.
 | New dates · {file} | مواعيد جديدة · {file} | update |
 | New file from {name} | ملف جديد من {name} | notice only |
 | New file from {name} · {file} | ملف جديد من {name} · {file} | new_file |
+| Original bills of lading received · {file} | استُلمت أصول بوليصة الشحن · {file} | update |
 | Precautionary measure lifted: {name} circular {name}-{ref} · {file} | رُفع الإجراء الاحترازي: تعميم {name} {name}-{ref} · {file} | update |
 | Precautionary measure lifted: {name} circular {ref} · {file} | رُفع الإجراء الاحترازي: تعميم {name} {ref} · {file} | update |
 | Precautionary measure on the goods: {name} circular {name}-{ref} · {file} | الإجراء الاحترازي على البضاعة: تعميم {name} {name}-{ref} · {file} | update |
@@ -195,7 +197,7 @@ for the file's particulars.
 | Sent in again · {file} | أُرسل مجدداً · {file} | notice only |
 | Your question was answered | أُجيب عن سؤالكم | notice only |
 
-## To the forwarder (48)
+## To the forwarder (49)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -240,6 +242,7 @@ for the file's particulars.
 | Freight invoice needs correction · {file} | فاتورة الشحن بحاجة إلى تصحيح · {file} | correction |
 | New dates · {file} | مواعيد جديدة · {file} | update |
 | Original bill of lading handed in · {file} | سُلّم أصل بوليصة الشحن · {file} | update |
+| Original bills of lading received · {file} | استُلمت أصول بوليصة الشحن · {file} | update |
 | Road consignment note needs correction · {file} | سند النقل البري بحاجة إلى تصحيح · {file} | correction |
 | Road consignment note: an amended copy is asked · {file} | سند النقل البري: مطلوب نسخة معدّلة · {file} | correction |
 | Sea waybill needs correction · {file} | بوليصة بحرية غير قابلة للتداول بحاجة إلى تصحيح · {file} | correction, update |
@@ -493,10 +496,11 @@ for the file's particulars.
 | The accepted draft fell due on {date} · {file} | استحقت الكمبيالة المقبولة في {date} · {file} | bank_act |
 | You hold the eBL · {file} | لديكم البوليصة الإلكترونية · {file} | bank, ebl |
 
-## To the line (8)
+## To the line (9)
 
 | English | Arabic | E-mail |
 |---|---|---|
+| {name} confirmed the balance arrived: send the originals · {file} | أكّدت {name} وصول الرصيد: أرسلوا الأصول · {file} | update |
 | {name} sent the original bills of lading back · {file} | أعادت {name} أصول بوليصة الشحن · {file} | update |
 | Amendment asked on bill of lading {ref} | طُلب تعديل البوليصة {ref} | notice only |
 | Amendment asked on bill of lading {ref} · {file} | طُلب تعديل البوليصة {ref} · {file} | bill_of_lading |

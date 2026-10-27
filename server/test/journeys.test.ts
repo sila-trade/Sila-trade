@@ -204,7 +204,9 @@ const pacesOf = (pay: string): Pace[] => ([...timingsOf(pay), "returns-invoice",
   ...(pay === "open" || pay === "advance" || pay === "ncv" ? ["ebl-away-back", "ebl-from-platform", "ebl-attached"] as Pace[] : []),
   // (paid in advance, the importer's transfer in another currency than the proforma asks, or short of it)
   ...(pay === "advance" ? ["transfer-currency", "transfer-short"] as Pace[] : []),
-  ...(["lc", "dp", "da"].includes(pay) ? ["bank-asks", "set-made", "bank-staff", "shipping-guarantee"] as Pace[] : []),
+  ...(["lc", "dp", "da"].includes(pay) ? ["bank-asks", "set-made", "bank-staff"] as Pace[] : []),
+  // (the goods in before the original bills: still with the importer's bank, or on their way by courier)
+  "shipping-guarantee",
   // (a collecting bank checks the documents against the collection instruction; under a credit, the bank examines them)
   ...(pay === "dp" || pay === "da" ? ["originals-short"] as Pace[] : []),
   // (under D/A the bank's space has run out by the draft's maturity: there is nothing left to close)
@@ -321,7 +323,6 @@ const VALID: [string[], (c: Combo) => boolean][] = [
   [["pace", "carriage"], (c) => c.pace !== "originals-short" || c.carriage !== "sea-ebl"],
   // (a shipping guarantee stands in for an original bill of lading on paper, through the banks)
   [["pace", "carriage"], (c) => c.pace !== "shipping-guarantee" || c.carriage === "sea-paper"],
-  [["pace", "pay"], (c) => c.pace !== "shipping-guarantee" || ["lc", "dp", "da"].includes(c.pay)],
   // the banks' choices on files paid through them; a credit's own terms under a credit (eUCP with the eBL), a
   // collection's under a collection, a deposit when paid in advance
   [["bank", "pay"], (c) => c.bank === "account" || ["lc", "dp", "da"].includes(c.pay)],
@@ -1424,6 +1425,12 @@ function moveOnce(): boolean {
     taking(imp, `records the ${basis} exemption`, () => COMMANDS.recordDutyExempt(st, actor(imp), id, basis, `EX-${step}`, basis === "returned" || basis === "repaired" ? iso(now - 30 * DAY) : iso(now), undefined, basis === "repaired" ? 250 : undefined));
     return true;
   }
+  // outside the banks, the original bills by courier: the importer records them received (taking the goods against its
+  // bank's shipping guarantee first, they reach it after)
+  if (planOf(imp)?.tone === "do" && planOf(imp)?.primary?.kind === "billsIn" && !(pace === "shipping-guarantee" && !turned) && rules.canReceiveBills(st, s, actor(imp))) { doing(imp, "records the original bills of lading received", () => COMMANDS.receiveBills(st, actor(imp), id)); return true; }
+  // (sent by a carrier off the file, from its own system: no sending is recorded, the importer records them as they come)
+  { const from = originalsOwed(st, s)?.from;
+    if (planOf(imp)?.primary?.kind === "billsIn" && from && !parties().includes(from) && now >= arrival() && rules.canReceiveBills(st, s, actor(imp))) { taking(imp, "records the original bills of lading received from the carrier", () => COMMANDS.receiveBills(st, actor(imp), id)); return true; } }
   if (planOf(imp)?.primary?.kind === "guaranteeBack") { doing(imp, "hands an original bill of lading to the agent, which returns the guarantee", () => COMMANDS.returnGuarantee(st, actor(imp), id)); return true; }
   // ---- a body's exemption, documents added beyond the checklist, the codes confirmed
   const lift = pace === "exemption" ? s.checklist.find((i) => rules.canRecordExemption(st, s, actor(imp), i)) : undefined;
@@ -2752,6 +2759,9 @@ on("paths")("the eBL's paths that go wrong", () => {
     now = ETA + DAY;
     const dlv = file().checklist.find((i) => i.type === "DO")!;
     expect(submitBlockers(st, file(), actor("gma"), dlv).map((x) => x.code)).not.toContain("ebl_not_surrendered");
+    // (the line's paper set reaches the holder by courier: the agent waits until the importer records it in hand)
+    expect(planOf("gma")).toMatchObject({ tone: "wait", title: "Waiting for an original bill of lading" });
+    COMMANDS.receiveBills(st, actor("gulf"), id);
     expect(bodyOf("gma")).toMatch(/original bill of lading/);
   });
 

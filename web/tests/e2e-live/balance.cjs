@@ -123,7 +123,7 @@ let t;
   const agentTok = st.requests.find((r) => r.shipment === fileId && r.to === agentOrg?.id)?.token;
   const ag = await page("agent"); ag.link = agentTok;
   await ag.goto(`${B}/request/?t=${agentTok}`); await ag.waitForTimeout(1800);
-  ok(/Waiting for an original bill of lading/.test(await main(ag)), `the agent waits for an original bill (${(await main(ag)).split("\n").slice(0, 40).join(" / ")})`);
+  ok(/Waiting for an original bill of lading/.test(await main(ag)), `the agent waits for an original bill (${(await main(ag)).split("\n").slice(4, 8).join(" / ")})`);
   await ag.screenshot({ path: `${t.OUT}/balance-3-agent-waits.png`, fullPage: true });
 
   // ---- the supplier confirms the balance arrived, and sends the originals
@@ -141,14 +141,47 @@ let t;
   st = await until(col, (x) => !!x.shipments.find((s) => s.id === fileId)?.originalsSent);
   ok(st.shipments.find((x) => x.id === fileId)?.originalsSent?.courier === "DHL Express", "paid in full, the supplier sends the original bills of lading by courier");
 
-  // ---- the agent issues the delivery order against an original
+  // ---- the goods are in before the originals (WORKFLOW-GAPS §5.2 row 12): the importer's bank's shipping guarantee
+  await col.goto("about:blank"); await col.goto(`${B}/trade/shipment/?id=${fileId}`); await col.waitForTimeout(1800);
+  { const step = await col.getByLabel("Next step").innerText().catch(() => "");
+    ok(/Record the original bills of lading received/.test(step) && /sent them by DHL Express/.test(step), `the importer's step: record the original bills received once they come (${step.split("\n").slice(0, 3).join(" / ")})`); }
+  const sgOffer = col.getByLabel("Next step").getByRole("button", { name: /^Record a shipping guarantee$/ });
+  ok(await sgOffer.count() > 0, "the goods in and the originals still on their way, the importer may record its bank's shipping guarantee");
+  await col.screenshot({ path: `${t.OUT}/balance-4-originals-late.png`, fullPage: true });
+  if (await sgOffer.count()) {
+    await sgOffer.first().click(); await col.waitForTimeout(400);
+    await col.fill("#sg-ref", "NBK-SG-26-0526");
+    await col.getByRole("dialog").getByRole("button", { name: /^Review and sign$/ }).click();
+    await signHere(col, PW.colleague, /^Sign and record/);
+  }
+  st = await until(col, (x) => x.shipments.find((s) => s.id === fileId)?.guarantee?.ref === "NBK-SG-26-0526");
+  ok(st.shipments.find((x) => x.id === fileId)?.guarantee?.ref === "NBK-SG-26-0526", "the importer records its bank's shipping guarantee, signed");
+
+  // ---- the agent issues the delivery order against it
   await ag.goto("about:blank"); await ag.goto(`${B}/request/?t=${agentTok}`); await ag.waitForTimeout(1800);
+  ok(/shipping guarantee NBK-SG-26-0526/.test(await main(ag)), `the agent's link says the delivery order is issued against the guarantee (${(await main(ag)).split("\n").slice(4, 9).join(" / ")})`);
   if (await openOnLink(ag, agentTok, "Delivery order")) {
     await ag.fill("#e-number", "GB-DO-26-0526");
     ok(await send(ag, "Yousef Al-Kandari", "Delivery order"), "the agent sends the delivery order, signed");
-  } else ok(false, `the agent's link has no delivery order to send once the balance is in: ${(await main(ag)).split("\n").slice(0, 20).join(" / ")}`);
+  } else ok(false, `the agent's link has no delivery order to send against the guarantee: ${(await main(ag)).split("\n").slice(0, 20).join(" / ")}`);
   st = await until(col, (x) => x.shipments.find((s) => s.id === fileId)?.checklist.find((i) => i.type === "DO")?.state === "checked");
-  ok(st.shipments.find((x) => x.id === fileId)?.checklist.find((i) => i.type === "DO")?.state === "checked", "the delivery order is in");
+  ok(st.shipments.find((x) => x.id === fileId)?.checklist.find((i) => i.type === "DO")?.state === "checked", "the delivery order is in, before the originals");
+
+  // ---- the originals arrive: recorded received, one goes to the agent, which returns the guarantee
+  await t.release(col, PW.colleague, fileId, [/^Customs/]);
+  await col.goto("about:blank"); await col.goto(`${B}/trade/shipment/?id=${fileId}`); await col.waitForTimeout(1800);
+  { const b = col.getByLabel("Next step").getByRole("button", { name: /^Record them received$/ });
+    ok(await b.count() > 0, `the importer records the original bills received (${(await col.getByLabel("Next step").innerText().catch(() => "")).split("\n").slice(0, 2).join(" / ")})`);
+    if (await b.count()) { await b.first().click(); await col.waitForTimeout(400); await col.getByRole("dialog").getByRole("button", { name: /^Record them received$/ }).click(); } }
+  st = await until(col, (x) => !!x.shipments.find((s) => s.id === fileId)?.originals?.receivedAt);
+  ok(!!st.shipments.find((x) => x.id === fileId)?.originals?.receivedAt, "the original bills of lading are recorded in the importer's hands");
+  await col.goto("about:blank"); await col.goto(`${B}/trade/shipment/?id=${fileId}`); await col.waitForTimeout(1800);
+  { const step = await col.getByLabel("Next step").innerText().catch(() => "");
+    ok(/Hand an original bill of lading to Gulf Bridge/.test(step) && /the original bills have reached you/.test(step), `the importer's step: hand an original to the agent (${step.split("\n").slice(0, 3).join(" / ")})`); }
+  await col.getByLabel("Next step").getByRole("button", { name: /^Record it handed in$/ }).click(); await col.waitForTimeout(400);
+  await col.getByRole("dialog").getByRole("button", { name: /^Record it$/ }).click();
+  st = await until(col, (x) => !!x.shipments.find((s) => s.id === fileId)?.guarantee?.back);
+  ok(!!st.shipments.find((x) => x.id === fileId)?.guarantee?.back, "an original goes to the agent, which returns the guarantee to the bank");
   await sp.goto("about:blank"); await sp.goto(`${B}/request/?t=${sp.link}`); await sp.waitForTimeout(1500);
   ok(/deposit arrived on .*, and the balance on/.test(await sp.locator("#balance").innerText().catch(() => "")), "the supplier's payment card closes to one line: the deposit and the balance, each with its day");
 

@@ -405,7 +405,8 @@
    "en": "{name} confirmed the balance arrived: send the originals · {file}",
    "ar": "أكّدت {name} وصول الرصيد: أرسلوا الأصول · {file}",
    "to": [
-    "forwarder"
+    "forwarder",
+    "line"
    ],
    "mail": [
     "update"
@@ -3198,6 +3199,18 @@
     "forwarder",
     "importer",
     "importer's bank"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "Original bills of lading received · {file}",
+   "ar": "استُلمت أصول بوليصة الشحن · {file}",
+   "to": [
+    "agent",
+    "broker",
+    "forwarder"
    ],
    "mail": [
     "update"

@@ -4,6 +4,7 @@ import { advancePending, awaitingOriginals, dueFrom, heldBack } from "@core/bank
 import { fromFiling, gateOf, isActionable, isOpen, waitsFor } from "@core/engine";
 import { resetEnv, setEnv } from "@core/env";
 import { planFor, type Plan } from "@core/plan";
+import { canReceiveBills } from "@core/policy";
 import { titleNext } from "@core/parties";
 import { seed } from "@core/seed";
 import type { Shipment, State } from "@core/types";
@@ -233,6 +234,8 @@ describe("every kind of import, walked through", () => {
         && i.type !== "MANDATE" && i.type !== "LC" && gateOf(i) !== "release" && !fromFiling(i) && !(i.type === "DO" && billAtBank(st, s).length));
       if (!next.length) {
         if (now < Date.parse(s.eta ?? iso(now))) { now = Date.parse(s.eta!) + DAY; problems.push(...invariants(id, "arrived")); continue; }
+        // outside the banks, the original bills come to the importer by courier, and it records them in hand
+        if (canReceiveBills(st, s, imp)) { COMMANDS.receiveBills(st, imp, id); problems.push(...invariants(id, "original bills in")); continue; }
         if (bankActs(id, n++)) { problems.push(...invariants(id, "documents released")); continue; }
         if (s.bankHold && !s.bankHold.released && !s.docs.some((d) => st.docs[d]?.ebl)) { COMMANDS.releaseGoods(st, actor(s.bankHold.bank), id, `REL-${n++}`); problems.push(...invariants(id, "bank released")); continue; }
         break;

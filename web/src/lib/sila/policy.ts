@@ -2,7 +2,7 @@ import { agencyScope, forAgency } from "./agency";
 import { isHome } from "./home";
 import { advancePending, adviceDue, awaitingOriginals, creditConfirmed, creditOf, docsWithBank, importerAsk, proformaPending, shortDue, shortOwed, unpaidInstruction } from "./bank";
 import { DOC_GROUPS, hasAgent, papersFor, sellerCarries } from "./catalog";
-import { collectingOf, docOf, exemptible, hasArrived, isClosed, isDeclared, isOpen, orderOf, partiesOf } from "./engine";
+import { billsOut, collectingOf, docOf, exemptible, hasArrived, heldForBalance, isClosed, isDeclared, isOpen, orderOf, partiesOf } from "./engine";
 import { afterFilingOn, agenciesAct, clock, fabricating, inSandbox } from "./env";
 import { kwDay } from "../format";
 import type { Bi } from "../i18n";
@@ -455,8 +455,18 @@ export const canRecordGuarantee = (st: St & Partial<Pick<State, "bankSets">>, s:
   if (s.mode !== "sea" || (s.billKind ?? "paper") !== "paper" || s.originals?.how === "telex" || !hasArrived(s)) return false;
   if (!s.checklist.some((i) => i.type === "DO" && isOpen(i)) || !s.checklist.some((i) => i.type === "BL" && !!i.doc)) return false;
   const w = docsWithBank({ bankSets: st.bankSets ?? [] }, s);
-  return !!w && !w.ended;
+  // the originals still with the bank; or outside the banks, by courier and not in yet (paid in part, the seller keeps
+  // them for the balance: the bank doesn't stand in for the seller's title)
+  return (!!w && !w.ended) || (billsOnTheWay(s) && !heldForBalance(s));
 };
+/**
+ * Outside the banks, by sea, the original bills of lading on their way to the importer by courier from
+ * whoever holds them, and not yet recorded in its hands: the delivery order is collected with one.
+ */
+export const billsOnTheWay = (s: Shipment) => billsOut(s);
+/** The importer records the original bills received, once: by courier from whoever sent them (paid in part, not while
+ * the seller keeps them for the balance). */
+export const canReceiveBills = (st: St, s: Shipment, a: Actor) => a.org === s.importer && !!person(st, a) && !s.cancelled && !isClosed(s) && billsOnTheWay(s) && !heldForBalance(s);
 /**
  * Delivered against the bank's shipping guarantee, and the bank has since released the original bills: the importer
  * records that it handed one to the shipping agent (or the agent, that it took it), once. The agent returns the
@@ -464,7 +474,7 @@ export const canRecordGuarantee = (st: St & Partial<Pick<State, "bankSets">>, s:
  */
 export const canReturnGuarantee = (st: St & Partial<Pick<State, "bankSets">>, s: Shipment, a: Actor) =>
   !!s.guarantee && !s.guarantee.back && !s.cancelled && !!person(st, a) && (a.org === s.importer || (!!s.agent && a.org === s.agent))
-  && s.checklist.some((i) => i.type === "DO" && !!i.doc) && !docsWithBank({ bankSets: st.bankSets ?? [] }, s);
+  && s.checklist.some((i) => i.type === "DO" && !!i.doc) && !docsWithBank({ bankSets: st.bankSets ?? [] }, s) && !billsOnTheWay(s);
 /** The applicant checks the credit its bank issued against its application, once for each version, while no amendment
  * it asked is open (UCP 600 Art. 10). */
 /** Paid in advance: the seller confirms the importer's payment reached its account, once, while the file waits for it

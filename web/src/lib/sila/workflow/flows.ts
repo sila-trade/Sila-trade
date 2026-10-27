@@ -137,12 +137,20 @@ export const ORDERS: Order[] = [
     why: "The delivery order is issued against the bill of lading the bank releases (endorsed, or the eBL transferred) once paid.",
     rule: "Maritime Law Art. 178, 185; URC 522 Art. 7(c); UCP 600; TRADE-FLOWS §5" },
   // (the goods in before the original bills: the bank's shipping guarantee stands in for one)
-  { id: "guarantee-arrival", step: "P4.x", does: "guarantee", after: ["arrived", "in:transport"], when: { payment: BANKS, bill: ["paper"], guarantee: true },
-    why: "The importer's bank issues its shipping guarantee to the carrier for goods that have arrived, on the transport document's particulars, while the original bills are still with the bank.",
+  { id: "guarantee-arrival", step: "P4.x", does: "guarantee", after: ["arrived", "in:transport"], when: { bill: ["paper"], guarantee: true },
+    why: "The importer's bank issues its shipping guarantee to the carrier for goods that have arrived, on the transport document's particulars, while the original bills are still with the bank or on their way.",
     rule: "Maritime Law Art. 185; common bank practice; TRADE-FLOWS P4.x" },
-  { id: "do-guarantee", step: "P4.x", does: "in:DO", after: ["guarantee"], when: { payment: BANKS, bill: ["paper"], guarantee: true },
+  { id: "do-guarantee", step: "P4.x", does: "in:DO", after: ["guarantee"], when: { bill: ["paper"], guarantee: true },
     why: "Taken against the bank's shipping guarantee, the delivery order is issued against it instead of an original bill of lading.",
     rule: "Maritime Law Art. 185; common bank practice; TRADE-FLOWS P4.x" },
+
+  // (outside the banks, by courier from whoever holds them: one in the importer's hands, unless released by telex)
+  { id: "original-after-bill", step: "P1.4", does: "bill:in", after: ["in:transport"], when: { payment: ["advance", "open", "ncv"], mode: ["sea"], bill: ["paper"] },
+    why: "The carrier issues the original bills of lading to the shipper, which sends them on to the importer by courier, or has them released by telex.",
+    rule: "Maritime Law Art. 178; TRADE-FLOWS P1.4" },
+  { id: "do-original", step: "P1.5", does: "in:DO", after: ["bill:in|guarantee"], when: { payment: ["advance", "open", "ncv"], mode: ["sea"], bill: ["paper"] },
+    why: "The shipping agent issues the delivery order against an original bill of lading handed in, endorsed by the importer (or against the bank's shipping guarantee): it reaches the importer by courier, unless the bill was released by telex.",
+    rule: "Maritime Law Art. 178, 185; TRADE-FLOWS P1.4–P1.5, P2.2" },
 
   // ---- the declaration (S14): from the originals the payment path delivers
   { id: "ready-after-release", step: "S14", does: "told:ready", after: [RELEASED], when: { payment: BANKS },
@@ -194,6 +202,7 @@ export const EVENTS: Record<string, string> = {
   "bank:remitted": "the bank remits the proceeds to the seller",
   "arrived": "the goods arrive",
   "guarantee": "the importer's bank issues its shipping guarantee to the carrier",
+  "bill:in": "an original bill of lading is in the importer's hands (or the bill is released by telex)",
   "in:DO": "the delivery order is in",
   "broker:in": "the broker has the file",
   "told:ready": "the broker is told the file is ready to declare",

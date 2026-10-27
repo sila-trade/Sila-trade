@@ -133,8 +133,9 @@ let t;
   await col.getByRole("button", { name: /^Record (PAI's|the Public Authority for Industry's) exemption$/ }).click(); await col.waitForTimeout(400);
   await col.fill("#ie-ref", "B9-2026-60417");
   await col.getByRole("dialog").getByRole("button", { name: /^Record it$/ }).click();
-  st = await until(col, (x) => x.shipments.find((s) => s.id === fileId)?.industry?.ref === "B9-2026-60417");
-  ok(st.shipments.find((x) => x.id === fileId)?.industry?.cert === "PAI-IE-2026-0417", "the colleague records PAI's exemption for the shipment, under the certificate");
+  st = await until(col, (x) => x.shipments.find((s) => s.id === fileId)?.dutyExempt?.ref === "B9-2026-60417");
+  { const ex = st.shipments.find((x) => x.id === fileId)?.dutyExempt;
+    ok(ex?.basis === "industry" && ex?.cert === "PAI-IE-2026-0417", `the colleague records PAI's exemption for the shipment, under the certificate (${JSON.stringify(ex ?? null)})`); }
   await brk.goto("about:blank"); await brk.goto(`${B}/broker/declaration/?id=${fileId}`); await brk.waitForTimeout(2000);
   const sheet = await main(brk);
   ok(/Industrial exemption \((PAI|Public Authority for Industry)/.test(sheet) && /None, under (PAI's|the Public Authority for Industry's) industrial exemption B9-2026-60417/i.test(sheet), `the broker's sheet cites PAI's exemption and charges no duty on the line (${sheet.split("\n").filter((l) => /exemption|Duty/i.test(l)).slice(0, 4).join(" / ")})`);

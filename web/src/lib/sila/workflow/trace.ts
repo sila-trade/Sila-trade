@@ -1,4 +1,5 @@
 import { BEFORE_PAYMENT } from "../bank";
+import { heldForBalance } from "../engine";
 import { CARRIAGE_TYPES } from "../catalog";
 import { sellerCarries } from "../incoterms";
 import { permitsFirst } from "../process";
@@ -54,6 +55,8 @@ export function observe(st: Pick<State, "requests" | "notices" | "bankSets" | "d
   if (s.advanceReceived) e.add("advance:received");
   if (s.checklist.some((i) => i.addedBy === "terms" && i.type === "SETTLE" && !!i.doc)) e.add("balance:paid");
   if (s.balanceReceived) e.add("balance:received");
+  // an original bill in the importer's hands outside the banks (or released by telex, once the seller lets it go)
+  if (s.originals?.receivedAt || (s.originals?.how === "telex" && !heldForBalance(s) && e.has("in:transport"))) e.add("bill:in");
   if (s.collectionTerms) e.add("terms:given");
   for (const x of (st.bankSets ?? []).filter((y) => y.shipment === s.id && !!y.to && y.to === s.bank)) {
     if (x.presentedAt) e.add("set:sent");
@@ -100,7 +103,7 @@ export function recorded(ev: string, types: string[]): boolean {
   if (k === "asked") { const [what, who] = v.split("@"); return (what === "seller-docs" && !who) || ((what === "transport" || types.includes(what)) && ["supplier", "importer", "bank", "agent", "forwarder", "broker", "other"].includes(who)); }
   if (k === "in") return ["seller-docs", "transport", "permits-first"].includes(v) || types.includes(v);
   if (k === "bank") return ["named", "taken", "received"].includes(v) || (BANK_ACTS as readonly string[]).includes(v);
-  return ["broker:in", "credit:asked", "credit:in", "advance:received", "balance:paid", "balance:received", "terms:given", "set:sent", "importer:honoured", "told:ready", "decl:draft", "decl:approved", "decl:filed"].includes(ev);
+  return ["broker:in", "credit:asked", "credit:in", "advance:received", "balance:paid", "balance:received", "bill:in", "terms:given", "set:sent", "importer:honoured", "told:ready", "decl:draft", "decl:approved", "decl:filed"].includes(ev);
 }
 
 /** The choices a file was opened with, as the orders read them. */

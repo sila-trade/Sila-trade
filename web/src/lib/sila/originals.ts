@@ -16,7 +16,10 @@ export { ORIGINAL_CERTS };
 export function originalsOwed(st: Pick<State, "docs">, s: Shipment): { bills: boolean; certs: DocType[]; how: "courier" | "bank" | "truck"; to: string; from: string } | undefined {
   const bl = s.checklist.find((i) => i.type === "BL" && !!i.doc);
   const bill = bl?.doc ? st.docs[bl.doc] : undefined;
-  const bills = !!bill && !bill.ebl && s.billKind !== "swb" && !!s.originals && s.originals.how !== "telex";
+  // (an eBL switched to paper: the line issues the paper set to its holder, which sends it on unless it is the importer)
+  const paper = bill?.ebl?.state === "paper" ? bill.ebl : undefined;
+  const bills = !!bill && (!bill.ebl || !!paper) && s.billKind !== "swb" && !!s.originals && s.originals.how !== "telex";
+  const holder = paper ? (paper.holder === s.importer ? paper.carrier : paper.holder) : bill?.submittedBy;
   const certs = ORIGINAL_CERTS.filter((t) => s.checklist.some((i) => i.type === t && !!i.doc));
   if (!bills && !certs.length) return undefined;
   // they go once the goods are shipped, with the transport document (by road, with the truck)
@@ -28,10 +31,10 @@ export function originalsOwed(st: Pick<State, "docs">, s: Shipment): { bills: bo
   // certificate the credit doesn't call for (the bank disregards it, UCP 600 Art. 14(g)), go to the importer direct
   if ((s.payment === "lc" || s.payment === "cad") && s.bank) {
     const calls = bankCalls(st, s), direct = certs.filter((t) => !calls.includes(t)), bill2 = bills && s.originals!.how !== "bank";
-    if (!bill2 && !direct.length) return { bills, certs, how: "bank", to: s.bank, from: bills ? bill!.submittedBy : certFrom(certs) };
-    return { bills: bill2, certs: direct, how: s.mode === "land" ? "truck" : "courier", to: s.importer, from: bill2 ? bill!.submittedBy : certFrom(direct) };
+    if (!bill2 && !direct.length) return { bills, certs, how: "bank", to: s.bank, from: bills ? holder! : certFrom(certs) };
+    return { bills: bill2, certs: direct, how: s.mode === "land" ? "truck" : "courier", to: s.importer, from: bill2 ? holder! : certFrom(direct) };
   }
-  return { bills, certs, how: s.mode === "land" ? "truck" : "courier", to: s.importer, from: bills ? bill!.submittedBy : certFrom(certs) };
+  return { bills, certs, how: s.mode === "land" ? "truck" : "courier", to: s.importer, from: bills ? holder! : certFrom(certs) };
 }
 
 /** The certificates in a set an agency takes only on paper: with an eBL they still travel to the bank by courier. */

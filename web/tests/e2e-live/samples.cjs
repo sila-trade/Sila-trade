@@ -58,6 +58,8 @@ let t;
   st = await until(col, (x) => x.shipments.find((s) => s.id === fileId)?.checklist.find((i) => i.type === "INV")?.state === "checked");
   ok(st.shipments.find((x) => x.id === fileId)?.checklist.find((i) => i.type === "INV")?.state === "checked", "the proforma invoice is in and checked");
 
+  // the importer sends them on to its broker
+  await t.release(col, PW.colleague, fileId, [/^Customs/]);
   await brk.goto("about:blank"); await brk.goto(`${B}/broker/declaration/?id=${fileId}`); await brk.waitForTimeout(2000);
   const sheet = await main(brk);
   ok(/Terms of payment\s+No commercial value/.test(sheet), `the broker's sheet says nothing is paid (${sheet.split("\n").filter((l) => /payment|commercial/i.test(l)).slice(0, 3).join(" / ")})`);

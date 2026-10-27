@@ -49,8 +49,10 @@ against them. Sources: docs/build/TRADE-FLOWS.md.
 | S9 | the transport document is in | the goods are loaded | always | Maritime Law Art. 176–178; UCP 600 Art. 19–25; TRADE-FLOWS S9 |
 | S13 | the delivery order is in | the goods arrive | by sea or air | Maritime Law Art. 184; TRADE-FLOWS S12–S13 |
 | S13 | the delivery order is in | the bank releases the documents to the importer, or the bank releases the documents against the accepted draft | paid by credit or by collection, a paper bill or an eBL | Maritime Law Art. 178, 185; URC 522 Art. 7(c); UCP 600; TRADE-FLOWS §5 |
-| P4.x | the importer's bank issues its shipping guarantee to the carrier | the goods arrive; the transport document is in | paid by credit or by collection, a paper bill, the goods taken against the bank's shipping guarantee | Maritime Law Art. 185; common bank practice; TRADE-FLOWS P4.x |
-| P4.x | the delivery order is in | the importer's bank issues its shipping guarantee to the carrier | paid by credit or by collection, a paper bill, the goods taken against the bank's shipping guarantee | Maritime Law Art. 185; common bank practice; TRADE-FLOWS P4.x |
+| P4.x | the importer's bank issues its shipping guarantee to the carrier | the goods arrive; the transport document is in | a paper bill, the goods taken against the bank's shipping guarantee | Maritime Law Art. 185; common bank practice; TRADE-FLOWS P4.x |
+| P4.x | the delivery order is in | the importer's bank issues its shipping guarantee to the carrier | a paper bill, the goods taken against the bank's shipping guarantee | Maritime Law Art. 185; common bank practice; TRADE-FLOWS P4.x |
+| P1.4 | an original bill of lading is in the importer's hands (or the bill is released by telex) | the transport document is in | paid in advance or on open account or nothing (no commercial value), by sea, a paper bill | Maritime Law Art. 178; TRADE-FLOWS P1.4 |
+| P1.5 | the delivery order is in | an original bill of lading is in the importer's hands (or the bill is released by telex), or the importer's bank issues its shipping guarantee to the carrier | paid in advance or on open account or nothing (no commercial value), by sea, a paper bill | Maritime Law Art. 178, 185; TRADE-FLOWS P1.4–P1.5, P2.2 |
 | S14 | the broker is told the file is ready to declare | the bank releases the documents to the importer, or the bank releases the documents against the accepted draft | paid by credit or by collection | CCL Art. 27(1), 48; URC 522 Art. 7(c); UCP 600; TRADE-FLOWS S11, S14 |
 | S14 | the broker is told the file is ready to declare | the seller's shipping documents are in | always | CCL Art. 47–49; TRADE-FLOWS S14 |
 | S14 | the licensed broker approves the declaration | the bank releases the documents to the importer, or the bank releases the documents against the accepted draft | paid by credit or by collection | CCL Art. 27(1); TRADE-FLOWS S11, S14 |
@@ -66,6 +68,29 @@ Events on one line follow every line above them that they are ordered after, and
 themselves.
 
 - Advance payment; sea, paper bill of lading; the seller books the carriage (C and D terms)
+
+1. The seller's proforma invoice is in; The broker has the file
+2. The importer's transfer confirmation is in; The declaration is prepared
+3. The seller confirms the payment reached it
+4. The seller is asked for its shipping documents; The goods are loaded
+5. The seller's shipping documents are in; The goods arrive; The transport document is in
+6. An original bill of lading is in the importer's hands (or the bill is released by telex); The broker is told the file is ready to declare
+7. The delivery order is in
+8. The licensed broker approves the declaration
+9. The declaration is filed in the customs system
+
+- Advance payment; sea, paper bill of lading; the importer's forwarder books it (E and F terms)
+
+1. The seller's proforma invoice is in; The broker has the file
+2. The importer's transfer confirmation is in; The declaration is prepared
+3. The seller confirms the payment reached it
+4. The seller is asked for its shipping documents; The importer's forwarder is asked for the transport document; The goods are loaded
+5. The seller's shipping documents are in; The goods arrive; The transport document is in
+6. An original bill of lading is in the importer's hands (or the bill is released by telex); The broker is told the file is ready to declare
+7. The delivery order is in
+8. The licensed broker approves the declaration
+9. The declaration is filed in the customs system
+
 - Advance payment; sea, sea waybill; the seller books the carriage (C and D terms)
 - Advance payment; sea, eBL; the seller books the carriage (C and D terms)
 - Advance payment; air; the seller books the carriage (C and D terms)
@@ -79,7 +104,6 @@ themselves.
 7. The licensed broker approves the declaration
 8. The declaration is filed in the customs system
 
-- Advance payment; sea, paper bill of lading; the importer's forwarder books it (E and F terms)
 - Advance payment; sea, sea waybill; the importer's forwarder books it (E and F terms)
 - Advance payment; sea, eBL; the importer's forwarder books it (E and F terms)
 - Advance payment; air; the importer's forwarder books it (E and F terms)
@@ -114,6 +138,25 @@ themselves.
 7. The declaration is filed in the customs system
 
 - Open account; sea, paper bill of lading; the seller books the carriage (C and D terms)
+
+1. The seller's proforma invoice is in; The broker has the file
+2. The seller is asked for its shipping documents; The goods are loaded; The declaration is prepared
+3. The seller's shipping documents are in; The goods arrive; The transport document is in
+4. An original bill of lading is in the importer's hands (or the bill is released by telex); The broker is told the file is ready to declare
+5. The delivery order is in
+6. The licensed broker approves the declaration
+7. The declaration is filed in the customs system
+
+- Open account; sea, paper bill of lading; the importer's forwarder books it (E and F terms)
+
+1. The seller's proforma invoice is in; The broker has the file
+2. The seller is asked for its shipping documents; The importer's forwarder is asked for the transport document; The goods are loaded; The declaration is prepared
+3. The seller's shipping documents are in; The goods arrive; The transport document is in
+4. An original bill of lading is in the importer's hands (or the bill is released by telex); The broker is told the file is ready to declare
+5. The delivery order is in
+6. The licensed broker approves the declaration
+7. The declaration is filed in the customs system
+
 - Open account; sea, sea waybill; the seller books the carriage (C and D terms)
 - Open account; sea, eBL; the seller books the carriage (C and D terms)
 - Open account; air; the seller books the carriage (C and D terms)
@@ -125,7 +168,6 @@ themselves.
 5. The licensed broker approves the declaration
 6. The declaration is filed in the customs system
 
-- Open account; sea, paper bill of lading; the importer's forwarder books it (E and F terms)
 - Open account; sea, sea waybill; the importer's forwarder books it (E and F terms)
 - Open account; sea, eBL; the importer's forwarder books it (E and F terms)
 - Open account; air; the importer's forwarder books it (E and F terms)
@@ -401,6 +443,14 @@ themselves.
 
 - No commercial value; sea, paper bill of lading; the seller books the carriage (C and D terms)
 - No commercial value; sea, paper bill of lading; the importer's forwarder books it (E and F terms)
+
+1. The seller is asked for its shipping documents; The goods are loaded; The broker has the file
+2. The seller's shipping documents are in; The goods arrive; The transport document is in; The declaration is prepared
+3. An original bill of lading is in the importer's hands (or the bill is released by telex); The broker is told the file is ready to declare
+4. The delivery order is in
+5. The licensed broker approves the declaration
+6. The declaration is filed in the customs system
+
 - No commercial value; sea, sea waybill; the seller books the carriage (C and D terms)
 - No commercial value; sea, sea waybill; the importer's forwarder books it (E and F terms)
 - No commercial value; sea, eBL; the seller books the carriage (C and D terms)

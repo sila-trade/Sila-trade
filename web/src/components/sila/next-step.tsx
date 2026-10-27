@@ -22,6 +22,7 @@ import { useT } from "../i18n-provider";
 import { btn, cx, Switch } from "../ui";
 import { useNow, useTx, WithRefs } from "./bits";
 import { TermHelp } from "./explain";
+import { ReceiveBills } from "./bills-in";
 
 /**
  * What to do now on this file, for the person looking at it: where it stands, the one thing to do (or that there is
@@ -49,6 +50,7 @@ export function NextStep({ s, me, here, onSubmit, onRemind, onMessage, onOpen, o
   const [naming, setNaming] = useState(false);
   const [recording, setRecording] = useState(false);
   const [guaranteeing, setGuaranteeing] = useState<"" | "record" | "back">("");
+  const [billsIn, setBillsIn] = useState(false);
   const [supplying, setSupplying] = useState(false);
   const [brokering, setBrokering] = useState(false);
   const [sharing, setSharing] = useState(false);
@@ -72,6 +74,7 @@ export function NextStep({ s, me, here, onSubmit, onRemind, onMessage, onOpen, o
     else if (a.kind === "bankRelease") setRecording(true);
     else if (a.kind === "guarantee") setGuaranteeing("record");
     else if (a.kind === "guaranteeBack") setGuaranteeing("back");
+    else if (a.kind === "billsIn") setBillsIn(true);
     else if (a.kind === "supplier") setSupplying(true);
     else if (a.kind === "nameBroker") setBrokering(true);
     else if (a.kind === "share") setSharing(!sharing);
@@ -131,6 +134,7 @@ export function NextStep({ s, me, here, onSubmit, onRemind, onMessage, onOpen, o
       {(plan.primary?.kind === "bankRelease" || plan.secondary?.kind === "bankRelease") && <RecordBankRelease s={s} me={me} open={recording} onClose={() => setRecording(false)} />}
       {(plan.primary?.kind === "guarantee" || plan.secondary?.kind === "guarantee") && <RecordGuarantee s={s} me={me} open={guaranteeing === "record"} onClose={() => setGuaranteeing("")} />}
       {plan.primary?.kind === "guaranteeBack" && <ReturnGuarantee s={s} me={me} open={guaranteeing === "back"} onClose={() => setGuaranteeing("")} />}
+      {plan.primary?.kind === "billsIn" && <ReceiveBills s={s} me={me} open={billsIn} onClose={() => setBillsIn(false)} />}
       {!s.exporter && <NameSupplier s={s} me={me} open={supplying} onClose={() => setSupplying(false)} />}
       {canNameBroker(s, me.actor) && <NameBroker s={s} me={me} open={brokering} onClose={() => setBrokering(false)} />}
     </section>

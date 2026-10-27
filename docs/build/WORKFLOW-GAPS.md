@@ -216,6 +216,26 @@ through them.
 | 16 | Nothing particular | Goods of no commercial value (samples, free replacements) as a choice when the file opens: a proforma "for customs purposes only", no payment, the duty estimated on its value |
 | 17 | Delegations: an exporter invites a verified representative (a forwarder) to file for it, chooses who pays; no sub-delegation; an active window | The supplier hands its document request to its forwarder from its link; the forwarder sends them for the supplier; the supplier can take it back |
 
+### 5.2b Built (on the work branch, not released)
+
+- **Row 10, deposit then balance.** The proforma states the deposit; once the seller confirms it, the balance is a step
+  after the transport document: the importer pays it against the bill's copy and uploads the transfer confirmation,
+  checked against the seller's account. By sea the seller keeps the title (originals, telex release or eBL) until it
+  confirms the balance, and the delivery order waits. Tests: `server/test/balance.test.ts`; live: `balance.cjs`.
+- **Row 12, originals late outside the banks.** Paid in advance, on open account or nothing paid, by sea on a paper bill
+  (an eBL switched to paper included), the delivery order waits for an original in the importer's hands: the importer
+  records the bills received. The goods in first, its bank's shipping guarantee stands in (not while the seller keeps
+  the bills for a balance); once the bills come, one goes to the agent, which returns the guarantee. Released by telex,
+  none is needed. Tests: `server/test/bills-in.test.ts`; live: `balance.cjs`.
+- **Row 15, other exemptions.** One mechanism for every basis the law gives: PAI's industrial exemption, KDIPA, military
+  (GCC CCL Art. 102), diplomatic (Arts. 99–101), charities (Art. 104), goods returned and goods returned after repair
+  (Art. 105, the duty on the value the repair added). Each is recorded with its body's reference and day; the sheet
+  cites it and the estimate leaves out what it covers. Tests: `server/test/duty-exempt.test.ts`; live: `exempt.cjs`,
+  `plant.cjs`.
+- **Row 16, no commercial value.** A choice at opening beside the ways of paying: no deal and no payment, the supplier's
+  proforma invoice states the value for customs, and the duty is estimated on it. Tests: `server/test/ncv.test.ts`;
+  live: `samples.cjs`.
+
 ### 5.3 Out of the MVP (decided)
 
 Express couriers and post; temporary admission and ATA carnets; transit through Kuwait to Iraq; Kuwait's free trade zone,

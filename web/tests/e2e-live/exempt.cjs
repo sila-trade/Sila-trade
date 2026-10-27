@@ -68,11 +68,14 @@ let t;
   const ex = st.shipments.find((x) => x.id === fileId)?.dutyExempt;
   ok(ex?.basis === "repaired" && ex?.added === 1200, `the importer records the goods returned after repair, with the value the repair added (${JSON.stringify(ex)})`);
 
-  // ---- the broker's sheet cites it, and charges the value the repair added alone
+  // ---- the importer sends the documents on to its broker: its sheet cites the exemption, and charges the value the
+  // repair added alone
+  await t.release(col, PW.colleague, fileId, [/^Customs/]);
   await brk.goto("about:blank"); await brk.goto(`${B}/broker/declaration/?id=${fileId}`); await brk.waitForTimeout(2000);
   const sheet = await main(brk);
   ok(/Returned after repair abroad\s+EXP-26-118807/.test(sheet), `the broker's sheet cites the export declaration (${sheet.split("\n").filter((l) => /repair|Returned/i.test(l)).slice(0, 3).join(" / ")})`);
-  ok(/on the value the repair added/.test(sheet), `the duty estimate falls on the value the repair added (${sheet.split("\n").filter((l) => /duty|estimate/i.test(l)).slice(0, 3).join(" / ")})`);
+  { const at = sheet.split("\n").findIndex((l) => /Sila's estimate/.test(l));
+    ok(/on the value the repair added/i.test(sheet), `the duty estimate falls on the value the repair added (${sheet.split("\n").slice(Math.max(0, at), at + 3).join(" / ")})`); }
   await brk.screenshot({ path: `${t.OUT}/exempt-1-sheet.png`, fullPage: true });
 
   await t.finish();

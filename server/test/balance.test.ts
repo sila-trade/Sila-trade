@@ -127,9 +127,11 @@ describe("a deposit, then the balance against a copy of the bill of lading", () 
     expect(() => COMMANDS.confirmBalance(st, seller, id)).toThrow(expect.objectContaining({ code: "not_now" }));
     // the title goes now
     expect(heldForBalance(s)).toBe(false);
-    expect(isActionable(s.checklist.find((i) => i.type === "DO")!, s, now)).toBe(true);
     COMMANDS.sendOriginals(st, seller, id, "DHL", "D-1");
     expect(s.originalsSent?.courier).toBe("DHL");
+    // (the delivery order is collected with one, once it reaches the importer)
+    COMMANDS.receiveBills(st, imp, id);
+    expect(isActionable(s.checklist.find((i) => i.type === "DO")!, s, now)).toBe(true);
   });
 
   it("a balance short, or sent to another account than the proforma's, is flagged for the two parties, never held", () => {
