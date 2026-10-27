@@ -54,7 +54,7 @@ describe("the industrial exemption", () => {
     expect(before.each.some((x) => x.exempt)).toBe(false);
     expect(() => COMMANDS.recordIndustry(st, imp, FILE, " ")).toThrow(expect.objectContaining({ code: "no_ref" }));
     COMMANDS.recordIndustry(st, imp, FILE, "B9-2026-55101");
-    expect(file().industry).toMatchObject({ ref: "B9-2026-55101", cert: "PAI-IE-1", codes: [code()], by: imp.person });
+    expect(file().dutyExempt).toMatchObject({ basis: "industry", ref: "B9-2026-55101", cert: "PAI-IE-1", codes: [code()], by: imp.person });
     expect(file().events.some((e) => /recorded PAI's industrial exemption B9-2026-55101 for this shipment, under certificate PAI-IE-1/.test(e.action.en))).toBe(true);
     // the lines it covers owe nothing in Sila's estimate
     const after = sheetDuty(st, file());
@@ -70,6 +70,6 @@ describe("the industrial exemption", () => {
     expect(canRecordIndustry(st, file(), imp)).toBe(false);
     expect(() => COMMANDS.recordIndustry(st, imp, FILE, "B9-2026-55102")).toThrow(expect.objectContaining({ code: "not_now" }));
     // the certificate itself is the importer's to read: the broker reads the shipment's exemption, not the certificate
-    expect(viewFor(st, "bahar").shipments.find((s) => s.id === FILE)?.industry?.ref).toBe("B9-2026-55101");
+    expect(viewFor(st, "bahar").shipments.find((s) => s.id === FILE)?.dutyExempt?.ref).toBe("B9-2026-55101");
   });
 });

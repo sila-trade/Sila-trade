@@ -222,6 +222,9 @@ export type Goods = (typeof GOODS_KINDS)[number];
 export const LAYERS = ["baseline", "mode", "origin", "goods", "terms", "payment"] as const;
 export type Layer = (typeof LAYERS)[number];
 /** How the importer pays the supplier: decides where the original documents go. */
+/** What a shipment may be exempt from duty on (exemptions.ts). */
+export const DUTY_BASES = ["industry", "investment", "military", "diplomatic", "charity", "returned", "repaired"] as const;
+export type DutyBasis = (typeof DUTY_BASES)[number];
 /** (`ncv`: goods of no commercial value, samples or replacements sent free of charge: nothing is paid) */
 export const PAYMENT_KINDS = ["advance", "open", "cad", "lc", "ncv"] as const;
 export type Payment = (typeof PAYMENT_KINDS)[number];
@@ -839,7 +842,13 @@ export type Shipment = {
    * its reference and day, under the plant's certificate `cert`; `codes`, the file's tariff lines it covers, on which
    * Sila's duty estimate charges nothing. Customs applies it on the declaration.
    */
-  industry?: { ref: string; on: string; cert: string; codes: string[]; by: string; at: string };
+  /**
+   * The shipment exempt from duty, as the importer records the exempting body's decision for it with that body's
+   * reference (the decision is the body's, and customs applies it in its own system): `basis` (exemptions.ts), the lines
+   * it covers, and for goods returned after repair abroad the value the repair added, which alone is charged (`added`,
+   * in the invoice's currency). `cert`: under PAI's industrial exemption, the importer's certificate.
+   */
+  dutyExempt?: { basis: DutyBasis; ref: string; on: string; cert?: string; codes: string[]; added?: number; by: string; at: string };
   /** under a credit: when it first counted, and the supplier was asked for its documents under it */
   creditAskedAt?: string;
   /** the applicant checked the credit its bank issued (this version of it) against its application, and took it */

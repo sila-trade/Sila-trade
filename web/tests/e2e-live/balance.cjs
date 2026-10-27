@@ -123,7 +123,8 @@ let t;
   const agentTok = st.requests.find((r) => r.shipment === fileId && r.to === agentOrg?.id)?.token;
   const ag = await page("agent"); ag.link = agentTok;
   await ag.goto(`${B}/request/?t=${agentTok}`); await ag.waitForTimeout(1800);
-  ok(/Waiting for an original bill of lading/.test(await main(ag)), `the agent waits for an original bill (${(await main(ag)).split("\n").slice(0, 5).join(" / ")})`);
+  ok(/Waiting for an original bill of lading/.test(await main(ag)), `the agent waits for an original bill (${(await main(ag)).split("\n").slice(0, 40).join(" / ")})`);
+  await ag.screenshot({ path: `${t.OUT}/balance-3-agent-waits.png`, fullPage: true });
 
   // ---- the supplier confirms the balance arrived, and sends the originals
   await sp.goto("about:blank"); await sp.goto(`${B}/request/?t=${sp.link}`); await sp.waitForTimeout(1800);

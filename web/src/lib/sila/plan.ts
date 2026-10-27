@@ -1651,7 +1651,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
   const next = later.find((i) => i.owner === me.org.id);
   { const p = verifyStep(); if (p) return p; }
   // the shipping agent, the goods in, paid in part: the seller keeps the title until it confirms the balance reached it
-  if (me.org.id === s.agent && next?.type === "DO" && heldForBalance(s) && hasArrived(s, now)) {
+  if (me.org.id === s.agent && later.some((i) => i.owner === me.org.id && i.type === "DO") && heldForBalance(s) && hasArrived(s, now)) {
     const seller = name(s.exporter), title = titleOnBalance(s, { en: name(s.importer), ar: `إلى ${name(s.importer)}` })!;
     const telex = s.originals?.how === "telex", ebl = s.billKind === "ebl";
     return { tone: "wait", title: telex ? tx("Waiting for the bill's telex release", "بانتظار الإفراج البرقي عن البوليصة") : ebl ? tx("Waiting for the eBL's surrender", "بانتظار تسليم البوليصة الإلكترونية") : tx("Waiting for an original bill of lading", "بانتظار أصل بوليصة الشحن"),

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { CommandName } from "@core/actions";
-import { AGENCY_PATHS, BANK_ACTS, COLLECTIONS, DISPOSALS, DOC_TYPES, GOODS_KINDS, LAYERS, MILESTONES, MODES, ORIGIN_GROUPS, OUTCOMES, PAYMENT_KINDS, RULE_OWNERS, SHORTS, WORKSPACES, type Ws } from "@core/types";
+import { AGENCY_PATHS, BANK_ACTS, COLLECTIONS, DISPOSALS, DOC_TYPES, DUTY_BASES, GOODS_KINDS, LAYERS, MILESTONES, MODES, ORIGIN_GROUPS, OUTCOMES, PAYMENT_KINDS, RULE_OWNERS, SHORTS, WORKSPACES, type Ws } from "@core/types";
 import { DECLARED } from "./rows";
 import type { Need } from "./slice";
 import { OPERATOR } from "@core/gov";
@@ -201,6 +201,7 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   returnGuarantee: spec(t(id), onFile, { link: true }),
   // PAI's industrial exemption for the shipment, under the importer's certificate: its reference and the day
   recordIndustry: spec(t(id, text(80), iso.optional()), onFile, { ws: ["trade"] }),
+  recordDutyExempt: spec(t(id, z.enum(DUTY_BASES), text(80), iso.optional(), z.array(z.string().regex(/^\d{12}$/)).max(200).optional(), z.number().positive().max(1e12).optional()), onFile, { ws: ["trade"] }),
   sendOriginals: spec(t(id, text(80).optional(), text(80).optional()), onFile, { link: true }),
   returnOriginals: spec(t(id, text(80), text(80).optional()), onFile),
   sendSetOriginals: spec(t(id, id, text(80), text(80).optional()), onFile, { link: true }),

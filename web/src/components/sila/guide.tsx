@@ -8,7 +8,8 @@ import { clock } from "@/lib/sila/env";
 import { askedAgain, hasAgent } from "@/lib/sila/catalog";
 import { availableFrom, collectingOf, isDeclared, isLater, isOpen } from "@/lib/sila/engine";
 import { govName } from "@/lib/sila/law";
-import { canAmend, canRecordGuarantee, canRecordIndustry, canReturnGuarantee, industryLines } from "@/lib/sila/policy";
+import { canAmend, canRecordDutyExempt, canRecordGuarantee, canRecordIndustry, canReturnGuarantee, industryLines } from "@/lib/sila/policy";
+import { DUTY_BASIS, inSentence } from "@/lib/sila/exemptions";
 import { CUSTOMS } from "@/lib/sila/gov";
 import type { Me } from "@/lib/sila/me";
 import { stepDetail, stepsOf, stepTitle, UNNAMED_AGENT, type Step } from "@/lib/sila/process";
@@ -39,7 +40,8 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
   const [shown, setShown] = useState<Record<string, boolean>>({});
   const [returning, setReturning] = useState(false);
   const [guaranteeing, setGuaranteeing] = useState(false);
-  const [exempting, setExempting] = useState(false);
+  // (PAI's, where the importer's certificate covers the goods; any other body's, chosen in it)
+  const [exempting, setExempting] = useState<"industry" | "any" | null>(null);
   const d = s.declaration;
   const unnamed = s.mode === "air" ? tx("the airline's cargo agent", "وكيل الشحن الجوي لشركة الطيران") : tx("the carrier's shipping agent", "الوكيل الملاحي للناقل");
   // (a party not named yet, the supplier of a file a broker opened, is no one to show)
@@ -76,11 +78,17 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
   // a plant's inputs under PAI's industrial exemption: the importer records the shipment's exemption once PAI has sent
   // it to the customs system, and the broker claims it on the declaration
   function industryNote(): React.ReactNode {
-    if (s.industry && (me.org.id === s.importer || isBroker)) return tx(`Under PAI's industrial exemption ${s.industry.ref}.`, `بموجب الإعفاء الصناعي ${s.industry.ref}.`);
-    if (!canRecordIndustry(me.st, s, me.actor)) return null;
-    const n = s.lines.filter((l) => industryLines(me.st, s).includes(l.hs)).length;
-    return <>{tx(`Your PAI certificate covers ${n} of the goods lines.`, `تشمل شهادة الإعفاء الصناعي ${n} من بنود البضاعة.`)} <button onClick={() => setExempting(true)} className="font-medium text-sea-700 underline-offset-2 hover:underline">{tx("Record PAI's exemption", "سجّلوا إعفاء الهيئة")}</button></>;
+    const ex = s.dutyExempt;
+    if (ex && (me.org.id === s.importer || isBroker)) { const n = DUTY_BASIS[ex.basis].name; return tx(`Under ${inSentence(n.en)} ${ex.ref}.`, `بموجب ${n.ar} ${ex.ref}.`); }
+    if (canRecordIndustry(me.st, s, me.actor)) {
+      const n = s.lines.filter((l) => industryLines(me.st, s).includes(l.hs)).length;
+      return <>{tx(`Your PAI certificate covers ${n} of the goods lines.`, `تشمل شهادة الإعفاء الصناعي ${n} من بنود البضاعة.`)} <button onClick={() => setExempting("industry")} className="font-medium text-sea-700 underline-offset-2 hover:underline">{tx("Record PAI's exemption", "سجّلوا إعفاء الهيئة")}</button></>;
+    }
+    // another body's exemption (KDIPA, the military, a mission, a charity) or goods returned: the importer records it
+    if (!canRecordDutyExempt(me.st, s, me.actor)) return null;
+    return <button onClick={() => setExempting("any")} className="font-medium text-sea-700 underline-offset-2 hover:underline">{tx("Exempt from duty? Record the exemption", "معفاة من الرسوم؟ سجّلوا الإعفاء")}</button>;
   }
+
   // the goods in before the original bills: delivered against the bank's shipping guarantee, until an original bill is
   // handed to the agent, which returns it (the broker isn't told the bank)
   function guaranteed(g: NonNullable<Shipment["guarantee"]>): React.ReactNode {
@@ -225,7 +233,7 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
       </ol>
       <ReturnGuarantee s={s} me={me} open={returning} onClose={() => setReturning(false)} />
       {canRecordGuarantee(me.st, s, me.actor) && <RecordGuarantee s={s} me={me} open={guaranteeing} onClose={() => setGuaranteeing(false)} />}
-      {canRecordIndustry(me.st, s, me.actor) && <RecordIndustry s={s} me={me} open={exempting} onClose={() => setExempting(false)} />}
+      {canRecordDutyExempt(me.st, s, me.actor) && exempting && <RecordIndustry s={s} me={me} open onClose={() => setExempting(null)} basis={exempting === "industry" ? "industry" : undefined} />}
     </Card>
   );
 }

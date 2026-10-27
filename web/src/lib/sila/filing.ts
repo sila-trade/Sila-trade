@@ -1,6 +1,7 @@
 import { fmtDate, fmtFils, fmtNum } from "../format";
 import { HOME } from "./home";
 import { termsIn, unitIn, type Bi, type Lang } from "../i18n";
+import { DUTY_BASIS, inSentence } from "./exemptions";
 import { agentRole, COUNTRY, docOn, MODE, packagesIn, paymentOf, POSTS, TRANSPORT_ITEMS } from "./catalog";
 import { docOf, goodsLines, hash, inParts, originClaim, shippedInvoice } from "./engine";
 import { CUSTOMS, govNeeds, govUses } from "./gov";
@@ -41,7 +42,10 @@ export function dutyOnFiling(st: State, s: Shipment): Bi {
 /** Sila's duty estimate for the file's invoice lines, on the customs value (the same figure on the sheet, its items and the PDF). */
 export function sheetDuty(st: State, s: Shipment) {
   const inv = docOf(st, s, "INV");
-  return dutyEstimate(inv?.lines?.length ? goodsLines(st, s) : [], { currency: inv?.currency?.trim().toUpperCase() || s.currency }, valueUplift(customsValue(st, s)), s.industry?.codes);
+  // (goods returned after repair abroad: the duty falls only on the value the repair added, a share of the invoice's)
+  const ex = s.dutyExempt, total = inv?.total ?? (inv?.lines ?? []).reduce((a, l) => a + (l.value ?? 0), 0);
+  const share = ex?.basis === "repaired" && ex.added !== undefined && total > 0 ? Math.min(1, ex.added / total) : 1;
+  return dutyEstimate(inv?.lines?.length ? goodsLines(st, s) : [], { currency: inv?.currency?.trim().toUpperCase() || s.currency }, valueUplift(customsValue(st, s)) * share, ex && ex.basis !== "repaired" ? ex.codes : []);
 }
 
 /**
@@ -60,12 +64,14 @@ export function dutySaid(st: State, s: Shipment, { tx, lang }: Words): string | 
     return tx(`None: paid at the first point of entry${at ? `, ${at.en}` : ""}, declaration ${entry.number}`, `لا رسوم: سُدّدت في منفذ الدخول الأول${at ? `، ${at.ar}` : ""}، البيان ${entry.number}`); }
   const est = sheetDuty(st, s);
   if (!est.each.length) return undefined;
-  // PAI's industrial exemption for the shipment: none on the lines it covers (customs applies it on the declaration)
-  const ind = s.industry;
-  if (ind && est.each.some((x) => x.exempt)) {
-    if (est.each.every((x) => x.exempt || x.free)) return tx(`None, under PAI's industrial exemption ${ind.ref}`, `لا رسوم، بموجب الإعفاء الصناعي ${ind.ref}`);
+  // a body's duty exemption for the shipment: none on the lines it covers (customs applies it on the declaration); goods
+  // returned after repair, the duty on the value the repair added
+  const ex = s.dutyExempt, named = ex ? DUTY_BASIS[ex.basis].name : undefined;
+  if (ex?.basis === "repaired" && est.rated) return tx(`${fmtFils(est.kwd, "en")}, on the value the repair added (${inSentence(named!.en)} ${ex.ref})`, `${fmtFils(est.kwd, "ar")}، على ما أضافه الإصلاح من قيمة (${named!.ar} ${ex.ref})`);
+  if (ex && named && est.each.some((x) => x.exempt)) {
+    if (est.each.every((x) => x.exempt || x.free)) return tx(`None, under ${inSentence(named.en)} ${ex.ref}`, `لا رسوم، بموجب ${named.ar} ${ex.ref}`);
     if (!est.rated) return undefined;
-    return tx(`${fmtFils(est.kwd, "en")}, the lines under PAI's industrial exemption ${ind.ref} left out`, `${fmtFils(est.kwd, "ar")}، دون البنود المشمولة بالإعفاء الصناعي ${ind.ref}`);
+    return tx(`${fmtFils(est.kwd, "en")}, the lines exempt under ${inSentence(named.en)} ${ex.ref} left out`, `${fmtFils(est.kwd, "ar")}، دون البنود المعفاة بموجب ${named.ar} ${ex.ref}`);
   }
   // 0% on every line in the tariff (and no origin claim behind it): nothing to convert into dinars
   if (est.each.every((x) => x.tariff && !x.gcc && !x.arab && !x.specific && x.rate === 0)) return tx("None, as the goods are duty-free", "لا رسوم، فالبضاعة معفاة");
@@ -167,8 +173,10 @@ export function sheetRows(st: State, s: Shipment, broker: Org, { L, tx, lang }: 
     ],
     [
       ...papers.map((d) => ({ k: L(docOn(s, d.type, "short")), v: d.number ? `${d.number}${d.date ? ` · ${fmtDate(d.date, lang)}` : ""}` : "—", from: d, id: !!d.number })),
-      // PAI's exemption, which it sent to the customs system: the declaration claims it under its reference
-      ...(s.industry ? [{ k: tx("Industrial exemption (PAI)", "الإعفاء الصناعي (الهيئة العامة للصناعة)"), v: `${s.industry.ref} · ${fmtDate(s.industry.on, lang)} · ${tx(`certificate ${s.industry.cert}`, `الشهادة ${s.industry.cert}`)}`, id: true }] : []),
+      // a body's duty exemption, which it sent to the customs system (goods returned: their export declaration): the
+      // declaration claims it under its reference
+      ...(s.dutyExempt ? [{ k: L(DUTY_BASIS[s.dutyExempt.basis].row), v: [s.dutyExempt.ref, fmtDate(s.dutyExempt.on, lang), ...(s.dutyExempt.cert ? [tx(`certificate ${s.dutyExempt.cert}`, `الشهادة ${s.dutyExempt.cert}`)] : []),
+        ...(s.dutyExempt.added !== undefined ? [tx(`value added ${s.dutyExempt.added.toLocaleString("en-US")}`, `القيمة المضافة ${s.dutyExempt.added.toLocaleString("en-US")}`)] : [])].join(" · "), id: true }] : []),
     ],
   ];
   const groups: SheetGroup[] = ["declaration", "parties", "transport", "goods", "value", "documents"];

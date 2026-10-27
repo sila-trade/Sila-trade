@@ -142,7 +142,7 @@ const MORE_TURNS: Pace[] = ["line-declines", "agent-declines", "appointment-decl
   "corrects-codes", "broker-removed", "line-removed", "agent-removed", "importer-removed", "release-adds-rule", "tariff-adds", "unshared-early", "resent", "prepares-early", "transfer-currency", "transfer-short", "invoice-differs", "unappointed-waiting", "insurance-late", "invoice-other-buyer",
   "unpaid-held", "unpaid-lapsed", "unpaid-delivered", "refused-returning", "returning-named", "refused-instructions", "maturity-differs", "flawed",
   "waiver-declined", "not-waived-returned", "instructions-honoured", "refused-twice", "waived-holding",
-  "unpaid-returned", "unpaid-protested", "unpaid-delivered-free", "held-returned", "unpaid-again-refused", "dishonoured-held", "named-bill", "two-invoices", "shipping-guarantee", "industry-exemption"];
+  "unpaid-returned", "unpaid-protested", "unpaid-delivered-free", "held-returned", "unpaid-again-refused", "dishonoured-held", "named-bill", "two-invoices", "shipping-guarantee", "industry-exemption", "duty-exempt"];
 /**
  * Who books the carriage and sends its document: the party that books it (the importer under E and F terms, the
  * supplier under C and D) through its forwarder, through its shipping line (the supplier, by sea: Sila's screens give the
@@ -199,7 +199,7 @@ const pacesOf = (pay: string): Pace[] => ([...timingsOf(pay), "returns-invoice",
   "ebl-away-refused", "ebl-from-carrier", "ebl-carrier-paper", "exemption", "adds-document", "codes-confirmed", "broker-ended", "broker-quits", "sharing-off",
   "supplier-suspended", "broker-suspended", "forwarder-removed", "supplier-removed", "person-leaves", "licence-lapsed", "details-changed", "account-changed", "files-cleared",
   "shared-later", "withdrawn", "auto-later", "auto-off", "licence-renewed", "monitoring-cleared", "monitoring-confirmed", "verification-refused", "tariff-changed",
-  "corrects-codes", "broker-removed", "line-removed", "agent-removed", "importer-removed", "release-adds-rule", "tariff-adds", "unshared-early", "resent", "prepares-early", "invoice-differs", "unappointed-waiting", "flawed", "two-invoices", "industry-exemption",
+  "corrects-codes", "broker-removed", "line-removed", "agent-removed", "importer-removed", "release-adds-rule", "tariff-adds", "unshared-early", "resent", "prepares-early", "invoice-differs", "unappointed-waiting", "flawed", "two-invoices", "industry-exemption", "duty-exempt",
   // (title passes from the seller to the buyer itself only where no bank holds it; a bank takes no eBL from another platform)
   ...(pay === "open" || pay === "advance" || pay === "ncv" ? ["ebl-away-back", "ebl-from-platform", "ebl-attached"] as Pace[] : []),
   // (paid in advance, the importer's transfer in another currency than the proforma asks, or short of it)
@@ -493,7 +493,7 @@ type Pace = "as-told" | "bank-late" | "takes-late" | "pays-late" | "returns-invo
   | "originals-short" | "corrects-codes" | "broker-removed" | "line-removed" | "agent-removed" | "importer-removed" | "release-adds-rule" | "tariff-adds" | "unshared-early" | "resent" | "prepares-early" | "transfer-currency" | "transfer-short" | "invoice-differs" | "unappointed-waiting" | "insurance-late" | "invoice-other-buyer"
   | "unpaid-held" | "unpaid-lapsed" | "unpaid-delivered" | "refused-returning" | "returning-named" | "refused-instructions" | "maturity-differs" | "flawed"
   | "waiver-declined" | "not-waived-returned" | "instructions-honoured" | "refused-twice" | "waived-holding"
-  | "unpaid-returned" | "unpaid-protested" | "unpaid-delivered-free" | "held-returned" | "unpaid-again-refused" | "dishonoured-held" | "named-bill" | "two-invoices" | "shipping-guarantee" | "industry-exemption";
+  | "unpaid-returned" | "unpaid-protested" | "unpaid-delivered-free" | "held-returned" | "unpaid-again-refused" | "dishonoured-held" | "named-bill" | "two-invoices" | "shipping-guarantee" | "industry-exemption" | "duty-exempt";
 /** Kuwait's tariff changed by a walk, put back before the next */
 let tariffMoved = false;
 /** the importer a broker opens its file for, where it isn't Gulf Horizon (a client the broker invited to Sila) */
@@ -1416,6 +1416,14 @@ function moveOnce(): boolean {
     });
     return true;
   }
+  // the importer exempt from duty on another body's decision (a military body, a mission, a charity, KDIPA's licensed
+  // investment), or the goods returned: it records it with the body's reference (the export declaration's), each walk
+  // another basis
+  if (pace === "duty-exempt" && !turned && st.orgs[imp]?.member && !!s.broker && !isDeclared(s) && s.lines.length && rules.canRecordDutyExempt(st, s, actor(imp))) {
+    const bases = ["investment", "military", "diplomatic", "charity", "returned", "repaired"] as const, basis = bases[[...`${s.payment}${s.collection ?? ""}${s.mode}${s.billKind ?? ""}${s.incoterm}${s.exporter}`].reduce((a, c) => a + c.charCodeAt(0), 0) % bases.length];
+    taking(imp, `records the ${basis} exemption`, () => COMMANDS.recordDutyExempt(st, actor(imp), id, basis, `EX-${step}`, basis === "returned" || basis === "repaired" ? iso(now - 30 * DAY) : iso(now), undefined, basis === "repaired" ? 250 : undefined));
+    return true;
+  }
   if (planOf(imp)?.primary?.kind === "guaranteeBack") { doing(imp, "hands an original bill of lading to the agent, which returns the guarantee", () => COMMANDS.returnGuarantee(st, actor(imp), id)); return true; }
   // ---- a body's exemption, documents added beyond the checklist, the codes confirmed
   const lift = pace === "exemption" ? s.checklist.find((i) => rules.canRecordExemption(st, s, actor(imp), i)) : undefined;
@@ -2129,7 +2137,8 @@ function walk(name: string, opening: Partial<NewShipment>, p: Pace, setup: Setup
   if (!s.cancelled && ["filed", "audited", "released"].includes(s.declaration.state)) for (const x of wcoProblems(s)) problems.push(`the WCO dataset: ${x}`);
   // (a plant's inputs under PAI's exemption: the estimate charges nothing on the lines it covers; goods of GCC or Arab
   // origin owe none anyway)
-  if (pace === "industry-exemption" && turned && !s.cancelled && sheetDuty(st, s).each.some((x) => !x.exempt && !x.free && s.industry?.codes.some((c) => x.tariff?.code.startsWith(c)))) problems.push("PAI's industrial exemption leaves a line it covers in the duty estimate");
+  if ((pace === "industry-exemption" || pace === "duty-exempt") && turned && !s.cancelled && s.dutyExempt?.basis !== "repaired" && sheetDuty(st, s).each.some((x) => !x.exempt && !x.free && s.dutyExempt?.codes.some((c) => x.tariff?.code.startsWith(c)))) problems.push(`the ${s.dutyExempt?.basis} exemption leaves a line it covers in the duty estimate`);
+  if (pace === "duty-exempt" && !turned) problems.push("the walk never recorded the exemption");
   if (how.deposit && s.payment === "advance" && !s.cancelled && s.advanceReceived && !s.balanceReceived && (s.balanceDue || s.checklist.some((i) => i.type === "PROFORMA" && !!i.doc))) problems.push("the deposit was paid, the balance never confirmed");
   if (pace === "telex" && s.originals?.how !== "telex") problems.push(`the bill was never released by telex (its originals: ${s.originals?.how ?? "none"})`);
   if (pace === "straight" && e?.ebl?.form !== "straight") problems.push(`the eBL was issued ${e?.ebl?.form ?? "never"}, not straight to the importer`);

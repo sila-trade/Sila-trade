@@ -2337,6 +2337,16 @@
    ]
   },
   {
+   "en": "Charities' exemption · {file}",
+   "ar": "إعفاء الجمعيات الخيرية · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
    "en": "Check the draft bill of lading · {file}",
    "ar": "راجعوا مسودة بوليصة الشحن · {file}",
    "to": [
@@ -2454,6 +2464,16 @@
     "broker",
     "forwarder",
     "supplier"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "Diplomatic exemption · {file}",
+   "ar": "الإعفاء الدبلوماسي · {file}",
+   "to": [
+    "broker"
    ],
    "mail": [
     "update"
@@ -2754,6 +2774,16 @@
    ]
   },
   {
+   "en": "Goods returned · {file}",
+   "ar": "بضائع معادة · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
    "en": "Gulf type-examination certificate (G-mark) submitted · {file}",
    "ar": "قُدّم شهادة فحص النوع الخليجية (علامة G) · {file}",
    "to": [
@@ -2926,6 +2956,16 @@
    ]
   },
   {
+   "en": "Investment exemption · {file}",
+   "ar": "إعفاء الاستثمار · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
    "en": "Invoice needs correction · {file}",
    "ar": "الفاتورة بحاجة إلى تصحيح · {file}",
    "to": [
@@ -3004,6 +3044,16 @@
    ],
    "mail": [
     "message"
+   ]
+  },
+  {
+   "en": "Military exemption · {file}",
+   "ar": "الإعفاء العسكري · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "update"
    ]
   },
   {
@@ -3402,6 +3452,16 @@
    "to": [
     "broker",
     "importer"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "Returned after repair abroad · {file}",
+   "ar": "معادة بعد الإصلاح في الخارج · {file}",
+   "to": [
+    "broker"
    ],
    "mail": [
     "update"

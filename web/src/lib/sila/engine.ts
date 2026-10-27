@@ -281,7 +281,8 @@ export function nameItems(st: Pick<State, "rules" | "posts">, s: Shipment) {
     if (it.addedBy !== "rules" || it.type === "AGENCY" || it.type === "BL") continue;
     const r = rules.find((x) => x.id === it.rule);
     // (a transport document's further invoice and packing list keep their number: "Commercial invoice 2")
-    const name = r && r.type === it.type ? r.label ?? DOC[r.type].name : undefined;
+    // (goods of no commercial value: their invoice is the supplier's proforma invoice for customs)
+    const name = r && r.type === it.type ? (it.type === "INV" && s.payment === "ncv" ? docOn(s, "INV") : r.label ?? DOC[r.type].name) : undefined;
     if (name) it.label = it.part ? b(`${name.en} ${it.part}`, `${name.ar} ${it.part}`) : name;
   }
 }

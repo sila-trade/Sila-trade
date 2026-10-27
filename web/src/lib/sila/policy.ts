@@ -9,7 +9,7 @@ import type { Bi } from "../i18n";
 import { eblReady } from "./kyb";
 import { paperCerts } from "./originals";
 import { isAdmin, isLicensed } from "./roles";
-import type { BankSet, ChecklistItem, Doc, DocType, Org, Person, Shipment, State, Verification } from "./types";
+import type { BankSet, ChecklistItem, Doc, DocType, DutyBasis, Org, Person, Shipment, State, Verification } from "./types";
 import { CUSTOMS, docsOn, seesDoc, sentFromFile, getsLater } from "./view";
 
 /** A party in the trade chain outside the importer's side and the government: a supplier, forwarder, line, agent or bank. */
@@ -125,9 +125,14 @@ export const industryLines = (st: Pick<State, "orgs">, s: Pick<Shipment, "import
   const c = st.orgs[s.importer]?.industry;
   return c ? [...new Set(s.lines.map((l) => l.hs).filter((hs) => !!hs && c.codes.some((x) => hs.startsWith(x))))] : [];
 };
-/** Recording PAI's exemption for a shipment: the importer, once, while it isn't declared, for lines its certificate covers. */
-export const canRecordIndustry = (st: Pick<State, "orgs" | "people">, s: Shipment, a: Actor) =>
-  a.org === s.importer && canSetCustomsCode(st, a) && !s.cancelled && !isClosed(s) && !isDeclared(s) && !s.industry && industryLines(st, s).length > 0;
+/** The file's tariff lines an exemption on a basis may cover: under PAI's, those its certificate lists; else any. */
+export const exemptLines = (st: Pick<State, "orgs">, s: Pick<Shipment, "importer" | "lines">, basis: DutyBasis) =>
+  basis === "industry" ? industryLines(st, s) : [...new Set(s.lines.map((l) => l.hs).filter((hs) => !!hs))];
+/** Recording a body's duty exemption for a shipment: the importer, once, while it isn't declared, for lines it may cover. */
+export const canRecordDutyExempt = (st: Pick<State, "orgs" | "people">, s: Shipment, a: Actor, basis?: DutyBasis) =>
+  a.org === s.importer && canSetCustomsCode(st, a) && !s.cancelled && !isClosed(s) && !isDeclared(s) && !s.dutyExempt && (!basis || exemptLines(st, s, basis).length > 0);
+/** Recording PAI's exemption for a shipment: for lines its certificate covers. */
+export const canRecordIndustry = (st: Pick<State, "orgs" | "people">, s: Shipment, a: Actor) => canRecordDutyExempt(st, s, a, "industry");
 export function canSetCustomsCode(st: Pick<State, "orgs" | "people">, a: Actor) {
   const o = st.orgs[a.org], p = st.people[a.person];
   return !!o?.member && o.kind === "trading" && !!p && p.org === a.org && !p.left;

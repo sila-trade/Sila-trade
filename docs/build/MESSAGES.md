@@ -49,7 +49,7 @@ for the file's particulars.
 | Shipping guarantee for the delivery order · {file} | ضمان ملاحي لإذن التسليم · {file} | update |
 | Temperature records needs correction · {file} | سجلات الحرارة بحاجة إلى تصحيح · {file} | correction |
 
-## To the broker (92)
+## To the broker (98)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -110,7 +110,9 @@ for the file's particulars.
 | Bill of lading: {name} issues it in {name} · {file} | بوليصة الشحن: يصدرها {name} في {name} · {file} | notice only |
 | Bill of lading: {name} sends it · {file} | بوليصة الشحن: يرسلها {name} · {file} | notice only |
 | Cancelled · {file} | أُلغي · {file} | update |
+| Charities' exemption · {file} | إعفاء الجمعيات الخيرية · {file} | update |
 | Details corrected · {file} | صُحّحت التفاصيل · {file} | update |
+| Diplomatic exemption · {file} | الإعفاء الدبلوماسي · {file} | update |
 | Duty paid · {file} | سُدّدت الرسوم · {file} | update |
 | eBL endorsed · {file} | ظُهّرت البوليصة الإلكترونية · {file} | notice only |
 | eBL not taken by WAVE · {file} | لم تقبل WAVE البوليصة الإلكترونية · {file} | notice only |
@@ -122,12 +124,15 @@ for the file's particulars.
 | Forwarder: {name} sends the transport document · {file} | وكيل الشحن: يرسل {name} مستند النقل · {file} | notice only |
 | Free to sell · {file} | حرة للبيع · {file} | update |
 | Goods received · {file} | استُلمت البضاعة · {file} | update |
+| Goods returned · {file} | بضائع معادة · {file} | update |
 | Import ban lifted: {name} circular {name}-{ref} · {file} | رُفع حظر الاستيراد: تعميم {name} {name}-{ref} · {file} | update |
 | Import ban lifted: {name} circular {ref} · {file} | رُفع حظر الاستيراد: تعميم {name} {ref} · {file} | update |
 | Import ban on the goods: {name} circular {name}-{ref} · {file} | حظر الاستيراد على البضاعة: تعميم {name} {name}-{ref} · {file} | update |
 | Import ban on the goods: {name} circular {ref} · {file} | حظر الاستيراد على البضاعة: تعميم {name} {ref} · {file} | update |
 | Industrial exemption · {file} | إعفاء صناعي · {file} | update |
+| Investment exemption · {file} | إعفاء الاستثمار · {file} | update |
 | Message from {name} · {file} | رسالة من {name} · {file} | message |
+| Military exemption · {file} | الإعفاء العسكري · {file} | update |
 | New dates · {file} | مواعيد جديدة · {file} | update |
 | New file from {name} | ملف جديد من {name} | notice only |
 | New file from {name} · {file} | ملف جديد من {name} · {file} | new_file |
@@ -138,6 +143,7 @@ for the file's particulars.
 | Printed matter deposited · {file} | أُودعت المطبوعات · {file} | update |
 | Ready to declare · {file} | جاهز للبيان · {file} | ready |
 | Released by customs · {file} | أفرجت {name} عن البضاعة · {file} | update |
+| Returned after repair abroad · {file} | معادة بعد الإصلاح في الخارج · {file} | update |
 | Reviewed by customs · {file} | راجعته {name} · {file} | notice only |
 | Sea waybill: {name} sends it · {file} | البوليصة البحرية غير القابلة للتداول: يرسلها {name} · {file} | notice only |
 | Shipment {file} went to another broker | انتقلت الشحنة {file} إلى مخلّص آخر | notice only |
