@@ -19,7 +19,7 @@ import type { Bi } from "@/lib/i18n";
 import { tidy } from "@/lib/i18n";
 import { POSTS } from "@/lib/sila/catalog";
 import { DAY } from "@/lib/sila/engine";
-import { agenciesAct, agenciesOn, inSandbox } from "@/lib/sila/env";
+import { agenciesAct, agenciesOn, helpOn, inSandbox } from "@/lib/sila/env";
 import { type Me } from "@/lib/sila/me";
 import { teamOf, titleOf } from "@/lib/sila/roles";
 import { joined, markRead, noticesFor, unreadFor } from "@/lib/sila/store";
@@ -115,7 +115,7 @@ const NAV: Record<Ws, Group[]> = {
       { href: "/admin/monitoring", label: b("Screening", "الفحص"), icon: Radar, count: (me) => Object.values(me.st.orgs).filter((o) => !o.removed).reduce((n, o) => n + alertsOf(o).filter((a) => a.state === "open").length + openFindings(o).length, 0) },
       { href: "/admin/organisations", label: b("Organisations", "الجهات"), icon: Building2 },
       // what companies ask Sila's team from the header's Help (help.tsx)
-      { href: "/admin/help", label: b("Help", "المساعدة"), icon: LifeBuoy, count: (me) => unreadFor(me.st, me.org.id) },
+      { href: "/admin/help", label: b("Help", "المساعدة"), icon: LifeBuoy, show: () => helpOn(), count: (me) => unreadFor(me.st, me.org.id) },
     ] },
     { title: b("Platform", "المنصة"), items: [
       ...(LIVE ? [{ href: "/admin/health", label: b("Platform health", "سلامة المنصة"), icon: Activity }] : []),

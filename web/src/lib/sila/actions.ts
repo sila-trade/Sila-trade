@@ -7,7 +7,7 @@ import { barredBy, goodsName, type KwLine, linesUnder, tariffLines, tariffReady 
 import { filesUnder } from "./regulation/impact";
 import { type CircularReading, proposes, readCircular } from "./regulation/circular";
 import { placeCheck, placeOf } from "./places";
-import { agenciesAct, agenciesOn, clock, digest, eblOn, fabricating, fileRef, newToken, nowIso, partialState } from "./env";
+import { agenciesAct, agenciesOn, clock, digest, eblOn, fabricating, fileRef, helpOn, newToken, nowIso, partialState } from "./env";
 import { agencyOf, permitsFirst } from "./process";
 import { agencyDecides, agencyDue, agencyScope, agencyWhen, bodyOf, BOOKING, bookingKind, finalFor, forAgency, isRefusal, lawRequires, measuresFor, measureText, outcomeName, outcomesOf, pathName } from "./agency";
 import { citeText, AGENCY_BODIES, authority, bodyShort, DESKS } from "./law";
@@ -6232,7 +6232,7 @@ export function sendMessage(st: State, a: Actor, to: string, text: Bi, shipment?
   // a company or a brokerage asks Sila's team for help, about no file, and Sila's team answers it (help.tsx): the two
   // that have Messages to read the answer in
   const asker = st.orgs[to === OPERATOR ? a.org : to];
-  const help = !s && (to === OPERATOR || a.org === OPERATOR) && (asker?.kind === "trading" || asker?.kind === "broker");
+  const help = helpOn() && !s && (to === OPERATOR || a.org === OPERATOR) && (asker?.kind === "trading" || asker?.kind === "broker");
   const related = help || (s ? (isParty(s, a.org) && isParty(s, to)) || banking(s)
     : st.shipments.some((x) => isParty(x, a.org) && isParty(x, to)) || st.mandates.some((m) => m.state !== "ended" && ((m.importer === a.org && m.broker === to) || (m.broker === a.org && m.importer === to))));
   need(text.en.trim(), "no_text", "Write the message", "اكتبوا الرسالة");

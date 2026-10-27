@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { LifeBuoy } from "lucide-react";
 import { GENERAL } from "@/lib/sila/actions";
+import { helpOn } from "@/lib/sila/env";
 import { OPERATOR } from "@/lib/sila/gov";
 import type { Me } from "@/lib/sila/me";
 import { sendMessage } from "@/lib/sila/store";
@@ -12,7 +13,8 @@ import { useTx } from "./bits";
 
 // Help inside the product, for companies and brokerages: a question goes to Sila's team as a message (actions.ts
 // sendMessage), naming the file it is about when asked from one; the answer comes back in their Messages and by e-mail.
-// People answer it: AI in Sila only reads uploads into fields (research/21_AI_SCOPE.md).
+// People answer it: AI in Sila only reads uploads into fields (research/21_AI_SCOPE.md). Off until the owner decides
+// (env.ts helpOn).
 
 /** The header's Help: ask Sila's team, or read the common questions. */
 export function HelpButton({ me }: { me: Me }) {
@@ -36,7 +38,7 @@ export function HelpButton({ me }: { me: Me }) {
     sendMessage(me.actor, OPERATOR, { en: t, ar: t });
     setSent(true);
   };
-  if (!inbox) return null;
+  if (!inbox || !helpOn()) return null;
   return (
     <>
       <button onClick={start} className="rounded-lg p-2 text-muted hover:bg-surface-2 hover:text-fg" aria-label={tx("Help", "المساعدة")} title={tx("Help", "المساعدة")}><LifeBuoy className="size-[18px]" /></button>

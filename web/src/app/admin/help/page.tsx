@@ -4,6 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { useTx } from "@/components/sila/bits";
 import { Inbox } from "@/components/sila/messages";
 import { cx, PageHeader } from "@/components/ui";
+import { helpOn } from "@/lib/sila/env";
 import { useMe } from "@/lib/sila/me";
 
 /** The questions companies ask Sila's team from the header's Help (help.tsx), each company's in one conversation. */
@@ -12,7 +13,7 @@ function Help() {
   const tx = useTx();
   const params = useSearchParams();
   const other = params.get("with") ?? undefined, file = params.get("file") ?? undefined;
-  if (!me) return null;
+  if (!me || !helpOn()) return null;
   return (
     <>
       <div className={cx(file && "max-lg:hidden")}>

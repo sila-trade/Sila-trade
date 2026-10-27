@@ -54,6 +54,11 @@ export type Env = {
    * in the MVP: Sila can't know them, so the file's part ends with the declaration filed in the customs system.
    */
   afterFiling?: boolean;
+  /**
+   * Help inside the product (help.tsx): a company or a brokerage asks Sila's team from the header, and Sila's team answers
+   * under Help. Off until the owner decides to deploy it (27 October); built and tested meanwhile.
+   */
+  help?: boolean;
 };
 
 /**
@@ -85,6 +90,7 @@ export const eblOn = () => env.ebl !== false;
 export const agenciesAct = () => !!env.agenciesAct;
 export const agenciesOn = () => !!env.agencies;
 export const afterFilingOn = () => !!env.afterFiling;
+export const helpOn = () => !!env.help;
 export function resetEnv() { env = DEFAULTS; }
 /** Run with some settings changed, then put them back (the demo's scenario is built with the demo's own). */
 export function withEnv<T>(e: Partial<Env>, fn: () => T): T {

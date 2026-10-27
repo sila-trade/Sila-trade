@@ -266,23 +266,6 @@ const photo = (shade) => {
   ok(/Saved/.test(await main(reg)) && /Two-step sign-in\s*On/.test(await main(reg)), "back on the account page, two-step sign-in is on");
   await reg.screenshot({ path: `${OUT}/4-account.png`, fullPage: true });
 
-  // ---- help: asked from a file, it reaches Sila's team, whose answer comes back in the company's Messages
-  await imp.goto(`${B}/trade/shipment/?id=SF-26-0412`); await imp.waitForTimeout(1200);
-  await imp.getByRole("button", { name: "Help", exact: true }).click();
-  const ask = imp.getByRole("dialog").locator("#help-text");
-  ok((await ask.inputValue()) === "About SF-26-0412: ", "asked from a file, the question names it");
-  await ask.fill("About SF-26-0412: how do I add a second invoice?");
-  await imp.getByRole("dialog").getByRole("button", { name: "Send" }).click();
-  ok(await imp.getByRole("dialog").getByText(/Sila's team answers in your Messages/).waitFor({ timeout: 10000 }).then(() => true, () => false), "the question is sent to Sila's team");
-  await adm.goto(`${B}/admin/help/?file=general&with=gulf`); await adm.waitForTimeout(1500);
-  ok(/how do I add a second invoice/.test(await main(adm)), "Sila's team reads it under Help");
-  await adm.getByPlaceholder(/^Message Gulf Horizon/).fill("From the file's Documents, Add, then Commercial invoice.");
-  await adm.getByRole("button", { name: "Send", exact: true }).click();
-  const answered = await until(imp, (st) => st.messages.some((m) => m.from === "sila" && m.to === "gulf"));
-  ok(answered.messages.some((m) => m.from === "sila" && m.to === "gulf" && !m.shipment), "the answer comes back to the company");
-  await imp.goto(`${B}/trade/messages/?file=general&with=sila`); await imp.waitForTimeout(1200);
-  ok(/Sila's team/.test(await main(imp)) && /Add, then Commercial invoice/.test(await main(imp)), "the company reads it in Messages, from Sila's team");
-
   // ---- signing out ends it
   await imp.goto(`${B}/account/`); await imp.waitForTimeout(600);
   await imp.getByRole("button", { name: /^Sign out$/ }).click(); await imp.waitForURL(/\/login\/|\/realms\/sila\//);

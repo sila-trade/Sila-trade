@@ -1,6 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS, GENERAL, messagesBetween } from "@core/actions";
-import { resetEnv } from "@core/env";
+import { resetEnv, setEnv } from "@core/env";
 import { Refused } from "@core/refuse";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
@@ -8,7 +8,7 @@ import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
 // Help inside the product (help.tsx): a company or a brokerage asks Sila's team, about no file, and Sila's team answers
 // in the same conversation, which both read in Messages; the answer reaches the company by e-mail too. Messages
-// otherwise still go only between companies that work together.
+// otherwise still go only between companies that work together. Off until the owner decides to deploy it (env.ts).
 
 const AT = "2026-10-01T09:00:00.000Z";
 let st: State;
@@ -17,9 +17,14 @@ const refusal = (f: () => unknown) => { try { f(); } catch (e) { if (e instanceo
 const text = (en: string) => ({ en, ar: en });
 
 beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
-beforeEach(() => { resetEnv(); st = seed(AT); });
+beforeEach(() => { resetEnv(); setEnv({ help: true }); st = seed(AT); });
 
 describe("asking Sila's team", () => {
+  it("is off until the owner decides to deploy it", () => {
+    setEnv({ help: false });
+    expect(refusal(() => COMMANDS.sendMessage(st, as("gulf", "p-yousef"), "sila", text("A question")))).toBe("not_related");
+  });
+
   it("goes from a company or a brokerage to Sila, and Sila's answer comes back in the same conversation, by e-mail too", () => {
     COMMANDS.sendMessage(st, as("gulf", "p-yousef"), "sila", text("How do I add a second invoice?"));
     COMMANDS.sendMessage(st, as("mirqab", "p-khalid"), "sila", text("Where is the declaration sheet?"));
