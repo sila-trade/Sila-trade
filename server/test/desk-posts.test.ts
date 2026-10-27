@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Pool } from "pg";
-import { resetEnv } from "@core/env";
+import { resetEnv, setEnv } from "@core/env";
 import { agencyFiles, agencyLive } from "@core/agency";
 import { isOpenForCustoms, sharedAt } from "@core/brief";
 import { POSTS } from "@core/catalog";
@@ -27,6 +27,8 @@ beforeAll(async () => {
   resetEnv();
   ({ pool, close } = await freshDb());
   installServerEnv();
+  // (the agencies' desks: built for later, off in the MVP: env.ts)
+  setEnv({ agencies: true });
   loadTariffFile(tariffPath());
   await loadScenario(pool, "demo");
   // the pre-arrival desk (no post): every post's files

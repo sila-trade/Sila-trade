@@ -62,7 +62,8 @@ describe("the supplier's invoice decides the approvals", () => {
     expect(s.lines.map((l) => l.hs)).toEqual(["080410290000", "200989110000"]);
     expect(s.category).toBe("food");
     expect(types(s)).toEqual(expect.arrayContaining(["HEALTH", "PHYTO", "PAAF"]));
-    expect(s.events.map((e) => e.action.en)).toEqual(expect.arrayContaining([expect.stringMatching(/^Added from Kuwait's tariff: Phytosanitary certificate, released by the Public Authority for Agriculture Affairs and Fish Resources \(PAAF\), Plant Resources Sector/)]));
+    // (naming no agency in the MVP: env.ts agencies)
+    expect(s.events.map((e) => e.action.en)).toEqual(expect.arrayContaining(["Added from Kuwait's tariff: Phytosanitary certificate"]));
     // what the supplier owes of them is on its request, and it is told
     const owed = s.checklist.filter((i) => i.owner === "najd" && ["PHYTO", "HEALTH"].includes(i.type)).map((i) => i.key);
     expect(owed.length).toBeGreaterThan(0);
