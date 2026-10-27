@@ -31,7 +31,7 @@ in them isn't standard practice, and anything in them is covered, out by decisio
 | CargoX (`research/01`) | What the yardstick product does |
 
 Each line of each reference gets a status on Sila: **guided** (built, with a rules test and a walk), **by hand**
-(possible on Sila without guidance), **missing**, or **out by decision**. The map is `docs/build/COVERAGE.md`, step 2.
+(possible on Sila without guidance), **missing**, or **out by decision**. The map is `docs/build/TRADE-COVERAGE.md`, step 2.
 
 ## The first pass, by dimension
 
@@ -60,7 +60,7 @@ the telex release, drawing under a credit already issued, the origin, the cleara
 transport document: the walks and the live journey run, then the full test run once on the batch. The first entry's
 declaration for goods shipped from another GCC state comes out of this batch (parked below).
 
-**2. The coverage map** (`docs/build/COVERAGE.md`): every line of the references above with its status on Sila, and
+**2. The coverage map** (`docs/build/TRADE-COVERAGE.md`): every line of the references above with its status on Sila, and
 the CargoX column. Brought to the owner before anything new is built: it is the answer to "what have we missed".
 
 **3. Two exits from the guided path.**
