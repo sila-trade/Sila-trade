@@ -90,6 +90,11 @@ export const billAtBank = (st: St, s: Shipment): Blocker[] => {
  * itself, as it received it outside Sila. It is recorded as added for that party and signed by whoever adds it; the
  * checks say it isn't signed by its issuer. An eBL is issued in Sila only, and the broker's appointment is signed there.
  */
+/** The supplier's forwarder sends the supplier's shipping documents for it, once the supplier handed it its request
+ * (not its proforma, which states the sale, nor the draft it draws as drawer under a collection, nor an answer to a
+ * question asked of the supplier). */
+export const sendsFor = (s: Pick<Shipment, "sellerAgent" | "exporter">, a: Actor, it: Pick<ChecklistItem, "owner" | "type" | "question">) =>
+  !!s.sellerAgent && a.org === s.sellerAgent.org && it.owner === s.exporter && it.owner !== a.org && it.type !== "PROFORMA" && it.type !== "BOE" && !it.question;
 export const addsFor = (st: Pick<State, "orgs">, s: Shipment, a: Actor, it: ChecklistItem) =>
   (a.org === s.importer || (!!s.broker && a.org === s.broker)) && it.owner !== a.org && it.owner !== s.importer && it.owner !== s.broker
   && inChain(st, it.owner) && it.type !== "MANDATE" && it.type !== "EBL" && !(it.type === "BL" && s.billKind === "ebl");
@@ -105,7 +110,7 @@ export const addsFor = (st: Pick<State, "orgs">, s: Shipment, a: Actor, it: Chec
 const correctsOwn = (st: St, s: Shipment, a: Actor, it: ChecklistItem) => {
   const doc = it.doc ? st.docs[it.doc] : undefined;
   if (!doc || isOpen(it) || it.fromPapers || it.type === "LC" || it.type === "MANDATE" || doc.ebl || s.bl?.doc === doc.id) return false;
-  if (it.owner !== a.org && !(addsFor(st, s, a, it) && doc.addedFor === it.owner)) return false;
+  if (it.owner !== a.org && !((addsFor(st, s, a, it) || sendsFor(s, a, it)) && doc.addedFor === it.owner)) return false;
   if ((st.bankSets ?? []).some((x) => x.shipment === s.id && x.docs.includes(doc.id))) return false;
   if (["approved", "filed", "audited", "released"].includes(s.declaration.state)) return false;
   return !(it.type === "BL" && s.originalsSent);
@@ -116,7 +121,7 @@ export function submitBlockers(st: St, s: Shipment, a: Actor, it: ChecklistItem)
   const out = cancelled(s);
   // a supplier that declined the order sends nothing more on it
   if (a.org === s.exporter && orderOf(s)?.answer === "declined") out.push(blocker("order_declined", "You declined this order", "اعتذرتم عن هذا الطلب"));
-  if (it.owner !== a.org && !addsFor(st, s, a, it)) out.push(blocker("not_yours", `The ${lower(it.label.en)} is ${owns(short(st, it.owner, { en: "another party", ar: "طرف آخر" }).en)} to send`, `${it.label.ar} يرسلها ${short(st, it.owner, { en: "", ar: "طرف آخر" }).ar}`));
+  if (it.owner !== a.org && !addsFor(st, s, a, it) && !sendsFor(s, a, it)) out.push(blocker("not_yours", `The ${lower(it.label.en)} is ${owns(short(st, it.owner, { en: "another party", ar: "طرف آخر" }).en)} to send`, `${it.label.ar} يرسلها ${short(st, it.owner, { en: "", ar: "طرف آخر" }).ar}`));
   // (a credit's issuing bank sends its amendments, or corrects its upload, as a new version at any time)
   const amending = it.type === "LC" && it.owner === a.org && st.orgs[a.org]?.kind === "bank";
   // (a credit's documents the bank refused, or returned, are corrected as new versions and presented again, whether or

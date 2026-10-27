@@ -6,7 +6,7 @@ import { ArrowRightLeft, ArrowUpRight, BellRing, Check, CircleAlert, CircleCheck
 import type { Me } from "@/lib/sila/me";
 import { type Action, partyLabel, planFor } from "@/lib/sila/plan";
 import { docOn } from "@/lib/sila/catalog";
-import { passOn, releaseDocuments, resolveReview, setDistribution } from "@/lib/sila/store";
+import { passOn, releaseDocuments, resolveReview, setDistribution, takeBackFromForwarder } from "@/lib/sila/store";
 import { SurrenderSign } from "./surrender";
 import { ShareLink } from "./share-link";
 import { requestChat, requestMessage } from "@/lib/sila/request-message";
@@ -75,6 +75,7 @@ export function NextStep({ s, me, here, onSubmit, onRemind, onMessage, onOpen, o
     else if (a.kind === "guarantee") setGuaranteeing("record");
     else if (a.kind === "guaranteeBack") setGuaranteeing("back");
     else if (a.kind === "billsIn") setBillsIn(true);
+    else if (a.kind === "takeBack") takeBackFromForwarder(me.actor, s.id);
     else if (a.kind === "supplier") setSupplying(true);
     else if (a.kind === "nameBroker") setBrokering(true);
     else if (a.kind === "share") setSharing(!sharing);

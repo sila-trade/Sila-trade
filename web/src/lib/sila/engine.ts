@@ -136,8 +136,9 @@ export const orderOf = (s: Pick<Shipment, "order" | "exporter" | "events" | "cre
 export const collectingOf = (s: Pick<Shipment, "collecting" | "bank">) => (s.collecting && s.collecting.org === s.bank ? s.collecting : undefined);
 
 /** Everyone on the file, in the order the goods meet them. */
-export const partiesOf = (s: Pick<Shipment, "importer" | "exporter" | "forwarder" | "agent" | "broker">) =>
-  [s.exporter, s.forwarder, s.agent, s.importer, s.broker].filter((x): x is string => !!x);
+export const partiesOf = (s: Pick<Shipment, "importer" | "exporter" | "forwarder" | "agent" | "broker"> & Partial<Pick<Shipment, "sellerAgent">>) =>
+  // (the supplier's forwarder at origin, sending the supplier's documents for it, is on the file too)
+  [s.exporter, s.forwarder, s.agent, s.importer, s.broker, s.sellerAgent?.org].filter((x): x is string => !!x);
 /**
  * The companies a file is shown to in their workspace: its parties, the line asked to issue its bill, the bill's
  * issuer, and the banks on it (the buyer's, the seller's, the one the goods are consigned to). The server indexes

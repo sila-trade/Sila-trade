@@ -732,6 +732,12 @@ export type Shipment = {
    * consignment note, and a document of title: its originals go by courier or through the banks, not with the truck.
    */
   multimodal?: true;
+  /**
+   * The supplier's forwarder at origin, to which the supplier handed its document request from its link: it sends the
+   * supplier's shipping documents for it, as received from it (they stay the supplier's, issued by it). The supplier
+   * can take the request back.
+   */
+  sellerAgent?: { org: string; at: string; by: string };
   originals?: Originals;
   /** the originals sent on paper by whoever holds them (the bill's full set, the certificates an agency takes as
    * originals): by courier with its tracking number, through the banks, or with the truck */

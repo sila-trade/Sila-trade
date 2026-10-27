@@ -206,6 +206,9 @@ export const canAskForOrder = (s: Shipment, a: Actor) => isLive(s) && onImporter
   && s.checklist.some((i) => i.type === "DO" && isOpen(i) && !i.doc);
 /** Under C and D terms the supplier books the transport: while the transport document is still its to send, it may
  *  name its own forwarder, who then sends it. (Under E and F terms the importer books it and names its forwarder.) */
+/** The supplier hands its document request to its forwarder at origin, while it still owes shipping documents. */
+export const canHandToForwarder = (s: Shipment, a: Actor) => isLive(s) && a.org === s.exporter && !s.sellerAgent
+  && s.checklist.some((i) => i.owner === s.exporter && i.type !== "PROFORMA" && !i.question && isOpen(i) && !i.doc);
 export const canNameForwarder = (s: Shipment, a: Actor) => isLive(s) && a.org === s.exporter && !s.forwarder && sellerCarries(s.incoterm)
   && s.checklist.some((i) => TRANSPORT_TYPES.includes(i.type) && i.owner === s.exporter && !i.doc && (i.state === "to_submit" || i.state === "needs_correction"));
 /** Cancelling or correcting the file: the importer, or the broker who opened it, until it is declared. */

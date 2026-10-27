@@ -7,7 +7,7 @@ import { AGENT_NAME, CARRIAGE_TYPES, DOC, docOn, hasAgent, POSTS, readField, sel
 import { sheetAs, whoTo } from "./guide";
 import { BALANCE, balanceOf, billsAwaited, DAY, collectingOf, deliveredAgainst, hasArrived, heldByBank, heldForBalance, isActionable, isClosed, isDeclared, isDueSoon, isLater, isOpen, isOverdue, askedRecently, orderOf, preparable, remindedToday as askedToday, ruleNote, waitsFor } from "./engine";
 import { permitsFirst, stepRank } from "./process";
-import { addsFor, approveBlockers, billAtBank, correctionsOpen, eblHeld, flags, refusals, submitBlockers } from "./procedure";
+import { addsFor, approveBlockers, billAtBank, correctionsOpen, eblHeld, flags, refusals, sendsFor, submitBlockers } from "./procedure";
 import type { Blocker } from "./refuse";
 import type { Actor } from "./policy";
 import { bankSpace, CUSTOMS, docsOn, hadEarlier, releasePlan, usersOf } from "./view";
@@ -85,6 +85,7 @@ export type Action =
   | { kind: "guaranteeBack"; label: string }
   /** the importer records the original bills of lading received, outside the banks */
   | { kind: "billsIn"; label: string }
+  | { kind: "takeBack"; label: string }
   /** the importer names its supplier, on a file its broker opened */
   | { kind: "supplier"; label: string }
   /** the request link of a party that works from one: copied, or shared from the device */
@@ -193,7 +194,10 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
   const paymentWait = advancePending(s) && s.checklist.some((i) => heldForAdvance(s, i));
   // under a credit, the permits the goods need before they ship: the importer asks its bank for the credit once they are in
   const permits = permitsFirst(s), permitsOut = permits.filter(isOpen);
-  const mineNow = open.filter((i) => i.owner === me.org.id && isActionable(i, s, now)
+  // (the supplier's forwarder, which it handed its document request to, sends the supplier's documents for it; the
+  // supplier waits on it meanwhile)
+  const handed = (i: ChecklistItem) => !!s.sellerAgent && i.owner === s.exporter && sendsFor(s, { org: s.sellerAgent.org, person: "" }, i);
+  const mineNow = open.filter((i) => (i.owner === me.org.id ? !(me.org.id === s.exporter && handed(i)) : me.org.id === s.sellerAgent?.org && handed(i)) && isActionable(i, s, now)
     && !(i.type === "MANDATE" && ((s.awaitingBroker && !s.broker) || clearanceOpen(s))) && !underCredit(i) && !((i.type === "LC" || i.type === "SETTLE") && isImporter && permitsOut.length > 0)).sort(byDue);
   // what the supplier ships under a credit isn't asked of it until the credit is in: no one waits on it for that yet
   const othersNow = open.filter((i) => i.owner !== me.org.id && isActionable(i, s, now) && !underCredit(i)).sort(byDue);
@@ -1359,6 +1363,20 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     }
   }
   { const p = eblStep(); if (p) return p; }
+  // the supplier's forwarder: the supplier's documents, sent for it as it gives them over
+  if (mineNow.length && mineNow[0].owner !== me.org.id && me.org.id === s.sellerAgent?.org) {
+    const i = mineNow[0], more = mineNow.length - 1, sup = name(s.exporter);
+    return { tone: "do", title: tx(`Send ${lowerFirst(L(i.label))} for ${sup}`, `أرسلوا ${L(i.label)} عن ${sup}`),
+      body: tx(`${sup} handed you its document request: send each document as it gives it to you, for it.${more ? ` Then ${more} more.` : ""}`, `سلّمتكم ${sup} طلب مستنداتها: أرسلوا كل مستند عنها كما تسلّمه إليكم.${more ? ` ثم ${more} أخرى.` : ""}`),
+      primary: { kind: "submit", key: i.key, label: tx("Submit", "قدّموا") }, secondary: message(s.exporter) };
+  }
+  // the supplier, which handed its request to its forwarder: it may take it back
+  if (!mineNow.length && !fix && me.org.id === s.exporter && s.sellerAgent && open.some((i) => handed(i) && isActionable(i, s, now))) {
+    const fwd = name(s.sellerAgent.org), left = open.filter((i) => handed(i) && isActionable(i, s, now));
+    return { tone: "wait", title: tx(`${fwd} sends your documents for you`, `يرسل ${fwd} مستنداتكم عنكم`),
+      body: tx(`You handed your document request to ${fwd} on ${day(s.sellerAgent.at, "en")}: ${left.length} to send. Take it back to send them yourselves.`, `سلّمتم طلب مستنداتكم إلى ${fwd} في ${day(s.sellerAgent.at, "ar")}: ${left.length} للإرسال. استعيدوه لترسلوها بأنفسكم.`),
+      primary: { kind: "takeBack", label: tx("Take it back", "استعيدوه") }, secondary: message(s.sellerAgent.org) };
+  }
   if (mineNow.length) {
     // under a collection the supplier's documents and the bill wait on the bank: naming it comes before the rest
     if (bankToName && (mineNow[0].type === "LC" || s.payment === "cad")) return nameBankPlan();

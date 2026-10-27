@@ -2,6 +2,16 @@
  "note": "Every notice and e-mail Sila sends about a file: its title with the file's particulars taken out ({file}, {goods}, {name}, {ref}, {date}, {n}), in English and Arabic, who it may go to by their part on the file, and the e-mails it may go as. Recorded from every walk (scripts/messages/merge.mjs) and reviewed; server/test/catalogue.ts checks every walk against it.",
  "rows": [
   {
+   "en": "{n} overdue on {file}",
+   "ar": "{n} متأخر في {file}",
+   "to": [
+    "supplier"
+   ],
+   "mail": [
+    "reminder"
+   ]
+  },
+  {
    "en": "{name} ({name}): Refused · {file}",
    "ar": "{name}: مرفوضة · {file}",
    "to": [
@@ -366,6 +376,16 @@
    ]
   },
   {
+   "en": "{name} asks you to send its documents · {file}",
+   "ar": "تطلب منكم {name} إرسال مستنداتها · {file}",
+   "to": [
+    "supplier's forwarder"
+   ],
+   "mail": [
+    "documents_asked"
+   ]
+  },
+  {
    "en": "{name} asks you to send the bill of lading; the delivery order is yours too when the goods arrive",
    "ar": "يطلب {name} إرسال بوليصة الشحن؛ وإذن التسليم عليكم أيضاً عند وصول البضاعة",
    "to": [
@@ -424,7 +444,8 @@
    "ar": "أكّدت {name} وصول الرصيد: أرسلوا الأصول · {file}",
    "to": [
     "forwarder",
-    "line"
+    "line",
+    "supplier's forwarder"
    ],
    "mail": [
     "update"
@@ -2032,6 +2053,14 @@
    "mail": [
     "update"
    ]
+  },
+  {
+   "en": "{name}'s documents: its forwarder sends them · {file}",
+   "ar": "مستندات {name}: يرسلها وكيل شحنها · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": []
   },
   {
    "en": "Air waybill needs correction · {file}",

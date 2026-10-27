@@ -254,12 +254,74 @@ Row 9 (several suppliers on one shipment) is set aside for now (the owner, 27 Oc
 - **Row 16, no commercial value.** A choice at opening beside the ways of paying: no deal and no payment, the supplier's
   proforma invoice states the value for customs, and the duty is estimated on it. Tests: `server/test/ncv.test.ts`;
   live: `samples.cjs`.
+- **Row 17, the supplier's forwarder sending its documents.** From its link, the supplier hands its document request to
+  its forwarder at origin (one on Sila, or named by its e-mail). The forwarder gets its own link and sends the
+  supplier's shipping documents for it, as the supplier gives them over: they stay the supplier's, issued by it, and
+  are marked as sent for it. The proforma and the bill of exchange stay the supplier's own to send. What the supplier
+  is asked for later reaches the forwarder too; the supplier waits meanwhile and can take the request back to send the
+  rest itself. Tests: `server/test/seller-forwarder.test.ts`; walks: `seller-forwarder`.
 
 ### 5.3 Out of the MVP (decided)
 
 Express couriers and post; temporary admission and ATA carnets; transit through Kuwait to Iraq; Kuwait's free trade zone,
 bonded warehouses and re-export; individuals' personal imports; the importer declaring itself; what follows the
 filing (inspection outcomes, the agencies' releases).
+
+## 6. Every choice on a file: who makes it, from where, how it is corrected
+
+The owner's question (27 October): a choice made at opening by the importer alone fails wherever another party makes it
+in practice, or the facts change afterwards. Each choice below is made by the party that makes it in practice, from
+where it works on Sila: an account, or the link its request came with (a supplier, a forwarder, a line or a bank needs
+no account to act on its file). Rows marked **built now** are phase 1 of `READY-PLAN.md`.
+
+| Choice | Who makes it in practice | On Sila | Corrected after opening | What follows a change |
+|---|---|---|---|---|
+| The goods (their tariff lines) | The buyer orders them; the seller's invoice lists them | The importer at opening (a broker for its client); the invoice's lines replace the estimates | The importer re-codes each line until the declaration is approved | The approvals follow the lines; open requests follow; what was sent stays |
+| Country of origin | The seller's invoice states it; the chamber certifies it | The importer at opening; each invoice line carries its own, checked against the certificate | **Built now:** the importer, before the declaration | The certificate of origin's form follows (GCC, Arab, other); the origin check reads it again |
+| How the goods travel (sea, air, road) and the post | Whoever contracts the carriage: the buyer under E and F terms, the seller under C and D | The importer at opening | **Built now:** the importer, while the transport document isn't in and no credit fixes it | The transport document, the delivery order and the agent at arrival follow; the bill's kind, bulk and multimodal reset |
+| Departure and arrival dates | The carrier's booking | The importer at opening; the transport document's dates replace them | Any party on the file, until the goods are released | Due dates follow; everyone on the file hears |
+| Delivery terms (Incoterms 2020) | The sales contract | The importer at opening; the invoice's named place fills in | The importer | The freight invoice, the insurance certificate and who books the carriage follow |
+| Payment (and a collection's terms) | The sales contract | The importer at opening | The importer, while no bank acts on a credit or collection; **built now:** to and from goods of no commercial value, tested | The payment's papers follow (proforma, credit, bill of exchange) |
+| Drawing under a credit already issued | The importer and its bank (partial shipments, UCP 600 Art. 31 a) | The importer at opening | **Built now:** the importer, while the file's own credit isn't in; a file a broker opened is drawn by the client once it names the supplier | The file takes the credit's copy and bank; the supplier is asked for what the credit calls for |
+| The deposit | The seller's proforma | The supplier on its proforma, from its link | The supplier corrects its proforma | The balance's due follows |
+| The bill's kind by sea (eBL, paper, sea waybill) | The sales contract or the credit; the shipper asks the carrier | The importer at opening | The importer until the bill is in | An eBL draft goes when the bill becomes paper or a sea waybill |
+| Bulk on a chartered vessel | Whoever charters: the buyer under FOB and FAS, the seller under CFR and CIF | The importer at opening | **Built now:** the importer; the seller from its link under C and D terms; the bill's issuer from its link; while the bill isn't in | The charter party bill of lading and the weight certificate replace the liner bill and the packing list |
+| One multimodal bill by road | Whoever books: the seller under CPT, CIP and DAP, the buyer under FCA; the forwarder issues it | The importer at opening | **Built now:** as bulk, while the transport document isn't in | The multimodal bill replaces the road consignment note, with its originals |
+| Telex release | Buyer and seller agree; the shipper surrenders the originals at the carrier's origin office, usually once paid | The importer at opening | **Built now:** the importer agrees it before the bill is in; the holder of the originals records the surrender at release, in place of a courier | No original goes to the importer; the agent issues the delivery order on the carrier's release |
+| Who books the carriage, and the forwarder | By the terms | Under E and F terms the importer; under C and D the supplier, from its link | The importer, while its forwarder sent nothing; the supplier, while the transport document is still to send | The transport document and the freight invoice move to the new forwarder |
+| The supplier | The buyer | The importer | The importer, while the supplier sent nothing | The new supplier gets its own link |
+| The supplier's forwarder sending its documents | The seller | The supplier, from its link | The supplier takes it back | The forwarder's request follows |
+| The broker | The importer appoints it; the broker accepts each shipment | The importer | The importer, to another appointed broker | The new broker accepts or declines |
+| Who arranges the clearance | The importer leaves it to its forwarder, the line, or the supplier under D terms | The importer at opening | **Built now:** the importer, while the file has no broker | The party asked names the brokerage; the importer signs its appointment |
+| The agent at arrival | The carrier's agent at the port or airport | The importer, or its forwarder in Kuwait | The importer, until the agent sent its delivery order | The delivery order's request moves |
+| The banks | The importer's bank: the importer; the seller's: the seller | The importer; the supplier from its link | The importer, until a bank issued the credit; the seller, any time | The bank's link follows |
+| To customs before arrival | The importer (its broker, where the appointment consents) | At opening | Any time before the declaration | Customs' desk shows or drops the file |
+| Documents sent automatically | The importer | At opening | Any time | What waits goes now |
+| Optional documents | The importer | At opening | The importer asks for more | The owner is asked |
+| Exemptions | The body that grants it | The importer records the body's decision and reference | Recorded once, with the reference | The document leaves the file; the duty estimate leaves out what it covers |
+| Currency | The seller's invoice | The importer at opening; the invoice's currency governs | Follows the invoice | The duty estimate converts at the invoice's currency |
+
+## 7. Every configuration against practice: what Sila hadn't accounted for (27 October, night)
+
+Each dimension the walks combine (payment, Incoterms rule, carriage, post, goods, seller, who books, who arranges the
+clearance), read cell by cell against how the trade does it, and each suspicion checked in the code. What holds is not
+listed; what doesn't is below.
+
+| # | Configuration | Practice | Sila today | Outcome |
+|---|---|---|---|---|
+| 1 | EXW, and FCA outside the banks, with no forwarder named | The buyer's own carrier issues the transport document to the buyer (Incoterms 2020 EXW A6/B6, FCA A6); under FCA a credit or collection has the carrier issue an on-board bill to the seller (the FCA option) | The supplier is asked for it | **Build:** the importer's document under EXW, and under FCA unless the banks take it through the seller |
+| 2 | Foreign goods bought from a trader in another GCC state, shipped by sea or air (Dubai re-exports) | Duty is collected once, at the first point of entry into the GCC: goods cleared there carry that declaration, and Kuwait doesn't charge again; goods from a free zone weren't cleared, and pay here | The first entry's declaration is asked only by road through Saudi Arabia | **Build:** the first entry's declaration, optional, for non-GCC goods shipped from another GCC state by sea or air; where it shows the duty paid, the estimate leaves the duty out |
+| 3 | Goods sold while at sea, to another Kuwaiti buyer | The bill is endorsed (or the eBL transferred) to the new buyer, which clears the goods in its name | A file keeps one importer for life | **Owner decides:** hand the file to the buyer (its broker, its papers, its customs code), the seller's record staying with the first importer |
+| 4 | The carrier changes the port of discharge after loading (port omission, Shuwaikh to Shuaiba) | The carrier's notice names the new port; the delivery order is issued there | No post changes once the transport document is in | **Build:** the post changes within the mode until the declaration, with the carrier's notice |
+| 5 | Bulk under an electronic charter party bill | Issued electronically today (CargoX, BIMCO's eBL) | Bulk only on paper | Phase 2 (CargoX as the baseline) |
+| 6 | Under a credit: transhipment, and the insurance's risks | The credit may prohibit transhipment (field 43T; a bill covering the whole carriage still complies, UCP 600 Art. 20 c); it names the risks to insure (Art. 28 h); CIP needs ICC (A), CIF at least ICC (C) | Neither is read nor checked | **Build:** the bill's port of transhipment, the insurance's clauses, two rows in the credit check |
+| 7 | EXW under a credit or a collection | The seller can't present a transport document; ICC points to FCA (Incoterms 2020, introduction) | Opens without a word | **Build:** the opening says so, and offers FCA |
+| 8 | The supplier hands its document request to the very forwarder the importer named (FOB, the buyer's nominated forwarder) | Common: the nominated forwarder handles the seller's export papers too | Untested | **Test** |
+| 9 | A file opened after the goods arrived | The importer comes to Sila with the goods at the port | The walks open every file before departure | Phase 3 (defects) |
+| 10 | Arab or GCC origin through a trader in a third country (third-party invoice, a free zone on the way) | The rules of origin set conditions on direct consignment and third-party invoices | The origin check doesn't read them | **Verify** against the GCC and GAFTA rules of origin before building |
+| 11 | The importer's licence and the goods | The commercial licence's activities may not cover the goods | Not read | **Verify** with the Ministry of Commerce's licence rules |
+| 12 | Dhow cargo at Doha Port | Moves on the dhow's manifest, not a bill of lading | Treated as any sea file | Out of the MVP (Doha Port is outside the pilot) |
+| 13 | A deposit by transfer, the balance under a credit or a collection (30% in advance, 70% at sight) | Common with Asian suppliers | A deposit only when the whole is paid in advance | **Owner decides:** build it with the credit's and the collection's flows, or keep the two apart |
 
 Sources: [Maersk, inland services in Kuwait](https://maersk.com/local-information/imea/kuwait/local-solutions/inland-services);
 [Kuwait e-government, PAI customs exemption](https://e.gov.kw/sites/kgoenglish/Pages/Services/PAI/RequestApprovalExemptionFromCustomsExemptionCustomsDuties.aspx);

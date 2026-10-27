@@ -6,10 +6,10 @@ of this plan. Nothing merges into `sila-redesign` or deploys until the owner has
 
 ## Where it stands
 
-- **Workflow gaps (`WORKFLOW-GAPS.md` §5.2):** seven of the nine built, tested, walked and committed on the work branch:
+- **Workflow gaps (`WORKFLOW-GAPS.md` §5.2):** eight of the nine built, tested, walked and committed on the work branch:
   deposit and balance, one credit over several shipments, original bills late outside the banks, bulk on a chartered
-  vessel, one multimodal bill, other exemptions, goods of no commercial value. The supplier's forwarder sending its
-  documents is written, not yet applied. Several suppliers on one shipment is set aside (the owner, 27 October).
+  vessel, one multimodal bill, other exemptions, goods of no commercial value, the supplier's forwarder sending its
+  documents. Several suppliers on one shipment is set aside (the owner, 27 October).
 - **Not yet done for the new work:** the full gate (`check.sh --full`), every window of the new screens in English and
   Arabic on a laptop and a phone, the owner's review.
 
@@ -27,7 +27,7 @@ afterwards:
 | Drawing under a credit already issued | The importer, at opening | Can't be attached to a file already open; a broker opening a file for its client can't |
 | Goods of no commercial value | The importer, at opening | Switching a file's payment to or from it is untested (the walks skip it) |
 | The deposit | The supplier, on its proforma, from its link | Sound |
-| The supplier's forwarder sending for it | The supplier, from its link, no account needed | Sound (once applied) |
+| The supplier's forwarder sending for it | The supplier, from its link, no account needed | Sound |
 
 **2. CargoX as the baseline.** `research/08_CARGOX_PARITY.md` was written before the eBL, DCSA interoperability and
 the chain work; it is out of date. It is redone against today's product, capability by capability.
@@ -39,9 +39,9 @@ not catalogued.
 
 ## The plan
 
-Each phase ends on its "done when". Estimates are working days of build, revised once phase 2's list is known.
+Each phase ends on its "done when". The phases run back to back, as fast as the work allows.
 
-### Phase 1. Finish the workflow, and the decision audit (1–2 days)
+### Phase 1. Finish the workflow, and the decision audit
 
 1. Apply and walk the supplier's forwarder sending its documents (gap 3): rules tests, walks, catalogue, live journey.
 2. **The decision audit.** For every choice on a file (mode, transport document, bulk, multimodal, telex, payment,
@@ -54,7 +54,7 @@ Each phase ends on its "done when". Estimates are working days of build, revised
 **Done when:** every choice in the table can be made by whoever makes it in practice, from wherever it works on Sila,
 and corrected afterwards, each path with a rules test and a walk.
 
-### Phase 2. CargoX as the baseline (2–3 days)
+### Phase 2. CargoX as the baseline
 
 1. Every CargoX capability in `research/01` and `research/08` marked against today's product: built, built another
    way (and why that serves the Kuwaiti user), or left out (with the owner's decision).
@@ -65,7 +65,7 @@ and corrected afterwards, each path with a rules test and a walk.
 
 **Done when:** no CargoX capability in scope is missing or undecided.
 
-### Phase 3. Every defect, and how it is resolved (2–3 days)
+### Phase 3. Every defect, and how it is resolved
 
 1. **The defect catalogue,** kept as test data (`server/test/spec/`): every way a shipment goes wrong, by stage:
    - a document: missing, late, unreadable, wrong type, wrong party on it, figures that disagree with another
@@ -80,7 +80,7 @@ and corrected afterwards, each path with a rules test and a walk.
 
 **Done when:** every defect in the catalogue is walked to its resolution, green.
 
-### Phase 4. The whole platform consolidated (1–2 days)
+### Phase 4. The whole platform consolidated
 
 1. The full gate: `check.sh --full` (every walk, with every party's screen checked at every step).
 2. Every live journey, the crawl, and the stack from an empty database, twice.
@@ -97,7 +97,7 @@ screenshots, the messages and the workflow table. Fixes follow the same day.
 
 **Done when:** the owner signs it off.
 
-### Phase 6. Release, and the owner's run (1 day, then the owner's time)
+### Phase 6. Release, and the owner's run
 
 1. Merge into `sila-redesign`, CI, deploy to staging with the reader and the antivirus, the smoke check.
 2. The owner's run as each party on staging; fixes the same day.

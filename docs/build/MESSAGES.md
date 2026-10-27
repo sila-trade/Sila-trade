@@ -256,7 +256,7 @@ for the file's particulars.
 | Supplier: {name} · {file} | المورد: {name} · {file} | notice only |
 | Temperature records needs correction · {file} | سجلات الحرارة بحاجة إلى تصحيح · {file} | correction |
 
-## To the importer (194)
+## To the importer (195)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -335,6 +335,7 @@ for the file's particulars.
 | {name}: not paid by you · {file} | {name}: لم تسدّد · {file} | update |
 | {name}: paid, documents released to you · {file} | {name}: سُدّدت وأُفرج عن المستندات إليكم · {file} | update |
 | {name}: proceeds remitted to the seller · {file} | {name}: حُوّلت الحصيلة إلى البائع · {file} | update |
+| {name}'s documents: its forwarder sends them · {file} | مستندات {name}: يرسلها وكيل شحنها · {file} | notice only |
 | Air waybill needs correction · {file} | بوليصة الشحن الجوي بحاجة إلى تصحيح · {file} | correction, update |
 | Air waybill sent back to {name} · {file} | إعادة البوليصة الجوية إلى {name} للتصحيح · {file} | notice only |
 | Air waybill submitted · {file} | قُدّم بوليصة الشحن الجوي · {file} | received |
@@ -519,10 +520,11 @@ for the file's particulars.
 | Sea waybill needs correction · {file} | بوليصة بحرية غير قابلة للتداول بحاجة إلى تصحيح · {file} | correction, update |
 | Sea waybill: an amended copy is asked · {file} | بوليصة بحرية غير قابلة للتداول: مطلوب نسخة معدّلة · {file} | correction |
 
-## To the supplier (95)
+## To the supplier (96)
 
 | English | Arabic | E-mail |
 |---|---|---|
+| {n} overdue on {file} | {n} متأخر في {file} | reminder |
 | {name} asks for the amended commercial invoice | {name} تطلب نسخة معدّلة من الفاتورة التجارية | notice only |
 | {name} asks for the amended commercial invoice · {file} | {name} تطلب نسخة معدّلة من الفاتورة التجارية · {file} | question |
 | {name} asks for the technical inspection report (KUCAS) | {name} تطلب تقرير الفحص الفني (KUCAS) | notice only |
@@ -635,3 +637,10 @@ for the file's particulars.
 | Cancelled · {file} | أُلغي · {file} | update |
 | Documents presented through you under the letter of credit · {file} | مستندات مقدّمة عبركم بموجب الاعتماد المستندي · {file} | update |
 | You hold the eBL · {file} | لديكم البوليصة الإلكترونية · {file} | bank, ebl |
+
+## To the supplier's forwarder (2)
+
+| English | Arabic | E-mail |
+|---|---|---|
+| {name} asks you to send its documents · {file} | تطلب منكم {name} إرسال مستنداتها · {file} | documents_asked |
+| {name} confirmed the balance arrived: send the originals · {file} | أكّدت {name} وصول الرصيد: أرسلوا الأصول · {file} | update |
