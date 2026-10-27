@@ -14,7 +14,7 @@ for the file's particulars.
 | New file for you: {goods} | ملف جديد لكم: {goods} | notice only |
 | Sent in again · {file} | أُرسل مجدداً · {file} | notice only |
 
-## To the agent (29)
+## To the agent (30)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -27,6 +27,7 @@ for the file's particulars.
 | {name} asks you to send the sea waybill; the delivery order is yours too when the goods arrive | يطلب {name} إرسال البوليصة البحرية غير القابلة للتداول؛ وإذن التسليم عليكم أيضاً عند وصول البضاعة | notice only |
 | {name} asks you to send the sea waybill; the delivery order is yours too when the goods arrive · {file} | يطلب {name} إرسال البوليصة البحرية غير القابلة للتداول؛ وإذن التسليم عليكم أيضاً عند وصول البضاعة · {file} | bill_of_lading |
 | {name} gave its release · {file} | أعطى {name} إفراجه · {file} | update |
+| {name} has the bill of lading released by telex · {file} | تطلب {name} الإفراج البرقي عن بوليصة الشحن · {file} | update |
 | {name} is waiting for {n} document | {name} بانتظار مستند واحد | notice only |
 | {name} is waiting for {n} document · {file} | {name} بانتظار مستند واحد · {file} | reminder |
 | {name} names you as the airline's cargo agent | سمّتكم {name} بصفة وكيل الشحن لشركة الطيران | notice only |
@@ -187,14 +188,16 @@ for the file's particulars.
 | Sent in again · {file} | أُرسل مجدداً · {file} | notice only |
 | Your question was answered | أُجيب عن سؤالكم | notice only |
 
-## To the forwarder (43)
+## To the forwarder (45)
 
 | English | Arabic | E-mail |
 |---|---|---|
 | {name} asks you to arrange the customs clearance | تطلب {name} أن ترتّبوا التخليص الجمركي | notice only |
 | {name} asks you to arrange the customs clearance · {file} | تطلب {name} أن ترتّبوا التخليص الجمركي · {file} | clearance_asked |
+| {name} confirmed the balance arrived: send the originals · {file} | أكّدت {name} وصول الرصيد: أرسلوا الأصول · {file} | update |
 | {name} declined the order · {file} | اعتذرت {name} عن الطلب · {file} | correction, decision |
 | {name} gave its release · {file} | أعطى {name} إفراجه · {file} | update |
+| {name} has the bill of lading released by telex · {file} | تطلب {name} الإفراج البرقي عن بوليصة الشحن · {file} | update |
 | {name} is waiting for {n} document | {name} بانتظار مستند واحد | notice only |
 | {name} is waiting for {n} document · {file} | {name} بانتظار مستند واحد · {file} | reminder |
 | {name} needs {n} document | {name} تطلب مستنداً واحداً | notice only |
@@ -235,7 +238,7 @@ for the file's particulars.
 | Supplier: {name} · {file} | المورد: {name} · {file} | notice only |
 | Temperature records needs correction · {file} | سجلات الحرارة بحاجة إلى تصحيح · {file} | correction |
 
-## To the importer (185)
+## To the importer (186)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -264,6 +267,7 @@ for the file's particulars.
 | {name} asks you to pay USD {n}{ref} for {name}'s documents · {file} | يطلب {name} سداد USD {n}{ref} مقابل مستندات {name} · {file} | presented |
 | {name} asks you to pay USD {ref} for {name}' documents · {file} | يطلب {name} سداد USD {ref} مقابل مستندات {name} · {file} | presented |
 | {name} asks you to pay USD {ref} for {name}'s documents · {file} | يطلب {name} سداد USD {ref} مقابل مستندات {name} · {file} | presented |
+| {name} confirmed your balance arrived · {file} | أكّدت {name} وصول رصيدكم · {file} | update |
 | {name} confirmed your payment arrived · {file} | أكّدت {name} وصول دفعتكم · {file} | update |
 | {name} couldn't verify {name} | تعذّر على {name} توثيق {name} | notice only |
 | {name} couldn't verify {name} · {file} | تعذّر على {name} توثيق {name} · {file} | update |
@@ -488,7 +492,7 @@ for the file's particulars.
 | Sea waybill needs correction · {file} | بوليصة بحرية غير قابلة للتداول بحاجة إلى تصحيح · {file} | correction, update |
 | Sea waybill: an amended copy is asked · {file} | بوليصة بحرية غير قابلة للتداول: مطلوب نسخة معدّلة · {file} | correction |
 
-## To the supplier (91)
+## To the supplier (93)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -518,6 +522,8 @@ for the file's particulars.
 | {name} needs your proforma invoice · {file} | {name} تطلب فاتورتكم المبدئية · {file} | documents_asked |
 | {name} paid against your proforma invoice | دفعت {name} بموجب فاتورتكم المبدئية | notice only |
 | {name} paid against your proforma invoice · {file} | دفعت {name} بموجب فاتورتكم المبدئية · {file} | paid |
+| {name} paid the balance | دفعت {name} الرصيد | notice only |
+| {name} paid the balance · {file} | دفعت {name} الرصيد · {file} | paid |
 | {name} received the originals · {file} | تسلّم {name} الأصول · {file} | update |
 | {name} received the originals it advised of · {file} | تسلّم {name} الأصول التي أبلغ عنها · {file} | update |
 | {name} refused the documents · {file} | رفض {name} المستندات · {file} | correction, presented |

@@ -52,6 +52,8 @@ export function observe(st: Pick<State, "requests" | "notices" | "bankSets" | "d
   if (s.checklist.some((i) => i.type === "LC" && i.owner !== s.importer)) e.add("credit:asked");
   if (s.checklist.some((i) => i.type === "LC" && !!i.doc)) e.add("credit:in");
   if (s.advanceReceived) e.add("advance:received");
+  if (s.checklist.some((i) => i.addedBy === "terms" && i.type === "SETTLE" && !!i.doc)) e.add("balance:paid");
+  if (s.balanceReceived) e.add("balance:received");
   if (s.collectionTerms) e.add("terms:given");
   for (const x of (st.bankSets ?? []).filter((y) => y.shipment === s.id && !!y.to && y.to === s.bank)) {
     if (x.presentedAt) e.add("set:sent");
@@ -98,7 +100,7 @@ export function recorded(ev: string, types: string[]): boolean {
   if (k === "asked") { const [what, who] = v.split("@"); return (what === "seller-docs" && !who) || ((what === "transport" || types.includes(what)) && ["supplier", "importer", "bank", "agent", "forwarder", "broker", "other"].includes(who)); }
   if (k === "in") return ["seller-docs", "transport", "permits-first"].includes(v) || types.includes(v);
   if (k === "bank") return ["named", "taken", "received"].includes(v) || (BANK_ACTS as readonly string[]).includes(v);
-  return ["broker:in", "credit:asked", "credit:in", "advance:received", "terms:given", "set:sent", "importer:honoured", "told:ready", "decl:draft", "decl:approved", "decl:filed"].includes(ev);
+  return ["broker:in", "credit:asked", "credit:in", "advance:received", "balance:paid", "balance:received", "terms:given", "set:sent", "importer:honoured", "told:ready", "decl:draft", "decl:approved", "decl:filed"].includes(ev);
 }
 
 /** The choices a file was opened with, as the orders read them. */
@@ -106,4 +108,5 @@ export const choicesOf = (s: Shipment): Choices => ({
   payment: s.payment, collection: s.payment === "cad" ? s.collection ?? "dp" : undefined, mode: s.mode,
   bill: s.mode === "sea" ? (s.billKind ?? "paper") as Choices["bill"] : undefined, books: sellerCarries(s.incoterm) ? "seller" : "buyer",
   ...(s.guarantee ? { guarantee: true } : {}),
+  ...(s.balanceDue ? { deposit: true } : {}),
 });

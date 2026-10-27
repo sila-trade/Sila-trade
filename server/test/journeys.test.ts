@@ -5,7 +5,7 @@ import { type EndStep, endingOf, stepNow } from "@core/ending";
 import { actName, bankSetDocs, creditOf, dueFrom, heldBack, importerAsk, maturityFrom, maturityOf, nextActs, notIn, presentationDue, presentBy, returnFreeFrom, titleNextNow, unpaidInstruction } from "@core/bank";
 import { entryKind } from "@core/catalog";
 import { extrasFor } from "@core/library";
-import { containerDigit, goodToAdd, hasArrived, isActionable, isDeclared, isOpen } from "@core/engine";
+import { balanceOf, containerDigit, goodToAdd, hasArrived, isActionable, isDeclared, isOpen } from "@core/engine";
 import { fileMeets, REQUIREMENTS } from "@core/regulation";
 import { lineOf, setTariff, tariffLines, type TariffData } from "@core/tariff";
 import { agenciesAct, resetEnv, setEnv, withEnv } from "@core/env";
@@ -877,6 +877,9 @@ function entered(type: string): Entered {
   // paid in advance: the transfer for what the proforma asks before shipment (the deposit, or all of it)
   // (or, the turn, in euros, or a hundred short)
   if (type === "SETTLE" && s.payment === "advance") {
+    // (the balance, once the deposit arrived: what the invoice leaves after it)
+    const bal = s.advanceReceived ? balanceOf(st, s) : undefined;
+    if (bal) return { ...base, currency: bal.currency, total: bal.amount };
     if (pace === "transfer-currency" || pace === "transfer-short") turned = true;
     return { ...base, currency: pace === "transfer-currency" ? "EUR" : "USD", total: (how.deposit ? 300 : total) - (pace === "transfer-short" ? 100 : 0) };
   }
@@ -1741,6 +1744,8 @@ function moveOnce(): boolean {
     if (p?.tone === "do" && p.primary?.kind === "link" && p.primary.href.endsWith("#set-originals")) { const x = sets()[0]; doing(org, "sends the set's originals to the bank by courier", () => COMMANDS.sendSetOriginals(st, actor(org), id, x.id, "DHL", `DHL-S${step}`)); return true; }
     // paid in advance: the seller confirms the importer's payment reached its account
     if (p?.tone === "do" && p.primary?.kind === "link" && p.primary.href === "#payment") { doing(org, "confirms the payment reached it", () => COMMANDS.confirmPayment(st, actor(org), id, iso(now))); return true; }
+    // paid in part: the seller confirms the balance reached it
+    if (p?.tone === "do" && p.primary?.kind === "link" && p.primary.href === "#balance") { doing(org, "confirms the balance reached it", () => COMMANDS.confirmBalance(st, actor(org), id, iso(now))); return true; }
     // the arrival date the transport document didn't give: the importer adds it from the carrier's notice
     if (p?.tone === "do" && p.primary?.kind === "link" && p.primary.href === "#dates" && org === file().importer) { doing(org, "adds when the goods arrive", () => COMMANDS.updateDates(st, actor(org), id, undefined, iso(Math.max(ETA, Date.parse(file().etd ?? iso(ETD)) + 20 * DAY)))); return true; }
     if (p?.tone === "do" && p.primary?.kind === "link" && p.primary.href === "#originals") { doing(org, "sends the originals by courier", () => COMMANDS.sendOriginals(st, actor(org), id, "DHL", `DHL-${step}`)); return true; }
@@ -2121,6 +2126,7 @@ function walk(name: string, opening: Partial<NewShipment>, p: Pace, setup: Setup
   // (a plant's inputs under PAI's exemption: the estimate charges nothing on the lines it covers; goods of GCC or Arab
   // origin owe none anyway)
   if (pace === "industry-exemption" && turned && !s.cancelled && sheetDuty(st, s).each.some((x) => !x.exempt && !x.free && s.industry?.codes.some((c) => x.tariff?.code.startsWith(c)))) problems.push("PAI's industrial exemption leaves a line it covers in the duty estimate");
+  if (how.deposit && s.payment === "advance" && !s.cancelled && s.advanceReceived && !s.balanceReceived && (s.balanceDue || s.checklist.some((i) => i.type === "PROFORMA" && !!i.doc))) problems.push("the deposit was paid, the balance never confirmed");
   if (pace === "telex" && s.originals?.how !== "telex") problems.push(`the bill was never released by telex (its originals: ${s.originals?.how ?? "none"})`);
   if (pace === "straight" && e?.ebl?.form !== "straight") problems.push(`the eBL was issued ${e?.ebl?.form ?? "never"}, not straight to the importer`);
   // (each open document with what Sila refuses it on, if anything)
@@ -2151,6 +2157,13 @@ on("picked")("every configuration, walked by whoever Sila tells to act", () => {
   for (const p of ["amended", "credit-cancelled", "shipping-guarantee"] as Pace[]) it(`lc, paper, ${p}`, () => {
     const { label: _l, ...d } = FORMS.paper;
     walk(`lc-paper-${p}`, { ...PAYS.lc, ...d }, p, { ...SETUP, books: "self" });
+  });
+
+  // paid in part: a deposit before shipment, the balance against a copy of the bill of lading, whose originals the seller
+  // keeps until the balance reaches it
+  it("advance, paper, deposit", () => {
+    const { label: _l, ...d } = FORMS.paper;
+    walk("advance-paper-deposit", { ...PAYS.advance, ...d }, "as-told", { ...SETUP, books: "self", deposit: true });
   });
 
   // (after every walk above: run alone, with a name filter, it has nothing to go on)

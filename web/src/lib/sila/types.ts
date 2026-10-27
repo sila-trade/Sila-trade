@@ -488,9 +488,10 @@ export type ChecklistItem = {
   doc?: string;
   rule?: string; // rule id it came from
   layer?: Layer; // which layer of the rules added it
-  /** where it came from: the rules, the broker, a customs or agency question, the letter of credit (it calls for it), or
-   * the importer's bank, which asked the importer for it through its link */
-  addedBy: "rules" | "broker" | "customs" | "credit" | "bank";
+  /** where it came from: the rules, the broker, a customs or agency question, the letter of credit (it calls for it),
+   * the importer's bank, which asked the importer for it through its link, or the sale's terms (the transfer for the
+   * balance after a deposit, between the importer and the seller: never what the declaration is made from) */
+  addedBy: "rules" | "broker" | "customs" | "credit" | "bank" | "terms";
   /** the bank that asked for it (addedBy "bank"), and when: it goes to that bank once uploaded */
   askedBy?: string;
   askedAt?: string;
@@ -851,6 +852,16 @@ export type Shipment = {
   advanceReceived?: { on: string; at: string; by: string };
   /** in the view of a party outside the sale: whether the file still waits for the seller to confirm the payment */
   advancePending?: boolean;
+  /**
+   * Paid in advance in part: the proforma asked a deposit before shipment, and the balance is paid against a copy of the
+   * transport document. Set as the seller confirms the deposit: the balance the proforma leaves, in its currency. The
+   * seller sends the original bills, has the bill released by telex or transfers the eBL once it confirms the balance
+   * reached its account (`balanceReceived`, the day it says it arrived).
+   */
+  balanceDue?: { currency: string; amount: number };
+  balanceReceived?: { on: string; at: string; by: string };
+  /** in the view of a party outside the sale: whether the file still waits for the seller to confirm the balance */
+  balancePending?: boolean;
   /** in the view of a party that doesn't see the proforma: whether the file still waits for it (collection, open account) */
   proformaPending?: boolean;
   /**

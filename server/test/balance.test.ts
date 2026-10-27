@@ -1,0 +1,199 @@
+import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { COMMANDS } from "@core/actions";
+import { titleNextNow } from "@core/bank";
+import { BALANCE, balanceOf, heldForBalance, isActionable, stage } from "@core/engine";
+import { resetEnv, setEnv } from "@core/env";
+import { planFor } from "@core/plan";
+import { canConfirmBalance } from "@core/policy";
+import { seed } from "@core/seed";
+import type { State } from "@core/types";
+import { viewFor } from "@core/view";
+import { observe } from "@core/workflow/trace";
+import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
+
+// Paid in advance in part, as practice often has it: a deposit before the goods are made or shipped, the balance against
+// a copy of the bill of lading. The seller keeps the title until the balance reaches it: the original bills by courier,
+// the telex release, the eBL. The importer pays through its bank, outside Sila, and uploads the transfer confirmation;
+// the seller confirms the money arrived; the title goes then, and the delivery order follows it (TRADE-FLOWS P1.3a–b).
+
+const AT = "2026-10-01T09:00:00.000Z", DAY = 86_400_000;
+const imp = { org: "gulf", person: "p-fatima" }, seller = { org: "ningbo", person: "p-chen" };
+let st: State, now = Date.parse(AT);
+const file = (id: string) => st.shipments.find((s) => s.id === id)!;
+const item = (id: string, t: string) => file(id).checklist.find((i) => i.type === t && i.key !== BALANCE)!;
+const balance = (id: string) => file(id).checklist.find((i) => i.key === BALANCE);
+const pdf = (n: string) => ({ name: `${n}.pdf`, size: 1000, sha256: n.split("").map((c) => c.charCodeAt(0).toString(16)).join("").padEnd(64, "0").slice(0, 64) });
+const open = (more: Record<string, unknown> = {}) => {
+  const id = COMMANDS.createShipment(st, imp, {
+    mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CIF Shuwaikh",
+    codes: ["841451100001"], share: true, broker: "mirqab", payment: "advance", billKind: "paper", etd: "2026-10-06", eta: "2026-10-21", ...more,
+  }) as string;
+  COMMANDS.appointBroker(st, imp, "mirqab", true, id);
+  COMMANDS.acceptShipment(st, { org: "mirqab", person: "p-khalid" }, id);
+  // (documents go to the broker as they come in: nothing of the importer's to send on by hand)
+  COMMANDS.setDistribution(st, imp, id, true);
+  return id;
+};
+const by = (org: string) => ({ org, person: Object.values(st.people).find((p) => p.org === org && !p.left)!.id });
+const send = (id: string, key: string, who: { org: string; person: string }, extra: Record<string, unknown> = {}) =>
+  COMMANDS.submitDocument(st, who, id, key, pdf(`${key}-${id}-${Object.keys(extra).join("")}`), "link", undefined, { number: `${key}-1`, ...extra });
+const ACCT = "CN12 3456 7890";
+/** The proforma asking 30% before shipment, the importer's transfer for it, and the seller's word that it arrived. */
+const deposit = (id: string, paid = 14_400) => {
+  send(id, item(id, "PROFORMA").key, seller, { currency: "USD", total: 48_000, advance: 14_400, payAccount: ACCT });
+  send(id, item(id, "SETTLE").key, imp, { currency: "USD", total: paid, payAccount: ACCT });
+  COMMANDS.confirmPayment(st, seller, id);
+};
+/** The bill of lading in, from whoever the file asks it of. */
+const shipped = (id: string) => { const bl = item(id, "BL"); send(id, bl.key, by(bl.owner), { date: AT.slice(0, 10), consignee: "gulf" }); };
+const words = { L: (b: { en: string }) => b.en, lang: "en" as const, tx: (en: string) => en };
+function planOf(org: string, id: string) {
+  const v = viewFor(st, org), s = v.shipments.find((x) => x.id === id)!, o = v.orgs[org], p = Object.values(v.people).find((x) => x.org === org)!;
+  const me = { ws: o.kind === "broker" ? "broker" : "trade", org: o, person: p, actor: { org, person: p.id }, admin: true, licensed: true, st: v } as unknown as Parameters<typeof planFor>[1];
+  return planFor(s, me, now, words as never);
+}
+
+beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
+beforeEach(() => { resetEnv(); now = Date.parse(AT); setEnv({ fabricate: false, sandbox: true, now: () => now }); st = seed(AT); });
+
+describe("a deposit, then the balance against a copy of the bill of lading", () => {
+  it("the importer pays the deposit the proforma asks; its confirmation records the balance, paid once the bill is in", () => {
+    const id = open();
+    send(id, item(id, "PROFORMA").key, seller, { currency: "USD", total: 48_000, advance: 14_400, payAccount: ACCT });
+    const p = planOf("gulf", id);
+    expect(p.title).toBe(`Pay ${st.orgs.ningbo.short.en} the deposit against its proforma invoice`);
+    expect(p.body).toMatch(/Pay the deposit, USD 14,400 through your bank/);
+    expect(p.body).toMatch(/The balance follows against a copy of the transport document/);
+    send(id, item(id, "SETTLE").key, imp, { currency: "USD", total: 14_400, payAccount: ACCT });
+    expect(file(id).checks.find((c) => c.key === "transfer")?.state).toBe("pass");
+    COMMANDS.confirmPayment(st, seller, id);
+    const s = file(id);
+    expect(s.balanceDue).toEqual({ currency: "USD", amount: 33_600 });
+    expect(balance(id)).toMatchObject({ type: "SETTLE", owner: "gulf", addedBy: "terms", label: { en: "Transfer confirmation for the balance" } });
+    expect(s.events.some((e) => /pays the balance, USD 33,600.00, against a copy of the bill of lading/.test(e.action.en))).toBe(true);
+    // not before the bill: the balance is paid against its copy
+    expect(isActionable(balance(id)!, s, now)).toBe(false);
+    // the balance is between the importer and the seller: the declaration isn't made from it
+    for (const i of s.checklist) if (i.key !== BALANCE && i.type !== "DO") { i.state = "checked"; i.doc ??= "doc-x"; }
+    const dlv = s.checklist.find((i) => i.type === "DO")!;
+    dlv.state = "checked";
+    expect(stage(s)).toBe("ready");
+  });
+
+  it("paid in full against it, nothing is left: no balance", () => {
+    const id = open();
+    deposit(id, 48_000);
+    expect(file(id).balanceDue).toBeUndefined();
+    expect(balance(id)).toBeUndefined();
+  });
+
+  it("once the bill is in, the importer pays the balance; the seller keeps the original bills until it confirms the money arrived", () => {
+    const id = open();
+    deposit(id);
+    shipped(id);
+    const s = file(id);
+    expect(isActionable(balance(id)!, s, now)).toBe(true);
+    const p = planOf("gulf", id);
+    expect(p.title).toBe(`Pay ${st.orgs.ningbo.short.en} the balance`);
+    expect(p.body).toMatch(/Pay the balance, USD 33,600, against the copy of the bill of lading, through your bank, outside Sila/);
+    expect(p.body).toMatch(/sends you the original bills of lading once the money reaches its account/);
+    expect(p.primary).toMatchObject({ kind: "submit", key: BALANCE });
+    // the title stays with the seller: the originals don't go, the delivery order waits
+    expect(heldForBalance(s)).toBe(true);
+    expect(() => COMMANDS.sendOriginals(st, seller, id, "DHL", "D-1")).toThrow(expect.objectContaining({ code: "balance_pending" }));
+    now += 25 * DAY;
+    expect(isActionable(s.checklist.find((i) => i.type === "DO")!, s, now)).toBe(false);
+    // the seller isn't told to send them (it sends its other documents meanwhile)
+    expect(planOf("ningbo", id).title).not.toMatch(/originals/);
+    // the importer pays, and uploads its bank's confirmation: the seller is told, and confirms
+    send(id, BALANCE, imp, { currency: "USD", total: 33_600, payAccount: ACCT });
+    expect(st.notices.some((n) => n.org === "ningbo" && n.title.en === `${st.orgs.gulf.short.en} paid the balance`)).toBe(true);
+    expect(file(id).checks.find((c) => c.key === "transfer-balance")?.state).toBe("pass");
+    expect([...observe(st, s, now)]).toContain("balance:paid");
+    const q = planOf("ningbo", id);
+    expect(q.title).toBe(`Confirm ${st.orgs.gulf.short.en}'s balance reached you`);
+    expect(q.body).toMatch(/You then send .* the original bills of lading/);
+    expect(q.primary).toMatchObject({ kind: "link", href: "#balance" });
+    // the importer has paid: it isn't asked again
+    expect(planOf("gulf", id).title).not.toMatch(/balance/);
+    // the seller alone confirms it, once, not before the deposit arrived
+    expect(canConfirmBalance(st, s, imp)).toBe(false);
+    expect(() => COMMANDS.confirmBalance(st, imp, id)).toThrow(expect.objectContaining({ code: "not_now" }));
+    expect(() => COMMANDS.confirmBalance(st, seller, id, "2026-09-01T12:00:00.000Z")).toThrow(expect.objectContaining({ code: "bad_day" }));
+    COMMANDS.confirmBalance(st, seller, id);
+    expect(s.balanceReceived?.by).toBe(seller.person);
+    expect([...observe(st, s, now)]).toContain("balance:received");
+    expect(st.notices.some((n) => n.org === "gulf" && n.title.en.startsWith(`${st.orgs.ningbo.short.en} confirmed your balance arrived`) && /original bills of lading/.test(n.body.en))).toBe(true);
+    expect(() => COMMANDS.confirmBalance(st, seller, id)).toThrow(expect.objectContaining({ code: "not_now" }));
+    // the title goes now
+    expect(heldForBalance(s)).toBe(false);
+    expect(isActionable(s.checklist.find((i) => i.type === "DO")!, s, now)).toBe(true);
+    COMMANDS.sendOriginals(st, seller, id, "DHL", "D-1");
+    expect(s.originalsSent?.courier).toBe("DHL");
+  });
+
+  it("a balance short, or sent to another account than the proforma's, is flagged for the two parties, never held", () => {
+    const id = open();
+    deposit(id);
+    shipped(id);
+    send(id, BALANCE, imp, { currency: "USD", total: 30_000, payAccount: "AE99 0000 1111" });
+    const c = file(id).checks.find((x) => x.key === "transfer-balance")!;
+    expect(c.state).toBe("warn");
+    expect(c.detail.en).toMatch(/the balance after the deposit is USD 33,600/);
+    expect(c.detail.en).toMatch(/it went to account AE99 0000 1111, not the proforma's CN12 3456 7890/);
+    // the seller still decides whether the money reached it
+    expect(canConfirmBalance(st, file(id), seller)).toBe(true);
+  });
+
+  it("the invoice states what shipped: the balance is its total less the deposit", () => {
+    const id = open();
+    deposit(id);
+    expect(balanceOf(st, file(id))).toEqual({ currency: "USD", amount: 33_600 });
+    send(id, item(id, "INV").key, seller, { currency: "USD", total: 45_000 });
+    expect(balanceOf(st, file(id))).toEqual({ currency: "USD", amount: 30_600 });
+  });
+
+  it("released by telex: the delivery order waits for the seller's word, and the shipping agent is told", () => {
+    const id = open({ telex: true, agent: "gma" });
+    deposit(id);
+    shipped(id);
+    now += 25 * DAY;
+    const s = file(id), dlv = s.checklist.find((i) => i.type === "DO")!;
+    expect(s.originals?.how).toBe("telex");
+    expect(isActionable(dlv, s, now)).toBe(false);
+    if (s.agent && st.orgs[s.agent]) expect(planOf(s.agent, id).title).toBe("Waiting for the bill's telex release");
+    COMMANDS.confirmBalance(st, seller, id);
+    expect(isActionable(dlv, s, now)).toBe(true);
+    if (s.agent && st.orgs[s.agent]) expect(st.notices.some((n) => n.org === s.agent && n.title.en.startsWith(`${st.orgs.ningbo.short.en} has the bill of lading released by telex`))).toBe(true);
+  });
+
+  it("an eBL stays with the seller until the balance arrives", () => {
+    const id = open();
+    deposit(id);
+    shipped(id);
+    const ebl = { form: "to_order" as const, holder: "ningbo", steps: [] };
+    file(id).billKind = "ebl";
+    expect(titleNextNow(st, file(id), ebl).some((x) => x.to === "gulf")).toBe(false);
+    COMMANDS.confirmBalance(st, seller, id);
+    expect(titleNextNow(st, file(id), ebl).some((x) => x.to === "gulf")).toBe(true);
+  });
+
+  it("by air, or on a sea waybill, nothing carries title: the balance holds nothing back", () => {
+    const id = open({ billKind: "swb" });
+    deposit(id);
+    shipped(id);
+    expect(heldForBalance(file(id))).toBe(false);
+    expect(planOf("gulf", id).body).not.toMatch(/original bills|telex|eBL/);
+  });
+
+  it("the broker and the shipping agent see only that the balance is pending; customs, nothing", () => {
+    const id = open();
+    deposit(id);
+    const seen = viewFor(st, "mirqab").shipments.find((s) => s.id === id)!;
+    expect(seen.balanceDue).toBeUndefined();
+    expect(seen.balancePending).toBe(true);
+    expect(seen.checklist.some((i) => i.key === BALANCE)).toBe(false);
+    expect(viewFor(st, "kgac").shipments.find((s) => s.id === id)?.balancePending).toBeUndefined();
+    expect(viewFor(st, "ningbo").shipments.find((s) => s.id === id)?.balanceDue).toEqual({ currency: "USD", amount: 33_600 });
+  });
+});

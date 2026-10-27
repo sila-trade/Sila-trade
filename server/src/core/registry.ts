@@ -190,6 +190,7 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   confirmCredit: spec(t(id), onFile, { ws: ["trade"] }),
   // paid in advance: the seller confirms the importer's payment reached its account, from its account or its link
   confirmPayment: spec(t(id, iso.optional()), onFile, { link: true }),
+  confirmBalance: spec(t(id, iso.optional()), onFile, { link: true }),
   // the importer's record of what it did at its bank (paid, accepted, settled there): the day and its own reference
   honourCollection: spec(t(id, id, iso.optional(), text(80).optional()), onFile, { ws: ["trade"] }),
   // and of its bank's release of the documents, where the bank isn't on Sila: the bank's reference and the day

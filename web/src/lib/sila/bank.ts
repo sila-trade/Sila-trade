@@ -1,6 +1,6 @@
 import { type Bi, arDaysOf, enDays, lowerFirst } from "../i18n";
 import { CARRIAGE_TYPES, DOC_GROUPS, docOn, ORIGINAL_CERTS, PAPER_TYPES } from "./catalog";
-import { addDays, bankDocsFor, collectingOf, creditBank, creditDoc, DAY, docOf, insuranceAgainst, insuranceDoc, isDeclared, madeOutTo } from "./engine";
+import { addDays, bankDocsFor, heldForBalance, collectingOf, creditBank, creditDoc, DAY, docOf, insuranceAgainst, insuranceDoc, isDeclared, madeOutTo } from "./engine";
 import type { Advice, BankActKind, BankSet, Disposal, Doc, DocType, Shipment, Short, State } from "./types";
 import { fmtDate, kwDay, kwDays } from "../format";
 import { nowIso } from "./env";
@@ -630,6 +630,8 @@ export function mayRelease(st: Pick<State, "bankSets">, s: Shipment, bank: strin
  */
 export function titleNextNow(st: Pick<State, "orgs" | "bankSets">, s: Shipment, e: Parameters<typeof titleNext>[2], consignee?: string): TitleStep[] {
   const steps = titleNext(st, s, e, consignee);
+  // paid in part, the seller keeps the eBL until it confirms the balance reached it
+  if (e.holder === s.exporter && heldForBalance(s)) return steps.filter((x) => x.to !== s.importer);
   if (e.holder !== s.bank || (s.payment !== "lc" && s.payment !== "cad") || mayRelease(st, s, e.holder)) return steps;
   return steps.filter((x) => !(x.to === s.importer && x.kind === "endorse"));
 }

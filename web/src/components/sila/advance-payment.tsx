@@ -2,10 +2,12 @@
 import { useState } from "react";
 import { fmtDate, kwDay } from "@/lib/format";
 import { owns } from "@/lib/i18n";
+import { money } from "@/lib/sila/bank";
+import { balanceOf, BALANCE } from "@/lib/sila/engine";
 import { clock } from "@/lib/sila/env";
 import type { Me } from "@/lib/sila/me";
-import { canConfirmPayment } from "@/lib/sila/policy";
-import { confirmPayment } from "@/lib/sila/store";
+import { canConfirmBalance, canConfirmPayment } from "@/lib/sila/policy";
+import { confirmBalance, confirmPayment } from "@/lib/sila/store";
 import type { Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { btn, Card, cx, field, label } from "../ui";
@@ -14,7 +16,7 @@ import { useTx } from "./bits";
 /**
  * Paid in advance, the seller's side: it makes and ships once the importer's payment is in its account, and says so
  * here with the day it arrived (the importer's transfer confirmation shows the transfer was sent, not that it arrived).
- * Once confirmed, one line.
+ * Paid in part, the balance likewise, once the goods have shipped: the title goes on it. Once confirmed, one line.
  */
 export function AdvancePayment({ s, me }: { s: Shipment; me: Me }) {
   const { L } = useT();
@@ -25,31 +27,46 @@ export function AdvancePayment({ s, me }: { s: Shipment; me: Me }) {
   const [on, setOn] = useState(today);
   if (s.payment !== "advance" || me.org.id !== s.exporter) return null;
   const imp = L(st.orgs[s.importer]?.short ?? { en: "the importer", ar: "المستورد" });
-  if (s.advanceReceived) return (
-    <Card id="payment" className="mt-6 px-5 py-3 text-[13.5px]">
-      {tx(`You confirmed ${owns(imp)} payment arrived on ${fmtDate(s.advanceReceived.on, "en")}.`, `أكّدتم وصول دفعة ${imp} في ${fmtDate(s.advanceReceived.on, "ar")}.`)}
-    </Card>
-  );
+  const ask = (min: string, done: (on: string) => void, cta: { en: string; ar: string }) => <>
+    {open && <div className="mt-3 max-w-xs"><label className={label} htmlFor="paid-on">{tx("Arrived on", "تاريخ الوصول")}</label>
+      <input id="paid-on" type="date" value={on} min={min} max={today} onChange={(e) => setOn(e.target.value)} className={cx(field, "ltr")} /></div>}
+    <div className="mt-3 flex flex-wrap gap-2">
+      {open ? <>
+        <button disabled={!on || on > today || on < min} onClick={() => { done(new Date(`${on}T12:00:00Z`).toISOString()); setOpen(false); }} className={btn.primary}>{tx("Confirm", "تأكيد")}</button>
+        <button onClick={() => setOpen(false)} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>
+      </> : <button onClick={() => setOpen(true)} className={btn.primary}>{tx(cta.en, cta.ar)}</button>}
+    </div>
+  </>;
+  if (s.advanceReceived) {
+    const paid = s.balanceDue ? tx(`You confirmed ${owns(imp)} deposit arrived on ${fmtDate(s.advanceReceived.on, "en")}`, `أكّدتم وصول عربون ${imp} في ${fmtDate(s.advanceReceived.on, "ar")}`)
+      : tx(`You confirmed ${owns(imp)} payment arrived on ${fmtDate(s.advanceReceived.on, "en")}.`, `أكّدتم وصول دفعة ${imp} في ${fmtDate(s.advanceReceived.on, "ar")}.`);
+    if (!s.balanceDue) return <Card id="payment" className="mt-6 px-5 py-3 text-[13.5px]">{paid}</Card>;
+    if (s.balanceReceived) return <Card id="balance" className="mt-6 px-5 py-3 text-[13.5px]">{paid}{tx(`, and the balance on ${fmtDate(s.balanceReceived.on, "en")}.`, `، والرصيد في ${fmtDate(s.balanceReceived.on, "ar")}.`)}</Card>;
+    // the balance, paid against a copy of the transport document: confirmed once the money is in the seller's account
+    const bal = balanceOf(st, s), amount = bal ? money(bal.currency, bal.amount) : "";
+    const sent = s.checklist.find((i) => i.key === BALANCE && !!i.doc), d = sent ? st.docs[sent.doc!] : undefined;
+    return (
+      <Card id="balance" className="mt-6 px-5 py-4">
+        <h2 className="text-[15px] font-semibold">{tx(`${owns(imp)} balance${amount ? `: ${amount}` : ""}`, `رصيد ${imp}${amount ? `: ${amount}` : ""}`)}</h2>
+        <p className="mt-1 text-[13px] text-muted">{d
+          ? tx(`${imp} sent its bank's transfer confirmation${d.number ? ` ${d.number}` : ""} for the balance on ${fmtDate(d.at, "en")}. Confirm once the money is in your account.`, `أرسلت ${imp} تأكيد التحويل من بنكها${d.number ? ` ${d.number}` : ""} للرصيد في ${fmtDate(d.at, "ar")}. أكّدوا بعد وصول المبلغ إلى حسابكم.`)
+          : tx(`${paid}. ${imp} pays the balance against a copy of the transport document: confirm once the money is in your account.`, `${paid}. وتدفع ${imp} الرصيد مقابل نسخة من مستند النقل: أكّدوا بعد وصول المبلغ إلى حسابكم.`)}</p>
+        {canConfirmBalance(st, s, me.actor) && ask(kwDay(s.advanceReceived.on), (x) => confirmBalance(me.actor, s.id, x), { en: "Confirm the balance arrived", ar: "أكّدوا وصول الرصيد" })}
+      </Card>
+    );
+  }
   if (!canConfirmPayment(st, s, me.actor)) return null;
   const sent = s.checklist.find((i) => i.type === "SETTLE" && i.rule === "P-SETTLE" && !!i.doc);
   // (the importer pays against the proforma: until it is in, that is what the seller sends first)
   if (!sent && s.checklist.some((i) => i.rule === "P-PROFORMA" && !i.doc)) return null;
   const d = sent ? st.docs[sent.doc!] : undefined;
-  const min = kwDay(s.createdAt);
   return (
     <Card id="payment" className="mt-6 px-5 py-4">
       <h2 className="text-[15px] font-semibold">{tx(`${owns(imp)} payment`, `دفعة ${imp}`)}</h2>
       <p className="mt-1 text-[13px] text-muted">{d
         ? tx(`${imp} sent its bank's transfer confirmation${d.number ? ` ${d.number}` : ""} on ${fmtDate(d.at, "en")}. Confirm once the money is in your account: you are then asked for your shipping documents.`, `أرسلت ${imp} تأكيد التحويل من بنكها${d.number ? ` ${d.number}` : ""} في ${fmtDate(d.at, "ar")}. أكّدوا بعد وصول المبلغ إلى حسابكم، ثم تُطلب منكم مستندات الشحن.`)
         : tx("Confirm once the money is in your account: you are then asked for your shipping documents.", "أكّدوا بعد وصول المبلغ إلى حسابكم، ثم تُطلب منكم مستندات الشحن.")}</p>
-      {open && <div className="mt-3 max-w-xs"><label className={label} htmlFor="paid-on">{tx("Arrived on", "تاريخ الوصول")}</label>
-        <input id="paid-on" type="date" value={on} min={min} max={today} onChange={(e) => setOn(e.target.value)} className={cx(field, "ltr")} /></div>}
-      <div className="mt-3 flex flex-wrap gap-2">
-        {open ? <>
-          <button disabled={!on || on > today || on < min} onClick={() => { confirmPayment(me.actor, s.id, new Date(`${on}T12:00:00Z`).toISOString()); setOpen(false); }} className={btn.primary}>{tx("Confirm", "تأكيد")}</button>
-          <button onClick={() => setOpen(false)} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>
-        </> : <button onClick={() => setOpen(true)} className={btn.primary}>{tx("Confirm the payment arrived", "أكّدوا وصول الدفعة")}</button>}
-      </div>
+      {ask(kwDay(s.createdAt), (x) => confirmPayment(me.actor, s.id, x), { en: "Confirm the payment arrived", ar: "أكّدوا وصول الدفعة" })}
     </Card>
   );
 }

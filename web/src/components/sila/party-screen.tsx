@@ -24,7 +24,7 @@ import { SubmitModal } from "@/components/sila/submit";
 import { btn, Card, CardHeader, cx, Empty, field, label } from "@/components/ui";
 import { fmtDate, kwDay, kwDayOf } from "@/lib/format";
 import { askedAgain, billOn, DOC_GROUPS, docOn, MILESTONE, MODE, sellerCarries, TRANSPORT_ITEMS } from "@/lib/sila/catalog";
-import { availableFrom, collectingOf, docOf, isLater, isOpen, orderOf, ruleNote } from "@/lib/sila/engine";
+import { availableFrom, collectingOf, docOf, heldForBalance, isLater, isOpen, orderOf, ruleNote } from "@/lib/sila/engine";
 import { govName } from "@/lib/sila/law";
 import { blPreference, sheetOn, sheetTo, type Sheet } from "@/lib/sila/guide";
 import type { Me } from "@/lib/sila/me";
@@ -699,10 +699,16 @@ function OriginalsCard({ s, me }: { s: Shipment; me: Me }) {
   const owed = originalsOwed(st, s);
   if (!owed || owed.from !== me.org.id || owed.how === "bank") return null;
   const what = originalsWhat(s, owed), sent = s.originalsSent, to = L(st.orgs[owed.to]?.short ?? { en: "", ar: "" });
+  // (paid in part: the original bills go once the seller confirms the balance reached it)
+  const seller = L(st.orgs[s.exporter]?.short ?? { en: "the seller", ar: "البائع" });
+  const forBalance = !sent && owed.bills && heldForBalance(s);
   return (
     <Card id="originals" className="mt-6 px-5 py-4">
       <h2 className="text-[13.5px] font-semibold">{tx(`Send the originals to ${to}`, `أرسلوا الأصول إلى ${to}`)}</h2>
-      {sent ? <p className="mt-0.5 text-[12.5px] text-muted">{tx(`Sent${sent.courier ? ` by ${sent.courier}` : ""}${sent.ref ? `${refIn(sent.ref)}` : ""} on ${fmtDate(sent.at, "en")}.`, `أُرسلت${sent.courier ? ` عبر ${sent.courier}` : ""}${sent.ref ? `${refIn(sent.ref)}` : ""} في ${fmtDate(sent.at, "ar")}.`)}</p> : <>
+      {forBalance ? <p className="mt-0.5 text-[12.5px] text-muted">{me.org.id === s.exporter
+        ? tx(`Once you confirm ${owns(to)} balance reached you.`, `بعد تأكيدكم وصول رصيد ${to} إليكم.`)
+        : tx(`Once ${seller} confirms ${owns(to)} balance reached it.`, `بعد تأكيد ${seller} وصول رصيد ${to} إليها.`)}</p>
+      : sent ? <p className="mt-0.5 text-[12.5px] text-muted">{tx(`Sent${sent.courier ? ` by ${sent.courier}` : ""}${sent.ref ? `${refIn(sent.ref)}` : ""} on ${fmtDate(sent.at, "en")}.`, `أُرسلت${sent.courier ? ` عبر ${sent.courier}` : ""}${sent.ref ? `${refIn(sent.ref)}` : ""} في ${fmtDate(sent.at, "ar")}.`)}</p> : <>
         <p className="mt-0.5 text-[12.5px] text-muted">{tx(`${what.en.charAt(0).toUpperCase()}${what.en.slice(1)}${owed.how === "truck" ? ", with the truck." : ", by courier."}`, `${what.ar}${owed.how === "truck" ? "، مع الشاحنة." : "، بالبريد السريع."}`)}</p>
         <div className="mt-3 flex flex-wrap items-end gap-3">
           {owed.how === "courier" && <div className="w-48"><label htmlFor="orig-courier" className={label}>{tx("Courier", "شركة البريد")}</label><input id="orig-courier" value={courier} onChange={(e) => setCourier(e.target.value)} maxLength={80} className={field} /></div>}

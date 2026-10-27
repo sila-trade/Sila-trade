@@ -2,7 +2,7 @@ import { dateFormat, fmtDate, kwDay, kwDays } from "../format";
 import { CONTACT, HOME, isHome } from "./home";
 import { type Bi, lowerFirst, arDaysOf, arDocs, arDocsOf, arFiles, arFor, arN, enDays, noStop, owns, upperFirst } from "../i18n";
 import { againName, AGENT_NAME, agentRole, BILL_KINDS, CARRIAGE_TYPES, WAYBILLS, COUNTRY, DOC, billOn, docOn, FROM_ABROAD, hasAgent, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, readField, RULES, sellerCarries, TRANSPORT_ITEMS } from "./catalog";
-import { originalsHow, inParts, shippedInvoice, barredOrigin, addDays, canonRule, paperOf, addEvent, ruleNote, orderOf, kybNeed, containerList, creditDoc, isClosed, isDeclared, blComplete, blDraft, buildChecklist, exemptible, goodToAdd, itemFor, DAY, docOf, dueAt, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, fileParties, readDocument, recheck, repay, rerule, reterms, retariff, rulesAt, stage, standInLines, uid, creditBank, orderBill, postNotice } from "./engine";
+import { BALANCE, heldForBalance, originalsHow, inParts, shippedInvoice, barredOrigin, addDays, canonRule, paperOf, addEvent, ruleNote, orderOf, kybNeed, containerList, creditDoc, isClosed, isDeclared, blComplete, blDraft, buildChecklist, exemptible, goodToAdd, itemFor, DAY, docOf, dueAt, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, fileParties, readDocument, recheck, repay, rerule, reterms, retariff, rulesAt, stage, standInLines, uid, creditBank, orderBill, postNotice } from "./engine";
 import { barredBy, goodsName, type KwLine, linesUnder, tariffLines, tariffReady } from "./tariff";
 import { filesUnder } from "./regulation/impact";
 import { type CircularReading, proposes, readCircular } from "./regulation/circular";
@@ -24,7 +24,7 @@ import { type BriefFigures, monthName } from "./brief";
 import { isAdmin, isLicensed } from "./roles";
 import { addsFor, approveBlockers, fileBlockers, outcomeBlockers, prepareBlockers, submitBlockers } from "./procedure";
 import { flag, need, needNone, type Blocker } from "./refuse";
-import { bankJoined, remindable, canRecordGuarantee, canReturnGuarantee, canRecordIndustry, industryLines, canReturnOriginals, canRecordAfterFiling, canCheckCredit, canConfirmPayment, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canAskImporter, canPlanAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, claimsAccount, canClearFiles, canRecordExemption, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canCloseCompany, seatEndBlock, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canAnswerShipment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, eblActive, canSendEblAway, canAnswerSurrender, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerCollection, canReleaseGoods, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment, declinableAs, bankHolds, creditStands, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel, canRecordBankReleaseFromNotice, canSetBackstop, canRecordStep, canAddInvoice, canNameBroker } from "./policy";
+import { bankJoined, remindable, canRecordGuarantee, canReturnGuarantee, canRecordIndustry, industryLines, canReturnOriginals, canRecordAfterFiling, canCheckCredit, canConfirmBalance, canConfirmPayment, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canAskImporter, canPlanAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, claimsAccount, canClearFiles, canRecordExemption, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canCloseCompany, seatEndBlock, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canAnswerShipment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, eblActive, canSendEblAway, canAnswerSurrender, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerCollection, canReleaseGoods, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment, declinableAs, bankHolds, creditStands, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel, canRecordBankReleaseFromNotice, canSetBackstop, canRecordStep, canAddInvoice, canNameBroker } from "./policy";
 import { NAMES_SIGNERS, namedAs, surrenderee, validBic, validCarrierCode, validLei } from "./parties";
 import { bankAtWork, bankSpace, CUSTOMS, docsOn, inForce, needsDoc, releasePlan, seesChecklist, seesDoc, toRelease, usersOf, getsLater } from "./view";
 import type { MailKind } from "./mail";
@@ -1129,6 +1129,10 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   if (type === "PROFORMA" && dealPending && !proformaPending(s)) askAfterProforma(st, s);
   // paid in advance: the importer's transfer confirmation goes to the seller it paid, which traces the payment with it
   // and confirms here once the money is in its account
+  if (key === BALANCE && a.org === s.importer && !s.balanceReceived && st.orgs[s.exporter])
+    notify(st, wsOf(st, s.exporter), s.exporter, b(`${orgName(st, a.org).en} paid the balance`, `دفعت ${orgName(st, a.org).ar} الرصيد`),
+      b(`Its bank's transfer confirmation${doc.number ? ` ${doc.number}` : ""} is on the file. Confirm in Sila once the money reaches your account: the bill's title goes to ${orgName(st, a.org).en} then.`, `تأكيد التحويل من بنكها${doc.number ? ` ${doc.number}` : ""} في الملف. أكّدوا في صلة بعد وصول المبلغ إلى حسابكم، ثم تنتقل ملكية البوليصة إلى ${orgName(st, a.org).ar}.`),
+      fileHref(wsOf(st, s.exporter), s.id), { mail: "paid" });
   if (type === "SETTLE" && s.payment === "advance" && a.org === s.importer && advancePending(s) && st.orgs[s.exporter])
     notify(st, wsOf(st, s.exporter), s.exporter, b(`${orgName(st, a.org).en} paid against your proforma invoice`, `دفعت ${orgName(st, a.org).ar} بموجب فاتورتكم المبدئية`),
       b(`Its bank's transfer confirmation${doc.number ? ` ${doc.number}` : ""} is on the file. Confirm in Sila once the money reaches your account: you are then asked for your shipping documents.`, `تأكيد التحويل من بنكها${doc.number ? ` ${doc.number}` : ""} في الملف. أكّدوا في صلة بعد وصول المبلغ إلى حسابكم، ثم تُطلب منكم مستندات الشحن.`),
@@ -2901,6 +2905,10 @@ export function sendOriginals(st: State, a: Actor, shipId: string, courier = "",
   const owed = originalsOwed(st, s);
   need(owed && owed.from === a.org && st.people[a.person]?.org === a.org, "not_yours", "Only whoever holds the originals records sending them", "لا يسجّل إرسال الأصول إلا من يحوزها");
   need(!s.originalsSent, "already_sent", "Sending the originals is already recorded", "إرسال الأصول مسجّل بالفعل");
+  // (paid in part: the bills are the seller's security for the balance, and go once it confirms the balance reached it,
+  // as the eBL does: titleNextNow)
+  need(!owed.bills || !heldForBalance(s), "balance_pending", a.org === s.exporter ? "Confirm the balance reached you first: the original bills go once you do" : `${orgName(st, s.exporter).en} hasn't confirmed the balance reached it: the original bills go once it does`,
+    a.org === s.exporter ? "أكّدوا وصول الرصيد إليكم أولاً: تُرسل أصول البوليصة بعد تأكيدكم" : `لم تؤكّد ${orgName(st, s.exporter).ar} وصول الرصيد إليها: تُرسل أصول البوليصة بعد تأكيده`);
   need(owed.how !== "courier" || courier.trim(), "no_courier", "Name the courier", "اذكروا شركة الشحن السريع");
   s.originalsSent = { by: a.person, at: now(), ...(courier.trim() ? { courier: courier.trim() } : {}), ...(ref.trim() ? { ref: ref.trim() } : {}) };
   if (owed.bills && s.originals && ref.trim()) s.originals.ref = ref.trim();
@@ -3463,6 +3471,16 @@ export function confirmPayment(st: State, a: Actor, shipId: string, on = "") {
     for (const r of st.requests) if (r.shipment === s.id) r.keys = r.keys.filter((k) => !gone.some((i) => i.key === k));
     addEvent(s, t, b(`The payment arrived, so these are no longer asked for: ${gone.map((i) => lowerFirst(i.label.en)).join(", ")}`, `وصلت الدفعة، فلم يعد مطلوباً: ${gone.map((i) => i.label.ar).join("، ")}`), sila, "banks");
   }
+  // a deposit: the proforma asks part of the price before shipment, and the balance is paid against a copy of the
+  // transport document (unless the importer paid the whole price now). The importer's transfer for it goes on the file
+  const pf = docOf(st, s, "PROFORMA"), paid = settle?.doc ? st.docs[settle.doc]?.total : undefined;
+  if (pf?.advance !== undefined && pf.total !== undefined && pf.advance + 0.005 < pf.total && !(paid !== undefined && paid + 0.005 >= pf.total)) {
+    const cur = (pf.currency ?? s.currency ?? "").toUpperCase(), amount = Math.round((pf.total - pf.advance) * 100) / 100;
+    s.balanceDue = { currency: cur, amount };
+    if (!s.checklist.some((i) => i.key === BALANCE)) s.checklist.push({ key: BALANCE, type: "SETTLE", label: b("Transfer confirmation for the balance", "تأكيد تحويل الرصيد"), owner: s.importer, due: "before_arrival", state: "to_submit", addedBy: "terms" });
+    const tr = transportName(s);
+    addEvent(s, t, b(`${imp.en} pays the balance, ${cur} ${fmtAmount(amount)}, against a copy of the ${lowerFirst(tr.en)}`, `تدفع ${imp.ar} الرصيد، ${cur} ${fmtAmount(amount)}، مقابل نسخة من ${tr.ar}`), sila, "banks");
+  }
   // the seller makes and ships now: asked for all it owes (it acted itself, so its request is enough)
   const owed = s.checklist.filter((i) => i.owner === s.exporter && isOpen(i)).map((i) => i.key);
   askOwner(st, s, s.exporter, owed, s.importer);
@@ -3476,6 +3494,54 @@ export function confirmPayment(st: State, a: Actor, shipId: string, on = "") {
   notify(st, "trade", s.importer, b(`${seller.en} confirmed your payment arrived · ${s.id}`, `أكّدت ${seller.ar} وصول دفعتكم · ${s.id}`),
     b(`It makes and ships the goods now, and sends its shipping documents into the file.`, `تجهّز البضاعة وتشحنها الآن، وترسل مستندات الشحن إلى الملف.`), `/trade/shipment/?id=${s.id}`, { mail: "update" });
   audit(st, a, wsOf(st, a.org), b(`Confirmed the payment on ${s.id} reached its account`, `أكّد وصول الدفعة في ${s.id} إلى حسابه`));
+}
+
+/** The file's transport document by name: the bill of lading (or sea waybill), the air waybill, the consignment note. */
+const transportName = (s: Shipment): Bi => docOn(s, s.checklist.find((i) => TRANSPORT_ITEMS.includes(i.type))?.type ?? (s.mode === "air" ? "AWB" : s.mode === "land" ? "CMR" : "BL"));
+const fmtAmount = (n: number) => n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/**
+ * Paid in advance in part, the seller confirms the balance reached its account, on the day it says (today unless it
+ * says otherwise; not before the deposit did). By sea its title goes now: it sends the original bills of lading (or
+ * whoever holds them for it does), has the bill released by telex, or transfers the eBL; and the delivery order follows.
+ * The transfer confirmation for the balance, where it never came in through Sila, is no longer asked for.
+ */
+export function confirmBalance(st: State, a: Actor, shipId: string, on = "") {
+  const s = ship(st, shipId);
+  need(canConfirmBalance(st, s, a), "not_now", "Only the seller confirms the balance reached it, once, while the file waits for it", "لا يؤكّد وصول الرصيد إلا البائع، مرة واحدة، ما دام الملف بانتظاره");
+  const t = now(), from = s.advanceReceived!.on;
+  need(!on || (!Number.isNaN(Date.parse(on)) && kwDay(on) <= kwDay(t) && kwDay(on) >= kwDay(from)), "bad_day", `Give the day the money reached your account: from ${fmtDate(from, "en")} to today`, `أدخلوا يوم وصول المبلغ إلى حسابكم: من ${fmtDate(from, "ar")} إلى اليوم`);
+  const held = heldForBalance(s);
+  const day = on ? new Date(on).toISOString() : t;
+  s.balanceReceived = { on: day, at: t, by: a.person };
+  const seller = orgName(st, s.exporter), imp = orgName(st, s.importer), sila = b("Sila", "صلة");
+  const it = s.checklist.find((i) => i.key === BALANCE);
+  const ref = it?.doc ? st.docs[it.doc]?.number : undefined;
+  addEvent(s, t, b(`${seller.en} confirmed ${owns(imp.en)} balance${ref ? ` (transfer ${ref})` : ""} reached its account on ${fmtDate(day, "en")}`, `أكّدت ${seller.ar} وصول رصيد ${imp.ar}${ref ? ` (التحويل ${ref})` : ""} إلى حسابها في ${fmtDate(day, "ar")}`), nameOf(st, a), "banks");
+  if (it && isOpen(it) && !it.doc) {
+    s.checklist = s.checklist.filter((i) => i !== it);
+    for (const r of st.requests) if (r.shipment === s.id) r.keys = r.keys.filter((k) => k !== it.key);
+    addEvent(s, t, b(`The balance arrived, so the ${lowerFirst(it.label.en)} is no longer asked for`, `وصل الرصيد، فلم يعد ${it.label.ar} مطلوباً`), sila, "banks");
+  }
+  // by sea, the title the seller kept goes now
+  const bl = s.checklist.find((i) => TRANSPORT_ITEMS.includes(i.type) && !!i.doc), bill = bl?.doc ? st.docs[bl.doc] : undefined;
+  const owed = originalsOwed(st, s);
+  const telex = held && s.originals?.how === "telex", ebl = held && (!!bill?.ebl || s.billKind === "ebl");
+  const then = !held ? b("The sale is paid in full.", "سُدّد ثمن البيع كاملاً.")
+    : telex ? b("It has the bill of lading released by telex: the delivery order is issued without an original.", "تطلب الإفراج البرقي عن بوليصة الشحن: ويصدر إذن التسليم دون أصل.")
+    : ebl ? b("It transfers the eBL to you now.", "تنقل إليكم البوليصة الإلكترونية الآن.")
+    : owed?.bills && owed.from !== s.exporter ? b(`${orgName(st, owed.from).en} sends you the original bills of lading now.`, `ترسل إليكم ${orgName(st, owed.from).ar} أصول بوليصة الشحن الآن.`)
+    : b("It sends you the original bills of lading now.", "ترسل إليكم أصول بوليصة الشحن الآن.");
+  notify(st, "trade", s.importer, b(`${seller.en} confirmed your balance arrived · ${s.id}`, `أكّدت ${seller.ar} وصول رصيدكم · ${s.id}`), then, `/trade/shipment/?id=${s.id}`, { mail: "update" });
+  // whoever holds the original bills for the seller (the importer's forwarder that issued its own bill) sends them now
+  if (held && !telex && !ebl && owed?.bills && owed.from !== s.exporter && st.orgs[owed.from] && !s.originalsSent)
+    notify(st, wsOf(st, owed.from), owed.from, b(`${seller.en} confirmed the balance arrived: send the originals · ${s.id}`, `أكّدت ${seller.ar} وصول الرصيد: أرسلوا الأصول · ${s.id}`),
+      b(`${upperFirst(originalsWhat(s, owed).en)} go to ${imp.en} now.`, `تُرسل ${originalsWhat(s, owed).ar} إلى ${imp.ar} الآن.`), fileHref(wsOf(st, owed.from), s.id), { mail: "update" });
+  // the bill released by telex: the shipping agent issues the delivery order on its carrier's release, without an original
+  if (telex && s.agent && st.orgs[s.agent] && s.agent !== s.exporter)
+    notify(st, wsOf(st, s.agent), s.agent, b(`${seller.en} has the bill of lading released by telex · ${s.id}`, `تطلب ${seller.ar} الإفراج البرقي عن بوليصة الشحن · ${s.id}`),
+      b(`Issue the delivery order for ${imp.en} once your carrier's release reaches you.`, `أصدروا إذن التسليم لصالح ${imp.ar} بعد وصول إفراج الناقل إليكم.`), fileHref(wsOf(st, s.agent), s.id), { mail: "update" });
+  audit(st, a, wsOf(st, a.org), b(`Confirmed the balance on ${s.id} reached its account`, `أكّد وصول الرصيد في ${s.id} إلى حسابه`));
 }
 
 /**
@@ -6475,7 +6541,7 @@ export const isSigned = (name: string) => (SIGNED as readonly string[]).includes
 const RAW = {
   openedLink, createShipment, submitDocument, surrenderEbl, eblToPaper, answerSurrender, sendEblAway, surrenderElsewhere, eblAnswered, askSurrender, surrenderAnswered, receiveEbl, eblIssuedByCarrier, attachEbl, askLine, askForOrder, nameForwarder, nameSupplier, startBl, saveBl, sendBlForCheck,
   answerBl, issueBl, endorseEbl, transferEbl, nameSellerBank, askAmendment, addDocument, confirmCodes, requestItems, updateDates, addInvoice, dropInvoice,
-  cancelShipment, sendCreditCancel, answerCreditCancel, recordCreditCancel, deleteShipment, clearFiles, recordExemption, correctDetails, answerOrder, declineRequest, answerCollection, confirmCredit, confirmPayment, sendAdvice, sendSetOriginals, receiveOriginals, setShared, releaseDocuments, shareWithBank, askImporter, closeBankSpace, releaseGoods, appointBroker, appointBrokerByEmail, setMandateSharing, renewPaper, addPaper, endMandate, inviteOrg,
+  cancelShipment, sendCreditCancel, answerCreditCancel, recordCreditCancel, deleteShipment, clearFiles, recordExemption, correctDetails, answerOrder, declineRequest, answerCollection, confirmCredit, confirmPayment, confirmBalance, sendAdvice, sendSetOriginals, receiveOriginals, setShared, releaseDocuments, shareWithBank, askImporter, closeBankSpace, releaseGoods, appointBroker, appointBrokerByEmail, setMandateSharing, renewPaper, addPaper, endMandate, inviteOrg,
   papersToAccounts, recheckFiles, retariffFiles, inviteClient, inviteBroker, changeEmail, setContact, setCustomsCode, setOwnEmail, acceptAppointment, declineAppointment, acceptShipment, declineShipment, nameBroker, claimAccount, registerCompany, addMember, addPersonAt, renamePersonAt, addOrg, setAccess, removeMember, closeAccount, deleteAccountOf, closeCompany, joined, returnItem,
   prepareDeclaration, approveDeclaration, recordFiled, recordAfterFiling,
   makeBankSet, nameBank, sendOriginals, returnOriginals, setCollectionTerms, instructCollection, declineAmendment, presentBankSet, presentAsTheyAre, recordBankAct, answerAmendment, answerWaiver, honourCollection, refuseCollection, recordBankRelease, recordGuarantee, returnGuarantee, setIndustry, recordIndustry, declineCredit, recordSetPdf, recordPackagePdf, recordBrief, answerQuestion, replyQuestion, viewPack, setDigest, setPostConfig, setBackstop, recordStep,

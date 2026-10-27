@@ -12,6 +12,9 @@ against them. Sources: docs/build/TRADE-FLOWS.md.
 | S5 | the importer's forwarder is asked for the transport document | the seller's proforma invoice is in | the importer's forwarder books | TRADE-FLOWS S5; Incoterms 2020 A4/B4 |
 | P1.1 | the importer's transfer confirmation is in | the seller's proforma invoice is in | paid in advance | TRADE-FLOWS P1.1 |
 | P1.3 | the seller confirms the payment reached it | the importer's transfer confirmation is in | paid in advance | TRADE-FLOWS P1.2–P1.3 |
+| P1.3a | the importer's transfer for the balance is in | the seller confirms the payment reached it; the transport document is in | paid in advance, a deposit before shipment, the balance against a copy of the transport document | TRADE-FLOWS P1.3a |
+| P1.3b | the seller confirms the balance reached it | the seller confirms the payment reached it | paid in advance, a deposit before shipment, the balance against a copy of the transport document | TRADE-FLOWS P1.3b |
+| P1.3b | the delivery order is in | the seller confirms the balance reached it | paid in advance, by sea, a paper bill or an eBL, a deposit before shipment, the balance against a copy of the transport document | Maritime Law Art. 178, 185; TRADE-FLOWS P1.3b |
 | P1.3 | the seller is asked for its shipping documents | the seller confirms the payment reached it | paid in advance | TRADE-FLOWS P1.3 |
 | P1.3 | the importer's forwarder is asked for the transport document | the seller confirms the payment reached it | paid in advance, the importer's forwarder books | TRADE-FLOWS P1.3, S5 |
 | P4.2 | the importer applies to its bank for the credit | the seller's proforma invoice is in; the permits the goods need before they ship are in | paid by credit | TRADE-FLOWS P4.2; Kuwaiti LC forms (Gulf Bank GB92, Burgan, KFH) |

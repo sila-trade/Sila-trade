@@ -466,6 +466,10 @@ export const canReturnGuarantee = (st: St & Partial<Pick<State, "bankSets">>, s:
  * (whether the transfer confirmation is in or not: the money in its account is what it ships on). */
 export const canConfirmPayment = (st: St, s: Shipment, a: Actor) =>
   a.org === s.exporter && !!person(st, a) && !isClosed(s) && s.payment === "advance" && advancePending(s);
+/** Paid in advance in part: the seller confirms the balance reached its account, once (the importer's transfer for it in
+ * or not: the money in its account is what it releases the title on). */
+export const canConfirmBalance = (st: St, s: Shipment, a: Actor) =>
+  a.org === s.exporter && !!person(st, a) && !s.cancelled && s.payment === "advance" && !!s.advanceReceived && !!s.balanceDue && !s.balanceReceived;
 export const canCheckCredit = (st: St & Partial<Pick<State, "bankSets">>, s: Shipment, a: Actor) => {
   if (s.payment !== "lc" || s.cancelled || a.org !== s.importer || !person(st, a)) return false;
   // documents presented under it: the credit was used as it stood, and checking it against the application is past

@@ -415,7 +415,7 @@ export function waitsFor(it: ChecklistItem, s: { checklist?: ChecklistItem[] }):
   const pre = t ? s.checklist?.find((i) => i.type === t) : undefined;
   return pre && isOpen(pre) ? pre : undefined;
 }
-type When = Pick<Shipment, "etd" | "eta" | "mode"> & Partial<Pick<Shipment, "bankRelease" | "originals" | "guarantee">> & { checklist?: ChecklistItem[]; declaration?: Shipment["declaration"]; bankHold?: Shipment["bankHold"] };
+type When = Pick<Shipment, "etd" | "eta" | "mode"> & Partial<Pick<Shipment, "bankRelease" | "originals" | "guarantee" | "billKind" | "balanceDue" | "balanceReceived" | "balancePending">> & { checklist?: ChecklistItem[]; declaration?: Shipment["declaration"]; bankHold?: Shipment["bankHold"] };
 /** Open, and something can be done about it now (a correction always can). */
 export const isActionable = (it: ChecklistItem, s: When, now: number) => {
   if (!isOpen(it)) return false;
@@ -426,6 +426,10 @@ export const isActionable = (it: ChecklistItem, s: When, now: number) => {
   // and the delivery order against the transport document, and on the bank's release where they are consigned to a bank
   if (it.type === "DO" && s.checklist?.some((i) => TRANSPORT.includes(i.type) && isOpen(i) && !i.doc)) return false;
   if (it.type === "DO" && heldByBank(s)) return false;
+  // and, paid in advance in part, on the seller's word that the balance reached it: until then it keeps the title
+  if (it.type === "DO" && heldForBalance(s)) return false;
+  // the balance is paid against a copy of the transport document: once it is in
+  if (it.key === BALANCE && !s.checklist?.some((i) => CARRIAGE_TYPES.includes(i.type) && (!!i.doc || !!i.held))) return false;
   // the freight invoice follows the booking: once the transport document is issued
   if (it.type === "FREIGHT" && s.checklist?.some((i) => TRANSPORT.includes(i.type) && isOpen(i))) return false;
   // what follows the declaration (an agency's release, a land pre-clearance) is in other systems: never Sila's to ask
@@ -441,6 +445,9 @@ export const isDueSoon = (it: ChecklistItem, now: number) => !!it.dueAt && kwDay
 export const owedNow = (shipments: Shipment[], org: string, now: number) =>
   shipments.flatMap((s) => s.checklist.filter((i) => i.owner === org && isActionable(i, s, now)).map((it) => ({ s, it })));
 
+/** What the importer's bank asked it for, and the balance's transfer to the seller: between them, never what the
+ * declaration is made from. */
+const betweenTheSale = (i: ChecklistItem) => !!i.askedBy || i.addedBy === "terms";
 export function stage(s: Shipment): Stage {
   if (s.cancelled) return "cancelled";
   if (isDeclared(s)) return "declared";
@@ -453,7 +460,7 @@ export function stage(s: Shipment): Stage {
   if (s.checklist.some((i) => i.held) || s.openElsewhere) return "collecting";
   // ready to declare: everything the declaration is made from (an agency's release follows the declaration; what the
   // importer's bank asked it for is between the two of them)
-  if (s.checklist.every((i) => i.state === "checked" || gateOf(i) === "release" || fromFiling(i) || !!i.askedBy)) return "ready";
+  if (s.checklist.every((i) => i.state === "checked" || gateOf(i) === "release" || fromFiling(i) || betweenTheSale(i))) return "ready";
   return "collecting";
 }
 
@@ -466,7 +473,7 @@ export function preparable(s: Shipment): boolean {
   const k = stage(s);
   if (k === "ready") return true;
   if (k !== "collecting" || s.openElsewhere || s.checklist.some((i) => i.held && i.type !== "DO")) return false;
-  return s.checklist.every((i) => i.type === "DO" || i.state === "checked" || gateOf(i) === "release" || fromFiling(i) || !!i.askedBy);
+  return s.checklist.every((i) => i.type === "DO" || i.state === "checked" || gateOf(i) === "release" || fromFiling(i) || betweenTheSale(i));
 }
 
 // ------------------------------------------------------------------ checks (07 §5.3)
@@ -973,21 +980,31 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
   }
   // 5f. paid in advance: the importer's transfer is for what the proforma asks before shipment (all of it, or the
   //     deposit it states), in its currency, into the account it names: a different account is the mark of a payment
-  //     diverted by a forged e-mail. A flag for the two parties, never a hold: the seller confirms the money reached it
+  //     diverted by a forged e-mail. A flag for the two parties, never a hold: the seller confirms the money reached it.
+  //     The transfer for the balance after a deposit likewise: for the balance, into the proforma's account
   {
-    const pf = docOf(st, s, "PROFORMA"), tf = docOf(st, s, "SETTLE");
-    if (s.payment === "advance" && pf && tf && (tf.total !== undefined || tf.payAccount)) {
-      const due = pf.advance ?? pf.total, cur = (pf.currency ?? "").toUpperCase(), sent = (tf.currency ?? cur).toUpperCase();
-      const acct = (x?: string) => (x ?? "").replace(/[\s-]/g, "").toUpperCase();
+    const pf = docOf(st, s, "PROFORMA");
+    const transferOf = (it?: ChecklistItem) => (it?.doc ? st.docs[it.doc] : undefined);
+    const deposit = transferOf(s.checklist.find((i) => i.type === "SETTLE" && i.key !== BALANCE && !i.question && !!i.doc));
+    const rest = transferOf(s.checklist.find((i) => i.key === BALANCE));
+    const owed = balanceOf(st, s)?.amount;
+    const acct = (x?: string) => (x ?? "").replace(/[\s-]/g, "").toUpperCase();
+    const check = (key: string, tf: Doc, due: number | undefined, label: Bi, what: (amount: string) => Bi) => {
+      if (!pf || (tf.total === undefined && !tf.payAccount)) return;
+      const cur = (pf.currency ?? "").toUpperCase(), sent = (tf.currency ?? cur).toUpperCase();
       const bad: Bi[] = [];
       if (cur && sent && cur !== sent) bad.push(b(`the transfer is in ${sent}; the proforma asks ${cur}`, `التحويل بعملة ${sent}، والفاتورة المبدئية تطلب ${cur}`));
-      else if (due !== undefined && tf.total !== undefined && tf.total + 0.005 < due) bad.push(b(`the transfer is ${sent} ${fmt(tf.total)}; the proforma asks ${cur} ${fmt(due)} before shipment`, `التحويل ${sent} ${fmt(tf.total)}، والفاتورة المبدئية تطلب ${cur} ${fmt(due)} قبل الشحن`));
+      else if (due !== undefined && tf.total !== undefined && tf.total + 0.005 < due) bad.push(b(`the transfer is ${sent} ${fmt(tf.total)}; ${what(`${cur} ${fmt(due)}`).en}`, `التحويل ${sent} ${fmt(tf.total)}، ${what(`${cur} ${fmt(due)}`).ar}`));
       if (acct(tf.payAccount) && acct(pf.payAccount) && acct(tf.payAccount) !== acct(pf.payAccount)) bad.push(b(`it went to account ${tf.payAccount}, not the proforma's ${pf.payAccount}`, `ذهب إلى الحساب ${tf.payAccount}، لا إلى حساب الفاتورة المبدئية ${pf.payAccount}`));
-      checks.push({ key: "transfer", label: b("Transfer matches the proforma", "التحويل يطابق الفاتورة المبدئية"), state: bad.length ? "warn" : "pass",
+      checks.push({ key, label, state: bad.length ? "warn" : "pass",
         detail: bad.length ? b(upperFirst(bad.map((x) => x.en).join("; ")), bad.map((x) => x.ar).join("؛ "))
           : b(`${sent} ${fmt(tf.total ?? due ?? 0)}${tf.payAccount ? ` to ${tf.payAccount}` : ""}`, `${sent} ${fmt(tf.total ?? due ?? 0)}${tf.payAccount ? ` إلى ${tf.payAccount}` : ""}`),
         docs: [tf.id, pf.id] });
-    }
+    };
+    if (s.payment === "advance" && deposit) check("transfer", deposit, pf?.advance ?? pf?.total, b("Transfer matches the proforma", "التحويل يطابق الفاتورة المبدئية"),
+      (x) => b(`the proforma asks ${x} before shipment`, `والفاتورة المبدئية تطلب ${x} قبل الشحن`));
+    if (s.payment === "advance" && rest) check("transfer-balance", rest, owed, b("Transfer for the balance matches the proforma", "تحويل الرصيد يطابق الفاتورة المبدئية"),
+      (x) => b(`the balance after the deposit is ${x}`, `والرصيد بعد العربون ${x}`));
   }
   // 5e. the Ministry of Health releases on an invoice naming the products' maker (the finished product's manufacturer,
   //     the marketing authorisation holder or the batch release site), and each product's batch and manufacturing and
@@ -1792,6 +1809,24 @@ export const bankReleasedAt = (s: Partial<Pick<Shipment, "bankHold" | "bankRelea
   // (its release of the documents, recorded by the importer from its notice: the bill endorsed to it, or its release letter)
   ?? (s.bankHold && s.bankRelease?.bank === s.bankHold.bank ? s.bankRelease.on : undefined)
   ?? (s.bankHold && s.originals?.how === "bank" ? s.originals.receivedAt : undefined);
+/**
+ * Paid in advance in part (a deposit before shipment, the balance against a copy of the transport document): the item
+ * the importer's transfer for the balance goes in, and whether the seller still waits for the balance. By sea, while it
+ * does, the title stays with the seller: the original bills (or whoever holds them for it), the telex release, the eBL.
+ * The delivery order waits for them. A sea waybill, an air waybill and a consignment note carry no title to hold.
+ */
+export const BALANCE = "SETTLE-BALANCE";
+/** The balance after the deposit: the invoice's total less the deposit, where the invoice is in the proforma's currency
+ * (it states what shipped); else what the proforma left. */
+export function balanceOf(st: Pick<State, "docs">, s: Shipment): { currency: string; amount: number } | undefined {
+  if (!s.balanceDue) return undefined;
+  const pf = docOf(st, s, "PROFORMA"), inv = docOf(st, s, "INV"), cur = s.balanceDue.currency;
+  if (pf?.advance === undefined || inv?.total === undefined || (inv.currency ?? cur).toUpperCase() !== cur) return s.balanceDue;
+  return { currency: cur, amount: Math.max(0, Math.round((inv.total - pf.advance) * 100) / 100) };
+}
+export const balancePending = (s: Partial<Pick<Shipment, "balanceDue" | "balanceReceived" | "balancePending">>) => s.balancePending ?? (!!s.balanceDue && !s.balanceReceived);
+export const heldForBalance = (s: Pick<Shipment, "mode"> & Partial<Pick<Shipment, "billKind" | "balanceDue" | "balanceReceived" | "balancePending">>) =>
+  s.mode === "sea" && (s.billKind ?? "paper") !== "swb" && balancePending(s);
 /**
  * Goods consigned to a bank that hasn't released them yet. By sea, the bank's shipping guarantee to the carrier stands in
  * for its release: the agent delivers against it (canRecordGuarantee).

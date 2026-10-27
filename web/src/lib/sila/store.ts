@@ -217,6 +217,7 @@ export const setIndustry = (a: Actor, ...args: Args<"setIndustry">) => command("
 export const recordIndustry = (a: Actor, ...args: Args<"recordIndustry">) => { command("recordIndustry", a, ...args); };
 export const confirmCredit = (a: Actor, ...args: Args<"confirmCredit">) => { command("confirmCredit", a, ...args); };
 export const confirmPayment = (a: Actor, ...args: Args<"confirmPayment">) => { command("confirmPayment", a, ...args); };
+export const confirmBalance = (a: Actor, ...args: Args<"confirmBalance">) => { command("confirmBalance", a, ...args); };
 export const sendAdvice = (a: Actor, ...args: Args<"sendAdvice">) => { command("sendAdvice", a, ...args); };
 export const sendSetOriginals = (a: Actor, ...args: Args<"sendSetOriginals">) => { command("sendSetOriginals", a, ...args); };
 export const receiveOriginals = (a: Actor, ...args: Args<"receiveOriginals">) => { command("receiveOriginals", a, ...args); };

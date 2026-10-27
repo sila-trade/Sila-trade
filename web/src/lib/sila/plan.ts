@@ -5,7 +5,7 @@ import { bankCalls, bankOpen, titleNextNow, actName, adviceDue, adviceLine, requ
 import { fmtDate, kwDay, relDays } from "../format";
 import { AGENT_NAME, CARRIAGE_TYPES, DOC, docOn, hasAgent, POSTS, readField, sellerCarries, TRANSPORT_ITEMS } from "./catalog";
 import { sheetAs, whoTo } from "./guide";
-import { DAY, collectingOf, deliveredAgainst, hasArrived, heldByBank, isActionable, isClosed, isDeclared, isDueSoon, isLater, isOpen, isOverdue, askedRecently, orderOf, preparable, remindedToday as askedToday, ruleNote, waitsFor } from "./engine";
+import { BALANCE, balanceOf, DAY, collectingOf, deliveredAgainst, hasArrived, heldByBank, heldForBalance, isActionable, isClosed, isDeclared, isDueSoon, isLater, isOpen, isOverdue, askedRecently, orderOf, preparable, remindedToday as askedToday, ruleNote, waitsFor } from "./engine";
 import { permitsFirst, stepRank } from "./process";
 import { addsFor, approveBlockers, billAtBank, correctionsOpen, eblHeld, flags, refusals, submitBlockers } from "./procedure";
 import type { Blocker } from "./refuse";
@@ -15,7 +15,7 @@ import { namedAs } from "./parties";
 import { ORIGINAL_CERTS, originalsOwed, originalsWhat, paperCerts } from "./originals";
 import { eblReady } from "./kyb";
 import { isLicensed, teamOf } from "./roles";
-import { amends, bankJoined, remindable, awaitsVerification, canNameBroker, canRecordGuarantee, canReturnGuarantee, clearanceOpen, brokerAsked, byLink, papersMissing, canRecordBankRelease, canRecordBankReleaseFromNotice, canAnswerAmendment, canCheckCredit, canConfirmPayment, canAnswerCollection, canAnswerWaiver, canNameBank, canNameSupplier, canPresentSet, canSetCollectionTerms, canShare } from "./policy";
+import { amends, bankJoined, remindable, awaitsVerification, canNameBroker, canRecordGuarantee, canReturnGuarantee, clearanceOpen, brokerAsked, byLink, papersMissing, canRecordBankRelease, canRecordBankReleaseFromNotice, canAnswerAmendment, canCheckCredit, canConfirmBalance, canConfirmPayment, canAnswerCollection, canAnswerWaiver, canNameBank, canNameSupplier, canPresentSet, canSetCollectionTerms, canShare } from "./policy";
 import { creditAgainstApplication } from "./credit";
 import { dutyOnFiling } from "./filing";
 import { type Bi, lowerFirst, owns, tidy, upperFirst, arDocs, arDocsOf, arFor } from "../i18n";
@@ -102,6 +102,17 @@ const byDue = (a: ChecklistItem, b: ChecklistItem) => (a.dueAt ?? "~").localeCom
 export type Words = { L: (b: Bi) => string; lang: "en" | "ar"; tx: (en: string, ar: string) => string };
 
 /** The plan for one file, for one person: worked out from the file alone, so lists can show it for every file. */
+/** The file's transport document on the checklist: the bill of lading (or sea waybill), the air waybill, the consignment note. */
+const transportItem = (s: Shipment) => s.checklist.find((i) => TRANSPORT_ITEMS.includes(i.type));
+/** Paid in part, by sea: what the seller lets go once the balance reaches it (to `to`, the importer). Nothing where the
+ * transport document carries no title (a sea waybill, an air waybill, a consignment note). */
+function titleOnBalance(s: Shipment, to: Bi): Bi | undefined {
+  if (!heldForBalance(s)) return undefined;
+  if (s.originals?.how === "telex") return { en: "has the bill of lading released by telex", ar: "تطلب الإفراج البرقي عن بوليصة الشحن" };
+  if (s.billKind === "ebl") return { en: `transfers the eBL to ${to.en}`, ar: `تنقل البوليصة الإلكترونية ${to.ar}` };
+  return { en: `sends ${to.en} the original bills of lading`, ar: `ترسل ${to.ar} أصول بوليصة الشحن` };
+}
+
 export function planFor(s: Shipment, me: Me, now: number, words: Words): Plan {
   // (as it reads: one space between words and sentences, one full stop at the end of each)
   const read = (x: string) => tidy(x.replace(/ {2,}/g, " ").trim());
@@ -1247,6 +1258,27 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
         body: `${permitsOut.length ? tx(`${name(s.importer)} applies for ${permitsOut.map(doc).join(" and ")} with your proforma invoice, then pays against it through its bank.`, `تتقدّم ${name(s.importer)} بموجب فاتورتكم المبدئية بطلب ${permitsOut.map((x) => L(x.label)).join(" و")}، ثم تدفع بموجبها عبر بنكها.`)
           : tx(`${name(s.importer)} pays against your proforma invoice, through its bank.`, `تدفع ${name(s.importer)} بموجب فاتورتكم المبدئية عبر بنكها.`)} ${then}`, primary: message(s.importer), secondary: confirm };
   }
+  // paid in part: the seller confirms the balance reached it, which the importer pays against the copy of the transport
+  // document (its transfer in, that comes first: the title goes on it)
+  if (me.org.id === s.exporter && canConfirmBalance(st, s, me.actor) && !fix) {
+    const sent = s.checklist.find((i) => i.key === BALANCE && !!i.doc), ref = sent ? st.docs[sent.doc!]?.number : undefined;
+    const shippedNow = s.checklist.some((i) => CARRIAGE_TYPES.includes(i.type) && (!!i.doc || !!i.held));
+    const bal = balanceOf(st, s), tr = lowerFirst(L(docOn(s, transportItem(s)?.type ?? "BL")));
+    // (by sea, the title it kept goes then: the original bills it, or whoever holds them for it, sends; the telex
+    // release; the eBL it transfers)
+    const owed = originalsOwed(st, s), telex = s.originals?.how === "telex";
+    const then = !heldForBalance(s) ? "" : telex ? tx(" The bill of lading is then released by telex.", " ثم يُفرج عن بوليصة الشحن برقياً.")
+      : s.billKind === "ebl" ? tx(` You then transfer the eBL to ${name(s.importer)}.`, ` ثم تنقلون البوليصة الإلكترونية إلى ${name(s.importer)}.`)
+      : owed?.bills && owed.from !== me.org.id ? tx(` ${name(owed.from)} then sends ${name(s.importer)} the original bills of lading.`, ` ثم ترسل ${name(owed.from)} أصول بوليصة الشحن إلى ${name(s.importer)}.`)
+      : tx(` You then send ${name(s.importer)} the original bills of lading.`, ` ثم ترسلون أصول بوليصة الشحن إلى ${name(s.importer)}.`);
+    const confirm: Action = { kind: "link", href: "#balance", label: tx("Confirm the balance arrived", "أكّدوا وصول الرصيد") };
+    if (sent) return { tone: "do", title: tx(`Confirm ${owns(name(s.importer))} balance reached you`, `أكّدوا وصول رصيد ${name(s.importer)} إليكم`),
+      body: `${tx(`${name(s.importer)} sent its bank's transfer confirmation${ref ? ` ${ref}` : ""} for the balance. Once the money is in your account, confirm it here.`, `أرسلت ${name(s.importer)} تأكيد التحويل من بنكها${ref ? ` ${ref}` : ""} للرصيد. بعد وصول المبلغ إلى حسابكم أكّدوا ذلك هنا.`)}${then}`,
+      primary: confirm, secondary: message(s.importer) };
+    if (shippedNow && !mineNow.length) return { tone: "wait", title: tx(`Waiting for ${owns(name(s.importer))} balance`, `بانتظار رصيد ${name(s.importer)}`),
+      body: `${tx(`${name(s.importer)} pays the balance${bal ? `, ${money(bal.currency, bal.amount)},` : ""} against the copy of the ${tr}. Once the money is in your account, confirm it here.`, `تدفع ${name(s.importer)} الرصيد${bal ? `، ${money(bal.currency, bal.amount)}،` : ""} مقابل نسخة ${tr}. بعد وصول المبلغ إلى حسابكم أكّدوا ذلك هنا.`)}${then}`,
+      primary: message(s.importer), secondary: confirm };
+  }
   if (paymentWait && !!s.forwarder && me.org.id === s.forwarder && me.org.id !== s.exporter && s.checklist.some((i) => i.owner === me.org.id && heldForAdvance(s, i)) && !fix) return { tone: "wait",
     title: tx(`Waiting for ${owns(name(s.importer))} payment to ${name(s.exporter)}`, `بانتظار دفعة ${name(s.importer)} إلى ${name(s.exporter)}`),
     body: tx(`${name(s.exporter)} makes and ships once the payment reaches it. You are then asked for the transport document.`, `تجهّز ${name(s.exporter)} البضاعة وتشحنها بعد وصول الدفعة إليها، ثم يُطلب منكم مستند النقل.`),
@@ -1354,14 +1386,28 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
           : tx(`${name(s.importer)} applies to its bank for the letter of credit with it.`, `تتقدّم ${name(s.importer)} بموجبها إلى بنكها بطلب الاعتماد المستندي.`)} ${tx("Give your bank's details on it: the credit is advised to you through your bank. Once it is issued, you are asked for your documents under it.", "اذكروا بيانات بنككم فيها: يُبلَّغ إليكم الاعتماد عن طريق بنككم. وبعد صدوره تُطلب منكم مستنداتكم بموجبه.")}${then}${meanwhile}`,
         primary: { kind: "submit", key: i.key, label: tx("Upload the proforma invoice", "ارفعوا الفاتورة المبدئية") }, secondary: { kind: "sheet", key: i.key, label: tx("What it needs", "ما يحتاجه") } };
     }
-    if (i.type === "SETTLE" && advancePending(s)) {
+    if (i.type === "SETTLE" && i.key !== BALANCE && advancePending(s)) {
       const pf = st.docs[s.checklist.find((x) => x.type === "PROFORMA" && !!x.doc)?.doc ?? ""];
-      const amount = pf?.total && pf.currency ? ` ${money(pf.currency.toUpperCase(), pf.total)}` : "";
+      // (a deposit: what the proforma asks before shipment, the balance following against a copy of the transport document)
+      const deposit = pf?.advance !== undefined && pf.total !== undefined && pf.advance < pf.total;
+      const ask = deposit ? pf.advance : pf?.total;
+      const amount = ask && pf?.currency ? ` ${money(pf.currency.toUpperCase(), ask)}` : "";
       // the proforma's own validity, where it states one, is the day to pay by (nothing else sets one)
       const within = pf?.validUntil ? tx(` within the proforma's validity, by ${day(pf.validUntil, "en")}`, ` خلال مدة سريان الفاتورة المبدئية، بحلول ${day(pf.validUntil, "ar")}`) : "";
-      return { tone: "do", title: tx(`Pay ${name(s.exporter)} against its proforma invoice`, `ادفعوا إلى ${name(s.exporter)} بموجب فاتورتها المبدئية`), offline: true,
-        body: `${tx(`Pay${amount}${within} through your bank, outside Sila. Then upload your bank's transfer confirmation (MT103): ${name(s.exporter)} traces the payment with it, and makes and ships once the money reaches its account.`, `ادفعوا${amount}${within} عبر بنككم خارج صلة، ثم ارفعوا تأكيد التحويل من بنككم (MT103): تتتبّع به ${name(s.exporter)} الدفعة، وتجهّز البضاعة وتشحنها بعد وصول المبلغ إلى حسابها.`)}${then}`,
+      const rest = deposit ? tx(" The balance follows against a copy of the transport document.", " ويتبعه الرصيد مقابل نسخة من مستند النقل.") : "";
+      return { tone: "do", title: deposit ? tx(`Pay ${name(s.exporter)} the deposit against its proforma invoice`, `ادفعوا العربون إلى ${name(s.exporter)} بموجب فاتورتها المبدئية`) : tx(`Pay ${name(s.exporter)} against its proforma invoice`, `ادفعوا إلى ${name(s.exporter)} بموجب فاتورتها المبدئية`), offline: true,
+        body: `${tx(`Pay${deposit ? " the deposit," : ""}${amount}${within} through your bank, outside Sila. Then upload your bank's transfer confirmation (MT103): ${name(s.exporter)} traces the payment with it, and makes and ships once the money reaches its account.`, `ادفعوا${deposit ? " العربون،" : ""}${amount}${within} عبر بنككم خارج صلة، ثم ارفعوا تأكيد التحويل من بنككم (MT103): تتتبّع به ${name(s.exporter)} الدفعة، وتجهّز البضاعة وتشحنها بعد وصول المبلغ إلى حسابها.`)}${rest}${then}`,
         primary: { kind: "submit", key: i.key, label: tx("Upload the transfer confirmation", "ارفعوا تأكيد التحويل") }, ...(pf ? { secondary: { kind: "link" as const, href: "#documents", label: tx("See the proforma", "اطّلعوا على الفاتورة المبدئية") } } : {}) };
+    }
+    // paid in part: the balance, against the copy of the transport document now it is in
+    if (i.key === BALANCE) {
+      const bal = balanceOf(st, s), tr = lowerFirst(L(docOn(s, transportItem(s)?.type ?? "BL")));
+      const amount = bal ? ` ${money(bal.currency, bal.amount)}` : "";
+      const title = titleOnBalance(s, { en: "you", ar: "إليكم" });
+      return { tone: "do", title: tx(`Pay ${name(s.exporter)} the balance`, `ادفعوا الرصيد إلى ${name(s.exporter)}`), offline: true,
+        body: `${tx(`Pay the balance,${amount}, against the copy of the ${tr}, through your bank, outside Sila. Then upload your bank's transfer confirmation (MT103): ${name(s.exporter)} traces the payment with it${title ? `, and ${title.en} once the money reaches its account` : ""}.`,
+          `ادفعوا الرصيد،${amount}، مقابل نسخة ${tr}، عبر بنككم خارج صلة، ثم ارفعوا تأكيد التحويل من بنككم (MT103): تتتبّع به ${name(s.exporter)} الدفعة${title ? `، و${title.ar} بعد وصول المبلغ إلى حسابها` : ""}.`)}${then}`,
+        primary: { kind: "submit", key: i.key, label: tx("Upload the transfer confirmation", "ارفعوا تأكيد التحويل") }, secondary: { kind: "link", href: "#documents", label: tx(`See the ${tr}`, `اطّلعوا على ${tr}`) } };
     }
     // no broker on the file yet: the appointment comes with choosing one
     if (i.type === "MANDATE" && !s.broker && s.importer === me.org.id) return { tone: "do", title: tx(`Your turn: choose the broker for shipment ${s.id}`, `دوركم: اختاروا المخلّص للشحنة ${s.id}`),
@@ -1538,7 +1584,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
   // the originals on paper, by courier or with the truck, once the scans are in (through the banks, presenting them is
   // sending them)
   const owedOriginals = originalsOwed(st, s);
-  if (owedOriginals && owedOriginals.from === me.org.id && owedOriginals.how !== "bank" && !s.originalsSent) {
+  if (owedOriginals && owedOriginals.from === me.org.id && owedOriginals.how !== "bank" && !s.originalsSent && !(owedOriginals.bills && heldForBalance(s))) {
     const what = originalsWhat(s, owedOriginals);
     return { tone: "do", title: tx(`Send the originals to ${name(owedOriginals.to)}`, `أرسلوا الأصول إلى ${name(owedOriginals.to)}`),
       body: owedOriginals.how === "truck" ? tx(`${upperFirst(what.en)} ${!owedOriginals.bills && owedOriginals.certs.length === 1 ? "travels" : "travel"} with the truck. Record it here once ${!owedOriginals.bills && owedOriginals.certs.length === 1 ? "it is" : "they are"} on board.`, `${what.ar} ترافق الشاحنة. سجّلوا ذلك هنا عند تسليمها للسائق.`)
@@ -1712,6 +1758,22 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     body: tx(`${list(held)} ${held.length > 1 ? "are" : "is"} in, with ${name(s.importer)}. Once it sends ${held.length > 1 ? "them" : "it"} to you, you prepare the declaration here.`, `${list(held)} مقدّمة ولدى ${name(s.importer)}. بعد أن ترسلها إليكم تُعدّون البيان هنا.`),
     primary: message(s.importer),
   };
+  // paid in part, by sea: the seller keeps the title until it confirms the balance reached it; the delivery order follows
+  if (dlv && isOpen(dlv) && heldForBalance(s) && (isImporter || isBroker || me.org.id === s.agent) && s.checklist.some((i) => CARRIAGE_TYPES.includes(i.type) && (!!i.doc || !!i.held))) {
+    const seller = name(s.exporter), title = titleOnBalance(s, isImporter ? { en: "you", ar: "إليكم" } : { en: name(s.importer), ar: `إلى ${name(s.importer)}` })!;
+    if (me.org.id === s.agent) {
+      const telex = s.originals?.how === "telex", ebl = s.billKind === "ebl";
+      return { tone: "wait", title: telex ? tx("Waiting for the bill's telex release", "بانتظار الإفراج البرقي عن البوليصة") : ebl ? tx("Waiting for the eBL's surrender", "بانتظار تسليم البوليصة الإلكترونية") : tx("Waiting for an original bill of lading", "بانتظار أصل بوليصة الشحن"),
+        body: tx(`${seller} ${title.en} once ${name(s.importer)} has paid the balance. ${name(s.broker ?? s.importer)} then collects the delivery order from you.`, `${title.ar.replace(/^(\S+)/, `$1 ${seller}`)} بعد أن تدفع ${name(s.importer)} الرصيد. ثم تستلم ${name(s.broker ?? s.importer)} إذن التسليم منكم.`),
+        primary: message(s.broker ?? s.importer) };
+    }
+    const sent = s.checklist.some((i) => i.key === BALANCE && !!i.doc);
+    return { tone: "wait", title: tx(`Waiting for ${seller} to confirm the balance`, `بانتظار تأكيد ${seller} وصول الرصيد`),
+      body: isImporter
+        ? tx(`${sent ? "You sent the transfer confirmation for the balance. " : ""}Once the money reaches its account, ${seller} confirms it here and ${title.en}. The delivery order follows.`, `${sent ? "أرسلتم تأكيد تحويل الرصيد. " : ""}بعد وصول المبلغ إلى حسابها تؤكّد ${seller} ذلك هنا، و${title.ar}. ويتبع ذلك إذن التسليم.`)
+        : tx(`${name(s.importer)} pays ${seller} the balance against the copy of the transport document. ${seller} then ${title.en}, and the delivery order follows.`, `تدفع ${name(s.importer)} الرصيد إلى ${seller} مقابل نسخة من مستند النقل، ثم ${title.ar}، ويتبع ذلك إذن التسليم.`),
+      primary: message(isImporter ? s.exporter : s.importer) };
+  }
   if (later.length) {
     const i = later[0];
     const pre = waitsFor(i, s);
