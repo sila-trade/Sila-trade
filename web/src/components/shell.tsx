@@ -7,7 +7,7 @@ import { createContext, useContext, useEffect, useRef, useState, useSyncExternal
 import {
   Activity,
   Archive, ArrowLeft, ArrowLeftRight, BarChart3, Bell, Building2, Check, ChevronDown, FilePlus2, Files, FolderOpen, House,
-  Eye, Inbox, Landmark, LayoutDashboard, ListChecks, LogOut, type LucideIcon, Menu, MessageSquareText, MessagesSquare, Package, Radar, RotateCcw, ScanSearch, ShieldBan, ShieldCheck,
+  Eye, Inbox, Landmark, LayoutDashboard, LifeBuoy, ListChecks, LogOut, type LucideIcon, Menu, MessageSquareText, MessagesSquare, Package, Radar, RotateCcw, ScanSearch, ShieldBan, ShieldCheck,
   SlidersHorizontal, UserCog, Users, UsersRound, X,
 } from "lucide-react";
 import { chooseWorkspace, enterAs, logout, PERSONAS, useSession } from "@/lib/auth";
@@ -28,6 +28,7 @@ import { useT } from "./i18n-provider";
 import { LangToggle } from "./lang-toggle";
 import { Logo } from "./logo";
 import { nowMinute } from "./sila/bits";
+import { HelpButton } from "./sila/help";
 import { isOpenForCustoms, ownPosts } from "./sila/customs";
 import { agencyFiles, deskTab, regimeOf, takesMeasures } from "@/lib/sila/agency";
 import type { Words } from "@/lib/sila/plan";
@@ -113,6 +114,8 @@ const NAV: Record<Ws, Group[]> = {
       { href: "/admin/verifications", label: b("Company verification", "توثيق الشركات"), icon: ShieldCheck, count: (me) => reviewQueue(me.st).length },
       { href: "/admin/monitoring", label: b("Screening", "الفحص"), icon: Radar, count: (me) => Object.values(me.st.orgs).filter((o) => !o.removed).reduce((n, o) => n + alertsOf(o).filter((a) => a.state === "open").length + openFindings(o).length, 0) },
       { href: "/admin/organisations", label: b("Organisations", "الجهات"), icon: Building2 },
+      // what companies ask Sila's team from the header's Help (help.tsx)
+      { href: "/admin/help", label: b("Help", "المساعدة"), icon: LifeBuoy, count: (me) => unreadFor(me.st, me.org.id) },
     ] },
     { title: b("Platform", "المنصة"), items: [
       ...(LIVE ? [{ href: "/admin/health", label: b("Platform health", "سلامة المنصة"), icon: Activity }] : []),
@@ -377,6 +380,7 @@ export function Shell({ me, children }: { me: Me; children: React.ReactNode }) {
             {!backSay && !viewing && <Back me={me} path={path} />}
             <span className="hidden truncate text-[13.5px] font-medium text-muted sm:block">{L(me.org.name)}</span>
             <div className="ms-auto flex items-center gap-1">
+              <HelpButton me={me} />
               <Notifications me={me} />
               <LangToggle className="text-muted" />
               <span className="mx-1 hidden h-6 w-px bg-line sm:block" />

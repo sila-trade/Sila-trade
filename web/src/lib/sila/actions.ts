@@ -6212,8 +6212,12 @@ export function sendMessage(st: State, a: Actor, to: string, text: Bi, shipment?
   // about a file: both on it, or the importer and a bank it shares the file with; otherwise companies that share a
   // file, or a broker and its client
   const banking = (x: Shipment) => [a.org, to].includes(x.importer) && [a.org, to].some((o) => st.orgs[o]?.kind === "bank" && !!bankSpace(st, x, o));
-  const related = s ? (isParty(s, a.org) && isParty(s, to)) || banking(s)
-    : st.shipments.some((x) => isParty(x, a.org) && isParty(x, to)) || st.mandates.some((m) => m.state !== "ended" && ((m.importer === a.org && m.broker === to) || (m.broker === a.org && m.importer === to)));
+  // a company or a brokerage asks Sila's team for help, about no file, and Sila's team answers it (help.tsx): the two
+  // that have Messages to read the answer in
+  const asker = st.orgs[to === OPERATOR ? a.org : to];
+  const help = !s && (to === OPERATOR || a.org === OPERATOR) && (asker?.kind === "trading" || asker?.kind === "broker");
+  const related = help || (s ? (isParty(s, a.org) && isParty(s, to)) || banking(s)
+    : st.shipments.some((x) => isParty(x, a.org) && isParty(x, to)) || st.mandates.some((m) => m.state !== "ended" && ((m.importer === a.org && m.broker === to) || (m.broker === a.org && m.importer === to))));
   need(text.en.trim(), "no_text", "Write the message", "اكتبوا الرسالة");
   need(a.org !== to, "to_self", "A message goes to another company", "الرسالة لشركة أخرى");
   need(related, "not_related", "Messages go between companies that work together on a file, or a broker and its client", "تُرسل الرسائل بين الشركات التي تعمل معاً على ملف، أو بين المخلّص وعميله");
@@ -6230,7 +6234,7 @@ export function sendMessage(st: State, a: Actor, to: string, text: Bi, shipment?
     const ws = wsOf(st, to);
     mailPeople(st, to, shipment && !subject.en.includes(shipment) ? b(`${subject.en} · ${shipment}`, `${subject.ar} · ${shipment}`) : subject, text,
       // the conversation itself: the shipment's folder in Messages, with the one who wrote
-      ws === "broker" || ws === "trade" ? `/${ws}/messages/?file=${shipment ?? GENERAL}&with=${a.org}` : HOME_OF[ws], "message", shipment);
+      ws === "broker" || ws === "trade" ? `/${ws}/messages/?file=${shipment ?? GENERAL}&with=${a.org}` : ws === "admin" ? `/admin/help/?file=${GENERAL}&with=${a.org}` : HOME_OF[ws], "message", shipment);
   }
 }
 

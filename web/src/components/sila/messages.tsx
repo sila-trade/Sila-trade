@@ -11,6 +11,7 @@ import { isLive } from "@/lib/sila/policy";
 import type { Me } from "@/lib/sila/me";
 import { messagesBetween, readMessages, sendMessage } from "@/lib/sila/store";
 import { GENERAL } from "@/lib/sila/actions";
+import { OPERATOR } from "@/lib/sila/gov";
 import type { DocType, Message, Org, Shipment, State } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { btn, Card, cx, Empty } from "../ui";
@@ -333,11 +334,15 @@ export function Inbox({ me, base, file, other }: { me: Me; base: string; file?: 
   // the party open in the folder: the one asked for, else whoever wrote last and is unread, else the broker or its client
   const party = sel && (sel.parties.find((o) => o.id === other) ?? sel.parties.find((o) => unreadFrom(sel, o.id) > 0)
     ?? sel.parties.find((o) => o.id === (me.ws === "broker" ? sel.s?.importer : sel.s?.broker)) ?? sel.parties[0]);
-  const role = (s: Shipment | undefined, id: string) => !s ? (me.st.orgs[id]?.kind === "broker" ? tx("Customs broker", "المخلّص الجمركي") : tx("Client", "العميل"))
+  const kindOf = (id: string) => { const o = me.st.orgs[id]; return o?.kind === "broker" ? tx("Customs broker", "المخلّص الجمركي") : o?.kind === "bank" ? tx("Bank", "البنك")
+    : o?.kind === "customs" ? tx("Customs", "الجمارك") : o?.kind === "agency" ? tx("Government agency", "جهة حكومية") : tx("Trading company", "شركة تجارية"); };
+  // without a file: Sila's team (help.tsx), a broker or its client; Sila's team sees each company by what it is
+  const role = (s: Shipment | undefined, id: string) => !s ? (id === OPERATOR ? tx("Sila's team", "فريق صلة") : me.org.id === OPERATOR ? kindOf(id)
+    : me.st.orgs[id]?.kind === "broker" ? tx("Customs broker", "المخلّص الجمركي") : tx("Client", "العميل"))
     : id === s.importer ? tx("Importer", "المستورد") : id === s.exporter ? tx("Supplier", "المورد") : id === s.forwarder ? tx("Forwarder", "وكيل الشحن")
     : id === s.agent ? tx(agentRole(s.mode).en, agentRole(s.mode).ar) : me.st.orgs[id]?.kind === "bank" ? tx("Bank", "البنك") : tx("Customs broker", "المخلّص الجمركي");
 
-  if (folders.length === 0) return <Card><Empty icon="inbox" title={tx("No conversations yet", "لا محادثات بعد")} sub={tx("Each shipment has its own folder here, with its parties.", "لكل شحنة مجلدها هنا مع أطرافها.")} /></Card>;
+  if (folders.length === 0) return <Card><Empty icon="inbox" title={tx("No conversations yet", "لا محادثات بعد")} sub={mine === OPERATOR ? tx("What companies ask from Help comes here.", "يصل هنا ما تسأله الشركات من المساعدة.") : tx("Each shipment has its own folder here, with its parties.", "لكل شحنة مجلدها هنا مع أطرافها.")} /></Card>;
   return (
     <Card className={cx("grid grid-cols-[minmax(0,1fr)] overflow-hidden lg:h-[calc(100svh-150px)] lg:min-h-[540px] lg:grid-cols-[360px_minmax(0,1fr)]",
       sel && "max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:top-[61px] max-lg:z-10 max-lg:grid-rows-[minmax(0,1fr)] max-lg:rounded-none max-lg:border-x-0 max-lg:border-b-0 max-lg:bg-surface-solid")}>
@@ -389,7 +394,7 @@ export function Inbox({ me, base, file, other }: { me: Me; base: string; file?: 
         </section>
       ) : (
         <div className="grid place-items-center max-lg:hidden">
-          <p className="text-[13px] text-muted">{tx("Choose a shipment", "اختاروا شحنة")}</p>
+          <p className="text-[13px] text-muted">{mine === OPERATOR ? tx("Choose a conversation", "اختاروا محادثة") : tx("Choose a shipment", "اختاروا شحنة")}</p>
         </div>
       )}
     </Card>

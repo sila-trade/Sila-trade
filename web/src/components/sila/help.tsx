@@ -1,0 +1,57 @@
+"use client";
+import Link from "next/link";
+import { useState } from "react";
+import { LifeBuoy } from "lucide-react";
+import { GENERAL } from "@/lib/sila/actions";
+import { OPERATOR } from "@/lib/sila/gov";
+import type { Me } from "@/lib/sila/me";
+import { sendMessage } from "@/lib/sila/store";
+import { useT } from "../i18n-provider";
+import { btn, cx, field, label, Modal } from "../ui";
+import { useTx } from "./bits";
+
+// Help inside the product, for companies and brokerages: a question goes to Sila's team as a message (actions.ts
+// sendMessage), naming the file it is about when asked from one; the answer comes back in their Messages and by e-mail.
+// People answer it: AI in Sila only reads uploads into fields (research/21_AI_SCOPE.md).
+
+/** The header's Help: ask Sila's team, or read the common questions. */
+export function HelpButton({ me }: { me: Me }) {
+  const tx = useTx();
+  const { lang } = useT();
+  const [open, setOpen] = useState(false);
+  const [text, setText] = useState("");
+  const [start0, setStart0] = useState("");
+  const [sent, setSent] = useState(false);
+  const inbox = me.ws === "trade" || me.ws === "broker" ? `/${me.ws}/messages/?file=${GENERAL}&with=${OPERATOR}` : null;
+  // asked from a file: the question says which
+  const start = () => {
+    const q = new URLSearchParams(window.location.search);
+    const file = q.get("id") ?? q.get("file");
+    const first = file && /^SF-/.test(file) ? tx(`About ${file}: `, `بخصوص ${file}: `) : "";
+    setStart0(first.trim()); setText(first); setSent(false); setOpen(true);
+  };
+  const send = () => {
+    const t = text.trim();
+    if (!t) return;
+    sendMessage(me.actor, OPERATOR, { en: t, ar: t });
+    setSent(true);
+  };
+  if (!inbox) return null;
+  return (
+    <>
+      <button onClick={start} className="rounded-lg p-2 text-muted hover:bg-surface-2 hover:text-fg" aria-label={tx("Help", "المساعدة")} title={tx("Help", "المساعدة")}><LifeBuoy className="size-[18px]" /></button>
+      <Modal open={open} onClose={() => setOpen(false)} title={tx("Ask Sila's team", "اسألوا فريق صلة")}
+        footer={sent
+          ? <button onClick={() => setOpen(false)} className={btn.secondary}>{tx("Close", "إغلاق")}</button>
+          : <><button onClick={() => setOpen(false)} className={btn.secondary}>{tx("Cancel", "إلغاء")}</button><button disabled={!text.trim() || text.trim() === start0} onClick={send} className={btn.primary}>{tx("Send", "أرسلوا")}</button></>}>
+        {sent
+          ? <p className="text-[13.5px]">{tx("Sent. Sila's team answers in your Messages, and by e-mail. ", "أُرسل. يجيب فريق صلة في رسائلكم وبالبريد الإلكتروني. ")}<Link href={inbox} onClick={() => setOpen(false)} className="font-medium text-accent-text">{tx("Open the conversation", "افتحوا المحادثة")}</Link></p>
+          : <>
+              <label className={label} htmlFor="help-text">{tx("Your question", "سؤالكم")}</label>
+              <textarea id="help-text" rows={5} value={text} onChange={(e) => setText(e.target.value)} className={cx(field, "resize-y")} dir={lang === "ar" ? "rtl" : "ltr"} />
+              <p className="mt-2 text-[12.5px]"><Link href="/faq/" target="_blank" className="font-medium text-accent-text">{tx("Common questions", "الأسئلة الشائعة")}</Link></p>
+            </>}
+      </Modal>
+    </>
+  );
+}
