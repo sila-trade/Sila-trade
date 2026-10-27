@@ -25,7 +25,7 @@ agent). But who chooses the broker varies:
 - The importer can name a forwarder only under E and F terms, and only as the one who books the main transport. A
   Kuwaiti forwarder handling clearance and delivery under CFR or CIF has no place on the file.
 
-**The change (built from here).**
+**The change (built 27 October, on the work branch for the next release).**
 - **Opening the file:** the broker step asks *who arranges the customs clearance*:
   - **we appoint our broker**: as now;
   - **our forwarder**, named here from the list or by e-mail, whatever the delivery terms;
@@ -64,10 +64,11 @@ agent). But who chooses the broker varies:
   - the broker's request, which names who chose it.
 - **The messages:** the new notices and e-mails, with their catalogue entries (`MESSAGES.md`).
 - **The checks:**
-  - a rules test;
-  - the walks, with "who arranges the clearance" as a new dimension;
-  - a live journey with a forwarder naming the broker;
-  - the text audit.
+  - a rules test (`server/test/clearance.test.ts`);
+  - the walks, with "who arranges the clearance" as three more ways of the broker dimension (`journeys.test.ts`);
+  - a live journey with a forwarder new to Sila naming the broker (`web/tests/e2e-live/clearance.cjs`, in CI's live
+    job);
+  - the message catalogue, with the five new messages (`MESSAGES.md`).
 
 ## 2. Other gaps
 

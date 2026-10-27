@@ -150,9 +150,11 @@ type Books = "forwarder" | "line" | "self" | "later";
  * (the screen's), a brokerage new to Sila the importer invites by e-mail and the file waits for, none until the importer
  * chooses one on the file, or the broker opening the file for its client, who names the supplier. Chosen on the file:
  * one it appointed before, a brokerage new to Sila it invites from there (the file waits for it), one on Sila it finds by
- * its e-mail there, or the brokerage it invited before the file opened, the file set to wait for it.
+ * its e-mail there, or the brokerage it invited before the file opened, the file set to wait for it. Or the clearance
+ * left to another party, which names the brokerage for the importer to sign: its forwarder, the shipping line's agent
+ * (by sea), or the supplier (under D terms).
  */
-type BrokerWay = "api" | "signed" | "invited" | "later" | "opens" | "in-file" | "known-in-file" | "waits";
+type BrokerWay = "api" | "signed" | "invited" | "later" | "opens" | "in-file" | "known-in-file" | "waits" | "forwarder-names" | "line-names" | "supplier-names";
 /**
  * The credit's own terms, as the issuing bank sets them (the walks' plain credit: available with any bank, UCP 600, 21
  * days to present, no tolerance, no list of its own): its own period to present, an "about" amount, an insurance cover
@@ -178,7 +180,7 @@ type Setup = { books: Books; broker: BrokerWay; supplier: "account" | "new"; rel
 const SETUP: Setup = { books: "self", broker: "api", supplier: "account", release: "auto", share: true, dates: true, agencies: "seed",
   bank: "account", sellerBank: false, credit: "plain", collect: "plain", deposit: false, agent: "sila", line: "sila", optional: "none", details: false };
 const DIMS = { pay: Object.keys(PAYS), term: TERMS, carriage: Object.keys(CARRIAGE), post: Object.keys(POSTS), goods: Object.keys(GOODS), seller: Object.keys(SELLERS),
-  books: ["forwarder", "line", "self", "later"], broker: ["api", "signed", "invited", "later", "opens", "in-file", "known-in-file", "waits"], supplier: ["account", "new"], release: ["auto", "hand"],
+  books: ["forwarder", "line", "self", "later"], broker: ["api", "signed", "invited", "later", "opens", "in-file", "known-in-file", "waits", "forwarder-names", "line-names", "supplier-names"], supplier: ["account", "new"], release: ["auto", "hand"],
   share: ["yes", "no"], dates: ["known", "later"], agencies: ["seed", "all"], bank: ["account", "link"], sellerBank: ["none", "named"], credit: ["plain", "terms", "eucp"],
   collect: ["plain", "terms"], deposit: ["full", "part"], agent: ["sila", "link", "asked"], line: ["sila", "email"], optional: ["none", "opening", "later"], details: ["plain", "full"],
   pace: [...TIMINGS, ...TURNS, ...FORMS_OF_BILL] };
@@ -234,6 +236,9 @@ const VALID: [string[], (c: Combo) => boolean][] = [
   [["books", "carriage"], (c) => c.books !== "self" || c.carriage !== "sea-ebl"],
   // the broker opening the file can't send its documents on automatically (that is the importer's to choose)
   [["broker", "release"], (c) => c.broker !== "opens" || c.release === "hand"],
+  // the clearance is left to the shipping line's agent by sea, and to the supplier under D terms
+  [["broker", "carriage"], (c) => c.broker !== "line-names" || c.carriage.startsWith("sea")],
+  [["broker", "term"], (c) => c.broker !== "supplier-names" || c.term.startsWith("D")],
   [["pay", "pace"], (c) => pacesOf(c.pay).includes(c.pace as Pace)],
   [["pace", "term", "books"], (c) => c.pace !== "forwarder-declines" || (BUYER_BOOKS.includes(c.term) && (c.books === "forwarder" || c.books === "later"))],
   [["pace", "broker"], (c) => c.pace !== "broker-declines" || ["api", "signed", "later"].includes(c.broker)],
@@ -1502,6 +1507,9 @@ function moveOnce(): boolean {
   // the bank asked for the credit declines to issue it: the importer applies to another, by its e-mail
   const lcAsked = s.checklist.find((i) => i.type === "LC" && isOpen(i) && !i.doc && st.orgs[i.owner]?.kind === "bank");
   if (pace === "credit-declined" && !turned && lcAsked && isDo(lcAsked.owner) && rules.canDeclineCredit(st, s, actor(lcAsked.owner))) { const k = lcAsked.owner; declined.add("bank"); taking(k, "declines to issue the credit", () => COMMANDS.declineCredit(st, actor(k), id, "QB-D1", "The applicant's credit line is fully used")); return true; }
+  // the party the importer left the clearance to names the brokerage, when its own next step says so
+  const arranger = s.clearance?.by;
+  if (arranger && planOf(arranger)?.primary?.kind === "nameBroker") { doing(arranger, "names the customs broker", () => COMMANDS.nameBroker(st, actor(arranger), id, "mirqab")); return true; }
   // the broker answers the shipment its client asked it to take on, from its requests (or declines it)
   if (s.awaitingBroker && s.brokerAskedAt && s.broker !== s.awaitingBroker && !rules.awaitsVerification(st, s.awaitingBroker)) {
     const b = s.awaitingBroker;
@@ -2020,9 +2028,13 @@ function walk(name: string, opening: Partial<NewShipment>, p: Pace, setup: Setup
   else if (setup.broker === "invited") o.awaitingBroker = COMMANDS.inviteBroker(st, actor("gulf"), "Najm Customs Brokerage", "ops@najm-brokerage.example") as string;
   // (a brokerage invited from the importer's directory before the file opens: the file is set to wait for it later)
   else if (setup.broker === "waits") COMMANDS.inviteBroker(st, actor("gulf"), "Najm Customs Brokerage", "ops@najm-brokerage.example");
+  // the clearance left to another party, which names the brokerage
+  else if (setup.broker === "forwarder-names") o.clearance = { as: "forwarder", org: "wafra" };
+  else if (setup.broker === "line-names") o.clearance = { as: "line", org: "gma" };
+  else if (setup.broker === "supplier-names") o.clearance = { as: "supplier" };
   else if (setup.broker === "opens") { const k = client ?? "gulf"; by = "mirqab"; supplier = o.exporter; Object.assign(o, { importer: k, broker: "mirqab", share: setup.share && !!st.mandates.find((m) => m.importer === k && m.broker === "mirqab")?.shareWithCustoms }); delete o.exporter; delete o.autoRelease; }
   // signed as the file opens, or chosen later: the opening names no broker, so nothing goes to customs until one is
-  if (["signed", "later", "in-file", "known-in-file", "waits"].includes(setup.broker)) o.share = false;
+  if (["signed", "later", "in-file", "known-in-file", "waits", "forwarder-names", "line-names", "supplier-names"].includes(setup.broker)) o.share = false;
   // a paper bill surrendered at origin (a telex release), as the importer agreed it with the supplier at opening
   if (p === "telex") o.telex = true;
   id = COMMANDS.createShipment(st, actor(by), o as NewShipment) as string;

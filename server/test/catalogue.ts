@@ -43,6 +43,7 @@ export function partOn(st: Pick<State, "orgs">, s: Shipment, org: string): strin
   if (org === s.line || org === s.bl?.issuer) return "line";
   if (org === s.bank || org === s.bankHold?.bank) return "importer's bank";
   if (org === s.sellerBank) return "supplier's bank";
+  if (org === s.clearance?.by) return "clearance";
   return o.kind;
 }
 

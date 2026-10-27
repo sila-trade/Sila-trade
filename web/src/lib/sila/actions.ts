@@ -24,14 +24,14 @@ import { type BriefFigures, monthName } from "./brief";
 import { isAdmin, isLicensed } from "./roles";
 import { addsFor, approveBlockers, fileBlockers, outcomeBlockers, prepareBlockers, submitBlockers } from "./procedure";
 import { flag, need, needNone, type Blocker } from "./refuse";
-import { bankJoined, remindable, canReturnOriginals, canRecordAfterFiling, canCheckCredit, canConfirmPayment, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canAskImporter, canPlanAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, claimsAccount, canClearFiles, canRecordExemption, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canCloseCompany, seatEndBlock, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canAnswerShipment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, eblActive, canSendEblAway, canAnswerSurrender, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerCollection, canReleaseGoods, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment, declinableAs, bankHolds, creditStands, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel, canRecordBankReleaseFromNotice, canSetBackstop, canRecordStep, canAddInvoice } from "./policy";
+import { bankJoined, remindable, canReturnOriginals, canRecordAfterFiling, canCheckCredit, canConfirmPayment, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canAskImporter, canPlanAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, claimsAccount, canClearFiles, canRecordExemption, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canCloseCompany, seatEndBlock, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canAnswerShipment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, eblActive, canSendEblAway, canAnswerSurrender, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerCollection, canReleaseGoods, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment, declinableAs, bankHolds, creditStands, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel, canRecordBankReleaseFromNotice, canSetBackstop, canRecordStep, canAddInvoice, canNameBroker } from "./policy";
 import { NAMES_SIGNERS, namedAs, surrenderee, validBic, validCarrierCode, validLei } from "./parties";
 import { bankAtWork, bankSpace, CUSTOMS, docsOn, inForce, needsDoc, releasePlan, seesChecklist, seesDoc, toRelease, usersOf, getsLater } from "./view";
 import type { MailKind } from "./mail";
 import { MODES, SHORTS } from "./types";
 import { endingOf, type Recorded, recordable } from "./ending";
 import { originalsOwed, originalsWhat, paperCerts } from "./originals";
-import type { AgencyPath, BankActKind, BankSet, BlForm, Disposal, DdCheck, DdKey, KybGiven, BlKind, ChecklistItem, Doc, DocFile, DocType, Ebl, EblElsewhere, EblStep, Goods, LedgerEvent, Org, KybCheck, KybKey, Line, Measure, Message, Mode, Notice, OtherPlatformParty, Outcome, Question, PaperFinding, Payment, Person, RegChange, Rule, SanctionMatch, Shipment, State, Verification, Ws, Collection, CollectionInstruction, Short, UnpaidInstruction } from "./types";
+import type { AgencyPath, BankActKind, BankSet, BlForm, ClearanceBy, Disposal, DdCheck, DdKey, KybGiven, BlKind, ChecklistItem, Doc, DocFile, DocType, Ebl, EblElsewhere, EblStep, Goods, LedgerEvent, Org, KybCheck, KybKey, Line, Measure, Message, Mode, Notice, OtherPlatformParty, Outcome, Question, PaperFinding, Payment, Person, RegChange, Rule, SanctionMatch, Shipment, State, Verification, Ws, Collection, CollectionInstruction, Short, UnpaidInstruction } from "./types";
 
 // Every change Sila makes, as a pure function of the state: `(st, actor, ...args)`. Each checks who may act (policy.ts)
 // and what has to happen first (procedure.ts) before it changes anything, and refuses with the reason when it can't
@@ -550,6 +550,11 @@ export type NewShipment = {
   autoRelease?: boolean;
   /** the optional documents (their rules' ids) the importer asks for as it opens the file */
   asked?: string[];
+  /**
+   * the customs clearance left to another party, which names the brokerage: the importer's forwarder or the shipping
+   * line (on Sila, or named by its e-mail), or the supplier under D terms (Shipment.clearance)
+   */
+  clearance?: { as: ClearanceBy; org?: string | NewParty };
 };
 
 /** Goods Kuwait prohibits can't be imported: no file opens for them, and the goods can't be corrected to them. */
@@ -677,6 +682,19 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
   const post = POSTS[d.post], from = d.from ?? d.country;
   need(!post || post.mode === d.mode, "post_mode", "That post doesn't take goods arriving that way: pick one for how they travel", "لا يستقبل هذا المنفذ البضاعة الواصلة بهذه الطريقة: اختاروا منفذاً يناسب وسيلة النقل");
   need(!post?.faces || !Object.values(POSTS).some((x) => x.faces === from) || post.faces === from, "post_border", "Goods by road from there come in at another border", "تدخل البضاعة براً من هناك من منفذ آخر");
+  // the customs clearance left to another party, which names the brokerage (its appointment stays the importer's to
+  // sign): the importer's forwarder, whatever the delivery terms; the shipping line or its agent selling door delivery,
+  // by sea; or the supplier delivering under D terms through its forwarder's agent here
+  const arranging = d.clearance;
+  need(!arranging || importer === a.org, "importer_arranges", "Only the importer leaves the clearance to another party", "لا يترك التخليصَ لطرف آخر إلا المستورد");
+  need(!arranging || (!d.broker && !d.awaitingBroker), "has_broker", "The shipment has its broker: the clearance isn't left to another party", "للشحنة مخلّصها: لا يُترك التخليص لطرف آخر");
+  need(!arranging || arranging.as !== "supplier" || /^D/.test(incotermOf(d.incoterm).rule ?? ""), "supplier_delivers", "The supplier arranges the clearance under D terms, delivering to Kuwait", "يرتّب المورد التخليص بموجب شروط D، حين يسلّم البضاعة في الكويت");
+  need(!arranging || arranging.as !== "line" || d.mode === "sea", "line_by_sea", "A shipping line arranges the clearance of goods by sea", "يرتّب الخطُّ الملاحي تخليصَ البضاعة الواصلة بحراً");
+  const arranger = !arranging ? undefined : arranging.as === "supplier" ? d.exporter
+    : typeof arranging.org === "string" ? (nameable(st, arranging.org, arranging.as === "line" ? "carrier" : "forwarder") ? arranging.org : undefined)
+    : !arranging.org?.name.trim() || !arranging.org.email.trim() ? undefined
+    : arranging.as === "line" ? partyFor(st, arranging.org, "carrier") : inviteOrg(st, a, arranging.org.name.trim(), arranging.org.country, arranging.org.email.trim(), "forwarder");
+  need(!arranging || (!!arranger && arranger !== a.org), "no_arranger", "Name who arranges the clearance: its company and e-mail", "سمّوا من يرتّب التخليص: اسم شركته وبريده");
   // the server numbers files from a sequence; the demo counts its own
   id = fileRef() ?? "";
   if (!id) {
@@ -696,6 +714,7 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
     ...(d.telex ? { originals: { how: "telex" as const } } : {}),
     // only documents that are optional and apply to these goods stay asked for
     ...(d.asked?.length ? { asked: [...new Set(d.asked)].filter((r) => st.rules.some((x) => x.id === r && x.optional)) } : {}),
+    ...(arranger ? { clearance: { by: arranger, as: arranging!.as, at: now() } } : {}),
   };
   // by sea or air, a forwarder in Kuwait issues the delivery order for its own bill at arrival; one abroad has an agent
   // here, whom its transport document names
@@ -716,6 +735,7 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
   recheck(st, s);
   if (s.exporter) askSupplier(st, s, a);
   else addEvent(s, now(), b(`Waiting for ${orgName(st, importer).en} to name its supplier`, `بانتظار أن تسمّي ${orgName(st, importer).ar} مورّدها`), nameOf(st, a));
+  if (s.clearance) clearanceAsked(st, s, a);
   const underCredit = s.payment === "lc" && !fabricating();
   const inAdvance = s.payment === "advance" && !fabricating();
   // the forwarder gets its own request for the transport document (and, by sea, the arrival notice and delivery order);
@@ -2201,8 +2221,9 @@ function closeFile(st: State, s: Shipment, a: Actor, why: Bi, by = a.person, tol
   tellParties(st, s, [a.org, ...(gone ? [gone] : [])], b(`Cancelled · ${s.id}`, `أُلغي · ${s.id}`), told, "update");
   // (a party on its link with nothing left to send hears it too: its link stops working)
   for (const o of new Set(partiesOf(s))) if (o !== a.org && o !== gone && doneOnLink(st, s, o)) notify(st, wsOf(st, o), o, b(`Cancelled · ${s.id}`, `أُلغي · ${s.id}`), told, fileHref(wsOf(st, o), s.id), { mail: "update" });
-  // and the line asked to issue its bill (or that issued it), which isn't one of its parties
-  for (const o of [...new Set([s.line, s.bl?.issuer])].filter((x): x is string => !!x && !!st.orgs[x] && x !== a.org && !partiesOf(s).includes(x)))
+  // and the line asked to issue its bill (or that issued it), and the party the clearance was left to, which aren't of
+  // its parties
+  for (const o of [...new Set([s.line, s.bl?.issuer, s.clearance?.by])].filter((x): x is string => !!x && !!st.orgs[x] && x !== a.org && !partiesOf(s).includes(x)))
     notify(st, wsOf(st, o), o, b(`Cancelled · ${s.id}`, `أُلغي · ${s.id}`), told, fileHref(wsOf(st, o), s.id), { mail: "update" });
   // and the banks named on it
   for (const o of [...new Set([s.bank, s.sellerBank])].filter((x): x is string => !!x && !!st.orgs[x] && x !== a.org))
@@ -3781,6 +3802,55 @@ function appointmentAsked(st: State, importer: string, broker: string, asked: Sh
   notify(st, "broker", broker, b(`${orgName(st, importer).en} asks you to be its customs broker`, `تطلب ${orgName(st, importer).ar} أن تكونوا مخلّصها الجمركي`),
     asked.length ? b("Accept or decline in Sila. The shipment goes to you once you accept.", "اقبلوا أو اعتذروا في صلة، وتصلكم الشحنة عند قبولكم.") : b("Accept or decline in Sila. Their shipments reach you once you accept.", "اقبلوا أو اعتذروا في صلة، وتصلكم شحناتهم عند قبولكم."),
     "/broker/requests/", { mail: "appointment_asked", lines: asked.map((s) => b(`Shipment ${s.id}: ${s.goods.en} from ${orgName(st, s.exporter).en}`, `الشحنة ${s.id}: ${s.goods.ar} من ${orgName(st, s.exporter).ar}`)) });
+}
+
+/**
+ * The party the importer left the customs clearance to is asked to name the brokerage, from its link to the file (a
+ * supplier's is the request it has) or its account.
+ */
+function clearanceAsked(st: State, s: Shipment, a: Actor) {
+  const by = s.clearance!.by;
+  requestOf(st, s, by, a.org);
+  addEvent(s, now(), b(`${orgName(st, by).en} arranges the customs clearance and names the broker`, `يرتّب ${orgName(st, by).ar} التخليص الجمركي ويسمّي المخلّص`), nameOf(st, a));
+  notify(st, wsOf(st, by), by, b(`${orgName(st, a.org).en} asks you to arrange the customs clearance`, `تطلب ${orgName(st, a.org).ar} أن ترتّبوا التخليص الجمركي`),
+    b(`${s.id} · ${s.goods.en}`, `${s.id} · ${s.goods.ar}`), fileHref(wsOf(st, by), s.id), { mail: "clearance_asked" });
+}
+
+/**
+ * The party the importer left the customs clearance to names the brokerage that clears the shipment: one on Sila, or
+ * one by its e-mail, which Sila invites. Naming isn't appointing: the importer signs the brokerage's appointment for
+ * the shipment (appointBroker), the authorisation being the goods owner's (GCC Common Customs Law Arts. 110–111), and
+ * the broker then accepts it, as when the importer chose it. Until it is named, the importer may choose one itself.
+ */
+export function nameBroker(st: State, a: Actor, shipId: string, pick: string | { email: string; name?: string }) {
+  const s = ship(st, shipId);
+  need(canNameBroker(s, a), "not_yours", "The party the importer asked to arrange the clearance names the broker, while the shipment has none", "يسمّي المخلّصَ الطرفُ الذي طلب منه المستورد ترتيب التخليص، ما دامت الشحنة بلا مخلّص");
+  const email = typeof pick === "string" ? "" : pick.email.trim();
+  need(typeof pick === "string" || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email), "no_broker", "Give the brokerage's e-mail", "اذكروا البريد الإلكتروني لمكتب التخليص");
+  const known = typeof pick === "string" ? st.orgs[pick] : brokerageAt(st, email);
+  need(typeof pick !== "string" || (known?.kind === "broker" && known.member && !known.removed), "not_a_broker", "That company isn't a customs brokerage on Sila", "هذه الشركة ليست مكتب تخليص جمركي في صلة");
+  need(!known?.suspended, "broker_suspended", "This brokerage's account is suspended", "حساب مكتب التخليص هذا معلّق");
+  // one not on Sila yet is invited: it registers, and its appointment then waits for the importer's signature
+  const id = known?.id ?? newOrgId();
+  if (!known) {
+    const n = { en: (typeof pick === "string" ? "" : pick.name?.trim()) || email, ar: (typeof pick === "string" ? "" : pick.name?.trim()) || email };
+    st.orgs[id] = { id, kind: "broker", name: n, short: n, country: HOME.country, city: HOME.city, verified: "unverified", member: false, email, ids: {} };
+  }
+  if (!known?.member) st.mails.unshift({ id: uid("ML"), at: now(), to: id, email: known?.email ?? email, shipment: s.id,
+    subject: b(`${orgName(st, a.org).en} named you to clear ${owns(orgName(st, s.importer).en)} shipment on Sila`, `سمّتكم ${orgName(st, a.org).ar} لتخليص شحنة ${orgName(st, s.importer).ar} في صلة`), href: `/register/?invite=${id}`, kind: "invite_broker" });
+  // the importer's appointment of it, for its signature (one in force already is signed again for the shipment)
+  if (!st.mandates.some((m) => m.importer === s.importer && m.broker === id && m.state !== "ended"))
+    st.mandates.push({ id: uid("MDT"), importer: s.importer, broker: id, state: "pending", from: now(), shareWithCustoms: false });
+  s.awaitingBroker = id;
+  delete s.brokerAskedAt;
+  s.clearance!.named = { broker: id, by: a.person, at: now() };
+  closeRequest(st, s, a.org);
+  addEvent(s, now(), b(`${orgName(st, id).en} named as the customs broker, for ${owns(orgName(st, s.importer).en)} signature`, `سُمّي ${orgName(st, id).ar} مخلّصاً جمركياً، لتوقيع ${orgName(st, s.importer).ar}`), nameOf(st, a));
+  audit(st, a, wsOf(st, a.org), b(`Named ${orgName(st, id).en} as customs broker for ${s.id}`, `سمّى ${orgName(st, id).ar} مخلّصاً جمركياً للشحنة ${s.id}`));
+  notify(st, "trade", s.importer, b(`${orgName(st, a.org).en} named ${orgName(st, id).en} to clear the shipment`, `سمّت ${orgName(st, a.org).ar} ${orgName(st, id).ar} لتخليص الشحنة`),
+    st.orgs[id].member ? b("Sign its appointment for this shipment: the shipment goes to it once it accepts.", "وقّعوا تفويضه لهذه الشحنة، وتُسلَّم إليه الشحنة عند قبوله.")
+      : b("It isn't on Sila yet: Sila invited it. Once it registers, you sign its appointment.", "ليس في صلة بعد، وقد دعته صلة. وعند تسجيله توقّعون تفويضه."),
+    fileHref("trade", s.id), { mail: "broker_named" });
 }
 
 /**
@@ -6308,7 +6378,7 @@ const RAW = {
   openedLink, createShipment, submitDocument, surrenderEbl, eblToPaper, answerSurrender, sendEblAway, surrenderElsewhere, eblAnswered, askSurrender, surrenderAnswered, receiveEbl, eblIssuedByCarrier, attachEbl, askLine, askForOrder, nameForwarder, nameSupplier, startBl, saveBl, sendBlForCheck,
   answerBl, issueBl, endorseEbl, transferEbl, nameSellerBank, askAmendment, addDocument, confirmCodes, requestItems, updateDates, addInvoice, dropInvoice,
   cancelShipment, sendCreditCancel, answerCreditCancel, recordCreditCancel, deleteShipment, clearFiles, recordExemption, correctDetails, answerOrder, declineRequest, answerCollection, confirmCredit, confirmPayment, sendAdvice, sendSetOriginals, receiveOriginals, setShared, releaseDocuments, shareWithBank, askImporter, closeBankSpace, releaseGoods, appointBroker, appointBrokerByEmail, setMandateSharing, renewPaper, addPaper, endMandate, inviteOrg,
-  papersToAccounts, recheckFiles, retariffFiles, inviteClient, inviteBroker, changeEmail, setContact, setCustomsCode, setOwnEmail, acceptAppointment, declineAppointment, acceptShipment, declineShipment, claimAccount, registerCompany, addMember, addPersonAt, renamePersonAt, addOrg, setAccess, removeMember, closeAccount, deleteAccountOf, closeCompany, joined, returnItem,
+  papersToAccounts, recheckFiles, retariffFiles, inviteClient, inviteBroker, changeEmail, setContact, setCustomsCode, setOwnEmail, acceptAppointment, declineAppointment, acceptShipment, declineShipment, nameBroker, claimAccount, registerCompany, addMember, addPersonAt, renamePersonAt, addOrg, setAccess, removeMember, closeAccount, deleteAccountOf, closeCompany, joined, returnItem,
   prepareDeclaration, approveDeclaration, recordFiled, recordAfterFiling,
   makeBankSet, nameBank, sendOriginals, returnOriginals, setCollectionTerms, instructCollection, declineAmendment, presentBankSet, presentAsTheyAre, recordBankAct, answerAmendment, answerWaiver, honourCollection, refuseCollection, recordBankRelease, declineCredit, recordSetPdf, recordPackagePdf, recordBrief, answerQuestion, replyQuestion, viewPack, setDigest, setPostConfig, setBackstop, recordStep,
   markReviewed, askQuestion, askDocuments, passOn, askOptional, viewAgencyFile, markAgencyChecked, planAgency,

@@ -266,6 +266,30 @@
    ]
   },
   {
+   "en": "{name} asks you to arrange the customs clearance",
+   "ar": "تطلب {name} أن ترتّبوا التخليص الجمركي",
+   "to": [
+    "agent",
+    "clearance",
+    "forwarder",
+    "supplier"
+   ],
+   "mail": []
+  },
+  {
+   "en": "{name} asks you to arrange the customs clearance · {file}",
+   "ar": "تطلب {name} أن ترتّبوا التخليص الجمركي · {file}",
+   "to": [
+    "agent",
+    "clearance",
+    "forwarder",
+    "supplier"
+   ],
+   "mail": [
+    "clearance_asked"
+   ]
+  },
+  {
    "en": "{name} asks you to cancel letter of credit {ref} · {file}",
    "ar": "{name} تطلب إلغاء الاعتماد {ref} · {file}",
    "to": [
@@ -719,6 +743,34 @@
    ],
    "mail": [
     "bank_act"
+   ]
+  },
+  {
+   "en": "{name} named {name} to clear the shipment",
+   "ar": "سمّت {name} {name} لتخليص الشحنة",
+   "to": [
+    "importer"
+   ],
+   "mail": []
+  },
+  {
+   "en": "{name} named {name} to clear the shipment · {file}",
+   "ar": "سمّت {name} {name} لتخليص الشحنة · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "broker_named"
+   ]
+  },
+  {
+   "en": "{name} named you to clear {name}'s shipment on Sila",
+   "ar": "سمّتكم {name} لتخليص شحنة {name} في صلة",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "invite_broker"
    ]
   },
   {
@@ -2108,6 +2160,7 @@
     "agency",
     "agent",
     "broker",
+    "clearance",
     "customs",
     "forwarder",
     "importer",

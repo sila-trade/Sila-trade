@@ -9,6 +9,8 @@ import type { MailKind } from "./mail";
 export const WORKSPACES = ["trade", "broker", "customs", "agency", "admin"] as const;
 export type Ws = (typeof WORKSPACES)[number];
 export type OrgKind = "trading" | "broker" | "customs" | "agency" | "operator" | "carrier" | "bank";
+/** Who arranges the customs clearance, where the importer leaves it to another party (Shipment.clearance). */
+export type ClearanceBy = "forwarder" | "line" | "supplier";
 export const PROFILES = ["importer", "exporter", "forwarder"] as const;
 export type Profile = (typeof PROFILES)[number];
 export const MODES = ["sea", "air", "land"] as const;
@@ -770,6 +772,13 @@ export type Shipment = {
     tenor?: { days: number; from: "sight" | "bl" }; at: string; by: string };
   /** The shipping line, when the supplier named it to issue the bill of lading in Sila. */
   line?: string;
+  /**
+   * The party the importer left the customs clearance to as it opened the file: its forwarder, the shipping line or its
+   * agent (door delivery), or the supplier under D terms. It names the brokerage that clears the goods (`named`); the
+   * importer signs that brokerage's appointment, the authorisation being the goods owner's (GCC Common Customs Law Arts.
+   * 110–111).
+   */
+  clearance?: { by: string; as: ClearanceBy; at: string; named?: { broker: string; by: string; at: string } };
   /** The bill of lading being prepared and issued in Sila. */
   bl?: BlForm;
   /** What the importer released, to whom (docs/adr/0014). */

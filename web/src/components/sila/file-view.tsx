@@ -256,7 +256,11 @@ export function PartiesCard({ s, me }: { s: Shipment; me: Me }) {
   const role = (o: string) => o === bank ? (s.payment === "lc" ? tx("Issuing bank", "البنك المُصدِر") : tx("Collecting bank", "البنك المحصِّل")) : L(roleOn(st, s, o));
   // what the party still owes on the file, whichever way it works
   const owed = (o: string) => s.checklist.filter((i) => i.owner === o && isOpen(i));
-  const owes = (o: string) => { const xs = owed(o); return xs.length ? xs.map((i) => L(DOC[i.type] ? docOn(s, i.type, "short") : i.label)).join(" · ") : tx("All in", "اكتملت كلها"); };
+  // (the party arranging the clearance owes the broker's name, not a document)
+  const arranges = (o: string) => o === s.clearance?.by && !owed(o).length;
+  const owes = (o: string) => { const xs = owed(o); return xs.length ? xs.map((i) => L(DOC[i.type] ? docOn(s, i.type, "short") : i.label)).join(" · ")
+    : arranges(o) ? (s.clearance!.named ? tx(`Named ${L(st.orgs[s.clearance!.named.broker]?.short ?? { en: "", ar: "" })} as the customs broker`, `سمّى ${L(st.orgs[s.clearance!.named.broker]?.short ?? { en: "", ar: "" })} مخلّصاً جمركياً`) : s.broker || s.awaitingBroker ? tx("Nothing to name: the shipment has its broker", "لا شيء لتسميته: للشحنة مخلّصها") : tx("Names the customs broker", "يسمّي المخلّص الجمركي"))
+    : tx("All in", "اكتملت كلها"); };
   // a reminder for what it can send now (not what waits on a credit, a payment or the goods' arrival)
   const chase = (o: string) => owed(o).filter((i) => isActionable(i, s, now) && !heldBack(st, s, i)).map((i) => i.key);
   const today = (iso?: string) => !!iso && kwDay(iso) === kwDay(new Date(now).toISOString());
@@ -535,9 +539,12 @@ function BrokerModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => v
   const toSign = changing ? [] : [...new Set(mine.filter((m) => (m.state === "pending" || (m.state === "ended" && !m.declined)) && broker(m.broker)?.member).map((m) => m.broker))].filter((id) => usable(id) && !appointed.includes(id) && !asked.includes(id));
   const invited = changing ? [] : [...new Set(mine.filter((m) => m.state === "pending" && !broker(m.broker)?.member).map((m) => m.broker))].filter((id) => !!broker(id));
   const known = new Set([...appointed, ...asked, ...toSign, ...invited]);
+  // the brokerage the party arranging the clearance named, for the importer to sign
+  const namedBy = s.clearance?.named?.broker === s.awaitingBroker && !s.brokerAskedAt ? s.awaitingBroker : "";
+  const namedNote = namedBy ? tx(`Named by ${L(st.orgs[s.clearance!.by]?.short ?? { en: "", ar: "" })}: sign its appointment; this shipment goes to it once it accepts`, `سمّته ${L(st.orgs[s.clearance!.by]?.short ?? { en: "", ar: "" })}: وقّعوا تفويضه، وتُسلَّم إليه هذه الشحنة عند قبوله`) : "";
   type Pick = { how: "give" | "sign" | "wait"; id: string } | { how: "invite" };
   const [pick, setPick] = useState<Pick | null>(() => s.awaitingBroker && known.has(s.awaitingBroker)
-    ? { how: toSign.includes(s.awaitingBroker) ? "sign" : "wait", id: s.awaitingBroker }
+    ? { how: toSign.includes(s.awaitingBroker) ? "sign" : s.awaitingBroker === namedBy && appointed.includes(namedBy) ? "give" : "wait", id: s.awaitingBroker }
     : appointed[0] ? { how: "give", id: appointed[0] } : null);
   // (the importer's answer on this file, where it gave one: ticked unless it said no)
   const [share, setShare] = useState(!s.customs.declined);
@@ -582,11 +589,11 @@ function BrokerModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => v
       <div className="space-y-2">
         <p className="mb-3 text-[12.5px] text-muted">{L(s.goods)} {tx("from", "من")} {L(st.orgs[s.exporter]?.short ?? { en: "", ar: "" })}</p>
         {[
-          ...appointed.map((id) => ({ p: { how: "give" as const, id }, note: tx("Your broker: sign its appointment for this shipment; it goes to it once it accepts", "مخلّصكم: وقّعوا تفويضه لهذه الشحنة، وتُسلَّم إليه عند قبوله") })),
+          ...appointed.map((id) => ({ p: { how: "give" as const, id }, note: id === namedBy ? namedNote : tx("Your broker: sign its appointment for this shipment; it goes to it once it accepts", "مخلّصكم: وقّعوا تفويضه لهذه الشحنة، وتُسلَّم إليه عند قبوله") })),
           ...asked.map((id) => ({ p: { how: "wait" as const, id }, note: id === s.awaitingBroker
             ? tx("Asked: this shipment goes to it once it accepts", "طُلب: تُسلَّم إليه هذه الشحنة عند قبوله")
             : tx("Asked: this shipment can wait for their answer too", "طُلب: يمكن أن تنتظر هذه الشحنة ردّه أيضاً") })),
-          ...toSign.map((id) => ({ p: { how: "sign" as const, id }, note: mine.some((m) => m.broker === id && m.state === "pending" && m.invitedBy === id)
+          ...toSign.map((id) => ({ p: { how: "sign" as const, id }, note: id === namedBy ? namedNote : mine.some((m) => m.broker === id && m.state === "pending" && m.invitedBy === id)
             ? tx("It invited you: sign its appointment; this shipment goes to it once it accepts", "دعاكم: وقّعوا تفويضه، وتُسلَّم إليه هذه الشحنة عند قبوله")
             : mine.some((m) => m.broker === id && m.state === "pending")
             ? tx("Registered on Sila: sign its appointment; this shipment goes to it once it accepts", "سجّل في صلة: وقّعوا تفويضه، وتُسلَّم إليه هذه الشحنة عند قبوله")

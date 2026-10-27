@@ -12,9 +12,10 @@ import { ShareLink } from "./share-link";
 import { requestChat, requestMessage } from "@/lib/sila/request-message";
 import { ReleaseModal } from "./release";
 import { autoGov, autoRoute, invoiceIn, needsDoc, releasePlan } from "@/lib/sila/view";
-import { canSetDistribution, releaseTargets } from "@/lib/sila/policy";
+import { canNameBroker, canSetDistribution, releaseTargets } from "@/lib/sila/policy";
 import { NameBank, RecordBankRelease } from "./bank-space";
 import { NameSupplier } from "./name-supplier";
+import { NameBroker } from "./name-broker";
 import { tidy } from "@/lib/i18n";
 import type { Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
@@ -48,6 +49,7 @@ export function NextStep({ s, me, here, onSubmit, onRemind, onMessage, onOpen, o
   const [naming, setNaming] = useState(false);
   const [recording, setRecording] = useState(false);
   const [supplying, setSupplying] = useState(false);
+  const [brokering, setBrokering] = useState(false);
   const [sharing, setSharing] = useState(false);
   const supplier = me.st.orgs[s.exporter];
   // (the importer's and its broker's to see: the supplier is theirs)
@@ -68,6 +70,7 @@ export function NextStep({ s, me, here, onSubmit, onRemind, onMessage, onOpen, o
     else if (a.kind === "bank") setNaming(true);
     else if (a.kind === "bankRelease") setRecording(true);
     else if (a.kind === "supplier") setSupplying(true);
+    else if (a.kind === "nameBroker") setBrokering(true);
     else if (a.kind === "share") setSharing(!sharing);
   };
   // on the party's own page, a step taken there is a card further down, and the eBL it holds is on it too
@@ -124,6 +127,7 @@ export function NextStep({ s, me, here, onSubmit, onRemind, onMessage, onOpen, o
       <NameBank s={s} me={me} open={naming} onClose={() => setNaming(false)} />
       {(plan.primary?.kind === "bankRelease" || plan.secondary?.kind === "bankRelease") && <RecordBankRelease s={s} me={me} open={recording} onClose={() => setRecording(false)} />}
       {!s.exporter && <NameSupplier s={s} me={me} open={supplying} onClose={() => setSupplying(false)} />}
+      {canNameBroker(s, me.actor) && <NameBroker s={s} me={me} open={brokering} onClose={() => setBrokering(false)} />}
     </section>
   );
 }

@@ -2,7 +2,7 @@ import { agencyScope, forAgency } from "./agency";
 import { isHome } from "./home";
 import { advancePending, adviceDue, awaitingOriginals, creditConfirmed, creditOf, docsWithBank, importerAsk, proformaPending, shortDue, shortOwed, unpaidInstruction } from "./bank";
 import { DOC_GROUPS, hasAgent, papersFor, sellerCarries } from "./catalog";
-import { collectingOf, docOf, exemptible, isClosed, isOpen, orderOf, partiesOf } from "./engine";
+import { collectingOf, docOf, exemptible, isClosed, isDeclared, isOpen, orderOf, partiesOf } from "./engine";
 import { afterFilingOn, agenciesAct, clock, fabricating, inSandbox } from "./env";
 import { kwDay } from "../format";
 import type { Bi } from "../i18n";
@@ -54,8 +54,18 @@ export const canSetBackstop = (st: St, a: Actor) => agenciesAct() && kind(st, a)
 
 /** Sila's own staff. */
 export const isSila = (st: St, a: Actor) => kind(st, a) === "operator" && !!person(st, a);
-/** On the file: its supplier, forwarder, shipping agent, importer or broker, or the line asked to issue its bill of lading. */
-export const isParty = (s: Shipment, org: string) => partiesOf(s).includes(org) || s.line === org;
+/**
+ * On the file: its supplier, forwarder, shipping agent, importer or broker, the line asked to issue its bill of lading,
+ * or the party the importer left the customs clearance to.
+ */
+export const isParty = (s: Shipment, org: string) => partiesOf(s).includes(org) || s.line === org || s.clearance?.by === org;
+/**
+ * The party the importer left the customs clearance to hasn't named the brokerage yet, and the file has none: the
+ * importer may still choose one itself, which settles it.
+ */
+export const clearanceOpen = (s: Shipment) => !!s.clearance && !s.clearance.named && !s.broker && !s.awaitingBroker && !s.cancelled && !isDeclared(s);
+/** That party names the brokerage that clears the shipment (actions.ts nameBroker). */
+export const canNameBroker = (s: Shipment, a: Actor) => clearanceOpen(s) && s.clearance!.by === a.org;
 /** The buyer's side of the file: the importer and its broker. */
 export const onImporterSide = (s: Shipment, org: string) => org === s.importer || org === s.broker;
 /** The file's broker, acting through a licensed broker (approving a declaration). */

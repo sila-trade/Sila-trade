@@ -256,6 +256,7 @@ export const answerSurrender = (a: Actor, ...args: Args<"answerSurrender">) => {
 export const askLine = (a: Actor, ...args: Args<"askLine">) => { command("askLine", a, ...args); };
 export const askForOrder = (a: Actor, ...args: Args<"askForOrder">) => { command("askForOrder", a, ...args); };
 export const nameForwarder = (a: Actor, ...args: Args<"nameForwarder">) => { command("nameForwarder", a, ...args); };
+export const nameBroker = (a: Actor, ...args: Args<"nameBroker">) => { command("nameBroker", a, ...args); };
 export const nameSupplier = (a: Actor, ...args: Args<"nameSupplier">) => { command("nameSupplier", a, ...args); };
 export const startBl = (a: Actor, ...args: Args<"startBl">) => { command("startBl", a, ...args); };
 export const saveBl = (a: Actor, ...args: Args<"saveBl">) => { command("saveBl", a, ...args); };

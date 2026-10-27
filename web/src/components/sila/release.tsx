@@ -23,6 +23,8 @@ export function roleOn(st: Pick<State, "orgs">, s: Shipment, org: string): Bi {
   if (org === s.forwarder) return { en: "Forwarder", ar: "وكيل الشحن" };
   if (org === s.agent) return agentRole(s.mode);
   if (org === s.line) return { en: "Shipping line", ar: "الخط الملاحي" };
+  // the party the importer left the customs clearance to (only that, where it has no other part on the file)
+  if (org === s.clearance?.by) return { en: "Arranges the customs clearance", ar: "يرتّب التخليص الجمركي" };
   if (st.orgs[org]?.kind === "agency") return { en: "Approves the goods", ar: "تعتمد البضاعة" };
   return { en: "", ar: "" };
 }

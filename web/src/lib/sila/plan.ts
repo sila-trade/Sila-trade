@@ -15,7 +15,7 @@ import { namedAs } from "./parties";
 import { ORIGINAL_CERTS, originalsOwed, originalsWhat, paperCerts } from "./originals";
 import { eblReady } from "./kyb";
 import { isLicensed, teamOf } from "./roles";
-import { amends, bankJoined, remindable, awaitsVerification, brokerAsked, byLink, papersMissing, canRecordBankRelease, canRecordBankReleaseFromNotice, canAnswerAmendment, canCheckCredit, canConfirmPayment, canAnswerCollection, canAnswerWaiver, canNameBank, canNameSupplier, canPresentSet, canSetCollectionTerms, canShare } from "./policy";
+import { amends, bankJoined, remindable, awaitsVerification, canNameBroker, clearanceOpen, brokerAsked, byLink, papersMissing, canRecordBankRelease, canRecordBankReleaseFromNotice, canAnswerAmendment, canCheckCredit, canConfirmPayment, canAnswerCollection, canAnswerWaiver, canNameBank, canNameSupplier, canPresentSet, canSetCollectionTerms, canShare } from "./policy";
 import { creditAgainstApplication } from "./credit";
 import { dutyOnFiling } from "./filing";
 import { type Bi, lowerFirst, owns, tidy, upperFirst, arDocs, arDocsOf, arFor } from "../i18n";
@@ -74,6 +74,8 @@ export type Action =
   | { kind: "send"; label: string }
   | { kind: "confirm"; review: string; label: string }
   | { kind: "broker"; label: string }
+  /** the party the importer left the customs clearance to names the brokerage */
+  | { kind: "nameBroker"; label: string }
   | { kind: "bank"; label: string }
   /** the importer records its bank's release of the documents, where the bank isn't on Sila */
   | { kind: "bankRelease"; label: string }
@@ -175,7 +177,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
   // under a credit, the permits the goods need before they ship: the importer asks its bank for the credit once they are in
   const permits = permitsFirst(s), permitsOut = permits.filter(isOpen);
   const mineNow = open.filter((i) => i.owner === me.org.id && isActionable(i, s, now)
-    && !(i.type === "MANDATE" && s.awaitingBroker && !s.broker) && !underCredit(i) && !((i.type === "LC" || i.type === "SETTLE") && isImporter && permitsOut.length > 0)).sort(byDue);
+    && !(i.type === "MANDATE" && ((s.awaitingBroker && !s.broker) || clearanceOpen(s))) && !underCredit(i) && !((i.type === "LC" || i.type === "SETTLE") && isImporter && permitsOut.length > 0)).sort(byDue);
   // what the supplier ships under a credit isn't asked of it until the credit is in: no one waits on it for that yet
   const othersNow = open.filter((i) => i.owner !== me.org.id && isActionable(i, s, now) && !underCredit(i)).sort(byDue);
   const later = open.filter((i) => isLater(i, s, now)).sort(byDue);
@@ -302,6 +304,12 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     if (me.org.id === s.broker) return { tone: "wait", title: tx(`Waiting for ${name(s.importer)} to name its supplier`, `بانتظار أن تسمّي ${name(s.importer)} مورّدها`),
       body: tx("The supplier's request goes from your client once it names it. Its documents come into this file.", "يصل الطلب إلى المورد من عميلكم عندما يسمّيه، وتأتي مستنداته إلى هذا الملف."), primary: message(s.importer) };
   }
+  // ---- the importer left the customs clearance to this company: it names the brokerage, and the importer signs its
+  // appointment for the shipment (the authorisation stays the goods owner's)
+  if (canNameBroker(s, me.actor)) return { tone: "do", title: tx(`Your turn: name the customs broker for shipment ${s.id}`, `دوركم: سمّوا المخلّص الجمركي للشحنة ${s.id}`),
+    body: tx(`${name(s.importer)} asked you to arrange the customs clearance. Name the brokerage that clears it: ${name(s.importer)} signs its appointment, and the shipment goes to it once it accepts.`,
+      `طلبت ${name(s.importer)} أن ترتّبوا التخليص الجمركي. سمّوا مكتب التخليص الذي يخلّصها: توقّع ${name(s.importer)} تفويضه، وتُسلَّم إليه الشحنة عند قبوله.`),
+    primary: { kind: "nameBroker", label: tx("Name the broker", "سمّوا المخلّص") }, secondary: message(s.importer) };
   // ---- what customs or an agency asks of the importer or its broker leads, whatever else the file waits on: its
   // deadline runs, and the declaration or the agency's decision waits on it (before and after the declaration alike)
   if (isImporter || (isBroker && s.broker === me.org.id)) {
@@ -1156,13 +1164,17 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     return { tone: "wait", title: tx(`${name(fix.owner)} is correcting ${doc(fix)}`, `${name(fix.owner)} تصحّح ${doc(fix)}`), body: `${fix.reason ? sentence(L(fix.reason)) : ""}${byLink(st, fix.owner) ? tx("Sila e-mailed it its link. Nothing for you to do unless it needs help.", "أرسلت صلة إليها رابطها بالبريد، ولا شيء عليكم ما لم تحتج إلى مساعدة.") : tx("It sees the request in Sila. Nothing for you to do unless it needs help.", "ترى الطلب في صلة، ولا شيء عليكم ما لم تحتج إلى مساعدة.")}`, primary: message(fix.owner) };
   }
   // the broker this file waits for has registered: their appointment is the importer's to sign, and the file goes to them
+  // (or the brokerage the party arranging the clearance named, whichever appointment the importer holds with it)
+  const named = !s.broker && !s.brokerAskedAt && s.importer === me.org.id && !!s.awaitingBroker && s.clearance?.named?.broker === s.awaitingBroker && !!st.orgs[s.awaitingBroker]?.member;
   const pending = !s.broker && s.awaitingBroker && s.importer === me.org.id && st.orgs[s.awaitingBroker]?.member
-    ? st.mandates.find((m) => m.importer === me.org.id && m.broker === s.awaitingBroker && m.state === "pending") : undefined;
+    ? st.mandates.find((m) => m.importer === me.org.id && m.broker === s.awaitingBroker && (m.state === "pending" || (named && m.state === "active"))) : undefined;
   const awaited = pending ? pending.broker : "";
   // the title names the shipment, as it shows apart from the file too (Needs you); the choice is made on the shipment
   if (awaited) return { tone: "do", title: tx(`Your turn: confirm the broker for shipment ${s.id}`, `دوركم: أكّدوا المخلّص للشحنة ${s.id}`),
     // a brokerage that invited the importer asked for the appointment already: it takes effect as signed
-    body: pending?.invitedBy === awaited
+    body: named
+      ? tx(`${name(s.clearance!.by)} named ${name(awaited)} to clear it. Sign its appointment; the shipment goes to it once it accepts.`, `سمّت ${name(s.clearance!.by)} ${name(awaited)} لتخليصها. وقّعوا تفويضه، وتُسلَّم إليه الشحنة عند قبوله.`)
+      : pending?.invitedBy === awaited
       ? tx(`${name(awaited)} invited you. Sign its appointment; the shipment goes to it once it accepts it.`, `دعاكم ${name(awaited)}. وقّعوا تفويضه، وتُسلَّم إليه الشحنة عند قبوله لها.`)
       : tx(`${name(awaited)} registered on Sila. Sign its appointment; the shipment goes to it once it accepts.`, `سجّل ${name(awaited)} في صلة. وقّعوا تفويضه، وتُسلَّم إليه الشحنة عند قبوله.`),
     primary: { kind: "broker", label: tx("Confirm the broker", "أكّدوا المخلّص") } };
@@ -1617,6 +1629,11 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
   if (!othersNow.length && !isImporter && open.some(underCredit)) return { tone: "wait", title: tx("Waiting for the letter of credit", "بانتظار الاعتماد المستندي"),
     body: tx(`${name(s.exporter)} is asked for its documents once ${owns(name(s.importer))} letter of credit is in. Nothing for you to do yet.`, `يُطلب من ${name(s.exporter)} مستنداتها بعد ورود اعتماد ${name(s.importer)} المستندي. لا شيء عليكم الآن.`),
     primary: message(s.importer) };
+  // the importer left the clearance to another party, which hasn't named the brokerage yet (the importer may still choose
+  // one itself)
+  if (isImporter && clearanceOpen(s) && !othersNow.length) return { tone: "wait", title: tx(`Waiting for ${name(s.clearance!.by)} to name the customs broker`, `بانتظار أن تسمّي ${name(s.clearance!.by)} المخلّص الجمركي`),
+    body: tx(`You left the customs clearance to ${name(s.clearance!.by)}. Once it names the brokerage, you sign its appointment for this shipment. You can still choose a broker yourself.`, `تركتم التخليص الجمركي لـ${name(s.clearance!.by)}. وعندما تسمّي مكتب التخليص توقّعون تفويضه لهذه الشحنة. ويمكنكم أيضاً اختيار مخلّص بأنفسكم.`),
+    primary: message(s.clearance!.by), secondary: { kind: "broker", label: tx("Choose a broker yourself", "اختاروا مخلّصاً بأنفسكم") } };
   if (othersNow.length) {
     const owner = othersNow[0].owner;
     const all = othersNow.filter((i) => i.owner === owner);

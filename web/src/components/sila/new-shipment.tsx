@@ -89,8 +89,11 @@ type Form = {
   codes: string[]; value: string; currency: string; mode: Mode | ""; post: string; incoterm: string;
   /** the optional documents (their rules' ids) to ask the supplier for too */
   asked?: string[];
-  // the broker: one appointed ("<id>"), one invited and awaited ("wait:<id>"), one of its own to sign ("sign:<id>"), one to add by e-mail ("invite"), or later
+  // the broker: one appointed ("<id>"), one invited and awaited ("wait:<id>"), one of its own to sign ("sign:<id>"), one to add by e-mail ("invite"), or later;
+  // or the customs clearance left to another party, which names the broker ("arr:forwarder", "arr:line", "arr:supplier")
   broker: string; shareNew: boolean; ibEmail: string; share: boolean; client: string;
+  /** the party the clearance is left to: one on Sila ("<id>") or a new one ("__new", its name, e-mail and country) */
+  clrOrg?: string; clrName?: string; clrEmail?: string; clrCountry?: string;
   /** what comes in is sent on automatically, each document to the parties that use it */
   auto?: boolean;
 };
@@ -185,7 +188,6 @@ function Wizard() {
   // isn't is invited, and the appointment waits for its answer once it registers (it names itself as it does)
   const byEmail = !forBroker && pick === "invite" && !!mail;
   const signs = forBroker || byEmail ? "" : signing || broker;
-  const brokerOk = forBroker || !!mandate || !!awaited || pick === "later" || !!signing || byEmail;
   // the goods are their lines in Kuwait's tariff: the tariff decides their kind and the approvals they need
   const kw = tariffLines(f.codes.map((hs) => ({ hs })));
   // goods Kuwait prohibits can't be imported, so no file opens for them
@@ -206,6 +208,14 @@ function Wizard() {
   const post = POSTS[f.post]?.mode === mode ? f.post : posts.length === 1 ? posts[0][0] : "";
   const terms = mode ? termsFor(mode) : [];
   const incoterm = terms.some((t) => t.k === f.incoterm) ? f.incoterm : "";
+  // the customs clearance left to another party, which names the broker: the importer's forwarder (whatever the terms),
+  // the shipping line or its agent selling door delivery (by sea), or the supplier delivering under D terms
+  const arranging = !forBroker && pick.startsWith("arr:") ? pick.slice(4) as "forwarder" | "line" | "supplier" : undefined;
+  const carriers = Object.values(st.orgs).filter((o) => o.kind === "carrier" && !o.removed && (!o.modes || o.modes.includes("sea")));
+  const clrPick = arranging === "forwarder" ? f.clrOrg || (f.forwarder && f.forwarder !== "__new" ? f.forwarder : "") : arranging === "line" ? f.clrOrg ?? "" : "";
+  const clrNew = clrPick === "__new" && !!f.clrName?.trim() && isEmail(f.clrEmail ?? "") && !!f.clrCountry;
+  const arrangeOk = !arranging || (arranging === "supplier" ? /^D/.test(incoterm) : arranging === "line" && mode !== "sea" ? false : !!clrPick && (clrPick !== "__new" || clrNew));
+  const brokerOk = forBroker || !!mandate || !!awaited || pick === "later" || !!signing || byEmail || (!!arranging && arrangeOk);
   // a telex release, for a paper bill no bank holds title through
   const telex = mode === "sea" && f.bill === "paper" && !!f.payment && f.payment !== "lc" && f.payment !== "cad" && !!f.telex;
   // the forwarder is named by whoever books the main transport: the importer under E and F terms; under C and D terms the
@@ -290,13 +300,15 @@ function Wizard() {
       currency: f.currency, incoterm: `${incoterm} ${named}`.trim(), ...(arrival?.locode ? { termsCode: arrival.locode } : {}), codes: f.codes, value: Number(f.value) || undefined,
       // with a broker still to accept, the file is shared once they do
       // (a broker invited now: its appointment, signed once it registers, carries the consent)
-      share: (!!to || !!waiting) && f.share && (pick === "invite" || !!mandate?.shareWithCustoms), payment: (f.payment || undefined) as Payment | undefined,
+      share: !arranging && (!!to || !!waiting) && f.share && (pick === "invite" || !!mandate?.shareWithCustoms), payment: (f.payment || undefined) as Payment | undefined,
       ...(f.payment === "cad" ? { collection: f.collection ?? "dp" } : {}),
       ...(mode === "sea" && f.bill ? { billKind: f.bill } : {}),
       ...(telex ? { telex: true } : {}),
       importer: forBroker ? importer : undefined,
       ...(!forBroker && f.auto ? { autoRelease: true } : {}),
       ...(optional.some((r) => asking(r.id)) ? { asked: optional.filter((r) => asking(r.id)).map((r) => r.id) } : {}),
+      // the clearance left to another party: a forwarder or line on Sila by its id, a new one by its e-mail
+      ...(arranging ? { clearance: { as: arranging, ...(arranging === "supplier" ? {} : { org: clrPick === "__new" ? { name: f.clrName!.trim(), email: f.clrEmail!.trim(), country: f.clrCountry! } : clrPick }) } } : {}),
     });
     if (!id) return;
     if (appointing?.email) await appointBrokerByEmail(me.actor, appointing.email, appointing.share, id);
@@ -582,8 +594,8 @@ function Wizard() {
           {at === "broker" && (
             <div className="space-y-6">
               <div>
-                <h2 className="text-[17px] font-semibold">{tx("Who clears it through customs?", "من يخلّصها من الجمارك؟")}</h2>
-                <p className="mt-1 text-[13px] text-muted">{tx("Your customs broker prepares the declaration from the file and files it in the customs system.", "يُعدّ مخلّصكم الجمركي البيان من الملف ويقدّمه في النظام الجمركي.")}</p>
+                <h2 className="text-[17px] font-semibold">{tx("Who arranges the customs clearance?", "من يرتّب التخليص الجمركي؟")}</h2>
+                <p className="mt-1 text-[13px] text-muted">{tx("A licensed customs broker prepares the declaration from the file and files it in the customs system. You appoint yours, or leave it to whoever arranges the clearance for you: they name the broker, and you sign its appointment.", "يُعدّ مخلّص جمركي مرخّص البيان من الملف ويقدّمه في النظام الجمركي. فوّضوا مخلّصكم، أو اتركوا ذلك لمن يرتّب لكم التخليص: يسمّي المخلّص، وتوقّعون تفويضه.")}</p>
                 <div className="mt-3 grid gap-2 sm:grid-cols-2">
                   {brokers.map((m) => <button key={m.broker} onClick={() => set({ broker: m.broker })} className={choice(pick === m.broker)}><OrgLine org={st.orgs[m.broker]} className="font-medium text-fg" /><span className="mt-0.5 block text-[12px] text-muted">{tx("Your broker: you sign their appointment as you open the file; it goes to them once they accept", "مخلّصكم: توقّعون تفويضه عند فتح الملف، ويصله عند قبوله")}</span></button>)}
                   {ownBrokers.map((m) => <button key={m.broker} onClick={() => set({ broker: `sign:${m.broker}` })} className={choice(pick === `sign:${m.broker}`)}><OrgLine org={st.orgs[m.broker]} className="font-medium text-fg" /><span className="mt-0.5 block text-[12px] text-muted">{m.state === "pending" && m.invitedBy === m.broker ? tx("They invited you: you sign their appointment as you open the file; it goes to them once they accept", "دعاكم: توقّعون تفويضه عند فتح الملف، ويصله عند قبوله") : m.state === "pending" ? tx("Registered: you sign their appointment as you open the file; it goes to them once they accept", "سجّل في صلة: توقّعون تفويضه عند فتح الملف، ويصله عند قبوله") : tx("Your broker before: you sign a new appointment as you open the file; it goes to them once they accept", "مخلّصكم سابقاً: توقّعون تفويضاً جديداً عند فتح الملف، ويصله عند قبوله")}</span></button>)}
@@ -591,6 +603,28 @@ function Wizard() {
                   <button onClick={() => set({ broker: "invite" })} className={choice(pick === "invite")}><span className="block font-medium text-fg">{brokers.length || ownBrokers.length || invited.length ? tx("Add another broker", "أضيفوا مخلّصاً آخر") : tx("Add my broker", "أضيفوا مخلّصكم")}</span><span className="mt-0.5 block text-[12px] text-muted">{tx("By their e-mail: you sign their appointment as you open the file, and Sila finds them on Sila or invites them", "ببريدهم: توقّعون تفويضهم عند فتح الملف، وتجدهم صلة فيها أو تدعوهم")}</span></button>
                   <button onClick={() => set({ broker: "later" })} className={choice(pick === "later")}><span className="block font-medium text-fg">{tx("Choose later", "اختاروا لاحقاً")}</span><span className="mt-0.5 block text-[12px] text-muted">{tx("From the file, before the goods arrive", "من الملف، قبل وصول البضاعة")}</span></button>
                 </div>
+                <h3 className="mt-5 text-[13px] font-semibold text-muted">{tx("Or another party arranges it", "أو يرتّبه طرف آخر")}</h3>
+                <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                  <button onClick={() => set({ broker: "arr:forwarder", clrOrg: "" })} className={choice(arranging === "forwarder")}><span className="block font-medium text-fg">{tx("Your forwarder", "وكيل شحنكم")}</span><span className="mt-0.5 block text-[12px] text-muted">{tx("It collects the delivery order and has the goods cleared and delivered: it names the broker", "يستلم إذن التسليم ويتولى تخليص البضاعة وتوصيلها: يسمّي المخلّص")}</span></button>
+                  {mode === "sea" && <button onClick={() => set({ broker: "arr:line", clrOrg: "" })} className={choice(arranging === "line")}><span className="block font-medium text-fg">{tx("The shipping line or its agent", "الخط الملاحي أو وكيله")}</span><span className="mt-0.5 block text-[12px] text-muted">{tx("Door delivery: the line has the goods cleared and delivered, and names the broker", "التوصيل إلى المستودع: يتولى الخط تخليص البضاعة وتوصيلها ويسمّي المخلّص")}</span></button>}
+                  {/^D/.test(incoterm) && <button onClick={() => set({ broker: "arr:supplier" })} className={choice(arranging === "supplier")}><span className="block font-medium text-fg">{tx("The supplier", "المورد")}</span><span className="mt-0.5 block text-[12px] text-muted">{tx(`Delivering under ${incoterm}, it has the goods cleared here through its forwarder, and names the broker`, `يسلّم بموجب ${incoterm}، فيتولى تخليص البضاعة هنا عبر وكيل شحنه، ويسمّي المخلّص`)}</span></button>}
+                </div>
+                {(arranging === "forwarder" || arranging === "line") && (
+                  <div className="mt-3 max-w-sm space-y-2">
+                    <label className={label} htmlFor="clr-org">{arranging === "forwarder" ? tx("Your forwarder", "وكيل شحنكم") : tx("The shipping line or its agent", "الخط الملاحي أو وكيله")}</label>
+                    <select id="clr-org" value={clrPick} onChange={(e) => set({ clrOrg: e.target.value })} className={field}>
+                      <option value="" disabled>{tx("Choose", "اختاروا")}</option>
+                      {(arranging === "forwarder" ? forwarders : carriers).map((o) => <option key={o.id} value={o.id}>{L(o.short)}</option>)}
+                      <option value="__new">{arranging === "forwarder" ? tx("A new forwarder", "وكيل شحن جديد") : tx("Another line or agent", "خط أو وكيل آخر")}</option>
+                    </select>
+                    {clrPick === "__new" && <>
+                      <div><label className={label} htmlFor="clr-name">{tx("Company name", "اسم الشركة")}</label><input id="clr-name" autoComplete="off" value={f.clrName ?? ""} onChange={(e) => set({ clrName: e.target.value })} className={field} /></div>
+                      <div><label className={label} htmlFor="clr-email">{tx("Their e-mail", "بريدهم")}</label><input id="clr-email" autoComplete="off" type="email" value={f.clrEmail ?? ""} onChange={(e) => set({ clrEmail: e.target.value })} className={cx(field, "ltr")} /></div>
+                      <div><label className={label} htmlFor="clr-country">{tx("Country", "الدولة")}</label><select id="clr-country" value={f.clrCountry ?? ""} onChange={(e) => set({ clrCountry: e.target.value })} className={field}><option value="" disabled>{tx("Choose", "اختاروا")}</option>{countriesBy(L, [HOME.country]).map(([k, v]) => <option key={k} value={k}>{L(v)}</option>)}</select></div>
+                    </>}
+                    <p className="text-[12px] text-faint">{tx("They get their own link to name the broker; no account needed.", "يصلهم رابط خاص لتسمية المخلّص دون حاجة إلى حساب.")}</p>
+                  </div>
+                )}
                 {/* the same consent as with a broker already appointed: signed into the new appointment, for this file and the next */}
                 {(!!signing || byEmail) && (
                   <label className="mt-3 flex cursor-pointer items-start gap-3 rounded-xl border border-line bg-white p-4 text-[13.5px] leading-relaxed">
@@ -639,6 +673,10 @@ function Wizard() {
                     ? tx(`${clientName} sees the file and every step; you prepare the declaration from the checked documents.`, `يرى ${clientName} الملف وكل خطوة، وتُعدّون أنتم البيان من المستندات المفحوصة.`)
                     : signing ? tx(`You sign ${owns(brokerName)} appointment; once they accept, they get your company papers and this file.`, `توقّعون تفويض ${brokerName}، وعند قبوله تصله أوراق شركتكم وهذا الملف.`)
                     : byEmail ? tx(`You sign the appointment of the brokerage at ${brokerName}. Sila e-mails them an invitation; once they register, it waits for their answer, and this file goes to them when they accept.`, `توقّعون تفويض مكتب التخليص صاحب البريد ${brokerName}. ترسل صلة إليه دعوة، وعند تسجيله ينتظر التفويض ردّه، ويصله هذا الملف عند قبوله.`)
+                    : arranging ? (() => {
+                        const who = arranging === "supplier" ? supplier : clrPick === "__new" ? (f.clrName?.trim() || tx("they", "هم")) : L(st.orgs[clrPick]?.short ?? { en: "", ar: "" });
+                        return tx(`${upperFirst(who)} is asked to name the customs broker; you sign its appointment once it does, and the broker gets the file when it accepts.`, `يُطلب من ${who} تسمية المخلّص الجمركي، وتوقّعون تفويضه عندها، ويصل الملف إلى المخلّص عند قبوله.`);
+                      })()
                     : pick === "invite" ? tx("Give the brokerage's e-mail.", "اذكروا البريد الإلكتروني لمكتب التخليص.")
                     : awaited ? tx(`The file waits for ${brokerName}.`, `ينتظر الملف ${brokerName}.`)
                     : broker ? tx(`You sign ${owns(brokerName)} appointment for this shipment; once they accept, they get the file and prepare the declaration from the checked documents.`, `توقّعون تفويض ${brokerName} لهذه الشحنة، وعند قبوله يصله الملف ويُعدّ البيان من المستندات المفحوصة.`)

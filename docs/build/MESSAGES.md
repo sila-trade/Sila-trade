@@ -14,10 +14,12 @@ for the file's particulars.
 | New file for you: {goods} | ملف جديد لكم: {goods} | notice only |
 | Sent in again · {file} | أُرسل مجدداً · {file} | notice only |
 
-## To the agent (25)
+## To the agent (27)
 
 | English | Arabic | E-mail |
 |---|---|---|
+| {name} asks you to arrange the customs clearance | تطلب {name} أن ترتّبوا التخليص الجمركي | notice only |
+| {name} asks you to arrange the customs clearance · {file} | تطلب {name} أن ترتّبوا التخليص الجمركي · {file} | clearance_asked |
 | {name} asks you to issue the bill of lading in {name}; the delivery order is yours too when the goods arrive | يطلب {name} إصدار بوليصة الشحن في {name}؛ وإذن التسليم عليكم أيضاً عند وصول البضاعة | notice only |
 | {name} asks you to issue the bill of lading in {name}; the delivery order is yours too when the goods arrive · {file} | يطلب {name} إصدار بوليصة الشحن في {name}؛ وإذن التسليم عليكم أيضاً عند وصول البضاعة · {file} | bill_of_lading |
 | {name} asks you to send the bill of lading; the delivery order is yours too when the goods arrive | يطلب {name} إرسال بوليصة الشحن؛ وإذن التسليم عليكم أيضاً عند وصول البضاعة | notice only |
@@ -44,7 +46,7 @@ for the file's particulars.
 | eBL transferred · {file} | نُقلت البوليصة الإلكترونية · {file} | notice only |
 | Temperature records needs correction · {file} | سجلات الحرارة بحاجة إلى تصحيح · {file} | correction |
 
-## To the broker (88)
+## To the broker (89)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -60,6 +62,7 @@ for the file's particulars.
 | {name} declined the order · {file} | اعتذرت {name} عن الطلب · {file} | correction, decision |
 | {name} declined the sea waybill · {file} | اعتذرت {name} عن البوليصة البحرية غير القابلة للتداول · {file} | correction |
 | {name} is suspended on {name} · {file} | عُلّق {name} في {name} · {file} | update |
+| {name} named you to clear {name}'s shipment on Sila | سمّتكم {name} لتخليص شحنة {name} في صلة | invite_broker |
 | {name} replied · {file} | ردّت {name} · {file} | notice only |
 | {name} sent the original bills of lading back · {file} | أعادت {name} أصول بوليصة الشحن · {file} | update |
 | {name} sent the originals · {file} | أرسلت {name} الأصول · {file} | bank_act, update |
@@ -137,6 +140,14 @@ for the file's particulars.
 | The delivery order changed after the declaration was prepared · {file} | تغيّرت إذن التسليم بعد إعداد البيان · {file} | update |
 | The document rules changed · {file} | تغيّرت قواعد المستندات · {file} | notice only |
 
+## To the clearance (3)
+
+| English | Arabic | E-mail |
+|---|---|---|
+| {name} asks you to arrange the customs clearance | تطلب {name} أن ترتّبوا التخليص الجمركي | notice only |
+| {name} asks you to arrange the customs clearance · {file} | تطلب {name} أن ترتّبوا التخليص الجمركي · {file} | clearance_asked |
+| Cancelled · {file} | أُلغي · {file} | update |
+
 ## To the customs (30)
 
 | English | Arabic | E-mail |
@@ -172,10 +183,12 @@ for the file's particulars.
 | Sent in again · {file} | أُرسل مجدداً · {file} | notice only |
 | Your question was answered | أُجيب عن سؤالكم | notice only |
 
-## To the forwarder (39)
+## To the forwarder (41)
 
 | English | Arabic | E-mail |
 |---|---|---|
+| {name} asks you to arrange the customs clearance | تطلب {name} أن ترتّبوا التخليص الجمركي | notice only |
+| {name} asks you to arrange the customs clearance · {file} | تطلب {name} أن ترتّبوا التخليص الجمركي · {file} | clearance_asked |
 | {name} declined the order · {file} | اعتذرت {name} عن الطلب · {file} | correction, decision |
 | {name} gave its release · {file} | أعطى {name} إفراجه · {file} | update |
 | {name} is waiting for {n} document | {name} بانتظار مستند واحد | notice only |
@@ -216,7 +229,7 @@ for the file's particulars.
 | Supplier: {name} · {file} | المورد: {name} · {file} | notice only |
 | Temperature records needs correction · {file} | سجلات الحرارة بحاجة إلى تصحيح · {file} | correction |
 
-## To the importer (182)
+## To the importer (184)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -269,6 +282,8 @@ for the file's particulars.
 | {name} honours {name}'s documents under the credit: settle USD {ref} · {file} | يسدّد {name} قيمة مستندات {name} بموجب الاعتماد: سوّوا USD {ref} · {file} | presented |
 | {name} is suspended on {name} · {file} | عُلّق {name} في {name} · {file} | update |
 | {name} keeps letter of credit {ref} · {file} | تبقي {name} الاعتماد {ref} · {file} | decision |
+| {name} named {name} to clear the shipment | سمّت {name} {name} لتخليص الشحنة | notice only |
+| {name} named {name} to clear the shipment · {file} | سمّت {name} {name} لتخليص الشحنة · {file} | broker_named |
 | {name} opened a file for you: name your supplier | فتح {name} ملفاً لكم: سمّوا مورّدكم | notice only |
 | {name} opened a file for you: name your supplier · {file} | فتح {name} ملفاً لكم: سمّوا مورّدكم · {file} | new_file |
 | {name} presented the documents to {name} · {file} | قدّمت {name} المستندات إلى {name} · {file} | update |
@@ -465,7 +480,7 @@ for the file's particulars.
 | Sea waybill needs correction · {file} | بوليصة بحرية غير قابلة للتداول بحاجة إلى تصحيح · {file} | correction, update |
 | Sea waybill: an amended copy is asked · {file} | بوليصة بحرية غير قابلة للتداول: مطلوب نسخة معدّلة · {file} | correction |
 
-## To the supplier (89)
+## To the supplier (91)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -474,6 +489,8 @@ for the file's particulars.
 | {name} asks for the technical inspection report (KUCAS) | {name} تطلب تقرير الفحص الفني (KUCAS) | notice only |
 | {name} asks for the technical inspection report (KUCAS) · {file} | {name} تطلب تقرير الفحص الفني (KUCAS) · {file} | documents_asked |
 | {name} asks to cancel letter of credit {ref} · {file} | {name} يطلب إلغاء الاعتماد {ref} · {file} | update |
+| {name} asks you to arrange the customs clearance | تطلب {name} أن ترتّبوا التخليص الجمركي | notice only |
+| {name} asks you to arrange the customs clearance · {file} | تطلب {name} أن ترتّبوا التخليص الجمركي · {file} | clearance_asked |
 | {name} couldn't verify your company · {file} | تعذّر على {name} توثيق شركتكم · {file} | verification |
 | {name} declined the bill of lading · {file} | اعتذرت {name} عن بوليصة الشحن · {file} | correction |
 | {name} declined the collection · {file} | اعتذر {name} عن التحصيل · {file} | update |
