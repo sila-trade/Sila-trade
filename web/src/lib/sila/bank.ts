@@ -1,6 +1,6 @@
 import { type Bi, arDaysOf, enDays, lowerFirst } from "../i18n";
 import { CARRIAGE_TYPES, DOC_GROUPS, docOn, ORIGINAL_CERTS, PAPER_TYPES } from "./catalog";
-import { addDays, bankDocsFor, heldForBalance, collectingOf, creditBank, creditDoc, DAY, docOf, insuranceAgainst, insuranceDoc, isDeclared, madeOutTo } from "./engine";
+import { addDays, bankDocsFor, heldForBalance, collectingOf, creditBank, creditDoc, DAY, docOf, drawnElsewhere, insuranceAgainst, insuranceDoc, isDeclared, madeOutTo } from "./engine";
 import type { Advice, BankActKind, BankSet, Disposal, Doc, DocType, Shipment, Short, State } from "./types";
 import { fmtDate, kwDay, kwDays } from "../format";
 import { nowIso } from "./env";
@@ -29,6 +29,8 @@ export type Credit = { doc: string; ref: string; amount?: number; currency: stri
   presentationDays: number;
   /** the tolerance on the amount, in % either way */
   tolerance: number;
+  /** whether it allows partial shipments (field 43P); unstated, it does (UCP 600 Art. 31 a) */
+  partials: boolean;
   /** the insurance cover it calls for, in % of the CIF or CIP value, where it says (else 110: UCP 600 Art. 28(f)(ii)) */
   cover?: number };
 export function creditOf(st: Pick<State, "docs">, s: Shipment): Credit | undefined {
@@ -37,7 +39,7 @@ export function creditOf(st: Pick<State, "docs">, s: Shipment): Credit | undefin
   if (!d) return undefined;
   return { doc: d.id, ref: d.number, amount: d.total, currency: d.currency?.trim().toUpperCase() || s.currency, latestShipment: d.latestShipment, expiry: d.validUntil,
     calls: d.calls?.length ? d.calls : undefined, bank: d.issuingBody, availableWith: d.availableWith, rules: d.rules?.trim() || undefined,
-    presentationDays: d.presentationDays ?? PERIODS.presentationDays, tolerance: d.tolerance ?? 0, ...(d.cover ? { cover: d.cover } : {}) };
+    presentationDays: d.presentationDays ?? PERIODS.presentationDays, tolerance: d.tolerance ?? 0, partials: d.partials !== "not allowed", ...(d.cover ? { cover: d.cover } : {}) };
 }
 /** The most an invoice under the credit may be for: its amount, plus its tolerance (UCP 600 Art. 30 a). */
 export const creditCeiling = (k: Pick<Credit, "amount" | "tolerance">) => (k.amount === undefined ? undefined : k.amount * (1 + k.tolerance / 100));
@@ -247,7 +249,7 @@ export type TermRow = { label: Bi; ok: boolean | null; detail: Bi; docs: string[
   /** settled on the credit (an amendment: its amount, latest shipment date, expiry or presentation period), not by
    * correcting a document */
   credit?: true };
-export function againstTerms(st: Pick<State, "docs"> & Partial<Pick<State, "orgs">>, s: Shipment, set?: { docs: string[]; at: string }): TermRow[] {
+export function againstTerms(st: Pick<State, "docs"> & Partial<Pick<State, "orgs" | "shipments">>, s: Shipment, set?: { docs: string[]; at: string }): TermRow[] {
   const k = creditOf(st, s);
   if (!k && !set) return [];
   const fmt = (n: number) => n.toLocaleString("en-GB", { maximumFractionDigits: 2 });
@@ -269,11 +271,24 @@ export function againstTerms(st: Pick<State, "docs"> & Partial<Pick<State, "orgs
   }
   // the amount: an invoice may not exceed the credit, and is made out in its currency (UCP 600 Art. 18 a)
   const ic = inv?.currency?.trim().toUpperCase() || s.currency;
+  const others = lc ? drawnElsewhere(st, s) : [], drawn = others.filter((x) => x.amount > 0);
+  const drawnSum = drawn.reduce((n, x) => n + x.amount, 0), drawnOn = drawn.map((x) => x.file).join(", ");
+  const left = k?.amount !== undefined ? Math.max(0, creditCeiling(k)! - drawnSum) : 0;
   if (k?.amount !== undefined) rows.push(!inv
     ? { label: b("Amount", "المبلغ"), ok: null, detail: b("Waiting for the invoice", "بانتظار الفاتورة"), docs: [] }
     : ic !== k.currency
       ? { label: b("Amount", "المبلغ"), ok: false, detail: b(`Invoice ${ic} ${fmt(inv.total ?? 0)}; the credit is in ${k.currency}, the currency an invoice under it is made out in`, `الفاتورة ${ic} ${fmt(inv.total ?? 0)}؛ الاعتماد بعملة ${k.currency}، وبها تُحرَّر الفاتورة بموجبه`), docs: [inv.id, k.doc] }
-      : { label: b("Amount", "المبلغ"), ok: (inv.total ?? 0) <= creditCeiling(k)! + 0.005, detail: b(`Invoice ${ic} ${fmt(inv.total ?? 0)}; credit ${k.currency} ${fmt(k.amount)}${k.tolerance ? ` (±${k.tolerance}%)` : ""}`, `الفاتورة ${ic} ${fmt(inv.total ?? 0)}؛ الاعتماد ${k.currency} ${fmt(k.amount)}${k.tolerance ? ` (±${k.tolerance}٪)` : ""}`), docs: [inv.id, k.doc] });
+      : !drawn.length
+      ? { label: b("Amount", "المبلغ"), ok: (inv.total ?? 0) <= creditCeiling(k)! + 0.005, detail: b(`Invoice ${ic} ${fmt(inv.total ?? 0)}; credit ${k.currency} ${fmt(k.amount)}${k.tolerance ? ` (±${k.tolerance}%)` : ""}`, `الفاتورة ${ic} ${fmt(inv.total ?? 0)}؛ الاعتماد ${k.currency} ${fmt(k.amount)}${k.tolerance ? ` (±${k.tolerance}٪)` : ""}`), docs: [inv.id, k.doc] }
+      // (drawn on the importer's other files too: what they draw comes off it, partial shipments, UCP 600 Art. 31 a)
+      : { label: b("Amount", "المبلغ"), ok: (inv.total ?? 0) <= left + 0.005,
+        detail: b(`Invoice ${ic} ${fmt(inv.total ?? 0)}; credit ${k.currency} ${fmt(k.amount)}${k.tolerance ? ` (±${k.tolerance}%)` : ""}, ${k.currency} ${fmt(drawnSum)} drawn on ${drawnOn}: ${k.currency} ${fmt(left)} left`,
+          `الفاتورة ${ic} ${fmt(inv.total ?? 0)}؛ الاعتماد ${k.currency} ${fmt(k.amount)}${k.tolerance ? ` (±${k.tolerance}٪)` : ""}، سُحب منه ${k.currency} ${fmt(drawnSum)} على ${drawnOn}: يبقى ${k.currency} ${fmt(left)}`), docs: [inv.id, k.doc] });
+  // a credit drawn on more than one file: one that allows partial shipments (field 43P; unstated, it does)
+  if (lc && k && others.length) rows.push({ label: b("Partial shipments", "الشحن الجزئي"), ok: k.partials,
+    detail: k.partials ? b(`${k.ref} allows partial shipments: also drawn on ${others.map((x) => x.file).join(", ")}`, `يجيز ${k.ref} الشحن الجزئي: ويُسحب منه أيضاً على ${others.map((x) => x.file).join("، ")}`)
+      : b(`${k.ref} doesn't allow partial shipments (field 43P), and is also drawn on ${others.map((x) => x.file).join(", ")}`, `لا يجيز ${k.ref} الشحن الجزئي (الحقل 43P)، ويُسحب منه أيضاً على ${others.map((x) => x.file).join("، ")}`),
+    docs: [k.doc], credit: true });
   if (lc && k?.latestShipment) rows.push(tr
     ? { label: b("Shipped in time", "الشحن في موعده"), ok: kwDay(tr.date) <= kwDay(k.latestShipment), detail: b(`${docOn(s, tr.type, "short").en} dated ${day(tr.date)}; latest shipment ${day(k.latestShipment)}`, `${docOn(s, tr.type, "short").ar} بتاريخ ${dayAr(tr.date)}؛ آخر موعد للشحن ${dayAr(k.latestShipment)}`), docs: [tr.id], credit: true }
     : { label: b("Shipped in time", "الشحن في موعده"), ok: null, detail: b(`Latest shipment ${day(k.latestShipment)}; waiting for the transport document`, `آخر موعد للشحن ${dayAr(k.latestShipment)}؛ بانتظار مستند النقل`), docs: [] });

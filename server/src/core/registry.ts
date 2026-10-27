@@ -45,7 +45,7 @@ const enteredFields = {
   legalised: z.boolean().optional(), dutyPaid: z.boolean().optional(), partial: z.boolean().optional(), holder: id.optional(), producer: id.optional(), producerName: text(200).optional(), verifyRef: text(80).optional(), produced: iso.optional(), body: text(120).optional(),
   inspectedAt: iso.optional(), ter: z.object({ number: text(80), tested: iso, cb: z.boolean().optional() }).strict().optional(), gcc: text(80).optional(), basis: z.enum(["ce", "lab", "mra"]).optional(),
   pol: text(120).optional(), pod: text(120).optional(), polCode: locode.optional(), podCode: locode.optional(),
-  latestShipment: iso.optional(), creditBy: iso.optional(), freeUntil: iso.optional(), calls: z.array(docType).max(40).optional(), creditRef: text(80).optional(), buyerName: text(200).optional(), premium: money.optional(), effective: iso.optional(), cover: z.number().min(100).max(200).optional(), availableWith: text(120).optional(), rules: text(40).optional(), presentationDays: z.number().int().min(1).max(365).optional(), tolerance: z.number().min(0).max(50).optional(),
+  latestShipment: iso.optional(), creditBy: iso.optional(), freeUntil: iso.optional(), calls: z.array(docType).max(40).optional(), creditRef: text(80).optional(), buyerName: text(200).optional(), premium: money.optional(), effective: iso.optional(), cover: z.number().min(100).max(200).optional(), availableWith: text(120).optional(), rules: text(40).optional(), presentationDays: z.number().int().min(1).max(365).optional(), tolerance: z.number().min(0).max(50).optional(), partials: z.enum(["allowed", "not allowed"]).optional(),
   amendment: text(40).optional(),
   marks: text(500).optional(),
   payBank: text(140).optional(), payBic: z.string().trim().toUpperCase().regex(/^[A-Z]{4}[A-Z]{2}[A-Z0-9]{2}([A-Z0-9]{3})?$/).optional().or(z.literal("")), payAccount: text(60).optional(),
@@ -116,7 +116,7 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
     goods: bi.optional(), category: z.enum(GOODS_KINDS).optional(), mode: z.enum(MODES),
     country: z.string().length(2), from: z.string().length(2).optional(), place: bi.optional(), locode: locode.optional(), post: id, etd: iso.optional(), eta: iso.optional(), exporter: id.optional(), forwarder: id.optional(), broker: id.optional(),
     currency: z.string().length(3), incoterm: text(80), termsCode: locode.optional(), invoice: text(80).optional(), lines: z.array(line).max(500).optional(), codes: z.array(z.string().regex(/^\d{12}$/)).min(1).max(200).optional(),
-    value: money.optional(), share: z.boolean(), transportRef: text(80).optional(), payment: z.enum(PAYMENT_KINDS).optional(), collection: z.enum(COLLECTIONS).optional(), billKind: z.enum(["ebl", "paper", "swb"]).optional(), telex: z.boolean().optional(), importer: id.optional(),
+    value: money.optional(), share: z.boolean(), transportRef: text(80).optional(), payment: z.enum(PAYMENT_KINDS).optional(), collection: z.enum(COLLECTIONS).optional(), billKind: z.enum(["ebl", "paper", "swb"]).optional(), telex: z.boolean().optional(), credit: id.optional(), importer: id.optional(),
     awaitingBroker: id.optional(), autoRelease: z.boolean().optional(), asked: z.array(id).max(20).optional(),
     // the customs clearance left to the importer's forwarder, the shipping line (on Sila or by its e-mail) or the supplier
     clearance: z.object({ as: z.enum(["forwarder", "line", "supplier"]), org: z.union([id, newParty]).optional() }).strict().optional(),

@@ -464,6 +464,21 @@ export const canRecordGuarantee = (st: St & Partial<Pick<State, "bankSets">>, s:
  * whoever holds them, and not yet recorded in its hands: the delivery order is collected with one.
  */
 export const billsOnTheWay = (s: Shipment) => billsOut(s);
+/**
+ * The letters of credit a new file to this supplier may be drawn under, as a further shipment: on the importer's other
+ * live files, in, allowing partial shipments (field 43P; unstated, they are allowed: UCP 600 Art. 31 a) and not expired
+ * (Art. 6 d). One per credit, from its first file.
+ */
+export function creditsToDraw(st: Pick<State, "docs" | "shipments">, importer: string, exporter: string): { file: string; ref: string }[] {
+  const out: { file: string; ref: string }[] = [], today = kwDay(new Date(clock()).toISOString());
+  for (const o of [...st.shipments].sort((x, y) => x.createdAt.localeCompare(y.createdAt))) {
+    if (o.importer !== importer || o.exporter !== exporter || o.payment !== "lc" || o.cancelled) continue;
+    const k = creditOf(st, o), d = k ? st.docs[k.doc] : undefined;
+    if (!k?.ref || !d || !k.partials || (k.expiry && kwDay(k.expiry) < today) || out.some((x) => x.ref === k.ref)) continue;
+    out.push({ file: o.id, ref: k.ref });
+  }
+  return out;
+}
 /** The importer records the original bills received, once: by courier from whoever sent them (paid in part, not while
  * the seller keeps them for the balance). */
 export const canReceiveBills = (st: St, s: Shipment, a: Actor) => a.org === s.importer && !!person(st, a) && !s.cancelled && !isClosed(s) && billsOnTheWay(s) && !heldForBalance(s);

@@ -336,6 +336,9 @@ export type Doc = {
   presentationDays?: number;
   /** a letter of credit: the tolerance on its amount, in % either way ("about" a sum: 10, UCP 600 Art. 30 a) */
   tolerance?: number;
+  /** a letter of credit: whether it allows partial shipments, as field 43P of the MT700 states it; where it doesn't say,
+   * they are allowed (UCP 600 Art. 31 a) */
+  partials?: "allowed" | "not allowed";
   vessel?: string;
   voyage?: string;
   flight?: string;
@@ -872,6 +875,12 @@ export type Shipment = {
   balanceReceived?: { on: string; at: string; by: string };
   /** in the view of a party outside the sale: whether the file still waits for the seller to confirm the balance */
   balancePending?: boolean;
+  /**
+   * A further shipment under a letter of credit already on another file, which allows partial shipments (UCP 600 Art.
+   * 31 a): the file opens with the importer's copy of that credit and no proforma of its own (the sale's is on the
+   * first), and its invoice draws on what the credit has left.
+   */
+  drawnUnder?: { file: string; ref: string };
   /** in the view of a party that doesn't see the proforma: whether the file still waits for it (collection, open account) */
   proformaPending?: boolean;
   /**

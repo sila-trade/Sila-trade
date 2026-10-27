@@ -24,7 +24,7 @@ import { type BriefFigures, monthName } from "./brief";
 import { isAdmin, isLicensed } from "./roles";
 import { addsFor, approveBlockers, fileBlockers, outcomeBlockers, prepareBlockers, submitBlockers } from "./procedure";
 import { flag, need, needNone, type Blocker } from "./refuse";
-import { bankJoined, remindable, canRecordGuarantee, canReturnGuarantee, canReceiveBills, canRecordDutyExempt, exemptLines, canReturnOriginals, canRecordAfterFiling, canCheckCredit, canConfirmBalance, canConfirmPayment, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canAskImporter, canPlanAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, claimsAccount, canClearFiles, canRecordExemption, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canCloseCompany, seatEndBlock, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canAnswerShipment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, eblActive, canSendEblAway, canAnswerSurrender, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerCollection, canReleaseGoods, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment, declinableAs, bankHolds, creditStands, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel, canRecordBankReleaseFromNotice, canSetBackstop, canRecordStep, canAddInvoice, canNameBroker } from "./policy";
+import { bankJoined, creditsToDraw, remindable, canRecordGuarantee, canReturnGuarantee, canReceiveBills, canRecordDutyExempt, exemptLines, canReturnOriginals, canRecordAfterFiling, canCheckCredit, canConfirmBalance, canConfirmPayment, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canAskImporter, canPlanAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, claimsAccount, canClearFiles, canRecordExemption, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canCloseCompany, seatEndBlock, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canAnswerShipment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, eblActive, canSendEblAway, canAnswerSurrender, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerCollection, canReleaseGoods, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment, declinableAs, bankHolds, creditStands, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel, canRecordBankReleaseFromNotice, canSetBackstop, canRecordStep, canAddInvoice, canNameBroker } from "./policy";
 import { NAMES_SIGNERS, namedAs, surrenderee, validBic, validCarrierCode, validLei } from "./parties";
 import { bankAtWork, bankSpace, CUSTOMS, docsOn, inForce, needsDoc, releasePlan, seesChecklist, seesDoc, toRelease, usersOf, getsLater } from "./view";
 import type { MailKind } from "./mail";
@@ -538,6 +538,9 @@ export type NewShipment = {
   /** the goods' 12-digit lines in Kuwait's tariff, and the approximate value: the goods lines until the supplier's invoice */
   codes?: string[]; value?: number;
   share: boolean; transportRef?: string; payment?: Payment; collection?: "dp" | "da";
+  /** under a letter of credit: a further shipment under the credit already on this other file of the importer's
+   * (partial shipments, UCP 600 Art. 31 a), instead of a new one applied for with the supplier's proforma */
+  credit?: string;
   /** by sea, the transport document the buyer and seller agreed on: an eBL, a paper bill of lading, or a sea waybill */
   billKind?: BlKind;
   /** a paper bill no bank holds title through (open account, paid in advance): its originals surrendered at origin (a
@@ -696,6 +699,12 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
     : !arranging.org?.name.trim() || !arranging.org.email.trim() ? undefined
     : arranging.as === "line" ? partyFor(st, arranging.org, "carrier") : inviteOrg(st, a, arranging.org.name.trim(), arranging.org.country, arranging.org.email.trim(), "forwarder");
   need(!arranging || (!!arranger && arranger !== a.org), "no_arranger", "Name who arranges the clearance: its company and e-mail", "سمّوا من يرتّب التخليص: اسم شركته وبريده");
+  // a further shipment under a letter of credit already on another of the importer's files, to this supplier, that
+  // allows partial shipments and hasn't expired (UCP 600 Art. 31 a, 6 d)
+  const drawn = d.credit ? creditsToDraw(st, importer, d.exporter ?? "").find((x) => x.file === d.credit) : undefined;
+  need(!d.credit || (d.payment === "lc" && importer === a.org && !!drawn), "no_credit_to_draw",
+    "Pick a letter of credit on one of your files to this supplier that allows partial shipments and hasn't expired",
+    "اختاروا اعتماداً مستندياً على أحد ملفاتكم لهذا المورد يجيز الشحن الجزئي ولم تنتهِ صلاحيته");
   // the server numbers files from a sequence; the demo counts its own
   id = fileRef() ?? "";
   if (!id) {
@@ -716,6 +725,7 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
     // only documents that are optional and apply to these goods stay asked for
     ...(d.asked?.length ? { asked: [...new Set(d.asked)].filter((r) => st.rules.some((x) => x.id === r && x.optional)) } : {}),
     ...(arranger ? { clearance: { by: arranger, as: arranging!.as, at: now() } } : {}),
+    ...(drawn ? { drawnUnder: { file: drawn.file, ref: drawn.ref } } : {}),
   };
   // by sea or air, a forwarder in Kuwait issues the delivery order for its own bill at arrival; one abroad has an agent
   // here, whom its transport document names
@@ -734,6 +744,14 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
   st.shipments.unshift(s);
   if (asking) askBroker(st, a, s, d.broker!);
   recheck(st, s);
+  // drawn under a credit already on another file: the file takes the importer's copy of it, with the bank that issued
+  // it, and the supplier is asked at once for what it ships and presents under it (applyCredit)
+  if (drawn) {
+    const o = ship(st, drawn.file), k = creditDoc(st, o)!, lc = s.checklist.find((i) => i.type === "LC" && i.owner === importer);
+    if (o.bank) s.bank = o.bank;
+    addEvent(s, now(), b(`A further shipment under letter of credit ${drawn.ref}, first drawn on ${o.id}`, `شحنة أخرى بموجب الاعتماد ${drawn.ref}، الذي سُحب أولاً على ${o.id}`), nameOf(st, a), "banks");
+    if (lc && k.file) submitDocument(st, a, id, lc.key, k.file, "member", undefined, creditEntered(k));
+  }
   if (s.exporter) askSupplier(st, s, a);
   else addEvent(s, now(), b(`Waiting for ${orgName(st, importer).en} to name its supplier`, `بانتظار أن تسمّي ${orgName(st, importer).ar} مورّدها`), nameOf(st, a));
   if (s.clearance) clearanceAsked(st, s, a);
@@ -756,6 +774,15 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
   return id;
 }
 
+/** What a credit on another file states, as the importer enters its copy of it on a further shipment under it. */
+const creditEntered = (k: Doc): Entered => ({
+  number: k.number, date: k.date, ...(k.currency ? { currency: k.currency } : {}), ...(k.total !== undefined ? { total: k.total } : {}),
+  ...(k.issuingBody ? { issuingBody: k.issuingBody.en } : {}), ...(k.latestShipment ? { latestShipment: k.latestShipment } : {}), ...(k.validUntil ? { validUntil: k.validUntil } : {}),
+  ...(k.calls?.length ? { calls: k.calls } : {}), ...(k.availableWith ? { availableWith: k.availableWith } : {}), ...(k.rules ? { rules: k.rules } : {}),
+  ...(k.presentationDays !== undefined ? { presentationDays: k.presentationDays } : {}), ...(k.tolerance !== undefined ? { tolerance: k.tolerance } : {}),
+  ...(k.cover !== undefined ? { cover: k.cover } : {}), ...(k.partials ? { partials: k.partials } : {}),
+});
+
 /**
  * The supplier's request: under a letter of credit its proforma comes first (the importer applies for the credit with
  * it); the rest is asked once the credit is in, from a bank Sila confirmed, as what it ships and presents follows the
@@ -763,6 +790,8 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
  * the buyer checks before paying; the rest once the seller confirms the money reached it (confirmPayment asks it then).
  */
 function askSupplier(st: State, s: Shipment, a: Actor) {
+  // (a further shipment under a credit already in: asked for everything as it came in, askUnderCredit)
+  if (s.payment === "lc" && creditConfirmed(st, s)) return;
   const underCredit = s.payment === "lc" && !fabricating();
   const inAdvance = s.payment === "advance" && !fabricating();
   // by collection or on open account the proforma comes first too: the rest follows it (askAfterProforma)
@@ -849,7 +878,7 @@ export type Entered = Partial<Pick<Doc,
   | "number" | "date" | "currency" | "incoterm" | "total" | "packages" | "grossKg" | "netKg" | "vessel" | "voyage" | "flight" | "plate" | "container"
   | "validUntil" | "issuedIn" | "form" | "lines" | "consignee" | "covers" | "legalised" | "dutyPaid" | "partial" | "holder" | "producer" | "producerName" | "verifyRef" | "produced" | "body"
   | "inspectedAt" | "ter" | "gcc" | "basis" | "latestShipment" | "creditBy" | "freeUntil" | "calls" | "creditRef" | "buyerName" | "premium" | "effective" | "cover" | "availableWith" | "rules" | "presentationDays" | "tolerance" | "marks"
-  | "payBank" | "payBic" | "payAccount" | "advance">> & {
+  | "payBank" | "payBic" | "payAccount" | "advance" | "partials">> & {
   /** the authority, chamber, carrier or body named on the document as its issuer */
   issuingBody?: string;
   /** the ports or places of loading and discharge: picked from UN/LOCODE's list (the codes), or as the document words them */

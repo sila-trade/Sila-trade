@@ -112,4 +112,5 @@ export const choicesOf = (s: Shipment): Choices => ({
   bill: s.mode === "sea" ? (s.billKind ?? "paper") as Choices["bill"] : undefined, books: sellerCarries(s.incoterm) ? "seller" : "buyer",
   ...(s.guarantee ? { guarantee: true } : {}),
   ...(s.balanceDue ? { deposit: true } : {}),
+  ...(s.drawnUnder ? { drawn: true } : {}),
 });

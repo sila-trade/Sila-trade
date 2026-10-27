@@ -513,6 +513,8 @@ function releasedTo(st: State, org: string): State {
         advanceReceived: undefined, advancePending: s.payment === "advance" && !gov ? advancePending(s) : undefined,
         // (and paid in part, whether the seller still waits for the balance, which holds the title by sea: not how much)
         balanceDue: undefined, balanceReceived: undefined, balancePending: s.balanceDue && !gov ? balancePending(s) : undefined,
+        // (and under which credit, on which other file, it is drawn: the sale's and the banks')
+        drawnUnder: undefined,
         // (and by collection or on open account, whether the seller's proforma is in yet)
         proformaPending: (s.payment === "cad" || s.payment === "open") && !gov ? proformaPending(s) : undefined,
         // (and paid through the banks, whether the documents are still with the importer's bank, and what releases them:

@@ -89,7 +89,7 @@ export function fromPrevious(e: Entered, prev: Doc): Entered {
   // corrected lines, never carried over from the version it replaces
   const summed = kindOf(prev.type) === "invoice" || kindOf(prev.type) === "packing" ? ["total", "packages", "grossKg", "netKg"] : [];
   for (const k of ["number", "currency", "incoterm", "total", "packages", "grossKg", "netKg", "vessel", "voyage", "flight", "plate", "container", "issuedIn", "form", "lines",
-    "consignee", "covers", "legalised", "holder", "producer", "producerName", "verifyRef", "body", "gcc", "calls", "polCode", "podCode", "creditRef", "premium", "cover", "availableWith", "rules", "presentationDays", "tolerance", "marks", "payBank", "payBic", "payAccount", "advance"]) {
+    "consignee", "covers", "legalised", "holder", "producer", "producerName", "verifyRef", "body", "gcc", "calls", "polCode", "podCode", "creditRef", "premium", "cover", "availableWith", "rules", "presentationDays", "tolerance", "partials", "marks", "payBank", "payBic", "payAccount", "advance"]) {
     if (summed.includes(k)) continue;
     const v = was[k];
     if (v !== undefined && v !== null && v !== "" && !(k === "lines" && !(v as unknown[]).length)) out[k] = JSON.parse(JSON.stringify(v));
@@ -473,6 +473,12 @@ function Fields({ type, value, onChange, s, st, doubt, filled, by }: { type: Doc
           {date("latestShipment", tx("Latest shipment date", "آخر موعد للشحن"))}
           {date("validUntil", tx("Expiry", "تاريخ الانتهاء"))}
           {num("tolerance", tx("Tolerance on the amount, % either way (10 for \"about\"; empty if none)", "التفاوت في المبلغ، % زيادةً أو نقصاً (10 لعبارة \"حوالي\"، وفارغ إن لم يذكر)"))}
+          <div><label htmlFor="e-partials" className={label}>{tx("Partial shipments (field 43P)", "الشحن الجزئي (الحقل 43P)")}</label>
+            <select id="e-partials" value={value.partials ?? ""} onChange={(e) => set({ partials: (e.target.value || undefined) as Entered["partials"] })} className={cx(field, d("partials"))}>
+              <option value="">{tx("Not stated: allowed", "غير مذكور: جائز")}</option>
+              <option value="allowed">{tx("Allowed", "جائز")}</option>
+              <option value="not allowed">{tx("Not allowed", "غير جائز")}</option>
+            </select><Check k="partials" /></div>
           {num("presentationDays", tx(`Days after shipment to present the documents (${PERIODS.presentationDays} if it doesn't say)`, `أيام تقديم المستندات بعد الشحن (${PERIODS.presentationDays} إن لم يذكرها)`))}
           {num("cover", tx("Insurance cover it calls for, % of the CIF or CIP value (110 if it doesn't say)", "تغطية التأمين التي يطلبها، % من قيمة CIF أو CIP (110 إن لم يذكرها)"))}
         </>}

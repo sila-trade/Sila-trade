@@ -9,6 +9,7 @@ import { GoodsPicker, useTariff } from "./tariff-codes";
 import { btn, Card, CardHeader, cx, field, label, PageHeader } from "../ui";
 import { type Bi, arDocs, lowerFirst, owns, upperFirst } from "@/lib/i18n";
 import { billChoices, billHint, countriesBy, COUNTRY, DOC, docOn, MILESTONE, originGroup, PAYMENTS, POSTS, RULES } from "@/lib/sila/catalog";
+import { creditsToDraw } from "@/lib/sila/policy";
 import { barredOrigin, buildChecklist, goodsOf, landIn, partnersOf, ruleApplies, rulesAt, standInLines } from "@/lib/sila/engine";
 import { citeText } from "@/lib/sila/law";
 import { INCOTERMS } from "@/lib/sila/incoterms";
@@ -86,6 +87,8 @@ type Form = {
   collection?: "dp" | "da";
   /** a paper bill no bank holds title through: its originals surrendered at origin (a telex release), not couriered */
   telex?: boolean;
+  /** under a letter of credit: a further shipment under one already on another file (its file), or a new one ("") */
+  credit?: string;
   codes: string[]; value: string; currency: string; mode: Mode | ""; post: string; incoterm: string;
   /** the optional documents (their rules' ids) to ask the supplier for too */
   asked?: string[];
@@ -218,6 +221,9 @@ function Wizard() {
   const brokerOk = forBroker || !!mandate || !!awaited || pick === "later" || !!signing || byEmail || (!!arranging && arrangeOk);
   // a telex release, for a paper bill no bank holds title through
   const telex = mode === "sea" && f.bill === "paper" && !!f.payment && f.payment !== "lc" && f.payment !== "cad" && !!f.telex;
+  // the importer's credits to this supplier a further shipment may be drawn under, and the one picked
+  const credits = !forBroker && f.exporter && f.exporter !== "__new" ? creditsToDraw(st, me.org.id, f.exporter) : [];
+  const drawing = f.payment === "lc" ? credits.find((k) => k.file === f.credit) : undefined;
   // the forwarder is named by whoever books the main transport: the importer under E and F terms; under C and D terms the
   // supplier books it and sends the transport document itself (or names its line from its own link)
   const fwdPick = youBook(incoterm) ? f.forwarder : "";
@@ -304,6 +310,7 @@ function Wizard() {
       ...(f.payment === "cad" ? { collection: f.collection ?? "dp" } : {}),
       ...(mode === "sea" && f.bill ? { billKind: f.bill } : {}),
       ...(telex ? { telex: true } : {}),
+      ...(drawing ? { credit: drawing.file } : {}),
       importer: forBroker ? importer : undefined,
       ...(!forBroker && f.auto ? { autoRelease: true } : {}),
       ...(optional.some((r) => asking(r.id)) ? { asked: optional.filter((r) => asking(r.id)).map((r) => r.id) } : {}),
@@ -368,7 +375,9 @@ function Wizard() {
       ? tx(`${upperFirst(supplier)} books and pays the transport to Kuwait, the duty and the clearance; you still file the declaration, in the client's name.`, `يحجز ${supplier} النقل حتى الكويت ويدفعه، ويدفع الرسوم والتخليص؛ وتقدّمون أنتم البيان باسم العميل.`)
       : tx(`${upperFirst(supplier)} books and pays the transport to Kuwait, the duty and the clearance; your broker still files the declaration, in your name.`, `يحجز ${supplier} النقل حتى الكويت ويدفعه، ويدفع الرسوم والتخليص؛ ويقدّم مخلّصكم البيان باسمكم.`)
     : tx(`${upperFirst(supplier)} books and pays the transport to Kuwait${incoterm === "CIF" || incoterm === "CIP" ? " and insures the goods" : ""}.`, `يحجز ${supplier} النقل حتى الكويت ويدفعه${incoterm === "CIF" || incoterm === "CIP" ? " ويؤمّن البضاعة" : ""}.`));
-  if (f.payment === "lc") means.push(forBroker ? tx("The supplier's proforma invoice comes first; the client's bank issues the credit with it. The banks examine the supplier's documents against the credit before paying.", "تأتي فاتورة المورد المبدئية أولاً، ويصدر بنك العميل الاعتماد بموجبها. وتفحص البنوك مستندات المورد مقابل الاعتماد قبل الدفع.") : tx("The supplier's proforma invoice comes first; your bank issues the credit with it. The banks examine the supplier's documents against the credit before paying.", "تأتي فاتورة المورد المبدئية أولاً، ويصدر بنككم الاعتماد بموجبها. وتفحص البنوك مستندات المورد مقابل الاعتماد قبل الدفع."));
+  if (f.payment === "lc" && drawing) means.push(tx(`A further shipment under letter of credit ${drawing.ref}: no proforma invoice. ${upperFirst(supplier)} is asked at once for the documents it ships and presents under the credit, and what your other files drew on it comes off what it has left.`,
+    `شحنة أخرى بموجب الاعتماد ${drawing.ref}: لا فاتورة مبدئية. ويُطلب من ${supplier} فوراً ما يشحن به ويقدّمه بموجب الاعتماد، ويُخصم مما تبقّى منه ما سُحب عليه في ملفاتكم الأخرى.`));
+  else if (f.payment === "lc") means.push(forBroker ? tx("The supplier's proforma invoice comes first; the client's bank issues the credit with it. The banks examine the supplier's documents against the credit before paying.", "تأتي فاتورة المورد المبدئية أولاً، ويصدر بنك العميل الاعتماد بموجبها. وتفحص البنوك مستندات المورد مقابل الاعتماد قبل الدفع.") : tx("The supplier's proforma invoice comes first; your bank issues the credit with it. The banks examine the supplier's documents against the credit before paying.", "تأتي فاتورة المورد المبدئية أولاً، ويصدر بنككم الاعتماد بموجبها. وتفحص البنوك مستندات المورد مقابل الاعتماد قبل الدفع."));
   // the deal first under every payment: the supplier's proforma states it, and its shipping documents follow
   else if (f.payment === "cad" && f.collection === "da") means.push(forBroker ? tx("The supplier's proforma invoice comes first; its documents then go through the banks with its collection instruction: the client's bank presents them to the client, and hands them over when it accepts the draft.", "تأتي فاتورة المورد المبدئية أولاً، ثم تُرسل مستنداته عبر البنوك مع تعليمات التحصيل: يقدّمها بنك العميل إليه ويسلّمها عند قبوله الكمبيالة.") : tx("The supplier's proforma invoice comes first; its documents then go through the banks with its collection instruction: your bank presents them to you, and hands them over when you accept the draft.", "تأتي فاتورة المورد المبدئية أولاً، ثم تُرسل مستنداته عبر البنوك مع تعليمات التحصيل: يقدّمها بنككم إليكم ويسلّمها عند قبولكم الكمبيالة."));
   else if (f.payment === "cad") means.push(forBroker ? tx("The supplier's proforma invoice comes first; its documents then go through the banks with its collection instruction: the client's bank presents them to the client, and hands them over when it pays.", "تأتي فاتورة المورد المبدئية أولاً، ثم تُرسل مستنداته عبر البنوك مع تعليمات التحصيل: يقدّمها بنك العميل إليه ويسلّمها عند الدفع.") : tx("The supplier's proforma invoice comes first; its documents then go through the banks with its collection instruction: your bank presents them to you, and hands them over when you pay.", "تأتي فاتورة المورد المبدئية أولاً، ثم تُرسل مستنداته عبر البنوك مع تعليمات التحصيل: يقدّمها بنككم إليكم ويسلّمها عند الدفع."));
@@ -528,6 +537,17 @@ function Wizard() {
                       </button>
                     ))}
                   </div>
+                  {/* under a credit: a new one, or a further shipment under one already issued that allows partial shipments (UCP 600 Art. 31 a) */}
+                  {f.payment === "lc" && credits.length > 0 && <div className="mt-3 flex flex-wrap gap-2">
+                    <button onClick={() => set({ credit: "" })} className={cx(choice(!drawing), "flex-1 basis-56")}>
+                      <span className="block font-medium text-fg">{tx("A new letter of credit", "اعتماد مستندي جديد")}</span><span className="mt-0.5 block text-[12px] text-muted">{tx("Your bank issues it against the supplier's proforma invoice.", "يصدره بنككم مقابل فاتورة المورد المبدئية.")}</span>
+                    </button>
+                    {credits.map((k) => (
+                      <button key={k.file} onClick={() => set({ credit: k.file })} className={cx(choice(drawing?.file === k.file), "flex-1 basis-56")}>
+                        <span className="block font-medium text-fg">{tx(`Under letter of credit ${k.ref}`, `بموجب الاعتماد ${k.ref}`)}</span><span className="mt-0.5 block text-[12px] text-muted">{tx(`Already issued, first drawn on ${k.file}: it allows partial shipments.`, `صادر بالفعل، وسُحب أولاً على ${k.file}: ويجيز الشحن الجزئي.`)}</span>
+                      </button>
+                    ))}
+                  </div>}
                   {/* a collection is against payment or against acceptance of a draft (URC 522) */}
                   {f.payment === "cad" && <div className="mt-3 flex flex-wrap gap-2">
                     {([["dp", tx("Against payment (D/P)", "مقابل الدفع (D/P)"), forBroker ? tx("The client pays, then the bank hands over the documents.", "يدفع العميل ثم يسلّمه البنك المستندات.") : tx("You pay, then your bank hands over the documents.", "تدفعون ثم يسلّمكم بنككم المستندات.")],

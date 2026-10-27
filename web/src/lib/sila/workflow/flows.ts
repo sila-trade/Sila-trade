@@ -13,9 +13,10 @@ import type { Mode, Payment } from "../types";
  * the order a file paid through the banks runs in, taken as the file goes) */
 /** (`deposit`: paid in advance in part, the balance against a copy of the transport document: known once the seller
  * confirms the deposit, from the proforma) */
-export type Choices = { payment?: Payment; collection?: "dp" | "da"; mode?: Mode; bill?: "paper" | "swb" | "ebl"; books?: "seller" | "buyer"; guarantee?: boolean; deposit?: boolean };
-/** The choices an order holds under (each list: any of them; absent: any). `guarantee`, `deposit`: with it, or without (absent: either). */
-export type When = { payment?: Payment[]; collection?: ("dp" | "da")[]; mode?: Mode[]; bill?: ("paper" | "swb" | "ebl")[]; books?: ("seller" | "buyer")[]; guarantee?: boolean; deposit?: boolean };
+/** (`drawn`: a further shipment under a letter of credit already on another file, the deal and the credit standing there) */
+export type Choices = { payment?: Payment; collection?: "dp" | "da"; mode?: Mode; bill?: "paper" | "swb" | "ebl"; books?: "seller" | "buyer"; guarantee?: boolean; deposit?: boolean; drawn?: boolean };
+/** The choices an order holds under (each list: any of them; absent: any). `guarantee`, `deposit`, `drawn`: with it, or without (absent: either). */
+export type When = { payment?: Payment[]; collection?: ("dp" | "da")[]; mode?: Mode[]; bill?: ("paper" | "swb" | "ebl")[]; books?: ("seller" | "buyer")[]; guarantee?: boolean; deposit?: boolean; drawn?: boolean };
 
 /**
  * One order: `does` (a trace event, trace.ts) never happens before every event in `after` has. An event written
@@ -30,10 +31,10 @@ const ALL: Payment[] = ["advance", "open", "cad", "lc"];
 
 export const ORDERS: Order[] = [
   // ---- the deal (TRADE-FLOWS §2.1): the seller's proforma comes first, whatever the payment
-  { id: "proforma-first", step: "S3–S4", does: "asked:seller-docs", after: ["in:PROFORMA"], when: { payment: ALL },
+  { id: "proforma-first", step: "S3–S4", does: "asked:seller-docs", after: ["in:PROFORMA"], when: { payment: ALL, drawn: false },
     why: "The seller issues its proforma on the accepted order: the goods, the price, the Incoterm, the payment term and the bank. Its shipping documents follow the deal, not the other way round.",
     rule: "TRADE-FLOWS S3; Incoterms 2020; KFH's credit form ties the credit to the proforma" },
-  { id: "forwarder-after-deal", step: "S5", does: "asked:transport@forwarder", after: ["in:PROFORMA"], when: { payment: ALL, books: ["buyer"] },
+  { id: "forwarder-after-deal", step: "S5", does: "asked:transport@forwarder", after: ["in:PROFORMA"], when: { payment: ALL, books: ["buyer"], drawn: false },
     why: "Under E and F terms the buyer's forwarder books the carriage once the deal stands.",
     rule: "TRADE-FLOWS S5; Incoterms 2020 A4/B4" },
 
@@ -57,10 +58,10 @@ export const ORDERS: Order[] = [
     why: "The buyer's forwarder books once the seller will ship.", rule: "TRADE-FLOWS P1.3, S5" },
 
   // ---- letter of credit (P4): applied for with the proforma, issued, then the seller ships and presents under it
-  { id: "credit-apply", step: "P4.2", does: "credit:asked", after: ["in:PROFORMA", "in:permits-first"], when: { payment: ["lc"] },
+  { id: "credit-apply", step: "P4.2", does: "credit:asked", after: ["in:PROFORMA", "in:permits-first"], when: { payment: ["lc"], drawn: false },
     why: "The applicant applies to its bank with the proforma, and with the import permit where the goods need one before they ship.",
     rule: "TRADE-FLOWS P4.2; Kuwaiti LC forms (Gulf Bank GB92, Burgan, KFH)" },
-  { id: "credit-issued", step: "P4.4", does: "credit:in", after: ["credit:asked"], when: { payment: ["lc"] },
+  { id: "credit-issued", step: "P4.4", does: "credit:in", after: ["credit:asked"], when: { payment: ["lc"], drawn: false },
     why: "The bank issues the credit on the application.", rule: "UCP 600 Art. 7(b); TRADE-FLOWS P4.4" },
   { id: "credit-ship", step: "P4.9", does: "asked:seller-docs", after: ["credit:in"], when: { payment: ["lc"] },
     why: "The beneficiary ships and makes its documents under a credit it holds: their wording and dates follow the credit.",
@@ -121,7 +122,7 @@ export const ORDERS: Order[] = [
   // ---- at origin and arrival (S5–S13)
   { id: "seller-docs-asked", step: "S6", does: "in:seller-docs", after: ["asked:seller-docs"],
     why: "The seller makes its shipping documents for the shipment it was asked for; they reach the file through its request.", rule: "TRADE-FLOWS S6, S11" },
-  { id: "loaded-after-deal", step: "S5–S8", does: "loaded", after: ["in:PROFORMA"], when: { payment: ALL },
+  { id: "loaded-after-deal", step: "S5–S8", does: "loaded", after: ["in:PROFORMA"], when: { payment: ALL, drawn: false },
     why: "The carriage is booked and the goods loaded on the deal the proforma states.", rule: "TRADE-FLOWS S3–S8; Incoterms 2020 A4/B4" },
   { id: "loaded-after-credit", step: "P4.9", does: "loaded", after: ["credit:in"], when: { payment: ["lc"] },
     why: "The beneficiary ships under a credit it holds, by its latest shipment date.", rule: "UCP 600 Art. 14(c), 20(a)(ii); TRADE-FLOWS P4.9" },
@@ -228,5 +229,5 @@ export function holds(o: Order, c: Choices): boolean {
   if (!w) return true;
   const ok = <T>(list: T[] | undefined, v: T | undefined) => !list || (v !== undefined && list.includes(v));
   return ok(w.payment, c.payment) && ok(w.collection, c.collection) && ok(w.mode, c.mode) && ok(w.bill, c.bill) && ok(w.books, c.books)
-    && (w.guarantee === undefined || w.guarantee === !!c.guarantee) && (w.deposit === undefined || w.deposit === !!c.deposit);
+    && (w.guarantee === undefined || w.guarantee === !!c.guarantee) && (w.deposit === undefined || w.deposit === !!c.deposit) && (w.drawn === undefined || w.drawn === !!c.drawn);
 }

@@ -187,8 +187,10 @@ export function ruleNote(r: Pick<Rule, "law" | "note">, s?: Pick<Shipment, "line
 }
 
 /** A rule's document goes on the file when the law asks for it; an optional one, once the importer asked for it. */
-export const wanted = (r: Rule, s: Pick<Shipment, "asked" | "checklist" | "exemptions">) => !s.exemptions?.some((x) => x.rule === r.id)
-  && (!r.optional || !!s.asked?.includes(r.id) || s.checklist.some((i) => i.rule === r.id));
+export const wanted = (r: Rule, s: Pick<Shipment, "asked" | "checklist" | "exemptions"> & Partial<Pick<Shipment, "drawnUnder">>) => !s.exemptions?.some((x) => x.rule === r.id)
+  && (!r.optional || !!s.asked?.includes(r.id) || s.checklist.some((i) => i.rule === r.id))
+  // (a further shipment under a credit already on another file: the sale's proforma is on that one)
+  && !(r.id === "P-PROFORMA" && s.drawnUnder);
 
 /**
  * The requirement a body may lift behind an item, where it may: every requirement asking the item's document of these
@@ -629,6 +631,17 @@ export function creditDoc(st: Pick<State, "docs">, s: Shipment): Doc | undefined
   let d = docOf(st, s, "LC");
   while (d?.amendment && d.amendment.state !== "accepted") d = d.supersedes ? st.docs[d.supersedes] : undefined;
   return d;
+}
+/**
+ * The importer's other live files under a letter of credit of the same number (partial shipments, UCP 600 Art. 31 a),
+ * each with what its invoice draws on it, in the credit's currency (nothing before its invoice is in).
+ */
+export function drawnElsewhere(st: Pick<State, "docs"> & Partial<Pick<State, "shipments">>, s: Shipment): { file: string; amount: number }[] {
+  const lc = s.payment === "lc" ? creditDoc(st, s) : undefined, ref = refOf(lc?.number);
+  if (!lc || !ref) return [];
+  const cur = lc.currency?.trim().toUpperCase() || s.currency;
+  return (st.shipments ?? []).filter((o) => o.id !== s.id && !o.cancelled && o.importer === s.importer && o.payment === "lc" && refOf(creditDoc(st, o)?.number) === ref)
+    .map((o) => { const inv = docOf(st, o, "INV"); return { file: o.id, amount: (inv?.currency?.trim().toUpperCase() || o.currency) === cur ? inv?.total ?? 0 : 0 }; });
 }
 
 /**
@@ -1400,7 +1413,7 @@ export function insuranceAgainst(s: Shipment, ins: Doc | undefined, inv: Doc | u
   return out;
 }
 
-function creditCheck(st: Pick<State, "docs" | "orgs">, s: Shipment, inv?: Doc, tr?: Doc): Check | undefined {
+function creditCheck(st: Pick<State, "docs" | "orgs" | "shipments">, s: Shipment, inv?: Doc, tr?: Doc): Check | undefined {
   if (s.payment !== "lc") return undefined;
   const lc = creditDoc(st, s);
   // Sila's own comparison, for the supplier and the importer: the bank examines the presentation and decides
@@ -1415,9 +1428,17 @@ function creditCheck(st: Pick<State, "docs" | "orgs">, s: Shipment, inv?: Doc, t
   if (inv) {
     const ic = inv.currency?.trim().toUpperCase() || s.currency;
     if (ic !== cur) bad.push({ m: b(`the invoice is in ${ic}; the credit is in ${cur}`, `الفاتورة بعملة ${ic} والاعتماد بعملة ${cur}`), doc: inv.id });
-    // within the credit's amount and its tolerance either way ("about": 10 %, UCP 600 art. 30 (a))
-    else if (lc.total !== undefined && (inv.total ?? 0) > lc.total * (1 + (lc.tolerance ?? 0) / 100) + 0.005) bad.push({ m: b(`the invoice is ${ic} ${fmt(inv.total ?? 0)}; the credit is for ${cur} ${fmt(lc.total)}${lc.tolerance ? ` (±${lc.tolerance}%)` : ""}`, `الفاتورة ${ic} ${fmt(inv.total ?? 0)} والاعتماد بمبلغ ${cur} ${fmt(lc.total)}${lc.tolerance ? ` (±${lc.tolerance}٪)` : ""}`), doc: inv.id });
-    else if (lc.total !== undefined) good.push(b(`invoice within ${cur} ${fmt(lc.total)}`, `الفاتورة ضمن ${cur} ${fmt(lc.total)}`));
+    // within the credit's amount and its tolerance either way ("about": 10 %, UCP 600 art. 30 (a)), less what the
+    // importer's other files under it draw (partial shipments, art. 31 (a))
+    else if (lc.total !== undefined) {
+      const others = drawnElsewhere(st, s).filter((x) => x.amount > 0), drawn = others.reduce((n, x) => n + x.amount, 0);
+      const left = Math.max(0, lc.total * (1 + (lc.tolerance ?? 0) / 100) - drawn), on = others.map((x) => x.file).join(", ");
+      if ((inv.total ?? 0) > left + 0.005) bad.push({ m: others.length
+        ? b(`the invoice is ${ic} ${fmt(inv.total ?? 0)}; ${cur} ${fmt(drawn)} of the credit's ${cur} ${fmt(lc.total)}${lc.tolerance ? ` (±${lc.tolerance}%)` : ""} is drawn on ${on}, leaving ${cur} ${fmt(left)}`,
+          `الفاتورة ${ic} ${fmt(inv.total ?? 0)}؛ سُحب ${cur} ${fmt(drawn)} من مبلغ الاعتماد ${cur} ${fmt(lc.total)}${lc.tolerance ? ` (±${lc.tolerance}٪)` : ""} على ${on}، ويبقى ${cur} ${fmt(left)}`)
+        : b(`the invoice is ${ic} ${fmt(inv.total ?? 0)}; the credit is for ${cur} ${fmt(lc.total)}${lc.tolerance ? ` (±${lc.tolerance}%)` : ""}`, `الفاتورة ${ic} ${fmt(inv.total ?? 0)} والاعتماد بمبلغ ${cur} ${fmt(lc.total)}${lc.tolerance ? ` (±${lc.tolerance}٪)` : ""}`), doc: inv.id });
+      else good.push(others.length ? b(`invoice within the ${cur} ${fmt(left)} the credit has left`, `الفاتورة ضمن ${cur} ${fmt(left)} المتبقية من الاعتماد`) : b(`invoice within ${cur} ${fmt(lc.total)}`, `الفاتورة ضمن ${cur} ${fmt(lc.total)}`));
+    }
     const norm = (x?: string) => (x ?? "").replace(/[\s\-/]/g, "").toUpperCase();
     // a document need not state the credit's number unless the credit asks it to; one that states another credit's
     // conflicts with the credit (UCP 600, art. 14 (d))

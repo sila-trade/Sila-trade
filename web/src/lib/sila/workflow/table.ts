@@ -108,6 +108,7 @@ const when = (o: Order) => {
     w.books && (w.books[0] === "buyer" ? "the importer's forwarder books" : "the seller books"),
     w.guarantee && "the goods taken against the bank's shipping guarantee",
     w.deposit && "a deposit before shipment, the balance against a copy of the transport document",
+    w.drawn === false && "not a further shipment under a credit on another file",
   ].filter(Boolean);
   return parts.length ? parts.join(", ") : "always";
 };
