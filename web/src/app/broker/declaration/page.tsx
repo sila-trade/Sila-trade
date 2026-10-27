@@ -8,7 +8,7 @@ import { GoAhead } from "@/components/sila/go-ahead";
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { ArrowLeft, Check, CircleCheck, CircleX, Copy, FileCheck2, FileDown, FileUp, PenLine, ShieldAlert, TriangleAlert } from "lucide-react";
-import { btn, Card, CardHeader, cx, Empty, field } from "@/components/ui";
+import { btn, Card, CardHeader, cx, Empty, field, More } from "@/components/ui";
 import { HasOwnBack } from "@/components/shell";
 import { OrgLine, RouteLine, useTx } from "@/components/sila/bits";
 import { StepList } from "@/components/sila/steps";
@@ -119,7 +119,8 @@ function Inner() {
   const status = d.state === "not_ready" ? (!toPrepare.length ? tx("Ready to prepare", "جاهز للإعداد") : tx(`Ready to prepare, ${toPrepare.length} still open`, `جاهز للإعداد، ${toPrepare.length} لم تكتمل`))
     : d.state === "draft" ? (me.licensed ? tx("Waiting for your approval", "بانتظار اعتمادكم") : tx(`Waiting for ${L(approver?.name ?? { en: "a licensed broker", ar: "مخلّص مرخّص" })} to approve`, `بانتظار اعتماد ${L(approver?.name ?? { en: "a licensed broker", ar: "مخلّص مرخّص" })}`))
     : d.state === "approved" ? tx("Approved. File it in the customs system, then record its number here", "معتمد. قدّموه في النظام الجمركي ثم سجّلوا رقمه هنا")
-    : tx(`Filed in the customs system · temporary declaration ${d.tempNo ?? ""}`, `قُدّم في النظام الجمركي · البيان المؤقت ${d.tempNo ?? ""}`);
+    // filed: the last step says so, with the customs system's number
+    : undefined;
 
   // the three steps: prepare, approve, and filing in MicroClear from this sheet, recorded here with MicroClear's number
   const order = ["not_ready", "draft", "approved"] as const;
@@ -178,6 +179,8 @@ function Inner() {
     },
   ];
 
+  const checks = govChecks(s), toNote = checks.filter((c) => c.state !== "pass"), passing = checks.filter((c) => c.state === "pass");
+  const check = (c: (typeof checks)[number]) => <li key={c.key} className="flex items-center gap-1.5">{c.state === "pass" ? <CircleCheck className="size-3.5 shrink-0 text-ok" /> : c.state === "fail" ? <CircleX className="size-3.5 shrink-0 text-bad" /> : <ShieldAlert className="size-3.5 shrink-0 text-warn" />}<span className={c.state === "fail" ? "text-bad" : "text-fg"}>{L(c.label)}</span></li>;
   return (
     <>
       <div className="rise mb-6">
@@ -234,9 +237,11 @@ function Inner() {
             <CardHeader title={<span className="inline-flex items-center gap-1">{tx("Filing package", "ملف التقديم")}<TermHelp term="filingPackage" /></span>} sub={tx(`One PDF to attach in the customs system: the check report, the values and the ${attached.length} signed documents.`, `ملف PDF واحد يُرفق في النظام الجمركي: تقرير الفحص والقيم والمستندات الموقّعة (${attached.length}).`)} />
             <div className="flex items-start gap-4 px-5 py-4">
               <div className="ltr shrink-0 font-mono text-[11px] text-muted">{reportId}</div>
-              <ul className="space-y-1.5 text-[12px]">
-                {govChecks(s).map((c) => <li key={c.key} className="flex items-center gap-1.5">{c.state === "pass" ? <CircleCheck className="size-3.5 shrink-0 text-ok" /> : c.state === "fail" ? <CircleX className="size-3.5 shrink-0 text-bad" /> : <ShieldAlert className="size-3.5 shrink-0 text-warn" />}<span className={c.state === "fail" ? "text-bad" : "text-fg"}>{L(c.label)}</span></li>)}
-              </ul>
+              {/* what needs attention is listed; the checks that passed open on demand */}
+              <div className="min-w-0 space-y-1.5 text-[12px]">
+                {toNote.length > 0 && <ul className="space-y-1.5">{toNote.map(check)}</ul>}
+                {passing.length > 0 && <More show={toNote.length ? tx(`${passing.length} passed`, `${passing.length} اجتازت`) : tx(`All ${passing.length} passed`, `اجتازت كلها (${passing.length})`)} hide={tx("Hide", "إخفاء")}><ul className="space-y-1.5">{passing.map(check)}</ul></More>}
+              </div>
             </div>
             <div className="flex flex-wrap gap-2 border-t border-line px-5 py-3"><Link href={pkg} className={btn.secondary}><FileDown className="size-4" />{tx("Open the filing package", "افتحوا ملف التقديم")}</Link><WcoDownload s={s} st={st} /></div>
             {/* MicroClear takes each document in its own place: the originals one by one, named for what they are */}

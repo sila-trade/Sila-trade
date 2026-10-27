@@ -27,11 +27,14 @@ function subscribeNow(cb: () => void) {
  * A sentence with references in it ("CL-2026-0871", "EUR"): in Arabic each reference keeps its own left-to-right order
  * and stays on one line. Plain numbers ("60,480", "27%") read left to right already and are left alone.
  */
-export function WithRefs({ text }: { text: string }) {
+export function WithRefs({ text, numbered }: { text: string; numbered?: boolean }) {
   const { lang } = useT();
   if (lang !== "ar") return <>{text}</>;
   const parts = text.split(/([A-Za-z0-9][A-Za-z0-9\-/.]*[A-Za-z0-9]|[A-Za-z])/g);
-  return <>{parts.map((x, i) => (i % 2 && /[A-Za-z]/.test(x) ? <bdi key={i} dir="ltr" className="whitespace-nowrap">{x}</bdi> : x))}</>;
+  // `numbered`: a sentence that names companies too keeps only references with a number in them whole ("TD-26-0417");
+  // a name of several words is left to the reading order around it, which keeps its words in order
+  const ref = (x: string) => /[A-Za-z]/.test(x) && (!numbered || /\d/.test(x));
+  return <>{parts.map((x, i) => (i % 2 && ref(x) ? <bdi key={i} dir="ltr" className="whitespace-nowrap">{x}</bdi> : x))}</>;
 }
 
 export function useNow() {

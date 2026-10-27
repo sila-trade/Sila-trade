@@ -1,5 +1,6 @@
 import { agencyDecides, deciders, isRefusal, outcomeName } from "./agency";
 import { endingOf, stepNow } from "./ending";
+import { afterFilingOn } from "./env";
 import { bankCalls, bankOpen, titleNextNow, actName, adviceDue, adviceLine, requestName, adviceTotal, money, refIn, collectionDue, instructionWhat, maturityOf, returnFreeFrom, tenorText, unpaidInstruction, creditConfirmed, creditOf, DISPOSAL, examineBy, advancePending, heldBack, heldForAdvance, heldForCredit, heldForProforma, nextActs, presentationDue, presentBy, proformaPending, shortDue, shortList, shortOwed } from "./bank";
 import { fmtDate, kwDay, relDays } from "../format";
 import { AGENT_NAME, CARRIAGE_TYPES, DOC, docOn, hasAgent, POSTS, readField, sellerCarries, TRANSPORT_ITEMS } from "./catalog";
@@ -919,7 +920,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     return isBroker && s.broker === me.org.id
       ? { tone: "do", title: tx("File it in the customs system", "قدّموه في النظام الجمركي"), body: tx(`${by} approved it${on}. Key it into the customs system from the declaration sheet with the filing package, then record the temporary declaration number the customs system gives.`, `اعتمده ${by}${on}. أدخلوه في النظام الجمركي من ورقة البيان مع ملف التقديم، ثم سجّلوا الرقم الذي يعطيه النظام الجمركي.`),
         primary: { kind: "link", href: sheet, label: tx("Open the declaration sheet", "افتحوا ورقة البيان") } }
-      : { tone: "done", title: tx("Declaration approved", "اعتُمد البيان"), body: `${(by === broker ? tx(`${broker} approved the declaration${on} and files it in the customs system.`, `اعتمد ${broker} البيان${on} ويقدّمه في النظام الجمركي.`) : tx(`${by} approved the declaration${on}, and ${broker} files it in the customs system.`, `اعتمد ${by} البيان${on}، ويقدّمه ${broker} في النظام الجمركي.`))} ${isImporter ? `${L(agencyDecides(st, s))} ` : ""}${tx("Nothing more is needed from you on Sila.", "لا شيء مطلوب منكم بعد ذلك على صلة.")}`.replace(/\s+/g, " ").trim() };
+      : { tone: "done", title: tx("Declaration approved", "اعتُمد البيان"), body: `${(by === broker ? tx(`${broker} approved the declaration${on} and files it in the customs system.`, `اعتمد ${broker} البيان${on} ويقدّمه في النظام الجمركي.`) : tx(`${by} approved the declaration${on}, and ${broker} files it in the customs system.`, `اعتمد ${by} البيان${on}، ويقدّمه ${broker} في النظام الجمركي.`))} ${isImporter ? `${L(agencyDecides(st, s))} ` : ""}${isImporter && afterFilingOn() ? "" : tx("Nothing more is needed from you on Sila.", "لا شيء مطلوب منكم بعد ذلك على صلة.")}`.replace(/\s+/g, " ").trim() };
   }
   // an eBL from another platform, or from its carrier's own system, that reached the importer naming this file's
   // supplier as shipper, where Sila couldn't tell which of its files it is for (another from that supplier is open too):

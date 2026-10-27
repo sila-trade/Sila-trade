@@ -140,7 +140,7 @@ stage("dairy", async (k) => {
   const { est } = await F.declare(clerk, brk, id);
   ok(/^none|KWD.0\.000/.test(est ?? ""), `Sila's duty estimate: none, GCC origin backed by the producer's certificate (${est})`);
   await go(col, `/trade/shipment/?id=${id}`, 1800);
-  ok(/Declared|Declaration approved/.test(await main(col)) && /Nothing more is needed from you on Sila|decides (on the declaration )?in its own system/.test(await main(col)), `${id} is declared: nothing more is asked of the importer`);
+  ok(/Declared|Declaration approved/.test(await main(col)) && /Nothing more is needed from you on Sila/.test(await main(col)), `${id} is declared: nothing more is asked of the importer`);
   await go(col, `/trade/shipment/?id=${id}`, 2000);
   await shot(col, "dairy-done");
   // filed in the customs system with its number: Sila's part of the file ends there (docs/build/MVP-PLAN.md §1)

@@ -1,7 +1,7 @@
 "use client";
 import { kwDays } from "@/lib/format";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Search } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
 import { useNow, useTx } from "@/components/sila/bits";
@@ -20,12 +20,15 @@ function QuickLookup() {
   const router = useRouter();
   const tx = useTx();
   const [q, setQ] = useState("");
+  // a phone's box takes a shorter hint, one that isn't cut (the button beside it says what it does)
+  const [wide, setWide] = useState(true);
+  useEffect(() => { const m = window.matchMedia("(min-width: 640px)"); const on = () => setWide(m.matches); on(); m.addEventListener("change", on); return () => m.removeEventListener("change", on); }, []);
   return (
     <form role="search" onSubmit={(e) => { e.preventDefault(); if (q.trim()) router.push(`/customs/lookup/?q=${encodeURIComponent(q.trim())}`); }} className="flex gap-2">
       <div className="relative min-w-0 flex-1">
         <Search className="pointer-events-none absolute inset-y-0 start-3 my-auto size-4 text-faint" />
         <input value={q} onChange={(e) => setQ(e.target.value)} aria-label={tx("Look up a number", "ابحثوا برقم")} className={cx(field, "ps-9")}
-          placeholder={tx("Look up a file, container, bill or certificate number", "ابحثوا برقم ملف أو حاوية أو بوليصة أو شهادة")} />
+          placeholder={wide ? tx("Look up a file, container, bill or certificate number", "ابحثوا برقم ملف أو حاوية أو بوليصة أو شهادة") : tx("File, container or bill number", "رقم ملف أو حاوية أو بوليصة")} />
       </div>
       <button disabled={!q.trim()} className={cx(btn.secondary, "shrink-0")}>{tx("Look up", "بحث")}</button>
     </form>

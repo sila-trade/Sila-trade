@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { agenciesOn } from "@/lib/sila/env";
 import { Card, Empty, PageHeader, Tabs, Td, Th } from "@/components/ui";
 import { useTx } from "@/components/sila/bits";
 import { usePages } from "@/components/sila/pages";
@@ -28,10 +29,20 @@ export default function Audit() {
         sub={tx("Every consequential action, by whom and where.", "كل إجراء مؤثر، ومن قام به وأين.")} />
       <div className="mb-4 space-y-3">
         <SearchBox value={q} onChange={setQ} placeholder={tx("Search by person, file number or company", "ابحثوا بالشخص أو رقم الملف أو الشركة")} />
-        <Tabs value={tab} onChange={setTab} items={[{ value: "all" as const, label: tx("All", "الكل"), count: me.st.audit.length }, ...(["trade", "broker", "customs", "agency", "admin"] as Ws[]).map((w) => ({ value: w, label: name[w], count: me.st.audit.filter((a) => a.ws === w).length }))]} /></div>
+        <Tabs value={tab} onChange={setTab} items={[{ value: "all" as const, label: tx("All", "الكل"), count: me.st.audit.length }, ...(["trade", "broker", "customs", "agency", "admin"] as Ws[]).filter((w) => w !== "agency" || agenciesOn()).map((w) => ({ value: w, label: name[w], count: me.st.audit.filter((a) => a.ws === w).length }))]} /></div>
       <Card className="overflow-hidden">
         {rows.length === 0 && <Empty icon="verify" title={tx("Nothing found", "لم يُعثر على شيء")} />}
-        <div ref={top} className={rows.length ? "overflow-x-auto" : "hidden"}>
+        <div ref={top} className={rows.length ? "" : "hidden"}>
+          {/* on a phone, each entry in two lines: what was done, then who, when and where */}
+          <ul className="divide-y divide-line md:hidden">
+            {shown.map((a, i) => (
+              <li key={a.id ?? i} data-row className="px-4 py-3">
+                <div className="text-[13px]">{L(a.what)}</div>
+                <div className="mt-0.5 text-[12px] text-muted">{L(a.who)} · {fmtDate(a.at, lang, true)} · {name[a.ws]}</div>
+              </li>
+            ))}
+          </ul>
+          <div className="hidden overflow-x-auto md:block">
           <table className="w-full min-w-[640px]">
             <thead className="border-b border-line"><tr><Th>{tx("When", "متى")}</Th><Th>{tx("Who", "من")}</Th><Th>{tx("What", "ماذا")}</Th><Th>{tx("Workspace", "المساحة")}</Th></tr></thead>
             <tbody className="divide-y divide-line">
@@ -40,6 +51,7 @@ export default function Audit() {
               ))}
             </tbody>
           </table>
+          </div>
         </div>
         {pager}
       </Card>

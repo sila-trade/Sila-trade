@@ -253,7 +253,7 @@ let t;
   await col.screenshot({ path: `${t.OUT}/everyone-10-done.png`, fullPage: true });
   const fin = await main(col);
   // (the payment under the credit is the banks' to settle)
-  ok(/Declared|Declaration approved/.test(fin) && /Nothing more is needed from you on Sila|decides (on the declaration )?in its own system/.test(fin), "declared: nothing more is asked of the importer");
+  ok(/Declared|Declaration approved/.test(fin) && /Nothing more is needed from you on Sila/.test(fin), "declared: nothing more is asked of the importer");
   // filed in the customs system with its number: Sila's part of the file ends there (docs/build/MVP-PLAN.md §1)
   await t.filed(brk, fileId, "TD-26-0417");
 

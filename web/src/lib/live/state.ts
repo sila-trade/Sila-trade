@@ -202,6 +202,7 @@ const SAID: Record<string, Bi> = {
   upload_budget: { en: "You have uploaded as much as Sila takes in a day. Try again tomorrow, or write to sila.team.kw@gmail.com.", ar: "رفعتم أقصى ما تقبله صلة في يوم. حاولوا غداً أو راسلونا على sila.team.kw@gmail.com." },
   busy: { en: "Sila is busy for a moment. Try again.", ar: "صلة مشغولة للحظة. حاولوا مجدداً." },
   too_large: { en: "These files are too large together. Send them one by one.", ar: "هذه الملفات كبيرة معاً. أرسلوها واحداً واحداً." },
+  link_done: { en: "Nothing more is needed from you: this shipment is declared, and this link has closed.", ar: "لا شيء مطلوب منكم بعد الآن: قُدّم البيان لهذه الشحنة وأُغلق هذا الرابط." },
   link_closed: { en: "This link no longer works: you are no longer on this shipment, or its exchange space has closed.", ar: "لم يعد هذا الرابط يعمل: لم تعودوا طرفاً في هذه الشحنة، أو أُغلقت مساحة التبادل." },
   file_cancelled: { en: "This shipment was cancelled.", ar: "أُلغيت هذه الشحنة." },
   signature_required: { en: "Sign this step, then send it.", ar: "وقّعوا هذه الخطوة ثم أرسلوها." },

@@ -42,13 +42,14 @@ export const released = (s: Shipment, org: string, id: string) =>
  * parties, its line or bank, the bill of lading's issuer or shipper, a document it still owes, or documents sent to it
  * that it still holds) until the file is declared; after that, only while it still owes a document or holds the eBL.
  */
-export function linkLive(s: Shipment, r: Pick<Request, "to" | "state" | "until">, at = clock(), holdsTitle = false): "live" | "cancelled" | "closed" {
+export function linkLive(s: Shipment, r: Pick<Request, "to" | "state" | "until">, at = clock(), holdsTitle = false): "live" | "cancelled" | "closed" | "done" {
   if (s.cancelled) return "cancelled";
   if (r.until) return (r.state === "open" && (Date.parse(r.until) > at || bankRole(s, r.to))) || (s.bankHold?.bank === r.to && !s.bankHold.released) || holdsTitle ? "live" : "closed";
-  // (the seller follows its credit or collection past the declaration, until the importer's bank's part ends)
-  if (isDeclared(s)) return holdsTitle || s.checklist.some((i) => i.owner === r.to && isOpen(i)) || (r.to === s.exporter && (s.payment === "lc" || s.payment === "cad") && !!s.bank && !s.bankSettled) ? "live" : "closed";
   const on = [...partiesOf(s), s.line, s.bank, s.bl?.issuer, s.bl?.shipper, ...s.checklist.map((i) => i.owner),
     ...(s.releases ?? []).filter((x) => !x.until || Date.parse(x.until) > at).flatMap((x) => x.to)];
+  // (the seller follows its credit or collection past the declaration, until the importer's bank's part ends; a party
+  // still on the file that owes nothing more is told its part is done, not that it is off the file)
+  if (isDeclared(s)) return holdsTitle || s.checklist.some((i) => i.owner === r.to && isOpen(i)) || (r.to === s.exporter && (s.payment === "lc" || s.payment === "cad") && !!s.bank && !s.bankSettled) ? "live" : on.includes(r.to) ? "done" : "closed";
   return on.includes(r.to) ? "live" : "closed";
 }
 

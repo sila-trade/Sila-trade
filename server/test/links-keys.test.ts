@@ -137,10 +137,13 @@ describe("a link's life", () => {
     const s = structuredClone(file());
     s.declaration = { ...s.declaration, state: "filed" };
     for (const i of s.checklist) if (i.owner === "ningbo") i.state = "checked";
-    expect(linkLive({ ...s, payment: "open" }, { to: "ningbo", state: "open" })).toBe("closed");
+    // (its party is still on the file and owes nothing more: its link says its part is done)
+    expect(linkLive({ ...s, payment: "open" }, { to: "ningbo", state: "open" })).toBe("done");
     expect(linkLive({ ...s, payment: "open" }, { to: "ningbo", state: "open" }, Date.parse(AT), true)).toBe("live");
     expect(linkLive({ ...s, payment: "lc", bank: "qibla", bankSettled: undefined }, { to: "ningbo", state: "open" })).toBe("live");
-    expect(linkLive({ ...s, payment: "lc", bank: "qibla", bankSettled: AT }, { to: "ningbo", state: "open" })).toBe("closed");
+    expect(linkLive({ ...s, payment: "lc", bank: "qibla", bankSettled: AT }, { to: "ningbo", state: "open" })).toBe("done");
+    // a company taken off the file: its link no longer works
+    expect(linkLive({ ...s, payment: "open" }, { to: "siam", state: "done" })).toBe("closed");
     const owed = s.checklist.find((i) => i.owner === "ningbo")!;
     owed.state = "needs_correction";
     expect(linkLive({ ...s, payment: "open" }, { to: "ningbo", state: "open" })).toBe("live");

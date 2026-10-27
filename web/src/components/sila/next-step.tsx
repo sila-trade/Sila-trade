@@ -19,7 +19,7 @@ import { tidy } from "@/lib/i18n";
 import type { Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { btn, cx, Switch } from "../ui";
-import { useNow, useTx } from "./bits";
+import { useNow, useTx, WithRefs } from "./bits";
 import { TermHelp } from "./explain";
 
 /**
@@ -103,7 +103,7 @@ export function NextStep({ s, me, here, onSubmit, onRemind, onMessage, onOpen, o
         </span>
         <div className="min-w-0">
           <h2 className="text-[15.5px] font-semibold leading-snug text-fg">{plan.title}{plan.help && <TermHelp term={plan.help} className="ms-1" />}</h2>
-          <p className="mt-1 text-[13.5px] leading-relaxed text-muted">{tidy(plan.body)}</p>
+          <p className="mt-1 text-[13.5px] leading-relaxed text-muted"><WithRefs text={tidy(plan.body)} numbered /></p>
           {plan.auto && canSetDistribution(me.st, me.actor, s) && <AutoSend s={s} me={me} />}
         </div>
       </div>

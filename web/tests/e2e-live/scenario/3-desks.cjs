@@ -198,7 +198,7 @@ stage("desks", async (k) => {
   const { est } = await F.declare(clerk, brk, id);
   ok(!!est, `Sila estimates the duty from the tariff: 5% on furniture (${est})`);
   await go(imp, `/trade/shipment/?id=${id}`, 2000);
-  ok(/Declared|Declaration approved/.test(await main(imp)) && /Nothing more is needed from you on Sila|decides (on the declaration )?in its own system/.test(await main(imp)) && !/Pay the duty/.test(await main(imp)), `${id} is declared: the duty is paid in KGAC's eServices, nothing more is asked on Sila`);
+  ok(/Declared|Declaration approved/.test(await main(imp)) && /Nothing more is needed from you on Sila/.test(await main(imp)) && !/Pay the duty/.test(await main(imp)), `${id} is declared: the duty is paid in KGAC's eServices, nothing more is asked on Sila`);
   await go(col, `/trade/shipment/?id=${id}`, 2000);
   await shot(col, "desks-done");
   void [B];
