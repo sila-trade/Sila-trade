@@ -313,7 +313,7 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
                     <button onClick={() => setKey(it.key)} className={cx(usually(it) ? btn.secondary : btn.primary, "px-3 py-1.5")}><FileUp className="size-4" />{it.state === "needs_correction" ? tx("Fix", "تصحيح") : tx("Upload", "رفع")}</button>
                   </span>
                   // the credit's bank amends the credit it issued: a new version, accepted or rejected by the beneficiary
-                  : it.type === "LC" && bank && it.owner === org.id ? <span className="flex flex-wrap items-center justify-end gap-2"><DeclineAmendment s={s} me={me} itemKey={it.key} /><button onClick={() => setKey(it.key)} className={cx(it.amendAsked ? btn.primary : btn.secondary, "px-3 py-1.5")}><FileUp className="size-4" />{tx("Send an amendment", "أرسلوا تعديلاً")}</button></span>
+                  : it.type === "LC" && bank && it.owner === org.id && !s.bankSettled ? <span className="flex flex-wrap items-center justify-end gap-2"><DeclineAmendment s={s} me={me} itemKey={it.key} /><button onClick={() => setKey(it.key)} className={cx(it.amendAsked ? btn.primary : btn.secondary, "px-3 py-1.5")}><FileUp className="size-4" />{tx("Send an amendment", "أرسلوا تعديلاً")}</button></span>
                   // refused, or returned, by the bank under the credit, or held by Sila's check before it: a corrected version
                   // its own document, corrected of its own accord while it can change (or refused, or returned, by the
                   // bank under the credit, or held by Sila's check before it): a corrected version, the earlier one kept

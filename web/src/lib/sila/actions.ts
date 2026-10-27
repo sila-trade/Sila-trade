@@ -987,6 +987,8 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   if (prev && prev.source !== "papers") { doc.version = prev.version + 1; doc.supersedes = prev.id; }
   // a credit's bank sending a new version states whether it amends the credit (its number) or corrects the upload
   const amends = type === "LC" && !!prev && st.orgs[a.org]?.kind === "bank" && !!entered?.amendment?.trim();
+  // a credit its bank took up the documents under and released them is used: nothing of it is amended or corrected after
+  need(!(type === "LC" && prev && s.bankSettled), "credit_used", "The credit is used: its bank took up the documents and released them", "استُخدم الاعتماد: تسلّم بنكه المستندات وأفرج عنها");
   // a new version that changes what the credit says is an amendment, whoever calls it a correction: the credit's terms
   // stand until the beneficiary accepts it (UCP 600, Art. 10(a)-(c))
   if (type === "LC" && prev && !amends && st.orgs[prev.submittedBy]?.kind === "bank") {

@@ -170,6 +170,18 @@ describe("under a letter of credit", () => {
     expect(creditOf(st, file(id))?.amount).toBe(30000);
   });
 
+  it("a credit its bank took up the documents under and released is used: nothing of it is amended after", () => {
+    setEnv({ sandbox: true });
+    const id = open();
+    const { bank, desk } = bankOn(id);
+    st.orgs[bank].verified = "verified";
+    COMMANDS.submitDocument(st, desk, id, item(id, "LC").key, pdf("lc"), "link", undefined, { number: "STB-ILC-4", currency: "USD", total: 30000 });
+    // (the bank's release of the documents settles its part: banking acts set it)
+    file(id).bankSettled = AT;
+    expect(() => COMMANDS.submitDocument(st, desk, id, item(id, "LC").key, pdf("lc2"), "link", undefined, { number: "STB-ILC-4", currency: "USD", total: 36000, amendment: "1" }))
+      .toThrow(expect.objectContaining({ code: "credit_used" }));
+  });
+
   it("the credit's terms never reach the declaration, nor the broker's or customs' view", () => {
     const id = open();
     COMMANDS.submitDocument(st, imp, id, item(id, "LC").key, pdf("lc"), "member", undefined, { number: "ILC-26-5", currency: "USD", total: 30000 });
