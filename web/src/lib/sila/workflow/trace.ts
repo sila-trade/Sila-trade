@@ -66,6 +66,8 @@ export function observe(st: Pick<State, "requests" | "notices" | "bankSets" | "d
     for (const x of ["set:sent", "importer:honoured", ...(s.payment === "lc" ? ["bank:complying"] : [])]) e.add(x);
     e.add(s.payment === "cad" && s.collection === "da" ? "bank:accepted" : "bank:released");
   }
+  // the goods taken against the bank's shipping guarantee, before the original bills were released
+  if (s.guarantee) e.add("guarantee");
   const amendments = s.docs.map((d) => st.docs[d]).filter((d) => d?.type === "LC" && !!d.amendment);
   if (amendments.length || s.checklist.some((i) => i.type === "LC" && !!i.amendAsked)) e.add("amend:asked");
   if (amendments.length) e.add("amend:issued");
@@ -90,7 +92,7 @@ export function observe(st: Pick<State, "requests" | "notices" | "bankSets" | "d
 /** Whether `observe` records this event: what an order may be written in (a document type by the catalog's names). */
 export function recorded(ev: string, types: string[]): boolean {
   const [k, v = ""] = ev.split(":");
-  if (["open", "loaded", "arrived", "cancelled", "cancelled:credit"].includes(ev)) return true;
+  if (["open", "loaded", "arrived", "guarantee", "cancelled", "cancelled:credit"].includes(ev)) return true;
   if (k === "amend") return ["asked", "issued", "answered"].includes(v);
   if (k === "cancel") return ["asked", "sent", "answered", "recorded"].includes(v);
   if (k === "asked") { const [what, who] = v.split("@"); return (what === "seller-docs" && !who) || ((what === "transport" || types.includes(what)) && ["supplier", "importer", "bank", "agent", "forwarder", "broker", "other"].includes(who)); }
@@ -103,4 +105,5 @@ export function recorded(ev: string, types: string[]): boolean {
 export const choicesOf = (s: Shipment): Choices => ({
   payment: s.payment, collection: s.payment === "cad" ? s.collection ?? "dp" : undefined, mode: s.mode,
   bill: s.mode === "sea" ? (s.billKind ?? "paper") as Choices["bill"] : undefined, books: sellerCarries(s.incoterm) ? "seller" : "buyer",
+  ...(s.guarantee ? { guarantee: true } : {}),
 });

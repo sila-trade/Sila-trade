@@ -8,7 +8,7 @@ import { clock } from "@/lib/sila/env";
 import { askedAgain, hasAgent } from "@/lib/sila/catalog";
 import { availableFrom, collectingOf, isDeclared, isLater, isOpen } from "@/lib/sila/engine";
 import { govName } from "@/lib/sila/law";
-import { canAmend } from "@/lib/sila/policy";
+import { canAmend, canReturnGuarantee } from "@/lib/sila/policy";
 import { CUSTOMS } from "@/lib/sila/gov";
 import type { Me } from "@/lib/sila/me";
 import { stepDetail, stepsOf, stepTitle, UNNAMED_AGENT, type Step } from "@/lib/sila/process";
@@ -20,6 +20,7 @@ import { useT } from "../i18n-provider";
 import { Card, CardHeader, cx } from "../ui";
 import { ItemBadge, laterText, notYet, useNow, useTx } from "./bits";
 import { NameAgent } from "./checklist";
+import { ReturnGuarantee } from "./bank-space";
 
 /**
  * The import, step by step, for this file: what has happened, what is happening now and what comes next, who does
@@ -35,6 +36,7 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
   const steps = stepsOf(s, now, !creditPending(me.st, s), sets)
     .filter((x) => (x.key !== "papers" || me.org.id === s.importer || me.org.id === s.broker || me.org.kind === "operator") && (x.key !== "payment" || sale));
   const [shown, setShown] = useState<Record<string, boolean>>({});
+  const [returning, setReturning] = useState(false);
   const d = s.declaration;
   const unnamed = s.mode === "air" ? tx("the airline's cargo agent", "وكيل الشحن الجوي لشركة الطيران") : tx("the carrier's shipping agent", "الوكيل الملاحي للناقل");
   // (a party not named yet, the supplier of a file a broker opened, is no one to show)
@@ -53,6 +55,7 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
   const askerOf = (it: { question?: string }) => { const o = me.st.orgs[s.customs.questions.find((q) => q.id === it.question)?.org ?? CUSTOMS]; return o ? govName(o) : undefined; };
   const status = (st: Step): React.ReactNode => {
     if (st.key === "payment") return paying(st);
+    if (st.key === "arrival" && s.guarantee) return guaranteed(s.guarantee);
     if (st.key !== "declaration") return null;
     // (to the broker its next step says it, and leads to the sheet)
     if (d.state === "draft") return isBroker ? null : tx("Prepared, waiting for the licensed broker's approval", "مُعدّ، بانتظار اعتماد المخلّص المرخّص");
@@ -61,6 +64,17 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
     if (st.state === "now" && isBroker && held.length) return tx(`Starts once ${importer} sends you the documents.`, `يبدأ بعد أن يرسل إليكم ${importer} المستندات.`);
     return null;
   };
+  // the goods in before the original bills: delivered against the bank's shipping guarantee, until an original bill is
+  // handed to the agent, which returns it (the broker isn't told the bank)
+  function guaranteed(g: NonNullable<Shipment["guarantee"]>): React.ReactNode {
+    const bank = g.bank ? L(me.st.orgs[g.bank]?.short ?? { en: "", ar: "" }) : me.org.id === s.importer ? tx("your bank", "بنككم") : tx(`${owns(importer)} bank`, `بنك ${importer}`);
+    if (g.back) return tx(`Against ${owns(bank)} shipping guarantee ${g.ref}, returned once an original bill of lading was handed in on ${fmtDate(g.back.at, "en")}`, `مقابل الضمان الملاحي ${g.ref} من ${bank}، وأُعيد بعد تسليم أصل بوليصة الشحن في ${fmtDate(g.back.at, "ar")}`);
+    const said = tx(`Against ${owns(bank)} shipping guarantee ${g.ref} of ${fmtDate(g.on, "en")}, until an original bill of lading is handed in`, `مقابل الضمان الملاحي ${g.ref} من ${bank} بتاريخ ${fmtDate(g.on, "ar")}، حتى يُسلَّم أصل بوليصة الشحن`);
+    // (the agent records the original it took here; the importer's next step leads it there)
+    return me.org.id === s.agent && canReturnGuarantee(me.st, s, me.actor)
+      ? <>{said}. <button onClick={() => setReturning(true)} className="font-medium text-sea-700 underline-offset-2 hover:underline">{tx("Record the original taken", "سجّلوا تسلّم الأصل")}</button></>
+      : said;
+  }
   // where the money stands: the supplier's to present, the bank's to decide, or what the bank decided
   function paying(st: Step): React.ReactNode {
     if (st.state === "upcoming") return null;
@@ -192,6 +206,7 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
           );
         })}
       </ol>
+      <ReturnGuarantee s={s} me={me} open={returning} onClose={() => setReturning(false)} />
     </Card>
   );
 }

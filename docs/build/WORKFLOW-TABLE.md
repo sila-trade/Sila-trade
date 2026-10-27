@@ -46,9 +46,12 @@ against them. Sources: docs/build/TRADE-FLOWS.md.
 | S9 | the transport document is in | the goods are loaded | always | Maritime Law Art. 176–178; UCP 600 Art. 19–25; TRADE-FLOWS S9 |
 | S13 | the delivery order is in | the goods arrive | by sea or air | Maritime Law Art. 184; TRADE-FLOWS S12–S13 |
 | S13 | the delivery order is in | the bank releases the documents to the importer, or the bank releases the documents against the accepted draft | paid by credit or by collection, a paper bill or an eBL | Maritime Law Art. 178, 185; URC 522 Art. 7(c); UCP 600; TRADE-FLOWS §5 |
+| P4.x | the importer's bank issues its shipping guarantee to the carrier | the goods arrive; the transport document is in | paid by credit or by collection, a paper bill, the goods taken against the bank's shipping guarantee | Maritime Law Art. 185; common bank practice; TRADE-FLOWS P4.x |
+| P4.x | the delivery order is in | the importer's bank issues its shipping guarantee to the carrier | paid by credit or by collection, a paper bill, the goods taken against the bank's shipping guarantee | Maritime Law Art. 185; common bank practice; TRADE-FLOWS P4.x |
 | S14 | the broker is told the file is ready to declare | the bank releases the documents to the importer, or the bank releases the documents against the accepted draft | paid by credit or by collection | CCL Art. 27(1), 48; URC 522 Art. 7(c); UCP 600; TRADE-FLOWS S11, S14 |
 | S14 | the broker is told the file is ready to declare | the seller's shipping documents are in | always | CCL Art. 47–49; TRADE-FLOWS S14 |
 | S14 | the licensed broker approves the declaration | the bank releases the documents to the importer, or the bank releases the documents against the accepted draft | paid by credit or by collection | CCL Art. 27(1); TRADE-FLOWS S11, S14 |
+| S14 | the licensed broker approves the declaration | the importer's bank issues its shipping guarantee to the carrier | paid by credit or by collection, the goods taken against the bank's shipping guarantee | CCL Art. 27(1), 48; TRADE-FLOWS S14, P4.x |
 | S14 | the licensed broker approves the declaration | the delivery order is in | by sea or air | CCL Art. 111; KGAC import workflow; TRADE-FLOWS S13–S14 |
 | S14 | the declaration is prepared | the broker has the file | always | CCL Art. 108–111 |
 | S14 | the licensed broker approves the declaration | the seller's shipping documents are in; the transport document is in | always | CCL Art. 27(1), 47–49; TRADE-FLOWS S14 |

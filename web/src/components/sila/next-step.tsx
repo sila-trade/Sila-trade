@@ -13,7 +13,7 @@ import { requestChat, requestMessage } from "@/lib/sila/request-message";
 import { ReleaseModal } from "./release";
 import { autoGov, autoRoute, invoiceIn, needsDoc, releasePlan } from "@/lib/sila/view";
 import { canNameBroker, canSetDistribution, releaseTargets } from "@/lib/sila/policy";
-import { NameBank, RecordBankRelease } from "./bank-space";
+import { NameBank, RecordBankRelease, RecordGuarantee, ReturnGuarantee } from "./bank-space";
 import { NameSupplier } from "./name-supplier";
 import { NameBroker } from "./name-broker";
 import { tidy } from "@/lib/i18n";
@@ -48,6 +48,7 @@ export function NextStep({ s, me, here, onSubmit, onRemind, onMessage, onOpen, o
   const [releasing, setReleasing] = useState(false);
   const [naming, setNaming] = useState(false);
   const [recording, setRecording] = useState(false);
+  const [guaranteeing, setGuaranteeing] = useState<"" | "record" | "back">("");
   const [supplying, setSupplying] = useState(false);
   const [brokering, setBrokering] = useState(false);
   const [sharing, setSharing] = useState(false);
@@ -69,6 +70,8 @@ export function NextStep({ s, me, here, onSubmit, onRemind, onMessage, onOpen, o
     else if (a.kind === "details") onDetails?.();
     else if (a.kind === "bank") setNaming(true);
     else if (a.kind === "bankRelease") setRecording(true);
+    else if (a.kind === "guarantee") setGuaranteeing("record");
+    else if (a.kind === "guaranteeBack") setGuaranteeing("back");
     else if (a.kind === "supplier") setSupplying(true);
     else if (a.kind === "nameBroker") setBrokering(true);
     else if (a.kind === "share") setSharing(!sharing);
@@ -126,6 +129,8 @@ export function NextStep({ s, me, here, onSubmit, onRemind, onMessage, onOpen, o
       <ReleaseModal s={s} me={me} open={releasing} onClose={() => setReleasing(false)} />
       <NameBank s={s} me={me} open={naming} onClose={() => setNaming(false)} />
       {(plan.primary?.kind === "bankRelease" || plan.secondary?.kind === "bankRelease") && <RecordBankRelease s={s} me={me} open={recording} onClose={() => setRecording(false)} />}
+      {(plan.primary?.kind === "guarantee" || plan.secondary?.kind === "guarantee") && <RecordGuarantee s={s} me={me} open={guaranteeing === "record"} onClose={() => setGuaranteeing("")} />}
+      {plan.primary?.kind === "guaranteeBack" && <ReturnGuarantee s={s} me={me} open={guaranteeing === "back"} onClose={() => setGuaranteeing("")} />}
       {!s.exporter && <NameSupplier s={s} me={me} open={supplying} onClose={() => setSupplying(false)} />}
       {canNameBroker(s, me.actor) && <NameBroker s={s} me={me} open={brokering} onClose={() => setBrokering(false)} />}
     </section>

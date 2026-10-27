@@ -24,7 +24,7 @@ import { type BriefFigures, monthName } from "./brief";
 import { isAdmin, isLicensed } from "./roles";
 import { addsFor, approveBlockers, fileBlockers, outcomeBlockers, prepareBlockers, submitBlockers } from "./procedure";
 import { flag, need, needNone, type Blocker } from "./refuse";
-import { bankJoined, remindable, canReturnOriginals, canRecordAfterFiling, canCheckCredit, canConfirmPayment, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canAskImporter, canPlanAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, claimsAccount, canClearFiles, canRecordExemption, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canCloseCompany, seatEndBlock, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canAnswerShipment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, eblActive, canSendEblAway, canAnswerSurrender, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerCollection, canReleaseGoods, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment, declinableAs, bankHolds, creditStands, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel, canRecordBankReleaseFromNotice, canSetBackstop, canRecordStep, canAddInvoice, canNameBroker } from "./policy";
+import { bankJoined, remindable, canRecordGuarantee, canReturnGuarantee, canReturnOriginals, canRecordAfterFiling, canCheckCredit, canConfirmPayment, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canAskImporter, canPlanAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, claimsAccount, canClearFiles, canRecordExemption, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canCloseCompany, seatEndBlock, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canAnswerShipment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, eblActive, canSendEblAway, canAnswerSurrender, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerCollection, canReleaseGoods, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment, declinableAs, bankHolds, creditStands, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel, canRecordBankReleaseFromNotice, canSetBackstop, canRecordStep, canAddInvoice, canNameBroker } from "./policy";
 import { NAMES_SIGNERS, namedAs, surrenderee, validBic, validCarrierCode, validLei } from "./parties";
 import { bankAtWork, bankSpace, CUSTOMS, docsOn, inForce, needsDoc, releasePlan, seesChecklist, seesDoc, toRelease, usersOf, getsLater } from "./view";
 import type { MailKind } from "./mail";
@@ -3594,6 +3594,57 @@ export function recordBankRelease(st: State, a: Actor, shipId: string, ref: stri
 }
 
 /**
+ * The goods arrived before the original bills of lading, still with the importer's bank: the bank issued its shipping
+ * guarantee to the carrier, indemnifying it for delivering without an original, and the shipping agent issues the
+ * delivery order against it. The importer records it under the bank's reference, and the day the bank issued it. Under
+ * a credit, banks issue one against the applicant's undertaking to take up the documents whatever their discrepancies:
+ * that stays between the importer and its bank.
+ */
+export function recordGuarantee(st: State, a: Actor, shipId: string, ref: string, on = "") {
+  const s = ship(st, shipId);
+  stillOpen(s);
+  need(canRecordGuarantee(st, s, a), "not_now", "Only the importer records its bank's shipping guarantee, once, while the original bills are with the bank and the delivery order is still to come", "لا يسجّل الضمان الملاحي إلا المستورد، مرة واحدة، ما دامت أصول البوليصة لدى البنك ولم يصدر إذن التسليم بعد");
+  const theirs = ref.trim().slice(0, 80), t = now();
+  need(theirs, "no_ref", "Give the bank's reference for the guarantee", "أدخلوا مرجع البنك للضمان");
+  need(!on || (!Number.isNaN(Date.parse(on)) && kwDay(on) <= kwDay(t) && kwDay(on) >= kwDay(s.createdAt)), "bad_day", `Give the day the bank issued it: from ${fmtDate(s.createdAt, "en")} to today`, `أدخلوا يوم إصدار البنك له: من ${fmtDate(s.createdAt, "ar")} إلى اليوم`);
+  const day = on ? new Date(on).toISOString() : t;
+  s.guarantee = { ...(s.bank ? { bank: s.bank } : {}), ref: theirs, on: day, at: t, by: a.person };
+  const imp = orgName(st, a.org), bank = s.bank ? orgName(st, s.bank) : b(`${owns(imp.en)} bank`, `بنك ${imp.ar}`);
+  const agent = s.agent ? orgName(st, s.agent) : b("the shipping agent", "الوكيل الملاحي");
+  addEvent(s, t, b(`${imp.en} recorded ${owns(bank.en)} shipping guarantee to the carrier, issued on ${fmtDate(day, "en")}${refIn(theirs)}: ${agent.en} issues the delivery order against it`, `سجّلت ${imp.ar} الضمان الملاحي من ${bank.ar} للناقل، الصادر في ${fmtDate(day, "ar")}${refIn(theirs)}: تصدر ${agent.ar} إذن التسليم مقابله`), nameOf(st, a), "banks");
+  audit(st, a, "trade", b(`Recorded ${owns(bank.en)} shipping guarantee on ${s.id}${refIn(theirs)}`, `سجّل الضمان الملاحي من ${bank.ar} في ${s.id}${refIn(theirs)}`));
+  // the agent issues the delivery order against it, and the broker collects it there (the broker isn't told which bank)
+  if (s.agent && st.orgs[s.agent]) notify(st, wsOf(st, s.agent), s.agent, b(`Shipping guarantee for the delivery order · ${s.id}`, `ضمان ملاحي لإذن التسليم · ${s.id}`),
+    b(`${owns(bank.en)} shipping guarantee ${theirs} stands in for an original bill of lading: issue the delivery order for ${imp.en} against it.`, `يقوم الضمان الملاحي ${theirs} من ${bank.ar} مقام أصل بوليصة الشحن: أصدروا إذن التسليم لـ${imp.ar} مقابله.`), fileHref(wsOf(st, s.agent), s.id), { mail: "update" });
+  if (s.broker && st.orgs[s.broker]) notify(st, "broker", s.broker, b(`Shipping guarantee for the delivery order · ${s.id}`, `ضمان ملاحي لإذن التسليم · ${s.id}`),
+    b(`${owns(imp.en)} bank issued a shipping guarantee${refIn(theirs)}: the delivery order is collected against it, without an original bill of lading.`, `أصدر بنك ${imp.ar} ضماناً ملاحياً${refIn(theirs)}: يُستلم إذن التسليم مقابله دون أصل بوليصة الشحن.`), fileHref("broker", s.id), { mail: "update" });
+}
+
+/**
+ * Delivered against the bank's shipping guarantee: once the bank has released the original bills, one is handed to the
+ * shipping agent, which returns the guarantee to the bank to be cancelled. The importer records it (or the agent, that
+ * it took the bill), once.
+ */
+export function returnGuarantee(st: State, a: Actor, shipId: string) {
+  const s = ship(st, shipId);
+  need(canReturnGuarantee(st, s, a), "not_now", "Recorded once, by the importer or the shipping agent, after the delivery order against the guarantee and once the bank has released the original bills", "يُسجَّل مرة واحدة، من المستورد أو الوكيل الملاحي، بعد إذن التسليم مقابل الضمان وبعد إفراج البنك عن أصول البوليصة");
+  const g = s.guarantee!, t = now();
+  g.back = { at: t, by: a.person };
+  const imp = orgName(st, s.importer), bank = g.bank ? orgName(st, g.bank) : b(`${owns(imp.en)} bank`, `بنك ${imp.ar}`);
+  const agent = s.agent ? orgName(st, s.agent) : b("the shipping agent", "الوكيل الملاحي");
+  addEvent(s, t, b(`An original bill of lading was handed to ${agent.en}: it returns ${owns(bank.en)} shipping guarantee${refIn(g.ref)} to the bank`, `سُلّم أصل بوليصة الشحن إلى ${agent.ar}، فتعيد الضمان الملاحي${refIn(g.ref)} إلى ${bank.ar}`), nameOf(st, a), "banks");
+  audit(st, a, "trade", b(`Recorded an original bill of lading handed in against the shipping guarantee on ${s.id}${refIn(g.ref)}`, `سجّل تسليم أصل بوليصة الشحن مقابل الضمان الملاحي في ${s.id}${refIn(g.ref)}`));
+  const title = b(`Original bill of lading handed in · ${s.id}`, `سُلّم أصل بوليصة الشحن · ${s.id}`);
+  if (a.org === s.importer && s.agent && st.orgs[s.agent]) notify(st, wsOf(st, s.agent), s.agent, title,
+    b(`${imp.en} handed you an original bill of lading for the goods delivered against ${owns(bank.en)} shipping guarantee ${g.ref}: return the guarantee to the bank.`, `سلّمتكم ${imp.ar} أصل بوليصة الشحن عن البضاعة المسلّمة مقابل الضمان الملاحي ${g.ref} من ${bank.ar}: أعيدوا الضمان إلى البنك.`), fileHref(wsOf(st, s.agent), s.id), { mail: "update" });
+  if (a.org !== s.importer) notify(st, "trade", s.importer, title,
+    b(`${agent.en} took an original bill of lading, and returns ${owns(bank.en)} shipping guarantee ${g.ref} to the bank.`, `تسلّمت ${agent.ar} أصل بوليصة الشحن، وتعيد الضمان الملاحي ${g.ref} إلى ${bank.ar}.`), fileHref("trade", s.id), { mail: "update" });
+  // the bank's liability under it ends once the carrier's side returns it (Sila e-mails no bank that hasn't joined the file)
+  if (g.bank && st.orgs[g.bank] && remindable(st, s, g.bank)) notify(st, wsOf(st, g.bank), g.bank, title,
+    b(`${agent.en} has an original bill of lading for the goods it delivered against your shipping guarantee ${g.ref}, and returns the guarantee to you.`, `لدى ${agent.ar} أصل بوليصة الشحن عن البضاعة التي سلّمتها مقابل ضمانكم الملاحي ${g.ref}، وتعيد الضمان إليكم.`), fileHref(wsOf(st, g.bank), s.id), { mail: "update" });
+}
+
+/**
  * The importer refuses the documents of a collection (or to accept the draft, or says it won't pay the accepted draft
  * when it falls due), and says why: the bank records it and passes the reasons on to the seller (URC 522 Art. 26(c)(iii)).
  * A credit's complying documents are honoured by the bank whatever the importer says: nothing to refuse there.
@@ -6370,7 +6421,7 @@ export const SIGNED = [
   "submitDocument", "addDocument", "addPaper", "renewPaper", "appointBroker", "appointBrokerByEmail", "approveDeclaration", "issueBl", "endorseEbl", "transferEbl", "surrenderEbl", "eblToPaper", "answerSurrender",
   "sendEblAway", "surrenderElsewhere", "askSurrender", "presentBankSet", "presentAsTheyAre", "recordBankAct", "releaseGoods", "giveKyb",
   "answerAmendment", "answerWaiver", "declineCredit", "setCollectionTerms", "instructCollection", "declineAmendment", "sendAdvice",
-  "sendCreditCancel", "answerCreditCancel", "recordCreditCancel", "recordBankRelease", "closeCompany",
+  "sendCreditCancel", "answerCreditCancel", "recordCreditCancel", "recordBankRelease", "recordGuarantee", "closeCompany",
 ] as const satisfies readonly (keyof typeof COMMANDS)[];
 export const isSigned = (name: string) => (SIGNED as readonly string[]).includes(name);
 
@@ -6380,7 +6431,7 @@ const RAW = {
   cancelShipment, sendCreditCancel, answerCreditCancel, recordCreditCancel, deleteShipment, clearFiles, recordExemption, correctDetails, answerOrder, declineRequest, answerCollection, confirmCredit, confirmPayment, sendAdvice, sendSetOriginals, receiveOriginals, setShared, releaseDocuments, shareWithBank, askImporter, closeBankSpace, releaseGoods, appointBroker, appointBrokerByEmail, setMandateSharing, renewPaper, addPaper, endMandate, inviteOrg,
   papersToAccounts, recheckFiles, retariffFiles, inviteClient, inviteBroker, changeEmail, setContact, setCustomsCode, setOwnEmail, acceptAppointment, declineAppointment, acceptShipment, declineShipment, nameBroker, claimAccount, registerCompany, addMember, addPersonAt, renamePersonAt, addOrg, setAccess, removeMember, closeAccount, deleteAccountOf, closeCompany, joined, returnItem,
   prepareDeclaration, approveDeclaration, recordFiled, recordAfterFiling,
-  makeBankSet, nameBank, sendOriginals, returnOriginals, setCollectionTerms, instructCollection, declineAmendment, presentBankSet, presentAsTheyAre, recordBankAct, answerAmendment, answerWaiver, honourCollection, refuseCollection, recordBankRelease, declineCredit, recordSetPdf, recordPackagePdf, recordBrief, answerQuestion, replyQuestion, viewPack, setDigest, setPostConfig, setBackstop, recordStep,
+  makeBankSet, nameBank, sendOriginals, returnOriginals, setCollectionTerms, instructCollection, declineAmendment, presentBankSet, presentAsTheyAre, recordBankAct, answerAmendment, answerWaiver, honourCollection, refuseCollection, recordBankRelease, recordGuarantee, returnGuarantee, declineCredit, recordSetPdf, recordPackagePdf, recordBrief, answerQuestion, replyQuestion, viewPack, setDigest, setPostConfig, setBackstop, recordStep,
   markReviewed, askQuestion, askDocuments, passOn, askOptional, viewAgencyFile, markAgencyChecked, planAgency,
   recordOutcome, decideAlert, checkByHand, screened, diligenced, reviewFinding, changeAccount,
   decideVerification, resolveReview, suspendOrg, removeOrg, removePersonAt, editOrg, addRule, toggleRule, publishRules, remindDue, sendDigests, sendMessage, readMessages, markRead,

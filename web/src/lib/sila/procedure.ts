@@ -55,10 +55,12 @@ const bankHolds = (st: Pick<State, "orgs">, s: Shipment): Blocker[] => {
 /**
  * A bill of lading to order, paid through the banks: the original bills reach the importer from its bank once it pays,
  * accepts the draft or settles (URC 522 Art. 7; UCP 600), and the shipping agent issues the delivery order against one
- * handed in to it (Maritime Commercial Law Art. 185). A flag: the agent may still deliver against a bank's guarantee.
+ * handed in to it (Maritime Commercial Law Art. 185). A flag: the agent may still deliver against the bank's shipping
+ * guarantee, which the importer records (canRecordGuarantee): then nothing waits for the bill.
  */
 export const billAtBank = (st: St, s: Shipment): Blocker[] => {
-  if (s.mode !== "sea" || (s.billKind ?? "paper") !== "paper" || s.originals?.how === "telex" || s.bankHold) return [];
+  // (issued against the bank's shipping guarantee instead, as the importer recorded)
+  if (s.mode !== "sea" || (s.billKind ?? "paper") !== "paper" || s.originals?.how === "telex" || s.bankHold || s.guarantee) return [];
   const w = docsWithBank(st, s);
   if (!w) return [];
   const imp = short(st, s.importer, { en: "the importer", ar: "المستورد" });
@@ -75,8 +77,8 @@ export const billAtBank = (st: St, s: Shipment): Blocker[] => {
       : `أفرج ${bank.ar} عن المستندات لطرف آخر بتعليمات ${seller.ar}، ومعها أصول بوليصة الشحن: يصدر إذن التسليم مقابل أصل يُسلَّم`)];
   }
   const how = w.ask === "settle" ? { en: "settles under the credit", ar: "تسدّد بموجب الاعتماد" } : w.ask === "accept" ? { en: "accepts the draft", ar: "تقبل الكمبيالة" } : { en: "pays for the documents", ar: "تدفع قيمة المستندات" };
-  return [flag("bill_at_bank", `The original bills of lading are with ${bank.en} until ${imp.en} ${how.en}: the delivery order is issued against one handed in`,
-    `أصول بوليصة الشحن لدى ${bank.ar} حتى ${how.ar} ${imp.ar}: يصدر إذن التسليم مقابل أصل يُسلَّم`)];
+  return [flag("bill_at_bank", `The original bills of lading are with ${bank.en} until ${imp.en} ${how.en}: the delivery order is issued against one handed in, or against the bank's shipping guarantee`,
+    `أصول بوليصة الشحن لدى ${bank.ar} حتى ${how.ar} ${imp.ar}: يصدر إذن التسليم مقابل أصل يُسلَّم، أو مقابل الضمان الملاحي من البنك`)];
 };
 
 // ------------------------------------------------------------------ documents
@@ -326,7 +328,8 @@ export function approveBlockers(st: St, s: Shipment, a: Actor): Blocker[] {
 /**
  * Paid for through the banks, the documents the goods are declared from reach the importer from its bank: against
  * payment or acceptance under a collection (URC 522 Art. 7), once it has settled under a credit. The declaration is
- * prepared from the copies on the file and approved once the bank has released the originals.
+ * prepared from the copies on the file and approved once the bank has released the originals; or, the goods taken
+ * against the bank's shipping guarantee before then, on the copies.
  */
 function docsAtBank(st: St, s: Shipment): Blocker[] {
   const w = docsWithBank(st, s);
@@ -334,6 +337,11 @@ function docsAtBank(st: St, s: Shipment): Blocker[] {
   const bank = w.bank ? short(st, w.bank, { en: "the bank", ar: "البنك" }) : { en: `${owns(short(st, s.importer, { en: "the importer", ar: "المستورد" }).en)} bank`, ar: `بنك ${short(st, s.importer, { en: "the importer", ar: "المستورد" }).ar}` }, imp = short(st, s.importer, { en: "the importer", ar: "المستورد" }), sel = short(st, s.exporter, { en: "the seller", ar: "البائع" });
   if (w.ended === "returned") return [blocker("bank_documents", `${bank.en} returned the documents to ${sel.en} unpaid: ${imp.en} hasn't got them to declare the goods`, `أعاد ${bank.ar} المستندات إلى ${sel.ar} دون سداد: فليست لدى ${imp.ar} للتصريح بالبضاعة`)];
   if (w.ended === "delivered") return [blocker("bank_documents", `${bank.en} released the documents to another party on ${owns(sel.en)} instruction: ${imp.en} hasn't got them to declare the goods`, `أفرج ${bank.ar} عن المستندات لطرف آخر بتعليمات ${sel.ar}: فليست لدى ${imp.ar} للتصريح بالبضاعة`)];
+  // the goods taken against the bank's shipping guarantee: declared on the file's copies, the importer undertaking to
+  // produce the originals (GCC Common Customs Law Art. 27(1): the invoice within 90 days; Art. 48: the other documents,
+  // against a guarantee or undertaking). Customs' to accept: Sila only says so
+  if (s.guarantee) return [flag("originals_later", `The original documents are still with ${bank.en}: customs takes the copies against ${owns(imp.en)} undertaking to produce the originals (the invoice within 90 days)`,
+    `ما زالت المستندات الأصلية لدى ${bank.ar}: تقبل الجمارك النسخ مقابل تعهد ${imp.ar} بتقديم الأصول (الفاتورة خلال 90 يوماً)`)];
   // (before the bank is named, or after the one named declined, the documents still come through the importer's bank)
   return [blocker("bank_documents", w.ask === "settle"
     ? `The documents come to ${imp.en} from ${bank.en}, the bank of the credit, once it releases them: approve once it has`

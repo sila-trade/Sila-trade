@@ -819,6 +819,13 @@ export type Shipment = {
    * under the bank's reference (`on`, the day the bank released them).
    */
   bankRelease?: { bank: string; ref: string; on: string; at: string; by: string };
+  /**
+   * The goods arrived before the original bills of lading, still with the importer's bank: the bank issued its shipping
+   * guarantee to the carrier, and the shipping agent issues the delivery order against it instead of an original. The
+   * importer recorded it under the bank's reference (`on`, the day the bank issued it). `back`: an original bill was
+   * handed to the agent once the bank released them, and the agent returns the guarantee to the bank.
+   */
+  guarantee?: { bank?: string; ref: string; on: string; at: string; by: string; back?: { at: string; by: string } };
   /** under a credit: when it first counted, and the supplier was asked for its documents under it */
   creditAskedAt?: string;
   /** the applicant checked the credit its bank issued (this version of it) against its application, and took it */

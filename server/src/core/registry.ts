@@ -194,6 +194,10 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   honourCollection: spec(t(id, id, iso.optional(), text(80).optional()), onFile, { ws: ["trade"] }),
   // and of its bank's release of the documents, where the bank isn't on Sila: the bank's reference and the day
   recordBankRelease: spec(t(id, text(80), iso.optional()), onFile, { ws: ["trade"] }),
+  // the goods in before the original bills: the importer's record of its bank's shipping guarantee to the carrier (the
+  // bank's reference and the day), and of an original bill handed to the agent after, by the importer or the agent
+  recordGuarantee: spec(t(id, text(80), iso.optional()), onFile, { ws: ["trade"] }),
+  returnGuarantee: spec(t(id), onFile, { link: true }),
   sendOriginals: spec(t(id, text(80).optional(), text(80).optional()), onFile, { link: true }),
   returnOriginals: spec(t(id, text(80), text(80).optional()), onFile),
   sendSetOriginals: spec(t(id, id, text(80), text(80).optional()), onFile, { link: true }),

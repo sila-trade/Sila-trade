@@ -3039,6 +3039,18 @@
    ]
   },
   {
+   "en": "Original bill of lading handed in · {file}",
+   "ar": "سُلّم أصل بوليصة الشحن · {file}",
+   "to": [
+    "agent",
+    "importer",
+    "importer's bank"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
    "en": "Packing list needs correction · {file}",
    "ar": "قائمة التعبئة بحاجة إلى تصحيح · {file}",
    "to": [
@@ -3387,6 +3399,17 @@
     "broker"
    ],
    "mail": []
+  },
+  {
+   "en": "Shipping guarantee for the delivery order · {file}",
+   "ar": "ضمان ملاحي لإذن التسليم · {file}",
+   "to": [
+    "agent",
+    "broker"
+   ],
+   "mail": [
+    "update"
+   ]
   },
   {
    "en": "Supplier: {name} · {file}",

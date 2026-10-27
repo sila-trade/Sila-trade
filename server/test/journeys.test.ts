@@ -126,7 +126,9 @@ const UNPAID: Pace[] = ["unpaid-held", "unpaid-lapsed", "unpaid-delivered", "unp
  * go automatically, or held for it to send; its import licence running out before arrival, renewed. Sila's monitoring:
  * a possible sanctions match and a news report on the supplier, cleared, or confirmed (the supplier suspended, the sale
  * called off); a supplier's application refused once and given again; the bank's people changed by Sila's team. The
- * transport document covering two invoices, the importer adding the second as the file opens.
+ * transport document covering two invoices, the importer adding the second as the file opens. The goods in before the
+ * original bills, still with the importer's bank: the importer records the bank's shipping guarantee, the delivery order
+ * is issued and the declaration filed against it, and an original goes to the agent once the bank releases them.
  */
 const MORE_TURNS: Pace[] = ["line-declines", "agent-declines", "appointment-declined", "credit-declined", "amendment-declined", "amendment-rejected",
   "paper-amended", "returns-every", "broker-returns", "customs-asks-docs", "answered-in-words", "question-follow-up", "bank-asks", "reminders",
@@ -138,7 +140,7 @@ const MORE_TURNS: Pace[] = ["line-declines", "agent-declines", "appointment-decl
   "corrects-codes", "broker-removed", "line-removed", "agent-removed", "importer-removed", "release-adds-rule", "tariff-adds", "unshared-early", "resent", "prepares-early", "transfer-currency", "transfer-short", "invoice-differs", "unappointed-waiting", "insurance-late", "invoice-other-buyer",
   "unpaid-held", "unpaid-lapsed", "unpaid-delivered", "refused-returning", "returning-named", "refused-instructions", "maturity-differs", "flawed",
   "waiver-declined", "not-waived-returned", "instructions-honoured", "refused-twice", "waived-holding",
-  "unpaid-returned", "unpaid-protested", "unpaid-delivered-free", "held-returned", "unpaid-again-refused", "dishonoured-held", "named-bill", "two-invoices"];
+  "unpaid-returned", "unpaid-protested", "unpaid-delivered-free", "held-returned", "unpaid-again-refused", "dishonoured-held", "named-bill", "two-invoices", "shipping-guarantee"];
 /**
  * Who books the carriage and sends its document: the party that books it (the importer under E and F terms, the
  * supplier under C and D) through its forwarder, through its shipping line (the supplier, by sea: Sila's screens give the
@@ -200,7 +202,7 @@ const pacesOf = (pay: string): Pace[] => [...timingsOf(pay), "returns-invoice", 
   ...(pay === "open" || pay === "advance" ? ["ebl-away-back", "ebl-from-platform", "ebl-attached"] as Pace[] : []),
   // (paid in advance, the importer's transfer in another currency than the proforma asks, or short of it)
   ...(pay === "advance" ? ["transfer-currency", "transfer-short"] as Pace[] : []),
-  ...(["lc", "dp", "da"].includes(pay) ? ["bank-asks", "set-made", "bank-staff"] as Pace[] : []),
+  ...(["lc", "dp", "da"].includes(pay) ? ["bank-asks", "set-made", "bank-staff", "shipping-guarantee"] as Pace[] : []),
   // (a collecting bank checks the documents against the collection instruction; under a credit, the bank examines them)
   ...(pay === "dp" || pay === "da" ? ["originals-short"] as Pace[] : []),
   // (under D/A the bank's space has run out by the draft's maturity: there is nothing left to close)
@@ -312,6 +314,9 @@ const VALID: [string[], (c: Combo) => boolean][] = [
   [["pace", "carriage", "books"], (c) => c.pace !== "agent-removed" || (c.carriage !== "land" && (c.books === "self" || c.books === "line"))],
   // (an eBL reaches the bank on the register, the set received with it: no originals on paper to find one missing from)
   [["pace", "carriage"], (c) => c.pace !== "originals-short" || c.carriage !== "sea-ebl"],
+  // (a shipping guarantee stands in for an original bill of lading on paper, through the banks)
+  [["pace", "carriage"], (c) => c.pace !== "shipping-guarantee" || c.carriage === "sea-paper"],
+  [["pace", "pay"], (c) => c.pace !== "shipping-guarantee" || ["lc", "dp", "da"].includes(c.pay)],
   // the banks' choices on files paid through them; a credit's own terms under a credit (eUCP with the eBL), a
   // collection's under a collection, a deposit when paid in advance
   [["bank", "pay"], (c) => c.bank === "account" || ["lc", "dp", "da"].includes(c.pay)],
@@ -483,7 +488,7 @@ type Pace = "as-told" | "bank-late" | "takes-late" | "pays-late" | "returns-invo
   | "originals-short" | "corrects-codes" | "broker-removed" | "line-removed" | "agent-removed" | "importer-removed" | "release-adds-rule" | "tariff-adds" | "unshared-early" | "resent" | "prepares-early" | "transfer-currency" | "transfer-short" | "invoice-differs" | "unappointed-waiting" | "insurance-late" | "invoice-other-buyer"
   | "unpaid-held" | "unpaid-lapsed" | "unpaid-delivered" | "refused-returning" | "returning-named" | "refused-instructions" | "maturity-differs" | "flawed"
   | "waiver-declined" | "not-waived-returned" | "instructions-honoured" | "refused-twice" | "waived-holding"
-  | "unpaid-returned" | "unpaid-protested" | "unpaid-delivered-free" | "held-returned" | "unpaid-again-refused" | "dishonoured-held" | "named-bill" | "two-invoices";
+  | "unpaid-returned" | "unpaid-protested" | "unpaid-delivered-free" | "held-returned" | "unpaid-again-refused" | "dishonoured-held" | "named-bill" | "two-invoices" | "shipping-guarantee";
 /** Kuwait's tariff changed by a walk, put back before the next */
 let tariffMoved = false;
 /** the importer a broker opens its file for, where it isn't Gulf Horizon (a client the broker invited to Sila) */
@@ -1391,6 +1396,10 @@ function moveOnce(): boolean {
     doing(imp, "renews its import licence on its account", () => COMMANDS.renewPaper(st, actor(imp), "IL", PDF("IL-renewed.pdf"), { number: "IL-2027-120044", validUntil: iso(ETA + 360 * DAY) } as Entered)); turned = true;
     return true;
   }
+  // ---- the goods in before the original bills: the importer records its bank's shipping guarantee (offered beside its
+  // step), and hands an original to the agent once the bank releases them
+  if (pace === "shipping-guarantee" && !turned && rules.canRecordGuarantee(st, s, actor(imp))) { taking(imp, "records its bank's shipping guarantee to the carrier", () => COMMANDS.recordGuarantee(st, actor(imp), id, `SG-${step}`)); return true; }
+  if (planOf(imp)?.primary?.kind === "guaranteeBack") { doing(imp, "hands an original bill of lading to the agent, which returns the guarantee", () => COMMANDS.returnGuarantee(st, actor(imp), id)); return true; }
   // ---- a body's exemption, documents added beyond the checklist, the codes confirmed
   const lift = pace === "exemption" ? s.checklist.find((i) => rules.canRecordExemption(st, s, actor(imp), i)) : undefined;
   if (lift) { taking(imp, `records PAAF's exemption from the ${lift.label.en}`, () => COMMANDS.recordExemption(st, actor(imp), id, lift.key, `PAAF-EX-${step}`, iso(now))); return true; }
@@ -1821,7 +1830,7 @@ function moveOnce(): boolean {
     }
     // (an accepted draft: paid when it falls due, the importer told a week ahead)
     // (one that won't pay the draft at maturity doesn't pay it ahead)
-    if (ask && canAnswerPresentation(st, s, actor(imp), set) && isDo(imp) && !((pace === "dishonoured" || pace === "dishonoured-held") && ask === "maturity" && !turned) && !((pace === "unpaid-lapsed" || pace === "unpaid-delivered") && turned) && (ask !== "maturity" || now >= Date.parse(maturityOf(set)!) - 7 * DAY) && (pace !== "pays-late" || now > arrival())) { doing(imp, { pay: "pays the collection", accept: "accepts the draft", settle: "settles the credit with its bank", maturity: "pays the accepted draft when it falls due" }[ask], () => COMMANDS.honourCollection(st, actor(imp), id, set.id)); return true; }
+    if (ask && canAnswerPresentation(st, s, actor(imp), set) && isDo(imp) && !((pace === "dishonoured" || pace === "dishonoured-held") && ask === "maturity" && !turned) && !((pace === "unpaid-lapsed" || pace === "unpaid-delivered") && turned) && (ask !== "maturity" || now >= Date.parse(maturityOf(set)!) - 7 * DAY) && (pace !== "pays-late" || now > arrival()) && (pace !== "shipping-guarantee" || !!s.checklist.find((i) => i.type === "DO")?.doc)) { doing(imp, { pay: "pays the collection", accept: "accepts the draft", settle: "settles the credit with its bank", maturity: "pays the accepted draft when it falls due" }[ask], () => COMMANDS.honourCollection(st, actor(imp), id, set.id)); return true; }
     const next = nextActs(s, set, st.bankSets);
     const matures = set.acts?.find((x) => x.kind === "accepted")?.maturity;
     // what the importer refused is recorded first; documents (or a draft) go back when the seller's instruction says so;
@@ -2124,8 +2133,9 @@ on("picked")("every configuration, walked by whoever Sila tells to act", () => {
     walk(`${pay}-${form}${p === "as-told" ? "" : `-${p}`}`, { ...PAYS[pay], ...d }, p, { ...SETUP, books: PICKED[form].books as Books });
   });
 
-  // the credit's turns, whose orders no timing reaches: amended, and cancelled by agreement
-  for (const p of ["amended", "credit-cancelled"] as Pace[]) it(`lc, paper, ${p}`, () => {
+  // the credit's turns, whose orders no timing reaches: amended, cancelled by agreement, and the goods taken against the
+  // bank's shipping guarantee before the original bills
+  for (const p of ["amended", "credit-cancelled", "shipping-guarantee"] as Pace[]) it(`lc, paper, ${p}`, () => {
     const { label: _l, ...d } = FORMS.paper;
     walk(`lc-paper-${p}`, { ...PAYS.lc, ...d }, p, { ...SETUP, books: "self" });
   });

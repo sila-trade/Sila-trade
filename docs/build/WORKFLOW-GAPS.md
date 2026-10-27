@@ -70,17 +70,35 @@ agent). But who chooses the broker varies:
     job);
   - the message catalogue, with the five new messages (`MESSAGES.md`).
 
+### 1.1 The bank's shipping guarantee (built 27 October)
+
+- **Recording it:** once the goods are in and the original bills of lading are still with the importer's bank, the
+  importer's step offers *record a shipping guarantee*: the bank's reference and the day, signed. The guarantee is the
+  bank's; Sila keeps it as the importer states it, like the release by a bank not on Sila.
+- **The delivery order:** it no longer waits for an original. The shipping agent is told to issue it against the
+  guarantee, and whoever collects it (the broker, else the importer) is told to hand the guarantee in. The broker isn't
+  told which bank.
+- **The declaration:** the broker approves it from the copies on the file. Customs takes them against the importer's
+  undertaking to produce the originals (GCC Common Customs Law Art. 27(1), the invoice within 90 days; Art. 48, the
+  other documents). That is customs' to accept: Sila shows it as a note, not a hold.
+- **Afterwards:** once the bank releases the originals (paid, accepted or settled, or the release recorded), the
+  importer's step is to hand one to the agent. The importer records it (or the agent, that it took it); the agent
+  returns the guarantee to the bank, which is told if it is on Sila.
+- **Checks:** a rules test (`server/test/guarantee.test.ts`); a walk turn under a credit and both collections
+  (`shipping-guarantee`); the trade's order (`workflow/flows.ts`: the delivery order and the approval follow the bank's
+  release, or the guarantee); two new messages in the catalogue.
+
 ## 2. Other gaps
 
 | # | Gap | Practice | Sila today | Proposal | Needs |
 |---|---|---|---|---|---|
-| 2 | **A broker's clients who aren't on Sila** | Brokers are Sila's way in (free for them), and most of their clients won't register at first | A broker opens a file only for a client that has registered, been verified and signed its appointment | A broker opens the file for a client invited by e-mail. The client signs the appointment from a link, typing its name as suppliers do, and the broker gives the client's papers. The client registers later for its own view | Your decision: the importer, not the broker, releases documents today (ADR 0014) |
-| 3 | **Files a forwarder runs for its client** | Small importers leave everything to their forwarder | Only the importer or its broker opens a file | The same as 2, for a forwarder, once 2 is settled | Your decision, after 2 |
+| 2 | **A broker's clients who aren't on Sila** | Brokers are Sila's way in (free for them), and most of their clients won't register at first | A broker opens a file only for a client that has registered, been verified and signed its appointment | Kept as it is (owner, 27 October): the client engages the supplier, pays for the goods and authorises the broker, so it stays the one on the file. If brokers ask, the most to add is a broker inviting a client by e-mail, which still names its supplier and signs from a link | Decided |
+| 3 | **Files a forwarder runs for its client** | Small importers leave everything to their forwarder | Only the importer or its broker opens a file | As 2: the importer stays on the file. Its forwarder already arranges the clearance from its link (§1) | Decided |
 | 4 | **Duty exemptions** | PAI exempts licensed manufacturers' raw materials, packaging, spare parts and machinery from duty, on its exemption certificate, which customs applies at clearance | No exemption document; the duty estimate charges the tariff's rate | The importer adds PAI's exemption certificate to the file; the declaration sheet and the duty estimate show the lines it covers | A broker to confirm it is per shipment |
 | 5 | **The importer declaring itself** | The law accepts the declaration from the goods owner or its authorised representative (Art. 110). Large importers have their own clearance staff | Sila keeps the licensed broker as the declarant: a product choice (`TRADE-FLOWS.md` §10.3) | Keep. Revisit when a large importer asks | Your decision, later |
 | 6 | **Express couriers** | DHL, Aramex and others clear parcels under their own licence for the consignee | Not covered | Out of the MVP: small parcels, the courier is the declarant | None now |
 | 7 | **Customs regimes other than home use** | Temporary admission (exhibitions, project equipment), transit to Iraq, free zones, re-export | Only import for home use | Out of the MVP. Transit to Iraq is the large one, for later | None now |
-| 8 | **Delivery before the original bill arrives** | Under a credit the goods can arrive before the originals. The importer's bank gives the line a shipping guarantee, and the line issues the delivery order against it | Flagged on the file ("the agent may still deliver against a bank's guarantee"); the bank guarantee is a document type, but no step records it | Let the importer record the bank's shipping guarantee, under its reference, as what the delivery order was issued against | A broker to confirm the lines' practice (`TRADE-FLOWS.md` §10.11) |
+| 8 | **Delivery before the original bill arrives** | Under a credit or a collection the goods can arrive before the originals. The importer's bank gives the line a shipping guarantee, and the line issues the delivery order against it; once the bank releases the originals, one goes to the line, which returns the guarantee to the bank | Built 27 October (§1.1 below) | | A broker to confirm the lines' practice (`TRADE-FLOWS.md` §10.11) |
 
 ## 3. Checked and covered
 

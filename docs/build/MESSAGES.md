@@ -14,7 +14,7 @@ for the file's particulars.
 | New file for you: {goods} | ملف جديد لكم: {goods} | notice only |
 | Sent in again · {file} | أُرسل مجدداً · {file} | notice only |
 
-## To the agent (27)
+## To the agent (29)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -44,9 +44,11 @@ for the file's particulars.
 | eBL now held on WAVE · {file} | البوليصة الإلكترونية الآن على WAVE · {file} | notice only |
 | eBL surrendered to you for delivery · {file} | سُلّمت إليكم البوليصة لاستلام البضاعة · {file} | ebl |
 | eBL transferred · {file} | نُقلت البوليصة الإلكترونية · {file} | notice only |
+| Original bill of lading handed in · {file} | سُلّم أصل بوليصة الشحن · {file} | update |
+| Shipping guarantee for the delivery order · {file} | ضمان ملاحي لإذن التسليم · {file} | update |
 | Temperature records needs correction · {file} | سجلات الحرارة بحاجة إلى تصحيح · {file} | correction |
 
-## To the broker (89)
+## To the broker (90)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -136,6 +138,7 @@ for the file's particulars.
 | Reviewed by customs · {file} | راجعته {name} · {file} | notice only |
 | Sea waybill: {name} sends it · {file} | البوليصة البحرية غير القابلة للتداول: يرسلها {name} · {file} | notice only |
 | Shipment {file} went to another broker | انتقلت الشحنة {file} إلى مخلّص آخر | notice only |
+| Shipping guarantee for the delivery order · {file} | ضمان ملاحي لإذن التسليم · {file} | update |
 | Supplier: {name} · {file} | المورد: {name} · {file} | notice only |
 | The delivery order changed after the declaration was prepared · {file} | تغيّرت إذن التسليم بعد إعداد البيان · {file} | update |
 | The document rules changed · {file} | تغيّرت قواعد المستندات · {file} | notice only |
@@ -229,7 +232,7 @@ for the file's particulars.
 | Supplier: {name} · {file} | المورد: {name} · {file} | notice only |
 | Temperature records needs correction · {file} | سجلات الحرارة بحاجة إلى تصحيح · {file} | correction |
 
-## To the importer (184)
+## To the importer (185)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -382,6 +385,7 @@ for the file's particulars.
 | Ministry of Interior (MOI): Released · {file} | وزارة الداخلية: أُفرج عنها · {file} | update |
 | National Council for Culture, Arts and Letters (NCCAL): Released · {file} | المجلس الوطني للثقافة والفنون والآداب: أُفرج عنها · {file} | update |
 | New dates · {file} | مواعيد جديدة · {file} | update |
+| Original bill of lading handed in · {file} | سُلّم أصل بوليصة الشحن · {file} | update |
 | Packing list needs correction · {file} | قائمة التعبئة بحاجة إلى تصحيح · {file} | correction, update |
 | Packing list sent back to {name} · {file} | إعادة قائمة التعبئة إلى {name} للتصحيح · {file} | notice only |
 | Packing list submitted · {file} | قُدّم قائمة التعبئة · {file} | received |
@@ -418,7 +422,7 @@ for the file's particulars.
 | Weight certificate added · {file} | أُضيف شهادة الوزن · {file} | received |
 | You hold the eBL · {file} | لديكم البوليصة الإلكترونية · {file} | bank, ebl |
 
-## To the importer's bank (44)
+## To the importer's bank (45)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -464,6 +468,7 @@ for the file's particulars.
 | Documents presented for collection · {file} | مستندات مقدّمة للتحصيل · {file} | bank_act |
 | Documents presented under the letter of credit · {file} | مستندات مقدّمة بموجب الاعتماد المستندي · {file} | bank_act |
 | No instruction on the unpaid documents · {file} | لا تعليمات على المستندات غير المسددة · {file} | bank_act |
+| Original bill of lading handed in · {file} | سُلّم أصل بوليصة الشحن · {file} | update |
 | The accepted draft fell due on {date} · {file} | استحقت الكمبيالة المقبولة في {date} · {file} | bank_act |
 | You hold the eBL · {file} | لديكم البوليصة الإلكترونية · {file} | bank, ebl |
 

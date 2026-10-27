@@ -1,0 +1,137 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import { COMMANDS } from "@core/actions";
+import { docsWithBank } from "@core/bank";
+import { resetEnv, setEnv } from "@core/env";
+import { planFor } from "@core/plan";
+import { canRecordGuarantee, canReturnGuarantee } from "@core/policy";
+import { approveBlockers, billAtBank, refusals } from "@core/procedure";
+import { seed } from "@core/seed";
+import type { State } from "@core/types";
+import type { Bi } from "../../web/src/lib/i18n";
+import { viewFor } from "@core/view";
+import { observe } from "@core/workflow/trace";
+
+// The goods arrive before the original bills of lading, still with the importer's bank under a credit or a collection:
+// the bank issues its shipping guarantee to the carrier, and the shipping agent issues the delivery order against it
+// instead of an original (Maritime Law Art. 185; common bank practice, TRADE-FLOWS P4.x). The importer records it under
+// the bank's reference; the broker declares from the copies, the importer undertaking to customs to produce the
+// originals (GCC Common Customs Law Arts. 27(1), 48). Once the bank releases the originals, one goes to the agent, which
+// returns the guarantee to the bank.
+
+const AT = "2026-10-01T09:00:00.000Z", ARRIVED = Date.parse("2026-10-08T09:00:00.000Z");
+const FILE = "SF-26-0415";
+const imp = { org: "kap", person: "p-kap" }, broker = { org: "bahar", person: "p-ali" };
+const EN = { L: (b: Bi) => b.en, lang: "en" as const, tx: (en: string) => en };
+let st: State;
+const file = () => st.shipments.find((s) => s.id === FILE)!;
+const meFor = (org: string, v: State) => {
+  const p = Object.values(v.people).find((x) => x.org === org)!;
+  return { ws: v.orgs[org].kind === "broker" ? "broker" : "trade", org: v.orgs[org], person: p, actor: { org, person: p.id }, admin: true, licensed: true, st: v } as unknown as Parameters<typeof planFor>[1];
+};
+const planOf = (org: string, at = ARRIVED) => { const v = viewFor(st, org); return planFor(v.shipments.find((s) => s.id === FILE)!, meFor(org, v), at, EN); };
+const codes = (org: { org: string; person: string }) => approveBlockers(st, file(), org).map((b) => b.code);
+
+beforeEach(() => { resetEnv(); st = seed(AT); });
+
+describe("the bank's shipping guarantee", () => {
+  it("is offered to the importer once the goods are in and the original bills are still with its bank", () => {
+    // a credit with Qibla Bank, not on Sila: the original bills come to the importer once it settles there
+    expect(docsWithBank(st, file())).toMatchObject({ bank: "qibla", ask: "settle" });
+    // (not before the goods are in)
+    setEnv({ now: () => Date.parse(AT) });
+    expect(canRecordGuarantee(st, file(), imp)).toBe(false);
+    setEnv({ now: () => ARRIVED });
+    expect(canRecordGuarantee(st, file(), imp)).toBe(true);
+    expect(canRecordGuarantee(st, file(), broker)).toBe(false);
+    expect([planOf("kap").primary?.kind, planOf("kap").secondary?.kind]).toContain("guarantee");
+    // until then the delivery order waits for an original, and the declaration for the bank's release
+    expect(billAtBank(st, file()).map((b) => b.code)).toEqual(["bill_at_bank"]);
+    expect(codes(broker)).toContain("bank_documents");
+  });
+
+  it("is recorded once by the importer under the bank's reference: the delivery order and the declaration go ahead on it", () => {
+    setEnv({ now: () => ARRIVED });
+    expect(() => COMMANDS.recordGuarantee(st, broker, FILE, "QB-SG-77")).toThrow(expect.objectContaining({ code: "not_now" }));
+    expect(() => COMMANDS.recordGuarantee(st, imp, FILE, " ")).toThrow(expect.objectContaining({ code: "no_ref" }));
+    expect(() => COMMANDS.recordGuarantee(st, imp, FILE, "QB-SG-77", "2099-01-01")).toThrow(expect.objectContaining({ code: "bad_day" }));
+    COMMANDS.recordGuarantee(st, imp, FILE, "QB-SG-77", "2026-10-07T12:00:00.000Z");
+    expect(file().guarantee).toMatchObject({ bank: "qibla", ref: "QB-SG-77", by: imp.person, on: "2026-10-07T12:00:00.000Z" });
+    expect(file().events.some((e) => /recorded Qibla Bank's shipping guarantee to the carrier.*QB-SG-77/.test(e.action.en))).toBe(true);
+    // the delivery order no longer waits for an original bill
+    expect(billAtBank(st, file())).toEqual([]);
+    // the broker approves from the copies: customs' to accept, against the importer's undertaking
+    expect(refusals(approveBlockers(st, file(), broker)).map((b) => b.code)).not.toContain("bank_documents");
+    expect(codes(broker)).toContain("originals_later");
+    // the workflow reads it as what the delivery order and the approval may follow
+    expect([...observe(st, file(), ARRIVED)]).toContain("guarantee");
+    // the broker is told, without the bank's name, and sees the guarantee without it
+    const told = st.notices.find((n) => n.org === "bahar" && n.title.en === `Shipping guarantee for the delivery order · ${FILE}`);
+    expect(told?.body.en).toMatch(/QB-SG-77/);
+    expect(told?.body.en).not.toMatch(/Qibla/);
+    const seen = viewFor(st, "bahar").shipments.find((s) => s.id === FILE)!;
+    expect(seen.guarantee).toMatchObject({ ref: "QB-SG-77" });
+    expect(seen.guarantee?.bank).toBeUndefined();
+    expect(codes(broker)).toEqual(approveBlockers(viewFor(st, "bahar"), seen, broker).map((b) => b.code));
+    // customs doesn't see it
+    expect(viewFor(st, "kgac").shipments.find((s) => s.id === FILE)?.guarantee).toBeUndefined();
+    // once
+    expect(canRecordGuarantee(st, file(), imp)).toBe(false);
+    expect(() => COMMANDS.recordGuarantee(st, imp, FILE, "QB-SG-78")).toThrow(expect.objectContaining({ code: "not_now" }));
+  });
+
+  it("is given back once the bank releases the originals and one is handed to the agent", () => {
+    setEnv({ now: () => ARRIVED });
+    COMMANDS.recordGuarantee(st, imp, FILE, "QB-SG-77");
+    // nothing to give back before the delivery order is in against it
+    expect(canReturnGuarantee(st, file(), imp)).toBe(false);
+    const dlv = file().checklist.find((i) => i.type === "DO")!;
+    dlv.doc = "doc-do-test"; dlv.state = "checked";
+    // nor while the bank still holds the originals: the importer settles and records its release first
+    expect(canReturnGuarantee(st, file(), imp)).toBe(false);
+    expect(planOf("kap").primary?.kind).toBe("bankRelease");
+    COMMANDS.recordBankRelease(st, imp, FILE, "QB-REL-1");
+    expect(canReturnGuarantee(st, file(), imp)).toBe(true);
+    expect(canReturnGuarantee(st, file(), broker)).toBe(false);
+    const p = planOf("kap");
+    expect(p.primary?.kind).toBe("guaranteeBack");
+    expect(p.title).toMatch(/^Hand an original bill of lading to/);
+    COMMANDS.returnGuarantee(st, imp, FILE);
+    expect(file().guarantee?.back?.by).toBe(imp.person);
+    expect(file().events.some((e) => /An original bill of lading was handed to .*: it returns Qibla Bank's shipping guarantee.*QB-SG-77/.test(e.action.en))).toBe(true);
+    // once; the bank isn't on Sila, so Sila tells it nothing
+    expect(() => COMMANDS.returnGuarantee(st, imp, FILE)).toThrow(expect.objectContaining({ code: "not_now" }));
+    expect(st.notices.some((n) => n.org === "qibla")).toBe(false);
+    expect(planOf("kap").primary?.kind).not.toBe("guaranteeBack");
+  });
+
+  it("the shipping agent on Sila issues the delivery order against it, and may record the original it took", () => {
+    setEnv({ now: () => ARRIVED });
+    file().agent = "gma";
+    const dlv = file().checklist.find((i) => i.type === "DO")!;
+    dlv.owner = "gma";
+    COMMANDS.recordGuarantee(st, imp, FILE, "QB-SG-77");
+    const told = st.notices.find((n) => n.org === "gma" && n.title.en === `Shipping guarantee for the delivery order · ${FILE}`);
+    expect(told?.body.en).toMatch(/Qibla Bank's shipping guarantee QB-SG-77 stands in for an original bill of lading/);
+    const p = planOf("gma");
+    expect(p.title).toMatch(/^Issue the delivery order for/);
+    expect(p.body).toMatch(/against Qibla Bank's shipping guarantee QB-SG-77, in place of an original bill of lading/);
+    dlv.doc = "doc-do-test"; dlv.state = "checked";
+    COMMANDS.recordBankRelease(st, imp, FILE, "QB-REL-1");
+    const agent = { org: "gma", person: Object.values(st.people).find((x) => x.org === "gma" && !x.left)!.id };
+    expect(canReturnGuarantee(st, file(), agent)).toBe(true);
+    COMMANDS.returnGuarantee(st, agent, FILE);
+    expect(st.notices.some((n) => n.org === "kap" && n.title.en === `Original bill of lading handed in · ${FILE}` && /returns Qibla Bank's shipping guarantee QB-SG-77/.test(n.body.en))).toBe(true);
+  });
+
+  it("isn't for a bill that needs no original, or goods consigned to the bank", () => {
+    setEnv({ now: () => ARRIVED });
+    file().originals = { ...file().originals!, how: "telex" };
+    expect(canRecordGuarantee(st, file(), imp)).toBe(false);
+    file().originals = { ...file().originals!, how: "bank" };
+    file().billKind = "swb";
+    expect(canRecordGuarantee(st, file(), imp)).toBe(false);
+    file().billKind = "paper";
+    file().bankHold = { bank: "qibla" };
+    expect(canRecordGuarantee(st, file(), imp)).toBe(false);
+  });
+});

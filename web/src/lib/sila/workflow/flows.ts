@@ -9,9 +9,11 @@ import type { Mode, Payment } from "../types";
  */
 
 /** What the file was opened with: the choices that bring a step in. */
-export type Choices = { payment?: Payment; collection?: "dp" | "da"; mode?: Mode; bill?: "paper" | "swb" | "ebl"; books?: "seller" | "buyer" };
-/** The choices an order holds under (each list: any of them; absent: any). */
-export type When = { payment?: Payment[]; collection?: ("dp" | "da")[]; mode?: Mode[]; bill?: ("paper" | "swb" | "ebl")[]; books?: ("seller" | "buyer")[] };
+/** (`guarantee`: the goods were taken against the bank's shipping guarantee, before the original bills: an exception to
+ * the order a file paid through the banks runs in, taken as the file goes) */
+export type Choices = { payment?: Payment; collection?: "dp" | "da"; mode?: Mode; bill?: "paper" | "swb" | "ebl"; books?: "seller" | "buyer"; guarantee?: boolean };
+/** The choices an order holds under (each list: any of them; absent: any). `guarantee`: with it, or without (absent: either). */
+export type When = { payment?: Payment[]; collection?: ("dp" | "da")[]; mode?: Mode[]; bill?: ("paper" | "swb" | "ebl")[]; books?: ("seller" | "buyer")[]; guarantee?: boolean };
 
 /**
  * One order: `does` (a trace event, trace.ts) never happens before every event in `after` has. An event written
@@ -120,9 +122,16 @@ export const ORDERS: Order[] = [
     why: "The carrier issues the transport document once the goods are loaded (or received).", rule: "Maritime Law Art. 176–178; UCP 600 Art. 19–25; TRADE-FLOWS S9" },
   { id: "do-arrival", step: "S13", does: "in:DO", after: ["arrived"], when: { mode: ["sea", "air"] },
     why: "The carrier's agent issues the delivery order once the goods have arrived.", rule: "Maritime Law Art. 184; TRADE-FLOWS S12–S13" },
-  { id: "do-title", step: "S13", does: "in:DO", after: [RELEASED], when: { payment: BANKS, bill: ["paper", "ebl"] },
+  { id: "do-title", step: "S13", does: "in:DO", after: [RELEASED], when: { payment: BANKS, bill: ["paper", "ebl"], guarantee: false },
     why: "The delivery order is issued against the bill of lading the bank releases (endorsed, or the eBL transferred) once paid.",
     rule: "Maritime Law Art. 178, 185; URC 522 Art. 7(c); UCP 600; TRADE-FLOWS §5" },
+  // (the goods in before the original bills: the bank's shipping guarantee stands in for one)
+  { id: "guarantee-arrival", step: "P4.x", does: "guarantee", after: ["arrived", "in:transport"], when: { payment: BANKS, bill: ["paper"], guarantee: true },
+    why: "The importer's bank issues its shipping guarantee to the carrier for goods that have arrived, on the transport document's particulars, while the original bills are still with the bank.",
+    rule: "Maritime Law Art. 185; common bank practice; TRADE-FLOWS P4.x" },
+  { id: "do-guarantee", step: "P4.x", does: "in:DO", after: ["guarantee"], when: { payment: BANKS, bill: ["paper"], guarantee: true },
+    why: "Taken against the bank's shipping guarantee, the delivery order is issued against it instead of an original bill of lading.",
+    rule: "Maritime Law Art. 185; common bank practice; TRADE-FLOWS P4.x" },
 
   // ---- the declaration (S14): from the originals the payment path delivers
   { id: "ready-after-release", step: "S14", does: "told:ready", after: [RELEASED], when: { payment: BANKS },
@@ -130,8 +139,10 @@ export const ORDERS: Order[] = [
     rule: "CCL Art. 27(1), 48; URC 522 Art. 7(c); UCP 600; TRADE-FLOWS S11, S14" },
   { id: "ready-after-docs", step: "S14", does: "told:ready", after: ["in:seller-docs"],
     why: "The broker declares from the checked documents: it is told the file is ready once they are in.", rule: "CCL Art. 47–49; TRADE-FLOWS S14" },
-  { id: "approve-after-release", step: "S14", does: "decl:approved", after: [RELEASED], when: { payment: BANKS },
+  { id: "approve-after-release", step: "S14", does: "decl:approved", after: [RELEASED], when: { payment: BANKS, guarantee: false },
     why: "Paid through the banks, the declaration is filed from the originals the bank releases.", rule: "CCL Art. 27(1); TRADE-FLOWS S11, S14" },
+  { id: "approve-after-guarantee", step: "S14", does: "decl:approved", after: ["guarantee"], when: { payment: BANKS, guarantee: true },
+    why: "Taken against the bank's shipping guarantee, the declaration is filed from copies, against the importer's undertaking to produce the originals.", rule: "CCL Art. 27(1), 48; TRADE-FLOWS S14, P4.x" },
   { id: "approve-after-do", step: "S14", does: "decl:approved", after: ["in:DO"], when: { mode: ["sea", "air"] },
     why: "By sea and air the customs system takes the declaration against the delivery order.", rule: "CCL Art. 111; KGAC import workflow; TRADE-FLOWS S13–S14" },
   { id: "prepare-after-broker", step: "S14", does: "decl:draft", after: ["broker:in"],
@@ -169,6 +180,7 @@ export const EVENTS: Record<string, string> = {
   "bank:delivered": "the bank releases the documents to the party the seller names, on its instruction",
   "bank:remitted": "the bank remits the proceeds to the seller",
   "arrived": "the goods arrive",
+  "guarantee": "the importer's bank issues its shipping guarantee to the carrier",
   "in:DO": "the delivery order is in",
   "broker:in": "the broker has the file",
   "told:ready": "the broker is told the file is ready to declare",
@@ -193,5 +205,6 @@ export function holds(o: Order, c: Choices): boolean {
   const w = o.when;
   if (!w) return true;
   const ok = <T>(list: T[] | undefined, v: T | undefined) => !list || (v !== undefined && list.includes(v));
-  return ok(w.payment, c.payment) && ok(w.collection, c.collection) && ok(w.mode, c.mode) && ok(w.bill, c.bill) && ok(w.books, c.books);
+  return ok(w.payment, c.payment) && ok(w.collection, c.collection) && ok(w.mode, c.mode) && ok(w.bill, c.bill) && ok(w.books, c.books)
+    && (w.guarantee === undefined || w.guarantee === !!c.guarantee);
 }
