@@ -4,7 +4,7 @@ import { docOf, runChecks } from "@core/engine";
 import { accountOf, bicOf } from "@core/diligence";
 import { clock, resetEnv } from "@core/env";
 import { kybStatus, UNCHECKED } from "@core/kyb";
-import { reviewOf, reviewSummary } from "@core/review";
+import { handChecks, reviewOf, reviewSummary } from "@core/review";
 import { seed } from "@core/seed";
 import type { DdCheck, State } from "@core/types";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
@@ -140,7 +140,8 @@ describe("a supplier's three checks, made by the rules", () => {
     expect(k.refused).toBeUndefined();
     const lines = reviewOf(st, application()!);
     expect(lines.find((c) => c.key === "paper-EXTRACT-copied")).toMatchObject({ state: "issue", severity: "high", note: { en: "Trade-registry extract: the same file another company gave Sila first" } });
-    // verifying with what weighs high takes a reason; rejecting always does
+    // verifying with what weighs high takes a reason (the papers checked with their issuers first); rejecting always does
+    for (const c of handChecks(st, application()!)) COMMANDS.checkByHand(st, mariam, application()!.id, c.key);
     expect(() => COMMANDS.decideVerification(st, mariam, application()!.id, true, "")).toThrow(expect.objectContaining({ code: "no_reason" }));
     expect(() => COMMANDS.decideVerification(st, mariam, application()!.id, false, "")).toThrow(expect.objectContaining({ code: "no_reason" }));
     const id = application()!.id;
@@ -176,9 +177,30 @@ describe("a supplier's three checks, made by the rules", () => {
     expect(nb().kyb!.refused).toBeUndefined();
   });
 
+  it("what the rules didn't make, Sila's reviewer checks with its issuer before verifying: the record never reads verified over 'to be checked'", () => {
+    COMMANDS.giveKyb(st, chen, given, pdf("extract.pdf"), pdf("letter.pdf"));
+    // the letter read, the extract not (yet): the registry and the signatory are the reviewer's to check by hand
+    ran({ letter: { read: true, account: true, name: true } });
+    const v = application()!;
+    expect(handChecks(st, v).map((c) => c.key)).toEqual(["registry", "signatory"]);
+    expect(reviewOf(st, v).find((c) => c.key === "registry")).toMatchObject({ state: "manual", byHand: {} });
+    expect(() => COMMANDS.decideVerification(st, mariam, v.id, true, "")).toThrow(expect.objectContaining({ code: "not_checked" }));
+    COMMANDS.checkByHand(st, mariam, v.id, "registry");
+    expect(reviewOf(st, v).find((c) => c.key === "registry")).toMatchObject({ state: "pass", note: { en: expect.stringMatching(/^Ningbo Administration for Market Regulation, no\. 91330212MA2H000006: checked with the registry by Mariam .+, \d{1,2} \w{3} 2026$/) } });
+    expect(() => COMMANDS.decideVerification(st, mariam, v.id, true, "")).toThrow(expect.objectContaining({ code: "not_checked" }));
+    COMMANDS.checkByHand(st, mariam, v.id, "signatory");
+    COMMANDS.decideVerification(st, mariam, v.id, true, "");
+    const k = nb().kyb!;
+    expect(kybStatus(nb())).toBe("verified");
+    expect(k.checks.registry).toMatchObject({ state: "ok", source: { en: "Ningbo Administration for Market Regulation, no. 91330212MA2H000006: checked with the registry by Sila's reviewer" } });
+    expect(k.checks.signatory).toMatchObject({ state: "ok", source: { en: "Chen Wei, Legal representative: checked against the registry extract by Sila's reviewer", ar: "Chen Wei، Legal representative: تحقّق منه مراجع صلة مقابل مستخرج السجل" } });
+    expect(k.checks.bank).toMatchObject({ state: "ok", source: { en: expect.stringMatching(/on its bank's letter$/) } });
+  });
+
   it("a verified supplier changes its account in its workspace: the account on its record from then, nothing held, no one alerted", () => {
     COMMANDS.giveKyb(st, chen, given, pdf("extract.pdf"), pdf("letter.pdf"));
     ran({ letter: { read: true, account: true, name: true } });
+    for (const c of handChecks(st, application()!)) COMMANDS.checkByHand(st, mariam, application()!.id, c.key);
     COMMANDS.decideVerification(st, mariam, application()!.id, true, "");
     const notices = st.notices.length;
     // a typo is caught as it is typed

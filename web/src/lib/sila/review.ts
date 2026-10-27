@@ -3,7 +3,7 @@ import { isHome } from "./home";
 import { type Bi, lowerFirst, owns } from "../i18n";
 import { DOC, papersFor } from "./catalog";
 import { checked as ddChecked, DD_NAME, givenProblems, paperNote, riskOf } from "./diligence";
-import { alertsOf, KYB_NAME, screenedOn, usListsOnly } from "./kyb";
+import { alertsOf, kybByHand, KYB_NAME, screenedOn, usListsOnly } from "./kyb";
 import type { DocType, Org, SanctionMatch, Severity, State, Verification } from "./types";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
@@ -49,7 +49,7 @@ export const supplierApplication = (st: Pick<State, "orgs">, v: Verification) =>
 export function reviewOf(st: State, v: Verification, today = new Date().toISOString()): ReviewCheck[] {
   const o = st.orgs[v.org];
   if (!o || v.person) return [];
-  if (o.kyb) return supplierLines(st, o, Date.parse(today));
+  if (o.kyb) return supplierLines(st, o, Date.parse(today), v);
   if (!reviewed(st, v)) return [];
   return [...registrationLines(st, o, today, v), sanctionsLine(st, o, v, Date.parse(today)), ...diligenceLines(o)];
 }
@@ -203,15 +203,20 @@ function diligenceLines(o: Org): ReviewCheck[] {
  * what can't be so as given (diligence.ts givenProblems), its papers against the files Sila holds, the screening and the
  * due diligence.
  */
-function supplierLines(st: State, o: Org, now: number): ReviewCheck[] {
+function supplierLines(st: State, o: Org, now: number, v?: Verification): ReviewCheck[] {
   const k = o.kyb!, out: ReviewCheck[] = [], given = givenProblems(o);
   const doc = { registry: k.given?.extract, signatory: k.given?.extract, bank: k.given?.letter } as const;
   for (const key of ["registry", "signatory", "bank"] as const) {
     const c = k.checks[key], label = KYB_NAME[key], wrong = key === "registry" ? given.registry : key === "bank" ? given.bank : undefined;
+    // given, and not made by the rules (yet): the reviewer's to check with its issuer before verifying, as any other
+    // application's papers; done, it says who and when
+    const done = v?.handChecked?.[key], by = done ? st.people[done.by]?.name ?? b("Sila's reviewer", "مراجع صلة") : undefined;
     if (wrong) out.push(issue(key, label, "high", wrong, doc[key]));
     else if (c.state === "ok") out.push(pass(key, label, c.source, doc[key]));
     else if (c.state === "suspended") out.push(issue(key, label, "high", c.source, doc[key]));
     else if (c.severity) out.push(issue(key, label, c.severity, c.source, doc[key]));
+    else if (c.state === "pending" && k.given && done && by) { const t = kybByHand(o, key, by); out.push({ ...pass(key, label, b(`${t.en}, ${fmtDate(done.at, "en")}`, `${t.ar}، ${fmtDate(done.at, "ar")}`), doc[key]), byHand: done }); }
+    else if (c.state === "pending" && k.given) out.push({ ...manual(key, label, c.source, doc[key]), byHand: {} });
     else out.push(waiting(key, label, c.source, doc[key]));
   }
   // its papers (the extract and the bank's letter) against the files Sila holds

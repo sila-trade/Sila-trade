@@ -15,6 +15,25 @@ export const KYB_NAME: Record<KybKey, Bi> = {
   bank: b("Bank account", "الحساب المصرفي"),
 };
 
+/** What a foreign supplier gave for one check: its registry and number, its signatory, its account. */
+export function kybGiven(o: Org, key: KybKey): Bi {
+  const g = o.kyb?.given;
+  if (!g) return b("", "");
+  if (key === "registry") return b(`${g.authority}, no. ${g.registryNo}`, `${g.authority}، رقم ${g.registryNo}`);
+  if (key === "signatory") return b(`${g.signatory}${g.title ? `, ${g.title}` : ""}`, `${g.signatory}${g.title ? `، ${g.title}` : ""}`);
+  return b(`${g.iban}${g.bank ? ` (${g.bank})` : ""}`, `${g.iban}${g.bank ? ` (${g.bank})` : ""}`);
+}
+
+/**
+ * A check Sila's rules couldn't make, made by Sila's reviewer before verifying: the registration with the registry, the
+ * signatory against the registry extract, the account with the bank. `who`: the reviewer's name, or "Sila's reviewer".
+ */
+export function kybByHand(o: Org, key: KybKey, who: Bi): Bi {
+  const given = kybGiven(o, key);
+  const how = key === "registry" ? b("with the registry", "لدى السجل") : key === "signatory" ? b("against the registry extract", "مقابل مستخرج السجل") : b("with the bank", "لدى البنك");
+  return b(`${given.en}: checked ${how.en} by ${who.en}`, `${given.ar}: تحقّق منه ${who.ar} ${how.ar}`);
+}
+
 export const ALERT_KIND: Record<KybAlert["kind"], Bi> = {
   registry: b("Registry change", "تغيير في السجل"),
   bank: b("New bank account", "حساب مصرفي جديد"),

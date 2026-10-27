@@ -11,7 +11,7 @@ import { agenciesAct, agenciesOn, clock, digest, eblOn, fabricating, fileRef, ne
 import { agencyOf, permitsFirst } from "./process";
 import { agencyDecides, agencyDue, agencyScope, agencyWhen, bodyOf, BOOKING, bookingKind, finalFor, forAgency, isRefusal, lawRequires, measuresFor, measureText, outcomeName, outcomesOf, pathName } from "./agency";
 import { citeText, AGENCY_BODIES, authority, bodyShort, DESKS } from "./law";
-import { closerMatch, KYB_KEYS, KYB_NAME, SANCTION_LIST, UNCHECKED, usListsOf, usListsOnly } from "./kyb";
+import { closerMatch, kybByHand, KYB_KEYS, KYB_NAME, SANCTION_LIST, UNCHECKED, usListsOf, usListsOnly } from "./kyb";
 import { accountOf, accountProblem, checked as ddChecked, DD_NAME, findingKey } from "./diligence";
 import { isGov, OPERATOR } from "./gov";
 import { handChecks, highOn, reviewOf, reviewSummary } from "./review";
@@ -5900,6 +5900,9 @@ export function decideVerification(st: State, a: Actor, id: string, approve: boo
   if (k) {
     const o = st.orgs[v.org];
     if (approve) {
+      // what the reviewer checked with its issuer, the rules not having made it: made, on the company's record
+      for (const key of KYB_KEYS) if (k.checks[key].state === "pending" && v.handChecked?.[key])
+        k.checks[key] = { state: "ok", at: v.handChecked[key].at, source: kybByHand(o, key, b("Sila's reviewer", "مراجع صلة")) };
       k.since ??= now();
       delete k.refused;
       o.verified = "verified";
