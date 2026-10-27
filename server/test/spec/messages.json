@@ -697,6 +697,7 @@
    "ar": "عُلّق {name} في {name} · {file}",
    "to": [
     "broker",
+    "forwarder",
     "importer"
    ],
    "mail": [
@@ -719,6 +720,24 @@
    "to": [
     "agent",
     "forwarder",
+    "supplier"
+   ],
+   "mail": [
+    "reminder"
+   ]
+  },
+  {
+   "en": "{name} is waiting for {n} documents",
+   "ar": "{name} بانتظار {n} مستندات",
+   "to": [
+    "supplier"
+   ],
+   "mail": []
+  },
+  {
+   "en": "{name} is waiting for {n} documents · {file}",
+   "ar": "{name} بانتظار {n} مستندات · {file}",
+   "to": [
     "supplier"
    ],
    "mail": [
@@ -1464,6 +1483,17 @@
    ]
   },
   {
+   "en": "{name} sent you the proforma invoice (no commercial value) · {file}",
+   "ar": "أرسلت {name} إليكم فاتورة مبدئية (بدون قيمة تجارية) · {file}",
+   "to": [
+    "broker",
+    "forwarder"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
    "en": "{name} sent you the release request letter ({name}) · {file}",
    "ar": "أرسلت {name} إليكم كتاب طلب الإفراج ({name}) · {file}",
    "to": [
@@ -1605,6 +1635,7 @@
    "ar": "أُزيلت {name} من {name} · {file}",
    "to": [
     "broker",
+    "forwarder",
     "importer",
     "supplier"
    ],
@@ -1637,7 +1668,8 @@
    "en": "{name}: complying presentation, honoured · {file}",
    "ar": "{name}: تقديم مطابق، يُسدَّد · {file}",
    "to": [
-    "supplier"
+    "supplier",
+    "supplier's bank"
    ],
    "mail": [
     "update"
@@ -3257,6 +3289,36 @@
    ]
   },
   {
+   "en": "Proforma invoice (no commercial value) needs correction · {file}",
+   "ar": "فاتورة مبدئية (بدون قيمة تجارية) بحاجة إلى تصحيح · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "Proforma invoice (no commercial value) submitted · {file}",
+   "ar": "قُدّم فاتورة مبدئية (بدون قيمة تجارية) · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "received"
+   ]
+  },
+  {
+   "en": "Proforma invoice added · {file}",
+   "ar": "أُضيف الفاتورة المبدئية · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "received"
+   ]
+  },
+  {
    "en": "Proforma invoice needs correction · {file}",
    "ar": "الفاتورة المبدئية بحاجة إلى تصحيح · {file}",
    "to": [
@@ -3265,6 +3327,14 @@
    "mail": [
     "correction"
    ]
+  },
+  {
+   "en": "Proforma invoice sent back to {name} · {file}",
+   "ar": "إعادة الفاتورة المبدئية إلى {name} للتصحيح · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": []
   },
   {
    "en": "Proforma invoice submitted · {file}",

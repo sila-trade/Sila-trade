@@ -22,6 +22,8 @@ export function docOn(s: (Pick<Shipment, "mode" | "billKind"> & { collection?: S
   if (s?.mode === "sea" && s.billKind === "swb" && (t === "BL" || t === "EBL")) return DOC.SWB[form];
   // the bank's request to the importer is for acceptance of the draft under documents against acceptance
   if (t === "BANKADV" && s?.payment === "cad" && s.collection === "da") return form === "short" ? { en: "Request for acceptance", ar: "طلب القبول" } : { en: "Bank's request for acceptance", ar: "طلب البنك قبول الكمبيالة" };
+  // goods of no commercial value come with no sale's invoice: the supplier's proforma invoice states their value for customs
+  if (t === "INV" && s?.payment === "ncv") return form === "short" ? { en: "Proforma invoice", ar: "الفاتورة المبدئية" } : { en: "Proforma invoice (no commercial value)", ar: "فاتورة مبدئية (بدون قيمة تجارية)" };
   return DOC[t]?.[form] ?? { en: t, ar: t };
 }
 /**
@@ -218,6 +220,9 @@ export const PAYMENTS: { k: Payment; name: Bi; hint: Bi }[] = [
   // (URC 522's name: against payment or against acceptance of a draft, chosen under it)
   { k: "cad", name: b("Documentary collection", "التحصيل المستندي"), hint: b("You pay, or accept a draft, at your bank, which then hands you the shipping documents.", "تدفعون لبنككم أو تقبلون لديه كمبيالة، فيسلّمكم مستندات الشحن.") },
   { k: "lc", name: b("Letter of credit", "اعتماد مستندي"), hint: b("Your bank pays the supplier when its documents meet the credit's terms.", "يدفع بنككم للمورد عندما تطابق مستنداته شروط الاعتماد.") },
+  // (no sale: samples, or goods replaced free of charge under a warranty; customs still values them, on the supplier's
+  // proforma invoice stating their value for customs)
+  { k: "ncv", name: b("No commercial value", "بدون قيمة تجارية"), hint: b("Samples, or goods replaced free of charge: nothing is paid. The supplier's proforma invoice states their value for customs.", "عيّنات، أو بضاعة تُستبدل مجاناً: لا يُدفع شيء، وتذكر فاتورة المورد المبدئية قيمتها للجمارك.") },
 ];
 
 /** A documentary collection by its terms (URC 522): the documents against payment, or against acceptance of a draft. */

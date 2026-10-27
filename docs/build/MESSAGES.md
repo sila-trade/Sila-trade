@@ -49,7 +49,7 @@ for the file's particulars.
 | Shipping guarantee for the delivery order · {file} | ضمان ملاحي لإذن التسليم · {file} | update |
 | Temperature records needs correction · {file} | سجلات الحرارة بحاجة إلى تصحيح · {file} | correction |
 
-## To the broker (91)
+## To the broker (92)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -92,6 +92,7 @@ for the file's particulars.
 | {name} sent you the master's report on live animals · {file} | أرسلت {name} إليكم تقرير الربان عن الحيوانات الحية · {file} | released |
 | {name} sent you the packing list · {file} | أرسلت {name} إليكم قائمة التعبئة · {file} | released |
 | {name} sent you the phytosanitary certificate · {file} | أرسلت {name} إليكم شهادة الصحة النباتية · {file} | released |
+| {name} sent you the proforma invoice (no commercial value) · {file} | أرسلت {name} إليكم فاتورة مبدئية (بدون قيمة تجارية) · {file} | released |
 | {name} sent you the release request letter ({name}) · {file} | أرسلت {name} إليكم كتاب طلب الإفراج ({name}) · {file} | released |
 | {name} sent you the release request letter (Ministry of Health) · {file} | أرسلت {name} إليكم كتاب طلب الإفراج (وزارة الصحة) · {file} | released |
 | {name} sent you the road consignment note (CMR) · {file} | أرسلت {name} إليكم سند النقل البري (CMR) · {file} | bank, released |
@@ -188,7 +189,7 @@ for the file's particulars.
 | Sent in again · {file} | أُرسل مجدداً · {file} | notice only |
 | Your question was answered | أُجيب عن سؤالكم | notice only |
 
-## To the forwarder (45)
+## To the forwarder (48)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -198,6 +199,7 @@ for the file's particulars.
 | {name} declined the order · {file} | اعتذرت {name} عن الطلب · {file} | correction, decision |
 | {name} gave its release · {file} | أعطى {name} إفراجه · {file} | update |
 | {name} has the bill of lading released by telex · {file} | تطلب {name} الإفراج البرقي عن بوليصة الشحن · {file} | update |
+| {name} is suspended on {name} · {file} | عُلّق {name} في {name} · {file} | update |
 | {name} is waiting for {n} document | {name} بانتظار مستند واحد | notice only |
 | {name} is waiting for {n} document · {file} | {name} بانتظار مستند واحد · {file} | reminder |
 | {name} needs {n} document | {name} تطلب مستنداً واحداً | notice only |
@@ -209,6 +211,8 @@ for the file's particulars.
 | {name} sent the original bills of lading back · {file} | أعادت {name} أصول بوليصة الشحن · {file} | update |
 | {name} sent you the commercial invoice · {file} | أرسلت {name} إليكم الفاتورة التجارية · {file} | released |
 | {name} sent you the packing list · {file} | أرسلت {name} إليكم قائمة التعبئة · {file} | released |
+| {name} sent you the proforma invoice (no commercial value) · {file} | أرسلت {name} إليكم فاتورة مبدئية (بدون قيمة تجارية) · {file} | released |
+| {name} was removed from {name} · {file} | أُزيلت {name} من {name} · {file} | update |
 | Air waybill needs correction · {file} | بوليصة الشحن الجوي بحاجة إلى تصحيح · {file} | correction, update |
 | Air waybill: an amended copy is asked · {file} | البوليصة الجوية: مطلوب نسخة معدّلة · {file} | correction |
 | Amendment asked on bill of lading {ref} | طُلب تعديل البوليصة {ref} | notice only |
@@ -238,7 +242,7 @@ for the file's particulars.
 | Supplier: {name} · {file} | المورد: {name} · {file} | notice only |
 | Temperature records needs correction · {file} | سجلات الحرارة بحاجة إلى تصحيح · {file} | correction |
 
-## To the importer (186)
+## To the importer (190)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -405,6 +409,10 @@ for the file's particulars.
 | Precautionary measure lifted: {name} circular {ref} · {file} | رُفع الإجراء الاحترازي: تعميم {name} {ref} · {file} | update |
 | Precautionary measure on the goods: {name} circular {name}-{ref} · {file} | الإجراء الاحترازي على البضاعة: تعميم {name} {name}-{ref} · {file} | update |
 | Precautionary measure on the goods: {name} circular {ref} · {file} | الإجراء الاحترازي على البضاعة: تعميم {name} {ref} · {file} | update |
+| Proforma invoice (no commercial value) needs correction · {file} | فاتورة مبدئية (بدون قيمة تجارية) بحاجة إلى تصحيح · {file} | update |
+| Proforma invoice (no commercial value) submitted · {file} | قُدّم فاتورة مبدئية (بدون قيمة تجارية) · {file} | received |
+| Proforma invoice added · {file} | أُضيف الفاتورة المبدئية · {file} | received |
+| Proforma invoice sent back to {name} · {file} | إعادة الفاتورة المبدئية إلى {name} للتصحيح · {file} | notice only |
 | Proforma invoice submitted · {file} | قُدّم الفاتورة المبدئية · {file} | received |
 | Public Authority for Agriculture Affairs and Fish Resources (PAAF): Released · {file} | الهيئة العامة لشئون الزراعة والثروة السمكية: أُفرج عنها · {file} | update |
 | Re-export declared · {file} | بيان إعادة التصدير · {file} | update |
@@ -492,7 +500,7 @@ for the file's particulars.
 | Sea waybill needs correction · {file} | بوليصة بحرية غير قابلة للتداول بحاجة إلى تصحيح · {file} | correction, update |
 | Sea waybill: an amended copy is asked · {file} | بوليصة بحرية غير قابلة للتداول: مطلوب نسخة معدّلة · {file} | correction |
 
-## To the supplier (93)
+## To the supplier (95)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -511,6 +519,8 @@ for the file's particulars.
 | {name} has your proforma: send your shipping documents · {file} | وصلت فاتورتكم المبدئية إلى {name}: أرسلوا مستندات الشحن · {file} | documents_asked |
 | {name} is waiting for {n} document | {name} بانتظار مستند واحد | notice only |
 | {name} is waiting for {n} document · {file} | {name} بانتظار مستند واحد · {file} | reminder |
+| {name} is waiting for {n} documents | {name} بانتظار {n} مستندات | notice only |
+| {name} is waiting for {n} documents · {file} | {name} بانتظار {n} مستندات · {file} | reminder |
 | {name} needs {n} document · {file} | {name} تطلب مستنداً واحداً · {file} | documents_asked |
 | {name} needs {n} documents | {name} تطلب مستندين | notice only |
 | {name} needs {n} documents · {file} | {name} تطلب مستندين · {file} | documents_asked |
@@ -590,12 +600,13 @@ for the file's particulars.
 | Your company is verified on {name} · {file} | وُثّقت شركتكم في {name} · {file} | verification |
 | Your documents are presented to {name} · {file} | قُدّمت مستنداتكم إلى {name} · {file} | update |
 
-## To the supplier's bank (11)
+## To the supplier's bank (12)
 
 | English | Arabic | E-mail |
 |---|---|---|
 | {name} names you as the bank the credit nominates · {file} | {name} تسمّيكم البنك الذي يسمّيه الاعتماد · {file} | bank |
 | {name} received the originals · {file} | تسلّم {name} الأصول · {file} | update |
+| {name}: complying presentation, honoured · {file} | {name}: تقديم مطابق، يُسدَّد · {file} | update |
 | {name}: discrepant, refused · {file} | {name}: غير مطابق، مرفوض · {file} | update |
 | {name}: draft paid at maturity · {file} | {name}: سُدّدت الكمبيالة في موعد استحقاقها · {file} | update |
 | {name}: honoured on the applicant's waiver · {file} | {name}: سُدّدت بناءً على تنازل طالب الاعتماد · {file} | update |

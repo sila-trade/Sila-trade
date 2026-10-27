@@ -165,7 +165,7 @@ function Editor({ s, st, org, person }: { s: Shipment; st: State; org: string; p
           {bl.state === "checking" && !early && <button onClick={() => setEarly(true)} className={btn.secondary}>{tx(`Issue without waiting for ${shipper}`, `أصدروها دون انتظار ${shipper}`)}</button>}
           {(bl.state === "approved" || (bl.state === "checking" && early)) && (
             <Card>
-              <CardHeader title={tx("Issue it", "أصدروها")} sub={s.billKind ? tx("The form the buyer and seller agreed, as the file records it.", "النوع الذي اتفق عليه المشتري والبائع كما يسجّله الملف.") : pay ? tx(`Suggested for goods ${{ advance: "paid in advance", open: "paid on open account", cad: "paid on a documentary collection", lc: "paid by letter of credit" }[pay.k]}: ${kinds[suggested].name}.`, `المقترح لبضاعة ${{ advance: "مدفوعة مقدماً", open: "تُدفع بحساب مفتوح", cad: "تُدفع بتحصيل مستندي", lc: "تُدفع باعتماد مستندي" }[pay.k]}: ${kinds[suggested].name}.`) : undefined} />
+              <CardHeader title={tx("Issue it", "أصدروها")} sub={s.billKind ? tx("The form the buyer and seller agreed, as the file records it.", "النوع الذي اتفق عليه المشتري والبائع كما يسجّله الملف.") : pay ? tx(`Suggested for goods ${{ advance: "paid in advance", open: "paid on open account", cad: "paid on a documentary collection", lc: "paid by letter of credit", ncv: "of no commercial value" }[pay.k]}: ${kinds[suggested].name}.`, `المقترح لبضاعة ${{ advance: "مدفوعة مقدماً", open: "تُدفع بحساب مفتوح", cad: "تُدفع بتحصيل مستندي", lc: "تُدفع باعتماد مستندي", ncv: "بدون قيمة تجارية" }[pay.k]}: ${kinds[suggested].name}.`) : undefined} />
               <div className="space-y-2 px-5 py-4">
                 {offered.map((k) => {
                   const off = k === "ebl" && !!eblBlocked;

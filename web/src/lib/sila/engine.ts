@@ -223,7 +223,7 @@ export function itemFor(r: Rule, s: Shipment, kw?: KwLine[]): ChecklistItem {
   const name = r.type === "AGENCY" && agencies.length
     ? { en: `Approval from ${listed(agencies.map((a) => agencyRef(a).en))}`, ar: `موافقة ${agencies.map((a) => agencyName(a).ar).join(" و")}` }
     // a sea waybill is not a bill of lading: the file calls it what the parties agreed
-    : r.type === "BL" && s.billKind === "swb" ? docOn(s, r.type)
+    : (r.type === "BL" && s.billKind === "swb") || (r.type === "INV" && s.payment === "ncv") ? docOn(s, r.type)
     : r.label ?? DOC[r.type].name;
   return {
     key: r.type,
@@ -1857,7 +1857,8 @@ export const blComplete = (f: Pick<BlForm, "number" | "booking" | "vessel" | "vo
  */
 export const suggestKind = (s: Pick<Shipment, "billKind" | "payment" | "bank" | "sellerBank" | "bankHold">, ready?: (org: string) => boolean): BlKind => {
   if (s.billKind) return s.billKind;
-  if (s.payment === "advance") return "swb";
+  // (paid in advance, or nothing to pay: nobody needs to hold title)
+  if (s.payment === "advance" || s.payment === "ncv") return "swb";
   // (where Sila issues no eBLs, as a bill no bank holds title through: a sea waybill)
   if (s.payment !== "cad" && s.payment !== "lc") return eblOn() ? "ebl" : "swb";
   const banks = [s.bank, s.sellerBank, s.bankHold?.bank].filter((x): x is string => !!x);

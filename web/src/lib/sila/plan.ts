@@ -1650,6 +1650,14 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
   // rest with their loading)
   const next = later.find((i) => i.owner === me.org.id);
   { const p = verifyStep(); if (p) return p; }
+  // the shipping agent, the goods in, paid in part: the seller keeps the title until it confirms the balance reached it
+  if (me.org.id === s.agent && next?.type === "DO" && heldForBalance(s) && hasArrived(s, now)) {
+    const seller = name(s.exporter), title = titleOnBalance(s, { en: name(s.importer), ar: `إلى ${name(s.importer)}` })!;
+    const telex = s.originals?.how === "telex", ebl = s.billKind === "ebl";
+    return { tone: "wait", title: telex ? tx("Waiting for the bill's telex release", "بانتظار الإفراج البرقي عن البوليصة") : ebl ? tx("Waiting for the eBL's surrender", "بانتظار تسليم البوليصة الإلكترونية") : tx("Waiting for an original bill of lading", "بانتظار أصل بوليصة الشحن"),
+      body: tx(`${seller} ${title.en} once ${name(s.importer)} has paid the balance. ${name(s.broker ?? s.importer)} then collects the delivery order from you.`, `${title.ar.replace(/^(\S+)/, `$1 ${seller}`)} بعد أن تدفع ${name(s.importer)} الرصيد. ثم تستلم ${name(s.broker ?? s.importer)} إذن التسليم منكم.`),
+      primary: message(s.broker ?? s.importer) };
+  }
   if (!isBroker && !isImporter) return {
     tone: "done", title: tx("Nothing needed from you right now", "لا شيء مطلوب منكم الآن"),
     body: next?.type === "DO"
@@ -1759,14 +1767,8 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     primary: message(s.importer),
   };
   // paid in part, by sea: the seller keeps the title until it confirms the balance reached it; the delivery order follows
-  if (dlv && isOpen(dlv) && heldForBalance(s) && (isImporter || isBroker || me.org.id === s.agent) && s.checklist.some((i) => CARRIAGE_TYPES.includes(i.type) && (!!i.doc || !!i.held))) {
+  if (dlv && isOpen(dlv) && heldForBalance(s) && (isImporter || isBroker) && s.checklist.some((i) => CARRIAGE_TYPES.includes(i.type) && (!!i.doc || !!i.held))) {
     const seller = name(s.exporter), title = titleOnBalance(s, isImporter ? { en: "you", ar: "إليكم" } : { en: name(s.importer), ar: `إلى ${name(s.importer)}` })!;
-    if (me.org.id === s.agent) {
-      const telex = s.originals?.how === "telex", ebl = s.billKind === "ebl";
-      return { tone: "wait", title: telex ? tx("Waiting for the bill's telex release", "بانتظار الإفراج البرقي عن البوليصة") : ebl ? tx("Waiting for the eBL's surrender", "بانتظار تسليم البوليصة الإلكترونية") : tx("Waiting for an original bill of lading", "بانتظار أصل بوليصة الشحن"),
-        body: tx(`${seller} ${title.en} once ${name(s.importer)} has paid the balance. ${name(s.broker ?? s.importer)} then collects the delivery order from you.`, `${title.ar.replace(/^(\S+)/, `$1 ${seller}`)} بعد أن تدفع ${name(s.importer)} الرصيد. ثم تستلم ${name(s.broker ?? s.importer)} إذن التسليم منكم.`),
-        primary: message(s.broker ?? s.importer) };
-    }
     const sent = s.checklist.some((i) => i.key === BALANCE && !!i.doc);
     return { tone: "wait", title: tx(`Waiting for ${seller} to confirm the balance`, `بانتظار تأكيد ${seller} وصول الرصيد`),
       body: isImporter

@@ -13,6 +13,7 @@ const PAYS: { name: string; c: Pick<Choices, "payment" | "collection"> }[] = [
   { name: "Documentary collection, documents against payment", c: { payment: "cad", collection: "dp" } },
   { name: "Documentary collection, documents against acceptance", c: { payment: "cad", collection: "da" } },
   { name: "Letter of credit", c: { payment: "lc" } },
+  { name: "No commercial value", c: { payment: "ncv" } },
 ];
 const CARRIAGE: { name: string; c: Pick<Choices, "mode" | "bill"> }[] = [
   { name: "sea, paper bill of lading", c: { mode: "sea" as Mode, bill: "paper" } },
@@ -100,7 +101,7 @@ const when = (o: Order) => {
   const w = o.when;
   if (!w) return "always";
   const parts = [
-    w.payment && (w.payment.length === 4 ? "" : `paid ${w.payment.map((p) => ({ advance: "in advance", open: "on open account", cad: "by collection", lc: "by credit" })[p]).join(" or ")}`),
+    w.payment && (w.payment.length === 4 && !w.payment.includes("ncv") ? "a sale, whatever the payment" : `paid ${w.payment.map((p) => ({ advance: "in advance", open: "on open account", cad: "by collection", lc: "by credit", ncv: "nothing (no commercial value)" })[p]).join(" or ")}`),
     w.collection && `against ${w.collection.map((x) => (x === "dp" ? "payment" : "acceptance")).join(" or ")}`,
     w.mode && `by ${w.mode.map((m) => (m === "land" ? "road" : m)).join(" or ")}`,
     w.bill && `${w.bill.map((b) => ({ paper: "a paper bill", swb: "a sea waybill", ebl: "an eBL" })[b]).join(" or ")}`,

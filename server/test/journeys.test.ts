@@ -43,9 +43,9 @@ import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 // only a message); whoever acts was told to; the file never stops with nobody able to move it; nobody is left with
 // something to do at the end. JOURNEY_OUT=<dir> writes each configuration's journey there, to read.
 
-type Pay = "lc" | "dp" | "da" | "open" | "advance";
+type Pay = "lc" | "dp" | "da" | "open" | "advance" | "ncv";
 type Form = "paper" | "swb" | "ebl" | "eblfob" | "air" | "land";
-const PAYS: Record<Pay, Partial<NewShipment>> = { lc: { payment: "lc" }, dp: { payment: "cad", collection: "dp" }, da: { payment: "cad", collection: "da" }, open: { payment: "open" }, advance: { payment: "advance" } };
+const PAYS: Record<Pay, Partial<NewShipment>> = { lc: { payment: "lc" }, dp: { payment: "cad", collection: "dp" }, da: { payment: "cad", collection: "da" }, open: { payment: "open" }, advance: { payment: "advance" }, ncv: { payment: "ncv" } };
 // each transport with its own goods, terms and origin: lamps by sea on a bill of lading (KUCAS conformity), rice by sea on
 // a waybill bought FOB (the buyer's forwarder; food), routers by air (conformity and telecoms), biscuits by road from
 // Saudi Arabia (GCC origin; food)
@@ -191,8 +191,8 @@ const DIMS = { pay: Object.keys(PAYS), term: TERMS, carriage: Object.keys(CARRIA
 /** the paces a payment's parties may keep (the picked walks keep these) */
 const timingsOf = (pay: string): Pace[] => (pay === "dp" || pay === "da" ? ["as-told", "bank-late", "takes-late", "pays-late"] : pay === "lc" ? ["as-told", "pays-late"] : ["as-told"]);
 /** and the turns its file may take (the generated walks take these too) */
-const pacesOf = (pay: string): Pace[] => [...timingsOf(pay), "returns-invoice", "broker-declines", "customs-asks", "supplier-declines", "forwarder-declines", "cancelled", "arrival-moves",
-  ...(pay === "open" || pay === "advance" ? [...FORMS_OF_BILL, "paper-amended" as Pace] : []),
+const pacesOf = (pay: string): Pace[] => ([...timingsOf(pay), "returns-invoice", "broker-declines", "customs-asks", "supplier-declines", "forwarder-declines", "cancelled", "arrival-moves",
+  ...(pay === "open" || pay === "advance" || pay === "ncv" ? [...FORMS_OF_BILL, "paper-amended" as Pace] : []),
   "line-declines", "agent-declines", "appointment-declined", "returns-every", "broker-returns", "customs-asks-docs", "answered-in-words", "question-follow-up", "reminders",
   "measure-test", "measure-ban", "ban-lifted", "ban-cancels", "rule-added", "rule-off",
   "deleted", "cancel-at-opening", "cancel-shared", "cancel-drafted", "cancel-arrived", "cancel-ebl", "corrects-goods", "corrects-payment", "corrects-terms", "corrects-bill", "corrects-broker", "dates-moved", "messages",
@@ -201,7 +201,7 @@ const pacesOf = (pay: string): Pace[] => [...timingsOf(pay), "returns-invoice", 
   "shared-later", "withdrawn", "auto-later", "auto-off", "licence-renewed", "monitoring-cleared", "monitoring-confirmed", "verification-refused", "tariff-changed",
   "corrects-codes", "broker-removed", "line-removed", "agent-removed", "importer-removed", "release-adds-rule", "tariff-adds", "unshared-early", "resent", "prepares-early", "invoice-differs", "unappointed-waiting", "flawed", "two-invoices", "industry-exemption",
   // (title passes from the seller to the buyer itself only where no bank holds it; a bank takes no eBL from another platform)
-  ...(pay === "open" || pay === "advance" ? ["ebl-away-back", "ebl-from-platform", "ebl-attached"] as Pace[] : []),
+  ...(pay === "open" || pay === "advance" || pay === "ncv" ? ["ebl-away-back", "ebl-from-platform", "ebl-attached"] as Pace[] : []),
   // (paid in advance, the importer's transfer in another currency than the proforma asks, or short of it)
   ...(pay === "advance" ? ["transfer-currency", "transfer-short"] as Pace[] : []),
   ...(["lc", "dp", "da"].includes(pay) ? ["bank-asks", "set-made", "bank-staff", "shipping-guarantee"] as Pace[] : []),
@@ -223,7 +223,10 @@ const pacesOf = (pay: string): Pace[] => [...timingsOf(pay), "returns-invoice", 
   // another party free of payment, held then returned, presented again on new terms and unpaid again, or an accepted
   // draft unpaid at maturity held until the importer pays it)
   ...(pay === "lc" ? ["waiver-declined", "not-waived-returned", "instructions-honoured", "refused-twice", "waived-holding", "named-bill"] as Pace[] : []),
-  ...(pay === "dp" || pay === "da" ? ["unpaid-returned", "unpaid-delivered-free", "held-returned"] as Pace[] : []), ...(pay === "dp" ? ["unpaid-again-refused"] as Pace[] : []), ...(pay === "da" ? ["unpaid-protested", "dishonoured-held"] as Pace[] : [])];
+  ...(pay === "dp" || pay === "da" ? ["unpaid-returned", "unpaid-delivered-free", "held-returned"] as Pace[] : []), ...(pay === "dp" ? ["unpaid-again-refused"] as Pace[] : []), ...(pay === "da" ? ["unpaid-protested", "dishonoured-held"] as Pace[] : [])] as Pace[])
+  // (goods of no commercial value turned into a sale once the supplier was asked: the deal's proforma would come after its
+  // documents, against the trade's order; the sale is a file of its own)
+  .filter((p) => pay !== "ncv" || p !== "corrects-payment");
 const buyerBooks = (c: Combo) => BUYER_BOOKS.includes(c.term);
 /** what can be opened at all, and what each turn needs to happen: each rule read once what it reads is chosen */
 const VALID: [string[], (c: Combo) => boolean][] = [
@@ -284,7 +287,7 @@ const VALID: [string[], (c: Combo) => boolean][] = [
   [["pace", "books"], (c) => c.pace !== "forwarder-removed" || c.books === "forwarder"],
   [["pace", "seller"], (c) => c.pace !== "account-changed" || c.seller === "ningbo"],
   // a paper bill corrected once its originals reached the importer by courier (outside the banks): the full set goes back
-  [["pace", "carriage", "pay"], (c) => c.pace !== "paper-amended" || (c.carriage === "sea-paper" && (c.pay === "open" || c.pay === "advance"))],
+  [["pace", "carriage", "pay"], (c) => c.pace !== "paper-amended" || (c.carriage === "sea-paper" && (c.pay === "open" || c.pay === "advance" || c.pay === "ncv"))],
   // a file not sent to customs at opening, to send later; one sent, to withdraw; documents sent by hand to switch to
   // automatic, and the other way; a supplier new to Sila verifying itself for an eBL; the bank's people on its account
   // (each rule reads only the choices it needs, so a pair that can't be opened is refused as soon as the two are chosen)
@@ -1208,8 +1211,9 @@ function moveOnce(): boolean {
   if (stage[pace] && !turned && !isDeclared(s) && !rules.bankHolds(st, s) && !s.creditCancel) { taking(imp, `cancels the file (${pace.replace("cancel-", "")})`, () => COMMANDS.cancelShipment(st, actor(imp), id, "The order fell through")); return true; }
   const proforma0 = s.checklist.find((i) => i.type === "PROFORMA");
   const before = !proforma0 || !proforma0.doc, transportIn = s.checklist.some((i) => TRANSPORT.includes(i.type) && !!i.doc);
-  // the goods corrected once the supplier's proforma lists them (another line), before its invoice
-  if (pace === "corrects-goods" && !turned && !before && !s.checklist.some((i) => i.type === "INV" && !!i.doc)) {
+  // the goods corrected once the supplier's proforma lists them (another line), before its invoice (with nothing sold, no
+  // proforma comes first: before the invoice)
+  if (pace === "corrects-goods" && !turned && (!before || s.payment === "ncv") && !s.checklist.some((i) => i.type === "INV" && !!i.doc)) {
     const extra = s.lines.some((l) => l.hs === "020130000000") ? "940542000000" : "020130000000";
     taking(imp, "adds a line to the goods", () => COMMANDS.correctDetails(st, actor(imp), id, { codes: [...s.lines.map((l) => l.hs!), extra] })); return true;
   }

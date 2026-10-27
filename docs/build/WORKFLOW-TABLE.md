@@ -8,8 +8,8 @@ against them. Sources: docs/build/TRADE-FLOWS.md.
 
 | Step | This | Only after | When | Rule |
 |---|---|---|---|---|
-| S3–S4 | the seller is asked for its shipping documents | the seller's proforma invoice is in | always | TRADE-FLOWS S3; Incoterms 2020; KFH's credit form ties the credit to the proforma |
-| S5 | the importer's forwarder is asked for the transport document | the seller's proforma invoice is in | the importer's forwarder books | TRADE-FLOWS S5; Incoterms 2020 A4/B4 |
+| S3–S4 | the seller is asked for its shipping documents | the seller's proforma invoice is in | a sale, whatever the payment | TRADE-FLOWS S3; Incoterms 2020; KFH's credit form ties the credit to the proforma |
+| S5 | the importer's forwarder is asked for the transport document | the seller's proforma invoice is in | a sale, whatever the payment, the importer's forwarder books | TRADE-FLOWS S5; Incoterms 2020 A4/B4 |
 | P1.1 | the importer's transfer confirmation is in | the seller's proforma invoice is in | paid in advance | TRADE-FLOWS P1.1 |
 | P1.3 | the seller confirms the payment reached it | the importer's transfer confirmation is in | paid in advance | TRADE-FLOWS P1.2–P1.3 |
 | P1.3a | the importer's transfer for the balance is in | the seller confirms the payment reached it; the transport document is in | paid in advance, a deposit before shipment, the balance against a copy of the transport document | TRADE-FLOWS P1.3a |
@@ -42,7 +42,7 @@ against them. Sources: docs/build/TRADE-FLOWS.md.
 | P3.8 | the bank releases the documents against the accepted draft | the importer pays, accepts the draft or settles | paid by collection, against acceptance | URC 522 Art. 7; TRADE-FLOWS P3.8 |
 | P3.9 | the bank remits the proceeds to the seller | the bank releases the documents to the importer, or the accepted draft is paid at maturity, or the bank releases the documents to the party the seller names, on its instruction | paid by collection | URC 522 Art. 16(a); TRADE-FLOWS P3.9 |
 | S6 | the seller's shipping documents are in | the seller is asked for its shipping documents | always | TRADE-FLOWS S6, S11 |
-| S5–S8 | the goods are loaded | the seller's proforma invoice is in | always | TRADE-FLOWS S3–S8; Incoterms 2020 A4/B4 |
+| S5–S8 | the goods are loaded | the seller's proforma invoice is in | a sale, whatever the payment | TRADE-FLOWS S3–S8; Incoterms 2020 A4/B4 |
 | P4.9 | the goods are loaded | the bank's credit is in | paid by credit | UCP 600 Art. 14(c), 20(a)(ii); TRADE-FLOWS P4.9 |
 | P1.3 | the goods are loaded | the seller confirms the payment reached it | paid in advance | TRADE-FLOWS P1.3 |
 | S12 | the goods arrive | the goods are loaded | always | TRADE-FLOWS S9–S12 |
@@ -398,3 +398,26 @@ themselves.
 9. The bank releases the documents to the importer
 10. The broker is told the file is ready to declare; The licensed broker approves the declaration
 11. The declaration is filed in the customs system
+
+- No commercial value; sea, paper bill of lading; the seller books the carriage (C and D terms)
+- No commercial value; sea, paper bill of lading; the importer's forwarder books it (E and F terms)
+- No commercial value; sea, sea waybill; the seller books the carriage (C and D terms)
+- No commercial value; sea, sea waybill; the importer's forwarder books it (E and F terms)
+- No commercial value; sea, eBL; the seller books the carriage (C and D terms)
+- No commercial value; sea, eBL; the importer's forwarder books it (E and F terms)
+- No commercial value; air; the seller books the carriage (C and D terms)
+- No commercial value; air; the importer's forwarder books it (E and F terms)
+
+1. The seller is asked for its shipping documents; The goods are loaded; The broker has the file
+2. The seller's shipping documents are in; The goods arrive; The transport document is in; The declaration is prepared
+3. The delivery order is in; The broker is told the file is ready to declare
+4. The licensed broker approves the declaration
+5. The declaration is filed in the customs system
+
+- No commercial value; road; the seller books the carriage (C and D terms)
+- No commercial value; road; the importer's forwarder books it (E and F terms)
+
+1. The seller is asked for its shipping documents; The goods are loaded; The broker has the file
+2. The seller's shipping documents are in; The goods arrive; The transport document is in; The declaration is prepared
+3. The broker is told the file is ready to declare; The licensed broker approves the declaration
+4. The declaration is filed in the customs system

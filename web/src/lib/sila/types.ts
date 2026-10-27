@@ -222,7 +222,8 @@ export type Goods = (typeof GOODS_KINDS)[number];
 export const LAYERS = ["baseline", "mode", "origin", "goods", "terms", "payment"] as const;
 export type Layer = (typeof LAYERS)[number];
 /** How the importer pays the supplier: decides where the original documents go. */
-export const PAYMENT_KINDS = ["advance", "open", "cad", "lc"] as const;
+/** (`ncv`: goods of no commercial value, samples or replacements sent free of charge: nothing is paid) */
+export const PAYMENT_KINDS = ["advance", "open", "cad", "lc", "ncv"] as const;
 export type Payment = (typeof PAYMENT_KINDS)[number];
 /** A documentary collection: documents against payment (D/P) or against acceptance of a draft (D/A), URC 522 Art. 7. */
 export const COLLECTIONS = ["dp", "da"] as const;

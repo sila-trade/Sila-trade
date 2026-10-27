@@ -121,7 +121,7 @@ export const ORDERS: Order[] = [
   // ---- at origin and arrival (S5–S13)
   { id: "seller-docs-asked", step: "S6", does: "in:seller-docs", after: ["asked:seller-docs"],
     why: "The seller makes its shipping documents for the shipment it was asked for; they reach the file through its request.", rule: "TRADE-FLOWS S6, S11" },
-  { id: "loaded-after-deal", step: "S5–S8", does: "loaded", after: ["in:PROFORMA"],
+  { id: "loaded-after-deal", step: "S5–S8", does: "loaded", after: ["in:PROFORMA"], when: { payment: ALL },
     why: "The carriage is booked and the goods loaded on the deal the proforma states.", rule: "TRADE-FLOWS S3–S8; Incoterms 2020 A4/B4" },
   { id: "loaded-after-credit", step: "P4.9", does: "loaded", after: ["credit:in"], when: { payment: ["lc"] },
     why: "The beneficiary ships under a credit it holds, by its latest shipment date.", rule: "UCP 600 Art. 14(c), 20(a)(ii); TRADE-FLOWS P4.9" },

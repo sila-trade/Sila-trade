@@ -154,17 +154,21 @@ describe("a deposit, then the balance against a copy of the bill of lading", () 
   });
 
   it("released by telex: the delivery order waits for the seller's word, and the shipping agent is told", () => {
-    const id = open({ telex: true, agent: "gma" });
+    const id = open({ telex: true });
     deposit(id);
+    // (the shipping agent at Shuwaikh, on Sila, issues the delivery order)
+    const s = file(id), dlv = s.checklist.find((i) => i.type === "DO")!;
+    s.agent = "gma"; dlv.owner = "gma";
     shipped(id);
     now += 25 * DAY;
-    const s = file(id), dlv = s.checklist.find((i) => i.type === "DO")!;
     expect(s.originals?.how).toBe("telex");
     expect(isActionable(dlv, s, now)).toBe(false);
-    if (s.agent && st.orgs[s.agent]) expect(planOf(s.agent, id).title).toBe("Waiting for the bill's telex release");
+    const w = planOf("gma", id);
+    expect(w.title).toBe("Waiting for the bill's telex release");
+    expect(w.body).toMatch(/has the bill of lading released by telex once .* has paid the balance/);
     COMMANDS.confirmBalance(st, seller, id);
     expect(isActionable(dlv, s, now)).toBe(true);
-    if (s.agent && st.orgs[s.agent]) expect(st.notices.some((n) => n.org === s.agent && n.title.en.startsWith(`${st.orgs.ningbo.short.en} has the bill of lading released by telex`))).toBe(true);
+    expect(st.notices.some((n) => n.org === "gma" && n.title.en.startsWith(`${st.orgs.ningbo.short.en} has the bill of lading released by telex`))).toBe(true);
   });
 
   it("an eBL stays with the seller until the balance arrives", () => {
