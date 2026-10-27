@@ -26,6 +26,8 @@ const jobs = [...ci.slice(ci.indexOf("\njobs:")).matchAll(/^ {2}([a-z][\w-]*):\s
 const ignore = JSON.parse(/push:[\s\S]*?paths-ignore:\s*(\[[^\]]*\])/.exec(ci)?.[1] ?? "[]");
 const skipped = (file) => ignore.some((g) => g.startsWith("**/*") ? file.endsWith(g.slice(4)) : g.endsWith("/**") ? file.startsWith(g.slice(0, -2)) : file === g);
 if (!jobs.length) stop("No jobs found in ci.yml");
+/** A check run of this job: the job itself, or one of its matrix's parts ("live (features)"). */
+const ofJob = (name, job) => name === job || name.startsWith(`${job} (`);
 
 const repo = /github\.com[/:]([^/]+\/[^/.]+)/.exec(git("remote", "get-url", "origin"))?.[1] ?? stop("origin is not a GitHub repository");
 const sha = git("rev-parse", `${commit}^{commit}`);
@@ -33,7 +35,7 @@ const sha = git("rev-parse", `${commit}^{commit}`);
 /** The commit whose CI run decides this one's: itself, or the nearest before it when only skipped paths changed since. */
 function judged(start) {
   for (let c = start; ; c = git("rev-parse", `${c}^`)) {
-    const runs = gh(`repos/${repo}/commits/${c}/check-runs?per_page=100`).check_runs.filter((r) => r.app?.slug === "github-actions" && jobs.includes(r.name));
+    const runs = gh(`repos/${repo}/commits/${c}/check-runs?per_page=100`).check_runs.filter((r) => r.app?.slug === "github-actions" && jobs.some((j) => ofJob(r.name, j)));
     if (runs.length) return { c, runs };
     const changed = git("diff", "--name-only", `${c}^`, c).split("\n").filter(Boolean);
     if (!changed.every(skipped)) stop(`CI has not run on ${c.slice(0, 7)}: push it to a branch CI runs on (ci.yml) first`);
@@ -45,7 +47,7 @@ for (;;) {
   // the latest run of each job on that commit
   const last = new Map();
   for (const r of runs) if (!last.has(r.name) || last.get(r.name).started_at < r.started_at) last.set(r.name, r);
-  const missing = jobs.filter((j) => !last.has(j));
+  const missing = jobs.filter((j) => ![...last.keys()].some((n) => ofJob(n, j)));
   const going = [...last.values()].filter((r) => r.status !== "completed");
   const failed = [...last.values()].filter((r) => r.status === "completed" && r.conclusion !== "success");
   const on = c === sha ? sha.slice(0, 7) : `${c.slice(0, 7)} (${sha.slice(0, 7)} changed only what CI skips)`;
