@@ -4,6 +4,16 @@ Step 2.6 of the coverage plan: every line and branch of the rules core (`web/src
 shown either walked or out of reach. This is where it stands after the release of 22 October. What is left is listed
 below, with the turn that would walk it.
 
+
+## The floor after the MVP set the agencies aside (27 October)
+
+The MVP sets aside the agencies and what follows the filing (`MVP-PLAN.md` §1, decided 27 October): the walks no
+longer act as an agency or go past the declaration, and that code stays built behind its switches, tested by the
+agencies' own tests with the switches on. What the core tests reach fell in three files: `agency.ts` (statements 91.8 →
+89.2, branches 75.4 → 71.2, functions 92.1 → 81.5), `procedure.ts` (branches 87.9 → 86.7, functions 83.4 → 82.7) and
+`plan.ts` (statements 93.8 → 93.5). The floor (`server/scripts/coverage-floor.json`) is those numbers less half a point;
+every other file's floor rose to what it reaches now. Turning the agencies on again brings their walks back, and the
+floor back up with them.
 ## How it is measured
 
 - **The walks:** `node server/scripts/walk-coverage.mjs` runs every walk in full (every step's screens checked) with v8
