@@ -389,7 +389,8 @@
    "en": "{name} asks you to send its documents · {file}",
    "ar": "تطلب منكم {name} إرسال مستنداتها · {file}",
    "to": [
-    "supplier's forwarder"
+    "forwarder's agent",
+    "supplier's agent"
    ],
    "mail": [
     "documents_asked"
@@ -454,8 +455,7 @@
    "ar": "أكّدت {name} وصول الرصيد: أرسلوا الأصول · {file}",
    "to": [
     "forwarder",
-    "line",
-    "supplier's forwarder"
+    "line"
    ],
    "mail": [
     "update"
@@ -1197,6 +1197,15 @@
    "to": [
     "broker",
     "importer"
+   ],
+   "mail": []
+  },
+  {
+   "en": "{name} sends the documents for {name} · {file}",
+   "ar": "ترسل {name} المستندات عن {name} · {file}",
+   "to": [
+    "importer",
+    "supplier"
    ],
    "mail": []
   },
@@ -2075,14 +2084,6 @@
    "mail": [
     "update"
    ]
-  },
-  {
-   "en": "{name}'s documents: its forwarder sends them · {file}",
-   "ar": "مستندات {name}: يرسلها وكيل شحنها · {file}",
-   "to": [
-    "importer"
-   ],
-   "mail": []
   },
   {
    "en": "Air waybill needs correction · {file}",

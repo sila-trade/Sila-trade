@@ -39,17 +39,17 @@ From today's review and the code; step 2 completes it line by line against the r
 
 | Dimension | Guided | Missing | Out by decision |
 |---|---|---|---|
-| Parties | Buyer, seller, each side's forwarder, line, agent at arrival, broker (or whoever arranges the clearance), the buyer's, seller's and confirming banks. Certificate issuers (chamber, authority, inspection company, insurer) through the seller or importer, as the trade does | A party sending for another, beyond the supplier's forwarder; financing by the bank; a buying agent consolidating suppliers | |
+| Parties | Buyer, seller, each side's forwarder, line, agent at arrival, broker (or whoever arranges the clearance), the buyer's, seller's and confirming banks; a company sending another's documents for it. Certificate issuers (chamber, authority, inspection company, insurer) through the seller or importer, as the trade does | Financing by the bank; a buying agent consolidating suppliers | |
 | Processes | Order and proforma, booking dates, carriage, arrival and delivery order, the declaration prepared and filed, settlement through the banks | Financing | What follows the filing |
 | Incoterms | All 11; under EXW the buyer's own carrier issues the transport document (on the work branch) | | |
 | Transport documents | Bill of lading (paper, to order or straight), sea waybill, eBL, charter party bill, multimodal bill by sea and road, air waybill, road consignment note, delivery order, shipping guarantee | eBL for bulk; switch bills | Courier and post receipts |
 | Payment | Open account, advance, deposit then balance, collections (D/P, D/A), credits (sight, deferred, acceptance, confirmed, amended, refused, drawn over several shipments, electronic) | Transferable, revolving and standby credits; deposit with the balance under a credit or collection | |
 | Financing | | Import finance against a trust receipt; Murabaha | |
-| Cargo | Containers, bulk, air, trucks | Shared containers (LCL) confirmed end to end | |
-| Shipment structure | Several invoices on one shipment; one invoice or one credit over several shipments | Several suppliers in one shipment | |
+| Cargo | Containers, shared containers (LCL), bulk, air, trucks | | |
+| Shipment structure | Several invoices on one shipment; one invoice or one credit over several shipments | Several suppliers in one shipment (moved up) | |
 | Title and release | Originals by courier or through the banks, telex release, eBL title, sea waybill, shipping guarantee | Goods sold at sea to another buyer | |
 | Customs regimes | Home use, exemptions, returned goods, re-export, GCC first entry by road | | Temporary admission, transit, free zones, couriers, individuals |
-| Who acts for whom | The broker for the importer; the forwarder, line or supplier naming the broker; the supplier's forwarder | Any party handing its documents to another, per shipment | |
+| Who acts for whom | The broker for the importer; the forwarder, line or supplier naming the broker; any company the supplier, a forwarder or the line hands its documents to, per shipment | | |
 | Changes after opening | Most choices (on the work branch) | | |
 | Things going wrong | Each document check failing once and corrected; the banks' refusals; parties declining | The full catalogue (step 6) | |
 
@@ -68,19 +68,22 @@ the CargoX column. Brought to the owner before anything new is built: it is the 
   (any type Sila knows, or one named). It shows in the checklist as asked by them, never blocks a customs step, and
   Sila's checks run on it where they know its type. Today a party can add an extra document itself, and the importer can
   ask for the optional documents Sila knows; it can't ask someone for something else.
-- *Hand to another company*, per shipment: any party asked for documents (supplier, importer, forwarder, agent, broker)
-  hands one, several or all of them to another company, one on the file or a new one by e-mail with its own link, from
-  an account or a link. What it sends stays the first party's document, marked as sent for it. Never handed: the
-  proforma (the seller's offer), the bill of exchange (drawn by the seller), the importer's signature on the broker's
-  appointment. The first party takes it back any time for what isn't sent; the company acting for it can't pass it on.
-  It replaces the supplier-only version built today. The importer can't move another party's document by itself.
+- *Hand to another company*, per shipment: the supplier, a forwarder or the line hands one, several or all of its
+  documents to another company, one on the file or a new one by e-mail with its own link, from an account or a link.
+  What it sends stays the first party's document, marked as sent for it. Never handed: the proforma (the seller's
+  offer), the bill of exchange and the promissory note, the importer's signature on the broker's appointment, the
+  credit, the payment and its confirmation, an eBL and the delivery order given against it. The first party takes them
+  back any time for what isn't sent; the company acting for it can't pass them on. The importer's side doesn't hand
+  over: its own documents are its signature, credit and payment, its broker already acts for it, and the clearance it
+  leaves to another party is arranged instead. Built: it replaced the supplier-only version.
 
 **4. Financing, one choice beside the payment.** Not financed; import finance against a trust receipt; Murabaha. The
 bank decides; Sila records its decision and reference, the documents made out as the structure needs, and the bank's
 release against the trust receipt or the sale. Researched first from the Kuwaiti banks' published trade-finance terms
 and AAOIFI's Shari'ah standard on Murabaha, then built.
 
-**5. The holes the map shows**, built in the order clients would meet them, against CargoX.
+**5. The holes the map shows**, built in the order clients would meet them, against CargoX: first several suppliers in
+one shipment, with the buying agent who consolidates them (moved up by the owner).
 
 **6. Every defect, and how it is resolved.** Kept as test data: each way a shipment goes wrong (a document missing,
 late, wrong or disagreeing; a party silent, declining, named wrongly, replaced; a payment short or late; a credit
@@ -101,7 +104,7 @@ each change.
 
 ## Later, by decision
 
-Several suppliers in one shipment, with the buying agent who consolidates them; groups of companies under one head
+Groups of companies under one head
 office; a new file pre-filled from an earlier one; a standing hand-over for every file with a partner; goods sold at sea
 to another buyer; a deposit with the balance under a credit or collection; transferable, revolving and standby credits;
 eBL for bulk; the first entry's declaration for goods shipped from another GCC state; blockchain on Polygon PoS

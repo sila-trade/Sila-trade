@@ -17,7 +17,7 @@ import { LangToggle } from "@/components/lang-toggle";
 import { Logo } from "@/components/logo";
 import { amendmentNote, correctable, FromTo, ItemBadge, laterText, rel, TermsLine, useNow, useTx } from "@/components/sila/bits";
 import { submitBlockers } from "@/lib/sila/procedure";
-import { canAcceptOrder, canAddInvoice, canDate, canDeclineOrder, canHandToForwarder, canNameForwarder, canReleaseByTelex, canReplace, canSetCarriage, declinableAs, mustRegister } from "@/lib/sila/policy";
+import { canAcceptOrder, canAddInvoice, canDate, canDeclineOrder, canNameForwarder, canReleaseByTelex, canReplace, canSetCarriage, declinableAs, mustRegister } from "@/lib/sila/policy";
 import { sendsFor } from "@/lib/sila/procedure";
 import { MoreInvoices } from "./checklist";
 import { Thread } from "@/components/sila/messages";
@@ -25,13 +25,14 @@ import { SubmitModal } from "@/components/sila/submit";
 import { btn, Card, CardHeader, cx, Empty, field, label } from "@/components/ui";
 import { fmtDate, kwDay, kwDayOf } from "@/lib/format";
 import { askedAgain, billOn, DOC_GROUPS, docOn, MILESTONE, MODE, sellerCarries, TRANSPORT_ITEMS } from "@/lib/sila/catalog";
-import { availableFrom, collectingOf, docOf, heldForBalance, isLater, isOpen, orderOf, ruleNote, shipped } from "@/lib/sila/engine";
+import { availableFrom, collectingOf, docOf, handable, handOf, heldForBalance, isLater, isOpen, orderOf, ruleNote, shipped } from "@/lib/sila/engine";
+import { HandOver } from "@/components/sila/hand-over";
 import { govName } from "@/lib/sila/law";
 import { blPreference, sheetOn, sheetTo, type Sheet } from "@/lib/sila/guide";
 import type { Me } from "@/lib/sila/me";
 import type { ChecklistItem, Doc, Org, Shipment } from "@/lib/sila/types";
 import { onDay } from "@/components/sila/sailing";
-import { answerBl, answerOrder, askLine, claimAccount, declineRequest, handToForwarder, nameForwarder, openedLink, releaseByTelex, sendOriginals, setCarriage, updateDates, useSila } from "@/lib/sila/store";
+import { answerBl, answerOrder, askLine, claimAccount, declineRequest, nameForwarder, openedLink, releaseByTelex, sendOriginals, setCarriage, updateDates, useSila } from "@/lib/sila/store";
 import { BlPaper } from "@/components/sila/bill";
 import { originalsOwed, originalsWhat } from "@/lib/sila/originals";
 import { TitlePass } from "@/components/sila/title-pass";
@@ -260,8 +261,9 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
       {/* paid in advance: the seller confirms the money reached it, then ships */}
       {org.id === s.exporter && <AdvancePayment s={s} me={me} />}
       {presentFirst && <PresentToBank s={s} me={me} token={seat ? undefined : token} className="mt-6" />}
-      {/* the supplier's forwarder at origin may send its documents for it */}
-      {canHandToForwarder(s, me.actor) && <HandOver s={s} me={me} />}
+      {/* another company may send this party's documents for it (once handed, the next step says so while nothing else
+          of its own is left to send) */}
+      <HandOver s={s} me={me} className="mt-6" back={s.checklist.some((i) => i.owner === org.id && isOpen(i) && !i.doc && !(handable(s, i) && handOf(s, i)))} />
       {/* how the goods travel, for the seller contracting the carriage or the forwarder issuing the transport document */}
       {canSetCarriage(st, s, me.actor) && <CarriageLine s={s} me={me} />}
       {(!bank || items.length > 0) && <Card id="asked" className="mt-6">
@@ -843,30 +845,6 @@ function CarriageLine({ s, me }: { s: Shipment; me: Me }) {
       </div>
       {then && <p className="mt-1 text-faint">{then}</p>}
       {err && <p className="mt-1 text-bad">{err}</p>}
-    </div>
-  );
-}
-
-/** The supplier hands its document request to its forwarder at origin, which sends its documents for it. */
-function HandOver({ s, me }: { s: Shipment; me: Me }) {
-  const tx = useTx();
-  const [open, setOpen] = useState(false);
-  const [f, setF] = useState({ name: "", email: "", country: s.origin.country });
-  const ok = !!f.name.trim() && /\S+@\S+\.\S+/.test(f.email);
-  return (
-    <div id="hand-over" className="mt-6 rounded-lg bg-ice-50 px-4 py-3 text-[12.5px]">
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <span className="text-muted">{tx("Your forwarder sends your documents?", "يرسل وكيل شحنكم مستنداتكم؟")}</span>
-        <button onClick={() => setOpen(!open)} aria-expanded={open} className="font-medium text-accent-text">{tx("Hand it your request", "سلّموه طلبكم")}</button>
-      </div>
-      {open && (
-        <div className="mt-2 grid gap-2 sm:grid-cols-2">
-          <input aria-label={tx("Forwarder's company name", "اسم شركة وكيل الشحن")} placeholder={tx("Forwarder's company name", "اسم شركة وكيل الشحن")} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} className={field} />
-          <input aria-label={tx("Their e-mail", "بريدهم")} placeholder={tx("Their e-mail", "بريدهم")} type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} className={cx(field, "ltr")} />
-          <button disabled={!ok} onClick={() => handToForwarder(me.actor, s.id, { name: f.name.trim(), email: f.email.trim(), country: f.country })} className={cx(btn.primary, "sm:col-span-2")}>{tx("Hand it over", "سلّموه الطلب")}</button>
-          <p className="text-muted sm:col-span-2">{tx("It gets its own link and sends your shipping documents for you, as you give them to it. They stay yours; you can take the request back.", "يصله رابطه الخاص ويرسل مستندات الشحن عنكم كما تسلّمونها إليه. تبقى مستنداتكم، ويمكنكم استعادة الطلب.")}</p>
-        </div>
-      )}
     </div>
   );
 }

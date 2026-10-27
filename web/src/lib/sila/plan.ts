@@ -5,7 +5,7 @@ import { bankCalls, bankOpen, titleNextNow, actName, adviceDue, adviceLine, requ
 import { fmtDate, kwDay, relDays } from "../format";
 import { AGENT_NAME, CARRIAGE_TYPES, DOC, docOn, hasAgent, POSTS, readField, sellerCarries, TRANSPORT_ITEMS } from "./catalog";
 import { sheetAs, whoTo } from "./guide";
-import { BALANCE, balanceOf, billsAwaited, DAY, collectingOf, deliveredAgainst, hasArrived, heldByBank, heldForBalance, isActionable, isClosed, isDeclared, isDueSoon, isLater, isOpen, isOverdue, askedRecently, orderOf, preparable, remindedToday as askedToday, ruleNote, waitsFor } from "./engine";
+import { BALANCE, balanceOf, billsAwaited, DAY, collectingOf, handable, handOf, deliveredAgainst, hasArrived, heldByBank, heldForBalance, isActionable, isClosed, isDeclared, isDueSoon, isLater, isOpen, isOverdue, askedRecently, orderOf, preparable, remindedToday as askedToday, ruleNote, waitsFor } from "./engine";
 import { permitsFirst, stepRank } from "./process";
 import { addsFor, approveBlockers, billAtBank, correctionsOpen, eblHeld, flags, refusals, sendsFor, submitBlockers } from "./procedure";
 import type { Blocker } from "./refuse";
@@ -44,7 +44,7 @@ export function bankSetHref(me: Pick<Me, "ws" | "via">, s: Shipment, set?: strin
 /** Why `actor` can't send this checklist item, its own or one it adds for a party that won't use its link (procedure.ts
  * refusals: the file was cancelled, an eBL issued in Sila only). Nothing when it can. */
 export const submitWhy = (st: State, s: Shipment, actor: Actor, it: ChecklistItem): Bi | undefined =>
-  it.owner === actor.org || addsFor(st, s, actor, it) ? refusals(submitBlockers(st, s, actor, it)).find((x) => x.code !== "already_in")?.reason : undefined;
+  it.owner === actor.org || addsFor(st, s, actor, it) || sendsFor(s, actor, it) ? refusals(submitBlockers(st, s, actor, it)).find((x) => x.code !== "already_in")?.reason : undefined;
 
 /** A document in that `actor` may still send a corrected version of, of its own accord (procedure.ts: correctsOwn). */
 export const correctable = (st: State, s: Shipment, actor: Actor, it: ChecklistItem) =>
@@ -194,10 +194,10 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
   const paymentWait = advancePending(s) && s.checklist.some((i) => heldForAdvance(s, i));
   // under a credit, the permits the goods need before they ship: the importer asks its bank for the credit once they are in
   const permits = permitsFirst(s), permitsOut = permits.filter(isOpen);
-  // (the supplier's forwarder, which it handed its document request to, sends the supplier's documents for it; the
-  // supplier waits on it meanwhile)
-  const handed = (i: ChecklistItem) => !!s.sellerAgent && i.owner === s.exporter && sendsFor(s, { org: s.sellerAgent.org, person: "" }, i);
-  const mineNow = open.filter((i) => (i.owner === me.org.id ? !(me.org.id === s.exporter && handed(i)) : me.org.id === s.sellerAgent?.org && handed(i)) && isActionable(i, s, now)
+  // (a company a party handed its documents to sends them for it; the party waits on it meanwhile)
+  const handed = (i: ChecklistItem) => handable(s, i) && !!handOf(s, i);
+  const sendsMine = (i: ChecklistItem) => sendsFor(s, { org: me.org.id, person: "" }, i);
+  const mineNow = open.filter((i) => (i.owner === me.org.id ? !handed(i) : sendsMine(i)) && isActionable(i, s, now)
     && !(i.type === "MANDATE" && ((s.awaitingBroker && !s.broker) || clearanceOpen(s))) && !underCredit(i) && !((i.type === "LC" || i.type === "SETTLE") && isImporter && permitsOut.length > 0)).sort(byDue);
   // what the supplier ships under a credit isn't asked of it until the credit is in: no one waits on it for that yet
   const othersNow = open.filter((i) => i.owner !== me.org.id && isActionable(i, s, now) && !underCredit(i)).sort(byDue);
@@ -1363,19 +1363,20 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     }
   }
   { const p = eblStep(); if (p) return p; }
-  // the supplier's forwarder: the supplier's documents, sent for it as it gives them over
-  if (mineNow.length && mineNow[0].owner !== me.org.id && me.org.id === s.sellerAgent?.org) {
-    const i = mineNow[0], more = mineNow.length - 1, sup = name(s.exporter);
-    return { tone: "do", title: tx(`Send ${lowerFirst(L(i.label))} for ${sup}`, `أرسلوا ${L(i.label)} عن ${sup}`),
-      body: tx(`${sup} handed you its document request: send each document as it gives it to you, for it.${more ? ` Then ${more} more.` : ""}`, `سلّمتكم ${sup} طلب مستنداتها: أرسلوا كل مستند عنها كما تسلّمه إليكم.${more ? ` ثم ${more} أخرى.` : ""}`),
-      primary: { kind: "submit", key: i.key, label: tx("Submit", "قدّموا") }, secondary: message(s.exporter) };
+  // a company a party handed its documents to: the party's documents, sent for it as it gives them over
+  if (mineNow.length && mineNow[0].owner !== me.org.id && sendsMine(mineNow[0])) {
+    const i = mineNow[0], more = mineNow.length - 1, from = name(i.owner);
+    return { tone: "do", title: tx(`Send ${lowerFirst(L(i.label))} for ${from}`, `أرسلوا ${L(i.label)} عن ${from}`),
+      body: tx(`${from} handed you its documents: send each as it gives it to you, for it.${more ? ` Then ${more} more.` : ""}`, `سلّمتكم ${from} مستنداتها: أرسلوا كلاً منها عنها كما تسلّمه إليكم.${more ? ` ثم ${more} أخرى.` : ""}`),
+      primary: { kind: "submit", key: i.key, label: tx("Submit", "قدّموا") }, secondary: message(i.owner) };
   }
-  // the supplier, which handed its request to its forwarder: it may take it back
-  if (!mineNow.length && !fix && me.org.id === s.exporter && s.sellerAgent && open.some((i) => handed(i) && isActionable(i, s, now))) {
-    const fwd = name(s.sellerAgent.org), left = open.filter((i) => handed(i) && isActionable(i, s, now));
-    return { tone: "wait", title: tx(`${fwd} sends your documents for you`, `يرسل ${fwd} مستنداتكم عنكم`),
-      body: tx(`You handed your document request to ${fwd} on ${day(s.sellerAgent.at, "en")}: ${left.length} to send. Take it back to send them yourselves.`, `سلّمتم طلب مستنداتكم إلى ${fwd} في ${day(s.sellerAgent.at, "ar")}: ${left.length} للإرسال. استعيدوه لترسلوها بأنفسكم.`),
-      primary: { kind: "takeBack", label: tx("Take it back", "استعيدوه") }, secondary: message(s.sellerAgent.org) };
+  // a party that handed its documents to another company: it may take them back
+  const myHand = s.handedTo?.find((h) => h.from === me.org.id);
+  if (!mineNow.length && !fix && myHand && open.some((i) => i.owner === me.org.id && handed(i) && isActionable(i, s, now))) {
+    const them = name(myHand.to), left = open.filter((i) => i.owner === me.org.id && handed(i) && isActionable(i, s, now));
+    return { tone: "wait", title: tx(`${them} sends your documents for you`, `يرسل ${them} مستنداتكم عنكم`),
+      body: tx(`You handed your documents to ${them} on ${day(myHand.at, "en")}: ${left.length} to send. Take them back to send them yourselves.`, `سلّمتم مستنداتكم إلى ${them} في ${day(myHand.at, "ar")}: ${left.length} للإرسال. استعيدوها لترسلوها بأنفسكم.`),
+      primary: { kind: "takeBack", label: tx("Take them back", "استعيدوها") }, secondary: message(myHand.to) };
   }
   if (mineNow.length) {
     // under a collection the supplier's documents and the bill wait on the bank: naming it comes before the rest

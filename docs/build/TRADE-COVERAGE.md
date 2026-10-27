@@ -20,9 +20,9 @@ is the yardstick: whether a CargoX customer can do it.
 | Insurer | Its certificate comes through the seller (CIF, CIP) or the importer | Guided |
 | Certification bodies, chamber of commerce, inspection companies | Their certificates come through the seller, as the trade has it | Guided |
 | Customs, other government agencies | Customs and the seeded agency desks | Guided |
-| A party acting for another | Only the supplier's forwarder | **Missing** in general (step 3) |
+| A party acting for another | The supplier, a forwarder or the line hands all its documents, or some, to another company on the file or a new one, per shipment, and takes them back (the importer's side: its broker acts for it) | Guided |
 | Financing bank | | **Missing** (step 4) |
-| Consolidator of several suppliers (buying agent) | | **Missing**: later by decision |
+| Consolidator of several suppliers (buying agent) | | **Missing**: moved up by the owner (several suppliers in one shipment) |
 | Warehouse, terminal, haulier at destination | After the goods are released | Out |
 
 ## 2. Processes (UN/CEFACT Buy-Ship-Pay)
@@ -70,7 +70,7 @@ has it, which the "Ask for a document" exit (step 3) gives for every one.
 | Tolerance (Art. 30), presentation period, expiry | Guided | Common | Not modelled |
 | Transport documents: multimodal (Art. 19, sea and road), bill of lading (20), sea waybill (21), charter party (22), air (23), road (24) | Guided | Common | Documents sent as files |
 | Courier and post receipts (Art. 25) | Out (couriers out) | | |
-| **Beneficiary's certificate; shipping advice** (called for by most credits) | **Missing**: no document type a credit can call for | **Common** | Sent as any document |
+| Beneficiary's certificate; shipping advice (called for by most credits) | Guided: a credit calls for them and the seller sends them | Common | Sent as any document |
 | Clean transport document (Art. 27), on deck (26), transhipment (20 c), insurance risks (28) | **Missing** from Sila's credit check (the banks examine them) | Occasional | No |
 | Instalment drawings (Art. 32) | **Missing** | Occasional | No |
 | Transferable credit (Art. 38), assignment of proceeds (39), back-to-back | **Missing** | Occasional (traders) | No |
@@ -101,8 +101,8 @@ transfer to and from other platforms: guided. The eBL for bulk under a charter p
 | Line | Status | How common | CargoX |
 |---|---|---|---|
 | One invoice and one shipment; several invoices on one shipment; one invoice over several shipments | Guided | Common | Any documents |
-| Shared containers (LCL): the forwarder's house bill and its agent's delivery order | Guided in parts; **not walked end to end** | Common | Any documents |
-| Several suppliers in one shipment | **Missing**: later by decision | Common for small importers | Any documents |
+| Shared containers (LCL): the forwarder's house bill, no container of the goods' own, its delivery order | Guided; walked end to end under every payment, by paper bill, waybill and eBL | Common | Any documents |
+| Several suppliers in one shipment | **Missing**: moved up by the owner | Common for small importers | Any documents |
 | Originals by courier or through the banks, telex release, sea waybill, shipping guarantee | Guided | Common | eBL only |
 | Goods sold at sea to another buyer | **Missing**: later | Occasional | eBL transfer |
 | Deposit with the balance under a credit or collection | **Missing**: later | Occasional | Not modelled |
@@ -113,23 +113,21 @@ transfer to and from other platforms: guided. The eBL for bulk under a charter p
 |---|---|---|
 | Send any document to any connected company | Within a file, to its named parties only | The exits in step 3 cover the shipment; outside a file: later |
 | Forward a received document | | Later |
-| Delegations with a time window | Per shipment, in step 3 | Planned |
+| Delegations with a time window | Per shipment: a party hands its documents to another company and takes them back | Guided |
 | Head office over its companies | | Later |
 | Webhooks, OAuth, SSO | API keys | Later |
 
 ## 10. The holes, in the order to build them
 
-1. **Ask for a document** and **hand to another company**, per shipment (step 3). Closes: any document the parties
-   need beyond the law's, and any party acting for another.
-2. **The beneficiary's certificate and the shipping advice** as documents a credit can call for and the seller sends:
-   most credits ask for one of them.
-3. **Financing**: trust receipt and Murabaha, after research (step 4).
-4. **Shared containers walked end to end**: the forwarder's house bill, its agent's delivery order.
-5. **Sila's credit check**: clean transport document, on deck, transhipment, insurance risks.
-6. **Later, by decision**: several suppliers in one shipment; goods sold at sea; transferable, back-to-back,
-   revolving, standby and instalment credits; a deposit with the balance under a credit or collection; FCA's on-board
-   option; the eBL for bulk; collections' case of need and partial payments; sending outside a file, forwarding; head
-   offices; webhooks.
+Done on the work branch: asking any party for a document beyond the law's; handing documents to another company per
+shipment; the beneficiary's certificate and the shipping advice; shared containers walked end to end.
+
+1. **Several suppliers in one shipment** (moved up by the owner).
+2. **Financing**: trust receipt and Murabaha, after research (step 4).
+3. **Sila's credit check**: clean transport document, on deck, transhipment, insurance risks.
+4. **Later, by decision**: goods sold at sea; transferable, back-to-back, revolving, standby and instalment credits; a
+   deposit with the balance under a credit or collection; FCA's on-board option; the eBL for bulk; collections' case of
+   need and partial payments; sending outside a file, forwarding; head offices; webhooks.
 
 Sources: UN/CEFACT Buy-Ship-Pay reference model (ISO 20197-1) and its roles and procedures as UNECE and UNESCWA present
 them; UN/CEFACT KTDDE (digitalizetrade.org/ktdde); ICC UCP 600, ISBP 821, URC 522, Incoterms 2020; DCSA eBL; CargoX

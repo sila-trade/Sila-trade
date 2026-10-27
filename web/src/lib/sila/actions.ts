@@ -3,7 +3,7 @@ import { CONTACT, HOME, isHome } from "./home";
 import { type Bi, lowerFirst, arDaysOf, arDocs, arDocsOf, arFiles, arFor, arN, enDays, noStop, owns, upperFirst } from "../i18n";
 import { againName, AGENT_NAME, agentRole, BILL_KINDS, CARRIAGE_TYPES, WAYBILLS, COUNTRY, DOC, billOn, docOn, FROM_ABROAD, hasAgent, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, readField, RULES, sellerCarries, TRANSPORT_ITEMS } from "./catalog";
 import { INCOTERM_RULES } from "./incoterms";
-import { BALANCE, heldForBalance, invoiceCurrency, originalsHow, inParts, shippedInvoice, barredOrigin, addDays, canonRule, paperOf, addEvent, ruleNote, orderOf, kybNeed, containerList, creditDoc, isClosed, isDeclared, blComplete, blDraft, buildChecklist, exemptible, goodToAdd, itemFor, DAY, docOf, dueAt, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, fileParties, readDocument, recheck, repay, rerule, reterms, retariff, recarry, nameItems, land, shipped, rulesAt, stage, standInLines, uid, creditBank, orderBill, postNotice } from "./engine";
+import { BALANCE, heldForBalance, invoiceCurrency, originalsHow, inParts, shippedInvoice, barredOrigin, addDays, canonRule, paperOf, addEvent, ruleNote, orderOf, kybNeed, containerList, creditDoc, isClosed, isDeclared, blComplete, blDraft, buildChecklist, exemptible, goodToAdd, itemFor, DAY, docOf, dueAt, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, fileParties, readDocument, recheck, repay, rerule, reterms, retariff, recarry, nameItems, handable, land, shipped, rulesAt, stage, standInLines, uid, creditBank, orderBill, postNotice } from "./engine";
 import { barredBy, goodsName, type KwLine, linesUnder, tariffLines, tariffReady } from "./tariff";
 import { filesUnder } from "./regulation/impact";
 import { type CircularReading, proposes, readCircular } from "./regulation/circular";
@@ -25,7 +25,7 @@ import { type BriefFigures, monthName } from "./brief";
 import { isAdmin, isLicensed } from "./roles";
 import { sendsFor, addsFor, approveBlockers, fileBlockers, outcomeBlockers, prepareBlockers, submitBlockers } from "./procedure";
 import { flag, need, needNone, type Blocker } from "./refuse";
-import { canAskDocument, canReleaseByTelex, canSetCarriage, bankJoined, creditsToDraw, remindable, canRecordGuarantee, canReturnGuarantee, canReceiveBills, canRecordDutyExempt, exemptLines, canReturnOriginals, canRecordAfterFiling, canCheckCredit, canConfirmBalance, canConfirmPayment, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canAskImporter, canPlanAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, claimsAccount, canClearFiles, canRecordExemption, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canCloseCompany, seatEndBlock, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canAnswerShipment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, eblActive, canSendEblAway, canAnswerSurrender, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerCollection, canReleaseGoods, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment, declinableAs, bankHolds, creditStands, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel, canRecordBankReleaseFromNotice, canSetBackstop, canRecordStep, canAddInvoice, canNameBroker } from "./policy";
+import { canAskDocument, canHandOver, handTargets, canReleaseByTelex, canSetCarriage, bankJoined, creditsToDraw, remindable, canRecordGuarantee, canReturnGuarantee, canReceiveBills, canRecordDutyExempt, exemptLines, canReturnOriginals, canRecordAfterFiling, canCheckCredit, canConfirmBalance, canConfirmPayment, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canAskImporter, canPlanAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, claimsAccount, canClearFiles, canRecordExemption, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canCloseCompany, seatEndBlock, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canAnswerShipment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, eblActive, canSendEblAway, canAnswerSurrender, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerCollection, canReleaseGoods, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment, declinableAs, bankHolds, creditStands, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel, canRecordBankReleaseFromNotice, canSetBackstop, canRecordStep, canAddInvoice, canNameBroker } from "./policy";
 import { NAMES_SIGNERS, namedAs, surrenderee, validBic, validCarrierCode, validLei } from "./parties";
 import { bankAtWork, bankSpace, CUSTOMS, docsOn, inForce, needsDoc, releasePlan, seesChecklist, seesDoc, toRelease, usersOf, getsLater } from "./view";
 import type { MailKind } from "./mail";
@@ -219,10 +219,10 @@ function askUnderCredit(st: State, s: Shipment) {
  * is its own (`until`).
  */
 function requestOf(st: State, s: Shipment, to: string, from: string, keys: string[] = []) {
-  // (handed to the supplier's forwarder: what it sends for the supplier is on its request too)
-  if (to === s.exporter && s.sellerAgent && keys.length) {
-    const fwd = s.sellerAgent.org, its = keys.filter((k) => { const i = s.checklist.find((x) => x.key === k); return !!i && sendsFor(s, { org: fwd, person: "" }, i); });
-    if (its.length) requestOf(st, s, fwd, from, its);
+  // (a party that handed its documents to another company: what that company sends for it is on its request too)
+  for (const h of keys.length ? (s.handedTo ?? []).filter((x) => x.from === to) : []) {
+    const its = keys.filter((k) => { const i = s.checklist.find((x) => x.key === k); return !!i && sendsFor(s, { org: h.to, person: "" }, i); });
+    if (its.length) requestOf(st, s, h.to, from, its);
   }
   const mine = st.requests.filter((r) => r.shipment === s.id && r.to === to && !r.until);
   let r = mine.find((x) => x.state === "open") ?? mine[mine.length - 1];
@@ -877,7 +877,7 @@ export function nameSupplier(st: State, a: Actor, shipId: string, pick: string |
     : pick.name.trim() && pick.email.includes("@") && pick.country ? inviteOrg(st, a, pick.name.trim(), pick.country, pick.email.trim()) : undefined;
   need(id && id !== a.org, "not_a_supplier", "Pick the supplier from your list, or invite it by its e-mail", "اختر المورد من قائمتك، أو ادعُه ببريده الإلكتروني");
   // what the supplier sends (and, with no forwarder, the transport document) is now its own
-  handOver(st, s, "", id);
+  swapParty(st, s, "", id);
   s.exporter = id;
   addEvent(s, now(), b(`${orgName(st, id).en} named as the supplier`, `سُمّي ${orgName(st, id).ar} مورّداً`), nameOf(st, a));
   askSupplier(st, s, a);
@@ -1624,46 +1624,54 @@ export function askLine(st: State, a: Actor, shipId: string, line: string | NewP
 }
 
 /**
- * The supplier hands its document request to its forwarder at origin, from its link: the forwarder gets its own request
- * for the supplier's shipping documents, and sends them for it, as received from it (the documents stay the supplier's).
- * Not its proforma, which states the sale. What the supplier is asked for later goes to the forwarder too.
+ * A party asked for documents hands them, on this file, to another company that sends them for it, as received from
+ * it: the supplier to its forwarder at origin, a forwarder or the line to its agent (policy.ts canHandOver). All it
+ * owes, those asked of it later too, or the ones it chooses (`keys`); never its own word, signature or payment
+ * (engine.ts handable). The company is one on the file, or a forwarder or agent named by its company and e-mail, with
+ * its own link. What it sends stays the party's document, issued by it and marked as sent for it.
  */
-export function handToForwarder(st: State, a: Actor, shipId: string, fwd: string | NewParty) {
+export function handOver(st: State, a: Actor, shipId: string, to: string | NewParty, keys?: string[]) {
   const s = ship(st, shipId);
   stillOpen(s);
-  need(a.org === s.exporter && st.people[a.person]?.org === a.org, "not_yours", "Only the supplier hands its document request to its forwarder", "لا يسلّم طلب مستنداته إلى وكيل شحنه إلا المورد");
-  need(!s.sellerAgent, "already_handed", "Your forwarder already sends your documents: take the request back first", "يرسل وكيل شحنكم مستنداتكم بالفعل: استعيدوا الطلب أولاً");
-  const id = typeof fwd === "string" ? (nameable(st, fwd, "forwarder") ? fwd : undefined)
-    : fwd.name.trim() && fwd.email.trim() ? inviteOrg(st, a, fwd.name.trim(), fwd.country, fwd.email.trim(), "forwarder") : undefined;
-  need(id && id !== a.org && id !== s.importer, "no_forwarder", "Name the forwarder: its company and e-mail", "سمّوا وكيل الشحن: اسم شركته وبريده");
-  s.sellerAgent = { org: id, at: now(), by: a.person };
-  const asked = new Set(st.requests.filter((r) => r.shipment === s.id && r.to === a.org).flatMap((r) => r.keys));
-  const keys = s.checklist.filter((i) => isOpen(i) && asked.has(i.key) && sendsFor(s, { org: id, person: "" }, i)).map((i) => i.key);
-  requestOf(st, s, id, a.org, keys);
-  const sup = orgName(st, a.org);
-  notify(st, wsOf(st, id), id, b(`${sup.en} asks you to send its documents · ${s.id}`, `تطلب منكم ${sup.ar} إرسال مستنداتها · ${s.id}`),
-    b(`${keys.length} document${keys.length === 1 ? "" : "s"} to send for it, as it gives them to you: ${s.goods.en}.`, `${arDocsOf(keys.length, true)} لإرسالها عنها كما تسلّمها إليكم: ${s.goods.ar}.`), fileHref(wsOf(st, id), s.id), { mail: "documents_asked" });
-  addEvent(s, now(), b(`${sup.en} handed its document request to its forwarder, ${orgName(st, id).en}`, `سلّمت ${sup.ar} طلب مستنداتها إلى وكيل شحنها ${orgName(st, id).ar}`), nameOf(st, a));
-  tellParties(st, s, [a.org, id], b(`${sup.en}'s documents: its forwarder sends them · ${s.id}`, `مستندات ${sup.ar}: يرسلها وكيل شحنها · ${s.id}`), b(`${orgName(st, id).en}, for ${sup.en}`, `${orgName(st, id).ar}، عن ${sup.ar}`));
-  audit(st, a, wsOf(st, a.org), b(`Handed the document request on ${s.id} to ${orgName(st, id).en}`, `سلّم طلب المستندات في ${s.id} إلى ${orgName(st, id).ar}`));
+  need(!s.handedTo?.some((h) => h.from === a.org), "already_handed", "Another company already sends your documents: take them back first", "ترسل شركة أخرى مستنداتكم بالفعل: استعيدوها أولاً");
+  need(st.people[a.person]?.org === a.org && canHandOver(st, s, a), "not_yours", "Only a party asked for documents on this file hands them to another company", "لا يسلّم مستنداته إلى شركة أخرى إلا طرف مطلوبة منه مستندات في هذا الملف");
+  const id = typeof to === "string" ? (handTargets(st, s, a).includes(to) ? to : undefined)
+    : to.name.trim() && to.email.trim() ? inviteOrg(st, a, to.name.trim(), to.country, to.email.trim(), "forwarder") : undefined;
+  need(id && id !== a.org && !onImporterSide(s, id), "no_company", "Name the company: one on the file, or a forwarder or agent by its company and e-mail", "سمّوا الشركة: واحدة في الملف، أو وكيل شحن أو وكيلاً باسم شركته وبريده");
+  const own = s.checklist.filter((i) => i.owner === a.org && handable(s, i) && isOpen(i) && !i.doc);
+  const chosen = keys ? [...new Set(keys)] : undefined;
+  need(!chosen || (chosen.length > 0 && chosen.every((k) => own.some((i) => i.key === k))), "not_handable", "Choose documents of yours still to send", "اختاروا من مستنداتكم ما لم يُرسل بعد");
+  (s.handedTo ??= []).push({ from: a.org, to: id!, ...(chosen ? { keys: chosen } : {}), at: now(), by: a.person });
+  // what the party was asked for so far goes on the company's request (one asked by none yet, all it owes now)
+  const mine = st.requests.filter((r) => r.shipment === s.id && r.to === a.org);
+  const asked = new Set(mine.flatMap((r) => r.keys));
+  const sent = s.checklist.filter((i) => isOpen(i) && !i.doc && sendsFor(s, { org: id!, person: "" }, i) && !heldBack(st, s, i) && (!mine.length || asked.has(i.key))).map((i) => i.key);
+  requestOf(st, s, id!, a.org, sent);
+  const from = orgName(st, a.org), them = orgName(st, id!);
+  notify(st, wsOf(st, id!), id!, b(`${from.en} asks you to send its documents · ${s.id}`, `تطلب منكم ${from.ar} إرسال مستنداتها · ${s.id}`),
+    b(`${sent.length} document${sent.length === 1 ? "" : "s"} to send for it, as it gives them to you: ${s.goods.en}.`, `${arDocsOf(sent.length, true)} لإرسالها عنها كما تسلّمها إليكم: ${s.goods.ar}.`), fileHref(wsOf(st, id!), s.id), { mail: "documents_asked" });
+  addEvent(s, now(), chosen ? b(`${from.en} handed ${chosen.length} of its documents to ${them.en}, which sends them for it`, `سلّمت ${from.ar} ${arDocsOf(chosen.length, true)} من مستنداتها إلى ${them.ar} لترسلها عنها`)
+    : b(`${from.en} handed its documents to ${them.en}, which sends them for it`, `سلّمت ${from.ar} مستنداتها إلى ${them.ar} لترسلها عنها`), nameOf(st, a));
+  tellParties(st, s, [a.org, id!], b(`${them.en} sends the documents for ${from.en} · ${s.id}`, `ترسل ${them.ar} المستندات عن ${from.ar} · ${s.id}`), b(chosen ? `${chosen.length} of them, as ${from.en} gives them over` : `All of them, as ${from.en} gives them over`, chosen ? `${arDocsOf(chosen.length, true)} منها، كما تسلّمها ${from.ar}` : `كلها، كما تسلّمها ${from.ar}`));
+  audit(st, a, wsOf(st, a.org), b(`Handed documents on ${s.id} to ${them.en}`, `سلّم مستندات في ${s.id} إلى ${them.ar}`));
 }
 
-/** The supplier takes its document request back from its forwarder: it sends the rest itself. */
-export function takeBackFromForwarder(st: State, a: Actor, shipId: string) {
+/** The party takes its documents back from the company it handed them to: it sends the rest itself. */
+export function takeBack(st: State, a: Actor, shipId: string) {
   const s = ship(st, shipId);
-  need(a.org === s.exporter && st.people[a.person]?.org === a.org, "not_yours", "Only the supplier takes its document request back", "لا يستعيد طلب مستنداته إلا المورد");
-  need(s.sellerAgent, "not_handed", "Your forwarder doesn't send your documents", "لا يرسل وكيل شحنكم مستنداتكم");
-  const fwd = s.sellerAgent!.org;
-  delete s.sellerAgent;
-  // its own request keeps only what is its own to send (the transport document, where it issues it)
-  for (const r of st.requests) if (r.shipment === s.id && r.to === fwd && r.state === "open") {
-    r.keys = r.keys.filter((k) => s.checklist.find((i) => i.key === k)?.owner === fwd);
+  const h = s.handedTo?.find((x) => x.from === a.org);
+  need(st.people[a.person]?.org === a.org && h, "not_handed", "No other company sends your documents", "لا ترسل مستنداتكم شركة أخرى");
+  s.handedTo = s.handedTo!.filter((x) => x !== h);
+  if (!s.handedTo.length) delete s.handedTo;
+  // the company's request keeps what is its own to send, or another party's it still sends for
+  for (const r of st.requests) if (r.shipment === s.id && r.to === h!.to && r.state === "open") {
+    r.keys = r.keys.filter((k) => { const i = s.checklist.find((x) => x.key === k); return !!i && (i.owner === h!.to || sendsFor(s, { org: h!.to, person: "" }, i)); });
     if (!r.keys.length) r.state = "done";
   }
-  const sup = orgName(st, a.org);
-  notify(st, wsOf(st, fwd), fwd, b(`${sup.en} took its document request back · ${s.id}`, `استعادت ${sup.ar} طلب مستنداتها · ${s.id}`), b("It sends the rest itself.", "ترسل الباقي بنفسها."), fileHref(wsOf(st, fwd), s.id), { mail: "update" });
-  addEvent(s, now(), b(`${sup.en} took its document request back from ${orgName(st, fwd).en}`, `استعادت ${sup.ar} طلب مستنداتها من ${orgName(st, fwd).ar}`), nameOf(st, a));
-  audit(st, a, wsOf(st, a.org), b(`Took the document request on ${s.id} back`, `استعاد طلب المستندات في ${s.id}`));
+  const from = orgName(st, a.org);
+  notify(st, wsOf(st, h!.to), h!.to, b(`${from.en} took its documents back · ${s.id}`, `استعادت ${from.ar} مستنداتها · ${s.id}`), b("It sends the rest itself.", "ترسل الباقي بنفسها."), fileHref(wsOf(st, h!.to), s.id), { mail: "update" });
+  addEvent(s, now(), b(`${from.en} took its documents back from ${orgName(st, h!.to).en}`, `استعادت ${from.ar} مستنداتها من ${orgName(st, h!.to).ar}`), nameOf(st, a));
+  audit(st, a, wsOf(st, a.org), b(`Took the documents on ${s.id} back`, `استعاد المستندات في ${s.id}`));
 }
 
 /**
@@ -2572,7 +2580,7 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
   const changed: Bi[] = [];
   // what it was, to say each change from what to what
   const before = { goods: s.goods, payment: s.payment, billKind: s.billKind, exporter: s.exporter, forwarder: s.forwarder, agent: s.agent, broker: s.broker ?? s.awaitingBroker, origin: s.origin.country, telex: s.originals?.how === "telex" };
-  const swap = (from: string, to: string) => handOver(st, s, from, to);
+  const swap = (from: string, to: string) => swapParty(st, s, from, to);
   // a party the correction brings in hears of the file from its own request, not as a correction
   const fresh = new Set<string>();
   const ask = (to: string) => {
@@ -4449,7 +4457,7 @@ function attachAppointment(st: State, s: Shipment, broker: string) {
 
 /** A file goes to its broker: what the one before owed on it moves to them, and its appointment for this shipment is the file's paper. */
 function giveToBroker(st: State, s: Shipment, broker: string) {
-  if (s.broker && s.broker !== broker) handOver(st, s, s.broker, broker);
+  if (s.broker && s.broker !== broker) swapParty(st, s, s.broker, broker);
   // the file had no broker: what the rules give the broker (the agencies' approvals, collecting the delivery order
   // with no agent known) the importer held meanwhile, unless it has applied already; it is the broker's now
   if (!s.broker) for (const it of s.checklist) {
@@ -4463,8 +4471,10 @@ function giveToBroker(st: State, s: Shipment, broker: string) {
 }
 
 /** A party swapped on a file: what it owed is the new one's, and the links sent to it stop working. */
-function handOver(st: State, s: Shipment, from: string, to: string) {
+function swapParty(st: State, s: Shipment, from: string, to: string) {
   for (const it of s.checklist) if (it.owner === from) it.owner = to;
+  // a hand-over it made, or took, ends with it
+  if (s.handedTo) { s.handedTo = s.handedTo.filter((h) => h.from !== from && h.to !== from); if (!s.handedTo.length) delete s.handedTo; }
   // the links sent to the party that left stop working (a new token: the old one opens nothing)
   for (const r of st.requests) if (r.shipment === s.id && r.to === from) { r.state = "done"; r.token = newToken(); delete r.opened; delete r.sent; }
   // and what was sent to it ends there: it sees no more of it, and later versions don't follow it
@@ -6941,7 +6951,7 @@ const RAW = {
   cancelShipment, sendCreditCancel, answerCreditCancel, recordCreditCancel, deleteShipment, clearFiles, recordExemption, correctDetails, answerOrder, declineRequest, answerCollection, confirmCredit, confirmPayment, confirmBalance, sendAdvice, sendSetOriginals, receiveOriginals, setShared, releaseDocuments, shareWithBank, askImporter, closeBankSpace, releaseGoods, appointBroker, appointBrokerByEmail, setMandateSharing, renewPaper, addPaper, endMandate, inviteOrg,
   papersToAccounts, recheckFiles, retariffFiles, inviteClient, inviteBroker, changeEmail, setContact, setCustomsCode, setOwnEmail, acceptAppointment, declineAppointment, acceptShipment, declineShipment, nameBroker, claimAccount, registerCompany, addMember, addPersonAt, renamePersonAt, addOrg, setAccess, removeMember, closeAccount, deleteAccountOf, closeCompany, joined, returnItem,
   prepareDeclaration, approveDeclaration, recordFiled, recordAfterFiling,
-  makeBankSet, nameBank, sendOriginals, receiveBills, handToForwarder, takeBackFromForwarder, returnOriginals, setCarriage, releaseByTelex, arrangeClearance, askDocument, withdrawAsk, setCollectionTerms, instructCollection, declineAmendment, presentBankSet, presentAsTheyAre, recordBankAct, answerAmendment, answerWaiver, honourCollection, refuseCollection, recordBankRelease, recordGuarantee, returnGuarantee, setIndustry, recordIndustry, recordDutyExempt, declineCredit, recordSetPdf, recordPackagePdf, recordBrief, answerQuestion, replyQuestion, viewPack, setDigest, setPostConfig, setBackstop, recordStep,
+  makeBankSet, nameBank, sendOriginals, receiveBills, handOver, takeBack, returnOriginals, setCarriage, releaseByTelex, arrangeClearance, askDocument, withdrawAsk, setCollectionTerms, instructCollection, declineAmendment, presentBankSet, presentAsTheyAre, recordBankAct, answerAmendment, answerWaiver, honourCollection, refuseCollection, recordBankRelease, recordGuarantee, returnGuarantee, setIndustry, recordIndustry, recordDutyExempt, declineCredit, recordSetPdf, recordPackagePdf, recordBrief, answerQuestion, replyQuestion, viewPack, setDigest, setPostConfig, setBackstop, recordStep,
   markReviewed, askQuestion, askDocuments, passOn, askOptional, viewAgencyFile, markAgencyChecked, planAgency,
   recordOutcome, decideAlert, checkByHand, screened, diligenced, reviewFinding, changeAccount,
   decideVerification, resolveReview, suspendOrg, removeOrg, removePersonAt, editOrg, addRule, toggleRule, publishRules, remindDue, sendDigests, sendMessage, readMessages, markRead,

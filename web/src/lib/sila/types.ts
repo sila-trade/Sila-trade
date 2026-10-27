@@ -735,11 +735,12 @@ export type Shipment = {
    */
   multimodal?: true;
   /**
-   * The supplier's forwarder at origin, to which the supplier handed its document request from its link: it sends the
-   * supplier's shipping documents for it, as received from it (they stay the supplier's, issued by it). The supplier
-   * can take the request back.
+   * A party asked for documents hands them, on this file, to another company that sends them for it (the supplier to
+   * its forwarder at origin, a forwarder or the line to its agent): all it owes, those asked of it later too, or the
+   * ones it chose (`keys`). What is sent stays the party's document, issued by it and
+   * marked as sent for it. One hand-over per party, taken back by it any time for what isn't sent.
    */
-  sellerAgent?: { org: string; at: string; by: string };
+  handedTo?: { from: string; to: string; keys?: string[]; at: string; by: string }[];
   originals?: Originals;
   /** the originals sent on paper by whoever holds them (the bill's full set, the certificates an agency takes as
    * originals): by courier with its tracking number, through the banks, or with the truck */

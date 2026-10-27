@@ -5,7 +5,7 @@ import { type EndStep, endingOf, stepNow } from "@core/ending";
 import { actName, againstTerms, bankSetDocs, creditOf, dueFrom, heldBack, importerAsk, maturityFrom, maturityOf, nextActs, notIn, presentationDue, presentBy, returnFreeFrom, titleNextNow, unpaidInstruction } from "@core/bank";
 import { entryKind } from "@core/catalog";
 import { extrasFor } from "@core/library";
-import { balanceOf, containerDigit, docOf, fileParties, goodToAdd, hasArrived, isActionable, isDeclared, isOpen } from "@core/engine";
+import { balanceOf, containerDigit, docOf, fileParties, goodToAdd, handable, hasArrived, isActionable, isDeclared, isOpen } from "@core/engine";
 import { fileMeets, REQUIREMENTS } from "@core/regulation";
 import { lineOf, setTariff, tariffLines, type TariffData } from "@core/tariff";
 import { agenciesAct, resetEnv, setEnv, withEnv } from "@core/env";
@@ -142,7 +142,7 @@ const MORE_TURNS: Pace[] = ["line-declines", "agent-declines", "appointment-decl
   "corrects-codes", "broker-removed", "line-removed", "agent-removed", "importer-removed", "release-adds-rule", "tariff-adds", "unshared-early", "resent", "prepares-early", "transfer-currency", "transfer-short", "invoice-differs", "unappointed-waiting", "insurance-late", "invoice-other-buyer",
   "unpaid-held", "unpaid-lapsed", "unpaid-delivered", "refused-returning", "returning-named", "refused-instructions", "maturity-differs", "flawed",
   "waiver-declined", "not-waived-returned", "instructions-honoured", "refused-twice", "waived-holding",
-  "unpaid-returned", "unpaid-protested", "unpaid-delivered-free", "held-returned", "unpaid-again-refused", "dishonoured-held", "named-bill", "two-invoices", "shipping-guarantee", "industry-exemption", "duty-exempt", "drawn-under-credit", "bulk", "multimodal", "seller-forwarder", "carriage-stated", "mode-moved", "telex-agreed", "telex-released", "draws-later", "corrects-origin", "arranges-later", "asks-extra"];
+  "unpaid-returned", "unpaid-protested", "unpaid-delivered-free", "held-returned", "unpaid-again-refused", "dishonoured-held", "named-bill", "two-invoices", "shipping-guarantee", "industry-exemption", "duty-exempt", "drawn-under-credit", "bulk", "multimodal", "seller-forwarder", "carriage-stated", "mode-moved", "telex-agreed", "telex-released", "draws-later", "corrects-origin", "arranges-later", "asks-extra", "hands-some", "forwarder-hands", "shared-container"];
 /**
  * Who books the carriage and sends its document: the party that books it (the importer under E and F terms, the
  * supplier under C and D) through its forwarder, through its shipping line (the supplier, by sea: Sila's screens give the
@@ -206,8 +206,12 @@ const pacesOf = (pay: string): Pace[] => ([...timingsOf(pay), "returns-invoice",
   ...(pay === "lc" ? ["drawn-under-credit"] as Pace[] : []),
   // (bulk on a chartered vessel, under a charter party bill of lading; by sea and road, under one multimodal bill)
   "bulk" as Pace, "multimodal" as Pace,
-  // (the supplier's forwarder at origin sends its documents for it)
-  "seller-forwarder" as Pace,
+  // (another company sends a party's documents for it: the supplier's forwarder at origin, all of them or some; the
+  // importer's forwarder's agent at origin, its transport document)
+  "seller-forwarder" as Pace, "hands-some" as Pace, "forwarder-hands" as Pace,
+  // (the importer's forwarder consolidates the goods in a shared container: its house bill lists no container of their
+  // own, and it gives the delivery order at arrival)
+  "shared-container" as Pace,
   // (choices made or corrected after opening: how the goods travel, stated by the party contracting the carriage or moved
   // by the importer; the country of origin; the clearance left to another party; the telex release agreed later or chosen
   // at release; drawn under a credit already issued)
@@ -273,7 +277,13 @@ const VALID: [string[], (c: Combo) => boolean][] = [
   // bulk on a chartered vessel: rice, by sea on a charter party bill of lading (on paper)
   [["pace", "carriage"], (c) => c.pace !== "bulk" || c.carriage === "sea-paper"],
   // the supplier on Sila hands its request to its forwarder at origin
-  [["pace", "supplier"], (c) => c.pace !== "seller-forwarder" || c.supplier === "account"],
+  [["pace", "supplier"], (c) => (c.pace !== "seller-forwarder" && c.pace !== "hands-some") || c.supplier === "account"],
+  // the importer's forwarder, which books the carriage, hands its documents to its agent at origin
+  [["pace", "term", "books"], (c) => (c.pace !== "forwarder-hands" && c.pace !== "shared-container") || (BUYER_BOOKS.includes(c.term) && c.books === "forwarder")],
+  // (an eBL is issued in Sila by its carrier's side only: the forwarder hands a bill on paper, a waybill or an air waybill)
+  [["pace", "carriage"], (c) => c.pace !== "forwarder-hands" || c.carriage !== "sea-ebl"],
+  [["pace", "carriage"], (c) => c.pace !== "shared-container" || c.carriage.startsWith("sea")],
+  [["pace", "goods"], (c) => c.pace !== "shared-container" || c.goods !== "rice"],
   [["pace", "goods"], (c) => c.pace !== "bulk" || c.goods === "rice"],
   // the clearance is left to the shipping line's agent by sea, and to the supplier under D terms
   [["broker", "carriage"], (c) => c.broker !== "line-names" || c.carriage.startsWith("sea")],
@@ -525,7 +535,8 @@ type Pace = "as-told" | "bank-late" | "takes-late" | "pays-late" | "returns-invo
   | "unpaid-held" | "unpaid-lapsed" | "unpaid-delivered" | "refused-returning" | "returning-named" | "refused-instructions" | "maturity-differs" | "flawed"
   | "waiver-declined" | "not-waived-returned" | "instructions-honoured" | "refused-twice" | "waived-holding"
   | "unpaid-returned" | "unpaid-protested" | "unpaid-delivered-free" | "held-returned" | "unpaid-again-refused" | "dishonoured-held" | "named-bill" | "two-invoices" | "shipping-guarantee" | "industry-exemption" | "duty-exempt" | "drawn-under-credit" | "bulk" | "multimodal" | "seller-forwarder"
-  | "carriage-stated" | "mode-moved" | "telex-agreed" | "telex-released" | "draws-later" | "corrects-origin" | "arranges-later" | "asks-extra";
+  | "carriage-stated" | "mode-moved" | "telex-agreed" | "telex-released" | "draws-later" | "corrects-origin" | "arranges-later" | "asks-extra"
+  | "hands-some" | "forwarder-hands" | "shared-container";
 /** Kuwait's tariff changed by a walk, put back before the next */
 let tariffMoved = false;
 /** the importer a broker opens its file for, where it isn't Gulf Horizon (a client the broker invited to Sila) */
@@ -586,8 +597,8 @@ function planAt(org: string, w: typeof words | typeof arabic, at: number): Plan 
   try { return planFor(s, me, at, w as never); } catch (e) { problems.push(`${org}'s plan throws: ${(e as Error).message}`); return undefined; }
 }
 /** whom a party is to this file, as the audit of what it is told reads it */
-const roleOf = (org: string) => { const s = file(); return !s ? "?" : org === s.importer ? "importer" : org === s.broker || org === s.awaitingBroker ? "broker" : org === s.exporter ? "seller" : org === s.forwarder ? "forwarder" : org === s.sellerAgent?.org ? "supplier's forwarder" : org === s.bank ? "importer's bank" : org === s.sellerBank ? "seller's bank" : org === s.agent ? "shipping agent" : org === s.line ? "line" : org === CUSTOMS ? "customs" : st.orgs[org]?.kind ?? org; };
-const parties = () => { const s = file(); return [...new Set([s.importer, s.broker, s.awaitingBroker, s.exporter, s.forwarder, s.sellerAgent?.org, s.bank, s.sellerBank, s.agent, s.line].filter((x): x is string => !!x && !!st.orgs[x]))]; };
+const roleOf = (org: string): string => { const s = file(); return !s ? "?" : org === s.importer ? "importer" : org === s.broker || org === s.awaitingBroker ? "broker" : org === s.exporter ? "seller" : org === s.forwarder ? "forwarder" : s.handedTo?.some((h) => h.to === org) ? `${roleOf(s.handedTo.find((h) => h.to === org)!.from)}'s agent` : org === s.bank ? "importer's bank" : org === s.sellerBank ? "seller's bank" : org === s.agent ? "shipping agent" : org === s.line ? "line" : org === CUSTOMS ? "customs" : st.orgs[org]?.kind ?? org; };
+const parties = () => { const s = file(); return [...new Set([s.importer, s.broker, s.awaitingBroker, s.exporter, s.forwarder, ...(s.handedTo ?? []).map((h) => h.to), s.bank, s.sellerBank, s.agent, s.line].filter((x): x is string => !!x && !!st.orgs[x]))]; };
 /** the companies the walks name by their e-mail, not on Sila: the seller's bank, an agent at arrival, another agent the
  * importer asks for the delivery order, a line the supplier books with */
 const SELLER_BANK = { name: "Bank of Ningbo, Trade Finance", email: "tradefinance@bankofningbo.example" };
@@ -605,7 +616,8 @@ const SECOND_BANK = { name: "Burgan Bank", email: "tf@burgan.example", country: 
 /** the line the supplier names: the walk's own, or (once one declined) the other */
 const lineFor = () => ((how.line === "email") !== declined.has("line") ? EMAIL_LINE : "pearl");
 /** the agent at arrival the transport document names */
-const agentNamed = () => (how.agent === "link" ? LINK_AGENT : "gma");
+// (a consolidator gives the delivery order for the goods it consolidated itself)
+const agentNamed = () => (pace === "shared-container" && file()?.forwarder ? file().forwarder! : how.agent === "link" ? LINK_AGENT : "gma");
 /** customs and the agencies with someone at their desks */
 const regulators = () => [CUSTOMS, ...Object.values(st.orgs).filter((o) => o.kind === "agency").map((o) => o.id)].filter((o) => !!st.orgs[o] && Object.values(st.people).some((p) => p.org === o && !p.left));
 /** an agency's approval on the file (its food release, its conformity certificate) already issued: nothing left to plan */
@@ -968,10 +980,11 @@ function entered(type: string): Entered {
 }
 function submit(key: string, by?: string) {
   const it = file().checklist.find((i) => i.key === key)!, o = by ?? it.owner;
+  if (pace === "shared-container" && TRANSPORT.includes(it.type) && o === file().forwarder) turned = true;
   doing(o, `sends the ${it.label.en}`, () => COMMANDS.submitDocument(st, actor(o), id, key, { name: `${it.type}.pdf`, size: 1000, sha256: (n++).toString(16).padStart(64, "0") }, st.orgs[o].member ? "member" : "link",
     TRANSPORT.includes(it.type) ? { dates: { etd: iso(now), eta: file().eta ?? iso(ETA) }, ...(file().mode !== "land" ? { agent: agentNamed() } : {}),
       // (the containers the bill lists, opened with its full details)
-      ...(how.details && file().mode === "sea" && !file().bulk ? { containers: ["MSKU123456", "TGHU765432"].map((x) => `${x}${containerDigit(`${x}0`)}`).join(", ") } : {}) } : undefined, entered(it.type)));
+      ...(how.details && file().mode === "sea" && !file().bulk && pace !== "shared-container" ? { containers: ["MSKU123456", "TGHU765432"].map((x) => `${x}${containerDigit(`${x}0`)}`).join(", ") } : {}) } : undefined, entered(it.type)));
 }
 
 /** a document someone is told to send: sent, by the party told to */
@@ -1022,7 +1035,9 @@ const BL_FORM = (s: ReturnType<typeof file>, k: number) => ({ number: `EBL-${k}`
   // (opened with its full details: the port picked from UN/LOCODE's list, and the originals it is issued in)
   ...(how.details ? { polCode: "CNNBO" } : {}),
   // (under two invoices, the goods the file opened with: each invoice has half of them)
-  goods: (pace === "two-invoices" ? s.opened ?? s.lines : s.lines).map((l) => ({ desc: l.desc?.en ?? "Goods", packages: 10, kind: "cartons", grossKg: 110, cbm: 2, hs: (l.hs ?? "940542").slice(0, 6) })), containers: [{ no: "TCLU1234568", seal: "SL0042" }] });
+  goods: (pace === "two-invoices" ? s.opened ?? s.lines : s.lines).map((l) => ({ desc: l.desc?.en ?? "Goods", packages: 10, kind: "cartons", grossKg: 110, cbm: 2, hs: (l.hs ?? "940542").slice(0, 6) })),
+  // (consolidated in a shared container: none of their own)
+  ...(pace === "shared-container" ? { containers: [], shared: true } : { containers: [{ no: "TCLU1234568", seal: "SL0042" }] }) });
 
 /**
  * The eBL, as the parties work it in Sila: the supplier names the line (where the bill is its own), the line or the
@@ -1073,6 +1088,7 @@ function eblMove(): boolean {
     doing(it.owner, "drafts the eBL from the file and sends it to the shipper to check", () => {
       COMMANDS.startBl(st, actor(it.owner), id, "form");
       COMMANDS.saveBl(st, actor(it.owner), id, { ...BL_FORM(file(), n++), ...(pace === "straight" ? { consignee: file().importer, toOrder: false } : {}) });
+      if (pace === "shared-container" && it.owner === file().forwarder) turned = true;
       COMMANDS.sendBlForCheck(st, actor(it.owner), id);
     });
     return true;
@@ -1293,6 +1309,12 @@ function moveOnce(): boolean {
   }
   // a document the law doesn't require, asked of the supplier once it is named
   if (pace === "asks-extra" && !turned && st.orgs[s.exporter] && !s.checklist.some((i) => i.type === "INSPECTION")) { taking(imp, "asks the supplier for an inspection certificate", () => COMMANDS.askDocument(st, actor(imp), id, "INSPECTION", s.exporter)); return true; }
+  // the importer's forwarder hands its transport document to its agent at origin, which issues it for it
+  const tr = s.forwarder ? s.checklist.find((i) => TRANSPORT.includes(i.type) && i.owner === s.forwarder && isOpen(i) && !i.doc && handable(s, i)) : undefined;
+  if (pace === "forwarder-hands" && !turned && tr && s.forwarder !== s.exporter && st.orgs[s.forwarder!] && rules.canHandOver(st, s, actor(s.forwarder!))) {
+    const fw = s.forwarder!;
+    taking(fw, `hands its ${tr.label.en.toLowerCase()} to its agent at origin`, () => COMMANDS.handOver(st, actor(fw), id, { name: "Harbour Line Shipping Agency", email: "docs@harbourline.example", country: s.origin.country }, [tr.key])); return true;
+  }
   // the clearance left to its forwarder after opening, while the file has no broker
   if (pace === "arranges-later" && !turned && !s.broker && !s.awaitingBroker && !s.clearance) { taking(imp, "leaves the clearance to its forwarder", () => COMMANDS.arrangeClearance(st, actor(imp), id, { as: "forwarder", org: "wafra" })); return true; }
   // drawn under its earlier credit once the supplier is named, while its own credit isn't in
@@ -2179,9 +2201,19 @@ function walk(name: string, opening: Partial<NewShipment>, p: Pace, setup: Setup
   if (p === "multimodal" && file().multimodal) turned = true;
   // the supplier hands its document request to its forwarder at origin, which sends its documents for it
   if (p === "seller-forwarder" && file().exporter) {
-    COMMANDS.handToForwarder(st, actor(file().exporter), id, { name: "Ningbo Ocean Link Logistics", email: "ops@oceanlink.example", country: file().origin.country });
-    turned = !!file().sellerAgent;
-    snapshot(`${nm(file().exporter)} hands its document request to its forwarder`);
+    COMMANDS.handOver(st, actor(file().exporter), id, { name: "Ningbo Ocean Link Logistics", email: "ops@oceanlink.example", country: file().origin.country });
+    turned = !!file().handedTo?.length;
+    snapshot(`${nm(file().exporter)} hands its documents to its forwarder`);
+  }
+  // or only its packing list (or another of its documents), and sends the rest itself
+  if (p === "hands-some" && file().exporter) {
+    const own = file().checklist.filter((i) => i.owner === file().exporter && handable(file(), i) && isOpen(i) && !i.doc);
+    const one = own.find((i) => i.type === "PL") ?? own.find((i) => i.type === "COO") ?? own[0];
+    if (one) {
+      COMMANDS.handOver(st, actor(file().exporter), id, { name: "Ningbo Ocean Link Logistics", email: "ops@oceanlink.example", country: file().origin.country }, [one.key]);
+      turned = !!file().handedTo?.length;
+      snapshot(`${nm(file().exporter)} hands its ${one.label.en.toLowerCase()} to its forwarder`);
+    }
   }
   if (setup.broker === "signed") COMMANDS.appointBroker(st, actor("gulf"), "mirqab", setup.share, id);
   log.push(`# ${name}`, `checklist: ${file().checklist.map((i) => `${i.type}(${nm(i.owner)})`).join(", ")}`);
@@ -2249,6 +2281,15 @@ function walk(name: string, opening: Partial<NewShipment>, p: Pace, setup: Setup
   if ((pace === "industry-exemption" || pace === "duty-exempt") && turned && !s.cancelled && s.dutyExempt?.basis !== "repaired" && sheetDuty(st, s).each.some((x) => !x.exempt && !x.free && s.dutyExempt?.codes.some((c) => x.tariff?.code.startsWith(c)))) problems.push(`the ${s.dutyExempt?.basis} exemption leaves a line it covers in the duty estimate`);
   if (pace === "duty-exempt" && !turned) problems.push("the walk never recorded the exemption");
   // drawn under the earlier file's credit: what it drew comes off what the credit has left
+  // consolidated in a shared container: no container of their own to return, and the consolidator's delivery order
+  if (pace === "shared-container" && turned && isDeclared(s)) {
+    if (s.refs.container) problems.push(`a shared container lists containers of the goods' own: ${s.refs.container}`);
+    const dlv = s.checklist.find((i) => i.type === "DO");
+    if (dlv?.doc && st.docs[dlv.doc]?.submittedBy !== s.forwarder) problems.push(`the delivery order came from ${nm(st.docs[dlv.doc]?.submittedBy ?? "")}, not the consolidator`);
+  }
+  // what was handed to another company was sent by it, for its owner
+  if (["seller-forwarder", "hands-some", "forwarder-hands"].includes(pace) && turned && !s.cancelled && isDeclared(s)
+    && !Object.values(st.docs).some((d) => s.docs.includes(d.id) && !!d.addedFor && d.submittedBy !== d.addedFor && (s.handedTo ?? []).some((h) => h.to === d.submittedBy && h.from === d.addedFor))) problems.push("no document handed to another company was sent by it");
   if (pace === "asks-extra" && turned && !s.cancelled && !s.checklist.some((i) => i.addedBy === "asked" && !!i.doc)) problems.push("the document asked beyond the law's never came in");
   if (pace === "drawn-under-credit" || (pace === "draws-later" && turned)) {
     const row = againstTerms(st, s).find((r) => r.label.en === "Amount");

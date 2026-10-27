@@ -7,9 +7,9 @@ import type { State } from "@core/types";
 import { viewFor } from "@core/view";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
-// The supplier's forwarder sending its documents (docs/build/WORKFLOW-GAPS.md §5.2, row 17): from its link, the
-// supplier hands its document request to its forwarder at origin, which sends the supplier's shipping documents for it,
-// as received from it; the documents stay the supplier's (it issued them), and the supplier can take the request back.
+// Another company sending a party's documents for it (docs/build/WORKFLOW-GAPS.md §5.2, row 17; READY-PLAN step 3): the
+// supplier hands its documents to its forwarder at origin, all of them or some, the importer its own to its broker; the
+// company sends them as received, and they stay the party's (it issued them); the party takes them back any time.
 
 const AT = "2026-10-01T09:00:00.000Z";
 const imp = { org: "gulf", person: "p-fatima" }, sup = { org: "ningbo", person: "p-chen" };
@@ -24,22 +24,24 @@ function planOf(org: string, id: string) {
   const me = { ws: o.kind === "broker" ? "broker" : "trade", org: o, person: p, actor: { org, person: p.id }, admin: true, licensed: true, st: v } as unknown as Parameters<typeof planFor>[1];
   return planFor(s, me, now, words as never);
 }
-const open = () => {
-  const id = COMMANDS.createShipment(st, imp, { mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CIF Shuwaikh",
+const open = (o: { incoterm?: string; forwarder?: string } = {}) => {
+  const id = COMMANDS.createShipment(st, imp, { mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: o.incoterm ?? "CIF Shuwaikh", ...(o.forwarder ? { forwarder: o.forwarder } : {}),
     codes: ["940542000000"], share: true, broker: "mirqab", payment: "open", billKind: "paper", etd: "2026-10-10", eta: "2026-10-30" }) as string;
   COMMANDS.submitDocument(st, sup, id, item(id, "PROFORMA").key, pdf("pi"), "link", undefined, { number: "PI-1", currency: "USD", total: 9000 });
   return id;
 };
-const handOver = (id: string) => COMMANDS.handToForwarder(st, sup, id, { name: "Ningbo Ocean Link Logistics", email: "ops@oceanlink.example", country: "CN" });
+const handOver = (id: string, keys?: string[]) => COMMANDS.handOver(st, sup, id, { name: "Ningbo Ocean Link Logistics", email: "ops@oceanlink.example", country: "CN" }, keys);
+const handed = (id: string) => file(id).handedTo?.find((h) => h.from === "ningbo")?.to;
+const handed2 = (id: string, from: string) => file(id).handedTo?.find((h) => h.from === from)?.to;
 
 beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
 beforeEach(() => { resetEnv(); now = Date.parse(AT); setEnv({ fabricate: false, now: () => now }); st = seed(AT); });
 
-describe("the supplier's forwarder sending its documents", () => {
+describe("another company sending a party's documents for it", () => {
   it("the supplier hands its request over; the forwarder sends its documents for it, as the supplier's", () => {
     const id = open();
     handOver(id);
-    const fwd = file(id).sellerAgent!.org;
+    const fwd = handed(id)!;
     expect(st.orgs[fwd].name.en).toBe("Ningbo Ocean Link Logistics");
     // the forwarder's request carries what the supplier owes; the supplier waits on it, and may take it back
     expect(req(id, fwd)?.keys).toEqual(expect.arrayContaining([item(id, "INV").key, item(id, "PL").key]));
@@ -58,14 +60,67 @@ describe("the supplier's forwarder sending its documents", () => {
   it("the supplier takes the request back, and sends the rest itself", () => {
     const id = open();
     handOver(id);
-    const fwd = file(id).sellerAgent!.org;
-    COMMANDS.takeBackFromForwarder(st, sup, id);
-    expect(file(id).sellerAgent).toBeUndefined();
+    const fwd = handed(id)!;
+    COMMANDS.takeBack(st, sup, id);
+    expect(file(id).handedTo).toBeUndefined();
     expect(req(id, fwd)?.keys ?? []).not.toContain(item(id, "INV").key);
     expect(planOf("ningbo", id).tone).toBe("do");
     const by = { org: fwd, person: Object.values(st.people).find((p) => p.org === fwd)!.id };
     expect(() => COMMANDS.submitDocument(st, by, id, item(id, "INV").key, pdf("inv"), "link")).toThrow(expect.objectContaining({ code: "not_yours" }));
-    // only the supplier hands its request over, and to a forwarder
-    expect(() => COMMANDS.handToForwarder(st, imp, id, "wafra")).toThrow(expect.objectContaining({ code: "not_yours" }));
+    // the company it was handed to has nothing of its own to hand on
+    expect(() => COMMANDS.handOver(st, by, id, "wafra")).toThrow(expect.objectContaining({ code: "not_yours" }));
+  });
+
+  it("hands only the documents it chooses: the rest stay its own to send", () => {
+    const id = open();
+    handOver(id, [item(id, "PL").key]);
+    const fwd = handed(id)!, by = { org: fwd, person: Object.values(st.people).find((p) => p.org === fwd)!.id };
+    expect(req(id, fwd)?.keys).toEqual([item(id, "PL").key]);
+    expect(() => COMMANDS.submitDocument(st, by, id, item(id, "INV").key, pdf("inv"), "link")).toThrow(expect.objectContaining({ code: "not_yours" }));
+    COMMANDS.submitDocument(st, by, id, item(id, "PL").key, pdf("pl"), "link", undefined, { number: "PL-1" });
+    expect(st.docs[item(id, "PL").doc!]).toMatchObject({ issuer: "ningbo", submittedBy: fwd, addedFor: "ningbo" });
+    // the supplier sends its invoice itself
+    expect(planOf("ningbo", id).tone).toBe("do");
+    // a document asked of it later stays its own: it handed only the packing list
+    COMMANDS.askDocument(st, imp, id, "INSPECTION", "ningbo");
+    expect(req(id, fwd)?.keys ?? []).not.toContain(item(id, "INSPECTION").key);
+  });
+
+  it("a document asked of it later goes to the company it handed all of them to", () => {
+    const id = open();
+    handOver(id);
+    COMMANDS.askDocument(st, imp, id, "INSPECTION", "ningbo");
+    expect(req(id, handed(id)!)?.keys).toContain(item(id, "INSPECTION").key);
+  });
+
+  it("never its own word or signature, never to the importer, and once", () => {
+    const id = open();
+    // the proforma (sent already) and the importer's signature on the broker's appointment are no one else's to send
+    expect(() => handOver(id, [item(id, "MANDATE").key])).toThrow(expect.objectContaining({ code: "not_handable" }));
+    // the importer adds what it receives outside Sila itself
+    expect(() => COMMANDS.handOver(st, sup, id, "gulf")).toThrow(expect.objectContaining({ code: "no_company" }));
+    handOver(id);
+    expect(() => COMMANDS.handOver(st, sup, id, "wafra")).toThrow(expect.objectContaining({ code: "already_handed" }));
+    // a bank never hands its acts over
+    expect(() => COMMANDS.handOver(st, { org: "qibla", person: Object.values(st.people).find((p) => p.org === "qibla")!.id }, id, "wafra")).toThrow(expect.objectContaining({ code: "not_yours" }));
+  });
+
+  it("the importer's side hands nothing over: its own documents are its signature, credit and payment", () => {
+    const id = open({ incoterm: "FOB Ningbo" });
+    expect(() => COMMANDS.handOver(st, imp, id, "wafra")).toThrow(expect.objectContaining({ code: "not_yours" }));
+    // nor does a party hand its documents to the importer's side, which adds what it receives outside Sila itself
+    expect(() => COMMANDS.handOver(st, sup, id, "mirqab")).toThrow(expect.objectContaining({ code: "no_company" }));
+  });
+
+  it("the importer's forwarder hands its transport document to its agent at origin, which issues it for it", () => {
+    const id = open({ incoterm: "FOB Ningbo", forwarder: "wafra" });
+    const fw = { org: "wafra", person: Object.values(st.people).find((p) => p.org === "wafra")!.id };
+    COMMANDS.handOver(st, fw, id, { name: "Ningbo Harbour Agency", email: "docs@harbour.example", country: "CN" }, [item(id, "BL").key]);
+    const ag = handed2(id, "wafra")!, by = { org: ag, person: Object.values(st.people).find((p) => p.org === ag)!.id };
+    expect(req(id, ag)?.keys).toEqual([item(id, "BL").key]);
+    COMMANDS.submitDocument(st, by, id, item(id, "BL").key, pdf("bl"), "link", { dates: { etd: "2026-10-10", eta: "2026-10-30" }, agent: "wafra" }, { number: "WAF-HBL-1" });
+    expect(st.docs[item(id, "BL").doc!]).toMatchObject({ issuer: "wafra", submittedBy: ag, addedFor: "wafra" });
+    // the freight invoice stays the forwarder's to send
+    expect(() => COMMANDS.submitDocument(st, by, id, item(id, "FREIGHT").key, pdf("fr"), "link")).toThrow(expect.objectContaining({ code: "not_yours" }));
   });
 });

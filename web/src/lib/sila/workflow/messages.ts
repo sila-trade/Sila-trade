@@ -12,7 +12,7 @@ function partOf(st: Pick<State, "orgs" | "docs">, s: Shipment, org: string): boo
   const o = st.orgs[org];
   if (!o) return false;
   if (o.kind === "operator" || org === CUSTOMS || o.kind === "agency") return true;
-  return [s.importer, s.broker, s.awaitingBroker, s.exporter, s.forwarder, s.sellerAgent?.org, s.bank, s.sellerBank, s.bankHold?.bank, s.line, s.agent, s.bl?.issuer, s.clearance?.by].includes(org)
+  return [s.importer, s.broker, s.awaitingBroker, s.exporter, s.forwarder, ...(s.handedTo ?? []).map((h) => h.to), s.bank, s.sellerBank, s.bankHold?.bank, s.line, s.agent, s.bl?.issuer, s.clearance?.by].includes(org)
     || docsOn(s).some((d) => st.docs[d]?.ebl?.steps.some((x) => x.to === org || x.by === org));
 }
 

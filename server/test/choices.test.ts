@@ -245,13 +245,13 @@ describe("found walking every configuration against practice (WORKFLOW-GAPS §7)
   it("the supplier hands its document request to the very forwarder the importer named", () => {
     const id = open({ incoterm: "FOB Ningbo", forwarder: "wafra" });
     proforma(id);
-    COMMANDS.handToForwarder(st, sup, id, "wafra");
-    expect(file(id).sellerAgent?.org).toBe("wafra");
+    COMMANDS.handOver(st, sup, id, "wafra");
+    expect(file(id).handedTo?.[0]).toMatchObject({ from: "ningbo", to: "wafra" });
     expect(asked(id, "wafra")).toEqual(expect.arrayContaining([keyOf(id, "BL"), keyOf(id, "INV"), keyOf(id, "PL")]));
     COMMANDS.submitDocument(st, as("wafra"), id, keyOf(id, "INV"), pdf("inv"), "link", undefined, { number: "INV-1", currency: "USD", total: 9000 });
     expect(st.docs[item(id, "INV")!.doc!]).toMatchObject({ issuer: "ningbo", submittedBy: "wafra" });
     // and taking it back leaves the forwarder its own: the bill and, as the agent at arrival in Kuwait, the delivery order
-    COMMANDS.takeBackFromForwarder(st, sup, id);
+    COMMANDS.takeBack(st, sup, id);
     expect(asked(id, "wafra")).toEqual([keyOf(id, "BL"), keyOf(id, "DO")]);
   });
 });

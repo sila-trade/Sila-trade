@@ -2,7 +2,7 @@ import { agencyScope, forAgency } from "./agency";
 import { isHome } from "./home";
 import { advancePending, adviceDue, awaitingOriginals, creditConfirmed, creditOf, docsWithBank, importerAsk, proformaPending, shortDue, shortOwed, unpaidInstruction } from "./bank";
 import { DOC_GROUPS, hasAgent, papersFor, sellerCarries } from "./catalog";
-import { billsOut, collectingOf, docOf, exemptible, hasArrived, heldForBalance, isClosed, isDeclared, isOpen, orderOf, partiesOf } from "./engine";
+import { billsOut, collectingOf, docOf, exemptible, fileParties, handable, hasArrived, heldForBalance, isClosed, isDeclared, isOpen, orderOf, partiesOf } from "./engine";
 import { afterFilingOn, agenciesAct, clock, fabricating, inSandbox } from "./env";
 import { kwDay } from "../format";
 import type { Bi } from "../i18n";
@@ -206,9 +206,20 @@ export const canAskForOrder = (s: Shipment, a: Actor) => isLive(s) && onImporter
   && s.checklist.some((i) => i.type === "DO" && isOpen(i) && !i.doc);
 /** Under C and D terms the supplier books the transport: while the transport document is still its to send, it may
  *  name its own forwarder, who then sends it. (Under E and F terms the importer books it and names its forwarder.) */
-/** The supplier hands its document request to its forwarder at origin, while it still owes shipping documents. */
-export const canHandToForwarder = (s: Shipment, a: Actor) => isLive(s) && a.org === s.exporter && !s.sellerAgent
-  && s.checklist.some((i) => i.owner === s.exporter && i.type !== "PROFORMA" && !i.question && isOpen(i) && !i.doc);
+/**
+ * A party asked for documents hands them to another company on this file, once, while some are still to send (engine.ts
+ * handable): the supplier, a forwarder, the line or an agent. Not the importer's side: the importer's own documents are
+ * its signature, its credit and its payment, and its broker already acts for it (the clearance it leaves to another
+ * party is arranged instead, arrangeClearance). Never a bank (its documents are its own acts), customs or an agency, nor
+ * a supplier that declined the order.
+ */
+export const canHandOver = (st: St, s: Shipment, a: Actor) => isLive(s) && isParty(s, a.org) && !onImporterSide(s, a.org) && ["trading", "carrier"].includes(st.orgs[a.org]?.kind ?? "")
+  && !s.handedTo?.some((h) => h.from === a.org) && !(a.org === s.exporter && orderOf(s)?.answer === "declined")
+  && s.checklist.some((i) => i.owner === a.org && handable(s, i) && isOpen(i) && !i.doc);
+/** The companies on the file a party may hand its documents to: the supplier's and carrier's side (the importer and its
+ * broker add what they receive outside Sila themselves), never a bank, customs or an agency. */
+export const handTargets = (st: St, s: Shipment, a: Actor) =>
+  fileParties(s).filter((o) => o !== a.org && !onImporterSide(s, o) && o !== s.awaitingBroker && ["trading", "carrier"].includes(st.orgs[o]?.kind ?? "") && !st.orgs[o]?.removed);
 export const canNameForwarder = (s: Shipment, a: Actor) => isLive(s) && a.org === s.exporter && !s.forwarder && sellerCarries(s.incoterm)
   && s.checklist.some((i) => TRANSPORT_TYPES.includes(i.type) && i.owner === s.exporter && !i.doc && (i.state === "to_submit" || i.state === "needs_correction"));
 /**

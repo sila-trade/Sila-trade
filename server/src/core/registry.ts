@@ -240,8 +240,8 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
     const by = (a[1] as { as: string; org?: unknown }).org;
     return { files: [a[0] as string], orgs: typeof by === "string" ? [by] : [], ...(by && typeof by === "object" ? (a[1] as { as: string }).as === "line" ? { partyEmails: partyEmail(by, "carrier") } : { orgEmail: (by as { email: string }).email } : {}) };
   }, { ws: ["trade"] }),
-  handToForwarder: spec(t(id, z.union([id, newParty])), (a) => ({ files: [a[0] as string], orgs: typeof a[1] === "string" ? [a[1] as string] : [], ...(typeof a[1] === "object" ? { orgEmail: (a[1] as { email: string }).email } : {}) }), { link: true }),
-  takeBackFromForwarder: spec(t(id), onFile, { link: true }),
+  handOver: spec(t(id, z.union([id, newParty]), z.array(id).max(60).optional()), (a) => ({ files: [a[0] as string], orgs: typeof a[1] === "string" ? [a[1] as string] : [], ...(typeof a[1] === "object" ? { orgEmail: (a[1] as { email: string }).email } : {}) }), { link: true }),
+  takeBack: spec(t(id), onFile, { link: true }),
   // the party the importer left the customs clearance to names the brokerage (one on Sila, or by its e-mail)
   nameBroker: spec(t(id, z.union([id, z.object({ email, name: text(200).optional() }).strict()])), (a) => ({ files: [a[0] as string], orgs: typeof a[1] === "string" ? [a[1] as string] : [],
     ...(typeof a[1] === "object" ? { partyEmails: [{ email: (a[1] as { email: string }).email, kind: "broker" as const }] } : {}) }), { link: true }),

@@ -50,7 +50,9 @@ export function partOn(st: Pick<State, "orgs">, s: Shipment, org: string): strin
   if (org === s.bank || org === s.bankHold?.bank) return "importer's bank";
   if (org === s.sellerBank) return "supplier's bank";
   if (org === s.clearance?.by) return "clearance";
-  if (org === s.sellerAgent?.org) return "supplier's forwarder";
+  // a company sending another party's documents for it
+  const h = s.handedTo?.find((x) => x.to === org);
+  if (h) return `${partOn(st, s, h.from)}'s agent`;
   return o.kind;
 }
 

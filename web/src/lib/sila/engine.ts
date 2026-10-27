@@ -137,10 +137,23 @@ export const orderOf = (s: Pick<Shipment, "order" | "exporter" | "events" | "cre
 /** The answer the file's collecting bank gave to the collection (one a bank no longer on the file gave doesn't count). */
 export const collectingOf = (s: Pick<Shipment, "collecting" | "bank">) => (s.collecting && s.collecting.org === s.bank ? s.collecting : undefined);
 
+/**
+ * What a party never hands to another company: its own word or signature, its payment, or a bank's. The proforma (the
+ * seller's offer of the sale), the bill of exchange and the promissory note (drawn or made by the party bound by them),
+ * the importer's signature on its broker's appointment, the credit (its bank's), the payment and its confirmation, an
+ * eBL and the delivery order given against it (issued in Sila by the carrier's side only), and an answer to a question
+ * customs or an agency asked of the party itself.
+ */
+const OWN_ONLY: ChecklistItem["type"][] = ["PROFORMA", "BOE", "PN", "MANDATE", "LC", "SETTLE", "REMIT", "PAYREQ", "EBL"];
+export const handable = (s: Pick<Shipment, "billKind">, it: Pick<ChecklistItem, "type" | "question">) =>
+  !OWN_ONLY.includes(it.type) && !it.question && !((it.type === "BL" || it.type === "DO") && s.billKind === "ebl");
+/** The hand-over a document falls under: its owner's, covering all it owes or this one. */
+export const handOf = (s: Pick<Shipment, "handedTo">, it: Pick<ChecklistItem, "owner" | "key">) =>
+  s.handedTo?.find((h) => h.from === it.owner && (!h.keys || h.keys.includes(it.key)));
 /** Everyone on the file, in the order the goods meet them. */
-export const partiesOf = (s: Pick<Shipment, "importer" | "exporter" | "forwarder" | "agent" | "broker"> & Partial<Pick<Shipment, "sellerAgent">>) =>
-  // (the supplier's forwarder at origin, sending the supplier's documents for it, is on the file too)
-  [s.exporter, s.forwarder, s.agent, s.importer, s.broker, s.sellerAgent?.org].filter((x): x is string => !!x);
+export const partiesOf = (s: Pick<Shipment, "importer" | "exporter" | "forwarder" | "agent" | "broker"> & Partial<Pick<Shipment, "handedTo">>) =>
+  // (a company sending a party's documents for it is on the file too)
+  [...new Set([s.exporter, s.forwarder, s.agent, s.importer, s.broker, ...(s.handedTo ?? []).map((h) => h.to)].filter((x): x is string => !!x))];
 /**
  * The companies a file is shown to in their workspace: its parties, the line asked to issue its bill, the bill's
  * issuer, and the banks on it (the buyer's, the seller's, the one the goods are consigned to). The server indexes

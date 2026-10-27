@@ -2,7 +2,7 @@ import type { Bi } from "../i18n";
 import { HOME } from "./home";
 import { finalFor, outcomeName } from "./agency";
 import { againstTerms, docsWithBank, heldForAdvance, heldForCredit, heldForProforma } from "./bank";
-import { bankReleasedAt, fromFiling, gateOf, hasArrived, ON_ARRIVAL, heldByBank, holdsApproval, isOpen, orderOf, plainError, waitsFor } from "./engine";
+import { bankReleasedAt, fromFiling, gateOf, handable, handOf, hasArrived, ON_ARRIVAL, heldByBank, holdsApproval, isOpen, orderOf, plainError, waitsFor } from "./engine";
 import { inChain, isLicensedOn, type Actor } from "./policy";
 import { blocker, flag, refusals, flags, type Blocker } from "./refuse";
 import type { ChecklistItem, Shipment, State } from "./types";
@@ -90,11 +90,9 @@ export const billAtBank = (st: St, s: Shipment): Blocker[] => {
  * itself, as it received it outside Sila. It is recorded as added for that party and signed by whoever adds it; the
  * checks say it isn't signed by its issuer. An eBL is issued in Sila only, and the broker's appointment is signed there.
  */
-/** The supplier's forwarder sends the supplier's shipping documents for it, once the supplier handed it its request
- * (not its proforma, which states the sale, nor the draft it draws as drawer under a collection, nor an answer to a
- * question asked of the supplier). */
-export const sendsFor = (s: Pick<Shipment, "sellerAgent" | "exporter">, a: Actor, it: Pick<ChecklistItem, "owner" | "type" | "question">) =>
-  !!s.sellerAgent && a.org === s.sellerAgent.org && it.owner === s.exporter && it.owner !== a.org && it.type !== "PROFORMA" && it.type !== "BOE" && !it.question;
+/** The company a party handed its documents to sends them for it, as received from it. */
+export const sendsFor = (s: Pick<Shipment, "handedTo" | "billKind">, a: Actor, it: Pick<ChecklistItem, "owner" | "key" | "type" | "question">) =>
+  it.owner !== a.org && handable(s, it) && handOf(s, it)?.to === a.org;
 export const addsFor = (st: Pick<State, "orgs">, s: Shipment, a: Actor, it: ChecklistItem) =>
   (a.org === s.importer || (!!s.broker && a.org === s.broker)) && it.owner !== a.org && it.owner !== s.importer && it.owner !== s.broker
   && inChain(st, it.owner) && it.type !== "MANDATE" && it.type !== "EBL" && !(it.type === "BL" && s.billKind === "ebl");
