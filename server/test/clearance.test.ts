@@ -2,6 +2,7 @@ import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS, type NewShipment } from "@core/actions";
 import { resetEnv } from "@core/env";
 import { canNameBroker, clearanceOpen, isParty } from "@core/policy";
+import { linkLive } from "@core/view";
 import { Refused } from "@core/refuse";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
@@ -33,7 +34,10 @@ describe("the importer leaving the clearance to its forwarder", () => {
     expect(s.clearance).toMatchObject({ by: "wafra", as: "forwarder" });
     expect(isParty(s, "wafra")).toBe(true);
     expect(clearanceOpen(s)).toBe(true);
-    expect(st.requests.some((r) => r.shipment === id && r.to === "wafra" && r.state === "open")).toBe(true);
+    const req = st.requests.find((r) => r.shipment === id && r.to === "wafra" && r.state === "open");
+    expect(req).toBeTruthy();
+    // its link opens the file, though it owes no document
+    expect(linkLive(s, req!)).toBe("live");
     expect([...st.notices.filter((n) => n.org === "wafra").map((n) => n.title.en), ...st.mails.filter((m) => m.to === "wafra").map((m) => m.subject.en)].some((t) => /asks you to arrange the customs clearance/.test(t))).toBe(true);
     // nobody else names it
     expect(canNameBroker(s, gulf)).toBe(false);
