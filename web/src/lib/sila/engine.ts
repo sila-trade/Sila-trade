@@ -89,8 +89,10 @@ function tariffMatch(r: Rule, kw: KwLine[], s: Pick<Shipment, "mode" | "origin">
  * Whether a rule applies to a file. `kw` is the file's goods lines in Kuwait's tariff, when every one of them is a
  * line of it: then the agencies the tariff names decide the approvals, not the type of goods the importer chose.
  */
-export function ruleApplies(r: Rule, s: Pick<Shipment, "mode" | "origin" | "category"> & { post?: string; incoterm?: string; payment?: Payment; collection?: Collection }, kw?: KwLine[]) {
+export function ruleApplies(r: Rule, s: Pick<Shipment, "mode" | "origin" | "category"> & { post?: string; incoterm?: string; payment?: Payment; collection?: Collection; bulk?: true; multimodal?: true }, kw?: KwLine[]) {
   if (!r.active) return false;
+  if (r.when.bulk !== undefined && r.when.bulk !== !!s.bulk) return false;
+  if (r.when.multimodal !== undefined && r.when.multimodal !== !!s.multimodal) return false;
   if (r.when.posts && !(s.post && r.when.posts.includes(s.post))) return false;
   if (r.when.payments && !(s.payment && r.when.payments.includes(s.payment))) return false;
   if (r.when.collections && !(s.payment === "cad" && r.when.collections.includes(s.collection ?? "dp"))) return false;
@@ -224,8 +226,8 @@ export function itemFor(r: Rule, s: Shipment, kw?: KwLine[]): ChecklistItem {
   // a body that licenses before import gives its approval, and the importer puts it on the file
   const name = r.type === "AGENCY" && agencies.length
     ? { en: `Approval from ${listed(agencies.map((a) => agencyRef(a).en))}`, ar: `موافقة ${agencies.map((a) => agencyName(a).ar).join(" و")}` }
-    // a sea waybill is not a bill of lading: the file calls it what the parties agreed
-    : (r.type === "BL" && s.billKind === "swb") || (r.type === "INV" && s.payment === "ncv") ? docOn(s, r.type)
+    // a sea waybill is not a bill of lading: the file calls it what the parties agreed (in bulk, a charter party bill)
+    : (r.type === "BL" && (s.billKind === "swb" || s.bulk)) || (r.type === "INV" && s.payment === "ncv") ? docOn(s, r.type)
     : r.label ?? DOC[r.type].name;
   return {
     key: r.type,
@@ -1973,8 +1975,8 @@ const sumBy = (ls: Line[], k: keyof Line) => ls.reduce((a, l) => a + (l[k] as nu
  * carrying the demo flaws until the sender corrects them.
  */
 /** The documents a letter of credit or a collection usually calls for: the commercial set and the transport document. */
-export function bankDocsFor(s: Pick<Shipment, "mode" | "incoterm" | "origin" | "billKind" | "payment" | "collection">): DocType[] {
-  const transport: DocType = s.mode === "sea" ? (s.billKind === "swb" ? "SWB" : "BL") : s.mode === "air" ? "AWB" : "CMR";
+export function bankDocsFor(s: Pick<Shipment, "mode" | "incoterm" | "origin" | "billKind" | "payment" | "collection"> & { multimodal?: true }): DocType[] {
+  const transport: DocType = s.mode === "sea" ? (s.billKind === "swb" ? "SWB" : "BL") : s.mode === "air" ? "AWB" : s.multimodal ? "FBL" : "CMR";
   // against acceptance, the draft the buyer accepts goes with the documents (URC 522 Art. 7)
   return ["INV", "PL", "COO", transport, ...(termsOf(s.incoterm)?.insures === "seller" ? ["INSCERT" as DocType] : []), ...(s.payment === "cad" && s.collection === "da" ? ["BOE" as DocType] : [])];
 }
@@ -2032,7 +2034,7 @@ export function readDocument(
       return { ...base, number: eu ? `26${cc}${ref.slice(0, 4)}E${ref.slice(4)}7` : `EX-${cc}-26-${ref.slice(-8)}`, issuingBody: EXPORT_CUSTOMS[cc] ?? b(`Customs of ${land(cc).en}`, `جمارك ${land(cc).ar}`),
         currency: s.currency, lines: out, total: sumBy(out, "value"), packages, grossKg: gross, netKg: net, date: addDays(etd, -2), ...opts.extra };
     }
-    case "BL": case "EBL": case "AWB": case "CMR":
+    case "BL": case "EBL": case "AWB": case "CMR": case "FBL":
       return { ...base, packages, grossKg: gross, consignee: flaws.includes("consignee") ? s.forwarder ?? s.exporter : s.importer, pol: leavesFrom(s), container: s.refs.container, plate: s.refs.plate, vessel: type === "BL" || type === "EBL" ? s.refs.vessel ?? VESSEL[s.id.length % VESSEL.length] : undefined, voyage: type === "BL" || type === "EBL" ? s.refs.voyage : undefined, flight: type === "AWB" ? s.refs.flight ?? "KU 382" : undefined, ...opts.extra };
     case "KTIR": {
       const body = INSPECTION_BODY[s.origin.country] ?? "SGS";
@@ -2142,7 +2144,7 @@ export function docNumber(s: Shipment, type: DocType) {
     case "INV": return s.refs.invoice ?? `${s.exporter.slice(0, 3).toUpperCase()}-INV-26-${k}`;
     case "PL": return (s.refs.invoice ?? `${s.exporter.slice(0, 3).toUpperCase()}-INV-26-${k}`).replace("INV", "PL");
     case "COO": return `CO-${s.origin.country}-26-${hash(s.id + "co").slice(-6).toUpperCase()}`;
-    case "BL": case "EBL": return s.refs.bl ?? `BL${k}`;
+    case "BL": case "EBL": case "FBL": return s.refs.bl ?? `BL${k}`;
     case "ARRIVAL": return `AN-${s.refs.bl ?? k}`;
     case "AWB": return s.refs.awb ?? `229-${k}`;
     case "CMR": return s.refs.cmr ?? `CMR-${k}`;

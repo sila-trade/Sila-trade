@@ -89,7 +89,7 @@ export function fromPrevious(e: Entered, prev: Doc): Entered {
   // corrected lines, never carried over from the version it replaces
   const summed = kindOf(prev.type) === "invoice" || kindOf(prev.type) === "packing" ? ["total", "packages", "grossKg", "netKg"] : [];
   for (const k of ["number", "currency", "incoterm", "total", "packages", "grossKg", "netKg", "vessel", "voyage", "flight", "plate", "container", "issuedIn", "form", "lines",
-    "consignee", "covers", "legalised", "holder", "producer", "producerName", "verifyRef", "body", "gcc", "calls", "polCode", "podCode", "creditRef", "premium", "cover", "availableWith", "rules", "presentationDays", "tolerance", "partials", "marks", "payBank", "payBic", "payAccount", "advance"]) {
+    "consignee", "covers", "legalised", "holder", "producer", "producerName", "verifyRef", "body", "gcc", "calls", "polCode", "podCode", "creditRef", "premium", "cover", "availableWith", "rules", "presentationDays", "tolerance", "partials", "charterParty", "marks", "payBank", "payBic", "payAccount", "advance"]) {
     if (summed.includes(k)) continue;
     const v = was[k];
     if (v !== undefined && v !== null && v !== "" && !(k === "lines" && !(v as unknown[]).length)) out[k] = JSON.parse(JSON.stringify(v));
@@ -314,7 +314,7 @@ function Fields({ type, value, onChange, s, st, doubt, filled, by }: { type: Doc
     <div><label htmlFor={`e-${k}`} className={label}>{lab}</label>
       <input id={`e-${k}`} type="number" min={0} step="any" value={value[k] === undefined ? "" : String(value[k])} onChange={(e) => set({ [k]: e.target.value === "" ? undefined : Number(e.target.value) } as Partial<Entered>)} className={cx(field, "ltr", d(k))} /><Check k={k} /></div>
   );
-  const date = (k: "date" | "validUntil" | "produced" | "inspectedAt" | "latestShipment" | "creditBy" | "freeUntil" | "effective", lab: string) => (
+  const date = (k: "date" | "validUntil" | "produced" | "inspectedAt" | "latestShipment" | "creditBy" | "freeUntil" | "effective" | "charterParty", lab: string) => (
     <div><label htmlFor={`e-${k}`} className={label}>{lab}</label><input id={`e-${k}`} type="date" value={String(value[k] ?? "").slice(0, 10)} onChange={(e) => set({ [k]: e.target.value })} className={cx(field, "ltr", d(k))} /><Check k={k} /></div>
   );
   const covers = value.covers ?? {};
@@ -357,6 +357,8 @@ function Fields({ type, value, onChange, s, st, doubt, filled, by }: { type: Doc
         {TRANSPORT.includes(type) && <>
           <div className="sm:col-span-2">{text("issuingBody", AIR.includes(type) ? tx("Issued by (the airline or forwarder)", "الجهة المصدرة (شركة الطيران أو وكيل الشحن)") : tx("Issued by (the carrier or forwarder)", "الجهة المصدرة (الناقل أو وكيل الشحن)"))}</div>
           {SEA.includes(type) && <>{text("vessel", tx("Vessel", "السفينة"), { ltr: true })}{text("voyage", tx("Voyage", "الرحلة"), { ltr: true })}</>}
+          {/* bulk on a chartered vessel: the bill says it is subject to the charter party, and of which date (UCP 600 Art. 22 a) */}
+          {type === "BL" && s?.bulk && date("charterParty", tx("Charter party dated, as the bill states it", "تاريخ مشارطة الإيجار كما تذكره البوليصة"))}
           {AIR.includes(type) && text("flight", tx("Flight", "الرحلة الجوية"), { ltr: true })}
           {ROAD.includes(type) && text("plate", tx("Truck plate", "لوحة الشاحنة"), { ltr: true })}
           <div><PortPicker id="e-pol" label={tx("Loaded at", "مكان الشحن")} mode={carriedBy} from={s?.origin.from ?? s?.origin.country ?? ""}

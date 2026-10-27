@@ -18,8 +18,12 @@ export const DOC = Object.fromEntries(LIBRARY.map((e) => [e.type, { name: e.name
  * A document's name on a file, as the file was opened: by sea the transport document is the one the parties agreed on
  * it (a sea waybill is not a bill of lading), so every screen, e-mail and PDF names it the way the file does.
  */
-export function docOn(s: (Pick<Shipment, "mode" | "billKind"> & { collection?: Shipment["collection"]; payment?: Shipment["payment"] }) | null | undefined, t: DocType, form: "name" | "short" = "name"): Bi {
+export function docOn(s: (Pick<Shipment, "mode" | "billKind"> & { collection?: Shipment["collection"]; payment?: Shipment["payment"]; bulk?: true; multimodal?: true }) | null | undefined, t: DocType, form: "name" | "short" = "name"): Bi {
   if (s?.mode === "sea" && s.billKind === "swb" && (t === "BL" || t === "EBL")) return DOC.SWB[form];
+  // bulk on a chartered vessel: the bill of lading is subject to the charter party (UCP 600 Art. 22)
+  // by road under one bill from origin: whatever form the forwarder issues it on (FIATA's FBL, usually)
+  if (s?.mode === "land" && s.multimodal && t === "FBL") return form === "short" ? { en: "Multimodal B/L", ar: "البوليصة متعددة الوسائط" } : { en: "Multimodal bill of lading", ar: "بوليصة الشحن متعددة الوسائط" };
+  if (s?.mode === "sea" && s.bulk && t === "BL") return form === "short" ? { en: "Charter party B/L", ar: "بوليصة المشارطة" } : { en: "Charter party bill of lading", ar: "بوليصة شحن مشارطة الإيجار" };
   // the bank's request to the importer is for acceptance of the draft under documents against acceptance
   if (t === "BANKADV" && s?.payment === "cad" && s.collection === "da") return form === "short" ? { en: "Request for acceptance", ar: "طلب القبول" } : { en: "Bank's request for acceptance", ar: "طلب البنك قبول الكمبيالة" };
   // goods of no commercial value come with no sale's invoice: the supplier's proforma invoice states their value for customs
@@ -36,8 +40,10 @@ export const questionTexts = (s: Pick<Shipment, "id" | "goods" | "refs" | "mode"
   ...(q.thread ?? []).flatMap((m) => [m.text.en, m.text.ar]),
 ];
 /** The file's bill as a sentence names it (lower case in English, definite in Arabic): a sea waybill when that is what was agreed. */
-export const billOn = (s: Pick<Shipment, "mode" | "billKind"> | null | undefined): Bi =>
-  s?.mode === "sea" && s.billKind === "swb" ? { en: "sea waybill", ar: "البوليصة البحرية غير القابلة للتداول" } : { en: "bill of lading", ar: "بوليصة الشحن" };
+export const billOn = (s: (Pick<Shipment, "mode" | "billKind"> & { bulk?: true; multimodal?: true }) | null | undefined): Bi =>
+  s?.mode === "sea" && s.billKind === "swb" ? { en: "sea waybill", ar: "البوليصة البحرية غير القابلة للتداول" }
+    : s?.mode === "sea" && s.bulk ? { en: "charter party bill of lading", ar: "بوليصة شحن مشارطة الإيجار" }
+    : s?.mode === "land" && s.multimodal ? { en: "multimodal bill of lading", ar: "بوليصة الشحن متعددة الوسائط" } : { en: "bill of lading", ar: "بوليصة الشحن" };
 
 /**
  * A company's own papers: kept on its account, never a shipment's documents. Customs registers a company once, in its
@@ -311,8 +317,11 @@ export const RULES: Rule[] = [
   // baseline: every import
   { id: "B-INV", layer: "baseline", type: "INV", owner: "exporter", due: "before_shipping", when: {}, active: true, source: S.invoice,
     note: b("Detailed, with quantities, values and weights; legalised by a chamber", "مفصّلة بالكميات والقيم والأوزان؛ مصدّقة من غرفة تجارة") },
-  { id: "B-PL", layer: "baseline", type: "PL", owner: "exporter", due: "before_shipping", when: {}, active: true, source: S.docs,
+  { id: "B-PL", layer: "baseline", type: "PL", owner: "exporter", due: "before_shipping", when: { bulk: false }, active: true, source: S.docs,
     note: b("Packages and weights per line, stamped", "الطرود والأوزان لكل بند، مختومة") },
+  // (bulk has no packages: the seller's weight certificate, from the draft survey or the shore scale, gives its weight)
+  { id: "B-WEIGHT", layer: "baseline", type: "WEIGHT", owner: "exporter", due: "before_shipping", when: { bulk: true }, active: true, source: S.docs,
+    note: b("The weight shipped in bulk, by draft survey or weighbridge, signed by whoever weighed it", "الوزن المشحون سائباً، بمسح الغاطس أو الميزان، موقّعة ممن وزنه") },
   // the importer's commercial registration, import licence and signatory are its account's, given when it registered
   { id: "B-MANDATE", layer: "baseline", type: "MANDATE", owner: "importer", due: "before_declaration", when: {}, active: true, source: S.mandate,
     note: b("Letter of representation for this shipment, signed in Sila (GCC Common Customs Law Arts. 110–111)", "خطاب التمثيل لهذه الشحنة، يُوقَّع في صلة (قانون الجمارك الموحد لدول مجلس التعاون، المادتان 110–111)") },
@@ -328,12 +337,17 @@ export const RULES: Rule[] = [
     note: b("Shows the number of originals and the on-board note. The consignee is the Kuwaiti licence holder or, paid through the banks, as the credit or the collection says: to the bank's order, or to order and endorsed", "تبيّن عدد النسخ الأصلية وتأشيرة الشحن. المرسل إليه صاحب الرخصة الكويتي، أو في الدفع عبر البنوك كما يذكر الاعتماد أو التحصيل: لأمر البنك، أو لأمر تُظهَّر") },
   { id: "M-AWB", layer: "mode", type: "AWB", owner: "forwarder", due: "before_arrival", when: { modes: ["air"] }, active: true, source: b("Air manifest on arrival (Common Customs Law Arts 38–39)", "بيان الحمولة الجوي عند الوصول (القانون الموحد، المادتان 38–39)"),
     note: b("Master or house air waybill", "بوليصة الشحن الجوي الرئيسية أو الفرعية") },
-  { id: "M-CMR", layer: "mode", type: "CMR", owner: "forwarder", due: "before_arrival", when: { modes: ["land"] }, active: true, source: b("Land manifest on arrival (Art. 36)", "بيان الحمولة البري عند الوصول (المادة 36)"),
+  { id: "M-CMR", layer: "mode", type: "CMR", owner: "forwarder", due: "before_arrival", when: { modes: ["land"], multimodal: false }, active: true, source: b("Land manifest on arrival (Art. 36)", "بيان الحمولة البري عند الوصول (المادة 36)"),
     note: b("Truck plate and consignee", "لوحة الشاحنة والمرسل إليه") },
   // foreign goods trucked in from another GCC state entered the customs union at that state's port, which cleared them and
   // collected the duty, a copy of its declaration travelling with them under seal; or they crossed in transit, duty
   // suspended, and are charged at the Kuwaiti border (GCC customs union; GCC Common Customs Law Arts. 69–73). At Abdali,
   // facing Iraq, Kuwait is the first point of entry
+  // (by sea to a GCC port, then by truck, under one multimodal bill from origin: the forwarder issues it, the truck's
+  // land manifest is the road carrier's to give at the border)
+  { id: "M-FBL", layer: "mode", type: "FBL", label: b("Multimodal bill of lading", "بوليصة الشحن متعددة الوسائط"), owner: "forwarder", due: "before_arrival", when: { modes: ["land"], multimodal: true }, active: true,
+    source: b("UCP 600 Art. 19: a transport document covering at least two modes of transport; the land manifest on arrival is the road carrier's (Art. 36)", "المادة 19 من UCP 600: مستند نقل يغطي وسيلتي نقل على الأقل؛ وبيان الحمولة البري عند الوصول على الناقل البري (المادة 36)"),
+    note: b("Issued by the forwarder at origin, covering the sea and road legs to the border; originals by courier or through the banks", "يصدرها وكيل الشحن في بلد المنشأ وتغطي الرحلتين البحرية والبرية حتى المنفذ؛ والأصول بالبريد السريع أو عبر البنوك") },
   { id: "M-ENTRY", layer: "mode", type: "ENTRYDECL", owner: "forwarder", due: "before_arrival", when: { modes: ["land"], posts: ["nuwaiseeb", "salmi"], origin: "non_gcc" }, active: true,
     source: b("GCC customs union: duty is collected once, at the first point of entry, and the goods move on with a copy of its declaration (GCC Common Customs Law Arts. 69–73 for transit)", "الاتحاد الجمركي الخليجي: تُحصّل الرسوم مرة واحدة في منفذ الدخول الأول، وتنتقل البضاعة بنسخة من بيانه (قانون الجمارك الموحد، المواد 69–73 للعبور)"),
     note: b("The declaration of the GCC port the goods first entered: where it shows the duty paid there, Kuwait doesn't charge it again; goods in transit are charged at the border", "بيان المنفذ الخليجي الذي دخلت منه البضاعة أولاً: إذا أثبت سداد الرسوم هناك لا تُحصّل مرة أخرى في الكويت؛ وتُحصّل على البضاعة العابرة في المنفذ") },
@@ -413,7 +427,7 @@ export const CARRIAGE_TYPES: DocType[] = ["BL", "EBL", "HBL", "FBL", "BIMCO", "S
 export const WAYBILLS: DocType[] = ["SWB", "AWB", "HAWB", "CMR", "CIM"];
 /** The transport document a file's checklist asks for, one per mode: the bill of lading (or eBL, or sea waybill), the air
  * waybill, the road consignment note. */
-export const TRANSPORT_ITEMS: DocType[] = ["BL", "EBL", "SWB", "AWB", "CMR"];
+export const TRANSPORT_ITEMS: DocType[] = ["BL", "EBL", "SWB", "AWB", "CMR", "FBL"];
 /**
  * A document asked for again, by who can put it right: a certificate is replaced by the authority or body that issued
  * it; the supplier's own papers (the invoice, the packing list) are amended.

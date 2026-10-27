@@ -14,7 +14,7 @@ for the file's particulars.
 | New file for you: {goods} | ملف جديد لكم: {goods} | notice only |
 | Sent in again · {file} | أُرسل مجدداً · {file} | notice only |
 
-## To the agent (31)
+## To the agent (33)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -24,6 +24,8 @@ for the file's particulars.
 | {name} asks you to issue the bill of lading in {name}; the delivery order is yours too when the goods arrive · {file} | يطلب {name} إصدار بوليصة الشحن في {name}؛ وإذن التسليم عليكم أيضاً عند وصول البضاعة · {file} | bill_of_lading |
 | {name} asks you to send the bill of lading; the delivery order is yours too when the goods arrive | يطلب {name} إرسال بوليصة الشحن؛ وإذن التسليم عليكم أيضاً عند وصول البضاعة | notice only |
 | {name} asks you to send the bill of lading; the delivery order is yours too when the goods arrive · {file} | يطلب {name} إرسال بوليصة الشحن؛ وإذن التسليم عليكم أيضاً عند وصول البضاعة · {file} | bill_of_lading |
+| {name} asks you to send the charter party bill of lading; the delivery order is yours too when the goods arrive | يطلب {name} إرسال بوليصة شحن مشارطة الإيجار؛ وإذن التسليم عليكم أيضاً عند وصول البضاعة | notice only |
+| {name} asks you to send the charter party bill of lading; the delivery order is yours too when the goods arrive · {file} | يطلب {name} إرسال بوليصة شحن مشارطة الإيجار؛ وإذن التسليم عليكم أيضاً عند وصول البضاعة · {file} | bill_of_lading |
 | {name} asks you to send the sea waybill; the delivery order is yours too when the goods arrive | يطلب {name} إرسال البوليصة البحرية غير القابلة للتداول؛ وإذن التسليم عليكم أيضاً عند وصول البضاعة | notice only |
 | {name} asks you to send the sea waybill; the delivery order is yours too when the goods arrive · {file} | يطلب {name} إرسال البوليصة البحرية غير القابلة للتداول؛ وإذن التسليم عليكم أيضاً عند وصول البضاعة · {file} | bill_of_lading |
 | {name} gave its release · {file} | أعطى {name} إفراجه · {file} | update |
@@ -50,7 +52,7 @@ for the file's particulars.
 | Shipping guarantee for the delivery order · {file} | ضمان ملاحي لإذن التسليم · {file} | update |
 | Temperature records needs correction · {file} | سجلات الحرارة بحاجة إلى تصحيح · {file} | correction |
 
-## To the broker (99)
+## To the broker (102)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -76,6 +78,7 @@ for the file's particulars.
 | {name} sent you the bill of lading · {file} | أرسلت {name} إليكم بوليصة الشحن · {file} | bank, released |
 | {name} sent you the certificate of analysis · {file} | أرسلت {name} إليكم شهادة التحليل · {file} | released |
 | {name} sent you the certificate of origin · {file} | أرسلت {name} إليكم شهادة المنشأ · {file} | released |
+| {name} sent you the charter party bill of lading · {file} | أرسلت {name} إليكم بوليصة شحن مشارطة الإيجار · {file} | released |
 | {name} sent you the CITES permit · {file} | أرسلت {name} إليكم تصريح سايتس · {file} | released |
 | {name} sent you the commercial invoice · {file} | أرسلت {name} إليكم الفاتورة التجارية · {file} | released |
 | {name} sent you the customs declaration at the first point of entry · {file} | أرسلت {name} إليكم البيان الجمركي في منفذ الدخول الأول · {file} | released |
@@ -91,6 +94,7 @@ for the file's particulars.
 | {name} sent you the inspection certificate · {file} | أرسلت {name} إليكم شهادة الفحص · {file} | released |
 | {name} sent you the insurance policy · {file} | أرسلت {name} إليكم وثيقة التأمين · {file} | released |
 | {name} sent you the master's report on live animals · {file} | أرسلت {name} إليكم تقرير الربان عن الحيوانات الحية · {file} | released |
+| {name} sent you the multimodal bill of lading · {file} | أرسلت {name} إليكم بوليصة الشحن متعددة الوسائط · {file} | released |
 | {name} sent you the packing list · {file} | أرسلت {name} إليكم قائمة التعبئة · {file} | released |
 | {name} sent you the phytosanitary certificate · {file} | أرسلت {name} إليكم شهادة الصحة النباتية · {file} | released |
 | {name} sent you the proforma invoice (no commercial value) · {file} | أرسلت {name} إليكم فاتورة مبدئية (بدون قيمة تجارية) · {file} | released |
@@ -112,6 +116,7 @@ for the file's particulars.
 | Bill of lading: {name} sends it · {file} | بوليصة الشحن: يرسلها {name} · {file} | notice only |
 | Cancelled · {file} | أُلغي · {file} | update |
 | Charities' exemption · {file} | إعفاء الجمعيات الخيرية · {file} | update |
+| Charter party bill of lading: {name} sends it · {file} | بوليصة شحن مشارطة الإيجار: يرسلها {name} · {file} | notice only |
 | Details corrected · {file} | صُحّحت التفاصيل · {file} | update |
 | Diplomatic exemption · {file} | الإعفاء الدبلوماسي · {file} | update |
 | Duty paid · {file} | سُدّدت الرسوم · {file} | update |
@@ -251,7 +256,7 @@ for the file's particulars.
 | Supplier: {name} · {file} | المورد: {name} · {file} | notice only |
 | Temperature records needs correction · {file} | سجلات الحرارة بحاجة إلى تصحيح · {file} | correction |
 
-## To the importer (190)
+## To the importer (194)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -351,6 +356,8 @@ for the file's particulars.
 | Certificate of origin needs correction · {file} | شهادة المنشأ بحاجة إلى تصحيح · {file} | correction, update |
 | Certificate of origin sent back to {name} · {file} | إعادة شهادة المنشأ إلى {name} للتصحيح · {file} | notice only |
 | Certificate of origin submitted · {file} | قُدّم شهادة المنشأ · {file} | received |
+| Charter party bill of lading submitted · {file} | قُدّم بوليصة شحن مشارطة الإيجار · {file} | received |
+| Charter party bill of lading: {name} sends it · {file} | بوليصة شحن مشارطة الإيجار: يرسلها {name} · {file} | notice only |
 | Choose a broker for {file} | اختاروا مخلّصاً للملف {file} | update |
 | CITES permit submitted · {file} | قُدّم تصريح سايتس · {file} | notice only |
 | Codes confirmed · {file} | أُكّدت الرموز · {file} | notice only |
@@ -403,6 +410,7 @@ for the file's particulars.
 | Ministry of Health (MOH): Released to the licensed warehouse · {file} | وزارة الصحة: أُفرج عنها إلى المستودع المرخص · {file} | update |
 | Ministry of Information: Released · {file} | وزارة الإعلام: أُفرج عنها · {file} | update |
 | Ministry of Interior (MOI): Released · {file} | وزارة الداخلية: أُفرج عنها · {file} | update |
+| Multimodal bill of lading submitted · {file} | قُدّم بوليصة الشحن متعددة الوسائط · {file} | received |
 | National Council for Culture, Arts and Letters (NCCAL): Released · {file} | المجلس الوطني للثقافة والفنون والآداب: أُفرج عنها · {file} | update |
 | New dates · {file} | مواعيد جديدة · {file} | update |
 | Original bill of lading handed in · {file} | سُلّم أصل بوليصة الشحن · {file} | update |
@@ -444,6 +452,7 @@ for the file's particulars.
 | The draft for USD {ref} falls due on {date} · {file} | تستحق الكمبيالة بمبلغ USD {ref} في {date} · {file} | reminder |
 | Veterinary certificate submitted · {file} | قُدّم الشهادة البيطرية · {file} | notice only |
 | Weight certificate added · {file} | أُضيف شهادة الوزن · {file} | received |
+| Weight certificate submitted · {file} | قُدّم شهادة الوزن · {file} | received |
 | You hold the eBL · {file} | لديكم البوليصة الإلكترونية · {file} | bank, ebl |
 
 ## To the importer's bank (45)

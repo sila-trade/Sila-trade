@@ -14,7 +14,8 @@ export { ORIGINAL_CERTS };
  * holds them, the bill's sender.
  */
 export function originalsOwed(st: Pick<State, "docs">, s: Shipment): { bills: boolean; certs: DocType[]; how: "courier" | "bank" | "truck"; to: string; from: string } | undefined {
-  const bl = s.checklist.find((i) => i.type === "BL" && !!i.doc);
+  // (a bill of lading, or by road the multimodal bill from origin)
+  const bl = s.checklist.find((i) => (i.type === "BL" || (i.type === "FBL" && s.multimodal)) && !!i.doc);
   const bill = bl?.doc ? st.docs[bl.doc] : undefined;
   // (an eBL switched to paper: the line issues the paper set to its holder, which sends it on unless it is the importer)
   const paper = bill?.ebl?.state === "paper" ? bill.ebl : undefined;
@@ -32,9 +33,9 @@ export function originalsOwed(st: Pick<State, "docs">, s: Shipment): { bills: bo
   if ((s.payment === "lc" || s.payment === "cad") && s.bank) {
     const calls = bankCalls(st, s), direct = certs.filter((t) => !calls.includes(t)), bill2 = bills && s.originals!.how !== "bank";
     if (!bill2 && !direct.length) return { bills, certs, how: "bank", to: s.bank, from: bills ? holder! : certFrom(certs) };
-    return { bills: bill2, certs: direct, how: s.mode === "land" ? "truck" : "courier", to: s.importer, from: bill2 ? holder! : certFrom(direct) };
+    return { bills: bill2, certs: direct, how: s.mode === "land" && !(bills && s.multimodal) ? "truck" : "courier", to: s.importer, from: bill2 ? holder! : certFrom(direct) };
   }
-  return { bills, certs, how: s.mode === "land" ? "truck" : "courier", to: s.importer, from: bills ? holder! : certFrom(certs) };
+  return { bills, certs, how: s.mode === "land" && !(bills && s.multimodal) ? "truck" : "courier", to: s.importer, from: bills ? holder! : certFrom(certs) };
 }
 
 /** The certificates in a set an agency takes only on paper: with an eBL they still travel to the bank by courier. */

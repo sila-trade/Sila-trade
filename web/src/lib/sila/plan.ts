@@ -1824,7 +1824,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
       body: tx(`${i.owner === me.org.id ? "You apply" : `${name(i.owner)} applies`} for it with ${owns(name(pre.owner))} ${lowerFirst(L(pre.label))}, once it's in. ${due(i.dueAt, true, i.due)}.`, `${i.owner === me.org.id ? "تتقدّم" : `يتقدّم ${name(i.owner)}`} بطلبها بموجب ${L(pre.label)} من ${name(pre.owner)} بعد وصوله. ${due(i.dueAt, true, i.due)}.`),
       primary: message(pre.owner),
     };
-    const transport = i.type === "BL" || i.type === "AWB" || i.type === "CMR" || i.type === "EBL";
+    const transport = i.type === "BL" || i.type === "AWB" || i.type === "CMR" || i.type === "EBL" || i.type === "FBL";
     return {
       tone: "wait",
       title: tx(`Next: ${doc(i)}`, `التالي: ${doc(i)}`),

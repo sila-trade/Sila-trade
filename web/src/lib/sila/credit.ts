@@ -9,7 +9,7 @@ import type { DocType, Shipment, State } from "./types";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 /** The transport documents a credit calls for, one per mode. */
-const TRANSPORT: DocType[] = ["BL", "SWB", "AWB", "CMR"];
+const TRANSPORT: DocType[] = ["BL", "SWB", "AWB", "CMR", "FBL"];
 
 /** A document the importer's bank may ask the importer for on this file, and why it fits the file. */
 export type BankAsk = { type: DocType; why: Bi };

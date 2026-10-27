@@ -116,7 +116,7 @@ export function sheetRows(st: State, s: Shipment, broker: Org, { L, tx, lang }: 
   // (and the certificates an agency reviews the declaration on, the health certificate for the food authority)
   const forAgency = currentDocs(st, s).map((id) => st.docs[id]).filter((d): d is Doc => !!d && Object.values(st.orgs).some((o) => o.kind === "agency" && govUses(st, o.id).includes(d.type)));
   const papers = [...new Map([...filingDocs(st, s), ...forAgency].map((d) => [d.id, d])).values()]
-    .filter((d) => !["INV", "PL", "BL", "EBL", "SWB", "AWB", "CMR", "DO", "PRE", "FREIGHT", "INS", "INSCERT", "INSPOL", "LC", "MANDATE", "DECL", "CHECKREP", "BOE", "PROFORMA"].includes(d.type));
+    .filter((d) => !["INV", "PL", "BL", "EBL", "SWB", "AWB", "CMR", "FBL", "DO", "PRE", "FREIGHT", "INS", "INSCERT", "INSPOL", "LC", "MANDATE", "DECL", "CHECKREP", "BOE", "PROFORMA"].includes(d.type));
   const rows: Omit<SheetRow, "group">[][] = [
     [
       { k: tx("Declaration type", "نوع البيان"), v: tx("Import for home use", "استيراد للاستهلاك المحلي") },

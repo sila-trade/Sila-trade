@@ -327,7 +327,7 @@ function bankReleased(st: State, s: Shipment, a: Actor, ref: string, other?: str
   // by sea it endorses the bill of lading to the importer; by air and road it gives its release to the carrier's agent
   const bank = orgName(st, a.org), imp = other ? b(other, other) : orgName(st, s.importer), agent = s.agent ? orgName(st, s.agent) : undefined;
   // (the goods themselves are the carrier's to deliver and customs' to release: the bank gives only its own release)
-  const tr = docOf(st, s, s.mode === "air" ? "AWB" : s.mode === "land" ? "CMR" : "BL");
+  const tr = docOf(st, s, s.mode === "air" ? "AWB" : s.mode === "land" ? (s.multimodal ? "FBL" : "CMR") : "BL");
   // (said to each as it reads it: the importer it is released to as "you", the agent it goes through as "you")
   const howFor = (p?: string) => {
     const i = !other && p === s.importer ? b("you", "إليكم") : b(imp.en, `إلى ${imp.ar}`), forI = !other && p === s.importer ? b("you", "لصالحكم") : b(imp.en, `لصالح ${imp.ar}`);
@@ -538,6 +538,10 @@ export type NewShipment = {
   /** the goods' 12-digit lines in Kuwait's tariff, and the approximate value: the goods lines until the supplier's invoice */
   codes?: string[]; value?: number;
   share: boolean; transportRef?: string; payment?: Payment; collection?: "dp" | "da";
+  /** by sea on a paper bill: bulk on a chartered vessel, under a charter party bill of lading, with no containers */
+  bulk?: boolean;
+  /** by road: carried from origin under one multimodal bill of lading (by sea to a GCC port, then by truck) */
+  multimodal?: boolean;
   /** under a letter of credit: a further shipment under the credit already on this other file of the importer's
    * (partial shipments, UCP 600 Art. 31 a), instead of a new one applied for with the supplier's proforma */
   credit?: string;
@@ -678,6 +682,10 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
   need(!d.forwarder || !sellerCarries(d.incoterm), "seller_books", "Under these terms the seller books the carriage and names its forwarder", "بموجب هذه الشروط يحجز البائع النقل ويسمّي وكيل الشحن");
   need(!d.termsCode || placeCheck(d.termsCode) !== null, "place_from_list", "Pick the delivery terms' place in UN/LOCODE's list of places", "اختاروا مكان شرط التسليم من قائمة الأماكن الدولية (UN/LOCODE)");
   need(!d.billKind || d.mode === "sea", "not_by_sea", "Only a shipment by sea has a bill of lading", "لا بوليصة شحن إلا للشحن البحري");
+  // bulk on a chartered vessel travels under a charter party bill of lading, on paper (UCP 600 Art. 22)
+  // one multimodal bill from origin: by sea to a GCC port, then by road (UCP 600 Art. 19)
+  need(!d.multimodal || d.mode === "land", "multimodal_road", "A multimodal bill of lading carries the goods by sea to a GCC port and on by road: the file arrives by road", "تنقل بوليصة الشحن متعددة الوسائط البضاعة بحراً إلى ميناء خليجي ثم براً: يصل الملف براً");
+  need(!d.bulk || (d.mode === "sea" && (d.billKind ?? "paper") === "paper"), "bulk_paper", "Bulk on a chartered vessel goes by sea, under a charter party bill of lading on paper", "تُنقل البضاعة السائبة على سفينة مستأجرة بحراً، بموجب بوليصة شحن مشارطة إيجار ورقية");
   // a telex release surrenders the originals at origin: for a paper bill no bank holds title through
   need(!d.telex || (d.mode === "sea" && (d.billKind ?? "paper") === "paper" && d.payment !== "lc" && d.payment !== "cad"), "telex_banks",
     "A telex release is for a paper bill of lading no bank holds title through: not under a letter of credit or a collection", "الإفراج البرقي لبوليصة ورقية لا يحوز بنك سند ملكيتها: لا بموجب اعتماد مستندي أو تحصيل");
@@ -722,6 +730,8 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
     events: [], createdAt: now(), createdBy: a.org,
     ...(d.autoRelease && importer === a.org ? { autoRelease: { by: a.person, at: now() } } : {}),
     ...(d.telex ? { originals: { how: "telex" as const } } : {}),
+    ...(d.bulk && d.mode === "sea" ? { bulk: true as const } : {}),
+    ...(d.multimodal && d.mode === "land" ? { multimodal: true as const } : {}),
     // only documents that are optional and apply to these goods stay asked for
     ...(d.asked?.length ? { asked: [...new Set(d.asked)].filter((r) => st.rules.some((x) => x.id === r && x.optional)) } : {}),
     ...(arranger ? { clearance: { by: arranger, as: arranging!.as, at: now() } } : {}),
@@ -878,7 +888,7 @@ export type Entered = Partial<Pick<Doc,
   | "number" | "date" | "currency" | "incoterm" | "total" | "packages" | "grossKg" | "netKg" | "vessel" | "voyage" | "flight" | "plate" | "container"
   | "validUntil" | "issuedIn" | "form" | "lines" | "consignee" | "covers" | "legalised" | "dutyPaid" | "partial" | "holder" | "producer" | "producerName" | "verifyRef" | "produced" | "body"
   | "inspectedAt" | "ter" | "gcc" | "basis" | "latestShipment" | "creditBy" | "freeUntil" | "calls" | "creditRef" | "buyerName" | "premium" | "effective" | "cover" | "availableWith" | "rules" | "presentationDays" | "tolerance" | "marks"
-  | "payBank" | "payBic" | "payAccount" | "advance" | "partials">> & {
+  | "payBank" | "payBic" | "payAccount" | "advance" | "partials" | "charterParty">> & {
   /** the authority, chamber, carrier or body named on the document as its issuer */
   issuingBody?: string;
   /** the ports or places of loading and discharge: picked from UN/LOCODE's list (the codes), or as the document words them */
@@ -1095,10 +1105,10 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   const ref = (k: "bl" | "awb" | "cmr" | "plate" | "flight" | "vessel" | "voyage" | "container", v?: string) => {
     if (v?.trim() && (!s.refs[k] || s.refs[k] === (prev ? (k === "bl" || k === "awb" || k === "cmr" ? prev.number : prev[k]) : undefined))) s.refs[k] = v.trim();
   };
-  if (["BL", "EBL", "SWB"].includes(type)) ref("bl", doc.number);
+  if (["BL", "EBL", "SWB", "FBL"].includes(type)) ref("bl", doc.number);
   if (type === "AWB") ref("awb", doc.number);
   if (type === "CMR" || type === "CIM") ref("cmr", doc.number);
-  if (["BL", "EBL", "SWB", "AWB", "CMR", "CIM"].includes(type)) { ref("plate", doc.plate); ref("flight", doc.flight); ref("vessel", doc.vessel); ref("voyage", doc.voyage); ref("container", doc.container); }
+  if (["BL", "EBL", "SWB", "AWB", "CMR", "CIM", "FBL"].includes(type)) { ref("plate", doc.plate); ref("flight", doc.flight); ref("vessel", doc.vessel); ref("voyage", doc.voyage); ref("container", doc.container); }
   // goods consigned to a bank wait for its release; the forwarder bills its freight once they are loaded
   if (CARRIAGE_TYPES.includes(type)) { holdFor(st, s, doc.consignee); askFreight(st, s); }
   // a credit the bank uploaded itself: that bank is the file's
@@ -1106,7 +1116,8 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   // a paper bill of lading: its originals travel through the banks when they are paid through them, else by courier or,
   // as the importer agreed with the supplier at opening, surrendered at origin; its sender states how many were issued.
   // A sea waybill, as the parties agreed, has none
-  if (type === "BL" && s.billKind !== "swb") s.originals = { how: originalsHow(s), ...(issued ? { issued } : {}) };
+  // (a paper bill of lading, or by road the multimodal bill from origin: a document of title, issued in originals)
+  if ((type === "BL" && s.billKind !== "swb") || (type === "FBL" && s.multimodal)) s.originals = { how: originalsHow(s), ...(issued ? { issued } : {}) };
   // a waybill carries no title: one naming the importer as consignee lets the goods go to it whatever the banks hold
   // (URC 522, Art. 10(a)): kept on the file for the sale's parties and banks, like a telex release
   if (WAYBILLS.includes(type) && (s.payment === "lc" || s.payment === "cad") && !!doc.consignee && doc.consignee === s.importer)
@@ -2516,6 +2527,8 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
     changed.push(b("payment", "الدفع"));
   }
   if (c.billKind && c.billKind !== s.billKind) {
+    // (bulk on a chartered vessel stays on its charter party bill of lading)
+    need(!s.bulk || c.billKind === "paper", "bulk_paper", "Bulk on a chartered vessel goes under a charter party bill of lading on paper", "تُنقل البضاعة السائبة بموجب بوليصة شحن مشارطة إيجار ورقية");
     s.billKind = c.billKind;
     if (bill) bill.label = { ...DOC[c.billKind === "swb" ? "SWB" : "BL"].name };
     // a draft in the making follows: a sea waybill is straight to its consignee, never the shipper's order; a bill of
@@ -3550,7 +3563,7 @@ export function confirmPayment(st: State, a: Actor, shipId: string, on = "") {
 }
 
 /** The file's transport document by name: the bill of lading (or sea waybill), the air waybill, the consignment note. */
-const transportName = (s: Shipment): Bi => docOn(s, s.checklist.find((i) => TRANSPORT_ITEMS.includes(i.type))?.type ?? (s.mode === "air" ? "AWB" : s.mode === "land" ? "CMR" : "BL"));
+const transportName = (s: Shipment): Bi => docOn(s, s.checklist.find((i) => TRANSPORT_ITEMS.includes(i.type))?.type ?? (s.mode === "air" ? "AWB" : s.mode === "land" ? (s.multimodal ? "FBL" : "CMR") : "BL"));
 const fmtAmount = (n: number) => n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 /**

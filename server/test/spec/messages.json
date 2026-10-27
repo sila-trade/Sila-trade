@@ -384,6 +384,24 @@
    ]
   },
   {
+   "en": "{name} asks you to send the charter party bill of lading; the delivery order is yours too when the goods arrive",
+   "ar": "يطلب {name} إرسال بوليصة شحن مشارطة الإيجار؛ وإذن التسليم عليكم أيضاً عند وصول البضاعة",
+   "to": [
+    "agent"
+   ],
+   "mail": []
+  },
+  {
+   "en": "{name} asks you to send the charter party bill of lading; the delivery order is yours too when the goods arrive · {file}",
+   "ar": "يطلب {name} إرسال بوليصة شحن مشارطة الإيجار؛ وإذن التسليم عليكم أيضاً عند وصول البضاعة · {file}",
+   "to": [
+    "agent"
+   ],
+   "mail": [
+    "bill_of_lading"
+   ]
+  },
+  {
    "en": "{name} asks you to send the sea waybill; the delivery order is yours too when the goods arrive",
    "ar": "يطلب {name} إرسال البوليصة البحرية غير القابلة للتداول؛ وإذن التسليم عليكم أيضاً عند وصول البضاعة",
    "to": [
@@ -1300,6 +1318,16 @@
    ]
   },
   {
+   "en": "{name} sent you the charter party bill of lading · {file}",
+   "ar": "أرسلت {name} إليكم بوليصة شحن مشارطة الإيجار · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
    "en": "{name} sent you the CITES permit · {file}",
    "ar": "أرسلت {name} إليكم تصريح سايتس · {file}",
    "to": [
@@ -1445,6 +1473,16 @@
   {
    "en": "{name} sent you the master's report on live animals · {file}",
    "ar": "أرسلت {name} إليكم تقرير الربان عن الحيوانات الحية · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
+   "en": "{name} sent you the multimodal bill of lading · {file}",
+   "ar": "أرسلت {name} إليكم بوليصة الشحن متعددة الوسائط · {file}",
    "to": [
     "broker"
    ],
@@ -2348,6 +2386,25 @@
    ]
   },
   {
+   "en": "Charter party bill of lading submitted · {file}",
+   "ar": "قُدّم بوليصة شحن مشارطة الإيجار · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "received"
+   ]
+  },
+  {
+   "en": "Charter party bill of lading: {name} sends it · {file}",
+   "ar": "بوليصة شحن مشارطة الإيجار: يرسلها {name} · {file}",
+   "to": [
+    "broker",
+    "importer"
+   ],
+   "mail": []
+  },
+  {
    "en": "Check the draft bill of lading · {file}",
    "ar": "راجعوا مسودة بوليصة الشحن · {file}",
    "to": [
@@ -3124,6 +3181,16 @@
    ]
   },
   {
+   "en": "Multimodal bill of lading submitted · {file}",
+   "ar": "قُدّم بوليصة الشحن متعددة الوسائط · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "received"
+   ]
+  },
+  {
    "en": "National Council for Culture, Arts and Letters (NCCAL): Released · {file}",
    "ar": "المجلس الوطني للثقافة والفنون والآداب: أُفرج عنها · {file}",
    "to": [
@@ -3734,6 +3801,16 @@
   {
    "en": "Weight certificate added · {file}",
    "ar": "أُضيف شهادة الوزن · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "received"
+   ]
+  },
+  {
+   "en": "Weight certificate submitted · {file}",
+   "ar": "قُدّم شهادة الوزن · {file}",
    "to": [
     "importer"
    ],

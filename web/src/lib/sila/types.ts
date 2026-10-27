@@ -341,6 +341,9 @@ export type Doc = {
   partials?: "allowed" | "not allowed";
   vessel?: string;
   voyage?: string;
+  /** a bill of lading subject to a charter party: the charter party's date, as the bill states it ("freight payable as
+   * per charter party dated ...", UCP 600 Art. 22 a) */
+  charterParty?: string;
   flight?: string;
   plate?: string;
   container?: string;
@@ -717,6 +720,18 @@ export type Shipment = {
    * the issuer issues it, and only with an eBL must the parties it passes through work from an account.
    */
   billKind?: BlKind;
+  /**
+   * By sea, bulk cargo on a chartered vessel (grain, cement, steel), as the importer recorded it when opening the file:
+   * the transport document is a charter party bill of lading (UCP 600 Art. 22), with no containers; the seller's weight
+   * certificate stands in for a packing list.
+   */
+  bulk?: true;
+  /**
+   * By road, carried from origin under one multimodal bill of lading the forwarder issues (FIATA FBL; UCP 600 Art. 19):
+   * by sea to a GCC port, then on by truck to the border. It is the file's transport document in place of the road
+   * consignment note, and a document of title: its originals go by courier or through the banks, not with the truck.
+   */
+  multimodal?: true;
   originals?: Originals;
   /** the originals sent on paper by whoever holds them (the bill's full set, the certificates an agency takes as
    * originals): by courier with its tracking number, through the banks, or with the truck */
@@ -1001,7 +1016,11 @@ export type Rule = {
    * the lines fall under) and `conformity` (a line on PAI's conformity list). Until then, `goods` (the type of goods the
    * importer chose) stands in for them.
    */
-  when: { modes?: Mode[]; posts?: string[]; origin?: OriginGroup; goods?: Goods[]; trigger?: Trigger; agencies?: number[]; hs?: string[]; conformity?: boolean; incoterms?: string[]; payments?: Payment[]; collections?: Collection[] };
+  when: { modes?: Mode[]; posts?: string[]; origin?: OriginGroup; goods?: Goods[]; trigger?: Trigger; agencies?: number[]; hs?: string[]; conformity?: boolean; incoterms?: string[]; payments?: Payment[]; collections?: Collection[];
+    /** bulk on a chartered vessel (true), or packed goods (false); absent, either */
+    bulk?: boolean;
+    /** by road under one multimodal bill from origin (true), or under the road consignment note (false); absent, either */
+    multimodal?: boolean };
   /** the requirements (regulation/requirements.ts) a goods rule asks the document for */
   law?: string[];
   /** the Kuwaiti body (law.ts) that issues a permit or approval the rule asks for */

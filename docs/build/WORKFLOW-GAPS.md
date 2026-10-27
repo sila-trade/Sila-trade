@@ -234,6 +234,16 @@ through them.
   records the bills received. The goods in first, its bank's shipping guarantee stands in (not while the seller keeps
   the bills for a balance); once the bills come, one goes to the agent, which returns the guarantee. Released by telex,
   none is needed. Tests: `server/test/bills-in.test.ts`; live: `balance.cjs`.
+- **Row 13, bulk on a chartered vessel.** By sea on a paper bill, the importer chooses at opening between goods in
+  containers and bulk on a chartered vessel. In bulk, the transport document is a charter party bill of lading, with no
+  containers, and the seller's weight certificate stands in for the packing list. Under a credit, the check asks that the
+  bill say it is subject to a charter party and give its date (UCP 600 Art. 22 a); the banks don't examine the charter
+  party itself (Art. 22 b). Tests: `server/test/bulk.test.ts`; walks: `bulk`, under every payment.
+- **Row 14, one multimodal document.** By road, the importer chooses at opening between the truck's road consignment
+  note and one multimodal bill of lading from origin (by sea to a GCC port, then by truck; FIATA FBL, usually). The
+  multimodal bill is the file's transport document in place of the consignment note, called for under a credit (UCP 600
+  Art. 19), and a document of title: its originals go by courier or through the banks, not with the truck. Tests:
+  `server/test/multimodal.test.ts`; walks: `multimodal`, under every payment.
 - **Row 15, other exemptions.** One mechanism for every basis the law gives: PAI's industrial exemption, KDIPA, military
   (GCC CCL Art. 102), diplomatic (Arts. 99–101), charities (Art. 104), goods returned and goods returned after repair
   (Art. 105, the duty on the value the repair added). Each is recorded with its body's reference and day; the sheet

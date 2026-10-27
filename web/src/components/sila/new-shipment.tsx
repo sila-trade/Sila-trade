@@ -89,6 +89,10 @@ type Form = {
   telex?: boolean;
   /** under a letter of credit: a further shipment under one already on another file (its file), or a new one ("") */
   credit?: string;
+  /** by sea on a paper bill: bulk on a chartered vessel, under a charter party bill of lading */
+  bulk?: boolean;
+  /** by road: under one multimodal bill from origin (by sea to a GCC port, then by truck), not the road consignment note */
+  multimodal?: boolean;
   codes: string[]; value: string; currency: string; mode: Mode | ""; post: string; incoterm: string;
   /** the optional documents (their rules' ids) to ask the supplier for too */
   asked?: string[];
@@ -221,6 +225,7 @@ function Wizard() {
   const brokerOk = forBroker || !!mandate || !!awaited || pick === "later" || !!signing || byEmail || (!!arranging && arrangeOk);
   // a telex release, for a paper bill no bank holds title through
   const telex = mode === "sea" && f.bill === "paper" && !!f.payment && f.payment !== "lc" && f.payment !== "cad" && !!f.telex;
+  const bulk = mode === "sea" && f.bill === "paper" && !!f.bulk;
   // the importer's credits to this supplier a further shipment may be drawn under, and the one picked
   const credits = !forBroker && f.exporter && f.exporter !== "__new" ? creditsToDraw(st, me.org.id, f.exporter) : [];
   const drawing = f.payment === "lc" ? credits.find((k) => k.file === f.credit) : undefined;
@@ -311,6 +316,8 @@ function Wizard() {
       ...(mode === "sea" && f.bill ? { billKind: f.bill } : {}),
       ...(telex ? { telex: true } : {}),
       ...(drawing ? { credit: drawing.file } : {}),
+      ...(bulk ? { bulk: true } : {}),
+      ...(mode === "land" && f.multimodal ? { multimodal: true } : {}),
       importer: forBroker ? importer : undefined,
       ...(!forBroker && f.auto ? { autoRelease: true } : {}),
       ...(optional.some((r) => asking(r.id)) ? { asked: optional.filter((r) => asking(r.id)).map((r) => r.id) } : {}),
@@ -395,6 +402,11 @@ function Wizard() {
         : telex ? forBroker ? tx("The supplier surrenders the originals at origin (telex release): the shipping agent releases the goods to the client without one.", "يسلّم المورد الأصول في بلد الشحن (إفراج برقي): يسلّم الوكيل الملاحي البضاعة إلى العميل دون أصل.") : tx("The supplier surrenders the originals at origin (telex release): the shipping agent releases the goods to you without one.", "يسلّم المورد الأصول في بلد الشحن (إفراج برقي): يسلّم الوكيل الملاحي البضاعة إليكم دون أصل.")
         : forBroker ? tx("The paper originals come to the client by courier.", "تصل الأصول الورقية إلى العميل بالبريد السريع.") : tx("The paper originals come to you by courier.", "تصلكم الأصول الورقية بالبريد السريع.")
       : forBroker ? tx("No originals: the goods are released to the client as named consignee.", "لا أصول: تُسلَّم البضاعة إلى العميل بصفته المرسل إليه المسمّى.") : tx("No originals: the goods are released to you as named consignee.", "لا أصول: تُسلَّم إليكم البضاعة بصفتكم المرسل إليه المسمّى."));
+
+  if (mode === "land" && f.multimodal) means.push(tx("One multimodal bill of lading from origin covers the sea leg to the GCC port and the road leg to the border. Its originals come by courier or through the banks, not with the truck.",
+    "تغطي بوليصة شحن متعددة الوسائط واحدة من بلد المنشأ الرحلة البحرية إلى الميناء الخليجي والرحلة البرية حتى المنفذ، وتصل أصولها بالبريد السريع أو عبر البنوك لا مع الشاحنة."));
+  if (bulk) means.push(tx(`In bulk on a chartered vessel: the transport document is a charter party bill of lading, and ${supplier} sends a weight certificate in place of a packing list.`,
+    `سائبة على سفينة مستأجرة: مستند النقل بوليصة شحن مشارطة إيجار، ويرسل ${supplier} شهادة وزن بدل قائمة التعبئة.`));
 
   // where the goods were made: from the supplier's country, or (a broker opening the file, with no supplier) stated
   const originField = (
@@ -558,6 +570,18 @@ function Wizard() {
                     ))}
                   </div>}
                 </div>}
+                {/* by road, the truck's own consignment note, or one multimodal bill from origin (by sea to a GCC port, then by truck: UCP 600 Art. 19) */}
+                {mode === "land" && incoterm && f.payment && <div>
+                  <h2 className="text-[17px] font-semibold">{tx("Which transport document?", "أي مستند نقل؟")}</h2>
+                  <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                    {([[false, tx("Road consignment note (CMR)", "سند النقل البري (CMR)"), tx("The truck's own document, from wherever it is loaded.", "مستند الشاحنة نفسها، من حيث تُحمَّل.")],
+                      [true, tx("Multimodal bill of lading", "بوليصة الشحن متعددة الوسائط"), tx("One bill from origin: by sea to a GCC port, then on by truck. Usually a FIATA FBL.", "بوليصة واحدة من بلد المنشأ: بحراً إلى ميناء خليجي ثم بالشاحنة. وغالباً بوليصة فياتا FBL.")]] as const).map(([k, n, h]) => (
+                      <button key={String(k)} onClick={() => set({ multimodal: k })} className={choice(!!f.multimodal === k)}>
+                        <span className="block font-medium text-fg">{n}</span><span className="mt-0.5 block text-[12px] text-muted">{h}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>}
                 {/* by sea, the bill the buyer and seller agreed on: whoever books the transport asks the carrier for it */}
                 {mode === "sea" && incoterm && f.payment && <div>
                   <h2 className="text-[17px] font-semibold">{tx("Which transport document?", "أي مستند نقل؟")}</h2>
@@ -571,6 +595,15 @@ function Wizard() {
                       </button>
                     ))}
                   </div>
+                  {/* a paper bill: the goods in containers under the line's bill, or in bulk on a chartered vessel under a charter party bill (UCP 600 Art. 22) */}
+                  {f.bill === "paper" && <div className="mt-3 flex flex-wrap gap-2">
+                    {([[false, tx("In containers", "في حاويات"), tx("The shipping line's bill of lading.", "بوليصة شحن الخط الملاحي.")],
+                      [true, tx("In bulk, on a chartered vessel", "سائبة على سفينة مستأجرة"), tx("Grain, cement, steel: a charter party bill of lading, and no containers.", "حبوب أو إسمنت أو حديد: بوليصة شحن مشارطة إيجار، ولا حاويات.")]] as const).map(([k, n, h]) => (
+                      <button key={String(k)} onClick={() => set({ bulk: k })} className={cx(choice(!!f.bulk === k), "flex-1 basis-56")}>
+                        <span className="block font-medium text-fg">{n}</span><span className="mt-0.5 block text-[12px] text-muted">{h}</span>
+                      </button>
+                    ))}
+                  </div>}
                   {/* a paper bill no bank holds title through: its originals couriered, or surrendered at origin as agreed */}
                   {f.bill === "paper" && !banks && <div className="mt-3 flex flex-wrap gap-2">
                     {([[false, tx("Originals by courier", "الأصول بالبريد السريع"), forBroker ? tx("The supplier sends the client the originals.", "يرسل المورد الأصول إلى العميل.") : tx("The supplier sends you the originals.", "يرسل المورد إليكم الأصول.")],

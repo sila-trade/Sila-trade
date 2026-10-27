@@ -81,7 +81,7 @@ let t;
   sp.link = tokOf(st, b);
   await invoiceOnLink(sp, tokOf(st, b), "BW-INV-26-0812", 600);
   await until(col, (x) => x.docs[x.shipments.find((s) => s.id === b)?.checklist.find((i) => i.type === "INV")?.doc]?.total === 12000);
-  await col.goto("about:blank"); await col.goto(`${B}/trade/shipment/?id=${b}`); await col.waitForTimeout(2000);
+  await col.goto("about:blank"); await col.goto(`${B}/trade/shipment/?id=${b}#documents`); await col.waitForTimeout(2000);
   { const text = await main(col);
     ok(new RegExp(`USD 20,000 of the credit's USD 30,000 is drawn on ${a}, leaving USD 10,000`).test(text) || new RegExp(`USD 20,000 drawn on ${a}: USD 10,000 left`).test(text),
       `the importer's file says what ${a} drew on the credit and what it has left (${text.split("\n").filter((l) => /drawn|credit/i.test(l)).slice(0, 4).join(" / ")})`); }
