@@ -142,7 +142,7 @@ const MORE_TURNS: Pace[] = ["line-declines", "agent-declines", "appointment-decl
   "corrects-codes", "broker-removed", "line-removed", "agent-removed", "importer-removed", "release-adds-rule", "tariff-adds", "unshared-early", "resent", "prepares-early", "transfer-currency", "transfer-short", "invoice-differs", "unappointed-waiting", "insurance-late", "invoice-other-buyer",
   "unpaid-held", "unpaid-lapsed", "unpaid-delivered", "refused-returning", "returning-named", "refused-instructions", "maturity-differs", "flawed",
   "waiver-declined", "not-waived-returned", "instructions-honoured", "refused-twice", "waived-holding",
-  "unpaid-returned", "unpaid-protested", "unpaid-delivered-free", "held-returned", "unpaid-again-refused", "dishonoured-held", "named-bill", "two-invoices", "shipping-guarantee", "industry-exemption", "duty-exempt", "drawn-under-credit", "bulk", "multimodal", "seller-forwarder"];
+  "unpaid-returned", "unpaid-protested", "unpaid-delivered-free", "held-returned", "unpaid-again-refused", "dishonoured-held", "named-bill", "two-invoices", "shipping-guarantee", "industry-exemption", "duty-exempt", "drawn-under-credit", "bulk", "multimodal", "seller-forwarder", "carriage-stated", "mode-moved", "telex-agreed", "telex-released", "draws-later", "corrects-origin", "arranges-later"];
 /**
  * Who books the carriage and sends its document: the party that books it (the importer under E and F terms, the
  * supplier under C and D) through its forwarder, through its shipping line (the supplier, by sea: Sila's screens give the
@@ -208,6 +208,12 @@ const pacesOf = (pay: string): Pace[] => ([...timingsOf(pay), "returns-invoice",
   "bulk" as Pace, "multimodal" as Pace,
   // (the supplier's forwarder at origin sends its documents for it)
   "seller-forwarder" as Pace,
+  // (choices made or corrected after opening: how the goods travel, stated by the party contracting the carriage or moved
+  // by the importer; the country of origin; the clearance left to another party; the telex release agreed later or chosen
+  // at release; drawn under a credit already issued)
+  "carriage-stated" as Pace, "mode-moved" as Pace, "corrects-origin" as Pace, "arranges-later" as Pace,
+  ...(pay === "open" || pay === "advance" || pay === "ncv" ? ["telex-agreed", "telex-released"] as Pace[] : []),
+  ...(pay === "lc" ? ["draws-later"] as Pace[] : []),
   // (paid in advance, the importer's transfer in another currency than the proforma asks, or short of it)
   ...(pay === "advance" ? ["transfer-currency", "transfer-short"] as Pace[] : []),
   ...(["lc", "dp", "da"].includes(pay) ? ["bank-asks", "set-made", "bank-staff"] as Pace[] : []),
@@ -231,10 +237,7 @@ const pacesOf = (pay: string): Pace[] => ([...timingsOf(pay), "returns-invoice",
   // another party free of payment, held then returned, presented again on new terms and unpaid again, or an accepted
   // draft unpaid at maturity held until the importer pays it)
   ...(pay === "lc" ? ["waiver-declined", "not-waived-returned", "instructions-honoured", "refused-twice", "waived-holding", "named-bill"] as Pace[] : []),
-  ...(pay === "dp" || pay === "da" ? ["unpaid-returned", "unpaid-delivered-free", "held-returned"] as Pace[] : []), ...(pay === "dp" ? ["unpaid-again-refused"] as Pace[] : []), ...(pay === "da" ? ["unpaid-protested", "dishonoured-held"] as Pace[] : [])] as Pace[])
-  // (goods of no commercial value turned into a sale once the supplier was asked: the deal's proforma would come after its
-  // documents, against the trade's order; the sale is a file of its own)
-  .filter((p) => pay !== "ncv" || p !== "corrects-payment");
+  ...(pay === "dp" || pay === "da" ? ["unpaid-returned", "unpaid-delivered-free", "held-returned"] as Pace[] : []), ...(pay === "dp" ? ["unpaid-again-refused"] as Pace[] : []), ...(pay === "da" ? ["unpaid-protested", "dishonoured-held"] as Pace[] : [])] as Pace[]);
 const buyerBooks = (c: Combo) => BUYER_BOOKS.includes(c.term);
 /** what can be opened at all, and what each turn needs to happen: each rule read once what it reads is chosen */
 const VALID: [string[], (c: Combo) => boolean][] = [
@@ -243,7 +246,14 @@ const VALID: [string[], (c: Combo) => boolean][] = [
   // by road from Iraq through Abdali; from Saudi Arabia, or through it from the Gulf, at Nuwaiseeb or Salmi; nothing by road from China
   [["post", "seller", "carriage"], (c) => (c.post === "abdali") === (c.seller === "basra" && c.carriage === "land")],
   // (nothing by road from China, but by sea to a GCC port and on by truck under one multimodal bill)
-  [["carriage", "seller", "pace"], (c) => c.carriage !== "land" || c.seller !== "ningbo" || c.pace === "multimodal"],
+  [["carriage", "seller", "pace"], (c) => c.carriage !== "land" || c.seller !== "ningbo" || c.pace === "multimodal" || c.pace === "carriage-stated"],
+  // stated after opening by the party contracting the carriage: rice in bulk by sea, or from China under one multimodal bill
+  [["pace", "carriage", "goods", "seller"], (c) => c.pace !== "carriage-stated" || (c.carriage === "sea-paper" && c.goods === "rice") || (c.carriage === "land" && c.seller === "ningbo")],
+  // moved from sea to air by the importer, under terms for any mode, the clearance not left to the line
+  [["pace", "carriage", "term", "broker"], (c) => c.pace !== "mode-moved" || (c.carriage.startsWith("sea") && !SEA_ONLY.includes(c.term) && c.broker !== "line-names")],
+  [["pace", "carriage"], (c) => (c.pace !== "telex-agreed" && c.pace !== "telex-released") || c.carriage === "sea-paper"],
+  [["pace", "supplier"], (c) => c.pace !== "draws-later" || c.supplier === "account"],
+  [["pace", "broker"], (c) => c.pace !== "arranges-later" || c.broker === "later"],
   [["pace", "carriage", "seller"], (c) => c.pace !== "multimodal" || (c.carriage === "land" && c.seller === "ningbo")],
   [["seller", "supplier"], (c) => c.seller !== "basra" || c.supplier === "new"],
   // the line is named by the supplier that books, by sea; a forwarder booked with is named later only by the importer
@@ -512,11 +522,14 @@ type Pace = "as-told" | "bank-late" | "takes-late" | "pays-late" | "returns-invo
   | "originals-short" | "corrects-codes" | "broker-removed" | "line-removed" | "agent-removed" | "importer-removed" | "release-adds-rule" | "tariff-adds" | "unshared-early" | "resent" | "prepares-early" | "transfer-currency" | "transfer-short" | "invoice-differs" | "unappointed-waiting" | "insurance-late" | "invoice-other-buyer"
   | "unpaid-held" | "unpaid-lapsed" | "unpaid-delivered" | "refused-returning" | "returning-named" | "refused-instructions" | "maturity-differs" | "flawed"
   | "waiver-declined" | "not-waived-returned" | "instructions-honoured" | "refused-twice" | "waived-holding"
-  | "unpaid-returned" | "unpaid-protested" | "unpaid-delivered-free" | "held-returned" | "unpaid-again-refused" | "dishonoured-held" | "named-bill" | "two-invoices" | "shipping-guarantee" | "industry-exemption" | "duty-exempt" | "drawn-under-credit" | "bulk" | "multimodal" | "seller-forwarder";
+  | "unpaid-returned" | "unpaid-protested" | "unpaid-delivered-free" | "held-returned" | "unpaid-again-refused" | "dishonoured-held" | "named-bill" | "two-invoices" | "shipping-guarantee" | "industry-exemption" | "duty-exempt" | "drawn-under-credit" | "bulk" | "multimodal" | "seller-forwarder"
+  | "carriage-stated" | "mode-moved" | "telex-agreed" | "telex-released" | "draws-later" | "corrects-origin" | "arranges-later";
 /** Kuwait's tariff changed by a walk, put back before the next */
 let tariffMoved = false;
 /** the importer a broker opens its file for, where it isn't Gulf Horizon (a client the broker invited to Sila) */
 let client: string | undefined;
+/** the importer's earlier file under a credit, for a file drawn under it after opening */
+let earlier: string | undefined;
 let lineOrigin: string | undefined, pace: Pace = "as-told", turned = false, how: Setup = SETUP, supplier: string | undefined, declined = new Set<string>();
 /** what the walk did once and doesn't again: documents sent back, reminders sent, a question replied to */
 let once = new Set<string>();
@@ -1251,10 +1264,31 @@ function moveOnce(): boolean {
   }
   // the payment changed before the deal stands (the proforma in): open account and advance swap, D/P and D/A, a credit not
   // yet asked for becomes open account
-  if (pace === "corrects-payment" && !turned && before && !s.checklist.some((i) => i.type === "LC" && !!i.doc)) {
+  // (goods of no commercial value become a sale only while the supplier has sent nothing: after, the sale is a file of its own)
+  if (pace === "corrects-payment" && !turned && before && !s.checklist.some((i) => i.type === "LC" && !!i.doc) && (s.payment !== "ncv" || !started)) {
     const c = s.payment === "open" ? { payment: "advance" as const } : s.payment === "advance" ? { payment: "open" as const } : s.payment === "cad" ? { payment: "cad" as const, collection: s.collection === "dp" ? "da" as const : "dp" as const } : { payment: "open" as const };
     taking(imp, `changes the payment (${c.payment}${"collection" in c ? ` ${c.collection}` : ""})`, () => COMMANDS.correctDetails(st, actor(imp), id, c)); return true;
   }
+  // how the goods travel, stated after opening by the party contracting the carriage, before the transport document is in:
+  // the seller under C and D terms, the forwarder issuing the document, or the importer
+  if (pace === "carriage-stated" && !turned && !transportIn) {
+    const t = s.checklist.find((i) => TRANSPORT.includes(i.type));
+    const who = sellerCarries(s.incoterm) ? s.exporter : t && t.owner !== s.exporter && st.orgs[t.owner] ? t.owner : imp;
+    if (st.orgs[who] && rules.canSetCarriage(st, s, actor(who))) { taking(who, s.mode === "sea" ? "says the goods go in bulk on a chartered vessel" : "says the goods go under one multimodal bill from origin", () => COMMANDS.setCarriage(st, actor(who), id, s.mode === "sea" ? { bulk: true } : { multimodal: true })); return true; }
+  }
+  // the importer moves the goods from sea to air before the bill is in
+  if (pace === "mode-moved" && !turned && !transportIn && s.mode === "sea" && !(s.payment === "lc" && creditOf(st, s))) { taking(imp, "moves the goods to air freight", () => COMMANDS.setCarriage(st, actor(imp), id, { mode: "air", post: "airport" })); return true; }
+  // a telex release agreed with the supplier after opening, before the bill is in
+  if (pace === "telex-agreed" && !turned && !transportIn) { taking(imp, "agrees a telex release with the supplier", () => COMMANDS.correctDetails(st, actor(imp), id, { telex: true })); return true; }
+  // the country of origin corrected before the invoice and the certificate of origin are in
+  if (pace === "corrects-origin" && !turned && s.declaration.state === "not_ready" && !s.checklist.some((i) => (i.type === "INV" || i.type === "COO") && !!i.doc)) {
+    const to = s.origin.country === "IN" ? "VN" : "IN";
+    taking(imp, `corrects the country of origin (${to})`, () => COMMANDS.correctDetails(st, actor(imp), id, { origin: to })); return true;
+  }
+  // the clearance left to its forwarder after opening, while the file has no broker
+  if (pace === "arranges-later" && !turned && !s.broker && !s.awaitingBroker && !s.clearance) { taking(imp, "leaves the clearance to its forwarder", () => COMMANDS.arrangeClearance(st, actor(imp), id, { as: "forwarder", org: "wafra" })); return true; }
+  // drawn under its earlier credit once the supplier is named, while its own credit isn't in
+  if (pace === "draws-later" && !turned && earlier && s.exporter && s.payment === "lc" && !s.drawnUnder && !s.checklist.some((i) => i.type === "LC" && !!i.doc)) { taking(imp, "draws the file under its earlier credit", () => COMMANDS.correctDetails(st, actor(imp), id, { credit: earlier })); return true; }
   // the Incoterms rule changed before the deal stands: who books the carriage changes with it
   if (pace === "corrects-terms" && !turned && before) {
     const rule = sellerCarries(s.incoterm) ? (s.mode === "sea" ? "FOB" : "FCA") : s.mode === "sea" ? "CIF" : s.mode === "air" ? "CIP" : "DAP";
@@ -1787,7 +1821,11 @@ function moveOnce(): boolean {
     if (p?.tone === "do" && p.primary?.kind === "link" && p.primary.href === "#balance") { doing(org, "confirms the balance reached it", () => COMMANDS.confirmBalance(st, actor(org), id, iso(now))); return true; }
     // the arrival date the transport document didn't give: the importer adds it from the carrier's notice
     if (p?.tone === "do" && p.primary?.kind === "link" && p.primary.href === "#dates" && org === file().importer) { doing(org, "adds when the goods arrive", () => COMMANDS.updateDates(st, actor(org), id, undefined, iso(Math.max(ETA, Date.parse(file().etd ?? iso(ETD)) + 20 * DAY)))); return true; }
-    if (p?.tone === "do" && p.primary?.kind === "link" && p.primary.href === "#originals") { doing(org, "sends the originals by courier", () => COMMANDS.sendOriginals(st, actor(org), id, "DHL", `DHL-${step}`)); return true; }
+    if (p?.tone === "do" && p.primary?.kind === "link" && p.primary.href === "#originals") {
+      // (or has the bill released by telex at origin, in place of a courier)
+      if (pace === "telex-released" && !turned && rules.canReleaseByTelex(st, file(), actor(org))) { turned = true; doing(org, "has the bill released by telex", () => COMMANDS.releaseByTelex(st, actor(org), id, `TLX-${step}`)); return true; }
+      doing(org, "sends the originals by courier", () => COMMANDS.sendOriginals(st, actor(org), id, "DHL", `DHL-${step}`)); return true;
+    }
     if (p?.tone === "do" && p.primary?.kind === "link" && p.primary.href === "#originals-back") { doing(org, "sends the original bills of lading back by courier", () => COMMANDS.returnOriginals(st, actor(org), id, "Aramex", `ARX-${step}`)); return true; }
     // the seller's documents all in for the bank but not presented with the last of them (Sila's check held them, or they
     // were in before the bank was): it corrects the document held, or presents them as they are
@@ -2032,7 +2070,7 @@ beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); if (OUT) fs.
 afterAll(() => flushRecorded());
 beforeEach(() => {
   if (tariffMoved) { loadTariffFile(tariffPath()); tariffMoved = false; }
-  resetEnv(); now = AT; n = 1; step = 0; log = []; texts = []; problems = []; seenPlans = {}; trace = new Map(); pace = "as-told"; turned = false; how = SETUP; lineOrigin = undefined; supplier = undefined; client = undefined; declined = new Set(); once = new Set(); failed = new Set(); wasParties = []; extra = ""; setEnv({ fabricate: false, now: () => now });
+  resetEnv(); now = AT; n = 1; step = 0; log = []; texts = []; problems = []; seenPlans = {}; trace = new Map(); pace = "as-told"; turned = false; how = SETUP; lineOrigin = undefined; supplier = undefined; client = undefined; earlier = undefined; declined = new Set(); once = new Set(); failed = new Set(); wasParties = []; extra = ""; setEnv({ fabricate: false, now: () => now });
   st = seed(iso(AT));
   st.orgs.qibla = { ...st.orgs.qibla, member: true };
   seenNotices = st.notices.length; seenMails = st.mails.length;
@@ -2104,14 +2142,14 @@ function walk(name: string, opening: Partial<NewShipment>, p: Pace, setup: Setup
   if (p === "multimodal") o.multimodal = true;
   // a further shipment under the credit on the importer's earlier file to the same supplier: its bank issued it there,
   // and the supplier drew on it (partial shipments, UCP 600 Art. 31 a)
-  if (p === "drawn-under-credit") {
-    id = COMMANDS.createShipment(st, actor("gulf"), { ...o, share: false, broker: undefined, awaitingBroker: undefined, clearance: undefined, autoRelease: undefined } as NewShipment) as string;
+  if (p === "drawn-under-credit" || p === "draws-later") {
+    id = COMMANDS.createShipment(st, actor("gulf"), { ...o, importer: undefined, exporter: o.exporter ?? supplier, share: false, broker: undefined, awaitingBroker: undefined, clearance: undefined, autoRelease: undefined } as NewShipment) as string;
     const lc = file().checklist.find((i) => i.type === "LC")!, ex = file().exporter;
     COMMANDS.shareWithBank(st, actor("gulf"), id, "qibla", [], [lc.key]);
     COMMANDS.submitDocument(st, actor("qibla"), id, lc.key, { name: "LC.pdf", size: 1000, sha256: (n++).toString(16).padStart(64, "0") }, st.orgs.qibla.member ? "member" : "link", undefined, { ...entered("LC"), number: "ILC-26-0410" });
     const inv = file().checklist.find((i) => i.type === "INV")!;
     COMMANDS.submitDocument(st, actor(ex), id, inv.key, { name: "INV.pdf", size: 1000, sha256: (n++).toString(16).padStart(64, "0") }, st.orgs[ex].member ? "member" : "link", undefined, { number: "INV-FIRST", currency: "USD", total: 40_000 });
-    o.credit = id;
+    if (p === "drawn-under-credit") o.credit = id; else earlier = id;
   }
   id = COMMANDS.createShipment(st, actor(by), o as NewShipment) as string;
   if (p === "drawn-under-credit" && file().drawnUnder) turned = true;
@@ -2189,13 +2227,13 @@ function walk(name: string, opening: Partial<NewShipment>, p: Pace, setup: Setup
   if ((pace === "industry-exemption" || pace === "duty-exempt") && turned && !s.cancelled && s.dutyExempt?.basis !== "repaired" && sheetDuty(st, s).each.some((x) => !x.exempt && !x.free && s.dutyExempt?.codes.some((c) => x.tariff?.code.startsWith(c)))) problems.push(`the ${s.dutyExempt?.basis} exemption leaves a line it covers in the duty estimate`);
   if (pace === "duty-exempt" && !turned) problems.push("the walk never recorded the exemption");
   // drawn under the earlier file's credit: what it drew comes off what the credit has left
-  if (pace === "drawn-under-credit") {
+  if (pace === "drawn-under-credit" || (pace === "draws-later" && turned)) {
     const row = againstTerms(st, s).find((r) => r.label.en === "Amount");
     if (!s.drawnUnder || s.checklist.some((i) => i.type === "PROFORMA")) problems.push("the file wasn't opened under the earlier credit");
     else if (!s.cancelled && docOf(st, s, "INV") && !/USD 40,000 drawn on /.test(row?.detail.en ?? "")) problems.push(`the credit's amount drawn on the earlier file isn't in the check: ${row?.detail.en}`);
   }
   if (how.deposit && s.payment === "advance" && !s.cancelled && s.advanceReceived && !s.balanceReceived && (s.balanceDue || s.checklist.some((i) => i.type === "PROFORMA" && !!i.doc))) problems.push("the deposit was paid, the balance never confirmed");
-  if (pace === "telex" && s.originals?.how !== "telex") problems.push(`the bill was never released by telex (its originals: ${s.originals?.how ?? "none"})`);
+  if ((pace === "telex" || ((pace === "telex-agreed" || pace === "telex-released") && turned)) && !s.cancelled && s.checklist.some((i) => i.type === "BL" && !!i.doc) && s.originals?.how !== "telex") problems.push(`the bill was never released by telex (its originals: ${s.originals?.how ?? "none"})`);
   if (pace === "straight" && e?.ebl?.form !== "straight") problems.push(`the eBL was issued ${e?.ebl?.form ?? "never"}, not straight to the importer`);
   // (each open document with what Sila refuses it on, if anything)
   const why = (i: (typeof s.checklist)[number]) => { const r = st.orgs[i.owner] ? refusals(submitBlockers(st, s, actor(i.owner), i)).map((x) => x.code) : ["no party"]; return r.length ? ` [${r.join(", ")}]` : ""; };

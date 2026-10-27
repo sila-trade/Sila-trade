@@ -130,9 +130,11 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   }, { ws: ["trade", "broker"] }),
   correctDetails: spec(t(id, z.object({ codes: z.array(z.string().regex(/^\d{12}$/)).min(1).max(200).optional(), payment: z.enum(PAYMENT_KINDS).optional(), collection: z.enum(COLLECTIONS).optional(), billKind: z.enum(["ebl", "paper", "swb"]).optional(), exporter: id.optional(), forwarder: id.nullable().optional(), broker: id.optional(), awaiting: id.optional(),
     agent: z.union([id, newParty]).optional(),
-    terms: z.object({ rule: z.string().min(3).max(3), place: text(80).optional(), code: locode.optional() }).strict().optional() }).strict()),
-    (a) => { const c = a[1] as { exporter?: string; forwarder?: string; broker?: string; agent?: unknown };
-      return { files: [a[0] as string], orgs: [c.exporter, c.forwarder, c.broker, typeof c.agent === "string" ? c.agent : undefined].filter((x): x is string => !!x), partyEmails: partyEmail(c.agent, "carrier") }; }, { ws: ["trade", "broker"] }),
+    terms: z.object({ rule: z.string().min(3).max(3), place: text(80).optional(), code: locode.optional() }).strict().optional(),
+    telex: z.boolean().optional(), credit: id.optional(), origin: z.string().regex(/^[A-Z]{2}$/).optional() }).strict()),
+    // (drawn under a credit on another file: that file, whose credit it takes)
+    (a) => { const c = a[1] as { exporter?: string; forwarder?: string; broker?: string; agent?: unknown; credit?: string };
+      return { files: [a[0] as string, ...(c.credit ? [c.credit] : [])], orgs: [c.exporter, c.forwarder, c.broker, typeof c.agent === "string" ? c.agent : undefined].filter((x): x is string => !!x), partyEmails: partyEmail(c.agent, "carrier") }; }, { ws: ["trade", "broker"] }),
   cancelShipment: spec(t(id, text(500)), onFile, { ws: ["trade", "broker"] }),
   // the credit's cancellation (UCP 600 Art. 10(a)): its bank sends it and records the outcome, its beneficiary answers
   sendCreditCancel: spec(t(id, text(80).optional()), onFile, { link: true }),
@@ -228,6 +230,13 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   // the supplier names its forwarder under C and D terms (a forwarder known by its e-mail is the same company)
   nameForwarder: spec(t(id, z.union([id, newParty])), (a) => ({ files: [a[0] as string], orgs: typeof a[1] === "string" ? [a[1] as string] : [], ...(typeof a[1] === "object" ? { orgEmail: (a[1] as { email: string }).email } : {}) }), { link: true }),
   // the supplier hands its document request to its forwarder at origin, and takes it back
+  // how the goods travel, after opening; the bill released by telex at release; the clearance left to another party
+  setCarriage: spec(t(id, z.object({ mode: z.enum(MODES).optional(), post: id.optional(), bulk: z.boolean().optional(), multimodal: z.boolean().optional() }).strict()), onFile, { link: true }),
+  releaseByTelex: spec(t(id, text(80).optional()), onFile, { link: true }),
+  arrangeClearance: spec(t(id, z.object({ as: z.enum(["forwarder", "line", "supplier"]), org: z.union([id, newParty]).optional() }).strict()), (a) => {
+    const by = (a[1] as { as: string; org?: unknown }).org;
+    return { files: [a[0] as string], orgs: typeof by === "string" ? [by] : [], ...(by && typeof by === "object" ? (a[1] as { as: string }).as === "line" ? { partyEmails: partyEmail(by, "carrier") } : { orgEmail: (by as { email: string }).email } : {}) };
+  }, { ws: ["trade"] }),
   handToForwarder: spec(t(id, z.union([id, newParty])), (a) => ({ files: [a[0] as string], orgs: typeof a[1] === "string" ? [a[1] as string] : [], ...(typeof a[1] === "object" ? { orgEmail: (a[1] as { email: string }).email } : {}) }), { link: true }),
   takeBackFromForwarder: spec(t(id), onFile, { link: true }),
   // the party the importer left the customs clearance to names the brokerage (one on Sila, or by its e-mail)
@@ -419,7 +428,7 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
     // each condition a short list: every rule is weighed on every file, so none may be made heavy
     when: z.object({ modes: z.array(z.enum(MODES)).min(1).max(MODES.length).optional(), origin: z.enum(ORIGIN_GROUPS).optional(), goods: z.array(z.enum(GOODS_KINDS)).min(1).max(GOODS_KINDS.length).optional(), agencies: z.array(z.number().int().min(0).max(999)).max(50).optional(), hs: z.array(z.string().regex(/^\d{2,12}$/)).max(500).optional(), conformity: z.boolean().optional(), incoterms: z.array(text(10)).max(11).optional(), payments: z.array(z.enum(PAYMENT_KINDS)).min(1).max(PAYMENT_KINDS.length).optional(), collections: z.array(z.enum(COLLECTIONS)).min(1).max(COLLECTIONS.length).optional(),
       posts: z.array(id).min(1).max(20).optional(), trigger: trigger.refine((x) => JSON.stringify(x).length <= 20_000, "trigger too large").optional(),
-      bulk: z.boolean().optional(), multimodal: z.boolean().optional() }).strict(),
+      bulk: z.boolean().optional(), multimodal: z.boolean().optional(), fromGcc: z.boolean().optional() }).strict(),
     source: bi, note: bi, optional: bi.optional(),
     // a goods rule built from the requirements: the requirements it asks for, and the body that issues its permit
     law: z.array(z.string().regex(/^[a-z0-9-]{2,60}$/)).min(1).max(20).optional(), issuer: z.string().regex(/^[a-z-]{2,30}$/).optional(),

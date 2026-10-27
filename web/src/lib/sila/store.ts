@@ -264,6 +264,9 @@ export const askLine = (a: Actor, ...args: Args<"askLine">) => { command("askLin
 export const askForOrder = (a: Actor, ...args: Args<"askForOrder">) => { command("askForOrder", a, ...args); };
 export const nameForwarder = (a: Actor, ...args: Args<"nameForwarder">) => { command("nameForwarder", a, ...args); };
 export const handToForwarder = (a: Actor, ...args: Args<"handToForwarder">) => { command("handToForwarder", a, ...args); };
+export const setCarriage = (a: Actor, ...args: Args<"setCarriage">) => { command("setCarriage", a, ...args); };
+export const releaseByTelex = (a: Actor, ...args: Args<"releaseByTelex">) => { command("releaseByTelex", a, ...args); };
+export const arrangeClearance = (a: Actor, ...args: Args<"arrangeClearance">) => { command("arrangeClearance", a, ...args); };
 export const takeBackFromForwarder = (a: Actor, ...args: Args<"takeBackFromForwarder">) => { command("takeBackFromForwarder", a, ...args); };
 export const nameBroker = (a: Actor, ...args: Args<"nameBroker">) => { command("nameBroker", a, ...args); };
 export const nameSupplier = (a: Actor, ...args: Args<"nameSupplier">) => { command("nameSupplier", a, ...args); };

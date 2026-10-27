@@ -11,16 +11,16 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowUpRight, BellRing, CalendarClock, Check, Eye, FileSignature, History, Mail, MessagesSquare, PencilLine, Plus, Share2, ShieldCheck, ShieldOff, Trash2, XCircle } from "lucide-react";
 import { fmtDate, fmtFils, kwDay, kwDayOf, kwStart } from "@/lib/format";
-import { AGENT_NAME, BILL_KINDS, billChoices, countriesBy, DECL_STATE, DOC, docOn, GOODS, hasAgent, incotermOf, INCOTERMS, paymentOf, PAYMENTS, POSTS, TRANSPORT_ITEMS } from "@/lib/sila/catalog";
+import { AGENT_NAME, BILL_KINDS, billChoices, countriesBy, DECL_STATE, DOC, docOn, GOODS, hasAgent, incotermOf, INCOTERMS, MODE, paymentOf, PAYMENTS, POSTS, TRANSPORT_ITEMS } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
 import { requestChat, requestMessage } from "@/lib/sila/request-message";
 import { InvitationLink, InvitationShare, ShareLink } from "./share-link";
 import { brokerageAt } from "@/lib/sila/actions";
-import { appointBroker, appointBrokerByEmail, cancelShipment, correctDetails, deleteShipment, inviteOrg, releaseDocuments, requestItems, returnItem, returnOriginals, setDistribution, setShared, unreadFor, untouched, updateDates } from "@/lib/sila/store";
+import { appointBroker, appointBrokerByEmail, arrangeClearance, cancelShipment, correctDetails, setCarriage, deleteShipment, inviteOrg, releaseDocuments, requestItems, returnItem, returnOriginals, setDistribution, setShared, unreadFor, untouched, updateDates } from "@/lib/sila/store";
 import { SignDrawer } from "../sign-drawer";
 import { problemText } from "@/components/live/auth";
-import { atCustoms, bankHolds, creditStands, brokerAsked, byLink, canReturnOriginals, canSetDistribution, onImporterSide, releaseTargets, canAmend as mayAmend, canDate as mayDate, canDelete as mayDelete, canReplace, canShare as mayShare } from "@/lib/sila/policy";
-import type { BlKind, Doc, DocType, Payment, Shipment } from "@/lib/sila/types";
+import { atCustoms, bankHolds, creditStands, creditsToDraw, brokerAsked, byLink, canReturnOriginals, canSetDistribution, onImporterSide, releaseTargets, canAmend as mayAmend, canDate as mayDate, canDelete as mayDelete, canReplace, canShare as mayShare } from "@/lib/sila/policy";
+import { MODES, type BlKind, type Doc, type DocType, type Mode, type Payment, type Shipment } from "@/lib/sila/types";
 import { LedgerTimeline } from "../ledger";
 import { OnChain } from "./on-chain";
 import { arDocs, termsIn, arN, upperFirst } from "@/lib/i18n";
@@ -29,7 +29,7 @@ import { Badge, btn, Card, CardHeader, cx, field, label, Modal, Switch, TabBar }
 import { EmailLine } from "./change-email";
 import { PartyModal } from "./party";
 import { DocIcon, Journey, OrgLine, Parties, RouteLine, StageBadge, rel, useNow, useTx } from "./bits";
-import { addDays, DAY, docOf, goodsLines, hasArrived, invoiceCurrency, inParts, isActionable, isOpen, orderOf, originClaim, partDocs, partiesOf, partnersOf } from "@/lib/sila/engine";
+import { addDays, DAY, docOf, goodsLines, hasArrived, shipped, invoiceCurrency, inParts, isActionable, isOpen, orderOf, originClaim, partDocs, partiesOf, partnersOf } from "@/lib/sila/engine";
 import { approvalsOf, dutyEstimate, lineOf, tariffLines, tariffReady } from "@/lib/sila/tariff";
 import { dotted, GoodsPicker, useTariff } from "./tariff-codes";
 import { BankSetCard } from "./bank-set";
@@ -556,10 +556,25 @@ function BrokerModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => v
   const [invite, setInvite] = useState("");
   const [invited_, setInvited] = useState("");
   const [invitedOrg, setInvitedOrg] = useState("");
-  const on = (p: Pick) => !!pick && pick.how === p.how && (!("id" in p) || ("id" in pick && pick.id === p.id));
+  const on = (p: Pick) => !arr && !!pick && pick.how === p.how && (!("id" in p) || ("id" in pick && pick.id === p.id));
+  // or the clearance left to another party, which names the broker: the importer's forwarder, the shipping line (by
+  // sea), the supplier delivering under D terms
+  const [arr, setArr] = useState<"forwarder" | "line" | "supplier" | null>(null);
+  const [arrOrg, setArrOrg] = useState("");
+  const [arrNew, setArrNew] = useState({ name: "", email: "", country: "" });
+  const arranges = !changing && !s.awaitingBroker && !s.clearance && me.org.id === s.importer;
+  const fwds = Object.values(st.orgs).filter((o) => o.kind === "trading" && o.profile === "forwarder" && !o.removed);
+  const lines = Object.values(st.orgs).filter((o) => o.kind === "carrier" && !o.removed && (!o.modes || o.modes.includes("sea")));
+  const arrPick = arr === "forwarder" ? arrOrg || s.forwarder || "" : arrOrg;
+  const arrOk = arr === "supplier" || (!!arrPick && (arrPick !== "__new" || (!!arrNew.name.trim() && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(arrNew.email.trim()) && !!arrNew.country)));
+  const leave = () => {
+    if (!arr) return;
+    arrangeClearance(me.actor, s.id, { as: arr, ...(arr === "supplier" ? {} : { org: arrPick === "__new" ? { name: arrNew.name.trim(), email: arrNew.email.trim(), country: arrNew.country } : arrPick }) });
+    onClose();
+  };
   const choice = (sel: boolean) => cx("flex w-full flex-col items-start rounded-xl border px-4 py-3 text-start text-[13.5px]", sel ? "border-sea-400 bg-white ring-2 ring-sea-400/20" : "border-line bg-white hover:border-line-strong");
   const card = (p: Pick & { id: string }, note: string) => (
-    <button key={p.how + p.id} onClick={() => setPick(p)} className={choice(on(p))}>
+    <button key={p.how + p.id} onClick={() => { setPick(p); setArr(null); }} className={choice(on(p))}>
       <OrgLine org={broker(p.id)} className="font-medium text-fg" />
       <span className="mt-0.5 block text-[12px] text-muted">{note}</span>
     </button>
@@ -582,7 +597,8 @@ function BrokerModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => v
     <Modal open onClose={onClose} title={changing ? tx(`Change the broker for shipment ${s.id}`, `تغيير المخلّص للشحنة ${s.id}`) : tx(`Broker for shipment ${s.id}`, `المخلّص للشحنة ${s.id}`)}
       footer={<>
         <button onClick={onClose} className={btn.secondary}>{invited_ ? tx("Done", "تم") : tx("Close", "إغلاق")}</button>
-        {!invited_ && pick && !waitingNow && <button disabled={!ready} onClick={go} className={btn.primary}>{pick.how === "sign" || pick.how === "give" ? <FileSignature className="size-4" /> : pick.how === "invite" ? <Mail className="size-4" /> : null}{action}</button>}
+        {!invited_ && arr && <button disabled={!arrOk} onClick={leave} className={btn.primary}>{tx("Ask them to arrange it", "اطلبوا منهم ترتيبه")}</button>}
+        {!invited_ && !arr && pick && !waitingNow && <button disabled={!ready} onClick={go} className={btn.primary}>{pick.how === "sign" || pick.how === "give" ? <FileSignature className="size-4" /> : pick.how === "invite" ? <Mail className="size-4" /> : null}{action}</button>}
       </>}>
       {invited_ ? (
         <div className="space-y-3">
@@ -611,7 +627,7 @@ function BrokerModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => v
         ].sort((a, b) => Number(b.p.id === s.awaitingBroker) - Number(a.p.id === s.awaitingBroker)).map(({ p, note }) => card(p, note))}
         {!changing && (
         <div className={choice(on({ how: "invite" }))}>
-          <button onClick={() => setPick({ how: "invite" })} className="w-full text-start">
+          <button onClick={() => { setPick({ how: "invite" }); setArr(null); }} className="w-full text-start">
             <span className="block font-medium text-fg">{known.size ? tx("Add another broker", "أضيفوا مخلّصاً آخر") : tx("Add my broker", "أضيفوا مخلّصكم")}</span>
             <span className="mt-0.5 block text-[12px] text-muted">{tx("By its e-mail: you sign its appointment; on Sila, it goes to it at once; not yet, Sila invites it, and this shipment waits for its answer once it registers", "ببريده: توقّعون تفويضه؛ إن كان في صلة يصله فوراً، وإلا تدعوه صلة وتنتظر هذه الشحنة ردّه عند تسجيله")}</span>
           </button>
@@ -622,7 +638,29 @@ function BrokerModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => v
           )}
         </div>
         )}
-        {(pick?.how === "sign" || pick?.how === "give" || byEmail) && !s.customs.shared && (
+        {arranges && <>
+          <h3 className="pt-3 text-[13px] font-semibold text-muted">{tx("Or another party arranges it", "أو يرتّبه طرف آخر")}</h3>
+          <button onClick={() => setArr("forwarder")} className={choice(arr === "forwarder")}><span className="block font-medium text-fg">{tx("Your forwarder", "وكيل شحنكم")}</span><span className="mt-0.5 block text-[12px] text-muted">{tx("It collects the delivery order and has the goods cleared and delivered: it names the broker", "يستلم إذن التسليم ويتولى تخليص البضاعة وتوصيلها: يسمّي المخلّص")}</span></button>
+          {s.mode === "sea" && <button onClick={() => setArr("line")} className={choice(arr === "line")}><span className="block font-medium text-fg">{tx("The shipping line or its agent", "الخط الملاحي أو وكيله")}</span><span className="mt-0.5 block text-[12px] text-muted">{tx("Door delivery: the line has the goods cleared and delivered, and names the broker", "التوصيل إلى المستودع: يتولى الخط تخليص البضاعة وتوصيلها ويسمّي المخلّص")}</span></button>}
+          {/^D/.test(incotermOf(s.incoterm).rule) && <button onClick={() => setArr("supplier")} className={choice(arr === "supplier")}><span className="block font-medium text-fg">{tx("The supplier", "المورد")}</span><span className="mt-0.5 block text-[12px] text-muted">{tx(`Delivering under ${incotermOf(s.incoterm).rule}, it has the goods cleared here through its forwarder, and names the broker`, `يسلّم بموجب ${incotermOf(s.incoterm).rule}، فيتولى تخليص البضاعة هنا عبر وكيل شحنه، ويسمّي المخلّص`)}</span></button>}
+          {(arr === "forwarder" || arr === "line") && (
+            <div className="max-w-sm space-y-2 pt-1">
+              <label className={label} htmlFor="clr-org">{arr === "forwarder" ? tx("Your forwarder", "وكيل شحنكم") : tx("The shipping line or its agent", "الخط الملاحي أو وكيله")}</label>
+              <select id="clr-org" value={arrPick} onChange={(e) => setArrOrg(e.target.value)} className={field}>
+                <option value="" disabled>{tx("Choose", "اختاروا")}</option>
+                {(arr === "forwarder" ? fwds : lines).map((o) => <option key={o.id} value={o.id}>{L(o.short)}</option>)}
+                <option value="__new">{arr === "forwarder" ? tx("A new forwarder", "وكيل شحن جديد") : tx("Another line or agent", "خط أو وكيل آخر")}</option>
+              </select>
+              {arrPick === "__new" && <>
+                <div><label className={label} htmlFor="clr-name">{tx("Company name", "اسم الشركة")}</label><input id="clr-name" autoComplete="off" value={arrNew.name} onChange={(e) => setArrNew({ ...arrNew, name: e.target.value })} className={field} /></div>
+                <div><label className={label} htmlFor="clr-email">{tx("Their e-mail", "بريدهم")}</label><input id="clr-email" autoComplete="off" type="email" value={arrNew.email} onChange={(e) => setArrNew({ ...arrNew, email: e.target.value })} className={cx(field, "ltr")} /></div>
+                <div><label className={label} htmlFor="clr-country">{tx("Country", "الدولة")}</label><select id="clr-country" value={arrNew.country} onChange={(e) => setArrNew({ ...arrNew, country: e.target.value })} className={field}><option value="" disabled>{tx("Choose", "اختاروا")}</option>{countriesBy(L).map(([k, v]) => <option key={k} value={k}>{L(v)}</option>)}</select></div>
+              </>}
+              <p className="text-[12px] text-faint">{tx("They get their own link to name the broker; no account needed.", "يصلهم رابط خاص لتسمية المخلّص دون حاجة إلى حساب.")}</p>
+            </div>
+          )}
+        </>}
+        {!arr && (pick?.how === "sign" || pick?.how === "give" || byEmail) && !s.customs.shared && (
           <label className="flex items-center gap-2 pt-2 text-[12.5px] text-muted"><input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} className="size-4 accent-[#0e2a4f]" />{tx("Send my files to customs before arrival", "إرسال ملفاتي إلى الجمارك قبل الوصول")}</label>
         )}
       </div>
@@ -709,13 +747,30 @@ function DetailsModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => 
   // by sea, the bill of lading the buyer and seller agreed, until it is issued
   const [bill, setBill] = useState<BlKind | "">(s.billKind ?? "");
   const billFixed = !!s.checklist.find((i) => i.type === "BL" || i.type === "EBL")?.doc || s.bl?.state === "issued";
+  // how the goods travel, until the transport document is in (under a credit already in, the credit states it)
+  const [way, setWay] = useState({ mode: s.mode as Mode, post: s.post, bulk: !!s.bulk, multimodal: !!s.multimodal });
+  const wayFixed = shipped(s) || s.bl?.state === "issued" ? tx("The transport document is in, so the goods travel as it says.", "وصل مستند النقل، فتُنقل البضاعة كما يذكر.")
+    : s.payment === "lc" && creditOf(st, s) ? tx("The letter of credit states the transport document: it changes by an amendment to the credit.", "يحدّد الاعتماد المستندي مستند النقل: ويتغيّر بتعديل الاعتماد.") : undefined;
+  const firstPost = (m: Mode) => Object.entries(POSTS).find(([, p]) => p.mode === m)?.[0] ?? "";
+  const wayChanged = !wayFixed && (way.mode !== s.mode || way.post !== s.post || way.bulk !== !!s.bulk || way.multimodal !== !!s.multimodal);
+  // where the goods come from, as the supplier's invoice states it
+  const [origin, setOrigin] = useState(s.origin.country);
+  // a paper bill no bank holds title through: its originals by courier, or released by telex at origin, until it is in
+  const [telex, setTelex] = useState(s.originals?.how === "telex");
+  const telexOpen = way.mode === "sea" && (bill || "paper") === "paper" && !!f.payment && f.payment !== "lc" && f.payment !== "cad" && !billFixed;
+  // under a letter of credit, a further shipment under one already issued to this supplier, while this file's own isn't in
+  const draws = !s.drawnUnder && !s.checklist.some((i) => i.type === "LC" && !!i.doc) && me.org.id === s.importer ? creditsToDraw(st, s.importer, s.exporter).filter((x) => x.file !== s.id) : [];
+  const [credit, setCredit] = useState("");
   const save = async () => {
+    if (wayChanged) setCarriage(me.actor, s.id, { ...(way.mode !== s.mode ? { mode: way.mode } : {}), ...(way.post !== s.post ? { post: way.post } : {}), ...(way.bulk !== !!s.bulk ? { bulk: way.bulk } : {}), ...(way.multimodal !== !!s.multimodal ? { multimodal: way.multimodal } : {}) });
     const invite = (k: "sup" | "fwd") => inviteOrg(me.actor, fresh[k].name.trim(), fresh[k].country, fresh[k].email.trim(), k === "fwd" ? "forwarder" : "exporter");
     const exporter = f.exporter === "__new" ? await invite("sup") : f.exporter;
     const forwarder = f.forwarder === "__new" ? await invite("fwd") : f.forwarder;
     correctDetails(me.actor, s.id, { codes: recoded ? f.codes : undefined, payment: f.payment || undefined, exporter, forwarder: forwarder === (s.forwarder ?? "") ? undefined : forwarder || null, broker: f.broker || undefined,
       ...(termsChanged ? { terms: { rule: terms.rule, ...(terms.place ? { place: terms.place.name, code: terms.place.code } : {}) } } : {}),
-      ...(agentChanged ? { agent } : {}), ...(bill && bill !== s.billKind && !billFixed ? { billKind: bill } : {}) });
+      ...(agentChanged ? { agent } : {}), ...(bill && bill !== s.billKind && !billFixed && way.mode === "sea" ? { billKind: bill } : {}),
+      ...(origin !== s.origin.country ? { origin } : {}), ...(telexOpen && telex !== (s.originals?.how === "telex") ? { telex } : {}),
+      ...(f.payment === "lc" && credit && draws.some((x) => x.file === credit) ? { credit } : {}) });
     onClose();
   };
   const sel = (id: string, lab: string, value: string, on: (v: string) => void, opts: { v: string; l: string }[], fixed?: string) => (
@@ -738,7 +793,14 @@ function DetailsModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => 
           <PlacePicker id="cd-place" country={placeIn} mode={s.mode} value={terms.place} onChange={(p) => setTerms({ ...terms, place: p })}
             label={was.place && !terms.place && terms.rule === was.rule ? tx(`Its place: ${was.place}`, `مكانه: ${was.place}`) : tx("Its place, if the contract names it", "مكانه، إن ذكره العقد")} />
           {sel("cd-payment", tx("Payment", "الدفع"), f.payment, (v) => setF({ ...f, payment: v as Payment }), [{ v: "", l: "—" }, ...PAYMENTS.map((p) => ({ v: p.k, l: L(p.name) }))])}
-          {s.mode === "sea" && sel("cd-bill", tx("Transport document", "مستند النقل"), bill, (v) => setBill(v as BlKind), [...(s.billKind ? [] : [{ v: "", l: "—" }]), ...billChoices(s.billKind).map((k) => ({ v: k.k, l: L(k.name) }))], billFixed ? tx("It's in the file, so it stays as issued.", "وصلت إلى الملف، فتبقى كما صدرت.") : undefined)}
+          {sel("cd-origin", tx("Country of origin", "بلد المنشأ"), origin, setOrigin, countriesBy(L).map(([k, v]) => ({ v: k, l: L(v) })))}
+          {sel("cd-mode", tx("How the goods travel", "طريقة النقل"), way.mode, (v) => setWay({ mode: v as Mode, post: v === s.mode ? s.post : firstPost(v as Mode), bulk: false, multimodal: false }), MODES.map((m) => ({ v: m, l: L(MODE[m]) })), wayFixed)}
+          {sel("cd-post", tx("Arrives at", "يصل إلى"), way.post, (v) => setWay({ ...way, post: v }), Object.entries(POSTS).filter(([, p]) => p.mode === way.mode).map(([k, p]) => ({ v: k, l: L(p.name) })), wayFixed)}
+          {way.mode === "sea" && (bill || "paper") === "paper" && sel("cd-bulk", tx("Cargo", "الشحنة"), way.bulk ? "bulk" : "containers", (v) => setWay({ ...way, bulk: v === "bulk" }), [{ v: "containers", l: tx("In containers", "في حاويات") }, { v: "bulk", l: tx("In bulk, on a chartered vessel", "سائبة، على سفينة مستأجرة") }], wayFixed)}
+          {way.mode === "land" && sel("cd-multimodal", tx("Transport document", "مستند النقل"), way.multimodal ? "fbl" : "cmr", (v) => setWay({ ...way, multimodal: v === "fbl" }), [{ v: "cmr", l: tx("Road consignment note (CMR)", "إشعار الشحن البري (CMR)") }, { v: "fbl", l: tx("Multimodal bill of lading from origin", "بوليصة شحن متعددة الوسائط من بلد الشحن") }], wayFixed)}
+          {way.mode === "sea" && sel("cd-bill", tx("Transport document", "مستند النقل"), bill, (v) => setBill(v as BlKind), [...(s.billKind ? [] : [{ v: "", l: "—" }]), ...billChoices(s.billKind).map((k) => ({ v: k.k, l: L(k.name) }))], billFixed ? tx("It's in the file, so it stays as issued.", "وصلت إلى الملف، فتبقى كما صدرت.") : undefined)}
+          {telexOpen && sel("cd-originals", tx("Original bills of lading", "أصول بوليصة الشحن"), telex ? "telex" : "courier", (v) => setTelex(v === "telex"), [{ v: "courier", l: tx("Sent by courier", "تُرسل بالبريد السريع") }, { v: "telex", l: tx("Released by telex at origin", "إفراج برقي في بلد الشحن") }])}
+          {f.payment === "lc" && draws.length > 0 && sel("cd-credit", tx("Letter of credit", "الاعتماد المستندي"), credit, setCredit, [{ v: "", l: tx("A new credit for this file", "اعتماد جديد لهذا الملف") }, ...draws.map((k) => ({ v: k.file, l: tx(`Under ${k.ref}, first drawn on ${k.file}`, `بموجب ${k.ref}، المسحوب أولاً على ${k.file}`) }))])}
           {ownSupplier && sel("cd-supplier", tx("Supplier", "المورد"), f.exporter, (v) => setF({ ...f, exporter: v }), [...exporters.map((o) => ({ v: o.id, l: L(o.short) })), { v: "__new", l: tx("A new supplier", "مورد جديد") }], supplierFixed ? tx("They've already sent documents, so they stay.", "أرسلوا مستندات بالفعل، فيبقون.") : undefined)}
           {ownSupplier && f.exporter === "__new" && <NewCompany id="cd-sup" k="sup" what={tx("Supplier's company name", "اسم شركة المورد")} fresh={fresh} setFresh={setFresh} home={false} />}
           {sel("cd-forwarder", tx("Forwarder", "وكيل الشحن"), f.forwarder, (v) => setF({ ...f, forwarder: v }), [{ v: "", l: tx("None", "لا يوجد") }, ...forwarders.map((o) => ({ v: o.id, l: L(o.short) })), { v: "__new", l: tx("A new forwarder", "وكيل شحن جديد") }], forwarderFixed ? tx("They've already sent documents, so they stay.", "أرسلوا مستندات بالفعل، فيبقون.") : undefined)}

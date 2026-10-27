@@ -17,7 +17,7 @@ import { LangToggle } from "@/components/lang-toggle";
 import { Logo } from "@/components/logo";
 import { amendmentNote, correctable, FromTo, ItemBadge, laterText, rel, TermsLine, useNow, useTx } from "@/components/sila/bits";
 import { submitBlockers } from "@/lib/sila/procedure";
-import { canAcceptOrder, canAddInvoice, canDate, canDeclineOrder, canHandToForwarder, canNameForwarder, canReplace, declinableAs, mustRegister } from "@/lib/sila/policy";
+import { canAcceptOrder, canAddInvoice, canDate, canDeclineOrder, canHandToForwarder, canNameForwarder, canReleaseByTelex, canReplace, canSetCarriage, declinableAs, mustRegister } from "@/lib/sila/policy";
 import { sendsFor } from "@/lib/sila/procedure";
 import { MoreInvoices } from "./checklist";
 import { Thread } from "@/components/sila/messages";
@@ -25,13 +25,13 @@ import { SubmitModal } from "@/components/sila/submit";
 import { btn, Card, CardHeader, cx, Empty, field, label } from "@/components/ui";
 import { fmtDate, kwDay, kwDayOf } from "@/lib/format";
 import { askedAgain, billOn, DOC_GROUPS, docOn, MILESTONE, MODE, sellerCarries, TRANSPORT_ITEMS } from "@/lib/sila/catalog";
-import { availableFrom, collectingOf, docOf, heldForBalance, isLater, isOpen, orderOf, ruleNote } from "@/lib/sila/engine";
+import { availableFrom, collectingOf, docOf, heldForBalance, isLater, isOpen, orderOf, ruleNote, shipped } from "@/lib/sila/engine";
 import { govName } from "@/lib/sila/law";
 import { blPreference, sheetOn, sheetTo, type Sheet } from "@/lib/sila/guide";
 import type { Me } from "@/lib/sila/me";
 import type { ChecklistItem, Doc, Org, Shipment } from "@/lib/sila/types";
 import { onDay } from "@/components/sila/sailing";
-import { answerBl, answerOrder, askLine, claimAccount, declineRequest, handToForwarder, nameForwarder, openedLink, sendOriginals, updateDates, useSila } from "@/lib/sila/store";
+import { answerBl, answerOrder, askLine, claimAccount, declineRequest, handToForwarder, nameForwarder, openedLink, releaseByTelex, sendOriginals, setCarriage, updateDates, useSila } from "@/lib/sila/store";
 import { BlPaper } from "@/components/sila/bill";
 import { originalsOwed, originalsWhat } from "@/lib/sila/originals";
 import { TitlePass } from "@/components/sila/title-pass";
@@ -262,6 +262,8 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
       {presentFirst && <PresentToBank s={s} me={me} token={seat ? undefined : token} className="mt-6" />}
       {/* the supplier's forwarder at origin may send its documents for it */}
       {canHandToForwarder(s, me.actor) && <HandOver s={s} me={me} />}
+      {/* how the goods travel, for the seller contracting the carriage or the forwarder issuing the transport document */}
+      {canSetCarriage(st, s, me.actor) && <CarriageLine s={s} me={me} />}
       {(!bank || items.length > 0) && <Card id="asked" className="mt-6">
         <CardHeader title={bank ? tx(`Asked of you by ${L(st.orgs[space?.from ?? s.importer].short)}`, `المطلوب منكم من ${L(st.orgs[space?.from ?? s.importer].short)}`) : tx("Asked of you", "المطلوب منكم")} sub={bank ? undefined : left ? (oneDue && !fixes ? tx(`${left} of ${items.length} still to upload · due ${fmtDate(oneDue, "en")} (${rel(oneDue, "en")})`, `${left} من ${items.length} بانتظار الرفع · الموعد ${fmtDate(oneDue, "ar")} (${rel(oneDue, "ar")})`) : (fixes === left ? tx(`${fixes} to correct`, `${fixes} للتصحيح`) : fixes ? tx(`${left - fixes} of ${items.length} still to send, ${fixes} to correct`, `${left - fixes} من ${items.length} بانتظار الإرسال، و${fixes} للتصحيح`) : tx(`${left} of ${items.length} still to upload`, `${left} من ${items.length} بانتظار الرفع`))) : tx("All submitted", "قُدّمت كلها")}  action={bank ? <AskImporterButton s={s} me={me} /> : <button onClick={() => setAdding(true)} className={cx(btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}><Plus className="size-4" />{tx("Add a document", "إضافة مستند")}</button>} />
         <ul className="divide-y divide-line">
@@ -700,6 +702,7 @@ function OriginalsCard({ s, me }: { s: Shipment; me: Me }) {
   const [courier, setCourier] = useState("");
   const [ref, setRef] = useState("");
   const [err, setErr] = useState("");
+  const [telex, setTelex] = useState(false);
   const owed = originalsOwed(st, s);
   if (!owed || owed.from !== me.org.id || owed.how === "bank") return null;
   const what = originalsWhat(s, owed), sent = s.originalsSent, to = L(st.orgs[owed.to]?.short ?? { en: "", ar: "" });
@@ -719,6 +722,13 @@ function OriginalsCard({ s, me }: { s: Shipment; me: Me }) {
           <div className="w-48"><label htmlFor="orig-ref" className={label}>{owed.how === "courier" ? tx("Tracking number", "رقم التتبع") : tx("Truck or consignment note (optional)", "الشاحنة أو إشعار الشحن (اختياري)")}</label><input id="orig-ref" value={ref} onChange={(e) => setRef(e.target.value)} maxLength={80} className={field} /></div>
           <button disabled={owed.how === "courier" && !courier.trim()} onClick={() => { try { setErr(""); sendOriginals(me.actor, s.id, courier, ref); } catch (e) { setErr(problemText(e, tx)); } }} className={btn.primary}>{tx("Record sending them", "سجّلوا الإرسال")}</button>
         </div>
+        {/* a paper bill no bank holds title through: surrendered at origin instead, the carrier releasing it by telex */}
+        {owed.bills && canReleaseByTelex(st, s, me.actor) && (telex
+          ? <div className="mt-3 flex flex-wrap items-end gap-3 border-t border-line pt-3">
+              <div className="w-48"><label htmlFor="telex-ref" className={label}>{tx("Carrier's release reference (optional)", "مرجع إفراج الناقل (اختياري)")}</label><input id="telex-ref" value={ref} onChange={(e) => setRef(e.target.value)} maxLength={80} className={field} /></div>
+              <button onClick={() => { try { setErr(""); releaseByTelex(me.actor, s.id, ref); } catch (e) { setErr(problemText(e, tx)); } }} className={btn.secondary}>{tx("Record the telex release", "سجّلوا الإفراج البرقي")}</button>
+            </div>
+          : <p className="mt-3 text-[12.5px] text-muted">{tx("Or surrender them at the carrier's office at origin. ", "أو سلّموها في مكتب الناقل في بلد الشحن. ")}<button onClick={() => setTelex(true)} className="font-medium text-accent-text">{tx("Released by telex", "إفراج برقي")}</button></p>)}
         {err && <p className="mt-2 text-[12.5px] text-bad">{err}</p>}
       </>}
     </Card>
@@ -806,6 +816,34 @@ function DraftCheck({ s, me }: { s: Shipment; me: Me }) {
         </div>}
       </div>
     </Card>
+  );
+}
+
+/**
+ * How the goods travel, stated by the seller contracting the carriage or the forwarder issuing the transport document,
+ * while that document is still to come: by sea on a paper bill, in containers or in bulk on a chartered vessel; by road,
+ * under the truck's consignment note or one multimodal bill from origin.
+ */
+function CarriageLine({ s, me }: { s: Shipment; me: Me }) {
+  const tx = useTx();
+  const [err, setErr] = useState("");
+  const sea = s.mode === "sea" && (s.billKind ?? "paper") === "paper";
+  if (shipped(s) || (s.payment === "lc" && creditOf(me.st, s)) || (!sea && s.mode !== "land")) return null;
+  const set = (c: { bulk?: boolean; multimodal?: boolean }) => { try { setErr(""); setCarriage(me.actor, s.id, c); } catch (e) { setErr(problemText(e, tx)); } };
+  const [now, ask, then, next] = sea
+    ? s.bulk ? [tx("In bulk on a chartered vessel, under a charter party bill of lading.", "سائبة على سفينة مستأجرة، بموجب بوليصة شحن مشارطة إيجار."), tx("In containers after all?", "في حاويات بدلاً من ذلك؟"), "", { bulk: false }]
+      : [tx("In containers.", "في حاويات."), tx("In bulk, on a chartered vessel?", "سائبة، على سفينة مستأجرة؟"), tx("The transport document becomes a charter party bill of lading, with a weight certificate in place of the packing list.", "يصبح مستند النقل بوليصة شحن مشارطة إيجار، مع شهادة وزن بدلاً من قائمة التعبئة."), { bulk: true }]
+    : s.multimodal ? [tx("Under one multimodal bill of lading from origin.", "بموجب بوليصة شحن واحدة متعددة الوسائط من بلد الشحن."), tx("The truck's consignment note instead?", "إشعار شحن الشاحنة بدلاً منها؟"), "", { multimodal: false }]
+      : [tx("By road, under the truck's consignment note.", "براً، بموجب إشعار شحن الشاحنة."), tx("One multimodal bill of lading from origin?", "بوليصة شحن واحدة متعددة الوسائط من بلد الشحن؟"), tx("By sea to a GCC port and on by truck, on one bill in place of the road consignment note.", "بحراً إلى ميناء خليجي ثم بالشاحنة، ببوليصة واحدة بدلاً من إشعار الشحن البري."), { multimodal: true }];
+  return (
+    <div id="carriage" className="mt-6 rounded-lg bg-ice-50 px-4 py-3 text-[12.5px]">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+        <span className="text-muted">{now}</span>
+        <button onClick={() => set(next as { bulk?: boolean; multimodal?: boolean })} className="font-medium text-accent-text">{ask}</button>
+      </div>
+      {then && <p className="mt-1 text-faint">{then}</p>}
+      {err && <p className="mt-1 text-bad">{err}</p>}
+    </div>
   );
 }
 

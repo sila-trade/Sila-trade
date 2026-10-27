@@ -93,6 +93,8 @@ export function ruleApplies(r: Rule, s: Pick<Shipment, "mode" | "origin" | "cate
   if (!r.active) return false;
   if (r.when.bulk !== undefined && r.when.bulk !== !!s.bulk) return false;
   if (r.when.multimodal !== undefined && r.when.multimodal !== !!s.multimodal) return false;
+  const from = s.origin.from ?? s.origin.country;
+  if (r.when.fromGcc !== undefined && r.when.fromGcc !== (GCC.includes(from) && from !== "KW")) return false;
   if (r.when.posts && !(s.post && r.when.posts.includes(s.post))) return false;
   if (r.when.payments && !(s.payment && r.when.payments.includes(s.payment))) return false;
   if (r.when.collections && !(s.payment === "cad" && r.when.collections.includes(s.collection ?? "dp"))) return false;
@@ -108,10 +110,12 @@ export function ruleApplies(r: Rule, s: Pick<Shipment, "mode" | "origin" | "cate
   return !!r.when.goods?.includes(s.category);
 }
 
-export function ownerOf(owner: Rule["owner"], s: Pick<Shipment, "importer" | "exporter" | "forwarder" | "agent" | "broker">) {
+export function ownerOf(owner: Rule["owner"], s: Pick<Shipment, "importer" | "exporter" | "forwarder" | "agent" | "broker"> & { incoterm?: string }) {
   if (owner === "importer") return s.importer;
   if (owner === "exporter") return s.exporter;
-  if (owner === "forwarder") return s.forwarder ?? s.exporter;
+  // the transport document: the forwarder's that issues it; without one, the seller's, which the carrier hands it as
+  // shipper; but under EXW the buyer's own carrier issues it to the buyer (Incoterms 2020 EXW A6/B6)
+  if (owner === "forwarder") return s.forwarder ?? (incotermOf(s.incoterm ?? "").rule === "EXW" ? s.importer : s.exporter);
   // the freight invoice: the importer's forwarder bills it, so it sends it with the bill of lading; without one, the importer
   if (owner === "freight") return s.forwarder ?? s.importer;
   // the shipping agent issues the delivery order into the file; until one is known, the broker collects it
@@ -335,6 +339,27 @@ export function reterms(st: Pick<State, "rules" | "posts">, s: Shipment, rules: 
 }
 /** The payment's rules again, once the importer changes how the goods are paid (the credit's or the collection's papers). */
 export const repay = (st: Pick<State, "rules" | "posts">, s: Shipment, rules: Rule[] = rulesAt(st)) => relayer(s, "payment", rules);
+/**
+ * The rules of how the goods travel and where they come from again, once that changed (the mode, bulk on a chartered
+ * vessel, one multimodal bill by road, the country of origin): what now applies is added, one document per kind as when
+ * the file was opened; what no longer does and nobody has sent leaves; what stays takes the name the carriage gives it
+ * now (a charter party bill of lading, in bulk). Before the declaration only.
+ */
+export function recarry(st: Pick<State, "rules" | "posts">, s: Shipment, rules: Rule[] = rulesAt(st)) {
+  const out = { added: [] as ChecklistItem[], dropped: [] as ChecklistItem[] };
+  if (isClosed(s)) return out;
+  const layers: Rule["layer"][] = ["baseline", "mode", "origin"];
+  const want = rules.filter((r) => layers.includes(r.layer) && ruleApplies(r, s) && wanted(r, s));
+  const drop = (i: ChecklistItem) => i.addedBy === "rules" && !!i.layer && layers.includes(i.layer) && i.state === "to_submit" && !i.doc && !want.some((r) => r.id === i.rule);
+  out.dropped = s.checklist.filter(drop);
+  if (out.dropped.length) s.checklist = s.checklist.filter((i) => !drop(i));
+  for (const r of want) if (!s.checklist.some((i) => i.rule === r.id || i.type === r.type)) { const it = itemFor(r, s); s.checklist.push(it); out.added.push(it); }
+  for (const i of s.checklist) {
+    const r = !i.doc && i.addedBy === "rules" ? want.find((x) => x.id === i.rule) : undefined;
+    if (r) i.label = itemFor(r, s).label;
+  }
+  return out;
+}
 /** One layer of rules again: what now applies is added, what no longer does and nobody has started is dropped. */
 function relayer(s: Shipment, layer: "terms" | "payment", rules: Rule[]) {
   const out = { added: [] as ChecklistItem[], dropped: [] as ChecklistItem[] };

@@ -7,7 +7,7 @@ import { afterFilingOn, agenciesAct, clock, fabricating, inSandbox } from "./env
 import { kwDay } from "../format";
 import type { Bi } from "../i18n";
 import { eblReady } from "./kyb";
-import { paperCerts } from "./originals";
+import { originalsOwed, paperCerts } from "./originals";
 import { isAdmin, isLicensed } from "./roles";
 import type { BankSet, ChecklistItem, Doc, DocType, DutyBasis, Org, Person, Shipment, State, Verification } from "./types";
 import { CUSTOMS, docsOn, seesDoc, sentFromFile, getsLater } from "./view";
@@ -211,6 +211,22 @@ export const canHandToForwarder = (s: Shipment, a: Actor) => isLive(s) && a.org 
   && s.checklist.some((i) => i.owner === s.exporter && i.type !== "PROFORMA" && !i.question && isOpen(i) && !i.doc);
 export const canNameForwarder = (s: Shipment, a: Actor) => isLive(s) && a.org === s.exporter && !s.forwarder && sellerCarries(s.incoterm)
   && s.checklist.some((i) => TRANSPORT_TYPES.includes(i.type) && i.owner === s.exporter && !i.doc && (i.state === "to_submit" || i.state === "needs_correction"));
+/**
+ * Who states how the goods travel after opening, while the transport document is still to come: the importer's side
+ * (the mode and the post too), the seller where it contracts the carriage (C and D terms), the forwarder or the line
+ * issuing the transport document.
+ */
+export const canSetCarriage = (st: St, s: Shipment, a: Actor) => !!person(st, a) && isLive(s) && !isDeclared(s)
+  && (amends(st, s, a) || (a.org === s.exporter && sellerCarries(s.incoterm)) || (a.org !== s.exporter && (a.org === s.line || s.checklist.some((i) => TRANSPORT_TYPES.includes(i.type) && i.owner === a.org && !i.doc))));
+/**
+ * Whoever holds a paper bill's originals, no bank holding title through them, has it released by telex at origin in
+ * place of sending them: by sea, while they are still with it.
+ */
+export const canReleaseByTelex = (st: St, s: Shipment, a: Actor) => {
+  if (s.mode !== "sea" || s.payment === "lc" || s.payment === "cad" || s.cancelled || isDeclared(s) || !person(st, a) || s.originalsSent || s.originals?.receivedAt) return false;
+  const owed = originalsOwed(st, s);
+  return !!owed?.bills && owed.how === "courier" && owed.from === a.org;
+};
 /** Cancelling or correcting the file: the importer, or the broker who opened it, until it is declared. */
 /** The importer changes its file; the broker that opened it does too, only while it is still the file's appointed broker. */
 export const amends = (st: Pick<State, "mandates">, s: Shipment, a: Actor) =>
