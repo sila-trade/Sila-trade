@@ -336,5 +336,8 @@ October): on Polygon PoS (chain 137), the chain CargoX uses.
 
 1. **Everything outside the MVP is set aside,** switched off and kept for later: the agencies entirely, and everything
    after the filing (§1). No release until the core is consolidated.
-2. **Sila's monitoring of suppliers** (sanctions and news) and **the blockchain anchoring** stay in the MVP.
+2. **Sila's monitoring of suppliers** (sanctions and news) stays in the MVP. So does **the blockchain anchoring**, done
+   towards the end, once everything else works: no transaction is paid for before then (staging connects no chain).
 3. **The eBL between platforms** (DCSA) is decided once the core is consolidated.
+4. **Now: Steps 7, 8 and 9,** each checked thoroughly and critically: every window of every core party, security and
+   data, and the stack from an empty database. Everything has to work without a fault.
