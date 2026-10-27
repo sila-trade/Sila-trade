@@ -5,7 +5,7 @@ import { type EndStep, endingOf, stepNow } from "@core/ending";
 import { actName, againstTerms, bankSetDocs, creditOf, dueFrom, heldBack, importerAsk, maturityFrom, maturityOf, nextActs, notIn, presentationDue, presentBy, returnFreeFrom, titleNextNow, unpaidInstruction } from "@core/bank";
 import { entryKind } from "@core/catalog";
 import { extrasFor } from "@core/library";
-import { balanceOf, containerDigit, docOf, goodToAdd, hasArrived, isActionable, isDeclared, isOpen } from "@core/engine";
+import { balanceOf, containerDigit, docOf, fileParties, goodToAdd, hasArrived, isActionable, isDeclared, isOpen } from "@core/engine";
 import { fileMeets, REQUIREMENTS } from "@core/regulation";
 import { lineOf, setTariff, tariffLines, type TariffData } from "@core/tariff";
 import { agenciesAct, resetEnv, setEnv, withEnv } from "@core/env";
@@ -142,7 +142,7 @@ const MORE_TURNS: Pace[] = ["line-declines", "agent-declines", "appointment-decl
   "corrects-codes", "broker-removed", "line-removed", "agent-removed", "importer-removed", "release-adds-rule", "tariff-adds", "unshared-early", "resent", "prepares-early", "transfer-currency", "transfer-short", "invoice-differs", "unappointed-waiting", "insurance-late", "invoice-other-buyer",
   "unpaid-held", "unpaid-lapsed", "unpaid-delivered", "refused-returning", "returning-named", "refused-instructions", "maturity-differs", "flawed",
   "waiver-declined", "not-waived-returned", "instructions-honoured", "refused-twice", "waived-holding",
-  "unpaid-returned", "unpaid-protested", "unpaid-delivered-free", "held-returned", "unpaid-again-refused", "dishonoured-held", "named-bill", "two-invoices", "shipping-guarantee", "industry-exemption", "duty-exempt", "drawn-under-credit", "bulk", "multimodal", "seller-forwarder", "carriage-stated", "mode-moved", "telex-agreed", "telex-released", "draws-later", "corrects-origin", "arranges-later"];
+  "unpaid-returned", "unpaid-protested", "unpaid-delivered-free", "held-returned", "unpaid-again-refused", "dishonoured-held", "named-bill", "two-invoices", "shipping-guarantee", "industry-exemption", "duty-exempt", "drawn-under-credit", "bulk", "multimodal", "seller-forwarder", "carriage-stated", "mode-moved", "telex-agreed", "telex-released", "draws-later", "corrects-origin", "arranges-later", "asks-extra"];
 /**
  * Who books the carriage and sends its document: the party that books it (the importer under E and F terms, the
  * supplier under C and D) through its forwarder, through its shipping line (the supplier, by sea: Sila's screens give the
@@ -212,6 +212,8 @@ const pacesOf = (pay: string): Pace[] => ([...timingsOf(pay), "returns-invoice",
   // by the importer; the country of origin; the clearance left to another party; the telex release agreed later or chosen
   // at release; drawn under a credit already issued)
   "carriage-stated" as Pace, "mode-moved" as Pace, "corrects-origin" as Pace, "arranges-later" as Pace,
+  // (a document beyond the law's, asked of the supplier: an inspection certificate)
+  "asks-extra" as Pace,
   ...(pay === "open" || pay === "advance" || pay === "ncv" ? ["telex-agreed", "telex-released"] as Pace[] : []),
   ...(pay === "lc" ? ["draws-later"] as Pace[] : []),
   // (paid in advance, the importer's transfer in another currency than the proforma asks, or short of it)
@@ -523,7 +525,7 @@ type Pace = "as-told" | "bank-late" | "takes-late" | "pays-late" | "returns-invo
   | "unpaid-held" | "unpaid-lapsed" | "unpaid-delivered" | "refused-returning" | "returning-named" | "refused-instructions" | "maturity-differs" | "flawed"
   | "waiver-declined" | "not-waived-returned" | "instructions-honoured" | "refused-twice" | "waived-holding"
   | "unpaid-returned" | "unpaid-protested" | "unpaid-delivered-free" | "held-returned" | "unpaid-again-refused" | "dishonoured-held" | "named-bill" | "two-invoices" | "shipping-guarantee" | "industry-exemption" | "duty-exempt" | "drawn-under-credit" | "bulk" | "multimodal" | "seller-forwarder"
-  | "carriage-stated" | "mode-moved" | "telex-agreed" | "telex-released" | "draws-later" | "corrects-origin" | "arranges-later";
+  | "carriage-stated" | "mode-moved" | "telex-agreed" | "telex-released" | "draws-later" | "corrects-origin" | "arranges-later" | "asks-extra";
 /** Kuwait's tariff changed by a walk, put back before the next */
 let tariffMoved = false;
 /** the importer a broker opens its file for, where it isn't Gulf Horizon (a client the broker invited to Sila) */
@@ -960,7 +962,7 @@ function entered(type: string): Entered {
     // its own terms: 10 days to present, an "about" amount, 120% cover under CIF and CIP, and its own list of documents,
     // an inspection certificate among them (which goes on the seller's list)
     const tr = s.checklist.find((i) => TRANSPORT.includes(i.type))?.type, insured = /^(CIF|CIP)\b/.test(s.incoterm);
-    return { ...plain, presentationDays: 10, tolerance: 10, ...(insured ? { cover: 120 } : {}), calls: ["INV", "PL", ...(tr ? [tr] : []), "COO", ...(insured ? ["INSCERT"] : []), "INSPECTION"] as Entered["calls"] };
+    return { ...plain, presentationDays: 10, tolerance: 10, ...(insured ? { cover: 120 } : {}), calls: ["INV", "PL", ...(tr ? [tr] : []), "COO", ...(insured ? ["INSCERT"] : []), "INSPECTION", "BENCERT"] as Entered["calls"] };
   }
   return base;
 }
@@ -1289,6 +1291,8 @@ function moveOnce(): boolean {
     const to = s.origin.country === "IN" ? "VN" : "IN";
     taking(imp, `corrects the country of origin (${to})`, () => COMMANDS.correctDetails(st, actor(imp), id, { origin: to })); return true;
   }
+  // a document the law doesn't require, asked of the supplier once it is named
+  if (pace === "asks-extra" && !turned && st.orgs[s.exporter] && !s.checklist.some((i) => i.type === "INSPECTION")) { taking(imp, "asks the supplier for an inspection certificate", () => COMMANDS.askDocument(st, actor(imp), id, "INSPECTION", s.exporter)); return true; }
   // the clearance left to its forwarder after opening, while the file has no broker
   if (pace === "arranges-later" && !turned && !s.broker && !s.awaitingBroker && !s.clearance) { taking(imp, "leaves the clearance to its forwarder", () => COMMANDS.arrangeClearance(st, actor(imp), id, { as: "forwarder", org: "wafra" })); return true; }
   // drawn under its earlier credit once the supplier is named, while its own credit isn't in
@@ -2077,8 +2081,22 @@ beforeEach(() => {
   resetEnv(); now = AT; n = 1; step = 0; log = []; texts = []; problems = []; seenPlans = {}; trace = new Map(); pace = "as-told"; turned = false; how = SETUP; lineOrigin = undefined; supplier = undefined; client = undefined; earlier = undefined; ncvUntil = undefined; declined = new Set(); once = new Set(); failed = new Set(); wasParties = []; extra = ""; setEnv({ fabricate: false, now: () => now });
   st = seed(iso(AT));
   st.orgs.qibla = { ...st.orgs.qibla, member: true };
+  alone(st);
   seenNotices = st.notices.length; seenMails = st.mails.length;
 });
+
+/**
+ * The walk works on its own file: the seed's files only slow every step (each command, view and check reads every file),
+ * so they go, the companies keeping the partners those files gave them, as a company keeps its suppliers.
+ */
+function alone(st: State) {
+  for (const s of st.shipments) { const on = fileParties(s); for (const o of on) if (st.orgs[o]) st.orgs[o].partners = [...new Set([...(st.orgs[o].partners ?? []), ...on.filter((x) => x !== o)])]; }
+  const gone = new Set(st.shipments.map((s) => s.id));
+  st.shipments = [];
+  for (const [k, d] of Object.entries(st.docs)) if (d.shipment && gone.has(d.shipment)) delete st.docs[k];
+  st.requests = st.requests.filter((r) => !gone.has(r.shipment));
+  st.bankSets = (st.bankSets ?? []).filter((x) => !gone.has(x.shipment));
+}
 
 /** Sila's staff put every body that releases goods on Sila, each with an officer at its desk (made as the seed makes its
  *  agencies, with them switched on; set aside in the MVP, their desks stay closed: docs/build/MVP-PLAN.md §1). */
@@ -2231,6 +2249,7 @@ function walk(name: string, opening: Partial<NewShipment>, p: Pace, setup: Setup
   if ((pace === "industry-exemption" || pace === "duty-exempt") && turned && !s.cancelled && s.dutyExempt?.basis !== "repaired" && sheetDuty(st, s).each.some((x) => !x.exempt && !x.free && s.dutyExempt?.codes.some((c) => x.tariff?.code.startsWith(c)))) problems.push(`the ${s.dutyExempt?.basis} exemption leaves a line it covers in the duty estimate`);
   if (pace === "duty-exempt" && !turned) problems.push("the walk never recorded the exemption");
   // drawn under the earlier file's credit: what it drew comes off what the credit has left
+  if (pace === "asks-extra" && turned && !s.cancelled && !s.checklist.some((i) => i.addedBy === "asked" && !!i.doc)) problems.push("the document asked beyond the law's never came in");
   if (pace === "drawn-under-credit" || (pace === "draws-later" && turned)) {
     const row = againstTerms(st, s).find((r) => r.label.en === "Amount");
     if (!s.drawnUnder || s.checklist.some((i) => i.type === "PROFORMA")) problems.push("the file wasn't opened under the earlier credit");

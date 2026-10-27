@@ -198,9 +198,9 @@ export type PostConfig = { notice?: number; noticeBy?: { at: string; by: string 
 export const DOC_TYPES = [
   // transport and title
   "BL", "EBL", "HBL", "FBL", "BIMCO", "SWB", "TELEX", "AWB", "HAWB", "CMR", "CIM", "MANIFEST", "ARRIVAL", "DO", "WR",
-  "BKRQ", "BKCF", "SI", "VGM", "DGD", "MATE", "LOI", "DN", "DMG", "SURVEY", "TEMP", "MASTER",
+  "BKRQ", "BKCF", "SI", "VGM", "DGD", "MATE", "LOI", "DN", "DMG", "SURVEY", "TEMP", "MASTER", "SHIPADV",
   // commercial
-  "INV", "PROFORMA", "PL", "WEIGHT", "PO", "ORSP", "CONTRACT", "BOM", "FREIGHT",
+  "INV", "PROFORMA", "PL", "WEIGHT", "PO", "ORSP", "CONTRACT", "BOM", "FREIGHT", "BENCERT",
   // origin (the GCC and Arab certificates are forms of COO)
   "COO",
   // certificates, permits and approvals
@@ -501,7 +501,9 @@ export type ChecklistItem = {
   /** where it came from: the rules, the broker, a customs or agency question, the letter of credit (it calls for it),
    * the importer's bank, which asked the importer for it through its link, or the sale's terms (the transfer for the
    * balance after a deposit, between the importer and the seller: never what the declaration is made from) */
-  addedBy: "rules" | "broker" | "customs" | "credit" | "bank" | "terms";
+  addedBy: "rules" | "broker" | "customs" | "credit" | "bank" | "terms" | "asked";
+  /** a document beyond the law's, asked for by the importer or its broker (addedBy "asked"): who asked */
+  asker?: string;
   /** the bank that asked for it (addedBy "bank"), and when: it goes to that bank once uploaded */
   askedBy?: string;
   askedAt?: string;

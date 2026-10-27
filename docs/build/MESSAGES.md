@@ -258,7 +258,7 @@ for the file's particulars.
 | Supplier: {name} · {file} | المورد: {name} · {file} | notice only |
 | Temperature records needs correction · {file} | سجلات الحرارة بحاجة إلى تصحيح · {file} | correction |
 
-## To the importer (197)
+## To the importer (198)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -345,6 +345,7 @@ for the file's particulars.
 | Amendment {n} to letter of credit {ref} from {name} · {file} | التعديل {n} على الاعتماد {ref} من {name} · {file} | update |
 | Another government agency: Released · {file} | جهة حكومية أخرى: أُفرج عنها · {file} | update |
 | B/L sent back to {name} · {file} | إعادة البوليصة إلى {name} للتصحيح · {file} | notice only |
+| Beneficiary's certificate submitted · {file} | قُدّم شهادة المستفيد · {file} | notice only |
 | Bill of exchange submitted · {file} | قُدّم الكمبيالة · {file} | received |
 | Bill of lading amended · {file} | عُدّلت بوليصة الشحن · {file} | bill_of_lading |
 | Bill of lading issued · {file} | صدرت بوليصة الشحن · {file} | bill_of_lading |
@@ -524,7 +525,7 @@ for the file's particulars.
 | Sea waybill needs correction · {file} | بوليصة بحرية غير قابلة للتداول بحاجة إلى تصحيح · {file} | correction, update |
 | Sea waybill: an amended copy is asked · {file} | بوليصة بحرية غير قابلة للتداول: مطلوب نسخة معدّلة · {file} | correction |
 
-## To the supplier (97)
+## To the supplier (98)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -534,6 +535,7 @@ for the file's particulars.
 | {name} asks for the technical inspection report (KUCAS) | {name} تطلب تقرير الفحص الفني (KUCAS) | notice only |
 | {name} asks for the technical inspection report (KUCAS) · {file} | {name} تطلب تقرير الفحص الفني (KUCAS) · {file} | documents_asked |
 | {name} asks to cancel letter of credit {ref} · {file} | {name} يطلب إلغاء الاعتماد {ref} · {file} | update |
+| {name} asks you for a document · {file} | تطلب {name} منكم مستنداً · {file} | documents_asked |
 | {name} asks you to arrange the customs clearance | تطلب {name} أن ترتّبوا التخليص الجمركي | notice only |
 | {name} asks you to arrange the customs clearance · {file} | تطلب {name} أن ترتّبوا التخليص الجمركي · {file} | clearance_asked |
 | {name} couldn't verify your company · {file} | تعذّر على {name} توثيق شركتكم · {file} | verification |

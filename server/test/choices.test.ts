@@ -1,6 +1,7 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS, type NewShipment } from "@core/actions";
 import { proformaPending } from "@core/bank";
+import { stage } from "@core/engine";
 import { resetEnv, setEnv } from "@core/env";
 import { originalsOwed } from "@core/originals";
 import { Refused } from "@core/refuse";
@@ -252,5 +253,44 @@ describe("found walking every configuration against practice (WORKFLOW-GAPS §7)
     // and taking it back leaves the forwarder its own: the bill and, as the agent at arrival in Kuwait, the delivery order
     COMMANDS.takeBackFromForwarder(st, sup, id);
     expect(asked(id, "wafra")).toEqual([keyOf(id, "BL"), keyOf(id, "DO")]);
+  });
+});
+
+describe("documents beyond the law's", () => {
+  it("the importer asks a party for a document the law doesn't require: on the list as asked by it, never holding up the declaration", () => {
+    const id = open();
+    proforma(id);
+    COMMANDS.askDocument(st, imp, id, "INSPECTION", "ningbo");
+    const it = file(id).checklist.find((i) => i.addedBy === "asked")!;
+    expect(it).toMatchObject({ type: "INSPECTION", owner: "ningbo", asker: "gulf" });
+    expect(asked(id, "ningbo")).toContain(it.key);
+    expect(told("ningbo", /asks you for a document .*Inspection certificate, for/i)).toBe(true);
+    // everything else in, the file is ready to declare without it
+    const s = structuredClone(file(id));
+    for (const i of s.checklist) if (i.addedBy !== "asked") i.state = "checked";
+    expect(stage(s)).toBe("ready");
+    // one Sila doesn't know, by its name; not twice, not a company's papers, not by the supplier
+    COMMANDS.askDocument(st, imp, id, "OTHER", "ningbo", "Photos of the loading");
+    expect(file(id).checklist.some((i) => i.label.en === "Photos of the loading")).toBe(true);
+    expect(refusal(() => COMMANDS.askDocument(st, imp, id, "INSPECTION", "ningbo"))).toBe("already_asked");
+    expect(refusal(() => COMMANDS.askDocument(st, imp, id, "CR", "ningbo"))).toBe("company_paper");
+    expect(refusal(() => COMMANDS.askDocument(st, sup, id, "INSPECTION", "gulf"))).toBe("not_importer_side");
+    // the supplier sends it; the other is withdrawn while not sent
+    COMMANDS.submitDocument(st, sup, id, it.key, pdf("insp"), "link", undefined, { number: "INSP-1", date: "2026-09-30" });
+    expect(file(id).checklist.find((i) => i.key === it.key)?.doc).toBeTruthy();
+    const photos = file(id).checklist.find((i) => i.label.en === "Photos of the loading")!;
+    expect(refusal(() => COMMANDS.withdrawAsk(st, sup, id, photos.key))).toBe("not_yours");
+    COMMANDS.withdrawAsk(st, imp, id, photos.key);
+    expect(file(id).checklist.some((i) => i.key === photos.key)).toBe(false);
+    expect(asked(id, "ningbo")).not.toContain(photos.key);
+  });
+
+  it("a credit calling for the beneficiary's certificate and the shipping advice asks the seller for them", () => {
+    const id = open({ payment: "lc", incoterm: "CIF Shuwaikh" });
+    COMMANDS.shareWithBank(st, imp, id, "qibla", [], [keyOf(id, "LC")]);
+    COMMANDS.submitDocument(st, as(file(id).bank!), id, keyOf(id, "LC"), pdf("lc"), "link", undefined,
+      { number: "ILC-7", currency: "USD", total: 9000, validUntil: "2027-04-30", calls: ["INV", "PL", "BL", "COO", "INSCERT", "BENCERT", "SHIPADV"] });
+    expect(file(id).checklist.filter((i) => i.addedBy === "credit").map((i) => i.type)).toEqual(expect.arrayContaining(["BENCERT", "SHIPADV"]));
+    expect(item(id, "BENCERT")).toMatchObject({ owner: "ningbo", label: { en: "Beneficiary's certificate" } });
   });
 });

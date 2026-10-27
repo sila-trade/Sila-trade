@@ -103,6 +103,10 @@ export const LIBRARY: LibraryEntry[] = [
   E("TEMP", "transport", "signed", b("Temperature records", "سجلات درجات الحرارة"), b("Temperature records", "سجلات الحرارة"),
     b("The record of the temperature the goods travelled at, from the container's or the hold's logger, for the whole journey.", "سجل درجات الحرارة التي نُقلت بها البضاعة، من جهاز التسجيل في الحاوية أو العنبر، طيلة الرحلة."),
     b("Chilled and frozen food (PAFN Resolution 6/2023, Art. 1, 18).", "الأغذية المبردة والمجمدة (قرار الهيئة العامة للغذاء والتغذية 6/2023، المادتان 1 و18).")),
+  // (the seller's notice that the goods are shipped, so the buyer can insure them under FOB, CFR and CPT, Incoterms 2020
+  // A10; a credit may call for a copy of it)
+  E("SHIPADV", "transport", "signed", b("Shipping advice", "إشعار الشحن"), b("Shipping advice", "إشعار الشحن"),
+    b("The seller's notice of shipment to the buyer or its insurer: the vessel or flight, the transport document, the date, the goods and their value.", "إشعار البائع بالشحن إلى المشتري أو مؤمّنه: السفينة أو الرحلة، ومستند النقل، والتاريخ، والبضاعة وقيمتها.")),
   E("MASTER", "transport", "signed", b("Master's report on live animals", "تقرير الربان عن الحيوانات الحية"), b("Master's report", "تقرير الربان"),
     b("The ship's master's or the aircraft captain's report on deaths among the animals on the voyage, and that they met no diseased animals and called at no infected area.", "تقرير ربان السفينة أو قائد الطائرة عن النفوق بين الحيوانات أثناء الرحلة، وأنها لم تخالط حيوانات مصابة ولم تمر بمناطق موبوءة."),
     b("Live animals by sea or air from outside the GCC (GCC Veterinary Quarantine Law, Art. 5).", "الحيوانات الحية بحراً أو جواً من خارج دول المجلس (قانون الحجر البيطري الخليجي، المادة 5).")),
@@ -120,6 +124,10 @@ export const LIBRARY: LibraryEntry[] = [
   E("WEIGHT", "commercial", "signed", b("Weight certificate", "شهادة الوزن"), b("Weight certificate", "شهادة الوزن"),
     b("A certified weighing of the cargo.", "وزن معتمد للبضاعة."),
     b("Bulk and regulated goods.", "البضائع السائبة والخاضعة للرقابة.")),
+  // (what most credits call for beside the shipping documents: the seller's own statement that it did what the credit
+  // asks, a set of copies sent to the buyer, the shipping advice given; ISBP 821 A2, A28)
+  E("BENCERT", "commercial", "signed", b("Beneficiary's certificate", "شهادة المستفيد"), b("Beneficiary's certificate", "شهادة المستفيد"),
+    b("The seller's signed statement that it did what the credit asks: sent a set of copies to the buyer, gave the shipping advice, or another term.", "إقرار البائع الموقّع بأنه فعل ما يطلبه الاعتماد: أرسل نسخاً من المستندات إلى المشتري، أو أرسل إشعار الشحن، أو غير ذلك من شروطه.")),
   E("PO", "commercial", "signed", b("Purchase order", "أمر الشراء"), b("Purchase order", "أمر الشراء"),
     b("The buyer's order to the seller.", "طلب المشتري من البائع.")),
   E("ORSP", "commercial", "signed", b("Order response", "رد على الطلب"), b("Order response", "رد الطلب"),

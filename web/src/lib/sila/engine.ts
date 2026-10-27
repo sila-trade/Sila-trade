@@ -476,9 +476,9 @@ export const isDueSoon = (it: ChecklistItem, now: number) => !!it.dueAt && kwDay
 export const owedNow = (shipments: Shipment[], org: string, now: number) =>
   shipments.flatMap((s) => s.checklist.filter((i) => i.owner === org && isActionable(i, s, now)).map((it) => ({ s, it })));
 
-/** What the importer's bank asked it for, and the balance's transfer to the seller: between them, never what the
- * declaration is made from. */
-const betweenTheSale = (i: ChecklistItem) => !!i.askedBy || i.addedBy === "terms";
+/** What the importer's bank asked it for, the balance's transfer to the seller, and a document the importer's side asked
+ * for beyond the law's: never what the declaration is made from. */
+const betweenTheSale = (i: ChecklistItem) => !!i.askedBy || i.addedBy === "terms" || i.addedBy === "asked";
 export function stage(s: Shipment): Stage {
   if (s.cancelled) return "cancelled";
   if (isDeclared(s)) return "declared";

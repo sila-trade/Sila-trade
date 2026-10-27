@@ -119,7 +119,7 @@ export const creditCurrency = (st: Pick<State, "docs">, s: Shipment) => creditOf
  * certificates, the KUCAS technical inspection report the supplier obtains, the draft).
  */
 export const BANK_TYPES: DocType[] = ["INV", "PL", "WEIGHT", "COO", "BL", "EBL", "HBL", "FBL", "SWB", "AWB", "HAWB", "CMR", "CIM", "INSCERT", "INSPOL", "BOE",
-  "INSPECTION", "KTIR", "COA", "COC", "HEALTH", "PHYTO", "VET", "HALAL", "FUMIGATION", "FREESALE"];
+  "INSPECTION", "KTIR", "COA", "COC", "HEALTH", "PHYTO", "VET", "HALAL", "FUMIGATION", "FREESALE", "BENCERT", "SHIPADV"];
 /** Never sent to a bank: the broker's appointment, and a company's own papers (the bank knows its customer itself). */
 export const notForBank = (d: Pick<Doc, "type" | "source">) => d.type === "MANDATE" || PAPER_TYPES.includes(d.type) || d.source === "papers";
 const fits = (t: DocType, d: Pick<Doc, "type">) => answers(t, d.type);

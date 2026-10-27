@@ -227,6 +227,8 @@ export const canReleaseByTelex = (st: St, s: Shipment, a: Actor) => {
   const owed = originalsOwed(st, s);
   return !!owed?.bills && owed.how === "courier" && owed.from === a.org;
 };
+/** Asking a party on the file for a document beyond the law's: the importer or its broker, while the file is live. */
+export const canAskDocument = (st: St, s: Shipment, a: Actor) => !!person(st, a) && isLive(s) && !isDeclared(s) && onImporterSide(s, a.org);
 /** Cancelling or correcting the file: the importer, or the broker who opened it, until it is declared. */
 /** The importer changes its file; the broker that opened it does too, only while it is still the file's appointed broker. */
 export const amends = (st: Pick<State, "mandates">, s: Shipment, a: Actor) =>

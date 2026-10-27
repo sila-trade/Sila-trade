@@ -6,14 +6,18 @@ import { fmtDate } from "@/lib/format";
 import { askedAgain, DOC, readField } from "@/lib/sila/catalog";
 import { exemptible, goodToAdd, isActionable, isDueSoon, isOpen, isOverdue, askedRecently, ownerOf as ruleOwner, remindedToday, cmpDate, ruleNote } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
-import { addInvoice, askOptional, correctDetails, dropInvoice, passOn, recordExemption, resolveReview } from "@/lib/sila/store";
-import { canAddInvoice, canAmend, canPassOn, canRecordExemption, onImporterSide } from "@/lib/sila/policy";
+import { addInvoice, askDocument, askOptional, correctDetails, dropInvoice, passOn, recordExemption, resolveReview, withdrawAsk } from "@/lib/sila/store";
+import { LIBRARY } from "@/lib/sila/library";
+import { isGov } from "@/lib/sila/gov";
+import { partiesOf } from "@/lib/sila/engine";
+import { PAPER_TYPES } from "@/lib/sila/catalog";
+import { canAddInvoice, canAmend, canAskDocument, canPassOn, canRecordExemption, onImporterSide } from "@/lib/sila/policy";
 import { bodyShort, type BodyId } from "@/lib/sila/law";
 import { AGENT_NAME, hasAgent } from "@/lib/sila/catalog";
 import type { NewParty } from "@/lib/sila/actions";
 import { AgentPicker, partyOk } from "./sailing";
 import { SurrenderSign } from "./surrender";
-import type { ChecklistItem, Shipment } from "@/lib/sila/types";
+import type { ChecklistItem, DocType, Shipment } from "@/lib/sila/types";
 import { addsFor } from "@/lib/sila/procedure";
 import { owns } from "@/lib/i18n";
 import { useT } from "../i18n-provider";
@@ -186,6 +190,7 @@ export function Checklist({ s, me, onSubmit, onReturn, onRemind, onView, onOpen,
         </section>
       )}
       {!readOnly && canAddInvoice(me.st, me.actor, s) && <MoreInvoices s={s} me={me} />}
+      {!readOnly && canAskDocument(me.st, s, me.actor) && <AskDocument s={s} me={me} />}
       <Exemptions s={s} />
     </Card>
   );
@@ -200,6 +205,47 @@ export function MoreInvoices({ s, me }: { s: Shipment; me: Me }) {
     <div className="flex flex-wrap items-center gap-2 border-t border-line px-5 py-3">
       <button onClick={() => addInvoice(me.actor, s.id)} className={cx(btn.secondary, "px-3 py-1.5")}><Plus className="size-4" />{tx("Add an invoice", "أضيفوا فاتورة")}</button>
       {unsent.map((n) => <button key={n} onClick={() => dropInvoice(me.actor, s.id, n)} className={cx(btn.ghost, "px-3 py-1.5")}>{tx(`Take invoice ${n} off`, `احذفوا الفاتورة ${n}`)}</button>)}
+    </div>
+  );
+}
+
+/**
+ * A document the law doesn't require, asked of a company on the file: one Sila knows, or one named. It joins the list as
+ * asked by you, and never holds up the declaration.
+ */
+function AskDocument({ s, me }: { s: Shipment; me: Me }) {
+  const { L } = useT();
+  const tx = useTx();
+  const [open, setOpen] = useState(false);
+  const [type, setType] = useState<DocType | "">("");
+  const [name, setName] = useState("");
+  const [from, setFrom] = useState("");
+  const parties = [...new Set(partiesOf(s))].filter((o) => o !== me.org.id && !!me.st.orgs[o] && !isGov(me.st, o));
+  const kinds = LIBRARY.filter((e) => e.family !== "company" && e.family !== "customs" && !PAPER_TYPES.includes(e.type)).sort((a, b) => L(a.name).localeCompare(L(b.name)));
+  const ok = !!type && !!from && (type !== "OTHER" || !!name.trim());
+  if (!open) return (
+    <div className="flex flex-wrap items-center gap-2 border-t border-line px-5 py-3">
+      <button onClick={() => setOpen(true)} className={cx(btn.secondary, "px-3 py-1.5")}><Plus className="size-4" />{tx("Ask for another document", "اطلبوا مستنداً آخر")}</button>
+    </div>
+  );
+  return (
+    <div className="space-y-2 border-t border-line px-5 py-3">
+      <div className="grid gap-2 sm:grid-cols-2">
+        <select aria-label={tx("Document", "المستند")} value={type} onChange={(e) => setType(e.target.value as DocType)} className={field}>
+          <option value="" disabled>{tx("Which document", "أي مستند")}</option>
+          {kinds.map((k) => <option key={k.type} value={k.type}>{L(k.name)}</option>)}
+        </select>
+        <select aria-label={tx("From", "من")} value={from} onChange={(e) => setFrom(e.target.value)} className={field}>
+          <option value="" disabled>{tx("From whom", "ممن")}</option>
+          {parties.map((o) => <option key={o} value={o}>{L(me.st.orgs[o].short)}</option>)}
+        </select>
+        {type === "OTHER" && <input aria-label={tx("Its name", "اسمه")} placeholder={tx("Its name", "اسمه")} value={name} onChange={(e) => setName(e.target.value)} maxLength={80} className={cx(field, "sm:col-span-2")} />}
+      </div>
+      <p className="text-[12px] text-faint">{tx("Not one the law requires: it doesn't hold up the declaration.", "ليس مما يطلبه القانون: لا يؤخّر البيان.")}</p>
+      <div className="flex gap-2">
+        <button disabled={!ok} onClick={() => { askDocument(me.actor, s.id, type as DocType, from, name.trim() || undefined); setOpen(false); setType(""); setName(""); setFrom(""); }} className={cx(btn.primary, "px-3 py-1.5")}><Send className="size-4 rtl:-scale-x-100" />{tx("Ask for it", "اطلبوه")}</button>
+        <button onClick={() => setOpen(false)} className={cx(btn.ghost, "px-3 py-1.5")}>{tx("Cancel", "إلغاء")}</button>
+      </div>
     </div>
   );
 }
@@ -296,6 +342,8 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, onBroker, re
             // (one being corrected before it was sent on: the line under its name says so, no problem badge for this party)
             : !waitsOnBroker && !(it.held && it.state === "needs_correction") && <ItemBadge it={it} arrives={readOnly ? s.eta : undefined} quiet />}
           {doc && <button onClick={() => onView(doc.id)} className={cx(btn.ghost, "px-2 py-1.5")} aria-label={tx("View", "عرض")}><Eye className="size-4" /><span className="hidden sm:inline">{tx("View", "عرض")}</span></button>}
+          {/* a document asked for beyond the law's: whoever asked withdraws it while it isn't sent */}
+          {!readOnly && it.addedBy === "asked" && it.asker === me.org.id && !it.doc && isOpen(it) && <button onClick={() => withdrawAsk(me.actor, s.id, it.key)} className={cx(btn.ghost, "px-2 py-1.5 text-[12.5px]")}>{tx("Withdraw", "اسحبوا الطلب")}</button>}
           {/* its sender corrects a document already in, of its own accord: a new version, the earlier one kept */}
           {!readOnly && !!onSubmit && !correcting && correctable(me.st, s, me.actor, it) && <button onClick={() => onSubmit(it.key)} className={cx(btn.ghost, "px-2 py-1.5")} title={tx("Send a corrected version", "أرسلوا نسخة مصحّحة")} aria-label={tx("Send a corrected version", "أرسلوا نسخة مصحّحة")}><FileUp className="size-4" /><span className="hidden sm:inline">{tx("Correct", "تصحيح")}</span></button>}
           {!readOnly && (me.ws === "broker" || me.org.id === s.importer) && onReturn && doc && it.state === "checked" && !it.fromPapers && it.type !== "MANDATE" && it.owner !== me.org.id && (

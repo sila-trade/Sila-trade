@@ -15,14 +15,20 @@ const RECORD = process.env.MESSAGES_RECORD;
 const seen = new Map<string, Row>();
 
 const MONTHS = "Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec";
+/** Every company's and person's name, longest first: worked out again only when a company or a person is added. */
+let names: { key: string; list: string[] } = { key: "", list: [] };
+const namesIn = (st: Pick<State, "orgs" | "people">) => {
+  const key = `${Object.keys(st.orgs).length}:${Object.keys(st.people).length}:${Object.values(st.orgs).map((o) => o.short.en).join("|").length}`;
+  if (names.key !== key) names = { key, list: [...new Set([...Object.values(st.orgs).flatMap((o) => [o.name.en, o.short.en, o.name.ar, o.short.ar]), ...Object.values(st.people).flatMap((p) => [p.name.en, p.name.ar])])]
+    .filter((n) => n && n.length > 2).sort((a, b) => b.length - a.length) };
+  return names.list;
+};
 /** A title with the file's particulars taken out: what kind of message it is, in its own words. */
 export function shape(st: Pick<State, "orgs" | "people">, text: string, s?: Pick<Shipment, "goods">): string {
   let x = text.replace(/\bSF-\d{2}-\d{3,5}\b/g, "{file}");
   // the file's goods, as the tariff names them, in either language
   for (const g of [s?.goods.en, s?.goods.ar, s?.goods.en && s.goods.en[0].toLowerCase() + s.goods.en.slice(1)]) if (g && g.length > 2) x = x.split(g).join("{goods}");
-  const names = [...new Set([...Object.values(st.orgs).flatMap((o) => [o.name.en, o.short.en, o.name.ar, o.short.ar]), ...Object.values(st.people).flatMap((p) => [p.name.en, p.name.ar])])]
-    .filter((n) => n && n.length > 2).sort((a, b) => b.length - a.length);
-  for (const n of names) x = x.split(n).join("{name}");
+  for (const n of namesIn(st)) x = x.split(n).join("{name}");
   x = x.replace(new RegExp(`\\b\\d{1,2} (${MONTHS})[a-z]* \\d{4}\\b`, "g"), "{date}").replace(/\d{1,2} [؀-ۿ]+ \d{4}/g, "{date}");
   x = x.replace(/\b(?=[A-Z0-9/.-]*\d)[A-Z0-9][A-Z0-9/.-]{2,}\b/g, "{ref}").replace(/\d[\d,.]*/g, "{n}");
   return x.replace(/\s+/g, " ").trim();

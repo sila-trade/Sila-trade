@@ -25,7 +25,7 @@ import { type BriefFigures, monthName } from "./brief";
 import { isAdmin, isLicensed } from "./roles";
 import { sendsFor, addsFor, approveBlockers, fileBlockers, outcomeBlockers, prepareBlockers, submitBlockers } from "./procedure";
 import { flag, need, needNone, type Blocker } from "./refuse";
-import { canReleaseByTelex, canSetCarriage, bankJoined, creditsToDraw, remindable, canRecordGuarantee, canReturnGuarantee, canReceiveBills, canRecordDutyExempt, exemptLines, canReturnOriginals, canRecordAfterFiling, canCheckCredit, canConfirmBalance, canConfirmPayment, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canAskImporter, canPlanAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, claimsAccount, canClearFiles, canRecordExemption, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canCloseCompany, seatEndBlock, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canAnswerShipment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, eblActive, canSendEblAway, canAnswerSurrender, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerCollection, canReleaseGoods, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment, declinableAs, bankHolds, creditStands, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel, canRecordBankReleaseFromNotice, canSetBackstop, canRecordStep, canAddInvoice, canNameBroker } from "./policy";
+import { canAskDocument, canReleaseByTelex, canSetCarriage, bankJoined, creditsToDraw, remindable, canRecordGuarantee, canReturnGuarantee, canReceiveBills, canRecordDutyExempt, exemptLines, canReturnOriginals, canRecordAfterFiling, canCheckCredit, canConfirmBalance, canConfirmPayment, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canAskImporter, canPlanAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, claimsAccount, canClearFiles, canRecordExemption, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canCloseCompany, seatEndBlock, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canAnswerShipment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, eblActive, canSendEblAway, canAnswerSurrender, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerCollection, canReleaseGoods, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment, declinableAs, bankHolds, creditStands, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel, canRecordBankReleaseFromNotice, canSetBackstop, canRecordStep, canAddInvoice, canNameBroker } from "./policy";
 import { NAMES_SIGNERS, namedAs, surrenderee, validBic, validCarrierCode, validLei } from "./parties";
 import { bankAtWork, bankSpace, CUSTOMS, docsOn, inForce, needsDoc, releasePlan, seesChecklist, seesDoc, toRelease, usersOf, getsLater } from "./view";
 import type { MailKind } from "./mail";
@@ -5878,6 +5878,45 @@ export function askOptional(st: State, a: Actor, shipId: string, ruleId: string)
     b(`${ruleNote(r, s).en.replace(/[.。\s]+$/, "")}.`, `${ruleNote(r, s).ar.replace(/[.。\s]+$/, "")}.`), fileHref(wsOf(st, it.owner), s.id), { mail: "documents_asked" });
 }
 
+/**
+ * The importer or its broker asks a party on the file for a document the law doesn't require of these goods: one of the
+ * documents Sila knows, or one it names. It joins the checklist as asked by them, and the party's request with it; it
+ * never holds up the declaration, and Sila's checks read it where they know its kind.
+ */
+export function askDocument(st: State, a: Actor, shipId: string, type: DocType, from: string, name = "") {
+  const s = ship(st, shipId);
+  stillOpen(s);
+  need(canAskDocument(st, s, a), "not_importer_side", "Only the importer or its broker asks for a document", "لا يطلب المستندَ إلا المستوردُ أو مخلّصه");
+  need(from !== a.org && !!st.orgs[from] && isParty(s, from) && !isGov(st, from), "not_on_file", "Ask a company on the file", "اطلبوه من شركة في الملف");
+  const named = name.trim().slice(0, 80);
+  need(type !== "OTHER" || !!named, "no_name", "Name the document", "سمّوا المستند");
+  need(PAPER_TYPES.includes(type) === false, "company_paper", "A company's papers are on its account, not asked on a file", "أوراق الشركة في حسابها، ولا تُطلب في ملف");
+  need(!s.checklist.some((i) => i.type === type && i.owner === from && isOpen(i) && (type !== "OTHER" || i.label.en === named)), "already_asked", "It is already asked of them on this file", "مطلوب منهم بالفعل في هذا الملف");
+  const label = named ? b(named, named) : { ...docOn(s, type) };
+  const it: ChecklistItem = { key: `A-${uid("K")}`, type, label, owner: from, due: "before_arrival", state: "to_submit", addedBy: "asked", asker: a.org };
+  s.checklist.push(it);
+  const by = orgName(st, a.org), to = orgName(st, from);
+  addEvent(s, now(), b(`${by.en} asked ${to.en} for the ${lowerFirst(label.en)}`, `طلبت ${by.ar} من ${to.ar} ${label.ar}`), nameOf(st, a));
+  audit(st, a, wsOf(st, a.org), b(`Asked ${to.en} for the ${lowerFirst(label.en)} on ${s.id}`, `طلب من ${to.ar} ${label.ar} في ${s.id}`));
+  // (what the seller makes for the shipment waits, like its other documents, for the deal, the credit or the payment in
+  // advance: it is asked with them then)
+  if (heldBack(st, s, it)) return;
+  askOwner(st, s, from, [it.key], a.org);
+  notify(st, wsOf(st, from), from, b(`${by.en} asks you for a document · ${s.id}`, `تطلب ${by.ar} منكم مستنداً · ${s.id}`),
+    b(`${label.en}, for ${lowerFirst(s.goods.en)}. Upload it in the file.`, `${label.ar}، لـ${s.goods.ar}. ارفعوه في الملف.`), fileHref(wsOf(st, from), s.id), { mail: "documents_asked" });
+}
+
+/** Whoever asked for a document beyond the law's withdraws the ask while nothing was sent for it. */
+export function withdrawAsk(st: State, a: Actor, shipId: string, key: string) {
+  const s = ship(st, shipId);
+  const it = s.checklist.find((i) => i.key === key);
+  need(it && it.addedBy === "asked" && it.asker === a.org && !it.doc && isOpen(it), "not_yours", "Only who asked for it withdraws it, while it isn't sent", "لا يسحب الطلبَ إلا من طلبه، ما دام لم يُرسل");
+  s.checklist = s.checklist.filter((i) => i !== it);
+  for (const r of st.requests) if (r.shipment === s.id && r.keys.includes(key)) { r.keys = r.keys.filter((k) => k !== key); if (!r.keys.length && r.state === "open" && r.to !== s.importer) r.state = "done"; }
+  addEvent(s, now(), b(`${orgName(st, a.org).en} no longer asks for the ${lowerFirst(it.label.en)}`, `لم تعد ${orgName(st, a.org).ar} تطلب ${it.label.ar}`), nameOf(st, a));
+  notify(st, wsOf(st, it.owner), it.owner, b(`A document is no longer asked · ${s.id}`, `لم يعد مستند مطلوباً · ${s.id}`), b(`${orgName(st, a.org).en} withdrew its ask for the ${lowerFirst(it.label.en)}.`, `سحبت ${orgName(st, a.org).ar} طلبها ${it.label.ar}.`), fileHref(wsOf(st, it.owner), s.id), { mail: "update" });
+}
+
 // ------------------------------------------------------------------ agencies
 
 /** What an agency does on a file concerns the importer and its broker (not the supplier abroad). */
@@ -6902,7 +6941,7 @@ const RAW = {
   cancelShipment, sendCreditCancel, answerCreditCancel, recordCreditCancel, deleteShipment, clearFiles, recordExemption, correctDetails, answerOrder, declineRequest, answerCollection, confirmCredit, confirmPayment, confirmBalance, sendAdvice, sendSetOriginals, receiveOriginals, setShared, releaseDocuments, shareWithBank, askImporter, closeBankSpace, releaseGoods, appointBroker, appointBrokerByEmail, setMandateSharing, renewPaper, addPaper, endMandate, inviteOrg,
   papersToAccounts, recheckFiles, retariffFiles, inviteClient, inviteBroker, changeEmail, setContact, setCustomsCode, setOwnEmail, acceptAppointment, declineAppointment, acceptShipment, declineShipment, nameBroker, claimAccount, registerCompany, addMember, addPersonAt, renamePersonAt, addOrg, setAccess, removeMember, closeAccount, deleteAccountOf, closeCompany, joined, returnItem,
   prepareDeclaration, approveDeclaration, recordFiled, recordAfterFiling,
-  makeBankSet, nameBank, sendOriginals, receiveBills, handToForwarder, takeBackFromForwarder, returnOriginals, setCarriage, releaseByTelex, arrangeClearance, setCollectionTerms, instructCollection, declineAmendment, presentBankSet, presentAsTheyAre, recordBankAct, answerAmendment, answerWaiver, honourCollection, refuseCollection, recordBankRelease, recordGuarantee, returnGuarantee, setIndustry, recordIndustry, recordDutyExempt, declineCredit, recordSetPdf, recordPackagePdf, recordBrief, answerQuestion, replyQuestion, viewPack, setDigest, setPostConfig, setBackstop, recordStep,
+  makeBankSet, nameBank, sendOriginals, receiveBills, handToForwarder, takeBackFromForwarder, returnOriginals, setCarriage, releaseByTelex, arrangeClearance, askDocument, withdrawAsk, setCollectionTerms, instructCollection, declineAmendment, presentBankSet, presentAsTheyAre, recordBankAct, answerAmendment, answerWaiver, honourCollection, refuseCollection, recordBankRelease, recordGuarantee, returnGuarantee, setIndustry, recordIndustry, recordDutyExempt, declineCredit, recordSetPdf, recordPackagePdf, recordBrief, answerQuestion, replyQuestion, viewPack, setDigest, setPostConfig, setBackstop, recordStep,
   markReviewed, askQuestion, askDocuments, passOn, askOptional, viewAgencyFile, markAgencyChecked, planAgency,
   recordOutcome, decideAlert, checkByHand, screened, diligenced, reviewFinding, changeAccount,
   decideVerification, resolveReview, suspendOrg, removeOrg, removePersonAt, editOrg, addRule, toggleRule, publishRules, remindDue, sendDigests, sendMessage, readMessages, markRead,
@@ -6924,8 +6963,6 @@ const BEFORE_VERIFIED = new Set<string>(["openedLink", "claimAccount", "register
  */
 /** A file whose changes a command is followed by: one sending its documents automatically, or paid through a bank. */
 const banked = (s: Shipment) => !!s.bank && (s.payment === "lc" || s.payment === "cad");
-/** A file as text whatever order its keys come in (one read back from the database has them in its own). */
-const sameText = (v: unknown) => JSON.stringify(v, (_k, x) => (x && typeof x === "object" && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map((k) => [k, x[k]])) : x));
 /** The companies that keep each other on their accounts once they share a file (customs, the agencies and Sila aside). */
 const TRADE_KINDS = ["trading", "broker", "bank", "carrier"];
 /**
@@ -6949,7 +6986,9 @@ export const COMMANDS = Object.fromEntries(Object.entries(RAW).map(([name, fn]) 
     need(false, "not_verified", "Sila is verifying your company: you can act on shipments once it is verified", "تتحقق صلة من شركتكم: يمكنكم العمل على الشحنات بعد توثيقها");
   }
   const before = new Map(st.shipments.filter(watched).map((s) => [s.id, { json: JSON.stringify(s), waiting: s.autoRelease ? autoSends(st, s) : undefined, due: banked(s) ? clearDue(st, s) : undefined }]));
-  const mine = new Map(a?.org ? st.shipments.filter((s) => fileParties(s).includes(a.org)).map((s) => [s.id, sameText(s)]) : []);
+  // (as plain text: a file the command didn't touch keeps its keys' order, and one whose keys merely moved meets again,
+  // which changes nothing)
+  const mine = new Map(a?.org ? st.shipments.filter((s) => fileParties(s).includes(a.org)).map((s) => [s.id, JSON.stringify(s)]) : []);
   const out = (fn as (st: State, ...rest: unknown[]) => unknown)(st, ...rest);
   for (const s of st.shipments) {
     const was = before.get(s.id);
@@ -6959,7 +6998,7 @@ export const COMMANDS = Object.fromEntries(Object.entries(RAW).map(([name, fn]) 
     if (banked(s)) presentWhenReady(st, s, was?.due);
   }
   // the companies on the files it changed keep each other
-  if (a?.org) for (const s of st.shipments) if (fileParties(s).includes(a.org) && mine.get(s.id) !== sameText(s)) meet(st, s);
+  if (a?.org) for (const s of st.shipments) if (fileParties(s).includes(a.org) && mine.get(s.id) !== JSON.stringify(s)) meet(st, s);
   return out;
 }])) as unknown as typeof RAW;
 export type CommandName = keyof typeof COMMANDS;

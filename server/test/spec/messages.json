@@ -216,6 +216,16 @@
    ]
   },
   {
+   "en": "{name} asks you for a document · {file}",
+   "ar": "تطلب {name} منكم مستنداً · {file}",
+   "to": [
+    "supplier"
+   ],
+   "mail": [
+    "documents_asked"
+   ]
+  },
+  {
    "en": "{name} asks you for the {name} contract, the purchase order · {file}",
    "ar": "يطلب منكم {name} عقد البيع، أمر الشراء · {file}",
    "to": [
@@ -2242,6 +2252,14 @@
    "mail": [
     "correction"
    ]
+  },
+  {
+   "en": "Beneficiary's certificate submitted · {file}",
+   "ar": "قُدّم شهادة المستفيد · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": []
   },
   {
    "en": "Bill of exchange needs correction · {file}",
