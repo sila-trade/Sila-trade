@@ -741,10 +741,19 @@ export type Shipment = {
    * marked as sent for it. One hand-over per party, taken back by it any time for what isn't sent.
    */
   handedTo?: { from: string; to: string; keys?: string[]; at: string; by: string }[];
+  /**
+   * Other suppliers whose goods go in this shipment, beyond `exporter` (goods bought from several suppliers, loaded
+   * together): each sends its own invoice and packing list (and certificate of origin), and what the importer has it
+   * send. Each is paid between it and the importer, outside the file's terms, so a file under a credit or a collection
+   * has one supplier (the credit's beneficiary, the collection's drawer).
+   */
+  suppliers?: string[];
   originals?: Originals;
   /** the originals sent on paper by whoever holds them (the bill's full set, the certificates an agency takes as
    * originals): by courier with its tracking number, through the banks, or with the truck */
   originalsSent?: { by: string; at: string; courier?: string; ref?: string };
+  /** another supplier's original certificates, sent by it (types.ts Shipment.suppliers) */
+  originalsSentBy?: Record<string, { by: string; at: string; courier?: string; ref?: string }>;
   /** a paper bill sent back for correction once its originals were out: the full set goes back from whoever holds it
    * (`from`) to the bill's sender (`to`), which has the carrier issue the corrected bill against it, so no earlier
    * original stays in circulation; `sent` records the courier */

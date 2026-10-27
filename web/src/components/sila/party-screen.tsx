@@ -34,7 +34,7 @@ import type { ChecklistItem, Doc, Org, Shipment } from "@/lib/sila/types";
 import { onDay } from "@/components/sila/sailing";
 import { answerBl, answerOrder, askLine, claimAccount, declineRequest, nameForwarder, openedLink, releaseByTelex, sendOriginals, setCarriage, updateDates, useSila } from "@/lib/sila/store";
 import { BlPaper } from "@/components/sila/bill";
-import { originalsOwed, originalsWhat } from "@/lib/sila/originals";
+import { originalsFor, originalsOwed, originalsSentBy, originalsWhat } from "@/lib/sila/originals";
 import { TitlePass } from "@/components/sila/title-pass";
 import { SurrenderAnswer } from "@/components/sila/surrender";
 import { ComingToBank, PresentToBank } from "@/components/sila/bank-present";
@@ -705,9 +705,9 @@ function OriginalsCard({ s, me }: { s: Shipment; me: Me }) {
   const [ref, setRef] = useState("");
   const [err, setErr] = useState("");
   const [telex, setTelex] = useState(false);
-  const owed = originalsOwed(st, s);
+  const owed = originalsFor(st, s, me.org.id);
   if (!owed || owed.from !== me.org.id || owed.how === "bank") return null;
-  const what = originalsWhat(s, owed), sent = s.originalsSent, to = L(st.orgs[owed.to]?.short ?? { en: "", ar: "" });
+  const what = originalsWhat(s, owed), sent = originalsSentBy(s, me.org.id), to = L(st.orgs[owed.to]?.short ?? { en: "", ar: "" });
   // (paid in part: the original bills go once the seller confirms the balance reached it)
   const seller = L(st.orgs[s.exporter]?.short ?? { en: "the seller", ar: "البائع" });
   const forBalance = !sent && owed.bills && heldForBalance(s);

@@ -287,6 +287,7 @@ export const requestItems = (a: Actor, ...args: Args<"requestItems">) => { comma
 export const updateDates = (a: Actor, ...args: Args<"updateDates">) => { command("updateDates", a, ...args); };
 export const addInvoice = (a: Actor, ...args: Args<"addInvoice">) => { command("addInvoice", a, ...args); };
 export const dropInvoice = (a: Actor, ...args: Args<"dropInvoice">) => { command("dropInvoice", a, ...args); };
+export const chooseSender = (a: Actor, ...args: Args<"chooseSender">) => { command("chooseSender", a, ...args); };
 export const cancelShipment = (a: Actor, ...args: Args<"cancelShipment">) => { command("cancelShipment", a, ...args); };
 export const sendCreditCancel = (a: Actor, ...args: Args<"sendCreditCancel">) => { command("sendCreditCancel", a, ...args); };
 export const answerCreditCancel = (a: Actor, ...args: Args<"answerCreditCancel">) => { command("answerCreditCancel", a, ...args); };

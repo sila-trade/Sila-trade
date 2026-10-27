@@ -151,9 +151,11 @@ export const handable = (s: Pick<Shipment, "billKind">, it: Pick<ChecklistItem, 
 export const handOf = (s: Pick<Shipment, "handedTo">, it: Pick<ChecklistItem, "owner" | "key">) =>
   s.handedTo?.find((h) => h.from === it.owner && (!h.keys || h.keys.includes(it.key)));
 /** Everyone on the file, in the order the goods meet them. */
-export const partiesOf = (s: Pick<Shipment, "importer" | "exporter" | "forwarder" | "agent" | "broker"> & Partial<Pick<Shipment, "handedTo">>) =>
+export const partiesOf = (s: Pick<Shipment, "importer" | "exporter" | "forwarder" | "agent" | "broker"> & Partial<Pick<Shipment, "handedTo" | "suppliers">>) =>
   // (a company sending a party's documents for it is on the file too)
-  [...new Set([s.exporter, s.forwarder, s.agent, s.importer, s.broker, ...(s.handedTo ?? []).map((h) => h.to)].filter((x): x is string => !!x))];
+  [...new Set([s.exporter, ...(s.suppliers ?? []), s.forwarder, s.agent, s.importer, s.broker, ...(s.handedTo ?? []).map((h) => h.to)].filter((x): x is string => !!x))];
+/** The file's suppliers: the one the file was opened with, then any other whose goods go in the shipment. */
+export const suppliersOf = (s: Pick<Shipment, "exporter"> & Partial<Pick<Shipment, "suppliers">>) => [s.exporter, ...(s.suppliers ?? [])].filter((x) => !!x);
 /**
  * The companies a file is shown to in their workspace: its parties, the line asked to issue its bill, the bill's
  * issuer, and the banks on it (the buyer's, the seller's, the one the goods are consigned to). The server indexes

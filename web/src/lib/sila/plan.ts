@@ -12,7 +12,7 @@ import type { Blocker } from "./refuse";
 import type { Actor } from "./policy";
 import { bankSpace, CUSTOMS, docsOn, hadEarlier, releasePlan, usersOf } from "./view";
 import { namedAs } from "./parties";
-import { ORIGINAL_CERTS, originalsOwed, originalsWhat, paperCerts } from "./originals";
+import { ORIGINAL_CERTS, originalsFor, originalsOwed, originalsSentBy, originalsWhat, paperCerts } from "./originals";
 import { eblReady } from "./kyb";
 import { isLicensed, teamOf } from "./roles";
 import { amends, bankJoined, remindable, awaitsVerification, canNameBroker, canRecordGuarantee, canReturnGuarantee, clearanceOpen, brokerAsked, byLink, papersMissing, canRecordBankRelease, canRecordBankReleaseFromNotice, canAnswerAmendment, canCheckCredit, canConfirmBalance, canReceiveBills, canConfirmPayment, canAnswerCollection, canAnswerWaiver, canNameBank, canNameSupplier, canPresentSet, canSetCollectionTerms, canShare } from "./policy";
@@ -1624,8 +1624,8 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
   }
   // the originals on paper, by courier or with the truck, once the scans are in (through the banks, presenting them is
   // sending them)
-  const owedOriginals = originalsOwed(st, s);
-  if (owedOriginals && owedOriginals.from === me.org.id && owedOriginals.how !== "bank" && !s.originalsSent && !(owedOriginals.bills && heldForBalance(s))) {
+  const owedOriginals = originalsFor(st, s, me.org.id);
+  if (owedOriginals && owedOriginals.from === me.org.id && owedOriginals.how !== "bank" && !originalsSentBy(s, me.org.id) && !(owedOriginals.bills && heldForBalance(s))) {
     const what = originalsWhat(s, owedOriginals);
     return { tone: "do", title: tx(`Send the originals to ${name(owedOriginals.to)}`, `أرسلوا الأصول إلى ${name(owedOriginals.to)}`),
       body: owedOriginals.how === "truck" ? tx(`${upperFirst(what.en)} ${!owedOriginals.bills && owedOriginals.certs.length === 1 ? "travels" : "travel"} with the truck. Record it here once ${!owedOriginals.bills && owedOriginals.certs.length === 1 ? "it is" : "they are"} on board.`, `${what.ar} ترافق الشاحنة. سجّلوا ذلك هنا عند تسليمها للسائق.`)

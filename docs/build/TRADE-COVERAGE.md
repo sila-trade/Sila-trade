@@ -22,7 +22,7 @@ is the yardstick: whether a CargoX customer can do it.
 | Customs, other government agencies | Customs and the seeded agency desks | Guided |
 | A party acting for another | The supplier, a forwarder or the line hands all its documents, or some, to another company on the file or a new one, per shipment, and takes them back (the importer's side: its broker acts for it) | Guided |
 | Financing bank | | **Missing** (step 4) |
-| Consolidator of several suppliers (buying agent) | | **Missing**: moved up by the owner (several suppliers in one shipment) |
+| Consolidator of several suppliers (buying agent) | Several suppliers on one file, each with its own invoice and link; the consolidating forwarder issues the house bill | Guided; a buying agent buying in the importer's name: later |
 | Warehouse, terminal, haulier at destination | After the goods are released | Out |
 
 ## 2. Processes (UN/CEFACT Buy-Ship-Pay)
@@ -102,7 +102,7 @@ transfer to and from other platforms: guided. The eBL for bulk under a charter p
 |---|---|---|---|
 | One invoice and one shipment; several invoices on one shipment; one invoice over several shipments | Guided | Common | Any documents |
 | Shared containers (LCL): the forwarder's house bill, no container of the goods' own, its delivery order | Guided; walked end to end under every payment, by paper bill, waybill and eBL | Common | Any documents |
-| Several suppliers in one shipment | **Missing**: moved up by the owner | Common for small importers | Any documents |
+| Several suppliers in one shipment | Guided: each other supplier sends its own invoice, packing list, certificate of origin and original certificates from its own link; the importer says which supplier sends a certificate; one supplier under a credit or a collection | Common for small importers | Any documents |
 | Originals by courier or through the banks, telex release, sea waybill, shipping guarantee | Guided | Common | eBL only |
 | Goods sold at sea to another buyer | **Missing**: later | Occasional | eBL transfer |
 | Deposit with the balance under a credit or collection | **Missing**: later | Occasional | Not modelled |
@@ -120,12 +120,12 @@ transfer to and from other platforms: guided. The eBL for bulk under a charter p
 ## 10. The holes, in the order to build them
 
 Done on the work branch: asking any party for a document beyond the law's; handing documents to another company per
-shipment; the beneficiary's certificate and the shipping advice; shared containers walked end to end.
+shipment; the beneficiary's certificate and the shipping advice; shared containers walked end to end; several suppliers
+in one shipment.
 
-1. **Several suppliers in one shipment** (moved up by the owner).
-2. **Financing**: trust receipt and Murabaha, after research (step 4).
-3. **Sila's credit check**: clean transport document, on deck, transhipment, insurance risks.
-4. **Later, by decision**: goods sold at sea; transferable, back-to-back, revolving, standby and instalment credits; a
+1. **Financing**: trust receipt and Murabaha, after research (step 4).
+2. **Sila's credit check**: clean transport document, on deck, transhipment, insurance risks.
+3. **Later, by decision**: goods sold at sea; transferable, back-to-back, revolving, standby and instalment credits; a
    deposit with the balance under a credit or collection; FCA's on-board option; the eBL for bulk; collections' case of
    need and partial payments; sending outside a file, forwarding; head offices; webhooks.
 

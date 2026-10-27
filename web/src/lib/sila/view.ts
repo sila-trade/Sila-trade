@@ -94,7 +94,8 @@ export function seesDoc(st: St, s: Shipment, org: string, id: string): boolean {
   // presented to it with the last of them, and it examines them from then (UCP 600 Art. 14 b)
   if (org === s.bank && bankRole(s, org) && (s.payment === "lc" ? creditConfirmed(st, s) : true) && !notForBank(d) && bankSetDefault(st, s).includes(id)) return true;
   // the transport document, to its shipper as the carrier issued it: it presents it, or sends it on, itself
-  if (org === s.exporter && CARRIAGE.includes(d.type)) return true;
+  // (and to each other supplier whose goods it carries: its proof of export)
+  if ((org === s.exporter || !!s.suppliers?.includes(org)) && CARRIAGE.includes(d.type)) return true;
   // under C and D terms the seller's own forwarder books the carriage from the seller's shipping papers, as the seller
   // sends them (S5, S8): the buyer has no part in it
   if (org === s.forwarder && sellerCarries(s.incoterm) && d.submittedBy === s.exporter && SHIPPER_PAPERS.includes(d.type)) return true;

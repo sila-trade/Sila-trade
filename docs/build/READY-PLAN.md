@@ -39,14 +39,14 @@ From today's review and the code; step 2 completes it line by line against the r
 
 | Dimension | Guided | Missing | Out by decision |
 |---|---|---|---|
-| Parties | Buyer, seller, each side's forwarder, line, agent at arrival, broker (or whoever arranges the clearance), the buyer's, seller's and confirming banks; a company sending another's documents for it. Certificate issuers (chamber, authority, inspection company, insurer) through the seller or importer, as the trade does | Financing by the bank; a buying agent consolidating suppliers | |
+| Parties | Buyer, one or several sellers, each side's forwarder, line, agent at arrival, broker (or whoever arranges the clearance), the buyer's, seller's and confirming banks; a company sending another's documents for it. Certificate issuers (chamber, authority, inspection company, insurer) through the seller or importer, as the trade does | Financing by the bank; a buying agent buying in the importer's name | |
 | Processes | Order and proforma, booking dates, carriage, arrival and delivery order, the declaration prepared and filed, settlement through the banks | Financing | What follows the filing |
 | Incoterms | All 11; under EXW the buyer's own carrier issues the transport document (on the work branch) | | |
 | Transport documents | Bill of lading (paper, to order or straight), sea waybill, eBL, charter party bill, multimodal bill by sea and road, air waybill, road consignment note, delivery order, shipping guarantee | eBL for bulk; switch bills | Courier and post receipts |
 | Payment | Open account, advance, deposit then balance, collections (D/P, D/A), credits (sight, deferred, acceptance, confirmed, amended, refused, drawn over several shipments, electronic) | Transferable, revolving and standby credits; deposit with the balance under a credit or collection | |
 | Financing | | Import finance against a trust receipt; Murabaha | |
 | Cargo | Containers, shared containers (LCL), bulk, air, trucks | | |
-| Shipment structure | Several invoices on one shipment; one invoice or one credit over several shipments | Several suppliers in one shipment (moved up) | |
+| Shipment structure | Several invoices on one shipment; several suppliers in one shipment; one invoice or one credit over several shipments | | |
 | Title and release | Originals by courier or through the banks, telex release, eBL title, sea waybill, shipping guarantee | Goods sold at sea to another buyer | |
 | Customs regimes | Home use, exemptions, returned goods, re-export, GCC first entry by road | | Temporary admission, transit, free zones, couriers, individuals |
 | Who acts for whom | The broker for the importer; the forwarder, line or supplier naming the broker; any company the supplier, a forwarder or the line hands its documents to, per shipment | | |
@@ -82,8 +82,10 @@ bank decides; Sila records its decision and reference, the documents made out as
 release against the trust receipt or the sale. Researched first from the Kuwaiti banks' published trade-finance terms
 and AAOIFI's Shari'ah standard on Murabaha, then built.
 
-**5. The holes the map shows**, built in the order clients would meet them, against CargoX: first several suppliers in
-one shipment, with the buying agent who consolidates them (moved up by the owner).
+**5. The holes the map shows**, built in the order clients would meet them, against CargoX. Several suppliers in one
+shipment (moved up by the owner) is built: each other supplier joins the file through its own invoice, from its own
+link, paid between it and the importer; the importer says which supplier sends a certificate; a file under a credit or
+a collection keeps its one supplier.
 
 **6. Every defect, and how it is resolved.** Kept as test data: each way a shipment goes wrong (a document missing,
 late, wrong or disagreeing; a party silent, declining, named wrongly, replaced; a payment short or late; a credit

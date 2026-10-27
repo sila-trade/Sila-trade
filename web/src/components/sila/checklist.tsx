@@ -6,12 +6,14 @@ import { fmtDate } from "@/lib/format";
 import { askedAgain, DOC, readField } from "@/lib/sila/catalog";
 import { exemptible, goodToAdd, isActionable, isDueSoon, isOpen, isOverdue, askedRecently, ownerOf as ruleOwner, remindedToday, cmpDate, ruleNote } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
-import { addInvoice, askDocument, askOptional, correctDetails, dropInvoice, passOn, recordExemption, resolveReview, withdrawAsk } from "@/lib/sila/store";
+import { addInvoice, askDocument, askOptional, chooseSender, correctDetails, dropInvoice, passOn, recordExemption, resolveReview, withdrawAsk } from "@/lib/sila/store";
 import { LIBRARY } from "@/lib/sila/library";
 import { isGov } from "@/lib/sila/gov";
 import { partiesOf } from "@/lib/sila/engine";
-import { PAPER_TYPES } from "@/lib/sila/catalog";
-import { canAddInvoice, canAmend, canAskDocument, canPassOn, canRecordExemption, onImporterSide } from "@/lib/sila/policy";
+import { countriesBy, PAPER_TYPES } from "@/lib/sila/catalog";
+import { HOME } from "@/lib/sila/home";
+import { suppliersOf } from "@/lib/sila/engine";
+import { canAddInvoice, canAddSupplier, canAmend, canAskDocument, canChooseSender, canPassOn, canRecordExemption, onImporterSide, senderChoosable } from "@/lib/sila/policy";
 import { bodyShort, type BodyId } from "@/lib/sila/law";
 import { AGENT_NAME, hasAgent } from "@/lib/sila/catalog";
 import type { NewParty } from "@/lib/sila/actions";
@@ -196,15 +198,51 @@ export function Checklist({ s, me, onSubmit, onReturn, onRemind, onView, onOpen,
   );
 }
 
-/** A transport document covering several invoices: the next one, with its packing list; one added and not sent yet can go. */
+/**
+ * A transport document covering several invoices: the next one, with its packing list; one added and not sent yet can
+ * go. Or another supplier's invoice, where the goods were bought from several suppliers: it gets its own link.
+ */
 export function MoreInvoices({ s, me }: { s: Shipment; me: Me }) {
+  const { L } = useT();
   const tx = useTx();
+  const [other, setOther] = useState(false);
+  const [sup, setSup] = useState("");
+  const [f, setF] = useState({ name: "", email: "", country: s.origin.country });
   const parts = [...new Set(s.checklist.filter((i) => i.part).map((i) => i.part!))];
   const unsent = parts.filter((n) => s.checklist.filter((i) => i.part === n).every((i) => !i.doc && i.state === "to_submit"));
+  const others = canAddSupplier(me.st, me.actor, s);
+  // the suppliers the importer knows, besides the file's own
+  const known = Object.values(me.st.orgs).filter((o) => o.kind === "trading" && o.profile === "exporter" && !o.removed && o.id !== s.exporter);
+  const ok = sup === "__new" ? !!f.name.trim() && /\S+@\S+\.\S+/.test(f.email) && !!f.country : !!sup;
+  const add = () => { addInvoice(me.actor, s.id, sup === "__new" ? { name: f.name.trim(), email: f.email.trim(), country: f.country } : sup); setOther(false); setSup(""); };
   return (
-    <div className="flex flex-wrap items-center gap-2 border-t border-line px-5 py-3">
-      <button onClick={() => addInvoice(me.actor, s.id)} className={cx(btn.secondary, "px-3 py-1.5")}><Plus className="size-4" />{tx("Add an invoice", "أضيفوا فاتورة")}</button>
-      {unsent.map((n) => <button key={n} onClick={() => dropInvoice(me.actor, s.id, n)} className={cx(btn.ghost, "px-3 py-1.5")}>{tx(`Take invoice ${n} off`, `احذفوا الفاتورة ${n}`)}</button>)}
+    <div className="border-t border-line px-5 py-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <button onClick={() => addInvoice(me.actor, s.id)} className={cx(btn.secondary, "px-3 py-1.5")}><Plus className="size-4" />{tx("Add an invoice", "أضيفوا فاتورة")}</button>
+        {others && <button onClick={() => setOther(!other)} aria-expanded={other} className={cx(btn.secondary, "px-3 py-1.5")}><Plus className="size-4" />{tx("Another supplier's invoice", "فاتورة مورد آخر")}</button>}
+        {unsent.map((n) => <button key={n} onClick={() => dropInvoice(me.actor, s.id, n)} className={cx(btn.ghost, "px-3 py-1.5")}>{tx(`Take invoice ${n} off`, `احذفوا الفاتورة ${n}`)}</button>)}
+      </div>
+      {other && (
+        <div className="mt-3 grid gap-2 sm:grid-cols-2">
+          <select id="inv-supplier" aria-label={tx("Supplier", "المورد")} value={sup} onChange={(e) => setSup(e.target.value)} className={cx(field, "sm:col-span-2")}>
+            <option value="" disabled>{tx("Which supplier", "أي مورد")}</option>
+            {known.map((o) => <option key={o.id} value={o.id}>{L(o.short)}</option>)}
+            <option value="__new">{tx("A new supplier", "مورد جديد")}</option>
+          </select>
+          {sup === "__new" && <>
+            <input id="inv-name" aria-label={tx("Company name", "اسم الشركة")} placeholder={tx("Company name", "اسم الشركة")} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} className={field} />
+            <input id="inv-email" aria-label={tx("Their e-mail", "بريدهم")} placeholder={tx("Their e-mail", "بريدهم")} type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} className={cx(field, "ltr")} />
+            <select id="inv-country" aria-label={tx("Country", "الدولة")} value={f.country} onChange={(e) => setF({ ...f, country: e.target.value })} className={cx(field, "sm:col-span-2")}>
+              {countriesBy(L, [HOME.country]).map(([k, v]) => <option key={k} value={k}>{L(v)}</option>)}
+            </select>
+          </>}
+          <p className="text-[12px] text-faint sm:col-span-2">{tx("It gets its own link for its invoice and packing list. You pay it between you, outside this file's terms.", "يصله رابطه الخاص لفاتورته وقائمة تعبئته. وتدفعون له فيما بينكم، خارج شروط هذا الملف.")}</p>
+          <div className="flex gap-2 sm:col-span-2">
+            <button disabled={!ok} onClick={add} className={cx(btn.primary, "px-3 py-1.5")}>{tx("Add its invoice", "أضيفوا فاتورته")}</button>
+            <button onClick={() => setOther(false)} className={cx(btn.ghost, "px-3 py-1.5")}>{tx("Cancel", "إلغاء")}</button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -262,6 +300,7 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, onBroker, re
   // a party that won't use its link: the importer or its broker adds its document as received outside Sila
   // (never one that is with the importer, not sent on to this party yet: it is the importer's and its sender's)
   const forThem = !readOnly && !mine && isOpen(it) && !it.held && !!onSubmit && addsFor(me.st, s, me.actor, it);
+  const choosing = !readOnly && canChooseSender(me.st, me.actor, s) && senderChoosable(s, it);
   // asked for by customs or an agency, with the importer's side to decide: ask whoever issues it, or answer it yourselves
   const passable = !readOnly && canPassOn(s, me.actor, it);
   // the broker's appointment is signed in Sila, never uploaded: where it stands, and the importer's step on it
@@ -293,7 +332,12 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, onBroker, re
             <Explain title={it.label} body={[...(docHelp(it.type, s)?.body ?? []), ...(rule ? [ruleNote(rule, s)] : []), ...(it.addedBy === "credit" ? [{ en: "The letter of credit calls for it: the supplier presents it to the bank to be paid.", ar: "يطلبه الاعتماد المستندي: يقدّمه المورد إلى البنك ليُدفع له." }] : [])]} className="-ms-1" />
           </div>
           <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-muted">
-            {owner && <span className="inline-flex items-center gap-1">{mine ? <span className="font-medium text-navy-800">{tx("You", "أنتم")}</span> : <OrgLine org={me.st.orgs[it.owner]} />}</span>}
+            {owner && (choosing
+              // several suppliers on the file: which of them sends it, the importer's to say
+              ? <select aria-label={tx("Who sends it", "من يرسله")} value={it.owner} onChange={(e) => chooseSender(me.actor, s.id, it.key, e.target.value)} className="rounded-md border border-line bg-surface px-1.5 py-0.5 text-[12px]">
+                  {suppliersOf(s).map((o) => <option key={o} value={o}>{L(me.st.orgs[o]?.short ?? { en: o, ar: o })}</option>)}
+                </select>
+              : <span className="inline-flex items-center gap-1">{mine ? <span className="font-medium text-navy-800">{tx("You", "أنتم")}</span> : <OrgLine org={me.st.orgs[it.owner]} />}</span>)}
             {it.addedBy === "credit" && <span>{tx("For the letter of credit", "للاعتماد المستندي")}</span>}
             {doc && !isOpen(it) ? <span>{it.type === "MANDATE" ? tx("Signed", "وُقّع") : tx("Submitted", "قُدّم")} {fmtDate(doc.at, lang)}</span>
               // with the importer, not sent on yet: a party it isn't sent to sees only that its sender is correcting it (the

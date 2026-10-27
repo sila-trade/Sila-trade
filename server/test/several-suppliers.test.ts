@@ -1,0 +1,101 @@
+import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { COMMANDS, type NewShipment } from "@core/actions";
+import { resetEnv, setEnv } from "@core/env";
+import { seed } from "@core/seed";
+import type { State } from "@core/types";
+import { seesDoc } from "@core/view";
+import { senderChoosable } from "@core/policy";
+import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
+
+// Several suppliers in one shipment (docs/build/READY-PLAN.md step 5): goods bought from more than one supplier and
+// loaded together. Each other supplier joins the file through its own invoice and packing list (and certificate of
+// origin), from its own link; the importer says which supplier sends a certificate; each is paid between it and the
+// importer, so a file under a credit or a collection keeps its one supplier.
+
+const AT = "2026-10-01T09:00:00.000Z";
+const imp = { org: "gulf", person: "p-fatima" }, sup = { org: "ningbo", person: "p-chen" };
+let st: State;
+const file = (id: string) => st.shipments.find((s) => s.id === id)!;
+const item = (id: string, t: string, part?: number) => file(id).checklist.find((i) => i.type === t && (i.part ?? 1) === (part ?? 1) && !i.question)!;
+const pdf = (n: string) => ({ name: `${n}.pdf`, size: 1000, sha256: n.split("").map((c) => c.charCodeAt(0).toString(16)).join("").padEnd(64, "0").slice(0, 64) });
+const req = (id: string, org: string) => st.requests.find((r) => r.shipment === id && r.to === org && r.state === "open");
+const as = (org: string) => ({ org, person: Object.values(st.people).find((p) => p.org === org)!.id });
+const code = (f: () => unknown) => { try { f(); return "none"; } catch (e) { return (e as { code?: string }).code; } };
+const open = (more: Partial<NewShipment> = {}) => {
+  const id = COMMANDS.createShipment(st, imp, { mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "FOB Ningbo",
+    codes: ["940542000000"], share: true, broker: "mirqab", payment: "open", billKind: "paper", etd: "2026-10-10", eta: "2026-10-30", ...more } as NewShipment) as string;
+  if (file(id).checklist.some((i) => i.type === "PROFORMA")) COMMANDS.submitDocument(st, sup, id, item(id, "PROFORMA").key, pdf("pi"), "link", undefined, { number: "PI-1", currency: "USD", total: 9000 });
+  return id;
+};
+const second = (id: string) => COMMANDS.addInvoice(st, imp, id, { name: "Yiwu Sunrise Toys Co., Ltd.", email: "sales@sunrise-toys.example", country: "CN" });
+const other = (id: string) => file(id).suppliers![0];
+
+beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
+beforeEach(() => { resetEnv(); setEnv({ fabricate: false, now: () => Date.parse(AT) }); st = seed(AT); });
+
+describe("several suppliers in one shipment", () => {
+  it("another supplier joins through its own invoice and packing list, asked of it from its own link", () => {
+    const id = open();
+    second(id);
+    const b = other(id);
+    expect(st.orgs[b].name.en).toBe("Yiwu Sunrise Toys Co., Ltd.");
+    expect(item(id, "INV", 2).owner).toBe(b);
+    expect(item(id, "PL", 2).owner).toBe(b);
+    expect(req(id, b)?.keys).toEqual(expect.arrayContaining([item(id, "INV", 2).key, item(id, "PL", 2).key]));
+    expect([...st.notices.filter((n) => n.org === b).map((n) => n.title.en), ...st.mails.filter((m) => m.to === b).map((m) => m.subject.en)].some((x) => /needs \d documents/.test(x))).toBe(true);
+    // what it sends is its own, and its prices stay between it and the importer
+    COMMANDS.submitDocument(st, as(b), id, item(id, "INV", 2).key, pdf("inv2"), "link", undefined, { number: "SR-INV-1", currency: "USD", total: 4000 });
+    const inv2 = item(id, "INV", 2).doc!;
+    expect(st.docs[inv2].submittedBy).toBe(b);
+    expect(seesDoc(st, file(id), "ningbo", inv2)).toBe(false);
+    COMMANDS.submitDocument(st, sup, id, item(id, "INV").key, pdf("inv1"), "link", undefined, { number: "NE-INV-1", currency: "USD", total: 9000 });
+    expect(seesDoc(st, file(id), b, item(id, "INV").doc!)).toBe(false);
+    // it can't send the first supplier's documents
+    expect(code(() => COMMANDS.submitDocument(st, as(b), id, item(id, "PL").key, pdf("pl1"), "link"))).toBe("not_yours");
+  });
+
+  it("under a credit or a collection the file keeps its one supplier", () => {
+    const lc = open({ payment: "lc" });
+    expect(code(() => second(lc))).toBe("not_now");
+    const dp = open({ payment: "cad", collection: "dp" } as Partial<NewShipment>);
+    expect(code(() => second(dp))).toBe("not_now");
+    // nor does the supplier add another supplier
+    const id = open();
+    expect(code(() => COMMANDS.addInvoice(st, sup, id, "gulf"))).toBe("not_now");
+  });
+
+  it("paid in advance, the other supplier is asked at once: its payment is between it and the importer", () => {
+    const id = open({ payment: "advance" });
+    second(id);
+    expect(req(id, other(id))?.keys).toContain(item(id, "INV", 2).key);
+  });
+
+  it("the importer says which supplier sends a certificate", () => {
+    // biscuits, which need a health certificate from their maker
+    const id = open({ codes: ["190531000000"] });
+    second(id);
+    const b = other(id);
+    const cert = file(id).checklist.find((i) => i.owner === "ningbo" && senderChoosable(file(id), i));
+    expect(cert).toBeTruthy();
+    COMMANDS.chooseSender(st, imp, id, cert!.key, b);
+    expect(file(id).checklist.find((i) => i.key === cert!.key)!.owner).toBe(b);
+    expect(req(id, b)?.keys).toContain(cert!.key);
+    expect(req(id, "ningbo")?.keys ?? []).not.toContain(cert!.key);
+    expect(code(() => COMMANDS.submitDocument(st, sup, id, cert!.key, pdf("c"), "link"))).toBe("not_yours");
+    // an invoice's own papers stay with its supplier, and only the importer's side chooses
+    expect(code(() => COMMANDS.chooseSender(st, imp, id, item(id, "INV").key, b))).toBe("not_choosable");
+    // nor what covers the whole shipment
+    expect(code(() => COMMANDS.chooseSender(st, imp, id, item(id, "BL").key, b))).toBe("not_choosable");
+    expect(code(() => COMMANDS.chooseSender(st, sup, id, cert!.key, "ningbo"))).toBe("not_yours");
+  });
+
+  it("its invoice taken off before anything is sent: the other supplier leaves the file and its link stops working", () => {
+    const id = open();
+    second(id);
+    const b = other(id), token = req(id, b)!.token;
+    COMMANDS.dropInvoice(st, imp, id, 2);
+    expect(file(id).suppliers).toBeUndefined();
+    expect(st.requests.find((r) => r.shipment === id && r.to === b)!.token).not.toBe(token);
+    expect(req(id, b)).toBeUndefined();
+  });
+});

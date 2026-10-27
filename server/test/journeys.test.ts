@@ -142,7 +142,7 @@ const MORE_TURNS: Pace[] = ["line-declines", "agent-declines", "appointment-decl
   "corrects-codes", "broker-removed", "line-removed", "agent-removed", "importer-removed", "release-adds-rule", "tariff-adds", "unshared-early", "resent", "prepares-early", "transfer-currency", "transfer-short", "invoice-differs", "unappointed-waiting", "insurance-late", "invoice-other-buyer",
   "unpaid-held", "unpaid-lapsed", "unpaid-delivered", "refused-returning", "returning-named", "refused-instructions", "maturity-differs", "flawed",
   "waiver-declined", "not-waived-returned", "instructions-honoured", "refused-twice", "waived-holding",
-  "unpaid-returned", "unpaid-protested", "unpaid-delivered-free", "held-returned", "unpaid-again-refused", "dishonoured-held", "named-bill", "two-invoices", "shipping-guarantee", "industry-exemption", "duty-exempt", "drawn-under-credit", "bulk", "multimodal", "seller-forwarder", "carriage-stated", "mode-moved", "telex-agreed", "telex-released", "draws-later", "corrects-origin", "arranges-later", "asks-extra", "hands-some", "forwarder-hands", "shared-container"];
+  "unpaid-returned", "unpaid-protested", "unpaid-delivered-free", "held-returned", "unpaid-again-refused", "dishonoured-held", "named-bill", "two-invoices", "shipping-guarantee", "industry-exemption", "duty-exempt", "drawn-under-credit", "bulk", "multimodal", "seller-forwarder", "carriage-stated", "mode-moved", "telex-agreed", "telex-released", "draws-later", "corrects-origin", "arranges-later", "asks-extra", "hands-some", "forwarder-hands", "shared-container", "two-suppliers"];
 /**
  * Who books the carriage and sends its document: the party that books it (the importer under E and F terms, the
  * supplier under C and D) through its forwarder, through its shipping line (the supplier, by sea: Sila's screens give the
@@ -212,6 +212,9 @@ const pacesOf = (pay: string): Pace[] => ([...timingsOf(pay), "returns-invoice",
   // (the importer's forwarder consolidates the goods in a shared container: its house bill lists no container of their
   // own, and it gives the delivery order at arrival)
   "shared-container" as Pace,
+  // (goods bought from two suppliers and loaded together: the second sends its own invoice and packing list, and the
+  // certificate the importer has it send)
+  ...(pay === "open" || pay === "advance" || pay === "ncv" ? ["two-suppliers"] as Pace[] : []),
   // (choices made or corrected after opening: how the goods travel, stated by the party contracting the carriage or moved
   // by the importer; the country of origin; the clearance left to another party; the telex release agreed later or chosen
   // at release; drawn under a credit already issued)
@@ -536,7 +539,7 @@ type Pace = "as-told" | "bank-late" | "takes-late" | "pays-late" | "returns-invo
   | "waiver-declined" | "not-waived-returned" | "instructions-honoured" | "refused-twice" | "waived-holding"
   | "unpaid-returned" | "unpaid-protested" | "unpaid-delivered-free" | "held-returned" | "unpaid-again-refused" | "dishonoured-held" | "named-bill" | "two-invoices" | "shipping-guarantee" | "industry-exemption" | "duty-exempt" | "drawn-under-credit" | "bulk" | "multimodal" | "seller-forwarder"
   | "carriage-stated" | "mode-moved" | "telex-agreed" | "telex-released" | "draws-later" | "corrects-origin" | "arranges-later" | "asks-extra"
-  | "hands-some" | "forwarder-hands" | "shared-container";
+  | "hands-some" | "forwarder-hands" | "shared-container" | "two-suppliers";
 /** Kuwait's tariff changed by a walk, put back before the next */
 let tariffMoved = false;
 /** the importer a broker opens its file for, where it isn't Gulf Horizon (a client the broker invited to Sila) */
@@ -597,8 +600,8 @@ function planAt(org: string, w: typeof words | typeof arabic, at: number): Plan 
   try { return planFor(s, me, at, w as never); } catch (e) { problems.push(`${org}'s plan throws: ${(e as Error).message}`); return undefined; }
 }
 /** whom a party is to this file, as the audit of what it is told reads it */
-const roleOf = (org: string): string => { const s = file(); return !s ? "?" : org === s.importer ? "importer" : org === s.broker || org === s.awaitingBroker ? "broker" : org === s.exporter ? "seller" : org === s.forwarder ? "forwarder" : s.handedTo?.some((h) => h.to === org) ? `${roleOf(s.handedTo.find((h) => h.to === org)!.from)}'s agent` : org === s.bank ? "importer's bank" : org === s.sellerBank ? "seller's bank" : org === s.agent ? "shipping agent" : org === s.line ? "line" : org === CUSTOMS ? "customs" : st.orgs[org]?.kind ?? org; };
-const parties = () => { const s = file(); return [...new Set([s.importer, s.broker, s.awaitingBroker, s.exporter, s.forwarder, ...(s.handedTo ?? []).map((h) => h.to), s.bank, s.sellerBank, s.agent, s.line].filter((x): x is string => !!x && !!st.orgs[x]))]; };
+const roleOf = (org: string): string => { const s = file(); return !s ? "?" : org === s.importer ? "importer" : org === s.broker || org === s.awaitingBroker ? "broker" : org === s.exporter ? "seller" : s.suppliers?.includes(org) ? "other supplier" : org === s.forwarder ? "forwarder" : s.handedTo?.some((h) => h.to === org) ? `${roleOf(s.handedTo.find((h) => h.to === org)!.from)}'s agent` : org === s.bank ? "importer's bank" : org === s.sellerBank ? "seller's bank" : org === s.agent ? "shipping agent" : org === s.line ? "line" : org === CUSTOMS ? "customs" : st.orgs[org]?.kind ?? org; };
+const parties = () => { const s = file(); return [...new Set([s.importer, s.broker, s.awaitingBroker, s.exporter, ...(s.suppliers ?? []), s.forwarder, ...(s.handedTo ?? []).map((h) => h.to), s.bank, s.sellerBank, s.agent, s.line].filter((x): x is string => !!x && !!st.orgs[x]))]; };
 /** the companies the walks name by their e-mail, not on Sila: the seller's bank, an agent at arrival, another agent the
  * importer asks for the delivery order, a line the supplier books with */
 const SELLER_BANK = { name: "Bank of Ningbo, Trade Finance", email: "tradefinance@bankofningbo.example" };
@@ -1309,6 +1312,17 @@ function moveOnce(): boolean {
   }
   // a document the law doesn't require, asked of the supplier once it is named
   if (pace === "asks-extra" && !turned && st.orgs[s.exporter] && !s.checklist.some((i) => i.type === "INSPECTION")) { taking(imp, "asks the supplier for an inspection certificate", () => COMMANDS.askDocument(st, actor(imp), id, "INSPECTION", s.exporter)); return true; }
+  // goods from a second supplier, loaded with the first's: the importer adds its invoice, then has it send a certificate
+  // its goods need
+  if (pace === "two-suppliers" && !turned && st.orgs[s.exporter] && rules.canAddSupplier(st, actor(imp), s)) {
+    taking(imp, "adds a second supplier's invoice", () => COMMANDS.addInvoice(st, actor(imp), id, { name: "Yiwu Sunrise Trading Co., Ltd.", email: "sales@sunrise-trading.example", country: s.origin.country })); return true;
+  }
+  const cert = s.suppliers?.length ? s.checklist.find((i) => i.owner === s.exporter && rules.senderChoosable(s, i)) : undefined;
+  if (pace === "two-suppliers" && turned && cert && !once.has("sender")) {
+    once.add("sender");
+    const b = s.suppliers![0];
+    taking(imp, `has ${nm(b)} send the ${cert.label.en}`, () => COMMANDS.chooseSender(st, actor(imp), id, cert.key, b)); return true;
+  }
   // the importer's forwarder hands its transport document to its agent at origin, which issues it for it
   const tr = s.forwarder ? s.checklist.find((i) => TRANSPORT.includes(i.type) && i.owner === s.forwarder && isOpen(i) && !i.doc && handable(s, i)) : undefined;
   if (pace === "forwarder-hands" && !turned && tr && s.forwarder !== s.exporter && st.orgs[s.forwarder!] && rules.canHandOver(st, s, actor(s.forwarder!))) {
@@ -2281,6 +2295,12 @@ function walk(name: string, opening: Partial<NewShipment>, p: Pace, setup: Setup
   if ((pace === "industry-exemption" || pace === "duty-exempt") && turned && !s.cancelled && s.dutyExempt?.basis !== "repaired" && sheetDuty(st, s).each.some((x) => !x.exempt && !x.free && s.dutyExempt?.codes.some((c) => x.tariff?.code.startsWith(c)))) problems.push(`the ${s.dutyExempt?.basis} exemption leaves a line it covers in the duty estimate`);
   if (pace === "duty-exempt" && !turned) problems.push("the walk never recorded the exemption");
   // drawn under the earlier file's credit: what it drew comes off what the credit has left
+  // the second supplier sent its own invoice and packing list
+  if (pace === "two-suppliers" && turned && isDeclared(s)) {
+    const b = s.suppliers?.[0];
+    for (const i of s.checklist.filter((x) => x.part && x.owner === b)) if (!i.doc || st.docs[i.doc]?.submittedBy !== b) problems.push(`the second supplier's ${i.label.en} didn't come from it`);
+    if (!b) problems.push("the second supplier left the file");
+  }
   // consolidated in a shared container: no container of their own to return, and the consolidator's delivery order
   if (pace === "shared-container" && turned && isDeclared(s)) {
     if (s.refs.container) problems.push(`a shared container lists containers of the goods' own: ${s.refs.container}`);

@@ -2,6 +2,7 @@ import { agencyScope, forAgency } from "./agency";
 import { isHome } from "./home";
 import { advancePending, adviceDue, awaitingOriginals, creditConfirmed, creditOf, docsWithBank, importerAsk, proformaPending, shortDue, shortOwed, unpaidInstruction } from "./bank";
 import { DOC_GROUPS, hasAgent, papersFor, sellerCarries } from "./catalog";
+import { LIBRARY } from "./library";
 import { billsOut, collectingOf, docOf, exemptible, fileParties, handable, hasArrived, heldForBalance, isClosed, isDeclared, isOpen, orderOf, partiesOf } from "./engine";
 import { afterFilingOn, agenciesAct, clock, fabricating, inSandbox } from "./env";
 import { kwDay } from "../format";
@@ -44,6 +45,22 @@ const person = (st: St, a: Actor) => {
  * A transport document covering several invoices: the importer, its broker or the supplier adds the next invoice (with
  * its packing list) while the declaration isn't approved yet.
  */
+/**
+ * The importer or its broker adds another supplier's invoice to the file: goods bought from several suppliers, loaded
+ * together. Not under a credit or a collection (one beneficiary, one drawer), and before the declaration is approved.
+ */
+export const canAddSupplier = (st: St, a: Actor, s: Shipment) => !s.cancelled && !isClosed(s) && ["not_ready", "draft"].includes(s.declaration.state)
+  && onImporterSide(s, a.org) && !!person(st, a) && !!s.exporter && ["open", "advance", "ncv"].includes(s.payment ?? "");
+/**
+ * What the importer may have another supplier send: a certificate its goods need (a conformity, health or analysis
+ * certificate, an inspection), or the weight certificate. Not an invoice's own papers, which each supplier sends with its
+ * invoice, nor what covers the whole shipment (the transport document, the insurance), the file's supplier's.
+ */
+export const senderChoosable = (s: Shipment, it: ChecklistItem) => !it.part && !it.question && isOpen(it) && !it.doc
+  && [s.exporter, ...(s.suppliers ?? [])].includes(it.owner) && (CERTIFICATES.has(it.type) || it.type === "WEIGHT");
+const CERTIFICATES = new Set(LIBRARY.filter((e) => e.family === "certificates").map((e) => e.type));
+/** With several suppliers on the file, the importer or its broker says which of them sends a document still to send. */
+export const canChooseSender = (st: St, a: Actor, s: Shipment) => !s.cancelled && !isClosed(s) && onImporterSide(s, a.org) && !!person(st, a) && (s.suppliers?.length ?? 0) > 0;
 export const canAddInvoice = (st: St, a: Actor, s: Shipment) => !s.cancelled && !isClosed(s) && ["not_ready", "draft"].includes(s.declaration.state)
   && [s.importer, s.broker, s.exporter].includes(a.org) && (!!person(st, a) || a.org === s.exporter);
 export const canRecordStep = (st: St, a: Actor, s: Shipment) => afterFilingOn() && s.declaration.state !== "approved" && isDeclaredState(s) && !s.cancelled && !!person(st, a) && (a.org === s.importer || a.org === s.broker);

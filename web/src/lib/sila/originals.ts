@@ -13,7 +13,14 @@ export { ORIGINAL_CERTS };
  * through the banks under a credit or a collection, with the documents (bank-set); by road, with the truck. `from`: who
  * holds them, the bill's sender.
  */
-export function originalsOwed(st: Pick<State, "docs">, s: Shipment): { bills: boolean; certs: DocType[]; how: "courier" | "bank" | "truck"; to: string; from: string } | undefined {
+export function originalsOwed(st: Pick<State, "docs">, s: Shipment, by?: string): { bills: boolean; certs: DocType[]; how: "courier" | "bank" | "truck"; to: string; from: string } | undefined {
+  // another supplier on the file sends the original certificates it sent itself, to the importer, once the goods are
+  // shipped (its deal is outside the file's terms: never through the banks)
+  if (by && s.suppliers?.includes(by)) {
+    const own = ORIGINAL_CERTS.filter((t) => s.checklist.some((i) => i.type === t && !!i.doc && i.owner === by));
+    if (!own.length || !s.checklist.some((i) => CARRIAGE_TYPES.includes(i.type) && !!i.doc)) return undefined;
+    return { bills: false, certs: own, how: s.mode === "land" ? "truck" : "courier", to: s.importer, from: by };
+  }
   // (a bill of lading, or by road the multimodal bill from origin)
   const bl = s.checklist.find((i) => (i.type === "BL" || (i.type === "FBL" && s.multimodal)) && !!i.doc);
   const bill = bl?.doc ? st.docs[bl.doc] : undefined;
@@ -21,11 +28,12 @@ export function originalsOwed(st: Pick<State, "docs">, s: Shipment): { bills: bo
   const paper = bill?.ebl?.state === "paper" ? bill.ebl : undefined;
   const bills = !!bill && (!bill.ebl || !!paper) && s.billKind !== "swb" && !!s.originals && s.originals.how !== "telex";
   const holder = paper ? (paper.holder === s.importer ? paper.carrier : paper.holder) : bill?.submittedBy;
-  const certs = ORIGINAL_CERTS.filter((t) => s.checklist.some((i) => i.type === t && !!i.doc));
+  // (the original certificates the file's own sender has: another supplier sends its own, above)
+  const certs = ORIGINAL_CERTS.filter((t) => s.checklist.some((i) => i.type === t && !!i.doc && !s.suppliers?.includes(i.owner)));
   if (!bills && !certs.length) return undefined;
   // they go once the goods are shipped, with the transport document (by road, with the truck)
   if (!s.checklist.some((i) => CARRIAGE_TYPES.includes(i.type) && !!i.doc)) return undefined;
-  const certFrom = (ts: DocType[]) => s.checklist.find((i) => ts.includes(i.type) && !!i.doc)?.owner ?? s.exporter;
+  const certFrom = (ts: DocType[]) => s.checklist.find((i) => ts.includes(i.type) && !!i.doc && !s.suppliers?.includes(i.owner))?.owner ?? s.exporter;
   // paid through the banks, what the credit or the collection calls for travels with the documents to the importer's
   // bank, which releases them against payment or acceptance (a collection carries the seller's certificates with its
   // documents). A bill its sender sends otherwise (a third original straight to the buyer, as a credit may allow), and a
@@ -37,6 +45,11 @@ export function originalsOwed(st: Pick<State, "docs">, s: Shipment): { bills: bo
   }
   return { bills, certs, how: s.mode === "land" && !(bills && s.multimodal) ? "truck" : "courier", to: s.importer, from: bills ? holder! : certFrom(certs) };
 }
+
+/** The originals `org` sends: another supplier its own certificates, anyone else the file's (the bills and the rest). */
+export const originalsFor = (st: Pick<State, "docs">, s: Shipment, org: string) => originalsOwed(st, s, org);
+/** Whether `org` recorded sending its originals. */
+export const originalsSentBy = (s: Shipment, org: string) => (s.suppliers?.includes(org) ? s.originalsSentBy?.[org] : s.originalsSent);
 
 /** The certificates in a set an agency takes only on paper: with an eBL they still travel to the bank by courier. */
 export const paperCerts = (st: Pick<State, "docs">, docs: string[]) => docs.filter((d) => ORIGINAL_CERTS.includes(st.docs[d]?.type as DocType));
