@@ -1,123 +1,114 @@
 # From now to a product ready for real shipments
 
-Written 27 October 2026, evening, after the owner's review of the workflow gaps. It follows `MVP-PLAN.md`: steps 1–9
-there are done; step 10 (blockchain on Polygon) stays later; step 11 (release, the owner's run, the pilot) is the end
-of this plan. Nothing merges into `sila-redesign` or deploys until the owner has gone through phase 5.
+Rewritten 27 October 2026, night, after the owner's review of strategy. It replaces the earlier version of this plan.
+Nothing merges into `sila-redesign` or deploys until the owner has gone through the work (step 7).
 
-## Where it stands
+## The aim, and the yardstick
 
-- **Workflow gaps (`WORKFLOW-GAPS.md` §5.2):** eight of the nine built, tested, walked and committed on the work branch:
-  deposit and balance, one credit over several shipments, original bills late outside the banks, bulk on a chartered
-  vessel, one multimodal bill, other exemptions, goods of no commercial value, the supplier's forwarder sending its
-  documents. Several suppliers on one shipment is set aside (the owner, 27 October).
-- **Not yet done for the new work:** the full gate (`check.sh --full`), every window of the new screens in English and
-  Arabic on a laptop and a phone, the owner's review.
+The core of Sila is shipping and trading: the documents between buyer, seller, carriers, banks and broker. Customs is
+the easier part. A client lost because one of its shipments can't go through Sila is lost for all of them, so the core
+must carry the standard configurations of the trade, the way the trade runs them.
 
-## The owner's three concerns
+The line between enough and too much is CargoX: whatever a CargoX customer can do, Sila must let a client do; what
+CargoX doesn't do, Sila builds only where it is common in Kuwait. The two products differ: CargoX moves any document
+between any companies and guides nothing; Sila guides each shipment by its rules. Sila keeps its guidance, and adds the
+few exits that stop a client hitting a wall.
 
-**1. Who makes each choice, from where, and how it is changed.** Several of today's choices are made only by the
-importer, only when it opens the file. The party that actually knows can't state them, and nobody can change them
-afterwards:
+## How we know whether anything is missing
 
-| Choice | Made today | The hole |
-|---|---|---|
-| Bulk on a chartered vessel | The importer, at opening | Under C terms the seller charters the vessel; neither it nor its forwarder can say so from its link. Not changeable after opening |
-| One multimodal bill | The importer, at opening | The forwarder that issues it can't say so. Not changeable after opening |
-| Telex release | The importer, at opening | In practice the seller decides it when it releases the bill; it can't be agreed later |
-| Drawing under a credit already issued | The importer, at opening | Can't be attached to a file already open; a broker opening a file for its client can't |
-| Goods of no commercial value | The importer, at opening | Switching a file's payment to or from it is untested (the walks skip it) |
-| The deposit | The supplier, on its proforma, from its link | Sound |
-| The supplier's forwarder sending for it | The supplier, from its link, no account needed | Sound |
+Lists made from memory missed two things already (a broker not always appointed by the importer; a supplier's forwarder
+sending its documents). Without practitioners to check us, the check is the trade's own reference models: anything not
+in them isn't standard practice, and anything in them is covered, out by decision, or a hole.
 
-**2. CargoX as the baseline.** `research/08_CARGOX_PARITY.md` was written before the eBL, DCSA interoperability and
-the chain work; it is out of date. It is redone against today's product, capability by capability.
+| Reference | What it lists |
+|---|---|
+| UN/CEFACT Buy-Ship-Pay reference model | Every party role and process in an international trade transaction |
+| WCO Data Model | The parties and roles a declaration names |
+| Incoterms 2020 | The 11 rules: who books, insures and clears |
+| UCP 600, ISBP 821 | Credits, and every kind of transport, insurance and commercial document (Arts. 18–28) |
+| URC 522 | Collections |
+| DCSA | The eBL's parties and events |
+| CargoX (`research/01`) | What the yardstick product does |
 
-**3. Every defect, and how it is resolved.** Today each document check fails once on a planted defect in the walks and
-is corrected. That is one kind of defect. The rest (a party that never answers, the wrong party named, a document
-lost, a figure that disagrees across documents, a bank refusal, a title in the wrong hands) are covered piecemeal and
-not catalogued.
+Each line of each reference gets a status on Sila: **guided** (built, with a rules test and a walk), **by hand**
+(possible on Sila without guidance), **missing**, or **out by decision**. The map is `docs/build/COVERAGE.md`, step 2.
 
-## The plan
+## The first pass, by dimension
 
-Each phase ends on its "done when". The phases run back to back, as fast as the work allows.
+From today's review and the code; step 2 completes it line by line against the references.
 
-### Phase 1. Finish the workflow, and the decision audit
+| Dimension | Guided | Missing | Out by decision |
+|---|---|---|---|
+| Parties | Buyer, seller, each side's forwarder, line, agent at arrival, broker (or whoever arranges the clearance), the buyer's, seller's and confirming banks. Certificate issuers (chamber, authority, inspection company, insurer) through the seller or importer, as the trade does | A party sending for another, beyond the supplier's forwarder; financing by the bank; a buying agent consolidating suppliers | |
+| Processes | Order and proforma, booking dates, carriage, arrival and delivery order, the declaration prepared and filed, settlement through the banks | Financing | What follows the filing |
+| Incoterms | All 11; under EXW the buyer's own carrier issues the transport document (on the work branch) | | |
+| Transport documents | Bill of lading (paper, to order or straight), sea waybill, eBL, charter party bill, multimodal bill by sea and road, air waybill, road consignment note, delivery order, shipping guarantee | eBL for bulk; switch bills | Courier and post receipts |
+| Payment | Open account, advance, deposit then balance, collections (D/P, D/A), credits (sight, deferred, acceptance, confirmed, amended, refused, drawn over several shipments, electronic) | Transferable, revolving and standby credits; deposit with the balance under a credit or collection | |
+| Financing | | Import finance against a trust receipt; Murabaha | |
+| Cargo | Containers, bulk, air, trucks | Shared containers (LCL) confirmed end to end | |
+| Shipment structure | Several invoices on one shipment; one invoice or one credit over several shipments | Several suppliers in one shipment | |
+| Title and release | Originals by courier or through the banks, telex release, eBL title, sea waybill, shipping guarantee | Goods sold at sea to another buyer | |
+| Customs regimes | Home use, exemptions, returned goods, re-export, GCC first entry by road | | Temporary admission, transit, free zones, couriers, individuals |
+| Who acts for whom | The broker for the importer; the forwarder, line or supplier naming the broker; the supplier's forwarder | Any party handing its documents to another, per shipment | |
+| Changes after opening | Most choices (on the work branch) | | |
+| Things going wrong | Each document check failing once and corrected; the banks' refusals; parties declining | The full catalogue (step 6) | |
 
-1. Apply and walk the supplier's forwarder sending its documents (gap 3): rules tests, walks, catalogue, live journey.
-2. **The decision audit.** For every choice on a file (mode, transport document, bulk, multimodal, telex, payment,
-   deposit, credit, collection terms, who books the carriage, who arranges the clearance, the broker, the parties,
-   exemptions, dates): who makes it in practice, from an account or a link, when, how it is corrected later, and what
-   follows from the change. Written as a table in `WORKFLOW-GAPS.md`, then built where it falls short, starting with
-   the holes above.
-3. The workflow table (`WORKFLOW-TABLE.md`) regenerated and checked against `TRADE-FLOWS.md`.
+## Everything to do, in order
 
-**Done when:** every choice in the table can be made by whoever makes it in practice, from wherever it works on Sila,
-and corrected afterwards, each path with a rules test and a walk.
+**1. Finish what is in flight.** Choices corrected after opening, each by the party that makes it (how the goods travel,
+the telex release, drawing under a credit already issued, the origin, the clearance left to another party), and EXW's
+transport document: the walks and the live journey run, then the full test run once on the batch. The first entry's
+declaration for goods shipped from another GCC state comes out of this batch (parked below).
 
-### Phase 2. CargoX as the baseline
+**2. The coverage map** (`docs/build/COVERAGE.md`): every line of the references above with its status on Sila, and
+the CargoX column. Brought to the owner before anything new is built: it is the answer to "what have we missed".
 
-1. Every CargoX capability in `research/01` and `research/08` marked against today's product: built, built another
-   way (and why that serves the Kuwaiti user), or left out (with the owner's decision).
-2. Built: every capability in the MVP's scope that is missing. Known candidates: sending a document to a company
-   outside a file, comments on a document, full-text search, a preparer and a signatory for trading companies,
-   delegation windows (who acts for whom, until when), the eBL's amendment and the house eBL.
-3. The outcome replaces `research/08`'s table.
+**3. Two exits from the guided path.**
+- *Ask for a document*: the importer or its broker asks any party on the file for a document the law doesn't require
+  (any type Sila knows, or one named). It shows in the checklist as asked by them, never blocks a customs step, and
+  Sila's checks run on it where they know its type. Today a party can add an extra document itself, and the importer can
+  ask for the optional documents Sila knows; it can't ask someone for something else.
+- *Hand to another company*, per shipment: any party asked for documents (supplier, importer, forwarder, agent, broker)
+  hands one, several or all of them to another company, one on the file or a new one by e-mail with its own link, from
+  an account or a link. What it sends stays the first party's document, marked as sent for it. Never handed: the
+  proforma (the seller's offer), the bill of exchange (drawn by the seller), the importer's signature on the broker's
+  appointment. The first party takes it back any time for what isn't sent; the company acting for it can't pass it on.
+  It replaces the supplier-only version built today. The importer can't move another party's document by itself.
 
-**Done when:** no CargoX capability in scope is missing or undecided.
+**4. Financing, one choice beside the payment.** Not financed; import finance against a trust receipt; Murabaha. The
+bank decides; Sila records its decision and reference, the documents made out as the structure needs, and the bank's
+release against the trust receipt or the sale. Researched first from the Kuwaiti banks' published trade-finance terms
+and AAOIFI's Shari'ah standard on Murabaha, then built.
 
-### Phase 3. Every defect, and how it is resolved
+**5. The holes the map shows**, built in the order clients would meet them, against CargoX.
 
-1. **The defect catalogue,** kept as test data (`server/test/spec/`): every way a shipment goes wrong, by stage:
-   - a document: missing, late, unreadable, wrong type, wrong party on it, figures that disagree with another
-     document, a duplicate, expired, from the wrong issuer, dated wrongly;
-   - a party: never answers, declines, named wrongly, leaves, is suspended, is replaced;
-   - the money and the title: a payment short or in the wrong currency, the balance never paid, a credit overdrawn or
-     expired, a bank refusal, originals lost or late, an eBL with the wrong holder;
-   - the shipment: dates moved, the goods split or shipped short, cancelled at each stage, a ban that lands mid-way.
-2. For each: who is told, who resolves it and how, and what stays on the record.
-3. Each defect walked to its resolution, on every shipment type it applies to; anything that can't be resolved is a
-   finding, fixed with a test that fails without the fix.
+**6. Every defect, and how it is resolved.** Kept as test data: each way a shipment goes wrong (a document missing,
+late, wrong or disagreeing; a party silent, declining, named wrongly, replaced; a payment short or late; a credit
+overdrawn or expired; a bank refusal; originals lost; dates moved; goods short; a ban mid-way; the file opened after the
+goods arrived), who resolves it, how, and what stays on the record, each walked to its resolution.
 
-**Done when:** every defect in the catalogue is walked to its resolution, green.
+**7. Consolidation and the owner's review.** The full gate (every walk, every party's screen at every step), every live
+journey, the stack from an empty database twice, the new windows in English and Arabic on a laptop and a phone, the text
+audit; then the owner goes through all the new work.
 
-### Phase 4. The whole platform consolidated
+**8. Release and the owner's run.** Merge, CI, deploy to staging, the owner's run as each party.
 
-1. The full gate: `check.sh --full` (every walk, with every party's screen checked at every step).
-2. Every live journey, the crawl, and the stack from an empty database, twice.
-3. Every window of every core party touched by phases 1–3, in English and Arabic, on a laptop and a phone, against the
-   window checklist (`PREPARATION.md` §2).
-4. The text audit; the message catalogue (`MESSAGES.md`) and the workflow table ready for the owner's review.
+**9. Ready for real shipments** (the owner's decisions): terms and privacy, the eBL rulebook, support, the first design
+partners, Kuwait hosting and the outside penetration test.
 
-**Done when:** all of it is green, with the screenshots.
-
-### Phase 5. The owner's review
-
-A walkthrough of everything new since the last release: per gap and per decision, what each party sees and does, with
-screenshots, the messages and the workflow table. Fixes follow the same day.
-
-**Done when:** the owner signs it off.
-
-### Phase 6. Release, and the owner's run
-
-1. Merge into `sila-redesign`, CI, deploy to staging with the reader and the antivirus, the smoke check.
-2. The owner's run as each party on staging; fixes the same day.
-
-### Phase 7. Ready for real shipments (needs the owner's decisions)
-
-1. Terms and privacy for the pilot.
-2. Sila's eBL rulebook, in force before the first real eBL.
-3. Support: who answers, how, and in what hours.
-4. The first design-partner brokers and their importers, run alongside their current process.
-5. The Kuwait hosting plan, and the outside penetration test against `READINESS.md`'s controls.
+The full test run takes over half an hour on this machine: it runs once per batch, in the background, never after
+each change.
 
 ## Later, by decision
 
-- Several suppliers on one shipment (set aside, 27 October).
-- Agencies, and everything after the filing (set aside, 27 October).
-- Blockchain on Polygon PoS (`MVP-PLAN.md` step 10).
+Several suppliers in one shipment, with the buying agent who consolidates them; groups of companies under one head
+office; a new file pre-filled from an earlier one; a standing hand-over for every file with a partner; goods sold at sea
+to another buyer; a deposit with the balance under a credit or collection; transferable, revolving and standby credits;
+eBL for bulk; the first entry's declaration for goods shipped from another GCC state; blockchain on Polygon PoS
+(`MVP-PLAN.md` step 10).
 
 ## What the owner decides
 
-1. Phase 2: each CargoX capability that is left out.
-2. Phase 7: the pilot's terms, the eBL rulebook, support, the design partners, the hosting.
-3. When several suppliers on one shipment comes back.
+1. Step 2: what in the coverage map is built, and what is out.
+2. Step 4: the financing choice, once researched.
+3. Step 9: the pilot's terms, the eBL rulebook, support, the design partners, the hosting.
