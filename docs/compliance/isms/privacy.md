@@ -9,7 +9,7 @@ Data Privacy Protection Regulation No. 26 of 2024, and the EU and UK GDPR for pe
 
 | Activity | People | Data | Purpose | Lawful basis | Kept |
 |---|---|---|---|---|---|
-| Accounts and sign-in | Users | Name, e-mail, language; Keycloak's password hash and any second factor the person adds; passkeys' public keys | Let people sign in and act for their company | Contract | While the account is open, then 90 days |
+| Accounts and sign-in | Users | Name, e-mail, language; Keycloak's password hash and any second factor the person adds; passkeys' public keys | Let people sign in and act for their company | Contract | While the account is open; deleted when it closes (the sign-in, sessions and keys at once, and the e-mail address with each seat that ends) |
 | Sessions | Users | Session times, IP address, browser | Keep sessions safe; end them on sign-out or misuse | Legitimate interest (security) | 12 hours at most, swept within the hour after they expire (`sweepSessions`) |
 | Seats and teams | Users | Company, role, admin and licensed broker switches, when they joined or left | Who may act for whom | Contract | While the company uses Sila, then with the files |
 | Files, documents, messages | People named in documents; users | Whatever the documents carry (names, signatures, addresses); messages | Carry trade documents between the parties and to customs, the agencies and banks | Contract with the company; its legal obligations to customs | As trade records (below) |
@@ -30,7 +30,7 @@ period customs and AML law ask of the parties for their records, unless a compan
 |---|---|
 | Access and portability (Art. 15, 20) | Self-service: Account → Your data → Download (`GET /api/auth/my-data`), in JSON: the account, seats, sessions, signatures, documents sent, messages written, the chain signing keys of their seats, how they sign in (kinds and names from Keycloak, never a secret), notices addressed to them, the commands they sent (without their contents) and the e-mails Sila sent them (what and when, without links). Anything more on request |
 | Rectification (Art. 16) | Name and language in the account; a seat's role by the company's admin; anything else on request |
-| Erasure (Art. 17) | On request. The account is closed and the person's name and e-mail removed wherever they are not part of a trade record; what is part of one is kept for its period (Art. 17(3)(b), (e)) and the person is told so. The chain holds no personal data |
+| Erasure (Art. 17) | Self-service: Account → Delete your account, after signing in again. Every seat the account holds ends, its sign-in, sessions and API keys go, and the e-mail address is erased; the name stays on the files' records, kept for their period (Art. 17(3)(b), (e)). A company's admin closes the company's account once no file it is on is in progress. On request, Sila's admin does the same (Organisations → People → Delete account), with the reason on Sila's log. Past audit entries keep the text they were written with. The chain holds no personal data |
 | Objection and restriction (Art. 18, 21) | On request, to screening and due diligence included; weighed against the users' legal obligations |
 | Automated decisions (Art. 22) | None. A screening match goes to a Sila reviewer; decisions on a file stay with customs, the agencies and the banks in their own systems |
 | Complaint | To CITRA, or the person's data protection authority in the EU or UK |

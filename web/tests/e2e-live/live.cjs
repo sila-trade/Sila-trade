@@ -273,6 +273,36 @@ const photo = (shade) => {
   // and Keycloak's session ended with it: its page asks for the password again
   ok(await imp.locator("#kc-form-login #password").waitFor({ timeout: 20000 }).then(() => true, () => false), "signed out of Keycloak too: the next sign-in asks for the password");
 
+  // ---- any account can be deleted. The only person at a shipping line is asked to close the company's account
+  // instead; closing it, signed, takes everyone's access and, as they work nowhere else, their sign-in
+  const line = await page();
+  await signIn(line, "ebl@pearlgulfline.ae", PW, /\/(trade|workspaces)\//);
+  await line.goto(`${B}/account/`); await line.waitForTimeout(800);
+  await line.getByRole("button", { name: "Delete the account" }).click();
+  await line.getByRole("button", { name: "Sign in again to delete it" }).click(); await line.waitForTimeout(1200);
+  ok(/You are the only person at .+: close the company's account instead/.test(await main(line)), "the only person at a company is asked to close the company's account first");
+  await line.goto(`${B}/trade/settings/`); await line.waitForTimeout(1200);
+  ok(/Close the company's account/.test(await main(line)), "its admin finds where to close the company's account, no file being in progress");
+  await line.getByRole("button", { name: "Close the account" }).click(); await line.waitForTimeout(400);
+  await signHere(line, PW, /^Close the account$/);
+  await line.waitForURL(/\/(workspaces|login)\/|\/realms\/sila\//, { timeout: 20000 }).catch(() => {});
+  const pearl = (await (await adm.request.get(`${B}/api/state`)).json()).state.orgs.pearl;
+  ok(pearl?.removed?.reason === "Closed by the company", `the company is off Sila, closed by its admin (${JSON.stringify(pearl?.removed ?? null)})`);
+  ok((await line.request.get(`${B}/api/state`)).status() === 401, "its only person is signed out: their sign-in went with their last seat");
+  // a colleague deletes their own account: they sign in again, and back on the account page it goes
+  const leaver = await page();
+  await signIn(leaver, "yousef@gulfhorizon.com.kw", PW, /\/(trade|workspaces)\//);
+  await leaver.goto(`${B}/account/`); await leaver.waitForTimeout(800);
+  ok(/Delete your account/.test(await main(leaver)), "the account page offers deleting the account");
+  await leaver.getByRole("button", { name: "Delete the account" }).click();
+  await leaver.getByRole("button", { name: "Sign in again to delete it" }).click();
+  await keycloak(leaver, null, PW);
+  await leaver.waitForURL(/\/login\/\?deleted=1/, { timeout: 30000 }).catch(() => {});
+  ok(/Your account is deleted/.test(await leaver.locator("body").innerText()), `deleted, and told so (${leaver.url().replace(B, "")})`);
+  ok((await leaver.request.get(`${B}/api/state`)).status() === 401, "the deleted account's session answers no more");
+  const yousef = (await (await adm.request.get(`${B}/api/state`)).json()).state.people["p-yousef"];
+  ok(!!yousef?.left && !yousef.email && yousef.name?.en === "Yousef Al-Hajri", "their seat ended: the name stays on the record, the address is gone");
+
   ok(errs.length === 0, `no page errors ${errs.slice(0, 3).join(" | ")}`);
   console.log(out.join("\n"));
   await browser.close();

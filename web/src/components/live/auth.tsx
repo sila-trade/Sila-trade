@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { AlertCircle, ArrowRight, CircleCheck, Eye, EyeOff, Loader2 } from "lucide-react";
 import { useSession } from "@/lib/auth";
 import { api, ApiError } from "@/lib/live/api";
@@ -85,6 +85,9 @@ function signInProblem(code: string, tx: (en: string, ar: string) => string) {
  * Live mode's sign-in: Keycloak's page, in Sila's look (docs/adr/0015). Signed out, the browser goes straight there;
  * when Keycloak sent it back with a reason, the reason shows here with a way to try again.
  */
+/** Nothing to subscribe to: whether the page has mounted is all that is read (useSyncExternalStore). */
+const noop = () => () => {};
+
 export function LiveLoginForm() {
   const tx = useTx();
   const { lang } = useT();
@@ -94,12 +97,14 @@ export function LiveLoginForm() {
   const [deleted] = useState(() => (typeof window === "undefined" ? false : new URLSearchParams(window.location.search).get("deleted") === "1"));
   const [email, setEmail] = useState("");
   const [resent, setResent] = useState(false);
+  // the page is built ahead without the address's question: the first render matches it, what it says comes after
+  const mounted = useSyncExternalStore(noop, () => true, () => false);
   useEffect(() => {
     if (s === null && !error && !deleted) window.location.replace(signInUrl({ lang }));
   }, [s, error, deleted, lang]);
 
-  if (deleted) return <Done title={tx("Your account is deleted", "حُذف حسابكم")}>{tx("Your sign-in and e-mail address are gone from Sila.", "حُذف دخولكم وبريدكم الإلكتروني من صلة.")}</Done>;
-  if (!error) return <p className="flex items-center gap-2 text-[13px] text-muted"><Loader2 className="size-4 animate-spin" />{tx("Opening the sign-in…", "جارٍ فتح صفحة الدخول…")}</p>;
+  if (mounted && deleted) return <Done title={tx("Your account is deleted", "حُذف حسابكم")}>{tx("Your sign-in and e-mail address are gone from Sila.", "حُذف دخولكم وبريدكم الإلكتروني من صلة.")}</Done>;
+  if (!mounted || !error) return <p className="flex items-center gap-2 text-[13px] text-muted"><Loader2 className="size-4 animate-spin" />{tx("Opening the sign-in…", "جارٍ فتح صفحة الدخول…")}</p>;
   return (
     <div className="w-full space-y-4">
       <Problem text={signInProblem(error, tx)} />
