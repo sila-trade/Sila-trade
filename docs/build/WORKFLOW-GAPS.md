@@ -1,0 +1,124 @@
+# Workflow gaps, 27 October 2026
+
+A broker pointed out that shipping lines sometimes appoint the broker. That is right, and Sila didn't allow it: only
+the importer could choose one. This note checks the import's steps (`TRADE-FLOWS.md`, S1–S21) against the code, party
+by party, for the same kind of gap: a step practice gives to someone Sila doesn't let take it.
+
+## 1. Who arranges the customs clearance
+
+**Practice.** The importer is always the principal: the broker clears on the goods owner's authorisation (GCC Common
+Customs Law Arts. 110–111, the delivery order endorsed to the broker, and the consignee's letter to customs naming the
+agent). But who chooses the broker varies:
+
+- **The importer**, with its own broker. This is the usual case for regular importers.
+- **The importer's forwarder in Kuwait**, which collects the delivery order, clears through its own licensed staff or
+  a partner broker, and delivers. It does this under any delivery terms, including CFR and CIF, where the supplier
+  books the sea freight.
+- **The shipping line or its Kuwait agent**, selling door delivery. Maersk, for example, books dry cargo to Kuwait as
+  store-door delivery.
+- **The supplier**, under DAP or DDP, through its forwarder's agent in Kuwait.
+- **A consolidator**, on cargo in a shared container.
+
+**Sila today.**
+- Only the importer appoints a broker (`appointBroker`), or accepts one that invited it.
+- A broker can't be named by anyone else on the file.
+- The importer can name a forwarder only under E and F terms, and only as the one who books the main transport. A
+  Kuwaiti forwarder handling clearance and delivery under CFR or CIF has no place on the file.
+
+**The change (built from here).**
+- **Opening the file:** the broker step asks *who arranges the customs clearance*:
+  - **we appoint our broker**: as now;
+  - **our forwarder**, named here from the list or by e-mail, whatever the delivery terms;
+  - **the shipping line or its agent**, named the same way;
+  - **the supplier**, under D terms;
+  - **later**: as now.
+- **Naming the broker:** the arranging party names the brokerage from its link or its account. It picks one on Sila,
+  or gives an e-mail, and Sila invites that brokerage.
+- **Signing:** the importer gets one request: sign the appointment of the brokerage that party named. It is filled
+  in, and stays the importer's signature as the law requires. The broker then accepts the shipment, as now.
+- **Overriding:** until a broker is named, the importer can still appoint one itself from the file.
+- **In the file:** the arranging party is on it, sees its header and the step it owes, and nothing else unless the
+  importer sends it documents.
+
+**Accounts.** No new kind of account:
+- **The arranging party** works from its request link, as suppliers and forwarders already do, or from its account if
+  it has one.
+- **The broker** must have a brokerage account, as now: it prepares the declaration.
+- **The importer** keeps its account and signs.
+- **A forwarder or line with its own brokerage licence** registers the brokerage as its own company on Sila. One
+  person can hold a seat in both.
+
+**What it touches:**
+- **The file:**
+  - who arranges the clearance, and the brokerage it named (`types.ts`);
+  - who sees the file and who the server indexes it for (`engine.ts` `fileParties`).
+- **The rules:**
+  - opening a file with an arranging party (`createShipment`);
+  - the new act naming the broker (`nameBroker`, `nameBrokerByEmail`), with its policy check, the server's command
+    spec and its slice;
+  - the importer's next step: waiting for the broker to be named, then signing (`procedure.ts`, `next-step.tsx`).
+- **The screens:**
+  - the opening form's broker step (`new-shipment.tsx`);
+  - the arranging party's card on its link and its file (`party-screen.tsx`);
+  - the importer's file;
+  - the broker's request, which names who chose it.
+- **The messages:** the new notices and e-mails, with their catalogue entries (`MESSAGES.md`).
+- **The checks:**
+  - a rules test;
+  - the walks, with "who arranges the clearance" as a new dimension;
+  - a live journey with a forwarder naming the broker;
+  - the text audit.
+
+## 2. Other gaps
+
+| # | Gap | Practice | Sila today | Proposal | Needs |
+|---|---|---|---|---|---|
+| 2 | **A broker's clients who aren't on Sila** | Brokers are Sila's way in (free for them), and most of their clients won't register at first | A broker opens a file only for a client that has registered, been verified and signed its appointment | A broker opens the file for a client invited by e-mail. The client signs the appointment from a link, typing its name as suppliers do, and the broker gives the client's papers. The client registers later for its own view | Your decision: the importer, not the broker, releases documents today (ADR 0014) |
+| 3 | **Files a forwarder runs for its client** | Small importers leave everything to their forwarder | Only the importer or its broker opens a file | The same as 2, for a forwarder, once 2 is settled | Your decision, after 2 |
+| 4 | **Duty exemptions** | PAI exempts licensed manufacturers' raw materials, packaging, spare parts and machinery from duty, on its exemption certificate, which customs applies at clearance | No exemption document; the duty estimate charges the tariff's rate | The importer adds PAI's exemption certificate to the file; the declaration sheet and the duty estimate show the lines it covers | A broker to confirm it is per shipment |
+| 5 | **The importer declaring itself** | The law accepts the declaration from the goods owner or its authorised representative (Art. 110). Large importers have their own clearance staff | Sila keeps the licensed broker as the declarant: a product choice (`TRADE-FLOWS.md` §10.3) | Keep. Revisit when a large importer asks | Your decision, later |
+| 6 | **Express couriers** | DHL, Aramex and others clear parcels under their own licence for the consignee | Not covered | Out of the MVP: small parcels, the courier is the declarant | None now |
+| 7 | **Customs regimes other than home use** | Temporary admission (exhibitions, project equipment), transit to Iraq, free zones, re-export | Only import for home use | Out of the MVP. Transit to Iraq is the large one, for later | None now |
+| 8 | **Delivery before the original bill arrives** | Under a credit the goods can arrive before the originals. The importer's bank gives the line a shipping guarantee, and the line issues the delivery order against it | Flagged on the file ("the agent may still deliver against a bank's guarantee"); the bank guarantee is a document type, but no step records it | Let the importer record the bank's shipping guarantee, under its reference, as what the delivery order was issued against | A broker to confirm the lines' practice (`TRADE-FLOWS.md` §10.11) |
+
+## 3. Checked and covered
+
+These were checked against the code on the same pass:
+- **Forms of the transport document:** a paper bill to order, a straight bill, a sea waybill, a telex release, an eBL,
+  an air waybill and a road consignment note.
+- **The banks:** collections (D/P, D/A) and credits.
+- **Consolidation:** house bills and house air waybills, issued by the forwarder.
+- **Who sends what:**
+  - the supplier names its forwarder or its line from its link;
+  - a line or agent not on Sila has the importer or the broker upload what it issued.
+- **The broker's side:**
+  - a broker that declines a shipment, and the importer choosing another;
+  - a file moved to another broker;
+  - the clerk preparing the declaration and the licensed broker approving it.
+- **Invoices and lots:**
+  - several invoices on one transport document;
+  - one invoice shipped in parts across files.
+- **Origin and the land borders:**
+  - GCC and Arab origin;
+  - the land borders, duty-paid at the first point of entry or in transit;
+  - a trader re-exporting, with the origin apart from the supplier's country.
+- **Insurance:** the importer insures in Kuwait under F and C terms.
+- **Delivery and timing:** the delivery order once the line's charges are paid; free time and deadlines.
+
+## 4. Questions for a broker
+
+1. When a shipping line or a forwarder appoints you, who signs your authorisation at customs: the importer, or the
+   line?
+2. Does the line endorse the delivery order to you directly?
+3. On which bookings does it happen: door delivery, shared containers, DDP, all of them?
+4. Who pays you: the line or the importer?
+5. Do lines and forwarders in Kuwait often hold their own brokerage licence?
+6. Is PAI's industrial exemption certificate issued for each shipment?
+7. Do the lines issue a delivery order against a bank's shipping guarantee, and on what form?
+
+Sources: [Maersk, inland services in Kuwait](https://maersk.com/local-information/imea/kuwait/local-solutions/inland-services);
+[Kuwait e-government, PAI customs exemption](https://e.gov.kw/sites/kgoenglish/Pages/Services/PAI/RequestApprovalExemptionFromCustomsExemptionCustomsDuties.aspx);
+[Kuwait e-government, PAI machinery](https://e.gov.kw/sites/KGOenglish/Pages/Services/PAI/MachinesImportApplying.aspx);
+[Kuwait Times, customs and PAI on e-payment of exemptions](https://kuwaittimes.com/article/48776/kuwait/other-news/customs-and-industry-authority-discuss-e-payment-system/amp/);
+[FIDI Kuwait import guide](https://asiantigersgroup.com/wp-content/uploads/2025/07/import/KUWAIT%20Import%20%E2%80%93%20FIDI%20Customs%20Guide.pdf);
+`TRADE-FLOWS.md` §2–5, §10.
