@@ -35,6 +35,10 @@ services:
         sync: false
       - key: APP_SECRET
         generateValue: true
+      # no antivirus daemon on this plan: uploads are still refused with active content (scripts, launch actions,
+      # embedded files); the production stack scans every upload with ClamAV (infra/stack)
+      - key: CLAMAV
+        value: "off"
       # e-mail: Render's free plan blocks outbound SMTP, so an HTTPS API: a Gmail account (MAIL_TRANSPORT=gmail with the
       # Google OAuth client below, the account connected once by Sila's admin on its home page) or Brevo
       # (MAIL_TRANSPORT=brevo and BREVO_API_KEY); log until one is set up

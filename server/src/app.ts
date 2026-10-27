@@ -34,12 +34,19 @@ import { touch } from "./ops/idle";
 
 // the browser may connect to two other places: the public chain node (the verify page asks it directly) and Keycloak,
 // which the browser wakes on a host that sleeps when idle (auth/oidc wakeUrlOf)
-const csp = (rpc?: string, secure = false, idp?: string) => [
-  "default-src 'self'", "script-src 'self' 'unsafe-inline'", "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob:", "font-src 'self' data:",
+const csp = (rpc?: string, secure = false, idp?: string, scripts = "script-src 'self' 'unsafe-inline'") => [
+  "default-src 'self'", scripts, "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob:", "font-src 'self' data:",
   "media-src 'self' blob:", `connect-src 'self'${rpc ? ` ${new URL(rpc).origin}` : ""}${idp ? ` ${new URL(idp).origin}` : ""}`, "frame-src 'self' blob:", "frame-ancestors 'self'", "base-uri 'self'", "form-action 'self'", "object-src 'none'",
   // over HTTPS only (a local server on http://localhost would ask for itself over HTTPS)
   ...(secure ? ["upgrade-insecure-requests"] : []),
 ].join("; ");
+
+/** A page's own script policy, as the build pinned its inline scripts by hash in its <head> (web/scripts/csp.mjs): read once. */
+const pageScripts = new Map<string, string | undefined>();
+function scriptsOf(file: string) {
+  if (!pageScripts.has(file)) pageScripts.set(file, /<meta http-equiv="Content-Security-Policy" content="(script-src [^";]*)/.exec(fs.readFileSync(file, "utf8"))?.[1]);
+  return pageScripts.get(file);
+}
 
 /** A request as the log keeps it: the query's values never written (links, invitations and resets carry tokens there). */
 export const logReq = (r: { method: string; url: string; ip?: string }) =>
@@ -84,9 +91,9 @@ export async function buildApp(config: Config, pool: Pool, bus = new Bus(), dcsa
     reply.header("permissions-policy", "camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()");
     if (config.secure) reply.header("strict-transport-security", "max-age=31536000; includeSubDomains");
     if (!req.url.startsWith("/api/")) {
-      // each page also carries its own script policy, its inline scripts pinned by hash (web/scripts/csp.mjs); the
-      // browser enforces both, so this one's 'unsafe-inline' for scripts doesn't loosen it
-      reply.header("content-security-policy", CSP);
+      // a page carries its own inline scripts' hashes here too (pageCsp below); what has none of its own (a script, an
+      // image, a build without the pinning) gets the general one, which a page's own <meta> narrows where it has one
+      if (!reply.hasHeader("content-security-policy")) reply.header("content-security-policy", CSP);
       // Sila's pages keep the signing window they open able to answer them (Keycloak's sign-in, docs/adr/0015). The
       // API's redirects carry no opener policy: one on the way back from Keycloak would cut the window off
       reply.header("cross-origin-opener-policy", "same-origin-allow-popups");
@@ -138,14 +145,20 @@ export async function buildApp(config: Config, pool: Pool, bus = new Bus(), dcsa
   // the live web build, when there is one
   const root = config.WEB_ROOT ? path.resolve(config.WEB_ROOT) : "";
   if (root && fs.existsSync(path.join(root, "index.html"))) {
+    // a page's policy names its own inline scripts by hash, as its <meta> does: no inline script runs otherwise
+    const pageCsp = (file: string) => { const s = scriptsOf(file); return s ? csp(config.ANCHOR_PUBLIC_RPC_URL, config.secure, keycloakOn(config) ? wakeUrlOf(config) : undefined, s) : undefined; };
     await app.register(fastifyStatic, {
       root, index: ["index.html"], redirect: true, wildcard: true, extensions: ["html"],
       setHeaders: (res, file) => {
         res.header("cache-control", file.includes(`${path.sep}_next${path.sep}static${path.sep}`) ? "public, max-age=31536000, immutable" : "no-cache");
+        const own = file.endsWith(".html") ? pageCsp(file) : undefined;
+        if (own) res.header("content-security-policy", own);
       },
     });
     app.setNotFoundHandler((req, reply) => {
       if (req.url.startsWith("/api/")) return reply.code(404).send({ error: "not_found" });
+      const own = pageCsp(path.join(root, "404.html"));
+      if (own) reply.header("content-security-policy", own);
       return reply.code(404).type("text/html").send(fs.createReadStream(path.join(root, "404.html")));
     });
   } else {

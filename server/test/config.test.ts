@@ -9,7 +9,7 @@ describe("configuration", () => {
   });
   it("uses Render's own address when no public address is set", () => {
     const kc = { KEYCLOAK_URL: "https://id.sila.example", KEYCLOAK_CLIENT_SECRET: "c".repeat(32), KEYCLOAK_ADMIN_CLIENT_SECRET: "a".repeat(32) };
-    const c = loadConfig({ DATABASE_URL: "postgresql://u:p@h/x", APP_SECRET: "x".repeat(40), RENDER_EXTERNAL_URL: "https://sila-app.onrender.com", NODE_ENV: "production", ...kc });
+    const c = loadConfig({ DATABASE_URL: "postgresql://u:p@h/x", APP_SECRET: "x".repeat(40), RENDER_EXTERNAL_URL: "https://sila-app.onrender.com", NODE_ENV: "production", CLAMAV: "off", ...kc });
     expect(c.PUBLIC_URL).toBe("https://sila-app.onrender.com");
     expect(c.secure).toBe(true);
   });
@@ -18,6 +18,17 @@ describe("configuration", () => {
     expect(() => loadConfig({ ...base, NODE_ENV: "production" })).toThrow(/Keycloak in production/);
     expect(() => loadConfig({ ...base, KEYCLOAK_URL: "https://id.sila.example" })).toThrow(/together/);
     expect(loadConfig({ ...base, KEYCLOAK_URL: "https://id.sila.example", KEYCLOAK_CLIENT_SECRET: "c".repeat(32), KEYCLOAK_ADMIN_CLIENT_SECRET: "a".repeat(32) })).toMatchObject({ KEYCLOAK_REALM: "sila", KEYCLOAK_CLIENT_ID: "sila-app", KEYCLOAK_ADMIN_CLIENT_ID: "sila-server" });
+  });
+
+  it("scans uploads in production: the antivirus given, or turned off outright, never left out", () => {
+    const base = { DATABASE_URL: "postgresql://u:p@h/x", APP_SECRET: "x".repeat(40), PUBLIC_URL: "https://sila.example", NODE_ENV: "production",
+      KEYCLOAK_URL: "https://id.sila.example", KEYCLOAK_CLIENT_SECRET: "c".repeat(32), KEYCLOAK_ADMIN_CLIENT_SECRET: "a".repeat(32) };
+    expect(() => loadConfig(base)).toThrow(/CLAMAV is needed in production/);
+    expect(loadConfig({ ...base, CLAMAV: "clamav:3310" }).CLAMAV).toBe("clamav:3310");
+    expect(loadConfig({ ...base, CLAMAV: "off" }).CLAMAV).toBeUndefined();
+    expect(() => loadConfig({ ...base, CLAMAV: "no" })).toThrow(/host:port, or off/);
+    // outside production, unset is no scan
+    expect(loadConfig({ DATABASE_URL: "postgresql://u:p@h/x", APP_SECRET: "x".repeat(40) }).CLAMAV).toBeUndefined();
   });
 
   it("takes a variable left empty as not set, and wants eBL interop's code and key together", () => {

@@ -41,13 +41,18 @@ day after the second batch of fixes.
 | Naming any company as a party (H1) | The server takes only what the screens offer: a party named by its id is a company of the kind its role takes (a supplier, a forwarder, a shipping line or agent, a bank), in the namer's world; never customs, an agency, Sila, a brokerage or an importer; anyone else is named by e-mail as a new party. A party is asked only for what it still owes on the file. Acts on an eBL's title through a link take the code Sila e-mails to the company | `naming.test.ts`, `sign.test.ts` |
 | Smaller ones (L4–L10, L15, L17, L21, L22, L27, L30, L31) | A supplier's record shows each buyer only its own; one error handler; documents `no-store`; verifying by number shows an eBL's holder only to parties; company e-mails are one address and `mailto:` links encoded; rule conditions capped; the secret scan and `.gitignore` know Sila's secret names; CI's actions pinned to their commits; drafts cleared on sign-out; `TRUNCATE` guarded on the append-only tables; `my-data` complete; live-update events carry no ids; bank-set references with 80 random bits; CI tokens read-only | `api.test.ts`, `sign.test.ts`, `projection.test.ts` |
 
+## Fixed on 25 October
+
+| Finding | What changed | Held by |
+|---|---|---|
+| O1: the app's database role could disable the append-only triggers (L21) | The app works under its own database login, which reads and writes rows only; the tables, their guards and the migrations belong to the login migrations run under, so the app's login can't alter a table or switch a guard off (`server/src/db/roles.ts`) | `db-roles.test.ts` |
+| O4: the daily reminders read every open file in one command (M17) | The round takes the open files 200 at a time, each page its own command (`server/src/ops/round.ts`) | `round-pages.test.ts` |
+
 ## Open
 
 | # | Finding | Proposed fix |
 |---|---|---|
-| O1 | The app's database role can still disable the append-only triggers (L21) | A separate role for migrations and the sandbox reset; the app's role without `ALTER` on those tables. A hosting change |
-| O2 | Request-link tokens are kept readable so the importer can copy a party's link again (L14) | Hash them and show a link once, as an invitation; until then a link closes with its request and is rotated when its party changes |
-| O4 | The daily reminders read every open file in one command (M17) | Pages of 200 once open files reach the thousands; system-only, not reachable from outside |
+| O2 | Request-link tokens are kept readable so the importer can copy a party's link again (L14, low) | Hash them and show a link once, as an invitation; until then a link closes with its request and is rotated when its party changes |
 
 ## Note
 

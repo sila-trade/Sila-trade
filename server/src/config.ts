@@ -132,9 +132,9 @@ const Schema = z.object({
   /** eBLs issued, received and passed on in Sila (core env.ts); production keeps them off until Sila's eBL rulebook is in
    * force, and a file's bill is then on paper or a sea waybill */
   EBL: z.enum(["off", "on"]).default("on"),
-  /** an antivirus daemon (ClamAV's clamd, host:port) every upload is scanned by before it is kept; unset: PDFs are still
-   * refused when they carry active content (lib/scan.ts) */
-  CLAMAV: z.string().regex(/^[\w.-]+:\d{2,5}$/, "CLAMAV is host:port").optional(),
+  /** an antivirus daemon (ClamAV's clamd, host:port) every upload is scanned by before it is kept; unset or `off`, PDFs
+   * are still refused when they carry active content (lib/scan.ts). Production needs it given, `off` included */
+  CLAMAV: z.string().regex(/^([\w.-]+:\d{2,5}|off)$/, "CLAMAV is host:port, or off").optional(),
   // valuation benchmarks from UN Comtrade's public data, for the products and origins on files
   BENCHMARKS: z.enum(["off", "on"]).default("off"),
   /** Comtrade's address, or a stand-in in tests */
@@ -224,5 +224,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   // cookies marked Secure and HSTS come from an https address: production never runs without them
   if (c.NODE_ENV === "production" && !c.PUBLIC_URL.startsWith("https://")) throw new Error("PUBLIC_URL must be https in production");
   if (c.NODE_ENV === "production" && c.READER_OCR_URL && !c.READER_OCR_TOKEN) throw new Error("READER_OCR_URL needs READER_OCR_TOKEN in production");
+  // every upload is scanned in production: a host without an antivirus says so outright (CLAMAV=off), never by leaving it out
+  if (c.NODE_ENV === "production" && !c.CLAMAV) throw new Error("CLAMAV is needed in production: clamd's host:port, or off where the host has no antivirus");
+  if (c.CLAMAV === "off") c.CLAMAV = undefined;
   return { ...c, secure: c.PUBLIC_URL.startsWith("https://") };
 }

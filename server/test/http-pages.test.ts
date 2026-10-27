@@ -1,4 +1,7 @@
 import { createHash } from "node:crypto";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import type { FastifyInstance } from "fastify";
 import type { Pool } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -77,5 +80,41 @@ describe("the client's address behind the hosted app's proxies (Cloudflare, then
     const r = await two.inject({ method: "GET", url: "/api/test-ip", remoteAddress: "10.26.128.5", headers: { "x-forwarded-for": "203.0.113.7,160.79.106.137, 162.158.110.122" } });
     expect(r.json().ip).toBe("160.79.106.137");
     await two.close();
+  });
+});
+
+describe("Sila's own pages", () => {
+  // a build as web/scripts/csp.mjs leaves it: each page's inline scripts pinned in a <meta> at the top of its <head>
+  const page = (script: string) => {
+    const hash = `'sha256-${createHash("sha256").update(script).digest("base64")}'`;
+    return { hash, html: `<!DOCTYPE html><html><head><meta http-equiv="Content-Security-Policy" content="script-src 'self' ${hash}; object-src 'none'; base-uri 'self'"/></head><body><script>${script}</script></body></html>` };
+  };
+  const home = page("self.__home=1"), trade = page("self.__trade=1"), lost = page("self.__lost=1");
+  let web: FastifyInstance;
+  beforeAll(async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "sila-web-"));
+    fs.mkdirSync(path.join(root, "trade")); fs.mkdirSync(path.join(root, "_next", "static"), { recursive: true });
+    fs.writeFileSync(path.join(root, "index.html"), home.html);
+    fs.writeFileSync(path.join(root, "trade", "index.html"), trade.html);
+    fs.writeFileSync(path.join(root, "404.html"), lost.html);
+    fs.writeFileSync(path.join(root, "_next", "static", "app.js"), "console.log(1)");
+    web = await buildApp({ ...loadConfig(), LOG_LEVEL: "silent", WEB_ROOT: root }, pool);
+    await web.ready();
+    return async () => { await web.close(); fs.rmSync(root, { recursive: true, force: true }); };
+  });
+  const scriptSrc = (r: { headers: Record<string, unknown> }) => String(r.headers["content-security-policy"]).split("; ").find((d) => d.startsWith("script-src"));
+
+  it("each page's policy names its own inline scripts, and allows no other inline script", async () => {
+    for (const [url, p] of [["/", home], ["/trade/", trade], ["/no-such-page/", lost]] as const) {
+      const r = await web.inject({ method: "GET", url });
+      expect(scriptSrc(r), url).toBe(`script-src 'self' ${p.hash}`);
+      expect(String(r.headers["content-security-policy"]), url).toMatch(/frame-ancestors 'self'.*object-src 'none'/);
+    }
+  });
+
+  it("what isn't a page keeps the general policy", async () => {
+    const r = await web.inject({ method: "GET", url: "/_next/static/app.js" });
+    expect(r.statusCode).toBe(200);
+    expect(r.headers["content-security-policy"]).toBeDefined();
   });
 });
