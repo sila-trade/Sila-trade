@@ -15,7 +15,7 @@ import { namedAs } from "./parties";
 import { ORIGINAL_CERTS, originalsFor, originalsOwed, originalsSentBy, originalsWhat, paperCerts } from "./originals";
 import { eblReady } from "./kyb";
 import { isLicensed, teamOf } from "./roles";
-import { amends, bankJoined, remindable, awaitsVerification, canNameBroker, canRecordGuarantee, canReturnGuarantee, clearanceOpen, brokerAsked, byLink, papersMissing, canRecordBankRelease, canRecordBankReleaseFromNotice, canAnswerAmendment, canCheckCredit, canConfirmBalance, canReceiveBills, canConfirmPayment, canAnswerCollection, canAnswerWaiver, canNameBank, canNameSupplier, canPresentSet, canSetCollectionTerms, canShare } from "./policy";
+import { amends, bankJoined, remindable, canAnswerFinancing, saleBeforeRelease, awaitsVerification, canNameBroker, canRecordGuarantee, canReturnGuarantee, clearanceOpen, brokerAsked, byLink, papersMissing, canRecordBankRelease, canRecordBankReleaseFromNotice, canAnswerAmendment, canCheckCredit, canConfirmBalance, canReceiveBills, canConfirmPayment, canAnswerCollection, canAnswerWaiver, canNameBank, canNameSupplier, canPresentSet, canSetCollectionTerms, canShare } from "./policy";
 import { creditAgainstApplication } from "./credit";
 import { dutyOnFiling } from "./filing";
 import { type Bi, lowerFirst, owns, tidy, upperFirst, arDocs, arDocsOf, arFor } from "../i18n";
@@ -411,9 +411,19 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
   };
   // a bank working on Sila that goes quiet holds nothing: the importer records its release from its notice, as an aside
   const bankPlan = (): Plan | undefined => {
-    const p = bankPlanOf();
+    let p = bankPlanOf();
     if (!p) return p;
+    // financed by the bank: what settling with it means here (the bank pays, or buys and sells the goods, and releases)
+    const f = s.financing?.answer?.granted ? s.financing : undefined;
+    if (f && p.tone === "do" && lastAct && (lastAct.kind === "complying" || lastAct.kind === "presented") && !atBank?.drawee) p = { ...p, body: `${p.body} ${financedLine(f)}` };
     return p.tone === "wait" && canRecordBankReleaseFromNotice(st, s, me.actor) ? { ...p, secondary: { kind: "bankRelease", label: tx("Record its release", "سجّلوا إفراجه") } } : offerGuarantee(p);
+  };
+  // the financing the bank granted, in one sentence for the importer settling with it
+  const financedLine = (f: NonNullable<Shipment["financing"]>) => {
+    const a = f.answer!, due = a.due ? tx(` by ${day(a.due, "en")}`, ` بحلول ${day(a.due, "ar")}`) : "";
+    return f.kind === "trust_receipt"
+      ? tx(`${bankName} finances it with an import loan${refIn(a.ref)}: sign its trust receipt, and it releases the documents against it; you repay the loan${due}.`, `يموّلها ${bankName} بقرض استيراد${refIn(a.ref)}: وقّعوا إيصال الأمانة لديه، فيفرج عن المستندات مقابله، وتسدّدون القرض${due}.`)
+      : tx(`Under ${owns(bankName)} Murabaha${refIn(a.ref)} the bank buys the goods and sells them to you, payable${due || " later"}: agree its sale, and it releases the documents once sold.`, `بموجب مرابحة ${bankName}${refIn(a.ref)} يشتري البنك البضاعة ويبيعها لكم بثمن مؤجل${due}: وافقوا على البيع، فيفرج عن المستندات بعد بيعها.`);
   };
   const bankPlanOf = (): Plan | undefined => {
     // done once the bank released the documents, or (with an eBL) once title came on from the bank to the importer
@@ -790,6 +800,15 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
         body: tx(`${buyer} named you as its bank to collect against ${owns(seller)} documents, ${da ? "against acceptance of a draft" : "against payment"}.${s.bankHold?.bank === me.org.id ? " The goods are consigned to you: the transport document names you as consignee, and the carrier delivers them only on your release. Taking on the collection is your agreement to that (URC 522 Art. 10); declining leaves them consigned to you without it." : ""} Take it on under your reference, or decline it with your reason.`, `سمّتكم ${buyer} بنكاً لتحصيل مستندات ${seller}، ${da ? "مقابل قبول كمبيالة" : "مقابل الدفع"}.${s.bankHold?.bank === me.org.id ? " والبضاعة مرسلة إليكم: يذكركم مستند النقل مرسلاً إليه، ولا يسلّمها الناقل إلا بإفراجكم. وقبولكم التحصيل موافقة على ذلك (المادة 10 من URC 522)، والاعتذار يتركها مرسلة إليكم دون موافقتكم." : ""} اقبلوه بمرجعكم، أو اعتذروا عنه واذكروا السبب.`),
         ...(space ? { primary: { kind: "link" as const, href: `/request/?t=${space.token}#steps`, label: tx("Answer", "أجيبوا") } } : {}) };
     }
+    // the importer asks it to finance the goods: its decision, under its reference (the bank decides; Sila records it)
+    if (s.bank === me.org.id && canAnswerFinancing(st, s, me.actor)) {
+      const f = s.financing!, space = bankSpace(st, s, me.org.id);
+      return { tone: "do", title: tx(`Decide ${owns(buyer)} financing`, `قرّروا في تمويل ${buyer}`),
+        body: f.kind === "trust_receipt"
+          ? tx(`${buyer} asks for an import loan against a trust receipt: you pay for the documents, release them against its trust receipt, and it repays the loan later. Grant it under your reference, with the day it is repaid, or decline it with your reason.`, `تطلب ${buyer} قرض استيراد مقابل إيصال أمانة: تدفعون قيمة المستندات، وتفرجون عنها مقابل إيصال الأمانة، وتسدّد القرض لاحقاً. امنحوه بمرجعكم مع يوم سداده، أو اعتذروا عنه مع السبب.`)
+          : tx(`${buyer} asks for Murabaha: you buy the goods, the transport document made out to your order, and sell them to it on deferred payment before releasing the documents. Grant it under your reference, with the day it is paid, or decline it with your reason.`, `تطلب ${buyer} مرابحة: تشترون البضاعة، ومستند النقل لأمركم، وتبيعونها لها بثمن مؤجل قبل الإفراج عن المستندات. امنحوها بمرجعكم مع يوم السداد، أو اعتذروا عنها مع السبب.`),
+        primary: { kind: "link" as const, href: space ? `/request/?t=${space.token}#financing` : `/trade/shipment/?id=${s.id}#financing`, label: tx("Decide", "قرّروا") }, secondary: message(s.importer) };
+    }
     // the applicant asked it to amend the credit it issued: amended (a new version, for the beneficiary to accept) or
     // declined, under its reference (UCP 600 Art. 10(a))
     const amend = s.payment === "lc" ? s.checklist.find((i) => i.type === "LC" && i.owner === me.org.id && i.amendAsked) : undefined;
@@ -841,6 +860,11 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
         body: tx(`Upload it as your system issues it: ${buyer} ${s.payment === "lc" ? "settles" : da ? "accepts the draft" : "pays"} on it through you, and marks it here.`, `ارفعوه كما يصدره نظامكم: ${s.payment === "lc" ? "تسوّي" : da ? "تقبل" : "تسدّد"} ${buyer}${da && s.payment !== "lc" ? " الكمبيالة" : ""} بناءً عليه عبركم، وتعلّمه هنا.`), primary: advise! };
       const release = held ? tx("endorse the eBL to it to release the documents", "ظهّروا البوليصة الإلكترونية إليها للإفراج عن المستندات") : tx("record the payment and the documents' release here under your reference", "سجّلوا السداد والإفراج عن المستندات هنا بمرجعكم");
       const withGoods = goods ? tx(", and release the goods consigned to you", "، وأفرجوا عن البضاعة المرسلة إليكم") : "";
+      // under Murabaha, the goods it bought are sold to the importer before the documents go to it
+      if (said?.pay && !saleBeforeRelease(s)) { const space = bankSpace(st, s, me.org.id);
+        return { tone: "do", title: tx(`Sell the goods to ${buyer} under Murabaha`, `بيعوا البضاعة إلى ${buyer} مرابحةً`),
+          body: tx(`${buyer} agreed your Murabaha${refIn(s.financing!.answer!.ref)}. You hold the goods under the transport document to your order: record your sale to it here under the contract's reference, then release the documents.`, `وافقت ${buyer} على مرابحتكم${refIn(s.financing!.answer!.ref)}. والبضاعة لديكم بمستند النقل لأمركم: سجّلوا بيعكم لها هنا بمرجع العقد، ثم أفرجوا عن المستندات.`),
+          primary: { kind: "link" as const, href: space ? `/request/?t=${space.token}#financing` : `/trade/shipment/?id=${s.id}#financing`, label: tx("Record the sale", "سجّلوا البيع") } }; }
       if (said?.pay && s.payment === "lc") return { tone: "do", title: tx(`Release the documents to ${buyer}`, `أفرجوا عن المستندات إلى ${buyer}`),
         body: `${marked(said)}. ${tx("Once the funds are with you, ", "بعد وصول المبلغ إليكم ")}${held ? tx("endorse the eBL to it to release the documents", "ظهّروا البوليصة الإلكترونية إليها للإفراج عن المستندات") : tx("record the documents' release here under your reference", "سجّلوا الإفراج عن المستندات هنا بمرجعكم")}${withGoods}.`,
         primary: held ? titlePass : open };

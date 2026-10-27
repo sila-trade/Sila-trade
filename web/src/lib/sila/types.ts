@@ -228,6 +228,14 @@ export type DutyBasis = (typeof DUTY_BASES)[number];
 /** (`ncv`: goods of no commercial value, samples or replacements sent free of charge: nothing is paid) */
 export const PAYMENT_KINDS = ["advance", "open", "cad", "lc", "ncv"] as const;
 export type Payment = (typeof PAYMENT_KINDS)[number];
+/**
+ * How the importer's bank finances the goods, where it pays for them through a credit or a collection against payment:
+ * an import loan against a trust receipt (the bank pays, and releases the documents against the importer's trust
+ * receipt, repaid later), or Murabaha (the bank buys the goods, the transport document made out to its order, and sells
+ * them to the importer on deferred payment before releasing the documents: AAOIFI Shari'ah Standard No. 8).
+ */
+export const FINANCING = ["trust_receipt", "murabaha"] as const;
+export type Financing = (typeof FINANCING)[number];
 /** A documentary collection: documents against payment (D/P) or against acceptance of a draft (D/A), URC 522 Art. 7. */
 export const COLLECTIONS = ["dp", "da"] as const;
 export type Collection = (typeof COLLECTIONS)[number];
@@ -752,6 +760,14 @@ export type Shipment = {
   /** the originals sent on paper by whoever holds them (the bill's full set, the certificates an agency takes as
    * originals): by courier with its tracking number, through the banks, or with the truck */
   originalsSent?: { by: string; at: string; courier?: string; ref?: string };
+  /**
+   * The importer asked its bank to finance the goods (types.ts FINANCING): the bank's decision, under its reference and
+   * with the day the financing is repaid, recorded by the bank or by the importer from the bank's letter (`recordedBy`);
+   * under Murabaha, the bank's sale of the goods to the importer, before it releases the documents.
+   */
+  financing?: { kind: Financing; at: string; by: string;
+    answer?: { granted: boolean; ref: string; at: string; by: string; recordedBy: string; due?: string; reason?: string };
+    sold?: { ref: string; at: string; by: string; recordedBy: string } };
   /** another supplier's original certificates, sent by it (types.ts Shipment.suppliers) */
   originalsSentBy?: Record<string, { by: string; at: string; courier?: string; ref?: string }>;
   /** a paper bill sent back for correction once its originals were out: the full set goes back from whoever holds it

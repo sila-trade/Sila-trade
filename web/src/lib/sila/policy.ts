@@ -45,6 +45,24 @@ const person = (st: St, a: Actor) => {
  * A transport document covering several invoices: the importer, its broker or the supplier adds the next invoice (with
  * its packing list) while the declaration isn't approved yet.
  */
+/** A file its bank may finance: paid through a credit, or a collection against payment (types.ts FINANCING). */
+export const financeable = (s: Pick<Shipment, "payment" | "collection">) => s.payment === "lc" || (s.payment === "cad" && s.collection !== "da");
+/** Still with the bank: the documents not released yet. */
+const notReleased = (s: Shipment) => !s.bankSettled && !s.bankRelease && !s.bankHold?.released;
+/** The importer asks its bank to finance the goods, or changes or withdraws it, while the bank hasn't granted it. */
+export const canAskFinancing = (st: St, s: Shipment, a: Actor) => !s.cancelled && !isClosed(s) && a.org === s.importer && !!person(st, a)
+  && financeable(s) && notReleased(s) && !s.financing?.answer?.granted;
+/** The bank's decision on it: by the bank itself, or by the importer from the bank's letter, under the bank's reference. */
+export const canAnswerFinancing = (st: St, s: Shipment, a: Actor) => !s.cancelled && !!s.financing && !s.financing.answer && !!s.bank && notReleased(s)
+  && !!person(st, a) && (a.org === s.bank || a.org === s.importer);
+/** Under Murabaha, the bank's sale of the goods it bought to the importer: once the goods are shipped under the
+ * transport document to its order, before it releases the documents (AAOIFI Shari'ah Standard No. 8: the institution
+ * sells only what it owns and holds). */
+export const canRecordSale = (st: St, s: Shipment, a: Actor) => !s.cancelled && s.financing?.kind === "murabaha" && !!s.financing.answer?.granted && !s.financing.sold
+  && notReleased(s) && !!person(st, a) && (a.org === s.bank || a.org === s.importer) && s.checklist.some((i) => TRANSPORT_TYPES.includes(i.type) && !!i.doc);
+/** Under Murabaha, the documents go to the importer only once the bank sold it the goods. */
+export const saleBeforeRelease = (s: Shipment) => !(s.financing?.kind === "murabaha" && s.financing.answer?.granted && !s.financing.sold);
+
 /**
  * The importer or its broker adds another supplier's invoice to the file: goods bought from several suppliers, loaded
  * together. Not under a credit or a collection (one beneficiary, one drawer), and before the declaration is approved.

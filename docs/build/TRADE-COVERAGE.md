@@ -21,7 +21,7 @@ is the yardstick: whether a CargoX customer can do it.
 | Certification bodies, chamber of commerce, inspection companies | Their certificates come through the seller, as the trade has it | Guided |
 | Customs, other government agencies | Customs and the seeded agency desks | Guided |
 | A party acting for another | The supplier, a forwarder or the line hands all its documents, or some, to another company on the file or a new one, per shipment, and takes them back (the importer's side: its broker acts for it) | Guided |
-| Financing bank | | **Missing** (step 4) |
+| Financing bank | The importer's bank on a credit or a collection against payment, financing by an import loan against a trust receipt or by Murabaha | Guided |
 | Consolidator of several suppliers (buying agent) | Several suppliers on one file, each with its own invoice and link; the consolidating forwarder issues the house bill | Guided; a buying agent buying in the importer's name: later |
 | Warehouse, terminal, haulier at destination | After the goods are released | Out |
 
@@ -39,7 +39,7 @@ is the yardstick: whether a CargoX customer can do it.
 | Import formalities | Licences and approvals from the tariff, the declaration prepared and filed in the customs system | Guided |
 | Provide credit rating | The supplier's verification and screening | Guided |
 | Provide insurance | Insurance certificate or policy by the terms | Guided |
-| **Provide credit (financing)** | | **Missing** (step 4) |
+| Provide credit (financing) | The importer asks beside the payment; the bank grants or declines under its reference (or the importer records it from the bank's letter); under Murabaha the bank's sale to the importer comes before the release | Guided; financing outside a credit or a collection (open account, advance): later |
 | Execute payment | Transfer confirmations; the banks' acts under credits and collections | Guided |
 | Issue statements | The bank's debit or credit advice can be added | By hand |
 
@@ -121,11 +121,10 @@ transfer to and from other platforms: guided. The eBL for bulk under a charter p
 
 Done on the work branch: asking any party for a document beyond the law's; handing documents to another company per
 shipment; the beneficiary's certificate and the shipping advice; shared containers walked end to end; several suppliers
-in one shipment.
+in one shipment; financing by the importer's bank (trust receipt, Murabaha).
 
-1. **Financing**: trust receipt and Murabaha, after research (step 4).
-2. **Sila's credit check**: clean transport document, on deck, transhipment, insurance risks.
-3. **Later, by decision**: goods sold at sea; transferable, back-to-back, revolving, standby and instalment credits; a
+1. **Sila's credit check**: clean transport document, on deck, transhipment, insurance risks.
+2. **Later, by decision**: goods sold at sea; transferable, back-to-back, revolving, standby and instalment credits; a
    deposit with the balance under a credit or collection; FCA's on-board option; the eBL for bulk; collections' case of
    need and partial payments; sending outside a file, forwarding; head offices; webhooks.
 

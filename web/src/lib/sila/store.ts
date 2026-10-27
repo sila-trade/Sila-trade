@@ -288,6 +288,9 @@ export const updateDates = (a: Actor, ...args: Args<"updateDates">) => { command
 export const addInvoice = (a: Actor, ...args: Args<"addInvoice">) => { command("addInvoice", a, ...args); };
 export const dropInvoice = (a: Actor, ...args: Args<"dropInvoice">) => { command("dropInvoice", a, ...args); };
 export const chooseSender = (a: Actor, ...args: Args<"chooseSender">) => { command("chooseSender", a, ...args); };
+export const askFinancing = (a: Actor, ...args: Args<"askFinancing">) => { command("askFinancing", a, ...args); };
+export const answerFinancing = (a: Actor, ...args: Args<"answerFinancing">) => { command("answerFinancing", a, ...args); };
+export const recordMurabahaSale = (a: Actor, ...args: Args<"recordMurabahaSale">) => { command("recordMurabahaSale", a, ...args); };
 export const cancelShipment = (a: Actor, ...args: Args<"cancelShipment">) => { command("cancelShipment", a, ...args); };
 export const sendCreditCancel = (a: Actor, ...args: Args<"sendCreditCancel">) => { command("sendCreditCancel", a, ...args); };
 export const answerCreditCancel = (a: Actor, ...args: Args<"answerCreditCancel">) => { command("answerCreditCancel", a, ...args); };

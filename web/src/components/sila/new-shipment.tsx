@@ -19,7 +19,7 @@ import { clearDraft, loadDraft, saveDraft } from "@/lib/drafts";
 import { appointBroker, appointBrokerByEmail, createShipment, inviteClient, inviteOrg } from "@/lib/sila/store";
 import { InvitationLink } from "./share-link";
 import { SignDrawer } from "../sign-drawer";
-import type { BlKind, Goods, Layer, Mode, Org, Payment, Shipment, State } from "@/lib/sila/types";
+import type { BlKind, Financing, Goods, Layer, Mode, Org, Payment, Shipment, State } from "@/lib/sila/types";
 import { autoRoute } from "@/lib/sila/view";
 import { permitsFirst } from "@/lib/sila/process";
 import { partyLabel } from "./release";
@@ -93,6 +93,8 @@ type Form = {
   bulk?: boolean;
   /** by road: under one multimodal bill from origin (by sea to a GCC port, then by truck), not the road consignment note */
   multimodal?: boolean;
+  /** paid through a credit or a collection against payment: financed by the importer's bank, or not ("") */
+  financing?: Financing | "";
   codes: string[]; value: string; currency: string; mode: Mode | ""; post: string; incoterm: string;
   /** the optional documents (their rules' ids) to ask the supplier for too */
   asked?: string[];
@@ -316,6 +318,7 @@ function Wizard() {
       ...(mode === "sea" && f.bill ? { billKind: f.bill } : {}),
       ...(telex ? { telex: true } : {}),
       ...(drawing ? { credit: drawing.file } : {}),
+      ...(f.financing && !forBroker && (f.payment === "lc" || (f.payment === "cad" && f.collection !== "da")) ? { financing: f.financing } : {}),
       ...(bulk ? { bulk: true } : {}),
       ...(mode === "land" && f.multimodal ? { multimodal: true } : {}),
       importer: forBroker ? importer : undefined,
@@ -568,6 +571,19 @@ function Wizard() {
                         <span className="block font-medium text-fg">{n}</span><span className="mt-0.5 block text-[12px] text-muted">{h}</span>
                       </button>
                     ))}
+                  </div>}
+                  {/* paid through the banks against payment: the importer's bank may finance it (the bank decides) */}
+                  {!forBroker && (f.payment === "lc" || (f.payment === "cad" && (f.collection ?? "dp") === "dp")) && <div className="mt-4">
+                    <h3 className="text-[14px] font-semibold">{tx("Does your bank finance it?", "هل يموّلها بنككم؟")}</h3>
+                    <div className="mt-2 grid gap-2 sm:grid-cols-3">
+                      {([["", tx("Not financed", "دون تمويل"), tx("You pay the bank for the documents.", "تدفعون للبنك قيمة المستندات.")],
+                        ["trust_receipt", tx("Import loan against a trust receipt", "قرض استيراد مقابل إيصال أمانة"), tx("The bank pays, releases the documents against your trust receipt, and you repay later.", "يدفع البنك، ويفرج عن المستندات مقابل إيصال الأمانة، وتسدّدون لاحقاً.")],
+                        ["murabaha", tx("Murabaha", "مرابحة"), tx("The bank buys the goods and sells them to you, payable later.", "يشتري البنك البضاعة ويبيعها لكم بثمن مؤجل.")]] as const).map(([k, n, h]) => (
+                        <button key={k} onClick={() => set({ financing: k })} className={choice((f.financing ?? "") === k)}>
+                          <span className="block font-medium text-fg">{n}</span><span className="mt-0.5 block text-[12px] text-muted">{h}</span>
+                        </button>
+                      ))}
+                    </div>
                   </div>}
                 </div>}
                 {/* by road, the truck's own consignment note, or one multimodal bill from origin (by sea to a GCC port, then by truck: UCP 600 Art. 19) */}

@@ -27,6 +27,7 @@ import { fmtDate, kwDay, kwDayOf } from "@/lib/format";
 import { askedAgain, billOn, DOC_GROUPS, docOn, MILESTONE, MODE, sellerCarries, TRANSPORT_ITEMS } from "@/lib/sila/catalog";
 import { availableFrom, collectingOf, docOf, handable, handOf, heldForBalance, isLater, isOpen, orderOf, ruleNote, shipped } from "@/lib/sila/engine";
 import { HandOver } from "@/components/sila/hand-over";
+import { FinancingCard } from "@/components/sila/financing";
 import { govName } from "@/lib/sila/law";
 import { blPreference, sheetOn, sheetTo, type Sheet } from "@/lib/sila/guide";
 import type { Me } from "@/lib/sila/me";
@@ -261,6 +262,8 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
       {/* paid in advance: the seller confirms the money reached it, then ships */}
       {org.id === s.exporter && <AdvancePayment s={s} me={me} />}
       {presentFirst && <PresentToBank s={s} me={me} token={seat ? undefined : token} className="mt-6" />}
+      {/* the importer's bank: the financing it was asked for, and under Murabaha its sale of the goods */}
+      {bank && org.id === s.bank && s.financing && <FinancingCard s={s} me={me} className="mt-6" />}
       {/* another company may send this party's documents for it (once handed, the next step says so while nothing else
           of its own is left to send) */}
       <HandOver s={s} me={me} className="mt-6" back={s.checklist.some((i) => i.owner === org.id && isOpen(i) && !i.doc && !(handable(s, i) && handOf(s, i)))} />

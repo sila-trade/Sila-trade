@@ -328,6 +328,16 @@
    "mail": []
   },
   {
+   "en": "{name} asks you to finance the goods · {file}",
+   "ar": "تطلب منكم {name} تمويل البضاعة · {file}",
+   "to": [
+    "importer's bank"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
    "en": "{name} asks you to issue the bill of lading in {name}; the delivery order is yours too when the goods arrive",
    "ar": "يطلب {name} إصدار بوليصة الشحن في {name}؛ وإذن التسليم عليكم أيضاً عند وصول البضاعة",
    "to": [
@@ -655,6 +665,16 @@
    "to": [
     "agent",
     "forwarder",
+    "importer"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "{name} grants the financing · {file}",
+   "ar": "يمنح {name} التمويل · {file}",
+   "to": [
     "importer"
    ],
    "mail": [
@@ -1696,6 +1716,16 @@
    ],
    "mail": [
     "released"
+   ]
+  },
+  {
+   "en": "{name} sold you the goods under Murabaha · {file}",
+   "ar": "باعكم {name} البضاعة مرابحةً · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "update"
    ]
   },
   {

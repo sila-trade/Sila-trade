@@ -142,7 +142,7 @@ const MORE_TURNS: Pace[] = ["line-declines", "agent-declines", "appointment-decl
   "corrects-codes", "broker-removed", "line-removed", "agent-removed", "importer-removed", "release-adds-rule", "tariff-adds", "unshared-early", "resent", "prepares-early", "transfer-currency", "transfer-short", "invoice-differs", "unappointed-waiting", "insurance-late", "invoice-other-buyer",
   "unpaid-held", "unpaid-lapsed", "unpaid-delivered", "refused-returning", "returning-named", "refused-instructions", "maturity-differs", "flawed",
   "waiver-declined", "not-waived-returned", "instructions-honoured", "refused-twice", "waived-holding",
-  "unpaid-returned", "unpaid-protested", "unpaid-delivered-free", "held-returned", "unpaid-again-refused", "dishonoured-held", "named-bill", "two-invoices", "shipping-guarantee", "industry-exemption", "duty-exempt", "drawn-under-credit", "bulk", "multimodal", "seller-forwarder", "carriage-stated", "mode-moved", "telex-agreed", "telex-released", "draws-later", "corrects-origin", "arranges-later", "asks-extra", "hands-some", "forwarder-hands", "shared-container", "two-suppliers"];
+  "unpaid-returned", "unpaid-protested", "unpaid-delivered-free", "held-returned", "unpaid-again-refused", "dishonoured-held", "named-bill", "two-invoices", "shipping-guarantee", "industry-exemption", "duty-exempt", "drawn-under-credit", "bulk", "multimodal", "seller-forwarder", "carriage-stated", "mode-moved", "telex-agreed", "telex-released", "draws-later", "corrects-origin", "arranges-later", "asks-extra", "hands-some", "forwarder-hands", "shared-container", "two-suppliers", "trust-receipt", "murabaha"];
 /**
  * Who books the carriage and sends its document: the party that books it (the importer under E and F terms, the
  * supplier under C and D) through its forwarder, through its shipping line (the supplier, by sea: Sila's screens give the
@@ -215,6 +215,9 @@ const pacesOf = (pay: string): Pace[] => ([...timingsOf(pay), "returns-invoice",
   // (goods bought from two suppliers and loaded together: the second sends its own invoice and packing list, and the
   // certificate the importer has it send)
   ...(pay === "open" || pay === "advance" || pay === "ncv" ? ["two-suppliers"] as Pace[] : []),
+  // (the importer's bank finances the goods, through a credit or a collection against payment: an import loan against a
+  // trust receipt, or Murabaha, the bank selling the goods it bought to the importer before it releases the documents)
+  ...(pay === "lc" || pay === "dp" ? ["trust-receipt", "murabaha"] as Pace[] : []),
   // (choices made or corrected after opening: how the goods travel, stated by the party contracting the carriage or moved
   // by the importer; the country of origin; the clearance left to another party; the telex release agreed later or chosen
   // at release; drawn under a credit already issued)
@@ -539,7 +542,7 @@ type Pace = "as-told" | "bank-late" | "takes-late" | "pays-late" | "returns-invo
   | "waiver-declined" | "not-waived-returned" | "instructions-honoured" | "refused-twice" | "waived-holding"
   | "unpaid-returned" | "unpaid-protested" | "unpaid-delivered-free" | "held-returned" | "unpaid-again-refused" | "dishonoured-held" | "named-bill" | "two-invoices" | "shipping-guarantee" | "industry-exemption" | "duty-exempt" | "drawn-under-credit" | "bulk" | "multimodal" | "seller-forwarder"
   | "carriage-stated" | "mode-moved" | "telex-agreed" | "telex-released" | "draws-later" | "corrects-origin" | "arranges-later" | "asks-extra"
-  | "hands-some" | "forwarder-hands" | "shared-container" | "two-suppliers";
+  | "hands-some" | "forwarder-hands" | "shared-container" | "two-suppliers" | "trust-receipt" | "murabaha";
 /** Kuwait's tariff changed by a walk, put back before the next */
 let tariffMoved = false;
 /** the importer a broker opens its file for, where it isn't Gulf Horizon (a client the broker invited to Sila) */
@@ -1312,6 +1315,16 @@ function moveOnce(): boolean {
   }
   // a document the law doesn't require, asked of the supplier once it is named
   if (pace === "asks-extra" && !turned && st.orgs[s.exporter] && !s.checklist.some((i) => i.type === "INSPECTION")) { taking(imp, "asks the supplier for an inspection certificate", () => COMMANDS.askDocument(st, actor(imp), id, "INSPECTION", s.exporter)); return true; }
+  // the importer's bank decides the financing asked, once it has the file; under Murabaha it sells the goods to the
+  // importer before releasing the documents
+  if ((pace === "trust-receipt" || pace === "murabaha") && s.bank && st.orgs[s.bank] && rules.canAnswerFinancing(st, s, actor(s.bank)) && isDo(s.bank)) {
+    const bk = s.bank;
+    doing(bk, "grants the financing", () => COMMANDS.answerFinancing(st, actor(bk), id, true, `FIN-${n++}`, iso(now + 120 * DAY))); turned = true; return true;
+  }
+  if (pace === "murabaha" && s.bank && st.orgs[s.bank] && rules.canRecordSale(st, s, actor(s.bank)) && /^Sell the goods/.test(planOf(s.bank)?.title ?? "")) {
+    const bk = s.bank;
+    doing(bk, "sells the goods to the importer under Murabaha", () => COMMANDS.recordMurabahaSale(st, actor(bk), id, `MRB-${n++}`)); return true;
+  }
   // goods from a second supplier, loaded with the first's: the importer adds its invoice, then has it send a certificate
   // its goods need
   if (pace === "two-suppliers" && !turned && st.orgs[s.exporter] && rules.canAddSupplier(st, actor(imp), s)) {
@@ -2197,6 +2210,8 @@ function walk(name: string, opening: Partial<NewShipment>, p: Pace, setup: Setup
   // a paper bill surrendered at origin (a telex release), as the importer agreed it with the supplier at opening
   if (p === "telex") o.telex = true;
   if (p === "bulk") o.bulk = true;
+  // financing asked as the file opens
+  if (p === "trust-receipt" || p === "murabaha") o.financing = p === "murabaha" ? "murabaha" : "trust_receipt";
   if (p === "multimodal") o.multimodal = true;
   // a further shipment under the credit on the importer's earlier file to the same supplier: its bank issued it there,
   // and the supplier drew on it (partial shipments, UCP 600 Art. 31 a)
@@ -2295,6 +2310,11 @@ function walk(name: string, opening: Partial<NewShipment>, p: Pace, setup: Setup
   if ((pace === "industry-exemption" || pace === "duty-exempt") && turned && !s.cancelled && s.dutyExempt?.basis !== "repaired" && sheetDuty(st, s).each.some((x) => !x.exempt && !x.free && s.dutyExempt?.codes.some((c) => x.tariff?.code.startsWith(c)))) problems.push(`the ${s.dutyExempt?.basis} exemption leaves a line it covers in the duty estimate`);
   if (pace === "duty-exempt" && !turned) problems.push("the walk never recorded the exemption");
   // drawn under the earlier file's credit: what it drew comes off what the credit has left
+  // the financing granted by the bank under its reference; under Murabaha, the goods sold before they were released
+  if ((pace === "trust-receipt" || pace === "murabaha") && isDeclared(s) && !s.cancelled) {
+    if (!s.financing?.answer?.granted) problems.push("the financing asked was never decided");
+    if (pace === "murabaha" && !s.financing?.sold) problems.push("the documents went to the importer with no Murabaha sale recorded");
+  }
   // the second supplier sent its own invoice and packing list
   if (pace === "two-suppliers" && turned && isDeclared(s)) {
     const b = s.suppliers?.[0];

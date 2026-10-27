@@ -39,12 +39,12 @@ From today's review and the code; step 2 completes it line by line against the r
 
 | Dimension | Guided | Missing | Out by decision |
 |---|---|---|---|
-| Parties | Buyer, one or several sellers, each side's forwarder, line, agent at arrival, broker (or whoever arranges the clearance), the buyer's, seller's and confirming banks; a company sending another's documents for it. Certificate issuers (chamber, authority, inspection company, insurer) through the seller or importer, as the trade does | Financing by the bank; a buying agent buying in the importer's name | |
-| Processes | Order and proforma, booking dates, carriage, arrival and delivery order, the declaration prepared and filed, settlement through the banks | Financing | What follows the filing |
+| Parties | Buyer, one or several sellers, each side's forwarder, line, agent at arrival, broker (or whoever arranges the clearance), the buyer's, seller's and confirming banks, the bank financing the goods; a company sending another's documents for it. Certificate issuers (chamber, authority, inspection company, insurer) through the seller or importer, as the trade does | A buying agent buying in the importer's name | |
+| Processes | Order and proforma, booking dates, carriage, arrival and delivery order, the declaration prepared and filed, settlement through the banks, financing by the bank | | What follows the filing |
 | Incoterms | All 11; under EXW the buyer's own carrier issues the transport document (on the work branch) | | |
 | Transport documents | Bill of lading (paper, to order or straight), sea waybill, eBL, charter party bill, multimodal bill by sea and road, air waybill, road consignment note, delivery order, shipping guarantee | eBL for bulk; switch bills | Courier and post receipts |
 | Payment | Open account, advance, deposit then balance, collections (D/P, D/A), credits (sight, deferred, acceptance, confirmed, amended, refused, drawn over several shipments, electronic) | Transferable, revolving and standby credits; deposit with the balance under a credit or collection | |
-| Financing | | Import finance against a trust receipt; Murabaha | |
+| Financing | Import loan against a trust receipt; Murabaha (through a credit or a collection against payment) | Financing on open account or in advance | |
 | Cargo | Containers, shared containers (LCL), bulk, air, trucks | | |
 | Shipment structure | Several invoices on one shipment; several suppliers in one shipment; one invoice or one credit over several shipments | | |
 | Title and release | Originals by courier or through the banks, telex release, eBL title, sea waybill, shipping guarantee | Goods sold at sea to another buyer | |
@@ -77,10 +77,13 @@ the CargoX column. Brought to the owner before anything new is built: it is the 
   over: its own documents are its signature, credit and payment, its broker already acts for it, and the clearance it
   leaves to another party is arranged instead. Built: it replaced the supplier-only version.
 
-**4. Financing, one choice beside the payment.** Not financed; import finance against a trust receipt; Murabaha. The
-bank decides; Sila records its decision and reference, the documents made out as the structure needs, and the bank's
-release against the trust receipt or the sale. Researched first from the Kuwaiti banks' published trade-finance terms
-and AAOIFI's Shari'ah standard on Murabaha, then built.
+**4. Financing, one choice beside the payment.** Not financed; an import loan against a trust receipt; Murabaha. Built,
+through a credit or a collection against payment: the importer asks (at opening or later, changed or withdrawn until
+granted); the bank grants it under its reference with the day it is repaid, or declines with its reason, and where the
+bank doesn't work on Sila the importer records its decision from its letter; under Murabaha the transport document is
+made out to the bank's order (Sila already handles it), and the bank's sale of the goods to the importer is recorded
+before the documents are released (AAOIFI Shari'ah Standard No. 8). Sources: KFH's credit application (bills of lading
+and air waybills to its order), ABK's import trust receipt loans. Financing on open account or in advance: later.
 
 **5. The holes the map shows**, built in the order clients would meet them, against CargoX. Several suppliers in one
 shipment (moved up by the owner) is built: each other supplier joins the file through its own invoice, from its own

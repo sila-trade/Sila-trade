@@ -264,7 +264,7 @@ for the file's particulars.
 |---|---|---|
 | {name} asks you to send its documents · {file} | تطلب منكم {name} إرسال مستنداتها · {file} | documents_asked |
 
-## To the importer (198)
+## To the importer (200)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -310,6 +310,7 @@ for the file's particulars.
 | {name} declined your appointment | اعتذرت {name} عن تفويضكم | notice only |
 | {name} declined your appointment · {file} | اعتذرت {name} عن تفويضكم · {file} | appointment_answered |
 | {name} gave its release · {file} | أعطى {name} إفراجه · {file} | update |
+| {name} grants the financing · {file} | يمنح {name} التمويل · {file} | update |
 | {name} had the bill of lading released by telex · {file} | طلبت {name} الإفراج البرقي عن بوليصة الشحن · {file} | update |
 | {name} honours {name}' documents under the credit: settle EUR {n}{ref} · {file} | يسدّد {name} قيمة مستندات {name} بموجب الاعتماد: سوّوا EUR {n}{ref} · {file} | presented |
 | {name} honours {name}' documents under the credit: settle USD {n}{ref} · {file} | يسدّد {name} قيمة مستندات {name} بموجب الاعتماد: سوّوا USD {n}{ref} · {file} | presented |
@@ -333,6 +334,7 @@ for the file's particulars.
 | {name} sent the cancellation of the credit · {file} | أرسل {name} إلغاء الاعتماد · {file} | notice only |
 | {name} sent the originals · {file} | أرسلت {name} الأصول · {file} | bank_act, update |
 | {name} sent the originals to {name} · {file} | أرسلت {name} الأصول إلى {name} · {file} | update |
+| {name} sold you the goods under Murabaha · {file} | باعكم {name} البضاعة مرابحةً · {file} | update |
 | {name} took on the collection · {file} | قبل {name} التحصيل · {file} | update |
 | {name} was removed from {name} · {file} | أُزيلت {name} من {name} · {file} | update |
 | {name}: accepted draft returned to the presenter · {file} | {name}: أُعيدت الكمبيالة المقبولة إلى مقدّمها · {file} | update |
@@ -467,7 +469,7 @@ for the file's particulars.
 | Weight certificate submitted · {file} | قُدّم شهادة الوزن · {file} | received |
 | You hold the eBL · {file} | لديكم البوليصة الإلكترونية · {file} | bank, ebl |
 
-## To the importer's bank (45)
+## To the importer's bank (46)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -476,6 +478,7 @@ for the file's particulars.
 | {name} asks for an amendment to the letter of credit · {file} | {name} تطلب تعديل الاعتماد المستندي · {file} | correction |
 | {name} asks you for the letter of credit, against proforma invoice {ref} · {file} | {name} تطلب منكم الاعتماد المستندي، مقابل الفاتورة المبدئية {ref} · {file} | bank |
 | {name} asks you to cancel letter of credit {ref} · {file} | {name} تطلب إلغاء الاعتماد {ref} · {file} | update |
+| {name} asks you to finance the goods · {file} | تطلب منكم {name} تمويل البضاعة · {file} | update |
 | {name} doesn't waive the discrepancies · {file} | لا تتنازل {name} عن أوجه عدم المطابقة · {file} | bank_act, decision |
 | {name} keeps letter of credit {ref} · {file} | تبقي {name} الاعتماد {ref} · {file} | decision |
 | {name} marked the accepted draft paid · {file} | علّمت {name} الكمبيالة المقبولة مسدّدة · {file} | bank_act |
