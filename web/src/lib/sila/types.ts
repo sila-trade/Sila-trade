@@ -37,6 +37,12 @@ export type Org = {
     bic?: string; lei?: string };
   /** Accepted Sila's eBL terms (needed to issue or hold an eBL). */
   eblTerms?: string;
+  /**
+   * A licensed plant's industrial exemption certificate from the Public Authority for Industry: its number, the day it
+   * was issued, and the tariff codes (or headings) of the inputs it exempts from duty (GCC Unified Industrial
+   * Regulation, Law 22/2009 Art. 17(1)). The importer's own record; each shipment's exemption is drawn on it.
+   */
+  industry?: { ref: string; on: string; codes: string[]; by: string; at: string };
   /** A carrier's or agent's modes of transport, as Sila's staff list it: files of other modes don't offer it. None: any. */
   modes?: Mode[];
   /** Suspended by Sila (a registry or licence problem): its people can't act until it is reinstated. */
@@ -826,6 +832,12 @@ export type Shipment = {
    * handed to the agent once the bank released them, and the agent returns the guarantee to the bank.
    */
   guarantee?: { bank?: string; ref: string; on: string; at: string; by: string; back?: { at: string; by: string } };
+  /**
+   * PAI's industrial exemption for this shipment, which it sends to the customs system on the importer's application:
+   * its reference and day, under the plant's certificate `cert`; `codes`, the file's tariff lines it covers, on which
+   * Sila's duty estimate charges nothing. Customs applies it on the declaration.
+   */
+  industry?: { ref: string; on: string; cert: string; codes: string[]; by: string; at: string };
   /** under a credit: when it first counted, and the supplier was asked for its documents under it */
   creditAskedAt?: string;
   /** the applicant checked the credit its bank issued (this version of it) against its application, and took it */

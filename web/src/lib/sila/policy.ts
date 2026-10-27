@@ -120,6 +120,14 @@ export function canSetContact(st: Pick<State, "orgs" | "people">, a: Actor) {
 }
 
 /** An importer gives its own customs code (its registration in Kuwait Customs' system): any of its people. */
+/** The file's tariff lines the importer's industrial exemption certificate covers (by code or heading). */
+export const industryLines = (st: Pick<State, "orgs">, s: Pick<Shipment, "importer" | "lines">) => {
+  const c = st.orgs[s.importer]?.industry;
+  return c ? [...new Set(s.lines.map((l) => l.hs).filter((hs) => !!hs && c.codes.some((x) => hs.startsWith(x))))] : [];
+};
+/** Recording PAI's exemption for a shipment: the importer, once, while it isn't declared, for lines its certificate covers. */
+export const canRecordIndustry = (st: Pick<State, "orgs" | "people">, s: Shipment, a: Actor) =>
+  a.org === s.importer && canSetCustomsCode(st, a) && !s.cancelled && !isClosed(s) && !isDeclared(s) && !s.industry && industryLines(st, s).length > 0;
 export function canSetCustomsCode(st: Pick<State, "orgs" | "people">, a: Actor) {
   const o = st.orgs[a.org], p = st.people[a.person];
   return !!o?.member && o.kind === "trading" && !!p && p.org === a.org && !p.left;

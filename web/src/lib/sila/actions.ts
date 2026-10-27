@@ -24,7 +24,7 @@ import { type BriefFigures, monthName } from "./brief";
 import { isAdmin, isLicensed } from "./roles";
 import { addsFor, approveBlockers, fileBlockers, outcomeBlockers, prepareBlockers, submitBlockers } from "./procedure";
 import { flag, need, needNone, type Blocker } from "./refuse";
-import { bankJoined, remindable, canRecordGuarantee, canReturnGuarantee, canReturnOriginals, canRecordAfterFiling, canCheckCredit, canConfirmPayment, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canAskImporter, canPlanAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, claimsAccount, canClearFiles, canRecordExemption, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canCloseCompany, seatEndBlock, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canAnswerShipment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, eblActive, canSendEblAway, canAnswerSurrender, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerCollection, canReleaseGoods, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment, declinableAs, bankHolds, creditStands, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel, canRecordBankReleaseFromNotice, canSetBackstop, canRecordStep, canAddInvoice, canNameBroker } from "./policy";
+import { bankJoined, remindable, canRecordGuarantee, canReturnGuarantee, canRecordIndustry, industryLines, canReturnOriginals, canRecordAfterFiling, canCheckCredit, canConfirmPayment, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canAskImporter, canPlanAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, claimsAccount, canClearFiles, canRecordExemption, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canCloseCompany, seatEndBlock, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canAnswerShipment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, eblActive, canSendEblAway, canAnswerSurrender, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerCollection, canReleaseGoods, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment, declinableAs, bankHolds, creditStands, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel, canRecordBankReleaseFromNotice, canSetBackstop, canRecordStep, canAddInvoice, canNameBroker } from "./policy";
 import { NAMES_SIGNERS, namedAs, surrenderee, validBic, validCarrierCode, validLei } from "./parties";
 import { bankAtWork, bankSpace, CUSTOMS, docsOn, inForce, needsDoc, releasePlan, seesChecklist, seesDoc, toRelease, usersOf, getsLater } from "./view";
 import type { MailKind } from "./mail";
@@ -4446,6 +4446,53 @@ export function setCustomsCode(st: State, a: Actor, code: string) {
 }
 
 /**
+ * The importer's industrial exemption certificate from the Public Authority for Industry (a licensed plant's inputs,
+ * exempt from duty: GCC Unified Industrial Regulation Art. 17(1)): its number, the day issued, and the tariff codes or
+ * headings it lists, as the importer gives them; or none. PAI's to grant; Sila keeps it as the importer states it.
+ */
+export function setIndustry(st: State, a: Actor, cert: { ref: string; on: string; codes: string[] } | null) {
+  need(canSetCustomsCode(st, a), "not_yours", "Only the importer's own people give its industrial exemption certificate", "لا يقدّم شهادة الإعفاء الصناعي إلا موظفو المستورد");
+  const o = st.orgs[a.org];
+  if (!cert) {
+    if (!o.industry) return;
+    const was = o.industry.ref;
+    delete o.industry;
+    audit(st, a, wsOf(st, a.org), b(`Removed the industrial exemption certificate ${was}`, `حذف شهادة الإعفاء الصناعي ${was}`));
+    return;
+  }
+  const ref = cert.ref.trim().slice(0, 80), t = now();
+  need(ref, "no_ref", "Give the certificate's number, as PAI issued it", "أدخلوا رقم الشهادة كما أصدرتها الهيئة العامة للصناعة");
+  need(!Number.isNaN(Date.parse(cert.on)) && kwDay(cert.on) <= kwDay(t), "bad_day", "Give the day PAI issued it, up to today", "أدخلوا يوم إصدار الهيئة لها، حتى اليوم");
+  const codes = [...new Set(cert.codes.map((c) => c.replace(/\D/g, "")).filter(Boolean))];
+  need(codes.length > 0 && codes.length <= 300 && codes.every((c) => c.length >= 4 && c.length <= 12), "bad_codes", "Give the tariff codes or headings it lists, each of 4 to 12 digits", "أدخلوا البنود الجمركية أو العناوين المدرجة فيها، كلٌّ من 4 إلى 12 رقماً");
+  o.industry = { ref, on: new Date(cert.on).toISOString(), codes, by: a.person, at: t };
+  audit(st, a, wsOf(st, a.org), b(`Gave the industrial exemption certificate ${ref}, for ${codes.length} tariff ${codes.length === 1 ? "code" : "codes"}`, `قدّم شهادة الإعفاء الصناعي ${ref}، عن ${codes.length} من البنود الجمركية`));
+}
+
+/**
+ * PAI's industrial exemption for this shipment: the importer applies to PAI with the shipment's documents, under its
+ * certificate, and PAI sends the exemption to the customs system, where customs applies it on the declaration. The
+ * importer records it here with PAI's reference; the duty estimate then leaves out the lines its certificate covers, and
+ * the broker cites it.
+ */
+export function recordIndustry(st: State, a: Actor, shipId: string, ref: string, on = "") {
+  const s = ship(st, shipId);
+  stillOpen(s);
+  need(canRecordIndustry(st, s, a), "not_now", "Only the importer records PAI's exemption for a shipment, once, before it is declared, for goods its certificate covers", "لا يسجّل إعفاء الهيئة للشحنة إلا المستورد، مرة واحدة، قبل التصريح بها، لبضاعة تشملها شهادته");
+  const theirs = ref.trim().slice(0, 80), t = now();
+  need(theirs, "no_ref", "Give PAI's reference for the exemption", "أدخلوا مرجع الهيئة للإعفاء");
+  need(!on || (!Number.isNaN(Date.parse(on)) && kwDay(on) <= kwDay(t) && kwDay(on) >= kwDay(s.createdAt)), "bad_day", `Give the day PAI issued it: from ${fmtDate(s.createdAt, "en")} to today`, `أدخلوا يوم إصدار الهيئة له: من ${fmtDate(s.createdAt, "ar")} إلى اليوم`);
+  const day = on ? new Date(on).toISOString() : t, codes = industryLines(st, s), cert = st.orgs[s.importer].industry!.ref;
+  s.industry = { ref: theirs, on: day, cert, codes, by: a.person, at: t };
+  const imp = orgName(st, s.importer), n = s.lines.filter((l) => codes.includes(l.hs)).length;
+  addEvent(s, t, b(`${imp.en} recorded PAI's industrial exemption ${theirs} for this shipment, under certificate ${cert}: ${n} of its ${s.lines.length} lines`, `سجّلت ${imp.ar} الإعفاء الصناعي ${theirs} لهذه الشحنة، بموجب الشهادة ${cert}: ${n} من بنودها الـ${s.lines.length}`), nameOf(st, a));
+  audit(st, a, "trade", b(`Recorded PAI's industrial exemption on ${s.id}${refIn(theirs)}`, `سجّل الإعفاء الصناعي في ${s.id}${refIn(theirs)}`));
+  // the broker claims it on the declaration
+  if (s.broker && st.orgs[s.broker]) notify(st, "broker", s.broker, b(`Industrial exemption · ${s.id}`, `إعفاء صناعي · ${s.id}`),
+    b(`${imp.en} recorded PAI's industrial exemption ${theirs} for this shipment, under certificate ${cert}. It covers ${n} of its ${s.lines.length} lines, which the duty estimate leaves out: claim it on the declaration.`, `سجّلت ${imp.ar} الإعفاء الصناعي ${theirs} لهذه الشحنة، بموجب الشهادة ${cert}. ويشمل ${n} من بنودها الـ${s.lines.length}، ولا يحسب تقدير الرسوم عليها شيئاً: اطلبوه في البيان.`), fileHref("broker", s.id), { mail: "update" });
+}
+
+/**
  * A person's own address, once they opened the link Sila sent to it (routes/auth.ts): what Sila writes to them at, at
  * each company they work for. Nobody sets it for them.
  */
@@ -6431,7 +6478,7 @@ const RAW = {
   cancelShipment, sendCreditCancel, answerCreditCancel, recordCreditCancel, deleteShipment, clearFiles, recordExemption, correctDetails, answerOrder, declineRequest, answerCollection, confirmCredit, confirmPayment, sendAdvice, sendSetOriginals, receiveOriginals, setShared, releaseDocuments, shareWithBank, askImporter, closeBankSpace, releaseGoods, appointBroker, appointBrokerByEmail, setMandateSharing, renewPaper, addPaper, endMandate, inviteOrg,
   papersToAccounts, recheckFiles, retariffFiles, inviteClient, inviteBroker, changeEmail, setContact, setCustomsCode, setOwnEmail, acceptAppointment, declineAppointment, acceptShipment, declineShipment, nameBroker, claimAccount, registerCompany, addMember, addPersonAt, renamePersonAt, addOrg, setAccess, removeMember, closeAccount, deleteAccountOf, closeCompany, joined, returnItem,
   prepareDeclaration, approveDeclaration, recordFiled, recordAfterFiling,
-  makeBankSet, nameBank, sendOriginals, returnOriginals, setCollectionTerms, instructCollection, declineAmendment, presentBankSet, presentAsTheyAre, recordBankAct, answerAmendment, answerWaiver, honourCollection, refuseCollection, recordBankRelease, recordGuarantee, returnGuarantee, declineCredit, recordSetPdf, recordPackagePdf, recordBrief, answerQuestion, replyQuestion, viewPack, setDigest, setPostConfig, setBackstop, recordStep,
+  makeBankSet, nameBank, sendOriginals, returnOriginals, setCollectionTerms, instructCollection, declineAmendment, presentBankSet, presentAsTheyAre, recordBankAct, answerAmendment, answerWaiver, honourCollection, refuseCollection, recordBankRelease, recordGuarantee, returnGuarantee, setIndustry, recordIndustry, declineCredit, recordSetPdf, recordPackagePdf, recordBrief, answerQuestion, replyQuestion, viewPack, setDigest, setPostConfig, setBackstop, recordStep,
   markReviewed, askQuestion, askDocuments, passOn, askOptional, viewAgencyFile, markAgencyChecked, planAgency,
   recordOutcome, decideAlert, checkByHand, screened, diligenced, reviewFinding, changeAccount,
   decideVerification, resolveReview, suspendOrg, removeOrg, removePersonAt, editOrg, addRule, toggleRule, publishRules, remindDue, sendDigests, sendMessage, readMessages, markRead,

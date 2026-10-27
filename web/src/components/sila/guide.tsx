@@ -8,7 +8,7 @@ import { clock } from "@/lib/sila/env";
 import { askedAgain, hasAgent } from "@/lib/sila/catalog";
 import { availableFrom, collectingOf, isDeclared, isLater, isOpen } from "@/lib/sila/engine";
 import { govName } from "@/lib/sila/law";
-import { canAmend, canReturnGuarantee } from "@/lib/sila/policy";
+import { canAmend, canRecordIndustry, canReturnGuarantee, industryLines } from "@/lib/sila/policy";
 import { CUSTOMS } from "@/lib/sila/gov";
 import type { Me } from "@/lib/sila/me";
 import { stepDetail, stepsOf, stepTitle, UNNAMED_AGENT, type Step } from "@/lib/sila/process";
@@ -21,6 +21,7 @@ import { Card, CardHeader, cx } from "../ui";
 import { ItemBadge, laterText, notYet, useNow, useTx } from "./bits";
 import { NameAgent } from "./checklist";
 import { ReturnGuarantee } from "./bank-space";
+import { RecordIndustry } from "./industry";
 
 /**
  * The import, step by step, for this file: what has happened, what is happening now and what comes next, who does
@@ -37,6 +38,7 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
     .filter((x) => (x.key !== "papers" || me.org.id === s.importer || me.org.id === s.broker || me.org.kind === "operator") && (x.key !== "payment" || sale));
   const [shown, setShown] = useState<Record<string, boolean>>({});
   const [returning, setReturning] = useState(false);
+  const [exempting, setExempting] = useState(false);
   const d = s.declaration;
   const unnamed = s.mode === "air" ? tx("the airline's cargo agent", "وكيل الشحن الجوي لشركة الطيران") : tx("the carrier's shipping agent", "الوكيل الملاحي للناقل");
   // (a party not named yet, the supplier of a file a broker opened, is no one to show)
@@ -57,13 +59,25 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
     if (st.key === "payment") return paying(st);
     if (st.key === "arrival" && s.guarantee) return guaranteed(s.guarantee);
     if (st.key !== "declaration") return null;
+    const base = declaring(st), ind = industryNote();
+    return base && ind ? <>{base} {ind}</> : base ?? ind;
+  };
+  const declaring = (st: Step): React.ReactNode => {
     // (to the broker its next step says it, and leads to the sheet)
-    if (d.state === "draft") return isBroker ? null : tx("Prepared, waiting for the licensed broker's approval", "مُعدّ، بانتظار اعتماد المخلّص المرخّص");
+    if (d.state === "draft") return isBroker ? null : tx("Prepared, waiting for the licensed broker's approval.", "مُعدّ، بانتظار اعتماد المخلّص المرخّص.");
     // approved or filed: the next-step card says where it stands, and the step folds to its date
     if (d.state === "approved" || isDeclared(s)) return null;
     if (st.state === "now" && isBroker && held.length) return tx(`Starts once ${importer} sends you the documents.`, `يبدأ بعد أن يرسل إليكم ${importer} المستندات.`);
     return null;
   };
+  // a plant's inputs under PAI's industrial exemption: the importer records the shipment's exemption once PAI has sent
+  // it to the customs system, and the broker claims it on the declaration
+  function industryNote(): React.ReactNode {
+    if (s.industry && (me.org.id === s.importer || isBroker)) return tx(`Under PAI's industrial exemption ${s.industry.ref}.`, `بموجب الإعفاء الصناعي ${s.industry.ref}.`);
+    if (!canRecordIndustry(me.st, s, me.actor)) return null;
+    const n = s.lines.filter((l) => industryLines(me.st, s).includes(l.hs)).length;
+    return <>{tx(`Your PAI certificate covers ${n} of the goods lines.`, `تشمل شهادة الإعفاء الصناعي ${n} من بنود البضاعة.`)} <button onClick={() => setExempting(true)} className="font-medium text-sea-700 underline-offset-2 hover:underline">{tx("Record PAI's exemption", "سجّلوا إعفاء الهيئة")}</button></>;
+  }
   // the goods in before the original bills: delivered against the bank's shipping guarantee, until an original bill is
   // handed to the agent, which returns it (the broker isn't told the bank)
   function guaranteed(g: NonNullable<Shipment["guarantee"]>): React.ReactNode {
@@ -207,6 +221,7 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
         })}
       </ol>
       <ReturnGuarantee s={s} me={me} open={returning} onClose={() => setReturning(false)} />
+      {canRecordIndustry(me.st, s, me.actor) && <RecordIndustry s={s} me={me} open={exempting} onClose={() => setExempting(false)} />}
     </Card>
   );
 }

@@ -323,6 +323,8 @@ const POSSIBLE = { en: "Possible match with a name on a sanctions list", ar: "ت
 function withoutMatches(o: Org, viewer: string): Org {
   // who a company works with is its own to read
   if (o.partners && o.id !== viewer) { o = { ...o }; delete o.partners; }
+  // a plant's industrial exemption certificate is its own (each file carries what its shipment's exemption covers)
+  if (o.industry && o.id !== viewer) { o = { ...o }; delete o.industry; }
   // due diligence's findings and the risk they make are for Sila's reviewers only (docs/adr/0021)
   if (o.dd) { o = { ...o }; delete o.dd; }
   // who else Sila told of a refused application is Sila's to know

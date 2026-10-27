@@ -88,13 +88,37 @@ agent). But who chooses the broker varies:
   (`shipping-guarantee`); the trade's order (`workflow/flows.ts`: the delivery order and the approval follow the bank's
   release, or the guarantee); two new messages in the catalogue.
 
+### 1.2 The industrial exemption (built 27 October)
+
+**Practice, as found.** Two levels:
+- **The plant's certificate.** PAI studies a licensed plant's inputs once (raw materials, packaging, spare parts, by tariff
+  code, against the licensed annual capacity and last year's accounts) and issues its industrial exemption certificate
+  (e.gov.kw, PAI's exemption study; GCC Unified Industrial Regulation, Kuwait Law 22/2009 Art. 17(1)). The GCC controls
+  give the approval annual quantities and keep it while the plant operates.
+- **Each shipment.** Each import is an industrial exemption transaction drawn on it: the plant applies on PAI's portal,
+  pays the fee (PAI's "customs exemption payment (B9)" service), and PAI sends it to the customs system, where customs
+  applies it on the declaration (customs and PAI, August 2026, on paying these transactions online to speed them to
+  the customs system). Goods used otherwise owe the duty (Law 56/1996 Art. 42).
+
+**Sila.**
+- **The account:** the importer gives PAI's certificate on its company page: number, date, and the tariff codes or
+  headings it lists. Only its own people see it.
+- **The file:** where the certificate covers some of the goods lines, the file's declaration step says so and offers to
+  record PAI's exemption for the shipment, with PAI's reference. The broker is told, and claims it on the declaration.
+- **The estimate and the sheet:** Sila's duty estimate charges nothing on the lines it covers; the declaration sheet
+  lists it, under the certificate.
+- **Checks:** a rules test (`server/test/industry.test.ts`), a walk turn (`industry-exemption`), one new message in the
+  catalogue.
+- **Not built:** the annual quantities and what each shipment draws from them. PAI keeps that count; Sila would only
+  copy it.
+
 ## 2. Other gaps
 
 | # | Gap | Practice | Sila today | Proposal | Needs |
 |---|---|---|---|---|---|
 | 2 | **A broker's clients who aren't on Sila** | Brokers are Sila's way in (free for them), and most of their clients won't register at first | A broker opens a file only for a client that has registered, been verified and signed its appointment | Kept as it is (owner, 27 October): the client engages the supplier, pays for the goods and authorises the broker, so it stays the one on the file. If brokers ask, the most to add is a broker inviting a client by e-mail, which still names its supplier and signs from a link | Decided |
 | 3 | **Files a forwarder runs for its client** | Small importers leave everything to their forwarder | Only the importer or its broker opens a file | As 2: the importer stays on the file. Its forwarder already arranges the clearance from its link (§1) | Decided |
-| 4 | **Duty exemptions** | PAI exempts licensed manufacturers' raw materials, packaging, spare parts and machinery from duty, on its exemption certificate, which customs applies at clearance | No exemption document; the duty estimate charges the tariff's rate | The importer adds PAI's exemption certificate to the file; the declaration sheet and the duty estimate show the lines it covers | A broker to confirm it is per shipment |
+| 4 | **Duty exemptions** | PAI exempts licensed manufacturers' raw materials, packaging, spare parts and machinery from duty: a certificate for the plant, and an exemption for each shipment drawn on it, which PAI sends to the customs system | Built 27 October (§1.2 below) | | A broker to confirm the per-shipment step and its name (question 6) |
 | 5 | **The importer declaring itself** | The law accepts the declaration from the goods owner or its authorised representative (Art. 110). Large importers have their own clearance staff | Sila keeps the licensed broker as the declarant: a product choice (`TRADE-FLOWS.md` §10.3) | Keep. Revisit when a large importer asks | Your decision, later |
 | 6 | **Express couriers** | DHL, Aramex and others clear parcels under their own licence for the consignee | Not covered | Out of the MVP: small parcels, the courier is the declarant | None now |
 | 7 | **Customs regimes other than home use** | Temporary admission (exhibitions, project equipment), transit to Iraq, free zones, re-export | Only import for home use | Out of the MVP. Transit to Iraq is the large one, for later | None now |

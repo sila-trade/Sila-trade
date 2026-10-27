@@ -213,6 +213,8 @@ export const honourCollection = (a: Actor, ...args: Args<"honourCollection">) =>
 export const recordBankRelease = (a: Actor, ...args: Args<"recordBankRelease">) => { command("recordBankRelease", a, ...args); };
 export const recordGuarantee = (a: Actor, ...args: Args<"recordGuarantee">) => { command("recordGuarantee", a, ...args); };
 export const returnGuarantee = (a: Actor, ...args: Args<"returnGuarantee">) => { command("returnGuarantee", a, ...args); };
+export const setIndustry = (a: Actor, ...args: Args<"setIndustry">) => command("setIndustry", a, ...args);
+export const recordIndustry = (a: Actor, ...args: Args<"recordIndustry">) => { command("recordIndustry", a, ...args); };
 export const confirmCredit = (a: Actor, ...args: Args<"confirmCredit">) => { command("confirmCredit", a, ...args); };
 export const confirmPayment = (a: Actor, ...args: Args<"confirmPayment">) => { command("confirmPayment", a, ...args); };
 export const sendAdvice = (a: Actor, ...args: Args<"sendAdvice">) => { command("sendAdvice", a, ...args); };

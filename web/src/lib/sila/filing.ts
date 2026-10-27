@@ -41,7 +41,7 @@ export function dutyOnFiling(st: State, s: Shipment): Bi {
 /** Sila's duty estimate for the file's invoice lines, on the customs value (the same figure on the sheet, its items and the PDF). */
 export function sheetDuty(st: State, s: Shipment) {
   const inv = docOf(st, s, "INV");
-  return dutyEstimate(inv?.lines?.length ? goodsLines(st, s) : [], { currency: inv?.currency?.trim().toUpperCase() || s.currency }, valueUplift(customsValue(st, s)));
+  return dutyEstimate(inv?.lines?.length ? goodsLines(st, s) : [], { currency: inv?.currency?.trim().toUpperCase() || s.currency }, valueUplift(customsValue(st, s)), s.industry?.codes);
 }
 
 /**
@@ -60,6 +60,13 @@ export function dutySaid(st: State, s: Shipment, { tx, lang }: Words): string | 
     return tx(`None: paid at the first point of entry${at ? `, ${at.en}` : ""}, declaration ${entry.number}`, `لا رسوم: سُدّدت في منفذ الدخول الأول${at ? `، ${at.ar}` : ""}، البيان ${entry.number}`); }
   const est = sheetDuty(st, s);
   if (!est.each.length) return undefined;
+  // PAI's industrial exemption for the shipment: none on the lines it covers (customs applies it on the declaration)
+  const ind = s.industry;
+  if (ind && est.each.some((x) => x.exempt)) {
+    if (est.each.every((x) => x.exempt || x.free)) return tx(`None: PAI's industrial exemption ${ind.ref}`, `لا رسوم: الإعفاء الصناعي ${ind.ref}`);
+    if (!est.rated) return undefined;
+    return tx(`${fmtFils(est.kwd, "en")}, the lines under PAI's industrial exemption ${ind.ref} left out`, `${fmtFils(est.kwd, "ar")}، دون البنود المشمولة بالإعفاء الصناعي ${ind.ref}`);
+  }
   // 0% on every line in the tariff (and no origin claim behind it): nothing to convert into dinars
   if (est.each.every((x) => x.tariff && !x.gcc && !x.arab && !x.specific && x.rate === 0)) return tx("None, as the goods are duty-free", "لا رسوم، فالبضاعة معفاة");
   if (!est.each.every((x) => x.gcc)) return !est.rated ? undefined : est.kwd === 0 && !est.each.some((x) => !x.tariff) ? tx("None, as the goods are duty-free", "لا رسوم، فالبضاعة معفاة") : fmtFils(est.kwd, lang);
@@ -158,7 +165,11 @@ export function sheetRows(st: State, s: Shipment, broker: Org, { L, tx, lang }: 
       { k: tx("Customs value (CIF), approximate", "القيمة الجمركية (CIF)، تقريبية"), v: v.invoice && v.rated ? `${fmtFils(v.kwd, lang)}${v.complete ? "" : tx(" without the freight", " دون أجور الشحن")}${v.dutyInPrice ? tx(", the DDP price with Kuwait's duty and delivery after import in it: declare it without them where the invoice shows them apart", "، سعر DDP شاملاً الرسوم الكويتية والتوصيل بعد الاستيراد: يُصرَّح بها دونهما متى فصلتهما الفاتورة") : ""}` : "—" },
       { k: tx("Duty, Sila's estimate", "الرسوم، تقدير صلة"), v: dutySaid(st, s, { L, tx, lang }) ?? "—", from: gcc ? coo : undefined },
     ],
-    papers.map((d) => ({ k: L(docOn(s, d.type, "short")), v: d.number ? `${d.number}${d.date ? ` · ${fmtDate(d.date, lang)}` : ""}` : "—", from: d, id: !!d.number })),
+    [
+      ...papers.map((d) => ({ k: L(docOn(s, d.type, "short")), v: d.number ? `${d.number}${d.date ? ` · ${fmtDate(d.date, lang)}` : ""}` : "—", from: d, id: !!d.number })),
+      // PAI's exemption, which it sent to the customs system: the declaration claims it under its reference
+      ...(s.industry ? [{ k: tx("Industrial exemption (PAI)", "الإعفاء الصناعي (الهيئة العامة للصناعة)"), v: `${s.industry.ref} · ${fmtDate(s.industry.on, lang)} · ${tx(`certificate ${s.industry.cert}`, `الشهادة ${s.industry.cert}`)}`, id: true }] : []),
+    ],
   ];
   const groups: SheetGroup[] = ["declaration", "parties", "transport", "goods", "value", "documents"];
   return rows.flatMap((rs, i) => rs.map((r) => ({ ...r, group: groups[i] })));

@@ -48,7 +48,7 @@ for the file's particulars.
 | Shipping guarantee for the delivery order · {file} | ضمان ملاحي لإذن التسليم · {file} | update |
 | Temperature records needs correction · {file} | سجلات الحرارة بحاجة إلى تصحيح · {file} | correction |
 
-## To the broker (90)
+## To the broker (91)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -124,6 +124,7 @@ for the file's particulars.
 | Import ban lifted: {name} circular {ref} · {file} | رُفع حظر الاستيراد: تعميم {name} {ref} · {file} | update |
 | Import ban on the goods: {name} circular {name}-{ref} · {file} | حظر الاستيراد على البضاعة: تعميم {name} {name}-{ref} · {file} | update |
 | Import ban on the goods: {name} circular {ref} · {file} | حظر الاستيراد على البضاعة: تعميم {name} {ref} · {file} | update |
+| Industrial exemption · {file} | إعفاء صناعي · {file} | update |
 | Message from {name} · {file} | رسالة من {name} · {file} | message |
 | New dates · {file} | مواعيد جديدة · {file} | update |
 | New file from {name} | ملف جديد من {name} | notice only |

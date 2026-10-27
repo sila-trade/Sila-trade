@@ -8,7 +8,9 @@ import { canChangeEmail, canKeepPapers, canSetContact, canSetCustomsCode } from 
 import { papersFor } from "@/lib/sila/catalog";
 import type { DocType } from "@/lib/sila/types";
 import { PaperUpload } from "./paper-upload";
-import { changeEmail, inviteBroker, requestItems, setContact, setCustomsCode } from "@/lib/sila/store";
+import { changeEmail, inviteBroker, requestItems, setContact, setCustomsCode, setIndustry } from "@/lib/sila/store";
+import { fmtDate, kwDay } from "@/lib/format";
+import { clock } from "@/lib/sila/env";
 import { isOpen } from "@/lib/sila/engine";
 import { heldBack } from "@/lib/sila/bank";
 import type { Org, Shipment } from "@/lib/sila/types";
@@ -72,6 +74,42 @@ export function CustomsCodeLine({ me }: { me: Me }) {
       <input value={v} onChange={(e) => setV(e.target.value)} autoFocus aria-label={tx("Customs code", "الكود الجمركي")} className={cx(field, "ltr min-w-[180px] flex-1 py-1.5 text-[13px]")} />
       <button type="button" disabled={!ok} onClick={async () => { await setCustomsCode(me.actor, v.trim()); setV(null); }} className={cx(btn.primary, "px-3 py-1.5 text-[12.5px]")}>{tx("Save", "حفظ")}</button>
       <button type="button" onClick={() => setV(null)} className={cx(btn.ghost, "px-3 py-1.5 text-[12.5px]")}>{tx("Cancel", "إلغاء")}</button>
+    </span>
+  );
+}
+
+/**
+ * A licensed plant's industrial exemption certificate from the Public Authority for Industry: its number, the day it
+ * was issued and the tariff codes or headings of the inputs it lists. Its own to give; each shipment's exemption is
+ * recorded on the file, under it.
+ */
+export function IndustryLine({ me }: { me: Me }) {
+  const { lang } = useT();
+  const tx = useTx();
+  const c = me.org.industry;
+  const may = canSetCustomsCode(me.st, me.actor);
+  const today = kwDay(clock());
+  const [v, setV] = useState<{ ref: string; on: string; codes: string } | null>(null);
+  if (v === null) return (
+    <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
+      <span>{c ? <><span className="ltr">{c.ref}</span> · {fmtDate(c.on, lang)} · {tx(`${c.codes.length} tariff ${c.codes.length === 1 ? "code" : "codes"}`, `${c.codes.length} من البنود الجمركية`)}</> : may ? tx("None given", "لم تُقدَّم") : "—"}</span>
+      {may && <button type="button" onClick={() => setV(c ? { ref: c.ref, on: kwDay(c.on), codes: c.codes.join(", ") } : { ref: "", on: today, codes: "" })} className="text-[12.5px] font-medium text-accent-text hover:underline">{c ? tx("Change", "غيّروا") : tx("Add", "أضيفوا")}</button>}
+      {may && c && <button type="button" onClick={() => setIndustry(me.actor, null)} className="text-[12.5px] font-medium text-muted hover:underline">{tx("Remove", "احذفوا")}</button>}
+    </span>
+  );
+  const codes = v.codes.split(/[\s,;]+/).map((x) => x.replace(/\D/g, "")).filter(Boolean);
+  const ok = !!v.ref.trim() && !!v.on && v.on <= today && codes.length > 0 && codes.every((x) => x.length >= 4 && x.length <= 12);
+  return (
+    <span className="grid gap-2">
+      <span className="grid gap-2 sm:grid-cols-2">
+        <input id="ind-ref" value={v.ref} onChange={(e) => setV({ ...v, ref: e.target.value })} maxLength={80} placeholder={tx("Certificate number", "رقم الشهادة")} aria-label={tx("Certificate number", "رقم الشهادة")} className={cx(field, "ltr py-1.5 text-[13px]")} />
+        <input id="ind-on" type="date" value={v.on} max={today} onChange={(e) => setV({ ...v, on: e.target.value })} aria-label={tx("Issued on", "تاريخ الإصدار")} className={cx(field, "ltr py-1.5 text-[13px]")} />
+      </span>
+      <textarea id="ind-codes" value={v.codes} onChange={(e) => setV({ ...v, codes: e.target.value })} rows={2} placeholder={tx("The tariff codes or headings it lists, separated by commas", "البنود الجمركية أو العناوين المدرجة فيها، مفصولة بفواصل")} aria-label={tx("Tariff codes", "البنود الجمركية")} className={cx(field, "ltr py-1.5 text-[13px]")} />
+      <span className="flex flex-wrap gap-2">
+        <button type="button" disabled={!ok} onClick={async () => { await setIndustry(me.actor, { ref: v.ref.trim(), on: new Date(`${v.on}T12:00:00Z`).toISOString(), codes }); setV(null); }} className={cx(btn.primary, "px-3 py-1.5 text-[12.5px]")}>{tx("Save", "حفظ")}</button>
+        <button type="button" onClick={() => setV(null)} className={cx(btn.ghost, "px-3 py-1.5 text-[12.5px]")}>{tx("Cancel", "إلغاء")}</button>
+      </span>
     </span>
   );
 }

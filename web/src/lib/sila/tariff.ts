@@ -678,15 +678,18 @@ const USUAL = ["USD", "EUR", HOME.currency.code, "CNY", "AED", "SAR", "GBP", "IN
  * is in its own currency whether or not a rate is loaded yet; only the estimates wait for one. */
 export const currencies = () => { const all = Object.keys(table()); return [...new Set([...USUAL, ...all.filter((c) => !USUAL.includes(c)).sort()])]; };
 
-/** One goods line against Kuwait's tariff: the line, its rate here, the agencies it needs, and the duty on its value. */
-export function dutyLine(l: Line, s: Pick<Shipment, "currency">) {
+/**
+ * One goods line against Kuwait's tariff: the line, its rate here, the agencies it needs, and the duty on its value.
+ * `exempt`: a plant's input under PAI's industrial exemption for the shipment (GCC Unified Industrial Regulation Art. 17(1)).
+ */
+export function dutyLine(l: Line, s: Pick<Shipment, "currency">, exempt = false) {
   const t = lineOf(l.hs);
   const gcc = GCC.includes(l.origin), arab = GAFTA.includes(l.origin), free = gcc || arab;
   // goods of GCC origin are duty-free under the customs union, and of Arab origin under GAFTA with its certificate;
   // a specific duty is estimated at the general 5%
-  const rate = free ? 0 : t?.rate ?? 5;
+  const rate = free || exempt ? 0 : t?.rate ?? 5;
   return {
-    tariff: t, gcc, arab, free, rate, specific: !free && !!t && t.rate === null,
+    tariff: t, gcc, arab, free, rate, exempt: exempt && !free, specific: !free && !exempt && !!t && t.rate === null,
     agencies: agencyNames(t?.agencies ?? []), prohibited: t ? barredBy(t) : [],
     kwd: Math.round(toKwd(l.value, s.currency) * rate * 10) / 1000,
   };
@@ -696,9 +699,10 @@ export function dutyLine(l: Line, s: Pick<Shipment, "currency">) {
  * The duty on all the lines, as an estimate on the invoice value, in the invoice's currency (`s.currency`: pass the
  * invoice's own when the lines are its). Without a rate for the currency there is no estimate (`rated` false).
  * `uplift`: what the freight and insurance the price leaves out add to it (value.ts), spread over the lines by value.
+ * `exempt`: the codes PAI's industrial exemption for the shipment covers.
  */
-export function dutyEstimate(lines: Line[], s: Pick<Shipment, "currency">, uplift = 1) {
-  const each = lines.map((l) => { const x = dutyLine(l, s); return uplift === 1 ? x : { ...x, kwd: Math.round(x.kwd * uplift * 1000) / 1000 }; });
+export function dutyEstimate(lines: Line[], s: Pick<Shipment, "currency">, uplift = 1, exempt: string[] = []) {
+  const each = lines.map((l) => { const x = dutyLine(l, s, exempt.some((c) => !!l.hs && l.hs.startsWith(c))); return uplift === 1 ? x : { ...x, kwd: Math.round(x.kwd * uplift * 1000) / 1000 }; });
   return { kwd: Math.round(each.reduce((a, x) => a + x.kwd, 0) * 1000) / 1000, unknown: each.filter((x) => !x.tariff).length, each, rated: hasRate(s.currency) };
 }
 

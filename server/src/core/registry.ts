@@ -198,6 +198,8 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   // bank's reference and the day), and of an original bill handed to the agent after, by the importer or the agent
   recordGuarantee: spec(t(id, text(80), iso.optional()), onFile, { ws: ["trade"] }),
   returnGuarantee: spec(t(id), onFile, { link: true }),
+  // PAI's industrial exemption for the shipment, under the importer's certificate: its reference and the day
+  recordIndustry: spec(t(id, text(80), iso.optional()), onFile, { ws: ["trade"] }),
   sendOriginals: spec(t(id, text(80).optional(), text(80).optional()), onFile, { link: true }),
   returnOriginals: spec(t(id, text(80), text(80).optional()), onFile),
   sendSetOriginals: spec(t(id, id, text(80), text(80).optional()), onFile, { link: true }),
@@ -295,6 +297,8 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   declineShipment: spec(t(id, text(500).optional()), onFile, { ws: ["broker"] }),
   setContact: spec(t(email), () => ({}), { ws: ["trade", "broker"] }),
   setCustomsCode: spec(t(text(40)), () => ({}), { ws: ["trade"] }),
+  // the importer's industrial exemption certificate from PAI, with the tariff codes or headings it lists; or none
+  setIndustry: spec(t(z.object({ ref: text(80), on: iso, codes: z.array(z.string().regex(/^\d{4,12}$/)).min(1).max(300) }).strict().nullable()), () => ({}), { ws: ["trade"] }),
   setOwnEmail: spec(t(email), () => ({}), { system: true }),
   // the files still being prepared that list the company papers as shipment documents, from before they were the account's
   papersToAccounts: spec(t(), () => ({ filesWhere: [{ where: `decl_state not in ${DECLARED} and not cancelled and data->'checklist' @> '[{"fromPapers": true}]'`, params: [] }] }), { system: true }),
