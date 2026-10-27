@@ -34,18 +34,22 @@ import { touch } from "./ops/idle";
 
 // the browser may connect to two other places: the public chain node (the verify page asks it directly) and Keycloak,
 // which the browser wakes on a host that sleeps when idle (auth/oidc wakeUrlOf)
-const csp = (rpc?: string, secure = false, idp?: string, scripts = "script-src 'self' 'unsafe-inline'") => [
-  "default-src 'self'", scripts, "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob:", "font-src 'self' data:",
+const csp = (rpc?: string, secure = false, idp?: string, own?: { scripts: string; styles?: string }) => [
+  "default-src 'self'", own?.scripts ?? "script-src 'self' 'unsafe-inline'", own?.styles ?? "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob:", "font-src 'self' data:",
   "media-src 'self' blob:", `connect-src 'self'${rpc ? ` ${new URL(rpc).origin}` : ""}${idp ? ` ${new URL(idp).origin}` : ""}`, "frame-src 'self' blob:", "frame-ancestors 'self'", "base-uri 'self'", "form-action 'self'", "object-src 'none'",
   // over HTTPS only (a local server on http://localhost would ask for itself over HTTPS)
   ...(secure ? ["upgrade-insecure-requests"] : []),
 ].join("; ");
 
-/** A page's own script policy, as the build pinned its inline scripts by hash in its <head> (web/scripts/csp.mjs): read once. */
-const pageScripts = new Map<string, string | undefined>();
-function scriptsOf(file: string) {
-  if (!pageScripts.has(file)) pageScripts.set(file, /<meta http-equiv="Content-Security-Policy" content="(script-src [^";]*)/.exec(fs.readFileSync(file, "utf8"))?.[1]);
-  return pageScripts.get(file);
+/** A page's own policy, as the build pinned its inline scripts and styles by hash in its <head> (web/scripts/csp.mjs): read once. */
+const pagePolicies = new Map<string, { scripts: string; styles?: string } | undefined>();
+function ownPolicy(file: string) {
+  if (!pagePolicies.has(file)) {
+    const meta = /<meta http-equiv="Content-Security-Policy" content="([^"]*)"/.exec(fs.readFileSync(file, "utf8"))?.[1].split(";").map((d) => d.trim());
+    const scripts = meta?.find((d) => d.startsWith("script-src ")), styles = meta?.find((d) => d.startsWith("style-src "));
+    pagePolicies.set(file, scripts ? { scripts, styles } : undefined);
+  }
+  return pagePolicies.get(file);
 }
 
 /** A request as the log keeps it: the query's values never written (links, invitations and resets carry tokens there). */
@@ -91,7 +95,7 @@ export async function buildApp(config: Config, pool: Pool, bus = new Bus(), dcsa
     reply.header("permissions-policy", "camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()");
     if (config.secure) reply.header("strict-transport-security", "max-age=31536000; includeSubDomains");
     if (!req.url.startsWith("/api/")) {
-      // a page carries its own inline scripts' hashes here too (pageCsp below); what has none of its own (a script, an
+      // a page carries its own inline scripts' and styles' hashes here too (pageCsp below); what has none of its own (a script, an
       // image, a build without the pinning) gets the general one, which a page's own <meta> narrows where it has one
       if (!reply.hasHeader("content-security-policy")) reply.header("content-security-policy", CSP);
       // Sila's pages keep the signing window they open able to answer them (Keycloak's sign-in, docs/adr/0015). The
@@ -146,7 +150,7 @@ export async function buildApp(config: Config, pool: Pool, bus = new Bus(), dcsa
   const root = config.WEB_ROOT ? path.resolve(config.WEB_ROOT) : "";
   if (root && fs.existsSync(path.join(root, "index.html"))) {
     // a page's policy names its own inline scripts by hash, as its <meta> does: no inline script runs otherwise
-    const pageCsp = (file: string) => { const s = scriptsOf(file); return s ? csp(config.ANCHOR_PUBLIC_RPC_URL, config.secure, keycloakOn(config) ? wakeUrlOf(config) : undefined, s) : undefined; };
+    const pageCsp = (file: string) => { const own = ownPolicy(file); return own ? csp(config.ANCHOR_PUBLIC_RPC_URL, config.secure, keycloakOn(config) ? wakeUrlOf(config) : undefined, own) : undefined; };
     await app.register(fastifyStatic, {
       root, index: ["index.html"], redirect: true, wildcard: true, extensions: ["html"],
       setHeaders: (res, file) => {
