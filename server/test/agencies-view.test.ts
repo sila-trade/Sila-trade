@@ -66,3 +66,21 @@ describe("agencies only view", () => {
     expect(agencyFiles(st, st.orgs.pafn).find((x) => x.id === id)).toBeTruthy();
   });
 });
+
+describe("agencies set aside after a file reached a desk (the files on Sila from before)", () => {
+  it("the desk gets no notice and its people no e-mail: none of them can open it", () => {
+    const id = sentIn();
+    expect(file(id).customs.agencies).toContain("pafn");
+    const officer = pafn().person;
+    // what it had before, unread and addressed to its officer
+    st.notices.unshift({ id: "N-PAFN-OLD", ws: "agency", org: "pafn", person: officer, at: "2026-10-01T10:00:00.000Z", title: { en: "Your question was answered", ar: "أُجيب عن سؤالكم" }, body: { en: "The certificate follows", ar: "تتبع الشهادة" }, href: `/agency/file/?id=${id}`, read: false });
+    setEnv({ agencies: false, afterFiling: false });
+    const notices = st.notices.filter((n) => n.org === "pafn").length, mails = st.mails.length;
+    COMMANDS.cancelShipment(st, imp, id, "Order cancelled by the buyer");
+    expect(st.notices.filter((n) => n.org === "pafn").length).toBe(notices);
+    COMMANDS.sendDigests(st, { org: "sila", person: "p-mariam" });
+    expect(st.mails.slice(0, st.mails.length - mails).filter((m) => m.to === "pafn")).toEqual([]);
+    // the broker still hears of it
+    expect(st.notices.some((n) => n.org === "mirqab" && n.title.en.includes(id))).toBe(true);
+  });
+});

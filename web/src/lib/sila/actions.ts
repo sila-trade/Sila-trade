@@ -389,8 +389,9 @@ const orgName = (st: State, id?: string): Bi & { org?: string } => (id && st.org
  * sign): their files, thousands at a post, stay on their desk and out of every e-mail.
  */
 function notify(st: State, ws: Ws, org: string, title: Bi, body: Bi, href: string, to?: { post?: string; person?: string; mail?: MailKind; lines?: Bi[] }) {
-  // a company Sila removed hears nothing more
-  if (st.orgs[org]?.removed) return;
+  // a company Sila removed hears nothing more; nor does an agency's desk while agencies are set aside (none opens: it
+  // would only gather notices, and its people e-mails, from the files it was on before)
+  if (st.orgs[org]?.removed || (st.orgs[org]?.kind === "agency" && !agenciesOn())) return;
   // the shipment it is about, when the link is to one (a link to a client or a company is not)
   const id = href.match(/[?&]id=([^&]+)/)?.[1];
   const shipment = id && st.shipments.some((x) => x.id === id) ? id : undefined;
@@ -5029,7 +5030,7 @@ export function remindDue(st: State, _a: Actor, page?: string[], first = true) {
 export function sendDigests(st: State, _a: Actor) {
   const at = now(), day = clock();
   for (const p of Object.values(st.people)) {
-    if (p.left || !p.email || p.daily === false || !st.orgs[p.org] || byLink(st, p.org)) continue;
+    if (p.left || !p.email || p.daily === false || !st.orgs[p.org] || byLink(st, p.org) || (st.orgs[p.org].kind === "agency" && !agenciesOn())) continue;
     const ws = wsOf(st, p.org);
     const fresh = st.notices.filter((n) => n.org === p.org && n.ws === ws && !n.read && !n.mailed && !n.desk && (!p.digestAt || n.at > p.digestAt)
       && (!n.person || n.person === p.id) && (!n.post || !p.post || n.post === p.post));
