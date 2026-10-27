@@ -168,7 +168,7 @@ jobs:
           - group: features
             suites: live apikeys ebl reader screening regulation empty everyone-exceptions
           - group: imports-1
-            suites: everyone everyone-ebl everyone-ebl-credit clearance
+            suites: everyone everyone-ebl everyone-ebl-credit clearance choices sharing
           - group: imports-2
             suites: everyone-air everyone-road everyone-meat plant crawl
     name: live (${{ matrix.group }})

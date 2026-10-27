@@ -1,0 +1,86 @@
+// Who sends what, and who finances it, from an empty database, each party on its own screens: the supplier hands its
+// documents to its forwarder at origin, which sends them for it; the importer adds a second supplier's invoice, whose
+// supplier gets its own link; and the importer asks its bank for Murabaha on a file paid by letter of credit, recording
+// the bank's decision from its letter (the bank not on Sila).
+// BASE=http://localhost:8080 node tests/e2e-live/sharing.cjs
+const { start } = require("./lib.cjs");
+const { parties, PW } = require("./parties.cjs");
+
+let t;
+(async () => {
+  t = await start();
+  const { B, ok, page, signHere, until } = t;
+  const { brk, col } = await parties(t);
+
+  const opening = async ({ name, email, country, codes, terms, pay, bill = /^Paper bill of lading/, finance }) => {
+    await col.goto(`${B}/trade/new/`); await col.waitForTimeout(1500);
+    await col.getByRole("button", { name: /A new supplier/ }).click();
+    await col.fill("#new-name", name); await col.fill("#new-email", email); await col.selectOption("#new-country", country);
+    await col.getByRole("button", { name: /^Continue/ }).click(); await col.waitForTimeout(400);
+    await t.pickGoods(col, codes);
+    await col.getByRole("button", { name: /^Continue/ }).click(); await col.waitForTimeout(400);
+    await col.getByRole("button", { name: /^Sea$/ }).click();
+    await col.getByRole("button", { name: terms }).click();
+    await col.getByRole("button", { name: pay }).click();
+    if (finance) await col.getByRole("button", { name: finance }).click();
+    if (bill) await col.getByRole("button", { name: bill }).click();
+    await col.getByRole("button", { name: /^Continue/ }).click(); await col.waitForTimeout(400);
+    await col.selectOption("#post", "shuwaikh").catch(() => {});
+    await col.getByRole("button", { name: /^Continue/ }).click(); await col.waitForTimeout(400);
+    await col.getByRole("button", { name: /^Open the file/ }).click();
+    if (await col.getByLabel("Review and sign").waitFor({ timeout: 4000 }).then(() => true).catch(() => false)) await signHere(col, PW.colleague, /^Sign appointment/);
+    await col.waitForURL(/trade\/shipment/, { timeout: 15000 }); await col.waitForTimeout(1500);
+    const id = new URL(col.url()).searchParams.get("id");
+    await t.takeShipment(brk, id);
+    return id;
+  };
+  const fileOf = (st, id) => st.shipments.find((s) => s.id === id);
+
+  // ---- LED panels on open account: the supplier hands its documents to its forwarder at origin
+  const leds = await opening({ name: "Ningbo Brightway Lighting Co., Ltd.", email: "export@brightway.example", country: "CN", codes: ["940542000000"], terms: /^CIF/, pay: /^Open account/ });
+  let st = await until(col, (x) => !!fileOf(x, leds));
+  const sup = Object.values(st.orgs).find((o) => o.name.en.startsWith("Ningbo Brightway"));
+  const sp = await page("supplier"); const link = st.requests.find((r) => r.shipment === leds && r.to === sup?.id)?.token;
+  await t.proformaOnLink(sp, link, "Chen Hao", { number: "BW-PI-26-1028", desc: "LED panel lights, 600 x 600 mm", hs: "940542000000", qty: 2400, unitPrice: 31, origin: "CN", bank: "Bank of China, Ningbo Branch", bic: "BKCHCNBJ92A", account: "6217 0040 0000 8812 1028" });
+  await sp.goto("about:blank"); await sp.goto(`${B}/request/?t=${link}`); await sp.waitForTimeout(1800);
+  ok(/Another company sends your documents\?/.test(await sp.locator("#hand-over").innerText().catch(() => "")), "the supplier's link offers to hand its documents to another company");
+  await sp.locator("#hand-over").getByRole("button", { name: /^Hand them over$/ }).first().click(); await sp.waitForTimeout(300);
+  if (await sp.locator("#hand-to").count()) await sp.selectOption("#hand-to", "__new");
+  await sp.fill("#hand-name", "Ningbo Ocean Link Logistics"); await sp.fill("#hand-email", "ops@oceanlink.example");
+  await sp.locator("#hand-over").getByRole("button", { name: /^Hand them over$/ }).last().click(); await sp.waitForTimeout(1500);
+  st = await until(col, (x) => !!fileOf(x, leds)?.handedTo?.length);
+  const fwd = fileOf(st, leds)?.handedTo?.[0]?.to;
+  ok(!!fwd && st.orgs[fwd]?.email === "ops@oceanlink.example", `the supplier hands its documents to its forwarder (${JSON.stringify(fileOf(st, leds)?.handedTo)})`);
+  const fl = st.requests.find((r) => r.shipment === leds && r.to === fwd)?.token;
+  ok(!!fl, "the forwarder gets its own link");
+  const fp = await page("forwarder"); await fp.goto(`${B}/request/?t=${fl}`); await fp.waitForTimeout(1800);
+  ok(/for Ningbo Brightway/.test(await t.main(fp)), "the forwarder is told to send the supplier's documents for it");
+  await sp.screenshot({ path: `${t.OUT}/sharing-1-handed.png`, fullPage: true });
+
+  // ---- the importer adds a second supplier's invoice on the same file
+  await col.goto("about:blank"); await col.goto(`${B}/trade/shipment/?id=${leds}&at=documents`); await col.waitForTimeout(1800);
+  await col.getByRole("button", { name: /^Another supplier's invoice$/ }).click(); await col.waitForTimeout(300);
+  await col.selectOption("#inv-supplier", "__new");
+  await col.fill("#inv-name", "Yiwu Sunrise Trading Co., Ltd."); await col.fill("#inv-email", "sales@sunrise-trading.example");
+  await col.getByRole("button", { name: /^Add its invoice$/ }).click(); await col.waitForTimeout(1500);
+  st = await until(col, (x) => !!fileOf(x, leds)?.suppliers?.length);
+  const b2 = fileOf(st, leds)?.suppliers?.[0];
+  ok(!!b2 && st.orgs[b2]?.email === "sales@sunrise-trading.example" && st.requests.some((r) => r.shipment === leds && r.to === b2 && r.state === "open"), "a second supplier joins with its own link for its invoice and packing list");
+  await col.screenshot({ path: `${t.OUT}/sharing-2-second-supplier.png`, fullPage: true });
+
+  // ---- financed by Murabaha on a credit; the bank's decision recorded from its letter
+  const desks = await opening({ name: "Foshan Grand Office Furniture Co., Ltd.", email: "export@grandoffice.example", country: "CN", codes: ["940330000000"], terms: /^CFR/, pay: /^Letter of credit/, finance: /^Murabaha/ });
+  st = await until(col, (x) => !!fileOf(x, desks));
+  ok(fileOf(st, desks)?.financing?.kind === "murabaha", `the importer asks for Murabaha as it opens the file (${JSON.stringify(fileOf(st, desks)?.financing)})`);
+  await col.goto("about:blank"); await col.goto(`${B}/trade/shipment/?id=${desks}&at=documents`); await col.waitForTimeout(1800);
+  const card = col.locator("#financing");
+  await card.getByRole("button", { name: /^Granted$/ }).click(); await col.waitForTimeout(200);
+  await col.fill("#fin-ref", "BRG-MRB-26-0412");
+  await card.getByRole("button", { name: /^Record it$/ }).click(); await col.waitForTimeout(1500);
+  st = await until(col, (x) => !!fileOf(x, desks)?.financing?.answer);
+  ok(fileOf(st, desks)?.financing?.answer?.granted && fileOf(st, desks)?.financing?.answer?.ref === "BRG-MRB-26-0412", "the importer records the bank's Murabaha from its letter, under the bank's reference");
+  ok(/Granted by/.test(await card.innerText().catch(() => "")), "the file says the financing is granted, once");
+  await col.screenshot({ path: `${t.OUT}/sharing-3-financing.png`, fullPage: true });
+
+  await t.finish();
+})().catch(async (e) => { if (t) { console.log(t.out.join("\n")); } console.log("ERROR " + e.message); process.exit(1); });
