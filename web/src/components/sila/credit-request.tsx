@@ -13,7 +13,7 @@ import { seesDoc } from "@/lib/sila/view";
 import type { DocType, Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { btn, Card, CardHeader, cx, field, label, Modal } from "../ui";
-import { useTx } from "./bits";
+import { useTx, WithRefs } from "./bits";
 import { lowerFirst } from "@/lib/i18n";
 
 const shortOf = (me: Me, id?: string) => (id ? me.st.orgs[id]?.short : undefined);
@@ -153,7 +153,7 @@ export function CreditCheck({ s, me }: { s: Shipment; me: Me }) {
   if (checked) return (
     <Card className="mt-6" id="credit-check">
       <CardHeader title={tx("The credit against your application", "الاعتماد مقابل طلبكم")} />
-      <p className="flex items-center gap-2 px-5 py-3.5 text-[13px] text-muted"><CircleCheck className="size-4 shrink-0 text-ok" />{tx(`You took credit ${k.ref}`, `قبلتم الاعتماد ${k.ref}`)} · {L(me.st.people[checked.by]?.name ?? { en: "", ar: "" })} · {fmtDate(checked.at, lang)}</p>
+      <p className="flex items-center gap-2 px-5 py-3.5 text-[13px] text-muted"><CircleCheck className="size-4 shrink-0 text-ok" /><span className="min-w-0"><WithRefs text={tx(`You took credit ${k.ref}`, `قبلتم الاعتماد ${k.ref}`)} numbered /> · {L(me.st.people[checked.by]?.name ?? { en: "", ar: "" })} · {fmtDate(checked.at, lang)}</span></p>
     </Card>
   );
   return (

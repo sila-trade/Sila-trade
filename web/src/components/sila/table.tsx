@@ -11,7 +11,7 @@ import { stage } from "@/lib/sila/engine";
 import type { Shipment, Stage, State } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { Card, cx, Empty, Tabs, Td, Th } from "../ui";
-import { Progress, ShipSide, StageBadge, rel, useTx } from "./bits";
+import { FromTo, Progress, ShipSide, StageBadge, rel, useTx } from "./bits";
 import { arN } from "@/lib/i18n";
 
 /**
@@ -60,12 +60,27 @@ export function ShipmentTable({ rows, st, href, self }: { rows: Shipment[]; st: 
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={tx("Search by file, invoice, B/L, goods or company", "ابحثوا بالملف أو الفاتورة أو البوليصة أو البضاعة أو الشركة")}
             className="w-full rounded-xl border border-line bg-surface py-2.5 pe-3 ps-10 text-[13px] outline-none placeholder:text-faint focus:border-sea-400" />
         </div>
-        <Tabs value={tab} onChange={setTab} items={[{ value: "all" as const, label: tx("All", "الكل"), count: rows.length - kept }, ...STAGES.map((k) => ({ value: k, label: L(STAGE[k].label), count: rows.filter((s) => stage(s) === k).length })),
+        {/* (the first tab holds the files still open; the declared and closed ones are in the archive) */}
+        <Tabs value={tab} onChange={setTab} items={[{ value: "all" as const, label: tx("Open", "المفتوحة"), count: rows.length - kept }, ...STAGES.map((k) => ({ value: k, label: L(STAGE[k].label), count: rows.filter((s) => stage(s) === k).length })),
           ...(kept ? [{ value: "archive" as const, label: tx("Archive", "الأرشيف"), count: kept }] : [])]} />
       </div>
       <Card className="overflow-hidden">
         {filtered.length === 0 ? <Empty icon="queue" title={tx("No shipments here", "لا شحنات هنا")} /> : (<>
-          <div ref={top} className="overflow-x-auto">
+          <div ref={top}>
+          {/* on a phone, each file in a few lines: its goods and stage, who sends to whom, the arrival */}
+          <ul className="divide-y divide-line md:hidden">
+            {shown.map((s) => (
+              <li key={s.id} data-row onClick={() => router.push(href(s))} className="cursor-pointer px-4 py-3 transition hover:bg-surface-2">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0"><div className="ltr text-start font-mono text-[12px] text-faint">{s.id}</div><div className="font-medium">{L(s.goods)}</div></div>
+                  <StageBadge s={s} />
+                </div>
+                <FromTo s={s} st={st} self={self} />
+                {s.eta && <div className="mt-1.5 text-[12px] text-muted">{tx("Arrival", "الوصول")} {fmtDate(s.eta, lang)} · {rel(s.eta, lang)}</div>}
+              </li>
+            ))}
+          </ul>
+          <div className="hidden overflow-x-auto md:block">
             <table className="w-full min-w-[860px]">
               <thead className="border-b border-line"><tr>
                 <Th>{tx("File", "الملف")}</Th><Th>{tx("From", "من")}</Th><Th>{tx("To", "إلى")}</Th><Th>{tx("Checklist", "قائمة المستندات")}</Th><Th>{tx("Stage", "المرحلة")}</Th><Th>{tx("Arrival", "الوصول")}</Th>
@@ -83,6 +98,7 @@ export function ShipmentTable({ rows, st, href, self }: { rows: Shipment[]; st: 
                 ))}
               </tbody>
             </table>
+          </div>
           </div>
           {pager}
         </>)}

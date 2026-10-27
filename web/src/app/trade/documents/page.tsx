@@ -57,7 +57,23 @@ function Sent({ me }: { me: Me }) {
         <Tabs value={tab} onChange={setTab} items={[{ value: "received", label: tx("Received", "المستلمة"), count: received.length }, { value: "sent", label: tx("Sent", "المرسلة"), count: sent.length }]} /></div>
       <Card className="overflow-hidden">
         {list.length === 0 ? <Empty icon="documents" title={q.trim() ? tx("Nothing found", "لم يُعثر على شيء") : tx("Nothing here yet", "لا شيء بعد")} /> : (<>
-          <div ref={top} className="overflow-x-auto">
+          <div ref={top}>
+          {/* on a phone, each document in a few lines: what it is and its number, then the file, the company and when */}
+          <ul className="divide-y divide-line md:hidden">
+            {shown.map(({ s, d }) => (
+              <li key={d.id} data-row className="flex items-start gap-3 px-4 py-3">
+                <div className="min-w-0 flex-1 text-[12.5px]">
+                  <div className="text-[13px] font-medium">{L(docOn(s, d.type))}{d.version > 1 && <span className="text-faint"> · v{d.version}</span>}</div>
+                  {d.number && <div className="ltr text-start font-mono text-[12px] text-faint">{d.number}</div>}
+                  <div className="mt-1 text-muted"><Link href={`/trade/shipment/?id=${s.id}`} className="ltr font-mono text-[12px] text-accent-text hover:underline">{s.id}</Link> · {L(s.goods)}</div>
+                  <OrgLine org={other(s, d)} className="mt-1 text-[12.5px]" />
+                  <div className="mt-0.5 text-muted">{fmtDate(d.at, lang, true)}</div>
+                </div>
+                <button onClick={() => setView(d.id)} className="shrink-0 rounded-lg p-1.5 text-muted hover:bg-surface-2 hover:text-fg" aria-label={tx("View", "عرض")}><Eye className="size-4" /></button>
+              </li>
+            ))}
+          </ul>
+          <div className="hidden overflow-x-auto md:block">
             <table className="w-full min-w-[760px]">
               <thead className="border-b border-line"><tr><Th>{tx("Document", "المستند")}</Th><Th>{tx("Shipment", "الشحنة")}</Th><Th>{tab === "sent" ? tx("Into the file of", "إلى ملف") : tx("From", "من")}</Th><Th>{tx("When", "متى")}</Th><Th /></tr></thead>
               <tbody className="divide-y divide-line">
@@ -72,6 +88,7 @@ function Sent({ me }: { me: Me }) {
                 ))}
               </tbody>
             </table>
+          </div>
           </div>
           {pager}
         </>)}
