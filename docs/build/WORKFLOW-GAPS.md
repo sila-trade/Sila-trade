@@ -196,6 +196,26 @@ Sila. **Out of the MVP**: decided.
 | 16 | **Goods of no commercial value** | Free replacement parts, samples: a proforma "for customs purposes only" | Every file prices its goods from the invoice | Low |
 | 17 | **The supplier's forwarder sending its documents** | The supplier hands its whole document request to its forwarder at origin | The supplier names its forwarder for the transport document only | Medium (owner agreed in principle) |
 
+### 5.2a How CargoX handles each, and what Sila builds
+
+CargoX is a document-transfer and eBL platform with government filings (`research/01_CARGOX_FUNCTIONAL_SPEC.md`). It
+carries documents between companies, issues and transfers eBLs, and files for customs (Egypt ACI, Abu Dhabi, the UAE's
+MPCI). It doesn't model the commercial shipment: who pays what when, credits drawn, suppliers on a file. The owner
+decided all nine are built (27 October), checked first against CargoX, and none ships before the owner has gone
+through them.
+
+| # | CargoX | Sila builds |
+|---|---|---|
+| 9 | Egypt ACI: each foreign exporter uploads its own document set (an "ACI envelope") under the shipment's ACID; several bills under one shipment take a master ACID with house ACIDs ([AHK FAQ](https://aegypten.ahk.de/en/services/aci-cargox-informations/frequently-asked-questions-concerning-the-advanced-cargo-information-system-decision-n.-38-2021)). MPCI: forwarders file house bills under the master | Another supplier on the file, named by the importer or its broker: its own invoice, packing list and certificate of origin, from its own link; on files paid in advance or on open account (through the banks, each seller presents under its own credit or collection) |
+| 10 | No payments in CargoX; with an eBL the seller holds title and transfers it once paid | The balance as a step: after the transport document, the importer pays the balance against its copy; the seller confirms it, and only then sends the originals, has the bill released by telex, or transfers the eBL |
+| 11 | Credits through Contour, eUCP; drawings are the banks' | A shipment drawn under a credit already on another file: the credit's amount drawn so far, file by file, and its remaining balance in the checks |
+| 12 | The letter of indemnity is a document type it carries; the eBL removes the need | The bank's shipping guarantee (or its countersigned indemnity) also where the originals come by courier and haven't arrived; the importer records the originals received |
+| 13 | Structured eBL on the BIMCO CONGENBILL template (charter-party bill) | Bulk on a chartered vessel as a choice when the file opens: the charter-party bill as the file's transport document (UCP 600 Art. 22), no containers |
+| 14 | FIATA eFBL, issued by forwarders with their FIATA ID | Sea to a GCC port then road, under one multimodal bill (FIATA FBL, UCP 600 Art. 19), as the file's transport document |
+| 15 | No exemption logic; exemption papers travel as documents | The industrial exemption generalised: KDIPA's licensed investments, government and military imports (GCC CCL Art. 102), charities (Art. 104), diplomats (Arts. 99–101), goods returned (Art. 105), each with its body's reference; the estimate leaves out what it covers |
+| 16 | Nothing particular | Goods of no commercial value (samples, free replacements) as a choice when the file opens: a proforma "for customs purposes only", no payment, the duty estimated on its value |
+| 17 | Delegations: an exporter invites a verified representative (a forwarder) to file for it, chooses who pays; no sub-delegation; an active window | The supplier hands its document request to its forwarder from its link; the forwarder sends them for the supplier; the supplier can take it back |
+
 ### 5.3 Out of the MVP (decided)
 
 Express couriers and post; temporary admission and ATA carnets; transit through Kuwait to Iraq; Kuwait's free trade zone,
