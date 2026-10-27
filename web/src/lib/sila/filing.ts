@@ -63,7 +63,7 @@ export function dutySaid(st: State, s: Shipment, { tx, lang }: Words): string | 
   // PAI's industrial exemption for the shipment: none on the lines it covers (customs applies it on the declaration)
   const ind = s.industry;
   if (ind && est.each.some((x) => x.exempt)) {
-    if (est.each.every((x) => x.exempt || x.free)) return tx(`None: PAI's industrial exemption ${ind.ref}`, `لا رسوم: الإعفاء الصناعي ${ind.ref}`);
+    if (est.each.every((x) => x.exempt || x.free)) return tx(`None, under PAI's industrial exemption ${ind.ref}`, `لا رسوم، بموجب الإعفاء الصناعي ${ind.ref}`);
     if (!est.rated) return undefined;
     return tx(`${fmtFils(est.kwd, "en")}, the lines under PAI's industrial exemption ${ind.ref} left out`, `${fmtFils(est.kwd, "ar")}، دون البنود المشمولة بالإعفاء الصناعي ${ind.ref}`);
   }

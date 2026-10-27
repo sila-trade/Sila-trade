@@ -8,7 +8,7 @@ import { clock } from "@/lib/sila/env";
 import { askedAgain, hasAgent } from "@/lib/sila/catalog";
 import { availableFrom, collectingOf, isDeclared, isLater, isOpen } from "@/lib/sila/engine";
 import { govName } from "@/lib/sila/law";
-import { canAmend, canRecordIndustry, canReturnGuarantee, industryLines } from "@/lib/sila/policy";
+import { canAmend, canRecordGuarantee, canRecordIndustry, canReturnGuarantee, industryLines } from "@/lib/sila/policy";
 import { CUSTOMS } from "@/lib/sila/gov";
 import type { Me } from "@/lib/sila/me";
 import { stepDetail, stepsOf, stepTitle, UNNAMED_AGENT, type Step } from "@/lib/sila/process";
@@ -20,7 +20,7 @@ import { useT } from "../i18n-provider";
 import { Card, CardHeader, cx } from "../ui";
 import { ItemBadge, laterText, notYet, useNow, useTx } from "./bits";
 import { NameAgent } from "./checklist";
-import { ReturnGuarantee } from "./bank-space";
+import { RecordGuarantee, ReturnGuarantee } from "./bank-space";
 import { RecordIndustry } from "./industry";
 
 /**
@@ -38,6 +38,7 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
     .filter((x) => (x.key !== "papers" || me.org.id === s.importer || me.org.id === s.broker || me.org.kind === "operator") && (x.key !== "payment" || sale));
   const [shown, setShown] = useState<Record<string, boolean>>({});
   const [returning, setReturning] = useState(false);
+  const [guaranteeing, setGuaranteeing] = useState(false);
   const [exempting, setExempting] = useState(false);
   const d = s.declaration;
   const unnamed = s.mode === "air" ? tx("the airline's cargo agent", "وكيل الشحن الجوي لشركة الطيران") : tx("the carrier's shipping agent", "الوكيل الملاحي للناقل");
@@ -58,6 +59,8 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
   const status = (st: Step): React.ReactNode => {
     if (st.key === "payment") return paying(st);
     if (st.key === "arrival" && s.guarantee) return guaranteed(s.guarantee);
+    // the goods in, the original bills still with the bank: the importer may take them against its bank's guarantee
+    if (st.key === "arrival" && canRecordGuarantee(me.st, s, me.actor)) return <>{tx("The goods are in, and the original bills of lading are still with your bank.", "وصلت البضاعة، وما زالت أصول بوليصة الشحن لدى بنككم.")} <button onClick={() => setGuaranteeing(true)} className="font-medium text-sea-700 underline-offset-2 hover:underline">{tx("Record a shipping guarantee", "سجّلوا ضماناً ملاحياً")}</button></>;
     if (st.key !== "declaration") return null;
     const base = declaring(st), ind = industryNote();
     return base && ind ? <>{base} {ind}</> : base ?? ind;
@@ -221,6 +224,7 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
         })}
       </ol>
       <ReturnGuarantee s={s} me={me} open={returning} onClose={() => setReturning(false)} />
+      {canRecordGuarantee(me.st, s, me.actor) && <RecordGuarantee s={s} me={me} open={guaranteeing} onClose={() => setGuaranteeing(false)} />}
       {canRecordIndustry(me.st, s, me.actor) && <RecordIndustry s={s} me={me} open={exempting} onClose={() => setExempting(false)} />}
     </Card>
   );

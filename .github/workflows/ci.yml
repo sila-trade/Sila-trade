@@ -248,7 +248,7 @@ jobs:
           # every suite in turn, its errors in the log too; one that stops before its end (a crash, a syntax error) is a
           # failure like a failing check
           : > live.log
-          for t in live apikeys ebl reader screening regulation empty everyone everyone-ebl everyone-ebl-credit everyone-air everyone-road everyone-exceptions everyone-meat clearance crawl; do
+          for t in live apikeys ebl reader screening regulation empty everyone everyone-ebl everyone-ebl-credit everyone-air everyone-road everyone-exceptions everyone-meat clearance plant crawl; do
             node tests/e2e-live/$t.cjs 2>&1 | tee -a live.log
             code=${PIPESTATUS[0]}
             [ "$code" = 0 ] || echo "ERROR $t.cjs stopped (exit $code)" | tee -a live.log
