@@ -1,7 +1,7 @@
 import { PDFDocument, rgb, StandardFonts, type PDFFont, type PDFPage } from "pdf-lib";
 import { docOn } from "@core/catalog";
 import type { Doc, State } from "@core/types";
-import { pdfExpands } from "../lib/scan";
+import { pdfTooComplex } from "../lib/scan";
 import { forPdf } from "../lib/image";
 import { HOME } from "@core/home";
 
@@ -83,8 +83,8 @@ export function writer(pdf: PDFDocument, f: Fonts) {
 export async function documentPages(out: PDFDocument, f: Fonts, st: State, d: Doc, bytes: Bytes): Promise<number> {
   const sha = d.file?.sha256;
   const file = sha ? await bytes(sha) : null;
-  // a PDF opened only when its parts read within reason (one stored before the upload check was there may not)
-  if (file?.mime === "application/pdf" && !(await pdfExpands(file.bytes))) {
+  // a PDF opened only when its objects and parts are within reason (one stored before the upload check was there may not be)
+  if (file?.mime === "application/pdf" && !(await pdfTooComplex(file.bytes))) {
     try {
       const src = await PDFDocument.load(file.bytes, { ignoreEncryption: true, updateMetadata: false });
       const pages = await out.copyPages(src, src.getPageIndices());

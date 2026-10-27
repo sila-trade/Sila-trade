@@ -133,6 +133,29 @@ export async function pdfExpands(bytes: Buffer): Promise<boolean> {
   return false;
 }
 
+/**
+ * The objects a PDF may hold: far past any document (one of a thousand pages holds some tens of thousands), short of
+ * what opening it takes (pdf-lib holds each: 100,000 tiny objects take 28 MB and two seconds, a million more than the
+ * server has).
+ */
+const MAX_OBJECTS = 100_000;
+
+/** How many objects a PDF holds: those written out, and those its object streams say they carry. */
+export function pdfObjects(bytes: Buffer): number {
+  const raw = bytes.toString("latin1");
+  let n = 0;
+  const written = /\d+\s+\d+\s+obj\b/g;
+  while (written.exec(raw)) n++;
+  const packed = /\/Type\s*\/ObjStm\b[^>]*?\/N\s+(\d+)|\/N\s+(\d+)[^>]*?\/Type\s*\/ObjStm\b/g;
+  for (let m; (m = packed.exec(raw));) n += Number(m[1] ?? m[2]);
+  return n;
+}
+
+/** Whether a PDF would take more than its reading is worth: too many objects, or parts that grow past reason. */
+export async function pdfTooComplex(bytes: Buffer): Promise<boolean> {
+  return pdfObjects(bytes) > MAX_OBJECTS || await pdfExpands(bytes);
+}
+
 /** What deflated data comes to, counted as it is read, never held: past `stop`, reading stops (and a size past it is given). */
 function inflatedSize(data: Buffer, stop: number): Promise<number> {
   return new Promise((resolve) => {
@@ -160,7 +183,7 @@ export async function admissible(bytes: Buffer, clamav?: string): Promise<{ ok: 
   if (mime === "application/pdf") {
     const active = await activePdf(bytes);
     if (active.length) return { ok: false, code: "active_content", status: 422, message: `The PDF carries ${active.join(", ")}. Save it as a plain PDF (print to PDF) and upload that.` };
-    if (await pdfExpands(bytes)) return { ok: false, code: "too_complex", status: 422, message: "The PDF can't be read safely. Save it as a plain PDF (print to PDF) and upload that." };
+    if (await pdfTooComplex(bytes)) return { ok: false, code: "too_complex", status: 422, message: "The PDF can't be read safely. Save it as a plain PDF (print to PDF) and upload that." };
   }
   if (mime === "image/png" && pngTooBig(bytes)) return { ok: false, code: "image_too_large", status: 422, message: "This image is too large to take. Save it as a JPEG, or smaller." };
   if (clamav) {

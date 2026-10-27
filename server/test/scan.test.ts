@@ -4,7 +4,7 @@ import path from "node:path";
 import zlib from "node:zlib";
 import { describe, expect, it } from "vitest";
 import { PDFDocument, PDFName, PDFString } from "pdf-lib";
-import { activePdf, clamScan } from "../src/lib/scan";
+import { activePdf, admissible, clamScan, pdfObjects } from "../src/lib/scan";
 
 // What an upload may carry: a PDF that only shows pages passes; one that runs JavaScript, launches a program or carries
 // another file is refused, however its objects are stored. And the antivirus daemon's answer is read as clamd gives it.
@@ -53,6 +53,22 @@ describe("active content in PDFs", () => {
 });
 
 describe("the check's own cost and blind spots", () => {
+  it("refuses a PDF of more objects than any document holds, written out or packed in object streams", async () => {
+    // once: 950,000 tiny objects in 25 MB took some 260 MB to open when a filing package was built
+    const objects = (n: number) => {
+      const parts = ["%PDF-1.7\n1 0 obj << /Type /Catalog >> endobj\n"];
+      for (let i = 2; i <= n; i++) parts.push(`${i} 0 obj ${i} endobj\n`);
+      return Buffer.from(`${parts.join("")}trailer << /Root 1 0 R >>\n%%EOF\n`, "latin1");
+    };
+    expect(pdfObjects(objects(1000))).toBe(1000);
+    expect(await admissible(objects(1000))).toMatchObject({ ok: true });
+    expect(await admissible(objects(100_001))).toMatchObject({ ok: false, code: "too_complex" });
+    const packed = zlib.deflateSync(Buffer.from("2 0 3 2 1 2", "latin1"));
+    const claims = Buffer.concat([Buffer.from(`%PDF-1.7\n1 0 obj\n<< /Type /ObjStm /N 150000 /First 12 /Length ${packed.length} /Filter /FlateDecode >>\nstream\n`), packed, Buffer.from("\nendstream\nendobj\n%%EOF\n")]);
+    expect(pdfObjects(claims)).toBe(150_001);
+    expect(await admissible(claims)).toMatchObject({ ok: false, code: "too_complex" });
+  });
+
   it("reads compressed objects full of names in little time and memory, and refuses more than it can check", async () => {
     // once: a 90 KB upload whose object stream held 63 MB of names took 22 seconds and 3 GB to check (the server has 512 MB)
     const objStm = (mb: number) => {

@@ -5,7 +5,7 @@
 // Uploaded files are untrusted: pdf.js (6, which compiles no code from a file) runs with no fonts loaded and no
 // scripts or forms, on a bounded number of pages, within a time limit.
 
-import { pdfExpands } from "../lib/scan";
+import { pdfTooComplex } from "../lib/scan";
 
 /** a word where it stands; `c` is how sure the text is when an OCR read it from an image (a PDF's own text is sure) */
 export type Word = { s: string; x: number; y: number; w: number; h: number; c?: number };
@@ -140,8 +140,8 @@ export function readingOrder(l: TextLine, width: number, rtl: boolean): TextLine
 /** The text of a PDF, or null when it isn't a PDF pdf.js can open. Pages without text count, with no lines. */
 export async function pdfText(bytes: Buffer): Promise<PdfText | null> {
   if (bytes.subarray(0, 5).toString("latin1") !== "%PDF-") return null;
-  // one whose parts would fill the memory when read is not read
-  if (await pdfExpands(bytes)) return null;
+  // one that would take more than its reading is worth (too many objects, or parts that grow past reason) is not read
+  if (await pdfTooComplex(bytes)) return null;
   const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
   const task = pdfjs.getDocument({ data: new Uint8Array(bytes), disableFontFace: true, enableXfa: false, useSystemFonts: false, verbosity: 0, stopAtErrors: false });
   const timer = setTimeout(() => { void task.destroy(); }, TIMEOUT_MS);
