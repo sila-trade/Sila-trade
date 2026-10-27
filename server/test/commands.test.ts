@@ -126,6 +126,18 @@ describe("commands on a slice match the whole state", () => {
     await both(seat("trade", "gulf", "p-fatima"), "deleteShipment", [id]);
     expect(world.shipments.some((x) => x.id === id)).toBe(false);
   });
+  it("a further shipment under a credit on another file: the server reads that file and what it drew, as the browser does", async () => {
+    const imp = seat("trade", "gulf", "p-fatima"), sup = seat("trade", "ningbo", "p-chen");
+    const opening = { mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", broker: "mirqab", currency: "USD", incoterm: "CFR Shuwaikh", codes: ["940330100000"], share: false, payment: "lc", billKind: "swb" };
+    const item = (id: string, t: string) => world.shipments.find((x) => x.id === id)!.checklist.find((i) => i.type === t)!;
+    const a = (await both(imp, "createShipment", [opening])).result as string;
+    await both(imp, "submitDocument", [a, item(a, "LC").key, { name: "lc.pdf", size: 1000 }, null, null, { number: "ILC-26-77", currency: "USD", total: 30000, validUntil: "2027-04-30" }]);
+    await both(sup, "submitDocument", [a, item(a, "INV").key, { name: "inv-a.pdf", size: 1000 }, null, null, { number: "NB-INV-26-77", currency: "USD", total: 20000 }]);
+    const b = (await both(imp, "createShipment", [{ ...opening, credit: a }])).result as string;
+    expect(world.shipments.find((x) => x.id === b)?.drawnUnder).toEqual({ file: a, ref: "ILC-26-77" });
+    await both(sup, "submitDocument", [b, item(b, "INV").key, { name: "inv-b.pdf", size: 1000 }, null, null, { number: "NB-INV-26-78", currency: "USD", total: 12000 }]);
+    expect(world.shipments.find((x) => x.id === b)!.checks.find((c) => c.key === "credit")?.detail.en).toMatch(new RegExp(`USD 20,000 of the credit's USD 30,000 is drawn on ${a}, leaving USD 10,000`));
+  });
   it("importer releases what the supplier sent to its broker and customs", async () => {
     const s = world.shipments.find((x) => x.id === "SF-26-0412")!;
     const docs = s.checklist.filter((i) => i.doc && world.docs[i.doc].submittedBy === "ningbo").map((i) => i.doc!);

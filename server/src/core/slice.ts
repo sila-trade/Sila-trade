@@ -64,9 +64,12 @@ type Row = { id: string; data: unknown; version: number };
 /** A paper's number as the reuse check compares it (engine.ts): no spaces, dashes, slashes or dots, upper case. */
 const REF = "upper(regexp_replace(coalesce(number, ''), '[[:space:]/.-]', '', 'g'))";
 const refOf = (x?: string) => (x ?? "").replace(/[\s\-/.]/g, "").toUpperCase();
-/** Every number on the files' papers issued for one consignment, as `type:number`. */
-const numbersOn = (st: State, files: Shipment[]) => [...new Set(files.flatMap((s) => s.checklist.filter((i) => i.doc && ONCE.includes(i.type))
-  .map((i) => refOf(st.docs[i.doc!]?.number)).filter(Boolean).map((n) => `once:${n}`)))];
+/** Every number on the files' papers issued for one consignment (`once:number`), and on their letters of credit, which
+ * other files may draw on too (`credit:number`, partial shipments). */
+const numbersOn = (st: State, files: Shipment[]) => [...new Set(files.flatMap((s) => [
+  ...s.checklist.filter((i) => i.doc && ONCE.includes(i.type)).map((i) => refOf(st.docs[i.doc!]?.number)).filter(Boolean).map((n) => `once:${n}`),
+  ...s.checklist.filter((i) => i.doc && i.type === "LC").map((i) => refOf(st.docs[i.doc!]?.number)).filter(Boolean).map((n) => `credit:${n}`),
+]))];
 
 export class Slice {
   st: State = emptyState();
@@ -171,7 +174,8 @@ export class Slice {
     await this.related(files);
   }
 
-  /** Other files with the same number on a paper issued for one consignment: the reuse check compares against them (read only). */
+  /** Other files with the same number on a paper issued for one consignment: the reuse check compares against them; and
+   * other files under the same letter of credit, whose invoices draw on it (read only). */
   async related(files: Shipment[]) {
     await this.relatedNumbers(numbersOn(this.st, files));
   }
@@ -180,13 +184,16 @@ export class Slice {
     const fresh = [...new Set(all.filter((n) => !this.numbers.has(n)))];
     if (!fresh.length) return;
     for (const n of fresh) this.numbers.add(n);
-    const refs = [...new Set(fresh.map((n) => n.slice(n.indexOf(":") + 1)))];
-    const { rows } = await this.q.query<{ shipment: string }>(`select distinct shipment from docs where type = any($1) and ${REF} = any($2) and shipment is not null`, [ONCE, refs]);
-    const others = rows.map((r) => r.shipment).filter((id) => !this.files.has(id));
-    if (!others.length) return;
-    const loaded = await this.rows("shipments", "id = any($1)", [others], true);
-    for (const r of loaded) this.files.add(r.id);
-    await this.rows("docs", "shipment = any($1) and type = any($2)", [others, ONCE], true);
+    const refsOf = (kind: string) => [...new Set(fresh.filter((n) => n.startsWith(`${kind}:`)).map((n) => n.slice(kind.length + 1)))];
+    for (const [types, refs, read] of [[ONCE, refsOf("once"), ONCE], [["LC"], refsOf("credit"), ["LC", "INV"]]] as const) {
+      if (!refs.length) continue;
+      const { rows } = await this.q.query<{ shipment: string }>(`select distinct shipment from docs where type = any($1) and ${REF} = any($2) and shipment is not null`, [types, refs]);
+      const others = rows.map((r) => r.shipment).filter((id) => !this.files.has(id));
+      if (!others.length) continue;
+      const loaded = await this.rows("shipments", "id = any($1)", [others], true);
+      for (const r of loaded) this.files.add(r.id);
+      await this.rows("docs", "shipment = any($1) and type = any($2)", [others, read], true);
+    }
   }
 
   /** The numbers on the command's files after it ran that have no other files loaded yet. */
