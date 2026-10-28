@@ -159,6 +159,11 @@ let t;
     await bk.getByRole("button", { name: /^Review and sign$/ }).first().click();
     await signHere(bk, "Mona Al-Fadhli");
     await until(bk, (st) => st.bankSets?.some((x) => x.shipment === fileId && x.acts?.some((a) => a.kind === "presented" && a.ref === "BB-P-1") && x.advice?.amount === 46200 && !!x.advice?.doc));
+    // the bank, waiting on the importer: said once, at the top of its page; one way to replace its request (FINDINGS 24, 30)
+    await openBankFile();
+    { const x = await main(bk); const n = (x.match(/Waiting for [^\n]* to pay/g) ?? []).length;
+      ok(n === 1, `the collecting bank reads once that it waits on the importer (${n} times)`);
+      ok(!(/Upload a new request/.test(x) && /New version/.test(x)), "the collecting bank has one way to replace its request"); }
     await col.goto("about:blank"); await col.goto(`${B}/trade/shipment/?id=${fileId}`); await col.waitForTimeout(1800);
     const asked2 = await main(col);
     // (its documents to send on lead the file; the payment step says what it is asked to pay, and opens the advice)

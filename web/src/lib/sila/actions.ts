@@ -2296,7 +2296,10 @@ export function answerOrder(st: State, a: Actor, shipId: string, accept: boolean
   const s = ship(st, shipId);
   stillOpen(s);
   need(a.org === s.exporter, "not_supplier", "Only the file's supplier answers its order", "لا يجيب على الطلب إلا مورّد الملف");
-  if (accept) need(canAcceptOrder(s, a), "answered", "You have answered this order already", "سبق أن أجبتم على هذا الطلب");
+  if (accept) {
+    need(!s.shippedAtOpening, "shipped", "The goods have shipped: the order stands", "شُحنت البضاعة: الطلب قائم");
+    need(canAcceptOrder(s, a), "answered", "You have answered this order already", "سبق أن أجبتم على هذا الطلب");
+  }
   else {
     need(canDeclineOrder(s, a), "documents_sent", "You have sent documents on this order: write to the importer instead", "أرسلتم مستندات لهذا الطلب: راسلوا المستورد بدلاً من ذلك");
     need(reason.trim(), "no_reason", "Say why you decline the order", "اذكروا سبب الاعتذار عن الطلب");

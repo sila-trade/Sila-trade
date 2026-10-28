@@ -77,7 +77,8 @@ export function PresentToBank({ s, me, token, className }: { s: Shipment; me: Me
     const by = lc ? examineBy(set) : undefined;
     return (
       <Card id="bank" className={className}>
-        <CardHeader title={tx(`Presented to ${bank}`, `قُدّمت إلى ${bank}`)} sub={`${setStanding(me, s, set, lang)}${by && !set.acts?.length ? tx(`; it examines them by ${fmtDate(by, "en")}`, `؛ ويفحصها بحلول ${fmtDate(by, "ar")}`) : ""}`}
+        {/* (once the bank acted, the step above says what it did: here, when they went to it) */}
+        <CardHeader title={tx(`Presented to ${bank}`, `قُدّمت إلى ${bank}`)} sub={set.acts?.length && set.presentedAt && !set.replacedBy ? tx(`On ${fmtDate(set.presentedAt, "en")}`, `في ${fmtDate(set.presentedAt, "ar")}`) : `${setStanding(me, s, set, lang)}${by && !set.acts?.length ? tx(`; it examines them by ${fmtDate(by, "en")}`, `؛ ويفحصها بحلول ${fmtDate(by, "ar")}`) : ""}`}
           action={<Link href={bankSetHref(me, s, set.id, token)} className={cx(btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}>{tx("Open", "افتحوا")}</Link>} />
         {/* the originals follow the scans by courier: the bank examines or presents them once it has them */}
         {canSendSetOriginals(st, s, me.actor, set) && <SendOriginalsForm s={s} me={me} set={set} />}

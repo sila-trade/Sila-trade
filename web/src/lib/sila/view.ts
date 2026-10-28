@@ -71,6 +71,16 @@ export const bankAtWork = (st: Pick<State, "docs" | "bankSets">, s: Shipment, ba
 export const bankSpace = (st: Pick<State, "requests">, s: Pick<Shipment, "id" | "payment" | "bank" | "sellerBank" | "bankSettled" | "cancelled">, bank: string) =>
   st.requests.find((r) => r.shipment === s.id && r.to === bank && r.state === "open" && (!r.until || Date.parse(r.until) > clock() || bankRole(s, bank)));
 
+/**
+ * What keeps a file before a bank once its space has closed: goods consigned to it that it hasn't released, the file's
+ * eBL it holds, or the shipping guarantee it gave the carrier's agent, which stands until an original bill of lading is
+ * handed in and the agent returns it (the bank's counter-indemnity runs till then).
+ */
+export const bankKeeps = (st: Pick<State, "docs">, s: Shipment, bank: string) =>
+  (s.bankHold?.bank === bank && !s.bankHold.released)
+  || docsOn(s).some((id) => st.docs[id]?.ebl?.state === "active" && st.docs[id].ebl!.holder === bank)
+  || (s.guarantee?.bank === bank && !s.guarantee.back);
+
 /** Does `org` see this document on this file? */
 export function seesDoc(st: St, s: Shipment, org: string, id: string): boolean {
   const d = st.docs[id];

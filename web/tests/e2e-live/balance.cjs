@@ -134,6 +134,8 @@ let t;
   st = await until(col, (x) => !!x.shipments.find((s) => s.id === fileId)?.balanceReceived);
   ok(!!st.shipments.find((x) => x.id === fileId)?.balanceReceived, "the supplier confirms the balance reached its account");
   await sp.goto("about:blank"); await sp.goto(`${B}/request/?t=${sp.link}`); await sp.waitForTimeout(1800);
+  // (asked once: the step above names the act, the card below is the form; FINDINGS 28)
+  { const x = await sp.locator("main").innerText(); const n = (x.match(/Send the originals to/g) ?? []).length; ok(n === 1, `the supplier is asked once to send the originals (${n} times)`); }
   if (await sp.locator("#orig-courier").count()) {
     await sp.fill("#orig-courier", "DHL Express"); await sp.fill("#orig-ref", "DHL-1726052605");
     await sp.locator("#originals").getByRole("button", { name: /^Record sending them$/ }).click(); await sp.waitForTimeout(1200);

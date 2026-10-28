@@ -77,6 +77,9 @@ export const MILESTONE: Record<Milestone, { label: Bi; hint: Bi }> = {
   before_release: { label: b("Before release", "قبل الإفراج"), hint: b("after the declaration, before customs releases the goods", "بعد البيان وقبل أن تفرج الجمارك عن البضاعة") },
 };
 export const MILESTONES: Milestone[] = ["before_shipping", "before_arrival", "before_declaration", "before_release"];
+/** When a document is due, in words, as its milestone has it: none for the proforma, which the seller issues on accepting
+ *  the order and no rule times (the owner's decision A1, docs/build/PRACTICE-REVIEW.md). */
+export const dueWords = (it: { type: DocType; due: Milestone }): Bi | undefined => (it.type === "PROFORMA" ? undefined : MILESTONE[it.due].label);
 
 export const ITEM_STATE: Record<ItemState, { label: Bi; tone: Tone }> = {
   to_submit: { label: b("To be submitted", "بانتظار التقديم"), tone: "neutral" },

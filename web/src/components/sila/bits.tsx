@@ -146,15 +146,20 @@ export function Journey({ s }: { s: Shipment }) {
   // (a file opened once the goods had left, or that has seen them arrive, has them shipped, the bill in or not)
   const shipped = declared || !!s.shippedAtOpening || arrived || (transport ? !!transport.doc || !isOpenItem(transport) : past(s.etd));
   const t = (en: string, ar: string) => (lang === "ar" ? ar : en);
-  const steps: { label: string; when: string; done: boolean; late?: boolean }[] = [
-    { label: t("Opened", "فُتح الملف"), when: day(s.createdAt), done: true },
-    { label: shipped ? t("Shipped", "شُحنت") : past(s.etd) ? t("Due to ship", "موعد الشحن") : t("Ships", "تُشحن"), when: day(s.etd), done: shipped, late: !shipped && past(s.etd) },
-    // here before the arrival date: the day on the delivery order, issued once the goods are in (the day it came into
-    // the file when it states none)
-    { label: arrived ? t("Arrived", "وصلت") : t("Arrives", "تصل"), when: day(arrived && !past(s.eta) ? (() => { const o = st.docs[s.checklist.find((i) => i.type === "DO")?.doc ?? ""]; return o?.date || o?.at || s.eta; })() : s.eta), done: arrived },
+  // here before the arrival date: the day on the delivery order, issued once the goods are in (the day it came into the
+  // file when it states none)
+  const arrivedOn = arrived && !past(s.eta) ? (() => { const o = st.docs[s.checklist.find((i) => i.type === "DO")?.doc ?? ""]; return o?.date || o?.at || s.eta; })() : s.eta;
+  const steps: { label: string; when: string; done: boolean; late?: boolean; at?: string }[] = [
+    { label: t("Opened", "فُتح الملف"), when: day(s.createdAt), done: true, at: s.createdAt },
+    { label: shipped ? t("Shipped", "شُحنت") : past(s.etd) ? t("Due to ship", "موعد الشحن") : t("Ships", "تُشحن"), when: day(s.etd), done: shipped, late: !shipped && past(s.etd), at: s.etd },
+    { label: arrived ? t("Arrived", "وصلت") : t("Arrives", "تصل"), when: day(arrivedOn), done: arrived, at: arrivedOn },
     // (named as a step until it happens, so it never reads as a status the file hasn't reached)
     { label: !declared ? t("Declaration", "البيان الجمركي") : d.state === "approved" ? t("Approved", "اعتُمد") : t("Declared", "قُدّم"), when: declared ? day(d.state === "approved" ? d.approvedAt : d.filedAt ?? d.approvedAt) : "", done: declared },
   ];
+  // a file opened once the goods had left, or arrived, has those stages before its opening: in the order they happened
+  let k = 1;
+  while (k < 3 && steps[k].done && !!steps[k].at && day(steps[k].at) !== day(s.createdAt) && steps[k].at! < s.createdAt) k++;
+  if (k > 1) steps.splice(0, k, ...steps.slice(1, k), steps[0]);
   const cur = steps.findIndex((x) => !x.done);
   return (
     <ol className="grid grid-cols-4 gap-1.5 sm:gap-2" aria-label={t("Journey", "مسار الشحنة")}>

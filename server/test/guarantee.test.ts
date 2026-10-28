@@ -9,7 +9,7 @@ import { heldByBank, isActionable } from "@core/engine";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
 import type { Bi } from "../../web/src/lib/i18n";
-import { viewFor } from "@core/view";
+import { bankKeeps, bankSpace, viewFor } from "@core/view";
 import { observe } from "@core/workflow/trace";
 
 // The goods arrive before the original bills of lading, still with the importer's bank under a credit or a collection:
@@ -114,6 +114,23 @@ describe("the bank's shipping guarantee", () => {
     expect(planOf("qibla").body).toMatch(/Your shipping guarantee QB-SG-77 .*stands until an original bill of lading is handed in in its place/);
     COMMANDS.returnGuarantee(st, imp, FILE);
     expect(planOf("qibla").body).not.toMatch(/QB-SG-77/);
+  });
+
+  it("keeps the file before the issuing bank after its space closes, until the guarantee comes back", () => {
+    setEnv({ now: () => ARRIVED });
+    COMMANDS.recordGuarantee(st, imp, FILE, "QB-SG-77");
+    const dlv = file().checklist.find((i) => i.type === "DO")!;
+    dlv.doc = "doc-do-test"; dlv.state = "checked";
+    COMMANDS.recordBankRelease(st, imp, FILE, "QB-REL-1");
+    // its part on the credit is over and, its space's month past, no space is open to it: the file stays before it for
+    // its guarantee
+    // (as a bank on Sila records its own release: its part on the credit ends, and its space with its month)
+    file().bankSettled = new Date(ARRIVED).toISOString();
+    st.requests.find((r) => r.shipment === FILE && r.to === "qibla")!.until = new Date(ARRIVED - 86_400_000).toISOString();
+    expect(bankSpace(st, file(), "qibla")).toBeUndefined();
+    expect(bankKeeps(st, file(), "qibla")).toBe(true);
+    COMMANDS.returnGuarantee(st, imp, FILE);
+    expect(bankKeeps(st, file(), "qibla")).toBe(false);
   });
 
   it("the shipping agent on Sila issues the delivery order against it, and may record the original it took", () => {

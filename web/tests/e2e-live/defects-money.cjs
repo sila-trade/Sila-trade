@@ -156,7 +156,9 @@ let t;
   st = await until(col, (x) => x.bankSets?.some((s) => s.id === set?.id && s.acts?.some((a) => a.kind === "complying")), 20000);
   ok(st.bankSets?.find((s) => s.id === set?.id)?.acts?.some((a) => a.kind === "complying" && a.ref === "BB-HON-26-7731"), "the bank honours the presentation on the waiver, under its reference");
   await shot("honoured-supplier", sp, supUrl, supAr);
-  { const x = await main(sp); ok(/Honoured on the applicant's waiver/.test(x) && !/Complying presentation/.test(x), "the supplier reads that the bank honoured on the applicant's waiver, not a complying presentation"); }
+  { const x = await main(sp); ok(/Honoured on the applicant's waiver/.test(x) && !/Complying presentation/.test(x), "the supplier reads that the bank honoured on the applicant's waiver, not a complying presentation");
+    // (once: the step says what the bank did, the card when they went to it; FINDINGS 23)
+    const n = (x.match(/Honoured on the applicant's waiver/g) ?? []).length; ok(n === 1, `the supplier reads the bank's act once on its page (${n} times)`); }
   await shot("honoured-importer", col, fileUrl, colAr);
 
   // ================================================================ a file paid in advance: LED panels, CIF Shuwaikh

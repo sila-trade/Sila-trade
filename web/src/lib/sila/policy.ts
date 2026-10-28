@@ -211,8 +211,9 @@ export const bankingLive = (s: Shipment) => !s.cancelled && !s.bankSettled;
 export const onBanksSide = (s: Shipment, org: string) =>
   bankingLive(s) && (s.payment === "lc" || s.payment === "cad") && [s.importer, s.exporter, s.bank, s.sellerBank].includes(org);
 
-/** The supplier takes on the order on its file (on its link or in its account), while it hasn't answered it. */
-export const canAcceptOrder = (s: Shipment, a: Actor) => isLive(s) && a.org === s.exporter && !orderOf(s);
+/** The supplier takes on the order on its file (on its link or in its account), while it hasn't answered it. Not on a
+ *  file opened once the goods had shipped: the sale stands, and nothing is left to accept. */
+export const canAcceptOrder = (s: Shipment, a: Actor) => isLive(s) && a.org === s.exporter && !orderOf(s) && !s.shippedAtOpening;
 /** The supplier declines the order, with its reason, while it has sent nothing on the file (it may have taken it on). */
 export const canDeclineOrder = (s: Shipment, a: Actor) =>
   isLive(s) && a.org === s.exporter && orderOf(s)?.answer !== "declined" && !s.checklist.some((i) => i.owner === s.exporter && !!i.doc);

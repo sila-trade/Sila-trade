@@ -24,7 +24,7 @@ import { Thread } from "@/components/sila/messages";
 import { SubmitModal } from "@/components/sila/submit";
 import { btn, Card, CardHeader, cx, Empty, field, label } from "@/components/ui";
 import { fmtDate, kwDay, kwDayOf } from "@/lib/format";
-import { askedAgain, billOn, DOC_GROUPS, docOn, MILESTONE, MODE, sellerCarries, TRANSPORT_ITEMS } from "@/lib/sila/catalog";
+import { askedAgain, billOn, DOC_GROUPS, docOn, dueWords, MODE, sellerCarries, TRANSPORT_ITEMS } from "@/lib/sila/catalog";
 import { availableFrom, collectingOf, docOf, handable, handOf, hasArrived, heldForBalance, isLater, isOpen, orderOf, ruleNote, shipped } from "@/lib/sila/engine";
 import { HandOver } from "@/components/sila/hand-over";
 import { FinancingCard } from "@/components/sila/financing";
@@ -45,7 +45,7 @@ import { AmendmentAnswer, CollectionSteps, CollectionTerms, DeclineAmendment, De
 import { refIn, creditConfirmed, creditOf, heldForAdvance, heldForProforma } from "@/lib/sila/bank";
 import { inSandbox } from "@/lib/sila/env";
 import { DocModal } from "@/components/sila/paper";
-import { bankRole, bankSpace, CUSTOMS, docsOn, viewFor } from "@/lib/sila/view";
+import { bankKeeps, bankRole, bankSpace, CUSTOMS, seesDoc, viewFor } from "@/lib/sila/view";
 import { HOME, useSession } from "@/lib/auth";
 import { useT } from "@/components/i18n-provider";
 import { lowerFirst, owns, termsIn, tidy } from "@/lib/i18n";
@@ -141,10 +141,9 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
   const bankTitle = !bank ? "" : org.id === s.bank && s.payment === "lc" ? tx(`${owns(buyer)} letter of credit`, `الاعتماد المستندي لـ${buyer}`)
     : org.id === s.bank && s.payment === "cad" ? tx(`${owns(buyer)} documentary collection`, `التحصيل المستندي لـ${buyer}`)
     : tx(`Shared with you by ${L(st.orgs[space?.from ?? s.importer].short)}`, `مشاركة معكم من ${L(st.orgs[space?.from ?? s.importer].short)}`);
-  // a bank the goods are consigned to still releases them after its space closed
-  // and a bank holding the file's eBL still passes it on
-  const holdsEbl = docsOn(s).some((id) => st.docs[id]?.ebl?.state === "active" && st.docs[id].ebl!.holder === org.id);
-  if (bank && !space && !holdsEbl && !(s.bankHold?.bank === org.id && !s.bankHold.released)) return frame(<Card><Empty icon="inbox" title={tx("This space is closed", "هذه المساحة مغلقة")} sub={tx(`${L(st.orgs[s.importer].short)} can send you the file again.`, `يمكن لـ${L(st.orgs[s.importer].short)} إرسال الملف إليكم مجدداً.`)} /></Card>);
+  // a bank the goods are consigned to still releases them after its space closed, a bank holding the file's eBL still
+  // passes it on, and the issuing bank's shipping guarantee stands until it comes back
+  if (bank && !space && !bankKeeps(st, s, org.id)) return frame(<Card><Empty icon="inbox" title={tx("This space is closed", "هذه المساحة مغلقة")} sub={tx(`${L(st.orgs[s.importer].short)} can send you the file again.`, `يمكن لـ${L(st.orgs[s.importer].short)} إرسال الملف إليكم مجدداً.`)} /></Card>);
   // everything this party owes on the file, including what the checklist added after the request went out
   // (under a credit, the seller's documents follow it: until it counts, only the proforma the importer applies with)
   const creditWait = org.id === s.exporter && s.payment === "lc" && !creditConfirmed(st, s);
@@ -273,7 +272,7 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
       {/* how the goods travel, for the seller contracting the carriage or the forwarder issuing the transport document */}
       {canSetCarriage(st, s, me.actor) && <CarriageLine s={s} me={me} />}
       {(!bank || items.length > 0) && !declinedOrder(s, me.actor) && <Card id="asked" className="mt-6">
-        <CardHeader title={bank ? tx(`Asked of you by ${L(st.orgs[space?.from ?? s.importer].short)}`, `المطلوب منكم من ${L(st.orgs[space?.from ?? s.importer].short)}`) : tx("Asked of you", "المطلوب منكم")} sub={bank ? undefined : left ? (oneDue && !fixes ? tx(`${left} of ${items.length} still to upload · due ${fmtDate(oneDue, "en")} (${rel(oneDue, "en")})`, `${left} من ${items.length} بانتظار الرفع · الموعد ${fmtDate(oneDue, "ar")} (${rel(oneDue, "ar")})`) : (fixes === left ? tx(`${fixes} to correct`, `${fixes} للتصحيح`) : fixes ? tx(`${left - fixes} of ${items.length} still to send, ${fixes} to correct`, `${left - fixes} من ${items.length} بانتظار الإرسال، و${fixes} للتصحيح`) : tx(`${left} of ${items.length} still to upload`, `${left} من ${items.length} بانتظار الرفع`))) : tx("All submitted", "قُدّمت كلها")}  action={bank ? <AskImporterButton s={s} me={me} /> : <button onClick={() => setAdding(true)} className={cx(btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}><Plus className="size-4" />{tx("Add a document", "إضافة مستند")}</button>} />
+        <CardHeader title={bank ? tx(`Asked of you by ${L(st.orgs[space?.from ?? s.importer].short)}`, `المطلوب منكم من ${L(st.orgs[space?.from ?? s.importer].short)}`) : tx("Asked of you", "المطلوب منكم")} sub={bank ? undefined : left ? (oneDue && !fixes ? tx(`${left} of ${items.length} still to upload · ${counts.get(oneDue)! < left ? `${counts.get(oneDue)} ` : ""}due ${fmtDate(oneDue, "en")} (${rel(oneDue, "en")})`, `${left} من ${items.length} بانتظار الرفع · ${counts.get(oneDue)! < left ? `${counts.get(oneDue)} منها ` : ""}الموعد ${fmtDate(oneDue, "ar")} (${rel(oneDue, "ar")})`) : (fixes === left ? tx(`${fixes} to correct`, `${fixes} للتصحيح`) : fixes ? tx(`${left - fixes} of ${items.length} still to send, ${fixes} to correct`, `${left - fixes} من ${items.length} بانتظار الإرسال، و${fixes} للتصحيح`) : tx(`${left} of ${items.length} still to upload`, `${left} من ${items.length} بانتظار الرفع`))) : tx("All submitted", "قُدّمت كلها")}  action={bank ? <AskImporterButton s={s} me={me} /> : <button onClick={() => setAdding(true)} className={cx(btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}><Plus className="size-4" />{tx("Add a document", "إضافة مستند")}</button>} />
         <ul className="divide-y divide-line">
           {items.map((it) => {
             const rule = st.rules.find((r) => r.id === it.rule);
@@ -295,7 +294,7 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
                     // asked of a bank: when, not the importer's own milestone
                     : bank && space && isOpen(it) ? tx(`Asked ${fmtDate(space.at, "en")}`, `طُلب ${fmtDate(space.at, "ar")}`)
                     : oneDue && it.dueAt === oneDue ? null
-                    : <>{L(MILESTONE[it.due].label)}{it.dueAt ? ` · ${fmtDate(it.dueAt, lang)} (${rel(it.dueAt, lang)})` : ""}</>}</div>
+                    : <>{[dueWords(it) ? L(dueWords(it)!) : "", it.dueAt ? `${fmtDate(it.dueAt, lang)} (${rel(it.dueAt, lang)})` : ""].filter(Boolean).join(" · ")}</>}</div>
                   {/* what the document must show and how to get it, on demand */}
                   {isOpen(it) && (rule || sheetOn(st, s, it.type)) && (
                     <>
@@ -336,8 +335,8 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
               </li>
             );
           })}
-          {/* what the supplier handed to its forwarder: who sends it now, and when it came in */}
-          {org.id === s.exporter && s.forwarder && sellerCarries(s.incoterm) && s.checklist.filter((i) => i.owner === s.forwarder && !i.question).map((it) => {
+          {/* what the supplier handed to its forwarder: who sends it now (once in, it is under the forwarder's name below) */}
+          {org.id === s.exporter && s.forwarder && sellerCarries(s.incoterm) && s.checklist.filter((i) => i.owner === s.forwarder && !i.question && (isOpen(i) || !i.doc || !seesDoc(st, s, org.id, i.doc))).map((it) => {
             const fwd = L(st.orgs[s.forwarder!]?.short ?? { en: "", ar: "" }), d = it.doc ? st.docs[it.doc] : undefined;
             return (
               <li key={it.key} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-4">
@@ -436,16 +435,21 @@ function OrderAnswer({ s, me }: { s: Shipment; me: Me }) {
   const [declining, setDeclining] = useState(false);
   const [why, setWhy] = useState("");
   const buyer = L(me.st.orgs[s.importer]?.short ?? { en: "", ar: "" });
-  // (declined: the next step says so, with the reason and the day)
-  if (!canAcceptOrder(s, me.actor)) return null;
+  // (declined: the next step says so, with the reason and the day; the goods shipped before the file opened: the sale
+  // stands, and only a supplier named wrongly declines it)
+  const shipped = !!s.shippedAtOpening;
+  if (shipped ? !canDeclineOrder(s, me.actor) : !canAcceptOrder(s, me.actor)) return null;
   return (
     <Card className="mt-6 px-5 py-4">
-      <h2 className="text-[15px] font-semibold">{tx(`Accept ${owns(buyer)} order`, `اقبلوا طلب ${buyer}`)}</h2>
-      <p className="mt-1 text-[13px] text-muted">{tx(`${buyer} ordered ${L(s.goods)} from you, ${termsIn(s.incoterm, "en")}. Accept it and send your documents below, or decline it and say why.`,
-        `طلبت ${buyer} منكم ${L(s.goods)}، ${termsIn(s.incoterm, "ar")}. اقبلوه وأرسلوا مستنداتكم أدناه، أو اعتذروا عنه واذكروا السبب.`)}</p>
+      {shipped
+        ? <p className="text-[13px] text-muted">{tx(`If you didn't sell these goods to ${buyer}, decline and say why: ${buyer} names the supplier that did.`, `إن لم تبيعوا هذه البضاعة إلى ${buyer}، فاعتذروا واذكروا السبب: تسمّي ${buyer} المورّد الذي باعها.`)}</p>
+        : <><h2 className="text-[15px] font-semibold">{tx(`Accept ${owns(buyer)} order`, `اقبلوا طلب ${buyer}`)}</h2>
+          <p className="mt-1 text-[13px] text-muted">{tx(`${buyer} ordered ${L(s.goods)} from you, ${termsIn(s.incoterm, "en")}. Accept it and send your documents below, or decline it and say why.`,
+            `طلبت ${buyer} منكم ${L(s.goods)}، ${termsIn(s.incoterm, "ar")}. اقبلوه وأرسلوا مستنداتكم أدناه، أو اعتذروا عنه واذكروا السبب.`)}</p></>}
       {!declining ? (
         <div className="mt-3 flex flex-wrap gap-2">
-          <button onClick={() => answerOrder(me.actor, s.id, true)} className={btn.primary}>{tx("Accept the order", "اقبلوا الطلب")}</button>
+          {/* (its first document accepts it too: the step above leads with that, so this isn't the screen's main button) */}
+          {!shipped && <button onClick={() => answerOrder(me.actor, s.id, true)} className={btn.secondary}>{tx("Accept the order", "اقبلوا الطلب")}</button>}
           {canDeclineOrder(s, me.actor) && <button onClick={() => setDeclining(true)} className={btn.secondary}>{tx("Decline it", "اعتذروا عنه")}</button>}
         </div>
       ) : (
@@ -580,7 +584,8 @@ function SentByYou({ s, me }: { s: Shipment; me: Me }) {
               </span>
               <span className="text-[12.5px] font-medium text-accent-text">{tx("View", "عرض")}</span>
             </button>
-            {canReplace(me.st, s, me.actor, d) && <button onClick={() => setReplacing(d)} className="shrink-0 pe-5 text-[12.5px] font-medium text-accent-text">{tx("New version", "إصدار جديد")}</button>}
+            {/* (a collecting bank replaces its request in its step for the importer's answer) */}
+            {canReplace(me.st, s, me.actor, d) && !(d.type === "BANKADV" && s.payment === "cad" && s.bank === me.org.id) && <button onClick={() => setReplacing(d)} className="shrink-0 pe-5 text-[12.5px] font-medium text-accent-text">{tx("New version", "إصدار جديد")}</button>}
           </li>
         ))}
       </ul>
@@ -713,7 +718,8 @@ function OriginalsCard({ s, me }: { s: Shipment; me: Me }) {
   const forBalance = !sent && owed.bills && heldForBalance(s);
   return (
     <Card id="originals" className="mt-6 px-5 py-4">
-      <h2 className="text-[13.5px] font-semibold">{tx(`Send the originals to ${to}`, `أرسلوا الأصول إلى ${to}`)}</h2>
+      {/* (unsent, the step above asks for them: here, the originals themselves and how they go) */}
+      <h2 className="text-[13.5px] font-semibold">{tx(`The originals for ${to}`, `الأصول إلى ${to}`)}</h2>
       {forBalance ? <p className="mt-0.5 text-[12.5px] text-muted">{me.org.id === s.exporter
         ? tx(`Once you confirm ${owns(to)} balance reached you.`, `بعد تأكيدكم وصول رصيد ${to} إليكم.`)
         : tx(`Once ${seller} confirms ${owns(to)} balance reached it.`, `بعد تأكيد ${seller} وصول رصيد ${to} إليها.`)}</p>

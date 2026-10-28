@@ -13,7 +13,7 @@ import { DUTY_BASIS, inSentence } from "@/lib/sila/exemptions";
 import { CUSTOMS } from "@/lib/sila/gov";
 import type { Me } from "@/lib/sila/me";
 import { stepDetail, stepsOf, stepTitle, UNNAMED_AGENT, type Step } from "@/lib/sila/process";
-import { bankSetHref } from "@/lib/sila/plan";
+import { bankSetHref, planFor } from "@/lib/sila/plan";
 import type { Shipment } from "@/lib/sila/types";
 import { usersOf } from "@/lib/sila/view";
 import { arDocs, owns } from "@/lib/i18n";
@@ -137,14 +137,18 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
     }
     // a collection presented to the importer: to it, what it pays and where its answer stands
     if (act && s.payment === "cad" && me.org.id === s.importer && (act.kind === "presented" || act.kind === "unpaid")) {
-      const due = last.advice ? adviceTotal(last.advice) : collectionDue(me.st, last), da = s.collection === "da", said = last.drawee;
+      const da = s.collection === "da", said = last.drawee;
       if (said?.pay) return da ? tx(`You marked the draft accepted on ${fmtDate(said.on ?? said.at, "en")}; ${bank} releases the documents`, `علّمتم الكمبيالة مقبولة في ${fmtDate(said.on ?? said.at, "ar")}، ويفرج ${bank} عن المستندات`)
         : tx(`You marked it paid on ${fmtDate(said.on ?? said.at, "en")}; ${bank} releases the documents once it has the funds`, `علّمتموه مسدّداً في ${fmtDate(said.on ?? said.at, "ar")}، ويفرج ${bank} عن المستندات بعد وصول المبلغ`);
       if (!last.advice && act.kind === "presented") return tx(`Waiting for ${owns(bank)} ${requestName(s).en}`, `بانتظار ${requestName(s).ar} من ${bank}`);
       if (act.kind === "unpaid") return `${bank}: ${L(actTo(actName(s, act.kind), "importer"))}${act.ref ? `${refIn(act.ref)}` : ""}`;
       if (said) return da ? tx(`You refused to accept the draft`, `رفضتم قبول الكمبيالة`) : tx(`You refused the documents`, `رفضتم المستندات`);
+      // (what the bank asks, and for how much, once: here unless the step at the top of the file says it)
+      const href = bankSetHref(me, s, last.id), lead = planFor(s, me, now, { L, lang, tx });
+      if ([lead.primary, lead.secondary].some((x) => x?.kind === "link" && x.href === href)) return <Link href={href} className="text-accent-text hover:underline">{tx("Open the documents", "افتحوا المستندات")}</Link>;
+      const due = last.advice ? adviceTotal(last.advice) : collectionDue(me.st, last);
       return <>{da ? tx(`${bank} asks you to accept the draft${due ? ` for ${due}` : ""}`, `يطلب ${bank} قبولكم الكمبيالة${due ? ` بمبلغ ${due}` : ""}`) : tx(`${bank} asks you to pay${due ? ` ${due}` : ""}`, `يطلب ${bank} سداد${due ? ` ${due}` : " المبلغ"}`)}{" "}
-        <Link href={bankSetHref(me, s, last.id)} className="whitespace-nowrap text-accent-text hover:underline">{tx("Open", "افتحوا")}</Link></>;
+        <Link href={href} className="whitespace-nowrap text-accent-text hover:underline">{tx("Open", "افتحوا")}</Link></>;
     }
     // (the bank reading it is "you": its own acts need no name)
     // (and the importer or the seller its act names reads "you")
