@@ -30,9 +30,11 @@ describe("a file opened after the goods left", () => {
     expect(asked(id, "ningbo")).toContain(inv);
   });
 
-  it("paid in advance: nothing waits for the payment, made before the goods left", () => {
+  it("paid in advance: nothing waits for the payment, made before the goods left; the supplier is asked for everything", () => {
     const id = open({ payment: "advance", etd: "2026-09-20" });
     expect(advancePending(file(id))).toBe(false);
+    const inv = file(id).checklist.find((i) => i.type === "INV")!.key;
+    expect(asked(id, "ningbo")).toContain(inv);
   });
 
   it("opened before the goods leave: the deal still comes first", () => {

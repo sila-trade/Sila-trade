@@ -5,6 +5,7 @@
    "en": "{n} overdue on {file}",
    "ar": "{n} متأخر في {file}",
    "to": [
+    "forwarder",
     "supplier"
    ],
    "mail": [

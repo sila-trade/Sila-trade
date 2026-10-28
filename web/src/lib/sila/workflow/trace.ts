@@ -113,4 +113,5 @@ export const choicesOf = (s: Shipment): Choices => ({
   ...(s.guarantee ? { guarantee: true } : {}),
   ...(s.balanceDue ? { deposit: true } : {}),
   ...(s.drawnUnder ? { drawn: true } : {}),
+  ...(s.shippedAtOpening ? { late: true } : {}),
 });

@@ -837,7 +837,8 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
   else addEvent(s, now(), b(`Waiting for ${orgName(st, importer).en} to name its supplier`, `بانتظار أن تسمّي ${orgName(st, importer).ar} مورّدها`), nameOf(st, a));
   if (s.clearance) clearanceAsked(st, s, a);
   const underCredit = s.payment === "lc" && !fabricating();
-  const inAdvance = s.payment === "advance" && !fabricating();
+  // (paid in advance, on a file opened once the goods had shipped: paid already, nothing waits for it)
+  const inAdvance = s.payment === "advance" && !fabricating() && !s.shippedAtOpening;
   // the forwarder gets its own request for the transport document (and, by sea, the arrival notice and delivery order);
   // under a credit, once the credit is in, as the credit sets what it issues (askUnderCredit); paid in advance, once the
   // seller has the money (confirmPayment); otherwise once the seller's proforma is in (askAfterProforma)
@@ -874,7 +875,7 @@ function askSupplier(st: State, s: Shipment, a: Actor) {
   // (a further shipment under a credit already in: asked for everything as it came in, askUnderCredit)
   if (s.payment === "lc" && creditConfirmed(st, s)) return;
   const underCredit = s.payment === "lc" && !fabricating();
-  const inAdvance = s.payment === "advance" && !fabricating();
+  const inAdvance = s.payment === "advance" && !fabricating() && !s.shippedAtOpening;
   // by collection or on open account the proforma comes first too: the rest follows it (askAfterProforma)
   const dealFirst = proformaPending(s) && !fabricating();
   if (underCredit) addEvent(s, now(), b(`${orgName(st, s.exporter).en} is asked for its proforma invoice now, and for its other documents once the letter of credit is in`, `طُلبت من ${orgName(st, s.exporter).ar} فاتورته المبدئية الآن، وتُطلب مستنداته الأخرى بعد ورود الاعتماد المستندي`), nameOf(st, a));

@@ -34,7 +34,9 @@ READY-PLAN step 6. Each line: what goes wrong, who resolves it and how, and the 
 2. **Goods short or damaged at arrival.** Out by the owner's decision (28 October): between the importer, the carrier,
    its insurer and customs (Maritime Law Art. 198; GCC CCL Arts. 33–34, 54). The survey report and the notice of claim
    can be added to the file as documents.
-3. **The file opened after the goods arrived.** Dates in the past, documents all at once, the delivery order asked at
-   once: a walk that opens late.
-4. **A credit expired, or presented later than 21 days after shipment.** The bank refuses (UCP 600 Art. 14(c), 6(d)):
-   the refusal paths above resolve it; a walk that presents late.
+3. **The file opened after the goods arrived.** Walked (`opened-arrived`, every payment but a credit): the supplier is
+   asked for its shipping documents at once, paid in advance or not; nothing waits for a proforma or a payment made long
+   before; the file runs to its declaration.
+4. **A credit presented later than 21 days after shipment, or after its expiry.** Walked (`presents-late`): Sila flags
+   the late presentation and lets the seller go ahead; the bank refuses (UCP 600 Art. 14(c), 6(d)), holding the
+   documents for the applicant's waiver; the importer waives and the bank honours.

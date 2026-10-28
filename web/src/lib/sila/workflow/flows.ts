@@ -14,9 +14,10 @@ import type { Mode, Payment } from "../types";
 /** (`deposit`: paid in advance in part, the balance against a copy of the transport document: known once the seller
  * confirms the deposit, from the proforma) */
 /** (`drawn`: a further shipment under a letter of credit already on another file, the deal and the credit standing there) */
-export type Choices = { payment?: Payment; collection?: "dp" | "da"; mode?: Mode; bill?: "paper" | "swb" | "ebl"; books?: "seller" | "buyer"; guarantee?: boolean; deposit?: boolean; drawn?: boolean };
+/** (`late`: the file opened once the goods had shipped: the deal struck, paid where it was paid in advance, the goods loaded) */
+export type Choices = { payment?: Payment; collection?: "dp" | "da"; mode?: Mode; bill?: "paper" | "swb" | "ebl"; books?: "seller" | "buyer"; guarantee?: boolean; deposit?: boolean; drawn?: boolean; late?: boolean };
 /** The choices an order holds under (each list: any of them; absent: any). `guarantee`, `deposit`, `drawn`: with it, or without (absent: either). */
-export type When = { payment?: Payment[]; collection?: ("dp" | "da")[]; mode?: Mode[]; bill?: ("paper" | "swb" | "ebl")[]; books?: ("seller" | "buyer")[]; guarantee?: boolean; deposit?: boolean; drawn?: boolean };
+export type When = { payment?: Payment[]; collection?: ("dp" | "da")[]; mode?: Mode[]; bill?: ("paper" | "swb" | "ebl")[]; books?: ("seller" | "buyer")[]; guarantee?: boolean; deposit?: boolean; drawn?: boolean; late?: boolean };
 
 /**
  * One order: `does` (a trace event, trace.ts) never happens before every event in `after` has. An event written
@@ -31,10 +32,10 @@ const ALL: Payment[] = ["advance", "open", "cad", "lc"];
 
 export const ORDERS: Order[] = [
   // ---- the deal (TRADE-FLOWS §2.1): the seller's proforma comes first, whatever the payment
-  { id: "proforma-first", step: "S3–S4", does: "asked:seller-docs", after: ["in:PROFORMA"], when: { payment: ALL, drawn: false },
+  { id: "proforma-first", step: "S3–S4", does: "asked:seller-docs", after: ["in:PROFORMA"], when: { payment: ALL, drawn: false, late: false },
     why: "The seller issues its proforma on the accepted order: the goods, the price, the Incoterm, the payment term and the bank. Its shipping documents follow the deal, not the other way round.",
     rule: "TRADE-FLOWS S3; Incoterms 2020; KFH's credit form ties the credit to the proforma" },
-  { id: "forwarder-after-deal", step: "S5", does: "asked:transport@forwarder", after: ["in:PROFORMA"], when: { payment: ALL, books: ["buyer"], drawn: false },
+  { id: "forwarder-after-deal", step: "S5", does: "asked:transport@forwarder", after: ["in:PROFORMA"], when: { payment: ALL, books: ["buyer"], drawn: false, late: false },
     why: "Under E and F terms the buyer's forwarder books the carriage once the deal stands.",
     rule: "TRADE-FLOWS S5; Incoterms 2020 A4/B4" },
 
@@ -52,9 +53,9 @@ export const ORDERS: Order[] = [
   { id: "do-balance", step: "P1.3b", does: "in:DO", after: ["balance:received"], when: { payment: ["advance"], deposit: true, mode: ["sea"], bill: ["paper", "ebl"] },
     why: "Paid in part, the seller lets the title go (the original bills, the telex release, the eBL) once the balance reaches it: the delivery order is issued against it.",
     rule: "Maritime Law Art. 178, 185; TRADE-FLOWS P1.3b" },
-  { id: "advance-ship", step: "P1.3", does: "asked:seller-docs", after: ["advance:received"], when: { payment: ["advance"] },
+  { id: "advance-ship", step: "P1.3", does: "asked:seller-docs", after: ["advance:received"], when: { payment: ["advance"], late: false },
     why: "Paid in advance, the seller produces and ships once the funds are in.", rule: "TRADE-FLOWS P1.3" },
-  { id: "advance-forwarder", step: "P1.3", does: "asked:transport@forwarder", after: ["advance:received"], when: { payment: ["advance"], books: ["buyer"] },
+  { id: "advance-forwarder", step: "P1.3", does: "asked:transport@forwarder", after: ["advance:received"], when: { payment: ["advance"], books: ["buyer"], late: false },
     why: "The buyer's forwarder books once the seller will ship.", rule: "TRADE-FLOWS P1.3, S5" },
 
   // ---- letter of credit (P4): applied for with the proforma, issued, then the seller ships and presents under it
@@ -122,11 +123,11 @@ export const ORDERS: Order[] = [
   // ---- at origin and arrival (S5–S13)
   { id: "seller-docs-asked", step: "S6", does: "in:seller-docs", after: ["asked:seller-docs"],
     why: "The seller makes its shipping documents for the shipment it was asked for; they reach the file through its request.", rule: "TRADE-FLOWS S6, S11" },
-  { id: "loaded-after-deal", step: "S5–S8", does: "loaded", after: ["in:PROFORMA"], when: { payment: ALL, drawn: false },
+  { id: "loaded-after-deal", step: "S5–S8", does: "loaded", after: ["in:PROFORMA"], when: { payment: ALL, drawn: false, late: false },
     why: "The carriage is booked and the goods loaded on the deal the proforma states.", rule: "TRADE-FLOWS S3–S8; Incoterms 2020 A4/B4" },
   { id: "loaded-after-credit", step: "P4.9", does: "loaded", after: ["credit:in"], when: { payment: ["lc"] },
     why: "The beneficiary ships under a credit it holds, by its latest shipment date.", rule: "UCP 600 Art. 14(c), 20(a)(ii); TRADE-FLOWS P4.9" },
-  { id: "loaded-after-advance", step: "P1.3", does: "loaded", after: ["advance:received"], when: { payment: ["advance"] },
+  { id: "loaded-after-advance", step: "P1.3", does: "loaded", after: ["advance:received"], when: { payment: ["advance"], late: false },
     why: "Paid in advance, the seller ships once the money is in its account.", rule: "TRADE-FLOWS P1.3" },
   { id: "arrived-after-loaded", step: "S12", does: "arrived", after: ["loaded"],
     why: "The goods arrive after they are loaded.", rule: "TRADE-FLOWS S9–S12" },
@@ -229,5 +230,5 @@ export function holds(o: Order, c: Choices): boolean {
   if (!w) return true;
   const ok = <T>(list: T[] | undefined, v: T | undefined) => !list || (v !== undefined && list.includes(v));
   return ok(w.payment, c.payment) && ok(w.collection, c.collection) && ok(w.mode, c.mode) && ok(w.bill, c.bill) && ok(w.books, c.books)
-    && (w.guarantee === undefined || w.guarantee === !!c.guarantee) && (w.deposit === undefined || w.deposit === !!c.deposit) && (w.drawn === undefined || w.drawn === !!c.drawn);
+    && (w.guarantee === undefined || w.guarantee === !!c.guarantee) && (w.deposit === undefined || w.deposit === !!c.deposit) && (w.drawn === undefined || w.drawn === !!c.drawn) && (w.late === undefined || w.late === !!c.late);
 }
