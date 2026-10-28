@@ -8,6 +8,8 @@ on:
     paths-ignore: ["docs/**", "research/**", "brand/**", "**/*.md"]
   pull_request:
     paths-ignore: ["docs/**", "research/**", "brand/**", "**/*.md"]
+  # started by hand on a branch, for a run GitHub didn't start (an Actions budget reached)
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}
