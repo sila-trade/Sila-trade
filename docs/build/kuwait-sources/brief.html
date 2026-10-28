@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Kuwaiti sources to fetch for Sila</title>
+<style>
+  @page { size: A4; margin: 16mm 14mm 16mm 14mm; }
+  :root { --ink: #14202b; --muted: #50606e; --line: #d5dde4; --soft: #f2f6f9; --accent: #0f5c80; }
+  html, body { background: #fff; color: var(--ink); }
+  body { font-family: "Inter", "Segoe UI", "Helvetica Neue", Arial, sans-serif; font-size: 9.6pt; line-height: 1.42; margin: 0; }
+  h1 { font-size: 17pt; font-weight: 600; margin: 0 0 4pt; }
+  h2 { font-size: 12pt; font-weight: 600; margin: 16pt 0 6pt; color: var(--accent); break-after: avoid; }
+  h3 { font-size: 10.4pt; font-weight: 600; margin: 12pt 0 4pt; break-after: avoid; }
+  p { margin: 0 0 6pt; }
+  .meta { color: var(--muted); margin-bottom: 10pt; }
+  ol, ul { margin: 0 0 6pt 16pt; padding: 0; }
+  li { margin: 0 0 3pt; }
+  table { width: 100%; border-collapse: collapse; margin: 4pt 0 8pt; table-layout: fixed; }
+  th, td { text-align: left; vertical-align: top; border-top: 1px solid var(--line); padding: 4pt 5pt; overflow-wrap: anywhere; }
+  th { font-weight: 600; background: var(--soft); border-top: 1px solid var(--line); }
+  tr { break-inside: avoid; }
+  td.id { width: 26pt; font-weight: 600; }
+  col.c-id { width: 30pt; } col.c-what { width: 46%; } col.c-why { width: auto; }
+  .ar { font-family: "IBM Plex Sans Arabic", "Geeza Pro", "Noto Naskh Arabic", "Segoe UI", Arial, sans-serif; direction: rtl; unicode-bidi: isolate; }
+  .url { font-family: "SFMono-Regular", Menlo, Consolas, monospace; font-size: 8.4pt; color: var(--accent); }
+  .first { display: inline-block; font-size: 7.6pt; font-weight: 600; color: #8a3b00; border: 1px solid #e6b98f; background: #fff4ea; border-radius: 3pt; padding: 0 3pt; margin-left: 3pt; }
+  .body-head { display: flex; justify-content: space-between; gap: 10pt; align-items: baseline; }
+  .note { background: var(--soft); border-left: 3px solid var(--accent); padding: 6pt 8pt; margin: 6pt 0 10pt; }
+  pre.prompt { white-space: pre-wrap; font-family: "SFMono-Regular", Menlo, Consolas, monospace; font-size: 8.3pt; line-height: 1.45; background: var(--soft); border: 1px solid var(--line); padding: 8pt 9pt; border-radius: 4pt; }
+  .page-break { break-before: page; }
+  .small { font-size: 8.6pt; color: var(--muted); }
+</style>
+</head>
+<body>
+
+<h1>Kuwaiti sources to fetch for Sila</h1>
+<p class="meta">Sila, trade documents and customs · 28 October 2026</p>
+
+<p>Sila applies Kuwait's import rules to every shipment: which documents a file needs, who issues them, which government
+bodies must approve the goods, and what the customs declaration says. Each rule cites the law or circular it rests on.
+The sites below refuse connections from outside Kuwait, so Sila cannot read them from where it is built. Each was
+checked on 28 October 2026 from a server and from a full browser abroad: the connection is reset, refused (403) or fails
+upstream.</p>
+
+<p>We need each page saved from a computer connected in Kuwait. Items marked <span class="first">First</span> change how
+Sila guides a shipment today; the others confirm the legal basis of rules Sila already applies.</p>
+
+<h2>How to fetch</h2>
+<div class="note">
+<b>Use a browser on a computer in Kuwait.</b> If Claude does the fetching, it must work through the browser on that
+computer (Claude in Chrome, or the browser in the Claude desktop app). Claude's own web search and fetch tools run on
+servers outside Kuwait and are blocked exactly as Sila is.
+</div>
+<ol>
+  <li><b>Public pages only.</b> No sign-in, no Civil ID or Mobile ID, no forms submitted. Anything behind a sign-in is
+    noted and skipped.</li>
+  <li><b>Save each page as PDF:</b> Print, Save as PDF, all pages, background graphics on. Download every PDF, Excel or Word
+    file an item names as it is, without converting it.</li>
+  <li><b>Name each file with the item's ID first</b>, for example <span class="url">A1-circulars-list.pdf</span>,
+    <span class="url">A4-circular-107-2022.pdf</span>.</li>
+  <li><b>Keep an index</b> (<span class="url">index.csv</span>) with one row per file: ID, title, address, date fetched,
+    file name, and a note: found, partly found, not found, needs sign-in, or site down.</li>
+  <li><b>No summaries or translations.</b> The files themselves are what Sila needs.</li>
+  <li>Put everything in one folder named <span class="url">sila-kuwait-sources-YYYY-MM-DD</span>, zip it, and send it back.</li>
+</ol>
+
+<h2>What to fetch</h2>
+
+<h3>A. General Administration of Customs <span class="ar">(الإدارة العامة للجمارك)</span> · <span class="url">customs.gov.kw</span></h3>
+<table>
+  <colgroup><col class="c-id"><col class="c-what"><col class="c-why"></colgroup>
+  <tr><th>ID</th><th>What to save</th><th>Why Sila needs it</th></tr>
+  <tr><td class="id">A1</td><td><span class="first">First</span> The full list of customs circulars and instructions, every page of the table (subject, type, date, number), and the PDF of every item from 2022 to today.<br><span class="url">https://www.customs.gov.kw/CustomAnnouncement</span><br><span class="ar">التعاميم والتعليمات الجمركية</span></td><td>Sila's rules for delivery orders, air waybills, road consignment notes and the tariff cite these circulars. The page Sila watches for changes refuses it from abroad.</td></tr>
+  <tr><td class="id">A2</td><td>Customs Instruction 57 of 2024, applying the GCC Integrated Customs Tariff at 12 digits from 1 January 2025.<br><span class="ar">التعليمات الجمركية رقم 57 لسنة 2024</span></td><td>The basis of the tariff Sila reads each line's duty, restrictions and approving bodies from.</td></tr>
+  <tr><td class="id">A3</td><td><span class="first">First</span> The integrated tariff as the file customs publishes (Excel or PDF): each 12-digit line with its duty rate, its restrictions and the government bodies whose approval it needs.<br><span class="ar">التعرفة الجمركية المتكاملة · الجهات المختصة بالبند</span></td><td>Sila's copy is assembled from the GCC tariff and an older Kuwaiti copy. Lines added in HS 2022 carry their approving bodies by inference until the customs line itself is read.</td></tr>
+  <tr><td class="id">A4</td><td><span class="first">First</span> Circular 107 of 14 November 2022 (the Chamber's electronic attestation of the origin invoice), and the later circular linking the customs system with the Ministry of Foreign Affairs for electronic attestation, with the date it applies from.<br><span class="ar">التصديق الإلكتروني على الفاتورة وشهادة المنشأ · ربط النظام الجمركي بوزارة الخارجية</span></td><td>Whether an importer still needs the invoice and the certificate of origin stamped by a Kuwaiti embassy. Sila's checklist asks for it today.</td></tr>
+  <tr><td class="id">A5</td><td><span class="first">First</span> How customs records an importer's authorisation of a customs broker: the form, circular or service page.<br><span class="ar">تفويض المخلص الجمركي · سند التوكيل</span></td><td>Sila has the importer sign the broker's appointment. It should match what customs accepts.</td></tr>
+  <tr><td class="id">A6</td><td><span class="first">First</span> Any circular accepting an electronic bill of lading or an electronic delivery order for release.<br><span class="ar">بوليصة الشحن الإلكترونية · إذن التسليم الإلكتروني</span></td><td>Sila carries electronic bills and delivery orders. Whether customs releases against them decides what the importer must still print.</td></tr>
+  <tr><td class="id">A7</td><td><span class="first">First</span> Instructions on goods short-landed, in excess or damaged at arrival, and on declaring only what landed.<br><span class="ar">العجز والزيادة في الطرود · البضائع التالفة · محضر المعاينة · شهادة العجز</span></td><td>The one problem on a shipment that Sila still leaves to be handled by hand.</td></tr>
+  <tr><td class="id">A8</td><td><span class="first">First</span> The import declaration: a blank form or the system's list of fields, and the list of documents required for release for home use.<br><span class="ar">البيان الجمركي للاستيراد · المستندات المطلوبة للإفراج</span></td><td>Sila prepares the declaration sheet brokers file from. Its fields should match, including whether freight, insurance and the payment terms are declared.</td></tr>
+  <tr><td class="id">A9</td><td>The Rules of Implementation of the GCC Common Customs Law, in the copy customs publishes (Arabic).<br><span class="ar">اللائحة التنفيذية لقانون (نظام) الجمارك الموحد</span></td><td>Sila uses Bahrain's official copy. Kuwait's own is the one that applies.</td></tr>
+  <tr><td class="id">A10</td><td>Customs Instruction 24 of 2026 (electronic pre-clearance at the land borders) and Instruction 12 of 2008 (persistent organic pollutants), as customs published them.</td><td>Sila holds them only from the press and a trade portal.</td></tr>
+  <tr><td class="id">A11</td><td>Any instruction on goods from another GCC state that paid duty at their first point of entry: which declaration Kuwait takes them on.<br><span class="ar">نقطة الدخول الأولى · البيان الإحصائي</span></td><td>Sila's declaration sheet for trucks arriving at Nuwaiseeb and Salmi.</td></tr>
+  <tr><td class="id">A12</td><td>Any advance manifest or pre-arrival requirement for sea cargo.<br><span class="ar">البيان المسبق للحمولة · المانيفست</span></td><td>When customs can see a shipment before it arrives.</td></tr>
+</table>
+
+<h3>B. Kuwait Government Online <span class="ar">(بوابة الكويت الرسمية)</span> · <span class="url">e.gov.kw</span></h3>
+<table>
+  <colgroup><col class="c-id"><col class="c-what"><col class="c-why"></colgroup>
+  <tr><th>ID</th><th>What to save</th><th>Why Sila needs it</th></tr>
+  <tr><td class="id">B1</td><td>Ministry of Health: approval to release ionizing radiation sources.<br><span class="url">https://e.gov.kw/sites/kgoenglish/Pages/Services/MOH/ApprovalReleaseBodiesSourcesIonizingRadiation.aspx</span></td><td rowspan="4">Sila tells the importer which approvals a tariff line needs and what each body asks for. These pages say it in the body's own words.</td></tr>
+  <tr><td class="id">B2</td><td>Ministry of Health: licence to import pesticides.<br><span class="url">https://e.gov.kw/sites/kgoenglish/Pages/Services/MOH/LicenseImportPesticides.aspx</span></td></tr>
+  <tr><td class="id">B3</td><td>Kuwait Fire Force: customs release of fire-safety equipment.<br><span class="url">https://e.gov.kw/sites/kgoEnglish/Pages/Services/FireDep/ApplyForCustomsReleaseLiftsTheirSpareParts.aspx</span></td></tr>
+  <tr><td class="id">B4</td><td>Every service page on importing: search the portal for <span class="ar">استيراد</span> and <span class="ar">إفراج جمركي</span>, and save each one (who applies, documents, fees, time). Include the Ministry of Commerce and Industry's import licence <span class="ar">(رخصة الاستيراد)</span> and PAAF's import permits, in English and Arabic.</td></tr>
+</table>
+
+<h3>C. Public Authority for Agriculture Affairs and Fish Resources <span class="ar">(الهيئة العامة لشؤون الزراعة والثروة السمكية)</span> · <span class="url">paaf.gov.kw</span></h3>
+<table>
+  <colgroup><col class="c-id"><col class="c-what"><col class="c-why"></colgroup>
+  <tr><th>ID</th><th>What to save</th><th>Why Sila needs it</th></tr>
+  <tr><td class="id">C1</td><td>Procedures and required documents for importing live animals, meat and animal products, feed, plants, seeds and fertilisers: the import permit, veterinary and phytosanitary certificates, approved countries and establishments, quarantine. Any procedure manual, forms and lists.<br><span class="ar">إذن الاستيراد · الشهادة الصحية البيطرية · شهادة الصحة النباتية · الحجر البيطري</span></td><td>Sila's PAAF steps rest on the GCC quarantine laws. PAAF's own procedure is unread.</td></tr>
+</table>
+
+<h3>D. Ministry of Health <span class="ar">(وزارة الصحة)</span> · <span class="url">moh.gov.kw</span></h3>
+<table>
+  <colgroup><col class="c-id"><col class="c-what"><col class="c-why"></colgroup>
+  <tr><th>ID</th><th>What to save</th><th>Why Sila needs it</th></tr>
+  <tr><td class="id">D1</td><td>Resolution 344 of 2025 on registering cosmetics; Decision 237 of 2026 on registering tobacco and nicotine products.</td><td>Sila holds these only from press reports and a law office.</td></tr>
+  <tr><td class="id">D2</td><td>The Drug and Medical Products Registration and Control Administration: procedure and documents for releasing imported medicines, medical devices, supplements and cosmetics.<br><span class="ar">إدارة تسجيل ورقابة الأدوية والمنتجات الطبية · الإفراج</span></td><td>What the ministry asks the importer for, in its own words.</td></tr>
+</table>
+
+<h3>E. Public Authority for Civil Information <span class="ar">(الهيئة العامة للمعلومات المدنية)</span> · <span class="url">paci.gov.kw</span></h3>
+<table>
+  <colgroup><col class="c-id"><col class="c-what"><col class="c-why"></colgroup>
+  <tr><th>ID</th><th>What to save</th><th>Why Sila needs it</th></tr>
+  <tr><td class="id">E1</td><td>Kuwait Mobile ID <span class="ar">(هويتي)</span>: the certificate policy or certification practice statement for its signatures; whether companies can hold organisation certificates or electronic seals; the terms for a private platform to use Mobile ID signing (approval, fees, whether foreign users can be onboarded).</td><td>Who signs on Sila, and what that signature is worth under the Electronic Transactions Law.</td></tr>
+</table>
+
+<h3>F. Fatwa and Legislation Department <span class="ar">(إدارة الفتوى والتشريع)</span> · <span class="url">fatwa.gov.kw</span>, and the Official Gazette Kuwait Al-Youm <span class="ar">(الكويت اليوم)</span> · <span class="url">kuwaitalyawm.media.gov.kw</span></h3>
+<table>
+  <colgroup><col class="c-id"><col class="c-what"><col class="c-why"></colgroup>
+  <tr><th>ID</th><th>What to save</th><th>Why Sila needs it</th></tr>
+  <tr><td class="id">F1</td><td><span class="first">First</span> Decree-Law 148 of 2025 amending Articles 2 and 3 of Law 20 of 2014 (electronic transactions), as the Gazette printed it, and any regulation issued under it. Note whether it also amended Articles 9 and 19.<br><span class="ar">المرسوم بقانون رقم 148 لسنة 2025 بتعديل القانون رقم 20 لسنة 2014 في شأن المعاملات الإلكترونية</span></td><td>The legal standing of electronic documents and bills of lading on Sila.</td></tr>
+  <tr><td class="id">F2</td><td>Decree-Law 10 of 2026 on digital commerce, its implementing regulations, and the date it came into force.<br><span class="ar">المرسوم بقانون رقم 10 لسنة 2026 بشأن التجارة الرقمية</span></td><td>Whether it applies to a business-to-business document platform.</td></tr>
+  <tr><td class="id">F3</td><td>Laws Sila cites by name but holds no text of: Law 1 of 2016 (Companies Law), the articles on who binds a company; Law 32 of 1968 (currency, the Central Bank and banking); Law 39 of 2014 (consumer protection); Decree-Law 23 of 1980 (precious metals); MOCI Resolution 59 of 2010 on importing vehicles, as amended in February 2021; the 2026 decision on beneficial owners (number 156, to be confirmed).</td><td>Each is cited by a rule Sila applies. The text lets the rule be checked against its articles.</td></tr>
+  <tr><td class="id">F4</td><td>The official text of each law in Appendix A.</td><td>Sila holds these from law firms' publications of the Gazette. The official text confirms them.</td></tr>
+</table>
+
+<h3>G. Central Bank of Kuwait <span class="ar">(بنك الكويت المركزي)</span> · <span class="url">cbk.gov.kw</span></h3>
+<table>
+  <colgroup><col class="c-id"><col class="c-what"><col class="c-why"></colgroup>
+  <tr><th>ID</th><th>What to save</th><th>Why Sila needs it</th></tr>
+  <tr><td class="id">G1</td><td>Instructions to banks on documentary credits, collections, letters of guarantee and shipping guarantees; instructions to Islamic banks on Murabaha and Sharia governance; any rule on electronic presentation (eUCP) or electronic bills of lading.<br><span class="ar">الاعتمادات المستندية · مستندات برسم التحصيل · خطابات الضمان · المرابحة</span></td><td>Sila's bank steps, and its financing: import loans against trust receipts, and Murabaha.</td></tr>
+  <tr><td class="id">G2</td><td>The register of banks licensed in Kuwait.</td><td>Sila names a file's banks from it.</td></tr>
+</table>
+
+<h3>H. National Bank of Kuwait <span class="ar">(بنك الكويت الوطني)</span> · <span class="url">nbk.com</span></h3>
+<table>
+  <colgroup><col class="c-id"><col class="c-what"><col class="c-why"></colgroup>
+  <tr><th>ID</th><th>What to save</th><th>Why Sila needs it</th></tr>
+  <tr><td class="id">H1</td><td><span class="first">First</span> Corporate trade finance forms and terms (PDFs): documentary credit application, import collection, trust receipt, shipping guarantee (indemnity to the carrier), release of goods consigned to the bank, outward transfer form, and the trade finance terms and conditions.</td><td>Sila's bank steps should follow the forms banks actually use. NBK carries the most trade finance in Kuwait. KFH, ABK, Gulf Bank, Burgan, Boubyan and Warba Sila can read itself.</td></tr>
+</table>
+
+<h3>I. MSC, Kuwait <span class="url">msc.com</span></h3>
+<table>
+  <colgroup><col class="c-id"><col class="c-what"><col class="c-why"></colgroup>
+  <tr><th>ID</th><th>What to save</th><th>Why Sila needs it</th></tr>
+  <tr><td class="id">I1</td><td>MSC Kuwait's local information: what an importer brings to collect a delivery order, the container guarantee, the charges.<br><span class="url">https://www.msc.com/en/local-information/middle-east/kuwait</span></td><td>Delivery-order requirements beyond Maersk's, which Sila already has.</td></tr>
+</table>
+
+<h2 class="page-break">Appendix A · Official texts to compare</h2>
+<p>From the Fatwa and Legislation Department's legislation portal or the Gazette. Sila holds each from a law firm's
+publication; the official text confirms it.</p>
+<table>
+  <colgroup><col style="width:46%"><col></colgroup>
+  <tr><th>Law</th><th>Arabic title</th></tr>
+  <tr><td>Import Law 43 of 1964</td><td class="ar">القانون رقم 43 لسنة 1964 بشأن الاستيراد</td></tr>
+  <tr><td>Commercial Code, Decree-Law 68 of 1980</td><td class="ar">المرسوم بالقانون رقم 68 لسنة 1980 بإصدار قانون التجارة</td></tr>
+  <tr><td>Maritime Commercial Law, Decree-Law 28 of 1980 (Articles 176 to 200 above all: the bill of lading)</td><td class="ar">المرسوم بالقانون رقم 28 لسنة 1980 بإصدار قانون التجارة البحرية</td></tr>
+  <tr><td>Commercial Agencies Law 13 of 2016</td><td class="ar">القانون رقم 13 لسنة 2016 بتنظيم الوكالات التجارية</td></tr>
+  <tr><td>Commercial Fraud Law 62 of 2007</td><td class="ar">القانون رقم 62 لسنة 2007 في شأن قمع الغش في المعاملات التجارية</td></tr>
+  <tr><td>Electronic Transactions Law 20 of 2014, with its Executive Regulation (Resolution 48 of 2014)</td><td class="ar">القانون رقم 20 لسنة 2014 في شأن المعاملات الإلكترونية ولائحته التنفيذية</td></tr>
+  <tr><td>Anti-Money Laundering Law 106 of 2013</td><td class="ar">القانون رقم 106 لسنة 2013 في شأن مكافحة غسل الأموال وتمويل الإرهاب</td></tr>
+  <tr><td>MOCI Resolutions 4 of 2023 (beneficial owners), 139 of 2021, 76 of 2022, 165 of 2019 (as amended by 127 of 2020)</td><td class="ar">قرارات وزارة التجارة والصناعة 4/2023 و139/2021 و76/2022 و165/2019</td></tr>
+  <tr><td>Law 112 of 2013 establishing PAFN; PAFN Resolution 6 of 2023 (imported food regulation)</td><td class="ar">القانون رقم 112 لسنة 2013 · القرار رقم 6 لسنة 2023 بشأن لائحة الأغذية المستوردة</td></tr>
+  <tr><td>Law 94 of 1983 establishing PAAF, as amended by Law 69 of 2020</td><td class="ar">القانون رقم 94 لسنة 1983 وتعديلاته بالقانون 69/2020</td></tr>
+  <tr><td>Industry Law 56 of 1996</td><td class="ar">القانون رقم 56 لسنة 1996 في شأن إصدار قانون الصناعة</td></tr>
+  <tr><td>MOH Resolutions 211 of 2022 and 340 of 2025 (release of imported medical products)</td><td class="ar">قرارا وزارة الصحة 211/2022 و340/2025</td></tr>
+  <tr><td>Anti-Smoking Law 15 of 1995</td><td class="ar">القانون رقم 15 لسنة 1995 في شأن مكافحة التدخين</td></tr>
+  <tr><td>Law 21 of 1995 establishing the Environment Public Authority; EPA Decision 9 of 2022</td><td class="ar">القانون رقم 21 لسنة 1995 · قرار الهيئة العامة للبيئة رقم 9 لسنة 2022</td></tr>
+  <tr><td>CITRA Decision 153 of 2021 (type approval of telecom equipment)</td><td class="ar">قرار الهيئة رقم 153 لسنة 2021 بشأن لائحة اعتماد نوع أجهزة الاتصالات</td></tr>
+  <tr><td>Fire Force Law 13 of 2020</td><td class="ar">القانون رقم 13 لسنة 2020 في شأن قوة الإطفاء العام</td></tr>
+  <tr><td>Antiquities Law, Amiri Decree 11 of 1960</td><td class="ar">المرسوم الأميري رقم 11 لسنة 1960 بقانون الآثار</td></tr>
+  <tr><td>Law 4 of 2005 and Decree-Law 13 of 1991 (weapons and ammunition)</td><td class="ar">القانون رقم 4 لسنة 2005 · المرسوم بالقانون رقم 13 لسنة 1991</td></tr>
+  <tr><td>Media Law, Decree-Law 102 of 2026; Ministry of Information Decision 62 of 2023</td><td class="ar">المرسوم بالقانون رقم 102 لسنة 2026 · قرار وزارة الإعلام رقم 62 لسنة 2023</td></tr>
+  <tr><td>Drones Law, Decree-Law 89 of 2026</td><td class="ar">المرسوم بالقانون رقم 89 لسنة 2026</td></tr>
+</table>
+
+<h2>Appendix B · Questions no published source answers</h2>
+<p>If you know a licensed customs broker or a shipping line's agent in Kuwait, these are the questions only they, or the
+body itself, can answer. A line each is enough.</p>
+<ol>
+  <li>Does every origin still need a Kuwaiti embassy stamp on the invoice and certificate of origin at the customs counter?</li>
+  <li>What does a broker show a line's agent to collect a delivery order for an importer? What container guarantee do the lines ask for?</li>
+  <li>Do agents deliver against a straight bill of lading surrendered by the named consignee?</li>
+  <li>Gate-out at Shuwaikh and Shuaiba: which documents, and which terminal charges?</li>
+  <li>Does PAFN release food before or after the duty is paid?</li>
+  <li>When no insurance was bought, does customs add a notional amount to the value? Does it ask for the freight invoice and insurance certificate?</li>
+  <li>Do banks ask for the proforma or the invoice before an outward transfer for goods?</li>
+</ol>
+
+<h2 class="page-break">Prompt for Claude</h2>
+<p>Paste this into Claude on the computer in Kuwait, with this PDF attached.</p>
+<pre class="prompt">You are helping fetch public Kuwaiti government and bank pages for Sila, a trade-document
+and customs platform. Sila's own machines are outside Kuwait and these sites refuse them.
+The attached brief lists what to fetch (items A1 to I1, then Appendix A).
+
+Work only in the web browser on this computer, which is connected in Kuwait (Claude in
+Chrome, or the browser in the Claude desktop app). Do not use your own web search or web
+fetch tools: they run on servers outside Kuwait and are blocked the same way.
+
+For each item, in order:
+1. Open the address given. Where the item gives Arabic terms, use the site's own search
+   with them; if that finds nothing, search the web limited to that site and open the
+   result in the browser here. For example, for A2 search:
+   site:customs.gov.kw "التعليمات الجمركية رقم 57"
+2. Save each page as PDF (Print, Save as PDF, all pages, background graphics on).
+   Download every PDF, Excel or Word file the item names, as it is, without converting it.
+3. Name each file with the item's ID first, for example A1-circulars-list.pdf,
+   A4-circular-107-2022.pdf.
+4. Public pages only. Do not sign in, do not enter a Civil ID or Mobile ID, do not submit
+   any form. If something needs a sign-in, note it and move on.
+5. Keep an index.csv with one row per file: id, title, url, date_fetched, file_name, note
+   (found / partly found / not found / needs sign-in / site down).
+6. Do not summarise or translate anything. The files themselves are what is needed.
+
+For A1, save every page of the circulars table, then download the PDF of each circular
+dated 2022 or later.
+For A3, look for the tariff download (التعرفة الجمركية) and take the newest full file.
+For F1 to F4, try the Fatwa and Legislation Department's legislation search first, then
+the Kuwait Al-Youm gazette archive by issue date.
+
+When done, put the files and index.csv in one folder named
+sila-kuwait-sources-YYYY-MM-DD, zip it, and list the items you could not find.</pre>
+
+<p class="small">Sites checked on 28 October 2026 and blocked from abroad: customs.gov.kw, e.gov.kw, paaf.gov.kw,
+moh.gov.kw, paci.gov.kw, fatwa.gov.kw, kuwaitalyawm.media.gov.kw, cbk.gov.kw, nbk.com, and MSC's Kuwait page. Readable
+from abroad, and not part of this request: KPA, PAFN, PAI, EPA, CITRA, MOCI, MOI, DGCA, the National Assembly, the Ministry
+of Justice, the Ministry of Information, the Kuwait Chamber, KGL, GCS, and the banks KFH, ABK, Gulf Bank, Burgan, Boubyan
+and Warba.</p>
+
+</body>
+</html>
