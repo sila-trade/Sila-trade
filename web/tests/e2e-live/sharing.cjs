@@ -51,9 +51,10 @@ let t;
   st = await until(col, (x) => !!fileOf(x, leds)?.handedTo?.length);
   const fwd = fileOf(st, leds)?.handedTo?.[0]?.to;
   ok(!!fwd && st.orgs[fwd]?.email === "ops@oceanlink.example", `the supplier hands its documents to its forwarder (${JSON.stringify(fileOf(st, leds)?.handedTo)})`);
-  const fl = st.requests.find((r) => r.shipment === leds && r.to === fwd)?.token;
-  ok(!!fl, "the forwarder gets its own link");
-  const fp = await page("forwarder"); await fp.goto(`${B}/request/?t=${fl}`); await fp.waitForTimeout(1800);
+  // the link is between the supplier and its forwarder: the importer's screens don't carry it, the forwarder's e-mail does
+  const fl = await t.mailTo("ops@oceanlink.example");
+  ok(!!fl && /\/request\/\?t=/.test(fl), `the forwarder gets its own link by e-mail (${fl})`);
+  const fp = await page("forwarder"); await fp.goto(t.local(fl)); await fp.waitForTimeout(1800);
   ok(/for Ningbo Brightway/.test(await t.main(fp)), "the forwarder is told to send the supplier's documents for it");
   await sp.screenshot({ path: `${t.OUT}/sharing-1-handed.png`, fullPage: true });
 
