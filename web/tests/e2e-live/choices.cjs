@@ -82,6 +82,9 @@ let t;
     if (await sp2.locator("#e-pol").count() && !(await sp2.locator("#e-pol").inputValue()).trim()) await t.pickPort(sp2, "Ningbo").catch(() => {});
     if (await sp2.locator("#e-pod").count()) await sp2.selectOption("#e-pod", "shuwaikh").catch(() => {});
     if (await sp2.locator("#sail-containers").count() && !(await sp2.locator("#sail-containers").inputValue())) await sp2.fill("#sail-containers", "OOLU2610278");
+    // (the file has no dates yet: the sailing from the bill, the arrival from the carrier's schedule)
+    if (await sp2.locator("#sail-etd").count() && !(await sp2.locator("#sail-etd").inputValue())) await sp2.fill("#sail-etd", day(-1));
+    if (await sp2.locator("#sail-eta").count() && !(await sp2.locator("#sail-eta").inputValue())) await sp2.fill("#sail-eta", day(18));
     if (await sp2.locator("#sail-agent").count()) { await sp2.selectOption("#sail-agent", "__new"); await sp2.fill("#sail-agent-name", "Gulf Bridge Shipping Agencies"); await sp2.fill("#sail-agent-email", "do@gulfbridge-kw.example"); }
     // (to the shipper's order: the supplier holds the original bills until it has the bill released)
     { const order = await sp2.locator("#e-consignee option").filter({ hasText: /^To order of the shipper/ }).first().getAttribute("value").catch(() => null);

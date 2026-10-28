@@ -73,6 +73,9 @@ let t;
   const desks = await opening({ name: "Foshan Grand Office Furniture Co., Ltd.", email: "export@grandoffice.example", country: "CN", codes: ["940330100000"], terms: /^CFR/, pay: /^Letter of credit/, finance: /^Murabaha/ });
   st = await until(col, (x) => !!fileOf(x, desks));
   ok(fileOf(st, desks)?.financing?.kind === "murabaha", `the importer asks for Murabaha as it opens the file (${JSON.stringify(fileOf(st, desks)?.financing)})`);
+  // (the bank's decision needs its bank named on the file: the importer names Burgan Bank, asking it for the credit)
+  await t.shareWithBank(col, PW.colleague, desks, { name: "Burgan Bank", email: "tradefinance@burgan.example", ask: ["Letter of credit"] });
+  await until(col, (x) => !!fileOf(x, desks)?.bank);
   await col.goto("about:blank"); await col.goto(`${B}/trade/shipment/?id=${desks}#documents`); await col.waitForTimeout(1800);
   const card = col.locator("#financing");
   await card.getByRole("button", { name: /^Granted$/ }).click(); await col.waitForTimeout(200);
