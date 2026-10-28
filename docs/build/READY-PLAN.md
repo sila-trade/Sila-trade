@@ -61,7 +61,13 @@ transport document: the walks and the live journey run, then the full test run o
 declaration for goods shipped from another GCC state comes out of this batch (parked below).
 
 **2. The coverage map** (`docs/build/TRADE-COVERAGE.md`): every line of the references above with its status on Sila, and
-the CargoX column. Brought to the owner before anything new is built: it is the answer to "what have we missed".
+the CargoX column. Brought to the owner before anything new is built: it is the answer to "what have we missed". Then
+each configuration's workflow checked step by step at its source, not only against Sila's code: the articles of the ICC
+rules, the GCC and Kuwaiti laws, and the documents the trade publishes (carriers' bill of lading terms, banks' credit
+applications and trust receipt and Murabaha forms, the agencies' procedure manuals); a step that disagrees is fixed. The
+Kuwaiti sources that answer only from Kuwait are fetched there by the owner's contact, from a brief that names each page,
+what is needed from it and why. And the CargoX column made a comparison the owner can rely on: what Sila does the same,
+what it does differently, and why.
 
 **3. Two exits from the guided path.**
 - *Ask for a document*: the importer or its broker asks any party on the file for a document the law doesn't require
@@ -93,11 +99,14 @@ a collection keeps its one supplier.
 **6. Every defect, and how it is resolved.** Kept as test data: each way a shipment goes wrong (a document missing,
 late, wrong or disagreeing; a party silent, declining, named wrongly, replaced; a payment short or late; a credit
 overdrawn or expired; a bank refusal; originals lost; dates moved; goods short; a ban mid-way; the file opened after the
-goods arrived), who resolves it, how, and what stays on the record, each walked to its resolution.
+goods arrived), who resolves it, how, and what stays on the record, each walked to its resolution. Then each run by hand
+on the local stack, in the browser, by every party it reaches: a wrong document, documents disagreeing, a document
+missing or late, one returned, a bank's refusal, a party declining, a payment short. The windows are looked at as the
+shipment goes wrong and as it is resolved, and fixed where they don't make plain what happened and who acts.
 
 **7. Consolidation and the owner's review.** The full gate (every walk, every party's screen at every step), every live
-journey, the stack from an empty database twice, the new windows in English and Arabic on a laptop and a phone, the text
-audit; then the owner goes through all the new work.
+journey, the stack from an empty database twice, every window on a phone and on a laptop, each in English and in Arabic, the
+text audit; then the owner goes through all the new work.
 
 **8. Release and the owner's run.** Merge, CI, deploy to staging, the owner's run as each party.
 
