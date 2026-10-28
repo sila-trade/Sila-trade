@@ -172,7 +172,16 @@ async function start() {
     return !!(await until(brk, (st) => st.shipments.some((x) => x.id === fileId && x.broker)))?.shipments.some((x) => x.id === fileId && x.broker);
   };
   /** the link in the last e-mail to an address: an account's mail carries it as data, a request's in its text */
-  const mailTo = async (to) => { const m = (await (await fetch(`${B}/api/test/mail?to=${encodeURIComponent(to)}`)).json())?.payload; return m?.data?.url ?? m?.rendered?.text?.match(/https?:\/\/\S+/)?.[0]; };
+  // (the e-mail goes out once the server's own work on the act is done, the registration's screening among it: waited for)
+  const mailTo = async (to) => {
+    for (let i = 0; i < 40; i++) {
+      const m = (await (await fetch(`${B}/api/test/mail?to=${encodeURIComponent(to)}`)).json())?.payload;
+      const url = m?.data?.url ?? m?.rendered?.text?.match(/https?:\/\/\S+/)?.[0];
+      if (url) return url;
+      await new Promise((r) => setTimeout(r, 500));
+    }
+    return undefined;
+  };
   const local = (url) => (url ?? "").replace(/^https?:\/\/[^/]+/, B);
   const signIn = signInImpl;
   /** accept the invitation e-mailed to `email`, set a password, sign in at Keycloak, land in `home` */

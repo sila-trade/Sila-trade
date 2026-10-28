@@ -146,8 +146,9 @@ const photo = (shade) => {
   await reg.fill("#r-pw", "harbour-lights-2026-x"); await reg.fill("#r-pw2", "harbour-lights-2026-x");
   await reg.getByRole("button", { name: /Register and start/ }).click(); await reg.waitForTimeout(1500);
   ok(/Check your e-mail/.test(await main(reg)), "registration asks to confirm the e-mail");
-  const mail = await (await fetch(`${B}/api/test/mail?to=reem@bayanfoods.example`)).json();
-  const url = mail?.payload?.data?.url;
+  // (the e-mail goes out once the registration's own work, its screening among it, is done: waited for)
+  let url;
+  for (let i = 0; i < 40 && !url; i++) { url = (await (await fetch(`${B}/api/test/mail?to=reem@bayanfoods.example`)).json())?.payload?.data?.url; if (!url) await new Promise((r) => setTimeout(r, 500)); }
   ok(!!url && url.includes("/verify-email/?token="), "the confirmation e-mail carries its link");
   await reg.goto(url.replace(/^https?:\/\/[^/]+/, B));
   await keycloak(reg, null, "harbour-lights-2026-x");

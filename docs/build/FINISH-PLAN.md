@@ -34,8 +34,8 @@ Findings go to `FINDINGS.md`; what each rule should do goes to `EXPECTATIONS.md`
 |---|---|---|---|
 | 1 | Written expectations: the goods and documents (A), the normal path per setting (B1), the wrong turns (C) | `EXPECTATIONS.md`; questions for the owner | Drafted 28 Oct, 20:52; checkpoint |
 | 2 | The mechanics checked against them (A–C, E), the coverage map (B3) | Checks on the walks; findings; fix batch | Fix batch committed 28 Oct, 22:24 (7381a0e to a1f2c4b); full gate: types, lint, 383 database tests, 6,725 core tests with every step's screens checked, the text audit |
-| 3 | Every window, on the fixed build (D) | Findings; fix batch | 12 findings (19 to 30: 4 S2, 8 S3) from 11 moments, every party, two views; review written; the four-view crawl runs with stage 4's live suites on the fixed build |
-| 4 | Plumbing (F), then one release | Findings; fix batch; release | — |
+| 3 | Every window, on the fixed build (D) | Findings; fix batch | 12 findings (19 to 30: 4 S2, 8 S3); fix batch a748240 (5 new core tests, 4 live checks), quick gate 1,435 tests; the four-view crawl runs with stage 4's live suites |
+| 4 | Plumbing (F), then one release | Findings; fix batch; release | Stage 2's full gate green (types, lint, 383 database tests, 6,725 core tests with every step's screens, the text audit, the coverage floor, the web build); live suites from an empty database running on the live build of a748240 |
 | 5 | The owner's run on hosted (H) | Findings through the log | — |
 
 **A. The goods and the documents.** The tariff (every 12-digit line against the published tariff: codes, names in
@@ -122,3 +122,12 @@ release, a DDP file filed, CFR at opening), each party's file screen shot in Eng
 goods ship" (19), the issuing bank's space closing while its guarantee stands (20), a waiting banner giving every
 document the first one's day (21), a late file's supplier asked to accept an order it has shipped (22), and 8 repeats on
 one screen (23 to 30). Two seeming defects were the tool's (the clock moved by whole days) and the walks' test data.
+
+**29 Oct, 00:15. Stage 3's fix batch in about 40 minutes** (23:30 to 00:10 UTC 28 October, after the gate's last two
+steps, cut short by the container's restart, were run again and passed). Findings 19 to 30 fixed in one commit
+(a748240): 4 with a core test that fails without its fix (`screen-words.test.ts`, `guarantee.test.ts`), 4 with a check in
+the live suites (`balance.cjs`, `defects-money.cjs`, `everyone-air.cjs`), 4 seen on screen in stage 4's crawl. Stage 4
+began with the live build of that commit and an empty database. The first run's two failures were the runner's: it
+lacked CI's environment (the eBL partner's token sealed with another key), and `live.cjs` read the registration e-mail
+after a fixed pause while the server was still screening the company (the sanctions lists unreachable here): the suites
+now wait for the e-mail.
