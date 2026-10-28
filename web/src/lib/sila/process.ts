@@ -13,7 +13,9 @@ const b = (en: string, ar: string): Bi => ({ en, ar });
 export type StepKey = "papers" | "proforma" | "credit" | "advance" | "supplier" | "approvals" | "shipping" | "balance" | "payment" | "arrival" | "declaration";
 export type StepState = "done" | "now" | "upcoming";
 /** One step of the import, in the order it happens: who acts, which documents belong to it, and where it stands. */
-export type Step = { key: StepKey; who: string[]; items: ChecklistItem[]; state: StepState; when?: string };
+/** `released`: the documents it holds are out (released, or against a draft accepted while it is still to pay): what
+ * follows their release no longer waits on the step, which stands by its own date. */
+export type Step = { key: StepKey; who: string[]; items: ChecklistItem[]; state: StepState; when?: string; released?: true };
 /** A step's party when the file doesn't name it yet: the carrier's shipping agent, before the booking names one. */
 export const UNNAMED_AGENT = "~agent";
 
@@ -191,7 +193,8 @@ export function stepsOf(s: Shipment, now: number, creditIn = true, sets: Pick<Ba
     // (dated by what is next on it: the presentation, or the accepted draft's maturity; finished, the bank's last act)
     const acts = last?.acts ?? [], maturity = acts.find((x) => x.kind === "accepted")?.maturity;
     const when = state === "done" ? s.bankRelease?.on ?? acts.at(-1)?.at ?? last?.presentedAt : maturity ?? last?.presentedAt;
-    steps.push({ key: "payment", who: s.bank ? [s.exporter, s.bank] : [s.exporter], items: [], state, when });
+    const out = acts.some((x) => x.kind === "released" || x.kind === "accepted");
+    steps.push({ key: "payment", who: s.bank ? [s.exporter, s.bank] : [s.exporter], items: [], state, when, ...(out ? { released: true as const } : {}) });
   }
   // the carrier's agent gives what arrives with the goods; until the file names it, the items wait with the importer or its
   // broker, but the step is still the agent's to take
@@ -243,7 +246,7 @@ export function stepOfEvent(ev: string, steps: Pick<Step, "key" | "items">[]): S
  * follows every step an event of it must follow. (An order that would put two steps each before the other, one spanning
  * the other, leaves them to their dates.)
  */
-export function stepsAfter(s: Shipment, steps: Pick<Step, "key" | "items">[]): Map<StepKey, Set<StepKey>> {
+export function stepsAfter(s: Shipment, steps: (Pick<Step, "key" | "items"> & Partial<Pick<Step, "released">>)[]): Map<StepKey, Set<StepKey>> {
   const c = choicesOf(s), next = new Map<StepKey, Set<StepKey>>(steps.map((x) => [x.key, new Set<StepKey>()]));
   const reaches = (from: StepKey, to: StepKey) => {
     const todo = [from], seen = new Set<StepKey>();
@@ -257,7 +260,7 @@ export function stepsAfter(s: Shipment, steps: Pick<Step, "key" | "items">[]): M
       // ("a|b", whichever comes first: an order between steps only where both are the same step's)
       const from = [...new Set(ev.split("|").map((x) => stepOfEvent(x, steps)))];
       const a = from.length === 1 ? from[0] : undefined;
-      if (a && a !== d && !reaches(d, a)) next.get(a)!.add(d);
+      if (a && a !== d && !reaches(d, a) && !steps.find((x) => x.key === a)?.released) next.get(a)!.add(d);
     }
   }
   return next;

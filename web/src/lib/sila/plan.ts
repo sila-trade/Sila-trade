@@ -415,7 +415,8 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     if (!p) return p;
     // financed by the bank: what settling with it means here (the bank pays, or buys and sells the goods, and releases)
     const f = s.financing?.answer?.granted ? s.financing : undefined;
-    if (f && p.tone === "do" && lastAct && (lastAct.kind === "complying" || lastAct.kind === "presented") && !atBank?.drawee) p = { ...p, body: `${p.body} ${financedLine(f)}` };
+    // (on complying documents its banner says it in place of the bank's request: sign the trust receipt, or agree the sale)
+    if (f && p.tone === "do" && lastAct?.kind === "presented" && !atBank?.drawee) p = { ...p, body: `${p.body} ${financedLine(f)}` };
     return p.tone === "wait" && canRecordBankReleaseFromNotice(st, s, me.actor) ? { ...p, secondary: { kind: "bankRelease", label: tx("Record its release", "سجّلوا إفراجه") } } : offerGuarantee(p);
   };
   // the financing the bank granted, in one sentence for the importer settling with it
@@ -510,7 +511,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
       const title = fin === "trust_receipt" ? tx(`Sign ${owns(bankName)} trust receipt for ${adviceTotal(adv)}`, `وقّعوا إيصال الأمانة لدى ${bankName} بمبلغ ${adviceTotal(adv)}`)
         : fin === "murabaha" ? tx(`Agree ${owns(bankName)} Murabaha sale`, `وافقوا على بيع المرابحة من ${bankName}`)
         : tx(`Settle ${adviceTotal(adv)} with ${bankName}`, `سوّوا ${adviceTotal(adv)} مع ${bankName}`);
-      return { tone: "do", title, body: `${atBank.acts?.some((x) => x.kind === "discrepant") ? tx(`${bankName} accepted your waiver and honours the documents under the credit${ref}. `, `قبل ${bankName} تنازلكم ويسدّد قيمة المستندات بموجب الاعتماد${ref}. `) : tx(`The documents comply${ref}: ${bankName} honours them under the credit. `, `المستندات مطابقة${ref}: يسدّد ${bankName} قيمتها بموجب الاعتماد. `)}${L(adviceLine(adv, bankBi))} ${tx("Then mark it settled on the request.", "ثم علّموه مسوّى في الطلب.")}`, primary: { ...openDocs, label: tx("Open the request", "افتحوا الطلب") }, secondary: message(s.bank) };
+      return { tone: "do", title, body: `${atBank.acts?.some((x) => x.kind === "discrepant") ? tx(`${bankName} accepted your waiver and honours the documents under the credit${ref}. `, `قبل ${bankName} تنازلكم ويسدّد قيمة المستندات بموجب الاعتماد${ref}. `) : tx(`The documents comply${ref}: ${bankName} honours them under the credit. `, `المستندات مطابقة${ref}: يسدّد ${bankName} قيمتها بموجب الاعتماد. `)}${fin ? financedLine(s.financing!) : L(adviceLine(adv, bankBi))} ${tx("Then mark it settled on the request.", "ثم علّموه مسوّى في الطلب.")}`, primary: { ...openDocs, label: tx("Open the request", "افتحوا الطلب") }, secondary: message(s.bank) };
     }
     // against acceptance: the accepted draft falls due; the importer pays it at the bank then (a week ahead, it is its step)
     if (owesDraft) {
@@ -1567,10 +1568,10 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     if (TRANSPORT_ITEMS.includes(i.type) && i.owner === me.org.id && me.org.id !== s.importer && i.state !== "needs_correction" && !s.shippedAtOpening
       && !!s.etd && kwDay(new Date(now).toISOString()) < kwDay(s.etd)) return me.org.id === s.exporter ? {
       tone: "do", title: tx(`Submit ${doc(i)} once the goods are loaded`, `قدّموا ${doc(i)} بعد تحميل البضاعة`),
-      body: `${tx(`The goods are loaded around ${day(s.etd, "en")}: the carrier issues it then, and you submit it here.`, `تُحمَّل البضاعة في حدود ${day(s.etd, "ar")}: يصدرها الناقل حينها وتقدّمونها هنا.`)}${due(i.dueAt, true, i.due)}.`,
+      body: `${tx(`The goods are loaded around ${day(s.etd, "en")}: the carrier issues it then, and you submit it here.`, `تُحمَّل البضاعة في حدود ${day(s.etd, "ar")}: يصدرها الناقل حينها وتقدّمونها هنا.`)} ${due(i.dueAt, true, i.due).trim()}.`,
       primary: { kind: "submit", key: i.key, label: tx("Submit", "قدّموا") }, secondary: { kind: "sheet", key: i.key, label: tx("What it needs", "ما يحتاجه") } } : {
       tone: "do", title: tx(`Issue ${doc(i)} once the goods are loaded`, `أصدروا ${doc(i)} بعد تحميل البضاعة`),
-      body: `${tx(`The goods are loaded around ${day(s.etd, "en")}: you issue it then, and submit it here.`, `تُحمَّل البضاعة في حدود ${day(s.etd, "ar")}: تصدرونها حينها وتقدّمونها هنا.`)}${due(i.dueAt, true, i.due)}.`,
+      body: `${tx(`The goods are loaded around ${day(s.etd, "en")}: you issue it then, and submit it here.`, `تُحمَّل البضاعة في حدود ${day(s.etd, "ar")}: تصدرونها حينها وتقدّمونها هنا.`)} ${due(i.dueAt, true, i.due).trim()}.`,
       primary: { kind: "submit", key: i.key, label: tx("Submit", "قدّموا") }, secondary: { kind: "sheet", key: i.key, label: tx("What it needs", "ما يحتاجه") } };
     return { tone: "do", title: i.question ? tx(`Your turn: send ${doc(i)}`, `دوركم: أرسلوا ${doc(i)}`) : fromCarrier ? tx(`Add ${doc(i)} from the carrier's agent`, `أضيفوا ${doc(i)} من وكيل الناقل`) : isDO ? tx(`Issue the delivery order for ${name(s.importer)}`, `أصدروا إذن التسليم لـ${name(s.importer)}`) : tx(`Your turn: submit ${doc(i)}`, `دوركم: قدّموا ${doc(i)}`), secondary: { kind: "sheet", key: i.key, label: tx("What it needs", "ما يحتاجه") }, body: `${i.question ? asked(i) : fromCarrier ? tx("The carrier's agent gives it once the goods have arrived. Collect it there and add it here as you received it", "يقدّمه وكيل الناقل بعد وصول البضاعة. استلموه منه وأضيفوه هنا كما استلمتموه") + (isDO ? "." : ". ") : how ? sentence(L(how)) : note(i)}${isDO ? "" : due(i.dueAt, true, i.due)}${isDO ? "" : "."}${more ? tx(` Then ${more} more.`, ` ثم ${more} أخرى.`) : ""}${holding ? tx(` Then surrender the eBL to ${name(s.agent)} for the delivery order.`, ` ثم سلّموا البوليصة الإلكترونية إلى ${name(s.agent)} لإذن التسليم.`) : ""}${waiting.length ? tx(` Meanwhile ${names(waiting)} ${waiting.length > 1 ? "are sending their documents" : "is sending its documents"}.`, ` وفي الأثناء ترسل ${names(waiting)} مستنداتها.`) : ""}${creditBy}${lateShip}`, primary: { kind: "submit", key: i.key, label: tx("Submit", "قدّموا") } };
   }
