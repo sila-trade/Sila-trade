@@ -152,6 +152,9 @@ let t;
   const gone = await main(sp2);
   ok((gone.match(/You declined this order/g) ?? []).length === 1 && !/Asked of you|When does it ship/.test(gone), "the supplier that declined sees it once, and nothing more asked of it");
   await shot("supplier-declined-importer", col, `${B}/trade/shipment/?id=${desks}`, colAr);
+  // (until the deal stands the loading isn't under way, so its step is folded: opened, the bill says what it waits for)
+  await col.locator("li", { hasText: /^Loading and the bill of lading/ }).getByRole("button", { name: /^What happens/ }).click().catch(() => {});
+  await col.waitForTimeout(300);
   const after = await main(col);
   ok(/once the proforma invoice is in/.test(after) && !/payment is confirmed/.test(after), "on open account the bill of lading waits for the proforma invoice, not a payment");
 
