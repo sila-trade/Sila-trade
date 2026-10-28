@@ -1,4 +1,5 @@
-import type { Mode, Payment } from "../types";
+import { sellerCarries } from "../incoterms";
+import type { Mode, Payment, Shipment } from "../types";
 
 /**
  * The order an import runs in, as the trade runs it (docs/build/TRADE-FLOWS.md): for each step, what must have
@@ -166,6 +167,8 @@ export const ORDERS: Order[] = [
     why: "Taken against the bank's shipping guarantee, the declaration is filed from copies, against the importer's undertaking to produce the originals.", rule: "CCL Art. 27(1), 48; TRADE-FLOWS S14, P4.x" },
   { id: "approve-after-do", step: "S14", does: "decl:approved", after: ["in:DO"], when: { mode: ["sea", "air"] },
     why: "By sea and air the customs system takes the declaration against the delivery order.", rule: "CCL Art. 111; KGAC import workflow; TRADE-FLOWS S13–S14" },
+  { id: "approve-after-mandate", step: "S14", does: "decl:approved", after: ["in:MANDATE"],
+    why: "The broker declares in the importer's name, under the importer's appointment of it for the shipment.", rule: "GCC Common Customs Law Arts. 110–111" },
   { id: "prepare-after-broker", step: "S14", does: "decl:draft", after: ["broker:in"],
     why: "The declaration is the appointed broker's.", rule: "CCL Art. 108–111" },
   // (the broker may prepare its working draft as the documents come in, the sheet flagging what isn't: approved once it has them)
@@ -207,6 +210,7 @@ export const EVENTS: Record<string, string> = {
   "bill:in": "an original bill of lading is in the importer's hands (or the bill is released by telex)",
   "in:DO": "the delivery order is in",
   "broker:in": "the broker has the file",
+  "in:MANDATE": "the importer signs its broker's appointment for the shipment",
   "told:ready": "the broker is told the file is ready to declare",
   "decl:draft": "the declaration is prepared",
   "decl:approved": "the licensed broker approves the declaration",
@@ -223,6 +227,16 @@ export const EVENTS: Record<string, string> = {
 };
 /** An event, or a choice of events ("a|b": whichever comes first), in words. */
 export const eventWords = (ev: string) => ev.split("|").map((x) => EVENTS[x] ?? x).join(", or ");
+
+/** The choices a file was opened with, as the orders read them. */
+export const choicesOf = (s: Shipment): Choices => ({
+  payment: s.payment, collection: s.payment === "cad" ? s.collection ?? "dp" : undefined, mode: s.mode,
+  bill: s.mode === "sea" ? (s.billKind ?? "paper") as Choices["bill"] : undefined, books: sellerCarries(s.incoterm) ? "seller" : "buyer",
+  ...(s.guarantee ? { guarantee: true } : {}),
+  ...(s.balanceDue ? { deposit: true } : {}),
+  ...(s.drawnUnder ? { drawn: true } : {}),
+  ...(s.shippedAtOpening ? { late: true } : {}),
+});
 
 /** Whether an order holds for a file opened with these choices. */
 export function holds(o: Order, c: Choices): boolean {

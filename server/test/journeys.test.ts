@@ -2,7 +2,7 @@ import fs from "node:fs";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS as ACTS, isSigned, type Entered, type NewShipment } from "@core/actions";
 import { type EndStep, endingOf, stepNow } from "@core/ending";
-import { actName, againstTerms, bankSetDocs, creditOf, dueFrom, heldBack, importerAsk, maturityFrom, maturityOf, nextActs, notIn, presentationDue, presentBy, returnFreeFrom, titleNextNow, unpaidInstruction } from "@core/bank";
+import { creditPending, actName, againstTerms, bankSetDocs, creditOf, dueFrom, heldBack, importerAsk, maturityFrom, maturityOf, nextActs, notIn, presentationDue, presentBy, returnFreeFrom, titleNextNow, unpaidInstruction } from "@core/bank";
 import { entryKind } from "@core/catalog";
 import { extrasFor } from "@core/library";
 import { balanceOf, containerDigit, docOf, fileParties, goodToAdd, handable, hasArrived, isActionable, isDeclared, isOpen } from "@core/engine";
@@ -22,7 +22,8 @@ import { isLicensed } from "@core/roles";
 import { sellerCarries } from "@core/incoterms";
 import { agencyDecides, approveBlockers, flags, outcomeBlockers, prepareBlockers, refusals, submitBlockers } from "@core/procedure";
 import { signalsOf } from "@core/signals";
-import type { DocType, State, UnpaidInstruction } from "@core/types";
+import type { DocType, Shipment, State, UnpaidInstruction } from "@core/types";
+import { stepsAfter, stepsOf } from "@core/process";
 import { wcoDataset } from "@core/wco";
 import { seed } from "@core/seed";
 import { reportIdOf, sheetDuty } from "@core/filing";
@@ -700,6 +701,26 @@ function english(text: string): string[] {
  * act on, and the two actions differ); what its own view of the file lets it do is what Sila lets it do, rule by rule;
  * and its step in Arabic says it in Arabic, as do the notices and e-mails that went out.
  */
+/**
+ * What is wrong with the order of the importer's steps on the file (process.ts stepsOf): a step above one the trade runs
+ * before it for this file's choices (workflow/flows.ts), or a finished step above one that finished before it where the
+ * trade leaves the two in either order.
+ */
+function stepOrderProblems(s: Shipment): string[] {
+  const steps = stepsOf(s, now, !creditPending(st, s), st.bankSets ?? [], st.docs).filter((x) => x.key !== "declaration");
+  const next = stepsAfter(s, steps), pos = new Map(steps.map((x, i) => [x.key, i])), out: string[] = [];
+  const reach = (a: string, b: string) => {
+    const todo = [a], seen = new Set<string>();
+    while (todo.length) { const k = todo.pop()!; if (k === b) return true; if (!seen.has(k)) { seen.add(k); todo.push(...(next.get(k as never) ?? [])); } }
+    return false;
+  };
+  for (const [a, later] of next) for (const b of later) if (pos.get(a)! > pos.get(b)!) out.push(`the importer's steps put ${b} above ${a}, which the trade runs first on this file`);
+  const done = steps.filter((x) => x.state === "done" && x.when);
+  for (let i = 0; i < done.length; i++) for (let j = i + 1; j < done.length; j++)
+    if (Date.parse(done[i].when!) > Date.parse(done[j].when!) && !reach(done[i].key, done[j].key)) out.push(`the importer's steps list ${done[i].key} (finished ${done[i].when!.slice(0, 16)}) above ${done[j].key} (finished ${done[j].when!.slice(0, 16)})`);
+  return out;
+}
+
 function screens(where: string, notices: State["notices"], mails: State["mails"]) {
   const s = file();
   for (const org of parties()) {
@@ -790,6 +811,10 @@ function snapshotOf(where: string) {
   for (const x of catalogueProblems(st, s, notices, mails)) problems.push(`${where}: ${x}`);
   wasParties = parties();
   if (!QUICK) screens(where, notices.filter((x) => x.href.includes(id) || x.title.en.includes(id) || x.body.en.includes(id)), mails.filter((m) => m.shipment === id));
+  // the importer's steps follow the order the trade runs this file's choices in, and run forward in time
+  for (const x of stepOrderProblems(s)) problems.push(`${where}: ${x}`);
+  // (in the trace, as the importer's file lists them: done, under way, to come)
+  if (OUT) log.push(`  steps: ${stepsOf(s, now, !creditPending(st, s), st.bankSets ?? [], st.docs).map((x) => `${x.key}${x.state === "done" ? " ✓" : x.state === "now" ? " ◉" : ""}${x.when ? ` ${x.when.slice(5, 10)}` : ""}`).join(" · ")}`);
   // what each party is told speaks of the payment the file was opened with: a credit only under a credit, a
   // collection only under a collection
   const said = (who: string, text: string) => {

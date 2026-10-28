@@ -1,11 +1,11 @@
 import { type Bi, lowerFirst } from "../i18n";
 import { triggerText } from "./regulation/words";
-import { kwDay } from "../format";
 import { fromFiling, isActionable, isDeclared, isOpen, preparable } from "./engine";
 import { agencyNames, agencyRef } from "./tariff";
 import { GOODS, MODE, TRANSPORT_ITEMS } from "./catalog";
-import type { BankSet, ChecklistItem, DocType, Mode, Rule, Shipment } from "./types";
+import type { BankSet, ChecklistItem, ClearanceBy, Doc, DocType, Financing, Mode, Rule, Shipment } from "./types";
 import { advancePending, BEFORE_PAYMENT, bankOpen, docsWithBank, proformaPending } from "./bank";
+import { choicesOf, holds, ORDERS } from "./workflow/flows";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
@@ -103,12 +103,13 @@ export const permitsFirst = (s: Pick<Shipment, "payment" | "checklist">) =>
   s.payment === "lc" || s.payment === "advance" ? s.checklist.filter((i) => APPROVALS.includes(i.type) && i.due === "before_shipping") : [];
 
 /**
- * The import as a sequence of steps, worked out from the file: company papers, the supplier's documents, approvals
- * from Kuwaiti authorities, loading, arrival and the delivery order, and the declaration, Sila's last step (the duty,
- * customs' check, the release and the port follow in the systems that own them). Several steps can be under way at
- * once (the supplier's documents and an approval, say).
+ * The import as a sequence of steps, worked out from the file: the supplier's documents, approvals from Kuwaiti
+ * authorities, loading, arrival and the delivery order, the broker's appointment, and the declaration, Sila's last step
+ * (the duty, customs' check, the release and the port follow in the systems that own them), in the order the trade runs
+ * the file's own choices in (arranged). Several steps can be under way at once (the supplier's documents and an
+ * approval, say). With the file's documents (`docs`), a finished step is dated by when it finished.
  */
-export function stepsOf(s: Shipment, now: number, creditIn = true, sets: Pick<BankSet, "id" | "shipment" | "to" | "acts" | "replacedBy" | "presentedAt">[] = []): Step[] {
+export function stepsOf(s: Shipment, now: number, creditIn = true, sets: Pick<BankSet, "id" | "shipment" | "to" | "acts" | "replacedBy" | "presentedAt">[] = [], docs?: Record<string, Pick<Doc, "at">>): Step[] {
   const d = s.declaration;
   const filed = isDeclared(s);
   // a document customs or an agency asks for is in the step of the document, with whoever owes it
@@ -150,8 +151,7 @@ export function stepsOf(s: Shipment, now: number, creditIn = true, sets: Pick<Ba
   const proforma = permitsBefore || s.payment === "cad" || s.payment === "open" ? items((i) => i.type === "PROFORMA" && !bankAsk(i)) : [];
   const dealFirst = proformaPending(s) && !filed;
   const after = (its: ChecklistItem[]) => its.filter((i) => !proforma.includes(i));
-  const docs: Step[] = [
-    { key: "papers", who: [s.importer], items: papers, state: docState(papers), when: s.createdAt },
+  const steps: Step[] = [
     ...(proforma.length ? [{ key: "proforma" as const, who: owners(proforma), items: proforma, state: docState(proforma), when: firstDue(proforma) }] : []),
     ...(permitsBefore ? [approvalsStep] : []),
     ...(after(credit).length ? [{ key: "credit" as const, who: owners(after(credit)), items: after(credit), state: docState(after(credit).filter((i) => !bankAsk(i))), when: firstDue(after(credit)) }] : []),
@@ -160,8 +160,8 @@ export function stepsOf(s: Shipment, now: number, creditIn = true, sets: Pick<Ba
     // doesn't hold the supplier back)
     { key: "supplier", who: owners(supplier).length ? owners(supplier) : [s.exporter], items: supplier, state: (s.payment === "lc" && !filed && (credit.some((i) => !bankAsk(i) && isOpen(i)) || !creditIn)) || paying || dealFirst ? "upcoming" : docState(supplier), when: firstDue(supplier) ?? s.etd },
   ];
-  if (approvals.length && !permitsBefore) docs.push(approvalsStep);
-  docs.push({ key: "shipping", who: owners(shipping).length ? owners(shipping) : [s.forwarder ?? s.exporter], items: shipping, state: docState(shipping), when: s.etd });
+  if (approvals.length && !permitsBefore) steps.push(approvalsStep);
+  steps.push({ key: "shipping", who: owners(shipping).length ? owners(shipping) : [s.forwarder ?? s.exporter], items: shipping, state: docState(shipping), when: s.etd });
   // under a credit or a collection, the money: the supplier presents the documents to the importer's bank once they are
   // in and the goods have shipped, and the bank decides (its own decision, recorded with its reference)
   if (s.payment === "lc" || s.payment === "cad") {
@@ -170,22 +170,93 @@ export function stepsOf(s: Shipment, now: number, creditIn = true, sets: Pick<Ba
     const due = docState(supplier) === "done" && docState(shipping) === "done";
     // (a bank not on Sila released the documents in its own system, and the importer recorded it with the bank's reference)
     const state: StepState = s.bankRelease ? "done" : last ? (bankOpen(s, last, presented) ? "now" : "done") : due ? "now" : "upcoming";
-    docs.push({ key: "payment", who: s.bank ? [s.exporter, s.bank] : [s.exporter], items: [], state, when: last?.presentedAt ?? s.bankRelease?.on });
+    steps.push({ key: "payment", who: s.bank ? [s.exporter, s.bank] : [s.exporter], items: [], state, when: last?.presentedAt ?? s.bankRelease?.on });
   }
   // the carrier's agent gives what arrives with the goods; until the file names it, the items wait with the importer or its
   // broker, but the step is still the agent's to take
-  if (arrival.length) docs.push({ key: "arrival", who: s.agent || arrival.every((i) => i.doc) ? owners(arrival) : [UNNAMED_AGENT], items: arrival, state: docState(arrival), when: s.eta });
-  // by the day each falls on (a step with no date yet keeps its place after the one before it); on the same day, in
-  // the import's order
-  let at = "";
-  const steps = docs.map((x, i) => { at = x.when ? kwDay(x.when) : at; return { x, i, at }; }).sort((a, b) => a.at.localeCompare(b.at) || a.i - b.i).map(({ x }) => x);
+  if (arrival.length) steps.push({ key: "arrival", who: s.agent || arrival.every((i) => i.doc) ? owners(arrival) : [UNNAMED_AGENT], items: arrival, state: docState(arrival), when: s.eta });
+  // the broker's appointment: any time once the broker is named, and before it declares (where it was signed at
+  // opening, the file's first step; not signed yet, where it is due)
+  steps.push({ key: "papers", who: [s.importer], items: papers, state: docState(papers), when: firstDue(papers) });
+  // a finished step is dated by when it finished: its last document in
+  if (docs) for (const x of steps) {
+    const last = x.state === "done" ? x.items.map((i) => (i.doc ? docs[i.doc]?.at : undefined)).filter((t): t is string => !!t).sort().at(-1) : undefined;
+    if (last) x.when = last;
+  }
+  const arranged = arrange(s, steps);
   // paid for through the banks, the declaration follows the bank's release of the documents (docsWithBank): the broker
   // may prepare it from the copies on the file meanwhile
   const atBank = !!docsWithBank({ bankSets: sets }, s);
-  steps.push(
+  arranged.push(
     { key: "declaration", who: s.broker ? [s.broker] : [], items: preclear, state: filed ? "done" : d.state !== "not_ready" || (!atBank && (docsDone || preparable(s))) ? "now" : "upcoming", when: d.approvedAt ?? d.filedAt },
   );
-  return steps;
+  return arranged;
+}
+
+/**
+ * The step an event of the trade's orders (workflow/flows.ts) falls in on this file: by the document it is, or what it
+ * is about. What comes late within a step (the balance after a deposit, a credit amended or cancelled) places none.
+ */
+export function stepOfEvent(ev: string, steps: Pick<Step, "key" | "items">[]): StepKey | undefined {
+  const on = (k: StepKey) => (steps.some((x) => x.key === k) ? k : undefined);
+  const [k, v = ""] = ev.split(":");
+  if (ev === "in:seller-docs" || ev === "asked:seller-docs") return on("supplier");
+  if (ev === "in:transport" || ev === "loaded" || (k === "asked" && v.startsWith("transport"))) return on("shipping");
+  if (ev === "in:permits-first") return on("approvals");
+  if (k === "in") return steps.find((x) => x.items.some((i) => i.type === v))?.key;
+  if (ev === "credit:asked" || ev === "credit:in") return on("credit");
+  if (ev === "advance:received") return on("advance");
+  if (k === "set" || k === "bank" || k === "terms" || ev === "importer:honoured") return on("payment");
+  if (ev === "arrived" || ev === "guarantee" || ev === "bill:in") return on("arrival");
+  if (ev === "broker:in") return on("papers");
+  if (k === "decl" || ev === "told:ready") return on("declaration");
+  return undefined;
+}
+
+/**
+ * Which steps come after which on this file, by the trade's orders for its own choices (the payment, the collection's
+ * terms, the mode, the bill, who books the carriage, a guarantee, a deposit, a file opened after the goods left): a step
+ * follows every step an event of it must follow. (An order that would put two steps each before the other, one spanning
+ * the other, leaves them to their dates.)
+ */
+export function stepsAfter(s: Shipment, steps: Pick<Step, "key" | "items">[]): Map<StepKey, Set<StepKey>> {
+  const c = choicesOf(s), next = new Map<StepKey, Set<StepKey>>(steps.map((x) => [x.key, new Set<StepKey>()]));
+  const reaches = (from: StepKey, to: StepKey) => {
+    const todo = [from], seen = new Set<StepKey>();
+    while (todo.length) { const k = todo.pop()!; if (k === to) return true; if (!seen.has(k)) { seen.add(k); todo.push(...(next.get(k) ?? [])); } }
+    return false;
+  };
+  for (const o of ORDERS) {
+    const d = holds(o, c) ? stepOfEvent(o.does, steps) : undefined;
+    if (!d) continue;
+    for (const ev of o.after) {
+      // ("a|b", whichever comes first: an order between steps only where both are the same step's)
+      const from = [...new Set(ev.split("|").map((x) => stepOfEvent(x, steps)))];
+      const a = from.length === 1 ? from[0] : undefined;
+      if (a && a !== d && !reaches(d, a)) next.get(a)!.add(d);
+    }
+  }
+  return next;
+}
+
+/**
+ * The steps in the order the trade runs this file in (stepsAfter); where it leaves two in either order, by their dates:
+ * a finished step by when it finished, the rest by when they are due (one with no date yet keeps its place after the
+ * step before it); at the same moment, in the import's usual order.
+ */
+function arrange(s: Shipment, steps: Step[]): Step[] {
+  const next = stepsAfter(s, steps);
+  let last = 0;
+  const at = new Map(steps.map((x) => { last = x.when ? Date.parse(x.when) || last : last; return [x.key, last] as const; }));
+  const place = new Map(steps.map((x, i) => [x.key, i]));
+  const out: Step[] = [], left = [...steps];
+  while (left.length) {
+    const ready = left.filter((x) => !left.some((y) => next.get(y.key)!.has(x.key)));
+    const first = ready.sort((a, b) => at.get(a.key)! - at.get(b.key)! || place.get(a.key)! - place.get(b.key)!)[0];
+    out.push(first);
+    left.splice(left.indexOf(first), 1);
+  }
+  return out;
 }
 
 /** Each step in plain words: its name, and what happens in it. `{x}` placeholders are filled by the screen. */
@@ -234,7 +305,6 @@ export const STEP: Record<StepKey, { title: Bi; sea?: Bi; air?: Bi; land?: Bi; s
     },
     detail: b("When the goods arrive, the shipping agent issues the delivery order once its charges are paid and the original bill of lading, or the electronic one, is handed over.", "عند وصول البضاعة يصدر الوكيل الملاحي إذن التسليم بعد دفع رسومه وتسليمه أصل البوليصة أو البوليصة الإلكترونية."),
     swb: b("When the goods arrive, the shipping agent issues the delivery order to the consignee the sea waybill names once its charges are paid: no original to hand over.", "عند وصول البضاعة يصدر الوكيل الملاحي إذن التسليم للمرسل إليه المسمّى في البوليصة بعد دفع رسومه، دون أصل يُسلَّم."),
-    paper: b("When the goods arrive, the shipping agent issues the delivery order once its charges are paid and an original bill of lading is handed over.", "عند وصول البضاعة يصدر الوكيل الملاحي إذن التسليم بعد دفع رسومه وتسليمه أصل البوليصة."),
     ebl: b("When the goods arrive, the shipping agent issues the delivery order once its charges are paid and the eBL is surrendered for delivery.", "عند وصول البضاعة يصدر الوكيل الملاحي إذن التسليم بعد دفع رسومه وتسليم البوليصة الإلكترونية لاستلام البضاعة."),
     telex: b("When the goods arrive, the shipping agent issues the delivery order once its charges are paid: the bill was surrendered at origin (telex release), so no original is handed over.", "عند وصول البضاعة يصدر الوكيل الملاحي إذن التسليم بعد دفع رسومه: سُلّمت البوليصة في بلد الشحن (إفراج برقي)، فلا أصل يُسلَّم."),
   },
@@ -260,7 +330,33 @@ const COLLECTION = {
   detail: b("The importer's bank takes on the collection, and the supplier's documents go to it with the supplier's collection instruction once the last one is in. The bank presents them to the importer with the amount due: the importer opens them here and pays, or accepts a bill of exchange, or says why not. The bank then releases the documents and sends the payment to the supplier. What each bank does is recorded here with its reference.",
     "يقبل بنك المستورد التحصيل، وتُرسل إليه مستندات المورد مع تعليمات التحصيل منه بعد ورود آخرها. ويقدّمها البنك إلى المستورد مع المبلغ المستحق، فيفتحها المستورد هنا ويسدّد، أو يقبل كمبيالة، أو يذكر سبب عدم ذلك. ثم يفرج البنك عن المستندات ويحوّل السداد إلى المورد. ويُسجَّل هنا ما يفعله كل بنك بمرجعه."),
 };
+/** By sea on a paper bill, where the original the delivery order is issued against comes from: the importer's bank, through the banks; else by courier from the shipper. */
+const ARRIVAL_BANKS = b("When the goods arrive, the shipping agent issues the delivery order once its charges are paid and an original bill of lading is handed over: the importer's bank releases the originals against payment or acceptance, or its shipping guarantee stands in for one until then.", "عند وصول البضاعة يصدر الوكيل الملاحي إذن التسليم بعد دفع رسومه وتسليمه أصل البوليصة: يفرج بنك المستورد عن الأصول مقابل السداد أو القبول، أو يقوم ضمانه الملاحي مقامها إلى حينه.");
+const ARRIVAL_COURIER = b("When the goods arrive, the shipping agent issues the delivery order once its charges are paid and an original bill of lading is handed over: the shipper sends the originals by courier, and one is handed in, endorsed by the importer.", "عند وصول البضاعة يصدر الوكيل الملاحي إذن التسليم بعد دفع رسومه وتسليمه أصل البوليصة: يرسل الشاحن الأصول بالبريد السريع، ويُسلَّم أحدها مظهّراً من المستورد.");
+/** The broker's appointment where another party arranges the clearance: it names the brokerage, the importer signs. */
+const PAPERS_ARRANGED: Record<ClearanceBy, Bi> = {
+  forwarder: b("The forwarder arranges the clearance and names the brokerage; you sign its appointment for this shipment in Sila, and the broker accepts the shipment. Your company's own papers are on your account; customs and your broker use them from there.", "يتولى وكيل الشحن ترتيب التخليص ويسمّي مكتب التخليص، وتوقّعون تفويضه لهذه الشحنة في صلة، ويقبل المخلّص الشحنة. أوراق شركتكم في حسابكم، وتستخدمها الجمارك ومخلّصكم من هناك."),
+  line: b("The shipping line or its agent arranges the clearance and names the brokerage; you sign its appointment for this shipment in Sila, and the broker accepts the shipment. Your company's own papers are on your account; customs and your broker use them from there.", "يتولى الخط الملاحي أو وكيله ترتيب التخليص ويسمّي مكتب التخليص، وتوقّعون تفويضه لهذه الشحنة في صلة، ويقبل المخلّص الشحنة. أوراق شركتكم في حسابكم، وتستخدمها الجمارك ومخلّصكم من هناك."),
+  supplier: b("The supplier arranges the clearance and names the brokerage; you sign its appointment for this shipment in Sila, and the broker accepts the shipment. Your company's own papers are on your account; customs and your broker use them from there.", "يتولى المورد ترتيب التخليص ويسمّي مكتب التخليص، وتوقّعون تفويضه لهذه الشحنة في صلة، ويقبل المخلّص الشحنة. أوراق شركتكم في حسابكم، وتستخدمها الجمارك ومخلّصكم من هناك."),
+};
+/** The importer's bank financing the payment, as asked: decided by the bank under its own reference. */
+const FINANCED: Record<Financing, Bi> = {
+  trust_receipt: b("The importer asked its bank for an import loan against a trust receipt: the bank decides it under its own reference, and releases the documents against the trust receipt.", "طلب المستورد من بنكه قرض استيراد مقابل إيصال أمانة: يقرّره البنك بمرجعه، ويفرج عن المستندات مقابل إيصال الأمانة."),
+  murabaha: b("The importer asked its bank to finance it by Murabaha: the bank decides it under its own reference, and sells the goods to the importer before it releases the documents.", "طلب المستورد من بنكه تمويلها بالمرابحة: يقرّره البنك بمرجعه، ويبيع البضاعة للمستورد قبل الإفراج عن المستندات."),
+};
 /** A step's name on a file, by its mode (a sea waybill named as one) and how it is paid for. */
 export const stepTitle = (s: Pick<Shipment, "mode" | "billKind" | "payment">, k: StepKey) => (k === "payment" && s.payment === "cad" && COLLECTION.title) || (s.billKind === "swb" && k === "shipping" && STEP[k].swb) || STEP[k][s.mode] || STEP[k].title;
-/** What happens in a step on a file, by its mode and its bill (a sea waybill has no original to hand over, an eBL is surrendered in Sila) and how it is paid for. */
-export const stepDetail = (s: Pick<Shipment, "mode" | "billKind" | "originals" | "payment">, k: StepKey) => (k === "payment" && s.payment === "cad" && COLLECTION.detail) || (k === "proforma" && s.payment === "advance" && PROFORMA_ADVANCE) || (k === "proforma" && s.payment === "cad" && PROFORMA_COLLECTION) || (k === "proforma" && s.payment === "open" && PROFORMA_DEAL) || (s.mode === "sea" && k === "arrival" && ((s.billKind === "swb" && STEP[k].swb) || (s.originals?.how === "telex" && STEP[k].telex) || (s.billKind === "paper" && STEP[k].paper) || (s.billKind === "ebl" && STEP[k].ebl))) || STEP[k].detailBy?.[s.mode] || STEP[k].detail;
+/**
+ * What happens in a step on a file, by its mode and its bill (a sea waybill has no original to hand over, an eBL is
+ * surrendered in Sila, a paper bill's originals come through the banks or by courier), how it is paid for and financed,
+ * and who arranges the clearance.
+ */
+export function stepDetail(s: Pick<Shipment, "mode" | "billKind" | "originals" | "payment"> & Partial<Pick<Shipment, "financing" | "clearance">>, k: StepKey): Bi {
+  const banks = s.payment === "lc" || s.payment === "cad";
+  const base = (k === "payment" && s.payment === "cad" && COLLECTION.detail) || (k === "proforma" && s.payment === "advance" && PROFORMA_ADVANCE) || (k === "proforma" && s.payment === "cad" && PROFORMA_COLLECTION) || (k === "proforma" && s.payment === "open" && PROFORMA_DEAL)
+    || (k === "papers" && s.clearance && PAPERS_ARRANGED[s.clearance.as])
+    || (s.mode === "sea" && k === "arrival" && ((s.billKind === "swb" && STEP[k].swb) || (s.originals?.how === "telex" && STEP[k].telex) || (s.billKind === "paper" && (banks ? ARRIVAL_BANKS : ARRIVAL_COURIER)) || (s.billKind === "ebl" && STEP[k].ebl)))
+    || STEP[k].detailBy?.[s.mode] || STEP[k].detail;
+  const financed = k === "payment" && s.financing ? FINANCED[s.financing.kind] : undefined;
+  return financed ? { en: `${base.en} ${financed.en}`, ar: `${base.ar} ${financed.ar}` } : base;
+}

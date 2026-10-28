@@ -35,7 +35,7 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
   // the broker's appointment is between the importer and its broker; the payment, the sale's parties' and their banks'
   const sale = me.org.id === s.importer || me.org.id === s.exporter || me.org.kind === "bank" || me.org.kind === "operator";
   const sets = me.st.bankSets ?? [];
-  const steps = stepsOf(s, now, !creditPending(me.st, s), sets)
+  const steps = stepsOf(s, now, !creditPending(me.st, s), sets, me.st.docs)
     .filter((x) => (x.key !== "papers" || me.org.id === s.importer || me.org.id === s.broker || me.org.kind === "operator") && (x.key !== "payment" || sale));
   const [shown, setShown] = useState<Record<string, boolean>>({});
   const [returning, setReturning] = useState(false);
@@ -166,9 +166,8 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
           const folded = st.state !== "now" && !shown[st.key];
           const explained = st.state !== "done" && !!shown[st.key];
           const toggle = () => setShown({ ...shown, [st.key]: !shown[st.key] });
-          // a finished step of documents is dated by its last document in, not by when it was due
-          const inAt = st.state === "done" ? st.items.map((i) => (i.doc ? me.st.docs[i.doc]?.at : undefined)).filter((x): x is string => !!x).sort().at(-1) : undefined;
-          const when = inAt ?? st.when;
+          // (a finished step dated by when it finished, the rest by when they are due: stepsOf)
+          const when = st.when;
           return (
             <li key={st.key} className={cx("px-5 py-3", st.state === "now" && "bg-sea-300/[0.06]")}>
               <div className="flex items-start gap-3">

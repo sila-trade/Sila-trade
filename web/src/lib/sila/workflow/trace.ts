@@ -1,10 +1,8 @@
 import { BEFORE_PAYMENT } from "../bank";
 import { heldForBalance } from "../engine";
 import { CARRIAGE_TYPES } from "../catalog";
-import { sellerCarries } from "../incoterms";
 import { permitsFirst } from "../process";
 import { BANK_ACTS, type Shipment, type State } from "../types";
-import type { Choices } from "./flows";
 
 /**
  * What a file shows has happened, as the events the orders (flows.ts) are written in. Read from the state at a moment;
@@ -106,12 +104,5 @@ export function recorded(ev: string, types: string[]): boolean {
   return ["broker:in", "credit:asked", "credit:in", "advance:received", "balance:paid", "balance:received", "bill:in", "terms:given", "set:sent", "importer:honoured", "told:ready", "decl:draft", "decl:approved", "decl:filed"].includes(ev);
 }
 
-/** The choices a file was opened with, as the orders read them. */
-export const choicesOf = (s: Shipment): Choices => ({
-  payment: s.payment, collection: s.payment === "cad" ? s.collection ?? "dp" : undefined, mode: s.mode,
-  bill: s.mode === "sea" ? (s.billKind ?? "paper") as Choices["bill"] : undefined, books: sellerCarries(s.incoterm) ? "seller" : "buyer",
-  ...(s.guarantee ? { guarantee: true } : {}),
-  ...(s.balanceDue ? { deposit: true } : {}),
-  ...(s.drawnUnder ? { drawn: true } : {}),
-  ...(s.shippedAtOpening ? { late: true } : {}),
-});
+/** The choices a file was opened with, as the orders read them (flows.ts, where the file's steps read them too). */
+export { choicesOf } from "./flows";
