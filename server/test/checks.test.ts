@@ -215,6 +215,22 @@ describe("the checks on a file's documents", () => {
     expect(check("math").state).toBe("fail");
   });
 
+  it("invoice arithmetic agrees to the currency's smallest unit: a cent in dollars, a fils in dinars", () => {
+    const [first, ...rest] = INV.lines!;
+    const sum = (ls: typeof rest) => ls.reduce((a, l) => a + l.value, 0);
+    // a line 40 cents out, the total following it: no longer within half a dollar's slack
+    const off = { ...first, value: first.qty * first.unitPrice + 0.4 };
+    send("INV", { ...INV, lines: [off, ...rest], total: sum([off, ...rest]) });
+    expect(check("math").state).toBe("fail");
+    // a price with more decimals than the currency, its amount rounded to the cent: agrees
+    const priced = { ...first, qty: 3, unitPrice: 3.333, value: 10.0 };
+    resend("INV", { ...INV, lines: [priced, ...rest], total: sum([priced, ...rest]) });
+    expect(check("math").state).toBe("pass");
+    // in dinars, a total one fils out
+    resend("INV", { ...INV, currency: "KWD", lines: [first, ...rest], total: sum([first, ...rest]) + 0.001 });
+    expect(check("math").state).toBe("fail");
+  });
+
   it("HS codes: a line the invoice gives no code for, or the same goods' shorter code, keeps the file's; another code fails", () => {
     send("INV", INV);
     expect(check("hs").state).toBe("pass");

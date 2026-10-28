@@ -49,7 +49,7 @@ export const VALUE_CASES: { given: string; then: string; cite: Ref[] }[] = [
 export const SIGNALS: { key: string; level: "high" | "medium" | "low"; when: string; cite: Ref[] }[] = [
   { key: "measure", level: "high", when: "a body's suspension or ban covers the goods from their origin", cite: [r("gcc-ccl", "24")] },
   { key: "supplier", level: "high", when: "a screening or due-diligence alert on the supplier stands", cite: [] },
-  { key: "valuation", level: "high", when: "a line's value, at its share of the file's CIF value, is under half of Kuwait's import price for the same goods from the same country (the post's head may set 10% to 90%: decision B1)", cite: [] },
+  { key: "valuation", level: "high", when: "a line's value, at its share of the file's CIF value, is under half of Kuwait's import price for the same goods from the same country, the same level at every post (ADR 0029, 23 October: targeting is set centrally, GCC Common Customs Law Art. 52)", cite: [r("gcc-ccl", "52")] },
   { key: "approval", level: "medium", when: "a body's approval is still missing within 7 days of arrival (decision B5: 7 days, for now)", cite: [] },
   { key: "notice", level: "low", when: "the file reached customs with less notice than the post's head asked (no notice until a head sets one: decision A8)", cite: [] },
   // (its level is a rule of Sila's own, not a decision: high where duty is at stake or the document can't stand as it

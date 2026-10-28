@@ -3,7 +3,7 @@ import { CONTACT, HOME, isHome } from "./home";
 import { type Bi, lowerFirst, arDaysOf, arDocs, arDocsOf, arFiles, arFor, arN, enDays, noStop, owns, upperFirst } from "../i18n";
 import { againName, AGENT_NAME, agentRole, BILL_KINDS, CARRIAGE_TYPES, WAYBILLS, COUNTRY, DOC, billOn, docOn, FROM_ABROAD, hasAgent, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, readField, RULES, sellerCarries, TRANSPORT_ITEMS } from "./catalog";
 import { INCOTERM_RULES } from "./incoterms";
-import { BALANCE, heldForBalance, invoiceCurrency, originalsHow, inParts, shippedInvoice, barredOrigin, addDays, canonRule, paperOf, addEvent, ruleNote, orderOf, kybNeed, containerList, creditDoc, isClosed, isDeclared, blComplete, blDraft, buildChecklist, exemptible, goodToAdd, itemFor, DAY, docOf, dueAt, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, fileParties, readDocument, recheck, repay, rerule, reterms, retariff, recarry, nameItems, handable, suppliersOf, land, shipped, rulesAt, stage, standInLines, uid, creditBank, orderBill, postNotice } from "./engine";
+import { ruleDueAt, BALANCE, heldForBalance, invoiceCurrency, originalsHow, inParts, shippedInvoice, barredOrigin, addDays, canonRule, paperOf, addEvent, ruleNote, orderOf, kybNeed, containerList, creditDoc, isClosed, isDeclared, blComplete, blDraft, buildChecklist, exemptible, goodToAdd, itemFor, DAY, docOf, dueAt, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, fileParties, readDocument, recheck, repay, rerule, reterms, retariff, recarry, nameItems, handable, suppliersOf, land, shipped, rulesAt, stage, standInLines, uid, creditBank, orderBill, postNotice } from "./engine";
 import { barredBy, goodsName, type KwLine, linesUnder, tariffLines, tariffReady } from "./tariff";
 import { filesUnder } from "./regulation/impact";
 import { type CircularReading, proposes, readCircular } from "./regulation/circular";
@@ -1096,7 +1096,7 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   if (confirmed?.dates && (confirmed.dates.etd !== s.etd || (confirmed.dates.eta && confirmed.dates.eta !== s.eta))) {
     const was = s.eta;
     s.etd = confirmed.dates.etd; if (confirmed.dates.eta) s.eta = confirmed.dates.eta;
-    for (const x of s.checklist) if (x.addedBy === "rules") x.dueAt = dueAt(x.due, s);
+    for (const x of s.checklist) if (x.addedBy === "rules") x.dueAt = ruleDueAt(x, s);
     paymentDates(st, s);
     agenciesOnArrival(st, s, was);
   }
@@ -1175,7 +1175,7 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   // the carrier's free time the delivery order states: the declaration's documents are due by its last day
   if (type === "DO" && doc.freeUntil && doc.freeUntil !== s.freeUntil) {
     s.freeUntil = doc.freeUntil;
-    for (const x of s.checklist) if (x.addedBy === "rules") x.dueAt = dueAt(x.due, s);
+    for (const x of s.checklist) if (x.addedBy === "rules") x.dueAt = ruleDueAt(x, s);
   }
   // the transport document's numbers find the file (customs looks it up by them); a corrected one's replace its own
   const ref = (k: "bl" | "awb" | "cmr" | "plate" | "flight" | "vessel" | "voyage" | "container", v?: string) => {
@@ -1889,7 +1889,7 @@ function billDates(s: Shipment, bl: { onBoard?: string; eta?: string }) {
   if ((!bl.onBoard || bl.onBoard === s.etd) && (!bl.eta || bl.eta === s.eta)) return;
   if (bl.onBoard) s.etd = bl.onBoard;
   if (bl.eta) s.eta = bl.eta;
-  for (const x of s.checklist) if (x.addedBy === "rules") x.dueAt = dueAt(x.due, s);
+  for (const x of s.checklist) if (x.addedBy === "rules") x.dueAt = ruleDueAt(x, s);
 }
 
 /** The desk at a carrier or a bank that isn't on Sila: named by its mailbox until someone claims the account. */
@@ -2263,7 +2263,7 @@ export function updateDates(st: State, a: Actor, shipId: string, setEtd?: string
   if (s.etd === etd && s.eta === eta) return;
   const was = { etd: s.etd, eta: s.eta };
   s.etd = etd; s.eta = eta;
-  for (const it of s.checklist) if (it.addedBy === "rules") it.dueAt = dueAt(it.due, s);
+  for (const it of s.checklist) if (it.addedBy === "rules") it.dueAt = ruleDueAt(it, s);
   // the credit's documents are due by its last day to present, which counts from the ship date
   applyCredit(st, s);
   const day = (iso: string, lang: "en" | "ar") => dateFormat(HOME.locale[lang], { day: "numeric", month: "short", timeZone: HOME.timeZone }).format(new Date(iso));

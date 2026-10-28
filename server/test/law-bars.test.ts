@@ -2,7 +2,7 @@ import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 import { COMMANDS, type Entered } from "@core/actions";
-import { runChecks } from "@core/engine";
+import { goodToAdd, plainError, runChecks } from "@core/engine";
 import { resetEnv } from "@core/env";
 import { INSTRUMENT } from "@core/law";
 import { meets } from "@core/regulation";
@@ -73,6 +73,21 @@ describe("a file's goods against the law's bars", () => {
     expect(check(recent, "vehicle-age")!.state).toBe("pass");
     // before the invoice the check waits for it
     expect(check(open(["870322120000"]), "vehicle-age")!.state).toBe("pending");
+  });
+
+  it("the Ministry's exemption for an old vehicle, put on the file by the importer at any time, shows on the check with its number", () => {
+    const id = open(["870322120000"]);
+    // offered as a document good to add, before anything is asked
+    expect(goodToAdd(st, file(id)).map((r) => r.id)).toContain("G-VEHEX");
+    COMMANDS.addDocument(st, importer, id, "VEHEX", { name: "moci.pdf", size: 1000 }, { number: "MOCI-VX-2026-118" });
+    invoice(id, [car({ year: 2012 })]);
+    const c = check(id, "vehicle-age")!;
+    expect(c.state).toBe("pass");
+    expect(c.detail.en).toContain("exempted by the Ministry of Commerce and Industry, decision MOCI-VX-2026-118");
+    // without it, a flag: the broker may approve past it
+    const other = open(["870322120000"]);
+    invoice(other, [car({ year: 2012 })]);
+    expect(plainError(check(other, "vehicle-age")!)).toBe(false);
   });
 
   it("a bar that turns on what the file doesn't show stands as a condition, with its instrument, from the file's codes", () => {

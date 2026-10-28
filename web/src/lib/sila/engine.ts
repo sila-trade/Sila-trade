@@ -35,6 +35,12 @@ export function dueAt(m: Milestone, s: Pick<Shipment, "etd" | "eta" | "mode" | "
   // is overdue from before Sila was asked (a file opened before, whose ship date then passes, has its documents late)
   return t && s.shippedAtOpening && s.createdAt && kwDay(t) < kwDay(s.createdAt) ? s.createdAt : t;
 }
+/**
+ * A rule's item's due date: its milestone's, except the proforma invoice's, which has none under any payment: the seller
+ * issues it on accepting the order, which no rule times (the owner's decision A1, 16 October). A credit's opening day
+ * and a payment's validity, which the proforma states, are set from it (actions.ts paymentDates).
+ */
+export const ruleDueAt = (it: Pick<ChecklistItem, "type" | "due">, s: Parameters<typeof dueAt>[1]) => (it.type === "PROFORMA" ? undefined : dueAt(it.due, s));
 function dueBy(m: Milestone, s: Pick<Shipment, "etd" | "eta" | "mode" | "freeUntil">): string | undefined {
   if (m === "before_shipping") return s.etd;
   // counting from the arrival, which isn't known yet
@@ -268,7 +274,7 @@ export function itemFor(r: Rule, s: Shipment, kw?: KwLine[]): ChecklistItem {
     label: name,
     owner: ownerOf(r.owner, s),
     due: r.due,
-    dueAt: dueAt(r.due, s),
+    dueAt: ruleDueAt({ type: r.type, due: r.due }, s),
     state: "to_submit" as ItemState,
     rule: r.id,
     layer: r.layer,
@@ -831,7 +837,12 @@ function lawBars(st: Pick<State, "docs" | "orgs"> & Partial<Pick<State, "measure
     const old = lines.filter((x) => !!x.l.year && by - x.l.year > max), unknown = lines.filter((x) => !x.l.year);
     const made = (xs: typeof lines) => [...new Set(xs.map((x) => x.l.year))].join(", ");
     const num = (xs: typeof lines) => xs.map((x) => x.n).join(", ");
-    out.push(old.length
+    // the Ministry's exemption, where the importer put it on the file: its decision, shown with its number
+    const ex = s.docs.map((id) => st.docs[id]).filter((d): d is Doc => d?.type === "VEHEX").sort((a, c) => c.at.localeCompare(a.at))[0];
+    out.push(old.length && ex
+      ? { key: "vehicle-age", label, state: "pass", docs: [inv.id, ex.id],
+        detail: b(`Line ${num(old)}: made in ${made(old)}, more than ${max} years before ${by}, exempted by the Ministry of Commerce and Industry, decision ${ex.number} (${law.en})`, `البند ${num(old)}: صُنع في ${made(old)}، قبل ${by} بأكثر من ${max} سنوات، واستثنته وزارة التجارة والصناعة بالقرار ${ex.number} (${law.ar})`) }
+      : old.length
       ? { key: "vehicle-age", label, state: "fail", docs: [inv.id],
         detail: b(`Line ${num(old)}: made in ${made(old)}, more than ${max} years before ${by}. ${r.unmet?.what.en ?? ""} (${law.en})`, `البند ${num(old)}: صُنع في ${made(old)}، قبل ${by} بأكثر من ${max} سنوات. ${r.unmet?.what.ar ?? ""} (${law.ar})`) }
       : unknown.length
@@ -848,6 +859,11 @@ function lawBars(st: Pick<State, "docs" | "orgs"> & Partial<Pick<State, "measure
   if (conditions.length) out.push({ key: "conditions", label: b("Conditions the law sets on these goods", "شروط القانون على هذه البضاعة"), state: "warn", docs: [],
     detail: { en: conditions.map((r) => `${r.what.en.replace(/[.\s]+$/, "")} (${citeText(r.cite).en}).`).join(" "), ar: conditions.map((r) => `${r.what.ar.replace(/[.\s]+$/, "")} (${citeText(r.cite).ar}).`).join(" ") } });
   return out;
+}
+
+/** A currency's smallest unit, as decimals (ISO 4217: 2 for the dollar, 3 for the dinar, 0 for the yen); 2 for a code it doesn't know. */
+export function minorUnits(currency: string) {
+  try { return new Intl.NumberFormat("en", { style: "currency", currency: currency.trim().toUpperCase() }).resolvedOptions().maximumFractionDigits ?? 2; } catch { return 2; }
 }
 
 export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "papers">, s: Shipment): Check[] {
@@ -899,7 +915,9 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
   // 2b. what the law bars on these goods beyond the tariff's own marks: a vehicle's age, from the invoice's year of
   //     manufacture; a bar that turns on what Sila can't read from the file, as a condition every party sees
   checks.push(...lawBars(st, s, inv));
-  // 3. invoice arithmetic: each invoice adds up on its own (a transport document covering several invoices: each of them)
+  // 3. invoice arithmetic: each invoice adds up on its own (a transport document covering several invoices: each of them),
+  //    to the currency's smallest unit: a line's quantity times its price rounds to its amount, and the amounts make the
+  //    total (the owner, 28 October)
   {
     const invs = partDocs(st, s, "INV");
     const label = b("Invoice adds up", "حسابات الفاتورة صحيحة");
@@ -908,9 +926,11 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
       const many = invs.length > 1;
       const each = invs.map((d) => {
         const lines = d.lines ?? [];
-        const lineBad = lines.filter((l) => Math.abs(l.qty * l.unitPrice - l.value) > 0.5);
+        // (half the smallest unit: a cent in dollars, a fils in dinars, a yen; floating point's own error aside)
+        const half = 0.5 * 10 ** -minorUnits(d.currency ?? s.currency) + 1e-9;
+        const lineBad = lines.filter((l) => Math.abs(l.qty * l.unitPrice - l.value) > half);
         const sum = lines.reduce((a, l) => a + l.value, 0);
-        const ok = !lineBad.length && Math.abs(sum - (d.total ?? 0)) <= 0.5;
+        const ok = !lineBad.length && Math.abs(sum - (d.total ?? 0)) <= half;
         // a line whose quantity times price isn't its amount is named first: the total can agree with the wrong amounts
         const said = ok ? b(`Lines total ${d.currency} ${fmt(sum)}`, `مجموع البنود ${d.currency} ${fmt(sum)}`)
           : lineBad.length ? b(lineBad.map((l) => `Line ${lines.indexOf(l) + 1}: ${fmt(l.qty)} × ${fmt(l.unitPrice)} is ${fmt(l.qty * l.unitPrice)}, the invoice says ${fmt(l.value)}`).join("; "),
@@ -1108,17 +1128,23 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
       docs: [inv.id] });
   }
   // 5g. food in date when it arrives (PAFN Resolution 6/2023 Art. 17, 31): food that runs out before it lands can't be
-  //     released, and the seller ships other goods
+  //     released, and the seller ships other goods; and the packing list gives every food item's expiry date (Art. 15),
+  //     one without them going back to its sender
   {
     const goods = goodsLines(st, s);
-    const food = (pl?.lines ?? []).filter((l, i) => { const hs = goods[i]?.hs || l.hs; return !!l.expires && !!hs && isFoodBy(lineOf(hs)?.agencies ?? []); });
-    if (pl && food.length) {
+    const foods = (pl?.lines ?? []).filter((l, i) => { const hs = goods[i]?.hs || l.hs; return !!hs && isFoodBy(lineOf(hs)?.agencies ?? []); });
+    const food = foods.filter((l) => !!l.expires), undated = foods.filter((l) => !l.expires);
+    if (pl && foods.length) {
       const by = kwDay(s.eta ?? clock());
       const gone = food.filter((l) => kwDay(l.expires!) <= by);
       const soonest = [...food].sort((a, c) => a.expires!.localeCompare(c.expires!))[0];
-      checks.push({ key: "shelf-life", label: b("Food in date when it arrives", "الأغذية صالحة عند وصولها"), state: gone.length ? "fail" : "pass",
-        detail: gone.length
-          ? b(gone.map((l) => `${l.desc.en} runs out on ${fmtDate(l.expires!, "en")}`).join("; ") + (s.eta ? `, by the time it arrives (${fmtDate(s.eta, "en")})` : ""), gone.map((l) => `${l.desc.ar} تنتهي صلاحيته في ${fmtDate(l.expires!, "ar")}`).join("؛ ") + (s.eta ? `، عند وصوله (${fmtDate(s.eta, "ar")})` : ""))
+      const lapsed = gone.length ? b(gone.map((l) => `${l.desc.en} runs out on ${fmtDate(l.expires!, "en")}`).join("; ") + (s.eta ? `, by the time it arrives (${fmtDate(s.eta, "en")})` : ""), gone.map((l) => `${l.desc.ar} تنتهي صلاحيته في ${fmtDate(l.expires!, "ar")}`).join("؛ ") + (s.eta ? `، عند وصوله (${fmtDate(s.eta, "ar")})` : "")) : undefined;
+      const art15 = citeText(cite("pafn-res-6-2023", "15"));
+      const missing = undated.length ? b(`The packing list gives no expiry date for ${undated.map((l) => l.desc.en).join(", ")}: it gives every food item's (${art15.en})`,
+        `لا تذكر قائمة التعبئة تاريخ انتهاء الصلاحية لـ${undated.map((l) => l.desc.ar).join("، ")}، وعليها أن تذكره لكل صنف غذائي (${art15.ar})`) : undefined;
+      const wrong = [lapsed, missing].filter((x): x is Bi => !!x);
+      checks.push({ key: "shelf-life", label: b("Food in date when it arrives", "الأغذية صالحة عند وصولها"), state: wrong.length ? "fail" : "pass",
+        detail: wrong.length ? b(wrong.map((x) => x.en).join(". "), wrong.map((x) => x.ar).join(". "))
           : b(`The first to run out, ${soonest.desc.en}, is good to ${fmtDate(soonest.expires!, "en")}`, `أقربها انتهاءً، ${soonest.desc.ar}، صالح حتى ${fmtDate(soonest.expires!, "ar")}`),
         docs: [pl.id] });
     }
@@ -1821,11 +1847,12 @@ export const holdsApproval = (it: ChecklistItem) => it.state === "needs_correcti
  * import licence's holder (or the licence lapses before arrival), a certificate runs out before arrival, a health
  * certificate is for other batches or was issued after the goods left, a batch shipped has no certificate of analysis
  * or one is for a batch not shipped, a document was used on another file, a code isn't a line of Kuwait's tariff or its
- * goods are prohibited, or the origin is barred (the boycott check, which names no document). The declaration isn't
- * approved on one until it is put right.
+ * goods are prohibited, or the origin is barred (the boycott check, which names no document); or a body's ban covers the
+ * goods from their origin (GCC Common Customs Law Art. 24), until the body lifts it. The declaration isn't approved on
+ * one until it is put right.
  */
 export const plainError = (c: Check) => c.state === "fail"
-  && (["math", "consignee", "licence", "duplicate", "hs", "validity", "certificate-goods", "analysis-batches"].includes(c.key) || (c.key === "origin" && !c.docs.length));
+  && (["math", "consignee", "licence", "duplicate", "hs", "validity", "certificate-goods", "analysis-batches", "measures"].includes(c.key) || (c.key === "origin" && !c.docs.length));
 
 /** Re-run the checks and set item states: submitted items become checked, or need correction with the reason. */
 export function recheck(st: Pick<State, "docs" | "orgs" | "shipments" | "papers">, s: Shipment) {

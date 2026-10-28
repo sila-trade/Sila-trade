@@ -111,10 +111,11 @@ export const CHECKS: CheckCard[] = [
   },
   {
     key: "vehicle-age", rule: "Each vehicle is no more than ten years past its year of manufacture, counted to the year it arrives, unless the Ministry of Commerce and Industry exempts it.",
-    fails: "holds", corrects: "body decides",
+    fails: "flags", corrects: "body decides",
     cases: [
+      { given: "a vehicle past the limit, the Ministry's exemption on the file", then: "passes" },
       { given: "made in the arrival year minus 10", then: "passes" },
-      { given: "made in the arrival year minus 11", then: "holds" },
+      { given: "made in the arrival year minus 11", then: "flags" },
       { given: "no year of manufacture on the invoice", then: "pending" },
     ],
     cite: [r("moci-59-2010", "2")],

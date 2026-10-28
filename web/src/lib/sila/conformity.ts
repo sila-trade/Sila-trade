@@ -135,8 +135,9 @@ function lawGroups(auth: string, lines: Line[], s: Shipment): { group: Group; li
       group: {
         id: `law-${body}`, agency: auth, scheme: "law" as const, hs: [], goods: bodyName(body),
         tests: xs.filter((x) => x.r.kind === "sampling").map(test),
-        inspect: xs.filter((x) => ["inspection", "prohibition", "hold", "licence", "approval"].includes(x.r.kind) && !x.r.doc).map((x) => x.r.what),
-        accepts: xs.filter((x) => x.r.doc && !x.r.onList).map((x) => x.r.what),
+        // (a ban stays a ban where the body's exemption from it is a document: the vehicle age limit)
+        inspect: xs.filter((x) => ["inspection", "prohibition", "hold", "licence", "approval"].includes(x.r.kind) && (!x.r.doc || x.r.kind === "prohibition")).map((x) => x.r.what),
+        accepts: xs.filter((x) => x.r.doc && !x.r.onList && x.r.kind !== "prohibition").map((x) => x.r.what),
         sources: laws.map((id) => ({ name: INSTRUMENT[id].title.en, url: INSTRUMENT[id].source })),
       },
       lines: lines.filter((l) => codes.has(lineOf(l.hs)?.code ?? "")),

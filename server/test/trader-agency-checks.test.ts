@@ -35,6 +35,16 @@ describe("food (PAFN Resolution 6/2023)", () => {
     expect(row(s, "PL").state).toBe("needs_correction");
   });
 
+  it("a packing list without a food item's expiry date goes back to the seller: it gives every item's (Art. 15)", () => {
+    const s = file(FOOD), pl = doc(s, "PL");
+    delete pl.lines![0].expires;
+    const c = check(s, "shelf-life")!;
+    expect(c.state).toBe("fail");
+    expect(c.detail.en).toContain(`The packing list gives no expiry date for ${pl.lines![0].desc.en}`);
+    expect(c.detail.en).toContain("Art. 15");
+    expect(row(s, "PL").state).toBe("needs_correction");
+  });
+
   it("a health certificate dated before the goods were made is no certificate for them", () => {
     const s = file(FOOD), hc = doc(s, "HEALTH");
     expect(check(s, "certificate-goods")?.state).toBe("pass");

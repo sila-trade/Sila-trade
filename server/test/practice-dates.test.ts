@@ -31,6 +31,15 @@ describe("under a letter of credit, the sale sets the credit's day", () => {
     expect(item(id, "PROFORMA").dueAt).toBeUndefined();
   });
 
+  it("the proforma has no due date under any payment, nor once the dates move", () => {
+    for (const pay of [{ payment: "open" }, { payment: "cad", collection: "dp" }, { payment: "cad", collection: "da" }, { payment: "advance" }, { payment: "lc" }] as const) {
+      const id = COMMANDS.createShipment(st, imp, { ...BASE, codes: ["100630000000"], ...pay, etd: day(30), eta: day(50) }) as string;
+      expect(item(id, "PROFORMA").dueAt, JSON.stringify(pay)).toBeUndefined();
+      COMMANDS.updateDates(st, imp, id, new Date(now + 20 * DAY).toISOString(), new Date(now + 40 * DAY).toISOString());
+      expect(item(id, "PROFORMA").dueAt, JSON.stringify(pay)).toBeUndefined();
+    }
+  });
+
   it("a proforma that states the day to open the credit by sets it", () => {
     const id = COMMANDS.createShipment(st, imp, { ...BASE, codes: ["100630000000"], payment: "lc", etd: day(30) }) as string;
     COMMANDS.submitDocument(st, supplier, id, item(id, "PROFORMA").key, pdf("pi"), "link", undefined, { number: "PI-1", creditBy: new Date(now + 12 * DAY).toISOString() });

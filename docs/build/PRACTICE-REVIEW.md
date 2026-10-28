@@ -20,7 +20,7 @@ of 16 October are in the next section; the items below keep what Sila did before
 | A9 | Open | Verification asked only when an eBL passes through the supplier (already so); the 14-day period, open |
 | A10 | Explained | No change yet |
 | A11 | Keep | The certificate of origin due by the shipping date |
-| B1 | Fix | One level: under half of Kuwait's import price, the level of the EU's published method; the head of a post may set its own (10% to 90%) |
+| B1 | Fix | One level: under half of Kuwait's import price, the level of the EU's published method; ~~the head of a post may set its own (10% to 90%)~~ (replaced 23 October by ADR 0029: one level at every post, targeting set centrally) |
 | B2 | Fix | The per-kilo comparison with other shipments at the post is removed |
 | B3 | Explained | No change |
 | B4 | Open | Proposal in the reply: rounding to the whole kilogram, as DOCDEX 241 and UCP 600 Art. 14(d) |
