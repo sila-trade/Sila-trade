@@ -5,7 +5,8 @@
 #   scripts/check.sh --e2e "bank decl"   and those browser suites, side by side (the web build first, if web/src
 #                                        changed since the last one)
 #   scripts/check.sh --full              core and database tests and the build, every walk with its checks on every
-#                                        party's screen at every step (the release gate; browser suites only as named)
+#                                        party's screen at every step, and CI's own gates on them: the text audit and
+#                                        the coverage floor (the release gate; browser suites only as named)
 set -u
 cd "$(dirname "$0")/.."
 db=0; e2e=""; full=0
@@ -13,6 +14,8 @@ while [ $# -gt 0 ]; do case "$1" in
   --db) db=1 ;; --full) full=1; db=1; export SILA_WALKS=full ;; --e2e) shift; e2e="$1" ;; *) echo "unknown option $1"; exit 2 ;;
 esac; shift; done
 log=$(mktemp -d); fail=0
+# (the release gate keeps what each party is told, for the text audit after: CI does the same)
+[ $full -eq 1 ] && export TEXT_OUT="${TEXT_OUT:-$log/text}"
 stage() { local s=$SECONDS; echo "── $1"; shift; "$@"; local c=$?; echo "   $([ $c -eq 0 ] && echo ok || echo FAILED) in $((SECONDS - s))s"; [ $c -eq 0 ] || fail=1; return $c; }
 
 types() {
@@ -27,6 +30,14 @@ types() {
   cat "$log/web-tsc" "$log/server-tsc"; grep -v "core boundary ok" "$log/boundary"; grep -E "error|✖" "$log/eslint"; return $r
 }
 tests() { node server/scripts/test.mjs "$([ $db -eq 1 ] && echo both || echo core)"; }
+# CI's gates after the tests: the mechanics of what each party is told, and what the core tests reach in the rules core
+# (the core lane again, its walks quick, with coverage)
+audit() { node server/scripts/text-audit.mjs "$TEXT_OUT" --gate | tail -3; return "${PIPESTATUS[0]}"; }
+floor() {
+  (cd server && SILA_WALKS=quick node scripts/test.mjs core --coverage.enabled --coverage.provider=v8 --coverage.allowExternal \
+    "--coverage.include=**/web/src/lib/sila/**" --coverage.reporter=json --coverage.reportsDirectory="$log/cov" > "$log/cov-run" 2>&1) || { tail -20 "$log/cov-run"; return 1; }
+  node server/scripts/coverage-floor.mjs "$log/cov" | sed -n '/Under the floor/,$p;/Every file/p'; return "${PIPESTATUS[0]}"
+}
 build() {
   if [ -f web/out/index.html ] && [ -z "$(find web/src web/public -newer web/out/index.html -print -quit)" ]; then echo "   web/out is current"; return 0; fi
   (cd web && npm run build > "$log/build" 2>&1) || { tail -30 "$log/build"; return 1; }
@@ -35,6 +46,7 @@ browser() { NODE_PATH="$(npm root -g):$PWD/web/node_modules" bash web/tests/e2e/
 
 stage "types and lint" types
 stage "server tests" tests
+[ $full -eq 1 ] && { stage "text audit" audit; stage "coverage floor" floor; }
 # (browser suites only as named: never all of them)
 if [ -n "$e2e" ]; then stage "web build" build && stage "browser suites" browser; elif [ $full -eq 1 ]; then stage "web build" build; fi
 rm -rf "$log"

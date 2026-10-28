@@ -5,6 +5,7 @@ import { seed } from "@core/seed";
 import type { State } from "@core/types";
 import { seesDoc } from "@core/view";
 import { senderChoosable } from "@core/policy";
+import { originalsFor, originalsOwed, originalsSentBy } from "@core/originals";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
 // Several suppliers in one shipment (docs/build/READY-PLAN.md step 5): goods bought from more than one supplier and
@@ -87,6 +88,30 @@ describe("several suppliers in one shipment", () => {
     // nor what covers the whole shipment
     expect(code(() => COMMANDS.chooseSender(st, imp, id, item(id, "BL").key, b))).toBe("not_choosable");
     expect(code(() => COMMANDS.chooseSender(st, sup, id, cert!.key, "ningbo"))).toBe("not_yours");
+  });
+
+  it("the other supplier sends the original certificates it sent itself, once the goods are shipped; the bills stay the file's", () => {
+    // biscuits, whose health certificate travels as an original: the importer has the other supplier send it
+    const id = open({ codes: ["190531000000"] });
+    second(id);
+    const b = other(id), cert = file(id).checklist.find((i) => i.owner === "ningbo" && i.type === "HEALTH")!;
+    COMMANDS.chooseSender(st, imp, id, cert.key, b);
+    // nothing of its own on paper yet: nothing for it to send
+    expect(originalsOwed(st, file(id), b)).toBeUndefined();
+    COMMANDS.submitDocument(st, as(b), id, cert.key, pdf("hc"), "link", undefined, { number: "HC-1", validUntil: "2027-10-01", verifyRef: "V-1" });
+    // its certificate is in, but the goods haven't shipped: it waits for the transport document
+    expect(originalsOwed(st, file(id), b)).toBeUndefined();
+    COMMANDS.submitDocument(st, sup, id, item(id, "BL").key, pdf("bl"), "link", undefined, { number: "BL-1" });
+    expect(originalsOwed(st, file(id), b)).toEqual({ bills: false, certs: ["HEALTH"], how: "courier", to: "gulf", from: b });
+    expect(originalsFor(st, file(id), b)?.certs).toEqual(["HEALTH"]);
+    // the file's own sender keeps the bills, without the other supplier's certificate
+    expect(originalsOwed(st, file(id))?.certs ?? []).not.toContain("HEALTH");
+    expect(originalsSentBy(file(id), b)).toBeUndefined();
+    COMMANDS.sendOriginals(st, as(b), id, "DHL", "DHL-1");
+    expect(originalsSentBy(file(id), b)?.courier).toBe("DHL");
+    expect(originalsSentBy(file(id), "ningbo")).toBeUndefined();
+    // by road its certificates travel with the truck
+    expect(originalsOwed(st, { ...file(id), mode: "land" }, b)?.how).toBe("truck");
   });
 
   it("its invoice taken off before anything is sent: the other supplier leaves the file and its link stops working", () => {

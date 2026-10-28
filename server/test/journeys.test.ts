@@ -954,10 +954,11 @@ function entered(type: string, part?: number): Entered {
   // certificates of origin; the transport document carries all of it)
   const two = pace === "two-invoices" && s.checklist.some((i) => i.type === "INV" && !!i.part), half = two && ["INV", "PL", "COO"].includes(type) ? 2 : 1;
   // (or two suppliers in one shipment: each invoices its own goods, as do its packing list and certificate of origin, the
-  // first the lines the file opened with, the second one of its own; the transport document carries both, whichever of
-  // their documents comes first)
+  // first the lines the file opened with, the second one of its own (food where the file has any: its certificates travel
+  // as originals, sent by it); the transport document carries both, whichever of their documents comes first)
   const both = pace === "two-suppliers" && !!s.suppliers?.length, opening = s.opened ?? s.lines;
-  const own = both && ["INV", "PL", "COO"].includes(type) ? (part ? opening.slice(0, 1) : opening) : undefined;
+  const second = opening.find((l) => /^(0[1-9]|1\d|2[0-4])/.test(l.hs ?? "")) ?? opening[0];
+  const own = both && ["INV", "PL", "COO"].includes(type) ? (part ? [second] : opening) : undefined;
   const lines = (two ? opening : own ?? s.lines).map((l) => ({ ...l, desc: l.desc ?? { en: "Goods", ar: "بضاعة" }, qty: 100 / half, unit: "pcs", unitPrice: 10, value: 1000 / half, netKg: 100 / half, grossKg: 110 / half, packages: 10 / half, origin: lineOrigin ?? s.origin.country,
     // (a vehicle's year of manufacture, which the law asks on its invoice: made last year)
     year: new Date(now).getUTCFullYear() - 1 }));
