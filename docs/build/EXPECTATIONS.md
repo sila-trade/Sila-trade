@@ -48,14 +48,38 @@ file (`SIGNALS`). The declaration's fields: `spec/declaration.ts`.
 
 ## B. The normal path per configuration
 
-The documents each shape of shipment needs, from whom and by when, and who sees them: `spec/core.ts` (one setting at a
-time). Still to write: the order of the trade's steps and who acts at each, per setting; what every party (not only the
-broker and customs) sees and must not see; the due dates.
+- **The documents** each shape of shipment needs, from whom and by when: `spec/core.ts` (one setting at a time).
+- **The order** the trade runs in, per setting, each with its step in `TRADE-FLOWS.md` and its rule: `spec/order.ts`
+  (`ORDER`, 28 orders): the deal, at origin, the documents' path through the banks, arrival, customs.
+- **Who must never get a document**: `spec/order.ts` (`NEVER`), from the routing matrix's "Never" cells (§7) and what
+  never goes to customs (§8). The broker and customs' views of each document: `spec/core.ts` (`SEES`).
+- **When each document is due**: `spec/dates.ts` (`DUES`), from the owner's decisions of 16 and 18 October.
+- **Coverage (stage 2):** every pair of settings, and the three-way combinations where the rules interact (payment ×
+  bill × financing; mode × multimodal × Incoterm; opened late × payment), walked or named.
 
 ## C. The wrong turns
 
-`DEFECTS.md` lists them with who resolves each and the walk. Still to write: for each, who is told, who corrects, who
-decides, what the record keeps and where the file resumes, from its source.
+`spec/turns.ts` (`TURNS`, 18 kinds, from `DEFECTS.md`): who is told, who puts it right, who decides, what the record
+keeps and where the file goes on from. The banks' limits are the rules': one refusal notice with every discrepancy by
+the fifth banking day, a waiver binding nobody until the issuing bank accepts it (UCP 600 Arts. 14, 16); an unpaid
+collection advised without delay, protested only if instructed, the documents returnable after 60 days without
+instructions (URC 522 Arts. 24, 26); a collecting bank never examines the documents (Art. 12).
+
+## E. Across the product
+
+- **Decisions stay with their owners.** No screen shows Sila, or anyone in it, granting what customs, an agency, a
+  bank or a carrier decides; Sila records the decision with that body's reference (CLAUDE.md).
+- **Sila's outputs carry the file's data:** the broker's declaration sheet, every field of `spec/declaration.ts`; the
+  filing package; the bank's printed set, the documents presented and nothing else.
+- **Notices:** each notice in the message catalogue (`MESSAGES.md`, checked by `server/test/spec/messages.json`) goes
+  to the readers it names. Nothing about a file is e-mailed to customs; only what is for one person is e-mailed
+  (decision A8, 18 October). E-mail carries notifications and request links only, never documents (CLAUDE.md).
+- **Dates:** a day ends at midnight in Kuwait; overdue, arrived, a credit's expiry and latest shipment date, a draft's
+  maturity, the 60-day lapse of an unpaid collection and the free time each change state on that day, and not before.
+- **People in a company:** what binds the company (the broker's appointment, a trust receipt, a waiver, an
+  approval of the declaration) is signed by a person who may sign for it; two people acting at once never both
+  succeed where only one act is allowed; a person who leaves can act no more, and the company's files stay.
+- **History:** every act leaves exactly one entry: who, when, the reference given, in both languages.
 
 ## Open points for the owner
 
