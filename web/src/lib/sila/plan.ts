@@ -1302,12 +1302,15 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
   // transfer confirmation shows the transfer was sent; what counts is the money arriving)
   // (the transfer sent, confirming the money arrived comes before any product paper still to send: it starts the shipment)
   const transferSent = s.checklist.find((i) => i.type === "SETTLE" && i.rule === "P-SETTLE" && !!i.doc);
+  // a transfer that differs from the proforma, said to both before the seller confirms what reached it (Sila's check
+  // flags it; it holds nothing)
+  const transferOff = s.checks.find((c) => c.key === "transfer" && c.state !== "pass"), differs = transferOff ? sentence(L(transferOff.detail)) : "";
   if (paymentWait && me.org.id === s.exporter && (!mineNow.length || (!!transferSent && canConfirmPayment(st, s, me.actor))) && !fix) {
     const sent = transferSent, ref = sent ? st.docs[sent.doc!]?.number : undefined;
     const confirm: Action | undefined = canConfirmPayment(st, s, me.actor) ? { kind: "link", href: "#payment", label: tx("Confirm the payment arrived", "أكّدوا وصول الدفعة") } : undefined;
     const then = tx("Once the money is in your account, confirm it here: you are then asked for your shipping documents.", "بعد وصول المبلغ إلى حسابكم أكّدوا ذلك هنا، ثم تُطلب منكم مستندات الشحن.");
     return sent ? { tone: "do", title: tx(`Confirm ${owns(name(s.importer))} payment reached you`, `أكّدوا وصول دفعة ${name(s.importer)} إليكم`),
-      body: `${tx(`${name(s.importer)} sent its bank's transfer confirmation${ref ? ` ${ref}` : ""}.`, `أرسلت ${name(s.importer)} تأكيد التحويل من بنكها${ref ? ` ${ref}` : ""}.`)} ${then}`, primary: confirm, secondary: message(s.importer) }
+      body: `${tx(`${name(s.importer)} sent its bank's transfer confirmation${ref ? ` ${ref}` : ""}.`, `أرسلت ${name(s.importer)} تأكيد التحويل من بنكها${ref ? ` ${ref}` : ""}.`)} ${differs}${then}`, primary: confirm, secondary: message(s.importer) }
       : { tone: "wait", title: tx(`Waiting for ${owns(name(s.importer))} payment`, `بانتظار دفعة ${name(s.importer)}`),
         body: `${permitsOut.length ? tx(`${name(s.importer)} applies for ${permitsOut.map(doc).join(" and ")} with your proforma invoice, then pays against it through its bank.`, `تتقدّم ${name(s.importer)} بموجب فاتورتكم المبدئية بطلب ${permitsOut.map((x) => L(x.label)).join(" و")}، ثم تدفع بموجبها عبر بنكها.`)
           : tx(`${name(s.importer)} pays against your proforma invoice, through its bank.`, `تدفع ${name(s.importer)} بموجب فاتورتكم المبدئية عبر بنكها.`)} ${then}`, primary: message(s.importer), secondary: confirm };
@@ -1785,7 +1788,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
   // paid in advance and the transfer sent: the seller confirms once the money is in its account
   // (what it still owes before the order, its product papers, said with it)
   if (paymentWait && isImporter && !!transferSent && othersNow.every((i) => i.owner === s.exporter)) return { tone: "wait", title: tx(`Waiting for ${name(s.exporter)} to confirm your payment arrived`, `بانتظار تأكيد ${name(s.exporter)} وصول دفعتكم`),
-    body: `${tx(`Your bank's transfer confirmation is with it. Once the money reaches its account it confirms it here, and is asked for its shipping documents.`, `تأكيد التحويل من بنككم لديها. بعد وصول المبلغ إلى حسابها تؤكّد ذلك هنا، ثم تُطلب منها مستندات الشحن.`)}${othersNow.length ? tx(` Also to come from it: ${list(othersNow)}.`, ` وننتظر منها أيضاً: ${list(othersNow)}.`) : ""}`,
+    body: `${differs}${tx(`Your bank's transfer confirmation is with it. Once the money reaches its account it confirms it here, and is asked for its shipping documents.`, `تأكيد التحويل من بنككم لديها. بعد وصول المبلغ إلى حسابها تؤكّد ذلك هنا، ثم تُطلب منها مستندات الشحن.`)}${othersNow.length ? tx(` Also to come from it: ${list(othersNow)}.`, ` وننتظر منها أيضاً: ${list(othersNow)}.`) : ""}`,
     primary: message(s.exporter) };
   if (paymentWait && !isImporter && !othersNow.length) return { tone: "wait", title: tx(`Waiting for ${owns(name(s.importer))} payment`, `بانتظار دفعة ${name(s.importer)}`),
     body: tx(`${name(s.exporter)} is asked for its shipping documents once it confirms ${owns(name(s.importer))} payment reached it. Nothing for you to do yet.`, `تُطلب من ${name(s.exporter)} مستندات الشحن بعد أن تؤكّد وصول دفعة ${name(s.importer)} إليها. لا شيء عليكم الآن.`),
@@ -1826,10 +1829,15 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
       : next?.type === "SETTLE" ? tx(`Then you apply for ${doc(madeFrom)} with its ${lowerFirst(L(docOn(s, pre.type, "short")))}, then pay against it through your bank. `, `ثم تتقدّمون بطلب ${doc(madeFrom)} بموجب ${L(docOn(s, pre.type, "short"))}، ثم تدفعون بموجبها عبر بنككم. `)
       : next ? tx(`Then you apply for ${doc(madeFrom)} with its ${lowerFirst(L(docOn(s, pre.type, "short")))}, then for ${doc(next)}. `, `ثم تتقدّمون بطلب ${doc(madeFrom)} بموجب ${L(docOn(s, pre.type, "short"))}، ثم بطلب ${doc(next)}. `)
       : tx(`Then you apply for ${doc(madeFrom)} with its ${lowerFirst(L(docOn(s, pre.type, "short")))}. `, `ثم تتقدّمون بطلب ${doc(madeFrom)} بموجب ${L(docOn(s, pre.type, "short"))}. `)) : "";
+    // what is overdue apart from what is due later, each with its own day
+    const past = (i: ChecklistItem) => !!i.dueAt && kwDay(i.dueAt) < kwDay(now);
+    const when = (xs: ChecklistItem[]) => `${list(xs)}${tx(", ", "، ")}${due(xs[0].dueAt, false, xs[0].due)}`;
+    const late = theirs.filter(past), yet = theirs.filter((i) => !past(i));
+    const owed = late.length && yet.length ? `${when(late)}${tx("; ", "؛ ")}${lang === "en" ? lowerFirst(when(yet)) : when(yet)}` : when(theirs);
     return {
       tone: "wait",
       title: tx(`Waiting on ${name(owner)}`, `بانتظار ${name(owner)}`),
-      body: `${list(theirs)}${tx(", ", "، ")}${due(theirs[0].dueAt, false, theirs[0].due)}. ${unjoined ? tx(`${name(owner)} isn't on Sila: ${name(s.importer)} sends it the link to the file. `, `${name(owner)} غير مسجّل في صلة: ترسل إليه ${name(s.importer)} رابط الملف. `) : viaLink ? (req?.sent ? tx(`Request e-mailed ${day(req.sent, "en")}`, `أُرسل الطلب بالبريد في ${day(req.sent, "ar")}`) : tx("The request went by link", "أُرسل الطلب برابط")) + (req?.opened ? tx(", opened. ", "، وقد فُتح. ") : tx(", not opened yet. ", "، ولم يُفتح بعد. ")) : asked && req ? tx("Requested today. ", "أُرسل الطلب اليوم. ") : ""}${reminded ? tx("Reminded today. ", "أُرسل التذكير اليوم. ") : ""}${thenYou}${rest.length ? tx(`Also waiting on ${rest.map(name).join(", ")}. `, `وبانتظار ${rest.map(name).join("، ")} أيضاً. `) : ""}${theirs.some((i) => isOverdue(i, now)) && canRemind ? tx("It's overdue: a reminder may help.", "متأخر، وقد يفيد التذكير.") : tx("Nothing for you to do yet.", "لا شيء عليكم الآن.")}`,
+      body: `${owed}. ${unjoined ? tx(`${name(owner)} isn't on Sila: ${name(s.importer)} sends it the link to the file. `, `${name(owner)} غير مسجّل في صلة: ترسل إليه ${name(s.importer)} رابط الملف. `) : viaLink ? (req?.sent ? tx(`Request e-mailed ${day(req.sent, "en")}`, `أُرسل الطلب بالبريد في ${day(req.sent, "ar")}`) : tx("The request went by link", "أُرسل الطلب برابط")) + (req?.opened ? tx(", opened. ", "، وقد فُتح. ") : tx(", not opened yet. ", "، ولم يُفتح بعد. ")) : asked && req ? tx("Requested today. ", "أُرسل الطلب اليوم. ") : ""}${reminded ? tx("Reminded today. ", "أُرسل التذكير اليوم. ") : ""}${thenYou}${rest.length ? tx(`Also waiting on ${rest.map(name).join(", ")}. `, `وبانتظار ${rest.map(name).join("، ")} أيضاً. `) : ""}${theirs.some((i) => isOverdue(i, now)) && canRemind ? tx("It's overdue: a reminder may help.", "متأخر، وقد يفيد التذكير.") : tx("Nothing for you to do yet.", "لا شيء عليكم الآن.")}`,
       // a reminder leads once something is overdue; before that, a message (a bank that hasn't joined: its link)
       primary: canRemind && theirs.some((i) => isOverdue(i, now)) ? { kind: "remind", owner, keys: theirs.map((i) => i.key), label: tx(`Remind ${name(owner)}`, `ذكّروا ${name(owner)}`) } : message(owner),
       // while waiting: the party's link, to send however it already talks; else let customs review the file before the

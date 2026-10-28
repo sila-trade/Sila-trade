@@ -40,3 +40,19 @@ READY-PLAN step 6. Each line: what goes wrong, who resolves it and how, and the 
 4. **A credit presented later than 21 days after shipment, or after its expiry.** Walked (`presents-late`): Sila flags
    the late presentation and lets the seller go ahead; the bank refuses (UCP 600 Art. 14(c), 6(d)), holding the
    documents for the applicant's waiver; the importer waives and the bank honours.
+
+## Run by hand in the browser
+
+Each defect step 6 names, run on the local stack from an empty database by every party it reaches, each window saved
+in English on a laptop and in Arabic on a phone (`web/tests/e2e-live/defects.cjs`, `defects-money.cjs`; the shots in
+`web/tests/e2e-live/out/defects-*.png`, `money-*.png`). What the windows showed, and what was fixed:
+
+| Defect | What the windows showed | Fixed |
+|---|---|---|
+| A wrong document (an invoice on FOB against a file on CIF) | Returned with the reason to the supplier; the importer told it has nothing to do | An Incoterm rule typed into the place box ("CIF Shuwaikh") now goes to the rule |
+| Documents disagreeing (packing list 120 packages, invoice 150) | Both flagged, either sender corrects | The message named the weights too, which agreed: now only the figures that differ |
+| A document returned (the broker returns the certificate of origin) | The supplier and the importer saw the reason, not who asked | Both are told who asked for the correction |
+| A party declining (the supplier declines the order) | The supplier saw "You declined" three times, and its asks, dates and carriage still open; the importer read that the bill of lading waited for a payment on open account | Shown once, nothing more asked of it, and the policy stops it dating, routing or adding to the file; on open account or a collection a held document waits for the proforma invoice |
+| A bank's refusal (certificate of origin unsigned; held for the waiver) | The importer told at once with the discrepancy and the bank's reference; the supplier sees it; the waiver signed; honoured on it | The bank's next act after a refusal (honour or return) was picked for it: now its own choice. A rendered invoice with no Incoterm read "· USD" |
+| A payment short (USD 17,000 against a proforma of USD 18,000) | Sila's check flagged it, but neither party's window said so | Both payment steps say what the transfer is and what the proforma asks, before the supplier confirms what reached it |
+| A document late (the ship date passed, the supplier's documents unsent) | Overdue on both sides | The importer's step said the bill of lading was overdue too: what is overdue and what is due later are now said apart |

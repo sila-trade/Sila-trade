@@ -573,16 +573,18 @@ function PresentButton({ s, me, set }: { s: Shipment; me: Me; set: BankSet }) {
 function RecordAct({ s, me, set, acts, bare, initial }: { s: Shipment; me: Me; set: BankSet; acts: BankActKind[]; bare?: boolean; initial?: { kind: BankActKind; note?: string } }) {
   const { L, lang } = useT();
   const tx = useTx();
-  const [kind, setKind] = useState<BankActKind>(initial && acts.includes(initial.kind) ? initial.kind : acts[0]);
+  // after a refusal the bank honours or returns: neither is chosen for it
+  const choose = acts.length > 1 && !!set.acts?.some((x) => x.kind === "discrepant");
+  const [kind, setKind] = useState<BankActKind | undefined>(initial && acts.includes(initial.kind) ? initial.kind : choose ? undefined : acts[0]);
   const [ref, setRef] = useState("");
   const [note, setNote] = useState(initial?.note ?? "");
   const [back, setBack] = useState<string[]>([]);
   const [signing, setSigning] = useState(false);
   const [maturity, setMaturity] = useState("");
   const [disposal, setDisposal] = useState<Disposal | null>(null);
-  const pick = acts.includes(kind) ? kind : acts[0];
+  const chosen = kind && acts.includes(kind) ? kind : choose ? undefined : acts[0], pick = chosen ?? acts[0];
   const ins = unpaidInstruction(set);
-  const ok = (pick !== "discrepant" || (!!note.trim() && !!disposal)) && (pick !== "accepted" || !!maturity);
+  const ok = !!chosen && (pick !== "discrepant" || (!!note.trim() && !!disposal)) && (pick !== "accepted" || !!maturity);
   const said = note.trim();
   // the last day to examine the presentation (UCP 600 Art. 14 b): before the bank's first decision on it
   const by = (pick === "complying" || pick === "discrepant") && !set.acts?.length ? examineBy(set) : undefined;
@@ -597,7 +599,7 @@ function RecordAct({ s, me, set, acts, bare, initial }: { s: Shipment; me: Me; s
       <div className={cx(bare ? "" : "mt-2", "space-y-1.5", bare && acts.length < 2 && "hidden")}>
         {acts.map((k) => (
           <label key={k} className="flex cursor-pointer items-center gap-2.5 text-[13px]">
-            <input type="radio" name={`act-${set.id}`} checked={pick === k} onChange={() => setKind(k)} className="size-4 accent-sea-500" />{L(actName(s, k, set.acts))}
+            <input type="radio" name={`act-${set.id}`} checked={chosen === k} onChange={() => setKind(k)} className="size-4 accent-sea-500" />{L(actName(s, k, set.acts))}
           </label>
         ))}
       </div>
