@@ -29,11 +29,11 @@ export const addDays = (iso: string, days: number) => new Date(new Date(iso).get
 
 // ------------------------------------------------------------------ checklist
 
-export function dueAt(m: Milestone, s: Pick<Shipment, "etd" | "eta" | "mode" | "freeUntil"> & Partial<Pick<Shipment, "createdAt">>): string | undefined {
+export function dueAt(m: Milestone, s: Pick<Shipment, "etd" | "eta" | "mode" | "freeUntil"> & Partial<Pick<Shipment, "createdAt" | "shippedAtOpening">>): string | undefined {
   const t = dueBy(m, s);
-  // a file opened after that day (the goods had shipped, or arrived) has it due the day it opened: nothing is overdue
-  // from before Sila was asked
-  return t && s.createdAt && kwDay(t) < kwDay(s.createdAt) ? s.createdAt : t;
+  // a file opened once the goods had shipped, or arrived, has what fell due before then due the day it opened: nothing
+  // is overdue from before Sila was asked (a file opened before, whose ship date then passes, has its documents late)
+  return t && s.shippedAtOpening && s.createdAt && kwDay(t) < kwDay(s.createdAt) ? s.createdAt : t;
 }
 function dueBy(m: Milestone, s: Pick<Shipment, "etd" | "eta" | "mode" | "freeUntil">): string | undefined {
   if (m === "before_shipping") return s.etd;

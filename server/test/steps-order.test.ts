@@ -141,6 +141,17 @@ describe("the file's steps, in the order the trade runs its choices", () => {
     expect(told("gulf", exw)).toBe("Tell Ningbo Everbright Lighting when your carrier collects the goods");
   });
 
+  it("a file opened once the goods left asks for what was due before from the day it opened; one opened before is late once the ship date passes", () => {
+    // (opened on 1 October for goods that shipped on 25 September: nothing overdue from before Sila was asked)
+    const late = open({ etd: "2026-09-25", eta: "2026-10-15" });
+    expect(file(late).shippedAtOpening).toBe(true);
+    expect(file(late).checklist.filter((i) => i.dueAt && i.dueAt.slice(0, 10) < AT.slice(0, 10))).toEqual([]);
+    // (opened before the goods left, the ship date then moved back past: the supplier's documents are late)
+    const early = open({ etd: "2026-10-10", eta: "2026-10-30" });
+    COMMANDS.updateDates(st, imp, early, "2026-09-29T06:00:00.000Z");
+    expect(item(early, "INV").dueAt!.slice(0, 10) < AT.slice(0, 10)).toBe(true);
+  });
+
   it("of two documents due the same day, the broker's appointment comes last, as it does in the steps", () => {
     for (const t of ["PROFORMA", "LC", "INV", "BL", "DO"]) expect(stepRank({ type: "MANDATE" })).toBeGreaterThan(stepRank({ type: t as never }));
   });

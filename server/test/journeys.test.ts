@@ -824,7 +824,7 @@ function snapshotOf(where: string) {
   wasParties = parties();
   // nothing is due before the file was opened: a file opened after the goods left asks for its documents from that day
   const opened = new Date(Date.parse(s.createdAt) + 3 * 3_600_000).toISOString().slice(0, 10);
-  for (const i of s.checklist.filter((x) => isOpen(x) && x.dueAt && new Date(Date.parse(x.dueAt) + 3 * 3_600_000).toISOString().slice(0, 10) < opened))
+  for (const i of s.checklist.filter((x) => s.shippedAtOpening && isOpen(x) && x.dueAt && new Date(Date.parse(x.dueAt) + 3 * 3_600_000).toISOString().slice(0, 10) < opened))
     problems.push(`${where}: the ${i.type} is due ${i.dueAt!.slice(0, 10)}, before the file was opened (${opened})`);
   if (!QUICK) screens(where, notices.filter((x) => x.href.includes(id) || x.title.en.includes(id) || x.body.en.includes(id)), mails.filter((m) => m.shipment === id));
   // the importer's steps follow the order the trade runs this file's choices in, and run forward in time
