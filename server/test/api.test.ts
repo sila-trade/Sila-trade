@@ -502,7 +502,9 @@ describe("request links", () => {
     await imp.login("talal@kap.com.kw");
     const seller = (await imp.cmd("inviteOrg", ["Bangkok Rubber Ltd", "TH", "export@bkkrubber.example", "exporter"])).json().result as string;
     const org = (await imp.cmd("inviteOrg", ["Laem Chabang Freight", "TH", "sales@bkkrubber.example", "forwarder"])).json().result as string;
-    const made = await imp.cmd("createShipment", [{ mode: "sea", country: "TH", locode: "THLCH", post: "shuwaikh", etd: "2026-10-12T06:00:00.000Z", eta: "2026-11-05T06:00:00.000Z", exporter: seller, forwarder: org, broker: "bahar", currency: "USD", incoterm: "FOB Laem Chabang", codes: ["401110100000"], share: false, payment: "open" }]);
+    // (sailing after today: a file opened once the goods left asks the forwarder at once)
+    const ahead = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString();
+    const made = await imp.cmd("createShipment", [{ mode: "sea", country: "TH", locode: "THLCH", post: "shuwaikh", etd: ahead(14), eta: ahead(38), exporter: seller, forwarder: org, broker: "bahar", currency: "USD", incoterm: "FOB Laem Chabang", codes: ["401110100000"], share: false, payment: "open" }]);
     const file = made.json().result as string;
     expect(file).toMatch(/^SF-\d{2}-\d{5}$/);
     const tokenOf = async (to: string) => ((await imp.call("GET", "/api/state")).json().state.requests as { shipment: string; to: string; token: string }[]).find((r) => r.shipment === file && r.to === to)?.token;

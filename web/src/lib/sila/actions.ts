@@ -685,13 +685,13 @@ export function retariffFiles(st: State, _a: Actor): number {
   return n;
 }
 
+/** The same content, whatever order its keys come in (a file read back from the database orders them its own way). */
+const canon = (x: unknown) => JSON.stringify(x, (_k, v) => (v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [c]) => (a < c ? -1 : 1))) : v));
 /**
  * Sila's checks on every live file run again, as the rules read now: after a release changes a rule or how it is worded,
  * a file nobody has touched since shows what the rules say today. Returns how many files changed.
  */
 export function recheckFiles(st: State, _a: Actor): number {
-  // the same content, whatever order its keys come in (a file read back from the database orders them its own way)
-  const canon = (x: unknown) => JSON.stringify(x, (_k, v) => (v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [c]) => (a < c ? -1 : 1))) : v));
   let n = 0;
   for (const s of st.shipments) {
     if (s.cancelled || s.declaration.state === "released") continue;
@@ -1190,7 +1190,11 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   // as the importer agreed with the supplier at opening, surrendered at origin; its sender states how many were issued.
   // A sea waybill, as the parties agreed, has none
   // (a paper bill of lading, or by road the multimodal bill from origin: a document of title, issued in originals)
-  if ((type === "BL" && s.billKind !== "swb") || (type === "FBL" && s.multimodal)) s.originals = { how: originalsHow(s), ...(issued ? { issued } : {}) };
+  // (a bill the importer's own carrier issued to it, under EXW, is in its hands as it sends it: Incoterms 2020 EXW B6)
+  if ((type === "BL" && s.billKind !== "swb") || (type === "FBL" && s.multimodal)) {
+    const how = originalsHow(s), held = a.org === s.importer && !doc.addedFor && how === "courier";
+    s.originals = { how, ...(issued ? { issued } : {}), ...(held ? { receivedAt: now() } : {}) };
+  }
   // a waybill carries no title: one naming the importer as consignee lets the goods go to it whatever the banks hold
   // (URC 522, Art. 10(a)): kept on the file for the sale's parties and banks, like a telex release
   if (WAYBILLS.includes(type) && (s.payment === "lc" || s.payment === "cad") && !!doc.consignee && doc.consignee === s.importer)
@@ -7133,8 +7137,8 @@ export const COMMANDS = Object.fromEntries(Object.entries(RAW).map(([name, fn]) 
     need(false, "not_verified", "Sila is verifying your company: you can act on shipments once it is verified", "تتحقق صلة من شركتكم: يمكنكم العمل على الشحنات بعد توثيقها");
   }
   const before = new Map(st.shipments.filter(watched).map((s) => [s.id, { json: JSON.stringify(s), waiting: s.autoRelease ? autoSends(st, s) : undefined, due: banked(s) ? clearDue(st, s) : undefined }]));
-  // (as plain text: a file the command didn't touch keeps its keys' order, and one whose keys merely moved meets again,
-  // which changes nothing)
+  // (as plain text: a file the command didn't touch keeps its keys' order; one whose text moved is compared again by
+  // content, as one read back from the database and only checked again reads the same)
   const mine = new Map(a?.org ? st.shipments.filter((s) => fileParties(s).includes(a.org)).map((s) => [s.id, JSON.stringify(s)]) : []);
   const out = (fn as (st: State, ...rest: unknown[]) => unknown)(st, ...rest);
   for (const s of st.shipments) {
@@ -7145,7 +7149,10 @@ export const COMMANDS = Object.fromEntries(Object.entries(RAW).map(([name, fn]) 
     if (banked(s)) presentWhenReady(st, s, was?.due);
   }
   // the companies on the files it changed keep each other
-  if (a?.org) for (const s of st.shipments) if (fileParties(s).includes(a.org) && mine.get(s.id) !== JSON.stringify(s)) meet(st, s);
+  if (a?.org) for (const s of st.shipments) {
+    const was = mine.get(s.id);
+    if (fileParties(s).includes(a.org) && was !== JSON.stringify(s) && (was === undefined || canon(JSON.parse(was)) !== canon(s))) meet(st, s);
+  }
   return out;
 }])) as unknown as typeof RAW;
 export type CommandName = keyof typeof COMMANDS;

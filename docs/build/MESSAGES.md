@@ -14,7 +14,7 @@ for the file's particulars.
 | New file for you: {goods} | ملف جديد لكم: {goods} | notice only |
 | Sent in again · {file} | أُرسل مجدداً · {file} | notice only |
 
-## To the agent (34)
+## To the agent (35)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -28,6 +28,7 @@ for the file's particulars.
 | {name} asks you to send the charter party bill of lading; the delivery order is yours too when the goods arrive · {file} | يطلب {name} إرسال بوليصة شحن مشارطة الإيجار؛ وإذن التسليم عليكم أيضاً عند وصول البضاعة · {file} | bill_of_lading |
 | {name} asks you to send the sea waybill; the delivery order is yours too when the goods arrive | يطلب {name} إرسال البوليصة البحرية غير القابلة للتداول؛ وإذن التسليم عليكم أيضاً عند وصول البضاعة | notice only |
 | {name} asks you to send the sea waybill; the delivery order is yours too when the goods arrive · {file} | يطلب {name} إرسال البوليصة البحرية غير القابلة للتداول؛ وإذن التسليم عليكم أيضاً عند وصول البضاعة · {file} | bill_of_lading |
+| {name} declined the order · {file} | اعتذرت {name} عن الطلب · {file} | correction, decision |
 | {name} gave its release · {file} | أعطى {name} إفراجه · {file} | update |
 | {name} had the bill of lading released by telex · {file} | طلبت {name} الإفراج البرقي عن بوليصة الشحن · {file} | update |
 | {name} has the bill of lading released by telex · {file} | تطلب {name} الإفراج البرقي عن بوليصة الشحن · {file} | update |
@@ -53,7 +54,7 @@ for the file's particulars.
 | Shipping guarantee for the delivery order · {file} | ضمان ملاحي لإذن التسليم · {file} | update |
 | Temperature records needs correction · {file} | سجلات الحرارة بحاجة إلى تصحيح · {file} | correction |
 
-## To the broker (103)
+## To the broker (104)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -72,6 +73,7 @@ for the file's particulars.
 | {name} is suspended on {name} · {file} | عُلّق {name} في {name} · {file} | update |
 | {name} named you to clear {name}'s shipment on Sila | سمّتكم {name} لتخليص شحنة {name} في صلة | invite_broker |
 | {name} replied · {file} | ردّت {name} · {file} | notice only |
+| {name} sends the documents for {name} · {file} | ترسل {name} المستندات عن {name} · {file} | notice only |
 | {name} sent the original bills of lading back · {file} | أعادت {name} أصول بوليصة الشحن · {file} | update |
 | {name} sent the originals · {file} | أرسلت {name} الأصول · {file} | bank_act, update |
 | {name} sent you {n} documents · {file} | أرسلت {name} إليكم {n} مستندات · {file} | bank, released |
@@ -204,7 +206,7 @@ for the file's particulars.
 | Sent in again · {file} | أُرسل مجدداً · {file} | notice only |
 | Your question was answered | أُجيب عن سؤالكم | notice only |
 
-## To the forwarder (50)
+## To the forwarder (51)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -225,6 +227,7 @@ for the file's particulars.
 | {name} needs your freight invoice | {name} تطلب فاتورة الشحن | notice only |
 | {name} needs your freight invoice · {file} | {name} تطلب فاتورة الشحن · {file} | documents_asked |
 | {name} sent the original bills of lading back · {file} | أعادت {name} أصول بوليصة الشحن · {file} | update |
+| {name} sent you {n} documents · {file} | أرسلت {name} إليكم {n} مستندات · {file} | bank, released |
 | {name} sent you the commercial invoice · {file} | أرسلت {name} إليكم الفاتورة التجارية · {file} | released |
 | {name} sent you the packing list · {file} | أرسلت {name} إليكم قائمة التعبئة · {file} | released |
 | {name} sent you the proforma invoice (no commercial value) · {file} | أرسلت {name} إليكم فاتورة مبدئية (بدون قيمة تجارية) · {file} | released |

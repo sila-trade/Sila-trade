@@ -609,6 +609,7 @@
    "en": "{name} declined the order · {file}",
    "ar": "اعتذرت {name} عن الطلب · {file}",
    "to": [
+    "agent",
     "broker",
     "forwarder",
     "importer"
@@ -1225,6 +1226,7 @@
    "en": "{name} sends the documents for {name} · {file}",
    "ar": "ترسل {name} المستندات عن {name} · {file}",
    "to": [
+    "broker",
     "importer",
     "supplier"
    ],
@@ -1329,6 +1331,7 @@
    "ar": "أرسلت {name} إليكم {n} مستندات · {file}",
    "to": [
     "broker",
+    "forwarder",
     "importer's bank"
    ],
    "mail": [

@@ -908,6 +908,22 @@ function doing(org: string, what: string, f: () => void) {
   f();
   snapshot(`${nm(org)}: ${what}`);
 }
+/**
+ * The supplier on Sila hands its document request to its forwarder at origin, which sends its documents for it; or only
+ * its packing list (or another of its documents), and sends the rest itself. As the file opens, or once the importer
+ * names it on a file its broker opened.
+ */
+function handsOver() {
+  const s = file(), to = { name: "Ningbo Ocean Link Logistics", email: "ops@oceanlink.example", country: s.origin.country };
+  if (!s.exporter || turned) return;
+  if (pace === "seller-forwarder") ofItsOwn(s.exporter, "hands its documents to its forwarder", () => COMMANDS.handOver(st, actor(s.exporter!), id, to));
+  if (pace === "hands-some") {
+    const own = s.checklist.filter((i) => i.owner === s.exporter && handable(s, i) && isOpen(i) && !i.doc);
+    const one = own.find((i) => i.type === "PL") ?? own.find((i) => i.type === "COO") ?? own[0];
+    if (one) ofItsOwn(s.exporter, `hands its ${one.label.en.toLowerCase()} to its forwarder`, () => COMMANDS.handOver(st, actor(s.exporter!), id, to, [one.key]));
+  }
+  turned = !!file().handedTo?.length;
+}
 /** an act a party takes of its own accord, as a matter of course (a correction it knows of first): nobody tells it to */
 function ofItsOwn(org: string, what: string, f: () => void) {
   f();
@@ -1071,7 +1087,9 @@ function sendTold(): boolean {
 /** what a party is told, in one line, for the checks below */
 const toldLine = (org: string) => { const p = planOf(org); return p ? `${p.tone} | ${p.title}${p.primary ? ` ▶ ${act(p.primary)}` : ""}` : "(no step)"; };
 const isDo = (org: string) => { const p = planOf(org); return !!p && (p.tone === "do" || p.tone === "fix"); };
-const BL_FORM = (s: ReturnType<typeof file>, k: number) => ({ number: `EBL-${k}`, booking: `BK-${k}`, vessel: "MSC Aurora", voyage: "AR241E", pol: "Ningbo", onBoard: iso(ETD), eta: s.eta ?? iso(ETA),
+const BL_FORM = (s: ReturnType<typeof file>, k: number) => ({ number: `EBL-${k}`, booking: `BK-${k}`, vessel: "MSC Aurora", voyage: "AR241E", pol: "Ningbo",
+  // (a file opened once the goods had shipped, or presented late: loaded on the day it sailed, before it arrived)
+  onBoard: (s.shippedAtOpening || pace === "presents-late") && s.etd ? s.etd : iso(ETD), eta: s.eta ?? iso(ETA),
   // (opened with its full details: the port picked from UN/LOCODE's list, and the originals it is issued in)
   ...(how.details ? { polCode: "CNNBO" } : {}),
   // (under two invoices, the goods the file opened with: each invoice has half of them)
@@ -1151,8 +1169,9 @@ function eblMove(): boolean {
     return true;
   }
   if (bl && bl.state === "approved" && !bl.doc) {
-    // issued once the goods are on board
-    if (now < ETD) return false;
+    // issued once the goods are on board (a file opened once they had shipped: on board already)
+    const sailed = (file().shippedAtOpening || pace === "presents-late") && file().etd ? Date.parse(file().etd!) : ETD;
+    if (now < sailed) return false;
     if (!isDo(bl.issuer) || !/issue/i.test(planOf(bl.issuer)?.title ?? "")) problems.push(`step ${step}: the approved draft waits for ${nm(bl.issuer)} to issue it, but it is told "${toldLine(bl.issuer)}"`);
     doing(bl.issuer, "issues the eBL, naming the agent at the port", () => COMMANDS.issueBl(st, actor(bl.issuer), id, "ebl", true, agentNamed()));
     return true;
@@ -1604,6 +1623,7 @@ function moveOnce(): boolean {
     const p = planOf(imp);
     if (p?.primary?.kind !== "supplier") problems.push(`step ${step}: ${nm(imp)} names the supplier of the file its broker opened, but is told "${toldLine(imp)}"`);
     doing(imp, "names its supplier", () => COMMANDS.nameSupplier(st, actor(imp), id, how.supplier === "new" ? { name: "Fresh Source Trading", email: "sales@fresh-source.example", country: st.orgs[supplier ?? "ningbo"]?.country ?? "CN" } : supplier ?? "ningbo"));
+    handsOver();
     return true;
   }
   const proformaIn = !s.checklist.some((i) => i.type === "PROFORMA" && isOpen(i));
@@ -2273,22 +2293,7 @@ function walk(name: string, opening: Partial<NewShipment>, p: Pace, setup: Setup
     if (inv && !asked.includes(inv.key)) problems.push("opened after the goods arrived, the supplier isn't asked for its invoice at once");
     turned = !!file().shippedAtOpening;
   }
-  // the supplier hands its document request to its forwarder at origin, which sends its documents for it
-  if (p === "seller-forwarder" && file().exporter) {
-    COMMANDS.handOver(st, actor(file().exporter), id, { name: "Ningbo Ocean Link Logistics", email: "ops@oceanlink.example", country: file().origin.country });
-    turned = !!file().handedTo?.length;
-    snapshot(`${nm(file().exporter)} hands its documents to its forwarder`);
-  }
-  // or only its packing list (or another of its documents), and sends the rest itself
-  if (p === "hands-some" && file().exporter) {
-    const own = file().checklist.filter((i) => i.owner === file().exporter && handable(file(), i) && isOpen(i) && !i.doc);
-    const one = own.find((i) => i.type === "PL") ?? own.find((i) => i.type === "COO") ?? own[0];
-    if (one) {
-      COMMANDS.handOver(st, actor(file().exporter), id, { name: "Ningbo Ocean Link Logistics", email: "ops@oceanlink.example", country: file().origin.country }, [one.key]);
-      turned = !!file().handedTo?.length;
-      snapshot(`${nm(file().exporter)} hands its ${one.label.en.toLowerCase()} to its forwarder`);
-    }
-  }
+  handsOver();
   if (setup.broker === "signed") COMMANDS.appointBroker(st, actor("gulf"), "mirqab", setup.share, id);
   log.push(`# ${name}`, `checklist: ${file().checklist.map((i) => `${i.type}(${nm(i.owner)})`).join(", ")}`);
   snapshot(`${nm(by)} opens the file`);
