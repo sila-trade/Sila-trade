@@ -32,6 +32,8 @@ export function complete(dims: Dims, valid: Valid, part: Combo): Combo | undefin
   const key = Object.keys(dims).map((k) => part[k] ?? "").join("\u0001") + "\u0002" + Object.keys(part).filter((k) => !(k in dims)).sort().map((k) => `${k}=${part[k]}`).join("\u0001");
   if (seen.has(key)) { const c = seen.get(key); return c && { ...c, ...part }; }
   const c = search(dims, valid, part);
+  // (bounded: the pairwise generation over every choice meets millions of partial combinations)
+  if (seen.size >= 200_000) seen.clear();
   seen.set(key, c);
   return c && { ...c };
 }

@@ -58,7 +58,7 @@ let t;
   await sp.screenshot({ path: `${t.OUT}/sharing-1-handed.png`, fullPage: true });
 
   // ---- the importer adds a second supplier's invoice on the same file
-  await col.goto("about:blank"); await col.goto(`${B}/trade/shipment/?id=${leds}&at=documents`); await col.waitForTimeout(1800);
+  await col.goto("about:blank"); await col.goto(`${B}/trade/shipment/?id=${leds}#documents`); await col.waitForTimeout(1800);
   await col.getByRole("button", { name: /^Another supplier's invoice$/ }).click(); await col.waitForTimeout(300);
   await col.selectOption("#inv-supplier", "__new");
   await col.fill("#inv-name", "Yiwu Sunrise Trading Co., Ltd."); await col.fill("#inv-email", "sales@sunrise-trading.example");
@@ -72,7 +72,7 @@ let t;
   const desks = await opening({ name: "Foshan Grand Office Furniture Co., Ltd.", email: "export@grandoffice.example", country: "CN", codes: ["940330000000"], terms: /^CFR/, pay: /^Letter of credit/, finance: /^Murabaha/ });
   st = await until(col, (x) => !!fileOf(x, desks));
   ok(fileOf(st, desks)?.financing?.kind === "murabaha", `the importer asks for Murabaha as it opens the file (${JSON.stringify(fileOf(st, desks)?.financing)})`);
-  await col.goto("about:blank"); await col.goto(`${B}/trade/shipment/?id=${desks}&at=documents`); await col.waitForTimeout(1800);
+  await col.goto("about:blank"); await col.goto(`${B}/trade/shipment/?id=${desks}#documents`); await col.waitForTimeout(1800);
   const card = col.locator("#financing");
   await card.getByRole("button", { name: /^Granted$/ }).click(); await col.waitForTimeout(200);
   await col.fill("#fin-ref", "BRG-MRB-26-0412");

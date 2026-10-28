@@ -20,7 +20,8 @@ const named = ["core", "db", "both"].includes(process.argv[2]);
 const lane = named ? process.argv[2] : "both";
 const extra = process.argv.slice(named ? 3 : 2);
 const files = readdirSync(`${here}test`).filter((f) => f.endsWith(".test.ts"));
-const db = files.filter((f) => readFileSync(`${here}test/${f}`, "utf8").includes("freshDb")).map((f) => `test/${f}`);
+// (a file that wipes the test database, or connects to Postgres itself)
+const db = files.filter((f) => /freshDb|from "\.\.\/src\/db\/client"/.test(readFileSync(`${here}test/${f}`, "utf8"))).map((f) => `test/${f}`);
 
 const up = (port) => new Promise((ok) => { const s = net.connect(port, "127.0.0.1"); s.once("connect", () => { s.end(); ok(true); }); s.once("error", () => ok(false)); });
 const run = (name, args, env = {}) => new Promise((done) => {

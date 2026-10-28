@@ -409,7 +409,11 @@ const PART = FOCUS ? "focus" : (globalThis as { journeys?: string }).journeys ??
 const [SHARE, SHARES] = PART.includes(":") ? PART.split(":")[1].split("/").map(Number) : [0, 0];
 // (each file generates only the walks it runs: the generation is costly, and every file loads this one)
 const running = PART.split(":")[0];
-const PAIRS = running === "pairs" ? pairwise(DIMS, validCombo, picked) : [];
+const SAMPLE = process.env.SILA_WALKS === "quick" && !process.env.TEXT_OUT && !process.env.BANK_OUT;
+// (before a commit the sample of the pairs, and of the regulated goods, is walked in their first file alone: the
+// others would generate the same whole list only to take a share of a fifth of it)
+const sampleElsewhere = SAMPLE && SHARE > 1;
+const PAIRS = running === "pairs" && !sampleElsewhere ? pairwise(DIMS, validCombo, picked) : [];
 // the turns' own walks: each turn with every value of the choices below (pairwise among them), the rest of the opening
 // completed in the order the trade most often has it (CIF or FOB, lamps, the supplier on Sila, ...)
 const TURN_DIMS = { pace: MORE_TURNS, pay: DIMS.pay, carriage: DIMS.carriage, goods: ["lamps", "mixed", "tomatoes"], books: DIMS.books, broker: DIMS.broker, release: DIMS.release, seller: DIMS.seller, supplier: DIMS.supplier,
@@ -429,8 +433,8 @@ const turnValid = (c: Combo) => {
   return !!w;
 };
 // before a commit (scripts/test.mjs: SILA_WALKS=quick) the turns, the deals and the triples walk one of each (sampled,
-// below): only that one is generated, not the whole list it is taken from
-const SAMPLE = process.env.SILA_WALKS === "quick" && !process.env.TEXT_OUT && !process.env.BANK_OUT;
+// below): only that one is generated, not the whole list it is taken from (the proofs that the lists meet every pair,
+// every deal and every turn run on the whole lists: at the release gate and in CI)
 const TURN_PAIRS = running !== "turns" ? []
   : SAMPLE ? MORE_TURNS.map((pace) => complete(TURN_DIMS, turnValid, { pace })).filter((c): c is Combo => !!c).map((c) => complete(USUAL, validCombo, c)!)
   : pairwise(TURN_DIMS, turnValid).map((c) => complete(USUAL, validCombo, c)!);
@@ -476,7 +480,7 @@ const regValid = (c: Combo) => VALID.slice(0, 4).every(([ks, f]) => ks.some((k) 
   && !(c.arrival === "2027" && c.pay === "lc");
 /** the post a regulated walk's goods come in at: by its carriage, and by road from Iraq through Abdali */
 function regPost(c: Combo) { const m = c.carriage ? CARRIAGE[c.carriage].mode : undefined; return !m ? undefined : m === "sea" ? "shuwaikh" : m === "air" ? "airport" : c.seller === "basra" ? "abdali" : c.seller ? "nuwaiseeb" : undefined; }
-const REG_PAIRS = running === "regulated" ? pairwise(REG_DIMS, regValid) : [];
+const REG_PAIRS = running === "regulated" && !sampleElsewhere ? pairwise(REG_DIMS, regValid) : [];
 /** a regulated walk's opening: CIF by sea, CIP by air, DAP by road, the goods as they are named */
 function regOpening(c: Combo): [Partial<NewShipment>, Setup] {
   const x = SELLERS[c.seller], post = regPost(c)!, mode = CARRIAGE[c.carriage].mode, term = mode === "sea" ? "CIF" : mode === "air" ? "CIP" : "DAP";
@@ -2409,11 +2413,11 @@ on("pairs")("every pair of choices a file is opened with, walked", () => {
   (SHARE === 1 ? it : it.skip)("the walks meet every pair of choices some file can be opened with", () => {
     expect(unmet(DIMS, [...picked, ...PAIRS], validCombo)).toEqual([]);
   });
-  for (const c of sampled(PAIRS).filter((_, i) => i % SHARES === SHARE - 1)) it(label(c), () => walkCombo(c));
+  for (const c of sampled(PAIRS).filter((_, i) => SAMPLE || i % SHARES === SHARE - 1)) it(label(c), () => walkCombo(c));
 });
 
 on("turns")("every turn a file can take, paired with every other choice", () => {
-  (SHARE === 1 ? it : it.skip)("the walks meet every turn with every value of the other choices it can be taken with", () => {
+  (SHARE === 1 && !SAMPLE ? it : it.skip)("the walks meet every turn with every value of the other choices it can be taken with", () => {
     expect(unmet(TURN_DIMS, TURN_PAIRS, turnValid)).toEqual([]);
     expect(TURN_PAIRS.every((c) => validCombo(c) && Object.keys(DIMS).every((k) => c[k] !== undefined))).toBe(true);
   });
@@ -2428,7 +2432,7 @@ on("focus")("the walks asked for", () => {
 });
 
 on("deals")("every deal a file can be opened on, walked", () => {
-  (SHARE === 1 ? it : it.skip)("the walks take every payment with every Incoterms rule, carriage and way of booking they go with", () => {
+  (SHARE === 1 && !SAMPLE ? it : it.skip)("the walks take every payment with every Incoterms rule, carriage and way of booking they go with", () => {
     expect(DEALS.length).toBeGreaterThan(0);
     expect(DEALS.every((c) => validCombo(c) && Object.keys(DIMS).every((k) => c[k] !== undefined))).toBe(true);
     // every Incoterms rule and every carriage is walked under every payment
@@ -2438,7 +2442,7 @@ on("deals")("every deal a file can be opened on, walked", () => {
 });
 
 on("triples")("every turn under every payment and carriage it can be taken with, walked", () => {
-  (SHARE === 1 ? it : it.skip)("every turn is walked, under every payment and carriage it can be taken with", () => {
+  (SHARE === 1 && !SAMPLE ? it : it.skip)("every turn is walked, under every payment and carriage it can be taken with", () => {
     expect(TRIPLES.every((c) => validCombo(c) && Object.keys(DIMS).every((k) => c[k] !== undefined))).toBe(true);
     // a turn no file can take is dead
     expect(TRIPLE_DIMS.pace.filter((p) => !TRIPLES.some((c) => c.pace === p))).toEqual([]);
@@ -2488,7 +2492,7 @@ on("regulated")("goods bringing in every requirement of the registry, walked", (
     expect(file().cancelled?.reason.en).toBe("Goods of a barred origin");
   });
   const label = (c: Combo) => [c.goods, c.pay, c.carriage, `from ${c.seller}`, c.agencies === "all" ? "every agency" : "", c.arrival === "2027" ? "arrives 2027" : ""].filter(Boolean).join(", ");
-  for (const c of sampled(REG_PAIRS).filter((_, i) => i % SHARES === SHARE - 1)) it(label(c), () => {
+  for (const c of sampled(REG_PAIRS).filter((_, i) => SAMPLE || i % SHARES === SHARE - 1)) it(label(c), () => {
     const [opening, setup] = regOpening(c);
     walk(`reg-${label(c).replace(/, /g, "-").replace(/ /g, "_")}`, opening, "as-told", setup);
   });

@@ -71,7 +71,7 @@ has it, which the "Ask for a document" exit (step 3) gives for every one.
 | Transport documents: multimodal (Art. 19, sea and road), bill of lading (20), sea waybill (21), charter party (22), air (23), road (24) | Guided | Common | Documents sent as files |
 | Courier and post receipts (Art. 25) | Out (couriers out) | | |
 | Beneficiary's certificate; shipping advice (called for by most credits) | Guided: a credit calls for them and the seller sends them | Common | Sent as any document |
-| Clean transport document (Art. 27), on deck (26), transhipment (20 c), insurance risks (28) | **Missing** from Sila's credit check (the banks examine them) | Occasional | No |
+| Clean transport document (Art. 27), on deck (26), transhipment (20 c), insurance risks (28) | Out by decision: the bank examines the originals itself; Sila carries them and records its decision | Occasional | No |
 | Instalment drawings (Art. 32) | **Missing** | Occasional | No |
 | Transferable credit (Art. 38), assignment of proceeds (39), back-to-back | **Missing** | Occasional (traders) | No |
 | Revolving, red clause, standby (ISP98) | **Missing** | Rare | No |
@@ -123,8 +123,7 @@ Done on the work branch: asking any party for a document beyond the law's; handi
 shipment; the beneficiary's certificate and the shipping advice; shared containers walked end to end; several suppliers
 in one shipment; financing by the importer's bank (trust receipt, Murabaha).
 
-1. **Sila's credit check**: clean transport document, on deck, transhipment, insurance risks.
-2. **Later, by decision**: goods sold at sea; transferable, back-to-back, revolving, standby and instalment credits; a
+1. **Later, by decision**: goods sold at sea; transferable, back-to-back, revolving, standby and instalment credits; a
    deposit with the balance under a credit or collection; FCA's on-board option; the eBL for bulk; collections' case of
    need and partial payments; sending outside a file, forwarding; head offices; webhooks.
 
