@@ -33,7 +33,7 @@ Findings go to `FINDINGS.md`; what each rule should do goes to `EXPECTATIONS.md`
 | Stage | What | Output | Status |
 |---|---|---|---|
 | 1 | Written expectations: the goods and documents (A), the normal path per setting (B1), the wrong turns (C) | `EXPECTATIONS.md`; questions for the owner | Drafted 28 Oct, 20:52; checkpoint |
-| 2 | The mechanics checked against them (A–C, E), the coverage map (B3) | Checks on the walks; findings; fix batch | Compared 28 Oct, 21:35; review |
+| 2 | The mechanics checked against them (A–C, E), the coverage map (B3) | Checks on the walks; findings; fix batch | Fix batch committed 28 Oct, 22:45 (7381a0e to a1f2c4b); full gate running |
 | 3 | Every window, on the fixed build (D) | Findings; fix batch | — |
 | 4 | Plumbing (F), then one release | Findings; fix batch; release | — |
 | 5 | The owner's run on hosted (H) | Findings through the log | — |
@@ -105,3 +105,11 @@ rules; 13 due dates (one added: the credit's documents); 18 wrong turns, each wa
 new findings (6 to 15): 8 S1, 1 S2, 1 S3; finding 5 confirmed (S2); 3 coverage gaps. Spec corrections where the spec was
 wrong, not the app: the value's FOB case (the value shown without the freight, said so), GAFTA origin, the check
 signal's rule (a duplicate document and figures that don't add up are high too), the transport document's due date.
+
+**28 Oct, 22:45. Stage 2's fix batch, groups A to F, in about 70 minutes** (21:35 to 22:45, the owner's answers
+between), six commits on wip, each through the gate. Fixed with a test that fails without it: findings 1 to 13, 15, 17
+and 18 (17 and 18 found while fixing: dates sorted the undated first, and a registration from a link left no audit
+entry); rejected: 14 (the stage's own error, ADR 0029 had replaced it) and 16 (the owner's rule: not Sila's to judge).
+Three walks added (G1 to G3). What the owner decided on the way: Sila blocks only what is explicitly banned, the rest
+shown for the body to decide; a body's recorded ban holds; a vehicle past its age flags, with the Ministry's exemption
+recorded on the file. Lesson kept in the rules: a finding against a decision is checked against the ADRs too.
