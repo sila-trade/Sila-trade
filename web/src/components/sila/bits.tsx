@@ -141,9 +141,10 @@ export function Journey({ s }: { s: Shipment }) {
   const past = (iso?: string) => !!iso && new Date(iso).getTime() <= now;
   const transport = s.checklist.find((i) => i.type === "BL" || i.type === "AWB" || i.type === "CMR");
   const declared = isDeclared(s);
-  const shipped = declared || (transport ? !!transport.doc || !isOpenItem(transport) : past(s.etd));
   // declared isn't arrived: a declaration can go in before the ship does
   const arrived = hasArrived(s, now);
+  // (a file opened once the goods had left, or that has seen them arrive, has them shipped, the bill in or not)
+  const shipped = declared || !!s.shippedAtOpening || arrived || (transport ? !!transport.doc || !isOpenItem(transport) : past(s.etd));
   const t = (en: string, ar: string) => (lang === "ar" ? ar : en);
   const steps: { label: string; when: string; done: boolean; late?: boolean }[] = [
     { label: t("Opened", "فُتح الملف"), when: day(s.createdAt), done: true },

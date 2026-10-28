@@ -224,7 +224,7 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
               ? tx(`Order taken on with your first document · ${fmtDate(orderOf(s)!.at, "en")}`, `قُبل الطلب بأول مستند أرسلتموه · ${fmtDate(orderOf(s)!.at, "ar")}`)
               : tx(`You accepted the order · ${fmtDate(orderOf(s)!.at, "en")}`, `قبلتم الطلب · ${fmtDate(orderOf(s)!.at, "ar")}`)}</div>}
           </div>
-          <div className="text-[12.5px] sm:text-end"><div className="font-medium">{s.eta ? tx(`Arrives ${fmtDate(s.eta, "en")}`, `الوصول ${fmtDate(s.eta, "ar")}`) : s.etd ? (kwDay(s.etd) <= kwDay(now) ? tx(`Shipped ${fmtDate(s.etd, "en")}`, `شُحنت ${fmtDate(s.etd, "ar")}`) : tx(`Ships ${fmtDate(s.etd, "en")}`, `الشحن ${fmtDate(s.etd, "ar")}`)) : tx("Not booked yet", "لم تُحجز بعد")}</div><div className="text-muted">{L(MODE[s.mode])}{s.eta ? ` · ${rel(s.eta, lang)}` : ""}</div></div>
+          <div className="text-[12.5px] sm:text-end"><div className="font-medium">{s.eta ? kwDay(s.eta) <= kwDay(now) ? tx(`Arrived ${fmtDate(s.eta, "en")}`, `الوصول ${fmtDate(s.eta, "ar")}`) : tx(`Arrives ${fmtDate(s.eta, "en")}`, `الوصول ${fmtDate(s.eta, "ar")}`) : s.etd ? (kwDay(s.etd) <= kwDay(now) ? tx(`Shipped ${fmtDate(s.etd, "en")}`, `شُحنت ${fmtDate(s.etd, "ar")}`) : tx(`Ships ${fmtDate(s.etd, "en")}`, `الشحن ${fmtDate(s.etd, "ar")}`)) : tx("Not booked yet", "لم تُحجز بعد")}</div><div className="text-muted">{L(MODE[s.mode])}{s.eta ? ` · ${rel(s.eta, lang)}` : ""}</div></div>
         </div>
       </Card>
 

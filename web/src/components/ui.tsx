@@ -73,8 +73,9 @@ export function CardHeader({ title, action, sub, count }: { title: React.ReactNo
     <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 border-b border-line px-5 py-3.5">
       {/* (on a phone an action beside a long line drops below it, instead of squeezing it into a column) */}
       <div className="min-w-0 flex-1 basis-40">
-        {/* (the count kept apart: after a name in Latin letters on an Arabic page it would join the name) */}
-        <h2 className="text-[15px] font-semibold text-fg">{title}{count !== undefined && <bdi className="ms-2 font-normal tabular-nums text-faint">{count}</bdi>}</h2>
+        {/* (the count kept apart: after a name in Latin letters on an Arabic page it would join the name; the gap on a span
+            that keeps the page's direction, as a bare number's own runs left to right and would put it on the far side) */}
+        <h2 className="text-[15px] font-semibold text-fg">{title}{count !== undefined && <span className="ms-2"><bdi className="font-normal tabular-nums text-faint">{count}</bdi></span>}</h2>
         {sub && <p className="mt-0.5 text-[12.5px] leading-relaxed text-muted">{sub}</p>}
       </div>
       {action}

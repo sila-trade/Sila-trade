@@ -362,6 +362,12 @@ const PROFORMA_ADVANCE = b("The supplier's proforma invoice comes first: the goo
 const PROFORMA_DEAL = b("The supplier's proforma invoice comes first: the goods, the price, the Incoterm and the payment term. Its shipping documents follow it.", "تأتي الفاتورة المبدئية من المورد أولاً: البضاعة والسعر وشرط التسليم وشرط الدفع، وتليها مستندات الشحن.");
 const PROFORMA_COLLECTION = b("The supplier's proforma invoice comes first: the goods, the price, the Incoterm and the payment term, documents through the importer's bank. Its shipping documents and its collection instruction follow it.", "تأتي الفاتورة المبدئية من المورد أولاً: البضاعة والسعر وشرط التسليم وشرط الدفع، والمستندات عبر بنك المستورد، وتليها مستندات الشحن وتعليمات التحصيل.");
 /** Under a collection the banks pass the documents on against payment: no credit, no examination. */
+/** By road under one multimodal bill from origin: the forwarder carries the goods by sea to a GCC port and on by truck. */
+const MULTIMODAL = {
+  title: b("Carriage and the multimodal bill of lading", "النقل وبوليصة الشحن متعددة الوسائط"),
+  detail: b("The forwarder takes the goods in charge at origin and issues one multimodal bill of lading, for the sea leg to a GCC port and the road leg to the border. The goods are declared at the first GCC port they enter, and the duty is paid there.",
+    "يتسلّم وكيل الشحن البضاعة في بلد المنشأ ويصدر بوليصة شحن متعددة الوسائط واحدة، للرحلة البحرية إلى ميناء خليجي والرحلة البرية حتى المنفذ. وتُعلن البضاعة في أول منفذ خليجي تدخله، وتُسدَّد الرسوم فيه."),
+};
 const COLLECTION = {
   title: b("Payment under the documentary collection", "السداد بموجب التحصيل المستندي"),
   detail: b("The importer's bank takes on the collection, and the supplier's documents go to it with the supplier's collection instruction once the last one is in. The bank presents them to the importer with the amount due: the importer opens them here and pays, or accepts a bill of exchange, or says why not. The bank then releases the documents and sends the payment to the supplier. What each bank does is recorded here with its reference.",
@@ -393,17 +399,18 @@ const FINANCED: Record<Financing, Bi> = {
   murabaha: b("The importer asked its bank to finance it by Murabaha: the bank decides it under its own reference, and sells the goods to the importer before it releases the documents.", "طلب المستورد من بنكه تمويلها بالمرابحة: يقرّره البنك بمرجعه، ويبيع البضاعة للمستورد قبل الإفراج عن المستندات."),
 };
 /** A step's name on a file, by its mode (a sea waybill named as one) and how it is paid for. */
-export const stepTitle = (s: Pick<Shipment, "mode" | "billKind" | "payment">, k: StepKey) => (k === "payment" && s.payment === "cad" && COLLECTION.title) || (s.billKind === "swb" && k === "shipping" && STEP[k].swb) || STEP[k][s.mode] || STEP[k].title;
+export const stepTitle = (s: Pick<Shipment, "mode" | "billKind" | "payment"> & Partial<Pick<Shipment, "multimodal">>, k: StepKey) => (k === "payment" && s.payment === "cad" && COLLECTION.title)
+  || (s.multimodal && k === "shipping" && MULTIMODAL.title) || (s.billKind === "swb" && k === "shipping" && STEP[k].swb) || STEP[k][s.mode] || STEP[k].title;
 /**
  * What happens in a step on a file, by its mode and its bill (a sea waybill has no original to hand over, an eBL is
  * surrendered in Sila, a paper bill's originals come through the banks or by courier), how it is paid for (a credit's
  * documents due by its presentation date, a deposit and its balance) and financed, who arranges the clearance, and
  * whether the goods had shipped when the file was opened.
  */
-export function stepDetail(s: Pick<Shipment, "mode" | "billKind" | "originals" | "payment"> & Partial<Pick<Shipment, "financing" | "clearance" | "shippedAtOpening" | "balanceDue" | "collection">>, k: StepKey): Bi {
+export function stepDetail(s: Pick<Shipment, "mode" | "billKind" | "originals" | "payment"> & Partial<Pick<Shipment, "financing" | "clearance" | "shippedAtOpening" | "balanceDue" | "collection" | "multimodal">>, k: StepKey): Bi {
   const banks = s.payment === "lc" || s.payment === "cad";
   const base = (k === "payment" && s.payment === "cad" && ((s.collection && COLLECTION[s.collection]) || COLLECTION.detail)) || (k === "proforma" && s.payment === "advance" && PROFORMA_ADVANCE) || (k === "proforma" && s.payment === "cad" && PROFORMA_COLLECTION) || (k === "proforma" && s.payment === "open" && PROFORMA_DEAL)
-    || (k === "papers" && s.clearance && PAPERS_ARRANGED[s.clearance.as])
+    || (k === "papers" && s.clearance && PAPERS_ARRANGED[s.clearance.as]) || (k === "shipping" && s.multimodal && MULTIMODAL.detail)
     || (k === "supplier" && s.shippedAtOpening && SUPPLIER_SHIPPED) || (k === "supplier" && s.payment === "lc" && SUPPLIER_CREDIT)
     || (k === "advance" && s.balanceDue && ADVANCE_DEPOSIT)
     || (s.mode === "sea" && k === "arrival" && ((s.billKind === "swb" && STEP[k].swb) || (s.originals?.how === "telex" && STEP[k].telex) || (s.billKind === "paper" && (banks ? ARRIVAL_BANKS : ARRIVAL_COURIER)) || (s.billKind === "ebl" && STEP[k].ebl)))

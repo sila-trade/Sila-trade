@@ -29,7 +29,13 @@ export const addDays = (iso: string, days: number) => new Date(new Date(iso).get
 
 // ------------------------------------------------------------------ checklist
 
-export function dueAt(m: Milestone, s: Pick<Shipment, "etd" | "eta" | "mode" | "freeUntil">): string | undefined {
+export function dueAt(m: Milestone, s: Pick<Shipment, "etd" | "eta" | "mode" | "freeUntil"> & Partial<Pick<Shipment, "createdAt">>): string | undefined {
+  const t = dueBy(m, s);
+  // a file opened after that day (the goods had shipped, or arrived) has it due the day it opened: nothing is overdue
+  // from before Sila was asked
+  return t && s.createdAt && kwDay(t) < kwDay(s.createdAt) ? s.createdAt : t;
+}
+function dueBy(m: Milestone, s: Pick<Shipment, "etd" | "eta" | "mode" | "freeUntil">): string | undefined {
   if (m === "before_shipping") return s.etd;
   // counting from the arrival, which isn't known yet
   if (!s.eta) return undefined;
@@ -199,8 +205,17 @@ export function askedHere(r: Pick<Rule, "law">, s: Pick<Shipment, "lines" | "mod
   return kw ? reqs.filter((q) => fileMeets(q.when, kw, factsOf(s)) === true) : [];
 }
 
-/** A rule's note as it reads on a file: the note of the requirement its goods meet, where only one does (askedHere). */
-export function ruleNote(r: Pick<Rule, "law" | "note">, s?: Pick<Shipment, "lines" | "mode" | "origin">): Bi {
+/** The proforma invoice, by how the goods are paid for: what the importer does against it. */
+const PROFORMA_NOTE: Partial<Record<Payment, Bi>> = {
+  lc: { en: "The goods, quantities, prices, the Incoterm and the payment term: the importer applies for its letter of credit against it", ar: "البضاعة وكمياتها وأسعارها وشرط التسليم وشرط الدفع: يطلب المستورد اعتماده المستندي بموجبها" },
+  advance: { en: "The goods, quantities, prices, the Incoterm and the payment term: the importer pays in advance against it", ar: "البضاعة وكمياتها وأسعارها وشرط التسليم وشرط الدفع: يدفع المستورد مقدّماً بموجبها" },
+  cad: { en: "The goods, quantities, prices, the Incoterm and the payment term: the documents are collected through the banks on its terms", ar: "البضاعة وكمياتها وأسعارها وشرط التسليم وشرط الدفع: تُحصَّل المستندات عبر البنوك بشروطها" },
+  open: { en: "The goods, quantities, prices, the Incoterm and the payment term: the sale's terms, on which the supplier ships and is paid later", ar: "البضاعة وكمياتها وأسعارها وشرط التسليم وشرط الدفع: شروط البيع التي يشحن عليها المورد ويُسدَّد له لاحقاً" },
+};
+/** A rule's note as it reads on a file: the note of the requirement its goods meet, where only one does (askedHere); the
+ * proforma's, by how the file is paid for. */
+export function ruleNote(r: Pick<Rule, "law" | "note"> & Partial<Pick<Rule, "id">>, s?: Pick<Shipment, "lines" | "mode" | "origin"> & Partial<Pick<Shipment, "payment">>): Bi {
+  if (r.id === "P-PROFORMA" && s?.payment && PROFORMA_NOTE[s.payment]) return PROFORMA_NOTE[s.payment]!;
   if (!s || !r.law || r.law.length < 2) return r.note;
   const notes = [...new Map(askedHere(r, s).flatMap((q) => (q.ask ? [[q.ask.note.en, q.ask.note] as const] : []))).values()];
   return notes.length === 1 ? notes[0] : r.note;
