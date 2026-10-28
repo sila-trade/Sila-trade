@@ -83,6 +83,9 @@ let t;
     if (await sp2.locator("#e-pod").count()) await sp2.selectOption("#e-pod", "shuwaikh").catch(() => {});
     if (await sp2.locator("#sail-containers").count() && !(await sp2.locator("#sail-containers").inputValue())) await sp2.fill("#sail-containers", "OOLU2610278");
     if (await sp2.locator("#sail-agent").count()) { await sp2.selectOption("#sail-agent", "__new"); await sp2.fill("#sail-agent-name", "Gulf Bridge Shipping Agencies"); await sp2.fill("#sail-agent-email", "do@gulfbridge-kw.example"); }
+    // (to the shipper's order: the supplier holds the original bills until it has the bill released)
+    { const order = await sp2.locator("#e-consignee option").filter({ hasText: /^To order of the shipper/ }).first().getAttribute("value").catch(() => null);
+      if (order) await sp2.selectOption("#e-consignee", order); }
     ok(await send(sp2, "Chen Hao", "Bill of lading"), "the supplier sends the bill of lading, signed");
   } else ok(false, `the supplier's link has no bill of lading to send: ${(await main(sp2)).split("\n").slice(0, 20).join(" / ")}`);
   await sp2.goto("about:blank"); await sp2.goto(`${B}/request/?t=${sp2.link}`); await sp2.waitForTimeout(1800);
