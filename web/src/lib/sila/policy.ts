@@ -229,10 +229,12 @@ export const declinableAs = (s: Shipment, org: string): "forwarder" | "line" | "
 };
 export const canDeclineRequest = (s: Shipment, a: Actor) => !!declinableAs(s, a.org);
 
+/** A supplier that declined the order: the file is no longer its to send to, date or route. */
+export const declinedOrder = (s: Shipment, a: Actor) => a.org === s.exporter && orderOf(s)?.answer === "declined";
 /** Adding a document from the library: anyone on the file. */
-export const canAddDocument = (s: Shipment, a: Actor) => (isLive(s) || onBanksSide(s, a.org)) && isParty(s, a.org);
+export const canAddDocument = (s: Shipment, a: Actor) => (isLive(s) || onBanksSide(s, a.org)) && isParty(s, a.org) && !declinedOrder(s, a);
 /** Moving the dates: anyone on the file, until it is declared. */
-export const canDate = (s: Shipment, a: Actor) => isLive(s) && isParty(s, a.org);
+export const canDate = (s: Shipment, a: Actor) => isLive(s) && isParty(s, a.org) && !declinedOrder(s, a);
 /**
  * The importer or its broker asks the agent at arrival for the delivery order (by sea or air): the line on the file, or
  * another agent by its company and e-mail, while the delivery order is still to come.
@@ -249,20 +251,20 @@ export const canAskForOrder = (s: Shipment, a: Actor) => isLive(s) && onImporter
  * a supplier that declined the order.
  */
 export const canHandOver = (st: St, s: Shipment, a: Actor) => isLive(s) && isParty(s, a.org) && !onImporterSide(s, a.org) && ["trading", "carrier"].includes(st.orgs[a.org]?.kind ?? "")
-  && !s.handedTo?.some((h) => h.from === a.org) && !(a.org === s.exporter && orderOf(s)?.answer === "declined")
+  && !s.handedTo?.some((h) => h.from === a.org) && !declinedOrder(s, a)
   && s.checklist.some((i) => i.owner === a.org && handable(s, i) && isOpen(i) && !i.doc);
 /** The companies on the file a party may hand its documents to: the supplier's and carrier's side (the importer and its
  * broker add what they receive outside Sila themselves), never a bank, customs or an agency. */
 export const handTargets = (st: St, s: Shipment, a: Actor) =>
   fileParties(s).filter((o) => o !== a.org && !onImporterSide(s, o) && o !== s.awaitingBroker && ["trading", "carrier"].includes(st.orgs[o]?.kind ?? "") && !st.orgs[o]?.removed);
-export const canNameForwarder = (s: Shipment, a: Actor) => isLive(s) && a.org === s.exporter && !s.forwarder && sellerCarries(s.incoterm)
+export const canNameForwarder = (s: Shipment, a: Actor) => isLive(s) && a.org === s.exporter && !declinedOrder(s, a) && !s.forwarder && sellerCarries(s.incoterm)
   && s.checklist.some((i) => TRANSPORT_TYPES.includes(i.type) && i.owner === s.exporter && !i.doc && (i.state === "to_submit" || i.state === "needs_correction"));
 /**
  * Who states how the goods travel after opening, while the transport document is still to come: the importer's side
  * (the mode and the post too), the seller where it contracts the carriage (C and D terms), the forwarder or the line
  * issuing the transport document.
  */
-export const canSetCarriage = (st: St, s: Shipment, a: Actor) => !!person(st, a) && isLive(s) && !isDeclared(s)
+export const canSetCarriage = (st: St, s: Shipment, a: Actor) => !!person(st, a) && isLive(s) && !isDeclared(s) && !declinedOrder(s, a)
   && (amends(st, s, a) || (a.org === s.exporter && sellerCarries(s.incoterm)) || (a.org !== s.exporter && (a.org === s.line || s.checklist.some((i) => TRANSPORT_TYPES.includes(i.type) && i.owner === a.org && !i.doc))));
 /**
  * Whoever holds a paper bill's originals, no bank holding title through them, has it released by telex at origin in

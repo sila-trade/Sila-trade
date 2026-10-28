@@ -1236,9 +1236,13 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
   // ---- the documents (what this viewer owes itself comes before following another party's correction)
   if (fix && (ownFix || !mineNow.length)) {
     const theirs = fix.owner !== me.org.id;
+    // who asked for the correction, where a person did (a bank's return names the bank in its reason; Sila's own checks
+    // say what failed)
+    const backBy = (i: ChecklistItem) => { const o = i.returnedBy && !i.bankReturn ? st.people[i.returnedBy]?.org : undefined;
+      return !o ? "" : o === me.org.id ? tx("You asked for the correction: ", "طلبتم التصحيح: ") : tx(`${name(o)} asked for the correction: `, `طلبت ${name(o)} التصحيح: `); };
     // the bank refused them: the importer decides with its bank whether to take the documents as they are or wait
     if (lastAct?.kind === "discrepant") { const p = bankPlan(); if (p) return p; }
-    if (!theirs) return { tone: "fix", title: tx(`Fix ${doc(fix)}`, `صحّحوا ${doc(fix)}`), body: `${fix.reason ? sentence(L(fix.reason)) : ""}${tx("Send a corrected version; the first one stays on the record.", "أرسلوا نسخة مصححة، وتبقى الأولى في السجل.")}`, primary: { kind: "submit", key: fix.key, label: tx("Send a correction", "أرسلوا التصحيح") } };
+    if (!theirs) return { tone: "fix", title: tx(`Fix ${doc(fix)}`, `صحّحوا ${doc(fix)}`), body: `${backBy(fix)}${fix.reason ? sentence(L(fix.reason)) : ""}${tx("Send a corrected version; the first one stays on the record.", "أرسلوا نسخة مصححة، وتبقى الأولى في السجل.")}`, primary: { kind: "submit", key: fix.key, label: tx("Send a correction", "أرسلوا التصحيح") } };
     // several out for correction: who corrects what, in one card
     const fixing = open.filter((i) => i.state === "needs_correction" && i.owner !== me.org.id);
     if (fixing.length > 1) {
@@ -1251,7 +1255,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
         body: `${tx(`${parts.join("; ")}.`, `${parts.join("؛ ")}.`)} ${links ? tx("Sila e-mailed each its link. Nothing for you to do unless one needs help.", "أرسلت صلة إلى كلٍّ رابطه بالبريد، ولا شيء عليكم ما لم يحتج أحدها إلى مساعدة.") : tx("Each sees it in Sila. Nothing for you to do unless one needs help.", "يراها كلٌّ في صلة، ولا شيء عليكم ما لم يحتج أحدها إلى مساعدة.")}`,
         primary: message(owners[0]) };
     }
-    return { tone: "wait", title: tx(`${name(fix.owner)} is correcting ${doc(fix)}`, `${name(fix.owner)} تصحّح ${doc(fix)}`), body: `${fix.reason ? sentence(L(fix.reason)) : ""}${byLink(st, fix.owner) ? tx("Sila e-mailed it its link. Nothing for you to do unless it needs help.", "أرسلت صلة إليها رابطها بالبريد، ولا شيء عليكم ما لم تحتج إلى مساعدة.") : tx("It sees the request in Sila. Nothing for you to do unless it needs help.", "ترى الطلب في صلة، ولا شيء عليكم ما لم تحتج إلى مساعدة.")}`, primary: message(fix.owner) };
+    return { tone: "wait", title: tx(`${name(fix.owner)} is correcting ${doc(fix)}`, `${name(fix.owner)} تصحّح ${doc(fix)}`), body: `${backBy(fix)}${fix.reason ? sentence(L(fix.reason)) : ""}${byLink(st, fix.owner) ? tx("Sila e-mailed it its link. Nothing for you to do unless it needs help.", "أرسلت صلة إليها رابطها بالبريد، ولا شيء عليكم ما لم تحتج إلى مساعدة.") : tx("It sees the request in Sila. Nothing for you to do unless it needs help.", "ترى الطلب في صلة، ولا شيء عليكم ما لم تحتج إلى مساعدة.")}`, primary: message(fix.owner) };
   }
   // the broker this file waits for has registered: their appointment is the importer's to sign, and the file goes to them
   // (or the brokerage the party arranging the clearance named, whichever appointment the importer holds with it)

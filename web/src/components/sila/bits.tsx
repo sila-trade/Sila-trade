@@ -1,5 +1,5 @@
 "use client";
-import { BANK_DOCS, heldBack, heldForCredit } from "@/lib/sila/bank";
+import { BANK_DOCS, heldBack, heldForCredit, heldForProforma } from "@/lib/sila/bank";
 import { spellOut } from "@/lib/sila/spell";
 import Link from "next/link";
 import { useSyncExternalStore } from "react";
@@ -50,9 +50,11 @@ export const nowMinute = () => nowCache;
  */
 export function laterText(it: ChecklistItem, s: Shipment, st: Pick<State, "orgs" | "docs">, lang: Lang, short = false) {
   const tx = (en: string, ar: string) => (lang === "ar" ? ar : en);
-  // not asked yet: under a credit, once it is in; paid in advance, once the seller has the money
+  // not asked yet: under a credit, once it is in; paid in advance, once the seller has the money; by collection or on
+  // open account, once the deal is (the proforma)
   if (isOpen(it) && heldBack(st, s, it)) return heldForCredit(st, s, it)
     ? tx(`${short ? "once" : "Once"} the letter of credit is in`, "بعد ورود الاعتماد المستندي")
+    : heldForProforma(s, it) ? tx(`${short ? "once" : "Once"} the proforma invoice is in`, "بعد ورود الفاتورة المبدئية")
     : tx(`${short ? "once" : "Once"} the payment is confirmed`, "بعد تأكيد وصول الدفعة");
   const pre = waitsFor(it, s);
   if (pre) {

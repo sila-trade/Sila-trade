@@ -744,10 +744,14 @@ const oddWeights = (ds: Doc[]) => ds.length > 2 ? ds.find((d) => {
   return rest.every((e) => !sameWeights(d, e)) && rest.every((e) => rest.every((f) => sameWeights(e, f)));
 }) : undefined;
 
-function weightMismatch(s: Pick<Shipment, "mode" | "billKind">, ds: Doc[]): Bi {
+function weightMismatch(s: Pick<Shipment, "mode" | "billKind">, all: Doc[]): Bi {
+  // (only what disagrees, from the documents that state it: a weight the others agree on, or don't state, isn't the fault)
+  const kgs = all.map(kgOf).filter((x) => x > 0), pks = all.map(pkOf).filter((x) => x > 0);
+  const kgOff = kgs.length > 1 && !kgAgree(Math.max(...kgs), Math.min(...kgs)), pkOff = new Set(pks).size > 1;
+  const ds = all.filter((d) => (kgOff && kgOf(d) > 0) || (pkOff && pkOf(d) > 0));
   const says = (d: Doc) => ({
-    en: [kgOf(d) ? `${fmt(kgOf(d))} kg` : "", pkOf(d) ? `${fmt(pkOf(d))} packages` : ""].filter(Boolean).join(" and "),
-    ar: [kgOf(d) ? `${fmt(kgOf(d))} كغ` : "", pkOf(d) ? `${fmt(pkOf(d))} طرداً` : ""].filter(Boolean).join(" و"),
+    en: [kgOff && kgOf(d) ? `${fmt(kgOf(d))} kg` : "", pkOff && pkOf(d) ? `${fmt(pkOf(d))} packages` : ""].filter(Boolean).join(" and "),
+    ar: [kgOff && kgOf(d) ? `${fmt(kgOf(d))} كغ` : "", pkOff && pkOf(d) ? `${fmt(pkOf(d))} طرداً` : ""].filter(Boolean).join(" و"),
   });
   const name = (d: Doc) => ({ en: docOn(s, d.type).en.replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase()), ar: docOn(s, d.type).ar });
   // the odd one out: matches none of the others, while the others all match each other
@@ -760,7 +764,7 @@ function weightMismatch(s: Pick<Shipment, "mode" | "billKind">, ds: Doc[]): Bi {
     };
   }
   const rest = ds.filter((d) => d !== odd), ref = rest[0];
-  const dkg = kgOf(odd) && kgOf(ref) ? kgOf(odd) - kgOf(ref) : 0, dpk = pkOf(odd) && pkOf(ref) ? pkOf(odd) - pkOf(ref) : 0;
+  const dkg = kgOff && kgOf(odd) && kgOf(ref) ? kgOf(odd) - kgOf(ref) : 0, dpk = pkOff && pkOf(odd) && pkOf(ref) ? pkOf(odd) - pkOf(ref) : 0;
   const diffEn = [dkg ? `${fmt(Math.abs(dkg))} kg ${dkg > 0 ? "more" : "less"}` : "", dpk ? `${fmt(Math.abs(dpk))} package${Math.abs(dpk) === 1 ? "" : "s"} ${dpk > 0 ? "more" : "fewer"}` : ""].filter(Boolean).join(" and ");
   const diffAr = [dkg ? `${dkg > 0 ? "بزيادة" : "بنقص"} ${fmt(Math.abs(dkg))} كغ` : "", dpk ? `${dpk > 0 ? "بزيادة" : "بنقص"} ${fmt(Math.abs(dpk))} طرد` : ""].filter(Boolean).join(" و");
   return {

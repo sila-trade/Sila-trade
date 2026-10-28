@@ -298,7 +298,8 @@ function Fields({ type, value, onChange, s, st, doubt, filled, by }: { type: Doc
   // the Incoterms 2020 rule the document names, and its place as written
   const incoterm = () => {
     const { rule, place } = incotermOf(value.incoterm);
-    const put = (r: string, p: string) => set({ incoterm: `${r} ${p}`.trim() });
+    // (a rule typed in the place, as "CIF Shuwaikh", goes to the rule)
+    const put = (r: string, p: string) => { const m = p.match(new RegExp(`^\\s*(${INCOTERMS.join("|")})\\b\\s*(.*)$`, "i")); set({ incoterm: (m ? `${m[1].toUpperCase()} ${m[2]}` : `${r} ${p}`).trim() }); };
     return (
       <div><span className={label}>{tx("Incoterm and place", "شرط التسليم والمكان")}</span>
         <div className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-2">

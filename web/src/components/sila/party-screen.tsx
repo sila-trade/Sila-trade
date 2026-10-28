@@ -17,7 +17,7 @@ import { LangToggle } from "@/components/lang-toggle";
 import { Logo } from "@/components/logo";
 import { amendmentNote, correctable, FromTo, ItemBadge, laterText, rel, TermsLine, useNow, useTx } from "@/components/sila/bits";
 import { submitBlockers } from "@/lib/sila/procedure";
-import { canAcceptOrder, canAddInvoice, canDate, canDeclineOrder, canNameForwarder, canReleaseByTelex, canReplace, canSetCarriage, declinableAs, mustRegister } from "@/lib/sila/policy";
+import { canAcceptOrder, canAddInvoice, canDate, canDeclineOrder, canNameForwarder, canReleaseByTelex, canReplace, canSetCarriage, declinableAs, declinedOrder, mustRegister } from "@/lib/sila/policy";
 import { sendsFor } from "@/lib/sila/procedure";
 import { MoreInvoices } from "./checklist";
 import { Thread } from "@/components/sila/messages";
@@ -269,7 +269,7 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
       <HandOver s={s} me={me} className="mt-6" back={s.checklist.some((i) => i.owner === org.id && isOpen(i) && !i.doc && !(handable(s, i) && handOf(s, i)))} />
       {/* how the goods travel, for the seller contracting the carriage or the forwarder issuing the transport document */}
       {canSetCarriage(st, s, me.actor) && <CarriageLine s={s} me={me} />}
-      {(!bank || items.length > 0) && <Card id="asked" className="mt-6">
+      {(!bank || items.length > 0) && !declinedOrder(s, me.actor) && <Card id="asked" className="mt-6">
         <CardHeader title={bank ? tx(`Asked of you by ${L(st.orgs[space?.from ?? s.importer].short)}`, `المطلوب منكم من ${L(st.orgs[space?.from ?? s.importer].short)}`) : tx("Asked of you", "المطلوب منكم")} sub={bank ? undefined : left ? (oneDue && !fixes ? tx(`${left} of ${items.length} still to upload · due ${fmtDate(oneDue, "en")} (${rel(oneDue, "en")})`, `${left} من ${items.length} بانتظار الرفع · الموعد ${fmtDate(oneDue, "ar")} (${rel(oneDue, "ar")})`) : (fixes === left ? tx(`${fixes} to correct`, `${fixes} للتصحيح`) : fixes ? tx(`${left - fixes} of ${items.length} still to send, ${fixes} to correct`, `${left - fixes} من ${items.length} بانتظار الإرسال، و${fixes} للتصحيح`) : tx(`${left} of ${items.length} still to upload`, `${left} من ${items.length} بانتظار الرفع`))) : tx("All submitted", "قُدّمت كلها")}  action={bank ? <AskImporterButton s={s} me={me} /> : <button onClick={() => setAdding(true)} className={cx(btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}><Plus className="size-4" />{tx("Add a document", "إضافة مستند")}</button>} />
         <ul className="divide-y divide-line">
           {items.map((it) => {
@@ -428,18 +428,12 @@ function DeclineAsked({ s, me }: { s: Shipment; me: Me }) {
  * reason the importer reads. Once accepted it is one line on the file's summary; declined, the file is no longer its.
  */
 function OrderAnswer({ s, me }: { s: Shipment; me: Me }) {
-  const { L, lang } = useT();
+  const { L } = useT();
   const tx = useTx();
   const [declining, setDeclining] = useState(false);
   const [why, setWhy] = useState("");
-  const answer = orderOf(s);
   const buyer = L(me.st.orgs[s.importer]?.short ?? { en: "", ar: "" });
-  if (answer?.answer === "declined") return (
-    <Card className="mt-6 px-5 py-4 text-[13.5px]">
-      <div className="font-semibold">{tx("You declined this order", "اعتذرتم عن هذا الطلب")}</div>
-      <p className="mt-0.5 text-muted">{answer.reason} · {fmtDate(answer.at, lang)}</p>
-    </Card>
-  );
+  // (declined: the next step says so, with the reason and the day)
   if (!canAcceptOrder(s, me.actor)) return null;
   return (
     <Card className="mt-6 px-5 py-4">
