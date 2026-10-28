@@ -39,7 +39,13 @@ export const LICENSING: Licensing[] = [
  * line's agencies alone names "another government agency" and prohibits nothing: preserved oranges and lemons (2008.30)
  * carry it beside PAFN, and are food like any other (decided 26 October, MVP-PLAN Step 2.6).
  */
-export const PROHIBITED = [{ code: "010310000000", goods: "pure-bred breeding swine" }];
+export const PROHIBITED = [
+  { code: "010310000000", goods: "pure-bred breeding swine" },
+  // the column names the body that bars the line: snuff, by the Ministry of Health (4), and tobacco for making it, by it
+  // and the Public Authority for Industry (5): Anti-Smoking Law 15/1995 Art. 2 (2 lines; 121 carry 99)
+  { code: "240399300000", goods: "snuff" },
+  { code: "240399100000", goods: "tobacco for making snuff" },
+];
 export const NOT_PROHIBITED = [
   { code: "200830200000", goods: "preserved oranges", asks: "HEALTH" },
   { code: "200830300000", goods: "preserved lemons", asks: "HEALTH" },

@@ -18,7 +18,7 @@ data; this page indexes them, holds what isn't data, and lists what is open. Sta
 | Financing | Import loan against a trust receipt; Murabaha | `types.ts` `FINANCING` |
 | Transport document | Paper bill, sea waybill, eBL; telex release; a bank's shipping guarantee | `types.ts` |
 | Duty exemptions | Industry, investment, military, diplomatic, charity, returned, repaired | `types.ts` `DUTY_BASES` |
-| Tariff | 13,430 lines of 12 digits (version 3, imported 6 days ago on hosted); 35 bodies; duty 5% (11,671 lines), free (1,713), 100% (46); 11 units; prohibited (column 99) on 121 lines | `web/public/data/kw-tariff.json`, hosted ops |
+| Tariff | 13,430 lines of 12 digits (version 3, imported 6 days ago on hosted); 35 bodies; duty 5% (11,671 lines), free (1,713), 100% (46); 11 units; prohibited on 123 lines (121 by "another agency", 99; snuff and tobacco for snuff by the Ministry of Health and the Public Authority for Industry) | `web/public/data/kw-tariff.json`, hosted ops |
 | Requirements registry | 109 requirements: 74 on an article held, 23 on an official list, 8 on a secondary source, 4 on an agency's service page | `regulation/requirements.ts` |
 | Document rules | 35 on hosted | hosted ops |
 | Document checks | 26 with their rule and source | `check-law.ts` |
@@ -83,17 +83,20 @@ instructions (URC 522 Arts. 24, 26); a collecting bank never examines the docume
 
 ## Open points for the owner
 
-1. **Shelf life.** PAFN Resolution 6/2023 Art. 17 checks expiry dates as the technical regulations and GCC standards
-   set; a [2005 USDA report](https://apps.fas.usda.gov/gainfiles/200507/146130208.pdf) says Kuwait refuses food past
-   half its shelf life on arrival (Qatar applies the same rule:
-   [US Commercial Service](https://trade.gov/country-commercial-guides/qatar-labelingmarking-requirements)); the GCC
-   standard's guiding part ([GSO 150-2](https://www.gso.org.sa/store/standards/GSO%3A611525?lang=en)) doesn't state
-   it. Sila checks only that each expiry falls after arrival, and PAFN's packing list carries expiry dates, not
-   production dates. Should Sila check the half-life rule?
-2. **A lapsed certificate:** hold the broker's approval (it is in effect a missing required document) or flag it (its
-   agency decides)?
-3. **The rounding allowed** in the invoice's sums: the currency's smallest unit per line is assumed.
-4. **The tariff's prohibition column** carries 4 or 5 on two lines, not 99: what they mean is to confirm.
-5. **A check's signal level** (high where duty is at stake, else medium) is Sila's own rule, not a decision.
-6. **Insurance under CFR or FOB** where the buyer took none: whether customs adds a notional amount to the value is
-   to confirm; Sila adds only actual figures.
+1. **Shelf life:** waits for the Kuwaiti sources (the owner, 28 October). A 2005 USDA report says Kuwait refuses food
+   past half its shelf life on arrival; PAFN Art. 17 refers to the technical regulations; Sila checks only that each
+   expiry falls after arrival.
+2. **The level of a failed check's signal to customs** (high where duty is at stake, else medium): Sila's own rule.
+
+## Settled
+
+- **A lapsed certificate holds**, like a missing required document: PAFN Art. 19 requires the health certificate in
+  date and Art. 18 lists it among the documents the shipment must carry. Clearing without a required document, against
+  a guarantee or an undertaking, is customs' to allow in its own system (GCC CCL Art. 48).
+- **The invoice's sums** agree to the currency's smallest unit on each line (the owner, 28 October).
+- **The tariff's prohibition column** names the body that bars the line: 99 is "another government agency" (121
+  lines); 4 and 5 are the Ministry of Health and the Public Authority for Industry, on snuff and tobacco for making it
+  (Anti-Smoking Law 15/1995 Art. 2). All 123 are prohibited.
+- **Insurance the buyer didn't take** adds nothing to the customs value: costs are added to the extent the buyer bore
+  them, on objective and quantifiable data, with no fixed percentage (GCC Executive Regulations Art. 1, IV/B/1(7)–(8),
+  IV/B/2). A Kuwaiti circular saying otherwise is to look for once the Kuwaiti sources answer.

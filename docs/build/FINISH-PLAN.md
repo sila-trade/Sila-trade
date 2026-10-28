@@ -76,6 +76,7 @@ The owner's, recorded so they are neither forgotten nor argued again. Earlier on
 | 28 Oct | No agents or workflows: the work is done in one context. |
 | 28 Oct | Out of this plan: agency desks (there are none); trade Sila doesn't cover; real documents and reading them (no reader until the new host); the blockchain (later); iPhone Safari (the owner's run covers it); a native Arabic review (the owner's to arrange); Sila's operations queue; alerting when hosted fails (before real shipments). |
 | 28 Oct | Findings are recorded during a stage and fixed after its review, as one batch. |
+| 28 Oct | Stage 1's points: shelf life waits for the Kuwaiti sources; the invoice's sums agree to the currency's smallest unit; a lapsed certificate holds, and insurance the buyer didn't take adds nothing, as the law says (`EXPECTATIONS.md`). |
 
 ## Journal
 

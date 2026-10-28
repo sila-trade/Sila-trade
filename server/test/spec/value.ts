@@ -30,6 +30,7 @@ export const VALUE_CASES: { given: string; then: string; cite: Ref[] }[] = [
   { given: "a CIF price of USD 10,000 at the Central Bank of Kuwait's rate of the day", then: "the customs value is the price in KWD, to 3 decimals (fils)", cite: [r("gcc-ccl", "26")] },
   { given: "an FOB price, its freight invoice not in yet", then: "no customs value, and no duty estimate, until it is: the value waits, nothing is guessed", cite: [r("gcc-ccl", "26")] },
   { given: "an FOB price with its freight invoice and insurance certificate", then: "the customs value is the price plus both", cite: [r("gcc-ccl", "26")] },
+  { given: "an FOB price with its freight invoice, the buyer having taken no insurance", then: "the customs value is the price plus the freight only: costs are added to the extent the buyer bore them, on objective and quantifiable data, with no fixed percentage (GCC Common Customs Law, Executive Regulations Art. 1, IV/B/1(7)–(8), IV/B/2)", cite: [r("gcc-ccl", "26")] },
   { given: "a line at 5% of a KWD 3,000.000 customs value", then: "duty KWD 150.000", cite: [r("kw-tariff")] },
   { given: "a line the tariff rates free (0%)", then: "no duty on it", cite: [r("kw-tariff")] },
   { given: "a line at 100% (tobacco and the like)", then: "duty equal to its customs value", cite: [r("kw-tariff")] },

@@ -44,7 +44,6 @@ export const CHECKS: CheckCard[] = [
       { given: "a line or the total off by more than the rounding of one line", then: "holds" },
     ],
     cite: [CCL("27")],
-    open: "The rounding allowed per line (the currency's smallest unit is assumed).",
   },
   {
     key: "weights", rule: "The packages are the same number, and the gross weights differ by under a kilogram (DOCDEX 241, UCP 600 Art. 14(d): the owner's decision of 18 October), on the invoice, the packing list and the transport document.",
@@ -190,14 +189,13 @@ export const CHECKS: CheckCard[] = [
     cite: [r("kw-law-20-2014"), CCL("27")],
   },
   {
-    key: "validity", rule: "Each certificate is in force on the day the goods arrive.",
-    fails: "flags", corrects: "sender",
+    key: "validity", rule: "Each certificate is in force on the day the goods arrive: one that has lapsed is no valid required document (PAFN Art. 19: the health certificate in date), so it holds like a missing one. Clearing without a required document against a guarantee or undertaking is customs' to allow, in its own system (CCL Art. 48).",
+    fails: "holds", corrects: "sender",
     cases: [
       { given: "valid past the arrival date", then: "passes" },
-      { given: "lapsing before the arrival date", then: "flags" },
+      { given: "lapsing before the arrival date", then: "holds" },
     ],
-    cite: [CCL("48")],
-    open: "Hold or flag: a lapsed certificate is in effect a missing required document (holds), but its agency decides on it (flags).",
+    cite: [CCL("48"), r("pafn-res-6-2023", "18", "19")],
   },
   {
     key: "certificate-goods", rule: "The health certificate is for the goods on the invoice: the products, the quantities and the consignment.",
