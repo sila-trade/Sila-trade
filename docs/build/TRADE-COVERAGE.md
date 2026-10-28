@@ -31,7 +31,7 @@ is the yardstick: whether a CargoX customer can do it.
 |---|---|---|
 | Establish the sales contract | The proforma; the order answered by the supplier; Incoterms and payment at opening, correctable | Guided |
 | Order goods | The importer's order to the supplier | Guided |
-| Advise on delivery (notice of shipment) | Dates moved notify every party; the transport document's arrival notifies the importer | Guided; the **shipping advice as a document is missing** (see 4) |
+| Advise on delivery (notice of shipment) | Dates moved notify every party; the transport document's arrival notifies the importer; the seller's shipping advice where a credit calls for it | Guided |
 | Request payment | Proforma, invoice, bank's request for payment, bill of exchange | Guided |
 | Establish the transport contract | Booking dates; the line or forwarder named | Guided |
 | Collect, transport, deliver | Transport documents, arrival, delivery order | Guided |
@@ -87,8 +87,8 @@ has it, which the "Ask for a document" exit (step 3) gives for every one.
 
 ## 6. Incoterms 2020
 
-All 11 rules are guided, with who books, insures and clears; under EXW the buyer's own carrier issues the transport
-document (on the work branch). FCA's option for an on-board bill issued to the seller is **missing** (occasional, under
+All 11 rules are guided, with who books, insures and clears; under EXW the buyer books first and its own carrier issues
+it the transport document, which waits for the deal like a forwarder's (on the work branch). FCA's option for an on-board bill issued to the seller is **missing** (occasional, under
 credits). The notices each rule asks (A10/B10) are carried by the dates and the transport document's arrival.
 
 ## 7. eBL (DCSA)
