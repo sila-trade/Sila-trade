@@ -157,8 +157,9 @@ jobs:
           path: web/tests/e2e/out/*.log
 
   # (beside the server's tests, not after them: each has its own database and server, and either failing fails the run)
-  # The live suites in three jobs side by side, each with its own database, server and browser: every suite resets the
-  # database it starts from; the crawl walks every page as each party the run before it left behind.
+  # The live suites in four jobs side by side, each with its own database, server and browser: every suite resets the
+  # database it starts from; the crawl walks every page as each party the run before it left behind. The defect runs
+  # take a file wrong in each way the plan names, through every party's windows, to its resolution.
   live:
     runs-on: ubuntu-latest
     strategy:
@@ -171,6 +172,8 @@ jobs:
             suites: everyone everyone-ebl everyone-ebl-credit clearance choices sharing
           - group: imports-2
             suites: everyone-air everyone-road everyone-meat plant crawl
+          - group: defects
+            suites: defects defects-money
     name: live (${{ matrix.group }})
     services:
       postgres:
