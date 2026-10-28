@@ -109,6 +109,7 @@ const when = (o: Order) => {
     w.guarantee && "the goods taken against the bank's shipping guarantee",
     w.deposit && "a deposit before shipment, the balance against a copy of the transport document",
     w.drawn === false && "not a further shipment under a credit on another file",
+    w.multimodal && "under one multimodal bill from origin",
   ].filter(Boolean);
   return parts.length ? parts.join(", ") : "always";
 };

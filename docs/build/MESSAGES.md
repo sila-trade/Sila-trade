@@ -207,7 +207,7 @@ for the file's particulars.
 | Sent in again · {file} | أُرسل مجدداً · {file} | notice only |
 | Your question was answered | أُجيب عن سؤالكم | notice only |
 
-## To the forwarder (51)
+## To the forwarder (52)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -217,6 +217,7 @@ for the file's particulars.
 | {name} confirmed the balance arrived: send the originals · {file} | أكّدت {name} وصول الرصيد: أرسلوا الأصول · {file} | update |
 | {name} declined the order · {file} | اعتذرت {name} عن الطلب · {file} | correction, decision |
 | {name} gave its release · {file} | أعطى {name} إفراجه · {file} | update |
+| {name} had the bill of lading released by telex · {file} | طلبت {name} الإفراج البرقي عن بوليصة الشحن · {file} | update |
 | {name} has the bill of lading released by telex · {file} | تطلب {name} الإفراج البرقي عن بوليصة الشحن · {file} | update |
 | {name} is suspended on {name} · {file} | عُلّق {name} في {name} · {file} | update |
 | {name} is waiting for {n} document | {name} بانتظار مستند واحد | notice only |

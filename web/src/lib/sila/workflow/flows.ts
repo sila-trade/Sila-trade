@@ -16,9 +16,9 @@ import type { Mode, Payment, Shipment } from "../types";
  * confirms the deposit, from the proforma) */
 /** (`drawn`: a further shipment under a letter of credit already on another file, the deal and the credit standing there) */
 /** (`late`: the file opened once the goods had shipped: the deal struck, paid where it was paid in advance, the goods loaded) */
-export type Choices = { payment?: Payment; collection?: "dp" | "da"; mode?: Mode; bill?: "paper" | "swb" | "ebl"; books?: "seller" | "buyer"; guarantee?: boolean; deposit?: boolean; drawn?: boolean; late?: boolean };
+export type Choices = { payment?: Payment; collection?: "dp" | "da"; mode?: Mode; bill?: "paper" | "swb" | "ebl"; books?: "seller" | "buyer"; guarantee?: boolean; deposit?: boolean; drawn?: boolean; late?: boolean; multimodal?: boolean };
 /** The choices an order holds under (each list: any of them; absent: any). `guarantee`, `deposit`, `drawn`: with it, or without (absent: either). */
-export type When = { payment?: Payment[]; collection?: ("dp" | "da")[]; mode?: Mode[]; bill?: ("paper" | "swb" | "ebl")[]; books?: ("seller" | "buyer")[]; guarantee?: boolean; deposit?: boolean; drawn?: boolean; late?: boolean };
+export type When = { payment?: Payment[]; collection?: ("dp" | "da")[]; mode?: Mode[]; bill?: ("paper" | "swb" | "ebl")[]; books?: ("seller" | "buyer")[]; guarantee?: boolean; deposit?: boolean; drawn?: boolean; late?: boolean; multimodal?: boolean };
 
 /**
  * One order: `does` (a trace event, trace.ts) never happens before every event in `after` has. An event written
@@ -139,8 +139,9 @@ export const ORDERS: Order[] = [
     why: "The goods arrive after they are loaded.", rule: "TRADE-FLOWS S9–S12" },
   { id: "transport-loaded", step: "S9", does: "in:transport", after: ["loaded"],
     why: "The carrier issues the transport document once the goods are loaded (or received).", rule: "Maritime Law Art. 176–178; UCP 600 Art. 19–25; TRADE-FLOWS S9" },
-  // (one multimodal bill from origin to the land border: the goods are declared at the first GCC port they enter)
-  { id: "entry-after-sailing", step: "S12", does: "in:ENTRYDECL", after: ["in:transport", "loaded"], when: { mode: ["land"] },
+  // (one multimodal bill from origin to the land border: the goods are declared at the first GCC port they enter; goods a
+  // seller in the GCC sends from its stock entered before the sale, their declaration already made)
+  { id: "entry-after-sailing", step: "S12", does: "in:ENTRYDECL", after: ["in:transport", "loaded"], when: { mode: ["land"], multimodal: true },
     why: "The goods are declared at the GCC port they first enter, once they reach it under the multimodal bill from origin; the duty paid there, they go on to Kuwait.", rule: "GCC Common Customs Law Arts. 69–73" },
   { id: "do-arrival", step: "S13", does: "in:DO", after: ["arrived"], when: { mode: ["sea", "air"] },
     why: "The carrier's agent issues the delivery order once the goods have arrived.", rule: "Maritime Law Art. 184; TRADE-FLOWS S12–S13" },
@@ -247,6 +248,7 @@ export const choicesOf = (s: Shipment): Choices => ({
   ...(s.balanceDue ? { deposit: true } : {}),
   ...(s.drawnUnder ? { drawn: true } : {}),
   ...(s.shippedAtOpening ? { late: true } : {}),
+  ...(s.multimodal ? { multimodal: true } : {}),
 });
 
 /** Whether an order holds for a file opened with these choices. */
@@ -255,5 +257,6 @@ export function holds(o: Order, c: Choices): boolean {
   if (!w) return true;
   const ok = <T>(list: T[] | undefined, v: T | undefined) => !list || (v !== undefined && list.includes(v));
   return ok(w.payment, c.payment) && ok(w.collection, c.collection) && ok(w.mode, c.mode) && ok(w.bill, c.bill) && ok(w.books, c.books)
-    && (w.guarantee === undefined || w.guarantee === !!c.guarantee) && (w.deposit === undefined || w.deposit === !!c.deposit) && (w.drawn === undefined || w.drawn === !!c.drawn) && (w.late === undefined || w.late === !!c.late);
+    && (w.guarantee === undefined || w.guarantee === !!c.guarantee) && (w.deposit === undefined || w.deposit === !!c.deposit) && (w.drawn === undefined || w.drawn === !!c.drawn) && (w.late === undefined || w.late === !!c.late)
+    && (w.multimodal === undefined || w.multimodal === !!c.multimodal);
 }

@@ -461,7 +461,7 @@ export function waitsFor(it: ChecklistItem, s: { checklist?: ChecklistItem[] }):
   const pre = t ? s.checklist?.find((i) => i.type === t) : undefined;
   return pre && isOpen(pre) ? pre : undefined;
 }
-type When = Pick<Shipment, "etd" | "eta" | "mode"> & Partial<Pick<Shipment, "bankRelease" | "originals" | "guarantee" | "billKind" | "balanceDue" | "balanceReceived" | "balancePending" | "payment">> & { checklist?: ChecklistItem[]; declaration?: Shipment["declaration"]; bankHold?: Shipment["bankHold"] };
+type When = Pick<Shipment, "etd" | "eta" | "mode"> & Partial<Pick<Shipment, "bankRelease" | "originals" | "guarantee" | "billKind" | "balanceDue" | "balanceReceived" | "balancePending" | "payment" | "multimodal">> & { checklist?: ChecklistItem[]; declaration?: Shipment["declaration"]; bankHold?: Shipment["bankHold"] };
 /** Open, and something can be done about it now (a correction always can). */
 export const isActionable = (it: ChecklistItem, s: When, now: number) => {
   if (!isOpen(it)) return false;
@@ -480,9 +480,10 @@ export const isActionable = (it: ChecklistItem, s: When, now: number) => {
   if (it.key === BALANCE && !s.checklist?.some((i) => CARRIAGE_TYPES.includes(i.type) && (!!i.doc || !!i.held))) return false;
   // the freight invoice follows the booking: once the transport document is issued
   if (it.type === "FREIGHT" && s.checklist?.some((i) => TRANSPORT.includes(i.type) && isOpen(i))) return false;
-  // the declaration at the first GCC port the goods enter follows them there: once the multimodal bill is in and they
-  // have sailed (GCC Common Customs Law Arts. 69–73)
-  if (it.type === "ENTRYDECL" && (s.checklist?.some((i) => TRANSPORT.includes(i.type) && isOpen(i)) || (!!s.etd && kwDay(now) < kwDay(s.etd)))) return false;
+  // under one multimodal bill from outside the GCC, the declaration at the first GCC port the goods enter follows them
+  // there: once the bill is in and they have sailed (GCC Common Customs Law Arts. 69–73). Goods a seller in the GCC sends
+  // from its stock entered before the sale: their declaration is made already
+  if (it.type === "ENTRYDECL" && s.multimodal && (s.checklist?.some((i) => TRANSPORT.includes(i.type) && isOpen(i)) || (!!s.etd && kwDay(now) < kwDay(s.etd)))) return false;
   // what follows the declaration (an agency's release, a land pre-clearance) is in other systems: never Sila's to ask
   if (gateOf(it) === "release" || fromFiling(it)) return false;
   const from = availableFrom(it, s);

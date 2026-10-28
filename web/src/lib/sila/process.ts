@@ -98,7 +98,7 @@ const ARRIVAL: DocType[] = ["ARRIVAL", "DO", "PRE", "TEMP", "MASTER"];
  */
 export const stepRank = (i: Pick<ChecklistItem, "type"> & Partial<Pick<ChecklistItem, "addedBy" | "due">>): number =>
   PAPERS.includes(i.type) ? 8 : i.type === "PROFORMA" ? 1 : APPROVALS.includes(i.type) && i.due === "before_shipping" ? 2
-    : CREDIT.includes(i.type) || i.addedBy === "bank" ? 3 : APPROVALS.includes(i.type) ? 5 : TRANSPORT.includes(i.type) || i.type === "FREIGHT" || i.type === "ENTRYDECL" ? 6 : ARRIVAL.includes(i.type) ? 7 : 4;
+    : CREDIT.includes(i.type) || i.addedBy === "bank" ? 3 : APPROVALS.includes(i.type) ? 5 : TRANSPORT.includes(i.type) || i.type === "FREIGHT" ? 6 : ARRIVAL.includes(i.type) ? 7 : 4;
 /**
  * Under a credit or paid in advance, the permits the goods need before they ship: the importer gets them, with the
  * seller's proforma, before it asks its bank for the credit or sends the money.
@@ -132,8 +132,9 @@ export function stepsOf(s: Shipment, now: number, creditIn = true, sets: Pick<Ba
   const advance = prepaid ? items((i) => !bankAsk(i) && (i.type === "SETTLE" || (i.owner === s.exporter && BEFORE_PAYMENT.includes(i.type)))) : [];
   const credit = items((i) => (CREDIT.includes(i.type) && !advance.includes(i)) || bankAsk(i));
   // (the freight invoice is the carriage's, issued with the booking: it goes with the transport document; so does the
-  // declaration at the first GCC port a multimodal bill's goods enter, on their way to the border)
-  const carriage = (i: ChecklistItem) => TRANSPORT.includes(i.type) || i.type === "FREIGHT" || i.type === "ENTRYDECL";
+  // declaration at the first GCC port a multimodal bill's goods enter, on their way to the border. Goods a seller in the
+  // GCC sends from its stock were declared before the sale: that declaration is among the seller's documents)
+  const carriage = (i: ChecklistItem) => TRANSPORT.includes(i.type) || i.type === "FREIGHT" || (i.type === "ENTRYDECL" && !!s.multimodal);
   const supplier = items((i) => !bankAsk(i) && !advance.includes(i) && !PAPERS.includes(i.type) && !CREDIT.includes(i.type) && !carriage(i) && !APPROVALS.includes(i.type) && !ARRIVAL.includes(i.type));
   // (a broker or forwarder sees neither the proforma nor the transfer, but is told the payment is pending)
   const paying = s.payment === "advance" && advancePending(s) && !filed;
