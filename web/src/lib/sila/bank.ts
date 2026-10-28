@@ -1,5 +1,5 @@
 import { type Bi, arDaysOf, enDays, lowerFirst } from "../i18n";
-import { CARRIAGE_TYPES, DOC_GROUPS, docOn, ORIGINAL_CERTS, PAPER_TYPES } from "./catalog";
+import { CARRIAGE_TYPES, DOC_GROUPS, docOn, incotermOf, ORIGINAL_CERTS, PAPER_TYPES } from "./catalog";
 import { addDays, bankDocsFor, heldForBalance, collectingOf, creditBank, creditDoc, DAY, docOf, drawnElsewhere, insuranceAgainst, insuranceDoc, isDeclared, madeOutTo } from "./engine";
 import type { Advice, BankActKind, BankSet, Disposal, Doc, DocType, Shipment, Short, State } from "./types";
 import { fmtDate, kwDay, kwDays } from "../format";
@@ -78,7 +78,13 @@ export function creditConfirmed(st: Pick<State, "docs" | "orgs">, s: Shipment): 
  * the proforma came first, with no proforma on it, was asked for everything at once.)
  */
 export const heldForCredit = (st: Pick<State, "docs" | "orgs">, s: Shipment, i: { owner: string; type: string }) =>
-  ((i.owner === s.exporter && i.type !== "PROFORMA") || (!!s.forwarder && i.owner === s.forwarder)) && creditPending(st, s);
+  ((i.owner === s.exporter && i.type !== "PROFORMA") || (!!s.forwarder && i.owner === s.forwarder) || buyersCarriage(s, i)) && creditPending(st, s);
+/**
+ * The transport document the buyer's own carrier issues to it (EXW with no forwarder named: Incoterms 2020 EXW B4, B6):
+ * the buyer books on the deal, and under a credit on its terms, as its forwarder would.
+ */
+const buyersCarriage = (s: Shipment, i: { owner: string; type: string }) =>
+  !s.forwarder && i.owner === s.importer && CARRIAGE_TYPES.includes(i.type as DocType) && incotermOf(s.incoterm ?? "").rule === "EXW";
 /** Whether the file waits for its credit to count (in a view without the credit, as worked out where it is seen). */
 export const creditPending = (st: Pick<State, "docs" | "orgs">, s: Shipment) => s.creditPending
   ?? (s.payment === "lc" && !isDeclared(s) && s.checklist.some((x) => x.type === "PROFORMA" || x.rule === "P-PROFORMA") && !creditConfirmed(st, s));
@@ -93,7 +99,7 @@ export const BEFORE_PAYMENT: DocType[] = ["PROFORMA", "GTEC", "SDS"];
 export const advancePending = (s: Shipment) => s.advancePending
   ?? (s.payment === "advance" && !s.advanceReceived && !isDeclared(s) && !s.shippedAtOpening && s.checklist.some((x) => x.rule === "P-PROFORMA"));
 export const heldForAdvance = (s: Shipment, i: { owner: string; type: string }) =>
-  ((i.owner === s.exporter && !BEFORE_PAYMENT.includes(i.type as DocType)) || (!!s.forwarder && s.forwarder !== s.exporter && i.owner === s.forwarder)) && advancePending(s);
+  ((i.owner === s.exporter && !BEFORE_PAYMENT.includes(i.type as DocType)) || (!!s.forwarder && s.forwarder !== s.exporter && i.owner === s.forwarder) || buyersCarriage(s, i)) && advancePending(s);
 /**
  * By collection or on open account, the deal comes first too (TRADE-FLOWS S3): the seller's proforma states the goods,
  * the price, the Incoterm and the payment term (under a collection, the importer's bank that collects). Until it is in,
@@ -103,7 +109,7 @@ export const heldForAdvance = (s: Shipment, i: { owner: string; type: string }) 
 export const proformaPending = (s: Shipment) => s.proformaPending
   ?? ((s.payment === "cad" || s.payment === "open") && !isDeclared(s) && !s.shippedAtOpening && s.checklist.some((x) => x.rule === "P-PROFORMA" && !x.doc));
 export const heldForProforma = (s: Shipment, i: { owner: string; type: string }) =>
-  ((i.owner === s.exporter && i.type !== "PROFORMA") || (!!s.forwarder && s.forwarder !== s.exporter && i.owner === s.forwarder)) && proformaPending(s);
+  ((i.owner === s.exporter && i.type !== "PROFORMA") || (!!s.forwarder && s.forwarder !== s.exporter && i.owner === s.forwarder) || buyersCarriage(s, i)) && proformaPending(s);
 /** What the seller (or the importer's forwarder) isn't asked for yet: it waits for the proforma, the credit, or the payment. */
 export const heldBack = (st: Pick<State, "docs" | "orgs">, s: Shipment, i: { owner: string; type: string }) => heldForCredit(st, s, i) || heldForAdvance(s, i) || heldForProforma(s, i);
 
@@ -150,7 +156,17 @@ export function presentBy(st: Pick<State, "docs">, s: Shipment): string | undefi
   const planned = s.etd && (!k.latestShipment || kwDay(s.etd) <= kwDay(k.latestShipment)) ? s.etd : undefined;
   const shipped = TRANSPORT.map((t) => docOf(st, s, t)).find(Boolean)?.date ?? planned ?? k.latestShipment;
   const by = shipped ? addDays(shipped, k.presentationDays) : undefined;
-  return by && k.expiry ? (kwDay(by) < kwDay(k.expiry) ? by : k.expiry) : by ?? k.expiry;
+  const last = by && k.expiry ? (kwDay(by) < kwDay(k.expiry) ? by : k.expiry) : by ?? k.expiry;
+  // a last day on which the issuing bank is closed moves to its next banking day (UCP 600 Art. 29 a; Commercial Code
+  // Art. 373(2)); a credit available with a bank abroad keeps the day: that bank's week isn't Sila's to know
+  return last && !k.availableWith?.trim() ? bankOpenFrom(last) : last;
+}
+/** The day itself, or the first banking day after it where it falls on the deployment's weekend (home.ts). */
+export function bankOpenFrom(iso: string): string {
+  const dow = (x: number) => new Date(new Date(x).toLocaleString("en-US", { timeZone: HOME.timeZone })).getDay();
+  let t = new Date(iso).getTime();
+  while (HOME.weekend.includes(dow(t))) t += DAY;
+  return new Date(t).toISOString();
 }
 
 /**

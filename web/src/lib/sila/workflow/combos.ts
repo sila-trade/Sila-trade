@@ -8,9 +8,11 @@ export type Dims = Record<string, readonly string[]>;
 export type Combo = Record<string, string>;
 /**
  * Whether a combination can be opened. It is asked of partial combinations too, as the walks are built choice by choice:
- * a rule holds while what it reads isn't chosen yet.
+ * a rule holds while what it reads isn't chosen yet. `ahead` names choices to look ahead to, each with the choices its
+ * rules read: a partial combination none of whose values for such a choice goes with is given up at once, rather than
+ * after every combination of the choices between (a choice many rules read, chosen last).
  */
-export type Valid = (c: Combo) => boolean;
+export type Valid = ((c: Combo) => boolean) & { ahead?: Record<string, readonly string[]> };
 
 /** Every combination of the choices that `valid` lets through (for a few small choices only: it lists them all). */
 export function every(dims: Dims, valid: Valid = () => true): Combo[] {
@@ -42,9 +44,30 @@ function search(dims: Dims, valid: Valid, part: Combo): Combo | undefined {
   if (!valid(part)) return undefined;
   const k = Object.keys(dims).find((x) => part[x] === undefined);
   if (!k) return part;
+  for (const [x, reads] of Object.entries(valid.ahead ?? {})) if (part[x] === undefined && dims[x] && !takes(dims, valid, part, x, reads)) return undefined;
   for (const v of dims[k]) { const c = complete(dims, valid, { ...part, [k]: v }); if (c) return c; }
   return undefined;
 }
+
+/**
+ * Whether choice `x` has a value that goes with the partial combination. Its rules read only `reads`, so the answer
+ * depends on those alone (the rest of the combination already holds), and is remembered by them.
+ */
+function takes(dims: Dims, valid: Valid, part: Combo, x: string, reads: readonly string[]): boolean {
+  let byRule = ahead.get(dims);
+  if (!byRule) ahead.set(dims, (byRule = new WeakMap()));
+  let seen = byRule.get(valid);
+  if (!seen) byRule.set(valid, (seen = new Map()));
+  const key = `${x}\u0002${reads.map((r) => part[r] ?? "").join("\u0001")}`;
+  let ok = seen.get(key);
+  if (ok === undefined) {
+    const read: Combo = Object.fromEntries(reads.filter((r) => part[r] !== undefined).map((r) => [r, part[r]]));
+    ok = dims[x].some((v) => valid({ ...read, [x]: v }));
+    seen.set(key, ok);
+  }
+  return ok;
+}
+const ahead = new WeakMap<Dims, WeakMap<Valid, Map<string, boolean>>>();
 
 const pairKey = (a: string, va: string, b: string, vb: string) => `${a}=${va}|${b}=${vb}`;
 /** The pairs of values a combination meets. */

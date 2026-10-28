@@ -353,7 +353,7 @@ for the file's particulars.
 | Amendment {n} to letter of credit {ref} from {name} · {file} | التعديل {n} على الاعتماد {ref} من {name} · {file} | update |
 | Another government agency: Released · {file} | جهة حكومية أخرى: أُفرج عنها · {file} | update |
 | B/L sent back to {name} · {file} | إعادة البوليصة إلى {name} للتصحيح · {file} | notice only |
-| Beneficiary's certificate submitted · {file} | قُدّم شهادة المستفيد · {file} | notice only |
+| Beneficiary's certificate submitted · {file} | قُدّم شهادة المستفيد · {file} | received |
 | Bill of exchange submitted · {file} | قُدّم الكمبيالة · {file} | received |
 | Bill of lading amended · {file} | عُدّلت بوليصة الشحن · {file} | bill_of_lading |
 | Bill of lading issued · {file} | صدرت بوليصة الشحن · {file} | bill_of_lading |

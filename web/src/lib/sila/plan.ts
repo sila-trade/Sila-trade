@@ -1402,6 +1402,19 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
       body: tx(`You handed your documents to ${them} on ${day(myHand.at, "en")}: ${left.length} to send. Take them back to send them yourselves.`, `سلّمتم مستنداتكم إلى ${them} في ${day(myHand.at, "ar")}: ${left.length} للإرسال. استعيدوها لترسلوها بأنفسكم.`),
       primary: { kind: "takeBack", label: tx("Take them back", "استعيدوها") }, secondary: message(myHand.to) };
   }
+  // under E and F terms with no forwarder on the file, the importer contracts the carriage itself, and tells the seller
+  // when and where to hand the goods over (Incoterms 2020 B4, B10); under EXW its own carrier issues it the transport
+  // document (B6), which it is asked for once booked
+  const bookCarriage = (): Plan => ({
+    tone: "do", offline: true, title: tx("Book the carriage", "احجزوا الشحن"),
+    body: s.incoterm === "EXW"
+      ? tx(`Under EXW you contract the carriage: book it with a carrier or a forwarder, and tell ${name(s.exporter)} when your carrier collects the goods from it. Add the dates here once booked: the documents' deadlines count from them. A forwarder that books it for you is named on the file, for its freight invoice.`,
+        `بموجب EXW تتعاقدون أنتم على النقل: احجزوه لدى ناقل أو وكيل شحن، وأبلغوا ${name(s.exporter)} بموعد استلام ناقلكم للبضاعة منها. أضيفوا المواعيد هنا بعد الحجز، فمنها تُحسب مواعيد المستندات. وإن حجزه لكم وكيل شحن فسمّوه في الملف لفاتورة الشحن.`)
+      : tx(`Under ${s.incoterm} you contract the carriage: book it with a carrier or a forwarder, and give ${name(s.exporter)} ${s.mode === "air" ? "the flight" : s.mode === "land" ? "the truck and pick-up date" : "the vessel"}, the cut-off and where to deliver the goods. Add the dates here once booked: the documents' deadlines count from them. A forwarder that books it for you is named on the file, for its freight invoice.`,
+        `بموجب ${s.incoterm} تتعاقدون أنتم على النقل: احجزوه لدى ناقل أو وكيل شحن، وأعطوا ${name(s.exporter)} ${s.mode === "air" ? "الرحلة" : s.mode === "land" ? "الشاحنة وموعد الاستلام" : "السفينة"} وموعد الإقفال ومكان تسليم البضاعة. أضيفوا المواعيد هنا بعد الحجز، فمنها تُحسب مواعيد المستندات. وإن حجزه لكم وكيل شحن فسمّوه في الملف لفاتورة الشحن.`),
+    primary: message(s.exporter), secondary: { kind: "details", label: tx("Name your forwarder", "سمّوا وكيل الشحن") } });
+  const ownCarriage = isImporter && !s.forwarder && !sellerCarries(s.incoterm) && !s.etd && mineNow.length > 0 && TRANSPORT_ITEMS.includes(mineNow[0].type) && !mineNow[0].doc && mineNow[0].state !== "needs_correction";
+  if (ownCarriage) return bookCarriage();
   if (mineNow.length) {
     // under a collection the supplier's documents and the bill wait on the bank: naming it comes before the rest
     if (bankToName && (mineNow[0].type === "LC" || s.payment === "cad")) return nameBankPlan();
@@ -1680,14 +1693,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
   // when and where to hand the goods over (Incoterms 2020 B4, B10). It gives the dates its booking has: with them on
   // the file, the booking is made
   const toBook = isImporter && !s.forwarder && !sellerCarries(s.incoterm) && !s.etd ? othersNow.find((i) => TRANSPORT_ITEMS.includes(i.type) && !i.doc) : undefined;
-  if (toBook) return {
-    tone: "do", offline: true, title: tx("Book the carriage", "احجزوا الشحن"),
-    body: s.incoterm === "EXW"
-      ? tx(`Under EXW you contract the carriage: book it with a carrier or a forwarder, and tell ${name(s.exporter)} when your carrier collects the goods from it. Add the dates here once booked: the documents' deadlines count from them. A forwarder that books it for you is named on the file, for its freight invoice.`,
-        `بموجب EXW تتعاقدون أنتم على النقل: احجزوه لدى ناقل أو وكيل شحن، وأبلغوا ${name(s.exporter)} بموعد استلام ناقلكم للبضاعة منها. أضيفوا المواعيد هنا بعد الحجز، فمنها تُحسب مواعيد المستندات. وإن حجزه لكم وكيل شحن فسمّوه في الملف لفاتورة الشحن.`)
-      : tx(`Under ${s.incoterm} you contract the carriage: book it with a carrier or a forwarder, and give ${name(s.exporter)} ${s.mode === "air" ? "the flight" : s.mode === "land" ? "the truck and pick-up date" : "the vessel"}, the cut-off and where to deliver the goods. Add the dates here once booked: the documents' deadlines count from them. A forwarder that books it for you is named on the file, for its freight invoice.`,
-        `بموجب ${s.incoterm} تتعاقدون أنتم على النقل: احجزوه لدى ناقل أو وكيل شحن، وأعطوا ${name(s.exporter)} ${s.mode === "air" ? "الرحلة" : s.mode === "land" ? "الشاحنة وموعد الاستلام" : "السفينة"} وموعد الإقفال ومكان تسليم البضاعة. أضيفوا المواعيد هنا بعد الحجز، فمنها تُحسب مواعيد المستندات. وإن حجزه لكم وكيل شحن فسمّوه في الملف لفاتورة الشحن.`),
-    primary: message(s.exporter), secondary: { kind: "details", label: tx("Name your forwarder", "سمّوا وكيل الشحن") } };
+  if (toBook) return bookCarriage();
   if (asking) return { tone: "wait", title: tx(`Waiting for ${name(asking)} to accept shipment ${s.id}`, `بانتظار قبول ${name(asking)} للشحنة ${s.id}`),
     body: s.brokerAskedAt ? tx("The shipment is in its requests. You're told when it answers.", "الشحنة في طلباته، ويصلكم ردّه حين يجيب.") : tx("Your appointment is in its requests. You're told when it answers.", "تفويضكم في طلباته، ويصلكم ردّه حين يجيب."), primary: message(asking) };
   // the seller paid through the banks: its documents went to the buyer's bank with the last of them; held only when
@@ -1699,13 +1705,15 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     primary: { kind: "link", href: "#collection", label: tx("Give the instruction", "أعطوا التعليمات") }, secondary: message(s.importer) };
   const bk = creditOf(st, s);
   const toPresent = me.org.id === s.exporter && s.bank ? presentationDue(st, s, new Date(now).toISOString()) : undefined;
+  // (an amendment the beneficiary hasn't answered: a presentation that follows it is its acceptance)
+  const openAmendment = s.payment === "lc" ? s.docs.map((id) => st.docs[id]).find((d) => d?.type === "LC" && d.amendment?.state === "pending")?.amendment?.no : undefined;
   if (toPresent) return toPresent.held.length ? {
     tone: "fix", title: tx(`Sila's check found ${toPresent.held.length === 1 ? "a problem" : `${toPresent.held.length} problems`} before ${bankName}`, `وجد فحص صلة ${toPresent.held.length === 1 ? "ملاحظة" : `${toPresent.held.length} ملاحظات`} قبل ${bankName}`),
     body: `${sentence(toPresent.held.map((r) => `${L(r.label)}: ${L(r.detail)}`).join(tx("; ", "؛ ")))}${toPresent.held.every((r) => r.credit) ? tx(`Once the credit is amended they go to ${bankName}, or present them as they are: the bank decides.`, `بعد تعديل الاعتماد تُرسل إلى ${bankName}، أو قدّموها كما هي: والقرار للبنك.`) : toPresent.held.some((r) => r.credit) ? tx(`Correct the document, and ask ${name(s.importer)} to have the credit amended for the rest; then they go to ${bankName}. Or present them as they are: the bank decides.`, `صحّحوا المستند، واطلبوا من ${name(s.importer)} تعديل الاعتماد في الباقي؛ ثم تُرسل إلى ${bankName}. أو قدّموها كما هي: والقرار للبنك.`) : tx(`Correct the document and the documents go to ${bankName} as corrected, or present them as they are: the bank decides.`, `صحّحوا المستند فتُرسل المستندات إلى ${bankName} مصحّحة، أو قدّموها كما هي: والقرار للبنك.`)}`,
     primary: { kind: "link", href: "#bank", label: tx("Review and decide", "راجعوا وقرّروا") }, secondary: message(s.importer),
   } : {
     tone: "do", title: tx(`Present your documents to ${bankName}`, `قدّموا مستنداتكم إلى ${bankName}`),
-    body: tx(`Every document ${bk?.ref ?? (s.payment === "lc" ? "the credit" : "the collection")} calls for is in.`, `اكتملت كل المستندات التي يطلبها ${bk?.ref ?? (s.payment === "lc" ? "الاعتماد" : "التحصيل")}.`),
+    body: `${tx(`Every document ${bk?.ref ?? (s.payment === "lc" ? "the credit" : "the collection")} calls for is in.`, `اكتملت كل المستندات التي يطلبها ${bk?.ref ?? (s.payment === "lc" ? "الاعتماد" : "التحصيل")}.`)}${openAmendment ? ` ${tx(`Amendment ${openAmendment} is still open: documents presented as it has them count as accepting it (UCP 600 Art. 10(c)).`, `التعديل ${openAmendment} ما زال مفتوحاً: تقديم المستندات وفقه يُعدّ قبولاً له (المادة 10(ج) من UCP 600).`)}` : ""}`,
     primary: { kind: "link", href: "#bank", label: tx("Present them", "قدّموها") }, secondary: message(s.importer),
   };
   { const p = sellerSetPlan(); if (p) return p; }

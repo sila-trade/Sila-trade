@@ -2290,7 +2290,9 @@
    "to": [
     "importer"
    ],
-   "mail": []
+   "mail": [
+    "received"
+   ]
   },
   {
    "en": "Bill of exchange needs correction · {file}",

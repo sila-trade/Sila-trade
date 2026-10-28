@@ -31,7 +31,7 @@ import { bankAtWork, bankSpace, CUSTOMS, needsDoc, releasePlan, seesDoc, toRelea
 import { breaches, record, type Trace } from "@core/workflow/check";
 import { holds, ORDERS } from "@core/workflow/flows";
 import { choicesOf, observe } from "@core/workflow/trace";
-import { type Combo, complete, every, pairwise, unmet } from "@core/workflow/combos";
+import { type Combo, type Valid, complete, every, pairwise, unmet } from "@core/workflow/combos";
 import { leaks } from "@core/workflow/sees";
 import { messageProblems } from "@core/workflow/messages";
 import { catalogueProblems, flushRecorded } from "./catalogue";
@@ -381,7 +381,9 @@ const VALID: [string[], (c: Combo) => boolean][] = [
   [["agent", "carriage"], (c) => c.agent === "sila" || c.carriage.startsWith("sea") || c.carriage === "air"],
   [["line", "books", "carriage"], (c) => c.line === "sila" || (c.books === "line" && (c.carriage === "sea-paper" || c.carriage === "sea-swb"))],
 ];
-const validCombo = (c: Combo) => VALID.every(([ks, f]) => ks.some((k) => c[k] === undefined) || f(c));
+const validCombo: Valid = (c: Combo) => VALID.every(([ks, f]) => ks.some((k) => c[k] === undefined) || f(c));
+// (the pace is chosen last and read by most rules: the search looks ahead to it, with the choices its rules read)
+validCombo.ahead = { pace: [...new Set(VALID.filter(([ks]) => ks.includes("pace")).flatMap(([ks]) => ks))].filter((k) => k !== "pace") };
 /** What a generated combination opens the file with, and how. */
 function openingOf(c: Combo): [Partial<NewShipment>, Setup] {
   const x = SELLERS[c.seller], place = buyerBooks(c) ? x.city : POSTS[c.post].name.en.replace(/ (Port|border)$/, "").replace("Kuwait International Airport", "Kuwait");
@@ -2144,7 +2146,7 @@ beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); if (OUT) fs.
 afterAll(() => flushRecorded());
 beforeEach(() => {
   if (tariffMoved) { loadTariffFile(tariffPath()); tariffMoved = false; }
-  resetEnv(); now = AT; n = 1; step = 0; log = []; texts = []; problems = []; seenPlans = {}; trace = new Map(); pace = "as-told"; turned = false; how = SETUP; lineOrigin = undefined; supplier = undefined; client = undefined; earlier = undefined; ncvUntil = undefined; declined = new Set(); once = new Set(); failed = new Set(); wasParties = []; extra = ""; setEnv({ fabricate: false, now: () => now });
+  resetEnv(); now = AT; n = 1; step = 0; changes = 0; viewsOf = { changes: -1, now: -1 }; views = new Map(); plans = new Map(); log = []; texts = []; problems = []; seenPlans = {}; trace = new Map(); pace = "as-told"; turned = false; how = SETUP; lineOrigin = undefined; supplier = undefined; client = undefined; earlier = undefined; ncvUntil = undefined; declined = new Set(); once = new Set(); failed = new Set(); wasParties = []; extra = ""; setEnv({ fabricate: false, now: () => now });
   st = seed(iso(AT));
   st.orgs.qibla = { ...st.orgs.qibla, member: true };
   alone(st);
