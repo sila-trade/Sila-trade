@@ -70,7 +70,7 @@ let t;
   await col.screenshot({ path: `${t.OUT}/sharing-2-second-supplier.png`, fullPage: true });
 
   // ---- financed by Murabaha on a credit; the bank's decision recorded from its letter
-  const desks = await opening({ name: "Foshan Grand Office Furniture Co., Ltd.", email: "export@grandoffice.example", country: "CN", codes: ["940330000000"], terms: /^CFR/, pay: /^Letter of credit/, finance: /^Murabaha/ });
+  const desks = await opening({ name: "Foshan Grand Office Furniture Co., Ltd.", email: "export@grandoffice.example", country: "CN", codes: ["940330100000"], terms: /^CFR/, pay: /^Letter of credit/, finance: /^Murabaha/ });
   st = await until(col, (x) => !!fileOf(x, desks));
   ok(fileOf(st, desks)?.financing?.kind === "murabaha", `the importer asks for Murabaha as it opens the file (${JSON.stringify(fileOf(st, desks)?.financing)})`);
   await col.goto("about:blank"); await col.goto(`${B}/trade/shipment/?id=${desks}#documents`); await col.waitForTimeout(1800);

@@ -506,6 +506,14 @@ async function layoutProblemsImpl(p) {
       if (!el.getClientRects().length || c.textOverflow === "ellipsis" || c.overflowX !== "hidden" || el.clientWidth <= 1) continue;
       if (el.scrollWidth > el.clientWidth + 2) out.push(`${tag(el)} cuts its text (${el.scrollWidth}px in ${el.clientWidth}px): ${el.innerText.replace(/\s+/g, " ").slice(0, 60)}`);
     }
+    // an English text cut short in a box that runs right to left loses its start, not its end: it gives itself its own
+    // direction (dir="auto")
+    for (const el of document.querySelectorAll("main *")) {
+      const c = getComputedStyle(el);
+      if (c.textOverflow !== "ellipsis" || c.direction !== "rtl" || !el.getClientRects().length || el.scrollWidth <= el.clientWidth + 2) continue;
+      const text = el.innerText.replace(/\s+/g, " ").trim();
+      if (/[A-Za-z]/.test(text) && !/[\u0600-\u06FF]/.test(text)) out.push(`${tag(el)} cuts the start of its English text on an Arabic page: ${text.slice(0, 60)}`);
+    }
     // (a row that scrolls sideways, such as the tabs, holds what is past the edge on purpose)
     const scrolls = (el) => { for (let n = el.parentElement; n && n !== document.body; n = n.parentElement) if (/auto|scroll/.test(getComputedStyle(n).overflowX)) return true; return false; };
     for (const el of document.querySelectorAll("main button, main a, main input, main select, main h1, main h2, main h3")) {

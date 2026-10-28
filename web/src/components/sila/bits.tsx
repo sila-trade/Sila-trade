@@ -319,7 +319,8 @@ export function OrgLine({ org, className, flag = true }: { org?: Org; className?
   return (
     <span className={cx("inline-flex min-w-0 items-center gap-1.5", className)}>
       {flag && <Flag cc={org.country} />}
-      <span className="truncate">{L(org.short)}</span>
+      {/* (its own direction: an English name cut short loses its end, not its start, on an Arabic page) */}
+      <span dir="auto" className="truncate">{L(org.short)}</span>
       <TrustMark org={org} />
     </span>
   );

@@ -766,7 +766,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
       if (last.kind !== "released" && last.kind !== "paid" && last.kind !== "complying") return { tone: "wait", title: L(actName(s, last.kind)), body: s.collection === "da"
         ? tx(`${at}${ref}. The bank releases the documents to ${name(s.importer)} once it accepts the draft, and records it here.`, `${at}${ref}. يفرج البنك عن المستندات إلى ${name(s.importer)} عند قبولها الكمبيالة ويسجّل ذلك هنا.`)
         : tx(`${at}${ref}. The bank releases the documents to ${name(s.importer)} once paid, and records it here.`, `${at}${ref}. يفرج البنك عن المستندات إلى ${name(s.importer)} عند السداد ويسجّل ذلك هنا.`), primary: open };
-      return { tone: "done", title: L(actName(s, last.kind)), body: tx(`${at}${ref}, ${day(last.at, "en")}. Payment comes to you through your bank.`, `${at}${ref}، ${day(last.at, "ar")}. يصلكم السداد عبر بنككم.`), primary: open };
+      return { tone: "done", title: L(actName(s, last.kind, mySet.acts)), body: tx(`${at}${ref}, ${day(last.at, "en")}. Payment comes to you through your bank.`, `${at}${ref}، ${day(last.at, "ar")}. يصلكم السداد عبر بنككم.`), primary: open };
     }
     return undefined;
   };
@@ -953,7 +953,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
         : said ? tx(`It fell due on ${day(last.maturity, "en")}. ${buyer} won't pay it: ${said.reason ?? ""}. Record it not paid; ${seller} hears it with these reasons.`, `استحقت في ${day(last.maturity, "ar")}. لن تسدّدها ${buyer}: ${said.reason ?? ""}. سجّلوها غير مسددة، فتصل ${seller} مع هذه الأسباب.`)
         : tx(`It fell due on ${day(last.maturity, "en")}: record whether ${buyer} paid it.`, `استحقت في ${day(last.maturity, "ar")}: سجّلوا هل سدّدتها ${buyer}.`), primary: open };
     }
-    if (set && last) return { tone: "wait", title: L(actName(s, last.kind)), body: last.kind === "accepted" && last.maturity
+    if (set && last) return { tone: "wait", title: L(actName(s, last.kind, set.acts)), body: last.kind === "accepted" && last.maturity
       ? tx(`The draft matures on ${day(last.maturity, "en")}: record then whether it is paid.`, `تستحق الكمبيالة في ${day(last.maturity, "ar")}: سجّلوا حينها هل دُفعت.`)
       : tx(`${last.ref ? `Reference ${last.ref}, ` : ""}${day(last.at, "en")}.`, `${last.ref ? `المرجع ${last.ref}، ` : ""}${day(last.at, "ar")}.`), primary: open };
     // its part done: the last act on the set presented to it, whatever the declaration's state
@@ -961,10 +961,10 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     const end = ended?.acts?.at(-1);
     // returned under a credit still open: the beneficiary may present corrected documents to it again (UCP 600 Art. 16)
     const openTill = s.payment === "lc" && end?.kind === "returned" && !s.cancelled ? presentBy(st, s) : undefined;
-    if (ended && end && openTill && kwDay(new Date(now).toISOString()) <= kwDay(openTill) && !nextActs(s, ended, st.bankSets).length) return { tone: "wait", title: L(actName(s, end.kind)),
+    if (ended && end && openTill && kwDay(new Date(now).toISOString()) <= kwDay(openTill) && !nextActs(s, ended, st.bankSets).length) return { tone: "wait", title: L(actName(s, end.kind, ended.acts)),
       body: tx(`${end.ref ? `Reference ${end.ref}, ` : ""}${day(end.at, "en")}. ${name(s.exporter)} may present corrected documents under the credit until ${day(openTill, "en")}: they come to you here.`, `${end.ref ? `المرجع ${end.ref}، ` : ""}${day(end.at, "ar")}. يجوز أن تقدّم ${name(s.exporter)} مستندات مصحّحة بموجب الاعتماد حتى ${day(openTill, "ar")}، وتصلكم هنا.`),
       primary: { kind: "link", href: bankSetHref(me, s, ended.id), label: tx("Open the documents", "افتحوا المستندات") } };
-    if (ended && end && !nextActs(s, ended, st.bankSets).length) return { tone: "done", title: L(actName(s, end.kind)), body: tx(`${end.ref ? `Reference ${end.ref}, ` : ""}${day(end.at, "en")}. Your part on this file is done.`, `${end.ref ? `المرجع ${end.ref}، ` : ""}${day(end.at, "ar")}. انتهى دوركم في هذا الملف.`),
+    if (ended && end && !nextActs(s, ended, st.bankSets).length) return { tone: "done", title: L(actName(s, end.kind, ended.acts)), body: tx(`${end.ref ? `Reference ${end.ref}, ` : ""}${day(end.at, "en")}. Your part on this file is done.`, `${end.ref ? `المرجع ${end.ref}، ` : ""}${day(end.at, "ar")}. انتهى دوركم في هذا الملف.`),
       primary: { kind: "link", href: bankSetHref(me, s, ended.id), label: tx("Open the documents", "افتحوا المستندات") } };
     // (its part ended: the clearance that follows is the importer's and its broker's, never the bank's to follow)
     if (s.bankSettled && (s.bank === me.org.id || s.sellerBank === me.org.id)) return { tone: "done", title: tx("Your part on this file is done", "انتهى دوركم في هذا الملف"), body: tx(`${name(s.importer)} and ${name(s.exporter)} were told of each of your acts.`, `أُبلغت ${name(s.importer)} و${name(s.exporter)} بكل ما قمتم به.`) };

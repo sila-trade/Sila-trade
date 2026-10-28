@@ -379,7 +379,7 @@ export function Inbox({ me, base, file, other }: { me: Me; base: string; file?: 
                     className={cx("flex shrink-0 items-center gap-2 rounded-xl py-1.5 pe-3 ps-1.5 transition", o.id === party.id ? "bg-ice-100" : "hover:bg-surface-2")}>
                     <Avatar id={o.id} name={o.short} className="size-7 text-[11px]" />
                     <span className="min-w-0">
-                      <span className={cx("block truncate text-[13px] text-fg", n ? "font-semibold" : "font-medium")}>{L(o.short)}</span>
+                      <span dir="auto" className={cx("block truncate text-[13px] text-fg rtl:text-right", n ? "font-semibold" : "font-medium")}>{L(o.short)}</span>
                       <span className="block text-[12px] text-muted">{role(sel.s, o.id)}</span>
                     </span>
                     {n > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-sea-600 px-1.5 text-[12px] font-semibold tabular-nums text-white">{n}</span>}

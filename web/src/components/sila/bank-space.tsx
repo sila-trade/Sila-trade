@@ -65,7 +65,7 @@ export function BankSpaceCard({ s, me }: { s: Shipment; me: Me }) {
             return (
               <li key={bank} className="space-y-1 px-5 py-3 text-[12.5px]">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="flex min-w-0 items-center gap-2 font-medium"><Landmark className="size-4 shrink-0 text-faint" /><span className="truncate">{L(st.orgs[bank]?.short ?? { en: "", ar: "" })}</span></span>
+                  <span className="flex min-w-0 items-center gap-2 font-medium"><Landmark className="size-4 shrink-0 text-faint" /><span dir="auto" className="truncate">{L(st.orgs[bank]?.short ?? { en: "", ar: "" })}</span></span>
                   <span className="shrink-0 text-muted">{!space ? tx("Closed", "مغلقة") : space.until && !bankRole(s, space.to) ? tx(`Open until ${fmtDate(space.until, "en")}`, `مفتوحة حتى ${fmtDate(space.until, "ar")}`) : tx("Open", "مفتوحة")}</span>
                 </div>
                 <div className="text-muted">
