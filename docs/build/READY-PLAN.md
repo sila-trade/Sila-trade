@@ -98,7 +98,7 @@ a collection keeps its one supplier.
 
 **6. Every defect, and how it is resolved.** Kept as test data: each way a shipment goes wrong (a document missing,
 late, wrong or disagreeing; a party silent, declining, named wrongly, replaced; a payment short or late; a credit
-overdrawn or expired; a bank refusal; originals lost; dates moved; goods short; a ban mid-way; the file opened after the
+overdrawn or expired; a bank refusal; originals lost; dates moved; a ban mid-way; the file opened after the
 goods arrived), who resolves it, how, and what stays on the record, each walked to its resolution. Then each run by hand
 on the local stack, in the browser, by every party it reaches: a wrong document, documents disagreeing, a document
 missing or late, one returned, a bank's refusal, a party declining, a payment short. The windows are looked at as the

@@ -63,7 +63,7 @@ Kuwaiti site that answers only from Kuwait (`kuwait-sources/brief.html`).
 | Step in Sila | The text | Verdict |
 |---|---|---|
 | CIF: the seller sends a clean, negotiable bill showing the goods on board | Commercial Code Art. 146(1) | Matches (the bill's "shipped on board" and its clauses are the bank's and the buyer's to read) |
-| CIF: a buyer that doesn't object to the documents within seven days of receiving them accepts them | Commercial Code Art. 147(1) | Owner: Sila lets the importer return a document at any time. Proposal: keep it open (the parties' contract may say otherwise) and show the importer the day seven days on |
+| CIF: a buyer that doesn't object to the documents within seven days of receiving them accepts them | Commercial Code Art. 147(1) | Left to the contract (owner, 28 Oct): the default rule of a sale under Kuwaiti law; Sila can't know which law governs, and the importer may return a document at any time |
 | The documents short or late when the ship arrives: the seller completes them at its cost | Commercial Code Art. 148 | Matches (`originals-short`, the shipping guarantee) |
 | FOB: the buyer contracts the carriage and tells the seller the vessel and the date; the seller ships and advises it without delay, with the documents | Commercial Code Art. 152, 153(3) | Matches (the importer's forwarder books; the shipping advice) |
 | The seller obtains the export permit | Commercial Code Art. 154 | Matches (by hand: the seller's own) |
@@ -79,7 +79,7 @@ Kuwaiti site that answers only from Kuwait (`kuwait-sources/brief.html`).
 | A received-for-shipment bill counts once marked shipped | Maritime Law Art. 182 | Matches |
 | The delivery order: issued by the carrier, signed, negotiable as the bill is | Maritime Law Art. 184 | Matches |
 | The carrier delivers to the lawful holder of the bill or the delivery order | Maritime Law Art. 185(1) | Matches: the delivery order against an original, the eBL's surrender, the telex release or the bank's shipping guarantee |
-| Loss or damage noticed at discharge | Maritime Law Art. 198: written notice to the carrier at the port of discharge before or at delivery, within three days where not apparent, or a joint survey | Gap (DEFECTS.md gap 2) |
+| Loss or damage noticed at discharge | Maritime Law Art. 198: written notice to the carrier at the port of discharge before or at delivery, within three days where not apparent, or a joint survey | Out (owner, 28 Oct): between the importer, the carrier and the insurer; the survey report and the claim can be added to the file |
 
 ## Customs
 
@@ -88,7 +88,7 @@ Kuwaiti site that answers only from Kuwait (`kuwait-sources/brief.html`).
 | The declaration with the original detailed invoice | GCC CCL Art. 27(1) | Matches |
 | The licensed broker declares; the importer appoints it | GCC CCL Art. 108, 110 (the owner or its representative may also declare: Sila's choice, not the law's) | Matches |
 | The delivery order endorsed to the broker authorises the clearance | GCC CCL Art. 111 | Matches |
-| A shortage against the manifest is the carrier's to explain; one found on examination is settled by Art. 54; damaged goods are valued at the declaration | GCC CCL Art. 33, 34, 45, 54, 18 | Gap (DEFECTS.md gap 2) |
+| A shortage against the manifest is the carrier's to explain; one found on examination is settled by Art. 54; damaged goods are valued at the declaration | GCC CCL Art. 33, 34, 45, 54, 18 | Out (owner, 28 Oct): between the carrier, customs and the broker in the customs system |
 | Customs' own circulars, the declaration's layout, how a broker's authorisation is recorded | KGAC | Kuwait (brief, A1, A5, A8) |
 
 ## What this changed
@@ -98,5 +98,5 @@ Kuwaiti site that answers only from Kuwait (`kuwait-sources/brief.html`).
 - Fixed: the seller presenting under an unanswered amendment is told it accepts it (UCP 600 Art. 10(c)).
 - Fixed, found by the walks once they ran again: under EXW the importer books before it is asked for its transport
   document, which waits for the deal like a forwarder's, and it isn't asked to courier originals to itself.
-- For the owner: Commercial Code Art. 147's seven days.
-- To build: goods short or damaged at arrival, on Maritime Law Art. 198 and the GCC CCL Arts. 33–34, 54 (step 6).
+- Out by the owner's decision: Commercial Code Art. 147's seven days (left to the contract); goods short or damaged at
+  arrival (between the importer, the carrier, the insurer and customs).
