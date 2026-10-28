@@ -1456,7 +1456,9 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     const holding = bl?.ebl?.state === "active" && bl.ebl.holder === me.org.id && !!dlv && isOpen(dlv) && dlv.owner === s.agent && isActionable(dlv, s, now);
     // the parties sending theirs meanwhile (a bank issues its credit; it isn't "sending" documents)
     // (the importer's appointment of its broker isn't a document it sends)
-    const waiting = [...new Set(othersNow.filter((x) => !(holding && x === dlv) && x.type !== "MANDATE").map((x) => x.owner))].filter((o) => st.orgs[o]?.kind !== "bank");
+    // (nor is a transport document before the goods are loaded: the carrier issues it then)
+    const unloaded = (x: ChecklistItem) => TRANSPORT_ITEMS.includes(x.type) && !x.doc && !s.shippedAtOpening && !!s.etd && kwDay(new Date(now).toISOString()) < kwDay(s.etd);
+    const waiting = [...new Set(othersNow.filter((x) => !(holding && x === dlv) && x.type !== "MANDATE" && !unloaded(x)).map((x) => x.owner))].filter((o) => st.orgs[o]?.kind !== "bank");
     const names = (ids: string[]) => (lang === "ar" ? ids.map(name).join(" و") : ids.length < 2 ? ids.map(name).join("") : `${ids.slice(0, -1).map(name).join(", ")} and ${name(ids[ids.length - 1])}`);
     // who issues it, said to this viewer: theirs to issue, obtain or apply for
     const g0 = sheetAs(s, i.type), how = g0 && whoTo(g0, i.type, me.org);

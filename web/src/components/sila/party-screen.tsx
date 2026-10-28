@@ -25,7 +25,7 @@ import { SubmitModal } from "@/components/sila/submit";
 import { btn, Card, CardHeader, cx, Empty, field, label } from "@/components/ui";
 import { fmtDate, kwDay, kwDayOf } from "@/lib/format";
 import { askedAgain, billOn, DOC_GROUPS, docOn, MILESTONE, MODE, sellerCarries, TRANSPORT_ITEMS } from "@/lib/sila/catalog";
-import { availableFrom, collectingOf, docOf, handable, handOf, heldForBalance, isLater, isOpen, orderOf, ruleNote, shipped } from "@/lib/sila/engine";
+import { availableFrom, collectingOf, docOf, handable, handOf, hasArrived, heldForBalance, isLater, isOpen, orderOf, ruleNote, shipped } from "@/lib/sila/engine";
 import { HandOver } from "@/components/sila/hand-over";
 import { FinancingCard } from "@/components/sila/financing";
 import { govName } from "@/lib/sila/law";
@@ -169,8 +169,10 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
   const blItem = s.checklist.find((i) => i.type === "BL" || i.type === "EBL");
   // the ship date moves until the goods are loaded: the forwarder's, and the supplier's where it books the carriage (C and
   // D terms); under E and F terms the buyer books it, itself or through its forwarder, and the supplier only hands the
-  // goods over; the forwarder and the agent move the arrival
-  const canShip = (org.id === s.forwarder || (org.id === s.exporter && sellerCarries(s.incoterm))) && !s.checklist.some((i) => TRANSPORT_ITEMS.includes(i.type) && !!i.doc);
+  // goods over; the forwarder and the agent move the arrival (a file opened after the goods left, or once they are in,
+  // has its ship date behind it)
+  const canShip = (org.id === s.forwarder || (org.id === s.exporter && sellerCarries(s.incoterm))) && !s.checklist.some((i) => TRANSPORT_ITEMS.includes(i.type) && !!i.doc)
+    && !s.shippedAtOpening && !hasArrived(s);
   // the seller who booked the carriage itself (C and D terms, no forwarder) holds the carrier's schedule
   const canArrive = org.id === s.forwarder || org.id === s.agent || (org.id === s.exporter && !s.forwarder && sellerCarries(s.incoterm));
   // an eBL is issued in Sila, by the line or by the forwarder for its house bill; a paper bill or a sea waybill is

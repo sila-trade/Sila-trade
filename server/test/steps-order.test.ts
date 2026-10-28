@@ -29,11 +29,12 @@ const sign = (id: string) => { COMMANDS.acceptShipment(st, as("mirqab"), id); CO
 const later = (days: number) => { now += days * 86_400_000; setEnv({ fabricate: false, now: () => now }); };
 const words = { L: (x: { en: string }) => x.en, lang: "en" as const, tx: (en: string) => en };
 // (what a party is told on a file, as its own view of it reads)
-const told = (org: string, id: string) => {
+const planOf = (org: string, id: string) => {
   const v = viewFor(st, org), s = v.shipments.find((x) => x.id === id)!, o = v.orgs[org], p = Object.values(v.people).find((x) => x.org === org)!;
   const me = { ws: o.kind === "broker" ? "broker" : "trade", org: o, person: p, actor: { org, person: p.id }, admin: true, licensed: true, st: v } as unknown as Parameters<typeof planFor>[1];
-  return planFor(s, me, now, words as never)?.title;
+  return planFor(s, me, now, words as never);
 };
+const told = (org: string, id: string) => planOf(org, id)?.title;
 const before = (id: string, a: string, b: string) => expect(keys(id).indexOf(a as never)).toBeLessThan(keys(id).indexOf(b as never));
 
 beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
@@ -132,6 +133,8 @@ describe("the file's steps, in the order the trade runs its choices", () => {
     COMMANDS.submitDocument(st, sup, id, item(id, "PROFORMA").key, pdf("pi"), "link", undefined, { number: "PI-1", currency: "USD", total: 9000 });
     COMMANDS.askLine(st, sup, id, "pearl");
     expect(told("pearl", id)).toBe("Issue the bill of lading once the goods are loaded");
+    // (and the seller isn't told the line is sending it meanwhile)
+    expect(planOf("ningbo", id)?.body).not.toMatch(/Pearl Gulf Line is sending/);
     // (the importer booking under EXW, the dates on the file: it tells the seller when its carrier collects)
     const exw = open({ incoterm: "EXW Ningbo", payment: "open" });
     COMMANDS.submitDocument(st, sup, exw, item(exw, "PROFORMA").key, pdf("pi2"), "link", undefined, { number: "PI-2", currency: "USD", total: 9000 });
