@@ -12,7 +12,7 @@ cosmetic. Status: open, approved, deferred, rejected, fixed (with its test).
 | 2 | 0 | S2 | Collecting bank (`titles.tsx`, `bank-acts.tsx`, `plan.ts`, the notices in `actions.ts`) | "Take on the collection", "You took on the collection" | The bank elects to handle the collection: URC 522 Art. 1(c) | open |
 | 3 | 0 | S3 | Shipping agent, before arrival | The banner and the delivery order's row both say it is issued once the goods arrive, with the date | Once per screen (the design rules) | open |
 | 4 | 0 | S3 | Collecting bank, D/A, before maturity | The form's only choice reads "Draft paid at maturity" when the draft is paid early | The payment as the bank records it, early or at maturity | open |
-| 5 | 0 | S2 | Supplier, file opened after the goods shipped | Asked for its proforma invoice first (seen on a screen taken before tonight's fixes) | Opened mid-shipment, the deal is behind it (`types.ts` `shippedAtOpening`); to verify in stage 2 | to verify |
+| 5 | 0 | S2 | Supplier, file opened after the goods shipped | Asked for its proforma invoice first (seen on a screen taken before tonight's fixes) | Opened mid-shipment, the deal is behind it (`types.ts` `shippedAtOpening`). Confirmed in stage 2 on an open-account file opened after its ship date: the supplier's step is "Submit the proforma invoice … the sale's terms, on which the supplier ships and is paid later. Due 1 Oct 2026 (today)", before its shipping documents | open |
 | 6 | 2 | S1 | The `measures` check (`engine.ts` `plainError`) | A body's ban covering the goods from their origin fails the check but only flags: the broker may approve the declaration | Held until put right: "a barred origin" holds (the owner's decision of 18 October, "Checks"); GCC CCL Art. 24 bars the admission of prohibited goods. A sampling measure (a test, not a ban) still only flags | open |
 | 8 | 2 | S1 | The `shelf-life` check (`engine.ts` 5g) | A food packing list without expiry dates runs no check: nothing is shown | PAFN Resolution 6/2023 Art. 15: the packing list gives every item's expiry date and batch; one without them is flagged to its sender | open |
 | 9 | 2 | S1 | The `vehicle-age` check (`engine.ts` `plainError`) | A vehicle more than ten years past its manufacture fails the check but only flags | Prohibited goods hold (the owner's decision of 18 October); MOCI Resolution 59/2010 bars the vehicle's import unless the Ministry exempts it | open |
@@ -22,6 +22,26 @@ cosmetic. Status: open, approved, deferred, rejected, fixed (with its test).
 | 12 | 2 | S1 | The registry: hazardous waste | Law 42/2014 Art. 27's total ban on importing hazardous waste shows only inside the text of the Environment Public Authority's waste approval, on the 133 lines that department releases; on clinical waste (3825.30), waste oils with PCBs (2710.91), waste pharmaceuticals (3006.92) and lead-acid battery scrap (8549.11–12) nothing mentions it | A prohibition requirement on the waste lines, standing as a condition like the other bans that turn on what the file doesn't say (Art. 1 defines hazardous waste by its properties: toxic, corrosive, flammable, explosive); the decision stays the Authority's and customs' | open |
 | 13 | 2 | S2 | The importer, a DDP file, once the declaration is filed (`filing.ts` `dutyOnFiling`, the notice in `actions.ts` and the banner in `plan.ts`) | "The duty payment request comes to you on Customs eServices" | The request comes to the importer of record, and under DDP the supplier bears the duty (Incoterms 2020 DDP A9): say both, as the goods panel already does | open |
 | 14 | 2 | S1 | Customs, the value signal (`valuation.ts` `LOOK_CLOSELY`, `types.ts` `PostConfig`) | Every post compares at 50%; a post's head can set only the notice | The owner's decision B1 (16 October): one level, 50%, and the head of a post may set its own, from 10% to 90%, in the rules the head signs | open |
+| 15 | 2 | S1 | The proforma's due date, open account and documentary collection (`catalog.ts` P-PROFORMA, `actions.ts` `paymentDates`) | Due by the shipping date, overdue after it (cleared only under a credit and payment in advance) | No due date under any payment: the seller issues it on accepting the order, which no rule times (the owner's decision A1, 16 October) | open |
+
+## Coverage gaps (tests only, stage 2)
+
+| # | What isn't walked | Proposed |
+|---|---|---|
+| G1 | A file opened after the goods shipped and before they arrive, under each payment (only after arrival is walked) | A pace for it in the triples, with the check finding 5 needs: the supplier's first step is its shipping documents |
+| G2 | One multimodal bill with the buyer booking (EXW, FCA): walked with the seller's terms only | Multimodal with every Incoterms rule the road allows, in the deals |
+| G3 | History's one entry per act, in both languages, with who and when: no walk checks it | A check after every act on every walk |
+
+## Stage 2 review: the findings by cause, one fix each
+
+| Group | Findings | Cause | Proposed fix | Touches |
+|---|---|---|---|---|
+| A. A ban only flags | 6, 9 | `plainError` holds a failed check only on its list; `measures` and `vehicle-age` aren't on it | Both hold the broker's approval until put right (a sampling measure still only flags) | `engine.ts`; every walk with a measure or a vehicle; the broker's approval screen |
+| B. The registry short of its law | 11, 12 | Lists written narrower than the article | Crocodiles and hyenas barred, snakes as a condition (venomous or constricting), the text naming the four groups; hazardous waste as a condition on the waste lines, citing Law 42/2014 Arts. 1 and 27 | `regulation/lists.ts`, `requirements.ts`; the regulated walks |
+| C. Decisions not built | 7, 8, 14, 15 | Decided 16 to 28 October, not carried into the code | The invoice's sums to the currency's smallest unit; a food packing list without expiry dates flagged to its sender; the post's head sets the value level (10% to 90%, default 50%); the proforma without a due date under every payment | `engine.ts`, `valuation.ts`, `signals.ts`, the head's rules screen, `actions.ts` |
+| D. The late file's supplier | 5 | The proforma comes first on every file | On a file opened after the goods shipped, the supplier's shipping documents come first and the proforma has no due date | `process.ts`, `plan.ts`; G1's walk |
+| E. Words | 1, 2, 3, 4, 10, 13 | Each its own | The guarantee the issuing bank gave shown until returned; "handle" for a collecting bank (URC 522 Art. 1(c)); the delivery order's day said once; "Draft paid" without "at maturity" when paid early; the 9 tariff lines given their short English name; DDP's duty said to be the supplier's | `bank-acts.tsx`, `titles.tsx`, `plan.ts`, `actions.ts`, `filing.ts`, the tariff data |
+| F. Coverage | G1, G2, G3 | Walks missing | As above | `journeys.test.ts` |
 
 ## To confirm on screen in stage 3
 

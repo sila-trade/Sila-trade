@@ -31,7 +31,7 @@ Findings go to `FINDINGS.md`; what each rule should do goes to `EXPECTATIONS.md`
 | Stage | What | Output | Status |
 |---|---|---|---|
 | 1 | Written expectations: the goods and documents (A), the normal path per setting (B1), the wrong turns (C) | `EXPECTATIONS.md`; questions for the owner | Drafted 28 Oct, 20:52; checkpoint |
-| 2 | The mechanics checked against them (A–C, E), the coverage map (B3) | Checks on the walks; findings; fix batch | — |
+| 2 | The mechanics checked against them (A–C, E), the coverage map (B3) | Checks on the walks; findings; fix batch | Compared 28 Oct, 21:35; review |
 | 3 | Every window, on the fixed build (D) | Findings; fix batch | — |
 | 4 | Plumbing (F), then one release | Findings; fix batch; release | — |
 | 5 | The owner's run on hosted (H) | Findings through the log | — |
@@ -91,3 +91,11 @@ rule that missing documents hold (`checks.ts`, 27 cards, 61 cases); the customs 
 customs signals (`value.ts`); 28 orders of the trade and who must never get 19 documents (`order.ts`); 12 due dates
 (`dates.ts`); 18 wrong turns (`turns.ts`). Six points open for the owner (`EXPECTATIONS.md`). Left to stage 2: each of
 the registry's 74 requirements on an article read against it, the coverage map, and every comparison.
+
+**28 Oct, 21:35. Stage 2 compared in about 35 minutes** (21:02 to 21:35, beside the third release). The 27 check cards
+against `engine.ts`; the 74 requirements on an article read against it, the 4 on PAFN's list against the list; the value
+and the 6 signals; 28 orders (22 on every walk, 4 held by commands and their tests, 2 outside Sila); 19 "never sees"
+rules; 13 due dates (one added: the credit's documents); 18 wrong turns, each walked; part E against its tests. Ten
+findings (5 to 15, less 5's earlier entry): 8 S1, 2 S2, 1 S3, and 3 coverage gaps. Spec corrections where the spec was
+wrong, not the app: the value's FOB case (the value shown without the freight, said so), GAFTA origin, the check
+signal's rule (a duplicate document and figures that don't add up are high too), the transport document's due date.

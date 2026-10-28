@@ -57,9 +57,31 @@ file (`SIGNALS`). The declaration's fields: `spec/declaration.ts`.
 - **Coverage (stage 2):** every pair of settings, and the three-way combinations where the rules interact (payment ×
   bill × financing; mode × multimodal × Incoterm; opened late × payment), walked or named.
 
+  **The coverage map (28 October, from `server/test/journeys.test.ts`).** Walked: every pair of the 23 settings a file
+  is opened with (`journeys-pairs-*`, proven by `unmet(DIMS, …)` on the whole list at the release gate); every payment
+  with every Incoterms rule, carriage and way of booking (`journeys-deals-*`); every payment × carriage × turn
+  (`journeys-triples-*`, 152 paces and turns), which holds payment × bill × financing (the trust receipt and Murabaha under a
+  credit and D/P, by every carriage) and opened after arrival × payment; every requirement of the registry, pairwise with
+  carriage, origin, payment and the agencies (`journeys-regulated-*`). On every walk: the trade's 60 orders
+  (`workflow/flows.ts`), who never sees what (`workflow/sees.ts`), nobody told to act without a way to, nobody left with
+  something to do at the end. Named, not walked: one multimodal bill with the buyer booking (EXW, FCA: walked only with
+  the seller's terms, CIP first); a file opened after the goods shipped and before they arrive, under each payment (only
+  after arrival is walked); History's one entry per act (no walk checks it). Each is proposed as a walk in stage 2's fix
+  batch.
+
+  **The orders compared (28 of `spec/order.ts`):** 22 are among the app's orders checked on every walk; 4 are held by
+  the commands and their tests (the applicant's check of its credit once it is in, `plan.ts`; a waiver only after a
+  refusal, `answerWaiver`; the delivery order not before the eBL is surrendered, the bill released by the bank or the
+  balance received, `procedure.ts` `submitBlockers`; the guarantee returned once an original is surrendered,
+  `guarantee.test.ts`); 2 are outside Sila (the export clearance before loading: Sila holds the export declaration, not
+  the moment of clearance; customs' release after the audit and the approvals: after the filing, outside the MVP).
+  **Who never sees what (19 of `NEVER`):** each is one of the app's rules on every walk; the credit application is an
+  event only the applicant and its bank see; the bank's papers (refusal notice, waiver, collection instruction,
+  acceptance, trust receipt) are acts on the bank's set, which customs and the broker never get (`view.ts`).
+
 ## C. The wrong turns
 
-`spec/turns.ts` (`TURNS`, 18 kinds, from `DEFECTS.md`): who is told, who puts it right, who decides, what the record
+`spec/turns.ts` (`TURNS`, 18 kinds, from `DEFECTS.md`; each walked by at least one of the walks' turns, 28 October): who is told, who puts it right, who decides, what the record
 keeps and where the file goes on from. The banks' limits are the rules': one refusal notice with every discrepancy by
 the fifth banking day, a waiver binding nobody until the issuing bank accepts it (UCP 600 Arts. 14, 16); an unpaid
 collection advised without delay, protested only if instructed, the documents returnable after 60 days without
