@@ -908,6 +908,14 @@ function doing(org: string, what: string, f: () => void) {
   f();
   snapshot(`${nm(org)}: ${what}`);
 }
+/** Opened after the goods arrived, the supplier is asked for its shipping documents at once, not its proforma first. */
+function askedAtOnce() {
+  const s = file();
+  if (pace !== "opened-arrived" || !s.exporter) return;
+  const inv = s.checklist.find((i) => i.type === "INV" && i.owner === s.exporter && isOpen(i));
+  const asked = st.requests.filter((r) => r.shipment === id && r.to === s.exporter).flatMap((r) => r.keys);
+  if (inv && !asked.includes(inv.key)) problems.push("opened after the goods arrived, the supplier isn't asked for its invoice at once");
+}
 /**
  * The supplier on Sila hands its document request to its forwarder at origin, which sends its documents for it; or only
  * its packing list (or another of its documents), and sends the rest itself. As the file opens, or once the importer
@@ -937,15 +945,20 @@ function taking(org: string, what: string, f: () => void) {
   snapshot(`${nm(org)}: ${what}`);
 }
 
-function entered(type: string): Entered {
-  // (the transport document dated the day the goods shipped: on a file opened after they arrived, or where the seller
-  // presents late, whenever it is sent)
+function entered(type: string, part?: number): Entered {
+  // (the transport document dated the day the goods shipped, and the health certificate issued by then once they have:
+  // on a file opened after they arrived, or where the seller presents late, whenever they are sent)
   const s = file(), shippedOn = (s.shippedAtOpening || pace === "presents-late") && s.etd ? s.etd : undefined;
-  const day = (TRANSPORT.includes(type) && shippedOn ? shippedOn : iso(now)).slice(0, 10), base = { number: `${type}-${n}`, date: day } as Entered;
+  const day = (shippedOn && (TRANSPORT.includes(type) || (type === "HEALTH" && Date.parse(shippedOn) <= now)) ? shippedOn : iso(now)).slice(0, 10), base = { number: `${type}-${n}`, date: day } as Entered;
   // (the turn: two invoices, each with half of every line the file opened with, as are their packing lists and
   // certificates of origin; the transport document carries all of it)
   const two = pace === "two-invoices" && s.checklist.some((i) => i.type === "INV" && !!i.part), half = two && ["INV", "PL", "COO"].includes(type) ? 2 : 1;
-  const lines = (two ? s.opened ?? s.lines : s.lines).map((l) => ({ ...l, desc: l.desc ?? { en: "Goods", ar: "بضاعة" }, qty: 100 / half, unit: "pcs", unitPrice: 10, value: 1000 / half, netKg: 100 / half, grossKg: 110 / half, packages: 10 / half, origin: lineOrigin ?? s.origin.country,
+  // (or two suppliers in one shipment: each invoices its own goods, as do its packing list and certificate of origin, the
+  // first the lines the file opened with, the second one of its own; the transport document carries both, whichever of
+  // their documents comes first)
+  const both = pace === "two-suppliers" && !!s.suppliers?.length, opening = s.opened ?? s.lines;
+  const own = both && ["INV", "PL", "COO"].includes(type) ? (part ? opening.slice(0, 1) : opening) : undefined;
+  const lines = (two ? opening : own ?? s.lines).map((l) => ({ ...l, desc: l.desc ?? { en: "Goods", ar: "بضاعة" }, qty: 100 / half, unit: "pcs", unitPrice: 10, value: 1000 / half, netKg: 100 / half, grossKg: 110 / half, packages: 10 / half, origin: lineOrigin ?? s.origin.country,
     // (a vehicle's year of manufacture, which the law asks on its invoice: made last year)
     year: new Date(now).getUTCFullYear() - 1 }));
   const total = lines.reduce((x, l) => x + l.value, 0);
@@ -1009,10 +1022,11 @@ function entered(type: string): Entered {
   // the credit's bank, which endorses it to the importer as it releases the documents: both common, so the walks take
   // one where the bank works on its account, the other where it works from its link. (A collecting bank isn't made
   // consignee without its prior agreement, URC 522 Art. 10(a): the shipper's order.)
+  const carried = both ? opening.length + 1 : lines.length;
   if (TRANSPORT.includes(type)) return { ...base, consignee: flaw ? planted("al-rawdah") : s.payment === "lc" || s.payment === "cad"
-    ? (s.billKind === "paper" ? (s.payment === "lc" && how.bank === "link" && s.bank ? s.bank : s.exporter) : s.bank ?? s.importer) : s.importer, grossKg: 110 * lines.length, pol: "Origin", pod: "Kuwait",
+    ? (s.billKind === "paper" ? (s.payment === "lc" && how.bank === "link" && s.bank ? s.bank : s.exporter) : s.bank ?? s.importer) : s.importer, grossKg: 110 * carried, pol: "Origin", pod: "Kuwait",
     // (bulk has no packages; its charter party bill says it is subject to the charter party)
-    ...(s.bulk ? { charterParty: iso(AT - 20 * DAY).slice(0, 10) } : { packages: 10 * lines.length }),
+    ...(s.bulk ? { charterParty: iso(AT - 20 * DAY).slice(0, 10) } : { packages: 10 * carried }),
     // (opened with its full details, the ports are picked from UN/LOCODE's list)
     ...(how.details && s.origin.locode ? { polCode: s.origin.locode } : {}), ...(how.details && POSTS[s.post].locode ? { podCode: POSTS[s.post].locode } : {}) };
   if (type === "LC") {
@@ -1040,7 +1054,7 @@ function submit(key: string, by?: string) {
   doing(o, `sends the ${it.label.en}`, () => COMMANDS.submitDocument(st, actor(o), id, key, { name: `${it.type}.pdf`, size: 1000, sha256: (n++).toString(16).padStart(64, "0") }, st.orgs[o].member ? "member" : "link",
     TRANSPORT.includes(it.type) ? { dates: { etd: (file().shippedAtOpening || pace === "presents-late") && file().etd ? file().etd! : iso(now), eta: file().eta ?? iso(ETA) }, ...(file().mode !== "land" ? { agent: agentNamed() } : {}),
       // (the containers the bill lists, opened with its full details)
-      ...(how.details && file().mode === "sea" && !file().bulk && pace !== "shared-container" ? { containers: ["MSKU123456", "TGHU765432"].map((x) => `${x}${containerDigit(`${x}0`)}`).join(", ") } : {}) } : undefined, entered(it.type)));
+      ...(how.details && file().mode === "sea" && !file().bulk && pace !== "shared-container" ? { containers: ["MSKU123456", "TGHU765432"].map((x) => `${x}${containerDigit(`${x}0`)}`).join(", ") } : {}) } : undefined, entered(it.type, it.part)));
 }
 
 /** a document someone is told to send: sent, by the party told to */
@@ -1368,6 +1382,10 @@ function moveOnce(): boolean {
   }
   // a document the law doesn't require, asked of the supplier once it is named
   if (pace === "asks-extra" && !turned && st.orgs[s.exporter] && !s.checklist.some((i) => i.type === "INSPECTION")) { taking(imp, "asks the supplier for an inspection certificate", () => COMMANDS.askDocument(st, actor(imp), id, "INSPECTION", s.exporter)); return true; }
+  // on a file its broker opened, the importer asks its bank for the financing itself, once its supplier is named
+  if ((pace === "trust-receipt" || pace === "murabaha") && !s.financing && s.exporter && rules.canAskFinancing(st, s, actor(imp))) {
+    ofItsOwn(imp, "asks its bank for the financing", () => COMMANDS.askFinancing(st, actor(imp), id, pace === "murabaha" ? "murabaha" : "trust_receipt")); return true;
+  }
   // the importer's bank decides the financing asked, once it has the file; under Murabaha it sells the goods to the
   // importer before releasing the documents
   if ((pace === "trust-receipt" || pace === "murabaha") && s.bank && st.orgs[s.bank] && rules.canAnswerFinancing(st, s, actor(s.bank)) && isDo(s.bank)) {
@@ -1624,6 +1642,7 @@ function moveOnce(): boolean {
     if (p?.primary?.kind !== "supplier") problems.push(`step ${step}: ${nm(imp)} names the supplier of the file its broker opened, but is told "${toldLine(imp)}"`);
     doing(imp, "names its supplier", () => COMMANDS.nameSupplier(st, actor(imp), id, how.supplier === "new" ? { name: "Fresh Source Trading", email: "sales@fresh-source.example", country: st.orgs[supplier ?? "ningbo"]?.country ?? "CN" } : supplier ?? "ningbo"));
     handsOver();
+    askedAtOnce();
     return true;
   }
   const proformaIn = !s.checklist.some((i) => i.type === "PROFORMA" && isOpen(i));
@@ -1658,7 +1677,8 @@ function moveOnce(): boolean {
     ofItsOwn(imp, "asks for the documents that help the goods through", () => { for (const r of goodToAdd(st, s)) COMMANDS.askOptional(st, actor(imp), id, r.id); }); return true;
   }
   // the importer asks another agent at arrival for the delivery order, once the transport document named the line's
-  if (how.agent === "asked" && s.agent && st.orgs[s.agent]?.name.en !== ASKED_AGENT.name && s.checklist.some((i) => TRANSPORT.includes(i.type) && !!i.doc) && rules.canAskForOrder(s, actor(imp))) {
+  // (in a shared container the consolidator issues it: there is no other agent to ask)
+  if (how.agent === "asked" && s.agent && s.agent !== s.forwarder && st.orgs[s.agent]?.name.en !== ASKED_AGENT.name && s.checklist.some((i) => TRANSPORT.includes(i.type) && !!i.doc) && rules.canAskForOrder(s, actor(imp))) {
     ofItsOwn(imp, "asks another agent for the delivery order", () => COMMANDS.askForOrder(st, actor(imp), id, ASKED_AGENT)); return true;
   }
   // documents sent on by hand, where the importer chose so: each to the parties that use it, as its step offers
@@ -2286,13 +2306,7 @@ function walk(name: string, opening: Partial<NewShipment>, p: Pace, setup: Setup
   if (p === "drawn-under-credit" && file().drawnUnder) turned = true;
   if (p === "bulk" && file().bulk) turned = true;
   if (p === "multimodal" && file().multimodal) turned = true;
-  // (opened after the goods arrived, the supplier is asked for its shipping documents at once, not its proforma first)
-  if (p === "opened-arrived") {
-    const inv = file().checklist.find((i) => i.type === "INV" && i.owner === file().exporter && isOpen(i));
-    const asked = st.requests.filter((r) => r.shipment === id && r.to === file().exporter).flatMap((r) => r.keys);
-    if (inv && !asked.includes(inv.key)) problems.push("opened after the goods arrived, the supplier isn't asked for its invoice at once");
-    turned = !!file().shippedAtOpening;
-  }
+  if (p === "opened-arrived") { askedAtOnce(); turned = !!file().shippedAtOpening; }
   handsOver();
   if (setup.broker === "signed") COMMANDS.appointBroker(st, actor("gulf"), "mirqab", setup.share, id);
   log.push(`# ${name}`, `checklist: ${file().checklist.map((i) => `${i.type}(${nm(i.owner)})`).join(", ")}`);

@@ -1157,8 +1157,11 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
     // (and a corrected invoice's lines replace the earlier one's); the importer's own stay kept, for whoever doesn't see the invoice.
     // The classification stays the file's: a line the invoice codes differently (by its six digits) keeps the file's code
     // from Kuwait's tariff, and the declared check shows the difference for the parties to settle (keepFileCodes)
-    // (a transport document covering several invoices: their lines together)
-    const lines = inParts(st, s) ? shippedInvoice(st, s)?.lines : docOf(st, s, "INV")?.lines ?? doc.lines;
+    // (a transport document covering several invoices: their lines together; a further supplier's invoice in before the
+    // first supplier's: the goods the importer gave for the first's stay with it until its own invoice states them)
+    const stated = inParts(st, s) ? shippedInvoice(st, s)?.lines : docOf(st, s, "INV")?.lines ?? doc.lines;
+    const firstOwed = type === "INV" && !!it.part && it.owner !== s.exporter && s.checklist.some((i) => i.type === "INV" && !i.part && !i.question && !i.doc);
+    const lines = firstOwed && stated ? [...(s.opened ?? s.lines), ...stated] : stated;
     if (lines?.length && (!s.lines.length || (!fabricating() && (!!s.opened || s.lines.every((l) => l.estimate))))) {
       const was = s.lines;
       s.opened ??= s.lines;
@@ -3290,7 +3293,7 @@ export function receiveBills(st: State, a: Actor, shipId: string) {
   const agent = s.agent ? orgName(st, s.agent) : b("the shipping agent", "الوكيل الملاحي");
   if (s.broker && st.orgs[s.broker]) notify(st, "broker", s.broker, b(`Original bills of lading received · ${s.id}`, `استُلمت أصول بوليصة الشحن · ${s.id}`),
     s.guarantee && !s.guarantee.back ? b(`${imp.en} has them now: one goes to ${agent.en}, which returns the bank's shipping guarantee.`, `أصبحت لدى ${imp.ar}: ويُسلَّم أحدها إلى ${agent.ar} فتعيد الضمان الملاحي.`)
-      : b(`${imp.en} gives you one, endorsed, to collect the delivery order from ${agent.en}.`, `تعطيكم ${imp.ar} أحدها مظهّراً لاستلام إذن التسليم من ${agent.ar}.`), fileHref("broker", s.id), { mail: "update" });
+      : b(`${imp.en} gives you one, endorsed, to collect the delivery order from ${agent.en.replace(/\.$/, "")}.`, `تعطيكم ${imp.ar} أحدها مظهّراً لاستلام إذن التسليم من ${agent.ar.replace(/\.$/, "")}.`), fileHref("broker", s.id), { mail: "update" });
   if (s.agent && st.orgs[s.agent] && s.agent !== a.org && !s.guarantee) notify(st, wsOf(st, s.agent), s.agent, b(`Original bills of lading received · ${s.id}`, `استُلمت أصول بوليصة الشحن · ${s.id}`),
     b(`${s.broker ? orgName(st, s.broker).en : imp.en} collects the delivery order from you with one, endorsed by ${imp.en}.`, `تستلم ${s.broker ? orgName(st, s.broker).ar : imp.ar} إذن التسليم منكم مقابل أحدها مظهّراً من ${imp.ar}.`), fileHref(wsOf(st, s.agent), s.id), { mail: "update" });
 }

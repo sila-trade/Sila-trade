@@ -1865,7 +1865,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
       : tx(`${name(from)} sends them by courier.`, `ترسلها ${name(from)} بالبريد السريع.`);
     return offerGuarantee({ tone: "wait", title: tx("Waiting for the original bills of lading", "بانتظار أصول بوليصة الشحن"),
       body: isImporter ? tx(`${where} ${s.broker ? name(s.broker) : "You"} collect${s.broker ? "s" : ""} the delivery order from ${agentName} with one, endorsed by you.`, `${where} ${s.broker ? `وتستلم ${name(s.broker)}` : "وتستلمون"} إذن التسليم من ${agentName} مقابل أحدها مظهّراً منكم.`)
-        : tx(`${where} ${name(s.importer)} gives you one, endorsed, to collect the delivery order from ${agentName}.`, `${where} وتعطيكم ${name(s.importer)} أحدها مظهّراً لاستلام إذن التسليم من ${agentName}.`),
+        : tx(`${where} ${name(s.importer)} gives you one, endorsed, to collect the delivery order from ${agentName.replace(/\.$/, "")}.`, `${where} وتعطيكم ${name(s.importer)} أحدها مظهّراً لاستلام إذن التسليم من ${agentName.replace(/\.$/, "")}.`),
       primary: isImporter && canReceiveBills(st, s, me.actor) ? { kind: "billsIn", label: tx("Record them received", "سجّلوا استلامها") } : message(isImporter ? from : s.importer), ...(isImporter ? { secondary: message(from) } : {}) });
   }
   // paid in part, by sea: the seller keeps the title until it confirms the balance reached it; the delivery order follows

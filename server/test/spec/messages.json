@@ -2849,6 +2849,24 @@
    ]
   },
   {
+   "en": "First entry declaration needs correction · {file}",
+   "ar": "بيان منفذ الدخول الأول بحاجة إلى تصحيح · {file}",
+   "to": [
+    "supplier"
+   ],
+   "mail": [
+    "correction"
+   ]
+  },
+  {
+   "en": "First entry declaration sent back to {name} · {file}",
+   "ar": "إعادة بيان منفذ الدخول الأول إلى {name} للتصحيح · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": []
+  },
+  {
    "en": "Forwarder: {name} sends the transport document · {file}",
    "ar": "وكيل الشحن: يرسل {name} مستند النقل · {file}",
    "to": [
@@ -3009,6 +3027,7 @@
    "en": "How the goods travel · {file}",
    "ar": "طريقة نقل البضاعة · {file}",
    "to": [
+    "broker",
     "importer",
     "supplier"
    ],

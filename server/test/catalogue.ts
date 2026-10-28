@@ -15,10 +15,11 @@ const RECORD = process.env.MESSAGES_RECORD;
 const seen = new Map<string, Row>();
 
 const MONTHS = "Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec";
-/** Every company's and person's name, longest first: worked out again only when a company or a person is added. */
+/** Every company's and person's name, longest first: worked out again only when a company or a person is added or renamed. */
 let names: { key: string; list: string[] } = { key: "", list: [] };
 const namesIn = (st: Pick<State, "orgs" | "people">) => {
-  const key = `${Object.keys(st.orgs).length}:${Object.keys(st.people).length}:${Object.values(st.orgs).map((o) => o.short.en).join("|").length}`;
+  // (by the names themselves: another walk's companies may number as many, with names as long)
+  const key = `${Object.values(st.orgs).map((o) => `${o.name.en}\t${o.short.en}`).join("|")}:${Object.values(st.people).map((p) => p.name.en).join("|")}`;
   if (names.key !== key) names = { key, list: [...new Set([...Object.values(st.orgs).flatMap((o) => [o.name.en, o.short.en, o.name.ar, o.short.ar]), ...Object.values(st.people).flatMap((p) => [p.name.en, p.name.ar])])]
     .filter((n) => n && n.length > 2).sort((a, b) => b.length - a.length) };
   return names.list;

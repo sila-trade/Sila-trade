@@ -54,7 +54,7 @@ for the file's particulars.
 | Shipping guarantee for the delivery order · {file} | ضمان ملاحي لإذن التسليم · {file} | update |
 | Temperature records needs correction · {file} | سجلات الحرارة بحاجة إلى تصحيح · {file} | correction |
 
-## To the broker (104)
+## To the broker (105)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -135,6 +135,7 @@ for the file's particulars.
 | Free to sell · {file} | حرة للبيع · {file} | update |
 | Goods received · {file} | استُلمت البضاعة · {file} | update |
 | Goods returned · {file} | بضائع معادة · {file} | update |
+| How the goods travel · {file} | طريقة نقل البضاعة · {file} | update |
 | Import ban lifted: {name} circular {name}-{ref} · {file} | رُفع حظر الاستيراد: تعميم {name} {name}-{ref} · {file} | update |
 | Import ban lifted: {name} circular {ref} · {file} | رُفع حظر الاستيراد: تعميم {name} {ref} · {file} | update |
 | Import ban on the goods: {name} circular {name}-{ref} · {file} | حظر الاستيراد على البضاعة: تعميم {name} {name}-{ref} · {file} | update |
@@ -268,7 +269,7 @@ for the file's particulars.
 |---|---|---|
 | {name} asks you to send its documents · {file} | تطلب منكم {name} إرسال مستنداتها · {file} | documents_asked |
 
-## To the importer (200)
+## To the importer (201)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -394,6 +395,7 @@ for the file's particulars.
 | eBL surrendered to {name} · {file} | سُلّمت البوليصة الإلكترونية إلى {name} · {file} | notice only |
 | Environment Public Authority (EPA): Released · {file} | الهيئة العامة للبيئة: أُفرج عنها · {file} | update |
 | Filed in the customs system · {file} | قُدّم في النظام الجمركي · {file} | update |
+| First entry declaration sent back to {name} · {file} | إعادة بيان منفذ الدخول الأول إلى {name} للتصحيح · {file} | notice only |
 | Forwarder: {name} sends the transport document · {file} | وكيل الشحن: يرسل {name} مستند النقل · {file} | notice only |
 | Free to sell · {file} | حرة للبيع · {file} | update |
 | Freight invoice sent back to {name} · {file} | إعادة فاتورة الشحن إلى {name} للتصحيح · {file} | notice only |
@@ -538,7 +540,7 @@ for the file's particulars.
 | Sea waybill needs correction · {file} | بوليصة بحرية غير قابلة للتداول بحاجة إلى تصحيح · {file} | correction, update |
 | Sea waybill: an amended copy is asked · {file} | بوليصة بحرية غير قابلة للتداول: مطلوب نسخة معدّلة · {file} | correction |
 
-## To the supplier (99)
+## To the supplier (100)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -625,6 +627,7 @@ for the file's particulars.
 | eBL surrender accepted · {file} | قُبل تسلّم البوليصة · {file} | ebl |
 | eBL surrendered for delivery · {file} | سُلّمت البوليصة لاستلام البضاعة · {file} | notice only |
 | eBL surrendered to {name} · {file} | سُلّمت البوليصة الإلكترونية إلى {name} · {file} | notice only |
+| First entry declaration needs correction · {file} | بيان منفذ الدخول الأول بحاجة إلى تصحيح · {file} | correction |
 | Goods consigned to {name} · {file} | بضاعة مرسلة إلى {name} · {file} | update |
 | Halal certificate needs correction · {file} | شهادة الحلال بحاجة إلى تصحيح · {file} | correction, update |
 | Health certificate needs correction · {file} | الشهادة الصحية بحاجة إلى تصحيح · {file} | correction, update |
