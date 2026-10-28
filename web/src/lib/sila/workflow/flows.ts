@@ -122,6 +122,11 @@ export const ORDERS: Order[] = [
     why: "The collecting bank remits the proceeds once paid: by the importer, or by the party the seller had the documents released to against payment.", rule: "URC 522 Art. 16(a); TRADE-FLOWS P3.9" },
 
   // ---- at origin and arrival (S5–S13)
+  // (the exporting country's certificate meets the import permit's conditions: issued once the permit is)
+  { id: "phyto-after-permit", step: "S6", does: "in:PHYTO", after: ["in:permits-first"],
+    why: "The exporting country's phytosanitary certificate is issued to the conditions of PAAF's import permit, which the goods need before they ship.", rule: "GCC Common Agricultural Quarantine Law, Art. 15(2)" },
+  { id: "vet-after-permit", step: "S6", does: "in:VET", after: ["in:permits-first"],
+    why: "The exporting country's veterinary certificate is issued to the conditions of PAAF's import permit, which the goods need before they ship.", rule: "GCC Common Agricultural Quarantine Law, Art. 15(2)" },
   { id: "seller-docs-asked", step: "S6", does: "in:seller-docs", after: ["asked:seller-docs"],
     why: "The seller makes its shipping documents for the shipment it was asked for; they reach the file through its request.", rule: "TRADE-FLOWS S6, S11" },
   { id: "loaded-after-deal", step: "S5–S8", does: "loaded", after: ["in:PROFORMA"], when: { payment: ALL, drawn: false, late: false },
@@ -211,6 +216,8 @@ export const EVENTS: Record<string, string> = {
   "in:DO": "the delivery order is in",
   "broker:in": "the broker has the file",
   "in:MANDATE": "the importer signs its broker's appointment for the shipment",
+  "in:PHYTO": "the exporting country's phytosanitary certificate is in",
+  "in:VET": "the exporting country's veterinary certificate is in",
   "told:ready": "the broker is told the file is ready to declare",
   "decl:draft": "the declaration is prepared",
   "decl:approved": "the licensed broker approves the declaration",

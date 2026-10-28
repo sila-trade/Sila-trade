@@ -3,7 +3,7 @@ import { COMMANDS, type NewShipment } from "@core/actions";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
-import { stepDetail, stepsOf } from "@core/process";
+import { stepDetail, stepRank, stepsOf } from "@core/process";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
 // The import's steps on a file (process.ts stepsOf) in the order the trade runs the file's own choices in
@@ -51,8 +51,19 @@ describe("the file's steps, in the order the trade runs its choices", () => {
     expect(done).toEqual([...done].sort((a, b) => a - b));
   });
 
+  it("until the deal stands the supplier and whoever books the carriage wait: neither step is under way", () => {
+    const state = (id: string, k: string) => steps(id).find((x) => x.key === k)!.state;
+    const deal = open();
+    expect([state(deal, "supplier"), state(deal, "shipping")]).toEqual(["upcoming", "upcoming"]);
+    const lc = open({ payment: "lc" });
+    expect([state(lc, "supplier"), state(lc, "shipping")]).toEqual(["upcoming", "upcoming"]);
+  });
+
   it("under a credit: the credit before the supplier's documents and the loading, the payment before the arrival", () => {
     const id = open({ payment: "lc" });
+    // (the importer applies for it, its bank issues it: the supplier's proforma is in the step, not the supplier)
+    expect(steps(id).find((x) => x.key === "credit")!.who).not.toContain("ningbo");
+    expect(steps(id).find((x) => x.key === "credit")!.who[0]).toBe("gulf");
     before(id, "credit", "supplier");
     before(id, "credit", "shipping");
     before(id, "shipping", "payment");
@@ -80,5 +91,18 @@ describe("the file's steps, in the order the trade runs its choices", () => {
     // the clearance arranged by another party: it names the brokerage, the importer signs
     expect(stepDetail({ ...file(id), clearance: { by: "wafra", as: "forwarder", at: AT } }, "papers").en).toMatch(/^The forwarder arranges the clearance and names the brokerage/);
     expect(stepDetail(file(id), "papers").en).toMatch(/^Your broker's appointment/);
+    // the supplier's documents: before the goods ship; under a credit by the last day to present them; on a file
+    // opened after the goods left, for goods on their way
+    expect(stepDetail(file(id), "supplier").en).toMatch(/before the goods ship/);
+    expect(stepDetail(credit, "supplier").en).toMatch(/by the last day to present them under the credit/);
+    expect(stepDetail({ ...file(id), shippedAtOpening: true }, "supplier").en).toMatch(/^The goods have shipped/);
+    // paid in advance in part: the balance against a copy of the transport document
+    expect(stepDetail({ ...file(id), payment: "advance" }, "advance").en).not.toMatch(/balance/);
+    expect(stepDetail({ ...file(id), payment: "advance", balanceDue: { currency: "USD", amount: 700 } }, "advance").en).toMatch(/The balance follows once they have shipped/);
+    expect(stepDetail(file(id), "balance").en).toMatch(/against a copy of the bill of lading/);
+  });
+
+  it("of two documents due the same day, the broker's appointment comes last, as it does in the steps", () => {
+    for (const t of ["PROFORMA", "LC", "INV", "BL", "DO"]) expect(stepRank({ type: "MANDATE" })).toBeGreaterThan(stepRank({ type: t as never }));
   });
 });

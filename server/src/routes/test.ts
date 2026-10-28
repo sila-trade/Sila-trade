@@ -5,10 +5,11 @@ import type { Config } from "../config";
 import { keycloakOn } from "../auth/accounts";
 import { allKcUsers, deleteKcUser } from "../auth/kc-admin";
 import { createStaff } from "../auth/staff";
-import { loadScenario } from "../core/fixtures";
+import { loadScenario, loadState } from "../core/fixtures";
 import { connect } from "../db/client";
 import { tx } from "../db/q";
 import type { Bus } from "../http/bus";
+import type { State } from "@core/types";
 /** The append-only evidence: its guards refuse a truncate, a delete or a change; a test reset lifts them for its own database. */
 const GUARDED = ["audit", "ledger_events", "ledger_batches", "signatures"];
 
@@ -17,9 +18,10 @@ const GUARDED = ["audit", "ledger_events", "ledger_batches", "signatures"];
 
 export function testRoutes(app: FastifyInstance, pool: Pool, config: Config, bus: Bus) {
   if (!config.TEST_ROUTES || config.NODE_ENV === "production") return;
-  app.post("/api/test/reset", async (req) => {
+  // (`state`: a whole state a walk saved at a step, for reviewing each party's screens on that file as it stood)
+  app.post("/api/test/reset", { bodyLimit: 32 * 1024 * 1024 }, async (req) => {
     const b = z.object({
-      scenario: z.enum(["base", "demo"]).default("demo"), password: z.string().min(12).optional(),
+      scenario: z.enum(["base", "demo"]).default("demo"), password: z.string().min(12).optional(), state: z.record(z.string(), z.unknown()).optional(),
       // a Sila staff account, as `npm run admin:create` makes one (what production starts from with the base scenario)
       staff: z.object({ email: z.string().email(), name: z.string().min(1), username: z.string().optional(), password: z.string().min(12) }).optional(),
     }).parse(req.body ?? {});
@@ -39,7 +41,8 @@ export function testRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
     } finally { await owner?.close(); }
     // and every sign-in at Keycloak, but Sila's own clients' service accounts
     if (keycloakOn(config)) for (const u of await allKcUsers(config)) if (!u.username.startsWith("service-account-")) await deleteKcUser(config, u.id);
-    await loadScenario(pool, b.scenario, { password: b.password, config });
+    if (b.state) await loadState(pool, b.state as unknown as State, { password: b.password, config, accounts: true });
+    else await loadScenario(pool, b.scenario, { password: b.password, config });
     if (b.staff) await createStaff(pool, config, b.staff);
     // what was read before is read again (http/kept.ts)
     bus.publish({ orgs: ["*"], shipments: [], quiet: true });

@@ -40,14 +40,22 @@ export function scenarioState(scenario: Scenario, at?: string): State {
  */
 export async function loadScenario(pool: Pool, scenario: Scenario, opts: { password?: string; at?: string; config?: Config } = {}) {
   if (process.env.NODE_ENV === "production" && scenario === "demo") throw new Error("the demo scenario is refused in production");
-  const st = scenarioState(scenario, opts.at);
+  return loadState(pool, scenarioState(scenario, opts.at), { ...opts, accounts: scenario === "demo" });
+}
+
+/**
+ * Load a whole state: a scenario's, or (tests and review only, never in production) one a walk saved at a step
+ * (JOURNEY_STATES), to open each party's screens on that file as it stood. With `password` and `accounts`, every person
+ * gets a sign-in at Keycloak with it.
+ */
+export async function loadState(pool: Pool, st: State, opts: { password?: string; config?: Config; accounts?: boolean } = {}) {
   await tx(pool, async (q) => {
     const slice = new Slice(q);
     const changes = diff(emptyState(), st, slice);
     await write(q, changes, slice, st);
     // what a scenario loads is the start of every history it holds
     await appendEvents(q, { at: new Date().toISOString(), cmd: "import", by: { org: OPERATOR, person: "", via: "system" }, changes });
-    if (opts.password && scenario === "demo") {
+    if (opts.password && opts.accounts) {
       if (process.env.NODE_ENV === "production") throw new Error("fixture accounts are refused in production");
       if (!opts.config) throw new Error("fixture accounts sign in through Keycloak: pass the server's config");
       // one hash for every fixture account, held by Keycloak as theirs (as accounts moved from before Keycloak are)

@@ -715,6 +715,13 @@ function stepOrderProblems(s: Shipment): string[] {
     return false;
   };
   for (const [a, later] of next) for (const b of later) if (pos.get(a)! > pos.get(b)!) out.push(`the importer's steps put ${b} above ${a}, which the trade runs first on this file`);
+  // a step under way is one someone on it has been asked to act on (or the importer's own): not before the deal, the
+  // credit or the payment lets them
+  const asked = new Set(st.requests.filter((r) => r.shipment === s.id).flatMap((r) => r.keys));
+  // (the deal's steps: the arrival is under way with the goods, whatever is asked)
+  for (const x of steps.filter((y) => y.state === "now" && y.items.length && ["proforma", "supplier", "shipping", "approvals"].includes(y.key)))
+    if (!x.items.some((i) => isOpen(i) && (asked.has(i.key) || i.owner === s.importer || i.state === "needs_correction" || ["do", "fix"].includes(planOf(i.owner)?.tone ?? ""))))
+      out.push(`the importer's steps show ${x.key} under way, but nobody on it has been asked yet`);
   const done = steps.filter((x) => x.state === "done" && x.when);
   for (let i = 0; i < done.length; i++) for (let j = i + 1; j < done.length; j++)
     if (Date.parse(done[i].when!) > Date.parse(done[j].when!) && !reach(done[i].key, done[j].key)) out.push(`the importer's steps list ${done[i].key} (finished ${done[i].when!.slice(0, 16)}) above ${done[j].key} (finished ${done[j].when!.slice(0, 16)})`);
@@ -2465,6 +2472,12 @@ on("picked")("every configuration, walked by whoever Sila tells to act", () => {
   it("advance, paper, deposit", () => {
     const { label: _l, ...d } = FORMS.paper;
     walk("advance-paper-deposit", { ...PAYS.advance, ...d }, "as-told", { ...SETUP, books: "self", deposit: true });
+  });
+
+  // live sheep from outside the GCC: the exporting country's veterinary certificate after PAAF's import permit
+  it("open, paper, live sheep", () => {
+    const { label: _l, ...d } = FORMS.paper;
+    walk("open-paper-live-sheep", { ...PAYS.open, ...d, exporter: "jebel", country: "EG", from: "AE", codes: ["010410900001"] }, "as-told", { ...SETUP, agencies: "all" });
   });
 
   // (after every walk above: run alone, with a name filter, it has nothing to go on)

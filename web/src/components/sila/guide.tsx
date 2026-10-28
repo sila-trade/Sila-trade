@@ -36,7 +36,7 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
   const sale = me.org.id === s.importer || me.org.id === s.exporter || me.org.kind === "bank" || me.org.kind === "operator";
   const sets = me.st.bankSets ?? [];
   const steps = stepsOf(s, now, !creditPending(me.st, s), sets, me.st.docs)
-    .filter((x) => (x.key !== "papers" || me.org.id === s.importer || me.org.id === s.broker || me.org.kind === "operator") && (x.key !== "payment" || sale));
+    .filter((x) => (x.key !== "papers" || me.org.id === s.importer || me.org.id === s.broker || me.org.kind === "operator") && ((x.key !== "payment" && x.key !== "balance") || sale));
   const [shown, setShown] = useState<Record<string, boolean>>({});
   const [returning, setReturning] = useState(false);
   const [guaranteeing, setGuaranteeing] = useState(false);
