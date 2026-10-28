@@ -202,7 +202,9 @@ describe("a collection against acceptance", () => {
     expect(s.acts!.at(-1)!.maturity).toBe("2027-01-15T12:00:00.000Z");
     // the documents are the importer's now; the bank's part runs to the maturity
     expect(f.bankSettled).toBeUndefined();
-    expect(nextActs(f, s)).toEqual(["paid", "dishonoured"]);
+    // paid early, or at maturity; dishonoured only if unpaid then
+    expect(nextActs(f, s, [], "2027-01-14T12:00:00.000Z")).toEqual(["paid"]);
+    expect(nextActs(f, s, [], "2027-01-15T12:00:00.000Z")).toEqual(["paid", "dishonoured"]);
     COMMANDS.recordBankAct(st, bank, FILE, set, "paid", "QB-PAY-1");
     // paid: the proceeds go to the seller (URC 522, Art. 16), and that ends its part
     expect(f.bankSettled).toBeUndefined();

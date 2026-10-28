@@ -569,8 +569,8 @@ export function nextActs(s: Pick<Shipment, "payment" | "collection"> & { collect
     // bank still holds it, the importer may pay it late (URC 522 Art. 24, 26)
     if (done.includes("dishonoured")) return ["paid", "returned"];
     if (!done.length) return ["presented"];
-    // against acceptance: the accepted draft is paid, or not, at its maturity
-    if (done.includes("accepted")) return ["paid", "dishonoured"];
+    // against acceptance: the accepted draft is paid, early or at its maturity, and dishonoured only if unpaid then
+    if (done.includes("accepted")) { const m = maturityOf(set); return !m || kwDay(at) >= kwDay(m) ? ["paid", "dishonoured"] : ["paid"]; }
     const take = s.collection === "da" ? "accepted" as const : "released" as const;
     if (done.at(-1) !== "unpaid") return [take, "unpaid"];
     // unpaid: the bank holds the documents for the seller's instruction (the importer may still pay), and acts on it:
