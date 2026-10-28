@@ -122,13 +122,14 @@ export const CHECKS: CheckCard[] = [
   },
   {
     key: "entry", rule: "Live animals enter only through a post with a veterinary quarantine: the airport, Salmi, Nuwaiseeb, Abdali, Doha and Shuwaikh (Decree 151/2015 Art. 5).",
-    fails: "holds", corrects: "importer",
+    fails: "flags", corrects: "importer",
     cases: [
       { given: "live animals declared at Shuwaikh", then: "passes" },
-      { given: "live animals declared at Shuaiba", then: "holds" },
+      { given: "live animals declared at Shuaiba", then: "flags" },
     ],
     cite: [r("kw-decree-151-2015", "5"), r("gcc-vet-quarantine", "4")],
-    open: "The GCC law's Art. 4(b) reads wider (the animals' products too); Kuwait's regulation names the posts for animals.",
+    // (shown, not held: which post the goods enter at is customs' routing; the GCC law's wider reading, the animals'
+    // products too, is not Sila's to apply: the owner, 28 October)
   },
   {
     key: "export", rule: "The invoice and the export declaration show the same goods and quantities; their values, in one currency, agree on the same Incoterms basis (the declaration's, else FOB).",

@@ -53,10 +53,20 @@ export const NATURAL_FERTILISERS = ["3101"];
 export const SOIL = ["2703"];
 /**
  * The wild animals the veterinary quarantine regulation bars except for licensed scientific bodies, zoos, exhibitions
- * and circuses (Decree 151/2015, Art. 4), by the lines the tariff names them on: primates, lions, tigers, leopards,
- * bears and wolves. Other species it bars (endangered, venomous) are PAAF's to identify.
+ * and circuses (Decree 151/2015, Art. 4), by the lines the tariff names them on: primates; the dangerous carnivores it
+ * names or that are like them (lions, tigers, leopards, hyenas, bears, wolves, crocodiles); and snakes, barred where
+ * venomous or constricting. Endangered species (CITES, IUCN) and the snakes the bar covers are PAAF's to identify.
  */
-export const BARRED_ANIMALS = ["010611", "010619900004", "010619900005", "010619900006", "010619900011", "010619900015"];
+export const BARRED_ANIMALS = ["010611", "010619900004", "010619900005", "010619900006", "010619900007", "010619900011", "010619900015", "010620000001", "010620000004"];
+
+/**
+ * Waste that may be hazardous, which Kuwait bars from import outright (Environment Protection Law 42/2014, Art. 27):
+ * slag, ash and residues of metals and of municipal waste incineration, waste oils, waste pharmaceuticals, the chemical
+ * industries' wastes (municipal, clinical, solvents, pickling liquors and the rest) and electrical and electronic waste
+ * and scrap. Whether a consignment is hazardous turns on its properties (Art. 1: toxic, corrosive, flammable, explosive),
+ * which the Environment Public Authority decides.
+ */
+export const HAZARDOUS_WASTE = ["2620", "262110", "271091", "271099", "300692", "3825", "8549"];
 
 /**
  * The goods on List (2) of the Gulf low-voltage regulation (GSO BD-142004-01, TC143307-01), by the codes they have in

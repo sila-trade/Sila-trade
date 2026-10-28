@@ -19,7 +19,7 @@ data; this page indexes them, holds what isn't data, and lists what is open. Sta
 | Transport document | Paper bill, sea waybill, eBL; telex release; a bank's shipping guarantee | `types.ts` |
 | Duty exemptions | Industry, investment, military, diplomatic, charity, returned, repaired | `types.ts` `DUTY_BASES` |
 | Tariff | 13,430 lines of 12 digits (version 3, imported 6 days ago on hosted); 35 bodies; duty 5% (11,671 lines), free (1,713), 100% (46); 11 units; prohibited on 123 lines (121 by "another agency", 99; snuff and tobacco for snuff by the Ministry of Health and the Public Authority for Industry) | `web/public/data/kw-tariff.json`, hosted ops |
-| Requirements registry | 109 requirements: 74 on an article held, 23 on an official list, 8 on a secondary source, 4 on an agency's service page | `regulation/requirements.ts` |
+| Requirements registry | 110 requirements: 75 on an article held, 23 on an official list, 8 on a secondary source, 4 on an agency's service page | `regulation/requirements.ts` |
 | Document rules | 35 on hosted | hosted ops |
 | Document checks | 26 with their rule and source | `check-law.ts` |
 | Law texts held | 43 instruments | `web/public/law/` |

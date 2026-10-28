@@ -1185,7 +1185,7 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
     }
   }
   // 5k. live animals enter only through a post with a veterinary quarantine (Decree 151/2015, Art. 5): the file's post,
-  //     the importer's to change, not a document's
+  //     the importer's to change, not a document's. Shown, not held: routing the goods is customs' (the owner, 28 October)
   {
     const live = goodsLines(st, s).filter((l) => (lineOf(l.hs)?.agencies ?? []).includes(24) && onList(LIVE_ANIMALS, l.hs));
     if (live.length && !VET_POSTS.includes(s.post)) {

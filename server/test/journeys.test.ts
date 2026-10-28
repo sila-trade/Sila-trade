@@ -471,7 +471,7 @@ const REGULATED: Record<string, string[]> = {
   "vehicle parts": ["870892100001"], drones: ["880623200000"], antiques: ["970610000000"], locusts: ["010649000001"], trout: ["030211000000"], "animal guts": ["050400110000"],
   "ground pepper": ["090422000000"], "frankincense seeds": ["120799300000"], turkey: ["160231000000"], caviar: ["160431000000"], oranges: ["200830200000"],
   "pet food": ["230910000000"], sulphur: ["250300000001"], peat: ["270300100001"], "cinema film": ["370610100000"], "printed cards": ["490110100000"], pearls: ["710110000000"],
-  coins: ["711810000000"], fans: ["841451100001"], printers: ["844331000000"], buses: ["870210000000"], "armoured vehicles": ["871000000001"],
+  coins: ["711810000000"], fans: ["841451100001"], printers: ["844331000000"], buses: ["870210000000"], "armoured vehicles": ["871000000001"], "clinical waste": ["382530000000"],
   // several regimes on one file: a conformity product, chilled meat and a cosmetic; a food, a chemical and a vehicle; a
   // plant, an animal product and telecoms equipment
   "lamps, beef and lipstick": ["940542000000", "020130000000", "330410000000"], "biscuits, methanol and buses": ["190531000000", "290511000000", "870210000000"],

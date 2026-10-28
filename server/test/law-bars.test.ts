@@ -85,6 +85,27 @@ describe("a file's goods against the law's bars", () => {
     // goods no bar touches carry no such check
     expect(check(open(["940542000000"], "CN"), "conditions")).toBeUndefined();
   });
+
+  it("the veterinary regulation's bar covers every group it names: crocodiles and hyenas among the carnivores, snakes where venomous or constricting", () => {
+    for (const code of ["010620000004", "010619900007", "010620000001", "010611100003"]) {
+      const c = check(open([code], "ZA"), "conditions")!;
+      expect(c.state, code).toBe("warn");
+      expect(c.detail.en, code).toContain("Decree 151/2015), Art. 4");
+      expect(c.detail.en, code).toContain("venomous and constricting reptiles");
+    }
+    // a pet the bar doesn't touch
+    expect(check(open(["010619900002"], "ZA"), "conditions")).toBeUndefined();
+  });
+
+  it("hazardous waste is barred outright: shown on every waste line as a condition, the Authority deciding whether the consignment is", () => {
+    for (const code of ["382530000000", "271091100000", "300692000000", "854911000000", "262060000001"]) {
+      const c = check(open([code], "DE"), "conditions")!;
+      expect(c.state, code).toBe("warn");
+      expect(c.detail.en, code).toContain("Environment Protection Law 42/2014, Art. 1, 27");
+    }
+    // waste the bar doesn't name: plastic scrap
+    expect(check(open(["391510000000"], "DE"), "conditions")?.detail.en ?? "").not.toContain("Hazardous waste");
+  });
 });
 
 describe("the origins the law bars", () => {

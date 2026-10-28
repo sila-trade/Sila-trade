@@ -23,6 +23,8 @@ Findings go to `FINDINGS.md`; what each rule should do goes to `EXPECTATIONS.md`
 - **Pace measured:** the first hour of each stage is timed; estimates come from that rate.
 - **The checkpoint:** one page: the counts, the defects by severity and root cause with the proposed fixes, the
   questions only the owner answers, and three items marked done, picked at random, for the owner to check.
+- **Ask only what is the owner's.** Where the law, practice or a recorded decision answers, decide by it, cite it and
+  say so in the checkpoint; ask only what is the owner's to decide.
 - **State in files:** this plan, the expectations, the findings and the journal below are committed as the work goes;
   after any break they are read first.
 
@@ -76,6 +78,9 @@ The owner's, recorded so they are neither forgotten nor argued again. Earlier on
 | 28 Oct | No agents or workflows: the work is done in one context. |
 | 28 Oct | Out of this plan: agency desks (there are none); trade Sila doesn't cover; real documents and reading them (no reader until the new host); the blockchain (later); iPhone Safari (the owner's run covers it); a native Arabic review (the owner's to arrange); Sila's operations queue; alerting when hosted fails (before real shipments). |
 | 28 Oct | Findings are recorded during a stage and fixed after its review, as one batch. |
+| 28 Oct | Sila blocks what the law or a body explicitly bans; where a bar turns on facts Sila can't judge, it shows the bar with its text and the body decides, and Sila doesn't take on the case's resolution. So live animals declared at a post without a veterinary quarantine are flagged (which post the goods enter at is customs' routing), the GCC law's wider reading for animal products isn't applied, and conditional bans (endangered or dangerous animals, venomous snakes, hazardous waste) stand as conditions. |
+| 28 Oct | Stage 2's review: groups A to F approved. A body's recorded ban on goods from their origin holds the broker's approval until the body lifts it; a vehicle past its age limit flags, and the importer may put the Ministry of Commerce and Industry's exemption decision on the file at any time, which the check then shows with its reference (Sila records it, the Ministry decides). A file opened late keeps its documents due the day it opened (no grace period); a certificate not covering the goods holds where identifiers are exact (health, analysis) and flags where model names vary (G-mark, CITRA, inspection report); customs' rank for a failed check stays Sila's rule (high where duty is at stake, a document is on another file or the figures don't add up). |
+| 28 Oct | Questions go to the owner only where the decision is the owner's; where the law, practice or a recorded decision answers, Sila decides by it and says so. |
 | 28 Oct | Stage 1's points: shelf life waits for the Kuwaiti sources; the invoice's sums agree to the currency's smallest unit; a lapsed certificate holds, and insurance the buyer didn't take adds nothing, as the law says (`EXPECTATIONS.md`). |
 
 ## Journal
