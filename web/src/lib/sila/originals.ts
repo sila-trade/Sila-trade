@@ -26,7 +26,10 @@ export function originalsOwed(st: Pick<State, "docs">, s: Shipment, by?: string)
   const bill = bl?.doc ? st.docs[bl.doc] : undefined;
   // (an eBL switched to paper: the line issues the paper set to its holder, which sends it on unless it is the importer)
   const paper = bill?.ebl?.state === "paper" ? bill.ebl : undefined;
-  const holder = paper ? (paper.holder === s.importer ? paper.carrier : paper.holder) : bill?.submittedBy;
+  // (the carrier, or a forwarder issuing its own bill, issues the full set to the shipper, which sends it on: the
+  // supplier, or the company it handed its documents to; TRADE-FLOWS S9, S11, Maritime Law Art. 176–178)
+  const shipper = (by?: string) => (!by || by === s.importer || by === s.exporter || s.handedTo?.some((h) => h.from === s.exporter && h.to === by) ? by : s.exporter);
+  const holder = paper ? (paper.holder === s.importer ? paper.carrier : paper.holder) : shipper(bill?.submittedBy);
   // (a bill the importer's own carrier issued to it, under EXW, is in its hands already: Incoterms 2020 EXW B6)
   const bills = !!bill && (!bill.ebl || !!paper) && s.billKind !== "swb" && !!s.originals && s.originals.how !== "telex" && holder !== s.importer;
   // (the original certificates the file's own sender has: another supplier sends its own, above)

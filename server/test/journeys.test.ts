@@ -15,7 +15,7 @@ import { originalsOwed } from "@core/originals";
 import { agencyChecks, agencyItems, agencyScope, checkSummary, finalFor, isRefusal, needsBooking, outcomesOf, suggestPath } from "@core/agency";
 import { applicationComplete, atCustoms, canAnswerPresentation, canDate, canDeclineOrder, canSendAdvice, creditStands, declinableAs } from "@core/policy";
 import * as rules from "@core/policy";
-import { papersFor, POSTS, RULES } from "@core/catalog";
+import { papersFor, POSTS, RULES, TRANSPORT_ITEMS } from "@core/catalog";
 import { AGENCY_BODIES, authority } from "@core/law";
 import { handChecks, highOn } from "@core/review";
 import { isLicensed } from "@core/roles";
@@ -734,6 +734,11 @@ function screens(where: string, notices: State["notices"], mails: State["mails"]
     const p = planOf(org);
     if (p && (p.tone === "wait" || p.tone === "done") && p.primary && ACTING.includes(p.primary.kind)) problems.push(`${where}: ${nm(org)} is told "${p.tone} | ${p.title}" but its step leads with "${act(p.primary)}"`);
     if (p?.primary && p.secondary && p.primary.label === p.secondary.label && p.primary.kind === p.secondary.kind) problems.push(`${where}: ${owns(nm(org))} step offers "${act(p.primary)}" twice`);
+    // a transport document is issued once the carrier has the goods: nobody is told it is their turn to submit one before
+    const bill = p?.primary?.kind === "submit" ? s.checklist.find((i) => i.key === (p.primary as { key?: string }).key && TRANSPORT_ITEMS.includes(i.type)) : undefined;
+    const kwDay = (t: number) => new Date(t + 3 * 3_600_000).toISOString().slice(0, 10);
+    if (bill && p!.title.startsWith("Your turn") && bill.state !== "needs_correction" && !s.shippedAtOpening && s.etd && kwDay(now) < kwDay(Date.parse(s.etd)))
+      problems.push(`${where}: ${nm(org)} is told "${p!.title}" before the goods are loaded (${s.etd.slice(0, 10)})`);
     // (a company invited by e-mail has no screen until it registers)
     if (!Object.values(st.people).some((x) => x.org === org && !x.left)) continue;
     const a = actor(org), v = view(org), vs = v.shipments.find((x) => x.id === id);
@@ -2440,6 +2445,11 @@ function walk(name: string, opening: Partial<NewShipment>, p: Pace, setup: Setup
   const why = (i: (typeof s.checklist)[number]) => { const r = st.orgs[i.owner] ? refusals(submitBlockers(st, s, actor(i.owner), i)).map((x) => x.code) : ["no party"]; return r.length ? ` [${r.join(", ")}]` : ""; };
   if (!finished) problems.push(`stuck: declaration ${s.declaration.state}${ended && ended.state !== "done" ? ` (to the goods free to sell: ${endingOf(st, s, now).filter((x) => x.state !== "done" && !x.keep).map((x) => `${x.id} ${x.state}`).join(", ")})` : ""}, bank ${s.bank ? (s.bankSettled ? "settled" : "not settled") : "none"}; open: ${s.checklist.filter(isOpen).map((i) => `${i.type}(${nm(i.owner)})${why(i)}`).join(", ")}`);
   for (const org of parties()) { const pl = planOf(org); if (pl && (pl.tone === "do" || pl.tone === "fix")) problems.push(`at the end ${nm(org)} is still told "${pl.title}"`); }
+  // the original bills travel from the shipper the carrier issued them to: the supplier, or the company it handed its
+  // documents to (TRADE-FLOWS S9, S11); the line itself only for an eBL it switched to paper for the importer
+  const sentBy = s.originalsSent ? st.people[s.originalsSent.by]?.org : undefined;
+  if (sentBy && ![s.exporter, s.importer, ...(s.suppliers ?? [])].includes(sentBy) && !s.handedTo?.some((h) => h.from === s.exporter && h.to === sentBy)
+    && !s.checklist.some((i) => i.doc && st.docs[i.doc]?.ebl?.state === "paper")) problems.push(`the original bills were sent by ${nm(sentBy)}, not the shipper the carrier issued them to`);
   // the order it all happened in, against the trade's (TRADE-FLOWS.md, workflow/flows.ts)
   for (const b of breaches(trace, choicesOf(s)).filter((x) => !(WENT[x.order.does] ?? []).some((w) => s.wentAhead?.some((y) => y.step === w)))
     .filter((x) => !(ncvUntil !== undefined && x.at <= ncvUntil && !(x.order.when?.payment ?? []).includes("ncv")))) problems.push(`out of order at step ${b.at}: ${b.order.does} (${b.order.step}, ${b.order.id}) before ${b.missing.join(", ")}. ${b.order.why}`);
@@ -2473,6 +2483,9 @@ on("picked")("every configuration, walked by whoever Sila tells to act", () => {
     const { label: _l, ...d } = FORMS.paper;
     walk("advance-paper-deposit", { ...PAYS.advance, ...d }, "as-told", { ...SETUP, books: "self", deposit: true });
   });
+
+  // one multimodal bill from China by sea to a GCC port, then by road: declared at the first GCC port once there
+  it("advance, multimodal", () => walkCombo({ pay: "advance", pace: "multimodal", ...PICKED.land, term: "CIP", seller: "ningbo", goods: "lamps", books: "forwarder", ...PLAIN } as Combo));
 
   // live sheep from outside the GCC: the exporting country's veterinary certificate after PAAF's import permit
   it("open, paper, live sheep", () => {

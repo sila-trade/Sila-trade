@@ -49,6 +49,7 @@ against them. Sources: docs/build/TRADE-FLOWS.md.
 | P1.3 | the goods are loaded | the seller confirms the payment reached it | paid in advance | TRADE-FLOWS P1.3 |
 | S12 | the goods arrive | the goods are loaded | always | TRADE-FLOWS S9–S12 |
 | S9 | the transport document is in | the goods are loaded | always | Maritime Law Art. 176–178; UCP 600 Art. 19–25; TRADE-FLOWS S9 |
+| S12 | the declaration at the first GCC port of entry is in | the transport document is in; the goods are loaded | by road | GCC Common Customs Law Arts. 69–73 |
 | S13 | the delivery order is in | the goods arrive | by sea or air | Maritime Law Art. 184; TRADE-FLOWS S12–S13 |
 | S13 | the delivery order is in | the bank releases the documents to the importer, or the bank releases the documents against the accepted draft | paid by credit or by collection, a paper bill or an eBL | Maritime Law Art. 178, 185; URC 522 Art. 7(c); UCP 600; TRADE-FLOWS §5 |
 | P4.x | the importer's bank issues its shipping guarantee to the carrier | the goods arrive; the transport document is in | a paper bill, the goods taken against the bank's shipping guarantee | Maritime Law Art. 185; common bank practice; TRADE-FLOWS P4.x |
@@ -127,7 +128,7 @@ themselves.
 3. The seller confirms the payment reached it
 4. The seller is asked for its shipping documents; The goods are loaded
 5. The seller's shipping documents are in; The goods arrive; The transport document is in
-6. The broker is told the file is ready to declare; The licensed broker approves the declaration
+6. The declaration at the first GCC port of entry is in; The broker is told the file is ready to declare; The licensed broker approves the declaration
 7. The declaration is filed in the customs system
 
 - Advance payment; road; the importer's forwarder books it (E and F terms)
@@ -137,7 +138,7 @@ themselves.
 3. The seller confirms the payment reached it
 4. The seller is asked for its shipping documents; The importer's forwarder is asked for the transport document; The goods are loaded
 5. The seller's shipping documents are in; The goods arrive; The transport document is in
-6. The broker is told the file is ready to declare; The licensed broker approves the declaration
+6. The declaration at the first GCC port of entry is in; The broker is told the file is ready to declare; The licensed broker approves the declaration
 7. The declaration is filed in the customs system
 
 - Open account; sea, paper bill of lading; the seller books the carriage (C and D terms)
@@ -187,7 +188,7 @@ themselves.
 1. The seller's proforma invoice is in; The permits the goods need before they ship are in; The importer signs its broker's appointment for the shipment; The broker has the file
 2. The seller is asked for its shipping documents; The exporting country's phytosanitary certificate is in; The exporting country's veterinary certificate is in; The goods are loaded; The declaration is prepared
 3. The seller's shipping documents are in; The goods arrive; The transport document is in
-4. The broker is told the file is ready to declare; The licensed broker approves the declaration
+4. The declaration at the first GCC port of entry is in; The broker is told the file is ready to declare; The licensed broker approves the declaration
 5. The declaration is filed in the customs system
 
 - Open account; road; the importer's forwarder books it (E and F terms)
@@ -195,7 +196,7 @@ themselves.
 1. The seller's proforma invoice is in; The permits the goods need before they ship are in; The importer signs its broker's appointment for the shipment; The broker has the file
 2. The seller is asked for its shipping documents; The importer's forwarder is asked for the transport document; The exporting country's phytosanitary certificate is in; The exporting country's veterinary certificate is in; The goods are loaded; The declaration is prepared
 3. The seller's shipping documents are in; The goods arrive; The transport document is in
-4. The broker is told the file is ready to declare; The licensed broker approves the declaration
+4. The declaration at the first GCC port of entry is in; The broker is told the file is ready to declare; The licensed broker approves the declaration
 5. The declaration is filed in the customs system
 
 - Documentary collection, documents against payment; sea, paper bill of lading; the seller books the carriage (C and D terms)
@@ -257,7 +258,7 @@ themselves.
 1. The seller's proforma invoice is in; The importer names its bank; The permits the goods need before they ship are in; The importer signs its broker's appointment for the shipment; The broker has the file
 2. The seller is asked for its shipping documents; The importer's bank takes the collection on; The seller gives its collection instruction; The exporting country's phytosanitary certificate is in; The exporting country's veterinary certificate is in; The goods are loaded; The declaration is prepared
 3. The seller's shipping documents are in; The transport document is in; The goods arrive
-4. The documents go to the importer's bank
+4. The documents go to the importer's bank; The declaration at the first GCC port of entry is in
 5. The bank presents the documents to the importer
 6. The importer pays, accepts the draft or settles
 7. The bank releases the documents to the importer
@@ -269,7 +270,7 @@ themselves.
 1. The seller's proforma invoice is in; The importer names its bank; The permits the goods need before they ship are in; The importer signs its broker's appointment for the shipment; The broker has the file
 2. The seller is asked for its shipping documents; The importer's forwarder is asked for the transport document; The importer's bank takes the collection on; The seller gives its collection instruction; The exporting country's phytosanitary certificate is in; The exporting country's veterinary certificate is in; The goods are loaded; The declaration is prepared
 3. The seller's shipping documents are in; The transport document is in; The goods arrive
-4. The documents go to the importer's bank
+4. The documents go to the importer's bank; The declaration at the first GCC port of entry is in
 5. The bank presents the documents to the importer
 6. The importer pays, accepts the draft or settles
 7. The bank releases the documents to the importer
@@ -335,7 +336,7 @@ themselves.
 1. The seller's proforma invoice is in; The importer names its bank; The bank releases the documents to the importer, or the accepted draft is paid at maturity, or the bank releases the documents to the party the seller names, on its instruction; The permits the goods need before they ship are in; The importer signs its broker's appointment for the shipment; The broker has the file
 2. The seller is asked for its shipping documents; The importer's bank takes the collection on; The seller gives its collection instruction; The bank remits the proceeds to the seller; The exporting country's phytosanitary certificate is in; The exporting country's veterinary certificate is in; The goods are loaded; The declaration is prepared
 3. The seller's shipping documents are in; The transport document is in; The goods arrive
-4. The documents go to the importer's bank
+4. The documents go to the importer's bank; The declaration at the first GCC port of entry is in
 5. The bank presents the documents to the importer
 6. The importer pays, accepts the draft or settles
 7. The bank releases the documents against the accepted draft
@@ -347,7 +348,7 @@ themselves.
 1. The seller's proforma invoice is in; The importer names its bank; The bank releases the documents to the importer, or the accepted draft is paid at maturity, or the bank releases the documents to the party the seller names, on its instruction; The permits the goods need before they ship are in; The importer signs its broker's appointment for the shipment; The broker has the file
 2. The seller is asked for its shipping documents; The importer's forwarder is asked for the transport document; The importer's bank takes the collection on; The seller gives its collection instruction; The bank remits the proceeds to the seller; The exporting country's phytosanitary certificate is in; The exporting country's veterinary certificate is in; The goods are loaded; The declaration is prepared
 3. The seller's shipping documents are in; The transport document is in; The goods arrive
-4. The documents go to the importer's bank
+4. The documents go to the importer's bank; The declaration at the first GCC port of entry is in
 5. The bank presents the documents to the importer
 6. The importer pays, accepts the draft or settles
 7. The bank releases the documents against the accepted draft
@@ -423,7 +424,7 @@ themselves.
 3. The bank's credit is in
 4. The seller is asked for its shipping documents; The importer asks its bank to amend the credit; The importer asks its bank to cancel the credit; The goods are loaded
 5. The seller's shipping documents are in; The transport document is in; The bank's amendment to the credit is in; The bank sends the credit's cancellation to the seller; The goods arrive
-6. The documents go to the importer's bank; The seller accepts or rejects the amendment; The seller agrees to cancel the credit, or keeps it; The bank records the credit cancelled or standing
+6. The documents go to the importer's bank; The seller accepts or rejects the amendment; The seller agrees to cancel the credit, or keeps it; The bank records the credit cancelled or standing; The declaration at the first GCC port of entry is in
 7. The bank finds the presentation complying; The file closes on its credit's cancellation
 8. The importer pays, accepts the draft or settles
 9. The bank releases the documents to the importer
@@ -437,7 +438,7 @@ themselves.
 3. The bank's credit is in
 4. The seller is asked for its shipping documents; The importer's forwarder is asked for the transport document; The importer asks its bank to amend the credit; The importer asks its bank to cancel the credit; The goods are loaded
 5. The seller's shipping documents are in; The transport document is in; The bank's amendment to the credit is in; The bank sends the credit's cancellation to the seller; The goods arrive
-6. The documents go to the importer's bank; The seller accepts or rejects the amendment; The seller agrees to cancel the credit, or keeps it; The bank records the credit cancelled or standing
+6. The documents go to the importer's bank; The seller accepts or rejects the amendment; The seller agrees to cancel the credit, or keeps it; The bank records the credit cancelled or standing; The declaration at the first GCC port of entry is in
 7. The bank finds the presentation complying; The file closes on its credit's cancellation
 8. The importer pays, accepts the draft or settles
 9. The bank releases the documents to the importer
@@ -472,5 +473,5 @@ themselves.
 
 1. The permits the goods need before they ship are in; The seller is asked for its shipping documents; The goods are loaded; The importer signs its broker's appointment for the shipment; The broker has the file
 2. The exporting country's phytosanitary certificate is in; The exporting country's veterinary certificate is in; The seller's shipping documents are in; The goods arrive; The transport document is in; The declaration is prepared
-3. The broker is told the file is ready to declare; The licensed broker approves the declaration
+3. The declaration at the first GCC port of entry is in; The broker is told the file is ready to declare; The licensed broker approves the declaration
 4. The declaration is filed in the customs system

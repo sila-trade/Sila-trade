@@ -480,6 +480,9 @@ export const isActionable = (it: ChecklistItem, s: When, now: number) => {
   if (it.key === BALANCE && !s.checklist?.some((i) => CARRIAGE_TYPES.includes(i.type) && (!!i.doc || !!i.held))) return false;
   // the freight invoice follows the booking: once the transport document is issued
   if (it.type === "FREIGHT" && s.checklist?.some((i) => TRANSPORT.includes(i.type) && isOpen(i))) return false;
+  // the declaration at the first GCC port the goods enter follows them there: once the multimodal bill is in and they
+  // have sailed (GCC Common Customs Law Arts. 69–73)
+  if (it.type === "ENTRYDECL" && (s.checklist?.some((i) => TRANSPORT.includes(i.type) && isOpen(i)) || (!!s.etd && kwDay(now) < kwDay(s.etd)))) return false;
   // what follows the declaration (an agency's release, a land pre-clearance) is in other systems: never Sila's to ask
   if (gateOf(it) === "release" || fromFiling(it)) return false;
   const from = availableFrom(it, s);

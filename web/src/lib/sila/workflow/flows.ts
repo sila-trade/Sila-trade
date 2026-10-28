@@ -139,6 +139,9 @@ export const ORDERS: Order[] = [
     why: "The goods arrive after they are loaded.", rule: "TRADE-FLOWS S9–S12" },
   { id: "transport-loaded", step: "S9", does: "in:transport", after: ["loaded"],
     why: "The carrier issues the transport document once the goods are loaded (or received).", rule: "Maritime Law Art. 176–178; UCP 600 Art. 19–25; TRADE-FLOWS S9" },
+  // (one multimodal bill from origin to the land border: the goods are declared at the first GCC port they enter)
+  { id: "entry-after-sailing", step: "S12", does: "in:ENTRYDECL", after: ["in:transport", "loaded"], when: { mode: ["land"] },
+    why: "The goods are declared at the GCC port they first enter, once they reach it under the multimodal bill from origin; the duty paid there, they go on to Kuwait.", rule: "GCC Common Customs Law Arts. 69–73" },
   { id: "do-arrival", step: "S13", does: "in:DO", after: ["arrived"], when: { mode: ["sea", "air"] },
     why: "The carrier's agent issues the delivery order once the goods have arrived.", rule: "Maritime Law Art. 184; TRADE-FLOWS S12–S13" },
   { id: "do-title", step: "S13", does: "in:DO", after: [RELEASED], when: { payment: BANKS, bill: ["paper", "ebl"], guarantee: false },
@@ -218,6 +221,7 @@ export const EVENTS: Record<string, string> = {
   "in:MANDATE": "the importer signs its broker's appointment for the shipment",
   "in:PHYTO": "the exporting country's phytosanitary certificate is in",
   "in:VET": "the exporting country's veterinary certificate is in",
+  "in:ENTRYDECL": "the declaration at the first GCC port of entry is in",
   "told:ready": "the broker is told the file is ready to declare",
   "decl:draft": "the declaration is prepared",
   "decl:approved": "the licensed broker approves the declaration",

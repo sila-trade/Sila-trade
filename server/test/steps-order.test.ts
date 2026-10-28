@@ -4,6 +4,9 @@ import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
 import { stepDetail, stepRank, stepsOf } from "@core/process";
+import { isActionable } from "@core/engine";
+import { planFor } from "@core/plan";
+import { viewFor } from "@core/view";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
 // The import's steps on a file (process.ts stepsOf) in the order the trade runs the file's own choices in
@@ -24,6 +27,13 @@ const as = (org: string) => ({ org, person: Object.values(st.people).find((p) =>
 // (the broker accepts the shipment, then the importer signs its appointment for it)
 const sign = (id: string) => { COMMANDS.acceptShipment(st, as("mirqab"), id); COMMANDS.appointBroker(st, imp, "mirqab", true, id); };
 const later = (days: number) => { now += days * 86_400_000; setEnv({ fabricate: false, now: () => now }); };
+const words = { L: (x: { en: string }) => x.en, lang: "en" as const, tx: (en: string) => en };
+// (what a party is told on a file, as its own view of it reads)
+const told = (org: string, id: string) => {
+  const v = viewFor(st, org), s = v.shipments.find((x) => x.id === id)!, o = v.orgs[org], p = Object.values(v.people).find((x) => x.org === org)!;
+  const me = { ws: o.kind === "broker" ? "broker" : "trade", org: o, person: p, actor: { org, person: p.id }, admin: true, licensed: true, st: v } as unknown as Parameters<typeof planFor>[1];
+  return planFor(s, me, now, words as never)?.title;
+};
 const before = (id: string, a: string, b: string) => expect(keys(id).indexOf(a as never)).toBeLessThan(keys(id).indexOf(b as never));
 
 beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
@@ -100,6 +110,32 @@ describe("the file's steps, in the order the trade runs its choices", () => {
     expect(stepDetail({ ...file(id), payment: "advance" }, "advance").en).not.toMatch(/balance/);
     expect(stepDetail({ ...file(id), payment: "advance", balanceDue: { currency: "USD", amount: 700 } }, "advance").en).toMatch(/The balance follows once they have shipped/);
     expect(stepDetail(file(id), "balance").en).toMatch(/against a copy of the bill of lading/);
+  });
+
+  it("by one multimodal bill, the goods are declared at the first GCC port once the bill is in and they have sailed, in the carriage step", () => {
+    const id = open({ mode: "land", post: "nuwaiseeb", incoterm: "FCA Ningbo", forwarder: "wafra", billKind: undefined, payment: "open" });
+    COMMANDS.setCarriage(st, as("wafra"), id, { multimodal: true });
+    const entry = () => file(id).checklist.find((i) => i.type === "ENTRYDECL")!;
+    expect(entry()).toMatchObject({ owner: "wafra" });
+    expect(isActionable(entry(), file(id), now)).toBe(false);
+    later(10);
+    const fbl = item(id, "FBL");
+    COMMANDS.submitDocument(st, as("wafra"), id, fbl.key, pdf("fbl"), "link", undefined, { number: "FBL-1", date: "2026-10-11", consignee: "gulf" });
+    later(1);
+    expect(isActionable(entry(), file(id), now)).toBe(true);
+    expect(steps(id).find((x) => x.key === "shipping")!.items.map((i) => i.type)).toContain("ENTRYDECL");
+  });
+
+  it("before the goods are loaded, whoever owes the transport document is told to send it once they are", () => {
+    // (the seller books under C terms and names the line, which issues the bill once it has the goods)
+    const id = open({ incoterm: "CFR Shuwaikh", payment: "open" });
+    COMMANDS.submitDocument(st, sup, id, item(id, "PROFORMA").key, pdf("pi"), "link", undefined, { number: "PI-1", currency: "USD", total: 9000 });
+    COMMANDS.askLine(st, sup, id, "pearl");
+    expect(told("pearl", id)).toBe("Issue the bill of lading once the goods are loaded");
+    // (the importer booking under EXW, the dates on the file: it tells the seller when its carrier collects)
+    const exw = open({ incoterm: "EXW Ningbo", payment: "open" });
+    COMMANDS.submitDocument(st, sup, exw, item(exw, "PROFORMA").key, pdf("pi2"), "link", undefined, { number: "PI-2", currency: "USD", total: 9000 });
+    expect(told("gulf", exw)).toBe("Tell Ningbo Everbright Lighting when your carrier collects the goods");
   });
 
   it("of two documents due the same day, the broker's appointment comes last, as it does in the steps", () => {
