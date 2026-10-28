@@ -4,7 +4,7 @@ import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
 import { stepDetail, stepRank, stepsOf } from "@core/process";
-import { isActionable } from "@core/engine";
+import { cmpDate, isActionable } from "@core/engine";
 import { planFor } from "@core/plan";
 import { viewFor } from "@core/view";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
@@ -150,6 +150,20 @@ describe("the file's steps, in the order the trade runs its choices", () => {
     const early = open({ etd: "2026-10-10", eta: "2026-10-30" });
     COMMANDS.updateDates(st, imp, early, "2026-09-29T06:00:00.000Z");
     expect(item(early, "INV").dueAt!.slice(0, 10) < AT.slice(0, 10)).toBe(true);
+  });
+
+  it("a file opened once the goods left asks the supplier for its shipping documents first: the deal is behind it", () => {
+    for (const payment of ["open", "cad", "advance"] as const) {
+      const late = open({ etd: "2026-09-25", eta: "2026-10-15", payment, ...(payment === "cad" ? { collection: "dp" } : {}) });
+      const t = told("ningbo", late) ?? "";
+      expect(t, payment).not.toMatch(/proforma/i);
+      expect(item(late, "PROFORMA")?.dueAt, payment).toBeUndefined();
+    }
+  });
+
+  it("dates sort earliest first and one not known yet last, whatever the locale's order of symbols and digits", () => {
+    const xs = [{ d: "2026-10-02" }, { d: undefined }, { d: "2026-10-01" }, { d: "2026-10-01T09:00:00.000Z" }];
+    expect(xs.sort((a, b) => cmpDate(a.d, b.d)).map((x) => x.d)).toEqual(["2026-10-01", "2026-10-01T09:00:00.000Z", "2026-10-02", undefined]);
   });
 
   it("of two documents due the same day, the broker's appointment comes last, as it does in the steps", () => {
