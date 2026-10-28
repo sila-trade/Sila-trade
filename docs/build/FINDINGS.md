@@ -25,14 +25,15 @@ cosmetic. Status: open, approved, deferred, rejected, fixed (with its test).
 | 15 | 2 | S1 | The proforma's due date, open account and documentary collection (`catalog.ts` P-PROFORMA, `actions.ts` `paymentDates`) | Due by the shipping date, overdue after it (cleared only under a credit and payment in advance) | No due date under any payment: the seller issues it on accepting the order, which no rule times (the owner's decision A1, 16 October) | fixed (`practice-dates.test.ts`: no due date under any payment) |
 | 16 | 2 | S1 | The `entry` check, animal products (`engine.ts`) | Only live animals are checked against the posts with a veterinary quarantine | GCC Veterinary Quarantine Law Art. 4(b): animal consignments, their products and wastes, enter only through approved points with a veterinary quarantine. Animal products declared at a post without one (Shuaiba) flagged, not held, until the Kuwaiti sources confirm (the owner, 28 October) | rejected: not Sila's to judge (the owner, 28 October) |
 | 17 | 2 | S2 | The order of a party's documents and of the lists by date (`engine.ts` `cmpDate`, `plan.ts` `byDue`), found fixing 5 | An item or a file with no date sorts first: "~" stood for no date, and the locale's collation puts it before digits; so the step a party is told first was often an undated one (the proforma on a file opened late) | Undated last, as `cmpDate`'s own comment says: a plain comparison | fixed (`steps-order.test.ts`) |
+| 18 | 2 | S3 | A company registering from a request link (`actions.ts` `claimAccount`), found by G3's walk check | Leaves no entry in the audit; registering directly leaves "Registered the company" | The same entry: "Registered the company from a request link" | fixed (`journeys.test.ts`: every act leaves its entry) |
 
 ## Coverage gaps (tests only, stage 2)
 
 | # | What isn't walked | Proposed |
 |---|---|---|
-| G1 | A file opened after the goods shipped and before they arrive, under each payment (only after arrival is walked) | A pace for it in the triples, with the check finding 5 needs: the supplier's first step is its shipping documents |
-| G2 | One multimodal bill with the buyer booking (EXW, FCA): walked with the seller's terms only | Multimodal with every Incoterms rule the road allows, in the deals |
-| G3 | History's one entry per act, in both languages, with who and when: no walk checks it | A check after every act on every walk |
+| G1 | A file opened after the goods shipped and before they arrive, under each payment (only after arrival is walked) | Walked: the pace `opened-shipped`, every payment but a credit's, in the triples and the turns; checked that the supplier is asked for its shipping documents at once and its step doesn't lead with the proforma (it caught finding 5's cause) |
+| G2 | One multimodal bill with the buyer booking (EXW, FCA): walked with the seller's terms only | Walked: in the deals, under each of the 7 rules the road goes with (EXW, FCA, CPT, CIP, DAP, DPU, DDP), proven by the deals' own test |
+| G3 | History's one entry per act, in both languages, with who and when: no walk checks it | Checked after every act on every walk: an entry in the file's History (or the company's audit, for an act on a company), in English and Arabic with who acted, never the same entry twice over |
 
 ## Stage 2 review: the findings by cause, one fix each
 

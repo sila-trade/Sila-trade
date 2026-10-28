@@ -143,7 +143,7 @@ const MORE_TURNS: Pace[] = ["line-declines", "agent-declines", "appointment-decl
   "corrects-codes", "broker-removed", "line-removed", "agent-removed", "importer-removed", "release-adds-rule", "tariff-adds", "unshared-early", "resent", "prepares-early", "transfer-currency", "transfer-short", "invoice-differs", "unappointed-waiting", "insurance-late", "invoice-other-buyer",
   "unpaid-held", "unpaid-lapsed", "unpaid-delivered", "refused-returning", "returning-named", "refused-instructions", "maturity-differs", "flawed",
   "waiver-declined", "not-waived-returned", "instructions-honoured", "refused-twice", "waived-holding",
-  "unpaid-returned", "unpaid-protested", "unpaid-delivered-free", "held-returned", "unpaid-again-refused", "dishonoured-held", "named-bill", "two-invoices", "shipping-guarantee", "industry-exemption", "duty-exempt", "drawn-under-credit", "bulk", "multimodal", "seller-forwarder", "carriage-stated", "mode-moved", "telex-agreed", "telex-released", "draws-later", "corrects-origin", "arranges-later", "asks-extra", "hands-some", "forwarder-hands", "shared-container", "two-suppliers", "trust-receipt", "murabaha", "opened-arrived", "presents-late"];
+  "unpaid-returned", "unpaid-protested", "unpaid-delivered-free", "held-returned", "unpaid-again-refused", "dishonoured-held", "named-bill", "two-invoices", "shipping-guarantee", "industry-exemption", "duty-exempt", "drawn-under-credit", "bulk", "multimodal", "seller-forwarder", "carriage-stated", "mode-moved", "telex-agreed", "telex-released", "draws-later", "corrects-origin", "arranges-later", "asks-extra", "hands-some", "forwarder-hands", "shared-container", "two-suppliers", "trust-receipt", "murabaha", "opened-arrived", "opened-shipped", "presents-late"];
 /**
  * Who books the carriage and sends its document: the party that books it (the importer under E and F terms, the
  * supplier under C and D) through its forwarder, through its shipping line (the supplier, by sea: Sila's screens give the
@@ -219,10 +219,10 @@ const pacesOf = (pay: string): Pace[] => ([...timingsOf(pay), "returns-invoice",
   // (the importer's bank finances the goods, through a credit or a collection against payment: an import loan against a
   // trust receipt, or Murabaha, the bank selling the goods it bought to the importer before it releases the documents)
   ...(pay === "lc" || pay === "dp" ? ["trust-receipt", "murabaha"] as Pace[] : []),
-  // (the file opened once the goods had arrived: the deal struck and paid where it was paid in advance, the documents
-  // asked at once; or, under a credit, the seller presenting after its last day, the bank refusing and the applicant
+  // (the file opened once the goods had arrived, or had shipped and were at sea: the deal struck and paid where it was
+  // paid in advance, the documents asked at once; or, under a credit, the seller presenting after its last day, the bank refusing and the applicant
   // waiving: UCP 600 Art. 14(c), 16(b))
-  ...(pay === "lc" ? ["presents-late"] as Pace[] : ["opened-arrived"] as Pace[]),
+  ...(pay === "lc" ? ["presents-late"] as Pace[] : ["opened-arrived", "opened-shipped"] as Pace[]),
   // (choices made or corrected after opening: how the goods travel, stated by the party contracting the carriage or moved
   // by the importer; the country of origin; the clearance left to another party; the telex release agreed later or chosen
   // at release; drawn under a credit already issued)
@@ -456,8 +456,12 @@ const firstEach = (xs: Combo[], key: (c: Combo) => string, valid: (c: Combo) => 
   for (const c of xs) { if (seen.size === values) break; const k = key(c); if (!seen.has(k) && valid(c)) { seen.add(k); out.push(c); } }
   return out;
 };
+// (and one multimodal bill, by sea then road, under every Incoterms rule the road goes with: who books the carriage
+// changes who issues it)
+const MULTIMODAL = () => TERMS.filter((t) => !SEA_ONLY.includes(t)).map((term) => complete(USUAL, validCombo, { pay: "open", term, carriage: "land", seller: "ningbo", pace: "multimodal" })).filter((c): c is Combo => !!c);
 const DEALS = running !== "deals" ? []
-  : (SAMPLE ? firstEach(every(DEAL_DIMS).map((c) => ({ ...c, pace: "as-told" })), (c) => c.term, turnValid, TERMS.length) : every(DEAL_DIMS).map((c) => ({ ...c, pace: "as-told" })).filter(turnValid)).map((c) => complete(USUAL, validCombo, c)!);
+  : (SAMPLE ? firstEach(every(DEAL_DIMS).map((c) => ({ ...c, pace: "as-told" })), (c) => c.term, turnValid, TERMS.length) : every(DEAL_DIMS).map((c) => ({ ...c, pace: "as-told" })).filter(turnValid)).map((c) => complete(USUAL, validCombo, c)!)
+    .concat(SAMPLE ? [] : MULTIMODAL());
 const TRIPLE_DIMS = { pay: DIMS.pay, carriage: DIMS.carriage, pace: [...DIMS.pace, ...MORE_TURNS] };
 const TRIPLES = running !== "triples" ? []
   : (SAMPLE ? firstEach(every(TRIPLE_DIMS), (c) => `${c.pay} ${c.carriage}`, turnValid, DIMS.pay.length * DIMS.carriage.length) : every(TRIPLE_DIMS, turnValid)).map((c) => complete(USUAL, validCombo, c)!);
@@ -567,7 +571,7 @@ type Pace = "as-told" | "bank-late" | "takes-late" | "pays-late" | "returns-invo
   | "waiver-declined" | "not-waived-returned" | "instructions-honoured" | "refused-twice" | "waived-holding"
   | "unpaid-returned" | "unpaid-protested" | "unpaid-delivered-free" | "held-returned" | "unpaid-again-refused" | "dishonoured-held" | "named-bill" | "two-invoices" | "shipping-guarantee" | "industry-exemption" | "duty-exempt" | "drawn-under-credit" | "bulk" | "multimodal" | "seller-forwarder"
   | "carriage-stated" | "mode-moved" | "telex-agreed" | "telex-released" | "draws-later" | "corrects-origin" | "arranges-later" | "asks-extra"
-  | "hands-some" | "forwarder-hands" | "shared-container" | "two-suppliers" | "trust-receipt" | "murabaha" | "opened-arrived" | "presents-late";
+  | "hands-some" | "forwarder-hands" | "shared-container" | "two-suppliers" | "trust-receipt" | "murabaha" | "opened-arrived" | "opened-shipped" | "presents-late";
 /** Kuwait's tariff changed by a walk, put back before the next */
 let tariffMoved = false;
 /** the importer a broker opens its file for, where it isn't Gulf Horizon (a client the broker invited to Sila) */
@@ -946,16 +950,38 @@ function told(org: string, what: string) {
 function doing(org: string, what: string, f: () => void) {
   told(org, what);
   opens(org);
-  f();
+  recorded(org, what, f);
   snapshot(`${nm(org)}: ${what}`);
 }
-/** Opened after the goods arrived, the supplier is asked for its shipping documents at once, not its proforma first. */
+/**
+ * A party's act leaves its entry: in the file's History (an act on the file), or in the company's audit (an act on a
+ * company or a person); a message is its own record, in its thread, and Sila's scheduled jobs keep theirs (a screening's
+ * alert, a tariff's version), writing to a file's History only what they change on it. Each entry is in English and
+ * Arabic with who acted, and one act never writes the same entry twice.
+ */
+function recorded(org: string, what: string, f: () => void) {
+  const before = st.shipments.find((s) => s.id === id)?.events.length ?? 0, audits = st.audit.length, messages = st.messages.length;
+  f();
+  const s = st.shipments.find((x) => x.id === id);
+  if (!s) return; // (deleted: nothing of it is kept)
+  const added = s.events.slice(before);
+  if (!added.length && st.audit.length === audits && st.messages.length === messages && org !== "sila") problems.push(`${what}: leaves no entry in the file's History or the company's audit`);
+  for (const e of added) if (!e.action.en.trim() || !e.action.ar.trim() || !e.actor.en.trim() || !e.actor.ar.trim()) problems.push(`${what}: a History entry without its words or who acted: "${e.action.en}"`);
+  for (let i = 1; i < added.length; i++) if (added[i - 1].action.en === added[i].action.en && added[i - 1].actor.en === added[i].actor.en) problems.push(`${what}: the History says it twice: "${added[i].action.en}"`);
+}
+/**
+ * Opened after the goods shipped (at sea, or arrived), the supplier is asked for its shipping documents at once, and its
+ * step leads with them, not its proforma: the deal is behind it.
+ */
 function askedAtOnce() {
   const s = file();
-  if (pace !== "opened-arrived" || !s.exporter) return;
+  if ((pace !== "opened-arrived" && pace !== "opened-shipped") || !s.exporter) return;
   const inv = s.checklist.find((i) => i.type === "INV" && i.owner === s.exporter && isOpen(i));
   const asked = st.requests.filter((r) => r.shipment === id && r.to === s.exporter).flatMap((r) => r.keys);
-  if (inv && !asked.includes(inv.key)) problems.push("opened after the goods arrived, the supplier isn't asked for its invoice at once");
+  if (inv && !asked.includes(inv.key)) problems.push("opened after the goods shipped, the supplier isn't asked for its invoice at once");
+  // (by the document asked, not its name: goods of no commercial value travel on an invoice named a proforma)
+  const p = planOf(s.exporter), key = p?.primary && "key" in p.primary ? p.primary.key : undefined;
+  if (s.checklist.find((i) => i.key === key)?.type === "PROFORMA") problems.push(`opened after the goods shipped, the supplier is told "${p!.title}" first`);
 }
 /**
  * The supplier on Sila hands its document request to its forwarder at origin, which sends its documents for it; or only
@@ -975,14 +1001,14 @@ function handsOver() {
 }
 /** an act a party takes of its own accord, as a matter of course (a correction it knows of first): nobody tells it to */
 function ofItsOwn(org: string, what: string, f: () => void) {
-  f();
+  recorded(org, what, f);
   snapshot(`${nm(org)}: ${what}`);
 }
 /** a turn a party takes of its own accord (sends a document back, declines, asks): nobody tells it to, once per walk */
 function taking(org: string, what: string, f: () => void) {
   turned = true;
   opens(org);
-  f();
+  recorded(org, what, f);
   snapshot(`${nm(org)}: ${what}`);
 }
 
@@ -2333,6 +2359,8 @@ function walk(name: string, opening: Partial<NewShipment>, p: Pace, setup: Setup
   if (p === "multimodal") o.multimodal = true;
   // opened once the goods had arrived: shipped 25 days ago, in two days ago
   if (p === "opened-arrived") Object.assign(o, { etd: iso(AT - 25 * DAY), eta: iso(AT - 2 * DAY) });
+  // opened once the goods had shipped, still at sea: shipped 10 days ago, in in 10
+  if (p === "opened-shipped") Object.assign(o, { etd: iso(AT - 10 * DAY), eta: iso(AT + 10 * DAY) });
   // a further shipment under the credit on the importer's earlier file to the same supplier: its bank issued it there,
   // and the supplier drew on it (partial shipments, UCP 600 Art. 31 a)
   if (p === "drawn-under-credit" || p === "draws-later") {
@@ -2348,7 +2376,7 @@ function walk(name: string, opening: Partial<NewShipment>, p: Pace, setup: Setup
   if (p === "drawn-under-credit" && file().drawnUnder) turned = true;
   if (p === "bulk" && file().bulk) turned = true;
   if (p === "multimodal" && file().multimodal) turned = true;
-  if (p === "opened-arrived") { askedAtOnce(); turned = !!file().shippedAtOpening; }
+  if (p === "opened-arrived" || p === "opened-shipped") { askedAtOnce(); turned = !!file().shippedAtOpening; }
   handsOver();
   if (setup.broker === "signed") COMMANDS.appointBroker(st, actor("gulf"), "mirqab", setup.share, id);
   log.push(`# ${name}`, `checklist: ${file().checklist.map((i) => `${i.type}(${nm(i.owner)})`).join(", ")}`);
@@ -2540,6 +2568,8 @@ on("deals")("every deal a file can be opened on, walked", () => {
     expect(DEALS.every((c) => validCombo(c) && Object.keys(DIMS).every((k) => c[k] !== undefined))).toBe(true);
     // every Incoterms rule and every carriage is walked under every payment
     for (const pay of DIMS.pay) expect([new Set(DEALS.filter((c) => c.pay === pay).map((c) => c.term)).size, new Set(DEALS.filter((c) => c.pay === pay).map((c) => c.carriage)).size]).toEqual([TERMS.length, DIMS.carriage.length]);
+    // and one multimodal bill under every Incoterms rule the road goes with, the buyer's own among them
+    expect(DEALS.filter((c) => c.pace === "multimodal").map((c) => c.term).sort()).toEqual(TERMS.filter((t) => !SEA_ONLY.includes(t)).sort());
   });
   for (const c of sampled(DEALS, (x) => x.term).filter((_, i) => i % SHARES === SHARE - 1)) it(label(c), () => walkCombo(c));
 });

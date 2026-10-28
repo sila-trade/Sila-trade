@@ -5094,6 +5094,7 @@ export function claimAccount(st: State, a: Actor, orgId: string, contactName: st
   if (o.verified === "unverified") o.verified = "pending";
   const p = Object.values(st.people).find((x) => x.org === orgId);
   if (p && contactName.trim()) { p.name = { en: contactName.trim(), ar: contactName.trim() }; delete p.unnamed; }
+  audit(st, a, wsOf(st, orgId), b("Registered the company from a request link", "سجّل الشركة من رابط طلب"));
   // a foreign supplier's application is the checklist it gives (giveKyb); one it already gave is under review
   if (o.kyb) { if (o.kyb.given && !o.kyb.since) applicationOf(st, o); return; }
   if (!st.verifications.some((v) => v.org === orgId && v.state === "pending_review")) {

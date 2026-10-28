@@ -64,10 +64,10 @@ file (`SIGNALS`). The declaration's fields: `spec/declaration.ts`.
   credit and D/P, by every carriage) and opened after arrival × payment; every requirement of the registry, pairwise with
   carriage, origin, payment and the agencies (`journeys-regulated-*`). On every walk: the trade's 60 orders
   (`workflow/flows.ts`), who never sees what (`workflow/sees.ts`), nobody told to act without a way to, nobody left with
-  something to do at the end. Named, not walked: one multimodal bill with the buyer booking (EXW, FCA: walked only with
-  the seller's terms, CIP first); a file opened after the goods shipped and before they arrive, under each payment (only
-  after arrival is walked); History's one entry per act (no walk checks it). Each is proposed as a walk in stage 2's fix
-  batch.
+  something to do at the end. Named in stage 2 and walked since its fix batch: one multimodal bill under each of the 7
+  rules the road goes with, the buyer's EXW and FCA among them (the deals); a file opened after the goods shipped and
+  before they arrive, under every payment but a credit's (the pace `opened-shipped`); and, on every walk, every act's
+  entry in History or the audit, in both languages with who acted.
 
   **The orders compared (28 of `spec/order.ts`):** 22 are among the app's orders checked on every walk; 4 are held by
   the commands and their tests (the applicant's check of its credit once it is in, `plan.ts`; a waiver only after a
