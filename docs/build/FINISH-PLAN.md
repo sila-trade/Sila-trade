@@ -33,8 +33,8 @@ Findings go to `FINDINGS.md`; what each rule should do goes to `EXPECTATIONS.md`
 | Stage | What | Output | Status |
 |---|---|---|---|
 | 1 | Written expectations: the goods and documents (A), the normal path per setting (B1), the wrong turns (C) | `EXPECTATIONS.md`; questions for the owner | Drafted 28 Oct, 20:52; checkpoint |
-| 2 | The mechanics checked against them (A–C, E), the coverage map (B3) | Checks on the walks; findings; fix batch | Fix batch committed 28 Oct, 22:24 (7381a0e to a1f2c4b); full gate running |
-| 3 | Every window, on the fixed build (D) | Findings; fix batch | — |
+| 2 | The mechanics checked against them (A–C, E), the coverage map (B3) | Checks on the walks; findings; fix batch | Fix batch committed 28 Oct, 22:24 (7381a0e to a1f2c4b); full gate: types, lint, 383 database tests, 6,725 core tests with every step's screens checked, the text audit |
+| 3 | Every window, on the fixed build (D) | Findings; fix batch | 12 findings (19 to 30: 4 S2, 8 S3) from 11 moments, every party, two views; review written; the four-view crawl runs with stage 4's live suites on the fixed build |
 | 4 | Plumbing (F), then one release | Findings; fix batch; release | — |
 | 5 | The owner's run on hosted (H) | Findings through the log | — |
 
@@ -113,3 +113,12 @@ entry); rejected: 14 (the stage's own error, ADR 0029 had replaced it) and 16 (t
 Three walks added (G1 to G3). What the owner decided on the way: Sila blocks only what is explicitly banned, the rest
 shown for the body to decide; a body's recorded ban holds; a vehicle past its age flags, with the Ministry's exemption
 recorded on the file. Lesson kept in the rules: a finding against a decision is checked against the ADRs too.
+
+**28 Oct, 23:10. Stage 3 read in about 45 minutes** (22:25 to 23:10, beside the full gate). Eight walks' states saved at
+every step; 11 moments loaded into the live build (a late file, the credit's advice and its trust receipt, D/A at
+acceptance and a week before maturity, D/P with the bank just named, the shipping guarantee before and after the bank's
+release, a DDP file filed, CFR at opening), each party's file screen shot in English on a laptop and Arabic on a phone
+(108 shots). Stage 2's fixes confirmed on screen (findings 1 to 5, 13); 12 new findings: the proforma still "due before the
+goods ship" (19), the issuing bank's space closing while its guarantee stands (20), a waiting banner giving every
+document the first one's day (21), a late file's supplier asked to accept an order it has shipped (22), and 8 repeats on
+one screen (23 to 30). Two seeming defects were the tool's (the clock moved by whole days) and the walks' test data.

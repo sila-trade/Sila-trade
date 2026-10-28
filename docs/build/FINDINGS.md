@@ -26,6 +26,18 @@ cosmetic. Status: open, approved, deferred, rejected, fixed (with its test).
 | 16 | 2 | S1 | The `entry` check, animal products (`engine.ts`) | Only live animals are checked against the posts with a veterinary quarantine | GCC Veterinary Quarantine Law Art. 4(b): animal consignments, their products and wastes, enter only through approved points with a veterinary quarantine. Animal products declared at a post without one (Shuaiba) flagged, not held, until the Kuwaiti sources confirm (the owner, 28 October) | rejected: not Sila's to judge (the owner, 28 October) |
 | 17 | 2 | S2 | The order of a party's documents and of the lists by date (`engine.ts` `cmpDate`, `plan.ts` `byDue`), found fixing 5 | An item or a file with no date sorts first: "~" stood for no date, and the locale's collation puts it before digits; so the step a party is told first was often an undated one (the proforma on a file opened late) | Undated last, as `cmpDate`'s own comment says: a plain comparison | fixed (`steps-order.test.ts`) |
 | 18 | 2 | S3 | A company registering from a request link (`actions.ts` `claimAccount`), found by G3's walk check | Leaves no entry in the audit; registering directly leaves "Registered the company" | The same entry: "Registered the company from a request link" | fixed (`journeys.test.ts`: every act leaves its entry) |
+| 19 | 3 | S2 | The proforma's timing in words (`plan.ts` `due`, the milestone label on its row), found on the importer's banner on a D/P file and the supplier's row on a late file | "Proforma invoice, due before the goods ship"; its row "Before shipping" | No timing: the seller issues it on accepting the order, which no rule times (the owner's decision A1; finding 15 removed the date, not the words) | open |
+| 20 | 3 | S2 | The issuing bank, a credit with a shipping guarantee, once it released the documents (`party-screen.tsx`) | "This space is closed": its guarantee isn't seen, though it still stands | The space stays open to the issuing bank while its guarantee is out, as it does for goods consigned to a bank or an eBL it holds; the line finding 1 added then shows (it is in the bank's plan, `guarantee.test.ts`) | open |
+| 21 | 3 | S2 | The importer waiting on the supplier (`plan.ts` `when`), CFR on open account | "Invoice, packing list, certificate of origin and B/L, due 8 Nov 2026": the bill of lading is due 26 Nov, as its own row says | Each day with its own documents ("…, due 8 Nov; the B/L, due 26 Nov"), as the overdue and not-yet-due ones already are; the supplier's "4 of 5 still to upload · due 8 Nov" says the next day ("next due 8 Nov") | open |
+| 22 | 3 | S2 | The supplier on a file opened after the goods shipped (`party-screen.tsx` the order card, `policy.ts` `canAcceptOrder`) | "Accept Gulf Horizon Trading's order: Accept the order / Decline it", for goods it has shipped | The sale stands once the goods have shipped: no order to accept; a supplier wrongly named still declines the file with its reason, as the forwarder, line and agent do | open |
+| 23 | 3 | S3 | The seller under a credit or a collection, once the bank acted (`party-screen.tsx`) | The bank's act in the banner ("Complying presentation, honoured") and again in the "Presented to Qibla Bank" card under it | Once per screen (the design rules) | open |
+| 24 | 3 | S3 | The collecting bank and the importer, D/A before acceptance (`plan.ts` steps) | The bank's step repeats its banner ("Waiting for Gulf Horizon Trading to accept the draft"); the importer's payment step repeats its banner's ask ("Qibla Bank asks you to accept the draft for USD 1,000") | Once per screen; the credit's payment step no longer repeats its banner | open |
+| 25 | 3 | S3 | The seller, a transport document its forwarder sent for it (`party-screen.tsx` the "From" cards) | The bill of lading (or sea waybill) under "Asked of you" and again under "From Origin Freight Ltd" | Once: the "From" card leaves out what fills one of the party's own items | open |
+| 26 | 3 | S3 | The seller's collection instruction card | Heading "Collection instruction", its row "Collection instruction: proceeds to …" | The row without the heading's words (the design rules) | open |
+| 27 | 3 | S3 | The stage bar on a file opened after the goods shipped | "Opened 29 Oct" before "Shipped 19 Oct" | The stages in the order they happened | open |
+| 28 | 3 | S3 | The seller sending the originals by courier | The banner "Send the originals to Gulf Horizon Trading" and, under it, a card with the same title and a second "Record sending them" | One: the banner points to the form | open |
+| 29 | 3 | S3 | The seller before its first document (D/P) | Three dark buttons: "Upload the proforma invoice" (banner), "Accept the order" (card), "Upload" (row); two do the same | One primary act on the screen | open |
+| 30 | 3 | S3 | The collecting bank, its request for acceptance | "Upload a new request" in the step and "New version" of the same request under "Also sent by you" | One way to replace it | open |
 
 ## Coverage gaps (tests only, stage 2)
 
@@ -46,11 +58,29 @@ cosmetic. Status: open, approved, deferred, rejected, fixed (with its test).
 | E. Words | 1, 2, 3, 4, 10, 13 | Each its own | The guarantee the issuing bank gave shown until returned; "handle" for a collecting bank (URC 522 Art. 1(c)); the delivery order's day said once; "Draft paid" without "at maturity" when paid early; the 9 tariff lines given their short English name; DDP's duty said to be the supplier's | `bank-acts.tsx`, `titles.tsx`, `plan.ts`, `actions.ts`, `filing.ts`, the tariff data |
 | F. Coverage | G1, G2, G3 | Walks missing | As above | `journeys.test.ts` |
 
+## Stage 3 review: the findings by cause, one fix each
+
+Decided by recorded rules (the owner's decision A1, finding 1's intent, the design rules in CLAUDE.md, the trade's
+practice): nothing here is the owner's to decide.
+
+| Group | Findings | Cause | Proposed fix | Touches |
+|---|---|---|---|---|
+| G. The proforma's timing | 19 | Finding 15 removed its date, not its milestone's words | No timing for the proforma anywhere a document's timing is said (banners, its row, the new shipment's list): one rule in the core that every screen asks | `plan.ts`, `party-screen.tsx`, `new-shipment.tsx`, a core helper |
+| H. A list's dates | 21 | The waiting banner gives every document the first one's day | Each day with its own documents, overdue first; the supplier's count says "next due" | `plan.ts` `when`, `party-screen.tsx` |
+| I. The guarantee after the release | 20 | The bank's space closes when its part on the credit ends | It stays open to the issuing bank while its guarantee is out, read-only as after a release | `view.ts` or `party-screen.tsx`, `guarantee.test.ts` |
+| J. The late file's order | 22 | The order card doesn't know the goods shipped | On a file opened after the goods shipped, no order to accept; the supplier may still decline the file with its reason | `party-screen.tsx`, `policy.ts` |
+| K. Once per screen | 23–30 | Each its own | The bank's act said once on the seller's screen; the D/A steps without their banner's words; the forwarder's transport document once; the instruction's row without its heading; the stage bar in date order; the originals' banner pointing to its form; one dark button for the first act; one way to replace a bank's request | `party-screen.tsx`, `plan.ts`, `bank-acts.tsx`, the stage bar |
+
 ## To confirm on screen in stage 3
 
-Fixed in code before the evening's screenshots were taken, not yet seen on a screen: the trust-receipt banner that
-still said "pay"; the credit's payment step repeating the banner; the line's "submit it here.Due"; the D/A payment step
-before the arrival; the late file's overdue documents and header.
+Confirmed on the fixed build (28 October, the walks' saved states loaded into the live build, every party's file screen in
+English on a laptop and Arabic on a phone, `scratchpad/m3/`): the trust-receipt banner ("Sign Qibla Bank's trust receipt
+for USD 1,000"); the credit's payment step no longer repeats the banner; the D/A step before the arrival; the late
+file's supplier asked for its shipping documents first (finding 5). Stage 2's fixes on screen: "handle the collection"
+(2), the guarantee on the issuing bank's screen while it works on the file (1; once it released, finding 20), the agent's
+delivery order with its day once (3), "Draft paid" (4), the DDP notice (13). Not a defect: a D/A importer a week before
+maturity reads "Pay the draft for USD 1,000 by 30 Nov 2026" (the shot's clock, moved by whole days, fell short of the
+week); the place "Origin" in English on Arabic screens is the walks' test data.
 
 ## Questions for the owner
 
@@ -64,3 +94,4 @@ Answered too: a body's recorded ban holds; a vehicle past its age flags, the Min
 | # | What | When |
 |---|---|---|
 | 1 | Nothing alerts anyone when hosted fails; the admin's monitoring page has to be looked at | Before real shipments |
+| 2 | A DDP seller sees nothing of the duty it bears once the declaration is filed (it knows its terms; the importer is told) | Stage 5 or later |
