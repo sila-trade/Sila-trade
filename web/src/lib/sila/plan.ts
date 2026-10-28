@@ -1710,7 +1710,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     const what = originalsWhat(s, owedOriginals);
     return { tone: "do", title: tx(`Send the originals to ${name(owedOriginals.to)}`, `أرسلوا الأصول إلى ${name(owedOriginals.to)}`),
       body: owedOriginals.how === "truck" ? tx(`${upperFirst(what.en)} ${!owedOriginals.bills && owedOriginals.certs.length === 1 ? "travels" : "travel"} with the truck. Record it here once ${!owedOriginals.bills && owedOriginals.certs.length === 1 ? "it is" : "they are"} on board.`, `${what.ar} ترافق الشاحنة. سجّلوا ذلك هنا عند تسليمها للسائق.`)
-        : tx(`${upperFirst(what.en)}, by courier: ${owedOriginals.bills ? `one is handed to ${s.agent ? name(s.agent) : "the shipping agent"} for the delivery order` : (owedOriginals.certs.length === 1 ? "the port takes it as an original" : "the port takes them as originals")}. Record the courier and its tracking number here.`, `${what.ar}، بالبريد السريع: ${owedOriginals.bills ? `يُسلَّم أحدها إلى ${s.agent ? name(s.agent) : "الوكيل الملاحي"} لإذن التسليم` : "لا تُقبل في المنفذ إلا أصولاً"}. سجّلوا شركة البريد ورقم التتبع هنا.`),
+        : tx(`${upperFirst(what.en)}, by courier: ${owedOriginals.bills ? (s.mode === "land" ? "one is handed in to take delivery of the goods" : `one is handed to ${s.agent ? name(s.agent) : "the shipping agent"} for the delivery order`) : (owedOriginals.certs.length === 1 ? "the port takes it as an original" : "the port takes them as originals")}. Record the courier and its tracking number here.`, `${what.ar}، بالبريد السريع: ${owedOriginals.bills ? (s.mode === "land" ? "يُسلَّم أحدها لاستلام البضاعة" : `يُسلَّم أحدها إلى ${s.agent ? name(s.agent) : "الوكيل الملاحي"} لإذن التسليم`) : "لا تُقبل في المنفذ إلا أصولاً"}. سجّلوا شركة البريد ورقم التتبع هنا.`),
       primary: { kind: "link", href: "#originals", label: tx(!owedOriginals.bills && owedOriginals.certs.length === 1 ? "Record sending it" : "Record sending them", "سجّلوا الإرسال") }, secondary: message(s.importer) };
   }
   { const p = bankPlan(); if (p) return p; }
@@ -1780,6 +1780,18 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     return { tone: "wait", title: telex ? tx("Waiting for the bill's telex release", "بانتظار الإفراج البرقي عن البوليصة") : ebl ? tx("Waiting for the eBL's surrender", "بانتظار تسليم البوليصة الإلكترونية") : tx("Waiting for an original bill of lading", "بانتظار أصل بوليصة الشحن"),
       body: tx(`${seller} ${title.en} once ${name(s.importer)} has paid the balance. ${name(s.broker ?? s.importer)} then collects the delivery order from you.`, `${title.ar.replace(/^(\S+)/, `$1 ${seller}`)} بعد أن تدفع ${name(s.importer)} الرصيد. ثم تستلم ${name(s.broker ?? s.importer)} إذن التسليم منكم.`),
       primary: message(s.broker ?? s.importer) };
+  }
+  // the shipping agent that delivered against the bank's shipping guarantee: it holds the guarantee until an original
+  // bill is handed in, once the bank has released them, and then returns it to the bank
+  if (me.org.id === s.agent && sg && !later.some((i) => i.owner === me.org.id && i.type === "DO")) {
+    const released = canReturnGuarantee(st, s, me.actor), imp = name(s.importer);
+    return { tone: "wait", title: tx("Waiting for an original bill of lading", "بانتظار أصل بوليصة الشحن"),
+      body: released
+        ? tx(`You issued the delivery order against ${owns(sgBank)} shipping guarantee ${sg.ref}. The bank has released the original bills: ${imp} hands one in, endorsed. Record it here when you take it, then return the guarantee to the bank.`,
+          `أصدرتم إذن التسليم مقابل الضمان الملاحي ${sg.ref} من ${sgBank}، وقد أفرج البنك عن أصول البوليصة: تسلّمكم ${imp} أحدها مظهّراً. سجّلوا تسلّمه هنا، ثم أعيدوا الضمان إلى البنك.`)
+        : tx(`You issued the delivery order against ${owns(sgBank)} shipping guarantee ${sg.ref}. Once the bank releases the original bills, ${imp} hands one in, endorsed, and you return the guarantee to the bank.`,
+          `أصدرتم إذن التسليم مقابل الضمان الملاحي ${sg.ref} من ${sgBank}. بعد أن يفرج البنك عن أصول البوليصة، تسلّمكم ${imp} أحدها مظهّراً، فتعيدون الضمان إلى البنك.`),
+      primary: released ? { kind: "guaranteeBack", label: tx("Record the original taken", "سجّلوا تسلّم الأصل") } : message(s.importer) };
   }
   if (!isBroker && !isImporter) return {
     tone: "done", title: tx("Nothing needed from you right now", "لا شيء مطلوب منكم الآن"),

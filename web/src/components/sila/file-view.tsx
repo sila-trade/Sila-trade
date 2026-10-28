@@ -440,7 +440,7 @@ function Facts({ s, me }: { s: Shipment; me: Me }) {
         <div className="px-5 py-4"><Parties s={s} st={me.st} self={me.org.id} onParty={setParty} /></div>
         {onImporterSide(s, me.org.id) && orderOf(s)?.answer === "accepted" && (
           <div className="border-t border-line px-5 py-2.5 text-[12.5px]"><span className="text-muted">{tx("Order", "الطلب")}</span> <span className="ms-3 text-fg">{orderOf(s)!.sent
-            ? tx(`${L(me.st.orgs[s.exporter]?.short ?? { en: "", ar: "" })} took it on with its first document · ${fmtDate(orderOf(s)!.at, "en")}`, `قبلته ${L(me.st.orgs[s.exporter]?.short ?? { en: "", ar: "" })} بأول مستند أرسلته · ${fmtDate(orderOf(s)!.at, "ar")}`)
+            ? tx(`${L(me.st.orgs[s.exporter]?.short ?? { en: "", ar: "" })} accepted it with its first document · ${fmtDate(orderOf(s)!.at, "en")}`, `قبلته ${L(me.st.orgs[s.exporter]?.short ?? { en: "", ar: "" })} بأول مستند أرسلته · ${fmtDate(orderOf(s)!.at, "ar")}`)
             : tx(`${L(me.st.orgs[s.exporter]?.short ?? { en: "", ar: "" })} accepted it · ${fmtDate(orderOf(s)!.at, "en")}`, `قبلته ${L(me.st.orgs[s.exporter]?.short ?? { en: "", ar: "" })} · ${fmtDate(orderOf(s)!.at, "ar")}`)}</span></div>
         )}
         {party && <PartyModal id={party} s={s} me={me} onClose={() => setParty(null)} />}

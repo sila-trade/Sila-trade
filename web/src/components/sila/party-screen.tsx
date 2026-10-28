@@ -167,9 +167,10 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
   // a forwarder that also handles arrival owes the transport document first
   const issuing = org.id === s.agent && !items.some((i) => TRANSPORT_TYPES.includes(i.type) && isOpen(i));
   const blItem = s.checklist.find((i) => i.type === "BL" || i.type === "EBL");
-  // the ship date moves until the goods are loaded: the forwarder's, and the supplier's unless the buyer's forwarder
-  // books the carriage (E and F terms), when the supplier only hands the goods over; the forwarder and the agent move the arrival
-  const canShip = (org.id === s.forwarder || (org.id === s.exporter && (!s.forwarder || sellerCarries(s.incoterm)))) && !s.checklist.some((i) => TRANSPORT_ITEMS.includes(i.type) && !!i.doc);
+  // the ship date moves until the goods are loaded: the forwarder's, and the supplier's where it books the carriage (C and
+  // D terms); under E and F terms the buyer books it, itself or through its forwarder, and the supplier only hands the
+  // goods over; the forwarder and the agent move the arrival
+  const canShip = (org.id === s.forwarder || (org.id === s.exporter && sellerCarries(s.incoterm))) && !s.checklist.some((i) => TRANSPORT_ITEMS.includes(i.type) && !!i.doc);
   // the seller who booked the carriage itself (C and D terms, no forwarder) holds the carrier's schedule
   const canArrive = org.id === s.forwarder || org.id === s.agent || (org.id === s.exporter && !s.forwarder && sellerCarries(s.incoterm));
   // an eBL is issued in Sila, by the line or by the forwarder for its house bill; a paper bill or a sea waybill is
@@ -221,7 +222,7 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
             <div className="text-[15px] font-semibold">{L(s.goods)}</div>
             <FromTo s={s} st={st} self={org.id} />
             {org.id === s.exporter && orderOf(s)?.answer === "accepted" && <div className="mt-1 text-[12.5px] text-muted">{orderOf(s)!.sent
-              ? tx(`Order taken on with your first document · ${fmtDate(orderOf(s)!.at, "en")}`, `قُبل الطلب بأول مستند أرسلتموه · ${fmtDate(orderOf(s)!.at, "ar")}`)
+              ? tx(`Order accepted with your first document · ${fmtDate(orderOf(s)!.at, "en")}`, `قُبل الطلب بأول مستند أرسلتموه · ${fmtDate(orderOf(s)!.at, "ar")}`)
               : tx(`You accepted the order · ${fmtDate(orderOf(s)!.at, "en")}`, `قبلتم الطلب · ${fmtDate(orderOf(s)!.at, "ar")}`)}</div>}
           </div>
           <div className="text-[12.5px] sm:text-end"><div className="font-medium">{s.eta ? kwDay(s.eta) <= kwDay(now) ? tx(`Arrived ${fmtDate(s.eta, "en")}`, `الوصول ${fmtDate(s.eta, "ar")}`) : tx(`Arrives ${fmtDate(s.eta, "en")}`, `الوصول ${fmtDate(s.eta, "ar")}`) : s.etd ? (kwDay(s.etd) <= kwDay(now) ? tx(`Shipped ${fmtDate(s.etd, "en")}`, `شُحنت ${fmtDate(s.etd, "ar")}`) : tx(`Ships ${fmtDate(s.etd, "en")}`, `الشحن ${fmtDate(s.etd, "ar")}`)) : tx("Not booked yet", "لم تُحجز بعد")}</div><div className="text-muted">{L(MODE[s.mode])}{s.eta ? ` · ${rel(s.eta, lang)}` : ""}</div></div>
