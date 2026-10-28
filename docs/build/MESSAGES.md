@@ -204,10 +204,11 @@ for the file's particulars.
 | Sent in again · {file} | أُرسل مجدداً · {file} | notice only |
 | Your question was answered | أُجيب عن سؤالكم | notice only |
 
-## To the forwarder (49)
+## To the forwarder (50)
 
 | English | Arabic | E-mail |
 |---|---|---|
+| {n} overdue on {file} | {n} متأخر في {file} | reminder |
 | {name} asks you to arrange the customs clearance | تطلب {name} أن ترتّبوا التخليص الجمركي | notice only |
 | {name} asks you to arrange the customs clearance · {file} | تطلب {name} أن ترتّبوا التخليص الجمركي · {file} | clearance_asked |
 | {name} confirmed the balance arrived: send the originals · {file} | أكّدت {name} وصول الرصيد: أرسلوا الأصول · {file} | update |
