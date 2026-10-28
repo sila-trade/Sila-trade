@@ -56,6 +56,16 @@ describe("how the goods travel, after opening", () => {
     expect(item(id, "BL")?.label.en).toBe("Bill of lading");
   });
 
+  it("terms that name the arrival as the post did follow the post; a place the parties named stays", () => {
+    const id = open({ incoterm: "CPT Shuwaikh Port" });
+    COMMANDS.setCarriage(st, imp, id, { mode: "air", post: "airport" });
+    expect(file(id)).toMatchObject({ incoterm: "CPT Kuwait International Airport", termsCode: "KWKWI" });
+    expect(file(id).events.some((e) => /Terms: CPT Shuwaikh Port → CPT Kuwait International Airport/.test(e.action.en))).toBe(true);
+    const other = open({ incoterm: "CPT Sulaibiya" });
+    COMMANDS.setCarriage(st, imp, other, { mode: "air", post: "airport" });
+    expect(file(other).incoterm).toBe("CPT Sulaibiya");
+  });
+
   it("under F terms the buyer charters: the seller can't say so; nobody changes it once the bill is in", () => {
     const id = open({ incoterm: "FOB Ningbo" });
     expect(refusal(() => COMMANDS.setCarriage(st, sup, id, { bulk: true }))).toBe("not_yours");

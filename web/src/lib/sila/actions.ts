@@ -2882,6 +2882,11 @@ export function setCarriage(st: State, a: Actor, shipId: string, c: Carriage) {
     }
   }
   s.post = post;
+  // terms that name the place the goods arrive at, as filled from the post, follow the post (a place the parties named
+  // stays theirs)
+  const terms = incotermOf(s.incoterm), oldAt = POSTS[was.post];
+  const termsMoved = post !== was.post && !!oldAt && /^[CD]/.test(terms.rule) && terms.place === oldAt.name.en;
+  if (termsMoved) { s.incoterm = `${terms.rule} ${at.name.en}`; if (at.locode) s.termsCode = at.locode; else delete s.termsCode; }
   if (bulk) s.bulk = true; else delete s.bulk;
   if (multimodal) s.multimodal = true; else delete s.multimodal;
   const moved = recarry(st, s), goods = retariff(st, s);
@@ -2896,6 +2901,7 @@ export function setCarriage(st: State, a: Actor, shipId: string, c: Carriage) {
   const lines = [
     (was.mode !== s.mode || was.post !== s.post) && b(`Arrives: ${POSTS[was.post]?.name.en ?? was.post} → ${POSTS[s.post].name.en}`, `الوصول: ${POSTS[was.post]?.name.ar ?? was.post} ← ${POSTS[s.post].name.ar}`),
     way.en !== was.way.en && b(`${was.way.en} → ${way.en}`, `${was.way.ar} ← ${way.ar}`),
+    termsMoved && b(`Terms: ${terms.rule} ${oldAt.name.en} → ${s.incoterm}`, `الشروط: ${terms.rule} ${oldAt.name.ar} ← ${terms.rule} ${at.name.ar}`),
   ].filter((x): x is Bi => !!x);
   addEvent(s, now(), b(`How the goods travel: ${lines.map((x) => x.en).join("; ")}`, `طريقة نقل البضاعة: ${lines.map((x) => x.ar).join("؛ ")}`), nameOf(st, a));
   for (const p of new Set(partiesOf(s))) if (p !== a.org && !doneOnLink(st, s, p))
