@@ -30,7 +30,7 @@ Findings go to `FINDINGS.md`; what each rule should do goes to `EXPECTATIONS.md`
 
 | Stage | What | Output | Status |
 |---|---|---|---|
-| 1 | Written expectations: the goods and documents (A), the normal path per setting (B1), the wrong turns (C) | `EXPECTATIONS.md`; questions for the owner | Started 28 Oct |
+| 1 | Written expectations: the goods and documents (A), the normal path per setting (B1), the wrong turns (C) | `EXPECTATIONS.md`; questions for the owner | Drafted 28 Oct, 20:52; checkpoint |
 | 2 | The mechanics checked against them (A–C, E), the coverage map (B3) | Checks on the walks; findings; fix batch | — |
 | 3 | Every window, on the fixed build (D) | Findings; fix batch | — |
 | 4 | Plumbing (F), then one release | Findings; fix batch; release | — |
@@ -81,4 +81,12 @@ The owner's, recorded so they are neither forgotten nor argued again. Earlier on
 
 **28 Oct, 20:20.** Plan agreed. The batch with the late-file fix (67ba7c5) is in its gate, then released. Stage 1
 starts with the facts sheet at the head of `EXPECTATIONS.md`, each line checked in code. Noted for stage 1: the weights
-check's text says gross weights under 1 kg apart, `PRACTICE-REVIEW.md` B4 says 0.5%.
+check's text says gross weights under 1 kg apart, `PRACTICE-REVIEW.md` B4 says 0.5%. (Settled: B4's decision of 18
+October is under a kilogram; the 0.5% is the section's older text.)
+
+**28 Oct, 20:52. Stage 1 drafted in 30 minutes**, faster than estimated: the core's spec (`server/test/spec/`, written
+from the law before) and `TRADE-FLOWS.md` already held most of it. Added to the spec: the 26 document checks and the
+rule that missing documents hold (`checks.ts`, 27 cards, 61 cases); the customs value per Incoterm, 11 value cases and 6
+customs signals (`value.ts`); 28 orders of the trade and who must never get 19 documents (`order.ts`); 12 due dates
+(`dates.ts`); 18 wrong turns (`turns.ts`). Six points open for the owner (`EXPECTATIONS.md`). Left to stage 2: each of
+the registry's 74 requirements on an article read against it, the coverage map, and every comparison.
