@@ -147,7 +147,7 @@ stage("breakers", async (k) => {
     };
     await openBank();
     // a collecting bank takes the collection on first (URC 522 Art. 1(c)); the documents go to it with the last of them
-    const take = bk.getByRole("button", { name: /^Take on the collection$/ });
+    const take = bk.getByRole("button", { name: /^Handle the collection$/ });
     ok(await take.count() > 0, "the collecting bank's link asks it first to take on the collection, or decline it");
     if (await take.count()) { await take.first().click(); await bk.waitForTimeout(1500); await openBank(); }
     // taken on, the seller's documents wait for its collection instruction (URC 522 Art. 4(a)): the bank and Al-Fanar read
@@ -168,7 +168,7 @@ stage("breakers", async (k) => {
     await openBank();
     await shot(bk, "breakers-bank-collection");
     const bt = await main(bk);
-    ok(/You took on the collection/.test(bt) && /Sila sent them for/.test(bt) && /Commercial invoice/.test(bt) && /Record them received/.test(bt), `with the instruction, the documents are presented to the bank for collection, in Rheinwerk's name (${bt.split("\n").slice(0, 12).join(" / ")})`);
+    ok(/You agreed to handle the collection/.test(bt) && /Sila sent them for/.test(bt) && /Commercial invoice/.test(bt) && /Record them received/.test(bt), `with the instruction, the documents are presented to the bank for collection, in Rheinwerk's name (${bt.split("\n").slice(0, 12).join(" / ")})`);
     ok(!/The documents comply|Record the discrepancies/.test(bt), "a collection: the bank only sees the documents, it examines nothing in Sila");
     // the originals reach it by courier: it records them received under its collection number, then presents them to
     // Al-Fanar by uploading its request for payment as its own system issues it (URC 522 Arts. 5, 6)

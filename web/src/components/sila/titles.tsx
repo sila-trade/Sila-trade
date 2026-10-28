@@ -66,7 +66,7 @@ export function BankDesk({ me }: { me: Me }) {
   const st = me.st, org = me.org.id;
   const nm = (id: string) => L(st.orgs[id]?.short ?? { en: "", ar: "" });
   const todo = (s: Shipment): string | undefined => {
-    if (canAnswerCollection(st, s, me.actor)) return tx("Take on the collection, or decline it", "اقبلوا التحصيل أو اعتذروا عنه");
+    if (canAnswerCollection(st, s, me.actor)) return tx("Handle the collection, or decline it", "اقبلوا التحصيل أو اعتذروا عنه");
     const owed = s.checklist.find((i) => i.owner === org && isOpen(i));
     if (owed) return tx(`Send the ${lowerFirst(owed.label.en)}`, `أرسلوا ${owed.label.ar}`);
     const set = (st.bankSets ?? []).find((x) => x.shipment === s.id && x.to === org && !x.replacedBy && bankOpen(s, x, st.bankSets));

@@ -2,7 +2,7 @@ import { fmtDate, fmtFils, fmtNum } from "../format";
 import { HOME } from "./home";
 import { termsIn, unitIn, type Bi, type Lang } from "../i18n";
 import { DUTY_BASIS, inSentence } from "./exemptions";
-import { agentRole, COUNTRY, docOn, MODE, packagesIn, paymentOf, POSTS, TRANSPORT_ITEMS } from "./catalog";
+import { agentRole, COUNTRY, docOn, MODE, packagesIn, paymentOf, POSTS, termsOf, TRANSPORT_ITEMS } from "./catalog";
 import { docOf, goodsLines, hash, inParts, originClaim, shippedInvoice } from "./engine";
 import { CUSTOMS, govNeeds, govUses } from "./gov";
 import { currentDocs } from "./view";
@@ -36,7 +36,11 @@ export function dutyOnFiling(st: State, s: Shipment): Bi {
   const est = sheetDuty(st, s);
   return est.rated && est.each.length && !est.unknown && est.kwd === 0
     ? { en: "Sila's estimate puts no duty on these goods; the customs system's assessment confirms it.", ar: "لا رسوم على هذه البضائع في تقدير صلة، ويؤكد ذلك تقييم النظام الجمركي." }
-    : { en: "The duty payment request comes to you on Customs eServices.", ar: "يصلكم طلب دفع الرسوم على الخدمات الإلكترونية للجمارك." };
+    // (delivered duty paid: the request still comes to the importer of record, and the supplier bears the duty: Incoterms
+    // 2020 DDP A9)
+    : termsOf(s.incoterm)?.sellerClears
+      ? { en: "The duty payment request comes to you on Customs eServices; under DDP the supplier bears the duty.", ar: "يصلكم طلب دفع الرسوم على الخدمات الإلكترونية للجمارك، ويتحمّل المورد الرسوم بموجب شرط DDP." }
+      : { en: "The duty payment request comes to you on Customs eServices.", ar: "يصلكم طلب دفع الرسوم على الخدمات الإلكترونية للجمارك." };
 }
 
 /** Sila's duty estimate for the file's invoice lines, on the customs value (the same figure on the sheet, its items and the PDF). */

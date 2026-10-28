@@ -922,7 +922,7 @@ export function CollectionSteps({ s, me, token }: { s: Shipment; me: Me; token?:
     {noHold && <div className="text-fg">{tx(`The ${lowerFirst(L(docOn(s, tr!.type)))} names ${imp} as consignee: the carrier delivers the goods to it without these documents, so they give you no hold on the goods.`, `تذكر ${L(docOn(s, tr!.type))} ${imp} مرسلاً إليه: يسلّم الناقل البضاعة إليها دون هذه المستندات، فلا تمنحكم سيطرة على البضاعة.`)}</div>}
   </div>;
   const steps: Step[] = [
-    { name: tx("Take on the collection", "قبول التحصيل"), done: tx("You took on the collection", "قبلتم التحصيل"),
+    { name: tx("Agree to handle the collection", "قبول التحصيل"), done: tx("You agreed to handle the collection", "قبلتم التحصيل"),
       state: tookOn ? "done" : "current", meta: answer ? <>{answer.ref && <><span className="ltr font-mono">{answer.ref}</span> · </>}{fmtDate(answer.at, lang)}</> : undefined,
       body: <AnswerCollection s={s} me={me} /> },
     { name: tx(`${owns(sel)} documents, with its collection instruction`, `مستندات ${sel} مع تعليمات التحصيل`), done: tx(`${owns(sel)} documents received`, `وصلت مستندات ${sel}`),
@@ -951,7 +951,7 @@ export function CollectionSteps({ s, me, token }: { s: Shipment; me: Me; token?:
       state: act("released") ? "done" : tookOn && next.includes("released") ? "current" : ended ? "skipped" : "later",
       meta: line(act("released") ?? ended), hint: tx("You hand over the documents once the importer pays.", "تسلّمون المستندات عند سداد المستورد."),
       body: set && <>{act("unpaid") && <p className="text-muted">{tx("Recorded unpaid", "سُجّلت غير مسددة")} · {line(act("unpaid"))}</p>}{act("presented") && canSendAdvice(st, s, me.actor, set) && <SendAdvice s={s} me={me} set={set} bare />}{instructed}{answering && <>{answer2 ?? (!act("unpaid") && <p className="text-muted">{tx(`Waiting for ${imp} to pay.`, `بانتظار سداد ${imp}.`)}</p>)}<RecordAnswer key={`${said?.at ?? "-"}${ins?.at ?? ""}`} s={s} me={me} set={set} acts={answerActs} initial={pointed} answered={!!said || !!act("unpaid")} label={viaEbl ? tx(`Record ${owns(imp)} refusal`, `سجّلوا رفض ${imp}`) : tx(`Record ${owns(imp)} payment or refusal`, `سجّلوا سداد ${imp} أو رفضها`)} /></>}</> },
-    ...(da ? [{ name: tx("Payment of the draft at maturity", "سداد الكمبيالة في موعد استحقاقها"), done: tx("Draft paid at maturity", "سُدّدت الكمبيالة في موعد استحقاقها"),
+    ...(da ? [{ name: tx("Payment of the draft", "سداد الكمبيالة"), done: tx("Draft paid", "سُدّدت الكمبيالة"),
       state: act("paid") ? "done" as const : tookOn && next.includes("paid") ? "current" as const : ended ? "skipped" as const : "later" as const, meta: line(act("paid") ?? act("dishonoured")),
       body: set && <>{set.atMaturity ? <p className="text-fg">{set.atMaturity.pay ? tx(`${imp} marked it paid on ${fmtDate(set.atMaturity.on ?? set.atMaturity.at, "en")}${set.atMaturity.ref ? `, its reference ${set.atMaturity.ref}` : ""}. Once the funds are with you, record the payment.`, `علّمتها ${imp} مسدّدة في ${fmtDate(set.atMaturity.on ?? set.atMaturity.at, "ar")}${set.atMaturity.ref ? `، مرجعها ${set.atMaturity.ref}` : ""}. بعد وصول المبلغ إليكم سجّلوا السداد.`) : tx(`${imp} won't pay it: ${set.atMaturity.reason ?? ""}`, `لن تسدّدها ${imp}: ${set.atMaturity.reason ?? ""}`)}</p>
         : maturityOf(set) ? <p className="text-muted">{tx(`It falls due on ${fmtDate(maturityOf(set), "en")}.`, `تستحق في ${fmtDate(maturityOf(set), "ar")}.`)}</p> : null}
@@ -992,11 +992,11 @@ function AnswerCollection({ s, me }: { s: Shipment; me: Me }) {
   return (
     <div className="space-y-3">
       <p className="text-muted">{tx(`${sel} sends its documents through you to ${imp}, ${s.collection === "da" ? "against acceptance of a draft" : "against payment"}.`, `ترسل ${sel} مستنداتها عبركم إلى ${imp}، ${s.collection === "da" ? "مقابل قبول كمبيالة" : "مقابل الدفع"}.`)}</p>
-      {s.bankHold?.bank === me.org.id && <p className="text-fg">{tx("The goods are consigned to you: the transport document names you as consignee, and the carrier delivers them only on your release. Taking on the collection is your agreement to that (URC 522 Art. 10); declining leaves them consigned to you without it.", "البضاعة مرسلة إليكم: يذكركم مستند النقل مرسلاً إليه، ولا يسلّمها الناقل إلا بإفراجكم. وقبولكم التحصيل موافقة على ذلك (المادة 10 من URC 522)، والاعتذار يتركها مرسلة إليكم دون موافقتكم.")}</p>}
+      {s.bankHold?.bank === me.org.id && <p className="text-fg">{tx("The goods are consigned to you: the transport document names you as consignee, and the carrier delivers them only on your release. Agreeing to handle the collection is your agreement to that (URC 522 Art. 10); declining leaves them consigned to you without it.", "البضاعة مرسلة إليكم: يذكركم مستند النقل مرسلاً إليه، ولا يسلّمها الناقل إلا بإفراجكم. وقبولكم التحصيل موافقة على ذلك (المادة 10 من URC 522)، والاعتذار يتركها مرسلة إليكم دون موافقتكم.")}</p>}
       {declining && <div><label className={label} htmlFor="col-why">{tx(`Why you decline it (${imp} reads this)`, `سبب الاعتذار (تقرؤه ${imp})`)}</label><textarea id="col-why" rows={3} value={why} onChange={(e) => setWhy(e.target.value)} className={field} /></div>}
       <div className="flex flex-wrap gap-2">
         {!declining ? <>
-          <button onClick={() => answerCollection(me.actor, s.id, true)} className={btn.primary}>{tx("Take on the collection", "اقبلوا التحصيل")}</button>
+          <button onClick={() => answerCollection(me.actor, s.id, true)} className={btn.primary}>{tx("Handle the collection", "اقبلوا التحصيل")}</button>
           <button onClick={() => setDeclining(true)} className={btn.secondary}>{tx("Decline it", "اعتذروا عنه")}</button>
         </> : <>
           <button disabled={!why.trim()} onClick={() => answerCollection(me.actor, s.id, false, "", why.trim())} className={btn.danger}>{tx("Decline the collection", "اعتذروا عن التحصيل")}</button>

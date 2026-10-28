@@ -122,7 +122,7 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
       // a collection: the bank takes it on first, and the documents go to it with the last of them (URC 522 Art. 1(c))
       if (s.payment === "cad") return collectingOf(s)?.answer === "accepted"
         ? tx(`${owns(seller)} documents go to ${bank} with the last one in; the bank then presents them to ${me.org.id === s.importer ? "you" : L(me.st.orgs[s.importer]?.short ?? { en: "the importer", ar: "المستورد" })}`, `تُرسل مستندات ${seller} إلى ${bank} مع آخرها، ثم يقدّمها البنك ${me.org.id === s.importer ? "إليكم" : `إلى ${L(me.st.orgs[s.importer]?.short ?? { en: "", ar: "المستورد" })}`}`)
-        : tx(`${bank} takes on the collection first; ${owns(seller)} documents then go to it with the last one in`, `يقبل ${bank} التحصيل أولاً، ثم تُرسل إليه مستندات ${seller} مع آخرها`);
+        : tx(`${bank} agrees to handle the collection first; ${owns(seller)} documents then go to it with the last one in`, `يقبل ${bank} التحصيل أولاً، ثم تُرسل إليه مستندات ${seller} مع آخرها`);
       return tx(`The documents go to ${bank} as they come in, and are presented with the last one${by ? ` (last day ${fmtDate(by, "en")})` : ""}`, `تصل المستندات إلى ${bank} عند ورودها، وتُقدَّم مع آخرها${by ? ` (آخر يوم ${fmtDate(by, "ar")})` : ""}`);
     }
     const act = last.acts?.at(-1);

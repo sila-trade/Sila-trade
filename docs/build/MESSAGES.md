@@ -341,7 +341,7 @@ for the file's particulars.
 | {name} sent the originals · {file} | أرسلت {name} الأصول · {file} | bank_act, update |
 | {name} sent the originals to {name} · {file} | أرسلت {name} الأصول إلى {name} · {file} | update |
 | {name} sold you the goods under Murabaha · {file} | باعكم {name} البضاعة مرابحةً · {file} | update |
-| {name} took on the collection · {file} | قبل {name} التحصيل · {file} | update |
+| {name} agreed to handle the collection · {file} | قبل {name} التحصيل · {file} | update |
 | {name} was removed from {name} · {file} | أُزيلت {name} من {name} · {file} | update |
 | {name}: accepted draft returned to the presenter · {file} | {name}: أُعيدت الكمبيالة المقبولة إلى مقدّمها · {file} | update |
 | {name}: documents released to you · {file} | {name}: أُفرج عن المستندات إليكم · {file} | update |
@@ -349,7 +349,7 @@ for the file's particulars.
 | {name}: draft accepted, documents released to you · {file} | {name}: قُبلت الكمبيالة وأُفرج عن المستندات إليكم · {file} | update |
 | {name}: draft not accepted by you · {file} | {name}: لم تقبل الكمبيالة · {file} | update |
 | {name}: draft not paid at maturity · {file} | {name}: لم تُسدَّد الكمبيالة في موعد استحقاقها · {file} | decision, update |
-| {name}: draft paid at maturity · {file} | {name}: سُدّدت الكمبيالة في موعد استحقاقها · {file} | update |
+| {name}: draft paid · {file} | {name}: سُدّدت الكمبيالة · {file} | update |
 | {name}: not paid by you · {file} | {name}: لم تسدّد · {file} | update |
 | {name}: paid, documents released to you · {file} | {name}: سُدّدت وأُفرج عن المستندات إليكم · {file} | update |
 | {name}: proceeds remitted to the seller · {file} | {name}: حُوّلت الحصيلة إلى البائع · {file} | update |
@@ -584,7 +584,7 @@ for the file's particulars.
 | {name} sent the original bills of lading back · {file} | أعادت {name} أصول بوليصة الشحن · {file} | update |
 | {name} sent you the import permit ({name}) · {file} | أرسلت {name} إليكم إذن استيراد (الهيئة العامة للزراعة) · {file} | released |
 | {name} sent you the import permit (PAAF) · {file} | أرسلت {name} إليكم إذن استيراد (الهيئة العامة للزراعة) · {file} | released |
-| {name} took on the collection · {file} | قبل {name} التحصيل · {file} | update |
+| {name} agreed to handle the collection · {file} | قبل {name} التحصيل · {file} | update |
 | {name} waives the discrepancies · {file} | تتنازل {name} عن أوجه عدم المطابقة · {file} | bank_act, decision |
 | {name} was removed from {name} · {file} | أُزيلت {name} من {name} · {file} | update |
 | {name}: accepted draft returned to the presenter · {file} | {name}: أُعيدت الكمبيالة المقبولة إلى مقدّمها · {file} | update |
@@ -595,7 +595,7 @@ for the file's particulars.
 | {name}: draft accepted, documents released to the importer · {file} | {name}: قُبلت الكمبيالة وأُفرج عن المستندات للمستورد · {file} | update |
 | {name}: draft not accepted by the importer · {file} | {name}: لم يقبل المستورد الكمبيالة · {file} | decision |
 | {name}: draft not paid at maturity · {file} | {name}: لم تُسدَّد الكمبيالة في موعد استحقاقها · {file} | decision, update |
-| {name}: draft paid at maturity · {file} | {name}: سُدّدت الكمبيالة في موعد استحقاقها · {file} | update |
+| {name}: draft paid · {file} | {name}: سُدّدت الكمبيالة · {file} | update |
 | {name}: honoured on the applicant's waiver · {file} | {name}: سُدّدت بناءً على تنازل طالب الاعتماد · {file} | update |
 | {name}: not paid by the importer · {file} | {name}: لم يسدّد المستورد · {file} | decision |
 | {name}: paid, documents released to the importer · {file} | {name}: سُدّدت وأُفرج عن المستندات للمستورد · {file} | update |
@@ -660,7 +660,7 @@ for the file's particulars.
 | {name} received the originals · {file} | تسلّم {name} الأصول · {file} | update |
 | {name}: complying presentation, honoured · {file} | {name}: تقديم مطابق، يُسدَّد · {file} | update |
 | {name}: discrepant, refused · {file} | {name}: غير مطابق، مرفوض · {file} | update |
-| {name}: draft paid at maturity · {file} | {name}: سُدّدت الكمبيالة في موعد استحقاقها · {file} | update |
+| {name}: draft paid · {file} | {name}: سُدّدت الكمبيالة · {file} | update |
 | {name}: honoured on the applicant's waiver · {file} | {name}: سُدّدت بناءً على تنازل طالب الاعتماد · {file} | update |
 | {name}: presented to the importer for acceptance · {file} | {name}: قُدّمت إلى المستورد للقبول · {file} | update |
 | {name}: presented to the importer for payment · {file} | {name}: قُدّمت إلى المستورد للسداد · {file} | update |

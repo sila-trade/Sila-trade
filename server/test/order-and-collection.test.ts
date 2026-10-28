@@ -123,7 +123,7 @@ describe("the collecting bank", () => {
     // taken on with everything in: presented to it at once, in the seller's name, marked as Sila's
     const set = sets(id)[0];
     expect(set).toMatchObject({ to: desk.org, auto: true });
-    expect(st.notices.some((n) => n.org === "gulf" && /took on the collection/.test(n.title.en))).toBe(true);
+    expect(st.notices.some((n) => n.org === "gulf" && /agreed to handle the collection/.test(n.title.en))).toBe(true);
     expect(canAnswerCollection(st, file(id), desk)).toBe(false);
     // working on the file from its link, it has joined it: Sila e-mails it the documents presented
     expect(st.mails.some((m) => m.to === desk.org && m.shipment === id)).toBe(true);
@@ -158,7 +158,7 @@ describe("the collecting bank", () => {
     // not answered yet: it may take the collection on in Sila, or handle it in its own system, whose release the importer
     // records; the link stays beside it
     expect(canRecordBankRelease(st, file(id), imp)).toBe(true);
-    expect(planOf(id, "gulf")).toMatchObject({ primary: { kind: "bankRelease" }, secondary: { kind: "share" }, body: expect.stringMatching(/^Sila Test Bank hasn't taken on the collection on Sila, which it does from the link to this file you send it\. Where it handles the collection in its own system instead/) });
+    expect(planOf(id, "gulf")).toMatchObject({ primary: { kind: "bankRelease" }, secondary: { kind: "share" }, body: expect.stringMatching(/^Sila Test Bank hasn't agreed on Sila to handle the collection, which it does from the link to this file you send it\. Where it handles the collection in its own system instead/) });
     // the bank opens the link: it has joined the file, and Sila e-mails it from now on
     COMMANDS.openedLink(st, desk, link.token);
     expect(bankJoined(st, file(id), desk.org)).toBe(true);

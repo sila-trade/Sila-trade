@@ -64,7 +64,7 @@ let t;
     if (await r.count()) { await r.click(); await bk.waitForTimeout(1800); }
   };
   await bk.goto(t.local(bankUrl)); await bk.waitForTimeout(2000);
-  await bk.getByRole("button", { name: /^Take on the collection$/ }).click(); await bk.waitForTimeout(1500);
+  await bk.getByRole("button", { name: /^Handle the collection$/ }).click(); await bk.waitForTimeout(1500);
   await sp.goto("about:blank"); await sp.goto(`${B}/request/?t=${sp.link}`); await sp.waitForTimeout(1800);
   if (await sp.locator("#ct-account").count()) {
     await sp.fill("#ct-account", "CN58 BKCH 4000 0000 8812 0417"); await sp.fill("#ct-bank", "Bank of China, Guangzhou Branch");

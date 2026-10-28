@@ -414,7 +414,7 @@ function matrix(k) {
       return true;
     }
     // a collection named to it: it takes it on (or declines it) before anything reaches it
-    const take = p.getByRole("button", { name: /^Take on the collection$/ });
+    const take = p.getByRole("button", { name: /^Handle the collection$/ });
     if (await take.count()) { await take.first().click(); await p.waitForTimeout(1000); await signIfAsked(p, who); R.log(who, "takes on the collection"); return true; }
     // its request to the importer, as its own system issues it, presents the documents
     const req = p.getByRole("button", { name: /^Upload the request$/ });

@@ -1734,7 +1734,7 @@
    ]
   },
   {
-   "en": "{name} took on the collection · {file}",
+   "en": "{name} agreed to handle the collection · {file}",
    "ar": "قبل {name} التحصيل · {file}",
    "to": [
     "importer",
@@ -1905,8 +1905,8 @@
    ]
   },
   {
-   "en": "{name}: draft paid at maturity · {file}",
-   "ar": "{name}: سُدّدت الكمبيالة في موعد استحقاقها · {file}",
+   "en": "{name}: draft paid · {file}",
+   "ar": "{name}: سُدّدت الكمبيالة · {file}",
    "to": [
     "importer",
     "supplier",

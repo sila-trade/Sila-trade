@@ -91,7 +91,7 @@ export function PresentToBank({ s, me, token, className }: { s: Shipment; me: Me
         sub={!s.bank ? tx(`They go to ${owns(L(st.orgs[s.importer]?.short ?? { en: "the buyer", ar: "المشتري" }))} bank once it names it.`, `تُرسل إلى بنك ${L(st.orgs[s.importer]?.short ?? { en: "", ar: "المشتري" })} بعد أن يسمّيه.`)
           : due?.held.length ? tx("Held: Sila's check found something before presenting them.", "متوقفة: وجد فحص صلة ما يستدعي المراجعة قبل تقديمها.")
           : due ? tx("All in.", "اكتملت.")
-          : !lc && collectingOf(s)?.answer !== "accepted" ? tx(`They go to ${bank} once it takes the collection on.`, `تُرسل إلى ${bank} بعد أن يقبل التحصيل.`)
+          : !lc && collectingOf(s)?.answer !== "accepted" ? tx(`They go to ${bank} once it agrees to handle the collection.`, `تُرسل إلى ${bank} بعد أن يقبل التحصيل.`)
           // (a collection's documents go with the seller's instruction, URC 522 Art. 4)
           : !lc && !s.collectionTerms ? tx(`They go to ${bank} with your collection instruction, below.`, `تُرسل إلى ${bank} مع تعليمات التحصيل أدناه.`)
           : tx(`Each goes to ${bank} as it comes in; with the last one they are presented${lc ? ` under ${ref ?? "the credit"}` : " for collection"}, and ${lc ? "it checks them" : "it presents them to the buyer"}.${last ? ` Last day: ${fmtDate(last, "en")}.` : ""}`,

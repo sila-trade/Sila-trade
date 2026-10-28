@@ -390,7 +390,8 @@ export const BANK_ACT: Record<BankActKind, { name: Bi; lc?: Bi; cad?: Bi; da?: B
   accepted: { name: b("Draft accepted, documents released to the importer", "قُبلت الكمبيالة وأُفرج عن المستندات للمستورد") },
   unpaid: { name: b("Not paid by the importer", "لم يسدّد المستورد"), da: b("Draft not accepted by the importer", "لم يقبل المستورد الكمبيالة") },
   returned: { name: b("Documents returned to the presenter", "أُعيدت المستندات إلى مقدّمها") },
-  paid: { name: b("Draft paid at maturity", "سُدّدت الكمبيالة في موعد استحقاقها") },
+  // (paid at maturity, or before it: the drawee may pay an accepted draft early)
+  paid: { name: b("Draft paid", "سُدّدت الكمبيالة") },
   dishonoured: { name: b("Draft not paid at maturity", "لم تُسدَّد الكمبيالة في موعد استحقاقها") },
   remitted: { name: b("Proceeds remitted to the seller", "حُوّلت الحصيلة إلى البائع") },
   delivered: { name: b("Released to another party on the seller's instruction", "أُفرج عنها لطرف آخر بتعليمات البائع") },

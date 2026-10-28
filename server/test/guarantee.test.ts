@@ -105,6 +105,17 @@ describe("the bank's shipping guarantee", () => {
     expect(planOf("kap").primary?.kind).not.toBe("guaranteeBack");
   });
 
+  it("stands on the issuing bank's own screen until it comes back, whatever else the bank has done on the file", () => {
+    setEnv({ now: () => ARRIVED });
+    COMMANDS.recordGuarantee(st, imp, FILE, "QB-SG-77");
+    const dlv = file().checklist.find((i) => i.type === "DO")!;
+    dlv.doc = "doc-do-test"; dlv.state = "checked";
+    COMMANDS.recordBankRelease(st, imp, FILE, "QB-REL-1");
+    expect(planOf("qibla").body).toMatch(/Your shipping guarantee QB-SG-77 .*stands until an original bill of lading is handed in in its place/);
+    COMMANDS.returnGuarantee(st, imp, FILE);
+    expect(planOf("qibla").body).not.toMatch(/QB-SG-77/);
+  });
+
   it("the shipping agent on Sila issues the delivery order against it, and may record the original it took", () => {
     setEnv({ now: () => ARRIVED });
     file().agent = "gma";

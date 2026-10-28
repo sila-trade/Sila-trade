@@ -125,8 +125,8 @@ let t;
   if (bankUrl) {
     await bk.goto(t.local(bankUrl)); await bk.waitForTimeout(2000);
     const asked = await main(bk);
-    ok(/'s documentary collection/.test(asked) && /Take on the collection/.test(asked) && !/documents received/.test(asked), `named, the bank is asked on its link to take the collection on; nothing reaches it before (${asked.split("\n").slice(0, 4).join(" / ")})`);
-    await bk.getByRole("button", { name: /^Take on the collection$/ }).click(); await bk.waitForTimeout(1500);
+    ok(/'s documentary collection/.test(asked) && /Handle the collection/.test(asked) && !/documents received/.test(asked), `named, the bank is asked on its link to take the collection on; nothing reaches it before (${asked.split("\n").slice(0, 4).join(" / ")})`);
+    await bk.getByRole("button", { name: /^Handle the collection$/ }).click(); await bk.waitForTimeout(1500);
     // the seller's documents go for collection with its collection instruction (URC 522 Art. 4), given on its link
     await sp.goto("about:blank"); await sp.goto(`${B}/request/?t=${tok(sup)}`); await sp.waitForTimeout(1800);
     const terms = sp.locator("#ct-account");
@@ -139,7 +139,7 @@ let t;
     }
     await openBankFile();
     const bt = await main(bk);
-    ok(/You took on the collection/.test(bt) && /Sila sent them for/.test(bt) && /Commercial invoice/.test(bt) && /Record them received/.test(bt), `taken on, the documents are presented to it with the instruction, in the seller's name, for the originals to be checked against (${bt.split("\n").slice(0, 16).join(" / ")})`);
+    ok(/You agreed to handle the collection/.test(bt) && /Sila sent them for/.test(bt) && /Commercial invoice/.test(bt) && /Record them received/.test(bt), `taken on, the documents are presented to it with the instruction, in the seller's name, for the originals to be checked against (${bt.split("\n").slice(0, 16).join(" / ")})`);
     ok(!/The documents comply|Record the discrepancies/.test(bt), "a collection: the bank only sees the documents, it examines nothing in Sila");
     await bk.screenshot({ path: `${t.OUT}/air-bank.png`, fullPage: true });
 

@@ -2779,7 +2779,7 @@ on("paths")("the paths that go wrong", () => {
     expect(file().bankHold?.bank).toBe("qibla");
     // the seller and the importer hear it plainly: the bank agrees by taking on the collection
     expect(st.mails.some((m) => m.to === "ningbo" && /Goods consigned to Qibla Bank/.test(m.subject.en) && /agrees by taking on the collection/.test(m.body?.en ?? ""))).toBe(true);
-    expect(bodyOf("qibla")).toMatch(/The goods are consigned to you: .* Taking on the collection is your agreement to that \(URC 522 Art\. 10\)/);
+    expect(bodyOf("qibla")).toMatch(/The goods are consigned to you: .* Agreeing to handle the collection is your agreement to that \(URC 522 Art\. 10\)/);
     // it declines: the goods stay consigned to a bank that hasn't agreed, and the seller has the carrier change it
     COMMANDS.answerCollection(st, actor("qibla"), id, false, "", "Not our customer");
     expect(st.mails.some((m) => m.to === "ningbo" && m.kind === "correction" && /hasn't agreed to them and need not take delivery/.test(m.body?.en ?? ""))).toBe(true);
@@ -2972,7 +2972,7 @@ on("paths")("the paths that go wrong", () => {
     COMMANDS.nameBank(st, actor("gulf"), id, "qibla");
     COMMANDS.answerCollection(st, actor("qibla"), id, false, "QB-X", "No relationship with the remitting bank");
     COMMANDS.nameBank(st, actor("gulf"), id, "qibla");
-    expect(titleOf("qibla")).toMatch(/^Take on the collection/);
+    expect(titleOf("qibla")).toMatch(/^Handle the collection/);
   });
 });
 

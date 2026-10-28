@@ -56,10 +56,14 @@ type Source = { d: TariffData; index: Map<string, number> };
  * heading, 01.05"), and some lines a closing bracket with no opening one ("60 watts or less)").
  */
 const unbalanced = (x: string) => ((x.match(/\)/g)?.length ?? 0) > (x.match(/\(/g)?.length ?? 0) ? x.replace(/\)(?=[^)]*$)/, "").trim() : x);
+/** "Nuclear-grade Artificial Graphite" → "Nuclear-grade artificial graphite": the first letter kept, words in capitals (an acronym) kept. */
+const sentenceCase = (x: string) => x.replace(/\b([A-Z])([a-z]+)\b/g, (w, a: string, rest: string, at: number) => (at === 0 ? w : a.toLowerCase() + rest));
 const tidy = (d: TariffData) => {
   for (const h of Object.values(d.headings)) h[0] = h[0].replace(/\b((?:sub)?headings?), (?=\d)/g, "$1 ");
   // (and without the level dashes some lines open on, "ـ ـ ـ Other": the line's own words)
   for (const l of d.lines) { l[1] = unbalanced(l[1]).replace(/^[ـ\-–\s]+/, ""); l[2] = l[2].replace(/^[ـ\-–\s]+/, ""); }
+  // (a line KGAC's copy names in Arabic only: its English from the tariff's full name, in sentence case)
+  for (const l of d.lines) if (!l[1].trim() && d.names?.[l[0]]?.[0]) l[1] = sentenceCase(d.names[l[0]][0]);
   return d;
 };
 const indexed = (d: TariffData): Source => ({ d: tidy(d), index: new Map(d.lines.map((l, i) => [l[0], i])) });

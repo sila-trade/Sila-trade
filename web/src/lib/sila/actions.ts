@@ -3335,14 +3335,14 @@ export function nameBank(st: State, a: Actor, shipId: string, bank: string | New
   // under a credit, no e-mail for being named: the bank is e-mailed once it is asked for the credit (shareWithBank); a
   // collecting bank is asked now to take the collection on, or decline it (URC 522, Art. 1(c)): its documents wait for it
   if (s.payment === "cad") notify(st, "trade", id, b(`${orgName(st, a.org).en} names you as its bank for the collection · ${s.id}`, `${orgName(st, a.org).ar} تسمّيكم بنكاً للتحصيل · ${s.id}`),
-    b(`Take it on, or decline it. ${owns(orgName(st, s.exporter).en)} documents come to you once you take it on.`, `اقبلوه أو اعتذروا عنه. تصلكم مستندات ${orgName(st, s.exporter).ar} بعد قبولكم.`), `/trade/shipment/?id=${s.id}`, { mail: "collection_asked" });
+    b(`Handle it, or decline it. ${owns(orgName(st, s.exporter).en)} documents come to you once you agree to handle it.`, `اقبلوه أو اعتذروا عنه. تصلكم مستندات ${orgName(st, s.exporter).ar} بعد قبولكم.`), `/trade/shipment/?id=${s.id}`, { mail: "collection_asked" });
   else if (!byLink(st, id)) notify(st, "trade", id, b(`${orgName(st, a.org).en} names you as its bank for ${what.en}`, `${orgName(st, a.org).ar} تسمّيكم بنكاً ${arFor(what.ar)}`), b(`${s.id} · ${s.goods.en}`, `${s.id} · ${s.goods.ar}`), `/trade/shipment/?id=${s.id}`);
   // the seller presents to it: it hears which bank that is (under a credit, with the credit itself: askUnderCredit)
   // the seller hears which bank collects: its collection instruction names it, and its documents go to it (URC 522 Art. 4)
   if (s.payment !== "lc") notify(st, wsOf(st, s.exporter), s.exporter, b(`${owns(orgName(st, a.org).en)} bank: ${orgName(st, id).en} · ${s.id}`, `بنك ${orgName(st, a.org).ar}: ${orgName(st, id).ar} · ${s.id}`),
     proformaPending(s) ? b("Send your proforma invoice first. Your shipping documents and your collection instruction follow it, and go to this bank for collection.", "أرسلوا فاتورتكم المبدئية أولاً، وتليها مستندات الشحن وتعليمات التحصيل، وتُرسل إلى هذا البنك للتحصيل.")
-      : !s.collectionTerms ? b("Give it your collection instruction on the file, with your shipping documents: they go to it for collection once it takes the collection on.", "أعطوه تعليمات التحصيل في الملف مع مستندات الشحن: تُرسل إليه للتحصيل بعد قبوله التحصيل.")
-      : b("The documents for collection go to it once it takes the collection on.", "تُرسل إليه مستندات التحصيل بعد قبوله التحصيل."), fileHref(wsOf(st, s.exporter), s.id), { mail: "update" });
+      : !s.collectionTerms ? b("Give it your collection instruction on the file, with your shipping documents: they go to it for collection once it agrees to handle the collection.", "أعطوه تعليمات التحصيل في الملف مع مستندات الشحن: تُرسل إليه للتحصيل بعد قبوله التحصيل.")
+      : b("The documents for collection go to it once it agrees to handle the collection.", "تُرسل إليه مستندات التحصيل بعد قبوله التحصيل."), fileHref(wsOf(st, s.exporter), s.id), { mail: "update" });
   audit(st, a, "trade", b(`Named ${orgName(st, id).en} as the bank on ${s.id}`, `سمّى ${orgName(st, id).ar} بنكاً في ${s.id}`));
   // financing asked at opening goes to the bank now named, the same way (another bank's answer doesn't carry over)
   if (s.financing) { delete s.financing.answer; delete s.financing.sold; financingAsked(st, s, a); }
@@ -4251,14 +4251,14 @@ export function answerCollection(st: State, a: Actor, shipId: string, accept: bo
   s.collecting = { org: a.org, answer: accept ? "accepted" : "declined", at: t, by: a.person, ref: r, ...(accept ? {} : { reason: why }) };
   const goods = s.bankHold?.bank === a.org && !s.bankHold.released;
   if (accept) {
-    addEvent(s, t, goods ? b(`${bank.en} took on the collection${at}, agreeing to the goods consigned to it (URC 522 Art. 10)`, `قبل ${bank.ar} التحصيل${at}، موافقاً على البضاعة المرسلة إليه (المادة 10 من URC 522)`) : b(`${bank.en} took on the collection${at}`, `قبل ${bank.ar} التحصيل${at}`), bank, "banks");
+    addEvent(s, t, goods ? b(`${bank.en} agreed to handle the collection${at}, and to the goods consigned to it (URC 522 Art. 10)`, `قبل ${bank.ar} التحصيل${at}، موافقاً على البضاعة المرسلة إليه (المادة 10 من URC 522)`) : b(`${bank.en} agreed to handle the collection${at}`, `قبل ${bank.ar} التحصيل${at}`), bank, "banks");
     // the seller's documents go to it with the seller's collection instruction (URC 522 Art. 4): the seller gives it next
     const sel = orgName(st, s.exporter), owed = !s.collectionTerms;
     for (const p of [s.importer, s.exporter].filter((x) => !!st.orgs[x]))
-      notify(st, wsOf(st, p), p, b(`${bank.en} took on the collection · ${s.id}`, `قبل ${bank.ar} التحصيل · ${s.id}`),
+      notify(st, wsOf(st, p), p, b(`${bank.en} agreed to handle the collection · ${s.id}`, `قبل ${bank.ar} التحصيل · ${s.id}`),
         b(`${r ? `Reference ${r}. ` : ""}${p === s.exporter ? owed ? "Give it your collection instruction on the file: your documents go to it with it." : "Your documents go to it." : owed ? `${sel.en}'s documents go to it with its collection instruction, which ${sel.en} gives next.` : `${sel.en}'s documents go to it.`}${goods ? " It agrees to the goods consigned to it, and releases them once paid." : ""}`,
           `${r ? `المرجع ${r}. ` : ""}${p === s.exporter ? owed ? "أعطوه تعليمات التحصيل في الملف: تُرسل مستنداتكم إليه معها." : "تُرسل مستنداتكم إليه." : owed ? `تُرسل مستندات ${sel.ar} إليه مع تعليمات التحصيل، وتعطيها ${sel.ar} تالياً.` : `تُرسل مستندات ${sel.ar} إليه.`}${goods ? " ويوافق على البضاعة المرسلة إليه، ويفرج عنها بعد السداد." : ""}`), fileHref(wsOf(st, p), s.id), { mail: "update" });
-    audit(st, a, "trade", b(`Took on the collection on ${s.id}${at}`, `قبل التحصيل في ${s.id}${at}`));
+    audit(st, a, "trade", b(`Agreed to handle the collection on ${s.id}${at}`, `قبل التحصيل في ${s.id}${at}`));
     presentWhenReady(st, s);
     return;
   }

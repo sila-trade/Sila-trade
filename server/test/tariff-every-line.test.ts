@@ -28,4 +28,9 @@ describe("every line of the tariff", () => {
     }
     expect(bad.slice(0, 60), `${bad.length} lines`).toEqual([]);
   });
+
+  it("has its own short name in English, where KGAC's copy gives it in Arabic only: from the tariff's full name", () => {
+    expect(codes.filter((c) => !lineOf(c)?.desc.en.trim())).toEqual([]);
+    expect(lineOf("380110100000")?.desc.en).toBe("Nuclear-grade artificial graphite");
+  });
 });
