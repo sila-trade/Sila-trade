@@ -121,14 +121,14 @@ export const CHECKS: CheckCard[] = [
     open: "Sila's source for Resolution 59/2010 is secondary; to confirm against the text.",
   },
   {
-    key: "entry", rule: "Live animals and animal products enter only at a post that has a veterinary quarantine.",
+    key: "entry", rule: "Live animals enter only through a post with a veterinary quarantine: the airport, Salmi, Nuwaiseeb, Abdali, Doha and Shuwaikh (Decree 151/2015 Art. 5).",
     fails: "holds", corrects: "importer",
     cases: [
-      { given: "live animals declared at a post with a veterinary quarantine", then: "passes" },
-      { given: "live animals declared at a post without one", then: "holds" },
+      { given: "live animals declared at Shuwaikh", then: "passes" },
+      { given: "live animals declared at Shuaiba", then: "holds" },
     ],
-    cite: [r("gcc-vet-quarantine", "4")],
-    open: "Which of Kuwait's seven posts have a veterinary quarantine (the posts' data) is to confirm.",
+    cite: [r("kw-decree-151-2015", "5"), r("gcc-vet-quarantine", "4")],
+    open: "The GCC law's Art. 4(b) reads wider (the animals' products too); Kuwait's regulation names the posts for animals.",
   },
   {
     key: "export", rule: "The invoice and the export declaration show the same goods and quantities; their values, in one currency, agree on the same Incoterms basis (the declaration's, else FOB).",
@@ -198,9 +198,9 @@ export const CHECKS: CheckCard[] = [
     cite: [CCL("48"), r("pafn-res-6-2023", "18", "19")],
   },
   {
-    key: "certificate-goods", rule: "The health certificate is for the goods on the invoice: the products, the quantities and the consignment.",
-    fails: "flags", corrects: "either sender",
-    cases: [{ given: "a certificate naming other goods or quantities", then: "flags" }],
+    key: "certificate-goods", rule: "The health certificate is for the goods on the invoice: their batches, and issued after they were produced and before they left. One for other batches, or issued after the goods left, is no certificate for this consignment (PAFN Art. 19), so it holds like a missing one.",
+    fails: "holds", corrects: "sender",
+    cases: [{ given: "a certificate for other batches, or issued after the goods left", then: "holds" }],
     cite: [r("pafn-res-6-2023", "18", "19", "20")],
   },
   {
@@ -221,11 +221,11 @@ export const CHECKS: CheckCard[] = [
     cite: [r("moh-211-2022", "3"), r("pafn-res-6-2023", "15")],
   },
   {
-    key: "analysis-batches", rule: "A certificate of analysis for each batch on the packing list, and none for a batch not shipped.",
-    fails: "flags", corrects: "sender",
+    key: "analysis-batches", rule: "A certificate of analysis for each batch on the packing list, and none for a batch not shipped. A shipped batch without one lacks a required document, so it holds.",
+    fails: "holds", corrects: "sender",
     cases: [
       { given: "one certificate per shipped batch", then: "passes" },
-      { given: "a shipped batch without one, or one for a batch not shipped", then: "flags" },
+      { given: "a shipped batch without one, or one for a batch not shipped", then: "holds" },
     ],
     cite: [r("moh-211-2022", "3"), r("moh-340-2025", "3")],
   },
