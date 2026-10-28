@@ -43,10 +43,11 @@ const FX = path.resolve(__dirname, "../../../server/test/fixtures/sanctions");
   let lists = "";
   for (const end = Date.now() + 45000; Date.now() < end;) {
     lists = await adm.locator("main").innerText();
-    if (fetched.length >= 5 && (lists.match(/Published/g) ?? []).length >= 5 && /7 listed/.test(lists)) break;
+    if (new Set(fetched).size >= 5 && (lists.match(/Published/g) ?? []).length >= 5 && /7 listed/.test(lists)) break;
     await adm.waitForTimeout(600);
   }
-  ok(fetched.sort().join() === "eu,ofac,uk,un,us" && /UN Security Council list[\s\S]*Published[\s\S]*EU sanctions list[\s\S]*US SDN list[\s\S]*UK Sanctions List[\s\S]*US Consolidated Screening List/.test(lists) && /7 listed/.test(lists), "Admin › Monitoring › Sanctions lists: the five lists fetched, with when each was published");
+  // (a server up for a while may fetch a list again on its own schedule: each of the five, at least once)
+  ok([...new Set(fetched)].sort().join() === "eu,ofac,uk,un,us" && /UN Security Council list[\s\S]*Published[\s\S]*EU sanctions list[\s\S]*US SDN list[\s\S]*UK Sanctions List[\s\S]*US Consolidated Screening List/.test(lists) && /7 listed/.test(lists), "Admin › Monitoring › Sanctions lists: the five lists fetched, with when each was published");
   ok(/possible matches raised/.test(lists) && !/[1-9]\d* possible matches raised/.test(lists), "everyone on Sila screened, nothing raised");
   await adm.screenshot({ path: `${OUT}/screening-1-lists.png`, fullPage: true });
 
