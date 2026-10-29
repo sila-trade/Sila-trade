@@ -110,7 +110,7 @@ export function sheetRows(st: State, s: Shipment, broker: Org, { L, tx, lang }: 
   const tr = TRANSPORT_ITEMS.map((t) => docOf(st, s, t)).find(Boolean);
   // (bulk has no packing list: its weight is the seller's weight certificate's, else the bill's)
   const bulkWeight = !pl && s.bulk ? [docOf(st, s, "WEIGHT"), tr].find((d) => !!d?.grossKg) : undefined;
-  const dO = docOf(st, s, "DO"), pre = docOf(st, s, "PRE");
+  const dO = docOf(st, s, "DO"), pre = docOf(st, s, "PRE"), entry = paidAtEntry(st, s);
   const n = (x: number) => fmtNum(x, lang);
   const country = (c?: string) => (c ? L(COUNTRY[c] ?? { en: c, ar: c }) : "—");
   // the value customs charges duty on: the invoice, with the freight and insurance its terms leave out (value.ts)
@@ -164,6 +164,9 @@ export function sheetRows(st: State, s: Shipment, broker: Org, { L, tx, lang }: 
       s.mode === "land"
         ? { k: tx("Pre-clearance reference", "مرجع التخليص المسبق"), v: pre?.number ?? tx("The declaration's own number", "رقم البيان نفسه"), from: pre, id: !!pre }
         : { k: tx("Delivery order", "إذن التسليم"), v: dO?.number ?? "—", from: dO, id: true },
+      // the duty paid at the goods' first point of entry: its entitlement number, which the broker enters in the customs
+      // system from the declaration's barcode (Customs Instruction 104/2017)
+      ...(entry ? [{ k: tx("Entitlement number (first point of entry)", "رقم الاستحقاق (منفذ الدخول الأول)"), v: entry.entitlement || "—", from: entry, id: !!entry.entitlement }] : []),
     ],
     [
       // (goods of more than one origin: each item's is on its line)

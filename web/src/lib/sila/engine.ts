@@ -2175,6 +2175,8 @@ export function readDocument(
       const fils = (parseInt(hash(s.id + "an").slice(0, 4), 16) % 40) * 250; // the agent's figure, to the fils
       return { ...base, vessel: s.refs.vessel ?? VESSEL[s.id.length % VESSEL.length], charges: 145 + boxes * 95 + fils / 1000, freeUntil: addDays(eta, 5), returnBy: addDays(eta, 14), ...opts.extra };
     }
+    // the GCC declaration at the first point of entry: its duty's entitlement number, from its barcode
+    case "ENTRYDECL": return { ...base, entitlement: hash(`${s.id}|entitlement`).replace(/\D/g, "").padEnd(10, "7").slice(0, 10), ...opts.extra };
     default: return { ...base, ...opts.extra };
   }
 }

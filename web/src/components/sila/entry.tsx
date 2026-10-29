@@ -88,7 +88,7 @@ export function fromPrevious(e: Entered, prev: Doc): Entered {
   // what the form adds up from the goods lines (an invoice's total, a packing list's weights) is added up again from the
   // corrected lines, never carried over from the version it replaces
   const summed = kindOf(prev.type) === "invoice" || kindOf(prev.type) === "packing" ? ["total", "packages", "grossKg", "netKg"] : [];
-  for (const k of ["number", "currency", "incoterm", "total", "packages", "grossKg", "netKg", "vessel", "voyage", "flight", "plate", "container", "issuedIn", "form", "lines",
+  for (const k of ["number", "currency", "incoterm", "total", "packages", "grossKg", "netKg", "vessel", "voyage", "flight", "plate", "container", "issuedIn", "entitlement", "form", "lines",
     "consignee", "covers", "legalised", "holder", "producer", "producerName", "verifyRef", "body", "gcc", "calls", "polCode", "podCode", "creditRef", "premium", "cover", "availableWith", "rules", "presentationDays", "tolerance", "partials", "charterParty", "marks", "payBank", "payBic", "payAccount", "advance"]) {
     if (summed.includes(k)) continue;
     const v = was[k];
@@ -388,6 +388,7 @@ function Fields({ type, value, onChange, s, st, doubt, filled, by }: { type: Doc
               {GCC.filter((c) => c !== "KW").map((c) => <option key={c} value={c}>{tx(COUNTRY[c].en, COUNTRY[c].ar)}</option>)}
             </select><Check k="issuedIn" /></div>
           {text("issuingBody", tx("Customs office", "المركز الجمركي"))}
+          {text("entitlement", tx("Entitlement number (from the barcode)", "رقم الاستحقاق (من الباركود)"), { ltr: true })}
           <label className="flex items-center gap-2 self-end pb-2 text-[13px] sm:col-span-2"><input type="checkbox" checked={!!value.dutyPaid} onChange={(e) => set({ dutyPaid: e.target.checked })} className="size-4" />
             {tx("The duty was paid there (not in transit)", "سُدّدت الرسوم هناك (ليست عبوراً)")}</label>
         </>}

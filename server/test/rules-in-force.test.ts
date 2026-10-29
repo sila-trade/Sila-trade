@@ -1,7 +1,7 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
 import { resetEnv, setEnv } from "@core/env";
-import { sheetDuty } from "@core/filing";
+import { sheetDuty, sheetRows } from "@core/filing";
 import { LIBRARY } from "@core/library";
 import { antiDumping } from "@core/regulation/antidumping";
 import { REQUIREMENTS } from "@core/regulation/requirements";
@@ -85,5 +85,14 @@ describe("the rules in force (the Kuwait sources review)", () => {
     const est = sheetDuty(st, file(id));
     expect(est.each[0]).toMatchObject({ rate: 5, antiDumping: { rate: 51, law: "kgac-instr-25-2025" } });
     expect(est.kwd).toBe(560);
+  });
+
+  it("the sheet carries the entitlement number of the duty paid at the first point of entry, which the broker enters in the customs system (K8)", () => {
+    const id = open(["940542000000"], { mode: "land", post: "nuwaiseeb", incoterm: "CIP Nuwaiseeb", billKind: undefined });
+    const item = file(id).checklist.find((i) => i.type === "ENTRYDECL")!;
+    COMMANDS.submitDocument(st, { org: item.owner, person: Object.values(st.people).find((p) => p.org === item.owner)!.id }, id, item.key, pdf(`ENTRY-${id}`), "member", undefined,
+      { number: "SA-IMP-2026-118842", issuedIn: "SA", issuingBody: "Batha", dutyPaid: true, entitlement: "4410298813" });
+    const EN = { L: (b: { en: string }) => b.en, lang: "en" as const, tx: (en: string) => en };
+    expect(sheetRows(st, file(id), st.orgs.mirqab, EN as never).find((r) => r.k === "Entitlement number (first point of entry)")?.v).toBe("4410298813");
   });
 });

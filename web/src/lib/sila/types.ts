@@ -404,6 +404,9 @@ export type Doc = {
    * whether it shows the duty paid there, for Kuwait's account, or the goods moved on in transit, duty suspended
    */
   dutyPaid?: boolean;
+  /** the duty's entitlement number on that declaration, from its barcode, which the broker enters in the customs system
+   * (Customs Instruction 104/2017) */
+  entitlement?: string;
 };
 
 /** An electronic bill of lading: who holds title now, and every step that got it there (01 §7; research/08 §2.2). */
