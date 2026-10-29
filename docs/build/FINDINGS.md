@@ -181,6 +181,9 @@ week); the place "Origin" in English on Arabic screens is the walks' test data.
 
 ## Questions for the owner
 
+Open 29 October: the Kuwait sources' findings K1 to K17 (`KUWAIT-SOURCES-REVIEW.md`), each the owner's to approve;
+K1 (MOFA's electronic attestation in place of the embassy) and K14 (two duty rates to settle) first.
+
 Answered 29 October (`FINISH-PLAN.md`, Decisions): finding 38, (a): by road the temperature records go with the truck to
 PAFN at the border and are nothing of Sila's; a broker replaced is appointed as the first was and prepares the
 declaration itself (48); no value signal where no duty is owed (58); the import prices stay on UN Comtrade for now;

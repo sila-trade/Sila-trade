@@ -1,0 +1,112 @@
+# Kuwait sources: what they settle (29 October)
+
+The sources the brief asked for (`kuwait-sources/brief.html`), fetched from a browser in Kuwait on 28–29 October and
+shared by the owner as a Drive folder. Each file was read against the rule it was asked for: Arabic scans by OCR (the
+Arabic text layers of customs' PDFs are in a font encoding that reads as wrong letters and digits, so every Arabic page
+was read from its image), English pages from their text. Nothing in Sila is changed by this review: the findings below
+wait for the owner, as every finding does.
+
+## What arrived
+
+296 of the 462 files the fetcher saved (its index and its list of what it couldn't find are in `kuwait-sources/`). The
+other 166 are not in the folder; its README names the complete set as one zip, `sila-kuwait-sources-2026-10-29.zip` (1.1
+GB). Missing, and what each would settle:
+
+| Missing | Settles |
+|---|---|
+| A1: every customs circular from 8 August 2022 to 23 September 2026 (135 of 264) | Most of the findings below that rest on a title alone: Instruction 43/2024 (certificate of origin no longer required for some declarations), 11/2024 (the Chamber's signature authentication no longer required), 13/2025 (brokers' clearance fees), 17/2025 (house bills uploaded for public warehouses), 45/2025 (gas cylinders), Circulars 16/2026 (R22 air conditioners), 17/2026 (food documents waived for some countries), 22/2026 (Starlink, Thuraya, drones), 26/2026 (MOH occupational health lists), 28/2026 (Law 159/2026's schedules) |
+| A4: Circular 107/2022 (the Chamber's electronic attestation), 53/2025 (Jordan's electronic certificates of origin), 86/2022 (MOFA's prepaid attestation) | With 43/2024, which origins still need attestation |
+| A5: Instruction 47/2023 (electronic authorisation of individuals through Hawiyati) | How customs records an importer's authorisation of its broker |
+| A8: Instructions 19/2024 (the customs declaration form) and 6/2025 (refunds of settlement annexes and missing-documents deposits) | The declaration's fields against Sila's sheet |
+| A11: Instruction 10/2025 and the unified guide to procedures at the first point of entry | Which declaration Kuwait takes GCC-entered goods on |
+| A3: the list of goods prohibited from import (3.2) and the tariff table as TSV | Customs' own list of bans |
+| D1/D2: MOH Decisions 340, 341–345, 387–389 of 2025, the cosmetics decision 344/2025, the MOH release platform manuals | MOH's release of medical products, in its own words |
+| E1, F4, G1: one page each | Minor |
+
+The fetcher could not find, or could not reach without signing in: a customs tariff file (customs publishes none), a
+broker authorisation form, a circular on electronic bills or delivery orders (none exists in the 841-row list), any
+instruction on short-landed goods (A7; out of Sila's scope by the owner's decision of 28 October), Instruction 12/2008,
+a sea advance-manifest rule, PAAF's procedures (its site was down), MOH Decision 237/2026, every Gazette text (subscribers
+only: F1, F2, F3 and Appendix A), Mobile ID's certificate policy, and NBK's trade finance forms.
+
+## Findings for the owner
+
+Severity as in `FINDINGS.md`: S1 a wrong rule or a party blocked, S2 misleading or wrong guidance, S3 cosmetic or a
+citation.
+
+| # | Sev. | What Sila does | What the source says | Proposed |
+|---|---|---|---|---|
+| K1 | S1 | The exporter is asked for a certificate of origin "certified by the chamber of commerce and legalised by the Kuwaiti embassy" (`catalog.ts` O-COO); the guide says the embassy legalises it "where it requires it" | Customs Instructions 24/2024 and 28/2024 (in force 2 June 2024): the broker, before creating the declaration, sends the invoice and the certificate of origin to the Ministry of Foreign Affairs for electronic attestation through the customs system, with the delivery order, bill of lading or declaration as reference; MOFA sends the broker a payment link, returns the attested documents into the customs system, and the broker attaches the attested request to the declaration (the beneficiary must match). Under a missing-documents undertaking it can follow later | Drop the embassy from the exporter's ask (the chamber's certification stays). Add the broker's step: MOFA's electronic attestation of the invoice and certificate of origin, requested in the customs system before the declaration, recorded on the file with MOFA's reference, and shown on the declaration sheet. Which origins it applies to waits for Instruction 43/2024 (missing) |
+| K2 | S2 | Chemicals under the Environment Public Authority (tariff agency 30): its approval and testing, no document from the importer | Customs Instruction 1/2025: a new attachment to the declaration, the importer's undertaking not to dispose of the chemicals and to keep them in its named warehouse until EPA's laboratory results, on letterhead, signed by its authorised signatory and stamped, with a copy of the signature authentication (customs' form attached to the instruction) | A new importer document on EPA chemical lines, due before the declaration, signed in Sila on customs' form |
+| K3 | S2 | The importer's signature authentication is "KCCI's authentication of authorised signatories" (`library.ts` SIG) | Customs' company registration (e.gov.kw) accepts a signature approval from the Chamber, Labour Affairs or the Public Authority for Manpower; Instruction 11/2024 (title only; file missing) ends the requirement of the Chamber's signature authentication | Name the paper "Signature authentication" from the Chamber or PAM; settle the Chamber's part with 11/2024 |
+| K4 | S2 | The delivery order is issued once the charges are paid and the original bill handed in | MSC Kuwait: the endorsed original bill or the sea waybill, a Civil ID copy, and a container guarantee letter from the importer, valid for the calendar year, on letterhead, signed by the authorised signatory and stamped | Add the container guarantee letter (the importer's, once a year per line) and the Civil ID copy to the delivery order step's words; the letter could be an importer paper kept on its account |
+| K5 | S2 | Gas cylinders and R22 air conditioners are imported like their tariff lines | Customs' list of prohibited imports (2012): gas cylinders of every kind (Ministerial Decision 33/1986; industrial cylinders excepted, KOTC the only importer), amended by Instruction 45/2025; Circular 16/2026 bans importing and making R22 air conditioners (titles; texts missing) | Add both as bans once their texts are in (Sila blocks what a body explicitly bans) |
+| K6 | S3 | Bans that turn on a specification, not a code, aren't shown | Customs' 2012 list: right-hand-drive vehicles, window tint beyond the limit, water coolers with submerged coils, eavesdropping devices, clothing like the military's or police's, goods bearing the Amir's image or the prophets' images in commercial quantities, gambling machines, cigarette-shaped sweets | Show each on its lines with its text, the body deciding (the owner's rule of 28 October). Owner: which, if any |
+| K7 | S3 | Sila's tariff: 13,430 lines | Customs' HS search (page 1 of each chapter at 12 digits): duty agrees on all 2,001 lines both hold, and the Arabic descriptions on all but two of the 932 at 12 digits. Customs has 37 twelve-digit lines Sila lacks (instant coffee by sugar content 2101.12.11.00.01–04; dual-use subdivisions in chapters 55, 69, 75, 81 and 84; SKD tractors 8701.29.00.00.01; chapter 98's special codes). Sila's 4202.11.91 and 4202.11.99 carry the next line's name. The fetch kept only page 1 of each chapter at 12 digits | Add the 37 lines and correct the two names; a full read of customs' HS search from Kuwait for the rest |
+| K8 | S3 | The first-entry declaration (Nuwaiseeb, Salmi) is asked for; the sheet shows its number | Instruction 104/2017: the broker scans the duty's entitlement number (رقم الاستحقاق) from the barcode on the GCC declaration; a damaged barcode needs customs' approval for manual entry | Read the entitlement number from the first-entry declaration and show it on the sheet |
+| K9 | S3 | A seller's free zone comes from its own profile | Customs keeps the official lists of GCC free zones (UAE: Instructions 42/2022, 17/2023, 26/2023, 36/2024; Bahrain: 59/2022); Instructions 53 and 54 of 2022: Abu Dhabi's Industrial City is not a free zone | Check the seller's address against customs' lists (owner: worth it now or later) |
+| K10 | S3 | Land pre-clearance cites Instruction 24/2026 from Kuwait Times (13 May) | The instruction itself (issued 12 May 2026): pre-clearance before arrival through the customs system, cancelled automatically after 30 days, and the importer's choice beside clearing the usual way | Cite the instruction; Sila's 30 days stand. Owner: whether pre-clearance stays Sila's default by road |
+| K11 | S3 | Persistent organic pollutants rest on "Customs Instruction 12 of 2008" (`law.ts`, from exports2kuwait) | Customs' list holds seven 2008 instructions (78–82, 128, 129), none on them | Re-base the rule on the Stockholm Convention and EPA Decision 9/2022, or mark the citation unconfirmed |
+| K12 | S3 | The Fire Force's approval, MOH's pesticide licence and radiation releases, PAAF's aquatic permit, PAI's exemptions are named with their law | Each body's service page lists what it asks the importer for (the Fire Force: application letter with bill and invoice numbers, bill of lading, contents list, certificate of origin, its approval certificate, commercial agency certificate) | Add each list as "what the body asks for" with basis "service" |
+| K13 | S2 | Chemicals need EPA's approval; who may import them isn't checked | Instruction 69/2022 (Ministerial Decision 47/36/2022): only companies licensed to buy and sell chemicals, or licensed by PAI to import them, may import chemicals | Check the importer's licence covers chemicals when a file has EPA chemical lines (its commercial licence's activity, or PAI's licence), shown as a bar the body decides |
+| K14 | S1 | Sila's tariff charges rebar and coils (7213, 7214, 7228.30) at 5% and nicotine cartridges and e-liquids (2404.12) at 100% | Instruction 2/2023 raised rebar and coils from 5% to 10%, extended by 41/2024; Circular 3/2022 made the nicotine cartridges and e-liquids dutiable at 100%, postponed "until further notice" by Instruction 101/2022 (titles; texts missing, and customs' table doesn't reach these lines) | Settle both rates from the missing texts and any later instruction before Sila's duty estimates are trusted on these lines |
+| K15 | S2 | The duty estimate is the tariff's rate on the value | GCC anti-dumping and safeguard duties by origin: batteries from Korea (41/2023), aluminium sheet from China (16/2025), cement from Iran and tiles from China and India (22/2025), sanitary ware from China and India (25/2025), lead-acid batteries (64/2026) | Owner: add origin-specific duties to the estimate, or say on the sheet that they aren't included |
+| K16 | — | Signatures are Sila's own | Mobile ID (PACI): private companies integrate as service providers (banks, MOCI, the Chamber, private groups are listed); signing needs the person's "qualified" enrolment at a kiosk or PACI centre; no public onboarding terms | Owner: whether to approach PACI to make Sila a Mobile ID service provider |
+| K17 | — | Not offered | Customs' advance rulings (GCC unified guide): binding written rulings on classification, origin and value, asked for before import (ADR@customs.gov.kw) | Owner: record an advance ruling on a file, later |
+
+## Confirmed: Sila already does what the text says
+
+- **The GCC Common Customs Law in Kuwait's own copy** (A9, Law 10/2003) reads as Sila's corpus on every article Sila
+  cites (27, 30, 48, 110, 111). (The two English files are swapped: the one named "law" is the Rules of
+  Implementation.)
+- **Customs value** (Rules of Implementation, Kuwait's copy): freight, insurance and handling to the port of importation
+  are added, and nothing else; no notional insurance. Sila adds nothing when no insurance was bought.
+- **The tariff's basis**: Instruction 57/2024 applies the GCC integrated tariff at 12 digits from 1 January 2025.
+- **Land pre-clearance**: the 30 days (above, K10).
+- **By sea, the declaration after the vessel arrives** (Instruction 25/2021); no sea advance-manifest rule exists.
+- **The order of an import** (customs' high-level workflow): the shipping agent's delivery order before the broker's
+  declaration, then invoice lines, duty, payment, audit, inspection, exit pass.
+- **What customs asks for at import** (its FAQ): the manifest, the detailed original invoice, a certificate of origin
+  under the rules of origin in force, the commercial registration, a valid signature authorisation, the agencies'
+  certificates; procedures go through a licensed broker.
+- **EPA's agency codes** (Instruction 41/2022): chemical safety 30, ozone 31, waste 32, as Sila's tariff carries them; the
+  lists themselves went to customs on disk and aren't public. Instruction 43/2022: a chemicals importer doesn't take
+  delivery until EPA's inspection and electronic release, which K2's undertaking now formalises.
+- **The agencies release in the customs system** (Instruction 88/2021, the Fire Force; Cabinet Resolution 73/2015): Sila
+  records each body's release from its own system with its reference.
+- **Exemptions' legal basis** (customs' list 6.1): military Art. 102, diplomatic Arts. 99–101, charities Art. 104 with
+  the Rules' Arts. 22–25, returned goods, industrial inputs (customs also cites Decree 55/2010 and Instruction 9/2011).
+- **The Import Law 43/1964** as e.gov.kw publishes it reads as Sila's copy, article for article; its Art. 2 grants the
+  general import licence to importers registered in the commercial register and the Chamber, the basis of Sila's
+  Chamber membership paper.
+- **Vehicles**: no company imports a car over five years old (MSC Kuwait; customs' list).
+- **The banks**: every bank on the Central Bank's register pages that were saved is on Sila's list (page 2 of the
+  foreign branches wasn't saved, so ICBC isn't confirmed). NBK's trade finance pages: an import credit needs a credit
+  line, then the application for an irrevocable documentary credit; a collection leaves the bank no liability to pay
+  (URC 522), as Sila's steps say. NBK publishes no forms.
+- **Delivery order by sea**: MSC asks for the endorsed original bill or the sea waybill (K4 adds what Sila leaves out).
+
+## The brief's questions (Appendix B), as far as the sources answer them
+
+| Question | Answer |
+|---|---|
+| Does every origin still need a Kuwaiti embassy stamp? | Attestation has moved to MOFA's electronic service inside the customs system (K1); which origins need it waits for Instruction 43/2024 |
+| What does a broker show to collect a delivery order; what container guarantee? | MSC: the endorsed original bill or the sea waybill, a Civil ID copy, an annual container guarantee letter (K4) |
+| Straight bill surrendered by the named consignee | Not answered |
+| Gate-out at Shuwaikh and Shuaiba | Not answered (customs' workflow ends with the exit pass the system creates) |
+| PAFN's release before or after duty | Not answered (PAFN's own regulation 6/2023 is already in Sila's corpus) |
+| Notional insurance; freight and insurance documents | No notional amount (Rules of Implementation); customs' FAQ doesn't list a freight invoice or insurance certificate |
+| Proforma or invoice before an outward transfer | Not answered (NBK publishes its outward transfer terms, not its forms) |
+
+## The circulars that touch Sila, by subject (from the index's titles)
+
+Of the 262 dated circulars and instructions since January 2022, sorted by their titles (approximate counts): about 50
+are bans and lifts on animal products (avian influenza, foot-and-mouth, bluetongue, BSE), each a measure Sila's reviewer
+reads as a body's ban; 27 the agencies' controls (EPA's chemical lists, PAI's restricted list, MOH's public-health
+pesticides and occupational health lists, MOI's weapons lines, forensic evidence); 24 documents, the declaration and
+brokers (K1 to K3 and K8 among them); 15 duty and exemptions (rebar and coils at 10%, anti-dumping on batteries,
+aluminium, cement, tiles and sanitary ware, nicotine cartridges at 100% postponed); 11 the narcotics schedules; 5 the GCC
+free zones (K9); and about 15 other import bans and procedures (MDA-19, sports exhausts, methyl alcohol, gas cylinders,
+R22, Starlink and drones, public warehouses, the GCC authorised economic operator, immediate clearance). The rest
+(exports, transit routes and vehicles, gravel licences, staffing, smuggling reports) touch no import Sila carries. 135 of
+them are in the missing part of the folder.
