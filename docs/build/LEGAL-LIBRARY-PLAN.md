@@ -1,4 +1,4 @@
-# Legal library: plan for the owner (29 October)
+# Library: plan (29 October)
 
 The owner's idea: one record of the trade law in force, organised and readable on the platform, for brokers, customs,
 Sila's admin and possibly importers. Typeset text from the published instruments, not scans, kept current, and the
@@ -37,21 +37,49 @@ same record Sila's own rules read from.
 
 - **Nothing summarised as if it were the law.** The text is the publisher's. Sila's own words are limited to the
   subject, the status and the links, each traceable to the instrument that set it.
-- **Arabic is the authentic text.** English shows only where an official or aligned translation exists. Any title Sila
-  translates is marked as Sila's translation.
+- **Arabic is the authentic text.** The English beside it is the official or aligned translation where one exists,
+  and otherwise Sila's, marked as translated.
 - **AI only reads the uploaded PDF into text.** A person proofreads it before it is published, the same as any upload.
 
-## Decisions for the owner
+## The owner's decisions (29 October, night)
 
-1. **Who sees it.** Recommended: every signed-in party (importers, exporters, forwarders, brokers, customs, banks).
-   The law is public, and importers ask the same questions brokers answer. A public page could come later.
-2. **English.** Recommended: Arabic text with English titles, marked as Sila's translation. Translating whole texts
-   would be Sila's own words standing in for the law.
-3. **First release.** Recommended:
-   - the circulars since 2022 that touch an import (about 150 of the 264);
-   - the 43 instruments Sila holds;
-   - the tariff lines' links.
-   Older circulars and exports come later.
+- **More than laws.** The library holds everything Sila already applies, organised to be looked up: the goods codes
+  (each line's duty, agencies, bans, measures, requirements and certificates), the requirements by body, the
+  certifications and conformity schemes, the bodies, and the laws, regulations, customs instructions and circulars,
+  with their status.
+- **Who sees it.** Brokers, Kuwaiti importers and customs. Not suppliers, for now.
+- **Bilingual.** The original Arabic, and English marked as translated where the source gives none.
+
+## Built (29 October, night): the first cut
+
+"Library" in the menu of brokers, customs and Kuwaiti importers (`/broker/library`, `/customs/library`,
+`/trade/library`), in three tabs. Each reads what Sila already applies; nothing in it is a rule of its own.
+- **Goods codes.** Search the tariff by code or goods. A line's page gives:
+  - the duty, and the postponed rate where customs postponed it (101/2022);
+  - who releases it, its unit, and the bodies that bar it;
+  - the anti-dumping duty in force on it, by producer (16/2025, 25/2025);
+  - every requirement that fires on it, always or depending on the file, with the articles each rests on;
+  - the test or conformity group each releasing authority puts it in, with the proof it accepts. This is the same
+    lookup the agencies' desks use (`groupFor`, `acceptedFor`).
+- **Regulations.** The requirements by body, the laws and instructions article by article, and the bodies. This is the
+  corpus view Sila already had (`LawCorpus`).
+- **Customs circulars.** Customs' list since January 2022: 262 circulars and instructions. Each has:
+  - its number, date and subject;
+  - customs' Arabic title, and the English marked as Sila's translation;
+  - the link to customs' PDF;
+  - where Sila applies it, the instrument it rests on (11 so far).
+  The list can be searched in either language, by number and year, and filtered by subject. It is shown in pages.
+
+Tests: `server/test/library.test.ts`.
+
+Not in it yet:
+- the circulars' text (the zip);
+- each instrument's status (amended, replaced, ended);
+- "Changed recently";
+- the admin's upload and review;
+- the cited articles in English, marked as translated.
+Customs' list also carries its own staff notices (vacancies, an administrative transfer). They are shown under
+"Administration" as customs lists them; whether to hide them is the owner's call.
 
 ## What it takes
 

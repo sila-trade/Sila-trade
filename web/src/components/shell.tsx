@@ -6,7 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
   Activity,
-  Archive, ArrowLeft, ArrowLeftRight, BarChart3, Bell, Building2, Check, ChevronDown, FilePlus2, Files, FolderOpen, House,
+  Archive, ArrowLeft, ArrowLeftRight, BarChart3, Bell, BookOpen, Building2, Check, ChevronDown, FilePlus2, Files, FolderOpen, House,
   Eye, Inbox, Landmark, LayoutDashboard, LifeBuoy, ListChecks, LogOut, type LucideIcon, Menu, MessageSquareText, MessagesSquare, Package, Radar, RotateCcw, ScanSearch, ShieldBan, ShieldCheck,
   SlidersHorizontal, UserCog, Users, UsersRound, X,
 } from "lucide-react";
@@ -18,6 +18,7 @@ import { fmtDate } from "@/lib/format";
 import type { Bi } from "@/lib/i18n";
 import { tidy } from "@/lib/i18n";
 import { POSTS } from "@/lib/sila/catalog";
+import { isHome } from "@/lib/sila/home";
 import { DAY } from "@/lib/sila/engine";
 import { agenciesAct, agenciesOn, helpOn, inSandbox } from "@/lib/sila/env";
 import { type Me } from "@/lib/sila/me";
@@ -61,6 +62,8 @@ const NAV: Record<Ws, Group[]> = {
     { title: b("Documents", "المستندات"), items: [
       { href: "/trade/documents", label: b("Sent and received", "المرسلة والمستلمة"), icon: Files, show: (me) => me.org.kind !== "bank" },
       { href: "/trade/papers", label: b("Company papers", "أوراق الشركة"), icon: FolderOpen },
+      // the library is for the importers who clear here, not their suppliers (the owner's decision, 29 October)
+      { href: "/trade/library", label: b("Library", "المكتبة"), icon: BookOpen, show: (me) => importer(me) && isHome(me.org.country) },
     ] },
     { title: b("Organisation", "المؤسسة"), items: [
       { href: "/trade/partners", label: b("Partners and broker", "الشركاء والمخلّص"), icon: Users, show: importer },
@@ -80,6 +83,7 @@ const NAV: Record<Ws, Group[]> = {
     { title: b("Office", "المكتب"), items: [
       { href: "/broker/team", label: b("Team", "الفريق"), icon: UsersRound },
       { href: "/broker/papers", label: b("Office papers", "أوراق المكتب"), icon: FolderOpen },
+      { href: "/broker/library", label: b("Library", "المكتبة"), icon: BookOpen },
     ] },
   ],
   customs: [
@@ -89,6 +93,7 @@ const NAV: Record<Ws, Group[]> = {
         count: (me) => me.st.shipments.filter((s) => atCustoms(s) && ownPosts(me).includes(s.post) && !s.customs.reviewed && isOpenForCustoms(s)).length },
       { href: "/customs/lookup", label: b("Look up and verify", "البحث والتحقق"), icon: ScanSearch },
       { href: "/customs/questions", label: b("Questions", "الأسئلة"), icon: MessageSquareText },
+      { href: "/customs/library", label: b("Library", "المكتبة"), icon: BookOpen },
     ] },
     { title: b("Post", "المركز"), items: [
       { href: "/customs/brief", label: b("Integrity brief", "تقرير النزاهة"), icon: BarChart3, show: (me) => me.admin },
