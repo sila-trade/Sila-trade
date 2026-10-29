@@ -110,7 +110,7 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
           <LangToggle className="ms-auto rounded-lg text-muted hover:bg-surface-2" />
         </div>
       </header>
-      <div className="mx-auto max-w-[980px] px-4 pb-16 pt-8 sm:px-8">{body}</div>
+      <div className="mx-auto max-w-[980px] px-4 pb-24 pt-8 sm:px-8">{body}</div>
       {!preview && <Suggestions />}
     </main>
   );

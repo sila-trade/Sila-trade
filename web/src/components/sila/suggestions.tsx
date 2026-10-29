@@ -29,11 +29,11 @@ export function Suggestions() {
   };
   const close = () => { setOpen(false); if (state !== "sending") setState(""); };
   return (
-    <div className="fixed bottom-4 end-4 z-40 flex flex-col items-end gap-2 print:hidden">
+    <div className="fixed bottom-5 end-5 z-40 flex flex-col items-end gap-3 print:hidden">
       {open && (
         <div role="dialog" aria-labelledby="suggest-title" className="rise w-[min(22rem,calc(100vw-2rem))] rounded-xl border border-line bg-surface-solid p-4 shadow-2xl">
           <div className="flex items-start justify-between gap-3">
-            <h2 id="suggest-title" className="text-[14px] font-semibold text-fg">{tx("Suggestions", "اقتراحات")}</h2>
+            <h2 id="suggest-title" className="flex items-center gap-2 text-[14.5px] font-semibold text-fg"><span className="grid size-7 place-items-center rounded-full bg-accent-soft"><Lightbulb className="size-4 text-accent-text" /></span>{tx("Suggestions", "اقتراحات")}</h2>
             <button onClick={close} className="-me-1 -mt-1 rounded-md p-1 text-muted hover:bg-surface-2 hover:text-fg" aria-label={tx("Close", "إغلاق")}><X className="size-4" /></button>
           </div>
           {state === "sent" ? (
@@ -53,9 +53,11 @@ export function Suggestions() {
           )}
         </div>
       )}
-      <button onClick={() => (open ? close() : setOpen(true))} aria-expanded={open} aria-label={tx("Suggestions", "اقتراحات")}
-        className="flex items-center gap-2 rounded-full border border-line bg-surface-solid px-3 py-2 text-[13px] font-medium text-fg shadow-[0_1px_2px_rgb(6_18_42/0.08),0_8px_24px_-12px_rgb(6_18_42/0.35)] hover:bg-surface-2">
-        <Lightbulb className="size-4 text-accent-text" /><span className="hidden sm:inline">{tx("Suggestions", "اقتراحات")}</span>
+      {/* clear enough to be seen while working: a labelled pill in Sila's navy, on a phone too */}
+      <button onClick={() => (open ? close() : setOpen(true))} aria-expanded={open}
+        className="group flex h-11 items-center gap-2.5 rounded-full bg-gradient-to-br from-accent to-sea-600 ps-1.5 pe-5 text-[14px] font-semibold text-white shadow-[0_2px_4px_rgb(6_18_42/0.18),0_12px_32px_-10px_rgb(14_42_79/0.6)] ring-1 ring-white/15 transition hover:-translate-y-0.5 hover:shadow-[0_2px_4px_rgb(6_18_42/0.2),0_16px_36px_-10px_rgb(14_42_79/0.7)] focus-visible:outline-2 focus-visible:outline-offset-2">
+        <span className="grid size-8 place-items-center rounded-full bg-white/15"><Lightbulb className="size-[18px] text-sea-200 transition group-hover:text-white" strokeWidth={2} /></span>
+        {tx("Suggestions", "اقتراحات")}
       </button>
     </div>
   );
