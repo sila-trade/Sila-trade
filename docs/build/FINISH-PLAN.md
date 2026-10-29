@@ -194,3 +194,24 @@ going stale. Run, in this order:
 8 findings (54 to 61), in three groups (`FINDINGS.md`, T to V): 2 S1 (a failed price refresh erases the price for a
 month; the duty at stake ignores the file's exemption and the duty paid at entry), 5 S2, 1 S3; with 49 extended to
 customs' value card. Nothing fixed: the batch waits for the owner's approval of each group.
+
+**29 Oct, 18:40. The readiness and customs' value batch fixed** (the owner's decisions of the morning; groups L to V).
+Every approved finding, 31 to 61, is fixed with its test (`FINDINGS.md`, the status column), on the work branch:
+c92dd41 (Q), 6e18077 (T), 6c35b55 (U, V), e2bd93a (L to P, S, and parking lot 1). How each test was proven:
+
+- **Walk checks**, each run with its fix undone and failing, then passing with it: the stale words (31, 32, 34, 35,
+  40, 52; the first full run with the check caught them 1,148, 324 and 42 times); the waiver (43: 35 steps of the
+  waived, waiver-declined, not-waived-returned and named-bill walks; 44: every waived walk's notice and e-mail); the
+  "meanwhile" line (33); the replaced broker's draft (48, earlier).
+- **Unit tests**: `readiness-fixes.test.ts` (39, 41, 45, 46, 47, 50), `customs-value.test.ts` (49, 58 to 60),
+  `reference.test.ts` (54 to 57, 61), `regulation.test.ts` (38), `alerts.test.ts` (the admin's alerts).
+- **On screen** (36, 37, 42, 51, 53): four walks' states loaded into the live build and shot as each party, English
+  on a laptop and Arabic on a phone (`scratchpad/rshots/`).
+
+Found while fixing, and fixed under the owner's rule for its group: the seller's step after the bank returned the
+documents repeated "Holding the documents…" (43's rule); the eBL's holder, the goods in, told only to choose the broker
+(62). The message catalogue gains three titles; folded onto the catalogue as it was, since 40 of its rows are messages
+no walk reaches today (the "after-filing" pace is in no walk list; the agencies' releases), which a fresh recording
+would have dropped. The full gate on the batch: every walk with every party's screens checked (139 files, 6,889
+tests), the database lane (390), the text audit, the coverage floor and the web build, all passing. Not released: the
+batch waits for the owner's go.
