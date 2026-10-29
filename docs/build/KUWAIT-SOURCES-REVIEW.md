@@ -70,7 +70,8 @@ citation.
 | K10 | Aligned on the work branch: the instruction itself cited (issued 12 May 2026). Sila prepares the declaration by road for pre-clearance, which the instruction allows beside the usual clearance |
 | K14 | Rebar: Sila's 5% is the rate in force. Nicotine: aligned on the work branch, the four postponed lines estimated at 5% with the reason shown, until customs' tariff gives the rate it charges |
 | K1 | The owner's call on the broker's step (MOFA's attestation, recorded with its reference); the embassy stays asked until the zip's texts settle it |
-| K8, K11, K7 | Next: the entitlement number from the first-entry declaration; the persistent-pollutants rule on the EPA law and the conventions; the tariff's 37 lines and 2 names |
+| K11 | Aligned on the work branch: the persistent-pollutants rule rests on the Environment Protection Law and the Stockholm and Rotterdam conventions; Instruction 12/2008 is listed as unverified, with why |
+| K8, K7 | Next: the entitlement number from the first-entry declaration; the tariff's 37 lines and 2 names |
 | K4, K6, K9, K12 | After the batch above: the shipping line's delivery-order papers, the specification bans, the free-zone lists, the agencies' service-page lists |
 | K5 and the title-only rows | Wait for the zip |
 | K16, K17 | The owner's, not alignment |
