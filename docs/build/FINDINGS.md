@@ -60,6 +60,8 @@ for on 29 October, between stages 4 and 5.
 | 49 | R | S2 | Customs' "Goods and value" tab and the file's duty row, a shipment under a recorded duty exemption (PAI's industrial exemption; goods returned) (`goods.tsx` 90, `file-view.tsx` 388) | "Estimated duty KWD 15.350" while the broker's declaration sheet says "None, under the Public Authority for Industry's industrial exemption B9-2"; once the customs system's figure (0) is recorded, the tab warns "100% below the estimate: worth checking the codes, the origin and the value" | One estimate everywhere, the sheet's (`filing.ts` `sheetDuty`: the exemption's lines left out, a repair's added value alone, duty paid at the first GCC entry) | open |
 | 50 | R | S2 | The broker's declaration sheet, bulk under a charter party bill (`filing.ts` 159) | "Packages · gross · net: —": the row reads the packing list alone, and bulk has none, though the weight certificate is in | The weight as the weight certificate (or the bill) gives it, the goods "in bulk"; and the declaration data (WCO) the same | open |
 | 51 | R | S3 | The importer's forwarder that also gives the delivery order (a shared container) (`party-screen.tsx` 167) | Its page is titled "The delivery order" while its step asks for the freight invoice | "The delivery order" only when that is all it is asked for; otherwise "Documents for Gulf Horizon Trading" as every other sender | open |
+| 52 | R | S2 | A shipping agent or airline's cargo agent named once the goods are in (a file opened after arrival; another agent asked after the first declined), and a line asked for its bill then (`actions.ts` 1013, 1678): the notice and the e-mail | "Issue the delivery order into this file when the goods arrive (arriving 29 Sept 2026)", on a later day; the line's "the delivery order is yours too when the goods arrive" (8 wordings in the walks' 197,059 notices and e-mails) | Once the goods are in: "The goods are in: issue the delivery order into this file once its charges are paid" | open |
+| 53 | R | S3 | The header line of the declaration sheet and the other pages that use it (`bits.tsx` 203) | "Origin → Shuwaikh Port, arrives 28 Oct 2026 (yesterday)" | "arrived" once the day has passed (the Arabic, "الوصول", reads either way) | open |
 
 ## Coverage gaps (tests only, stage 2)
 
@@ -97,12 +99,12 @@ practice): nothing here is the owner's to decide.
 
 Asked by the owner on 29 October, on top of the plan and before stage 5: the broker appointed at other moments than the
 opening, configurations stage 3 didn't put on screen, the duty and the error turns. What was run is in `FINISH-PLAN.md`'s
-journal (29 Oct, 03:50). Nothing below is fixed: each group waits for the owner's approval. Only 38 asks the owner a
+journal (29 Oct, 03:45). Nothing below is fixed: each group waits for the owner's approval. Only 38 asks the owner a
 question; the rest are decided by the law, the trade's rules and the design rules, cited in each row.
 
 | Group | Findings | Cause | Proposed fix | Touches |
 |---|---|---|---|---|
-| L. Words fixed to a moment that passed | 32, 34, 35, 36, 40 | A phrase says "when the goods arrive", "once the goods are loaded" or "before arrival" without asking whether that day has passed | Each asks the day (arrived, loaded) and, once it has passed, says what the step waits on now; a walk check that fails on any of these phrases said after its day (the sweep's scanner rules, made a check on every walk) | `plan.ts`, `file-view.tsx`, `journeys.test.ts` |
+| L. Words fixed to a moment that passed | 32, 34, 35, 36, 40, 52, 53 | A phrase says "when the goods arrive", "once the goods are loaded" or "before arrival" without asking whether that day has passed | Each asks the day (arrived, loaded) and, once it has passed, says what the step waits on now; a walk check that fails on any of these phrases said after its day (the sweep's scanner rules, made a check on every walk) | `plan.ts`, `actions.ts`, `file-view.tsx`, `bits.tsx`, `journeys.test.ts` |
 | M. Words that assume a reader or an act | 31, 33, 45, 46 | "Your broker" written for the importer and shown to everyone; the delivery order counted among documents "being sent"; a document request read as a question where its item is hidden from the reader; an answered request called a question | "Its broker" (or the broker's name) for every reader but the importer; the delivery order out of "meanwhile"; the broker's step names the request from the question's own type, its owner and day; customs told the document is in | `plan.ts`, `actions.ts`, a walk check (no one but the importer told "your broker") |
 | N. Road isn't sea | 38 (S1), 39, 40 | The temperature records and the arrival step were written for a ship with an agent at the port | **38 is the owner's:** (a) or (b) in its row. Then: by road the step is "Arrival at the border", by the carrier, with no delivery order or shipping agent named | `engine.ts`, `process.ts`, `guide.tsx`, `plan.ts`, a land walk with chilled goods |
 | O. The bank after a refusal to pay, and a waiver | 42, 43, 44 | The collecting bank's row reads the importer's answer, not its own record; the form starts from the importer's answer; the waiver's words reuse the refusal's | The bank's record on its row; the next act unchosen with an empty note, as after a credit's refusal; the waiver said once; the importer told its bank took the documents up on its waiver (UCP 600 Art. 16(b)) | `bank-acts.tsx`, `plan.ts`, `actions.ts` |
@@ -116,7 +118,7 @@ mid-file before the declaration is prepared (137 walks: no party's step names th
 reaches its end with every walk check passing, the defects above being in what a screen says or offers: a credit refused
 and waived or not, a collection unpaid and held, a draft dishonoured and protested, customs' questions and document
 requests, a body's ban and its lifting, a cancellation after the declaration was prepared, a returned-goods and an
-industrial duty exemption, DDP, EXW, two suppliers, a shared container, bulk (`FINISH-PLAN.md` journal, 29 Oct, 03:50).
+industrial duty exemption, DDP, EXW, two suppliers, a shared container, bulk (`FINISH-PLAN.md` journal, 29 Oct, 03:45).
 
 ## To confirm on screen in stage 3
 
