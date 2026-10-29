@@ -99,6 +99,17 @@
    ]
   },
   {
+   "en": "{name} accepted the order · {file}",
+   "ar": "قبلت {name} الطلب · {file}",
+   "to": [
+    "broker",
+    "importer"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
    "en": "{name} accepted your appointment",
    "ar": "قبلت {name} تفويضكم",
    "to": [

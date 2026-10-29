@@ -159,7 +159,7 @@ export function BlFields({ f, set, s, st, readOnly }: { f: BlForm; set: (p: Part
           {inp("bl-vessel", tx("Vessel", "السفينة"), f.vessel, (v) => set({ vessel: v }))}
           {inp("bl-voyage", tx("Voyage", "الرحلة"), f.voyage, (v) => set({ voyage: v.toUpperCase() }), { ltr: true })}
           {readOnly ? inp("bl-pol", tx("Port of loading", "ميناء الشحن"), f.pol, () => {})
-            : <PortPicker id="bl-pol" label={tx("Port of loading", "ميناء الشحن")} mode="sea" from={s.origin.from ?? s.origin.country} code={f.polCode} name={f.pol}
+            : <PortPicker id="bl-pol" label={tx("Port of loading", "ميناء الشحن")} mode="sea" from={s.origin.from ?? s.origin.country} also={s.origin.country} code={f.polCode} name={f.pol}
               onChange={(p) => set({ pol: p?.name ?? "", polCode: p?.code })} />}
           <div><label className={label} htmlFor="bl-pod">{tx("Port of discharge", "ميناء التفريغ")}</label>
             <select id="bl-pod" value={f.pod} onChange={(e) => set({ pod: e.target.value })} className={field}>{Object.entries(POSTS).filter(([, p]) => p.mode === "sea").map(([k, p]) => <option key={k} value={k}>{L(p.name)}</option>)}</select></div>

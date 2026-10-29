@@ -86,6 +86,8 @@ export default function Partners() {
                         {m.state === "pending" && (b.member
                           ? <button onClick={() => { setPick(m.broker); setSign(true); }} className={cx(btn.primary, "px-3 py-1.5 text-[12.5px]")}><Handshake className="size-4" />{tx("Sign the appointment", "وقّعوا التفويض")}</button>
                           : <div className="flex flex-col items-start gap-1.5"><span className="text-[12px] text-muted">{tx(`Invited ${fmtDate(m.from, "en")}: waiting for them to register`, `دُعي في ${fmtDate(m.from, "ar")}: بانتظار تسجيله`)}</span>{b.id !== sent && <InvitationShare st={me.st} from={me.org.id} org={b.id} />}</div>)}
+                        {/* nothing signed yet: withdrawn, not ended */}
+                        {m.state === "pending" && <button onClick={() => endMandate(me.actor, m.id)} className={cx(btn.ghost, "px-3 py-1.5 text-[12px]")}>{tx("Withdraw", "اسحب")}</button>}
                         {m.state === "requested" && !b.member && <div className="flex flex-col items-start gap-1.5"><span className="text-[12px] text-muted">{tx(`Appointment signed ${fmtDate(m.from, "en")}: it waits for their answer once they register`, `وُقّع التفويض في ${fmtDate(m.from, "ar")}: ينتظر ردّهم عند تسجيلهم`)}</span>{b.id !== sent && <InvitationShare st={me.st} from={me.org.id} org={b.id} />}</div>}
                       </li>
                     );

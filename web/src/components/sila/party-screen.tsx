@@ -12,7 +12,7 @@ import { Loading, useLinkState } from "@/components/live";
 import { Problem, problemText } from "@/components/live/auth";
 import { useRouter } from "next/navigation";
 import { chooseSeat, currentMe, signInUrl } from "@/lib/live/session";
-import { ArrowLeft, BadgeCheck, ChevronDown, CircleCheck, FilePen, FileUp, Lock, Mail, Plus, Wrench } from "lucide-react";
+import { ArrowLeft, BadgeCheck, Check, ChevronDown, CircleCheck, FilePen, FileUp, Lock, Mail, Plus, Wrench } from "lucide-react";
 import { LangToggle } from "@/components/lang-toggle";
 import { Logo } from "@/components/logo";
 import { amendmentNote, correctable, FromTo, ItemBadge, laterText, rel, TermsLine, useNow, useTx } from "@/components/sila/bits";
@@ -23,8 +23,10 @@ import { MoreInvoices } from "./checklist";
 import { Thread } from "@/components/sila/messages";
 import { SubmitModal } from "@/components/sila/submit";
 import { btn, Card, CardHeader, cx, Empty, field, label } from "@/components/ui";
-import { fmtDate, kwDay, kwDayOf } from "@/lib/format";
-import { askedAgain, billOn, DOC_GROUPS, docOn, dueWords, MODE, sellerCarries, TRANSPORT_ITEMS } from "@/lib/sila/catalog";
+import { fmtDate, fmtNum, kwDay, kwDayOf } from "@/lib/format";
+import { askedAgain, billOn, COUNTRY, DOC_GROUPS, docOn, dueWords, MODE, paymentOf, POSTS, sellerCarries, TRANSPORT_ITEMS } from "@/lib/sila/catalog";
+import { dotted, lineName, lineOf } from "@/lib/sila/tariff";
+import { useTariff } from "@/components/sila/tariff-codes";
 import { availableFrom, collectingOf, docOf, handable, handOf, hasArrived, heldForBalance, isLater, isOpen, orderOf, ruleNote, shipped } from "@/lib/sila/engine";
 import { HandOver } from "@/components/sila/hand-over";
 import { FinancingCard } from "@/components/sila/financing";
@@ -196,6 +198,8 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
   // mustRegister, decided on the whole file, which this party's own view of it doesn't show); its documents it sends now
   // (a collecting bank registers for the eBL once it has taken the collection on: until then it may still decline it)
   const register = seat || (s.payment === "cad" && org.id === s.bank && collectingOf(s)?.answer !== "accepted") ? false : LIVE ? linkMustRegister() : mustRegister(all, s, org.id);
+  // the supplier reads the order and answers it before anything it sends (its documents are asked once it accepts)
+  const ordering = org.id === s.exporter && canAcceptOrder(s, me.actor);
 
   return frame(
     <fieldset disabled={LIVE && preview} className="m-0 min-w-0 border-0 p-0">
@@ -208,11 +212,14 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
         )}
         {!seat && <div className="mb-1 flex items-center gap-1.5 text-[13px] text-muted"><Lock className="size-3.5" />{tx(`Secure link for ${L(org.short)}`, `رابط آمن لـ${L(org.short)}`)}</div>}
         <h1 className="title text-[24px] text-fg sm:text-[28px]">{bank ? bankTitle : issuing ? tx("The delivery order", "إذن التسليم") : tx(`Documents for ${L(from?.short ?? st.orgs[s.importer].short)}`, `مستندات لـ${L(from?.short ?? st.orgs[s.importer].short)}`)}</h1>
-        {/* where it stands for this party and the one thing to do now: the step Sila holds for it, as on every screen */}
-        <div className="mt-4">
-          <NextStep s={s} me={me} here={token} onSubmit={setKey} onRemind={() => undefined}
-            onMessage={(o) => { setTalk({ org: o }); goTo("messages"); }} onOpen={(k) => { setHow(k); goTo(`item-${k}`); }} />
-        </div>
+        {/* where it stands for this party and the one thing to do now: the step Sila holds for it, as on every screen;
+            for the supplier with the order unanswered, the order itself, read before anything is sent */}
+        {ordering ? <OrderAnswer s={s} me={me} /> : (
+          <div className="mt-4">
+            <NextStep s={s} me={me} here={token} onSubmit={setKey} onRemind={() => undefined}
+              onMessage={(o) => { setTalk({ org: o }); goTo("messages"); }} onOpen={(k) => { setHow(k); goTo(`item-${k}`); }} />
+          </div>
+        )}
         {/* a bank's space outlives its part only until the day the importer gave it */}
         {bank && space?.until && !bankRole(s, org.id) && <p className="-mt-2 text-[13px] text-muted">{tx(`This space is open until ${fmtDate(space.until, "en")}.`, `هذه المساحة مفتوحة حتى ${fmtDate(space.until, "ar")}.`)}</p>}
       </div>
@@ -231,7 +238,7 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
         </div>
       </Card>
 
-      {org.id === s.exporter && <OrderAnswer s={s} me={me} />}
+      {org.id === s.exporter && !ordering && <OrderAnswer s={s} me={me} />}
       {/* the credit's cancellation the importer asked: the bank sends it and records it, the beneficiary answers */}
       <CreditCancel s={s} me={me} />
       {bank && !collecting && <ComingToBank s={s} me={me} />}
@@ -272,7 +279,7 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
       <HandOver s={s} me={me} className="mt-6" back={s.checklist.some((i) => i.owner === org.id && isOpen(i) && !i.doc && !(handable(s, i) && handOf(s, i)))} />
       {/* how the goods travel, for the seller contracting the carriage or the forwarder issuing the transport document */}
       {canSetCarriage(st, s, me.actor) && <CarriageLine s={s} me={me} />}
-      {(!bank || items.length > 0) && !declinedOrder(s, me.actor) && <Card id="asked" className="mt-6">
+      {(!bank || items.length > 0) && !declinedOrder(s, me.actor) && !ordering && <Card id="asked" className="mt-6">
         <CardHeader title={bank ? tx(`Asked of you by ${L(st.orgs[space?.from ?? s.importer].short)}`, `المطلوب منكم من ${L(st.orgs[space?.from ?? s.importer].short)}`) : tx("Asked of you", "المطلوب منكم")} sub={bank ? undefined : left ? (oneDue && !fixes ? tx(`${left} of ${items.length} still to upload · ${counts.get(oneDue)! < left ? `${counts.get(oneDue)} ` : ""}due ${fmtDate(oneDue, "en")} (${rel(oneDue, "en")})`, `${left} من ${items.length} بانتظار الرفع · ${counts.get(oneDue)! < left ? `${counts.get(oneDue)} منها ` : ""}الموعد ${fmtDate(oneDue, "ar")} (${rel(oneDue, "ar")})`) : (fixes === left ? tx(`${fixes} to correct`, `${fixes} للتصحيح`) : fixes ? tx(`${left - fixes} of ${items.length} still to send, ${fixes} to correct`, `${left - fixes} من ${items.length} بانتظار الإرسال، و${fixes} للتصحيح`) : tx(`${left} of ${items.length} still to upload`, `${left} من ${items.length} بانتظار الرفع`))) : tx("All submitted", "قُدّمت كلها")}  action={bank ? <AskImporterButton s={s} me={me} /> : <button onClick={() => setAdding(true)} className={cx(btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}><Plus className="size-4" />{tx("Add a document", "إضافة مستند")}</button>} />
         <ul className="divide-y divide-line">
           {items.map((it) => {
@@ -360,7 +367,7 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
       {bank && <CreditTerms s={s} me={me} />}
 
       {/* the dates it books, below what it is asked for: the upload comes first */}
-      {(canShip || canArrive) && canDate(s, { org: org.id, person: person.id }) && <Card className="mt-6 px-5 py-4"><DatesUpdate key={`${s.etd}|${s.eta}`} s={s} me={me} ship={canShip} arrive={canArrive} /></Card>}
+      {(canShip || canArrive) && canDate(s, { org: org.id, person: person.id }) && !ordering && <Card className="mt-6 px-5 py-4"><DatesUpdate key={`${s.etd}|${s.eta}`} s={s} me={me} ship={canShip} arrive={canArrive} /></Card>}
       {/* a forwarder, line or agent that can't take on what it is asked for says so, with its reason */}
       <DeclineAsked s={s} me={me} />
 
@@ -427,30 +434,57 @@ function DeclineAsked({ s, me }: { s: Shipment; me: Me }) {
 }
 
 /**
- * The supplier's answer to the order on its file: it accepts it (its documents below follow), or declines it with the
- * reason the importer reads. Once accepted it is one line on the file's summary; declined, the file is no longer its.
+ * The supplier's answer to the order on its file, before anything it sends: who orders (its registered details), the
+ * goods, the terms and the documents it would send, then it accepts or declines with the reason the importer reads.
+ * Once accepted it is one line on the file's summary; declined, the file is no longer its. Goods shipped before the
+ * file opened: the sale stands, and only a supplier named wrongly declines it.
  */
 function OrderAnswer({ s, me }: { s: Shipment; me: Me }) {
-  const { L } = useT();
+  const { L, lang } = useT();
   const tx = useTx();
+  useTariff();
   const [declining, setDeclining] = useState(false);
   const [why, setWhy] = useState("");
-  const buyer = L(me.st.orgs[s.importer]?.short ?? { en: "", ar: "" });
-  // (declined: the next step says so, with the reason and the day; the goods shipped before the file opened: the sale
-  // stands, and only a supplier named wrongly declines it)
+  const o = me.st.orgs[s.importer];
+  const buyer = L(o?.short ?? { en: "", ar: "" });
   const shipped = !!s.shippedAtOpening;
   if (shipped ? !canDeclineOrder(s, me.actor) : !canAcceptOrder(s, me.actor)) return null;
+  // (a city that names its country already, "Shuwaikh Industrial, Kuwait", isn't followed by it again)
+  const city = o ? L(o.city) : "", land = o && COUNTRY[o.country] ? L(COUNTRY[o.country]) : "";
+  const place = [o?.address?.street, o?.address?.postCode, city, land && !city.endsWith(land) ? land : ""].filter(Boolean).join(", ");
+  const from = [s.origin.place ? L(s.origin.place) : "", COUNTRY[s.origin.from ?? s.origin.country] ? L(COUNTRY[s.origin.from ?? s.origin.country]) : ""].filter(Boolean).join(", ");
+  const made = s.origin.from && s.origin.from !== s.origin.country && COUNTRY[s.origin.country] ? L(COUNTRY[s.origin.country]) : "";
+  const estimate = s.lines.filter((l) => l.estimate).reduce((n, l) => n + l.value, 0);
+  const pay = paymentOf(s);
+  // (the pro-forma first: it is asked first, the rest once it is in)
+  const mine = s.checklist.filter((i) => i.owner === s.exporter && isOpen(i)).sort((a, b) => Number(b.type === "PROFORMA") - Number(a.type === "PROFORMA"));
+  const rows: [string, React.ReactNode][] = ([
+    [tx("Buyer", "المشتري"), o && <>{L(o.name)}{o.verified === "verified" && <span className="text-muted">{tx(" · verified by Sila", " · وثّقتها صلة")}</span>}</>],
+    [tx("Registered address", "العنوان المسجّل"), place],
+    [tx("Commercial registration", "السجل التجاري"), o?.ids.cr && <span className="ltr">{o.ids.cr}</span>],
+    [tx("Import licence", "رخصة الاستيراد"), o?.ids.importLicence && <span className="ltr">{o.ids.importLicence}</span>],
+    [tx("Terms", "الشروط"), termsIn(s.incoterm, lang)],
+    [tx("Payment", "الدفع"), pay ? L(pay.name) : ""],
+    [tx("Route", "المسار"), `${L(MODE[s.mode])}${from ? tx(` from ${from}`, ` من ${from}`) : ""} ${tx("to", "إلى")} ${POSTS[s.post] ? L(POSTS[s.post].name) : s.post}${made ? tx(` · goods made in ${made}`, ` · بضاعة منشؤها ${made}`) : ""}`],
+    [tx("Approximate value", "القيمة التقريبية"), estimate > 0 ? <span className="ltr">{s.currency} {fmtNum(estimate, lang)}</span> : ""],
+  ] as [string, React.ReactNode][]).filter(([, v]) => !!v);
   return (
-    <Card className="mt-6 px-5 py-4">
+    <Card id="order" className="mt-4 scroll-mt-20 border-sea-300 px-5 py-4">
       {shipped
         ? <p className="text-[13px] text-muted">{tx(`If you didn't sell these goods to ${buyer}, decline and say why: ${buyer} names the supplier that did.`, `إن لم تبيعوا هذه البضاعة إلى ${buyer}، فاعتذروا واذكروا السبب: تسمّي ${buyer} المورّد الذي باعها.`)}</p>
-        : <><h2 className="text-[15px] font-semibold">{tx(`Accept ${owns(buyer)} order`, `اقبلوا طلب ${buyer}`)}</h2>
-          <p className="mt-1 text-[13px] text-muted">{tx(`${buyer} ordered ${L(s.goods)} from you, ${termsIn(s.incoterm, "en")}. Accept it and send your documents below, or decline it and say why.`,
-            `طلبت ${buyer} منكم ${L(s.goods)}، ${termsIn(s.incoterm, "ar")}. اقبلوه وأرسلوا مستنداتكم أدناه، أو اعتذروا عنه واذكروا السبب.`)}</p></>}
+        : <>
+          <h2 className="text-[15px] font-semibold">{tx(`${owns(buyer)} order`, `طلب ${buyer}`)}</h2>
+          <p className="mt-1 text-[13px] text-muted">{tx("Read it, then accept it or decline it. Your documents are asked once you accept.", "اقرؤوه ثم اقبلوه أو اعتذروا عنه. وتُطلب منكم مستنداتكم بعد قبوله.")}</p>
+          <dl className="mt-3 divide-y divide-line text-[13px]">
+            {rows.map(([k, v]) => <div key={k} className="grid gap-x-4 py-2 sm:grid-cols-[11rem_1fr]"><dt className="text-muted">{k}</dt><dd className="text-fg">{v}</dd></div>)}
+            <div className="grid gap-x-4 py-2 sm:grid-cols-[11rem_1fr]"><dt className="text-muted">{tx("Goods", "البضاعة")}</dt>
+              <dd><ul className="space-y-1">{s.lines.map((l, i) => { const kw = lineOf(l.hs); return <li key={`${l.hs}-${i}`}><span className="ltr font-mono text-[12.5px] text-muted">{dotted(l.hs)}</span> <bdi className="text-fg">{kw ? L(lineName(kw)) : L(l.desc)}</bdi></li>; })}</ul></dd></div>
+            {mine.length > 0 && <div className="grid gap-x-4 py-2 sm:grid-cols-[11rem_1fr]"><dt className="text-muted">{tx("Your documents", "مستنداتكم")}</dt><dd className="text-fg">{mine.map((i) => L(i.label)).join(tx(", ", "، "))}</dd></div>}
+          </dl>
+        </>}
       {!declining ? (
         <div className="mt-3 flex flex-wrap gap-2">
-          {/* (its first document accepts it too: the step above leads with that, so this isn't the screen's main button) */}
-          {!shipped && <button onClick={() => answerOrder(me.actor, s.id, true)} className={btn.secondary}>{tx("Accept the order", "اقبلوا الطلب")}</button>}
+          {!shipped && <button onClick={() => answerOrder(me.actor, s.id, true)} className={btn.primary}><Check className="size-4" />{tx("Accept the order", "اقبلوا الطلب")}</button>}
           {canDeclineOrder(s, me.actor) && <button onClick={() => setDeclining(true)} className={btn.secondary}>{tx("Decline it", "اعتذروا عنه")}</button>}
         </div>
       ) : (

@@ -2396,8 +2396,18 @@ export function cancelShipment(st: State, a: Actor, shipId: string, reason: stri
  * The file closes, cancelled, with its reason: its links stop, every party is told, and so are the banks, customs and
  * the agencies it reached. `by`: who asked for it (the importer, when its bank closes it on the credit's cancellation).
  */
+/**
+ * The appointments named on a file and never signed go with it when it is cancelled or deleted: the importer named the
+ * broker for that shipment. One another of its open files waits for stays.
+ */
+function dropUnsigned(st: State, s: Shipment) {
+  const waits = (broker: string) => st.shipments.some((o) => o.id !== s.id && o.importer === s.importer && o.awaitingBroker === broker && !o.broker && !o.cancelled);
+  st.mandates = st.mandates.filter((m) => !(m.file === s.id && m.state === "pending" && !m.invitedBy && !waits(m.broker)));
+}
+
 function closeFile(st: State, s: Shipment, a: Actor, why: Bi, by = a.person, told: Bi = why, gone?: string) {
   s.cancelled = { at: now(), by, reason: why };
+  dropUnsigned(st, s);
   for (const r of st.requests) if (r.shipment === s.id) r.state = "done";
   // a file whose checks named this one (the same invoice on both) is checked again, without it
   for (const o of st.shipments) if (o.id !== s.id && o.checks?.some((c) => c.detail.en.includes(s.id))) recheck(st, o);
@@ -2514,6 +2524,7 @@ function removeFile(st: State, s: Shipment) {
     .filter((d) => !kept.has(d) && st.docs[d] && st.docs[d].source !== "papers" && (!st.docs[d].shipment || st.docs[d].shipment === id)));
   const files = new Set([...[...gone].map((d) => st.docs[d]?.file?.sha256), ...(st.bankSets ?? []).filter((x) => x.shipment === id).map((x) => x.pdf?.sha256)].filter((x): x is string => !!x));
   const mails = st.mails.filter((m) => m.shipment === id).map((m) => m.id);
+  dropUnsigned(st, s);
   for (const d of gone) delete st.docs[d];
   st.shipments = st.shipments.filter((x) => x.id !== id);
   st.requests = st.requests.filter((r) => r.shipment !== id);
@@ -4449,7 +4460,7 @@ export function nameBroker(st: State, a: Actor, shipId: string, pick: string | {
     subject: b(`${orgName(st, a.org).en} named you to clear ${owns(orgName(st, s.importer).en)} shipment on Sila`, `سمّتكم ${orgName(st, a.org).ar} لتخليص شحنة ${orgName(st, s.importer).ar} في صلة`), href: `/register/?invite=${id}`, kind: "invite_broker" });
   // the importer's appointment of it, for its signature (one in force already is signed again for the shipment)
   if (!st.mandates.some((m) => m.importer === s.importer && m.broker === id && m.state !== "ended"))
-    st.mandates.push({ id: uid("MDT"), importer: s.importer, broker: id, state: "pending", from: now(), shareWithCustoms: false });
+    st.mandates.push({ id: uid("MDT"), importer: s.importer, broker: id, state: "pending", file: s.id, from: now(), shareWithCustoms: false });
   s.awaitingBroker = id;
   delete s.brokerAskedAt;
   s.clearance!.named = { broker: id, by: a.person, at: now() };
@@ -4848,6 +4859,12 @@ export function endMandate(st: State, a: Actor, id: string) {
   if (m.state === "ended") return;
   // the shipments waiting for this brokerage (to answer, or to register first) wait for another broker
   for (const s of st.shipments) if (s.importer === m.importer && s.awaitingBroker === m.broker && s.broker !== m.broker) { delete s.awaitingBroker; delete s.brokerAskedAt; }
+  // one nobody signed yet is withdrawn: it never appointed anyone
+  if (m.state === "pending") {
+    st.mandates = st.mandates.filter((x) => x.id !== id);
+    audit(st, a, wsOf(st, a.org), b(`Withdrew the unsigned appointment of ${orgName(st, m.broker).en}`, `سحب التفويض غير الموقّع لـ${orgName(st, m.broker).ar}`));
+    return;
+  }
   m.state = "ended";
   brokerOff(st, m.importer, m.broker);
   audit(st, a, wsOf(st, a.org), b(`Ended mandate ${id}`, `أنهى التفويض ${id}`));
@@ -4937,7 +4954,7 @@ export function inviteBroker(st: State, a: Actor, name: string, email: string, f
     need(!known.suspended, "broker_suspended", "This brokerage's account is suspended", "حساب مكتب التخليص هذا معلّق");
     need(!st.mandates.some((m) => m.importer === a.org && m.broker === known.id && m.state === "active"), "already_your_broker", "This brokerage is already your broker", "مكتب التخليص هذا مخلّصكم بالفعل");
     if (!st.mandates.some((m) => m.importer === a.org && m.broker === known.id && m.state !== "ended"))
-      st.mandates.push({ id: uid("MDT"), importer: a.org, broker: known.id, state: "pending", from: now(), shareWithCustoms: false });
+      st.mandates.push({ id: uid("MDT"), importer: a.org, broker: known.id, state: "pending", ...(s ? { file: s.id } : {}), from: now(), shareWithCustoms: false });
     audit(st, a, "trade", b(`Added ${known.name.en}, on Sila, as customs broker to appoint`, `أضاف ${known.name.ar}، المسجّل في صلة، مخلّصاً جمركياً للتفويض`));
     if (s) {
       s.awaitingBroker = known.id;
@@ -4950,7 +4967,7 @@ export function inviteBroker(st: State, a: Actor, name: string, email: string, f
   const n = { en: name.trim() || email.trim(), ar: name.trim() || email.trim() };
   if (!known) st.orgs[id] = { id, kind: "broker", name: n, short: n, country: HOME.country, city: HOME.city, verified: "unverified", member: false, email: email.trim(), ids: {} };
   if (!st.mandates.some((m) => m.importer === a.org && m.broker === id && m.state !== "ended"))
-    st.mandates.push({ id: uid("MDT"), importer: a.org, broker: id, state: "pending", from: now(), shareWithCustoms: false });
+    st.mandates.push({ id: uid("MDT"), importer: a.org, broker: id, state: "pending", ...(s ? { file: s.id } : {}), from: now(), shareWithCustoms: false });
   st.mails.unshift({ id: uid("ML"), at: now(), to: id, email: email.trim(), subject: b(`${orgName(st, a.org).en} invites you to Sila as its customs broker`, `تدعوكم ${orgName(st, a.org).ar} إلى صلة مخلّصاً جمركياً لها`), href: `/register/?invite=${id}`, kind: "invite_broker" });
   audit(st, a, "trade", b(`Invited ${n.en} (${email.trim()}) as customs broker`, `دعا ${n.ar} (${email.trim()}) مخلّصاً جمركياً`));
   if (s) {

@@ -79,9 +79,19 @@ export function PlacePicker({ id, country, mode, value, onChange, label, seed, o
  * A name already read off the document starts the search.
  */
 /** `onType`: what is typed before a place is picked, so a form can ask for the pick instead of losing it. */
-export function PortPicker({ id, label, mode, from, code, name, onChange, onType }: { id: string; label: string; mode: Mode; from: string; code?: string; name?: string; onChange: (p: PickedPlace | null) => void; onType?: (q: string) => void }) {
+export function PortPicker({ id, label, mode, from, also, code, name, onChange, onType }: { id: string; label: string; mode: Mode; from: string; also?: string; code?: string; name?: string; onChange: (p: PickedPlace | null) => void; onType?: (q: string) => void }) {
   const tx = useTx();
   const [country, setCountry] = useState(code?.slice(0, 2) ?? from);
+  // `also`: the country the goods are made in, where they may leave from instead (flown straight from the factory): a
+  // place read off the document that isn't in the first country but is there is looked for there
+  useEffect(() => {
+    if (code || !name?.trim() || !also || also === country) return;
+    let on = true;
+    void Promise.all([loadPlaces(country), loadPlaces(also)]).then(([here, there]) => {
+      if (on && !searchPlaces(here, name, mode).length && searchPlaces(there, name, mode).length) setCountry(also);
+    });
+    return () => { on = false; };
+  }, [code, name, also, country, mode]);
   return (
     <div className="min-w-0">
       <PlacePicker id={id} country={country} mode={mode} label={label} seed={code ? undefined : name} value={code ? { code, name: name || code } : null} onChange={onChange} onType={onType} />

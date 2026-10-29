@@ -7,7 +7,7 @@ import { btn, cx } from "../ui";
 import { useTx } from "./bits";
 import type { Me } from "@/lib/sila/me";
 import type { Asked, Mandate, Shipment, State } from "@/lib/sila/types";
-import { appointBroker } from "@/lib/sila/store";
+import { appointBroker, endMandate } from "@/lib/sila/store";
 import { owns } from "@/lib/i18n";
 import { isOpen } from "@/lib/sila/engine";
 import { askedBrief } from "@/lib/sila/view";
@@ -88,7 +88,8 @@ export function AppointRow({ me, broker }: { me: Me; broker: string }) {
   const tx = useTx();
   const name = L(me.st.orgs[broker].short);
   // the brokerage that invited this client to Sila, or one the client invited that has registered since
-  const invitedUs = me.st.mandates.some((m) => m.importer === me.org.id && m.broker === broker && m.state === "pending" && m.invitedBy === broker);
+  const pending = me.st.mandates.find((m) => m.importer === me.org.id && m.broker === broker && m.state === "pending");
+  const invitedUs = pending?.invitedBy === broker;
   return (
       <li className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3.5">
         <span className="min-w-0 flex-1 basis-60">
@@ -96,6 +97,8 @@ export function AppointRow({ me, broker }: { me: Me; broker: string }) {
           <span className="mt-0.5 block text-[12.5px] text-muted">{invitedUs ? tx("They invited you to Sila.", "دعوكم إلى صلة.") : tx("They registered on Sila.", "سجّلوا في صلة.")}</span>
         </span>
         <AppointButton me={me} broker={broker} />
+        {/* not wanted after all (named on a file since closed, or by mistake): withdrawn, as nothing was signed */}
+        {pending && <button onClick={() => endMandate(me.actor, pending.id)} className={cx(btn.ghost, "px-3 py-1.5 text-[12.5px]")}>{tx("Withdraw", "اسحبوه")}</button>}
       </li>
   );
 }

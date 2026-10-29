@@ -55,10 +55,11 @@ for the file's particulars.
 | Shipping guarantee for the delivery order · {file} | ضمان ملاحي لإذن التسليم · {file} | update |
 | Temperature records needs correction · {file} | سجلات الحرارة بحاجة إلى تصحيح · {file} | correction |
 
-## To the broker (106)
+## To the broker (107)
 
 | English | Arabic | E-mail |
 |---|---|---|
+| {name} accepted the order · {file} | قبلت {name} الطلب · {file} | update |
 | {name} asks · {file} | {name} تسأل · {file} | notice only |
 | {name} asks for {n} documents | {name} تطلب مستندين | notice only |
 | {name} asks for {n} documents · {file} | {name} تطلب مستندين · {file} | question |
@@ -273,7 +274,7 @@ for the file's particulars.
 |---|---|---|
 | {name} asks you to send its documents · {file} | تطلب منكم {name} إرسال مستنداتها · {file} | documents_asked |
 
-## To the importer (202)
+## To the importer (203)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -285,6 +286,7 @@ for the file's particulars.
 | {name} accepted amendment {n} · {file} | قبلت {name} التعديل {n} · {file} | update |
 | {name} accepted shipment {file} | قبلت {name} الشحنة {file} | appointment_answered |
 | {name} accepted the documents as complying · {file} | قبل {name} المستندات مطابقةً · {file} | presented |
+| {name} accepted the order · {file} | قبلت {name} الطلب · {file} | update |
 | {name} accepted your appointment | قبلت {name} تفويضكم | notice only |
 | {name} accepted your appointment · {file} | قبلت {name} تفويضكم · {file} | appointment_answered |
 | {name} agreed to handle the collection · {file} | قبل {name} التحصيل · {file} | update |

@@ -7,6 +7,7 @@ import { availableFrom, deliveredAgainst, isDeclared, isDueSoon, isLater, isOpen
 import { agencyOf, isApproval } from "@/lib/sila/process";
 import { askForOrder, passOn } from "@/lib/sila/store";
 import { canAskForOrder, canPassOn } from "@/lib/sila/policy";
+import { addsFor } from "@/lib/sila/procedure";
 import type { NewParty } from "@/lib/sila/actions";
 import { AgentPicker, partyOk } from "./sailing";
 import { sheetTo } from "@/lib/sila/guide";
@@ -58,6 +59,9 @@ export function RequirementSheet({ s, me, itemKey, onClose, onSubmit, onRemind, 
   const after = later && (waitsFor(it, s) || !from || !isLater(it, s, now)) ? laterText(it, s, me.st, lang, true) : undefined;
   const doc = it.doc ? me.st.docs[it.doc] : undefined;
   const canChase = !mine && open && !later && (me.ws === "broker" || me.org.id === s.importer);
+  // another party's document the reader has from it outside Sila (the supplier's pro-forma by e-mail): added for it, as
+  // on the file's list (procedure.ts addsFor), recorded as added by the reader and not signed by its sender
+  const forThem = !mine && open && !it.held && addsFor(me.st, s, me.actor, it) && !why;
   const day = (iso: string | undefined) => fmtDate(iso, lang);
   const broker = me.st.orgs[s.broker ?? ""];
   const brokerName = L(broker?.short ?? { en: "the broker", ar: "المخلّص" });
@@ -187,6 +191,7 @@ export function RequirementSheet({ s, me, itemKey, onClose, onSubmit, onRemind, 
             {/* its sender corrects a document already in, of its own accord: a new version, the earlier one kept */}
             {!appoint && !open && correctable(me.st, s, me.actor, it) && <button onClick={() => { onClose(); onSubmit(it.key); }} className={btn.secondary}><FileUp className="size-4" />{tx("Send a corrected version", "أرسلوا نسخة مصحّحة")}</button>}
             {canChase && isDueSoon(it, now) && <button onClick={() => { onRemind(it.owner, [it.key]); onClose(); }} className={btn.primary}><BellRing className="size-4" />{tx(`Remind ${ownerName}`, `ذكّروا ${ownerName}`)}</button>}
+            {forThem && <button onClick={() => { onClose(); onSubmit(it.key); }} className={btn.secondary}><FileUp className="size-4" />{tx("Upload as received outside Sila", "ارفعوه كما استلمتموه خارج صلة")}</button>}
             {canChase && owner?.member && <button onClick={() => { onClose(); onMessage(it.owner); }} className={btn.secondary}><MessagesSquare className="size-4" />{tx("Message", "راسلوا")}</button>}
             {doc && <button onClick={() => { onClose(); onView(doc.id); }} className={btn.secondary}><Eye className="size-4" />{tx("Open", "افتحوا")}</button>}
           </div>

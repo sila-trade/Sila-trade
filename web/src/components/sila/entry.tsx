@@ -11,8 +11,8 @@ import { bankDocsFor } from "@/lib/sila/engine";
 import { clock } from "@/lib/sila/env";
 import { validIban } from "@/lib/sila/parties";
 import { currencies, lineName, lineOf, tariffReady } from "@/lib/sila/tariff";
-import type { Bi } from "@/lib/i18n";
-import type { Doc, DocType, Line, Mode, Shipment, State } from "@/lib/sila/types";
+import { lowerFirst, type Bi } from "@/lib/i18n";
+import { ENTERED_MAX, LINE_MAX, type Doc, type DocType, type Line, type Mode, type Shipment, type State } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { btn, cx, field, label } from "../ui";
 import { useTx } from "./bits";
@@ -103,7 +103,36 @@ export function fromPrevious(e: Entered, prev: Doc): Entered {
 }
 
 /** What has to be there before the sender can sign: the number, and for goods documents, goods lines that hold up. */
+/** The fields as the form names them, for one longer than Sila takes (ENTERED_MAX, LINE_MAX). */
+const FIELD_NAMES: Record<keyof typeof ENTERED_MAX | keyof typeof LINE_MAX, [string, string]> = {
+  number: ["The number", "الرقم"], incoterm: ["The Incoterm", "شرط التسليم"], vessel: ["The vessel", "السفينة"], voyage: ["The voyage", "الرحلة البحرية"],
+  flight: ["The flight", "الرحلة الجوية"], plate: ["The plate", "رقم اللوحة"], container: ["The containers", "الحاويات"], issuingBody: ["The issuing body", "الجهة المصدرة"],
+  entitlement: ["The entitlement number", "رقم الاستحقاق"], producerName: ["The producer", "المنتج"], verifyRef: ["The verification code", "رمز التحقق"], body: ["The body", "الجهة"],
+  gcc: ["The GCC certificate", "الشهادة الخليجية"], pol: ["The place of loading", "مكان الشحن"], pod: ["The place of discharge", "مكان التفريغ"], creditRef: ["The credit's reference", "مرجع الاعتماد"],
+  buyerName: ["The buyer", "المشتري"], availableWith: ["Available with", "متاح لدى"], rules: ["The rules", "القواعد"], amendment: ["The amendment", "التعديل"],
+  marks: ["The shipping marks", "علامات الشحن"], payBank: ["The bank", "البنك"], payAccount: ["The account", "الحساب"],
+  desc: ["The description", "الوصف"], unit: ["The unit", "الوحدة"], batch: ["The batch", "التشغيلة"], model: ["The model", "الطراز"],
+};
+/** The first field longer than Sila takes, with its line where it is a line's. */
+function tooLong(e: Entered): { key: keyof typeof FIELD_NAMES; max: number; line?: number } | undefined {
+  for (const [k, max] of Object.entries(ENTERED_MAX) as [keyof typeof ENTERED_MAX, number][]) {
+    const v = (e as Record<string, unknown>)[k];
+    if (typeof v === "string" && v.length > max) return { key: k, max };
+  }
+  for (const [i, l] of (e.lines ?? []).entries()) for (const [k, max] of Object.entries(LINE_MAX) as [keyof typeof LINE_MAX, number][]) {
+    const v = k === "desc" ? l.desc.en : (l as Record<string, unknown>)[k];
+    if (typeof v === "string" && v.length > max) return { key: k, max, line: i };
+  }
+}
+
 export function entryProblem(type: DocType, e: Entered, tx: (en: string, ar: string) => string, codes: string[] = [], seller = false): string | null {
+  // as the server holds them: a field that ran on (a reading of a whole routing as its flight) is shortened before signing
+  const long = tooLong(e);
+  if (long) {
+    const [en, ar] = FIELD_NAMES[long.key];
+    return tx(`${long.line !== undefined ? `Line ${long.line + 1}: ` : ""}${long.line !== undefined ? lowerFirst(en) : en} is longer than Sila takes (${long.max} characters): shorten it.`,
+      `${long.line !== undefined ? `البند ${long.line + 1}: ` : ""}النص في حقل «${ar}» أطول مما تقبله صلة (${long.max} حرفاً): اختصروه.`);
+  }
   if (!e.number?.trim()) return tx("Enter the number on the document.", "أدخلوا الرقم الوارد في المستند.");
   // as the server holds it: a document isn't dated after today (a day's grace for an issuer ahead of Kuwait)
   if (e.date && e.date.slice(0, 10) > kwDay(new Date(clock() + 864e5).toISOString())) return tx("The date on the document is after today: check it.", "تاريخ المستند بعد اليوم: راجعوه.");
@@ -362,7 +391,7 @@ function Fields({ type, value, onChange, s, st, doubt, filled, by }: { type: Doc
           {type === "BL" && s?.bulk && date("charterParty", tx("Charter party dated, as the bill states it", "تاريخ مشارطة الإيجار كما تذكره البوليصة"))}
           {AIR.includes(type) && text("flight", tx("Flight", "الرحلة الجوية"), { ltr: true })}
           {ROAD.includes(type) && text("plate", tx("Truck plate", "لوحة الشاحنة"), { ltr: true })}
-          <div><PortPicker id="e-pol" label={tx("Loaded at", "مكان الشحن")} mode={carriedBy} from={s?.origin.from ?? s?.origin.country ?? ""}
+          <div><PortPicker id="e-pol" label={tx("Loaded at", "مكان الشحن")} mode={carriedBy} from={s?.origin.from ?? s?.origin.country ?? ""} also={s?.origin.country}
             code={value.polCode} name={value.pol} onChange={(p) => set({ pol: p?.name ?? "", polCode: p?.code })} onType={(q) => set({ pol: q, polCode: undefined })} /><Check k="pol" /></div>
           {/* where the goods come in: the ports by sea, the airport by air, the border posts by land */}
           <div><label htmlFor="e-pod" className={label}>{carriedBy === "land" ? tx("Place of delivery", "مكان التسليم") : carriedBy === "air" ? tx("Arrives at", "مطار الوصول") : tx("Discharged at", "مكان التفريغ")}</label>
@@ -538,6 +567,11 @@ function LinesEditor({ kind, type, lines, onChange, origin, currency, codes, foo
   const doubt = useContext(Doubt), filled = useContext(Filled), missing = useContext(Missing), law = useContext(Law);
   const mark = (k: string) => (missing.includes(k) ? required : doubt.includes(k) ? doubtful : filled.includes(k) && autofilled);
   const { L } = useT();
+  // packages and weights are the packing list's: an invoice line shows them only where the invoice states them (read,
+  // or added by its sender); a pro-forma, an offer made before anything is packed, never
+  const stated = lines.some((l) => l.packages > 0 || l.netKg > 0 || l.grossKg > 0);
+  const [weighed, setWeighed] = useState(false);
+  const weights = kind === "packing" || (kind === "invoice" && type !== "PROFORMA" && (stated || weighed));
   const put = (i: number, p: Partial<Line>) => onChange(lines.map((l, j) => {
     if (j !== i) return l;
     const n = { ...l, ...p };
@@ -598,7 +632,7 @@ function LinesEditor({ kind, type, lines, onChange, origin, currency, codes, foo
                 {numIn(i, "unitPrice", tx("Unit price", "سعر الوحدة"))}
                 {numIn(i, "value", tx("Value", "القيمة"))}
               </div>}
-              {kind !== "origin" && <div className={cx("mt-3 grid gap-3", kind === "packing" ? "grid-cols-2 sm:grid-cols-4" : "sm:grid-cols-3")}>
+              {weights && <div className={cx("mt-3 grid gap-3", kind === "packing" ? "grid-cols-2 sm:grid-cols-4" : "sm:grid-cols-3")}>
                 {numIn(i, "packages", tx("Packages", "الطرود"), "1")}
                 {/* what the packages are, in the codes customs declarations use */}
                 {kind === "packing" && <div><label htmlFor={`l${i}-kind`} className={label}>{tx("Kind of packages", "نوع الطرود")}</label>
@@ -631,7 +665,10 @@ function LinesEditor({ kind, type, lines, onChange, origin, currency, codes, foo
           );
         })}
       </ol>
-      <button type="button" onClick={() => onChange([...lines, blank(lines[lines.length - 1]?.origin ?? origin)])} className={cx(btn.ghost, "mt-2")}><Plus className="size-4" />{tx("Add a line", "أضيفوا بنداً")}</button>
+      <div className="mt-2 flex flex-wrap gap-2">
+        <button type="button" onClick={() => onChange([...lines, blank(lines[lines.length - 1]?.origin ?? origin)])} className={btn.ghost}><Plus className="size-4" />{tx("Add a line", "أضيفوا بنداً")}</button>
+        {kind === "invoice" && type !== "PROFORMA" && !weights && <button type="button" onClick={() => setWeighed(true)} className={btn.ghost}><Plus className="size-4" />{tx("Add packages and weights", "أضيفوا الطرود والأوزان")}</button>}
+      </div>
     </div>
   );
 }

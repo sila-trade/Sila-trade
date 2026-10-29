@@ -5,6 +5,7 @@ import { cloneElement, isValidElement, useState } from "react";
 import { ChevronRight, CircleCheck, FileUp } from "lucide-react";
 import { dateFormat, fmtDate, kwDay } from "@/lib/format";
 import { heldBack } from "@/lib/sila/bank";
+import { canAcceptOrder } from "@/lib/sila/policy";
 import { docOn, POSTS } from "@/lib/sila/catalog";
 import { fileParties, isActionable, isClosed, isOverdue, cmpDate } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
@@ -75,6 +76,8 @@ export function NeedsYou({ me, files, lead, extra }: { me: Me; files: Shipment[]
                 ? <button onClick={() => setSel({ s, key: (p.primary as { key: string }).key })} className={cx(btn.primary, "px-3 py-1.5")}><FileUp className="size-4" />{p.primary.label}</button>
                 // the broker is chosen on the shipment itself
                 : p.primary?.kind === "broker" ? <Link href={`${fileLink(me, s.id)}#broker`} className={cx(btn.primary, "px-3 py-1.5")}>{p.primary.label}<ChevronRight className="size-4 rtl:-scale-x-100" /></Link>
+                // a card on the file's own page (the order to answer): the file, opened at it
+                : p.primary?.kind === "link" && p.primary.href.startsWith("#") ? <Link href={`${fileLink(me, s.id)}${p.primary.href}`} className={cx(btn.primary, "px-3 py-1.5")}>{p.primary.label}<ChevronRight className="size-4 rtl:-scale-x-100" /></Link>
                 : <Link href={fileLink(me, s.id)} className={cx(btn.secondary, "px-3 py-1.5")}>{tx("Open", "افتحوا")}<ChevronRight className="size-4 rtl:-scale-x-100" /></Link>}
             </li>
           ))(x.r))}
@@ -147,7 +150,9 @@ export function DueSoon({ me, files, own }: { me: Me; files: Shipment[]; own?: b
   const { L, lang } = useT();
   const tx = useTx();
   const now = useNow();
-  const rows: { s: Shipment; i: ChecklistItem }[] = files.flatMap((s) => s.checklist.filter((i) => (!own || i.owner === me.org.id) && isActionable(i, s, now) && !heldBack(me.st, s, i) && !!i.dueAt).map((i) => ({ s, i })))
+  // (a supplier owes nothing on an order it hasn't accepted yet: the order comes first)
+  const rows: { s: Shipment; i: ChecklistItem }[] = files.filter((s) => !(s.exporter === me.org.id && canAcceptOrder(s, me.actor)))
+    .flatMap((s) => s.checklist.filter((i) => (!own || i.owner === me.org.id) && isActionable(i, s, now) && !heldBack(me.st, s, i) && !!i.dueAt).map((i) => ({ s, i })))
     .sort((a, b) => cmpDate(a.i.dueAt, b.i.dueAt));
   const groups: { s: Shipment; owner: string; items: ChecklistItem[] }[] = [];
   for (const { s, i } of rows) {

@@ -15,7 +15,7 @@ import { namedAs } from "./parties";
 import { ORIGINAL_CERTS, originalsFor, originalsOwed, originalsSentBy, originalsWhat, paperCerts } from "./originals";
 import { eblReady } from "./kyb";
 import { isLicensed, teamOf } from "./roles";
-import { amends, bankJoined, remindable, canAnswerFinancing, saleBeforeRelease, awaitsVerification, canNameBroker, canRecordGuarantee, canReturnGuarantee, clearanceOpen, brokerAsked, byLink, papersMissing, canRecordBankRelease, canRecordBankReleaseFromNotice, canAnswerAmendment, canCheckCredit, canConfirmBalance, canReceiveBills, canConfirmPayment, canAnswerCollection, canAnswerWaiver, canNameBank, canNameSupplier, canPresentSet, canSetCollectionTerms, canShare } from "./policy";
+import { amends, bankJoined, canAcceptOrder, remindable, canAnswerFinancing, saleBeforeRelease, awaitsVerification, canNameBroker, canRecordGuarantee, canReturnGuarantee, clearanceOpen, brokerAsked, byLink, papersMissing, canRecordBankRelease, canRecordBankReleaseFromNotice, canAnswerAmendment, canCheckCredit, canConfirmBalance, canReceiveBills, canConfirmPayment, canAnswerCollection, canAnswerWaiver, canNameBank, canNameSupplier, canPresentSet, canSetCollectionTerms, canShare } from "./policy";
 import { creditAgainstApplication } from "./credit";
 import { dutyOnFiling } from "./filing";
 import { type Bi, lowerFirst, owns, tidy, upperFirst, arDocs, arDocsOf, arFor } from "../i18n";
@@ -1468,6 +1468,11 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
         : tx(`Give ${seller} ${s.mode === "air" ? "the flight" : s.mode === "land" ? "the truck" : "the vessel"}, the cut-off and where to deliver the goods, for loading around ${day(s.etd!, "en")}. The carrier issues ${doc(i)} once it has them: submit it here then.`, `أعطوا ${seller} ${s.mode === "air" ? "الرحلة" : s.mode === "land" ? "الشاحنة" : "السفينة"} وموعد الإقفال ومكان تسليم البضاعة، للتحميل في حدود ${day(s.etd!, "ar")}. ويصدر الناقل ${doc(i)} بعد استلامها: قدّموها هنا حينها.`),
       primary: message(s.exporter), secondary: { kind: "submit", key: i.key, label: tx("Submit", "قدّموا") } };
   }
+  // ---- the order, before anything the supplier sends: it reads who orders what on which terms, and accepts or declines
+  if (canAcceptOrder(s, me.actor)) return { tone: "do", title: tx(`${owns(name(s.importer))} order: accept it or decline it`, `طلب ${name(s.importer)}: اقبلوه أو اعتذروا عنه`),
+    body: tx(`${name(s.importer)} ordered ${L(s.goods)} from you. Read the order, then accept it or decline it; your documents are asked once you accept.`,
+      `طلبت ${name(s.importer)} منكم ${L(s.goods)}. اقرؤوا الطلب ثم اقبلوه أو اعتذروا عنه، وتُطلب منكم مستنداتكم بعد قبوله.`),
+    primary: { kind: "link", href: "#order", label: tx("Read the order", "اقرؤوا الطلب") }, secondary: message(s.importer) };
   if (mineNow.length) {
     // under a collection the supplier's documents and the bill wait on the bank: naming it comes before the rest
     if (bankToName && (mineNow[0].type === "LC" || s.payment === "cad")) return nameBankPlan();

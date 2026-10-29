@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { CommandName } from "@core/actions";
-import { AGENCY_PATHS, BANK_ACTS, COLLECTIONS, DISPOSALS, DOC_TYPES, DUTY_BASES, FINANCING, GOODS_KINDS, LAYERS, MILESTONES, MODES, ORIGIN_GROUPS, OUTCOMES, PAYMENT_KINDS, RULE_OWNERS, SHORTS, WORKSPACES, type Ws } from "@core/types";
+import { AGENCY_PATHS, BANK_ACTS, COLLECTIONS, DISPOSALS, DOC_TYPES, DUTY_BASES, ENTERED_MAX as M, FINANCING, GOODS_KINDS, LAYERS, LINE_MAX, MILESTONES, MODES, ORIGIN_GROUPS, OUTCOMES, PAYMENT_KINDS, RULE_OWNERS, SHORTS, WORKSPACES, type Ws } from "@core/types";
 import { DECLARED } from "./rows";
 import type { Need } from "./slice";
 import { OPERATOR } from "@core/gov";
@@ -18,8 +18,8 @@ const money = z.number().finite().min(0).max(1e12);
 /** an uploaded file, by the SHA-256 the upload returned */
 const file = z.object({ name: text(255), size: z.number().int().min(0).max(50 * 1024 * 1024), sha256: z.string().regex(/^[0-9a-f]{64}$/).optional(), mime: text(100).optional() }).strict();
 const line = z.object({
-  desc: z.object({ en: text(500), ar: text(500) }), hs: z.string().regex(/^\d{4,12}$/), qty: money, unit: text(30), unitPrice: money, value: money, netKg: money, grossKg: money, packages: z.number().int().min(0).max(1e9),
-  origin: z.string().length(2), batch: text(60).optional(), produced: iso.optional(), expires: iso.optional(), model: text(120).optional(), estimate: z.literal(true).optional(),
+  desc: z.object({ en: text(LINE_MAX.desc), ar: text(LINE_MAX.desc) }), hs: z.string().regex(/^\d{4,12}$/), qty: money, unit: text(LINE_MAX.unit), unitPrice: money, value: money, netKg: money, grossKg: money, packages: z.number().int().min(0).max(1e9),
+  origin: z.string().length(2), batch: text(LINE_MAX.batch).optional(), produced: iso.optional(), expires: iso.optional(), model: text(LINE_MAX.model).optional(), estimate: z.literal(true).optional(),
   // the kind of its packages, a UN/ECE Recommendation 21 code
   kind: z.string().regex(/^[A-Z]{2}$/).optional(),
 }).strict();
@@ -37,22 +37,22 @@ const briefFigures = z.object({
 }).strict();
 /** what the sender states about a document, typed from it (docs/adr/0007); the real product takes none without its number */
 const enteredFields = {
-  date: iso.optional(), currency: z.string().length(3).optional(), incoterm: text(80).optional(), total: money.optional(),
-  packages: z.number().int().min(0).max(1e9).optional(), grossKg: money.optional(), netKg: money.optional(), vessel: text(120).optional(), voyage: text(60).optional(),
-  flight: text(40).optional(), plate: text(40).optional(), container: text(500).optional(), validUntil: iso.optional(), issuedIn: z.string().length(2).optional(),
-  issuingBody: text(200).optional(), form: z.enum(["gcc", "arab", "general"]).optional(), lines: z.array(docLine).max(500).optional(), consignee: id.optional(),
+  date: iso.optional(), currency: z.string().length(3).optional(), incoterm: text(M.incoterm).optional(), total: money.optional(),
+  packages: z.number().int().min(0).max(1e9).optional(), grossKg: money.optional(), netKg: money.optional(), vessel: text(M.vessel).optional(), voyage: text(M.voyage).optional(),
+  flight: text(M.flight).optional(), plate: text(M.plate).optional(), container: text(M.container).optional(), validUntil: iso.optional(), issuedIn: z.string().length(2).optional(),
+  issuingBody: text(M.issuingBody).optional(), form: z.enum(["gcc", "arab", "general"]).optional(), lines: z.array(docLine).max(500).optional(), consignee: id.optional(),
   covers: z.object({ packages: z.number().int().min(0).max(1e9).optional(), netKg: money.optional(), batches: z.array(text(60)).max(500).optional(), models: z.array(text(120)).max(500).optional(), qty: money.optional() }).strict().optional(),
-  legalised: z.boolean().optional(), dutyPaid: z.boolean().optional(), entitlement: text(80).optional(), partial: z.boolean().optional(), holder: id.optional(), producer: id.optional(), producerName: text(200).optional(), verifyRef: text(80).optional(), produced: iso.optional(), body: text(120).optional(),
-  inspectedAt: iso.optional(), ter: z.object({ number: text(80), tested: iso, cb: z.boolean().optional() }).strict().optional(), gcc: text(80).optional(), basis: z.enum(["ce", "lab", "mra"]).optional(),
-  pol: text(120).optional(), pod: text(120).optional(), polCode: locode.optional(), podCode: locode.optional(),
-  latestShipment: iso.optional(), creditBy: iso.optional(), freeUntil: iso.optional(), calls: z.array(docType).max(40).optional(), creditRef: text(80).optional(), buyerName: text(200).optional(), premium: money.optional(), effective: iso.optional(), cover: z.number().min(100).max(200).optional(), availableWith: text(120).optional(), rules: text(40).optional(), presentationDays: z.number().int().min(1).max(365).optional(), tolerance: z.number().min(0).max(50).optional(), partials: z.enum(["allowed", "not allowed"]).optional(), charterParty: iso.optional(),
-  amendment: text(40).optional(),
-  marks: text(500).optional(),
-  payBank: text(140).optional(), payBic: z.string().trim().toUpperCase().regex(/^[A-Z]{4}[A-Z]{2}[A-Z0-9]{2}([A-Z0-9]{3})?$/).optional().or(z.literal("")), payAccount: text(60).optional(),
+  legalised: z.boolean().optional(), dutyPaid: z.boolean().optional(), entitlement: text(M.entitlement).optional(), partial: z.boolean().optional(), holder: id.optional(), producer: id.optional(), producerName: text(M.producerName).optional(), verifyRef: text(M.verifyRef).optional(), produced: iso.optional(), body: text(M.body).optional(),
+  inspectedAt: iso.optional(), ter: z.object({ number: text(80), tested: iso, cb: z.boolean().optional() }).strict().optional(), gcc: text(M.gcc).optional(), basis: z.enum(["ce", "lab", "mra"]).optional(),
+  pol: text(M.pol).optional(), pod: text(M.pod).optional(), polCode: locode.optional(), podCode: locode.optional(),
+  latestShipment: iso.optional(), creditBy: iso.optional(), freeUntil: iso.optional(), calls: z.array(docType).max(40).optional(), creditRef: text(M.creditRef).optional(), buyerName: text(M.buyerName).optional(), premium: money.optional(), effective: iso.optional(), cover: z.number().min(100).max(200).optional(), availableWith: text(M.availableWith).optional(), rules: text(M.rules).optional(), presentationDays: z.number().int().min(1).max(365).optional(), tolerance: z.number().min(0).max(50).optional(), partials: z.enum(["allowed", "not allowed"]).optional(), charterParty: iso.optional(),
+  amendment: text(M.amendment).optional(),
+  marks: text(M.marks).optional(),
+  payBank: text(M.payBank).optional(), payBic: z.string().trim().toUpperCase().regex(/^[A-Z]{4}[A-Z]{2}[A-Z0-9]{2}([A-Z0-9]{3})?$/).optional().or(z.literal("")), payAccount: text(M.payAccount).optional(),
   advance: money.optional(),
 };
-const entered = z.object({ number: text(80).optional(), ...enteredFields }).strict();
-const stated = z.object({ number: z.string().trim().min(1).max(80), ...enteredFields }).strict();
+const entered = z.object({ number: text(M.number).optional(), ...enteredFields }).strict();
+const stated = z.object({ number: z.string().trim().min(1).max(M.number), ...enteredFields }).strict();
 /** a party named by e-mail, not on Sila yet */
 const newParty = z.object({ name: text(200), email, country: z.string().length(2) }).strict();
 /** A party named by e-mail: the slice loads any company of that kind with the address, so it is found, not made twice. */
@@ -78,6 +78,8 @@ const t = <T extends z.ZodType[]>(...items: T) => z.tuple(items as never) as unk
 export const REMINDED = `not cancelled and (decl_state not in ${DECLARED} or (data->>'payment' = 'cad' and data->>'bankSettled' is null))`;
 const onFile = (a: never[]): Need => ({ files: [a[0] as string] });
 const spec = (args: Spec["args"], need: Spec["need"] = onFile, more: Partial<Spec> = {}): Spec => ({ args, need, ...more });
+/** An importer's appointments, and its files waiting for a broker: what decides whether an unsigned one stays. */
+const unsignedOf = (org: string) => ({ mandatesOf: [org], filesWhere: [{ where: "importer = $1 and awaiting_broker is not null and broker is null and not cancelled", params: [org] as unknown[] }] });
 /** The files still running (not cancelled, the declaration not approved): what a change to the rules reaches. */
 const running = () => ({ filesWhere: [{ where: `not cancelled and decl_state not in ${DECLARED}`, params: [] as unknown[] }] });
 
@@ -135,14 +137,16 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
     // (drawn under a credit on another file: that file, whose credit it takes)
     (a) => { const c = a[1] as { exporter?: string; forwarder?: string; broker?: string; agent?: unknown; credit?: string };
       return { files: [a[0] as string, ...(c.credit ? [c.credit] : [])], orgs: [c.exporter, c.forwarder, c.broker, typeof c.agent === "string" ? c.agent : undefined].filter((x): x is string => !!x), partyEmails: partyEmail(c.agent, "carrier") }; }, { ws: ["trade", "broker"] }),
-  cancelShipment: spec(t(id, text(500)), onFile, { ws: ["trade", "broker"] }),
+  // (the appointments the importer named on the file and never signed go with it, unless another of its files waits for
+  // the broker: actions.ts dropUnsigned)
+  cancelShipment: spec(t(id, text(500)), (a, actor) => ({ files: [a[0] as string], ...unsignedOf(actor.org) }), { ws: ["trade", "broker"] }),
   // the credit's cancellation (UCP 600 Art. 10(a)): its bank sends it and records the outcome, its beneficiary answers
   sendCreditCancel: spec(t(id, text(80).optional()), onFile, { link: true }),
   answerCreditCancel: spec(t(id, z.boolean(), text(1000).optional()), onFile, { link: true }),
   recordCreditCancel: spec(t(id, z.boolean(), text(80).optional()), onFile, { link: true }),
   recordExemption: spec(t(id, id, text(80), iso.optional()), onFile, { ws: ["trade", "broker"] }),
   // the file with everything on it, any file whose checks name it (checked again once it is gone), and its trail
-  deleteShipment: spec(t(id), (a) => ({ filesWhere: [{ where: "id = $1 or (data->'checks')::text like '%' || $1 || '%'", params: [a[0]] }], trailOf: a[0] as string }), { ws: ["trade", "broker"] }),
+  deleteShipment: spec(t(id), (a, actor) => ({ filesWhere: [{ where: "id = $1 or (data->'checks')::text like '%' || $1 || '%'", params: [a[0]] }, ...unsignedOf(actor.org).filesWhere], mandatesOf: [actor.org], trailOf: a[0] as string }), { ws: ["trade", "broker"] }),
   // a sandbox's files, every one, with their trails (policy: canClearFiles)
   clearFiles: spec(t(text(500)), () => ({ filesWhere: [{ where: "true", params: [] }], trailOfFiles: true }), { ws: ["admin"] }),
   setShared: spec(t(id, z.boolean()), onFile, { ws: ["trade", "broker"] }),

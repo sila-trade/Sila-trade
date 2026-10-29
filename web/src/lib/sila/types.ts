@@ -194,6 +194,17 @@ export type Brief = { id: string; post: string; month: string; at: string; figur
  */
 export type PostConfig = { notice?: number; noticeBy?: { at: string; by: string } };
 
+/**
+ * The most characters each field a sender states about a document takes, and each of its lines: the server refuses a
+ * longer one (server/src/core/registry.ts), so the form says which field before it is signed.
+ */
+export const ENTERED_MAX = {
+  number: 80, incoterm: 80, vessel: 120, voyage: 60, flight: 120, plate: 40, container: 500, issuingBody: 200, entitlement: 80,
+  producerName: 200, verifyRef: 80, body: 120, gcc: 80, pol: 120, pod: 120, creditRef: 80, buyerName: 200, availableWith: 120,
+  rules: 40, amendment: 40, marks: 500, payBank: 140, payAccount: 60,
+} as const;
+export const LINE_MAX = { desc: 500, unit: 30, batch: 60, model: 120 } as const;
+
 /** Every document type Sila carries (the library, research/08 §3). The checklist uses a subset. */
 export const DOC_TYPES = [
   // transport and title
@@ -981,6 +992,9 @@ export type Mandate = {
   state: "active" | "pending" | "requested" | "ended";
   /** the brokerage invited the importer: its invitation is its acceptance, and the importer's signature appoints it */
   invitedBy?: string;
+  /** the file it was named on: unsigned, it goes with that file when the file is cancelled or deleted, unless another
+   * file of the importer's waits for the broker */
+  file?: string;
   declined?: string;
   from: string;
   /** an end date signed before appointments ran until ended; no longer read: no law sets a period */

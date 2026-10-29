@@ -200,6 +200,16 @@ export function callsIn(text: string): DocType[] {
   return out;
 }
 
+/**
+ * The flight numbers a flight or routing box gives: "SZX–DOH QR 8711 / 2026-10-17, DOH–KWI QR 1076" is "QR 8711, QR
+ * 1076" (a box printed with its letters spaced reads "D O H"). The text as read where it names none.
+ */
+export function flightsIn(s: string): string {
+  const t = s.replace(/\b[A-Z](?: [A-Z]\b){2,}/g, (m) => m.replace(/ /g, ""));
+  const found = [...t.matchAll(/\b([A-Z]{2}|[A-Z]\d|\d[A-Z])\s?(\d{1,4}[A-Z]?)\b/g)].map((m) => `${m[1]} ${m[2]}`);
+  return found.length ? [...new Set(found)].join(", ") : s.trim();
+}
+
 /** What a reading prefills on the form: the values only (the sender confirms each), and which ones to check. */
 export function prefill(r: Reading, threshold: number): { entered: Entered & { consigneeName?: string; producerName?: string }; doubt: string[] } {
   const entered: Record<string, unknown> = {}, doubt: string[] = [];
@@ -208,7 +218,8 @@ export function prefill(r: Reading, threshold: number): { entered: Entered & { c
     const rv = v as ReadValue;
     // the documents a credit calls for, as the form ticks them
     if (k === "calls") { const c = callsIn(String(rv.value)); if (c.length) { entered.calls = c; if (rv.confidence < threshold) doubt.push(k); } continue; }
-    entered[k] = typeof rv.value === "string" && F[k as Scalar]?.format === "date" ? rv.value.slice(0, 10) : rv.value;
+    entered[k] = typeof rv.value === "string" && F[k as Scalar]?.format === "date" ? rv.value.slice(0, 10)
+      : k === "flight" && typeof rv.value === "string" ? flightsIn(rv.value) : rv.value;
     if (rv.confidence < threshold) doubt.push(k);
   }
   if (r.lines?.length) entered.lines = r.lines.map((l, i) => {

@@ -2,7 +2,7 @@ import { COUNTRY, entryKind, PACKAGE_KINDS, packageKindOf, type EntryKind } from
 import { validIban } from "@core/parties";
 import type { DocType } from "@core/types";
 import { Unreadable } from "./claude";
-import { EXTRA, type ReadLine, type ReadValue, type Reading } from "./fields";
+import { EXTRA, flightsIn, type ReadLine, type ReadValue, type Reading } from "./fields";
 import { ocrText, type OcrConfig } from "./ocr";
 import { garbled, hasText, pdfText, type TextLine } from "./text";
 
@@ -102,7 +102,7 @@ const LABEL: Partial<Record<Scalar, RegExp>> = {
   netKg: /^(net kg|net weight|net weight \(kgs?\)|net wt\.?|n\.? ?w\.?|total net weight|poids net|nettogewicht|peso neto|net ağırlık|الوزن الصافي)$/,
   vessel: /^(vessel|vessel name|ocean vessel|vessel \/ voyage|vessel and voyage|vessel voy\.? no\.?|vessel \/ voy\.?|navire|schiff|buque|gemi|السفينة|اسم السفينة)$/,
   voyage: /^(voyage|voyage no\.?|voy\.? no\.?|voy\.?|voyage number|رقم الرحلة)$/,
-  flight: /^(flight|flight no\.?|flight number|flight \/ date|requested flight)$/,
+  flight: /^(flights?|flight no\.?|flight number|flight \/ date|requested flight|routing \/ flights?|routing and flights?)$/,
   plate: /^(truck|truck no\.?|plate|plate no\.?|vehicle|vehicle no\.?|vehicle registration|registration no\.?|trailer no\.?)$/,
   pol: /^(port of loading|airport of departure|place of loading|place of receipt|place of taking over|place and date of taking over|taking over|place of taking over of the goods|loading port|pol|port de chargement|verladehafen|puerto de carga|yükleme limanı|ميناء الشحن)$/,
   pod: /^(port of discharge|airport of destination|place of discharge|place of delivery|place designated for delivery|place of delivery of the goods|discharge port|destination|pod|port of destination|port de déchargement|löschhafen|puerto de descarga|boşaltma limanı|ميناء التفريغ|ميناء الوصول)$/,
@@ -849,7 +849,7 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
         const under = c && rows[i + 1]?.cells.find((x) => (overlap(x, c) > 0 || Math.abs(x.x0 - c.x0) < 12) && /^\S*\d\S*$/.test(x.s.trim()) && x.s.trim().length <= 8);
         if (under) put("voyage", under.s.trim(), Math.min(0.8, under.c));
       }
-    } else if (k === "flight") { const m = /\b([A-Z0-9]{2}\s?\d{2,4}[A-Z]?)\b/.exec(f.s); if (m) put("flight", m[1], f.conf); }
+    } else if (k === "flight") { const all = flightsIn(f.s); if (all !== f.s.trim()) put("flight", all, f.conf); }
     else put(k, f.s, f.conf);
   }
   // a certificate's code to check it with its issuer, in its text: "Verify with code TRACES-IT-26-118204"

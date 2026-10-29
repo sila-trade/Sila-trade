@@ -129,7 +129,10 @@ describe("payment and title, every combination", () => {
     check("opened");
     // by collection or on open account the deal comes first too: the seller's proforma, then its shipping documents
     if (pay === "dp" || pay === "da" || pay === "open") {
-      plan("ningbo", "opened", /^Your turn: send your proforma invoice$/, "do");
+      // (the seller reads the order and accepts it before anything it sends)
+      plan("ningbo", "opened", /order: accept it or decline it$/, "do");
+      COMMANDS.answerOrder(st, actor("ningbo"), id, true);
+      plan("ningbo", "order accepted", /^Your turn: send your proforma invoice$/, "do");
       plan("mirqab", "opened", /^Waiting for Ningbo Everbright Lighting's proforma invoice$/, "wait");
       if (bankFirst) { COMMANDS.nameBank(st, actor("gulf"), id, "qibla"); const r = refused(() => COMMANDS.setCollectionTerms(st, actor("ningbo"), id, { account: "CN12 3456", charges: "drawer", protest: false, onUnpaid: "hold" }), "wait_for_proforma"); if (r) fail("before the proforma", `the collection instruction: ${r}`); }
       send("PROFORMA");
