@@ -66,7 +66,9 @@ let t;
     if (rule) await sp.selectOption("#e-incoterm-rule", rule);
     await sp.fill("#e-incoterm", place);
     await sp.fill("#l0-desc", "LED panel lights, 600 x 600 mm"); if (await sp.locator("#l0-hs").count()) await sp.fill("#l0-hs", "940542000000"); await sp.fill("#l0-qty", "1800"); await sp.fill("#l0-unitPrice", "28");
-    if (await sp.locator("#l0-packages").count()) await sp.fill("#l0-packages", "150");
+    // (the invoice states its 150 cartons: a commercial invoice shows packages only where the sender adds them)
+    if (!(await sp.locator("#l0-packages").count())) await sp.getByRole("button", { name: /^Add packages and weights$/ }).click().catch(() => {});
+    await sp.fill("#l0-packages", "150");
     if (await sp.locator("#l0-origin").count()) await sp.locator("#l0-origin").selectOption("CN");
   };
   if (await openOnLink(sp, link, "Commercial invoice")) { await invoice("XL-CI-26-0918", "FOB", "Xiamen"); ok(await send(sp, "Lin Wei", "the flawed invoice"), "the supplier sends an invoice on FOB Xiamen, against a file on CIF"); }
