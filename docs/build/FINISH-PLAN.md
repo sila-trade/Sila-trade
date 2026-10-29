@@ -156,7 +156,8 @@ duty and the error turns. Run, in this order:
   logged (5,070 tests, 0 failing; 4,859 walks), the regulated goods and the outsiders too (326 tests, 0 failing), and
   scanned by rule: words fixed to a day that passed (114 and 10 lines), "your broker" said to others (475), the delivery
   order counted as "being sent" (12); after a broker is replaced, no step names the old one (137 walks, 0 lines). The
-  notices and e-mails of the same walks (197,059): one more wording stale after arrival (52), nothing else.
+  notices and e-mails of the same walks (197,059): one more wording stale after arrival (52), nothing else. The
+  pairwise set too (291 walks, 0 failing; 11,744 notices): only the classes already found.
 - **18 configurations on screen**, every party in English on a laptop and Arabic on a phone, customs too where the file
   reached it (`scratchpad/cfg-shots`): road with a ban and chilled goods, a D/A draft dishonoured, D/P unpaid and held, a
   credit refused (eBL, waived; paper, not waived), a customs ban lifted, a cancellation after the declaration was
