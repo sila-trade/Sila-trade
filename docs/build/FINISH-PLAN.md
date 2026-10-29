@@ -215,3 +215,15 @@ no walk reaches today (the "after-filing" pace is in no walk list; the agencies'
 would have dropped. The full gate on the batch: every walk with every party's screens checked (139 files, 6,889
 tests), the database lane (390), the text audit, the coverage floor and the web build, all passing. Not released: the
 batch waits for the owner's go.
+
+**29 Oct, 20:00. The owner's go, and the rules in force.** The owner asked for the batch live, so brokers can try it while
+the next is worked on (`RELEASE_2026-10-29-evening.md`). CI's first round on e28d047 failed in one live suite: `empty.cjs`
+looked for the importer's sharing switch by its label before arrival, which finding 36 changed after arrival; the three
+suites that name it now match both labels (6feb4ae), `empty.cjs` passing on the release commit's own server. The owner's
+decision on the Kuwait sources: Sila follows the instrument in force, the newest where several speak to the same thing.
+Reading the folder again for it, eight texts the review had taken as missing were there (3/2022, 101/2022, 11/2024,
+41/2024, 13/2025, 16/2025, 17/2025, 25/2025), and K1 went beyond its text (the embassy's legalisation isn't shown to have
+ended); both corrected in the review. Aligned on the work branch, each with its test (`rules-in-force.test.ts`) and the
+quick gate: K3 (signature authentication), K2 and K13 (chemicals), K15 (anti-dumping), K14 (nicotine's postponed rate),
+K10 (the instruction cited), K11 (the pollutants' basis), K8 (the entitlement number). The legal library's plan waits for
+the owner (`LEGAL-LIBRARY-PLAN.md`); K1's broker step too.
