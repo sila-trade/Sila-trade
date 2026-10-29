@@ -144,7 +144,9 @@ export function CustomsCard({ s, me }: { s: Shipment; me: Me }) {
         {s.customs.reviewed ? (
           <div className="flex items-start gap-2 rounded-xl bg-ok-soft px-3 py-2 text-ok"><Check className="mt-0.5 size-4 shrink-0" /><span>{tx("Reviewed before arrival by", "رُوجع قبل الوصول من")} {L(me.st.people[s.customs.reviewed.by]?.name ?? { en: "", ar: "" })} · {fmtDate(s.customs.reviewed.at, lang)}</span></div>
         ) : canShare ? null : atCustoms(s) ? (
-          <p className="text-muted">{agenciesOn() ? tx("Customs and the agencies that approve these goods see this file before arrival, with the documents sent to them.", "تطّلع الجمارك والجهات التي تعتمد هذه البضاعة على هذا الملف قبل الوصول، مع المستندات المرسلة إليها.")
+          <p className="text-muted">{hasArrived(s) ? (agenciesOn() ? tx("Customs and the agencies that approve these goods see this file, with the documents sent to them.", "تطّلع الجمارك والجهات التي تعتمد هذه البضاعة على هذا الملف، مع المستندات المرسلة إليها.")
+            : tx("Customs sees this file, with the documents sent to it.", "تطّلع الجمارك على هذا الملف، مع المستندات المرسلة إليها."))
+            : agenciesOn() ? tx("Customs and the agencies that approve these goods see this file before arrival, with the documents sent to them.", "تطّلع الجمارك والجهات التي تعتمد هذه البضاعة على هذا الملف قبل الوصول، مع المستندات المرسلة إليها.")
             : tx("Customs sees this file before arrival, with the documents sent to it.", "تطّلع الجمارك على هذا الملف قبل الوصول، مع المستندات المرسلة إليها.")}</p>
         ) : s.customs.shared ? (
           <p className="text-muted">{tx("The post sees it before arrival once the supplier's invoice and packing list are in and sent.", "يطّلع عليه المركز قبل الوصول بعد وصول فاتورة المورد وقائمة التعبئة وإرسالهما.")}</p>
@@ -188,7 +190,7 @@ export function CustomsSwitch({ s, me }: { s: Shipment; me: Me }) {
   return (
     <div className="flex items-center justify-between gap-4 border-t border-line px-5 py-3 text-[12.5px]">
       <div className="min-w-0">
-        <div className="font-medium text-fg">{tx("Customs sees this file before arrival", "تطّلع الجمارك على الملف قبل الوصول")}</div>
+        <div className="font-medium text-fg">{hasArrived(s) ? tx("Customs sees this file", "تطّلع الجمارك على الملف") : tx("Customs sees this file before arrival", "تطّلع الجمارك على الملف قبل الوصول")}</div>
         <div className="text-muted">{s.customs.shared && !atCustoms(s)
           // (documents the importer sends itself reach them when it sends them, not as they come in)
           ? s.autoRelease ? tx(`${who} see it from the supplier's invoice, with the documents they use. Turn off to stop.`, `${who} تطّلع عليه ابتداءً من فاتورة المورد، مع المستندات التي تستخدمها. أوقفوه لإنهاء ذلك.`)
@@ -199,7 +201,7 @@ export function CustomsSwitch({ s, me }: { s: Shipment; me: Me }) {
           : tx(`Once the broker accepts, ${who} see it when you send them the documents they use. Turn off to stop.`, `بعد قبول المخلّص، تطّلع ${who} عليه حين ترسلون إليها المستندات التي تستخدمها. أوقفوه لإنهاء ذلك.`)
           : tx("Off: customs sees the goods from the carrier's manifest and your broker's declaration in the customs system, not from this file.", "متوقف: ترى الجمارك البضاعة من بيان الحمولة لدى الناقل ومن بيان مخلّصكم في النظام الجمركي، لا من هذا الملف.")}</div>
       </div>
-      <Switch checked={s.customs.shared || pending} onChange={(on) => (on ? turnOn() : setAsking(true))} label={tx("Customs sees this file before arrival", "تطّلع الجمارك على الملف قبل الوصول")} />
+      <Switch checked={s.customs.shared || pending} onChange={(on) => (on ? turnOn() : setAsking(true))} label={hasArrived(s) ? tx("Customs sees this file", "تطّلع الجمارك على الملف") : tx("Customs sees this file before arrival", "تطّلع الجمارك على الملف قبل الوصول")} />
       <Modal open={asking} onClose={() => setAsking(false)} title={tx("Stop customs seeing this file?", "إيقاف اطّلاع الجمارك على الملف؟")}
         footer={<>
           <button onClick={() => setAsking(false)} className={btn.ghost}>{tx("Keep it on", "أبقوه مفعّلاً")}</button>
@@ -469,7 +471,8 @@ function Facts({ s, me }: { s: Shipment; me: Me }) {
               : s.clearance && !s.clearance.named ? tx(`${me.st.orgs[s.clearance.by]?.short.en ?? ""} names it`, `تسمّيه ${me.st.orgs[s.clearance.by]?.short.ar ?? ""}`)
               : tx("Not chosen yet", "لم يُختر بعد")}</span>
               {awaited && !awaited.member && !askedNow && <InvitationShare st={me.st} from={me.org.id} org={awaited.id} className="mt-1.5 flex" />}</span>
-            <button onClick={() => setFix("broker")} className={cx(askedNow || (!awaited && s.clearance && !s.clearance.named) ? btn.secondary : btn.primary, "px-3 py-1.5 text-[12.5px]")}>{askedNow ? tx("Change the broker", "غيّروا المخلّص") : awaited?.member ? tx("Confirm the broker", "أكّدوا المخلّص") : tx("Choose the broker", "اختاروا المخلّص")}</button>
+            {/* (a plain button: choosing or confirming the broker is the banner's act, the screen's one primary) */}
+            <button onClick={() => setFix("broker")} className={cx(btn.secondary, "px-3 py-1.5 text-[12.5px]")}>{askedNow ? tx("Change the broker", "غيّروا المخلّص") : awaited?.member ? tx("Confirm the broker", "أكّدوا المخلّص") : tx("Choose the broker", "اختاروا المخلّص")}</button>
           </div>
         )}
       </Card>

@@ -962,7 +962,7 @@ export type WentAhead = { step: string; at: string; org: string; by: string; ope
 export type Release = { id: string; at: string; org: string; by: string; to: string[]; docs: string[]; until?: string; set?: string; auto?: true; closed?: true };
 
 /** Where a file stands; "declared" once the licensed broker approved the declaration, Sila's last step: archived. */
-export type Stage = "collecting" | "problems" | "ready" | "declared" | "cancelled";
+export type Stage = "collecting" | "problems" | "held" | "ready" | "declared" | "cancelled";
 
 export type Paper = { org: string; type: DocType; number: string; issuedBy: Bi; validUntil?: string; doc: string };
 

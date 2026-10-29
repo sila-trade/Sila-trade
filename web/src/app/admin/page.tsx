@@ -74,7 +74,7 @@ export default function AdminHome() {
                 <div className="min-w-0 flex-1 basis-60">
                   <div className="text-[13.5px] font-medium text-fg">{n.what}</div>
                   {n.when && <div className="text-[12px] text-muted">{n.when}</div>}
-                  {n.key === "health" && <div className="text-[12px] text-muted">{behind.slice(0, 3).map((c) => checkName(c.name, L, tx)).join(" · ")}</div>}
+                  {n.key === "health" && <div className="text-[12px] text-muted">{behind.slice(0, 3).map((c) => checkName(c.name, L)).join(" · ")}</div>}
                 </div>
                 <Link href={n.href} className={cx(btn.primary, "shrink-0 px-3 py-1.5 text-[12.5px]")}>{n.act}</Link>
               </li>

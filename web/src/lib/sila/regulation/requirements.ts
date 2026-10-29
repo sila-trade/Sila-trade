@@ -1,7 +1,7 @@
 import { spellOut } from "../spell";
 import type { Bi } from "../../i18n";
 import { type BodyId, BODY_BY_KGAC, type Cite, cite } from "../law";
-import type { DocType, Goods, Milestone, RuleOwner } from "../types";
+import type { DocType, Goods, Milestone, Mode, RuleOwner } from "../types";
 import { ANIMAL_FEED, ASBESTOS, BARRED_ANIMALS, HAZARDOUS_WASTE, BEES, CAVIAR, CHEMICAL_PRODUCTS, CHILLED_MEAT, COLD_CHAIN, CONVENTION_PESTICIDES, DRONES, FIREWORKS, FISH_SHRIMP, GMARK_LIST2, GROUND_PEPPER, HALAL_HS,
   HIGH_RISK, IVORY, LIVE_ANIMALS, MEAT_HS, NATURAL_FERTILISERS, PESTICIDES, SOIL, TOBACCO_NICOTINE, VEHICLES } from "./lists";
 import type { Trigger } from "./trigger";
@@ -49,6 +49,9 @@ export type Ask = {
   source?: Bi;
   /** the Kuwaiti body that issues the document, for a permit or approval (the item names it, whatever line brought it in) */
   issuer?: BodyId;
+  /** the carriages the document is asked for on Sila under, where not every one: by road the temperature records travel
+   * with the truck to PAFN at the border and are nothing of Sila's (the owner, 29 October) */
+  modes?: Mode[];
 };
 
 export type Requirement = {
@@ -146,7 +149,7 @@ export const REQUIREMENTS: Requirement[] = [
       ask: { rule: "G-HALAL", owner: "exporter", due: "before_shipping", goods: ["meat"], note: b("From an approved halal certifier", "من جهة اعتماد حلال معترف بها") } }),
   R("pafn-temperature", "pafn", { all: [{ kgac: [2] }, { hs: COLD_CHAIN }] }, "document", b("Records of the temperature the chilled or frozen food travelled at, paper or electronic, for the whole journey", "سجلات قراءة درجات الحرارة أثناء النقل للأغذية المبردة والمجمدة، ورقية أو إلكترونية، طيلة فترة النقل"),
     "with-documents", pafn("1", "18"), "text", { doc: "TEMP", by: "carrier",
-      ask: { rule: "G-TEMP", owner: "agent", due: "before_declaration", goods: ["meat"], note: b("The logger's record of the temperature in the container or hold for the whole journey, from the carrier", "سجل جهاز تسجيل الحرارة في الحاوية أو العنبر طيلة الرحلة، من الناقل") } }),
+      ask: { rule: "G-TEMP", owner: "agent", due: "before_declaration", goods: ["meat"], modes: ["sea", "air"], note: b("The logger's record of the temperature in the container or hold for the whole journey, from the carrier", "سجل جهاز تسجيل الحرارة في الحاوية أو العنبر طيلة الرحلة، من الناقل") } }),
   R("pafn-fish-permit", "pafn", { all: [{ kgac: [2] }, { hs: FISH_SHRIMP }] }, "approval", b("PAAF's import permit, for fish and shrimp", "إذن استيراد من الهيئة العامة لشئون الزراعة والثروة السمكية للأسماك والروبيان"), "before-import", cite("pafn-arrival-docs", "15"), "list",
     { doc: "PAAF", by: "importer", ask: { rule: "G-PAAF", owner: "importer", due: "before_shipping", goods: ["agri"], issuer: "paaf", note: b("PAAF's import permit for the fish or shrimp, before the goods ship", "إذن استيراد من الهيئة العامة للزراعة للأسماك أو الروبيان، قبل شحن البضاعة") } }),
   R("pafn-sudan", "pafn", { all: [{ kgac: [2] }, { hs: GROUND_PEPPER }] }, "document", b("An original certificate from the country of origin that the ground red pepper is free of Sudan I and Para red", "شهادة أصلية من بلد المنشأ بخلو الفلفل الأحمر المطحون من صبغتي السودان والبارا ريد"), "with-documents", cite("pafn-arrival-docs", "16"), "list",

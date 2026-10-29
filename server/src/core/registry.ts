@@ -226,6 +226,7 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   releaseGoods: spec(t(id, text(80), text(200).optional()), onFile, { link: true }),
   recordPackagePdf: spec(t(id, z.string().regex(/^SCR-[A-Z0-9-]{1,40}$/), pdfMade), onFile, { system: true }),
   recordSetPdf: spec(t(id, id, pdfMade), onFile, { system: true }),
+  opsAlert: spec(t(z.string().regex(/^[a-z][a-z0-9:-]{0,79}$/), z.boolean(), bi), () => ({}), { system: true }),
   recordBrief: spec(t(z.string().regex(/^[a-z]{2,20}$/), z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/), briefFigures, pdfMade), (a) => ({ briefsOf: a[0] as string }), { system: true }),
 
   // ---- bills of lading and eBLs

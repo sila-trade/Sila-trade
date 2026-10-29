@@ -9,8 +9,7 @@ import { arN, type Bi } from "@/lib/i18n";
 import { api } from "@/lib/live/api";
 import { LIVE } from "@/lib/mode";
 import { PENDING } from "@/lib/sila/connections";
-import { SANCTION_LIST } from "@/lib/sila/kyb";
-import type { SanctionList } from "@/lib/sila/types";
+import { checkLabel } from "@/lib/sila/monitoring";
 
 // What Sila does by itself, and whether it keeps up (the admin's platform health page): how its e-mail goes out, the
 // public chain, every job by area, and the sources it isn't fed by yet.
@@ -140,18 +139,8 @@ export function ChainCard() {
 }
 
 /** A check of the server's own running, by its name ("outbox:mail") in words. */
-export function checkName(n: string, L: (b: Bi) => string, tx: (en: string, ar: string) => string) {
-  const [kind, what] = n.split(":");
-  if (kind === "sanctions" && what in SANCTION_LIST) return L(SANCTION_LIST[what as SanctionList]);
-  if (kind === "regulation") return what === "review" ? tx("Regulation changes to review", "تغييرات نظامية للمراجعة") : tx("Regulation watcher", "مراقب الأنظمة");
-  const known: Record<string, [string, string]> = {
-    "outbox:mail": ["E-mail", "البريد الإلكتروني"], "outbox:read": ["Reading uploads", "قراءة الملفات المرفوعة"], "outbox:ebl": ["eBL transfers", "نقل البوالص الإلكترونية"], "outbox:account": ["Account e-mails", "رسائل الحسابات"],
-    "ledger:batches": ["Ledger batches", "دفعات السجل"], "ledger:anchors": ["Anchoring on the chain", "التثبيت على السلسلة"],
-    benchmarks: ["Valuation benchmarks (UN Comtrade)", "مراجع القيمة (كومتريد)"], "reference:tariff": ["Kuwait's tariff", "التعريفة الجمركية الكويتية"], "reference:country-risk": ["Country risk (FATF lists)", "مخاطر الدول (قوائم مجموعة العمل المالي)"], "reference:fx": ["Exchange rates (Central Bank of Kuwait)", "أسعار الصرف (بنك الكويت المركزي)"], "reference:rules": ["Document rules", "قواعد المستندات"],
-    "registry:lei": ["LEI register watch", "مراقبة سجل LEI"], diligence: ["Due diligence", "العناية الواجبة"], verification: ["Company verification", "توثيق الشركات"], storage: ["Storage", "التخزين"],
-  };
-  const k = known[n];
-  return k ? tx(k[0], k[1]) : n;
+export function checkName(n: string, L: (b: Bi) => string) {
+  return L(checkLabel(n));
 }
 
 export type Ops = { ok: boolean; at: string; checks: { name: string; ok: boolean; detail: string; ar?: string }[] };
@@ -167,7 +156,7 @@ export function System() {
   const [s, setS] = useState<Ops | null>(null);
   const [problem, setProblem] = useState("");
   useEffect(() => { api<Ops>("GET", "/api/ops").then(setS).catch((e: Error) => setProblem(e.message)); }, []);
-  const name = (n: string) => checkName(n, L, tx);
+  const name = (n: string) => checkName(n, L);
   const AREAS: { title: [string, string]; of: (n: string) => boolean }[] = [
     { title: ["Rules and regulations", "القواعد والأنظمة"], of: (n) => n.startsWith("regulation") || n === "reference:tariff" || n === "reference:rules" },
     { title: ["Know your customer and anti-money laundering", "اعرف عميلكم ومكافحة غسل الأموال"], of: (n) => n.startsWith("sanctions") || n === "diligence" || n === "verification" || n.startsWith("registry") || n === "reference:country-risk" },

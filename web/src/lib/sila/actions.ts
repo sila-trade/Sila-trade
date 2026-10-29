@@ -3,7 +3,7 @@ import { CONTACT, HOME, isHome } from "./home";
 import { type Bi, lowerFirst, arDaysOf, arDocs, arDocsOf, arFiles, arFor, arN, enDays, noStop, owns, upperFirst } from "../i18n";
 import { againName, AGENT_NAME, agentRole, BILL_KINDS, CARRIAGE_TYPES, WAYBILLS, COUNTRY, DOC, billOn, docOn, FROM_ABROAD, hasAgent, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, readField, RULES, sellerCarries, TRANSPORT_ITEMS } from "./catalog";
 import { INCOTERM_RULES } from "./incoterms";
-import { ruleDueAt, BALANCE, heldForBalance, invoiceCurrency, originalsHow, inParts, shippedInvoice, barredOrigin, addDays, canonRule, paperOf, addEvent, ruleNote, orderOf, kybNeed, containerList, creditDoc, isClosed, isDeclared, blComplete, blDraft, buildChecklist, exemptible, goodToAdd, itemFor, DAY, docOf, dueAt, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, fileParties, readDocument, recheck, repay, rerule, reterms, retariff, recarry, nameItems, handable, suppliersOf, land, shipped, rulesAt, stage, standInLines, uid, creditBank, orderBill, postNotice } from "./engine";
+import { ruleDueAt, BALANCE, hasArrived, heldForBalance, invoiceCurrency, originalsHow, inParts, shippedInvoice, barredOrigin, addDays, canonRule, paperOf, addEvent, ruleNote, orderOf, kybNeed, containerList, creditDoc, isClosed, isDeclared, blComplete, blDraft, buildChecklist, exemptible, goodToAdd, itemFor, DAY, docOf, dueAt, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, fileParties, readDocument, recheck, repay, rerule, reterms, retariff, recarry, nameItems, handable, suppliersOf, land, shipped, rulesAt, stage, standInLines, uid, creditBank, orderBill, postNotice } from "./engine";
 import { barredBy, goodsName, type KwLine, linesUnder, tariffLines, tariffReady } from "./tariff";
 import { filesUnder } from "./regulation/impact";
 import { type CircularReading, proposes, readCircular } from "./regulation/circular";
@@ -31,6 +31,7 @@ import { bankAtWork, bankSpace, CUSTOMS, docsOn, inForce, needsDoc, releasePlan,
 import type { MailKind } from "./mail";
 import { DUTY_BASES, MODES, SHORTS } from "./types";
 import { DUTY_BASIS, inSentence, RETURNED, titleOf } from "./exemptions";
+import { checkLabel } from "./monitoring";
 import { endingOf, type Recorded, recordable } from "./ending";
 import { originalsFor, originalsOwed, originalsSentBy, originalsWhat, paperCerts } from "./originals";
 import type { DutyBasis, AgencyPath, BankActKind, Financing, BankSet, BlForm, ClearanceBy, Disposal, DdCheck, DdKey, KybGiven, BlKind, ChecklistItem, Doc, DocFile, DocType, Ebl, EblElsewhere, EblStep, Goods, LedgerEvent, Org, KybCheck, KybKey, Line, Measure, Message, Mode, Notice, OtherPlatformParty, Outcome, Question, PaperFinding, Payment, Person, RegChange, Rule, SanctionMatch, Shipment, State, Verification, Ws, Collection, CollectionInstruction, Short, UnpaidInstruction } from "./types";
@@ -1006,11 +1007,13 @@ function askAgent(st: State, s: Shipment, from: string, by = from) {
   const open = st.requests.find((r) => r.shipment === s.id && r.to === s.agent && r.state === "open" && !r.until);
   if (open) { open.keys = [...new Set([...open.keys, ...keys])]; return; }
   requestOf(st, s, s.agent, from, keys);
-  // told once, when it is asked: the delivery order is issued into the file when the goods arrive
+  // told once, when it is asked: the delivery order is issued into the file when the goods arrive (once they are in,
+  // once its charges are paid)
   const when = s.eta ? b(` (arriving ${fmtDate(s.eta, "en")})`, ` (الوصول ${fmtDate(s.eta, "ar")})`) : b("", "");
   const as = hasAgent(s.mode) ? AGENT_NAME[s.mode] : AGENT_NAME.sea;
   notify(st, wsOf(st, s.agent), s.agent, b(`${orgName(st, by).en} names you as ${as.en}`, `سمّتكم ${orgName(st, by).ar} بصفة ${as.ar}`),
-    b(`Issue the delivery order into this file when the goods arrive${when.en}`, `أصدروا إذن التسليم في هذا الملف عند وصول البضاعة${when.ar}`), fileHref(wsOf(st, s.agent), s.id), { mail: "documents_asked" });
+    hasArrived(s) ? b("The goods are in: issue the delivery order into this file once its charges are paid", "وصلت البضاعة: أصدروا إذن التسليم في هذا الملف بعد دفع رسومه")
+      : b(`Issue the delivery order into this file when the goods arrive${when.en}`, `أصدروا إذن التسليم في هذا الملف عند وصول البضاعة${when.ar}`), fileHref(wsOf(st, s.agent), s.id), { mail: "documents_asked" });
 }
 
 /**
@@ -1675,7 +1678,7 @@ export function askLine(st: State, a: Actor, shipId: string, line: string | NewP
   // an eBL the line issues in Sila; a paper bill or a sea waybill it sends as it issued it
   const ebl = s.billKind === "ebl";
   const act = ebl ? b("issue", "إصدار") : b("send", "إرسال");
-  notify(st, "trade", id, b(`${orgName(st, a.org).en} asks you to ${act.en} the ${billOn(s).en}${ebl ? " in Sila" : ""}${order ? "; the delivery order is yours too when the goods arrive" : ""}`, `يطلب ${orgName(st, a.org).ar} ${act.ar} ${billOn(s).ar}${ebl ? " في صلة" : ""}${order ? "؛ وإذن التسليم عليكم أيضاً عند وصول البضاعة" : ""}`), b(`${s.id} · ${s.goods.en}`, `${s.id} · ${s.goods.ar}`), `/trade/shipment/?id=${s.id}`, { mail: "bill_of_lading" });
+  notify(st, "trade", id, b(`${orgName(st, a.org).en} asks you to ${act.en} the ${billOn(s).en}${ebl ? " in Sila" : ""}${order ? (hasArrived(s) ? "; the delivery order is yours too, the goods being in" : "; the delivery order is yours too when the goods arrive") : ""}`, `يطلب ${orgName(st, a.org).ar} ${act.ar} ${billOn(s).ar}${ebl ? " في صلة" : ""}${order ? (hasArrived(s) ? "؛ وإذن التسليم عليكم أيضاً، وقد وصلت البضاعة" : "؛ وإذن التسليم عليكم أيضاً عند وصول البضاعة") : ""}`), b(`${s.id} · ${s.goods.en}`, `${s.id} · ${s.goods.ar}`), `/trade/shipment/?id=${s.id}`, { mail: "bill_of_lading" });
   addEvent(s, now(), b(`${orgName(st, id).en} asked to ${act.en} the ${billOn(s).en}`, `طُلب من ${orgName(st, id).ar} ${act.ar} ${billOn(s).ar}`), nameOf(st, a));
   tellParties(st, s, [a.org, id], ebl ? b(`${upperFirst(billOn(s).en)}: ${orgName(st, id).en} issues it in Sila · ${s.id}`, `${billOn(s).ar}: يصدرها ${orgName(st, id).ar} في صلة · ${s.id}`)
     : b(`${upperFirst(billOn(s).en)}: ${orgName(st, id).en} sends it · ${s.id}`, `${billOn(s).ar}: يرسلها ${orgName(st, id).ar} · ${s.id}`), b(`Named by ${orgName(st, a.org).en}`, `سمّاه ${orgName(st, a.org).ar}`));
@@ -3673,7 +3676,9 @@ function bankAct(st: State, a: Actor, s: Shipment, setId: string, kind: BankActK
   const applicant = s.payment === "lc" && set.to === s.bank && (kind === "complying" || kind === "discrepant") && !!st.orgs[s.importer];
   if (applicant) {
     const href = `${fileHref(wsOf(st, s.importer), s.id).replace("/shipment/?id=", "/bank-set/?id=")}&set=${set.id}`;
-    if (kind === "complying") notify(st, wsOf(st, s.importer), s.importer, b(`${bank.en} accepted the documents as complying · ${s.id}`, `قبل ${bank.ar} المستندات مطابقةً · ${s.id}`),
+    // (taken up after a refusal, on the applicant's waiver, the documents stay discrepant: UCP 600 Art. 16(b))
+    const waived = kind === "complying" && !!set.acts?.some((x) => x.kind === "discrepant");
+    if (kind === "complying") notify(st, wsOf(st, s.importer), s.importer, waived ? b(`${bank.en} took up the documents on your waiver · ${s.id}`, `قبل ${bank.ar} المستندات بناءً على تنازلكم · ${s.id}`) : b(`${bank.en} accepted the documents as complying · ${s.id}`, `قبل ${bank.ar} المستندات مطابقةً · ${s.id}`),
       b(`${ref.trim() ? `Reference ${ref.trim()}. ` : ""}It sends you its request for payment, and releases the documents to you once you have settled.`, `${ref.trim() ? `المرجع ${ref.trim()}. ` : ""}ويرسل إليكم طلب السداد، ويفرج عن المستندات إليكم بعد التسوية.`), href, { mail: "presented" });
     else notify(st, wsOf(st, s.importer), s.importer, b(`${bank.en} refused the documents · ${s.id}`, `رفض ${bank.ar} المستندات · ${s.id}`),
       b([note.trim().replace(/[.\s]+$/, ""), extra.disposal ? DISPOSAL[extra.disposal].en : "", ref.trim() ? `Reference ${ref.trim()}` : "", ["holding", "waiver"].includes(extra.disposal ?? "") ? "Tell your bank whether you waive the discrepancies" : ""].filter(Boolean).map((x) => `${x}.`).join(" "),
@@ -5618,6 +5623,15 @@ export const briefId = (post: string, month: string) => `BRF-${post.toUpperCase(
  * with the post during it. The post's head (and the head of the pre-arrival desk, who covers every post) is told.
  * Sila's own act, never a person's.
  */
+/**
+ * A check on Sila's monitoring page went red, or came back: Sila's admin is told, and reads it on opening Sila (the
+ * owner, 29 October). The server's alert job sends it when a check's state changes (server/src/ops/alerts.ts).
+ */
+export function opsAlert(st: State, _a: Actor | null, name: string, ok: boolean, detail: Bi) {
+  const what = checkLabel(name);
+  notify(st, "admin", OPERATOR, ok ? b(`Back to normal: ${what.en}`, `عاد إلى طبيعته: ${what.ar}`) : b(`Needs attention: ${what.en}`, `يحتاج إلى متابعة: ${what.ar}`), detail, "/admin/monitoring/");
+}
+
 export function recordBrief(st: State, _a: Actor | null, post: string, month: string, figures: BriefFigures, pdf: { sha256: string; size: number; pages: number }): string {
   need(POSTS[post], "not_found", "No such post", "لا يوجد هذا المركز");
   const id = briefId(post, month);
@@ -5730,14 +5744,15 @@ function answerWith(st: State, s: Shipment, docId: string) {
     q.state = "answered";
     q.answer = { text: b(`${docOn(s, d.type).en} submitted`, `قُدّم: ${docOn(s, d.type).ar}`), by: d.person, at: now(), doc: docId };
     if (it.state === "checked") it.reason = undefined;
-    tellAsker(st, s, q, b(`${s.id} · ${docOn(s, d.type).en}`, `${s.id} · ${docOn(s, d.type).ar}`));
+    // (a document asked for and sent is no answered question: the document is in)
+    tellAsker(st, s, q, b(`${s.id} · ${docOn(s, d.type).en}`, `${s.id} · ${docOn(s, d.type).ar}`), b("The document you asked for is in", "وصل المستند الذي طلبتموه"));
   }
 }
 
 /** The officer who asked hears it was answered, by e-mail too: the one e-mail customs or an agency gets about a file. */
-function tellAsker(st: State, s: Shipment, q: Question, body: Bi) {
-  if (q.org) notify(st, "agency", q.org, b("Your question was answered", "أُجيب عن سؤالكم"), body, `/agency/file/?id=${s.id}#questions`, { person: q.by, mail: "answered" });
-  else notify(st, "customs", CUSTOMS, b("Your question was answered", "أُجيب عن سؤالكم"), body, `/customs/pack/?id=${s.id}#questions`, { post: s.post, person: q.by, mail: "answered" });
+function tellAsker(st: State, s: Shipment, q: Question, body: Bi, title = b("Your question was answered", "أُجيب عن سؤالكم")) {
+  if (q.org) notify(st, "agency", q.org, title, body, `/agency/file/?id=${s.id}#questions`, { person: q.by, mail: "answered" });
+  else notify(st, "customs", CUSTOMS, title, body, `/customs/pack/?id=${s.id}#questions`, { post: s.post, person: q.by, mail: "answered" });
 }
 
 // ------------------------------------------------------------------ customs
@@ -5911,6 +5926,7 @@ export function setBackstop(st: State, a: Actor, days: number) {
 export function markReviewed(st: State, a: Actor, shipId: string) {
   const s = ship(st, shipId);
   need(customsSees(st, a, s), "not_sent", "The file isn't sent to customs", "الملف غير مرسل إلى الجمارك");
+  need(!s.cancelled, "cancelled", "The importer cancelled the file: there is nothing to review", "ألغى المستورد الملف: لا شيء للمراجعة");
   if (s.customs.reviewed) return;
   s.customs.reviewed = { by: a.person, at: now() };
   addEvent(s, now(), b("Reviewed by customs before arrival", "راجعته الجمارك قبل الوصول"), { ...b("Customs", "الجمارك"), org: a.org }, "gov");
@@ -7106,7 +7122,7 @@ const RAW = {
   cancelShipment, sendCreditCancel, answerCreditCancel, recordCreditCancel, deleteShipment, clearFiles, recordExemption, correctDetails, answerOrder, declineRequest, answerCollection, confirmCredit, confirmPayment, confirmBalance, sendAdvice, sendSetOriginals, receiveOriginals, setShared, releaseDocuments, shareWithBank, askImporter, closeBankSpace, releaseGoods, appointBroker, appointBrokerByEmail, setMandateSharing, renewPaper, addPaper, endMandate, inviteOrg,
   papersToAccounts, recheckFiles, retariffFiles, inviteClient, inviteBroker, changeEmail, setContact, setCustomsCode, setOwnEmail, acceptAppointment, declineAppointment, acceptShipment, declineShipment, nameBroker, claimAccount, registerCompany, addMember, addPersonAt, renamePersonAt, addOrg, setAccess, removeMember, closeAccount, deleteAccountOf, closeCompany, joined, returnItem,
   prepareDeclaration, approveDeclaration, recordFiled, recordAfterFiling,
-  makeBankSet, nameBank, askFinancing, answerFinancing, recordMurabahaSale, sendOriginals, receiveBills, handOver, takeBack, chooseSender, returnOriginals, setCarriage, releaseByTelex, arrangeClearance, askDocument, withdrawAsk, setCollectionTerms, instructCollection, declineAmendment, presentBankSet, presentAsTheyAre, recordBankAct, answerAmendment, answerWaiver, honourCollection, refuseCollection, recordBankRelease, recordGuarantee, returnGuarantee, setIndustry, recordIndustry, recordDutyExempt, declineCredit, recordSetPdf, recordPackagePdf, recordBrief, answerQuestion, replyQuestion, viewPack, setDigest, setPostConfig, setBackstop, recordStep,
+  makeBankSet, nameBank, askFinancing, answerFinancing, recordMurabahaSale, sendOriginals, receiveBills, handOver, takeBack, chooseSender, returnOriginals, setCarriage, releaseByTelex, arrangeClearance, askDocument, withdrawAsk, setCollectionTerms, instructCollection, declineAmendment, presentBankSet, presentAsTheyAre, recordBankAct, answerAmendment, answerWaiver, honourCollection, refuseCollection, recordBankRelease, recordGuarantee, returnGuarantee, setIndustry, recordIndustry, recordDutyExempt, declineCredit, recordSetPdf, recordPackagePdf, recordBrief, opsAlert, answerQuestion, replyQuestion, viewPack, setDigest, setPostConfig, setBackstop, recordStep,
   markReviewed, askQuestion, askDocuments, passOn, askOptional, viewAgencyFile, markAgencyChecked, planAgency,
   recordOutcome, decideAlert, checkByHand, screened, diligenced, reviewFinding, changeAccount,
   decideVerification, resolveReview, suspendOrg, removeOrg, removePersonAt, editOrg, addRule, toggleRule, publishRules, remindDue, sendDigests, sendMessage, readMessages, markRead,

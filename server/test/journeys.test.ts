@@ -738,10 +738,36 @@ function stepOrderProblems(s: Shipment): string[] {
   return out;
 }
 
+/**
+ * What a step says is true on the day it is shown (the readiness sweep's scanner, made a check: findings 31 to 36 and
+ * 52): nothing said to happen "when the goods arrive" once they are in, or "once the goods are loaded" a day after they
+ * were, nor "before arrival" after it; "your broker" only to the importer, whose broker it is; and, after a refusal
+ * under a credit, nothing held once waived or returned, nor found complying (43, 44).
+ */
+function staleWords(s: Shipment, org: string, text: string): string[] {
+  const out: string[] = [], arrived = hasArrived(s, now);
+  const kw = (t: number) => new Date(t + 3 * 3_600_000).toISOString().slice(0, 10);
+  if (arrived && /(when|once) the goods arrive|عند وصول البضاعة|بعد وصول البضاعة/.test(text)) out.push("speaks of the goods arriving after they arrived");
+  if (s.etd && kw(now) > kw(Date.parse(s.etd)) && /(when|once) the goods are loaded|عند تحميل البضاعة|بعد تحميل البضاعة/.test(text)) out.push("speaks of the goods being loaded a day after they were");
+  if (arrived && /before (the goods )?arriv|before the truck reaches/i.test(text) && !/reviewed[^.]*before arrival/i.test(text)) out.push("speaks of before arrival after it");
+  if (org !== s.importer && /your broker|مخلّصكم/.test(text)) out.push(`says "your broker" to a party whose broker it isn't`);
+  // a bank's refusal answered by the applicant's waiver, or the documents returned: they aren't held any more; and, taken
+  // up on the waiver, they stay discrepant (UCP 600 Art. 16(b); findings 43, 44)
+  const refused = (st.bankSets ?? []).filter((x) => x.shipment === s.id && !x.replacedBy && x.acts?.some((a) => a.kind === "discrepant"));
+  if (refused.length && refused.every((x) => x.waiver?.waive || x.acts?.at(-1)?.kind === "returned") && /Holding the documents (until the applicant waives|pending further instructions)/.test(text)) out.push("repeats how the bank held the documents after the applicant waived, or once they were returned");
+  if (refused.length && /accepted the documents as complying/.test(text)) out.push("says the bank found complying the documents it took up on a waiver");
+  return out;
+}
+
 function screens(where: string, notices: State["notices"], mails: State["mails"]) {
   const s = file();
   for (const org of parties()) {
     const p = planOf(org);
+    for (const x of p ? staleWords(s, org, `${p.title} ${typeof p.body === "string" ? p.body : ""}`) : []) problems.push(`${where}: ${owns(nm(org))} step ${x}: "${p!.title} | ${String(p!.body).slice(0, 200)}"`);
+    // "meanwhile" names only parties still sending documents: the delivery order is issued, not sent (finding 33)
+    const meanwhile = p && typeof p.body === "string" ? /Meanwhile (.+?) (?:is|are) sending/.exec(p.body) : null;
+    for (const o of meanwhile ? parties().filter((x) => meanwhile[1].includes(nm(x))) : [])
+      if (!s.checklist.some((i) => i.owner === o && isOpen(i) && i.type !== "DO" && i.type !== "MANDATE")) problems.push(`${where}: ${owns(nm(org))} step says ${nm(o)} is sending its documents, with none to send but the delivery order: "${String(p!.body).slice(0, 200)}"`);
     if (p && (p.tone === "wait" || p.tone === "done") && p.primary && ACTING.includes(p.primary.kind)) problems.push(`${where}: ${nm(org)} is told "${p.tone} | ${p.title}" but its step leads with "${act(p.primary)}"`);
     if (p?.primary && p.secondary && p.primary.label === p.secondary.label && p.primary.kind === p.secondary.kind) problems.push(`${where}: ${owns(nm(org))} step offers "${act(p.primary)}" twice`);
     // a transport document is issued once the carrier has the goods: nobody is told it is their turn to submit one before
@@ -831,6 +857,9 @@ function snapshotOf(where: string) {
   for (const x of messageProblems(st, s, notices, mails, wasParties)) problems.push(`${where}: ${x}`);
   // each is one the message catalogue lists, to a part it names, in both languages (catalogue.ts)
   for (const x of catalogueProblems(st, s, notices, mails)) problems.push(`${where}: ${x}`);
+  // and true on the day it is sent
+  for (const x of notices) for (const w of staleWords(s, x.org, `${x.title.en} ${x.body.en}`)) problems.push(`${where}: a notice to ${nm(x.org)} ${w}: "${x.title.en} | ${x.body.en.slice(0, 200)}"`);
+  for (const m of mails) for (const w of staleWords(s, m.to, `${m.subject.en} ${m.body?.en ?? ""}`)) problems.push(`${where}: an e-mail to ${nm(m.to)} ${w}: "${m.subject.en} | ${(m.body?.en ?? "").slice(0, 200)}"`);
   wasParties = parties();
   // nothing is due before the file was opened: a file opened after the goods left asks for its documents from that day
   const opened = new Date(Date.parse(s.createdAt) + 3 * 3_600_000).toISOString().slice(0, 10);

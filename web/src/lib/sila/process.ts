@@ -337,7 +337,10 @@ export const STEP: Record<StepKey, { title: Bi; sea?: Bi; air?: Bi; land?: Bi; s
   },
   arrival: {
     title: b("Arrival and the delivery order", "الوصول وإذن التسليم"),
+    // (by road no delivery order is issued and no shipping agent acts: the truck reaches the border post)
+    land: b("Arrival at the border", "الوصول إلى المنفذ الحدودي"),
     detailBy: {
+      land: b("The truck reaches the land post with its documents. The declaration was filed before it arrived (pre-clearance), so customs and the agencies check the goods there and release them.", "تصل الشاحنة إلى المنفذ البري بمستنداتها. وقد قُدّم البيان قبل وصولها (التخليص المسبق)، فتفحص الجمارك والجهات البضاعة هناك وتفرج عنها."),
       air: b("When the flight lands, the airline's cargo agent issues the delivery order once its charges are paid and the air waybill is presented.", "عند هبوط الرحلة يصدر وكيل الشحن الجوي لشركة الطيران إذن التسليم بعد دفع رسومه وتقديم بوليصة الشحن الجوي."),
     },
     detail: b("When the goods arrive, the shipping agent issues the delivery order once its charges are paid and the original bill of lading, or the electronic one, is handed over.", "عند وصول البضاعة يصدر الوكيل الملاحي إذن التسليم بعد دفع رسومه وتسليمه أصل البوليصة أو البوليصة الإلكترونية."),

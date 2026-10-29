@@ -200,7 +200,7 @@ export function RouteLine({ s, compact }: { s: Shipment; compact?: boolean }) {
       <span className="inline-block text-faint rtl:-scale-x-100">→</span>
       {/* the arrival runs on after a comma, so a line that wraps never starts with a separator (the icon says the mode) */}
       <span className="truncate">{L(POSTS[s.post].name)}{!compact && s.eta ? (lang === "ar" ? "،" : ",") : ""}</span>
-      {!compact && s.eta && <span className="text-faint">{lang === "ar" ? "الوصول" : "arrives"} {fmtDate(s.eta, lang)} ({rel(s.eta, lang)})</span>}
+      {!compact && s.eta && <span className="text-faint">{lang === "ar" ? "الوصول" : hasArrived(s) ? "arrived" : "arrives"} {fmtDate(s.eta, lang)} ({rel(s.eta, lang)})</span>}
     </div>
   );
 }

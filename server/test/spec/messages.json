@@ -117,6 +117,17 @@
    ]
   },
   {
+   "en": "{name} agreed to handle the collection · {file}",
+   "ar": "قبل {name} التحصيل · {file}",
+   "to": [
+    "importer",
+    "supplier"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
    "en": "{name} agrees to cancel letter of credit {ref} · {file}",
    "ar": "توافق {name} على إلغاء الاعتماد {ref} · {file}",
    "to": [
@@ -454,6 +465,16 @@
   {
    "en": "{name} asks you to send the sea waybill; the delivery order is yours too when the goods arrive · {file}",
    "ar": "يطلب {name} إرسال البوليصة البحرية غير القابلة للتداول؛ وإذن التسليم عليكم أيضاً عند وصول البضاعة · {file}",
+   "to": [
+    "agent"
+   ],
+   "mail": [
+    "bill_of_lading"
+   ]
+  },
+  {
+   "en": "{name} asks you to send the sea waybill; the delivery order is yours too, the goods being in · {file}",
+   "ar": "يطلب {name} إرسال البوليصة البحرية غير القابلة للتداول؛ وإذن التسليم عليكم أيضاً، وقد وصلت البضاعة · {file}",
    "to": [
     "agent"
    ],
@@ -1734,14 +1755,13 @@
    ]
   },
   {
-   "en": "{name} agreed to handle the collection · {file}",
-   "ar": "قبل {name} التحصيل · {file}",
+   "en": "{name} took up the documents on your waiver · {file}",
+   "ar": "قبل {name} المستندات بناءً على تنازلكم · {file}",
    "to": [
-    "importer",
-    "supplier"
+    "importer"
    ],
    "mail": [
-    "update"
+    "presented"
    ]
   },
   {
@@ -3894,6 +3914,14 @@
    "to": [
     "broker",
     "importer"
+   ],
+   "mail": []
+  },
+  {
+   "en": "The document you asked for is in",
+   "ar": "وصل المستند الذي طلبتموه",
+   "to": [
+    "customs"
    ],
    "mail": []
   },

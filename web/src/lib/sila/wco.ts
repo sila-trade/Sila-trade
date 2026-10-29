@@ -59,7 +59,7 @@ export function wcoDataset(st: State, s: Shipment) {
           LoadingLocation: { Name: leavesFrom(s).en },
           TransportContractDocument: tr ? { ID: tr.number, TypeCode: DOC_CODE[tr.type] } : undefined,
           TransportEquipment: (s.refs.container ?? "").split(/,\s*/).filter(Boolean).map((id, i) => ({ SequenceNumeric: i + 1, ID: id.replace(/\s/g, "") })),
-          GrossMassMeasure: { value: tr?.grossKg ?? pl?.grossKg, unitCode: "KGM" },
+          GrossMassMeasure: { value: tr?.grossKg ?? pl?.grossKg ?? docOf(st, s, "WEIGHT")?.grossKg, unitCode: "KGM" },
         },
         PreviousDocument: exported ? [{ ID: exported.number, TypeCode: DOC_CODE.EXPORTDECL, IssuingCountryCode: s.origin.from ?? s.origin.country }] : [],
         GovernmentAgencyGoodsItem: lines.map((l, i) => ({

@@ -92,6 +92,7 @@ export const OVERDUE = { label: b("Overdue", "متأخر"), tone: "warn" as Tone
 export const STAGE: Record<Stage, { label: Bi; tone: Tone; hint: Bi }> = {
   collecting: { label: b("Collecting documents", "جمع المستندات"), tone: "info", hint: b("Checklist items still to be submitted", "بنود في القائمة لم تُقدَّم بعد") },
   problems: { label: b("Problems to fix", "مشكلات للتصحيح"), tone: "bad", hint: b("A document failed a check or was returned", "مستند لم يجتز التحقق أو أُعيد للتصحيح") },
+  held: { label: b("Held", "موقوفة"), tone: "bad", hint: b("A body's ban covers these goods: only that body lifts it", "يشمل حظرُ جهةٍ هذه البضاعة، ولا يرفعه إلا تلك الجهة") },
   ready: { label: b("Ready to declare", "جاهز للبيان"), tone: "ok", hint: b("Every document is in and checked", "جميع المستندات مقدّمة ومتحقق منها") },
   declared: { label: b("Declaration approved", "اعتُمد البيان"), tone: "mark", hint: b("Approved by the licensed broker; filed in the customs system from the declaration sheet", "اعتمده المخلّص المرخّص؛ ويُقدَّم في النظام الجمركي من ورقة البيان") },
   cancelled: { label: b("Cancelled", "أُلغي"), tone: "neutral", hint: b("Cancelled before it was declared", "أُلغي قبل تقديم البيان") },

@@ -61,7 +61,7 @@ export function ShipmentTable({ rows, st, href, self }: { rows: Shipment[]; st: 
             className="w-full rounded-xl border border-line bg-surface py-2.5 pe-3 ps-10 text-[13px] outline-none placeholder:text-faint focus:border-sea-400" />
         </div>
         {/* (the first tab holds the files still open; the declared and closed ones are in the archive) */}
-        <Tabs value={tab} onChange={setTab} items={[{ value: "all" as const, label: tx("Open", "المفتوحة"), count: rows.length - kept }, ...STAGES.map((k) => ({ value: k, label: L(STAGE[k].label), count: rows.filter((s) => stage(s) === k).length })),
+        <Tabs value={tab} onChange={setTab} items={[{ value: "all" as const, label: tx("Open", "المفتوحة"), count: rows.length - kept }, ...[...STAGES, ...(rows.some((s) => stage(s) === "held") ? ["held" as const] : [])].map((k) => ({ value: k, label: L(STAGE[k].label), count: rows.filter((s) => stage(s) === k).length })),
           ...(kept ? [{ value: "archive" as const, label: tx("Archive", "الأرشيف"), count: kept }] : [])]} />
       </div>
       <Card className="overflow-hidden">

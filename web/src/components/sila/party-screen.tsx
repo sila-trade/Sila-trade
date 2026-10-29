@@ -164,7 +164,8 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
   const from = st.orgs[req.from];
   // the shipping agent: its arrival notice when the ship is due, then the delivery order once it can issue it
   // a forwarder that also handles arrival owes the transport document first
-  const issuing = org.id === s.agent && !items.some((i) => TRANSPORT_TYPES.includes(i.type) && isOpen(i));
+  // (titled by the delivery order only while that is all it is asked: a forwarder giving it too has its freight invoice)
+  const issuing = org.id === s.agent && !items.some((i) => TRANSPORT_TYPES.includes(i.type) && isOpen(i)) && items.filter((i) => isOpen(i)).every((i) => i.type === "DO" || i.type === "ARRIVAL");
   const blItem = s.checklist.find((i) => i.type === "BL" || i.type === "EBL");
   // the ship date moves until the goods are loaded: the forwarder's, and the supplier's where it books the carriage (C and
   // D terms); under E and F terms the buyer books it, itself or through its forwarder, and the supplier only hands the

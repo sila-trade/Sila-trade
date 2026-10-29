@@ -17,7 +17,7 @@ const TONE = { neutral: "text-muted", warn: "text-warn", bad: "text-bad", ok: "t
 const DONE: Stage[] = ARCHIVED;
 /** Past: cancelled, or declared and filed (an approved declaration is still the broker's to file in MicroClear). */
 const past = (s: Shipment) => DONE.includes(stage(s)) && s.declaration.state !== "approved";
-const RANK = { problems: 0, ready: 2, collecting: 3, declared: 4, cancelled: 7 } as const;
+const RANK = { problems: 0, held: 0, ready: 2, collecting: 3, declared: 4, cancelled: 7 } as const;
 
 export type Client = { id: string; files: Shipment[]; open: Shipment[]; urgent: boolean; mandate?: Mandate };
 

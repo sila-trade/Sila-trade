@@ -7,6 +7,7 @@ import { resetEnv, setEnv } from "@core/env";
 import { BODY_BY_KGAC, bodyShort, citeText } from "@core/law";
 import { askedBy, fileMeets, GOODS_RULE_ORDER, GROUPS, meets, readsLines, REQUIREMENTS, type FileFacts, type TariffLine } from "@core/regulation";
 import { CHEMICAL_PRODUCTS, COLD_CHAIN, FISH_SHRIMP, LIVE_ANIMALS, NATURAL_FERTILISERS, onList } from "@core/regulation/lists";
+import { stepDetail, stepTitle } from "@core/process";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
@@ -157,6 +158,18 @@ describe("a file's checklist from its goods and choices", () => {
     expect(types(s)).not.toContain("VET");
     const permit = s.checklist.find((i) => i.type === "PAAF")!;
     expect(permit.agencies ?? []).not.toContain(2);
+  });
+
+  it("chilled beef by road: the temperature records go with the truck to PAFN at the border, nothing of Sila's (finding 38, the owner's (a))", () => {
+    const sea = open(["020130000000"], { country: "AU" });
+    expect(types(sea)).toContain("TEMP");
+    const road = open(["020130000000"], { country: "TR", mode: "land", post: "nuwaiseeb", incoterm: "CIP Nuwaiseeb" });
+    expect(types(road)).not.toContain("TEMP");
+    // the requirement still stands, for PAFN to check at the border
+    expect(JSON.stringify(REQUIREMENTS.find((r) => r.id === "pafn-temperature")!.when)).not.toMatch(/mode/);
+    // the arrival step by road: at the border, by the carrier, no delivery order (finding 39)
+    expect(stepTitle(road, "arrival").en).toBe("Arrival at the border");
+    expect(stepDetail(road, "arrival").en).not.toMatch(/delivery order|shipping agent/);
   });
 
   it("live sheep from Australia by sea: the permit, the veterinary certificate and the master's report; from Saudi Arabia by land, the permit only", () => {

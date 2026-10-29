@@ -23,6 +23,8 @@ export function nextStep(s: Shipment, st: State, me: string): { text: Bi; tone: 
     if (d.state === "approved") return { text: b("Key into the customs system, record the number", "أدخلوه في النظام الجمركي وسجّلوا الرقم"), tone: "ok" };
     return { text: b("Prepare the declaration", "أعدّوا البيان"), tone: "ok" };
   }
+  // (held by a body's ban: that body lifts it, nothing on the file to fix)
+  if (k === "held") return { text: b("Held: a body's ban covers the goods", "موقوفة: يشمل حظرُ جهةٍ البضاعة"), tone: "bad" };
   if (k === "problems") {
     const it = s.checklist.find((i) => i.state === "needs_correction");
     const who = it ? st.orgs[it.owner]?.short : undefined;

@@ -43,7 +43,8 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
   // (PAI's, where the importer's certificate covers the goods; any other body's, chosen in it)
   const [exempting, setExempting] = useState<"industry" | "any" | null>(null);
   const d = s.declaration;
-  const unnamed = s.mode === "air" ? tx("the airline's cargo agent", "وكيل الشحن الجوي لشركة الطيران") : tx("the carrier's shipping agent", "الوكيل الملاحي للناقل");
+  // (by road no agent acts: the carrier brings the truck to the border)
+  const unnamed = s.mode === "air" ? tx("the airline's cargo agent", "وكيل الشحن الجوي لشركة الطيران") : s.mode === "land" ? tx("the carrier", "الناقل") : tx("the carrier's shipping agent", "الوكيل الملاحي للناقل");
   // (a party not named yet, the supplier of a file a broker opened, is no one to show)
   // (a list read as one: "Ningbo Brightway and you")
   const who = (st: Step) => {

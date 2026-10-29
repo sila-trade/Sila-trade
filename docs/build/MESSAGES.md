@@ -14,7 +14,7 @@ for the file's particulars.
 | New file for you: {goods} | ملف جديد لكم: {goods} | notice only |
 | Sent in again · {file} | أُرسل مجدداً · {file} | notice only |
 
-## To the agent (35)
+## To the agent (36)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -28,6 +28,7 @@ for the file's particulars.
 | {name} asks you to send the charter party bill of lading; the delivery order is yours too when the goods arrive · {file} | يطلب {name} إرسال بوليصة شحن مشارطة الإيجار؛ وإذن التسليم عليكم أيضاً عند وصول البضاعة · {file} | bill_of_lading |
 | {name} asks you to send the sea waybill; the delivery order is yours too when the goods arrive | يطلب {name} إرسال البوليصة البحرية غير القابلة للتداول؛ وإذن التسليم عليكم أيضاً عند وصول البضاعة | notice only |
 | {name} asks you to send the sea waybill; the delivery order is yours too when the goods arrive · {file} | يطلب {name} إرسال البوليصة البحرية غير القابلة للتداول؛ وإذن التسليم عليكم أيضاً عند وصول البضاعة · {file} | bill_of_lading |
+| {name} asks you to send the sea waybill; the delivery order is yours too, the goods being in · {file} | يطلب {name} إرسال البوليصة البحرية غير القابلة للتداول؛ وإذن التسليم عليكم أيضاً، وقد وصلت البضاعة · {file} | bill_of_lading |
 | {name} declined the order · {file} | اعتذرت {name} عن الطلب · {file} | correction, decision |
 | {name} gave its release · {file} | أعطى {name} إفراجه · {file} | update |
 | {name} had the bill of lading released by telex · {file} | طلبت {name} الإفراج البرقي عن بوليصة الشحن · {file} | update |
@@ -172,7 +173,7 @@ for the file's particulars.
 | {name} asks you to arrange the customs clearance · {file} | تطلب {name} أن ترتّبوا التخليص الجمركي · {file} | clearance_asked |
 | Cancelled · {file} | أُلغي · {file} | update |
 
-## To the customs (30)
+## To the customs (31)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -205,6 +206,7 @@ for the file's particulars.
 | Re-export declared · {file} | بيان إعادة التصدير · {file} | update |
 | Release recorded · {file} | سُجّل الإفراج · {file} | notice only |
 | Sent in again · {file} | أُرسل مجدداً · {file} | notice only |
+| The document you asked for is in | وصل المستند الذي طلبتموه | notice only |
 | Your question was answered | أُجيب عن سؤالكم | notice only |
 
 ## To the forwarder (52)
@@ -270,7 +272,7 @@ for the file's particulars.
 |---|---|---|
 | {name} asks you to send its documents · {file} | تطلب منكم {name} إرسال مستنداتها · {file} | documents_asked |
 
-## To the importer (201)
+## To the importer (202)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -284,6 +286,7 @@ for the file's particulars.
 | {name} accepted the documents as complying · {file} | قبل {name} المستندات مطابقةً · {file} | presented |
 | {name} accepted your appointment | قبلت {name} تفويضكم | notice only |
 | {name} accepted your appointment · {file} | قبلت {name} تفويضكم · {file} | appointment_answered |
+| {name} agreed to handle the collection · {file} | قبل {name} التحصيل · {file} | update |
 | {name} agrees to cancel letter of credit {ref} · {file} | توافق {name} على إلغاء الاعتماد {ref} · {file} | decision |
 | {name} asks · {file} | {name} تسأل · {file} | notice only |
 | {name} asks for {n} documents | {name} تطلب مستندين | notice only |
@@ -341,7 +344,7 @@ for the file's particulars.
 | {name} sent the originals · {file} | أرسلت {name} الأصول · {file} | bank_act, update |
 | {name} sent the originals to {name} · {file} | أرسلت {name} الأصول إلى {name} · {file} | update |
 | {name} sold you the goods under Murabaha · {file} | باعكم {name} البضاعة مرابحةً · {file} | update |
-| {name} agreed to handle the collection · {file} | قبل {name} التحصيل · {file} | update |
+| {name} took up the documents on your waiver · {file} | قبل {name} المستندات بناءً على تنازلكم · {file} | presented |
 | {name} was removed from {name} · {file} | أُزيلت {name} من {name} · {file} | update |
 | {name}: accepted draft returned to the presenter · {file} | {name}: أُعيدت الكمبيالة المقبولة إلى مقدّمها · {file} | update |
 | {name}: documents released to you · {file} | {name}: أُفرج عن المستندات إليكم · {file} | update |
@@ -546,6 +549,7 @@ for the file's particulars.
 | English | Arabic | E-mail |
 |---|---|---|
 | {n} overdue on {file} | {n} متأخر في {file} | reminder |
+| {name} agreed to handle the collection · {file} | قبل {name} التحصيل · {file} | update |
 | {name} asks for the amended commercial invoice | {name} تطلب نسخة معدّلة من الفاتورة التجارية | notice only |
 | {name} asks for the amended commercial invoice · {file} | {name} تطلب نسخة معدّلة من الفاتورة التجارية · {file} | question |
 | {name} asks for the technical inspection report (KUCAS) | {name} تطلب تقرير الفحص الفني (KUCAS) | notice only |
@@ -584,7 +588,6 @@ for the file's particulars.
 | {name} sent the original bills of lading back · {file} | أعادت {name} أصول بوليصة الشحن · {file} | update |
 | {name} sent you the import permit ({name}) · {file} | أرسلت {name} إليكم إذن استيراد (الهيئة العامة للزراعة) · {file} | released |
 | {name} sent you the import permit (PAAF) · {file} | أرسلت {name} إليكم إذن استيراد (الهيئة العامة للزراعة) · {file} | released |
-| {name} agreed to handle the collection · {file} | قبل {name} التحصيل · {file} | update |
 | {name} waives the discrepancies · {file} | تتنازل {name} عن أوجه عدم المطابقة · {file} | bank_act, decision |
 | {name} was removed from {name} · {file} | أُزيلت {name} من {name} · {file} | update |
 | {name}: accepted draft returned to the presenter · {file} | {name}: أُعيدت الكمبيالة المقبولة إلى مقدّمها · {file} | update |

@@ -44,7 +44,7 @@ export function goodsRules(reqs: Requirement[] = REQUIREMENTS): Rule[] {
     const trigger: Trigger = rs.length === 1 ? rs[0].when : { any: rs.map((r) => r.when) };
     const rule: Rule = {
       id, layer: "goods", type: rs[0].doc!, owner: a.owner, due: a.due,
-      when: { trigger, ...(a.goods ? { goods: a.goods } : {}) },
+      when: { trigger, ...(a.goods ? { goods: a.goods } : {}), ...(a.modes ? { modes: a.modes } : {}) },
       active: true,
       source: a.source ?? citeText(unique(rs.flatMap((r) => r.cite))),
       note: notes.size > 1 ? GENERAL[id] : a.note,
