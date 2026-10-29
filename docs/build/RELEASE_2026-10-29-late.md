@@ -16,6 +16,10 @@ failed). It carries the library as well, built earlier tonight.
   (`Sila-test-set-5-v2.zip`, given to the owner).
 - **The library:** goods codes, regulations and customs circulars, for brokers, customs and Kuwaiti importers
   (`LEGAL-LIBRARY-PLAN.md`, "Built").
+- **Request a document** (the owner's decision, 29 October, night): at the top of the file, any company on it asks any
+  other for a document, the title typed; it goes on their list with a notice, and whoever asked sees what is sent.
+- **Suggestions:** a labelled button in the corner of every workspace and request link; what people send lands under
+  the admin's new Suggestions tab, with the page it came from, each marked handled.
 
 ## Checks before the merge
 
@@ -24,6 +28,11 @@ failed). It carries the library as well, built earlier tonight.
 - **Walks:** they accept the order where the supplier's step asks it. The message catalogue gains "{name} accepted the
   order". The live matrix suite accepts it from a signed-in supplier's page.
 - **Full gate:** passed (db 390; core with every step's screens 6,913; text audit, coverage floor and web build).
+- **Full gate on the whole batch (1357022):** passed (db 392; core with every step's screens 6,914; text audit, coverage
+  floor and web build).
+- **Second CI round (bc80a6f) failed** in `choices.cjs` only: the importer's signing window didn't open within ten
+  seconds at the brokerage's appointment, a step that passed in the same job's next suite and in every other group.
+  The batch goes again as one round.
 - **First CI round (59e6877) failed:** the live suites opened the supplier's link and expected its documents, which now
   wait until it accepts the order. Nothing deployed. The suites now accept the order where the supplier first opens its
   link (`acceptOrder` in `lib.cjs`, and in the scenario's `go`). The test that declines the order keeps it unanswered.
