@@ -7,6 +7,7 @@ import { docOf, goodsLines, hash, inParts, originClaim, paidAtEntry, shippedInvo
 export { paidAtEntry } from "./engine";
 import { CUSTOMS, govNeeds, govUses } from "./gov";
 import { currentDocs } from "./view";
+import { clock } from "./env";
 import type { Doc, Line, Org, Shipment, State } from "./types";
 import { dutyEstimate, FX_CBK, hasRate, lineOf, ratesAsOf, toKwd } from "./tariff";
 import { customsValue, valueUplift, type ValuePart } from "./value";
@@ -50,7 +51,12 @@ export function sheetDuty(st: State, s: Shipment) {
   // (goods returned after repair abroad: the duty falls only on the value the repair added, a share of the invoice's)
   const ex = s.dutyExempt, total = inv?.total ?? (inv?.lines ?? []).reduce((a, l) => a + (l.value ?? 0), 0);
   const share = ex?.basis === "repaired" && ex.added !== undefined && total > 0 ? Math.min(1, ex.added / total) : 1;
-  const est = dutyEstimate(inv?.lines?.length ? goodsLines(st, s) : [], { currency: inv?.currency?.trim().toUpperCase() || s.currency }, valueUplift(customsValue(st, s)) * share, ex && ex.basis !== "repaired" ? ex.codes : []);
+  // who made or sold the goods, for an anti-dumping duty in force on them: the producer the certificate of origin names,
+  // then the exporter (regulation/antidumping.ts)
+  const coo = docOf(st, s, "COO");
+  const names = [coo?.producer ? st.orgs[coo.producer]?.name.en : coo?.producerName, s.exporter ? st.orgs[s.exporter]?.name.en : undefined].filter((x): x is string => !!x);
+  const est = dutyEstimate(inv?.lines?.length ? goodsLines(st, s) : [], { currency: inv?.currency?.trim().toUpperCase() || s.currency }, valueUplift(customsValue(st, s)) * share, ex && ex.basis !== "repaired" ? ex.codes : [],
+    { names, day: new Date(clock()).toISOString().slice(0, 10) });
   // (duty paid at the goods' first point of entry into the GCC: none here)
   return paidAtEntry(st, s) ? { ...est, kwd: 0, each: est.each.map((x) => ({ ...x, kwd: 0 })) } : est;
 }

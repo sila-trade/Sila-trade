@@ -1725,6 +1725,16 @@
    ]
   },
   {
+   "en": "{name} sent you the undertaking not to dispose (chemicals) · {file}",
+   "ar": "أرسلت {name} إليكم تعهد بعدم التصرف (المواد الكيميائية) · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
    "en": "{name} sent you the veterinary certificate · {file}",
    "ar": "أرسلت {name} إليكم الشهادة البيطرية · {file}",
    "to": [

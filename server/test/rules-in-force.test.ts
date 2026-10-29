@@ -1,0 +1,80 @@
+import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { COMMANDS } from "@core/actions";
+import { resetEnv, setEnv } from "@core/env";
+import { sheetDuty } from "@core/filing";
+import { LIBRARY } from "@core/library";
+import { antiDumping } from "@core/regulation/antidumping";
+import { REQUIREMENTS } from "@core/regulation/requirements";
+import { seed } from "@core/seed";
+import type { State } from "@core/types";
+import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
+
+// Sila follows the instrument in force, the newest where several speak to the same thing (the owner, 29 October;
+// docs/build/KUWAIT-SOURCES-REVIEW.md): the signature authentication from the Public Authority for Manpower or the Ministry
+// of Social Affairs (K3, Instruction 11/2024), the undertaking not to dispose of imported chemicals (K2, 1/2025), who may
+// import chemicals (K13, 69/2022), and the anti-dumping duties in force on top of the tariff's (K15, 16/2025 and 25/2025).
+
+const AT = "2026-10-01T09:00:00.000Z";
+const imp = { org: "gulf", person: "p-fatima" }, broker = { org: "mirqab", person: "p-khalid" };
+let st: State;
+const file = (id: string) => st.shipments.find((s) => s.id === id)!;
+const open = (codes: string[], more: Record<string, unknown> = {}) => {
+  const id = COMMANDS.createShipment(st, imp, { mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", currency: "KWD", incoterm: "CIF Shuwaikh",
+    codes, share: true, broker: "mirqab", payment: "open", billKind: "swb", ...more }) as string;
+  COMMANDS.appointBroker(st, imp, "mirqab", true, id);
+  COMMANDS.acceptShipment(st, broker, id);
+  return id;
+};
+const seller = { org: "ningbo", person: "p-chen" };
+const pdf = (n: string) => ({ name: `${n}.pdf`, size: 1000, sha256: n.split("").map((c) => c.charCodeAt(0).toString(16)).join("").padEnd(64, "0").slice(0, 64) });
+const invoice = (id: string, hs: string, origin: string, value: number) => {
+  const item = file(id).checklist.find((i) => i.type === "INV" && !i.part && !i.question)!;
+  COMMANDS.submitDocument(st, seller, id, item.key, pdf(`INV-${id}`), "link", undefined,
+    { number: `INV-${id}`, currency: "KWD", incoterm: "CIF Shuwaikh", total: value, lines: [{ hs, desc: { en: "Goods", ar: "بضاعة" }, unit: "PCE", origin, qty: 10, unitPrice: value / 10, value, netKg: 90, grossKg: 100, packages: 10 }] });
+};
+
+beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
+beforeEach(() => { resetEnv(); setEnv({ fabricate: false, now: () => Date.parse(AT) }); st = seed(AT); });
+
+describe("the rules in force (the Kuwait sources review)", () => {
+  it("the signature authentication comes from the Public Authority for Manpower or the Ministry of Social Affairs, not the Chamber (K3)", () => {
+    const sig = LIBRARY.find((e) => e.type === "SIG")!;
+    expect(sig.name.en).toBe("Signature authentication");
+    expect(sig.desc.en).toMatch(/Public Authority for Manpower or the Ministry of Social Affairs/);
+    expect(sig.desc.en).not.toMatch(/^Kuwait Chamber/);
+  });
+
+  it("a chemical file asks the importer for the undertaking not to dispose, before the declaration (K2)", () => {
+    const s = file(open(["281511000000"]));
+    // (the importer's, Gulf Horizon Trading's, due before the declaration)
+    expect(s.checklist.find((i) => i.type === "NODISPOSE")).toMatchObject({ owner: "gulf", due: "before_declaration" });
+    expect(file(open(["940542000000"])).checklist.some((i) => i.type === "NODISPOSE")).toBe(false);
+  });
+
+  it("only a company licensed to trade chemicals, or by PAI to import them, may import chemicals (K13)", () => {
+    expect(REQUIREMENTS.find((r) => r.id === "chem-trader")).toMatchObject({ kind: "licence", by: "importer", cite: [{ law: "kgac-instr-69-2022" }] });
+  });
+
+  it("the anti-dumping duty in force: the named producer's margin, the rate for the others, only on its lines, origins and dates (K15)", () => {
+    const day = "2026-10-01";
+    expect(antiDumping("691010000000", "CN", ["Huida Sanitary Ware Co., Ltd"], day)).toMatchObject({ rate: 38.7, named: "Huida Sanitary Ware Co. Ltd." });
+    expect(antiDumping("691090000000", "CN", ["Some Other Ceramics Co"], day)).toMatchObject({ rate: 51, named: undefined });
+    // the annex's cooperating companies, written with "Limited" where the instruction writes "Ltd"
+    expect(antiDumping("691010000000", "IN", ["SOMANY CERAMICS LTD"], day)).toMatchObject({ rate: 36.2 });
+    expect(antiDumping("691010000000", "IN", [], day)).toMatchObject({ rate: 83.4 });
+    // coated aluminium sheet only: the uncoated line under the same code carries none
+    expect(antiDumping("760612300002", "CN", [], day)).toMatchObject({ rate: 20 });
+    expect(antiDumping("760612300001", "CN", [], day)).toBeUndefined();
+    // another origin, or before the measure applies
+    expect(antiDumping("691010000000", "TR", [], day)).toBeUndefined();
+    expect(antiDumping("691010000000", "CN", [], "2025-07-07")).toBeUndefined();
+  });
+
+  it("the file's duty estimate adds it to the tariff's duty on the same value (K15)", () => {
+    const id = open(["691010000000"]);
+    invoice(id, "691010000000", "CN", 1000);
+    const est = sheetDuty(st, file(id));
+    expect(est.each[0]).toMatchObject({ rate: 5, antiDumping: { rate: 51, law: "kgac-instr-25-2025" } });
+    expect(est.kwd).toBe(560);
+  });
+});

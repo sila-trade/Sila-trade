@@ -284,12 +284,14 @@ const EPA: DeskCard = {
   before: [
     { doc: "CHEM", from: "importer", due: "before_declaration", on: ["281511000000", "290512000002"], cite: [epa("21", "23")] },
     { doc: "SDS", from: "exporter", due: "before_shipping", on: ["281511000000", "290512000002"], cite: [r("epa-chem-release")] },
+    // the undertaking not to dispose, attached to the declaration (Customs Instruction 1/2025)
+    { doc: "NODISPOSE", from: "importer", due: "before_declaration", on: ["281511000000", "290512000002"], cite: [r("kgac-instr-1-2025")] },
   ],
   checks: [
     { what: "the import licence is in force and lists the chemicals on the invoice", doc: "CHEM", backTo: "importer", cite: [epa("23"), r("epa-chem-release")] },
     { what: "a safety data sheet for each chemical product", doc: "SDS", backTo: "exporter", cite: [r("epa-chem-release")] },
   ],
-  reads: ["CHEM", "SDS", "BL", "AWB", "CMR"],
+  reads: ["CHEM", "SDS", "NODISPOSE", "BL", "AWB", "CMR"],
   never: [...COMMERCIAL_ONLY],
   paths: [
     { id: "documents", name: w("Release on the licence: the invoice matched to it and signed", "الإفراج على الترخيص: مطابقة الفاتورة له وتوقيعها"), when: "chemicals the licence lists", cite: [r("epa-chem-release")] },

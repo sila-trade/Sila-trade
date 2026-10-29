@@ -8,6 +8,7 @@ import { ownDuty, sheetDuty } from "@/lib/sila/filing";
 import { customsValue, type ValuePart } from "@/lib/sila/value";
 import type { Me } from "@/lib/sila/me";
 import { confirmCodes } from "@/lib/sila/store";
+import { antiDumpingSaid } from "@/lib/sila/regulation/antidumping";
 import { conformityOf, dutyEstimate, dutyGap, FX_CBK, lineName, ratesAsOf } from "@/lib/sila/tariff";
 import type { Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
@@ -109,11 +110,12 @@ export function GoodsCard({ s, me }: { s: Shipment; me: Me }) {
             <li key={i} className="px-5 py-3 text-[12.5px]">
               <div className="flex items-baseline justify-between gap-3">
                 <span className="min-w-0 font-medium text-fg"><bdi>{L(l.desc)}</bdi></span>
-                <span className="shrink-0 tabular-nums text-fg">{x.gcc ? tx("0% · GCC origin", "0% · منشأ خليجي") : x.arab ? tx("0% · Arab origin", "0% · منشأ عربي") : `${x.rate}%`}</span>
+                <span className="shrink-0 tabular-nums text-fg">{x.gcc ? tx("0% · GCC origin", "0% · منشأ خليجي") : x.arab ? tx("0% · Arab origin", "0% · منشأ عربي") : `${x.rate}%${x.antiDumping ? ` + ${x.antiDumping.rate}%` : ""}`}</span>
               </div>
               <div className="mt-0.5 text-muted"><span className={cx("ltr font-mono text-[12px]", (short || (ready && !x.tariff)) && "text-bad")}>{l.hs}</span> · {x.tariff ? L(lineName(x.tariff)) : !ready ? tx("checking Kuwait's tariff", "جارٍ التحقق من التعرفة الكويتية") : <span className="text-bad">{tx("not a line in Kuwait's tariff", "ليس بنداً في التعرفة الكويتية")}</span>}</div>
               {short && <div className="mt-0.5 text-bad">{tx(`Needs all 12 digits (has ${l.hs.length})`, `يحتاج 12 رقماً (فيه ${l.hs.length})`)}</div>}
               {x.specific && <div className="mt-0.5 text-warn">{tx(`Specific duty: ${x.tariff!.note}. Estimated at 5%.`, `رسوم نوعية: ${x.tariff!.note}. التقدير على 5%.`)}</div>}
+              {x.antiDumping && <div className="mt-0.5 text-muted">{L(antiDumpingSaid(x.antiDumping))}</div>}
               {x.prohibited.length > 0 && <div className="mt-0.5 font-medium text-bad">{tx("Import prohibited", "الاستيراد ممنوع")} ({x.prohibited.map(L).join(tx(", ", "، "))})</div>}
               {((agenciesOn() && x.agencies.length > 0) || (x.tariff && conformityOf(x.tariff))) && <div className="mt-0.5 text-faint">{[agenciesOn() && x.agencies.length ? `${tx("Released by", "تُفرج عنه")} ${x.agencies.map(L).join(tx(", ", "، "))}` : "", x.tariff && conformityOf(x.tariff) ? L(conformityOf(x.tariff)!) : ""].filter(Boolean).join(" · ")}</div>}
             </li>

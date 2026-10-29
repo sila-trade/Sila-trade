@@ -210,7 +210,7 @@ export const DOC_TYPES = [
   // company papers
   "CR", "IL", "SIG", "MANDATE", "KCCI", "CBL", "EXTRACT", "BANKREF", "UBO", "AUTH", "BANKLIC", "KPALIC", "AGENTAPPT", "CARRIAGE",
   // customs and port
-  "DECL", "CHECKREP", "PRE", "RELEASE", "DUTY", "EXPORTDECL", "ENTRYDECL", "TIR", "ATA", "GATE",
+  "DECL", "CHECKREP", "PRE", "RELEASE", "DUTY", "EXPORTDECL", "ENTRYDECL", "TIR", "ATA", "GATE", "NODISPOSE",
   // general
   "COVER", "NOTE", "VCOPY", "WARRANTY", "CHARTER", "INTENT", "OTHER",
 ] as const;

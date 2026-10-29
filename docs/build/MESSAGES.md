@@ -55,7 +55,7 @@ for the file's particulars.
 | Shipping guarantee for the delivery order · {file} | ضمان ملاحي لإذن التسليم · {file} | update |
 | Temperature records needs correction · {file} | سجلات الحرارة بحاجة إلى تصحيح · {file} | correction |
 
-## To the broker (105)
+## To the broker (106)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -112,6 +112,7 @@ for the file's particulars.
 | {name} sent you the temperature records · {file} | أرسلت {name} إليكم سجلات درجات الحرارة · {file} | released |
 | {name} sent you the type approval ({name}) · {file} | أرسلت {name} إليكم اعتماد النوع (هيئة الاتصالات) · {file} | released |
 | {name} sent you the type approval (CITRA) · {file} | أرسلت {name} إليكم اعتماد النوع (هيئة الاتصالات) · {file} | released |
+| {name} sent you the undertaking not to dispose (chemicals) · {file} | أرسلت {name} إليكم تعهد بعدم التصرف (المواد الكيميائية) · {file} | released |
 | {name} sent you the veterinary certificate · {file} | أرسلت {name} إليكم الشهادة البيطرية · {file} | released |
 | {name} sent you the weight certificate · {file} | أرسلت {name} إليكم شهادة الوزن · {file} | released |
 | {name} was removed from {name} · {file} | أُزيلت {name} من {name} · {file} | update |

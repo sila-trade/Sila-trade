@@ -217,8 +217,8 @@ export const DESK: Record<string, Desk> = {
   epa: {
     scheme: "chemicals", desk: b("Chemical safety", "السلامة الكيميائية"),
     // (its chemical release takes the bill of lading with the invoice and the licence: its own published procedure)
-    uses: ["CHEM", "SDS", "DGD", ...CARRIAGE_TYPES],
-    certificates: ["CHEM", "SDS"], bookOnDocuments: false, measures: false, decreeLines: false,
+    uses: ["CHEM", "SDS", "NODISPOSE", "DGD", ...CARRIAGE_TYPES],
+    certificates: ["CHEM", "SDS", "NODISPOSE"], bookOnDocuments: false, measures: false, decreeLines: false,
     paths: {
       documents: b("Release on the licence: the invoice matched to it and signed", "الإفراج على الترخيص: مطابقة الفاتورة له وتوقيعها"),
       sample: b("Samples by a qualified company at the inspection site", "عينات تسحبها شركة مؤهلة في موقع المعاينة"),
