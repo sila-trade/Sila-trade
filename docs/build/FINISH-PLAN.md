@@ -35,7 +35,7 @@ Findings go to `FINDINGS.md`; what each rule should do goes to `EXPECTATIONS.md`
 | 1 | Written expectations: the goods and documents (A), the normal path per setting (B1), the wrong turns (C) | `EXPECTATIONS.md`; questions for the owner | Drafted 28 Oct, 20:52; checkpoint |
 | 2 | The mechanics checked against them (A–C, E), the coverage map (B3) | Checks on the walks; findings; fix batch | Fix batch committed 28 Oct, 22:24 (7381a0e to a1f2c4b); full gate: types, lint, 383 database tests, 6,725 core tests with every step's screens checked, the text audit |
 | 3 | Every window, on the fixed build (D) | Findings; fix batch | 12 findings (19 to 30: 4 S2, 8 S3); fix batch a748240 (5 new core tests, 4 live checks), quick gate 1,435 tests; the four-view crawl runs with stage 4's live suites |
-| 4 | Plumbing (F), then one release | Findings; fix batch; release | Stage 2's full gate green (types, lint, 383 database tests, 6,725 core tests with every step's screens, the text audit, the coverage floor, the web build); live suites from an empty database running on the live build of a748240 |
+| 4 | Plumbing (F), then one release | Findings; fix batch; release | All 21 live suites and the four-view crawl from an empty database (a748240); the upgrade rehearsal (hosted's 429d62c, 49 of 49 pages); the full gate on d9ced7a; e-mail, storage and the scanner failing held by their tests; release: `RELEASE_2026-10-29.md` |
 | 5 | The owner's run on hosted (H) | Findings through the log | — |
 
 **A. The goods and the documents.** The tariff (every 12-digit line against the published tariff: codes, names in
@@ -131,3 +131,12 @@ began with the live build of that commit and an empty database. The first run's 
 lacked CI's environment (the eBL partner's token sealed with another key), and `live.cjs` read the registration e-mail
 after a fixed pause while the server was still screening the company (the sanctions lists unreachable here): the suites
 now wait for the e-mail.
+
+**29 Oct, 02:10. Stage 4 in about 2 hours** (00:10 to 02:10, through three container restarts: the stack brought back
+by `stack-up.sh`, each run resumed from its first unfinished suite). All 21 live suites from an empty database, the
+crawl in four views (45 of 45, 268 shots), the four screen-only findings seen at their moments, the upgrade rehearsal
+(hosted's build made the data, 50 of 50; this build's crawl over it 49 of 49), the full gate on d9ced7a. Two of the
+suites' own faults found and fixed on the way: the registration e-mail read after a fixed pause, and a suite's days read
+afresh across midnight. E-mail, storage and the virus scanner failing are held by the gate's tests (`gmail.test.ts`,
+`resources.test.ts`, `scan.test.ts`): kept to send later, uploads stopped short of the limit, a file refused until it
+can be scanned.
