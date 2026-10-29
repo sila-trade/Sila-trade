@@ -73,9 +73,28 @@ citation.
 | K11 | Aligned on the work branch: the persistent-pollutants rule rests on the Environment Protection Law and the Stockholm and Rotterdam conventions; Instruction 12/2008 is listed as unverified, with why |
 | K8 | Aligned on the work branch: the first-entry declaration states its entitlement number, and the declaration sheet carries it for the broker to enter (Instruction 104/2017) |
 | K7 | Next: the tariff's 37 lines and 2 names |
-| K4, K6, K9, K12 | After the batch above: the shipping line's delivery-order papers, the specification bans, the free-zone lists, the agencies' service-page lists |
+| K4 | Not a rule, by the owner's decision (29 October, night): one line's list (MSC's), not Kuwait's. MSC asks for its container guarantee letter once per calendar year per customer, not per shipment. A party on the file asks for papers like it through "Request a document" (proposed to the owner, below) |
+| K6 | Dropped, by the owner's decision: a ban that turns on a description is customs' to judge, not Sila's |
+| K9 | Dropped, by the owner's decision: the GCC certificate of origin decides; Sila checks its form, place of issue and producer |
+| K12 | Out of the MVP, by the owner's decision: the agencies' application step isn't in it |
 | K5 and the title-only rows | Wait for the zip |
 | K16, K17 | The owner's, not alignment |
+
+## Request a document (the owner's proposal, 29 October, night)
+
+Sila today: "Ask for another document" at the foot of the document list. Only the importer or its broker asks, and only
+until the declaration. It picks one of Sila's documents or "Other" with a name, and a company on the file. The ask joins
+that company's list, with a notice, never holds up the declaration, and can be withdrawn while nothing was sent.
+
+The owner's proposal: "Request a document" at the top of the file. Type the document's title, pick a party on the file.
+
+To the owner for a go-ahead:
+- at the top of the file, beside its other actions;
+- for every company on the file, at any stage while the file is open (the line's agent asks for its papers after
+  arrival);
+- the title typed; Sila offers the documents it knows as one types, so a known one keeps its checks;
+- the rest as today: on their list and their link, a notice, withdrawn while nothing was sent, never holding up the
+  declaration.
 
 ## Confirmed: Sila already does what the text says
 
