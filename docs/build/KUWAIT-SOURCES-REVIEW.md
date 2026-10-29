@@ -69,7 +69,7 @@ citation.
 | K15 | Aligned on the work branch for the two measures with texts (aluminium sheet, sanitary ware): the duty estimate adds the margin of the producer the certificate of origin names, else the exporter's, else the rate for the others |
 | K10 | Aligned on the work branch: the instruction itself cited (issued 12 May 2026). Sila prepares the declaration by road for pre-clearance, which the instruction allows beside the usual clearance |
 | K14 | Rebar: Sila's 5% is the rate in force. Nicotine: aligned on the work branch, the four postponed lines estimated at 5% with the reason shown, until customs' tariff gives the rate it charges |
-| K1 | The owner's call on the broker's step (MOFA's attestation, recorded with its reference); the embassy stays asked until the zip's texts settle it |
+| K1 | Aligned on the work branch, by the owner's decision: the broker's filing step says to send the invoice and the certificate of origin for MOFA's electronic attestation through the customs system and attach the attested request; Sila records nothing of it. The embassy stays asked until the zip's texts settle it |
 | K11 | Aligned on the work branch: the persistent-pollutants rule rests on the Environment Protection Law and the Stockholm and Rotterdam conventions; Instruction 12/2008 is listed as unverified, with why |
 | K8 | Aligned on the work branch: the first-entry declaration states its entitlement number, and the declaration sheet carries it for the broker to enter (Instruction 104/2017) |
 | K7 | Next: the tariff's 37 lines and 2 names |

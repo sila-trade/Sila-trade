@@ -71,3 +71,4 @@ local stack. Not deployed on the first round.
 
 ## Released
 
+The fix (6feb4ae) passed CI on all 8 jobs; deployed to sila at 20:26 (UTC). The hosted check after it: 25 of 25.

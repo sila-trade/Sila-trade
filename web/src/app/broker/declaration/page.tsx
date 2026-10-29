@@ -100,6 +100,7 @@ function Inner() {
   const est = sheetDuty(st, s);
   const reportId = reportIdOf(s);
   const pkg = `/broker/package/?id=${s.id}`;
+  const hasCoo = s.checklist.some((i) => i.type === "COO");
   const who = (p?: string) => L(st.people[p ?? ""]?.name ?? { en: "", ar: "" });
   const when = (iso?: string) => (iso ? fmtDate(iso, lang, true) : "");
   // what the procedure still has open before preparing (procedure.ts): the broker may go ahead past it, and the file
@@ -158,6 +159,11 @@ function Inner() {
       meta: d.tempNo && <><span className="ltr font-mono">{d.tempNo}</span>{d.filedAt && <> · {when(d.filedAt)}</>}</>,
       body: <>
         <p className="text-muted">{tx("In the customs system, key the values below and attach the filing package.", "في النظام الجمركي، أدخلوا القيم أدناه وأرفقوا ملف التقديم.")}{duty ? ` ${tx("Sila's duty estimate", "تقدير صلة للرسوم")}: ${lowerFirst(duty)}.` : ""}</p>
+        {/* the Ministry of Foreign Affairs' attestation is requested in the customs system itself, before the declaration is
+            created (Customs Instruction 24/2024, in force from 2 June 2024 under 28/2024): the broker holds the documents */}
+        <p className="text-muted">{hasCoo
+          ? tx("Before you create the declaration, send the invoice and the certificate of origin for the Ministry of Foreign Affairs' electronic attestation through the customs system, and attach the attested request to the declaration (Customs Instruction 24/2024).", "قبل إنشاء البيان، أرسلوا الفاتورة وشهادة المنشأ للتصديق الإلكتروني لدى وزارة الخارجية من خلال النظام الجمركي، وأرفقوا طلب التصديق المعتمد بالبيان (التعليمات الجمركية 24/2024).")
+          : tx("Before you create the declaration, send the invoice for the Ministry of Foreign Affairs' electronic attestation through the customs system, and attach the attested request to the declaration (Customs Instruction 24/2024).", "قبل إنشاء البيان، أرسلوا الفاتورة للتصديق الإلكتروني لدى وزارة الخارجية من خلال النظام الجمركي، وأرفقوا طلب التصديق المعتمد بالبيان (التعليمات الجمركية 24/2024).")}</p>
         <Link href={pkg} className={cx(btn.secondary, "w-full")}><FileDown className="size-4" />{tx("Open the filing package", "افتحوا ملف التقديم")}</Link>
         <form onSubmit={(e) => { e.preventDefault(); if (noOk) recordFiled(me.actor, s.id, filedNo.trim(), ...(printout ? [printout] : [])); }} className="mt-3 space-y-2 border-t border-line pt-3">
           <label htmlFor="filed-no" className="block text-[12.5px] font-medium text-fg">{tx("Temporary declaration number in the customs system", "رقم البيان المؤقت في النظام الجمركي")}</label>
