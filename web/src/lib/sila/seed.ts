@@ -188,16 +188,16 @@ const DEFS: Def[] = [
 const PAPERS: { org: string; type: DocType; number: string; by: Bi; valid?: number }[] = [
   { org: "gulf", type: "CR", number: "CR 412086", by: b("Ministry of Commerce and Industry", "وزارة التجارة والصناعة") },
   { org: "gulf", type: "IL", number: "IL-2026-118834", by: b("Ministry of Commerce and Industry", "وزارة التجارة والصناعة"), valid: 210 },
-  { org: "gulf", type: "SIG", number: "KCCI-SA-2026-40417", by: b("Kuwait Chamber of Commerce and Industry", "غرفة تجارة وصناعة الكويت"), valid: 150 },
+  { org: "gulf", type: "SIG", number: "SA-2026-40417", by: b("Public Authority for Manpower", "الهيئة العامة للقوى العاملة"), valid: 150 },
   { org: "dhow", type: "CR", number: "CR 377519", by: b("Ministry of Commerce and Industry", "وزارة التجارة والصناعة") },
   { org: "dhow", type: "IL", number: "IL-2025-097311", by: b("Ministry of Commerce and Industry", "وزارة التجارة والصناعة"), valid: 24 },
-  { org: "dhow", type: "SIG", number: "KCCI-SA-2026-38810", by: b("Kuwait Chamber of Commerce and Industry", "غرفة تجارة وصناعة الكويت"), valid: 96 },
+  { org: "dhow", type: "SIG", number: "SA-2026-38810", by: b("Public Authority for Manpower", "الهيئة العامة للقوى العاملة"), valid: 96 },
   { org: "sahara", type: "CR", number: "CR 455120", by: b("Ministry of Commerce and Industry", "وزارة التجارة والصناعة") },
   { org: "sahara", type: "IL", number: "IL-2026-131902", by: b("Ministry of Commerce and Industry", "وزارة التجارة والصناعة"), valid: 290 },
-  { org: "sahara", type: "SIG", number: "KCCI-SA-2026-41177", by: b("Kuwait Chamber of Commerce and Industry", "غرفة تجارة وصناعة الكويت"), valid: 240 },
+  { org: "sahara", type: "SIG", number: "SA-2026-41177", by: b("Public Authority for Manpower", "الهيئة العامة للقوى العاملة"), valid: 240 },
   { org: "kap", type: "CR", number: "CR 290144", by: b("Ministry of Commerce and Industry", "وزارة التجارة والصناعة") },
   { org: "kap", type: "IL", number: "IL-2026-120557", by: b("Ministry of Commerce and Industry", "وزارة التجارة والصناعة"), valid: 180 },
-  { org: "kap", type: "SIG", number: "KCCI-SA-2026-39950", by: b("Kuwait Chamber of Commerce and Industry", "غرفة تجارة وصناعة الكويت"), valid: 120 },
+  { org: "kap", type: "SIG", number: "SA-2026-39950", by: b("Public Authority for Manpower", "الهيئة العامة للقوى العاملة"), valid: 120 },
   // the chamber membership the import licence and the signatures rest on, renewed each year
   { org: "gulf", type: "KCCI", number: "KCCI-M-118204", by: b("Kuwait Chamber of Commerce and Industry", "غرفة تجارة وصناعة الكويت"), valid: 86 },
   { org: "dhow", type: "KCCI", number: "KCCI-M-097755", by: b("Kuwait Chamber of Commerce and Industry", "غرفة تجارة وصناعة الكويت"), valid: 86 },
@@ -206,15 +206,15 @@ const PAPERS: { org: string; type: DocType; number: string; by: Bi; valid?: numb
   // the brokerages': their registration, customs' licence to clear, their authenticated signatory and membership
   { org: "mirqab", type: "CR", number: "CR 301877", by: b("Ministry of Commerce and Industry", "وزارة التجارة والصناعة") },
   { org: "mirqab", type: "CBL", number: "CB-2231", by: b("General Administration of Customs", "الإدارة العامة للجمارك"), valid: 240 },
-  { org: "mirqab", type: "SIG", number: "KCCI-SA-2026-36120", by: b("Kuwait Chamber of Commerce and Industry", "غرفة تجارة وصناعة الكويت"), valid: 200 },
+  { org: "mirqab", type: "SIG", number: "SA-2026-36120", by: b("Public Authority for Manpower", "الهيئة العامة للقوى العاملة"), valid: 200 },
   { org: "mirqab", type: "KCCI", number: "KCCI-M-301877", by: b("Kuwait Chamber of Commerce and Industry", "غرفة تجارة وصناعة الكويت"), valid: 86 },
   { org: "bahar", type: "CR", number: "CR 288460", by: b("Ministry of Commerce and Industry", "وزارة التجارة والصناعة") },
   { org: "bahar", type: "CBL", number: "CB-1874", by: b("General Administration of Customs", "الإدارة العامة للجمارك"), valid: 150 },
-  { org: "bahar", type: "SIG", number: "KCCI-SA-2026-35018", by: b("Kuwait Chamber of Commerce and Industry", "غرفة تجارة وصناعة الكويت"), valid: 180 },
+  { org: "bahar", type: "SIG", number: "SA-2026-35018", by: b("Public Authority for Manpower", "الهيئة العامة للقوى العاملة"), valid: 180 },
   { org: "bahar", type: "KCCI", number: "KCCI-M-288460", by: b("Kuwait Chamber of Commerce and Industry", "غرفة تجارة وصناعة الكويت"), valid: 86 },
   { org: "fanar", type: "CR", number: "CR 501933", by: b("Ministry of Commerce and Industry", "وزارة التجارة والصناعة") },
   { org: "fanar", type: "CBL", number: "CB-2417", by: b("General Administration of Customs", "الإدارة العامة للجمارك"), valid: 300 },
-  { org: "fanar", type: "SIG", number: "KCCI-SA-2025-30144", by: b("Kuwait Chamber of Commerce and Industry", "غرفة تجارة وصناعة الكويت"), valid: -30 },
+  { org: "fanar", type: "SIG", number: "SA-2025-30144", by: b("Public Authority for Manpower", "الهيئة العامة للقوى العاملة"), valid: -30 },
   { org: "fanar", type: "KCCI", number: "KCCI-M-501933", by: b("Kuwait Chamber of Commerce and Industry", "غرفة تجارة وصناعة الكويت"), valid: 86 },
 ];
 
@@ -387,7 +387,7 @@ function seedWorld(nowIso: string): State {
       evidence: [
         { label: b("Broker licence on KGAC's licensed-broker list", "رخصة المخلّص في قائمة الجمارك"), ok: true, note: b("Licence 2417, valid to 2027", "الرخصة 2417 سارية حتى 2027") },
         { label: b("Commercial registration", "السجل التجاري"), ok: true, note: b("CR 501933, active", "السجل 501933 فعّال") },
-        { label: b("KCCI signature authentication", "اعتماد التوقيع"), ok: false, note: b("Expired last month; renewal requested", "منتهٍ منذ شهر؛ طُلب التجديد") },
+        { label: b("Signature authentication", "اعتماد التوقيع"), ok: false, note: b("Expired last month; renewal requested", "منتهٍ منذ شهر؛ طُلب التجديد") },
       ] },
     { id: "KYB-0087", org: "siam", at: at(-40), state: "verified", decidedAt: at(-39), decidedBy: "p-mariam",
       evidence: [{ label: b("Registry extract", "مستخرج السجل"), ok: true, note: b("Matches", "مطابق") }] },

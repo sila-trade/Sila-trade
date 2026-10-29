@@ -71,8 +71,8 @@ function Inner() {
 
   // the papers the next step asks for, as Kuwait issues them (catalog: papersFor)
   const needs = kind === "broker"
-    ? [tx("Commercial registration", "السجل التجاري"), tx("Customs broker licence (General Administration of Customs)", "رخصة التخليص الجمركي (الإدارة العامة للجمارك)"), tx("Signature authentication (KCCI)", "اعتماد التوقيع (غرفة التجارة)"), tx("Chamber membership (KCCI)", "عضوية غرفة التجارة")]
-    : [tx("Commercial registration", "السجل التجاري"), tx("Import licence (Ministry of Commerce and Industry)", "رخصة الاستيراد (وزارة التجارة والصناعة)"), tx("Signature authentication (KCCI)", "اعتماد التوقيع (غرفة التجارة)"), tx("Chamber membership (KCCI)", "عضوية غرفة التجارة")];
+    ? [tx("Commercial registration", "السجل التجاري"), tx("Customs broker licence (General Administration of Customs)", "رخصة التخليص الجمركي (الإدارة العامة للجمارك)"), tx("Signature authentication (Public Authority for Manpower)", "اعتماد التوقيع (الهيئة العامة للقوى العاملة)"), tx("Chamber membership (KCCI)", "عضوية غرفة التجارة")]
+    : [tx("Commercial registration", "السجل التجاري"), tx("Import licence (Ministry of Commerce and Industry)", "رخصة الاستيراد (وزارة التجارة والصناعة)"), tx("Signature authentication (Public Authority for Manpower)", "اعتماد التوقيع (الهيئة العامة للقوى العاملة)"), tx("Chamber membership (KCCI)", "عضوية غرفة التجارة")];
   // what's still missing, said beside the button rather than a button that does nothing
   const missing = [
     !kind && tx("the kind of company", "نوع الشركة"),

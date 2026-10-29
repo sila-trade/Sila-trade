@@ -91,7 +91,7 @@ export const BODIES: Body[] = [
   // bodies the corpus cites that release nothing at the border
   body("gcc", b("Cooperation Council for the Arab States of the Gulf", "مجلس التعاون لدول الخليج العربية"), b("The customs union: the common customs law, the common tariff and the treatment of Gulf products.", "الاتحاد الجمركي: القانون الجمركي الموحد والتعرفة الموحدة ومعاملة المنتجات الخليجية."), { abbr: "GCC" }),
   body("gso", b("GCC Standardization Organization", "هيئة التقييس لدول مجلس التعاون"), b("Gulf technical regulations and standards, and the G-mark.", "اللوائح الفنية والمواصفات الخليجية وعلامة المطابقة الخليجية."), { abbr: "GSO" }),
-  body("kcci", b("Kuwait Chamber of Commerce and Industry", "غرفة تجارة وصناعة الكويت"), b("Registers traders and authenticates signatures and documents.", "تسجل التجار وتصادق على التوقيعات والمستندات."), { abbr: "KCCI" }),
+  body("kcci", b("Kuwait Chamber of Commerce and Industry", "غرفة تجارة وصناعة الكويت"), b("Registers traders and certifies documents.", "تسجل التجار وتصادق على المستندات."), { abbr: "KCCI" }),
   body("pam", b("Public Authority for Manpower", "الهيئة العامة للقوى العاملة"), b("Authenticates the signatures of a company's authorised signatories.", "تعتمد تواقيع المفوضين بالتوقيع عن الشركة."), { abbr: "PAM" }),
   body("cait", b("Central Agency for Information Technology", "الجهاز المركزي لتكنولوجيا المعلومات"), b("Electronic transactions and electronic signatures.", "المعاملات الإلكترونية والتوقيع الإلكتروني."), { abbr: "CAIT" }),
   body("kpa", b("Kuwait Ports Authority", "مؤسسة الموانئ الكويتية"), b("Ports: berths, cargo handling and shipping agents.", "الموانئ: الأرصفة ومناولة البضائع والوكلاء الملاحيون."), { abbr: "KPA" }),
