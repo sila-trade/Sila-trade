@@ -70,7 +70,7 @@ const photo = (shade) => {
   ok(/works in its Sila account/.test(await main(sup)) && /SF-26-0412/.test(await main(sup)), "the supplier's link: it works in its account, where the link opens the file");
   await sup.getByRole("link", { name: "Sign in" }).click();
   await keycloak(sup, "chen.wei@everbright-light.cn", PW);
-  await sup.waitForURL(/\/trade\/shipment\//, { timeout: 20000 }).catch(() => {}); await sup.waitForTimeout(1800);
+  await sup.waitForURL(/\/trade\/shipment\//, { timeout: 20000 }).catch(() => {}); await sup.waitForTimeout(1800); await acceptOrder(sup);
   t = await main(sup);
   ok(/SF-26-0412/.test(t) && /Certificate of origin/.test(t), "signed in, the supplier sees what it is asked for on the file, in its account");
   const row = sup.locator("li").filter({ hasText: "Certificate of origin" }).getByRole("button", { name: "Upload" });

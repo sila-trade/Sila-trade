@@ -43,7 +43,7 @@ const PORT = Number(process.env.MODEL_PORT || 8098);
     const signIn = p.getByRole("link", { name: "Sign in" });
     if (email && /works in its Sila account/.test(await p.locator("main").innerText()) && await signIn.count()) {
       await signIn.first().click(); await kc.keycloak(p, email, PW); p.inAccount = true;
-      await p.waitForURL(/\/trade\/shipment\//, { timeout: 20000 }).catch(() => {}); await p.waitForTimeout(1800);
+      await p.waitForURL(/\/trade\/shipment\//, { timeout: 20000 }).catch(() => {}); await p.waitForTimeout(1800); await kc.acceptOrder(p);
     }
     await p.locator("li").filter({ hasText: "Packing list" }).getByRole("button", { name: /^(Upload|Send a correction)$/ }).first().click(); await p.waitForTimeout(500);
     await p.locator("input[type=file]").first().setInputFiles(file);
