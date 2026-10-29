@@ -149,8 +149,9 @@ duty and the error turns. Run, in this order:
 - **The broker later.** Two walk paces with no broker at opening (9d67571): the importer chooses one once the supplier's
   documents are in, or once the goods are in. 48 walks, under the 6 payments and 4 carriages, every party's screen
   checked at every step: all pass. Every party's screen shot at arrival with no broker, and after the late acceptance,
-  customs included (`scratchpad/lb-shots`). A third pace, the broker replaced after it prepared the declaration (no walk
-  took that before): 3 walks pass, and show finding 48.
+  customs included (`scratchpad/lb-shots`). A third, the broker chosen only once every document is in, the delivery order
+  too: 4 walks pass. A fourth, the broker replaced after it prepared the declaration (no walk took that before): 3 walks
+  pass, and show finding 48.
 - **Every walk's words, read for staleness.** The turns, triples, deals and paths walked again with each step's text
   logged (5,070 tests, 0 failing; 4,859 walks), the regulated goods and the outsiders too (326 tests, 0 failing), and
   scanned by rule: words fixed to a day that passed (114 and 10 lines), "your broker" said to others (475), the delivery

@@ -143,7 +143,7 @@ const MORE_TURNS: Pace[] = ["line-declines", "agent-declines", "appointment-decl
   "corrects-codes", "broker-removed", "line-removed", "agent-removed", "importer-removed", "release-adds-rule", "tariff-adds", "unshared-early", "resent", "prepares-early", "transfer-currency", "transfer-short", "invoice-differs", "unappointed-waiting", "insurance-late", "invoice-other-buyer",
   "unpaid-held", "unpaid-lapsed", "unpaid-delivered", "refused-returning", "returning-named", "refused-instructions", "maturity-differs", "flawed",
   "waiver-declined", "not-waived-returned", "instructions-honoured", "refused-twice", "waived-holding",
-  "unpaid-returned", "unpaid-protested", "unpaid-delivered-free", "held-returned", "unpaid-again-refused", "dishonoured-held", "named-bill", "two-invoices", "shipping-guarantee", "industry-exemption", "duty-exempt", "drawn-under-credit", "bulk", "multimodal", "seller-forwarder", "carriage-stated", "mode-moved", "telex-agreed", "telex-released", "draws-later", "corrects-origin", "arranges-later", "asks-extra", "hands-some", "forwarder-hands", "shared-container", "two-suppliers", "trust-receipt", "murabaha", "opened-arrived", "opened-shipped", "presents-late", "broker-after-docs", "broker-at-arrival", "broker-ended-prepared"];
+  "unpaid-returned", "unpaid-protested", "unpaid-delivered-free", "held-returned", "unpaid-again-refused", "dishonoured-held", "named-bill", "two-invoices", "shipping-guarantee", "industry-exemption", "duty-exempt", "drawn-under-credit", "bulk", "multimodal", "seller-forwarder", "carriage-stated", "mode-moved", "telex-agreed", "telex-released", "draws-later", "corrects-origin", "arranges-later", "asks-extra", "hands-some", "forwarder-hands", "shared-container", "two-suppliers", "trust-receipt", "murabaha", "opened-arrived", "opened-shipped", "presents-late", "broker-after-docs", "broker-at-arrival", "broker-after-release", "broker-ended-prepared"];
 /**
  * Who books the carriage and sends its document: the party that books it (the importer under E and F terms, the
  * supplier under C and D) through its forwarder, through its shipping line (the supplier, by sea: Sila's screens give the
@@ -227,8 +227,9 @@ const pacesOf = (pay: string): Pace[] => ([...timingsOf(pay), "returns-invoice",
   // by the importer; the country of origin; the clearance left to another party; the telex release agreed later or chosen
   // at release; drawn under a credit already issued)
   "carriage-stated" as Pace, "mode-moved" as Pace, "corrects-origin" as Pace, "arranges-later" as Pace,
-  // (no broker chosen at opening, the importer chooses one once the supplier's documents are in, or once the goods are in)
-  "broker-after-docs" as Pace, "broker-at-arrival" as Pace,
+  // (no broker chosen at opening, the importer chooses one once the supplier's documents are in, once the goods are in, or
+  // once the delivery order is in too)
+  "broker-after-docs" as Pace, "broker-at-arrival" as Pace, "broker-after-release" as Pace,
   // (the importer ends its broker's appointment once the declaration is prepared, and appoints another)
   "broker-ended-prepared" as Pace,
   // (a document beyond the law's, asked of the supplier: an inspection certificate)
@@ -275,7 +276,7 @@ const VALID: [string[], (c: Combo) => boolean][] = [
   [["pace", "carriage"], (c) => (c.pace !== "telex-agreed" && c.pace !== "telex-released") || c.carriage === "sea-paper"],
   [["pace", "supplier"], (c) => c.pace !== "draws-later" || c.supplier === "account"],
   [["pace", "broker"], (c) => c.pace !== "arranges-later" || c.broker === "later"],
-  [["pace", "broker"], (c) => !["broker-after-docs", "broker-at-arrival"].includes(c.pace) || c.broker === "later"],
+  [["pace", "broker"], (c) => !["broker-after-docs", "broker-at-arrival", "broker-after-release"].includes(c.pace) || c.broker === "later"],
   [["pace", "carriage", "seller"], (c) => c.pace !== "multimodal" || (c.carriage === "land" && c.seller === "ningbo")],
   [["seller", "supplier"], (c) => c.seller !== "basra" || c.supplier === "new"],
   // the line is named by the supplier that books, by sea; a forwarder booked with is named later only by the importer
@@ -575,7 +576,7 @@ type Pace = "as-told" | "bank-late" | "takes-late" | "pays-late" | "returns-invo
   | "unpaid-held" | "unpaid-lapsed" | "unpaid-delivered" | "refused-returning" | "returning-named" | "refused-instructions" | "maturity-differs" | "flawed"
   | "waiver-declined" | "not-waived-returned" | "instructions-honoured" | "refused-twice" | "waived-holding"
   | "unpaid-returned" | "unpaid-protested" | "unpaid-delivered-free" | "held-returned" | "unpaid-again-refused" | "dishonoured-held" | "named-bill" | "two-invoices" | "shipping-guarantee" | "industry-exemption" | "duty-exempt" | "drawn-under-credit" | "bulk" | "multimodal" | "seller-forwarder"
-  | "carriage-stated" | "mode-moved" | "telex-agreed" | "telex-released" | "draws-later" | "corrects-origin" | "arranges-later" | "broker-after-docs" | "broker-at-arrival" | "broker-ended-prepared" | "asks-extra"
+  | "carriage-stated" | "mode-moved" | "telex-agreed" | "telex-released" | "draws-later" | "corrects-origin" | "arranges-later" | "broker-after-docs" | "broker-at-arrival" | "broker-after-release" | "broker-ended-prepared" | "asks-extra"
   | "hands-some" | "forwarder-hands" | "shared-container" | "two-suppliers" | "trust-receipt" | "murabaha" | "opened-arrived" | "opened-shipped" | "presents-late";
 /** Kuwait's tariff changed by a walk, put back before the next */
 let tariffMoved = false;
@@ -1827,9 +1828,9 @@ function moveOnce(): boolean {
   const signing = planOf(imp);
   // and chooses another broker when the one it asked declined
   // (or holds the choice: until the supplier's documents are in, or the goods are)
-  const holds = !s.broker && !s.awaitingBroker && !declined.size && ((pace === "broker-after-docs" && s.checklist.some((i) => i.owner === s.exporter && isOpen(i) && !i.doc)) || (pace === "broker-at-arrival" && !hasArrived(s, now)));
+  const holds = !s.broker && !s.awaitingBroker && !declined.size && ((pace === "broker-after-docs" && s.checklist.some((i) => i.owner === s.exporter && isOpen(i) && !i.doc)) || (pace === "broker-at-arrival" && !hasArrived(s, now)) || (pace === "broker-after-release" && s.checklist.some((i) => i.type !== "MANDATE" && isOpen(i) && !i.doc)));
   if (signing?.tone === "do" && signing.primary?.kind === "broker" && !holds) {
-    if ((pace === "broker-after-docs" || pace === "broker-at-arrival") && !s.broker && !s.awaitingBroker) turned = true;
+    if ((pace === "broker-after-docs" || pace === "broker-at-arrival" || pace === "broker-after-release") && !s.broker && !s.awaitingBroker) turned = true;
     // from the file itself: a brokerage new to Sila invited by its e-mail (the file waits for it to register), one on
     // Sila found by its e-mail (its appointment to sign), or the brokerage it invited before, the file set to wait for it
     if (how.broker === "in-file" && !s.awaitingBroker && !declined.size) { doing(imp, "invites a brokerage new to Sila from the file", () => COMMANDS.inviteBroker(st, actor(imp), "Najm Customs Brokerage", "ops@najm-brokerage.example", id)); return true; }

@@ -113,7 +113,8 @@ question; the rest are decided by the law, the trade's rules and the design rule
 | S. The declaration's figures from the right document | 49, 50 | The sheet's estimate knows the exemptions; the goods tab and the file's duty row compute their own without them. The sheet's weight reads the packing list only | Both read the sheet's (`sheetDuty`); a test that the three agree on an exempt file. Bulk: the weight from the weight certificate or the bill | `goods.tsx`, `file-view.tsx`, `filing.ts`, a core test |
 
 Confirmed working, with the evidence: the broker appointed after the supplier's documents and at arrival (two new paces,
-48 walks under 6 payments and 4 carriages, every party's screen checked at every step; 9d67571); a broker replaced
+48 walks under 6 payments and 4 carriages, every party's screen checked at every step; 9d67571), and once every document
+is in, the delivery order too (4 walks); a broker replaced
 mid-file before the declaration is prepared (137 walks: no party's step names the old broker afterwards). Each of these
 reaches its end with every walk check passing, the defects above being in what a screen says or offers: a credit refused
 and waived or not, a collection unpaid and held, a draft dishonoured and protested, customs' questions and document
