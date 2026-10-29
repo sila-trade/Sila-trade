@@ -35,8 +35,8 @@ Findings go to `FINDINGS.md`; what each rule should do goes to `EXPECTATIONS.md`
 | 1 | Written expectations: the goods and documents (A), the normal path per setting (B1), the wrong turns (C) | `EXPECTATIONS.md`; questions for the owner | Drafted 28 Oct, 20:52; checkpoint |
 | 2 | The mechanics checked against them (A–C, E), the coverage map (B3) | Checks on the walks; findings; fix batch | Fix batch committed 28 Oct, 22:24 (7381a0e to a1f2c4b); full gate: types, lint, 383 database tests, 6,725 core tests with every step's screens checked, the text audit |
 | 3 | Every window, on the fixed build (D) | Findings; fix batch | 12 findings (19 to 30: 4 S2, 8 S3); fix batch a748240 (5 new core tests, 4 live checks), quick gate 1,435 tests; the four-view crawl runs with stage 4's live suites |
-| 4 | Plumbing (F), then one release | Findings; fix batch; release | All 21 live suites and the four-view crawl from an empty database (a748240); the upgrade rehearsal (hosted's 429d62c, 49 of 49 pages); the full gate on d9ced7a; e-mail, storage and the scanner failing held by their tests; release: `RELEASE_2026-10-29.md` |
-| 5 | The owner's run on hosted (H) | Findings through the log | — |
+| 4 | Plumbing (F), then one release | Findings; fix batch; release | All 21 live suites and the four-view crawl from an empty database (a748240); the upgrade rehearsal (hosted's 429d62c, 49 of 49 pages); the full gate on d9ced7a; e-mail, storage and the scanner failing held by their tests; released 29 Oct, 02:41: 44b9f60 on sila, CI 8 of 8, the hosted check 25 of 25 (`RELEASE_2026-10-29.md`) |
+| 5 | The owner's run on hosted (H) | Findings through the log | Ready: the owner's |
 
 **A. The goods and the documents.** The tariff (every 12-digit line against the published tariff: codes, names in
 both languages, duty rates, units, prohibited lines; the HS check; code search; goods names from the tariff). The
