@@ -5,6 +5,7 @@ import { SOURCES } from "../regulation/sources";
 import { waitingForKuwait } from "../regulation/watch";
 import { fatfLists } from "../../../web/src/lib/sila/diligence";
 import { latestCountryRisk } from "../reference/country-risk";
+import { benchmarksWaiting } from "../reference/comtrade";
 import { arN } from "../../../web/src/lib/i18n";
 import { fmtDate } from "../../../web/src/lib/format";
 import { applicationComplete } from "../../../web/src/lib/sila/policy";
@@ -36,6 +37,21 @@ export function countryRiskCheck(lists: { asOf: string; source: { en: string; ar
   return { name: "reference:country-risk", ok: !behind && !stuck,
     detail: `${lists.source.en}: ${age} days old; ${since !== null ? `read ${mins(since)}` : reading ? "not read yet" : "the daily read is off"}${behind ? ". FATF has met since and HM Treasury's notice hasn't followed: check it" : ""}${stuck && since !== null ? ". The daily read has failed for three days: see the server's log" : ""}`,
     ar: `${lists.source.ar}: منذ ${arN(age, ["يوم", "يومين", "أيام", "يوماً"])}؛ ${since !== null ? `قُرئت ${minsAr(since)}` : reading ? "لم تُقرأ بعد" : "القراءة اليومية متوقفة"}${behind ? ". اجتمعت المجموعة بعدها ولم يتبعها إشعار الخزانة البريطانية: راجعوه" : ""}${stuck && since !== null ? ". تتعذّر القراءة اليومية منذ ثلاثة أيام: راجعوا سجل الخادم" : ""}` };
+}
+
+type BenchmarkCounts = { priced: number; none: number; failing: number; failing_since: string | null; oldest: string | null; tried: string | null };
+/**
+ * UN Comtrade's import prices (server/src/reference/comtrade.ts): red when a try has failed for over a day (the price
+ * kept is no longer being refreshed), a price was answered over 45 days ago (the monthly refresh missed), or products on
+ * files wait for their first fetch while nothing has been tried for a day (the job isn't running).
+ */
+export function benchmarksCheck(b: BenchmarkCounts & { waiting: number }, now = Date.now()): Check {
+  const days = (iso: string | null) => (iso ? (now - Date.parse(iso)) / 86_400_000 : null);
+  const failing = (days(b.failing_since) ?? 0) > 1, old = (days(b.oldest) ?? 0) > 45, stuck = b.waiting > 0 && (days(b.tried) ?? Infinity) > 1;
+  const m = (iso: string | null) => (iso ? Math.round((now - Date.parse(iso)) / 60_000) : null);
+  return { name: "benchmarks", ok: !failing && !old && !stuck,
+    detail: `${b.priced} products and origins priced, ${b.none} with none on Comtrade, ${b.failing} failing${b.failing ? ` (since ${mins(m(b.failing_since))})` : ""}, ${b.waiting} not fetched yet; the oldest price answered ${mins(m(b.oldest))}${failing ? ". Comtrade has failed for over a day: see the server's log" : ""}${old ? ". A price is over 45 days old: the monthly refresh missed it" : ""}${stuck ? ". Nothing tried for a day: the job isn't running" : ""}`,
+    ar: `منتجات ومناشئ لها سعر: ${b.priced}؛ بلا سعر في كومتريد: ${b.none}؛ تتعذّر: ${b.failing}${b.failing ? ` (${minsAr(m(b.failing_since))})` : ""}؛ لم تُجلب بعد: ${b.waiting}؛ أقدم سعر أُجيب ${minsAr(m(b.oldest))}${failing ? ". يتعذّر كومتريد منذ أكثر من يوم: راجعوا سجل الخادم" : ""}${old ? ". سعر عمره أكثر من 45 يوماً: فاته التحديث الشهري" : ""}${stuck ? ". لم تُجرَ أي محاولة منذ يوم: المهمة لا تعمل" : ""}` };
 }
 
 export async function opsStatus(pool: Pool, config: Config, jobs: Jobs) {
@@ -81,16 +97,16 @@ export async function opsStatus(pool: Pool, config: Config, jobs: Jobs) {
     }
   }
   if (jobs.benchmarks) {
-    const b = (await pool.query<{ n: number; failed: number; none: number }>("select count(*)::int as n, count(*) filter (where error is not null)::int as failed, count(*) filter (where usd_kg is null and error is null)::int as none from ref_benchmarks")).rows[0];
-    checks.push({ name: "benchmarks", ok: true, detail: `${b.n - b.failed - b.none} products and origins with a benchmark, ${b.none} with none on Comtrade, ${b.failed} to try again`,
-      ar: `منتجات ومناشئ لها مرجع: ${b.n - b.failed - b.none}؛ بلا مرجع في كومتريد: ${b.none}؛ لإعادة المحاولة: ${b.failed}` });
+    const b = (await pool.query<BenchmarkCounts>(`select count(*) filter (where usd_kg is not null)::int as priced, count(*) filter (where usd_kg is null and error is null)::int as none,
+      count(*) filter (where error is not null)::int as failing, min(failed_since) as failing_since, min(fetched_at) filter (where error is null) as oldest, max(checked_at) as tried from ref_benchmarks`)).rows[0];
+    checks.push(benchmarksCheck({ ...b, waiting: (await benchmarksWaiting(pool)).length }));
   }
   // the exchange rates: the bank publishes on working days, so a table older than four days means the fetch is failing
   if (jobs.fx) {
     const r = (await pool.query<{ day: string | null; at: string | null; n: number }>("select max(day) as day, max(fetched_at) as at, count(*) filter (where day = (select max(day) from ref_fx_rates))::int as n from ref_fx_rates")).rows[0];
     const old = r.day ? Math.round((Date.now() - Date.parse(`${r.day}T00:00:00Z`)) / 86_400_000) : null;
-    checks.push({ name: "reference:fx", ok: old !== null && old <= 4, detail: r.day ? `Central Bank of Kuwait, ${r.n} currencies for ${r.day}; fetched ${mins(ago(r.at))}` : "never fetched: estimates use round figures",
-      ar: r.day ? `بنك الكويت المركزي، العملات: ${r.n} ليوم ${r.day}؛ جُلبت ${minsAr(ago(r.at))}` : "لم تُجلب بعد: تستخدم التقديرات أرقاماً تقريبية" });
+    checks.push({ name: "reference:fx", ok: old !== null && old <= 4, detail: r.day ? `Central Bank of Kuwait, ${r.n} currencies for ${r.day}; fetched ${mins(ago(r.at))}` : "never fetched: no duty estimates or value comparisons until it is",
+      ar: r.day ? `بنك الكويت المركزي، العملات: ${r.n} ليوم ${r.day}؛ جُلبت ${minsAr(ago(r.at))}` : "لم تُجلب بعد: لا تقدير للرسوم ولا مقارنة للقيمة حتى تُجلب" });
   }
   // the regulation watcher: each source read within twice its interval, and the changes waiting for a reviewer
   if (jobs.regulationHours) {

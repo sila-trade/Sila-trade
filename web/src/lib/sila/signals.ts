@@ -1,4 +1,5 @@
 import { type Bi, lowerFirst } from "../i18n";
+import { fmtDate } from "../format";
 import { HOME } from "./home";
 import { atCustoms } from "./policy";
 import { clock } from "./env";
@@ -8,7 +9,7 @@ import { hasRate } from "./tariff";
 import type { Line, Shipment, State } from "./types";
 import { openAlerts } from "./kyb";
 import { measuresFor, measureText, sidesFor } from "./agency";
-import { LOOK_CLOSELY, lineKg, valuationOf, valuationText } from "./valuation";
+import { LOOK_CLOSELY, lineKg, valuationOf, valuationText, yearsSaid } from "./valuation";
 import { customsValue, valueUplift } from "./value";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
@@ -60,6 +61,21 @@ export function weighedLines(st: Pick<State, "docs">, s: Shipment): Line[] {
   });
 }
 
+/**
+ * Why a line has no reference price: Comtrade has none for the product from the line's country or from any (the only
+ * answer that says so), the last try to fetch one failed, or it isn't fetched yet. Without the server's states (the
+ * demo, its own table), a missing price is one Comtrade doesn't have.
+ */
+function noBenchmark(st: Pick<State, "benchmarkStates">, hs6: string, origin: string, from: Bi): Bi {
+  const states = st.benchmarkStates;
+  const each = [`${hs6}-${origin}`, `${hs6}-WLD`].map((k) => states?.[k]);
+  if (!states || each.every((x) => x?.state === "none"))
+    return b(`No reference price: Kuwait's import statistics (UN Comtrade) have no priced imports of HS ${hs6}, from ${from.en} or from any country`, `لا سعر مرجعي: لا تذكر إحصاءات واردات الكويت (UN Comtrade) واردات مسعّرة من الرمز ${hs6}، لا من ${from.ar} ولا من أي دولة`);
+  const failed = each.find((x): x is { state: "failed"; at: string } => x?.state === "failed");
+  if (failed) return b(`No reference price yet: UN Comtrade couldn't be reached for HS ${hs6} on ${fmtDate(failed.at, "en")}; Sila tries again`, `لا سعر مرجعي بعد: تعذّر الوصول إلى UN Comtrade للرمز ${hs6} في ${fmtDate(failed.at, "ar")}، وتعيد صلة المحاولة`);
+  return b(`No reference price yet: Kuwait's import prices for HS ${hs6} are being fetched from UN Comtrade`, `لا سعر مرجعي بعد: يجري جلب أسعار واردات الكويت للرمز ${hs6} من UN Comtrade`);
+}
+
 /** One comparison of a declared value: what it found (in line, or under the level worth a close look), or why there was none. */
 export type ValueFinding = { state: "ok" | "warn" | "bad" | "none"; text: Bi; stake?: number };
 
@@ -87,13 +103,13 @@ export function valueReview(st: State, s: Shipment) {
     else if (!lineKg(l)) bench = { state: "none", text: b("No net weight on the invoice or packing list line to compare a price per kilo", "لا وزن صافياً في بند الفاتورة أو قائمة التعبئة لمقارنة السعر للكيلو") };
     else {
       const v = valuationOf(l, { currency, uplift }, st.benchmarks);
-      if (!v) bench = { state: "none", text: b(`No reference price: Kuwait's import statistics (UN Comtrade) have no priced imports of HS ${hs6}, from ${from.en} or from any country`, `لا سعر مرجعي: لا تذكر إحصاءات واردات الكويت (UN Comtrade) واردات مسعّرة من الرمز ${hs6}، لا من ${from.ar} ولا من أي دولة`) };
+      if (!v) bench = { state: "none", text: noBenchmark(st, hs6, l.origin, from) };
       else {
         const state = v.ratio < level ? "bad" as const : "ok" as const;
         // (from every country where the line's own has no price)
         const src = v.world ? b(`all countries (none priced from ${from.en})`, `جميع الدول (لا أسعار من ${from.ar})`) : from;
-        const at = b(`${money(v.declared).en} ${v.per.en}; Kuwait's imports from ${src.en}: ${money(v.benchmark).en} (UN Comtrade, ${v.years}, CIF), ${Math.round(v.ratio * 100)}%`,
-          `${money(v.declared).ar} ${v.per.ar}؛ واردات الكويت من ${src.ar}: ${money(v.benchmark).ar} (UN Comtrade، ${v.years}، CIF)، ${Math.round(v.ratio * 100)}%`);
+        const at = b(`${money(v.declared).en} ${v.per.en}; Kuwait's imports from ${src.en}: ${money(v.benchmark).en} (UN Comtrade, ${yearsSaid(v.years).en}, CIF), ${Math.round(v.ratio * 100)}%`,
+          `${money(v.declared).ar} ${v.per.ar}؛ واردات الكويت من ${src.ar}: ${money(v.benchmark).ar} (UN Comtrade، ${yearsSaid(v.years).ar}، CIF)، ${Math.round(v.ratio * 100)}%`);
         // the export declaration, when it prices the line, gives the duty at stake instead
         const stake = state !== "ok" && !priced.has(hs6) && v.stake > 0 ? v.stake : undefined;
         bench = { state, text: stake ? b(`${at.en}. About ${money(stake).en} of duty at stake`, `${at.ar}. نحو ${money(stake).ar} من الرسوم معرّضة للخطر`) : at, ...(stake ? { stake } : {}) };

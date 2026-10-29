@@ -683,8 +683,9 @@ export const sanctionHits = pgTable("sanction_hits", {
 
 /**
  * Valuation benchmarks from UN Comtrade (Kuwait's imports, CIF), by product and origin (`hs6-CC`): per kilo, and per
- * item or square metre where Kuwait counts them, over the years they come from. A row without values: Comtrade had
- * nothing usable (or, with `error`, couldn't be reached and is tried again later).
+ * item or square metre where Kuwait counts them, over the years they come from. `fetchedAt`: when Comtrade last
+ * answered (none until it has); a row without values that it answered: Comtrade had nothing usable. `error`: the last
+ * try failed, `failures` times running since `failedSince`; the last price stays and the key is tried again.
  */
 export const refBenchmarks = pgTable("ref_benchmarks", {
   key: text("key").primaryKey(),
@@ -694,8 +695,11 @@ export const refBenchmarks = pgTable("ref_benchmarks", {
   usdUnit: doublePrecision("usd_unit"),
   unit: text("unit"),
   years: text("years"),
-  fetchedAt: ts("fetched_at").notNull(),
+  fetchedAt: ts("fetched_at"),
+  checkedAt: ts("checked_at").notNull().defaultNow(),
   error: text("error"),
+  failures: integer("failures").notNull().default(0),
+  failedSince: ts("failed_since"),
 });
 
 /**

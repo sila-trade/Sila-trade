@@ -16,6 +16,13 @@ const b = (en: string, ar: string): Bi => ({ en, ar });
 export type Benchmark = { usdKg: number; usdUnit?: number; unit?: "item" | "m2"; years: string };
 /** Benchmarks by `hs6-CC`: the server's, kept fresh from UN Comtrade (State.benchmarks), or the demo's table below. */
 export type Benchmarks = Record<string, Benchmark>;
+/**
+ * Why a key has no benchmark, where the server asked Comtrade (State.benchmarkStates): it answered it has none, or the
+ * last try failed (`at`). A key in neither isn't fetched yet.
+ */
+export type BenchmarkStates = Record<string, { state: "none" } | { state: "failed"; at: string }>;
+/** A benchmark's years in words: a span ("2024–2025"), or each where a year between had no figures ("2023, 2025"). */
+export const yearsSaid = (years: string): Bi => b(years.replace(", ", " and "), years.replace(", ", " و"));
 const BENCHMARK: Benchmarks = {
   "080410-SA": { usdKg: 1.63, years: "2023–2024" },
   "090421-IN": { usdKg: 2.64, years: "2023–2024" },
@@ -84,6 +91,6 @@ export function valuationOf(l: Line, s: Pick<Shipment, "currency"> & { uplift?: 
 export function valuationText(l: Line, v: NonNullable<ReturnType<typeof valuationOf>>): Bi {
   const n = (x: number, d = 2) => x.toLocaleString("en-GB", { minimumFractionDigits: d, maximumFractionDigits: d });
   const c = v.world ? b("all countries", "جميع الدول") : COUNTRY[l.origin] ?? b(l.origin, l.origin);
-  return b(`${noStop(l.desc.en)}: ${HOME.currency.code} ${n(v.declared)} ${v.per.en}, ${Math.round(v.ratio * 100)}% of the ${HOME.currency.code} ${n(v.benchmark)} on Kuwait's imports of this product from ${c.en} (UN Comtrade, ${v.years}, CIF). Duty at stake: about ${HOME.currency.code} ${n(v.stake, 0)}`,
-    `${noStop(l.desc.ar)}: ${n(v.declared)} ${HOME.currency.ar} ${v.per.ar}، أي ${Math.round(v.ratio * 100)}% من ${n(v.benchmark)} ${HOME.currency.ar} في واردات الكويت من هذا المنتج من ${c.ar} (UN Comtrade، ${v.years}، CIF). الرسوم المعرّضة للخطر: نحو ${n(v.stake, 0)} ${HOME.currency.ar}`);
+  return b(`${noStop(l.desc.en)}: ${HOME.currency.code} ${n(v.declared)} ${v.per.en}, ${Math.round(v.ratio * 100)}% of the ${HOME.currency.code} ${n(v.benchmark)} on Kuwait's imports of this product from ${c.en} (UN Comtrade, ${yearsSaid(v.years).en}, CIF). Duty at stake: about ${HOME.currency.code} ${n(v.stake, 0)}`,
+    `${noStop(l.desc.ar)}: ${n(v.declared)} ${HOME.currency.ar} ${v.per.ar}، أي ${Math.round(v.ratio * 100)}% من ${n(v.benchmark)} ${HOME.currency.ar} في واردات الكويت من هذا المنتج من ${c.ar} (UN Comtrade، ${yearsSaid(v.years).ar}، CIF). الرسوم المعرّضة للخطر: نحو ${n(v.stake, 0)} ${HOME.currency.ar}`);
 }

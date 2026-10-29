@@ -1,17 +1,18 @@
 import fs from "node:fs";
 import path from "node:path";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import type { Pool } from "pg";
 import type { State } from "@core/types";
 import { resetEnv } from "@core/env";
 import { cifUplift, signalsOf, valueReview } from "@core/signals";
 import { setRates } from "@core/tariff";
-import { valuationOf } from "@core/valuation";
+import { valuationOf, yearsSaid } from "@core/valuation";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 import { loadScenario } from "../src/core/fixtures";
 import { projection } from "../src/core/projection";
 import type { Getter } from "../src/lib/get";
-import { benchmarksFor, benchmarksFrom, fetchBenchmark, refreshBenchmarks } from "../src/reference/comtrade";
+import { benchmarksFor, benchmarksFrom, benchmarksWaiting, fetchBenchmark, refreshBenchmarks, retryAfter } from "../src/reference/comtrade";
+import { benchmarksCheck } from "../src/ops/status";
 import { execute } from "../src/core/execute";
 import { freshDb } from "./db";
 import { dbState } from "./state";
@@ -24,6 +25,8 @@ let pool: Pool, close: () => Promise<void>;
 const quiet = { info: () => {}, warn: () => {} };
 const asked: string[] = [];
 let limit = Infinity;
+// how the stand-in answers the data requests: Comtrade's figures, an error, or no rows
+let mode: "ok" | "503" | "empty" = "ok";
 const row = (period: number, cif: number, netWgt: number, more: object = {}) => ({ period: String(period), partnerCode: 156, partner2Code: 0, cmdCode: "940542", customsCode: "C00", motCode: 0, qtyUnitCode: 8, qty: netWgt, netWgt, cifvalue: cif, primaryValue: cif, isNetWgtEstimated: false, isQtyEstimated: false, ...more });
 const COMTRADE: Record<string, object[]> = {
   "2025-156-940542": [row(2025, 14227058.225, 2230861.34)],
@@ -43,6 +46,8 @@ const stand: Getter = async (url) => {
     { PartnerCode: 156, PartnerCodeIsoAlpha2: "CN", isGroup: false }, { PartnerCode: 792, PartnerCodeIsoAlpha2: "TR", isGroup: false },
     { PartnerCode: 280, PartnerCodeIsoAlpha2: "DE", isGroup: false, entryExpiredDate: "1990-12-31T00:00:00" }, { PartnerCode: 276, PartnerCodeIsoAlpha2: "DE", isGroup: false },
   ] });
+  if (mode === "503") return { status: 503, body: Buffer.from("Service Unavailable"), type: "text/plain", url };
+  if (mode === "empty") return json({ count: 0, data: [] });
   const p = u.searchParams;
   return json({ count: 1, data: COMTRADE[`${p.get("period")}-${p.get("partnerCode")}-${p.get("cmdCode")}`] ?? [] });
 };
@@ -69,7 +74,10 @@ afterAll(async () => { await close(); });
 
 describe("valuation benchmarks from UN Comtrade", () => {
   it("per kilo, from the years Kuwait reported its weights, the lower of the two most recent", async () => {
-    expect(await fetchBenchmark(ctx, "940542", "CN", 2026)).toEqual({ usdKg: 6.25, years: "2023–2025" });
+    // (2024's weight is estimated: the years used are 2023 and 2025, not a span)
+    expect(await fetchBenchmark(ctx, "940542", "CN", 2026)).toEqual({ usdKg: 6.25, years: "2023, 2025" });
+    expect(yearsSaid("2023, 2025")).toEqual({ en: "2023 and 2025", ar: "2023 و2025" });
+    expect(yearsSaid("2024–2025")).toEqual({ en: "2024–2025", ar: "2024–2025" });
     expect(asked.filter((u) => u.includes("cmdCode=940542"))).toHaveLength(3);
     // and per item where Kuwait counts them
     expect(await fetchBenchmark(ctx, "841821", "TR", 2026)).toEqual({ usdKg: 4.64, usdUnit: 317.07, unit: "item", years: "2024–2025" });
@@ -153,6 +161,82 @@ describe("valuation benchmarks from UN Comtrade", () => {
     limit = Infinity;
     expect(run.failed).toBe(1);
     expect((await pool.query("select count(*)::int as n from ref_benchmarks where error is not null")).rows[0].n).toBe(0);
+  });
+});
+
+// Findings 54 to 57: a price once fetched stays until Comtrade answers with another; a failed try is made again soon;
+// products new to Sila come first; customs is told why a line has no price; the monitoring line says when it is behind.
+describe("the import prices kept current", () => {
+  const customs = { kind: "seat" as const, ws: "customs" as const, org: "kgac", person: "p-noura" };
+  const fill = async () => {
+    mode = "ok";
+    await pool.query("delete from ref_benchmarks");
+    for (;;) { const r = await refreshBenchmarks(pool, ctx, quiet); if (!r.fetched && !r.none && !r.failed) break; }
+  };
+  const monthOld = (key?: string) => pool.query(`update ref_benchmarks set fetched_at = now() - interval '31 days'${key ? " where key = $1" : ""}`, key ? [key] : []);
+  const row = async (key: string) => (await pool.query("select usd_kg, years, error, failures, failed_since, fetched_at from ref_benchmarks where key = $1", [key])).rows[0];
+  afterEach(() => { mode = "ok"; });
+
+  it("a refresh Comtrade answers with an error keeps the price, and is tried again at the next run", async () => {
+    await fill(); await monthOld("940542-CN");
+    mode = "503";
+    expect(await refreshBenchmarks(pool, ctx, quiet)).toEqual({ fetched: 0, none: 0, failed: 1 });
+    expect(await row("940542-CN")).toMatchObject({ usd_kg: 6.25, years: "2023, 2025", error: expect.stringMatching(/503/), failures: 1, failed_since: expect.any(String) });
+    // customs still compares with it
+    expect((await projection(pool, customs)).benchmarks?.["940542-CN"]).toMatchObject({ usdKg: 6.25 });
+    // not again within the run's ten minutes; at the next run, and then less often, at most a day apart
+    mode = "ok";
+    expect(await refreshBenchmarks(pool, ctx, quiet)).toEqual({ fetched: 0, none: 0, failed: 0 });
+    expect([1, 2, 3, 4, 5, 9].map((n) => retryAfter(n) / 60_000)).toEqual([10, 40, 160, 640, 1440, 1440]);
+    expect(await refreshBenchmarks(pool, ctx, quiet, Date.now() + 11 * 60_000)).toEqual({ fetched: 1, none: 0, failed: 0 });
+    expect(await row("940542-CN")).toMatchObject({ usd_kg: 6.25, error: null, failures: 0, failed_since: null });
+  });
+
+  it("an answer with no figures for the years a price came from keeps it; a product Comtrade never priced has none", async () => {
+    await fill(); await monthOld("940542-CN");
+    mode = "empty";
+    expect(await refreshBenchmarks(pool, ctx, quiet)).toEqual({ fetched: 0, none: 0, failed: 1 });
+    expect(await row("940542-CN")).toMatchObject({ usd_kg: 6.25, error: expect.stringMatching(/no figures for 2023, 2025/) });
+    // Kuwait's imports of the product from every country: the stand-in never had a price for them
+    expect(await row("940542-WLD")).toMatchObject({ usd_kg: null, error: null, fetched_at: expect.any(String) });
+    const st = await projection(pool, customs);
+    expect(st.benchmarkStates?.["940542-WLD"]).toEqual({ state: "none" });
+    // a trader gets neither the prices nor why there are none
+    expect((await projection(pool, { kind: "seat", ws: "trade", org: "kap", person: "p-kap" })).benchmarkStates).toEqual({});
+  });
+
+  it("a product new to Sila is fetched before the monthly refreshes, and one that fails tells customs so", async () => {
+    await fill(); await monthOld();
+    await pool.query("delete from ref_benchmarks where key = '940542-CN'");
+    expect(await benchmarksWaiting(pool)).toEqual(["940542-CN"]);
+    asked.length = 0; mode = "503";
+    await refreshBenchmarks(pool, ctx, quiet);
+    expect(asked.find((u) => u.includes("cmdCode="))).toMatch(/partnerCode=156&cmdCode=940542/);
+    expect(await row("940542-CN")).toMatchObject({ usd_kg: null, fetched_at: null, error: expect.stringMatching(/503/) });
+    expect((await projection(pool, customs)).benchmarkStates?.["940542-CN"]).toEqual({ state: "failed", at: expect.stringMatching(/^20\d\d-/) });
+  });
+
+  it("customs reads why a line has no price: being fetched, couldn't be reached, or none on Comtrade", async () => {
+    const st = await projection(pool, customs);
+    setRates({ USD: 0.3065 }, { date: "2026-10-04", source: "Central Bank of Kuwait" });
+    const s = st.shipments.find((x) => x.id === "SF-26-0412")!;
+    const said = (benchmarkStates: State["benchmarkStates"]) => valueReview({ ...st, benchmarks: {}, benchmarkStates }, s)!.lines.find((x) => x.line.hs.startsWith("940542"))!.bench.text;
+    expect(said({}).en).toBe("No reference price yet: Kuwait's import prices for HS 940542 are being fetched from UN Comtrade");
+    expect(said({ "940542-CN": { state: "failed", at: "2026-10-29T03:00:00.000Z" } }).en).toBe("No reference price yet: UN Comtrade couldn't be reached for HS 940542 on 29 Oct 2026; Sila tries again");
+    // none from the line's country, the world's still to come: not "none" yet
+    expect(said({ "940542-CN": { state: "none" } }).en).toMatch(/being fetched/);
+    expect(said({ "940542-CN": { state: "none" }, "940542-WLD": { state: "none" } }).en).toMatch(/^No reference price: Kuwait's import statistics \(UN Comtrade\) have no priced imports of HS 940542/);
+  });
+
+  it("the monitoring line goes red when a try has failed for a day, a price is over 45 days old, or nothing is tried", () => {
+    const at = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
+    const base = { priced: 36, none: 16, failing: 0, failing_since: null, oldest: at(10), tried: at(0.01), waiting: 0 };
+    expect(benchmarksCheck(base)).toMatchObject({ ok: true, detail: "36 products and origins priced, 16 with none on Comtrade, 0 failing, 0 not fetched yet; the oldest price answered 10 days ago" });
+    expect(benchmarksCheck({ ...base, failing: 1, failing_since: at(0.5) }).ok).toBe(true);
+    expect(benchmarksCheck({ ...base, failing: 1, failing_since: at(1.5) })).toMatchObject({ ok: false, detail: expect.stringMatching(/1 failing \(since 36 h ago\).*Comtrade has failed for over a day/) });
+    expect(benchmarksCheck({ ...base, oldest: at(46) })).toMatchObject({ ok: false, detail: expect.stringMatching(/over 45 days old/) });
+    expect(benchmarksCheck({ ...base, waiting: 3, tried: at(2) })).toMatchObject({ ok: false, detail: expect.stringMatching(/the job isn't running/) });
+    expect(benchmarksCheck({ ...base, waiting: 3 }).ok).toBe(true);
   });
 });
 

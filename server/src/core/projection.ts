@@ -6,7 +6,7 @@ import { carries, lookupKey, registered } from "@core/lookup";
 import { VERSION } from "@core/seed";
 import type { Doc, KybAlert, Org, Person, Shipment, State, Ws } from "@core/types";
 import { snapshot, type Q } from "../db/q";
-import { benchmarksFor } from "../reference/comtrade";
+import { benchmarkStatesFor, benchmarksFor } from "../reference/comtrade";
 import { regulationState } from "../regulation/watch";
 import { screeningState } from "../screening/screening";
 import { latestRates } from "../reference/fx";
@@ -298,7 +298,10 @@ async function project(q: Q, v: Viewer, reach: Reach = {}): Promise<State> {
     const hs = String(l.hs ?? "").replace(/\D/g, "");
     if (hs.length >= 6 && /^[A-Za-z]{2}$/.test(l.origin ?? "")) keys.add(`${hs.slice(0, 6)}-${l.origin.toUpperCase()}`).add(`${hs.slice(0, 6)}-WLD`);
   }
-  st.benchmarks = admin || (v.kind === "seat" && v.ws === "customs") ? await benchmarksFor(q, [...keys]) : {};
+  const values = admin || (v.kind === "seat" && v.ws === "customs");
+  st.benchmarks = values ? await benchmarksFor(q, [...keys]) : {};
+  // and, where there is none, why: Comtrade has none, or the last try failed (not fetched yet where neither)
+  st.benchmarkStates = values ? await benchmarkStatesFor(q, [...keys]) : {};
   // the sanctions lists as last checked, and when the companies in view were last screened against them
   st.screening = await screeningState(q, Object.keys(st.orgs));
   // the Central Bank of Kuwait's rates the estimates convert with, so the browser's match the server's
