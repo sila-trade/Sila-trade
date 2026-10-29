@@ -84,6 +84,7 @@ The owner's, recorded so they are neither forgotten nor argued again. Earlier on
 | 28 Oct | The owner's decisions are in `PRACTICE-REVIEW.md` and in the ADRs (`docs/adr/`); a later ADR replaces an earlier decision, so a finding against a decision is checked against both. |
 | 28 Oct | Questions go to the owner only where the decision is the owner's; where the law, practice or a recorded decision answers, Sila decides by it and says so. |
 | 28 Oct | Stage 1's points: shelf life waits for the Kuwaiti sources; the invoice's sums agree to the currency's smallest unit; a lapsed certificate holds, and insurance the buyer didn't take adds nothing, as the law says (`EXPECTATIONS.md`). |
+| 29 Oct | The readiness sweep's and customs' value review's groups (L to V) approved, with these decisions. By road, the temperature records of chilled or frozen food are the carrier's and PAFN's at the border, not Sila's: they go with the truck and don't hold the declaration (finding 38, (a)). A broker replaced is appointed as the first was, through the same appointment; nothing it didn't prepare passes to it, and it prepares the declaration itself (48). No value signal where no duty is owed: an exemption, duty paid at the first point of entry or duty-free goods (58). The import prices stay on UN Comtrade's public data for now; a more reliable source is needed (parking lot). When a feed or a job fails, Sila's admin is told by a notification, seen on opening Sila (the parking lot's alerting). |
 
 ## Journal
 
