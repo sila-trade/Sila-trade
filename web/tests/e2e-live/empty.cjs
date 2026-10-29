@@ -7,7 +7,7 @@
 // BASE=http://localhost:8080 node tests/e2e-live/empty.cjs
 const fs = require("fs"); const path = require("path"); const { chromium } = require("playwright");
 // signing in and signing are Keycloak's pages (docs/adr/0015)
-const { addBroker, keycloak, signHere: kcSign, signIn, pickGoods, pickPort, setDates, onPages } = require("./lib.cjs");
+const { acceptOrder, addBroker, keycloak, signHere: kcSign, signIn, pickGoods, pickPort, setDates, onPages } = require("./lib.cjs");
 const B = process.env.BASE || "http://localhost:8080", OUT = path.resolve(__dirname, "out");
 const STAFF = "harbour-staff-2026-k", IMP = "bayan-imports-2026-r", BRK = "waha-clearing-2026-t", HEAD = "harbour-watch-2026-q";
 const PDF = (tag) => Buffer.from(`%PDF-1.7\n% ${tag}\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n`);
@@ -165,7 +165,7 @@ const out = [];
   // (signing on a link asks the code Sila e-mails the company, read from the link's own state)
   const sp = await page(); sp.link = req.token;
   const open = async (name) => {
-    await sp.goto(`${B}/request/?t=${req.token}`); await sp.waitForTimeout(1800);
+    await sp.goto(`${B}/request/?t=${req.token}`); await sp.waitForTimeout(1800); await acceptOrder(sp);
     const row = sp.locator("li").filter({ hasText: name }).getByRole("button", { name: /^(Upload|Send a correction)$/ });
     if (!(await row.count())) return false;
     await row.first().click(); await sp.waitForTimeout(500);
@@ -210,7 +210,7 @@ const out = [];
 
   // ---- the supplier writes to the importer from its link; the importer reads it on the file and answers
   sp.link = req.token;
-  await sp.goto("about:blank"); await sp.goto(`${B}/request/?t=${req.token}`); await sp.waitForTimeout(1800);
+  await sp.goto("about:blank"); await sp.goto(`${B}/request/?t=${req.token}`); await sp.waitForTimeout(1800); await acceptOrder(sp);
   await sp.locator("textarea").first().fill("Booked on MSC AURORA, loading today. Telex release as agreed.");
   await sp.getByRole("button", { name: "Send", exact: true }).first().click(); await sp.waitForTimeout(1200);
   const heard = await until(imp, (st) => st.messages.some((m) => /MSC AURORA/.test(m.text.en)));

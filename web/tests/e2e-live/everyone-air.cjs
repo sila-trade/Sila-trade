@@ -2,7 +2,7 @@
 // to Kuwait International Airport, a documentary collection through Burgan Bank. The forwarder issues the house air
 // waybill from its link; the importer names its bank, which takes the collection on by link and presents the documents outside Sila; the
 // licensed broker approves the declaration, Sila's last step. BASE=http://localhost:8080 node tests/e2e-live/everyone-air.cjs
-const { start } = require("./lib.cjs");
+const { start, acceptOrder } = require("./lib.cjs");
 const { parties, PW } = require("./parties.cjs");
 
 let t;
@@ -128,7 +128,7 @@ let t;
     ok(/'s documentary collection/.test(asked) && /Handle the collection/.test(asked) && !/documents received/.test(asked), `named, the bank is asked on its link to take the collection on; nothing reaches it before (${asked.split("\n").slice(0, 4).join(" / ")})`);
     await bk.getByRole("button", { name: /^Handle the collection$/ }).click(); await bk.waitForTimeout(1500);
     // the seller's documents go for collection with its collection instruction (URC 522 Art. 4), given on its link
-    await sp.goto("about:blank"); await sp.goto(`${B}/request/?t=${tok(sup)}`); await sp.waitForTimeout(1800);
+    await sp.goto("about:blank"); await sp.goto(`${B}/request/?t=${tok(sup)}`); await sp.waitForTimeout(1800); await acceptOrder(sp);
     const terms = sp.locator("#ct-account");
     ok(await terms.count() > 0, "the bank named, the supplier is asked for its collection instruction on its link");
     if (await terms.count()) {

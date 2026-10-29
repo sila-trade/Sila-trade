@@ -3,7 +3,7 @@
 // supplier gets its own link; and the importer asks its bank for Murabaha on a file paid by letter of credit, recording
 // the bank's decision from its letter (the bank not on Sila).
 // BASE=http://localhost:8080 node tests/e2e-live/sharing.cjs
-const { start } = require("./lib.cjs");
+const { start, acceptOrder } = require("./lib.cjs");
 const { parties, PW } = require("./parties.cjs");
 
 let t;
@@ -42,7 +42,7 @@ let t;
   const sup = Object.values(st.orgs).find((o) => o.name.en.startsWith("Ningbo Brightway"));
   const sp = await page("supplier"); const link = st.requests.find((r) => r.shipment === leds && r.to === sup?.id)?.token;
   await t.proformaOnLink(sp, link, "Chen Hao", { number: "BW-PI-26-1028", desc: "LED panel lights, 600 x 600 mm", hs: "940542000000", qty: 2400, unitPrice: 31, origin: "CN", bank: "Bank of China, Ningbo Branch", bic: "BKCHCNBJ92A", account: "6217 0040 0000 8812 1028" });
-  await sp.goto("about:blank"); await sp.goto(`${B}/request/?t=${link}`); await sp.waitForTimeout(1800);
+  await sp.goto("about:blank"); await sp.goto(`${B}/request/?t=${link}`); await sp.waitForTimeout(1800); await acceptOrder(sp);
   ok(/Another company sends your documents\?/.test(await sp.locator("#hand-over").innerText().catch(() => "")), "the supplier's link offers to hand its documents to another company");
   await sp.locator("#hand-over").getByRole("button", { name: /^Hand them over$/ }).first().click(); await sp.waitForTimeout(300);
   if (await sp.locator("#hand-to").count()) await sp.selectOption("#hand-to", "__new");

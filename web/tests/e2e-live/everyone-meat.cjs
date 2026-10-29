@@ -6,7 +6,7 @@
 // place is dated before the goods were made, which Sila's check sends back too. The supplier sends it put right, the
 // importer sends the documents on to its broker and customs.
 // BASE=http://localhost:8080 node tests/e2e-live/everyone-meat.cjs
-const { start } = require("./lib.cjs");
+const { start, acceptOrder } = require("./lib.cjs");
 const { parties, PW } = require("./parties.cjs");
 
 let t;
@@ -53,7 +53,7 @@ let t;
   // importer's transfer through its bank, the seller's confirmation the money arrived; then the shipping documents. A GCC
   // producer isn't asked to verify its company for it (only an eBL passing through it would)
   const sp = await page("supplier"); sp.link = tok(opened);
-  await sp.goto(`${B}/request/?t=${tok(opened)}`); await sp.waitForTimeout(1800);
+  await sp.goto(`${B}/request/?t=${tok(opened)}`); await sp.waitForTimeout(1800); await acceptOrder(sp);
   ok(/Proforma invoice/.test(await main(sp)) && !(await sp.getByRole("button", { name: "Give the details" }).count()), "the supplier's link asks for its proforma invoice first, not its company's details");
   await t.proformaOnLink(sp, tok(opened), "Khalid Al-Safi", { number: "ASM-PI-26-1207", currency: "SAR", desc: "Frozen bovine half-carcasses, halal slaughtered", hs: "020210000002", qty: 120, unitPrice: 1450, origin: "SA", bank: "Saudi National Bank", bic: "NCBKSAJE" });
   await col.goto("about:blank"); await col.goto(`${B}/trade/shipment/?id=${fileId}#documents`); await col.waitForTimeout(1800);
@@ -65,12 +65,12 @@ let t;
     if (await col.locator("#e-currency").count()) await col.selectOption("#e-currency", "SAR");
     ok(await send(col, PW.colleague, "the transfer confirmation"), "the importer pays through its bank and uploads the transfer confirmation (MT103), signed");
   } else ok(false, `the importer has no transfer confirmation to upload: ${(await main(col)).split("\n").slice(0, 30).join(" / ")}`);
-  await sp.goto("about:blank"); await sp.goto(`${B}/request/?t=${tok(opened)}`); await sp.waitForTimeout(1800);
+  await sp.goto("about:blank"); await sp.goto(`${B}/request/?t=${tok(opened)}`); await sp.waitForTimeout(1800); await acceptOrder(sp);
   const arrived = sp.getByRole("button", { name: /^Confirm the payment arrived$/ });
   if (await arrived.count()) { await arrived.click(); await sp.waitForTimeout(300); await sp.locator("#payment").getByRole("button", { name: /^Confirm$/ }).click(); await sp.waitForTimeout(1200); }
   const paid = await until(col, (st) => !!st.shipments.find((x) => x.id === fileId)?.advanceReceived);
   ok(!!paid.shipments.find((x) => x.id === fileId)?.advanceReceived, "the supplier confirms the payment arrived: it is asked for its shipping documents now");
-  await sp.goto("about:blank"); await sp.goto(`${B}/request/?t=${tok(paid)}`); await sp.waitForTimeout(1800);
+  await sp.goto("about:blank"); await sp.goto(`${B}/request/?t=${tok(paid)}`); await sp.waitForTimeout(1800); await acceptOrder(sp);
   const asked = (await sp.locator("main li").allInnerTexts()).map((x) => x.split("\n")[0]).filter(Boolean);
   seen("supplier's link asks for", asked.join(" / "));
   const docOnLink = async (name, fill) => {
@@ -139,7 +139,7 @@ let t;
   const back = await until(col, (st) => st.shipments.find((x) => x.id === fileId)?.checklist.find((i) => i.type === "HEALTH")?.state === "needs_correction");
   const hcBack = back.shipments.find((x) => x.id === fileId).checklist.find((i) => i.type === "HEALTH");
   ok(/names batch ASM-B-2610-06, not on the packing list \(ASM-B-2610-07\)/.test(hcBack?.reason?.en ?? ""), `Sila's check sends the health certificate back to the supplier at once: ${hcBack?.reason?.en ?? hcBack?.state}`);
-  await sp.goto("about:blank"); await sp.goto(`${B}/request/?t=${tok(back)}`); await sp.waitForTimeout(1800);
+  await sp.goto("about:blank"); await sp.goto(`${B}/request/?t=${tok(back)}`); await sp.waitForTimeout(1800); await acceptOrder(sp);
   ok(/ASM-B-2610-06/.test(await main(sp)), "the supplier's link says why, on the certificate");
   // the supplier puts the batch right; the certificate it sends is dated before the goods were made
   await docOnLink("Health certificate", async () => {
@@ -151,7 +151,7 @@ let t;
   const back2 = await until(col, (st) => { const i = st.shipments.find((x) => x.id === fileId)?.checklist.find((y) => y.type === "HEALTH"); return i?.state === "needs_correction" && /before the goods were made/.test(i?.reason?.en ?? ""); });
   const hcBack2 = back2?.shipments.find((x) => x.id === fileId)?.checklist.find((i) => i.type === "HEALTH");
   ok(/before the goods were made/.test(hcBack2?.reason?.en ?? ""), `Sila's check sends the second certificate back too: ${hcBack2?.reason?.en ?? hcBack2?.state}`);
-  await sp.goto("about:blank"); await sp.goto(`${B}/request/?t=${tok(back2 ?? await t.state(col))}`); await sp.waitForTimeout(1800);
+  await sp.goto("about:blank"); await sp.goto(`${B}/request/?t=${tok(back2 ?? await t.state(col))}`); await sp.waitForTimeout(1800); await acceptOrder(sp);
   await sp.screenshot({ path: `${t.OUT}/meat-2-supplier-back.png`, fullPage: true });
   ok(/before the goods were made/.test(await main(sp)), "the supplier's link says why, on the certificate");
 

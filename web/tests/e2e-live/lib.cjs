@@ -137,6 +137,14 @@ async function blPortImpl(p, name) {
   await pickPortImpl(p, name, "bl-pol");
 }
 
+/** the supplier reads the order on its file and accepts it before anything it sends: nothing when the page has no order to answer */
+async function acceptOrderImpl(p) {
+  const a = p.locator("#order").getByRole("button", { name: /^Accept the order$/ });
+  if (!(await a.count().catch(() => 0))) return false;
+  await a.first().click(); await p.waitForTimeout(1500);
+  return true;
+}
+
 /** sign in: Sila's sign-in goes straight to Keycloak's page, and back to the person's workspace */
 async function signInImpl(p, user, pw, home) {
   await p.goto(`${B}/login/`);
@@ -266,6 +274,7 @@ async function start() {
   /** open an item on a request link and choose its file; false when the link doesn't offer it */
   const openOnLink = async (p, token, name) => {
     p.link = token; await p.goto("about:blank"); await p.goto(`${B}/request/?t=${token}`); await p.waitForTimeout(1800);
+    await acceptOrderImpl(p);
     const row = p.locator("li").filter({ hasText: name }).getByRole("button", { name: /^(Upload|Send a correction|Fix)$/ });
     if (!(await row.count())) return false;
     await row.first().click(); await p.waitForTimeout(500);
@@ -456,7 +465,7 @@ async function start() {
     const sheet = await main(brk);
     ok(!/To the goods free to sell|After the filing|Record what the customs system shows|Customs release|Gate pass/.test(sheet), "nothing follows the filing on the sheet: Sila's part of the file ends there");
   };
-  return { B, OUT, out, ok, errs, browser, pages, page, file, main, onPages: onPagesImpl, keycloak, signHere, state, until, takeShipment, filed, mailTo, bankLink, local, signIn, accept, register, registerOnLink, acceptSurrender, papers, openOnLink, send, proformaOnLink, freightOnLink, giveChecklist, verifyApp, release, setDates: setDatesImpl, shareWithBank, creditOnLink, day, finish, pickGoods: pickGoodsImpl, pickPlace: pickPlaceImpl, pickPort: pickPortImpl, blPort: blPortImpl };
+  return { B, OUT, out, ok, errs, browser, pages, page, file, main, onPages: onPagesImpl, keycloak, signHere, state, until, takeShipment, filed, mailTo, bankLink, local, signIn, accept, register, registerOnLink, acceptSurrender, papers, openOnLink, send, proformaOnLink, freightOnLink, giveChecklist, verifyApp, release, setDates: setDatesImpl, shareWithBank, creditOnLink, day, finish, pickGoods: pickGoodsImpl, pickPlace: pickPlaceImpl, pickPort: pickPortImpl, blPort: blPortImpl, acceptOrder: acceptOrderImpl };
 }
 
 /**
@@ -536,4 +545,4 @@ async function layoutProblemsImpl(p) {
   });
 }
 
-module.exports = { start, layoutProblems: layoutProblemsImpl, B, OUT, onPages: onPagesImpl, addBroker: addBrokerImpl, keycloak: keycloakImpl, signHere: signHereImpl, signIn: signInImpl, enrol: enrolImpl, totpOf, pickGoods: pickGoodsImpl, pickPlace: pickPlaceImpl, pickPort: pickPortImpl, blPort: blPortImpl, setDates: setDatesImpl, dotted };
+module.exports = { start, layoutProblems: layoutProblemsImpl, B, OUT, onPages: onPagesImpl, addBroker: addBrokerImpl, keycloak: keycloakImpl, signHere: signHereImpl, signIn: signInImpl, enrol: enrolImpl, totpOf, pickGoods: pickGoodsImpl, pickPlace: pickPlaceImpl, pickPort: pickPortImpl, blPort: blPortImpl, setDates: setDatesImpl, acceptOrder: acceptOrderImpl, dotted };

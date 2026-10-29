@@ -4,7 +4,7 @@
 // the bill of lading is in, the importer pays the balance against its copy; the supplier keeps the original bills until it
 // confirms the balance arrived, then sends them; the shipping agent issues the delivery order against one.
 // BASE=http://localhost:8080 node tests/e2e-live/balance.cjs
-const { start } = require("./lib.cjs");
+const { start, acceptOrder } = require("./lib.cjs");
 const { parties, PW } = require("./parties.cjs");
 
 let t;
@@ -57,7 +57,7 @@ let t;
     return ok(await send(col, PW.colleague, label), `the importer pays through its bank and uploads the ${label.toLowerCase()} (MT103), signed`);
   };
   await transfer("Bank transfer confirmation", "BOC-MT103-26-0526", 22320);
-  await sp.goto("about:blank"); await sp.goto(`${B}/request/?t=${sp.link}`); await sp.waitForTimeout(1800);
+  await sp.goto("about:blank"); await sp.goto(`${B}/request/?t=${sp.link}`); await sp.waitForTimeout(1800); await acceptOrder(sp);
   { const b = sp.getByRole("button", { name: /^Confirm the payment arrived$/ });
     if (await b.count()) { await b.click(); await sp.waitForTimeout(300); await sp.locator("#payment").getByRole("button", { name: /^Confirm$/ }).click(); await sp.waitForTimeout(1200); } }
   st = await until(col, (x) => !!x.shipments.find((s) => s.id === fileId)?.balanceDue);
@@ -103,7 +103,7 @@ let t;
   ok(st.shipments.find((x) => x.id === fileId)?.checklist.find((i) => i.type === "BL")?.state === "checked", "the bill of lading is in, naming the agent at Shuwaikh");
 
   // ---- the balance, against the copy of the bill: the originals wait for it
-  await sp.goto("about:blank"); await sp.goto(`${B}/request/?t=${sp.link}`); await sp.waitForTimeout(1800);
+  await sp.goto("about:blank"); await sp.goto(`${B}/request/?t=${sp.link}`); await sp.waitForTimeout(1800); await acceptOrder(sp);
   { const card = await sp.locator("#originals").innerText().catch(() => "");
     ok(/Once you confirm .* balance reached you/.test(card) && !(await sp.locator("#orig-courier").count()), `the supplier's originals wait for the balance (${card.split("\n").slice(0, 2).join(" / ")})`); }
   await sp.screenshot({ path: `${t.OUT}/balance-1-supplier-waits.png`, fullPage: true });
@@ -127,13 +127,13 @@ let t;
   await ag.screenshot({ path: `${t.OUT}/balance-3-agent-waits.png`, fullPage: true });
 
   // ---- the supplier confirms the balance arrived, and sends the originals
-  await sp.goto("about:blank"); await sp.goto(`${B}/request/?t=${sp.link}`); await sp.waitForTimeout(1800);
+  await sp.goto("about:blank"); await sp.goto(`${B}/request/?t=${sp.link}`); await sp.waitForTimeout(1800); await acceptOrder(sp);
   { const b = sp.getByRole("button", { name: /^Confirm the balance arrived$/ });
     ok(await b.count() > 0, `the supplier's link offers to confirm the balance arrived (${(await sp.locator("#balance").innerText().catch(() => "")).split("\n").slice(0, 2).join(" / ")})`);
     if (await b.count()) { await b.first().click(); await sp.waitForTimeout(300); await sp.locator("#balance").getByRole("button", { name: /^Confirm$/ }).click(); await sp.waitForTimeout(1200); } }
   st = await until(col, (x) => !!x.shipments.find((s) => s.id === fileId)?.balanceReceived);
   ok(!!st.shipments.find((x) => x.id === fileId)?.balanceReceived, "the supplier confirms the balance reached its account");
-  await sp.goto("about:blank"); await sp.goto(`${B}/request/?t=${sp.link}`); await sp.waitForTimeout(1800);
+  await sp.goto("about:blank"); await sp.goto(`${B}/request/?t=${sp.link}`); await sp.waitForTimeout(1800); await acceptOrder(sp);
   // (asked once: the step above names the act, the card below is the form; FINDINGS 28)
   { const x = await sp.locator("main").innerText(); const n = (x.match(/Send the originals to/g) ?? []).length; ok(n === 1, `the supplier is asked once to send the originals (${n} times)`); }
   if (await sp.locator("#orig-courier").count()) {
@@ -184,7 +184,7 @@ let t;
   await col.getByRole("dialog").getByRole("button", { name: /^Record it$/ }).click();
   st = await until(col, (x) => !!x.shipments.find((s) => s.id === fileId)?.guarantee?.back);
   ok(!!st.shipments.find((x) => x.id === fileId)?.guarantee?.back, "an original goes to the agent, which returns the guarantee to the bank");
-  await sp.goto("about:blank"); await sp.goto(`${B}/request/?t=${sp.link}`); await sp.waitForTimeout(1500);
+  await sp.goto("about:blank"); await sp.goto(`${B}/request/?t=${sp.link}`); await sp.waitForTimeout(1500); await acceptOrder(sp);
   ok(/deposit arrived on .*, and the balance on/.test(await sp.locator("#balance").innerText().catch(() => "")), "the supplier's payment card closes to one line: the deposit and the balance, each with its day");
 
   await t.finish();

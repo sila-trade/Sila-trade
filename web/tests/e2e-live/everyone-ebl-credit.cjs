@@ -6,7 +6,7 @@
 // returns the bill with the discrepancies, takes the second and endorses it to the importer under its reference; the
 // importer surrenders it to the agent at Shuwaikh for the delivery order, and the licensed broker approves the
 // declaration. BASE=http://localhost:8080 node tests/e2e-live/everyone-ebl-credit.cjs
-const { start } = require("./lib.cjs");
+const { start, acceptOrder } = require("./lib.cjs");
 const { parties, PW } = require("./parties.cjs");
 
 let t;
@@ -136,7 +136,7 @@ let t;
     else ok(false, `the supplier's link has no ${name.toLowerCase()} to upload`);
   }
   // its own bank, which the credit nominates to take the documents: named by its trade finance e-mail
-  await sp.goto("about:blank"); await sp.goto(`${B}/request/?t=${sp.link}`); await sp.waitForTimeout(1800);
+  await sp.goto("about:blank"); await sp.goto(`${B}/request/?t=${sp.link}`); await sp.waitForTimeout(1800); await acceptOrder(sp);
   // optional, offered beside the eBL: the bank the supplier presents through
   await sp.getByRole("button", { name: "Present through your bank (optional)" }).first().click(); await sp.waitForTimeout(300);
   await sp.selectOption("#sb-pick", "__new"); await sp.waitForTimeout(300);
@@ -178,7 +178,7 @@ let t;
   const blIds = await fw.locator("main input, main select, main textarea").evaluateAll((xs) => xs.map((x) => x.id).filter(Boolean));
   for (const [id, v] of [["#bl-number", "SPRF2610412"], ["#bl-booking", "SPRF-BK-0412"], ["#bl-vessel", "COSCO SHIPPING ARIES"], ["#bl-voyage", "022W"], ["#bl-p0", "150"], ["#bl-w0", "5700"], ["#bl-m0", "58.4"], ["#bl-c0", "CSNU6184412"], ["#bl-s0", "CN4471820"]]) if (blIds.includes(id.slice(1))) await fw.fill(id, v); await t.blPort(fw, "Shekou");
   await fw.getByRole("button", { name: /Send to Foshan Hongda/ }).click(); await fw.waitForTimeout(1500);
-  await sp.goto("about:blank"); await sp.goto(`${B}/request/?t=${sp.link}`); await sp.waitForTimeout(1800);
+  await sp.goto("about:blank"); await sp.goto(`${B}/request/?t=${sp.link}`); await sp.waitForTimeout(1800); await acceptOrder(sp);
   await sp.getByRole("button", { name: "Approve the draft" }).click(); await sp.waitForTimeout(1200);
   await fw.goto("about:blank"); await fw.goto(blPage); await fw.waitForTimeout(1800);
   await fw.locator("label").filter({ hasText: "eBL to order" }).click();
@@ -192,7 +192,7 @@ let t;
 
   // ================================================================ title follows the credit
   // the supplier's next step is its own bank: one click, its signature with the code Sila e-mails it
-  await sp.goto("about:blank"); await sp.goto(`${B}/request/?t=${sp.link}`); await sp.waitForTimeout(1800);
+  await sp.goto("about:blank"); await sp.goto(`${B}/request/?t=${sp.link}`); await sp.waitForTimeout(1800); await acceptOrder(sp);
   ok(/Pass it to the bank with the documents/.test(await main(sp)), "the supplier's file says the eBL goes to the bank with the documents");
   { const terms = sp.getByText("We accept Sila's eBL terms", { exact: false }); if (await terms.count()) await terms.first().click(); }
   await sp.screenshot({ path: `${t.OUT}/credit-3-supplier-holds.png`, fullPage: true });

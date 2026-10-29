@@ -5,7 +5,7 @@
 // importer moves a file from sea to air before the bill is in; and leaves the clearance of a file with no broker to its
 // forwarder.
 // BASE=http://localhost:8080 node tests/e2e-live/choices.cjs
-const { start } = require("./lib.cjs");
+const { start, acceptOrder } = require("./lib.cjs");
 const { parties, PW } = require("./parties.cjs");
 
 let t;
@@ -49,7 +49,7 @@ let t;
   let st = await until(col, (x) => !!fileOf(x, rice));
   const sup = Object.values(st.orgs).find((o) => o.name.en.startsWith("Kohinoor"));
   const sp = await page("supplier"); sp.link = st.requests.find((r) => r.shipment === rice && r.to === sup?.id)?.token;
-  await sp.goto(`${B}/request/?t=${sp.link}`); await sp.waitForTimeout(1800);
+  await sp.goto(`${B}/request/?t=${sp.link}`); await sp.waitForTimeout(1800); await acceptOrder(sp);
   { const card = await sp.locator("#carriage").innerText().catch(() => "");
     ok(/In containers\./.test(card) && /In bulk, on a chartered vessel\?/.test(card), `under CFR the supplier's link asks how the goods travel (${card.split("\n").join(" / ")})`); }
   await sp.locator("#carriage").getByRole("button", { name: /In bulk, on a chartered vessel/ }).click(); await sp.waitForTimeout(1200);
@@ -91,7 +91,7 @@ let t;
       if (order) await sp2.selectOption("#e-consignee", order); }
     ok(await send(sp2, "Chen Hao", "Bill of lading"), "the supplier sends the bill of lading, signed");
   } else ok(false, `the supplier's link has no bill of lading to send: ${(await main(sp2)).split("\n").slice(0, 20).join(" / ")}`);
-  await sp2.goto("about:blank"); await sp2.goto(`${B}/request/?t=${sp2.link}`); await sp2.waitForTimeout(1800);
+  await sp2.goto("about:blank"); await sp2.goto(`${B}/request/?t=${sp2.link}`); await sp2.waitForTimeout(1800); await acceptOrder(sp2);
   { const card = await sp2.locator("#originals").innerText().catch(() => "");
     ok(/Or surrender them at the carrier's office at origin/.test(card), `the supplier may send the originals by courier, or have the bill released by telex (${card.split("\n").join(" / ")})`); }
   await sp2.locator("#originals").getByRole("button", { name: /^Released by telex$/ }).click(); await sp2.waitForTimeout(300);

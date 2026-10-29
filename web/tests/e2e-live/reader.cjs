@@ -39,7 +39,7 @@ const PORT = Number(process.env.MODEL_PORT || 8098);
   /** open the packing list's upload on a supplier's link and choose the file */
   // (a supplier with its account on Sila works there: its link signs it in and opens the file in the account)
   const uploadPl = async (p, token, file, email) => {
-    p.link = token; await p.goto(`${B}/request/?t=${token}`); await p.waitForTimeout(1800);
+    p.link = token; await p.goto(`${B}/request/?t=${token}`); await p.waitForTimeout(1800); await kc.acceptOrder(p);
     const signIn = p.getByRole("link", { name: "Sign in" });
     if (email && /works in its Sila account/.test(await p.locator("main").innerText()) && await signIn.count()) {
       await signIn.first().click(); await kc.keycloak(p, email, PW); p.inAccount = true;

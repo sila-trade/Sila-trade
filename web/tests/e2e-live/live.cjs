@@ -3,7 +3,7 @@
 // confirmation, and the account page. BASE=http://localhost:8080 node tests/e2e-live/live.cjs
 const fs = require("fs"); const path = require("path"); const { execFileSync } = require("child_process"); const { chromium } = require("playwright");
 // signing in and signing are Keycloak's pages (docs/adr/0015)
-const { keycloak, signHere, signIn, enrol, onPages } = require("./lib.cjs");
+const { acceptOrder, keycloak, signHere, signIn, enrol, onPages } = require("./lib.cjs");
 // with a chain (ANCHOR_TEST_RPC: the node the server anchors to), the verify steps also prove the anchor
 const RPC = process.env.ANCHOR_TEST_RPC;
 const B = process.env.BASE || "http://localhost:8080", PW = "sila-dev-password-2026", OUT = path.resolve(__dirname, "out");
@@ -66,7 +66,7 @@ const photo = (shade) => {
 
   // ---- the supplier has its account on Sila: its link signs it in and opens the file there, in another browser
   const sup = await page();
-  await sup.goto(`${B}/request/?t=t-0412`); await sup.waitForTimeout(1800);
+  await sup.goto(`${B}/request/?t=t-0412`); await sup.waitForTimeout(1800); await acceptOrder(sup);
   ok(/works in its Sila account/.test(await main(sup)) && /SF-26-0412/.test(await main(sup)), "the supplier's link: it works in its account, where the link opens the file");
   await sup.getByRole("link", { name: "Sign in" }).click();
   await keycloak(sup, "chen.wei@everbright-light.cn", PW);
@@ -95,7 +95,7 @@ const photo = (shade) => {
   await sup.screenshot({ path: `${OUT}/2-supplier.png`, fullPage: true });
 
   // ---- and the commercial invoice, line by line: nothing is signed with a line missing its code, quantity or value
-  await sup.goto(`${B}/request/?t=t-0412`); await sup.waitForURL(/\/trade\/shipment\//, { timeout: 15000 }).catch(() => {}); await sup.waitForTimeout(1800);
+  await sup.goto(`${B}/request/?t=t-0412`); await sup.waitForURL(/\/trade\/shipment\//, { timeout: 15000 }).catch(() => {}); await sup.waitForTimeout(1800); await acceptOrder(sup);
   const invRow = sup.locator("li").filter({ hasText: "Commercial invoice" }).getByRole("button", { name: /^(Upload|Send a correction)$/ });
   ok(await invRow.count() > 0, "the supplier's link asks for the commercial invoice");
   await invRow.first().click(); await sup.waitForTimeout(500);

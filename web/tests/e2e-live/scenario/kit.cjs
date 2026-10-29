@@ -4,7 +4,7 @@
 // documents printed as their issuers would print them (docs.cjs).
 const fs = require("fs");
 const path = require("path");
-const { start } = require("../lib.cjs");
+const { start, acceptOrder } = require("../lib.cjs");
 const { printPdf } = require("./docs.cjs");
 
 const PW = process.env.SCENARIO_PW;
@@ -46,8 +46,8 @@ async function stage(name, run) {
       }
       return undefined;
     },
-    /** go to a page fresh (a client-side route keeps the last state otherwise) */
-    go: async (p, url, wait = 1800) => { await p.goto("about:blank"); await p.goto(url.startsWith("http") ? url : `${B}${url}`); await p.waitForTimeout(wait); },
+    /** go to a page fresh (a client-side route keeps the last state otherwise); a supplier on its link accepts the order first */
+    go: async (p, url, wait = 1800) => { await p.goto("about:blank"); await p.goto(url.startsWith("http") ? url : `${B}${url}`); await p.waitForTimeout(wait); if (url.includes("/request/?t=")) await acceptOrder(p); },
     /** the first lines of the page, for a failure's message */
     seen: async (p, n = 30) => (await main(p).catch(() => "")).split("\n").filter(Boolean).slice(0, n).join(" / "),
   };

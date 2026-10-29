@@ -5,7 +5,7 @@
 // original bills: the importer records the bank's shipping guarantee, signed; the shipping agent issues the delivery
 // order against it from its link; once the bank has released the originals, the importer records one handed to the
 // agent. BASE=http://localhost:8080 node tests/e2e-live/plant.cjs
-const { start } = require("./lib.cjs");
+const { start, acceptOrder } = require("./lib.cjs");
 const { parties, PW } = require("./parties.cjs");
 
 let t;
@@ -65,7 +65,7 @@ let t;
   };
   await bk.goto(t.local(bankUrl)); await bk.waitForTimeout(2000);
   await bk.getByRole("button", { name: /^Handle the collection$/ }).click(); await bk.waitForTimeout(1500);
-  await sp.goto("about:blank"); await sp.goto(`${B}/request/?t=${sp.link}`); await sp.waitForTimeout(1800);
+  await sp.goto("about:blank"); await sp.goto(`${B}/request/?t=${sp.link}`); await sp.waitForTimeout(1800); await acceptOrder(sp);
   if (await sp.locator("#ct-account").count()) {
     await sp.fill("#ct-account", "CN58 BKCH 4000 0000 8812 0417"); await sp.fill("#ct-bank", "Bank of China, Guangzhou Branch");
     await sp.getByRole("button", { name: /^Give the instruction$/ }).click(); await sp.waitForTimeout(400);

@@ -5,7 +5,7 @@
 // closes the bank's space, after which the link shows nothing; the importer shares the file with customs, whose officer asks the
 // broker a question the broker answers; a second file is cancelled, and its supplier's link says so; the importer ends
 // the broker's mandate. BASE=http://localhost:8080 node tests/e2e-live/everyone-exceptions.cjs
-const { start } = require("./lib.cjs");
+const { start, acceptOrder } = require("./lib.cjs");
 const { parties, PW } = require("./parties.cjs");
 
 let t;
@@ -100,7 +100,7 @@ let t;
   // the supplier hears it by e-mail, sees the reason on its link and sends a corrected invoice
   let mail; for (let i = 0; i < 20 && !mail; i++) { mail = await t.mailTo("sales@hongda.example"); if (!mail) await sp.waitForTimeout(500); }
   ok(!!mail && mail.includes(sp.link), "the supplier is e-mailed its link");
-  await sp.goto("about:blank"); await sp.goto(`${B}/request/?t=${sp.link}`); await sp.waitForTimeout(1800);
+  await sp.goto("about:blank"); await sp.goto(`${B}/request/?t=${sp.link}`); await sp.waitForTimeout(1800); await acceptOrder(sp);
   ok(/unit price should be USD 120/.test(await main(sp)), "its link shows what needs correcting");
   if (await openOnLink(sp, sp.link, "Commercial invoice")) { await invoice("HD-INV-26-0311-A", "120"); ok(await send(sp, "Chen Jie", "the corrected invoice"), "the supplier sends a corrected invoice (USD 18,000)"); }
   else ok(false, `the link offers no correction: ${(await main(sp)).split("\n").slice(0, 20).join(" / ")}`);

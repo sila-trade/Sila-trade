@@ -2,7 +2,7 @@
 // flown from China, CIP, sent free of charge. No deal comes first and nothing is paid: the supplier's link asks at once
 // for its proforma invoice stating their value for customs, with its packing list; the broker's sheet says nothing is
 // paid, and estimates the duty on that value. BASE=http://localhost:8080 node tests/e2e-live/samples.cjs
-const { start } = require("./lib.cjs");
+const { start, acceptOrder } = require("./lib.cjs");
 const { parties, PW } = require("./parties.cjs");
 
 let t;
@@ -38,7 +38,7 @@ let t;
   const sup = Object.values(st.orgs).find((o) => o.name.en.startsWith("Zhongshan Brightway"));
   const tok = st.requests.find((r) => r.shipment === fileId && r.to === sup?.id)?.token;
   const sp = await page("supplier"); sp.link = tok;
-  await sp.goto(`${B}/request/?t=${tok}`); await sp.waitForTimeout(1800);
+  await sp.goto(`${B}/request/?t=${tok}`); await sp.waitForTimeout(1800); await acceptOrder(sp);
   ok(/Proforma invoice \(no commercial value\)/.test(await main(sp)), `the supplier's link asks at once for its proforma invoice for customs (${(await main(sp)).split("\n").filter((l) => /invoice|list|waybill/i.test(l)).slice(0, 4).join(" / ")})`);
 
   const docOnLink = async (name, fill) => {

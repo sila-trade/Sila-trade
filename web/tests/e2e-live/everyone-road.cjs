@@ -2,7 +2,7 @@
 // Saudi Arabia by truck through the Nuwaiseeb border, paid in advance. The supplier's GCC certificate of origin makes
 // it duty-free; the forwarder sends the CMR consignment note; the licensed broker approves the declaration, Sila's last
 // step, and customs at the border sees it. BASE=http://localhost:8080 node tests/e2e-live/everyone-road.cjs
-const { start } = require("./lib.cjs");
+const { start, acceptOrder } = require("./lib.cjs");
 const { parties, PW } = require("./parties.cjs");
 
 let t;
@@ -47,7 +47,7 @@ let t;
   // a duty-free GCC origin rests on the certificate of origin its chamber vouches for: the supplier, the producer, isn't
   // asked to verify its company for it (only an eBL passing through it would)
   const sp = await page("supplier"); sp.link = tok(sup);
-  await sp.goto(`${B}/request/?t=${tok(sup)}`); await sp.waitForTimeout(1800);
+  await sp.goto(`${B}/request/?t=${tok(sup)}`); await sp.waitForTimeout(1800); await acceptOrder(sp);
   ok(/Proforma invoice/.test(await main(sp)) && !(await sp.getByRole("button", { name: "Give the details" }).count()), "the supplier's link asks for its proforma invoice first, not its company's details");
 
   // paid in advance, in the trade's order: the proforma, the importer's transfer through its bank, the seller's
@@ -62,7 +62,7 @@ let t;
     if (await col.locator("#e-currency").count()) await col.selectOption("#e-currency", "SAR");
     ok(await send(col, PW.colleague, "the transfer confirmation"), "the importer pays through its bank and uploads the transfer confirmation (MT103), signed");
   } else ok(false, `the importer has no transfer confirmation to upload: ${(await main(col)).split("\n").slice(0, 30).join(" / ")}`);
-  await sp.goto("about:blank"); await sp.goto(`${B}/request/?t=${tok(sup)}`); await sp.waitForTimeout(1800);
+  await sp.goto("about:blank"); await sp.goto(`${B}/request/?t=${tok(sup)}`); await sp.waitForTimeout(1800); await acceptOrder(sp);
   const arrived = sp.getByRole("button", { name: /^Confirm the payment arrived$/ });
   if (await arrived.count()) { await arrived.click(); await sp.waitForTimeout(300); await sp.locator("#payment").getByRole("button", { name: /^Confirm$/ }).click(); await sp.waitForTimeout(1200); }
   const paid = await until(col, (st) => !!st.shipments.find((x) => x.id === fileId)?.advanceReceived);
@@ -77,7 +77,7 @@ let t;
     return ok(await send(who, signer, name), `${name.toLowerCase()} sent, signed`);
   };
   // two invoices on one truck (decided 26 October): the supplier adds the second, with its packing list, on its link
-  await sp.goto("about:blank"); await sp.goto(`${B}/request/?t=${tok(sup)}`); await sp.waitForTimeout(1800);
+  await sp.goto("about:blank"); await sp.goto(`${B}/request/?t=${tok(sup)}`); await sp.waitForTimeout(1800); await acceptOrder(sp);
   const more = sp.getByRole("button", { name: "Add an invoice" });
   if (await more.count()) { await more.click(); await sp.waitForTimeout(1200); }
   const two = await until(col, (st) => st.shipments.find((x) => x.id === fileId)?.checklist.filter((i) => i.part === 2).length === 2);

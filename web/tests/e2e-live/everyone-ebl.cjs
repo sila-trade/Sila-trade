@@ -3,7 +3,7 @@
 // in Sila as an eBL to order: the supplier holds it until paid, then endorses it to the importer, whose broker
 // surrenders it to the forwarder for the delivery order. PAFN checks the documents and plans its sample before
 // arrival; the licensed broker approves the declaration, Sila's last step. BASE=http://localhost:8080 node tests/e2e-live/everyone-ebl.cjs
-const { start } = require("./lib.cjs");
+const { start, acceptOrder } = require("./lib.cjs");
 const { parties, PW } = require("./parties.cjs");
 
 let t;
@@ -110,7 +110,7 @@ let t;
     await b.click(); await sp.waitForTimeout(400); await sign(sp, SUP_PW);
     return ok(true, `the supplier sends the ${name.toLowerCase()}, signed`);
   };
-  await sp.goto("about:blank"); await sp.goto(`${B}/request/?t=${tok(sup)}`); await sp.waitForTimeout(1800);
+  await sp.goto("about:blank"); await sp.goto(`${B}/request/?t=${tok(sup)}`); await sp.waitForTimeout(1800); await acceptOrder(sp);
   const asked = (await sp.locator("li").allInnerTexts()).map((x) => x.split("\n")[0]).filter(Boolean);
   ok(["Commercial invoice", "Packing list", "Certificate of origin", "Health certificate"].every((x) => asked.includes(x)), `the supplier's link asks for its invoice, packing list, certificate of origin and health certificate`);
   await docOnLink("Commercial invoice", async () => {
@@ -157,7 +157,7 @@ let t;
   const blIds = await fw.locator("main input, main select, main textarea").evaluateAll((xs) => xs.map((x) => x.id).filter(Boolean));
   for (const [id, v] of [["#bl-number", "NSCM2609881"], ["#bl-booking", "NSCM-BK-9881"], ["#bl-vessel", "MAERSK KENSINGTON"], ["#bl-voyage", "641W"], ["#bl-p0", "1520"], ["#bl-w0", "38456"], ["#bl-m0", "46.2"], ["#bl-c0", "MRKU5308411"], ["#bl-s0", "IN7781204"]]) if (blIds.includes(id.slice(1))) await fw.fill(id, v); await t.blPort(fw, "Nhava Sheva");
   await fw.getByRole("button", { name: /Send to Deccan Grain/ }).click(); await fw.waitForTimeout(1500);
-  await sp.goto("about:blank"); await sp.goto(`${B}/request/?t=${tok(sup)}`); await sp.waitForTimeout(1800);
+  await sp.goto("about:blank"); await sp.goto(`${B}/request/?t=${tok(sup)}`); await sp.waitForTimeout(1800); await acceptOrder(sp);
   await sp.getByRole("button", { name: "Approve the draft" }).click(); await sp.waitForTimeout(1200);
   await fw.goto("about:blank"); await fw.goto(blPage); await fw.waitForTimeout(1800);
   ok(!(await fw.locator("input[name=bl-kind]").first().isDisabled()), "with both companies verified, the eBL the file asks for can be issued");
@@ -174,7 +174,7 @@ let t;
   await fw.screenshot({ path: `${t.OUT}/ebl-2-issued.png`, fullPage: true });
 
   // paid on open account: the supplier endorses the eBL to the importer from its link
-  await sp.goto("about:blank"); await sp.goto(`${B}/request/?t=${tok(sup)}`); await sp.waitForTimeout(1800);
+  await sp.goto("about:blank"); await sp.goto(`${B}/request/?t=${tok(sup)}`); await sp.waitForTimeout(1800); await acceptOrder(sp);
   const sTerms = sp.getByText("We accept Sila's eBL terms", { exact: false });
   if (await sTerms.count()) await sTerms.first().click();
   await sp.getByRole("button", { name: /^Endorse to Bayan Foods/ }).click(); await sp.waitForTimeout(400);

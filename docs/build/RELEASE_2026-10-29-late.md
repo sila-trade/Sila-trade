@@ -23,7 +23,10 @@ failed). It carries the library as well, built earlier tonight.
 - **New tests:** `owner-run-29oct.test.ts` (9) and `library.test.ts` (8).
 - **Walks:** they accept the order where the supplier's step asks it. The message catalogue gains "{name} accepted the
   order". The live matrix suite accepts it from a signed-in supplier's page.
-- **Full gate:** see below.
+- **Full gate:** passed (db 390; core with every step's screens 6,913; text audit, coverage floor and web build).
+- **First CI round (59e6877) failed:** the live suites opened the supplier's link and expected its documents, which now
+  wait until it accepts the order. Nothing deployed. The suites now accept the order where the supplier first opens its
+  link (`acceptOrder` in `lib.cjs`, and in the scenario's `go`). The test that declines the order keeps it unanswered.
 
 ## Not in it
 
