@@ -36,7 +36,7 @@ Findings go to `FINDINGS.md`; what each rule should do goes to `EXPECTATIONS.md`
 | 2 | The mechanics checked against them (A–C, E), the coverage map (B3) | Checks on the walks; findings; fix batch | Fix batch committed 28 Oct, 22:24 (7381a0e to a1f2c4b); full gate: types, lint, 383 database tests, 6,725 core tests with every step's screens checked, the text audit |
 | 3 | Every window, on the fixed build (D) | Findings; fix batch | 12 findings (19 to 30: 4 S2, 8 S3); fix batch a748240 (5 new core tests, 4 live checks), quick gate 1,435 tests; the four-view crawl runs with stage 4's live suites |
 | 4 | Plumbing (F), then one release | Findings; fix batch; release | All 21 live suites and the four-view crawl from an empty database (a748240); the upgrade rehearsal (hosted's 429d62c, 49 of 49 pages); the full gate on d9ced7a; e-mail, storage and the scanner failing held by their tests; released 29 Oct, 02:41: 44b9f60 on sila, CI 8 of 8, the hosted check 25 of 25 (`RELEASE_2026-10-29.md`) |
-| R | The readiness sweep the owner asked for (29 Oct): the broker at every moment, the configurations stage 3 didn't show, the duty and the error turns | Findings 31 to 53; review groups L to S | Compiled for the owner's review: 23 findings (2 S1, one of them the owner's question; 13 S2; 8 S3); nothing fixed |
+| R | The readiness sweep the owner asked for (29 Oct): the broker at every moment, the configurations stage 3 didn't show, the duty and the error turns; then customs' signals and value | Findings 31 to 61; review groups L to V | Compiled for the owner's review: 31 findings (4 S1, one of them the owner's question; 18 S2; 9 S3), 8 of them customs' value (54 to 61); nothing fixed |
 | 5 | The owner's run on hosted (H) | Findings through the log | Ready: the owner's |
 
 **A. The goods and the documents.** The tariff (every 12-digit line against the published tariff: codes, names in
@@ -171,3 +171,25 @@ is filed before the truck arrives, the owner's to decide; a broker replaced afte
 to approve, seen on the new broker's sheet: "Prepared: Khalid Al-Mirqab", "Approve and sign"), 13 S2, 8 S3. Nothing fixed: the batch waits for the owner's approval of each group. Not defects, checked:
 a freight invoice without its amount on the sheet is the walks' data (the form requires the amount); the importer
 recording a bank's release while the bank works on Sila is the rule (MVP-PLAN §1).
+
+**29 Oct, 04:05. Customs' value, reviewed for the owner** (03:45 to 04:05 UTC). Asked for on top of the sweep: customs'
+signals and value figures exact, its functions working, the import prices and rates behind the duty at stake never
+going stale. Run, in this order:
+
+- **Every signal against its rule** (`signals.ts`): the checks customs sees (origin, duplicate, the invoice's sums, the
+  export declaration), a body's ban, the supplier, the value, an approval missing near arrival, short notice; and the
+  tests that hold each. The export declaration's signal and the desk's order have none (G4, G5).
+- **Test cases on the doubtful turns** (kept outside the repository, to become the fixes' tests): 9 cases, 6 failing as
+  findings 54 (twice, against the database: a 503 and an empty answer each erase a price of USD 6.25 a kilo), 55, 58
+  (KWD 399 at stake on an exempt file), 59 and 60. Passing: no figure reads NaN without a rate, the per-kilo comparison,
+  and the importer's remittance reaching customs.
+- **Customs on the live build**, as the desk officer, a walk's file priced at a fifth of Kuwait's imports, once plain and
+  once under PAI's exemption: 16 checks, 14 passing. The proof-of-price card offering to ask again is finding 60. The
+  monthly brief is the head of the post's, as the rules say. The exempt file read "Duty at stake: about KWD 61" while
+  its sheet said "None" (58).
+- **The feeds**: hosted's monitoring page (rates for 28 Oct, 131 currencies; 36 prices, 16 "none", 0 failed); the
+  schedule read for how current each stays, asleep and awake.
+
+8 findings (54 to 61), in three groups (`FINDINGS.md`, T to V): 2 S1 (a failed price refresh erases the price for a
+month; the duty at stake ignores the file's exemption and the duty paid at entry), 5 S2, 1 S3; with 49 extended to
+customs' value card. Nothing fixed: the batch waits for the owner's approval of each group.
