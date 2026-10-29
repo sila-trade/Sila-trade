@@ -1,5 +1,7 @@
 // Helpers for the live runs: a browser per person, signing, polling the server's state, the test mailbox, and the
 // screens every run goes through (registering, accepting an invitation, uploading papers).
+// when this run began: the days the suites enter count from it
+const T0 = Date.now();
 const fs = require("fs"); const path = require("path"); const { chromium } = require("playwright");
 const B = process.env.BASE || "http://localhost:8080", OUT = path.resolve(__dirname, "out");
 // PHONE=1: every person works on a phone's screen instead of a laptop's (Sila's staff at their desks)
@@ -431,7 +433,8 @@ async function start() {
     return send(p, signer, "the letter of credit");
   };
   /** a calendar day in Kuwait, n days from today (dates on Sila are Kuwait's) */
-  const day = (n) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kuwait" }).format(new Date(Date.now() + n * 864e5));
+  // (from the run's start: a run across midnight keeps its dates together)
+  const day = (n) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kuwait" }).format(new Date(T0 + n * 864e5));
   const finish = async () => {
     ok(errs.length === 0, `no page errors ${errs.slice(0, 3).join(" | ")}`);
     console.log(out.join("\n"));

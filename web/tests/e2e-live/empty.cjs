@@ -131,7 +131,8 @@ const out = [];
   await imp.getByRole("button", { name: /^Paper bill of lading/ }).click();
   await imp.getByRole("button", { name: /^Continue/ }).click(); await imp.waitForTimeout(400);
   await imp.selectOption("#post", "shuwaikh");
-  const day = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
+  // (a day in Kuwait, as Sila counts them, from the run's start: a run across midnight keeps its dates together)
+  const T0 = Date.now(), day = (n) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kuwait" }).format(new Date(T0 + n * 864e5));
   await imp.getByRole("button", { name: /^Continue/ }).click(); await imp.waitForTimeout(400);
   // the inspection report KUCAS clears the goods on is good to add, not required: the importer asks the supplier for it too
   { const tick = imp.getByRole("checkbox", { name: /Technical inspection report/ });
