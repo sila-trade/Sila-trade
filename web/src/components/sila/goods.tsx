@@ -9,7 +9,7 @@ import { customsValue, type ValuePart } from "@/lib/sila/value";
 import type { Me } from "@/lib/sila/me";
 import { confirmCodes } from "@/lib/sila/store";
 import { antiDumpingSaid } from "@/lib/sila/regulation/antidumping";
-import { conformityOf, dutyEstimate, dutyGap, FX_CBK, lineName, ratesAsOf } from "@/lib/sila/tariff";
+import { conformityOf, dutyEstimate, dutyGap, FX_CBK, lineName, postponedSaid, ratesAsOf } from "@/lib/sila/tariff";
 import type { Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { btn, Card, CardHeader, cx, Empty } from "../ui";
@@ -115,6 +115,7 @@ export function GoodsCard({ s, me }: { s: Shipment; me: Me }) {
               <div className="mt-0.5 text-muted"><span className={cx("ltr font-mono text-[12px]", (short || (ready && !x.tariff)) && "text-bad")}>{l.hs}</span> · {x.tariff ? L(lineName(x.tariff)) : !ready ? tx("checking Kuwait's tariff", "جارٍ التحقق من التعرفة الكويتية") : <span className="text-bad">{tx("not a line in Kuwait's tariff", "ليس بنداً في التعرفة الكويتية")}</span>}</div>
               {short && <div className="mt-0.5 text-bad">{tx(`Needs all 12 digits (has ${l.hs.length})`, `يحتاج 12 رقماً (فيه ${l.hs.length})`)}</div>}
               {x.specific && <div className="mt-0.5 text-warn">{tx(`Specific duty: ${x.tariff!.note}. Estimated at 5%.`, `رسوم نوعية: ${x.tariff!.note}. التقدير على 5%.`)}</div>}
+              {x.postponed && <div className="mt-0.5 text-warn">{L(postponedSaid(x.postponed, x.tariff?.rate))}</div>}
               {x.antiDumping && <div className="mt-0.5 text-muted">{L(antiDumpingSaid(x.antiDumping))}</div>}
               {x.prohibited.length > 0 && <div className="mt-0.5 font-medium text-bad">{tx("Import prohibited", "الاستيراد ممنوع")} ({x.prohibited.map(L).join(tx(", ", "، "))})</div>}
               {((agenciesOn() && x.agencies.length > 0) || (x.tariff && conformityOf(x.tariff))) && <div className="mt-0.5 text-faint">{[agenciesOn() && x.agencies.length ? `${tx("Released by", "تُفرج عنه")} ${x.agencies.map(L).join(tx(", ", "، "))}` : "", x.tariff && conformityOf(x.tariff) ? L(conformityOf(x.tariff)!) : ""].filter(Boolean).join(" · ")}</div>}

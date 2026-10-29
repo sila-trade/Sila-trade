@@ -687,20 +687,35 @@ export const currencies = () => { const all = Object.keys(table()); return [...n
  * One goods line against Kuwait's tariff: the line, its rate here, the agencies it needs, and the duty on its value.
  * `exempt`: a plant's input under PAI's industrial exemption for the shipment (GCC Unified Industrial Regulation Art. 17(1)).
  */
+/**
+ * Lines whose tariff rate customs has postponed, with the instruction that did: Customs Instruction 101/2022 put off the
+ * GCC tariff's 100% on nicotine cartridges and liquids "until further notice", and no later instruction has ended it.
+ * Estimated at the general 5%, as a specific duty is, until customs' own tariff gives the rate it charges.
+ */
+export const POSTPONED: Record<string, string> = {
+  "240412110000": "kgac-instr-101-2022", "240412120000": "kgac-instr-101-2022", "240412210000": "kgac-instr-101-2022", "240412220000": "kgac-instr-101-2022",
+};
 export function dutyLine(l: Line, s: Pick<Shipment, "currency">, exempt = false, who?: Who) {
   const t = lineOf(l.hs);
   const gcc = GCC.includes(l.origin), arab = GAFTA.includes(l.origin), free = gcc || arab;
   // goods of GCC origin are duty-free under the customs union, and of Arab origin under GAFTA with its certificate;
-  // a specific duty is estimated at the general 5%
-  const rate = free || exempt ? 0 : t?.rate ?? 5;
+  // a specific duty, or a rate customs has postponed, is estimated at the general 5%
+  const postponed = !free && !exempt && l.hs ? POSTPONED[l.hs] : undefined;
+  const rate = free || exempt ? 0 : postponed ? 5 : t?.rate ?? 5;
   // an anti-dumping duty in force on the line's code and origin, on the same value, on top of the tariff's
   // (regulation/antidumping.ts): whether an exemption covers it too is customs' to decide, so it stays in the estimate
   const ad = who && !free ? antiDumping(l.hs, l.origin, who.names, who.day) : undefined;
   return {
-    tariff: t, gcc, arab, free, rate, exempt: exempt && !free, specific: !free && !exempt && !!t && t.rate === null,
+    tariff: t, gcc, arab, free, rate, exempt: exempt && !free, specific: !free && !exempt && !!t && t.rate === null, postponed,
     agencies: agencyNames(t?.agencies ?? []), prohibited: t ? barredBy(t) : [], antiDumping: ad,
     kwd: Math.round(toKwd(l.value, s.currency) * (rate + (ad?.rate ?? 0)) * 10) / 1000,
   };
+}
+/** A postponed rate, in words: what the tariff says, that customs put it off, and what Sila estimates meanwhile. */
+export function postponedSaid(law: string, rate?: number | null): Bi {
+  const by = INSTRUMENT[law]?.short ?? { en: law, ar: law };
+  return { en: `The tariff's ${rate ?? 100}% is postponed until further notice (${by.en}): estimated at 5% until customs' tariff gives the rate it charges.`,
+    ar: `نسبة التعرفة ${rate ?? 100}% مؤجلة حتى إشعار آخر (${by.ar}): التقدير على 5% إلى أن تبيّن تعرفة الجمارك النسبة المطبقة.` };
 }
 /** Who made or sold the goods (the certificate of origin's producer, then the exporter) and the day, for the anti-dumping duties. */
 export type Who = { names: string[]; day: string };

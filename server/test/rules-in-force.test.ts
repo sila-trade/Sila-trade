@@ -6,13 +6,15 @@ import { LIBRARY } from "@core/library";
 import { antiDumping } from "@core/regulation/antidumping";
 import { REQUIREMENTS } from "@core/regulation/requirements";
 import { seed } from "@core/seed";
+import { dutyLine } from "@core/tariff";
 import type { State } from "@core/types";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
 // Sila follows the instrument in force, the newest where several speak to the same thing (the owner, 29 October;
 // docs/build/KUWAIT-SOURCES-REVIEW.md): the signature authentication from the Public Authority for Manpower or the Ministry
 // of Social Affairs (K3, Instruction 11/2024), the undertaking not to dispose of imported chemicals (K2, 1/2025), who may
-// import chemicals (K13, 69/2022), and the anti-dumping duties in force on top of the tariff's (K15, 16/2025 and 25/2025).
+// import chemicals (K13, 69/2022), the nicotine lines' postponed 100% (K14, 101/2022), and the anti-dumping duties in force
+// on top of the tariff's (K15, 16/2025 and 25/2025).
 
 const AT = "2026-10-01T09:00:00.000Z";
 const imp = { org: "gulf", person: "p-fatima" }, broker = { org: "mirqab", person: "p-khalid" };
@@ -68,6 +70,13 @@ describe("the rules in force (the Kuwait sources review)", () => {
     // another origin, or before the measure applies
     expect(antiDumping("691010000000", "TR", [], day)).toBeUndefined();
     expect(antiDumping("691010000000", "CN", [], "2025-07-07")).toBeUndefined();
+  });
+
+  it("the nicotine cartridges and liquids whose 100% customs postponed are estimated at 5%, saying so; the e-cigarettes that came later are not among them (K14)", () => {
+    const line = (hs: string) => ({ hs, desc: { en: "", ar: "" }, unit: "PCE", origin: "CN", qty: 1, unitPrice: 100, value: 100, netKg: 1, grossKg: 1, packages: 1 });
+    expect(dutyLine(line("240412110000"), { currency: "KWD" })).toMatchObject({ rate: 5, postponed: "kgac-instr-101-2022", kwd: 5 });
+    expect(dutyLine(line("240412220000"), { currency: "KWD" })).toMatchObject({ rate: 5, postponed: "kgac-instr-101-2022" });
+    expect(dutyLine(line("240412310000"), { currency: "KWD" })).toMatchObject({ rate: 100, postponed: undefined });
   });
 
   it("the file's duty estimate adds it to the tariff's duty on the same value (K15)", () => {
