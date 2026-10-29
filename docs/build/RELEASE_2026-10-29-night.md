@@ -61,3 +61,5 @@ Next, with the texts in hand:
 
 ## Released
 
+Merged into `sila-redesign` as f58579a at 20:31 (UTC). CI passed on all 8 jobs. Deployed to sila at 21:13. The hosted
+check after it: 26 of 26 (its first try timed out at sign-in while Keycloak woke up).
