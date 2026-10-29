@@ -182,7 +182,7 @@ week); the place "Origin" in English on Arabic screens is the walks' test data.
 ## Questions for the owner
 
 Open 29 October: the Kuwait sources' findings K1 to K17 (`KUWAIT-SOURCES-REVIEW.md`), each the owner's to approve;
-K1 (MOFA's electronic attestation in place of the embassy) and K14 (two duty rates to settle) first.
+K1 (MOFA's electronic attestation, the broker's step; corrected: the embassy's legalisation isn't shown to have ended) and K14 (the nicotine lines' rate) first. The owner's decision the same evening: Sila follows the instrument in force, the newest where several speak to the same thing.
 
 Answered 29 October (`FINISH-PLAN.md`, Decisions): finding 38, (a): by road the temperature records go with the truck to
 PAFN at the border and are nothing of Sila's; a broker replaced is appointed as the first was and prepares the
