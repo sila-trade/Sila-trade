@@ -215,6 +215,9 @@ function matrix(k) {
   async function workspace(R, who) {
     const p = who.page;
     await go(p, who.url(R), 2200);
+    // the supplier reads the order first, where its step would be, and accepts it
+    const accept = p.locator("#order").getByRole("button", { name: /^Accept the order$/ });
+    if (await accept.count()) { await accept.click(); await p.waitForTimeout(900); await signIfAsked(p, who); R.log(who, "reads the order and accepts it"); return true; }
     const step = await stepOf(p);
     if (!step) return false;
     R.view(who, `${step.tone} | ${step.title} | ${step.body}`);
