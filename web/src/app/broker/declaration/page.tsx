@@ -14,14 +14,13 @@ import { OrgLine, RouteLine, useTx } from "@/components/sila/bits";
 import { StepList } from "@/components/sila/steps";
 import { AfterFiling } from "@/components/sila/after-filing";
 import { EndingCard } from "@/components/sila/ending";
-import { dutySaid, filingDocs, govChecks, reportIdOf, SHEET_GROUPS, sheetRows, tariffQty } from "@/lib/sila/filing";
+import { dutySaid, filingDocs, govChecks, reportIdOf, SHEET_GROUPS, sheetDuty, sheetRows, tariffQty } from "@/lib/sila/filing";
 import { SignDrawer } from "@/components/sign-drawer";
 import { fmtDate, fmtFils, fmtFilsNum, fmtNum } from "@/lib/format";
-import { dutyEstimate, lineName, lineOf } from "@/lib/sila/tariff";
+import { lineName, lineOf } from "@/lib/sila/tariff";
 import { SaveFile } from "@/components/live/file";
-import { customsValue, valueUplift } from "@/lib/sila/value";
 import { AGENT_NAME, COUNTRY, docOn, packagesIn } from "@/lib/sila/catalog";
-import { docOf, isOpen } from "@/lib/sila/engine";
+import { docOf, goodsLines, isOpen, shippedInvoice } from "@/lib/sila/engine";
 import { useMe } from "@/lib/sila/me";
 import { isLicensed, teamOf } from "@/lib/sila/roles";
 import { approveDeclaration, prepareDeclaration, recordFiled } from "@/lib/sila/store";
@@ -90,14 +89,15 @@ function Inner() {
   if (!s) return waiting ? null : <Card><Empty icon="drafts" title={tx("File not found", "الملف غير موجود")} action={<Link href="/broker/" className={btn.secondary}>{tx("Back to the desk", "العودة إلى المكتب")}</Link>} /></Card>;
   const d = s.declaration;
   const imp = st.orgs[s.importer];
-  const inv = docOf(st, s, "INV"), pl = docOf(st, s, "PL");
-  const lines = inv?.lines ?? [];
+  // the goods the declaration states: the file's lines (of an invoice shipped in parts, the part this file carries)
+  const inv = docOf(st, s, "INV"), pl = docOf(st, s, "PL"), shipped = shippedInvoice(st, s) ?? inv;
+  const lines = inv?.lines?.length ? goodsLines(st, s) : [];
   const src = (doc?: Doc) => doc ? <span className="whitespace-nowrap text-[12px] text-faint">{L(docOn(s, doc.type, "short"))}{doc.version > 1 ? ` v${doc.version}` : ""}</span> : null;
   const history = (hs: string) => st.shipments.filter((o) => o.id !== s.id && o.importer === s.importer && o.checklist.some((i) => i.type === "INV" && i.doc && st.docs[i.doc]?.lines?.some((l) => l.hs === hs))).length;
   const n = (x: number) => fmtNum(x, lang);
   const header = sheetRows(st, s, me.org, { L, tx, lang }), duty = dutySaid(st, s, { L, tx, lang });
   const attached = filingDocs(st, s);
-  const est = dutyEstimate(lines, { currency: inv?.currency?.trim().toUpperCase() || s.currency }, valueUplift(customsValue(st, s)));
+  const est = sheetDuty(st, s);
   const reportId = reportIdOf(s);
   const pkg = `/broker/package/?id=${s.id}`;
   const who = (p?: string) => L(st.people[p ?? ""]?.name ?? { en: "", ar: "" });
@@ -281,7 +281,7 @@ function Inner() {
                 </li>
               );
             })}
-            <li className="flex items-center justify-between gap-2 px-5 py-3 font-semibold"><span>{tx("Total", "الإجمالي")}</span><span className="tabular-nums">{inv?.currency} {n(inv?.total ?? 0)} · {fmtFils(est.kwd, lang)}</span></li>
+            <li className="flex items-center justify-between gap-2 px-5 py-3 font-semibold"><span>{tx("Total", "الإجمالي")}</span><span className="tabular-nums">{inv?.currency} {n(shipped?.total ?? 0)} · {fmtFils(est.kwd, lang)}</span></li>
           </ul>
         )}
         {lines.length === 0 ? <p className="px-5 py-4 text-[12.5px] text-muted">{tx("Waiting for the invoice.", "بانتظار الفاتورة.")}</p> : (
@@ -320,7 +320,7 @@ function Inner() {
                 <td colSpan={2} />
                 <td className="px-3 py-3 text-end tabular-nums">{n(pl?.netKg ?? lines.reduce((a, l) => a + l.netKg, 0))}</td>
                 <td className="px-3 py-3 text-end tabular-nums">{n(pl?.grossKg ?? lines.reduce((a, l) => a + l.grossKg, 0))}</td>
-                <td className="px-3 py-3 text-end tabular-nums">{n(inv?.total ?? 0)}</td>
+                <td className="px-3 py-3 text-end tabular-nums">{n(shipped?.total ?? 0)}</td>
                 <td />
                 <td className="px-3 py-3 text-end tabular-nums">{fmtFilsNum(est.kwd, lang)}</td>
               </tr></tfoot>
@@ -329,7 +329,7 @@ function Inner() {
         )}
       </Card>
       <SignDrawer open={sign} onClose={() => setSign(false)} tone="broker" act={{ name: "approveDeclaration", subject: s.id }} title={tx(`Approve the declaration for ${s.id}`, `اعتماد البيان للملف ${s.id}`)}
-        fields={[{ label: tx("File", "الملف"), value: s.id, mono: true }, { label: tx("Importer", "المستورد"), value: L(imp.name) }, { label: tx("Lines", "البنود"), value: String(lines.length) }, { label: tx("HS codes", "الرموز"), value: lines.map((l) => l.hs).join(", "), mono: true }, { label: tx("Invoice total", "إجمالي الفاتورة"), value: `${inv?.currency ?? ""} ${n(inv?.total ?? 0)}` }]}
+        fields={[{ label: tx("File", "الملف"), value: s.id, mono: true }, { label: tx("Importer", "المستورد"), value: L(imp.name) }, { label: tx("Lines", "البنود"), value: String(lines.length) }, { label: tx("HS codes", "الرموز"), value: lines.map((l) => l.hs).join(", "), mono: true }, { label: tx("Invoice total", "إجمالي الفاتورة"), value: `${inv?.currency ?? ""} ${n(shipped?.total ?? 0)}` }]}
         confirmLabel={tx("Approve declaration", "اعتمدوا البيان")} onSigned={() => approveDeclaration(me.actor, s.id)} />
     </>
   );

@@ -62,7 +62,8 @@ const UNIT_OF: Record<string, "item" | "m2"> = { pcs: "item", sets: "item", "m²
 export const lineKg = (l: Pick<Line, "netKg" | "qty" | "unit">): number =>
   l.netKg || (/^(kg|kgs|kilos?|kilograms?)$/i.test(l.unit ?? "") ? l.qty : /^(t|mt|tonnes?|tons?|metric tons?)$/i.test(l.unit ?? "") ? l.qty * 1000 : 0) || 0;
 
-export function valuationOf(l: Line, s: Pick<Shipment, "currency"> & { uplift?: number }, table?: Benchmarks) {
+/** `rate`: the line's rate as the file pays duty (engine.ts `stakeRate`); the tariff's where not given. */
+export function valuationOf(l: Line, s: Pick<Shipment, "currency"> & { uplift?: number; rate?: number }, table?: Benchmarks) {
   // the real product compares only with what the server fetched; the demo with its own table. Where Kuwait's imports
   // of the product from the line's country give no price, its imports from every country do (`world`)
   const t = table ?? (fabricating() ? BENCHMARK : {}), hs6 = l.hs.replace(/\D/g, "").slice(0, 6);
@@ -82,7 +83,7 @@ export function valuationOf(l: Line, s: Pick<Shipment, "currency"> & { uplift?: 
   ];
   if (bm.usdUnit && bm.unit && UNIT_OF[l.unit] === bm.unit && l.qty) measures.push({ per: bm.unit, declared: cif / l.qty, benchmark: kwd(bm.usdUnit), qty: l.qty });
   const m = measures.reduce((a, x) => (x.declared / x.benchmark > a.declared / a.benchmark ? x : a));
-  const rate = dutyLine(l, s).rate;
+  const rate = s.rate ?? dutyLine(l, s).rate;
   const stake = Math.round(Math.max(0, m.benchmark - m.declared) * m.qty * (rate / 100) * 1000) / 1000;
   return { ...m, ratio: m.declared / m.benchmark, rate, stake, years: bm.years, per: PER[m.per], world };
 }

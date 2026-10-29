@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { CircleAlert, CircleCheck, CircleDashed, CircleX, FileSearch, FileText, Scale, ShieldAlert, ShieldCheck } from "lucide-react";
 import { fmtDate, fmtNum } from "@/lib/format";
 import { POSTS } from "@/lib/sila/catalog";
-import { docOf, exportGaps, goodsLines, isDeclared, land, landIn, originClaim, progress } from "@/lib/sila/engine";
+import { docOf, exportGaps, isDeclared, land, landIn, originClaim, progress, shippedInvoice } from "@/lib/sila/engine";
 import { deciders, decisionOf, forAgency, outcomeName, pathName, regimeOf } from "@/lib/sila/agency";
 import { type Bi, lowerFirst } from "@/lib/i18n";
 import type { Me } from "@/lib/sila/me";
@@ -19,9 +19,10 @@ import { AnswerBy, byOf, OrgLine, rel, useNow, useTx } from "./bits";
 import { TariffNote } from "./tariff-codes";
 import { DocInline } from "./doc-inline";
 import { isOpenForCustoms, sharedAt } from "@/lib/sila/brief";
-import { dotted, dutyEstimate } from "@/lib/sila/tariff";
+import { dotted } from "@/lib/sila/tariff";
+import { ownDuty, sheetDuty } from "@/lib/sila/filing";
 import { Cites } from "./law";
-import { customsValue, valueUplift } from "@/lib/sila/value";
+import { customsValue } from "@/lib/sila/value";
 import { ValueAndDuty } from "./goods";
 import { HOME } from "@/lib/sila/home";
 import { LIVE } from "@/lib/mode";
@@ -175,7 +176,8 @@ export function ValueCard({ s, st, me }: { s: Shipment; st: State; me?: Me }) {
   );
   const v = customsValue(st, s);
   const review = valueReview(st, s);
-  const total = inv.total ?? 0;
+  // (of an invoice shipped in parts, the part this file carries is what is declared)
+  const total = (shippedInvoice(st, s) ?? inv).total ?? 0;
   const d = Number(declared.replace(/[^\d.]/g, ""));
   const gap = d && total ? Math.round(((total - d) / total) * 1000) / 10 : null;
   const many = (review?.lines.length ?? 0) > 1;
@@ -185,13 +187,14 @@ export function ValueCard({ s, st, me }: { s: Shipment; st: State; me?: Me }) {
         action={review?.stake ? <span className="text-[12.5px] font-medium text-warn">{tx(`Duty at stake: about ${HOME.currency.code} ${fmtNum(Math.round(review.stake), lang)}`, `الرسوم المعرّضة للخطر: نحو ${fmtNum(Math.round(review.stake), lang)} ${HOME.currency.ar}`)}</span> : undefined} />
       {/* duty at stake on the price: customs asks for proof of the price paid (the remittance), which the importer sends */}
       {!!review?.stake && me?.ws === "customs" && (() => {
-        const asked = s.checklist.some((i) => i.question && i.type === "REMIT" && !i.doc);
-        return <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line px-5 py-3 text-[12.5px]">{asked ? <span className="text-muted">{tx("Proof of the price paid is asked for.", "طُلب إثبات الثمن المدفوع.")}</span>
+        // customs' own request, as its questions hold it (the item it opens is the importer's, on a list customs doesn't get)
+        const asked = s.customs.questions.filter((q) => q.type === "REMIT" && !q.org).pop();
+        return <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line px-5 py-3 text-[12.5px]">{asked ? <span className="text-muted">{asked.state === "answered" ? tx(`Proof of the price paid is in, ${fmtDate(asked.answer?.at ?? asked.at, "en")}.`, `وصل إثبات الثمن المدفوع، ${fmtDate(asked.answer?.at ?? asked.at, "ar")}.`) : tx(`Proof of the price paid asked for on ${fmtDate(asked.at, "en")}.`, `طُلب إثبات الثمن المدفوع في ${fmtDate(asked.at, "ar")}.`)}</span>
           : <><button onClick={() => askDocuments(me.actor, s.id, [{ type: "REMIT", text: { en: "Proof of the price paid for this invoice: the remittance or the bank's payment advice", ar: "إثبات الثمن المدفوع عن هذه الفاتورة: الحوالة أو إشعار الدفع من البنك" } }], byOf(by))} className="font-medium text-accent-text hover:underline">{tx("Ask for proof of the price paid", "اطلبوا إثبات الثمن المدفوع")}</button>
             <AnswerBy id="remit-by" value={by} onChange={setBy} /></>}</div>;
       })()}
       {/* what the duty comes to on the documents' figures, for the officer to set against the declaration */}
-      <div className="border-t border-line px-5 py-3.5 text-[12.5px]"><ValueAndDuty v={v} est={dutyEstimate(inv.lines?.length ? goodsLines(st, s) : [], { currency: inv.currency ?? s.currency }, valueUplift(v))} /></div>
+      <div className="border-t border-line px-5 py-3.5 text-[12.5px]"><ValueAndDuty v={v} est={sheetDuty(st, s)} said={ownDuty(st, s, { L, tx, lang })} /></div>
       {review && (
         <div className="border-t border-line px-5 py-3.5 text-[12.5px]">
           <h3 className="font-medium text-fg">{tx("What Sila compared it with", "ما قارنته صلة به")}</h3>

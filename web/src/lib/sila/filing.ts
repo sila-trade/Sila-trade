@@ -3,7 +3,8 @@ import { HOME } from "./home";
 import { termsIn, unitIn, type Bi, type Lang } from "../i18n";
 import { DUTY_BASIS, inSentence } from "./exemptions";
 import { agentRole, COUNTRY, docOn, MODE, packagesIn, paymentOf, POSTS, termsOf, TRANSPORT_ITEMS } from "./catalog";
-import { docOf, goodsLines, hash, inParts, originClaim, shippedInvoice } from "./engine";
+import { docOf, goodsLines, hash, inParts, originClaim, paidAtEntry, shippedInvoice } from "./engine";
+export { paidAtEntry } from "./engine";
 import { CUSTOMS, govNeeds, govUses } from "./gov";
 import { currentDocs } from "./view";
 import type { Doc, Line, Org, Shipment, State } from "./types";
@@ -49,18 +50,21 @@ export function sheetDuty(st: State, s: Shipment) {
   // (goods returned after repair abroad: the duty falls only on the value the repair added, a share of the invoice's)
   const ex = s.dutyExempt, total = inv?.total ?? (inv?.lines ?? []).reduce((a, l) => a + (l.value ?? 0), 0);
   const share = ex?.basis === "repaired" && ex.added !== undefined && total > 0 ? Math.min(1, ex.added / total) : 1;
-  return dutyEstimate(inv?.lines?.length ? goodsLines(st, s) : [], { currency: inv?.currency?.trim().toUpperCase() || s.currency }, valueUplift(customsValue(st, s)) * share, ex && ex.basis !== "repaired" ? ex.codes : []);
+  const est = dutyEstimate(inv?.lines?.length ? goodsLines(st, s) : [], { currency: inv?.currency?.trim().toUpperCase() || s.currency }, valueUplift(customsValue(st, s)) * share, ex && ex.basis !== "repaired" ? ex.codes : []);
+  // (duty paid at the goods' first point of entry into the GCC: none here)
+  return paidAtEntry(st, s) ? { ...est, kwd: 0, each: est.each.map((x) => ({ ...x, kwd: 0 })) } : est;
 }
 
 /**
  * Sila's duty estimate in words, as the sheet, the filing step and the package say it: duty-free as GCC goods only as far
  * as the certificate bears the claim out (as the file and customs see it), the duty otherwise; none when unrated.
  */
+
 /**
- * Foreign goods trucked in from another GCC state, cleared at their first point of entry there: the copy of its
- * declaration shows the duty paid for Kuwait's account, which Kuwait doesn't charge again (GCC customs union).
+ * The duty as the sheet says it where the file pays on terms of its own (an exemption, the duty paid at the first point
+ * of entry), for every screen that shows an estimate: one figure and one reason everywhere.
  */
-export const paidAtEntry = (st: Pick<State, "docs">, s: Shipment) => { const d = docOf(st, s, "ENTRYDECL"); return d?.dutyPaid ? d : undefined; };
+export const ownDuty = (st: State, s: Shipment, w: Words): string | undefined => (s.dutyExempt || paidAtEntry(st, s) ? dutySaid(st, s, w) : undefined);
 
 export function dutySaid(st: State, s: Shipment, { tx, lang }: Words): string | undefined {
   const entry = paidAtEntry(st, s);

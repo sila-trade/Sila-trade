@@ -661,6 +661,24 @@ export function shippedInvoice(st: Pick<State, "docs"> & Partial<Pick<State, "pa
   return { ...inv, lines: parts.flat() as Line[], total: Math.round(total * 100) / 100 };
 }
 
+/**
+ * Foreign goods trucked in from another GCC state, cleared at their first point of entry there: the copy of its
+ * declaration shows the duty paid for Kuwait's account, which Kuwait doesn't charge again (GCC customs union).
+ */
+export const paidAtEntry = (st: Pick<State, "docs"> & Partial<Pick<State, "papers">>, s: Shipment) => { const d = docOf(st, s, "ENTRYDECL"); return d?.dutyPaid ? d : undefined; };
+
+/**
+ * The rate a gap in a goods line's declared value would carry, as this file pays duty: the tariff's (none on GCC goods,
+ * nor on Arab goods with their certificate), but none where the duty was paid at the goods' first point of entry into
+ * the GCC, on the lines a recorded exemption covers, or on goods repaired abroad (their duty falls on the value the
+ * repair added, which no price of the goods measures). Every duty at stake customs is shown is figured at it.
+ */
+export function stakeRate(st: Pick<State, "docs"> & Partial<Pick<State, "papers">>, s: Shipment): (l: Line) => number {
+  const ex = s.dutyExempt;
+  if (paidAtEntry(st, s) || ex?.basis === "repaired") return () => 0;
+  return (l) => (ex?.codes.some((c) => !!l.hs && l.hs.startsWith(c)) ? 0 : dutyLine(l, s).rate);
+}
+
 function oneDocOf(st: Pick<State, "docs"> & Partial<Pick<State, "papers">>, s: Shipment, type: DocType): Doc | undefined {
   const it = s.checklist.find((i) => i.type === type && i.doc && !i.question && !i.part);
   // a document of this type sent again in answer to a question, newer than the checklist's, is the one that counts
@@ -1595,8 +1613,9 @@ export function kybNeed(st: Pick<State, "shipments" | "docs" | "orgs">, org: str
 }
 
 export function originClaim(st: Pick<State, "docs" | "orgs">, s: Shipment) {
-  const inv = docOf(st, s, "INV"), coo = docOf(st, s, "COO");
-  const free = (inv?.lines ?? linesOf(s)).filter((l) => originGroup(l.origin) !== "other");
+  // (of an invoice shipped in parts, the part this file carries)
+  const inv = docOf(st, s, "INV"), coo = docOf(st, s, "COO"), shippedLines = inv?.lines ? shippedInvoice(st, s)?.lines ?? [] : undefined;
+  const free = (shippedLines ?? linesOf(s)).filter((l) => originGroup(l.origin) !== "other");
   if (!free.length) return undefined;
   // the claim the certificate makes (a GCC certificate for GCC goods), else the shipment's own origin's: goods of the
   // other group in a mixed consignment need their own certificate
@@ -1605,8 +1624,10 @@ export function originClaim(st: Pick<State, "docs" | "orgs">, s: Shipment) {
   const lines = mine.length ? mine : free.filter((l) => originGroup(l.origin) === originGroup(free[0].origin));
   const country = lines[0].origin, group = originGroup(country) as "gcc" | "arab";
   const cur = { currency: inv?.lines ? invoiceCurrency(st, s) : s.currency };
-  // each line's duty if the claim failed: its value, the tariff's rate, the duty
-  const goods = lines.map((l) => { const d = dutyLine({ ...l, origin: "" }, cur); return { l, rate: d.rate, kwd: d.kwd, value: Math.round(toKwd(l.value, cur.currency) * 1000) / 1000 }; });
+  // each line's duty if the claim failed: its value at the rate the file would pay (none under its exemption or on duty
+  // paid at the first point of entry), the duty
+  const rateOf = stakeRate(st, s);
+  const goods = lines.map((l) => { const rate = rateOf({ ...l, origin: "" }); return { l, rate, kwd: Math.round(toKwd(l.value, cur.currency) * rate * 10) / 1000, value: Math.round(toKwd(l.value, cur.currency) * 1000) / 1000 }; });
   const stake = Math.round(goods.reduce((a, g) => a + g.kwd, 0));
   const producer = coo?.producer ? st.orgs[coo.producer] : undefined;
   const exp = st.orgs[s.exporter];
@@ -1708,7 +1729,7 @@ function originCheck(st: Pick<State, "docs" | "orgs">, s: Shipment, inv?: Doc): 
     const form = coo.form === "gcc" ? b("GCC certificate", "الشهادة الخليجية") : b("Arab certificate", "الشهادة العربية");
     const each = left.slice(0, 2).map((l) => {
       const arab = originGroup(l.origin) === "arab" && coo.form !== "arab";
-      const duty = dutyLine({ ...l, origin: "" }, { currency: invoiceCurrency(st, s) }).kwd;
+      const duty = Math.round(toKwd(l.value, invoiceCurrency(st, s)) * stakeRate(st, s)({ ...l, origin: "" }) * 10) / 1000;
       return b(`${l.desc.en}, of ${landIn(l.origin).en}, isn't on the ${form.en}: no certificate of origin on the file covers it${arab ? " (duty-free under GAFTA needs an Arab certificate of origin)" : ""}${duty ? `; about KWD ${fmt(Math.round(duty))} duty without one` : ""}`,
         `${l.desc.ar}، منشؤها ${land(l.origin).ar}، ليست في ${form.ar}: لا تغطيها شهادة منشأ في الملف${arab ? " (الإعفاء ضمن منطقة التجارة الحرة العربية يحتاج شهادة منشأ عربية)" : ""}${duty ? `؛ نحو ${fmt(Math.round(duty))} د.ك رسوماً دونها` : ""}`);
     });
@@ -1755,6 +1776,8 @@ export function exportGaps(st: Pick<State, "docs">, s: Shipment) {
   const more = valued ? Math.sign(COSTS_IN[rules.invoice] - COSTS_IN[rules.export]) : 0;
   const six = (hs: string) => hs.replace(/\D/g, "").slice(0, 6);
   const kwd = (v: number, c: string) => (hasRate(c) ? toKwd(v, c) : 0);
+  // (the duty at stake at the rate the file would pay: none under its exemption or on duty paid at the first point of entry)
+  const rateOf = stakeRate(st, s);
   const groups = [...new Set([...ed.lines, ...inv.lines].map((l) => six(l.hs)))].map((hs) => {
     const e = ed.lines!.filter((l) => six(l.hs) === hs), i = inv.lines!.filter((l) => six(l.hs) === hs);
     const sum = (ls: Line[], k: "qty" | "value") => ls.reduce((a, l) => a + l[k], 0);
@@ -1766,7 +1789,7 @@ export function exportGaps(st: Pick<State, "docs">, s: Shipment) {
     const apart = valued && (more > 0 ? gap <= -round : more < 0 ? gap >= round : Math.abs(gap) >= round);
     const units = new Set([...e, ...i].map((l) => l.unit.trim().toLowerCase()));
     const exportKwd = kwd(exportValue, cur(ed)), invoiceKwd = kwd(invoiceValue, cur(inv));
-    const rate = dutyLine(first, s).rate;
+    const rate = rateOf(first);
     return { hs, desc: first.desc, unit: first.unit, exportQty, invoiceQty, exportValue, invoiceValue, exportKwd, invoiceKwd, rate, apart,
       qtyApart: e.length > 0 && i.length > 0 && units.size === 1 && Math.abs(exportQty - invoiceQty) >= round,
       stake: apart && gap < 0 ? Math.round(Math.max(0, exportKwd - invoiceKwd) * rate) / 100 : 0 };

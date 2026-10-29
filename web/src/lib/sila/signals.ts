@@ -3,7 +3,7 @@ import { fmtDate } from "../format";
 import { HOME } from "./home";
 import { atCustoms } from "./policy";
 import { clock } from "./env";
-import { DAY, docOf, exportGaps, gateOf, invoiceCurrency, isOpen, land, originClaim, postNotice, shipped } from "./engine";
+import { DAY, docOf, exportGaps, gateOf, invoiceCurrency, isOpen, land, originClaim, postNotice, shipped, shippedInvoice, stakeRate } from "./engine";
 import { isApproval } from "./process";
 import { hasRate } from "./tariff";
 import type { Line, Shipment, State } from "./types";
@@ -50,7 +50,8 @@ export function cifUplift(st: Pick<State, "docs"> & Partial<Pick<State, "papers"
  * states it. A line the packing list can't place stays without one.
  */
 export function weighedLines(st: Pick<State, "docs">, s: Shipment): Line[] {
-  const inv = docOf(st, s, "INV")?.lines ?? [], pl = docOf(st, s, "PL")?.lines ?? [];
+  // (of an invoice shipped in parts, the part this file carries: none until its packing list says which)
+  const inv = shippedInvoice(st, s)?.lines ?? [], pl = docOf(st, s, "PL")?.lines ?? [];
   const hs6 = (x: Line) => x.hs.replace(/\D/g, "").slice(0, 6);
   const key = (x: Line) => x.desc.en.trim().toLowerCase();
   return inv.map((l) => {
@@ -93,7 +94,7 @@ export function valueReview(st: State, s: Shipment) {
   const money = (x: number) => b(`${HOME.currency.code} ${n(x)}`, `${n(x)} ${HOME.currency.ar}`);
   const exported = exportGaps(st, s);
   const priced = new Set(exported?.under.map((g) => g.hs) ?? []);
-  const level = LOOK_CLOSELY;
+  const level = LOOK_CLOSELY, rateOf = stakeRate(st, s);
   const lines = weighedLines(st, s).map((l: Line) => {
     const hs6 = l.hs.replace(/\D/g, "").slice(0, 6);
     const from = land(l.origin);
@@ -102,7 +103,7 @@ export function valueReview(st: State, s: Shipment) {
     else if (!hasRate(currency)) bench = { state: "none", text: b(`No exchange rate for ${currency}`, `لا سعر صرف لعملة ${currency}`) };
     else if (!lineKg(l)) bench = { state: "none", text: b("No net weight on the invoice or packing list line to compare a price per kilo", "لا وزن صافياً في بند الفاتورة أو قائمة التعبئة لمقارنة السعر للكيلو") };
     else {
-      const v = valuationOf(l, { currency, uplift }, st.benchmarks);
+      const v = valuationOf(l, { currency, uplift, rate: rateOf(l) }, st.benchmarks);
       if (!v) bench = { state: "none", text: noBenchmark(st, hs6, l.origin, from) };
       else {
         const state = v.ratio < level ? "bad" as const : "ok" as const;
@@ -179,11 +180,11 @@ export function signalsOf(st: State, s: Shipment, now = clock()): Signal[] {
   // the invoice's values against Kuwait's imports of the same product from the same country, under the one level: the
   // duty at stake (not for a product the export declaration already prices: that is the stronger evidence)
   const priced = new Set(exported?.under.map((g) => g.hs) ?? []);
-  const uplift = cifUplift(st, s), level = LOOK_CLOSELY, pct = Math.round(level * 100);
+  const uplift = cifUplift(st, s), level = LOOK_CLOSELY, pct = Math.round(level * 100), rateOf = stakeRate(st, s);
   const whose = b("the level of the EU's published method", "وهو مستوى الطريقة المنشورة للاتحاد الأوروبي");
   for (const l of uplift === undefined ? [] : weighedLines(st, s)) {
     if (priced.has(l.hs.replace(/\D/g, "").slice(0, 6))) continue;
-    const v = valuationOf(l, { currency: invoiceCurrency(st, s), uplift }, st.benchmarks);
+    const v = valuationOf(l, { currency: invoiceCurrency(st, s), uplift, rate: rateOf(l) }, st.benchmarks);
     if (!v || v.ratio >= level || v.stake <= 0) continue;
     out.push({ key: `valuation-${l.hs}`, level: "high", why: b(`Because the value is under ${pct}% of Kuwait's import price, ${whose.en}`, `لأن القيمة أقل من ${pct}% من سعر واردات الكويت، ${whose.ar}`), text: valuationText(l, v), stake: v.stake });
   }

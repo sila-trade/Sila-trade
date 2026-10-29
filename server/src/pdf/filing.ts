@@ -1,6 +1,6 @@
 import { PDFDocument } from "pdf-lib";
 import { COUNTRY, docOn, MODE, POSTS } from "@core/catalog";
-import { docOf } from "@core/engine";
+import { docOf, goodsLines, shippedInvoice } from "@core/engine";
 import { filingChecks, filingDocs, reportIdOf, SHEET_GROUPS, sheetDuty, sheetRows, tariffQty } from "@core/filing";
 import { HOME } from "@core/home";
 import type { Line, Org, Shipment, State } from "@core/types";
@@ -66,7 +66,8 @@ function leadPages(pdf: PDFDocument, f: Fonts, st: State, s: Shipment, broker: O
     if (r.group !== rows[i - 1]?.group) { v.space(i ? 4 : 0); v.text(SHEET_GROUPS[r.group].en, { size: 10, font: f.b, gap: 1 }); }
     v.row([{ t: r.k, x: M, w: 170, color: MUTED }, { t: r.v, x: M + 180, w: 230, font: r.id ? f.m : f.r }, { t: r.from ? docOn(s, r.from.type, "short").en : "", x: A4.w - M - 80, w: 80, color: MUTED }], 9);
   });
-  const inv = docOf(st, s, "INV"), pl = docOf(st, s, "PL"), lines = inv?.lines ?? [], est = sheetDuty(st, s);
+  // the goods the declaration states: the file's lines (of an invoice shipped in parts, the part this file carries)
+  const inv = docOf(st, s, "INV"), pl = docOf(st, s, "PL"), shipped = shippedInvoice(st, s) ?? inv, lines = inv?.lines?.length ? goodsLines(st, s) : [], est = sheetDuty(st, s);
   v.space(10);
   v.text("Items", { size: 12, font: f.b, gap: 2 });
   // the same columns as the sheet's items: origin, then the rate and Sila's duty estimate
@@ -84,7 +85,7 @@ function leadPages(pdf: PDFDocument, f: Fonts, st: State, s: Shipment, broker: O
   ], 8));
   v.row([{ t: "Total", x: ic[0].x, w: 170, font: f.b }, { t: num(pl?.packages ?? lines.reduce((a, l, i) => a + (pl?.lines?.[i]?.packages || l.packages || 0), 0)), x: ic[4].x, w: ic[4].w, font: f.b },
     { t: num(pl?.netKg ?? lines.reduce((a, l) => a + l.netKg, 0)), x: ic[6].x, w: ic[6].w, font: f.b },
-    { t: num(pl?.grossKg ?? lines.reduce((a, l) => a + l.grossKg, 0)), x: ic[7].x, w: ic[7].w, font: f.b }, { t: num(inv?.total ?? 0), x: ic[8].x, w: ic[8].w, font: f.b },
+    { t: num(pl?.grossKg ?? lines.reduce((a, l) => a + l.grossKg, 0)), x: ic[7].x, w: ic[7].w, font: f.b }, { t: num(shipped?.total ?? 0), x: ic[8].x, w: ic[8].w, font: f.b },
     { t: num(est.kwd), x: ic[10].x, w: ic[10].w, font: f.b }], 8);
   return v.pages();
 }

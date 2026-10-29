@@ -3,8 +3,9 @@ import { agenciesOn } from "@/lib/sila/env";
 import { CircleCheck, TriangleAlert } from "lucide-react";
 import { fmtDate, fmtFils, fmtNum } from "@/lib/format";
 import { DOC } from "@/lib/sila/catalog";
-import { originClaim } from "@/lib/sila/engine";
-import { customsValue, valueUplift, type ValuePart } from "@/lib/sila/value";
+import { goodsLines, originClaim } from "@/lib/sila/engine";
+import { ownDuty, sheetDuty } from "@/lib/sila/filing";
+import { customsValue, type ValuePart } from "@/lib/sila/value";
 import type { Me } from "@/lib/sila/me";
 import { confirmCodes } from "@/lib/sila/store";
 import { conformityOf, dutyEstimate, dutyGap, FX_CBK, lineName, ratesAsOf } from "@/lib/sila/tariff";
@@ -41,7 +42,8 @@ function PartLine({ name, p, rule, kind }: { name: string; p: ValuePart; rule: s
  * The value customs charges duty on (the invoice, with the freight and insurance its terms leave out) and the duty it
  * comes to, at approximate rates: the same figures for the trader and for customs; only the trader is told what it can add.
  */
-export function ValueAndDuty({ v, est, trader }: { v: ReturnType<typeof customsValue>; est: ReturnType<typeof dutyEstimate>; trader?: boolean }) {
+/** `said`: the duty in the sheet's words where the file pays on terms of its own (filing.ts `ownDuty`) */
+export function ValueAndDuty({ v, est, trader, said }: { v: ReturnType<typeof customsValue>; est: ReturnType<typeof dutyEstimate>; trader?: boolean; said?: string }) {
   const { lang } = useT();
   const tx = useTx();
   // the Central Bank of Kuwait's table, named with its date, once the server has it; approximate rates until then
@@ -55,6 +57,7 @@ export function ValueAndDuty({ v, est, trader }: { v: ReturnType<typeof customsV
         <PartLine name={tx("Insurance", "التأمين")} p={v.insurance} rule={v.rule} kind="insurance" />
       </ul>
       <div className="mt-2.5 flex items-baseline justify-between gap-3"><span className="font-medium text-fg">{tx("Estimated duty", "الرسوم التقديرية")}</span><span className="font-semibold tabular-nums text-fg">{fmtFils(est.kwd, lang)}</span></div>
+      {said && <p className="mt-1 text-muted">{said}.</p>}
       <p className="mt-1 leading-relaxed text-faint">{!v.rated || !est.rated ? tx("No exchange rate for one of the currencies, so no estimate.", "لا سعر صرف لإحدى العملات، فلا تقدير.")
         : <>{!v.complete && tx("Without the freight, still to come, so the duty will be higher. ", "دون أجور الشحن التي لم تصل بعد، فستكون الرسوم أعلى. ")}{v.dutyInPrice && tx("The DDP price includes Kuwait's duty and the delivery after import: customs values the goods without them where the invoice shows them apart, and the supplier pays the duty. ", "يشمل سعر DDP الرسوم الكويتية والتوصيل بعد الاستيراد، وتقدّر الجمارك قيمة البضاعة دونهما متى فصلتهما الفاتورة، ويدفع المورد الرسوم. ")}{trader && v.insurance.state === "none" && !v.insurance.doc && tx("If the goods are insured, add the insurance certificate with its premium. ", "إن كانت البضاعة مؤمّنة، أضيفوا شهادة التأمين مع قسطها. ")}{est.each.some((x) => x.free) && tx("With the duty-free origin as claimed. ", "مع الإعفاء الجمركي للمنشأ كما طُلب. ")}{rates?.source === FX_CBK ? tx(`At the Central Bank of Kuwait's rates of ${fmtDate(rates.date, "en")}.`, `بأسعار صرف بنك الكويت المركزي في ${fmtDate(rates.date, "ar")}.`) : tx("At approximate exchange rates.", "بأسعار صرف تقريبية.")}</>} {tx("The customs system makes the final calculation.", "ويجري النظام الجمركي الحساب النهائي.")}</p>
     </>
@@ -66,7 +69,8 @@ export function GoodsCard({ s, me }: { s: Shipment; me: Me }) {
   const tx = useTx();
   const ready = useTariff();
   const inv = s.checklist.find((i) => i.type === "INV" && i.doc);
-  const lines = inv ? me.st.docs[inv.doc!]?.lines ?? [] : [];
+  // the goods as the declaration states them: the file's lines (of an invoice shipped in parts, the part it carries)
+  const lines = inv && me.st.docs[inv.doc!]?.lines?.length ? goodsLines(me.st, s) : [];
   if (!lines.length) return (
     <Card>
       <CardHeader title={tx("Goods and duty", "البضاعة والرسوم")} />
@@ -84,10 +88,10 @@ export function GoodsCard({ s, me }: { s: Shipment; me: Me }) {
       })()}
     </Card>
   );
-  const currency = me.st.docs[inv?.doc ?? ""]?.currency?.trim().toUpperCase() || s.currency;
-  // the value customs charges duty on: the invoice, with the freight and insurance its terms leave out
+  // the value customs charges duty on: the invoice, with the freight and insurance its terms leave out; the duty as the
+  // declaration sheet estimates it (the file's exemption, the duty paid at the first point of entry)
   const v = customsValue(me.st, s);
-  const est = dutyEstimate(lines, { currency }, valueUplift(v));
+  const est = sheetDuty(me.st, s), said = ownDuty(me.st, s, { L, tx, lang });
   const gap = s.declaration.duty && est.rated ? dutyGap(s.declaration.duty.amount, est.kwd) : undefined;
   // duty-free on a GCC or Arab origin only once its certificate backs the claim (as the file's key facts say it)
   const claim = est.kwd === 0 ? originClaim(me.st, s) : undefined;
@@ -117,7 +121,7 @@ export function GoodsCard({ s, me }: { s: Shipment; me: Me }) {
         })}
       </ul>
       <div className="border-t border-line px-5 py-3.5 text-[12.5px]">
-        <ValueAndDuty v={v} est={est} trader />
+        <ValueAndDuty v={v} est={est} trader said={said} />
         {unbacked > 0 && (claim!.state === "fail"
           ? <p className="mt-1.5 flex items-start gap-1.5 text-bad"><TriangleAlert className="mt-0.5 size-3.5 shrink-0" />{tx(`The duty-free claim isn't met (${claim!.problems.map((x) => x.en).join("; ")}): about ${fmtFils(unbacked, "en")} at the tariff's rates.`, `لم يثبت الإعفاء (${claim!.problems.map((x) => x.ar).join("؛ ")}): نحو ${fmtFils(unbacked, "ar")} بأسعار التعرفة.`)}</p>
           : <p className="mt-1.5 text-muted">{tx(`None once the certificate of origin backs the duty-free claim; about ${fmtFils(unbacked, "en")} otherwise.`, `لا رسوم بعد أن تثبت شهادة المنشأ الإعفاء؛ ونحو ${fmtFils(unbacked, "ar")} دونها.`)}</p>)}
