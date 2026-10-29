@@ -1,0 +1,34 @@
+# Release of 29 October 2026, late
+
+Today's fourth release. It ships at once because the owner's run on hosted was blocked (point 8: a document's save
+failed). It carries the library as well, built earlier tonight.
+
+## In it
+
+- **The owner's eight points** (`OWNER-RUN-2026-10-29.md`):
+  - an unsigned broker appointment goes with its file, and can be withdrawn (1);
+  - the importer adds the supplier's pro-forma it holds (2);
+  - the supplier reads the order, with the buyer's registered details, and accepts it before anything it sends (3, 4);
+  - packages and weights only where an invoice states them (5);
+  - the place-of-loading picker looks in the goods' country too (7);
+  - the field limits are shared by the server and the form, and a flight is read as its flight numbers (8).
+- **Test set 5, reissued:** the routers fly from Riyadh, as the file says
+  (`Sila-test-set-5-v2.zip`, given to the owner).
+- **The library:** goods codes, regulations and customs circulars, for brokers, customs and Kuwaiti importers
+  (`LEGAL-LIBRARY-PLAN.md`, "Built").
+
+## Checks before the merge
+
+- **Quick gate:** types, lint, 1,478 core tests. The database lane (390) passed on the same server code.
+- **New tests:** `owner-run-29oct.test.ts` (9) and `library.test.ts` (8).
+- **Walks:** they accept the order where the supplier's step asks it. The message catalogue gains "{name} accepted the
+  order". The live matrix suite accepts it from a signed-in supplier's page.
+- **Full gate:** see below.
+
+## Not in it
+
+- Point 6 (proforma and commercial invoice) is the owner's decision: `OWNER-RUN-2026-10-29.md`.
+- The appointment left on hosted from before the fix needs Withdraw once, from the importer's home card.
+
+## Released
+
