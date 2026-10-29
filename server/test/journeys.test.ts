@@ -839,6 +839,10 @@ function snapshotOf(where: string) {
   if (!QUICK) screens(where, notices.filter((x) => x.href.includes(id) || x.title.en.includes(id) || x.body.en.includes(id)), mails.filter((m) => m.shipment === id));
   // the importer's steps follow the order the trade runs this file's choices in, and run forward in time
   for (const x of stepOrderProblems(s)) problems.push(`${where}: ${x}`);
+  // a declaration waiting for approval was prepared by the file's own broker: never one an earlier broker's people
+  // prepared under an appointment that has ended (finding 48)
+  const prepared = s.declaration.state === "draft" && s.declaration.preparedBy ? st.people[s.declaration.preparedBy]?.org : undefined;
+  if (prepared && prepared !== s.broker) problems.push(`${where}: the declaration waiting for approval was prepared by ${nm(prepared)}, ${s.broker ? `not the file's broker ${nm(s.broker)}` : "and the file has no broker"}`);
   // (in the trace, as the importer's file lists them: done, under way, to come)
   if (OUT) log.push(`  steps: ${stepsOf(s, now, !creditPending(st, s), st.bankSets ?? [], st.docs).map((x) => `${x.key}${x.state === "done" ? " ✓" : x.state === "now" ? " ◉" : ""}${x.when ? ` ${x.when.slice(5, 10)}` : ""}`).join(" · ")}`);
   // what each party is told speaks of the payment the file was opened with: a credit only under a credit, a

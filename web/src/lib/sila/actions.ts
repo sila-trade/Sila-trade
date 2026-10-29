@@ -4860,6 +4860,13 @@ function brokerOff(st: State, importer: string, broker: string) {
     }
     delete s.broker;
     addEvent(s, now(), b(`${orgName(st, broker).en} is no longer the file's broker: its appointment ended`, `لم يعد ${orgName(st, broker).ar} مخلّص الملف: انتهى تفويضه`), b("Sila", "صلة"));
+    // the declaration its people prepared was an act under the appointment: it doesn't pass to the next broker, which
+    // is appointed as the first was and prepares its own (History keeps who prepared this one)
+    if (s.declaration.state === "draft") {
+      s.declaration = { ...s.declaration, state: "not_ready" };
+      delete s.declaration.preparedBy; delete s.declaration.preparedAt;
+      addEvent(s, now(), b(`The declaration sheet ${orgName(st, broker).en} prepared is withdrawn: the next broker prepares its own`, `سُحبت ورقة البيان التي أعدّها ${orgName(st, broker).ar}، ويُعدّ المخلّص التالي ورقته`), b("Sila", "صلة"), "gov");
+    }
     notify(st, "trade", importer, b(`Choose a broker for ${s.id}`, `اختاروا مخلّصاً للملف ${s.id}`),
       b(`${owns(orgName(st, broker).en)} appointment ended`, `انتهى تفويض ${orgName(st, broker).ar}`), fileHref("trade", s.id), { mail: "update" });
   }
