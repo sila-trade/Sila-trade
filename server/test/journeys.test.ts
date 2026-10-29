@@ -143,7 +143,7 @@ const MORE_TURNS: Pace[] = ["line-declines", "agent-declines", "appointment-decl
   "corrects-codes", "broker-removed", "line-removed", "agent-removed", "importer-removed", "release-adds-rule", "tariff-adds", "unshared-early", "resent", "prepares-early", "transfer-currency", "transfer-short", "invoice-differs", "unappointed-waiting", "insurance-late", "invoice-other-buyer",
   "unpaid-held", "unpaid-lapsed", "unpaid-delivered", "refused-returning", "returning-named", "refused-instructions", "maturity-differs", "flawed",
   "waiver-declined", "not-waived-returned", "instructions-honoured", "refused-twice", "waived-holding",
-  "unpaid-returned", "unpaid-protested", "unpaid-delivered-free", "held-returned", "unpaid-again-refused", "dishonoured-held", "named-bill", "two-invoices", "shipping-guarantee", "industry-exemption", "duty-exempt", "drawn-under-credit", "bulk", "multimodal", "seller-forwarder", "carriage-stated", "mode-moved", "telex-agreed", "telex-released", "draws-later", "corrects-origin", "arranges-later", "asks-extra", "hands-some", "forwarder-hands", "shared-container", "two-suppliers", "trust-receipt", "murabaha", "opened-arrived", "opened-shipped", "presents-late", "broker-after-docs", "broker-at-arrival"];
+  "unpaid-returned", "unpaid-protested", "unpaid-delivered-free", "held-returned", "unpaid-again-refused", "dishonoured-held", "named-bill", "two-invoices", "shipping-guarantee", "industry-exemption", "duty-exempt", "drawn-under-credit", "bulk", "multimodal", "seller-forwarder", "carriage-stated", "mode-moved", "telex-agreed", "telex-released", "draws-later", "corrects-origin", "arranges-later", "asks-extra", "hands-some", "forwarder-hands", "shared-container", "two-suppliers", "trust-receipt", "murabaha", "opened-arrived", "opened-shipped", "presents-late", "broker-after-docs", "broker-at-arrival", "broker-ended-prepared"];
 /**
  * Who books the carriage and sends its document: the party that books it (the importer under E and F terms, the
  * supplier under C and D) through its forwarder, through its shipping line (the supplier, by sea: Sila's screens give the
@@ -229,6 +229,8 @@ const pacesOf = (pay: string): Pace[] => ([...timingsOf(pay), "returns-invoice",
   "carriage-stated" as Pace, "mode-moved" as Pace, "corrects-origin" as Pace, "arranges-later" as Pace,
   // (no broker chosen at opening, the importer chooses one once the supplier's documents are in, or once the goods are in)
   "broker-after-docs" as Pace, "broker-at-arrival" as Pace,
+  // (the importer ends its broker's appointment once the declaration is prepared, and appoints another)
+  "broker-ended-prepared" as Pace,
   // (a document beyond the law's, asked of the supplier: an inspection certificate)
   "asks-extra" as Pace,
   ...(pay === "open" || pay === "advance" || pay === "ncv" ? ["telex-agreed", "telex-released"] as Pace[] : []),
@@ -339,7 +341,7 @@ const VALID: [string[], (c: Combo) => boolean][] = [
   // the brokerage on the file from the start, with the appointment the importer signed (and its colleagues, to make
   // admin or record a licence for); a file shared with customs for the consent withdrawn; a forwarder on the file to
   // remove; the supplier's account kept on Sila (a supplier abroad, verified)
-  [["pace", "broker"], (c) => !["broker-ended", "broker-quits", "sharing-off", "licence-lapsed"].includes(c.pace) || c.broker === "api" || c.broker === "signed"],
+  [["pace", "broker"], (c) => !["broker-ended", "broker-ended-prepared", "broker-quits", "sharing-off", "licence-lapsed"].includes(c.pace) || c.broker === "api" || c.broker === "signed"],
   [["pace", "share"], (c) => c.pace !== "sharing-off" || c.share === "yes"],
   [["pace", "books"], (c) => c.pace !== "forwarder-removed" || c.books === "forwarder"],
   [["pace", "seller"], (c) => c.pace !== "account-changed" || c.seller === "ningbo"],
@@ -573,7 +575,7 @@ type Pace = "as-told" | "bank-late" | "takes-late" | "pays-late" | "returns-invo
   | "unpaid-held" | "unpaid-lapsed" | "unpaid-delivered" | "refused-returning" | "returning-named" | "refused-instructions" | "maturity-differs" | "flawed"
   | "waiver-declined" | "not-waived-returned" | "instructions-honoured" | "refused-twice" | "waived-holding"
   | "unpaid-returned" | "unpaid-protested" | "unpaid-delivered-free" | "held-returned" | "unpaid-again-refused" | "dishonoured-held" | "named-bill" | "two-invoices" | "shipping-guarantee" | "industry-exemption" | "duty-exempt" | "drawn-under-credit" | "bulk" | "multimodal" | "seller-forwarder"
-  | "carriage-stated" | "mode-moved" | "telex-agreed" | "telex-released" | "draws-later" | "corrects-origin" | "arranges-later" | "broker-after-docs" | "broker-at-arrival" | "asks-extra"
+  | "carriage-stated" | "mode-moved" | "telex-agreed" | "telex-released" | "draws-later" | "corrects-origin" | "arranges-later" | "broker-after-docs" | "broker-at-arrival" | "broker-ended-prepared" | "asks-extra"
   | "hands-some" | "forwarder-hands" | "shared-container" | "two-suppliers" | "trust-receipt" | "murabaha" | "opened-arrived" | "opened-shipped" | "presents-late";
 /** Kuwait's tariff changed by a walk, put back before the next */
 let tariffMoved = false;
@@ -1515,6 +1517,7 @@ function moveOnce(): boolean {
   // reinstated; the forwarder or the supplier removed from Sila; the person who acted for the importer leaving; the
   // licensed broker's licence lapsing; the details on record corrected; the supplier's account changed
   const mandate = s.broker ? st.mandates.find((m) => m.importer === imp && m.broker === s.broker && m.state === "active") : undefined;
+  if (pace === "broker-ended-prepared" && !turned && mandate && s.declaration.state === "draft") { declined.add(s.broker!); taking(imp, "ends its broker's appointment, the declaration prepared", () => COMMANDS.endMandate(st, actor(imp), mandate.id)); return true; }
   if ((pace === "broker-ended" || pace === "broker-quits") && !turned && started && mandate && s.declaration.state === "not_ready") {
     const by = pace === "broker-ended" ? imp : s.broker!; declined.add(s.broker!);
     taking(by, pace === "broker-ended" ? "ends its broker's appointment" : "ends its appointment by the importer", () => COMMANDS.endMandate(st, actor(by), mandate.id)); return true;

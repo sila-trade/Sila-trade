@@ -2,7 +2,8 @@
 
 `FINISH-PLAN.md` says how it is kept. A finding is recorded during a stage and fixed only after the stage's review, in
 one batch. **S1** a wrong rule, a compliance problem, or a party blocked; **S2** misleading or wrong text; **S3**
-cosmetic. Status: open, approved, deferred, rejected, fixed (with its test).
+cosmetic. Status: open, approved, deferred, rejected, fixed (with its test). Stage R: the readiness sweep the owner asked
+for on 29 October, between stages 4 and 5.
 
 ## Defects
 
@@ -38,6 +39,27 @@ cosmetic. Status: open, approved, deferred, rejected, fixed (with its test).
 | 28 | 3 | S3 | The seller sending the originals by courier | The banner "Send the originals to Gulf Horizon Trading" and, under it, a card with the same title and a second "Record sending them" | One: the banner points to the form | fixed (the live suite `balance.cjs`: asked once) |
 | 29 | 3 | S3 | The seller before its first document (D/P) | Three dark buttons: "Upload the proforma invoice" (banner), "Accept the order" (card), "Upload" (row); two do the same | One primary act on the screen | fixed ("Accept the order" a secondary button: the first document accepts it too) |
 | 30 | 3 | S3 | The collecting bank, its request for acceptance | "Upload a new request" in the step and "New version" of the same request under "Also sent by you" | One way to replace it | fixed (the live suite `everyone-air.cjs`: one way to replace the request) |
+| 31 | R | S2 | Every party but the importer, no broker on the file yet (`plan.ts` `broker`, the "done" step) | "Your documents are in. Gulf Horizon Trading and your broker take it from here." to the supplier, its forwarder and the agent: 475 lines in 4,845 walks, broker-first files too before the broker accepts | The broker is the importer's: "Gulf Horizon Trading and its broker take it from here", or its name once on the file | open |
+| 32 | R | S2 | The broker, sea and air, once the goods are in (`plan.ts` 1078, 1213) | "…against the delivery order, which Gulf Maritime Agencies issues when the goods arrive" after they arrived (114 lines; the broker's screen, English and Arabic) | After arrival, what the delivery order waits on now (the agent's charges paid, a bill handed in), without "when the goods arrive" | open |
+| 33 | R | S2 | The importer with no broker yet, after arrival (`plan.ts` `meanwhile`) | "Meanwhile Gulf Maritime Agencies is sending its documents" | The delivery order isn't sent of itself: the agent issues it once its charges are paid and a bill handed in; it isn't among what others are sending | open |
+| 34 | R | S2 | The shipping agent, goods in, the delivery order waiting on the bank's release (a collection; a file opened after arrival) (`plan.ts` 1806) | "Your next document is the delivery order, once the goods arrive." | What it waits on: "once Qibla Bank releases the documents to Gulf Horizon Trading" | open |
+| 35 | R | S3 | The seller, an eBL under a credit or a collection, between the loading day and the carrier issuing the eBL (`plan.ts` `sellerAfterLoading`) | "…with Origin Freight Ltd's bill of lading, once the goods are loaded around 11 Oct 2026", said on a later day | After the loading day: "once Origin Freight Ltd issues it" | open |
+| 36 | R | S3 | The importer's sharing card after arrival (`file-view.tsx`) | "Customs sees this file before arrival" on a file whose goods are in | After arrival, without "before arrival" | open |
+| 37 | R | S3 | The importer with no broker (`file-view.tsx` 470) | Two dark "Choose the broker" buttons: the banner's and the broker row's | One primary act: the row's button plain while the banner asks for it | open |
+| 38 | R | S1 | Road, chilled or frozen food: the temperature records (`engine.ts` `ON_ARRIVAL`, `preparable`) | The records can be added only once the truck has arrived, and the declaration waits for them: the broker prepares and files after arrival (walk: advance, CIP, Nuwaiseeb, chilled beef) | By road the declaration is filed before the truck reaches the border (pre-clearance, Customs Instruction 24/2026). The owner's choice: (a) the records go with the truck to PAFN at the border and don't hold the declaration; (b) the carrier sends them before the truck reaches the border | open (the owner's) |
+| 39 | R | S2 | Road (`process.ts` 339, `guide.tsx` 46, `plan.ts` 1583) | The step "Arrival and the delivery order, by the carrier's shipping agent"; the broker asked to "Add the temperature records from the carrier's agent" | By road no delivery order is issued and no shipping agent acts: "Arrival at the border", by the carrier | open |
+| 40 | R | S2 | Road, the importer once every document is in, after the truck arrived (`plan.ts` 1974) | "Al-Mirqab Brokerage declares it in the customs system before the truck reaches the border." | After arrival, without "before the truck reaches the border" (follows 38) | open |
+| 41 | R | S3 | The importer, a body's ban on the goods (the status badge, `catalog.ts` `STAGE`) | "Problems to fix" ("a document failed a check or was returned") while the banner says only the body lifts the ban | A held file's own status, not one asking for a fix | open |
+| 42 | R | S2 | The collecting bank after recording a draft dishonoured (D/A) or the documents unpaid (D/P), while it holds them (`bank-acts.tsx` 957–960, `RecordAct`) | The row still reads "Gulf Horizon Trading won't pay it: Cash flow" and lacks its own record (QB-29); the form under it is preset to "Draft paid" (D/P: an act it doesn't name), the importer's reason pre-filled as the note | Its own record on the row (reference, day); the next act unchosen, the note empty | open |
+| 43 | R | S3 | The seller under a credit, after the applicant waived (`plan.ts`) | "Invoice description differs from the credit. Holding the documents until the applicant waives the discrepancies and it agrees to accept the waiver. On 12 Oct 2026. Qibla Bank decides…" | The waiver and its day once; the refusal's disposal not repeated once overtaken | open |
+| 44 | R | S2 | The importer's notice when its bank takes up refused documents on its waiver (`actions.ts` 3676) | "Qibla Bank accepted the documents as complying" | They stay discrepant; the bank took them up on the applicant's waiver (UCP 600 Art. 16(b)); the seller's notice already says "honoured on the applicant's waiver" | open |
+| 45 | R | S2 | The broker, customs asking the importer for a document the broker doesn't see (`plan.ts` 349–355) | "Customs (Shuwaikh Port) asks a question: 'The contract of sale, for the price agreed.' Answer it here" (its notice says "asks for 2 documents") | Customs asks Gulf Horizon Trading for the sales contract, by when; the broker may reply in words | open |
+| 46 | R | S3 | Customs, a document it asked for comes in (`actions.ts` 5733) | "Your question was answered · Sales contract" | "The sales contract you asked for is in" | open |
+| 47 | R | S2 | Customs, a file the importer cancelled (`app/customs/pack/page.tsx` 134–139, `customsSees`) | Heads "Declaration prepared, waiting for the licensed broker's approval"; it can still be marked reviewed | "Cancelled on 29 Oct 2026: The order fell through", nothing to act on (its desk already drops the file; `agencySees` already refuses a cancelled one) | open |
+| 48 | R | S1 | A broker replaced after it prepared the declaration (`actions.ts` `brokerOff`), walked by a new pace, `broker-ended-prepared` | The draft stays on the file: the new brokerage reads "Approve the declaration: Prepared by Khalid Al-Mirqab", the former firm's employee, and approves and files it as its own | An ended appointment authorises nothing (GCC Common Customs Law Arts. 108–110, as `brokerOff` cites): a prepared, unapproved declaration goes back to "not ready" when its broker leaves, kept in History, and the new broker prepares its own | open |
+| 49 | R | S2 | Customs' "Goods and value" tab and the file's duty row, a shipment under a recorded duty exemption (PAI's industrial exemption; goods returned) (`goods.tsx` 90, `file-view.tsx` 388) | "Estimated duty KWD 15.350" while the broker's declaration sheet says "None, under the Public Authority for Industry's industrial exemption B9-2"; once the customs system's figure (0) is recorded, the tab warns "100% below the estimate: worth checking the codes, the origin and the value" | One estimate everywhere, the sheet's (`filing.ts` `sheetDuty`: the exemption's lines left out, a repair's added value alone, duty paid at the first GCC entry) | open |
+| 50 | R | S2 | The broker's declaration sheet, bulk under a charter party bill (`filing.ts` 159) | "Packages · gross · net: —": the row reads the packing list alone, and bulk has none, though the weight certificate is in | The weight as the weight certificate (or the bill) gives it, the goods "in bulk"; and the declaration data (WCO) the same | open |
+| 51 | R | S3 | The importer's forwarder that also gives the delivery order (a shared container) (`party-screen.tsx` 167) | Its page is titled "The delivery order" while its step asks for the freight invoice | "The delivery order" only when that is all it is asked for; otherwise "Documents for Gulf Horizon Trading" as every other sender | open |
 
 ## Coverage gaps (tests only, stage 2)
 
@@ -71,6 +93,31 @@ practice): nothing here is the owner's to decide.
 | J. The late file's order | 22 | The order card doesn't know the goods shipped | On a file opened after the goods shipped, no order to accept; the supplier may still decline the file with its reason | `party-screen.tsx`, `policy.ts` |
 | K. Once per screen | 23–30 | Each its own | The bank's act said once on the seller's screen; the D/A steps without their banner's words; the forwarder's transport document once; the instruction's row without its heading; the stage bar in date order; the originals' banner pointing to its form; one dark button for the first act; one way to replace a bank's request | `party-screen.tsx`, `plan.ts`, `bank-acts.tsx`, the stage bar |
 
+## Readiness sweep review (29 October): the findings by cause, one fix each
+
+Asked by the owner on 29 October, on top of the plan and before stage 5: the broker appointed at other moments than the
+opening, configurations stage 3 didn't put on screen, the duty and the error turns. What was run is in `FINISH-PLAN.md`'s
+journal (29 Oct, 03:50). Nothing below is fixed: each group waits for the owner's approval. Only 38 asks the owner a
+question; the rest are decided by the law, the trade's rules and the design rules, cited in each row.
+
+| Group | Findings | Cause | Proposed fix | Touches |
+|---|---|---|---|---|
+| L. Words fixed to a moment that passed | 32, 34, 35, 36, 40 | A phrase says "when the goods arrive", "once the goods are loaded" or "before arrival" without asking whether that day has passed | Each asks the day (arrived, loaded) and, once it has passed, says what the step waits on now; a walk check that fails on any of these phrases said after its day (the sweep's scanner rules, made a check on every walk) | `plan.ts`, `file-view.tsx`, `journeys.test.ts` |
+| M. Words that assume a reader or an act | 31, 33, 45, 46 | "Your broker" written for the importer and shown to everyone; the delivery order counted among documents "being sent"; a document request read as a question where its item is hidden from the reader; an answered request called a question | "Its broker" (or the broker's name) for every reader but the importer; the delivery order out of "meanwhile"; the broker's step names the request from the question's own type, its owner and day; customs told the document is in | `plan.ts`, `actions.ts`, a walk check (no one but the importer told "your broker") |
+| N. Road isn't sea | 38 (S1), 39, 40 | The temperature records and the arrival step were written for a ship with an agent at the port | **38 is the owner's:** (a) or (b) in its row. Then: by road the step is "Arrival at the border", by the carrier, with no delivery order or shipping agent named | `engine.ts`, `process.ts`, `guide.tsx`, `plan.ts`, a land walk with chilled goods |
+| O. The bank after a refusal to pay, and a waiver | 42, 43, 44 | The collecting bank's row reads the importer's answer, not its own record; the form starts from the importer's answer; the waiver's words reuse the refusal's | The bank's record on its row; the next act unchosen with an empty note, as after a credit's refusal; the waiver said once; the importer told its bank took the documents up on its waiver (UCP 600 Art. 16(b)) | `bank-acts.tsx`, `plan.ts`, `actions.ts` |
+| P. A screen's status and its one act | 37, 41, 47, 51 | The broker row's button doesn't defer to the banner; a ban counts as a document problem; customs' page has no cancelled state; the agent's page title ignores its other asks | One primary act; a held file's own status; customs' page heads a cancelled file as cancelled, and its review refuses one (as an agency's already does); the title by what is asked | `file-view.tsx`, `catalog.ts`, `app/customs/pack/page.tsx`, `actions.ts`, `party-screen.tsx` |
+| Q. A broker replaced after preparing | 48 (S1) | Ending an appointment hands the file back but not the work done under it | The prepared declaration reset with the appointment, its preparation kept in History; a walk check that the declaration a broker approves was prepared by its own people | `actions.ts`, `journeys.test.ts` |
+| S. The declaration's figures from the right document | 49, 50 | The sheet's estimate knows the exemptions; the goods tab and the file's duty row compute their own without them. The sheet's weight reads the packing list only | Both read the sheet's (`sheetDuty`); a test that the three agree on an exempt file. Bulk: the weight from the weight certificate or the bill | `goods.tsx`, `file-view.tsx`, `filing.ts`, a core test |
+
+Confirmed working, with the evidence: the broker appointed after the supplier's documents and at arrival (two new paces,
+48 walks under 6 payments and 4 carriages, every party's screen checked at every step; 9d67571); a broker replaced
+mid-file before the declaration is prepared (137 walks: no party's step names the old broker afterwards). Each of these
+reaches its end with every walk check passing, the defects above being in what a screen says or offers: a credit refused
+and waived or not, a collection unpaid and held, a draft dishonoured and protested, customs' questions and document
+requests, a body's ban and its lifting, a cancellation after the declaration was prepared, a returned-goods and an
+industrial duty exemption, DDP, EXW, two suppliers, a shared container, bulk (`FINISH-PLAN.md` journal, 29 Oct, 03:50).
+
 ## To confirm on screen in stage 3
 
 Confirmed on the fixed build (28 October, the walks' saved states loaded into the live build, every party's file screen in
@@ -83,6 +130,12 @@ maturity reads "Pay the draft for USD 1,000 by 30 Nov 2026" (the shot's clock, m
 week); the place "Origin" in English on Arabic screens is the walks' test data.
 
 ## Questions for the owner
+
+**Open (29 October), finding 38:** by road, chilled or frozen food, the declaration is filed before the truck reaches
+the border, but Sila holds it for the temperature records, which can only come once the truck is in. (a) The records go
+with the truck to PAFN at the border and don't hold the declaration (as the delivery order doesn't by sea); or (b) the
+carrier sends them before the truck reaches the border, and the declaration waits for them.
+Either way the delivery order's gate stays as it is by sea and air.
 
 Answered 28 October (`FINISH-PLAN.md`, Decisions): no grace period for late files; the certificate rule kept as it is;
 customs' rank for a failed check kept; what Sila blocks (explicit bans only; the rest shown, the body deciding).

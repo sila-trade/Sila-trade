@@ -36,6 +36,7 @@ Findings go to `FINDINGS.md`; what each rule should do goes to `EXPECTATIONS.md`
 | 2 | The mechanics checked against them (A–C, E), the coverage map (B3) | Checks on the walks; findings; fix batch | Fix batch committed 28 Oct, 22:24 (7381a0e to a1f2c4b); full gate: types, lint, 383 database tests, 6,725 core tests with every step's screens checked, the text audit |
 | 3 | Every window, on the fixed build (D) | Findings; fix batch | 12 findings (19 to 30: 4 S2, 8 S3); fix batch a748240 (5 new core tests, 4 live checks), quick gate 1,435 tests; the four-view crawl runs with stage 4's live suites |
 | 4 | Plumbing (F), then one release | Findings; fix batch; release | All 21 live suites and the four-view crawl from an empty database (a748240); the upgrade rehearsal (hosted's 429d62c, 49 of 49 pages); the full gate on d9ced7a; e-mail, storage and the scanner failing held by their tests; released 29 Oct, 02:41: 44b9f60 on sila, CI 8 of 8, the hosted check 25 of 25 (`RELEASE_2026-10-29.md`) |
+| R | The readiness sweep the owner asked for (29 Oct): the broker at every moment, the configurations stage 3 didn't show, the duty and the error turns | Findings 31 to 51; review groups L to S | Compiled for the owner's review: 21 findings (2 S1, one of them the owner's question; 12 S2; 7 S3); nothing fixed |
 | 5 | The owner's run on hosted (H) | Findings through the log | Ready: the owner's |
 
 **A. The goods and the documents.** The tariff (every 12-digit line against the published tariff: codes, names in
@@ -140,3 +141,30 @@ suites' own faults found and fixed on the way: the registration e-mail read afte
 afresh across midnight. E-mail, storage and the virus scanner failing are held by the gate's tests (`gmail.test.ts`,
 `resources.test.ts`, `scan.test.ts`): kept to send later, uploads stopped short of the limit, a file refused until it
 can be scanned.
+
+**29 Oct, 03:50. The readiness sweep, compiled for the owner's review** (02:45 to 03:50 UTC, after the release). Asked
+for on top of the plan: the broker appointed at other moments than the opening, the configurations not yet on screen, the
+duty and the error turns. Run, in this order:
+
+- **The broker later.** Two walk paces with no broker at opening (9d67571): the importer chooses one once the supplier's
+  documents are in, or once the goods are in. 48 walks, under the 6 payments and 4 carriages, every party's screen
+  checked at every step: all pass. Every party's screen shot at arrival with no broker, and after the late acceptance,
+  customs included (`scratchpad/lb-shots`). A third pace, the broker replaced after it prepared the declaration (no walk
+  took that before): 3 walks pass, and show finding 48.
+- **Every walk's words, read for staleness.** The turns, triples, deals and paths walked again with each step's text
+  logged (5,070 tests, 0 failing; 4,859 walks), the regulated goods and the outsiders too (326 tests, 0 failing), and
+  scanned by rule: words fixed to a day that passed (114 and 10 lines), "your broker" said to others (475), the delivery
+  order counted as "being sent" (12); after a broker is replaced, no step names the old one (137 walks, 0 lines).
+- **18 configurations on screen**, every party in English on a laptop and Arabic on a phone, customs too where the file
+  reached it (`scratchpad/cfg-shots`): road with a ban and chilled goods, a D/A draft dishonoured, D/P unpaid and held, a
+  credit refused (eBL, waived; paper, not waived), a customs ban lifted, a cancellation after the declaration was
+  prepared, customs' question and its request for two documents, a returned-goods and an industrial duty exemption, DDP,
+  EXW, a document flawed and corrected, every document returned, two suppliers, a shared container, bulk. The
+  declaration sheets and customs' value tab shot again with the Central Bank's rates loaded, for the duty: DDP's KWD
+  15.350 on KWD 307.000 checked by hand.
+
+21 findings (31 to 51), in seven groups (`FINDINGS.md`): 2 S1 (by road the temperature records hold a declaration that
+is filed before the truck arrives, the owner's to decide; a broker replaced after preparing leaves its draft for the next
+to approve), 12 S2, 7 S3. Nothing fixed: the batch waits for the owner's approval of each group. Not defects, checked:
+a freight invoice without its amount on the sheet is the walks' data (the form requires the amount); the importer
+recording a bank's release while the bank works on Sila is the rule (MVP-PLAN §1).
