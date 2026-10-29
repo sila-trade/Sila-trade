@@ -729,6 +729,25 @@ export const refCountryRisk = pgTable("ref_country_risk", {
   fetchedAt: ts("fetched_at").notNull(),
 });
 
+/**
+ * What people send from the corner of their screens as they work (the owner's ask, 29 October): what is wrong, unclear
+ * or missing, with the page it was sent from and who sent it (a person in their seat, or a company on its request
+ * link). Sila's admin reads them under Suggestions and marks each handled.
+ */
+export const suggestions = pgTable("suggestions", {
+  id: bigserial("id", { mode: "number" }).primaryKey(),
+  text: text("text").notNull(),
+  page: text("page").notNull(),
+  lang: text("lang").notNull(),
+  org: text("org").notNull(),
+  person: text("person"),
+  viaLink: boolean("via_link").notNull().default(false),
+  file: text("file"),
+  at: ts("at").notNull().defaultNow(),
+  handledAt: ts("handled_at"),
+  handledBy: text("handled_by"),
+}, (t) => [index("suggestions_at").on(t.at)]);
+
 /** Which aggregate table holds which part of the rules' state. */
 export const AGGREGATES = {
   orgs, people, shipments, docs, papers, mandates, requests, verifications, reviews, rules, posts, measures, bankSets, briefs, notices, messages, mails,

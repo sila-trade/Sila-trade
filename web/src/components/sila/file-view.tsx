@@ -36,7 +36,7 @@ import { BankSetCard } from "./bank-set";
 import { CreditRequest } from "./credit-request";
 import { BankSpaceCard } from "./bank-space";
 import { creditOf, heldBack } from "@/lib/sila/bank";
-import { amendable, Checklist } from "./checklist";
+import { amendable, Checklist, RequestDocument } from "./checklist";
 import { Checks } from "./checks";
 import { AddDocument } from "./add-document";
 import { GoodsCard } from "./goods";
@@ -262,7 +262,7 @@ export function PartiesCard({ s, me }: { s: Shipment; me: Me }) {
   const owed = (o: string) => s.checklist.filter((i) => i.owner === o && isOpen(i));
   // (the party arranging the clearance owes the broker's name, not a document)
   const arranges = (o: string) => o === s.clearance?.by && !owed(o).length;
-  const owes = (o: string) => { const xs = owed(o); return xs.length ? xs.map((i) => L(DOC[i.type] ? docOn(s, i.type, "short") : i.label)).join(" · ")
+  const owes = (o: string) => { const xs = owed(o); return xs.length ? xs.map((i) => L(DOC[i.type] && i.type !== "OTHER" ? docOn(s, i.type, "short") : i.label)).join(" · ")
     : arranges(o) ? (s.clearance!.named ? tx(`Named ${L(st.orgs[s.clearance!.named.broker]?.short ?? { en: "", ar: "" })} as the customs broker`, `سمّى ${L(st.orgs[s.clearance!.named.broker]?.short ?? { en: "", ar: "" })} مخلّصاً جمركياً`) : s.broker || s.awaitingBroker ? tx("Nothing to name: the shipment has its broker", "لا شيء لتسميته: للشحنة مخلّصها") : tx("Names the customs broker", "يسمّي المخلّص الجمركي"))
     : tx("All in", "اكتملت كلها"); };
   // a reminder for what it can send now (not what waits on a credit, a payment or the goods' arrival)
@@ -968,6 +968,7 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
     <>
       <FileHeader s={s} back={back} actions={<>
         {actions}
+        <RequestDocument s={s} me={me} />
         <button onClick={() => setShowHistory(true)} className={cx(btn.secondary, "px-3 py-1.5 text-[13px]")}><History className="size-4" />{tx("History", "السجل")}</button>
         <Link href={folder()} className={cx(btn.secondary, "px-3 py-1.5 text-[13px]")}><MessagesSquare className="size-4" />{tx("Messages", "الرسائل")}
           {unreadMsgs > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-sea-600 px-1.5 text-[12px] font-semibold tabular-nums text-white">{unreadMsgs}</span>}</Link>

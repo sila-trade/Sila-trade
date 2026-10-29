@@ -19,7 +19,8 @@ import { amendmentNote, correctable, FromTo, ItemBadge, laterText, rel, TermsLin
 import { submitBlockers } from "@/lib/sila/procedure";
 import { canAcceptOrder, canAddInvoice, canDate, canDeclineOrder, canNameForwarder, canReleaseByTelex, canReplace, canSetCarriage, declinableAs, declinedOrder, mustRegister } from "@/lib/sila/policy";
 import { sendsFor } from "@/lib/sila/procedure";
-import { MoreInvoices } from "./checklist";
+import { MoreInvoices, RequestDocument } from "./checklist";
+import { Suggestions } from "./suggestions";
 import { Thread } from "@/components/sila/messages";
 import { SubmitModal } from "@/components/sila/submit";
 import { btn, Card, CardHeader, cx, Empty, field, label } from "@/components/ui";
@@ -35,7 +36,7 @@ import { blPreference, sheetOn, sheetTo, type Sheet } from "@/lib/sila/guide";
 import type { Me } from "@/lib/sila/me";
 import type { ChecklistItem, Doc, Org, Shipment } from "@/lib/sila/types";
 import { onDay } from "@/components/sila/sailing";
-import { answerBl, answerOrder, askLine, claimAccount, declineRequest, nameForwarder, openedLink, releaseByTelex, sendOriginals, setCarriage, updateDates, useSila } from "@/lib/sila/store";
+import { answerBl, answerOrder, askLine, claimAccount, declineRequest, nameForwarder, openedLink, releaseByTelex, sendOriginals, setCarriage, updateDates, useSila, withdrawAsk } from "@/lib/sila/store";
 import { BlPaper } from "@/components/sila/bill";
 import { originalsFor, originalsOwed, originalsSentBy, originalsWhat } from "@/lib/sila/originals";
 import { TitlePass } from "@/components/sila/title-pass";
@@ -110,6 +111,7 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
         </div>
       </header>
       <div className="mx-auto max-w-[980px] px-4 pb-16 pt-8 sm:px-8">{body}</div>
+      {!preview && <Suggestions />}
     </main>
   );
 
@@ -211,7 +213,10 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
           </Link>
         )}
         {!seat && <div className="mb-1 flex items-center gap-1.5 text-[13px] text-muted"><Lock className="size-3.5" />{tx(`Secure link for ${L(org.short)}`, `رابط آمن لـ${L(org.short)}`)}</div>}
-        <h1 className="title text-[24px] text-fg sm:text-[28px]">{bank ? bankTitle : issuing ? tx("The delivery order", "إذن التسليم") : tx(`Documents for ${L(from?.short ?? st.orgs[s.importer].short)}`, `مستندات لـ${L(from?.short ?? st.orgs[s.importer].short)}`)}</h1>
+        <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
+          <h1 className="title text-[24px] text-fg sm:text-[28px]">{bank ? bankTitle : issuing ? tx("The delivery order", "إذن التسليم") : tx(`Documents for ${L(from?.short ?? st.orgs[s.importer].short)}`, `مستندات لـ${L(from?.short ?? st.orgs[s.importer].short)}`)}</h1>
+          {!preview && !ordering && <RequestDocument s={s} me={me} />}
+        </div>
         {/* where it stands for this party and the one thing to do now: the step Sila holds for it, as on every screen;
             for the supplier with the order unanswered, the order itself, read before anything is sent */}
         {ordering ? <OrderAnswer s={s} me={me} /> : (
@@ -375,6 +380,7 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
       <AddDocument s={s} me={me} open={adding} onClose={() => setAdding(false)} />
       <OriginalsCard s={s} me={me} />
       <CollectionTerms s={s} me={me} />
+      <RequestedByYou s={s} me={me} />
       <SentByYou s={s} me={me} />
       {/* the company's setup, after what is asked of it on this file: the account an eBL passing through it needs, then
           verification (once it's given, the account it may work from instead) */}
@@ -590,6 +596,33 @@ function AccountCard({ org, token }: { org: Org; token: string }) {
           <TermsLine act="register" className="mt-2" />
         </>
       )}
+    </Card>
+  );
+}
+
+/**
+ * The documents this party requested of others on the file, while they are still to come: each can be withdrawn. What
+ * is sent for one shows with the documents others sent it (view.ts seesDoc).
+ */
+function RequestedByYou({ s, me }: { s: Shipment; me: Me }) {
+  const { L } = useT();
+  const tx = useTx();
+  const asks = s.checklist.filter((i) => i.addedBy === "asked" && i.asker === me.org.id && !i.doc && isOpen(i));
+  if (!asks.length) return null;
+  return (
+    <Card className="mt-6">
+      <CardHeader title={tx("Requested by you", "طلبتموه")} count={asks.length} />
+      <ul className="divide-y divide-line">
+        {asks.map((i) => (
+          <li key={i.key} className="flex items-center gap-3 px-5 py-3">
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-[13px] font-medium">{L(i.label)}</span>
+              <span className="block truncate text-[12px] text-muted">{tx(`From ${L(me.st.orgs[i.owner]?.short ?? { en: "", ar: "" })}`, `من ${L(me.st.orgs[i.owner]?.short ?? { en: "", ar: "" })}`)}</span>
+            </span>
+            <button onClick={() => withdrawAsk(me.actor, s.id, i.key)} className="shrink-0 text-[12.5px] font-medium text-accent-text">{tx("Withdraw", "اسحبوا الطلب")}</button>
+          </li>
+        ))}
+      </ul>
     </Card>
   );
 }

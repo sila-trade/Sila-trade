@@ -7,7 +7,7 @@ import { createContext, useContext, useEffect, useRef, useState, useSyncExternal
 import {
   Activity,
   Archive, ArrowLeft, ArrowLeftRight, BarChart3, Bell, BookOpen, Building2, Check, ChevronDown, FilePlus2, Files, FolderOpen, House,
-  Eye, Inbox, Landmark, LayoutDashboard, LifeBuoy, ListChecks, LogOut, type LucideIcon, Menu, MessageSquareText, MessagesSquare, Package, Radar, RotateCcw, ScanSearch, ShieldBan, ShieldCheck,
+  Eye, Inbox, Landmark, LayoutDashboard, LifeBuoy, Lightbulb, ListChecks, LogOut, type LucideIcon, Menu, MessageSquareText, MessagesSquare, Package, Radar, RotateCcw, ScanSearch, ShieldBan, ShieldCheck,
   SlidersHorizontal, UserCog, Users, UsersRound, X,
 } from "lucide-react";
 import { chooseWorkspace, enterAs, logout, PERSONAS, useSession } from "@/lib/auth";
@@ -30,6 +30,7 @@ import { LangToggle } from "./lang-toggle";
 import { Logo } from "./logo";
 import { nowMinute } from "./sila/bits";
 import { HelpButton } from "./sila/help";
+import { Suggestions } from "./sila/suggestions";
 import { isOpenForCustoms, ownPosts } from "./sila/customs";
 import { agencyFiles, deskTab, regimeOf, takesMeasures } from "@/lib/sila/agency";
 import type { Words } from "@/lib/sila/plan";
@@ -121,6 +122,8 @@ const NAV: Record<Ws, Group[]> = {
       { href: "/admin/organisations", label: b("Organisations", "الجهات"), icon: Building2 },
       // what companies ask Sila's team from the header's Help (help.tsx)
       { href: "/admin/help", label: b("Help", "المساعدة"), icon: LifeBuoy, show: () => helpOn(), count: (me) => unreadFor(me.st, me.org.id) },
+      // what people send from the corner of their screens (sila/suggestions.tsx)
+      ...(LIVE ? [{ href: "/admin/suggestions", label: b("Suggestions", "الاقتراحات"), icon: Lightbulb }] : []),
     ] },
     { title: b("Platform", "المنصة"), items: [
       ...(LIVE ? [{ href: "/admin/health", label: b("Platform health", "سلامة المنصة"), icon: Activity }] : []),
@@ -416,6 +419,9 @@ export function Shell({ me, children }: { me: Me; children: React.ReactNode }) {
           ) : registering ? <FinishRegistering me={me} /> : verifying && !ownPages ? <BeingVerified me={me} /> : <OwnBack.Provider value={setBackSay}>{children}</OwnBack.Provider>}
         </main>
       </div>
+      {/* what is wrong or missing, sent to Sila's team from the corner of the screen (Sila's admin reads them, and a
+          preview of a desk is read-only) */}
+      {me.ws !== "admin" && !viewing && <Suggestions />}
     </div>
   );
 }

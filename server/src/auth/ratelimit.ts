@@ -36,6 +36,8 @@ export const LIMITS = {
   /** API keys made, per person */
   apiKeyMade: (user: string): Limit => ({ key: `apikeymade:${user}`, max: 10, windowSeconds: 86400 }),
   upload: (who: string): Limit => ({ key: `upload:${who}`, max: 120, windowSeconds: 3600 }),
+  /** suggestions sent from the corner of the screen, per person (`user:`) or request link (`link:`) */
+  suggestion: (who: string): Limit => ({ key: `suggest:${who}`, max: 30, windowSeconds: 3600 }),
   /** commands, per person (`user:`) or request link (`link:`): a link does one party's few acts on one file */
   commands: (who: string): Limit => ({ key: `cmd:${who}`, max: who.startsWith("link:") ? 120 : 600, windowSeconds: 60 }),
   /** what the commands carry, in bytes, per person or link: far above any day's real work */

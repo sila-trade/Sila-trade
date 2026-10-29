@@ -69,7 +69,7 @@ export function BankSpaceCard({ s, me }: { s: Shipment; me: Me }) {
                   <span className="shrink-0 text-muted">{!space ? tx("Closed", "مغلقة") : space.until && !bankRole(s, space.to) ? tx(`Open until ${fmtDate(space.until, "en")}`, `مفتوحة حتى ${fmtDate(space.until, "ar")}`) : tx("Open", "مفتوحة")}</span>
                 </div>
                 <div className="text-muted">
-                  {[shared.length ? tx(`${shared.length} sent`, `${shared.length} مرسلة`) : "", owed.length ? tx(`Waiting for ${owed.map((i) => L(DOC[i.type] ? docOn(s, i.type, "short") : i.label)).join(", ")}`, `بانتظار ${owed.map((i) => L(DOC[i.type] ? docOn(s, i.type, "short") : i.label)).join("، ")}`) : ""].filter(Boolean).join(" · ") || tx("Nothing waiting", "لا شيء بالانتظار")}
+                  {[shared.length ? tx(`${shared.length} sent`, `${shared.length} مرسلة`) : "", owed.length ? tx(`Waiting for ${owed.map((i) => L(DOC[i.type] && i.type !== "OTHER" ? docOn(s, i.type, "short") : i.label)).join(", ")}`, `بانتظار ${owed.map((i) => L(DOC[i.type] && i.type !== "OTHER" ? docOn(s, i.type, "short") : i.label)).join("، ")}`) : ""].filter(Boolean).join(" · ") || tx("Nothing waiting", "لا شيء بالانتظار")}
                 </div>
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
                   {space && <button onClick={() => setSharing(bank)} className="font-medium text-accent-text">{tx("Send more", "أرسلوا المزيد")}</button>}

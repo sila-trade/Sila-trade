@@ -1,34 +1,32 @@
 "use client";
 import { releasePlan } from "@/lib/sila/view";
 import { useState } from "react";
-import { ArrowRightLeft, BellRing, Check, ChevronDown, Eye, FileUp, Handshake, Plus, RotateCcw, ScanText, Send, ShieldQuestion, Wrench } from "lucide-react";
+import { ArrowRightLeft, BellRing, Check, ChevronDown, Eye, FilePlus, FileUp, Handshake, Plus, RotateCcw, ScanText, Send, ShieldQuestion, Wrench } from "lucide-react";
 import { fmtDate } from "@/lib/format";
 import { askedAgain, DOC, readField } from "@/lib/sila/catalog";
 import { exemptible, goodToAdd, isActionable, isDueSoon, isOpen, isOverdue, askedRecently, ownerOf as ruleOwner, remindedToday, cmpDate, ruleNote } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
 import { addInvoice, askDocument, askOptional, chooseSender, correctDetails, dropInvoice, passOn, recordExemption, resolveReview, withdrawAsk } from "@/lib/sila/store";
 import { LIBRARY } from "@/lib/sila/library";
-import { isGov } from "@/lib/sila/gov";
-import { partiesOf } from "@/lib/sila/engine";
 import { countriesBy, PAPER_TYPES } from "@/lib/sila/catalog";
 import { HOME } from "@/lib/sila/home";
 import { suppliersOf } from "@/lib/sila/engine";
-import { canAddInvoice, canAddSupplier, canAmend, canAskDocument, canChooseSender, canPassOn, canRecordExemption, onImporterSide, senderChoosable } from "@/lib/sila/policy";
+import { askableOf, canAddInvoice, canAddSupplier, canAmend, canAskDocument, canChooseSender, canPassOn, canRecordExemption, onImporterSide, senderChoosable } from "@/lib/sila/policy";
 import { bodyShort, type BodyId } from "@/lib/sila/law";
 import { AGENT_NAME, hasAgent } from "@/lib/sila/catalog";
 import type { NewParty } from "@/lib/sila/actions";
 import { AgentPicker, partyOk } from "./sailing";
 import { SurrenderSign } from "./surrender";
-import type { ChecklistItem, DocType, Shipment } from "@/lib/sila/types";
+import type { ChecklistItem, Shipment } from "@/lib/sila/types";
 import { addsFor } from "@/lib/sila/procedure";
 import { owns } from "@/lib/i18n";
 import { useT } from "../i18n-provider";
-import { Badge, btn, Card, cx, field } from "../ui";
+import { Badge, btn, Card, cx, field, label, Modal } from "../ui";
 import { amendmentNote, correctable, ItemBadge, laterText, notYet, OrgLine, Progress, questionTag, rel, submitOpen, submitWhy, useNow, useTx } from "./bits";
 import { AgencyNote } from "./agency";
 import { Explain } from "./explain";
 import { docHelp } from "@/lib/sila/terms";
-import { partyLabel, seenBy } from "./release";
+import { partyLabel, roleOn, seenBy } from "./release";
 import { AppointButton, appointStage } from "./appoint";
 
 type Props = {
@@ -192,7 +190,6 @@ export function Checklist({ s, me, onSubmit, onReturn, onRemind, onView, onOpen,
         </section>
       )}
       {!readOnly && canAddInvoice(me.st, me.actor, s) && <MoreInvoices s={s} me={me} />}
-      {!readOnly && canAskDocument(me.st, s, me.actor) && <AskDocument s={s} me={me} />}
       <Exemptions s={s} />
     </Card>
   );
@@ -248,43 +245,47 @@ export function MoreInvoices({ s, me }: { s: Shipment; me: Me }) {
 }
 
 /**
- * A document the law doesn't require, asked of a company on the file: one Sila knows, or one named. It joins the list as
- * asked by you, and never holds up the declaration.
+ * Request a document, from the top of the file (the owner's decision, 29 October): any company on the file asks any
+ * other for one beyond what the rules ask. The title is typed; one of Sila's documents, chosen as it is typed, keeps
+ * Sila's checks on it. It joins their list as asked by you, and never holds up the declaration.
  */
-function AskDocument({ s, me }: { s: Shipment; me: Me }) {
+export function RequestDocument({ s, me }: { s: Shipment; me: Me }) {
   const { L } = useT();
   const tx = useTx();
   const [open, setOpen] = useState(false);
-  const [type, setType] = useState<DocType | "">("");
-  const [name, setName] = useState("");
+  const [title, setTitle] = useState("");
   const [from, setFrom] = useState("");
-  const parties = [...new Set(partiesOf(s))].filter((o) => o !== me.org.id && !!me.st.orgs[o] && !isGov(me.st, o));
-  const kinds = LIBRARY.filter((e) => e.family !== "company" && e.family !== "customs" && !PAPER_TYPES.includes(e.type)).sort((a, b) => L(a.name).localeCompare(L(b.name)));
-  const ok = !!type && !!from && (type !== "OTHER" || !!name.trim());
-  if (!open) return (
-    <div className="flex flex-wrap items-center gap-2 border-t border-line px-5 py-3">
-      <button onClick={() => setOpen(true)} className={cx(btn.secondary, "px-3 py-1.5")}><Plus className="size-4" />{tx("Ask for another document", "اطلبوا مستنداً آخر")}</button>
-    </div>
-  );
+  if (!canAskDocument(me.st, s, me.actor)) return null;
+  const parties = askableOf(me.st, s, me.actor);
+  const kinds = LIBRARY.filter((e) => e.type !== "OTHER" && e.family !== "company" && e.family !== "customs" && !PAPER_TYPES.includes(e.type)).sort((a, b) => L(a.name).localeCompare(L(b.name)));
+  // the title typed, or one of Sila's documents by its name in either language
+  const typed = title.trim().replace(/\s+/g, " ");
+  const known = kinds.find((k) => [k.name.en, k.name.ar].some((n) => n.toLowerCase() === typed.toLowerCase()));
+  const ok = !!typed && !!from;
+  const close = () => { setOpen(false); setTitle(""); setFrom(""); };
+  const send = () => { askDocument(me.actor, s.id, known ? known.type : "OTHER", from, known ? undefined : typed); close(); };
   return (
-    <div className="space-y-2 border-t border-line px-5 py-3">
-      <div className="grid gap-2 sm:grid-cols-2">
-        <select aria-label={tx("Document", "المستند")} value={type} onChange={(e) => setType(e.target.value as DocType)} className={field}>
-          <option value="" disabled>{tx("Which document", "أي مستند")}</option>
-          {kinds.map((k) => <option key={k.type} value={k.type}>{L(k.name)}</option>)}
-        </select>
-        <select aria-label={tx("From", "من")} value={from} onChange={(e) => setFrom(e.target.value)} className={field}>
-          <option value="" disabled>{tx("From whom", "ممن")}</option>
-          {parties.map((o) => <option key={o} value={o}>{L(me.st.orgs[o].short)}</option>)}
-        </select>
-        {type === "OTHER" && <input aria-label={tx("Its name", "اسمه")} placeholder={tx("Its name", "اسمه")} value={name} onChange={(e) => setName(e.target.value)} maxLength={80} className={cx(field, "sm:col-span-2")} />}
-      </div>
-      <p className="text-[12px] text-faint">{tx("Not one the law requires: it doesn't hold up the declaration.", "ليس مما يطلبه القانون: لا يؤخّر البيان.")}</p>
-      <div className="flex gap-2">
-        <button disabled={!ok} onClick={() => { askDocument(me.actor, s.id, type as DocType, from, name.trim() || undefined); setOpen(false); setType(""); setName(""); setFrom(""); }} className={cx(btn.primary, "px-3 py-1.5")}><Send className="size-4 rtl:-scale-x-100" />{tx("Ask for it", "اطلبوه")}</button>
-        <button onClick={() => setOpen(false)} className={cx(btn.ghost, "px-3 py-1.5")}>{tx("Cancel", "إلغاء")}</button>
-      </div>
-    </div>
+    <>
+      <button onClick={() => setOpen(true)} className={cx(btn.secondary, "px-3 py-1.5 text-[13px]")}><FilePlus className="size-4" />{tx("Request a document", "اطلبوا مستنداً")}</button>
+      <Modal open={open} onClose={close} title={tx("Request a document", "اطلبوا مستنداً")}
+        footer={<><button onClick={close} className={btn.secondary}>{tx("Cancel", "إلغاء")}</button><button disabled={!ok} onClick={send} className={btn.primary}><Send className="size-4 rtl:-scale-x-100" />{tx("Request it", "اطلبوه")}</button></>}>
+        <div className="space-y-3">
+          <div>
+            <label className={label} htmlFor="ask-title">{tx("Document", "المستند")}</label>
+            <input id="ask-title" list="ask-kinds" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={80} autoComplete="off" className={field} />
+            <datalist id="ask-kinds">{kinds.map((k) => <option key={k.type} value={L(k.name)} />)}</datalist>
+          </div>
+          <div>
+            <label className={label} htmlFor="ask-from">{tx("From", "من")}</label>
+            <select id="ask-from" value={from} onChange={(e) => setFrom(e.target.value)} className={field}>
+              <option value="" disabled>{tx("Choose a company on the file", "اختاروا شركة في الملف")}</option>
+              {parties.map((o) => { const role = L(roleOn(me.st, s, o)); return <option key={o} value={o}>{L(partyLabel(me.st, s, o))}{role ? ` · ${role}` : ""}</option>; })}
+            </select>
+          </div>
+          <p className="text-[12.5px] text-muted">{tx("It goes on their list and they are told. It doesn't hold up the declaration.", "يُضاف إلى قائمتهم ويصلهم إشعار به، ولا يؤخّر البيان.")}</p>
+        </div>
+      </Modal>
+    </>
   );
 }
 
@@ -339,6 +340,7 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, onBroker, re
                 </select>
               : <span className="inline-flex items-center gap-1">{mine ? <span className="font-medium text-navy-800">{tx("You", "أنتم")}</span> : <OrgLine org={me.st.orgs[it.owner]} />}</span>)}
             {it.addedBy === "credit" && <span>{tx("For the letter of credit", "للاعتماد المستندي")}</span>}
+            {it.addedBy === "asked" && it.asker && <span>{it.asker === me.org.id ? tx("Requested by you", "طلبتموه") : tx(`Requested by ${L(partyLabel(me.st, s, it.asker))}`, `بطلب من ${L(partyLabel(me.st, s, it.asker))}`)}</span>}
             {doc && !isOpen(it) ? <span>{it.type === "MANDATE" ? tx("Signed", "وُقّع") : tx("Submitted", "قُدّم")} {fmtDate(doc.at, lang)}</span>
               // with the importer, not sent on yet: a party it isn't sent to sees only that its sender is correcting it (the
               // importer's reason stays between the two of them), and the file isn't its problem

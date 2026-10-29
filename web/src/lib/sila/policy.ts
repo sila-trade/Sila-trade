@@ -276,8 +276,14 @@ export const canReleaseByTelex = (st: St, s: Shipment, a: Actor) => {
   const owed = originalsOwed(st, s);
   return !!owed?.bills && owed.how === "courier" && owed.from === a.org;
 };
-/** Asking a party on the file for a document beyond the law's: the importer or its broker, while the file is live. */
-export const canAskDocument = (st: St, s: Shipment, a: Actor) => !!person(st, a) && isLive(s) && !isDeclared(s) && onImporterSide(s, a.org);
+const gov = (st: St, o: string) => o === CUSTOMS || st.orgs[o]?.kind === "customs" || st.orgs[o]?.kind === "agency";
+/**
+ * Asking for a document beyond what the rules ask (the owner's decision, 29 October): any company on the file asks any
+ * other, at any stage while the file is live. Customs and the agencies ask through their own questions.
+ */
+export const canAskDocument = (st: St, s: Shipment, a: Actor) => !!person(st, a) && isLive(s) && fileParties(s).includes(a.org) && !gov(st, a.org);
+/** The companies on the file `a` may ask for a document: every other one, customs and the agencies aside. */
+export const askableOf = (st: St, s: Shipment, a: Actor) => fileParties(s).filter((o) => o !== a.org && !!st.orgs[o] && !st.orgs[o].removed && !gov(st, o));
 /** Cancelling or correcting the file: the importer, or the broker who opened it, until it is declared. */
 /** The importer changes its file; the broker that opened it does too, only while it is still the file's appointed broker. */
 export const amends = (st: Pick<State, "mandates">, s: Shipment, a: Actor) =>

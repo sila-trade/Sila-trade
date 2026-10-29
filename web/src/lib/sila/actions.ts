@@ -25,7 +25,7 @@ import { type BriefFigures, monthName } from "./brief";
 import { isAdmin, isLicensed } from "./roles";
 import { sendsFor, addsFor, approveBlockers, fileBlockers, outcomeBlockers, prepareBlockers, submitBlockers } from "./procedure";
 import { flag, need, needNone, type Blocker } from "./refuse";
-import { canAskDocument, canAddSupplier, canChooseSender, senderChoosable, canAskFinancing, canAnswerFinancing, canRecordSale, financeable, saleBeforeRelease, canHandOver, handTargets, canReleaseByTelex, canSetCarriage, bankJoined, creditsToDraw, remindable, canRecordGuarantee, canReturnGuarantee, canReceiveBills, canRecordDutyExempt, exemptLines, canReturnOriginals, canRecordAfterFiling, canCheckCredit, canConfirmBalance, canConfirmPayment, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canAskImporter, canPlanAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, claimsAccount, canClearFiles, canRecordExemption, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canCloseCompany, seatEndBlock, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canAnswerShipment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, eblActive, canSendEblAway, canAnswerSurrender, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerCollection, canReleaseGoods, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment, declinableAs, bankHolds, creditStands, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel, canRecordBankReleaseFromNotice, canSetBackstop, canRecordStep, canAddInvoice, canNameBroker } from "./policy";
+import { askableOf, canAskDocument, canAddSupplier, canChooseSender, senderChoosable, canAskFinancing, canAnswerFinancing, canRecordSale, financeable, saleBeforeRelease, canHandOver, handTargets, canReleaseByTelex, canSetCarriage, bankJoined, creditsToDraw, remindable, canRecordGuarantee, canReturnGuarantee, canReceiveBills, canRecordDutyExempt, exemptLines, canReturnOriginals, canRecordAfterFiling, canCheckCredit, canConfirmBalance, canConfirmPayment, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canAskImporter, canPlanAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, claimsAccount, canClearFiles, canRecordExemption, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canCloseCompany, seatEndBlock, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canAnswerShipment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, eblActive, canSendEblAway, canAnswerSurrender, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerCollection, canReleaseGoods, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment, declinableAs, bankHolds, creditStands, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel, canRecordBankReleaseFromNotice, canSetBackstop, canRecordStep, canAddInvoice, canNameBroker } from "./policy";
 import { NAMES_SIGNERS, namedAs, surrenderee, validBic, validCarrierCode, validLei } from "./parties";
 import { bankAtWork, bankSpace, CUSTOMS, docsOn, inForce, needsDoc, releasePlan, seesChecklist, seesDoc, toRelease, usersOf, getsLater } from "./view";
 import type { MailKind } from "./mail";
@@ -2230,7 +2230,7 @@ export function requestItems(st: State, a: Actor, shipId: string, to: string, ke
     "These are asked for once the supplier's proforma invoice is in", "تُطلب هذه المستندات بعد ورود الفاتورة المبدئية من المورد");
   // one request per party on the file: a reminder adds to it (and the e-mail carries the same link)
   requestOf(st, s, to, a.org, keys).reminded = now();
-  const names = keys.map((k) => s.checklist.find((i) => i.key === k)).filter((i): i is ChecklistItem => !!i).map((i) => (DOC[i.type] ? docOn(s, i.type, "short") : i.label));
+  const names = keys.map((k) => s.checklist.find((i) => i.key === k)).filter((i): i is ChecklistItem => !!i).map((i) => (DOC[i.type] && i.type !== "OTHER" ? docOn(s, i.type, "short") : i.label));
   notify(st, wsOf(st, to), to, b(`${orgName(st, a.org).en} is waiting for ${keys.length} document${keys.length > 1 ? "s" : ""}`, `${orgName(st, a.org).ar} بانتظار ${arDocsOf(keys.length)}`), b(`${s.id} · ${names.map((n, i) => (i ? lowerFirst(n.en) : n.en)).join(", ")}`, `${s.id} · ${names.map((n) => n.ar).join("، ")}`), fileHref(wsOf(st, to), s.id), { mail: "reminder" });
   addEvent(s, now(), b(`Reminder sent to ${orgName(st, to).en}`, `أُرسل تذكير إلى ${orgName(st, to).ar}`), nameOf(st, a));
 }
@@ -5845,7 +5845,7 @@ export function remindDue(st: State, _a: Actor, page?: string[], first = true) {
       owed.set(it.owner, [...(owed.get(it.owner) ?? []), it]);
     }
     for (const [org, items] of owed) {
-      const names = items.map((i) => (DOC[i.type] ? docOn(s, i.type, "short") : i.label));
+      const names = items.map((i) => (DOC[i.type] && i.type !== "OTHER" ? docOn(s, i.type, "short") : i.label));
       // the deal's and the banks' papers are the sale's: the reminder for them is kept with the banks' steps
       const sale = items.filter((i) => BANK_DOCS.includes(i.type) || i.type === "PROFORMA" || i.addedBy === "credit");
       const rest = items.filter((i) => !sale.includes(i));
@@ -5858,7 +5858,7 @@ export function remindDue(st: State, _a: Actor, page?: string[], first = true) {
       notify(st, wsOf(st, org), org, title, b(`${names.map((n, i) => (i ? lowerFirst(n.en) : n.en)).join(", ")} · ${s.goods.en}`, `${names.map((n) => n.ar).join("، ")} · ${s.goods.ar}`), fileHref(wsOf(st, org), s.id), { mail: "reminder" });
       for (const it of items) it.remindedAt = now();
       for (const [its, audience] of [[rest, undefined], [sale, "banks"]] as const) {
-        const ns = its.map((i) => (DOC[i.type] ? docOn(s, i.type, "short") : i.label));
+        const ns = its.map((i) => (DOC[i.type] && i.type !== "OTHER" ? docOn(s, i.type, "short") : i.label));
         if (ns.length) addEvent(s, now(), b(`Sila reminded ${orgName(st, org).en}: ${ns.map((n, i) => (i ? lowerFirst(n.en) : n.en)).join(", ")}`, `ذكّرت صلة ${orgName(st, org).ar}: ${ns.map((n) => n.ar).join("، ")}`), b("Sila", "صلة"), audience);
       }
     }
@@ -6077,15 +6077,16 @@ export function askOptional(st: State, a: Actor, shipId: string, ruleId: string)
 }
 
 /**
- * The importer or its broker asks a party on the file for a document the law doesn't require of these goods: one of the
- * documents Sila knows, or one it names. It joins the checklist as asked by them, and the party's request with it; it
- * never holds up the declaration, and Sila's checks read it where they know its kind.
+ * A company on the file asks another on it for a document beyond what the rules ask (the owner's decision, 29 October:
+ * any company, at any stage while the file is live): one of the documents Sila knows, or one it names. It joins the
+ * checklist as asked by them, and the party's request with it; it never holds up the declaration, Sila's checks read it
+ * where they know its kind, and whoever asked sees what is sent for it (view.ts seesDoc).
  */
 export function askDocument(st: State, a: Actor, shipId: string, type: DocType, from: string, name = "") {
   const s = ship(st, shipId);
   stillOpen(s);
-  need(canAskDocument(st, s, a), "not_importer_side", "Only the importer or its broker asks for a document", "لا يطلب المستندَ إلا المستوردُ أو مخلّصه");
-  need(from !== a.org && !!st.orgs[from] && isParty(s, from) && !isGov(st, from), "not_on_file", "Ask a company on the file", "اطلبوه من شركة في الملف");
+  need(canAskDocument(st, s, a), "not_on_file", "Only a company on the file asks for a document", "لا يطلب المستندَ إلا شركةٌ في الملف");
+  need(askableOf(st, s, a).includes(from), "not_on_file", "Ask a company on the file", "اطلبوه من شركة في الملف");
   const named = name.trim().slice(0, 80);
   need(type !== "OTHER" || !!named, "no_name", "Name the document", "سمّوا المستند");
   need(PAPER_TYPES.includes(type) === false, "company_paper", "A company's papers are on its account, not asked on a file", "أوراق الشركة في حسابها، ولا تُطلب في ملف");

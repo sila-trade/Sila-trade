@@ -26,6 +26,7 @@ import { screeningRoutes } from "./routes/screening";
 import { screeningFrom, type ScreeningCtx } from "./screening/screening";
 import { regulationRoutes } from "./routes/regulation";
 import { regulationFrom, type RegulationCtx } from "./regulation/watch";
+import { suggestionRoutes } from "./routes/suggestions";
 import { verifyRoutes } from "./routes/verify";
 import { testRoutes } from "./routes/test";
 import { touch } from "./ops/idle";
@@ -143,6 +144,7 @@ export async function buildApp(config: Config, pool: Pool, bus = new Bus(), dcsa
     diligenceDays: (diligence === undefined ? config.DILIGENCE === "on" : !!diligence) ? config.DILIGENCE_EVERY_DAYS : undefined,
   });
   verifyRoutes(app, pool);
+  suggestionRoutes(app, pool, config);
   testRoutes(app, pool, config, bus);
   app.decorate("bus", bus);
 

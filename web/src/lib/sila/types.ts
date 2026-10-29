@@ -524,7 +524,7 @@ export type ChecklistItem = {
    * the importer's bank, which asked the importer for it through its link, or the sale's terms (the transfer for the
    * balance after a deposit, between the importer and the seller: never what the declaration is made from) */
   addedBy: "rules" | "broker" | "customs" | "credit" | "bank" | "terms" | "asked";
-  /** a document beyond the law's, asked for by the importer or its broker (addedBy "asked"): who asked */
+  /** a document beyond the law's, asked for by a company on the file (addedBy "asked"): who asked */
   asker?: string;
   /** the bank that asked for it (addedBy "bank"), and when: it goes to that bank once uploaded */
   askedBy?: string;

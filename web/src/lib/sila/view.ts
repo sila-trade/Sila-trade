@@ -87,6 +87,8 @@ export function seesDoc(st: St, s: Shipment, org: string, id: string): boolean {
   if (!d) return false;
   if (st.orgs[org]?.kind === "operator") return true;
   if (org === s.importer || org === d.submittedBy || org === d.issuer) return true;
+  // a document a company on the file asked for: it sees what is sent for it
+  if (s.checklist.some((i) => i.addedBy === "asked" && i.asker === org && i.doc === id)) return true;
   // the credit and the banks' own papers stay between the parties to the sale and their banks, whatever was sent before
   // (the one exception: a valuation query, where customs asks for proof of the price actually paid and the importer
   // chooses what to give it; WTO Valuation Decision 6.1)
@@ -437,7 +439,7 @@ function releasedTo(st: State, org: string): State {
     const checklist = s.checklist
       // customs and an agency don't see the items they have no use for at all (the credit, the arrival notice), nor
       // what only the credit calls for; the broker sees what it sends or works with (not the banks' papers)
-      .filter((i) => !skipped(i.type, i.question) && !((gov || broker) && i.addedBy === "credit") && !bankRow(i) && (!broker || i.owner === org || users(i.type).includes(org))
+      .filter((i) => !skipped(i.type, i.question) && !((gov || broker) && i.addedBy === "credit") && !bankRow(i) && (!broker || i.owner === org || users(i.type).includes(org) || i.asker === org)
         // what customs or an agency asked of someone else is between them and the importer's side; and each body
         // reads its own questions only
         && !(away && i.addedBy === "customs" && i.owner !== org) && !(gov && !!i.question && askerOf(i.question) !== org)

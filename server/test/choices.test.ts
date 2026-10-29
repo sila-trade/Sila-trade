@@ -7,6 +7,7 @@ import { originalsOwed } from "@core/originals";
 import { Refused } from "@core/refuse";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
+import { seesDoc } from "@core/view";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
 // Every choice on a file, made by the party that makes it in practice and corrected after opening
@@ -284,7 +285,6 @@ describe("documents beyond the law's", () => {
     expect(file(id).checklist.some((i) => i.label.en === "Photos of the loading")).toBe(true);
     expect(refusal(() => COMMANDS.askDocument(st, imp, id, "INSPECTION", "ningbo"))).toBe("already_asked");
     expect(refusal(() => COMMANDS.askDocument(st, imp, id, "CR", "ningbo"))).toBe("company_paper");
-    expect(refusal(() => COMMANDS.askDocument(st, sup, id, "INSPECTION", "gulf"))).toBe("not_importer_side");
     // the supplier sends it; the other is withdrawn while not sent
     COMMANDS.submitDocument(st, sup, id, it.key, pdf("insp"), "link", undefined, { number: "INSP-1", date: "2026-09-30" });
     expect(file(id).checklist.find((i) => i.key === it.key)?.doc).toBeTruthy();
@@ -293,6 +293,33 @@ describe("documents beyond the law's", () => {
     COMMANDS.withdrawAsk(st, imp, id, photos.key);
     expect(file(id).checklist.some((i) => i.key === photos.key)).toBe(false);
     expect(asked(id, "ningbo")).not.toContain(photos.key);
+  });
+
+  it("any company on the file requests a document of any other, at any stage; whoever asked sees what is sent (owner, 29 October)", () => {
+    const id = open();
+    proforma(id);
+    // the supplier asks the importer: on the importer's list, as asked by the supplier, and the importer is told
+    COMMANDS.askDocument(st, sup, id, "OTHER", "gulf", "Copy of the import licence");
+    const it = file(id).checklist.find((i) => i.addedBy === "asked" && i.owner === "gulf")!;
+    expect(it).toMatchObject({ label: { en: "Copy of the import licence" }, asker: "ningbo" });
+    expect(told("gulf", /Everbright|asks you for a document/i)).toBe(true);
+    // not of itself, not of customs
+    expect(refusal(() => COMMANDS.askDocument(st, sup, id, "OTHER", "ningbo", "Anything"))).toBe("not_on_file");
+    expect(refusal(() => COMMANDS.askDocument(st, sup, id, "OTHER", "kgac", "Anything"))).toBe("not_on_file");
+    // the importer sends it, and the supplier that asked sees it
+    COMMANDS.submitDocument(st, imp, id, it.key, pdf("lic"), "member", undefined, { number: "IL-1" });
+    const doc = file(id).checklist.find((i) => i.key === it.key)!.doc!;
+    expect(seesDoc(st, file(id), "ningbo", doc)).toBe(true);
+    // the supplier withdraws what it asked while nothing is sent; the importer can't
+    COMMANDS.askDocument(st, sup, id, "OTHER", "gulf", "Photos of the warehouse");
+    const photos = file(id).checklist.find((i) => i.label.en === "Photos of the warehouse")!;
+    expect(refusal(() => COMMANDS.withdrawAsk(st, imp, id, photos.key))).toBe("not_yours");
+    COMMANDS.withdrawAsk(st, sup, id, photos.key);
+    expect(file(id).checklist.some((i) => i.key === photos.key)).toBe(false);
+    // a file declared (closed in Sila) or cancelled asks nothing more
+    const cancelled = open();
+    COMMANDS.cancelShipment(st, imp, cancelled, "test");
+    expect(refusal(() => COMMANDS.askDocument(st, imp, cancelled, "OTHER", "ningbo", "More photos"))).toBe("cancelled");
   });
 
   it("a credit calling for the beneficiary's certificate and the shipping advice asks the seller for them", () => {
