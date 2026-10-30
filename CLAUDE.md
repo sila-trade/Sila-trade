@@ -39,6 +39,11 @@ Every product, design and engineering decision should move us toward that goal. 
   merges into `sila-redesign` for one CI round and one deploy, with one note of what is in it. Only a problem on hosted
   that blocks the owner ships at once.
 
+## Hosted (the owner gave these once: never ask again, never commit them)
+- **Render:** the app is the service `sila` (`srv-db1q8vgu01pc73fk4kc0`, https://sila-iyj8.onrender.com), the sign-in `sila-signin`. Deploy a commit through Render's API (`POST /v1/services/<id>/deploys` with its `commitId`, or `scripts/deploy.mjs`); its logs and settings through the same API. Key: `RENDER_API_KEY`.
+- **Neon:** the app's database is `sila`, Keycloak's `neondb`, on project `dry-unit-21355601` (eu-central-1). This machine reaches it over HTTPS only: Neon's SQL endpoint (`POST https://<host>/sql`, header `Neon-Connection-String`), not port 5432. Address: `NEON_DATABASE_URL` (the `neondb` one; `sila` is the same with its name).
+- **Where the keys are:** the environment's settings (`RENDER_API_KEY`, `NEON_DATABASE_URL`); in a chat that has them already, its scratchpad's `hosted.env`. Look there before asking the owner.
+
 ## Repo map
 - `research/`: CargoX study (01–02), target architecture (03), roadmap (04), north star (05), customs product (06), platform structure and workflows (07), evidence notes; `22_FUNCTIONAL_SPEC.md` is the consolidated function list and the back end's starting point; `23_BUILD_PLAN.md` is the execution plan from shell to product (gates, decisions, steps), with progress in `docs/build/STATUS.md` once work starts.
 - `web/`: the Next.js prototype (static export, deployed on Render from `platform-frontend`). See `web/AGENTS.md`. Every action in `lib/sila/store.ts` checks who may take it in `lib/sila/policy.ts`; a new action gets its rule there too.
