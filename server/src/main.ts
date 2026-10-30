@@ -18,7 +18,7 @@ import { drainOutbox, sweepMail } from "./mail/outbox";
 import { sweepRateLimits } from "./auth/ratelimit";
 import { sweepSessions } from "./auth/sessions";
 import { sweepSignatures } from "./auth/signing";
-import { sweepBlobs } from "./core/blobs";
+import { sealOldFiles, sweepBlobs, useFilesKey } from "./core/blobs";
 import { anchoringFrom, anchorPending } from "./ledger/anchor";
 import { chainFrom, chainRound, recordRound, recordsFrom } from "./chain/chain";
 import { buildBatch } from "./ledger/batch";
@@ -49,6 +49,7 @@ if (sandboxOn(config)) setEnv({ sandbox: true });
 // no eBLs in Sila until its rulebook is in force, where the deployment says so
 if (config.EBL === "off") setEnv({ ebl: false });
 loadTariffFile(tariffPath(config.TARIFF_FILE));
+useFilesKey(config);
 const { db, pool, close } = await connect(config.DATABASE_URL, config.DB_DRIVER, config.DB_POOL);
 if (process.env.MIGRATE_ON_START !== "false") await migrate(db, config.DB_DRIVER);
 await ensureGenesis(pool);
@@ -108,6 +109,12 @@ let sending: Promise<void> = Promise.resolve();
 if (config.ROLE !== "worker") await app.listen({ port: config.PORT, host: config.HOST });
 
 if (config.ROLE !== "web") {
+  // files kept before files were encrypted, encrypted now, a few at a time while Sila serves (core/blobs.ts)
+  void (async () => {
+    let n = 0, k;
+    try { while (!stopping && (k = await sealOldFiles(pool, 20)) > 0) n += k; } catch (e) { log.error({ err: (e as Error).message }, "encrypting older files"); }
+    if (n) log.info(`${n} older file${n === 1 ? "" : "s"} encrypted`);
+  })();
   let running = false, again = false;
   const work = async () => {
     if (running) { again = true; return; }

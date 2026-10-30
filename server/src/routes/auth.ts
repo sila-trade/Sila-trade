@@ -15,6 +15,7 @@ import { invitationsFor, takeInvitation } from "../auth/invitations";
 import { hit, LIMITS } from "../auth/ratelimit";
 import { COOKIE, csrfFor, endAllSessions, endSession, idleFor, readSession, type Session } from "../auth/sessions";
 import { askDeletion, deleteAccount } from "../auth/account-deletion";
+import { domainAllowed, idleCap, securityOf } from "../auth/company-security";
 import { createAuthToken, peekAuthToken, revokeAuthTokens, useAuthToken } from "../auth/tokens";
 import { createApiKey, DAYS, listApiKeys, liveKeyCount, MAX_KEYS, revokeApiKey, type KeyRow } from "../auth/apikeys";
 import type { Config } from "../config";
@@ -255,7 +256,7 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
     const b = body(z.object({ person: z.string().max(120) }), req);
     const seat = (await seatsOf(s.userId)).find((x) => x.person.id === b.person);
     if (!seat) throw new HttpError(403, "not_your_seat");
-    await pool.query("update sessions set person = $2, idle_seconds = least(idle_seconds, $3) where id = $1", [s.id, seat.person.id, idleFor(strictSeat(seat.org))]);
+    await pool.query("update sessions set person = $2, idle_seconds = least(idle_seconds, $3) where id = $1", [s.id, seat.person.id, idleCap(idleFor(strictSeat(seat.org)), await securityOf(pool, seat.org.id))]);
     return { ok: true, seat: seatView(seat) };
   });
 
@@ -287,6 +288,11 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
     await limited(LIMITS.mail(b.email));
     const u = await userById(s.userId);
     if (u.email.toLowerCase() === b.email) throw new HttpError(422, "same_email");
+    // a company that keeps its team to its own domains keeps its people's sign-in addresses there too
+    for (const seat of await seatsOf(s.userId)) {
+      const { domains } = await securityOf(pool, seat.org.id);
+      if (!domainAllowed(domains, b.email)) throw new HttpError(422, "email_domain", `${seat.org.short.en}'s admins allow addresses only at ${domains.join(", ")}`);
+    }
     const pending = await createAuthToken(pool, "email-pending", { userId: u.id, email: b.email, data: { session: s.id } });
     return { reauth: `/api/auth/oidc/reauth?t=${encodeURIComponent(pending)}` };
   });

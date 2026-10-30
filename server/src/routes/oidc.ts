@@ -12,6 +12,7 @@ import { apiKeyAfterReauth, KEY_RETURN } from "../auth/apikeys";
 import { deletionAfterReauth } from "../auth/account-deletion";
 import { emailChangeAfterReauth } from "../auth/email-change";
 import { invitationsFor } from "../auth/invitations";
+import { browserOf, idleCap, logFor, securityOf, whoOf } from "../auth/company-security";
 import { peekAuthToken } from "../auth/tokens";
 import type { Config } from "../config";
 import { HttpError } from "../core/execute";
@@ -194,6 +195,12 @@ export function oidcRoutes(app: FastifyInstance, pool: Pool, config: Config) {
     const seat = seats.length === 1 ? seats[0].person.id : null;
     const s = await createSession(pool, user.id, { mfaDone: true, ip: req.ip, userAgent: req.headers["user-agent"], person: seat, strict });
     await pool.query("update sessions set kc_sid = $2, kc_refresh = $3, kc_checked_at = now() where id = $1", [s.id, claims.sid ?? null, tokens.refresh_token ? seal(config.APP_SECRET, "kc-refresh", tokens.refresh_token) : null]);
+    if (seat) await pool.query("update sessions set idle_seconds = least(idle_seconds, $2) where id = $1", [s.id, idleCap(idleFor(strict), await securityOf(pool, seats[0].org.id))]);
+    // the sign-in on the activity log of each company they work for (customs and Sila keep theirs in Keycloak's events)
+    const ua = String(req.headers["user-agent"] ?? "").slice(0, 120);
+    for (const x of seats.filter((y) => y.org.kind === "trading" || y.org.kind === "broker")) {
+      await logFor(pool, x.org, whoOf(x.person, x.org), { en: `Signed in from ${req.ip}${mfaOn ? " with a second factor" : ""}${ua ? ` · ${browserOf(ua)}` : ""}`, ar: `سجّل الدخول من ${req.ip}${mfaOn ? " بعامل تحقق ثانٍ" : ""}${ua ? ` · ${browserOf(ua)}` : ""}` });
+    }
     reply.setCookie(COOKIE, s.token, { httpOnly: true, secure: config.secure, sameSite: "lax", path: "/", maxAge: 12 * 3600 });
     // one company: straight into its workspace; more, or an invitation waiting to be taken: the chooser
     const waiting = (await invitationsFor(pool, user.email)).some((x) => seatOpens(x.org));

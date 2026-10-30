@@ -14,8 +14,8 @@ import { isSigned, REGISTRY } from "../core/registry";
 import { sandboxOn } from "../auth/sandbox";
 import { awaitsVerification, mustRegister } from "@core/policy";
 import { briefsSeen, capsOf, deskPosts, lookupFiles, olderFiles, postCounts, projection, projectionSince, seesBlob, type Viewer } from "../core/projection";
-import type { Brief, Doc, Org, Person, Shipment } from "@core/types";
-import { blobStream, readBlob, storeBlob } from "../core/blobs";
+import type { Brief, Doc, DocType, Org, Person, Shipment } from "@core/types";
+import { blobStream, keepBytes, readBlob, storeBlob } from "../core/blobs";
 import { bankSetPdf } from "../pdf/bank-set";
 import { filingPdf } from "../pdf/filing";
 import { sealFrom } from "../pdf/seal";
@@ -33,8 +33,9 @@ import { createAuthToken } from "../auth/tokens";
 import { PDFDocument } from "pdf-lib";
 import { systemCaller } from "../core/execute";
 import { OPERATOR } from "@core/gov";
-import { POSTS } from "@core/catalog";
+import { DOC, POSTS } from "@core/catalog";
 import { storageFull } from "../ops/storage";
+import { logFor } from "../auth/company-security";
 
 // The product's API: the viewer's state, every change as a command, live notice of changes, uploads, and Kuwait's
 // tariff for look-ups.
@@ -388,11 +389,7 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     const client = await pool.connect();
     try {
       await client.query("BEGIN");
-      const ins = await client.query("insert into blobs (sha256, size, mime, created_by) values ($1, $2, $3, $4) on conflict (sha256) do nothing", [sha, buf.length, mime, uploader(w)]);
-      if (ins.rowCount) {
-        const CHUNK = 512 * 1024;
-        for (let i = 0, seq = 0; i < buf.length; i += CHUNK, seq++) await client.query("insert into blob_chunks (sha256, seq, bytes) values ($1, $2, $3)", [sha, seq, buf.subarray(i, i + CHUNK)]);
-      } else {
+      if (!(await keepBytes(client, sha, buf, mime, uploader(w)))) {
         // the same bytes uploaded again by someone else: they may now name it too
         await client.query("update blobs set created_by = $2 where sha256 = $1 and created_by is distinct from $2 and not exists (select 1 from docs where blob = $1)", [sha, uploader(w)]);
       }
@@ -449,6 +446,32 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     } finally { held -= total; }
   });
 
+  /**
+   * Sila's staff opening a company's document: on the activity log of the company that sent it and of the file's
+   * importer, once an hour per person and document, so each company sees when Sila's team read what it holds.
+   */
+  const opened = new Map<string, number>();
+  const staffOpened = async (w: Who & { kind: "seat" }, sha: string) => {
+    const key = `${w.person.id}|${sha}`;
+    if ((opened.get(key) ?? 0) > Date.now() - 3_600_000) return;
+    opened.set(key, Date.now());
+    if (opened.size > 5000) for (const [k, t] of opened) if (t < Date.now() - 3_600_000) opened.delete(k);
+    const rows = (await pool.query<{ shipment: string | null; type: string; by: string | null; importer: string | null }>(
+      "select d.shipment, d.type, d.submitted_by as by, s.importer from docs d left join shipments s on s.id = d.shipment where d.blob = $1", [sha])).rows;
+    const orgs = new Map<string, Map<string, { en: string; ar: string }>>();
+    for (const r of rows) {
+      const n = DOC[r.type as DocType]?.name ?? { en: r.type, ar: r.type };
+      const what = r.shipment ? { en: `${n.en} on ${r.shipment}`, ar: `${n.ar} في ${r.shipment}` } : { en: `${n.en} among the company's papers`, ar: `${n.ar} من أوراق الشركة` };
+      for (const o of [r.by, r.importer]) if (o && o !== w.org.id) orgs.set(o, (orgs.get(o) ?? new Map()).set(what.en, what));
+    }
+    for (const [id, what] of orgs) {
+      const org = (await pool.query<{ data: Org }>("select data from orgs where id = $1 and data->>'kind' in ('trading', 'broker')", [id])).rows[0]?.data;
+      if (!org) continue;
+      const list = [...what.values()];
+      await logFor(pool, org, { en: `${w.person.name.en} (Sila's team)`, ar: `${w.person.name.ar} (فريق صلة)` }, { en: `Opened ${list.map((x) => x.en).join("; ")}`, ar: `فتح ${list.map((x) => x.ar).join("؛ ")}` });
+    }
+  };
+
   route("GET", "/api/blobs/:sha", async (req, reply) => {
     const w = await who(pool, config, req);
     const sha = (req.params as { sha: string }).sha;
@@ -457,6 +480,7 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     if (!(await hit(pool, LIMITS.download(uploader(w))))) throw new HttpError(429, "too_many_attempts");
     const meta = await pool.query<{ mime: string; size: number }>("select mime, size from blobs where sha256 = $1", [sha]);
     if (!meta.rows[0]) throw new HttpError(404, "not_found");
+    if (w.kind === "seat" && w.viewer.kind === "seat" && w.viewer.ws === "admin") await staffOpened(w, sha);
     // a few downloads at once, each streamed chunk by chunk; the browser keeps no copy of a document after the page
     if (downloads >= 16) throw new HttpError(503, "busy", "Sila is busy for a moment. Try again.");
     downloads++;

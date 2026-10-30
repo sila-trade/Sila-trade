@@ -267,6 +267,20 @@
       "when": 1793314572156,
       "tag": "0037_suggestions",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1793332300945,
+      "tag": "0038_files_encrypted",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1793332546140,
+      "tag": "0039_company_security",
+      "breakpoints": true
     }
   ]
 }

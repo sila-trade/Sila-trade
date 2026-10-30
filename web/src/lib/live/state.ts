@@ -190,6 +190,8 @@ const SAID: Record<string, Bi> = {
   no_seat_chosen: { en: "Choose the company you work in, then repeat the change.", ar: "اختاروا الشركة التي تعملون فيها ثم أعيدوا التغيير." },
   no_company: { en: "This company isn't on Sila.", ar: "هذه الشركة غير موجودة على صلة." },
   company_suspended: { en: "Sila has suspended this company. Write to sila.team.kw@gmail.com.", ar: "علّقت صلة هذه الشركة. راسلونا على sila.team.kw@gmail.com." },
+  address_not_allowed: { en: "Your company's admins allow Sila only from its own network. Work from the office, or ask them.", ar: "لا يسمح مسؤولو شركتكم باستخدام صلة إلا من شبكتها. اعملوا من المكتب أو اسألوهم." },
+  email_domain: { en: "Your company's admins allow team addresses only at its own domains. Use an address there.", ar: "لا يسمح مسؤولو شركتكم إلا بعناوين فريق في نطاقاتها. استخدموا عنواناً فيها." },
   not_for_this_workspace: { en: "Your company can't take this step.", ar: "لا يمكن لشركتكم اتخاذ هذه الخطوة." },
   not_from_a_link: { en: "This step is taken signed in to Sila, not from a request link.", ar: "تُتخذ هذه الخطوة بعد تسجيل الدخول إلى صلة، لا من رابط طلب." },
   outside_the_link: { en: "This link covers only its own shipment.", ar: "يقتصر هذا الرابط على شحنته." },

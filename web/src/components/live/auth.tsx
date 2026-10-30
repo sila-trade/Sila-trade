@@ -33,6 +33,12 @@ export function problemText(e: unknown, tx: (en: string, ar: string) => string):
     case "customs_code_needed": return tx("Give the company's customs code: the one Kuwait Customs issued when the company registered in its system.", "أدخلوا الكود الجمركي للشركة: الذي أصدرته الجمارك عند تسجيل الشركة في نظامها.");
     case "invitation_kind": return tx("This invitation is for another kind of company. Open the link from the e-mail again.", "هذه الدعوة لنوع آخر من الشركات. افتحوا الرابط من البريد مجدداً.");
     case "already_claimed": return tx("This company already has an account. Sign in instead.", "لهذه الشركة حساب بالفعل. سجّلوا الدخول بدلاً من ذلك.");
+    case "bad_domain": return tx(`${detail}.`, `${detail.split(" isn't")[0]} ليس نطاقاً، مثل example.com.kw.`);
+    case "bad_address": return tx(`${detail}.`, `${detail.split(" isn't")[0]} ليس عنواناً ولا نطاق عناوين، مثل 203.0.113.7 أو 203.0.113.0/24.`);
+    case "team_outside_domains": return tx(`${detail}. Change those first, or add their domains.`, `بعض عناوين فريقكم في نطاقات أخرى: ${detail.split(": ").slice(1).join(": ")}. غيّروها أولاً أو أضيفوا نطاقاتها.`);
+    case "email_domain": return tx("Your company's admins allow team addresses only at its own domains. Use an address there.", "لا يسمح مسؤولو شركتكم إلا بعناوين فريق في نطاقاتها. استخدموا عنواناً فيها.");
+    case "address_not_allowed": return tx("Your company's admins allow Sila only from its own network. Work from the office, or ask them.", "لا يسمح مسؤولو شركتكم باستخدام صلة إلا من شبكتها. اعملوا من المكتب أو اسألوهم.");
+    case "not_admin": return tx("Only an admin of the company does this.", "لا يقوم بهذا إلا مسؤول الشركة.");
     case "invalid": return tx("Some details are missing or not in the right form.", "بعض البيانات ناقصة أو بصيغة غير صحيحة.");
     case "network": return tx("Sila can't be reached. Check the connection and try again.", "تعذّر الوصول إلى صلة. تحققوا من الاتصال وحاولوا مجدداً.");
     default: return detail || tx("Something went wrong. Try again.", "حدث خطأ. حاولوا مجدداً.");

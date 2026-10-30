@@ -1,6 +1,7 @@
 import { diligenceFrom, type DiligenceCtx } from "./diligence/diligence";
 import fs from "node:fs";
 import { batchMail } from "./mail/burst";
+import { useFilesKey } from "./core/blobs";
 import path from "node:path";
 import Fastify, { type FastifyInstance, LogController } from "fastify";
 import cookie from "@fastify/cookie";
@@ -10,6 +11,7 @@ import type { Config } from "./config";
 import { Bus } from "./http/bus";
 import { apiRoutes } from "./routes/api";
 import { authRoutes } from "./routes/auth";
+import { companyRoutes } from "./routes/company";
 import { oidcRoutes } from "./routes/oidc";
 import { keycloakOn } from "./auth/accounts";
 import { idpCheck, idpEnd } from "./auth/kc-session";
@@ -70,6 +72,8 @@ export function proxies(v: string): boolean | string[] | ((address: string, hop:
 export async function buildApp(config: Config, pool: Pool, bus = new Bus(), dcsa?: DcsaCtx | null, reader?: ReaderCtx | null, screening?: ScreeningCtx | null, regulation?: RegulationCtx | null, diligence?: DiligenceCtx | null): Promise<FastifyInstance> {
   // a file's e-mails to one address wait together this long (mail/burst.ts)
   batchMail({ quiet: config.MAIL_BATCH_MINUTES ?? 0, max: config.MAIL_BATCH_MAX_MINUTES });
+  // the key files are kept under (core/blobs.ts)
+  useFilesKey(config);
   const app = Fastify({
     // a request is logged by its method, its path and the names of its query values, never the values: links,
     // invitations and resets carry their one-time tokens there
@@ -120,6 +124,7 @@ export async function buildApp(config: Config, pool: Pool, bus = new Bus(), dcsa
   // a request to Sila wakes Keycloak too, on a host that sleeps when idle, before anyone presses "Sign in"
   if (keycloakOn(config)) app.addHook("onRequest", async () => { wakeIdp(config); });
   authRoutes(app, pool, config, bus);
+  companyRoutes(app, pool, config);
   // a Sila session lives as long as the Keycloak session it came from (docs/adr/0015)
   checkSessionsWith(keycloakOn(config) ? idpCheck(pool, config) : null);
   endSessionsWith(keycloakOn(config) ? idpEnd(config) : null);

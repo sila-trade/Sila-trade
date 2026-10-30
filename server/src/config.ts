@@ -12,6 +12,10 @@ const Schema = z.object({
   DB_DRIVER: z.enum(["pg", "neon"]).default("pg"),
   DB_POOL: z.coerce.number().int().default(10),
   APP_SECRET: z.string().min(32, "APP_SECRET must be at least 32 characters"),
+  /** the key every file's own key is wrapped under (core/blobs.ts): 32 bytes, 64 hex characters or base64; one derived
+   * from APP_SECRET where none is set. The one before it (FILES_KEY_PREVIOUS) opens what it wrapped while rewrapFiles runs */
+  FILES_KEY: z.string().optional(),
+  FILES_KEY_PREVIOUS: z.string().optional(),
   PUBLIC_URL: z.string().url().default("http://localhost:8080"),
   // which proxies in front of the server are trusted to say the client's address: a number of hops (the hosted app
   // sits behind Cloudflare and Render's balancer: 2), a list of their addresses, or "true" for every proxy (a client

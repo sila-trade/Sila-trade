@@ -2,6 +2,7 @@ import type { CommandName } from "@core/actions";
 import type { State } from "@core/types";
 import type { Q } from "../db/q";
 import { keycloakOn } from "../auth/accounts";
+import { domainAllowed, securityOf } from "../auth/company-security";
 import { deleteKcUser } from "../auth/kc-admin";
 import { createAuthToken } from "../auth/tokens";
 import type { Config } from "../config";
@@ -56,6 +57,9 @@ async function invitePerson({ q, st, caller, result, publicUrl }: HookCtx) {
   const id = result as string | undefined;
   const p = id ? st.people[id] : undefined;
   if (!p?.email) return;
+  // a company whose admins keep its team to its own domains (auth/company-security.ts) invites no address elsewhere
+  const { domains } = await securityOf(q, p.org);
+  if (!domainAllowed(domains, p.email)) throw new HttpError(422, "email_domain", `Your company's admins allow team addresses only at ${domains.join(", ")}`);
   // a company's invitations, a day: fewer before Sila has verified it (Sila's own staff add the first person at
   // customs and the agencies, and aren't counted)
   if (caller.kind === "seat" && caller.ws !== "admin") {

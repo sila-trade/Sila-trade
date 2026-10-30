@@ -207,6 +207,19 @@ export const sessions = pgTable("sessions", {
 }, (t) => [index("sessions_user").on(t.userId), index("sessions_expires").on(t.expiresAt), index("sessions_kc_sid").on(t.kcSid)]);
 
 /**
+ * A company's own sign-in rules, set by its admins (auth/company-security.ts): the idle time, the e-mail domains its
+ * team's addresses must be at, the addresses its people may work from. Read by nobody but the company and Sila's staff.
+ */
+export const orgSecurity = pgTable("org_security", {
+  org: text("org").primaryKey(),
+  idleMinutes: integer("idle_minutes"),
+  domains: text("domains").array().notNull().default(sql`'{}'::text[]`),
+  ipAllow: text("ip_allow").array().notNull().default(sql`'{}'::text[]`),
+  updatedAt: updated(),
+  updatedBy: text("updated_by"),
+});
+
+/**
  * A person's API key (docs/adr/0027): it acts as that person in one seat, as they could in Sila, read-only or also to
  * act, never to sign. Made from the account page after signing in again; Sila keeps only its hash and shows it once.
  */
@@ -346,7 +359,10 @@ export const blobs = pgTable("blobs", {
   sha256: text("sha256").primaryKey(),
   size: bigint("size", { mode: "number" }).notNull(),
   mime: text("mime").notNull(),
+  /** "pg-aes": the chunks encrypted under the file's own key; "pg": kept before files were encrypted (core/blobs.ts) */
   storage: text("storage").notNull().default("pg"),
+  /** the file's own key, wrapped under Sila's files key */
+  key: text("key"),
   createdBy: text("created_by"),
   createdAt: created(),
 });
