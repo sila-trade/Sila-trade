@@ -333,6 +333,9 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   recheckFiles: spec(t(), () => ({ filesWhere: [{ where: "not cancelled and decl_state <> 'released'", params: [] }] }), { system: true }),
   // a new version of Kuwait's tariff active: the files not yet declared take it (actions.ts retariffFiles)
   retariffFiles: spec(t(), () => ({ filesWhere: [{ where: `not cancelled and decl_state not in ${DECLARED}`, params: [] }] }), { system: true }),
+  // an unsigned appointment named on a file before appointments recorded it: the file, and the importer's appointments and
+  // files waiting for a broker (actions.ts fileUnsigned; ops/appointments.ts)
+  fileUnsigned: spec(t(id, id, id), (a) => ({ mandatesOf: [a[2] as string], filesWhere: [{ where: "id = $1 or (importer = $2 and awaiting_broker is not null)", params: [a[1], a[2]] }] }), { system: true }),
   changeEmail: spec(t(id, email), (a) => ({ orgs: [a[0] as string], mandatesOf: [a[0] as string], filesWhere: [{ where: "$1 = any(parties) and not cancelled", params: [a[0]] }] }), { ws: ["trade", "broker"] }),
   addMember: spec(t(z.object({ name: text(200), email, title: text(120).optional(), admin: z.boolean().optional(), licence: text(60).optional() }).strict()), () => ({})),
   addOrg: spec(t(z.union([

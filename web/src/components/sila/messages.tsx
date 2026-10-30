@@ -1,20 +1,20 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, ArrowUp, Check, CheckCheck, FileText, Link2, Search, X } from "lucide-react";
+import { ArrowLeft, ArrowUp, Check, CheckCheck, FileText, Link2, MessageSquarePlus, Search, X } from "lucide-react";
 import { fmtTime, fmtWhen, homeAt, kwDay } from "@/lib/format";
 import type { Bi } from "@/lib/i18n";
-import { agentRole, docOn } from "@/lib/sila/catalog";
+import { agentRole, docOn, PROFILE } from "@/lib/sila/catalog";
 import { hash, partiesOf, stage } from "@/lib/sila/engine";
 import { bankSpace } from "@/lib/sila/view";
-import { isLive } from "@/lib/sila/policy";
+import { isLive, isParty } from "@/lib/sila/policy";
 import type { Me } from "@/lib/sila/me";
 import { messagesBetween, readMessages, sendMessage } from "@/lib/sila/store";
 import { GENERAL } from "@/lib/sila/actions";
 import { OPERATOR } from "@/lib/sila/gov";
 import type { DocType, Message, Org, Shipment, State } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
-import { btn, Card, cx, Empty } from "../ui";
+import { btn, Card, cx, Empty, Modal } from "../ui";
 import { useNow, useTx } from "./bits";
 
 /** The files an organisation is a party to. */
@@ -33,7 +33,10 @@ export { reachable };
 export function fileContacts(st: State, s: Shipment, mine: string): Org[] {
   // a bank talks with the importer that shared the file with it, and the importer with the banks it shares it with
   const banks = st.requests.filter((r) => r.shipment === s.id && st.orgs[r.to]?.kind === "bank" && bankSpace(st, s, r.to)).map((r) => r.to);
-  const who = st.orgs[mine]?.kind === "bank" ? [s.importer] : [s.importer, s.broker, s.exporter, s.forwarder, s.agent, ...(mine === s.importer ? banks : [])];
+  // the broker the file waits for (asked to take it, not yet answered) talks with its importer about it, no one else
+  const asked = s.awaitingBroker && s.awaitingBroker !== s.broker ? s.awaitingBroker : undefined;
+  const who = st.orgs[mine]?.kind === "bank" || (asked && mine === asked) ? [s.importer]
+    : [s.importer, s.broker, ...(asked && mine === s.importer ? [asked] : []), s.exporter, s.forwarder, s.agent, ...(mine === s.importer ? banks : [])];
   return who.filter((x): x is string => !!x && x !== mine).map((x) => st.orgs[x])
     .filter((o): o is Org => !!o && reachable(st, o, s)).filter((o, i, a) => a.indexOf(o) === i);
 }
@@ -272,20 +275,34 @@ export function Thread({ me, other, shipment, files, types, className }: {
 type Folder = { id: string; s?: Shipment; parties: Org[]; unread: number; last?: Message };
 
 /**
- * Every shipment this organisation is on that it can message someone about, and the general folder (a broker and its
- * client, about no shipment), the latest conversation first, then the newest shipments.
+ * The companies this organisation can write to about no shipment, as sendMessage allows it: those with an account it
+ * works with on a file, and its broker or client. A company working from a request link reads only a file's messages.
  */
-export function foldersOf(me: Me): Folder[] {
+export function contactsOf(me: Me): Org[] {
+  const st = me.st, mine = me.org.id;
+  const ids = new Set([...st.shipments.filter((s) => isParty(s, mine)).flatMap((s) => [...partiesOf(s), s.line, s.clearance?.by].filter((x): x is string => !!x && isParty(s, x))),
+    ...st.mandates.filter((m) => m.state !== "ended" && (m.broker === mine || m.importer === mine)).map((m) => (m.broker === mine ? m.importer : m.broker))]);
+  return [...ids].map((id) => st.orgs[id]).filter((o): o is Org => !!o && o.id !== mine && o.id !== OPERATOR && !!o.member && !o.removed)
+    .sort((a, b) => a.short.en.localeCompare(b.short.en));
+}
+
+/**
+ * Every shipment this organisation is on that it can message someone about, and the general folder (about no shipment:
+ * a broker and its client, those it has written to, and `other`, a company it chose to write to), the latest
+ * conversation first, then the newest shipments.
+ */
+export function foldersOf(me: Me, other?: string): Folder[] {
   const st = me.st, mine = me.org.id;
   const ours = st.messages.filter((m) => m.from === mine || m.to === mine);
   const summary = (ms: Message[]) => ({ unread: ms.filter((m) => m.to === mine && !m.read).length, last: [...ms].sort((a, b) => a.at.localeCompare(b.at)).pop() });
   // a closed (archived) or cancelled file keeps its folder only for the conversations it has
-  const files = st.shipments.filter((s) => (partyTo(s, mine) && isLive(s)) || ours.some((m) => m.shipment === s.id))
+  const files = st.shipments.filter((s) => ((partyTo(s, mine) || s.awaitingBroker === mine) && isLive(s)) || ours.some((m) => m.shipment === s.id))
     .map((s) => ({ id: s.id, s, parties: fileContacts(st, s, mine), ...summary(ours.filter((m) => m.shipment === s.id)) }))
     .filter((f) => f.parties.length || f.last);
   const loose = ours.filter((m) => !m.shipment);
   const others = new Set([...loose.map((m) => (m.from === mine ? m.to : m.from)),
-    ...st.mandates.filter((m) => m.state !== "ended" && (m.broker === mine || m.importer === mine)).map((m) => (m.broker === mine ? m.importer : m.broker))]);
+    ...st.mandates.filter((m) => m.state !== "ended" && (m.broker === mine || m.importer === mine)).map((m) => (m.broker === mine ? m.importer : m.broker)),
+    ...(other && contactsOf(me).some((o) => o.id === other) ? [other] : [])]);
   const general: Folder[] = others.size ? [{ id: GENERAL, parties: [...others].map((id) => st.orgs[id]).filter((o): o is Org => !!o && reachable(st, o)), ...summary(loose) }] : [];
   return [...files, ...general].filter((f) => f.parties.length || f.last)
     .sort((a, b) => (b.last?.at ?? "").localeCompare(a.last?.at ?? "") || (b.s?.createdAt ?? "").localeCompare(a.s?.createdAt ?? ""));
@@ -326,7 +343,8 @@ export function Inbox({ me, base, file, other }: { me: Me; base: string; file?: 
   const { L } = useT();
   const tx = useTx();
   const [q, setQ] = useState("");
-  const folders = foldersOf(me);
+  const [writing, setWriting] = useState(false);
+  const folders = foldersOf(me, file === GENERAL ? other : undefined);
   const sel = folders.find((f) => f.id === file);
   const shown = folders.filter((f) => !q.trim() || `${f.id} ${f.s ? `${f.s.goods.en} ${f.s.goods.ar}` : tx("General", "عام")} ${f.parties.map((o) => `${o.short.en} ${o.short.ar}`).join(" ")}`.toLowerCase().includes(q.trim().toLowerCase()));
   const mine = me.org.id;
@@ -335,28 +353,32 @@ export function Inbox({ me, base, file, other }: { me: Me; base: string; file?: 
   const party = sel && (sel.parties.find((o) => o.id === other) ?? sel.parties.find((o) => unreadFrom(sel, o.id) > 0)
     ?? sel.parties.find((o) => o.id === (me.ws === "broker" ? sel.s?.importer : sel.s?.broker)) ?? sel.parties[0]);
   const kindOf = (id: string) => { const o = me.st.orgs[id]; return o?.kind === "broker" ? tx("Customs broker", "المخلّص الجمركي") : o?.kind === "bank" ? tx("Bank", "البنك")
-    : o?.kind === "customs" ? tx("Customs", "الجمارك") : o?.kind === "agency" ? tx("Government agency", "جهة حكومية") : tx("Trading company", "شركة تجارية"); };
-  // without a file: Sila's team (help.tsx), a broker or its client; Sila's team sees each company by what it is
-  const role = (s: Shipment | undefined, id: string) => !s ? (id === OPERATOR ? tx("Sila's team", "فريق صلة") : me.org.id === OPERATOR ? kindOf(id)
-    : me.st.orgs[id]?.kind === "broker" ? tx("Customs broker", "المخلّص الجمركي") : tx("Client", "العميل"))
+    : o?.kind === "customs" ? tx("Customs", "الجمارك") : o?.kind === "agency" ? tx("Government agency", "جهة حكومية") : o?.kind === "carrier" ? tx("Shipping line or agent", "خط ملاحي أو وكيل")
+    : o?.profile ? L(PROFILE[o.profile]) : tx("Trading company", "شركة تجارية"); };
+  // the companies to write to about no shipment (Sila's team writes to whoever asks it, from Help)
+  const contacts = mine === OPERATOR ? [] : contactsOf(me);
+  const client = (id: string) => me.st.mandates.some((m) => m.state !== "ended" && m.broker === mine && m.importer === id);
+  // without a file: Sila's team (help.tsx), a broker's client, or the company by what it is
+  const role = (s: Shipment | undefined, id: string) => !s ? (id === OPERATOR ? tx("Sila's team", "فريق صلة") : client(id) ? tx("Client", "العميل") : kindOf(id))
     : id === s.importer ? tx("Importer", "المستورد") : id === s.exporter ? tx("Supplier", "المورد") : id === s.forwarder ? tx("Forwarder", "وكيل الشحن")
     : id === s.agent ? tx(agentRole(s.mode).en, agentRole(s.mode).ar) : me.st.orgs[id]?.kind === "bank" ? tx("Bank", "البنك") : tx("Customs broker", "المخلّص الجمركي");
 
-  if (folders.length === 0) return <Card><Empty icon="inbox" title={tx("No conversations yet", "لا محادثات بعد")} sub={mine === OPERATOR ? tx("What companies ask from Help comes here.", "يصل هنا ما تسأله الشركات من المساعدة.") : tx("Each shipment has its own folder here, with its parties.", "لكل شحنة مجلدها هنا مع أطرافها.")} /></Card>;
+  if (folders.length === 0 && !contacts.length) return <Card><Empty icon="inbox" title={tx("No conversations yet", "لا محادثات بعد")} sub={mine === OPERATOR ? tx("What companies ask from Help comes here.", "يصل هنا ما تسأله الشركات من المساعدة.") : tx("Each shipment has its own folder here, with its parties.", "لكل شحنة مجلدها هنا مع أطرافها.")} /></Card>;
   return (
     <Card className={cx("grid grid-cols-[minmax(0,1fr)] overflow-hidden lg:h-[calc(100svh-150px)] lg:min-h-[540px] lg:grid-cols-[360px_minmax(0,1fr)]",
       sel && "max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:top-[61px] max-lg:z-10 max-lg:grid-rows-[minmax(0,1fr)] max-lg:rounded-none max-lg:border-x-0 max-lg:border-b-0 max-lg:bg-surface-solid")}>
       <aside className={cx("flex min-h-0 flex-col border-line lg:border-e", sel && "max-lg:hidden")}>
-        <div className="p-3">
-          <label className="relative block">
+        <div className="flex items-center gap-2 p-3">
+          <label className="relative block min-w-0 flex-1">
             <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-faint" />
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={tx("Search", "بحث")} aria-label={tx("Search shipments and parties", "ابحثوا في الشحنات والأطراف")} style={{ outline: "none" }}
               className="w-full rounded-xl bg-surface-2 py-2 pe-3 ps-9 text-[13.5px] text-fg outline-none transition placeholder:text-faint focus:bg-surface-solid focus:ring-2 focus:ring-sea-400/30 max-sm:text-[16px]" />
           </label>
+          {contacts.length > 0 && <button onClick={() => setWriting(true)} className={cx(btn.secondary, "shrink-0 px-3 py-2 text-[13px]")}><MessageSquarePlus className="size-4" />{tx("New message", "رسالة جديدة")}</button>}
         </div>
         <nav aria-label={tx("Folders", "المجلدات")} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-1.5 pb-2">
           {shown.map((f) => <FolderRow key={f.id} f={f} me={me} active={f.id === file} href={`${base}?file=${f.id}`} />)}
-          {shown.length === 0 && <p className="px-3 py-6 text-center text-[13px] text-muted">{tx("No matches", "لا نتائج")}</p>}
+          {shown.length === 0 && <p className="px-3 py-6 text-center text-[13px] text-muted">{q.trim() ? tx("No matches", "لا نتائج") : tx("No conversations yet", "لا محادثات بعد")}</p>}
         </nav>
       </aside>
       {sel && party ? (
@@ -397,6 +419,23 @@ export function Inbox({ me, base, file, other }: { me: Me; base: string; file?: 
           <p className="text-[13px] text-muted">{mine === OPERATOR ? tx("Choose a conversation", "اختاروا محادثة") : tx("Choose a shipment", "اختاروا شحنة")}</p>
         </div>
       )}
+      {/* write to a company you work with, about no shipment: its conversation in the general folder */}
+      <Modal open={writing} onClose={() => setWriting(false)} title={tx("New message", "رسالة جديدة")}>
+        <p className="mb-3 text-[13px] text-muted">{tx("The companies you work with on Sila. To write about a shipment, open its folder.", "الشركات التي تعملون معها في صلة. للكتابة عن شحنة، افتحوا مجلدها.")}</p>
+        <ul className="-mx-2">
+          {contacts.map((o) => (
+            <li key={o.id}>
+              <Link href={`${base}?file=${GENERAL}&with=${o.id}`} onClick={() => setWriting(false)} className="flex items-center gap-3 rounded-xl px-2 py-2 transition hover:bg-surface-2">
+                <Avatar id={o.id} name={o.short} className="size-8 text-[12px]" />
+                <span className="min-w-0">
+                  <span dir="auto" className="block truncate text-[14px] font-medium text-fg rtl:text-right">{L(o.short)}</span>
+                  <span className="block text-[12px] text-muted">{role(undefined, o.id)}</span>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </Modal>
     </Card>
   );
 }

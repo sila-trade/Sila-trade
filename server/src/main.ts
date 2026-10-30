@@ -31,6 +31,7 @@ import { endedSignIns } from "./core/hooks";
 import { makeBriefs } from "./ops/briefs";
 import { remindInPages } from "./ops/round";
 import { movePapersToAccounts, recheckOpenFiles, retariffOpenFiles } from "./ops/papers";
+import { fileOldUnsigned } from "./ops/appointments";
 import { fillAgenciesLive } from "./ops/columns";
 import { sandboxOn } from "./auth/sandbox";
 import { sealFrom } from "./pdf/seal";
@@ -78,6 +79,11 @@ if (tariff.imported) {
 {
   const n = await movePapersToAccounts(pool);
   if (n) console.log(`company papers moved off ${n} file${n === 1 ? "" : "s"} still being prepared`);
+}
+// unsigned appointments named on a file before they recorded it: each takes its file, and goes if the file has
+{
+  const n = await fileOldUnsigned(pool);
+  if (n) console.log(`${n} unsigned appointment${n === 1 ? "" : "s"} withdrawn with ${n === 1 ? "its" : "their"} file`);
 }
 // each file's agencies still acting on it, on the files saved before it was written (ops/columns.ts)
 {

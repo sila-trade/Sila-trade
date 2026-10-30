@@ -2423,6 +2423,25 @@ function dropUnsigned(st: State, s: Shipment) {
   st.mandates = st.mandates.filter((m) => !(m.file === s.id && m.state === "pending" && !m.invitedBy && !waits(m.broker)));
 }
 
+/**
+ * An unsigned appointment named on a file before appointments recorded their file (29 October) takes it, from the
+ * record of its naming (the server finds it: ops/appointments.ts); and goes, as dropUnsigned takes one now, if that file
+ * was deleted or cancelled and no other open file of the importer's waits for the broker. Returns 1 when it went.
+ */
+export function fileUnsigned(st: State, a: Actor, id: string, file: string): number {
+  const m = st.mandates.find((x) => x.id === id);
+  if (!m || m.state !== "pending" || m.invitedBy || m.file) return 0;
+  m.file = file;
+  const s = st.shipments.find((x) => x.id === file);
+  const waits = st.shipments.some((o) => o.id !== file && o.importer === m.importer && o.awaitingBroker === m.broker && !o.broker && !o.cancelled);
+  if ((s && !s.cancelled) || waits) return 0;
+  st.mandates = st.mandates.filter((x) => x.id !== id);
+  const imp = orgName(st, m.importer), broker = orgName(st, m.broker);
+  audit(st, a, "admin", b(`Withdrew ${owns(imp.en)} unsigned appointment of ${broker.en}: named on ${file}, since ${s ? "cancelled" : "deleted"}`,
+    `سحب تفويض ${imp.ar} غير الموقّع لـ${broker.ar}: سُمّي على ${file}، وقد ${s ? "أُلغي" : "حُذف"}`));
+  return 1;
+}
+
 function closeFile(st: State, s: Shipment, a: Actor, why: Bi, by = a.person, told: Bi = why, gone?: string) {
   s.cancelled = { at: now(), by, reason: why };
   dropUnsigned(st, s);
@@ -7090,11 +7109,13 @@ export function sendMessage(st: State, a: Actor, to: string, text: Bi, shipment?
   // about a file: both on it, or the importer and a bank it shares the file with; otherwise companies that share a
   // file, or a broker and its client
   const banking = (x: Shipment) => [a.org, to].includes(x.importer) && [a.org, to].some((o) => st.orgs[o]?.kind === "bank" && !!bankSpace(st, x, o));
+  // the importer and the broker the file waits for (asked to take it, not yet answered) talk about it before it does
+  const asked = (x: Shipment) => !!x.awaitingBroker && [a.org, to].includes(x.importer) && [a.org, to].includes(x.awaitingBroker);
   // a company or a brokerage asks Sila's team for help, about no file, and Sila's team answers it (help.tsx): the two
   // that have Messages to read the answer in
   const asker = st.orgs[to === OPERATOR ? a.org : to];
   const help = helpOn() && !s && (to === OPERATOR || a.org === OPERATOR) && (asker?.kind === "trading" || asker?.kind === "broker");
-  const related = help || (s ? (isParty(s, a.org) && isParty(s, to)) || banking(s)
+  const related = help || (s ? (isParty(s, a.org) && isParty(s, to)) || banking(s) || asked(s)
     : st.shipments.some((x) => isParty(x, a.org) && isParty(x, to)) || st.mandates.some((m) => m.state !== "ended" && ((m.importer === a.org && m.broker === to) || (m.broker === a.org && m.importer === to))));
   need(text.en.trim(), "no_text", "Write the message", "اكتبوا الرسالة");
   need(a.org !== to, "to_self", "A message goes to another company", "الرسالة لشركة أخرى");
@@ -7169,7 +7190,7 @@ const RAW = {
   openedLink, createShipment, submitDocument, surrenderEbl, eblToPaper, answerSurrender, sendEblAway, surrenderElsewhere, eblAnswered, askSurrender, surrenderAnswered, receiveEbl, eblIssuedByCarrier, attachEbl, askLine, askForOrder, nameForwarder, nameSupplier, startBl, saveBl, sendBlForCheck,
   answerBl, issueBl, endorseEbl, transferEbl, nameSellerBank, askAmendment, addDocument, confirmCodes, requestItems, updateDates, addInvoice, dropInvoice,
   cancelShipment, sendCreditCancel, answerCreditCancel, recordCreditCancel, deleteShipment, clearFiles, recordExemption, correctDetails, answerOrder, declineRequest, answerCollection, confirmCredit, confirmPayment, confirmBalance, sendAdvice, sendSetOriginals, receiveOriginals, setShared, releaseDocuments, shareWithBank, askImporter, closeBankSpace, releaseGoods, appointBroker, appointBrokerByEmail, setMandateSharing, renewPaper, addPaper, endMandate, inviteOrg,
-  papersToAccounts, recheckFiles, retariffFiles, inviteClient, inviteBroker, changeEmail, setContact, setCustomsCode, setOwnEmail, acceptAppointment, declineAppointment, acceptShipment, declineShipment, nameBroker, claimAccount, registerCompany, addMember, addPersonAt, renamePersonAt, addOrg, setAccess, removeMember, closeAccount, deleteAccountOf, closeCompany, joined, returnItem,
+  papersToAccounts, recheckFiles, retariffFiles, fileUnsigned, inviteClient, inviteBroker, changeEmail, setContact, setCustomsCode, setOwnEmail, acceptAppointment, declineAppointment, acceptShipment, declineShipment, nameBroker, claimAccount, registerCompany, addMember, addPersonAt, renamePersonAt, addOrg, setAccess, removeMember, closeAccount, deleteAccountOf, closeCompany, joined, returnItem,
   prepareDeclaration, approveDeclaration, recordFiled, recordAfterFiling,
   makeBankSet, nameBank, askFinancing, answerFinancing, recordMurabahaSale, sendOriginals, receiveBills, handOver, takeBack, chooseSender, returnOriginals, setCarriage, releaseByTelex, arrangeClearance, askDocument, withdrawAsk, setCollectionTerms, instructCollection, declineAmendment, presentBankSet, presentAsTheyAre, recordBankAct, answerAmendment, answerWaiver, honourCollection, refuseCollection, recordBankRelease, recordGuarantee, returnGuarantee, setIndustry, recordIndustry, recordDutyExempt, declineCredit, recordSetPdf, recordPackagePdf, recordBrief, opsAlert, answerQuestion, replyQuestion, viewPack, setDigest, setPostConfig, setBackstop, recordStep,
   markReviewed, askQuestion, askDocuments, passOn, askOptional, viewAgencyFile, markAgencyChecked, planAgency,

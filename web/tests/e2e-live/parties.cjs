@@ -17,16 +17,17 @@ async function parties(t) {
   const addPerson = async (orgRow, name, email, title, post) => {
     await adm.goto(`${B}/admin/organisations/`); await adm.waitForTimeout(1000);
     await adm.getByPlaceholder("Search by name, e-mail or identifier").fill(orgRow); await adm.waitForTimeout(300);
-    await adm.locator("tr").filter({ hasText: orgRow }).filter({ has: adm.getByRole("button", { name: "Add a person" }) }).first().getByRole("button", { name: "Add a person" }).click(); await adm.waitForTimeout(300);
+    // (the search leaves the one company: a row shows its short name)
+    await adm.locator("tr").filter({ has: adm.getByRole("button", { name: "Add a person" }) }).first().getByRole("button", { name: "Add a person" }).click(); await adm.waitForTimeout(300);
     await adm.fill("#m-name", name); await adm.fill("#m-email", email); await adm.fill("#m-title", title);
     if (post !== undefined) await adm.selectOption("#m-post", post);
     await adm.getByRole("button", { name: "Add and invite" }).click(); await adm.waitForTimeout(1500);
   };
   // customs: the head of Shuwaikh Port customs, and an officer at the pre-arrival desk (every post)
-  await addPerson("Customs", "Saad Al-Azmi", "saad.azmi@customs.example", "Head of post", "shuwaikh");
+  await addPerson("General Administration of Customs", "Saad Al-Azmi", "saad.azmi@customs.example", "Head of post", "shuwaikh");
   const head = await accept("saad.azmi@customs.example", PW.head, /\/customs\//);
   ok(/\/customs\//.test(head.url()), "Sila adds the head of Shuwaikh Port customs, who accepts");
-  await addPerson("Customs", "Noura Al-Mutairi", "noura.desk@customs.example", "Pre-arrival desk", "");
+  await addPerson("General Administration of Customs", "Noura Al-Mutairi", "noura.desk@customs.example", "Pre-arrival desk", "");
   const desk = await accept("noura.desk@customs.example", PW.desk, /\/customs\//);
   ok(/\/customs\//.test(desk.url()), "and an officer at the pre-arrival desk, for every post");
   // the head sets the post's notice; the document rules are the law's, shown as they stand, the same at every post

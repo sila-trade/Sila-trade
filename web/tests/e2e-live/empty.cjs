@@ -35,7 +35,8 @@ const out = [];
 
   // ---- and brings in the head of a customs post, who accepts and works in customs
   await adm.goto(`${B}/admin/organisations/`); await adm.waitForTimeout(1000);
-  await adm.getByPlaceholder("Search by name, e-mail or identifier").fill("Customs"); await adm.waitForTimeout(300);
+  // (by its full name: a brokerage's name or its "Customs broker" says Customs too, and has "Add a person" as well)
+  await adm.getByPlaceholder("Search by name, e-mail or identifier").fill("General Administration of Customs"); await adm.waitForTimeout(300);
   await adm.locator("tr").filter({ hasText: "Customs" }).filter({ has: adm.getByRole("button", { name: "Add a person" }) }).first().getByRole("button", { name: "Add a person" }).click(); await adm.waitForTimeout(300);
   await adm.fill("#m-name", "Saad Al-Azmi"); await adm.fill("#m-email", "saad.azmi@customs.example"); await adm.fill("#m-title", "Head of post");
   const post = "shuwaikh";
