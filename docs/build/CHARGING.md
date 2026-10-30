@@ -10,8 +10,8 @@ shipment, brokers never. Nothing here is built yet: Sila charges nobody today.
 
 | Question | CargoX's answer |
 |---|---|
-| **Whom** | The **sender** of a document by default ("I will pay"). The sender can instead make the **first recipient** pay ("pay-to-collect"): the recipient accepts and pays, or rejects and the envelope goes back. For customs filings (Egypt ACI) the **exporter** pays, with no collect option. A principal choosing a representative decides which of the two pays. |
-| **When** | **Once in a document's life, at its first transfer.** Drafting, sealing and uploading are free. Everyone after the first transfer forwards, returns, surrenders or finalises free ("CargoX never double-charges"). |
+| **Whom** | The **sender** of a document by default ("I will pay"). The sender can instead make the **first recipient** pay ("pay-to-collect"): the recipient accepts and pays, or rejects and the envelope goes back. For Egypt's advance cargo filing (ACI) the **exporter abroad** files and pays by default; the fee can be put on the importer instead. A principal choosing a representative decides which of the two pays. |
+| **When** | **Once in a document's life, at its first transfer**: the moment the sender sends it. The units are taken from the sender's prepaid balance then; too few and the transfer waits until topped up. With pay-to-collect the recipient pays when it accepts, before it opens the documents. Drafting, sealing and uploading are free; every transfer after the first is free ("CargoX never double-charges"). |
 | **How much** | Prepaid units, 1 unit = 1 USD. eBL 15 (free until end-2026, volume discounts monthly); waybills 3; documents sent for authenticity only 3; bill of exchange 60; Egypt ACI envelope 160; UAE MPCI about 2 a filing or monthly bundles of 160–200; company verification 15, then 10 a year; paper instead of an eBL 100; manual handling 100 a document. |
 | **Subscriptions** | Per user, monthly or yearly: Free (up to 10 users, every flow) and Standard (priority support, the security settings, finer user management, full audit log). 35 "entitlement" switches decide what a plan unlocks. |
 | **Inside the platform?** | **Yes, all of it.** A billing area in the app (settings: billing, subscriptions, add-ons) and a units ledger. Units are bought by bank wire against a pro-forma invoice (from the company's own account, at least 15 units), by card (Adyen, Stripe) or PayCargo. A transfer with too few units is refused until topped up. Large customers get postpay, set by CargoX's staff per service. Units expire after 3 years of inactivity. |
@@ -40,9 +40,9 @@ invoice and asks them to collect nothing. Customs, the agencies, exporters and s
 
 | | |
 |---|---|
-| **Who pays** | The importer of record on the file, whoever opened it (the importer, its forwarder or its broker on its behalf) |
+| **Who pays** | The importer of record on the file, whoever opened it. In Kuwait that is always a Kuwaiti company: a commercial import is declared under a Kuwaiti import licence. When the seller abroad bears the costs (DDP), the file can put the fee on it instead, paid by card, as CargoX lets a filing's fee fall on either side |
 | **What** | One fee per import file: around KD 3–4 (`research/09` §3), below one day of demurrage on one box (KD 10–20) |
-| **When** | Once, when the broker files the declaration from the file: the file has done its job. A file cancelled before that, or a correction of one already charged, costs nothing |
+| **When** | Once per import file, at a step the importer's side takes, never the broker's (the broker declares, not the client). **Open, for you:** when the file is opened, or, as CargoX does, when the first document is sent into it. A file cancelled before that step costs nothing |
 | **How** | One invoice a month from Sila to each importer, listing its declared files by number; paid by bank transfer or by KNET through a payment link on the invoice |
 | **Inside Sila?** | **Yes.** The importer's admin sees the month's files and the invoices on a Billing page and pays from there; Sila's admin issues the invoices and records each payment |
 | **From when** | Free through the pilot; charging starts on a date you set, announced to the importers a month before |
@@ -67,7 +67,7 @@ back later as a referral credit, if you want one.
 
 ## What it takes to build (once decided)
 
-- The fee counted per importer per month from the declarations filed; a file cancelled before it, free.
+- The fee counted per importer per month from the files that passed the charging step; a file cancelled before it, free.
 - A Billing page for the importer's admin: the month's files, the invoices (PDF, with Sila's seal), a payment link on each.
 - Sila's admin: issue the month's invoices, record a payment (a bank transfer's reference) or take it from the provider's
   signed notice, and suspend a company 30 days after an unpaid invoice (it keeps reading its files; it opens no new ones).
