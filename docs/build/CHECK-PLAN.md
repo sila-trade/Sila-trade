@@ -52,13 +52,15 @@ The path: file → reader → form → signature → version → checks → who 
 
 ### 2.4 The checks on documents
 
-32 checks. The walks plant a defect for 12 and see each fail, go back to its sender and clear on the correction, with
-every party's screens checked at each step: `math`, `hs`, `terms`, `weights`, `certificate-goods`, `analysis-batches`,
-`validity`, `origin`, `consignee` (the flawed turn), `declared`, `credit`, `transfer` (their own turns).
+27 checks, and the five proofs of a preferential origin claim. The walks plant a defect for 12 checks and see each
+fail, go back to its sender and clear on the correction, with every party's screens checked at each step: `math`,
+`hs`, `terms`, `weights`, `certificate-goods`, `analysis-batches`, `validity`, `origin`, `consignee` (the flawed turn),
+`declared`, `credit`, `transfer` (their own turns).
 
 | What must hold | Today | Check to add |
 |---|---|---|
-| Each check fails on its defect, says what differs and who corrects it, and clears on the correction | The 12 above in the walks; the other 20 in targeted tests only (`measures` is raised by the ban turns, not asserted) | Plant the other 20 in walk turns: `duplicate`, `export`, `zone`, `references`, `producer`, `maker`, `invoice-maker`, `issuer`, `issued`, `licence`, `gmark`, `type-approval`, `inspection-report`, `shelf-life`, `vehicle-age`, `entry`, `conditions`, `form`, `measures`, `transfer-balance` |
+| Each check fails on its defect, says what differs and who corrects it, and clears on the correction | The 12 above in the walks; the other 15 in targeted tests only (`measures` is raised by the ban turns, not asserted) | Walk turns planting the other 15: `duplicate` (an invoice used on another file), `export` (the export declaration's value against the invoice), `references` (an air waybill's or a container's check digit), `issuer` (a sender whose verification was refused), `licence` (the import licence running out before arrival), `invoice-maker`, `shelf-life`, `inspection-report`, `gmark`, `type-approval` (models not covered), `vehicle-age`, `entry` (live animals at a post without a veterinary quarantine), `measures`, `conditions`, `transfer-balance` |
+| A preferential origin claim fails when one of its proofs does | Targeted tests | A walk turn for each proof: the certificate's form (`form`), where it was issued (`issued`), the producer (`producer`, `maker`), goods out of a free zone (`zone`) |
 | A check never fails on a correct file | Walks (every configuration ends clean) | — |
 
 ### 2.5 Who may act
@@ -209,7 +211,7 @@ owner.
 
 ## 5. The checks to build, in order
 
-1. Walk turns for the 20 checks not yet planted (2.4) and the 12 commands outside the walks (2.5).
+1. Walk turns for the 15 checks and the five origin proofs not yet planted (2.4), and the 12 commands outside the walks (2.5).
 2. The step's control on the window, pressed, for states sampled from the walks (2.7).
 3. A refused act and a stale window on the page (2.16).
 4. Every form field against the server's schema; each type's form against a real specimen (2.3).
