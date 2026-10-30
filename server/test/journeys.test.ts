@@ -999,14 +999,27 @@ function doing(org: string, what: string, f: () => void) {
  * Arabic with who acted, and one act never writes the same entry twice.
  */
 function recorded(org: string, what: string, f: () => void) {
-  const before = st.shipments.find((s) => s.id === id)?.events.length ?? 0, audits = st.audit.length, messages = st.messages.length;
+  const was = st.shipments.find((s) => s.id === id), open = !!was && !was.cancelled;
+  const before = was?.events.length ?? 0, audits = st.audit.length, messages = st.messages.length;
   f();
   const s = st.shipments.find((x) => x.id === id);
+  if (open && (!s || s.cancelled)) leftovers(what);
   if (!s) return; // (deleted: nothing of it is kept)
   const added = s.events.slice(before);
   if (!added.length && st.audit.length === audits && st.messages.length === messages && org !== "sila") problems.push(`${what}: leaves no entry in the file's History or the company's audit`);
   for (const e of added) if (!e.action.en.trim() || !e.action.ar.trim() || !e.actor.en.trim() || !e.actor.ar.trim()) problems.push(`${what}: a History entry without its words or who acted: "${e.action.en}"`);
   for (let i = 1; i < added.length; i++) if (added[i - 1].action.en === added[i].action.en && added[i - 1].actor.en === added[i].actor.en) problems.push(`${what}: the History says it twice: "${added[i].action.en}"`);
+}
+/**
+ * A file cancelled or deleted leaves nothing of it open on anyone's home (the owner's run of 29 October: a cancelled
+ * file's unsigned broker appointment stayed): no unsigned appointment named on it that no other open file of the
+ * importer's waits for, no request on it still open, and no brokerage still asked to take it on.
+ */
+function leftovers(what: string) {
+  const waits = (imp: string, broker: string) => st.shipments.some((o) => o.id !== id && o.importer === imp && o.awaitingBroker === broker && !o.broker && !o.cancelled);
+  for (const m of st.mandates) if (m.file === id && m.state === "pending" && !m.invitedBy && !waits(m.importer, m.broker)) problems.push(`${what}: the unsigned appointment of ${nm(m.broker)} named on it stays on ${nm(m.importer)}'s home`);
+  for (const r of st.requests) if (r.shipment === id && r.state === "open") problems.push(`${what}: the request to ${nm(r.to)} on it stays open`);
+  for (const x of st.shipments) if (x.id === id && x.awaitingBroker && !x.cancelled) problems.push(`${what}: ${nm(x.awaitingBroker)} is still asked to take it on`);
 }
 /**
  * Opened after the goods shipped (at sea, or arrived), the supplier is asked for its shipping documents at once, and its
