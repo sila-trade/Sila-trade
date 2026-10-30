@@ -52,8 +52,10 @@ export function startEntry(type: DocType, s: Shipment, st: Pick<State, "docs" | 
   // a certificate of analysis names the batches it reports on
   if (type === "COA") Object.assign(e, { covers: { batches: [] } });
   // a delivery order states the carrier's free time: the declaration's documents are due by its last day
-  if (type === "DO") Object.assign(e, { freeUntil: "", issuingBody: "" });
-  if (k === "packing") Object.assign(e, { marks: "" });
+  if (type === "DO") Object.assign(e, { freeUntil: "", issuingBody: "", ...(s.mode === "air" ? { flight: "" } : s.mode === "sea" ? { vessel: "", voyage: "", container: "" } : {}) });
+  // the invoice a packing list or a certificate of origin refers to, by its number (checked against the invoice)
+  if (k === "packing") Object.assign(e, { marks: "", invoiceRef: "" });
+  if (k === "origin") Object.assign(e, { invoiceRef: "" });
   // a certificate of origin in the form the file asks for it (the GCC's, the Arab one), which its sender can change
   if (k === "origin") Object.assign(e, { issuedIn: "", issuingBody: "", ...(rule === "O-COO-GCC" ? { form: "gcc" } : rule === "O-COO-ARAB" ? { form: "arab" } : {}) });
   // the declaration at the goods' first GCC point of entry: where, which office, and whether it shows the duty paid there
@@ -89,7 +91,7 @@ export function fromPrevious(e: Entered, prev: Doc): Entered {
   // corrected lines, never carried over from the version it replaces
   const summed = kindOf(prev.type) === "invoice" || kindOf(prev.type) === "packing" ? ["total", "packages", "grossKg", "netKg"] : [];
   for (const k of ["number", "currency", "incoterm", "total", "packages", "grossKg", "netKg", "vessel", "voyage", "flight", "plate", "container", "issuedIn", "entitlement", "form", "lines",
-    "consignee", "covers", "legalised", "holder", "producer", "producerName", "verifyRef", "body", "gcc", "calls", "polCode", "podCode", "creditRef", "premium", "cover", "availableWith", "rules", "presentationDays", "tolerance", "partials", "charterParty", "marks", "payBank", "payBic", "payAccount", "advance"]) {
+    "consignee", "covers", "legalised", "holder", "producer", "producerName", "verifyRef", "body", "gcc", "calls", "polCode", "podCode", "creditRef", "invoiceRef", "premium", "cover", "availableWith", "rules", "presentationDays", "tolerance", "partials", "charterParty", "marks", "payBank", "payBic", "payAccount", "advance"]) {
     if (summed.includes(k)) continue;
     const v = was[k];
     if (v !== undefined && v !== null && v !== "" && !(k === "lines" && !(v as unknown[]).length)) out[k] = JSON.parse(JSON.stringify(v));
@@ -108,7 +110,7 @@ const FIELD_NAMES: Record<keyof typeof ENTERED_MAX | keyof typeof LINE_MAX, [str
   number: ["The number", "الرقم"], incoterm: ["The Incoterm", "شرط التسليم"], vessel: ["The vessel", "السفينة"], voyage: ["The voyage", "الرحلة البحرية"],
   flight: ["The flight", "الرحلة الجوية"], plate: ["The plate", "رقم اللوحة"], container: ["The containers", "الحاويات"], issuingBody: ["The issuing body", "الجهة المصدرة"],
   entitlement: ["The entitlement number", "رقم الاستحقاق"], producerName: ["The producer", "المنتج"], verifyRef: ["The verification code", "رمز التحقق"], body: ["The body", "الجهة"],
-  gcc: ["The GCC certificate", "الشهادة الخليجية"], pol: ["The place of loading", "مكان الشحن"], pod: ["The place of discharge", "مكان التفريغ"], creditRef: ["The credit's reference", "مرجع الاعتماد"],
+  gcc: ["The GCC certificate", "الشهادة الخليجية"], pol: ["The place of loading", "مكان الشحن"], pod: ["The place of discharge", "مكان التفريغ"], creditRef: ["The credit's reference", "مرجع الاعتماد"], invoiceRef: ["The invoice number", "رقم الفاتورة"],
   buyerName: ["The buyer", "المشتري"], availableWith: ["Available with", "متاح لدى"], rules: ["The rules", "القواعد"], amendment: ["The amendment", "التعديل"],
   marks: ["The shipping marks", "علامات الشحن"], payBank: ["The bank", "البنك"], payAccount: ["The account", "الحساب"],
   desc: ["The description", "الوصف"], unit: ["The unit", "الوحدة"], batch: ["The batch", "التشغيلة"], model: ["The model", "الطراز"],
@@ -362,6 +364,16 @@ function Fields({ type, value, onChange, s, st, doubt, filled, by }: { type: Doc
         {type === "PROFORMA" && s?.payment === "advance" && num("advance", tx("Asked in advance, if only part of the price", "المطلوب مقدماً، إن كان جزءاً من السعر"))}
         {type === "PROFORMA" && s?.payment === "lc" && date("creditBy", tx("Credit to be opened by, if it says", "آخر موعد لفتح الاعتماد، إن ذُكر"))}
         {type === "DO" && date("freeUntil", tx("Free time ends, if it says", "آخر يوم في المهلة المجانية، إن ذُكر"))}
+        {/* what the delivery order releases, checked against the transport document: the containers, packages and weight,
+            and the vessel or flight */}
+        {type === "DO" && <>
+          {s?.mode === "sea" && <>{text("vessel", tx("Vessel", "السفينة"), { ltr: true })}{text("voyage", tx("Voyage", "الرحلة"), { ltr: true })}</>}
+          {s?.mode === "air" && text("flight", tx("Flight", "الرحلة الجوية"), { ltr: true })}
+          {s?.mode === "sea" && <div className="sm:col-span-2">{text("container", tx("Container numbers, as on the delivery order", "أرقام الحاويات كما في إذن التسليم"), { ltr: true, placeholder: "MSKU1234565" })}</div>}
+          {num("packages", tx("Packages", "الطرود"))}{num("grossKg", tx("Gross weight, kg", "الوزن القائم، كغ"))}
+        </>}
+        {/* the invoice it refers to, by its number, as printed */}
+        {(PACKING.includes(type) || type === "COO") && text("invoiceRef", tx("Invoice number it refers to, as printed", "رقم الفاتورة المشار إليها كما هو مطبوع"), { ltr: true })}
         {/* uploaded by the importer's side as received, the delivery order names who issued it (the agent or the cargo
             terminal), for the filing package to say */}
         {type === "DO" && st.orgs[by ?? ""]?.kind !== "carrier" && <div className="sm:col-span-2">{text("issuingBody", tx("Issued by (the shipping agent, the airline's handling agent or the cargo terminal)", "الجهة المصدرة (الوكيل الملاحي أو وكيل المناولة لشركة الطيران أو محطة الشحن)"))}</div>}

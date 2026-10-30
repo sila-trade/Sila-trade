@@ -200,7 +200,7 @@ export type PostConfig = { notice?: number; noticeBy?: { at: string; by: string 
  */
 export const ENTERED_MAX = {
   number: 80, incoterm: 80, vessel: 120, voyage: 60, flight: 120, plate: 40, container: 500, issuingBody: 200, entitlement: 80,
-  producerName: 200, verifyRef: 80, body: 120, gcc: 80, pol: 120, pod: 120, creditRef: 80, buyerName: 200, availableWith: 120,
+  producerName: 200, verifyRef: 80, body: 120, gcc: 80, pol: 120, pod: 120, creditRef: 80, invoiceRef: 80, buyerName: 200, availableWith: 120,
   rules: 40, amendment: 40, marks: 500, payBank: 140, payAccount: 60,
 } as const;
 export const LINE_MAX = { desc: 500, unit: 30, batch: 60, model: 120 } as const;
@@ -326,6 +326,8 @@ export type Doc = {
   calls?: DocType[];
   /** an invoice under a letter of credit: the credit's number, as the invoice states it */
   creditRef?: string;
+  /** a certificate of origin or a packing list: the commercial invoice it refers to, by its number as printed */
+  invoiceRef?: string;
   /** a commercial invoice whose goods ship in parts, each part on a file of its own (partial shipments): the part a file
    * carries is what its own packing list lists, at the invoice's prices (engine: lotOf) */
   partial?: boolean;

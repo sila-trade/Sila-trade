@@ -13,7 +13,7 @@ export type Reading = Partial<Record<Scalar, ReadValue>> & { lines?: ReadLine[];
 
 type Scalar = "number" | "date" | "currency" | "incoterm" | "total" | "packages" | "grossKg" | "netKg" | "vessel" | "voyage" | "flight" | "plate" | "container"
   | "pol" | "pod" | "consigneeName" | "producerName" | "issuingBody" | "validUntil" | "issuedIn" | "legalised" | "verifyRef" | "produced" | "latestShipment" | "creditBy" | "freeUntil" | "premium" | "marks"
-  | "creditRef" | "calls" | "cover" | "availableWith" | "rules" | "amendment" | "eta" | "bic" | "payBank" | "payBic" | "payAccount" | "effective" | "buyerName";
+  | "creditRef" | "calls" | "cover" | "availableWith" | "rules" | "amendment" | "eta" | "bic" | "payBank" | "payBic" | "payAccount" | "effective" | "buyerName" | "invoiceRef";
 type Spec = { type: "string" | "number" | "boolean"; about: string; format?: string };
 
 const F: Record<Scalar, Spec> = {
@@ -48,6 +48,7 @@ const F: Record<Scalar, Spec> = {
   marks: { type: "string", about: "the shipping marks printed on the packages (marks and numbers), as printed" },
   creditRef: { type: "string", about: "the number of the documentary credit (letter of credit) the invoice is drawn under, as printed" },
   buyerName: { type: "string", about: "the buyer the invoice is made out to (sold to, bill to, Messrs.), its name only, as printed" },
+  invoiceRef: { type: "string", about: "on a certificate of origin or a packing list: the number of the commercial invoice it refers to, as printed" },
   calls: { type: "string", about: "each document the credit calls for, as its documents-required clause lists them, separated by semicolons" },
   cover: { type: "number", about: "the insurance cover the credit calls for, in % of the CIF or CIP value (110 for \"110 % of the CIF value\"), only when it states it" },
   eta: { type: "string", format: "date", about: "the expected date of arrival the transport document states (YYYY-MM-DD), only when it prints one" },
@@ -61,8 +62,8 @@ const F: Record<Scalar, Spec> = {
 };
 const SCALARS: Record<EntryKind, Scalar[]> = {
   invoice: ["number", "date", "currency", "incoterm", "total", "issuingBody", "creditRef", "buyerName", "payBank", "payBic", "payAccount"],
-  packing: ["number", "date", "packages", "grossKg", "netKg", "marks"],
-  origin: ["number", "date", "issuingBody", "issuedIn", "legalised", "producerName"],
+  packing: ["number", "date", "packages", "grossKg", "netKg", "marks", "invoiceRef"],
+  origin: ["number", "date", "issuingBody", "issuedIn", "legalised", "producerName", "invoiceRef"],
   transport: ["number", "date", "vessel", "voyage", "flight", "plate", "container", "pol", "pod", "packages", "grossKg", "consigneeName", "issuingBody", "eta"],
   certificate: ["number", "date", "issuingBody", "validUntil", "verifyRef", "produced"],
   paper: ["number", "date", "issuingBody", "validUntil", "bic"],
@@ -71,7 +72,7 @@ const SCALARS: Record<EntryKind, Scalar[]> = {
 };
 /** What a type states beyond its kind's form: a proforma, how long it is valid (paid in advance, the importer pays within it). */
 // (an insurance document: the voyage it covers and the day its cover takes effect, UCP 600 Art. 28(e), (f)(iii))
-export const EXTRA: Partial<Record<DocType, Scalar[]>> = { PROFORMA: ["validUntil", "creditBy"], DO: ["freeUntil"], BANKADV: ["currency", "total", "validUntil"],
+export const EXTRA: Partial<Record<DocType, Scalar[]>> = { PROFORMA: ["validUntil", "creditBy"], DO: ["freeUntil", "container", "packages", "grossKg", "vessel", "voyage", "flight"], BANKADV: ["currency", "total", "validUntil"],
   INSCERT: ["pol", "pod", "effective"], INSPOL: ["pol", "pod", "effective"] };
 const scalarsOf = (type: DocType, kind: EntryKind) => [...SCALARS[kind], ...(EXTRA[type] ?? [])];
 const LINE_FIELDS: Record<"invoice" | "packing" | "origin", (keyof ReadLine)[]> = {

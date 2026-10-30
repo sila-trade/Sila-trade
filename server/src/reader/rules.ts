@@ -124,6 +124,7 @@ const LABEL: Partial<Record<Scalar, RegExp>> = {
   effective: /^(effective (date|from)|cover (effective|commences)( from)?|insurance effective( from)?|attachment date|risk attaches( from)?|date cover attaches|period of cover from)$/,
   buyerName: /^(sold to|bill to|billed to|invoice to|invoiced to|buyer|the buyer|messrs\.?|customer|importer|acheteur|käufer|comprador|alıcı|المشتري|المستورد|اسم المستورد|العميل|السادة)$/,
   creditRef: /^((documentary )?credit (no|number|ref)\.?|l\/c (no|number|ref)\.?|lc (no|number)\.?|letter of credit (no|number)\.?|documentary credit|l\/c|credit ref(erence)?\.?)$/,
+  invoiceRef: /^(invoice|invoice no\.?|invoice number|invoice ref(erence)?\.?|commercial invoice( no\.?| number)?|inv\.? no\.?|invoice no\.? (&|and) date|رقم الفاتورة|الفاتورة|رقم الفاتورة التجارية)$/,
   marks: /^(marks|shipping marks|marks (&|and) (nos?\.?|numbers)|marks ?\/ ?nos?\.?|marks & no\.?|marques|marques et numéros|markierungen?|marcas|العلامات|علامات الشحن)$/,
 };
 /** The voyage an insurance document covers, as it words it: "Voyage: from Ningbo to Shuwaikh", "From", "To". */
@@ -1073,6 +1074,11 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
   } else if (kind === "transport") {
     for (const k of ["packages", "grossKg"] as const) { const f = labeled(rows, LABEL[k]!, false, figureFirst), n = f && (k === "packages" ? countIn : amountIn)(f.s); if (n !== undefined) put(k, n, Math.min(0.9, f!.conf)); }
   }
+  // the invoice a certificate of origin or a packing list refers to, under its label ("Invoice", "Invoice no.")
+  if (asked("invoiceRef")) {
+    const f = labeled(rows, LABEL.invoiceRef!, false, (x) => /^[A-Z0-9][A-Z0-9/.-]{2,}$/i.test(x.trim().split(/\s+/)[0]) && /\d/.test(x));
+    if (f) put("invoiceRef", f.s.trim().split(/\s+/)[0].replace(/[.,;]$/, ""), f.conf);
+  }
   // the credit an invoice is drawn under: its label, else "documentary credit STB-ILC-26-001027" in the payment terms
   if (asked("creditRef")) {
     const REF = /^[A-Z0-9][A-Z0-9/.-]{4,}$/i;
@@ -1210,8 +1216,8 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
 /** The fields each kind of form asks (reader/fields.ts), and the goods lines' fields. */
 const FIELDS: Record<EntryKind, Scalar[]> = {
   invoice: ["number", "date", "currency", "incoterm", "total", "issuingBody", "creditRef", "buyerName", "payBank", "payBic", "payAccount"],
-  packing: ["number", "date", "packages", "grossKg", "netKg", "marks"],
-  origin: ["number", "date", "issuingBody", "issuedIn", "legalised", "producerName"],
+  packing: ["number", "date", "packages", "grossKg", "netKg", "marks", "invoiceRef"],
+  origin: ["number", "date", "issuingBody", "issuedIn", "legalised", "producerName", "invoiceRef"],
   transport: ["number", "date", "vessel", "voyage", "flight", "plate", "container", "pol", "pod", "packages", "grossKg", "consigneeName", "issuingBody", "eta"],
   certificate: ["number", "date", "issuingBody", "validUntil", "verifyRef", "produced"],
   paper: ["number", "date", "issuingBody", "validUntil", "bic"],
