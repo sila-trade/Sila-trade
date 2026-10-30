@@ -1,4 +1,4 @@
-import { type Bi, noStop } from "../i18n";
+import { type Bi, lowerFirst, noStop } from "../i18n";
 import { HOME } from "./home";
 import { COUNTRY } from "./catalog";
 import { fabricating } from "./env";
@@ -88,10 +88,24 @@ export function valuationOf(l: Line, s: Pick<Shipment, "currency"> & { uplift?: 
   return { ...m, ratio: m.declared / m.benchmark, rate, stake, years: bm.years, per: PER[m.per], world };
 }
 
-/** The signal's words: the line's value, the benchmark it is under, and the duty at stake. */
+/**
+ * Where a declared price stands against Kuwait's import price, in words first: well below (under the level worth a close
+ * look), below, on par (within a tenth either way), or above. Only "well below" is a signal; the rest says where it is.
+ */
+export function priceStand(ratio: number): { state: "ok" | "bad"; word: Bi } {
+  return ratio < LOOK_CLOSELY ? { state: "bad", word: b("Well below Kuwait's import price", "أقل بكثير من سعر واردات الكويت") }
+    : ratio < 0.9 ? { state: "ok", word: b("Below Kuwait's import price", "أقل من سعر واردات الكويت") }
+      : ratio <= 1.1 ? { state: "ok", word: b("On par with Kuwait's import price", "مماثل لسعر واردات الكويت") }
+        : { state: "ok", word: b("Above Kuwait's import price", "أعلى من سعر واردات الكويت") };
+}
+
+/** The signal's words: the line, where its price stands, the benchmark, and the duty at stake (none on duty-free goods). */
 export function valuationText(l: Line, v: NonNullable<ReturnType<typeof valuationOf>>): Bi {
   const n = (x: number, d = 2) => x.toLocaleString("en-GB", { minimumFractionDigits: d, maximumFractionDigits: d });
   const c = v.world ? b("all countries", "جميع الدول") : COUNTRY[l.origin] ?? b(l.origin, l.origin);
-  return b(`${noStop(l.desc.en)}: ${HOME.currency.code} ${n(v.declared)} ${v.per.en}, ${Math.round(v.ratio * 100)}% of the ${HOME.currency.code} ${n(v.benchmark)} on Kuwait's imports of this product from ${c.en} (UN Comtrade, ${yearsSaid(v.years).en}, CIF). Duty at stake: about ${HOME.currency.code} ${n(v.stake, 0)}`,
-    `${noStop(l.desc.ar)}: ${n(v.declared)} ${HOME.currency.ar} ${v.per.ar}، أي ${Math.round(v.ratio * 100)}% من ${n(v.benchmark)} ${HOME.currency.ar} في واردات الكويت من هذا المنتج من ${c.ar} (UN Comtrade، ${yearsSaid(v.years).ar}، CIF). الرسوم المعرّضة للخطر: نحو ${n(v.stake, 0)} ${HOME.currency.ar}`);
+  const pct = Math.round(v.ratio * 100), stand = priceStand(v.ratio).word;
+  const stake = v.stake > 0 ? b(`Duty at stake: about ${HOME.currency.code} ${n(v.stake, 0)}`, `الرسوم المعرّضة للخطر: نحو ${n(v.stake, 0)} ${HOME.currency.ar}`)
+    : b("No duty at stake: the goods are duty-free", "لا رسوم معرّضة للخطر: البضاعة معفاة من الرسوم");
+  return b(`${noStop(l.desc.en)}: ${lowerFirst(stand.en)}, ${pct}% of it. ${HOME.currency.code} ${n(v.declared)} ${v.per.en}, against ${HOME.currency.code} ${n(v.benchmark)} on Kuwait's imports of this product from ${c.en} (UN Comtrade, ${yearsSaid(v.years).en}, CIF). ${stake.en}`,
+    `${noStop(l.desc.ar)}: ${stand.ar}، ${pct}% منه. ${n(v.declared)} ${HOME.currency.ar} ${v.per.ar}، مقابل ${n(v.benchmark)} ${HOME.currency.ar} في واردات الكويت من هذا المنتج من ${c.ar} (UN Comtrade، ${yearsSaid(v.years).ar}، CIF). ${stake.ar}`);
 }

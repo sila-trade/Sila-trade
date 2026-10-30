@@ -5,11 +5,11 @@ import { atCustoms } from "./policy";
 import { clock } from "./env";
 import { DAY, docOf, exportGaps, gateOf, invoiceCurrency, isOpen, land, originClaim, postNotice, shipped, shippedInvoice, stakeRate } from "./engine";
 import { isApproval } from "./process";
-import { hasRate } from "./tariff";
+import { hasRate, lineOf } from "./tariff";
 import type { Line, Shipment, State } from "./types";
 import { openAlerts } from "./kyb";
 import { measuresFor, measureText, sidesFor } from "./agency";
-import { LOOK_CLOSELY, lineKg, valuationOf, valuationText, yearsSaid } from "./valuation";
+import { LOOK_CLOSELY, lineKg, priceStand, valuationOf, valuationText, yearsSaid } from "./valuation";
 import { customsValue, valueUplift } from "./value";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
@@ -94,7 +94,7 @@ export function valueReview(st: State, s: Shipment) {
   const money = (x: number) => b(`${HOME.currency.code} ${n(x)}`, `${n(x)} ${HOME.currency.ar}`);
   const exported = exportGaps(st, s);
   const priced = new Set(exported?.under.map((g) => g.hs) ?? []);
-  const level = LOOK_CLOSELY, rateOf = stakeRate(st, s);
+  const rateOf = stakeRate(st, s);
   const lines = weighedLines(st, s).map((l: Line) => {
     const hs6 = l.hs.replace(/\D/g, "").slice(0, 6);
     const from = land(l.origin);
@@ -106,11 +106,13 @@ export function valueReview(st: State, s: Shipment) {
       const v = valuationOf(l, { currency, uplift, rate: rateOf(l) }, st.benchmarks);
       if (!v) bench = { state: "none", text: noBenchmark(st, hs6, l.origin, from) };
       else {
-        const state = v.ratio < level ? "bad" as const : "ok" as const;
+        const stand = priceStand(v.ratio), state = stand.state, pct = Math.round(v.ratio * 100);
         // (from every country where the line's own has no price)
         const src = v.world ? b(`all countries (none priced from ${from.en})`, `جميع الدول (لا أسعار من ${from.ar})`) : from;
-        const at = b(`${money(v.declared).en} ${v.per.en}; Kuwait's imports from ${src.en}: ${money(v.benchmark).en} (UN Comtrade, ${yearsSaid(v.years).en}, CIF), ${Math.round(v.ratio * 100)}%`,
-          `${money(v.declared).ar} ${v.per.ar}؛ واردات الكويت من ${src.ar}: ${money(v.benchmark).ar} (UN Comtrade، ${yearsSaid(v.years).ar}، CIF)، ${Math.round(v.ratio * 100)}%`);
+        // where it stands first, then the two prices it rests on; duty-free goods have no duty at stake however low
+        const free = lineOf(l.hs)?.rate === 0 && state === "bad" ? b(". No duty at stake: the goods are duty-free", ". لا رسوم معرّضة للخطر: البضاعة معفاة من الرسوم") : b("", "");
+        const at = b(`${stand.word.en}: ${pct}% of it. Declared ${money(v.declared).en} ${v.per.en}; Kuwait's imports from ${src.en}: ${money(v.benchmark).en} ${v.per.en} (UN Comtrade, ${yearsSaid(v.years).en}, CIF)${free.en}`,
+          `${stand.word.ar}: ${pct}% منه. المصرّح به ${money(v.declared).ar} ${v.per.ar}؛ واردات الكويت من ${src.ar}: ${money(v.benchmark).ar} ${v.per.ar} (UN Comtrade، ${yearsSaid(v.years).ar}، CIF)${free.ar}`);
         // the export declaration, when it prices the line, gives the duty at stake instead
         const stake = state !== "ok" && !priced.has(hs6) && v.stake > 0 ? v.stake : undefined;
         bench = { state, text: stake ? b(`${at.en}. About ${money(stake).en} of duty at stake`, `${at.ar}. نحو ${money(stake).ar} من الرسوم معرّضة للخطر`) : at, ...(stake ? { stake } : {}) };
@@ -185,8 +187,14 @@ export function signalsOf(st: State, s: Shipment, now = clock()): Signal[] {
   for (const l of uplift === undefined ? [] : weighedLines(st, s)) {
     if (priced.has(l.hs.replace(/\D/g, "").slice(0, 6))) continue;
     const v = valuationOf(l, { currency: invoiceCurrency(st, s), uplift, rate: rateOf(l) }, st.benchmarks);
-    if (!v || v.ratio >= level || v.stake <= 0) continue;
-    out.push({ key: `valuation-${l.hs}`, level: "high", why: b(`Because the value is under ${pct}% of Kuwait's import price, ${whose.en}`, `لأن القيمة أقل من ${pct}% من سعر واردات الكويت، ${whose.ar}`), text: valuationText(l, v), stake: v.stake });
+    // (no duty at stake under the file's exemption, on a repair's value, on duty paid at the first point of entry, or on
+    // a duty-free origin: nothing to signal; goods the tariff itself rates at 0% are still worth a check: they may not be
+    // what the code says, and nothing is at stake: medium)
+    const free = lineOf(l.hs)?.rate === 0;
+    if (!v || v.ratio >= level || (v.stake <= 0 && !free)) continue;
+    out.push(v.stake > 0
+      ? { key: `valuation-${l.hs}`, level: "high", why: b(`Because the value is under ${pct}% of Kuwait's import price, ${whose.en}`, `لأن القيمة أقل من ${pct}% من سعر واردات الكويت، ${whose.ar}`), text: valuationText(l, v), stake: v.stake }
+      : { key: `valuation-${l.hs}`, level: "medium", why: b(`Because the value is under ${pct}% of Kuwait's import price, ${whose.en}, with no duty at stake on duty-free goods`, `لأن القيمة أقل من ${pct}% من سعر واردات الكويت، ${whose.ar}، دون رسوم معرّضة للخطر على بضاعة معفاة`), text: valuationText(l, v) });
   }
   // an approval still missing close to arrival
   // (only once the arrival date is known)

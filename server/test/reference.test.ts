@@ -140,7 +140,8 @@ describe("valuation benchmarks from UN Comtrade", () => {
     // at the benchmark's own price nothing is raised; the officer still sees what it was compared with
     expect(signalsOf(st, s).some((x) => x.key === `valuation-${line.hs}`)).toBe(false);
     const inLine = valueReview(st, s)!.lines.find((x) => x.line.hs === line.hs)!;
-    expect(inLine.bench).toMatchObject({ state: "ok", text: { en: expect.stringMatching(/Kuwait's imports from China: KWD .+ \(UN Comtrade, 20\d\d.*, CIF\), \d+%$/) } });
+    // where the price stands, in words first, then the two prices
+    expect(inLine.bench).toMatchObject({ state: "ok", text: { en: expect.stringMatching(/^(On par with|Below|Above) Kuwait's import price: \d+% of it\. Declared KWD .+; Kuwait's imports from China: KWD .+ \(UN Comtrade, 20\d\d.*, CIF\)$/) } });
     // what there was nothing to compare with says so, rather than nothing
     expect(valueReview(st, s)!.export).toMatchObject({ state: "none", text: { en: "Not on the file" } });
     // at a sixth of it, the duty at stake is raised, to look at closely
@@ -152,6 +153,16 @@ describe("valuation benchmarks from UN Comtrade", () => {
     const review = valueReview(st, s)!;
     expect(review.lines.find((x) => x.line.hs === line.hs)!.bench).toMatchObject({ state: "bad", stake: sig!.stake });
     expect(review.stake).toBe(sig!.stake);
+    expect(review.lines.find((x) => x.line.hs === line.hs)!.bench.text.en).toMatch(/^Well below Kuwait's import price: \d+% of it\./);
+    // duty-free goods as far under it: still worth a check, with nothing at stake (the owner, 30 October)
+    const hs6 = line.hs.slice(0, 6);
+    st.benchmarks = { ...st.benchmarks, "851762-CN": (st.benchmarks?.[`${hs6}-CN`] ?? st.benchmarks?.[`${hs6}-WLD`])! };
+    line.hs = "851762200004";
+    const free = signalsOf(st, s).find((x) => x.key === `valuation-${line.hs}`);
+    expect(free).toMatchObject({ level: "medium" });
+    expect(free!.stake).toBeUndefined();
+    expect(free!.text.en).toMatch(/No duty at stake: the goods are duty-free$/);
+    expect(valueReview(st, s)!.lines.find((x) => x.line.hs === line.hs)!.bench.text.en).toMatch(/No duty at stake: the goods are duty-free$/);
   });
 
   it("stops at Comtrade's rate limit and fetches the rest on the next run, without marking them failed", async () => {
