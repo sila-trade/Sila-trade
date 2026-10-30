@@ -9,7 +9,7 @@ import { useMe } from "@/lib/sila/me";
 import { api, ApiError } from "@/lib/live/api";
 import { problemText } from "@/components/live/auth";
 import { addOrg, addPersonAt, editOrg, removeOrg, removePersonAt, suspendOrg } from "@/lib/sila/store";
-import { canRemoveOrg, canRemovePersonAt } from "@/lib/sila/policy";
+import { canAddPersonAt, canRemoveOrg, canRemovePersonAt } from "@/lib/sila/policy";
 import { MODES, type Mode, type Org, type OrgKind } from "@/lib/sila/types";
 import { usePages } from "@/components/sila/pages";
 import { useT } from "@/components/i18n-provider";
@@ -62,7 +62,8 @@ export default function Organisations() {
   const kind = (k: OrgKind) => ({ trading: tx("Trading company", "شركة تجارية"), broker: tx("Customs broker", "مخلّص جمركي"), customs: tx("Customs", "الجمارك"), agency: tx("Government agency", "جهة حكومية"), operator: tx("Operator", "المشغّل"), carrier: tx("Carrier or shipping agent", "ناقل أو وكيل ملاحي"), bank: tx("Bank", "بنك") })[k];
   const emailOk = (x: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x.trim());
   const people = (id: string) => Object.values(st.people).filter((p) => p.org === id && !p.left).length;
-  const staffed = (o: Org) => o.kind === "customs" || o.kind === "agency" || o.kind === "carrier" || o.kind === "bank";
+  // (Sila's own staff are made apart: admin:create)
+  const staffed = (o: Org) => o.kind !== "operator" && canAddPersonAt(st, me.actor, o.id);
   const files = (id: string) => st.shipments.filter((s) => s.line === id || partiesOf(s).includes(id)).length;
   // (customs, the agencies and Sila aren't parties to a file: their count would read as none)
   const onFiles = (o: Org) => o.kind !== "customs" && o.kind !== "agency" && o.kind !== "operator";

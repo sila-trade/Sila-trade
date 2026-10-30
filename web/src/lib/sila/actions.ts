@@ -5277,19 +5277,32 @@ export function addMember(st: State, a: Actor, m: NewMember): string | undefined
 }
 
 /**
- * Sila adds the first person at a company it runs on the platform: the head of a customs post (with the post), an
- * agency's head. They get an invitation by e-mail and add their own colleagues from then on.
+ * Sila adds a person at a company: the head of a customs post (with the post), an agency's head, a line's or a bank's
+ * first person, or another seat at a trading company or brokerage. They get an invitation by e-mail and add their own
+ * colleagues from then on; a trading company or brokerage hears that Sila added someone to its team.
  */
 export function addPersonAt(st: State, a: Actor, org: string, m: NewMember & { post?: string }): string | undefined {
-  need(canAddPersonAt(st, a, org), "not_sila", "Only Sila's staff add the first person at customs or an agency", "لا يضيف أول شخص في الجمارك أو الجهة إلا موظفو صلة");
+  need(canAddPersonAt(st, a, org), "not_sila", "Only Sila's staff add a person at a company with an account", "لا يضيف شخصاً في شركة لها حساب إلا موظفو صلة");
   const o = st.orgs[org];
   need(o.kind !== "customs" || !m.post || POSTS[m.post], "no_post", "Pick one of the customs posts", "اختاروا أحد المراكز الجمركية");
+  const email = m.email.trim().toLowerCase();
+  need(!Object.values(st.people).some((x) => x.org === org && !x.left && x.email?.trim().toLowerCase() === email), "already_on_team", "Someone there already has this e-mail", "لدى أحد العاملين هناك هذا البريد الإلكتروني");
   const id = `p-${uid("").toLowerCase().slice(1, fabricating() ? 9 : undefined)}`;
   const name = { en: m.name.trim(), ar: m.name.trim() };
   const title = m.title?.trim();
+  // (another seat on a company's own team is no one's head: the title it is given, if any)
+  const team = o.kind === "trading" || o.kind === "broker";
   st.people[id] = { id, org, name, email: m.email.trim(), invited: now(), admin: true,
-    role: title ? { en: title, ar: title } : o.kind === "customs" ? (m.post ? b(`Head of post · ${POSTS[m.post].name.en}`, `رئيس المركز · ${POSTS[m.post].name.ar}`) : b("Head · Pre-arrival desk, all posts", "رئيس مكتب ما قبل الوصول، كل المراكز")) : b("Head", "الرئيس"),
+    role: title ? { en: title, ar: title } : team ? b("", "") : o.kind === "customs" ? (m.post ? b(`Head of post · ${POSTS[m.post].name.en}`, `رئيس المركز · ${POSTS[m.post].name.ar}`) : b("Head · Pre-arrival desk, all posts", "رئيس مكتب ما قبل الوصول، كل المراكز")) : b("Head", "الرئيس"),
     post: o.kind === "customs" ? m.post : undefined };
+  // the company hears that someone was added to its team other than by its own admins
+  if (team) {
+    const ws = wsOf(st, org);
+    notify(st, ws, org, b(`Sila's team added ${name.en} to your team`, `أضاف فريق صلة ${name.ar} إلى فريقكم`),
+      b(`${name.en} (${m.email.trim()}) is invited to work for ${o.short.en}. If your company didn't ask for it, remove them from your team and tell Sila.`,
+        `دُعي ${name.ar} (${m.email.trim()}) للعمل لدى ${o.short.ar}. إن لم تطلب شركتكم ذلك، أزيلوه من فريقكم وأبلغوا صلة.`),
+      ws === "broker" ? "/broker/team/" : "/trade/settings/");
+  }
   // a bank's first person opens its account: Sila's team onboarded it when it got in touch, so it is verified
   if (o.kind === "bank" && (!o.member || o.verified !== "verified")) {
     o.member = true; o.verified = "verified";

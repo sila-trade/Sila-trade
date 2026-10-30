@@ -590,14 +590,21 @@ export const unpaidEnded = (st: Pick<State, "bankSets">, s: Shipment, bank: stri
   const sets = (st.bankSets ?? []).filter((x) => x.shipment === s.id && x.to === bank);
   return s.payment === "cad" && sets.some((x) => x.acts?.some((y) => y.kind === "returned")) && !sets.some((x) => x.acts?.some((y) => y.kind === "released" || y.kind === "accepted" || y.kind === "paid"));
 };
-/** Sila adds the first person at a company it runs on the platform: the head of a customs post, an agency's head. */
-export const canAddPersonAt = (st: St, a: Actor, org: string) => isSila(st, a) && !!st.orgs[org] && st.orgs[org].kind !== "trading" && st.orgs[org].kind !== "broker";
-/** ...and removes someone it added there (Sila's own staff are managed apart). */
+/** The companies Sila staffs on the platform: customs, the agencies, lines and agents, banks. A trading company or a
+ * brokerage runs its own team. */
+const staffedBySila = (st: St, org: string) => !!st.orgs[org] && st.orgs[org].kind !== "trading" && st.orgs[org].kind !== "broker";
+/**
+ * Sila adds a person at any company with an account: the first person at one it staffs (a customs post's head, an
+ * agency's), or another seat at a trading company or brokerage, which hears of it (the owner, 30 October).
+ */
+export const canAddPersonAt = (st: St, a: Actor, org: string) =>
+  isSila(st, a) && !!st.orgs[org] && !st.orgs[org].removed && (staffedBySila(st, org) || !!st.orgs[org].member);
+/** ...and removes someone it added at a company it staffs (Sila's own staff are managed apart). */
 export const canRemovePersonAt = (st: St, a: Actor, org: string, person: string) =>
-  canAddPersonAt(st, a, org) && st.orgs[org].kind !== "operator" && st.people[person]?.org === org && !st.people[person].left;
+  isSila(st, a) && staffedBySila(st, org) && st.orgs[org].kind !== "operator" && st.people[person]?.org === org && !st.people[person].left;
 /** ...and corrects the name of anyone there, one who has left included (the history names them). */
 export const canRenamePersonAt = (st: St, a: Actor, org: string, person: string) =>
-  canAddPersonAt(st, a, org) && st.orgs[org].kind !== "operator" && st.people[person]?.org === org;
+  isSila(st, a) && staffedBySila(st, org) && st.orgs[org].kind !== "operator" && st.people[person]?.org === org;
 /** Sila keeps the directory of shipping lines and agents that files name. */
 export const canAddOrg = (st: St, a: Actor) => isSila(st, a);
 /**

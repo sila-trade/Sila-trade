@@ -113,6 +113,26 @@ describe("a bank", () => {
   });
 });
 
+describe("another seat at a company's own team", () => {
+  it("Sila adds one at a trading company or a brokerage with an account, and the company hears of it", () => {
+    expect(() => COMMANDS.addPersonAt(st, imp, "mirqab", { name: "Hd", email: "hd@example.com" })).toThrow(expect.objectContaining({ code: "not_sila" }));
+    for (const org of ["gulf", "mirqab"]) {
+      const id = COMMANDS.addPersonAt(st, mariam, org, { name: "Hd", email: "hd@example.com" }) as string;
+      expect(st.people[id]).toMatchObject({ org, admin: true, role: { en: "" } });
+      expect(st.notices.some((n) => n.org === org && n.title.en === "Sila's team added Hd to your team")).toBe(true);
+      // the same address twice on one team is refused
+      expect(() => COMMANDS.addPersonAt(st, mariam, org, { name: "Hd", email: "HD@example.com" })).toThrow(expect.objectContaining({ code: "already_on_team" }));
+    }
+    // the company's own admins run its team from then on: Sila doesn't remove or rename people there
+    const at = Object.values(st.people).find((p) => p.org === "gulf" && p.email === "hd@example.com")!.id;
+    expect(() => COMMANDS.removePersonAt(st, mariam, "gulf", at)).toThrow(expect.objectContaining({ code: "not_removable" }));
+  });
+  it("not at a company without an account (one that works from links)", () => {
+    const org = COMMANDS.inviteOrg(st, imp, "Shuwaikh Freight Services", "KW", "tester@example.com", "forwarder") as string;
+    expect(() => COMMANDS.addPersonAt(st, mariam, org, { name: "Hd", email: "hd@example.com" })).toThrow(expect.objectContaining({ code: "not_sila" }));
+  });
+});
+
 describe("deleting a file", () => {
   it("while nothing on it went to anyone; once a document did, the file is cancelled instead", () => {
     const quiet = open();
