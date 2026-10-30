@@ -199,7 +199,7 @@ export function oidcRoutes(app: FastifyInstance, pool: Pool, config: Config) {
     // the sign-in on the activity log of each company they work for (customs and Sila keep theirs in Keycloak's events)
     const ua = String(req.headers["user-agent"] ?? "").slice(0, 120);
     for (const x of seats.filter((y) => y.org.kind === "trading" || y.org.kind === "broker")) {
-      await logFor(pool, x.org, whoOf(x.person, x.org), { en: `Signed in from ${req.ip}${mfaOn ? " with a second factor" : ""}${ua ? ` · ${browserOf(ua)}` : ""}`, ar: `سجّل الدخول من ${req.ip}${mfaOn ? " بعامل تحقق ثانٍ" : ""}${ua ? ` · ${browserOf(ua)}` : ""}` });
+      await logFor(pool, x.org, whoOf(x.person, x.org), { en: `Signed in from ${req.ip}${mfaOn ? " with a second factor" : ""}${ua ? ` · ${browserOf(ua)}` : ""}`, ar: `سجّل الدخول من ${req.ip}${mfaOn ? " بعامل تحقق ثانٍ" : ""}${ua ? ` · ${browserOf(ua, "ar")}` : ""}` });
     }
     reply.setCookie(COOKIE, s.token, { httpOnly: true, secure: config.secure, sameSite: "lax", path: "/", maxAge: 12 * 3600 });
     // one company: straight into its workspace; more, or an invitation waiting to be taken: the chooser

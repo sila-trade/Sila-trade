@@ -63,9 +63,9 @@ export async function logFor(q: Q, org: Org, who: { en: string; ar: string }, wh
   await q.query("insert into audit (id, at, org, ws, post, data) values ($1, $2, $3, $4, null, $5)", [id, at, org.id, ws, { id, at, who, what, ws, org: org.id }]);
 }
 /** A browser and system, as a person would name them, from its user agent: "Chrome on Windows". */
-export function browserOf(ua: string) {
-  const b = /Edg\//.test(ua) ? "Edge" : /OPR\//.test(ua) ? "Opera" : /Firefox\//.test(ua) ? "Firefox" : /Chrome\//.test(ua) ? "Chrome" : /Safari\//.test(ua) ? "Safari" : "a browser";
+export function browserOf(ua: string, lang: "en" | "ar" = "en") {
+  const b = /Edg\//.test(ua) ? "Edge" : /OPR\//.test(ua) ? "Opera" : /Firefox\//.test(ua) ? "Firefox" : /Chrome\//.test(ua) ? "Chrome" : /Safari\//.test(ua) ? "Safari" : lang === "ar" ? "متصفح" : "a browser";
   const os = /iPhone|iPad/.test(ua) ? "iOS" : /Android/.test(ua) ? "Android" : /Windows/.test(ua) ? "Windows" : /Mac OS X|Macintosh/.test(ua) ? "macOS" : /Linux/.test(ua) ? "Linux" : "";
-  return os ? `${b} on ${os}` : b;
+  return os ? `${b} ${lang === "ar" ? "على" : "on"} ${os}` : b;
 }
 export const whoOf = (p: Person, o: Org) => ({ en: `${p.name.en} (${o.short.en})`, ar: `${p.name.ar} (${o.short.ar})` });

@@ -3,7 +3,7 @@ import type { Pool } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { resetEnv } from "@core/env";
 import { buildApp } from "../src/app";
-import { ipAllowed, ipEntry, domainEntry } from "../src/auth/company-security";
+import { browserOf, ipAllowed, ipEntry, domainEntry } from "../src/auth/company-security";
 import { storeBlob } from "../src/core/blobs";
 import { createSession, csrfFor } from "../src/auth/sessions";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
@@ -50,6 +50,9 @@ describe("addresses and domains as admins write them", () => {
     expect(ipAllowed(["2001:db8::/32"], "2001:db8::1")).toBe(true);
     expect(domainEntry("@GulfHorizon.com.kw")).toBe("gulfhorizon.com.kw");
     expect(domainEntry("not a domain")).toBeNull();
+    const chrome = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36";
+    expect(browserOf(chrome)).toBe("Chrome on Windows");
+    expect(browserOf(chrome, "ar")).toBe("Chrome على Windows");
   });
 });
 
