@@ -46,6 +46,7 @@ Every product, design and engineering decision should move us toward that goal. 
 
 ## Design
 A working product, not a slide deck. One light "ice" theme everywhere; never dark screens.
+- The website describes the whole product, customs and the agencies included, never only what the MVP has switched on.
 - Website copy is professional and direct: say what Sila is, then brief what it does in one line per capability or use case; detail pages give a short paragraph per point. No long reading columns or process essays, no casual phrasing, no invented stories about example companies.
 - Use cases are jobs, grouped by user (importers, exporters, forwarders, brokers, customs, banks), never by cargo, route or mode.
 - Type: one sans family (Inter; IBM Plex Sans Arabic for Arabic). Headings are sentence case and semibold: no serif or calligraphic display faces, no all-caps, no italics for emphasis.

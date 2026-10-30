@@ -3,7 +3,8 @@
 Written 30 October 2026 for the owner's question: how, when and whom we charge, and whether it happens inside the
 platform. CargoX's side is from our study of its price list, help centre and app (`research/01` §12,
 `research/notes/01` §14.2, `research/notes/03` §5); the Kuwaiti payment rails from `research/notes/14` §5; Sila's plan
-from `research/05` §4 and `research/09` §3. Nothing here is built yet: Sila charges nobody today.
+from `research/05` §4 and `research/09` §3, set on the owner's word of 31 October: the importer pays per import
+shipment, brokers never. Nothing here is built yet: Sila charges nobody today.
 
 ## CargoX in one table
 
@@ -34,38 +35,40 @@ mandatory.
 
 ## What Sila should do
 
-| Stage | Whom | When | How | Inside Sila? |
-|---|---|---|---|---|
-| **Now (pilot)** | Nobody | | | |
-| **1: after the pilot** | **Importers and forwarders** that open files: a company plan (around KD 600 a year, `research/09` §3) with the history, analytics and the team over 10 people. Large **brokerages**: premium seats (SSO, branches, API, bulk export) | Yearly or monthly, from the day the company chooses the plan | **Invoice and bank transfer**, or KNET through a registered provider (Tap, Hesabe, UPayments or MyFatoorah: payment links on the invoice) | **Yes**: a Billing page for the company's admin (plan, invoices to download, pay by link). Sila's admin issues and marks invoices paid. No prepaid units |
-| **2: once customs runs the pre-arrival pilot** | **The importer**, per file on the fast lane (KD 3–4), **collected by its broker** inside the broker's own fee; the broker keeps a share | When the file is declared (the broker's step that ends it), never before value is given | **One monthly invoice to each brokerage** for its declared files on the lane, itemised by file; the broker bills its clients as it does today | **Yes**: the brokerage's Billing page lists the month's files; the importer sees the fee on its file |
-| **2: banks** | **The bank**, per checked document set (KD 1.5–3) | When the bank opens a checked set | A yearly contract with a monthly statement | Statement in Sila; payment outside, by transfer |
-| **3: delivery orders, releases, gate slots** | **The consignee**, through the shipping agent or terminal that issues | When the delivery order or release is issued | The issuer's own invoice, Sila's share settled monthly with the issuer | Outside: the issuer collects |
-| **Never** | Customs, the agencies, suppliers abroad, brokers for the core flow | | | |
+**The importer pays, per import shipment.** Brokers never pay: the broker's desk stays free, and Sila sends brokers no
+invoice and asks them to collect nothing. Customs, the agencies, exporters and suppliers abroad never pay either.
 
-**Who decides the price** is the owner; the figures above are `research/09` §3's base case, each under the cost it
-removes (one day of demurrage on one box is KD 10–20).
+| | |
+|---|---|
+| **Who pays** | The importer of record on the file, whoever opened it (the importer, its forwarder or its broker on its behalf) |
+| **What** | One fee per import file: around KD 3–4 (`research/09` §3), below one day of demurrage on one box (KD 10–20) |
+| **When** | Once, when the broker files the declaration from the file: the file has done its job. A file cancelled before that, or a correction of one already charged, costs nothing |
+| **How** | One invoice a month from Sila to each importer, listing its declared files by number; paid by bank transfer or by KNET through a payment link on the invoice |
+| **Inside Sila?** | **Yes.** The importer's admin sees the month's files and the invoices on a Billing page and pays from there; Sila's admin issues the invoices and records each payment |
+| **From when** | Free through the pilot; charging starts on a date you set, announced to the importers a month before |
 
-## Decisions for the owner
+Exports, transit and re-exports are free for now. Banks' checked sets (KD 1.5–3 a set, the bank pays), and later
+delivery orders and gate slots (the consignee, through the agent or terminal that issues them), are separate streams for
+later (`research/09` §3).
 
-1. **When charging starts**: after the pilot, at a set date, or when a company's use passes a threshold (for example
-   its 21st file in a month).
-2. **The first paid thing**: the company plan for importers and forwarders (simplest), or the per-file fee collected by
-   brokers (largest, but needs customs' fast lane to be worth it).
-3. **Postpaid invoices or prepaid**: invoices are proposed (Kuwaiti B2B practice); prepaid only for companies abroad,
-   if ever.
-4. **The payment provider** for KNET and cards: Tap, Hesabe, UPayments or MyFatoorah (each a CBK-registered provider;
-   Sila needs only a merchant account, as it collects its own fees), or direct KNET through a bank (cheaper at scale,
-   next-day settlement).
-5. **VAT**: none in Kuwait today; the invoices are built to carry it once a law brings it.
+`research/09` §3 had the broker collect the fee inside its own invoice and keep 20% of it, to give brokers a reason to
+bring their clients. That is dropped: Sila bills the importer itself. A share for brokers who bring importers can come
+back later as a referral credit, if you want one.
+
+**Who decides the price** is you; the figures are `research/09` §3's base case.
+
+## Decisions for you
+
+1. **The price per shipment** (KD 3, 4, or another figure), and whether a large importer gets a monthly cap.
+2. **The date charging starts** after the pilot.
+3. **The payment provider** for KNET and cards: Tap, Hesabe, UPayments or MyFatoorah (each registered with the Central
+   Bank; Sila needs only a merchant account), or direct KNET through a bank (cheaper at volume, next-day settlement).
+4. **VAT**: none in Kuwait today; the invoices are built to carry it once a law brings it.
 
 ## What it takes to build (once decided)
 
-- A plan on each company (free, company, premium seats) and the features each opens, checked in the policy as any
-  other permission.
-- A Billing page for the company's admin: the plan, the invoices (PDF, Sila's seal), a payment link for each.
-- Sila's admin: issue an invoice, record a payment (bank transfer reference) or take it from the provider's signed
-  webhook, suspend a company 30 days after an unpaid invoice (it keeps reading its files; it opens no new ones).
-- For the per-file fee: the declared files on the lane counted per brokerage per month, the statement to download.
-- About a week of work for the first two; the provider's merchant account (a Kuwaiti company and bank account) takes
-  longer than the code.
+- The fee counted per importer per month from the declarations filed; a file cancelled before it, free.
+- A Billing page for the importer's admin: the month's files, the invoices (PDF, with Sila's seal), a payment link on each.
+- Sila's admin: issue the month's invoices, record a payment (a bank transfer's reference) or take it from the provider's
+  signed notice, and suspend a company 30 days after an unpaid invoice (it keeps reading its files; it opens no new ones).
+- About a week of work. The provider's merchant account (a Kuwaiti company and bank account) takes longer than the code.
