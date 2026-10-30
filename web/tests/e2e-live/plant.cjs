@@ -23,6 +23,8 @@ let t;
   await row.getByRole("button", { name: /^Save$/ }).click();
   const certified = await until(col, (st) => Object.values(st.orgs).some((o) => o.industry?.ref === "PAI-IE-2026-0417"));
   const plant = Object.values(certified.orgs).find((o) => o.industry?.ref === "PAI-IE-2026-0417");
+  // (the form closes on the server's answer, which can come a moment after the server holds the certificate)
+  for (let i = 0; i < 20 && !/PAI-IE-2026-0417/.test(await row.innerText()); i++) await col.waitForTimeout(500);
   ok(plant?.industry?.codes.join(",") === "4804,3901" && /PAI-IE-2026-0417/.test(await row.innerText()), "the colleague gives PAI's certificate: its number, the day and the tariff codes it lists");
 
   // ---- the file: kraftliner by sea, CIF, against a documentary collection
