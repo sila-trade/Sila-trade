@@ -5,6 +5,7 @@ import { DOC_TYPES, type DocType } from "@core/types";
 import { hit, LIMITS } from "../auth/ratelimit";
 import type { Config } from "../config";
 import { HttpError } from "../core/execute";
+import { blobBytes } from "../core/blobs";
 import { sendError, who } from "../http/caller";
 import { forForm, setMode, stats, type ReaderCtx } from "../reader/reader";
 import { readDeclarationNo } from "../reader/rules";
@@ -41,7 +42,7 @@ export function readerRoutes(app: FastifyInstance, pool: Pool, config: Config, r
     const uploader = `user:${w.session.userId}`;
     if (!(await pool.query("select 1 from blob_uploads where sha256 = $1 and by = $2 union all select 1 from blobs where sha256 = $1 and created_by = $2 limit 1", [b.data.sha256, uploader])).rowCount) throw new HttpError(404, "not_found");
     if (!(await hit(pool, LIMITS.read(uploader)))) throw new HttpError(429, "too_many_attempts");
-    const bytes = Buffer.concat((await pool.query<{ bytes: Buffer }>("select bytes from blob_chunks where sha256 = $1 order by seq", [b.data.sha256])).rows.map((x) => x.bytes));
+    const bytes = (await blobBytes(pool, b.data.sha256)) ?? Buffer.alloc(0);
     return readDeclarationNo(bytes, reader?.ocr, reader?.fetcher);
   });
 

@@ -346,7 +346,10 @@ export const blobs = pgTable("blobs", {
   sha256: text("sha256").primaryKey(),
   size: bigint("size", { mode: "number" }).notNull(),
   mime: text("mime").notNull(),
+  /** "pg-aes": the chunks encrypted under the file's own key; "pg": kept before files were encrypted (core/blobs.ts) */
   storage: text("storage").notNull().default("pg"),
+  /** the file's own key, wrapped under Sila's files key */
+  key: text("key"),
   createdBy: text("created_by"),
   createdAt: created(),
 });

@@ -5,6 +5,7 @@ import { entryKind } from "@core/catalog";
 import type { Doc, DocType } from "@core/types";
 import type { Config } from "../config";
 import { HttpError } from "../core/execute";
+import { readBlob } from "../core/blobs";
 import { readWithClaude, Unreadable, type ReaderConfig } from "./claude";
 import { compare, prefill, type Reading } from "./fields";
 import type { OcrConfig } from "./ocr";
@@ -43,12 +44,12 @@ type Row = { id: string; reading: Reading | null; error: string | null };
 export async function readFile(pool: Pool, r: ReaderCtx, sha256: string, type: DocType): Promise<Row> {
   const kept = (await pool.query<Row>("select id, reading, error from readings where sha256 = $1 and type = $2 and reader = $3", [sha256, type, r.id])).rows[0];
   if (kept) return kept;
-  const meta = (await pool.query<{ mime: string }>("select mime from blobs where sha256 = $1", [sha256])).rows[0];
-  if (!meta) throw new HttpError(404, "not_found");
-  const bytes = Buffer.concat((await pool.query<{ bytes: Buffer }>("select bytes from blob_chunks where sha256 = $1 order by seq", [sha256])).rows.map((x) => x.bytes));
+  const file = await readBlob(pool, sha256);
+  if (!file) throw new HttpError(404, "not_found");
+  const { bytes, mime } = file;
   const id = randomUUID();
   try {
-    const read = r.engine === "claude" ? await readWithClaude(r.cfg!, type, bytes, meta.mime, r.fetcher) : await readWithRules(type, bytes, r.ocr, r.fetcher);
+    const read = r.engine === "claude" ? await readWithClaude(r.cfg!, type, bytes, mime, r.fetcher) : await readWithRules(type, bytes, r.ocr, r.fetcher);
     await pool.query("insert into readings (id, sha256, type, reader, reading, ms, tokens) values ($1, $2, $3, $4, $5, $6, $7) on conflict do nothing", [id, sha256, type, r.id, read.reading, read.ms, ("tokens" in read && read.tokens) || null]);
   } catch (e) {
     // a file the reader can't take is kept as such (and not tried again); anything else is tried again later

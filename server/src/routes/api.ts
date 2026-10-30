@@ -15,7 +15,7 @@ import { sandboxOn } from "../auth/sandbox";
 import { awaitsVerification, mustRegister } from "@core/policy";
 import { briefsSeen, capsOf, deskPosts, lookupFiles, olderFiles, postCounts, projection, projectionSince, seesBlob, type Viewer } from "../core/projection";
 import type { Brief, Doc, Org, Person, Shipment } from "@core/types";
-import { blobStream, readBlob, storeBlob } from "../core/blobs";
+import { blobStream, keepBytes, readBlob, storeBlob } from "../core/blobs";
 import { bankSetPdf } from "../pdf/bank-set";
 import { filingPdf } from "../pdf/filing";
 import { sealFrom } from "../pdf/seal";
@@ -388,11 +388,7 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     const client = await pool.connect();
     try {
       await client.query("BEGIN");
-      const ins = await client.query("insert into blobs (sha256, size, mime, created_by) values ($1, $2, $3, $4) on conflict (sha256) do nothing", [sha, buf.length, mime, uploader(w)]);
-      if (ins.rowCount) {
-        const CHUNK = 512 * 1024;
-        for (let i = 0, seq = 0; i < buf.length; i += CHUNK, seq++) await client.query("insert into blob_chunks (sha256, seq, bytes) values ($1, $2, $3)", [sha, seq, buf.subarray(i, i + CHUNK)]);
-      } else {
+      if (!(await keepBytes(client, sha, buf, mime, uploader(w)))) {
         // the same bytes uploaded again by someone else: they may now name it too
         await client.query("update blobs set created_by = $2 where sha256 = $1 and created_by is distinct from $2 and not exists (select 1 from docs where blob = $1)", [sha, uploader(w)]);
       }

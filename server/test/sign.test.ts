@@ -10,6 +10,7 @@ import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 import { loadScenario } from "../src/core/fixtures";
 import { allKcUsers, deleteKcUser, setKcPassword } from "../src/auth/kc-admin";
 import { signingNonce } from "../src/routes/oidc";
+import { openRow } from "../src/core/sealed";
 import { browsers } from "./browser";
 import { freshDb, lastSignCode } from "./db";
 
@@ -161,8 +162,9 @@ describe("signing a consequential act", () => {
     const contact = (await pool.query<{ id: string; data: { name: { en: string }; unnamed?: boolean } }>("select id, data from people where org = $1", [supplier])).rows[0];
     expect(contact.data).toMatchObject({ unnamed: true, name: { en: "docs" } });
     // the supplier opens the link in the e-mail Sila sends it
-    const mail = (await pool.query<{ data: { token?: string } }>("select data from mails where data->>'to' = $1 and data->>'shipment' = $2", [supplier, file])).rows.find((r) => r.data.token)!;
-    const sup = new Browser(); sup.link = mail.data.token!;
+    // (the link's token is kept sealed where it is stored: core/sealed.ts)
+    const mail = (await pool.query<{ data: { token?: string } }>("select data from mails where data->>'to' = $1 and data->>'shipment' = $2", [supplier, file])).rows.map((r) => openRow("mails", r.data)).find((d) => d.token)!;
+    const sup = new Browser(); sup.link = mail.token!;
     const coo = (await pool.query<{ data: { checklist: { key: string; type: string }[] } }>("select data from shipments where id = $1", [file])).rows[0].data.checklist.find((i) => i.type === "COO")!.key;
     // holding the link is not enough: the importer that sent it holds it too
     const begun = await sup.begin(undefined, undefined, { name: "submitDocument", subject: file });
@@ -181,7 +183,7 @@ describe("signing a consequential act", () => {
 
   it("on a link, a company whose papers name who signs for it signs by one of them", async () => {
     const supplier = (await pool.query<{ id: string }>("select id from orgs where data->'name'->>'en' = 'Shenzhen Brightway Lighting Co., Ltd.'")).rows[0].id;
-    const token = (await pool.query<{ data: { token?: string } }>("select data from mails where data->>'to' = $1", [supplier])).rows.find((r) => r.data.token)!.data.token!;
+    const token = (await pool.query<{ data: { token?: string } }>("select data from mails where data->>'to' = $1", [supplier])).rows.map((r) => openRow("mails", r.data)).find((d) => d.token)!.token!;
     const file = (await pool.query<{ id: string }>("select id from shipments where data->>'exporter' = $1", [supplier])).rows[0].id;
     // what its authority to sign gives (core: addPaper keeps the names from the paper)
     await pool.query("update orgs set data = jsonb_set(data, '{signatories}', '[\"Li Na\", \"Zhang Wei\"]') where id = $1", [supplier]);

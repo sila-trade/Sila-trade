@@ -9,6 +9,7 @@ import { Slice } from "../core/slice";
 import type { Q } from "../db/q";
 import type { Change } from "../http/bus";
 import { admissible } from "../lib/scan";
+import { blobBytes, keepBytes } from "../core/blobs";
 import { eblReady } from "@core/policy";
 import { checksum, publicKeyFrom, sha256, signerFrom, verify, type Alg, type Signer } from "./jws";
 import { check } from "./schema";
@@ -241,12 +242,10 @@ export async function putDocument(pool: Pool, ctx: DcsaCtx, partner: Partner, re
   const ok = await admissible(bytes, ctx.clamav);
   if (!ok.ok) return ok.code === "scan_unavailable" ? { status: 503, error: "the document can't be scanned right now; send it again shortly" } : incd("the document isn't a plain PDF or image, or the antivirus refused it");
   const mime = ok.mime;
-  const CHUNK = 512 * 1024;
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
-    const ins = await client.query("insert into blobs (sha256, size, mime, created_by) values ($1, $2, $3, $4) on conflict (sha256) do nothing", [sum, bytes.length, mime, `dcsa:${partner.id}`]);
-    if (ins.rowCount) for (let i = 0, seq = 0; i < bytes.length; i += CHUNK, seq++) await client.query("insert into blob_chunks (sha256, seq, bytes) values ($1, $2, $3)", [sum, seq, bytes.subarray(i, i + CHUNK)]);
+    await keepBytes(client, sum, bytes, mime, `dcsa:${partner.id}`);
     await client.query("insert into blob_uploads (sha256, by) values ($1, $2) on conflict do nothing", [sum, `dcsa:${partner.id}`]);
     await client.query("update dcsa_envelopes set missing = array_remove(missing, $2), updated_at = now() where reference = $1", [reference, sum]);
     await client.query("COMMIT");
@@ -401,10 +400,7 @@ export async function buildOutgoing(pool: Pool, ctx: DcsaCtx, st: State, s: Ship
 /** A failure that may pass: the partner unreachable, busy, or its answer not yet one Sila can rely on. */
 export class Retry extends Error {}
 
-async function readBlob(pool: Pool, sum: string): Promise<Buffer | null> {
-  const rows = (await pool.query<{ bytes: Buffer }>("select bytes from blob_chunks where sha256 = $1 order by seq", [sum])).rows;
-  return rows.length ? Buffer.concat(rows.map((r) => r.bytes)) : null;
-}
+const readBlob = blobBytes;
 
 /**
  * Send an eBL that is on its way and record the receiving platform's signed answer through the rules. The envelope is

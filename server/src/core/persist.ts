@@ -3,6 +3,7 @@ import { Conflict, type Q } from "../db/q";
 import { COLLS, fileParties, rowsOf, type Coll } from "./rows";
 import type { Slice } from "./slice";
 import { CUSTOMS, OPERATOR } from "@core/gov";
+import { sealRow } from "./sealed";
 
 // Write what a command changed: the slice before and after, compared row by row. New rows are inserted; changed rows
 // are updated only if nobody changed them since they were read (`version`); removed rows are deleted the same way.
@@ -66,7 +67,7 @@ export async function write(q: Q, changes: Change[], slice: Slice, after: State)
     if (ch.table === "audit") {
       await q.query(`insert into audit (${["id", "data", ...quoted].join(", ")}) values (${["$1", "$2", ...names.map((_, i) => `$${i + 3}`)].join(", ")})`, [ch.id, ch.row, ...Object.values(cols)]);
     } else if (ch.op === "insert") {
-      await q.query(`insert into ${ch.table} (${["id", "data", ...quoted].join(", ")}) values (${["$1", "$2", ...names.map((_, i) => `$${i + 3}`)].join(", ")})`, [ch.id, ch.row, ...Object.values(cols)]);
+      await q.query(`insert into ${ch.table} (${["id", "data", ...quoted].join(", ")}) values (${["$1", "$2", ...names.map((_, i) => `$${i + 3}`)].join(", ")})`, [ch.id, sealRow(ch.table, ch.row), ...Object.values(cols)]);
     } else if (ch.append) {
       // a company only met others on a file: they are added to its partners as it stands now, whoever wrote it since it
       // was read, so that files naming the same busy agent, brokerage or supplier at the same moment don't conflict over
@@ -78,7 +79,7 @@ export async function write(q: Q, changes: Change[], slice: Slice, after: State)
       ch.row = r.rows[0].data;
     } else {
       const set = quoted.map((n, i) => `${n} = $${i + 4}`).join(", ");
-      const r = await q.query(`update ${ch.table} set data = $3, version = version + 1, updated_at = now()${set ? `, ${set}` : ""} where id = $1 and version = $2`, [ch.id, version, ch.row, ...Object.values(cols)]);
+      const r = await q.query(`update ${ch.table} set data = $3, version = version + 1, updated_at = now()${set ? `, ${set}` : ""} where id = $1 and version = $2`, [ch.id, version, sealRow(ch.table, ch.row), ...Object.values(cols)]);
       if (r.rowCount !== 1) throw new Conflict(`${ch.table}:${ch.id} changed since it was read`);
     }
     touched(ch, orgs, shipments);

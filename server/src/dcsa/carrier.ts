@@ -6,6 +6,7 @@ import { execute } from "../core/execute";
 import { Slice } from "../core/slice";
 import type { Q } from "../db/q";
 import { admissible } from "../lib/scan";
+import { keepBytes } from "../core/blobs";
 import { checksum, publicKeyFrom, sha256, verify, type Alg } from "./jws";
 import { ours, Retry, SYSTEM, tdFields, type DcsaCtx, type Partner, type Reply } from "./pint";
 import { queueJob } from "./queue";
@@ -70,8 +71,7 @@ export async function issuanceRequest(pool: Pool, partner: Partner, body: unknow
     // the same transport document reference again: issued already, or pending (DCSA's 409)
     if (!ins.rowCount) { await client.query("ROLLBACK"); return { status: 409, error: "this transport document reference was used before" }; }
     if (visual && meta) {
-      const blob = await client.query("insert into blobs (sha256, size, mime, created_by) values ($1, $2, $3, $4) on conflict (sha256) do nothing", [meta.sha256, meta.size, meta.mime, `dcsa:${partner.id}`]);
-      if (blob.rowCount) for (let i = 0, seq = 0; i < visual.length; i += 512 * 1024, seq++) await client.query("insert into blob_chunks (sha256, seq, bytes) values ($1, $2, $3)", [meta.sha256, seq, visual.subarray(i, i + 512 * 1024)]);
+      await keepBytes(client, meta.sha256, visual, meta.mime, `dcsa:${partner.id}`);
       await client.query("insert into blob_uploads (sha256, by) values ($1, $2) on conflict do nothing", [meta.sha256, `dcsa:${partner.id}`]);
     }
     await queueJob(client as unknown as Q, "issue", id);

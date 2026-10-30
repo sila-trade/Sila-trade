@@ -12,6 +12,7 @@ import { fmtDate } from "../../../web/src/lib/format";
 import { gmailLink, gmailSender } from "./gmail";
 import { MaybeSent, sendOnce } from "./once";
 import { TEMPLATES, workflowMail, type Rendered, type Template } from "./templates";
+import { openRow } from "../core/sealed";
 
 // The outbox: every e-mail is a row written in the same transaction as the change that caused it, then sent here,
 // once: claimed before it goes and marked as soon as it went, each in its own step, so a stop, a restart or a lost
@@ -76,7 +77,7 @@ async function renderRow(pool: Pool | PoolClient, c: Config, r: Row): Promise<{ 
   }
   if (r.kind === "mail") {
     const { rows } = await pool.query<{ data: Mail }>("select data from mails where id = $1", [r.ref]);
-    return renderMails(pool, c, rows.map((x) => x.data));
+    return renderMails(pool, c, rows.map((x) => openRow("mails", x.data)));
   }
   return null;
 }
@@ -241,7 +242,7 @@ async function deliver(pool: Pool, c: Config, send: Send | null, rows: Row[], ke
  */
 async function sendGroup(q: Pool, c: Config, send: Send | null, group: Row[], kept: (t: string) => string, done: Done, log: Log, out: { gone: boolean }): Promise<boolean> {
   const { rows } = await q.query<{ id: string; data: Mail }>("select id, data from mails where id = any($1)", [group.map((g) => g.ref)]);
-  const mail = new Map(rows.map((x) => [x.id, x.data]));
+  const mail = new Map(rows.map((x) => [x.id, openRow("mails", x.data)]));
   const notices = [...mail.values()].map((m) => m.notice).filter((x): x is string => !!x);
   const seen = new Set((await q.query<{ id: string }>("select id from notices where id = any($1) and (data->>'read')::boolean", [notices])).rows.map((x) => x.id));
   const live = group.filter((g) => { const m = mail.get(g.ref ?? ""); return !!m?.email && !(m.notice && seen.has(m.notice)); });
