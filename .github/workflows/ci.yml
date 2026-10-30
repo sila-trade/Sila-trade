@@ -1,15 +1,25 @@
 name: CI
 
-# One run per commit pushed to the working branch (sila-redesign) or main; docs and notes start none. A commit is
-# deployed only once its run passed (scripts/deploy.mjs).
+# Two kinds of run, for the Actions minutes they cost:
+# - every commit pushed to the working branch (sila-redesign) or main, and every pull request: the quick checks (types,
+#   lint, the build, the server's core tests on a fixed fifth of the walks and its database tests, the secret scan, the
+#   audits), about 12 minutes; docs and notes start none;
+# - the release run, started by hand (Run workflow) on the commit to deploy, once per release: every walk with each
+#   party's screens at every step, what each party is told, the coverage floor, the contracts on a local chain and the
+#   live suites, about two hours. A commit is deployed only once its release run passed (scripts/deploy.mjs).
+# (Render builds the image at the deploy; a build that fails there leaves the version before it live.)
 on:
   push:
     branches: [sila-redesign, main]
     paths-ignore: ["docs/**", "research/**", "brand/**", "**/*.md"]
   pull_request:
     paths-ignore: ["docs/**", "research/**", "brand/**", "**/*.md"]
-  # started by hand on a branch, for a run GitHub didn't start (an Actions budget reached)
   workflow_dispatch:
+    inputs:
+      release:
+        description: "The release run: every walk, the live suites, the contracts (unticked: the quick checks only)"
+        type: boolean
+        default: true
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -62,17 +72,20 @@ jobs:
             quay.io/keycloak/keycloak:26.8.0 start-dev --http-port 8180 --import-realm
           for i in $(seq 1 150); do curl -sf localhost:8180/realms/sila/.well-known/openid-configuration > /dev/null && break; sleep 1; done
           curl -sf localhost:8180/realms/sila/.well-known/openid-configuration > /dev/null || { docker logs keycloak 2>&1 | tail -60; exit 1; }
-      # every test, every walk with each party's screens at every step; what each party is told kept for the check after
-      # (the core tests on every core, the database tests one file at a time beside them: scripts/test.mjs)
+      # every test: on a push the walks without each party's screens (a fixed fifth of them), at the release every walk
+      # with its screens at every step and what each party is told kept for the check after (the core tests on every
+      # core, the database tests one file at a time beside them: scripts/test.mjs)
       - run: node scripts/test.mjs both
         env:
-          SILA_WALKS: full
+          SILA_WALKS: ${{ (github.event_name == 'workflow_dispatch' && inputs.release) && 'full' || 'quick' }}
           TEST_DATABASE_URL: postgresql://sila:sila@127.0.0.1:5432/sila_test
           TEXT_OUT: /tmp/text
       - name: What each party is told, its mechanics (no unfilled value, doubled stop, missing Arabic, the reader in the singular, Sila deciding)
+        if: github.event_name == 'workflow_dispatch' && inputs.release
         run: node scripts/text-audit.mjs /tmp/text --gate
       # (the core lane again with coverage: coverage on every walk with its screens checked would take hours)
       - name: What the core tests reach in the rules core, at or over its floor
+        if: github.event_name == 'workflow_dispatch' && inputs.release
         run: |
           node scripts/test.mjs core --coverage.enabled --coverage.provider=v8 --coverage.allowExternal "--coverage.include=**/web/src/lib/sila/**" --coverage.reporter=json --coverage.reportsDirectory=/tmp/cov
           node scripts/coverage-floor.mjs /tmp/cov
@@ -80,6 +93,7 @@ jobs:
       - run: npm audit --omit=dev --audit-level=high
 
   contracts:
+    if: github.event_name == 'workflow_dispatch' && inputs.release
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -142,27 +156,14 @@ jobs:
         env:
           NEXT_PUBLIC_DEMO_HASH: ${{ secrets.DEMO_HASH }}
       - run: npm audit --omit=dev --audit-level=high
-      # the browser demo is frozen until the real platform is consolidated (its requests go at once, ignoring the
-      # proforma, credit and advance holds): its suite runs and reports, but the real platform's live suite is the gate
-      - name: End-to-end suite (demo)
-        continue-on-error: true
-        run: |
-          npm i --no-save playwright@1
-          npx playwright install --with-deps chromium
-          bash tests/e2e/run.sh
-        env:
-          SILA_DEMO_PW: ${{ secrets.DEMO_PASSWORD }}
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        if: failure()
-        with:
-          name: e2e-logs
-          path: web/tests/e2e/out/*.log
+      # (the browser demo's suite is retired with the demo: the live suites check the screens, at the release)
 
   # (beside the server's tests, not after them: each has its own database and server, and either failing fails the run)
   # The live suites in four jobs side by side, each with its own database, server and browser: every suite resets the
   # database it starts from; the crawl walks every page as each party the run before it left behind. The defect runs
   # take a file wrong in each way the plan names, through every party's windows, to its resolution.
   live:
+    if: github.event_name == 'workflow_dispatch' && inputs.release
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -203,6 +204,11 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            web/package-lock.json
+            server/package-lock.json
+            contracts/package-lock.json
       - name: Live web build
         working-directory: web
         # a production build: the job's NODE_ENV is the server's, and Next refuses to prerender under "development"
@@ -282,13 +288,3 @@ jobs:
         run: npm run --silent check-order
       - if: failure()
         run: tail -100 server/server.log; docker logs keycloak 2>&1 | grep -E "WARN|ERROR" | tail -40
-
-  image:
-    runs-on: ubuntu-latest
-    needs: [server]
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with: { persist-credentials: false }
-      - run: docker build -t sila:${{ github.sha }} .
-      - name: Keycloak image (the realm, the theme and the password list baked in)
-        run: docker build -t sila-keycloak:${{ github.sha }} infra/keycloak

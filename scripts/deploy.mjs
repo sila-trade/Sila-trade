@@ -1,7 +1,8 @@
 #!/usr/bin/env node
-// Deploys one commit to Render, and only a commit CI passed: every job of .github/workflows/ci.yml green on it. A
-// commit that changed only what CI skips (its paths-ignore: docs, notes) stands on the nearest commit before it that CI
-// ran. GitHub is read with `gh api`; Render with RENDER_API_KEY, and RENDER_SERVICES names the services to deploy as
+// Deploys one commit to Render, and only a commit whose release run passed: every job of .github/workflows/ci.yml green
+// on it. A push runs the quick checks only, the jobs it leaves out reported as skipped; the release run (started by
+// hand, Run workflow) runs them all. A commit that changed only what CI skips (its paths-ignore: docs, notes) stands on
+// the nearest commit before it that CI ran. GitHub is read with `gh api`; Render with RENDER_API_KEY, and RENDER_SERVICES names the services to deploy as
 // name=service-id pairs ("sila=srv-…,sanad=srv-…").
 //
 //   node scripts/deploy.mjs <commit> [--wait] [name…]
@@ -44,16 +45,17 @@ function judged(start) {
 
 for (;;) {
   const { c, runs } = judged(sha);
-  // the latest run of each job on that commit
+  // the latest run of each job on that commit (a job a push's quick checks left out doesn't count as run)
   const last = new Map();
-  for (const r of runs) if (!last.has(r.name) || last.get(r.name).started_at < r.started_at) last.set(r.name, r);
+  for (const r of runs.filter((x) => x.conclusion !== "skipped")) if (!last.has(r.name) || last.get(r.name).started_at < r.started_at) last.set(r.name, r);
   const missing = jobs.filter((j) => ![...last.keys()].some((n) => ofJob(n, j)));
   const going = [...last.values()].filter((r) => r.status !== "completed");
   const failed = [...last.values()].filter((r) => r.status === "completed" && r.conclusion !== "success");
   const on = c === sha ? sha.slice(0, 7) : `${c.slice(0, 7)} (${sha.slice(0, 7)} changed only what CI skips)`;
   if (failed.length) stop(`CI failed on ${on}: ${failed.map((r) => `${r.name} ${r.conclusion}`).join(", ")}. Not deployed.`);
   if (!going.length && !missing.length) { console.log(`CI passed on ${on}: ${jobs.join(", ")}`); break; }
-  if (!wait) stop(`CI is still running on ${on} (${[...going.map((r) => r.name), ...missing].join(", ")}). Not deployed; --wait waits for it.`);
+  if (!going.length) stop(`The release run hasn't run on ${on} (${missing.join(", ")}): start CI by hand on its branch (Run workflow, release ticked). Not deployed.`);
+  if (!wait) stop(`CI is still running on ${on} (${going.map((r) => r.name).join(", ")}). Not deployed; --wait waits for it.`);
   await sleep(60);
 }
 
