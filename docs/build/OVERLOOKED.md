@@ -44,7 +44,9 @@ deployed).
 8. **The files key needs a safe copy.** **Done** tonight: every document is encrypted under keys wrapped by a files key.
    Today that key is derived from `APP_SECRET`; lose or change that and every document is lost. **Decision** before
    deploying it: set `FILES_KEY` on the service (a random 32 bytes Sila generates), and keep a sealed copy offline,
-   held by two people.
+   held by two people. Setting it after the deploy works too: at its next start Sila moves every file's key under it.
+   `APP_SECRET` itself is never changed without a migration: it seals the Gmail connection, the sign-in's refresh
+   tokens and the request links, and the files until `FILES_KEY` is set. Keep a sealed copy of it as well.
 
 9. **Same-day verification.** A broker or importer acts only once Sila's reviewer has checked its papers. Monday's
    sign-ups wait on whoever is at the reviewer's desk. **Decision:** who reviews on Monday, and how fast.
