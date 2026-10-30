@@ -32,6 +32,23 @@ goes live on the owner's word, in one deploy; this note then takes that day's da
    duty and anti-dumping, the agencies' controls, declarations and brokers, …) with how many each holds and its latest;
    the instruments by kind (GCC laws, Kuwait's laws and decree-laws, decrees and resolutions, customs instructions,
    lists and guides, international rules, e-services); the requirements by authority, its departments within.
+5. **Three more anti-dumping measures** (K15, from the full set fetched in Kuwait): car batteries of 35 to 115 Ah from
+   Korea (41/2023; Kuwait's lines for those capacities, not AGM or EFB batteries, said with the duty), hydraulic cement
+   from Iran and ceramic and porcelain tiles from China and India (22/2025, until the GCC's expiry review ends; the
+   annex's rate for cooperating companies said beside the rate for the others), and lead-acid starter batteries from
+   China and Malaysia (64/2025, from 13 January 2026). The duty estimate, customs' signal and the library's line all
+   take them; the three instructions are in the corpus and their circulars point at them.
+   - Rests on: customs' own instructions, read from their page images (64/2025 with the GCC secretariat's English
+     translation it carries). One figure is unclear in print: DN Automotive's margin on Korean batteries, where the
+     ministerial committee's copy reads 25%, as for all others. The tiles' annex of cooperating companies isn't in
+     customs' PDF.
+6. **CI costs a twelfth of what it did per push** (the owner, 30 October). A push runs the quick checks only (types,
+   lint, build, the server's core tests on a fixed fifth of the walks and its database tests, the secret scan, the
+   audits): about 12 Actions minutes, where every push ran the whole set, about 145. The whole set runs once per
+   release, started by hand on the commit to deploy: every walk with each party's screens, what each party is told,
+   the coverage floor, the contracts and the live suites; `scripts/deploy.mjs` refuses a commit without it. Gone: the
+   retired demo's browser suite (12 minutes each run, gating nothing) and the image build (Render builds it at the
+   deploy, and a failed build leaves the version before it live). CLAUDE.md says the routine.
 
 ## Checks
 
@@ -47,3 +64,5 @@ goes live on the owner's word, in one deploy; this note then takes that day's da
 - The paused upload checks (`wip/document-pairs-2026-10-30`): dropped by the owner, 30 October. The branch is deleted
   here; deleting it on GitHub was refused (403), so it stays there unmerged.
 - Item 4: `scripts/check.sh` (core tests: 1,500); every view looked at on a phone's width.
+- Item 5: `rules-in-force.test.ts` and `library.test.ts` (17): each measure's lines, origins, named producers and their
+  other names, the annex's rate, the open end, the lines it leaves out; the signal's words.

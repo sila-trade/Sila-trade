@@ -3,7 +3,7 @@ import { COMMANDS } from "@core/actions";
 import { resetEnv, setEnv } from "@core/env";
 import { sheetDuty, sheetRows } from "@core/filing";
 import { LIBRARY } from "@core/library";
-import { antiDumping } from "@core/regulation/antidumping";
+import { antiDumping, antiDumpingSaid } from "@core/regulation/antidumping";
 import { REQUIREMENTS } from "@core/regulation/requirements";
 import { seed } from "@core/seed";
 import { signalsOf } from "@core/signals";
@@ -73,6 +73,33 @@ describe("the rules in force (the Kuwait sources review)", () => {
     expect(antiDumping("691010000000", "CN", [], "2025-07-07")).toBeUndefined();
   });
 
+  it("the three measures from the full set fetched in Kuwait: batteries from Korea, cement and tiles, lead-acid batteries (K15)", () => {
+    const day = "2026-10-01";
+    // car batteries of 35 to 115 Ah from Korea: Kuwait's lines for those capacities, not "Other"; Atlas BX is Hankook since
+    expect(antiDumping("850710000007", "KR", ["Atlas BX Co., Ltd."], day)).toMatchObject({ law: "kgac-instr-41-2023", rate: 21 });
+    expect(antiDumping("850710000014", "KR", ["Hyundai Sungwoo Solite Co., Ltd"], day)).toMatchObject({ rate: 12 });
+    expect(antiDumping("850710000002", "KR", [], day)).toMatchObject({ rate: 25, only: { en: "not on AGM or EFB batteries" } });
+    expect(antiDumping("850710009999", "KR", [], day)).toBeUndefined();
+    expect(antiDumping("850710000007", "KR", [], "2027-06-25")).toBeUndefined();
+    // cement from Iran, and tiles from China and India but mosaic cubes: in force until the expiry review ends
+    expect(antiDumping("252329100001", "IR", [], "2029-01-01")).toMatchObject({ law: "kgac-instr-22-2025", rate: 67.5 });
+    expect(antiDumping("252329100001", "IR", [], "2025-05-07")).toBeUndefined();
+    expect(antiDumping("690721000000", "CN", ["Enping FENGZE Ceramics Co. Ltd"], day)).toMatchObject({ rate: 58 });
+    expect(antiDumping("690722000000", "IN", ["Comet Granito Private Limited"], day)).toMatchObject({ rate: 17.6 });
+    // a producer the instruction doesn't name: the rate for the others, with the annex's for the cooperating companies
+    expect(antiDumping("690723000000", "CN", [], day)).toMatchObject({ rate: 76, annex: 23.5 });
+    expect(antiDumping("690730000000", "CN", [], day)).toBeUndefined();
+    // lead-acid starter batteries from China and Malaysia, every capacity, from 13 January 2026
+    expect(antiDumping("850710009999", "CN", ["Camel Group Huazhong Storage Battery Co., Ltd"], day)).toMatchObject({ law: "kgac-instr-64-2025", rate: 50.7 });
+    expect(antiDumping("850710000007", "CN", ["Herou (Jiangxi) Power Supply Technology Co., Ltd."], day)).toMatchObject({ rate: 25.8 });
+    expect(antiDumping("850710000007", "MY", ["Just Energy Sendirian Berhad"], day)).toMatchObject({ rate: 43.2 });
+    expect(antiDumping("850710000007", "MY", [], day)).toMatchObject({ rate: 77, annex: undefined });
+    expect(antiDumping("850710000007", "CN", [], "2026-01-12")).toBeUndefined();
+    // in words: the annex's rate and what the code can't tell are said with the duty
+    expect(antiDumpingSaid(antiDumping("690723000000", "IN", [], day)!).en).toBe("Anti-dumping duty: 106% of the CIF value on top of the duty, the rate for producers the instruction doesn't name; 41.2% for the cooperating companies its annex lists (Customs Instruction 22/2025)");
+    expect(antiDumpingSaid(antiDumping("850710000005", "KR", ["Sebang Global Battery Co Ltd"], day)!).en).toBe("Anti-dumping duty: 19% of the CIF value on top of the duty, the rate for Sebang Global Battery Co., Ltd, not on AGM or EFB batteries (Customs Instruction 41/2023)");
+  });
+
   it("the nicotine cartridges and liquids whose 100% customs postponed are estimated at 5%, saying so; the e-cigarettes that came later are not among them (K14)", () => {
     const line = (hs: string) => ({ hs, desc: { en: "", ar: "" }, unit: "PCE", origin: "CN", qty: 1, unitPrice: 100, value: 100, netKg: 1, grossKg: 1, packages: 1 });
     expect(dutyLine(line("240412110000"), { currency: "KWD" })).toMatchObject({ rate: 5, postponed: "kgac-instr-101-2022", kwd: 5 });
@@ -102,6 +129,10 @@ describe("the rules in force (the Kuwait sources review)", () => {
     // the same goods from another origin, or another line from the same: none
     expect(signalsOf(st, file(open(["691010000000"], { country: "TR" }))).some((x) => x.key.startsWith("antidumping-"))).toBe(false);
     expect(signalsOf(st, file(open(["940542000000"]))).some((x) => x.key.startsWith("antidumping-"))).toBe(false);
+    // tiles from China: the instruction's two measures, each signalled with its own goods; with no end, until the review
+    const tiles = signalsOf(st, file(open(["690721000000"]))).find((x) => x.key === "antidumping-690721000000")!;
+    expect(tiles.text.en).toMatch(/: anti-dumping duty: 76% of the CIF value on top of the duty, the rate for producers the instruction doesn't name; 23\.5% for the cooperating companies its annex lists \(Customs Instruction 22\/2025\)$/);
+    expect(tiles.more!.en).toMatch(/^Ceramic and porcelain flags, paving and wall tiles, from 8 May 2025 until the GCC's expiry review of it ends$/);
   });
 
   it("the sheet carries the entitlement number of the duty paid at the first point of entry, which the broker enters in the customs system (K8)", () => {
