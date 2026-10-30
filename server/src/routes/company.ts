@@ -77,10 +77,15 @@ export function companyRoutes(app: FastifyInstance, pool: Pool, config: Config) 
     return { ...next, idleChoices: IDLE, yourAddress: req.ip, youAreOutside: !ipAllowed(next.ipAllow, req.ip) };
   });
 
-  /** Everyone at the company signed out now, but the admin doing it; whoever works only here signs in again at Keycloak too. */
+  /**
+   * Everyone at the company signed out now, but the admin doing it; whoever works only here signs in again at Keycloak
+   * too. A sign-in is the person's, not the seat's: one working at another company too is signed out of it as well, or
+   * they would switch back into this one without signing in.
+   */
   route("POST", "/api/company/sign-out", async (req) => {
     const w = await adminOf(req, true);
-    const ended = await pool.query<{ user_id: string }>(`delete from sessions where person in (select id from people where org = $1) and id <> $2 returning user_id`, [w.org.id, w.session.id]);
+    const ended = await pool.query<{ user_id: string }>(`delete from sessions where id <> $2 and (person in (select id from people where org = $1)
+        or user_id in (select user_id from people where org = $1 and not "left" and user_id is not null)) returning user_id`, [w.org.id, w.session.id]);
     const users = [...new Set(ended.rows.map((r) => r.user_id))];
     if (keycloakOn(config) && users.length) {
       const only = (await pool.query<{ kc_id: string }>(`select u.kc_id from users u where u.id = any($1) and u.kc_id is not null and u.id <> $2
@@ -134,7 +139,8 @@ export function companyRoutes(app: FastifyInstance, pool: Pool, config: Config) 
     reply.raw.writeHead(200, { "content-type": "application/zip", "content-disposition": `attachment; filename="Sila-${w.org.id}-${day}.zip"`, "cache-control": "private, no-store", "x-content-type-options": "nosniff" });
     const write = (b: Buffer) => new Promise<void>((ok, bad) => reply.raw.write(b, (e) => (e ? bad(e) : ok())));
     const zip = new Zip(write);
-    const name = (d: Doc) => `${DOC[d.type as DocType]?.name.en ?? d.type}${d.number ? ` ${d.number}` : ""}`;
+    // a number such as INV/2026/014 names one file, not folders
+    const name = (d: Doc) => `${DOC[d.type as DocType]?.name.en ?? d.type}${d.number ? ` ${d.number.replace(/[\\/]/g, "-")}` : ""}`;
     let bytes = 0;
     const put = async (path: string, d: Doc) => {
       const sha = d.file?.sha256;

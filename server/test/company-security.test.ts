@@ -133,10 +133,14 @@ describe("a company's security, by its admins", () => {
     const yousef = await signedIn("p-yousef", "yousef@gulfhorizon.com.kw");
     const ahmad = await signedIn("p-mona", "mona@almirqab.com.kw");
     const fatima = await signedIn("p-fatima", "fatima@gulfhorizon.com.kw");
+    // Yousef works at a brokerage too, signed in there on another device: switching back would bring him in
+    await pool.query("update people set user_id = $1 where id = 'p-ravi'", [yousef.user]);
+    const there = await createSession(pool, yousef.user, { mfaDone: true, person: "p-ravi" });
     const r = await fatima.call("POST", "/api/company/sign-out");
     expect(r.statusCode, r.body).toBe(200);
-    expect(r.json().ended).toBeGreaterThanOrEqual(1);
+    expect(r.json().ended).toBeGreaterThanOrEqual(2);
     expect((await yousef.call("GET", "/api/state")).statusCode).toBe(401);
+    expect((await app.inject({ method: "GET", url: "/api/state", cookies: { sila_session: there.token } })).statusCode).toBe(401);
     expect((await fatima.call("GET", "/api/state")).statusCode).toBe(200);
     expect((await ahmad.call("GET", "/api/state")).statusCode).toBe(200);
     const log = (await fatima.call("GET", "/api/company/activity")).json().rows as { what: { en: string } }[];
@@ -183,8 +187,9 @@ describe("a company's security, by its admins", () => {
     const bytes = Buffer.from("%PDF-1.7\nthe invoice, for the export\n");
     const sha = (await import("node:crypto")).createHash("sha256").update(bytes).digest("hex");
     await storeBlob(pool, sha, bytes, "application/pdf", "user:someone");
-    const doc = (await pool.query<{ id: string; data: { number: string } }>("select id, data from docs where shipment = 'SF-26-0361' and type = 'INV' limit 1")).rows[0];
-    await pool.query("update docs set blob = $2, data = jsonb_set(data, '{file}', $3::jsonb) where id = $1", [doc.id, sha, JSON.stringify({ name: "inv.pdf", size: bytes.length, sha256: sha })]);
+    const doc = (await pool.query<{ id: string }>("select id from docs where shipment = 'SF-26-0361' and type = 'INV' limit 1")).rows[0];
+    // a number written with slashes, as invoices often are
+    await pool.query(`update docs set blob = $2, data = jsonb_set(jsonb_set(data, '{file}', $3::jsonb), '{number}', '"INV/2026/014"') where id = $1`, [doc.id, sha, JSON.stringify({ name: "inv.pdf", size: bytes.length, sha256: sha })]);
     const r = await fatima.call("GET", "/api/company/export");
     expect(r.statusCode).toBe(200);
     expect(r.headers["content-type"]).toBe("application/zip");
@@ -205,7 +210,7 @@ describe("a company's security, by its admins", () => {
     const top = names[0].split("/")[0];
     expect(top).toMatch(/\(gulf\)$/);
     for (const n of ["Company.json", "Team.csv", "Activity log.csv", "Files/SF-26-0361/File.json"]) expect(names).toContain(`${top}/${n}`);
-    const inv = names.find((n) => n.startsWith(`${top}/Files/SF-26-0361/Documents/Commercial invoice ${doc.data.number} v`))!;
+    const inv = names.find((n) => n.startsWith(`${top}/Files/SF-26-0361/Documents/Commercial invoice INV-2026-014 v`))!;
     expect(inv).toMatch(/\.pdf$/);
     expect(entries.get(inv)!.equals(bytes)).toBe(true);
     expect(entries.get(`${top}/Team.csv`)!.toString()).toContain("fatima@gulfhorizon.com.kw");

@@ -36,8 +36,10 @@ export async function sealOldTokens(pool: Q, n = 200) {
   if (!secret) return 0;
   let done = 0;
   for (const table of IN) {
-    const rows = (await pool.query<{ id: string; data: Row }>(`select id, data from ${table} where data ? 'token' limit $1`, [n])).rows;
-    for (const r of rows) done += (await pool.query(`update ${table} set data = $2 where id = $1 and data ? 'token'`, [r.id, sealRow(table, r.data)])).rowCount ?? 0;
+    // only a token that is text is sealed (sealRow leaves any other as it is), so only those are picked: a row left
+    // unchanged would come back on every round and the caller's loop would never end
+    const rows = (await pool.query<{ id: string; data: Row }>(`select id, data from ${table} where jsonb_typeof(data->'token') = 'string' limit $1`, [n])).rows;
+    for (const r of rows) done += (await pool.query(`update ${table} set data = $2 where id = $1 and jsonb_typeof(data->'token') = 'string'`, [r.id, sealRow(table, r.data)])).rowCount ?? 0;
   }
   return done;
 }

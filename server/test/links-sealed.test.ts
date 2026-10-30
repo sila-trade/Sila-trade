@@ -73,4 +73,11 @@ describe("request links sealed at rest", () => {
     }
     expect((await checkLedger(pool)).problems.filter((p) => p.kind === "row")).toEqual([]);
   });
+
+  it("a token that isn't text is left as it is, and the sealing ends", async () => {
+    const id = (await stored("requests"))[0].id;
+    await pool.query(`update requests set data = data || '{"token": null}' where id = $1`, [id]);
+    expect(await sealOldTokens(pool, 50)).toBe(0);
+    await pool.query("update requests set data = data - 'token' where id = $1", [id]);
+  });
 });

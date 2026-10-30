@@ -18,7 +18,7 @@ import { drainOutbox, sweepMail } from "./mail/outbox";
 import { sweepRateLimits } from "./auth/ratelimit";
 import { sweepSessions } from "./auth/sessions";
 import { sweepSignatures } from "./auth/signing";
-import { sealOldFiles, sweepBlobs, useFilesKey } from "./core/blobs";
+import { rewrapFiles, sealOldFiles, sweepBlobs, useFilesKey } from "./core/blobs";
 import { sealOldTokens, useRowSecret } from "./core/sealed";
 import { anchoringFrom, anchorPending } from "./ledger/anchor";
 import { chainFrom, chainRound, recordRound, recordsFrom } from "./chain/chain";
@@ -116,6 +116,10 @@ if (config.ROLE !== "web") {
     let n = 0, k;
     try { while (!stopping && (k = await sealOldFiles(pool, 20)) > 0) n += k; } catch (e) { log.error({ err: (e as Error).message }, "encrypting older files"); }
     if (n) log.info(`${n} older file${n === 1 ? "" : "s"} encrypted`);
+    // files whose key is wrapped under an earlier files key (FILES_KEY set or changed), moved to the current one
+    let w = 0;
+    try { while (!stopping && (k = await rewrapFiles(pool, 200)) > 0) w += k; } catch (e) { log.error({ err: (e as Error).message }, "rewrapping files' keys"); }
+    if (w) log.info(`${w} file key${w === 1 ? "" : "s"} moved to the current files key`);
     // and the links' tokens stored before they were sealed (core/sealed.ts)
     let t = 0;
     try { while (!stopping && (k = await sealOldTokens(pool, 200)) > 0) t += k; } catch (e) { log.error({ err: (e as Error).message }, "sealing older links"); }
