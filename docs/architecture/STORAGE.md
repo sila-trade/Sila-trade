@@ -19,7 +19,7 @@ Sila
 ├── Companies/<company>            what is the company's own, and no one else's
 │   ├── its details and papers       (CR, import or broker licence, signatories, chamber membership)
 │   ├── its team                     (people; each person's sign-in under Accounts)
-│   ├── its sign-in rules            (org_security: idle time, e-mail domains, office network)
+│   ├── its sign-in rules            (org_security: idle time, e-mail domains)
 │   ├── its activity log             (audit, by company)
 │   ├── what it was told and sent    (notices, messages, e-mails)
 │   └── its checks                   (verification, sanctions screening, due diligence)

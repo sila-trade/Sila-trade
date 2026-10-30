@@ -10,22 +10,22 @@ import { btn, Card, CardHeader, cx, field, label, useConfirm } from "../ui";
 import { useTx } from "./bits";
 
 // A company's own security, for its admins (server: routes/company.ts, as CargoX's company security settings): how long
-// a sign-in may sit idle, the domains the team's addresses must be at, the addresses its people work from (admins from
-// anywhere), signing everyone out, the activity log, and everything the company holds in one download.
+// a sign-in may sit idle, the domains the team's addresses must be at, signing everyone out, the activity log, and
+// everything the company holds in one download.
 
-type Security = { idleMinutes: number | null; domains: string[]; ipAllow: string[]; idleChoices: number[]; yourAddress: string; youAreOutside?: boolean };
+type Security = { idleMinutes: number | null; domains: string[]; idleChoices: number[] };
 const list = (s: string) => s.split(/[\s,;،]+/).map((x) => x.trim()).filter(Boolean);
 
 export function SecurityCard({ me }: { me: Me }) {
   const tx = useTx();
   const [sec, setSec] = useState<Security | null>(null);
-  const [f, setF] = useState({ idle: "", domains: "", ips: "" });
+  const [f, setF] = useState({ idle: "", domains: "" });
   const [problem, setProblem] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [confirming, ask] = useConfirm();
   const show = LIVE && me.admin && (me.ws === "trade" || me.ws === "broker");
-  const take = (s: Security) => { setSec(s); setF({ idle: s.idleMinutes ? String(s.idleMinutes) : "", domains: s.domains.join(", "), ips: s.ipAllow.join(", ") }); };
+  const take = (s: Security) => { setSec(s); setF({ idle: s.idleMinutes ? String(s.idleMinutes) : "", domains: s.domains.join(", ") }); };
   useEffect(() => {
     if (show) api<Security>("GET", "/api/company/security").then(take).catch((e) => setProblem(problemText(e, tx)));
   }, [show, tx]);
@@ -34,9 +34,9 @@ export function SecurityCard({ me }: { me: Me }) {
   const save = async () => {
     setBusy(true); setProblem(null); setSaved(null);
     try {
-      const s = await api<Security>("POST", "/api/company/security", { idleMinutes: f.idle ? Number(f.idle) : null, domains: list(f.domains), ipAllow: list(f.ips) });
+      const s = await api<Security>("POST", "/api/company/security", { idleMinutes: f.idle ? Number(f.idle) : null, domains: list(f.domains) });
       take(s);
-      setSaved(s.youAreOutside ? tx("Saved. Your own address isn't on the list: as an admin you still work from it.", "حُفظ. عنوانكم الحالي ليس في القائمة: بصفتكم مسؤولاً تواصلون العمل منه.") : tx("Saved", "تم الحفظ"));
+      setSaved(tx("Saved", "تم الحفظ"));
     } catch (e) { setProblem(problemText(e, tx)); } finally { setBusy(false); }
   };
   const signOutAll = () => ask({
@@ -68,11 +68,6 @@ export function SecurityCard({ me }: { me: Me }) {
             <label className={label} htmlFor="sec-domains">{tx("Team e-mail domains", "نطاقات البريد للفريق")}</label>
             <input id="sec-domains" value={f.domains} onChange={(e) => setF({ ...f, domains: e.target.value })} placeholder="example.com.kw" className={cx(field, "ltr")} />
             <p className="mt-1 text-[12px] text-muted">{tx("Invitations and sign-in addresses only at these. Empty: any domain.", "الدعوات وعناوين الدخول في هذه النطاقات فقط. فارغ: أي نطاق.")}</p>
-          </div>
-          <div>
-            <label className={label} htmlFor="sec-ips">{tx("Work only from these addresses", "العمل من هذه العناوين فقط")}</label>
-            <input id="sec-ips" value={f.ips} onChange={(e) => setF({ ...f, ips: e.target.value })} placeholder="203.0.113.0/24" className={cx(field, "ltr")} />
-            <p className="mt-1 text-[12px] text-muted">{tx(`The office network's IP addresses or ranges. Admins work from anywhere. Empty: any address. Yours now: `, `عناوين IP لشبكة المكتب أو نطاقاتها. يعمل المسؤولون من أي مكان. فارغ: أي عنوان. عنوانكم الآن: `)}<span className="ltr inline-block">{sec.yourAddress}</span></p>
           </div>
           <Problem text={problem} />
           {saved && <Done title={saved} />}

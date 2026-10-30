@@ -3,7 +3,7 @@ import type { Pool } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { resetEnv } from "@core/env";
 import { buildApp } from "../src/app";
-import { browserOf, ipAllowed, ipEntry, domainEntry } from "../src/auth/company-security";
+import { browserOf, domainEntry } from "../src/auth/company-security";
 import { storeBlob } from "../src/core/blobs";
 import { createSession, csrfFor } from "../src/auth/sessions";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
@@ -37,17 +37,8 @@ const signedIn = async (person: string, email: string) => {
   return { user, session: s, call };
 };
 
-describe("addresses and domains as admins write them", () => {
-  it("takes addresses and ranges, v4 and v6, and refuses anything else", () => {
-    expect(ipEntry(" 203.0.113.7 ")).toBe("203.0.113.7");
-    expect(ipEntry("203.0.113.0/24")).toBe("203.0.113.0/24");
-    expect(ipEntry("2001:db8::/32")).toBe("2001:db8::/32");
-    for (const bad of ["203.0.113.300", "203.0.113.0/33", "example.com", "1.2.3.4/24/1", ""]) expect(ipEntry(bad)).toBeNull();
-    expect(ipAllowed([], "198.51.100.1")).toBe(true);
-    expect(ipAllowed(["203.0.113.0/24"], "203.0.113.99")).toBe(true);
-    expect(ipAllowed(["203.0.113.0/24"], "::ffff:203.0.113.99")).toBe(true);
-    expect(ipAllowed(["203.0.113.0/24"], "198.51.100.1")).toBe(false);
-    expect(ipAllowed(["2001:db8::/32"], "2001:db8::1")).toBe(true);
+describe("domains as admins write them", () => {
+  it("takes a domain with or without its @, and names the browser of a sign-in", () => {
     expect(domainEntry("@GulfHorizon.com.kw")).toBe("gulfhorizon.com.kw");
     expect(domainEntry("not a domain")).toBeNull();
     const chrome = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36";
@@ -60,31 +51,30 @@ describe("a company's security, by its admins", () => {
   it("only the company's admin reads or changes it", async () => {
     const yousef = await signedIn("p-yousef", "yousef@gulfhorizon.com.kw");
     expect((await yousef.call("GET", "/api/company/security")).json()).toMatchObject({ error: "not_admin" });
-    expect((await yousef.call("POST", "/api/company/security", { idleMinutes: 15, domains: [], ipAllow: [] })).statusCode).toBe(403);
+    expect((await yousef.call("POST", "/api/company/security", { idleMinutes: 15, domains: [] })).statusCode).toBe(403);
     expect((await yousef.call("GET", "/api/company/activity")).statusCode).toBe(403);
     expect((await yousef.call("POST", "/api/company/sign-out")).statusCode).toBe(403);
     const fatima = await signedIn("p-fatima", "fatima@gulfhorizon.com.kw");
     const r = await fatima.call("GET", "/api/company/security");
     expect(r.statusCode, r.body).toBe(200);
-    expect(r.json()).toMatchObject({ idleMinutes: null, domains: [], ipAllow: [], yourAddress: "203.0.113.7" });
+    expect(r.json()).toMatchObject({ idleMinutes: null, domains: [] });
     // nothing anyone else reads carries it
     const st = await fatima.call("GET", "/api/state");
     expect(st.statusCode, st.body.slice(0, 200)).toBe(200);
-    expect(st.body).not.toMatch(/ipAllow|ip_allow|idleMinutes/);
+    expect(st.body).not.toMatch(/idleMinutes|org_security/);
   });
 
-  it("refuses what isn't an address or a domain, and a domain list the team isn't at", async () => {
+  it("refuses what isn't a domain, and a domain list the team isn't at", async () => {
     const fatima = await signedIn("p-fatima", "fatima@gulfhorizon.com.kw");
-    expect((await fatima.call("POST", "/api/company/security", { idleMinutes: 17, domains: [], ipAllow: [] })).statusCode).toBe(422);
-    expect((await fatima.call("POST", "/api/company/security", { idleMinutes: null, domains: ["not a domain"], ipAllow: [] })).json()).toMatchObject({ error: "bad_domain" });
-    expect((await fatima.call("POST", "/api/company/security", { idleMinutes: null, domains: [], ipAllow: ["10.0.0.0/40"] })).json()).toMatchObject({ error: "bad_address" });
-    expect((await fatima.call("POST", "/api/company/security", { idleMinutes: null, domains: ["other.example"], ipAllow: [] })).json()).toMatchObject({ error: "team_outside_domains" });
+    expect((await fatima.call("POST", "/api/company/security", { idleMinutes: 17, domains: [] })).statusCode).toBe(422);
+    expect((await fatima.call("POST", "/api/company/security", { idleMinutes: null, domains: ["not a domain"] })).json()).toMatchObject({ error: "bad_domain" });
+    expect((await fatima.call("POST", "/api/company/security", { idleMinutes: null, domains: ["other.example"] })).json()).toMatchObject({ error: "team_outside_domains" });
   });
 
   it("an idle time shortens the sign-ins already open and every later one, and is on the activity log", async () => {
     const yousef = await signedIn("p-yousef", "yousef@gulfhorizon.com.kw");
     const fatima = await signedIn("p-fatima", "fatima@gulfhorizon.com.kw");
-    const r = await fatima.call("POST", "/api/company/security", { idleMinutes: 30, domains: ["gulfhorizon.com.kw"], ipAllow: [] });
+    const r = await fatima.call("POST", "/api/company/security", { idleMinutes: 30, domains: ["gulfhorizon.com.kw"] });
     expect(r.statusCode, r.body).toBe(200);
     expect((await pool.query("select idle_seconds from sessions where id = $1", [yousef.session.id])).rows[0].idle_seconds).toBe(1800);
     // an hour idle: signed out
@@ -103,7 +93,7 @@ describe("a company's security, by its admins", () => {
 
   it("team addresses at the company's domains only: an invitation elsewhere, or a sign-in address moved elsewhere, is refused", async () => {
     const fatima = await signedIn("p-fatima", "fatima@gulfhorizon.com.kw");
-    await fatima.call("POST", "/api/company/security", { idleMinutes: null, domains: ["gulfhorizon.com.kw"], ipAllow: [] });
+    await fatima.call("POST", "/api/company/security", { idleMinutes: null, domains: ["gulfhorizon.com.kw"] });
     const add = (email: string) => fatima.call("POST", "/api/commands/addMember", { args: [{ name: "New Person", email }], key: `add-${email}` });
     const out = await add("someone@gmail.example");
     expect(out.statusCode).toBe(422);
@@ -113,23 +103,7 @@ describe("a company's security, by its admins", () => {
     const yousef = await signedIn("p-yousef", "yousef@gulfhorizon.com.kw");
     expect((await yousef.call("POST", "/api/auth/email", { email: "yousef@gmail.example" })).json()).toMatchObject({ error: "email_domain" });
     expect((await yousef.call("POST", "/api/auth/email", { email: "yousef.h@gulfhorizon.com.kw" })).statusCode).toBe(200);
-    await fatima.call("POST", "/api/company/security", { idleMinutes: null, domains: [], ipAllow: [] });
-  });
-
-  it("the company's people work only from its addresses; its admins from anywhere; an API key keeps to it too", async () => {
-    const fatima = await signedIn("p-fatima", "fatima@gulfhorizon.com.kw");
-    const set = await fatima.call("POST", "/api/company/security", { idleMinutes: null, domains: [], ipAllow: ["198.51.100.0/24"] }, "203.0.113.7");
-    expect(set.json()).toMatchObject({ ipAllow: ["198.51.100.0/24"], youAreOutside: true });
-    const yousef = await signedIn("p-yousef", "yousef@gulfhorizon.com.kw");
-    expect((await yousef.call("GET", "/api/state", undefined, "203.0.113.7")).json()).toMatchObject({ error: "address_not_allowed" });
-    expect((await yousef.call("GET", "/api/state", undefined, "198.51.100.20")).statusCode).toBe(200);
-    // the admin, from the address outside it
-    expect((await fatima.call("GET", "/api/state", undefined, "203.0.113.7")).statusCode).toBe(200);
-    // another company is not touched by it
-    const ahmad = await signedIn("p-mona", "mona@almirqab.com.kw");
-    expect((await ahmad.call("GET", "/api/state", undefined, "203.0.113.7")).statusCode).toBe(200);
-    await fatima.call("POST", "/api/company/security", { idleMinutes: null, domains: [], ipAllow: [] });
-    expect((await yousef.call("GET", "/api/state", undefined, "203.0.113.7")).statusCode).toBe(200);
+    await fatima.call("POST", "/api/company/security", { idleMinutes: null, domains: [] });
   });
 
   it("signs everyone at the company out but the admin doing it; other companies' sign-ins stay", async () => {

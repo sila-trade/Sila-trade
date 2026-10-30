@@ -207,14 +207,13 @@ export const sessions = pgTable("sessions", {
 }, (t) => [index("sessions_user").on(t.userId), index("sessions_expires").on(t.expiresAt), index("sessions_kc_sid").on(t.kcSid)]);
 
 /**
- * A company's own sign-in rules, set by its admins (auth/company-security.ts): the idle time, the e-mail domains its
- * team's addresses must be at, the addresses its people may work from. Read by nobody but the company and Sila's staff.
+ * A company's own sign-in rules, set by its admins (auth/company-security.ts): the idle time and the e-mail domains its
+ * team's addresses must be at. Read by nobody but the company and Sila's staff.
  */
 export const orgSecurity = pgTable("org_security", {
   org: text("org").primaryKey(),
   idleMinutes: integer("idle_minutes"),
   domains: text("domains").array().notNull().default(sql`'{}'::text[]`),
-  ipAllow: text("ip_allow").array().notNull().default(sql`'{}'::text[]`),
   updatedAt: updated(),
   updatedBy: text("updated_by"),
 });

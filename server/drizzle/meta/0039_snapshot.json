@@ -2736,13 +2736,6 @@
           "notNull": true,
           "default": "'{}'::text[]"
         },
-        "ip_allow": {
-          "name": "ip_allow",
-          "type": "text[]",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'{}'::text[]"
-        },
         "updated_at": {
           "name": "updated_at",
           "type": "timestamp with time zone",

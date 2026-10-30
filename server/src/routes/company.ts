@@ -1,7 +1,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { Pool } from "pg";
 import { z } from "zod";
-import { domainEntry, IDLE, idleCap, ipAllowed, ipEntry, logFor, securityOf, whoOf, type Security } from "../auth/company-security";
+import { domainEntry, IDLE, idleCap, logFor, securityOf, whoOf, type Security } from "../auth/company-security";
 import { keycloakOn } from "../auth/accounts";
 import { signOutKcUser } from "../auth/kc-admin";
 import { idleFor } from "../auth/sessions";
@@ -40,7 +40,7 @@ export function companyRoutes(app: FastifyInstance, pool: Pool, config: Config) 
 
   route("GET", "/api/company/security", async (req) => {
     const w = await adminOf(req);
-    return { ...(await securityOf(pool, w.org.id)), idleChoices: IDLE, yourAddress: req.ip };
+    return { ...(await securityOf(pool, w.org.id)), idleChoices: IDLE };
   });
 
   route("POST", "/api/company/security", async (req) => {
@@ -48,15 +48,12 @@ export function companyRoutes(app: FastifyInstance, pool: Pool, config: Config) 
     const p = z.object({
       idleMinutes: z.number().int().nullable().refine((n) => n === null || (IDLE as readonly number[]).includes(n)),
       domains: z.array(z.string().max(260)).max(MAX_LIST),
-      ipAllow: z.array(z.string().max(60)).max(MAX_LIST),
     }).strict().safeParse(req.body);
     if (!p.success) throw new HttpError(422, "invalid", p.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; "));
     const domains = [...new Set(p.data.domains.map((d) => d.trim()).filter(Boolean))];
-    const ips = [...new Set(p.data.ipAllow.map((d) => d.trim()).filter(Boolean))];
-    const badDomain = domains.find((d) => !domainEntry(d)), badIp = ips.find((d) => !ipEntry(d));
+    const badDomain = domains.find((d) => !domainEntry(d));
     if (badDomain) throw new HttpError(422, "bad_domain", `${badDomain} isn't a domain, such as example.com.kw`);
-    if (badIp) throw new HttpError(422, "bad_address", `${badIp} isn't an address or a range, such as 203.0.113.7 or 203.0.113.0/24`);
-    const next: Security = { idleMinutes: p.data.idleMinutes, domains: domains.map((d) => domainEntry(d)!), ipAllow: ips.map((d) => ipEntry(d)!) };
+    const next: Security = { idleMinutes: p.data.idleMinutes, domains: domains.map((d) => domainEntry(d)!) };
     // the team as it is: an address outside the domains is the admin's to change first, so the rule holds for everyone
     if (next.domains.length) {
       const outside = (await pool.query<{ email: string }>(`select email from people where org = $1 and not "left" and email is not null and email <> ''`, [w.org.id])).rows
@@ -64,17 +61,15 @@ export function companyRoutes(app: FastifyInstance, pool: Pool, config: Config) 
       if (outside.length) throw new HttpError(422, "team_outside_domains", `Some of your team's addresses are at other domains: ${outside.slice(0, 5).join(", ")}${outside.length > 5 ? "…" : ""}`);
     }
     const was = await securityOf(pool, w.org.id);
-    await pool.query(`insert into org_security (org, idle_minutes, domains, ip_allow, updated_by, updated_at) values ($1, $2, $3, $4, $5, now())
-      on conflict (org) do update set idle_minutes = $2, domains = $3, ip_allow = $4, updated_by = $5, updated_at = now()`, [w.org.id, next.idleMinutes, next.domains, next.ipAllow, w.person.id]);
+    await pool.query(`insert into org_security (org, idle_minutes, domains, updated_by, updated_at) values ($1, $2, $3, $4, now())
+      on conflict (org) do update set idle_minutes = $2, domains = $3, updated_by = $4, updated_at = now()`, [w.org.id, next.idleMinutes, next.domains, w.person.id]);
     // sign-ins already open keep to a shorter idle time from now
     if (next.idleMinutes) await pool.query(`update sessions set idle_seconds = least(idle_seconds, $2) where person in (select id from people where org = $1)`, [w.org.id, idleCap(idleFor(false), next)]);
     const said: { en: string; ar: string }[] = [];
     if (was.idleMinutes !== next.idleMinutes) said.push(next.idleMinutes ? { en: `idle sign-out after ${next.idleMinutes} minutes`, ar: `الخروج بعد ${next.idleMinutes} دقيقة دون نشاط` } : { en: "idle sign-out as Sila sets it", ar: "الخروج دون نشاط كما تضبطه صلة" });
     if (was.domains.join() !== next.domains.join()) said.push(next.domains.length ? { en: `team addresses at ${next.domains.join(", ")}`, ar: `عناوين الفريق في ${next.domains.join("، ")}` } : { en: "team addresses at any domain", ar: "عناوين الفريق في أي نطاق" });
-    if (was.ipAllow.join() !== next.ipAllow.join()) said.push(next.ipAllow.length ? { en: `work from ${next.ipAllow.join(", ")} (admins from anywhere)`, ar: `العمل من ${next.ipAllow.join("، ")} (المسؤولون من أي مكان)` } : { en: "work from any address", ar: "العمل من أي عنوان" });
     if (said.length) await logFor(pool, w.org, whoOf(w.person, w.org), { en: `Changed the sign-in rules: ${said.map((x) => x.en).join("; ")}`, ar: `غيّر قواعد الدخول: ${said.map((x) => x.ar).join("؛ ")}` });
-    // an admin who sets a list their own address isn't on is told (they work on, as admins do)
-    return { ...next, idleChoices: IDLE, yourAddress: req.ip, youAreOutside: !ipAllowed(next.ipAllow, req.ip) };
+    return { ...next, idleChoices: IDLE };
   });
 
   /**

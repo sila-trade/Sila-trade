@@ -13,7 +13,6 @@ import type { Config } from "../config";
 import { HttpError, type Caller } from "../core/execute";
 import type { Viewer } from "../core/projection";
 import { randomUUID } from "node:crypto";
-import { ipAllowed } from "../auth/company-security";
 
 // Who is calling: a signed-in person in a seat, a person through one of their API keys (`Authorization: Bearer`), or a
 // request link (`x-sila-link`). Writes from a session also carry the CSRF header the session's /me answer gave out; a
@@ -98,10 +97,9 @@ export async function who(pool: Pool, config: Config, req: FastifyRequest, opts:
   const p = await pool.query<{ data: Person; user_id: string }>("select data, user_id from people where id = $1", [session.person]);
   const person = p.rows[0]?.data;
   if (!person || person.left || p.rows[0].user_id !== session.userId) throw new HttpError(403, "seat_gone");
-  const o = await pool.query<{ data: Org; ip_allow: string[] | null }>("select o.data, s.ip_allow from orgs o left join org_security s on s.org = o.id where o.id = $1", [person.org]);
+  const o = await pool.query<{ data: Org }>("select data from orgs where id = $1", [person.org]);
   const org = o.rows[0]?.data;
   if (!org || !seatOpens(org)) throw new HttpError(403, "seat_gone");
-  fromAllowed(o.rows[0].ip_allow, person, req.ip);
   const ws = wsOfKind(org.kind);
   const actor = { org: org.id, person: person.id };
   return {
@@ -120,11 +118,10 @@ async function byKey(pool: Pool, req: FastifyRequest, token: string, write: bool
   const k = await readApiKey(pool, token);
   if (!k) { await hit(pool, LIMITS.apiKey(req.ip)); throw new HttpError(401, "key_not_valid"); }
   if (write && k.access !== "act") throw new HttpError(403, "read_only_key");
-  const r = (await pool.query<{ person: Person; org: Org; user_id: string; disabled: string | null; ip_allow: string[] | null }>(
-    `select p.data as person, o.data as org, p.user_id, u.disabled_at as disabled, s.ip_allow from people p join orgs o on o.id = p.org
-       join users u on u.id = p.user_id left join org_security s on s.org = o.id where p.id = $1`, [k.person])).rows[0];
+  const r = (await pool.query<{ person: Person; org: Org; user_id: string; disabled: string | null }>(
+    `select p.data as person, o.data as org, p.user_id, u.disabled_at as disabled from people p join orgs o on o.id = p.org
+       join users u on u.id = p.user_id where p.id = $1`, [k.person])).rows[0];
   if (!r || r.person.left || r.user_id !== k.user_id || r.disabled || r.org.id !== k.org || !seatOpens(r.org)) throw new HttpError(403, "seat_gone");
-  fromAllowed(r.ip_allow, r.person, req.ip);
   const { person, org } = r;
   const ws = wsOfKind(org.kind);
   const actor = { org: org.id, person: person.id };
@@ -134,14 +131,6 @@ async function byKey(pool: Pool, req: FastifyRequest, token: string, write: bool
     caller: { kind: "seat", userId: k.user_id, sessionId: session.id, ws, actor, key: { id: k.id, name: k.name } },
     viewer: { kind: "seat", ws, org: org.id, person: person.id, post: person.post },
   };
-}
-
-/**
- * A company that lists the addresses its people work from (auth/company-security.ts): anyone else at it, from another
- * address, is refused; its admins work from anywhere, so a wrong list never locks the company out.
- */
-function fromAllowed(list: string[] | null, person: Person, ip: string) {
-  if (list?.length && !person.admin && !ipAllowed(list, ip)) throw new HttpError(403, "address_not_allowed", "Your company's admins allow Sila only from its own network. Ask them, or work from the office.");
 }
 
 const previewed = new Set<string>();
