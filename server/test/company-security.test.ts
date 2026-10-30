@@ -175,4 +175,44 @@ describe("a company's security, by its admins", () => {
     expect(await lines("gulf")).toEqual(["Mariam Al-Ali (Sila's team): Opened Commercial invoice on SF-26-0361"]);
     if (doc.submitted_by !== "gulf") expect(await lines(doc.submitted_by)).toHaveLength((await pool.query("select 1 from orgs where id = $1 and data->>'kind' in ('trading', 'broker')", [doc.submitted_by])).rowCount ? 1 : 0);
   });
+
+  it("the admin downloads everything the company holds as folders in one ZIP; documents come out as they went in", async () => {
+    const mona = await signedIn("p-mona", "mona@almirqab.com.kw");
+    expect((await mona.call("GET", "/api/company/export")).statusCode).toBe(403);
+    const fatima = await signedIn("p-fatima", "fatima@gulfhorizon.com.kw");
+    const bytes = Buffer.from("%PDF-1.7\nthe invoice, for the export\n");
+    const sha = (await import("node:crypto")).createHash("sha256").update(bytes).digest("hex");
+    await storeBlob(pool, sha, bytes, "application/pdf", "user:someone");
+    const doc = (await pool.query<{ id: string; data: { number: string } }>("select id, data from docs where shipment = 'SF-26-0361' and type = 'INV' limit 1")).rows[0];
+    await pool.query("update docs set blob = $2, data = jsonb_set(data, '{file}', $3::jsonb) where id = $1", [doc.id, sha, JSON.stringify({ name: "inv.pdf", size: bytes.length, sha256: sha })]);
+    const r = await fatima.call("GET", "/api/company/export");
+    expect(r.statusCode).toBe(200);
+    expect(r.headers["content-type"]).toBe("application/zip");
+    const zip = r.rawPayload;
+    // the central directory: every entry's name, and where its bytes start
+    const end = zip.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
+    const count = zip.readUInt16LE(end + 10);
+    let at = zip.readUInt32LE(end + 16);
+    const entries = new Map<string, Buffer>();
+    for (let k = 0; k < count; k++) {
+      const n = zip.readUInt16LE(at + 28), off = zip.readUInt32LE(at + 42), size = zip.readUInt32LE(at + 20);
+      const name = zip.subarray(at + 46, at + 46 + n).toString("utf8");
+      const ln = zip.readUInt16LE(off + 26);
+      entries.set(name, zip.subarray(off + 30 + ln, off + 30 + ln + size));
+      at += 46 + n;
+    }
+    const names = [...entries.keys()];
+    const top = names[0].split("/")[0];
+    expect(top).toMatch(/\(gulf\)$/);
+    for (const n of ["Company.json", "Team.csv", "Activity log.csv", "Files/SF-26-0361/File.json"]) expect(names).toContain(`${top}/${n}`);
+    const inv = names.find((n) => n.startsWith(`${top}/Files/SF-26-0361/Documents/Commercial invoice ${doc.data.number} v`))!;
+    expect(inv).toMatch(/\.pdf$/);
+    expect(entries.get(inv)!.equals(bytes)).toBe(true);
+    expect(entries.get(`${top}/Team.csv`)!.toString()).toContain("fatima@gulfhorizon.com.kw");
+    // nothing of a file the company isn't on
+    const mine = (await pool.query<{ id: string }>("select id from shipments where 'gulf' = any(parties)")).rows.map((x) => x.id);
+    expect(names.filter((n) => n.includes("/Files/")).every((n) => mine.includes(n.split("/")[2]))).toBe(true);
+    // one an hour
+    expect((await fatima.call("GET", "/api/company/export")).statusCode).toBe(429);
+  });
 });

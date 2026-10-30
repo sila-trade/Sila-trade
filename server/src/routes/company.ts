@@ -8,12 +8,24 @@ import { idleFor } from "../auth/sessions";
 import type { Config } from "../config";
 import { HttpError } from "../core/execute";
 import { sendError, who } from "../http/caller";
+import { hit } from "../auth/ratelimit";
+import { readBlob } from "../core/blobs";
+import { projection, type Viewer } from "../core/projection";
+import { Zip } from "../lib/zip";
+import { DOC } from "@core/catalog";
+import type { Doc, DocType, Shipment } from "@core/types";
 
 // A company's security, for its admins (as CargoX's company security settings): its sign-in rules
 // (auth/company-security.ts), signing everyone out, and its activity log, the sign-ins in it, to read and to download.
 // A company's admin only, signed in (an API key changes none of it), at a trading company or a brokerage.
 
 const MAX_LIST = 20;
+/** what one export holds at most: the files (newest first) and their documents' bytes */
+const EXPORT = { files: 2000, bytes: 2 * 1024 ** 3 };
+// a cell a spreadsheet would run as a formula starts with a quote instead
+const cell = (s: unknown) => { const v = s == null ? "" : String(s); const t = /^[=+\-@\t\r]/.test(v) ? `'${v}` : v; return /[",\n\r]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
+const csvOf = (rows: unknown[][]) => "\ufeff" + rows.map((r) => r.map(cell).join(",")).join("\r\n") + "\r\n";
+const extOf = (mime: string) => (mime === "application/pdf" ? "pdf" : mime === "image/png" ? "png" : mime === "image/jpeg" ? "jpg" : "bin");
 
 export function companyRoutes(app: FastifyInstance, pool: Pool, config: Config) {
   const route = (method: "GET" | "POST", url: string, handler: (req: FastifyRequest, reply: FastifyReply) => Promise<unknown>) =>
@@ -98,12 +110,68 @@ export function companyRoutes(app: FastifyInstance, pool: Pool, config: Config) 
     const lang = (req.query as { lang?: string }).lang === "ar" ? "ar" : "en";
     const rows = (await pool.query<{ data: { at: string; who: Record<string, string>; what: Record<string, string> } }>(
       "select data from audit where org = $1 and at > now() - interval '1 year' order by at desc limit 50000", [w.org.id])).rows.map((r) => r.data);
-    // a cell a spreadsheet would run as a formula starts with a quote instead
-    const cell = (s: string) => { const t = /^[=+\-@\t\r]/.test(s) ? `'${s}` : s; return /[",\n\r]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
     const head = lang === "ar" ? ["الوقت (UTC)", "من", "ماذا"] : ["When (UTC)", "Who", "What"];
-    const csv = "﻿" + [head, ...rows.map((r) => [r.at, r.who?.[lang] ?? r.who?.en ?? "", r.what?.[lang] ?? r.what?.en ?? ""])].map((r) => r.map(cell).join(",")).join("\r\n") + "\r\n";
+    const csv = csvOf([head, ...rows.map((r) => [r.at, r.who?.[lang] ?? r.who?.en ?? "", r.what?.[lang] ?? r.what?.en ?? ""])]);
     const name = `sila-activity-${w.org.id}-${new Date().toISOString().slice(0, 10)}.csv`;
     await logFor(pool, w.org, whoOf(w.person, w.org), { en: "Downloaded the activity log", ar: "نزّل سجل النشاط" });
     return reply.header("content-type", "text/csv; charset=utf-8").header("content-disposition", `attachment; filename="${name}"`).header("cache-control", "private, no-store").send(csv);
   });
+
+  /**
+   * Everything the company holds on Sila, as folders in one ZIP: the company (its details, team and activity log), its
+   * papers, and each file it is on with the documents it sees there, every version. Read as the company reads Sila
+   * (nothing another party keeps to itself), the newest 2,000 files, up to 2 GB; one export a company an hour.
+   */
+  route("GET", "/api/company/export", async (req, reply) => {
+    const w = await adminOf(req);
+    if (!(await hit(pool, { key: `export:${w.org.id}`, max: 1, windowSeconds: 3600 }))) throw new HttpError(429, "too_many_attempts", "One export an hour: try again later");
+    const v: Viewer = { kind: "seat", ws: w.caller.ws, org: w.org.id, person: w.person.id };
+    const st = await projection(pool, v, { history: true });
+    const files = [...st.shipments].sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1)).slice(0, EXPORT.files);
+    const top = `${w.org.short.en.replace(/[\\/]/g, "-")} (${w.org.id})`;
+    const day = new Date().toISOString().slice(0, 10);
+    await logFor(pool, w.org, whoOf(w.person, w.org), { en: "Downloaded everything the company holds on Sila", ar: "نزّل كل ما تحفظه الشركة على صلة" });
+    reply.raw.writeHead(200, { "content-type": "application/zip", "content-disposition": `attachment; filename="Sila-${w.org.id}-${day}.zip"`, "cache-control": "private, no-store", "x-content-type-options": "nosniff" });
+    const write = (b: Buffer) => new Promise<void>((ok, bad) => reply.raw.write(b, (e) => (e ? bad(e) : ok())));
+    const zip = new Zip(write);
+    const name = (d: Doc) => `${DOC[d.type as DocType]?.name.en ?? d.type}${d.number ? ` ${d.number}` : ""}`;
+    let bytes = 0;
+    const put = async (path: string, d: Doc) => {
+      const sha = d.file?.sha256;
+      if (!sha || bytes > EXPORT.bytes) return;
+      const f = await readBlob(pool, sha);
+      if (!f) return;
+      bytes += f.bytes.length;
+      await zip.add(`${path} v${d.version ?? 1}.${extOf(f.mime)}`, f.bytes, new Date(d.at));
+    };
+    try {
+      await zip.add(`${top}/Company.json`, Buffer.from(JSON.stringify({ exported: new Date().toISOString(), by: w.person.name.en, company: st.orgs[w.org.id] }, null, 2)));
+      const team = Object.values(st.people).filter((p) => p.org === w.org.id);
+      await zip.add(`${top}/Team.csv`, Buffer.from(csvOf([["Name", "E-mail", "Title", "Admin", "Customs broker licence", "Invited", "Left"],
+        ...team.map((p) => [p.name.en, p.email, p.role?.en, p.admin ? "yes" : "", p.licence ?? "", p.invited ?? "", p.left ? "yes" : ""])])));
+      const log = (await pool.query<{ data: { at: string; who: { en: string }; what: { en: string } } }>("select data from audit where org = $1 order by at desc limit 50000", [w.org.id])).rows.map((r) => r.data);
+      await zip.add(`${top}/Activity log.csv`, Buffer.from(csvOf([["When (UTC)", "Who", "What"], ...log.map((r) => [r.at, r.who?.en, r.what?.en])])));
+      for (const d of Object.values(st.docs).filter((x) => x.source === "papers" && x.submittedBy === w.org.id)) await put(`${top}/Papers/${name(d)}`, d);
+      const party = (id?: string) => (id ? st.orgs[id]?.short.en ?? id : undefined);
+      for (const s of files) {
+        const dir = `${top}/Files/${s.id}`;
+        const docs = s.docs.map((id) => st.docs[id]).filter((d): d is Doc => !!d && d.source !== "papers");
+        await zip.add(`${dir}/File.json`, Buffer.from(JSON.stringify(fileSummary(s, st.docs, party, name), null, 2)));
+        for (const d of docs) await put(`${dir}/Documents/${name(d)}`, d);
+      }
+      await zip.end();
+    } catch (e) { req.log.error({ err: (e as Error).message }, "company export"); }
+    reply.raw.end();
+    return reply;
+  });
+}
+
+/** A file as its export's File.json says it: who is on it, where it stands, and what its checklist holds. */
+function fileSummary(s: Shipment, docs: Record<string, Doc>, party: (id?: string) => string | undefined, name: (d: Doc) => string) {
+  return {
+    file: s.id, opened: s.createdAt, mode: s.mode, post: s.post, eta: s.eta, cancelled: !!s.cancelled,
+    importer: party(s.importer), exporter: party(s.exporter), broker: party(s.broker), forwarder: party(s.forwarder), line: party(s.line),
+    declaration: s.declaration.state,
+    checklist: s.checklist.map((i) => ({ document: DOC[i.type as DocType]?.name.en ?? i.type, doc: i.doc && docs[i.doc] ? name(docs[i.doc]) : null })),
+  };
 }

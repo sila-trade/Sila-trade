@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { LogOut } from "lucide-react";
+import { Download, LogOut } from "lucide-react";
 import { LIVE } from "@/lib/mode";
 import { api } from "@/lib/live/api";
 import type { Me } from "@/lib/sila/me";
@@ -11,7 +11,7 @@ import { useTx } from "./bits";
 
 // A company's own security, for its admins (server: routes/company.ts, as CargoX's company security settings): how long
 // a sign-in may sit idle, the domains the team's addresses must be at, the addresses its people work from (admins from
-// anywhere), signing everyone out, and the activity log.
+// anywhere), signing everyone out, the activity log, and everything the company holds in one download.
 
 type Security = { idleMinutes: number | null; domains: string[]; ipAllow: string[]; idleChoices: number[]; yourAddress: string; youAreOutside?: boolean };
 const list = (s: string) => s.split(/[\s,;،]+/).map((x) => x.trim()).filter(Boolean);
@@ -79,6 +79,10 @@ export function SecurityCard({ me }: { me: Me }) {
           <div className="flex flex-wrap gap-2">
             <button disabled={busy} onClick={() => void save()} className={btn.primary}>{tx("Save", "احفظوا")}</button>
             <button onClick={signOutAll} className={btn.secondary}><LogOut className="size-4" />{tx("Sign everyone out", "أخرجوا الجميع")}</button>
+          </div>
+          <div className="border-t border-line pt-4">
+            <a href="/api/company/export" className={btn.secondary}><Download className="size-4" />{tx("Download everything (ZIP)", "تنزيل كل شيء (ZIP)")}</a>
+            <p className="mt-1.5 text-[12px] text-muted">{tx("The company's details, team and activity log, its papers, and each file with the documents you see there, in folders. Once an hour.", "بيانات الشركة وفريقها وسجل نشاطها، وأوراقها، وكل ملف بالمستندات التي ترونها فيه، في مجلدات. مرة كل ساعة.")}</p>
           </div>
         </div>
       )}
