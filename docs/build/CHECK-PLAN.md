@@ -1,190 +1,225 @@
-# What has to be checked for clients to run smoothly
+# What has to be checked: the platform's mechanics
 
-30 October 2026. Every check a client's shipment depends on, how it is checked today, and what is missing. The goal: no
-row without a check that runs where clients are (hosted, real PDFs, real e-mail, a phone in Arabic), and no window
-without a person-level review.
+30 October 2026. Every mechanic a shipment runs on, what must hold for it, how it is checked today, and what isn't.
+The platform only: the rules, the commands, the data between the screens and the server, and the screens a party works
+in.
 
-## 1. Why defects still reach the owner
-
-Sila's tests prove the rules agree with each other. They don't show what a person sees, and they don't run with what a
-person brings.
+## 1. Where today's tests stop
 
 | Layer | What it proves | What it can't see |
 |---|---|---|
-| Rules tests and walks (6,914; every configuration, every party's step at every step) | The order of steps, who is told what, who sees which document, the notices and e-mails in both languages, every planted defect caught and cleared | The rendered window. A button missing where a person looks for it. A design that is wrong but consistent, since the tests are written to it. Real documents. |
-| Browser suites on a local stack (22 in CI; 7 more and the scenario runs outside it) | Real sign-in, clicks, uploads, links, signing, one path per suite | Values typed clean, never read from a PDF; the reader answered by a stand-in; local mail; outcomes checked in the data, not how the window reads |
-| Crawl and layout check | No error and no overflow on any page | Whether the page makes sense |
-| Check after a deploy | Health, scripts, admin pages, customs' preview | No shipment runs on hosted after a deploy |
-| Text audit | Stale and banned words | Meaning |
+| Rules tests and walks (6,914; every configuration, every party's step at every step) | The order of steps, who is told what, who sees which document, notices and e-mails in both languages, planted defects caught and cleared, nothing left after a cancel or delete | The rendered window; a control missing where a person looks; a design the tests were written to; real documents |
+| Browser suites (22 in CI, 7 more outside it) | Sign-in, clicks, uploads, links, signing, one path per suite | Values typed clean, never read from a PDF; the reader is a stand-in; outcomes checked in the data, not in how the window reads |
+| Crawl and layout check | No error or overflow on any page | Whether the page makes sense |
 
-The owner's eight points of 29 October fall into exactly these gaps: a leftover on another screen (1), an action missing
-where a person looks (2), a design the tests were written to (3, 4), a form's columns nobody looked at (5), a test set
-never run on hosted (7), a real PDF through the reader into a server limit (8).
+The owner's eight points of 29 October sit in these gaps: something left on another screen (1), an action missing
+where a person looks (2), a design the tests were written to (3, 4), a form's columns nobody compared with the document
+(5), a real PDF through the reader into a server limit (8).
 
-## 2. The runs on hosted
+## 2. The mechanics
 
-Each run uses real PDFs printed for the run's companies. Every party works its own screens: the importer and the
-brokerage signed in; the supplier, forwarder, line, agent and bank from the links Sila e-mails them. Each planted
-defect is sent, flagged, then corrected. Every window is saved in English on a laptop, the key ones in Arabic on a
-phone, and reviewed against §5.
+Each line says what must hold, how it is checked today, and the check to add. **Walks** means the generated walks,
+**Tests** targeted rules or server tests, **Browser** a browser suite.
 
-A run passes when:
-- the file reaches the declaration, and the bank's part ends where it is paid through a bank;
-- each planted defect is flagged on the right documents, to the right parties, in words that say what differs and who corrects it, then cleared by the correction;
-- every e-mail arrives and its link opens the right place, on another device, signed out;
-- the reader's fields match the PDF, field by field, and the time to read is recorded;
-- no page error, no failed call, no window failing §5.
+### 2.1 Opening a file
 
-### The runs
-
-Chosen so that every value of every dimension (mode, transport document, payment, Incoterms group, goods, parties,
-timing, defect, exit) appears at least once, with the riskiest pairs together.
-
-| # | Run | Covers | Today |
-|---|---|---|---|
-| 1 | Routers by air, open account, CPT | Air waybill (pieces wrong, then right), CITRA type approval, handling agent's delivery order, broker requests a document, a suggestion | Pack 5 written, runs on this release |
-| 2 | LED lamps by sea, letter of credit amended before shipment, CIF | Credit issued short, importer asks for the amendment, supplier accepts it; bill of lading (container check digit wrong, then right); bank's request for payment | Pack 6 written |
-| 3 | Basmati rice by sea, documentary collection against acceptance, CFR | PAAF import permit, phytosanitary and health certificates; invoice total wrong, health certificate's batch wrong, bill of lading's weight wrong, each corrected; bill of exchange; bank presents, importer accepts, bank records the maturity | Pack 4 written |
-| 4 | Credit refused at the bank, FOB, importer's forwarder | Discrepant presentation; importer waives, then a second refusal not waived; corrected set presented again; the forwarder books from its link | To write |
-| 5 | eBL by sea, open account, supplier on Sila | eBL to order, endorsed, surrendered for the delivery order; an amendment; switched to paper | To write |
-| 6 | Shared container (LCL), two suppliers, deposit and balance | Forwarder's house bill and delivery order; second supplier's invoice; 30% before shipment, balance against a copy of the bill | To write |
-| 7 | Frozen meat by road from Saudi Arabia via Nuwaiseeb, DAP | GCC certificate of origin (duty-free), health certificate wanting twice, CMR, the land border | To write |
-| 8 | Documents against payment financed by the bank, goods consigned to the bank | Trust receipt, then Murabaha; the bank's release for the goods | To write |
-| 9 | The brokerage opens the file for a client new to Sila | Client invited by e-mail, registers, signs the appointment; a forwarder in Kuwait arranges the clearance | To write |
-| 10 | Opened after arrival, originals not in | Shipping guarantee, delivery order against it, originals handed in; telex release on a second file | To write |
-| 11 | Every exit, then every home checked | Supplier declines the order; broker declines; unsigned appointment withdrawn; file cancelled at three stages; file deleted; what each party's home, links and e-mails still show | To write |
-| 12 | Arabic throughout on phones | Importer and broker work only in Arabic on a phone; Arabic PDFs (Kuwaiti papers, a GCC supplier's Arabic invoice) | To write |
-| 13 | Documents as people really send them | Scanned bill of lading, phone photo of a certificate, multi-page invoice of 40 lines, password-protected PDF, an image, a Word file, a 20 MB file, the wrong document on a row | To write |
-| 14 | Goods outside a sale | Samples of no commercial value; PAI exemption; goods returned after repair | To write |
-
-## 3. Functions, by who uses them
-
-"Today": **Rules** (rules tests and walks), **Local** (a browser suite on the local stack, named), **Hosted** (run on
-hosted with real e-mail), **None**. The check to add is a hosted run (§2) unless the row says otherwise.
-
-### Importer
-
-| Function | Today | Check to add |
+| What must hold | Today | Check to add |
 |---|---|---|
-| Register, confirm the e-mail, give the papers, wait for verification | Local (empty, parties); Hosted (29 Oct) | Phone in Arabic; a paper rejected and given again |
-| Colleagues: invite, make admin, remove, leave | Local (parties) | Run 9 |
-| Appoint a broker (registered or invited by e-mail); renew; end; withdraw an unsigned one | Rules; Local (parties, choices); withdraw Rules only | Run 11 |
-| Open a shipment: supplier new or known, goods by search, value, mode, Incoterms, payment, D/P or D/A, financing, transport document, post, broker, who clears | Local (choices, many); Hosted (owner) | Every option at least once across runs 1–14 |
-| Correct details after opening | Local (choices) | Run 4 |
-| Own documents (permits, approvals), add from the library, ask a document good to add, request a document, return one, release, remind, add as received outside Sila | Rules; Local (most); request a document Rules only | Runs 1, 3, 11 |
-| The file's checks: what differs, who corrects | Rules; Local (defects) | Every run's planted defects |
-| Goods and duty: the duty estimate, exemptions | Rules; Local (plant, exempt) | The estimate against a broker's own calculation on each run |
-| The bank: name it, ask for the credit, check it, ask an amendment, take it; waive; mark paid or accepted; trust receipt; record the release of a bank not on Sila | Rules; Local (everyone, plant, defects-money, 3-desks) | Runs 2, 3, 4, 8 |
-| Customs: consent before arrival, answer a question | Rules; Local (everyone-exceptions, 3-desks) | A customs officer's sign-in on hosted (to set up), asking one question on a run's file |
-| Messages, notices, the daily e-mail | Rules; Local (reader, 2-rice) | Every run: each notice links to its place and clears when done |
-| Cancel, delete, history, print | Rules; Local (everyone-exceptions) | Run 11 |
-| Account: change e-mail, password reset, API keys, delete the account | Rules (change-email, account-deletion); Local (apikeys, live); password reset None | Password reset and e-mail change on hosted |
-| Library, Suggestions, help | Rules; Suggestions None in the browser | Run 1; library searched by a broker on hosted |
+| The checklist is exactly what the rules give for the goods, mode, Incoterms rule, payment, transport document and post | Walks, every configuration | — |
+| Each choice on the new-shipment form reaches the server as the walks send it | Browser, one path per suite | A table test: every option of every step of the form against the command it sends |
+| Nothing is due before the file opens; nothing is asked of a party not on it | Walks | — |
+| A file opened after shipment or after arrival asks for the shipping documents at once | Walks (`opened-arrived`) | — |
 
-### Supplier (link or account)
+### 2.2 The order
 
-| Function | Today | Check to add |
+| What must hold | Today | Check to add |
 |---|---|---|
-| Open the link from the e-mail: another device, signed out, after a week | Local | Every run, from the mailbox |
-| Read the order, accept or decline | Rules; Local (all suites) | Runs 1–3, 11 |
-| Proforma, invoice (packages only where stated), packing list, certificate of origin, certificates, insurance, bill of exchange | Local with typed values | Every run, read from the PDF |
-| Name its forwarder or line; hand documents to another company | Local (sharing, everyone-air) | Runs 4, 6 |
-| Collection instruction; accept a credit's amendment; present to the bank; originals by courier | Local (plant, everyone) | Runs 2, 3, 8 |
-| Correct a returned or flagged document | Local (defects) | Every run |
-| Sign with the code Sila e-mails | Local; Hosted | Wrong code, expired code, sent again, code delayed |
-| Finish sign-up from the link | Local (everyone-ebl) | Run 5 |
+| The supplier answers the order before anything it sends; declining stops its asks | Walks, Tests (`owner-run-29oct`) | — |
+| The importer corrects the Incoterms rule, payment, goods or value after the supplier accepted | The supplier is told; its acceptance stands | **Owner's decision**: whether a changed order goes back to the supplier to accept again |
 
-### Forwarder, line, agent at arrival
+### 2.3 A document, from upload to the file
 
-| Function | Today | Check to add |
+The path: file → reader → form → signature → version → checks → who sees it → notices.
+
+| What must hold | Today | Check to add |
 |---|---|---|
-| Bill of lading: paper, sea waybill; eBL draft, the shipper's check, issue, amendment, surrender | Local (everyone-ebl, ebl, 5b-platforms) | Runs 2, 3, 5 |
-| House bill and house air waybill; CMR | Local (everyone, everyone-air, everyone-road) | Runs 6, 7 |
-| Delivery order; against a shipping guarantee | Local (balance, plant) | Runs 1, 3, 10 |
-| Several files from one line or agent; from an account | Rules | Runs 2 and 3 share the agent |
+| Each document type's form asks what that document states, and nothing else | Point 5 found the invoice carrying the packing list's columns | Each of the library's types: its form compared with a real specimen of the document, field by field |
+| Every limit and format on a form equals the server's | Shared since point 8 for the line fields | A test over every form field of every type against the server's schema (length, format, required) |
+| The reader fills only what the document states, marks what it is unsure of, and never fills a value the form then refuses | Tests on fixtures; the OCR compared once on real documents | A corpus of real documents per type (digital, scanned, photographed, English and Arabic), each with its expected fields, read every release, with an accuracy table |
+| A new version replaces the old in every check, for every party | Walks (`flawed`, `resent`) | — |
+| A return or a correction works for every type and every sender: supplier, forwarder, line, agent, bank, importer, broker | Walks for the supplier's and the carrier's; Tests for the rest | Walk turns returning the importer's own document, the broker's, and the bank's |
+| Request a document: the asked party sends it, the asker sees it, either withdraws, a closed file refuses it | Tests (`choices`) | A walk turn: asked, sent, withdrawn; and on a cancelled file |
 
-### Brokerage
+### 2.4 The checks on documents
 
-| Function | Today | Check to add |
+32 checks. The walks plant a defect for 12 and see each fail, go back to its sender and clear on the correction, with
+every party's screens checked at each step: `math`, `hs`, `terms`, `weights`, `certificate-goods`, `analysis-batches`,
+`validity`, `origin`, `consignee` (the flawed turn), `declared`, `credit`, `transfer` (their own turns).
+
+| What must hold | Today | Check to add |
 |---|---|---|
-| Register, licence checked, licensed broker named | Local (parties); Hosted (29 Oct) | Phone in Arabic |
-| Accept or decline an appointment; open a file for a client; invite a client | Local | Runs 9, 11 |
-| Desk, client files, return a document, request a document | Local; request a document Rules only | Run 1 |
-| Confirm the codes, prepare the declaration sheet, approve and sign (licensed), the filing package (WCO), record the filing in the customs system | Local (everyone, flows) | Every run: the sheet's figures against the documents by hand |
+| Each check fails on its defect, says what differs and who corrects it, and clears on the correction | The 12 above in the walks; the other 20 in targeted tests only (`measures` is raised by the ban turns, not asserted) | Plant the other 20 in walk turns: `duplicate`, `export`, `zone`, `references`, `producer`, `maker`, `invoice-maker`, `issuer`, `issued`, `licence`, `gmark`, `type-approval`, `inspection-report`, `shelf-life`, `vehicle-age`, `entry`, `conditions`, `form`, `measures`, `transfer-balance` |
+| A check never fails on a correct file | Walks (every configuration ends clean) | — |
 
-### Bank (link)
+### 2.5 Who may act
 
-| Function | Today | Check to add |
+174 commands, each with its rule in `policy.ts`.
+
+| What must hold | Today | Check to add |
 |---|---|---|
-| Take on a collection or issue a credit (its MT700 read), amend it | Local (plant, everyone, credit-draws) | Runs 2, 3 |
-| Examine; comply or refuse with the discrepancies; accept a waiver | Local (defects-money, everyone-ebl-credit) | Run 4 |
-| Originals received; request for payment or acceptance; record payment, acceptance and maturity; release; remit | Local | Runs 2, 3, 8 |
-| Financing: decide it; trust receipt; Murabaha; release goods consigned to it; endorse an eBL | Local (sharing) | Runs 5, 8 |
+| Every command refuses whoever may not send it, with a reason the person can act on | Tests; 26 refusals no test provokes (23 Oct count) | A test provoking each refusal |
+| Every command that changes a live file runs inside a walk | 155 of 174 | Walk turns for: `recordBankRelease` (a bank not on Sila), `takeBack` (documents handed to another company, taken back), `dropInvoice` (a second invoice removed), `withdrawAsk`, `appointBrokerByEmail`, `changeEmail` (a link party's address corrected mid-file), `closeAccount`, `closeCompany` and `deleteAccountOf` (a party leaving mid-file), `setBackstop` and `setPostConfig` (a post's settings changed with files open), `recheckFiles` |
+| `resolveReview` has no use on the platform (the retired demo's) | — | Remove it |
 
-### Customs (Sila for Customs) and Sila's team
+### 2.6 Who sees what
 
-| Function | Today | Check to add |
+| What must hold | Today | Check to add |
 |---|---|---|
-| Verify a document by its number (public page) | Local (live, 2-rice, 3-desks) | Every run: one document from each file checked on hosted |
-| Pre-arrival review, questions, the check report, shipment look-up, monthly brief | Local (3-desks, 2-rice); Hosted read-only (the admin's preview of the desk after each deploy) | Each run's file on its post's desk, reviewed and asked a question by an officer's sign-in |
-| Verification queue, screening alerts, remove a company, mail view, Suggestions tab, rules, regulation watcher | Local (empty, screening, regulation); Hosted (verification, mail view) | Suggestions tab on hosted (run 1) |
+| Each party sees only its documents and the ones released to it; a link sees its own file only | Walks (leaks at every step), Tests (isolation, projection) | — |
+| The page shows what the server's view gives that person, after every act | Browser for a few acts | Covered by 2.7's check |
 
-### Visitors
+### 2.7 The step each party is told, and its control on the screen
 
-| Function | Today | Check to add |
+| What must hold | Today | Check to add |
 |---|---|---|
-| Home, solutions pages, legal pages, register, sign in, forgot password, contact | Rules (http-pages); crawl | Both languages, phone and laptop, on hosted |
+| Every party always has a step or is told whom it waits on, consistent with the checklist | Walks | — |
+| The step's action is on the window, where the step says, and does what it says | Not checked: the walks read the step, not the window | For states sampled from the walks, render each party's window, find the step's control and press it; the state moves as the walks say |
+| Steps no walk shows (six on 23 Oct) | Listed in `COVERAGE.md` | Walk them, or remove the unreachable ones |
 
-## 4. Across every function
+### 2.8 Notices and e-mails
 
-| Area | What to check | Today |
+| What must hold | Today | Check to add |
 |---|---|---|
-| E-mail reaching people | Every kind of e-mail arrives in the inbox, not spam, at Gmail, Outlook and a company domain; reads right in both languages; its link works | Hosted for Gmail test boxes only. Sila sends from a gmail.com address over Gmail's API: company filters distrust it, and it is capped near 500 a day (`LAUNCH.md` step 4) |
-| Links | A forwarded link; two people at one company on one link; a link after the file is cancelled, the party removed, or the file declared | Rules; Local in part |
-| Signing | The code: wrong, expired, resent, slow. A seat signing again at Keycloak: pop-up blocked on Safari and phones, session expired mid-signing | Local on Chromium only |
-| The reader | Each document type: digital, scanned, photographed; English and Arabic; long fields; many lines; what it leaves blank; marked uncertain; the form usable when the reader is down | Measured once on real documents (task 487); hosted only through the owner's runs |
-| Forms and limits | Every field: the same limit and format on the form and the server; a failed save says why; double click; back and refresh mid-form; Kuwait time on every date | Point 8 fixed the shared limits; the rest by Rules |
-| Two people at once | Two parties on the same file; a window left open while another acts; acting on a stale window is refused with a clear message | Local (live: live updates between two) |
-| Phones and Arabic | Every window at 390 px in Arabic: nothing clipped, numbers left to right, dialogs usable | Local (crawl, defects); hosted none |
-| Browsers | Safari on iPhone and Mac, Chrome, Edge, Firefox | Chromium only |
-| Speed on hosted | Hosted sleeps after 15 idle minutes on Render's free plan: the first person in waits about a minute, and reminders and timed jobs don't run while it sleeps | Phone first load measured locally (phone.cjs) |
-| Hosted's data under a new build | Each release's migration on a copy of hosted's data first | Rehearsed for two releases, not each one |
-| Numbers | Duty, CIF value, currencies, totals, the credit's tolerance, maturity dates: against a hand calculation | Rules |
-| Printouts | Declaration sheet, bank set, filing package: equal to the documents | Rules; Local (flows) |
-| Leftovers | After every decline, removal, withdrawal, cancel or delete: nothing left on any home, notice or link | Rules (walks, since today) |
-| Security | One company never sees another's file; links and keys stop when they should; upload limits | Rules (isolation); security pass 27 Oct; the upload antivirus is built but not configured on hosted |
+| Every message in the catalogue, in both languages, to the right party, once | Walks, Tests (`mail-once`, catalogue) | — |
+| Each notice and e-mail link opens the right window for its reader, and the notice clears when its matter is done | Walks check the links' targets exist | A check that each notice is cleared or still true at the walk's end |
+| Nothing stays open after a cancel, delete, decline or withdrawal | Walks (since 30 Oct) | — |
 
-## 5. How each window is reviewed
+### 2.9 Time
 
-Each saved window is read as the party who sees it, against these questions:
+Due dates, reminders, overdue, the credit's expiry and presentation period, a draft's maturity, a post's notice
+period, the daily e-mail.
 
-1. Does it lead with where things stand and the one thing to do now?
-2. Is every action a person would look for here, where they would look for it?
-3. Is the status shown once, finished work on one line, and nothing repeated from its heading?
-4. Are the words the trade's own, in English and Arabic, and do they match what the documents say?
-5. Is every figure, date and party right against the PDFs and the file?
-6. Does the party see only what it should, and nothing it is owed missing?
-7. On a phone in Arabic: nothing clipped or overlapping, numbers left to right, every dialog usable?
-8. Does every button do what it says, and every link land where it says?
-9. Are the empty, waiting and error states said plainly?
-10. Is there nothing decorative, no badge that isn't a status, and no long text?
+| What must hold | Today | Check to add |
+|---|---|---|
+| Each act that falls due fires on its day, once, and stops when the matter is done | Walks with dates; Tests (`days`, `remind-day`, `mail-once`) | A clock run: a file's whole life with the clock moved day by day through the server's daily jobs; everything that fires, once, on its day, and nothing after the file is done |
 
-A window failing any of them goes into the run's defect list for the owner's review. Clear bugs are fixed; design
-choices wait for the owner.
+### 2.10 Figures
 
-## 6. What changes in how Sila is tested
+Invoice sums, an invoice in another currency than the file, the Central Bank of Kuwait's rate, the CIF value (freight
+and insurance), duty per line, exemptions, the credit's tolerance, partial drawings, deposit and balance, the
+collection's amount, the maturity date.
 
-- After each deploy, one short shipment runs on hosted with real PDFs and real e-mail before the owner is told it's live.
-- The fixed packs (runs 1–14) run on hosted in turn, each with its windows reviewed and its reader table kept.
-- A test set is run on hosted before it is handed to anyone.
-- Each defect the owner finds gets its test, and its kind becomes a check in the walks or the runs.
-- Each run's defects go to `DEFECTS.md` with the run, the window and the fix or the decision.
+| What must hold | Today | Check to add |
+|---|---|---|
+| Every figure on the declaration sheet and in the WCO dataset equals the documents | Tests (`customs-value`, `sheet-rows`), Walks (WCO dataset) | Twenty files calculated by hand, compared figure by figure with the sheet and the dataset |
 
-## 7. For the owner to decide
+### 2.11 The banks
 
-1. E-mail on Sila's own domain with SPF, DKIM and DMARC: a client's or supplier's mail filter dropping a link stops the
-   file. Needed before any real client.
-2. An always-on server (any paid plan) so the first visitor doesn't wait and reminders fire on time.
-3. The browsers and phones to support at launch; Safari on iPhone is the one most at risk (the signing pop-up).
-4. The hosted sandbox's same-name test companies (three called "Sila Test Bank") cleared before clients see the lists.
-5. A pilot: one real importer and one real brokerage run one live shipment alongside their usual way of working.
+| What must hold | Today | Check to add |
+|---|---|---|
+| Credits and collections, every act in every order UCP 600 and URC 522 allow | Walks (`BANKS-AUDIT.md`) | — |
+| A bank not on Sila: the importer records its release | Tests, Browser (3-desks) | A walk turn (2.5) |
+
+### 2.12 Title and originals
+
+| What must hold | Today | Check to add |
+|---|---|---|
+| Paper originals, eBL, telex release, sea waybill, shipping guarantee | Walks, Browser | — |
+| Every reason another eBL platform gives for refusing a transfer | Some in the live eBL suite | The rest in a test |
+
+### 2.13 Correcting the file after it opens
+
+| What must hold | Today | Check to add |
+|---|---|---|
+| Each field corrected at each stage re-asks, re-checks and tells only what changed | Walks (`corrects-*`) for the main fields | The table of every field by stage: before the order is accepted, after documents are in, after the bank issued the credit, after the declaration is prepared |
+
+### 2.14 Parties changing
+
+| What must hold | Today | Check to add |
+|---|---|---|
+| Named wrongly, replaced, declining, leaving, suspended, removed: their links stop and their items pass on or wait | Walks | A company closing its account mid-file (2.5) |
+
+### 2.15 Several of a kind
+
+| What must hold | Today | Check to add |
+|---|---|---|
+| Several invoices, several suppliers, one credit over several files, a shared container | Walks, each on its own | The pairs together: several suppliers under a collection; a shared container under a credit; two invoices in two currencies |
+
+### 2.16 The screen and the server
+
+| What must hold | Today | Check to add |
+|---|---|---|
+| An act the server refuses (another party acted first, a rule the screen didn't foresee) is undone on the page with the reason | Not checked | A browser check: two parties on one file, the second acts on a stale window |
+| Two acts at once on one file: the server retries, then says to try again | Tests (`commands`) | The page shows that message |
+| A second party's window follows the first's act without reloading | Browser for one act (live.cjs) | — |
+
+### 2.17 Accounts and companies
+
+| What must hold | Today | Check to add |
+|---|---|---|
+| Register, papers, verification, people and roles, the broker's licence, appointments, API keys, deletion, e-mail change | Tests, Browser | Deletion and e-mail change while files are live (2.5) |
+
+### 2.18 The library
+
+| What must hold | Today | Check to add |
+|---|---|---|
+| What the library says a tariff line needs equals what the checklist asks for that line | Tests (`library`) for the content | For every line with requirements: the library's list against the checklist the rules build |
+
+## 3. Runs with real PDFs, every party on its own screens
+
+Each run prints real PDFs for its companies, sends each planted defect, and then sends its correction. Every window is
+saved, in English on a laptop and in Arabic on a phone, and reviewed against §4.
+
+| # | Run | Covers |
+|---|---|---|
+| 1 | Routers by air, open account, CPT | Air waybill pieces wrong then right; CITRA type approval; the handling agent's delivery order; a requested document |
+| 2 | LED lamps by sea, credit amended before shipment, CIF | Credit short, amendment asked and accepted; container check digit wrong then right; the bank's request for payment |
+| 3 | Basmati rice by sea, collection against acceptance, CFR | PAAF permit, phytosanitary and health certificates; invoice total, health certificate's batch and bill of lading's weight wrong, then right; the draft accepted with its maturity |
+| 4 | Credit refused at the bank, FOB, the importer's forwarder | Discrepancies waived, then refused and corrected, presented again |
+| 5 | eBL by sea, open account | Endorsed, surrendered, amended, switched to paper |
+| 6 | Shared container, two suppliers, deposit and balance | House bill; a second supplier's invoice; the balance against a copy of the bill |
+| 7 | Frozen meat by road through Nuwaiseeb, DAP | GCC origin, health certificate wanting twice, CMR |
+| 8 | Collection against payment, financed, goods consigned to the bank | Trust receipt, then Murabaha; the bank's release for the goods |
+| 9 | The brokerage opens the file for a new client | Client invited, registers, signs; a forwarder in Kuwait arranges the clearance |
+| 10 | Opened after arrival, originals not in | Shipping guarantee; telex release on a second file |
+| 11 | Every exit | Order declined, broker declines, appointment withdrawn, cancelled at three stages, deleted; every home checked after |
+| 12 | Arabic throughout | Importer and broker in Arabic on phones; Arabic PDFs |
+| 13 | Documents as people send them | Scans, photos, a 40-line invoice, a password-protected PDF, an image, the wrong document on a row |
+| 14 | Goods outside a sale | Samples; PAI exemption; goods returned after repair |
+
+Runs 1 to 3 are written. A run passes when the file reaches its declaration (and the bank's part ends), each defect is
+flagged on the right documents for the right parties and cleared by its correction, the reader's fields match the
+PDF, and no window fails §4.
+
+## 4. How each window is reviewed
+
+1. It leads with where things stand and the one thing to do now.
+2. Every action a person would look for is there, where they would look.
+3. A status shows once; finished work is one line; no row repeats its heading.
+4. The words are the trade's own, in English and Arabic, and match the documents.
+5. Every figure, date and party is right against the PDFs and the file.
+6. The party sees only what it should, and nothing it is owed is missing.
+7. On a phone in Arabic nothing is clipped or overlapping, numbers read left to right, and every dialog is usable.
+8. Every button does what it says; every link lands where it says.
+9. Empty, waiting and error states are said plainly.
+10. Nothing decorative; badges only for real status.
+
+A window failing one goes on the run's defect list for the owner. Clear bugs are fixed; design choices wait for the
+owner.
+
+## 5. The checks to build, in order
+
+1. Walk turns for the 20 checks not yet planted (2.4) and the 12 commands outside the walks (2.5).
+2. The step's control on the window, pressed, for states sampled from the walks (2.7).
+3. A refused act and a stale window on the page (2.16).
+4. Every form field against the server's schema; each type's form against a real specimen (2.3).
+5. The clock run (2.9).
+6. Twenty files calculated by hand against the sheet and the WCO dataset (2.10).
+7. The reader's corpus with its accuracy table (2.3).
+8. The pairs (2.15), the corrections by field and stage (2.13), the library against the checklist (2.18).
+9. Runs 4 to 14 (§3).
+
+## 6. For the owner
+
+1. A changed order after the supplier accepted it: goes back to the supplier to accept again, or stands with a notice (2.2).
+2. `resolveReview`, the retired demo's, to be removed (2.5).
