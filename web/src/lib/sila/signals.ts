@@ -187,14 +187,10 @@ export function signalsOf(st: State, s: Shipment, now = clock()): Signal[] {
   for (const l of uplift === undefined ? [] : weighedLines(st, s)) {
     if (priced.has(l.hs.replace(/\D/g, "").slice(0, 6))) continue;
     const v = valuationOf(l, { currency: invoiceCurrency(st, s), uplift, rate: rateOf(l) }, st.benchmarks);
-    // (no duty at stake under the file's exemption, on a repair's value, on duty paid at the first point of entry, or on
-    // a duty-free origin: nothing to signal; goods the tariff itself rates at 0% are still worth a check: they may not be
-    // what the code says, and nothing is at stake: medium)
-    const free = lineOf(l.hs)?.rate === 0;
-    if (!v || v.ratio >= level || (v.stake <= 0 && !free)) continue;
-    out.push(v.stake > 0
-      ? { key: `valuation-${l.hs}`, level: "high", why: b(`Because the value is under ${pct}% of Kuwait's import price, ${whose.en}`, `لأن القيمة أقل من ${pct}% من سعر واردات الكويت، ${whose.ar}`), text: valuationText(l, v), stake: v.stake }
-      : { key: `valuation-${l.hs}`, level: "medium", why: b(`Because the value is under ${pct}% of Kuwait's import price, ${whose.en}, with no duty at stake on duty-free goods`, `لأن القيمة أقل من ${pct}% من سعر واردات الكويت، ${whose.ar}، دون رسوم معرّضة للخطر على بضاعة معفاة`), text: valuationText(l, v) });
+    // (nothing at stake, duty-free goods included: no signal. Comtrade's prices, by six-digit code and per kilo, are too
+    // coarse to say goods are other than declared: the owner, 30 October)
+    if (!v || v.ratio >= level || v.stake <= 0) continue;
+    out.push({ key: `valuation-${l.hs}`, level: "high", why: b(`Because the value is under ${pct}% of Kuwait's import price, ${whose.en}`, `لأن القيمة أقل من ${pct}% من سعر واردات الكويت، ${whose.ar}`), text: valuationText(l, v), stake: v.stake });
   }
   // an approval still missing close to arrival
   // (only once the arrival date is known)

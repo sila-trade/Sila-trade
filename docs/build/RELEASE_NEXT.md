@@ -5,4 +5,12 @@ goes live on the owner's word, in one deploy; this note then takes that day's da
 
 ## In it
 
-Nothing yet.
+1. **The duty-free price signal comes off.** The signal released on 30 October (a price under half of Kuwait's import
+   price on goods the tariff rates at 0%, medium) rested on UN Comtrade's prices, by six-digit code and per kilo only:
+   too coarse to say goods are other than declared, above all electronics. With no duty at stake, nothing is signalled
+   again; the comparison on the value page still says where the price stands and that no duty is at stake. It comes back
+   once Kuwait's own import figures by tariff line (brief R4) and customs' own tariff lines (R7) are in.
+
+## Checks
+
+- `scripts/check.sh`: types, lint, core tests (1,499); `reference.test.ts` on the database (14).

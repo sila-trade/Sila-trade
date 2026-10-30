@@ -154,15 +154,13 @@ describe("valuation benchmarks from UN Comtrade", () => {
     expect(review.lines.find((x) => x.line.hs === line.hs)!.bench).toMatchObject({ state: "bad", stake: sig!.stake });
     expect(review.stake).toBe(sig!.stake);
     expect(review.lines.find((x) => x.line.hs === line.hs)!.bench.text.en).toMatch(/^Well below Kuwait's import price: \d+% of it\./);
-    // duty-free goods as far under it: still worth a check, with nothing at stake (the owner, 30 October)
+    // duty-free goods as far under it: no signal, nothing being at stake and the prices too coarse to say the goods are
+    // other than declared (the owner, 30 October); the comparison still says where the price stands
     const hs6 = line.hs.slice(0, 6);
     st.benchmarks = { ...st.benchmarks, "851762-CN": (st.benchmarks?.[`${hs6}-CN`] ?? st.benchmarks?.[`${hs6}-WLD`])! };
     line.hs = "851762200004";
-    const free = signalsOf(st, s).find((x) => x.key === `valuation-${line.hs}`);
-    expect(free).toMatchObject({ level: "medium" });
-    expect(free!.stake).toBeUndefined();
-    expect(free!.text.en).toMatch(/No duty at stake: the goods are duty-free$/);
-    expect(valueReview(st, s)!.lines.find((x) => x.line.hs === line.hs)!.bench.text.en).toMatch(/No duty at stake: the goods are duty-free$/);
+    expect(signalsOf(st, s).some((x) => x.key === `valuation-${line.hs}`)).toBe(false);
+    expect(valueReview(st, s)!.lines.find((x) => x.line.hs === line.hs)!.bench.text.en).toMatch(/^Well below Kuwait's import price: .*No duty at stake: the goods are duty-free$/);
   });
 
   it("stops at Comtrade's rate limit and fetches the rest on the next run, without marking them failed", async () => {
