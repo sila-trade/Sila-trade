@@ -81,6 +81,9 @@ MARKED = {
     # fireworks: the Ministry of Interior, whose security approval they need to be imported, stored and used, as KGAC
     # sends the explosives of 36.02 and 36.03 to it
     **{c: ([8], [], ["moi-fireworks-2025"]) for c in ["360410100000", "360410200000", "360490000000"]},
+    # the lines Customs Instruction 26/2026 lists under the Ministry of Health's Occupational Health Department (tobacco
+    # and its substitutes, nicotine products, electronic smoking devices) that KGAC's copy leaves without the Ministry
+    **{c: ([4], [], ["kgac-instr-26-2026"]) for c in ["240399210000", "382499999999", "854340100000", "854340200000", "854340300000", "854340900000"]},
 }
 # lines whose marks Kuwait's copy lost when HS 2022 divided a subheading: the marks of the lines beside them
 CORRECTED = {

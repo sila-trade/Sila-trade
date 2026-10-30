@@ -7,7 +7,7 @@ import { antiDumping, antiDumpingSaid } from "@core/regulation/antidumping";
 import { REQUIREMENTS } from "@core/regulation/requirements";
 import { seed } from "@core/seed";
 import { signalsOf } from "@core/signals";
-import { dutyLine } from "@core/tariff";
+import { dutyLine, lineOf } from "@core/tariff";
 import type { State } from "@core/types";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
@@ -71,6 +71,26 @@ describe("the rules in force (the Kuwait sources review)", () => {
     // another origin, or before the measure applies
     expect(antiDumping("691010000000", "TR", [], day)).toBeUndefined();
     expect(antiDumping("691010000000", "CN", [], "2025-07-07")).toBeUndefined();
+  });
+
+  it("every line Customs Instruction 26/2026 lists is released under the Ministry of Health (its Occupational Health Department)", () => {
+    // the list as the instruction's annex gives it: tobacco and its substitutes, nicotine products, electronic smoking devices
+    const LISTED = [
+      "240110100000", "240110200000", "240110300000", "240110400000", "240110900000", "240120100000",
+      "240120200000", "240120300000", "240120400000", "240120500000", "240120900000", "240130100000",
+      "240130910000", "240130920000", "240130990000", "240210100000", "240210200000", "240220000000",
+      "240290100000", "240290200000", "240311000000", "240319100000", "240319200000", "240319300000",
+      "240319400000", "240319900000", "240391000000", "240399100000", "240399210000", "240399220000",
+      "240399290000", "240399300000", "240399400000", "240399500000", "240399900000", "240411100000",
+      "240411900000", "240412110000", "240412120000", "240412210000", "240412220000", "240412310000",
+      "240412320000", "240419000000", "240491300000", "240491990000", "240492990000", "240499900000",
+      "382499999999", "854340100000", "854340200000", "854340300000", "854340900000",
+    ];
+    expect(LISTED).toHaveLength(53);
+    for (const c of LISTED) expect(lineOf(c)?.agencies, c).toContain(4);
+    // the six KGAC's copy left without the Ministry carry the instruction
+    expect(lineOf("854340200000")).toMatchObject({ law: ["kgac-instr-26-2026"] });
+    expect(lineOf("240110100000")?.law).toBeUndefined();
   });
 
   it("the three measures from the full set fetched in Kuwait: batteries from Korea, cement and tiles, lead-acid batteries (K15)", () => {

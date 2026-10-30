@@ -49,6 +49,10 @@ goes live on the owner's word, in one deploy; this note then takes that day's da
    the coverage floor, the contracts and the live suites; `scripts/deploy.mjs` refuses a commit without it. Gone: the
    retired demo's browser suite (12 minutes each run, gating nothing) and the image build (Render builds it at the
    deploy, and a failed build leaves the version before it live). CLAUDE.md says the routine.
+7. **The Ministry of Health on every line of its occupational-health list** (Instruction 26/2026, from the full set
+   fetched in Kuwait): the six of its 53 lines Sila's tariff had without the Ministry (2403.99.21, 3824.99.99.99.99,
+   8543.40.10 to .90) now carry it, marked with the instruction. The review of the full set, item by item, with what was
+   used and what wasn't (stale 2012 lists, a mislabelled tariff scrape): `KUWAIT-SOURCES-REVIEW-2.md`.
 
 ## Checks
 
@@ -66,3 +70,5 @@ goes live on the owner's word, in one deploy; this note then takes that day's da
 - Item 4: `scripts/check.sh` (core tests: 1,500); every view looked at on a phone's width.
 - Item 5: `rules-in-force.test.ts` and `library.test.ts` (17): each measure's lines, origins, named producers and their
   other names, the annex's rate, the open end, the lines it leaves out; the signal's words.
+- Item 7: every one of the instruction's 53 lines carries the Ministry; only the six carry the instruction
+  (`rules-in-force.test.ts`).
