@@ -48,3 +48,6 @@ failed). It carries the library as well, built earlier tonight.
 
 ## Released
 
+- **d439af5**, merged into `sila-redesign` and deployed on 30 October at 01:00 (Kuwait 04:00). CI green on all eight
+  jobs; the check after the deploy passed (26 of 26: health, scripts, legal pages, the admin's pages, customs' desk
+  preview of every file).
