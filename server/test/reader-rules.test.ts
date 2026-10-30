@@ -159,6 +159,32 @@ describe("a document's fields and goods, read where they are printed", () => {
     expect(r).toMatchObject({ number: { value: "DB-ILC-26-007455" }, rules: { value: "EUCP LATEST VERSION" }, amendment: { value: "2" } });
   });
 
+  it("a bill of exchange's number under its own label (the run's draft: \"Bill of exchange no.\")", async () => {
+    const bytes = await pdf([
+      { x: 48, y: 50, s: "Bill of exchange", size: 14 },
+      ...row(100, [[48, "Bill of exchange no."], [250, "Date"]]),
+      ...row(114, [[48, "FWZ-BOE-26-0930"], [250, "2026-10-10"]]),
+      ...row(140, [[48, "Drawee"], [250, "Amount"]]),
+      ...row(154, [[48, "Hawally Test Imports"], [250, "USD 59,000.00"]]),
+    ]);
+    expect((await readWithRules("BOE", bytes)).reading).toMatchObject({ number: { value: "FWZ-BOE-26-0930" }, date: { value: "2026-10-10" } });
+  });
+
+  it("a bank's request for acceptance: the draft's amount from its own cell, never the charges its text names", async () => {
+    // the run's request: the draft's cell broken over its lines, the charges in the sentence under it
+    const bytes = await pdf([
+      { x: 48, y: 50, s: "Request for acceptance of a draft under a documentary collection", size: 12 },
+      ...row(90, [[48, "Our reference"], [250, "Date"]]),
+      ...row(104, [[48, "STB-IC-26-0930"], [250, "2026-10-16"]]),
+      ...row(130, [[48, "Remitting bank"], [250, "Draft"], [420, "Terms"]]),
+      ...row(144, [[48, "Al Rajhi Bank, Riyadh"], [250, "FWZ-BOE-26-0930, USD"], [420, "Documents against"]]),
+      ...row(156, [[250, "59,000.00, 60 days after"], [420, "acceptance"]]),
+      ...row(168, [[250, "sight"]]),
+      { x: 48, y: 200, s: "Please accept the draft at our counter not later than 2026-11-12; our charges of USD 85.00 are for your account.", size: 9 },
+    ]);
+    expect((await readWithRules("BANKADV", bytes)).reading).toMatchObject({ number: { value: "STB-IC-26-0930" }, total: { value: 59000 }, currency: { value: "USD" }, validUntil: { value: "2026-11-12" } });
+  });
+
   it("an amendment's amount is the credit's new amount (MT707 34B), never the increase it states (32B)", async () => {
     // the increase's label broken before its last word, "amount" on a line of its own, as the run's amendment prints it
     const head = [

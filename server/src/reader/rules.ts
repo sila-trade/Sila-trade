@@ -686,7 +686,7 @@ export function payByIn(text: string): Found | undefined {
 
 /** The labels any document prints its own number under: "D/O no.", "Reference no.", "Order number", a bank's "Our
  * reference" (its request for payment) and an MT103's "Sender's reference" (field 20). */
-const GENERIC_NO = /^((d\/o|delivery order|release order|release|order|document|reference|ref\.?|permit|certificate|licence|license|report|receipt|notice|letter|registration)\s?(no|nr|number|#)\.?|no\.?|number|ref\.?|reference|(our|sender's|transaction) (ref\.?|reference)|رقم الإذن|رقم إذن التسليم|رقم المرجع|المرجع)$/;
+const GENERIC_NO = /^((d\/o|delivery order|release order|release|order|document|reference|ref\.?|permit|certificate|licence|license|report|receipt|notice|letter|registration|bill of exchange|draft)\s?(no|nr|number|#)\.?|no\.?|number|ref\.?|reference|(our|sender's|transaction) (ref\.?|reference)|رقم الإذن|رقم إذن التسليم|رقم المرجع|المرجع)$/;
 
 /** The rules on a document's lines. */
 
@@ -1154,10 +1154,17 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
   }
   // a bank's advice or a bill in prose ("... bill of exchange for USD 206,700.00 at 90 days ..."): the first amount with
   // its currency code, read with low confidence for the sender to confirm
+  // (a collection's draft in its own cell, broken over its lines, is the amount: "FWZ-BOE-26-0930, USD" over
+  // "59,000.00, 60 days after sight"; the bank's charges its text names never are)
+  if (extra.includes("total") && asked("total") && !r.total) {
+    const d = labeled(rows, /^(draft|bill of exchange|draft amount|amount of the draft)$/, true);
+    const m = d && /\b([A-Z]{3})\s?(\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+\.\d{2})\b/.exec(d.s.replace(/\s+/g, " "));
+    if (m && CURRENCIES.has(m[1])) { put("total", Number(m[2].replace(/,/g, "")), 0.6); if (!r.currency) put("currency", m[1], 0.6); }
+  }
   if ((kind === "charges" || extra.includes("total")) && asked("total") && !r.total) {
     const flat = text.replace(/\s+/g, " ");
     for (const m of flat.matchAll(/\b([A-Z]{3})\s?(\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+\.\d{2})\b/g)) {
-      if (!CURRENCIES.has(m[1])) continue;
+      if (!CURRENCIES.has(m[1]) || (kind !== "charges" && /\b(charges?|commission|fees?)( of)?\s*$/i.test(flat.slice(Math.max(0, m.index! - 20), m.index)))) continue;
       put("total", Number(m[2].replace(/,/g, "")), 0.6);
       if (!r.currency) put("currency", m[1], 0.6);
       break;
