@@ -15,6 +15,7 @@ import { COLL, DECLARED, emptyState } from "./rows";
 import { clock } from "@core/env";
 import { HOME } from "@core/home";
 import { kwDay } from "../../../web/src/lib/format";
+import { openRow } from "./sealed";
 
 // What one viewer sees, in the State shape the screens read (docs/architecture/ARCHITECTURE.md §5). Everything is
 // scoped in SQL by the viewer's company, workspace and post; what is left is trimmed of what other companies keep to
@@ -28,7 +29,7 @@ export type Viewer =
 type Row = { id: string; data: unknown };
 
 async function rows<T>(q: Q, table: string, where: string, params: unknown[], extra = ""): Promise<T[]> {
-  return (await q.query<Row>(`select id, data from ${table} where ${where} ${extra}`, params)).rows.map((x) => x.data as T);
+  return (await q.query<Row>(`select id, data from ${table} where ${where} ${extra}`, params)).rows.map((x) => openRow(table, x.data) as T);
 }
 
 /** A government body or Sila itself: in everyone's directory, its officers nobody's contacts. */

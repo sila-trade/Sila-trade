@@ -4,6 +4,7 @@ import type { Shipment, State } from "@core/types";
 import type { Q } from "../db/q";
 import { sha256 } from "./env";
 import { COLL, emptyState, type Coll } from "./rows";
+import { openRow } from "./sealed";
 
 // A slice: the part of the database a command reads, loaded into the State shape the rules work on, with the version of
 // every row so the write can check nobody changed it meanwhile (docs/adr/0003).
@@ -97,6 +98,7 @@ export class Slice {
   async rows(key: keyof State, where: string, params: unknown[], ro = false) {
     const coll = COLL[key];
     const { rows } = await this.q.query<Row>(`select id, data, version from ${coll.table} where ${where}`, params);
+    for (const r of rows) r.data = openRow(coll.table, r.data);
     this.put(coll, rows, ro);
     return rows;
   }

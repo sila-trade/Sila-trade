@@ -70,7 +70,7 @@ deployed).
     government page no longer says the food and industry authorities see shipments before arrival (**Done**). Whether
     the deck should present agencies at all until they are switched on: **Decision**.
 
-15. **Request links readable at rest** (`SECURITY_BACKLOG.md` O2, low): designed, left for a day with the full gate.
+15. **Request links readable at rest** (`SECURITY_BACKLOG.md` O2, low): sealed where they are stored (**Done**).
 
 16. **The retention schedule isn't written.** The GCC guide has the declarant keep records five years; the privacy rules
     want personal data no longer than needed. A schedule per kind of record, then a daily sweep.

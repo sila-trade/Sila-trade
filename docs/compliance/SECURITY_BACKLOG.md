@@ -48,11 +48,15 @@ day after the second batch of fixes.
 | O1: the app's database role could disable the append-only triggers (L21) | The app works under its own database login, which reads and writes rows only; the tables, their guards and the migrations belong to the login migrations run under, so the app's login can't alter a table or switch a guard off (`server/src/db/roles.ts`) | `db-roles.test.ts` |
 | O4: the daily reminders read every open file in one command (M17) | The round takes the open files 200 at a time, each page its own command (`server/src/ops/round.ts`) | `round-pages.test.ts` |
 
+## Fixed on 30 October (on the work branch)
+
+| Finding | What changed | Held by |
+|---|---|---|
+| O2: request-link tokens kept readable so the importer can copy a party's link again (L14) | The token is sealed where it is stored, on its request and on the e-mail carrying it (`server/src/core/sealed.ts`); the rules, the screens and the ledger read the row as it is, so the importer still copies the link; tokens stored before are sealed in place after the first start | `links-sealed.test.ts` |
+
 ## Open
 
-| # | Finding | Proposed fix |
-|---|---|---|
-| O2 | Request-link tokens are kept readable so the importer can copy a party's link again (L14, low) | Hash them and show a link once, as an invitation; until then a link closes with its request and is rotated when its party changes |
+None.
 
 ## Note
 

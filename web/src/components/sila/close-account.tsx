@@ -25,7 +25,7 @@ export function CloseCompanyCard({ me }: { me: Me }) {
   if (!canCloseCompany(me.st, me.actor)) return null;
   const open = me.st.shipments.filter((s) => !s.cancelled && !isDeclared(s) && (partiesOf(s).includes(me.org.id) || s.line === me.org.id || s.awaitingBroker === me.org.id));
   return (
-    <Card className="p-5">
+    <Card className="h-fit p-5">
       <h2 className="text-[15px] font-semibold">{tx("Close the company's account", "إغلاق حساب الشركة")}</h2>
       <p className="mt-1 text-[13px] text-muted">{tx(`Everyone at ${L(me.org.short)} loses access, and the company comes off Sila. Its declared and cancelled files stay, as the record the law keeps.`, `يفقد كل من في ${L(me.org.short)} صلاحيته وتخرج الشركة من صلة. تبقى ملفاتها المقدَّم بيانها والملغاة سجلاً كما يقتضي القانون.`)}</p>
       {open.length

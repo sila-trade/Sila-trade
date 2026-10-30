@@ -45,11 +45,15 @@ owner says. Everything else was already live. The full list of Sila's controls i
 ## Still open after tonight
 
 - **ClamAV on hosted** (above).
-- **Request links' tokens are kept readable** so the importer can copy a party's link again (`SECURITY_BACKLOG.md` O2,
-  low). Sealing them under the files key is designed; it touches every place the rules read a request, so it waits for
-  a day with the full gate rather than a night.
 - **A second wall in the database** (row-level security by company): `docs/architecture/STORAGE.md`.
 - **The outside penetration test** and **Kuwait hosting**: the two that matter most before real customs data.
+
+## Also closed tonight
+
+- **Request links' tokens sealed where they are stored** (`SECURITY_BACKLOG.md` O2): on each request and on the e-mail
+  carrying it. The importer still copies a party's link from its screen and the party still opens the file with it;
+  the rules and the ledger see the row as it is; a copy of the database opens no file through its links. Tokens
+  stored before are sealed in place after the first start.
 
 ## Tested
 
@@ -62,3 +66,6 @@ owner says. Everything else was already live. The full list of Sila's controls i
   company not touched; everyone signed out but the admin; the activity log searchable and its CSV safe to open in a
   spreadsheet; Sila's staff opening a document on the company's log; the whole export, its folders and a document
   byte for byte.
+- `server/test/links-sealed.test.ts`: tokens stored before sealed in place, the ledger matching every row after; the
+  importer still sees each link and the party opens the file with it; the sealed form opens nothing; a row a command
+  writes is stored sealed.

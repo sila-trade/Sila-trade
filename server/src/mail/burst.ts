@@ -43,7 +43,7 @@ export const batchOf = (to: string, shipment: string, org = "", person = "") => 
 export async function queueWorkflowMails(q: Q, ids: string[], sender: string | null): Promise<number> {
   if (!ids.length) return 0;
   const { rows } = await q.query<{ id: string; email: string | null; subject: string | null; shipment: string | null; kind: MailKind | null; org: string | null; person: string | null; link: boolean }>(
-    "select id, data->>'email' as email, data->'subject'->>'en' as subject, data->>'shipment' as shipment, data->>'kind' as kind, data->>'to' as org, data->>'person' as person, data ? 'token' as link from mails where id = any($1)", [ids]);
+    "select id, data->>'email' as email, data->'subject'->>'en' as subject, data->>'shipment' as shipment, data->>'kind' as kind, data->>'to' as org, data->>'person' as person, (data ? 'token' or data ? 'tokenSealed') as link from mails where id = any($1)", [ids]);
   const byId = new Map(rows.map((r) => [r.id, r]));
   let out = 0;
   for (const id of ids) {

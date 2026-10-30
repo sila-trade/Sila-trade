@@ -24,6 +24,7 @@ export function ActivityLog() {
   const [rows, setRows] = useState<Row[]>([]);
   const [more, setMore] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  const admin = !!me?.admin;
   const load = useCallback(async (before?: string) => {
     const p = new URLSearchParams({ ...(before ? { before } : {}), ...(q.trim() ? { q: q.trim() } : {}) });
     try {
@@ -32,8 +33,15 @@ export function ActivityLog() {
     } catch (e) { setProblem(problemText(e, tx)); }
   }, [q, tx]);
   // (searching waits for the typing to stop)
-  useEffect(() => { const t = setTimeout(() => void load(), 250); return () => clearTimeout(t); }, [load]);
+  useEffect(() => { if (!admin) return; const t = setTimeout(() => void load(), 250); return () => clearTimeout(t); }, [load, admin]);
   if (!me) return null;
+  // the log is the admins' to read, as the company's security is theirs to set
+  if (!admin) return (
+    <>
+      <PageHeader title={tx("Activity log", "سجل النشاط")} />
+      <Card><Empty icon="verify" title={tx("Only the company's admins read its activity log", "لا يطّلع على سجل النشاط إلا مسؤولو الشركة")} /></Card>
+    </>
+  );
   return (
     <>
       <PageHeader title={tx("Activity log", "سجل النشاط")} sub={tx("Who did what at the company, sign-ins included.", "من فعل ماذا في الشركة، بما في ذلك تسجيلات الدخول.")}

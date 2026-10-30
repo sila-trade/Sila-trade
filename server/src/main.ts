@@ -19,6 +19,7 @@ import { sweepRateLimits } from "./auth/ratelimit";
 import { sweepSessions } from "./auth/sessions";
 import { sweepSignatures } from "./auth/signing";
 import { sealOldFiles, sweepBlobs, useFilesKey } from "./core/blobs";
+import { sealOldTokens, useRowSecret } from "./core/sealed";
 import { anchoringFrom, anchorPending } from "./ledger/anchor";
 import { chainFrom, chainRound, recordRound, recordsFrom } from "./chain/chain";
 import { buildBatch } from "./ledger/batch";
@@ -50,6 +51,7 @@ if (sandboxOn(config)) setEnv({ sandbox: true });
 if (config.EBL === "off") setEnv({ ebl: false });
 loadTariffFile(tariffPath(config.TARIFF_FILE));
 useFilesKey(config);
+useRowSecret(config.APP_SECRET);
 const { db, pool, close } = await connect(config.DATABASE_URL, config.DB_DRIVER, config.DB_POOL);
 if (process.env.MIGRATE_ON_START !== "false") await migrate(db, config.DB_DRIVER);
 await ensureGenesis(pool);
@@ -114,6 +116,10 @@ if (config.ROLE !== "web") {
     let n = 0, k;
     try { while (!stopping && (k = await sealOldFiles(pool, 20)) > 0) n += k; } catch (e) { log.error({ err: (e as Error).message }, "encrypting older files"); }
     if (n) log.info(`${n} older file${n === 1 ? "" : "s"} encrypted`);
+    // and the links' tokens stored before they were sealed (core/sealed.ts)
+    let t = 0;
+    try { while (!stopping && (k = await sealOldTokens(pool, 200)) > 0) t += k; } catch (e) { log.error({ err: (e as Error).message }, "sealing older links"); }
+    if (t) log.info(`${t} stored link${t === 1 ? "" : "s"} sealed`);
   })();
   let running = false, again = false;
   const work = async () => {

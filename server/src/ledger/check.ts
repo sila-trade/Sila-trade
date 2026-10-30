@@ -1,6 +1,7 @@
 import type { Pool } from "pg";
 import { GENESIS, merkleRoot, rowDigest, verifyChain, type EventBody } from "@ledger/index";
 import { COLLS } from "../core/rows";
+import { openRow } from "../core/sealed";
 
 // The ledger checked against itself and against the data: each history link by link, each batch's root from its
 // leaves and its link to the batch before, and each row against the digest its latest event recorded. A row changed
@@ -45,7 +46,7 @@ export async function checkLedger(pool: Pool, opts: { chain?: string } = {}): Pr
   for (const coll of COLLS) {
     const ids = [...latest.keys()].filter((k) => k.startsWith(`${coll.table}:`)).map((k) => k.slice(coll.table.length + 1));
     if (!ids.length) continue;
-    const found = new Map((await pool.query<{ id: string; data: unknown }>(`select id, data from ${coll.table} where id = any($1)`, [ids])).rows.map((r) => [r.id, r.data]));
+    const found = new Map((await pool.query<{ id: string; data: unknown }>(`select id, data from ${coll.table} where id = any($1)`, [ids])).rows.map((r) => [r.id, openRow(coll.table, r.data)]));
     for (const id of ids) {
       rows++;
       const want = latest.get(`${coll.table}:${id}`), data = found.get(id);
