@@ -99,11 +99,11 @@ for (const c of DESKS) {
       const o = desk(c);
       // the commercial set alone reaches customs, not the desk
       const a = open([c.reach[0].code]);
-      put(a, "INV"); put(a, "PL");
+      put(a, "PL"); put(a, "INV");
       expect(file(a).customs.agencies ?? []).not.toContain(o.id);
       // the backstop: arriving within the head's days, nothing shipped yet
       const b = open([c.reach[0].code], { etd: 1, eta: MILESTONE.backstopDays - 1 });
-      put(b, "INV"); put(b, "PL");
+      put(b, "PL"); put(b, "INV");
       COMMANDS.remindDue(st, { org: "system", person: "system" });
       expect(file(b).customs.agencies ?? []).toContain(o.id);
     });
@@ -182,14 +182,15 @@ describe("customs: every post against its card", () => {
 
   it("the file reaches the post with the commercial set", () => {
     const id = open(["841810000000"]);
-    put(id, CUSTOMS.reachesWith[0]);
-    put(id, CUSTOMS.reachesWith[1]);
+    // (the packing list first: an invoice giving each line's packages and weights stands for one still to send, Customs
+    // Instruction 43/2024)
+    for (const t of [...CUSTOMS.reachesWith].reverse()) put(id, t);
     expect(file(id).customs.reachedAt).toBeTruthy();
   });
 
   part("customs:risk-only", "before the goods ship, a document's own errors are the trade's to fix, not a customs signal", () => {
     const id = open(["841810000000"]);
-    put(id, "INV"); put(id, "PL");
+    put(id, "PL"); put(id, "INV");
     file(id).checks = [{ key: "math", label: { en: "", ar: "" }, state: "fail", detail: { en: "Lines total 90 but the invoice says 100", ar: "" }, docs: [] }];
     expect(signalsOf(st, file(id)).map((x) => x.key)).not.toContain("check-math");
   });

@@ -356,7 +356,8 @@ export const POSTS: { id: string; mode: "sea" | "air" | "land"; code?: string }[
 ];
 
 export const CUSTOMS = {
-  /** the file reaches the post with the commercial set */
+  /** the file reaches the post with the commercial set: the invoice, and its packing list where the file asks one (Customs
+   * Instruction 43/2024) */
   reachesWith: ["INV", "PL"],
   /** before the goods ship, the pre-arrival desk ranks on risk alone */
   beforeShipment: ["origin", "export declaration", "valuation", "supplier sanctions", "supplier registry", "measures", "duplicate"],

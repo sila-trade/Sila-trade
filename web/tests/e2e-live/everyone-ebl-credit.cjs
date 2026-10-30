@@ -129,12 +129,13 @@ let t;
       await sp.fill("#l0-desc", "Steel office desks, 140 x 70 cm"); if (await sp.locator("#l0-hs").count()) await sp.fill("#l0-hs", "940330100000"); await sp.fill("#l0-qty", "150"); await sp.fill("#l0-unitPrice", "128");
       if (await sp.locator("#l0-origin").count()) await sp.locator("#l0-origin").selectOption("CN"); }],
     ["Packing list", async () => { await sp.fill("#e-number", "HD-PL-26-0412"); await sp.fill("#e-date", day(0)); await sp.fill("#l0-desc", "Steel office desks, 140 x 70 cm"); await sp.fill("#l0-packages", "150"); await sp.fill("#l0-netKg", "5250"); await sp.fill("#l0-grossKg", "5700"); }],
-    ["Certificate of origin", async () => { await sp.fill("#e-number", "CCPIT-FS-26-40188"); await sp.selectOption("#e-issuedIn", "CN"); if (await sp.locator("#e-issuingBody").count()) await sp.fill("#e-issuingBody", "CCPIT Foshan");
-      await sp.fill("#l0-desc", "Steel office desks, 140 x 70 cm"); if (await sp.locator("#l0-hs").count()) await sp.fill("#l0-hs", "940330"); await sp.selectOption("#l0-origin", "CN"); }],
   ]) {
     if (await openOnLink(sp, sp.link, name)) { await fill(); ok(await send(sp, SUP_PW, name), `the supplier sends the ${name.toLowerCase()}, signed`); }
     else ok(false, `the supplier's link has no ${name.toLowerCase()} to upload`);
   }
+  // (no certificate of origin: the credit doesn't call for one, and desks from China need none, the invoice stating their
+  // origin, Customs Instruction 43/2024)
+  ok(!(await openOnLink(sp, sp.link, "Certificate of origin")), "the supplier isn't asked for a certificate of origin");
   // its own bank, which the credit nominates to take the documents: named by its trade finance e-mail
   await sp.goto("about:blank"); await sp.goto(`${B}/request/?t=${sp.link}`); await sp.waitForTimeout(1800); await acceptOrder(sp);
   // optional, offered beside the eBL: the bank the supplier presents through

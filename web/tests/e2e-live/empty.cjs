@@ -198,16 +198,13 @@ const out = [];
   await sp.fill("#e-number", "BW-PL-26-0117"); await sp.fill("#e-date", day(0));
   await sp.fill("#l0-desc", "LED panel lights 600x600 mm, 40 W"); await sp.fill("#l0-packages", "240"); await sp.fill("#l0-netKg", "6240"); await sp.fill("#l0-grossKg", "6860");
   await send("the packing list");
-  ok(await open("Certificate of origin"), "then the certificate of origin");
-  await sp.fill("#e-number", "CCPIT-NB-26-77310"); await sp.selectOption("#e-issuedIn", "CN");
-  if (await sp.locator("#e-issuingBody").count()) await sp.fill("#e-issuingBody", "CCPIT Ningbo");
-  await sp.fill("#l0-desc", "LED panel lights 600x600 mm, 40 W"); if (await sp.locator("#l0-hs").count()) await sp.fill("#l0-hs", "940542"); await sp.selectOption("#l0-origin", "CN");
-  await send("the certificate of origin");
+  // (no certificate of origin: goods from China need none, the invoice stating their origin, Customs Instruction 43/2024)
+  ok(!(await open("Certificate of origin")), "and no certificate of origin: the invoice states the goods' origin");
   await sp.screenshot({ path: `${OUT}/empty-5-supplier.png`, fullPage: true });
-  const sent = await until(imp, (st) => ["BW-INV-26-0117", "BW-PL-26-0117", "CCPIT-NB-26-77310"].every((n) => Object.values(st.docs).some((d) => d.number === n)));
+  const sent = await until(imp, (st) => ["BW-INV-26-0117", "BW-PL-26-0117"].every((n) => Object.values(st.docs).some((d) => d.number === n)));
   const inv = Object.values(sent.docs).find((d) => d.number === "BW-INV-26-0117");
   ok(inv?.lines?.length === 1 && inv.lines[0].value === 23520 && inv.total === 23520 && /^[0-9a-f]{64}$/.test(inv.file?.sha256 ?? ""), `the importer has the invoice as stated (${inv?.lines?.length} line, USD ${inv?.total}), with its file`);
-  ok(["BW-PL-26-0117", "CCPIT-NB-26-77310"].every((n) => Object.values(sent.docs).some((d) => d.number === n)), "and the packing list and certificate");
+  ok(Object.values(sent.docs).some((d) => d.number === "BW-PL-26-0117"), "and the packing list");
 
   // ---- the supplier writes to the importer from its link; the importer reads it on the file and answers
   sp.link = req.token;

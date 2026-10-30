@@ -20,7 +20,7 @@ const photo = (shade) => {
   const out = []; const ok = (c, m) => { out.push((c ? "PASS " : "FAIL ") + m); if (process.env.TRACE) console.error(out[out.length - 1]); }; const errs = [];
   const reset = await fetch(`${B}/api/test/reset`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ scenario: "demo", password: PW }) });
   ok(reset.ok, "the server is back to the demo scenario");
-  fs.writeFileSync(path.join(OUT, "coc.pdf"), PDF); fs.writeFileSync(path.join(OUT, "coo.pdf"), Buffer.concat([PDF, Buffer.from("% coo\n")]));
+  fs.writeFileSync(path.join(OUT, "coc.pdf"), PDF); fs.writeFileSync(path.join(OUT, "pl.pdf"), Buffer.concat([PDF, Buffer.from("% pl\n")]));
   const browser = await chromium.launch();
   const page = async () => { const c = await browser.newContext({ viewport: { width: 1360, height: 900 } }); const p = await c.newPage(); p.on("pageerror", (e) => errs.push(e.message)); await c.addInitScript(() => localStorage.setItem("lang", "en")); return p; };
   const main = (p) => p.locator("main").innerText();
@@ -72,24 +72,26 @@ const photo = (shade) => {
   await keycloak(sup, "chen.wei@everbright-light.cn", PW);
   await sup.waitForURL(/\/trade\/shipment\//, { timeout: 20000 }).catch(() => {}); await sup.waitForTimeout(1800); await acceptOrder(sup);
   t = await main(sup);
-  ok(/SF-26-0412/.test(t) && /Certificate of origin/.test(t), "signed in, the supplier sees what it is asked for on the file, in its account");
-  const row = sup.locator("li").filter({ hasText: "Certificate of origin" }).getByRole("button", { name: "Upload" });
+  // (its packing list: the lamps from China need no certificate of origin, the invoice stating their origin, Customs
+  // Instruction 43/2024)
+  ok(/SF-26-0412/.test(t) && /Packing list/.test(t) && !/Certificate of origin/.test(t), "signed in, the supplier sees what it is asked for on the file, in its account");
+  const row = sup.locator("li").filter({ hasText: "Packing list" }).getByRole("button", { name: "Upload" });
   await ((await row.count()) ? row.first() : sup.getByRole("button", { name: "Upload" }).first()).click(); await sup.waitForTimeout(500);
   // a PDF that runs a script on opening isn't taken, and the sender is told why and what to do about it
-  fs.writeFileSync(path.join(OUT, "coo-script.pdf"), Buffer.from("%PDF-1.4\n1 0 obj << /Type /Catalog /OpenAction << /S /JavaScript /JS (app.alert(1)) >> >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n"));
-  await sup.locator("input[type=file]").first().setInputFiles(path.join(OUT, "coo-script.pdf")); await sup.waitForTimeout(1500);
+  fs.writeFileSync(path.join(OUT, "pl-script.pdf"), Buffer.from("%PDF-1.4\n1 0 obj << /Type /Catalog /OpenAction << /S /JavaScript /JS (app.alert(1)) >> >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n"));
+  await sup.locator("input[type=file]").first().setInputFiles(path.join(OUT, "pl-script.pdf")); await sup.waitForTimeout(1500);
   t = await sup.locator("body").innerText();
   ok(/carries what Sila doesn.t take/.test(t) && /print to PDF/.test(t), `a PDF that runs a script is refused, the sender told why and to save it as a plain PDF (${t.match(/[^\n]*(couldn.t be uploaded|doesn.t take)[^\n]*/)?.[0] ?? "no reason shown"})`);
-  await sup.locator("input[type=file]").first().setInputFiles(path.join(OUT, "coo.pdf")); await sup.waitForTimeout(1500);
-  await sup.fill("#e-number", "CCPIT-NB-2026-44120"); await sup.selectOption("#e-issuedIn", "CN");
-  // the certificate lists the file's three lines, as the chamber certified them
-  for (const [i, [desc, hs]] of [["LED panel lights 600x600 mm, 40 W", "940542"], ["LED bulbs E27, 12 W", "853952"], ["Aluminium fittings and drivers", "940599"]].entries()) {
+  await sup.locator("input[type=file]").first().setInputFiles(path.join(OUT, "pl.pdf")); await sup.waitForTimeout(1500);
+  await sup.fill("#e-number", "NB-PL-2026-0091");
+  // the packing list lists the file's three lines, each with its packages and weights
+  for (const [i, [desc, pk, net, gross]] of [["LED panel lights 600x600 mm, 40 W", "240", "6240", "6860"], ["LED bulbs E27, 12 W", "150", "1980", "2340"], ["Aluminium fittings and drivers", "60", "1520", "1700"]].entries()) {
     if (i > 0) await sup.getByRole("button", { name: "Add a line" }).click();
-    await sup.fill(`#l${i}-desc`, desc); if (await sup.locator(`#l${i}-hs`).count()) await sup.fill(`#l${i}-hs`, hs); await sup.selectOption(`#l${i}-origin`, "CN");
+    await sup.fill(`#l${i}-desc`, desc); await sup.fill(`#l${i}-packages`, pk); await sup.fill(`#l${i}-netKg`, net); await sup.fill(`#l${i}-grossKg`, gross);
   }
-  const signCoo = sup.getByRole("button", { name: /Sign and send into the file/ });
-  if (await signCoo.isDisabled()) throw new Error(`the certificate can't be signed: ${(await sup.locator("[role=dialog]").innerText()).split("\n").slice(-4).join(" / ")}`);
-  await signCoo.click(); await sup.waitForTimeout(400);
+  const signPl = sup.getByRole("button", { name: /Sign and send into the file/ });
+  if (await signPl.isDisabled()) throw new Error(`the packing list can't be signed: ${(await sup.locator("[role=dialog]").innerText()).split("\n").slice(-4).join(" / ")}`);
+  await signPl.click(); await sup.waitForTimeout(400);
   await signHere(sup, PW, /Sign and send/);
   await sup.waitForTimeout(3500);
   await sup.screenshot({ path: `${OUT}/2-supplier.png`, fullPage: true });
@@ -124,8 +126,8 @@ const photo = (shade) => {
   ok(/^DOC-[0-9A-Z]{16}$/.test(inv?.id ?? ""), `the server's rules name it with the server's own random id (${inv?.id})`);
 
   // ---- the importer's open screen hears about it without reloading
-  const st2 = await until(imp, (st) => Object.values(st.docs).some((d) => d.number === "CCPIT-NB-2026-44120"));
-  ok(Object.values(st2.docs).some((d) => d.number === "CCPIT-NB-2026-44120"), "the supplier's certificate reached the importer's view of the server");
+  const st2 = await until(imp, (st) => Object.values(st.docs).some((d) => d.number === "NB-PL-2026-0091"));
+  ok(Object.values(st2.docs).some((d) => d.number === "NB-PL-2026-0091"), "the supplier's packing list reached the importer's view of the server");
   // the importer's open file updates by itself (server-sent events), no reload
   let after = before;
   for (let i = 0; i < 30 && after <= before; i++) { await imp.waitForTimeout(400); after = inCount(await main(imp)); }

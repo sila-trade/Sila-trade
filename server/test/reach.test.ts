@@ -12,7 +12,9 @@ import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 // with the supplier's invoice and packing list, and each agency whose goods it is when the goods ship, its documents are
 // all in and checked, or its days before arrival come (desk-timing.test.ts). Until then no desk lists it and nobody
 // there is told. And goods re-exported from a GCC state (Spanish salmon from Dammam) are not a
-// GCC origin claim: no GCC certificate is asked for, and the certificate the Dammam chamber issues for them passes.
+// GCC origin claim: no GCC certificate is asked for, and the certificate the Dammam chamber issues for them passes. (Goods
+// of Spanish origin need no certificate at all, the invoice stating the origin, Customs Instruction 43/2024: the
+// importer asks for one where these tests send it.)
 
 const AT = "2026-10-01T09:00:00.000Z";
 const imp = { org: "gulf", person: "p-fatima" }, supplier = { org: "ningbo", person: "p-chen" };
@@ -23,6 +25,7 @@ const take = (id: string) => { const s = st.shipments.find((x) => x.id === id)!;
 const file = (id: string) => st.shipments.find((s) => s.id === id)!;
 const seat = (org: string) => ({ org, person: Object.values(st.people).find((p) => p.org === org)!.id });
 const line = { desc: { en: "Sockeye salmon (red salmon), frozen", ar: "سلمون أحمر مجمد" }, hs: "030311000000", qty: 2000, unit: "kg", unitPrice: 10, value: 20000, origin: "ES", packages: 200, netKg: 2000, grossKg: 2160 };
+const askCoo = (id: string) => COMMANDS.askDocument(st, imp, id, "COO", supplier.org);
 const send = (id: string, type: string, entered: Record<string, unknown>) => {
   const it = file(id).checklist.find((i) => i.type === type)!;
   COMMANDS.submitDocument(st, supplier, id, it.key, { name: `${type}.pdf`, size: 1000 }, "link", undefined, { number: `${type}-1`, date: "2026-10-01", ...entered });
@@ -47,6 +50,7 @@ describe("when a file reaches customs and the agencies", () => {
 
   it("before the supplier's invoice and packing list, nothing goes to customs or the agencies, by hand or automatically", () => {
     const id = take(COMMANDS.createShipment(st, imp, { ...SALMON, share: true, broker: "mirqab" }) as string);
+    askCoo(id);
     send(id, "COO", { issuedIn: "SA", issuingBody: "Asharqia Chamber", form: "general", lines: [{ ...line, hs: "030311" }] });
     expect(invoiceIn(file(id))).toBe(false);
     expect(releaseTargets(st, imp, file(id))).not.toContain("kgac");
@@ -81,6 +85,7 @@ describe("when a file reaches customs and the agencies", () => {
     const fresh = () => st.notices.slice(0, st.notices.length - notices);
     expect(fresh().filter((n) => n.org === "kgac").map((n) => n.title.en)).toEqual(["New file sent in"]);
     expect(fresh().filter((n) => n.org === "pafn").map((n) => n.title.en)).toEqual([expect.stringMatching(/^New file for you/)]);
+    askCoo(id);
     const after = st.notices.length;
     send(id, "COO", { issuedIn: "SA", issuingBody: "Asharqia Chamber", form: "general", legalised: true, lines: [{ ...line, hs: "030311" }] });
     expect(st.notices.slice(0, st.notices.length - after).filter((n) => n.org === "kgac" || n.org === "pafn")).toHaveLength(0);
@@ -118,6 +123,7 @@ describe("when a file reaches customs and the agencies", () => {
     const id = take(COMMANDS.createShipment(st, imp, { ...SALMON, share: true, broker: "mirqab" }) as string);
     expect(file(id).checklist.some((i) => i.rule === "O-COO-GCC")).toBe(false);
     send(id, "INV", { currency: "USD", incoterm: "CIF Shuwaikh Port", total: 20000, lines: [line] });
+    askCoo(id);
     send(id, "COO", { issuedIn: "SA", issuingBody: "Asharqia Chamber", form: "general", legalised: true, lines: [{ ...line, hs: "030311" }] });
     expect(file(id).checklist.some((i) => i.rule === "O-COO-GCC")).toBe(false);
     expect(originClaim(st, file(id))).toBeUndefined();

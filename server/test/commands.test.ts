@@ -74,15 +74,17 @@ async function both(caller: Caller, name: string, args: unknown[]) {
 }
 
 const CASES: [string, Caller, string, unknown[]][] = [
+  // (the packing list before the invoice: an invoice giving each line's packages and weights stands for one still to send,
+  // Customs Instruction 43/2024)
+  ["supplier submits the packing list", link("SF-26-0412", "ningbo", "p-chen"), "submitDocument", ["SF-26-0412", "PL", { name: "pl.pdf", size: 80_000 }, null, null, { number: "NB-PL-26-0091", packages: 320, grossKg: 3860, netKg: 3360 }]],
   ["supplier submits the invoice on its link, with its lines", link("SF-26-0412", "ningbo", "p-chen"), "submitDocument", ["SF-26-0412", "INV", { name: "invoice.pdf", size: 120_000 }, null, null, {
     number: "NB-INV-26-0091", date: "2026-10-01T06:00:00.000Z", currency: "USD", incoterm: "FOB Ningbo",
     lines: [
       { desc: { en: "LED lamps 9 W", ar: "مصابيح LED 9 واط" }, hs: "853952000001", qty: 12000, unit: "pcs", unitPrice: 0.62, value: 7440, netKg: 960, grossKg: 1140, packages: 120, origin: "CN", model: "EB-A60-9W" },
       { desc: { en: "LED panel fittings", ar: "وحدات إنارة LED" }, hs: "940542000000", qty: 800, unit: "pcs", unitPrice: 14.5, value: 11600, netKg: 2400, grossKg: 2720, packages: 200, origin: "CN" },
     ] }]],
-  ["supplier submits the packing list", link("SF-26-0412", "ningbo", "p-chen"), "submitDocument", ["SF-26-0412", "PL", { name: "pl.pdf", size: 80_000 }, null, null, { number: "NB-PL-26-0091", packages: 320, grossKg: 3860, netKg: 3360 }]],
   ["the supplier adds a note to the file", link("SF-26-0412", "ningbo", "p-chen"), "addDocument", ["SF-26-0412", "NOTE", null, { number: "NB-NOTE-26-1" }]],
-  ["importer reminds the supplier", seat("trade", "gulf", "p-fatima"), "requestItems", ["SF-26-0412", "ningbo", ["COO"]]],
+  ["importer reminds the supplier", seat("trade", "gulf", "p-fatima"), "requestItems", ["SF-26-0412", "ningbo", ["KTIR"]]],
   ["importer moves the dates", seat("trade", "gulf", "p-fatima"), "updateDates", ["SF-26-0412", "2026-10-06T06:00:00.000Z", "2026-10-26T06:00:00.000Z"]],
   ["importer shares a file with customs", seat("trade", "sahara", "p-hamad"), "setShared", ["SF-26-0409", true]],
   ["importer opens a new file", seat("trade", "gulf", "p-fatima"), "createShipment", [{ mode: "sea", country: "CN", locode: "CNNBO", post: "shuwaikh", etd: "2026-10-10T06:00:00.000Z", eta: "2026-11-02T06:00:00.000Z", exporter: "ningbo", broker: "mirqab", currency: "USD", incoterm: "FOB Ningbo", codes: ["940330100000"], value: 18000, share: true, payment: "open" }]],
@@ -99,7 +101,7 @@ const CASES: [string, Caller, string, unknown[]][] = [
   ["agency opens a file", seat("agency", "pafn", "p-dana"), "viewAgencyFile", ["SF-26-0389"]],
   ["agency plans sampling", seat("agency", "pafn", "p-dana"), "planAgency", ["SF-26-0389", "sample", { on: "2026-10-09T06:00:00.000Z", place: { en: "Nuwaiseeb border post", ar: "منفذ النويصيب" } }]],
   ["Sila records an agency's circular", seat("admin", "sila", "p-mariam"), "publishBan", [{ body: "pafn", ref: "PAFN-M-2026-031", issued: "2026-10-01T09:00:00+03:00", hs: ["0910"], product: { en: "Turmeric", ar: "كركم" }, countries: ["IN"], action: "test", hazard: { en: "Lead chromate", ar: "كرومات الرصاص" } }]],
-  ["supplier confirms what Sila read", seat("trade", "hansa", "p-jonas"), "resolveReview", ["RV-0409-COO", "DE"]],
+  ["supplier confirms what Sila read", seat("trade", "hansa", "p-jonas"), "resolveReview", ["RV-0409-INV", "DE"]],
   ["Sila verifies a supplier", seat("admin", "sila", "p-mariam"), "decideVerification", ["KYB-0091", true, "Registry extract matches"]],
   ["supplier changes its bank account", seat("trade", "siam", "p-somchai"), "changeAccount", ["123-4-56789-0", "Kasikornbank, KASITHBK"]],
   ["importer messages its broker", seat("trade", "gulf", "p-fatima"), "sendMessage", ["mirqab", { en: "The invoice is in", ar: "وصلت الفاتورة" }, "SF-26-0412"]],
@@ -244,8 +246,8 @@ describe("commands on a slice match the whole state", () => {
   it("the same idempotency key answers once", async () => {
     const c = seat("trade", "gulf", "p-fatima");
     run++;
-    const first = await execute(pool, c, "requestItems", ["SF-26-0412", "ningbo", ["COO"]], "same");
-    const again = await execute(pool, c, "requestItems", ["SF-26-0412", "ningbo", ["COO"]], "same");
+    const first = await execute(pool, c, "requestItems", ["SF-26-0412", "ningbo", ["KTIR"]], "same");
+    const again = await execute(pool, c, "requestItems", ["SF-26-0412", "ningbo", ["KTIR"]], "same");
     expect(first.replay).toBeUndefined();
     expect(again.replay).toBe(true);
   });

@@ -6,6 +6,7 @@ import { LIBRARY } from "./library";
 import type { Tone } from "../labels";
 import { partyPapers, roleOf } from "./parties";
 import { goodsRules } from "./regulation/checklist";
+import { ANTI_DUMPING } from "./regulation/antidumping";
 import type { BlKind, CheckState, DeclState, DocType, Goods, ItemState, Layer, Milestone, Mode, Org, Payment, Profile, Question, Rule, Shipment, Stage } from "./types";
 
 // initials of a body spelled out the first time a text uses them (spell.ts)
@@ -291,7 +292,10 @@ export const readField = (f: string): Bi => READ_FIELD[f] ?? b(f, f);
 // Common Customs Law, Art. 48), the invoice among them by the law itself (Art. 27(1))
 const S = {
   docs: b("GCC Common Customs Law, Art. 48: the documents the Director General specifies for a customs declaration", "قانون الجمارك الموحد لدول مجلس التعاون، المادة 48: المستندات التي يحددها المدير العام للبيان الجمركي"),
-  invoice: b("GCC Common Customs Law, Art. 27(1): a customs declaration is accompanied by a detailed original invoice; and Art. 48", "قانون الجمارك الموحد لدول مجلس التعاون، المادة 27(1): يُرفق بالبيان الجمركي أصل فاتورة مفصّلة؛ والمادة 48"),
+  invoice: b("GCC Common Customs Law, Art. 27(1): a customs declaration is accompanied by a detailed original invoice; and Art. 48; Customs Instruction 43/2024", "قانون الجمارك الموحد لدول مجلس التعاون، المادة 27(1): يُرفق بالبيان الجمركي أصل فاتورة مفصّلة؛ والمادة 48؛ والتعليمات الجمركية 43/2024"),
+  // (Customs Instruction 43/2024: a detailed invoice needs no packing list, and one stating the goods' origin, certified by
+  // the exporter, no certificate of origin, but for a duty-free origin claim)
+  instr43: b("GCC Common Customs Law, Art. 48; Customs Instruction 43/2024", "قانون الجمارك الموحد لدول مجلس التعاون، المادة 48؛ والتعليمات الجمركية 43/2024"),
   mandate: b("GCC Common Customs Law, Arts. 110–111: who may declare goods, and the delivery order endorsed to the broker", "قانون الجمارك الموحد لدول مجلس التعاون، المادتان 110 و111: من يجوز له التصريح عن البضاعة، وإذن التسليم المظهّر للمخلّص"),
   bl: b("GCC Common Customs Law, Arts. 30 and 48: the ship's manifest, and the documents a customs declaration needs", "قانون الجمارك الموحد لدول مجلس التعاون، المادتان 30 و48: بيان حمولة السفينة، والمستندات التي يحتاجها البيان الجمركي"),
   order: b("GCC Common Customs Law, Art. 111: the delivery order endorsed to the broker authorises the clearance", "قانون الجمارك الموحد لدول مجلس التعاون، المادة 111: إذن التسليم المظهّر للمخلّص تفويض بإتمام التخليص"),
@@ -317,12 +321,17 @@ export const approvedBody = (issuer?: string) => {
  * Kuwait's document rules: the source of every checklist (07 §5.2). A baseline for every import, then layers for the
  * transport mode, the origin and the type of goods. Each is written from the law it cites, the same at every post (ADR 0029).
  */
+/** The day after a day (YYYY-MM-DD): a measure in force until a day is no longer from the next. */
+const addDay = (d: string) => new Date(Date.parse(`${d}T00:00:00Z`) + 864e5).toISOString().slice(0, 10);
+
 export const RULES: Rule[] = [
   // baseline: every import
   { id: "B-INV", layer: "baseline", type: "INV", owner: "exporter", due: "before_shipping", when: {}, active: true, source: S.invoice,
-    note: b("Detailed, with quantities, values and weights; legalised by a chamber", "مفصّلة بالكميات والقيم والأوزان؛ مصدّقة من غرفة تجارة") },
-  { id: "B-PL", layer: "baseline", type: "PL", owner: "exporter", due: "before_shipping", when: { bulk: false }, active: true, source: S.docs,
-    note: b("Packages and weights per line, stamped", "الطرود والأوزان لكل بند، مختومة") },
+    note: b("Detailed: each line's goods by HS code, quantity and value, with its packages and gross and net weight; states the goods' origin; certified by the exporter", "مفصّلة: بضاعة كل بند برمز النظام المنسق وكميتها وقيمتها، مع طرودها ووزنها القائم والصافي؛ تذكر منشأ البضاعة؛ مصدّقة من المصدِّر") },
+  // (asked as the file opens, with the supplier's other documents; it comes off once the invoice gives each line's packages
+  // and weights, but for food, an invoice shipped in parts or a credit that calls for it: packingListOwed)
+  { id: "B-PL", layer: "baseline", type: "PL", owner: "exporter", due: "before_shipping", when: { bulk: false }, active: true, source: S.instr43,
+    note: b("Packages and weights per line, stamped. Not needed where the invoice gives each line's packages and gross and net weight, but for food, an invoice shipped in parts or a credit that calls for it", "الطرود والأوزان لكل بند، مختومة. لا تلزم إذا ذكرت الفاتورة طرود كل بند ووزنه القائم والصافي، إلا للأغذية أو لفاتورة تُشحن على أجزاء أو لاعتماد يطلبها") },
   // (bulk has no packages: the seller's weight certificate, from the draft survey or the shore scale, gives its weight)
   { id: "B-WEIGHT", layer: "baseline", type: "WEIGHT", owner: "exporter", due: "before_shipping", when: { bulk: true }, active: true, source: S.docs,
     note: b("The weight shipped in bulk, by draft survey or weighbridge, signed by whoever weighed it", "الوزن المشحون سائباً، بمسح الغاطس أو الميزان، موقّعة ممن وزنه") },
@@ -330,8 +339,14 @@ export const RULES: Rule[] = [
   { id: "B-MANDATE", layer: "baseline", type: "MANDATE", owner: "importer", due: "before_declaration", when: {}, active: true, source: S.mandate,
     note: b("Letter of representation for this shipment, signed in Sila (GCC Common Customs Law Arts. 110–111)", "خطاب التمثيل لهذه الشحنة، يُوقَّع في صلة (قانون الجمارك الموحد لدول مجلس التعاون، المادتان 110–111)") },
   // origin
-  { id: "O-COO", layer: "origin", type: "COO", owner: "exporter", due: "before_shipping", when: { origin: "other" }, active: true, source: S.docs,
-    note: b("Certified by the chamber of commerce and legalised by the Kuwaiti embassy", "مصدّقة من غرفة التجارة والسفارة الكويتية") },
+  // (customs needs none for goods of other origins: the invoice states the origin, certified by the exporter, Customs
+  // Instruction 43/2024; one names the producer, whose own anti-dumping rate is lower than the rate for the others: on
+  // the lines a measure covers, from the countries it names, while it is in force)
+  { id: "O-COO", layer: "origin", type: "COO", owner: "exporter", due: "before_shipping", active: true, source: S.instr43,
+    when: { trigger: { any: ANTI_DUMPING.map((m) => ({ all: [{ hs: m.hs }, ...(m.except ? [{ not: { hs: m.except } }] : []), { country: Object.keys(m.origins) }, { from: m.from },
+      ...(m.until ? [{ not: { from: addDay(m.until) } }] : [])] })) } },
+    note: b("Names the producer and is certified by the chamber of commerce", "تذكر المنتِج ومصدّقة من غرفة التجارة"),
+    optional: b("It names the producer: an anti-dumping duty in force on these goods is lower for the producers its instruction names", "تذكر المنتِج: رسم مكافحة الإغراق المفروض على هذه البضاعة أقل للمنتجين الذين تسمّيهم تعليماته") },
   { id: "O-COO-GCC", layer: "origin", type: "COO", label: b("GCC certificate of origin", "شهادة المنشأ الخليجية"), owner: "exporter", due: "before_shipping", when: { origin: "gcc" }, active: true, source: b("GCC customs union rules", "قواعد الاتحاد الجمركي الخليجي"),
     note: b("National product of a GCC state, for duty-free entry", "منتج وطني لدولة خليجية، للإعفاء من الرسوم") },
   { id: "O-COO-ARAB", layer: "origin", type: "COO", label: b("Arab certificate of origin (GAFTA)", "شهادة المنشأ العربية (منطقة التجارة الحرة العربية)"), owner: "exporter", due: "before_shipping", when: { origin: "arab" }, active: true, source: b("Greater Arab Free Trade Area, rules of origin", "منطقة التجارة الحرة العربية الكبرى، قواعد المنشأ"),

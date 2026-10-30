@@ -1055,7 +1055,12 @@ function handsOver() {
   if (pace === "seller-forwarder") ofItsOwn(s.exporter, "hands its documents to its forwarder", () => COMMANDS.handOver(st, actor(s.exporter!), id, to));
   if (pace === "hands-some") {
     const own = s.checklist.filter((i) => i.owner === s.exporter && handable(s, i) && isOpen(i) && !i.doc);
-    const one = own.find((i) => i.type === "PL") ?? own.find((i) => i.type === "COO") ?? own[0];
+    // (the packing list once the invoice is in and it is still owed: an invoice giving each line's packages and weights
+    // stands for one still to send, Customs Instruction 43/2024; never the transport document, which goes to whoever
+    // books the carriage)
+    const invoiced = s.checklist.some((i) => i.type === "INV" && !i.part && !!i.doc);
+    const kept = own.filter((i) => !TRANSPORT_ITEMS.includes(i.type) && (i.type !== "PL" || invoiced));
+    const one = kept.find((i) => i.type === "PL") ?? kept.find((i) => i.type === "COO") ?? kept.find((i) => i.type !== "INV") ?? kept[0];
     if (one) ofItsOwn(s.exporter, `hands its ${one.label.en.toLowerCase()} to its forwarder`, () => COMMANDS.handOver(st, actor(s.exporter!), id, to, [one.key]));
   }
   turned = !!file().handedTo?.length;
@@ -1171,6 +1176,9 @@ function entered(type: string, part?: number): Entered {
     // available with the seller's bank where the seller presents through it, else with any bank
     const plain = { ...base, currency: "USD", total: 100_000, latestShipment: iso(ETD + 10 * DAY).slice(0, 10), validUntil: iso(ETA + 30 * DAY).slice(0, 10), availableWith: how.sellerBank ? SELLER_BANK.name : "Any bank" };
     if (how.credit === "eucp") return { ...plain, rules: "EUCP LATEST VERSION" };
+    // (a seller that presents short holds back a document the credit lists: the packing list, which a credit listing it
+    // keeps on the file whatever the invoice gives, Customs Instruction 43/2024)
+    if (pace === "presents-short" && how.credit !== "terms") return { ...plain, calls: ["INV", "PL", ...s.checklist.filter((i) => TRANSPORT.includes(i.type) || i.type === "INSCERT").map((i) => i.type)] as Entered["calls"] };
     if (how.credit !== "terms") return plain;
     // its own terms: 10 days to present, an "about" amount, 120% cover under CIF and CIP, and its own list of documents,
     // an inspection certificate among them (which goes on the seller's list)
@@ -1225,9 +1233,9 @@ function sendTold(): boolean {
       if (tr && now >= Date.parse(file().etd ?? iso(ETD))) { submit(tr.key, org); return true; }
       continue;
     }
-    // (the broker that prepares early has the file before the seller's certificates are all in: the seller sends them
-    // once a broker has it)
-    if (pace === "prepares-early" && !turned && !file().broker && org === file().exporter && !["INV", "PL", "PROFORMA", "SETTLE"].includes(it.type) && !TRANSPORT.includes(it.type)) continue;
+    // (the broker that prepares early has the file before the seller's documents are all in: the seller sends them once
+    // a broker has it, its invoice too, which may stand for the packing list, Customs Instruction 43/2024)
+    if (pace === "prepares-early" && !turned && !file().broker && org === file().exporter && !["PROFORMA", "SETTLE"].includes(it.type) && !TRANSPORT.includes(it.type)) continue;
     // (the insurance certificate issued once the goods are loaded, the day after: a seller with its own transport
     // document sends that first, once the goods are loaded)
     if (pace === "insurance-late" && it.type === "INSCERT" && !once.has("ins-corrected")) {
@@ -2011,7 +2019,10 @@ function moveOnce(): boolean {
     }
   }
   // a rule Sila turns off while its document is still to come
-  const ruled = s.checklist.find((i) => i.owner === s.exporter && i.state === "to_submit" && st.rules.some((r) => r.id === i.rule && r.active && r.layer !== "baseline"));
+  // (a rule about the goods or their origin, else the packing list's, which the invoice may stand for anyway (Customs
+  // Instruction 43/2024): not the transport document's or the payment's, which the file can't go on without)
+  const ruledBy = (ok: (r: (typeof st.rules)[number]) => boolean) => s.checklist.find((i) => i.owner === s.exporter && i.state === "to_submit" && st.rules.some((r) => r.id === i.rule && r.active && ok(r)));
+  const ruled = ruledBy((r) => r.layer === "goods" || r.layer === "origin") ?? ruledBy((r) => r.id === "B-PL");
   if (pace === "rule-off" && !turned && ruled) { taking("sila", `turns off the rule asking the ${ruled.label.en}`, () => COMMANDS.toggleRule(st, actor("sila"), ruled.rule!)); return true; }
   // a paper bill the importer sends back once its originals reached it: the full set goes back to the bill's sender, and
   // the corrected bill is issued against it (its own originals then travel again)

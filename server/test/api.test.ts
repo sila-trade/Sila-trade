@@ -394,8 +394,9 @@ describe("request links", () => {
     s.link = "t-0412";
     const st = (await s.call("GET", "/api/state")).json().state;
     expect(st.shipments.map((x: { id: string }) => x.id)).toEqual(["SF-26-0412"]);
-    expect((await s.cmd("submitDocument", ["SF-26-0412", "COO"])).json().error).toBe("invalid_arguments");
-    expect((await s.cmd("submitDocument", ["SF-26-0412", "COO", null, null, null, { number: "CCPIT-NB-26-1", issuedIn: "CN", form: "general" }])).json().changed).toBe(true);
+    // (its packing list: the lamps from China need no certificate of origin, Customs Instruction 43/2024)
+    expect((await s.cmd("submitDocument", ["SF-26-0412", "PL"])).json().error).toBe("invalid_arguments");
+    expect((await s.cmd("submitDocument", ["SF-26-0412", "PL", null, null, null, { number: "NB-PL-26-1", packages: 10, grossKg: 100 }])).json().changed).toBe(true);
     expect((await s.cmd("confirmCodes", ["SF-26-0412"])).json().error).toBe("not_from_a_link");
     expect((await s.cmd("updateDates", ["SF-26-0361", "2026-10-06T06:00:00.000Z", "2026-10-26T06:00:00.000Z"])).json().error).toBe("outside_the_link");
     s.link = "t-not-a-real-link";
@@ -406,7 +407,7 @@ describe("request links", () => {
     await imp.login("fatima@gulfhorizon.com.kw");
     imp.link = "t-0412";
     expect((await imp.call("GET", "/api/state")).statusCode).toBe(200);
-    const sent = await imp.cmd("submitDocument", ["SF-26-0412", "COO", null, null, null, { number: "CCPIT-NB-26-9", issuedIn: "CN", form: "general" }]);
+    const sent = await imp.cmd("submitDocument", ["SF-26-0412", "PL", null, null, null, { number: "NB-PL-26-9", packages: 10, grossKg: 100 }]);
     expect([sent.statusCode, sent.json().error]).toEqual([403, "preview_only"]);
   });
   it("a link stops working once its party is off the file, the file is cancelled, or a bank's space has closed", async () => {
@@ -483,7 +484,8 @@ describe("request links", () => {
     await imp.login("talal@kap.com.kw");
     const open = (exporter: string, billKind: string) => imp.cmd("createShipment", [{ mode: "sea", country: "TH", locode: "THLCH", post: "shuwaikh", etd: "2026-10-12T06:00:00.000Z", eta: "2026-11-05T06:00:00.000Z", exporter, broker: "bahar", currency: "USD", incoterm: "FOB Laem Chabang", codes: ["401110100000"], share: false, payment: "open", billKind }]);
     const linkOf = async (file: string, org: string) => ((await imp.call("GET", "/api/state")).json().state.requests as { shipment: string; to: string; token: string }[]).find((r) => r.shipment === file && r.to === org)!.token;
-    const coo = { number: "TCC-26-0091", issuedIn: "TH", form: "general" };
+    // (its packing list: goods from Thailand need no certificate of origin, Customs Instruction 43/2024)
+    const pl = { number: "HY-PL-26-0091", packages: 10, grossKg: 100 };
     // the buyer and seller agreed on an eBL, to the supplier's order: its link opens the file and takes its documents,
     // and it acts on the eBL's title only once it registered
     const seller = (await imp.cmd("inviteOrg", ["Hat Yai Rubber Co", "TH", "export@hatyai-rubber.example", "exporter"])).json().result as string;
@@ -491,7 +493,7 @@ describe("request links", () => {
     const s = new Browser();
     s.link = await linkOf(file, seller);
     expect((await s.call("GET", "/api/state")).statusCode).toBe(200);
-    expect((await s.cmd("submitDocument", [file, "COO", null, null, null, coo])).json().changed).toBe(true);
+    expect((await s.cmd("submitDocument", [file, "PL", null, null, null, pl])).json().changed).toBe(true);
     const refused = await s.cmd("endorseEbl", [file, "kap"]);
     expect([refused.statusCode, refused.json().error]).toEqual([403, "register_first"]);
     // it writes to the buyer meanwhile, and registers: its contact sets the password from the e-mail
@@ -508,7 +510,7 @@ describe("request links", () => {
     const paid = (await open(cash, "paper")).json().result as string;
     const c = new Browser();
     c.link = await linkOf(paid, cash);
-    expect((await c.cmd("submitDocument", [paid, "COO", null, null, null, { ...coo, number: "TCC-26-0092" }])).json().changed).toBe(true);
+    expect((await c.cmd("submitDocument", [paid, "PL", null, null, null, { ...pl, number: "SL-PL-26-0092" }])).json().changed).toBe(true);
   });
   it("a forwarder abroad finishes sign-up from its link and then signs in like anyone", async () => {
     const imp = new Browser();

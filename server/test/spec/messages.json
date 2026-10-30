@@ -2240,6 +2240,14 @@
    ]
   },
   {
+   "en": "Also needed: invoice {n} and its packing list · {file}",
+   "ar": "مطلوب أيضاً: الفاتورة {n} وقائمة تعبئتها · {file}",
+   "to": [
+    "supplier"
+   ],
+   "mail": []
+  },
+  {
    "en": "Also needed: invoice {n} its packing list and certificate of origin · {file}",
    "ar": "مطلوب أيضاً: الفاتورة {n} وقائمة تعبئتها وشهادة منشئها · {file}",
    "to": [
@@ -2247,6 +2255,16 @@
    ],
    "mail": [
     "request"
+   ]
+  },
+  {
+   "en": "Also needed: Packing list · {file}",
+   "ar": "مطلوب أيضاً: قائمة التعبئة · {file}",
+   "to": [
+    "supplier"
+   ],
+   "mail": [
+    "documents_asked"
    ]
   },
   {

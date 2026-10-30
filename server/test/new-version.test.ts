@@ -29,9 +29,9 @@ describe("a new version of an added document", () => {
     expect(file().events.at(-1)?.action.en).toMatch(/^Insurance certificate replaced by version 2/);
     // only the latest takes a new version; a checklist item's document is corrected through its item
     expect(() => COMMANDS.addDocument(st, supplier, FILE, "INSCERT", undefined, { number: "LMC-1-B" }, v1.id)).toThrow(/latest version/);
-    COMMANDS.submitDocument(st, supplier, FILE, file().checklist.find((i) => i.type === "COO")!.key, { name: "coo.pdf", size: 1000 }, "link");
-    const coo = file().checklist.find((i) => i.type === "COO")!.doc!;
-    expect(() => COMMANDS.addDocument(st, supplier, FILE, "COO", undefined, { number: "C-2" }, coo)).toThrow(/Only a document your company added/);
+    COMMANDS.submitDocument(st, supplier, FILE, file().checklist.find((i) => i.type === "PL")!.key, { name: "pl.pdf", size: 1000 }, "link");
+    const pl = file().checklist.find((i) => i.type === "PL")!.doc!;
+    expect(() => COMMANDS.addDocument(st, supplier, FILE, "PL", undefined, { number: "P-2" }, pl)).toThrow(/Only a document your company added/);
   });
 
   it("goes to whoever had the earlier version, as it comes in on a file set to send automatically", () => {

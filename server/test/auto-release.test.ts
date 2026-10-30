@@ -16,7 +16,9 @@ const file = () => st.shipments.find((s) => s.id === FILE)!;
 const itemOf = (type: string) => file().checklist.find((i) => i.type === type)!;
 const send = (type: string) => COMMANDS.submitDocument(st, supplier, FILE, itemOf(type).key, { name: `${type}.pdf`, size: 1000 }, "link");
 
-beforeEach(() => { resetEnv(); st = seed(AT); });
+// (goods from China need no certificate of origin, the invoice stating the origin, Customs Instruction 43/2024: the
+// importer asks the supplier for one, the document these tests send)
+beforeEach(() => { resetEnv(); st = seed(AT); COMMANDS.askDocument(st, imp, FILE, "COO", supplier.org); });
 
 describe("a file set to send automatically", () => {
   it("is the importer's to set, and sends what was waiting at once", () => {
@@ -62,9 +64,9 @@ describe("a file set to send automatically", () => {
     // shared with customs: still nothing before the supplier's invoice and packing list; with them, what the post uses goes
     COMMANDS.setShared(st, imp, FILE, true);
     expect(seesDoc(st, file(), CUSTOMS, coo)).toBe(false);
-    send("INV");
-    expect(seesDoc(st, file(), CUSTOMS, coo)).toBe(false);
     send("PL");
+    expect(seesDoc(st, file(), CUSTOMS, coo)).toBe(false);
+    send("INV");
     expect(seesDoc(st, file(), CUSTOMS, coo)).toBe(true);
   });
 

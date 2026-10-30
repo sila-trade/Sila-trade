@@ -170,6 +170,9 @@ describe("the importer's release", () => {
   it("sends what came in with one signature, each document to the parties that use it", () => {
     const id = open("FOB Mundra", "INMUN", { forwarder: "wafra" });
     invoice(id, "FOB Mundra");
+    // (a certificate of origin the importer asks for: Indian rice needs none, the invoice stating the origin, Customs
+    // Instruction 43/2024)
+    COMMANDS.askDocument(st, imp, id, "COO", supplier.org);
     COMMANDS.submitDocument(st, supplier, id, item(id, "COO")!.key, { name: "co.pdf", size: 1000, sha256: "b".repeat(64) }, "link", undefined, { number: "CO-7" });
     const plan = releasePlan(st, file(id))!;
     const inv = item(id, "INV")!.doc!, co = item(id, "COO")!.doc!;

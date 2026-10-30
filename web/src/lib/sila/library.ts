@@ -114,13 +114,13 @@ export const LIBRARY: LibraryEntry[] = [
   // commercial
   E("INV", "commercial", "checked", b("Commercial invoice", "الفاتورة التجارية"), b("Invoice", "الفاتورة"),
     b("The seller's invoice: goods, quantities, values and terms.", "فاتورة البائع: البضائع والكميات والقيم والشروط."),
-    b("Required for every import; legalised by a chamber of commerce.", "مطلوبة لكل استيراد ومصدّقة من غرفة تجارة.")),
+    b("Required for every import; states the goods' origin, certified by the exporter (Customs Instruction 43/2024).", "مطلوبة لكل استيراد، تذكر منشأ البضاعة ومصدّقة من المصدِّر (التعليمات الجمركية 43/2024).")),
   E("PROFORMA", "commercial", "signed", b("Proforma invoice", "الفاتورة المبدئية"), b("Proforma invoice", "الفاتورة المبدئية"),
     b("The seller's quotation in invoice form, before shipping.", "عرض البائع بصيغة فاتورة قبل الشحن."),
     b("Used to open letters of credit, to pay in advance and to apply for permits.", "تُستخدم لفتح الاعتمادات وللدفع المقدّم ولطلب التصاريح.")),
   E("PL", "commercial", "checked", b("Packing list", "قائمة التعبئة"), b("Packing list", "قائمة التعبئة"),
     b("Packages, marks and weights per line, matching the invoice.", "الطرود والعلامات والأوزان لكل بند، مطابقة للفاتورة."),
-    b("Required for every import; stamped by the exporter.", "مطلوبة لكل استيراد ومختومة من المصدّر.")),
+    b("Stamped by the exporter. Not needed where the invoice gives each line's packages and gross and net weight, but for food, an invoice shipped in parts or a credit that calls for it (Customs Instruction 43/2024).", "مختومة من المصدّر. لا تلزم إذا ذكرت الفاتورة طرود كل بند ووزنه القائم والصافي، إلا للأغذية أو لفاتورة تُشحن على أجزاء أو لاعتماد يطلبها (التعليمات الجمركية 43/2024).")),
   E("WEIGHT", "commercial", "signed", b("Weight certificate", "شهادة الوزن"), b("Weight certificate", "شهادة الوزن"),
     b("A certified weighing of the cargo.", "وزن معتمد للبضاعة."),
     b("Bulk and regulated goods.", "البضائع السائبة والخاضعة للرقابة.")),
@@ -141,7 +141,7 @@ export const LIBRARY: LibraryEntry[] = [
   // origin
   E("COO", "origin", "checked", b("Certificate of origin", "شهادة المنشأ"), b("Certificate of origin", "شهادة المنشأ"),
     b("Where the goods were made, issued by a chamber of commerce. The GCC and Arab (GAFTA) certificates are its forms for duty-free entry.", "بلد صنع البضائع، تصدرها غرفة تجارة. والشهادتان الخليجية والعربية صيغتاها للإعفاء من الرسوم."),
-    b("Required on every import: the general certificate, or the GCC or Arab certificate for duty-free entry.", "مطلوبة في كل استيراد: الشهادة العامة، أو الخليجية أو العربية للإعفاء من الرسوم.")),
+    b("The GCC or Arab certificate for duty-free entry; otherwise only where an agency, a credit or a party asks for one, the invoice stating the origin (Customs Instruction 43/2024).", "الشهادة الخليجية أو العربية للإعفاء من الرسوم؛ وفي غير ذلك فقط إذا طلبتها جهة رقابية أو اعتماد أو أحد الأطراف، إذ تذكر الفاتورة المنشأ (التعليمات الجمركية 43/2024).")),
 
   // certificates, permits and approvals
   E("HEALTH", "certificates", "signed", b("Health certificate", "الشهادة الصحية"), b("Health certificate", "الشهادة الصحية"),

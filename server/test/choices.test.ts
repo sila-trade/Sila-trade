@@ -216,7 +216,9 @@ describe("the payment to and from no commercial value", () => {
 describe("the country of origin", () => {
   it("the importer corrects it before the declaration: the certificate of origin's form follows", () => {
     const id = open({ incoterm: "CPT Kuwait" });
-    expect(item(id, "COO")?.rule).toBe("O-COO");
+    // (from China, none: the invoice states the origin, Customs Instruction 43/2024; from the UAE, the GCC certificate for
+    // duty-free entry)
+    expect(item(id, "COO")).toBeUndefined();
     COMMANDS.correctDetails(st, imp, id, { origin: "AE" });
     expect(file(id).origin.country).toBe("AE");
     expect(item(id, "COO")?.rule).toBe("O-COO-GCC");

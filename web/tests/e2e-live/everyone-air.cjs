@@ -70,11 +70,8 @@ let t;
     await sp.fill("#e-number", "LW-PL-26-2210"); await sp.fill("#e-date", day(0)); await sp.fill("#l0-desc", "Wi-Fi 6 routers, model LW-AX3000");
     await sp.fill("#l0-packages", "100"); await sp.fill("#l0-netKg", "780"); await sp.fill("#l0-grossKg", "1040");
   });
-  await docOnLink("Certificate of origin", async () => {
-    await sp.fill("#e-number", "CCPIT-SZ-26-90314"); await sp.selectOption("#e-issuedIn", "CN");
-    if (await sp.locator("#e-issuingBody").count()) await sp.fill("#e-issuingBody", "CCPIT Shenzhen");
-    await sp.fill("#l0-desc", "Wi-Fi 6 routers, model LW-AX3000"); if (await sp.locator("#l0-hs").count()) await sp.fill("#l0-hs", "851762"); await sp.selectOption("#l0-origin", "CN");
-  });
+  // (no certificate of origin: goods from China need none, the invoice stating their origin, Customs Instruction 43/2024)
+  ok(!(await openOnLink(sp, tok(sup), "Certificate of origin")), "the supplier isn't asked for a certificate of origin: the invoice states the routers' origin");
   const afterInv = await until(col, (st) => st.shipments.find((x) => x.id === fileId)?.checklist.some((i) => i.type === "INV" && i.state === "checked"));
   const s1 = afterInv.shipments.find((x) => x.id === fileId);
   // (the Ministry of Information licenses the import before the goods ship, from the importer; PAI's certificate is decided

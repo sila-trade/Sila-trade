@@ -30,7 +30,7 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     await go("/trade/shipment/?id=SF-26-0415");
     // the stamp Sila read with low confidence comes first; once confirmed, every document is in: the documents reached the
     // bank as they came in, and are presented to it with the last one (no set to make first)
-    await p.getByRole("button", { name: /Embassy of Kuwait, Bangkok/ }).first().click(); await p.waitForTimeout(600);
+    await p.getByRole("button", { name: /Thai Chamber of Commerce/ }).first().click(); await p.waitForTimeout(600);
     { const next = p.locator(`section[aria-label="${t("Next step", "الخطوة التالية")}"]`);
       // (the scans go at once; the originals follow by courier, for the bank to examine)
       ok(new RegExp(t("^Send the originals to Qibla Bank", "^أرسل الأصول إلى بنك القبلة")).test(await next.innerText()) && await next.getByRole("link", { name: t("Record sending them", "سجّل الإرسال") }).count() === 1,

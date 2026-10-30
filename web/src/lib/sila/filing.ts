@@ -116,6 +116,8 @@ export function sheetRows(st: State, s: Shipment, broker: Org, { L, tx, lang }: 
   const tr = TRANSPORT_ITEMS.map((t) => docOf(st, s, t)).find(Boolean);
   // (bulk has no packing list: its weight is the seller's weight certificate's, else the bill's)
   const bulkWeight = !pl && s.bulk ? [docOf(st, s, "WEIGHT"), tr].find((d) => !!d?.grossKg) : undefined;
+  // (an invoice that gives the packages and weights stands for the packing list, Customs Instruction 43/2024)
+  const packed = pl ?? (!s.bulk && inv && ((inv.packages ?? 0) > 0 || (inv.grossKg ?? 0) > 0) ? inv : undefined);
   const dO = docOf(st, s, "DO"), pre = docOf(st, s, "PRE"), entry = paidAtEntry(st, s);
   const n = (x: number) => fmtNum(x, lang);
   const country = (c?: string) => (c ? L(COUNTRY[c] ?? { en: c, ar: c }) : "—");
@@ -132,7 +134,7 @@ export function sheetRows(st: State, s: Shipment, broker: Org, { L, tx, lang }: 
   const place = (p?: Bi, code?: string) => (p ? `${L(p)}${code ? ` (${code})` : ""}` : code ?? "—");
   const gcc = est.each.length > 0 && est.each.every((x) => x.gcc);
   // the packages' kind, where the packing list gives one kind for all of them
-  const kinds = [...new Set((pl?.lines ?? []).map((l) => l.kind))];
+  const kinds = [...new Set((packed?.lines ?? []).map((l) => l.kind))];
   const kind = kinds.length === 1 ? kinds[0] : undefined;
   // the certificates and permits the declaration lists: everything attached beyond the invoice, packing list and transport document
   // (and the certificates an agency reviews the declaration on, the health certificate for the food authority)
@@ -176,9 +178,9 @@ export function sheetRows(st: State, s: Shipment, broker: Org, { L, tx, lang }: 
     ],
     [
       // (goods of more than one origin: each item's is on its line)
-      { k: tx("Country of origin", "بلد المنشأ"), v: (() => { const cs = [...new Set(s.lines.map((l) => l.origin).filter(Boolean))]; return cs.length > 1 ? tx(`By item: ${cs.map(country).join(", ")}`, `حسب البند: ${cs.map(country).join("، ")}`) : country(cs[0] ?? s.origin.country); })(), from: coo },
-      { k: tx("Packages · gross · net", "الطرود · القائم · الصافي"), v: pl ? `${packagesIn(n(pl.packages ?? 0), kind, L, lang)} · ${n(pl.grossKg ?? 0)} ${unitIn("kg", lang)} · ${n(pl.netKg ?? 0)} ${unitIn("kg", lang)}`  : bulkWeight ? `${tx("In bulk", "سائبة")} · ${n(bulkWeight.grossKg ?? 0)} ${unitIn("kg", lang)} · ${bulkWeight.netKg ? `${n(bulkWeight.netKg)} ${unitIn("kg", lang)}` : "—"}` : "—", from: pl ?? bulkWeight },
-      { k: tx("Marks and numbers", "العلامات والأرقام"), v: pl?.marks || "—", from: pl?.marks ? pl : undefined, id: !!pl?.marks },
+      { k: tx("Country of origin", "بلد المنشأ"), v: (() => { const cs = [...new Set(s.lines.map((l) => l.origin).filter(Boolean))]; return cs.length > 1 ? tx(`By item: ${cs.map(country).join(", ")}`, `حسب البند: ${cs.map(country).join("، ")}`) : country(cs[0] ?? s.origin.country); })(), from: coo ?? inv },
+      { k: tx("Packages · gross · net", "الطرود · القائم · الصافي"), v: packed ? `${packagesIn(n(packed.packages ?? 0), kind, L, lang)} · ${n(packed.grossKg ?? 0)} ${unitIn("kg", lang)} · ${n(packed.netKg ?? 0)} ${unitIn("kg", lang)}`  : bulkWeight ? `${tx("In bulk", "سائبة")} · ${n(bulkWeight.grossKg ?? 0)} ${unitIn("kg", lang)} · ${bulkWeight.netKg ? `${n(bulkWeight.netKg)} ${unitIn("kg", lang)}` : "—"}` : "—", from: packed ?? bulkWeight },
+      { k: tx("Marks and numbers", "العلامات والأرقام"), v: packed?.marks || "—", from: packed?.marks ? packed : undefined, id: !!packed?.marks },
       { k: tx("Lines", "البنود"), v: String((shippedInvoice(st, s) ?? inv)?.lines?.length ?? 0), from: inv },
     ],
     [

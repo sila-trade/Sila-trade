@@ -91,12 +91,8 @@ let t;
     await sp.fill("#e-number", "HT-PL-26-0417"); await sp.fill("#e-date", day(-14)); await sp.fill("#l0-desc", "Unbleached kraftliner, 175 g/m2, in rolls");
     await sp.fill("#l0-packages", "48"); await sp.fill("#l0-netKg", "120000"); await sp.fill("#l0-grossKg", "121500");
   });
-  if (await openOnLink(sp, sp.link, "Certificate of origin")) {
-    await sp.fill("#e-number", "CCPIT-GZ-26-40417"); await sp.selectOption("#e-issuedIn", "CN");
-    if (await sp.locator("#e-issuingBody").count()) await sp.fill("#e-issuingBody", "CCPIT Guangzhou");
-    await sp.fill("#l0-desc", "Unbleached kraftliner"); if (await sp.locator("#l0-hs").count()) await sp.fill("#l0-hs", "480411"); await sp.selectOption("#l0-origin", "CN");
-    ok(await send(sp, "Zhao Min", "Certificate of origin"), "the supplier sends the certificate of origin, signed");
-  }
+  // (no certificate of origin: goods from China need none, the invoice stating their origin, Customs Instruction 43/2024)
+  ok(!(await openOnLink(sp, sp.link, "Certificate of origin")), "the supplier isn't asked for a certificate of origin: the invoice states the kraftliner's origin");
   await docOnLink("Bill of lading", async () => {
     for (const [sel, v] of [["#e-number", "COSU6417204"], ["#e-date", day(-12)], ["#e-vessel", "COSCO HARMONY"], ["#e-voyage", "041W"], ["#e-container", "CSNU6417201"], ["#e-packages", "48"], ["#e-grossKg", "121500"]]) if (await sp.locator(sel).count()) await sp.fill(sel, v);
     if (await sp.locator("#e-pol").count() && !(await sp.locator("#e-pol").inputValue()).trim()) await t.pickPort(sp, "Guangzhou").catch(() => {});

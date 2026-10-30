@@ -37,7 +37,7 @@ describe("a sandbox", () => {
     const b = new On();
     await b.login("mariam@sila.kw");
     b.link = "t-0412";
-    const r = await b.cmd("submitDocument", ["SF-26-0412", "COO", null, null, null, { number: "CCPIT-NB-26-SBX", issuedIn: "CN", form: "general" }]);
+    const r = await b.cmd("submitDocument", ["SF-26-0412", "PL", null, null, null, { number: "NB-PL-26-SBX", packages: 450, grossKg: 10900 }]);
     expect(r.statusCode, r.body).toBe(200);
     const cmd = (await pool.query<{ user_id: string | null; person: string; request: string | null }>("select user_id, person, request from commands where name = 'submitDocument' order by created_at desc limit 1")).rows[0];
     expect(cmd.request).toBe("REQ-0412");

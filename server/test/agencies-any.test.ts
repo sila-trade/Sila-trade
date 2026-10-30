@@ -35,7 +35,9 @@ beforeEach(() => { setEnv({ agencies: true, afterFiling: true }); });
 /** A file whose goods have shipped: the invoice, the packing list and the bill of lading in, sent as they come. */
 function sentIn(codes: string[]) {
   const id = take(COMMANDS.createShipment(st, imp, { ...BASE, codes }) as string);
-  for (const t of ["INV", "PL", "BL"]) {
+  // (the packing list before the invoice: an invoice giving each line's packages and weights stands for one still to send,
+  // Customs Instruction 43/2024)
+  for (const t of ["PL", "INV", "BL"]) {
     const it = file(id).checklist.find((i) => i.type === t)!;
     const by = it.owner === supplier.org ? supplier : { org: it.owner, person: Object.values(st.people).find((p) => p.org === it.owner && !p.left)!.id };
     COMMANDS.submitDocument(st, by, id, it.key, { name: `${t}.pdf`, size: 1000 }, by === supplier ? "link" : "member", undefined, { number: `${t}-1` });

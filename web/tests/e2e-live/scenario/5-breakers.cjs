@@ -55,8 +55,9 @@ stage("breakers", async (k) => {
   // ---------------------------------------------------------------- the supplier's documents and the forwarder's air waybill
   await F.onLink(sp, o.supTok, "Commercial invoice", await k.pdf("breakers-invoice.pdf", C.invoice(f, { number: f.invoiceNo, date: D.inv, payment: "Documents against payment through Commercial Bank of Kuwait" })), F.invoiceFields(f, f.invoiceNo, D.inv, "EUR"), f.supplier.contact);
   await F.onLink(sp, o.supTok, "Packing list", await k.pdf("breakers-packing.pdf", C.packing(f, { number: "RW-PL-04417", date: D.inv })), F.packingFields(f, "RW-PL-04417", D.inv), f.supplier.contact);
-  await F.onLink(sp, o.supTok, "Certificate of origin", await k.pdf("breakers-origin.pdf", C.origin(f, { number: "IHK-K-26-0418821", date: D.inv, chamber: "IHK Köln (Cologne Chamber of Commerce and Industry)", issuedIn: "Germany", chamberColor: "#1f3b70" })),
-    async (p) => { await p.fill("#e-number", "IHK-K-26-0418821"); if (await p.locator("#e-issuingBody").count()) await p.fill("#e-issuingBody", "IHK Köln"); if (await p.locator("#e-issuedIn").count()) await p.selectOption("#e-issuedIn", "DE"); await F.originLines(f)(p); }, f.supplier.contact);
+  // (no certificate of origin: goods from Germany need none, the invoice stating their origin, Customs Instruction 43/2024)
+  await go(sp, `/request/?t=${o.supTok}`);
+  ok(!(await sp.locator("li").filter({ hasText: "Certificate of origin" }).count()), "the supplier's link asks no certificate of origin: the invoice states the goods' origin");
   const ktir = C.certificate(f, { title: "Technical inspection report (KUCAS)", number: "TUVR-KUCAS-26-55180", date: day(-2), issuer: "TÜV Rheinland LGA Products GmbH", issuerColor: "#1d4f91",
     lines: ["Am Grauen Stein, 51105 Cologne", "Approved by PAI for the Kuwait conformity scheme"], text: "Pre-shipment inspection on 3 October: models RW-MCB-2P32C (IEC 60898-1) and RW-FL150 (IEC 60598-1, IP66) found in conformity with the Kuwaiti standards; quantities and markings verified against the invoice.",
     table: { cols: [["Model", "l"], ["Standard", "l"], ["Quantity", "r"], ["Result", "l"]], rows: [["RW-MCB-2P32C", "IEC 60898-1", "3,000", "Conforms"], ["RW-FL150", "IEC 60598-1", "400", "Conforms"]] } });
@@ -79,8 +80,8 @@ stage("breakers", async (k) => {
   await k.freightOnLink(fw, o.fwdTok, f.forwarder.contact, { number: "HAF-FI-26-118204", issuer: f.forwarder.name, currency: "EUR", total: 2380 });
   const frt = await until(fan, (st) => !!F.item(st, id, "FREIGHT")?.doc);
   ok(!!F.item(frt, id, "FREIGHT")?.doc, "FCA: the forwarder sends its freight invoice, signed; the freight is part of the customs value");
-  const sent = await until(fan, (st) => ["INV", "PL", "COO", "KTIR", "AWB"].every((t) => F.item(st, id, t)?.doc));
-  ok(["INV", "PL", "COO", "KTIR", "AWB"].every((t) => F.item(sent, id, t)?.doc), `the supplier's documents and the air waybill are in (${["INV", "PL", "COO", "KTIR", "AWB"].map((t) => `${t} ${F.item(sent, id, t)?.state}`).join(", ")})`);
+  const sent = await until(fan, (st) => ["INV", "PL", "KTIR", "AWB"].every((t) => F.item(st, id, t)?.doc));
+  ok(["INV", "PL", "KTIR", "AWB"].every((t) => F.item(sent, id, t)?.doc), `the supplier's documents and the air waybill are in (${["INV", "PL", "KTIR", "AWB"].map((t) => `${t} ${F.item(sent, id, t)?.state}`).join(", ")})`);
   await F.release(fan, id, [/^Customs/]);
 
   // ---------------------------------------------------------------- customs at the airport asks, in words, for the export declaration

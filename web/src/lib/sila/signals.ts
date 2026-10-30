@@ -150,13 +150,15 @@ export function signalsOf(st: State, s: Shipment, now = clock()): Signal[] {
     // parties' and their banks', on a document customs doesn't see)
     if (c.key === "measures" || c.key === "credit") continue;
     if (!shipped(s) && !RISK_CHECKS.includes(c.key)) continue;
-    // (an origin flag is the duty-free claim's, or goods no certificate of origin covers)
+    // (an origin flag is the duty-free claim's, goods no certificate of origin covers, or an invoice not stating the origin)
     const found = c.key === "origin" ? originClaim(st, s) : undefined;
     const claim = found?.state === "fail" || found?.state === "warn" ? found : undefined;
     const stake = claim ? claim.stake : c.key === "export" ? Math.round((exported?.under.reduce((a, g) => a + g.stake, 0) ?? 0) * 1000) / 1000 : 0;
     // a duty-free claim the certificate doesn't back weighs as a failed check, though it only flags
     const [level, why]: [Level, Bi] = claim?.state === "fail" ? ["high", b("Because the certificate does not back the duty-free claim: the duty is at stake", "لأن الشهادة لا تُثبت الإعفاء المطلوب: الرسوم معرّضة للخطر")]
       : c.state === "warn" && claim ? ["medium", b("Because the claim is not shown yet, not disproved", "لأن الإعفاء لم يُثبت بعد، ولم يُنفَ")]
+        // (without a certificate, the invoice states the origin: Customs Instruction 43/2024)
+        : c.state === "warn" && c.key === "origin" && !docOf(st, s, "COO") ? ["medium", b("Because the invoice doesn't state the goods' origin", "لأن الفاتورة لا تذكر منشأ البضاعة")]
         : c.state === "warn" ? ["medium", b("Because no certificate of origin on the file covers these goods", "لأن هذه البضائع لا تغطيها شهادة منشأ في الملف")]
         : c.key === "duplicate" ? ["high", b("Because the same document is on another file", "لأن المستند نفسه في ملف آخر")]
           : c.key === "math" ? ["high", b("Because the document's own figures do not add up", "لأن أرقام المستند نفسه لا تتطابق")]

@@ -30,7 +30,7 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
   t = await text();
   ok(/Confirm the legalisation stamp on your certificate of origin/.test(t), "Siam: Needs you asks it to confirm the stamp");
   await p.goto(B + "/trade/shipment/?id=SF-26-0415"); await p.waitForTimeout(900);
-  await p.getByRole("button", { name: "It says Embassy of Kuwait, Bangkok" }).first().click(); await p.waitForTimeout(500);
+  await p.getByRole("button", { name: "It says Thai Chamber of Commerce" }).first().click(); await p.waitForTimeout(500);
   let s = await st();
   let r = s.reviews.find((x) => x.shipment === "SF-26-0415");
   ok(r.state === "confirmed" && r.by === "p-somchai" && s.shipments.find((x) => x.id === "SF-26-0415").checklist.find((i) => i.type === "COO").state === "checked", "Siam confirmed; the certificate is checked");

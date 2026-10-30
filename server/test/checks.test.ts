@@ -11,7 +11,9 @@ import { REGISTRY } from "../src/core/registry";
 
 // The checks on a file's documents, as the real product runs them: each document holds only what its own sender
 // stated, each check passes when the documents agree and fails on the one that doesn't, and sending one document never
-// changes another.
+// changes another. (The packing list goes in before the invoice: an invoice giving each line's packages and weights
+// stands for one still to send, Customs Instruction 43/2024; and the certificate of origin, which goods from China need
+// only where someone asks for one, is asked for by the importer.)
 
 const AT = "2026-10-01T09:00:00.000Z";
 const FILE = "SF-26-0412";
@@ -37,14 +39,15 @@ const send = (type: string, e: Entered) => COMMANDS.submitDocument(st, supplier,
 // a correction, as in the product: the importer sends the document back and its sender sends a new version
 const resend = (type: string, e: Entered) => { COMMANDS.returnItem(st, importer, FILE, itemOf(type).key, { en: "Check it", ar: "راجعها" }); send(type, e); };
 const copy = (d: Doc) => JSON.parse(JSON.stringify(d));
+const askCoo = () => COMMANDS.askDocument(st, importer, FILE, "COO", supplier.org);
 
 describe("the checks on a file's documents", () => {
   beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
   beforeEach(() => { resetEnv(); installServerEnv(); st = seed(AT); });
 
   it("each document holds only what its sender stated: nothing from the file or from another document", () => {
-    send("INV", INV);
     send("PL", { number: "NB-PL-26-0091", lines: [line(GOODS[0], { qty: 0, unitPrice: 0, value: 0, hs: "" })] });
+    send("INV", INV);
     const pl = docOf("PL");
     // the packing list gave one line and no currency, incoterm or total: it holds none of the invoice's
     expect(pl.lines).toHaveLength(1);
@@ -80,7 +83,7 @@ describe("the checks on a file's documents", () => {
   });
 
   it("sending or correcting one document never changes another", () => {
-    send("INV", INV); send("PL", PL); send("COO", COO);
+    send("PL", PL); send("INV", INV); askCoo(); send("COO", COO);
     const before = { inv: copy(docOf("INV")), pl: copy(docOf("PL")), coo: copy(docOf("COO")) };
     // the packing list is corrected: the invoice and the certificate stay as their senders stated them
     resend("PL", { ...PL, number: "NB-PL-26-0091-A", lines: GOODS.map((g) => line(g, { qty: 0, unitPrice: 0, value: 0, grossKg: g.grossKg + 10 })) });
@@ -97,7 +100,7 @@ describe("the checks on a file's documents", () => {
   });
 
   it("weights and packages: pass when the invoice, packing list and transport document agree; fail on the one that doesn't", () => {
-    send("INV", INV); send("PL", PL);
+    send("PL", PL); send("INV", INV);
     expect(check("weights").state).toBe("pass");
     resend("PL", { ...PL, lines: GOODS.map((g, i) => line(g, { qty: 0, unitPrice: 0, value: 0, grossKg: i === 0 ? g.grossKg + 400 : g.grossKg })) });
     const c = check("weights");
@@ -126,7 +129,7 @@ describe("the checks on a file's documents", () => {
   });
 
   it("weights and packages: with three documents, the one that disagrees with the other two goes back alone", () => {
-    send("INV", INV); send("PL", PL);
+    send("PL", PL); send("INV", INV);
     const bl = file().checklist.find((i) => ["BL", "AWB", "CMR"].includes(i.type));
     expect(bl).toBeDefined();
     send(bl!.type, { number: "BL-0091", packages: 999, grossKg: 1 });
@@ -135,9 +138,9 @@ describe("the checks on a file's documents", () => {
   });
 
   it("weights and packages: either sender can correct, whichever document was wrong", () => {
-    // the invoice is in; the packing list comes in heavier: both go back
-    send("INV", INV);
+    // the packing list is in heavier than the invoice: both go back
     send("PL", { ...PL, lines: GOODS.map((g, i) => line(g, { qty: 0, unitPrice: 0, value: 0, grossKg: i === 0 ? g.grossKg + 400 : g.grossKg })) });
+    send("INV", INV);
     expect([itemOf("INV").state, itemOf("PL").state]).toEqual(["needs_correction", "needs_correction"]);
     // a new invoice stating the same weights: its sender stands by them, so the packing list is the one to correct
     resend("INV", { ...INV, number: "NB-INV-26-0091-B" });
@@ -158,16 +161,16 @@ describe("the checks on a file's documents", () => {
   });
 
   it("weights: under a kilogram apart is rounding (DOCDEX 241); a kilogram or more is a difference, however small a share", () => {
-    send("INV", INV);
     send("PL", { ...PL, lines: GOODS.map((g, i) => line(g, { qty: 0, unitPrice: 0, value: 0, grossKg: i === 0 ? g.grossKg + 0.7 : g.grossKg })) });
+    send("INV", INV);
     expect(check("weights").state).toBe("pass");
     resend("PL", { ...PL, lines: GOODS.map((g, i) => line(g, { qty: 0, unitPrice: 0, value: 0, grossKg: i === 0 ? g.grossKg + 30 : g.grossKg })) });
     expect(check("weights").state).toBe("fail");
   });
 
   it("a check only flags: its documents go back to their senders, but the declaration's approval isn't held; a document sent back by hand holds it", () => {
-    send("INV", INV);
     send("PL", { ...PL, lines: GOODS.map((g, i) => line(g, { qty: 0, unitPrice: 0, value: 0, grossKg: i === 0 ? g.grossKg + 30 : g.grossKg })) });
+    send("INV", INV);
     expect([itemOf("INV").state, itemOf("PL").state]).toEqual(["needs_correction", "needs_correction"]);
     const broker = file().broker!;
     expect(correctionsOpen(st, file(), broker)).toEqual([]);
@@ -175,7 +178,7 @@ describe("the checks on a file's documents", () => {
     resend("INV", { ...INV, total: 99999 });
     expect([check("math").state, itemOf("INV").state]).toEqual(["fail", "needs_correction"]);
     expect(correctionsOpen(st, file(), broker)).toEqual([]);
-    send("COO", COO);
+    askCoo(); send("COO", COO);
     COMMANDS.returnItem(st, importer, FILE, itemOf("COO").key, { en: "Check it", ar: "راجعها" });
     expect(correctionsOpen(st, file(), broker).map((i) => i.type)).toEqual(["COO"]);
   });
@@ -244,7 +247,7 @@ describe("the checks on a file's documents", () => {
   });
 
   it("declared: the packing list and the certificate of origin name the codes the invoice does", () => {
-    send("INV", INV); send("PL", PL); send("COO", COO);
+    send("PL", PL); send("INV", INV); askCoo(); send("COO", COO);
     expect(check("declared").state).toBe("pass");
     resend("COO", { ...COO, lines: [{ ...COO.lines![0], hs: "940541" }, ...COO.lines!.slice(1)] });
     const c = check("declared");
@@ -253,7 +256,7 @@ describe("the checks on a file's documents", () => {
   });
 
   it("origin: the invoice and the certificate of origin name the same country for each line", () => {
-    send("INV", INV); send("COO", COO);
+    send("INV", INV); askCoo(); send("COO", COO);
     expect(check("origin").state).toBe("pass");
     resend("COO", { ...COO, lines: [{ ...COO.lines![0], origin: "VN" }, ...COO.lines!.slice(1)] });
     const c = check("origin");
@@ -278,7 +281,7 @@ describe("the checks on a file's documents", () => {
   });
 
   it("duplicate: every paper issued for one consignment, not only the invoice; each goes back with its own reason", () => {
-    send("INV", INV); send("PL", PL); send("COO", COO);
+    send("PL", PL); send("INV", INV); askCoo(); send("COO", COO);
     expect(check("duplicate").detail.en).toBe("None of the 3 documents is on another file");
     // a later file carrying the same papers
     const later = structuredClone(file());
@@ -345,9 +348,9 @@ describe("the checks on a file's documents", () => {
   it("a document dated tomorrow in Kuwait is taken at any hour, as the sender's form allows; two days ahead is not", () => {
     // half past midnight in Kuwait: tomorrow is the 11th
     setEnv({ now: () => Date.parse("2026-10-09T21:30:00.000Z") });
+    expect(() => send("PL", { ...PL, date: "2026-10-12T06:00:00.000Z" })).toThrow(/after today/);
     send("INV", { ...INV, date: "2026-10-11T06:00:00.000Z" });
     expect(docOf("INV").date).toBe("2026-10-11T06:00:00.000Z");
-    expect(() => send("PL", { ...PL, date: "2026-10-12T06:00:00.000Z" })).toThrow(/after today/);
   });
 });
 

@@ -364,6 +364,55 @@ export function retariff(st: Pick<State, "docs" | "rules" | "posts">, s: Shipmen
   return out;
 }
 
+/** An invoice that gives each line's packages and its gross and net weight (Customs Instruction 43/2024). */
+export const detailedInvoice = (inv: Pick<Doc, "lines">) => !!inv.lines?.length && inv.lines.every((l) => l.packages > 0 && l.grossKg > 0 && l.netKg > 0);
+
+/**
+ * Why the file still needs an invoice's packing list (the first's, or a further invoice's by its `part`), or nothing
+ * where the invoice stands for it. An invoice that gives each line's packages and its gross and net weight stands for
+ * it (Customs Instruction 43/2024), but for food (each item's batch and expiry are read from it, PAFN Resolution 6/2023
+ * Arts. 15 and 54), an invoice shipped in parts (its packing list gives the part this file carries) and a credit that
+ * calls for one. Until the invoice is in, it is owed; goods in bulk have their weight certificate instead.
+ */
+export function packingListOwed(st: Pick<State, "docs">, s: Shipment, part?: number): Bi | undefined {
+  if (s.bulk) return undefined;
+  const at = part ? s.checklist.find((i) => i.type === "INV" && i.part === part && !i.question && !!i.doc) : undefined;
+  const inv = part ? (at ? st.docs[at.doc!] : undefined) : oneDocOf(st, s, "INV");
+  if (!inv) return { en: "The invoice isn't in yet", ar: "لم تصل الفاتورة بعد" };
+  if (!detailedInvoice(inv)) return { en: "The invoice doesn't give each line's packages and gross and net weight", ar: "لا تذكر الفاتورة طرود كل بند ووزنه القائم والصافي" };
+  if (inv.partial) return { en: "The invoice is shipped in parts: the packing list gives the part this shipment carries", ar: "تُشحن الفاتورة على أجزاء: تذكر قائمة التعبئة الجزء الذي تحمله هذه الشحنة" };
+  if (creditDoc(st, s)?.calls?.includes("PL")) return { en: "The letter of credit calls for it", ar: "يطلبها الاعتماد المستندي" };
+  const kw = tariffLines(goodsLines(st, s));
+  if (kw ? kw.some((l) => isFoodBy(l.agencies)) : s.category === "food" || s.category === "meat")
+    return { en: "The goods are food: it gives each item's batch and expiry", ar: "البضاعة غذائية: تذكر تشغيلة كل صنف وتاريخ انتهائه" };
+  return undefined;
+}
+
+/**
+ * The file's packing lists follow packingListOwed, each invoice's its own: the rules' item comes off while unsent once
+ * the invoice stands for it, and comes back where it is owed again (a corrected invoice without the detail, food, a
+ * credit calling for it), owed by whoever owes the invoice. Before the declaration only. Returns what changed.
+ */
+export function repack(st: Pick<State, "docs" | "rules" | "posts">, s: Shipment, rules: Rule[] = rulesAt(st)) {
+  const out = { added: [] as ChecklistItem[], dropped: [] as ChecklistItem[] };
+  if (isClosed(s)) return out;
+  const r = rules.find((x) => x.type === "PL" && x.layer === "baseline");
+  for (const inv of s.checklist.filter((i) => i.type === "INV" && !i.question)) {
+    const owed = !!packingListOwed(st, s, inv.part), it = s.checklist.find((i) => i.type === "PL" && i.part === inv.part && !i.question);
+    if (!owed && it && it.addedBy === "rules" && it.state === "to_submit" && !it.doc && !it.held) {
+      s.checklist = s.checklist.filter((i) => i !== it);
+      out.dropped.push(it);
+    }
+    if (!owed || it || !r || !ruleApplies(r, s) || !wanted(r, s)) continue;
+    // (a further invoice's, numbered as it is: addInvoice)
+    const base = itemFor(r, s), n = inv.part;
+    const add: ChecklistItem = n ? { ...base, key: `${base.key}-${n}`, label: b(`${DOC.PL.name.en} ${n}`, `${DOC.PL.name.ar} ${n}`), owner: inv.owner, ...(inv.dueAt ? { dueAt: inv.dueAt } : {}), part: n } : base;
+    s.checklist.push(add);
+    out.added.push(add);
+  }
+  return out;
+}
+
 /**
  * The documents the delivery terms call for (the freight invoice under E and F terms): added when the terms come to call
  * for one, and dropped while still unsent when they no longer do. Before the declaration only.
@@ -612,6 +661,9 @@ function together(ds: Doc[]): Doc {
 /** The file's document of a type to compare with the others: of one in several parts (invoices), once every part is in. */
 function wholeDocOf(st: Pick<State, "docs"> & Partial<Pick<State, "papers">>, s: Shipment, type: DocType): Doc | undefined {
   const d = docOf(st, s, type);
+  // (the packing lists only where each invoice has its own: one whose invoice stood for it, Customs Instruction 43/2024,
+  // leaves the others no whole to compare)
+  if (type === "PL" && d && s.checklist.some((i) => i.type === "INV" && !i.question && !s.checklist.some((x) => x.type === "PL" && x.part === i.part && !x.question && !!x.doc))) return undefined;
   return d && (!PARTED.includes(type) || s.checklist.every((i) => i.type !== type || !i.part || !!i.doc)) ? d : undefined;
 }
 
@@ -1698,20 +1750,23 @@ export function originLine(c: NonNullable<ReturnType<typeof originClaim>>): Bi {
 
 /** Each line's origin on the file, the invoice and the certificate of origin; the documents that differ from the file. */
 function originCheck(st: Pick<State, "docs" | "orgs">, s: Shipment, inv?: Doc): Check {
-  const label = b("Origin agrees and is certified", "المنشأ متطابق وموثّق بشهادة");
   const coo = docOf(st, s, "COO");
+  // (customs needs no certificate of origin but for a duty-free origin: the invoice states the origin, Customs Instruction
+  // 43/2024; one asked for anyway, by an agency, a credit or a party, is waited for)
+  const owed = !coo && s.checklist.some((i) => i.type === "COO" && !i.question && isOpen(i));
+  const label = coo || owed ? b("Origin agrees and is certified", "المنشأ متطابق وموثّق بشهادة") : b("Origin agrees", "المنشأ متطابق");
   const file = s.lines.length ? s.lines : inv?.lines ?? [];
   const origins = new Set([...file, ...(inv?.lines ?? []), ...(coo?.lines ?? [])].map((l) => l.origin));
   const barred = BARRED_ORIGINS.find((x) => x.countries.some((c) => origins.has(c)));
   if (barred) return { key: "origin", label, state: "fail", docs: [],
     detail: b(`${barred.r.what.en} (${citeText(barred.r.cite).en})`, `${barred.r.what.ar} (${citeText(barred.r.cite).ar})`) };
-  if (!inv || !coo) return { key: "origin", label, state: "pending", docs: [],
-    detail: !inv && !coo ? b("Waiting for the invoice and the certificate of origin", "بانتظار الفاتورة وشهادة المنشأ") : !coo ? b("Waiting for the certificate of origin", "بانتظار شهادة المنشأ") : b("Waiting for the invoice", "بانتظار الفاتورة") };
+  if (!inv || owed) return { key: "origin", label, state: "pending", docs: [],
+    detail: !inv && owed ? b("Waiting for the invoice and the certificate of origin", "بانتظار الفاتورة وشهادة المنشأ") : owed ? b("Waiting for the certificate of origin", "بانتظار شهادة المنشأ") : b("Waiting for the invoice", "بانتظار الفاتورة") };
   // where the sources part: "Germany on the file and the invoice, Austria on the certificate of origin"
   const diffs: { text: Bi; docs: string[] }[] = [];
-  const onCoo = cooLines(coo, file);
+  const onCoo = coo ? cooLines(coo, file) : [];
   file.forEach((l, i) => {
-    const said = [{ on: b("the file", "الملف"), cc: l.origin }, { on: b("the invoice", "الفاتورة"), cc: inv.lines?.[i]?.origin, doc: inv.id }, { on: b("the certificate of origin", "شهادة المنشأ"), cc: onCoo[i]?.origin, doc: coo.id }]
+    const said = [{ on: b("the file", "الملف"), cc: l.origin }, { on: b("the invoice", "الفاتورة"), cc: inv.lines?.[i]?.origin, doc: inv.id }, ...(coo ? [{ on: b("the certificate of origin", "شهادة المنشأ"), cc: onCoo[i]?.origin, doc: coo.id }] : [])]
       .filter((x) => x.cc);
     const ccs = [...new Set(said.map((x) => x.cc!))];
     if (ccs.length < 2) return;
@@ -1725,9 +1780,17 @@ function originCheck(st: Pick<State, "docs" | "orgs">, s: Shipment, inv?: Doc): 
       detail: b(`${shown.map((x) => x.text.en).join("; ")}${more ? `; and ${more} more` : ""}`, `${shown.map((x) => x.text.ar).join("؛ ")}${more ? `؛ و${more} أخرى` : ""}`) };
   }
   const where = joinBi([...new Set(file.map((l) => l.origin))].map(land));
+  // without a certificate, the invoice states the origin (Customs Instruction 43/2024)
+  if (!coo) {
+    const unstated = (inv.lines ?? []).filter((l) => !l.origin);
+    if (unstated.length) return { key: "origin", label, state: "warn", docs: [inv.id],
+      detail: b(`The invoice doesn't state the origin of ${unstated.slice(0, 2).map((l) => l.desc?.en ? lowerFirst(noStop(l.desc.en)) : l.hs).join(", ")}${unstated.length > 2 ? ` and ${unstated.length - 2} more` : ""} (Customs Instruction 43/2024)`, `لا تذكر الفاتورة منشأ ${unstated.slice(0, 2).map((l) => (l.desc?.ar ? noStop(l.desc.ar) : l.hs)).join("، ")}${unstated.length > 2 ? ` و${unstated.length - 2} أخرى` : ""} (التعليمات الجمركية 43/2024)`) };
+    return { key: "origin", label, state: "pass", docs: [inv.id], detail: b(`${where.en} on the file and the invoice`, `${where.ar} في الملف والفاتورة`) };
+  }
   const claim = originClaim(st, s);
   // goods a GCC or Arab certificate leaves out, of another origin: no certificate on the file covers them
-  const left = coo.form === "gcc" || coo.form === "arab" ? file.filter((l, i) => !onCoo[i] && originGroup(l.origin) !== coo.form) : [];
+  // (goods of other origins need none: their invoice states it, Customs Instruction 43/2024)
+  const left = coo.form === "gcc" || coo.form === "arab" ? file.filter((l, i) => !onCoo[i] && originGroup(l.origin) !== coo.form && originGroup(l.origin) !== "other") : [];
   if (left.length) {
     const form = coo.form === "gcc" ? b("GCC certificate", "الشهادة الخليجية") : b("Arab certificate", "الشهادة العربية");
     const each = left.slice(0, 2).map((l) => {
@@ -2129,7 +2192,7 @@ export function readDocument(
     ? { ...l, batch: `${l.hs.slice(0, 4)}-${hash(`${l.hs}|${s.id}|${i}`).slice(-5).toUpperCase()}`, produced: addDays(etd, -30 - i * 7), expires: addDays(etd, 365 - i * 60) } : l));
   const kucasQty = lines.reduce((n, l) => n + l.qty, 0);
   switch (type) {
-    case "INV": return { ...base, currency: s.currency, incoterm: s.incoterm, lines, total, packages, grossKg: gross, netKg: net, legalised: true, ...(s.payment === "lc" ? { creditRef: docNumber(s, "LC") } : {}), ...opts.extra };
+    case "INV": return { ...base, currency: s.currency, incoterm: s.incoterm, lines, total, packages, grossKg: gross, netKg: net, ...(s.payment === "lc" ? { creditRef: docNumber(s, "LC") } : {}), ...opts.extra };
     case "PL": return { ...base, lines: food, packages, grossKg: flaws.includes("weight") ? gross - 360 : gross, netKg: net, ...opts.extra };
     case "HEALTH": {
       const covered = food.filter((l) => l.batch);

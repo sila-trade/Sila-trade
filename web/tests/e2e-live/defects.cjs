@@ -1,7 +1,8 @@
 // A shipment going wrong, and put right, from an empty database, each party on its own screens (docs/build/DEFECTS.md):
 // the supplier's invoice states another Incoterms rule than the file's, and Sila's check sends it back (the correction
 // typed as people do, "CIF Shuwaikh" in the place); its packing list disagrees with the invoice on the packages, and both
-// are flagged until it sends one that agrees; the broker sends the certificate of origin back with its reason; on a second file the supplier
+// are flagged until it sends one that agrees; the importer asks for a certificate of origin the goods don't need (Customs
+// Instruction 43/2024), and the broker sends it back with its reason; on a second file the supplier
 // declines the order, and the importer names another. Every window where it goes wrong and where it is put right is kept
 // in English on a laptop and in Arabic on a phone (out/defects-*.png), to be read.
 // BASE=http://localhost:8080 node tests/e2e-live/defects.cjs
@@ -108,7 +109,15 @@ let t;
   ok(item(st, leds, "PL")?.state === "checked" && !fileOf(st, leds)?.checks.some((c) => c.state === "fail"), `the documents agree now (${fileOf(st, leds)?.checks.filter((c) => c.state === "fail").map((c) => c.key).join(", ") || "no check failing"})`);
   await shot("put-right-importer", col, `${B}/trade/shipment/?id=${leds}`, colAr);
 
-  // ---- 3. the broker sends the certificate of origin back, with its reason
+  // ---- 3. the importer asks the supplier for a certificate of origin (the panels from China need none, the invoice
+  // stating their origin, Customs Instruction 43/2024); the broker sends it back, with its reason
+  ok(!item(st, leds, "COO"), "the file asks no certificate of origin of goods from China");
+  await col.goto("about:blank"); await col.goto(`${B}/trade/shipment/?id=${leds}`); await col.waitForTimeout(1800);
+  await col.getByRole("button", { name: "Request a document" }).click(); await col.waitForTimeout(300);
+  await col.fill("#ask-title", "Certificate of origin"); await col.selectOption("#ask-from", sup.id);
+  await col.getByRole("button", { name: "Request it" }).click(); await col.waitForTimeout(800);
+  st = await until(col, (x) => item(x, leds, "COO")?.addedBy === "asked", 20000);
+  ok(item(st, leds, "COO")?.owner === sup.id, "the importer asks the supplier for one, on its list");
   if (await openOnLink(sp, link, "Certificate of origin")) {
     await sp.fill("#e-number", "CCPIT-XM-26-71204"); await sp.selectOption("#e-issuedIn", "CN"); if (await sp.locator("#e-issuingBody").count()) await sp.fill("#e-issuingBody", "CCPIT Xiamen");
     await sp.fill("#l0-desc", "LED panel lights, 600 x 600 mm"); if (await sp.locator("#l0-hs").count()) await sp.fill("#l0-hs", "940542"); await sp.selectOption("#l0-origin", "CN");
@@ -122,12 +131,12 @@ let t;
   const back = brk.locator("li").filter({ hasText: "Certificate of origin" }).getByRole("button", { name: "Return for correction" });
   if (await back.count()) {
     await back.first().click(); await brk.waitForTimeout(400);
-    await brk.locator("[role=dialog] textarea").fill("The certificate must be legalised by the Kuwaiti embassy in Beijing before customs accepts it.");
+    await brk.locator("[role=dialog] textarea").fill("The certificate doesn't name the producer of the panels.");
     await brk.screenshot({ path: `${t.OUT}/defects-${String(++n).padStart(2, "0")}-broker-returns-dialog-en.png`, fullPage: true });
     await brk.getByRole("button", { name: "Send back" }).click(); await brk.waitForTimeout(800);
   } else ok(false, `the broker has no way to send the certificate back: ${(await main(brk)).split("\n").slice(0, 16).join(" / ")}`);
   st = await until(col, (x) => item(x, leds, "COO")?.state === "needs_correction");
-  ok(item(st, leds, "COO")?.state === "needs_correction" && /legalised/.test(item(st, leds, "COO")?.reason?.en ?? ""), "the broker sends the certificate back with its reason");
+  ok(item(st, leds, "COO")?.state === "needs_correction" && /producer/.test(item(st, leds, "COO")?.reason?.en ?? ""), "the broker sends the certificate back with its reason");
   await shot("broker-returned-supplier", sp, linkUrl, supAr);
   ok(/Al-Waha Customs Clearance asked for the correction/.test(await main(sp)), "the supplier is told who asked for the correction");
   await shot("broker-returned-importer", col, `${B}/trade/shipment/?id=${leds}`, colAr);

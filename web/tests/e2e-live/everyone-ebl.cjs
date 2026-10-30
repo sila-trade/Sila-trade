@@ -112,7 +112,8 @@ let t;
   };
   await sp.goto("about:blank"); await sp.goto(`${B}/request/?t=${tok(sup)}`); await sp.waitForTimeout(1800); await acceptOrder(sp);
   const asked = (await sp.locator("li").allInnerTexts()).map((x) => x.split("\n")[0]).filter(Boolean);
-  ok(["Commercial invoice", "Packing list", "Certificate of origin", "Health certificate"].every((x) => asked.includes(x)), `the supplier's link asks for its invoice, packing list, certificate of origin and health certificate`);
+  // (no certificate of origin: rice from India needs none, the invoice stating its origin, Customs Instruction 43/2024)
+  ok(["Commercial invoice", "Packing list", "Health certificate"].every((x) => asked.includes(x)) && !asked.includes("Certificate of origin"), `the supplier's link asks for its invoice, packing list and health certificate, and no certificate of origin`);
   await docOnLink("Commercial invoice", async () => {
     await sp.fill("#e-number", "DGE-INV-26-0388"); await sp.fill("#e-date", day(0)); await sp.selectOption("#e-currency", "USD");
     await sp.fill("#l0-desc", "Basmati rice, 1121 sella, 25 kg bags"); if (await sp.locator("#l0-hs").count()) await sp.fill("#l0-hs", "100630000000"); await sp.fill("#l0-qty", "38000"); await sp.fill("#l0-unitPrice", "1.12");
@@ -123,11 +124,6 @@ let t;
     await sp.fill("#l0-packages", "1520"); await sp.fill("#l0-netKg", "38000"); await sp.fill("#l0-grossKg", "38456");
     for (const [id, v] of [["#l0-batch", "DGE-B-2609-14"], ["#l0-produced", day(-20)], ["#l0-expires", day(700)]]) if (await sp.locator(id).count()) await sp.fill(id, v);
   });
-  await docOnLink("Certificate of origin", async () => {
-    await sp.fill("#e-number", "EIC-COO-26-55821"); await sp.selectOption("#e-issuedIn", "IN");
-    if (await sp.locator("#e-issuingBody").count()) await sp.fill("#e-issuingBody", "Export Inspection Council of India");
-    await sp.fill("#l0-desc", "Basmati rice, 1121 sella, 25 kg bags"); if (await sp.locator("#l0-hs").count()) await sp.fill("#l0-hs", "100630"); await sp.selectOption("#l0-origin", "IN");
-  });
   await docOnLink("Health certificate", async () => {
     await sp.fill("#e-number", "EIC-HC-26-10944");
     for (const [id, v] of [["#e-issuingBody", "Export Inspection Council of India"], ["#e-validUntil", day(120)], ["#e-verifyRef", "EIC-HC-26-10944"], ["#e-produced", day(-20)], ["#e-date", day(0)], ["#c-packages", "1520"], ["#c-net", "38000"], ["#c-batches", "DGE-B-2609-14"]]) if (await sp.locator(id).count()) await sp.fill(id, v);
@@ -137,9 +133,9 @@ let t;
     await sp.fill("#e-number", "PQ-MUM-26-77412");
     for (const [id, v] of [["#e-issuingBody", "Plant Quarantine Station, Mumbai"], ["#e-validUntil", day(60)], ["#e-date", day(0)]]) if (await sp.locator(id).count()) await sp.fill(id, v);
   });
-  const sent = await until(col, (st) => ["PQ-MUM-26-77412", "DGE-INV-26-0388", "DGE-PL-26-0388", "EIC-COO-26-55821", "EIC-HC-26-10944"].every((n) => Object.values(st.docs).some((d) => d.number === n)));
+  const sent = await until(col, (st) => ["PQ-MUM-26-77412", "DGE-INV-26-0388", "DGE-PL-26-0388", "EIC-HC-26-10944"].every((n) => Object.values(st.docs).some((d) => d.number === n)));
   const s1 = sent.shipments.find((x) => x.id === fileId);
-  ok(["INV", "PL", "COO", "HEALTH", "PHYTO"].every((ty) => s1.checklist.find((i) => i.type === ty)?.state === "checked"), `the supplier's five documents are in and checked (${s1.checklist.filter((i) => ["INV", "PL", "COO", "HEALTH", "PHYTO"].includes(i.type)).map((i) => `${i.type} ${i.state}`).join(", ")})`);
+  ok(["INV", "PL", "HEALTH", "PHYTO"].every((ty) => s1.checklist.find((i) => i.type === ty)?.state === "checked"), `the supplier's four documents are in and checked (${s1.checklist.filter((i) => ["INV", "PL", "HEALTH", "PHYTO"].includes(i.type)).map((i) => `${i.type} ${i.state}`).join(", ")})`);
   ok(s1.checklist.some((i) => i.type === "PAAF" && i.owner === s1.importer), "and the importer is asked for PAAF's import permit");
 
   // ================================================================ the forwarder issues the bill of lading in Sila as an eBL

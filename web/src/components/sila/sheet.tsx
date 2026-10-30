@@ -81,7 +81,9 @@ export function RequirementSheet({ s, me, itemKey, onClose, onSubmit, onRemind, 
     PL: v("issue and stamp it", "أصدروها واختموها", "issues and stamps it", "يصدرها ويختمها"),
     COO: group === "gcc" ? v("get the GCC certificate from the chamber", "احصل على الشهادة الخليجية من الغرفة", "gets the GCC certificate from the chamber", "يحصل على الشهادة الخليجية من الغرفة")
       : group === "arab" ? v("get the Arab certificate from the chamber", "احصل على الشهادة العربية من الغرفة", "gets the Arab certificate from the chamber", "يحصل على الشهادة العربية من الغرفة")
-        : v("get it from the chamber, legalised by Kuwait's embassy where it requires it", "احصل عليها من الغرفة مصدّقة من سفارة الكويت حيث تطلب ذلك", "gets it from the chamber, legalised by Kuwait's embassy where it requires it", "يحصل عليها من الغرفة مصدّقة من سفارة الكويت حيث تطلب ذلك"),
+        // (PAAF's veterinary quarantine asks it attested by Kuwait's embassy, for animals and their products)
+        : it.rule === "G-COO-VET" ? v("get it from the chamber, attested by Kuwait's embassy", "احصل عليها من الغرفة معتمدة من سفارة الكويت", "gets it from the chamber, attested by Kuwait's embassy", "يحصل عليها من الغرفة معتمدة من سفارة الكويت")
+          : v("get it from the chamber", "احصل عليها من الغرفة", "gets it from the chamber", "يحصل عليها من الغرفة"),
     BL: v("get it from the shipping line once the goods are loaded", "احصل عليها من الخط الملاحي بعد تحميل البضاعة", "gets it from the shipping line once the goods are loaded", "يحصل عليها من الخط الملاحي بعد تحميل البضاعة"),
     EBL: v("pass the eBL on in Sila", "انقلوا البوليصة الإلكترونية في صلة", "passes the eBL on in Sila", "ينقل البوليصة الإلكترونية في صلة"),
     AWB: v("get it from the airline when the goods fly", "احصل عليها من شركة الطيران عند الإقلاع", "gets it from the airline when the goods fly", "يحصل عليها من شركة الطيران عند الإقلاع"),

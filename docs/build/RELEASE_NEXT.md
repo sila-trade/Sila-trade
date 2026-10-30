@@ -53,6 +53,25 @@ goes live on the owner's word, in one deploy; this note then takes that day's da
    fetched in Kuwait): the six of its 53 lines Sila's tariff had without the Ministry (2403.99.21, 3824.99.99.99.99,
    8543.40.10 to .90) now carry it, marked with the instruction. The review of the full set, item by item, with what was
    used and what wasn't (stale 2012 lists, a mislabelled tariff scrape): `KUWAIT-SOURCES-REVIEW-2.md`.
+8. **The certificate of origin and the packing list as Customs Instruction 43/2024 asks them** (the owner, 30 October).
+   - A certificate of origin only for a duty-free origin: the GCC certificate, the Arab certificate. For other goods the
+     invoice states the origin, certified by the exporter, and the origin check reads it (a line stating none is
+     flagged). One is still asked where PAAF's veterinary quarantine asks it (animals and their products from outside
+     the GCC, attested by the Kuwaiti embassy), where a credit calls for one, or where a party requests it; on goods an
+     anti-dumping measure covers, from a country it names, one naming the producer is good to add (its own rate).
+   - The packing list is asked as the file opens, and comes off while unsent once the invoice gives each line's packages
+     and gross and net weight. It stays for food (each item's batch and expiry), for an invoice shipped in parts and
+     under a credit that calls for one; it comes back, its supplier told why, if a corrected invoice drops them. A
+     further invoice's packing list follows that invoice. The declaration sheet takes the packages and weights from the
+     invoice where there is no packing list.
+   - Files already running take it as the release starts: an unsent certificate of origin the rules no longer ask, and
+     a packing list a detailed invoice stands for, come off with the reason in the file's history; the importer and its
+     broker are told.
+   - The embassy's legalisation goes from the guide, the library, the FAQ and the document sheet, but for PAAF's own.
+   - Rests on: Customs Instruction 43/2024 (18 August 2024), checked against Al-Rai's report of 19 August 2024; for food,
+     PAFN Resolution 6/2023, Arts. 15 and 54; for PAAF's certificate, the GCC Veterinary Quarantine Law, Art. 5.
+   - The run pack for shipments 1 to 3 (Shsh) says so: shipment 3's certificate, which carries its planted defect, is
+     requested by the importer.
 
 ## Checks
 
@@ -62,13 +81,22 @@ goes live on the owner's word, in one deploy; this note then takes that day's da
   origin or line none) on the database: 22.
 - The release gate on `1c12ce6`, `scripts/check.sh --full`: every walk with its checks on every party's screen (6,935
   tests), the text audit, the coverage floor and the web build; the database lane run alone once Keycloak was up (401).
-
-## Not in it
-
-- The paused upload checks (`wip/document-pairs-2026-10-30`): dropped by the owner, 30 October. The branch is deleted
-  here; deleting it on GitHub was refused (403), so it stays there unmerged.
 - Item 4: `scripts/check.sh` (core tests: 1,500); every view looked at on a phone's width.
 - Item 5: `rules-in-force.test.ts` and `library.test.ts` (17): each measure's lines, origins, named producers and their
   other names, the annex's rate, the open end, the lines it leaves out; the signal's words.
 - Item 7: every one of the instruction's 53 lines carries the Ministry; only the six carry the instruction
   (`rules-in-force.test.ts`).
+- Item 8: `origin-packing.test.ts` (8): the certificate by origin, PAAF's, the anti-dumping one good to add from the
+  measure's countries only; the packing list off with a detailed invoice, back with one that isn't, its supplier asked
+  and told why; kept for food and an invoice in parts; the release taking a running file with it, and a new tariff
+  version asking nothing again. `several-invoices.test.ts`: each invoice's packing list follows that invoice, and a
+  further invoice can be added once the first's came off (it couldn't: found by this test). Every core test with every
+  walk (9,293), the walks' turns kept to what they test (a rule turned off is a goods or origin rule, a document handed
+  on is one that stays); `scripts/check.sh --db` (core 1,511, database 409). The tests that sent the invoice before the
+  packing list send it after, and those that used a certificate of origin as any document use the packing list or ask
+  for one.
+
+## Not in it
+
+- The paused upload checks (`wip/document-pairs-2026-10-30`): dropped by the owner, 30 October. The branch is deleted
+  here; deleting it on GitHub was refused (403), so it stays there unmerged.

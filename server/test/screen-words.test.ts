@@ -63,7 +63,8 @@ describe("a party waited on for documents due on different days (finding 21)", (
     const p = planOf("gulf", id);
     expect(p.title).toBe("Waiting on Ningbo Everbright Lighting");
     // the invoice's day for the documents due with it, and the bill of lading's own
-    expect(p.body).toMatch(/^Invoice, packing list and certificate of origin, due [^;]+; bill of lading, due /);
+    // (no certificate of origin: the invoice states the goods' origin, Customs Instruction 43/2024)
+    expect(p.body).toMatch(/^Commercial invoice and packing list, due [^;]+; bill of lading, due /);
   });
 });
 

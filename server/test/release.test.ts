@@ -17,7 +17,7 @@ const file = (x = st) => x.shipments.find((s) => s.id === FILE)!;
 const itemOf = (type: string, x = st) => file(x).checklist.find((i) => i.type === type)!;
 const send = (type: string, a = supplier) => COMMANDS.submitDocument(st, a, FILE, itemOf(type).key, { name: `${type}.pdf`, size: 1000 }, "link");
 // the file reaches the post with the supplier's invoice and packing list, sent to customs
-const reach = () => { send("INV"); send("PL"); COMMANDS.releaseDocuments(st, imp, FILE, [CUSTOMS], [itemOf("INV").doc!]); };
+const reach = () => { send("PL"); send("INV"); COMMANDS.releaseDocuments(st, imp, FILE, [CUSTOMS], [itemOf("INV").doc!]); };
 
 beforeEach(() => { resetEnv(); st = seed(AT); });
 
@@ -78,7 +78,9 @@ describe("a document sent into a file", () => {
     const due = () => file().checklist.filter((i) => (i.state === "to_submit" || i.state === "needs_correction") && gateOf(i) !== "release");
     for (let round = 0; round < 4 && due().length; round++) {
       // a paper bill says how many originals were issued, as the form asks
-      for (const i of due().filter((x) => x.type !== "DO")) COMMANDS.submitDocument(st, by(i.owner), FILE, i.key, { name: `${i.type}.pdf`, size: 1000 }, i.owner === supplier.org ? "link" : "member",
+      // (one an earlier document took off the list is not sent: the packing list a detailed invoice stands for, Customs
+      // Instruction 43/2024)
+      for (const i of due().filter((x) => x.type !== "DO")) if (file().checklist.includes(i)) COMMANDS.submitDocument(st, by(i.owner), FILE, i.key, { name: `${i.type}.pdf`, size: 1000 }, i.owner === supplier.org ? "link" : "member",
         i.type === "BL" ? { originals: { issued: 3 } } : undefined);
       for (const r of st.reviews.filter((x) => x.shipment === FILE && x.state === "open")) COMMANDS.resolveReview(st, by(st.docs[r.doc].submittedBy), r.id);
     }
@@ -101,7 +103,7 @@ describe("a document sent into a file", () => {
   it("in a new version goes to the importer first again, suggested to whoever had the one before", () => {
     // (agencies on Sila: a later stage, off in the MVP)
     setEnv({ agencies: true, afterFiling: true });
-    send("INV"); send("PL");
+    send("PL"); send("INV");
     const v1 = itemOf("INV").doc!;
     COMMANDS.releaseDocuments(st, imp, FILE, ["mirqab", CUSTOMS], [v1]);
     COMMANDS.returnItem(st, imp, FILE, itemOf("INV").key, { en: "Wrong consignee", ar: "المرسل إليه خطأ" });
@@ -115,7 +117,7 @@ describe("a document sent into a file", () => {
   });
 
   it("in a new version reaches whoever had the one before, by itself on a file that sends automatically", () => {
-    send("INV"); send("PL");
+    send("PL"); send("INV");
     const v1 = itemOf("INV").doc!;
     COMMANDS.releaseDocuments(st, imp, FILE, ["mirqab", CUSTOMS], [v1]);
     COMMANDS.setDistribution(st, imp, FILE, true);
@@ -132,7 +134,7 @@ describe("a document sent into a file", () => {
 describe("who may release, and to whom", () => {
   it("the importer, to the parties the file names; releasing to customs shares the file", () => {
     COMMANDS.setShared(st, imp, FILE, false);
-    send("INV"); send("PL");
+    send("PL"); send("INV");
     const inv = itemOf("INV").doc!;
     COMMANDS.releaseDocuments(st, imp, FILE, [CUSTOMS], [inv]);
     expect(file().customs.shared).toBe(true);
@@ -147,7 +149,7 @@ describe("who may release, and to whom", () => {
     expect(JSON.stringify(file())).toBe(before);
   });
   it("not the supplier; the broker only to customs and the agencies, what was released to it", () => {
-    send("INV"); send("PL");
+    send("PL"); send("INV");
     const inv = itemOf("INV").doc!;
     expect(() => COMMANDS.releaseDocuments(st, supplier, FILE, ["mirqab"], [inv])).toThrow(expect.objectContaining({ code: "not_releaser" }));
     expect(seesDoc(st, file(), "mirqab", inv)).toBe(false);

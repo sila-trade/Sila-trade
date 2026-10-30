@@ -71,13 +71,14 @@ let t;
   else ok(false, "the supplier's link has no invoice to upload");
   for (const [name, fill] of [
     ["Packing list", async () => { await sp.fill("#e-number", "HD-PL-26-0311"); await sp.fill("#e-date", day(0)); await sp.fill("#l0-desc", "Steel office desks, 140 x 70 cm"); await sp.fill("#l0-packages", "150"); await sp.fill("#l0-netKg", "5250"); await sp.fill("#l0-grossKg", "5700"); }],
-    ["Certificate of origin", async () => { await sp.fill("#e-number", "CCPIT-FS-26-40177"); await sp.selectOption("#e-issuedIn", "CN"); if (await sp.locator("#e-issuingBody").count()) await sp.fill("#e-issuingBody", "CCPIT Foshan");
-      await sp.fill("#l0-desc", "Steel office desks, 140 x 70 cm"); if (await sp.locator("#l0-hs").count()) await sp.fill("#l0-hs", "940310"); await sp.selectOption("#l0-origin", "CN"); }],
   ]) {
     if (await openOnLink(sp, sp.link, name)) { await fill(); ok(await send(sp, "Chen Jie", name), `the supplier sends the ${name.toLowerCase()}`); }
     else ok(false, `the supplier's link has no ${name.toLowerCase()} to upload`);
   }
-  await until(col, (st) => ["INV", "PL", "COO"].every((ty) => fileOf(st)?.checklist.find((i) => i.type === ty)?.state === "checked"));
+  // (no certificate of origin: the credit doesn't call for one, and desks from China need none, the invoice stating their
+  // origin, Customs Instruction 43/2024)
+  const supplied = await until(col, (st) => ["INV", "PL"].every((ty) => fileOf(st)?.checklist.find((i) => i.type === ty)?.state === "checked"));
+  ok(!fileOf(supplied)?.checklist.some((i) => i.type === "COO"), "the supplier isn't asked for a certificate of origin");
   // they reach the importer first; the broker can't send back what it hasn't been given
   const before = fileOf(await state(brk))?.checklist.find((i) => i.type === "INV");
   ok(!!before?.held && !before.doc, "the invoice is with the importer: the broker doesn't see it yet");

@@ -36,6 +36,8 @@ const invoice = (id: string, o: { partial?: boolean; origin?: string; incoterm?:
   total: 10000, grossKg: 2000, packages: 100, partial: !!o.partial, lines: [{ ...fans(o.origin ?? "CN"), qty: 1000, unitPrice: 10, value: 10000, netKg: 1800, grossKg: 2000, packages: 100 }] });
 const packing = (id: string, qty: number, origin = "CN") => send(id, "PL", { number: `NB-PL-${id}`, packages: qty / 10, grossKg: qty * 2,
   lines: [{ ...fans(origin), qty, unitPrice: 0, value: 0, netKg: qty * 1.8, grossKg: qty * 2, packages: qty / 10 }] });
+// (the packing list goes in before the invoice: an invoice giving each line's packages and weights stands for one still to
+// send, Customs Instruction 43/2024)
 const valuation = (id: string) => signalsOf(st, file(id)).find((x) => x.key.startsWith("valuation-"));
 
 beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
@@ -48,7 +50,7 @@ beforeEach(() => {
 
 describe("the duty at stake, as the file pays duty", () => {
   it("on an ordinary file, the tariff's rate on the gap: (KWD 6.14 − 1.71) a kilo × 1,800 kg × 5%", () => {
-    const id = open(); invoice(id); packing(id, 1000);
+    const id = open(); packing(id, 1000); invoice(id);
     expect(valuation(id)).toMatchObject({ level: "high", stake: 399.1 });
     // the desk's order and its figure: the file leads, with its duty at stake (G5)
     expect(attentionOf(signalsOf(st, file(id)))).toBe("high");
@@ -56,7 +58,7 @@ describe("the duty at stake, as the file pays duty", () => {
   });
 
   it("none under a recorded exemption: no signal, the comparison still shown, one estimate everywhere (58, 49)", () => {
-    const id = open(); invoice(id); packing(id, 1000);
+    const id = open(); packing(id, 1000); invoice(id);
     COMMANDS.setIndustry(st, imp, { ref: "PAI-IE-1", on: AT, codes: ["841451"] });
     COMMANDS.recordIndustry(st, imp, id, "B9-1");
     expect(valuation(id)).toBeUndefined();
@@ -70,7 +72,7 @@ describe("the duty at stake, as the file pays duty", () => {
   });
 
   it("none on goods repaired abroad: their duty falls on the repair's value, which no price of the goods measures", () => {
-    const id = open(); invoice(id); packing(id, 1000);
+    const id = open(); packing(id, 1000); invoice(id);
     COMMANDS.recordDutyExempt(st, imp, id, "repaired", "EXP-2", "2026-08-01T09:00:00.000Z", undefined, 1000);
     expect(valuation(id)).toBeUndefined();
     // the sheet charges the repair's share alone
@@ -78,7 +80,7 @@ describe("the duty at stake, as the file pays duty", () => {
   });
 
   it("none on duty paid at the goods' first point of entry into the GCC", () => {
-    const id = open({ mode: "land", post: "nuwaiseeb", incoterm: "CIP Nuwaiseeb" }); invoice(id, { incoterm: "CIP Nuwaiseeb" }); packing(id, 1000);
+    const id = open({ mode: "land", post: "nuwaiseeb", incoterm: "CIP Nuwaiseeb" }); packing(id, 1000); invoice(id, { incoterm: "CIP Nuwaiseeb" });
     // (without it, the gap carries the tariff's duty)
     expect(valuation(id)?.stake).toBe(399.1);
     COMMANDS.submitDocument(st, seller, id, itemOf(id, "ENTRYDECL").key, pdf(`E-${id}`), "link", undefined, { number: "SA-DMM-26-778812", issuedIn: "SA", issuingBody: "Dammam port customs", dutyPaid: true });
@@ -88,7 +90,7 @@ describe("the duty at stake, as the file pays duty", () => {
   });
 
   it("a duty-free origin claim the certificate doesn't back: the tariff's duty at stake, none under the file's exemption", () => {
-    const id = open({ country: "SA" }); invoice(id, { origin: "SA" }); packing(id, 1000, "SA");
+    const id = open({ country: "SA" }); packing(id, 1000, "SA"); invoice(id, { origin: "SA" });
     expect(originClaim(st, file(id))!.stake).toBe(154);
     COMMANDS.setIndustry(st, imp, { ref: "PAI-IE-1", on: AT, codes: ["841451"] });
     COMMANDS.recordIndustry(st, imp, id, "B9-1");
@@ -118,7 +120,7 @@ describe("the export declaration's signal (G4)", () => {
   };
 
   it("an invoice under it carries the duty on the difference, and the import price's signal stands aside for that product", () => {
-    const id = open(); invoice(id); packing(id, 1000);
+    const id = open(); packing(id, 1000); invoice(id);
     declared(id);
     const sig = signalsOf(st, file(id));
     // (USD 5,000 × 0.307 × 5%)
@@ -128,7 +130,7 @@ describe("the export declaration's signal (G4)", () => {
   });
 
   it("under the file's exemption the difference carries no duty: a failed check, nothing at stake", () => {
-    const id = open(); invoice(id); packing(id, 1000);
+    const id = open(); packing(id, 1000); invoice(id);
     COMMANDS.setIndustry(st, imp, { ref: "PAI-IE-1", on: AT, codes: ["841451"] });
     COMMANDS.recordIndustry(st, imp, id, "B9-1");
     declared(id);
@@ -139,7 +141,7 @@ describe("the export declaration's signal (G4)", () => {
 
 describe("customs' request for proof of the price paid (60)", () => {
   it("is held in customs' own view of the file, open until the importer's remittance answers it", () => {
-    const id = open(); invoice(id); packing(id, 1000);
+    const id = open(); packing(id, 1000); invoice(id);
     const officer = Object.values(st.people).find((p) => p.org === "kgac")!;
     COMMANDS.releaseDocuments(st, imp, id, ["kgac"], file(id).checklist.filter((i) => i.doc).map((i) => i.doc!));
     COMMANDS.askDocuments(st, { org: "kgac", person: officer.id }, id, [{ type: "REMIT", text: { en: "Proof of the price paid", ar: "إثبات الثمن المدفوع" } }]);

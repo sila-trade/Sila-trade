@@ -46,10 +46,13 @@ export function needed(x: Shape): Needed[] {
     // customs declares from the commercial invoice; the original is attached (CCL Art. 27(1)); export clearance at origin
     // needs it before the goods leave (Incoterms A7)
     { doc: "commercial invoice", from: "supplier", when: "before_shipping", cite: [r("gcc-ccl", "27"), r("icc-incoterms-2020", "A7")] },
+    // (asked as the file opens; an invoice giving each line's packages and weights later stands for it, Customs
+    // Instruction 43/2024)
     { doc: "packing list", from: "supplier", when: "before_shipping", cite: [r("gcc-ccl", "48"), r("icc-incoterms-2020", "A7")] },
-    // the original certificate of origin, from the chamber at origin: the GCC certificate for duty-free GCC origin, the
-    // Arab certificate for GAFTA preference, an ordinary one otherwise (S6, S14)
-    { doc: "certificate of origin", from: "supplier", when: "before_shipping", cite: [r("gcc-ccl", "48")] },
+    // the original certificate of origin, from the chamber at origin, for a duty-free origin only: the GCC certificate for
+    // GCC goods, the Arab certificate for GAFTA preference (S6, S14); for other goods the invoice states the origin
+    // (Customs Instruction 43/2024)
+    ...(x.origin === "gcc" || x.origin === "arab" ? [{ doc: "certificate of origin", from: "supplier" as From, when: "before_shipping" as When, cite: [r("gcc-ccl", "48"), r("kgac-instr-43-2024")] }] : []),
     // the broker's appointment by the importer: the broker clears on it (CCL Art. 110)
     { doc: "broker's appointment", from: "importer", when: "before_declaration", cite: [r("gcc-ccl", "110")] },
     // the proforma, before any payment: the importer's bank takes it with the credit application or the transfer (S3)

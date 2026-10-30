@@ -86,7 +86,7 @@ export function Questions({ s, me }: { s: Shipment; me: Me }) {
       {gov && (
         <div className="space-y-2 border-t border-line px-5 py-4">
           <div className="text-[13px] font-semibold">{tx("Ask the importer and its broker", "اسألوا المستورد ومخلّصه")}</div>
-          <textarea value={text} onChange={(e) => setText(e.target.value)} rows={2} placeholder={tx("e.g. The certificate of origin is missing the embassy legalisation page", "مثال: شهادة المنشأ ينقصها صفحة تصديق السفارة")} className={field} />
+          <textarea value={text} onChange={(e) => setText(e.target.value)} rows={2} placeholder={tx("e.g. The invoice doesn't state the goods' origin", "مثال: لا تذكر الفاتورة منشأ البضاعة")} className={field} />
           <div className="flex justify-end">
             <button disabled={!text.trim()} onClick={() => { const v = text.trim(); askQuestion(me.actor, s.id, { en: v, ar: v }); setText(""); }} className={btn.primary}>
               <Send className="size-4 rtl:-scale-x-100" />{tx("Send", "أرسلوا")}
