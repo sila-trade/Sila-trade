@@ -9,6 +9,7 @@ import { fmtDate } from "@/lib/format";
 import { COUNTRY, DOC } from "@/lib/sila/catalog";
 import { findCirculars, lineReference, loadCirculars, type Circular, type Circulars } from "@/lib/sila/kb";
 import { BODY, bodyName, cite, INSTRUMENT } from "@/lib/sila/law";
+import { measureSaid } from "@/lib/sila/regulation/antidumping";
 import { triggerText, type Requirement } from "@/lib/sila/regulation";
 import { codeName, dotted, type KwLine, lineName, postponedSaid, searchTariff } from "@/lib/sila/tariff";
 import type { Bi } from "@/lib/i18n";
@@ -162,13 +163,14 @@ function Line({ code }: { code: string }) {
 
       {r.antiDumping.length > 0 && r.antiDumping.map((m) => (
         <Card key={m.law}>
-          <CardHeader title={tx("Anti-dumping duty", "رسم مكافحة الإغراق")} sub={<>{L(m.goods)} · {tx(`from ${fmtDate(m.from, lang)} to ${fmtDate(m.until, lang)}`, `من ${fmtDate(m.from, lang)} إلى ${fmtDate(m.until, lang)}`)} · <Cites cs={cite(m.law)} /></>} />
+          <CardHeader title={tx("Anti-dumping duty", "رسم مكافحة الإغراق")} sub={<>{L(measureSaid(m, fmtDate))}{m.only ? <>{tx("; ", "؛ ")}{L(m.only)}</> : null} · <Cites cs={cite(m.law)} /></>} />
           <div className="divide-y divide-line">
             {Object.entries(m.origins).map(([c, o]) => (
               <div key={c} className="px-5 py-3 text-[12.5px]">
                 <div className="font-medium text-fg">{country(c)}</div>
                 <ul className="mt-1 space-y-0.5 text-muted">
                   {o.named.map(([n, rate]) => <li key={n} className="flex justify-between gap-3"><bdi className="ltr">{n}</bdi><span className="tabular-nums">{rate}%</span></li>)}
+                  {o.annex !== undefined && <li className="flex justify-between gap-3"><span>{tx("The cooperating companies the instruction's annex lists", "الشركات المتعاونة المذكورة في ملحق التعليمات")}</span><span className="tabular-nums">{o.annex}%</span></li>}
                   <li className="flex justify-between gap-3"><span>{tx("Every other producer or exporter", "سائر المنتجين والمصدرين")}</span><span className="tabular-nums">{o.others}%</span></li>
                 </ul>
               </div>

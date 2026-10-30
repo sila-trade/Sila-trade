@@ -1,6 +1,6 @@
 import type { Bi } from "../i18n";
 import type { Line } from "./types";
-import { ANTI_DUMPING, type AntiDumping } from "./regulation/antidumping";
+import { ANTI_DUMPING, covers, inForce, type AntiDumping } from "./regulation/antidumping";
 import { acceptedFor, groupFor } from "./conformity";
 import { authorityOf, BODY_BY_KGAC } from "./law";
 import { meets, readsLines, REQUIREMENTS, type Group, type Requirement } from "./regulation";
@@ -69,7 +69,7 @@ export function lineReference(code: string, day = new Date().toISOString().slice
   return {
     line,
     postponed: POSTPONED[line.code],
-    antiDumping: ANTI_DUMPING.filter((m) => day >= m.from && day <= m.until && m.hs.some((c) => line.code.startsWith(c))),
+    antiDumping: ANTI_DUMPING.filter((m) => inForce(m, day) && covers(m, line.code)),
     agencies: agencyNames(line.agencies),
     bans: barredBy(line),
     conformity: conformityOf(line),

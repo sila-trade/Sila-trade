@@ -11,7 +11,7 @@ import { openAlerts } from "./kyb";
 import { measuresFor, measureText, sidesFor } from "./agency";
 import { FAR_ABOVE, LOOK_CLOSELY, lineKg, priceStand, valuationOf, valuationText, yearsSaid } from "./valuation";
 import { makers, sheetDuty } from "./filing";
-import { ANTI_DUMPING, antiDumpingSaid } from "./regulation/antidumping";
+import { antiDumpingSaid, measureSaid } from "./regulation/antidumping";
 import { customsValue, valueUplift } from "./value";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
@@ -189,7 +189,7 @@ export function signalsOf(st: State, s: Shipment, now = clock()): Signal[] {
   const lines = paidAtEntry(st, s) ? [] : goodsLines(st, s), est = sheetDuty(st, s), who = makers(st, s), seen = new Set<string>();
   for (const [i, l] of lines.entries()) {
     const x = est.each.length === lines.length ? est.each[i] : dutyLine(l, { currency: invoiceCurrency(st, s) }, false, who);
-    const ad = x.antiDumping, m = ad && ANTI_DUMPING.find((y) => y.law === ad.law);
+    const ad = x.antiDumping, m = ad?.measure;
     if (!ad || !m || seen.has(l.hs)) continue;
     seen.add(l.hs);
     // (its share of the line's estimate, the tariff's duty and it being charged on the same value)
@@ -197,7 +197,7 @@ export function signalsOf(st: State, s: Shipment, now = clock()): Signal[] {
     const said = antiDumpingSaid(ad), amount = due > 0 ? b(`. About ${HOME.currency.code} ${due.toLocaleString("en-GB")}`, `. نحو ${due.toLocaleString("en-GB")} ${HOME.currency.ar}`) : b("", "");
     out.push({ key: `antidumping-${l.hs}`, level: "medium", why: b("Because a GCC anti-dumping duty in force covers these goods from this origin", "لأن رسماً خليجياً لمكافحة الإغراق سارياً يشمل هذه البضاعة من هذا المنشأ"),
       text: b(`${noStop(l.desc.en)}: ${lowerFirst(said.en)}${amount.en}`, `${noStop(l.desc.ar)}: ${said.ar}${amount.ar}`),
-      more: b(`${m.goods.en}, from ${fmtDate(m.from, "en")} to ${fmtDate(m.until, "en")}`, `${m.goods.ar}، من ${fmtDate(m.from, "ar")} إلى ${fmtDate(m.until, "ar")}`) });
+      more: measureSaid(m, fmtDate) });
   }
   // the invoice's values against Kuwait's imports of the same product from the same country, under the one level: the
   // duty at stake (not for a product the export declaration already prices: that is the stronger evidence)
