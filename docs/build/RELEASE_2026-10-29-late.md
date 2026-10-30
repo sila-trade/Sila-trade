@@ -30,6 +30,10 @@ failed). It carries the library as well, built earlier tonight.
 - **Full gate:** passed (db 390; core with every step's screens 6,913; text audit, coverage floor and web build).
 - **Full gate on the whole batch (1357022):** passed (db 392; core with every step's screens 6,914; text audit, coverage
   floor and web build).
+- **Third CI round (57841e5) failed** in `plant.cjs` only: the step read the company page's PAI row while its form
+  still waited for the server's answer, after the server already held the certificate. The step now waits for the row
+  to show it; `plant.cjs` passed on the local stack (39 of 39). The walks gain the check that a cancelled or deleted
+  file leaves nothing open on any party's home: every walk with its screens passed (6,914).
 - **Second CI round (bc80a6f) failed** in `choices.cjs` only: the importer's signing window didn't open within ten
   seconds at the brokerage's appointment, a step that passed in the same job's next suite and in every other group.
   The batch goes again as one round.
