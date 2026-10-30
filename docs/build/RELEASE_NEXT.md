@@ -33,6 +33,8 @@ goes live on the owner's word, in one deploy; this note then takes that day's da
 - Items 2 and 3: `scripts/check.sh` (core tests: 1,500); `reference.test.ts` (far above at five times, nothing at twice,
   duty-free goods too) and `rules-in-force.test.ts` (from the file's opening, the amount with the invoice, another
   origin or line none) on the database: 22.
+- The release gate on `1c12ce6`, `scripts/check.sh --full`: every walk with its checks on every party's screen (6,935
+  tests), the text audit, the coverage floor and the web build; the database lane run alone once Keycloak was up (401).
 
 ## Not in it
 
