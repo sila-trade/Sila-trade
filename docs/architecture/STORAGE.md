@@ -1,6 +1,6 @@
 # How Sila keeps its data
 
-Written 31 October 2026 for the owner's question: is the back end organised, does each party have its own place. It
+Written 30 October 2026 for the owner's question: is the back end organised, does each party have its own place. It
 says how Sila's data is laid out, why it is laid out that way, what changed tonight, and what is left to decide. The
 tables themselves are in `ARCHITECTURE.md` §4; this is the map above them.
 

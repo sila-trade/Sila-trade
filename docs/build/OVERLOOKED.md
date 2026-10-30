@@ -1,6 +1,6 @@
 # What we may have overlooked, before brokers use Sila on Monday
 
-Written 31 October 2026 for the owner. Each point was checked against the code or the hosted service's own settings
+Written 30 October 2026 for the owner. Each point was checked against the code or the hosted service's own settings
 (read only). Worst first. **Decision** marks the owner's; **Done** what was built tonight on the work branch (not
 deployed).
 

@@ -1,6 +1,6 @@
 # Security against CargoX, control by control
 
-Written 31 October 2026 for the owner's brief: security on par with CargoX, two-step sign-in aside, "bulletproof".
+Written 30 October 2026 for the owner's brief: security on par with CargoX, two-step sign-in aside, "bulletproof".
 CargoX's side is from our study of its app, help centre and price list (`research/01` §2, §4; `research/02` §6–7);
 Sila's is the code. **Tonight** marks what was built on the work branch overnight: tested, not deployed until the
 owner says. Everything else was already live. The full list of Sila's controls is `SECURITY.md`.

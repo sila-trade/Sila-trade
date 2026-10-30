@@ -1,6 +1,6 @@
 # Charging: how CargoX does it, and what Sila should do
 
-Written 31 October 2026 for the owner's question: how, when and whom we charge, and whether it happens inside the
+Written 30 October 2026 for the owner's question: how, when and whom we charge, and whether it happens inside the
 platform. CargoX's side is from our study of its price list, help centre and app (`research/01` §12,
 `research/notes/01` §14.2, `research/notes/03` §5); the Kuwaiti payment rails from `research/notes/14` §5; Sila's plan
 from `research/05` §4 and `research/09` §3. Nothing here is built yet: Sila charges nobody today.
