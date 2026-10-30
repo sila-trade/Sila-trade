@@ -236,10 +236,10 @@ export function amendmentNote(d: Doc | undefined, you = false): Bi | undefined {
   const am = d?.type === "LC" ? d.amendment : undefined;
   if (!am) return undefined;
   if (am.state === "pending") return you ? { en: `Amendment ${am.no} waits for your answer`, ar: `التعديل ${am.no} بانتظار ردكم` } : { en: `Amendment ${am.no} with the beneficiary to accept or reject`, ar: `التعديل ${am.no} لدى المستفيد ليقبله أو يرفضه` };
-  const on = am.at ? { en: fmtDate(am.at, "en"), ar: fmtDate(am.at, "ar") } : { en: "", ar: "" };
-  if (am.state === "accepted") return you ? { en: `You accepted amendment ${am.no} ${on.en}`, ar: `قبلتم التعديل ${am.no} في ${on.ar}` } : { en: `Amendment ${am.no} accepted by the beneficiary ${on.en}`, ar: `قبل المستفيد التعديل ${am.no} في ${on.ar}` };
-  return you ? { en: `You rejected amendment ${am.no} ${on.en}; the credit stands as it was`, ar: `رفضتم التعديل ${am.no} في ${on.ar}، ويبقى الاعتماد كما كان` }
-    : { en: `Amendment ${am.no} rejected by the beneficiary ${on.en}; the credit stands as it was`, ar: `رفض المستفيد التعديل ${am.no} في ${on.ar}، ويبقى الاعتماد كما كان` };
+  const on = am.at ? { en: ` on ${fmtDate(am.at, "en")}`, ar: ` في ${fmtDate(am.at, "ar")}` } : { en: "", ar: "" };
+  if (am.state === "accepted") return you ? { en: `You accepted amendment ${am.no}${on.en}`, ar: `قبلتم التعديل ${am.no}${on.ar}` } : { en: `Amendment ${am.no} accepted by the beneficiary${on.en}`, ar: `قبل المستفيد التعديل ${am.no}${on.ar}` };
+  return you ? { en: `You rejected amendment ${am.no}${on.en}; the credit stands as it was`, ar: `رفضتم التعديل ${am.no}${on.ar}، ويبقى الاعتماد كما كان` }
+    : { en: `Amendment ${am.no} rejected by the beneficiary${on.en}; the credit stands as it was`, ar: `رفض المستفيد التعديل ${am.no}${on.ar}، ويبقى الاعتماد كما كان` };
 }
 
 /** The tag on a document customs or an agency asked for: "Requested by customs", or by the agency ("Requested by PAFN"). */

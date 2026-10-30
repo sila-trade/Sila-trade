@@ -262,7 +262,7 @@ export function PartiesCard({ s, me }: { s: Shipment; me: Me }) {
   const owed = (o: string) => s.checklist.filter((i) => i.owner === o && isOpen(i));
   // (the party arranging the clearance owes the broker's name, not a document)
   const arranges = (o: string) => o === s.clearance?.by && !owed(o).length;
-  const owes = (o: string) => { const xs = owed(o); return xs.length ? xs.map((i) => L(DOC[i.type] && i.type !== "OTHER" ? docOn(s, i.type, "short") : i.label)).join(" · ")
+  const owes = (o: string) => { const xs = owed(o); return xs.length ? xs.map((i) => L(DOC[i.type] && i.type !== "OTHER" ? docOn(s, i.type) : i.label)).join(" · ")
     : arranges(o) ? (s.clearance!.named ? tx(`Named ${L(st.orgs[s.clearance!.named.broker]?.short ?? { en: "", ar: "" })} as the customs broker`, `سمّى ${L(st.orgs[s.clearance!.named.broker]?.short ?? { en: "", ar: "" })} مخلّصاً جمركياً`) : s.broker || s.awaitingBroker ? tx("Nothing to name: the shipment has its broker", "لا شيء لتسميته: للشحنة مخلّصها") : tx("Names the customs broker", "يسمّي المخلّص الجمركي"))
     : tx("All in", "اكتملت كلها"); };
   // a reminder for what it can send now (not what waits on a credit, a payment or the goods' arrival)

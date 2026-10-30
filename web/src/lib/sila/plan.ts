@@ -1488,7 +1488,18 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     const names = (ids: string[]) => (lang === "ar" ? ids.map(name).join(" و") : ids.length < 2 ? ids.map(name).join("") : `${ids.slice(0, -1).map(name).join(", ")} and ${name(ids[ids.length - 1])}`);
     // who issues it, said to this viewer: theirs to issue, obtain or apply for
     const g0 = sheetAs(s, i.type), how = g0 && whoTo(g0, i.type, me.org);
-    const meanwhile = waiting.length ? tx(` Meanwhile ${names(waiting)} ${waiting.length > 1 ? "are sending their documents" : "is sending its documents"}.`, ` وفي الأثناء ترسل ${names(waiting)} مستنداتها.`) : "";
+    // (each said as it stands: the supplier reads the order it hasn't answered yet; a party correcting a document returned
+    // to it is correcting it; the rest are sending theirs)
+    const reading = waiting.filter((o) => o === s.exporter && !orderOf(s) && !s.shippedAtOpening);
+    const fixing = waiting.filter((o) => !reading.includes(o) && othersNow.some((x) => x.owner === o && x.state === "needs_correction"));
+    const sending = waiting.filter((o) => !reading.includes(o) && !fixing.includes(o));
+    const order = me.org.id === s.importer ? tx("your order", "طلبكم") : tx(`${owns(name(s.importer))} order`, `طلب ${name(s.importer)}`);
+    const doingNow = [
+      ...(reading.length ? [tx(`${names(reading)} reads ${order}`, `تطّلع ${names(reading)} على ${order}`)] : []),
+      ...(fixing.length ? [tx(`${names(fixing)} ${fixing.length > 1 ? "are correcting their documents" : "is correcting its documents"}`, `تصحّح ${names(fixing)} مستنداتها`)] : []),
+      ...(sending.length ? [tx(`${names(sending)} ${sending.length > 1 ? "are sending their documents" : "is sending its documents"}`, `ترسل ${names(sending)} مستنداتها`)] : []),
+    ];
+    const meanwhile = doingNow.length ? tx(` Meanwhile ${doingNow.join("; ")}.`, ` وفي الأثناء ${doingNow.join("، و")}.`) : "";
     // asked by the importer's bank for its credit: each goes to the bank as it is uploaded (when it issues is its call)
     if (i.askedBy) {
       const asked = mineNow.filter((x) => x.askedBy === i.askedBy);

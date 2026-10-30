@@ -526,7 +526,12 @@ const TEXT = process.env.TEXT_OUT;
 /** where each walk writes which checks on the documents failed or warned at some step (a line per walk), to see which
  * checks no walk raises */
 const CHECKS_OUT = process.env.CHECKS_OUT;
-const raised = () => { if (CHECKS_OUT) fs.appendFileSync(CHECKS_OUT, `${JSON.stringify({ walk: config, pace, failed: [...failed], warned: [...warned] })}\n`); };
+const raised = () => {
+  if (!CHECKS_OUT) return;
+  // (and what still warns or fails at the end, in its words)
+  const left = (file()?.checks ?? []).filter((c) => c.state === "warn" || c.state === "fail").map((c) => `${c.key}:${c.state}: ${c.detail.en}`);
+  fs.appendFileSync(CHECKS_OUT, `${JSON.stringify({ walk: config, pace, failed: [...failed], warned: [...warned], left })}\n`);
+};
 let texts: string[] = [];
 const textSeen = new Set<string>();
 // BANK_OUT=<dir>: each walk's documents presented to the banks, with what each bank recorded on them in its order (and
@@ -654,7 +659,7 @@ const EMAIL_LINE = { name: "Arabian Sea Line", email: "docs@arabian-sea-line.exa
 const WAVE_PARTY = { name: "Gulf Horizon Holding", platform: "WAVE", code: "GHH-01", codeList: "WAVE" };
 const fromWave = (holder: string, number: string, shipper: string, td: string, lines = 1, eta?: string) => ({ number, holder, platform: "WAVE", td, toOrder: true, issuedAt: iso(now), ...(eta ? { eta } : {}),
   carrier: { name: "Ocean Network Express", code: "ONEY" }, carrierParty: { name: "Ocean Network Express", platform: "WAVE", code: "ONEY", codeList: "SMDG" }, shipper,
-  vessel: "ONE Harmony", voyage: "042W", containers: ["ONEU1234567"], packages: 10 * lines, grossKg: 110 * lines,
+  vessel: "ONE Harmony", voyage: "042W", containers: ["ONEU1234566"], packages: 10 * lines, grossKg: 110 * lines,
   history: [{ action: "ISSU", by: "Ocean Network Express", to: shipper, on: "WAVE", at: iso(ETD) }, { action: "TRNS", by: shipper, to: nm(holder), on: "WAVE", at: iso(ETD + DAY) }] });
 /** a bank licensed in Kuwait the importer applies to by its e-mail, once the first declined its credit */
 const SECOND_BANK = { name: "Burgan Bank", email: "tf@burgan.example", country: "KW" };
@@ -1270,7 +1275,7 @@ function eblMove(): boolean {
   if (elsewhere && !turned && it && isOpen(it) && !s.bl && it.owner === s.exporter && now >= Date.parse(s.etd ?? iso(ETD))) {
     turned = true;
     if (pace === "ebl-from-carrier" || pace === "ebl-carrier-paper") {
-      const r = COMMANDS.eblIssuedByCarrier(st, null, "pearl", { number: `PRL-${step}`, holder: s.exporter, td: `td-pearl-${step}`, toOrder: true, issuedAt: iso(now), shipper, vessel: "Pearl Star", voyage: "PS118E", containers: ["PRLU1234565"], packages: 10 * s.lines.length, grossKg: 110 * s.lines.length, ...(pace === "ebl-from-carrier" ? { eta: iso(now + 20 * DAY) } : {}) });
+      const r = COMMANDS.eblIssuedByCarrier(st, null, "pearl", { number: `PRL-${step}`, holder: s.exporter, td: `td-pearl-${step}`, toOrder: true, issuedAt: iso(now), shipper, vessel: "Pearl Star", voyage: "PS118E", containers: ["PRLU1234563"], packages: 10 * s.lines.length, grossKg: 110 * s.lines.length, ...(pace === "ebl-from-carrier" ? { eta: iso(now + 20 * DAY) } : {}) });
       if (!r) problems.push(`step ${step}: the eBL ${nm("pearl")} issued from its own system to ${nm(s.exporter)} was refused`);
       snapshot(`${nm("pearl")}: issues the eBL from its own system to ${nm(s.exporter)}`);
     } else {

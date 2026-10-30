@@ -1266,6 +1266,24 @@
    "mail": []
   },
   {
+   "en": "{name} sends you an order",
+   "ar": "{name} ترسل إليكم طلباً",
+   "to": [
+    "supplier"
+   ],
+   "mail": []
+  },
+  {
+   "en": "{name} sends you an order · {file}",
+   "ar": "{name} ترسل إليكم طلباً · {file}",
+   "to": [
+    "supplier"
+   ],
+   "mail": [
+    "order"
+   ]
+  },
+  {
    "en": "{name} sent the {name} contract you asked for · {file}",
    "ar": "أرسلت {name} عقد البيع الذي طلبتموه · {file}",
    "to": [

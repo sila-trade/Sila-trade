@@ -58,7 +58,7 @@ describe("advance payment, in the order practice runs it", () => {
     for (const t of ["INV", "PL", "COO"]) expect(heldBack(st, s, item(id, t))).toBe(true);
     expect(heldBack(st, s, item(id, "GTEC"))).toBe(false);
     expect(isActionable(item(id, "SETTLE"), s, now)).toBe(false);
-    expect(s.events.some((e) => /asked for its proforma invoice now, and for its shipping documents once it confirms the payment/.test(e.action.en))).toBe(true);
+    expect(s.events.some((e) => /is sent the order; once it accepts it, it is asked for its proforma invoice, and for its shipping documents once it confirms the payment/.test(e.action.en))).toBe(true);
     // the importer waits for the proforma, then pays against it
     expect(planOf("gulf", id).body).toMatch(/Then you pay against it through your bank/);
     // the seller's step: the order first, then its proforma, said for what it is

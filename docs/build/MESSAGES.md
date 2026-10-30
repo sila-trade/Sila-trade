@@ -547,7 +547,7 @@ for the file's particulars.
 | Sea waybill needs correction · {file} | بوليصة بحرية غير قابلة للتداول بحاجة إلى تصحيح · {file} | correction, update |
 | Sea waybill: an amended copy is asked · {file} | بوليصة بحرية غير قابلة للتداول: مطلوب نسخة معدّلة · {file} | correction |
 
-## To the supplier (100)
+## To the supplier (102)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -588,6 +588,8 @@ for the file's particulars.
 | {name} received the originals it advised of · {file} | تسلّم {name} الأصول التي أبلغ عنها · {file} | update |
 | {name} refused the documents · {file} | رفض {name} المستندات · {file} | correction, presented |
 | {name} sends the documents for {name} · {file} | ترسل {name} المستندات عن {name} · {file} | notice only |
+| {name} sends you an order | {name} ترسل إليكم طلباً | notice only |
+| {name} sends you an order · {file} | {name} ترسل إليكم طلباً · {file} | order |
 | {name} sent the original bills of lading back · {file} | أعادت {name} أصول بوليصة الشحن · {file} | update |
 | {name} sent you the import permit ({name}) · {file} | أرسلت {name} إليكم إذن استيراد (الهيئة العامة للزراعة) · {file} | released |
 | {name} sent you the import permit (PAAF) · {file} | أرسلت {name} إليكم إذن استيراد (الهيئة العامة للزراعة) · {file} | released |

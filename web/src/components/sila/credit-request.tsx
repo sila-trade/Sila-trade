@@ -160,13 +160,14 @@ export function CreditCheck({ s, me }: { s: Shipment; me: Me }) {
     <Card className="mt-6" id="credit-check">
       <CardHeader title={tx("The credit against your application", "الاعتماد مقابل طلبكم")}
         sub={off.length ? tx(`Credit ${k.ref} from ${bank} differs on ${off.length === 1 ? "one term" : `${off.length} terms`}.`, `يختلف الاعتماد ${k.ref} من ${bank} في ${off.length === 1 ? "شرط واحد" : `${off.length} شروط`}.`) : tx(`Credit ${k.ref} from ${bank}.`, `الاعتماد ${k.ref} من ${bank}.`)} />
-      <ul className="divide-y divide-line">
+      {/* (by the card's own width: it sits in the file's narrow side column too) */}
+      <ul className="@container divide-y divide-line">
         {rows.map((r) => (
-          <li key={r.k.en} className="grid gap-1 px-5 py-3 text-[13px] sm:grid-cols-[10rem_1fr_1fr_1.25rem] sm:gap-3">
+          <li key={r.k.en} className="grid gap-1 px-5 py-3 text-[13px] @lg:grid-cols-[10rem_1fr_1fr_1.25rem] @lg:gap-3">
             <span className="font-medium">{L(r.k)}</span>
-            <span className="min-w-0 break-words text-muted"><span className="sm:hidden">{tx("Applied for: ", "المطلوب: ")}</span>{L(r.asked)}</span>
-            <span className={cx("min-w-0 break-words", r.ok === false ? "text-bad" : "text-fg")}><span className="text-muted sm:hidden">{tx("Credit: ", "الاعتماد: ")}</span>{L(r.issued)}</span>
-            <span className="hidden sm:block">{r.ok === false ? <CircleAlert className="size-4 text-bad" /> : r.ok ? <CircleCheck className="size-4 text-ok" /> : null}</span>
+            <span className="min-w-0 break-words text-muted"><span className="@lg:hidden">{tx("Applied for: ", "المطلوب: ")}</span>{L(r.asked)}</span>
+            <span className={cx("min-w-0 break-words", r.ok === false ? "text-bad" : "text-fg")}><span className="text-muted @lg:hidden">{tx("Credit: ", "الاعتماد: ")}</span>{L(r.issued)}</span>
+            <span className="hidden @lg:block">{r.ok === false ? <CircleAlert className="size-4 text-bad" /> : r.ok ? <CircleCheck className="size-4 text-ok" /> : null}</span>
           </li>
         ))}
       </ul>

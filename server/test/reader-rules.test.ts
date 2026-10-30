@@ -159,6 +159,20 @@ describe("a document's fields and goods, read where they are printed", () => {
     expect(r).toMatchObject({ number: { value: "DB-ILC-26-007455" }, rules: { value: "EUCP LATEST VERSION" }, amendment: { value: "2" } });
   });
 
+  it("an amendment's amount is the credit's new amount (MT707 34B), never the increase it states (32B)", async () => {
+    // the increase's label broken before its last word, "amount" on a line of its own, as the run's amendment prints it
+    const head = [
+      { x: 48, y: 50, s: "Amendment to a documentary credit (MT707)", size: 14 },
+      ...row(100, [[48, "Documentary credit number"], [250, "STB-ILC-26-0809"]]),
+      ...row(128, [[48, "Increase of documentary credit"], [250, "USD 720.00"]]),
+      ...row(140, [[48, "amount"]]),
+    ];
+    const { reading: r } = await readWithRules("LC", await pdf([...head, ...row(156, [[48, "New documentary credit amount"], [250, "USD 46,800.00"]])]));
+    expect(r).toMatchObject({ total: { value: 46800 }, currency: { value: "USD" } });
+    // one that prints no new amount: left for the bank to give, not the increase
+    expect((await readWithRules("LC", await pdf(head))).reading.total).toBeUndefined();
+  });
+
   it("a credit's documents clause wrapped mid-phrase: the document on both lines is still read", async () => {
     const bytes = await pdf([
       { x: 48, y: 50, s: "Sila Test Bank", size: 14 },
@@ -395,6 +409,24 @@ describe("a document's fields and goods, read where they are printed", () => {
     ]);
     const { reading: r } = await readWithRules("INV", bytes);
     expect(r.buyerName?.value).toBe("Nour Trading Co");
+  });
+
+  it("a buyer's name the box broke over two lines: its legal form joined, any other short line left for the sender to confirm", async () => {
+    const box = (second: string) => pdf([
+      { x: 48, y: 50, s: "Najd Test Supply", size: 14 },
+      ...row(100, [[48, "Invoice no."], [250, "Date"]]),
+      ...row(114, [[48, "FWZ-INV-26-0812"], [250, "2026-09-26"]]),
+      ...row(140, [[48, "Seller / exporter"], [250, "Buyer / consignee"]]),
+      ...row(154, [[48, "Najd Test Supply"], [250, "Hawally General Trading"]]),
+      ...row(166, [[48, "Riyadh, Saudi Arabia"], [250, second]]),
+      ...row(178, [[250, "Kuwait City, Kuwait"]]),
+    ]);
+    const read = async (second: string) => (await readWithRules("INV", await box(second))).reading.buyerName;
+    expect((await read("Company W.L.L."))?.value).toBe("Hawally General Trading Company W.L.L.");
+    // the run's invoice: "Hawally Test Imports" over "p102923"; Sila can't tell, so the sender checks it
+    expect(await read("p102923")).toMatchObject({ value: "Hawally General Trading", confidence: 0.6 });
+    // an address under the name is no part of it
+    expect((await read("Block 4, Street 12"))?.confidence).toBeGreaterThan(0.6);
   });
 
   it("an invoice's number beside its title with its date after it, and the unit its quantity's heading names", async () => {

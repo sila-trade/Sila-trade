@@ -668,7 +668,8 @@ const DEMO_RATES: Record<string, number> = { USD: 0.307, EUR: 0.335, GBP: 0.39, 
 let KWD: Record<string, number> = { [HOME.currency.code]: 1 };
 let fxAsOf: { date: string; source: string } | undefined;
 export function setRates(kwd: Record<string, number>, asOf?: { date: string; source: string }) {
-  KWD = { ...KWD, ...Object.fromEntries(Object.entries(kwd).filter(([c, r]) => /^[A-Z]{3}$/.test(c) && Number.isFinite(r) && r > 0)), [HOME.currency.code]: 1 };
+  // to six significant figures: the rate the declaration sheet shows is the one it converts with
+  KWD = { ...KWD, ...Object.fromEntries(Object.entries(kwd).filter(([c, r]) => /^[A-Z]{3}$/.test(c) && Number.isFinite(r) && r > 0).map(([c, r]) => [c, +r.toPrecision(6)])), [HOME.currency.code]: 1 };
   fxAsOf = asOf;
 }
 const table = () => (fxAsOf || !fabricating() ? KWD : { ...DEMO_RATES, ...KWD });

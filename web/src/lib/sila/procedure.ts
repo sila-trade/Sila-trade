@@ -120,8 +120,10 @@ export function submitBlockers(st: St, s: Shipment, a: Actor, it: ChecklistItem)
   // a supplier that declined the order sends nothing more on it
   if (a.org === s.exporter && orderOf(s)?.answer === "declined") out.push(blocker("order_declined", "You declined this order", "اعتذرتم عن هذا الطلب"));
   if (it.owner !== a.org && !addsFor(st, s, a, it) && !sendsFor(s, a, it)) out.push(blocker("not_yours", `The ${lower(it.label.en)} is ${owns(short(st, it.owner, { en: "another party", ar: "طرف آخر" }).en)} to send`, `${it.label.ar} يرسلها ${short(st, it.owner, { en: "", ar: "طرف آخر" }).ar}`));
-  // (a credit's issuing bank sends its amendments, or corrects its upload, as a new version at any time)
+  // (a credit's issuing bank sends its amendments, or corrects its upload, as a new version at any time, until it took
+  // up the documents under it and released them: the credit is used)
   const amending = it.type === "LC" && it.owner === a.org && st.orgs[a.org]?.kind === "bank";
+  if (it.type === "LC" && !!it.doc && s.bankSettled) out.push(blocker("credit_used", "The credit is used: its bank took up the documents and released them", "استُخدم الاعتماد: تسلّم بنكه المستندات وأفرج عنها"));
   // (a credit's documents the bank refused, or returned, are corrected as new versions and presented again, whether or
   // not the refusal named them: UCP 600 Art. 16)
   const refused = s.payment === "lc" && !!it.doc && it.owner === a.org && (st.bankSets ?? []).some((x) => x.shipment === s.id && x.to === s.bank && !x.replacedBy

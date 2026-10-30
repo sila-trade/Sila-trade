@@ -6,7 +6,7 @@ import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
 import { seesDoc, viewFor } from "@core/view";
-import { prepareBlockers } from "@core/procedure";
+import { prepareBlockers, submitBlockers } from "@core/procedure";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
 // Under a letter of credit the order is the trade's: the supplier's proforma first, the importer applies to its bank
@@ -180,6 +180,8 @@ describe("under a letter of credit", () => {
     file(id).bankSettled = AT;
     expect(() => COMMANDS.submitDocument(st, desk, id, item(id, "LC").key, pdf("lc2"), "link", undefined, { number: "STB-ILC-4", currency: "USD", total: 36000, amendment: "1" }))
       .toThrow(expect.objectContaining({ code: "credit_used" }));
+    // and the bank's link offers no new version of it (the run on hosted, 30 October: "Send a corrected version" stayed)
+    expect(submitBlockers(st, file(id), desk, item(id, "LC")).map((b) => b.code)).toContain("credit_used");
   });
 
   it("the credit's terms never reach the declaration, nor the broker's or customs' view", () => {

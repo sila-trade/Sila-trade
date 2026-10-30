@@ -210,8 +210,16 @@ function askUnderCredit(st: State, s: Shipment) {
   const called = owed.map((key) => s.checklist.find((i) => i.key === key)?.type).filter((t) => !!t && (k.calls ?? []).includes(t)).length;
   const of = called ? b(`; the credit ${k.ref} calls for ${called} of them`, `؛ يطلب الاعتماد ${k.ref} ${called} منها`) : b(`, under letter of credit ${k.ref}`, `، بموجب الاعتماد ${k.ref}`);
   addEvent(s, now(), b(`Letter of credit ${k.ref} in: ${orgName(st, s.exporter).en} asked for ${owed.length} documents`, `ورد الاعتماد ${k.ref}: طُلب من ${orgName(st, s.exporter).ar} ${arDocsOf(owed.length, true)}`), b("Sila", "صلة"), "banks");
+  if (orderAwaited(s)) { orderSent(st, s); return; }
   notify(st, wsOf(st, s.exporter), s.exporter, b(`${orgName(st, s.importer).en} needs ${owed.length} documents${of.en}`, `${orgName(st, s.importer).ar} تطلب ${arDocsOf(owed.length, true)}${of.ar}`),
     b(`${s.id} · ${s.goods.en}`, `${s.id} · ${s.goods.ar}`), fileHref(wsOf(st, s.exporter), s.id), { mail: "documents_asked" });
+}
+/** The supplier hasn't answered the order yet: what it is sent first is the order, its documents asked once it accepts. */
+const orderAwaited = (s: Shipment) => !!s.exporter && !orderOf(s) && !s.shippedAtOpening;
+/** The supplier is told it has an order to read, and to accept or decline (its link opens on it). */
+function orderSent(st: State, s: Shipment) {
+  notify(st, wsOf(st, s.exporter), s.exporter, b(`${orgName(st, s.importer).en} sends you an order`, `${orgName(st, s.importer).ar} ترسل إليكم طلباً`),
+    b(`${s.id} · ${s.goods.en}`, `${s.id} · ${s.goods.ar}`), fileHref(wsOf(st, s.exporter), s.id), { mail: "order" });
 }
 
 /**
@@ -879,14 +887,19 @@ function askSupplier(st: State, s: Shipment, a: Actor) {
   const inAdvance = s.payment === "advance" && !fabricating() && !s.shippedAtOpening;
   // by collection or on open account the proforma comes first too: the rest follows it (askAfterProforma)
   const dealFirst = proformaPending(s) && !fabricating();
-  if (underCredit) addEvent(s, now(), b(`${orgName(st, s.exporter).en} is asked for its proforma invoice now, and for its other documents once the letter of credit is in`, `طُلبت من ${orgName(st, s.exporter).ar} فاتورته المبدئية الآن، وتُطلب مستنداته الأخرى بعد ورود الاعتماد المستندي`), nameOf(st, a));
-  if (inAdvance) addEvent(s, now(), b(`${orgName(st, s.exporter).en} is asked for its proforma invoice now, and for its shipping documents once it confirms the payment reached it`, `طُلبت من ${orgName(st, s.exporter).ar} فاتورته المبدئية الآن، وتُطلب مستندات الشحن بعد أن يؤكّد وصول الدفعة إليه`), nameOf(st, a));
+  // (the order comes first: the supplier reads it, and is asked for its proforma once it accepts it)
+  const sup = orgName(st, s.exporter), ordered = orderAwaited(s);
+  const head = ordered ? b(`${sup.en} is sent the order; once it accepts it, it is asked for its proforma invoice`, `أُرسل الطلب إلى ${sup.ar}، وبعد قبوله تُطلب منه فاتورته المبدئية`)
+    : b(`${sup.en} is asked for its proforma invoice now`, `طُلبت من ${sup.ar} فاتورته المبدئية الآن`);
+  if (underCredit) addEvent(s, now(), b(`${head.en}, and for its other documents once the letter of credit is in`, `${head.ar}، وتُطلب مستنداته الأخرى بعد ورود الاعتماد المستندي`), nameOf(st, a));
+  if (inAdvance) addEvent(s, now(), b(`${head.en}, and for its shipping documents once it confirms the payment reached it`, `${head.ar}، وتُطلب مستندات الشحن بعد أن يؤكّد وصول الدفعة إليه`), nameOf(st, a));
   if (dealFirst) addEvent(s, now(), s.payment === "cad"
-    ? b(`${orgName(st, s.exporter).en} is asked for its proforma invoice now, and for its shipping documents and its collection instruction once it is in`, `طُلبت من ${orgName(st, s.exporter).ar} فاتورته المبدئية الآن، وتُطلب مستندات الشحن وتعليمات التحصيل بعد ورودها`)
-    : b(`${orgName(st, s.exporter).en} is asked for its proforma invoice now, and for its shipping documents once it is in`, `طُلبت من ${orgName(st, s.exporter).ar} فاتورته المبدئية الآن، وتُطلب مستندات الشحن بعد ورودها`), nameOf(st, a));
+    ? b(`${head.en}, and for its shipping documents and its collection instruction once it is in`, `${head.ar}، وتُطلب مستندات الشحن وتعليمات التحصيل بعد ورودها`)
+    : b(`${head.en}, and for its shipping documents once it is in`, `${head.ar}، وتُطلب مستندات الشحن بعد ورودها`), nameOf(st, a));
   const owed = s.checklist.filter((i) => i.owner === s.exporter && isOpen(i) && (!underCredit || i.type === "PROFORMA") && (!inAdvance || BEFORE_PAYMENT.includes(i.type)) && (!dealFirst || i.type === "PROFORMA")).map((i) => i.key);
   if (!owed.length) return;
   requestOf(st, s, s.exporter, s.importer, owed);
+  if (ordered) { orderSent(st, s); return; }
   notify(st, "trade", s.exporter, owed.length === 1 && (underCredit || inAdvance || dealFirst) ? b(`${orgName(st, s.importer).en} needs your proforma invoice`, `${orgName(st, s.importer).ar} تطلب فاتورتكم المبدئية`) : b(`${orgName(st, s.importer).en} needs ${owed.length} documents`, `${orgName(st, s.importer).ar} تطلب ${arDocsOf(owed.length, true)}`), b(`${s.id} · ${s.goods.en}`, `${s.id} · ${s.goods.ar}`), `/trade/shipment/?id=${s.id}`, { mail: "documents_asked" });
 }
 
@@ -1054,11 +1067,16 @@ function moveAgent(st: State, s: Shipment, next: string, from: string, by = from
 /** The documents that carry the goods' sailing: their sender gives the departure and the expected arrival. */
 const TRANSPORT_DOCS = TRANSPORT_ITEMS;
 
-/** The transport document's port of loading is where the goods leave from, where the file didn't know it yet. */
+/** The transport document's port of loading is where the goods leave from, where the file didn't know it yet: the
+ * country they leave from is the port's (a seller in one country shipping from another's port). */
 function loadedAt(s: Shipment, pol?: Bi, code?: string) {
   if (s.origin.place || !pol?.en.trim()) return;
   s.origin.place = pol;
-  if (code) s.origin.locode = code;
+  if (code) {
+    s.origin.locode = code;
+    const cc = code.slice(0, 2).toUpperCase();
+    if (cc === s.origin.country) delete s.origin.from; else s.origin.from = cc;
+  }
   addEvent(s, now(), b(`Leaves from ${pol.en}, as the transport document says`, `تغادر من ${pol.ar} كما في مستند النقل`), b("Sila", "صلة"));
 }
 

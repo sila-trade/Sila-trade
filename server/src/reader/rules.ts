@@ -850,6 +850,17 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
         if (under) put("voyage", under.s.trim(), Math.min(0.8, under.c));
       }
     } else if (k === "flight") { const all = flightsIn(f.s); if (all !== f.s.trim()) put("flight", all, f.conf); }
+    else if (k === "buyerName") {
+      // a name the column broke over two lines: its legal form under it is the name's own ("Hawally General Trading"
+      // over "Company W.L.L."); a short line under it that is no address may be the name's too ("Hawally Test Imports"
+      // over "p102923"), so the sender confirms it
+      const at = f.s.trim(), i = rows.findIndex((x) => x.cells.some((c) => c.s.trim() === at)), c = rows[i]?.cells.find((x) => x.s.trim() === at);
+      const below = c && rows[i + 1]?.page === rows[i].page && Math.abs(rows[i + 1].y - rows[i].y) <= 2.2 * rows[i].h
+        ? rows[i + 1].cells.find((x) => overlap(x, c) > 0 || Math.abs(x.x0 - c.x0) < 12) : undefined;
+      const s = below?.s.trim() ?? "";
+      if (below && /^(company|co\.|corp\.?|corporation|inc\.?|ltd\.?|limited|llc|l\.l\.c\.?|w\.?l\.?l\.?|k\.?s\.?c\.?[cp]?\.?|gmbh|est\.|establishment|trading|group|holding)(\s|$)/i.test(s)) put(k, `${at} ${s}`, Math.min(0.85, f.conf, below.c));
+      else put(k, at, below && s && !labelish(s) && s.split(/\s+/).length <= 3 && !/[,:]|\b(p\.?\s?o\.?|box|street|st\.|road|rd\.|avenue|block|building|bldg|floor|tower|area|district|city|tel|fax|phone|cr|reg|licen[cs]e)\b/i.test(s) ? Math.min(0.6, f.conf) : f.conf);
+    }
     else put(k, f.s, f.conf);
   }
   // a certificate's code to check it with its issuer, in its text: "Verify with code TRACES-IT-26-118204"
@@ -1076,9 +1087,13 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
     if (f) put("creditRef", f.s.trim().split(/\s+/)[0].replace(/[.,;]$/, ""), f.conf);
     else if (m) put("creditRef", m[1].replace(/[.,;]$/, ""), 0.85);
   }
-  // a credit's amount ("Amount  USD 20,000.00", MT700's "Currency code, amount"), and its currency with it
+  // a credit's amount ("Amount  USD 20,000.00", MT700's "Currency code, amount"), and its currency with it. An
+  // amendment's is its new amount (MT707 field 34B), never the increase or decrease it states (fields 32B, 33B), whose
+  // label can break before its last word ("Increase of documentary credit" over "amount"): unread where it prints none
   if (kind === "credit" && asked("total") && !r.total) {
-    const f = labeled(rows, /^(amount|credit amount|amount of credit|currency code,? amount|maximum (credit )?amount|32b)$/), n = f && amountIn(f.s);
+    const changed = rows.some((x) => /\b(increase|decrease) of (the )?(documentary )?credit\b/i.test(x.text));
+    const f = labeled(rows, /^((34b:?\s*)?new (documentary )?credit amount( after amendment)?|new amount)$/)
+      ?? (changed ? undefined : labeled(rows, /^(amount|credit amount|amount of credit|currency code,? amount|maximum (credit )?amount|32b)$/)), n = f && amountIn(f.s);
     if (n !== undefined) {
       put("total", n, f!.conf);
       const code = /\b([A-Z]{3})\b/.exec(f!.s)?.[1];
