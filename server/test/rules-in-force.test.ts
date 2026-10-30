@@ -6,6 +6,7 @@ import { LIBRARY } from "@core/library";
 import { antiDumping } from "@core/regulation/antidumping";
 import { REQUIREMENTS } from "@core/regulation/requirements";
 import { seed } from "@core/seed";
+import { signalsOf } from "@core/signals";
 import { dutyLine } from "@core/tariff";
 import type { State } from "@core/types";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
@@ -85,6 +86,22 @@ describe("the rules in force (the Kuwait sources review)", () => {
     const est = sheetDuty(st, file(id));
     expect(est.each[0]).toMatchObject({ rate: 5, antiDumping: { rate: 51, law: "kgac-instr-25-2025" } });
     expect(est.kwd).toBe(560);
+  });
+
+  it("customs sees the anti-dumping duty on the goods from the file's codes and origin, before any document; its amount once the invoice gives the value (the owner, 30 October)", () => {
+    const id = open(["691010000000"]);
+    const sig = () => signalsOf(st, file(id)).find((x) => x.key === "antidumping-691010000000");
+    // from the file as it opens: the rate for the producers the instruction doesn't name, the exporter not being one
+    expect(sig()).toMatchObject({ level: "medium", why: { en: "Because a GCC anti-dumping duty in force covers these goods from this origin" } });
+    expect(sig()!.stake).toBeUndefined();
+    expect(sig()!.text.en).toMatch(/: anti-dumping duty: 51% of the CIF value on top of the duty, the rate for producers the instruction doesn't name \(.+\)$/);
+    expect(sig()!.more!.en).toMatch(/^Ceramic sinks, .+, from 8 Jul 2025 to 7 Jul 2030$/);
+    // with the invoice, its amount: 51% of 1,000, beside the tariff's 5% on the same value
+    invoice(id, "691010000000", "CN", 1000);
+    expect(sig()!.text.en).toMatch(/\. About KWD 510$/);
+    // the same goods from another origin, or another line from the same: none
+    expect(signalsOf(st, file(open(["691010000000"], { country: "TR" }))).some((x) => x.key.startsWith("antidumping-"))).toBe(false);
+    expect(signalsOf(st, file(open(["940542000000"]))).some((x) => x.key.startsWith("antidumping-"))).toBe(false);
   });
 
   it("the sheet carries the entitlement number of the duty paid at the first point of entry, which the broker enters in the customs system (K8)", () => {

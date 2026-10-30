@@ -47,6 +47,11 @@ const BENCHMARK: Benchmarks = {
  * never a value). Which files get attention is targeting, set centrally (GCC Common Customs Law Art. 52), not by a post.
  */
 export const LOOK_CLOSELY = 0.5;
+/**
+ * A value over three times Kuwait's import price of the same goods is worth a look too, with no duty at stake: the
+ * level the owner set (30 October). What it means is customs' to judge.
+ */
+export const FAR_ABOVE = 3;
 
 const PER: Record<"kg" | "item" | "m2", Bi> = { kg: b("a kilo", "للكيلو"), item: b("each", "للقطعة"), m2: b("a square metre", "للمتر المربع") };
 const UNIT_OF: Record<string, "item" | "m2"> = { pcs: "item", sets: "item", "m²": "m2" };
@@ -62,8 +67,9 @@ const UNIT_OF: Record<string, "item" | "m2"> = { pcs: "item", sets: "item", "m²
 export const lineKg = (l: Pick<Line, "netKg" | "qty" | "unit">): number =>
   l.netKg || (/^(kg|kgs|kilos?|kilograms?)$/i.test(l.unit ?? "") ? l.qty : /^(t|mt|tonnes?|tons?|metric tons?)$/i.test(l.unit ?? "") ? l.qty * 1000 : 0) || 0;
 
-/** `rate`: the line's rate as the file pays duty (engine.ts `stakeRate`); the tariff's where not given. */
-export function valuationOf(l: Line, s: Pick<Shipment, "currency"> & { uplift?: number; rate?: number }, table?: Benchmarks) {
+/** `rate`: the line's rate as the file pays duty (engine.ts `stakeRate`); the tariff's where not given. `side`: which
+ * way the value is weighed, under the benchmark or over it, each on the measure kinder to the trader that way. */
+export function valuationOf(l: Line, s: Pick<Shipment, "currency"> & { uplift?: number; rate?: number }, table?: Benchmarks, side: "under" | "over" = "under") {
   // the real product compares only with what the server fetched; the demo with its own table. Where Kuwait's imports
   // of the product from the line's country give no price, its imports from every country do (`world`)
   const t = table ?? (fabricating() ? BENCHMARK : {}), hs6 = l.hs.replace(/\D/g, "").slice(0, 6);
@@ -82,7 +88,7 @@ export function valuationOf(l: Line, s: Pick<Shipment, "currency"> & { uplift?: 
     { per: "kg", declared: cif / kg, benchmark: kwd(bm.usdKg), qty: kg },
   ];
   if (bm.usdUnit && bm.unit && UNIT_OF[l.unit] === bm.unit && l.qty) measures.push({ per: bm.unit, declared: cif / l.qty, benchmark: kwd(bm.usdUnit), qty: l.qty });
-  const m = measures.reduce((a, x) => (x.declared / x.benchmark > a.declared / a.benchmark ? x : a));
+  const m = measures.reduce((a, x) => ((side === "under" ? x.declared / x.benchmark > a.declared / a.benchmark : x.declared / x.benchmark < a.declared / a.benchmark) ? x : a));
   const rate = s.rate ?? dutyLine(l, s).rate;
   const stake = Math.round(Math.max(0, m.benchmark - m.declared) * m.qty * (rate / 100) * 1000) / 1000;
   return { ...m, ratio: m.declared / m.benchmark, rate, stake, years: bm.years, per: PER[m.per], world };
@@ -90,22 +96,23 @@ export function valuationOf(l: Line, s: Pick<Shipment, "currency"> & { uplift?: 
 
 /**
  * Where a declared price stands against Kuwait's import price, in words first: well below (under the level worth a close
- * look), below, on par (within a tenth either way), or above. Only "well below" is a signal; the rest says where it is.
+ * look), below, on par (within a tenth either way), above, or far above (over three times it). Well below and far above
+ * are signals; the rest says where it is.
  */
 export function priceStand(ratio: number): { state: "ok" | "bad"; word: Bi } {
   return ratio < LOOK_CLOSELY ? { state: "bad", word: b("Well below Kuwait's import price", "أقل بكثير من سعر واردات الكويت") }
+    : ratio > FAR_ABOVE ? { state: "bad", word: b("Far above Kuwait's import price", "أعلى بكثير من سعر واردات الكويت") }
     : ratio < 0.9 ? { state: "ok", word: b("Below Kuwait's import price", "أقل من سعر واردات الكويت") }
       : ratio <= 1.1 ? { state: "ok", word: b("On par with Kuwait's import price", "مماثل لسعر واردات الكويت") }
         : { state: "ok", word: b("Above Kuwait's import price", "أعلى من سعر واردات الكويت") };
 }
 
-/** The signal's words: the line, where its price stands, the benchmark, and the duty at stake (none on duty-free goods). */
+/** The signal's words: the line, where its price stands, the benchmark, and the duty at stake where there is some. */
 export function valuationText(l: Line, v: NonNullable<ReturnType<typeof valuationOf>>): Bi {
   const n = (x: number, d = 2) => x.toLocaleString("en-GB", { minimumFractionDigits: d, maximumFractionDigits: d });
   const c = v.world ? b("all countries", "جميع الدول") : COUNTRY[l.origin] ?? b(l.origin, l.origin);
   const pct = Math.round(v.ratio * 100), stand = priceStand(v.ratio).word;
-  const stake = v.stake > 0 ? b(`Duty at stake: about ${HOME.currency.code} ${n(v.stake, 0)}`, `الرسوم المعرّضة للخطر: نحو ${n(v.stake, 0)} ${HOME.currency.ar}`)
-    : b("No duty at stake: the goods are duty-free", "لا رسوم معرّضة للخطر: البضاعة معفاة من الرسوم");
-  return b(`${noStop(l.desc.en)}: ${lowerFirst(stand.en)}, ${pct}% of it. ${HOME.currency.code} ${n(v.declared)} ${v.per.en}, against ${HOME.currency.code} ${n(v.benchmark)} on Kuwait's imports of this product from ${c.en} (UN Comtrade, ${yearsSaid(v.years).en}, CIF). ${stake.en}`,
-    `${noStop(l.desc.ar)}: ${stand.ar}، ${pct}% منه. ${n(v.declared)} ${HOME.currency.ar} ${v.per.ar}، مقابل ${n(v.benchmark)} ${HOME.currency.ar} في واردات الكويت من هذا المنتج من ${c.ar} (UN Comtrade، ${yearsSaid(v.years).ar}، CIF). ${stake.ar}`);
+  const stake = v.stake > 0 ? b(` Duty at stake: about ${HOME.currency.code} ${n(v.stake, 0)}`, ` الرسوم المعرّضة للخطر: نحو ${n(v.stake, 0)} ${HOME.currency.ar}`) : b("", "");
+  return b(`${noStop(l.desc.en)}: ${lowerFirst(stand.en)}, ${pct}% of it. ${HOME.currency.code} ${n(v.declared)} ${v.per.en}, against ${HOME.currency.code} ${n(v.benchmark)} on Kuwait's imports of this product from ${c.en} (UN Comtrade, ${yearsSaid(v.years).en}, CIF).${stake.en}`,
+    `${noStop(l.desc.ar)}: ${stand.ar}، ${pct}% منه. ${n(v.declared)} ${HOME.currency.ar} ${v.per.ar}، مقابل ${n(v.benchmark)} ${HOME.currency.ar} في واردات الكويت من هذا المنتج من ${c.ar} (UN Comtrade، ${yearsSaid(v.years).ar}، CIF).${stake.ar}`);
 }

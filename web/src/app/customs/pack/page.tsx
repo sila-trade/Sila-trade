@@ -221,7 +221,7 @@ function SignalsCard({ s, me, onGo }: { s: Shipment; me: Me; onGo: (t: Tab) => v
   const noted = govChecks(s).filter((c) => c.state === "warn");
   // where the evidence for each signal is
   const where = (key: string): [Tab, string] | undefined =>
-    key === "check-origin" || key === "check-export" || key.startsWith("valuation-") ? ["goods", tx("See the goods", "اعرضوا البضاعة")]
+    key === "check-origin" || key === "check-export" || /^(valuation|overvalue|antidumping)-/.test(key) ? ["goods", tx("See the goods", "اعرضوا البضاعة")]
       : key.startsWith("check-") ? ["checks", tx("See the check", "اعرضوا الفحص")]
         : key.startsWith("approval-") ? ["documents", tx("See the documents", "اعرضوا المستندات")]
           : undefined;

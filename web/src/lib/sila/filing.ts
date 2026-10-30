@@ -9,7 +9,7 @@ import { CUSTOMS, govNeeds, govUses } from "./gov";
 import { currentDocs } from "./view";
 import { clock } from "./env";
 import type { Doc, Line, Org, Shipment, State } from "./types";
-import { dutyEstimate, FX_CBK, hasRate, lineOf, ratesAsOf, toKwd } from "./tariff";
+import { dutyEstimate, FX_CBK, hasRate, lineOf, ratesAsOf, toKwd, type Who } from "./tariff";
 import { customsValue, valueUplift, type ValuePart } from "./value";
 
 /** One value of the declaration, with the checked document it comes from. `id` marks real identifiers (set in mono). */
@@ -45,18 +45,24 @@ export function dutyOnFiling(st: State, s: Shipment): Bi {
       : { en: "The duty payment request comes to you on Customs eServices.", ar: "يصلكم طلب دفع الرسوم على الخدمات الإلكترونية للجمارك." };
 }
 
+/**
+ * Who made or sold the goods, for an anti-dumping duty in force on them: the producer the certificate of origin names,
+ * then the exporter (regulation/antidumping.ts); and today.
+ */
+export function makers(st: State, s: Shipment): Who {
+  const coo = docOf(st, s, "COO");
+  const names = [coo?.producer ? st.orgs[coo.producer]?.name.en : coo?.producerName, s.exporter ? st.orgs[s.exporter]?.name.en : undefined].filter((x): x is string => !!x);
+  return { names, day: new Date(clock()).toISOString().slice(0, 10) };
+}
+
 /** Sila's duty estimate for the file's invoice lines, on the customs value (the same figure on the sheet, its items and the PDF). */
 export function sheetDuty(st: State, s: Shipment) {
   const inv = docOf(st, s, "INV");
   // (goods returned after repair abroad: the duty falls only on the value the repair added, a share of the invoice's)
   const ex = s.dutyExempt, total = inv?.total ?? (inv?.lines ?? []).reduce((a, l) => a + (l.value ?? 0), 0);
   const share = ex?.basis === "repaired" && ex.added !== undefined && total > 0 ? Math.min(1, ex.added / total) : 1;
-  // who made or sold the goods, for an anti-dumping duty in force on them: the producer the certificate of origin names,
-  // then the exporter (regulation/antidumping.ts)
-  const coo = docOf(st, s, "COO");
-  const names = [coo?.producer ? st.orgs[coo.producer]?.name.en : coo?.producerName, s.exporter ? st.orgs[s.exporter]?.name.en : undefined].filter((x): x is string => !!x);
   const est = dutyEstimate(inv?.lines?.length ? goodsLines(st, s) : [], { currency: inv?.currency?.trim().toUpperCase() || s.currency }, valueUplift(customsValue(st, s)) * share, ex && ex.basis !== "repaired" ? ex.codes : [],
-    { names, day: new Date(clock()).toISOString().slice(0, 10) });
+    makers(st, s));
   // (duty paid at the goods' first point of entry into the GCC: none here)
   return paidAtEntry(st, s) ? { ...est, kwd: 0, each: est.each.map((x) => ({ ...x, kwd: 0 })) } : est;
 }

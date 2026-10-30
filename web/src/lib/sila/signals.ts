@@ -1,15 +1,17 @@
-import { type Bi, lowerFirst } from "../i18n";
+import { type Bi, lowerFirst, noStop } from "../i18n";
 import { fmtDate } from "../format";
 import { HOME } from "./home";
 import { atCustoms } from "./policy";
 import { clock } from "./env";
-import { DAY, docOf, exportGaps, gateOf, invoiceCurrency, isOpen, land, originClaim, postNotice, shipped, shippedInvoice, stakeRate } from "./engine";
+import { DAY, docOf, exportGaps, gateOf, goodsLines, invoiceCurrency, isOpen, land, originClaim, paidAtEntry, postNotice, shipped, shippedInvoice, stakeRate } from "./engine";
 import { isApproval } from "./process";
-import { hasRate, lineOf } from "./tariff";
+import { dutyLine, hasRate, lineOf } from "./tariff";
 import type { Line, Shipment, State } from "./types";
 import { openAlerts } from "./kyb";
 import { measuresFor, measureText, sidesFor } from "./agency";
-import { LOOK_CLOSELY, lineKg, priceStand, valuationOf, valuationText, yearsSaid } from "./valuation";
+import { FAR_ABOVE, LOOK_CLOSELY, lineKg, priceStand, valuationOf, valuationText, yearsSaid } from "./valuation";
+import { makers, sheetDuty } from "./filing";
+import { ANTI_DUMPING, antiDumpingSaid } from "./regulation/antidumping";
 import { customsValue, valueUplift } from "./value";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
@@ -103,14 +105,16 @@ export function valueReview(st: State, s: Shipment) {
     else if (!hasRate(currency)) bench = { state: "none", text: b(`No exchange rate for ${currency}`, `لا سعر صرف لعملة ${currency}`) };
     else if (!lineKg(l)) bench = { state: "none", text: b("No net weight on the invoice or packing list line to compare a price per kilo", "لا وزن صافياً في بند الفاتورة أو قائمة التعبئة لمقارنة السعر للكيلو") };
     else {
-      const v = valuationOf(l, { currency, uplift, rate: rateOf(l) }, st.benchmarks);
+      // (far above it is weighed on the measure kinder to the trader that way, as its signal is)
+      const terms = { currency, uplift, rate: rateOf(l) }, under = valuationOf(l, terms, st.benchmarks);
+      const v = under && under.ratio > FAR_ABOVE ? valuationOf(l, terms, st.benchmarks, "over") ?? under : under;
       if (!v) bench = { state: "none", text: noBenchmark(st, hs6, l.origin, from) };
       else {
         const stand = priceStand(v.ratio), state = stand.state, pct = Math.round(v.ratio * 100);
         // (from every country where the line's own has no price)
         const src = v.world ? b(`all countries (none priced from ${from.en})`, `جميع الدول (لا أسعار من ${from.ar})`) : from;
         // where it stands first, then the two prices it rests on; duty-free goods have no duty at stake however low
-        const free = lineOf(l.hs)?.rate === 0 && state === "bad" ? b(". No duty at stake: the goods are duty-free", ". لا رسوم معرّضة للخطر: البضاعة معفاة من الرسوم") : b("", "");
+        const free = lineOf(l.hs)?.rate === 0 && v.ratio < LOOK_CLOSELY ? b(". No duty at stake: the goods are duty-free", ". لا رسوم معرّضة للخطر: البضاعة معفاة من الرسوم") : b("", "");
         const at = b(`${stand.word.en}: ${pct}% of it. Declared ${money(v.declared).en} ${v.per.en}; Kuwait's imports from ${src.en}: ${money(v.benchmark).en} ${v.per.en} (UN Comtrade, ${yearsSaid(v.years).en}, CIF)${free.en}`,
           `${stand.word.ar}: ${pct}% منه. المصرّح به ${money(v.declared).ar} ${v.per.ar}؛ واردات الكويت من ${src.ar}: ${money(v.benchmark).ar} ${v.per.ar} (UN Comtrade، ${yearsSaid(v.years).ar}، CIF)${free.ar}`);
         // the export declaration, when it prices the line, gives the duty at stake instead
@@ -179,14 +183,35 @@ export function signalsOf(st: State, s: Shipment, now = clock()): Signal[] {
       : b("Because the supplier's registry record changed and nobody has cleared the change", "لأن سجل المورد التجاري تغيّر ولم يُراجع التغيير أحد");
     out.push({ key: `supplier-${a.id}`, level: "high", why, text: b(`${exp!.short.en}, the supplier: ${lowerFirst(a.text.en)}${sure.en}`, `${exp!.short.ar}، المورد: ${a.text.ar}${sure.ar}`) });
   }
+  // a GCC anti-dumping duty in force on the goods, from the file's codes and origin as soon as it opens, well before the
+  // declaration: its rate, whose rate it is and the instruction, and its amount once the invoice gives the value
+  // (regulation/antidumping.ts; none where the duty was paid at the goods' first point of entry)
+  const lines = paidAtEntry(st, s) ? [] : goodsLines(st, s), est = sheetDuty(st, s), who = makers(st, s), seen = new Set<string>();
+  for (const [i, l] of lines.entries()) {
+    const x = est.each.length === lines.length ? est.each[i] : dutyLine(l, { currency: invoiceCurrency(st, s) }, false, who);
+    const ad = x.antiDumping, m = ad && ANTI_DUMPING.find((y) => y.law === ad.law);
+    if (!ad || !m || seen.has(l.hs)) continue;
+    seen.add(l.hs);
+    // (its share of the line's estimate, the tariff's duty and it being charged on the same value)
+    const due = est.each.length === lines.length && est.rated && x.kwd > 0 ? Math.round((x.kwd * ad.rate) / (x.rate + ad.rate)) : 0;
+    const said = antiDumpingSaid(ad), amount = due > 0 ? b(`. About ${HOME.currency.code} ${due.toLocaleString("en-GB")}`, `. نحو ${due.toLocaleString("en-GB")} ${HOME.currency.ar}`) : b("", "");
+    out.push({ key: `antidumping-${l.hs}`, level: "medium", why: b("Because a GCC anti-dumping duty in force covers these goods from this origin", "لأن رسماً خليجياً لمكافحة الإغراق سارياً يشمل هذه البضاعة من هذا المنشأ"),
+      text: b(`${noStop(l.desc.en)}: ${lowerFirst(said.en)}${amount.en}`, `${noStop(l.desc.ar)}: ${said.ar}${amount.ar}`),
+      more: b(`${m.goods.en}, from ${fmtDate(m.from, "en")} to ${fmtDate(m.until, "en")}`, `${m.goods.ar}، من ${fmtDate(m.from, "ar")} إلى ${fmtDate(m.until, "ar")}`) });
+  }
   // the invoice's values against Kuwait's imports of the same product from the same country, under the one level: the
   // duty at stake (not for a product the export declaration already prices: that is the stronger evidence)
   const priced = new Set(exported?.under.map((g) => g.hs) ?? []);
   const uplift = cifUplift(st, s), level = LOOK_CLOSELY, pct = Math.round(level * 100), rateOf = stakeRate(st, s);
   const whose = b("the level of the EU's published method", "وهو مستوى الطريقة المنشورة للاتحاد الأوروبي");
   for (const l of uplift === undefined ? [] : weighedLines(st, s)) {
+    const at = { currency: invoiceCurrency(st, s), uplift, rate: rateOf(l) };
+    // far above them, more than three times their price on the measure kinder to the trader, whatever the duty: medium,
+    // nothing being at stake; what it means is customs' to judge (the owner, 30 October)
+    const over = valuationOf(l, at, st.benchmarks, "over");
+    if (over && over.ratio > FAR_ABOVE) out.push({ key: `overvalue-${l.hs}`, level: "medium", why: b(`Because the value is more than ${FAR_ABOVE} times Kuwait's import price`, `لأن القيمة تزيد على ${FAR_ABOVE} أضعاف سعر واردات الكويت`), text: valuationText(l, over) });
     if (priced.has(l.hs.replace(/\D/g, "").slice(0, 6))) continue;
-    const v = valuationOf(l, { currency: invoiceCurrency(st, s), uplift, rate: rateOf(l) }, st.benchmarks);
+    const v = valuationOf(l, at, st.benchmarks);
     // (nothing at stake, duty-free goods included: no signal. Comtrade's prices, by six-digit code and per kilo, are too
     // coarse to say goods are other than declared: the owner, 30 October)
     if (!v || v.ratio >= level || v.stake <= 0) continue;

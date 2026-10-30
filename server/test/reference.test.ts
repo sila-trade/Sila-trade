@@ -154,6 +154,18 @@ describe("valuation benchmarks from UN Comtrade", () => {
     expect(review.lines.find((x) => x.line.hs === line.hs)!.bench).toMatchObject({ state: "bad", stake: sig!.stake });
     expect(review.stake).toBe(sig!.stake);
     expect(review.lines.find((x) => x.line.hs === line.hs)!.bench.text.en).toMatch(/^Well below Kuwait's import price: \d+% of it\./);
+    // at five times it, far above: medium, with nothing at stake (the owner, 30 October)
+    price(6.25 * 5);
+    expect(signalsOf(st, s).some((x) => x.key === `valuation-${line.hs}`)).toBe(false);
+    const over = signalsOf(st, s).find((x) => x.key === `overvalue-${line.hs}`);
+    expect(over).toMatchObject({ level: "medium", why: { en: "Because the value is more than 3 times Kuwait's import price" } });
+    expect(over!.stake).toBeUndefined();
+    expect(over!.text.en).toMatch(/: far above Kuwait's import price, \d+% of it\. KWD .+ a kilo, against KWD .+ on Kuwait's imports of this product from China \(UN Comtrade, 20\d\d.*, CIF\)\.$/);
+    expect(valueReview(st, s)!.lines.find((x) => x.line.hs === line.hs)!.bench).toMatchObject({ state: "bad", text: { en: expect.stringMatching(/^Far above Kuwait's import price: \d+% of it\. Declared KWD [^;]+; Kuwait's imports from China: KWD .+ \(UN Comtrade, 20\d\d.*, CIF\)$/) } });
+    // at twice it, only above: no signal
+    price(6.25 * 2);
+    expect(signalsOf(st, s).some((x) => x.key.endsWith(line.hs))).toBe(false);
+    price(1.05);
     // duty-free goods as far under it: no signal, nothing being at stake and the prices too coarse to say the goods are
     // other than declared (the owner, 30 October); the comparison still says where the price stands
     const hs6 = line.hs.slice(0, 6);
@@ -161,6 +173,9 @@ describe("valuation benchmarks from UN Comtrade", () => {
     line.hs = "851762200004";
     expect(signalsOf(st, s).some((x) => x.key === `valuation-${line.hs}`)).toBe(false);
     expect(valueReview(st, s)!.lines.find((x) => x.line.hs === line.hs)!.bench.text.en).toMatch(/^Well below Kuwait's import price: .*No duty at stake: the goods are duty-free$/);
+    // and far above it, signalled as any goods are, duty or none
+    price(6.25 * 5);
+    expect(signalsOf(st, s).find((x) => x.key === `overvalue-${line.hs}`)).toMatchObject({ level: "medium" });
   });
 
   it("stops at Comtrade's rate limit and fetches the rest on the next run, without marking them failed", async () => {
