@@ -523,6 +523,10 @@ const OUT = process.env.JOURNEY_OUT;
 // notices and e-mails, the file's checks, customs' signals), one JSON line each, for auditing what each reader is told:
 // each text once, with the first walk that shows it, and every walk taken (without the screens' checks, unless full)
 const TEXT = process.env.TEXT_OUT;
+/** where each walk writes which checks on the documents failed or warned at some step (a line per walk), to see which
+ * checks no walk raises */
+const CHECKS_OUT = process.env.CHECKS_OUT;
+const raised = () => { if (CHECKS_OUT) fs.appendFileSync(CHECKS_OUT, `${JSON.stringify({ walk: config, pace, failed: [...failed], warned: [...warned] })}\n`); };
 let texts: string[] = [];
 const textSeen = new Set<string>();
 // BANK_OUT=<dir>: each walk's documents presented to the banks, with what each bank recorded on them in its order (and
@@ -590,8 +594,8 @@ let ncvUntil: number | undefined;
 let lineOrigin: string | undefined, pace: Pace = "as-told", turned = false, how: Setup = SETUP, supplier: string | undefined, declined = new Set<string>();
 /** what the walk did once and doesn't again: documents sent back, reminders sent, a question replied to */
 let once = new Set<string>();
-/** the checks on the documents that failed at some step of the walk */
-let failed = new Set<string>();
+/** the checks on the documents that failed at some step of the walk, and those that warned */
+let failed = new Set<string>(), warned = new Set<string>();
 /** the companies on the file before the step just taken (one it took off the file may hear so) */
 let wasParties: string[] = [];
 /** a document the walk's party added beyond the checklist, or an eBL it received to attach */
@@ -842,7 +846,7 @@ const snapshot = (where: string) => cached(() => snapshotOf(where));
 function snapshotOf(where: string) {
   const s = file();
   log.push(`\n[${++step}] ${where}  (declaration ${s.declaration.state}${now >= arrival() ? ", arrived" : ""})`);
-  for (const c of s.checks) if (c.state === "fail") failed.add(c.key);
+  for (const c of s.checks) if (c.state === "fail") failed.add(c.key); else if (c.state === "warn") warned.add(c.key);
   record(trace, observe(st, s, now), step);
   // nobody sees a document the trade's routing says it never should (TRADE-FLOWS §7, §8; workflow/sees.ts)
   for (const l of leaks(st, s)) problems.push(`${where}: ${nm(l.org)} (${l.role}) sees the ${st.docs[l.doc].type} ${st.docs[l.doc].number}: ${l.rule.why} (${l.rule.ref})`);
@@ -1064,11 +1068,20 @@ function taking(org: string, what: string, f: () => void) {
   snapshot(`${nm(org)}: ${what}`);
 }
 
+/** an air waybill's number as IATA forms it: the airline's prefix, then a serial whose eighth digit is the first seven's
+ * remainder by seven (or, the flawed turn's first air waybill, mistyped in its last digit) */
+function awbNumber(k: number): string {
+  const seven = String(1_000_000 + (k % 9_000_000)).slice(-7), right = Number(seven) % 7;
+  const bad = pace === "flawed" && !once.has("refs-bad");
+  if (bad) once.add("refs-bad");
+  return `176-${seven}${bad ? (right + 3) % 10 : right}`;
+}
+
 function entered(type: string, part?: number): Entered {
   // (the transport document dated the day the goods shipped, and the health certificate issued by then once they have:
   // on a file opened after they arrived, or where the seller presents late, whenever they are sent)
   const s = file(), shippedOn = (s.shippedAtOpening || pace === "presents-late") && s.etd ? s.etd : undefined;
-  const day = (shippedOn && (TRANSPORT.includes(type) || (type === "HEALTH" && Date.parse(shippedOn) <= now)) ? shippedOn : iso(now)).slice(0, 10), base = { number: `${type}-${n}`, date: day } as Entered;
+  const day = (shippedOn && (TRANSPORT.includes(type) || (type === "HEALTH" && Date.parse(shippedOn) <= now)) ? shippedOn : iso(now)).slice(0, 10), base = { number: type === "AWB" ? awbNumber(n) : `${type}-${n}`, date: day } as Entered;
   // (the turn: two invoices, each with half of every line the file opened with, as are their packing lists and
   // certificates of origin; the transport document carries all of it)
   const two = pace === "two-invoices" && s.checklist.some((i) => i.type === "INV" && !!i.part), half = two && ["INV", "PL", "COO"].includes(type) ? 2 : 1;
@@ -1174,7 +1187,15 @@ function submit(key: string, by?: string) {
   doing(o, `sends the ${it.label.en}`, () => COMMANDS.submitDocument(st, actor(o), id, key, { name: `${it.type}.pdf`, size: 1000, sha256: (n++).toString(16).padStart(64, "0") }, st.orgs[o].member ? "member" : "link",
     TRANSPORT.includes(it.type) ? { dates: { etd: (file().shippedAtOpening || pace === "presents-late") && file().etd ? file().etd! : iso(now), eta: file().eta ?? iso(ETA) }, ...(file().mode !== "land" ? { agent: agentNamed() } : {}),
       // (the containers the bill lists, opened with its full details)
-      ...(how.details && file().mode === "sea" && !file().bulk && pace !== "shared-container" ? { containers: ["MSKU123456", "TGHU765432"].map((x) => `${x}${containerDigit(`${x}0`)}`).join(", ") } : {}) } : undefined, entered(it.type, it.part)));
+      ...(how.details && file().mode === "sea" && !file().bulk && pace !== "shared-container" ? { containers: boxes() } : {}) } : undefined, entered(it.type, it.part)));
+}
+
+/** the containers a bill lists, each with its ISO 6346 check digit (or, the flawed turn's first bill, the first one
+ * mistyped in it) */
+function boxes(): string {
+  const bad = pace === "flawed" && !once.has("refs-bad");
+  if (bad) once.add("refs-bad");
+  return ["MSKU123456", "TGHU765432"].map((x, i) => `${x}${(containerDigit(`${x}0`) + (bad && !i ? 3 : 0)) % 10}`).join(", ");
 }
 
 /** a document someone is told to send: sent, by the party told to */
@@ -2329,7 +2350,7 @@ beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); if (OUT) fs.
 afterAll(() => flushRecorded());
 beforeEach(() => {
   if (tariffMoved) { loadTariffFile(tariffPath()); tariffMoved = false; }
-  resetEnv(); now = AT; n = 1; step = 0; changes = 0; viewsOf = { changes: -1, now: -1 }; views = new Map(); plans = new Map(); log = []; texts = []; problems = []; seenPlans = {}; trace = new Map(); pace = "as-told"; turned = false; how = SETUP; lineOrigin = undefined; supplier = undefined; client = undefined; earlier = undefined; ncvUntil = undefined; declined = new Set(); once = new Set(); failed = new Set(); wasParties = []; extra = ""; setEnv({ fabricate: false, now: () => now });
+  resetEnv(); now = AT; n = 1; step = 0; changes = 0; viewsOf = { changes: -1, now: -1 }; views = new Map(); plans = new Map(); log = []; texts = []; problems = []; seenPlans = {}; trace = new Map(); pace = "as-told"; turned = false; how = SETUP; lineOrigin = undefined; supplier = undefined; client = undefined; earlier = undefined; ncvUntil = undefined; declined = new Set(); once = new Set(); failed = new Set(); warned = new Set(); wasParties = []; extra = ""; setEnv({ fabricate: false, now: () => now });
   st = seed(iso(AT));
   st.orgs.qibla = { ...st.orgs.qibla, member: true };
   alone(st);
@@ -2453,6 +2474,7 @@ function walk(name: string, opening: Partial<NewShipment>, p: Pace, setup: Setup
     log.push("", "## Checks", ...(problems.length ? [...new Set(problems)].map((x) => `- ${x}`) : ["- none"]));
     if (OUT) fs.writeFileSync(`${OUT}/${config}.md`, log.join("\n"));
     if (TEXT) fs.writeFileSync(`${TEXT}/${config}.jsonl`, texts.join("\n"));
+    raised();
     if (!OUT) expect([...new Set(problems)]).toEqual([]);
     return;
   }
@@ -2479,6 +2501,12 @@ function walk(name: string, opening: Partial<NewShipment>, p: Pace, setup: Setup
     for (const k of ["weights", "declared", "math"]) if (s.checks.find((x) => x.key === k)?.state === "fail") problems.push(`with two invoices, the "${k}" check fails: ${s.checks.find((x) => x.key === k)?.detail.en}`);
   }
   // (each defect planted in a document's first version failed its check once, and was put right by the end)
+  // (the mistyped container or air waybill number warned, and the corrected document's hold)
+  if (pace === "flawed" && !s.cancelled && once.has("refs-bad")) {
+    if (!warned.has("references")) problems.push("the mistyped transport reference never warned");
+    const r = s.checks.find((c) => c.key === "references");
+    if (r && r.state !== "pass") problems.push(`the transport references still read ${r.state} at the end: ${r.detail.en}`);
+  }
   if (pace === "flawed" && !s.cancelled) {
     const of: Record<string, string[]> = { INV: ["math", "hs", "terms"], PL: ["weights"], HEALTH: ["certificate-goods", "validity"], COA: ["analysis-batches", "validity"], COO: ["origin"] };
     const keys = [...new Set([...once].filter((x) => x.startsWith("flaw-")).map((x) => x.slice(5)).flatMap((t) => of[t] ?? (TRANSPORT.includes(t) ? ["consignee"] : ["validity"])))];
@@ -2550,6 +2578,7 @@ function walk(name: string, opening: Partial<NewShipment>, p: Pace, setup: Setup
   if (BANK_OUT && (s.payment === "lc" || s.payment === "cad")) fs.appendFileSync(`${BANK_OUT}/${process.pid}.jsonl`, `${JSON.stringify({ config, pace, pay: s.collection ?? s.payment,
     sets: (st.bankSets ?? []).filter((x) => x.shipment === id && x.to).map((x) => ({ to: x.to === s.bank ? "bank" : x.to, acts: (x.acts ?? []).map((k) => `${k.kind}${k.disposal ? `(${k.disposal})` : ""}`),
       ...(x.waiver ? { waiver: x.waiver.waive } : {}), ...(x.instruction ? { instruction: x.instruction.kind } : {}), ...(x.replacedBy ? { replaced: true } : {}), ...(x.declined ? { declined: true } : {}) })) })}\n`);
+  raised();
   if (!OUT) expect([...new Set(problems)]).toEqual([]);
 }
 
