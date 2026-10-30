@@ -42,7 +42,7 @@ invoice and asks them to collect nothing. Customs, the agencies, exporters and s
 |---|---|
 | **Who pays** | The importer of record on the file, whoever opened it. In Kuwait that is always a Kuwaiti company: a commercial import is declared under a Kuwaiti import licence. When the seller abroad bears the costs (DDP), the file can put the fee on it instead, paid by card, as CargoX lets a filing's fee fall on either side |
 | **What** | One fee per import file: around KD 3–4 (`research/09` §3), below one day of demurrage on one box (KD 10–20) |
-| **When** | Once per import file, at a step the importer's side takes, never the broker's (the broker declares, not the client). **Open, for you:** when the file is opened, or, as CargoX does, when the first document is sent into it. A file cancelled before that step costs nothing |
+| **When** | Once per import file, **when the file is opened** (the owner's choice, 31 October): a step on the importer's side, never the broker's (the broker declares, not the client) |
 | **How** | One invoice a month from Sila to each importer, listing its declared files by number; paid by bank transfer or by KNET through a payment link on the invoice |
 | **Inside Sila?** | **Yes.** The importer's admin sees the month's files and the invoices on a Billing page and pays from there; Sila's admin issues the invoices and records each payment |
 | **From when** | Free through the pilot; charging starts on a date you set, announced to the importers a month before |
