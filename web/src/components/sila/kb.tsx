@@ -1,21 +1,22 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ExternalLink, Search } from "lucide-react";
+import { ChevronRight, ExternalLink, Search } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
 import { useTx } from "@/components/sila/bits";
-import { Card, CardHeader, cx, PageHeader, Tabs } from "@/components/ui";
+import { Card, CardHeader, PageHeader, Tabs } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
 import { COUNTRY, DOC } from "@/lib/sila/catalog";
 import { findCirculars, lineReference, loadCirculars, type Circular, type Circulars } from "@/lib/sila/kb";
 import { BODY, bodyName, cite, INSTRUMENT } from "@/lib/sila/law";
 import { triggerText, type Requirement } from "@/lib/sila/regulation";
-import { codeName, dotted, lineName, postponedSaid, searchTariff } from "@/lib/sila/tariff";
+import { codeName, dotted, type KwLine, lineName, postponedSaid, searchTariff } from "@/lib/sila/tariff";
 import type { Bi } from "@/lib/i18n";
 import { Cites } from "./law";
 import { LawCorpus } from "./law-corpus";
+import { GroupBack, GroupList } from "./groups";
 import { usePages } from "./pages";
-import { useTariff } from "./tariff-codes";
+import { sectionOf, TariffBrowser, TariffCrumbs, type TariffAt, useLineFacts, useTariff } from "./tariff-codes";
 
 // The library (docs/build/LEGAL-LIBRARY-PLAN.md), for brokers, Kuwaiti importers and customs: the tariff's lines with
 // everything Sila applies to each, the regulations (the requirements by body, the laws and instructions, the bodies),
@@ -60,10 +61,22 @@ function Goods() {
   const sp = useSearchParams();
   const router = useRouter();
   const ready = useTariff();
+  const facts = useLineFacts();
   const code = sp.get("code") ?? "";
   const [q, setQ] = useState(code ? "" : sp.get("q") ?? "");
   const found = useMemo(() => (ready && q.trim() ? searchTariff(q, 30) : []), [ready, q]);
-  const open = (c: string) => router.replace(`?v=goods&code=${c}`, { scroll: false });
+  // where one is in the tariff's categories, in the address so the way back is the browser's too
+  const at: TariffAt = { sec: sp.get("sec") ?? undefined, ch: sp.get("ch") ?? undefined, h: sp.get("h") ?? undefined };
+  const to = (x: TariffAt & { code?: string }) => router.replace(`?${new URLSearchParams(Object.entries({ v: "goods", ...x }).filter((e): e is [string, string] => !!e[1]))}`, { scroll: false });
+  // a line opened, from the categories or a search, sits where the tariff puts it
+  const open = (c: string) => { to({ sec: sectionOf(c.slice(0, 2)), ch: c.slice(0, 2), h: c.slice(0, 4), code: c }); setQ(""); };
+  const line = (l: KwLine, name: Bi) => (
+    <button type="button" onClick={() => open(l.code)} className="flex w-full items-start gap-2.5 px-3 py-2.5 text-start text-[13px] hover:bg-ice-100/60">
+      <span className="min-w-0 flex-1"><span className="ltr font-mono text-[12.5px] text-fg">{dotted(l.code)}</span> <bdi>{L(name)}</bdi>
+        <span className="block text-[12px] text-muted">{l.prohibited.length ? tx("Import prohibited", "الاستيراد ممنوع") : facts(l)}</span></span>
+      <ChevronRight className="mt-0.5 size-4 shrink-0 text-faint rtl:-scale-x-100" />
+    </button>
+  );
   return (
     <div className="space-y-5">
       <Card className="p-5">
@@ -77,18 +90,17 @@ function Goods() {
         {ready && q.trim() && !found.length && <p className="mt-3 text-[12.5px] text-muted">{tx("No line of the tariff matches.", "لا يطابق أي بند في التعرفة.")}</p>}
         {found.length > 0 && (
           <ul className="mt-3 divide-y divide-line rounded-xl border border-line">
-            {found.map((l) => (
-              <li key={l.code}>
-                <button type="button" onClick={() => { open(l.code); setQ(""); }} className={cx("flex w-full items-baseline justify-between gap-3 px-4 py-2.5 text-start text-[13px] hover:bg-ice", l.code === code && "bg-ice")}>
-                  <span className="min-w-0"><span className="ltr font-mono text-[12px] text-muted">{dotted(l.code)}</span> <bdi className="text-fg">{L(lineName(l))}</bdi></span>
-                  <span className="shrink-0 tabular-nums text-muted">{l.rate === null ? tx("specific", "نوعية") : `${l.rate}%`}</span>
-                </button>
-              </li>
-            ))}
+            {found.map((l) => <li key={l.code}>{line(l, lineName(l))}</li>)}
           </ul>
         )}
       </Card>
-      {ready && code && <Line code={code} />}
+      {ready && !q.trim() && !code && <TariffBrowser at={at} onAt={to} tall row={line} />}
+      {ready && !q.trim() && code && (
+        <>
+          <Card><TariffCrumbs at={{ sec: sectionOf(code.slice(0, 2)), ch: code.slice(0, 2), h: code.slice(0, 4) }} onAt={to} line={code} /></Card>
+          <Line code={code} />
+        </>
+      )}
     </div>
   );
 }
@@ -101,7 +113,9 @@ function Line({ code }: { code: string }) {
   const { line } = r;
   // the heading, then the subheading where the tariff words it apart (its Arabic is the heading's)
   const heading = codeName(line.code.slice(0, 4)), sub = codeName(line.code.slice(0, 6));
-  const where = [heading && `${dotted(line.code.slice(0, 4))} ${L(heading)}`, lang === "en" && sub && sub.en !== heading?.en ? `${dotted(line.code.slice(0, 6))} ${sub.en}` : ""].filter(Boolean).join(" · ");
+  // (the heading's first clause: its exclusions and the goods of its other subheadings are the tariff's, not this line's)
+  const clause = (x: string) => x.split(/[;؛]/)[0].replace(/[.,،:]\s*$/, "").trim();
+  const where = [heading && `${dotted(line.code.slice(0, 4))} ${clause(L(heading))}`, lang === "en" && sub && sub.en !== heading?.en ? `${dotted(line.code.slice(0, 6))} ${sub.en}` : ""].filter(Boolean).join(" · ");
   const country = (c: string) => (COUNTRY[c] ? L(COUNTRY[c]) : c);
   const req = (x: Requirement, conditional: boolean) => (
     <li key={x.id} className="px-5 py-3 text-[12.5px]">
@@ -195,53 +209,69 @@ function Line({ code }: { code: string }) {
 
 // ------------------------------------------------------------------ customs circulars
 
+/** Customs' subjects, in the order a trader looks for them. */
+const SUBJECTS = ["bans", "duty", "agencies", "documents", "transit", "exports", "zones", "narcotics", "permits", "admin", "other"];
+
 function CircularList() {
-  const { L } = useT();
+  const { L, lang } = useT();
   const tx = useTx();
+  const sp = useSearchParams();
+  const router = useRouter();
   const [data, setData] = useState<Circulars | null | undefined>(undefined);
   const [q, setQ] = useState("");
-  const [subject, setSubject] = useState("");
+  // the subject open, in the address so the way back is the browser's too
+  const subject = sp.get("s") ?? "";
+  const openSubject = (s: string) => router.replace(s ? `?v=circulars&s=${s}` : "?v=circulars", { scroll: false });
   useEffect(() => { let on = true; void loadCirculars().then((d) => on && setData(d)); return () => { on = false; }; }, []);
   if (data === undefined) return <Card className="p-5"><p className="text-[13px] text-muted">{tx("Loading…", "جارٍ التحميل…")}</p></Card>;
   if (data === null) return <Card className="p-5"><p className="text-[13px] text-muted">{tx("The list couldn't be loaded.", "تعذّر تحميل القائمة.")}</p></Card>;
-  const rows = findCirculars(data.items, q, subject || undefined);
-  const subjects = Object.entries(data.subjects).filter(([k]) => data.items.some((c) => c.subject === k));
+  const of = (k: string) => data.items.filter((c) => c.subject === k);
+  const subjects = [...SUBJECTS, ...Object.keys(data.subjects).filter((k) => !SUBJECTS.includes(k))].filter((k) => of(k).length);
+  const name = (k: string) => L(data.subjects[k] ?? b(k, k));
+  // a search looks through them all, a subject's own list through its own
+  const rows = q.trim() || subject ? findCirculars(data.items, q, subject || undefined) : [];
   return (
     <div className="space-y-5">
       <Card className="p-5">
-        <div className="flex flex-col gap-3 sm:flex-row">
-          <div className="relative flex-1">
-            <Search className="pointer-events-none absolute inset-y-0 start-3.5 my-auto size-4 text-faint" />
-            <input value={q} onChange={(e) => setQ(e.target.value)} aria-label={tx("Search the circulars", "ابحثوا في التعاميم")} placeholder={tx("Words, a number (24/2024) or a year", "كلمات أو رقم (24/2024) أو سنة")}
-              className="w-full rounded-xl border border-line bg-surface-solid/80 py-3 pe-3 ps-10 text-[14px] outline-none focus:border-accent" />
-          </div>
-          <select value={subject} onChange={(e) => setSubject(e.target.value)} aria-label={tx("Subject", "الموضوع")} className="rounded-xl border border-line bg-surface-solid/80 px-3 py-3 text-[14px]">
-            <option value="">{tx("Every subject", "كل المواضيع")}</option>
-            {subjects.map(([k, n]) => <option key={k} value={k}>{L(n)}</option>)}
-          </select>
+        <div className="relative">
+          <Search className="pointer-events-none absolute inset-y-0 start-3.5 my-auto size-4 text-faint" />
+          <input value={q} onChange={(e) => setQ(e.target.value)} aria-label={tx("Search the circulars", "ابحثوا في التعاميم")} placeholder={tx("Words, a number (24/2024) or a year", "كلمات أو رقم (24/2024) أو سنة")}
+            className="w-full rounded-xl border border-line bg-surface-solid/80 py-3 pe-3 ps-10 text-[14px] outline-none focus:border-accent" />
         </div>
         <p className="mt-3 text-[12px] text-faint">{L(data.source)}</p>
       </Card>
-      <CircularRows rows={rows} subjects={data.subjects} resetOn={`${q}|${subject}`} />
+      {!q.trim() && !subject ? (
+        <Card>
+          <CardHeader title={tx("Circulars and instructions", "التعاميم والتعليمات")} count={data.items.length} />
+          <GroupList label={tx("Subjects", "المواضيع")} onOpen={openSubject} groups={subjects.map((k) => {
+            const newest = of(k).reduce((a, c) => (c.date > a ? c.date : a), "");
+            return { key: k, name: name(k), count: of(k).length, sub: tx(`Latest ${fmtDate(newest, "en")}`, `آخرها ${fmtDate(newest, lang)}`) };
+          })} />
+        </Card>
+      ) : (
+        <CircularRows rows={rows} subjects={data.subjects} resetOn={`${q}|${subject}`} title={subject ? name(subject) : undefined}
+          back={subject ? <GroupBack all={tx("All subjects", "كل المواضيع")} here={name(subject)} count={rows.length} onBack={() => openSubject("")} /> : undefined} />
+      )}
     </div>
   );
 }
 
-/** The circulars found, in pages, newest first. */
-function CircularRows({ rows, subjects, resetOn }: { rows: Circular[]; subjects: Circulars["subjects"]; resetOn: string }) {
+/** The circulars found, in pages, newest first; under a subject's own title, without it on each. */
+function CircularRows({ rows, subjects, resetOn, title, back }: { rows: Circular[]; subjects: Circulars["subjects"]; resetOn: string; title?: string; back?: React.ReactNode }) {
   const { L, lang } = useT();
   const tx = useTx();
   const { shown, top, pager } = usePages(rows, resetOn);
   const kind = (c: Circular) => c.kind === "instruction" ? tx("Customs instruction", "تعليمات جمركية") : c.kind === "circular" ? tx("Customs circular", "تعميم جمركي") : tx("Customs document", "مستند جمركي");
   return (
     <Card>
-      <CardHeader title={tx("Circulars and instructions", "التعاميم والتعليمات")} count={rows.length} />
+      {back}
+      {!back && <CardHeader title={title ?? tx("Circulars and instructions", "التعاميم والتعليمات")} count={rows.length} />}
       {!rows.length ? <p className="px-5 pb-5 text-[12.5px] text-muted">{tx("None match.", "لا يوجد ما يطابق.")}</p> : (
         <div ref={top}>
           <ul className="divide-y divide-line">
             {shown.map((c) => (
               <li key={c.url} data-row className="px-5 py-3 text-[12.5px]">
-                <div className="text-muted">{kind(c)} {c.number}/{c.date.slice(0, 4)} · {fmtDate(c.date, lang)} · {L(subjects[c.subject] ?? b("", ""))}</div>
+                <div className="text-muted">{kind(c)} {c.number}/{c.date.slice(0, 4)} · {fmtDate(c.date, lang)}{title ? "" : ` · ${L(subjects[c.subject] ?? b("", ""))}`}</div>
                 <div className="mt-0.5 text-fg" dir={lang === "ar" ? "rtl" : "ltr"}>{lang === "ar" ? c.title.ar : c.title.en}</div>
                 {lang === "en" && <div className="mt-0.5 text-faint" dir="rtl">{c.title.ar}</div>}
                 <div className="mt-1 flex flex-wrap gap-x-4">

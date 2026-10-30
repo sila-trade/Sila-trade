@@ -26,6 +26,12 @@ goes live on the owner's word, in one deploy; this note then takes that day's da
      ceramic sanitary ware from China and India (25/2025). The three held by title only (batteries from Korea 41/2023,
      cement and tiles 22/2025, lead-acid batteries 64/2026) raise nothing until their texts come (brief R1), nor any GCC
      measure customs' circulars don't name (R2).
+4. **The library, sorted rather than listed** (the owner, 30 October). Goods codes open by the tariff's categories: its
+   sections, a section's chapters, a chapter's headings, a heading's lines, and a line with the way back up (the search
+   stays on top; the goods picker on a new file browses the same way). Customs' circulars open by subject (import bans,
+   duty and anti-dumping, the agencies' controls, declarations and brokers, …) with how many each holds and its latest;
+   the instruments by kind (GCC laws, Kuwait's laws and decree-laws, decrees and resolutions, customs instructions,
+   lists and guides, international rules, e-services); the requirements by authority, its departments within.
 
 ## Checks
 
@@ -40,3 +46,4 @@ goes live on the owner's word, in one deploy; this note then takes that day's da
 
 - The paused upload checks (`wip/document-pairs-2026-10-30`): dropped by the owner, 30 October. The branch is deleted
   here; deleting it on GitHub was refused (403), so it stays there unmerged.
+- Item 4: `scripts/check.sh` (core tests: 1,500); every view looked at on a phone's width.
