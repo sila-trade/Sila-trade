@@ -328,7 +328,7 @@ slide(f"""
 
 # ================================================================================================= the approving authorities
 divider("For the approving authorities", "Each authority sees its own shipments before arrival, checked against its own regulation",
-        ["The plan, set while the goods are in transit", "The certificates Kuwait recognises, checked", "Every authority the tariff names",
+        ["The plan, set while the goods are in transit", "The certificates Kuwait recognises, checked", "Six authorities, each to its own regulation",
          "Decisions stay in each authority&#39;s system"])
 
 pairs("Authorities plan inspection and tests while goods are in transit", [
@@ -387,14 +387,14 @@ slide(f"""
 {band("", BOLD + "Fewer repeat tests:</b> proof Kuwait already accepts is checked before arrival, so testing goes where the proof leaves a gap; the authority decides.", y=790, color=OK, bg=OK_SOFT)}
 """, src="PAFN Resolution 6/2023 Art. 18–26, 34–35; PAI: KUCAS guidelines and data sheet (rev. 8.2, 2022); GSO technical regulation BD-142004-01 and its customs guidance; the conformity rules of the Sila platform.")
 
-BODIES16 = [("Ministry of Commerce and Industry", "MOCI"), ("Public Authority for Food and Nutrition", "PAFN"),
-            ("Public Authority for Agriculture Affairs and Fish Resources", "PAAF"), ("Ministry of Health", "MOH"),
-            ("Public Authority for Industry", "PAI"), ("Ministry of Information", ""), ("Ministry of Interior", ""),
-            ("Central Bank of Kuwait", "CBK"), ("Ministry of Communications", ""), ("Ministry of Defence", ""),
-            ("Directorate General of Civil Aviation", "DGCA"), ("Kuwait Fire Force", "KFF"), ("Kuwait Petroleum Corporation", "KPC"),
-            ("National Council for Culture, Arts and Letters", "NCCAL"), ("Communication and Information Technology Regulatory Authority", "CITRA"),
-            ("Environment Public Authority", "EPA")]
-DESKS = {"PAFN", "PAI"}
+# the authorities that act on a shipment before it is released, each with what it approves (the platform's own words,
+# web/src/lib/sila/law.ts): the six whose rules Sila holds
+BODIES6 = [("Public Authority for Food and Nutrition", "Imported food: prior approval, documents, inspection and samples"),
+           ("Public Authority for Agriculture Affairs and Fish Resources", "Animal and plant health: live animals, animal products, fish, plants and seeds"),
+           ("Public Authority for Industry", "Conformity of regulated products to Kuwaiti, Gulf and international standards"),
+           ("Ministry of Health", "Medicines, medical products and cosmetics, public-health pesticides and radiation sources"),
+           ("Environment Public Authority", "Chemicals, ozone-depleting substances, wastes and protected species"),
+           ("Communication and Information Technology Regulatory Authority", "Type approval of telecommunications and radio equipment")]
 JOIN = [("Its own shipments, early", "Every file whose goods need its approval, from the tariff line, before arrival."),
         ("Documents checked to its rules", "Once it joins, its regulation is written into fixed rules, each citing its article."),
         ("A desk for its officers", "Free for the authority, its officers and branches, with no change to its own system."),
@@ -402,16 +402,10 @@ JOIN = [("Its own shipments, early", "Every file whose goods need its approval, 
 
 
 def body_rows():
-    rows = []
-    for name, abbr in BODIES16:
-        live = abbr in DESKS
-        rows.append(f'<div style="height:60px;border-radius:12px;padding:0 20px;display:flex;align-items:center;gap:14px;'
-                    f'{f"background:{NAVY};color:#fff" if live else f"background:#fff;border:1px solid {CARD_LINE};color:{NAVY}"}">'
-                    f'<span style="font-size:17px;font-weight:{600 if live else 500};line-height:1.25">{name}</span></div>')
-    return (f'<div style="display:grid;grid-template-columns:1fr 1fr;grid-auto-flow:column;grid-template-rows:repeat(8,60px);gap:12px 16px">{"".join(rows)}</div>'
-            f'<div style="display:flex;gap:36px;margin-top:22px;font-size:17px;color:{BODY}">'
-            f'<div class="row" style="align-items:center;gap:10px"><span style="width:18px;height:18px;border-radius:5px;background:{NAVY}"></span>A desk of its own today</div>'
-            f'<div class="row" style="align-items:center;gap:10px"><span style="width:18px;height:18px;border-radius:5px;background:#fff;border:1px solid {CARD_LINE}"></span>Named on every file whose goods it approves</div></div>')
+    rows = [f'<div style="height:94px;border-radius:12px;padding:0 24px;display:flex;flex-direction:column;justify-content:center;gap:6px;'
+            f'background:#fff;border:1px solid {CARD_LINE}"><span style="font-size:19px;font-weight:600;line-height:1.25;color:{NAVY}">{name}</span>'
+            f'<span style="font-size:16.5px;line-height:1.35;color:{BODY}">{what}</span></div>' for name, what in BODIES6]
+    return f'<div style="display:grid;grid-template-columns:1fr;gap:12px">{"".join(rows)}</div>'
 
 
 def join_card():
@@ -425,7 +419,7 @@ def join_card():
 
 
 slide(f"""
-{title("Every authority the tariff names can work its imports early")}
+{title("The authorities that approve imports can work them early")}
 {at(120, 206, 1060, body_rows())}
 {at(1240, 206, 560, join_card())}
 {band("", BOLD + "Less chasing, fewer goods held:</b> documents arrive checked, inspections are planned instead of improvised, and problems are found before the goods arrive.", y=870)}

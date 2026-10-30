@@ -3,14 +3,14 @@ import { BarChart3, Braces, FileSearch, MonitorSmartphone, Search, ShieldCheck }
 import { useTx } from "@/components/site/shell";
 import { SolutionPage } from "@/components/site/solution";
 
-/** Solutions: customs and the approving agencies. Every decision stays in their own systems. */
+/** Solutions: customs. Every decision stays in its own system. */
 export default function Government() {
   const tx = useTx();
   return (
     <SolutionPage scene="customs"
       title={tx("The file, ready before the goods arrive", "الملف جاهز قبل وصول البضائع")}
-      sub={tx("With the importer's consent, signed and checked documents reach your post and the approving agencies before arrival. Nothing to integrate; every decision stays in your own system.",
-        "بموافقة المستورد تصل المستندات الموقّعة والمفحوصة إلى مركزكم الجمركي وإلى الجهات الرقابية قبل وصول البضاعة، دون أي ربط تقني، ويبقى كل قرار في نظامكم.")}
+      sub={tx("With the importer's consent, signed and checked documents reach your post before arrival. Nothing to integrate; every decision stays in your own system.",
+        "بموافقة المستورد تصل المستندات الموقّعة والمفحوصة إلى مركزكم الجمركي قبل وصول البضاعة، دون أي ربط تقني، ويبقى كل قرار في نظامكم.")}
       action={{ href: "/contact/#government", label: tx("Arrange a briefing", "اطلبوا إحاطة تعريفية") }}
       compare={[
         [tx("Supporting documents arrive as scans attached to the declaration, at the last moment.", "تصل المستندات المؤيدة صوراً مرفقة بالبيان في اللحظة الأخيرة."),
@@ -21,8 +21,8 @@ export default function Government() {
           tx("The checks have already run; each file is ranked by what they found and the duty at stake.", "تكون الفحوصات قد أُجريت، ويُرتَّب كل ملف بحسب ما كشفته الفحوصات وقيمة الرسوم المعرّضة للضياع.")],
         [tx("Undervaluation is hard to prove.", "يصعب إثبات تخفيض القيمة."),
           tx("Declared values are set against Kuwait's imports of the same goods and the exporter's own export declaration.", "تُقارن القيم المصرّح بها بواردات الكويت من السلع نفسها وببيان التصدير الخاص بالمصدّر.")],
-        [tx("Approving agencies meet regulated goods when they arrive.", "لا تعلم الجهات الرقابية بالبضائع الخاضعة لها إلا عند وصولها."),
-          tx("PAFN and PAI see them before arrival and plan sampling and inspection.", "تراها الهيئة العامة للغذاء والتغذية والهيئة العامة للصناعة قبل وصولها، وتخطط كل منهما لسحب العينات والمعاينة.")],
+        [tx("A missing or expired certificate is found when the goods arrive.", "تُكتشف الشهادة الناقصة أو المنتهية عند وصول البضاعة."),
+          tx("The certificates and approvals each tariff line needs are on the file before arrival, checked against the goods.", "تكون الشهادات والموافقات التي يتطلبها كل بند جمركي في الملف قبل الوصول، مفحوصةً مقابل البضاعة.")],
         [tx("Questions go back and forth by phone and paper.", "تتنقل الأسئلة بالهاتف والورق."),
           tx("Questions and answers stay on the file's record.", "تبقى الأسئلة والأجوبة في سجل الملف.")],
       ]}

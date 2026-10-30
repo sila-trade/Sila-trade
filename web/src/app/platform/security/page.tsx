@@ -33,14 +33,14 @@ export default function Security() {
           </Callout>
         </div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <Card icon={Lock} title={tx("Encrypted in transit and at rest", "مشفّرة أثناء النقل وفي التخزين")}>{tx("TLS 1.2 or later on every connection, data encrypted where it is stored, and secrets sealed with AES-256.", "TLS 1.2 أو أحدث في كل اتصال، والبيانات مشفّرة حيث تُخزَّن، والأسرار مختومة بتشفير AES-256.")}</Card>
-          <Card icon={KeyRound} title={tx("Secure sign-in", "دخول آمن")}>{tx("Passkeys or a second factor, password policy, lockout after repeated failures, and sessions that time out.", "مفاتيح المرور أو عامل تحقق ثانٍ، وسياسة كلمات مرور، وقفل بعد المحاولات الفاشلة، وجلسات تنتهي تلقائياً.")}</Card>
+          <Card icon={Lock} title={tx("Encrypted in transit and at rest", "مشفّرة أثناء النقل وفي التخزين")}>{tx("TLS 1.2 or later on every connection; every document encrypted with AES-256 under a key of its own, the keys held apart from the database.", "TLS 1.2 أو أحدث في كل اتصال، وكل مستند مشفّر بتشفير AES-256 بمفتاح خاص به، والمفاتيح محفوظة بمعزل عن قاعدة البيانات.")}</Card>
+          <Card icon={KeyRound} title={tx("Secure sign-in", "دخول آمن")}>{tx("Passkeys or a second factor, lockout after repeated failures; each company's admins set the idle time, the team's e-mail domains and the office network.", "مفاتيح المرور أو عامل تحقق ثانٍ، وقفل بعد المحاولات الفاشلة؛ ويضبط مسؤولو كل شركة مدة الخمول ونطاقات بريد الفريق وشبكة المكتب.")}</Card>
           <Card icon={FileScan} title={tx("Uploads screened", "فحص الملفات المرفوعة")}>{tx("Only PDFs and images; files that carry scripts or embedded content are refused.", "ملفات PDF والصور فقط، ويُرفض أي ملف يحمل نصوصاً برمجية أو محتوى مضمّناً.")}</Card>
           <Card icon={UserCheck} title={tx("Signed by the sender", "موقّع من المرسل")}>{tx("Each document is signed by the sending company's authorised signatory.", "يوقّع كل مستند المفوضُ بالتوقيع لدى الشركة المرسلة.")}</Card>
           <Card icon={BadgeCheck} title={tx("Companies verified", "شركات موثّقة")}>{tx("Registration, licences and signatories checked before a company shows as verified.", "يُتحقق من السجل التجاري والتراخيص والمفوضين بالتوقيع قبل أن تظهر الشركة موثّقة.")}</Card>
           <Card icon={Radar} title={tx("Suppliers screened", "موردون مفحوصون")}>{tx("Against sanctions lists every morning.", "يُفحصون مقابل قوائم العقوبات كل صباح.")}</Card>
           <Card icon={Eye} title={tx("Only what is sent", "لكل جهة ما يُرسل إليها فقط")}>{tx("Each company sees its own shipments; customs sees only files sent to its post.", "ترى كل شركة شحناتها، ولا ترى الجمارك إلا الملفات المرسلة إلى مركزها الجمركي.")}</Card>
-          <Card icon={ScrollText} title={tx("Every action logged", "كل إجراء مسجّل")}>{tx("Who did what and when, including every time a file is opened.", "من قام بكل إجراء ومتى، بما في ذلك كل مرة يُفتح فيها الملف.")}</Card>
+          <Card icon={ScrollText} title={tx("Every action logged", "كل إجراء مسجّل")}>{tx("Who did what and when, sign-ins included; each company's admins download their own log.", "من قام بكل إجراء ومتى، بما في ذلك تسجيلات الدخول، ويُنزّل مسؤولو كل شركة سجلها.")}</Card>
           <Card icon={Server} title={tx("Data residency", "إقامة البيانات")}>{tx("Data is stored in accordance with regional data residency requirements.", "تُحفظ البيانات وفقاً لمتطلبات إقامة البيانات المعمول بها في المنطقة.")}</Card>
         </div>
         <div className="mt-4">

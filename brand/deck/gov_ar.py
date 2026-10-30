@@ -33,24 +33,18 @@ TEXT = {
     # the approving authorities
     "Decisions stay in each authority's system": "القرارات تبقى في نظام كل جهة",
 
-    "Ministry of Commerce and Industry": "وزارة التجارة والصناعة",
     "Public Authority for Food and Nutrition": "الهيئة العامة للغذاء والتغذية",
     "Public Authority for Agriculture Affairs and Fish Resources": "الهيئة العامة لشئون الزراعة والثروة السمكية",
     "Ministry of Health": "وزارة الصحة",
     "Public Authority for Industry": "الهيئة العامة للصناعة",
-    "Ministry of Information": "وزارة الإعلام",
-    "Ministry of Interior": "وزارة الداخلية",
-    "Central Bank of Kuwait": "بنك الكويت المركزي",
-    "Ministry of Communications": "وزارة المواصلات",
-    "Ministry of Defence": "وزارة الدفاع",
-    "Directorate General of Civil Aviation": "الإدارة العامة للطيران المدني",
-    "Kuwait Fire Force": "قوة الإطفاء العام",
-    "Kuwait Petroleum Corporation": "مؤسسة البترول الكويتية",
-    "National Council for Culture, Arts and Letters": "المجلس الوطني للثقافة والفنون والآداب",
     "Communication and Information Technology Regulatory Authority": "الهيئة العامة للاتصالات وتقنية المعلومات",
     "Environment Public Authority": "الهيئة العامة للبيئة",
-    "A desk of its own today": "لها مكتب خاص بها اليوم",
-    "Named on every file whose goods it approves": "مذكورة في كل ملف تُجيز بضاعته",
+    "Imported food: prior approval, documents, inspection and samples": "الأغذية المستوردة: الموافقة المسبقة والوثائق والفحص والعينات",
+    "Animal and plant health: live animals, animal products, fish, plants and seeds": "الصحة الحيوانية والنباتية: الحيوانات الحية ومنتجاتها والأسماك والنباتات والبذور",
+    "Conformity of regulated products to Kuwaiti, Gulf and international standards": "مطابقة المنتجات الخاضعة للرقابة للمواصفات الكويتية والخليجية والدولية",
+    "Medicines, medical products and cosmetics, public-health pesticides and radiation sources": "الأدوية والمنتجات الطبية ومستحضرات التجميل ومبيدات الصحة العامة والمصادر المشعة",
+    "Chemicals, ozone-depleting substances, wastes and protected species": "المواد الكيميائية والمواد المستنفدة للأوزون والنفايات والأنواع المحمية",
+    "Type approval of telecommunications and radio equipment": "اعتماد نوع أجهزة الاتصالات والأجهزة الراديوية",
     "A desk for its officers": "مكتب لموظفيها",
     "Its decisions in its own system": "قراراتها في نظامها",
 
@@ -374,8 +368,8 @@ TEXT = {
         'الخطة، تُحدَّد والبضاعة في الطريق',
     'The certificates Kuwait recognises, counted':
         'الشهادات التي تعترف بها الكويت، محتسبة',
-    'Every authority the tariff names':
-        'كل جهة تسمّيها التعرفة',
+    'Six authorities, each to its own regulation':
+        'ست جهات، كلٌّ وفق لائحتها',
     'Each authority plans its shipments before they arrive':
         'كل جهة تخطط لشحناتها قبل وصولها',
     'On filing, after arrival':
@@ -466,8 +460,8 @@ TEXT = {
         'يُحتسب قبل الوصول الإثبات الذي تعترف به الكويت أصلًا، فيتجه الفحص إلى حيث تترك الشهادات فجوة، ويبقى القرار للجهة.',
     'Source: PAI: KUCAS guidelines and data sheet (rev. 8.2, 2022); GSO technical regulation BD-142004-01 and its customs guidance; PAFN: Ministerial Resolution 6/2023 Art. 18–26, 34–35; the conformity rules of the Sila platform.':
         'المصدر: الهيئة العامة للصناعة: أدلة KUCAS ونشرتها (الإصدار 8.2، 2022)؛ اللائحة الفنية الخليجية BD-142004-01 وإرشاداتها الجمركية؛ الهيئة العامة للغذاء والتغذية: القرار الوزاري رقم 6/2023، المواد 18–26 و34–35؛ قواعد المطابقة في منصة صلة.',
-    'Every authority the tariff names can work its imports early':
-        'كل جهة تسمّيها التعرفة تستطيع العمل على وارداتها مبكرًا',
+    'The authorities that approve imports can work them early':
+        'الجهات التي تُجيز الواردات تستطيع العمل عليها مبكرًا',
     'What each authority gets':
         'ما تحصل عليه كل جهة',
     'Its own shipments, early':
