@@ -33,6 +33,8 @@ export type Need = {
   digests?: boolean;
   /** unread messages to a company from another */
   messagesTo?: { to: string; from: string };
+  /** a company's messages about a file, either way (who wrote to it last) */
+  messagesAbout?: { shipment: string; org: string };
   /** the request a link's token names (looked up by its hash) */
   requestTokenPlain?: string;
   /** a file's trail beyond its rows: the e-mails, messages and notices about it (a deleted file takes them along) */
@@ -254,6 +256,7 @@ export class Slice {
       await this.filesWhere("shared and not cancelled and eta > now() - interval '1 day' and eta < now() + interval '31 days'", []);
     }
     if (need.messagesTo) await this.rows("messages", "to_org = $1 and from_org = $2 and not (data->>'read')::boolean", [need.messagesTo.to, need.messagesTo.from]);
+    if (need.messagesAbout) await this.rows("messages", "shipment = $1 and (from_org = $2 or to_org = $2)", [need.messagesAbout.shipment, need.messagesAbout.org]);
     if (need.requestTokenPlain) await this.rows("requests", "token_hash = $1", [sha256(need.requestTokenPlain)]);
     if (need.trailOf) {
       await this.rows("mails", "shipment = $1", [need.trailOf]);

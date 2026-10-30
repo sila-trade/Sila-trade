@@ -36,6 +36,9 @@ async function rows<T>(q: Q, table: string, where: string, params: unknown[], ex
 const shared = (o?: Pick<Org, "kind">) => !!o && (o.kind === "customs" || o.kind === "agency" || o.kind === "operator");
 
 const RECENT = { notices: 300, messages: 1000, mails: 500, audit: 1000 };
+/** A seat's messages: its company's, but one written to a person only for them and whoever wrote it ($1 the company,
+ * $2 the person) */
+const MESSAGES = "(from_org = $1 or to_org = $1) and (to_person is null or to_person = $2 or by_person = $2)";
 
 /**
  * The files a viewer's state carries: the ones still moving, and the ones finished (declared or cancelled) within the
@@ -82,11 +85,13 @@ const noticesOf = (v: Extract<Viewer, { kind: "seat" }>) => [v.org, v.ws, v.pers
 
 /** What is a person's own in their state, not their company's desk's: their notices, and a head of post's integrity
  * briefs (http/kept.ts). */
-export async function personal(pool: Pool, v: Extract<Viewer, { kind: "seat" }>): Promise<Pick<State, "notices" | "briefs">> {
+export async function personal(pool: Pool, v: Extract<Viewer, { kind: "seat" }>): Promise<Pick<State, "notices" | "briefs" | "messages">> {
   return snapshot(pool, async (q) => {
     const briefs = await briefsSeen(q, v);
     return {
       notices: await rows(q, "notices", NOTICES, noticesOf(v), `order by at desc limit ${RECENT.notices}`),
+      // (one written to a person: only they and whoever wrote it, never a colleague handed the desk's read)
+      messages: await rows(q, "messages", MESSAGES, [v.org, v.person], `order by at desc limit ${RECENT.messages}`),
       briefs: briefs ? await rows(q, "briefs", briefs[0], briefs[1], "order by id desc") : emptyState().briefs,
     };
   });
@@ -219,7 +224,8 @@ async function project(q: Q, v: Viewer, reach: Reach = {}): Promise<State> {
       ...x, evidence: x.evidence.map((e) => (e.label.en === "Sanctions lists" && e.ok === false ? { ...e, note: POSSIBLE } : e)),
     }));
     st.notices = await recent("notices", NOTICES, noticesOf(v));
-    st.messages = await recent("messages", "from_org = $1 or to_org = $1", [v.org]);
+    // (one written to a person: only they and whoever wrote it)
+    st.messages = await recent("messages", MESSAGES, [v.org, v.person]);
     // the e-mails Sila sent this company; what it sent another company (a request, a message's copy) is theirs alone
     st.mails = admin ? await recent("mails", "true", []) : await recent("mails", "to_org = $1", [v.org]);
     st.audit = admin ? await recent("audit", "true", [])

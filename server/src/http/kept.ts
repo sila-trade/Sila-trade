@@ -4,15 +4,15 @@ import type { State } from "@core/types";
 import { deskPosts, personal, projectionSince, type Reach, type Viewer } from "../core/projection";
 import type { Bus, Change } from "./bus";
 
-// A company's people at one desk read the same state but for each one's notices and a head of post's integrity briefs
-// (core/projection.ts, personal). A whole read is kept for the desk and handed to its next person, with that person's
+// A company's people at one desk read the same state but for each one's notices and messages and a head of post's
+// integrity briefs (core/projection.ts, personal). A whole read is kept for the desk and handed to its next person, with that person's
 // own part read for them, for a minute at most, while the desk has heard of no change: none published (every instance
 // hears every change, quiet ones too, at once where it was made: bus.ts), and no command touching it written after the
 // read was taken, from whatever process (the command log, by its transaction) (ARCHITECTURE.md §5).
 
 const KEEP_MS = 60_000, KEPT_MAX = 16;
-/** what is read for each person (projection.ts, personal) */
-const PERSONAL = new Set(["notices", "briefs"]);
+/** what is read for each person (projection.ts, personal): a message may be written to one person only */
+const PERSONAL = new Set(["notices", "briefs", "messages"]);
 /**
  * What every desk may show of other companies: the directory (a company's name, whether it is registered or verified,
  * its people), their papers, the agencies' measures, Sila's rules and the posts. A change to them is told only to the

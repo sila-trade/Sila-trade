@@ -1109,7 +1109,10 @@ export type Message = {
   text: Bi;
   shipment?: string;
   type?: DocType; // the document it is about
-  read: boolean; // read by the receiving organisation
+  /** the person it is written to at `to`: only they and the one who wrote it read it (the owner, 30 October). None on
+   * one to Sila's team (a desk), or written before: the companies' */
+  toPerson?: string;
+  read: boolean; // read by the receiving organisation (by `toPerson`, when it has one)
 };
 
 /** `post`: for customs, the post it concerns (the file's post, or the officer's), so each head sees their own. */

@@ -11,14 +11,14 @@ function Messages() {
   const me = useMe();
   const tx = useTx();
   const params = useSearchParams();
-  const other = params.get("with") ?? undefined, file = params.get("file") ?? undefined;
+  const other = params.get("with") ?? undefined, file = params.get("file") ?? undefined, person = params.get("person") ?? undefined;
   if (!me) return null;
   return (
     <>
       <div className={cx(file && "max-lg:hidden")}>
         <PageHeader title={tx("Messages", "الرسائل")} />
       </div>
-      <Inbox me={me} base="/trade/messages/" file={file} other={other} />
+      <Inbox me={me} base="/trade/messages/" file={file} other={other} person={person} />
     </>
   );
 }

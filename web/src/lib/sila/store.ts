@@ -250,10 +250,11 @@ export function joined(personId: string) {
   const p = load().people[personId];
   if (p?.invited) command("joined", { org: p.org, person: personId });
 }
-/** Mark what `other` sent to `org` as read (only on one file when `shipment` is given). */
-export function readMessages(org: string, other: string, shipment?: string) {
-  if (!load().messages.some((m) => m.to === org && m.from === other && !m.read && (!shipment || m.shipment === shipment))) return;
-  command("readMessages", { org, person: "" }, other, shipment);
+/** Mark what `other` sent to this person's company as read (only on one file when `shipment` is given; only what
+ * `person` there wrote, when named). */
+export function readMessages(a: Actor, other: string, shipment?: string, person?: string) {
+  if (!load().messages.some((m) => m.to === a.org && m.from === other && !m.read && (!shipment || m.shipment === shipment) && (!person || !m.toPerson || m.by === person))) return;
+  command("readMessages", a, other, shipment, person);
 }
 export const markRead = (ws: Ws, org: string, person?: string) => { command("markRead", { org, person: person ?? "" }, ws); };
 

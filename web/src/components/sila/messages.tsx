@@ -9,7 +9,7 @@ import { hash, partiesOf, stage } from "@/lib/sila/engine";
 import { bankSpace } from "@/lib/sila/view";
 import { isLive, isParty } from "@/lib/sila/policy";
 import type { Me } from "@/lib/sila/me";
-import { messagesBetween, readMessages, sendMessage } from "@/lib/sila/store";
+import { byLink, messagesBetween, readMessages, sendMessage } from "@/lib/sila/store";
 import { GENERAL } from "@/lib/sila/actions";
 import { OPERATOR } from "@/lib/sila/gov";
 import type { DocType, Message, Org, Shipment, State } from "@/lib/sila/types";
@@ -148,12 +148,14 @@ function LinkMenu({ files, file, setFile, types, setType, oneFile }: {
 }
 
 /**
- * One conversation with another organisation: on one file when `shipment` is set (`GENERAL`: about no file), otherwise
- * across every file shared with them (each run of messages names its file). Messages are kept with the record;
- * documents go into the file.
+ * One conversation with a person at another company (`person`, else whoever there last wrote to this person, else its
+ * admin; any of its people may be picked): only the two of them read it. With Sila's team (a desk), from a request link
+ * (its answer goes to whoever wrote to it), or with a company working from a link, the conversation is the companies'.
+ * On one file when `shipment` is set (`GENERAL`: about no file), otherwise across every file shared with them (each run
+ * of messages names its file). Messages are kept with the record; documents go into the file.
  */
-export function Thread({ me, other, shipment, files, types, className }: {
-  me: Me; other: string; shipment?: string; files?: Shipment[]; types?: DocType[]; className?: string;
+export function Thread({ me, other, person: asked, shipment, files, types, className }: {
+  me: Me; other: string; person?: string; shipment?: string; files?: Shipment[]; types?: DocType[]; className?: string;
 }) {
   const general = shipment === GENERAL;
   const { L, lang } = useT();
@@ -164,19 +166,29 @@ export function Thread({ me, other, shipment, files, types, className }: {
   const [type, setType] = useState<DocType | "">("");
   const list = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLTextAreaElement>(null);
-  const msgs = messagesBetween(me.st, me.org.id, other, shipment);
-  const unread = msgs.some((m) => m.to === me.org.id && !m.read);
   const o = me.st.orgs[other];
+  const self = me.person.id;
+  // the people there one writes to (none at Sila's desk, on a request link, or at a company working from a link)
+  const people = other === OPERATOR || me.org.id === OPERATOR || me.via || !o || byLink(me.st, other) ? []
+    : Object.values(me.st.people).filter((p) => p.org === other && !p.left).sort((x, y) => Number(!!y.admin) - Number(!!x.admin) || L(x.name).localeCompare(L(y.name)));
+  const [chosen, setChosen] = useState<string>();
+  const lastFrom = me.st.messages.filter((m) => m.from === other && m.to === me.org.id && m.toPerson === self).sort((x, y) => y.at.localeCompare(x.at))[0]?.by;
+  const to = people.find((p) => p.id === (chosen ?? asked)) ?? people.find((p) => p.id === lastFrom) ?? people[0];
+  // with a person: what the two of them wrote to each other (and what was written to the companies before)
+  const msgs = messagesBetween(me.st, me.org.id, other, shipment)
+    .filter((m) => !to || !m.toPerson || (m.by === self && m.toPerson === to.id) || (m.by === to.id && m.toPerson === self));
+  const unread = msgs.some((m) => m.to === me.org.id && !m.read);
   const oneFile = !!shipment && !general;
+  const toName = to ? L(to.name) : L(o?.short ?? { en: "", ar: "" });
 
-  useEffect(() => { if (unread) readMessages(me.org.id, other, shipment); }, [unread, me.org.id, other, shipment]);
+  useEffect(() => { if (unread) readMessages({ org: me.org.id, person: self }, other, shipment, to?.id); }, [unread, me.org.id, self, other, shipment, to?.id]);
   useEffect(() => { const el = list.current; if (el) el.scrollTop = el.scrollHeight; }, [msgs.length, other, shipment]);
   useEffect(() => { const el = box.current; if (!el) return; el.style.height = "auto"; el.style.height = `${Math.min(el.scrollHeight, 168)}px`; }, [text]);
 
   const send = () => {
     const v = text.trim();
     if (!v) return;
-    sendMessage(me.actor, other, { en: v, ar: v }, (general ? undefined : shipment) ?? (file || undefined), type || undefined);
+    sendMessage(me.actor, other, { en: v, ar: v }, (general ? undefined : shipment) ?? (file || undefined), type || undefined, to?.id);
     setText(""); setType("");
   };
   const openFiles = (files ?? []).filter((s) => !["declared", "cancelled"].includes(stage(s)));
@@ -192,12 +204,25 @@ export function Thread({ me, other, shipment, files, types, className }: {
 
   return (
     <div className={cx("flex min-h-0 flex-col", className)}>
+      {/* who at the company: one conversation each, read only by the two people in it */}
+      {people.length > 1 && (
+        <div className="scroll-row flex shrink-0 gap-1.5 overflow-x-auto border-b border-line px-3 py-2 sm:px-4" role="tablist" aria-label={tx(`People at ${name(o?.short)}`, `الأشخاص في ${name(o?.short)}`)}>
+          {people.map((p) => (
+            <button key={p.id} type="button" role="tab" aria-selected={p.id === to?.id} onClick={() => setChosen(p.id)}
+              className={cx("flex shrink-0 items-center gap-2 rounded-full py-1 pe-3 ps-1 text-[12.5px] transition", p.id === to?.id ? "bg-ice-100 font-medium text-fg" : "text-muted hover:bg-surface-2")}>
+              <Avatar id={p.id} name={p.name} className="size-6 text-[10px]" />
+              <span dir="auto" className="max-w-[12rem] truncate">{L(p.name)}</span>
+            </button>
+          ))}
+        </div>
+      )}
       <div ref={list} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-4 pt-2 sm:px-5">
         {msgs.length === 0 && (
           <div className="flex h-full flex-col items-center justify-center px-6 py-10 text-center">
-            {o && <Avatar id={o.id} name={o.short} className="size-12 text-[15px]" />}
-            {shut ? <p className="mt-3 text-[14px] font-medium text-fg">{tx(`No messages with ${name(o?.short)} about this file`, `لا رسائل مع ${name(o?.short)} عن هذا الملف`)}</p> : <>
-            <p className="mt-3 text-[14px] font-medium text-fg">{tx(`Start a conversation with ${name(o?.short)}`, `ابدأوا محادثة مع ${name(o?.short)}`)}</p>
+            {to ? <Avatar id={to.id} name={to.name} className="size-12 text-[15px]" /> : o && <Avatar id={o.id} name={o.short} className="size-12 text-[15px]" />}
+            {shut ? <p className="mt-3 text-[14px] font-medium text-fg">{tx(`No messages with ${toName} about this file`, `لا رسائل مع ${toName} عن هذا الملف`)}</p> : <>
+            <p className="mt-3 text-[14px] font-medium text-fg">{tx(`Start a conversation with ${toName}`, `ابدأوا محادثة مع ${toName}`)}</p>
+            {to && <p className="mt-0.5 text-[12.5px] text-muted">{[to.role && L(to.role), L(o?.short ?? { en: "", ar: "" })].filter(Boolean).join(" · ")}</p>}
             <p className="mt-1 max-w-xs text-[12.5px] text-muted">{tx("Documents go into the file, where they are signed and checked.", "تُرفق المستندات بالملف، حيث تُوقّع وتُفحص.")}</p></>}
           </div>
         )}
@@ -254,7 +279,7 @@ export function Thread({ me, other, shipment, files, types, className }: {
           )}
           <textarea ref={box} value={text} onChange={(e) => setText(e.target.value)} rows={1}
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(); } }}
-            placeholder={tx(`Message ${name(o?.short)}`, `رسالة إلى ${name(o?.short)}`)} style={{ outline: "none" }}
+            placeholder={tx(`Message ${toName}`, `رسالة إلى ${toName}`)} style={{ outline: "none" }}
             className="block w-full resize-none bg-transparent px-3.5 pb-1 pt-2.5 text-[14px] text-fg outline-none placeholder:text-faint max-sm:text-[16px]" />
           <div className="flex items-center justify-between gap-2 px-1.5 pb-1.5">
             <LinkMenu files={openFiles} file={file} setFile={setFile} types={docTypes} setType={setType} oneFile={oneFile} />
@@ -339,7 +364,7 @@ function FolderRow({ f, me, active, href }: { f: Folder; me: Me; active: boolean
  * The folders on the left with what is unread; the open one on the right. On a phone they are separate screens.
  * `base` is this page's path; `file` picks the folder, `other` the party in it.
  */
-export function Inbox({ me, base, file, other }: { me: Me; base: string; file?: string; other?: string }) {
+export function Inbox({ me, base, file, other, person }: { me: Me; base: string; file?: string; other?: string; person?: string }) {
   const { L } = useT();
   const tx = useTx();
   const [q, setQ] = useState("");
@@ -410,7 +435,7 @@ export function Inbox({ me, base, file, other }: { me: Me; base: string; file?: 
               })}
             </div>
           </header>
-          <Thread key={sel.id + party.id} me={me} other={party.id} shipment={sel.s?.id ?? GENERAL}
+          <Thread key={sel.id + party.id + (person ?? "")} me={me} other={party.id} person={party.id === other ? person : undefined} shipment={sel.s?.id ?? GENERAL}
             files={sel.s ? undefined : me.st.shipments.filter((s) => partyTo(s, mine) && partyTo(s, party.id))}
             types={sel.s ? [...new Set(sel.s.checklist.map((i) => i.type))] : undefined} className="flex-1" />
         </section>
@@ -419,22 +444,30 @@ export function Inbox({ me, base, file, other }: { me: Me; base: string; file?: 
           <p className="text-[13px] text-muted">{mine === OPERATOR ? tx("Choose a conversation", "اختاروا محادثة") : tx("Choose a shipment", "اختاروا شحنة")}</p>
         </div>
       )}
-      {/* write to a company you work with, about no shipment: its conversation in the general folder */}
+      {/* write to someone at a company you work with, about no shipment: only the two of you read it */}
       <Modal open={writing} onClose={() => setWriting(false)} title={tx("New message", "رسالة جديدة")}>
-        <p className="mb-3 text-[13px] text-muted">{tx("The companies you work with on Sila. To write about a shipment, open its folder.", "الشركات التي تعملون معها في صلة. للكتابة عن شحنة، افتحوا مجلدها.")}</p>
-        <ul className="-mx-2">
-          {contacts.map((o) => (
-            <li key={o.id}>
-              <Link href={`${base}?file=${GENERAL}&with=${o.id}`} onClick={() => setWriting(false)} className="flex items-center gap-3 rounded-xl px-2 py-2 transition hover:bg-surface-2">
-                <Avatar id={o.id} name={o.short} className="size-8 text-[12px]" />
-                <span className="min-w-0">
-                  <span dir="auto" className="block truncate text-[14px] font-medium text-fg rtl:text-right">{L(o.short)}</span>
-                  <span className="block text-[12px] text-muted">{role(undefined, o.id)}</span>
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <p className="mb-1 text-[13px] text-muted">{tx("The people at the companies you work with on Sila. Only the two of you read the conversation. To write about a shipment, open its folder.", "الأشخاص في الشركات التي تعملون معها في صلة، ولا يقرأ المحادثة إلا أنتما. للكتابة عن شحنة، افتحوا مجلدها.")}</p>
+        {contacts.map((o) => {
+          const team = Object.values(me.st.people).filter((p) => p.org === o.id && !p.left).sort((x, y) => Number(!!y.admin) - Number(!!x.admin) || L(x.name).localeCompare(L(y.name)));
+          return team.length > 0 && (
+            <section key={o.id} className="mt-3">
+              <h3 className="px-1 text-[12.5px] text-muted"><span dir="auto" className="font-medium text-fg">{L(o.short)}</span> · {role(undefined, o.id)}</h3>
+              <ul className="-mx-2 mt-1">
+                {team.map((p) => (
+                  <li key={p.id}>
+                    <Link href={`${base}?file=${GENERAL}&with=${o.id}&person=${p.id}`} onClick={() => setWriting(false)} className="flex items-center gap-3 rounded-xl px-2 py-2 transition hover:bg-surface-2">
+                      <Avatar id={p.id} name={p.name} className="size-8 text-[12px]" />
+                      <span className="min-w-0">
+                        <span dir="auto" className="block truncate text-[14px] font-medium text-fg rtl:text-right">{L(p.name)}</span>
+                        {p.role && L(p.role) && <span dir="auto" className="block truncate text-[12px] text-muted">{L(p.role)}</span>}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          );
+        })}
       </Modal>
     </Card>
   );

@@ -91,3 +91,38 @@ describe("a file waiting for its broker to take it", () => {
     expect(() => COMMANDS.sendMessage(st, seller, "mirqab", hi, id)).toThrow(expect.objectContaining({ code: "not_related" }));
   });
 });
+
+describe("a message to a person", () => {
+  const khalid = { org: "mirqab", person: "p-khalid" }, yousef = { org: "gulf", person: "p-yousef" };
+  const hi = { en: "Khalid, a word about the next shipment", ar: "خالد، كلمة عن الشحنة القادمة" };
+
+  it("is written to them, and e-mailed to them alone", () => {
+    COMMANDS.sendMessage(st, imp, "mirqab", hi, undefined, undefined, "p-khalid");
+    const m = st.messages[st.messages.length - 1];
+    expect(m).toMatchObject({ from: "gulf", by: "p-fatima", to: "mirqab", toPerson: "p-khalid" });
+    expect(st.mails.filter((x) => x.kind === "message" && x.body?.en === hi.en).map((x) => x.person)).toEqual(["p-khalid"]);
+  });
+
+  it("only to someone who works at that company", () => {
+    expect(() => COMMANDS.sendMessage(st, imp, "mirqab", hi, undefined, undefined, "p-yousef")).toThrow(expect.objectContaining({ code: "no_person" }));
+  });
+
+  it("is marked read by the person it was written to, not a colleague", () => {
+    COMMANDS.sendMessage(st, khalid, "gulf", { en: "Fatima, the invoice is fine", ar: "فاطمة، الفاتورة سليمة" }, undefined, undefined, "p-fatima");
+    const m = st.messages[st.messages.length - 1];
+    COMMANDS.readMessages(st, yousef, "mirqab");
+    expect(m.read).toBe(false);
+    COMMANDS.readMessages(st, imp, "mirqab", undefined, "p-khalid");
+    expect(m.read).toBe(true);
+  });
+
+  it("to a company working from a link goes to its contact; its answer goes back to whoever wrote", () => {
+    const org = COMMANDS.inviteOrg(st, imp, "Shenzhen Brightway Lighting", "CN", "tester@example.com") as string;
+    const contact = Object.values(st.people).find((p) => p.org === org)!.id;
+    const id = open({ exporter: org });
+    COMMANDS.sendMessage(st, imp, org, { en: "Your bill of lading, please", ar: "بوليصتكم من فضلكم" }, id);
+    expect(st.messages[st.messages.length - 1].toPerson).toBe(contact);
+    COMMANDS.sendMessage(st, { org, person: contact }, "gulf", { en: "Tomorrow", ar: "غداً" }, id);
+    expect(st.messages[st.messages.length - 1].toPerson).toBe("p-fatima");
+  });
+});

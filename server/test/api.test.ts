@@ -116,6 +116,19 @@ describe("signing in", () => {
     // Keycloak asks for the password again: its session ended too
     expect((await b.login("khalid@almirqab.com.kw", "not-the-password-1")).ok).toBe(false);
   });
+  it("a message to a person: only the two of them read it, colleagues on either side don't", async () => {
+    const fatima = new Browser(), khalid = new Browser(), mona = new Browser(), yousef = new Browser();
+    await fatima.login("fatima@gulfhorizon.com.kw"); await khalid.login("khalid@almirqab.com.kw");
+    await mona.login("mona@almirqab.com.kw"); await yousef.login("yousef@gulfhorizon.com.kw");
+    const say = { en: "Khalid, a word about the next shipment", ar: "خالد، كلمة عن الشحنة القادمة" };
+    expect((await fatima.cmd("sendMessage", ["mirqab", say, null, null, "p-khalid"])).json().changed).toBe(true);
+    const sees = async (b: InstanceType<typeof Browser>) => ((await b.call("GET", "/api/state")).json().state.messages as { text: { en: string }; toPerson?: string }[])
+      .some((m) => m.text.en === say.en);
+    expect([await sees(fatima), await sees(khalid), await sees(mona), await sees(yousef)]).toEqual([true, true, false, false]);
+    // e-mailed to him alone
+    const mailed = (await pool.query<{ email: string }>("select data->>'email' as email from mails where data->>'kind' = 'message' and data->'body'->>'en' = $1", [say.en])).rows.map((r) => r.email);
+    expect(mailed).toEqual(["khalid@almirqab.com.kw"]);
+  });
   it("a session signed out at Keycloak ends at Sila at its next check", async () => {
     const b = new Browser();
     await b.login("talal@kap.com.kw");

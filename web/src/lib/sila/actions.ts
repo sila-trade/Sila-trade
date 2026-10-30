@@ -7104,7 +7104,7 @@ export function decideRegChange(st: State, a: Actor, id: string, outcome: "no_ch
 // ------------------------------------------------------------------ messages
 
 /** A message to another organisation, about a file (and one of its documents) or in general. Kept, never edited. */
-export function sendMessage(st: State, a: Actor, to: string, text: Bi, shipment?: string, type?: DocType) {
+export function sendMessage(st: State, a: Actor, to: string, text: Bi, shipment?: string, type?: DocType, toPerson?: string) {
   const s = shipment ? st.shipments.find((x) => x.id === shipment) : undefined;
   // about a file: both on it, or the importer and a bank it shares the file with; otherwise companies that share a
   // file, or a broker and its client
@@ -7122,8 +7122,17 @@ export function sendMessage(st: State, a: Actor, to: string, text: Bi, shipment?
   need(related, "not_related", "Messages go between companies that work together on a file, or a broker and its client", "تُرسل الرسائل بين الشركات التي تعمل معاً على ملف، أو بين المخلّص وعميله");
   // a cancelled file's conversations are kept as they are, with it (a declared file's go on: the broker files it after)
   need(!s?.cancelled, "closed", "The file is cancelled", "أُلغي الملف");
-  const waiting = st.messages.some((m) => m.from === a.org && m.to === to && m.shipment === shipment && !m.read);
-  st.messages.push({ id: uid("M"), from: a.org, by: a.person, to, at: now(), text, shipment, type, read: false });
+  // to a person, read only by them and whoever wrote it (Sila's team is a desk: a company writes to it, and it answers
+  // the company). A company working from a link reads what reaches its link, through its contact; its answer goes to
+  // whoever on the other side wrote to it last about the file
+  const desk = to === OPERATOR || a.org === OPERATOR;
+  let person = desk ? undefined : toPerson;
+  if (person) need(st.people[person]?.org === to && !st.people[person].left, "no_person", "They don't work at that company", "لا يعمل لدى تلك الشركة");
+  else if (!desk && byLink(st, to)) person = Object.values(st.people).find((p) => p.org === to && !p.left)?.id;
+  else if (!desk && shipment && byLink(st, a.org)) person = st.messages.filter((m) => m.from === to && m.to === a.org && m.shipment === shipment).sort((x, y) => y.at.localeCompare(x.at))
+    .map((m) => m.by).find((p) => st.people[p]?.org === to && !st.people[p].left);
+  const waiting = st.messages.some((m) => m.from === a.org && m.to === to && m.shipment === shipment && m.toPerson === person && !m.read);
+  st.messages.push({ id: uid("M"), from: a.org, by: a.person, to, at: now(), text, shipment, type, ...(person ? { toPerson: person } : {}), read: false });
   const subject = b(`Message from ${orgName(st, a.org).en}`, `رسالة من ${orgName(st, a.org).ar}`);
   // someone without an inbox hears about it by e-mail, with their link; someone in Sila by e-mail too; either once
   // until they read the conversation
@@ -7133,7 +7142,8 @@ export function sendMessage(st: State, a: Actor, to: string, text: Bi, shipment?
     const ws = wsOf(st, to);
     mailPeople(st, to, shipment && !subject.en.includes(shipment) ? b(`${subject.en} · ${shipment}`, `${subject.ar} · ${shipment}`) : subject, text,
       // the conversation itself: the shipment's folder in Messages, with the one who wrote
-      ws === "broker" || ws === "trade" ? `/${ws}/messages/?file=${shipment ?? GENERAL}&with=${a.org}` : ws === "admin" ? `/admin/help/?file=${GENERAL}&with=${a.org}` : HOME_OF[ws], "message", shipment);
+      ws === "broker" || ws === "trade" ? `/${ws}/messages/?file=${shipment ?? GENERAL}&with=${a.org}${person && st.people[a.person] ? `&person=${a.person}` : ""}` : ws === "admin" ? `/admin/help/?file=${GENERAL}&with=${a.org}` : HOME_OF[ws], "message", shipment,
+      person ? { person } : undefined);
   }
 }
 
@@ -7142,8 +7152,11 @@ export const GENERAL = "general";
 const about = (m: Message, shipment?: string) => !shipment || (shipment === GENERAL ? !m.shipment : m.shipment === shipment);
 
 /** Mark what `other` sent to `org` as read (only on one file when `shipment` is given; `GENERAL`, those on none). */
-export function readMessages(st: State, a: Actor, other: string, shipment?: string) {
-  for (const m of st.messages) if (m.to === a.org && m.from === other && !m.read && about(m, shipment)) m.read = true;
+export function readMessages(st: State, a: Actor, other: string, shipment?: string, person?: string) {
+  // what was written to this person (or to the company), from `person` there when named (and what was written to the
+  // companies before); a link reads all that reaches it
+  const mine = (m: Message) => !m.toPerson || m.toPerson === a.person || byLink(st, a.org);
+  for (const m of st.messages) if (m.to === a.org && m.from === other && !m.read && about(m, shipment) && mine(m) && (!person || !m.toPerson || m.by === person)) m.read = true;
 }
 
 /** Every message between two organisations, oldest first; only one file's when `shipment` is given (`GENERAL`, none's). */

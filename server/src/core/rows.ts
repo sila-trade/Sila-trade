@@ -60,7 +60,7 @@ export const COLLS: Coll[] = [
   c<NonNullable<State["briefs"]>[number]>("briefs", "briefs", "array", (x) => x.id, (x) => ({ post: x.post })),
   c<NonNullable<State["regChanges"]>[number]>("regChanges", "reg_changes", "array", (x) => x.id, (x) => ({ source: x.source, state: x.state, at: x.at })),
   c<State["notices"][number]>("notices", "notices", "array", (n) => n.id, (n) => ({ org: n.org, ws: n.ws, post: n.post ?? null, person: n.person ?? null, at: n.at, read: !!n.read })),
-  c<State["messages"][number]>("messages", "messages", "array", (m) => m.id, (m) => ({ from_org: m.from, to_org: m.to, shipment: m.shipment ?? null, at: m.at })),
+  c<State["messages"][number]>("messages", "messages", "array", (m) => m.id, (m) => ({ from_org: m.from, to_org: m.to, by_person: m.by || null, to_person: m.toPerson ?? null, shipment: m.shipment ?? null, at: m.at })),
   c<State["mails"][number]>("mails", "mails", "array", (m) => m.id, (m) => ({ to_org: m.to, shipment: m.shipment ?? null, at: m.at })),
   c<AuditEntry>("audit", "audit", "array", (a) => a.id ?? "", (a) => ({ at: a.at, org: a.org ?? null, ws: a.ws, post: a.post ?? null }), true),
 ];

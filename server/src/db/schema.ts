@@ -138,6 +138,9 @@ export const messages = pgTable("messages", {
   ...aggregate<Message>(),
   fromOrg: text("from_org").notNull(),
   toOrg: text("to_org").notNull(),
+  // who wrote it, and the person it is written to (only they two read it: projection.ts)
+  byPerson: text("by_person"),
+  toPerson: text("to_person"),
   shipment: text("shipment"),
   at: ts("at").notNull(),
 }, (t) => [index("messages_from").on(t.fromOrg, t.at), index("messages_to").on(t.toOrg, t.at), index("messages_shipment").on(t.shipment), index("messages_updated").on(t.updatedAt)]);

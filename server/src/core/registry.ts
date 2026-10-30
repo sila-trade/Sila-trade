@@ -359,10 +359,11 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
 
   // ---- messages and notices
   // with the sender's messages to that company still unread: one e-mail until the conversation is read
-  sendMessage: spec(t(id, bi, id.optional(), docType.optional()), (a, actor) => a[2]
-    ? { files: [a[2] as string], orgs: [a[0] as string], messagesTo: { to: a[0] as string, from: actor.org } }
+  // (and the person written to; a link's answer goes to whoever wrote to it last about the file: the file's messages)
+  sendMessage: spec(t(id, bi, id.optional(), docType.optional(), id.optional()), (a, actor) => a[2]
+    ? { files: [a[2] as string], orgs: [a[0] as string], messagesTo: { to: a[0] as string, from: actor.org }, messagesAbout: { shipment: a[2] as string, org: actor.org } }
     : { orgs: [a[0] as string], mandatesOf: [actor.org], filesWhere: [{ where: "parties @> $1::text[]", params: [[actor.org, a[0] as string]] }], messagesTo: { to: a[0] as string, from: actor.org } }, { link: true }),
-  readMessages: spec(t(id, id.optional()), (a, actor) => ({ messagesTo: { to: actor.org, from: a[0] as string } }), { link: true }),
+  readMessages: spec(t(id, id.optional(), id.optional()), (a, actor) => ({ messagesTo: { to: actor.org, from: a[0] as string } }), { link: true }),
   markRead: spec(t(z.enum(WORKSPACES)), (a, actor) => ({ noticesFor: { org: actor.org, ws: a[0] as string } })),
 
   // ---- Sila
