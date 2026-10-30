@@ -72,7 +72,7 @@ export const autofillWidth = (a: Autofill) => (a.view && a.showDoc ? "page" as c
 
 /** The form of an uploaded document, with Autofill and the document beside it. */
 export function AutofillForm({ a, type, value, onChange, s, st, parties, title, law, by }: {
-  a: Autofill; type: DocType; value: Entered; onChange: (e: Entered) => void; s?: Shipment; st: Pick<State, "orgs">; parties: { id: string; name: string }[]; title?: string; law?: LawField[];
+  a: Autofill; type: DocType; value: Entered; onChange: (e: Entered) => void; s?: Shipment; st: Pick<State, "orgs" | "docs">; parties: { id: string; name: string }[]; title?: string; law?: LawField[];
   /** the company filling it in: a seller's own pro-forma asks for its own bank */
   by?: string;
 }) {

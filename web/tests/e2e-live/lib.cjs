@@ -145,6 +145,15 @@ async function acceptOrderImpl(p) {
   return true;
 }
 
+/**
+ * The invoice states the goods' origin, certified by the exporter (Customs Instruction 43/2024): its sender ticks it on
+ * the invoice form, as it prints it; nothing on a form that doesn't ask it
+ */
+async function certifyOriginImpl(p, yes = true) {
+  const box = p.locator("#e-originCertified");
+  if (await box.count()) await box.setChecked(yes);
+}
+
 /** sign in: Sila's sign-in goes straight to Keycloak's page, and back to the person's workspace */
 async function signInImpl(p, user, pw, home) {
   await p.goto(`${B}/login/`);
@@ -465,7 +474,7 @@ async function start() {
     const sheet = await main(brk);
     ok(!/To the goods free to sell|After the filing|Record what the customs system shows|Customs release|Gate pass/.test(sheet), "nothing follows the filing on the sheet: Sila's part of the file ends there");
   };
-  return { B, OUT, out, ok, errs, browser, pages, page, file, main, onPages: onPagesImpl, keycloak, signHere, state, until, takeShipment, filed, mailTo, bankLink, local, signIn, accept, register, registerOnLink, acceptSurrender, papers, openOnLink, send, proformaOnLink, freightOnLink, giveChecklist, verifyApp, release, setDates: setDatesImpl, shareWithBank, creditOnLink, day, finish, pickGoods: pickGoodsImpl, pickPlace: pickPlaceImpl, pickPort: pickPortImpl, blPort: blPortImpl, acceptOrder: acceptOrderImpl };
+  return { B, OUT, out, ok, errs, browser, pages, page, file, main, onPages: onPagesImpl, keycloak, signHere, state, until, takeShipment, filed, mailTo, bankLink, local, signIn, accept, register, registerOnLink, acceptSurrender, papers, openOnLink, send, proformaOnLink, freightOnLink, giveChecklist, verifyApp, release, setDates: setDatesImpl, shareWithBank, creditOnLink, day, finish, pickGoods: pickGoodsImpl, pickPlace: pickPlaceImpl, pickPort: pickPortImpl, blPort: blPortImpl, acceptOrder: acceptOrderImpl, certifyOrigin: certifyOriginImpl };
 }
 
 /**
@@ -545,4 +554,4 @@ async function layoutProblemsImpl(p) {
   });
 }
 
-module.exports = { start, layoutProblems: layoutProblemsImpl, B, OUT, onPages: onPagesImpl, addBroker: addBrokerImpl, keycloak: keycloakImpl, signHere: signHereImpl, signIn: signInImpl, enrol: enrolImpl, totpOf, pickGoods: pickGoodsImpl, pickPlace: pickPlaceImpl, pickPort: pickPortImpl, blPort: blPortImpl, setDates: setDatesImpl, acceptOrder: acceptOrderImpl, dotted };
+module.exports = { start, layoutProblems: layoutProblemsImpl, B, OUT, onPages: onPagesImpl, addBroker: addBrokerImpl, keycloak: keycloakImpl, signHere: signHereImpl, signIn: signInImpl, enrol: enrolImpl, totpOf, pickGoods: pickGoodsImpl, pickPlace: pickPlaceImpl, pickPort: pickPortImpl, blPort: blPortImpl, setDates: setDatesImpl, acceptOrder: acceptOrderImpl, certifyOrigin: certifyOriginImpl, dotted };

@@ -45,6 +45,7 @@ let t;
     await sp.fill("#e-number", number); await sp.fill("#e-date", day(0)); await sp.selectOption("#e-currency", "USD");
     await sp.fill("#l0-desc", "LED panel lights, 600 x 600 mm"); if (await sp.locator("#l0-hs").count()) await sp.fill("#l0-hs", "940542000000"); await sp.fill("#l0-qty", String(qty)); await sp.fill("#l0-unitPrice", "20");
     if (await sp.locator("#l0-origin").count()) await sp.locator("#l0-origin").selectOption("CN");
+    await t.certifyOrigin(sp);
     return ok(await send(sp, "Liang Wei", "Commercial invoice"), `the supplier sends its commercial invoice ${number} for USD ${(qty * 20).toLocaleString("en-GB")}, signed`);
   };
 

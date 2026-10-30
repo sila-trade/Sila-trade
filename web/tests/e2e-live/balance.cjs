@@ -74,6 +74,7 @@ let t;
     await sp.fill("#e-number", "BW-INV-26-0526"); await sp.fill("#e-date", day(-2)); await sp.selectOption("#e-currency", "USD");
     await sp.fill("#l0-desc", "LED panel lights, 600 x 600 mm"); if (await sp.locator("#l0-hs").count()) await sp.fill("#l0-hs", "940542000000"); await sp.fill("#l0-qty", "2400"); await sp.fill("#l0-unitPrice", "31");
     if (await sp.locator("#l0-origin").count()) await sp.locator("#l0-origin").selectOption("CN");
+    await t.certifyOrigin(sp);
   });
   await docOnLink("Packing list", async () => {
     await sp.fill("#e-number", "BW-PL-26-0526"); await sp.fill("#e-date", day(-2)); await sp.fill("#l0-desc", "LED panel lights, 600 x 600 mm");

@@ -78,6 +78,7 @@ let t;
     await sp.fill("#l0-desc", DESC); if (await sp.locator("#l0-hs").count()) await sp.fill("#l0-hs", "940330100000"); await sp.fill("#l0-qty", "150"); await sp.fill("#l0-unitPrice", "120");
     if (await sp.locator("#l0-packages").count()) await sp.fill("#l0-packages", "150");
     if (await sp.locator("#l0-origin").count()) await sp.locator("#l0-origin").selectOption("CN").catch(() => sp.fill("#l0-origin", "CN"));
+    await t.certifyOrigin(sp);
     if (await sp.locator("#e-creditRef").count()) await sp.fill("#e-creditRef", "BB-ILC-26-007731");
     ok(await send(sp, "Zhou Min", "the invoice"), "the supplier sends its commercial invoice (USD 18,000) under the credit");
   } else ok(false, `the supplier's link has no invoice to upload: ${(await main(sp)).split("\n").slice(0, 16).join(" / ")}`);

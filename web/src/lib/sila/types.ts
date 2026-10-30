@@ -373,6 +373,13 @@ export type Doc = {
   polCode?: string;
   podCode?: string;
   legalised?: boolean;
+  /**
+   * An invoice that states the goods' origin and carries its exporter's certification of it ("we certify that the goods
+   * are of the origin shown"), as its sender confirms: it stands for the certificate of origin (Customs Instruction
+   * 43/2024). False where its sender said it doesn't: the file asks for a certificate of origin (O-COO-INV). Absent on an
+   * invoice sent before the form asked it.
+   */
+  originCertified?: boolean;
   issuingBody?: Bi; // chamber, ministry, carrier, agent, the bank that issued a letter of credit
   note?: Bi;
   lowConfidence?: { field: string; read: string; confidence: number }; // sent to the review queue
@@ -757,6 +764,12 @@ export type Shipment = {
    */
   multimodal?: true;
   /**
+   * An invoice on the file doesn't state the goods' origin with its exporter's certification (Doc.originCertified): of
+   * goods from outside the GCC and the Arab states, a certificate of origin stands for it (O-COO-INV). Sila keeps it as
+   * the invoices come in (engine.ts reorigin).
+   */
+  invoiceUncertified?: true;
+  /**
    * A party asked for documents hands them, on this file, to another company that sends them for it (the supplier to
    * its forwarder at origin, a forwarder or the line to its agent): all it owes, those asked of it later too, or the
    * ones it chose (`keys`). What is sent stays the party's document, issued by it and
@@ -1074,7 +1087,9 @@ export type Rule = {
     /** bulk on a chartered vessel (true), or packed goods (false); absent, either */
     bulk?: boolean;
     /** by road under one multimodal bill from origin (true), or under the road consignment note (false); absent, either */
-    multimodal?: boolean };
+    multimodal?: boolean;
+    /** only while an invoice on the file doesn't state the goods' origin with its exporter's certification */
+    invoiceUncertified?: true };
   /** the requirements (regulation/requirements.ts) a goods rule asks the document for */
   law?: string[];
   /** the Kuwaiti body (law.ts) that issues a permit or approval the rule asks for */

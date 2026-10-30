@@ -63,7 +63,7 @@ against them. Sources: docs/build/TRADE-FLOWS.md.
 | S14 | the licensed broker approves the declaration | the delivery order is in | by sea or air | CCL Art. 111; KGAC import workflow; TRADE-FLOWS S13–S14 |
 | S14 | the licensed broker approves the declaration | the importer signs its broker's appointment for the shipment | always | GCC Common Customs Law Arts. 110–111 |
 | S14 | the declaration is prepared | the broker has the file | always | CCL Art. 108–111 |
-| S14 | the licensed broker approves the declaration | the seller's shipping documents are in; the transport document is in | always | CCL Art. 27(1), 47–49; TRADE-FLOWS S14 |
+| S14 | the licensed broker approves the declaration | the seller's shipping documents are in; the transport document is in | always | CCL Art. 27(1), 47–49; Customs Instruction 43/2024; TRADE-FLOWS S14 |
 | S14 | the declaration is filed in the customs system | the licensed broker approves the declaration | always | CCL Art. 110; TRADE-FLOWS S14 |
 
 ## Each configuration's chronology

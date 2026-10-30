@@ -49,7 +49,7 @@ import { SubmitModal } from "./submit";
 import { PlacePicker, type PickedPlace } from "./place-picker";
 import { AgentPicker, partyOk } from "./sailing";
 import type { NewParty } from "@/lib/sila/actions";
-import { CUSTOMS, currentDocs, govShare, releasePlan, seesDoc, seesGovSide, toRelease, usersOf } from "@/lib/sila/view";
+import { commercialSet, CUSTOMS, currentDocs, govShare, releasePlan, seesDoc, seesGovSide, toRelease, usersOf } from "@/lib/sila/view";
 import { customsValue } from "@/lib/sila/value";
 import { ownDuty, sheetDuty } from "@/lib/sila/filing";
 import { partyLabel, ReleaseModal, roleOn } from "./release";
@@ -139,7 +139,7 @@ export function CustomsCard({ s, me }: { s: Shipment; me: Me }) {
   return (
     <Card>
       {/* whoever has the switch reads where things stand on it; anyone else in the header and the card */}
-      <CardHeader title={tx("Customs", "الجمارك")} sub={<>{canShare ? "" : <>{atCustoms(s) ? tx("Sent to customs", "أُرسل إلى الجمارك") : s.customs.shared ? tx("Goes to customs with the supplier's invoice and packing list", "يُرسل إلى الجمارك مع فاتورة المورد وقائمة التعبئة") : tx("Not sent to customs", "لم يُرسل إلى الجمارك")} · </>}{post.pilot ? tx(`${L(post.name)} reviews files before arrival`, `تراجع جمارك ${L(post.name)} الملفات قبل الوصول`) : L(post.name)}</>} action={atCustoms(s) ? <ShieldCheck className="size-5 text-sea-500" /> : <ShieldOff className="size-5 text-faint" />} />
+      <CardHeader title={tx("Customs", "الجمارك")} sub={<>{canShare ? "" : <>{atCustoms(s) ? tx("Sent to customs", "أُرسل إلى الجمارك") : s.customs.shared ? tx(`Goes to customs with ${commercialSet(s).en}`, `يُرسل إلى الجمارك مع ${commercialSet(s).ar}`) : tx("Not sent to customs", "لم يُرسل إلى الجمارك")} · </>}{post.pilot ? tx(`${L(post.name)} reviews files before arrival`, `تراجع جمارك ${L(post.name)} الملفات قبل الوصول`) : L(post.name)}</>} action={atCustoms(s) ? <ShieldCheck className="size-5 text-sea-500" /> : <ShieldOff className="size-5 text-faint" />} />
       <div className="space-y-2.5 px-5 py-4 text-[12.5px] empty:hidden">
         {s.customs.reviewed ? (
           <div className="flex items-start gap-2 rounded-xl bg-ok-soft px-3 py-2 text-ok"><Check className="mt-0.5 size-4 shrink-0" /><span>{tx("Reviewed before arrival by", "رُوجع قبل الوصول من")} {L(me.st.people[s.customs.reviewed.by]?.name ?? { en: "", ar: "" })} · {fmtDate(s.customs.reviewed.at, lang)}</span></div>
@@ -149,7 +149,8 @@ export function CustomsCard({ s, me }: { s: Shipment; me: Me }) {
             : agenciesOn() ? tx("Customs and the agencies that approve these goods see this file before arrival, with the documents sent to them.", "تطّلع الجمارك والجهات التي تعتمد هذه البضاعة على هذا الملف قبل الوصول، مع المستندات المرسلة إليها.")
             : tx("Customs sees this file before arrival, with the documents sent to it.", "تطّلع الجمارك على هذا الملف قبل الوصول، مع المستندات المرسلة إليها.")}</p>
         ) : s.customs.shared ? (
-          <p className="text-muted">{tx("The post sees it before arrival once the supplier's invoice and packing list are in and sent.", "يطّلع عليه المركز قبل الوصول بعد وصول فاتورة المورد وقائمة التعبئة وإرسالهما.")}</p>
+          <p className="text-muted">{commercialSet(s).many ? tx("The post sees it before arrival once the supplier's invoice and packing list are in and sent.", "يطّلع عليه المركز قبل الوصول بعد وصول فاتورة المورد وقائمة التعبئة وإرسالهما.")
+            : tx("The post sees it before arrival once the supplier's invoice is in and sent.", "يطّلع عليه المركز قبل الوصول بعد وصول فاتورة المورد وإرسالها.")}</p>
         ) : (
           <p className="text-muted">{tx("The importer decides whether the post sees it before arrival.", "يقرّر المستورد إن كان المركز الجمركي يطّلع عليه قبل الوصول.")}</p>
         )}

@@ -127,7 +127,7 @@ let t;
   for (const [name, fill] of [
     ["Commercial invoice", async () => { await sp.fill("#e-number", "HD-INV-26-0412"); await sp.fill("#e-date", day(0)); await sp.selectOption("#e-currency", "USD");
       await sp.fill("#l0-desc", "Steel office desks, 140 x 70 cm"); if (await sp.locator("#l0-hs").count()) await sp.fill("#l0-hs", "940330100000"); await sp.fill("#l0-qty", "150"); await sp.fill("#l0-unitPrice", "128");
-      if (await sp.locator("#l0-origin").count()) await sp.locator("#l0-origin").selectOption("CN"); }],
+      if (await sp.locator("#l0-origin").count()) await sp.locator("#l0-origin").selectOption("CN"); await t.certifyOrigin(sp); }],
     ["Packing list", async () => { await sp.fill("#e-number", "HD-PL-26-0412"); await sp.fill("#e-date", day(0)); await sp.fill("#l0-desc", "Steel office desks, 140 x 70 cm"); await sp.fill("#l0-packages", "150"); await sp.fill("#l0-netKg", "5250"); await sp.fill("#l0-grossKg", "5700"); }],
   ]) {
     if (await openOnLink(sp, sp.link, name)) { await fill(); ok(await send(sp, SUP_PW, name), `the supplier sends the ${name.toLowerCase()}, signed`); }

@@ -50,6 +50,7 @@ let t;
     await sp.fill("#e-number", "BW-NCV-26-0611"); await sp.fill("#e-date", day(-2)); await sp.selectOption("#e-currency", "USD");
     await sp.fill("#l0-desc", "LED panel lights, samples"); if (await sp.locator("#l0-hs").count()) await sp.fill("#l0-hs", "940542000000"); await sp.fill("#l0-qty", "12"); await sp.fill("#l0-unitPrice", "35");
     if (await sp.locator("#l0-origin").count()) await sp.locator("#l0-origin").selectOption("CN");
+    await t.certifyOrigin(sp);
   });
   await docOnLink("Packing list", async () => {
     await sp.fill("#e-number", "BW-PL-26-0611"); await sp.fill("#e-date", day(-2)); await sp.fill("#l0-desc", "LED panel lights, samples");

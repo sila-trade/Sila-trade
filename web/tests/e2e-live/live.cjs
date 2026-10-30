@@ -3,7 +3,7 @@
 // confirmation, and the account page. BASE=http://localhost:8080 node tests/e2e-live/live.cjs
 const fs = require("fs"); const path = require("path"); const { execFileSync } = require("child_process"); const { chromium } = require("playwright");
 // signing in and signing are Keycloak's pages (docs/adr/0015)
-const { acceptOrder, keycloak, signHere, signIn, enrol, onPages } = require("./lib.cjs");
+const { acceptOrder, certifyOrigin, keycloak, signHere, signIn, enrol, onPages } = require("./lib.cjs");
 // with a chain (ANCHOR_TEST_RPC: the node the server anchors to), the verify steps also prove the anchor
 const RPC = process.env.ANCHOR_TEST_RPC;
 const B = process.env.BASE || "http://localhost:8080", PW = "sila-dev-password-2026", OUT = path.resolve(__dirname, "out");
@@ -113,6 +113,11 @@ const photo = (shade) => {
   await sup.fill(`#l${lines}-desc`, "LED driver units"); if (await sup.locator(`#l${lines}-hs`).count()) await sup.fill(`#l${lines}-hs`, "850440900000");
   await sup.fill(`#l${lines}-qty`, "400"); await sup.fill(`#l${lines}-unitPrice`, "3.25");
   await sup.selectOption(`#l${lines}-origin`, "CN");
+  // (the invoice states the goods' origin, certified by the exporter: no certificate of origin, Customs Instruction 43/2024)
+  ok(await sup.locator("#e-originCertified").count() > 0, "the invoice asks whether it certifies the goods' origin");
+  await certifyOrigin(sup);
+  ok(/No certificate of origin is needed/.test(await sup.locator("[role=dialog]").innerText()), "ticked, the form says no certificate of origin is needed");
+  await sup.locator("#e-originCertified").scrollIntoViewIfNeeded(); await sup.screenshot({ path: `${OUT}/2b-invoice-origin-certified.png` });
   ok(await sup.locator(`#l${lines}-value`).inputValue() === "1300", "the value follows quantity × price");
   ok(await signInv.isEnabled(), "a complete invoice can be signed");
   await signInv.click(); await sup.waitForTimeout(400);

@@ -11,13 +11,13 @@ import { ScreenMini } from "@/components/site/product-shot";
 export default function Checks() {
   const tx = useTx();
   const checks: [typeof Scale, string, string][] = [
-    [Scale, tx("Weights and packages", "الأوزان والطرود"), tx("The same on the invoice, the packing list and the transport document.", "متطابقة في الفاتورة وقائمة التعبئة ومستند النقل.")],
+    [Scale, tx("Weights and packages", "الأوزان والطرود"), tx("The same on the invoice, the packing list where there is one, and the transport document.", "متطابقة في الفاتورة وقائمة التعبئة إن وُجدت ومستند النقل.")],
     [Hash, tx("Tariff codes", "رموز التعرفة"), tx("Each invoice line is a line of the destination's tariff, and not prohibited.", "لكل بند في الفاتورة رمز في تعرفة بلد الوصول، وليس من السلع الممنوعة.")],
     [Calculator, tx("Invoice totals", "مجاميع الفاتورة"), tx("Quantities times prices add up to the invoice total.", "حاصل ضرب الكميات في الأسعار يساوي إجمالي الفاتورة.")],
     [BadgeCheck, tx("Consignee and import licence", "المرسل إليه ورخصة الاستيراد"), tx("The licence holder is the consignee, and the licence is valid.", "صاحب الرخصة هو المرسل إليه، والرخصة سارية.")],
     [Copy, tx("Invoices used before", "فواتير مستخدمة من قبل"), tx("The invoice number hasn't appeared on another file.", "رقم الفاتورة لم يُستخدم في ملف آخر.")],
     [FileDiff, tx("Documents and the declared goods", "المستندات والبضاعة المصرّح بها"), tx("Codes and quantities match the goods the file declares.", "الرموز والكميات تطابق البضاعة التي يصرّح بها الملف.")],
-    [Globe2, tx("Origin", "المنشأ"), tx("The same country on the invoice and the certificate; a duty-free origin is backed by it.", "البلد نفسه في الفاتورة وشهادة المنشأ، والإعفاء بحسب المنشأ تُثبته الشهادة.")],
+    [Globe2, tx("Origin", "المنشأ"), tx("The same country on the invoice, certified by the exporter, and on the certificate where there is one; a duty-free origin is backed by it.", "البلد نفسه في الفاتورة مصدّقاً من المصدِّر، وفي شهادة المنشأ إن وُجدت، والإعفاء بحسب المنشأ تُثبته الشهادة.")],
     [FileOutput, tx("The export declaration", "بيان التصدير"), tx("When the file has it, the invoice is not below what the exporter declared on leaving.", "حين يتضمنه الملف، لا تقل الفاتورة عما صرّح به المصدّر عند المغادرة.")],
     [UserCheck, tx("Signed and unchanged", "موقّعة ولم تتغير"), tx("Signed by a verified company, and unchanged since.", "موقّعة من شركة موثّقة، ولم تتغير منذ توقيعها.")],
   ];

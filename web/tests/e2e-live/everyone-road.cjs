@@ -88,6 +88,7 @@ let t;
     await sp.locator("#e-currency").selectOption("SAR");
     await sp.fill("#l0-desc", "Steel office desks, 160 x 80 cm"); if (await sp.locator("#l0-hs").count()) await sp.fill("#l0-hs", "940310100000"); await sp.fill("#l0-qty", "60"); await sp.fill("#l0-unitPrice", "640");
     if (await sp.locator("#l0-origin").count()) await sp.locator("#l0-origin").selectOption("SA");
+    await t.certifyOrigin(sp);
   });
   await docOnLink(sp, tok(sup), "Faisal Al-Qahtani", "Packing list", async () => {
     await sp.fill("#e-number", "JSF-PL-26-0814"); await sp.fill("#e-date", day(0)); await sp.fill("#l0-desc", "Steel office desks, 160 x 80 cm");
@@ -105,6 +106,7 @@ let t;
     await sp.locator("#e-currency").selectOption("SAR");
     await sp.fill("#l0-desc", "Steel office desks, 120 x 60 cm"); if (await sp.locator("#l0-hs").count()) await sp.fill("#l0-hs", "940310100000"); await sp.fill("#l0-qty", "20"); await sp.fill("#l0-unitPrice", "480");
     if (await sp.locator("#l0-origin").count()) await sp.locator("#l0-origin").selectOption("SA");
+    await t.certifyOrigin(sp);
   });
   await docOnLink(sp, tok(sup), "Faisal Al-Qahtani", "Packing list 2", async () => {
     await sp.fill("#e-number", "JSF-PL-26-0815"); await sp.fill("#e-date", day(0)); await sp.fill("#l0-desc", "Steel office desks, 120 x 60 cm");

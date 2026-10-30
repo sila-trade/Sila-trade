@@ -86,6 +86,7 @@ let t;
     await sp.fill("#e-number", "HT-INV-26-0417"); await sp.fill("#e-date", day(-14)); await sp.selectOption("#e-currency", "USD");
     await sp.fill("#l0-desc", "Unbleached kraftliner, 175 g/m2, in rolls"); if (await sp.locator("#l0-hs").count()) await sp.fill("#l0-hs", "480411000000"); await sp.fill("#l0-qty", "120"); await sp.fill("#l0-unitPrice", "620");
     if (await sp.locator("#l0-origin").count()) await sp.locator("#l0-origin").selectOption("CN");
+    await t.certifyOrigin(sp);
   });
   await docOnLink("Packing list", async () => {
     await sp.fill("#e-number", "HT-PL-26-0417"); await sp.fill("#e-date", day(-14)); await sp.fill("#l0-desc", "Unbleached kraftliner, 175 g/m2, in rolls");

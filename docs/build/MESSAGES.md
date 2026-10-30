@@ -612,6 +612,7 @@ for the file's particulars.
 | {name}: proceeds remitted to you · {file} | {name}: حُوّلت الحصيلة إليكم · {file} | update |
 | {name}: released to another party on your instruction · {file} | {name}: أُفرج عنها لطرف آخر بتعليماتكم · {file} | update |
 | {name}'s bank: {name} · {file} | بنك {name}: {name} · {file} | update |
+| Also needed: Certificate of origin · {file} | مطلوب أيضاً: شهادة المنشأ · {file} | documents_asked |
 | Also needed: Health certificate · {file} | مطلوب أيضاً: الشهادة الصحية · {file} | documents_asked |
 | Also needed: Inspection certificate · {file} | مطلوب أيضاً: شهادة الفحص · {file} | documents_asked |
 | Also needed: invoice {n} and its packing list · {file} | مطلوب أيضاً: الفاتورة {n} وقائمة تعبئتها · {file} | notice only |

@@ -32,7 +32,8 @@ const GOODS = [
 ];
 const line = (g: (typeof GOODS)[number], over: object = {}) => ({ desc: { en: g.desc, ar: g.desc }, hs: g.hs, qty: g.qty, unit: g.unit, unitPrice: g.unitPrice,
   value: Math.round(g.qty * g.unitPrice * 100) / 100, netKg: g.netKg, grossKg: g.grossKg, packages: g.packages, origin: "CN", ...over }) as NonNullable<Entered["lines"]>[number];
-const INV: Entered = { number: "NB-INV-26-0091", currency: "USD", incoterm: "CFR Shuwaikh", lines: GOODS.map((g) => line(g)) };
+// (the invoice states the goods' origin, certified by the exporter: Customs Instruction 43/2024)
+const INV: Entered = { number: "NB-INV-26-0091", currency: "USD", incoterm: "CFR Shuwaikh", originCertified: true, lines: GOODS.map((g) => line(g)) };
 const PL: Entered = { number: "NB-PL-26-0091", lines: GOODS.map((g) => line(g, { qty: 0, unitPrice: 0, value: 0 })) };
 const COO: Entered = { number: "CCPIT-NB-26-44120", issuedIn: "CN", issuingBody: "CCPIT Ningbo", lines: GOODS.map((g) => line(g, { hs: g.hs.slice(0, 6), qty: 0, unitPrice: 0, value: 0, netKg: 0, grossKg: 0, packages: 0 })) };
 const send = (type: string, e: Entered) => COMMANDS.submitDocument(st, supplier, FILE, itemOf(type).key, { name: `${type}.pdf`, size: 1000 }, "link", undefined, structuredClone(e));

@@ -196,8 +196,9 @@ export function Checklist({ s, me, onSubmit, onReturn, onRemind, onView, onOpen,
 }
 
 /**
- * A transport document covering several invoices: the next one, with its packing list; one added and not sent yet can
- * go. Or another supplier's invoice, where the goods were bought from several suppliers: it gets its own link.
+ * A transport document covering several invoices: the next one, with a packing list unless its invoice stands for one
+ * (Customs Instruction 43/2024); one added and not sent yet can go. Or another supplier's invoice, where the goods were
+ * bought from several suppliers: it gets its own link.
  */
 export function MoreInvoices({ s, me }: { s: Shipment; me: Me }) {
   const { L } = useT();
@@ -233,7 +234,7 @@ export function MoreInvoices({ s, me }: { s: Shipment; me: Me }) {
               {countriesBy(L, [HOME.country]).map(([k, v]) => <option key={k} value={k}>{L(v)}</option>)}
             </select>
           </>}
-          <p className="text-[12px] text-faint sm:col-span-2">{tx("It gets its own link for its invoice and packing list. You pay it between you, outside this file's terms.", "يصله رابطه الخاص لفاتورته وقائمة تعبئته. وتدفعون له فيما بينكم، خارج شروط هذا الملف.")}</p>
+          <p className="text-[12px] text-faint sm:col-span-2">{tx("It gets its own link for its invoice, and its packing list unless the invoice gives each line's packages and weights. You pay it between you, outside this file's terms.", "يصله رابطه الخاص لفاتورته، ولقائمة تعبئته ما لم تذكر الفاتورة طرود كل بند وأوزانه. وتدفعون له فيما بينكم، خارج شروط هذا الملف.")}</p>
           <div className="flex gap-2 sm:col-span-2">
             <button disabled={!ok} onClick={add} className={cx(btn.primary, "px-3 py-1.5")}>{tx("Add its invoice", "أضيفوا فاتورته")}</button>
             <button onClick={() => setOther(false)} className={cx(btn.ghost, "px-3 py-1.5")}>{tx("Cancel", "إلغاء")}</button>

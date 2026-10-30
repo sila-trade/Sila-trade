@@ -1,7 +1,7 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS, type Entered } from "@core/actions";
 import { RULES } from "@core/catalog";
-import { goodToAdd, itemFor, runChecks } from "@core/engine";
+import { goodToAdd, itemFor, recarry, runChecks } from "@core/engine";
 import { resetEnv, setEnv } from "@core/env";
 import { sheetRows } from "@core/filing";
 import { seed } from "@core/seed";
@@ -10,9 +10,10 @@ import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
 // Customs Instruction 43/2024 (18 August 2024): a certificate of origin goes with an import declaration only for a
 // duty-free origin (a GCC state's, an Arab state's); the invoice states the goods' origin, certified by the exporter,
-// and where it gives each line's packages and gross and net weight it stands for the packing list, but for food, an
-// invoice shipped in parts and a credit that calls for one. What an agency, a credit or a party asks for still goes on
-// the file; and the release that carries the change takes the files already running with it.
+// and where it doesn't, a certificate of origin stands for it; and where the invoice gives each line's packages and gross
+// and net weight it stands for the packing list, but for food, an invoice shipped in parts and a credit that calls for
+// one. What an agency, a credit or a party asks for still goes on the file; and the release that carries the change
+// takes the files already running with it.
 
 const AT = "2026-10-01T09:00:00.000Z";
 const imp = { org: "gulf", person: "p-fatima" }, seller = { org: "ningbo", person: "p-chen" }, broker = { org: "mirqab", person: "p-khalid" };
@@ -33,8 +34,13 @@ const fans = (o: Record<string, unknown> = {}) => ({ hs: "841451100001", desc: {
 // each line's packages and its gross and net weight, as Instruction 43/2024 asks of the invoice
 const weighed = { packages: 100, grossKg: 2000, netKg: 1800 };
 let n = 0;
+// (stating the goods' origin, certified by the exporter, unless `more` says otherwise)
 const invoice = (id: string, lines: Record<string, unknown>[], more: Record<string, unknown> = {}) =>
-  COMMANDS.submitDocument(st, seller, id, item(id, "INV")!.key, pdf(`INV-${id}-${n++}`), "link", undefined, { number: `INV-${id}-${n}`, currency: "USD", incoterm: "CIF Shuwaikh", total: 10000, lines, ...more } as Entered);
+  COMMANDS.submitDocument(st, seller, id, item(id, "INV")!.key, pdf(`INV-${id}-${n++}`), "link", undefined, { number: `INV-${id}-${n}`, currency: "USD", incoterm: "CIF Shuwaikh", total: 10000, originCertified: true, lines, ...more } as Entered);
+const correct = (id: string, lines: Record<string, unknown>[], more: Record<string, unknown> = {}) => {
+  COMMANDS.returnItem(st, imp, id, item(id, "INV")!.key, { en: "Wrong consignee", ar: "المرسل إليه خطأ" });
+  invoice(id, lines, more);
+};
 const supplierTold = (id: string) => st.notices.filter((x) => x.org === "ningbo" && x.title.en.endsWith(id));
 
 beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
@@ -66,7 +72,7 @@ describe("the certificate of origin under Customs Instruction 43/2024", () => {
   it("isn't needed for the origin check: the invoice states the origin, and the check reads it", () => {
     const id = open();
     invoice(id, [fans()]);
-    expect(runChecks(st, file(id)).find((c) => c.key === "origin")).toMatchObject({ state: "pass", label: { en: "Origin agrees" }, detail: { en: "China on the file and the invoice" } });
+    expect(runChecks(st, file(id)).find((c) => c.key === "origin")).toMatchObject({ state: "pass", label: { en: "Origin agrees" }, detail: { en: "China on the file and the invoice, certified by the exporter" } });
     // a new version that doesn't state it
     invoice(id, [fans({ origin: "" })]);
     expect(runChecks(st, file(id)).find((c) => c.key === "origin")).toMatchObject({ state: "warn", detail: { en: "The invoice doesn't state the origin of table fans (Customs Instruction 43/2024)" } });
@@ -88,8 +94,7 @@ describe("the packing list under Customs Instruction 43/2024", () => {
     expect(sheetRows(st, file(id), st.orgs.mirqab, words).find((r) => r.k === "Packages · gross · net")?.v).toBe("100 · 2,000 kg · 1,800 kg");
     // a corrected invoice without them: the packing list is owed again, and its supplier hears why
     const told = supplierTold(id).length;
-    COMMANDS.returnItem(st, imp, id, item(id, "INV")!.key, { en: "Wrong consignee", ar: "المرسل إليه خطأ" });
-    invoice(id, [fans()]);
+    correct(id, [fans()]);
     expect(item(id, "PL")).toMatchObject({ owner: "ningbo", state: "to_submit", rule: "B-PL" });
     expect(st.requests.filter((r) => r.shipment === id && r.to === "ningbo" && r.state === "open").flatMap((r) => r.keys)).toContain(item(id, "PL")!.key);
     const notice = supplierTold(id).slice(0, supplierTold(id).length - told).find((x) => x.title.en.startsWith("Also needed: Packing list"));
@@ -136,5 +141,94 @@ describe("the release that carries Customs Instruction 43/2024", () => {
     COMMANDS.retariffFiles(st, sila);
     expect(item(id, "PL")).toBeUndefined();
     expect(st.notices.slice(0, st.notices.length - later).filter((x) => x.org === "ningbo")).toEqual([]);
+  });
+});
+
+describe("an invoice that doesn't certify the goods' origin, under Customs Instruction 43/2024", () => {
+  it("has a certificate of origin asked of its supplier, with the reason; a corrected invoice that certifies it takes it off", () => {
+    const id = open();
+    // (the deal first: its proforma, then the supplier is asked for its shipping documents)
+    COMMANDS.submitDocument(st, seller, id, item(id, "PROFORMA")!.key, pdf(`PI-${id}`), "link", undefined, { number: `PI-${id}`, currency: "USD", total: 10000, lines: [fans()] } as Entered);
+    expect(item(id, "COO")).toBeUndefined();
+    const told = supplierTold(id).length;
+    invoice(id, [fans(weighed)], { originCertified: false });
+    expect(item(id, "COO")).toMatchObject({ owner: "ningbo", state: "to_submit", rule: "O-COO-INV", addedBy: "rules" });
+    expect(st.requests.filter((r) => r.shipment === id && r.to === "ningbo" && r.state === "open").flatMap((r) => r.keys)).toContain(item(id, "COO")!.key);
+    const notice = supplierTold(id).slice(0, supplierTold(id).length - told).find((x) => x.title.en === `Also needed: Certificate of origin · ${id}`);
+    expect(notice?.body.en).toBe("The invoice doesn't state the goods' origin with the exporter's certification (Customs Instruction 43/2024)");
+    expect(file(id).events.some((e) => e.action.en === "Also needed: Certificate of origin; the invoice doesn't state the goods' origin with the exporter's certification (Customs Instruction 43/2024)")).toBe(true);
+    // the origin check waits for the certificate that stands for the invoice's statement
+    expect(runChecks(st, file(id)).find((c) => c.key === "origin")?.state).toBe("pending");
+    // the supplier corrects the invoice instead: the certificate comes off, unsent, and off its request
+    const key = item(id, "COO")!.key;
+    correct(id, [fans(weighed)]);
+    expect(item(id, "COO")).toBeUndefined();
+    expect(st.requests.filter((r) => r.shipment === id).flatMap((r) => r.keys)).not.toContain(key);
+    expect(file(id).events.some((e) => e.action.en === "No longer needed: Certificate of origin; the invoice states the goods' origin, certified by the exporter (Customs Instruction 43/2024)")).toBe(true);
+  });
+
+  it("an invoice sent before the form asked it says nothing either way, and asks nothing, even as the rules are published", () => {
+    const id = open();
+    invoice(id, [fans(weighed)], { originCertified: undefined });
+    expect(item(id, "COO")).toBeUndefined();
+    COMMANDS.publishRules(st, sila);
+    expect(item(id, "COO")).toBeUndefined();
+  });
+
+  it("a certificate sent in stays, whatever the invoice later says", () => {
+    const id = open();
+    invoice(id, [fans(weighed)], { originCertified: false });
+    COMMANDS.submitDocument(st, seller, id, item(id, "COO")!.key, pdf(`CO-${id}`), "link", undefined, { number: `CO-${id}`, issuedIn: "CN", issuingBody: "CCPIT Ningbo", lines: [fans({ qty: 0, unitPrice: 0, value: 0 })] } as Entered);
+    correct(id, [fans(weighed)]);
+    expect(item(id, "COO")?.doc).toBeTruthy();
+  });
+
+  it("asks nothing more where a certificate is already on the file: a duty-free origin's, one the importer asked", () => {
+    const gcc = open({ country: "AE" });
+    invoice(gcc, [fans({ origin: "AE", ...weighed })], { originCertified: false });
+    expect(file(gcc).checklist.filter((i) => i.type === "COO").map((i) => i.rule)).toEqual(["O-COO-GCC"]);
+    const asked = open();
+    COMMANDS.askDocument(st, imp, asked, "COO", "ningbo");
+    invoice(asked, [fans(weighed)], { originCertified: false });
+    expect(file(asked).checklist.filter((i) => i.type === "COO")).toHaveLength(1);
+    expect(item(asked, "COO")?.addedBy).toBe("asked");
+    // and the certified invoice that follows leaves the importer's ask where it is
+    correct(asked, [fans(weighed)]);
+    expect(item(asked, "COO")?.addedBy).toBe("asked");
+  });
+
+  it("follows each invoice: a further supplier's that doesn't certify the origin has its own asked of that supplier", () => {
+    const id = open();
+    invoice(id, [fans(weighed)]);
+    COMMANDS.addInvoice(st, imp, id, { name: "Yiwu Sunrise Toys Co., Ltd.", email: "sales@sunrise-toys.example", country: "CN" });
+    const other = file(id).suppliers![0], as = { org: other, person: Object.values(st.people).find((p) => p.org === other)!.id };
+    // (asked with its invoice and packing list, not with a certificate the first invoice made needless)
+    expect(file(id).checklist.filter((i) => i.type === "COO")).toEqual([]);
+    const inv2 = file(id).checklist.find((i) => i.type === "INV" && i.part === 2)!;
+    COMMANDS.submitDocument(st, as, id, inv2.key, pdf(`INV2-${id}`), "link", undefined, { number: "SR-INV-1", currency: "USD", total: 4000, originCertified: false, lines: [fans(weighed)] } as Entered);
+    expect(file(id).checklist.filter((i) => i.type === "COO").map((i) => [i.part, i.owner, i.rule])).toEqual([[2, other, "O-COO-INV"]]);
+    expect(st.requests.find((r) => r.shipment === id && r.to === other && r.state === "open")?.keys).toContain(file(id).checklist.find((i) => i.type === "COO")!.key);
+  });
+
+  it("a change of how the goods travel brings back neither the packing list the invoice stands for nor the certificate it makes needless", () => {
+    const id = open();
+    invoice(id, [fans(weighed)]);
+    expect([item(id, "PL"), item(id, "COO")]).toEqual([undefined, undefined]);
+    file(id).mode = "air";
+    recarry(st, file(id));
+    expect([item(id, "PL"), item(id, "COO")]).toEqual([undefined, undefined]);
+  });
+
+  it("a rule turned off and on again puts back, unseen, nothing the invoice stands for", () => {
+    const id = open();
+    COMMANDS.submitDocument(st, seller, id, item(id, "PROFORMA")!.key, pdf(`PI-${id}`), "link", undefined, { number: `PI-${id}`, currency: "USD", total: 10000, lines: [fans()] } as Entered);
+    invoice(id, [fans(weighed)]);
+    expect(item(id, "PL")).toBeUndefined();
+    const told = st.notices.length, events = file(id).events.length;
+    COMMANDS.toggleRule(st, sila, "B-PL");
+    COMMANDS.toggleRule(st, sila, "B-PL");
+    expect(item(id, "PL")).toBeUndefined();
+    expect(st.notices.slice(0, st.notices.length - told).filter((x) => x.title.en.endsWith(id))).toEqual([]);
+    expect(file(id).events.length).toBe(events);
   });
 });

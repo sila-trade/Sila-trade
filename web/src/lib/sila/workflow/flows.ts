@@ -182,7 +182,7 @@ export const ORDERS: Order[] = [
     why: "The declaration is the appointed broker's.", rule: "CCL Art. 108–111" },
   // (the broker may prepare its working draft as the documents come in, the sheet flagging what isn't: approved once it has them)
   { id: "approve-after-docs", step: "S14", does: "decl:approved", after: ["in:seller-docs", "in:transport"],
-    why: "The declaration is made from the commercial invoice, the packing list, the certificates and the transport document.", rule: "CCL Art. 27(1), 47–49; TRADE-FLOWS S14" },
+    why: "The declaration is made from the commercial invoice, the packing list where the invoice doesn't stand for it, the certificates and the transport document.", rule: "CCL Art. 27(1), 47–49; Customs Instruction 43/2024; TRADE-FLOWS S14" },
   { id: "file-after-approve", step: "S14", does: "decl:filed", after: ["decl:approved"],
     why: "Filed in the customs system once the licensed broker approves it.", rule: "CCL Art. 110; TRADE-FLOWS S14" },
 ];

@@ -267,6 +267,12 @@ export function hadEarlier(st: St, s: Shipment, id: string): string[] {
  * what is sent on waits for its correction as any document does.)
  */
 export const invoiceIn = (s: Shipment) => { const xs = s.checklist.filter((i) => i.type === "INV" && !i.question); return xs.some((i) => !i.part) && xs.every((i) => !!i.doc || !!i.held); };
+/**
+ * The commercial set, as the file asks it: the supplier's invoice, and its packing list where the file asks one (an
+ * invoice giving each line's packages and weights stands for it, Customs Instruction 43/2024).
+ */
+export const commercialSet = (s: Pick<Shipment, "checklist">) => s.checklist.some((i) => i.type === "PL" && !i.question)
+  ? { en: "the supplier's invoice and packing list", ar: "فاتورة المورد وقائمة التعبئة", many: true } : { en: "the supplier's invoice", ar: "فاتورة المورد", many: false };
 /** The commercial set is in: the supplier's invoice, and its packing list where the file asks one. */
 export const commercialIn = (s: Shipment) => invoiceIn(s) && s.checklist.filter((i) => i.type === "PL" && !i.question).every((i) => !!i.doc || !!i.held);
 

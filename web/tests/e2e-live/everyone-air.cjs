@@ -65,6 +65,7 @@ let t;
     await sp.fill("#l0-desc", "Wi-Fi 6 routers, model LW-AX3000"); if (await sp.locator("#l0-hs").count()) await sp.fill("#l0-hs", "851762200004"); await sp.fill("#l0-qty", "1200"); await sp.fill("#l0-unitPrice", "38.50");
     if (await sp.locator("#l0-model").count()) await sp.fill("#l0-model", "LW-AX3000");
     if (await sp.locator("#l0-origin").count()) await sp.locator("#l0-origin").selectOption("CN");
+    await t.certifyOrigin(sp);
   });
   await docOnLink("Packing list", async () => {
     await sp.fill("#e-number", "LW-PL-26-2210"); await sp.fill("#e-date", day(0)); await sp.fill("#l0-desc", "Wi-Fi 6 routers, model LW-AX3000");

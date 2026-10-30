@@ -118,6 +118,7 @@ let t;
     await sp.fill("#e-number", "DGE-INV-26-0388"); await sp.fill("#e-date", day(0)); await sp.selectOption("#e-currency", "USD");
     await sp.fill("#l0-desc", "Basmati rice, 1121 sella, 25 kg bags"); if (await sp.locator("#l0-hs").count()) await sp.fill("#l0-hs", "100630000000"); await sp.fill("#l0-qty", "38000"); await sp.fill("#l0-unitPrice", "1.12");
     if (await sp.locator("#l0-origin").count()) await sp.locator("#l0-origin").selectOption("IN");
+    await t.certifyOrigin(sp);
   });
   await docOnLink("Packing list", async () => {
     await sp.fill("#e-number", "DGE-PL-26-0388"); await sp.fill("#e-date", day(0)); await sp.fill("#l0-desc", "Basmati rice, 1121 sella, 25 kg bags");

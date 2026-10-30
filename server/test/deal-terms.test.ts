@@ -35,7 +35,7 @@ const open = (incoterm: string, termsCode?: string, more: Record<string, unknown
   codes: ["100630000000"], share: false, broker: "mirqab", payment: "open", ...more,
 }) as string);
 const invoice = (id: string, incoterm: string, total = 30000) =>
-  COMMANDS.submitDocument(st, supplier, id, item(id, "INV")!.key, { name: "inv.pdf", size: 1000, sha256: "a".repeat(64) }, "link", undefined, { number: "INV-1", currency: "USD", incoterm, total, lines: [{ ...RICE, value: total }] });
+  COMMANDS.submitDocument(st, supplier, id, item(id, "INV")!.key, { name: "inv.pdf", size: 1000, sha256: "a".repeat(64) }, "link", undefined, { number: "INV-1", currency: "USD", incoterm, total, originCertified: true, lines: [{ ...RICE, value: total }] });
 const terms = (id: string) => runChecks(st, file(id)).find((c) => c.key === "terms")!;
 /** A document from whoever owes it on the file (the packing list, the bill of lading). */
 const put = (id: string, t: string) => {

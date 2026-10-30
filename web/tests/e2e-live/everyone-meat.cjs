@@ -83,6 +83,7 @@ let t;
     await sp.fill("#e-number", "ASM-INV-26-1207"); await sp.fill("#e-date", day(0)); await sp.locator("#e-currency").selectOption("SAR");
     await sp.fill("#l0-desc", "Frozen bovine half-carcasses, halal slaughtered"); if (await sp.locator("#l0-hs").count()) await sp.fill("#l0-hs", "020210000002"); await sp.fill("#l0-qty", "120"); await sp.fill("#l0-unitPrice", "1450");
     if (await sp.locator("#l0-origin").count()) await sp.locator("#l0-origin").selectOption("SA");
+    await t.certifyOrigin(sp);
   });
   // the packing list: Kuwait's food rules require each item's batch and expiry, so the form won't sign without them
   await docOnLink("Packing list", async () => {

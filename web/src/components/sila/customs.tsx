@@ -269,13 +269,14 @@ function Fact({ k, children }: { k: string; children: React.ReactNode }) {
 }
 
 /**
- * Where the goods are from: each line's origin on the file, the invoice and the certificate of origin; the certificate;
- * the route; and, for a duty-free origin (GCC or Arab), whether the certificate backs it and the duty it waives.
+ * Where the goods are from: each line's origin on the file, the invoice and, where the file has one, the certificate of
+ * origin; an invoice that doesn't certify it; the certificate; the route; and, for a duty-free origin (GCC or Arab), whether the certificate backs it and the duty it waives.
  */
 export function OriginCard({ s, st }: { s: Shipment; st: State }) {
   const { L, lang } = useT();
   const tx = useTx();
-  const inv = docOf(st, s, "INV"), coo = docOf(st, s, "COO");
+  // (a certificate only a credit called for comes to customs beyond its checklist: the latest sent counts all the same)
+  const inv = docOf(st, s, "INV"), coo = docOf(st, s, "COO") ?? s.docs.map((id) => st.docs[id]).filter((d) => d?.type === "COO").sort((a, b) => b.at.localeCompare(a.at))[0];
   const check = s.checks.find((c) => c.key === "origin");
   const claim = originClaim(st, s);
   // the duty a claim saves, when the invoice's currency has a rate to work it out with
@@ -283,6 +284,8 @@ export function OriginCard({ s, st }: { s: Shipment; st: State }) {
   const file = s.lines.length ? s.lines : inv?.lines ?? [];
   const name = (cc?: string) => (cc ? L(land(cc)) : tx("not yet", "لم تصل بعد"));
   const mismatch = file.some((l, i) => [inv?.lines?.[i]?.origin, coo?.lines?.[i]?.origin].some((x) => x && x !== l.origin));
+  // the certificate's column only where the file has one or asks it: under Customs Instruction 43/2024 most don't
+  const certified = !!coo || s.checklist.some((i) => i.type === "COO" && !i.question);
   const producer = coo?.producer ? st.orgs[coo.producer] : undefined;
   const form = coo?.form === "gcc" ? tx("GCC certificate of origin", "شهادة منشأ خليجية") : coo?.form === "arab" ? tx("Arab certificate of origin", "شهادة منشأ عربية") : tx("Certificate of origin", "شهادة منشأ");
   return (
@@ -290,7 +293,7 @@ export function OriginCard({ s, st }: { s: Shipment; st: State }) {
       <CardHeader title={tx("Origin", "المنشأ")}
         action={check && check.state !== "pending" ? <Badge tone={check.state === "pass" ? "ok" : check.state === "warn" ? "warn" : "bad"}>{check.state === "pass" ? tx("Agrees", "متطابق") : claim?.state === "fail" && !mismatch ? tx("Not backed", "غير مُثبت") : check.state === "warn" ? tx("Worth a check", "يستحق المراجعة") : tx("Doesn't agree", "غير متطابق")}</Badge> : undefined} />
       {/* a duty-free claim the file doesn't back says so below, proof by proof */}
-      {!(claim && (claim.state === "fail" || claim.state === "warn") && !mismatch) && <p className={cx("border-t border-line px-5 py-3 text-[12.5px]", check?.state === "fail" ? "text-bad" : check?.state === "warn" ? "text-warn" : "text-muted")}>{check && check.state !== "pending" ? L(check.detail) : tx("Waiting for the invoice and the certificate of origin", "بانتظار الفاتورة وشهادة المنشأ")}</p>}
+      {!(claim && (claim.state === "fail" || claim.state === "warn") && !mismatch) && <p className={cx("border-t border-line px-5 py-3 text-[12.5px]", check?.state === "fail" ? "text-bad" : check?.state === "warn" ? "text-warn" : "text-muted")}>{check && check.state !== "pending" ? L(check.detail) : certified ? tx("Waiting for the invoice and the certificate of origin", "بانتظار الفاتورة وشهادة المنشأ") : tx("Waiting for the invoice", "بانتظار الفاتورة")}</p>}
       <ul className="divide-y divide-line border-t border-line text-[12.5px]">
         {file.map((l, i) => {
           const said = [l.origin, inv?.lines?.[i]?.origin, coo?.lines?.[i]?.origin];
@@ -298,7 +301,7 @@ export function OriginCard({ s, st }: { s: Shipment; st: State }) {
             <li key={i} className="px-5 py-2.5">
               <span className="block truncate">{L(l.desc)}</span>
               <span className="mt-0.5 flex flex-wrap gap-x-3 text-[12px] text-muted">
-                {[tx("File", "الملف"), tx("Invoice", "الفاتورة"), tx("Certificate", "الشهادة")].map((k, j) => (
+                {[tx("File", "الملف"), tx("Invoice", "الفاتورة"), tx("Certificate", "الشهادة")].slice(0, certified ? 3 : 2).map((k, j) => (
                   <span key={k} className={cx(said[j] && said[j] !== l.origin && "font-medium text-bad")}>{k}: {name(said[j])}</span>
                 ))}
               </span>
@@ -307,6 +310,8 @@ export function OriginCard({ s, st }: { s: Shipment; st: State }) {
         })}
       </ul>
       <dl className="divide-y divide-line border-t border-line text-[12.5px]">
+        {/* (a certified invoice the check says so; one that isn't is why a certificate is asked) */}
+        {inv?.originCertified === false && <Fact k={tx("Invoice", "الفاتورة")}>{tx("Origin not certified by the exporter", "المنشأ غير مصدّق من المصدِّر")}</Fact>}
         {coo && <Fact k={tx("Certificate", "الشهادة")}>{form} · <span className="ltr whitespace-nowrap">{coo.number}</span><span className="block text-[12px] text-faint">{L(coo.issuingBody ?? { en: "", ar: "" })}</span></Fact>}
         {producer && !claim && <Fact k={tx("Producer named", "المنتِج المذكور")}>{L(producer.short)}<span className="block text-[12px] text-faint">{producer.activity === "maker" ? tx("Registered to make goods", "مسجّلة للتصنيع") : producer.activity === "trader" ? tx("Registered to trade goods", "مسجّلة للتجارة") : tx("Activity not stated", "النشاط غير مذكور")}{producer.freeZone ? tx(` in the ${producer.freeZone.en}`, ` في ${producer.freeZone.ar}`) : ""}{producer.kyb?.checks.registry.ref ? <> · <span className="ltr whitespace-nowrap">{producer.kyb.checks.registry.ref}</span></> : ""}</span></Fact>}
         {s.origin.from && s.origin.from !== s.origin.country && <Fact k={tx("Shipped from", "شُحنت من")}>{name(s.origin.from)}{s.origin.place && <> · {L(s.origin.place)}</>}</Fact>}

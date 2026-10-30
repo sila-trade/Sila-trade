@@ -419,12 +419,14 @@ function Wizard() {
         {!country && <option value="" disabled>{tx("Choose", "اختاروا")}</option>}
         {countriesBy(L, [HOME.country]).map(([k, n]) => <option key={k} value={k}>{L(n)}</option>)}
       </select>
-      {!country && (claims || forBroker) && <p className="text-[12px] text-muted">{tx("Where the goods were made, as the certificate of origin will state: a GCC or Arab origin is duty-free.", "حيث صُنعت البضاعة كما ستذكر شهادة المنشأ: المنشأ الخليجي أو العربي معفى من الرسوم.")}</p>}
+      {!country && (claims || forBroker) && <p className="text-[12px] text-muted">{tx("Where the goods were made, as the supplier's invoice will state: a GCC or Arab origin is duty-free, on its certificate of origin.", "حيث صُنعت البضاعة كما ستذكر فاتورة المورد: المنشأ الخليجي أو العربي معفى من الرسوم بشهادة منشئه.")}</p>}
       {barred && <p role="alert" className="text-[12px] text-bad">{L(barred.what)} ({L(citeText(barred.cite))}).</p>}
       {group && !barred && (() => {
-        // the origin's certificate, as its rule states it
-        const r = RULES.find((x) => x.layer === "origin" && x.type === "COO" && x.when.origin === group);
-        return r ? <p className="text-[12px] text-muted">{L(r.label ?? DOC.COO.name)}: {lowerFirst(L(r.note))}.</p> : null;
+        // the origin's certificate, as its rule states it: the GCC's or the Arab one for duty-free entry; for other goods
+        // none, the supplier's invoice stating the origin with its certification (Customs Instruction 43/2024)
+        const r = group === "other" ? undefined : RULES.find((x) => x.layer === "origin" && x.type === "COO" && x.when.origin === group);
+        return r ? <p className="text-[12px] text-muted">{L(r.label ?? DOC.COO.name)}: {lowerFirst(L(r.note))}.</p>
+          : group === "other" ? <p className="text-[12px] text-muted">{tx("No certificate of origin: the supplier's invoice states the goods' origin and certifies it (Customs Instruction 43/2024). Where it doesn't, one is asked.", "لا شهادة منشأ: تذكر فاتورة المورد منشأ البضاعة وتصدّقه (التعليمات الجمركية 43/2024)، وإلا طُلبت شهادة.")}</p> : null;
       })()}
     </div>
   );

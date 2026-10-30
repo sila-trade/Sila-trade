@@ -97,7 +97,9 @@ function matrix(k) {
     add(/^Proforma invoice/, { pdf: () => ({ ...C.invoice(g, { number: `${f.key.toUpperCase()}-PI-${R.n}`, date: day(-12), payment: R.payText }), title: "Proforma invoice" }),
       fill: () => all(fields({ number: `${f.key.toUpperCase()}-PI-${R.n}`, date: day(-12), currency: f.currency, payBank: sup.bank?.name, payBic: sup.bank?.bic, payAccount: sup.bank?.account }), async (p) => { if (await p.locator("#e-incoterm-rule").count()) { const [r, ...at] = f.incoterm.split(" "); await p.selectOption("#e-incoterm-rule", r); await p.fill("#e-incoterm", at.join(" ")); } }, lineFields(lines(2), "invoice")) });
     add(/^Commercial invoice/, { pdf: (v) => C.invoice({ ...g, lines: lines(v).map((l) => ({ ...l })) }, { number: g.invoiceNo, date: D.inv, payment: R.payText }),
-      fill: (v) => all(fields({ number: g.invoiceNo, date: D.inv, currency: f.currency }), async (p) => { if (await p.locator("#e-incoterm-rule").count()) { const [r, ...at] = f.incoterm.split(" "); await p.selectOption("#e-incoterm-rule", r); await p.fill("#e-incoterm", at.join(" ")); } }, lineFields(lines(v), "invoice")) });
+      fill: (v) => all(fields({ number: g.invoiceNo, date: D.inv, currency: f.currency }), async (p) => { if (await p.locator("#e-incoterm-rule").count()) { const [r, ...at] = f.incoterm.split(" "); await p.selectOption("#e-incoterm-rule", r); await p.fill("#e-incoterm", at.join(" ")); } }, lineFields(lines(v), "invoice"),
+        // (the invoice certifies the goods' origin, as it prints: Customs Instruction 43/2024)
+        async (p) => { if (await p.locator("#e-originCertified").count()) await p.locator("#e-originCertified").check(); }) });
     add(/^Packing list/, { pdf: (v) => C.packing({ ...g, lines: f.lines.map((l, i) => ({ ...l, packages: pkgs(v)[i] })) }, { number: `${f.key.toUpperCase()}-PL-${R.n}`, date: D.inv }),
       fill: (v) => all(fields({ number: `${f.key.toUpperCase()}-PL-${R.n}`, date: D.inv }), lineFields(f.lines.map((l, i) => ({ ...l, packages: pkgs(v)[i] })), "packing")) });
     const cooForm = /GCC/.test(R.cooLabel ?? "") ? "gcc" : /Arab/.test(R.cooLabel ?? "") ? "arab" : "general";

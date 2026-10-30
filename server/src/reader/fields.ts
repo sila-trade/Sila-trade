@@ -12,7 +12,7 @@ export type ReadLine = Partial<Record<"desc" | "hs" | "qty" | "unit" | "unitPric
 export type Reading = Partial<Record<Scalar, ReadValue>> & { lines?: ReadLine[]; covers?: Partial<Record<"packages" | "netKg" | "batches" | "models", ReadValue>> };
 
 type Scalar = "number" | "date" | "currency" | "incoterm" | "total" | "packages" | "grossKg" | "netKg" | "vessel" | "voyage" | "flight" | "plate" | "container"
-  | "pol" | "pod" | "consigneeName" | "producerName" | "issuingBody" | "validUntil" | "issuedIn" | "legalised" | "verifyRef" | "produced" | "latestShipment" | "creditBy" | "freeUntil" | "premium" | "marks"
+  | "pol" | "pod" | "consigneeName" | "producerName" | "issuingBody" | "validUntil" | "issuedIn" | "legalised" | "originCertified" | "verifyRef" | "produced" | "latestShipment" | "creditBy" | "freeUntil" | "premium" | "marks"
   | "creditRef" | "calls" | "cover" | "availableWith" | "rules" | "amendment" | "eta" | "bic" | "payBank" | "payBic" | "payAccount" | "effective" | "buyerName";
 type Spec = { type: "string" | "number" | "boolean"; about: string; format?: string };
 
@@ -39,7 +39,8 @@ const F: Record<Scalar, Spec> = {
   issuingBody: { type: "string", about: "who issued the document (the seller, the chamber, the carrier, the authority, the body or the bank), as printed" },
   validUntil: { type: "string", format: "date", about: "the date the document is valid until, or a credit's expiry (YYYY-MM-DD)" },
   issuedIn: { type: "string", about: "the ISO 3166 alpha-2 code of the country where the document was issued" },
-  legalised: { type: "boolean", about: "whether the document bears the chamber's and the embassy's legalisation stamps" },
+  legalised: { type: "boolean", about: "whether the document bears the chamber's legalisation stamp (and the embassy's, where it carries one)" },
+  originCertified: { type: "boolean", about: "on a commercial invoice: whether it states the goods' country of origin and the exporter certifies it in words, such as \"we certify that the goods are of the origin shown\" (true only where both are printed)" },
   verifyRef: { type: "string", about: "the reference to verify the certificate with its issuer" },
   produced: { type: "string", format: "date", about: "the latest production date the certificate covers (YYYY-MM-DD)" },
   latestShipment: { type: "string", format: "date", about: "the latest date the credit allows the goods to ship (YYYY-MM-DD)" },
@@ -71,7 +72,7 @@ const SCALARS: Record<EntryKind, Scalar[]> = {
 };
 /** What a type states beyond its kind's form: a proforma, how long it is valid (paid in advance, the importer pays within it). */
 // (an insurance document: the voyage it covers and the day its cover takes effect, UCP 600 Art. 28(e), (f)(iii))
-export const EXTRA: Partial<Record<DocType, Scalar[]>> = { PROFORMA: ["validUntil", "creditBy"], DO: ["freeUntil"], BANKADV: ["currency", "total", "validUntil"],
+export const EXTRA: Partial<Record<DocType, Scalar[]>> = { PROFORMA: ["validUntil", "creditBy"], INV: ["originCertified"], DO: ["freeUntil"], BANKADV: ["currency", "total", "validUntil"],
   INSCERT: ["pol", "pod", "effective"], INSPOL: ["pol", "pod", "effective"] };
 const scalarsOf = (type: DocType, kind: EntryKind) => [...SCALARS[kind], ...(EXTRA[type] ?? [])];
 const LINE_FIELDS: Record<"invoice" | "packing" | "origin", (keyof ReadLine)[]> = {

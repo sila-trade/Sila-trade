@@ -141,7 +141,7 @@ export const LIBRARY: LibraryEntry[] = [
   // origin
   E("COO", "origin", "checked", b("Certificate of origin", "شهادة المنشأ"), b("Certificate of origin", "شهادة المنشأ"),
     b("Where the goods were made, issued by a chamber of commerce. The GCC and Arab (GAFTA) certificates are its forms for duty-free entry.", "بلد صنع البضائع، تصدرها غرفة تجارة. والشهادتان الخليجية والعربية صيغتاها للإعفاء من الرسوم."),
-    b("The GCC or Arab certificate for duty-free entry; otherwise only where an agency, a credit or a party asks for one, the invoice stating the origin (Customs Instruction 43/2024).", "الشهادة الخليجية أو العربية للإعفاء من الرسوم؛ وفي غير ذلك فقط إذا طلبتها جهة رقابية أو اعتماد أو أحد الأطراف، إذ تذكر الفاتورة المنشأ (التعليمات الجمركية 43/2024).")),
+    b("The GCC or Arab certificate for duty-free entry; otherwise the invoice states the origin, certified by the exporter, and one is needed only where it doesn't, or where an agency, a credit or a party asks for one (Customs Instruction 43/2024).", "الشهادة الخليجية أو العربية للإعفاء من الرسوم؛ وفي غير ذلك تذكر الفاتورة المنشأ مصدّقاً من المصدِّر، ولا تلزم الشهادة إلا إذا لم تذكره، أو إذا طلبتها جهة رقابية أو اعتماد أو أحد الأطراف (التعليمات الجمركية 43/2024).")),
 
   // certificates, permits and approvals
   E("HEALTH", "certificates", "signed", b("Health certificate", "الشهادة الصحية"), b("Health certificate", "الشهادة الصحية"),

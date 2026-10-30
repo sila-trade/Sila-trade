@@ -3,7 +3,7 @@ import { CONTACT, HOME, isHome } from "./home";
 import { type Bi, lowerFirst, arDaysOf, arDocs, arDocsOf, arFiles, arFor, arN, enDays, noStop, owns, upperFirst } from "../i18n";
 import { againName, AGENT_NAME, agentRole, BILL_KINDS, CARRIAGE_TYPES, WAYBILLS, COUNTRY, DOC, billOn, docOn, FROM_ABROAD, hasAgent, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, readField, RULES, sellerCarries, TRANSPORT_ITEMS } from "./catalog";
 import { INCOTERM_RULES } from "./incoterms";
-import { packingListOwed, repack, ruleApplies, wanted, ruleDueAt, BALANCE, hasArrived, heldForBalance, invoiceCurrency, originalsHow, inParts, shippedInvoice, barredOrigin, addDays, canonRule, paperOf, addEvent, ruleNote, orderOf, kybNeed, containerList, creditDoc, isClosed, isDeclared, blComplete, blDraft, buildChecklist, exemptible, goodToAdd, itemFor, DAY, docOf, dueAt, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, fileParties, readDocument, recheck, repay, rerule, reterms, retariff, recarry, nameItems, handable, suppliersOf, land, shipped, rulesAt, stage, standInLines, uid, creditBank, orderBill, postNotice } from "./engine";
+import { packingListOwed, repack, reorigin, ruleApplies, wanted, ruleDueAt, BALANCE, hasArrived, heldForBalance, invoiceCurrency, originalsHow, inParts, shippedInvoice, barredOrigin, addDays, canonRule, paperOf, addEvent, ruleNote, orderOf, kybNeed, containerList, creditDoc, isClosed, isDeclared, blComplete, blDraft, buildChecklist, exemptible, goodToAdd, itemFor, DAY, docOf, dueAt, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, fileParties, readDocument, recheck, repay, rerule, reterms, retariff, recarry, nameItems, handable, suppliersOf, land, shipped, rulesAt, stage, standInLines, uid, creditBank, orderBill, postNotice } from "./engine";
 import { barredBy, goodsName, type KwLine, linesUnder, tariffLines, tariffReady } from "./tariff";
 import { filesUnder } from "./regulation/impact";
 import { type CircularReading, proposes, readCircular } from "./regulation/circular";
@@ -27,7 +27,7 @@ import { sendsFor, addsFor, approveBlockers, fileBlockers, outcomeBlockers, prep
 import { flag, need, needNone, type Blocker } from "./refuse";
 import { askableOf, canAskDocument, canAddSupplier, canChooseSender, senderChoosable, canAskFinancing, canAnswerFinancing, canRecordSale, financeable, saleBeforeRelease, canHandOver, handTargets, canReleaseByTelex, canSetCarriage, bankJoined, creditsToDraw, remindable, canRecordGuarantee, canReturnGuarantee, canReceiveBills, canRecordDutyExempt, exemptLines, canReturnOriginals, canRecordAfterFiling, canCheckCredit, canConfirmBalance, canConfirmPayment, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canAskImporter, canPlanAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, claimsAccount, canClearFiles, canRecordExemption, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canCloseCompany, seatEndBlock, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canAnswerShipment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, eblActive, canSendEblAway, canAnswerSurrender, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerCollection, canReleaseGoods, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment, declinableAs, bankHolds, creditStands, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel, canRecordBankReleaseFromNotice, canSetBackstop, canRecordStep, canAddInvoice, canNameBroker } from "./policy";
 import { NAMES_SIGNERS, namedAs, surrenderee, validBic, validCarrierCode, validLei } from "./parties";
-import { bankAtWork, bankSpace, CUSTOMS, docsOn, inForce, needsDoc, releasePlan, seesChecklist, seesDoc, toRelease, usersOf, getsLater } from "./view";
+import { bankAtWork, bankSpace, commercialSet, CUSTOMS, docsOn, inForce, needsDoc, releasePlan, seesChecklist, seesDoc, toRelease, usersOf, getsLater } from "./view";
 import type { MailKind } from "./mail";
 import { DUTY_BASES, MODES, SHORTS } from "./types";
 import { DUTY_BASIS, inSentence, RETURNED, titleOf } from "./exemptions";
@@ -58,31 +58,38 @@ export { Refused } from "./refuse";
  */
 export function applyTariff(st: State, s: Shipment) {
   applyGoods(st, s);
-  applyPacking(st, s);
+  applyInvoice(st, s);
 }
 
 /**
- * The packing list follows the invoice (repack): off while unsent once the invoice gives each line's packages and
- * weights, back where it is owed again; the file's history says why, and its owner is asked for it on its request, as for
- * a document the rules add (applyRules).
+ * What the invoice stands for follows it (Customs Instruction 43/2024): the packing list, once it gives each line's
+ * packages and weights (repack), and the certificate of origin, once it states the goods' origin with its exporter's
+ * certification (reorigin). Each comes off while unsent, or back where it is owed again; the file's history says why,
+ * and its owner is asked for it on its request, as for a document the rules add (applyRules). One the rules have just
+ * put back (`fresh`) comes off unseen.
  */
-export function applyPacking(st: State, s: Shipment) {
-  const out = repack(st, s), { added, dropped } = out;
+export function applyInvoice(st: State, s: Shipment, fresh: ChecklistItem[] = []) {
+  const packed = repack(st, s), origin = reorigin(st, s);
   const sila = b("Sila", "صلة");
-  for (const it of dropped) {
-    addEvent(s, now(), b(`No longer needed: ${it.label.en}; the invoice gives each line's packages and gross and net weight (Customs Instruction 43/2024)`, `لم يعد مطلوباً: ${it.label.ar}؛ تذكر الفاتورة طرود كل بند ووزنه القائم والصافي (التعليمات الجمركية 43/2024)`), sila);
+  const off = (it: ChecklistItem, why: Bi) => {
+    if (fresh.includes(it)) return;
+    addEvent(s, now(), b(`No longer needed: ${it.label.en}; ${why.en} (Customs Instruction 43/2024)`, `لم يعد مطلوباً: ${it.label.ar}؛ ${why.ar} (التعليمات الجمركية 43/2024)`), sila);
     for (const r of st.requests) if (r.shipment === s.id) r.keys = r.keys.filter((k) => k !== it.key);
-  }
-  const why = added.length ? packingListOwed(st, s) : undefined;
-  for (const it of added) {
-    addEvent(s, now(), b(`Also needed: ${it.label.en}; ${lowerFirst(why?.en ?? "")}`, `مطلوب أيضاً: ${it.label.ar}؛ ${why?.ar ?? ""}`), sila);
+  };
+  const on = (it: ChecklistItem, why: Bi) => {
+    addEvent(s, now(), b(`Also needed: ${it.label.en}; ${lowerFirst(why.en)}`, `مطلوب أيضاً: ${it.label.ar}؛ ${why.ar}`), sila);
     // (on its owner's one request, reopened where it was done, as a document the rules add: once it was asked anything
     // on the file, and unless the document waits for a later step)
-    if (onImporterSide(s, it.owner) || heldBack(st, s, it) || !st.requests.some((r) => r.shipment === s.id && r.to === it.owner && !r.until)) continue;
+    if (onImporterSide(s, it.owner) || heldBack(st, s, it) || !st.requests.some((r) => r.shipment === s.id && r.to === it.owner && !r.until)) return;
     askOwner(st, s, it.owner, [it.key], s.importer);
-    notify(st, wsOf(st, it.owner), it.owner, b(`Also needed: ${it.label.en} · ${s.id}`, `مطلوب أيضاً: ${it.label.ar} · ${s.id}`), why ?? b("", ""), fileHref(wsOf(st, it.owner), s.id), { mail: "documents_asked" });
-  }
-  return out;
+    notify(st, wsOf(st, it.owner), it.owner, b(`Also needed: ${it.label.en} · ${s.id}`, `مطلوب أيضاً: ${it.label.ar} · ${s.id}`), why, fileHref(wsOf(st, it.owner), s.id), { mail: "documents_asked" });
+  };
+  for (const it of packed.dropped) off(it, b("the invoice gives each line's packages and gross and net weight", "تذكر الفاتورة طرود كل بند ووزنه القائم والصافي"));
+  const why = packed.added.length ? packingListOwed(st, s) : undefined;
+  for (const it of packed.added) on(it, why ?? b("", ""));
+  for (const it of origin.dropped) off(it, b("the invoice states the goods' origin, certified by the exporter", "تذكر الفاتورة منشأ البضاعة مصدّقاً من المصدِّر"));
+  for (const it of origin.added) on(it, b("The invoice doesn't state the goods' origin with the exporter's certification (Customs Instruction 43/2024)", "لا تذكر الفاتورة منشأ البضاعة مصدّقاً من المصدِّر (التعليمات الجمركية 43/2024)"));
+  return { added: [...packed.added, ...origin.added], dropped: [...packed.dropped, ...origin.dropped] };
 }
 
 /** The approvals the goods' tariff lines call for (retariff), as applyTariff takes them. */
@@ -111,9 +118,12 @@ function applyGoods(st: State, s: Shipment) {
  */
 export function applyRules(st: State, s: Shipment, before: Rule[]) {
   const { added, dropped, changed } = rerule(st, s, before);
-  // (and the packing list follows the invoice under the rules as they now stand)
-  const packed = applyPacking(st, s);
-  if (!added.length && !dropped.length && !changed.length && !packed.added.length && !packed.dropped.length) return;
+  // (and what the invoice stands for follows it under the rules as they now stand; a document the rules put back that the
+  // invoice stands for, a packing list say, comes and goes unseen)
+  const followed = applyInvoice(st, s, added);
+  const gone = new Set(followed.dropped);
+  const asked = added.filter((i) => !gone.has(i)), packed = { added: followed.added, dropped: followed.dropped.filter((i) => !added.includes(i)) };
+  if (!asked.length && !dropped.length && !changed.length && !packed.added.length && !packed.dropped.length) return;
   const sila = b("Sila", "صلة"), t = now();
   const unask = (key: string, org?: string) => { for (const r of st.requests) if (r.shipment === s.id && (!org || r.to === org)) r.keys = r.keys.filter((k) => k !== key); };
   const ask = (it: ChecklistItem) => {
@@ -121,13 +131,13 @@ export function applyRules(st: State, s: Shipment, before: Rule[]) {
     askOwner(st, s, it.owner, [it.key], s.importer);
     notify(st, wsOf(st, it.owner), it.owner, b(`Also needed: ${it.label.en} · ${s.id}`, `مطلوب أيضاً: ${it.label.ar} · ${s.id}`), b("Kuwait's document rules now ask for it on this shipment", "تطلبه قواعد المستندات الكويتية الآن لهذه الشحنة"), fileHref(wsOf(st, it.owner), s.id), { mail: "documents_asked" });
   };
-  for (const it of added) { addEvent(s, t, b(`Now asked by the document rules: ${it.label.en}, from ${orgName(st, it.owner).en}`, `تطلبه قواعد المستندات الآن: ${it.label.ar}، من ${orgName(st, it.owner).ar}`), sila); ask(it); }
+  for (const it of asked) { addEvent(s, t, b(`Now asked by the document rules: ${it.label.en}, from ${orgName(st, it.owner).en}`, `تطلبه قواعد المستندات الآن: ${it.label.ar}، من ${orgName(st, it.owner).ar}`), sila); ask(it); }
   for (const it of dropped) { addEvent(s, t, b(`No longer asked by the document rules: ${it.label.en}`, `لم تعد قواعد المستندات تطلب ${it.label.ar}`), sila); unask(it.key); }
   for (const { it, was } of changed) {
     addEvent(s, t, b(`The document rules changed: ${it.label.en}${was.owner !== it.owner ? `, now from ${orgName(st, it.owner).en}` : ""}`, `تغيّرت قواعد المستندات: ${it.label.ar}${was.owner !== it.owner ? `، الآن من ${orgName(st, it.owner).ar}` : ""}`), sila);
     if (was.owner !== it.owner) { unask(it.key, was.owner); ask(it); }
   }
-  const all = [...added, ...dropped, ...changed.map((c) => c.it), ...packed.added, ...packed.dropped];
+  const all = [...asked, ...dropped, ...changed.map((c) => c.it), ...packed.added, ...packed.dropped];
   const what = b(all.map((i) => i.label.en).join(", "), all.map((i) => i.label.ar).join("، "));
   for (const p of new Set([s.importer, s.broker].filter((x): x is string => !!x && !!st.orgs[x])))
     notify(st, wsOf(st, p), p, b(`The document rules changed · ${s.id}`, `تغيّرت قواعد المستندات · ${s.id}`), what, fileHref(wsOf(st, p), s.id));
@@ -184,7 +194,7 @@ function paymentDates(st: State, s: Shipment) {
 export function applyCredit(st: State, s: Shipment) {
   creditDocs(st, s);
   // (a credit that calls for the packing list keeps it on the file)
-  applyPacking(st, s);
+  applyInvoice(st, s);
 }
 
 function creditDocs(st: State, s: Shipment) {
@@ -320,7 +330,9 @@ export function addInvoice(st: State, a: Actor, shipId: string, from?: string | 
   // (the first invoice's packing list, or, where that invoice stood for it, Customs Instruction 43/2024, the rule's: the
   // next invoice's is owed until that invoice is in, repack)
   const r = rulesAt(st).find((x) => x.type === "PL" && x.layer === "baseline");
-  const inv = first("INV"), pl = first("PL") ?? (r && ruleApplies(r, s) && wanted(r, s) ? itemFor(r, s) : undefined), coo = first("COO");
+  // (a certificate of origin asked because the first invoice doesn't certify the origin is that invoice's, not the next's:
+  // reorigin asks the next one's once it is in, if it doesn't either)
+  const inv = first("INV"), pl = first("PL") ?? (r && ruleApplies(r, s) && wanted(r, s) ? itemFor(r, s) : undefined), coo = first("COO")?.rule === "O-COO-INV" ? undefined : first("COO");
   need(!!inv && !!pl, "no_invoice", "This file has no invoice and packing list to add to", "لا فاتورة ولا قائمة تعبئة في هذا الملف للإضافة إليهما");
   const n = Math.max(1, ...s.checklist.map((i) => i.part ?? 1)) + 1;
   const next = (base: ChecklistItem): ChecklistItem => ({ key: `${base.key}-${n}`, type: base.type, label: b(`${DOC[base.type].name.en} ${n}`, `${DOC[base.type].name.ar} ${n}`),
@@ -1014,7 +1026,7 @@ export type Confirmed = {
  */
 export type Entered = Partial<Pick<Doc,
   | "number" | "date" | "currency" | "incoterm" | "total" | "packages" | "grossKg" | "netKg" | "vessel" | "voyage" | "flight" | "plate" | "container"
-  | "validUntil" | "issuedIn" | "form" | "lines" | "consignee" | "covers" | "legalised" | "dutyPaid" | "entitlement" | "partial" | "holder" | "producer" | "producerName" | "verifyRef" | "produced" | "body"
+  | "validUntil" | "issuedIn" | "form" | "lines" | "consignee" | "covers" | "legalised" | "originCertified" | "dutyPaid" | "entitlement" | "partial" | "holder" | "producer" | "producerName" | "verifyRef" | "produced" | "body"
   | "inspectedAt" | "ter" | "gcc" | "basis" | "latestShipment" | "creditBy" | "freeUntil" | "calls" | "creditRef" | "buyerName" | "premium" | "effective" | "cover" | "availableWith" | "rules" | "presentationDays" | "tolerance" | "marks"
   | "payBank" | "payBic" | "payAccount" | "advance" | "partials" | "charterParty">> & {
   /** the authority, chamber, carrier or body named on the document as its issuer */
@@ -3096,7 +3108,8 @@ function sendDocs(st: State, a: Actor, s: Shipment, to: string[], docs: string[]
   need(targets.length, "not_releaser", "Only the importer sends documents on (its broker, to customs and the agencies, where the appointment consents)", "لا يرسل المستندات إلا المستورد (ومخلّصه إلى الجمارك والجهات إن أجاز التفويض ذلك)");
   need(tags.length && ids.length, "nothing_to_release", "Pick the documents and whom to send them to", "اختاروا المستندات ومن ترسلونها إليه");
   const early = tags.find((o) => getsLater(st, s, o));
-  const when = early === CUSTOMS ? b("Customs gets the file with the supplier's invoice and packing list: send it once they are in", "تتسلّم الجمارك الملف مع فاتورة المورد وقائمة التعبئة: أرسلوه بعد وصولهما")
+  const set = commercialSet(s);
+  const when = early === CUSTOMS ? b(`Customs gets the file with ${set.en}: send it once ${set.many ? "they are" : "it is"} in`, `تتسلّم الجمارك الملف مع ${set.ar}: أرسلوه بعد ${set.many ? "وصولهما" : "وصولها"}`)
     : early ? agencyWhen(st.orgs[early]) : undefined;
   need(!when, "not_yet", when?.en ?? "", when?.ar ?? "");
   need(tags.every((o) => targets.includes(o)), "not_a_party", "Documents go only to the parties the file names", "لا تُرسل المستندات إلا لأطراف الملف");

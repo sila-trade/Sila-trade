@@ -78,7 +78,8 @@ export const SHEET: Partial<Record<DocType, Sheet>> = {
       b("Seller and buyer, with the Kuwaiti importer as buyer", "البائع والمشتري، والمستورد الكويتي هو المشتري"),
       b("Each line: description, 12-digit HS code, quantity, unit price and value", "كل بند: الوصف ورمز النظام المنسق من 12 رقماً والكمية وسعر الوحدة والقيمة"),
       b("Currency, Incoterm, invoice number and date", "العملة وشرط التسليم ورقم الفاتورة وتاريخها"),
-      b("Each line's packages and net and gross weight, and the country of origin", "طرود كل بند ووزنه الصافي والقائم، وبلد المنشأ"),
+      b("The country of origin, with the exporter's certification of it (\"we certify that the goods are of the origin shown\"): then no certificate of origin is needed", "بلد المنشأ مع تصديق المصدِّر عليه (\"نشهد بأن البضاعة من المنشأ المذكور\"): فلا تلزم شهادة منشأ"),
+      b("Each line's packages and net and gross weight: then no packing list is needed", "طرود كل بند ووزنه الصافي والقائم: فلا تلزم قائمة تعبئة"),
     ],
     who: b("The exporter issues and signs it, certifying the goods' origin.", "يصدرها المصدّر ويوقّعها، مصدّقاً منشأ البضاعة."),
     you: b("You issue and sign it, certifying the goods' origin.", "تصدرونها وتوقّعونها، مصدّقين منشأ البضاعة."),
@@ -94,11 +95,11 @@ export const SHEET: Partial<Record<DocType, Sheet>> = {
     ],
     who: b("The exporter, stamped.", "المصدّر، مختومة."),
     you: b("You issue and stamp it.", "تصدرونها وتختمونها."),
-    when: b("Before the goods ship.", "قبل شحن البضاعة."),
+    when: b("Before the goods ship. Not needed once the invoice gives each line's packages and gross and net weight, but for food, an invoice shipped in parts or a credit that calls for it.", "قبل شحن البضاعة. ولا تلزم إذا ذكرت الفاتورة طرود كل بند ووزنه القائم والصافي، إلا للأغذية أو لفاتورة تُشحن على أجزاء أو لاعتماد يطلبها."),
     tip: b("Weights and package counts must agree with the invoice and the bill of lading; Sila compares them as they arrive.", "يجب أن تتطابق الأوزان وعدد الطرود مع الفاتورة والبوليصة، وتقارنها صلة فور وصولها."),
   },
   COO: {
-    what: b("Proof of where the goods were made, for duty-free entry: the GCC certificate for goods made in the GCC, the Arab certificate for Arab goods. For other goods the invoice states the origin, and a certificate is needed only where an agency, a credit or a party asks for one.", "إثبات مكان صنع البضاعة للإعفاء من الرسوم: الشهادة الخليجية للبضاعة المصنوعة في دول الخليج، والشهادة العربية للبضاعة العربية. ولغيرها تذكر الفاتورة المنشأ، ولا تلزم الشهادة إلا إذا طلبتها جهة رقابية أو اعتماد أو أحد الأطراف."),
+    what: b("Proof of where the goods were made, for duty-free entry: the GCC certificate for goods made in the GCC, the Arab certificate for Arab goods. For other goods the invoice states the origin, and a certificate is needed only where the invoice doesn't certify it, or where an agency, a credit or a party asks for one.", "إثبات مكان صنع البضاعة للإعفاء من الرسوم: الشهادة الخليجية للبضاعة المصنوعة في دول الخليج، والشهادة العربية للبضاعة العربية. ولغيرها تذكر الفاتورة المنشأ، ولا تلزم الشهادة إلا إذا لم تصدّقه الفاتورة، أو إذا طلبتها جهة رقابية أو اعتماد أو أحد الأطراف."),
     shows: [
       b("Exporter and consignee, matching the invoice", "المصدّر والمرسل إليه، مطابقين للفاتورة"),
       b("The goods and their country of origin", "البضاعة وبلد منشئها"),
@@ -112,7 +113,7 @@ export const SHEET: Partial<Record<DocType, Sheet>> = {
     what: b("The shipping line's receipt for the goods and the document of title: whoever holds the original collects the goods.", "إيصال الخط الملاحي بالبضاعة وسند ملكيتها، فمن يحمل الأصل يستلم البضاعة."),
     shows: [
       b("Ports, vessel and voyage, containers and seals", "الموانئ والسفينة والرحلة والحاويات والأختام"),
-      b("Packages and gross weight matching the packing list", "الطرود والوزن القائم مطابقين لقائمة التعبئة"),
+      b("Packages and gross weight matching the invoice or packing list", "الطرود والوزن القائم مطابقين للفاتورة أو قائمة التعبئة"),
       b("The number of originals and the on-board date", "عدد النسخ الأصلية وتاريخ الشحن على متن السفينة"),
     ],
     who: b("The shipping line issues it. When a forwarder consolidates the cargo, it issues a house bill under the line's master bill, and at arrival the delivery order.", "يصدرها الخط الملاحي. وعندما يجمّع وكيل الشحن البضاعة يصدر بوليصة فرعية تحت البوليصة الرئيسية للخط، ويصدر عند الوصول إذن التسليم."),
@@ -123,7 +124,7 @@ export const SHEET: Partial<Record<DocType, Sheet>> = {
     what: b("The shipping line's receipt and contract for the goods. It is not a document of title: the line delivers to the consignee it names, with no originals to present.", "إيصال الخط الملاحي وعقده للبضاعة، وليست سند ملكية: يسلّم الخط البضاعة إلى المرسل إليه المسمّى فيها دون أصول تُقدَّم."),
     shows: [
       b("Ports, vessel and voyage, containers and seals", "الموانئ والسفينة والرحلة والحاويات والأختام"),
-      b("Packages and gross weight matching the packing list", "الطرود والوزن القائم مطابقين لقائمة التعبئة"),
+      b("Packages and gross weight matching the invoice or packing list", "الطرود والوزن القائم مطابقين للفاتورة أو قائمة التعبئة"),
       b("The on-board date", "تاريخ الشحن على متن السفينة"),
     ],
     who: b("The shipping line issues it, or the forwarder for its own house waybill.", "يصدرها الخط الملاحي، أو وكيل الشحن لبوليصته الفرعية."),
@@ -136,7 +137,7 @@ export const SHEET: Partial<Record<DocType, Sheet>> = {
   },
   AWB: {
     what: b("The airline's receipt and contract for the goods. It is not a document of title, so there are no originals to wait for.", "إيصال شركة الطيران وعقدها للبضاعة، وليست سند ملكية فلا أصول تُنتظر."),
-    shows: [b("Shipper and consignee, the airports and flight", "الشاحن والمرسل إليه والمطارات والرحلة"), b("Pieces and weight matching the packing list", "القطع والوزن مطابقين لقائمة التعبئة")],
+    shows: [b("Shipper and consignee, the airports and flight", "الشاحن والمرسل إليه والمطارات والرحلة"), b("Pieces and weight matching the invoice or packing list", "القطع والوزن مطابقين للفاتورة أو قائمة التعبئة")],
     who: b("The airline, or the forwarder for a house air waybill.", "شركة الطيران، أو وكيل الشحن لبوليصة جوية فرعية."),
     when: b("When the goods fly.", "عند إقلاع الشحنة."),
   },

@@ -72,6 +72,23 @@ goes live on the owner's word, in one deploy; this note then takes that day's da
      PAFN Resolution 6/2023, Arts. 15 and 54; for PAAF's certificate, the GCC Veterinary Quarantine Law, Art. 5.
    - The run pack for shipments 1 to 3 (Shsh) says so: shipment 3's certificate, which carries its planted defect, is
      requested by the importer.
+9. **The invoice's certification of the origin, and the certificate of origin where it has none** (the owner, 30
+   October).
+   - The invoice form asks whether the invoice states the goods' origin, certified by the exporter: a box its sender
+     ticks, ticked for it where the reader finds the certification printed ("we certify that the goods are of the origin
+     shown"; a bare "country of origin" isn't one). The form says what follows: no certificate of origin, or one asked.
+   - Left unticked, on goods from outside the GCC and the Arab states with no certificate already on the file, a
+     certificate of origin from the chamber of commerce is asked of that invoice's supplier (rule O-COO-INV), on its
+     request, with the reason in its notice and the file's history; each invoice its own, as with the packing list. A
+     corrected invoice that certifies it takes it off while unsent.
+   - An invoice sent before this release says nothing either way and asks nothing: running files don't change.
+   - The customs pack's origin card shows the certificate's column only where the file has one, and says so where the
+     invoice doesn't certify the origin; a certificate only the credit called for, which reaches customs beyond its
+     checklist, now shows there (it read "not yet"). The document sheet shows the certification on the invoice. The
+     packing list's guide says when it isn't needed. The words across the product say "the invoice or packing
+     list" where the invoice can stand for the list (the check law, the guide's transport documents, the waybill form's
+     fill button, the checks page, the further supplier's invoice).
+   - The reader's field list and rules change (fields v6, rules r30): its accuracy is measured afresh.
 
 ## Checks
 
@@ -95,6 +112,13 @@ goes live on the owner's word, in one deploy; this note then takes that day's da
   on is one that stays); `scripts/check.sh --db` (core 1,511, database 409). The tests that sent the invoice before the
   packing list send it after, and those that used a certificate of origin as any document use the packing list or ask
   for one.
+- Item 9: `origin-packing.test.ts` (15): the certificate asked of the supplier with its reason and notice, off with a
+  certifying correction, kept once sent; a further supplier's uncertified invoice asking its own of that supplier; an invoice from before the release asking nothing, even as the rules publish;
+  nothing more where a certificate is on the file (a duty-free origin's, the importer's own ask); neither a change of
+  carriage nor a rule turned off and on brings back what the invoice stands for, and the rule's round trip leaves no
+  trace in the file's history (it did: found by this test). `reader-rules.test.ts`: the certification read where
+  printed, never from a declared origin or a certificate of origin named. The invoices the other tests send certify the
+  origin.
 
 ## Not in it
 

@@ -121,8 +121,10 @@ export function BlFields({ f, set, s, st, readOnly }: { f: BlForm; set: (p: Part
   // collection to the order of the bank it goes through, as the parties instructed
   const bank = creditBank(st, s);
   const consignees = [s.importer, ...(s.billKind !== "swb" ? [s.exporter] : []), ...(bank ? [bank] : [])];
-  // the shipper's invoice and packing list came in after the draft was started: their lines, on request
+  // the shipper's invoice (and its packing list, where the invoice doesn't stand for one) came in after the draft was
+  // started: their lines, on request
   const fromDocs = readOnly ? [] : blDraft(st, s, f.issuer).goods.filter((g) => g.packages > 0);
+  const listed = s.checklist.some((i) => i.type === "PL" && !!i.doc);
   const blank = f.goods.every((g) => !g.packages && !g.grossKg);
   return (
     <fieldset disabled={readOnly} className="space-y-5">
@@ -183,7 +185,7 @@ export function BlFields({ f, set, s, st, readOnly }: { f: BlForm; set: (p: Part
       {sec(tx("Goods", "البضاعة"), (
         <div className="space-y-3">
           {blank && fromDocs.length > 0 && (
-            <button type="button" onClick={() => set({ goods: fromDocs })} className={cx(btn.secondary, "px-3 py-1.5 text-[12.5px]")}>{tx("Fill from the shipper's invoice and packing list", "املأ من فاتورة الشاحن وقائمة التعبئة")}</button>
+            <button type="button" onClick={() => set({ goods: fromDocs })} className={cx(btn.secondary, "px-3 py-1.5 text-[12.5px]")}>{listed ? tx("Fill from the shipper's invoice and packing list", "املأ من فاتورة الشاحن وقائمة التعبئة") : tx("Fill from the shipper's invoice", "املأ من فاتورة الشاحن")}</button>
           )}
           {f.goods.map((g, i) => (
             <div key={i} className="grid gap-2 rounded-lg border border-line p-3 sm:grid-cols-6">

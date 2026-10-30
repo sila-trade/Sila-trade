@@ -6,8 +6,8 @@ import { homeAt, kwDay } from "@/lib/format";
 import type { Entered } from "@/lib/sila/actions";
 import { APPROVED_BODIES } from "@/lib/sila/agency";
 import { BANK_TYPES } from "@/lib/sila/bank";
-import { CARRIAGE_TYPES, countriesBy, COUNTRY, DOC, DOC_GROUPS, GCC, INCOTERMS, incotermOf, onList, PACKAGE_KINDS, POSTS, TRANSPORT_ITEMS, VEHICLES } from "@/lib/sila/catalog";
-import { bankDocsFor } from "@/lib/sila/engine";
+import { CARRIAGE_TYPES, countriesBy, COUNTRY, DOC, DOC_GROUPS, GCC, INCOTERMS, incotermOf, onList, originGroup, PACKAGE_KINDS, POSTS, TRANSPORT_ITEMS, VEHICLES } from "@/lib/sila/catalog";
+import { bankDocsFor, packingWaivable } from "@/lib/sila/engine";
 import { clock } from "@/lib/sila/env";
 import { validIban } from "@/lib/sila/parties";
 import { currencies, lineName, lineOf, tariffReady } from "@/lib/sila/tariff";
@@ -44,6 +44,9 @@ export function startEntry(type: DocType, s: Shipment, st: Pick<State, "docs" | 
   const k = kindOf(type);
   if (k) Object.assign(e, { lines: [blank("")] });
   if (k === "invoice") Object.assign(e, { currency: "", incoterm: "" });
+  // the commercial invoice says whether it states the goods' origin, certified by the exporter: unticked until its sender
+  // ticks it, or the reader finds it printed (Customs Instruction 43/2024)
+  if (type === "INV") Object.assign(e, { originCertified: false });
   // a proforma states how long it is valid: paid in advance, the importer pays within it; under a credit, it may state
   // the day the buyer is to open the credit by
   if (type === "PROFORMA") Object.assign(e, { validUntil: "", ...(s.payment === "lc" ? { creditBy: "" } : {}) });
@@ -89,7 +92,7 @@ export function fromPrevious(e: Entered, prev: Doc): Entered {
   // corrected lines, never carried over from the version it replaces
   const summed = kindOf(prev.type) === "invoice" || kindOf(prev.type) === "packing" ? ["total", "packages", "grossKg", "netKg"] : [];
   for (const k of ["number", "currency", "incoterm", "total", "packages", "grossKg", "netKg", "vessel", "voyage", "flight", "plate", "container", "issuedIn", "entitlement", "form", "lines",
-    "consignee", "covers", "legalised", "holder", "producer", "producerName", "verifyRef", "body", "gcc", "calls", "polCode", "podCode", "creditRef", "premium", "cover", "availableWith", "rules", "presentationDays", "tolerance", "partials", "charterParty", "marks", "payBank", "payBic", "payAccount", "advance"]) {
+    "consignee", "covers", "legalised", "originCertified", "holder", "producer", "producerName", "verifyRef", "body", "gcc", "calls", "polCode", "podCode", "creditRef", "premium", "cover", "availableWith", "rules", "presentationDays", "tolerance", "partials", "charterParty", "marks", "payBank", "payBic", "payAccount", "advance"]) {
     if (summed.includes(k)) continue;
     const v = was[k];
     if (v !== undefined && v !== null && v !== "" && !(k === "lines" && !(v as unknown[]).length)) out[k] = JSON.parse(JSON.stringify(v));
@@ -270,7 +273,7 @@ function Check({ k }: { k: string }) {
   return doubt.includes(k) ? <p data-doubt={k} className="mt-1 text-[12px] text-warn">{tx("Read with low confidence: check it against the document.", "قُرئ بثقة منخفضة: راجعوه مقابل المستند.")}</p> : null;
 }
 
-export function EntryFields({ type, value, onChange, s, st, doubt = [], filled = [], law = [], by }: { type: DocType; value: Entered; onChange: (e: Entered) => void; s?: Shipment; st: Pick<State, "orgs">; doubt?: string[]; filled?: string[]; law?: LawField[]; by?: string }) {
+export function EntryFields({ type, value, onChange, s, st, doubt = [], filled = [], law = [], by }: { type: DocType; value: Entered; onChange: (e: Entered) => void; s?: Shipment; st: Pick<State, "orgs" | "docs">; doubt?: string[]; filled?: string[]; law?: LawField[]; by?: string }) {
   return <Doubt.Provider value={doubt}><Filled.Provider value={filled}><Law.Provider value={law}><Missing.Provider value={[...entryMissing(type, value, fileCodes(s)), ...lawMissing(value, law)]}>
     <Fields type={type} value={value} onChange={onChange} s={s} st={st} doubt={doubt} filled={filled} by={by} />
   </Missing.Provider></Law.Provider></Filled.Provider></Doubt.Provider>;
@@ -301,7 +304,7 @@ export function changedFields(a: Entered, b: Entered): string[] {
   return out;
 }
 
-function Fields({ type, value, onChange, s, st, doubt, filled, by }: { type: DocType; value: Entered; onChange: (e: Entered) => void; s?: Shipment; st: Pick<State, "orgs">; doubt: string[]; filled: string[]; by?: string }) {
+function Fields({ type, value, onChange, s, st, doubt, filled, by }: { type: DocType; value: Entered; onChange: (e: Entered) => void; s?: Shipment; st: Pick<State, "orgs" | "docs">; doubt: string[]; filled: string[]; by?: string }) {
   const tx = useTx();
   const missing = useContext(Missing), law = useContext(Law);
   const d = (k: string) => (missing.includes(k) ? required : doubt.includes(k) ? doubtful : filled.includes(k) && autofilled);
@@ -375,6 +378,16 @@ function Fields({ type, value, onChange, s, st, doubt, filled, by }: { type: Doc
         {/* an invoice whose goods ship in parts, each on a file of its own: this file's part is what its packing list lists */}
         {type === "INV" && <label className="flex items-center gap-2 text-[13px] sm:col-span-2"><input id="e-partial" type="checkbox" checked={!!value.partial} onChange={(e) => set({ partial: e.target.checked })} className="size-4" />
           {tx("Partial shipment: this shipment carries part of the invoice's goods, as its packing list lists them", "شحنة جزئية: تحمل هذه الشحنة جزءاً من بضاعة الفاتورة، كما تذكرها قائمة التعبئة")}</label>}
+        {/* the invoice states the goods' origin with its exporter's certification ("we certify that the goods are of the
+            origin shown"): it stands for the certificate of origin; without it, one is asked (Customs Instruction 43/2024).
+            Where the file asks one anyway (a duty-free origin, an agency's, the credit's, a party's), it says nothing more */}
+        {type === "INV" && <div className="sm:col-span-2">
+          <label className="flex items-center gap-2 text-[13px]"><input id="e-originCertified" type="checkbox" checked={!!value.originCertified} onChange={(e) => set({ originCertified: e.target.checked })} className={cx("size-4", d("originCertified"))} />
+            {tx("The invoice states the goods' origin, certified by the exporter", "تذكر الفاتورة منشأ البضاعة مصدّقاً من المصدِّر")}</label><Check k="originCertified" />
+          {s && originGroup(s.origin.country) === "other" && !s.checklist.some((i) => i.type === "COO" && (i.rule !== "O-COO-INV" || !!i.doc) && !i.question) && <p className="mt-1 ps-6 text-[12px] text-muted">{value.originCertified
+            ? tx("No certificate of origin is needed (Customs Instruction 43/2024).", "لا تلزم شهادة منشأ (التعليمات الجمركية 43/2024).")
+            : tx("Left unticked, a certificate of origin is asked for instead (Customs Instruction 43/2024).", "إن لم تُحدَّد، تُطلب شهادة منشأ بدلاً منها (التعليمات الجمركية 43/2024).")}</p>}
+        </div>}
         {/* medical, health and cosmetic products: the Ministry of Health releases them on an invoice naming their maker */}
         {type === "INV" && !!s?.checklist.some((i) => i.rule === "G-RELREQ") && text("producerName", tx("Maker, as the invoice names it", "الشركة المصنعة كما تذكرها الفاتورة"))}
         {/* the seller's bank a pro-forma states: the credit is advised, and paid, through it (an invoice's, where it was read) */}
@@ -556,13 +569,14 @@ function Fields({ type, value, onChange, s, st, doubt, filled, by }: { type: Doc
         </div>
       )}
       {k && <LinesEditor kind={k} type={type} lines={value.lines ?? []} onChange={(lines) => set({ lines })} origin={s?.origin.country ?? "CN"} currency={value.currency ?? s?.currency ?? "USD"}
+        standsFor={type === "INV" && !value.partial && !!s && packingWaivable(st, s) && s.checklist.some((i) => i.type === "PL" && !i.question && !i.doc)}
         codes={fileCodes(s)} foodGoods={!!s?.lines.some((l) => isFoodBy(lineOf(l.hs)?.agencies ?? []))} />}
     </div>
   );
 }
 
 /** The goods lines a document lists: one card per line, each code looked up in Kuwait's tariff as it is typed. */
-function LinesEditor({ kind, type, lines, onChange, origin, currency, codes, foodGoods }: { kind: Kind; type: DocType; lines: Line[]; onChange: (l: Line[]) => void; origin: string; currency: string; codes: string[]; foodGoods: boolean }) {
+function LinesEditor({ kind, type, lines, onChange, origin, currency, codes, foodGoods, standsFor }: { kind: Kind; type: DocType; lines: Line[]; onChange: (l: Line[]) => void; origin: string; currency: string; codes: string[]; foodGoods: boolean; standsFor?: boolean }) {
   const tx = useTx();
   const doubt = useContext(Doubt), filled = useContext(Filled), missing = useContext(Missing), law = useContext(Law);
   const mark = (k: string) => (missing.includes(k) ? required : doubt.includes(k) ? doubtful : filled.includes(k) && autofilled);
@@ -665,6 +679,11 @@ function LinesEditor({ kind, type, lines, onChange, origin, currency, codes, foo
           );
         })}
       </ol>
+      {/* an invoice giving each line's packages and gross and net weight stands for the packing list (Customs Instruction
+          43/2024): said where it would here, and once every line has them */}
+      {standsFor && <p className="mt-2 text-[12px] text-muted">{weights && lines.length && lines.every((l) => l.packages > 0 && l.grossKg > 0 && l.netKg > 0)
+        ? tx("Every line gives its packages and gross and net weight: no packing list is needed (Customs Instruction 43/2024).", "يذكر كل بند طروده ووزنه القائم والصافي: لا تلزم قائمة تعبئة (التعليمات الجمركية 43/2024).")
+        : tx("Give every line its packages and gross and net weight, and no packing list is needed (Customs Instruction 43/2024).", "اذكروا لكل بند طروده ووزنه القائم والصافي، ولا تلزم قائمة تعبئة (التعليمات الجمركية 43/2024).")}</p>}
       <div className="mt-2 flex flex-wrap gap-2">
         <button type="button" onClick={() => onChange([...lines, blank(lines[lines.length - 1]?.origin ?? origin)])} className={btn.ghost}><Plus className="size-4" />{tx("Add a line", "أضيفوا بنداً")}</button>
         {kind === "invoice" && type !== "PROFORMA" && !weights && <button type="button" onClick={() => setWeighed(true)} className={btn.ghost}><Plus className="size-4" />{tx("Add packages and weights", "أضيفوا الطرود والأوزان")}</button>}

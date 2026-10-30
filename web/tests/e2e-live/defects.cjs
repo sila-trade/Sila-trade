@@ -61,8 +61,8 @@ let t;
   await t.proformaOnLink(sp, link, "Lin Wei", { number: "XL-PI-26-0918", desc: "LED panel lights, 600 x 600 mm", hs: "940542000000", qty: 1800, unitPrice: 28, origin: "CN", bank: "Bank of China, Xiamen Branch", bic: "BKCHCNBJ73A", account: "6217 0030 0000 4411 0918" });
   { const accept = sp.getByRole("button", { name: /^Accept the order$/ }); if (await accept.count()) { await accept.click(); await sp.waitForTimeout(800); } }
 
-  // ---- 1. an invoice Sila's check sends back: another Incoterms rule than the deal's
-  const invoice = async (number, rule, place) => {
+  // ---- 1. an invoice Sila's check sends back: another Incoterms rule than the deal's, and an origin it doesn't certify
+  const invoice = async (number, rule, place, certified) => {
     await sp.fill("#e-number", number); await sp.fill("#e-date", day(0)); await sp.selectOption("#e-currency", "USD");
     if (rule) await sp.selectOption("#e-incoterm-rule", rule);
     await sp.fill("#e-incoterm", place);
@@ -71,20 +71,33 @@ let t;
     if (!(await sp.locator("#l0-packages").count())) await sp.getByRole("button", { name: /^Add packages and weights$/ }).click().catch(() => {});
     await sp.fill("#l0-packages", "150");
     if (await sp.locator("#l0-origin").count()) await sp.locator("#l0-origin").selectOption("CN");
+    await t.certifyOrigin(sp, certified);
   };
-  if (await openOnLink(sp, link, "Commercial invoice")) { await invoice("XL-CI-26-0918", "FOB", "Xiamen"); ok(await send(sp, "Lin Wei", "the flawed invoice"), "the supplier sends an invoice on FOB Xiamen, against a file on CIF"); }
+  if (await openOnLink(sp, link, "Commercial invoice")) {
+    await invoice("XL-CI-26-0918", "FOB", "Xiamen", false);
+    // (the form says what an origin left uncertified asks for: Customs Instruction 43/2024)
+    ok(/Left unticked, a certificate of origin is asked for instead/.test(await sp.locator("[role=dialog]").innerText()), "the invoice form says a certificate of origin is asked where the invoice doesn't certify the origin");
+    await sp.locator("#e-originCertified").scrollIntoViewIfNeeded(); await sp.screenshot({ path: `${t.OUT}/defects-00-invoice-form-origin-uncertified-en.png` });
+    ok(await send(sp, "Lin Wei", "the flawed invoice"), "the supplier sends an invoice on FOB Xiamen, against a file on CIF, that doesn't certify the goods' origin");
+  }
   else ok(false, `the supplier's link has no invoice to upload: ${(await main(sp)).split("\n").slice(0, 12).join(" / ")}`);
   st = await until(col, (x) => { const i = item(x, leds, "INV"); return !!i?.doc && i.state !== "in_review"; }, 20000);
   const inv1 = item(st, leds, "INV");
   ok(inv1?.state === "needs_correction" || fileOf(st, leds)?.checks.some((c) => c.state === "fail"), `Sila's check finds the invoice's faults (${inv1?.state}; ${fileOf(st, leds)?.checks.filter((c) => c.state === "fail").map((c) => c.key).join(", ")})`);
+  // the origin not certified: a certificate of origin is asked of the supplier in its place
+  st = await until(col, (x) => item(x, leds, "COO")?.rule === "O-COO-INV", 20000);
+  ok(item(st, leds, "COO")?.rule === "O-COO-INV" && item(st, leds, "COO")?.owner === sup.id, `the invoice doesn't certify the origin: Sila asks the supplier for a certificate of origin (${item(st, leds, "COO")?.rule})`);
+  await shot("certificate-of-origin-asked-supplier", sp, linkUrl, supAr);
+  await shot("certificate-of-origin-asked-importer-documents", col, `${B}/trade/shipment/?id=${leds}#documents`, colAr);
   await shot("invoice-sent-back-supplier", sp, linkUrl, supAr);
   await shot("invoice-sent-back-importer", col, `${B}/trade/shipment/?id=${leds}`, colAr);
   await shot("invoice-sent-back-importer-documents", col, `${B}/trade/shipment/?id=${leds}#documents`, colAr);
   // (the rule typed in the place, as people do: it goes to the rule)
-  if (await openOnLink(sp, link, "Commercial invoice")) { await invoice("XL-CI-26-0918-A", "", "CIF Shuwaikh"); ok(await send(sp, "Lin Wei", "the corrected invoice"), "the supplier sends the invoice corrected, typing \"CIF Shuwaikh\" in the place"); }
+  if (await openOnLink(sp, link, "Commercial invoice")) { await invoice("XL-CI-26-0918-A", "", "CIF Shuwaikh", true); ok(await send(sp, "Lin Wei", "the corrected invoice"), "the supplier sends the invoice corrected, typing \"CIF Shuwaikh\" in the place, and certifying the goods' origin"); }
   else ok(false, `the link offers no correction: ${(await main(sp)).split("\n").slice(0, 12).join(" / ")}`);
   st = await until(col, (x) => item(x, leds, "INV")?.state === "checked", 20000);
   ok(item(st, leds, "INV")?.state === "checked" && /^CIF Shuwaikh/.test(st.docs[item(st, leds, "INV")?.doc]?.incoterm ?? ""), `the corrected invoice says CIF Shuwaikh and is checked (${st.docs[item(st, leds, "INV")?.doc]?.incoterm}; ${item(st, leds, "INV")?.state})`);
+  ok(!item(st, leds, "COO") && fileOf(st, leds)?.events.some((e) => /^No longer needed: Certificate of origin/.test(e.action.en)), "the corrected invoice certifies the origin: the certificate of origin comes off, unsent");
 
   // ---- 2. a packing list that disagrees with the invoice on the packages: both flagged, until one agrees
   const packing = async (number, packages) => {
