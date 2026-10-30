@@ -43,12 +43,11 @@ export function GoodsPicker({ codes, onChange, label: lab }: { codes: string[]; 
   const ready = useTariff();
   const facts = useLineFacts();
   const [q, setQ] = useState("");
-  // the tariff's categories, always there under the search: its sections, a section's chapters, a chapter's headings,
-  // a heading's lines
+  // the tariff's categories, always there under the search: a section's chapters, a chapter's headings, a heading's lines
   const [browse, setBrowse] = useState<TariffAt>({});
   // with goods picked already, the categories open on request (or stay open while browsing in them)
   const [opened, setOpened] = useState(false);
-  const browsing = !codes.length || opened || !!browse.sec;
+  const browsing = !codes.length || opened || !!browse.ch;
   const add = (code: string) => { if (!codes.includes(code)) onChange([...codes, code]); setQ(""); };
   const found = ready && q.trim().length > 1 ? searchTariff(q, 10) : [];
   const foundNames = namesOf(found);
@@ -112,65 +111,66 @@ export function GoodsPicker({ codes, onChange, label: lab }: { codes: string[]; 
   );
 }
 
-/** Where one is in the tariff's categories: a section, a chapter, a heading. */
-export type TariffAt = { sec?: string; ch?: string; h?: string };
-/** The section a chapter is in. */
-export const sectionOf = (ch: string) => HS_SECTIONS.find((s) => s.chapters.includes(ch))?.id;
-const step = "flex w-full items-start gap-2.5 px-3 py-2.5 text-start text-[13px] hover:bg-ice-100/60";
+/** Where one is in the tariff's categories: a chapter, a heading. */
+export type TariffAt = { ch?: string; h?: string };
 
-/** The way back up the tariff's categories from where one is, each level a step; `line`: an open line, last. */
+/** The way back up the tariff's categories from where one is, as the goods picker shows it; `line`: an open line, last. */
 export function TariffCrumbs({ at, onAt, line }: { at: TariffAt; onAt: (at: TariffAt) => void; line?: string }) {
   const { L } = useT();
   const tx = useTx();
-  const sec = HS_SECTIONS.find((s) => s.id === at.sec);
-  const crumb = (here: boolean, label: React.ReactNode, to: TariffAt) => (
-    <><ChevronRight className="size-3.5 text-faint rtl:-scale-x-100" />{here ? <span className="font-medium text-fg">{label}</span> : <button type="button" onClick={() => onAt(to)} className="text-accent-text hover:underline">{label}</button>}</>
-  );
+  const step = (here: boolean, label: React.ReactNode, to: TariffAt) => here ? <span className="font-medium text-fg">{label}</span>
+    : <button type="button" onClick={() => onAt(to)} className="text-accent-text hover:underline">{label}</button>;
+  const sep = <ChevronRight className="size-3.5 text-faint rtl:-scale-x-100" />;
   return (
     <nav aria-label={tx("Where you are in the tariff", "موقعكم في التعرفة")} className="flex flex-wrap items-center gap-1 px-3 py-2 text-[12.5px]">
-      {at.sec ? <button type="button" onClick={() => onAt({})} className="text-accent-text hover:underline">{tx("All categories", "كل الفئات")}</button> : <span className="font-medium text-fg">{tx("All categories", "كل الفئات")}</span>}
-      {sec && crumb(!at.ch, L(sec.name), { sec: sec.id })}
-      {at.ch && crumb(!at.h, <><span className="ltr">{at.ch}</span> · {L(HS_CHAPTERS[at.ch])}</>, { sec: at.sec, ch: at.ch })}
-      {at.h && crumb(!line, <span className="ltr">{dotted(at.h)}</span>, at)}
-      {line && crumb(true, <span className="ltr">{dotted(line)}</span>, at)}
+      {step(!at.ch, tx("All categories", "كل الفئات"), {})}
+      {at.ch && <>{sep}{step(!at.h, <>{at.ch} · {L(HS_CHAPTERS[at.ch])}</>, { ch: at.ch })}</>}
+      {at.h && <>{sep}{step(!line, <span className="ltr">{dotted(at.h)}</span>, at)}</>}
+      {line && <>{sep}{step(true, <span className="ltr">{dotted(line)}</span>, at)}</>}
     </nav>
   );
 }
 
 /**
- * Kuwait's tariff by its categories, one level at a time: its sections, a section's chapters, a chapter's headings, a
- * heading's lines. `row`: what a line shows, and does when picked; `tall`: the whole list on the page rather than in a
- * box of its own.
+ * Kuwait's tariff by its categories, as the importer picks goods on a new file: the sections with their chapters, a
+ * chapter's headings, a heading's lines. `row`: what a line shows, and does when picked; `tall`: the whole list on the
+ * page rather than in a box of its own.
  */
 export function TariffBrowser({ at, onAt, row, tall, className }: { at: TariffAt; onAt: (at: TariffAt) => void; row: (l: KwLine, name: Bi) => React.ReactNode; tall?: boolean; className?: string }) {
   const { L } = useT();
   const tx = useTx();
-  const sec = HS_SECTIONS.find((s) => s.id === at.sec);
   const lines = at.h ? linesUnder(at.h, 400) : [];
   const names = namesOf(lines, true);
-  const chev = <ChevronRight className="mt-0.5 size-4 shrink-0 text-faint rtl:-scale-x-100" />;
   return (
     <div className={cx("rounded-xl border border-line bg-white", className)}>
       <div className="border-b border-line"><TariffCrumbs at={at} onAt={onAt} /></div>
       <div className={cx(!tall && "max-h-96 overflow-y-auto")}>
-        <ul className="divide-y divide-line" aria-label={at.h ? tx("Lines in Kuwait's tariff", "بنود في التعرفة الكويتية") : undefined}>
-          {!sec && HS_SECTIONS.map((s) => (
-            <li key={s.id}><button type="button" onClick={() => onAt({ sec: s.id })} className={step}>
-              <span className="min-w-0 flex-1">{L(s.name)}<span className="block text-[12px] text-faint">{s.chapters.length > 1 ? tx("Chapters", "الفصول") : tx("Chapter", "الفصل")} <span className="ltr">{s.chapters[0]}{s.chapters.length > 1 ? `–${s.chapters[s.chapters.length - 1]}` : ""}</span></span></span>{chev}
-            </button></li>
-          ))}
-          {sec && !at.ch && sec.chapters.map((ch) => (
-            <li key={ch}><button type="button" onClick={() => onAt({ sec: sec.id, ch })} className={step}>
-              <span className="ltr w-6 shrink-0 font-mono text-[12.5px] text-faint">{ch}</span><span className="min-w-0 flex-1">{L(HS_CHAPTERS[ch])}</span>{chev}
-            </button></li>
-          ))}
-          {at.ch && !at.h && headingsIn(at.ch).map((h) => (
-            <li key={h.code}><button type="button" onClick={() => onAt({ sec: at.sec, ch: at.ch, h: h.code })} className={step}>
-              <span className="ltr shrink-0 font-mono text-[12.5px] text-faint">{dotted(h.code)}</span><span className="min-w-0 flex-1">{L(h.name)}</span><span className="shrink-0 text-[12px] text-faint">{h.lines}</span>{chev}
-            </button></li>
-          ))}
-          {at.h && lines.map((x, i) => <li key={x.code}>{row(x, names[i])}</li>)}
-        </ul>
+        {!at.ch && HS_SECTIONS.map((sec) => (
+          <div key={sec.id}>
+            <div className="bg-surface-2/60 px-3 py-1.5 text-[12px] font-semibold text-muted">{L(sec.name)}</div>
+            <ul className="divide-y divide-line">
+              {sec.chapters.map((ch) => (
+                <li key={ch}><button type="button" onClick={() => onAt({ ch })} className="flex w-full items-center gap-2.5 px-3 py-2 text-start text-[13px] hover:bg-ice-100/60">
+                  <span className="ltr w-6 shrink-0 font-mono text-[12.5px] text-faint">{ch}</span><span className="min-w-0 flex-1">{L(HS_CHAPTERS[ch])}</span><ChevronRight className="size-4 shrink-0 text-faint rtl:-scale-x-100" />
+                </button></li>
+              ))}
+            </ul>
+          </div>
+        ))}
+        {at.ch && !at.h && (
+          <ul className="divide-y divide-line">
+            {headingsIn(at.ch).map((h) => (
+              <li key={h.code}><button type="button" onClick={() => onAt({ ch: at.ch, h: h.code })} className="flex w-full items-start gap-2.5 px-3 py-2 text-start text-[13px] hover:bg-ice-100/60">
+                <span className="ltr shrink-0 font-mono text-[12.5px] text-faint">{dotted(h.code)}</span><span className="min-w-0 flex-1">{L(h.name)}</span><span className="shrink-0 text-[12px] text-faint">{h.lines}</span><ChevronRight className="mt-0.5 size-4 shrink-0 text-faint rtl:-scale-x-100" />
+              </button></li>
+            ))}
+          </ul>
+        )}
+        {at.h && (
+          <ul className="divide-y divide-line text-[13px]" aria-label={tx("Lines in Kuwait's tariff", "بنود في التعرفة الكويتية")}>
+            {lines.map((x, i) => <li key={x.code}>{row(x, names[i])}</li>)}
+          </ul>
+        )}
       </div>
     </div>
   );

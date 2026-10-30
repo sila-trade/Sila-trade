@@ -17,7 +17,7 @@ import { Cites } from "./law";
 import { LawCorpus } from "./law-corpus";
 import { GroupBack, GroupList } from "./groups";
 import { usePages } from "./pages";
-import { sectionOf, TariffBrowser, TariffCrumbs, type TariffAt, useLineFacts, useTariff } from "./tariff-codes";
+import { TariffBrowser, TariffCrumbs, type TariffAt, useLineFacts, useTariff } from "./tariff-codes";
 
 // The library (docs/build/LEGAL-LIBRARY-PLAN.md), for brokers, Kuwaiti importers and customs: the tariff's lines with
 // everything Sila applies to each, the regulations (the requirements by body, the laws and instructions, the bodies),
@@ -67,10 +67,10 @@ function Goods() {
   const [q, setQ] = useState(code ? "" : sp.get("q") ?? "");
   const found = useMemo(() => (ready && q.trim() ? searchTariff(q, 30) : []), [ready, q]);
   // where one is in the tariff's categories, in the address so the way back is the browser's too
-  const at: TariffAt = { sec: sp.get("sec") ?? undefined, ch: sp.get("ch") ?? undefined, h: sp.get("h") ?? undefined };
+  const at: TariffAt = { ch: sp.get("ch") ?? undefined, h: sp.get("h") ?? undefined };
   const to = (x: TariffAt & { code?: string }) => router.replace(`?${new URLSearchParams(Object.entries({ v: "goods", ...x }).filter((e): e is [string, string] => !!e[1]))}`, { scroll: false });
   // a line opened, from the categories or a search, sits where the tariff puts it
-  const open = (c: string) => { to({ sec: sectionOf(c.slice(0, 2)), ch: c.slice(0, 2), h: c.slice(0, 4), code: c }); setQ(""); };
+  const open = (c: string) => { to({ ch: c.slice(0, 2), h: c.slice(0, 4), code: c }); setQ(""); };
   const line = (l: KwLine, name: Bi) => (
     <button type="button" onClick={() => open(l.code)} className="flex w-full items-start gap-2.5 px-3 py-2.5 text-start text-[13px] hover:bg-ice-100/60">
       <span className="min-w-0 flex-1"><span className="ltr font-mono text-[12.5px] text-fg">{dotted(l.code)}</span> <bdi>{L(name)}</bdi>
@@ -98,7 +98,7 @@ function Goods() {
       {ready && !q.trim() && !code && <TariffBrowser at={at} onAt={to} tall row={line} />}
       {ready && !q.trim() && code && (
         <>
-          <Card><TariffCrumbs at={{ sec: sectionOf(code.slice(0, 2)), ch: code.slice(0, 2), h: code.slice(0, 4) }} onAt={to} line={code} /></Card>
+          <Card><TariffCrumbs at={{ ch: code.slice(0, 2), h: code.slice(0, 4) }} onAt={to} line={code} /></Card>
           <Line code={code} />
         </>
       )}
