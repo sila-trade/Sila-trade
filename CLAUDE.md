@@ -29,17 +29,18 @@ Every product, design and engineering decision should move us toward that goal. 
   work yourself.
 
 - **Test only what the change touches.** `scripts/check.sh` before a commit (typecheck, lint of changed files, the
-  server core tests with a fixed fifth of the generated walks and one walk per turn; every walk, and their checks on
-  every party's screen at every step, run at the release gate: about two minutes). Add `--db` only when server code or the database changed. Never run the old demo's browser suites
+  server core tests with a fixed fifth of the generated walks and one walk per turn: about two minutes; every walk, and
+  their checks on every party's screen at every step, run in CI's release run). Add `--db` only when server code or the database changed. Never run the old demo's browser suites
   (`web/tests/e2e`, `--e2e`): the demo is retired; screens are checked by the live suites (`web/tests/e2e-live`) in CI's release run.
   Never run every suite, and never chase a failure in a suite the change doesn't reach: name it in the report and move
   on. One server lane alone: `node server/scripts/test.mjs core|db`. Don't rerun what already passed on the same code.
 - **One release at a time, on the owner's word; Actions minutes are paid for.** Changes collect as commits on a
   work-in-progress branch (pushed, which starts no CI), each with only the tests it touches; never push fixes one by one
-  to `sila-redesign`. A push there runs CI's quick checks only (about 12 minutes). Once per release: `scripts/check.sh
-  --full` (the walks' screen checks too) on the batch, then it merges into `sila-redesign`, then CI's release run is
-  started by hand on that commit (Run workflow, about two hours: every walk, the live suites, the contracts), then one
-  deploy (`scripts/deploy.mjs` refuses a commit without a passed release run), with one note of what is in it. Only a
+  to `sila-redesign`. A push there runs CI's quick checks only (about 12 minutes). Once per release: the batch merges into
+  `sila-redesign`, then CI's release run is started by hand on that commit (Run workflow, about half an hour: every walk
+  in four jobs side by side, the live suites, the contracts; the owner dropped running it on the machine first, 1 November
+  2026), then one deploy (`scripts/deploy.mjs` refuses a commit without a passed release run), with one note of what is
+  in it. Only a
   problem on hosted that blocks the owner ships at once.
 
 ## Hosted (the owner gave these once: never ask again, never commit them)

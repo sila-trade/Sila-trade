@@ -6,7 +6,8 @@
 #                                        changed since the last one)
 #   scripts/check.sh --full              core and database tests and the build, every walk with its checks on every
 #                                        party's screen at every step, and CI's own gates on them: the text audit and
-#                                        the coverage floor (the release gate; browser suites only as named)
+#                                        the coverage floor (what CI's release run does, on this machine, when wanted:
+#                                        no release waits on it; browser suites only as named)
 set -u
 cd "$(dirname "$0")/.."
 db=0; e2e=""; full=0
@@ -14,7 +15,7 @@ while [ $# -gt 0 ]; do case "$1" in
   --db) db=1 ;; --full) full=1; db=1; export SILA_WALKS=full ;; --e2e) shift; e2e="$1" ;; *) echo "unknown option $1"; exit 2 ;;
 esac; shift; done
 log=$(mktemp -d); fail=0
-# (the release gate keeps what each party is told, for the text audit after: CI does the same)
+# (--full keeps what each party is told, for the text audit after: CI does the same)
 [ $full -eq 1 ] && export TEXT_OUT="${TEXT_OUT:-$log/text}"
 stage() { local s=$SECONDS; echo "── $1"; shift; "$@"; local c=$?; echo "   $([ $c -eq 0 ] && echo ok || echo FAILED) in $((SECONDS - s))s"; [ $c -eq 0 ] || fail=1; return $c; }
 

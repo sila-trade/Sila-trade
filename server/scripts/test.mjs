@@ -23,6 +23,13 @@ const files = readdirSync(`${here}test`).filter((f) => f.endsWith(".test.ts"));
 // (a file that wipes the test database, or connects to Postgres itself)
 const db = files.filter((f) => /freshDb|from "\.\.\/src\/db\/client"/.test(readFileSync(`${here}test/${f}`, "utf8"))).map((f) => `test/${f}`);
 
+// SILA_PART=k/n (CI's release run, its walks in n jobs side by side): this part's share of the core files, dealt in turn,
+// the walks first, so each part has as many walks and as many of the rest
+const part = /^(\d+)\/(\d+)$/.exec(process.env.SILA_PART ?? "");
+const core = files.map((f) => `test/${f}`).filter((f) => !db.includes(f)).sort();
+const dealt = (xs) => xs.filter((_, i) => i % Number(part[2]) === Number(part[1]) - 1);
+const share = part ? [...dealt(core.filter((f) => f.startsWith("test/journeys"))), ...dealt(core.filter((f) => !f.startsWith("test/journeys")))] : [];
+
 const up = (port) => new Promise((ok) => { const s = net.connect(port, "127.0.0.1"); s.once("connect", () => { s.end(); ok(true); }); s.once("error", () => ok(false)); });
 const run = (name, args, env = {}) => new Promise((done) => {
   const t = Date.now();
@@ -40,7 +47,8 @@ const run = (name, args, env = {}) => new Promise((done) => {
 });
 
 const lanes = [];
-if (lane !== "db") lanes.push(run(`core${process.env.SILA_WALKS === "full" ? ", every step's screens checked" : ""}`, ["--fileParallelism", `--maxWorkers=${availableParallelism()}`, ...db.map((f) => `--exclude=${f}`)], { SILA_WALKS: process.env.SILA_WALKS ?? "quick" }));
+if (lane !== "db") lanes.push(run(`core${process.env.SILA_WALKS === "full" ? ", every step's screens checked" : ""}${part ? `, part ${part[1]} of ${part[2]}` : ""}`,
+  ["--fileParallelism", `--maxWorkers=${availableParallelism()}`, ...db.map((f) => `--exclude=${f}`), ...share], { SILA_WALKS: process.env.SILA_WALKS ?? "quick" }));
 if (lane !== "core") {
   const [pg, kc] = await Promise.all([up(5432), up(8180)]);
   if (!pg || !kc) { console.log(`\n── db: not run: ${[!pg && "Postgres (:5432)", !kc && "Keycloak (:8180)"].filter(Boolean).join(" and ")} not running`); lanes.push(Promise.resolve(1)); }

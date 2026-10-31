@@ -5,8 +5,9 @@ name: CI
 #   lint, the build, the server's core tests on a fixed fifth of the walks and its database tests, the secret scan, the
 #   audits), about 12 minutes; docs and notes start none;
 # - the release run, started by hand (Run workflow) on the commit to deploy, once per release: every walk with each
-#   party's screens at every step, what each party is told, the coverage floor, the contracts on a local chain and the
-#   live suites, about two hours. A commit is deployed only once its release run passed (scripts/deploy.mjs).
+#   party's screens at every step (in four jobs side by side), what each party is told, the coverage floor, the
+#   contracts on a local chain and the live suites. A commit is deployed only once its release run passed
+#   (scripts/deploy.mjs); nothing of it runs on the machine beforehand.
 # (Render builds the image at the deploy; a build that fails there leaves the version before it live.)
 on:
   push:
@@ -72,17 +73,13 @@ jobs:
             quay.io/keycloak/keycloak:26.8.0 start-dev --http-port 8180 --import-realm
           for i in $(seq 1 150); do curl -sf localhost:8180/realms/sila/.well-known/openid-configuration > /dev/null && break; sleep 1; done
           curl -sf localhost:8180/realms/sila/.well-known/openid-configuration > /dev/null || { docker logs keycloak 2>&1 | tail -60; exit 1; }
-      # every test: on a push the walks without each party's screens (a fixed fifth of them), at the release every walk
-      # with its screens at every step and what each party is told kept for the check after (the core tests on every
-      # core, the database tests one file at a time beside them: scripts/test.mjs)
-      - run: node scripts/test.mjs both
+      # on a push every test: the core tests on every core with the walks without each party's screens (a fixed fifth of
+      # them), the database tests one file at a time beside them (scripts/test.mjs); at the release the database tests
+      # here, and the core tests with every walk in the four `walks` jobs beside this one
+      - run: node scripts/test.mjs ${{ (github.event_name == 'workflow_dispatch' && inputs.release) && 'db' || 'both' }}
         env:
-          SILA_WALKS: ${{ (github.event_name == 'workflow_dispatch' && inputs.release) && 'full' || 'quick' }}
+          SILA_WALKS: quick
           TEST_DATABASE_URL: postgresql://sila:sila@127.0.0.1:5432/sila_test
-          TEXT_OUT: /tmp/text
-      - name: What each party is told, its mechanics (no unfilled value, doubled stop, missing Arabic, the reader in the singular, Sila deciding)
-        if: github.event_name == 'workflow_dispatch' && inputs.release
-        run: node scripts/text-audit.mjs /tmp/text --gate
       # (the core lane again with coverage: coverage on every walk with its screens checked would take hours)
       - name: What the core tests reach in the rules core, at or over its floor
         if: github.event_name == 'workflow_dispatch' && inputs.release
@@ -91,6 +88,37 @@ jobs:
           node scripts/coverage-floor.mjs /tmp/cov
       - run: npm run build
       - run: npm audit --omit=dev --audit-level=high
+
+  # The release run's core tests, every walk with each party's screens at every step, in four jobs side by side: each takes
+  # its share of the test files, the walks dealt in turn (scripts/test.mjs, SILA_PART), and checks what each party is
+  # told in its walks (the audit's rules read each text on its own, so four quarters are the whole).
+  walks:
+    if: github.event_name == 'workflow_dispatch' && inputs.release
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
+    name: walks (${{ matrix.part }} of 4)
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - run: npm ci
+      - run: node scripts/test.mjs core
+        env:
+          SILA_WALKS: full
+          SILA_PART: ${{ matrix.part }}/4
+          TEXT_OUT: /tmp/text
+      - name: What each party is told, its mechanics (no unfilled value, doubled stop, missing Arabic, the reader in the singular, Sila deciding)
+        run: node scripts/text-audit.mjs /tmp/text --gate
 
   contracts:
     if: github.event_name == 'workflow_dispatch' && inputs.release
