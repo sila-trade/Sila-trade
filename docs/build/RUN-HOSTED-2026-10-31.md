@@ -56,3 +56,12 @@ insurance certificate the new terms ask is added.
   screen and twice in its e-mail.
 - **Finding 80 (fixed, F14):** the broker, opening the file's address before accepting the shipment, read "File not
   found. It may belong to another brokerage."
+
+## Run 4: SF-26-01055, office swivel chairs by sea, EXW (release 1, e9683ab)
+
+Foshan to Shuwaikh, EXW, open account, a paper bill surrendered at origin (telex release), the importer's forwarder in
+Kuwait issuing the bill, its freight invoice and, at arrival, the delivery order on its link. 16 checks passed, no gaps,
+the declaration approved. Read critically, every window said who acts and against what: the importer's wait for the
+delivery order "against the origin office's surrender of the bill (telex release)"; the forwarder's "You issue it once
+the freight and local charges are paid, to the consignee named: the bill was surrendered at origin, so no original is
+handed over". No finding. (The port of loading reads "Nansha Pt", UN/LOCODE's own name.)
