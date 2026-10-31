@@ -89,6 +89,18 @@ goes live on the owner's word, in one deploy; this note then takes that day's da
      list" where the invoice can stand for the list (the check law, the guide's transport documents, the waybill form's
      fill button, the checks page, the further supplier's invoice).
    - The reader's field list and rules change (fields v6, rules r30): its accuracy is measured afresh.
+10. **The invoice form says in plain words what the invoice stands in for** (the owner, 31 October). Under the invoice's
+    lines, one block, "Certificate of origin and packing list": the box "The invoice declares where the goods were
+    made, and the exporter certifies it", with the line such an invoice usually carries; then each of the two documents
+    with whether it is still needed and why (a certificate from a chamber of commerce, or not needed as the invoice
+    stands in; the packing list, unless every line gives its packages and weights, or kept for food, a partial shipment
+    or a credit calling for it). The invoice's "Only part of this invoice's goods" reads "Partial shipment", the trade's
+    name, with what it means in one line.
+11. **A window that missed a change, checked on every release** (the verification plan, stage 3): a new live suite
+    (`stale.cjs`, in CI's release run) has two people at the importer on one file; one cancels it, and the other's
+    window, its live updates cut, turns sending to customs off: Sila refuses, the screen says why and catches up, and
+    nothing on the file changes. The server's tests gain the refusals of who may act no test provoked (18) and the
+    daily round run over 40 days.
 
 ## Checks
 
@@ -121,7 +133,15 @@ goes live on the owner's word, in one deploy; this note then takes that day's da
   printed, never from a declared origin or a certificate of origin named. The invoices the other tests send certify the
   origin.
 
+- Items 10 and 11: the 16 live suites the invoice touches, on the redesigned form, here (every one passed; `empty`,
+  `defects`, `live` and `everyone-exceptions` again after the wording); the release gate on `d5d0ae2`'s code,
+  `scripts/check.sh --full`: every walk with every party's screens (6,954), the database lane (409, with the reader's
+  field list corrected and run again), the text audit, the coverage floor and the web build.
+
 ## Not in it
+
+- A changed order going back to the supplier (A, the owner's choice of 31 October): built after this release's run
+  started; it goes in the next.
 
 - The paused upload checks (`wip/document-pairs-2026-10-30`): dropped by the owner, 30 October. The branch is deleted
   here; deleting it on GitHub was refused (403), so it stays there unmerged.
