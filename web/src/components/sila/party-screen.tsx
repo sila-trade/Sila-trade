@@ -315,7 +315,8 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
                         {tx("What it needs", "ما يحتاجه")}<ChevronDown className={cx("size-3.5 transition", how === it.key && "rotate-180")} />
                       </button>
                       {how === it.key && <>
-                        {rule && !sheetOn(st, s, it.type)?.shows && <p className="mt-1.5 text-[12.5px] text-muted">{L(ruleNote(rule, s))}</p>}
+                        {/* (and why one asked only on a condition is: the invoice that doesn't certify the origin, O-COO-INV) */}
+                        {rule && (!sheetOn(st, s, it.type)?.shows || rule.when.invoiceUncertified) && <p className="mt-1.5 text-[12.5px] text-muted">{L(ruleNote(rule, s))}</p>}
                         {it.type === "BL" && blPreference(s) && <p className="mt-1 text-[12.5px] font-medium text-sea-600">{L(blPreference(s)!)}</p>}
                         {sheetTo(st, s, it.type, it.owner) && <HowTo sheet={sheetTo(st, s, it.type, it.owner)!} />}
                       </>}

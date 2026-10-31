@@ -95,8 +95,8 @@ export const SHEET: Partial<Record<DocType, Sheet>> = {
     ],
     who: b("The exporter, stamped.", "المصدّر، مختومة."),
     you: b("You issue and stamp it.", "تصدرونها وتختمونها."),
-    when: b("Before the goods ship. Not needed once the invoice gives each line's packages and gross and net weight, but for food, an invoice shipped in parts or a credit that calls for it.", "قبل شحن البضاعة. ولا تلزم إذا ذكرت الفاتورة طرود كل بند ووزنه القائم والصافي، إلا للأغذية أو لفاتورة تُشحن على أجزاء أو لاعتماد يطلبها."),
-    tip: b("Weights and package counts must agree with the invoice and the bill of lading; Sila compares them as they arrive.", "يجب أن تتطابق الأوزان وعدد الطرود مع الفاتورة والبوليصة، وتقارنها صلة فور وصولها."),
+    when: b("Before the goods ship.", "قبل شحن البضاعة."),
+    tip: b("Not needed once the invoice gives each line's packages and gross and net weight (Customs Instruction 43/2024), but for food, an invoice shipped in parts or a credit that calls for it. Weights and package counts must agree with the invoice and the bill of lading; Sila compares them as they arrive.", "لا تلزم إذا ذكرت الفاتورة طرود كل بند ووزنه القائم والصافي (التعليمات الجمركية 43/2024)، إلا للأغذية أو لفاتورة تُشحن على أجزاء أو لاعتماد يطلبها. ويجب أن تتطابق الأوزان وعدد الطرود مع الفاتورة والبوليصة، وتقارنها صلة فور وصولها."),
   },
   COO: {
     what: b("Proof of where the goods were made, for duty-free entry: the GCC certificate for goods made in the GCC, the Arab certificate for Arab goods. For other goods the invoice states the origin, and a certificate is needed only where the invoice doesn't certify it, or where an agency, a credit or a party asks for one.", "إثبات مكان صنع البضاعة للإعفاء من الرسوم: الشهادة الخليجية للبضاعة المصنوعة في دول الخليج، والشهادة العربية للبضاعة العربية. ولغيرها تذكر الفاتورة المنشأ، ولا تلزم الشهادة إلا إذا لم تصدّقه الفاتورة، أو إذا طلبتها جهة رقابية أو اعتماد أو أحد الأطراف."),

@@ -386,7 +386,7 @@ function Fields({ type, value, onChange, s, st, doubt, filled, by }: { type: Doc
             {tx("The invoice states the goods' origin, certified by the exporter", "تذكر الفاتورة منشأ البضاعة مصدّقاً من المصدِّر")}</label><Check k="originCertified" />
           {s && originGroup(s.origin.country) === "other" && !s.checklist.some((i) => i.type === "COO" && (i.rule !== "O-COO-INV" || !!i.doc) && !i.question) && <p className="mt-1 ps-6 text-[12px] text-muted">{value.originCertified
             ? tx("No certificate of origin is needed (Customs Instruction 43/2024).", "لا تلزم شهادة منشأ (التعليمات الجمركية 43/2024).")
-            : tx("Left unticked, a certificate of origin is asked for instead (Customs Instruction 43/2024).", "إن لم تُحدَّد، تُطلب شهادة منشأ بدلاً منها (التعليمات الجمركية 43/2024).")}</p>}
+            : tx("Left unticked, a certificate of origin is asked for instead (Customs Instruction 43/2024).", "إن لم تُحدَّد، تُطلب شهادة منشأ (التعليمات الجمركية 43/2024).")}</p>}
         </div>}
         {/* medical, health and cosmetic products: the Ministry of Health releases them on an invoice naming their maker */}
         {type === "INV" && !!s?.checklist.some((i) => i.rule === "G-RELREQ") && text("producerName", tx("Maker, as the invoice names it", "الشركة المصنعة كما تذكرها الفاتورة"))}
