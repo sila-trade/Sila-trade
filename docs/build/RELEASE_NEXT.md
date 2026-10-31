@@ -24,7 +24,7 @@ goes live on the owner's word, in one deploy; this note then takes that day's da
    integrity brief counts files with each of the two new signals.
    - Rests on: customs' own instructions, in full for two measures: coated aluminium sheet from China (16/2025), and
      ceramic sanitary ware from China and India (25/2025). The three held by title only (batteries from Korea 41/2023,
-     cement and tiles 22/2025, lead-acid batteries 64/2026) raise nothing until their texts come (brief R1), nor any GCC
+     cement and tiles 22/2025, lead-acid batteries 64/2025) raise nothing until their texts come (brief R1), nor any GCC
      measure customs' circulars don't name (R2).
 4. **The library, sorted rather than listed** (the owner, 30 October). Goods codes open by the tariff's categories: its
    sections, a section's chapters, a chapter's headings, a heading's lines, and a line with the way back up (the search
@@ -113,8 +113,9 @@ goes live on the owner's word, in one deploy; this note then takes that day's da
   packing list send it after, and those that used a certificate of origin as any document use the packing list or ask
   for one.
 - Item 9: `origin-packing.test.ts` (15): the certificate asked of the supplier with its reason and notice, off with a
-  certifying correction, kept once sent; a further supplier's uncertified invoice asking its own of that supplier; an invoice from before the release asking nothing, even as the rules publish;
-  nothing more where a certificate is on the file (a duty-free origin's, the importer's own ask); neither a change of
+  certifying correction, kept once sent; a further supplier's uncertified invoice asking its own of that supplier; an
+  invoice from before the release asking nothing, even as the rules publish; nothing more where a certificate is on the
+  file (a duty-free origin's, the importer's own ask); neither a change of
   carriage nor a rule turned off and on brings back what the invoice stands for, and the rule's round trip leaves no
   trace in the file's history (it did: found by this test). `reader-rules.test.ts`: the certification read where
   printed, never from a declared origin or a certificate of origin named. The invoices the other tests send certify the
