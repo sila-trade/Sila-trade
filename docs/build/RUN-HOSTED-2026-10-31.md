@@ -82,3 +82,20 @@ tomorrow: no product gap. Read critically:
 - Customs' signals behaved as they should on the run's printed documents: the certificate of origin is a general one,
   not GAFTA's (no duty-free entry as Arab goods), and the invoice names no maker (the Ministry of Health releases on
   one that does).
+
+## Run 6: SF-26-01057, bottled water by road from the UAE (release 1, e9683ab)
+
+Ras Al Khaimah to Kuwait by road through Nuwaiseeb, DPU, open account, a GCC certificate of origin, the road carrier's
+consignment note (CMR) on its link. The run stopped at the supplier's invoice: it opened the file naming only the rule
+(DPU), so the place became the arrival post ("DPU Nuwaiseeb border"), then typed the cast's "DPU Shuwaikh Industrial" on
+the invoice, which Sila refused to let it sign ("The invoice names DPU Shuwaikh Industrial; the file says DPU Nuwaiseeb
+border"): the run's data, and the product right to refuse it. Read critically, the supplier's step said Kuwait's
+embassy attests a certificate of origin "for animals and their products" on water (finding 83, F17).
+
+## After release 2 (439bf01), on hosted
+
+- The rules published on start: "Sila's document rules published: turned back on G-AGENCY" (F11).
+- The pepper file's windows again: its Arabic title reads "ثمار من جنس كابسكوم (فليفلة حارة) أو من جنس…" (F8); the
+  broker's declaration sheet shows the items' duty column at 1,360 px (F10).
+- Seen again, the owner's to decide: once the declaration is approved, the Suggestions button covers the broker's
+  "Record as filed" button on a 1,360 × 900 laptop until the page is scrolled.
