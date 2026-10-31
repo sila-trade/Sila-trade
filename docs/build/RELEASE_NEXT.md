@@ -1,45 +1,38 @@
-# Next release (collecting since the release of 31 October)
+# Next release (collecting since the release of 31 October, morning)
 
-Every change since `f45b8b6` (live since 31 October, 02:46 UTC), in the order it goes onto `sila-redesign`. It goes
-live on the owner's word, in one deploy; this note then takes that day's date and a "Released" section.
+Every change since `e9683ab` (live since 31 October, 04:48 UTC), in the order it goes onto `sila-redesign`. It goes
+live on the owner's word of 31 October (the night's fixes, found acting as each party on hosted, deployed once
+tested), in one deploy; this note then takes that day's date and a "Released" section.
 
 ## In it
 
-1. **A changed order goes back to the supplier** (the owner's choice A, 31 October). Once the supplier accepted the
-   order, a change by the importer's side (or the broker that opened the file) to the goods ordered, the delivery
-   terms, the payment or the transport document and its originals is put to the supplier, each term from what to
-   what; the order stands as accepted until the supplier accepts the change, which is then made and told to everyone as
-   any correction, or declines it with its reason, which the importer reads. The importer's side may withdraw a change
-   not yet answered; one change waits at a time. The correction form says so. A reclassification of the invoice's lines
-   is no change to the order (classification is the importer's and its broker's, for customs), nor are the parties or
-   the origin: those apply at once, as before. A bill of lading drafted from the goods as they were goes back to its
-   issuer to revise, and the shipper checks it again.
+The fixes found acting as each party on hosted (`RUN-HOSTED-2026-10-31.md`), each with its before and after in
+`FIXES-2026-10-31.md` (the owner, 31 October: any one can be cancelled, and the product goes back to what it was):
 
-2. **The night's fixes, each with its before and after in `FIXES-2026-10-31.md`** (the owner, 31 October: any one can be
-   cancelled, and the product goes back to what it was):
-   - F1, the certificate of origin follows the invoice when the importer withdraws its own ask, or corrects the origin
-     after the invoice came (findings 63, 64; Customs Instruction 43/2024).
-   - F2, a brokerage's last licensed broker can't leave or be removed while files wait for its approval; a licence
-     taken off is still recorded (finding 67; GCC Common Customs Law Art. 110).
-   - F3, invoices in two currencies, each converted at its own rate on the declaration sheet, in the duty and in
-     customs' signals (finding 68).
-   - F4, a correction after the declaration was prepared sends it back to be prepared again, its broker told (finding
-     69).
-   - F5, the document form says each limit the server holds, naming the field (finding 66).
-   - F6, a party that doesn't act reads whom the file waits for next: the proforma first under advance payment and a
-     credit; under the banks, the importer settles once the documents are presented (findings 70, 71).
-   - F7, the message box has a name for screen readers (finding 72).
+- F8, a file's goods named in Arabic as in English: where a tariff line's own words say only the material, the use or a
+  cut ("قطن" for women's briefs, "صدور مجمدة" for chicken breasts), the Arabic names the goods from the tariff's own
+  Arabic (finding 74). 794 lines, each before and after in `FIX-F8-NAMES.tsv`.
+- F9, the supplier is asked its commercial invoice before its packing list, due the same day: the invoice says whether
+  the packing list and the certificate of origin are still asked, under Customs Instruction 43/2024 (finding 75).
+- F10, the declaration sheet's items table fits a 1,360 px laptop, its duty column with it (finding 76).
+- F11, a rule a release turned off comes back with the release that carries it again; Sila admin's off stays off. On
+  hosted this turns G-AGENCY back on: the approval of each body a tariff line names before the goods ship (drones,
+  weapons, fireworks, security systems…), off since 13 October (finding 77).
+- F12, the history reads the supplier's acceptance of a change to the order before the correction it made (finding 78).
+- F13, "The order stands as you accepted it until you answer" once on the supplier's screen and in its e-mail (finding
+  79).
+- F14, a broker opening a shipment still in its requests reads that it waits for its answer (finding 80).
+- F15, a tariff line that only says how its goods are fitted or worked is named from above it: camera drones read
+  "Unmanned aircraft" / "مركبات جوية بدون طيار", not "Fitted with a camera"; no lone Arabic word for a longer name
+  (finding 81). 87 lines, each before and after in `FIX-F15-NAMES.tsv`.
 
 ## Checks
 
-- Item 1: `order-change.test.ts` (12): put to the supplier with each term; accepted, declined with its reason,
-  withdrawn; one at a time; the other corrections at once; a reclassification at once, beside a held payment change
-  too; before the order is answered, at once; another supplier named takes the change; who may answer and withdraw.
-  The walks' turns that correct the goods and the bill take the supplier's acceptance (every walk with every party's
-  screens: 7,000); `scripts/check.sh --db` (core 1,566, database 401).
-
-- Item 2: each fix's tests (`adaptive-rules`, `last-licensed-broker`, `figures-by-hand`, `correction-after-prepared`,
-  `form-limits`, `waiting-lines`, `advance`, `account-rules`); every walk with every party's screens; the release gate
-  (`scripts/check.sh --full`); `choices.cjs` changed for A (the telex release put to the supplier, accepted on its link).
+- Each fix's tests: `goods-name-arabic` (new), `invoice-first` (new), `rules-back` (new), `rules-release` (database),
+  `order-change`; the tariff's tests as they were (every line named).
+- `scripts/check.sh --db` (core 1,602, database 401); the release gate (`scripts/check.sh --full`).
 
 ## Not in it
+
+- Finding 73 (the 401 in a signed-out page's console): deferred, the owner's call.
+- The Suggestions button covering the bottom right until the page is scrolled: the owner's to decide (30 October).
