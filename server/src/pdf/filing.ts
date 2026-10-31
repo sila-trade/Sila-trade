@@ -1,7 +1,7 @@
 import { PDFDocument } from "pdf-lib";
 import { COUNTRY, docOn, MODE, POSTS } from "@core/catalog";
 import { docOf, goodsLines, shippedInvoice } from "@core/engine";
-import { filingChecks, filingDocs, reportIdOf, SHEET_GROUPS, sheetDuty, sheetRows, tariffQty } from "@core/filing";
+import { filingChecks, filingDocs, filingLeftOut, reportIdOf, SHEET_GROUPS, sheetDuty, sheetRows, tariffQty } from "@core/filing";
 import { HOME } from "@core/home";
 import type { Line, Org, Shipment, State } from "@core/types";
 import { A4, BAD, type Bytes, day, documentsPdf, type Fonts, fontsOf, M, MUTED, OK, shortHash, stamp, startsAfter, WARN, writer } from "./kit";
@@ -42,6 +42,13 @@ function leadPages(pdf: PDFDocument, f: Fonts, st: State, s: Shipment, broker: O
   for (const c of filingChecks(st, s)) {
     const x = STATE[c.state];
     w.row([{ t: c.label.en, x: M, w: 190, font: f.b }, { t: c.state === "pass" ? "" : c.detail.en, x: M + 200, w: 230, color: MUTED }, { t: x.t, x: A4.w - M - 70, w: 70, font: f.b, color: x.c }], 8.5);
+  }
+  // what the report leaves out: a check not passed on a document this package doesn't carry
+  const left = filingLeftOut(st, s);
+  if (left.length) {
+    w.space(3);
+    w.text("Not in this package: checks on documents it doesn't carry", { size: 8.5, font: f.b, color: MUTED, gap: 1 });
+    for (const c of left) w.row([{ t: c.label.en, x: M, w: 190 }, { t: c.docs.en, x: M + 200, w: 230, color: MUTED }, { t: STATE[c.state].t, x: A4.w - M - 70, w: 70, color: STATE[c.state].c }], 8.5);
   }
   w.space(8);
   w.text("Attached documents", { size: 12, font: f.b, gap: 2 });

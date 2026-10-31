@@ -249,6 +249,18 @@ export function tariffQty(l: Line, packed?: Line): { qty: number; unit: Bi } | u
 
 /** The cross-checks the filing package reports: those that read only documents customs uses (not the credit's terms). */
 export const filingChecks = (st: State, s: Shipment) => s.checks.filter((c) => !BANK_CHECKS.includes(c.key) && c.docs.every((id) => govNeeds(st, s, CUSTOMS, id)));
+/**
+ * What the package's report leaves out, said under it (the owner, 31 October): a check not passed on a document the
+ * package doesn't carry (a certificate of origin the invoice stands for, returned as used on another file), with the
+ * documents it read. A passed one left out misleads no one.
+ */
+export function filingLeftOut(st: State, s: Shipment): { label: Bi; state: Shipment["checks"][number]["state"]; docs: Bi }[] {
+  const shown = new Set(filingChecks(st, s).map((c) => c.key));
+  return govChecks(s).filter((c) => c.state !== "pass" && !shown.has(c.key)).map((c) => {
+    const out = [...new Set(c.docs.filter((id) => !govNeeds(st, s, CUSTOMS, id)).map((id) => st.docs[id]?.type).filter((t): t is NonNullable<typeof t> => !!t))].map((t) => docOn(s, t));
+    return { label: c.label, state: c.state, docs: { en: out.map((x, i) => (i ? x.en.charAt(0).toLowerCase() + x.en.slice(1) : x.en)).join(", "), ar: out.map((x) => x.ar).join("، ") } };
+  });
+}
 /** Checks that are the parties' and their banks' business, not customs': Sila's comparison with the credit. */
 export const BANK_CHECKS = ["credit", "transfer", "transfer-balance", "account"];
 /** The checks a customs post or an agency sees on a file. */

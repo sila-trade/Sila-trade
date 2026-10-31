@@ -40,8 +40,9 @@ describe("the proforma's day (finding 19)", () => {
       expect(dueWords(item(id, "PROFORMA")), JSON.stringify(pay)).toBeUndefined();
       const p = planOf("gulf", id);
       expect(`${p.title} ${p.body}`, JSON.stringify(pay)).not.toMatch(/before the goods ship/);
-      // waiting on it alone: its name, and no day
-      if (pay.payment === "open" || pay.payment === "advance") expect(p.body, JSON.stringify(pay)).toMatch(/^Proforma invoice\. /);
+      // waiting on it alone: its name, and no day (after the supplier's acceptance of the order, which comes first: the
+      // owner, 31 October)
+      if (pay.payment === "open" || pay.payment === "advance") expect(p.body, JSON.stringify(pay)).toMatch(/^Once it accepts, it sends: proforma invoice\. /);
     }
   });
 

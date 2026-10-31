@@ -477,12 +477,19 @@ export function collectionDue(st: Pick<State, "docs">, set: Pick<BankSet, "docs"
 export const money = (currency: string, n: number) => `${currency} ${n.toLocaleString("en-GB", { maximumFractionDigits: 3 })}`;
 /** The bank's request to the importer, as practice names it: for payment, or (against acceptance) for acceptance of the draft. */
 export const requestName = (s: Pick<Shipment, "payment" | "collection">): Bi => (s.payment === "cad" && s.collection === "da" ? b("request for acceptance", "طلب القبول") : b("request for payment", "طلب السداد"));
+/**
+ * The day a bank's request asks to pay or accept by, as the request prints it: said as passed once it has, never
+ * refused (the owner, 31 October: a past day is flagged, no judgement for the parties). " by 23 Oct 2026".
+ */
+export const payByOf = (iso?: string): Bi => !iso ? b("", "") : kwDay(iso) < kwDay(nowIso())
+  ? b(` by ${fmtDate(iso, "en")}, already passed`, ` بحلول ${fmtDate(iso, "ar")}، وقد مضى`)
+  : b(` by ${fmtDate(iso, "en")}`, ` بحلول ${fmtDate(iso, "ar")}`);
 /** What the bank's request asks, in one line: "USD 50,000". */
 export const adviceTotal = (a: Advice): string => money(a.currency, a.amount);
 /** The advice in one sentence, for the importer: what it asks, by when, and that it is paid through the bank itself (in
  * Arabic, in the plural of respect, as Sila addresses every reader). */
 export function adviceLine(a: Advice, bank: Bi): Bi {
-  const by = a.payBy ? b(` by ${fmtDate(a.payBy, "en")}`, ` بحلول ${fmtDate(a.payBy, "ar")}`) : b("", "");
+  const by = payByOf(a.payBy);
   return b(`Pay ${adviceTotal(a)}${by.en} through ${bank.en}, at the branch or in its online banking, as its request says.`,
     `سدّدوا ${adviceTotal(a)}${by.ar} عبر ${bank.ar}، في الفرع أو عبر خدماته المصرفية الإلكترونية، كما يذكر طلبه.`);
 }

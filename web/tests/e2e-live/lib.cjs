@@ -463,7 +463,13 @@ async function start() {
     await p.selectOption("#e-currency", c.currency);
     await p.fill("#e-total", String(c.amount));
     await p.fill("#e-latestShipment", c.latest); await p.fill("#e-validUntil", c.expiry);
-    for (const name of c.calls) await p.locator("fieldset label", { hasText: name }).first().locator("input").check();
+    // (a document beyond the usual ones, a packing list or a certificate of origin a credit calls for besides the
+    // detailed invoice, is under "Other documents")
+    for (const name of c.calls) {
+      const box = p.locator("fieldset label", { hasText: name }).first().locator("input");
+      if (!(await box.count()) && (await p.getByRole("button", { name: /^Other documents$/ }).count())) await p.getByRole("button", { name: /^Other documents$/ }).click();
+      await box.check();
+    }
     return send(p, signer, "the letter of credit");
   };
   /** a calendar day in Kuwait, n days from today (dates on Sila are Kuwait's) */

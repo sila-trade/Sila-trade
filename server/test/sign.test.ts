@@ -165,7 +165,7 @@ describe("signing a consequential act", () => {
     // (the link's token is kept sealed where it is stored: core/sealed.ts)
     const mail = (await pool.query<{ data: { token?: string } }>("select data from mails where data->>'to' = $1 and data->>'shipment' = $2", [supplier, file])).rows.map((r) => openRow("mails", r.data)).find((d) => d.token)!;
     const sup = new Browser(); sup.link = mail.token!;
-    const pl = (await pool.query<{ data: { checklist: { key: string; type: string }[] } }>("select data from shipments where id = $1", [file])).rows[0].data.checklist.find((i) => i.type === "PL")!.key;
+    const pl = (await pool.query<{ data: { checklist: { key: string; type: string }[] } }>("select data from shipments where id = $1", [file])).rows[0].data.checklist.find((i) => i.type === "PROFORMA")!.key;
     // holding the link is not enough: the importer that sent it holds it too
     const begun = await sup.begin(undefined, undefined, { name: "submitDocument", subject: file });
     expect(begun).toMatchObject({ methods: ["code"], to: "do•••@brightway-lighting.example" });
@@ -174,7 +174,7 @@ describe("signing a consequential act", () => {
     expect((await sup.finish(begun.id, { method: "name", name: "Chen Wei" })).json().error).toBe("code_needed");
     expect((await sup.finish(begun.id, { method: "idp" })).statusCode).toBe(422);
     expect((await sup.finish(begun.id, { method: "code", name: "Chen Wei", code: code.data.code })).json()).toEqual({ signature: begun.id, method: "code" });
-    expect((await sup.send("submitDocument", [file, pl, null, null, null, { number: "BW-PL-26-SIGN", packages: 10, grossKg: 100 }], begun.id)).json().changed).toBe(true);
+    expect((await sup.send("submitDocument", [file, pl, null, null, null, { number: "BW-PI-26-SIGN", currency: "USD" }], begun.id)).json().changed).toBe(true);
     expect((await pool.query("select evidence from signatures where id = $1", [begun.id])).rows[0].evidence).toEqual({ name: "Chen Wei", mailbox: "docs@brightway-lighting.example", sitting: expect.stringMatching(/^[0-9a-f]{64}$/) });
     const named = (await pool.query<{ data: { name: { en: string }; unnamed?: boolean } }>("select data from people where id = $1", [contact.id])).rows[0].data;
     expect(named.name.en).toBe("Chen Wei");

@@ -3141,7 +3141,7 @@ on("paths")("the paths that go wrong", () => {
     expect(() => COMMANDS.recordBankAct(st, actor("qibla"), id, set.id, "presented", "QB-P")).toThrow(expect.objectContaining({ code: "advice_first" }));
     // its number and what it asks, as the bank confirmed them; the importer can't send it
     expect(() => COMMANDS.sendAdvice(st, actor("qibla"), id, set.id, { name: "a.pdf", size: 10 }, { number: "QB-ADV", currency: "USD" })).toThrow(expect.objectContaining({ code: "bad_advice" }));
-    expect(() => COMMANDS.sendAdvice(st, actor("qibla"), id, set.id, { name: "a.pdf", size: 10 }, { number: "QB-ADV", currency: "USD", total: 1000, validUntil: iso(now - 3 * DAY) })).toThrow(expect.objectContaining({ code: "bad_day" }));
+    expect(() => COMMANDS.sendAdvice(st, actor("qibla"), id, set.id, { name: "a.pdf", size: 10 }, { number: "QB-ADV", currency: "USD", total: 1000, validUntil: "the end of the month" })).toThrow(expect.objectContaining({ code: "bad_day" }));
     expect(() => COMMANDS.sendAdvice(st, actor("gulf"), id, set.id, { name: "a.pdf", size: 10 }, { number: "QB-ADV", currency: "USD", total: 1000 })).toThrow(expect.objectContaining({ code: "not_now" }));
     COMMANDS.sendAdvice(st, actor("qibla"), id, set.id, { name: "a.pdf", size: 10 }, { number: "QB-ADV", currency: "USD", total: 1000, validUntil: iso(now + 3 * DAY) });
     expect(sets()[0].acts?.at(-1)).toMatchObject({ kind: "presented", ref: "QB-ADV" });

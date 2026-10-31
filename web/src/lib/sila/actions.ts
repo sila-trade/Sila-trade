@@ -1214,7 +1214,11 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
     need(terms(doc) === terms(was), "terms_changed", "This changes the credit's terms: send it as an amendment, with its number, for the beneficiary to accept", "هذا يغيّر شروط الاعتماد: أرسلوه تعديلاً برقمه ليقبله المستفيد");
   }
   // one amendment at a time: each is accepted or rejected on its own before the next (UCP 600, Art. 10(c), (e))
-  need(!amends || prev?.amendment?.state !== "pending", "amendment_open", `Amendment ${prev?.amendment?.no ?? ""} waits for the beneficiary's answer: send the next once it has answered`, `التعديل ${prev?.amendment?.no ?? ""} بانتظار رد المستفيد: أرسلوا التالي بعد أن يرد`);
+  // (the same amendment sent again while it waits is the bank correcting its own upload to match its paper, as any sender
+  // corrects its own: the one sent stays on the record, and the beneficiary answers the corrected one; the owner, 31
+  // October. Only a new amendment changes the credit, UCP 600 Art. 10)
+  const reamends = amends && prev?.amendment?.state === "pending" && prev.amendment.no.trim().toUpperCase() === entered!.amendment!.trim().toUpperCase();
+  need(!amends || reamends || prev?.amendment?.state !== "pending", "amendment_open", `Amendment ${prev?.amendment?.no ?? ""} waits for the beneficiary's answer: send the next once it has answered, or send amendment ${prev?.amendment?.no ?? ""} again to correct your upload of it`, `التعديل ${prev?.amendment?.no ?? ""} بانتظار رد المستفيد: أرسلوا التالي بعد أن يرد، أو أرسلوا التعديل ${prev?.amendment?.no ?? ""} مجدداً لتصحيح ما رفعتموه منه`);
   if (amends) { doc.amendment = { no: entered!.amendment!.trim(), state: "pending" }; it.amendAsked = undefined; }
   if (file) { doc.fingerprint = file.sha256 ?? digest(`${file.name}|${file.size}|${doc.id}`); doc.file = file; }
   st.docs[doc.id] = doc;
@@ -1302,9 +1306,12 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   // an amendment is the beneficiary's to accept or reject (the credit stands as before until it does)
   if (doc.amendment?.state === "pending") {
     const k = creditOf(st, s);
-    addEvent(s, now(), b(`Amendment ${doc.amendment.no} to letter of credit ${k?.ref ?? doc.number} from ${orgName(st, a.org).en}: ${orgName(st, s.exporter).en} accepts or rejects it`, `التعديل ${doc.amendment.no} على الاعتماد ${k?.ref ?? doc.number} من ${orgName(st, a.org).ar}: تقبله ${orgName(st, s.exporter).ar} أو ترفضه`), b("Sila", "صلة"), "banks");
-    if (creditAskedOf(st, s)) notify(st, wsOf(st, s.exporter), s.exporter, b(`Amendment ${doc.amendment.no} to letter of credit ${k?.ref ?? doc.number}`, `التعديل ${doc.amendment.no} على الاعتماد ${k?.ref ?? doc.number}`),
-      b("Accept or reject it on the shipment: the credit stands as it was until you do", "اقبلوه أو ارفضوه في الشحنة: يبقى الاعتماد كما كان حتى تفعلوا"), fileHref(wsOf(st, s.exporter), s.id), { mail: "documents_asked" });
+    addEvent(s, now(), reamends
+      ? b(`${orgName(st, a.org).en} corrected its upload of amendment ${doc.amendment.no} to letter of credit ${k?.ref ?? doc.number}: ${orgName(st, s.exporter).en} accepts or rejects it as corrected`, `صحّح ${orgName(st, a.org).ar} ما رفعه من التعديل ${doc.amendment.no} على الاعتماد ${k?.ref ?? doc.number}: تقبله ${orgName(st, s.exporter).ar} أو ترفضه كما صُحّح`)
+      : b(`Amendment ${doc.amendment.no} to letter of credit ${k?.ref ?? doc.number} from ${orgName(st, a.org).en}: ${orgName(st, s.exporter).en} accepts or rejects it`, `التعديل ${doc.amendment.no} على الاعتماد ${k?.ref ?? doc.number} من ${orgName(st, a.org).ar}: تقبله ${orgName(st, s.exporter).ar} أو ترفضه`), b("Sila", "صلة"), "banks");
+    if (creditAskedOf(st, s)) notify(st, wsOf(st, s.exporter), s.exporter, reamends ? b(`Amendment ${doc.amendment.no} to letter of credit ${k?.ref ?? doc.number}, corrected`, `التعديل ${doc.amendment.no} على الاعتماد ${k?.ref ?? doc.number}، مصحّحاً`) : b(`Amendment ${doc.amendment.no} to letter of credit ${k?.ref ?? doc.number}`, `التعديل ${doc.amendment.no} على الاعتماد ${k?.ref ?? doc.number}`),
+      reamends ? b(`${orgName(st, a.org).en} corrected its upload to match its paper. Accept or reject it as corrected: the credit stands as it was until you do`, `صحّح ${orgName(st, a.org).ar} ما رفعه ليطابق مستنده. اقبلوه أو ارفضوه كما صُحّح: يبقى الاعتماد كما كان حتى تفعلوا`)
+        : b("Accept or reject it on the shipment: the credit stands as it was until you do", "اقبلوه أو ارفضوه في الشحنة: يبقى الاعتماد كما كان حتى تفعلوا"), fileHref(wsOf(st, s.exporter), s.id), { mail: "documents_asked" });
   }
   // a customs or agency question: the importer's answer goes to the one who asked as it is sent, and so does the
   // broker's where the appointment consents to its sharing with customs, and the answer of whoever the importer passed
@@ -3998,7 +4005,9 @@ export function sendAdvice(st: State, a: Actor, shipId: string, setId: string, f
   need(canSendAdvice(st, s, a, set), "not_now", "Only the importer's bank sends its request to the importer, on documents it holds for it, until it has paid", "لا يرسل الطلب إلا بنك المستورد، على مستندات يحتفظ بها له، حتى يسدّد");
   need(fabricating() || entered?.number?.trim(), "no_number", "Give the request's number, as it is printed on it", "أدخلوا رقم الطلب كما هو مطبوع عليه");
   need(fabricating() || (Number(entered?.total) > 0 && /^[A-Z]{3}$/.test(entered?.currency ?? "")), "bad_advice", "Give the amount it asks and the currency", "أدخلوا المبلغ المطلوب وعملته");
-  need(!entered?.validUntil || (!Number.isNaN(Date.parse(entered.validUntil)) && kwDay(entered.validUntil) >= kwDay(now())), "bad_day", "The day to pay by is today or later", "يوم السداد اليوم أو بعده");
+  // (the day to pay or accept by as the request prints it, past or not: a past one is flagged to the importer, never
+  // refused, bank.ts payByOf; the owner, 31 October)
+  need(!entered?.validUntil || !Number.isNaN(Date.parse(entered.validUntil)), "bad_day", "Give the day to pay by as a date", "أدخلوا يوم السداد تاريخاً");
   const t = now(), due = dueFrom(st, set);
   const doc = readDocument(s, "BANKADV", a.org, a.person, t, { source: "member", ...(entered ? {} : { extra: { total: set.amended?.amount ?? due?.total, currency: (due?.currency ?? s.currency ?? "USD").toUpperCase() } }) });
   applyEntered(doc, entered);

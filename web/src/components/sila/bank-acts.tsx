@@ -4,7 +4,7 @@ import { Fragment, useState } from "react";
 import { Check, Circle, FileStack, FileText, FileUp, Landmark, PackageCheck, Printer, Send } from "lucide-react";
 import { fmtDate, kwDay } from "@/lib/format";
 import { clock } from "@/lib/sila/env";
-import { actName, actTo, adviceTotal, awaitingOriginals, requestName, answersCall, bankCalls, DISPOSAL, dueFrom, examineBy, importerAsk, instructionWhat, maturityOf, bankOpen, nextActs, presentBy, SHORT, shortDue, shortList, shortOwed, tenorText, unpaidAdvice, unpaidInstruction } from "@/lib/sila/bank";
+import { actName, actTo, adviceTotal, payByOf, awaitingOriginals, requestName, answersCall, bankCalls, DISPOSAL, dueFrom, examineBy, importerAsk, instructionWhat, maturityOf, bankOpen, nextActs, presentBy, SHORT, shortDue, shortList, shortOwed, tenorText, unpaidAdvice, unpaidInstruction } from "@/lib/sila/bank";
 import { docOn } from "@/lib/sila/catalog";
 import { collectingOf, docOf, isOpen, orderBill } from "@/lib/sila/engine";
 import { paperCerts } from "@/lib/sila/originals";
@@ -21,7 +21,6 @@ import { StepList, type Step } from "./steps";
 import { DocModal } from "./paper";
 import { TermHelp } from "./explain";
 import { arDocs, lowerFirst, owns, upperFirst } from "@/lib/i18n";
-import { AskImporterButton } from "./credit-request";
 import { AddDocument } from "./add-document";
 
 const signer = (me: Me) => ({ name: me.person.name, role: me.person.role, org: me.org.name, unnamed: me.person.unnamed });
@@ -244,7 +243,7 @@ function AdviceSent({ s, me, set, inline }: { s: Shipment; me: Me; set: BankSet;
   const [view, setView] = useState(false);
   const adv = set.advice!, bank = L(me.st.orgs[set.to ?? ""]?.short ?? { en: "", ar: "" });
   const da = s.payment === "cad" && s.collection === "da";
-  const asks = <>{da ? tx(`Draft for ${adviceTotal(adv)}`, `كمبيالة بمبلغ ${adviceTotal(adv)}`) : adviceTotal(adv)}{adv.payBy ? tx(`, by ${fmtDate(adv.payBy, "en")}`, `، بحلول ${fmtDate(adv.payBy, "ar")}`) : ""}</>;
+  const asks = <>{da ? tx(`Draft for ${adviceTotal(adv)}`, `كمبيالة بمبلغ ${adviceTotal(adv)}`) : adviceTotal(adv)}{adv.payBy ? tx(`,${payByOf(adv.payBy).en}`, `،${payByOf(adv.payBy).ar}`) : ""}</>;
   const open = adv.doc && me.st.docs[adv.doc] ? <>
     <button onClick={() => setView(true)} className={cx(btn.secondary, "shrink-0 px-3 py-1.5 text-[12.5px]")}>{tx("Open the request", "افتحوا الطلب")}</button>
     <DocModal docId={view ? adv.doc : null} st={me.st} me={me} onClose={() => setView(false)} />
@@ -332,12 +331,12 @@ function PresentationAnswer({ s, me, set }: { s: Shipment; me: Me; set: BankSet 
   );
   // financed by the bank: the importer signs its trust receipt, or agrees its Murabaha sale, and pays nothing now
   const fin = ask === "settle" && s.financing?.answer?.granted ? s.financing.kind : undefined;
-  const by = (k: "en" | "ar") => (adv?.payBy ? (k === "en" ? ` by ${fmtDate(adv.payBy, "en")}` : ` بحلول ${fmtDate(adv.payBy, "ar")}`) : "");
+  const by = (k: "en" | "ar") => payByOf(adv?.payBy)[k];
   const what = fin === "trust_receipt" ? tx(`Sign ${owns(bank)} trust receipt for ${adviceTotal(adv!)}${by("en")}: its import loan pays for the documents, and you repay the loan as the bank granted it. Then mark it settled: the bank releases the documents to you against the trust receipt.`, `وقّعوا إيصال الأمانة لدى ${bank} بمبلغ ${adviceTotal(adv!)}${by("ar")}: يسدّد قرض الاستيراد منه قيمة المستندات، وتسدّدون القرض كما منحه البنك. ثم علّموه مسوّى، فيفرج البنك عن المستندات إليكم مقابل إيصال الأمانة.`)
     : fin === "murabaha" ? tx(`Agree ${owns(bank)} Murabaha sale${by("en")}: the bank buys the goods and sells them to you on deferred payment, as it granted. Then mark it settled: the bank releases the documents to you once the sale is recorded.`, `وافقوا على بيع المرابحة من ${bank}${by("ar")}: يشتري البنك البضاعة ويبيعها لكم بثمن مؤجل كما منحه. ثم علّموه مسوّى، فيفرج البنك عن المستندات إليكم بعد تسجيل البيع.`)
     : ask === "maturity" ? tx(`Pay the accepted draft${adv ? ` for ${adviceTotal(adv)}` : ""}${matures ? ` by ${fmtDate(matures, "en")}` : ""} through ${bank}, then mark it paid.`, `سدّدوا الكمبيالة المقبولة${adv ? ` بمبلغ ${adviceTotal(adv)}` : ""}${matures ? ` بحلول ${fmtDate(matures, "ar")}` : ""} عبر ${bank}، ثم علّموها مسدّدة.`)
-    : ask === "accept" ? tx(`Sign your acceptance on the draft at ${bank}${adv!.payBy ? ` by ${fmtDate(adv!.payBy, "en")}` : ""}, then mark it accepted. The bank releases the documents to you against it.`, `وقّعوا قبولكم على الكمبيالة لدى ${bank}${adv!.payBy ? ` بحلول ${fmtDate(adv!.payBy, "ar")}` : ""}، ثم علّموها مقبولة. ويفرج البنك عن المستندات إليكم مقابلها.`)
-    : tx(`Pay ${adviceTotal(adv!)}${adv!.payBy ? ` by ${fmtDate(adv!.payBy, "en")}` : ""} through ${bank}, at the branch or in its online banking, as its request says. Then mark it ${ask === "settle" ? "settled" : "paid"}: the bank releases the documents to you once it has the funds.`, `سدّدوا ${adviceTotal(adv!)}${adv!.payBy ? ` بحلول ${fmtDate(adv!.payBy, "ar")}` : ""} عبر ${bank}، في الفرع أو عبر خدماته المصرفية الإلكترونية، كما يذكر طلبه. ثم علّموه ${ask === "settle" ? "مسوّى" : "مسدّداً"}: ويفرج البنك عن المستندات إليكم بعد وصول المبلغ إليه.`);
+    : ask === "accept" ? tx(`Sign your acceptance on the draft at ${bank}${by("en")}, then mark it accepted. The bank releases the documents to you against it.`, `وقّعوا قبولكم على الكمبيالة لدى ${bank}${by("ar")}، ثم علّموها مقبولة. ويفرج البنك عن المستندات إليكم مقابلها.`)
+    : tx(`Pay ${adviceTotal(adv!)}${by("en")} through ${bank}, at the branch or in its online banking, as its request says. Then mark it ${ask === "settle" ? "settled" : "paid"}: the bank releases the documents to you once it has the funds.`, `سدّدوا ${adviceTotal(adv!)}${by("ar")} عبر ${bank}، في الفرع أو عبر خدماته المصرفية الإلكترونية، كما يذكر طلبه. ثم علّموه ${ask === "settle" ? "مسوّى" : "مسدّداً"}: ويفرج البنك عن المستندات إليكم بعد وصول المبلغ إليه.`);
   const min = asked ? kwDay(asked.at) : undefined;
   return (
     <div className="border-t border-line px-5 py-4">
@@ -732,8 +731,10 @@ export function GoodsAtBank({ s, me }: { s: Shipment; me: Me }) {
           <p className="text-muted">{ended ? tx(`The collection ended unpaid and the goods are at your disposal. Release them where ${L(me.st.orgs[s.exporter]?.short ?? { en: "", ar: "" })} instructs you: to ${imp0} if it pays after all, or to another party it names. ${endorse ? "You endorse the bill of lading" : "You give the carrier your release"}; ${s.mode === "land" ? "the carrier delivers on it" : "the carrier's agent issues the delivery order on it"}.`, `انتهى التحصيل دون سداد والبضاعة تحت تصرّفكم. أفرجوا عنها وفق تعليمات ${L(me.st.orgs[s.exporter]?.short ?? { en: "", ar: "" })}: إلى ${imp0} إن سدّدت لاحقاً، أو إلى طرف آخر تسمّيه. ${endorse ? "تظهّرون بوليصة الشحن" : "تعطون الناقل إفراجكم"}، ${s.mode === "land" ? "ويسلّم الناقل بناءً عليه" : "ويصدر وكيل الناقل إذن التسليم بناءً عليه"}.`)
             // (under the credit or the collection, releasing the documents releases the goods in the same act: until then the
             // release is the bank's to give early if it chooses, never the screen's lead)
-            : tx(`They go to ${imp} with the documents, once it has ${s.payment === "lc" ? "settled under the credit" : s.collection === "da" ? "accepted the draft" : "paid"}: ${endorse ? "you endorse the bill of lading to it" : "you give the carrier your release"}, and ${s.mode === "land" ? "the carrier delivers on it" : "the carrier's agent issues the delivery order on it"}.`,
-              `تذهب إلى ${imp} مع المستندات بعد ${s.payment === "lc" ? "تسويتها بموجب الاعتماد" : s.collection === "da" ? "قبولها الكمبيالة" : "سدادها"}: ${endorse ? "تظهّرون بوليصة الشحن إليها" : "تعطون الناقل إفراجكم"}، ${s.mode === "land" ? "ويسلّم الناقل بناءً عليه" : "ويصدر وكيل الناقل إذن التسليم بناءً عليه"}.`)}</p>
+            // (when is the bank's call: usually once the importer has settled, earlier against a trust receipt, say; the
+            // owner, 31 October: Sila makes no judgement for the parties)
+            : tx(`They go to ${imp} with the documents, usually once it has ${s.payment === "lc" ? "settled under the credit" : s.collection === "da" ? "accepted the draft" : "paid"}; when is your call. ${endorse ? "You endorse the bill of lading to it" : "You give the carrier your release"}, and ${s.mode === "land" ? "the carrier delivers on it" : "the carrier's agent issues the delivery order on it"}.`,
+              `تذهب إلى ${imp} مع المستندات، عادةً بعد ${s.payment === "lc" ? "تسويتها بموجب الاعتماد" : s.collection === "da" ? "قبولها الكمبيالة" : "سدادها"}، والتوقيت قراركم. ${endorse ? "تظهّرون بوليصة الشحن إليها" : "تعطون الناقل إفراجكم"}، ${s.mode === "land" ? "ويسلّم الناقل بناءً عليه" : "ويصدر وكيل الناقل إذن التسليم بناءً عليه"}.`)}</p>
           {ended && <div className="space-y-1.5">
             <label className="flex cursor-pointer items-center gap-2.5"><input type="radio" name="gr-to" checked={!elsewhere} onChange={() => setElsewhere(false)} className="size-4 accent-sea-500" />{tx(`To ${imp0}`, `إلى ${imp0}`)}</label>
             <label className="flex cursor-pointer items-center gap-2.5"><input type="radio" name="gr-to" checked={elsewhere} onChange={() => setElsewhere(true)} className="size-4 accent-sea-500" />{tx("To another party, on the seller's instruction", "إلى طرف آخر، بتعليمات البائع")}</label>
@@ -967,8 +968,7 @@ export function CollectionSteps({ s, me, token }: { s: Shipment; me: Me; token?:
   // (where it stands is the bank's step, leading its page: the list is the order it runs in)
   return (
     <>
-      <StepList className="mt-6" title={<>{da ? tx("Documents against acceptance", "المستندات مقابل القبول") : tx("Documents against payment", "المستندات مقابل الدفع")}<TermHelp term="collection" className="ms-1" /></>} status={null} steps={steps}
-        action={tookOn && !ended && !act("remitted") ? <AskImporterButton s={s} me={me} /> : undefined} />
+      <StepList className="mt-6" title={<>{da ? tx("Documents against acceptance", "المستندات مقابل القبول") : tx("Documents against payment", "المستندات مقابل الدفع")}<TermHelp term="collection" className="ms-1" /></>} status={null} steps={steps} />
       <DocModal docId={view} st={st} me={me} onClose={() => setView(null)} />
     </>
   );

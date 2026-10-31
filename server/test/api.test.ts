@@ -484,8 +484,9 @@ describe("request links", () => {
     await imp.login("talal@kap.com.kw");
     const open = (exporter: string, billKind: string) => imp.cmd("createShipment", [{ mode: "sea", country: "TH", locode: "THLCH", post: "shuwaikh", etd: "2026-10-12T06:00:00.000Z", eta: "2026-11-05T06:00:00.000Z", exporter, broker: "bahar", currency: "USD", incoterm: "FOB Laem Chabang", codes: ["401110100000"], share: false, payment: "open", billKind }]);
     const linkOf = async (file: string, org: string) => ((await imp.call("GET", "/api/state")).json().state.requests as { shipment: string; to: string; token: string }[]).find((r) => r.shipment === file && r.to === org)!.token;
-    // (its packing list: goods from Thailand need no certificate of origin, Customs Instruction 43/2024)
-    const pl = { number: "HY-PL-26-0091", packages: 10, grossKg: 100 };
+    // (its proforma, the first of its documents on any payment: the packing list waits for the commercial invoice, which
+    // decides it, Customs Instruction 43/2024)
+    const pl = { number: "HY-PI-26-0091", currency: "USD" };
     // the buyer and seller agreed on an eBL, to the supplier's order: its link opens the file and takes its documents,
     // and it acts on the eBL's title only once it registered
     const seller = (await imp.cmd("inviteOrg", ["Hat Yai Rubber Co", "TH", "export@hatyai-rubber.example", "exporter"])).json().result as string;
@@ -493,7 +494,7 @@ describe("request links", () => {
     const s = new Browser();
     s.link = await linkOf(file, seller);
     expect((await s.call("GET", "/api/state")).statusCode).toBe(200);
-    expect((await s.cmd("submitDocument", [file, "PL", null, null, null, pl])).json().changed).toBe(true);
+    expect((await s.cmd("submitDocument", [file, "PROFORMA", null, null, null, pl])).json().changed).toBe(true);
     const refused = await s.cmd("endorseEbl", [file, "kap"]);
     expect([refused.statusCode, refused.json().error]).toEqual([403, "register_first"]);
     // it writes to the buyer meanwhile, and registers: its contact sets the password from the e-mail
@@ -510,7 +511,7 @@ describe("request links", () => {
     const paid = (await open(cash, "paper")).json().result as string;
     const c = new Browser();
     c.link = await linkOf(paid, cash);
-    expect((await c.cmd("submitDocument", [paid, "PL", null, null, null, { ...pl, number: "SL-PL-26-0092" }])).json().changed).toBe(true);
+    expect((await c.cmd("submitDocument", [paid, "PROFORMA", null, null, null, { ...pl, number: "SL-PI-26-0092" }])).json().changed).toBe(true);
   });
   it("a forwarder abroad finishes sign-up from its link and then signs in like anyone", async () => {
     const imp = new Browser();

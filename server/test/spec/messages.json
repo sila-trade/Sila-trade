@@ -2429,6 +2429,24 @@
    ]
   },
   {
+   "en": "Amendment {n} to letter of credit {ref}, corrected",
+   "ar": "التعديل {n} على الاعتماد {ref}، مصحّحاً",
+   "to": [
+    "supplier"
+   ],
+   "mail": []
+  },
+  {
+   "en": "Amendment {n} to letter of credit {ref}, corrected · {file}",
+   "ar": "التعديل {n} على الاعتماد {ref}، مصحّحاً · {file}",
+   "to": [
+    "supplier"
+   ],
+   "mail": [
+    "documents_asked"
+   ]
+  },
+  {
    "en": "Amendment asked on bill of lading {ref}",
    "ar": "طُلب تعديل البوليصة {ref}",
    "to": [

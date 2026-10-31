@@ -8,7 +8,7 @@ import { unitIn } from "@/lib/i18n";
 import { useT } from "@/components/i18n-provider";
 import { Logo } from "@/components/logo";
 import { useTx } from "@/components/sila/bits";
-import { filingChecks, filingDocs, reportIdOf, SHEET_GROUPS, sheetDuty, sheetRows, tariffQty } from "@/lib/sila/filing";
+import { filingChecks, filingLeftOut, filingDocs, reportIdOf, SHEET_GROUPS, sheetDuty, sheetRows, tariffQty } from "@/lib/sila/filing";
 import { useTariff } from "@/components/sila/tariff-codes";
 import { Original } from "@/components/live/original";
 import { Paper } from "@/components/sila/paper";
@@ -122,6 +122,18 @@ function Inner() {
               );
             })}
           </ul>
+          {/* what the report leaves out: a check not passed on a document this package doesn't carry */}
+          {filingLeftOut(st, s).length > 0 && <>
+            <div className="mt-2 text-[11.5px] font-medium text-muted">{tx("Not in this package: checks on documents it doesn't carry", "ليست في هذا الملف: مطابقات على مستندات لا يحملها")}</div>
+            <ul className="mt-1 divide-y divide-line border-y border-line text-[12px]">
+              {filingLeftOut(st, s).map((c, i) => (
+                <li key={i} className="flex items-start gap-2.5 py-1.5">
+                  <div className="min-w-0 flex-1"><div>{L(c.label)}</div><div className="text-muted">{L(c.docs)}</div></div>
+                  <span className={cx("shrink-0 text-[11.5px] font-medium", STATE[c.state].cls)}>{STATE[c.state].label}</span>
+                </li>
+              ))}
+            </ul>
+          </>}
 
           <h3 className="mt-5 text-[14px] font-semibold">{tx("Attached documents", "المستندات المرفقة")}</h3>
           <div className="mt-1.5 overflow-x-auto">

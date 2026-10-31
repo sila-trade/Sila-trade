@@ -22,6 +22,10 @@ live on the owner's word, in one deploy; this note then takes that day's date an
   the certificate of origin and the packing list, which is asked only once an invoice is in that doesn't cover it; a
   credit application suggests a detailed invoice in their place; the seller's account is checked against the one it
   verified on Sila.
+- F39 (the owner, 31 October): the order is the first step and the importer waits for its acceptance; one way to ask
+  on the bank's link; "ship by" on the supplier's credit banner; a document on another file replaced, not corrected;
+  the filing package says what it leaves out; the bank corrects its own upload of a pending amendment; the endorsement
+  card says it's the bank's call; a past "pay by" day kept and flagged.
 - The pack generator in the repo (`scripts/packs/`): every manual-run pack with its "00 What to select" per shipment.
 - CI (the owner, 1 November): the release run's walks in four jobs side by side, each auditing what its walks tell;
   nothing of the release run is run on the machine first (`CLAUDE.md`).

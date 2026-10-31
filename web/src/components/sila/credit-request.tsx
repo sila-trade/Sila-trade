@@ -1,20 +1,18 @@
 "use client";
 import { useState } from "react";
-import { CircleAlert, CircleCheck, Plus } from "lucide-react";
+import { CircleAlert, CircleCheck } from "lucide-react";
 import { fmtDate } from "@/lib/format";
 import { docOn } from "@/lib/sila/catalog";
-import { bankAsks, creditAgainstApplication, creditDetails, sellerInsures } from "@/lib/sila/credit";
+import { creditAgainstApplication, creditDetails } from "@/lib/sila/credit";
 import { creditOf } from "@/lib/sila/bank";
 import { isOpen } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
-import { canAskImporter, canCheckCredit } from "@/lib/sila/policy";
-import { askImporter, confirmCredit, returnItem } from "@/lib/sila/store";
-import { seesDoc } from "@/lib/sila/view";
-import type { DocType, Shipment } from "@/lib/sila/types";
+import { canCheckCredit } from "@/lib/sila/policy";
+import { confirmCredit, returnItem } from "@/lib/sila/store";
+import type { Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
-import { btn, Card, CardHeader, cx, field, label, Modal } from "../ui";
+import { btn, Card, CardHeader, cx, field, label } from "../ui";
 import { useTx, WithRefs } from "./bits";
-import { lowerFirst } from "@/lib/i18n";
 
 const shortOf = (me: Me, id?: string) => (id ? me.st.orgs[id]?.short : undefined);
 
@@ -44,56 +42,6 @@ export function CreditTerms({ s, me }: { s: Shipment; me: Me }) {
         ))}
       </dl>
     </Card>
-  );
-}
-
-/**
- * The bank asks the importer for documents: only what fits the file (insurance where the buyer insures, the deal's own
- * papers), each with why; what the importer already sent, and who insures otherwise, said above the list.
- */
-export function AskImporterButton({ s, me }: { s: Shipment; me: Me }) {
-  const { L } = useT();
-  const tx = useTx();
-  const [open, setOpen] = useState(false);
-  const [pick, setPick] = useState<DocType[]>([]);
-  if (!canAskImporter(me.st, s, me.actor)) return null;
-  // already with the bank: asked and open, or a document of that kind it holds
-  const holds = (t: DocType) => s.checklist.some((i) => i.askedBy === me.org.id && i.type === t && isOpen(i))
-    || s.docs.some((id) => me.st.docs[id]?.type === t && seesDoc(me.st, s, me.org.id, id));
-  const left = bankAsks(me.st, s).filter((x) => !holds(x.type));
-  if (!left.length) return null;
-  const imp = L(shortOf(me, s.importer) ?? { en: "the importer", ar: "المستورد" });
-  // what the importer sent this bank so far, by kind
-  const sent = [...new Set((s.releases ?? []).filter((r) => r.org === s.importer && r.to.includes(me.org.id)).flatMap((r) => r.docs)
-    .map((id) => me.st.docs[id]?.type).filter((t): t is DocType => !!t))];
-  const note = sellerInsures(me.st, s);
-  const ask = () => { askImporter(me.actor, s.id, pick); setPick([]); setOpen(false); };
-  return (
-    <>
-      <button onClick={() => setOpen(true)} className={cx(btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}><Plus className="size-4" />{tx("Ask for documents", "اطلبوا مستندات")}</button>
-      <Modal open={open} onClose={() => setOpen(false)} title={tx(`Ask ${imp} for documents`, `اطلبوا مستندات من ${imp}`)}
-        footer={<>
-          <button onClick={() => setOpen(false)} className={btn.secondary}>{tx("Cancel", "إلغاء")}</button>
-          <button disabled={!pick.length} onClick={ask} className={btn.primary}>{pick.length > 1 ? tx(`Ask for ${pick.length}`, `اطلبوا ${pick.length}`) : tx("Ask", "اطلبوا")}</button>
-        </>}>
-        <div className="mb-4 space-y-1.5 text-[13px] text-muted">
-          {sent.length > 0 && <p>{tx(`Already with you: ${sent.map((t, i) => (i ? lowerFirst(docOn(s, t).en) : docOn(s, t).en)).join(", ")}.`, `لديكم بالفعل: ${sent.map((t) => docOn(s, t).ar).join("، ")}.`)}</p>}
-          {note && <p>{L(note)}</p>}
-          <p>{tx("None of these is required by law: ask only for what your bank's rules need. Each comes to you here as it is uploaded.", "لا يشترط القانون أياً منها: اطلبوا ما تحتاجه قواعد بنككم فقط. ويصلكم كل مستند هنا فور رفعه.")}</p>
-        </div>
-        <div className="space-y-3">
-          {left.map((x) => (
-            <label key={x.type} className="flex items-start gap-2.5">
-              <input type="checkbox" className="mt-1" checked={pick.includes(x.type)} onChange={(e) => setPick(e.target.checked ? [...pick, x.type] : pick.filter((t) => t !== x.type))} />
-              <span className="min-w-0">
-                <span className="block text-[13.5px] font-medium">{L(docOn(s, x.type))}</span>
-                <span className="block text-[12.5px] text-muted">{L(x.why)}</span>
-              </span>
-            </label>
-          ))}
-        </div>
-      </Modal>
-    </>
   );
 }
 

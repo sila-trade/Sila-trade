@@ -1655,10 +1655,15 @@ function reuseCheck(st: Pick<State, "docs" | "shipments">, s: Shipment): Check {
     why[at] = why[at] ? b(`${why[at].en}; ${x.en}`, `${why[at].ar}؛ ${x.ar}`) : x;
     parts.push(x);
   }
-  return { key: "duplicate", label, state: "fail", docs: [...new Set([...found.map((f) => f.doc.id), ...over.map((o) => (o.pl ?? o.inv).id)])], why,
+  return { key: "duplicate", label, state: "fail", docs: [...new Set([...found.map((f) => f.doc.id), ...over.map((o) => (o.pl ?? o.inv).id)])], why, ...(found.length ? { reused: [...new Set(found.map((f) => f.doc.id))] } : {}),
     detail: b(parts.map((x) => x.en).join("; "), parts.map((x) => x.ar).join("؛ ")) };
 }
 
+/**
+ * A document on another file is replaced, never corrected: a certificate, a bill of lading or an invoice is issued for
+ * one shipment, so its sender sends the one issued for this shipment (the owner, 31 October: the issue is reuse).
+ */
+export const reusedHere = (s: Pick<Shipment, "checks">, it: Pick<ChecklistItem, "doc">) => !!it.doc && s.checks.some((c) => c.key === "duplicate" && c.state === "fail" && !!c.reused?.includes(it.doc!));
 /** Under a credit, whom the invoice is made out to, where it says: the applicant, the importer (UCP 600 Art. 18(a)(ii)). */
 export function madeOutTo(st: Partial<Pick<State, "orgs">>, s: Shipment, inv?: Doc): { ok: boolean; m: Bi } | undefined {
   const named = inv?.buyerName?.trim(), imp = st.orgs?.[s.importer];

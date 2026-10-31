@@ -3,7 +3,7 @@ import { useState } from "react";
 import { BellRing, Check, ChevronDown, Eye, FileUp, Handshake, MessagesSquare, Send, Wrench } from "lucide-react";
 import { fmtDate } from "@/lib/format";
 import { AGENT_NAME, originGroup } from "@/lib/sila/catalog";
-import { availableFrom, deliveredAgainst, isDeclared, isDueSoon, isLater, isOpen, isOverdue, ruleNote, waitsFor } from "@/lib/sila/engine";
+import { availableFrom, deliveredAgainst, isDeclared, isDueSoon, isLater, isOpen, isOverdue, reusedHere, ruleNote, waitsFor } from "@/lib/sila/engine";
 import { agencyOf, isApproval } from "@/lib/sila/process";
 import { askForOrder, passOn } from "@/lib/sila/store";
 import { canAskForOrder, canPassOn } from "@/lib/sila/policy";
@@ -166,7 +166,7 @@ export function RequirementSheet({ s, me, itemKey, onClose, onSubmit, onRemind, 
   const nowText = appoint ? appointNow : !open
     ? (it.state === "in_review" ? tx(`Sent${doc ? ` ${day(doc.at)}` : ""}; a field to confirm by the sender.`, `أُرسل${doc ? ` ${day(doc.at)}` : ""}، وبانتظار تأكيد المرسل لحقل فيه.`) : doc ? tx(`Sent ${day(doc.at)}.`, `أُرسل ${day(doc.at)}.`) : "")
     : mine
-      ? it.state === "needs_correction" ? tx("Returned to you. Send a corrected version.", "أُعيد إليكم. أرسلوا نسخة مصحّحة.")
+      ? it.state === "needs_correction" ? reusedHere(s, it) ? tx("Returned to you: it is on another file. Send the one issued for this shipment.", "أُعيد إليكم لأنه في ملف آخر. أرسلوا المستند الصادر لهذه الشحنة.") : tx("Returned to you. Send a corrected version.", "أُعيد إليكم. أرسلوا نسخة مصحّحة.")
         : later && after ? tx(`Your step, ${after}: ${how.you} and submit it${by.en}.`, `خطوتكم، ${after}: ${how.you} ثم قدّموا المستند${by.ar}.`)
         : later ? tx(`Your step, from ${from ? day(from) : day(it.dueAt)}: ${how.you} and submit it.`, `خطوتكم، من ${from ? day(from) : day(it.dueAt)}: ${how.you} ثم قدّموا المستند.`)
           : tx(`Your step: ${how.you} and submit it${by.en}.`, `خطوتكم: ${how.you} ثم قدّموا المستند${by.ar}.`)

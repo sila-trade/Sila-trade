@@ -568,7 +568,7 @@ for the file's particulars.
 | The goods changed: revise the draft bill of lading · {file} | تغيّرت البضاعة: عدّلوا مسودة بوليصة الشحن · {file} | bill_of_lading |
 | The goods changed: revise the draft sea waybill · {file} | تغيّرت البضاعة: عدّلوا مسودة البوليصة البحرية غير القابلة للتداول · {file} | bill_of_lading |
 
-## To the supplier (112)
+## To the supplier (114)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -648,6 +648,8 @@ for the file's particulars.
 | Also needed: Packing list · {file} | مطلوب أيضاً: قائمة التعبئة · {file} | documents_asked |
 | Amendment {n} to letter of credit {ref} | التعديل {n} على الاعتماد {ref} | notice only |
 | Amendment {n} to letter of credit {ref} · {file} | التعديل {n} على الاعتماد {ref} · {file} | documents_asked |
+| Amendment {n} to letter of credit {ref}, corrected | التعديل {n} على الاعتماد {ref}، مصحّحاً | notice only |
+| Amendment {n} to letter of credit {ref}, corrected · {file} | التعديل {n} على الاعتماد {ref}، مصحّحاً · {file} | documents_asked |
 | B/L needs correction · {file} | البوليصة بحاجة إلى تصحيح · {file} | correction |
 | Bill of exchange needs correction · {file} | الكمبيالة بحاجة إلى تصحيح · {file} | correction |
 | Bill of lading amended · {file} | عُدّلت بوليصة الشحن · {file} | bill_of_lading |

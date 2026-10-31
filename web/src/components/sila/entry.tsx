@@ -189,7 +189,6 @@ export function entryProblem(type: DocType, e: Entered, tx: (en: string, ar: str
   if (type === "LC" && (!e.currency || !(Number(e.total) > 0))) return tx("Enter the credit's currency and amount.", "أدخلوا عملة الاعتماد ومبلغه.");
   if (type === "FREIGHT" && (!e.currency || !(Number(e.total) > 0))) return tx("Enter the freight's currency and amount.", "أدخلوا عملة أجور الشحن ومبلغها.");
   if (type === "BANKADV" && (!e.currency || !(Number(e.total) > 0))) return tx("Enter the amount the request asks, and its currency.", "أدخلوا المبلغ المطلوب في الطلب وعملته.");
-  if (type === "BANKADV" && e.validUntil && e.validUntil.slice(0, 10) < kwDay(new Date(clock()).toISOString())) return tx("The day to pay by is today or later.", "يوم السداد اليوم أو بعده.");
   if ((type === "INSCERT" || type === "INSPOL") && (e.total !== undefined || e.premium !== undefined) && !e.currency) return tx("Enter the currency of the amounts.", "أدخلوا عملة المبالغ.");
   if ((type === "INSCERT" || type === "INSPOL") && e.premium !== undefined && !(Number(e.premium) >= 0)) return tx("Enter the premium's amount.", "أدخلوا مبلغ قسط التأمين.");
   if (type === "LC" && !e.validUntil) return tx("Enter the credit's expiry date.", "أدخلوا تاريخ انتهاء الاعتماد.");

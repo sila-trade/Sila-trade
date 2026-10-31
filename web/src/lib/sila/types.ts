@@ -571,7 +571,9 @@ export type ChecklistItem = {
 
 export type CheckState = "pass" | "warn" | "fail" | "pending";
 /** `why`: a failed check's reason for each document it sends back, where each has its own (document id → reason). */
-export type Check = { key: string; label: Bi; state: CheckState; detail: Bi; docs: string[]; why?: Record<string, Bi> };
+/** `reused`: of its documents, the ones already on another file (the duplicate check), to be replaced by the one issued
+ * for this shipment rather than corrected. */
+export type Check = { key: string; label: Bi; state: CheckState; detail: Bi; docs: string[]; why?: Record<string, Bi>; reused?: string[] };
 
 export type DeclState = "not_ready" | "draft" | "approved" | "filed" | "audited" | "released";
 export type Declaration = {

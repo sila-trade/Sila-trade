@@ -1,7 +1,7 @@
 import { type Bi, lowerFirst } from "../i18n";
 import { kwDay } from "../format";
 import { triggerText } from "./regulation/words";
-import { BALANCE, fromFiling, isActionable, isDeclared, isOpen, preparable } from "./engine";
+import { BALANCE, fromFiling, isActionable, isDeclared, isOpen, orderOf, preparable } from "./engine";
 import { agencyNames, agencyRef } from "./tariff";
 import { GOODS, MODE, TRANSPORT_ITEMS } from "./catalog";
 import type { BankSet, ChecklistItem, ClearanceBy, Doc, DocType, Financing, Mode, Rule, Shipment } from "./types";
@@ -10,7 +10,7 @@ import { choicesOf, holds, ORDERS } from "./workflow/flows";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
-export type StepKey = "papers" | "proforma" | "credit" | "advance" | "supplier" | "asked" | "approvals" | "shipping" | "balance" | "payment" | "arrival" | "declaration";
+export type StepKey = "papers" | "order" | "proforma" | "credit" | "advance" | "supplier" | "asked" | "approvals" | "shipping" | "balance" | "payment" | "arrival" | "declaration";
 export type StepState = "done" | "now" | "upcoming";
 /** One step of the import, in the order it happens: who acts, which documents belong to it, and where it stands. */
 /** `released`: the documents it holds are out (released, or against a draft accepted while it is still to pay): what
@@ -165,7 +165,12 @@ export function stepsOf(s: Shipment, now: number, creditIn = true, sets: Pick<Ba
   // (and, on a file its broker opened, until the importer names its supplier: nobody is asked before)
   const unnamed = !s.exporter && !filed;
   const held = unnamed || (s.payment === "lc" && !filed && (credit.some((i) => !bankAsk(i) && isOpen(i)) || !creditIn)) || paying || dealFirst;
+  // the importer's purchase order, which the supplier accepts before anything of its own (TRADE-FLOWS S2–S3; the owner,
+  // 31 October): by its answer, or by its first document (orderOf). A file opened once the goods had shipped stands on
+  // an order long accepted; declined, it stays open until the importer names another supplier
+  const answer = orderOf(s);
   const steps: Step[] = [
+    ...(s.exporter && !s.shippedAtOpening ? [{ key: "order" as const, who: [s.exporter], items: [], state: filed || answer?.answer === "accepted" ? "done" as const : "now" as const, when: answer?.at ?? s.createdAt }] : []),
     ...(proforma.length ? [{ key: "proforma" as const, who: owners(proforma), items: proforma, state: unnamed ? "upcoming" as const : docState(proforma), when: firstDue(proforma) }] : []),
     ...(permitsBefore ? [approvalsStep] : []),
     // (the importer applies for the credit, with the supplier's proforma, and its bank issues it)
@@ -295,6 +300,10 @@ function arrange(s: Shipment, steps: Step[]): Step[] {
 
 /** Each step in plain words: its name, and what happens in it. `{x}` placeholders are filled by the screen. */
 export const STEP: Record<StepKey, { title: Bi; sea?: Bi; air?: Bi; land?: Bi; swb?: Bi; telex?: Bi; paper?: Bi; ebl?: Bi; detail: Bi; detailBy?: Partial<Record<Mode, Bi>> }> = {
+  order: {
+    title: b("The purchase order", "أمر الشراء"),
+    detail: b("The supplier reads the order and accepts it, or declines it with its reason. Once it accepts, its proforma invoice follows.", "يطّلع المورد على الطلب فيقبله، أو يعتذر عنه مع ذكر السبب. وبعد قبوله تأتي فاتورته المبدئية."),
+  },
   papers: {
     title: b("Broker appointment", "تفويض المخلّص"),
     detail: b("Your broker's appointment for this shipment, signed in Sila; the broker accepts the shipment. Your company's own papers are on your account; customs and your broker use them from there.", "تفويض مخلّصكم لهذه الشحنة، يُوقَّع في صلة، ويقبل المخلّص الشحنة. أوراق شركتكم في حسابكم، وتستخدمها الجمارك ومخلّصكم من هناك."),
