@@ -20,6 +20,10 @@ the cases of Customs Instruction 43/2024 walked. Each fix with its before and af
 - F25: a refusal reads "Not done:", not "The change wasn't saved:".
 - F26: a document asked beyond the law's reads "due before the goods arrive", as asked, not "within the free time after
   arrival".
+- F27: opening a file, the packing list's row says it isn't needed if the invoice gives each line's packages and
+  weights (none for food; under a credit, unless the credit calls for it).
+- F28: the supplier's list (its link, and a file in its account) asks the commercial invoice before the packing list, as
+  its step does: sent in that order, a detailed invoice stands for the packing list.
 - The nets, in the tests: every option each party's screens offer is taken at every step of the picked walks (a refusal
   is a defect); the walks take three new turns (an invoice not certifying the origin, one without packages and weights,
   the parties asking each other and a company by its e-mail); the live suites fail on any refusal a person reads.

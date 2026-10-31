@@ -10,7 +10,7 @@ import { btn, Card, CardHeader, cx, field, label, PageHeader } from "../ui";
 import { type Bi, arDocs, lowerFirst, owns, upperFirst } from "@/lib/i18n";
 import { billChoices, billHint, countriesBy, COUNTRY, DOC, docOn, dueWords, originGroup, PAYMENTS, POSTS, RULES } from "@/lib/sila/catalog";
 import { creditsToDraw } from "@/lib/sila/policy";
-import { barredOrigin, buildChecklist, goodsOf, landIn, partnersOf, ruleApplies, rulesAt, standInLines } from "@/lib/sila/engine";
+import { barredOrigin, buildChecklist, goodsOf, landIn, packingKept, partnersOf, ruleApplies, rulesAt, standInLines } from "@/lib/sila/engine";
 import { citeText } from "@/lib/sila/law";
 import { INCOTERMS } from "@/lib/sila/incoterms";
 import { currencies, goodsName, tariffLines } from "@/lib/sila/tariff";
@@ -823,6 +823,10 @@ function Wizard() {
                         <li key={i.key} className="flex items-center justify-between gap-3 px-5 py-2.5 text-[12.5px]">
                           <span className="min-w-0"><span className="block truncate font-medium">{L(i.label)}</span><span className="block truncate text-[12px] text-muted">{dueWords(i) && <>{L(dueWords(i)!)} · </>}{agentRules.has(i.rule ?? "") ? (mode === "air" ? tx("The airline's cargo agent", "وكيل الشحن الجوي لشركة الطيران") : mode === "sea" && fwdName ? fwdName : tx("The carrier's shipping agent", "الوكيل الملاحي للناقل")) : f.forwarder && i.owner === draft.forwarder ? (fwdName || (forBroker ? tx(`${owns(clientName)} forwarder`, `وكيل شحن ${clientName}`) : tx("Your forwarder", "وكيل شحنكم"))) : i.owner === me.org.id ? tx("You", "أنتم") : (i.owner === importer || st.rules.find((r) => r.id === i.rule)?.owner === "importer") && forBroker ? (importer ? clientName : tx("Your client", "عميلكم")) : !st.orgs[i.owner] ? (supplierName || (forBroker ? tx("The supplier", "المورد") : tx("Your supplier", "المورد"))) : <OrgLine org={st.orgs[i.owner]} />}</span></span>
                           {i.type === "MANDATE" && (signs || byEmail) && <span className="shrink-0 text-[12px] text-muted">{tx("Signed as the file opens", "يوقَّع عند فتح الملف")}</span>}
+                          {/* (the invoice may stand for it, Customs Instruction 43/2024: not for food, whose batches and expiry it gives) */}
+                          {i.type === "PL" && !packingKept(pst, pv) && <span className="max-w-[45%] shrink-0 text-end text-[12px] text-muted">{pv.payment === "lc"
+                            ? tx("Not needed if the invoice gives each line's packages and weights, and the credit doesn't call for it", "لا تلزم إذا ذكرت الفاتورة طرود كل بند ووزنه، ولم يطلبها الاعتماد")
+                            : tx("Not needed if the invoice gives each line's packages and weights", "لا تلزم إذا ذكرت الفاتورة طرود كل بند ووزنه")}</span>}
                         </li>
                       ))}
                     </ul>

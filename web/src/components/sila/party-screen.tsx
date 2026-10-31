@@ -152,7 +152,11 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
   // (under a credit, the seller's documents follow it: until it counts, only the proforma the importer applies with)
   const creditWait = org.id === s.exporter && s.payment === "lc" && !creditConfirmed(st, s);
   // (the supplier's forwarder lists the supplier's documents it was handed to send)
-  const items = s.checklist.filter((i) => (i.owner === org.id || sendsFor(s, { org: org.id, person: "" }, i)) && (!creditWait || i.type === "PROFORMA") && !heldForAdvance(s, i) && !heldForProforma(s, i));
+  // (in the order they are sent: the proforma, then the commercial invoice, which says whether the packing list and the
+  // certificate of origin are still asked, Customs Instruction 43/2024; the rest as the checklist has them)
+  const first = (i: ChecklistItem) => (i.type === "PROFORMA" ? 0 : i.type === "INV" ? 1 : 2);
+  const items = s.checklist.filter((i) => (i.owner === org.id || sendsFor(s, { org: org.id, person: "" }, i)) && (!creditWait || i.type === "PROFORMA") && !heldForAdvance(s, i) && !heldForProforma(s, i))
+    .sort((a, b) => first(a) - first(b));
   const left = items.filter(isOpen).length;
   // the seller under a credit or a collection, everything sent: presenting to the bank is what comes next
   // the bill of lading (another party's to issue) comes first: it is the set's title document

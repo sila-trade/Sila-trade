@@ -100,6 +100,8 @@ for on 29 October, between stages 4 and 5.
 | 89 | 8 | S3 | "Released by telex" (`canReleaseByTelex`), Net 1 (2) | Offered while the seller waits for the balance; refused | Offered once the balance is confirmed | fixed (F23) |
 | 90 | 8 | S3 | The importer's notice and a release's notice for a document named by its asker, Net 3 | "Other document submitted", "… sent you the other document" | By its name: "Product catalogue submitted" | fixed (F24) |
 | 91 | 8 | S3 | The steps of a party asked for a document beyond the law's, and of those waiting on it (`plan.ts`), Net 3 | "Shipper's letter of instruction, due within the free time after arrival" | "Due before the goods arrive", as it was asked | fixed (F26) |
+| 92 | 8 | S3 | "What this shipment will need" on a new file (`new-shipment.tsx`), hosted SF-26-01059 | "Packing list · Before shipping", nothing of the invoice standing for it (43/2024) | "Not needed if the invoice gives each line's packages and weights"; none for food | fixed (F27) |
+| 93 | 8 | S2 | The supplier's list on its link and on the file (`party-screen.tsx`, `checklist.tsx`), hosted SF-26-01059 | The packing list listed above the commercial invoice: sent first, it stayed though the invoice stood for it | The invoice first, as the step has it (F9) | fixed (F28) |
 
 ## Verification stage 4 review (31 October): the findings by cause, one fix each
 

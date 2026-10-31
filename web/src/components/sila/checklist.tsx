@@ -74,8 +74,8 @@ export function Checklist({ s, me, onSubmit, onReturn, onRemind, onView, onOpen,
   // the broker's appointment waits on the broker: to register on Sila, or to accept what the importer signed
   const ownerOf = (i: ChecklistItem) => (brokerTurn(me.st, s, i) ? s.awaitingBroker! : i.owner);
   const mine = (i: ChecklistItem) => ownerOf(i) === me.org.id || (!!surrender && i.type === "DO" && i.owner === s.agent);
-  const mineNow = party ? open.filter((i) => mine(i) && isActionable(i, s, now) && !notYet(me.st, s, i, now)).sort((a, b) => Number(b.state === "needs_correction") - Number(a.state === "needs_correction") || cmpDate(a.dueAt, b.dueAt)) : [];
-  const othersNow = [...open.filter((i) => !mineNow.includes(i) && isActionable(i, s, now) && !notYet(me.st, s, i, now)), ...confirming.filter((i) => !toConfirm.includes(i))].sort((a, b) => cmpDate(a.dueAt, b.dueAt));
+  const mineNow = party ? open.filter((i) => mine(i) && isActionable(i, s, now) && !notYet(me.st, s, i, now)).sort((a, b) => Number(b.state === "needs_correction") - Number(a.state === "needs_correction") || cmpDate(a.dueAt, b.dueAt) || Number(b.type === "INV") - Number(a.type === "INV")) : [];
+  const othersNow = [...open.filter((i) => !mineNow.includes(i) && isActionable(i, s, now) && !notYet(me.st, s, i, now)), ...confirming.filter((i) => !toConfirm.includes(i))].sort((a, b) => cmpDate(a.dueAt, b.dueAt) || Number(b.type === "INV") - Number(a.type === "INV"));
   const later = open.filter((i) => notYet(me.st, s, i, now)).sort((a, b) => cmpDate(a.dueAt, b.dueAt));
   const owners = [...new Set(othersNow.map(ownerOf))];
   const canRemind = party && !!onRemind && (me.ws === "broker" || me.org.id === s.importer);
