@@ -300,9 +300,7 @@ export function RequestDocument({ s, me }: { s: Shipment; me: Me }) {
           </div>}
           {no ? <p className="text-[12.5px] text-bad">{L(no)}.</p>
             : <p className="text-[12.5px] text-muted">{other
-              ? me.org.id === s.importer
-                ? tx("Sila e-mails them a link to upload it. They see only what they send, and what you send them. It doesn't hold up the declaration.", "ترسل لهم صلة رابطاً لرفعه، ولا يرون إلا ما يرسلونه وما ترسلونه إليهم. ولا يؤخّر البيان.")
-                : tx("Sila e-mails them a link to upload it. They see only what they send. It doesn't hold up the declaration.", "ترسل لهم صلة رابطاً لرفعه، ولا يرون إلا ما يرسلونه. ولا يؤخّر البيان.")
+              ? tx("Sila e-mails them a link to upload it. They see only what they are asked and what they send. It doesn't hold up the declaration.", "ترسل لهم صلة رابطاً لرفعه، ولا يرون إلا ما يُطلب منهم وما يرسلونه. ولا يؤخّر البيان.")
               : tx("It goes on their list and they are told. It doesn't hold up the declaration.", "يُضاف إلى قائمتهم ويصلهم إشعار به، ولا يؤخّر البيان.")}</p>}
         </div>
       </Modal>

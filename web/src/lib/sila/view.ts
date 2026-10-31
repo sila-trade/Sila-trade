@@ -1,6 +1,6 @@
 import { agencyDue, bodyOf, forAgency } from "./agency";
 import { authority } from "./law";
-import { askedOnly, balancePending, fromFiling, gateOf, isDeclared, isOpen, partiesOf, RELEASED_BY } from "./engine";
+import { askedOnly, askersOf, balancePending, fileParties, fromFiling, gateOf, isDeclared, isOpen, partiesOf, RELEASED_BY } from "./engine";
 import { answersFor, CUSTOMS, govNeeds, govSkips, govUses, isGov } from "./gov";
 import { valuationUses } from "./value";
 import { clock } from "./env";
@@ -431,7 +431,12 @@ function releasedTo(st: State, org: string): State {
     // a company on the file only by a document asked of it (an inspection company, an insurer, named by its e-mail):
     // what it was asked and sent, what it asked itself, the steps it took part in, and no price; nothing else of the file
     const only = askedOnly(s, org) && !isGov(st, org) && st.orgs[org]?.kind !== "operator";
-    const own = (x: LedgerEvent) => x.by === org || [st.orgs[org]?.short.en, st.orgs[org]?.name.en].some((n) => !!n && x.action.en.includes(n));
+    // (the steps it took, and those naming it that name no other company on the file but whoever asked it; a name another
+    // company's contains, in part, names nothing for certain)
+    const named = (o: string) => [st.orgs[o]?.name.en, st.orgs[o]?.short.en].filter((n): n is string => !!n && n.length > 2);
+    const others = only ? fileParties(s).filter((o) => o !== org && !askersOf(s, org).includes(o)) : [];
+    const itsNames = only ? named(org).filter((n) => !fileParties(s).some((o) => o !== org && named(o).some((m) => m.includes(n)))) : [];
+    const own = (x: LedgerEvent) => x.by === org || (itsNames.some((n) => x.action.en.includes(n)) && !others.some((o) => named(o).some((n) => x.action.en.includes(n))));
     const bankAsked = s.checklist.some((i) => i.askedBy && i.askedBy !== org);
     // the credit's cancellation is between the sale's parties and their banks; asked of the bank, between the applicant
     // and the bank until the bank sends it
@@ -545,8 +550,9 @@ function releasedTo(st: State, org: string): State {
         // not which bank, to the broker, nor what the bank recorded)
         bankDocs: (s.payment === "cad" || s.payment === "lc") && !gov ? bankDocsOf(st, s) : undefined,
         ...(gov ? { originals: undefined, payment: undefined } : {}) } : {}),
-      // (and to a company on it only by what it was asked: not the order's terms, its financing or its exemption)
-      ...(only ? { opened: s.opened?.map((l) => ({ ...l, unitPrice: 0, value: 0 })), order: undefined, financing: undefined, dutyExempt: undefined } : {}),
+      // (and to a company on it only by what it was asked: not the order's terms, how the goods are paid for, their
+      // financing or their exemption)
+      ...(only ? { opened: s.opened?.map((l) => ({ ...l, unitPrice: 0, value: 0 })), order: undefined, financing: undefined, dutyExempt: undefined, payment: undefined, originals: undefined } : {}),
     };
   });
   // company papers: the viewer's own, a broker's clients', and any other only where the viewer sees it on a file

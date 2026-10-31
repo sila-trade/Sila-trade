@@ -353,8 +353,8 @@ describe("documents beyond the law's", () => {
     expect(handTargets(st, file(id), sup)).not.toContain(insp.id);
     expect(askableOf(st, file(id), as(insp.id))).toEqual(["gulf"]);
     expect(refusal(() => COMMANDS.askDocument(st, as(insp.id), id, "OTHER", { name: "Another Co", email: "ops@another.example", country: "KW" }, "Anything"))).toBe("not_on_file");
-    // the importer may send it what it needs (the proforma, here); nothing goes to it otherwise
-    expect(releaseTargets(st, imp, file(id))).toContain(insp.id);
+    // nothing is sent to it: each party is sent only what it uses (view.ts needsDoc)
+    expect(releaseTargets(st, imp, file(id))).not.toContain(insp.id);
     const pi = file(id).checklist.find((i) => i.type === "PROFORMA")!.doc!;
     expect(seesDoc(st, file(id), insp.id, pi)).toBe(false);
     // its view of the file: what it was asked and the step that asked it, no price, no other request, nobody else's
@@ -364,6 +364,8 @@ describe("documents beyond the law's", () => {
     expect(f.docs).toEqual([]);
     expect(f.lines.every((l) => l.value === 0 && l.unitPrice === 0)).toBe(true);
     expect(v.requests.filter((r) => r.shipment === id).map((r) => r.to)).toEqual([insp.id]);
+    expect(f.payment).toBeUndefined();
+    expect(refusal(() => COMMANDS.releaseDocuments(structuredClone(st), imp, id, [insp.id], [pi]))).toBe("not_a_party");
     // it sends its certificate: the importer sees it, the supplier doesn't (it didn't ask), and the importer's step follows
     COMMANDS.submitDocument(st, as(insp.id), id, it.key, pdf("insp"), "link", undefined, { number: "INSP-9", date: "2026-09-30" });
     const cert = file(id).checklist.find((i) => i.key === it.key)!.doc!;
@@ -374,6 +376,10 @@ describe("documents beyond the law's", () => {
     COMMANDS.askDocument(st, sup, id, "OTHER", { name: "Gulf Inspection Co", email: "ops@gulf-inspection.example", country: "KW" }, "Loading supervision report");
     expect(file(id).checklist.find((i) => i.label.en === "Loading supervision report")).toMatchObject({ owner: insp.id, asker: "ningbo" });
     expect(askableOf(st, file(id), as(insp.id)).sort()).toEqual(["gulf", "ningbo"]);
+    // its history: the steps it took and those naming it beside whoever asked it, never one naming another company
+    const seen = viewFor(st, insp.id).shipments.find((x) => x.id === id)!.events.map((e) => e.action.en);
+    expect(seen.some((e) => /Mirqab|Wafra|Qibla/.test(e))).toBe(false);
+    expect(seen.length).toBeGreaterThan(2);
   });
 
   it("\"Request a document\" offers what Sila takes: the dialog's reason and the server's refusal are one rule, for every party, company and document", () => {
