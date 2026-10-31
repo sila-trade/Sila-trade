@@ -1682,6 +1682,15 @@ function moveOnce(): boolean {
       once.add(k); turned = true;
       taking(by, `asks ${typeof from === "string" ? nm(from) : from.name} for the ${name || "inspection certificate"}`, () => COMMANDS.askDocument(st, actor(by), id, type, from, name)); return true;
     }
+    // and what came in is shared on (the owner, 31 October): the broker its catalogue with the forwarder, as its asker;
+    // the importer the licence copy it sent the supplier with its broker, as its sender
+    const shares: [string | undefined, string, string | undefined][] = [[s.broker, "Product catalogue", s.forwarder], [imp, "Copy of the import licence", s.broker]];
+    for (const [by, name, to] of shares) {
+      const it = s.checklist.find((i) => i.addedBy === "asked" && i.label.en === name && !!i.doc), k = `share-${name}`;
+      if (!by || !to || !it || once.has(k) || !st.orgs[by] || !rules.shareTargets(st, s, actor(by), it).includes(to)) continue;
+      once.add(k);
+      taking(by, `shares the ${name.charAt(0).toLowerCase()}${name.slice(1)} with ${nm(to)}`, () => COMMANDS.shareAsk(st, actor(by), id, it.key, [to])); return true;
+    }
   }
   // on a file its broker opened, the importer asks its bank for the financing itself, once its supplier is named
   if ((pace === "trust-receipt" || pace === "murabaha") && !s.financing && s.exporter && rules.canAskFinancing(st, s, actor(imp))) {
@@ -2721,6 +2730,11 @@ function walk(name: string, opening: Partial<NewShipment>, p: Pace, setup: Setup
   // invoice not certifying the origin calls for, and the packing list an invoice without packages and weights keeps)
   if (pace === "asks-around" && !s.cancelled) for (const i of s.checklist.filter((x) => x.addedBy === "asked" && !x.doc)) problems.push(`${nm(i.asker ?? "")} asked ${nm(i.owner)} for the ${i.label.en}, and it never came in`);
   if (pace === "asks-around" && !s.cancelled && !s.checklist.some((i) => i.addedBy === "asked" && askedOnly(s, i.owner))) problems.push("no company was asked by its e-mail");
+  // a document asked for is seen by its asker, its sender and whoever they shared it with, by no other company
+  if (pace === "asks-around" && !s.cancelled) for (const i of s.checklist.filter((x) => x.addedBy === "asked" && !!x.doc)) {
+    for (const o of i.sharedWith ?? []) if (!seesDoc(st, s, o, i.doc!)) problems.push(`${nm(o)} doesn't see the ${i.label.en} shared with it`);
+    for (const o of fileParties(s).filter((x) => x !== i.asker && x !== i.owner && !i.sharedWith?.includes(x))) if (seesDoc(st, s, o, i.doc!)) problems.push(`${nm(o)} sees the ${i.label.en}, asked by ${nm(i.asker ?? "")} of ${nm(i.owner)}`);
+  }
   if (pace === "origin-uncertified" && !s.cancelled && docOf(st, s, "INV") && !s.checklist.some((i) => i.type === "COO" && i.owner === s.exporter && !!i.doc)) problems.push("the invoice didn't give each line's origin, and no certificate of origin came in from the supplier");
   if (pace === "invoice-undetailed" && !s.cancelled && !s.bulk && docOf(st, s, "INV") && !s.checklist.some((i) => i.type === "PL" && !!i.doc)) problems.push("the invoice gave no line's packages and weights, and no packing list came in");
   if (pace === "drawn-under-credit" || (pace === "draws-later" && turned)) {

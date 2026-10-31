@@ -61,7 +61,7 @@ for the file's particulars.
 |---|---|---|
 | {name} asks you for a document · {file} | تطلب {name} منكم مستنداً · {file} | documents_asked |
 
-## To the broker (111)
+## To the broker (112)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -126,6 +126,7 @@ for the file's particulars.
 | {name} sent you the undertaking not to dispose (chemicals) · {file} | أرسلت {name} إليكم تعهد بعدم التصرف (المواد الكيميائية) · {file} | released |
 | {name} sent you the veterinary certificate · {file} | أرسلت {name} إليكم الشهادة البيطرية · {file} | released |
 | {name} sent you the weight certificate · {file} | أرسلت {name} إليكم شهادة الوزن · {file} | released |
+| {name} shared the {named} with you · {file} | شاركت {name} معكم {named} · {file} | received |
 | {name} was removed from {name} · {file} | أُزيلت {name} من {name} · {file} | update |
 | Antiquity reported · {file} | أُبلغ عن الأثر · {file} | update |
 | Bill of lading amended · {file} | عُدّلت بوليصة الشحن · {file} | bill_of_lading |
@@ -221,7 +222,7 @@ for the file's particulars.
 | The document you asked for is in | وصل المستند الذي طلبتموه | notice only |
 | Your question was answered | أُجيب عن سؤالكم | notice only |
 
-## To the forwarder (55)
+## To the forwarder (56)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -248,6 +249,7 @@ for the file's particulars.
 | {name} sent you the commercial invoice · {file} | أرسلت {name} إليكم الفاتورة التجارية · {file} | released |
 | {name} sent you the packing list · {file} | أرسلت {name} إليكم قائمة التعبئة · {file} | released |
 | {name} sent you the proforma invoice (no commercial value) · {file} | أرسلت {name} إليكم فاتورة مبدئية (بدون قيمة تجارية) · {file} | released |
+| {name} shared the {named} with you · {file} | شاركت {name} معكم {named} · {file} | received |
 | {name} was removed from {name} · {file} | أُزيلت {name} من {name} · {file} | update |
 | Air waybill needs correction · {file} | بوليصة الشحن الجوي بحاجة إلى تصحيح · {file} | correction, update |
 | Air waybill: an amended copy is asked · {file} | البوليصة الجوية: مطلوب نسخة معدّلة · {file} | correction |

@@ -247,6 +247,8 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   // a document beyond the law's, asked of a party on the file, and withdrawn
   askDocument: spec(t(id, z.enum(DOC_TYPES), z.union([id, newParty]), text(80).optional()), (a) => ({ files: [a[0] as string], orgs: typeof a[2] === "string" ? [a[2] as string] : [], ...(typeof a[2] === "object" ? { orgEmail: (a[2] as { email: string }).email } : {}) }), { ws: ["trade", "broker"], link: true }),
   withdrawAsk: spec(t(id, text(40)), onFile, { ws: ["trade", "broker"], link: true }),
+  // shared with other companies on the file, by its sender or its asker (policy.ts shareTargets)
+  shareAsk: spec(t(id, text(40), z.array(id).min(1).max(20)), (a) => ({ files: [a[0] as string], orgs: a[2] as unknown as string[] }), { ws: ["trade", "broker"], link: true }),
   // how the goods travel, after opening; the bill released by telex at release; the clearance left to another party
   setCarriage: spec(t(id, z.object({ mode: z.enum(MODES).optional(), post: id.optional(), bulk: z.boolean().optional(), multimodal: z.boolean().optional() }).strict()), onFile, { link: true }),
   releaseByTelex: spec(t(id, text(80).optional()), onFile, { link: true }),

@@ -13,6 +13,9 @@ live on the owner's word, in one deploy; this note then takes that day's date an
   sent it, nobody else; nobody is sent it; it stands for none of the file's documents.
 - F34: a line the invoice gives no origin for takes the certificate of origin's, for the duty, the anti-dumping
   measure, the price signal and the declaration's dataset.
+- F35 (the owner, 31 October): a requested document is shared on by its sender, as it sends it or after, or by its
+  asker once it is in, with other companies on the file, who are told.
+- F36 (the owner, 31 October): a file its importer cancelled leaves customs' desk.
 - CI (the owner, 1 November): the release run's walks in four jobs side by side, each auditing what its walks tell;
   nothing of the release run is run on the machine first (`CLAUDE.md`).
 

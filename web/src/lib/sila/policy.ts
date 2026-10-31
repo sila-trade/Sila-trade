@@ -303,6 +303,16 @@ export function paymentFixed(st: Pick<State, "docs" | "bankSets">, s: Shipment):
 /** Whom a company on the file asks for a document: any other company on it; one on it only by what it was asked, those who asked it. */
 export const askableOf = (st: St, s: Shipment, a: Actor) => (askedOnly(s, a.org) ? askersOf(s, a.org) : fileParties(s)).filter((o) => o !== a.org && !!st.orgs[o] && !st.orgs[o].removed && !gov(st, o));
 /**
+ * Whom a document a party asked for may be shared with (the owner, 31 October: "when received maybe share with option,
+ * and when sending too"): by its sender, as it sends it or after, or by its asker once it is in, with any other company
+ * on the file not yet shown it; never customs or an agency, which read what the declaration carries, and never by a
+ * company on the file only by what it was asked. The share options list only these, and shareAsk takes only these.
+ */
+export function shareTargets(st: St, s: Shipment, a: Actor, it: Pick<ChecklistItem, "addedBy" | "question" | "asker" | "owner" | "sharedWith" | "doc">): string[] {
+  if (!isAsk(it) || s.cancelled || askedOnly(s, a.org) || !(a.org === it.owner || (a.org === it.asker && !!it.doc))) return [];
+  return fileParties(s).filter((o) => o !== it.asker && o !== it.owner && !it.sharedWith?.includes(o) && !!st.orgs[o] && !st.orgs[o].removed && !gov(st, o));
+}
+/**
  * Why a company on the file may not ask `from` for a document of `type` now, in its words; undefined where it may.
  * "Request a document" offers only what this allows, and askDocument checks the same: a person never reads a refusal
  * after pressing (the owner, 31 October, from hosted: "It is already asked of them on this file").

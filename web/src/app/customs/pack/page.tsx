@@ -47,7 +47,8 @@ function Inner() {
   const tx = useTx();
   const [view, setView] = useState<string | null>(null);
   const { tab, go: pick, bar } = useHashTab(TABS);
-  const s = me?.st.shipments.find((x) => x.id === id && atCustoms(x));
+  // (a file its importer cancelled has left customs' desk)
+  const s = me?.st.shipments.find((x) => x.id === id && atCustoms(x) && !x.cancelled);
   const meId = me?.person.id;
   useEffect(() => { if (s && me) viewPack(me.actor, s.id); }, [s?.id, meId]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!me) return null;
@@ -131,9 +132,7 @@ function StandsCard({ s, me }: { s: Shipment; me: Me }) {
   // what the licensed broker signed it past: what to weigh against the declaration in MicroClear
   const past = (s.wentAhead ?? []).filter((w) => w.step === "approve").flatMap((w) => w.open);
   // where it stands, in one line
-  // (a file the importer cancelled: where it ended, with its reason, and nothing to act on)
-  const title = s.cancelled ? tx(`Cancelled on ${fmtDate(s.cancelled.at, "en")}: ${noStop(s.cancelled.reason.en)}`, `أُلغي في ${fmtDate(s.cancelled.at, "ar")}: ${noStop(s.cancelled.reason.ar)}`)
-    : d.release ? tx(`Released · ${d.release.ref}`, `أُفرج عنها · ${d.release.ref}`)
+  const title = d.release ? tx(`Released · ${d.release.ref}`, `أُفرج عنها · ${d.release.ref}`)
     : d.tempNo ? tx(`Filed in the customs system · ${d.tempNo}`, `قُدّم في النظام الجمركي · ${d.tempNo}`)
     : d.state === "approved" ? tx("Declaration approved, to be filed in the customs system", "البيان معتمد، ويُقدَّم في النظام الجمركي")
     : d.state === "draft" ? tx("Declaration prepared, waiting for the licensed broker's approval", "البيان مُعدّ، بانتظار اعتماد المخلّص المرخّص")
@@ -152,7 +151,7 @@ function StandsCard({ s, me }: { s: Shipment; me: Me }) {
       <CardHeader title={<span className="inline-flex items-center gap-1">{title}{!declared && !arrived && <TermHelp term="preArrival" />}</span>}
         sub={r && !arrived && !declared && !d.preparedAt ? `${person(r.by)} · ${fmtDate(r.at, lang, true)}` : undefined} />
       <div className="space-y-3 px-5 py-4 text-[12.5px]">
-        {!r && !arrived && !declared && !s.cancelled && <button onClick={() => markReviewed(me.actor, s.id)} className={cx(btn.primary, "w-full sm:w-auto")}><CheckCheck className="size-4" />{tx("Mark reviewed before arrival", "علّموه مراجَعاً قبل الوصول")}</button>}
+        {!r && !arrived && !declared && <button onClick={() => markReviewed(me.actor, s.id)} className={cx(btn.primary, "w-full sm:w-auto")}><CheckCheck className="size-4" />{tx("Mark reviewed before arrival", "علّموه مراجَعاً قبل الوصول")}</button>}
         {d.state === "not_ready" && <p className="text-muted">{open
           ? tx(`${broker} prepares the declaration from the documents: ${open} still open.`, `يُعدّ ${broker} البيان من المستندات: ${open} لم تكتمل بعد.`)
           : tx(`Every document is in: ${broker} prepares the declaration.`, `اكتملت المستندات: يُعدّ ${broker} البيان.`)}</p>}

@@ -1,6 +1,7 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
 import { resetEnv, setEnv } from "@core/env";
+import { sharedAt } from "@core/brief";
 import { stage } from "@core/engine";
 import { sheetRows } from "@core/filing";
 import { planFor } from "@core/plan";
@@ -76,11 +77,15 @@ describe("the readiness sweep's fixes", () => {
     expect(st.notices.find((n) => n.org === "kgac")?.title.en).toBe("The document you asked for is in");
   });
 
-  it("a file the importer cancelled is not reviewed by customs (47)", () => {
+  it("a file the importer cancelled is not reviewed by customs, and leaves its desk (47; the owner, 31 October)", () => {
     const id = open(); invoice(id);
     COMMANDS.releaseDocuments(st, imp, id, ["kgac"], file(id).checklist.filter((i) => i.doc).map((i) => i.doc!));
+    expect(sharedAt(st, file(id).post).map((s) => s.id)).toContain(id);
     COMMANDS.cancelShipment(st, imp, id, "The order fell through");
     expect(() => COMMANDS.markReviewed(st, officer(), id)).toThrow(expect.objectContaining({ code: "cancelled" }));
+    expect(sharedAt(st, file(id).post).map((s) => s.id)).not.toContain(id);
+    // customs is told, and the notice opens its desk, not the file
+    expect(st.notices.find((n) => n.org === "kgac" && n.title.en === `Cancelled · ${id}`)?.href).toBe("/customs/");
   });
 
   it("bulk, with no packing list, has its weight on the declaration sheet from the weight certificate (50)", () => {

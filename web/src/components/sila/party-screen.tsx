@@ -19,7 +19,7 @@ import { amendmentNote, correctable, FromTo, ItemBadge, laterText, rel, TermsLin
 import { submitBlockers } from "@/lib/sila/procedure";
 import { messageable, canAcceptOrder, canAnswerOrderChange, canAddInvoice, canDate, canDeclineOrder, canNameForwarder, canReleaseByTelex, canReplace, canSetCarriage, declinableAs, declinedOrder, mustRegister } from "@/lib/sila/policy";
 import { sendsFor } from "@/lib/sila/procedure";
-import { MoreInvoices, RequestDocument } from "./checklist";
+import { MoreInvoices, RequestDocument, ShareAsked } from "./checklist";
 import { Suggestions } from "./suggestions";
 import { Thread } from "@/components/sila/messages";
 import { SubmitModal } from "@/components/sila/submit";
@@ -649,7 +649,8 @@ function AccountCard({ org, token }: { org: Org; token: string }) {
 function RequestedByYou({ s, me }: { s: Shipment; me: Me }) {
   const { L } = useT();
   const tx = useTx();
-  const asks = s.checklist.filter((i) => i.addedBy === "asked" && i.asker === me.org.id && !i.doc && isOpen(i));
+  // (and once one is in, it can be shared with another company on the file: ShareAsked)
+  const asks = s.checklist.filter((i) => i.addedBy === "asked" && i.asker === me.org.id && (!!i.doc || isOpen(i)));
   if (!asks.length) return null;
   return (
     <Card className="mt-6">
@@ -661,7 +662,7 @@ function RequestedByYou({ s, me }: { s: Shipment; me: Me }) {
               <span className="block truncate text-[13px] font-medium">{L(i.label)}</span>
               <span className="block truncate text-[12px] text-muted">{tx(`From ${L(me.st.orgs[i.owner]?.short ?? { en: "", ar: "" })}`, `من ${L(me.st.orgs[i.owner]?.short ?? { en: "", ar: "" })}`)}</span>
             </span>
-            <button onClick={() => withdrawAsk(me.actor, s.id, i.key)} className="shrink-0 text-[12.5px] font-medium text-accent-text">{tx("Withdraw", "اسحبوا الطلب")}</button>
+            {i.doc ? <ShareAsked s={s} me={me} it={i} /> : <button onClick={() => withdrawAsk(me.actor, s.id, i.key)} className="shrink-0 text-[12.5px] font-medium text-accent-text">{tx("Withdraw", "اسحبوا الطلب")}</button>}
           </li>
         ))}
       </ul>

@@ -1,6 +1,6 @@
 import { agencyDue, bodyOf, forAgency } from "./agency";
 import { authority } from "./law";
-import { askedOnly, askerOfDoc, askersOf, inAsk, isAsk, balancePending, fileParties, fromFiling, gateOf, isDeclared, isOpen, partiesOf, RELEASED_BY } from "./engine";
+import { askedOnly, askerOfDoc, askersOf, askOfDoc, inAsk, isAsk, balancePending, fileParties, fromFiling, gateOf, isDeclared, isOpen, partiesOf, RELEASED_BY } from "./engine";
 import { answersFor, CUSTOMS, govNeeds, govSkips, govUses, isGov } from "./gov";
 import { valuationUses } from "./value";
 import { clock } from "./env";
@@ -86,10 +86,10 @@ export function seesDoc(st: St, s: Shipment, org: string, id: string): boolean {
   const d = st.docs[id];
   if (!d) return false;
   if (st.orgs[org]?.kind === "operator") return true;
-  // a document a company on the file asked for: its asker's and its sender's alone, the importer's only where it is one
-  // of them (engine.ts isAsk)
+  // a document a company on the file asked for: its asker's and its sender's, and whoever either shared it with
+  // (shareAsk); the importer's only where it is one of them (engine.ts isAsk)
   const asker = askerOfDoc(st, s, id);
-  if (asker) return org === asker || org === d.submittedBy || org === d.issuer || org === d.addedFor;
+  if (asker) return org === asker || org === d.submittedBy || org === d.issuer || org === d.addedFor || !!askOfDoc(st, s, id)?.sharedWith?.includes(org);
   if (org === s.importer || org === d.submittedBy || org === d.issuer) return true;
   // the credit and the banks' own papers stay between the parties to the sale and their banks, whatever was sent before
   // (the one exception: a valuation query, where customs asks for proof of the price actually paid and the importer

@@ -270,6 +270,7 @@ export const handOver = (a: Actor, ...args: Args<"handOver">) => { command("hand
 export const setCarriage = (a: Actor, ...args: Args<"setCarriage">) => { command("setCarriage", a, ...args); };
 export const askDocument = (a: Actor, ...args: Args<"askDocument">) => { command("askDocument", a, ...args); };
 export const withdrawAsk = (a: Actor, ...args: Args<"withdrawAsk">) => { command("withdrawAsk", a, ...args); };
+export const shareAsk = (a: Actor, ...args: Args<"shareAsk">) => { command("shareAsk", a, ...args); };
 export const releaseByTelex = (a: Actor, ...args: Args<"releaseByTelex">) => { command("releaseByTelex", a, ...args); };
 export const arrangeClearance = (a: Actor, ...args: Args<"arrangeClearance">) => { command("arrangeClearance", a, ...args); };
 export const takeBack = (a: Actor, ...args: Args<"takeBack">) => { command("takeBack", a, ...args); };

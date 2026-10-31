@@ -1840,6 +1840,17 @@
    ]
   },
   {
+   "en": "{name} shared the {named} with you · {file}",
+   "ar": "شاركت {name} معكم {named} · {file}",
+   "to": [
+    "broker",
+    "forwarder"
+   ],
+   "mail": [
+    "received"
+   ]
+  },
+  {
    "en": "{name} sold you the goods under Murabaha · {file}",
    "ar": "باعكم {name} البضاعة مرابحةً · {file}",
    "to": [

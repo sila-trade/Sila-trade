@@ -1,17 +1,17 @@
 "use client";
 import { releasePlan } from "@/lib/sila/view";
 import { useState } from "react";
-import { ArrowRightLeft, BellRing, Check, ChevronDown, Eye, FilePlus, FileUp, Handshake, Plus, RotateCcw, ScanText, Send, ShieldQuestion, Wrench } from "lucide-react";
+import { ArrowRightLeft, BellRing, Check, ChevronDown, Eye, FilePlus, FileUp, Handshake, Plus, RotateCcw, ScanText, Send, Share2, ShieldQuestion, Wrench } from "lucide-react";
 import { fmtDate } from "@/lib/format";
 import { askedAgain, DOC, readField } from "@/lib/sila/catalog";
 import { exemptible, goodToAdd, isActionable, isDueSoon, isOpen, isOverdue, askedRecently, ownerOf as ruleOwner, remindedToday, cmpDate, ruleNote } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
-import { addInvoice, askDocument, askOptional, chooseSender, correctDetails, dropInvoice, passOn, recordExemption, resolveReview, withdrawAsk } from "@/lib/sila/store";
+import { addInvoice, askDocument, askOptional, chooseSender, correctDetails, dropInvoice, passOn, recordExemption, resolveReview, shareAsk, withdrawAsk } from "@/lib/sila/store";
 import { LIBRARY } from "@/lib/sila/library";
 import { countriesBy, PAPER_TYPES } from "@/lib/sila/catalog";
 import { HOME } from "@/lib/sila/home";
 import { askedOnly, suppliersOf } from "@/lib/sila/engine";
-import { askableOf, askRefusal, canAddInvoice, canAddSupplier, canAmend, canAskDocument, canChooseSender, canPassOn, canRecordExemption, onImporterSide, senderChoosable } from "@/lib/sila/policy";
+import { askableOf, askRefusal, canAddInvoice, canAddSupplier, canAmend, canAskDocument, canChooseSender, canPassOn, canRecordExemption, onImporterSide, senderChoosable, shareTargets } from "@/lib/sila/policy";
 import { bodyShort, type BodyId } from "@/lib/sila/law";
 import { AGENT_NAME, hasAgent } from "@/lib/sila/catalog";
 import type { NewParty } from "@/lib/sila/actions";
@@ -308,6 +308,45 @@ export function RequestDocument({ s, me }: { s: Shipment; me: Me }) {
   );
 }
 
+/**
+ * Share a document a party asked for with other companies on the file (policy.ts shareTargets): its sender, as it
+ * sends it or after, or its asker once it is in. `pick` alone: the choice inside the sending form, without its own button.
+ */
+export function ShareAsked({ s, me, it, pick }: { s: Shipment; me: Me; it: ChecklistItem; pick?: { value: string[]; onChange: (v: string[]) => void } }) {
+  const { L } = useT();
+  const tx = useTx();
+  const [open, setOpen] = useState(false);
+  const [to, setTo] = useState<string[]>([]);
+  const targets = shareTargets(me.st, s, me.actor, it);
+  if (!targets.length) return null;
+  const value = pick?.value ?? to, set = pick?.onChange ?? setTo;
+  const boxes = (
+    <fieldset>
+      <legend className={label}>{pick ? tx("Also share it with", "شاركوه أيضاً مع") : tx("Share it with", "شاركوه مع")}</legend>
+      <div className="space-y-1.5">
+        {targets.map((o) => { const role = L(roleOn(me.st, s, o)); return (
+          <label key={o} className="flex items-center gap-2 text-[13px]">
+            <input type="checkbox" checked={value.includes(o)} onChange={(e) => set(e.target.checked ? [...value, o] : value.filter((x) => x !== o))} className="size-4 shrink-0 accent-sea-500" />
+            {L(partyLabel(me.st, s, o))}{role ? <span className="text-muted"> · {role}</span> : null}
+          </label>
+        ); })}
+      </div>
+      <p className="mt-1.5 text-[12px] text-muted">{tx("They see it as you do, and are told once it is in. Nobody else sees it.", "يرونه كما ترونه، ويصلهم إشعار حين يصل. ولا يراه غيرهم.")}</p>
+    </fieldset>
+  );
+  if (pick) return <div className="mt-4">{boxes}</div>;
+  const close = () => { setOpen(false); setTo([]); };
+  return (
+    <>
+      <button onClick={() => setOpen(true)} className={cx(btn.ghost, "px-2 py-1.5 text-[12.5px]")}><Share2 className="size-4" /><span className="hidden sm:inline">{tx("Share", "شاركوه")}</span></button>
+      <Modal open={open} onClose={close} title={tx(`Share the ${it.label.en.charAt(0).toLowerCase()}${it.label.en.slice(1)}`, `شاركوا ${it.label.ar}`)}
+        footer={<><button onClick={close} className={btn.secondary}>{tx("Cancel", "إلغاء")}</button><button disabled={!to.length} onClick={() => { shareAsk(me.actor, s.id, it.key, to); close(); }} className={btn.primary}>{tx("Share it", "شاركوه")}</button></>}>
+        {boxes}
+      </Modal>
+    </>
+  );
+}
+
 /** A credit its bank issued: what the importer asks of it is an amendment, never a correction (UCP 600, Art. 10). */
 export const amendable = (me: Me, it: ChecklistItem) => it.type === "LC" && !!it.doc && me.st.orgs[me.st.docs[it.doc]?.submittedBy ?? ""]?.kind === "bank";
 function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, onBroker, readOnly, lang, later, owner, surrender }: {
@@ -408,6 +447,8 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, onBroker, re
             : !waitsOnBroker && !(it.held && it.state === "needs_correction") && <ItemBadge it={it} arrives={readOnly ? s.eta : undefined} quiet />}
           {doc && <button onClick={() => onView(doc.id)} className={cx(btn.ghost, "px-2 py-1.5")} aria-label={tx("View", "عرض")}><Eye className="size-4" /><span className="hidden sm:inline">{tx("View", "عرض")}</span></button>}
           {/* a document asked for beyond the law's: whoever asked withdraws it while it isn't sent */}
+          {/* a document asked for and in: its asker, or its sender, shares it with another company on the file */}
+          {!readOnly && it.addedBy === "asked" && !!it.doc && <ShareAsked s={s} me={me} it={it} />}
           {!readOnly && it.addedBy === "asked" && it.asker === me.org.id && !it.doc && isOpen(it) && <button onClick={() => withdrawAsk(me.actor, s.id, it.key)} className={cx(btn.ghost, "px-2 py-1.5 text-[12.5px]")}>{tx("Withdraw", "اسحبوا الطلب")}</button>}
           {/* its sender corrects a document already in, of its own accord: a new version, the earlier one kept */}
           {!readOnly && !!onSubmit && !correcting && correctable(me.st, s, me.actor, it) && <button onClick={() => onSubmit(it.key)} className={cx(btn.ghost, "px-2 py-1.5")} title={tx("Send a corrected version", "أرسلوا نسخة مصحّحة")} aria-label={tx("Send a corrected version", "أرسلوا نسخة مصحّحة")}><FileUp className="size-4" /><span className="hidden sm:inline">{tx("Correct", "تصحيح")}</span></button>}

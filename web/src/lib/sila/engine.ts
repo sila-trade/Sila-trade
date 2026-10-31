@@ -457,19 +457,20 @@ export const statesOrigin = (d?: Pick<Doc, "lines">) => !(d?.lines ?? []).some((
  * own copy: it asks again where it wouldn't get the file's).
  */
 export const isAsk = (i: Pick<ChecklistItem, "addedBy" | "question">) => i.addedBy === "asked" && !i.question;
-/** Whether `org` takes part in this ask: it asked, or it was asked. */
-export const inAsk = (i: Pick<ChecklistItem, "addedBy" | "question" | "asker" | "owner">, org: string) => !isAsk(i) || i.asker === org || i.owner === org;
-/** The asker of the ask a document (or an earlier version of it) answers, if it answers one. */
-export function askerOfDoc(st: Pick<State, "docs">, s: Pick<Shipment, "checklist">, id: string): string | undefined {
-  const d = st.docs[id];
-  if (d?.asker) return d.asker;
-  // (sent before the document said so: by the ask on the file whose document it is, or was)
-  for (const i of s.checklist) {
-    if (!isAsk(i) || !i.doc) continue;
-    for (let x: Doc | undefined = st.docs[i.doc], n = 0; x && n < 100; x = x.supersedes ? st.docs[x.supersedes] : undefined, n++) if (x.id === id) return i.asker;
-  }
-  return undefined;
+/** Whether `org` takes part in this ask: it asked, it was asked, or one of them shared it with `org` (shareAsk). */
+export const inAsk = (i: Pick<ChecklistItem, "addedBy" | "question" | "asker" | "owner" | "sharedWith">, org: string) =>
+  !isAsk(i) || i.asker === org || i.owner === org || !!i.sharedWith?.includes(org);
+/** The ask a document (or an earlier version of it) answers, if it answers one. */
+export function askOfDoc(st: Pick<State, "docs">, s: Pick<Shipment, "checklist">, id: string): ChecklistItem | undefined {
+  return s.checklist.find((i) => {
+    if (!isAsk(i) || !i.doc) return false;
+    for (let x: Doc | undefined = st.docs[i.doc], n = 0; x && n < 100; x = x.supersedes ? st.docs[x.supersedes] : undefined, n++) if (x.id === id) return true;
+    return false;
+  });
 }
+/** The asker of the ask a document answers, if it answers one: as the document says, else by the ask on the file. */
+export const askerOfDoc = (st: Pick<State, "docs">, s: Pick<Shipment, "checklist">, id: string): string | undefined =>
+  st.docs[id]?.asker ?? askOfDoc(st, s, id)?.asker;
 
 /** The file's invoices in that don't give each line's origin (Customs Instruction 43/2024). */
 export const uncertifiedInvoices = (st: Pick<State, "docs">, s: Shipment) =>
@@ -1731,7 +1732,7 @@ export const landIn = (cc: string): Bi => (["AE", "GB", "US"].includes(cc) ? b(`
 const BARRED_ORIGINS = REQUIREMENTS.filter((r) => r.kind === "prohibition" && "country" in r.when).map((r) => ({ r, countries: (r.when as { country: string[] }).country }));
 /** The law barring goods of this origin outright (the boycott law), if it does. */
 export const barredOrigin = (cc?: string) => (cc ? BARRED_ORIGINS.find((x) => x.countries.includes(cc))?.r : undefined);
-const joinBi = (xs: Bi[]): Bi => ({
+export const joinBi = (xs: Bi[]): Bi => ({
   en: xs.length < 2 ? xs[0]?.en ?? "" : `${xs.slice(0, -1).map((x) => x.en).join(", ")} and ${xs[xs.length - 1].en}`,
   ar: xs.map((x) => x.ar).join(" و"),
 });

@@ -2,7 +2,7 @@ import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS, type NewShipment } from "@core/actions";
 import { proformaPending } from "@core/bank";
 import { docOf, fileParties, namedParties, stage } from "@core/engine";
-import { askableOf, askRefusal, handTargets, paymentFixed, releaseTargets } from "@core/policy";
+import { askableOf, askRefusal, handTargets, paymentFixed, releaseTargets, shareTargets } from "@core/policy";
 import { fileContacts } from "@core/plan";
 import { stepsOf } from "@core/process";
 import { resetEnv, setEnv } from "@core/env";
@@ -424,6 +424,28 @@ describe("documents beyond the law's", () => {
     const cert = file(id).checklist.find((i) => i.key === coo.key)!.doc!;
     expect(["gulf", "ningbo", "mirqab", "kgac"].map((o) => seesDoc(st, file(id), o, cert))).toEqual([true, true, false, false]);
     expect(docOf(st, file(id), "COO")).toBeUndefined();
+    // shared on (the owner, 31 October): by its asker once it is in, the forwarder sees the catalogue and is told, the
+    // importer still doesn't; never with customs, never twice, never by one that only sees it
+    expect(shareTargets(st, file(id), as("mirqab"), it)).toEqual(expect.arrayContaining(["gulf", "wafra"]));
+    COMMANDS.shareAsk(st, as("mirqab"), id, it.key, ["wafra"]);
+    expect(["wafra", "gulf"].map((o) => seesDoc(st, file(id), o, doc))).toEqual([true, false]);
+    expect(viewFor(st, "wafra").shipments.find((x) => x.id === id)!.checklist.some((i) => i.key === it.key)).toBe(true);
+    expect(told("wafra", /shared the product catalogue with you/)).toBe(true);
+    expect(refusal(() => COMMANDS.shareAsk(st, as("mirqab"), id, it.key, ["kgac"]))).toBe("not_on_file");
+    expect(refusal(() => COMMANDS.shareAsk(st, as("mirqab"), id, it.key, ["wafra"]))).toBe("not_on_file");
+    expect(refusal(() => COMMANDS.shareAsk(st, as("wafra"), id, it.key, ["gulf"]))).toBe("not_yours");
+    // by its sender after sending: the supplier shares the importer's certificate of origin with the broker
+    COMMANDS.shareAsk(st, sup, id, coo.key, ["mirqab"]);
+    expect(seesDoc(st, file(id), "mirqab", cert)).toBe(true);
+    // and as it sends it: shared before it is in, whoever it was shared with is told once it is in, once
+    COMMANDS.askDocument(st, imp, id, "OTHER", "ningbo", "Photos of the loading");
+    const photos = file(id).checklist.find((i) => i.label.en === "Photos of the loading")!;
+    expect(shareTargets(st, file(id), imp, photos)).toEqual([]);
+    COMMANDS.shareAsk(st, sup, id, photos.key, ["mirqab"]);
+    expect(told("mirqab", /shared the photos of the loading with you/)).toBe(false);
+    COMMANDS.submitDocument(st, sup, id, photos.key, pdf("photos"), "link", undefined, { number: "PH-1" });
+    expect(seesDoc(st, file(id), "mirqab", file(id).checklist.find((i) => i.key === photos.key)!.doc!)).toBe(true);
+    expect(st.notices.filter((n) => n.org === "mirqab" && /shared the photos of the loading with you/.test(n.title.en))).toHaveLength(1);
     // a company asks for its own copy of what the file's rules ask, unless it is sent the file's
     for (const t of ["INV", "PL", "BL"] as DocType[]) {
       const owner = file(id).checklist.find((i) => i.type === t && i.addedBy !== "asked")?.owner;

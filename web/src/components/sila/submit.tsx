@@ -5,7 +5,8 @@ import { fmtNum, kwDayOf } from "@/lib/format";
 import { readDocument } from "@/lib/sila/engine";
 import { DOC_GROUPS } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
-import { submitDocument } from "@/lib/sila/store";
+import { shareAsk, submitDocument } from "@/lib/sila/store";
+import { ShareAsked } from "./checklist";
 import type { Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { SignDrawer } from "../sign-drawer";
@@ -58,7 +59,9 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
   }, [s, it, me]);
 
   // closed and opened again, or for another document: from the start, with no file chosen
-  const restart = () => { setFile(null); setEntered(null); setPhase("choose"); setUploadProblem(null); auto.reset(); };
+  // (a document a party asked for: who else on the file its sender shares it with as it sends it, ShareAsked)
+  const [shareTo, setShareTo] = useState<string[]>([]);
+  const restart = () => { setFile(null); setEntered(null); setPhase("choose"); setUploadProblem(null); auto.reset(); setShareTo([]); };
   const [openFor, setOpenFor] = useState(itemKey);
   if (openFor !== itemKey) { setOpenFor(itemKey); restart(); setSign(false); }
 
@@ -195,6 +198,7 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
                     <div><div className={label}>{tx("The original bills", "أصول البوليصة")}</div><p className="py-2 text-[13px] text-fg">{L(originalsRoute(s))}</p></div></div>}
                 </div>
               )}
+              {it.addedBy === "asked" && <ShareAsked s={s} me={me} it={it} pick={{ value: shareTo, onChange: setShareTo }} />}
               <p className="mt-3 text-[12px] text-muted">{tx("After you sign, the checks run straight away. Everyone on the file sees the result.", "بعد التوقيع تُشغَّل الفحوصات فوراً ويرى الجميع النتيجة.")}</p>
             </div>
           )}
@@ -204,7 +208,7 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
         title={tx(`${it.label.en} for ${s.id}`, `${it.label.ar} للملف ${s.id}`)}
         fields={[{ label: tx("Document", "المستند"), value: L(it.label) }, { label: tx("Number", "الرقم"), value: (LIVE ? entered?.number : undefined) || preview.number, mono: true }, { label: tx("Shipment", "الشحنة"), value: s.id, mono: true }, { label: tx("Into the file of", "إلى ملف"), value: L(me.st.orgs[s.importer].short) }, ...sharedWith(me, s, it.type, L, tx)]}
         confirmLabel={tx("Sign and send", "وقّعوا وأرسلوا")} signer={{ name: me.person.name, role: me.person.role, org: me.org.name, unnamed: me.person.unnamed }}
-        onSigned={() => { submitDocument(me.actor, s.id, it.key, file ?? undefined, via, confirmed, LIVE && entered ? entryOut(entered) : undefined); onClose(); }} />
+        onSigned={() => { if (shareTo.length) shareAsk(me.actor, s.id, it.key, shareTo); submitDocument(me.actor, s.id, it.key, file ?? undefined, via, confirmed, LIVE && entered ? entryOut(entered) : undefined); onClose(); }} />
     </>
   );
 }

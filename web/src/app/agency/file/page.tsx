@@ -39,7 +39,7 @@ function Inner() {
   const tx = useTx();
   const [view, setView] = useState<string | null>(null);
   const { tab, go, bar } = useHashTab(TABS);
-  const s = me?.st.shipments.find((x) => x.id === id && atAgency(x, me.org.id) && forAgency(me.st, x, me.org));
+  const s = me?.st.shipments.find((x) => x.id === id && atAgency(x, me.org.id) && !x.cancelled && forAgency(me.st, x, me.org));
   const meId = me?.person.id;
   useEffect(() => { if (s && me) viewAgencyFile(me.actor, s.id); }, [s?.id, meId]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!me) return null;

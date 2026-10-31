@@ -162,8 +162,9 @@ export async function briefsSeen(q: Q, v: Viewer): Promise<[string, unknown[]] |
 function scopeOf(v: Viewer): [string, unknown[]] {
   if (v.kind === "link") return ["id = $1", [v.shipment]];
   if (v.ws === "admin") return ["true", []];
-  // every officer sees every file sent in; each one's own post is only where their desk starts (web: the location filter)
-  if (v.ws === "customs") return ["shared", []];
+  // every officer sees every file sent in, but one its importer cancelled, which leaves the desk (the owner, 31
+  // October); each one's own post is only where their desk starts (web: the location filter)
+  if (v.ws === "customs") return ["shared and not cancelled", []];
   if (v.ws === "agency") return ["$1 = any(agency_orgs) and not cancelled", [v.org]];
   return ["$1 = any(parties)", [v.org]];
 }

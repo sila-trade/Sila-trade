@@ -543,6 +543,8 @@ export type ChecklistItem = {
   addedBy: "rules" | "broker" | "customs" | "credit" | "bank" | "terms" | "asked";
   /** a document beyond the law's, asked for by a company on the file (addedBy "asked"): who asked */
   asker?: string;
+  /** and the other companies on the file its asker or its sender shared it with (shareAsk), who see it too */
+  sharedWith?: string[];
   /** the bank that asked for it (addedBy "bank"), and when: it goes to that bank once uploaded */
   askedBy?: string;
   askedAt?: string;

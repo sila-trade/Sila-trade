@@ -98,7 +98,8 @@ export function briefOf(st: State, files: Shipment[], now: number): BriefFigures
 /** Shipments the trader shared with customs, for the posts given (need to know, 07 §4). */
 export const sharedAt = (st: State, posts: string | string[]) => {
   const set = new Set(Array.isArray(posts) ? posts : [posts]);
-  return st.shipments.filter((s) => atCustoms(s) && set.has(s.post));
+  // (a file its importer cancelled leaves customs' desk: the owner, 31 October)
+  return st.shipments.filter((s) => atCustoms(s) && !s.cancelled && set.has(s.post));
 };
 
 /**
