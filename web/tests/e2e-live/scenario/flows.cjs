@@ -227,6 +227,13 @@ function flows(k) {
     return false;
   }
 
+  /** the seller's bank, where the document asks it and the suite left it empty (the commercial invoice on open account,
+   * the proforma paid in advance or under a credit: asksBank in components/sila/entry.tsx) */
+  async function bankIfAsked(p) {
+    for (const [id, v] of [["#e-payBank", "Bank of China, Zhongshan Branch"], ["#e-payBic", "BKCHCNBJ45A"], ["#e-payAccount", "7182 5560 3301 4497"]])
+      if (await p.locator(id).count() && !(await p.locator(id).inputValue())) await p.fill(id, v);
+  }
+
   /** a document on a request link: choose it, attach the printed PDF, state what it says, sign and send */
   async function onLink(p, token, name, pdf, fill, signer, email) {
     // (signing on a link asks the code Sila e-mails the company, read from this link's own state; a company with its
@@ -243,6 +250,7 @@ function flows(k) {
     await row.first().click(); await p.waitForTimeout(500);
     await p.locator("input[type=file]").first().setInputFiles(pdf); await p.waitForTimeout(1500);
     await fill(p);
+    await bankIfAsked(p);
     const b = p.getByRole("button", { name: /Sign and (send into the file|add)/ });
     if (await b.isDisabled()) return ok(false, `${name}: can't be signed: ${(await p.locator("[role=dialog]").innerText()).split("\n").slice(-5).join(" / ")}`);
     const before = await row.count();
@@ -259,6 +267,7 @@ function flows(k) {
     await row.first().click(); await p.waitForTimeout(500);
     await p.locator("input[type=file]").first().setInputFiles(pdf); await p.waitForTimeout(1500);
     await fill(p);
+    await bankIfAsked(p);
     const b = p.getByRole("button", { name: /Sign and (send into the file|add)/ });
     if (await b.isDisabled()) return ok(false, `${name}: can't be signed: ${(await p.locator("[role=dialog]").innerText()).split("\n").slice(-5).join(" / ")}`);
     const before = await row.count();

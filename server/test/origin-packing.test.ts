@@ -81,16 +81,16 @@ describe("the certificate of origin under Customs Instruction 43/2024", () => {
 });
 
 describe("the packing list under Customs Instruction 43/2024", () => {
-  it("is asked as the file opens, comes off once the invoice gives each line's packages and weights and the marks, and comes back with an invoice that doesn't", () => {
+  it("isn't asked as the file opens: the commercial invoice decides it, none where it gives each line's packages and weights and the marks, asked where it doesn't (the owner, 31 October)", () => {
     const id = open();
-    const pl = item(id, "PL")!;
-    // (the deal first: its proforma, then the supplier is asked for its shipping documents)
+    expect(item(id, "PL")).toBeUndefined();
+    // (the deal first: its proforma, then the supplier is asked for its shipping documents, the invoice first)
     COMMANDS.submitDocument(st, seller, id, item(id, "PROFORMA")!.key, pdf(`PI-${id}`), "link", undefined, { number: `PI-${id}`, currency: "USD", total: 10000, lines: [fans()] } as Entered);
-    expect(st.requests.filter((r) => r.shipment === id && r.to === "ningbo").flatMap((r) => r.keys)).toContain(pl.key);
+    expect(st.requests.filter((r) => r.shipment === id && r.to === "ningbo").flatMap((r) => r.keys)).toContain(item(id, "INV")!.key);
     invoice(id, [fans(weighed)]);
     expect(item(id, "PL")).toBeUndefined();
-    expect(file(id).events.some((e) => e.action.en === "No longer needed: Packing list; the invoice gives each line's packages and gross and net weight, and the shipping marks (Customs Instruction 43/2024)")).toBe(true);
-    expect(st.requests.filter((r) => r.shipment === id).flatMap((r) => r.keys)).not.toContain(pl.key);
+    // (never asked, so nothing comes off: the history says nothing of it)
+    expect(file(id).events.some((e) => /Packing list/.test(e.action.en))).toBe(false);
     // the filing sheet takes the packages and weights from the invoice
     expect(sheetRows(st, file(id), st.orgs.mirqab, words).find((r) => r.k === "Packages · gross · net")?.v).toBe("100 · 2,000 kg · 1,800 kg");
     // a corrected invoice without them: the packing list is owed again, and its supplier hears why
@@ -124,10 +124,11 @@ describe("the packing list under Customs Instruction 43/2024", () => {
     expect(item(part, "PL")?.state).toBe("to_submit");
   });
 
-  it("a packing list in before the invoice stays on the file", () => {
+  it("a packing list sent stays on the file, though a corrected invoice gives the detail after it", () => {
     const id = open();
+    invoice(id, [fans()]);
     COMMANDS.submitDocument(st, seller, id, item(id, "PL")!.key, pdf(`PL-${id}`), "link", undefined, { number: `PL-${id}`, lines: [fans({ qty: 0, unitPrice: 0, value: 0, ...weighed })] } as Entered);
-    invoice(id, [fans(weighed)]);
+    correct(id, [fans(weighed)]);
     expect(item(id, "PL")?.doc).toBeTruthy();
   });
 });

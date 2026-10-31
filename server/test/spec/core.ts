@@ -46,9 +46,9 @@ export function needed(x: Shape): Needed[] {
     // customs declares from the commercial invoice; the original is attached (CCL Art. 27(1)); export clearance at origin
     // needs it before the goods leave (Incoterms A7)
     { doc: "commercial invoice", from: "supplier", when: "before_shipping", cite: [r("gcc-ccl", "27"), r("icc-incoterms-2020", "A7")] },
-    // (asked as the file opens; an invoice giving each line's packages and weights later stands for it, Customs
-    // Instruction 43/2024)
-    { doc: "packing list", from: "supplier", when: "before_shipping", cite: [r("gcc-ccl", "48"), r("icc-incoterms-2020", "A7")] },
+    // (no packing list as the file opens: the commercial invoice decides it, asked once the invoice doesn't give each
+    // line's packages and weights and the shipping marks, Customs Instruction 43/2024; the owner, 31 October. Food keeps
+    // it from the start, for its batches and expiry, as the goods' card says)
     // the original certificate of origin, from the chamber at origin, for a duty-free origin only: the GCC certificate for
     // GCC goods, the Arab certificate for GAFTA preference (S6, S14); for other goods the invoice states the origin
     // (Customs Instruction 43/2024)

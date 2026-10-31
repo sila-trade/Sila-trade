@@ -105,6 +105,7 @@ let t;
   const docOnLink = async (name, fill) => {
     if (!(await openOnLink(sp, tok(sup), name))) return ok(false, `the supplier's link has no ${name.toLowerCase()} to upload`);
     await fill();
+    await t.bankIfAsked(sp);
     const b = sp.getByRole("button", { name: /Sign and (send into the file|add)/ });
     if (await b.isDisabled()) return ok(false, `${name}: can't be signed: ${(await sp.locator("[role=dialog]").innerText()).split("\n").slice(-4).join(" / ")}`);
     await b.click(); await sp.waitForTimeout(400); await sign(sp, SUP_PW);

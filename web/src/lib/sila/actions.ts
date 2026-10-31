@@ -3,7 +3,7 @@ import { CONTACT, HOME, isHome } from "./home";
 import { type Bi, lowerFirst, arDaysOf, arDocs, arDocsOf, arFiles, arFor, arN, enDays, noStop, owns, side, termsIn, upperFirst } from "../i18n";
 import { againName, AGENT_NAME, agentRole, BILL_KINDS, CARRIAGE_TYPES, WAYBILLS, COUNTRY, DOC, billOn, docOn, FROM_ABROAD, hasAgent, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, readField, RULES, sellerCarries, TRANSPORT_ITEMS, paymentOf } from "./catalog";
 import { INCOTERM_RULES } from "./incoterms";
-import { isAsk, joinBi, packingListOwed, repack, reorigin, ruleApplies, wanted, ruleDueAt, BALANCE, hasArrived, heldForBalance, invoiceCurrency, originalsHow, inParts, shippedInvoice, barredOrigin, addDays, canonRule, paperOf, addEvent, ruleNote, orderOf, kybNeed, containerList, creditDoc, isClosed, isDeclared, blComplete, blDraft, buildChecklist, exemptible, goodToAdd, itemFor, DAY, docOf, dueAt, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, fileParties, namedParties, readDocument, recheck, repay, rerule, reterms, retariff, recarry, nameItems, handable, suppliersOf, land, shipped, rulesAt, stage, standInLines, uid, creditBank, orderBill, postNotice } from "./engine";
+import { isAsk, joinBi, packingKept, packingListOwed, repack, reorigin, ruleApplies, wanted, ruleDueAt, BALANCE, hasArrived, heldForBalance, invoiceCurrency, originalsHow, inParts, shippedInvoice, barredOrigin, addDays, canonRule, paperOf, addEvent, ruleNote, orderOf, kybNeed, containerList, creditDoc, isClosed, isDeclared, blComplete, blDraft, buildChecklist, exemptible, goodToAdd, itemFor, DAY, docOf, dueAt, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, fileParties, namedParties, readDocument, recheck, repay, rerule, reterms, retariff, recarry, nameItems, handable, suppliersOf, land, shipped, rulesAt, stage, standInLines, uid, creditBank, orderBill, postNotice } from "./engine";
 import { barredBy, goodsName, type KwLine, linesUnder, tariffLines, tariffReady } from "./tariff";
 import { filesUnder } from "./regulation/impact";
 import { type CircularReading, proposes, readCircular } from "./regulation/circular";
@@ -85,8 +85,8 @@ export function applyInvoice(st: State, s: Shipment, fresh: ChecklistItem[] = []
     notify(st, wsOf(st, it.owner), it.owner, b(`Also needed: ${it.label.en} · ${s.id}`, `مطلوب أيضاً: ${it.label.ar} · ${s.id}`), why, fileHref(wsOf(st, it.owner), s.id), { mail: "documents_asked" });
   };
   for (const it of packed.dropped) off(it, b("the invoice gives each line's packages and gross and net weight, and the shipping marks", "تذكر الفاتورة طرود كل بند ووزنه القائم والصافي، وعلامات الشحن"));
-  const why = packed.added.length ? packingListOwed(st, s) : undefined;
-  for (const it of packed.added) on(it, why ?? b("", ""));
+  // (each its own invoice's reason: a further invoice's packing list, numbered as it is)
+  for (const it of packed.added) on(it, packingListOwed(st, s, it.part) ?? b("", ""));
   for (const it of origin.dropped) off(it, b("the invoice gives each line's origin", "تذكر الفاتورة منشأ كل بند"));
   for (const it of origin.added) on(it, b("The invoice doesn't give each line's origin (Customs Instruction 43/2024)", "لا تذكر الفاتورة منشأ كل بند (التعليمات الجمركية 43/2024)"));
   return { added: [...packed.added, ...origin.added], dropped: [...packed.dropped, ...origin.dropped] };
@@ -339,13 +339,15 @@ export function addInvoice(st: State, a: Actor, shipId: string, from?: string | 
     owner: sup ?? base.owner, due: base.due, ...(base.dueAt ? { dueAt: base.dueAt } : {}), state: "to_submit", ...(base.rule ? { rule: base.rule } : {}), ...(base.layer ? { layer: base.layer } : {}),
     addedBy: base.addedBy, part: n });
   // (with its own certificate of origin, where the file asks one: a chamber certifies each invoice)
-  const added = [next(inv!), next(pl!), ...(coo ? [next(coo)] : [])];
+  // (its packing list only where owed whatever its invoice gives: else the invoice decides it once in, repack)
+  const added = [next(inv!), ...(packingKept(st, s) ? [next(pl!)] : []), ...(coo ? [next(coo)] : [])];
   s.checklist.push(...added);
   if (sup) {
     if (sup !== s.exporter && !s.suppliers?.includes(sup)) s.suppliers = [...(s.suppliers ?? []), sup];
     // the other supplier is asked at once: its own deal with the importer is outside the file's terms
     requestOf(st, s, sup, s.importer, added.map((i) => i.key));
-    notify(st, wsOf(st, sup), sup, b(`${orgName(st, s.importer).en} needs ${added.length} documents`, `${orgName(st, s.importer).ar} تطلب ${arDocsOf(added.length, true)}`),
+    notify(st, wsOf(st, sup), sup, b(added.length === 1 ? `${orgName(st, s.importer).en} needs your commercial invoice` : `${orgName(st, s.importer).en} needs ${added.length} documents`,
+      added.length === 1 ? `${orgName(st, s.importer).ar} تطلب فاتورتكم التجارية` : `${orgName(st, s.importer).ar} تطلب ${arDocsOf(added.length, true)}`),
       b(`${s.id} · ${s.goods.en}`, `${s.id} · ${s.goods.ar}`), fileHref(wsOf(st, sup), s.id), { mail: "documents_asked" });
     const what = b(`Invoice ${n} added, from ${orgName(st, sup).en}`, `أُضيفت الفاتورة ${n} من ${orgName(st, sup).ar}`);
     addEvent(s, now(), what, nameOf(st, a));
@@ -357,10 +359,12 @@ export function addInvoice(st: State, a: Actor, shipId: string, from?: string | 
   // (each asked as the first of its kind was; the packing list the first invoice stood for, as that invoice was)
   const askedNow = added.filter((i) => asked(first(i.type) ?? inv!));
   for (const owner of [...new Set(askedNow.map((i) => i.owner))]) requestOf(st, s, owner, s.importer, askedNow.filter((i) => i.owner === owner).map((i) => i.key));
-  const what = coo ? b(`Invoice ${n} added, with its packing list and certificate of origin`, `أُضيفت الفاتورة ${n} مع قائمة تعبئتها وشهادة منشئها`)
-    : b(`Invoice ${n} added, with its packing list`, `أُضيفت الفاتورة ${n} مع قائمة تعبئتها`);
+  const withPl = added.some((i) => i.type === "PL");
+  const what = coo && withPl ? b(`Invoice ${n} added, with its packing list and certificate of origin`, `أُضيفت الفاتورة ${n} مع قائمة تعبئتها وشهادة منشئها`)
+    : coo ? b(`Invoice ${n} added, with its certificate of origin`, `أُضيفت الفاتورة ${n} مع شهادة منشئها`)
+    : withPl ? b(`Invoice ${n} added, with its packing list`, `أُضيفت الفاتورة ${n} مع قائمة تعبئتها`) : b(`Invoice ${n} added`, `أُضيفت الفاتورة ${n}`);
   addEvent(s, now(), what, nameOf(st, a));
-  if (a.org !== inv!.owner && askedNow.some((i) => i.type === "INV")) notify(st, wsOf(st, inv!.owner), inv!.owner, b(`Also needed: invoice ${n}${coo ? ", its packing list and certificate of origin" : " and its packing list"} · ${s.id}`, `مطلوب أيضاً: الفاتورة ${n}${coo ? " وقائمة تعبئتها وشهادة منشئها" : " وقائمة تعبئتها"} · ${s.id}`),
+  if (a.org !== inv!.owner && askedNow.some((i) => i.type === "INV")) notify(st, wsOf(st, inv!.owner), inv!.owner, b(`Also needed: invoice ${n}${coo && withPl ? ", its packing list and certificate of origin" : coo ? " and its certificate of origin" : withPl ? " and its packing list" : ""} · ${s.id}`, `مطلوب أيضاً: الفاتورة ${n}${coo && withPl ? " وقائمة تعبئتها وشهادة منشئها" : coo ? " وشهادة منشئها" : withPl ? " وقائمة تعبئتها" : ""} · ${s.id}`),
     b("The shipment goes under more than one invoice", "تُشحن البضاعة بأكثر من فاتورة"), fileHref(wsOf(st, inv!.owner), s.id));
   audit(st, a, a.org === s.broker ? "broker" : "trade", b(`${what.en} · ${s.id}`, `${what.ar} · ${s.id}`));
   recheck(st, s);
@@ -875,6 +879,8 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
   // here, whom its transport document names
   if (hasAgent(d.mode) && d.forwarder && isHome(st.orgs[d.forwarder]?.country)) s.agent = d.forwarder;
   s.checklist = buildChecklist(s, rulesAt(st));
+  // (the packing list waits for the commercial invoice, which decides it, unless owed whatever it gives: repack)
+  applyInvoice(st, s, [...s.checklist]);
   paymentDates(st, s);
   if (s.asked) { s.asked = s.asked.filter((r) => s.checklist.some((i) => i.rule === r)); if (!s.asked.length) delete s.asked; }
   addEvent(s, now(), b("Shipment file opened; checklist built from Kuwait's document rules", "فُتح ملف الشحنة وبُنيت القائمة من قواعد المستندات"), nameOf(st, a));

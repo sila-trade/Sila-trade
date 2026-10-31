@@ -65,9 +65,10 @@ describe("a file set to send automatically", () => {
     // shared with customs: still nothing before the supplier's invoice and packing list; with them, what the post uses goes
     COMMANDS.setShared(st, imp, FILE, true);
     expect(seesDoc(st, file(), CUSTOMS, coo)).toBe(false);
-    send("PL");
-    expect(seesDoc(st, file(), CUSTOMS, coo)).toBe(false);
+    // (the invoice first: it gives no packages or weights, so the packing list is asked after it, Customs Instruction 43/2024)
     send("INV");
+    expect(seesDoc(st, file(), CUSTOMS, coo)).toBe(false);
+    send("PL");
     expect(seesDoc(st, file(), CUSTOMS, coo)).toBe(true);
   });
 

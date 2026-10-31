@@ -3,7 +3,7 @@ import { answersCall } from "./bank";
 import { type Bi, lowerFirst, owns } from "../i18n";
 import { CARRIAGE_TYPES, COUNTRY, docOn, MODE, POSTS } from "./catalog";
 import { clock } from "./env";
-import { bankDocsFor, creditDoc, docOf, paperOf } from "./engine";
+import { creditCallsFor, creditDoc, docOf, paperOf } from "./engine";
 import { incotermOf, insuranceInPrice, termsOf } from "./incoterms";
 import type { DocType, Shipment, State } from "./types";
 
@@ -71,8 +71,12 @@ export function creditDetails(st: Pick<State, "docs" | "orgs" | "papers">, s: Sh
     rows.push({ k: b("Beneficiary's bank (advising bank)", "بنك المستفيد (البنك المبلِّغ)"), v: b(parts("en"), parts("ar")) });
   }
   if (pf?.total !== undefined) rows.push({ k: b("Amount", "المبلغ"), v: b(`${cur} ${n(pf.total).en}, as the proforma invoice ${pf.number} states`, `${cur} ${n(pf.total).ar}، كما في الفاتورة المبدئية ${pf.number}`) });
-  for (const l of pf?.lines ?? []) rows.push({ k: b("Goods", "البضاعة"), v: b(`${l.desc.en} · HS ${l.hs} · ${n(l.qty).en} ${l.unit} at ${cur} ${n(l.unitPrice).en}${l.origin ? ` · origin ${country(l.origin)?.en ?? l.origin}` : ""}`,
-    `${l.desc.ar} · رمز ${l.hs} · ${n(l.qty).ar} ${l.unit} بسعر ${cur} ${n(l.unitPrice).ar}${l.origin ? ` · المنشأ ${country(l.origin)?.ar ?? l.origin}` : ""}`) });
+  // the goods as the proforma offers them; their codes and origin as the file has them (the proforma asks neither)
+  (pf?.lines ?? []).forEach((l, i) => {
+    const hs = l.hs || s.lines[i]?.hs, o = country(l.origin || s.lines[i]?.origin || s.origin.country);
+    rows.push({ k: b("Goods", "البضاعة"), v: b(`${l.desc.en}${hs ? ` · HS ${hs}` : ""} · ${n(l.qty).en} ${l.unit} at ${cur} ${n(l.unitPrice).en}${o ? ` · origin ${o.en}` : ""}`,
+      `${l.desc.ar}${hs ? ` · رمز ${hs}` : ""} · ${n(l.qty).ar} ${l.unit} بسعر ${cur} ${n(l.unitPrice).ar}${o ? ` · المنشأ ${o.ar}` : ""}`) });
+  });
   const term = termOf(st, s);
   if (term) rows.push({ k: b("Delivery terms", "شرط التسليم"), v: b(`${term} (Incoterms 2020)`, `${term} (إنكوترمز 2020)`) });
   const from = country(s.origin.from ?? s.origin.country), to = POSTS[s.post]?.name;
@@ -97,12 +101,19 @@ export function creditDetails(st: Pick<State, "docs" | "orgs" | "papers">, s: Sh
       ? b(`${name.en} to the order of ${bank.en}`, `${name.ar} لأمر ${bank.ar}`)
       : b(`${name.en} consigned to ${bank.en}, ${imp?.short.en ?? "the applicant"} notified`, `${name.ar} باسم ${bank.ar} مرسلاً إليه، مع إخطار ${imp?.short.ar ?? "طالب الاعتماد"}`);
     if (d === "INSCERT") return b(`${name.en} for at least 110% of the ${rule || "CIF"} value (UCP 600, Art. 28)`, `${name.ar} بما لا يقل عن 110% من قيمة ${rule || "CIF"} (المادة 28 من UCP 600)`);
+    // the commercial invoice giving what stands for the certificate of origin and the packing list at customs (Customs
+    // Instruction 43/2024), but what the credit calls for itself
+    if (d === "INV") {
+      const own = creditCallsFor(st, s), what = [...(own.includes("COO") ? [] : [b("each line's origin", "منشأ كل بند")]),
+        ...(own.includes("PL") ? [] : [b("each line's packages, net and gross weight, and the shipping marks", "طرود كل بند ووزنه الصافي والقائم، وعلامات الشحن")])];
+      return what.length ? b(`${name.en} stating ${what.map((x) => x.en).join(", ")}`, `${name.ar} تذكر ${what.map((x) => x.ar).join("، ")}`) : name;
+    }
     return name;
   };
   // an eBL is presented electronically: the credit says so in its rules (eUCP 2.1), or the bank may want paper
   if (s.billKind === "ebl") rows.push({ k: b("Applicable rules (field 40E)", "القواعد المطبّقة (الحقل 40E)"),
     v: b("EUCP LATEST VERSION: the bill of lading is an eBL, presented electronically", "EUCP LATEST VERSION: بوليصة الشحن إلكترونية وتُقدَّم إلكترونياً") });
-  const calls = bankDocsFor(s).map(call);
+  const calls = creditCallsFor(st, s).map(call);
   rows.push({ k: b("Documents to call for", "المستندات التي يطلبها الاعتماد"), v: b(`${exp?.short.en ?? "The beneficiary"} presents them after shipment: ${calls.map((x) => x.en).join("; ")}`,
     `يقدّمها ${exp?.short.ar ?? "المستفيد"} بعد الشحن: ${calls.map((x) => x.ar).join("؛ ")}`) });
   return rows.filter((r): r is CreditRow => !!r);
@@ -146,13 +157,15 @@ export function creditAgainstApplication(st: Pick<State, "docs">, s: Shipment): 
   if (s.billKind === "ebl") rows.push({ k: b("Electronic presentation (eUCP)", "التقديم الإلكتروني (eUCP)"), asked: b("EUCP LATEST VERSION, for the eBL", "EUCP LATEST VERSION، للبوليصة الإلكترونية"),
     issued: d.rules?.trim() ? b(d.rules.trim(), d.rules.trim()) : b("Not stated", "غير مذكور"), ok: d.rules?.trim() ? /^EUCP/i.test(d.rules.trim()) : null });
   // the documents: those the application listed against those the credit calls for
-  const want = bankDocsFor(s), have = d.calls ?? [];
+  const want = creditCallsFor(st, s), have = d.calls ?? [];
   const missing = want.filter((w) => !have.some((h) => answersCall(w, h))), extra = have.filter((h) => !want.some((w) => answersCall(w, h)));
   const names = (xs: DocType[]) => b(xs.map((x, i) => (i ? lowerFirst(docOn(s, x).en) : docOn(s, x).en)).join(", "), xs.map((x) => docOn(s, x).ar).join("، "));
   rows.push({ k: b("Documents called for", "المستندات المطلوبة"), asked: names(want),
     issued: !have.length ? b("Not stated", "غير مذكور") : missing.length || extra.length
       ? b([missing.length ? `Leaves out: ${names(missing).en}` : "", extra.length ? `Also calls for: ${names(extra).en}` : ""].filter(Boolean).join(". "), [missing.length ? `لا يطلب: ${names(missing).ar}` : "", extra.length ? `ويطلب أيضاً: ${names(extra).ar}` : ""].filter(Boolean).join(". "))
       : b("The same", "نفسها"),
-    ok: !have.length ? null : !missing.length && !extra.length });
+    // (a credit that also calls for a packing list or a certificate of origin: the applicant's choice on its bank's form,
+    // beyond what Sila suggests, creditCallsFor; anything else beyond, or left out, is a difference)
+    ok: !have.length ? null : !missing.length && extra.every((x) => x === "PL" || x === "COO") });
   return rows;
 }

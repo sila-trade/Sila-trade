@@ -250,7 +250,7 @@ export function tariffQty(l: Line, packed?: Line): { qty: number; unit: Bi } | u
 /** The cross-checks the filing package reports: those that read only documents customs uses (not the credit's terms). */
 export const filingChecks = (st: State, s: Shipment) => s.checks.filter((c) => !BANK_CHECKS.includes(c.key) && c.docs.every((id) => govNeeds(st, s, CUSTOMS, id)));
 /** Checks that are the parties' and their banks' business, not customs': Sila's comparison with the credit. */
-export const BANK_CHECKS = ["credit"];
+export const BANK_CHECKS = ["credit", "transfer", "transfer-balance", "account"];
 /** The checks a customs post or an agency sees on a file. */
 export const govChecks = (s: Shipment) => s.checks.filter((c) => !BANK_CHECKS.includes(c.key));
 

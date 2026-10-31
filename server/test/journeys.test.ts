@@ -2182,7 +2182,10 @@ function moveOnce(): boolean {
   // Instruction 43/2024): not the transport document's or the payment's, which the file can't go on without)
   const ruledBy = (ok: (r: (typeof st.rules)[number]) => boolean) => s.checklist.find((i) => i.owner === s.exporter && i.state === "to_submit" && st.rules.some((r) => r.id === i.rule && r.active && ok(r)));
   const ruled = ruledBy((r) => r.layer === "goods" || r.layer === "origin") ?? ruledBy((r) => r.id === "B-PL");
-  if (pace === "rule-off" && !turned && ruled) { taking("sila", `turns off the rule asking the ${ruled.label.en}`, () => COMMANDS.toggleRule(st, actor("sila"), ruled.rule!)); return true; }
+  // (or, where nothing such is to come yet, the packing list's before its invoice decides it: the commercial invoice
+  // decides it, Customs Instruction 43/2024, and with the rule off it isn't asked whatever the invoice gives)
+  const plRule = !ruled ? st.rules.find((r) => r.id === "B-PL" && r.active) : undefined;
+  if (pace === "rule-off" && !turned && (ruled || plRule)) { taking("sila", `turns off the rule asking the ${ruled ? ruled.label.en : "packing list"}`, () => COMMANDS.toggleRule(st, actor("sila"), ruled ? ruled.rule! : plRule!.id)); return true; }
   // a paper bill the importer sends back once its originals reached it: the full set goes back to the bill's sender, and
   // the corrected bill is issued against it (its own originals then travel again)
   const billIn = s.checklist.find((i) => i.type === "BL" && !!i.doc && i.state !== "needs_correction");

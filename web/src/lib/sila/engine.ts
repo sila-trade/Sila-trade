@@ -404,14 +404,16 @@ export function packingListOwed(st: Pick<State, "docs">, s: Shipment, part?: num
   if (s.bulk) return undefined;
   const at = part ? s.checklist.find((i) => i.type === "INV" && i.part === part && !i.question && !!i.doc) : undefined;
   const inv = part ? (at ? st.docs[at.doc!] : undefined) : oneDocOf(st, s, "INV");
-  if (!inv) return { en: "The invoice isn't in yet", ar: "لم تصل الفاتورة بعد" };
+  // the commercial invoice decides (the owner, 31 October): until it is in, a packing list is owed only where it is
+  // whatever the invoice gives (a credit that calls for it, food); else it is asked once the invoice doesn't give it
+  if (!inv) return keptWhy(packingKept(st, s));
   if (!weighedLines(inv)) return { en: "The invoice doesn't give each line's packages and gross and net weight", ar: "لا تذكر الفاتورة طرود كل بند ووزنه القائم والصافي" };
   if (!detailedInvoice(inv)) return { en: "The invoice doesn't give the shipping marks", ar: "لا تذكر الفاتورة علامات الشحن" };
   if (inv.partial) return { en: "The invoice is shipped in parts: the packing list gives the part this shipment carries", ar: "تُشحن الفاتورة على أجزاء: تذكر قائمة التعبئة الجزء الذي تحمله هذه الشحنة" };
-  const kept = packingKept(st, s);
-  return kept === "credit" ? { en: "The letter of credit calls for it", ar: "يطلبها الاعتماد المستندي" }
-    : kept === "food" ? { en: "The goods are food: it gives each item's batch and expiry", ar: "البضاعة غذائية: تذكر تشغيلة كل صنف وتاريخ انتهائه" } : undefined;
+  return keptWhy(packingKept(st, s));
 }
+const keptWhy = (kept: ReturnType<typeof packingKept>): Bi | undefined => kept === "credit" ? { en: "The letter of credit calls for it", ar: "يطلبها الاعتماد المستندي" }
+  : kept === "food" ? { en: "The goods are food: it gives each item's batch and expiry", ar: "البضاعة غذائية: تذكر تشغيلة كل صنف وتاريخ انتهائه" } : undefined;
 /**
  * Why the file needs a packing list whatever its invoice gives: a credit that calls for one, or food (each item's batch
  * and expiry, PAFN Resolution 6/2023 Arts. 15 and 54). What the invoice form tells its sender, too.
@@ -1281,6 +1283,27 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
       (x) => b(`the proforma asks ${x} before shipment`, `والفاتورة المبدئية تطلب ${x} قبل الشحن`));
     if (s.payment === "advance" && rest) check("transfer-balance", rest, owed, b("Transfer for the balance matches the proforma", "تحويل الرصيد يطابق الفاتورة المبدئية"),
       (x) => b(`the balance after the deposit is ${x}`, `والرصيد بعد العربون ${x}`));
+  }
+  // 5g. the seller's account, wherever money moves on it (the proforma's paid in advance or under a credit, the invoice's on
+  //     open account, the importer's transfers), against the one the seller verified on Sila with its bank's letter
+  //     (TRADE-FLOWS P1.1: the account checked as the seller's): another account is the mark of a payment diverted by a
+  //     forged e-mail. A flag for the two parties, never a hold; none where the seller has no verified account
+  {
+    const kyb = st.orgs[s.exporter]?.kyb, mine = kyb?.checks.bank?.state === "ok" ? kyb.given?.iban?.trim() : undefined;
+    const acct = (x?: string) => (x ?? "").replace(/[\s-]/g, "").toUpperCase();
+    const pf = docOf(st, s, "PROFORMA"), inv = oneDocOf(st, s, "INV");
+    const sent = s.checklist.filter((i) => i.type === "SETTLE" && !i.question && !!i.doc).map((i) => st.docs[i.doc!]).filter((d): d is Doc => !!d);
+    const named = [...(s.payment === "advance" || s.payment === "lc" ? [pf] : []), ...(s.payment === "open" ? [inv] : []), ...(s.payment === "advance" ? sent : [])]
+      .filter((d): d is Doc => !!d && !!acct(d.payAccount));
+    if (mine && named.length) {
+      const off = named.filter((d) => acct(d.payAccount) !== acct(mine));
+      const seller = st.orgs[s.exporter]?.short ?? b("the seller", "البائع");
+      checks.push({ key: "account", label: b("Seller's verified bank account", "حساب البائع المصرفي الموثّق"), state: off.length ? "warn" : "pass", docs: named.map((d) => d.id),
+        detail: off.length
+          ? b(`${off.map((d) => `the ${lowerFirst(docOn(s, d.type).en)} names account ${d.payAccount!.trim()}`).join("; ").replace(/^t/, "T")}; ${seller.en} verified account ${mine} on Sila`,
+            `${off.map((d) => `يذكر ${docOn(s, d.type).ar} الحساب ${d.payAccount!.trim()}`).join("؛ ")}، ووثّقت ${seller.ar} الحساب ${mine} في صلة`)
+          : b(`Account ${mine}, as ${seller.en} verified it on Sila`, `الحساب ${mine} كما وثّقته ${seller.ar} في صلة`) });
+    }
   }
   // 5e. the Ministry of Health releases on an invoice naming the products' maker (the finished product's manufacturer,
   //     the marketing authorisation holder or the batch release site), and each product's batch and manufacturing and
@@ -2256,7 +2279,26 @@ const sumBy = (ls: Line[], k: keyof Line) => ls.reduce((a, l) => a + (l[k] as nu
  * The document Sila reads from a submitted file. In the prototype a "file" is generated from the shipment's goods,
  * carrying the demo flaws until the sender corrects them.
  */
-/** The documents a letter of credit or a collection usually calls for: the commercial set and the transport document. */
+/**
+ * The seller's bank a document asks, where money moves on it: the proforma's paid in advance (the importer pays into its
+ * account, TRADE-FLOWS P1.1) or under a credit (advised and paid through it, P4.2); the commercial invoice's on open
+ * account (paid against it on its due date, P2.4). Nowhere else: under a collection the banks pay, and a balance after a
+ * deposit goes to the proforma's account.
+ */
+export const asksBank = (type: DocType, payment?: Payment) => (type === "PROFORMA" && (payment === "advance" || payment === "lc")) || (type === "INV" && payment === "open");
+/**
+ * What a credit calls for unless the applicant ticks more, as its request to its bank (TRADE-FLOWS P4.2: the applicant
+ * names the documents and their wording on its bank's form): the commercial invoice, worded so it gives what stands for
+ * the certificate of origin and the packing list at customs (Customs Instruction 43/2024, creditInvoiceWording), the
+ * transport document, the insurance certificate under CIF and CIP; a certificate of origin only for a duty-free origin
+ * (the GCC's, the Arab one), a packing list only for food, each owed whatever the invoice gives (the owner, 31 October).
+ */
+export function creditCallsFor(st: Pick<State, "docs"> | undefined, s: Pick<Shipment, "mode" | "incoterm" | "origin" | "billKind" | "payment" | "collection" | "lines" | "checklist" | "category" | "id"> & { multimodal?: true }): DocType[] {
+  const transport: DocType = s.mode === "sea" ? (s.billKind === "swb" ? "SWB" : "BL") : s.mode === "air" ? "AWB" : s.multimodal ? "FBL" : "CMR";
+  const food = st ? foodOnFile(st, s as Shipment) : s.category === "food" || s.category === "meat";
+  return ["INV", ...(food ? ["PL" as DocType] : []), ...(originGroup(s.origin.country) !== "other" ? ["COO" as DocType] : []), transport, ...(termsOf(s.incoterm)?.insures === "seller" ? ["INSCERT" as DocType] : [])];
+}
+/** The documents a collection usually lists, or a credit may call for: the commercial set and the transport document. */
 export function bankDocsFor(s: Pick<Shipment, "mode" | "incoterm" | "origin" | "billKind" | "payment" | "collection"> & { multimodal?: true }): DocType[] {
   const transport: DocType = s.mode === "sea" ? (s.billKind === "swb" ? "SWB" : "BL") : s.mode === "air" ? "AWB" : s.multimodal ? "FBL" : "CMR";
   // against acceptance, the draft the buyer accepts goes with the documents (URC 522 Art. 7)

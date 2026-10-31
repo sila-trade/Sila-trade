@@ -7,13 +7,13 @@ import type { Entered } from "@/lib/sila/actions";
 import { APPROVED_BODIES } from "@/lib/sila/agency";
 import { BANK_TYPES } from "@/lib/sila/bank";
 import { CARRIAGE_TYPES, countriesBy, COUNTRY, DOC, DOC_GROUPS, GCC, INCOTERMS, incotermOf, onList, originGroup, PACKAGE_KINDS, POSTS, TRANSPORT_ITEMS, VEHICLES } from "@/lib/sila/catalog";
-import { bankDocsFor, detailedInvoice, isAsk, packingKept, statesOrigin } from "@/lib/sila/engine";
+import { asksBank, creditCallsFor, detailedInvoice, isAsk, packingKept, statesOrigin } from "@/lib/sila/engine";
 import { clock } from "@/lib/sila/env";
 import { validIban } from "@/lib/sila/parties";
 import { currencies, lineName, lineOf, tariffReady } from "@/lib/sila/tariff";
 import { lowerFirst, type Bi } from "@/lib/i18n";
 import { overLimit } from "@/lib/sila/limits";
-import { ENTERED_MAX, LINE_MAX, type Doc, type DocType, type Line, type Mode, type Shipment, type State } from "@/lib/sila/types";
+import { ENTERED_MAX, LINE_MAX, type Doc, type DocType, type Line, type Mode, type Payment, type Shipment, type State } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { btn, cx, field, label } from "../ui";
 import { useTx } from "./bits";
@@ -32,6 +32,8 @@ const TRANSPORT = [...SEA, ...AIR, ...ROAD];
 
 type Kind = "invoice" | "packing" | "origin";
 const kindOf = (t: DocType): Kind | undefined => (COMMERCIAL.includes(t) || t === "EXPORTDECL" ? "invoice" : PACKING.includes(t) ? "packing" : t === "COO" ? "origin" : undefined);
+/** A proforma's line asks what the offer is: the goods, how many, at what price; their code and origin are the commercial invoice's. */
+const bareLine = (type: DocType) => type === "PROFORMA";
 const blank = (origin: string): Line => ({ desc: { en: "", ar: "" }, hs: "", qty: 0, unit: "pcs", unitPrice: 0, value: 0, netKg: 0, grossKg: 0, packages: 0, origin });
 const r2 = (n: number) => Math.round(n * 100) / 100;
 
@@ -45,9 +47,8 @@ export function startEntry(type: DocType, s: Shipment, st: Pick<State, "docs" | 
   const k = kindOf(type);
   if (k) Object.assign(e, { lines: [blank("")] });
   if (k === "invoice") Object.assign(e, { currency: "", incoterm: "" });
-  // a proforma states how long it is valid: paid in advance, the importer pays within it; under a credit, it may state
-  // the day the buyer is to open the credit by
-  if (type === "PROFORMA") Object.assign(e, { validUntil: "", ...(s.payment === "lc" ? { creditBy: "" } : {}) });
+  // a proforma asks only what is done on it before shipment (asksBank, the amount paid in advance): the rest is the
+  // commercial invoice's (the owner, 31 October)
   // the importer's transfer: how much, in which currency, to which account (checked against the proforma)
   if (type === "SETTLE") Object.assign(e, { currency: "", payAccount: "" });
   // a certificate of analysis names the batches it reports on
@@ -126,7 +127,7 @@ function tooLong(e: Entered): { key: keyof typeof FIELD_NAMES; max: number; line
   }
 }
 
-export function entryProblem(type: DocType, e: Entered, tx: (en: string, ar: string) => string, codes: string[] = [], seller = false): string | null {
+export function entryProblem(type: DocType, e: Entered, tx: (en: string, ar: string) => string, codes: string[] = [], seller = false, payment?: Payment): string | null {
   // as the server holds them: a field that ran on (a reading of a whole routing as its flight) is shortened before signing
   const long = tooLong(e);
   if (long) {
@@ -145,13 +146,14 @@ export function entryProblem(type: DocType, e: Entered, tx: (en: string, ar: str
     if (!lines.length) return tx("Add the goods lines the document lists.", "أضيفوا بنود البضاعة الواردة في المستند.");
     // a line of the file's goods has the file's code (picked from Kuwait's tariff): one is checked only where the
     // document gives it, and asked only for a line the file doesn't have
-    const bad = lines.findIndex((l, i) => !l.desc.en.trim() || badCode(k, l.hs, codes[i]));
-    if (bad >= 0) return codes[bad] || k === "packing"
+    const bad = lines.findIndex((l, i) => !l.desc.en.trim() || (!bareLine(type) && badCode(k, l.hs, codes[i])));
+    if (bad >= 0) return bareLine(type) ? tx(`Line ${bad + 1}: a description.`, `البند ${bad + 1}: وصف.`) : codes[bad] || k === "packing"
       ? tx(`Line ${bad + 1}: a description, and the HS code (6 to 12 digits) where the document gives one.`, `البند ${bad + 1}: وصف، ورمز النظام المنسق (من 6 إلى 12 رقماً) إن ذكره المستند.`)
       : tx(`Line ${bad + 1}: a description and an HS code of 6 to 12 digits.`, `البند ${bad + 1}: وصف ورمز نظام منسق من 6 إلى 12 رقماً.`);
-    // a certificate of origin and a pro-forma state where each line's goods come from; the commercial invoice does unless
-    // a certificate of origin states it (Customs Instruction 43/2024: one is then asked of its sender, engine.ts reorigin)
-    const noOrigin = k === "packing" || type === "INV" ? -1 : lines.findIndex((l) => !l.origin);
+    // a certificate of origin states where each line's goods come from; the commercial invoice does unless a certificate
+    // of origin states it (Customs Instruction 43/2024: one is then asked of its sender, engine.ts reorigin); a proforma
+    // isn't asked it
+    const noOrigin = k === "packing" || type === "INV" || bareLine(type) ? -1 : lines.findIndex((l) => !l.origin);
     if (noOrigin >= 0) return tx(`Line ${noOrigin + 1}: pick the country of origin.`, `البند ${noOrigin + 1}: اختاروا بلد المنشأ.`);
     if (k === "invoice" && !e.currency) return tx("Pick the currency the document is in.", "اختاروا عملة المستند.");
     if (k === "invoice" && lines.some((l) => !(l.qty > 0) || !(l.value > 0))) return tx("Each line needs its quantity and value.", "يحتاج كل بند إلى الكمية والقيمة.");
@@ -161,10 +163,18 @@ export function entryProblem(type: DocType, e: Entered, tx: (en: string, ar: str
   if (TRANSPORT.includes(type) && e.consignee === undefined) return tx("Pick the consignee the document names.", "اختاروا المرسل إليه المذكور في المستند.");
   if (TRANSPORT.includes(type) && e.pol?.trim() && !e.polCode) return tx("Pick the place it was loaded at from the list.", "اختاروا مكان الشحن من القائمة.");
   if ((type === "INSCERT" || type === "INSPOL") && ((e.pol?.trim() && !e.polCode) || (e.pod?.trim() && !e.podCode))) return tx("Pick the places of the voyage from the list.", "اختاروا أماكن الرحلة من القائمة.");
-  // a pro-forma states the seller's bank: the credit is advised to the seller, and paid, through it
-  if (type === "PROFORMA" && (!e.payBank?.trim() || !e.payBic?.trim())) return seller
-    ? tx("Enter your bank and its SWIFT code, as your pro-forma states them.", "أدخلوا بنككم ورمز السويفت كما تذكرهما فاتورتكم المبدئية.")
-    : tx("Enter the seller's bank and its SWIFT code, as the pro-forma states them.", "أدخلوا بنك البائع ورمز السويفت كما تذكرهما الفاتورة المبدئية.");
+  // the seller's bank, where money moves on the document (asksBank)
+  if (asksBank(type, payment) && (!e.payBank?.trim() || !e.payBic?.trim() || !e.payAccount?.trim())) return type === "INV"
+    ? seller ? tx("Enter your bank, its SWIFT code and your account, as your invoice states them.", "أدخلوا بنككم ورمز السويفت وحسابكم كما تذكرها فاتورتكم.")
+      : tx("Enter the seller's bank, its SWIFT code and the account, as the invoice states them.", "أدخلوا بنك البائع ورمز السويفت والحساب كما تذكرها الفاتورة.")
+    : seller ? tx("Enter your bank, its SWIFT code and your account, as your proforma states them.", "أدخلوا بنككم ورمز السويفت وحسابكم كما تذكرها فاتورتكم المبدئية.")
+      : tx("Enter the seller's bank, its SWIFT code and the account, as the proforma states them.", "أدخلوا بنك البائع ورمز السويفت والحساب كما تذكرها الفاتورة المبدئية.");
+  // paid in advance: what the proforma asks before shipment, the deposit or the whole price (P1.1, P1.3a)
+  if (type === "PROFORMA" && payment === "advance") {
+    const sum = (e.lines ?? []).reduce((n, l) => n + (l.value || 0), 0);
+    if (!(Number(e.advance) > 0)) return tx("Enter the amount asked before shipment: the deposit, or the whole price.", "أدخلوا المبلغ المطلوب قبل الشحن: العربون أو كامل السعر.");
+    if (sum > 0 && Number(e.advance) > sum + 0.005) return tx("The amount asked before shipment is more than the goods' total.", "المبلغ المطلوب قبل الشحن أكبر من مجموع البضاعة.");
+  }
   // an IBAN carries its own check digits: one that fails them has a mistyped character
   if (e.payAccount?.trim() && /^[A-Z]{2}\d{2}/i.test(e.payAccount.trim()) && !validIban(e.payAccount)) return tx("The IBAN's check digits don't match: check each character.", "رقما التحقق في الآيبان لا يطابقان: راجعوا كل حرف ورقم.");
   if (e.payBic?.trim() && !/^[A-Z]{4}[A-Z]{2}[A-Z0-9]{2}([A-Z0-9]{3})?$/.test(e.payBic.trim().toUpperCase())) return tx("A SWIFT code is 8 or 11 letters and digits: bank, country, place, and an optional branch.", "رمز السويفت من 8 أو 11 حرفاً ورقماً: البنك والبلد والمكان وفرع اختياري.");
@@ -195,14 +205,14 @@ export const fileCodes = (s?: Pick<Shipment, "lines">) => s?.lines.map((l) => l.
 
 /** The fields the sender still has to fill before signing, as `entryProblem` asks them (a goods line's as
  * `lines.<i>.<field>`): marked red on the form until they're filled. */
-export function entryMissing(type: DocType, e: Entered, codes: string[] = []): string[] {
+export function entryMissing(type: DocType, e: Entered, codes: string[] = [], payment?: Payment): string[] {
   const out: string[] = [];
   if (!e.number?.trim()) out.push("number");
   const k = kindOf(type);
   if (k) (e.lines ?? []).forEach((l, i) => {
     if (!l.desc.en.trim()) out.push(`lines.${i}.desc`);
-    if (badCode(k, l.hs, codes[i])) out.push(`lines.${i}.hs`);
-    if (k !== "packing" && type !== "INV" && !l.origin) out.push(`lines.${i}.origin`);
+    if (!bareLine(type) && badCode(k, l.hs, codes[i])) out.push(`lines.${i}.hs`);
+    if (k !== "packing" && type !== "INV" && !bareLine(type) && !l.origin) out.push(`lines.${i}.origin`);
     if (k === "invoice") { if (!(l.qty > 0)) out.push(`lines.${i}.qty`); if (!(l.value > 0)) out.push(`lines.${i}.value`); }
     if (k === "packing") { if (!(l.packages > 0)) out.push(`lines.${i}.packages`); if (!(l.grossKg > 0)) out.push(`lines.${i}.grossKg`); }
   });
@@ -217,12 +227,16 @@ export function entryMissing(type: DocType, e: Entered, codes: string[] = []): s
     if (e.basis && e.basis !== "ce") { if (!e.body?.trim()) out.push("body"); if (!e.ter?.number?.trim()) out.push("ter.number"); }
     if (e.ter?.number?.trim() && !e.ter.tested) out.push("ter.tested");
   }
-  if (type === "PROFORMA") { if (!e.payBank?.trim()) out.push("payBank"); if (!e.payBic?.trim()) out.push("payBic"); }
+  if (asksBank(type, payment)) for (const f of ["payBank", "payBic", "payAccount"] as const) if (!e[f]?.trim()) out.push(f);
+  if (type === "PROFORMA" && payment === "advance" && !(Number(e.advance) > 0)) out.push("advance");
   return out;
 }
 
-/** The stated fields as the server takes them: dates in full, empty fields left out, lines with their sums. */
-export function entryOut(e: Entered): Entered {
+/** The stated fields as the server takes them: dates in full, empty fields left out, lines with their sums; and only what
+ * the form asks of the document (`type`, on a file paid by `payment`), never a reading it has no field for. */
+export function entryOut(e: Entered, type?: DocType, payment?: Payment): Entered {
+  if (type && !asksBank(type, payment)) e = { ...e, payBank: undefined, payBic: undefined, payAccount: undefined };
+  if (type === "PROFORMA") e = { ...e, validUntil: undefined, creditBy: undefined, lines: e.lines?.map((l) => ({ ...l, hs: "", origin: "", packages: 0, netKg: 0, grossKg: 0 })) };
   const out: Entered = {};
   const iso = (v: string) => homeAt(v.slice(0, 10), "09:00");
   for (const [k, v] of Object.entries(e)) {
@@ -275,7 +289,7 @@ function Check({ k }: { k: string }) {
 }
 
 export function EntryFields({ type, value, onChange, s, st, doubt = [], filled = [], law = [], by }: { type: DocType; value: Entered; onChange: (e: Entered) => void; s?: Shipment; st: Pick<State, "orgs" | "docs">; doubt?: string[]; filled?: string[]; law?: LawField[]; by?: string }) {
-  return <Doubt.Provider value={doubt}><Filled.Provider value={filled}><Law.Provider value={law}><Missing.Provider value={[...entryMissing(type, value, fileCodes(s)), ...lawMissing(value, law)]}>
+  return <Doubt.Provider value={doubt}><Filled.Provider value={filled}><Law.Provider value={law}><Missing.Provider value={[...entryMissing(type, value, fileCodes(s), s?.payment), ...lawMissing(value, law)]}>
     <Fields type={type} value={value} onChange={onChange} s={s} st={st} doubt={doubt} filled={filled} by={by} />
   </Missing.Provider></Law.Provider></Filled.Provider></Doubt.Provider>;
 }
@@ -344,8 +358,8 @@ function Fields({ type, value, onChange, s, st, doubt, filled, by }: { type: Doc
         </div><Check k="incoterm" /></div>
     );
   };
-  const num = (k: keyof Entered, lab: string) => (
-    <div><label htmlFor={`e-${k}`} className={label}>{lab}</label>
+  const num = (k: keyof Entered, lab: string, req = false) => (
+    <div><label htmlFor={`e-${k}`} className={label}>{lab}{req && <span className="text-bad"> *</span>}</label>
       <input id={`e-${k}`} type="number" min={0} step="any" value={value[k] === undefined ? "" : String(value[k])} onChange={(e) => set({ [k]: e.target.value === "" ? undefined : Number(e.target.value) } as Partial<Entered>)} className={cx(field, "ltr", d(k))} /><Check k={k} /></div>
   );
   const date = (k: "date" | "validUntil" | "produced" | "inspectedAt" | "latestShipment" | "creditBy" | "freeUntil" | "effective" | "charterParty", lab: string) => (
@@ -361,10 +375,8 @@ function Fields({ type, value, onChange, s, st, doubt, filled, by }: { type: Doc
         {text("number", tx("Number on the document", "الرقم على المستند"), { ltr: true, required: true })}
         {date("date", tx("Date on the document", "التاريخ على المستند"))}
         {COMMERCIAL.includes(type) && <>{currency(tx("Currency", "العملة"))}{incoterm()}</>}
-        {type === "PROFORMA" && date("validUntil", tx("Valid until, if it says", "سارية حتى، إن ذكرت"))}
-        {/* paid in advance, a proforma may ask only part of the price before shipment (a deposit) */}
-        {type === "PROFORMA" && s?.payment === "advance" && num("advance", tx("Asked in advance, if only part of the price", "المطلوب مقدماً، إن كان جزءاً من السعر"))}
-        {type === "PROFORMA" && s?.payment === "lc" && date("creditBy", tx("Credit to be opened by, if it says", "آخر موعد لفتح الاعتماد، إن ذُكر"))}
+        {/* paid in advance, what the proforma asks before shipment: a deposit, or the whole price */}
+        {type === "PROFORMA" && s?.payment === "advance" && num("advance", tx("Asked before shipment: the deposit, or the whole price", "المطلوب قبل الشحن: العربون أو كامل السعر"), true)}
         {type === "DO" && date("freeUntil", tx("Free time ends, if it says", "آخر يوم في المهلة المجانية، إن ذُكر"))}
         {/* uploaded by the importer's side as received, the delivery order names who issued it (the agent or the cargo
             terminal), for the filing package to say */}
@@ -381,12 +393,11 @@ function Fields({ type, value, onChange, s, st, doubt, filled, by }: { type: Doc
           <span>{tx("Partial shipment", "شحنة جزئية")}<span className="block text-[12px] text-muted">{tx("Tick if this invoice covers more goods than this shipment carries, the rest shipping separately.", "حدّدوها إذا كانت الفاتورة تشمل بضاعة أكثر مما تحمله هذه الشحنة، ويُشحن الباقي على حدة.")}</span></span></label>}
         {/* medical, health and cosmetic products: the Ministry of Health releases them on an invoice naming their maker */}
         {type === "INV" && !!s?.checklist.some((i) => i.rule === "G-RELREQ") && text("producerName", tx("Maker, as the invoice names it", "الشركة المصنعة كما تذكرها الفاتورة"))}
-        {/* the seller's bank a pro-forma states: the credit is advised, and paid, through it (an invoice's, where it was read) */}
-        {(type === "PROFORMA" || (type === "INV" && !!(value.payBank || value.payBic || value.payAccount))) && <>
-          {/* the seller filling its own pro-forma is asked for its own bank */}
-          <div className="sm:col-span-2">{text("payBank", by && by === s?.exporter ? tx("Your bank", "بنككم") : tx("Seller's bank", "بنك البائع"), { required: type === "PROFORMA" })}</div>
-          {text("payBic", tx("SWIFT code (BIC)", "رمز السويفت (BIC)"), { ltr: true, required: type === "PROFORMA", placeholder: "HDFCINBBDEL" })}
-          {text("payAccount", by && by === s?.exporter ? tx("Your account number or IBAN", "رقم حسابكم أو الآيبان") : tx("Account number or IBAN", "رقم الحساب أو الآيبان"), { ltr: true })}
+        {/* the seller's bank, where money moves on the document (asksBank); the seller filling its own is asked for its own */}
+        {asksBank(type, s?.payment) && <>
+          <div className="sm:col-span-2">{text("payBank", by && by === s?.exporter ? tx("Your bank", "بنككم") : tx("Seller's bank", "بنك البائع"), { required: true })}</div>
+          {text("payBic", tx("SWIFT code (BIC)", "رمز السويفت (BIC)"), { ltr: true, required: true, placeholder: "HDFCINBBDEL" })}
+          {text("payAccount", by && by === s?.exporter ? tx("Your account number or IBAN", "رقم حسابكم أو الآيبان") : tx("Account number or IBAN", "رقم الحساب أو الآيبان"), { ltr: true, required: true })}
         </>}
         {TRANSPORT.includes(type) && <>
           <div className="sm:col-span-2">{text("issuingBody", AIR.includes(type) ? tx("Issued by (the airline or forwarder)", "الجهة المصدرة (شركة الطيران أو وكيل الشحن)") : tx("Issued by (the carrier or forwarder)", "الجهة المصدرة (الناقل أو وكيل الشحن)"))}</div>
@@ -525,7 +536,7 @@ function Fields({ type, value, onChange, s, st, doubt, filled, by }: { type: Doc
           transport document once, as the file holds it (its sea waybill, its bill of lading) */}
       {type === "LC" && (() => {
         const tr = s?.checklist.find((i) => TRANSPORT_ITEMS.includes(i.type));
-        const usual = s ? [...new Set([...bankDocsFor(s).map((t) => (tr && CARRIAGE_TYPES.includes(t) ? tr.type : t)), ...s.checklist.map((i) => i.type).filter((t) => BANK_TYPES.includes(t))])] : [];
+        const usual = s ? [...new Set([...creditCallsFor(st, s).map((t) => (tr && CARRIAGE_TYPES.includes(t) ? tr.type : t)), ...s.checklist.map((i) => i.type).filter((t) => BANK_TYPES.includes(t))])] : [];
         return <Calls value={value.calls ?? []} usual={usual} names={tr ? { [tr.type]: tr.label } : {}} seller={s ? st.orgs[s.exporter]?.short : undefined} onChange={(calls) => set({ calls })} />;
       })()}
 
@@ -611,7 +622,7 @@ function LinesEditor({ kind, type, lines, onChange, origin, currency, codes, foo
           // where the document prints a different one; and origin where a document states it (not a packing list)
           const code = codes[i] || l.hs;
           const kw = /^\d{12}$/.test(code) ? lineOf(code) : undefined;
-          const askCode = !codes[i] || (!!l.hs && l.hs.slice(0, 6) !== codes[i].slice(0, 6)), askOrigin = kind !== "packing";
+          const askCode = !bareLine(type) && (!codes[i] || (!!l.hs && l.hs.slice(0, 6) !== codes[i].slice(0, 6))), askOrigin = kind !== "packing" && !bareLine(type);
           const span = askCode && askOrigin ? "sm:col-span-2" : askCode || askOrigin ? "sm:col-span-3" : "sm:col-span-4";
           return (
             <li key={i} className="rounded-xl border border-line bg-surface-solid/80 p-3">

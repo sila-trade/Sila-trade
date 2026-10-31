@@ -69,11 +69,19 @@ const SCALARS: Record<EntryKind, Scalar[]> = {
   credit: ["number", "date", "issuingBody", "currency", "total", "latestShipment", "validUntil", "calls", "cover", "availableWith", "rules", "amendment"],
   charges: ["number", "date", "issuingBody", "currency", "total", "premium"],
 };
-/** What a type states beyond its kind's form: a proforma, how long it is valid (paid in advance, the importer pays within it). */
+/** What a type states beyond its kind's form: a delivery order's free time, a bank's request's amount and day. */
 // (an insurance document: the voyage it covers and the day its cover takes effect, UCP 600 Art. 28(e), (f)(iii))
-export const EXTRA: Partial<Record<DocType, Scalar[]>> = { PROFORMA: ["validUntil", "creditBy"], DO: ["freeUntil"], BANKADV: ["currency", "total", "validUntil"],
+export const EXTRA: Partial<Record<DocType, Scalar[]>> = { DO: ["freeUntil"], BANKADV: ["currency", "total", "validUntil"],
   INSCERT: ["pol", "pod", "effective"], INSPOL: ["pol", "pod", "effective"] };
-const scalarsOf = (type: DocType, kind: EntryKind) => [...SCALARS[kind], ...(EXTRA[type] ?? [])];
+/**
+ * A type whose form asks less than its kind's: a proforma, the offer, only what is done on it before shipment (the goods,
+ * how many, at what price, the terms, the seller's bank): its codes, origin, packages and weights are the commercial
+ * invoice's (the owner, 31 October). Read nowhere else either, so nothing is kept unseen.
+ */
+export const ONLY: Partial<Record<DocType, { scalars: Scalar[]; lines: (keyof ReadLine)[] }>> = {
+  PROFORMA: { scalars: ["number", "date", "currency", "incoterm", "total", "issuingBody", "payBank", "payBic", "payAccount"], lines: ["desc", "qty", "unit", "unitPrice", "value"] },
+};
+export const scalarsOf = (type: DocType, kind: EntryKind) => ONLY[type]?.scalars ?? [...SCALARS[kind], ...(EXTRA[type] ?? [])];
 const LINE_FIELDS: Record<"invoice" | "packing" | "origin", (keyof ReadLine)[]> = {
   invoice: ["desc", "hs", "qty", "unit", "unitPrice", "value", "origin", "packages", "netKg", "grossKg", "model", "year"],
   packing: ["desc", "hs", "packages", "kind", "netKg", "grossKg", "batch", "produced", "expires", "model"],
@@ -107,7 +115,7 @@ export function toolFor(type: DocType) {
   if (!kind) return null;
   const props: Record<string, unknown> = Object.fromEntries(scalarsOf(type, kind).map((k) => [k, read(F[k])]));
   if (kind === "invoice" || kind === "packing" || kind === "origin") {
-    props.lines = { type: "array", maxItems: 200, description: "each goods line the document lists, in order", items: { type: "object", additionalProperties: false, properties: Object.fromEntries(LINE_FIELDS[kind].map((k) => [k, read(LINE_SPEC[k])])) } };
+    props.lines = { type: "array", maxItems: 200, description: "each goods line the document lists, in order", items: { type: "object", additionalProperties: false, properties: Object.fromEntries((ONLY[type]?.lines ?? LINE_FIELDS[kind]).map((k) => [k, read(LINE_SPEC[k])])) } };
   }
   if (kind === "certificate") props.covers = { type: "object", additionalProperties: false, properties: { packages: read(F.packages), netKg: read(F.netKg), batches: read({ type: "string", about: "the batch or lot numbers it covers, comma separated" }),
     models: read({ type: "string", about: "the model or type numbers it covers, comma separated" }) } };
@@ -156,7 +164,7 @@ export function compare(type: DocType, r: Reading, stated: Entered & { consignee
   const fields: Outcome["fields"] = {};
   if (!kind) return { agreed: 0, total: 0, fields };
   // only the fields the type's reader is asked for: anything else on the form isn't the reader's to get right
-  const lineAsked = new Set<string>(kind === "invoice" || kind === "packing" || kind === "origin" ? LINE_FIELDS[kind] : []);
+  const lineAsked = new Set<string>(kind === "invoice" || kind === "packing" || kind === "origin" ? ONLY[type]?.lines ?? LINE_FIELDS[kind] : []);
   const put = (k: string, read: ReadValue | undefined, s: unknown) => {
     const has = s !== undefined && s !== null && s !== "" && !(Array.isArray(s) && !s.length);
     if (!has) { if (read) fields[k] = "extra"; return; }

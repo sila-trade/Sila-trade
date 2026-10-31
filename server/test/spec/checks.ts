@@ -270,4 +270,14 @@ export const CHECKS: CheckCard[] = [
     ],
     cite: [],
   },
+  {
+    // (none where the seller has no verified account)
+    key: "account", rule: "The seller's account where money moves (the proforma's paid in advance or under a credit, the invoice's on open account, the importer's transfers) is the one the seller verified on Sila with its bank's letter.",
+    fails: "advice", corrects: "sender",
+    cases: [
+      { given: "the account the seller verified", then: "passes" },
+      { given: "another account", then: "advice" },
+    ],
+    cite: [],
+  },
 ];

@@ -64,7 +64,7 @@ export function AddDocument({ s, me, open, onClose, onSubmit, replace, send }: {
   const heading = "text-[13px] font-semibold text-fg";
   // what the law asks this document to state on this file: the form stars it, and won't sign while it's empty
   const law = LIVE && entry && entered ? lawRequires(me.st, s, entry.type, entered) : [];
-  const entryWrong = LIVE && entry && ready ? (entered ? entryProblem(entry.type, entered, tx, fileCodes(s), me.org.id === s.exporter) ?? (lawMissing(entered, law).length ? tx("Fill the fields marked red.", "املأ الحقول المعلّمة بالأحمر.") : null) : null) : null;
+  const entryWrong = LIVE && entry && ready ? (entered ? entryProblem(entry.type, entered, tx, fileCodes(s), me.org.id === s.exporter, s.payment) ?? (lawMissing(entered, law).length ? tx("Fill the fields marked red.", "املأ الحقول المعلّمة بالأحمر.") : null) : null) : null;
 
   return (
     <>
@@ -176,7 +176,7 @@ export function AddDocument({ s, me, open, onClose, onSubmit, replace, send }: {
             ...(LIVE && entry.type === "BANKADV" && entered?.validUntil ? [{ label: tx("By", "بحلول"), value: fmtDate(entered.validUntil, lang) }] : [])]
             : [{ label: tx("Document", "المستند"), value: L(docOn(s, entry.type)) }, { label: tx("Shipment", "الشحنة"), value: s.id, mono: true }, { label: tx("Into the file of", "إلى ملف"), value: L(me.st.orgs[s.importer].short) }, ...sharedWith(me, s, entry.type, L, tx)]}
           confirmLabel={send ? tx("Sign and send", "وقّعوا وأرسلوا") : tx("Sign and add", "وقّعوا وأضيفوا")} signer={{ name: me.person.name, role: me.person.role, org: me.org.name, unnamed: me.person.unnamed }}
-          onSigned={() => { const out = LIVE && entered ? entryOut(entered) : undefined; if (send) send.run(file ?? undefined, out); else addDocument(me.actor, s.id, entry.type, file ?? undefined, out, replace?.id); close(); }} />
+          onSigned={() => { const out = LIVE && entered ? entryOut(entered, entry.type, s.payment) : undefined; if (send) send.run(file ?? undefined, out); else addDocument(me.actor, s.id, entry.type, file ?? undefined, out, replace?.id); close(); }} />
       )}
     </>
   );

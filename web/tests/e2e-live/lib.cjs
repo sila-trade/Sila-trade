@@ -297,7 +297,14 @@ async function start() {
     return true;
   };
   /** the form's sign button: signs and sends, or says why it can't */
+  /** the seller's bank, where the document asks it and the suite left it empty (the commercial invoice on open account,
+   * the proforma paid in advance or under a credit: asksBank in components/sila/entry.tsx): its bank as its invoices state it */
+  const bankIfAsked = async (p) => {
+    for (const [id, v] of [["#e-payBank", "Bank of China, Zhongshan Branch"], ["#e-payBic", "BKCHCNBJ45A"], ["#e-payAccount", "7182 5560 3301 4497"]])
+      if (await p.locator(id).count() && !(await p.locator(id).inputValue())) await p.fill(id, v);
+  };
   const send = async (p, secret, what, button = /Sign and (send into the file|add)/) => {
+    await bankIfAsked(p);
     const b = p.getByRole("button", { name: button });
     if (await b.isDisabled()) return ok(false, `${what}: can't be signed: ${(await p.locator("[role=dialog]").innerText()).split("\n").slice(-4).join(" / ")}`);
     await b.click(); await p.waitForTimeout(400);
@@ -314,10 +321,13 @@ async function start() {
     await p.fill("#e-number", number); await p.fill("#e-date", day(-3)); await p.selectOption("#e-currency", currency);
     await p.fill("#l0-desc", desc); if (await p.locator("#l0-hs").count()) await p.fill("#l0-hs", hs); await p.fill("#l0-qty", String(qty)); await p.fill("#l0-unitPrice", String(unitPrice));
     if (await p.locator("#l0-origin").count()) await p.locator("#l0-origin").selectOption(origin).catch(() => p.fill("#l0-origin", origin));
-    await p.fill("#e-payBank", bank); await p.fill("#e-payBic", bic);
-    if (account && await p.locator("#e-payAccount").count()) await p.fill("#e-payAccount", account);
-    // (paid in advance in part: the deposit it asks before shipment)
-    if (advance) await p.fill("#e-advance", String(advance));
+    // (the seller's bank only where money moves on the proforma: paid in advance, or under a credit; then all three)
+    if (await p.locator("#e-payBank").count()) {
+      await p.fill("#e-payBank", bank); await p.fill("#e-payBic", bic);
+      await p.fill("#e-payAccount", account ?? "6222 0210 0112 3456 789");
+    }
+    // (paid in advance: what it asks before shipment, the deposit or the whole price)
+    if (await p.locator("#e-advance").count()) await p.fill("#e-advance", String(advance ?? Math.round(qty * unitPrice * 100) / 100));
     return ok(await send(p, secret, "the proforma invoice"), "the supplier sends its proforma invoice first, signed");
   };
   /**
@@ -482,7 +492,7 @@ async function start() {
     const sheet = await main(brk);
     ok(!/To the goods free to sell|After the filing|Record what the customs system shows|Customs release|Gate pass/.test(sheet), "nothing follows the filing on the sheet: Sila's part of the file ends there");
   };
-  return { B, OUT, out, ok, errs, expectRefusal, browser, pages, page, file, main, onPages: onPagesImpl, keycloak, signHere, state, until, takeShipment, filed, mailTo, bankLink, local, signIn, accept, register, registerOnLink, acceptSurrender, papers, openOnLink, send, proformaOnLink, freightOnLink, giveChecklist, verifyApp, release, setDates: setDatesImpl, shareWithBank, creditOnLink, day, finish, pickGoods: pickGoodsImpl, pickPlace: pickPlaceImpl, pickPort: pickPortImpl, blPort: blPortImpl, acceptOrder: acceptOrderImpl, certifyOrigin: certifyOriginImpl };
+  return { bankIfAsked, B, OUT, out, ok, errs, expectRefusal, browser, pages, page, file, main, onPages: onPagesImpl, keycloak, signHere, state, until, takeShipment, filed, mailTo, bankLink, local, signIn, accept, register, registerOnLink, acceptSurrender, papers, openOnLink, send, proformaOnLink, freightOnLink, giveChecklist, verifyApp, release, setDates: setDatesImpl, shareWithBank, creditOnLink, day, finish, pickGoods: pickGoodsImpl, pickPlace: pickPlaceImpl, pickPort: pickPortImpl, blPort: blPortImpl, acceptOrder: acceptOrderImpl, certifyOrigin: certifyOriginImpl };
 }
 
 /**

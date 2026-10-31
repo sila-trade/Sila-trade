@@ -2,7 +2,7 @@ import { COUNTRY, entryKind, PACKAGE_KINDS, packageKindOf, type EntryKind } from
 import { validIban } from "@core/parties";
 import type { DocType } from "@core/types";
 import { Unreadable } from "./claude";
-import { EXTRA, flightsIn, type ReadLine, type ReadValue, type Reading } from "./fields";
+import { EXTRA, flightsIn, ONLY, type ReadLine, type ReadValue, type Reading } from "./fields";
 import { ocrText, type OcrConfig } from "./ocr";
 import { garbled, hasText, pdfText, type TextLine } from "./text";
 
@@ -630,6 +630,12 @@ export async function readWithRules(type: DocType, bytes: Buffer, ocr?: OcrConfi
   if (type === "BANKADV" && !reading.validUntil) { const v = payByIn(lines.map((l) => l.text).join(" ")); if (v) reading.validUntil = rv(v.s, Math.min(0.8, v.conf)); }
   // (and what the type states beyond them: a delivery order's free time)
   const kept = generic ? Object.fromEntries(Object.entries(reading).filter(([k]) => k === "number" || k === "date" || (EXTRA[type] ?? []).includes(k as never))) as Reading : reading;
+  // (a type whose form asks less, a proforma: only what it asks, its lines too)
+  const only = ONLY[type];
+  if (only) {
+    for (const k of Object.keys(kept)) if (k !== "lines" && !only.scalars.includes(k as never)) delete (kept as Record<string, unknown>)[k];
+    if (kept.lines) kept.lines = kept.lines.map((l) => Object.fromEntries(Object.entries(l).filter(([k]) => only.lines.includes(k as keyof ReadLine))) as typeof l);
+  }
   return { reading: unreadOutOf(kept, lines.map((l) => l.text).join("\n")), ms: Date.now() - started };
 }
 

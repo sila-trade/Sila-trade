@@ -115,8 +115,10 @@ describe("the request for a credit", () => {
     expect(row("Delivery terms")).toBe("CFR Shuwaikh (Incoterms 2020)");
     // the buyer insures under CFR
     expect(row("Insurance")).toBe("By Gulf Horizon Trading, outside the credit");
-    // what the credit usually calls for is the beneficiary's, presented after shipment: not the import papers
-    expect(row("Documents to call for")).toMatch(/ presents them after shipment: Commercial invoice; packing list; certificate of origin; bill of lading to the order of Sila Test Bank$/);
+    // what the credit calls for is the beneficiary's, presented after shipment: not the import papers. The invoice states
+    // each line's origin, so no certificate of origin (rice from India: no duty-free origin); rice is food, so its
+    // packing list, for the batches and expiry (Customs Instruction 43/2024; the owner, 31 October)
+    expect(row("Documents to call for")).toMatch(/ presents them after shipment: Commercial invoice stating each line's origin; packing list; bill of lading to the order of Sila Test Bank$/);
     // no bank on the pro-forma: no row made up
     expect(row("Beneficiary's bank (advising bank)")).toBe("");
   });

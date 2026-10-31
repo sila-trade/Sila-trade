@@ -44,7 +44,7 @@ describe("another company sending a party's documents for it", () => {
     const fwd = handed(id)!;
     expect(st.orgs[fwd].name.en).toBe("Ningbo Ocean Link Logistics");
     // the forwarder's request carries what the supplier owes; the supplier waits on it, and may take it back
-    expect(req(id, fwd)?.keys).toEqual(expect.arrayContaining([item(id, "INV").key, item(id, "PL").key]));
+    expect(req(id, fwd)?.keys).toEqual(expect.arrayContaining([item(id, "INV").key, item(id, "BL").key]));
     expect(planOf("ningbo", id)).toMatchObject({ tone: "wait", title: "Ningbo Ocean Link Logistics sends your documents for you" });
     expect(planOf(fwd, id)).toMatchObject({ tone: "do" });
     expect(planOf(fwd, id).title).toMatch(/for Ningbo Everbright Lighting$/);
@@ -73,15 +73,15 @@ describe("another company sending a party's documents for it", () => {
 
   it("hands only the documents it chooses: the rest stay its own to send", () => {
     const id = open();
-    handOver(id, [item(id, "PL").key]);
+    handOver(id, [item(id, "INV").key]);
     const fwd = handed(id)!, by = { org: fwd, person: Object.values(st.people).find((p) => p.org === fwd)!.id };
-    expect(req(id, fwd)?.keys).toEqual([item(id, "PL").key]);
-    expect(() => COMMANDS.submitDocument(st, by, id, item(id, "INV").key, pdf("inv"), "link")).toThrow(expect.objectContaining({ code: "not_yours" }));
-    COMMANDS.submitDocument(st, by, id, item(id, "PL").key, pdf("pl"), "link", undefined, { number: "PL-1" });
-    expect(st.docs[item(id, "PL").doc!]).toMatchObject({ issuer: "ningbo", submittedBy: fwd, addedFor: "ningbo" });
-    // the supplier sends its invoice itself
+    expect(req(id, fwd)?.keys).toEqual([item(id, "INV").key]);
+    expect(() => COMMANDS.submitDocument(st, by, id, item(id, "BL").key, pdf("bl"), "link")).toThrow(expect.objectContaining({ code: "not_yours" }));
+    COMMANDS.submitDocument(st, by, id, item(id, "INV").key, pdf("inv"), "link", undefined, { number: "INV-1" });
+    expect(st.docs[item(id, "INV").doc!]).toMatchObject({ issuer: "ningbo", submittedBy: fwd, addedFor: "ningbo" });
+    // the supplier sends the rest itself (its bill of lading)
     expect(planOf("ningbo", id).tone).toBe("do");
-    // a document asked of it later stays its own: it handed only the packing list
+    // a document asked of it later stays its own: it handed only the invoice
     COMMANDS.askDocument(st, imp, id, "INSPECTION", "ningbo");
     expect(req(id, fwd)?.keys ?? []).not.toContain(item(id, "INSPECTION").key);
   });

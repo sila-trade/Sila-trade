@@ -45,6 +45,8 @@ export const CHECK_LAW: Record<string, { rule: Bi; cite: Cite[]; practice?: Bi }
     cite: cite("icc-ucp600", "14") },
   transfer: { rule: b("The importer's transfer matches the proforma: the amount and currency it asks before shipment, to the account it names.", "تحويل المستورد مطابق للفاتورة المبدئية: المبلغ والعملة المطلوبان قبل الشحن، إلى الحساب المذكور فيها."),
     cite: [], practice: b("A seller ships on funds received; a changed beneficiary account is the mark of payment fraud.", "يشحن البائع عند وصول الأموال؛ وتغيّر حساب المستفيد علامة احتيال في الدفع.") },
+  account: { rule: b("The seller's account on the proforma, on the invoice on open account, and on the importer's transfers is the one the seller verified on Sila with its bank's letter.", "حساب البائع في الفاتورة المبدئية، وفي الفاتورة التجارية بالحساب المفتوح، وفي تحويلات المستورد هو الحساب الذي وثّقه البائع في صلة بخطاب من بنكه."),
+    cite: [], practice: b("The importer pays into the seller's account, checked as the seller's (TRADE-FLOWS P1.1); a changed beneficiary account is the mark of payment fraud.", "يدفع المستورد إلى حساب البائع بعد التحقق من أنه حسابه (TRADE-FLOWS P1.1)؛ وتغيّر حساب المستفيد علامة احتيال في الدفع.") },
   validity: { rule: b("Each certificate is in force on the day the goods arrive.", "كل شهادة سارية يوم وصول البضاعة."),
     cite: cite("gcc-ccl", "48") },
   "certificate-goods": { rule: b("The health certificate is for the goods on the invoice.", "الشهادة الصحية صادرة للبضاعة الواردة في الفاتورة."),

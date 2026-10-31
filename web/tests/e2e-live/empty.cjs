@@ -174,6 +174,9 @@ const out = [];
     return true;
   };
   const send = async (what) => {
+    // (the seller's bank, where the document asks it: the commercial invoice on open account, asksBank)
+    for (const [id, v] of [["#e-payBank", "Bank of Ningbo"], ["#e-payBic", "BKNBCN2N"], ["#e-payAccount", "7182 5560 3301 4497"]])
+      if (await sp.locator(id).count() && !(await sp.locator(id).inputValue())) await sp.fill(id, v);
     const b = sp.getByRole("button", { name: /Sign and send into the file/ });
     if (await b.isDisabled()) { ok(false, `${what}: can't be signed: ${(await sp.locator("[role=dialog]").innerText()).split("\n").slice(-4).join(" / ")}`); return; }
     await b.click(); await sp.waitForTimeout(400);
@@ -185,7 +188,7 @@ const out = [];
   await sp.fill("#l0-desc", "LED panel lights 600x600 mm, 40 W"); if (await sp.locator("#l0-hs").count()) await sp.fill("#l0-hs", "940542000000");
   await sp.fill("#l0-qty", "2400"); await sp.fill("#l0-unitPrice", "9.80");
   if (await sp.locator("#l0-origin").count()) await sp.locator("#l0-origin").selectOption("CN").catch(() => sp.fill("#l0-origin", "CN"));
-  await sp.fill("#e-payBank", "Bank of Ningbo"); await sp.fill("#e-payBic", "BKNBCN2N");
+  if (await sp.locator("#e-payBank").count()) { await sp.fill("#e-payBank", "Bank of Ningbo"); await sp.fill("#e-payBic", "BKNBCN2N"); await sp.fill("#e-payAccount", "7182 5560 3301 4497"); }
   await send("the proforma invoice");
   ok(await open("Commercial invoice"), "then its link asks for the commercial invoice");
   await sp.fill("#e-number", "BW-INV-26-0117"); await sp.fill("#e-date", day(0)); await sp.selectOption("#e-currency", "USD");

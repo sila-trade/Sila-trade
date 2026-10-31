@@ -43,7 +43,8 @@ describe("how the goods travel, after opening", () => {
   it("bulk: under C terms the seller charters, and says so from its link; the bill and the weight certificate follow, its request with them", () => {
     const id = open();
     proforma(id);
-    expect(asked(id, "ningbo")).toContain(keyOf(id, "PL"));
+    // (no packing list asked before the invoice: the invoice decides it, Customs Instruction 43/2024)
+    expect(item(id, "PL")).toBeUndefined();
     COMMANDS.setCarriage(st, sup, id, { bulk: true });
     expect(file(id).bulk).toBe(true);
     expect(item(id, "BL")?.label.en).toBe("Charter party bill of lading");
@@ -55,7 +56,8 @@ describe("how the goods travel, after opening", () => {
     // and back into containers, by the importer
     COMMANDS.setCarriage(st, imp, id, { bulk: false });
     expect(file(id).bulk).toBeUndefined();
-    expect(item(id, "PL")).toBeDefined();
+    // (the packing list waits for the invoice again, which decides it)
+    expect(item(id, "PL")).toBeUndefined();
     expect(item(id, "WEIGHT")).toBeUndefined();
     expect(item(id, "BL")?.label.en).toBe("Bill of lading");
   });
@@ -263,7 +265,7 @@ describe("found walking every configuration against practice (WORKFLOW-GAPS §7)
     proforma(id);
     COMMANDS.handOver(st, sup, id, "wafra");
     expect(file(id).handedTo?.[0]).toMatchObject({ from: "ningbo", to: "wafra" });
-    expect(asked(id, "wafra")).toEqual(expect.arrayContaining([keyOf(id, "BL"), keyOf(id, "INV"), keyOf(id, "PL")]));
+    expect(asked(id, "wafra")).toEqual(expect.arrayContaining([keyOf(id, "BL"), keyOf(id, "INV")]));
     COMMANDS.submitDocument(st, as("wafra"), id, keyOf(id, "INV"), pdf("inv"), "link", undefined, { number: "INV-1", currency: "USD", total: 9000 });
     expect(st.docs[item(id, "INV")!.doc!]).toMatchObject({ issuer: "ningbo", submittedBy: "wafra" });
     // and taking it back leaves the forwarder its own: the bill and, as the agent at arrival in Kuwait, the delivery order

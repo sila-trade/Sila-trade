@@ -3,6 +3,7 @@ import path from "node:path";
 import zlib from "node:zlib";
 import { beforeAll, describe, expect, it } from "vitest";
 import { PDFDocument } from "pdf-lib";
+import { ONLY } from "../src/reader/fields";
 import { readWithRules } from "../src/reader/rules";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 import type { DocType } from "@core/types";
@@ -42,7 +43,10 @@ beforeAll(async () => {
     const fetcher = (async () => new Response(answer, { status: 200 })) as unknown as typeof fetch;
     const got = flat((await readWithRules(d.type, Buffer.from(await pdf.save()), { url: "http://ocr" }, fetcher)).reading as never);
     const t = (tally[`${d.lang} ${v}`] ??= { fields: 0, right: 0, blank: 0, marked: 0, sure: 0, wrong: [] });
+    // (only what the type's form asks: a proforma's codes, origin, packages and validity are the commercial invoice's, ONLY)
+    const only = ONLY[d.type as DocType];
     for (const [k, want] of Object.entries(d.truth)) {
+      if (only && !(k.startsWith("lines.") ? only.lines.includes(k.split(".").pop() as never) : only.scalars.includes(k as never))) continue;
       const g = got[k];
       t.fields++;
       if (!g) t.blank++;
@@ -54,9 +58,11 @@ beforeAll(async () => {
 }, 120_000);
 
 // what the rules read right from these answers on 26 October, of each group's fields, and the fields filled wrongly as
-// sure (the measurement on the scans themselves, infra/ocr/README.md, is within half a point of it)
+// sure (the measurement on the scans themselves, infra/ocr/README.md, is within half a point of it). Since 31 October a
+// proforma's 26 fields its form no longer asks (codes, origin, packages, validity) aren't measured: the other fields
+// read as before (549 of 574 and 563 of 574 then)
 const FLOOR: Record<string, { right: number; of: number; sure: number }> = {
-  "en scan": { right: 549, of: 574, sure: 0 }, "en photo": { right: 563, of: 574, sure: 1 },
+  "en scan": { right: 526, of: 548, sure: 0 }, "en photo": { right: 537, of: 548, sure: 1 },
   "ar scan": { right: 72, of: 96, sure: 0 }, "ar photo": { right: 78, of: 96, sure: 0 },
 };
 

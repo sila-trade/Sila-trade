@@ -16,11 +16,18 @@ live on the owner's word, in one deploy; this note then takes that day's date an
 - F35 (the owner, 31 October): a requested document is shared on by its sender, as it sends it or after, or by its
   asker once it is in, with other companies on the file, who are told.
 - F36 (the owner, 31 October): a file its importer cancelled leaves customs' desk.
+- F37 (the owner, 31 October): the invoice stands for the packing list only with the shipping marks, which its form now
+  asks.
+- F38 (the owner, 31 October): the proforma asks only what is done on it before shipment; the commercial invoice decides
+  the certificate of origin and the packing list, which is asked only once an invoice is in that doesn't cover it; a
+  credit application suggests a detailed invoice in their place; the seller's account is checked against the one it
+  verified on Sila.
+- The pack generator in the repo (`scripts/packs/`): every manual-run pack with its "00 What to select" per shipment.
 - CI (the owner, 1 November): the release run's walks in four jobs side by side, each auditing what its walks tell;
   nothing of the release run is run on the machine first (`CLAUDE.md`).
 
 ## Checks
 
-- `scripts/check.sh --db`; `choices`, `origin-packing`, `adaptive-rules`, `auto-release`, `checks`, `reach`,
+- `scripts/check.sh --db`; `proforma-invoice`, `several-invoices`, `several-suppliers`, `credit-request`, `core-spec`; `choices`, `origin-packing`, `adaptive-rules`, `auto-release`, `checks`, `reach`,
   `deal-terms`, `reader-rules`; the walks' turns "origin-uncertified" and "asks-around"; CI's release run; on hosted,
   run 14 again, the invoice form and a requested document.

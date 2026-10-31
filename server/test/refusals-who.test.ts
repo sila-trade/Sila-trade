@@ -51,7 +51,7 @@ describe("who may act: the refusals no test provoked", () => {
   });
   it("only the importer or its broker asks for documents", () => {
     const id = open();
-    const key = file(id).checklist.find((i) => i.type === "PL")!.key;
+    const key = file(id).checklist.find((i) => i.type === "INV")!.key;
     expect(code(() => COMMANDS.requestItems(st, seller(), id, "ningbo", [key]))).toBe("not_importer_side");
   });
   it("only the importer, or its broker under its appointment, sends a file to customs", () => {
@@ -99,7 +99,7 @@ describe("who may act: the refusals no test provoked", () => {
   });
   it("only a request still with its party is passed on, by the importer or its broker", () => {
     const id = open();
-    const key = file(id).checklist.find((i) => i.type === "PL")!.key;
+    const key = file(id).checklist.find((i) => i.type === "INV")!.key;
     expect(code(() => COMMANDS.passOn(st, seller(), id, [key]))).toBe("not_passable");
   });
 });

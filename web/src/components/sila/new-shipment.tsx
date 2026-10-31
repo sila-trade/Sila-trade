@@ -822,10 +822,8 @@ function Wizard() {
                       {items.map((i) => (
                         <li key={i.key} className="flex items-center justify-between gap-3 px-5 py-2.5 text-[12.5px]">
                           <span className="min-w-0"><span className="block truncate font-medium">{L(i.label)}</span><span className="block truncate text-[12px] text-muted">{dueWords(i) && <>{L(dueWords(i)!)} · </>}{agentRules.has(i.rule ?? "") ? (mode === "air" ? tx("The airline's cargo agent", "وكيل الشحن الجوي لشركة الطيران") : mode === "sea" && fwdName ? fwdName : tx("The carrier's shipping agent", "الوكيل الملاحي للناقل")) : f.forwarder && i.owner === draft.forwarder ? (fwdName || (forBroker ? tx(`${owns(clientName)} forwarder`, `وكيل شحن ${clientName}`) : tx("Your forwarder", "وكيل شحنكم"))) : i.owner === me.org.id ? tx("You", "أنتم") : (i.owner === importer || st.rules.find((r) => r.id === i.rule)?.owner === "importer") && forBroker ? (importer ? clientName : tx("Your client", "عميلكم")) : !st.orgs[i.owner] ? (supplierName || (forBroker ? tx("The supplier", "المورد") : tx("Your supplier", "المورد"))) : <OrgLine org={st.orgs[i.owner]} />}</span>
-                            {/* (the invoice may stand for it, Customs Instruction 43/2024: not for food, whose batches and expiry it gives) */}
-                            {i.type === "PL" && !packingKept(pst, pv) && <span className="block text-[12px] text-muted">{pv.payment === "lc"
-                              ? tx("Not needed if the invoice gives each line's packages and weights, and the credit doesn't call for it", "لا تلزم إذا ذكرت الفاتورة طرود كل بند ووزنه، ولم يطلبها الاعتماد")
-                              : tx("Not needed if the invoice gives each line's packages and weights", "لا تلزم إذا ذكرت الفاتورة طرود كل بند ووزنه")}</span>}</span>
+                            {/* (the commercial invoice decides it, Customs Instruction 43/2024: not for food, whose batches and expiry it gives) */}
+                            {i.type === "PL" && !packingKept(pst, pv) && <span className="block text-[12px] text-muted">{tx("Asked only if the commercial invoice doesn't give each line's packages and weights, and the shipping marks", "تُطلب فقط إذا لم تذكر الفاتورة التجارية طرود كل بند ووزنه، وعلامات الشحن")}</span>}</span>
                           {i.type === "MANDATE" && (signs || byEmail) && <span className="shrink-0 text-[12px] text-muted">{tx("Signed as the file opens", "يوقَّع عند فتح الملف")}</span>}
                         </li>
                       ))}

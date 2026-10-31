@@ -151,6 +151,7 @@ const goodsRows = (f) => [
   ["Goods", "Add more goods", "830210900000 · Other hinges"],
   ["Goods", "Approximate value", `USD ${num(f.total, 0)}`],
 ];
+const P10 = "PI-FWZ-26-0431";
 const SELECT10 = {
   title: "10. Door hardware by sea, paid in advance",
   sub: `Fawaz & co sells to Vas & co, CFR Shuwaikh Port, USD ${num(S10.total)}: 30% with the order, the balance against a copy of the bill of lading. The invoice gives each line's origin, packages and weights, and the shipping marks, so Sila asks for no certificate of origin and no packing list.`,
@@ -169,7 +170,9 @@ const SELECT10 = {
       ["Broker", "When documents come in", "Send them on automatically"],
     ] },
     { heading: "When Sila asks later", rows: [
-      ["Proforma: asked in advance, if only part of the price", num(DEPOSIT)],
+      ["Proforma: number, date, the lines, currency, delivery terms", `${P10}, ${day(S10.dates.pi)}, as printed`],
+      ["Proforma: the seller's bank, SWIFT code, account", `Najd Commercial Bank, NJCBSARI, ${SUPPLIER.bank.account}`],
+      ["Proforma: asked before shipment: the deposit, or the whole price", num(DEPOSIT)],
       ["Fawaz & co: Confirm the payment arrived", `${day(S10.dates.deposit)} (after 02)`],
       ["Invoice: each line's origin", "China, on both lines"],
       ["Invoice: Add packages and weights", "Handles 240 cartons, 1,920 kg net, 2,088 kg gross; hinges 100 cartons, 2,640 kg net, 2,790 kg gross"],
@@ -177,7 +180,7 @@ const SELECT10 = {
       ["Container number", `${S10.container} (its check digit holds)`],
       ["Fawaz & co: Confirm the balance arrived", `${day(S10.dates.balance)} (after 05)`],
       ["Shipping agent for the delivery order", AGENT.name],
-      ["Today's site, before the release", "No origin box on each line and no marks box: tick \"The invoice declares where the goods were made, and the exporter certifies it\""],
+      ["Today's site, before the release", "The proforma also asks each line's origin (China) and a validity (22 Nov 2026); the packing list is asked from the start and comes off once the invoice gives packages and weights. The invoice has no origin box on each line and no marks box: tick \"The invoice declares where the goods were made, and the exporter certifies it\""],
     ] },
     { heading: "Who uploads which file", rows: [
       ["Fawaz & co", "01 proforma, 03 invoice, 04 → 04 corrected bill of lading"],
@@ -192,7 +195,7 @@ const SELECT10 = {
 };
 const SELECT11 = {
   title: "11. Door hardware by road, open account",
-  sub: `Fawaz & co sells to Vas & co, DAP Nuwaiseeb border, USD ${num(S11.total)}, paid 30 days after the consignment note. The invoice gives no origin, packages, weights or marks, so Sila asks for the certificate of origin and keeps the packing list.`,
+  sub: `Fawaz & co sells to Vas & co, DAP Nuwaiseeb border, USD ${num(S11.total)}, paid 30 days after the consignment note. The invoice gives no origin, packages, weights or marks, so Sila asks for the certificate of origin and the packing list after it.`,
   sections: [
     { heading: "New shipment, as Vas & co", rows: [
       ["Supplier", "Who is your supplier?", "Fawaz & co"],
@@ -207,18 +210,20 @@ const SELECT11 = {
       ["Broker", "When documents come in", "Send them on automatically"],
     ] },
     { heading: "When Sila asks later", rows: [
+      ["Proforma: number, date, the lines, currency, delivery terms", `PI-FWZ-26-0432, ${day(S11.dates.pi)}, as printed`],
+      ["Invoice: the seller's bank, SWIFT code, account", `Najd Commercial Bank, NJCBSARI, ${SUPPLIER.bank.account}`],
       ["Invoice: each line's origin", "Leave empty"],
       ["Invoice: Add packages and weights", "Don't add them"],
       ["Invoice: shipping marks", "Leave empty"],
       ["Consignment note", `${S11.cmr}, ${S11.truck}`],
       ["Saudi import declaration: entitlement number", S11.entry.entitlement],
-      ["Today's site, before the release", "Leave \"The invoice declares where the goods were made, and the exporter certifies it\" unticked"],
+      ["Today's site, before the release", "The proforma also asks the seller's bank, each line's origin (China) and a validity (22 Nov 2026); the packing list is asked from the start. Leave \"The invoice declares where the goods were made, and the exporter certifies it\" unticked"],
     ] },
     { heading: "Who uploads which file", rows: [
       ["Fawaz & co", "01 proforma, 02 invoice, 03 packing list, 04 → 04 corrected certificate of origin, 05 consignment note, 06 Saudi import declaration"],
     ] },
     { heading: "What Sila should catch", rows: [
-      ["02 invoice", "Also needed: Certificate of origin; the invoice doesn't give each line's origin (Customs Instruction 43/2024). The packing list stays"],
+      ["02 invoice", "Also needed: Packing list; the invoice doesn't give each line's packages and gross and net weight. Also needed: Certificate of origin; the invoice doesn't give each line's origin (Customs Instruction 43/2024). Both asked of Fawaz & co after the invoice, never with the proforma"],
       ["04 certificate of origin v1", "Origin agrees and is certified: China on the file, Saudi Arabia on the certificate of origin"],
     ] },
   ],
@@ -249,6 +254,7 @@ It resells door hardware made in China, so both shipments are of Chinese origin:
 - **Container and B/L:** container ${S10.container}. B/L ${S10.bl}, to Vas & co.
 - **Opening the file:** by sea, post Shuwaikh Port, made in China, CFR, payment in advance, paper bill of lading.
 - **Payment:** 30% deposit (USD ${num(DEPOSIT)}) with the order and the balance (USD ${num(BALANCE)}) against a copy of the bill of lading. There is one MT103 copy for each transfer.
+- **Proforma:** number, date, lines, currency and delivery terms, the seller's bank, and the deposit asked before shipment. Nothing else: the HS code, origin, packages and weights are the invoice's.
 - **Invoice:** gives each line's origin, packages and weights, and the shipping marks: no certificate of origin and no packing list.
 - **Defect:** the bill of lading counts 330 cartons; the invoice says 340. Sila's "Weights and packages agree" check fails. Send \`04 Bill of lading (corrected)\`.
 - **Delivery order:** SMA-DO-26-8215 from Shuwaikh Maritime Agencies.
@@ -259,16 +265,16 @@ It resells door hardware made in China, so both shipments are of Chinese origin:
 - **Shipment:** ${num(S11.packages, 0)} cartons, ${num(S11.gross, 0)} kg.
 - **Transport:** CMR ${S11.cmr} from Najd Overland Transport, Riyadh to Nuwaiseeb. Expected 2 Nov 2026.
 - **Opening the file:** by road, post Nuwaiseeb border, made in China, DAP, open account.
-- **Invoice:** gives no origin, packages, weights or marks: Sila asks for the certificate of origin and keeps the packing list.
+- **Proforma:** number, date, lines, currency and delivery terms only; on open account the seller's bank is asked on the invoice.
+- **Invoice:** gives no origin, packages, weights or marks: Sila then asks for the certificate of origin and the packing list.
 - **Defect:** the Riyadh Chamber's certificate states the origin as Saudi Arabia; the goods are of China. Sila's "Origin agrees and is certified" check fails. Send \`04 Certificate of origin (corrected)\`.
-- **Other documents:** packing list, consignment note, and the Saudi import declaration at the first point of entry: ${S11.entry.number}, entitlement number ${S11.entry.entitlement}, the duty paid at Dammam (Customs Instruction 104/2017).
+- **Other documents:** the packing list (asked after the invoice), consignment note, and the Saudi import declaration at the first point of entry: ${S11.entry.number}, entitlement number ${S11.entry.entitlement}, the duty paid at Dammam (Customs Instruction 104/2017).
 
 All papers are invented. The container number and the IBAN carry valid check digits.
 `;
 
 // ------------------------------------------------------------------ the pack
 
-const P10 = "PI-FWZ-26-0431";
 const shipments = [
   { key: S10.key, select: SELECT10, docs: [
     ["01 Proforma invoice.pdf", proforma(S10, { number: P10, date: S10.dates.pi, validUntil: "2026-11-22",

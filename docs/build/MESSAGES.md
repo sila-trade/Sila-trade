@@ -568,7 +568,7 @@ for the file's particulars.
 | The goods changed: revise the draft bill of lading · {file} | تغيّرت البضاعة: عدّلوا مسودة بوليصة الشحن · {file} | bill_of_lading |
 | The goods changed: revise the draft sea waybill · {file} | تغيّرت البضاعة: عدّلوا مسودة البوليصة البحرية غير القابلة للتداول · {file} | bill_of_lading |
 
-## To the supplier (108)
+## To the supplier (112)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -600,6 +600,8 @@ for the file's particulars.
 | {name} needs {n} documents, under letter of credit {ref} · {file} | {name} تطلب {n} مستندات، بموجب الاعتماد {ref} · {file} | documents_asked |
 | {name} needs {n} documents; the credit {ref} calls for {n} of them | {name} تطلب {n} مستندات؛ يطلب الاعتماد {ref} {n} منها | notice only |
 | {name} needs {n} documents; the credit {ref} calls for {n} of them · {file} | {name} تطلب {n} مستندات؛ يطلب الاعتماد {ref} {n} منها · {file} | documents_asked |
+| {name} needs your commercial invoice | {name} تطلب فاتورتكم التجارية | documents_asked |
+| {name} needs your commercial invoice · {file} | {name} تطلب فاتورتكم التجارية · {file} | documents_asked |
 | {name} needs your proforma invoice | {name} تطلب فاتورتكم المبدئية | notice only |
 | {name} needs your proforma invoice · {file} | {name} تطلب فاتورتكم المبدئية · {file} | documents_asked |
 | {name} paid against your proforma invoice | دفعت {name} بموجب فاتورتكم المبدئية | notice only |
@@ -639,6 +641,8 @@ for the file's particulars.
 | Also needed: Certificate of origin · {file} | مطلوب أيضاً: شهادة المنشأ · {file} | documents_asked |
 | Also needed: Health certificate · {file} | مطلوب أيضاً: الشهادة الصحية · {file} | documents_asked |
 | Also needed: Inspection certificate · {file} | مطلوب أيضاً: شهادة الفحص · {file} | documents_asked |
+| Also needed: invoice {n} · {file} | مطلوب أيضاً: الفاتورة {n} · {file} | notice only |
+| Also needed: invoice {n} and its certificate of origin · {file} | مطلوب أيضاً: الفاتورة {n} وشهادة منشئها · {file} | notice only |
 | Also needed: invoice {n} and its packing list · {file} | مطلوب أيضاً: الفاتورة {n} وقائمة تعبئتها · {file} | notice only |
 | Also needed: invoice {n} its packing list and certificate of origin · {file} | مطلوب أيضاً: الفاتورة {n} وقائمة تعبئتها وشهادة منشئها · {file} | request |
 | Also needed: Packing list · {file} | مطلوب أيضاً: قائمة التعبئة · {file} | documents_asked |

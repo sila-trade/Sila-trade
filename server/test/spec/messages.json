@@ -1106,6 +1106,26 @@
    ]
   },
   {
+   "en": "{name} needs your commercial invoice",
+   "ar": "{name} تطلب فاتورتكم التجارية",
+   "to": [
+    "supplier"
+   ],
+   "mail": [
+    "documents_asked"
+   ]
+  },
+  {
+   "en": "{name} needs your commercial invoice · {file}",
+   "ar": "{name} تطلب فاتورتكم التجارية · {file}",
+   "to": [
+    "supplier"
+   ],
+   "mail": [
+    "documents_asked"
+   ]
+  },
+  {
    "en": "{name} needs your freight invoice",
    "ar": "{name} تطلب فاتورة الشحن",
    "to": [
@@ -2335,6 +2355,22 @@
    "mail": [
     "documents_asked"
    ]
+  },
+  {
+   "en": "Also needed: invoice {n} · {file}",
+   "ar": "مطلوب أيضاً: الفاتورة {n} · {file}",
+   "to": [
+    "supplier"
+   ],
+   "mail": []
+  },
+  {
+   "en": "Also needed: invoice {n} and its certificate of origin · {file}",
+   "ar": "مطلوب أيضاً: الفاتورة {n} وشهادة منشئها · {file}",
+   "to": [
+    "supplier"
+   ],
+   "mail": []
   },
   {
    "en": "Also needed: invoice {n} and its packing list · {file}",

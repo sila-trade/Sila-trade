@@ -35,15 +35,14 @@ beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
 beforeEach(() => { resetEnv(); setEnv({ fabricate: false, now: () => Date.parse(AT) }); st = seed(AT); });
 
 describe("several suppliers in one shipment", () => {
-  it("another supplier joins through its own invoice and packing list, asked of it from its own link", () => {
+  it("another supplier joins through its own invoice, asked of it from its own link; its packing list follows that invoice", () => {
     const id = open();
     second(id);
     const b = other(id);
     expect(st.orgs[b].name.en).toBe("Yiwu Sunrise Toys Co., Ltd.");
     expect(item(id, "INV", 2).owner).toBe(b);
-    expect(item(id, "PL", 2).owner).toBe(b);
-    expect(req(id, b)?.keys).toEqual(expect.arrayContaining([item(id, "INV", 2).key, item(id, "PL", 2).key]));
-    expect([...st.notices.filter((n) => n.org === b).map((n) => n.title.en), ...st.mails.filter((m) => m.to === b).map((m) => m.subject.en)].some((x) => /needs \d documents/.test(x))).toBe(true);
+    expect(req(id, b)?.keys).toEqual([item(id, "INV", 2).key]);
+    expect([...st.notices.filter((n) => n.org === b).map((n) => n.title.en), ...st.mails.filter((m) => m.to === b).map((m) => m.subject.en)].some((x) => /needs your commercial invoice/.test(x))).toBe(true);
     // what it sends is its own, and its prices stay between it and the importer
     COMMANDS.submitDocument(st, as(b), id, item(id, "INV", 2).key, pdf("inv2"), "link", undefined, { number: "SR-INV-1", currency: "USD", total: 4000 });
     const inv2 = item(id, "INV", 2).doc!;
