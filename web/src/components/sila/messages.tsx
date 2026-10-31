@@ -279,7 +279,7 @@ export function Thread({ me, other, person: asked, shipment, files, types, class
           )}
           <textarea ref={box} value={text} onChange={(e) => setText(e.target.value)} rows={1}
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(); } }}
-            placeholder={tx(`Message ${toName}`, `رسالة إلى ${toName}`)} style={{ outline: "none" }}
+            placeholder={tx(`Message ${toName}`, `رسالة إلى ${toName}`)} aria-label={tx(`Message ${toName}`, `رسالة إلى ${toName}`)} style={{ outline: "none" }}
             className="block w-full resize-none bg-transparent px-3.5 pb-1 pt-2.5 text-[14px] text-fg outline-none placeholder:text-faint max-sm:text-[16px]" />
           <div className="flex items-center justify-between gap-2 px-1.5 pb-1.5">
             <LinkMenu files={openFiles} file={file} setFile={setFile} types={docTypes} setType={setType} oneFile={oneFile} />

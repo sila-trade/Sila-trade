@@ -429,7 +429,8 @@ export function repack(st: Pick<State, "docs" | "rules" | "posts">, s: Shipment,
  * Instruction 43/2024). An invoice sent before the form asked it says nothing either way, and asks nothing.
  */
 export const uncertifiedInvoices = (st: Pick<State, "docs">, s: Shipment) =>
-  s.checklist.filter((i) => i.type === "INV" && !i.question && !!i.doc && st.docs[i.doc]?.originCertified === false);
+  s.checklist.filter((i) => i.type === "INV" && !i.question && !!i.doc
+    && (st.docs[i.doc]?.originCertified === false || (i.originUnasked === i.doc && st.docs[i.doc]?.originCertified === undefined)));
 
 /**
  * The certificate of origin follows each invoice as its packing list does (repack): of goods from outside the GCC and
@@ -700,9 +701,11 @@ export function partDocs(st: Pick<State, "docs"> & Partial<Pick<State, "papers">
 /** Several invoices or packing lists read as one: the lines together, the totals added (unless one doesn't state it). */
 function together(ds: Doc[]): Doc {
   const sum = (k: "total" | "packages" | "grossKg" | "netKg") => ds.every((d) => d[k] !== undefined) ? Math.round(ds.reduce((n, d) => n + (d[k] ?? 0), 0) * 1000) / 1000 : undefined;
-  // a total in more than one currency isn't one sum
+  // a total in more than one currency isn't one sum: each line keeps its own invoice's currency, to be converted at its
+  // own rate (the customs value, the duty)
   const oneCurrency = new Set(ds.map((d) => d.currency?.trim().toUpperCase()).filter(Boolean)).size <= 1;
-  return { ...ds[0], number: ds.map((d) => d.number).join(", "), lines: ds.flatMap((d) => d.lines ?? []), total: oneCurrency ? sum("total") : undefined,
+  const lines = ds.flatMap((d) => (d.lines ?? []).map((l) => (oneCurrency || !d.currency ? l : { ...l, currency: d.currency.trim().toUpperCase() })));
+  return { ...ds[0], number: ds.map((d) => d.number).join(", "), lines, total: oneCurrency ? sum("total") : undefined,
     packages: sum("packages"), grossKg: sum("grossKg"), netKg: sum("netKg") };
 }
 
@@ -1730,7 +1733,7 @@ export function originClaim(st: Pick<State, "docs" | "orgs">, s: Shipment) {
   // each line's duty if the claim failed: its value at the rate the file would pay (none under its exemption or on duty
   // paid at the first point of entry), the duty
   const rateOf = stakeRate(st, s);
-  const goods = lines.map((l) => { const rate = rateOf({ ...l, origin: "" }); return { l, rate, kwd: Math.round(toKwd(l.value, cur.currency) * rate * 10) / 1000, value: Math.round(toKwd(l.value, cur.currency) * 1000) / 1000 }; });
+  const goods = lines.map((l) => { const rate = rateOf({ ...l, origin: "" }), c = l.currency ?? cur.currency; return { l, rate, kwd: Math.round(toKwd(l.value, c) * rate * 10) / 1000, value: Math.round(toKwd(l.value, c) * 1000) / 1000 }; });
   const stake = Math.round(goods.reduce((a, g) => a + g.kwd, 0));
   const producer = coo?.producer ? st.orgs[coo.producer] : undefined;
   const exp = st.orgs[s.exporter];
@@ -1844,7 +1847,7 @@ function originCheck(st: Pick<State, "docs" | "orgs">, s: Shipment, inv?: Doc): 
     const form = coo.form === "gcc" ? b("GCC certificate", "الشهادة الخليجية") : b("Arab certificate", "الشهادة العربية");
     const each = left.slice(0, 2).map((l) => {
       const arab = originGroup(l.origin) === "arab" && coo.form !== "arab";
-      const duty = Math.round(toKwd(l.value, invoiceCurrency(st, s)) * stakeRate(st, s)({ ...l, origin: "" }) * 10) / 1000;
+      const duty = Math.round(toKwd(l.value, l.currency ?? invoiceCurrency(st, s)) * stakeRate(st, s)({ ...l, origin: "" }) * 10) / 1000;
       return b(`${l.desc.en}, of ${landIn(l.origin).en}, isn't on the ${form.en}: no certificate of origin on the file covers it${arab ? " (duty-free under GAFTA needs an Arab certificate of origin)" : ""}${duty ? `; about KWD ${fmt(Math.round(duty))} duty without one` : ""}`,
         `${l.desc.ar}، منشؤها ${land(l.origin).ar}، ليست في ${form.ar}: لا تغطيها شهادة منشأ في الملف${arab ? " (الإعفاء ضمن منطقة التجارة الحرة العربية يحتاج شهادة منشأ عربية)" : ""}${duty ? `؛ نحو ${fmt(Math.round(duty))} د.ك رسوماً دونها` : ""}`);
     });

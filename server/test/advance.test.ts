@@ -150,6 +150,9 @@ describe("advance payment, in the order practice runs it", () => {
     const v = viewFor(st, "wafra").shipments.find((x) => x.id === id)!;
     expect(v.advancePending).toBe(true);
     expect(v.advanceReceived).toBeUndefined();
+    // (the seller's proforma first: the importer pays against it; finding 70)
+    expect(planOf("wafra", id).title).toBe("Waiting for Ningbo Everbright Lighting's proforma invoice");
+    send(id, "PROFORMA");
     expect(planOf("wafra", id).title).toMatch(/^Waiting for .* payment to /);
     COMMANDS.confirmPayment(st, seller, id);
     expect(asked(id, "wafra").length).toBeGreaterThan(0);

@@ -68,8 +68,17 @@ let t;
   st = await until(col, (x) => fileOf(x, rice)?.origin.country === "TH");
   { const s = fileOf(st, rice);
     ok(s?.origin.country === "TH" && s.origin.from === "IN", `the importer corrects the origin: Thailand, the goods still leaving India (${JSON.stringify(s?.origin)})`);
-    ok(s?.originals?.how === "telex", `and agrees a telex release with the supplier (${JSON.stringify(s?.originals)})`); }
+    // the telex release changes the order the supplier accepted: put to the supplier, the order standing until it
+    // answers (the owner's choice A, 31 October)
+    ok(s?.originals?.how !== "telex" && s?.order?.change?.c?.telex === true, `the telex release is put to the supplier, which accepted the order (${JSON.stringify(s?.order?.change?.lines?.map((l) => l.en))})`); }
+  ok(/Change to the order, waiting for Kohinoor/.test(await main(col)), "the importer's file says the change waits for the supplier");
   await col.screenshot({ path: `${t.OUT}/choices-2-importer-corrects.png`, fullPage: true });
+  await sp.goto("about:blank"); await sp.goto(`${B}/request/?t=${sp.link}`); await sp.waitForTimeout(1800);
+  ok(/changed its order/.test(await sp.locator("#order-change").innerText().catch(() => "")) && /Original bills of lading: by courier → released by telex at origin/.test(await sp.locator("#order-change").innerText().catch(() => "")),
+    "the supplier's link shows the change, from what to what");
+  await sp.locator("#order-change").getByRole("button", { name: /^Accept the change$/ }).click(); await sp.waitForTimeout(1500);
+  st = await until(col, (x) => fileOf(x, rice)?.originals?.how === "telex");
+  ok(fileOf(st, rice)?.originals?.how === "telex" && !fileOf(st, rice)?.order?.change, `the supplier accepts it: the telex release stands (${JSON.stringify(fileOf(st, rice)?.originals)})`);
 
   // ---- LED panels on open account: the supplier holds the original bills, and has the bill released by telex at release
   const leds = await opening({ name: "Ningbo Brightway Lighting Co., Ltd.", email: "export@brightway.example", country: "CN", codes: ["940542000000"], terms: /^CIF/, pay: /^Open account/ });

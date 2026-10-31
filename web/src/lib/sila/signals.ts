@@ -102,11 +102,11 @@ export function valueReview(st: State, s: Shipment) {
     const from = land(l.origin);
     let bench: ValueFinding;
     if (uplift === undefined) bench = { state: "none", text: b("Compared once the freight invoice is in: the benchmark is a CIF price", "يُقارن حين تصل فاتورة الشحن: السعر المرجعي سعر CIF") };
-    else if (!hasRate(currency)) bench = { state: "none", text: b(`No exchange rate for ${currency}`, `لا سعر صرف لعملة ${currency}`) };
+    else if (!hasRate(l.currency ?? currency)) bench = { state: "none", text: b(`No exchange rate for ${l.currency ?? currency}`, `لا سعر صرف لعملة ${l.currency ?? currency}`) };
     else if (!lineKg(l)) bench = { state: "none", text: b("No net weight on the invoice or packing list line to compare a price per kilo", "لا وزن صافياً في بند الفاتورة أو قائمة التعبئة لمقارنة السعر للكيلو") };
     else {
       // (far above it is weighed on the measure kinder to the trader that way, as its signal is)
-      const terms = { currency, uplift, rate: rateOf(l) }, under = valuationOf(l, terms, st.benchmarks);
+      const terms = { currency: l.currency ?? currency, uplift, rate: rateOf(l) }, under = valuationOf(l, terms, st.benchmarks);
       const v = under && under.ratio > FAR_ABOVE ? valuationOf(l, terms, st.benchmarks, "over") ?? under : under;
       if (!v) bench = { state: "none", text: noBenchmark(st, hs6, l.origin, from) };
       else {
@@ -207,7 +207,7 @@ export function signalsOf(st: State, s: Shipment, now = clock()): Signal[] {
   const uplift = cifUplift(st, s), level = LOOK_CLOSELY, pct = Math.round(level * 100), rateOf = stakeRate(st, s);
   const whose = b("the level of the EU's published method", "وهو مستوى الطريقة المنشورة للاتحاد الأوروبي");
   for (const l of uplift === undefined ? [] : weighedLines(st, s)) {
-    const at = { currency: invoiceCurrency(st, s), uplift, rate: rateOf(l) };
+    const at = { currency: l.currency ?? invoiceCurrency(st, s), uplift, rate: rateOf(l) };
     // far above them, more than three times their price on the measure kinder to the trader, whatever the duty: medium,
     // nothing being at stake; what it means is customs' to judge (the owner, 30 October)
     const over = valuationOf(l, at, st.benchmarks, "over");

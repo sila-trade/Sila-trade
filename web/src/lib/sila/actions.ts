@@ -25,7 +25,7 @@ import { type BriefFigures, monthName } from "./brief";
 import { isAdmin, isLicensed } from "./roles";
 import { sendsFor, addsFor, approveBlockers, fileBlockers, outcomeBlockers, prepareBlockers, submitBlockers } from "./procedure";
 import { flag, need, needNone, type Blocker } from "./refuse";
-import { askableOf, canAskDocument, canAddSupplier, canChooseSender, senderChoosable, canAskFinancing, canAnswerFinancing, canRecordSale, financeable, saleBeforeRelease, canHandOver, handTargets, canReleaseByTelex, canSetCarriage, bankJoined, creditsToDraw, remindable, canRecordGuarantee, canReturnGuarantee, canReceiveBills, canRecordDutyExempt, exemptLines, canReturnOriginals, canRecordAfterFiling, canCheckCredit, canConfirmBalance, canConfirmPayment, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canAskImporter, canPlanAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, claimsAccount, canClearFiles, canRecordExemption, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canCloseCompany, seatEndBlock, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canAnswerShipment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, eblActive, canSendEblAway, canAnswerSurrender, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerOrderChange, canWithdrawOrderChange, canAnswerCollection, canReleaseGoods, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment, declinableAs, bankHolds, creditStands, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel, canRecordBankReleaseFromNotice, canSetBackstop, canRecordStep, canAddInvoice, canNameBroker } from "./policy";
+import { askableOf, canAskDocument, canAddSupplier, canChooseSender, senderChoosable, canAskFinancing, canAnswerFinancing, canRecordSale, financeable, saleBeforeRelease, canHandOver, handTargets, canReleaseByTelex, canSetCarriage, bankJoined, creditsToDraw, remindable, canRecordGuarantee, canReturnGuarantee, canReceiveBills, canRecordDutyExempt, exemptLines, canReturnOriginals, canRecordAfterFiling, canCheckCredit, canConfirmBalance, canConfirmPayment, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canAskImporter, canPlanAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, claimsAccount, canClearFiles, canRecordExemption, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canCloseCompany, seatEndBlock, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canAnswerShipment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, eblActive, canSendEblAway, canAnswerSurrender, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerOrderChange, canWithdrawOrderChange, canAnswerCollection, canReleaseGoods, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment, declinableAs, bankHolds, creditStands, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel, canRecordBankReleaseFromNotice, canSetBackstop, canRecordStep, canAddInvoice, canNameBroker} from "./policy";
 import { NAMES_SIGNERS, namedAs, surrenderee, validBic, validCarrierCode, validLei } from "./parties";
 import { bankAtWork, bankSpace, commercialSet, CUSTOMS, docsOn, inForce, needsDoc, releasePlan, seesChecklist, seesDoc, toRelease, usersOf, getsLater } from "./view";
 import type { MailKind } from "./mail";
@@ -2969,12 +2969,17 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
     const from = s.origin.from ?? s.origin.country;
     s.origin = { country: c.origin, ...(from !== c.origin ? { from } : {}), ...(s.origin.place ? { place: s.origin.place } : {}), ...(s.origin.locode ? { locode: s.origin.locode } : {}) };
     s.lines = s.lines.map((l) => (l.estimate ? { ...l, origin: c.origin! } : l));
+    // an invoice in that was never asked whether it states the origin certified (sent under a GCC or Arab origin, or
+    // before the question was asked) counts as not stating it under the new origin, until a corrected one does
+    for (const i of s.checklist) if (i.type === "INV" && !i.question && i.doc && st.docs[i.doc]?.originCertified === undefined) i.originUnasked = i.doc;
     // the certificate of origin's form follows (GCC, Arab, other), and the goods' approvals by origin
     const moved = recarry(st, s), goods = retariff(st, s);
     moved.added.push(...goods.added); moved.dropped.push(...goods.dropped);
     for (const it of moved.added) addEvent(s, now(), b(`Added for the origin: ${it.label.en}`, `أُضيف للمنشأ: ${it.label.ar}`), b("Sila", "صلة"));
     for (const it of moved.dropped) addEvent(s, now(), b(`No longer needed for the origin: ${it.label.en}`, `لم يعد مطلوباً للمنشأ: ${it.label.ar}`), b("Sila", "صلة"));
     requestsFollow(st, s, s.importer, moved);
+    // and the certificate each invoice calls for under the new origin, asked of its sender with the reason
+    applyInvoice(st, s);
     agenciesLeft(st, s);
     changed.push(b("country of origin", "بلد المنشأ"));
   }
@@ -3048,6 +3053,14 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
   if (put) putOrderChange(st, a, s, put);
   if (!changed.length) return;
   recheck(st, s);
+  // a declaration prepared from the file as it was is prepared again from the corrected one: back to be prepared, with
+  // what changed said to its broker (the licensed broker approves it on the file as it now stands)
+  const onSheet = ["goods", "payment", "delivery terms", "country of origin", "supplier", "transport document", "originals", "letter of credit"];
+  const reprepare = s.declaration.state === "draft" && changed.some((x) => onSheet.includes(x.en));
+  if (reprepare) {
+    s.declaration = { ...s.declaration, state: "not_ready", preparedBy: undefined, preparedAt: undefined };
+    addEvent(s, now(), b("The declaration is to be prepared again: the file's details changed after it was prepared", "يُعَدّ البيان مجدداً: تغيّرت تفاصيل الملف بعد إعداده"), b("Sila", "صلة"), "gov");
+  }
   const list = { en: changed.map((x) => x.en).join(", "), ar: changed.map((x) => x.ar).join("، ") };
   addEvent(s, now(), b(`Details corrected: ${list.en}`, `صُحّحت التفاصيل: ${list.ar}`), nameOf(st, a));
   // each party hears what concerns it, each change from what to what: the goods, the terms and the parties go to
@@ -3067,6 +3080,7 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
     changed.some((x) => x.en === "forwarder") && line(b("Forwarder", "وكيل الشحن"), name(before.forwarder), name(s.forwarder)),
     changed.some((x) => x.en === lowerAgent(s.mode).en) && line(agentRole(s.mode), name(before.agent), name(s.agent)),
     which === "all" && changed.some((x) => x.en === "broker") && line(b("Customs broker", "المخلّص الجمركي"), name(before.broker), name(s.broker ?? s.awaitingBroker)),
+    which === "all" && reprepare && b("Declaration: prepared → to prepare again, from the corrected file", "البيان: مُعَدّ ← يُعَدّ مجدداً من الملف المصحّح"),
   ].filter((x): x is Bi => !!x);
   const shared = changed.filter((x) => x.en !== "broker"), brokers = [...new Set([was, s.broker].filter((x): x is string => !!x))];
   // only the broker changed: the broker it was taken from reads that, not a correction
@@ -5598,6 +5612,7 @@ export function removeMember(st: State, a: Actor, personId: string) {
   need(p && !p.left && p.org === a.org, "not_colleague", "That person isn't on your team", "هذا الشخص ليس في فريقكم");
   need(p.id !== by.id, "own_access", "Admins change others' access, not their own", "يغيّر المسؤول صلاحيات غيره لا صلاحياته");
   need(ws !== "customs" || (p.post === by.post && !p.admin), "other_post", "A head of post removes officers of that post only", "لا يزيل رئيس المركز إلا موظفي مركزه");
+  leavesBehind(st, p, "theirs");
   seatEnds(st, p);
   audit(st, a, ws, b(`Removed ${owns(p.name.en)} access`, `ألغى صلاحية ${p.name.ar}`), p.post);
 }
@@ -6344,7 +6359,11 @@ export function withdrawAsk(st: State, a: Actor, shipId: string, key: string) {
   s.checklist = s.checklist.filter((i) => i !== it);
   for (const r of st.requests) if (r.shipment === s.id && r.keys.includes(key)) { r.keys = r.keys.filter((k) => k !== key); if (!r.keys.length && r.state === "open" && r.to !== s.importer) r.state = "done"; }
   addEvent(s, now(), b(`${orgName(st, a.org).en} no longer asks for the ${lowerFirst(it.label.en)}`, `لم تعد ${orgName(st, a.org).ar} تطلب ${it.label.ar}`), nameOf(st, a));
-  notify(st, wsOf(st, it.owner), it.owner, b(`A document is no longer asked · ${s.id}`, `لم يعد مستند مطلوباً · ${s.id}`), b(`${orgName(st, a.org).en} withdrew its ask for the ${lowerFirst(it.label.en)}.`, `سحبت ${orgName(st, a.org).ar} طلبها ${it.label.ar}.`), fileHref(wsOf(st, it.owner), s.id), { mail: "update" });
+  // the invoice's own reason may still call for it (Customs Instruction 43/2024: a certificate of origin where the
+  // invoice doesn't state the origin certified, a packing list where it doesn't give each line's packages and weights):
+  // asked again for that reason, its sender told why, in place of hearing it is no longer asked
+  const again = it.type === "COO" || it.type === "PL" ? applyInvoice(st, s).added.some((x) => x.type === it.type && x.owner === it.owner) : false;
+  if (!again) notify(st, wsOf(st, it.owner), it.owner, b(`A document is no longer asked · ${s.id}`, `لم يعد مستند مطلوباً · ${s.id}`), b(`${orgName(st, a.org).en} withdrew its ask for the ${lowerFirst(it.label.en)}.`, `سحبت ${orgName(st, a.org).ar} طلبها ${it.label.ar}.`), fileHref(wsOf(st, it.owner), s.id), { mail: "update" });
 }
 
 // ------------------------------------------------------------------ agencies

@@ -709,7 +709,7 @@ export function dutyLine(l: Line, s: Pick<Shipment, "currency">, exempt = false,
   return {
     tariff: t, gcc, arab, free, rate, exempt: exempt && !free, specific: !free && !exempt && !!t && t.rate === null, postponed,
     agencies: agencyNames(t?.agencies ?? []), prohibited: t ? barredBy(t) : [], antiDumping: ad,
-    kwd: Math.round(toKwd(l.value, s.currency) * (rate + (ad?.rate ?? 0)) * 10) / 1000,
+    kwd: Math.round(toKwd(l.value, l.currency ?? s.currency) * (rate + (ad?.rate ?? 0)) * 10) / 1000,
   };
 }
 /** A postponed rate, in words: what the tariff says, that customs put it off, and what Sila estimates meanwhile. */
@@ -730,7 +730,7 @@ export type Who = { names: string[]; day: string };
  */
 export function dutyEstimate(lines: Line[], s: Pick<Shipment, "currency">, uplift = 1, exempt: string[] = [], who?: Who) {
   const each = lines.map((l) => { const x = dutyLine(l, s, exempt.some((c) => !!l.hs && l.hs.startsWith(c)), who); return uplift === 1 ? x : { ...x, kwd: Math.round(x.kwd * uplift * 1000) / 1000 }; });
-  return { kwd: Math.round(each.reduce((a, x) => a + x.kwd, 0) * 1000) / 1000, unknown: each.filter((x) => !x.tariff).length, each, rated: hasRate(s.currency) };
+  return { kwd: Math.round(each.reduce((a, x) => a + x.kwd, 0) * 1000) / 1000, unknown: each.filter((x) => !x.tariff).length, each, rated: lines.every((l) => hasRate(l.currency ?? s.currency)) && hasRate(s.currency) };
 }
 
 /**

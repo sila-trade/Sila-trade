@@ -75,14 +75,26 @@ describe("the certificate of origin where the credit calls for one", () => {
 });
 
 describe("the certificate of origin a party asked for", () => {
-  // (finding 63: nothing is asked once the importer's own ask goes; it.fails until the stage's batch fixes it)
-  it.fails("withdrawn by the importer, on an invoice that doesn't certify the origin: the invoice's reason asks it", () => {
+  // (finding 63, fixed: the invoice's reason asks it once the importer's own ask goes, and the supplier hears that once)
+  it("withdrawn by the importer, on an invoice that doesn't certify the origin: the invoice's reason asks it", () => {
     const id = open();
     COMMANDS.askDocument(st, imp, id, "COO", "ningbo");
     invoice(id, false);
     expect(coos(id).map((i) => i.addedBy)).toEqual(["asked"]);
     COMMANDS.withdrawAsk(st, imp, id, coos(id)[0].key);
-    expect(coos(id).map((i) => i.rule)).toEqual(["O-COO-INV"]);
+    expect(coos(id).map((i) => [i.rule, i.owner])).toEqual([["O-COO-INV", "ningbo"]]);
+    // (the supplier isn't told it is no longer asked: it still is, for the invoice's reason, which the file's history says)
+    const told = [...st.notices.filter((n) => n.org === "ningbo").map((n) => n.title.en), ...st.mails.filter((m) => m.to === "ningbo").map((m) => m.subject.en)];
+    expect(told.some((t) => /no longer asked/.test(t))).toBe(false);
+    expect(file(id).events.at(-1)?.action.en).toMatch(/^Also needed: Certificate of origin; the invoice doesn't state the goods' origin/);
+  });
+  it("withdrawn by the importer, on an invoice that certifies the origin: no longer asked, and its sender hears so", () => {
+    const id = open();
+    COMMANDS.askDocument(st, imp, id, "COO", "ningbo");
+    invoice(id, true);
+    COMMANDS.withdrawAsk(st, imp, id, coos(id)[0].key);
+    expect(coos(id)).toEqual([]);
+    expect([...st.notices.filter((n) => n.org === "ningbo").map((n) => n.title.en), ...st.mails.filter((m) => m.to === "ningbo").map((m) => m.subject.en)].some((t) => /no longer asked/.test(t))).toBe(true);
   });
 });
 
@@ -95,14 +107,19 @@ describe("the origin or the carriage changed after the invoice", () => {
     expect(coos(id).map((i) => i.rule)).toEqual(["O-COO-GCC"]);
   });
 
-  // (finding 64: nothing is asked; it.fails until the stage's batch fixes it)
-  it.fails("from the UAE to China: an invoice sent where the question wasn't asked is asked it again", () => {
+  // (finding 64, fixed)
+  it("from the UAE to China: an invoice sent where the question wasn't asked is asked it again", () => {
     const id = open({ country: "AE" });
     invoice(id, undefined, "AE");
     COMMANDS.correctDetails(st, imp, id, { origin: "CN" });
     // under 43/2024 the invoice must state the origin, certified: an invoice never asked can't be taken to, so the
     // file says what it needs (a certificate, or a corrected invoice that certifies it), and no longer the GCC one
     expect(coos(id).map((i) => i.rule)).toEqual(["O-COO-INV"]);
+    // the invoice as its sender stated it is untouched
+    expect(st.docs[item(id, "INV")!.doc!].originCertified).toBeUndefined();
+    // a corrected invoice that certifies the origin takes the certificate off
+    correct(id, true);
+    expect(coos(id)).toEqual([]);
   });
 
   it("bulk: the weight certificate, never a packing list; the invoice's certification works as for any goods", () => {

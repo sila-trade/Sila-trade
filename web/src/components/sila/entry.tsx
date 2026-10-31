@@ -12,6 +12,7 @@ import { clock } from "@/lib/sila/env";
 import { validIban } from "@/lib/sila/parties";
 import { currencies, lineName, lineOf, tariffReady } from "@/lib/sila/tariff";
 import { lowerFirst, type Bi } from "@/lib/i18n";
+import { overLimit } from "@/lib/sila/limits";
 import { ENTERED_MAX, LINE_MAX, type Doc, type DocType, type Line, type Mode, type Shipment, type State } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { btn, cx, field, label } from "../ui";
@@ -136,6 +137,8 @@ export function entryProblem(type: DocType, e: Entered, tx: (en: string, ar: str
     return tx(`${long.line !== undefined ? `Line ${long.line + 1}: ` : ""}${long.line !== undefined ? lowerFirst(en) : en} is longer than Sila takes (${long.max} characters): shorten it.`,
       `${long.line !== undefined ? `البند ${long.line + 1}: ` : ""}النص في حقل «${ar}» أطول مما تقبله صلة (${long.max} حرفاً): اختصروه.`);
   }
+  const over = overLimit(e, tx);
+  if (over) return over;
   if (!e.number?.trim()) return tx("Enter the number on the document.", "أدخلوا الرقم الوارد في المستند.");
   // as the server holds it: a document isn't dated after today (a day's grace for an issuer ahead of Kuwait)
   if (e.date && e.date.slice(0, 10) > kwDay(new Date(clock() + 864e5).toISOString())) return tx("The date on the document is after today: check it.", "تاريخ المستند بعد اليوم: راجعوه.");

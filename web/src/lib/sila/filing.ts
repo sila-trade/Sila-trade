@@ -189,10 +189,13 @@ export function sheetRows(st: State, s: Shipment, broker: Org, { L, tx, lang }: 
       { k: tx("Terms of delivery", "شروط التسليم"), v: termsIn(inv?.incoterm ?? s.incoterm ?? "—", lang), from: inv },
       // how the importer pays the supplier, by the term's name alone: the credit and the banks are the sale's, not customs'
       ...(s.payment ? [{ k: tx("Terms of payment", "شروط الدفع"), v: L(paymentOf(s)!.name) }] : []),
-      { k: tx("Currency", "العملة"), v: cur ? `${cur}${rate ? tx(` · 1 ${cur} = ${String(+rate.toPrecision(6))} ${HOME.currency.code}${fx ? ` (${fx.source}, ${fmtDate(fx.date, "en")})` : " (indicative)"}`, ` · 1 ${cur} = ${String(+rate.toPrecision(6))} ${HOME.currency.ar}${fx ? ` (${fx.source === FX_CBK ? "بنك الكويت المركزي" : fx.source}، ${fmtDate(fx.date, "ar")})` : " (تقريبي)"}`) : cur !== HOME.currency.code ? tx(" · no exchange rate loaded", " · لم يُحمَّل سعر الصرف") : ""}` : "—", from: inv },
+      // (invoices in more than one currency: each with its own rate)
+      ...(v.invoice?.byCurrency ? [{ k: tx("Currencies", "العملات"), v: v.invoice.byCurrency.map((x) => { const r = x.currency !== HOME.currency.code && hasRate(x.currency) ? toKwd(1, x.currency) : undefined; return `${x.currency}${r ? ` · 1 ${x.currency} = ${String(+r.toPrecision(6))} ${tx(HOME.currency.code, HOME.currency.ar)}` : ""}`; }).join(tx("; ", "؛ ")) + (fx ? tx(` (${fx.source}, ${fmtDate(fx.date, "en")})`, ` (${fx.source}، ${fmtDate(fx.date, "ar")})`) : "") }] : [
+      { k: tx("Currency", "العملة"), v: cur ? `${cur}${rate ? tx(` · 1 ${cur} = ${String(+rate.toPrecision(6))} ${HOME.currency.code}${fx ? ` (${fx.source}, ${fmtDate(fx.date, "en")})` : " (indicative)"}`, ` · 1 ${cur} = ${String(+rate.toPrecision(6))} ${HOME.currency.ar}${fx ? ` (${fx.source === FX_CBK ? "بنك الكويت المركزي" : fx.source}، ${fmtDate(fx.date, "ar")})` : " (تقريبي)"}`) : cur !== HOME.currency.code ? tx(" · no exchange rate loaded", " · لم يُحمَّل سعر الصرف") : ""}` : "—", from: inv }]),
       // a partial shipment declares the part it carries, at the invoice's prices
       { k: tx("Invoice value", "قيمة الفاتورة"), v: !v.invoice ? (inParts(st, s) ? tx("Waiting for the packing list", "بانتظار قائمة التعبئة") : "—")
         : inParts(st, s) && inv?.total !== undefined ? tx(`${v.invoice.currency} ${n(v.invoice.amount)}, this partial shipment's part of ${inv.currency?.trim().toUpperCase() || s.currency} ${n(inv.total)}`, `${v.invoice.currency} ${n(v.invoice.amount)}، جزء هذه الشحنة الجزئية من ${inv.currency?.trim().toUpperCase() || s.currency} ${n(inv.total)}`)
+        : v.invoice.byCurrency ? v.invoice.byCurrency.map((x) => `${x.currency} ${n(x.amount)}`).join(" + ")
         : `${v.invoice.currency} ${n(v.invoice.amount)}`, from: inv },
       { k: tx("Freight", "أجور الشحن"), ...part(v.freight) },
       { k: tx("Insurance", "التأمين"), ...part(v.insurance) },

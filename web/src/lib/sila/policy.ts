@@ -635,7 +635,24 @@ export const canCloseCompany = (st: St, a: Actor) => {
  * all (its only person closes the company's account instead), as the refusal says it to `who`: the person themselves
  * (their own account) or Sila's staff (deleting it at their request). Null when nothing stops it.
  */
-export function seatEndBlock(st: Pick<State, "orgs" | "people">, p: Person, who: "own" | "theirs"): { code: string; reason: Bi } | null {
+/**
+ * A brokerage's last licensed broker, while files it took on wait for a declaration it approves (the licensed broker
+ * files the declaration: GCC Common Customs Law Art. 110): another licensed broker first, the files named. `null` when
+ * nothing waits on them. (Files read where the state has them: the server's account deletion loads the brokerage's.)
+ */
+export function licenceEndBlock(st: Pick<State, "orgs" | "people"> & { shipments?: Shipment[] }, p: Person, who: "own" | "theirs"): { code: string; reason: Bi } | null {
+  const o = st.orgs[p.org];
+  if (o?.kind !== "broker" || !isLicensed(p) || Object.values(st.people).some((x) => x.org === p.org && !x.left && x.id !== p.id && isLicensed(x))) return null;
+  const waiting = (st.shipments ?? []).filter((s) => s.broker === p.org && !s.cancelled && !isDeclared(s)).map((s) => s.id);
+  if (!waiting.length) return null;
+  const files = waiting.length > 3 ? `${waiting.slice(0, 3).join(", ")} and ${waiting.length - 3} more` : waiting.join(", ");
+  const filesAr = waiting.length > 3 ? `${waiting.slice(0, 3).join("، ")} و${waiting.length - 3} غيرها` : waiting.join("، ");
+  return { code: "licensed_first", reason: who === "own"
+    ? { en: `You are the only licensed broker at ${o.short.en}, and ${files} wait for a declaration you approve: add another licensed broker first`, ar: `أنتم المخلّص المرخّص الوحيد في ${o.short.ar}، و${filesAr} بانتظار بيان تعتمدونه: أضيفوا مخلّصاً مرخّصاً آخر أولاً` }
+    : { en: `${p.name.en} is the only licensed broker at ${o.short.en}, and ${files} wait for a declaration they approve: add another licensed broker first`, ar: `${p.name.ar} المخلّص المرخّص الوحيد في ${o.short.ar}، و${filesAr} بانتظار بيان يعتمده: أضيفوا مخلّصاً مرخّصاً آخر أولاً` } };
+}
+
+export function seatEndBlock(st: Pick<State, "orgs" | "people"> & { shipments?: Shipment[] }, p: Person, who: "own" | "theirs"): { code: string; reason: Bi } | null {
   const o = st.orgs[p.org], others = Object.values(st.people).filter((x) => x.org === p.org && !x.left && x.id !== p.id);
   if (!others.length && closesOwnAccount(o)) return { code: "close_company_first", reason: who === "own"
     ? { en: `You are the only person at ${o.short.en}: close the company's account instead`, ar: `أنتم الشخص الوحيد في ${o.short.ar}: أغلقوا حساب الشركة بدلاً من ذلك` }
@@ -643,7 +660,7 @@ export function seatEndBlock(st: Pick<State, "orgs" | "people">, p: Person, who:
   if (isAdmin(p) && others.length && !others.some((x) => isAdmin(x))) return { code: "admin_first", reason: who === "own"
     ? { en: `Make a colleague an admin of ${o.short.en} first`, ar: `اجعلوا أحد الزملاء مسؤولاً في ${o.short.ar} أولاً` }
     : { en: `${p.name.en} is the only admin at ${o.short.en}: a colleague is made admin first`, ar: `لا مسؤول غير ${p.name.ar} في ${o.short.ar}: يُعيَّن زميل مسؤولاً أولاً` } };
-  return null;
+  return licenceEndBlock(st, p, who);
 }
 export const canRemoveOrg = (st: St, a: Actor, org: string) =>
   isSila(st, a) && !!st.orgs[org] && !st.orgs[org].removed && ["trading", "broker", "carrier", "bank"].includes(st.orgs[org].kind);

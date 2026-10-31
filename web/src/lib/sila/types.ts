@@ -204,6 +204,12 @@ export const ENTERED_MAX = {
   rules: 40, amendment: 40, marks: 500, payBank: 140, payAccount: 60,
 } as const;
 export const LINE_MAX = { desc: 500, unit: 30, batch: 60, model: 120 } as const;
+/** How many of a document's lists Sila takes, and the ranges of its figures: the server holds them (core/registry.ts),
+ *  and the form says each before signing, with its field. */
+export const ENTERED_LIMITS = {
+  lines: 500, batches: 500, models: 500, calls: 40, terNumber: 80,
+  coverMin: 100, coverMax: 200, presentationMin: 1, presentationMax: 365, toleranceMax: 50,
+} as const;
 
 /** Every document type Sila carries (the library, research/08 §3). The checklist uses a subset. */
 export const DOC_TYPES = [
@@ -270,6 +276,9 @@ export type Line = {
   /** the kind of its packages, as a UN/ECE Recommendation 21 code (catalog: PACKAGE_KINDS) */
   kind?: string;
   origin: string;
+  /** its invoice's currency, where the file's invoices are in more than one (docOf joining them): each line is converted
+   *  at its own currency's rate, never added to another currency's */
+  currency?: string;
   /** food, as the packing list gives each item (PAFN Resolution 6/2023 Art. 15): its batch, production and expiry dates */
   batch?: string;
   produced?: string;
@@ -555,6 +564,13 @@ export type ChecklistItem = {
   part?: number;
   /** when Sila last reminded its owner of it (the daily round) */
   remindedAt?: string;
+  /**
+   * An invoice in while the goods' origin asked nothing of it (a GCC or Arab origin, with its own certificate), the
+   * origin corrected since to one where the invoice must state it, certified (Customs Instruction 43/2024): that
+   * invoice (its document's id) was never asked, so it counts as not certifying until a corrected one does. Kept on the
+   * file's item, not on the document, which stays as its sender stated it.
+   */
+  originUnasked?: string;
 };
 
 export type CheckState = "pass" | "warn" | "fail" | "pending";

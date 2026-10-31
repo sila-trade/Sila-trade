@@ -15,7 +15,8 @@ export type ValuePart = { state: "included" | "in" | "owed" | "none"; kwd: numbe
 export type CustomsValue = {
   /** the Incoterms rule the price is on: the invoice's, else the file's */
   rule: string;
-  invoice?: { kwd: number; amount: number; currency: string; doc: Doc };
+  /** `byCurrency`: invoices in more than one currency, each currency's sum (never added together) */
+  invoice?: { kwd: number; amount: number; currency: string; doc: Doc; byCurrency?: { currency: string; amount: number }[] };
   freight: ValuePart;
   insurance: ValuePart;
   /** the customs value in KWD, at approximate exchange rates */
@@ -61,7 +62,12 @@ export function customsValue(st: Pick<State, "docs"> & Partial<Pick<State, "pape
     return round3(k);
   };
   const amount = inv ? inv.total ?? (inv.lines ?? []).reduce((n, l) => n + (l.value || 0), 0) : 0;
-  const invoice = inv ? { kwd: kwdOf(amount, cur(inv)), amount, currency: cur(inv), doc: inv } : undefined;
+  // invoices in more than one currency (each line keeps its own: docOf), each currency's sum converted at its own rate
+  const sums = new Map<string, number>();
+  if (inv && inv.total === undefined) for (const l of inv.lines ?? []) { const c = l.currency?.trim().toUpperCase() || cur(inv); sums.set(c, (sums.get(c) ?? 0) + (l.value || 0)); }
+  const byCurrency = sums.size > 1 ? [...sums].map(([currency, sum]) => ({ currency, amount: Math.round(sum * 100) / 100 })) : undefined;
+  const invoice = !inv ? undefined : byCurrency ? { kwd: round3(byCurrency.reduce((n, x) => n + kwdOf(x.amount, x.currency), 0)), amount, currency: cur(inv), doc: inv, byCurrency }
+    : { kwd: kwdOf(amount, cur(inv)), amount, currency: cur(inv), doc: inv };
   const part = (included: boolean, d: Doc | undefined, figure: number | undefined, owed: boolean): ValuePart => {
     if (included) return { state: "included", kwd: 0 };
     if (d && figure !== undefined && figure >= 0) return { state: "in", kwd: kwdOf(figure, cur(d)), doc: d, amount: figure, currency: cur(d) };

@@ -15,6 +15,21 @@ live on the owner's word, in one deploy; this note then takes that day's date an
    the origin: those apply at once, as before. A bill of lading drafted from the goods as they were goes back to its
    issuer to revise, and the shipper checks it again.
 
+2. **The night's fixes, each with its before and after in `FIXES-2026-10-31.md`** (the owner, 31 October: any one can be
+   cancelled, and the product goes back to what it was):
+   - F1, the certificate of origin follows the invoice when the importer withdraws its own ask, or corrects the origin
+     after the invoice came (findings 63, 64; Customs Instruction 43/2024).
+   - F2, a brokerage's last licensed broker can't leave or be removed while files wait for its approval; a licence
+     taken off is still recorded (finding 67; GCC Common Customs Law Art. 110).
+   - F3, invoices in two currencies, each converted at its own rate on the declaration sheet, in the duty and in
+     customs' signals (finding 68).
+   - F4, a correction after the declaration was prepared sends it back to be prepared again, its broker told (finding
+     69).
+   - F5, the document form says each limit the server holds, naming the field (finding 66).
+   - F6, a party that doesn't act reads whom the file waits for next: the proforma first under advance payment and a
+     credit; under the banks, the importer settles once the documents are presented (findings 70, 71).
+   - F7, the message box has a name for screen readers (finding 72).
+
 ## Checks
 
 - Item 1: `order-change.test.ts` (12): put to the supplier with each term; accepted, declined with its reason,
@@ -22,5 +37,9 @@ live on the owner's word, in one deploy; this note then takes that day's date an
   too; before the order is answered, at once; another supplier named takes the change; who may answer and withdraw.
   The walks' turns that correct the goods and the bill take the supplier's acceptance (every walk with every party's
   screens: 7,000); `scripts/check.sh --db` (core 1,566, database 401).
+
+- Item 2: each fix's tests (`adaptive-rules`, `last-licensed-broker`, `figures-by-hand`, `correction-after-prepared`,
+  `form-limits`, `waiting-lines`, `advance`, `account-rules`); every walk with every party's screens; the release gate
+  (`scripts/check.sh --full`); `choices.cjs` changed for A (the telex release put to the supplier, accepted on its link).
 
 ## Not in it

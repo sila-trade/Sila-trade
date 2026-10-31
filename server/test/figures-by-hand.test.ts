@@ -71,6 +71,20 @@ describe("the customs value and the duty, worked out by hand", () => {
     expect(sheet(id)["Customs value (CIF), approximate"]).toMatch(/without the freight/);
   });
 
+  it("two invoices in two currencies (finding 68): each converted at its own rate, USD 10,000 × 0.307 + EUR 5,000 × 0.330 = KWD 4,720.000; duty KWD 236.000", () => {
+    setRates({ USD: 0.307, EUR: 0.33 }, { date: "2026-10-01", source: "Central Bank of Kuwait" });
+    const id = open("CIF Shuwaikh"); invoice(id, "CIF Shuwaikh");
+    COMMANDS.addInvoice(st, imp, id);
+    const second = file(id).checklist.find((i) => i.type === "INV" && i.part === 2)!;
+    COMMANDS.submitDocument(st, seller, id, second.key, pdf(), "link", undefined,
+      { number: `INV-${n}`, currency: "EUR", incoterm: "CIF Shuwaikh", total: 5000, originCertified: true,
+        lines: [{ hs: "841451100001", desc: { en: "Desk fans", ar: "مراوح مكتب" }, qty: 500, unit: "PCE", unitPrice: 10, value: 5000, origin: "CN", packages: 50, grossKg: 1000, netKg: 900 }] } as Entered);
+    expect(sheet(id)["Invoice value"]).toMatch(/^USD\s10,000(\.00)? \+ EUR\s5,000/);
+    expect(sheet(id)["Customs value (CIF), approximate"]).toMatch(/^KWD\s4,720\.000/);
+    expect(sheet(id)["Duty, Sila's estimate"]).toMatch(/KWD\s236\.000/);
+    expect(sheet(id)["Currencies"]).toMatch(/USD · 1 USD = 0\.307 KWD; EUR · 1 EUR = 0\.33 KWD/);
+  });
+
   it("DDP: Kuwait's duty comes out of the value only where the invoice shows it apart (WTO Valuation Agreement, note to Art. 1); here it doesn't: KWD 3,070.000, said so; duty KWD 153.500", () => {
     const id = open("DDP Shuwaikh"); invoice(id, "DDP Shuwaikh");
     expect(sheet(id)["Customs value (CIF), approximate"]).toMatch(/^KWD\s3,070\.000, the DDP price with Kuwait's duty and delivery after import in it: declare it without them where the invoice shows them apart/);
