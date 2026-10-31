@@ -42,11 +42,11 @@ Counted from the code of the release commit. Each line is a set of rows in the l
 | Area | Count | Where it is |
 |---|---|---|
 | Pages | 82: public site and verification 20, sign-in, account and links 9, importer and exporter 12, broker 14, customs 9, Sila's admin 12; and the agencies' 6, out of this plan | `web/src/app/**/page.tsx` |
-| Commands (every act a person or the server takes) | 177, each with its rule | `actions.ts` (`RAW`), `policy.ts` |
+| Commands (every act a person or the server takes) | 175, each with its rule | `actions.ts` (`COMMANDS`), `policy.ts` |
 | Document types | 106, in 8 families | `library.ts` |
-| Document rules | 20 in the catalogue (baseline 4, mode 6, origin 4, payment 4, terms 2) | `catalog.ts` `RULES` |
-| Requirements by tariff line | 80, over the agencies' laws | `regulation/requirements.ts` |
-| Checks on documents | 27, and the 5 proofs of a duty-free origin claim | `engine.ts` `runChecks`, `originClaim` |
+| Document rules | 39: 20 in the catalogue (baseline 4, mode 6, origin 4, payment 4, terms 2), 19 built from the requirements | `catalog.ts` `RULES` |
+| Requirements by tariff line | 112, over the agencies' laws (77 on an article in the corpus, 23 on an official list, 8 on a secondary source, 4 on an agency's service page) | `regulation/requirements.ts` |
+| Checks on documents | 26, and the 5 proofs of a duty-free origin claim | `check-law.ts`, `engine.ts` `runChecks`, `originClaim` |
 | An agency's own checks | 12 (health certificate's match, dates and verification, halal, shelf life, the packing list, inspection report, G-mark, the measure…) | `agency.ts` |
 | Customs signals | value against Kuwait's imports, anti-dumping, the checks customs sees, a body's ban, the supplier, approvals missing near arrival, short notice | `signals.ts` |
 | Messages (notices and e-mails) | 401 rows | `server/test/spec/messages.json`, `MESSAGES.md` |
@@ -60,7 +60,7 @@ Counted from the code of the release commit. Each line is a set of rows in the l
 | Tests today | 201 server test files; 30 live suites (22 in CI's release run); the generated walks | `server/test`, `web/tests/e2e-live` |
 | Decisions | 30 ADRs, `PRACTICE-REVIEW.md`, `FINISH-PLAN.md` decisions | `docs/` |
 
-Every one of the 177 commands is placed on at least one step of §4 in the ledger; a command on no step is a gap row,
+Every one of the 175 commands is placed on at least one step of §4 in the ledger; a command on no step is a gap row,
 and so is a step no command makes.
 
 ## 3. The step card: what every step is checked for
@@ -97,7 +97,7 @@ Each step below is a ledger row with its step card. **Commands** are the acts th
 | A1 | A company registers: its sign-in, its e-mail confirmed | `registerCompany`, `claimAccount` | One company per registration; the e-mail proves the address |
 | A2 | Its papers: commercial registration, import licence, signatory, chamber membership, its broker's or agent's licence | `addPaper`, `renewPaper`, `papersToAccounts` | Each paper's own fields; expiry watched (Law 43/1964 for the licence) |
 | A3 | Sila verifies it: the registry, who owns and signs, screening, due diligence | `decideVerification`, `screened`, `diligenced`, `giveKyb`, `kybCarried` | Nothing acted before verification but finishing registration (`BEFORE_VERIFIED`) |
-| A4 | Its team: people, roles, the signatory, leaving, Sila adding a seat | `addMember`, `removeMember`, `setAccess`, `addPersonAt`, `renamePersonAt`, `removePersonAt` | Only a signatory signs; a person leaving loses access at once |
+| A4 | Its team: people, roles, the signatory, joining from an invitation, leaving, Sila adding a seat | `addMember`, `joined`, `removeMember`, `setAccess`, `addPersonAt`, `renamePersonAt`, `removePersonAt` | Only a signatory signs; a person leaving loses access at once |
 | A5 | The broker's appointment (the mandate), signed, renewed, ended, shared | `appointBroker`, `appointBrokerByEmail`, `acceptAppointment`, `declineAppointment`, `endMandate`, `setMandateSharing` | The broker declares in the importer's name only under its appointment (CCL Arts. 110–111) |
 | A6 | Partners, a client invited by its broker, a supplier invited | `inviteOrg`, `inviteClient`, `inviteBroker`, `addOrg` | An invitee joins only from its own link |
 | A7 | Settings: contact, customs code, e-mail change, digest, API keys, two-factor | `setContact`, `setCustomsCode`, `changeEmail`, `setOwnEmail`, `setDigest`, `changeAccount` | An e-mail change confirmed at the new address |
@@ -110,7 +110,8 @@ Each step below is a ledger row with its step card. **Commands** are the acts th
 | # | Step (TRADE-FLOWS §2) | Commands | Documents |
 |---|---|---|---|
 | S1 | The goods' tariff lines, the new file and its checklist | `createShipment`, `confirmCodes`, `askOptional` | MANDATE |
-| S2 | The order: sent, accepted or declined; corrected after | `askForOrder`, `answerOrder`, `correctDetails`, `declineRequest` | PO, CONTRACT, ORSP |
+| S1b | The broker for the file: named, asked, accepting or declining; or a party in Kuwait arranging the clearance and naming it | `nameBroker`, `acceptShipment`, `declineShipment`, `arrangeClearance`, `fileUnsigned` | MANDATE (GCC Common Customs Law Arts. 108–111) |
+| S2 | The order: sent, accepted or declined; corrected after (a change to the deal goes back to the supplier to accept, the owner, 31 October) | `askForOrder`, `answerOrder`, `correctDetails`, `declineRequest` | PO, CONTRACT, ORSP |
 | S3 | The proforma invoice | `submitDocument` | PROFORMA |
 | S4 | The payment's start: advance paid, credit opened, collection agreed (§4.3) | `confirmPayment`, `nameBank`, `confirmCredit`, `answerCollection` | SETTLE, LC, BANKADV |
 | S5 | Booking the carriage: who books by the Incoterms rule, the forwarder or the line | `nameForwarder`, `askLine`, `setCarriage`, `nameSupplier` | BKRQ, BKCF, SI |
@@ -131,24 +132,38 @@ Each step below is a ledger row with its step card. **Commands** are the acts th
 
 ### 4.3 Each payment, in its order (TRADE-FLOWS §4)
 
-| # | Payment | The steps to walk, each with its card |
-|---|---|---|
-| P1 | Advance, whole or a deposit and the balance | Proforma, the transfer checked against it (`transfer`), the seller ships on funds received, the balance against a copy of the bill |
-| P2 | Open account | Nothing before shipment; documents straight to the buyer; payment outside Sila |
-| P3 | Collection, D/P and D/A (URC 522) | The collecting bank named and agreeing, the seller's instruction, the documents presented in the seller's name, paid or accepted, released, the proceeds remitted; refused, unpaid at maturity, returned, released to another party; financed by trust receipt or Murabaha |
-| P4 | Letter of credit (UCP 600, ISBP 821) | Applied for, issued, advised, amended (asked, accepted, declined), the documents presented, examined, complying or discrepant, waived or refused, re-presented, honoured, the bill endorsed; cancelled; one credit drawn over several files |
-| P5 | Samples, no commercial value | The no-commercial-value invoice; no payment step |
+| # | Payment | The steps to walk, each with its card | Commands |
+|---|---|---|---|
+| P1 | Advance, whole or a deposit and the balance | Proforma, the transfer checked against it (`transfer`), the seller ships on funds received, the balance against a copy of the bill | `confirmPayment`, `confirmBalance` |
+| P2 | Open account | Nothing before shipment; documents straight to the buyer; payment outside Sila | — |
+| P3 | Collection, D/P and D/A (URC 522) | The collecting bank named and agreeing, the seller's instruction, the documents presented in the seller's name, paid or accepted, released, the proceeds remitted; refused, unpaid at maturity, returned, released to another party; financed by trust receipt or Murabaha | `setCollectionTerms`, `instructCollection`, `honourCollection`, `refuseCollection`, `recordBankAct`, `askImporter`, `closeBankSpace`, `shareWithBank`, `presentAsTheyAre`, `askFinancing`, `answerFinancing`, `recordMurabahaSale`, `recordSetPdf`, `recordBankRelease` |
+| P4 | Letter of credit (UCP 600, ISBP 821) | Applied for, issued, advised, amended (asked, accepted, declined), the documents presented, examined, complying or discrepant, waived or refused, re-presented, honoured, the bill endorsed; cancelled; one credit drawn over several files | `nameSellerBank`, `sendAdvice`, `askAmendment`, `answerAmendment`, `declineAmendment`, `answerWaiver`, `declineCredit`, `sendCreditCancel`, `answerCreditCancel`, `recordCreditCancel`, `presentAsTheyAre`, `recordBankAct`, `askImporter`, `closeBankSpace`, `shareWithBank`, `askFinancing`, `answerFinancing`, `recordMurabahaSale`, `recordSetPdf`, `recordBankRelease` |
+| P5 | Samples, no commercial value | The no-commercial-value invoice; no payment step | — |
 
 ### 4.4 Each transport document's end (TRADE-FLOWS §5)
 
-Paper order bill (originals by courier or through the banks); sea waybill (no originals); eBL (endorsed, surrendered,
-amended, switched to paper, sent to or from another platform under DCSA PINT, every refusal reason); telex release;
-shipping guarantee (issued, returned); air waybill (and house); road consignment note through a GCC border; multimodal
-bill by sea then road; charter party bill for bulk, with the seller's weight certificate.
+| # | End | Commands | Source |
+|---|---|---|---|
+| T1 | Paper order bill: originals by courier or through the banks, returned | `sendOriginals`, `receiveBills`, `returnOriginals` | Hague-Visby Rules; UCP 600 Art. 20; TRADE-FLOWS §5 |
+| T2 | Sea waybill: no originals, delivered to the named consignee | `setCarriage` | CMI Uniform Rules for Sea Waybills; UCP 600 Art. 21 |
+| T3 | eBL: endorsed, surrendered here or elsewhere, switched to paper, sent to or received from another platform, every refusal reason | `eblToPaper`, `receiveEbl`, `sendEblAway`, `surrenderElsewhere`, `eblAnswered`, `askSurrender`, `surrenderAnswered` | DCSA eBL 3.0 and PINT; Kuwait Law 20/2014 |
+| T4 | Telex release | `releaseByTelex` | The carrier's release at origin (practice); TRADE-FLOWS §5 |
+| T5 | Shipping guarantee, issued and returned | `recordGuarantee`, `returnGuarantee` | The banks' and carriers' practice; TRADE-FLOWS §5 |
+| T6 | Air waybill, and the house bill | `setCarriage` | IATA Resolution 600a; Montreal Convention; UCP 600 Art. 23 |
+| T7 | Road consignment note through a GCC border; multimodal bill by sea then road | `setCarriage` | CMR Convention; GCC Common Customs Law Arts. 69–70 |
+| T8 | Charter party bill for bulk, with the seller's weight certificate | `setCarriage` | BIMCO Congenbill; UCP 600 Art. 22 |
 
 ### 4.5 The wrong turns
 
-Every turn in `DEFECTS.md` and the walks' turns, each with its card: a document flawed, returned and corrected (every
+| # | Turn | Commands | Source |
+|---|---|---|---|
+| W1 | A document returned for correction and corrected, by every sender | `returnItem` | `DEFECTS.md`; spec `turns.ts` |
+| W2 | A document added as received outside Sila, marked so | `addDocument` | `DEFECTS.md`; spec `turns.ts` |
+| W3 | A document requested of a party, sent, or withdrawn | `askDocument`, `withdrawAsk` | `DEFECTS.md`; spec `turns.ts` |
+| W4 | The rules or the tariff changed with files running | `recheckFiles`, `retariffFiles` | spec `turns.ts` (a new requirement mid-way) |
+| W5 | A step only another body takes, recorded where it lets the trader (the gate pass, the goods received) | `recordStep` | `TRADE-FLOWS.md` S19–S21 |
+
+And every other turn in `DEFECTS.md` and the walks' turns, each with its card: a document flawed, returned and corrected (every
 type, every sender: supplier, forwarder, line, agent, bank, importer, broker); a document asked and withdrawn; the order
 declined; the broker declining, replaced, its draft left; a party named wrongly, suspended, removed, leaving mid-file;
 a credit short and amended; a collection refused; a draft dishonoured; a body's ban on the goods and its lifting; a
@@ -158,6 +173,13 @@ arrival, originals not in).
 
 ### 4.6 Customs
 
+| # | Step | Commands | Source |
+|---|---|---|---|
+| C1 | The pack opened and reviewed before arrival | `viewPack`, `markReviewed` | `CLAUDE.md` (Sila for Customs); research/06 |
+| C2 | The monthly integrity brief | `recordBrief` | research/06; the owner's decisions |
+| C3 | The post's settings: notice asked, digest | `setPostConfig`, `setDigest` | decision A8; research/06 |
+| C4 | The agencies' desk's backstop | `setBackstop` | Out of this plan with the agencies' screens (the owner, 31 October) |
+
 The desk's arrivals (by post, by notice given), the pack (review, documents, goods and value, checks, questions,
 history), signals and their ranks, look up and verify (a document by its number, a shipment), heads-up notices, the
 monthly integrity brief, the officers and the post's settings, the library. Decisions stay in MicroClear: Sila records
@@ -166,9 +188,28 @@ plan (the owner, 31 October); what the agencies' rules ask of a file (§2's requ
 
 ### 4.7 Sila's admin
 
+| # | Step | Commands | Source |
+|---|---|---|---|
+| X1 | A company verified: the registry and papers checked by hand, screening, due diligence and its findings, monitoring's alerts decided | `decideVerification`, `checkByHand`, `screened`, `diligenced`, `reviewFinding`, `decideAlert`, `giveKyb` | `research/07_PLATFORM.md`; ADRs on verification |
+| X2 | Organisations kept: added, edited, suspended, removed; a person at a company | `addOrg`, `editOrg`, `suspendOrg`, `removeOrg`, `addPersonAt`, `renamePersonAt`, `removePersonAt` | The owner's decisions (30 October) |
+| X3 | The document rules: added, turned off and on, published onto running files | `addRule`, `toggleRule`, `publishRules`, `recheckFiles`, `retariffFiles` | ADR 0025 |
+| X4 | The regulation watcher: a source changed, the reviewer's decision, a ban published or lifted | `regulationChanged`, `decideRegChange`, `publishBan`, `liftBan` | ADR 0016 |
+| X5 | Monitoring: a check gone red or back | `opsAlert` | `FINISH-PLAN.md` decision, 29 October |
+| X6 | The retired demo's review of what the reader read: to be removed | `resolveReview` | `CHECK-PLAN.md` 2.5 |
+
 Verifications, reviews of what the reader read, organisations (add, edit, suspend, remove, a person at a company), the
 document rules (add, turn off, publish) and their effect on running files, the regulation watcher's changes (decide,
 publish a ban, lift it), monitoring and health, the audit log, help and suggestions, desks, alerts.
+
+### 4.8 The server's own jobs
+
+| # | Job | Commands | Source |
+|---|---|---|---|
+| J1 | The daily round: reminders of what is due, the daily digest, the monthly brief | `remindDue`, `sendDigests`, `recordBrief` | spec `dates.ts`; `FINISH-PLAN.md` |
+| J2 | On start: leftover unsigned appointments withdrawn; the document rules published | `fileUnsigned`, `publishRules` | `RELEASE_2026-10-30-evening.md` item 2; ADR 0025 |
+| J3 | Screening and due diligence of every party | `screened`, `diligenced` | `research/07_PLATFORM.md` |
+| J4 | The feeds: the Central Bank's rates, import prices, country risk, the regulation watcher; never erasing a figure on a failure | `regulationChanged` | `FINDINGS.md` 54; ADR 0016 |
+| J5 | The outbox: e-mail, eBL transfers, the reader's queue; the ledger's batches and anchoring; alerts | `opsAlert` | `FINISH-PLAN.md` decision, 29 October |
 
 ## 5. The adaptive rules, case by case
 
@@ -293,6 +334,20 @@ sign-in, the document verification by number). Its copy is the owner's.
 | 6 | Security, services and the upgrade rehearsal (§12, §13); runs 4 to 14 written | Findings; fix batch; one release | 1 day |
 | 7 | On hosted: the runs with real PDFs, then the owner's run (§15) | Findings through the log | the owner's pace |
 
+### Tonight, 31 October (the owner: the plan compressed into the night)
+
+| Order | What | Where it stands |
+|---|---|---|
+| 1 | Stage 0, the ledger: every row counted from the code (`server/scripts/verify-ledger.ts`, `VERIFY-LEDGER.md`) | Done: 1,056 rows |
+| 2 | Stage 1, the sources: every row's source named; the gaps closed or listed | Done: see the journal |
+| 3 | The release of 31 October: the live suites on the redesigned form, the full gate, `sila-redesign`, CI's release run (about two hours), the deploy, the check on hosted | Running |
+| 4 | The order changed after acceptance goes back to the supplier (A, the owner's choice): built and tested beside CI's run, for the next release | Next |
+| 5 | Stage 2 in part: §5's tables as tests for the terms, the payment, the carriage and the goods (the invoice's table exists); six of §11's files by hand, one per payment | After 4 |
+| 6 | Stage 5 in part: the 33 pages no live suite opens, opened in four views by machine; their links and forms pressed | After 5 |
+| 7 | The checkpoint: findings by cause, for the owner's review in the morning | Last |
+
+Stages 3, 4, 6 and 7 and the rest of 2 and 5 follow from the morning, at the pace measured tonight.
+
 ## 17. Not in this plan
 
 Design and wording choices (how a page reads, its order, its emphasis): the owner's, from the owner's own runs, unless one stops a
@@ -305,3 +360,32 @@ party or misleads it (then S2 here). New features. The parking lot's improvement
 
 Decided, 31 October: the agencies' screens are out of this plan; no real specimens, so §7 compares each form with its
 document's published standard.
+
+## Journal
+
+**31 October, 01:50 UTC. Stages 0 and 1.** The ledger generated from the code (`server/scripts/verify-ledger.ts`,
+re-run at each checkpoint): 1,056 rows: 175 commands, 63 steps, 82 pages, 106 document types, 39 document rules, 112
+requirements, 26 checks, 6 customs signals, 28 orders, 18 wrong turns, 401 messages. The plan's first counts were
+corrected from it (177 commands were 175; 20 rules are 39 with the agencies' built from the requirements; 80
+requirements are 112; 27 checks are 26).
+
+Stage 1, the source of what must hold, row by row:
+
+- **Closed tonight:** 65 commands were on no step of §4 (the banks' acts, the eBL's ends, the wrong turns, customs, the
+  admin, the server's jobs): §4 gains the tables T, W, C, X and J and the rows S1b and S6b, and every command now sits on
+  a step with its source. Four steps had no rule in `TRADE-FLOWS.md` (S1b, S4, S6b, S22): written. Four customs
+  signals had no citation: each is Sila's own rule, and the decision it rests on is named (B5, A8, the 28 October rank).
+- **Sources by strength:** the law or an instrument cited for the checks (26), the rules (39), 77 requirements and the
+  orders (28); an official list for 23 requirements; a secondary source for 8 and an agency's service page for 4, to be
+  confirmed from Kuwait when the briefs come back; the trade's practice for the telex release and the shipping
+  guarantee (T4, T5) and the wrong turns' handling; Sila's own decisions for 4 signals and the messages (the catalogue);
+  a published standard for 44 document types, the issuing body's own form for the other 62.
+- **Where today's tests don't reach** (the targets of stages 3 and 5): `opsAlert` has no test, `papersToAccounts` only
+  the database lane's; 10 commands only the walks reach (`answerCreditCancel`, `answerWaiver`, `confirmCredit`,
+  `declineAmendment`, `eblAnswered`, `instructCollection`, `recordCreditCancel`, `recordPackagePdf`, `sendCreditCancel`,
+  `surrenderAnswered`); 33 of the 82 pages no live suite opens (the public site's 18, the libraries, `/trade/bl/`, the
+  password pages, the admin's help, reset and suggestions; and the agencies' 6, out of the plan); 38 document types no
+  test names.
+- **Questions for the owner:** none new. A (a changed order back to the supplier) was answered tonight; the agencies'
+  screens are out; no specimens.
+
