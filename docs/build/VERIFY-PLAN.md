@@ -1,8 +1,10 @@
-# Verifying Sila step by step: the plan
+# Verifying Sila step by step: the plumbing
 
 Asked for by the owner on 31 October 2026, with the release of that day: every feature, every step of every workflow and
 every element on each step's screens, checked against what it must do, by a named method, with its evidence; nothing in
-the product left off the list. It continues `FINISH-PLAN.md` (its rules, severities and decisions stand) and
+the product left off the list. The plan is about the plumbing (the owner, 31 October): that every act works end to end,
+reaches the right parties and leaves the right data. Design and wording are not its subject: they are recorded only
+where they stop a party from acting or would make it act wrongly, and otherwise left to the owner's own runs. It continues `FINISH-PLAN.md` (its rules, severities and decisions stand) and
 `CHECK-PLAN.md` (the mechanics, and its §5, the checks still to build, scheduled here as stage 3). Findings go on in
 `FINDINGS.md`, numbered from 63.
 
@@ -16,12 +18,13 @@ the product left off the list. It continues `FINISH-PLAN.md` (its rules, severit
   `PRACTICE-REVIEW.md`, the ADRs; a later ADR replaces an earlier one). Never "what the code does".
 - **Record, don't fix, during a stage.** Two exceptions, as before: what stops the review itself (the smallest fix, logged
   as such), and a problem on hosted that blocks the owner or a real shipment (it ships at once).
-- **Severity:** **S1** a wrong rule, a compliance problem, a party blocked, a leak; **S2** misleading or wrong text, a
-  missing control; **S3** cosmetic.
+- **Severity:** **S1** a wrong rule, a compliance problem, a party blocked, a leak, data lost or wrong; **S2** a control
+  missing or not working, a wrong figure, date or party shown, words that would make a party act wrongly; **S3**
+  cosmetic, recorded and not fixed in this plan.
 - **Evidence or it didn't happen:** the test's name and count, the walk's id, the live suite's line, the screenshot's
   path, the hosted file's number. Counts, never "all" or "every" without one.
-- **Two views of every window**: English on a laptop (1280 wide) and Arabic on a phone (390 wide), read against §8's
-  ten points; the other two views checked for layout by machine.
+- **Two views of every window**: English on a laptop (1280 wide) and Arabic on a phone (390 wide), checked for §8's
+  working points; the other two views by machine.
 - **At the end of each stage, a review**: the findings grouped by root cause with one proposed fix per group; the owner
   approves, defers or rejects each group; approved groups are fixed as one batch, each fix with a test that fails
   without it, through the gate (`scripts/check.sh --full`, the live suites the batch touches), then one release.
@@ -66,7 +69,7 @@ fourteen cells; an empty one is a gap.
 
 1. **Who acts**, by the rule in `policy.ts`; everyone else refused with a reason they can act on.
 2. **Before**: what must be true first; until then the step can't be taken and its party reads whom it waits on.
-3. **The control**: on the window where the step says, with the trade's name for the act, in English and Arabic.
+3. **The control**: on the window where the step says, in English and Arabic, and it does what it says.
 4. **The form**: each field the document or act states and nothing else; what is required; limits and formats equal to
    the server's; what is adaptive (§5) says what follows from each choice.
 5. **The reader**: from a real PDF, only what the document states; low confidence marked; never a value the form
@@ -211,23 +214,21 @@ who issues, sends, sees and may return it; its guide sheet and library entry; it
 file first (invoice, packing list, certificate of origin, the transport documents, the delivery order, the health,
 phytosanitary, inspection and conformity certificates, the credit), then the rest.
 
-## 8. Every window
+## 8. Every window works
 
 Each of the 82 pages, as each party that sees it, at each state the walks reach (sampled: before, during, after each
-stage of §4), in both views. Read against these ten points (CHECK-PLAN §4):
+stage of §4), in both views, for these working points:
 
-1. It leads with where things stand and the one thing to do now.
-2. Every action a person would look for is there, where they would look.
-3. A status shows once; finished work is one line; no row repeats its heading.
-4. The words are the trade's own, in English and Arabic, and match the documents.
-5. Every figure, date and party is right against the documents and the file.
-6. The party sees only what it should, and nothing it is owed is missing.
-7. On a phone in Arabic nothing is clipped or overlapping, numbers read left to right, every dialog usable.
-8. Every button does what it says; every link lands where it says.
-9. Empty, waiting and error states are said plainly.
-10. Nothing decorative; badges only for real status.
+1. It loads for every party that may open it, and refuses everyone else.
+2. The step the party is told to take has its control there, and pressing it moves the file as the rules say.
+3. Every button does what it says; every link lands where it says; every form submits or says why not.
+4. Every figure, date and party shown is right against the documents and the file.
+5. The party sees only what it should, and nothing it is owed is missing.
+6. A refused act, a slow server or another party acting first is said, and the page recovers.
+7. On a phone in Arabic every control can be reached and every dialog used.
 
-And by machine on every page in four views: no console error, no overflow, no text cut, no control without a name.
+And by machine on every page in four views: no console error, no overflow, no control without a name. How the page
+reads (order, wording, emphasis) is the owner's, from his runs.
 
 ## 9. Every message
 
@@ -263,9 +264,8 @@ the new build, every page.
 
 ## 14. The public website
 
-Every page against `CLAUDE.md`'s design and copy rules: what Sila is, one line per capability; the whole product,
-customs and the agencies included; no country on the home page, header or footer; no market strategy; use cases by job
-and user; names from practice; sentence case, one sans family, no decorative labels; both languages; every link.
+Every page loads in both languages and four views without an error; every link and form works (contact, sign-up,
+sign-in, the document verification by number). Its copy is the owner's.
 
 ## 15. On hosted
 
@@ -284,11 +284,16 @@ and user; names from practice; sentence case, one sans family, no decorative lab
 | 2 | The rules and figures: §5's tables, the checks, the requirements, the signals, §11's twenty files | Findings; checkpoint; fix batch | 1 day |
 | 3 | The checks still to build (CHECK-PLAN §5): the walk turns for the 15 checks and 5 proofs not planted, the 12 commands outside the walks, the step's control pressed on the window, the refused act on a stale window, every form field against the server's schema, the clock run, the reader's corpus, the pairs, the corrections by field and stage, the library against the checklist | Tests; findings; checkpoint | 2 to 3 days |
 | 4 | The step cards: §4's steps through their fourteen points, each payment, transport end and wrong turn | Findings; checkpoint; fix batch | 2 days |
-| 5 | Every window (§8), every message (§9), every document type (§7), the website (§14) | Shots; findings; checkpoint; fix batch | 2 days |
+| 5 | Every window works (§8), every message (§9), every document type (§7), the website (§14) | Shots; findings; checkpoint; fix batch | 2 days |
 | 6 | Security, services and the upgrade rehearsal (§12, §13); runs 4 to 14 written | Findings; fix batch; one release | 1 day |
 | 7 | On hosted: the runs with real PDFs, then the owner's run (§15) | Findings through the log | the owner's pace |
 
-## 17. For the owner
+## 17. Not in this plan
+
+Design and wording choices (how a page reads, its order, its emphasis): the owner's, from his runs, unless one stops a
+party or misleads it (then S2 here). New features. The parking lot's improvements.
+
+## 18. For the owner
 
 1. Carried from `CHECK-PLAN.md`: a changed order after the supplier accepted it, back to the supplier to accept again or
    standing with a notice; `resolveReview` (the retired demo's) to be removed.
