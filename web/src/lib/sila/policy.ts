@@ -11,7 +11,7 @@ import { eblReady } from "./kyb";
 import { originalsOwed, paperCerts } from "./originals";
 import { isAdmin, isLicensed } from "./roles";
 import type { BankSet, ChecklistItem, Doc, DocType, DutyBasis, Org, Person, Shipment, State, Verification } from "./types";
-import { bankAtWork, CUSTOMS, docsOn, seesDoc, sentFromFile, getsLater } from "./view";
+import { bankAtWork, bankSpace, CUSTOMS, docsOn, seesDoc, sentFromFile, getsLater } from "./view";
 
 /** A party in the trade chain outside the importer's side and the government: a supplier, forwarder, line, agent or bank. */
 export const inChain = (st: Pick<State, "orgs">, org: string) => {
@@ -323,6 +323,20 @@ export function askRefusal(st: St, s: Shipment, a: Actor, type: DocType, from: s
     return { code: "already_asked", en: `Already asked of ${them.en} on this file, as the ${open.label.en.charAt(0).toLowerCase()}${open.label.en.slice(1)}`, ar: `مطلوب بالفعل من ${them.ar} في هذا الملف: ${open.label.ar}` };
   }
   return undefined;
+}
+/**
+ * Whether `from` may write to `to` (about file `s`, or about none): both on the file; the importer and a bank whose space
+ * on it is open; the importer and the broker the file waits for; a company on it only by a document asked of it and
+ * whoever asked it. About no file: companies that share one, or a broker and its client. sendMessage holds the same, and
+ * the message screen offers a conversation, or a reply in one, only where this allows (Sila's help desk aside).
+ */
+export function messageable(st: Pick<State, "shipments" | "mandates" | "orgs" | "requests" | "bankSets" | "docs">, from: string, to: string, s?: Shipment): boolean {
+  if (from === to) return false;
+  if (!s) return st.shipments.some((x) => isParty(x, from) && isParty(x, to)) || st.mandates.some((m) => m.state !== "ended" && ((m.importer === from && m.broker === to) || (m.broker === from && m.importer === to)));
+  const banking = [from, to].includes(s.importer) && [from, to].some((o) => st.orgs[o]?.kind === "bank" && !!bankSpace(st as State, s, o));
+  const awaiting = !!s.awaitingBroker && [from, to].includes(s.importer) && [from, to].includes(s.awaitingBroker);
+  const askedHere = (askedOnly(s, from) && askersOf(s, from).includes(to)) || (askedOnly(s, to) && askersOf(s, to).includes(from));
+  return (isParty(s, from) && isParty(s, to)) || banking || awaiting || askedHere;
 }
 /** Cancelling or correcting the file: the importer, or the broker who opened it, until it is declared. */
 /** The importer changes its file; the broker that opened it does too, only while it is still the file's appointed broker. */

@@ -6,8 +6,7 @@ import { fmtTime, fmtWhen, homeAt, kwDay } from "@/lib/format";
 import type { Bi } from "@/lib/i18n";
 import { agentRole, docOn, PROFILE } from "@/lib/sila/catalog";
 import { hash, partiesOf, stage } from "@/lib/sila/engine";
-import { bankSpace } from "@/lib/sila/view";
-import { isLive, isParty } from "@/lib/sila/policy";
+import { messageable, isLive, isParty } from "@/lib/sila/policy";
 import type { Me } from "@/lib/sila/me";
 import { byLink, messagesBetween, readMessages, sendMessage } from "@/lib/sila/store";
 import { GENERAL } from "@/lib/sila/actions";
@@ -29,17 +28,8 @@ export type Contact = { org: Org; files: Shipment[]; last?: Message; unread: num
 import { reachable } from "@/lib/sila/plan";
 export { reachable };
 
-/** The other parties on a file this organisation can message about it. */
-export function fileContacts(st: State, s: Shipment, mine: string): Org[] {
-  // a bank talks with the importer that shared the file with it, and the importer with the banks it shares it with
-  const banks = st.requests.filter((r) => r.shipment === s.id && st.orgs[r.to]?.kind === "bank" && bankSpace(st, s, r.to)).map((r) => r.to);
-  // the broker the file waits for (asked to take it, not yet answered) talks with its importer about it, no one else
-  const asked = s.awaitingBroker && s.awaitingBroker !== s.broker ? s.awaitingBroker : undefined;
-  const who = st.orgs[mine]?.kind === "bank" || (asked && mine === asked) ? [s.importer]
-    : [s.importer, s.broker, ...(asked && mine === s.importer ? [asked] : []), s.exporter, s.forwarder, s.agent, ...(mine === s.importer ? banks : [])];
-  return who.filter((x): x is string => !!x && x !== mine).map((x) => st.orgs[x])
-    .filter((o): o is Org => !!o && reachable(st, o, s)).filter((o, i, a) => a.indexOf(o) === i);
-}
+import { fileContacts } from "@/lib/sila/plan";
+export { fileContacts };
 
 export const fileHref = (me: Me, id: string) => (me.ws === "broker" ? `/broker/file/?id=${id}` : `/trade/shipment/?id=${id}`);
 
@@ -195,6 +185,8 @@ export function Thread({ me, other, person: asked, shipment, files, types, class
   // a cancelled file's conversation is kept as it is
   const thisFile = oneFile ? me.st.shipments.find((s) => s.id === shipment) : undefined;
   const shut = !!thisFile && stage(thisFile) === "cancelled";
+  // (a conversation Sila takes no more messages in: the two no longer work together on the file, a bank's part ended)
+  const ended = !shut && other !== OPERATOR && me.org.id !== OPERATOR && !messageable(me.st, me.org.id, other, oneFile ? thisFile : undefined);
   const linked = (general ? undefined : shipment) ?? file;
   const linkedFile = linked ? me.st.shipments.find((s) => s.id === linked) : undefined;
   const docTypes = oneFile ? (types ?? []) : linkedFile ? [...new Set(linkedFile.checklist.map((i) => i.type))] : [];
@@ -258,7 +250,8 @@ export function Thread({ me, other, person: asked, shipment, files, types, class
         })}
       </div>
 
-      {shut ? <p className="border-t border-line px-5 py-3 text-center text-[12.5px] text-muted">{tx("The file is closed and archived; this conversation is kept with it.", "الملف مغلق ومؤرشف، وتُحفظ هذه المحادثة معه.")}</p> : (
+      {ended ? <p className="border-t border-line px-5 py-3 text-center text-[12.5px] text-muted">{tx("This conversation is kept; you no longer work together on this file.", "تُحفظ هذه المحادثة، ولم تعودوا تعملون معاً على هذا الملف.")}</p>
+        : shut ? <p className="border-t border-line px-5 py-3 text-center text-[12.5px] text-muted">{tx("The file is closed and archived; this conversation is kept with it.", "الملف مغلق ومؤرشف، وتُحفظ هذه المحادثة معه.")}</p> : (
       <div className="border-t border-line p-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] sm:p-3">
         <div className="relative rounded-2xl border border-line-strong bg-surface-solid transition focus-within:border-sea-400 focus-within:ring-4 focus-within:ring-sea-400/15">
           {((!oneFile && linkedFile) || type) && (

@@ -9,7 +9,7 @@ import { askedOnly, balanceOf, containerDigit, docOf, fileParties, goodToAdd, ha
 import { fileMeets, REQUIREMENTS } from "@core/regulation";
 import { lineOf, setTariff, tariffLines, type TariffData } from "@core/tariff";
 import { agenciesAct, resetEnv, setEnv, withEnv } from "@core/env";
-import { planFor, type Plan } from "@core/plan";
+import { fileContacts, planFor, type Plan } from "@core/plan";
 import { bankAsks, creditAgainstApplication } from "@core/credit";
 import { originalsOwed } from "@core/originals";
 import { agencyChecks, agencyItems, agencyScope, checkSummary, finalFor, isRefusal, needsBooking, outcomesOf, suggestPath } from "@core/agency";
@@ -831,6 +831,8 @@ function offeredTries(s: Shipment): [string, string, (c: State, a: { org: string
       if (it.addedBy === "asked" && it.asker === org && !it.doc && isOpen(it)) add(`"Withdraw" (${it.label.en})`, (c, x) => ACTS.withdrawAsk(c, x, id, it.key));
     }
     if (rules.canConfirmPayment(st, s, a)) add('"Confirm the payment arrived"', (c, x) => ACTS.confirmPayment(c, x, id));
+    // the file's messages (messages.tsx, as fileContacts lists whom it writes to), on a live file
+    if (!s.cancelled) for (const o of fileContacts(st, s, org)) add(`"Message" ${nm(o.id)}`, (c, x) => ACTS.sendMessage(c, x, o.id, { en: "Offered test", ar: "اختبار" }, id));
     // the file's own controls (file-view.tsx): cancelling it (where its dialog lets it be sent), deleting it, customs
     // seeing it turned on (sending what customs and the agencies use, as the switch does) or off
     if (rules.canAmend(st, s, a) && !(s.creditCancel && !s.creditCancel.outcome) && !rules.bankHolds(st, s) && !(rules.creditStands(st, s) && org !== s.importer))

@@ -5,7 +5,7 @@ import { bankCalls, bankOpen, titleNextNow, actName, adviceDue, adviceLine, requ
 import { fmtDate, kwDay, relDays } from "../format";
 import { AGENT_NAME, CARRIAGE_TYPES, DOC, docOn, dueWords, hasAgent, incotermOf, POSTS, readField, sellerCarries, TRANSPORT_ITEMS } from "./catalog";
 import { sheetAs, whoTo } from "./guide";
-import { cmpDate, BALANCE, balanceOf, billsAwaited, DAY, collectingOf, handable, handOf, deliveredAgainst, hasArrived, heldByBank, heldForBalance, isActionable, isClosed, isDeclared, isDueSoon, isLater, isOpen, isOverdue, askedRecently, orderOf, preparable, remindedToday as askedToday, ruleNote, waitsFor } from "./engine";
+import { askedOnly, askersOf, cmpDate, BALANCE, balanceOf, billsAwaited, DAY, collectingOf, handable, handOf, deliveredAgainst, hasArrived, heldByBank, heldForBalance, isActionable, isClosed, isDeclared, isDueSoon, isLater, isOpen, isOverdue, askedRecently, orderOf, preparable, remindedToday as askedToday, ruleNote, waitsFor } from "./engine";
 import { permitsFirst, stepRank } from "./process";
 import { addsFor, approveBlockers, billAtBank, correctionsOpen, eblHeld, flags, refusals, sendsFor, submitBlockers } from "./procedure";
 import type { Blocker } from "./refuse";
@@ -15,7 +15,7 @@ import { namedAs } from "./parties";
 import { ORIGINAL_CERTS, originalsFor, originalsOwed, originalsSentBy, originalsWhat, paperCerts } from "./originals";
 import { eblReady } from "./kyb";
 import { isLicensed, teamOf } from "./roles";
-import { amends, bankJoined, canAcceptOrder, canAnswerOrderChange, remindable, canAnswerFinancing, saleBeforeRelease, awaitsVerification, canNameBroker, canRecordGuarantee, canReturnGuarantee, clearanceOpen, brokerAsked, byLink, papersMissing, canRecordBankRelease, canRecordBankReleaseFromNotice, canAnswerAmendment, canCheckCredit, canConfirmBalance, canReceiveBills, canConfirmPayment, canAnswerCollection, canAnswerWaiver, canNameBank, canNameSupplier, canPresentSet, canSetCollectionTerms, canShare } from "./policy";
+import { messageable, amends, bankJoined, canAcceptOrder, canAnswerOrderChange, remindable, canAnswerFinancing, saleBeforeRelease, awaitsVerification, canNameBroker, canRecordGuarantee, canReturnGuarantee, clearanceOpen, brokerAsked, byLink, papersMissing, canRecordBankRelease, canRecordBankReleaseFromNotice, canAnswerAmendment, canCheckCredit, canConfirmBalance, canReceiveBills, canConfirmPayment, canAnswerCollection, canAnswerWaiver, canNameBank, canNameSupplier, canPresentSet, canSetCollectionTerms, canShare } from "./policy";
 import { creditAgainstApplication } from "./credit";
 import { dutyOnFiling } from "./filing";
 import { type Bi, lowerFirst, owns, tidy, upperFirst, arDocs, arDocsOf, arFor } from "../i18n";
@@ -27,6 +27,22 @@ import type { Term } from "./terms";
 
 /** A company the viewer can write to about a file: on Sila, or on a link it was sent for the file. */
 export const reachable = (st: State, o: Org, s?: Shipment) => o.member || st.requests.some((r) => r.to === o.id && (!s || r.shipment === s.id));
+
+/** The other parties on a file this organisation can message about it. */
+export function fileContacts(st: State, s: Shipment, mine: string): Org[] {
+  // a bank talks with the importer that shared the file with it, and the importer with the banks it shares it with
+  const banks = st.requests.filter((r) => r.shipment === s.id && st.orgs[r.to]?.kind === "bank" && bankSpace(st, s, r.to)).map((r) => r.to);
+  // the broker the file waits for (asked to take it, not yet answered) talks with its importer about it, no one else
+  const asked = s.awaitingBroker && s.awaitingBroker !== s.broker ? s.awaitingBroker : undefined;
+  // a company on the file only by a document asked of it writes to whoever asked it, and whoever asked it to it
+  const askedOf = s.checklist.filter((i) => i.addedBy === "asked" && i.asker === mine && askedOnly(s, i.owner)).map((i) => i.owner);
+  const who = askedOnly(s, mine) ? askersOf(s, mine)
+    : st.orgs[mine]?.kind === "bank" || (asked && mine === asked) ? [s.importer]
+    : [s.importer, s.broker, ...(asked && mine === s.importer ? [asked] : []), s.exporter, s.forwarder, s.agent, ...(mine === s.importer ? banks : []), ...askedOf];
+  // (only those Sila takes a message to: policy.ts messageable, as sendMessage holds it)
+  return who.filter((x): x is string => !!x && x !== mine).map((x) => st.orgs[x])
+    .filter((o): o is Org => !!o && reachable(st, o, s) && messageable(st, mine, o.id, s)).filter((o, i, a) => a.indexOf(o) === i);
+}
 
 /** A party by name: customs by its post. */
 export const partyLabel = (st: Pick<State, "orgs">, s: Shipment, org: string): Bi =>
@@ -1884,8 +1900,13 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
         return tx(`Your next document is ${doc(next)}, once the goods are loaded${s.etd ? ` around ${fmtDate(s.etd, "en")}` : ""}.`, `مستندكم التالي ${doc(next)}، بعد تحميل البضاعة${s.etd ? ` نحو ${fmtDate(s.etd, "ar")}` : ""}.`);
       })()
       : me.org.kind === "bank" ? bankBody()
+      // (a company on the file only by what it was asked: whoever asked it takes it from here, nobody else named)
+      : askedOnly(s, me.org.id) ? (() => {
+        const by = askersOf(s, me.org.id).map(name);
+        return tx(`Your documents are in. ${by.length < 2 ? by.join("") : `${by.slice(0, -1).join(", ")} and ${by[by.length - 1]}`} ${by.length > 1 ? "take" : "takes"} it from here.`, `مستنداتكم مقدّمة، وتتابع ${by.join(" و")} من هنا.`);
+      })()
       : sellerAfterLoading() ?? tx(`Your documents are in. ${name(s.importer)} and ${s.broker ? broker : "its broker"} take it from here.`, `مستنداتكم مقدّمة، وتتابع ${name(s.importer)} و${s.broker ? broker : "مخلّصها"} من هنا.`),
-    primary: message(s.importer),
+    primary: message(askedOnly(s, me.org.id) ? askersOf(s, me.org.id)[0] : s.importer),
   };
   // the eBL being prepared or amended in Sila: where it stands, while it's the only thing outstanding from others
   const blf = s.bl;

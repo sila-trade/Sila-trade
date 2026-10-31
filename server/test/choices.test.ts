@@ -3,6 +3,7 @@ import { COMMANDS, type NewShipment } from "@core/actions";
 import { proformaPending } from "@core/bank";
 import { fileParties, namedParties, stage } from "@core/engine";
 import { askableOf, askRefusal, handTargets, paymentFixed, releaseTargets } from "@core/policy";
+import { fileContacts } from "@core/plan";
 import { resetEnv, setEnv } from "@core/env";
 import { originalsOwed } from "@core/originals";
 import { Refused } from "@core/refuse";
@@ -353,6 +354,14 @@ describe("documents beyond the law's", () => {
     expect(handTargets(st, file(id), sup)).not.toContain(insp.id);
     expect(askableOf(st, file(id), as(insp.id))).toEqual(["gulf"]);
     expect(refusal(() => COMMANDS.askDocument(st, as(insp.id), id, "OTHER", { name: "Another Co", email: "ops@another.example", country: "KW" }, "Anything"))).toBe("not_on_file");
+    // it writes to whoever asked it about the file, and whoever asked it writes back; nobody else, either way
+    expect(fileContacts(st, file(id), insp.id).map((o) => o.id)).toEqual(["gulf"]);
+    expect(fileContacts(st, file(id), "gulf").map((o) => o.id)).toContain(insp.id);
+    expect(fileContacts(st, file(id), "ningbo").map((o) => o.id)).not.toContain(insp.id);
+    COMMANDS.sendMessage(st, as(insp.id), "gulf", { en: "The inspection is booked for Monday", ar: "الفحص يوم الاثنين" }, id);
+    COMMANDS.sendMessage(st, imp, insp.id, { en: "Thank you", ar: "شكراً" }, id);
+    expect(refusal(() => COMMANDS.sendMessage(st, as(insp.id), "mirqab", { en: "Hello", ar: "مرحباً" }, id))).toBe("not_related");
+    expect(refusal(() => COMMANDS.sendMessage(st, as(insp.id), "ningbo", { en: "Hello", ar: "مرحباً" }, id))).toBe("not_related");
     // nothing is sent to it: each party is sent only what it uses (view.ts needsDoc)
     expect(releaseTargets(st, imp, file(id))).not.toContain(insp.id);
     const pi = file(id).checklist.find((i) => i.type === "PROFORMA")!.doc!;
