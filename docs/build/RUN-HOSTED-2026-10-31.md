@@ -109,3 +109,12 @@ permit; the broker reads them as awaited. The run stopped there: it has no print
 line named is a company with its own account on hosted, which the run can't sign in as. Every window read as it
 should: "Your turn: submit the approval from the Ministry of Health (MOH), Rodent Control Project. You or your broker
 apply at the agency the item names, and put its approval on the file." No finding.
+
+## After release 3 (4d355dc), on hosted
+
+- The drones file reads "Unmanned aircraft" / "مركبات جوية بدون طيار" on every window (F15), not "Fitted with a camera".
+- A change put again on the A file and read on the supplier's Arabic phone: the arrow points the right way, and the
+  terms name Shuwaikh in Arabic (F16); but each side, set apart with Unicode's first-strong isolate, laid a value opening
+  in Latin out as "ميناء الشويخ CIF". Rendered side by side in a browser, a right-to-left isolate reads every case
+  right ("CIF ميناء الشويخ ← CFR ميناء الشويخ", and two Latin values): the correction is the fourth release. The change
+  was withdrawn again, the order standing.
