@@ -483,15 +483,17 @@ walks (every configuration, and the turns' four shares), by probes that act on a
 
 **31 October. Stage 7 on hosted, as real users (`RUN-HOSTED-2026-10-31.md`).**
 
-- **Four files acted through each party's own screens and e-mailed links**, every window read in English and Arabic:
+- **Seven files acted through each party's own screens and e-mailed links**, every window read in English and Arabic:
   ground chilli pepper by sea on open account with a planted packing-list defect (SF-26-01052, 42 checks); camera drones
   by air, the supplier naming its forwarder, the airport's cargo handler issuing the delivery order on its link
   (SF-26-01053, 15 checks); A on release 1, a change to the order declined with its reason and then accepted
   (SF-26-01054, 11 checks); office chairs by sea, EXW, telex release, the importer's forwarder in Kuwait (SF-26-01055,
-  16 checks). Every declaration approved; no gaps; no page errors.
-- **Findings 74 to 81**, all fixed (F8 to F15, `FIXES-2026-10-31.md`): one S1 (77, G-AGENCY off on hosted: no approval
-  asked for drones, weapons, security systems), two S2 (74 and 81, goods named in Arabic or English by a material, a
-  use, a cut or a fitting), the rest S3.
+  16 checks). Every declaration approved; no gaps; no page errors. Then antibiotic tablets on advance payment, bottled
+  water by road and a fungicide under CIF, each stopped where the run itself couldn't act (an Arabic-first e-mail, its
+  own mismatched terms, an approval it has no document for), each checked by hand: no product gap.
+- **Findings 74 to 83**, all fixed (F8 to F17, `FIXES-2026-10-31.md`): one S1 (77, G-AGENCY off on hosted: no approval
+  asked for drones, weapons, security systems), three S2 (74 and 81, goods named in Arabic or English by a material, a
+  use, a cut or a fitting; 82, a change read backwards in Arabic), the rest S3.
 - **Not run on hosted:** a letter of credit (four test banks there share the name "Sila Test Bank", one of them not to be
   touched, and the run picks a bank by name), customs' turn (no customs sign-in on hosted). Both are walked in the
   walks and CI's live suites.
