@@ -155,3 +155,35 @@ A first try (SF-26-01060) reused the first run's bill of lading number: Sila's d
 time ("Bill of lading ABF26NSA0731 is also on file SF-26-01059"), right, and the run's script sent the same copy again,
 75 times, until stopped. The script's data, not the product: the run now gives a second file its own references, and the
 matrix stops after a fourth copy and records what Sila says.
+
+## After the fifth release (7f86889, live 12:23 UTC)
+
+### Run 10: SF-26-01062, the parties asking each other
+
+The importer opened a file to a new supplier (office chairs, EXW, its forwarder in Kuwait, its broker), then:
+
+- asked the supplier for its packing list, already asked on the file: the dialog said "Already asked of Foshan Seating
+  n1101d on this file, as the packing list." in red, before sending, with "Request it" off (the owner's screenshot,
+  F18);
+- asked "Another company, by its e-mail", an inspection company in China, for an inspection certificate: it was
+  e-mailed in English and Arabic; its link asked it for the certificate, "Due before the goods arrive" (F26), and showed
+  neither the supplier, the forwarder, the invoice, the proforma nor any price; the names Sila sent its link were the
+  importer's and its own; its file held its own request alone. It sent the certificate; the importer had it;
+- the supplier asked the importer, from its link, for a copy of its import licence, and the broker asked it for a
+  product catalogue: the importer sent both; the supplier that asked saw the licence; no notice said "Other document".
+  No page error; nobody read "Not done".
+
+- **Finding 94 (fixed, F29):** the inspection company's Messages listed the broker, whose name it shouldn't know, and its
+  finished step read "{importer} and {broker} take it from here"; writing to either would have been refused. Its Arabic
+  phone view read right ("دوركم: قدّموا شهادة الفحص", "الموعد قبل وصول البضاعة").
+
+### Runs 11 and 12: SF-26-01063 and SF-26-01064, the invoice standing for the packing list
+
+With F28 live, the supplier sent its commercial invoice first. In run 11 the script left the invoice's packages and
+weights out (the form shows them under "Add packages and weights", which the script never pressed): the packing list
+stayed, rightly. With the script fixed, run 12's invoice gave 600 packages, 9,000 kg gross and 7,800 kg net: "No longer
+needed: Packing list; the invoice gives each line's packages and gross and net weight (Customs Instruction 43/2024)";
+no certificate of origin asked (the invoice certifies the origin); ten checks passed, the weights read from the invoice
+against the bill; the declaration approved. So on hosted, both halves of the owner's case: the invoice standing for the
+certificate of origin and the packing list (run 12), and an invoice standing for neither, the certificate asked and the
+packing list kept (run 9).

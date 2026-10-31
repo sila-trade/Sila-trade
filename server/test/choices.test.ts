@@ -4,6 +4,7 @@ import { proformaPending } from "@core/bank";
 import { fileParties, namedParties, stage } from "@core/engine";
 import { askableOf, askRefusal, handTargets, paymentFixed, releaseTargets } from "@core/policy";
 import { fileContacts } from "@core/plan";
+import { stepsOf } from "@core/process";
 import { resetEnv, setEnv } from "@core/env";
 import { originalsOwed } from "@core/originals";
 import { Refused } from "@core/refuse";
@@ -385,6 +386,11 @@ describe("documents beyond the law's", () => {
     COMMANDS.askDocument(st, sup, id, "OTHER", { name: "Gulf Inspection Co", email: "ops@gulf-inspection.example", country: "KW" }, "Loading supervision report");
     expect(file(id).checklist.find((i) => i.label.en === "Loading supervision report")).toMatchObject({ owner: insp.id, asker: "ningbo" });
     expect(askableOf(st, file(id), as(insp.id)).sort()).toEqual(["gulf", "ningbo"]);
+    // the steps: what the supplier was asked under its documents; what another company was asked in a step of its own
+    const steps = stepsOf(file(id), Date.parse(AT), true);
+    expect(steps.find((x) => x.key === "asked")!.items.map((i) => i.owner)).toEqual([insp.id, insp.id]);
+    expect(steps.find((x) => x.key === "supplier")!.items.some((i) => i.owner === insp.id)).toBe(false);
+    expect(steps.filter((x) => x.items.some((i) => i.owner === insp.id)).map((x) => x.key)).toEqual(["asked"]);
     // its history: the steps it took and those naming it beside whoever asked it, never one naming another company
     const seen = viewFor(st, insp.id).shipments.find((x) => x.id === id)!.events.map((e) => e.action.en);
     expect(seen.some((e) => /Mirqab|Wafra|Qibla/.test(e))).toBe(false);

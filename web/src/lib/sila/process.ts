@@ -10,7 +10,7 @@ import { choicesOf, holds, ORDERS } from "./workflow/flows";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
-export type StepKey = "papers" | "proforma" | "credit" | "advance" | "supplier" | "approvals" | "shipping" | "balance" | "payment" | "arrival" | "declaration";
+export type StepKey = "papers" | "proforma" | "credit" | "advance" | "supplier" | "asked" | "approvals" | "shipping" | "balance" | "payment" | "arrival" | "declaration";
 export type StepState = "done" | "now" | "upcoming";
 /** One step of the import, in the order it happens: who acts, which documents belong to it, and where it stands. */
 /** `released`: the documents it holds are out (released, or against a draft accepted while it is still to pay): what
@@ -117,7 +117,9 @@ export function stepsOf(s: Shipment, now: number, creditIn = true, sets: Pick<Ba
   const d = s.declaration;
   const filed = isDeclared(s);
   // a document customs or an agency asks for is in the step of the document, with whoever owes it
-  const items = (types: DocType[] | ((i: ChecklistItem) => boolean)) => s.checklist.filter((i) => (typeof types === "function" ? types(i) : types.includes(i.type)));
+  // (a document a company on the file asked another for, of anyone but the supplier: a step of its own, in no other)
+  const askedElse = (i: ChecklistItem) => i.addedBy === "asked" && i.owner !== s.exporter && !(s.suppliers ?? []).includes(i.owner);
+  const items = (types: DocType[] | ((i: ChecklistItem) => boolean)) => s.checklist.filter((i) => !askedElse(i) && (typeof types === "function" ? types(i) : types.includes(i.type)));
   const docState = (its: ChecklistItem[]): StepState =>
     filed || its.every((i) => !isOpen(i)) ? "done" : its.some((i) => isActionable(i, s, now)) ? "now" : "upcoming";
   const owners = (its: ChecklistItem[]) => [...new Set(its.map((i) => i.owner))];
@@ -135,6 +137,7 @@ export function stepsOf(s: Shipment, now: number, creditIn = true, sets: Pick<Ba
   // declaration at the first GCC port a multimodal bill's goods enter, on their way to the border. Goods a seller in the
   // GCC sends from its stock were declared before the sale: that declaration is among the seller's documents)
   const carriage = (i: ChecklistItem) => TRANSPORT.includes(i.type) || i.type === "FREIGHT" || (i.type === "ENTRYDECL" && !!s.multimodal);
+  const asked = s.checklist.filter(askedElse);
   const supplier = items((i) => !bankAsk(i) && !advance.includes(i) && !PAPERS.includes(i.type) && !CREDIT.includes(i.type) && !carriage(i) && !APPROVALS.includes(i.type) && !ARRIVAL.includes(i.type));
   // (a broker or forwarder sees neither the proforma nor the transfer, but is told the payment is pending)
   const paying = s.payment === "advance" && advancePending(s) && !filed;
@@ -173,6 +176,7 @@ export function stepsOf(s: Shipment, now: number, creditIn = true, sets: Pick<Ba
     // doesn't hold the supplier back)
     { key: "supplier", who: owners(supplier).length ? owners(supplier) : [s.exporter], items: supplier, state: held ? "upcoming" : docState(supplier), when: firstDue(supplier) ?? s.etd },
   ];
+  if (asked.length) steps.push({ key: "asked", who: owners(asked), items: asked, state: docState(asked), when: firstDue(asked) });
   if (approvals.length && !permitsBefore) steps.push(approvalsStep);
   // (the carriage is booked once the deal stands, as the supplier is asked: held as it is)
   steps.push({ key: "shipping", who: owners(shipping).length ? owners(shipping) : [s.forwarder ?? s.exporter], items: shipping, state: held && docState(shipping) !== "done" ? "upcoming" : docState(shipping), when: s.etd });
@@ -310,6 +314,10 @@ export const STEP: Record<StepKey, { title: Bi; sea?: Bi; air?: Bi; land?: Bi; s
   supplier: {
     title: b("The supplier's documents", "مستندات المورد"),
     detail: b("The supplier sends its invoice before the goods ship, with the packing list and certificates the file asks for; an invoice that gives each line's packages and gross and net weight stands for the packing list. Each is checked against the others as it arrives.", "يرسل المورد فاتورته قبل الشحن مع قائمة التعبئة والشهادات التي يطلبها الملف، وتغني الفاتورة التي تذكر طرود كل بند ووزنه القائم والصافي عن قائمة التعبئة. ويُطابَق كل منها مع البقية فور وصوله."),
+  },
+  asked: {
+    title: b("Documents the parties asked for", "مستندات طلبها الأطراف"),
+    detail: b("Documents a company on the file asked another for, beyond what the rules ask: each goes to whoever asked for it, and none holds up the declaration.", "مستندات طلبتها شركة في الملف من أخرى، زيادةً على ما تطلبه القواعد: يصل كلٌّ منها إلى من طلبه، ولا يؤخّر أيٌّ منها البيان."),
   },
   approvals: {
     title: b("Permits and approvals", "التصاريح والموافقات"),

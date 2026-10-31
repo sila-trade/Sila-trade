@@ -24,6 +24,13 @@ the cases of Customs Instruction 43/2024 walked. Each fix with its before and af
   weights (none for food; under a credit, unless the credit calls for it).
 - F28: the supplier's list (its link, and a file in its account) asks the commercial invoice before the packing list, as
   its step does: sent in that order, a detailed invoice stands for the packing list.
+
+After the fifth release (live 12:23 UTC), found on hosted and by Net 1 pressing "Message":
+
+- F29: messages offered only where Sila takes them: a company asked by its e-mail and whoever asked it write to each
+  other, nobody else; a bank's conversation closes with its part, kept and saying so.
+- F30: documents the parties asked of anyone but the supplier are a step of their own, "Documents the parties asked
+  for", not under "The supplier's documents".
 - The nets, in the tests: every option each party's screens offer is taken at every step of the picked walks (a refusal
   is a defect); the walks take three new turns (an invoice not certifying the origin, one without packages and weights,
   the parties asking each other and a company by its e-mail); the live suites fail on any refusal a person reads.
