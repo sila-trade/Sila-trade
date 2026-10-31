@@ -26,6 +26,10 @@ live on the owner's word, in one deploy; this note then takes that day's date an
   on the bank's link; "ship by" on the supplier's credit banner; a document on another file replaced, not corrected;
   the filing package says what it leaves out; the bank corrects its own upload of a pending amendment; the endorsement
   card says it's the bank's call; a past "pay by" day kept and flagged.
+- F40 (the owner, 31 October): "Where do the goods ship from?" when the supplier's country isn't the origin; the bill's
+  port code looked up in its own country (CNSHA and CNNGB as the carriers' ports); foreign goods leaving from another GCC
+  country by sea or air: that country's declaration asked, and no duty charged again where it shows it paid; Kuwait's
+  airport on the air waybill's form; a type approval's models required and read from its text. Packs 10 and 11 redone.
 - The pack generator in the repo (`scripts/packs/`): every manual-run pack with its "00 What to select" per shipment.
 - CI (the owner, 1 November): the release run's walks in four jobs side by side, each auditing what its walks tell;
   nothing of the release run is run on the machine first (`CLAUDE.md`).

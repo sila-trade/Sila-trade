@@ -39,8 +39,8 @@ const r2 = (n: number) => Math.round(n * 100) / 100;
 
 /**
  * The form's starting point: empty, but for who the uploader is where the document names them (its own company on its
- * papers, the bank issuing a credit). The file's goods, parties, ports and dates, and other documents' figures, stay
- * out: the sender types or confirms what this document says.
+ * papers, the bank issuing a credit; by air, Kuwait's one airport). The file's goods, parties, ports and dates, and other
+ * documents' figures, stay out: the sender types or confirms what this document says.
  */
 export function startEntry(type: DocType, s: Shipment, st: Pick<State, "docs" | "orgs">, org?: string, rule?: string): Entered {
   const e: Entered = { number: "" };
@@ -60,8 +60,10 @@ export function startEntry(type: DocType, s: Shipment, st: Pick<State, "docs" | 
   if (k === "origin") Object.assign(e, { issuedIn: "", issuingBody: "", ...(rule === "O-COO-GCC" ? { form: "gcc" } : rule === "O-COO-ARAB" ? { form: "arab" } : {}) });
   // the declaration at the goods' first GCC point of entry: where, which office, and whether it shows the duty paid there
   if (type === "ENTRYDECL") Object.assign(e, { issuedIn: "", issuingBody: "", dutyPaid: true });
+  // (by air the destination is Kuwait's one airport, whatever the waybill's sender would pick: it is filled in)
+  const airport = AIR.includes(type) ? Object.values(POSTS).filter((p) => p.mode === "air") : [];
   if (TRANSPORT.includes(type)) Object.assign(e, {
-    container: "", pol: "", pod: "",
+    container: "", pol: "", pod: "", ...(airport.length === 1 ? { pod: airport[0].name.en, podCode: airport[0].locode } : {}),
     ...(SEA.includes(type) ? { vessel: "", voyage: "" } : {}), ...(AIR.includes(type) ? { flight: "" } : {}), ...(ROAD.includes(type) ? { plate: "" } : {}),
   });
   if (CERTIFICATE.includes(type)) Object.assign(e, { issuingBody: "", validUntil: "" });
@@ -219,6 +221,8 @@ export function entryMissing(type: DocType, e: Entered, codes: string[] = [], pa
   if ((type === "LC" || type === "FREIGHT" || type === "BANKADV") && !(Number(e.total) > 0)) out.push("total");
   if (type === "LC" && !e.validUntil) out.push("validUntil");
   if (TRANSPORT.includes(type) && e.consignee === undefined) out.push("consignee");
+  // a type approval lists the models it approves: the goods' models are checked against them (5j)
+  if (type === "TYPE" && !e.covers?.models?.length) out.push("covers.models");
   if (type === "KTIR" && !e.body?.trim()) out.push("body");
   if (type === "KTIR" && e.ter?.number?.trim() && !e.ter.tested) out.push("ter.tested");
   if (type === "DOCONF") {

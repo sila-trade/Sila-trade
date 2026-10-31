@@ -49,6 +49,41 @@ describe("foreign goods by road from another GCC state", () => {
   });
 });
 
+// By sea or air the same holds for foreign goods leaving from another GCC country: a seller's stock there entered the
+// customs union at that country's port, and the seller that imported them holds the declaration (the owner, 31 October:
+// 7). Shipped straight from where they were made, the GCC seller only sells them: nothing more is asked.
+describe("foreign goods by sea or air from another GCC country", () => {
+  const najd = { org: "najd", person: "p-qahtani" };
+  const bySea = (more: Record<string, unknown> = {}) => COMMANDS.createShipment(st, imp, { mode: "sea", country: "CN", post: "shuwaikh", exporter: "najd", currency: "USD",
+    incoterm: "CFR Shuwaikh", codes: ["841451100001"], share: true, broker: "mirqab", payment: "open", billKind: "paper", ...more } as never) as string;
+  const bill = (id: string) => file(id).checklist.find((i) => i.type === "BL")!;
+
+  it("asks the seller for the declaration where the goods leave from its country, by sea and by air; not straight from China nor for GCC goods", () => {
+    expect(entry(bySea({ from: "SA" }))).toMatchObject({ owner: "najd", rule: "M-ENTRY-GCC", due: "before_arrival" });
+    expect(entry(COMMANDS.createShipment(st, imp, { mode: "air", country: "CN", from: "SA", post: "airport", exporter: "najd", currency: "USD", incoterm: "CPT Kuwait",
+      codes: ["841451100001"], share: true, broker: "mirqab", payment: "open" } as never) as string)).toMatchObject({ owner: "najd" });
+    expect(entry(bySea())).toBeUndefined();
+    expect(entry(bySea({ country: "SA", from: undefined }))).toBeUndefined();
+  });
+
+  it("follows the bill's port of loading, looked up in the country its code names, and charges no duty paid at first entry", () => {
+    const id = bySea();
+    COMMANDS.submitDocument(st, najd, id, bill(id).key, pdf(`B-${id}`), "link", undefined, { number: "DMM-KWI-26-0412", pol: "Ad Dammam, Saudi Arabia (SADMM)", polCode: "SADMM", consignee: "gulf" } as never);
+    expect(file(id).origin).toMatchObject({ country: "CN", from: "SA", locode: "SADMM" });
+    expect(entry(id)).toMatchObject({ owner: "najd", rule: "M-ENTRY-GCC" });
+    expect(file(id).events.some((e) => /^Added for where the goods leave from: /.test(e.action.en))).toBe(true);
+    COMMANDS.submitDocument(st, najd, id, entry(id)!.key, pdf(`E-${id}`), "link", undefined, { number: "SA-DMM-26-55120", issuedIn: "SA", issuingBody: "Dammam port customs", dutyPaid: true } as never);
+    expect(dutySaid(st, file(id), words)).toBe("None: paid at the first point of entry, Saudi Arabia, declaration SA-DMM-26-55120");
+    // opened as from the seller's stock, the bill loading in China drops the declaration nobody sent yet
+    const back = bySea({ from: "SA" });
+    COMMANDS.submitDocument(st, najd, back, bill(back).key, pdf(`B-${back}`), "link", undefined, { number: "SHA-KWI-26-0098", pol: "Shanghai", polCode: "CNSHA", consignee: "gulf" } as never);
+    expect(entry(back)).toBeUndefined();
+    // (a carrier's CNSHA is Shanghai's port, as it prints it, not the airport UN/LOCODE now gives the code)
+    expect(st.docs[bill(back).doc!].pol?.en).toBe("Shanghai");
+    expect(file(back).origin.from).toBeUndefined();
+  });
+});
+
 describe("the duty on a delivered duty paid (DDP) file", () => {
   it("still comes to the importer of record as the payment request, the supplier bearing it (Incoterms 2020 DDP A9)", () => {
     const ddp = COMMANDS.createShipment(st, imp, { mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "DDP Kuwait",

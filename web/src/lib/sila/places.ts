@@ -66,3 +66,11 @@ export const setPlaceLookup = (f: (code: string) => Place | null | undefined) =>
 export const placeOf = (code?: string) => (isLocode(code) ? lookup(code!) ?? undefined : undefined);
 /** A code checked against UN/LOCODE: its place, null when the list lacks it, undefined when this side can't tell. */
 export const placeCheck = (code: string): Place | null | undefined => (isLocode(code) ? lookup(code) : null);
+/**
+ * Codes carriers still print for a seaport that UN/LOCODE now gives the city's airport (Shanghai Hongqiao, Ningbo
+ * Lishe), listing the port under another code. A document of the sea or the road means the port, as its carrier prints it.
+ */
+export const CARRIER_PORTS: Record<string, string> = { CNSHA: "Shanghai", CNNGB: "Ningbo" };
+/** The place a code names on a document: by air, UN/LOCODE's; otherwise a code its carrier prints for a port is that port. */
+export const placeOn = (code: string, air: boolean): Place | null | undefined =>
+  !air && CARRIER_PORTS[code] ? { code, name: CARRIER_PORTS[code], fn: "s" } : placeCheck(code);

@@ -113,6 +113,7 @@ export function ruleApplies(r: Rule, s: Pick<Shipment, "mode" | "origin" | "cate
   if (r.when.modes && !r.when.modes.includes(s.mode)) return false;
   if (r.when.origin === "gcc" && !GCC.includes(s.origin.country)) return false;
   if (r.when.origin === "non_gcc" && GCC.includes(s.origin.country)) return false;
+  if (r.when.from === "gcc" && !(s.origin.from && s.origin.from !== s.origin.country && GCC.includes(s.origin.from))) return false;
   if ((r.when.origin === "arab" || r.when.origin === "other") && originGroup(s.origin.country) !== r.when.origin) return false;
   if (!aboutGoods(r)) return true;
   if (kw) return tariffMatch(r, kw, s).hit;

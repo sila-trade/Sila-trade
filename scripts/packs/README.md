@@ -20,4 +20,4 @@ screens' own words (`web/src/components/sila/new-shipment.tsx`); check them agai
 
 | Pack | Parties | Shipments |
 |---|---|---|
-| `vas-10-11.cjs` | Fawaz & co → Vas & co, Vas imports | 10 door hardware by sea, paid in advance, the invoice giving origin, packages, weights and marks (Customs Instruction 43/2024); 11 by road, open account, the invoice giving none of them |
+| `vas-10-11.cjs` | Fawaz & co → Vas & co, Vas imports | Chinese door hardware from the seller's Saudi stock (the Saudi import declaration, duty paid at first entry): 10 by sea, paid in advance, the invoice giving origin, packages, weights and marks (Customs Instruction 43/2024); 11 by road, open account, the invoice giving none of them |

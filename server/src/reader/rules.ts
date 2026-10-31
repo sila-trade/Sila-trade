@@ -1187,8 +1187,14 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
     // the models it covers: labelled ("Models: HX-AC-18R32"), else its goods table's model column
     const m = labeled(rows, /^(models?|model no\.?|model numbers?|types?|type no\.?|type numbers?)$/);
     const tm = tb ? goodsLines(tb, origin).map((l) => l.model?.value).filter(Boolean) as string[] : [];
+    // else as running text names them ("approves the following model: SM-A155F, SM-A155F/DS"), for the sender to check
+    // (a model number has letters and digits: "SM-A155F", not a year or a count)
+    const code = (x: string) => /[A-Za-z]/.test(x) && /\d/.test(x);
+    const said = /\bmodels?(?:\s+(?:no\.?|numbers?))?\s*[:\-]?\s*((?:[A-Za-z0-9][\w\-/.]*)(?:\s*(?:,|;|\band\b|&)\s*[A-Za-z0-9][\w\-/.]*)*)/i.exec(text.replace(/\s+/g, " "));
+    const named = said ? said[1].split(/\s*(?:,|;|\band\b|&)\s*/i).map((x) => x.replace(/[.]+$/, "")).filter(code) : [];
     if (m && /\d/.test(m.s)) cov.models = rv(m.s.trim(), Math.min(0.9, m.conf));
     else if (tm.length) cov.models = rv([...new Set(tm)].join(", "), 0.85);
+    else if (named.length) cov.models = rv([...new Set(named)].join(", "), 0.7);
     // the count with its thousands separators ("3,200 cases, 40,000 kg net" is 3,200 packages), however the kind is named
     // (a quantity stated as a weight, "27,000 kg" on an import permit, is the weight it covers, not a count of packages:
     // net, most likely, for the sender to confirm)

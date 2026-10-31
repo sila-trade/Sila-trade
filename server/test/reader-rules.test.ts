@@ -270,6 +270,16 @@ describe("a document's fields and goods, read where they are printed", () => {
     ]);
     const { reading: g } = await readWithRules("GTEC", gmark);
     expect(g.covers?.models?.value).toBe("HX-AC-18R32, HX-AC-24R32");
+    // a type approval naming its models in running text: read, for the sender to check (the owner, 31 October: 16)
+    const citra = await pdf([
+      { x: 48, y: 50, s: "Communication and Information Technology Regulatory Authority", size: 14 },
+      ...row(100, [[48, "Certificate no."], [250, "Date"]]),
+      ...row(114, [[48, "CITRA-TA-26-04417"], [250, "02 October 2026"]]),
+      ...row(140, [[48, "This type approval is granted for the mobile phone model: SM-A155F, SM-A155F/DS and SM-A156B."]]),
+    ]);
+    const { reading: t } = await readWithRules("TYPE", citra);
+    expect(t.covers?.models?.value).toBe("SM-A155F, SM-A155F/DS, SM-A156B");
+    expect(t.covers?.models?.confidence).toBeLessThan(0.9);
   });
 
   it("a certificate's goods table with a batch column: every line's batch", async () => {

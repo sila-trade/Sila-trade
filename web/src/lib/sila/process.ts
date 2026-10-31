@@ -77,12 +77,14 @@ export function whenOf(r: Rule): Bi {
   const en = [
     w.modes?.map((m) => MODE[m].en).join(" / "),
     w.origin === "gcc" ? "GCC origin" : w.origin === "non_gcc" ? "Non-GCC origin" : "",
+    w.from === "gcc" ? "Leaving from a GCC country" : "",
     w.incoterms?.join(" / "),
     goodsEn.length ? `Goods ${goodsEn.join(" or ")}${before ? ` (before the codes are known: ${before.en})` : ""}` : before?.en,
   ].filter(Boolean).join(" · ");
   const ar = [
     w.modes?.map((m) => MODE[m].ar).join(" / "),
     w.origin === "gcc" ? "منشأ خليجي" : w.origin === "non_gcc" ? "منشأ غير خليجي" : "",
+    w.from === "gcc" ? "مشحونة من دولة خليجية" : "",
     w.incoterms?.join(" / "),
     goodsAr.length ? `بضائع ${goodsAr.join(" أو ")}${before ? ` (قبل معرفة الرموز: ${before.ar})` : ""}` : before?.ar,
   ].filter(Boolean).join(" · ");

@@ -8,7 +8,7 @@ import type { DocType, Shipment, State } from "@/lib/sila/types";
 import { btn, cx } from "../ui";
 import { useTx } from "./bits";
 import { changedFields, EntryFields, withoutFields, type LawField } from "./entry";
-import { TRANSPORT_ITEMS } from "@/lib/sila/catalog";
+import { DOC_GROUPS, TRANSPORT_ITEMS } from "@/lib/sila/catalog";
 
 // Autofill, the same on every form a sender states an uploaded document on: Sila reads the file as it uploads, and
 // fills the form only when the sender presses Autofill. Each field it filled stays tinted until the sender changes it,
@@ -40,7 +40,7 @@ export function useAutofill() {
       setShowDoc(typeof window === "undefined" || window.matchMedia("(min-width: 1024px)").matches);
     },
     /** the sender pressed Autofill: what Sila read, laid over the form */
-    async run(entered: Entered, parties: { id: string; name: string }[], set: (e: Entered) => void, from?: string, transport?: DocType, shipper?: string) {
+    async run(entered: Entered, parties: { id: string; name: string }[], set: (e: Entered) => void, from?: string, transport?: DocType, shipper?: string, air = false) {
       setFill("reading");
       const r = await (reading.current ?? Promise.resolve<ReadForForm>({ mode: "off" }));
       const read = withReading(entered, r, parties, shipper);
@@ -48,7 +48,7 @@ export function useAutofill() {
       // the transport document a credit calls for is the one the file holds (its sea waybill, its bill of lading)
       if (transport && read.entered.calls) read.entered.calls = [...new Set(read.entered.calls.map((t) => CARRIAGE.includes(t) ? transport : t))];
       // a transport document's places, matched to Sila's lists (the country the goods leave from for the loading place)
-      const placed = from !== undefined ? await withPlaces(read.entered, from).catch(() => read.entered) : read.entered;
+      const placed = from !== undefined ? await withPlaces(read.entered, from, air).catch(() => read.entered) : read.entered;
       set(placed); setDoubt(read.doubt); setFilled(changedFields(entered, placed));
       setStated(r.mode === "prefill" && r.entered ? Object.values(r.entered).filter((v) => v !== undefined && v !== "" && !(Array.isArray(v) && !v.length)).length : 0); setFill("done");
     },
@@ -97,7 +97,7 @@ export function AutofillForm({ a, type, value, onChange, s, st, parties, title, 
         <span className="text-[13px] font-semibold">{title ?? tx("The document's details, as it states them", "بيانات المستند كما يذكرها")}</span>
         {a.view && <button type="button" onClick={() => a.setShowDoc(!a.showDoc)} className="inline-flex items-center gap-1 text-[12px] font-medium text-sea-700 hover:underline">
           <FileText className="size-3.5" />{a.showDoc ? tx("Hide the document", "أخفوا المستند") : tx("Show the document", "اعرضوا المستند")}</button>}
-        {a.fill !== "done" && <button type="button" onClick={() => a.run(value, named, onChange, s && TRANSPORT_ITEMS.includes(type) ? s.origin.from ?? s.origin.country : undefined, s?.checklist.find((i) => CARRIAGE.includes(i.type))?.type, s?.exporter)} disabled={a.fill === "reading"} className={cx(btn.secondary, "ms-auto")}>
+        {a.fill !== "done" && <button type="button" onClick={() => a.run(value, named, onChange, s && TRANSPORT_ITEMS.includes(type) ? s.origin.from ?? s.origin.country : undefined, s?.checklist.find((i) => CARRIAGE.includes(i.type))?.type, s?.exporter, (DOC_GROUPS.air as DocType[]).includes(type))} disabled={a.fill === "reading"} className={cx(btn.secondary, "ms-auto")}>
           {a.fill === "reading" ? <LoaderCircle className="size-4 animate-spin" /> : <ScanText className="size-4" />}
           {a.fill === "reading" ? tx("Reading the document…", "جارٍ قراءة المستند…") : tx("Autofill from the document", "املأ من المستند")}</button>}
       </div>

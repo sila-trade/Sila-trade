@@ -8,7 +8,7 @@ import { OrgLine, useTx } from "./bits";
 import { GoodsPicker, useTariff } from "./tariff-codes";
 import { btn, Card, CardHeader, cx, field, label, PageHeader } from "../ui";
 import { type Bi, arDocs, lowerFirst, owns, upperFirst } from "@/lib/i18n";
-import { billChoices, billHint, countriesBy, COUNTRY, DOC, docOn, dueWords, originGroup, PAYMENTS, POSTS, RULES } from "@/lib/sila/catalog";
+import { billChoices, billHint, countriesBy, COUNTRY, DOC, docOn, dueWords, GCC, originGroup, PAYMENTS, POSTS, RULES } from "@/lib/sila/catalog";
 import { creditsToDraw } from "@/lib/sila/policy";
 import { barredOrigin, buildChecklist, goodsOf, landIn, packingKept, partnersOf, ruleApplies, rulesAt, standInLines } from "@/lib/sila/engine";
 import { citeText } from "@/lib/sila/law";
@@ -93,6 +93,8 @@ type Form = {
   bulk?: boolean;
   /** by road: under one multimodal bill from origin (by sea to a GCC port, then by truck), not the road consignment note */
   multimodal?: boolean;
+  /** where the goods ship from, asked when the supplier's country isn't where they are made: that country, or the supplier's */
+  leaves?: string;
   /** paid through a credit or a collection against payment: financed by the importer's bank, or not ("") */
   financing?: Financing | "";
   codes: string[]; value: string; currency: string; mode: Mode | ""; post: string; incoterm: string;
@@ -209,6 +211,10 @@ function Wizard() {
   const claims = !!supplierCountry && originGroup(supplierCountry) !== "other";
   const country = f.origin || (claims ? "" : supplierCountry);
   const group = country ? originGroup(country) : undefined;
+  // where they ship from: a supplier selling goods made elsewhere ships them straight from there, or from its own stock;
+  // the importer says which (the transport document's port of loading then confirms it)
+  const twoWays = !!supplierCountry && !!country && supplierCountry !== country;
+  const leaves = twoWays ? ([country, supplierCountry].includes(f.leaves ?? "") ? f.leaves! : "") : supplierCountry || country;
   // goods of an origin the law bars outright open no file either (the boycott law)
   const barred = barredOrigin(country);
   const mode = f.mode || undefined;
@@ -243,7 +249,7 @@ function Wizard() {
 
   const draft: Shipment = {
     id: "draft", goods, category, mode: mode ?? "sea", payment: f.payment || undefined, ...(f.payment === "cad" ? { collection: f.collection ?? "dp" } : {}),
-    ...(mode === "sea" && f.bill ? { billKind: f.bill } : {}), ...(telex ? { originals: { how: "telex" as const } } : {}), origin: { country }, post,
+    ...(mode === "sea" && f.bill ? { billKind: f.bill } : {}), ...(telex ? { originals: { how: "telex" as const } } : {}), origin: { country, ...(leaves && leaves !== country ? { from: leaves } : {}) }, post,
     // a new supplier and a new forwarder each stand in under their own id, so the preview names each one's documents right
     importer: importer || "x", exporter: f.exporter === "__new" ? "__new_supplier" : f.exporter || "x",
     forwarder: fwdPick === "__new" ? "__new_forwarder" : fwdPick || undefined, broker: broker || undefined,
@@ -286,7 +292,7 @@ function Wizard() {
 
   const ok: Record<Step, boolean> = {
     client: !!importer,
-    supplier: !!f.exporter && (f.exporter !== "__new" || (!!f.newName.trim() && isEmail(f.newEmail) && !!f.newCountry)) && !!country && !barred,
+    supplier: !!f.exporter && (f.exporter !== "__new" || (!!f.newName.trim() && isEmail(f.newEmail) && !!f.newCountry)) && !!country && !barred && (!twoWays || !!leaves),
     goods: codesOk && (!forBroker || (!!country && !barred)),
     deal: !!mode && !!incoterm && !!f.payment && (mode !== "sea" || !!f.bill),
     transport: !!post && fwdOk,
@@ -309,7 +315,7 @@ function Wizard() {
     const to = appointing ? undefined : broker || undefined;
     // the goods' lines stand in for the invoice's until the supplier sends it; their name and kind come from the tariff
     const id = await createShipment(me.actor, {
-      mode: mode!, country, from: supplierCountry || undefined, post, exporter, forwarder, broker: to, ...(!to && waiting ? { awaitingBroker: waiting } : {}),
+      mode: mode!, country, from: leaves || undefined, post, exporter, forwarder, broker: to, ...(!to && waiting ? { awaitingBroker: waiting } : {}),
       currency: f.currency, incoterm: `${incoterm} ${named}`.trim(), ...(arrival?.locode ? { termsCode: arrival.locode } : {}), codes: f.codes, value: Number(f.value) || undefined,
       // with a broker still to accept, the file is shared once they do
       // (a broker invited now: its appointment, signed once it registers, carries the consent)
@@ -428,6 +434,19 @@ function Wizard() {
         return r ? <p className="text-[12px] text-muted">{L(r.label ?? DOC.COO.name)}: {lowerFirst(L(r.note))}.</p>
           : group === "other" ? <p className="text-[12px] text-muted">{tx("No certificate of origin: the supplier's invoice states the goods' origin and certifies it (Customs Instruction 43/2024). Where it doesn't, one is asked.", "لا شهادة منشأ: تذكر فاتورة المورد منشأ البضاعة وتصدّقه (التعليمات الجمركية 43/2024)، وإلا طُلبت شهادة.")}</p> : null;
       })()}
+      {twoWays && !barred && <div className="mt-3">
+        <p className={cx(label, "mb-0")}>{tx("Where do the goods ship from?", "من أين تُشحن البضاعة؟")}</p>
+        <div className="mt-1.5 grid gap-2">
+          {([[country, tx(`Straight from where they are made: ${supplier} only sells them.`, `مباشرة من بلد صنعها: ${supplier} بائعها فقط.`)],
+            [supplierCountry, tx(`From ${supplier}'s stock there.`, `من مخزون ${supplier} هناك.`)]] as const).map(([k, h]) => (
+            <button key={k} onClick={() => set({ leaves: k })} className={choice(leaves === k)}>
+              <span className="block font-medium text-fg">{L(COUNTRY[k] ?? { en: k, ar: k })}</span><span className="mt-0.5 block text-[12px] text-muted">{h}</span>
+            </button>
+          ))}
+        </div>
+        {/* goods made outside the GCC that leave from a GCC country entered the customs union there (GCC single point of entry) */}
+        {leaves === supplierCountry && GCC.includes(supplierCountry) && !GCC.includes(country) && <p className="mt-1.5 text-[12px] text-muted">{tx(`The goods entered the GCC in ${L(COUNTRY[supplierCountry])}: its customs declaration is asked. Where it shows the duty paid there, Kuwait doesn't charge it again.`, `دخلت البضاعة دول المجلس في ${L(COUNTRY[supplierCountry])}: يُطلب بيانها الجمركي هناك. وإذا أثبت سداد الرسوم، لا تُحصّل مرة أخرى في الكويت.`)}</p>}
+      </div>}
     </div>
   );
   return (
@@ -490,13 +509,13 @@ function Wizard() {
                 <p className="mt-1 text-[13px] text-muted">{forBroker ? tx("The company selling them the goods. They get one request for exactly the documents this shipment needs.", "الشركة التي تبيعهم البضاعة. يصلها طلب واحد بالمستندات التي تحتاجها هذه الشحنة تحديداً.") : tx("The company selling you the goods. They get one request for exactly the documents this shipment needs.", "الشركة التي تبيعكم البضاعة. يصلها طلب واحد بالمستندات التي تحتاجها هذه الشحنة بالضبط.")}</p>
                 <div className="mt-3 grid gap-2 sm:grid-cols-2">
                   {suppliers.map((o) => (
-                    <button key={o.id} onClick={() => set({ exporter: o.id, origin: "" })} className={choice(f.exporter === o.id)}>
+                    <button key={o.id} onClick={() => set({ exporter: o.id, origin: "", leaves: "" })} className={choice(f.exporter === o.id)}>
                       <OrgLine org={o} className="font-medium text-fg" />
                       <span className="mt-0.5 block text-[12px] text-muted">{L(COUNTRY[o.country] ?? { en: o.country, ar: o.country })}{usual.has(o.id) ? (forBroker ? tx(" · shipped with them before", " · سبق الشحن معهم") : tx(" · you've shipped with them", " · شحنتم معهم من قبل")) : ""}{o.member ? "" : tx(" · not on Sila yet", " · غير مسجّل في صلة بعد")}</span>
                       {!o.member && o.email && <span className="ltr mt-0.5 block truncate text-[12px] text-faint">{o.email}</span>}
                     </button>
                   ))}
-                  <button onClick={() => set({ exporter: "__new", origin: "" })} className={choice(f.exporter === "__new")}>
+                  <button onClick={() => set({ exporter: "__new", origin: "", leaves: "" })} className={choice(f.exporter === "__new")}>
                     <span className="font-medium text-fg">{tx("A new supplier", "مورد جديد")}</span>
                     <span className="mt-0.5 block text-[12px] text-muted">{tx("They get a secure link; no account needed", "يصلهم رابط آمن دون حاجة إلى حساب")}</span>
                   </button>

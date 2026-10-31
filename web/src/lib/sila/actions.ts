@@ -1,13 +1,13 @@
 import { dateFormat, fmtDate, kwDay, kwDays } from "../format";
 import { CONTACT, HOME, isHome } from "./home";
 import { type Bi, lowerFirst, arDaysOf, arDocs, arDocsOf, arFiles, arFor, arN, enDays, noStop, owns, side, termsIn, upperFirst } from "../i18n";
-import { againName, AGENT_NAME, agentRole, BILL_KINDS, CARRIAGE_TYPES, WAYBILLS, COUNTRY, DOC, billOn, docOn, FROM_ABROAD, hasAgent, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, readField, RULES, sellerCarries, TRANSPORT_ITEMS, paymentOf } from "./catalog";
+import { againName, AGENT_NAME, agentRole, BILL_KINDS, CARRIAGE_TYPES, WAYBILLS, COUNTRY, DOC, DOC_GROUPS, billOn, docOn, FROM_ABROAD, hasAgent, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, readField, RULES, sellerCarries, TRANSPORT_ITEMS, paymentOf } from "./catalog";
 import { INCOTERM_RULES } from "./incoterms";
 import { isAsk, joinBi, packingKept, packingListOwed, repack, reorigin, ruleApplies, wanted, ruleDueAt, BALANCE, hasArrived, heldForBalance, invoiceCurrency, originalsHow, inParts, shippedInvoice, barredOrigin, addDays, canonRule, paperOf, addEvent, ruleNote, orderOf, kybNeed, containerList, creditDoc, isClosed, isDeclared, blComplete, blDraft, buildChecklist, exemptible, goodToAdd, itemFor, DAY, docOf, dueAt, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, fileParties, namedParties, readDocument, recheck, repay, rerule, reterms, retariff, recarry, nameItems, handable, suppliersOf, land, shipped, rulesAt, stage, standInLines, uid, creditBank, orderBill, postNotice } from "./engine";
 import { barredBy, goodsName, type KwLine, linesUnder, tariffLines, tariffReady } from "./tariff";
 import { filesUnder } from "./regulation/impact";
 import { type CircularReading, proposes, readCircular } from "./regulation/circular";
-import { placeCheck, placeOf } from "./places";
+import { placeCheck, placeOf, placeOn } from "./places";
 import { agenciesAct, agenciesOn, clock, digest, eblOn, fabricating, fileRef, helpOn, newToken, nowIso, partialState } from "./env";
 import { agencyOf, permitsFirst } from "./process";
 import { agencyDecides, agencyDue, agencyScope, agencyWhen, bodyOf, BOOKING, bookingKind, finalFor, forAgency, isRefusal, lawRequires, measuresFor, measureText, outcomeName, outcomesOf, pathName } from "./agency";
@@ -1059,7 +1059,7 @@ function applyEntered(doc: Doc, e?: Entered) {
   // a port picked from UN/LOCODE's list is named as the list names it, whatever name came with it
   for (const [code, k] of [[polCode, "pol"], [podCode, "pod"]] as const) {
     if (!code) continue;
-    const at = placeCheck(code);
+    const at = placeOn(code, (DOC_GROUPS.air as DocType[]).includes(doc.type));
     need(at !== null, "place_from_list", "Pick the ports from UN/LOCODE's list of places", "اختاروا الموانئ من قائمة الأماكن الدولية (UN/LOCODE)");
     if (at) doc[k] = { en: at.name, ar: at.name };
     doc[k === "pol" ? "polCode" : "podCode"] = code;
@@ -1128,16 +1128,23 @@ function moveAgent(st: State, s: Shipment, next: string, from: string, by = from
 const TRANSPORT_DOCS = TRANSPORT_ITEMS;
 
 /** The transport document's port of loading is where the goods leave from, where the file didn't know it yet: the
- * country they leave from is the port's (a seller in one country shipping from another's port). */
-function loadedAt(s: Shipment, pol?: Bi, code?: string) {
+ * country they leave from is the port's (a seller in one country shipping from another's port). A new country changes
+ * what the file needs: foreign goods leaving from another GCC country entered the customs union there (M-ENTRY-GCC). */
+function loadedAt(st: State, s: Shipment, pol?: Bi, code?: string) {
   if (s.origin.place || !pol?.en.trim()) return;
   s.origin.place = pol;
+  const was = s.origin.from;
   if (code) {
     s.origin.locode = code;
     const cc = code.slice(0, 2).toUpperCase();
     if (cc === s.origin.country) delete s.origin.from; else s.origin.from = cc;
   }
   addEvent(s, now(), b(`Leaves from ${pol.en}, as the transport document says`, `تغادر من ${pol.ar} كما في مستند النقل`), b("Sila", "صلة"));
+  if (s.origin.from === was) return;
+  const moved = recarry(st, s);
+  for (const it of moved.added) addEvent(s, now(), b(`Added for where the goods leave from: ${it.label.en}`, `أُضيف لمكان مغادرة البضاعة: ${it.label.ar}`), b("Sila", "صلة"));
+  for (const it of moved.dropped) addEvent(s, now(), b(`No longer needed for where the goods leave from: ${it.label.en}`, `لم يعد مطلوباً لمكان مغادرة البضاعة: ${it.label.ar}`), b("Sila", "صلة"));
+  if (moved.added.length || moved.dropped.length) requestsFollow(st, s, s.importer, moved);
 }
 
 export function submitDocument(st: State, a: Actor, shipId: string, key: string, file?: DocFile, via: "member" | "link" = "member", confirmed?: Confirmed, entered?: Entered) {
@@ -1200,7 +1207,7 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   if (it.addedBy === "asked" && it.asker && !it.question) doc.asker = it.asker;
   applyEntered(doc, entered);
   keepFileCodes(s, doc, entered);
-  if (TRANSPORT_ITEMS.includes(type)) loadedAt(s, doc.pol, doc.polCode);
+  if (TRANSPORT_ITEMS.includes(type)) loadedAt(st, s, doc.pol, doc.polCode);
   if (prev && prev.source !== "papers") { doc.version = prev.version + 1; doc.supersedes = prev.id; }
   // a credit's bank sending a new version states whether it amends the credit (its number) or corrects the upload
   const amends = type === "LC" && !!prev && st.orgs[a.org]?.kind === "bank" && !!entered?.amendment?.trim();
@@ -1666,7 +1673,7 @@ function placeEbl(st: State, r: ReceivedEbl, carrier: Org, step: EblStep, platfo
   st.docs[id] = {
     id, type: "EBL", number: r.number, issuer: carrier.id, submittedBy: r.holder, person: "", at: t, version: 1, fingerprint: r.td, source: "link", date: r.issuedAt,
     vessel: r.vessel, voyage: r.voyage, container: r.containers.join(", ") || undefined, packages: r.packages || undefined, grossKg: r.grossKg || undefined,
-    ...(r.consignee && st.orgs[r.consignee] ? { consignee: r.consignee } : {}), ...(placeOf(r.polCode) ? { pol: b(placeOf(r.polCode)!.name, placeOf(r.polCode)!.name), polCode: r.polCode } : r.pol ? { pol: b(r.pol, r.pol) } : {}),
+    ...(r.consignee && st.orgs[r.consignee] ? { consignee: r.consignee } : {}), ...(r.polCode && placeOn(r.polCode, false) ? { pol: b(placeOn(r.polCode, false)!.name, placeOn(r.polCode, false)!.name), polCode: r.polCode } : r.pol ? { pol: b(r.pol, r.pol) } : {}),
     issuingBody: carrier.name, ...(r.file ? { file: r.file } : {}),
     ebl: { carrier: carrier.id, form: r.toOrder ? "to_order" : "straight", state: "active", holder: r.holder, platform, steps: [step], dcsa },
   };
@@ -1905,7 +1912,7 @@ export function saveBl(st: State, a: Actor, shipId: string, patch: Partial<BlFor
   let { pol, polCode } = patch;
   // the port of loading picked from UN/LOCODE's list is named as the list names it; the port of discharge is a post
   if (polCode) {
-    const at = placeCheck(polCode);
+    const at = placeOn(polCode, false);
     need(at !== null, "place_from_list", "Pick the port of loading from UN/LOCODE's list of places", "اختاروا ميناء الشحن من قائمة الأماكن الدولية (UN/LOCODE)");
     if (at) pol = at.name;
   } else if (pol !== undefined) polCode = undefined;
@@ -2058,7 +2065,7 @@ export function issueBl(st: State, a: Actor, shipId: string, kind: BlKind, accep
   if (!s.docs.includes(doc.id)) s.docs.push(doc.id);
   bl.kind = kind; bl.state = "issued"; bl.doc = doc.id;
   s.refs.bl = bl.number; s.refs.vessel = bl.vessel || undefined; s.refs.voyage = bl.voyage || undefined; s.refs.container = containers;
-  loadedAt(s, bl.pol.trim() ? { en: bl.pol.trim(), ar: bl.pol.trim() } : undefined, bl.polCode);
+  loadedAt(st, s, bl.pol.trim() ? { en: bl.pol.trim(), ar: bl.pol.trim() } : undefined, bl.polCode);
   { const was = s.eta; billDates(s, bl); paymentDates(st, s); agenciesOnArrival(st, s, was); }
   // an eBL travels on the register: no originals on paper
   s.originals = undefined;
