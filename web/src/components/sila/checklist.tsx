@@ -10,8 +10,8 @@ import { addInvoice, askDocument, askOptional, chooseSender, correctDetails, dro
 import { LIBRARY } from "@/lib/sila/library";
 import { countriesBy, PAPER_TYPES } from "@/lib/sila/catalog";
 import { HOME } from "@/lib/sila/home";
-import { suppliersOf } from "@/lib/sila/engine";
-import { askableOf, canAddInvoice, canAddSupplier, canAmend, canAskDocument, canChooseSender, canPassOn, canRecordExemption, onImporterSide, senderChoosable } from "@/lib/sila/policy";
+import { askedOnly, suppliersOf } from "@/lib/sila/engine";
+import { askableOf, askRefusal, canAddInvoice, canAddSupplier, canAmend, canAskDocument, canChooseSender, canPassOn, canRecordExemption, onImporterSide, senderChoosable } from "@/lib/sila/policy";
 import { bodyShort, type BodyId } from "@/lib/sila/law";
 import { AGENT_NAME, hasAgent } from "@/lib/sila/catalog";
 import type { NewParty } from "@/lib/sila/actions";
@@ -248,7 +248,10 @@ export function MoreInvoices({ s, me }: { s: Shipment; me: Me }) {
 /**
  * Request a document, from the top of the file (the owner's decision, 29 October): any company on the file asks any
  * other for one beyond what the rules ask. The title is typed; one of Sila's documents, chosen as it is typed, keeps
- * Sila's checks on it. It joins their list as asked by you, and never holds up the declaration.
+ * Sila's checks on it. It joins their list as asked by you, and never holds up the declaration. A company related to
+ * the shipment that isn't on the file yet (an inspection company, an insurer, the airline's cargo agent before it is
+ * named) is asked by its name and e-mail (the owner, 31 October). What Sila wouldn't take is said before sending
+ * (policy.ts askRefusal), never after: a document already asked of them shows as such.
  */
 export function RequestDocument({ s, me }: { s: Shipment; me: Me }) {
   const { L } = useT();
@@ -256,15 +259,20 @@ export function RequestDocument({ s, me }: { s: Shipment; me: Me }) {
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState("");
   const [from, setFrom] = useState("");
+  const [fresh, setFresh] = useState<NewParty>({ name: "", email: "", country: HOME.country });
   if (!canAskDocument(me.st, s, me.actor)) return null;
   const parties = askableOf(me.st, s, me.actor);
   const kinds = LIBRARY.filter((e) => e.type !== "OTHER" && e.family !== "company" && e.family !== "customs" && !PAPER_TYPES.includes(e.type)).sort((a, b) => L(a.name).localeCompare(L(b.name)));
   // the title typed, or one of Sila's documents by its name in either language
   const typed = title.trim().replace(/\s+/g, " ");
   const known = kinds.find((k) => [k.name.en, k.name.ar].some((n) => n.toLowerCase() === typed.toLowerCase()));
-  const ok = !!typed && !!from;
-  const close = () => { setOpen(false); setTitle(""); setFrom(""); };
-  const send = () => { askDocument(me.actor, s.id, known ? known.type : "OTHER", from, known ? undefined : typed); close(); };
+  const other = from === "__new";
+  const freshOk = !!fresh.name.trim() && /^[^\s@,;<>"()]+@[^\s@,;<>"()]+\.[^\s@,;<>"()]+$/.test(fresh.email.trim());
+  // (what Sila wouldn't take, said here: a document already asked of them)
+  const no = typed && from ? askRefusal(me.st, s, me.actor, known ? known.type : "OTHER", other ? undefined : from, known ? "" : typed) : undefined;
+  const ok = !!typed && !!from && !no && (!other || freshOk);
+  const close = () => { setOpen(false); setTitle(""); setFrom(""); setFresh({ name: "", email: "", country: HOME.country }); };
+  const send = () => { askDocument(me.actor, s.id, known ? known.type : "OTHER", other ? { name: fresh.name.trim(), email: fresh.email.trim(), country: fresh.country } : from, known ? undefined : typed); close(); };
   return (
     <>
       <button onClick={() => setOpen(true)} className={cx(btn.secondary, "px-3 py-1.5 text-[13px]")}><FilePlus className="size-4" />{tx("Request a document", "اطلبوا مستنداً")}</button>
@@ -279,11 +287,23 @@ export function RequestDocument({ s, me }: { s: Shipment; me: Me }) {
           <div>
             <label className={label} htmlFor="ask-from">{tx("From", "من")}</label>
             <select id="ask-from" value={from} onChange={(e) => setFrom(e.target.value)} className={field}>
-              <option value="" disabled>{tx("Choose a company on the file", "اختاروا شركة في الملف")}</option>
+              <option value="" disabled>{tx("Choose a company", "اختاروا شركة")}</option>
               {parties.map((o) => { const role = L(roleOn(me.st, s, o)); return <option key={o} value={o}>{L(partyLabel(me.st, s, o))}{role ? ` · ${role}` : ""}</option>; })}
+              {/* (one on the file only by what it was asked asks those who asked it) */}
+              {!askedOnly(s, me.org.id) && <option value="__new">{tx("Another company, by its e-mail", "شركة أخرى ببريدها الإلكتروني")}</option>}
             </select>
           </div>
-          <p className="text-[12.5px] text-muted">{tx("It goes on their list and they are told. It doesn't hold up the declaration.", "يُضاف إلى قائمتهم ويصلهم إشعار به، ولا يؤخّر البيان.")}</p>
+          {other && <div className="grid gap-3 sm:grid-cols-2">
+            <div className="sm:col-span-2"><label className={label} htmlFor="ask-new-name">{tx("Company name", "اسم الشركة")}</label><input id="ask-new-name" value={fresh.name} onChange={(e) => setFresh({ ...fresh, name: e.target.value })} maxLength={200} className={field} /></div>
+            <div><label className={label} htmlFor="ask-new-email">{tx("Its e-mail", "بريدها الإلكتروني")}</label><input id="ask-new-email" type="email" value={fresh.email} onChange={(e) => setFresh({ ...fresh, email: e.target.value })} className={cx(field, "ltr")} /></div>
+            <div><label className={label} htmlFor="ask-new-country">{tx("Country", "الدولة")}</label><select id="ask-new-country" value={fresh.country} onChange={(e) => setFresh({ ...fresh, country: e.target.value })} className={field}>{countriesBy(L).map(([k, v]) => <option key={k} value={k}>{L(v)}</option>)}</select></div>
+          </div>}
+          {no ? <p className="text-[12.5px] text-bad">{L(no)}.</p>
+            : <p className="text-[12.5px] text-muted">{other
+              ? me.org.id === s.importer
+                ? tx("Sila e-mails them a link to upload it. They see only what they send, and what you send them. It doesn't hold up the declaration.", "ترسل لهم صلة رابطاً لرفعه، ولا يرون إلا ما يرسلونه وما ترسلونه إليهم. ولا يؤخّر البيان.")
+                : tx("Sila e-mails them a link to upload it. They see only what they send. It doesn't hold up the declaration.", "ترسل لهم صلة رابطاً لرفعه، ولا يرون إلا ما يرسلونه. ولا يؤخّر البيان.")
+              : tx("It goes on their list and they are told. It doesn't hold up the declaration.", "يُضاف إلى قائمتهم ويصلهم إشعار به، ولا يؤخّر البيان.")}</p>}
         </div>
       </Modal>
     </>

@@ -1,9 +1,9 @@
 import { agencyScope, forAgency } from "./agency";
 import { isHome } from "./home";
 import { advancePending, adviceDue, awaitingOriginals, creditConfirmed, creditOf, docsWithBank, importerAsk, proformaPending, shortDue, shortOwed, unpaidInstruction } from "./bank";
-import { DOC_GROUPS, hasAgent, papersFor, sellerCarries } from "./catalog";
+import { DOC_GROUPS, hasAgent, PAPER_TYPES, papersFor, sellerCarries } from "./catalog";
 import { LIBRARY } from "./library";
-import { billsOut, collectingOf, docOf, exemptible, fileParties, handable, hasArrived, heldForBalance, isClosed, isDeclared, isOpen, orderOf, partiesOf } from "./engine";
+import { askedOnly, askersOf, billsOut, collectingOf, docOf, exemptible, fileParties, namedParties, handable, hasArrived, heldForBalance, isClosed, isDeclared, isOpen, orderOf, partiesOf } from "./engine";
 import { afterFilingOn, agenciesAct, clock, fabricating, inSandbox } from "./env";
 import { kwDay } from "../format";
 import type { Bi } from "../i18n";
@@ -11,7 +11,7 @@ import { eblReady } from "./kyb";
 import { originalsOwed, paperCerts } from "./originals";
 import { isAdmin, isLicensed } from "./roles";
 import type { BankSet, ChecklistItem, Doc, DocType, DutyBasis, Org, Person, Shipment, State, Verification } from "./types";
-import { CUSTOMS, docsOn, seesDoc, sentFromFile, getsLater } from "./view";
+import { bankAtWork, CUSTOMS, docsOn, seesDoc, sentFromFile, getsLater } from "./view";
 
 /** A party in the trade chain outside the importer's side and the government: a supplier, forwarder, line, agent or bank. */
 export const inChain = (st: Pick<State, "orgs">, org: string) => {
@@ -262,7 +262,7 @@ export const canHandOver = (st: St, s: Shipment, a: Actor) => isLive(s) && isPar
 /** The companies on the file a party may hand its documents to: the supplier's and carrier's side (the importer and its
  * broker add what they receive outside Sila themselves), never a bank, customs or an agency. */
 export const handTargets = (st: St, s: Shipment, a: Actor) =>
-  fileParties(s).filter((o) => o !== a.org && !onImporterSide(s, o) && o !== s.awaitingBroker && ["trading", "carrier"].includes(st.orgs[o]?.kind ?? "") && !st.orgs[o]?.removed);
+  namedParties(s).filter((o) => o !== a.org && !onImporterSide(s, o) && o !== s.awaitingBroker && ["trading", "carrier"].includes(st.orgs[o]?.kind ?? "") && !st.orgs[o]?.removed);
 export const canNameForwarder = (s: Shipment, a: Actor) => isLive(s) && a.org === s.exporter && !declinedOrder(s, a) && !s.forwarder && sellerCarries(s.incoterm)
   && s.checklist.some((i) => TRANSPORT_TYPES.includes(i.type) && i.owner === s.exporter && !i.doc && (i.state === "to_submit" || i.state === "needs_correction"));
 /**
@@ -279,7 +279,8 @@ export const canSetCarriage = (st: St, s: Shipment, a: Actor) => !!person(st, a)
 export const canReleaseByTelex = (st: St, s: Shipment, a: Actor) => {
   if (s.mode !== "sea" || s.payment === "lc" || s.payment === "cad" || s.cancelled || isDeclared(s) || !person(st, a) || s.originalsSent || s.originals?.receivedAt) return false;
   const owed = originalsOwed(st, s);
-  return !!owed?.bills && owed.how === "courier" && owed.from === a.org;
+  // (paid in part, the bill is surrendered once the seller confirms the balance reached it, as its originals are sent then)
+  return !!owed?.bills && owed.how === "courier" && owed.from === a.org && !heldForBalance(s);
 };
 const gov = (st: St, o: string) => o === CUSTOMS || st.orgs[o]?.kind === "customs" || st.orgs[o]?.kind === "agency";
 /**
@@ -288,7 +289,41 @@ const gov = (st: St, o: string) => o === CUSTOMS || st.orgs[o]?.kind === "custom
  */
 export const canAskDocument = (st: St, s: Shipment, a: Actor) => !!person(st, a) && isLive(s) && fileParties(s).includes(a.org) && !gov(st, a.org);
 /** The companies on the file `a` may ask for a document: every other one, customs and the agencies aside. */
-export const askableOf = (st: St, s: Shipment, a: Actor) => fileParties(s).filter((o) => o !== a.org && !!st.orgs[o] && !st.orgs[o].removed && !gov(st, o));
+/**
+ * Why the file's payment can't change now, in its words; undefined where it can. The correction form shows the payment
+ * fixed with this reason, and correctDetails holds the same: a bank that issued the credit is bound by it (UCP 600 Art.
+ * 7(b), 10(a)) and one presenting a collection acts on its instructions; goods of no commercial value whose documents the
+ * supplier has sent are a sale of a file of their own.
+ */
+export function paymentFixed(st: Pick<State, "docs" | "bankSets">, s: Shipment): Bi | undefined {
+  if (s.bank && bankAtWork(st, s, s.bank)) return { en: "The bank is acting on this file's credit or collection: the payment stays as it is", ar: "يعمل البنك على اعتماد هذا الملف أو تحصيله: يبقى الدفع كما هو" };
+  if (s.payment === "ncv" && s.checklist.some((i) => i.owner === s.exporter && !!i.doc)) return { en: "The supplier has sent its documents for goods of no commercial value: a sale of them is a file of its own", ar: "أرسل المورد مستنداته لبضاعة بدون قيمة تجارية: بيعها ملف مستقل" };
+  return undefined;
+}
+/** Whom a company on the file asks for a document: any other company on it; one on it only by what it was asked, those who asked it. */
+export const askableOf = (st: St, s: Shipment, a: Actor) => (askedOnly(s, a.org) ? askersOf(s, a.org) : fileParties(s)).filter((o) => o !== a.org && !!st.orgs[o] && !st.orgs[o].removed && !gov(st, o));
+/**
+ * Why a company on the file may not ask `from` for a document of `type` now, in its words; undefined where it may.
+ * "Request a document" offers only what this allows, and askDocument checks the same: a person never reads a refusal
+ * after pressing (the owner, 31 October, from hosted: "It is already asked of them on this file").
+ */
+export function askRefusal(st: St, s: Shipment, a: Actor, type: DocType, from: string | undefined, name = "", byEmail = false): (Bi & { code: string }) | undefined {
+  if (!canAskDocument(st, s, a)) return { code: "not_on_file", en: "Only a company on the file asks for a document", ar: "لا يطلب المستندَ إلا شركةٌ في الملف" };
+  if (type === "OTHER" && !name.trim()) return { code: "no_name", en: "Name the document", ar: "سمّوا المستند" };
+  if (PAPER_TYPES.includes(type)) return { code: "company_paper", en: "A company's papers are on its account, not asked on a file", ar: "أوراق الشركة في حسابها، ولا تُطلب في ملف" };
+  // (one on the file only by what it was asked asks those who asked it, and brings in nobody)
+  if (byEmail && askedOnly(s, a.org)) return { code: "not_on_file", en: "Ask the company that asked you", ar: "اطلبوه من الشركة التي طلبت منكم" };
+  // (`from` undefined: a company named by its e-mail that is new to Sila, nothing asked of it yet)
+  if (from === undefined) return undefined;
+  // (`byEmail`: a company named by its e-mail, which joins the file by what it is asked; never the asker, nor a public body)
+  if (byEmail ? from === a.org || !st.orgs[from] || gov(st, from) : !askableOf(st, s, a).includes(from)) return { code: "not_on_file", en: "Ask a company on the file", ar: "اطلبوه من شركة في الملف" };
+  const open = s.checklist.find((i) => i.type === type && i.owner === from && isOpen(i) && (type !== "OTHER" || i.label.en === name.trim().slice(0, 80)));
+  if (open) {
+    const them = st.orgs[from]?.short ?? { en: "them", ar: "منهم" };
+    return { code: "already_asked", en: `Already asked of ${them.en} on this file, as the ${open.label.en.charAt(0).toLowerCase()}${open.label.en.slice(1)}`, ar: `مطلوب بالفعل من ${them.ar} في هذا الملف: ${open.label.ar}` };
+  }
+  return undefined;
+}
 /** Cancelling or correcting the file: the importer, or the broker who opened it, until it is declared. */
 /** The importer changes its file; the broker that opened it does too, only while it is still the file's appointed broker. */
 export const amends = (st: Pick<State, "mandates">, s: Shipment, a: Actor) =>
@@ -319,7 +354,9 @@ export function releaseTargets(st: St, a: Actor, s: Shipment): string[] {
   // the importer sends on to the parties on its file (never the credit, which its bank issues to the beneficiary's), its
   // bank among them for a new version of what it sent it (view.ts needsDoc: a bank uses nothing else from the release)
   // customs and the agencies the file hasn't reached yet: customs from the commercial set, an agency from its milestone (view.ts getsLater)
-  if (a.org === s.importer) return [...new Set([s.broker, s.exporter, s.forwarder, s.agent, s.line, s.bank, CUSTOMS, ...agencies])].filter((o): o is string => !!o && o !== s.importer && !!st.orgs[o] && !getsLater(st, s, o));
+  // (and a company it asked for a document by its e-mail, on the file by that alone: what it needs for it)
+  if (a.org === s.importer) return [...new Set([s.broker, s.exporter, s.forwarder, s.agent, s.line, s.bank, CUSTOMS, ...agencies,
+    ...s.checklist.filter((i) => i.addedBy === "asked" && i.asker === s.importer && askedOnly(s, i.owner)).map((i) => i.owner)])].filter((o): o is string => !!o && o !== s.importer && !!st.orgs[o] && !getsLater(st, s, o));
   if (a.org === s.broker && canShare(st, a, s)) return [CUSTOMS, ...agencies].filter((o) => !!st.orgs[o] && !getsLater(st, s, o));
   return [];
 }

@@ -29,7 +29,7 @@ function matrix(k) {
     });
     const marks = `${imp.name.split(" ")[0].toUpperCase()} / KUWAIT / ${f.key.toUpperCase()}`;
     const g = { ...f, marks, invoiceNo: `${f.key.toUpperCase()}-INV-${R.n}`, lines: lines(1) };
-    const lineFields = (ls, kind) => async (p) => {
+    const lineFields = (ls, kind, bare = false) => async (p) => {
       for (let i = 0; i < ls.length; i++) {
         const l = ls[i];
         if (i > 0 && !(await p.locator(`#l${i}-desc`).count())) await p.getByRole("button", { name: /Add a line/ }).click().catch(() => {});
@@ -42,7 +42,8 @@ function matrix(k) {
           if (l.unit && await p.locator(`#l${i}-unit`).count()) await p.fill(`#l${i}-unit`, l.unit);
           if (l.value !== undefined && await p.locator(`#l${i}-value`).count()) await p.fill(`#l${i}-value`, String(l.value));
         }
-        if (kind === "packing" || kind === "invoice") {
+        // (an invoice that gives no line's packages and weights, where the file says so: the packing list stays, 43/2024)
+        if (kind === "packing" || (kind === "invoice" && !bare)) {
           for (const [k2, v2] of [["packages", l.packages], ["netKg", l.net], ["grossKg", l.gross]]) if (v2 !== undefined && await p.locator(`#l${i}-${k2}`).count()) await p.fill(`#l${i}-${k2}`, String(v2));
         }
         if (l.model && await p.locator(`#l${i}-model`).count()) await p.fill(`#l${i}-model`, l.model);
@@ -96,10 +97,10 @@ function matrix(k) {
     const add = (re, spec) => S.push({ re, ...spec });
     add(/^Proforma invoice/, { pdf: () => ({ ...C.invoice(g, { number: `${f.key.toUpperCase()}-PI-${R.n}`, date: day(-12), payment: R.payText }), title: "Proforma invoice" }),
       fill: () => all(fields({ number: `${f.key.toUpperCase()}-PI-${R.n}`, date: day(-12), currency: f.currency, payBank: sup.bank?.name, payBic: sup.bank?.bic, payAccount: sup.bank?.account }), async (p) => { if (await p.locator("#e-incoterm-rule").count()) { const [r, ...at] = f.incoterm.split(" "); await p.selectOption("#e-incoterm-rule", r); await p.fill("#e-incoterm", at.join(" ")); } }, lineFields(lines(2), "invoice")) });
-    add(/^Commercial invoice/, { pdf: (v) => C.invoice({ ...g, lines: lines(v).map((l) => ({ ...l })) }, { number: g.invoiceNo, date: D.inv, payment: R.payText }),
-      fill: (v) => all(fields({ number: g.invoiceNo, date: D.inv, currency: f.currency }), async (p) => { if (await p.locator("#e-incoterm-rule").count()) { const [r, ...at] = f.incoterm.split(" "); await p.selectOption("#e-incoterm-rule", r); await p.fill("#e-incoterm", at.join(" ")); } }, lineFields(lines(v), "invoice"),
-        // (the invoice certifies the goods' origin, as it prints: Customs Instruction 43/2024)
-        async (p) => { if (await p.locator("#e-originCertified").count()) await p.locator("#e-originCertified").check(); }) });
+    add(/^Commercial invoice/, { pdf: (v) => C.invoice({ ...g, lines: lines(v).map((l) => ({ ...l })) }, { number: g.invoiceNo, date: D.inv, payment: R.payText, certifies: !f.uncertified }),
+      fill: (v) => all(fields({ number: g.invoiceNo, date: D.inv, currency: f.currency }), async (p) => { if (await p.locator("#e-incoterm-rule").count()) { const [r, ...at] = f.incoterm.split(" "); await p.selectOption("#e-incoterm-rule", r); await p.fill("#e-incoterm", at.join(" ")); } }, lineFields(lines(v), "invoice", !!f.bareInvoice),
+        // (the invoice certifies the goods' origin, as it prints, or doesn't where the file says so: Customs Instruction 43/2024)
+        async (p) => { if (await p.locator("#e-originCertified").count()) await p.locator("#e-originCertified").setChecked(!f.uncertified); }) });
     add(/^Packing list/, { pdf: (v) => C.packing({ ...g, lines: f.lines.map((l, i) => ({ ...l, packages: pkgs(v)[i] })) }, { number: `${f.key.toUpperCase()}-PL-${R.n}`, date: D.inv }),
       fill: (v) => all(fields({ number: `${f.key.toUpperCase()}-PL-${R.n}`, date: D.inv }), lineFields(f.lines.map((l, i) => ({ ...l, packages: pkgs(v)[i] })), "packing")) });
     const cooForm = /GCC/.test(R.cooLabel ?? "") ? "gcc" : /Arab/.test(R.cooLabel ?? "") ? "arab" : "general";

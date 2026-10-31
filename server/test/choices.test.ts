@@ -1,13 +1,14 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS, type NewShipment } from "@core/actions";
 import { proformaPending } from "@core/bank";
-import { stage } from "@core/engine";
+import { fileParties, namedParties, stage } from "@core/engine";
+import { askableOf, askRefusal, handTargets, paymentFixed, releaseTargets } from "@core/policy";
 import { resetEnv, setEnv } from "@core/env";
 import { originalsOwed } from "@core/originals";
 import { Refused } from "@core/refuse";
 import { seed } from "@core/seed";
-import type { State } from "@core/types";
-import { seesDoc } from "@core/view";
+import { DOC_TYPES, type DocType, type State } from "@core/types";
+import { seesDoc, viewFor } from "@core/view";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
 // Every choice on a file, made by the party that makes it in practice and corrected after opening
@@ -322,6 +323,95 @@ describe("documents beyond the law's", () => {
     const cancelled = open();
     COMMANDS.cancelShipment(st, imp, cancelled, "test");
     expect(refusal(() => COMMANDS.askDocument(st, imp, cancelled, "OTHER", "ningbo", "More photos"))).toBe("cancelled");
+  });
+
+  it("a company related to the shipment that isn't on the file is asked by its e-mail, and sees only what it was asked and sent (owner, 31 October)", () => {
+    const id = open();
+    proforma(id);
+    const orgs = () => Object.keys(st.orgs).length, before = orgs();
+    // what Sila won't take is refused before anything is recorded of the company
+    expect(refusal(() => COMMANDS.askDocument(st, imp, id, "INSPECTION", { name: "Gulf Inspection Co", email: "not an address", country: "KW" }))).toBe("no_company");
+    expect(refusal(() => COMMANDS.askDocument(st, imp, id, "CR", { name: "Gulf Inspection Co", email: "ops@gulf-inspection.example", country: "KW" }))).toBe("company_paper");
+    expect(refusal(() => COMMANDS.askDocument(st, imp, id, "OTHER", { name: "Gulf Inspection Co", email: "ops@gulf-inspection.example", country: "KW" }))).toBe("no_name");
+    expect(refusal(() => COMMANDS.askDocument(st, imp, id, "INSPECTION", { name: "Ourselves", email: st.orgs.gulf.email, country: "KW" }))).toBe("not_on_file");
+    expect(orgs()).toBe(before);
+    COMMANDS.askDocument(st, imp, id, "INSPECTION", { name: "Gulf Inspection Co", email: "ops@gulf-inspection.example", country: "KW" });
+    const insp = Object.values(st.orgs).find((o) => o.email === "ops@gulf-inspection.example")!;
+    // a company of no profile (not a supplier), asked on the file by its link, e-mailed for it
+    expect(insp).toMatchObject({ kind: "trading", member: false });
+    expect(insp.profile).toBeUndefined();
+    const it = file(id).checklist.find((i) => i.owner === insp.id)!;
+    expect(it).toMatchObject({ type: "INSPECTION", addedBy: "asked", asker: "gulf" });
+    expect(asked(id, insp.id)).toContain(it.key);
+    expect(told(insp.id, /Gulf Horizon Trading asks you for a document/)).toBe(true);
+    // asked again by the same e-mail: the same company, already asked
+    expect(refusal(() => COMMANDS.askDocument(st, imp, id, "INSPECTION", { name: "Gulf Inspection", email: "OPS@gulf-inspection.example", country: "KW" }))).toBe("already_asked");
+    expect(orgs()).toBe(before + 1);
+    // on the file by what it is asked: not one of its parties, nobody hands it documents, and it asks only who asked it
+    expect(fileParties(file(id))).toContain(insp.id);
+    expect(namedParties(file(id))).not.toContain(insp.id);
+    expect(handTargets(st, file(id), sup)).not.toContain(insp.id);
+    expect(askableOf(st, file(id), as(insp.id))).toEqual(["gulf"]);
+    expect(refusal(() => COMMANDS.askDocument(st, as(insp.id), id, "OTHER", { name: "Another Co", email: "ops@another.example", country: "KW" }, "Anything"))).toBe("not_on_file");
+    // the importer may send it what it needs (the proforma, here); nothing goes to it otherwise
+    expect(releaseTargets(st, imp, file(id))).toContain(insp.id);
+    const pi = file(id).checklist.find((i) => i.type === "PROFORMA")!.doc!;
+    expect(seesDoc(st, file(id), insp.id, pi)).toBe(false);
+    // its view of the file: what it was asked and the step that asked it, no price, no other request, nobody else's
+    const v = viewFor(st, insp.id), f = v.shipments.find((x) => x.id === id)!;
+    expect(f.checklist.map((i) => i.key)).toEqual([it.key]);
+    expect(f.events.map((e) => e.action.en)).toEqual(["Gulf Horizon Trading asked Gulf Inspection Co for the inspection certificate"]);
+    expect(f.docs).toEqual([]);
+    expect(f.lines.every((l) => l.value === 0 && l.unitPrice === 0)).toBe(true);
+    expect(v.requests.filter((r) => r.shipment === id).map((r) => r.to)).toEqual([insp.id]);
+    // it sends its certificate: the importer sees it, the supplier doesn't (it didn't ask), and the importer's step follows
+    COMMANDS.submitDocument(st, as(insp.id), id, it.key, pdf("insp"), "link", undefined, { number: "INSP-9", date: "2026-09-30" });
+    const cert = file(id).checklist.find((i) => i.key === it.key)!.doc!;
+    expect(seesDoc(st, file(id), "gulf", cert)).toBe(true);
+    expect(seesDoc(st, file(id), "ningbo", cert)).toBe(false);
+    expect(viewFor(st, insp.id).shipments.find((x) => x.id === id)!.docs).toEqual([cert]);
+    // the supplier may ask it too, by the same e-mail: then it is asked by the supplier as well
+    COMMANDS.askDocument(st, sup, id, "OTHER", { name: "Gulf Inspection Co", email: "ops@gulf-inspection.example", country: "KW" }, "Loading supervision report");
+    expect(file(id).checklist.find((i) => i.label.en === "Loading supervision report")).toMatchObject({ owner: insp.id, asker: "ningbo" });
+    expect(askableOf(st, file(id), as(insp.id)).sort()).toEqual(["gulf", "ningbo"]);
+  });
+
+  it("\"Request a document\" offers what Sila takes: the dialog's reason and the server's refusal are one rule, for every party, company and document", () => {
+    const id = open({ incoterm: "FOB Ningbo", forwarder: "wafra" } as Partial<NewShipment>);
+    proforma(id);
+    COMMANDS.askDocument(st, imp, id, "INSPECTION", "ningbo");
+    const s = file(id);
+    let tried = 0;
+    for (const org of fileParties(s).filter((o) => Object.values(st.people).some((p) => p.org === o && !p.left))) {
+      const a = as(org);
+      for (const from of askableOf(st, s, a)) for (const type of [...DOC_TYPES] as DocType[]) for (const name of type === "OTHER" ? ["", "Test report"] : [""]) {
+        const c = structuredClone(st);
+        expect([org, from, type, name, refusal(() => COMMANDS.askDocument(c, a, id, type, from, name))]).toEqual([org, from, type, name, askRefusal(st, s, a, type, from, name)?.code ?? null]);
+        tried++;
+      }
+    }
+    expect(tried).toBeGreaterThan(200);
+  });
+  it("\"Correct the details\" offers what Sila takes: the payment fixed while the bank acts and once goods of no value are sent; sea terms only by sea", () => {
+    // under a credit: the payment can change until the bank issues it, then it is fixed, and the form says why
+    const lc = open({ payment: "lc", incoterm: "CIF Shuwaikh" });
+    expect(paymentFixed(st, file(lc))).toBeUndefined();
+    expect(refusal(() => COMMANDS.correctDetails(structuredClone(st), imp, lc, { payment: "open" }))).toBeNull();
+    COMMANDS.shareWithBank(st, imp, lc, "qibla", [], [keyOf(lc, "LC")]);
+    COMMANDS.submitDocument(st, as(file(lc).bank!), lc, keyOf(lc, "LC"), pdf("lc"), "link", undefined,
+      { number: "ILC-8", currency: "USD", total: 9000, validUntil: "2027-04-30", calls: ["INV", "PL", "BL", "COO", "INSCERT"] });
+    expect(paymentFixed(st, file(lc))?.en).toMatch(/The bank is acting on this file's credit/);
+    expect(refusal(() => COMMANDS.correctDetails(st, imp, lc, { payment: "open" }))).toBe("bank_at_work");
+    // goods of no commercial value: fixed once the supplier sends its documents
+    const ncv = open({ payment: "ncv" });
+    expect(paymentFixed(st, file(ncv))).toBeUndefined();
+    COMMANDS.submitDocument(st, sup, ncv, keyOf(ncv, "INV"), pdf("ncv-inv"), "link", undefined, { number: "NCV-1", currency: "USD", total: 0 });
+    expect(paymentFixed(st, file(ncv))?.en).toMatch(/no commercial value/);
+    expect(refusal(() => COMMANDS.correctDetails(st, imp, ncv, { payment: "open" }))).toBe("ncv_sent");
+    // FAS, FOB, CFR and CIF are for goods by sea (Incoterms 2020): not offered on an air file, and refused if sent
+    const air = open({ mode: "air", post: "airport", incoterm: "CPT Kuwait", billKind: undefined });
+    for (const rule of ["FAS", "FOB", "CFR", "CIF"]) expect(refusal(() => COMMANDS.correctDetails(structuredClone(st), imp, air, { terms: { rule } }))).toBe("terms_by_sea");
+    expect(refusal(() => COMMANDS.correctDetails(structuredClone(st), imp, air, { terms: { rule: "CIP" } }))).toBeNull();
   });
 
   it("a credit calling for the beneficiary's certificate and the shipping advice asks the seller for them", () => {

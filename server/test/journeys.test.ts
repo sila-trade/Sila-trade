@@ -1,11 +1,11 @@
 import fs from "node:fs";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { COMMANDS as ACTS, isSigned, type Entered, type NewShipment } from "@core/actions";
+import { COMMANDS as ACTS, isSigned, type Entered, type NewParty, type NewShipment } from "@core/actions";
 import { type EndStep, endingOf, stepNow } from "@core/ending";
 import { creditPending, actName, againstTerms, bankSetDocs, creditOf, dueFrom, heldBack, importerAsk, maturityFrom, maturityOf, nextActs, notIn, presentationDue, presentBy, returnFreeFrom, titleNextNow, unpaidInstruction } from "@core/bank";
 import { entryKind } from "@core/catalog";
 import { extrasFor } from "@core/library";
-import { balanceOf, containerDigit, docOf, fileParties, goodToAdd, handable, hasArrived, isActionable, isDeclared, isOpen } from "@core/engine";
+import { askedOnly, balanceOf, containerDigit, docOf, fileParties, goodToAdd, handable, hasArrived, isActionable, isDeclared, isOpen } from "@core/engine";
 import { fileMeets, REQUIREMENTS } from "@core/regulation";
 import { lineOf, setTariff, tariffLines, type TariffData } from "@core/tariff";
 import { agenciesAct, resetEnv, setEnv, withEnv } from "@core/env";
@@ -143,7 +143,7 @@ const MORE_TURNS: Pace[] = ["line-declines", "agent-declines", "appointment-decl
   "corrects-codes", "broker-removed", "line-removed", "agent-removed", "importer-removed", "release-adds-rule", "tariff-adds", "unshared-early", "resent", "prepares-early", "transfer-currency", "transfer-short", "invoice-differs", "unappointed-waiting", "insurance-late", "invoice-other-buyer",
   "unpaid-held", "unpaid-lapsed", "unpaid-delivered", "refused-returning", "returning-named", "refused-instructions", "maturity-differs", "flawed",
   "waiver-declined", "not-waived-returned", "instructions-honoured", "refused-twice", "waived-holding",
-  "unpaid-returned", "unpaid-protested", "unpaid-delivered-free", "held-returned", "unpaid-again-refused", "dishonoured-held", "named-bill", "two-invoices", "shipping-guarantee", "industry-exemption", "duty-exempt", "drawn-under-credit", "bulk", "multimodal", "seller-forwarder", "carriage-stated", "mode-moved", "telex-agreed", "telex-released", "draws-later", "corrects-origin", "arranges-later", "asks-extra", "hands-some", "forwarder-hands", "shared-container", "two-suppliers", "trust-receipt", "murabaha", "opened-arrived", "opened-shipped", "presents-late", "broker-after-docs", "broker-at-arrival", "broker-after-release", "broker-ended-prepared"];
+  "unpaid-returned", "unpaid-protested", "unpaid-delivered-free", "held-returned", "unpaid-again-refused", "dishonoured-held", "named-bill", "two-invoices", "shipping-guarantee", "industry-exemption", "duty-exempt", "drawn-under-credit", "bulk", "multimodal", "seller-forwarder", "carriage-stated", "mode-moved", "telex-agreed", "telex-released", "draws-later", "corrects-origin", "arranges-later", "asks-extra", "origin-uncertified", "invoice-undetailed", "asks-around", "hands-some", "forwarder-hands", "shared-container", "two-suppliers", "trust-receipt", "murabaha", "opened-arrived", "opened-shipped", "presents-late", "broker-after-docs", "broker-at-arrival", "broker-after-release", "broker-ended-prepared"];
 /**
  * Who books the carriage and sends its document: the party that books it (the importer under E and F terms, the
  * supplier under C and D) through its forwarder, through its shipping line (the supplier, by sea: Sila's screens give the
@@ -234,6 +234,10 @@ const pacesOf = (pay: string): Pace[] => ([...timingsOf(pay), "returns-invoice",
   "broker-ended-prepared" as Pace,
   // (a document beyond the law's, asked of the supplier: an inspection certificate)
   "asks-extra" as Pace,
+  // (Customs Instruction 43/2024: the supplier's invoice not certifying the goods' origin, so a certificate of origin is
+  // asked of it; or giving no line's packages and weights, so the packing list stays. The parties asking each other for
+  // what each holds, and the importer a company not on the file by its e-mail: an inspection company, the owner, 31 October)
+  "origin-uncertified" as Pace, "invoice-undetailed" as Pace, "asks-around" as Pace,
   ...(pay === "open" || pay === "advance" || pay === "ncv" ? ["telex-agreed", "telex-released"] as Pace[] : []),
   ...(pay === "lc" ? ["draws-later"] as Pace[] : []),
   // (paid in advance, the importer's transfer in another currency than the proforma asks, or short of it)
@@ -586,6 +590,7 @@ type Pace = "as-told" | "bank-late" | "takes-late" | "pays-late" | "returns-invo
   | "waiver-declined" | "not-waived-returned" | "instructions-honoured" | "refused-twice" | "waived-holding"
   | "unpaid-returned" | "unpaid-protested" | "unpaid-delivered-free" | "held-returned" | "unpaid-again-refused" | "dishonoured-held" | "named-bill" | "two-invoices" | "shipping-guarantee" | "industry-exemption" | "duty-exempt" | "drawn-under-credit" | "bulk" | "multimodal" | "seller-forwarder"
   | "carriage-stated" | "mode-moved" | "telex-agreed" | "telex-released" | "draws-later" | "corrects-origin" | "arranges-later" | "broker-after-docs" | "broker-at-arrival" | "broker-after-release" | "broker-ended-prepared" | "asks-extra"
+  | "origin-uncertified" | "invoice-undetailed" | "asks-around"
   | "hands-some" | "forwarder-hands" | "shared-container" | "two-suppliers" | "trust-receipt" | "murabaha" | "opened-arrived" | "opened-shipped" | "presents-late";
 /** Kuwait's tariff changed by a walk, put back before the next */
 let tariffMoved = false;
@@ -648,7 +653,9 @@ function planAt(org: string, w: typeof words | typeof arabic, at: number): Plan 
 }
 /** whom a party is to this file, as the audit of what it is told reads it */
 const roleOf = (org: string): string => { const s = file(); return !s ? "?" : org === s.importer ? "importer" : org === s.broker || org === s.awaitingBroker ? "broker" : org === s.exporter ? "seller" : s.suppliers?.includes(org) ? "other supplier" : org === s.forwarder ? "forwarder" : s.handedTo?.some((h) => h.to === org) ? `${roleOf(s.handedTo.find((h) => h.to === org)!.from)}'s agent` : org === s.bank ? "importer's bank" : org === s.sellerBank ? "seller's bank" : org === s.agent ? "shipping agent" : org === s.line ? "line" : org === CUSTOMS ? "customs" : st.orgs[org]?.kind ?? org; };
-const parties = () => { const s = file(); return [...new Set([s.importer, s.broker, s.awaitingBroker, s.exporter, ...(s.suppliers ?? []), s.forwarder, ...(s.handedTo ?? []).map((h) => h.to), s.bank, s.sellerBank, s.agent, s.line].filter((x): x is string => !!x && !!st.orgs[x]))]; };
+const parties = () => { const s = file(); return [...new Set([s.importer, s.broker, s.awaitingBroker, s.exporter, ...(s.suppliers ?? []), s.forwarder, ...(s.handedTo ?? []).map((h) => h.to), s.bank, s.sellerBank, s.agent, s.line,
+  // (and a company asked for a document, on the file by that alone)
+  ...s.checklist.filter((i) => i.addedBy === "asked").map((i) => i.owner)].filter((x): x is string => !!x && !!st.orgs[x]))]; };
 /** the companies the walks name by their e-mail, not on Sila: the seller's bank, an agent at arrival, another agent the
  * importer asks for the delivery order, a line the supplier books with */
 const SELLER_BANK = { name: "Bank of Ningbo, Trade Finance", email: "tradefinance@bankofningbo.example" };
@@ -710,6 +717,8 @@ const TYPED = ["No capacity this month", "Invoice description differs from the c
 function english(text: string): string[] {
   let t = ` ${text} `;
   for (const x of TYPED) t = t.split(x).join(" ");
+  // (and the name an asker gave a document Sila doesn't know: its own words, in the language it wrote them)
+  for (const i of file()?.checklist.filter((y) => y.type === "OTHER" && y.addedBy === "asked") ?? []) t = t.split(i.label.en).join(" ");
   const names = [...Object.values(st.orgs).flatMap((o) => [o.name.en, o.short.en]), ...Object.values(st.people).map((p) => p.name.en)].filter((x) => x && /[a-z]/.test(x)).sort((x, y) => y.length - x.length);
   for (const x of names) t = t.split(x).join(" ");
   t = t.replace(/\S+@\S+/g, " ").replace(/https?:\/\/\S+/g, " ").replace(/\/[a-z/?=#.-]+/g, " ");
@@ -768,7 +777,98 @@ function staleWords(s: Shipment, org: string, text: string): string[] {
   return out;
 }
 
+/**
+ * Offered but refused (the owner, 31 October, from hosted: "The change wasn't saved: It is already asked of them on this
+ * file"): at a step, every option a party's screens offer it is taken, each on a copy of the state, and Sila taking it
+ * is the test. A refusal is a screen offering what Sila won't do: a person presses and reads that it wasn't done. Run at
+ * every step of the picked walks (every payment, form of transport document and timing), and of every walk with
+ * SILA_OFFERED=all.
+ */
+const OFFERED = process.env.SILA_OFFERED === "all" || running === "picked";
+/** what the screens offer and the commands they call, by the rules that show them (policy.ts) */
+const NEW = (k: string) => ({ name: `Offered Test ${k}`, email: `offered-${k}@test.example`, country: k === "fwd" ? "KW" : "CN" });
+function offeredTries(s: Shipment): [string, string, (c: State, a: { org: string; person: string }) => unknown][] {
+  const out: [string, string, (c: State, a: { org: string; person: string }) => unknown][] = [];
+  for (const org of parties()) {
+    if (!st.orgs[org] || !Object.values(st.people).some((p) => p.org === org && !p.left)) continue;
+    const a = actor(org);
+    const add = (what: string, f: (c: State, a: { org: string; person: string }) => unknown) => out.push([org, what, f]);
+    // "Request a document" (checklist.tsx RequestDocument): each company it lists, a document named by hand, and each one
+    // of Sila's documents it offers for that company (askOffer: those not asked of it already)
+    if (rules.canAskDocument(st, s, a)) for (const from of rules.askableOf(st, s, a)) {
+      add(`"Request a document": a test report from ${nm(from)}`, (c, x) => ACTS.askDocument(c, x, id, "OTHER", from, "Test report"));
+      for (const t of [...new Set([...s.checklist.filter((i) => i.owner === from && i.type !== "OTHER").map((i) => i.type), "COO", "INSCERT", "PL"] as DocType[])])
+        if (!rules.askRefusal(st, s, a, t, from)) add(`"Request a document": the ${t} from ${nm(from)}`, (c, x) => ACTS.askDocument(c, x, id, t, from));
+    }
+    // and a company that isn't on the file, by its name and e-mail
+    if (rules.canAskDocument(st, s, a) && !askedOnly(s, org)) add('"Request a document": a test report from another company by its e-mail', (c, x) => ACTS.askDocument(c, x, id, "OTHER", { name: "Offered Inspection Co", email: "tests@offered-inspection.example", country: "AE" }, "Test report"));
+    // the order and a change to it, on the supplier's screen
+    if (rules.canAcceptOrder(s, a)) add('"Accept the order"', (c, x) => ACTS.answerOrder(c, x, id, true));
+    if (rules.canDeclineOrder(s, a)) add('"Decline it" (the order)', (c, x) => ACTS.answerOrder(c, x, id, false, "Offered test"));
+    if (rules.canAnswerOrderChange(s, a)) { add('"Accept the change"', (c, x) => ACTS.answerOrderChange(c, x, id, true)); add('"Decline the change"', (c, x) => ACTS.answerOrderChange(c, x, id, false, "Offered test")); }
+    if (rules.canWithdrawOrderChange(st, s, a)) add('"Withdraw the change"', (c, x) => ACTS.withdrawOrderChange(c, x, id));
+    // a link's party turning down what it was asked
+    if (rules.canDeclineRequest(s, a)) add('"Decline" (what it was asked)', (c, x) => ACTS.declineRequest(c, x, id, "Offered test"));
+    // naming the agent at arrival, the forwarder, the company that sends a party's documents
+    if (rules.canAskForOrder(s, a)) add('"Ask an agent for the delivery order"', (c, x) => ACTS.askForOrder(c, x, id, NEW("agent")));
+    if (rules.canNameForwarder(s, a)) add('"Name the forwarder"', (c, x) => ACTS.nameForwarder(c, x, id, NEW("fwd")));
+    if (rules.canHandOver(st, s, a) && !s.handedTo?.some((h) => h.from === org)) {
+      add('"Hand them over" (a new company)', (c, x) => ACTS.handOver(c, x, id, NEW("hand")));
+      for (const o of rules.handTargets(st, s, a)) add(`"Hand them over" to ${nm(o)}`, (c, x) => ACTS.handOver(c, x, id, o));
+    }
+    // the bank, the way documents go out, another invoice, a telex release, who sends a document
+    // (from the banks licensed in Kuwait, as the picker lists them)
+    if (rules.canNameBank(st, s, a) && !s.bank) add('"Name your bank"', (c, x) => ACTS.nameBank(c, x, id, { name: "Warba Bank", email: "tf@warbabank.com", country: "KW" }));
+    if (rules.canSetDistribution(st, a, s)) add(`"Send documents automatically" ${s.autoRelease ? "off" : "on"}`, (c, x) => ACTS.setDistribution(c, x, id, !s.autoRelease));
+    if (rules.canAddInvoice(st, a, s)) add('"Add an invoice"', (c, x) => ACTS.addInvoice(c, x, id));
+    if (rules.canReleaseByTelex(st, s, a)) add('"Released by telex"', (c, x) => ACTS.releaseByTelex(c, x, id, "TLX-OFFERED"));
+    if (rules.canChooseSender(st, a, s)) for (const it of s.checklist.filter((i) => rules.senderChoosable(s, i)))
+      for (const o of [s.exporter, ...(s.suppliers ?? [])].filter((x) => x !== it.owner)) add(`"Who sends it": ${nm(o)} (${it.label.en})`, (c, x) => ACTS.chooseSender(c, x, id, it.key, o));
+    // on the checklist: passed on, sent back, an ask withdrawn
+    for (const it of s.checklist) {
+      if (rules.canPassOn(s, a, it)) add(`"Ask ${nm(it.from)} for it" (${it.label.en})`, (c, x) => ACTS.passOn(c, x, id, [it.key]));
+      if (rules.canReturn(st, a, s, it)) add(`"Send back" (${it.label.en})`, (c, x) => ACTS.returnItem(c, x, id, it.key, { en: "Offered test", ar: "اختبار" }));
+      if (it.addedBy === "asked" && it.asker === org && !it.doc && isOpen(it)) add(`"Withdraw" (${it.label.en})`, (c, x) => ACTS.withdrawAsk(c, x, id, it.key));
+    }
+    if (rules.canConfirmPayment(st, s, a)) add('"Confirm the payment arrived"', (c, x) => ACTS.confirmPayment(c, x, id));
+    // "Correct the details" (file-view.tsx), as the form offers each choice: the delivery terms (FAS, FOB, CFR, CIF by sea
+    // only), the payment unless it is fixed, the way the goods travel unless it is, the transport document by sea until
+    // it is in, the originals by telex where open, no forwarder, another origin
+    if (rules.canAmend(st, s, a)) {
+      const was = s.incoterm.split(" ")[0], SEA = ["FAS", "FOB", "CFR", "CIF"];
+      for (const rule of ["EXW", "FCA", "FAS", "FOB", "CFR", "CIF", "CPT", "CIP", "DAP", "DPU", "DDP"].filter((r) => r !== was && (s.mode === "sea" || !SEA.includes(r))))
+        add(`"Correct the details": delivery terms ${rule}`, (c, x) => ACTS.correctDetails(c, x, id, { terms: { rule } }));
+      if (!rules.paymentFixed(st, s)) for (const pay of ["open", "advance", "lc", "cad", "ncv"].filter((p) => p !== s.payment))
+        add(`"Correct the details": payment ${pay}`, (c, x) => ACTS.correctDetails(c, x, id, { payment: pay as Shipment["payment"] }));
+      const wayFixed = !!s.checklist.find((i) => TRANSPORT_ITEMS.includes(i.type) && !!i.doc) || s.bl?.state === "issued" || (s.payment === "lc" && !!creditOf(st, s));
+      const modeFixed = s.mode === "sea" && SEA.includes(was);
+      if (!wayFixed) {
+        const leaves = s.origin.from ?? s.origin.country, fromHere = (p: (typeof POSTS)[string]) => !p.faces || !Object.values(POSTS).some((x) => x.faces === leaves) || p.faces === leaves;
+        for (const [k, p] of Object.entries(POSTS).filter(([k, p]) => k !== s.post && fromHere(p) && (p.mode === s.mode || (!modeFixed && Object.entries(POSTS).find(([, q]) => q.mode === p.mode && fromHere(q))?.[0] === k))))
+          add(`"Correct the details": arrives ${k}${p.mode !== s.mode ? ` by ${p.mode}` : ""}`, (c, x) => ACTS.setCarriage(c, x, id, { ...(p.mode !== s.mode ? { mode: p.mode } : {}), post: k }));
+      }
+      const billFixed = !!s.checklist.find((i) => (i.type === "BL" || i.type === "EBL") && !!i.doc) || s.bl?.state === "issued";
+      if (s.mode === "sea" && !billFixed) for (const k of (["paper", "swb", "ebl"] as const).filter((x) => x !== s.billKind))
+        add(`"Correct the details": transport document ${k}`, (c, x) => ACTS.correctDetails(c, x, id, { billKind: k }));
+      const telexOpen = s.mode === "sea" && (s.billKind ?? "paper") === "paper" && !!s.payment && s.payment !== "lc" && s.payment !== "cad" && !billFixed;
+      if (telexOpen) add(`"Correct the details": originals ${s.originals?.how === "telex" ? "by courier" : "by telex"}`, (c, x) => ACTS.correctDetails(c, x, id, { telex: s.originals?.how !== "telex" }));
+      // (the forwarder fixed once it has sent documents, as the form shows it)
+      if (s.forwarder && !s.checklist.some((i) => i.owner === s.forwarder && !!i.doc)) add('"Correct the details": no forwarder', (c, x) => ACTS.correctDetails(c, x, id, { forwarder: null }));
+      add('"Correct the details": origin Germany', (c, x) => ACTS.correctDetails(c, x, id, { origin: s.origin.country === "DE" ? "FR" : "DE" }));
+    }
+  }
+  return out;
+}
+function offered(where: string) {
+  const s = file();
+  if (!s || s.cancelled) return;
+  for (const [org, what, f] of offeredTries(s)) {
+    const c = structuredClone(st);
+    try { f(c, actor(org)); } catch (e) { problems.push(`${where}: ${owns(nm(org))} screen offers ${what} and Sila refuses it: ${(e as Error).message}`); }
+  }
+}
 function screens(where: string, notices: State["notices"], mails: State["mails"]) {
+  if (OFFERED) offered(where);
   const s = file();
   for (const org of parties()) {
     const p = planOf(org);
@@ -1130,7 +1230,12 @@ function entered(type: string, part?: number): Entered {
     return { ...base, currency: euros ? "EUR" : "USD", incoterm: s.incoterm.replace(/^[A-Z]{3}/, s.incoterm.startsWith("FOB") ? "CFR" : "FOB"), lines: bad, total: bad.reduce((x, l) => x + l.value, 0),
       ...(buyerName ? { buyerName } : {}) };
   }
-  if (type === "INV" || type === "PROFORMA") return { ...base, currency: euros ? "EUR" : "USD", incoterm: s.incoterm, lines: stated, total: stated.reduce((x, l) => x + l.value, 0), ...(type === "PROFORMA" && how.deposit ? { advance: 300 } : {}), ...(buyerName ? { buyerName } : {}) } as Entered;
+  // (the invoice certifies the goods' origin, as the form asks, and stands for the certificate of origin; or, the turn, it
+  // doesn't, or it gives no line's packages and weights: Customs Instruction 43/2024)
+  const certified = type === "INV" ? { originCertified: pace !== "origin-uncertified" } : {};
+  if (type === "INV" && (pace === "origin-uncertified" || pace === "invoice-undetailed")) turned = true;
+  const given = type === "INV" && pace === "invoice-undetailed" ? stated.map((l) => ({ ...l, packages: 0, grossKg: 0, netKg: 0 })) : stated;
+  if (type === "INV" || type === "PROFORMA") return { ...base, ...certified, currency: euros ? "EUR" : "USD", incoterm: s.incoterm, lines: given, total: given.reduce((x, l) => x + l.value, 0), ...(type === "PROFORMA" && how.deposit ? { advance: 300 } : {}), ...(buyerName ? { buyerName } : {}) } as Entered;
   // paid in advance: the transfer for what the proforma asks before shipment (the deposit, or all of it)
   // (or, the turn, in euros, or a hundred short)
   if (type === "SETTLE" && s.payment === "advance") {
@@ -1544,6 +1649,23 @@ function moveOnce(): boolean {
   }
   // a document the law doesn't require, asked of the supplier once it is named
   if (pace === "asks-extra" && !turned && st.orgs[s.exporter] && !s.checklist.some((i) => i.type === "INSPECTION")) { taking(imp, "asks the supplier for an inspection certificate", () => COMMANDS.askDocument(st, actor(imp), id, "INSPECTION", s.exporter)); return true; }
+  // the parties ask each other for what each holds (the owner, 31 October): the importer a company not on the file, by
+  // its e-mail (an inspection company at origin), the supplier the importer, the broker the importer, the forwarder the
+  // supplier; each as soon as it is on the file, while the file is still to be declared
+  if (pace === "asks-around" && st.orgs[s.exporter] && s.declaration.state === "not_ready") {
+    const asks: [string | undefined, DocType, string | NewParty, string][] = [
+      [imp, "INSPECTION", { name: "Origin Inspection Services", email: "ops@origin-inspection.example", country: s.origin.country }, ""],
+      [s.exporter, "OTHER", imp, "Copy of the import licence"],
+      [s.broker, "OTHER", imp, "Product catalogue"],
+      [s.forwarder, "OTHER", s.exporter, "Shipper's letter of instruction"],
+    ];
+    for (const [by, type, from, name] of asks) {
+      const k = `ask-${name || type}`;
+      if (!by || !st.orgs[by] || once.has(k) || !rules.canAskDocument(st, s, actor(by)) || (typeof from === "string" && (!st.orgs[from] || from === by))) continue;
+      once.add(k); turned = true;
+      taking(by, `asks ${typeof from === "string" ? nm(from) : from.name} for the ${name || "inspection certificate"}`, () => COMMANDS.askDocument(st, actor(by), id, type, from, name)); return true;
+    }
+  }
   // on a file its broker opened, the importer asks its bank for the financing itself, once its supplier is named
   if ((pace === "trust-receipt" || pace === "murabaha") && !s.financing && s.exporter && rules.canAskFinancing(st, s, actor(imp))) {
     ofItsOwn(imp, "asks its bank for the financing", () => COMMANDS.askFinancing(st, actor(imp), id, pace === "murabaha" ? "murabaha" : "trust_receipt")); return true;
@@ -2501,6 +2623,7 @@ function walk(name: string, opening: Partial<NewShipment>, p: Pace, setup: Setup
     if (OUT) fs.writeFileSync(`${OUT}/${config}.md`, log.join("\n"));
     if (TEXT) fs.writeFileSync(`${TEXT}/${config}.jsonl`, texts.join("\n"));
     raised();
+    if (process.env.PROBLEMS_OUT && problems.length) fs.appendFileSync(process.env.PROBLEMS_OUT, [...new Set(problems)].map((x) => `${config} | ${x}`).join("\n") + "\n");
     if (!OUT) expect([...new Set(problems)]).toEqual([]);
     return;
   }
@@ -2577,6 +2700,12 @@ function walk(name: string, opening: Partial<NewShipment>, p: Pace, setup: Setup
   if (["seller-forwarder", "hands-some", "forwarder-hands"].includes(pace) && turned && !s.cancelled && isDeclared(s)
     && !Object.values(st.docs).some((d) => s.docs.includes(d.id) && !!d.addedFor && d.submittedBy !== d.addedFor && (s.handedTo ?? []).some((h) => h.to === d.submittedBy && h.from === d.addedFor))) problems.push("no document handed to another company was sent by it");
   if (pace === "asks-extra" && turned && !s.cancelled && !s.checklist.some((i) => i.addedBy === "asked" && !!i.doc)) problems.push("the document asked beyond the law's never came in");
+  // (each document a party asked another for came in; under Customs Instruction 43/2024, the certificate of origin an
+  // invoice not certifying the origin calls for, and the packing list an invoice without packages and weights keeps)
+  if (pace === "asks-around" && !s.cancelled) for (const i of s.checklist.filter((x) => x.addedBy === "asked" && !x.doc)) problems.push(`${nm(i.asker ?? "")} asked ${nm(i.owner)} for the ${i.label.en}, and it never came in`);
+  if (pace === "asks-around" && !s.cancelled && !s.checklist.some((i) => i.addedBy === "asked" && askedOnly(s, i.owner))) problems.push("no company was asked by its e-mail");
+  if (pace === "origin-uncertified" && !s.cancelled && docOf(st, s, "INV") && !s.checklist.some((i) => i.type === "COO" && i.owner === s.exporter && !!i.doc)) problems.push("the invoice didn't certify the origin, and no certificate of origin came in from the supplier");
+  if (pace === "invoice-undetailed" && !s.cancelled && !s.bulk && docOf(st, s, "INV") && !s.checklist.some((i) => i.type === "PL" && !!i.doc)) problems.push("the invoice gave no line's packages and weights, and no packing list came in");
   if (pace === "drawn-under-credit" || (pace === "draws-later" && turned)) {
     const row = againstTerms(st, s).find((r) => r.label.en === "Amount");
     if (!s.drawnUnder || s.checklist.some((i) => i.type === "PROFORMA")) problems.push("the file wasn't opened under the earlier credit");
@@ -2605,6 +2734,7 @@ function walk(name: string, opening: Partial<NewShipment>, p: Pace, setup: Setup
     sets: (st.bankSets ?? []).filter((x) => x.shipment === id && x.to).map((x) => ({ to: x.to === s.bank ? "bank" : x.to, acts: (x.acts ?? []).map((k) => `${k.kind}${k.disposal ? `(${k.disposal})` : ""}`),
       ...(x.waiver ? { waiver: x.waiver.waive } : {}), ...(x.instruction ? { instruction: x.instruction.kind } : {}), ...(x.replacedBy ? { replaced: true } : {}), ...(x.declined ? { declined: true } : {}) })) })}\n`);
   raised();
+  if (process.env.PROBLEMS_OUT && problems.length) fs.appendFileSync(process.env.PROBLEMS_OUT, [...new Set(problems)].map((x) => `${config} | ${x}`).join("\n") + "\n");
   if (!OUT) expect([...new Set(problems)]).toEqual([]);
 }
 

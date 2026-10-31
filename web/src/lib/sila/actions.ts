@@ -3,7 +3,7 @@ import { CONTACT, HOME, isHome } from "./home";
 import { type Bi, lowerFirst, arDaysOf, arDocs, arDocsOf, arFiles, arFor, arN, enDays, noStop, owns, side, termsIn, upperFirst } from "../i18n";
 import { againName, AGENT_NAME, agentRole, BILL_KINDS, CARRIAGE_TYPES, WAYBILLS, COUNTRY, DOC, billOn, docOn, FROM_ABROAD, hasAgent, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, readField, RULES, sellerCarries, TRANSPORT_ITEMS, paymentOf } from "./catalog";
 import { INCOTERM_RULES } from "./incoterms";
-import { packingListOwed, repack, reorigin, ruleApplies, wanted, ruleDueAt, BALANCE, hasArrived, heldForBalance, invoiceCurrency, originalsHow, inParts, shippedInvoice, barredOrigin, addDays, canonRule, paperOf, addEvent, ruleNote, orderOf, kybNeed, containerList, creditDoc, isClosed, isDeclared, blComplete, blDraft, buildChecklist, exemptible, goodToAdd, itemFor, DAY, docOf, dueAt, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, fileParties, readDocument, recheck, repay, rerule, reterms, retariff, recarry, nameItems, handable, suppliersOf, land, shipped, rulesAt, stage, standInLines, uid, creditBank, orderBill, postNotice } from "./engine";
+import { packingListOwed, repack, reorigin, ruleApplies, wanted, ruleDueAt, BALANCE, hasArrived, heldForBalance, invoiceCurrency, originalsHow, inParts, shippedInvoice, barredOrigin, addDays, canonRule, paperOf, addEvent, ruleNote, orderOf, kybNeed, containerList, creditDoc, isClosed, isDeclared, blComplete, blDraft, buildChecklist, exemptible, goodToAdd, itemFor, DAY, docOf, dueAt, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, fileParties, namedParties, readDocument, recheck, repay, rerule, reterms, retariff, recarry, nameItems, handable, suppliersOf, land, shipped, rulesAt, stage, standInLines, uid, creditBank, orderBill, postNotice } from "./engine";
 import { barredBy, goodsName, type KwLine, linesUnder, tariffLines, tariffReady } from "./tariff";
 import { filesUnder } from "./regulation/impact";
 import { type CircularReading, proposes, readCircular } from "./regulation/circular";
@@ -25,7 +25,7 @@ import { type BriefFigures, monthName } from "./brief";
 import { isAdmin, isLicensed } from "./roles";
 import { sendsFor, addsFor, approveBlockers, fileBlockers, outcomeBlockers, prepareBlockers, submitBlockers } from "./procedure";
 import { flag, need, needNone, type Blocker } from "./refuse";
-import { askableOf, canAskDocument, canAddSupplier, canChooseSender, senderChoosable, canAskFinancing, canAnswerFinancing, canRecordSale, financeable, saleBeforeRelease, canHandOver, handTargets, canReleaseByTelex, canSetCarriage, bankJoined, creditsToDraw, remindable, canRecordGuarantee, canReturnGuarantee, canReceiveBills, canRecordDutyExempt, exemptLines, canReturnOriginals, canRecordAfterFiling, canCheckCredit, canConfirmBalance, canConfirmPayment, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canAskImporter, canPlanAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, claimsAccount, canClearFiles, canRecordExemption, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canCloseCompany, seatEndBlock, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canAnswerShipment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, eblActive, canSendEblAway, canAnswerSurrender, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerOrderChange, canWithdrawOrderChange, canAnswerCollection, canReleaseGoods, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment, declinableAs, bankHolds, creditStands, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel, canRecordBankReleaseFromNotice, canSetBackstop, canRecordStep, canAddInvoice, canNameBroker} from "./policy";
+import { askRefusal, canAskDocument, canAddSupplier, canChooseSender, senderChoosable, canAskFinancing, canAnswerFinancing, canRecordSale, financeable, saleBeforeRelease, canHandOver, handTargets, canReleaseByTelex, canSetCarriage, bankJoined, creditsToDraw, remindable, canRecordGuarantee, canReturnGuarantee, canReceiveBills, canRecordDutyExempt, exemptLines, canReturnOriginals, canRecordAfterFiling, canCheckCredit, canConfirmBalance, canConfirmPayment, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canAskImporter, canPlanAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, claimsAccount, canClearFiles, canRecordExemption, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canCloseCompany, seatEndBlock, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canAnswerShipment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, eblActive, canSendEblAway, canAnswerSurrender, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerOrderChange, canWithdrawOrderChange, canAnswerCollection, canReleaseGoods, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment, declinableAs, bankHolds, creditStands, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel, canRecordBankReleaseFromNotice, canSetBackstop, canRecordStep, canAddInvoice, canNameBroker} from "./policy";
 import { NAMES_SIGNERS, namedAs, surrenderee, validBic, validCarrierCode, validLei } from "./parties";
 import { bankAtWork, bankSpace, commercialSet, CUSTOMS, docsOn, inForce, needsDoc, releasePlan, seesChecklist, seesDoc, toRelease, usersOf, getsLater } from "./view";
 import type { MailKind } from "./mail";
@@ -1351,11 +1351,13 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
     const by = orgName(st, a.org), back = orgName(st, s.checklist.find((i) => i.key === key)?.owner ?? a.org);
     const why = it.reason ? b(`: ${lowerFirst(it.reason.en)}`, `: ${it.reason.ar}`) : b("", "");
     // (what Sila found may run to several sentences: the notice ends as each of them does)
-    if (failed) tellImporterOf(st, s, a, b(`${docOn(s, type).en} needs correction · ${s.id}`, `${docOn(s, type).ar} بحاجة إلى تصحيح · ${s.id}`),
+    // (a document Sila doesn't know by its kind, by the name it was asked by)
+    const what = type === "OTHER" ? it.label : docOn(s, type);
+    if (failed) tellImporterOf(st, s, a, b(`${what.en} needs correction · ${s.id}`, `${what.ar} بحاجة إلى تصحيح · ${s.id}`),
       b(`Back with ${back.en} for correction${noStop(why.en)}.`, `عاد إلى ${back.ar} للتصحيح${noStop(why.ar)}.`), "update");
-    else if (s.autoRelease) tellImporterOf(st, s, a, b(`${docOn(s, type).en} submitted · ${s.id}`, `قُدّم ${docOn(s, type).ar} · ${s.id}`),
+    else if (s.autoRelease) tellImporterOf(st, s, a, b(`${what.en} submitted · ${s.id}`, `قُدّم ${what.ar} · ${s.id}`),
       b(`by ${by.en}, and sent on to the parties who use it`, `من ${by.ar}، وأُرسل إلى الأطراف التي تستخدمه`));
-    else tellImporterOf(st, s, a, b(`${docOn(s, type).en} submitted · ${s.id}`, `قُدّم ${docOn(s, type).ar} · ${s.id}`), b(`by ${by.en}`, `من ${by.ar}`), "received");
+    else tellImporterOf(st, s, a, b(`${what.en} submitted · ${s.id}`, `قُدّم ${what.ar} · ${s.id}`), b(`by ${by.en}`, `من ${by.ar}`), "received");
   }
   tellBrokerIfReady(st, s);
   // the supplier's first document takes the order on, when it hadn't answered it
@@ -2767,6 +2769,10 @@ function codesNamed(st: State, s: Shipment, codes: string[]) {
 function termsNamed(s: Shipment, t: NonNullable<Correction["terms"]>) {
   const rule = incotermOf(t.rule).rule;
   need(!!rule, "incoterm_rule", "Name one of the Incoterms 2020 rules, then its place", "اذكر أحد شروط إنكوترمز 2020 ثم مكانه");
+  // FAS, FOB, CFR and CIF are for carriage by sea and inland waterway; by air or road their counterparts are FCA, CPT and
+  // CIP (Incoterms 2020): as the file opens, so as it is corrected (setCarriage holds the same from the other side)
+  need(s.mode === "sea" || !INCOTERM_RULES[rule as keyof typeof INCOTERM_RULES]?.seaOnly, "terms_by_sea", `${rule} is for goods by sea (Incoterms 2020): by ${s.mode === "air" ? "air" : "road"}, FCA, CPT or CIP`,
+    `${rule} للبضاعة المنقولة بحراً (إنكوترمز 2020): ${s.mode === "air" ? "جواً" : "براً"} يُستعمل FCA أو CPT أو CIP`);
   need(!t.code || placeCheck(t.code) !== null, "place_from_list", "Pick the delivery terms' place in UN/LOCODE's list of places", "اختر مكان شرط التسليم من قائمة الأماكن الدولية (UN/LOCODE)");
   const arrival = !t.code && /^C/.test(rule) ? POSTS[s.post] : undefined;
   const code = t.code ?? arrival?.locode;
@@ -3274,8 +3280,9 @@ function sendDocs(st: State, a: Actor, s: Shipment, to: string[], docs: string[]
   }
   for (const g of groups.values()) s.releases = [...(s.releases ?? []), { id: uid("RL"), at: now(), org: a.org, by: a.person, to: g.to, docs: g.docs, ...(g.until ? { until: g.until } : {}), ...(auto ? { auto: true as const } : {}) }];
   // (the body a document is named after reads it without its own name: PAAF "Import permit", not "Import permit (PAAF)")
+  // (and one Sila doesn't know by its kind, by the name it was asked by)
   const named = (d: string, to?: string) => {
-    const n = docOn(s, st.docs[d].type), o = to ? st.orgs[to] : undefined;
+    const n = st.docs[d].type === "OTHER" ? s.checklist.find((i) => i.doc === d)?.label ?? docOn(s, "OTHER") : docOn(s, st.docs[d].type), o = to ? st.orgs[to] : undefined;
     return o && [o.short.en, o.name.en].some((x) => n.en.endsWith(` (${x})`)) ? b(n.en.replace(/ \([^)]*\)$/, ""), n.ar.replace(/ \([^)]*\)$/, "")) : n;
   };
   const names = (xs: string[], to?: string) => ({ en: xs.map((d) => named(d, to).en).join(", "), ar: xs.map((d) => named(d, to).ar).join("، ") });
@@ -3305,7 +3312,7 @@ function sendDocs(st: State, a: Actor, s: Shipment, to: string[], docs: string[]
     // customs and the agencies: the file reaches them with these documents, one notice; later ones show on their desk
     if (o === CUSTOMS) { reachCustoms(st, s, names(xs)); continue; }
     if (st.orgs[o]?.kind === "agency") { reachAgency(st, s, o, names(xs, o)); continue; }
-    const title = b(`${orgName(st, a.org).en} sent you ${xs.length === 1 ? `the ${lowerFirst(docOn(s, st.docs[xs[0]].type).en)}` : `${xs.length} documents`} · ${s.id}`, `أرسلت ${orgName(st, a.org).ar} إليكم ${xs.length === 1 ? docOn(s, st.docs[xs[0]].type).ar : arDocsOf(xs.length, true)} · ${s.id}`);
+    const title = b(`${orgName(st, a.org).en} sent you ${xs.length === 1 ? `the ${lowerFirst(named(xs[0]).en)}` : `${xs.length} documents`} · ${s.id}`, `أرسلت ${orgName(st, a.org).ar} إليكم ${xs.length === 1 ? named(xs[0]).ar : arDocsOf(xs.length, true)} · ${s.id}`);
     // a party that works from links gets one for the file if it has none (a line asked only to look)
     if (byLink(st, o)) requestOf(st, s, o, s.importer);
     notify(st, wsOf(st, o), o, title, names(xs), fileHref(wsOf(st, o), s.id), { mail: "released" });
@@ -5129,17 +5136,18 @@ function brokerOff(st: State, importer: string, broker: string) {
 }
 
 /** Add a supplier who is not on Sila yet: they get a request link by e-mail and submit inside Sila. */
-export function inviteOrg(st: State, a: Actor, name: string, country: string, email: string, profile: "exporter" | "forwarder" = "exporter"): string {
+export function inviteOrg(st: State, a: Actor, name: string, country: string, email: string, profile: "exporter" | "forwarder" | null = "exporter"): string {
   // the same company, by its e-mail, is invited once: its later files go to the same record
-  const known = Object.values(st.orgs).find((o) => o.email.trim().toLowerCase() === email.trim().toLowerCase() && o.kind === "trading" && o.profile === profile && !o.removed);
+  const known = Object.values(st.orgs).find((o) => o.email.trim().toLowerCase() === email.trim().toLowerCase() && o.kind === "trading" && (o.profile ?? null) === profile && !o.removed);
   if (known) return known.id;
   const id = newOrgId();
   {
-    st.orgs[id] = { id, kind: "trading", profile, name: { en: name, ar: name }, short: { en: name, ar: name }, country, city: { en: "", ar: "" }, verified: "unverified", member: false, email, ids: {},
+    st.orgs[id] = { id, kind: "trading", ...(profile ? { profile } : {}), name: { en: name, ar: name }, short: { en: name, ar: name }, country, city: { en: "", ar: "" }, verified: "unverified", member: false, email, ids: {},
       // a foreign supplier is verified and monitored from the start: its three checks wait for Sila to make them
       ...(profile === "exporter" && !isHome(country) ? { kyb: { checks: UNCHECKED(), alerts: [] } } : {}) };
     st.people[`p-${id}`] = { id: `p-${id}`, org: id, name: { en: email.split("@")[0], ar: email.split("@")[0] }, admin: true, email, unnamed: true,
-      role: profile === "forwarder" ? b("Forwarder contact", "جهة اتصال وكيل الشحن") : b("Supplier contact", "جهة اتصال المورد") };
+      // (a company asked for a document on a file, of no profile yet: an inspection company, an insurer)
+      role: profile === "forwarder" ? b("Forwarder contact", "جهة اتصال وكيل الشحن") : profile ? b("Supplier contact", "جهة اتصال المورد") : b("Contact", "جهة الاتصال") };
     audit(st, a, "trade", b(`Invited ${name} (${email})`, `دعا ${name} (${email})`));
   }
   return id;
@@ -6330,21 +6338,28 @@ export function askOptional(st: State, a: Actor, shipId: string, ruleId: string)
  * checklist as asked by them, and the party's request with it; it never holds up the declaration, Sila's checks read it
  * where they know its kind, and whoever asked sees what is sent for it (view.ts seesDoc).
  */
-export function askDocument(st: State, a: Actor, shipId: string, type: DocType, from: string, name = "") {
+export function askDocument(st: State, a: Actor, shipId: string, type: DocType, to: string | NewParty, name = "") {
   const s = ship(st, shipId);
   stillOpen(s);
   need(canAskDocument(st, s, a), "not_on_file", "Only a company on the file asks for a document", "لا يطلب المستندَ إلا شركةٌ في الملف");
-  need(askableOf(st, s, a).includes(from), "not_on_file", "Ask a company on the file", "اطلبوه من شركة في الملف");
+  // a company that holds a document for the shipment and isn't on the file yet (an inspection company, an insurer, the
+  // airline's cargo agent before it is named): asked by its name and e-mail, it is on the file through what it is asked
+  // and sees only what it sends and what is sent to it (the owner, 31 October: any party related to the shipment)
+  const email = typeof to === "string" ? "" : to.email.trim().toLowerCase();
+  need(typeof to === "string" || (!!to.name.trim() && /^[^\s@,;<>"()]+@[^\s@,;<>"()]+\.[^\s@,;<>"()]+$/.test(email)), "no_company", "Name the company and give its e-mail", "اذكروا اسم الشركة وبريدها الإلكتروني");
   const named = name.trim().slice(0, 80);
-  need(type !== "OTHER" || !!named, "no_name", "Name the document", "سمّوا المستند");
-  need(PAPER_TYPES.includes(type) === false, "company_paper", "A company's papers are on its account, not asked on a file", "أوراق الشركة في حسابها، ولا تُطلب في ملف");
-  need(!s.checklist.some((i) => i.type === type && i.owner === from && isOpen(i) && (type !== "OTHER" || i.label.en === named)), "already_asked", "It is already asked of them on this file", "مطلوب منهم بالفعل في هذا الملف");
+  // (as "Request a document" offers it, policy.ts askRefusal; a company named by its e-mail joins the file by it, one on
+  // the file already by that e-mail asked as itself, and nothing is recorded of a company new to Sila before the checks)
+  const onFile = typeof to === "string" ? to : fileParties(s).find((o) => st.orgs[o]?.email.trim().toLowerCase() === email);
+  const no = askRefusal(st, s, a, type, onFile, named, typeof to !== "string");
+  need(!no, no?.code ?? "", no?.en ?? "", no?.ar ?? "");
+  const from = onFile ?? inviteOrg(st, a, (to as NewParty).name.trim().slice(0, 200), (to as NewParty).country, email, null);
   const label = named ? b(named, named) : { ...docOn(s, type) };
   const it: ChecklistItem = { key: `A-${uid("K")}`, type, label, owner: from, due: "before_arrival", state: "to_submit", addedBy: "asked", asker: a.org };
   s.checklist.push(it);
-  const by = orgName(st, a.org), to = orgName(st, from);
-  addEvent(s, now(), b(`${by.en} asked ${to.en} for the ${lowerFirst(label.en)}`, `طلبت ${by.ar} من ${to.ar} ${label.ar}`), nameOf(st, a));
-  audit(st, a, wsOf(st, a.org), b(`Asked ${to.en} for the ${lowerFirst(label.en)} on ${s.id}`, `طلب من ${to.ar} ${label.ar} في ${s.id}`));
+  const by = orgName(st, a.org), them = orgName(st, from);
+  addEvent(s, now(), b(`${by.en} asked ${them.en} for the ${lowerFirst(label.en)}`, `طلبت ${by.ar} من ${them.ar} ${label.ar}`), nameOf(st, a));
+  audit(st, a, wsOf(st, a.org), b(`Asked ${them.en} for the ${lowerFirst(label.en)} on ${s.id}`, `طلب من ${them.ar} ${label.ar} في ${s.id}`));
   // (what the seller makes for the shipment waits, like its other documents, for the deal, the credit or the payment in
   // advance: it is asked with them then)
   if (heldBack(st, s, it)) return;
@@ -7439,7 +7454,8 @@ const TRADE_KINDS = ["trading", "broker", "bank", "carrier"];
  * account, so a file deleted or cleared doesn't take its suppliers, forwarders, brokers, banks or lines from its lists.
  */
 function meet(st: State, s: Shipment) {
-  const on = fileParties(s).filter((o) => TRADE_KINDS.includes(st.orgs[o]?.kind ?? ""));
+  // (a company on the file only by a document asked of it meets nobody by it)
+  const on = namedParties(s).filter((o) => TRADE_KINDS.includes(st.orgs[o]?.kind ?? ""));
   for (const o of on) {
     const org = st.orgs[o], add = on.filter((x) => x !== o && !org.partners?.includes(x));
     if (add.length) org.partners = [...(org.partners ?? []), ...add];

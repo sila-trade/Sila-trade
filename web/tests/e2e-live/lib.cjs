@@ -163,7 +163,9 @@ async function signInImpl(p, user, pw, home) {
 
 async function start() {
   fs.mkdirSync(OUT, { recursive: true });
-  const out = [], errs = [];
+  // (`expectRefusal`: a refusal the script itself sets out to show, by its words)
+  const out = [], errs = [], refused = [], expected = [];
+  const expectRefusal = (re) => { expected.push(re); };
   const ok = (c, m) => { out.push((c ? "PASS " : "FAIL ") + m); if (process.env.TRACE) console.error(out[out.length - 1]); return c; };
   const browser = await chromium.launch();
   /** a browser for one person: English on a laptop, or (opts) another language and screen */
@@ -174,6 +176,10 @@ async function start() {
     pages.push({ who: who ?? "page", p });
     p.on("pageerror", (e) => errs.push(`${who ?? "page"}: ${e.message}`));
     await c.addInitScript((lang) => { try { localStorage.setItem("lang", lang); } catch {} }, opts.lang ?? "en");
+    // any refusal a person reads ("Not done: …", components/live.tsx) is a screen that offered what Sila won't do: the run
+    // fails with its text, wherever the script was (the owner, 31 October: errors surfaced, not met by people)
+    await c.exposeFunction("__silaRefused", (m) => { refused.push(`${who ?? "page"}: ${m}`); if (process.env.TRACE) console.error(`REFUSED ${who}: ${m}`); });
+    await c.addInitScript(() => window.addEventListener("sila-problem", (e) => { const d = e.detail; window.__silaRefused?.(typeof d === "string" ? d : d?.en ?? JSON.stringify(d)); }));
     return p;
   };
   const file = (name, tag = name) => { const f = path.join(OUT, name.replace(/[^\w.-]+/g, "-")); fs.writeFileSync(f, PDF(tag)); return f; };
@@ -455,6 +461,8 @@ async function start() {
   const day = (n) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kuwait" }).format(new Date(T0 + n * 864e5));
   const finish = async () => {
     ok(errs.length === 0, `no page errors ${errs.slice(0, 3).join(" | ")}`);
+    const unexpected = refused.filter((m) => !expected.some((re) => re.test(m)));
+    ok(unexpected.length === 0, `nobody read "Not done" ${unexpected.slice(0, 5).join(" | ")}`);
     console.log(out.join("\n"));
     await browser.close();
   };
@@ -474,7 +482,7 @@ async function start() {
     const sheet = await main(brk);
     ok(!/To the goods free to sell|After the filing|Record what the customs system shows|Customs release|Gate pass/.test(sheet), "nothing follows the filing on the sheet: Sila's part of the file ends there");
   };
-  return { B, OUT, out, ok, errs, browser, pages, page, file, main, onPages: onPagesImpl, keycloak, signHere, state, until, takeShipment, filed, mailTo, bankLink, local, signIn, accept, register, registerOnLink, acceptSurrender, papers, openOnLink, send, proformaOnLink, freightOnLink, giveChecklist, verifyApp, release, setDates: setDatesImpl, shareWithBank, creditOnLink, day, finish, pickGoods: pickGoodsImpl, pickPlace: pickPlaceImpl, pickPort: pickPortImpl, blPort: blPortImpl, acceptOrder: acceptOrderImpl, certifyOrigin: certifyOriginImpl };
+  return { B, OUT, out, ok, errs, expectRefusal, browser, pages, page, file, main, onPages: onPagesImpl, keycloak, signHere, state, until, takeShipment, filed, mailTo, bankLink, local, signIn, accept, register, registerOnLink, acceptSurrender, papers, openOnLink, send, proformaOnLink, freightOnLink, giveChecklist, verifyApp, release, setDates: setDatesImpl, shareWithBank, creditOnLink, day, finish, pickGoods: pickGoodsImpl, pickPlace: pickPlaceImpl, pickPort: pickPortImpl, blPort: blPortImpl, acceptOrder: acceptOrderImpl, certifyOrigin: certifyOriginImpl };
 }
 
 /**

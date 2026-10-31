@@ -40,7 +40,7 @@ export function LiveErrors() {
   return (
     <div role="alert" className="fixed inset-x-4 bottom-4 z-50 mx-auto flex max-w-[560px] items-start gap-3 rounded-xl border border-bad/30 bg-white px-4 py-3 text-[13px] shadow-2xl">
       <CircleAlert className="mt-0.5 size-4 shrink-0 text-bad" />
-      <span className="min-w-0 flex-1">{lang === "ar" ? "لم يُحفظ التغيير: " : "The change wasn't saved: "}{msg}</span>
+      <span className="min-w-0 flex-1">{lang === "ar" ? "لم يتم: " : "Not done: "}{msg}</span>
       <button onClick={() => setProblem(null)} aria-label={lang === "ar" ? "إغلاق" : "Close"} className="text-faint hover:text-fg"><X className="size-4" /></button>
     </div>
   );

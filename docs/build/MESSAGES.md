@@ -55,7 +55,13 @@ for the file's particulars.
 | Shipping guarantee for the delivery order · {file} | ضمان ملاحي لإذن التسليم · {file} | update |
 | Temperature records needs correction · {file} | سجلات الحرارة بحاجة إلى تصحيح · {file} | correction |
 
-## To the broker (109)
+## To the asked (1)
+
+| English | Arabic | E-mail |
+|---|---|---|
+| {name} asks you for a document · {file} | تطلب {name} منكم مستنداً · {file} | documents_asked |
+
+## To the broker (110)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -81,6 +87,7 @@ for the file's particulars.
 | {name} sent the original bills of lading back · {file} | أعادت {name} أصول بوليصة الشحن · {file} | update |
 | {name} sent the originals · {file} | أرسلت {name} الأصول · {file} | bank_act, update |
 | {name} sent you {n} documents · {file} | أرسلت {name} إليكم {n} مستندات · {file} | bank, released |
+| {name} sent you the {named} · {file} | أرسلت {name} إليكم {named} · {file} | released |
 | {name} sent you the air waybill · {file} | أرسلت {name} إليكم بوليصة الشحن الجوي · {file} | bank, released |
 | {name} sent you the approval from another agency · {file} | أرسلت {name} إليكم موافقة جهة حكومية أخرى · {file} | released |
 | {name} sent you the bill of lading · {file} | أرسلت {name} إليكم بوليصة الشحن · {file} | bank, released |
@@ -278,7 +285,7 @@ for the file's particulars.
 |---|---|---|
 | {name} asks you to send its documents · {file} | تطلب منكم {name} إرسال مستنداتها · {file} | documents_asked |
 
-## To the importer (205)
+## To the importer (207)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -301,6 +308,7 @@ for the file's particulars.
 | {name} asks for {n} documents · {file} | {name} تطلب مستندين · {file} | question |
 | {name} asks for the amended commercial invoice | {name} تطلب نسخة معدّلة من الفاتورة التجارية | notice only |
 | {name} asks for the amended commercial invoice · {file} | {name} تطلب نسخة معدّلة من الفاتورة التجارية · {file} | question |
+| {name} asks you for a document · {file} | تطلب {name} منكم مستنداً · {file} | documents_asked |
 | {name} asks you for the {name} contract, the purchase order · {file} | يطلب منكم {name} عقد البيع، أمر الشراء · {file} | update |
 | {name} asks you for the insurance policy, the sales contract, the purchase order · {file} | يطلب منكم {name} وثيقة التأمين، عقد البيع، أمر الشراء · {file} | update |
 | {name} asks you for the sales contract, the purchase order · {file} | يطلب منكم {name} عقد البيع، أمر الشراء · {file} | update |
@@ -365,6 +373,7 @@ for the file's particulars.
 | {name}: not paid by you · {file} | {name}: لم تسدّد · {file} | update |
 | {name}: paid, documents released to you · {file} | {name}: سُدّدت وأُفرج عن المستندات إليكم · {file} | update |
 | {name}: proceeds remitted to the seller · {file} | {name}: حُوّلت الحصيلة إلى البائع · {file} | update |
+| {named} submitted · {file} | قُدّم {named} · {file} | notice only |
 | Air waybill needs correction · {file} | بوليصة الشحن الجوي بحاجة إلى تصحيح · {file} | correction, update |
 | Air waybill sent back to {name} · {file} | إعادة البوليصة الجوية إلى {name} للتصحيح · {file} | notice only |
 | Air waybill submitted · {file} | قُدّم بوليصة الشحن الجوي · {file} | received |

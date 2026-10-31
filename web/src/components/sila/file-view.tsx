@@ -19,7 +19,8 @@ import { brokerageAt } from "@/lib/sila/actions";
 import { appointBroker, appointBrokerByEmail, arrangeClearance, cancelShipment, correctDetails, withdrawOrderChange, setCarriage, deleteShipment, inviteOrg, releaseDocuments, requestItems, returnItem, returnOriginals, setDistribution, setShared, unreadFor, untouched, updateDates } from "@/lib/sila/store";
 import { SignDrawer } from "../sign-drawer";
 import { problemText } from "@/components/live/auth";
-import { atCustoms, bankHolds, creditStands, creditsToDraw, brokerAsked, byLink, canReturnOriginals, canWithdrawOrderChange, canSetDistribution, onImporterSide, releaseTargets, canAmend as mayAmend, canDate as mayDate, canDelete as mayDelete, canReplace, canShare as mayShare } from "@/lib/sila/policy";
+import { paymentFixed, atCustoms, bankHolds, creditStands, creditsToDraw, brokerAsked, byLink, canReturnOriginals, canWithdrawOrderChange, canSetDistribution, onImporterSide, releaseTargets, canAmend as mayAmend, canDate as mayDate, canDelete as mayDelete, canReplace, canShare as mayShare } from "@/lib/sila/policy";
+import { INCOTERM_RULES } from "@/lib/sila/incoterms";
 import { MODES, type BlKind, type Doc, type DocType, type Mode, type Payment, type Shipment } from "@/lib/sila/types";
 import { LedgerTimeline } from "../ledger";
 import { OnChain } from "./on-chain";
@@ -771,7 +772,13 @@ function DetailsModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => 
   const [way, setWay] = useState({ mode: s.mode as Mode, post: s.post, bulk: !!s.bulk, multimodal: !!s.multimodal });
   const wayFixed = shipped(s) || s.bl?.state === "issued" ? tx("The transport document is in, so the goods travel as it says.", "وصل مستند النقل، فتُنقل البضاعة كما يذكر.")
     : s.payment === "lc" && creditOf(st, s) ? tx("The letter of credit states the transport document: it changes by an amendment to the credit.", "يحدّد الاعتماد المستندي مستند النقل: ويتغيّر بتعديل الاعتماد.") : undefined;
-  const firstPost = (m: Mode) => Object.entries(POSTS).find(([, p]) => p.mode === m)?.[0] ?? "";
+  // (the payment, while a bank acts on it; the way, while the terms are for sea only: each fixed with its reason, as Sila holds it)
+  const payFixed = paymentFixed(st, s);
+  const modeFixed = s.mode === "sea" && INCOTERM_RULES[was.rule as keyof typeof INCOTERM_RULES]?.seaOnly
+    ? tx(`Under ${was.rule} the goods go by sea: change the delivery terms first.`, `بموجب ${was.rule} تُنقل البضاعة بحراً: غيّروا شروط التسليم أولاً.`) : undefined;
+  const leaves = s.origin.from ?? s.origin.country;
+  const fromHere = (p: (typeof POSTS)[string]) => !p.faces || !Object.values(POSTS).some((x) => x.faces === leaves) || p.faces === leaves;
+  const firstPost = (m: Mode) => Object.entries(POSTS).find(([, p]) => p.mode === m && fromHere(p))?.[0] ?? "";
   const wayChanged = !wayFixed && (way.mode !== s.mode || way.post !== s.post || way.bulk !== !!s.bulk || way.multimodal !== !!s.multimodal);
   // where the goods come from, as the supplier's invoice states it
   const [origin, setOrigin] = useState(s.origin.country);
@@ -811,13 +818,15 @@ function DetailsModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => 
             </div>
           : <GoodsPicker codes={f.codes} onChange={(codes) => setF({ ...f, codes })} label={tx("Add goods", "أضيفوا بضاعة")} />}
         <div className="grid gap-4 sm:grid-cols-2">
-          {sel("cd-terms", tx("Delivery terms", "شروط التسليم"), terms.rule, (v) => setTerms({ rule: v, place: null }), INCOTERMS.map((t) => ({ v: t, l: t })))}
+          {/* (FAS, FOB, CFR and CIF by sea only, Incoterms 2020) */}
+          {sel("cd-terms", tx("Delivery terms", "شروط التسليم"), terms.rule, (v) => setTerms({ rule: v, place: null }), INCOTERMS.filter((t) => s.mode === "sea" || !INCOTERM_RULES[t].seaOnly || t === was.rule).map((t) => ({ v: t, l: t })))}
           <PlacePicker id="cd-place" country={placeIn} mode={s.mode} value={terms.place} onChange={(p) => setTerms({ ...terms, place: p })}
             label={was.place && !terms.place && terms.rule === was.rule ? tx(`Its place: ${was.place}`, `مكانه: ${was.place}`) : tx("Its place, if the contract names it", "مكانه، إن ذكره العقد")} />
-          {sel("cd-payment", tx("Payment", "الدفع"), f.payment, (v) => setF({ ...f, payment: v as Payment }), [{ v: "", l: "—" }, ...PAYMENTS.map((p) => ({ v: p.k, l: L(p.name) }))])}
+          {sel("cd-payment", tx("Payment", "الدفع"), f.payment, (v) => setF({ ...f, payment: v as Payment }), [{ v: "", l: "—" }, ...PAYMENTS.map((p) => ({ v: p.k, l: L(p.name) }))], payFixed ? L(payFixed) : undefined)}
           {sel("cd-origin", tx("Country of origin", "بلد المنشأ"), origin, setOrigin, countriesBy(L).map(([k, v]) => ({ v: k, l: L(v) })))}
-          {sel("cd-mode", tx("How the goods travel", "طريقة النقل"), way.mode, (v) => setWay({ mode: v as Mode, post: v === s.mode ? s.post : firstPost(v as Mode), bulk: false, multimodal: false }), MODES.map((m) => ({ v: m, l: L(MODE[m]) })), wayFixed)}
-          {sel("cd-post", tx("Arrives at", "يصل إلى"), way.post, (v) => setWay({ ...way, post: v }), Object.entries(POSTS).filter(([, p]) => p.mode === way.mode).map(([k, p]) => ({ v: k, l: L(p.name) })), wayFixed)}
+          {sel("cd-mode", tx("How the goods travel", "طريقة النقل"), way.mode, (v) => setWay({ mode: v as Mode, post: v === s.mode ? s.post : firstPost(v as Mode), bulk: false, multimodal: false }), MODES.map((m) => ({ v: m, l: L(MODE[m]) })), wayFixed ?? modeFixed)}
+          {/* (by road, the border the goods come in at from where they leave: none other is offered, as Sila holds it) */}
+          {sel("cd-post", tx("Arrives at", "يصل إلى"), way.post, (v) => setWay({ ...way, post: v }), Object.entries(POSTS).filter(([, p]) => p.mode === way.mode && fromHere(p)).map(([k, p]) => ({ v: k, l: L(p.name) })), wayFixed)}
           {way.mode === "sea" && (bill || "paper") === "paper" && sel("cd-bulk", tx("Cargo", "الشحنة"), way.bulk ? "bulk" : "containers", (v) => setWay({ ...way, bulk: v === "bulk" }), [{ v: "containers", l: tx("In containers", "في حاويات") }, { v: "bulk", l: tx("In bulk, on a chartered vessel", "سائبة، على سفينة مستأجرة") }], wayFixed)}
           {way.mode === "land" && sel("cd-multimodal", tx("Transport document", "مستند النقل"), way.multimodal ? "fbl" : "cmr", (v) => setWay({ ...way, multimodal: v === "fbl" }), [{ v: "cmr", l: tx("Road consignment note (CMR)", "إشعار الشحن البري (CMR)") }, { v: "fbl", l: tx("Multimodal bill of lading from origin", "بوليصة شحن متعددة الوسائط من بلد الشحن") }], wayFixed)}
           {way.mode === "sea" && sel("cd-bill", tx("Transport document", "مستند النقل"), bill, (v) => setBill(v as BlKind), [...(s.billKind ? [] : [{ v: "", l: "—" }]), ...billChoices(s.billKind).map((k) => ({ v: k.k, l: L(k.name) }))], billFixed ? tx("It's in the file, so it stays as issued.", "وصلت إلى الملف، فتبقى كما صدرت.") : undefined)}

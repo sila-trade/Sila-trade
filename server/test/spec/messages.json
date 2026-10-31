@@ -253,6 +253,8 @@
    "en": "{name} asks you for a document · {file}",
    "ar": "تطلب {name} منكم مستنداً · {file}",
    "to": [
+    "asked",
+    "importer",
     "supplier"
    ],
    "mail": [
@@ -1423,6 +1425,16 @@
    ]
   },
   {
+   "en": "{name} sent you the {named} · {file}",
+   "ar": "أرسلت {name} إليكم {named} · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
    "en": "{name} sent you the air waybill · {file}",
    "ar": "أرسلت {name} إليكم بوليصة الشحن الجوي · {file}",
    "to": [
@@ -2219,6 +2231,16 @@
    ],
    "mail": [
     "update"
+   ]
+  },
+  {
+   "en": "{named} submitted · {file}",
+   "ar": "قُدّم {named} · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "received"
    ]
   },
   {

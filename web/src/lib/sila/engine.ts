@@ -175,7 +175,16 @@ export const suppliersOf = (s: Pick<Shipment, "exporter"> & Partial<Pick<Shipmen
  * files by the same list.
  */
 export const fileParties = (s: Shipment) =>
+  [...new Set([...namedParties(s),
+    // (and a company asked for a document by a company on the file, named by its e-mail: on the file by what it is asked)
+    ...s.checklist.filter((i) => i.addedBy === "asked").map((i) => i.owner)])];
+/** The companies the file names in a part of its own (fileParties, but those on it only by a document asked of them). */
+export const namedParties = (s: Shipment) =>
   [...new Set([...partiesOf(s), ...[s.line, s.bl?.issuer, s.bank, s.sellerBank, s.bankHold?.bank, s.clearance?.by].filter((x): x is string => !!x)])];
+/** `org` is on the file only by a document asked of it (an inspection company, an insurer, named by its e-mail). */
+export const askedOnly = (s: Shipment, org: string) => !namedParties(s).includes(org) && s.checklist.some((i) => i.addedBy === "asked" && i.owner === org);
+/** The companies that asked `org` for a document on the file. */
+export const askersOf = (s: Shipment, org: string) => [...new Set(s.checklist.filter((i) => i.addedBy === "asked" && i.owner === org && !!i.asker).map((i) => i.asker!))];
 /** The companies `org` works with: on its files, and on files since deleted or cleared (kept on its account). */
 export const partnersOf = (st: Pick<State, "shipments" | "orgs">, org: string) =>
   new Set([...(st.orgs[org]?.partners ?? []), ...st.shipments.filter((s) => fileParties(s).includes(org)).flatMap(fileParties)].filter((x) => x !== org));

@@ -25,8 +25,11 @@ const namesIn = (st: Pick<State, "orgs" | "people">) => {
   return names.list;
 };
 /** A title with the file's particulars taken out: what kind of message it is, in its own words. */
-export function shape(st: Pick<State, "orgs" | "people">, text: string, s?: Pick<Shipment, "goods">): string {
+export function shape(st: Pick<State, "orgs" | "people">, text: string, s?: Pick<Shipment, "goods"> & { checklist?: Shipment["checklist"] }): string {
   let x = text.replace(/\bSF-\d{2}-\d{3,5}\b/g, "{file}");
+  // a document Sila doesn't know by its kind, by the name its asker gave it, in either language
+  for (const i of (s?.checklist ?? []).filter((y) => y.type === "OTHER" && y.addedBy === "asked"))
+    for (const n of [i.label.en, i.label.en[0]?.toLowerCase() + i.label.en.slice(1), i.label.ar]) if (n && n.length > 2) x = x.split(n).join("{named}");
   // the file's goods, as the tariff names them, in either language
   for (const g of [s?.goods.en, s?.goods.ar, s?.goods.en && s.goods.en[0].toLowerCase() + s.goods.en.slice(1)]) if (g && g.length > 2) x = x.split(g).join("{goods}");
   for (const n of namesIn(st)) x = x.split(n).join("{name}");
@@ -51,6 +54,8 @@ export function partOn(st: Pick<State, "orgs">, s: Shipment, org: string): strin
   if (org === s.bank || org === s.bankHold?.bank) return "importer's bank";
   if (org === s.sellerBank) return "supplier's bank";
   if (org === s.clearance?.by) return "clearance";
+  // a company on the file only by a document asked of it (an inspection company, an insurer: named by its e-mail)
+  if (s.checklist.some((i) => i.addedBy === "asked" && i.owner === org)) return "asked";
   // a company sending another party's documents for it
   const h = s.handedTo?.find((x) => x.to === org);
   if (h) return `${partOn(st, s, h.from)}'s agent`;

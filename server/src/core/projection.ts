@@ -1,6 +1,6 @@
 import type { Pool } from "pg";
 import { onImporterSide } from "@core/policy";
-import { nameGoods, nameItems, partiesOf } from "@core/engine";
+import { askedOnly, askersOf, nameGoods, nameItems, partiesOf } from "@core/engine";
 import { askedBrief, seesDoc, seesGovSide, viewFor } from "@core/view";
 import { carries, lookupKey, registered } from "@core/lookup";
 import { VERSION } from "@core/seed";
@@ -256,12 +256,15 @@ async function project(q: Q, v: Viewer, reach: Reach = {}): Promise<State> {
   // (a bank is named by the importer that shared a file with it, its contact with it). A brokerage someone invited that
   // hasn't registered is that someone's contact, not the directory's: only those who deal with it see it.
   // (and the companies the viewer worked with on files since deleted or cleared, kept on its account)
+  // (a company on a file only by a document asked of it knows who asked it there, nobody else: view.ts releasedTo)
+  const only = new Set(admin ? [] : files.filter((s) => askedOnly(s, v.org)).map((s) => s.id));
   const known = v.kind === "seat" && !admin ? (await q.query<{ p: string[] }>("select array(select jsonb_array_elements_text(coalesce(data->'partners', '[]'::jsonb))) as p from orgs where id = $1", [v.org])).rows[0]?.p ?? [] : [];
   const traders = new Set<string>([
     ...known,
-    ...files.flatMap((s) => [s.importer, s.exporter, s.forwarder, s.agent, s.broker, s.line, s.createdBy, s.bl?.issuer, s.bl?.shipper, s.bl?.consignee, ...s.checklist.map((i) => i.owner), ...(s.releases ?? []).flatMap((r) => r.to)].filter((x): x is string => !!x)),
-    ...st.mandates.flatMap((m) => [m.importer, m.broker]), ...st.messages.flatMap((m) => [m.from, m.to]), ...st.requests.flatMap((r) => [r.from, r.to]),
-    ...Object.values(st.docs).flatMap((d) => [d.issuer, d.submittedBy, d.holder, d.consignee].filter((x): x is string => !!x)),
+    ...files.flatMap((s) => (only.has(s.id) ? askersOf(s, v.org) : [s.importer, s.exporter, s.forwarder, s.agent, s.broker, s.line, s.createdBy, s.bl?.issuer, s.bl?.shipper, s.bl?.consignee, ...s.checklist.map((i) => i.owner), ...(s.releases ?? []).flatMap((r) => r.to)]).filter((x): x is string => !!x)),
+    ...st.mandates.flatMap((m) => [m.importer, m.broker]), ...st.messages.flatMap((m) => [m.from, m.to]),
+    ...st.requests.filter((r) => !only.has(r.shipment) || r.from === v.org || r.to === v.org).flatMap((r) => [r.from, r.to]),
+    ...Object.values(st.docs).filter((d) => !only.has(d.shipment ?? "") || d.submittedBy === v.org || d.issuer === v.org).flatMap((d) => [d.issuer, d.submittedBy, d.holder, d.consignee].filter((x): x is string => !!x)),
     ...st.verifications.map((x) => x.org), ...(st.asked ?? []).flatMap((x) => [x.exporter, ...(x.docs ?? []).map((d) => d.owner)]), v.org,
   ]);
   const orgs = admin ? await rows<Org>(q, "orgs", "true", []) : await rows<Org>(q, "orgs", "(kind not in ('trading', 'bank') and not (kind = 'broker' and coalesce((data->>'member')::boolean, false) = false) and data->'removed' is null) or (kind = 'bank' and coalesce((data->>'member')::boolean, false) and data->>'verified' = 'verified' and data->'removed' is null) or id = any($1)", [[...traders]]);
@@ -281,7 +284,7 @@ async function project(q: Q, v: Viewer, reach: Reach = {}): Promise<State> {
   const people = admin ? await rows<Person>(q, "people", "true", []) : await rows<Person>(q, "people", "org = any($1)", [Object.keys(st.orgs)]);
   // the companies the viewer works with: on its shipments, or under an appointment. Their people's work addresses are
   // the viewer's to see (who Sila writes to there); a government body's officers, and anyone else's, are not
-  const partners = new Set([...(light ? light.flatMap((r) => [r.exporter, r.forwarder, r.agent, r.importer, r.broker, r.line, r.awaiting]) : files.flatMap((s) => [...partiesOf(s), s.line, s.awaitingBroker])),
+  const partners = new Set([...(light ? light.flatMap((r) => [r.exporter, r.forwarder, r.agent, r.importer, r.broker, r.line, r.awaiting]) : files.flatMap((s) => (only.has(s.id) ? askersOf(s, v.org) : [...partiesOf(s), s.line, s.awaitingBroker]))),
     ...st.mandates.flatMap((m) => [m.importer, m.broker]), ...known]
     .filter((x): x is string => !!x && x !== v.org && !shared(st.orgs[x])));
   // a government body's officers are known to those who work with it on a file: the importer's side and the bodies

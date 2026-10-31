@@ -13,7 +13,9 @@ function partOf(st: Pick<State, "orgs" | "docs">, s: Shipment, org: string): boo
   if (!o) return false;
   if (o.kind === "operator" || org === CUSTOMS || o.kind === "agency") return true;
   return [s.importer, s.broker, s.awaitingBroker, s.exporter, ...(s.suppliers ?? []), s.forwarder, ...(s.handedTo ?? []).map((h) => h.to), s.bank, s.sellerBank, s.bankHold?.bank, s.line, s.agent, s.bl?.issuer, s.clearance?.by].includes(org)
-    || docsOn(s).some((d) => st.docs[d]?.ebl?.steps.some((x) => x.to === org || x.by === org));
+    || docsOn(s).some((d) => st.docs[d]?.ebl?.steps.some((x) => x.to === org || x.by === org))
+    // (a company asked for a document on the file, named by its e-mail: on it by that)
+    || s.checklist.some((i) => i.addedBy === "asked" && i.owner === org);
 }
 
 /**
@@ -65,7 +67,9 @@ export function messageProblems(st: State, s: Shipment, notices: Notice[], mails
   for (const n of mine) {
     const said = /sent you the (.+?) · /.exec(n.title.en)?.[1];
     if (!said) continue;
-    const seen = docsOn(s).some((d) => st.docs[d] && lowerFirst(docOn(s, st.docs[d].type).en) === said && seesDoc(st, s, n.org, d));
+    // (one Sila doesn't know by its kind, by the name it was asked by)
+    const named = (d: string) => (st.docs[d].type === "OTHER" ? s.checklist.find((i) => i.doc === d)?.label ?? docOn(s, "OTHER") : docOn(s, st.docs[d].type));
+    const seen = docsOn(s).some((d) => st.docs[d] && lowerFirst(named(d).en) === said && seesDoc(st, s, n.org, d));
     if (!seen) out.push(`${name(n.org)} is told "${n.title.en}" but sees no ${said} on the file`);
   }
   return out;
