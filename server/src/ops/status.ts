@@ -165,7 +165,7 @@ export async function opsStatus(pool: Pool, config: Config, jobs: Jobs) {
   checks.push(countryRiskCheck(fatfLists(), (await latestCountryRisk(pool))?.fetchedAt, config.COUNTRY_RISK === "on"));
   // the document rules: every rule this release carries, as it carries it (the server publishes them on start)
   const r = await rulesDrift(pool);
-  const stale = [...r.off, ...r.retire];
+  const stale = [...r.off, ...r.retire, ...r.back];
   checks.push({ name: "reference:rules", ok: !stale.length, detail: stale.length ? `${stale.length} rules differ from this release (${stale.join(", ")}): a restart publishes them`
     : `${r.rules} rules as this release carries them (${r.release.slice(0, 12)})${r.own ? `, and ${r.own} added by Sila's staff` : ""}`,
     ar: stale.length ? `قواعد تختلف عن هذا الإصدار: ${stale.length} (${stale.join("، ")})؛ ينشرها إعادة تشغيل الخادم`

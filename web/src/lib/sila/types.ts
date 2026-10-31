@@ -1128,6 +1128,11 @@ export type Rule = {
    */
   optional?: Bi;
   active: boolean;
+  /**
+   * Turned off by Sila admin (its rules screen), not by a release that stopped carrying the rule: a release carrying it
+   * again leaves it off. A rule a release turned off comes back with the release that carries it again.
+   */
+  offByAdmin?: true;
 };
 
 /** `post` and `person`: at customs, a notice for one post's officers, or for one officer (an assignment). */

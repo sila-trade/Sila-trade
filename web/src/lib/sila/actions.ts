@@ -7227,11 +7227,13 @@ const sameRule = (x: Omit<Rule, "active">, y: Omit<Rule, "active">) => canonRule
  * Sila's document rules as this release carries them (catalog `RULES`), into the rules every new file is built from: a
  * rule new to the release is added, a rule whose conditions or wording changed takes the release's, and a rule the
  * release no longer carries is turned off. Whether a rule is on stays Sila admin's to say, and the rules Sila admin
- * added stay as they are. Like any change to the rules, running files take it (applyRules), at every post alike. The
- * server runs it on start (server/src/reference/rules.ts).
+ * added stay as they are; a rule a release turned off, not Sila admin, comes back on with the release that carries it
+ * again (G-AGENCY, retired on 13 October and carried again from 27 October, stayed off: no drone, weapon or security
+ * system was asked its approval). Like any change to the rules, running files take it (applyRules), at every post
+ * alike. The server runs it on start (server/src/reference/rules.ts).
  */
 export function publishRules(st: State, a: Actor) {
-  const added: string[] = [], changed: string[] = [], retired: string[] = [];
+  const added: string[] = [], changed: string[] = [], retired: string[] = [], back: string[] = [];
   const shipped = new Set(RULES.map((r) => r.id));
   // the running files take the release as they take any change to the rules (applyRules)
   changingRules(st, () => {
@@ -7239,23 +7241,24 @@ export function publishRules(st: State, a: Actor) {
       const { active, ...next } = JSON.parse(JSON.stringify(r)) as Rule;
       const i = st.rules.findIndex((x) => x.id === r.id);
       if (i < 0) { st.rules.push({ ...next, active }); added.push(r.id); continue; }
-      const { active: on, ...was } = st.rules[i];
-      if (!sameRule(was, next)) { st.rules[i] = { ...next, active: on }; changed.push(r.id); }
+      const { active: on, offByAdmin, ...was } = st.rules[i];
+      const again = !on && !offByAdmin && active;
+      if (!sameRule(was, next) || again) { st.rules[i] = { ...next, active: on || again, ...(offByAdmin ? { offByAdmin } : {}) }; (again ? back : changed).push(r.id); }
     }
     for (const r of st.rules) if (!shipped.has(r.id) && !r.id.startsWith("R-") && r.active) { r.active = false; retired.push(r.id); }
   });
-  const parts = [[added, "added", "أُضيفت"], [changed, "updated", "حُدّثت"], [retired, "retired", "أُوقفت"]] as const;
+  const parts = [[added, "added", "أُضيفت"], [changed, "updated", "حُدّثت"], [back, "turned back on", "أُعيد تفعيلها"], [retired, "retired", "أُوقفت"]] as const;
   const said = parts.filter(([ids]) => ids.length);
   if (said.length) audit(st, a, "admin", b(`Sila's document rules published: ${said.map(([ids, en]) => `${en} ${ids.join(", ")}`).join("; ")}`,
     `نُشرت قواعد المستندات: ${said.map(([ids, , ar]) => `${ar} ${ids.join("، ")}`).join("؛ ")}`));
-  return { added, changed, retired };
+  return { added, changed, retired, back };
 }
 
 export function toggleRule(st: State, a: Actor, id: string) {
   need(isSila(st, a), "not_sila", "Only Sila's staff change the document rules", "لا يغيّر قواعد المستندات إلا موظفو صلة");
   const r = st.rules.find((x) => x.id === id);
   need(r, "no_rule", "There is no such rule", "لا توجد هذه القاعدة");
-  changingRules(st, () => { r.active = !r.active; });
+  changingRules(st, () => { r.active = !r.active; if (r.active) delete r.offByAdmin; else r.offByAdmin = true; });
   audit(st, a, "admin", b(`${r.active ? "Turned on" : "Turned off"} rule ${id}`, `${r.active ? "فعّل" : "أوقف"} القاعدة ${id}`));
 }
 
