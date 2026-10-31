@@ -55,3 +55,8 @@ project's rule; the ultracode setting is no request).
 - **Net 2 built**: the live suites' library fails a run on any "Not done" a person reads (`expectRefusal` for a suite
   that sets out to show one).
 - Gate: types, core (1,610), database (401) passed.
+- **Fixes F18 to F28; release 5** (`7f86889`, live 12:23 UTC): the gate (database 401, walks 7,165, text audit, coverage,
+  build), CI's release run green. On hosted, runs 10 to 13: found 94 and 95 (F29, F30).
+- **Release 6** (`0e1b404`, live 15:31 UTC): F29, F30, F27's hint under its row; the gate and CI's release run green. On
+  hosted, run 14: found 96 (F31, committed, in the next release).
+- **The report:** `MORNING-2026-11-01.md`, with every point the owner wrote checked.

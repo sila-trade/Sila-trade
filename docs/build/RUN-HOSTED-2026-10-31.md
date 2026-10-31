@@ -194,3 +194,15 @@ The importer opened two files and opened "Correct the details" on each. By air (
 delivery terms offered were EXW, FCA, CPT, CIP, DAP, DPU and DDP, none of the sea's rules (F22). By road from Saudi
 Arabia (dates, DAP Nuwaiseeb): the posts offered were Nuwaiseeb and Salmi, not Abdali (F21). No page error; nobody read
 "Not done".
+
+## After the sixth release (0e1b404, live 15:31 UTC)
+
+### Run 14: SF-26-01062 again, in Arabic
+
+The importer's steps, in Arabic, now hold "مستندات طلبها الأطراف" (F30), the inspection certificate under it and not
+under the supplier's documents. The request dialog read right in Arabic ("اطلبوا مستنداً", each company with its part on
+the file, "شركة أخرى ببريدها الإلكتروني"). The inspection company's finished step read "Your documents are in. Hawally
+Test Imports p102923 takes it from here.": the importer alone (F29). No page error; nobody read "Not done".
+
+- **Finding 96 (fixed, F31, in the next release):** its link's Messages panel still listed the broker: the panel built
+  its own list apart from F29's rule. It now reads the same rule.
