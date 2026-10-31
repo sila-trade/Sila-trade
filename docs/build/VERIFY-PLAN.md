@@ -228,7 +228,7 @@ stage of §4), in both views, for these working points:
 7. On a phone in Arabic every control can be reached and every dialog used.
 
 And by machine on every page in four views: no console error, no overflow, no control without a name. How the page
-reads (order, wording, emphasis) is the owner's, from his runs.
+reads (order, wording, emphasis) is the owner's, from the owner's own runs.
 
 ## 9. Every message
 
@@ -290,7 +290,7 @@ sign-in, the document verification by number). Its copy is the owner's.
 
 ## 17. Not in this plan
 
-Design and wording choices (how a page reads, its order, its emphasis): the owner's, from his runs, unless one stops a
+Design and wording choices (how a page reads, its order, its emphasis): the owner's, from the owner's own runs, unless one stops a
 party or misleads it (then S2 here). New features. The parking lot's improvements.
 
 ## 18. For the owner
