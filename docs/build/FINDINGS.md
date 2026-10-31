@@ -99,6 +99,7 @@ for on 29 October, between stages 4 and 5.
 | 88 | 8 | S2 | "Correct the details" and `correctDetails`, Net 1 | FAS, FOB, CFR, CIF offered and taken by air or road (Incoterms 2020: sea only); air and road posts offered under them on a sea file, then refused | FCA, CPT, CIP by air and road; the way the goods travel fixed under a sea rule; Sila refuses the sea rules off the sea | fixed (F22: `choices.test.ts`) |
 | 89 | 8 | S3 | "Released by telex" (`canReleaseByTelex`), Net 1 (2) | Offered while the seller waits for the balance; refused | Offered once the balance is confirmed | fixed (F23) |
 | 90 | 8 | S3 | The importer's notice and a release's notice for a document named by its asker, Net 3 | "Other document submitted", "… sent you the other document" | By its name: "Product catalogue submitted" | fixed (F24) |
+| 91 | 8 | S3 | The steps of a party asked for a document beyond the law's, and of those waiting on it (`plan.ts`), Net 3 | "Shipper's letter of instruction, due within the free time after arrival" | "Due before the goods arrive", as it was asked | fixed (F26) |
 
 ## Verification stage 4 review (31 October): the findings by cause, one fix each
 

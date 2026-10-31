@@ -155,6 +155,9 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
   // counts only for what the declaration is made from)
   const due = (iso: string | undefined, start = false, m?: ChecklistItem["due"]) => !iso
     ? m === "before_shipping" ? tx(`${start ? "Due" : "due"} before the goods ship`, "الموعد قبل شحن البضاعة")
+    // (with the arrival known, a document due before it with no day of its own is one a party asked for beyond the law's:
+    // before the goods arrive, as it was asked, not within the free time after)
+    : m === "before_arrival" && s.eta ? tx(`${start ? "Due" : "due"} before the goods arrive`, "الموعد قبل وصول البضاعة")
     : s.eta ? tx(`${start ? "Due" : "due"} within the free time after arrival`, "الموعد خلال المهلة المجانية بعد الوصول")
     : tx(`${start ? "Due" : "due"} once the dates are known`, "يُحدَّد الموعد بعد معرفة التواريخ")
     : kwDay(iso) < kwDay(now)
