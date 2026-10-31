@@ -99,3 +99,13 @@ embassy attests a certificate of origin "for animals and their products" on wate
   broker's declaration sheet shows the items' duty column at 1,360 px (F10).
 - Seen again, the owner's to decide: once the declaration is approved, the Suggestions button covers the broker's
   "Record as filed" button on a 1,360 × 900 laptop until the page is scrolled.
+
+## Run 7: SF-26-01058, agricultural fungicide by sea, CIF (release 2, 439bf01)
+
+Germany to Shuwaikh, CIF, open account: the supplier's invoice certifying origin, packing list, safety data sheet and
+insurance certificate; the supplier naming the shipping line. With G-AGENCY back on (F11), the importer is asked the
+Ministry of Health's approval (Rodent Control Project) the tariff line names, before the goods ship, with PAAF's import
+permit; the broker reads them as awaited. The run stopped there: it has no printed document for that approval, and the
+line named is a company with its own account on hosted, which the run can't sign in as. Every window read as it
+should: "Your turn: submit the approval from the Ministry of Health (MOH), Rodent Control Project. You or your broker
+apply at the agency the item names, and put its approval on the file." No finding.
