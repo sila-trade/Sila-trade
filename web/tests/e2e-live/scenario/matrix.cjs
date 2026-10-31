@@ -385,6 +385,8 @@ function matrix(k) {
       if (!(await row.count())) break;
       const label = (await row.innerText()).split("\n")[0].trim();
       if (R.skip.has(`${who.key}:${label}:${R.versions[label] ?? 0}`)) break;
+      // (a document Sila keeps sending back, the same copy each time: what it says is a gap, not one to send again)
+      if ((R.versions[label] ?? 0) >= 4) { R.gap(`Sila keeps sending back the ${label.toLowerCase()} from ${who.name}: ${(await row.innerText()).split("\n").slice(1, 3).join(" ")}`); R.skip.add(`${who.key}:${label}:${R.versions[label]}`); break; }
       await row.getByRole("button", { name: /^(Upload|Fix|Send a correction)$/ }).first().click(); await p.waitForTimeout(500);
       const sent = await upload(R, who, label);
       if (sent === "later") break;

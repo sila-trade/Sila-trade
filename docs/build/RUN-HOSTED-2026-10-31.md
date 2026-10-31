@@ -124,3 +124,34 @@ apply at the agency the item names, and put its approval on the file." No findin
 - The supplier's Arabic card with a change waiting: "شروط التسليم: CIF ميناء الشويخ ← CFR ميناء الشويخ", read from the
   first to the second (F16), with the change's terms only, the step above saying the order stands (F13). Withdrawn
   again.
+
+## The second night of 31 October: the cases of Customs Instruction 43/2024 (live release 4, e75f183)
+
+The owner's word: "run a closer look on runs with invoice taken over for certificate of origin as well as some where
+invoice is insufficient and extra documentation is required". Office swivel chairs from Foshan, EXW, open account, by
+sea, the importer's forwarder in Kuwait, a telex release; every party through its own screen or e-mailed link.
+
+### Run 8: SF-26-01059, the invoice stands for the certificate of origin
+
+The supplier's invoice states the origin with its certification and gives each line's packages and weights. No
+certificate of origin was asked; ten checks passed; the declaration approved. Read critically:
+
+- **Finding 92 (fixed, F27):** opening the file, "What this shipment will need" listed the packing list with nothing of
+  the invoice standing for it.
+- **Finding 93 (fixed, F28):** the supplier's step said "Your turn: submit the commercial invoice", but its list put the
+  packing list first; working down the list, it sent the packing list first, and it stayed though the invoice stood for
+  it.
+
+### Run 9: SF-26-01061, an invoice that neither certifies the origin nor gives the packages and weights
+
+The supplier's invoice form left "certifies the origin" unchecked and gave no line's packages or weights. Sila asked the
+certificate of origin at once ("Also needed: Certificate of origin; the invoice doesn't state the goods' origin with the
+exporter's certification (Customs Instruction 43/2024)"); the supplier sent it, checked ("China on the file, the invoice
+and the certificate (CN Chamber of Commerce)"); the packing list stayed and was checked against the bill (9,000 kg, 600
+packages); the broker read "Packing list, freight invoice, B/L, invoice and certificate of origin are in"; ten checks
+passed; the declaration approved. No page error, no refusal read.
+
+A first try (SF-26-01060) reused the first run's bill of lading number: Sila's duplicate check sent the bill back each
+time ("Bill of lading ABF26NSA0731 is also on file SF-26-01059"), right, and the run's script sent the same copy again,
+75 times, until stopped. The script's data, not the product: the run now gives a second file its own references, and the
+matrix stops after a fourth copy and records what Sila says.
