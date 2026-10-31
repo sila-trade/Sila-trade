@@ -104,6 +104,7 @@ for on 29 October, between stages 4 and 5.
 | 93 | 8 | S2 | The supplier's list on its link and on the file (`party-screen.tsx`, `checklist.tsx`), hosted SF-26-01059 | The packing list listed above the commercial invoice: sent first, it stayed though the invoice stood for it | The invoice first, as the step has it (F9) | fixed (F28) |
 | 94 | 8 | S2 | Messages on a company's link asked by its e-mail (hosted, SF-26-01062) and a bank's after its part (Net 1, now pressing "Message") | The broker's name in its Messages and in "take it from here"; writing to either refused; a bank offered "Message" after its space closed, refused | One rule for the screen and the server: an asked company and its askers write to each other; a bank while its space is open; an ended conversation kept and said so | fixed (F29) |
 | 95 | 8 | S3 | "How this import goes" (`process.ts`), hosted SF-26-01062, the broker's file | "The supplier's documents · By Foshan Seating, Origin Inspection Services and Hawally Test Imports", over the importer's own documents and an inspection company's | A step of their own: "Documents the parties asked for" | fixed (F30) |
+| 96 | 8 | S2 | The Messages panel on a link (`party-screen.tsx`), hosted SF-26-01062 after release 6 | The inspection company's link still listed the broker | The panel reads F29's rule | fixed (F31), in the next release |
 
 ## Verification stage 4 review (31 October): the findings by cause, one fix each
 

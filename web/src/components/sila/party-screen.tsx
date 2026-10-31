@@ -17,7 +17,7 @@ import { LangToggle } from "@/components/lang-toggle";
 import { Logo } from "@/components/logo";
 import { amendmentNote, correctable, FromTo, ItemBadge, laterText, rel, TermsLine, useNow, useTx } from "@/components/sila/bits";
 import { submitBlockers } from "@/lib/sila/procedure";
-import { canAcceptOrder, canAnswerOrderChange, canAddInvoice, canDate, canDeclineOrder, canNameForwarder, canReleaseByTelex, canReplace, canSetCarriage, declinableAs, declinedOrder, mustRegister } from "@/lib/sila/policy";
+import { messageable, canAcceptOrder, canAnswerOrderChange, canAddInvoice, canDate, canDeclineOrder, canNameForwarder, canReleaseByTelex, canReplace, canSetCarriage, declinableAs, declinedOrder, mustRegister } from "@/lib/sila/policy";
 import { sendsFor } from "@/lib/sila/procedure";
 import { MoreInvoices, RequestDocument } from "./checklist";
 import { Suggestions } from "./suggestions";
@@ -865,7 +865,9 @@ function PartyMessages({ s, me, asker, talk }: { s: Shipment; me: Me; asker?: st
   const bank = me.org.kind === "bank";
   const sellers = s.forwarder ? [s.exporter, s.forwarder].filter((x) => x !== me.org.id && [s.exporter, s.forwarder].includes(me.org.id)) : [];
   const first = asker && me.st.orgs[asker] ? asker : s.importer;
-  const parties = [...new Set([first, ...(bank ? [] : [s.importer, ...(s.broker ? [s.broker] : []), ...sellers]), ...wrote])].filter((id) => id !== me.org.id && me.st.orgs[id]);
+  // (only those Sila takes a message to, policy.ts messageable: a company asked by its e-mail, whoever asked it; and
+  // whoever wrote, whose conversation stays, closed where it has ended)
+  const parties = [...new Set([...[first, ...(bank ? [] : [s.importer, ...(s.broker ? [s.broker] : []), ...sellers])].filter((id) => messageable(me.st, me.org.id, id, s)), ...wrote])].filter((id) => id !== me.org.id && me.st.orgs[id]);
   const latest = [...mine].reverse().find((m) => m.to === me.org.id && !m.read)?.from;
   const [with_, setWith] = useState(latest ?? first);
   // the party its step said to write to (taken when the step asks, not on every render)
