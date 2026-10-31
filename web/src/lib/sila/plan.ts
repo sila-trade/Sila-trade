@@ -100,7 +100,9 @@ export type Action =
 export type Plan = { tone: "do" | "wait" | "fix" | "done"; title: string; body: string; primary?: Action; secondary?: Action; help?: Term; auto?: true; offline?: true };
 
 // the earliest deadline first; one not known yet (its dates aren't) last
-const byDue = (a: ChecklistItem, b: ChecklistItem) => cmpDate(a.dueAt, b.dueAt) || stepRank(a) - stepRank(b);
+// (at the same date and step, the commercial invoice first: it says whether the packing list and the certificate of
+// origin are still asked, under Customs Instruction 43/2024)
+const byDue = (a: ChecklistItem, b: ChecklistItem) => cmpDate(a.dueAt, b.dueAt) || stepRank(a) - stepRank(b) || Number(b.type === "INV") - Number(a.type === "INV");
 
 export type Words = { L: (b: Bi) => string; lang: "en" | "ar"; tx: (en: string, ar: string) => string };
 

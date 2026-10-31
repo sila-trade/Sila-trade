@@ -466,3 +466,17 @@ walks (every configuration, and the turns' four shares), by probes that act on a
   point 8, the walks' and §5's tables.
 
 2 findings: 2 S2 (70, 71). One group for the owner (BB, `FINDINGS.md`).
+
+**31 October. Stage 5 and 6 in part, by machine.**
+
+- **The 27 pages no live suite opened** (the agencies' 6 out), each as a party that sees it, in English and Arabic on a
+  laptop and a phone (108 page views): no page wider than the screen, nothing the layout checker flags, every one of
+  their 56 internal links answered, the bill of lading's page opened as the forwarder whose request it serves. Findings
+  72 (the message box named only by its placeholder: fixed, F7) and 73 (the signed-out session check's 401 in the
+  browser's console: kept, the owner's call).
+- **Security by machine (§12):** hosted's headers on its pages and its API (the CSP with each inline script pinned,
+  HSTS, the frame rules, no sniffing, the referrer and permissions policies); every one of the server's 89 routes called
+  without a session: each refuses, but the public ones (health, the tariff, the ledger's public proofs, the eBL
+  partners' keys, the sign-in and registration steps), and the test routes answer 404 on hosted. No finding.
+- **Not run tonight:** the services failing one by one (§13) and the upgrade rehearsal on hosted's data; each document
+  type against its standard's form (§7) beyond what the library carries.
