@@ -35,7 +35,7 @@ const fans = (o: Record<string, unknown> = {}) => ({ hs: "841451100001", desc: {
 const weighed = { packages: 100, grossKg: 2000, netKg: 1800 };
 let n = 0;
 const invoice = (id: string, lines: Record<string, unknown>[], more: Record<string, unknown> = {}) =>
-  COMMANDS.submitDocument(st, seller, id, item(id, "INV")!.key, pdf(`INV-${id}-${n++}`), "link", undefined, { number: `INV-${id}-${n}`, currency: "USD", incoterm: "CIF Shuwaikh", total: 10000, lines, ...more } as unknown as Entered);
+  COMMANDS.submitDocument(st, seller, id, item(id, "INV")!.key, pdf(`INV-${id}-${n++}`), "link", undefined, { number: `INV-${id}-${n}`, currency: "USD", incoterm: "CIF Shuwaikh", total: 10000, marks: "GULF / KUWAIT / 1-100", lines, ...more } as unknown as Entered);
 // a line that doesn't give its origin
 const unstated = { origin: "" };
 const correct = (id: string, lines: Record<string, unknown>[], more: Record<string, unknown> = {}) => {
@@ -81,7 +81,7 @@ describe("the certificate of origin under Customs Instruction 43/2024", () => {
 });
 
 describe("the packing list under Customs Instruction 43/2024", () => {
-  it("is asked as the file opens, comes off once the invoice gives each line's packages and weights, and comes back with an invoice that doesn't", () => {
+  it("is asked as the file opens, comes off once the invoice gives each line's packages and weights and the marks, and comes back with an invoice that doesn't", () => {
     const id = open();
     const pl = item(id, "PL")!;
     // (the deal first: its proforma, then the supplier is asked for its shipping documents)
@@ -89,7 +89,7 @@ describe("the packing list under Customs Instruction 43/2024", () => {
     expect(st.requests.filter((r) => r.shipment === id && r.to === "ningbo").flatMap((r) => r.keys)).toContain(pl.key);
     invoice(id, [fans(weighed)]);
     expect(item(id, "PL")).toBeUndefined();
-    expect(file(id).events.some((e) => e.action.en === "No longer needed: Packing list; the invoice gives each line's packages and gross and net weight (Customs Instruction 43/2024)")).toBe(true);
+    expect(file(id).events.some((e) => e.action.en === "No longer needed: Packing list; the invoice gives each line's packages and gross and net weight, and the shipping marks (Customs Instruction 43/2024)")).toBe(true);
     expect(st.requests.filter((r) => r.shipment === id).flatMap((r) => r.keys)).not.toContain(pl.key);
     // the filing sheet takes the packages and weights from the invoice
     expect(sheetRows(st, file(id), st.orgs.mirqab, words).find((r) => r.k === "Packages · gross · net")?.v).toBe("100 · 2,000 kg · 1,800 kg");
@@ -101,6 +101,18 @@ describe("the packing list under Customs Instruction 43/2024", () => {
     const notice = supplierTold(id).slice(0, supplierTold(id).length - told).find((x) => x.title.en.startsWith("Also needed: Packing list"));
     expect(notice?.body.en).toBe("The invoice doesn't give each line's packages and gross and net weight");
     expect(file(id).events.some((e) => e.action.en === "Also needed: Packing list; the invoice doesn't give each line's packages and gross and net weight")).toBe(true);
+  });
+
+  it("stays where the invoice gives every line's packages and weights but not the shipping marks (the owner, 31 October)", () => {
+    const id = open();
+    COMMANDS.submitDocument(st, seller, id, item(id, "PROFORMA")!.key, pdf(`PI-${id}`), "link", undefined, { number: `PI-${id}`, currency: "USD", total: 10000, lines: [fans()] } as Entered);
+    const told = supplierTold(id).length;
+    invoice(id, [fans(weighed)], { marks: "" });
+    expect(item(id, "PL")).toMatchObject({ owner: "ningbo", state: "to_submit" });
+    // and the marks given in a corrected invoice take it off
+    correct(id, [fans(weighed)]);
+    expect(item(id, "PL")).toBeUndefined();
+    expect(supplierTold(id).length).toBeGreaterThanOrEqual(told);
   });
 
   it("stays for food, whose batch and expiry it gives, and for an invoice shipped in parts", () => {

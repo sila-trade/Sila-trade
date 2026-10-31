@@ -56,7 +56,7 @@ describe("a transport document covering several invoices", () => {
 
   it("asks each invoice's packing list until that invoice gives each line's packages and weights (Customs Instruction 43/2024)", () => {
     const id = open();
-    const sent = (n: number, e: Record<string, unknown>) => send(id, keyOf(id, "INV", n === 1 ? undefined : n), { currency: "USD", incoterm: "CIF Shuwaikh", ...e });
+    const sent = (n: number, e: Record<string, unknown>) => send(id, keyOf(id, "INV", n === 1 ? undefined : n), { currency: "USD", incoterm: "CIF Shuwaikh", marks: `GULF / KUWAIT / ${n}`, ...e });
     // the first invoice gives them: its packing list comes off, and a next invoice can still be added, with its own
     sent(1, { number: "NB-INV-1", total: 4000, lines: [{ ...line(400, 10), packages: 40, grossKg: 800, netKg: 760 }] });
     expect(file(id).checklist.some((i) => i.type === "PL" && !i.part)).toBe(false);

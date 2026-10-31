@@ -1252,7 +1252,10 @@ function entered(type: string, part?: number): Entered {
   if (type === "INV" && (pace === "origin-uncertified" || pace === "invoice-undetailed")) turned = true;
   const given = type === "INV" && pace === "invoice-undetailed" ? stated.map((l) => ({ ...l, packages: 0, grossKg: 0, netKg: 0 }))
     : type === "INV" && pace === "origin-uncertified" ? stated.map((l, i) => (i ? l : { ...l, origin: "" })) : stated;
-  if (type === "INV" || type === "PROFORMA") return { ...base, currency: euros ? "EUR" : "USD", incoterm: s.incoterm, lines: given, total: given.reduce((x, l) => x + l.value, 0), ...(type === "PROFORMA" && how.deposit ? { advance: 300 } : {}), ...(buyerName ? { buyerName } : {}) } as Entered;
+  // (the invoice states the marks on the packages, as a detailed invoice does: with each line's packages and weights, it
+  // stands for the packing list; the turn's invoice without its packages and weights doesn't state them either)
+  const marks = type === "INV" && pace !== "invoice-undetailed" ? { marks: `${st.orgs[s.importer]?.short.en.toUpperCase() ?? "IMPORTER"} / KUWAIT / ${s.id}` } : {};
+  if (type === "INV" || type === "PROFORMA") return { ...base, ...marks, currency: euros ? "EUR" : "USD", incoterm: s.incoterm, lines: given, total: given.reduce((x, l) => x + l.value, 0), ...(type === "PROFORMA" && how.deposit ? { advance: 300 } : {}), ...(buyerName ? { buyerName } : {}) } as Entered;
   // paid in advance: the transfer for what the proforma asks before shipment (the deposit, or all of it)
   // (or, the turn, in euros, or a hundred short)
   if (type === "SETTLE" && s.payment === "advance") {

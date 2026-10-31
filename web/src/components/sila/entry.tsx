@@ -7,7 +7,7 @@ import type { Entered } from "@/lib/sila/actions";
 import { APPROVED_BODIES } from "@/lib/sila/agency";
 import { BANK_TYPES } from "@/lib/sila/bank";
 import { CARRIAGE_TYPES, countriesBy, COUNTRY, DOC, DOC_GROUPS, GCC, INCOTERMS, incotermOf, onList, originGroup, PACKAGE_KINDS, POSTS, TRANSPORT_ITEMS, VEHICLES } from "@/lib/sila/catalog";
-import { bankDocsFor, isAsk, packingKept, statesOrigin } from "@/lib/sila/engine";
+import { bankDocsFor, detailedInvoice, isAsk, packingKept, statesOrigin } from "@/lib/sila/engine";
 import { clock } from "@/lib/sila/env";
 import { validIban } from "@/lib/sila/parties";
 import { currencies, lineName, lineOf, tariffReady } from "@/lib/sila/tariff";
@@ -561,6 +561,9 @@ function Fields({ type, value, onChange, s, st, doubt, filled, by }: { type: Doc
       )}
       {k && <LinesEditor kind={k} type={type} lines={value.lines ?? []} onChange={(lines) => set({ lines })} origin={s?.origin.country ?? "CN"} currency={value.currency ?? s?.currency ?? "USD"}
         codes={fileCodes(s)} foodGoods={!!s?.lines.some((l) => isFoodBy(lineOf(l.hs)?.agencies ?? []))} />}
+      {/* the marks printed on the packages: with each line's packages and weights, the invoice stands for the packing list
+          (Customs Instruction 43/2024), and they are the declaration's "marks and numbers" */}
+      {type === "INV" && <div className="mt-3">{text("marks", tx("Shipping marks, as printed on the packages", "علامات الشحن كما هي مطبوعة على الطرود"), { ltr: true, placeholder: "AL-SANABEL / KUWAIT / 1-900" })}</div>}
       {type === "INV" && s && <StandsIn value={value} s={s} st={st} />}
     </div>
   );
@@ -695,7 +698,8 @@ function StandsIn({ value, s, st }: { value: Entered; s: Shipment; st: Pick<Stat
   const packing = !s.bulk && s.checklist.some((i) => i.type === "PL" && !i.question && !i.doc);
   if (!origin && !packing) return null;
   const lines = value.lines ?? [];
-  const weighed = lines.length > 0 && lines.every((l) => l.packages > 0 && l.netKg > 0 && l.grossKg > 0);
+  // (what the packing list would hold: each line's packages and weights, and the marks, engine.ts detailedInvoice)
+  const weighed = detailedInvoice(value);
   // (the sender's signature certifies what the invoice states: engine.ts statesOrigin)
   const stated = lines.length > 0 && statesOrigin(value);
   // (why the file needs a packing list whatever the invoice gives)
@@ -723,8 +727,8 @@ function StandsIn({ value, s, st }: { value: Entered; s: Shipment; st: Pick<Stat
             : tx("Needed, unless every line above gives its origin.", "تلزم، ما لم يذكر كل بند أعلاه منشأه."))}
         {packing && row(tx("Packing list", "قائمة التعبئة"), !kept && weighed,
           kept ? `${tx("Needed:", "تلزم:")} ${kept}.`
-            : weighed ? tx("Not needed: every line gives its packages and weights.", "لا تلزم: يذكر كل بند طروده وأوزانه.")
-            : tx("Needed, unless every line above gives its packages, net weight and gross weight.", "تلزم، ما لم يذكر كل بند أعلاه طروده ووزنه الصافي والقائم."))}
+            : weighed ? tx("Not needed: every line gives its packages and weights, and the invoice its shipping marks.", "لا تلزم: يذكر كل بند طروده وأوزانه، وتذكر الفاتورة علامات الشحن.")
+            : tx("Needed, unless every line above gives its packages, net weight and gross weight, and the invoice its shipping marks.", "تلزم، ما لم يذكر كل بند أعلاه طروده ووزنه الصافي والقائم، وتذكر الفاتورة علامات الشحن."))}
       </ul>
     </div>
   );

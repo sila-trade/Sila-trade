@@ -84,7 +84,7 @@ export function applyInvoice(st: State, s: Shipment, fresh: ChecklistItem[] = []
     askOwner(st, s, it.owner, [it.key], s.importer);
     notify(st, wsOf(st, it.owner), it.owner, b(`Also needed: ${it.label.en} · ${s.id}`, `مطلوب أيضاً: ${it.label.ar} · ${s.id}`), why, fileHref(wsOf(st, it.owner), s.id), { mail: "documents_asked" });
   };
-  for (const it of packed.dropped) off(it, b("the invoice gives each line's packages and gross and net weight", "تذكر الفاتورة طرود كل بند ووزنه القائم والصافي"));
+  for (const it of packed.dropped) off(it, b("the invoice gives each line's packages and gross and net weight, and the shipping marks", "تذكر الفاتورة طرود كل بند ووزنه القائم والصافي، وعلامات الشحن"));
   const why = packed.added.length ? packingListOwed(st, s) : undefined;
   for (const it of packed.added) on(it, why ?? b("", ""));
   for (const it of origin.dropped) off(it, b("the invoice gives each line's origin", "تذكر الفاتورة منشأ كل بند"));

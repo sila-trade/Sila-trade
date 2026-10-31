@@ -29,7 +29,7 @@ const fans = { hs: "841451100001", desc: { en: "Table fans", ar: "مراوح ط�
 // (`stated`: each line gives its origin, which its sender's signature certifies; else the line's origin is left out)
 const invoice = (id: string, stated: boolean, origin = "CN") =>
   COMMANDS.submitDocument(st, seller, id, item(id, "INV")!.key, pdf("inv"), "link", undefined,
-    { number: `INV-${n}`, currency: "USD", incoterm: "CIF Shuwaikh", total: 10000, lines: [{ ...fans, origin: stated ? origin : "" }] } as Entered);
+    { number: `INV-${n}`, currency: "USD", incoterm: "CIF Shuwaikh", total: 10000, marks: "GULF / KUWAIT / 1-100", lines: [{ ...fans, origin: stated ? origin : "" }] } as Entered);
 const correct = (id: string, stated: boolean) => { COMMANDS.returnItem(st, imp, id, item(id, "INV")!.key, { en: "Check it", ar: "راجعها" }); invoice(id, stated); };
 /** the issuing bank's credit, calling for these documents */
 const credit = (id: string, calls: string[], amendment?: string) => {

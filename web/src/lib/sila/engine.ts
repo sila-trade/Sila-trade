@@ -385,8 +385,13 @@ export function retariff(st: Pick<State, "docs" | "rules" | "posts">, s: Shipmen
   return out;
 }
 
-/** An invoice that gives each line's packages and its gross and net weight (Customs Instruction 43/2024). */
-export const detailedInvoice = (inv: Pick<Doc, "lines">) => !!inv.lines?.length && inv.lines.every((l) => l.packages > 0 && l.grossKg > 0 && l.netKg > 0);
+/**
+ * An invoice that holds what the packing list it stands for would (Customs Instruction 43/2024): each line's packages
+ * and its gross and net weight, and the shipping marks. Without one of them the packing list is asked.
+ */
+export const detailedInvoice = (inv: Pick<Doc, "lines" | "marks">) => weighedLines(inv) && !!inv.marks?.trim();
+/** Each of an invoice's lines gives its packages and its gross and net weight. */
+const weighedLines = (inv: Pick<Doc, "lines">) => !!inv.lines?.length && inv.lines.every((l) => l.packages > 0 && l.grossKg > 0 && l.netKg > 0);
 
 /**
  * Why the file still needs an invoice's packing list (the first's, or a further invoice's by its `part`), or nothing
@@ -400,7 +405,8 @@ export function packingListOwed(st: Pick<State, "docs">, s: Shipment, part?: num
   const at = part ? s.checklist.find((i) => i.type === "INV" && i.part === part && !i.question && !!i.doc) : undefined;
   const inv = part ? (at ? st.docs[at.doc!] : undefined) : oneDocOf(st, s, "INV");
   if (!inv) return { en: "The invoice isn't in yet", ar: "لم تصل الفاتورة بعد" };
-  if (!detailedInvoice(inv)) return { en: "The invoice doesn't give each line's packages and gross and net weight", ar: "لا تذكر الفاتورة طرود كل بند ووزنه القائم والصافي" };
+  if (!weighedLines(inv)) return { en: "The invoice doesn't give each line's packages and gross and net weight", ar: "لا تذكر الفاتورة طرود كل بند ووزنه القائم والصافي" };
+  if (!detailedInvoice(inv)) return { en: "The invoice doesn't give the shipping marks", ar: "لا تذكر الفاتورة علامات الشحن" };
   if (inv.partial) return { en: "The invoice is shipped in parts: the packing list gives the part this shipment carries", ar: "تُشحن الفاتورة على أجزاء: تذكر قائمة التعبئة الجزء الذي تحمله هذه الشحنة" };
   const kept = packingKept(st, s);
   return kept === "credit" ? { en: "The letter of credit calls for it", ar: "يطلبها الاعتماد المستندي" }

@@ -58,7 +58,7 @@ const v = <T>(value: T, confidence = 0.97) => ({ value, confidence, page: 1 });
 describe("what a reader reads", () => {
   it("asks only for the type's own fields, each with its confidence", () => {
     const t = toolFor("INV")!;
-    expect(Object.keys(t.input_schema.properties)).toEqual(["number", "date", "currency", "incoterm", "total", "issuingBody", "creditRef", "buyerName", "payBank", "payBic", "payAccount", "lines"]);
+    expect(Object.keys(t.input_schema.properties)).toEqual(["number", "date", "currency", "incoterm", "total", "issuingBody", "creditRef", "buyerName", "payBank", "payBic", "payAccount", "marks", "lines"]);
     // an insurance certificate: its charges, and the voyage it covers and the day its cover takes effect
     expect(Object.keys(toolFor("INSCERT")!.input_schema.properties)).toEqual(["number", "date", "issuingBody", "currency", "total", "premium", "pol", "pod", "effective"]);
     expect(toolFor("NOTE")).toBeNull();
