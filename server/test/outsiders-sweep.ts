@@ -43,9 +43,10 @@ for (const [name, fn] of Object.entries(COMMANDS)) {
   };
 }
 
-// the picked walks (every payment, form of bill and timing), or the walks SILA_OUTSIDERS names ("turns:1/4"): the parties
-// as they act
+// the share of the picked walks (every payment, form of bill and timing) the file loading this one set ("picked:1/4",
+// journeys-outsiders-<k>.test.ts), or the walks SILA_OUTSIDERS names ("turns:1/4"): the parties as they act
 if (process.env.SILA_OUTSIDERS) (globalThis as { journeys?: string }).journeys = process.env.SILA_OUTSIDERS;
+const share = (globalThis as { journeys?: string }).journeys?.startsWith("picked:");
 await import("./journeys.test");
 
 it("no company acts on a file it has no part in, whatever command it gives", () => {
@@ -53,6 +54,7 @@ it("no company acts on a file it has no part in, whatever command it gives", () 
   if (process.env.SILA_OUTSIDERS_REPORT) appendFileSync(process.env.SILA_OUTSIDERS_REPORT, `${[...tried.keys()].join("\n")}\n`);
   const once = [...new Map(findings.map((f) => [`${f.command}|${f.kind}|${f.how}`, f])).values()];
   expect(once.map((f) => `${f.command} by a ${f.kind} (${f.org}) on ${f.file}: ${f.how}`)).toEqual([]);
-  // the sweep reached the commands the walks give (the picked walks give the most; a set of the others, fewer)
-  expect(tried.size).toBeGreaterThan(process.env.SILA_OUTSIDERS ? 20 : 30);
+  // the sweep reached the commands the walks give (the picked walks give the most; a share of them, or a set of the
+  // others, fewer)
+  expect(tried.size).toBeGreaterThan(process.env.SILA_OUTSIDERS || share ? 20 : 30);
 });

@@ -2769,38 +2769,41 @@ function walk(name: string, opening: Partial<NewShipment>, p: Pace, setup: Setup
   if (!OUT) expect([...new Set(problems)]).toEqual([]);
 }
 
+// (a share of the picked walks, "picked:k/n", for a file that sweeps them otherwise: each walk taken by one share)
+let pickedN = 0;
+const pick = ((...args: Parameters<typeof it>) => (SHARES && pickedN++ % SHARES !== SHARE - 1 ? it.skip : it)(...args)) as typeof it;
 on("picked")("every configuration, walked by whoever Sila tells to act", () => {
   // (before a commit, as told only: the other paces are walked among the pairs)
-  for (const pay of Object.keys(PAYS) as Pay[]) for (const form of Object.keys(FORMS) as Form[]) for (const p of QUICK ? ["as-told" as Pace] : timingsOf(pay)) it(`${pay}, ${form}${p === "as-told" ? "" : `, ${p}`}`, () => {
+  for (const pay of Object.keys(PAYS) as Pay[]) for (const form of Object.keys(FORMS) as Form[]) for (const p of QUICK ? ["as-told" as Pace] : timingsOf(pay)) pick(`${pay}, ${form}${p === "as-told" ? "" : `, ${p}`}`, () => {
     const { label: _l, ...d } = FORMS[form];
     walk(`${pay}-${form}${p === "as-told" ? "" : `-${p}`}`, { ...PAYS[pay], ...d }, p, { ...SETUP, books: PICKED[form].books as Books });
   });
 
   // the credit's turns, whose orders no timing reaches: amended, cancelled by agreement, and the goods taken against the
   // bank's shipping guarantee before the original bills
-  for (const p of ["amended", "credit-cancelled", "shipping-guarantee"] as Pace[]) it(`lc, paper, ${p}`, () => {
+  for (const p of ["amended", "credit-cancelled", "shipping-guarantee"] as Pace[]) pick(`lc, paper, ${p}`, () => {
     const { label: _l, ...d } = FORMS.paper;
     walk(`lc-paper-${p}`, { ...PAYS.lc, ...d }, p, { ...SETUP, books: "self" });
   });
 
   // paid in part: a deposit before shipment, the balance against a copy of the bill of lading, whose originals the seller
   // keeps until the balance reaches it
-  it("advance, paper, deposit", () => {
+  pick("advance, paper, deposit", () => {
     const { label: _l, ...d } = FORMS.paper;
     walk("advance-paper-deposit", { ...PAYS.advance, ...d }, "as-told", { ...SETUP, books: "self", deposit: true });
   });
 
   // one multimodal bill from China by sea to a GCC port, then by road: declared at the first GCC port once there
-  it("advance, multimodal", () => walkCombo({ pay: "advance", pace: "multimodal", ...PICKED.land, term: "CIP", seller: "ningbo", goods: "lamps", books: "forwarder", ...PLAIN } as Combo));
+  pick("advance, multimodal", () => walkCombo({ pay: "advance", pace: "multimodal", ...PICKED.land, term: "CIP", seller: "ningbo", goods: "lamps", books: "forwarder", ...PLAIN } as Combo));
 
   // live sheep from outside the GCC: the exporting country's veterinary certificate after PAAF's import permit
-  it("open, paper, live sheep", () => {
+  pick("open, paper, live sheep", () => {
     const { label: _l, ...d } = FORMS.paper;
     walk("open-paper-live-sheep", { ...PAYS.open, ...d, exporter: "jebel", country: "EG", from: "AE", codes: ["010410900001"] }, "as-told", { ...SETUP, agencies: "all" });
   });
 
   // (after every walk above: run alone, with a name filter, it has nothing to go on)
-  it("reaches every order of the trade on some walk", () => {
+  (SHARES ? it.skip : it)("reaches every order of the trade on some walk", () => {
     if (!exercised.size) return;
     expect(ORDERS.map((o) => o.id).filter((x) => !exercised.has(x))).toEqual([]);
   });
