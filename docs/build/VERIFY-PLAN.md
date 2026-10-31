@@ -41,7 +41,7 @@ Counted from the code of the release commit. Each line is a set of rows in the l
 
 | Area | Count | Where it is |
 |---|---|---|
-| Pages | 82: public site and verification 20, sign-in, account and links 9, importer and exporter 12, broker 14, customs 9, agencies 6, Sila's admin 12 | `web/src/app/**/page.tsx` |
+| Pages | 82: public site and verification 20, sign-in, account and links 9, importer and exporter 12, broker 14, customs 9, Sila's admin 12; and the agencies' 6, out of this plan | `web/src/app/**/page.tsx` |
 | Commands (every act a person or the server takes) | 177, each with its rule | `actions.ts` (`RAW`), `policy.ts` |
 | Document types | 106, in 8 families | `library.ts` |
 | Document rules | 20 in the catalogue (baseline 4, mode 6, origin 4, payment 4, terms 2) | `catalog.ts` `RULES` |
@@ -156,13 +156,13 @@ prohibited line refused at opening; a barred origin; a certificate lapsed; the f
 field and stage by stage (CHECK-PLAN 2.13); cancelled at each stage; deleted; opened late (after shipment, after
 arrival, originals not in).
 
-### 4.6 Customs and the agencies
+### 4.6 Customs
 
 The desk's arrivals (by post, by notice given), the pack (review, documents, goods and value, checks, questions,
 history), signals and their ranks, look up and verify (a document by its number, a shipment), heads-up notices, the
-monthly integrity brief, the officers and the post's settings, the library; the agency's file, look-up, measures,
-questions and settings. Decisions stay in MicroClear and the agencies' systems: Sila records them with their reference
-and never shows itself granting (`CLAUDE.md`).
+monthly integrity brief, the officers and the post's settings, the library. Decisions stay in MicroClear: Sila records
+them with their reference and never shows itself granting (`CLAUDE.md`). The agencies' own screens are out of this
+plan (the owner, 31 October); what the agencies' rules ask of a file (§2's requirements and agency checks) is in.
 
 ### 4.7 Sila's admin
 
@@ -209,8 +209,12 @@ at each of its four moments under each payment. Each configuration also once on 
 
 ## 7. Every document type
 
-For each of the 106: its name in English and Arabic as practice uses it; its form against a real specimen, field by
-field; the reader's fields on that specimen (digital, scanned, photographed; English and Arabic); the checks it feeds;
+For each of the 106: its name in English and Arabic as practice uses it; its form against the document's published
+standard, field by field (no real specimens, the owner, 31 October): the UN Layout Key and the GCC's own forms for the
+invoice and the certificates of origin, IATA's air waybill, the CMR Convention's Art. 6 for the road consignment note,
+DCSA's data model and the carriers' published bills for the bill of lading and the eBL, UCP 600 and ISBP 821 for what
+a credit's documents show, each agency's own form where it publishes one; the reader's fields on the run packs' printed
+documents (digital, scanned, photographed; English and Arabic); the checks it feeds;
 who issues, sends, sees and may return it; its guide sheet and library entry; its due date. The types Sila asks for on a
 file first (invoice, packing list, certificate of origin, the transport documents, the delivery order, the health,
 phytosanitary, inspection and conformity certificates, the credit), then the rest.
@@ -297,6 +301,7 @@ party or misleads it (then S2 here). New features. The parking lot's improvement
 ## 18. For the owner
 
 1. Carried from `CHECK-PLAN.md`: a changed order after the supplier accepted it, back to the supplier to accept again or
-   standing with a notice; `resolveReview` (the retired demo's) to be removed.
-2. The agencies' workspace: `FINISH-PLAN.md` left agency desks out (there are none yet); in or out of this plan.
-3. The specimens for §7: real documents per type, from the owner's contacts where Sila has none.
+   standing with a notice (explained to the owner, 31 October); `resolveReview` (the retired demo's) to be removed.
+
+Decided, 31 October: the agencies' screens are out of this plan; no real specimens, so §7 compares each form with its
+document's published standard.
