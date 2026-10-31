@@ -187,3 +187,10 @@ no certificate of origin asked (the invoice certifies the origin); ten checks pa
 against the bill; the declaration approved. So on hosted, both halves of the owner's case: the invoice standing for the
 certificate of origin and the packing list (run 12), and an invoice standing for neither, the certificate asked and the
 packing list kept (run 9).
+
+### Run 13: SF-26-01065 and SF-26-01066, the correction form's choices (release 5)
+
+The importer opened two files and opened "Correct the details" on each. By air (camera drones from China, CPT): the
+delivery terms offered were EXW, FCA, CPT, CIP, DAP, DPU and DDP, none of the sea's rules (F22). By road from Saudi
+Arabia (dates, DAP Nuwaiseeb): the posts offered were Nuwaiseeb and Salmi, not Abdali (F21). No page error; nobody read
+"Not done".
