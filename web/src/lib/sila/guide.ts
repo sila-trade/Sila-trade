@@ -2,7 +2,9 @@ import { spellOut } from "./spell";
 import { BODY, type Cite, citeText } from "./law";
 import type { Bi } from "../i18n";
 import { DOC_GROUPS, RULES } from "./catalog";
-import { askedHere, creditBank } from "./engine";
+import { askedHere, creditBank, factsOf } from "./engine";
+import { fileMeets } from "./regulation/trigger";
+import { tariffLines } from "./tariff";
 import type { DocType, Shipment, State } from "./types";
 /** where PAI's standards and conformity services are, as the corpus records it */
 const KSM_SITE = (BODY["pai-ksm"].site ?? "").replace(/^https?:\/\//, "");
@@ -433,6 +435,13 @@ export function sheetAs(s: (Pick<Shipment, "mode" | "billKind" | "originals" | "
     // one requirement asks it here: as that one says, citing what the registry cites for it; several: what each must show
     if (here.length === 1) { const { q, v } = here[0]; Object.assign(g, v, v.what ? { what: citing(v.what, q.cite) } : {}); }
     else if (here.length > 1) g.shows = [...new Map(here.flatMap(({ v }) => v.shows ?? g.shows ?? []).map((x) => [x.en, x])).values()];
+  }
+  // (the embassy's attestation of the certificate of origin only where the veterinary quarantine asks it: animals and
+  // their products, G-COO-VET; antibiotic tablets read only who issues it)
+  if (type === "COO" && s.lines && s.origin) {
+    const vet = RULES.find((r) => r.id === "G-COO-VET")?.when.trigger, kw = tariffLines(s.lines);
+    if (kw && (!vet || fileMeets(vet, kw, factsOf({ mode: s.mode, origin: s.origin })) !== true))
+      Object.assign(g, { who: b("A chamber of commerce in the exporting country issues it.", "تصدرها غرفة تجارة في بلد التصدير."), you: b("A chamber of commerce in your country issues it.", "تصدرها غرفة تجارة في بلدكم.") });
   }
   if (type === "IL" && g.tip) { const on = carriedOn(s); g.tip = b(`The licence holder must be named as consignee on the ${on.en}.`, `يجب ذكر صاحب الرخصة مرسلاً إليه في ${on.ar}.`); }
   return g;

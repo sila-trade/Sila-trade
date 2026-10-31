@@ -65,3 +65,20 @@ the declaration approved. Read critically, every window said who acts and agains
 delivery order "against the origin office's surrender of the bill (telex release)"; the forwarder's "You issue it once
 the freight and local charges are paid, to the consignee named: the bill was surrendered at origin, so no original is
 handed over". No finding. (The port of loading reads "Nansha Pt", UN/LOCODE's own name.)
+
+## Run 5: SF-26-01056, antibiotic tablets by air, advance payment (release 1, e9683ab)
+
+Jordan to Kuwait Airport, CPT, 100% in advance: the supplier's proforma, the importer's transfer confirmation (MT103),
+the supplier confirming the money arrived, then its documents; the importer's release request letter to the Ministry of
+Health; the supplier naming its forwarder for the air waybill. 13 checks passed. The run stopped short of the air
+waybill: the forwarder, in Jordan, is e-mailed in Arabic first ("… تطلب مستنداً واحداً"), and the run's mail lookup
+reads English subjects only. Opened by hand, the forwarder's link asks "Your turn: submit the air waybill", due
+tomorrow: no product gap. Read critically:
+
+- **Finding 82 (fixed, F16)**, seen on the A file's Arabic phone view: a change from one Latin value to another read
+  backwards ("CIF Shuwaikh Port ← CFR Shuwaikh Port" for a change from CIF to CFR).
+- **Finding 83 (fixed, F17):** the supplier of antibiotic tablets read that Kuwait's embassy attests the certificate of
+  origin "for animals and their products".
+- Customs' signals behaved as they should on the run's printed documents: the certificate of origin is a general one,
+  not GAFTA's (no duty-free entry as Arab goods), and the invoice names no maker (the Ministry of Health releases on
+  one that does).

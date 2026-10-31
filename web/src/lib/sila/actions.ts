@@ -1,6 +1,6 @@
 import { dateFormat, fmtDate, kwDay, kwDays } from "../format";
 import { CONTACT, HOME, isHome } from "./home";
-import { type Bi, lowerFirst, arDaysOf, arDocs, arDocsOf, arFiles, arFor, arN, enDays, noStop, owns, upperFirst } from "../i18n";
+import { type Bi, lowerFirst, arDaysOf, arDocs, arDocsOf, arFiles, arFor, arN, enDays, noStop, owns, side, termsIn, upperFirst } from "../i18n";
 import { againName, AGENT_NAME, agentRole, BILL_KINDS, CARRIAGE_TYPES, WAYBILLS, COUNTRY, DOC, billOn, docOn, FROM_ABROAD, hasAgent, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, readField, RULES, sellerCarries, TRANSPORT_ITEMS, paymentOf } from "./catalog";
 import { INCOTERM_RULES } from "./incoterms";
 import { packingListOwed, repack, reorigin, ruleApplies, wanted, ruleDueAt, BALANCE, hasArrived, heldForBalance, invoiceCurrency, originalsHow, inParts, shippedInvoice, barredOrigin, addDays, canonRule, paperOf, addEvent, ruleNote, orderOf, kybNeed, containerList, creditDoc, isClosed, isDeclared, blComplete, blDraft, buildChecklist, exemptible, goodToAdd, itemFor, DAY, docOf, dueAt, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, fileParties, readDocument, recheck, repay, rerule, reterms, retariff, recarry, nameItems, handable, suppliersOf, land, shipped, rulesAt, stage, standInLines, uid, creditBank, orderBill, postNotice } from "./engine";
@@ -2781,7 +2781,7 @@ function termsNamed(s: Shipment, t: NonNullable<Correction["terms"]>) {
  */
 function orderChanges(st: State, s: Shipment, c: Correction): { c: OrderTerms; lines: Bi[] } | undefined {
   const out: OrderTerms = {}, lines: Bi[] = [];
-  const line = (what: Bi, from: Bi, to: Bi) => lines.push(b(`${what.en}: ${from.en} → ${to.en}`, `${what.ar}: ${from.ar} ← ${to.ar}`));
+  const line = (what: Bi, from: Bi, to: Bi) => lines.push(b(`${what.en}: ${from.en} → ${to.en}`, `${what.ar}: ${side(from.ar)} ← ${side(to.ar)}`));
   const unset = b("not set", "غير محدد");
   // (the goods ordered, while they are the file's own lines; once the supplier's invoice lists them, new codes classify
   // the same goods again: the importer's and its broker's to decide for customs, not a change to the order)
@@ -2799,7 +2799,7 @@ function orderChanges(st: State, s: Shipment, c: Correction): { c: OrderTerms; l
   }
   if (c.terms) {
     const { next } = termsNamed(s, c.terms);
-    if (next !== s.incoterm) { out.terms = c.terms; line(b("Delivery terms", "شروط التسليم"), b(s.incoterm, s.incoterm), b(next, next)); }
+    if (next !== s.incoterm) { out.terms = c.terms; line(b("Delivery terms", "شروط التسليم"), b(s.incoterm, termsIn(s.incoterm, "ar")), b(next, termsIn(next, "ar"))); }
   }
   if (c.billKind && c.billKind !== s.billKind) {
     const name = (k?: BlKind) => BILL_KINDS.find((x) => x.k === k)?.name ?? unset;
@@ -3070,7 +3070,7 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
   const none = b("none", "لا أحد"), name = (id?: string) => (id ? orgName(st, id) : none);
   const pay = (k?: Payment) => PAYMENTS.find((x) => x.k === k)?.name ?? b("not set", "غير محدد");
   const billName = (k?: BlKind) => BILL_KINDS.find((x) => x.k === k)?.name ?? b("not set", "غير محدد");
-  const line = (what: Bi, from: Bi, to: Bi) => b(`${what.en}: ${from.en} → ${to.en}`, `${what.ar}: ${from.ar} ← ${to.ar}`);
+  const line = (what: Bi, from: Bi, to: Bi) => b(`${what.en}: ${from.en} → ${to.en}`, `${what.ar}: ${side(from.ar)} ← ${side(to.ar)}`);
   const lines = (which: "shared" | "all") => [
     changed.some((x) => x.en === "goods") && line(b("Goods", "البضاعة"), before.goods, s.goods),
     changed.some((x) => x.en === "payment") && line(b("Payment", "الدفع"), pay(before.payment), pay(s.payment)),
@@ -3156,9 +3156,9 @@ export function setCarriage(st: State, a: Actor, shipId: string, c: Carriage) {
   recheck(st, s);
   const way = carriageName(s), who = orgName(st, a.org);
   const lines = [
-    (was.mode !== s.mode || was.post !== s.post) && b(`Arrives: ${POSTS[was.post]?.name.en ?? was.post} → ${POSTS[s.post].name.en}`, `الوصول: ${POSTS[was.post]?.name.ar ?? was.post} ← ${POSTS[s.post].name.ar}`),
-    way.en !== was.way.en && b(`${was.way.en} → ${way.en}`, `${was.way.ar} ← ${way.ar}`),
-    termsMoved && b(`Terms: ${terms.rule} ${oldAt.name.en} → ${s.incoterm}`, `الشروط: ${terms.rule} ${oldAt.name.ar} ← ${terms.rule} ${at.name.ar}`),
+    (was.mode !== s.mode || was.post !== s.post) && b(`Arrives: ${POSTS[was.post]?.name.en ?? was.post} → ${POSTS[s.post].name.en}`, `الوصول: ${side(POSTS[was.post]?.name.ar ?? was.post)} ← ${side(POSTS[s.post].name.ar)}`),
+    way.en !== was.way.en && b(`${was.way.en} → ${way.en}`, `${side(was.way.ar)} ← ${side(way.ar)}`),
+    termsMoved && b(`Terms: ${terms.rule} ${oldAt.name.en} → ${s.incoterm}`, `الشروط: ${side(`${terms.rule} ${oldAt.name.ar}`)} ← ${side(`${terms.rule} ${at.name.ar}`)}`),
   ].filter((x): x is Bi => !!x);
   addEvent(s, now(), b(`How the goods travel: ${lines.map((x) => x.en).join("; ")}`, `طريقة نقل البضاعة: ${lines.map((x) => x.ar).join("؛ ")}`), nameOf(st, a));
   for (const p of new Set(partiesOf(s))) if (p !== a.org && !doneOnLink(st, s, p))
@@ -4955,7 +4955,7 @@ function fromPaper(st: State, a: Actor, type: DocType, docId: string, details?: 
       b(`A new ${lowerFirst(DOC[type].name.en)} to check${changes.length ? `: ${changes.map((c) => c.label.en.toLowerCase()).join(", ")}` : ""}.`, `${DOC[type].name.ar} جديدة للتحقق${changes.length ? `: ${changes.map((c) => c.label.ar).join("، ")}` : ""}.`), "/admin/verifications/");
   }
   for (const c of changes) v.evidence.push({ label: c.label, ok: null, doc: docId,
-    note: b(`${c.was || "—"} → ${c.now}, as on the new ${lowerFirst(DOC[type].name.en)}: to be checked`, `${c.was || "—"} ← ${c.now}، كما في ${DOC[type].name.ar} الجديدة: للتحقق`) });
+    note: b(`${c.was || "—"} → ${c.now}, as on the new ${lowerFirst(DOC[type].name.en)}: to be checked`, `${side(c.was || "—")} ← ${side(c.now)}، كما في ${DOC[type].name.ar} الجديدة: للتحقق`) });
   attachToVerification(st, a.org, type, docId);
   if (changes.length) audit(st, a, wsOf(st, a.org), b(`Updated ${changes.map((c) => `${c.label.en.toLowerCase()} to ${c.now}`).join(", ")}`, `حدّث ${changes.map((c) => `${c.label.ar} إلى ${c.now}`).join("، ")}`));
 }
