@@ -37,7 +37,8 @@ describe("a change to the order the supplier accepted", () => {
     expect(orderOf(file(id))?.change?.lines.map((l) => l.en)).toEqual(["Payment: Advance payment → Open account", "Delivery terms: CFR Shuwaikh → CIF Shuwaikh Port"]);
     // in Arabic, the place in Arabic and each side set apart, so two Latin terms read from the first to the second
     // (seen on hosted, SF-26-01054: "CIF Shuwaikh Port ← CFR Shuwaikh Port" laid out left to right, the arrow reversed)
-    expect(orderOf(file(id))?.change?.lines[1].ar).toBe("شروط التسليم: \u2068CFR الشويخ\u2069 ← \u2068CIF ميناء الشويخ\u2069");
+    // (a right-to-left isolate: a first-strong one laid "CIF ميناء الشويخ" out as "ميناء الشويخ CIF", hosted, release 3)
+    expect(orderOf(file(id))?.change?.lines[1].ar).toBe("شروط التسليم: \u2067CFR الشويخ\u2069 ← \u2067CIF ميناء الشويخ\u2069");
     expect(heard("ningbo", id)).toContain(`Gulf Horizon Trading changed its order · ${id}`);
     expect(file(id).events.some((e) => e.action.en === "Change to the order put to Ningbo Everbright Lighting: payment, delivery terms")).toBe(true);
     // the supplier's documents are still asked as under the accepted order (advance payment: the proforma first)

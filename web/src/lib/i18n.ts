@@ -232,11 +232,12 @@ export function setLatinNames(names: string[]) {
 }
 export const isolateNames = (s: string) => (latinNames && s ? s.replace(latinNames, (m) => `\u2068${m}\u2069`) : s);
 /**
- * One side of a change in Arabic, "from ← to", set apart as one unit (Unicode's first-strong isolate): two Latin values
- * joined by the arrow ("CIF Shuwaikh Port ← CFR Shuwaikh Port") are otherwise laid out left to right, the arrow then
- * pointing from the new value to the old.
+ * One side of a change in Arabic, "from ← to", set apart as one right-to-left unit (Unicode's right-to-left isolate):
+ * two Latin values joined by the arrow ("CIF Shuwaikh Port ← CFR Shuwaikh Port") are otherwise laid out left to right,
+ * the arrow then pointing from the new value to the old; and a value that opens in Latin keeps its order inside ("CIF
+ * ميناء الشويخ", which a first-strong isolate would lay out as "ميناء الشويخ CIF").
  */
-export const side = (x: string) => `\u2068${x}\u2069`;
+export const side = (x: string) => `\u2067${x}\u2069`;
 /** Text as it is copied out of Sila (into the customs system, say): without the marks that only set its direction on screen. */
 export const plainText = (s: string) => s.replace(/[\u200E\u200F\u2066-\u2069]/g, "");
 /** A sentence that ends on a name ending in a full stop ("Pvt. Ltd.", "K.S.C.") keeps one full stop, not two. */
