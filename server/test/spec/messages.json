@@ -89,6 +89,17 @@
    ]
   },
   {
+   "en": "{name} accepted the change to the order · {file}",
+   "ar": "قبلت {name} التغيير في الطلب · {file}",
+   "to": [
+    "broker",
+    "importer"
+   ],
+   "mail": [
+    "decision"
+   ]
+  },
+  {
    "en": "{name} accepted the documents as complying · {file}",
    "ar": "قبل {name} المستندات مطابقةً · {file}",
    "to": [
@@ -494,6 +505,16 @@
    ]
   },
   {
+   "en": "{name} changed its order · {file}",
+   "ar": "غيّرت {name} طلبها · {file}",
+   "to": [
+    "supplier"
+   ],
+   "mail": [
+    "order_change"
+   ]
+  },
+  {
    "en": "{name} confirmed the balance arrived: send the originals · {file}",
    "ar": "أكّدت {name} وصول الرصيد: أرسلوا الأصول · {file}",
    "to": [
@@ -603,6 +624,17 @@
    ],
    "mail": [
     "correction"
+   ]
+  },
+  {
+   "en": "{name} declined the change to the order · {file}",
+   "ar": "اعتذرت {name} عن التغيير في الطلب · {file}",
+   "to": [
+    "broker",
+    "importer"
+   ],
+   "mail": [
+    "decision"
    ]
   },
   {
@@ -1822,6 +1854,16 @@
     "broker",
     "forwarder",
     "importer",
+    "supplier"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "{name} withdrew its change to the order · {file}",
+   "ar": "سحبت {name} التغيير في طلبها · {file}",
+   "to": [
     "supplier"
    ],
    "mail": [
@@ -4010,6 +4052,28 @@
    ],
    "mail": [
     "reminder"
+   ]
+  },
+  {
+   "en": "The goods changed: revise the draft bill of lading · {file}",
+   "ar": "تغيّرت البضاعة: عدّلوا مسودة بوليصة الشحن · {file}",
+   "to": [
+    "forwarder",
+    "line"
+   ],
+   "mail": [
+    "bill_of_lading"
+   ]
+  },
+  {
+   "en": "The goods changed: revise the draft sea waybill · {file}",
+   "ar": "تغيّرت البضاعة: عدّلوا مسودة البوليصة البحرية غير القابلة للتداول · {file}",
+   "to": [
+    "forwarder",
+    "line"
+   ],
+   "mail": [
+    "bill_of_lading"
    ]
   },
   {

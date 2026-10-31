@@ -1,7 +1,7 @@
 import { dateFormat, fmtDate, kwDay, kwDays } from "../format";
 import { CONTACT, HOME, isHome } from "./home";
 import { type Bi, lowerFirst, arDaysOf, arDocs, arDocsOf, arFiles, arFor, arN, enDays, noStop, owns, upperFirst } from "../i18n";
-import { againName, AGENT_NAME, agentRole, BILL_KINDS, CARRIAGE_TYPES, WAYBILLS, COUNTRY, DOC, billOn, docOn, FROM_ABROAD, hasAgent, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, readField, RULES, sellerCarries, TRANSPORT_ITEMS } from "./catalog";
+import { againName, AGENT_NAME, agentRole, BILL_KINDS, CARRIAGE_TYPES, WAYBILLS, COUNTRY, DOC, billOn, docOn, FROM_ABROAD, hasAgent, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, readField, RULES, sellerCarries, TRANSPORT_ITEMS, paymentOf } from "./catalog";
 import { INCOTERM_RULES } from "./incoterms";
 import { packingListOwed, repack, reorigin, ruleApplies, wanted, ruleDueAt, BALANCE, hasArrived, heldForBalance, invoiceCurrency, originalsHow, inParts, shippedInvoice, barredOrigin, addDays, canonRule, paperOf, addEvent, ruleNote, orderOf, kybNeed, containerList, creditDoc, isClosed, isDeclared, blComplete, blDraft, buildChecklist, exemptible, goodToAdd, itemFor, DAY, docOf, dueAt, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, fileParties, readDocument, recheck, repay, rerule, reterms, retariff, recarry, nameItems, handable, suppliersOf, land, shipped, rulesAt, stage, standInLines, uid, creditBank, orderBill, postNotice } from "./engine";
 import { barredBy, goodsName, type KwLine, linesUnder, tariffLines, tariffReady } from "./tariff";
@@ -25,7 +25,7 @@ import { type BriefFigures, monthName } from "./brief";
 import { isAdmin, isLicensed } from "./roles";
 import { sendsFor, addsFor, approveBlockers, fileBlockers, outcomeBlockers, prepareBlockers, submitBlockers } from "./procedure";
 import { flag, need, needNone, type Blocker } from "./refuse";
-import { askableOf, canAskDocument, canAddSupplier, canChooseSender, senderChoosable, canAskFinancing, canAnswerFinancing, canRecordSale, financeable, saleBeforeRelease, canHandOver, handTargets, canReleaseByTelex, canSetCarriage, bankJoined, creditsToDraw, remindable, canRecordGuarantee, canReturnGuarantee, canReceiveBills, canRecordDutyExempt, exemptLines, canReturnOriginals, canRecordAfterFiling, canCheckCredit, canConfirmBalance, canConfirmPayment, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canAskImporter, canPlanAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, claimsAccount, canClearFiles, canRecordExemption, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canCloseCompany, seatEndBlock, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canAnswerShipment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, eblActive, canSendEblAway, canAnswerSurrender, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerCollection, canReleaseGoods, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment, declinableAs, bankHolds, creditStands, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel, canRecordBankReleaseFromNotice, canSetBackstop, canRecordStep, canAddInvoice, canNameBroker } from "./policy";
+import { askableOf, canAskDocument, canAddSupplier, canChooseSender, senderChoosable, canAskFinancing, canAnswerFinancing, canRecordSale, financeable, saleBeforeRelease, canHandOver, handTargets, canReleaseByTelex, canSetCarriage, bankJoined, creditsToDraw, remindable, canRecordGuarantee, canReturnGuarantee, canReceiveBills, canRecordDutyExempt, exemptLines, canReturnOriginals, canRecordAfterFiling, canCheckCredit, canConfirmBalance, canConfirmPayment, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canAskImporter, canPlanAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, claimsAccount, canClearFiles, canRecordExemption, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canCloseCompany, seatEndBlock, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canAnswerShipment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, eblActive, canSendEblAway, canAnswerSurrender, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerOrderChange, canWithdrawOrderChange, canAnswerCollection, canReleaseGoods, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment, declinableAs, bankHolds, creditStands, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel, canRecordBankReleaseFromNotice, canSetBackstop, canRecordStep, canAddInvoice, canNameBroker } from "./policy";
 import { NAMES_SIGNERS, namedAs, surrenderee, validBic, validCarrierCode, validLei } from "./parties";
 import { bankAtWork, bankSpace, commercialSet, CUSTOMS, docsOn, inForce, needsDoc, releasePlan, seesChecklist, seesDoc, toRelease, usersOf, getsLater } from "./view";
 import type { MailKind } from "./mail";
@@ -34,7 +34,7 @@ import { DUTY_BASIS, inSentence, RETURNED, titleOf } from "./exemptions";
 import { checkLabel } from "./monitoring";
 import { endingOf, type Recorded, recordable } from "./ending";
 import { originalsFor, originalsOwed, originalsSentBy, originalsWhat, paperCerts } from "./originals";
-import type { DutyBasis, AgencyPath, BankActKind, Financing, BankSet, BlForm, ClearanceBy, Disposal, DdCheck, DdKey, KybGiven, BlKind, ChecklistItem, Doc, DocFile, DocType, Ebl, EblElsewhere, EblStep, Goods, LedgerEvent, Org, KybCheck, KybKey, Line, Measure, Message, Mode, Notice, OtherPlatformParty, Outcome, Question, PaperFinding, Payment, Person, RegChange, Rule, SanctionMatch, Shipment, State, Verification, Ws, Collection, CollectionInstruction, Short, UnpaidInstruction } from "./types";
+import type { DutyBasis, AgencyPath, BankActKind, Financing, BankSet, BlForm, ClearanceBy, Disposal, DdCheck, DdKey, KybGiven, BlKind, ChecklistItem, Doc, DocFile, DocType, Ebl, EblElsewhere, EblStep, Goods, LedgerEvent, Org, KybCheck, KybKey, Line, Measure, Message, Mode, Notice, OtherPlatformParty, Outcome, Question, PaperFinding, Payment, Person, RegChange, Rule, SanctionMatch, Shipment, State, Verification, Ws, Collection, CollectionInstruction, Short, UnpaidInstruction, OrderTerms } from "./types";
 
 // Every change Sila makes, as a pure function of the state: `(st, actor, ...args)`. Each checks who may act (policy.ts)
 // and what has to happen first (procedure.ts) before it changes anything, and refuses with the reason when it can't
@@ -2394,6 +2394,58 @@ export function answerOrder(st: State, a: Actor, shipId: string, accept: boolean
   audit(st, a, wsOf(st, a.org), accept ? b(`Accepted the order on ${s.id}`, `قبل الطلب في ${s.id}`) : b(`Declined the order on ${s.id}`, `اعتذر عن الطلب في ${s.id}`));
 }
 
+/** A change to the order put to the supplier (correctDetails): it hears each term from what to what, to accept or decline. */
+function putOrderChange(st: State, a: Actor, s: Shipment, put: { c: OrderTerms; lines: Bi[] }) {
+  const t = now(), by = orgName(st, a.org), sup = orgName(st, s.exporter);
+  s.order = { ...orderOf(s)!, change: { at: t, by: a.person, org: a.org, ...put } };
+  // (the terms it changes, by name: each from what to what is in what the supplier reads)
+  const what = { en: put.lines.map((x) => lowerFirst(x.en.split(": ")[0])).join(", "), ar: put.lines.map((x) => x.ar.split(": ")[0]).join("، ") };
+  addEvent(s, t, b(`Change to the order put to ${sup.en}: ${what.en}`, `عُرض تغيير في الطلب على ${sup.ar}: ${what.ar}`), nameOf(st, a));
+  notify(st, wsOf(st, s.exporter), s.exporter, b(`${by.en} changed its order · ${s.id}`, `غيّرت ${by.ar} طلبها · ${s.id}`),
+    b("Accept the change or decline it. The order stands as you accepted it until you answer.", "اقبلوا التغيير أو اعتذروا عنه. ويبقى الطلب كما قبلتموه حتى تجيبوا."),
+    fileHref(wsOf(st, s.exporter), s.id), { mail: "order_change", lines: put.lines });
+  audit(st, a, wsOf(st, a.org), b(`Put a change to the order on ${s.id} to ${sup.en}`, `عرض تغييراً في الطلب في ${s.id} على ${sup.ar}`));
+}
+
+/**
+ * The supplier answers a change to the order it accepted. Accepted, the change is made as the importer's side made it
+ * (correctDetails), and everyone on the file hears of it as of any correction; declined, with its reason, the order
+ * stands as accepted. The importer, and the broker who opened the file where it made the change, hear the answer.
+ */
+export function answerOrderChange(st: State, a: Actor, shipId: string, accept: boolean, reason = "") {
+  const s = ship(st, shipId);
+  stillOpen(s);
+  need(a.org === s.exporter, "not_supplier", "Only the file's supplier answers its order", "لا يجيب على الطلب إلا مورّد الملف");
+  need(canAnswerOrderChange(s, a), "no_change", "No change to the order is waiting for your answer", "لا تغيير في الطلب ينتظر إجابتكم");
+  const ch = orderOf(s)?.change;
+  need(accept || reason.trim(), "no_reason", "Say why you decline the change", "اذكروا سبب الاعتذار عن التغيير");
+  const t = now(), sup = orgName(st, a.org), why = reason.trim().slice(0, 500).replace(/[.\s]+$/, "");
+  // (made as the party that made it: its right to change the file is checked again)
+  if (accept) correctDetails(st, { org: ch!.org, person: ch!.by }, s.id, { ...ch!.c }, "agreed");
+  delete s.order!.change;
+  addEvent(s, t, accept ? b(`${sup.en} accepted the change to the order`, `قبلت ${sup.ar} التغيير في الطلب`) : b(`${sup.en} declined the change to the order: ${why}`, `اعتذرت ${sup.ar} عن التغيير في الطلب: ${why}`), nameOf(st, a));
+  const title = accept ? b(`${sup.en} accepted the change to the order · ${s.id}`, `قبلت ${sup.ar} التغيير في الطلب · ${s.id}`) : b(`${sup.en} declined the change to the order · ${s.id}`, `اعتذرت ${sup.ar} عن التغيير في الطلب · ${s.id}`);
+  const body = accept ? b("The file follows the new terms.", "يسير الملف على الشروط الجديدة.") : b(`${why}. The order stands as it accepted it.`, `${why}. ويبقى الطلب كما قبلته.`);
+  // (the broker hears of an accepted change as of any correction)
+  for (const o of new Set([s.importer, ch!.org].filter((x) => !!st.orgs[x])))
+    notify(st, wsOf(st, o), o, title, body, fileHref(wsOf(st, o), s.id), { mail: "decision", lines: ch!.lines });
+  audit(st, a, wsOf(st, a.org), accept ? b(`Accepted the change to the order on ${s.id}`, `قبل التغيير في الطلب في ${s.id}`) : b(`Declined the change to the order on ${s.id}`, `اعتذر عن التغيير في الطلب في ${s.id}`));
+}
+
+/** The importer's side withdraws a change to the order the supplier hasn't answered: the order stands as accepted. */
+export function withdrawOrderChange(st: State, a: Actor, shipId: string) {
+  const s = ship(st, shipId);
+  needAmend(st, s, a);
+  need(canWithdrawOrderChange(st, s, a), "no_change", "No change to the order is waiting for the supplier", "لا تغيير في الطلب ينتظر المورد");
+  const ch = orderOf(s)?.change;
+  delete s.order!.change;
+  const by = orgName(st, a.org);
+  addEvent(s, now(), b("The change to the order was withdrawn", "سُحب التغيير في الطلب"), nameOf(st, a));
+  notify(st, wsOf(st, s.exporter), s.exporter, b(`${by.en} withdrew its change to the order · ${s.id}`, `سحبت ${by.ar} التغيير في طلبها · ${s.id}`),
+    b("The order stands as you accepted it.", "يبقى الطلب كما قبلتموه."), fileHref(wsOf(st, s.exporter), s.id), { mail: "update", lines: ch!.lines });
+  audit(st, a, wsOf(st, a.org), b(`Withdrew the change to the order on ${s.id}`, `سحب التغيير في الطلب في ${s.id}`));
+}
+
 /**
  * The forwarder, the shipping line or the agent at arrival turns down what it was asked for on a file, with its reason,
  * while it has sent nothing on it (a forwarder declines a booking, a line a bill for goods it doesn't carry, an agent a
@@ -2697,6 +2749,67 @@ export type Correction = { codes?: string[]; payment?: Payment; collection?: Col
   /** the country the goods originate in, as the supplier's invoice states it and the certificate of origin certifies it */
   origin?: string };
 
+/** The goods a correction names, as lines of Kuwait's tariff: once the supplier's invoice lists them, one per line. */
+function codesNamed(st: State, s: Shipment, codes: string[]) {
+  const listed = !!docOf(st, s, "INV")?.lines?.length;
+  need(!listed || codes.length === s.lines.length, "invoice_lists_goods", "The supplier's invoice lists the goods now: give each of its lines its code",
+    "تذكر فاتورة المورد البضاعة الآن: أعطوا كل بند من بنودها رمزه");
+  const kw = tariffLines(codes.map((hs) => ({ hs })));
+  need(!!kw || !tariffReady(), "goods_from_tariff", "Pick the goods from Kuwait's customs tariff, line by line", "اختر البضاعة من التعرفة الجمركية الكويتية، بنداً بنداً");
+  notProhibited(kw);
+  return { listed, kw };
+}
+
+/** The delivery terms a correction names, as the file writes them: the rule and its place (under C terms without one,
+ *  the port or place the goods arrive at). */
+function termsNamed(s: Shipment, t: NonNullable<Correction["terms"]>) {
+  const rule = incotermOf(t.rule).rule;
+  need(!!rule, "incoterm_rule", "Name one of the Incoterms 2020 rules, then its place", "اذكر أحد شروط إنكوترمز 2020 ثم مكانه");
+  need(!t.code || placeCheck(t.code) !== null, "place_from_list", "Pick the delivery terms' place in UN/LOCODE's list of places", "اختر مكان شرط التسليم من قائمة الأماكن الدولية (UN/LOCODE)");
+  const arrival = !t.code && /^C/.test(rule) ? POSTS[s.post] : undefined;
+  const code = t.code ?? arrival?.locode;
+  const place = (t.code ? placeOf(t.code)?.name : undefined) ?? t.place?.trim() ?? arrival?.name.en ?? "";
+  return { rule, code, next: `${rule} ${place}`.trim() };
+}
+
+/**
+ * What a correction changes of the order the buyer and the seller agreed (`OrderTerms`), each term from what to what;
+ * nothing when it changes none of them. Checked as it would be applied, so a change put to the supplier is one it can
+ * accept.
+ */
+function orderChanges(st: State, s: Shipment, c: Correction): { c: OrderTerms; lines: Bi[] } | undefined {
+  const out: OrderTerms = {}, lines: Bi[] = [];
+  const line = (what: Bi, from: Bi, to: Bi) => lines.push(b(`${what.en}: ${from.en} → ${to.en}`, `${what.ar}: ${from.ar} ← ${to.ar}`));
+  const unset = b("not set", "غير محدد");
+  // (the goods ordered, while they are the file's own lines; once the supplier's invoice lists them, new codes classify
+  // the same goods again: the importer's and its broker's to decide for customs, not a change to the order)
+  const codes = c.codes?.map((x) => x.replace(/\D/g, ""));
+  if (codes?.length && codes.join() !== s.lines.map((l) => l.hs).join() && !docOf(st, s, "INV")?.lines?.length) {
+    const { kw } = codesNamed(st, s, codes);
+    out.codes = codes;
+    line(b("Goods", "البضاعة"), s.goods, kw ? goodsName(kw) : b(codes.join(", "), codes.join("، ")));
+  }
+  if ((c.payment && c.payment !== s.payment) || (c.collection && c.collection !== s.collection)) {
+    need(!s.bank || !bankAtWork(st, s, s.bank), "bank_at_work", "The bank is acting on this file's credit or collection: the payment stays as it is", "يعمل البنك على اعتماد هذا الملف أو تحصيله: يبقى الدفع كما هو");
+    const payment = c.payment ?? s.payment, collection = payment === "cad" ? c.collection ?? s.collection ?? "dp" : undefined;
+    out.payment = payment; if (collection) out.collection = collection;
+    line(b("Payment", "الدفع"), paymentOf(s)?.name ?? unset, paymentOf({ payment, collection })?.name ?? unset);
+  }
+  if (c.terms) {
+    const { next } = termsNamed(s, c.terms);
+    if (next !== s.incoterm) { out.terms = c.terms; line(b("Delivery terms", "شروط التسليم"), b(s.incoterm, s.incoterm), b(next, next)); }
+  }
+  if (c.billKind && c.billKind !== s.billKind) {
+    const name = (k?: BlKind) => BILL_KINDS.find((x) => x.k === k)?.name ?? unset;
+    out.billKind = c.billKind; line(b("Transport document", "مستند النقل"), name(s.billKind), name(c.billKind));
+  }
+  if (c.telex !== undefined && c.telex !== (s.originals?.how === "telex")) {
+    const how = (t: boolean) => (t ? TELEX : b("by courier", "بالبريد السريع"));
+    out.telex = c.telex; line(b("Original bills of lading", "أصول بوليصة الشحن"), how(!c.telex), how(c.telex));
+  }
+  return lines.length ? { c: out, lines } : undefined;
+}
+
 /**
  * Correcting a file's details after it was opened. The goods are corrected as their lines in Kuwait's tariff (once the
  * supplier's invoice lists them, its lines are the goods, each corrected to its line of the tariff);
@@ -2704,7 +2817,7 @@ export type Correction = { codes?: string[]; payment?: Payment; collection?: Col
  * forwarder can be swapped while they haven't sent anything (the old link stops, the new party gets its own); the
  * broker can change to another appointed broker.
  */
-export function correctDetails(st: State, a: Actor, shipId: string, c: Correction, via?: "appointed") {
+export function correctDetails(st: State, a: Actor, shipId: string, c: Correction, via?: "appointed" | "agreed") {
   need(eblOn() || c.billKind !== "ebl", "ebl_off", EBL_OFF.en, EBL_OFF.ar);
   const s = ship(st, shipId);
   needAmend(st, s, a);
@@ -2724,7 +2837,7 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
   need(!c.billKind || c.billKind === s.billKind || (!bill?.doc && s.bl?.state !== "issued"), "bill_in", `The ${billOn(s).en} is in already: it stays as it was issued`, `وصلت ${billOn(s).ar} بالفعل: تبقى كما صدرت`);
   need(!c.agent || !s.agent || !s.checklist.some((i) => i.owner === s.agent && agentItem(st, i) && !!i.doc), "agent_sent", "The agent has sent documents on this file already: it stays", "أرسل الوكيل مستندات في هذا الملف بالفعل: يبقى كما هو");
   // the telex release is the buyer's and the seller's to agree, for a paper bill no bank holds title through
-  const telexNow = c.telex !== undefined && c.telex !== (s.originals?.how === "telex");
+  let telexNow = c.telex !== undefined && c.telex !== (s.originals?.how === "telex");
   need(!telexNow || (!bill?.doc && s.bl?.state !== "issued"), "bill_in", `The ${billOn(s).en} is in already: its holder has it released by telex, in place of sending its originals`, `وصلت ${billOn(s).ar} بالفعل: يطلب حائزها الإفراج البرقي عنها بدلاً من إرسال أصولها`);
   need(!c.telex || !telexNow || (s.mode === "sea" && (c.billKind ?? s.billKind ?? "paper") === "paper" && !["lc", "cad"].includes(c.payment ?? s.payment ?? "")), "telex_banks",
     "A telex release is for a paper bill of lading no bank holds title through: not under a letter of credit or a collection", "الإفراج البرقي لبوليصة ورقية لا يحوز بنك سند ملكيتها: لا بموجب اعتماد مستندي أو تحصيل");
@@ -2744,6 +2857,22 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
   need(!barred, "prohibited", `${barred?.what.en} (${barred ? citeText(barred.cite).en : ""})`, `${barred?.what.ar} (${barred ? citeText(barred.cite).ar : ""})`);
   need(!c.awaiting || (!s.broker && !c.broker && st.mandates.some((m) => m.importer === s.importer && m.broker === c.awaiting && (m.state === "requested" || (m.state === "pending" && !st.orgs[c.awaiting!]?.member)))), "not_invited",
     "A file waits only for a brokerage you invited or asked, while it has no broker", "لا ينتظر الملف إلا مكتب تخليص دعوته أو طلبته، ما دام بلا مخلّص");
+  // the order the supplier accepted changes only as it agrees (the goods ordered, the delivery terms, the payment, the
+  // transport document and its originals): the change is put to it, and the order stands as accepted until it answers
+  // (answerOrderChange); another supplier named takes the order with any change waiting, as it reads it before accepting
+  const order = orderOf(s), waiting = order?.change, swapping = !!c.exporter && c.exporter !== s.exporter;
+  if (waiting && swapping) { c = { ...waiting.c, ...c }; delete s.order!.change; }
+  const put = via !== "agreed" && !swapping && order?.answer === "accepted" && !s.shippedAtOpening ? orderChanges(st, s, c) : undefined;
+  if (put) {
+    const sup = orgName(st, s.exporter);
+    need(!waiting, "change_pending", `${sup.en} hasn't answered the last change to the order: withdraw it, or wait for its answer`,
+      `لم تُجب ${sup.ar} عن آخر تغيير في الطلب: اسحبوه أو انتظروا إجابتها`);
+    // (what is put to the supplier leaves this correction; the rest of it, a reclassification among it, applies now)
+    c = { ...c };
+    for (const k of Object.keys(put.c) as (keyof OrderTerms)[]) delete c[k];
+    if (put.c.payment) delete c.collection;
+    if (put.c.telex !== undefined) telexNow = false;
+  }
   const changed: Bi[] = [];
   // what it was, to say each change from what to what
   const before = { goods: s.goods, payment: s.payment, billKind: s.billKind, exporter: s.exporter, forwarder: s.forwarder, agent: s.agent, broker: s.broker ?? s.awaitingBroker, origin: s.origin.country, telex: s.originals?.how === "telex" };
@@ -2762,12 +2891,7 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
   if (codes?.length && codes.join() !== s.lines.map((l) => l.hs).join()) {
     // once the supplier's invoice lists the goods, its lines stay as listed: each is given its line of Kuwait's tariff
     // (the declared check shows where that differs from the invoice), and the codes are confirmed again
-    const listed = !!docOf(st, s, "INV")?.lines?.length;
-    need(!listed || codes.length === s.lines.length, "invoice_lists_goods", "The supplier's invoice lists the goods now: give each of its lines its code",
-      "تذكر فاتورة المورد البضاعة الآن: أعطوا كل بند من بنودها رمزه");
-    const kw = tariffLines(codes.map((hs) => ({ hs })));
-    need(!!kw || !tariffReady(), "goods_from_tariff", "Pick the goods from Kuwait's customs tariff, line by line", "اختر البضاعة من التعرفة الجمركية الكويتية، بنداً بنداً");
-    notProhibited(kw);
+    const { listed, kw } = codesNamed(st, s, codes);
     const value = s.lines.reduce((n, l) => n + (l.value || 0), 0);
     if (kw) s.goods = goodsName(kw);
     if (listed) { s.lines = s.lines.map((l, i) => ({ ...l, hs: codes[i] })); delete s.codes; }
@@ -2781,6 +2905,14 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
     }
     for (const it of moved.dropped) for (const r of st.requests) if (r.shipment === s.id) r.keys = r.keys.filter((k) => k !== it.key);
     agenciesLeft(st, s);
+    // a bill drafted from the goods as they were goes back to its issuer to revise before it issues (as a change the
+    // shipper asks): the shipper checks it again
+    if (s.bl && !s.bl.doc && (s.bl.state === "checking" || s.bl.state === "approved")) {
+      s.bl.state = "changes";
+      notify(st, "trade", s.bl.issuer, b(`The goods changed: revise the draft ${billOn(s).en} · ${s.id}`, `تغيّرت البضاعة: عدّلوا مسودة ${billOn(s).ar} · ${s.id}`),
+        b(`Now: ${s.goods.en}. Send it to the shipper to check again.`, `البضاعة الآن: ${s.goods.ar}. أرسلوها إلى الشاحن ليراجعها مجدداً.`), `/trade/shipment/?id=${s.id}`, { mail: "bill_of_lading" });
+      addEvent(s, now(), b(`The goods changed: the draft ${billOn(s).en} goes back to ${orgName(st, s.bl.issuer).en} to revise`, `تغيّرت البضاعة: تعود مسودة ${billOn(s).ar} إلى ${orgName(st, s.bl.issuer).ar} لتعديلها`), b("Sila", "صلة"));
+    }
     changed.push(b("goods", "البضاعة"));
   }
   if ((c.payment && c.payment !== s.payment) || (c.collection && c.collection !== s.collection)) {
@@ -2847,14 +2979,7 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
     changed.push(b("country of origin", "بلد المنشأ"));
   }
   if (c.terms) {
-    const rule = incotermOf(c.terms.rule).rule;
-    need(!!rule, "incoterm_rule", "Name one of the Incoterms 2020 rules, then its place", "اذكر أحد شروط إنكوترمز 2020 ثم مكانه");
-    need(!c.terms.code || placeCheck(c.terms.code) !== null, "place_from_list", "Pick the delivery terms' place in UN/LOCODE's list of places", "اختر مكان شرط التسليم من قائمة الأماكن الدولية (UN/LOCODE)");
-    // under C terms without a place given, the port or place the goods arrive at
-    const arrival = !c.terms.code && /^C/.test(rule) ? POSTS[s.post] : undefined;
-    const code = c.terms.code ?? arrival?.locode;
-    const place = (c.terms.code ? placeOf(c.terms.code)?.name : undefined) ?? c.terms.place?.trim() ?? arrival?.name.en ?? "";
-    const next = `${rule} ${place}`.trim();
+    const { rule, code, next } = termsNamed(s, c.terms);
     if (next !== s.incoterm) {
       s.incoterm = next; delete s.termsFrom;
       if (code) s.termsCode = code; else delete s.termsCode;
@@ -2920,6 +3045,7 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
     delete s.brokerAskedAt;
     changed.push(b("broker", "المخلّص"));
   }
+  if (put) putOrderChange(st, a, s, put);
   if (!changed.length) return;
   recheck(st, s);
   const list = { en: changed.map((x) => x.en).join(", "), ar: changed.map((x) => x.ar).join("، ") };
@@ -2948,7 +3074,7 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
   const title = moved ? b(`Shipment ${s.id} went to another broker`, `انتقلت الشحنة ${s.id} إلى مخلّص آخر`) : b(`Details corrected · ${s.id}`, `صُحّحت التفاصيل · ${s.id}`);
   const by = moved ? b(`${orgName(st, a.org).en} gave the shipment to another broker.`, `سلّمت ${orgName(st, a.org).ar} الشحنة إلى مخلّص آخر.`) : b(`${orgName(st, a.org).en} corrected the shipment's details.`, `صحّحت ${orgName(st, a.org).ar} تفاصيل الشحنة.`);
   const tell = (org: string, which: "shared" | "all") => { if (!doneOnLink(st, s, org)) notify(st, wsOf(st, org), org, title, by, fileHref(wsOf(st, org), s.id), { mail: "update", lines: lines(which) }); };
-  if (shared.length) for (const p of new Set(partiesOf(s))) if (p !== a.org && !brokers.includes(p) && !fresh.has(p)) tell(p, "shared");
+  if (shared.length) for (const p of new Set(partiesOf(s))) if (p !== a.org && !brokers.includes(p) && !fresh.has(p) && !(via === "agreed" && p === s.exporter)) tell(p, "shared");
   for (const p of brokers) if (p !== a.org && (p === was || shared.length)) tell(p, "all");
   audit(st, a, wsOf(st, a.org), b(`Corrected ${list.en} on ${s.id}`, `صحّح ${list.ar} في ${s.id}`));
 }
@@ -7257,7 +7383,7 @@ export const isSigned = (name: string) => (SIGNED as readonly string[]).includes
 const RAW = {
   openedLink, createShipment, submitDocument, surrenderEbl, eblToPaper, answerSurrender, sendEblAway, surrenderElsewhere, eblAnswered, askSurrender, surrenderAnswered, receiveEbl, eblIssuedByCarrier, attachEbl, askLine, askForOrder, nameForwarder, nameSupplier, startBl, saveBl, sendBlForCheck,
   answerBl, issueBl, endorseEbl, transferEbl, nameSellerBank, askAmendment, addDocument, confirmCodes, requestItems, updateDates, addInvoice, dropInvoice,
-  cancelShipment, sendCreditCancel, answerCreditCancel, recordCreditCancel, deleteShipment, clearFiles, recordExemption, correctDetails, answerOrder, declineRequest, answerCollection, confirmCredit, confirmPayment, confirmBalance, sendAdvice, sendSetOriginals, receiveOriginals, setShared, releaseDocuments, shareWithBank, askImporter, closeBankSpace, releaseGoods, appointBroker, appointBrokerByEmail, setMandateSharing, renewPaper, addPaper, endMandate, inviteOrg,
+  cancelShipment, sendCreditCancel, answerCreditCancel, recordCreditCancel, deleteShipment, clearFiles, recordExemption, correctDetails, answerOrder, answerOrderChange, withdrawOrderChange, declineRequest, answerCollection, confirmCredit, confirmPayment, confirmBalance, sendAdvice, sendSetOriginals, receiveOriginals, setShared, releaseDocuments, shareWithBank, askImporter, closeBankSpace, releaseGoods, appointBroker, appointBrokerByEmail, setMandateSharing, renewPaper, addPaper, endMandate, inviteOrg,
   papersToAccounts, recheckFiles, retariffFiles, fileUnsigned, inviteClient, inviteBroker, changeEmail, setContact, setCustomsCode, setOwnEmail, acceptAppointment, declineAppointment, acceptShipment, declineShipment, nameBroker, claimAccount, registerCompany, addMember, addPersonAt, renamePersonAt, addOrg, setAccess, removeMember, closeAccount, deleteAccountOf, closeCompany, joined, returnItem,
   prepareDeclaration, approveDeclaration, recordFiled, recordAfterFiling,
   makeBankSet, nameBank, askFinancing, answerFinancing, recordMurabahaSale, sendOriginals, receiveBills, handOver, takeBack, chooseSender, returnOriginals, setCarriage, releaseByTelex, arrangeClearance, askDocument, withdrawAsk, setCollectionTerms, instructCollection, declineAmendment, presentBankSet, presentAsTheyAre, recordBankAct, answerAmendment, answerWaiver, honourCollection, refuseCollection, recordBankRelease, recordGuarantee, returnGuarantee, setIndustry, recordIndustry, recordDutyExempt, declineCredit, recordSetPdf, recordPackagePdf, recordBrief, opsAlert, answerQuestion, replyQuestion, viewPack, setDigest, setPostConfig, setBackstop, recordStep,

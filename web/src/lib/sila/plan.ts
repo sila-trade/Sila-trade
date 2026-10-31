@@ -15,7 +15,7 @@ import { namedAs } from "./parties";
 import { ORIGINAL_CERTS, originalsFor, originalsOwed, originalsSentBy, originalsWhat, paperCerts } from "./originals";
 import { eblReady } from "./kyb";
 import { isLicensed, teamOf } from "./roles";
-import { amends, bankJoined, canAcceptOrder, remindable, canAnswerFinancing, saleBeforeRelease, awaitsVerification, canNameBroker, canRecordGuarantee, canReturnGuarantee, clearanceOpen, brokerAsked, byLink, papersMissing, canRecordBankRelease, canRecordBankReleaseFromNotice, canAnswerAmendment, canCheckCredit, canConfirmBalance, canReceiveBills, canConfirmPayment, canAnswerCollection, canAnswerWaiver, canNameBank, canNameSupplier, canPresentSet, canSetCollectionTerms, canShare } from "./policy";
+import { amends, bankJoined, canAcceptOrder, canAnswerOrderChange, remindable, canAnswerFinancing, saleBeforeRelease, awaitsVerification, canNameBroker, canRecordGuarantee, canReturnGuarantee, clearanceOpen, brokerAsked, byLink, papersMissing, canRecordBankRelease, canRecordBankReleaseFromNotice, canAnswerAmendment, canCheckCredit, canConfirmBalance, canReceiveBills, canConfirmPayment, canAnswerCollection, canAnswerWaiver, canNameBank, canNameSupplier, canPresentSet, canSetCollectionTerms, canShare } from "./policy";
 import { creditAgainstApplication } from "./credit";
 import { dutyOnFiling } from "./filing";
 import { type Bi, lowerFirst, owns, tidy, upperFirst, arDocs, arDocsOf, arFor } from "../i18n";
@@ -1468,6 +1468,10 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
         : tx(`Give ${seller} ${s.mode === "air" ? "the flight" : s.mode === "land" ? "the truck" : "the vessel"}, the cut-off and where to deliver the goods, for loading around ${day(s.etd!, "en")}. The carrier issues ${doc(i)} once it has them: submit it here then.`, `أعطوا ${seller} ${s.mode === "air" ? "الرحلة" : s.mode === "land" ? "الشاحنة" : "السفينة"} وموعد الإقفال ومكان تسليم البضاعة، للتحميل في حدود ${day(s.etd!, "ar")}. ويصدر الناقل ${doc(i)} بعد استلامها: قدّموها هنا حينها.`),
       primary: message(s.exporter), secondary: { kind: "submit", key: i.key, label: tx("Submit", "قدّموا") } };
   }
+  // ---- a change to the order it accepted: answered before anything else it sends, the order standing until then
+  if (canAnswerOrderChange(s, me.actor)) return { tone: "do", title: tx(`${owns(name(s.importer))} change to the order: accept it or decline it`, `تغيير ${name(s.importer)} في الطلب: اقبلوه أو اعتذروا عنه`),
+    body: tx(`${name(s.importer)} changed the order you accepted. It stands as you accepted it until you answer.`, `غيّرت ${name(s.importer)} الطلب الذي قبلتموه، ويبقى كما قبلتموه حتى تجيبوا.`),
+    primary: { kind: "link", href: "#order-change", label: tx("Read the change", "اقرؤوا التغيير") }, secondary: message(s.importer) };
   // ---- the order, before anything the supplier sends: it reads who orders what on which terms, and accepts or declines
   if (canAcceptOrder(s, me.actor)) return { tone: "do", title: tx(`${owns(name(s.importer))} order: accept it or decline it`, `طلب ${name(s.importer)}: اقبلوه أو اعتذروا عنه`),
     body: tx(`${name(s.importer)} ordered ${L(s.goods)} from you. Read the order, then accept it or decline it; your documents are asked once you accept.`,

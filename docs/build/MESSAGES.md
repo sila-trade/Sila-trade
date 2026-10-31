@@ -55,10 +55,11 @@ for the file's particulars.
 | Shipping guarantee for the delivery order · {file} | ضمان ملاحي لإذن التسليم · {file} | update |
 | Temperature records needs correction · {file} | سجلات الحرارة بحاجة إلى تصحيح · {file} | correction |
 
-## To the broker (107)
+## To the broker (109)
 
 | English | Arabic | E-mail |
 |---|---|---|
+| {name} accepted the change to the order · {file} | قبلت {name} التغيير في الطلب · {file} | decision |
 | {name} accepted the order · {file} | قبلت {name} الطلب · {file} | update |
 | {name} asks · {file} | {name} تسأل · {file} | notice only |
 | {name} asks for {n} documents | {name} تطلب مستندين | notice only |
@@ -68,6 +69,7 @@ for the file's particulars.
 | {name} asks you to clear shipment {file} | تطلب {name} أن تخلّصوا الشحنة {file} | notice only |
 | {name} declined the bill of lading · {file} | اعتذرت {name} عن بوليصة الشحن · {file} | correction |
 | {name} declined the booking · {file} | اعتذرت {name} عن الحجز · {file} | correction |
+| {name} declined the change to the order · {file} | اعتذرت {name} عن التغيير في الطلب · {file} | decision |
 | {name} declined the delivery order · {file} | اعتذرت {name} عن إذن التسليم · {file} | correction |
 | {name} declined the order · {file} | اعتذرت {name} عن الطلب · {file} | correction, decision |
 | {name} declined the sea waybill · {file} | اعتذرت {name} عن البوليصة البحرية غير القابلة للتداول · {file} | correction |
@@ -211,7 +213,7 @@ for the file's particulars.
 | The document you asked for is in | وصل المستند الذي طلبتموه | notice only |
 | Your question was answered | أُجيب عن سؤالكم | notice only |
 
-## To the forwarder (52)
+## To the forwarder (54)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -267,6 +269,8 @@ for the file's particulars.
 | Shipping guarantee for the delivery order · {file} | ضمان ملاحي لإذن التسليم · {file} | update |
 | Supplier: {name} · {file} | المورد: {name} · {file} | notice only |
 | Temperature records needs correction · {file} | سجلات الحرارة بحاجة إلى تصحيح · {file} | correction |
+| The goods changed: revise the draft bill of lading · {file} | تغيّرت البضاعة: عدّلوا مسودة بوليصة الشحن · {file} | bill_of_lading |
+| The goods changed: revise the draft sea waybill · {file} | تغيّرت البضاعة: عدّلوا مسودة البوليصة البحرية غير القابلة للتداول · {file} | bill_of_lading |
 
 ## To the forwarder's agent (1)
 
@@ -274,7 +278,7 @@ for the file's particulars.
 |---|---|---|
 | {name} asks you to send its documents · {file} | تطلب منكم {name} إرسال مستنداتها · {file} | documents_asked |
 
-## To the importer (203)
+## To the importer (205)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -285,6 +289,7 @@ for the file's particulars.
 | {name} ({name}): Released under undertaking, pending the tests · {file} | {name}: إفراج مؤقت بتعهد حتى انتهاء الاختبارات · {file} | decision |
 | {name} accepted amendment {n} · {file} | قبلت {name} التعديل {n} · {file} | update |
 | {name} accepted shipment {file} | قبلت {name} الشحنة {file} | appointment_answered |
+| {name} accepted the change to the order · {file} | قبلت {name} التغيير في الطلب · {file} | decision |
 | {name} accepted the documents as complying · {file} | قبل {name} المستندات مطابقةً · {file} | presented |
 | {name} accepted the order · {file} | قبلت {name} الطلب · {file} | update |
 | {name} accepted your appointment | قبلت {name} تفويضكم | notice only |
@@ -314,6 +319,7 @@ for the file's particulars.
 | {name} declined the amendment to the letter of credit · {file} | اعتذر {name} عن تعديل الاعتماد المستندي · {file} | decision |
 | {name} declined the bill of lading · {file} | اعتذرت {name} عن بوليصة الشحن · {file} | correction |
 | {name} declined the booking · {file} | اعتذرت {name} عن الحجز · {file} | correction |
+| {name} declined the change to the order · {file} | اعتذرت {name} عن التغيير في الطلب · {file} | decision |
 | {name} declined the collection · {file} | اعتذر {name} عن التحصيل · {file} | update |
 | {name} declined the delivery order · {file} | اعتذرت {name} عن إذن التسليم · {file} | correction |
 | {name} declined the letter of credit · {file} | اعتذر {name} عن الاعتماد المستندي · {file} | update |
@@ -533,7 +539,7 @@ for the file's particulars.
 | The accepted draft fell due on {date} · {file} | استحقت الكمبيالة المقبولة في {date} · {file} | bank_act |
 | You hold the eBL · {file} | لديكم البوليصة الإلكترونية · {file} | bank, ebl |
 
-## To the line (9)
+## To the line (11)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -546,8 +552,10 @@ for the file's particulars.
 | eBL surrendered to you for delivery · {file} | سُلّمت إليكم البوليصة لاستلام البضاعة · {file} | ebl |
 | Sea waybill needs correction · {file} | بوليصة بحرية غير قابلة للتداول بحاجة إلى تصحيح · {file} | correction, update |
 | Sea waybill: an amended copy is asked · {file} | بوليصة بحرية غير قابلة للتداول: مطلوب نسخة معدّلة · {file} | correction |
+| The goods changed: revise the draft bill of lading · {file} | تغيّرت البضاعة: عدّلوا مسودة بوليصة الشحن · {file} | bill_of_lading |
+| The goods changed: revise the draft sea waybill · {file} | تغيّرت البضاعة: عدّلوا مسودة البوليصة البحرية غير القابلة للتداول · {file} | bill_of_lading |
 
-## To the supplier (104)
+## To the supplier (107)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -561,6 +569,7 @@ for the file's particulars.
 | {name} asks you for a document · {file} | تطلب {name} منكم مستنداً · {file} | documents_asked |
 | {name} asks you to arrange the customs clearance | تطلب {name} أن ترتّبوا التخليص الجمركي | notice only |
 | {name} asks you to arrange the customs clearance · {file} | تطلب {name} أن ترتّبوا التخليص الجمركي · {file} | clearance_asked |
+| {name} changed its order · {file} | غيّرت {name} طلبها · {file} | order_change |
 | {name} couldn't verify your company · {file} | تعذّر على {name} توثيق شركتكم · {file} | verification |
 | {name} declined the bill of lading · {file} | اعتذرت {name} عن بوليصة الشحن · {file} | correction |
 | {name} declined the collection · {file} | اعتذر {name} عن التحصيل · {file} | update |
@@ -595,6 +604,7 @@ for the file's particulars.
 | {name} sent you the import permit (PAAF) · {file} | أرسلت {name} إليكم إذن استيراد (الهيئة العامة للزراعة) · {file} | released |
 | {name} waives the discrepancies · {file} | تتنازل {name} عن أوجه عدم المطابقة · {file} | bank_act, decision |
 | {name} was removed from {name} · {file} | أُزيلت {name} من {name} · {file} | update |
+| {name} withdrew its change to the order · {file} | سحبت {name} التغيير في طلبها · {file} | update |
 | {name}: accepted draft returned to the presenter · {file} | {name}: أُعيدت الكمبيالة المقبولة إلى مقدّمها · {file} | update |
 | {name}: complying presentation, honoured · {file} | {name}: تقديم مطابق، يُسدَّد · {file} | update |
 | {name}: documents not as listed · {file} | {name}: مستندات لم ترد كما في القائمة · {file} | correction |

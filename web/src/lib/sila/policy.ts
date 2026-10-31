@@ -218,6 +218,11 @@ export const canAcceptOrder = (s: Shipment, a: Actor) => isLive(s) && a.org === 
 export const canDeclineOrder = (s: Shipment, a: Actor) =>
   isLive(s) && a.org === s.exporter && orderOf(s)?.answer !== "declined" && !s.checklist.some((i) => i.owner === s.exporter && !!i.doc);
 
+/** The supplier answers a change to the order it accepted, while the change waits (actions.ts correctDetails). */
+export const canAnswerOrderChange = (s: Shipment, a: Actor) => isLive(s) && a.org === s.exporter && !!orderOf(s)?.change;
+/** The importer, or the broker who opened the file, withdraws a change to the order the supplier hasn't answered. */
+export const canWithdrawOrderChange = (st: Pick<State, "mandates">, s: Shipment, a: Actor) => canAmend(st, s, a) && !!orderOf(s)?.change;
+
 /**
  * What the forwarder, the shipping line or the agent at arrival was asked for on a file, as it may turn it down: while
  * it has sent nothing on it (an eBL it started is under way too).

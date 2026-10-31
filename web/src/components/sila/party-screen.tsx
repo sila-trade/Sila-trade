@@ -17,7 +17,7 @@ import { LangToggle } from "@/components/lang-toggle";
 import { Logo } from "@/components/logo";
 import { amendmentNote, correctable, FromTo, ItemBadge, laterText, rel, TermsLine, useNow, useTx } from "@/components/sila/bits";
 import { submitBlockers } from "@/lib/sila/procedure";
-import { canAcceptOrder, canAddInvoice, canDate, canDeclineOrder, canNameForwarder, canReleaseByTelex, canReplace, canSetCarriage, declinableAs, declinedOrder, mustRegister } from "@/lib/sila/policy";
+import { canAcceptOrder, canAnswerOrderChange, canAddInvoice, canDate, canDeclineOrder, canNameForwarder, canReleaseByTelex, canReplace, canSetCarriage, declinableAs, declinedOrder, mustRegister } from "@/lib/sila/policy";
 import { sendsFor } from "@/lib/sila/procedure";
 import { MoreInvoices, RequestDocument } from "./checklist";
 import { Suggestions } from "./suggestions";
@@ -36,7 +36,7 @@ import { blPreference, sheetOn, sheetTo, type Sheet } from "@/lib/sila/guide";
 import type { Me } from "@/lib/sila/me";
 import type { ChecklistItem, Doc, Org, Shipment } from "@/lib/sila/types";
 import { onDay } from "@/components/sila/sailing";
-import { answerBl, answerOrder, askLine, claimAccount, declineRequest, nameForwarder, openedLink, releaseByTelex, sendOriginals, setCarriage, updateDates, useSila, withdrawAsk } from "@/lib/sila/store";
+import { answerBl, answerOrder, answerOrderChange, askLine, claimAccount, declineRequest, nameForwarder, openedLink, releaseByTelex, sendOriginals, setCarriage, updateDates, useSila, withdrawAsk } from "@/lib/sila/store";
 import { BlPaper } from "@/components/sila/bill";
 import { originalsFor, originalsOwed, originalsSentBy, originalsWhat } from "@/lib/sila/originals";
 import { TitlePass } from "@/components/sila/title-pass";
@@ -244,6 +244,7 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
       </Card>
 
       {org.id === s.exporter && !ordering && <OrderAnswer s={s} me={me} />}
+      {org.id === s.exporter && <OrderChange s={s} me={me} />}
       {/* the credit's cancellation the importer asked: the bank sends it and records it, the beneficiary answers */}
       <CreditCancel s={s} me={me} />
       {bank && !collecting && <ComingToBank s={s} me={me} />}
@@ -500,6 +501,42 @@ function OrderAnswer({ s, me }: { s: Shipment; me: Me }) {
           <textarea id="order-why" rows={3} value={why} onChange={(e) => setWhy(e.target.value)} maxLength={500} className={field} />
           <div className="flex flex-wrap gap-2">
             <button disabled={!why.trim()} onClick={() => answerOrder(me.actor, s.id, false, why.trim())} className={btn.danger}>{tx("Decline the order", "اعتذروا عن الطلب")}</button>
+            <button onClick={() => { setDeclining(false); setWhy(""); }} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>
+          </div>
+        </div>
+      )}
+    </Card>
+  );
+}
+
+/**
+ * A change to the order the supplier accepted, put to it by the importer's side: each term from what to what. It accepts
+ * the change or declines it with the reason the importer reads; the order stands as accepted until it answers.
+ */
+function OrderChange({ s, me }: { s: Shipment; me: Me }) {
+  const { L } = useT();
+  const tx = useTx();
+  const [declining, setDeclining] = useState(false);
+  const [why, setWhy] = useState("");
+  const ch = orderOf(s)?.change;
+  if (!ch || !canAnswerOrderChange(s, me.actor)) return null;
+  const buyer = L(me.st.orgs[s.importer]?.short ?? { en: "", ar: "" });
+  return (
+    <Card id="order-change" className="mt-4 scroll-mt-20 border-sea-300 px-5 py-4">
+      <h2 className="text-[15px] font-semibold">{tx(`${buyer} changed its order`, `غيّرت ${buyer} طلبها`)}</h2>
+      <p className="mt-1 text-[13px] text-muted">{tx("Accept the change or decline it. The order stands as you accepted it until you answer.", "اقبلوا التغيير أو اعتذروا عنه. ويبقى الطلب كما قبلتموه حتى تجيبوا.")}</p>
+      <ul className="mt-3 divide-y divide-line text-[13px]">{ch.lines.map((l) => <li key={l.en} className="py-2 text-fg">{L(l)}</li>)}</ul>
+      {!declining ? (
+        <div className="mt-3 flex flex-wrap gap-2">
+          <button onClick={() => answerOrderChange(me.actor, s.id, true)} className={btn.primary}><Check className="size-4" />{tx("Accept the change", "اقبلوا التغيير")}</button>
+          <button onClick={() => setDeclining(true)} className={btn.secondary}>{tx("Decline it", "اعتذروا عنه")}</button>
+        </div>
+      ) : (
+        <div className="mt-3 space-y-2">
+          <label className={label} htmlFor="change-why">{tx(`Why you decline it (${buyer} reads this)`, `سبب الاعتذار (تقرؤه ${buyer})`)}</label>
+          <textarea id="change-why" rows={3} value={why} onChange={(e) => setWhy(e.target.value)} maxLength={500} className={field} />
+          <div className="flex flex-wrap gap-2">
+            <button disabled={!why.trim()} onClick={() => answerOrderChange(me.actor, s.id, false, why.trim())} className={btn.danger}>{tx("Decline the change", "اعتذروا عن التغيير")}</button>
             <button onClick={() => { setDeclining(false); setWhy(""); }} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>
           </div>
         </div>

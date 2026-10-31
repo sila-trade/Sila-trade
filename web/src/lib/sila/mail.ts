@@ -7,7 +7,7 @@ import type { Bi } from "../i18n";
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
 export type MailKind =
-  | "request" | "invite_client" | "invite_broker" | "registered" | "appointed" | "appointment_asked" | "appointment_answered" | "new_file" | "order" | "documents_asked" | "reminder"
+  | "request" | "invite_client" | "invite_broker" | "registered" | "appointed" | "appointment_asked" | "appointment_answered" | "new_file" | "order" | "order_change" | "documents_asked" | "reminder"
   | "received" | "released" | "correction" | "ready" | "bill_of_lading" | "ebl" | "bank" | "bank_act" | "collection_asked" | "presented" | "paid" | "decision" | "customs_file"
   | "question" | "answered" | "agency_file" | "message" | "verification" | "account" | "update" | "digest" | "clearance_asked" | "broker_named";
 
@@ -26,6 +26,7 @@ export const MAIL: Record<MailKind, MailTemplate> = {
   broker_named: { ask: b("Sign its appointment for this shipment: the shipment goes to the broker once it accepts.", "وقّعوا تفويضه لهذه الشحنة، وتُسلَّم الشحنة إلى المخلّص عند قبوله."), cta: b("Sign the appointment", "وقّعوا التفويض") },
   new_file: { ask: b("Open the file to see its documents and what is still to come.", "افتحوا الملف لتروا مستنداته وما بقي منها."), cta: b("Open the file", "افتحوا الملف") },
   order: { ask: b("Read the order in Sila, then accept it or decline it. Your documents are asked once you accept it.", "اقرؤوا الطلب في صلة، ثم اقبلوه أو اعتذروا عنه. وتُطلب منكم مستنداتكم بعد قبوله."), cta: b("Read the order", "اقرؤوا الطلب") },
+  order_change: { ask: b("Read the change in Sila, then accept it or decline it. The order stands as you accepted it until you answer.", "اقرؤوا التغيير في صلة، ثم اقبلوه أو اعتذروا عنه. ويبقى الطلب كما قبلتموه حتى تجيبوا."), cta: b("Read the change", "اقرؤوا التغيير") },
   documents_asked: { ask: b("Upload to the file in Sila. Sila checks each document as it comes in.", "ارفعوا إلى الملف في صلة، وتفحص صلة كل مستند عند وصوله."), cta: b("Send the documents", "أرسلوا المستندات") },
   reminder: { ask: b("Send them in Sila so the shipment isn't held up.", "أرسلوها في صلة كي لا تتأخر الشحنة."), cta: b("Send the documents", "أرسلوا المستندات") },
   received: { ask: b("Review it, then send it on to the parties who use it.", "راجعوه ثم أرسلوه إلى الأطراف التي تستخدمه."), cta: b("Review and send", "راجعوا وأرسلوا") },
@@ -60,11 +61,11 @@ export const MAIL: Record<MailKind, MailTemplate> = {
  * (invitations, appointments, verification), the account's own e-mails and the day's. Customs and the agencies are not
  * e-mailed about files (actions.ts notify): customs_file and agency_file only name e-mails sent before that.
  */
-export const AT_ONCE: ReadonlySet<MailKind> = new Set<MailKind>(["order", "documents_asked", "correction", "question", "ready", "bank", "bank_act", "collection_asked", "presented", "paid", "decision", "bill_of_lading", "ebl",
+export const AT_ONCE: ReadonlySet<MailKind> = new Set<MailKind>(["order", "order_change", "documents_asked", "correction", "question", "ready", "bank", "bank_act", "collection_asked", "presented", "paid", "decision", "bill_of_lading", "ebl",
   "new_file", "customs_file", "agency_file", "reminder", "invite_client", "invite_broker", "registered", "appointed", "appointment_asked", "appointment_answered", "verification", "account", "digest", "clearance_asked", "broker_named"]);
 
 /** Of several e-mails sent as one, the kind whose ask and button lead it: what asks the reader to act, before news. */
-export const LEADS: readonly MailKind[] = ["correction", "question", "order", "documents_asked", "received", "bank_act", "collection_asked", "presented", "paid", "decision", "ready", "bill_of_lading", "ebl", "bank", "request", "released", "customs_file", "agency_file", "answered", "message", "new_file", "update"];
+export const LEADS: readonly MailKind[] = ["correction", "question", "order", "order_change", "documents_asked", "received", "bank_act", "collection_asked", "presented", "paid", "decision", "ready", "bill_of_lading", "ebl", "bank", "request", "released", "customs_file", "agency_file", "answered", "message", "new_file", "update"];
 
 /** The kind of an e-mail written before kinds existed: a request link, or a link into Sila. */
 export const mailKind = (m: { kind?: MailKind; token?: string; lines?: Bi[] }): MailKind => m.kind ?? (m.token ? "request" : m.lines?.length ? "digest" : "update");

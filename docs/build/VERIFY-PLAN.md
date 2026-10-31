@@ -111,7 +111,7 @@ Each step below is a ledger row with its step card. **Commands** are the acts th
 |---|---|---|---|
 | S1 | The goods' tariff lines, the new file and its checklist | `createShipment`, `confirmCodes`, `askOptional` | MANDATE |
 | S1b | The broker for the file: named, asked, accepting or declining; or a party in Kuwait arranging the clearance and naming it | `nameBroker`, `acceptShipment`, `declineShipment`, `arrangeClearance`, `fileUnsigned` | MANDATE (GCC Common Customs Law Arts. 108–111) |
-| S2 | The order: sent, accepted or declined; corrected after (a change to the deal goes back to the supplier to accept, the owner, 31 October) | `askForOrder`, `answerOrder`, `correctDetails`, `declineRequest` | PO, CONTRACT, ORSP |
+| S2 | The order: sent, accepted or declined; corrected after (a change to the deal goes back to the supplier to accept, the owner, 31 October) | `askForOrder`, `answerOrder`, `correctDetails`, `answerOrderChange`, `withdrawOrderChange`, `declineRequest` | PO, CONTRACT, ORSP |
 | S3 | The proforma invoice | `submitDocument` | PROFORMA |
 | S4 | The payment's start: advance paid, credit opened, collection agreed (§4.3) | `confirmPayment`, `nameBank`, `confirmCredit`, `answerCollection` | SETTLE, LC, BANKADV |
 | S5 | Booking the carriage: who books by the Incoterms rule, the forwarder or the line | `nameForwarder`, `askLine`, `setCarriage`, `nameSupplier` | BKRQ, BKCF, SI |
@@ -341,7 +341,7 @@ sign-in, the document verification by number). Its copy is the owner's.
 | 1 | Stage 0, the ledger: every row counted from the code (`server/scripts/verify-ledger.ts`, `VERIFY-LEDGER.md`) | Done: 1,056 rows |
 | 2 | Stage 1, the sources: every row's source named; the gaps closed or listed | Done: see the journal |
 | 3 | The release of 31 October: the live suites on the redesigned form, the full gate, `sila-redesign`, CI's release run (about two hours), the deploy, the check on hosted | Running |
-| 4 | The order changed after acceptance goes back to the supplier (A, the owner's choice): built and tested beside CI's run, for the next release | Next |
+| 4 | The order changed after acceptance goes back to the supplier (A, the owner's choice): built and tested beside CI's run, for the next release | Done: see the journal |
 | 5 | Stage 2 in part: §5's tables as tests for the terms, the payment, the carriage and the goods (the invoice's table exists); six of §11's files by hand, one per payment | After 4 |
 | 6 | Stage 5 in part: the 33 pages no live suite opens, opened in four views by machine; their links and forms pressed | After 5 |
 | 7 | Then stages 3, 4, 6 and 7 and the rest of 2 and 5, straight on | In order |
@@ -363,7 +363,7 @@ document's published standard.
 
 ## Journal
 
-**31 October, 01:50 UTC. Stages 0 and 1.** The ledger generated from the code (`server/scripts/verify-ledger.ts`,
+**31 October. Stages 0 and 1.** The ledger generated from the code (`server/scripts/verify-ledger.ts`,
 re-run at each checkpoint): 1,056 rows: 175 commands, 63 steps, 82 pages, 106 document types, 39 document rules, 112
 requirements, 26 checks, 6 customs signals, 28 orders, 18 wrong turns, 401 messages. The plan's first counts were
 corrected from it (177 commands were 175; 20 rules are 39 with the agencies' built from the requirements; 80
@@ -389,7 +389,7 @@ Stage 1, the source of what must hold, row by row:
 - **Questions for the owner:** none new. A (a changed order back to the supplier) was answered tonight; the agencies'
   screens are out; no specimens.
 
-**31 October, 02:00 UTC. Stage 2: the rules and the figures.** Run, in this order:
+**31 October. Stage 2: the rules and the figures.** Run, in this order:
 
 - **§5's table for the invoice, the packing list and the certificate of origin**, case by case where one rule meets
   another (`adaptive-rules.test.ts`, 10 cases): the credit's own calls for a certificate (beside an invoice that does or
@@ -414,7 +414,7 @@ Stage 1, the source of what must hold, row by row:
 
 3 findings: 2 S1 (63, 64), 1 S3 (65, fixed). One group for the owner (W, `FINDINGS.md`).
 
-**31 October, 04:00 UTC. Stage 3: the checks the plan lacked.** Built and run:
+**31 October. Stage 3: the checks the plan lacked.** Built and run:
 
 - **Who may act** (`refusals-who.test.ts`): the 18 refusals of who may act that no test provoked, each by the party
   that may not, on a file it may not touch: a link used by another party, an account claimed for another company, a
@@ -441,3 +441,28 @@ Stage 1, the source of what must hold, row by row:
   (stage 7).
 
 4 findings: 2 S1 (67, 68), 2 S2 (66, 69). Four groups for the owner (X, Y, Z, AA, `FINDINGS.md`).
+
+**31 October. A, and stage 4: the step cards by machine.** A (the owner's choice): a change by the importer's side to
+the goods ordered, the delivery terms, the payment or the transport document, once the supplier accepted the order, is
+put to the supplier (`answerOrderChange`, `withdrawOrderChange`); the order stands as accepted until it answers; a
+reclassification of the invoice's lines is no change to the order; a bill drafted from the goods as they were goes back
+to its issuer to revise (`order-change.test.ts`, 11 cases; the walks' turns take it). Stage 4's points, each over the
+walks (every configuration, and the turns' four shares), by probes that act on a copy of the state at every step:
+
+- **Point 1, who acts:** every act a walk takes, tried by every other party on the file and by customs and Sila. Every
+  act another party also gets through is one a rule gives it: the importer or its broker adding a document for a party
+  not using its link (`addsFor`), reviewing, asking, passing on, sending to customs; the importer recording its bank's
+  financing or Murabaha sale from the bank's letter under the bank's reference; the importer or the agent recording an
+  original handed in against the guarantee; both sides of a question replying. No defect.
+- **Point 2, before (whom a party waits on):** after every act, each party whose step waits on another checked against
+  that party's own step. Findings 70 and 71; the rest are chains (the broker waits on the line, the line on the shipper)
+  or a wait on the clock (the goods on board).
+- **Point 13, undo:** after every document sent, the importer returns it and its sender corrects it, on a copy: both go
+  through for all 21 document types the walks send, at every stage they send them. No defect.
+- **Point 14, time:** after every act, every document asked on an open request has its day or the event it is due from
+  (the proforma aside, the owner's decision A1). No defect.
+- **Points 9 to 12** (who sees, who is told, the next steps, the history) are the walks' own checks at every step;
+  points 3 to 6 (the window, the form, the reader, the signature) are stage 5's and 7's; point 7 is stage 2's and G7;
+  point 8, the walks' and §5's tables.
+
+2 findings: 2 S2 (70, 71). One group for the owner (BB, `FINDINGS.md`).

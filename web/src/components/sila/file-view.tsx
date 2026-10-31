@@ -16,10 +16,10 @@ import type { Me } from "@/lib/sila/me";
 import { requestChat, requestMessage } from "@/lib/sila/request-message";
 import { InvitationLink, InvitationShare, ShareLink } from "./share-link";
 import { brokerageAt } from "@/lib/sila/actions";
-import { appointBroker, appointBrokerByEmail, arrangeClearance, cancelShipment, correctDetails, setCarriage, deleteShipment, inviteOrg, releaseDocuments, requestItems, returnItem, returnOriginals, setDistribution, setShared, unreadFor, untouched, updateDates } from "@/lib/sila/store";
+import { appointBroker, appointBrokerByEmail, arrangeClearance, cancelShipment, correctDetails, withdrawOrderChange, setCarriage, deleteShipment, inviteOrg, releaseDocuments, requestItems, returnItem, returnOriginals, setDistribution, setShared, unreadFor, untouched, updateDates } from "@/lib/sila/store";
 import { SignDrawer } from "../sign-drawer";
 import { problemText } from "@/components/live/auth";
-import { atCustoms, bankHolds, creditStands, creditsToDraw, brokerAsked, byLink, canReturnOriginals, canSetDistribution, onImporterSide, releaseTargets, canAmend as mayAmend, canDate as mayDate, canDelete as mayDelete, canReplace, canShare as mayShare } from "@/lib/sila/policy";
+import { atCustoms, bankHolds, creditStands, creditsToDraw, brokerAsked, byLink, canReturnOriginals, canWithdrawOrderChange, canSetDistribution, onImporterSide, releaseTargets, canAmend as mayAmend, canDate as mayDate, canDelete as mayDelete, canReplace, canShare as mayShare } from "@/lib/sila/policy";
 import { MODES, type BlKind, type Doc, type DocType, type Mode, type Payment, type Shipment } from "@/lib/sila/types";
 import { LedgerTimeline } from "../ledger";
 import { OnChain } from "./on-chain";
@@ -448,6 +448,19 @@ function Facts({ s, me }: { s: Shipment; me: Me }) {
             ? tx(`${L(me.st.orgs[s.exporter]?.short ?? { en: "", ar: "" })} accepted it with its first document · ${fmtDate(orderOf(s)!.at, "en")}`, `قبلته ${L(me.st.orgs[s.exporter]?.short ?? { en: "", ar: "" })} بأول مستند أرسلته · ${fmtDate(orderOf(s)!.at, "ar")}`)
             : tx(`${L(me.st.orgs[s.exporter]?.short ?? { en: "", ar: "" })} accepted it · ${fmtDate(orderOf(s)!.at, "en")}`, `قبلته ${L(me.st.orgs[s.exporter]?.short ?? { en: "", ar: "" })} · ${fmtDate(orderOf(s)!.at, "ar")}`)}</span></div>
         )}
+        {/* a change to the order put to the supplier: the order stands as accepted until it answers */}
+        {onImporterSide(s, me.org.id) && orderOf(s)?.change && (() => {
+          const ch = orderOf(s)!.change!, sup = L(me.st.orgs[s.exporter]?.short ?? { en: "", ar: "" });
+          return (
+            <div className="border-t border-line px-5 py-2.5 text-[12.5px]">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                <span className="text-fg">{tx(`Change to the order, waiting for ${sup} to accept it · ${fmtDate(ch.at, "en")}`, `تغيير في الطلب بانتظار قبول ${sup} · ${fmtDate(ch.at, "ar")}`)}</span>
+                {canWithdrawOrderChange(me.st, s, me.actor) && <button onClick={() => withdrawOrderChange(me.actor, s.id)} className="font-medium text-fg hover:text-accent-text">{tx("Withdraw the change", "اسحبوا التغيير")}</button>}
+              </div>
+              <ul className="mt-1 text-muted">{ch.lines.map((l) => <li key={l.en}>{L(l)}</li>)}</ul>
+            </div>
+          );
+        })()}
         {party && <PartyModal id={party} s={s} me={me} onClose={() => setParty(null)} />}
         {canAmend && <CustomsSwitch s={s} me={me} />}
         {/* a broker on the file is changed to another appointed one until the declaration is approved */}
@@ -789,6 +802,8 @@ function DetailsModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => 
     <Modal open onClose={onClose} title={tx("Correct the details", "صحّحوا التفاصيل")}
       footer={<><button onClick={onClose} className={btn.secondary}>{tx("Cancel", "إلغاء")}</button><button disabled={!goodsOk || !partyOk(agent) || !newOk} onClick={save} className={btn.primary}>{tx("Save the corrections", "احفظوا التصحيحات")}</button></>}>
       <div className="space-y-4">
+        {/* the order the supplier accepted changes only as it agrees */}
+        {orderOf(s)?.answer === "accepted" && !s.shippedAtOpening && <p className="text-[13px] text-muted">{tx(`A change to the goods, the delivery terms, the payment or the transport document goes to ${L(st.orgs[s.exporter]?.short ?? { en: "the supplier", ar: "المورد" })} to accept. The order stands as accepted until it does.`, `يُعرض أي تغيير في البضاعة أو شروط التسليم أو الدفع أو مستند النقل على ${L(st.orgs[s.exporter]?.short ?? { en: "the supplier", ar: "المورد" })} لتقبله، ويبقى الطلب كما قُبل حتى تقبله.`)}</p>}
         {fromInvoice
           ? <div className="space-y-2">
               <p className="text-[13px] text-muted">{tx("The goods as the supplier's invoice lists them, each under its line of Kuwait's tariff.", "البضاعة كما تذكرها فاتورة المورد، كلٌّ تحت بنده في التعرفة الكويتية.")}</p>

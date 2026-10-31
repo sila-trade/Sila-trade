@@ -188,6 +188,9 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   presentAsTheyAre: spec(t(id), onFile, { link: true }),
   // the supplier's answer to the order, and the collecting bank's to the collection (on their links or in their accounts)
   answerOrder: spec(t(id, z.boolean(), text(500).optional()), onFile, { link: true }),
+  // the supplier's answer to a change to the order it accepted, and the importer's side withdrawing one it hasn't answered
+  answerOrderChange: spec(t(id, z.boolean(), text(500).optional()), onFile, { link: true }),
+  withdrawOrderChange: spec(t(id), onFile, { ws: ["trade", "broker"] }),
   declineRequest: spec(t(id, text(500)), onFile, { link: true }),
   answerCollection: spec(t(id, z.boolean(), text(80).optional(), text(1000).optional()), onFile, { link: true }),
   recordBankAct: spec(t(id, id, z.enum(BANK_ACTS), text(80), text(1000).optional(), z.array(id).max(40).optional(),

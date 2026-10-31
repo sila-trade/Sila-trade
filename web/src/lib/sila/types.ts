@@ -702,6 +702,10 @@ export type Mail = { id: string; at: string; to: string; email: string; shipment
   /** the person it was sent to, when Sila knows them (someone working in Sila) */
   person?: string };
 
+/** The terms of the order the buyer and the seller agree: the goods (as Kuwait's tariff lines), the delivery terms, the
+ *  payment, and by sea the transport document and how its originals go. */
+export type OrderTerms = { codes?: string[]; payment?: Payment; collection?: Collection; terms?: { rule: string; place?: string; code?: string }; billKind?: BlKind; telex?: boolean };
+
 export type Shipment = {
   id: string;
   goods: Bi;
@@ -842,7 +846,13 @@ export type Shipment = {
    * names another supplier or cancels the file). For the supplier named on it (`org`): naming another starts over. Its
    * first document takes the order on, when it hadn't answered (`sent`).
    */
-  order?: { org: string; answer: "accepted" | "declined"; at: string; by: string; reason?: string; sent?: true };
+  order?: { org: string; answer: "accepted" | "declined"; at: string; by: string; reason?: string; sent?: true;
+    /**
+     * A change to the order the importer's side made after the supplier accepted it, put to the supplier: the order
+     * stands as accepted until the supplier accepts the change or declines it (a contract changes only as both parties
+     * agree). `lines`: each term from what to what, as the supplier read it.
+     */
+    change?: { at: string; by: string; org: string; c: OrderTerms; lines: Bi[] } };
   /**
    * A forwarder, shipping line or agent at arrival that turned down what it was asked for on the file, with its reason:
    * what it was to send went back to whoever arranges it, who names another.

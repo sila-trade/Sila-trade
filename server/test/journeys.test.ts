@@ -1320,6 +1320,14 @@ function eblMove(): boolean {
     return true;
   }
   const bl = file().bl;
+  // a draft sent back to revise (the goods changed under it): its issuer redrafts it from the file and sends it to check again
+  if (bl && bl.state === "changes" && !bl.doc && isDo(bl.issuer)) {
+    doing(bl.issuer, "revises the draft eBL from the file and sends it to the shipper to check again", () => {
+      COMMANDS.saveBl(st, actor(bl.issuer), id, { goods: BL_FORM(file(), n++).goods });
+      COMMANDS.sendBlForCheck(st, actor(bl.issuer), id);
+    });
+    return true;
+  }
   if (bl && bl.state === "checking") {
     if (!isDo(bl.shipper) || !/draft/i.test(planOf(bl.shipper)?.title ?? "")) problems.push(`step ${step}: the draft eBL is with ${nm(bl.shipper)} to check, but it is told "${toldLine(bl.shipper)}"`);
     doing(bl.shipper, "approves the draft eBL", () => COMMANDS.answerBl(st, actor(bl.shipper), id, true));
@@ -2109,6 +2117,8 @@ function moveOnce(): boolean {
     if (p?.tone === "do" && p.primary?.kind === "link" && p.primary.href.endsWith("#set-originals")) { const x = sets()[0]; doing(org, "sends the set's originals to the bank by courier", () => COMMANDS.sendSetOriginals(st, actor(org), id, x.id, "DHL", `DHL-S${step}`)); return true; }
     // the order, before anything the supplier sends: it reads it and accepts it (declining is its own walk)
     if (p?.tone === "do" && p.primary?.kind === "link" && p.primary.href === "#order" && org === file().exporter) { doing(org, "reads the order and accepts it", () => COMMANDS.answerOrder(st, actor(org), id, true)); return true; }
+    // a change to the order it accepted, put to it by the importer's side: it reads the change and accepts it
+    if (p?.tone === "do" && p.primary?.kind === "link" && p.primary.href === "#order-change" && org === file().exporter) { doing(org, "reads the change to the order and accepts it", () => COMMANDS.answerOrderChange(st, actor(org), id, true)); return true; }
     // paid in advance: the seller confirms the importer's payment reached its account
     if (p?.tone === "do" && p.primary?.kind === "link" && p.primary.href === "#payment") { doing(org, "confirms the payment reached it", () => COMMANDS.confirmPayment(st, actor(org), id, iso(now))); return true; }
     // paid in part: the seller confirms the balance reached it
@@ -3283,10 +3293,14 @@ on("paths")("the eBL's paths that go wrong", () => {
     openFile("open", "ebl");
     COMMANDS.askLine(st, actor("ningbo"), id, "pearl");
     COMMANDS.startBl(st, actor("pearl"), id, "form");
+    // (the supplier took the order on as it acted: the transport document is the order's, so it accepts the change first)
     COMMANDS.correctDetails(st, actor("gulf"), id, { billKind: "paper" });
+    expect(file().bl).toBeDefined();
+    COMMANDS.answerOrderChange(st, actor("ningbo"), id, true);
     expect(file().bl).toBeUndefined();
     expect(planOf("pearl")?.primary?.kind).toBe("submit");
     COMMANDS.correctDetails(st, actor("gulf"), id, { billKind: "ebl" });
+    COMMANDS.answerOrderChange(st, actor("ningbo"), id, true);
     expect(titleOf("pearl")).toBe("Draft the eBL in Sila");
   });
 
