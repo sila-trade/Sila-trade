@@ -382,18 +382,22 @@ export function packingListOwed(st: Pick<State, "docs">, s: Shipment, part?: num
   if (!inv) return { en: "The invoice isn't in yet", ar: "لم تصل الفاتورة بعد" };
   if (!detailedInvoice(inv)) return { en: "The invoice doesn't give each line's packages and gross and net weight", ar: "لا تذكر الفاتورة طرود كل بند ووزنه القائم والصافي" };
   if (inv.partial) return { en: "The invoice is shipped in parts: the packing list gives the part this shipment carries", ar: "تُشحن الفاتورة على أجزاء: تذكر قائمة التعبئة الجزء الذي تحمله هذه الشحنة" };
-  if (creditDoc(st, s)?.calls?.includes("PL")) return { en: "The letter of credit calls for it", ar: "يطلبها الاعتماد المستندي" };
-  if (foodOnFile(st, s)) return { en: "The goods are food: it gives each item's batch and expiry", ar: "البضاعة غذائية: تذكر تشغيلة كل صنف وتاريخ انتهائه" };
+  const kept = packingKept(st, s);
+  return kept === "credit" ? { en: "The letter of credit calls for it", ar: "يطلبها الاعتماد المستندي" }
+    : kept === "food" ? { en: "The goods are food: it gives each item's batch and expiry", ar: "البضاعة غذائية: تذكر تشغيلة كل صنف وتاريخ انتهائه" } : undefined;
+}
+/**
+ * Why the file needs a packing list whatever its invoice gives: a credit that calls for one, or food (each item's batch
+ * and expiry, PAFN Resolution 6/2023 Arts. 15 and 54). What the invoice form tells its sender, too.
+ */
+export function packingKept(st: Pick<State, "docs">, s: Shipment): "credit" | "food" | undefined {
+  if (creditDoc(st, s)?.calls?.includes("PL")) return "credit";
+  if (foodOnFile(st, s)) return "food";
   return undefined;
 }
 /** The file's goods are food: by their lines in Kuwait's tariff, or by the type of goods until those are known. */
 const foodOnFile = (st: Pick<State, "docs">, s: Shipment) => { const kw = tariffLines(goodsLines(st, s)); return kw ? kw.some((l) => isFoodBy(l.agencies)) : s.category === "food" || s.category === "meat"; };
-/**
- * Whether an invoice giving each line's packages and gross and net weight would stand for the file's packing list: not
- * for goods in bulk (no packing list is asked), for food, or under a credit that calls for one (packingListOwed). What
- * the invoice form tells its sender.
- */
-export const packingWaivable = (st: Pick<State, "docs">, s: Shipment) => !s.bulk && !creditDoc(st, s)?.calls?.includes("PL") && !foodOnFile(st, s);
+
 
 /**
  * The file's packing lists follow packingListOwed, each invoice's its own: the rules' item comes off while unsent once

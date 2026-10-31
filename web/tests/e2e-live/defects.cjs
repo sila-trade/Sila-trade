@@ -76,7 +76,9 @@ let t;
   if (await openOnLink(sp, link, "Commercial invoice")) {
     await invoice("XL-CI-26-0918", "FOB", "Xiamen", false);
     // (the form says what an origin left uncertified asks for: Customs Instruction 43/2024)
-    ok(/Left unticked, a certificate of origin is asked for instead/.test(await sp.locator("[role=dialog]").innerText()), "the invoice form says a certificate of origin is asked where the invoice doesn't certify the origin");
+    { const said = await sp.locator("[role=dialog]").innerText();
+      ok(/Certificate of origin · Needed: one from a chamber of commerce will be requested/.test(said) && /Packing list · Needed, unless every line above gives its packages, net weight and gross weight/.test(said),
+        "the invoice form says a certificate of origin and a packing list will be needed, and what would make each unnecessary"); }
     await sp.locator("#e-originCertified").scrollIntoViewIfNeeded(); await sp.screenshot({ path: `${t.OUT}/defects-00-invoice-form-origin-uncertified-en.png` });
     ok(await send(sp, "Lin Wei", "the flawed invoice"), "the supplier sends an invoice on FOB Xiamen, against a file on CIF, that doesn't certify the goods' origin");
   }

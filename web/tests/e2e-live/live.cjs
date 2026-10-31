@@ -116,7 +116,7 @@ const photo = (shade) => {
   // (the invoice states the goods' origin, certified by the exporter: no certificate of origin, Customs Instruction 43/2024)
   ok(await sup.locator("#e-originCertified").count() > 0, "the invoice asks whether it certifies the goods' origin");
   await certifyOrigin(sup);
-  ok(/No certificate of origin is needed/.test(await sup.locator("[role=dialog]").innerText()), "ticked, the form says no certificate of origin is needed");
+  ok(/Certificate of origin · Not needed: the invoice stands in for it/.test(await sup.locator("[role=dialog]").innerText()), "ticked, the form says no certificate of origin is needed");
   await sup.locator("#e-originCertified").scrollIntoViewIfNeeded(); await sup.screenshot({ path: `${OUT}/2b-invoice-origin-certified.png` });
   ok(await sup.locator(`#l${lines}-value`).inputValue() === "1300", "the value follows quantity × price");
   ok(await signInv.isEnabled(), "a complete invoice can be signed");

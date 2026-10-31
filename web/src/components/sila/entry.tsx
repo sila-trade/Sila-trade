@@ -1,13 +1,13 @@
 "use client";
 import { PERIODS } from "@/lib/sila/periods";
 import { createContext, useContext, useState } from "react";
-import { Plus, Trash2 } from "lucide-react";
+import { CircleCheck, CircleDashed, Plus, Trash2 } from "lucide-react";
 import { homeAt, kwDay } from "@/lib/format";
 import type { Entered } from "@/lib/sila/actions";
 import { APPROVED_BODIES } from "@/lib/sila/agency";
 import { BANK_TYPES } from "@/lib/sila/bank";
 import { CARRIAGE_TYPES, countriesBy, COUNTRY, DOC, DOC_GROUPS, GCC, INCOTERMS, incotermOf, onList, originGroup, PACKAGE_KINDS, POSTS, TRANSPORT_ITEMS, VEHICLES } from "@/lib/sila/catalog";
-import { bankDocsFor, packingWaivable } from "@/lib/sila/engine";
+import { bankDocsFor, packingKept } from "@/lib/sila/engine";
 import { clock } from "@/lib/sila/env";
 import { validIban } from "@/lib/sila/parties";
 import { currencies, lineName, lineOf, tariffReady } from "@/lib/sila/tariff";
@@ -44,9 +44,9 @@ export function startEntry(type: DocType, s: Shipment, st: Pick<State, "docs" | 
   const k = kindOf(type);
   if (k) Object.assign(e, { lines: [blank("")] });
   if (k === "invoice") Object.assign(e, { currency: "", incoterm: "" });
-  // the commercial invoice says whether it states the goods' origin, certified by the exporter: unticked until its sender
-  // ticks it, or the reader finds it printed (Customs Instruction 43/2024)
-  if (type === "INV") Object.assign(e, { originCertified: false });
+  // the commercial invoice says whether it states the goods' origin, certified by the exporter, where that decides the
+  // certificate of origin: unticked until its sender ticks it, or the reader finds it printed (Customs Instruction 43/2024)
+  if (type === "INV" && originGroup(s.origin.country) === "other" && !otherOrigin(s)) Object.assign(e, { originCertified: false });
   // a proforma states how long it is valid: paid in advance, the importer pays within it; under a credit, it may state
   // the day the buyer is to open the credit by
   if (type === "PROFORMA") Object.assign(e, { validUntil: "", ...(s.payment === "lc" ? { creditBy: "" } : {}) });
@@ -377,17 +377,7 @@ function Fields({ type, value, onChange, s, st, doubt, filled, by }: { type: Doc
         {type === "INV" && s?.payment === "lc" && text("buyerName", tx("Made out to, as the invoice names the buyer", "صادرة باسم، كما تذكر الفاتورة المشتري"))}
         {/* an invoice whose goods ship in parts, each on a file of its own: this file's part is what its packing list lists */}
         {type === "INV" && <label className="flex items-center gap-2 text-[13px] sm:col-span-2"><input id="e-partial" type="checkbox" checked={!!value.partial} onChange={(e) => set({ partial: e.target.checked })} className="size-4" />
-          {tx("Partial shipment: this shipment carries part of the invoice's goods, as its packing list lists them", "شحنة جزئية: تحمل هذه الشحنة جزءاً من بضاعة الفاتورة، كما تذكرها قائمة التعبئة")}</label>}
-        {/* the invoice states the goods' origin with its exporter's certification ("we certify that the goods are of the
-            origin shown"): it stands for the certificate of origin; without it, one is asked (Customs Instruction 43/2024).
-            Where the file asks one anyway (a duty-free origin, an agency's, the credit's, a party's), it says nothing more */}
-        {type === "INV" && <div className="sm:col-span-2">
-          <label className="flex items-center gap-2 text-[13px]"><input id="e-originCertified" type="checkbox" checked={!!value.originCertified} onChange={(e) => set({ originCertified: e.target.checked })} className={cx("size-4", d("originCertified"))} />
-            {tx("The invoice states the goods' origin, certified by the exporter", "تذكر الفاتورة منشأ البضاعة مصدّقاً من المصدِّر")}</label><Check k="originCertified" />
-          {s && originGroup(s.origin.country) === "other" && !s.checklist.some((i) => i.type === "COO" && (i.rule !== "O-COO-INV" || !!i.doc) && !i.question) && <p className="mt-1 ps-6 text-[12px] text-muted">{value.originCertified
-            ? tx("No certificate of origin is needed (Customs Instruction 43/2024).", "لا تلزم شهادة منشأ (التعليمات الجمركية 43/2024).")
-            : tx("Left unticked, a certificate of origin is asked for instead (Customs Instruction 43/2024).", "إن لم تُحدَّد، تُطلب شهادة منشأ (التعليمات الجمركية 43/2024).")}</p>}
-        </div>}
+          {tx("Only part of this invoice's goods are in this shipment", "لا تحمل هذه الشحنة إلا جزءاً من بضاعة هذه الفاتورة")}</label>}
         {/* medical, health and cosmetic products: the Ministry of Health releases them on an invoice naming their maker */}
         {type === "INV" && !!s?.checklist.some((i) => i.rule === "G-RELREQ") && text("producerName", tx("Maker, as the invoice names it", "الشركة المصنعة كما تذكرها الفاتورة"))}
         {/* the seller's bank a pro-forma states: the credit is advised, and paid, through it (an invoice's, where it was read) */}
@@ -569,14 +559,14 @@ function Fields({ type, value, onChange, s, st, doubt, filled, by }: { type: Doc
         </div>
       )}
       {k && <LinesEditor kind={k} type={type} lines={value.lines ?? []} onChange={(lines) => set({ lines })} origin={s?.origin.country ?? "CN"} currency={value.currency ?? s?.currency ?? "USD"}
-        standsFor={type === "INV" && !value.partial && !!s && packingWaivable(st, s) && s.checklist.some((i) => i.type === "PL" && !i.question && !i.doc)}
         codes={fileCodes(s)} foodGoods={!!s?.lines.some((l) => isFoodBy(lineOf(l.hs)?.agencies ?? []))} />}
+      {type === "INV" && s && <StandsIn value={value} set={set} s={s} st={st} mark={d} />}
     </div>
   );
 }
 
 /** The goods lines a document lists: one card per line, each code looked up in Kuwait's tariff as it is typed. */
-function LinesEditor({ kind, type, lines, onChange, origin, currency, codes, foodGoods, standsFor }: { kind: Kind; type: DocType; lines: Line[]; onChange: (l: Line[]) => void; origin: string; currency: string; codes: string[]; foodGoods: boolean; standsFor?: boolean }) {
+function LinesEditor({ kind, type, lines, onChange, origin, currency, codes, foodGoods }: { kind: Kind; type: DocType; lines: Line[]; onChange: (l: Line[]) => void; origin: string; currency: string; codes: string[]; foodGoods: boolean }) {
   const tx = useTx();
   const doubt = useContext(Doubt), filled = useContext(Filled), missing = useContext(Missing), law = useContext(Law);
   const mark = (k: string) => (missing.includes(k) ? required : doubt.includes(k) ? doubtful : filled.includes(k) && autofilled);
@@ -679,15 +669,63 @@ function LinesEditor({ kind, type, lines, onChange, origin, currency, codes, foo
           );
         })}
       </ol>
-      {/* an invoice giving each line's packages and gross and net weight stands for the packing list (Customs Instruction
-          43/2024): said where it would here, and once every line has them */}
-      {standsFor && <p className="mt-2 text-[12px] text-muted">{weights && lines.length && lines.every((l) => l.packages > 0 && l.grossKg > 0 && l.netKg > 0)
-        ? tx("Every line gives its packages and gross and net weight: no packing list is needed (Customs Instruction 43/2024).", "يذكر كل بند طروده ووزنه القائم والصافي: لا تلزم قائمة تعبئة (التعليمات الجمركية 43/2024).")
-        : tx("Give every line its packages and gross and net weight, and no packing list is needed (Customs Instruction 43/2024).", "اذكروا لكل بند طروده ووزنه القائم والصافي، ولا تلزم قائمة تعبئة (التعليمات الجمركية 43/2024).")}</p>}
       <div className="mt-2 flex flex-wrap gap-2">
         <button type="button" onClick={() => onChange([...lines, blank(lines[lines.length - 1]?.origin ?? origin)])} className={btn.ghost}><Plus className="size-4" />{tx("Add a line", "أضيفوا بنداً")}</button>
         {kind === "invoice" && type !== "PROFORMA" && !weights && <button type="button" onClick={() => setWeighed(true)} className={btn.ghost}><Plus className="size-4" />{tx("Add packages and weights", "أضيفوا الطرود والأوزان")}</button>}
       </div>
+    </div>
+  );
+}
+
+/** Another certificate of origin on the file (a duty-free origin's, PAAF's, the credit's, one asked or already sent). */
+const otherOrigin = (s: Shipment) => s.checklist.some((i) => i.type === "COO" && !i.question && (i.rule !== "O-COO-INV" || !!i.doc));
+
+/**
+ * On the commercial invoice: the certificate of origin and the packing list it can stand in for (Customs Instruction
+ * 43/2024), one row each, saying whether the file will need it and what would make it unnecessary. The certificate's
+ * row only where the invoice decides it (goods from outside the GCC and the Arab states, no other certificate on the
+ * file); the packing list's only while the file still asks for one.
+ */
+function StandsIn({ value, set, s, st, mark }: { value: Entered; set: (p: Partial<Entered>) => void; s: Shipment; st: Pick<State, "docs">; mark: (k: string) => string | false | undefined }) {
+  const tx = useTx();
+  const { L } = useT();
+  const origin = originGroup(s.origin.country) === "other" && !otherOrigin(s);
+  const packing = !s.bulk && s.checklist.some((i) => i.type === "PL" && !i.question && !i.doc);
+  if (!origin && !packing) return null;
+  const lines = value.lines ?? [];
+  const weighed = lines.length > 0 && lines.every((l) => l.packages > 0 && l.netKg > 0 && l.grossKg > 0);
+  // (why the file needs a packing list whatever the invoice gives)
+  const why = value.partial ? "partial" : packingKept(st, s);
+  const kept = why === "partial" ? tx("this shipment carries only part of the invoice, and the packing list shows which part", "لا تحمل هذه الشحنة إلا جزءاً من الفاتورة، وتبيّن قائمة التعبئة أيّ جزء")
+    : why === "credit" ? tx("the letter of credit calls for it", "يطلبها الاعتماد المستندي")
+    : why === "food" ? tx("for food it gives each item's batch and expiry date", "تذكر للأغذية تشغيلة كل صنف وتاريخ انتهائه") : undefined;
+  const country = L(COUNTRY[s.origin.country] ?? { en: s.origin.country, ar: s.origin.country });
+  const row = (name: string, needless: boolean, says: string, control?: React.ReactNode) => (
+    <li className="px-4 py-3">
+      <div className="flex items-start gap-2">
+        {needless ? <CircleCheck className="mt-0.5 size-4 shrink-0 text-ok" /> : <CircleDashed className="mt-0.5 size-4 shrink-0 text-muted" />}
+        <div className="min-w-0 text-[13px]"><span className="font-medium">{name}</span><span className="text-muted"> · {says}</span></div>
+      </div>
+      {control}
+    </li>
+  );
+  return (
+    <div className="mt-4 rounded-xl border border-line">
+      <div className="border-b border-line px-4 py-2.5">
+        <div className="text-[13px] font-semibold">{tx("Certificate of origin and packing list", "شهادة المنشأ وقائمة التعبئة")}</div>
+        <p className="text-[12px] text-muted">{tx("The invoice can stand in for either (Customs Instruction 43/2024).", "يمكن أن تقوم الفاتورة مقام أيٍّ منهما (التعليمات الجمركية 43/2024).")}</p>
+      </div>
+      <ul className="divide-y divide-line">
+        {origin && row(tx("Certificate of origin", "شهادة المنشأ"), !!value.originCertified,
+          value.originCertified ? tx("Not needed: the invoice stands in for it.", "لا تلزم: تقوم الفاتورة مقامها.") : tx("Needed: one from a chamber of commerce will be requested.", "تلزم: ستُطلب شهادة من غرفة التجارة."),
+          <label className="ms-6 mt-2 flex items-start gap-2 text-[13px]"><input id="e-originCertified" type="checkbox" checked={!!value.originCertified} onChange={(e) => set({ originCertified: e.target.checked })} className={cx("mt-0.5 size-4 shrink-0", mark("originCertified"))} />
+            <span>{tx("The invoice declares where the goods were made, and the exporter certifies it", "تذكر الفاتورة بلد صنع البضاعة، ويصدّق المصدّر على ذلك")}
+              <span className="block text-[12px] text-muted">{tx(`Usually a line such as "We certify that these goods originate in ${country}."`, `وتكون عادةً عبارة مثل: "نشهد بأن منشأ هذه البضاعة ${country}."`)}</span><Check k="originCertified" /></span></label>)}
+        {packing && row(tx("Packing list", "قائمة التعبئة"), !kept && weighed,
+          kept ? `${tx("Needed:", "تلزم:")} ${kept}.`
+            : weighed ? tx("Not needed: every line gives its packages and weights.", "لا تلزم: يذكر كل بند طروده وأوزانه.")
+            : tx("Needed, unless every line above gives its packages, net weight and gross weight.", "تلزم، ما لم يذكر كل بند أعلاه طروده ووزنه الصافي والقائم."))}
+      </ul>
     </div>
   );
 }
