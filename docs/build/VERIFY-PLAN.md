@@ -4,9 +4,10 @@ Asked for by the owner on 31 October 2026, with the release of that day: every f
 every element on each step's screens, checked against what it must do, by a named method, with its evidence; nothing in
 the product left off the list. The plan is about the plumbing (the owner, 31 October): that every act works end to end,
 reaches the right parties and leaves the right data. Design and wording are not its subject: they are recorded only
-where they stop a party from acting or would make it act wrongly, and otherwise left to the owner's own runs. It continues `FINISH-PLAN.md` (its rules, severities and decisions stand) and
-`CHECK-PLAN.md` (the mechanics, and its §5, the checks still to build, scheduled here as stage 3). Findings go on in
-`FINDINGS.md`, numbered from 63.
+where they stop a party from acting or would make it act wrongly, and otherwise left to the owner's own runs.
+
+It continues `FINISH-PLAN.md` (its rules, severities and decisions stand) and `CHECK-PLAN.md` (the mechanics, and its
+§5, the checks still to build, scheduled here as stage 3). Findings go on in `FINDINGS.md`, numbered from 63.
 
 ## 1. How the work runs
 
