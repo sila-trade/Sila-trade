@@ -376,8 +376,8 @@ function Fields({ type, value, onChange, s, st, doubt, filled, by }: { type: Doc
         {/* under a credit the invoice is made out to the applicant (UCP 600 Art. 18(a)(ii)) */}
         {type === "INV" && s?.payment === "lc" && text("buyerName", tx("Made out to, as the invoice names the buyer", "صادرة باسم، كما تذكر الفاتورة المشتري"))}
         {/* an invoice whose goods ship in parts, each on a file of its own: this file's part is what its packing list lists */}
-        {type === "INV" && <label className="flex items-center gap-2 text-[13px] sm:col-span-2"><input id="e-partial" type="checkbox" checked={!!value.partial} onChange={(e) => set({ partial: e.target.checked })} className="size-4" />
-          {tx("Only part of this invoice's goods are in this shipment", "لا تحمل هذه الشحنة إلا جزءاً من بضاعة هذه الفاتورة")}</label>}
+        {type === "INV" && <label className="flex items-start gap-2 text-[13px] sm:col-span-2"><input id="e-partial" type="checkbox" checked={!!value.partial} onChange={(e) => set({ partial: e.target.checked })} className="mt-0.5 size-4 shrink-0" />
+          <span>{tx("Partial shipment", "شحنة جزئية")}<span className="block text-[12px] text-muted">{tx("Tick if this invoice covers more goods than this shipment carries, the rest shipping separately.", "حدّدوها إذا كانت الفاتورة تشمل بضاعة أكثر مما تحمله هذه الشحنة، ويُشحن الباقي على حدة.")}</span></span></label>}
         {/* medical, health and cosmetic products: the Ministry of Health releases them on an invoice naming their maker */}
         {type === "INV" && !!s?.checklist.some((i) => i.rule === "G-RELREQ") && text("producerName", tx("Maker, as the invoice names it", "الشركة المصنعة كما تذكرها الفاتورة"))}
         {/* the seller's bank a pro-forma states: the credit is advised, and paid, through it (an invoice's, where it was read) */}
@@ -696,7 +696,7 @@ function StandsIn({ value, set, s, st, mark }: { value: Entered; set: (p: Partia
   const weighed = lines.length > 0 && lines.every((l) => l.packages > 0 && l.netKg > 0 && l.grossKg > 0);
   // (why the file needs a packing list whatever the invoice gives)
   const why = value.partial ? "partial" : packingKept(st, s);
-  const kept = why === "partial" ? tx("this shipment carries only part of the invoice, and the packing list shows which part", "لا تحمل هذه الشحنة إلا جزءاً من الفاتورة، وتبيّن قائمة التعبئة أيّ جزء")
+  const kept = why === "partial" ? tx("in a partial shipment the packing list shows which of the invoice's goods this shipment carries", "في الشحنة الجزئية تبيّن قائمة التعبئة أيّ بضاعة الفاتورة تحملها هذه الشحنة")
     : why === "credit" ? tx("the letter of credit calls for it", "يطلبها الاعتماد المستندي")
     : why === "food" ? tx("for food it gives each item's batch and expiry date", "تذكر للأغذية تشغيلة كل صنف وتاريخ انتهائه") : undefined;
   const country = L(COUNTRY[s.origin.country] ?? { en: s.origin.country, ar: s.origin.country });
