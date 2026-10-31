@@ -62,7 +62,7 @@ function entered(type: string): Entered {
   const s = file(), day = iso(now).slice(0, 10), base = { number: `${type}-${n}`, date: day } as Entered;
   const lines = s.lines.map((l) => ({ ...l, desc: l.desc ?? { en: "Lamps", ar: "مصابيح" }, qty: 100, unit: "pcs", unitPrice: 10, value: 1000, netKg: 100, grossKg: 110, packages: 10, origin: s.origin.country }));
   // (the invoice states the goods' origin, certified by the exporter: Customs Instruction 43/2024)
-  if (type === "INV" || type === "PROFORMA") return { ...base, currency: "USD", incoterm: s.incoterm, lines, ...(type === "INV" ? { originCertified: true } : {}) };
+  if (type === "INV" || type === "PROFORMA") return { ...base, currency: "USD", incoterm: s.incoterm, lines, };
   if (type === "PL") return { ...base, lines };
   if (TRANSPORT.includes(type)) return { ...base, consignee: !banks() ? s.importer : s.billKind === "paper" ? s.exporter : s.bank ?? s.importer, packages: 10, grossKg: 110, pol: "Origin", pod: "Kuwait" };
   if (type === "LC") return { ...base, currency: "USD", total: s.mode === "land" ? 500 : 100_000, latestShipment: iso(now + 30 * DAY).slice(0, 10), validUntil: iso(now + 60 * DAY).slice(0, 10), availableWith: "Any bank" };

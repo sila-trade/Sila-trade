@@ -1203,10 +1203,6 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
   }
   // a certificate of origin's legalisation, where it says so
   if (asked("legalised") && /\blegali[sz](ed|ation)\b/i.test(text)) put("legalised", true, 0.8);
-  // an invoice's certification of the goods' origin, where it prints one ("we certify that the goods are of the origin
-  // shown"; "نشهد بأن البضاعة من منشأ"), never a bare "country of origin" or "declared origin": its sender confirms it
-  // (Customs Instruction 43/2024)
-  if (asked("originCertified") && (/\b(certify|certifies|certified|declare|declares|declared)\s+that\b[\s\S]{0,200}?\borigin/i.test(text) || /(نشهد|نقر|نصادق|يشهد)[\s\S]{0,200}?منشأ/.test(text))) put("originCertified", true, 0.8);
   for (const k of ["packages", "grossKg", "netKg"] as const) if (asked(k) && !(k in r)) { const f = labeled(rows, LABEL[k]!, false, figureFirst), n = f && (k === "packages" ? countIn : amountIn)(f.s); if (n !== undefined) put(k, n, Math.min(0.9, f!.conf)); }
   return Object.fromEntries(Object.entries(r).filter(([k]) => k === "lines" || k === "covers" || asked(k as Scalar))) as Reading;
 }

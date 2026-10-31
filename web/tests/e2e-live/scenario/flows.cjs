@@ -286,8 +286,6 @@ function flows(k) {
       if (l.model && (await p.locator(`#l${i}-model`).count())) await p.fill(`#l${i}-model`, l.model);
       if (await p.locator(`#l${i}-origin`).count()) await p.locator(`#l${i}-origin`).selectOption(l.origin).catch(() => {});
     }
-    // (the invoice certifies the goods' origin, as it prints: no certificate of origin needed, Customs Instruction 43/2024)
-    if (await p.locator("#e-originCertified").count()) await p.locator("#e-originCertified").check();
   };
   /** the certificate of origin's goods lines, as it lists them */
   const originLines = (f) => async (p) => {

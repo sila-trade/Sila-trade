@@ -1,7 +1,7 @@
 import { docOn, originGroup, POSTS, TRANSPORT_ITEMS } from "./catalog";
 import { HOME } from "./home";
 import { nowIso } from "./env";
-import { docOf, exportDeclOf, leavesFrom, linesOf, shippedInvoice } from "./engine";
+import { docOf, exportDeclOf, leavesFrom, linesOf, shippedInvoice, withOrigin } from "./engine";
 import { tariffQty } from "./filing";
 import type { Doc, DocType, Shipment, State } from "./types";
 
@@ -23,7 +23,7 @@ export function wcoDataset(st: State, s: Shipment) {
   // (of an invoice shipped in partial shipments, the part this file carries)
   const inv = shippedInvoice(st, s), pl = docOf(st, s, "PL"), coo = docOf(st, s, "COO");
   const tr = TRANSPORT_ITEMS.map((t) => docOf(st, s, t)).find(Boolean);
-  const lines = inv?.lines ?? linesOf(s);
+  const lines = inv?.lines ? withOrigin(st, s, inv.lines) : linesOf(s);
   const party = (id?: string) => {
     const o = id ? st.orgs[id] : undefined;
     return o ? { Name: o.name.en, ID: o.ids.cr ?? o.ids.brokerLicence ?? o.kyb?.checks.registry.ref ?? o.id, Address: { Line: o.city.en, CountryCode: o.country } } : undefined;

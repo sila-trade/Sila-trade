@@ -3,7 +3,7 @@ import { CONTACT, HOME, isHome } from "./home";
 import { type Bi, lowerFirst, arDaysOf, arDocs, arDocsOf, arFiles, arFor, arN, enDays, noStop, owns, side, termsIn, upperFirst } from "../i18n";
 import { againName, AGENT_NAME, agentRole, BILL_KINDS, CARRIAGE_TYPES, WAYBILLS, COUNTRY, DOC, billOn, docOn, FROM_ABROAD, hasAgent, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, readField, RULES, sellerCarries, TRANSPORT_ITEMS, paymentOf } from "./catalog";
 import { INCOTERM_RULES } from "./incoterms";
-import { packingListOwed, repack, reorigin, ruleApplies, wanted, ruleDueAt, BALANCE, hasArrived, heldForBalance, invoiceCurrency, originalsHow, inParts, shippedInvoice, barredOrigin, addDays, canonRule, paperOf, addEvent, ruleNote, orderOf, kybNeed, containerList, creditDoc, isClosed, isDeclared, blComplete, blDraft, buildChecklist, exemptible, goodToAdd, itemFor, DAY, docOf, dueAt, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, fileParties, namedParties, readDocument, recheck, repay, rerule, reterms, retariff, recarry, nameItems, handable, suppliersOf, land, shipped, rulesAt, stage, standInLines, uid, creditBank, orderBill, postNotice } from "./engine";
+import { inAsk, isAsk, packingListOwed, repack, reorigin, ruleApplies, wanted, ruleDueAt, BALANCE, hasArrived, heldForBalance, invoiceCurrency, originalsHow, inParts, shippedInvoice, barredOrigin, addDays, canonRule, paperOf, addEvent, ruleNote, orderOf, kybNeed, containerList, creditDoc, isClosed, isDeclared, blComplete, blDraft, buildChecklist, exemptible, goodToAdd, itemFor, DAY, docOf, dueAt, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, fileParties, namedParties, readDocument, recheck, repay, rerule, reterms, retariff, recarry, nameItems, handable, suppliersOf, land, shipped, rulesAt, stage, standInLines, uid, creditBank, orderBill, postNotice } from "./engine";
 import { barredBy, goodsName, type KwLine, linesUnder, tariffLines, tariffReady } from "./tariff";
 import { filesUnder } from "./regulation/impact";
 import { type CircularReading, proposes, readCircular } from "./regulation/circular";
@@ -63,8 +63,8 @@ export function applyTariff(st: State, s: Shipment) {
 
 /**
  * What the invoice stands for follows it (Customs Instruction 43/2024): the packing list, once it gives each line's
- * packages and weights (repack), and the certificate of origin, once it states the goods' origin with its exporter's
- * certification (reorigin). Each comes off while unsent, or back where it is owed again; the file's history says why,
+ * packages and weights (repack), and the certificate of origin, once it gives each line's origin, which its sender's
+ * signature certifies (reorigin). Each comes off while unsent, or back where it is owed again; the file's history says why,
  * and its owner is asked for it on its request, as for a document the rules add (applyRules). One the rules have just
  * put back (`fresh`) comes off unseen.
  */
@@ -87,8 +87,8 @@ export function applyInvoice(st: State, s: Shipment, fresh: ChecklistItem[] = []
   for (const it of packed.dropped) off(it, b("the invoice gives each line's packages and gross and net weight", "تذكر الفاتورة طرود كل بند ووزنه القائم والصافي"));
   const why = packed.added.length ? packingListOwed(st, s) : undefined;
   for (const it of packed.added) on(it, why ?? b("", ""));
-  for (const it of origin.dropped) off(it, b("the invoice states the goods' origin, certified by the exporter", "تذكر الفاتورة منشأ البضاعة مصدّقاً من المصدِّر"));
-  for (const it of origin.added) on(it, b("The invoice doesn't state the goods' origin with the exporter's certification (Customs Instruction 43/2024)", "لا تذكر الفاتورة منشأ البضاعة مصدّقاً من المصدِّر (التعليمات الجمركية 43/2024)"));
+  for (const it of origin.dropped) off(it, b("the invoice gives each line's origin", "تذكر الفاتورة منشأ كل بند"));
+  for (const it of origin.added) on(it, b("The invoice doesn't give each line's origin (Customs Instruction 43/2024)", "لا تذكر الفاتورة منشأ كل بند (التعليمات الجمركية 43/2024)"));
   return { added: [...packed.added, ...origin.added], dropped: [...packed.dropped, ...origin.dropped] };
 }
 
@@ -1026,7 +1026,7 @@ export type Confirmed = {
  */
 export type Entered = Partial<Pick<Doc,
   | "number" | "date" | "currency" | "incoterm" | "total" | "packages" | "grossKg" | "netKg" | "vessel" | "voyage" | "flight" | "plate" | "container"
-  | "validUntil" | "issuedIn" | "form" | "lines" | "consignee" | "covers" | "legalised" | "originCertified" | "dutyPaid" | "entitlement" | "partial" | "holder" | "producer" | "producerName" | "verifyRef" | "produced" | "body"
+  | "validUntil" | "issuedIn" | "form" | "lines" | "consignee" | "covers" | "legalised" | "dutyPaid" | "entitlement" | "partial" | "holder" | "producer" | "producerName" | "verifyRef" | "produced" | "body"
   | "inspectedAt" | "ter" | "gcc" | "basis" | "latestShipment" | "creditBy" | "freeUntil" | "calls" | "creditRef" | "buyerName" | "premium" | "effective" | "cover" | "availableWith" | "rules" | "presentationDays" | "tolerance" | "marks"
   | "payBank" | "payBic" | "payAccount" | "advance" | "partials" | "charterParty">> & {
   /** the authority, chamber, carrier or body named on the document as its issuer */
@@ -1190,6 +1190,8 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   const forOwner = it.owner !== a.org && (addsFor(st, s, a, it) || sendsFor(s, a, it));
   const doc = readDocument(s, type, a.org, a.person, now(), { flaws, source: via, number, ...(forOwner ? { issuer: it.owner } : {}) });
   if (forOwner) doc.addedFor = it.owner;
+  // a document a party asked for is its asker's and its sender's alone, and says so on itself (view.ts seesDoc)
+  if (it.addedBy === "asked" && it.asker && !it.question) doc.asker = it.asker;
   applyEntered(doc, entered);
   keepFileCodes(s, doc, entered);
   if (TRANSPORT_ITEMS.includes(type)) loadedAt(s, doc.pol, doc.polCode);
@@ -1313,7 +1315,7 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
     answerWith(st, s, doc.id);
   }
   // a document the prepared declaration is made from, sent again: the broker checks the sheet against it before approving
-  if (s.declaration.state === "draft" && s.broker && a.org !== s.broker && doc.version > 1 && usersOf(st, s, type).includes(s.broker) && st.orgs[s.broker])
+  if (s.declaration.state === "draft" && s.broker && a.org !== s.broker && doc.version > 1 && !doc.asker && usersOf(st, s, type).includes(s.broker) && st.orgs[s.broker])
     notify(st, "broker", s.broker, b(`The ${lowerFirst(docOn(s, type).en)} changed after the declaration was prepared · ${s.id}`, `تغيّرت ${docOn(s, type).ar} بعد إعداد البيان · ${s.id}`),
       b("Check the declaration sheet against the new version before approving it.", "راجعوا ورقة البيان مقابل النسخة الجديدة قبل اعتماده."), `/broker/declaration/?id=${s.id}`, { mail: "update" });
   // asked by the importer's bank: the importer's upload is its answer, and goes to that bank as it is sent
@@ -1353,11 +1355,18 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
     // (what Sila found may run to several sentences: the notice ends as each of them does)
     // (a document Sila doesn't know by its kind, by the name it was asked by)
     const what = type === "OTHER" ? it.label : docOn(s, type);
-    if (failed) tellImporterOf(st, s, a, b(`${what.en} needs correction · ${s.id}`, `${what.ar} بحاجة إلى تصحيح · ${s.id}`),
+    // a document another company asked for is that company's: it hears it is in, and the importer only where it asked or
+    // sent it itself (engine.ts isAsk)
+    if (!failed && isAsk(it) && it.asker && it.asker !== s.importer && it.asker !== a.org && st.orgs[it.asker])
+      notify(st, wsOf(st, it.asker), it.asker, b(`${by.en} sent the ${lowerFirst(what.en)} you asked for · ${s.id}`, `أرسلت ${by.ar} ما طلبتموه: ${what.ar} · ${s.id}`),
+        b(`${s.id} · ${s.goods.en}`, `${s.id} · ${s.goods.ar}`), fileHref(wsOf(st, it.asker), s.id), { mail: "received" });
+    const importers = inAsk(it, s.importer);
+    if (importers && failed) tellImporterOf(st, s, a, b(`${what.en} needs correction · ${s.id}`, `${what.ar} بحاجة إلى تصحيح · ${s.id}`),
       b(`Back with ${back.en} for correction${noStop(why.en)}.`, `عاد إلى ${back.ar} للتصحيح${noStop(why.ar)}.`), "update");
-    else if (s.autoRelease) tellImporterOf(st, s, a, b(`${what.en} submitted · ${s.id}`, `قُدّم ${what.ar} · ${s.id}`),
+    // (an ask's document goes on to nobody)
+    else if (importers && s.autoRelease && !isAsk(it)) tellImporterOf(st, s, a, b(`${what.en} submitted · ${s.id}`, `قُدّم ${what.ar} · ${s.id}`),
       b(`by ${by.en}, and sent on to the parties who use it`, `من ${by.ar}، وأُرسل إلى الأطراف التي تستخدمه`));
-    else tellImporterOf(st, s, a, b(`${what.en} submitted · ${s.id}`, `قُدّم ${what.ar} · ${s.id}`), b(`by ${by.en}`, `من ${by.ar}`), "received");
+    else if (importers) tellImporterOf(st, s, a, b(`${what.en} submitted · ${s.id}`, `قُدّم ${what.ar} · ${s.id}`), b(`by ${by.en}`, `من ${by.ar}`), "received");
   }
   tellBrokerIfReady(st, s);
   // the supplier's first document takes the order on, when it hadn't answered it
@@ -2977,9 +2986,6 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
     const from = s.origin.from ?? s.origin.country;
     s.origin = { country: c.origin, ...(from !== c.origin ? { from } : {}), ...(s.origin.place ? { place: s.origin.place } : {}), ...(s.origin.locode ? { locode: s.origin.locode } : {}) };
     s.lines = s.lines.map((l) => (l.estimate ? { ...l, origin: c.origin! } : l));
-    // an invoice in that was never asked whether it states the origin certified (sent under a GCC or Arab origin, or
-    // before the question was asked) counts as not stating it under the new origin, until a corrected one does
-    for (const i of s.checklist) if (i.type === "INV" && !i.question && i.doc && st.docs[i.doc]?.originCertified === undefined) i.originUnasked = i.doc;
     // the certificate of origin's form follows (GCC, Arab, other), and the goods' approvals by origin
     const moved = recarry(st, s), goods = retariff(st, s);
     moved.added.push(...goods.added); moved.dropped.push(...goods.dropped);
@@ -6377,7 +6383,7 @@ export function withdrawAsk(st: State, a: Actor, shipId: string, key: string) {
   for (const r of st.requests) if (r.shipment === s.id && r.keys.includes(key)) { r.keys = r.keys.filter((k) => k !== key); if (!r.keys.length && r.state === "open" && r.to !== s.importer) r.state = "done"; }
   addEvent(s, now(), b(`${orgName(st, a.org).en} no longer asks for the ${lowerFirst(it.label.en)}`, `لم تعد ${orgName(st, a.org).ar} تطلب ${it.label.ar}`), nameOf(st, a));
   // the invoice's own reason may still call for it (Customs Instruction 43/2024: a certificate of origin where the
-  // invoice doesn't state the origin certified, a packing list where it doesn't give each line's packages and weights):
+  // invoice doesn't give each line's origin, a packing list where it doesn't give each line's packages and weights):
   // asked again for that reason, its sender told why, in place of hearing it is no longer asked
   const again = it.type === "COO" || it.type === "PL" ? applyInvoice(st, s).added.some((x) => x.type === it.type && x.owner === it.owner) : false;
   if (!again) notify(st, wsOf(st, it.owner), it.owner, b(`A document is no longer asked · ${s.id}`, `لم يعد مستند مطلوباً · ${s.id}`), b(`${orgName(st, a.org).en} withdrew its ask for the ${lowerFirst(it.label.en)}.`, `سحبت ${orgName(st, a.org).ar} طلبها ${it.label.ar}.`), fileHref(wsOf(st, it.owner), s.id), { mail: "update" });

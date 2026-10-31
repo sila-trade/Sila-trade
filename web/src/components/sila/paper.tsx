@@ -8,7 +8,7 @@ import { type Bi, arSteps, owns } from "@/lib/i18n";
 import { COUNTRY, docOn, POSTS, readField } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
 import { refusal } from "@/lib/sila/actions";
-import { leavesFrom } from "@/lib/sila/engine";
+import { leavesFrom, statesOrigin } from "@/lib/sila/engine";
 import { LIVE } from "@/lib/mode";
 import { AGENT, askAmendment, askSurrender, eblToPaper, surrenderElsewhere, surrenderEbl } from "@/lib/sila/store";
 import { surrenderee } from "@/lib/sila/parties";
@@ -93,9 +93,9 @@ export function Paper({ doc, st }: { doc: Doc; st: State }) {
         {isGoods && <>
           <Box label={tx("Exporter / seller", "المصدّر / البائع")}>{L(st.orgs[ship?.exporter ?? doc.issuer]?.name ?? { en: "—", ar: "—" })}</Box>
           <Box label={tx("Consignee / buyer", "المرسل إليه / المشتري")}>{L(imp?.name ?? { en: "—", ar: "—" })}{imp?.ids.importLicence && <div className="text-[11.5px] text-muted">{tx("Import licence", "رخصة الاستيراد")} {imp.ids.importLicence}</div>}</Box>
-          {/* the origin as the invoice states it: with its exporter's certification it stands for the certificate of origin
-              (Customs Instruction 43/2024) */}
-          {doc.type === "INV" && (said.length > 0 || doc.originCertified !== undefined) && <Box label={tx("Origin", "المنشأ")}>{said.length ? said.map((cc) => L(COUNTRY[cc] ?? { en: cc, ar: cc })).join(lang === "ar" ? "، " : ", ") : tx("Not stated", "غير مذكور")}{doc.originCertified !== undefined && <div className="text-[11.5px] text-muted">{doc.originCertified ? tx("Certified by the exporter", "مصدّق من المصدِّر") : tx("Not certified by the exporter", "غير مصدّق من المصدِّر")}</div>}</Box>}
+          {/* the origin as the invoice states it: on each line, it stands for the certificate of origin (Customs Instruction
+              43/2024) */}
+          {doc.type === "INV" && lines.length > 0 && <Box label={tx("Origin", "المنشأ")}>{said.length ? said.map((cc) => L(COUNTRY[cc] ?? { en: cc, ar: cc })).join(lang === "ar" ? "، " : ", ") : tx("Not stated", "غير مذكور")}{said.length > 0 && !statesOrigin(doc) && <div className="text-[11.5px] text-muted">{tx("Not on every line", "ليس في كل بند")}</div>}</Box>}
           {doc.type === "INV" && <><Box label={tx("Terms", "الشروط")}>{[doc.incoterm, doc.currency].filter(Boolean).join(" · ") || "—"}</Box><Box label={tx("Transport", "النقل")}>{ship ? <>{L(leavesFrom(ship))} <span className="inline-block rtl:-scale-x-100">→</span> {L(POSTS[ship.post].name)}</> : "—"}</Box></>}
           {doc.type === "COO" && <><Box label={tx("Country of origin", "بلد المنشأ")}>{ship ? L(COUNTRY[ship.origin.country] ?? { en: ship.origin.country, ar: ship.origin.country }) : "—"}</Box>
             {doc.legalised !== undefined && <Box label={tx("Legalisation", "التصديق")}>{doc.legalised ? tx("Stamps present", "الأختام موجودة") : <span className="text-bad">{tx("Legalisation stamp missing", "ختم التصديق غير موجود")}</span>}</Box>}</>}

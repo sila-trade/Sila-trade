@@ -102,8 +102,8 @@ function matrix(k) {
         // packing list, Customs Instruction 43/2024; or, where the file says so, it gives none)
         async (p) => { const add = p.getByRole("button", { name: /^Add packages and weights$/ }); if (!f.bareInvoice && await add.count()) { await add.click(); await p.waitForTimeout(300); } },
         lineFields(lines(v), "invoice", !!f.bareInvoice),
-        // (the invoice certifies the goods' origin, as it prints, or doesn't where the file says so: Customs Instruction 43/2024)
-        async (p) => { if (await p.locator("#e-originCertified").count()) await p.locator("#e-originCertified").setChecked(!f.uncertified); }) });
+        // (each line gives its origin, or, where the file says so, the first doesn't: Customs Instruction 43/2024)
+        async (p) => { if (f.uncertified && await p.locator("#l0-origin").count()) await p.selectOption("#l0-origin", ""); }) });
     add(/^Packing list/, { pdf: (v) => C.packing({ ...g, lines: f.lines.map((l, i) => ({ ...l, packages: pkgs(v)[i] })) }, { number: `${f.key.toUpperCase()}-PL-${R.n}`, date: D.inv }),
       fill: (v) => all(fields({ number: `${f.key.toUpperCase()}-PL-${R.n}`, date: D.inv }), lineFields(f.lines.map((l, i) => ({ ...l, packages: pkgs(v)[i] })), "packing")) });
     const cooForm = /GCC/.test(R.cooLabel ?? "") ? "gcc" : /Arab/.test(R.cooLabel ?? "") ? "arab" : "general";

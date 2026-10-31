@@ -82,24 +82,6 @@ describe("a document's fields and goods, read where they are printed", () => {
     expect(r.lines![0]).toMatchObject({ desc: { value: "LED panel light 60x60, 40 W" }, hs: { value: "94051100" }, qty: { value: 1200, confidence: 1 }, unit: { value: "pcs" }, unitPrice: { value: 12.5 }, value: { value: 15000 }, origin: { value: "AE" } });
     // a line that runs on without figures continues the description above
     expect(r.lines![1].desc?.value).toBe("LED street light 120 W with photocell");
-    // the origin stated, but nothing certifies it
-    expect(r.originCertified).toBeUndefined();
-  });
-
-  it("an invoice's certification of the goods' origin, where it prints one (Customs Instruction 43/2024)", async () => {
-    const page = (said: string[]) => pdf([
-      { x: 48, y: 50, s: "Ningbo Everbright Lighting Co., Ltd.", size: 14 },
-      ...row(100, [[48, "Invoice no."], [200, "Date"]]),
-      ...row(114, [[48, "NB-INV-26-0091"], [200, "12 October 2026"]]),
-      ...row(140, [[48, "Declared origin: China"]]),
-      ...said.map((s, i) => ({ x: 48, y: 300 + 14 * i, s })),
-    ]);
-    const read = async (said: string[]) => (await readWithRules("INV", await page(said))).reading.originCertified;
-    expect(await read(["We hereby certify that the goods described above are of Chinese origin", "and that the particulars given are true and correct."])).toEqual({ value: true, confidence: 0.8 });
-    expect(await read(["Certified that the goods are of P.R.C. origin."])).toEqual({ value: true, confidence: 0.8 });
-    // a bare declared origin, or a certificate of origin named, certifies nothing
-    expect(await read(["Certificate of origin to follow by courier."])).toBeUndefined();
-    expect(await read([])).toBeUndefined();
   });
 
   it("a bill of lading: labels with their values beside them, every container read, one failing its check digit marked", async () => {

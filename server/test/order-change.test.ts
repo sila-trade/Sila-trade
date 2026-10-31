@@ -114,7 +114,7 @@ describe("a change to the order the supplier accepted", () => {
     COMMANDS.submitDocument(st, seller, id, inv.key, { name: "pi.pdf", size: 1000, sha256: "a".repeat(64) }, "link", undefined, { number: "PI-1", currency: "USD", total: 1000 } as never);
     const it2 = file(id).checklist.find((i) => i.type === "INV")!;
     COMMANDS.submitDocument(st, seller, id, it2.key, { name: "inv.pdf", size: 1000, sha256: "b".repeat(64) }, "link", undefined,
-      { number: "INV-1", currency: "USD", incoterm: "CFR Shuwaikh", total: 1000, originCertified: true, lines: [{ hs: "940542000000", desc: { en: "LED panels", ar: "ألواح LED" }, qty: 100, unit: "PCE", unitPrice: 10, value: 1000, origin: "CN", packages: 10, grossKg: 110, netKg: 100 }] } as never);
+      { number: "INV-1", currency: "USD", incoterm: "CFR Shuwaikh", total: 1000, lines: [{ hs: "940542000000", desc: { en: "LED panels", ar: "ألواح LED" }, qty: 100, unit: "PCE", unitPrice: 10, value: 1000, origin: "CN", packages: 10, grossKg: 110, netKg: 100 }] } as never);
     COMMANDS.correctDetails(st, imp, id, { codes: ["940591000000"] });
     expect(file(id).lines.map((l) => l.hs)).toEqual(["940591000000"]);
     expect(orderOf(file(id))?.change).toBeUndefined();
@@ -126,7 +126,7 @@ describe("a change to the order the supplier accepted", () => {
     COMMANDS.submitDocument(st, seller, id, pi.key, { name: "pi.pdf", size: 1000, sha256: "a".repeat(64) }, "link", undefined, { number: "PI-1", currency: "USD", total: 1000 } as never);
     const inv = file(id).checklist.find((i) => i.type === "INV")!;
     COMMANDS.submitDocument(st, seller, id, inv.key, { name: "inv.pdf", size: 1000, sha256: "b".repeat(64) }, "link", undefined,
-      { number: "INV-1", currency: "USD", incoterm: "CFR Shuwaikh", total: 1000, originCertified: true, lines: [{ hs: "940542000000", desc: { en: "LED panels", ar: "ألواح LED" }, qty: 100, unit: "PCE", unitPrice: 10, value: 1000, origin: "CN", packages: 10, grossKg: 110, netKg: 100 }] } as never);
+      { number: "INV-1", currency: "USD", incoterm: "CFR Shuwaikh", total: 1000, lines: [{ hs: "940542000000", desc: { en: "LED panels", ar: "ألواح LED" }, qty: 100, unit: "PCE", unitPrice: 10, value: 1000, origin: "CN", packages: 10, grossKg: 110, netKg: 100 }] } as never);
     COMMANDS.correctDetails(st, imp, id, { payment: "advance", codes: ["940591000000"] });
     expect(file(id).lines.map((l) => l.hs)).toEqual(["940591000000"]);
     expect(file(id).payment).toBe("open");

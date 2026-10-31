@@ -1,6 +1,6 @@
 import { agencyDue, bodyOf, forAgency } from "./agency";
 import { authority } from "./law";
-import { askedOnly, askersOf, balancePending, fileParties, fromFiling, gateOf, isDeclared, isOpen, partiesOf, RELEASED_BY } from "./engine";
+import { askedOnly, askerOfDoc, askersOf, inAsk, isAsk, balancePending, fileParties, fromFiling, gateOf, isDeclared, isOpen, partiesOf, RELEASED_BY } from "./engine";
 import { answersFor, CUSTOMS, govNeeds, govSkips, govUses, isGov } from "./gov";
 import { valuationUses } from "./value";
 import { clock } from "./env";
@@ -86,9 +86,11 @@ export function seesDoc(st: St, s: Shipment, org: string, id: string): boolean {
   const d = st.docs[id];
   if (!d) return false;
   if (st.orgs[org]?.kind === "operator") return true;
+  // a document a company on the file asked for: its asker's and its sender's alone, the importer's only where it is one
+  // of them (engine.ts isAsk)
+  const asker = askerOfDoc(st, s, id);
+  if (asker) return org === asker || org === d.submittedBy || org === d.issuer || org === d.addedFor;
   if (org === s.importer || org === d.submittedBy || org === d.issuer) return true;
-  // a document a company on the file asked for: it sees what is sent for it
-  if (s.checklist.some((i) => i.addedBy === "asked" && i.asker === org && i.doc === id)) return true;
   // the credit and the banks' own papers stay between the parties to the sale and their banks, whatever was sent before
   // (the one exception: a valuation query, where customs asks for proof of the price actually paid and the importer
   // chooses what to give it; WTO Valuation Decision 6.1)
@@ -157,7 +159,7 @@ export function askedBrief(st: Pick<State, "docs" | "orgs">, s: Shipment): Asked
  * to it); one it has no use for (the insurance paper the price already covers) it never gets, as its own view leaves out.
  */
 export const seesChecklist = (st: St, s: Shipment, org: string) =>
-  s.checklist.every((i) => !i.held && (!i.doc || seesDoc(st, s, org, i.doc) || (i.owner !== org && !usersOf(st, s, i.type).includes(org))));
+  s.checklist.every((i) => !i.held && (!i.doc || isAsk(i) || seesDoc(st, s, org, i.doc) || (i.owner !== org && !usersOf(st, s, i.type).includes(org))));
 
 /**
  * What the broker works with: everything the declaration, the agencies' applications and collecting the goods take.
@@ -211,6 +213,8 @@ export function usersOf(st: St, s: Shipment, type: DocType, id?: string, known?:
   // PAAF's import permit, to the supplier: the exporting country's phytosanitary or veterinary certificate is issued to
   // the conditions it sets (GCC Agricultural Quarantine Law, Art. 15(2))
   const seller = type === "PAAF" ? [s.exporter] : [];
+  // a document a party asked for goes to nobody: its asker sees it as it comes (seesDoc)
+  if (id && askerOfDoc(st, s, id)) return [];
   return [...new Set([...(broker ? [s.broker!] : []), ...carrier, ...seller, ...(issuesBl && SHIPPER_PAPERS.includes(type) && !sellerCarries(s.incoterm) ? [s.forwarder!] : []), ...gov, ...askers])]
     .filter((o) => o !== s.importer && o !== sender && !!st.orgs[o]);
 }
@@ -405,7 +409,18 @@ function releasedTo(st: State, org: string): State {
   const agencyOrgs = Object.values(st.orgs).filter((o) => o.kind === "agency");
   let changed = false;
   const shipments = st.shipments.map((s) => {
-    if (org === s.importer) { for (const id of docsOn(s)) seen.add(id); return s; }
+    // the importer sees the whole file, but what another company asked of a third and was sent for it: theirs alone
+    // (engine.ts isAsk)
+    if (org === s.importer) {
+      const theirs = new Set(docsOn(s).filter((id) => !seesDoc(st, s, org, id)));
+      for (const id of docsOn(s)) (theirs.has(id) ? hidden : seen).add(id);
+      if (!theirs.size && s.checklist.every((i) => inAsk(i, org))) return s;
+      hiddenOn.set(s.id, theirs);
+      changed = true;
+      return { ...s, docs: s.docs.filter((id) => !theirs.has(id)), checklist: s.checklist.filter((i) => inAsk(i, org)),
+        checks: s.checks.filter((c) => !c.docs.some((id) => theirs.has(id))),
+        releases: s.releases?.filter((r) => !r.docs.length || r.docs.some((id) => !theirs.has(id))).map((r) => ({ ...r, docs: r.docs.filter((id) => !theirs.has(id)) })) };
+    }
     const hide = new Set(docsOn(s).filter((id) => !seesDoc(st, s, org, id)));
     hiddenOn.set(s.id, hide);
     for (const id of docsOn(s)) (hide.has(id) ? hidden : seen).add(id);
@@ -438,11 +453,13 @@ function releasedTo(st: State, org: string): State {
     const itsNames = only ? named(org).filter((n) => !fileParties(s).some((o) => o !== org && named(o).some((m) => m.includes(n)))) : [];
     const own = (x: LedgerEvent) => x.by === org || (itsNames.some((n) => x.action.en.includes(n)) && !others.some((o) => named(o).some((n) => x.action.en.includes(n))));
     const bankAsked = s.checklist.some((i) => i.askedBy && i.askedBy !== org);
+    // another company's ask of a third, and what was sent for it: theirs alone
+    const theirs = s.checklist.some((i) => !inAsk(i, org));
     // the credit's cancellation is between the sale's parties and their banks; asked of the bank, between the applicant
     // and the bank until the bank sends it
     const k = s.creditCancel ? creditOf(st, s) : undefined;
     const cancelHidden = !!s.creditCancel && (outside || (!s.creditCancel.sent && org !== (k ? st.docs[k.doc]?.submittedBy : undefined)));
-    if (!away && !gov && !broker && !kept && !refused && !banks && !asked && !bankAsked && !cancelHidden && !hide.size && mine.length === (s.releases ?? []).length && draft === s.bl) return s;
+    if (!away && !gov && !broker && !kept && !refused && !banks && !asked && !bankAsked && !theirs && !cancelHidden && !hide.size && mine.length === (s.releases ?? []).length && draft === s.bl) return s;
     changed = true;
     const ok = (id: string) => !hide.has(id);
     // who asked a question on the file (customs, unless an agency did)
@@ -460,7 +477,7 @@ function releasedTo(st: State, org: string): State {
         && !(away && i.addedBy === "customs" && i.owner !== org) && !(gov && !!i.question && askerOf(i.question) !== org)
         // what the importer's bank asked the importer for is between the two of them
         && !(i.askedBy && i.askedBy !== org)
-        && (!only || i.owner === org || i.asker === org))
+        && (!only || i.owner === org || i.asker === org) && inAsk(i, org))
       // a bank's refusal stays with the sale's parties and their banks: to the others the document stands as it was sent,
       // but to its issuer, which the seller asks for an amended copy (without the bank's words)
       .map((i) => (outside && bankReturned(st, i) ? (i.owner === org

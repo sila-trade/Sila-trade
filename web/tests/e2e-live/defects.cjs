@@ -61,7 +61,7 @@ let t;
   await t.proformaOnLink(sp, link, "Lin Wei", { number: "XL-PI-26-0918", desc: "LED panel lights, 600 x 600 mm", hs: "940542000000", qty: 1800, unitPrice: 28, origin: "CN", bank: "Bank of China, Xiamen Branch", bic: "BKCHCNBJ73A", account: "6217 0030 0000 4411 0918" });
   { const accept = sp.getByRole("button", { name: /^Accept the order$/ }); if (await accept.count()) { await accept.click(); await sp.waitForTimeout(800); } }
 
-  // ---- 1. an invoice Sila's check sends back: another Incoterms rule than the deal's, and an origin it doesn't certify
+  // ---- 1. an invoice Sila's check sends back: another Incoterms rule than the deal's, and a line without its origin
   const invoice = async (number, rule, place, certified) => {
     await sp.fill("#e-number", number); await sp.fill("#e-date", day(0)); await sp.selectOption("#e-currency", "USD");
     if (rule) await sp.selectOption("#e-incoterm-rule", rule);
@@ -75,20 +75,20 @@ let t;
   };
   if (await openOnLink(sp, link, "Commercial invoice")) {
     await invoice("XL-CI-26-0918", "FOB", "Xiamen", false);
-    // (the form says what an origin left uncertified asks for: Customs Instruction 43/2024)
+    // (the form says what a line without its origin asks for: Customs Instruction 43/2024)
     { const said = await sp.locator("[role=dialog]").innerText();
-      ok(/Certificate of origin · Needed: one from a chamber of commerce will be requested/.test(said) && /Packing list · Needed, unless every line above gives its packages, net weight and gross weight/.test(said),
+      ok(/Certificate of origin · Needed, unless every line above gives its origin/.test(said) && /Packing list · Needed, unless every line above gives its packages, net weight and gross weight/.test(said),
         "the invoice form says a certificate of origin and a packing list will be needed, and what would make each unnecessary"); }
-    await sp.locator("#e-originCertified").scrollIntoViewIfNeeded(); await sp.screenshot({ path: `${t.OUT}/defects-00-invoice-form-origin-uncertified-en.png` });
-    ok(await send(sp, "Lin Wei", "the flawed invoice"), "the supplier sends an invoice on FOB Xiamen, against a file on CIF, that doesn't certify the goods' origin");
+    await sp.locator("#l0-origin").scrollIntoViewIfNeeded(); await sp.screenshot({ path: `${t.OUT}/defects-00-invoice-form-origin-unstated-en.png` });
+    ok(await send(sp, "Lin Wei", "the flawed invoice"), "the supplier sends an invoice on FOB Xiamen, against a file on CIF, a line without its origin");
   }
   else ok(false, `the supplier's link has no invoice to upload: ${(await main(sp)).split("\n").slice(0, 12).join(" / ")}`);
   st = await until(col, (x) => { const i = item(x, leds, "INV"); return !!i?.doc && i.state !== "in_review"; }, 20000);
   const inv1 = item(st, leds, "INV");
   ok(inv1?.state === "needs_correction" || fileOf(st, leds)?.checks.some((c) => c.state === "fail"), `Sila's check finds the invoice's faults (${inv1?.state}; ${fileOf(st, leds)?.checks.filter((c) => c.state === "fail").map((c) => c.key).join(", ")})`);
-  // the origin not certified: a certificate of origin is asked of the supplier in its place
+  // a line without its origin: a certificate of origin is asked of the supplier to state it
   st = await until(col, (x) => item(x, leds, "COO")?.rule === "O-COO-INV", 20000);
-  ok(item(st, leds, "COO")?.rule === "O-COO-INV" && item(st, leds, "COO")?.owner === sup.id, `the invoice doesn't certify the origin: Sila asks the supplier for a certificate of origin (${item(st, leds, "COO")?.rule})`);
+  ok(item(st, leds, "COO")?.rule === "O-COO-INV" && item(st, leds, "COO")?.owner === sup.id, `the invoice gives no origin for a line: Sila asks the supplier for a certificate of origin (${item(st, leds, "COO")?.rule})`);
   await shot("certificate-of-origin-asked-supplier", sp, linkUrl, supAr);
   await shot("certificate-of-origin-asked-importer-documents", col, `${B}/trade/shipment/?id=${leds}#documents`, colAr);
   await shot("invoice-sent-back-supplier", sp, linkUrl, supAr);
@@ -99,7 +99,7 @@ let t;
   else ok(false, `the link offers no correction: ${(await main(sp)).split("\n").slice(0, 12).join(" / ")}`);
   st = await until(col, (x) => item(x, leds, "INV")?.state === "checked", 20000);
   ok(item(st, leds, "INV")?.state === "checked" && /^CIF Shuwaikh/.test(st.docs[item(st, leds, "INV")?.doc]?.incoterm ?? ""), `the corrected invoice says CIF Shuwaikh and is checked (${st.docs[item(st, leds, "INV")?.doc]?.incoterm}; ${item(st, leds, "INV")?.state})`);
-  ok(!item(st, leds, "COO") && fileOf(st, leds)?.events.some((e) => /^No longer needed: Certificate of origin/.test(e.action.en)), "the corrected invoice certifies the origin: the certificate of origin comes off, unsent");
+  ok(!item(st, leds, "COO") && fileOf(st, leds)?.events.some((e) => /^No longer needed: Certificate of origin/.test(e.action.en)), "the corrected invoice gives each line's origin: the certificate of origin comes off, unsent");
 
   // ---- 2. a packing list that disagrees with the invoice on the packages: both flagged, until one agrees
   const packing = async (number, packages) => {
@@ -124,8 +124,9 @@ let t;
   ok(item(st, leds, "PL")?.state === "checked" && !fileOf(st, leds)?.checks.some((c) => c.state === "fail"), `the documents agree now (${fileOf(st, leds)?.checks.filter((c) => c.state === "fail").map((c) => c.key).join(", ") || "no check failing"})`);
   await shot("put-right-importer", col, `${B}/trade/shipment/?id=${leds}`, colAr);
 
-  // ---- 3. the importer asks the supplier for a certificate of origin (the panels from China need none, the invoice
-  // stating their origin, Customs Instruction 43/2024); the broker sends it back, with its reason
+  // ---- 3. the importer asks the supplier for a certificate of origin of its own (the panels from China need none, the
+  // invoice giving each line's origin, Customs Instruction 43/2024): it is between the two of them, and the broker
+  // neither sees it nor is sent it (owner, 1 November); then the broker sends the packing list back, with its reason
   ok(!item(st, leds, "COO"), "the file asks no certificate of origin of goods from China");
   await col.goto("about:blank"); await col.goto(`${B}/trade/shipment/?id=${leds}`); await col.waitForTimeout(1800);
   await col.getByRole("button", { name: "Request a document" }).click(); await col.waitForTimeout(300);
@@ -138,20 +139,22 @@ let t;
     await sp.fill("#l0-desc", "LED panel lights, 600 x 600 mm"); if (await sp.locator("#l0-hs").count()) await sp.fill("#l0-hs", "940542"); await sp.selectOption("#l0-origin", "CN");
     ok(await send(sp, "Lin Wei", "the certificate of origin"), "the supplier sends its certificate of origin");
   } else ok(false, "the supplier's link has no certificate of origin to upload");
-  await until(col, (x) => item(x, leds, "COO")?.state === "checked", 20000);
+  st = await until(col, (x) => !!item(x, leds, "COO")?.doc && !!x.docs[item(x, leds, "COO").doc], 20000);
+  ok(!!st.docs[item(st, leds, "COO")?.doc], "the importer, which asked for it, has the certificate");
   await release(col, PW.colleague, leds);
-  await until(brk, (x) => !item(x, leds, "COO")?.held);
+  const brokers = await until(brk, (x) => !!item(x, leds, "PL") && !item(x, leds, "PL").held);
+  ok(!item(brokers, leds, "COO") && !Object.values(brokers.docs).some((d) => d.type === "COO" && d.shipment === leds), "the broker neither sees the importer's own certificate of origin nor is sent it");
   await brk.goto("about:blank"); await brk.goto(`${B}/broker/file/?id=${leds}#documents`); await brk.waitForTimeout(2000);
   { const done = brk.getByRole("button", { name: /^Done/ }); if (await done.count()) { await done.first().click(); await brk.waitForTimeout(400); } }
-  const back = brk.locator("li").filter({ hasText: "Certificate of origin" }).getByRole("button", { name: "Return for correction" });
+  const back = brk.locator("li").filter({ hasText: "Packing list" }).getByRole("button", { name: "Return for correction" });
   if (await back.count()) {
     await back.first().click(); await brk.waitForTimeout(400);
-    await brk.locator("[role=dialog] textarea").fill("The certificate doesn't name the producer of the panels.");
+    await brk.locator("[role=dialog] textarea").fill("The packing list doesn't give the marks on the cartons.");
     await brk.screenshot({ path: `${t.OUT}/defects-${String(++n).padStart(2, "0")}-broker-returns-dialog-en.png`, fullPage: true });
     await brk.getByRole("button", { name: "Send back" }).click(); await brk.waitForTimeout(800);
-  } else ok(false, `the broker has no way to send the certificate back: ${(await main(brk)).split("\n").slice(0, 16).join(" / ")}`);
-  st = await until(col, (x) => item(x, leds, "COO")?.state === "needs_correction");
-  ok(item(st, leds, "COO")?.state === "needs_correction" && /producer/.test(item(st, leds, "COO")?.reason?.en ?? ""), "the broker sends the certificate back with its reason");
+  } else ok(false, `the broker has no way to send the packing list back: ${(await main(brk)).split("\n").slice(0, 16).join(" / ")}`);
+  st = await until(col, (x) => item(x, leds, "PL")?.state === "needs_correction");
+  ok(item(st, leds, "PL")?.state === "needs_correction" && /marks/.test(item(st, leds, "PL")?.reason?.en ?? ""), "the broker sends the packing list back with its reason");
   await shot("broker-returned-supplier", sp, linkUrl, supAr);
   ok(/Al-Waha Customs Clearance asked for the correction/.test(await main(sp)), "the supplier is told who asked for the correction");
   await shot("broker-returned-importer", col, `${B}/trade/shipment/?id=${leds}`, colAr);

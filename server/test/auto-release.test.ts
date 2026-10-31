@@ -4,6 +4,7 @@ import { resetEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
 import { CUSTOMS, releasePlan, seesDoc } from "@core/view";
+import { rulesCoo } from "./coo";
 
 // Besides releasing by hand, the importer can set a file to send its documents automatically: each that comes in goes
 // to the parties that use it, as its release would (docs/adr/0014). The importer decides; nobody else can set it.
@@ -17,8 +18,8 @@ const itemOf = (type: string) => file().checklist.find((i) => i.type === type)!;
 const send = (type: string) => COMMANDS.submitDocument(st, supplier, FILE, itemOf(type).key, { name: `${type}.pdf`, size: 1000 }, "link");
 
 // (goods from China need no certificate of origin, the invoice stating the origin, Customs Instruction 43/2024: the
-// importer asks the supplier for one, the document these tests send)
-beforeEach(() => { resetEnv(); st = seed(AT); COMMANDS.askDocument(st, imp, FILE, "COO", supplier.org); });
+// rules ask the supplier for one here, the document these tests send)
+beforeEach(() => { resetEnv(); st = seed(AT); rulesCoo(st, FILE); });
 
 describe("a file set to send automatically", () => {
   it("is the importer's to set, and sends what was waiting at once", () => {

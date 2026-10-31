@@ -1328,6 +1328,18 @@
    ]
   },
   {
+   "en": "{name} sent the {named} you asked for · {file}",
+   "ar": "أرسلت {name} ما طلبتموه: {named} · {file}",
+   "to": [
+    "broker",
+    "forwarder",
+    "supplier"
+   ],
+   "mail": [
+    "received"
+   ]
+  },
+  {
    "en": "{name} sent the cancellation of the credit · {file}",
    "ar": "أرسل {name} إلغاء الاعتماد · {file}",
    "to": [

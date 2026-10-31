@@ -1247,12 +1247,12 @@ function entered(type: string, part?: number): Entered {
     return { ...base, currency: euros ? "EUR" : "USD", incoterm: s.incoterm.replace(/^[A-Z]{3}/, s.incoterm.startsWith("FOB") ? "CFR" : "FOB"), lines: bad, total: bad.reduce((x, l) => x + l.value, 0),
       ...(buyerName ? { buyerName } : {}) };
   }
-  // (the invoice certifies the goods' origin, as the form asks, and stands for the certificate of origin; or, the turn, it
-  // doesn't, or it gives no line's packages and weights: Customs Instruction 43/2024)
-  const certified = type === "INV" ? { originCertified: pace !== "origin-uncertified" } : {};
+  // (the invoice gives each line's origin, which its sender's signature certifies, and stands for the certificate of
+  // origin; or, the turn, a line leaves it out, or it gives no line's packages and weights: Customs Instruction 43/2024)
   if (type === "INV" && (pace === "origin-uncertified" || pace === "invoice-undetailed")) turned = true;
-  const given = type === "INV" && pace === "invoice-undetailed" ? stated.map((l) => ({ ...l, packages: 0, grossKg: 0, netKg: 0 })) : stated;
-  if (type === "INV" || type === "PROFORMA") return { ...base, ...certified, currency: euros ? "EUR" : "USD", incoterm: s.incoterm, lines: given, total: given.reduce((x, l) => x + l.value, 0), ...(type === "PROFORMA" && how.deposit ? { advance: 300 } : {}), ...(buyerName ? { buyerName } : {}) } as Entered;
+  const given = type === "INV" && pace === "invoice-undetailed" ? stated.map((l) => ({ ...l, packages: 0, grossKg: 0, netKg: 0 }))
+    : type === "INV" && pace === "origin-uncertified" ? stated.map((l, i) => (i ? l : { ...l, origin: "" })) : stated;
+  if (type === "INV" || type === "PROFORMA") return { ...base, currency: euros ? "EUR" : "USD", incoterm: s.incoterm, lines: given, total: given.reduce((x, l) => x + l.value, 0), ...(type === "PROFORMA" && how.deposit ? { advance: 300 } : {}), ...(buyerName ? { buyerName } : {}) } as Entered;
   // paid in advance: the transfer for what the proforma asks before shipment (the deposit, or all of it)
   // (or, the turn, in euros, or a hundred short)
   if (type === "SETTLE" && s.payment === "advance") {
@@ -2721,7 +2721,7 @@ function walk(name: string, opening: Partial<NewShipment>, p: Pace, setup: Setup
   // invoice not certifying the origin calls for, and the packing list an invoice without packages and weights keeps)
   if (pace === "asks-around" && !s.cancelled) for (const i of s.checklist.filter((x) => x.addedBy === "asked" && !x.doc)) problems.push(`${nm(i.asker ?? "")} asked ${nm(i.owner)} for the ${i.label.en}, and it never came in`);
   if (pace === "asks-around" && !s.cancelled && !s.checklist.some((i) => i.addedBy === "asked" && askedOnly(s, i.owner))) problems.push("no company was asked by its e-mail");
-  if (pace === "origin-uncertified" && !s.cancelled && docOf(st, s, "INV") && !s.checklist.some((i) => i.type === "COO" && i.owner === s.exporter && !!i.doc)) problems.push("the invoice didn't certify the origin, and no certificate of origin came in from the supplier");
+  if (pace === "origin-uncertified" && !s.cancelled && docOf(st, s, "INV") && !s.checklist.some((i) => i.type === "COO" && i.owner === s.exporter && !!i.doc)) problems.push("the invoice didn't give each line's origin, and no certificate of origin came in from the supplier");
   if (pace === "invoice-undetailed" && !s.cancelled && !s.bulk && docOf(st, s, "INV") && !s.checklist.some((i) => i.type === "PL" && !!i.doc)) problems.push("the invoice gave no line's packages and weights, and no packing list came in");
   if (pace === "drawn-under-credit" || (pace === "draws-later" && turned)) {
     const row = againstTerms(st, s).find((r) => r.label.en === "Amount");

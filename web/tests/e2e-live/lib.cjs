@@ -146,12 +146,12 @@ async function acceptOrderImpl(p) {
 }
 
 /**
- * The invoice states the goods' origin, certified by the exporter (Customs Instruction 43/2024): its sender ticks it on
- * the invoice form, as it prints it; nothing on a form that doesn't ask it
+ * The invoice gives each line's origin, which its sender's signature certifies (Customs Instruction 43/2024); or, `yes`
+ * false, its first line leaves it out, and a certificate of origin is asked
  */
 async function certifyOriginImpl(p, yes = true) {
-  const box = p.locator("#e-originCertified");
-  if (await box.count()) await box.setChecked(yes);
+  const first = p.locator("#l0-origin");
+  if (!yes && await first.count()) await first.selectOption("");
 }
 
 /** sign in: Sila's sign-in goes straight to Keycloak's page, and back to the person's workspace */

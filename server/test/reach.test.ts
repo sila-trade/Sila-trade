@@ -7,6 +7,7 @@ import { seed } from "@core/seed";
 import type { State } from "@core/types";
 import { invoiceIn, toRelease } from "@core/view";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
+import { rulesCoo } from "./coo";
 
 // When a file reaches customs and the agencies. The importer's consent is given at opening; the file reaches the post
 // with the supplier's invoice and packing list, and each agency whose goods it is when the goods ship, its documents are
@@ -25,7 +26,7 @@ const take = (id: string) => { const s = st.shipments.find((x) => x.id === id)!;
 const file = (id: string) => st.shipments.find((s) => s.id === id)!;
 const seat = (org: string) => ({ org, person: Object.values(st.people).find((p) => p.org === org)!.id });
 const line = { desc: { en: "Sockeye salmon (red salmon), frozen", ar: "سلمون أحمر مجمد" }, hs: "030311000000", qty: 2000, unit: "kg", unitPrice: 10, value: 20000, origin: "ES", packages: 200, netKg: 2000, grossKg: 2160 };
-const askCoo = (id: string) => COMMANDS.askDocument(st, imp, id, "COO", supplier.org);
+const askCoo = (id: string) => rulesCoo(st, id);
 const send = (id: string, type: string, entered: Record<string, unknown>) => {
   const it = file(id).checklist.find((i) => i.type === type)!;
   COMMANDS.submitDocument(st, supplier, id, it.key, { name: `${type}.pdf`, size: 1000 }, "link", undefined, { number: `${type}-1`, date: "2026-10-01", ...entered });

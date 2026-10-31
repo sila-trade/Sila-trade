@@ -3,7 +3,7 @@
 // confirmation, and the account page. BASE=http://localhost:8080 node tests/e2e-live/live.cjs
 const fs = require("fs"); const path = require("path"); const { execFileSync } = require("child_process"); const { chromium } = require("playwright");
 // signing in and signing are Keycloak's pages (docs/adr/0015)
-const { acceptOrder, certifyOrigin, keycloak, signHere, signIn, enrol, onPages } = require("./lib.cjs");
+const { acceptOrder, keycloak, signHere, signIn, enrol, onPages } = require("./lib.cjs");
 // with a chain (ANCHOR_TEST_RPC: the node the server anchors to), the verify steps also prove the anchor
 const RPC = process.env.ANCHOR_TEST_RPC;
 const B = process.env.BASE || "http://localhost:8080", PW = "sila-dev-password-2026", OUT = path.resolve(__dirname, "out");
@@ -112,12 +112,14 @@ const photo = (shade) => {
   ok(await signInv.isDisabled() && /Line \d+: a description/.test(await sup.locator("[role=dialog]").innerText()), "an empty line holds the signature, and says why");
   await sup.fill(`#l${lines}-desc`, "LED driver units"); if (await sup.locator(`#l${lines}-hs`).count()) await sup.fill(`#l${lines}-hs`, "850440900000");
   await sup.fill(`#l${lines}-qty`, "400"); await sup.fill(`#l${lines}-unitPrice`, "3.25");
+  // (a line without its origin: a certificate of origin is then needed; each line giving it, which the signature
+  // certifies, none: Customs Instruction 43/2024)
+  await sup.selectOption(`#l${lines}-origin`, "");
+  { const said = await sup.locator("[role=dialog]").innerText();
+    ok(/Certificate of origin · Needed, unless every line above gives its origin/.test(said) && /Required unless you send a certificate of origin/.test(said), "a line without its origin: the form says a certificate of origin is then needed"); }
   await sup.selectOption(`#l${lines}-origin`, "CN");
-  // (the invoice states the goods' origin, certified by the exporter: no certificate of origin, Customs Instruction 43/2024)
-  ok(await sup.locator("#e-originCertified").count() > 0, "the invoice asks whether it certifies the goods' origin");
-  await certifyOrigin(sup);
-  ok(/Certificate of origin · Not needed: the invoice stands in for it/.test(await sup.locator("[role=dialog]").innerText()), "ticked, the form says no certificate of origin is needed");
-  await sup.locator("#e-originCertified").scrollIntoViewIfNeeded(); await sup.screenshot({ path: `${OUT}/2b-invoice-origin-certified.png` });
+  ok(/Certificate of origin · Not needed: every line gives its origin, and your signature certifies it/.test(await sup.locator("[role=dialog]").innerText()), "every line giving its origin, the form says no certificate of origin is needed");
+  await sup.locator(`#l${lines}-origin`).scrollIntoViewIfNeeded(); await sup.screenshot({ path: `${OUT}/2b-invoice-origin-stated.png` });
   ok(await sup.locator(`#l${lines}-value`).inputValue() === "1300", "the value follows quantity × price");
   ok(await signInv.isEnabled(), "a complete invoice can be signed");
   await signInv.click(); await sup.waitForTimeout(400);

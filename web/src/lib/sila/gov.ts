@@ -5,6 +5,7 @@ import { lineOf } from "./tariff";
 import type { DocType, Org, Shipment, State } from "./types";
 import { valuationUses } from "./value";
 import { CARRIAGE_TYPES, originGroup } from "./catalog";
+import { askerOfDoc } from "./engine";
 
 // What customs and each agency use from a file, by Kuwait's import procedure. Customs clears the goods on the
 // commercial invoice, the packing list, the certificate of origin, the transport document and the shipping agent's
@@ -82,6 +83,8 @@ export function govNeeds(st: Pick<State, "docs" | "orgs">, s: Shipment, org: str
   if (!isGov(st, org)) return true;
   const d = st.docs[id];
   if (!d) return false;
+  // (a document a party asked for is between it and the company it asked: engine.ts isAsk)
+  if (askerOfDoc(st, s, id)) return false;
   if (usesHere(st, s, org, d.type) && valuationUses(st, s, d.type)) return true;
   return answersFor(s, org, id);
 }

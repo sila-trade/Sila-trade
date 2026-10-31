@@ -61,7 +61,7 @@ for the file's particulars.
 |---|---|---|
 | {name} asks you for a document · {file} | تطلب {name} منكم مستنداً · {file} | documents_asked |
 
-## To the broker (110)
+## To the broker (111)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -84,6 +84,7 @@ for the file's particulars.
 | {name} named you to clear {name}'s shipment on Sila | سمّتكم {name} لتخليص شحنة {name} في صلة | invite_broker |
 | {name} replied · {file} | ردّت {name} · {file} | notice only |
 | {name} sends the documents for {name} · {file} | ترسل {name} المستندات عن {name} · {file} | notice only |
+| {name} sent the {named} you asked for · {file} | أرسلت {name} ما طلبتموه: {named} · {file} | received |
 | {name} sent the original bills of lading back · {file} | أعادت {name} أصول بوليصة الشحن · {file} | update |
 | {name} sent the originals · {file} | أرسلت {name} الأصول · {file} | bank_act, update |
 | {name} sent you {n} documents · {file} | أرسلت {name} إليكم {n} مستندات · {file} | bank, released |
@@ -220,7 +221,7 @@ for the file's particulars.
 | The document you asked for is in | وصل المستند الذي طلبتموه | notice only |
 | Your question was answered | أُجيب عن سؤالكم | notice only |
 
-## To the forwarder (54)
+## To the forwarder (55)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -241,6 +242,7 @@ for the file's particulars.
 | {name} needs {n} documents · {file} | {name} تطلب مستندين · {file} | documents_asked |
 | {name} needs your freight invoice | {name} تطلب فاتورة الشحن | notice only |
 | {name} needs your freight invoice · {file} | {name} تطلب فاتورة الشحن · {file} | documents_asked |
+| {name} sent the {named} you asked for · {file} | أرسلت {name} ما طلبتموه: {named} · {file} | received |
 | {name} sent the original bills of lading back · {file} | أعادت {name} أصول بوليصة الشحن · {file} | update |
 | {name} sent you {n} documents · {file} | أرسلت {name} إليكم {n} مستندات · {file} | bank, released |
 | {name} sent you the commercial invoice · {file} | أرسلت {name} إليكم الفاتورة التجارية · {file} | released |
@@ -373,7 +375,7 @@ for the file's particulars.
 | {name}: not paid by you · {file} | {name}: لم تسدّد · {file} | update |
 | {name}: paid, documents released to you · {file} | {name}: سُدّدت وأُفرج عن المستندات إليكم · {file} | update |
 | {name}: proceeds remitted to the seller · {file} | {name}: حُوّلت الحصيلة إلى البائع · {file} | update |
-| {named} submitted · {file} | قُدّم {named} · {file} | notice only |
+| {named} submitted · {file} | قُدّم {named} · {file} | received |
 | Air waybill needs correction · {file} | بوليصة الشحن الجوي بحاجة إلى تصحيح · {file} | correction, update |
 | Air waybill sent back to {name} · {file} | إعادة البوليصة الجوية إلى {name} للتصحيح · {file} | notice only |
 | Air waybill submitted · {file} | قُدّم بوليصة الشحن الجوي · {file} | received |
@@ -564,7 +566,7 @@ for the file's particulars.
 | The goods changed: revise the draft bill of lading · {file} | تغيّرت البضاعة: عدّلوا مسودة بوليصة الشحن · {file} | bill_of_lading |
 | The goods changed: revise the draft sea waybill · {file} | تغيّرت البضاعة: عدّلوا مسودة البوليصة البحرية غير القابلة للتداول · {file} | bill_of_lading |
 
-## To the supplier (107)
+## To the supplier (108)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -608,6 +610,7 @@ for the file's particulars.
 | {name} sends the documents for {name} · {file} | ترسل {name} المستندات عن {name} · {file} | notice only |
 | {name} sends you an order | {name} ترسل إليكم طلباً | notice only |
 | {name} sends you an order · {file} | {name} ترسل إليكم طلباً · {file} | order |
+| {name} sent the {named} you asked for · {file} | أرسلت {name} ما طلبتموه: {named} · {file} | received |
 | {name} sent the original bills of lading back · {file} | أعادت {name} أصول بوليصة الشحن · {file} | update |
 | {name} sent you the import permit ({name}) · {file} | أرسلت {name} إليكم إذن استيراد (الهيئة العامة للزراعة) · {file} | released |
 | {name} sent you the import permit (PAAF) · {file} | أرسلت {name} إليكم إذن استيراد (الهيئة العامة للزراعة) · {file} | released |

@@ -3,7 +3,7 @@ import { isHome } from "./home";
 import { advancePending, adviceDue, awaitingOriginals, creditConfirmed, creditOf, docsWithBank, importerAsk, proformaPending, shortDue, shortOwed, unpaidInstruction } from "./bank";
 import { DOC_GROUPS, hasAgent, PAPER_TYPES, papersFor, sellerCarries } from "./catalog";
 import { LIBRARY } from "./library";
-import { askedOnly, askersOf, billsOut, collectingOf, docOf, exemptible, fileParties, namedParties, handable, hasArrived, heldForBalance, isClosed, isDeclared, isOpen, orderOf, partiesOf } from "./engine";
+import { askedOnly, askersOf, billsOut, isAsk, collectingOf, docOf, exemptible, fileParties, namedParties, handable, hasArrived, heldForBalance, isClosed, isDeclared, isOpen, orderOf, partiesOf } from "./engine";
 import { afterFilingOn, agenciesAct, clock, fabricating, inSandbox } from "./env";
 import { kwDay } from "../format";
 import type { Bi } from "../i18n";
@@ -11,7 +11,7 @@ import { eblReady } from "./kyb";
 import { originalsOwed, paperCerts } from "./originals";
 import { isAdmin, isLicensed } from "./roles";
 import type { BankSet, ChecklistItem, Doc, DocType, DutyBasis, Org, Person, Shipment, State, Verification } from "./types";
-import { bankAtWork, bankSpace, CUSTOMS, docsOn, seesDoc, sentFromFile, getsLater } from "./view";
+import { bankAtWork, bankSpace, CUSTOMS, docsOn, seesDoc, sentFromFile, getsLater, usersOf } from "./view";
 
 /** A party in the trade chain outside the importer's side and the government: a supplier, forwarder, line, agent or bank. */
 export const inChain = (st: Pick<State, "orgs">, org: string) => {
@@ -317,7 +317,10 @@ export function askRefusal(st: St, s: Shipment, a: Actor, type: DocType, from: s
   if (from === undefined) return undefined;
   // (`byEmail`: a company named by its e-mail, which joins the file by what it is asked; never the asker, nor a public body)
   if (byEmail ? from === a.org || !st.orgs[from] || gov(st, from) : !askableOf(st, s, a).includes(from)) return { code: "not_on_file", en: "Ask a company on the file", ar: "اطلبوه من شركة في الملف" };
-  const open = s.checklist.find((i) => i.type === type && i.owner === from && isOpen(i) && (type !== "OTHER" || i.label.en === name.trim().slice(0, 80)));
+  // (asked already where the asker gets it: its own ask, or a document the file's rules ask that reaches it; another
+  // company's ask is that company's, and the asker asks for its own copy)
+  const open = s.checklist.find((i) => i.type === type && i.owner === from && isOpen(i) && (type !== "OTHER" || i.label.en === name.trim().slice(0, 80))
+    && (isAsk(i) ? i.asker === a.org : a.org === s.importer || usersOf(st, s, type).includes(a.org)));
   if (open) {
     const them = st.orgs[from]?.short ?? { en: "them", ar: "منهم" };
     return { code: "already_asked", en: `Already asked of ${them.en} on this file, as the ${open.label.en.charAt(0).toLowerCase()}${open.label.en.slice(1)}`, ar: `مطلوب بالفعل من ${them.ar} في هذا الملف: ${open.label.ar}` };

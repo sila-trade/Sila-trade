@@ -3,7 +3,7 @@ import { fmtDate } from "../format";
 import { HOME } from "./home";
 import { atCustoms } from "./policy";
 import { clock } from "./env";
-import { DAY, docOf, exportGaps, gateOf, goodsLines, invoiceCurrency, isOpen, land, originClaim, paidAtEntry, postNotice, shipped, shippedInvoice, stakeRate } from "./engine";
+import { DAY, docOf, exportGaps, gateOf, goodsLines, invoiceCurrency, isOpen, land, originClaim, paidAtEntry, postNotice, shipped, shippedInvoice, stakeRate, withOrigin } from "./engine";
 import { isApproval } from "./process";
 import { dutyLine, hasRate, lineOf } from "./tariff";
 import type { Line, Shipment, State } from "./types";
@@ -53,7 +53,8 @@ export function cifUplift(st: Pick<State, "docs"> & Partial<Pick<State, "papers"
  */
 export function weighedLines(st: Pick<State, "docs">, s: Shipment): Line[] {
   // (of an invoice shipped in parts, the part this file carries: none until its packing list says which)
-  const inv = shippedInvoice(st, s)?.lines ?? [], pl = docOf(st, s, "PL")?.lines ?? [];
+  // (each line with its origin: the certificate of origin's where the invoice gives none, engine.ts withOrigin)
+  const given = shippedInvoice(st, s)?.lines, inv = given ? withOrigin(st, s, given) : [], pl = docOf(st, s, "PL")?.lines ?? [];
   const hs6 = (x: Line) => x.hs.replace(/\D/g, "").slice(0, 6);
   const key = (x: Line) => x.desc.en.trim().toLowerCase();
   return inv.map((l) => {

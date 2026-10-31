@@ -26,10 +26,11 @@ const open = (more: Partial<NewShipment> = {}) => COMMANDS.createShipment(st, im
   codes: ["841451100001"], share: true, broker: "mirqab", payment: "open", billKind: "paper", etd: "2026-10-10", eta: "2026-10-30", ...more,
 } as NewShipment) as string;
 const fans = { hs: "841451100001", desc: { en: "Table fans", ar: "مراوح طاولة" }, qty: 1000, unit: "PCE", unitPrice: 10, value: 10000, origin: "CN", packages: 100, grossKg: 2000, netKg: 1800 };
-const invoice = (id: string, certified: boolean | undefined, origin = "CN") =>
+// (`stated`: each line gives its origin, which its sender's signature certifies; else the line's origin is left out)
+const invoice = (id: string, stated: boolean, origin = "CN") =>
   COMMANDS.submitDocument(st, seller, id, item(id, "INV")!.key, pdf("inv"), "link", undefined,
-    { number: `INV-${n}`, currency: "USD", incoterm: "CIF Shuwaikh", total: 10000, lines: [{ ...fans, origin }], ...(certified === undefined ? {} : { originCertified: certified }) } as Entered);
-const correct = (id: string, certified: boolean) => { COMMANDS.returnItem(st, imp, id, item(id, "INV")!.key, { en: "Check it", ar: "راجعها" }); invoice(id, certified); };
+    { number: `INV-${n}`, currency: "USD", incoterm: "CIF Shuwaikh", total: 10000, lines: [{ ...fans, origin: stated ? origin : "" }] } as Entered);
+const correct = (id: string, stated: boolean) => { COMMANDS.returnItem(st, imp, id, item(id, "INV")!.key, { en: "Check it", ar: "راجعها" }); invoice(id, stated); };
 /** the issuing bank's credit, calling for these documents */
 const credit = (id: string, calls: string[], amendment?: string) => {
   const key = item(id, "LC")!.key;
@@ -54,7 +55,7 @@ describe("the certificate of origin where the credit calls for one", () => {
     expect(coos(id).map((i) => i.addedBy)).toEqual(["credit"]);
   });
 
-  it("asked because the invoice doesn't certify the origin, it stays once a credit calls for it, the invoice corrected or not", () => {
+  it("asked because the invoice doesn't give each line's origin, it stays once a credit calls for it, the invoice corrected or not", () => {
     const id = open({ payment: "lc" });
     credit(id, ["INV", "PL", "BL"]);
     invoice(id, false);
@@ -65,7 +66,7 @@ describe("the certificate of origin where the credit calls for one", () => {
     expect(coos(id)).toHaveLength(1);
   });
 
-  it("a credit no longer calling for it, on an invoice that doesn't certify the origin: the invoice's reason asks it", () => {
+  it("a credit no longer calling for it, on an invoice that doesn't give each line's origin: the invoice's reason asks it", () => {
     const id = open({ payment: "lc" });
     credit(id, ["INV", "PL", "BL", "COO"]);
     invoice(id, false);
@@ -75,20 +76,18 @@ describe("the certificate of origin where the credit calls for one", () => {
 });
 
 describe("the certificate of origin a party asked for", () => {
-  // (finding 63, fixed: the invoice's reason asks it once the importer's own ask goes, and the supplier hears that once)
-  it("withdrawn by the importer, on an invoice that doesn't certify the origin: the invoice's reason asks it", () => {
+  // (finding 63; since 1 November an ask is between the two companies and stands for none the file's rules ask: the
+  // invoice's reason asks the file's own beside it, and withdrawing the ask leaves that where it is)
+  it("the importer's own ask, on an invoice that doesn't give each line's origin: the invoice's reason asks the file's beside it", () => {
     const id = open();
     COMMANDS.askDocument(st, imp, id, "COO", "ningbo");
     invoice(id, false);
-    expect(coos(id).map((i) => i.addedBy)).toEqual(["asked"]);
-    COMMANDS.withdrawAsk(st, imp, id, coos(id)[0].key);
+    expect(coos(id).map((i) => i.addedBy).sort()).toEqual(["asked", "rules"]);
+    expect(file(id).events.some((e) => /^Also needed: Certificate of origin; the invoice doesn't give each line's origin/.test(e.action.en))).toBe(true);
+    COMMANDS.withdrawAsk(st, imp, id, coos(id).find((i) => i.addedBy === "asked")!.key);
     expect(coos(id).map((i) => [i.rule, i.owner])).toEqual([["O-COO-INV", "ningbo"]]);
-    // (the supplier isn't told it is no longer asked: it still is, for the invoice's reason, which the file's history says)
-    const told = [...st.notices.filter((n) => n.org === "ningbo").map((n) => n.title.en), ...st.mails.filter((m) => m.to === "ningbo").map((m) => m.subject.en)];
-    expect(told.some((t) => /no longer asked/.test(t))).toBe(false);
-    expect(file(id).events.at(-1)?.action.en).toMatch(/^Also needed: Certificate of origin; the invoice doesn't state the goods' origin/);
   });
-  it("withdrawn by the importer, on an invoice that certifies the origin: no longer asked, and its sender hears so", () => {
+  it("withdrawn by the importer, on an invoice that gives each line's origin: no longer asked, and its sender hears so", () => {
     const id = open();
     COMMANDS.askDocument(st, imp, id, "COO", "ningbo");
     invoice(id, true);
@@ -107,22 +106,22 @@ describe("the origin or the carriage changed after the invoice", () => {
     expect(coos(id).map((i) => i.rule)).toEqual(["O-COO-GCC"]);
   });
 
-  // (finding 64, fixed)
-  it("from the UAE to China: an invoice sent where the question wasn't asked is asked it again", () => {
+  // (finding 64, fixed; since 1 November the invoice's lines decide)
+  it("from the UAE to China: an invoice that gives each line's origin asks no certificate; one that leaves one out does", () => {
     const id = open({ country: "AE" });
-    invoice(id, undefined, "AE");
+    invoice(id, true, "AE");
     COMMANDS.correctDetails(st, imp, id, { origin: "CN" });
-    // under 43/2024 the invoice must state the origin, certified: an invoice never asked can't be taken to, so the
-    // file says what it needs (a certificate, or a corrected invoice that certifies it), and no longer the GCC one
+    // no longer the GCC certificate, and none for the invoice: it states each line's origin, as its sender signed it
+    expect(coos(id)).toEqual([]);
+    expect(st.docs[item(id, "INV")!.doc!].lines?.[0].origin).toBe("AE");
+    // one that leaves a line's origin out has the certificate asked
+    correct(id, false);
     expect(coos(id).map((i) => i.rule)).toEqual(["O-COO-INV"]);
-    // the invoice as its sender stated it is untouched
-    expect(st.docs[item(id, "INV")!.doc!].originCertified).toBeUndefined();
-    // a corrected invoice that certifies the origin takes the certificate off
     correct(id, true);
     expect(coos(id)).toEqual([]);
   });
 
-  it("bulk: the weight certificate, never a packing list; the invoice's certification works as for any goods", () => {
+  it("bulk: the weight certificate, never a packing list; the invoice's origin works as for any goods", () => {
     const id = open({ bulk: true, codes: ["100630000000"] } as Partial<NewShipment>);
     expect(item(id, "PL")).toBeUndefined();
     expect(item(id, "WEIGHT")).toBeTruthy();
@@ -161,7 +160,7 @@ describe("the checks where the invoice stands for the packing list (Customs Inst
     expect(check(id, "declared")).toMatchObject({ state: "pass" });
   });
 
-  it("origin: an invoice that doesn't certify the origin waits for the certificate asked in its place", () => {
+  it("origin: an invoice that doesn't give each line's origin waits for the certificate asked in its place", () => {
     const id = open();
     invoice(id, false);
     expect(check(id, "origin")).toMatchObject({ state: "pending", detail: { en: "Waiting for the certificate of origin" } });

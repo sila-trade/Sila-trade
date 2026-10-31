@@ -27,6 +27,8 @@ type Props = {
   signer?: { name: Bi; role: Bi; org: Bi; unnamed?: boolean };
   /** the act signed: its command and what it acts on (the file, the broker, the paper, the post); the signature is for it alone */
   act: { name: string; subject?: string };
+  /** a document signed and sent: the signer certifies what it states is accurate, in the statement it signs */
+  certify?: boolean;
 };
 
 
@@ -46,7 +48,7 @@ export function SignDrawer(props: Props) {
   return props.open ? <Layer><Panel {...props} /></Layer> : null;
 }
 
-function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabel, signer, act }: Props) {
+function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabel, signer, act, certify }: Props) {
   const { t, L, lang } = useT();
   const tx = (en: string, ar: string) => tidy(lang === "ar" ? ar : en);
   const me = useMe();
@@ -56,6 +58,8 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
   const [mailed, setMailed] = useState("");
   const [error, setError] = useState("");
   const [agree, setAgree] = useState(false);
+  // (a document's sender certifies, by signing, that what it states is accurate: its origin, its goods, its figures)
+  const certified = tx("I certify that what this document states is accurate.", "أشهد بأن ما يذكره هذا المستند صحيح.");
   const [phase, setPhase] = useState<"idle" | "signing" | "done">("idle");
   // signed: "Signed" shows a moment, then the panel eases out before the act goes on
   const [leaving, setLeaving] = useState(false);
@@ -102,7 +106,7 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
   useEffect(() => {
     if (!LIVE) return;
     let on = true;
-    beginSigning({ title, fields: fields.map(({ label, value }) => ({ label, value })), act })
+    beginSigning({ title, fields: [...fields.map(({ label, value }) => ({ label, value })), ...(certify ? [{ label: tx("Certified", "إقرار"), value: certified }] : [])], act })
       .then((b) => { if (on) { setBegun(b); setMethod(b.methods[0]); } })
       .catch((e) => { if (on) setError(message(e)); });
     return () => { on = false; };
@@ -257,7 +261,7 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
 
               <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-line bg-surface-solid/50 p-3.5 text-[12.5px] leading-relaxed">
                 <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-0.5 size-4 shrink-0 accent-[#0e2a4f]" />
-                <span>{t("confirmFinal")}</span>
+                <span>{certify ? `${certified} ${t("confirmFinal")}` : t("confirmFinal")}</span>
               </label>
             </>
           )}

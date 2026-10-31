@@ -383,12 +383,13 @@ export type Doc = {
   podCode?: string;
   legalised?: boolean;
   /**
-   * An invoice that states the goods' origin and carries its exporter's certification of it ("we certify that the goods
-   * are of the origin shown"), as its sender confirms: it stands for the certificate of origin (Customs Instruction
-   * 43/2024). False where its sender said it doesn't: the file asks for a certificate of origin (O-COO-INV). Absent on an
-   * invoice sent before the form asked it.
+   * What an invoice's sender ticked, from 30 October to 1 November 2026, about its exporter certifying the origin. No
+   * longer asked or read: an invoice states the origin when each line gives one, and its sender's signature certifies
+   * it (engine.ts statesOrigin).
    */
   originCertified?: boolean;
+  /** sent for a party's ask (Request a document): the company that asked, which alone sees it with its sender */
+  asker?: string;
   issuingBody?: Bi; // chamber, ministry, carrier, agent, the bank that issued a letter of credit
   note?: Bi;
   lowConfidence?: { field: string; read: string; confidence: number }; // sent to the review queue
@@ -564,13 +565,6 @@ export type ChecklistItem = {
   part?: number;
   /** when Sila last reminded its owner of it (the daily round) */
   remindedAt?: string;
-  /**
-   * An invoice in while the goods' origin asked nothing of it (a GCC or Arab origin, with its own certificate), the
-   * origin corrected since to one where the invoice must state it, certified (Customs Instruction 43/2024): that
-   * invoice (its document's id) was never asked, so it counts as not certifying until a corrected one does. Kept on the
-   * file's item, not on the document, which stays as its sender stated it.
-   */
-  originUnasked?: string;
 };
 
 export type CheckState = "pass" | "warn" | "fail" | "pending";
@@ -784,7 +778,7 @@ export type Shipment = {
    */
   multimodal?: true;
   /**
-   * An invoice on the file doesn't state the goods' origin with its exporter's certification (Doc.originCertified): of
+   * An invoice on the file doesn't give each line's origin (engine.ts statesOrigin): of
    * goods from outside the GCC and the Arab states, a certificate of origin stands for it (O-COO-INV). Sila keeps it as
    * the invoices come in (engine.ts reorigin).
    */

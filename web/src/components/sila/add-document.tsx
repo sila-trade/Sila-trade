@@ -168,7 +168,7 @@ export function AddDocument({ s, me, open, onClose, onSubmit, replace, send }: {
         )}
       </Modal>
       {entry && (
-        <SignDrawer open={sign} onClose={() => setSign(false)} tone="company" act={{ name: send?.act ?? "addDocument", subject: s.id }}
+        <SignDrawer open={sign} onClose={() => setSign(false)} tone="company" act={{ name: send?.act ?? "addDocument", subject: s.id }} certify
           title={send?.title ?? tx(`${docOn(s, entry.type).en} for ${s.id}`, `${docOn(s, entry.type).ar} للملف ${s.id}`)}
           fields={send ? [...send.fields, ...(LIVE && entered?.number ? [{ label: tx("Its number", "رقمه"), value: entered.number, mono: true }] : []),
             // a bank's request: what it asks, and by when, as signed

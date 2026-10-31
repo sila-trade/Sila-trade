@@ -9,6 +9,7 @@ import { customsValue, valueUplift } from "@core/value";
 import { CUSTOMS, govShare, releasePlan, seesDoc } from "@core/view";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 import { setRates } from "@core/tariff";
+import { rulesCoo } from "./coo";
 
 // The owner's calls of 7 October, second round: the Incoterm's named place is optional when the file opens and comes
 // from the supplier's invoice; an invoice off the deal's terms is flagged; the value customs charges duty on is the
@@ -35,7 +36,7 @@ const open = (incoterm: string, termsCode?: string, more: Record<string, unknown
   codes: ["100630000000"], share: false, broker: "mirqab", payment: "open", ...more,
 }) as string);
 const invoice = (id: string, incoterm: string, total = 30000) =>
-  COMMANDS.submitDocument(st, supplier, id, item(id, "INV")!.key, { name: "inv.pdf", size: 1000, sha256: "a".repeat(64) }, "link", undefined, { number: "INV-1", currency: "USD", incoterm, total, originCertified: true, lines: [{ ...RICE, value: total }] });
+  COMMANDS.submitDocument(st, supplier, id, item(id, "INV")!.key, { name: "inv.pdf", size: 1000, sha256: "a".repeat(64) }, "link", undefined, { number: "INV-1", currency: "USD", incoterm, total, lines: [{ ...RICE, value: total }] });
 const terms = (id: string) => runChecks(st, file(id)).find((c) => c.key === "terms")!;
 /** A document from whoever owes it on the file (the packing list, the bill of lading). */
 const put = (id: string, t: string) => {
@@ -170,9 +171,9 @@ describe("the importer's release", () => {
   it("sends what came in with one signature, each document to the parties that use it", () => {
     const id = open("FOB Mundra", "INMUN", { forwarder: "wafra" });
     invoice(id, "FOB Mundra");
-    // (a certificate of origin the importer asks for: Indian rice needs none, the invoice stating the origin, Customs
-    // Instruction 43/2024)
-    COMMANDS.askDocument(st, imp, id, "COO", supplier.org);
+    // (a certificate of origin the rules ask: Indian rice needs none, the invoice stating the origin, Customs Instruction
+    // 43/2024)
+    rulesCoo(st, id);
     COMMANDS.submitDocument(st, supplier, id, item(id, "COO")!.key, { name: "co.pdf", size: 1000, sha256: "b".repeat(64) }, "link", undefined, { number: "CO-7" });
     const plan = releasePlan(st, file(id))!;
     const inv = item(id, "INV")!.doc!, co = item(id, "COO")!.doc!;

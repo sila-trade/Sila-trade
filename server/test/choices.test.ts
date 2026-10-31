@@ -1,7 +1,7 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS, type NewShipment } from "@core/actions";
 import { proformaPending } from "@core/bank";
-import { fileParties, namedParties, stage } from "@core/engine";
+import { docOf, fileParties, namedParties, stage } from "@core/engine";
 import { askableOf, askRefusal, handTargets, paymentFixed, releaseTargets } from "@core/policy";
 import { fileContacts } from "@core/plan";
 import { stepsOf } from "@core/process";
@@ -10,7 +10,7 @@ import { originalsOwed } from "@core/originals";
 import { Refused } from "@core/refuse";
 import { seed } from "@core/seed";
 import { DOC_TYPES, type DocType, type State } from "@core/types";
-import { seesDoc, viewFor } from "@core/view";
+import { seesDoc, usersOf, viewFor } from "@core/view";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
 // Every choice on a file, made by the party that makes it in practice and corrected after opening
@@ -395,6 +395,42 @@ describe("documents beyond the law's", () => {
     const seen = viewFor(st, insp.id).shipments.find((x) => x.id === id)!.events.map((e) => e.action.en);
     expect(seen.some((e) => /Mirqab|Wafra|Qibla/.test(e))).toBe(false);
     expect(seen.length).toBeGreaterThan(2);
+  });
+
+  it("a document a company asks for is shown to it and to whoever sends it, nobody else (owner, 1 November)", () => {
+    const id = open({ incoterm: "FOB Ningbo", forwarder: "wafra" } as Partial<NewShipment>);
+    COMMANDS.appointBroker(st, imp, "mirqab", true, id);
+    COMMANDS.acceptShipment(st, as("mirqab"), id);
+    proforma(id);
+    // the broker asks the supplier for a product catalogue: an ask between the two of them
+    COMMANDS.askDocument(st, as("mirqab"), id, "OTHER", "ningbo", "Product catalogue");
+    const it = file(id).checklist.find((i) => i.label.en === "Product catalogue")!;
+    const keys = (org: string) => viewFor(st, org).shipments.find((x) => x.id === id)?.checklist.map((i) => i.key) ?? [];
+    expect(["mirqab", "ningbo", "gulf", "wafra"].map((o) => keys(o).includes(it.key))).toEqual([true, true, false, false]);
+    COMMANDS.submitDocument(st, sup, id, it.key, pdf("cat"), "link", undefined, { number: "CAT-1" });
+    const doc = file(id).checklist.find((i) => i.key === it.key)!.doc!;
+    expect(st.docs[doc].asker).toBe("mirqab");
+    expect(["mirqab", "ningbo", "gulf", "wafra", "kgac"].map((o) => seesDoc(st, file(id), o, doc))).toEqual([true, true, false, false, false]);
+    expect(viewFor(st, "gulf").docs[doc]).toBeUndefined();
+    // nobody is sent it; the broker hears it is in, the importer hears nothing of it
+    expect(usersOf(st, file(id), "OTHER", doc)).toEqual([]);
+    expect(told("mirqab", /Everbright.* sent the product catalogue you asked for/)).toBe(true);
+    expect(told("gulf", /Product catalogue/)).toBe(false);
+    // a certificate of origin the importer asks for is its own, not the file's: the checks and the declaration don't
+    // read it, and the broker doesn't see it
+    COMMANDS.askDocument(st, imp, id, "COO", "ningbo");
+    const coo = file(id).checklist.find((i) => i.type === "COO" && i.addedBy === "asked")!;
+    COMMANDS.submitDocument(st, sup, id, coo.key, pdf("coo"), "link", undefined, { number: "CO-1" });
+    const cert = file(id).checklist.find((i) => i.key === coo.key)!.doc!;
+    expect(["gulf", "ningbo", "mirqab", "kgac"].map((o) => seesDoc(st, file(id), o, cert))).toEqual([true, true, false, false]);
+    expect(docOf(st, file(id), "COO")).toBeUndefined();
+    // a company asks for its own copy of what the file's rules ask, unless it is sent the file's
+    for (const t of ["INV", "PL", "BL"] as DocType[]) {
+      const owner = file(id).checklist.find((i) => i.type === t && i.addedBy !== "asked")?.owner;
+      if (!owner) continue;
+      for (const o of ["mirqab", "wafra"]) if (o !== owner)
+        expect(askRefusal(st, file(id), as(o), t, owner)?.code, `${o} asks ${owner} for ${t}`).toBe(usersOf(st, file(id), t).includes(o) ? "already_asked" : undefined);
+    }
   });
 
   it("\"Request a document\" offers what Sila takes: the dialog's reason and the server's refusal are one rule, for every party, company and document", () => {

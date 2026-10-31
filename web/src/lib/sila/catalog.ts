@@ -339,18 +339,18 @@ export const RULES: Rule[] = [
   { id: "B-MANDATE", layer: "baseline", type: "MANDATE", owner: "importer", due: "before_declaration", when: {}, active: true, source: S.mandate,
     note: b("Letter of representation for this shipment, signed in Sila (GCC Common Customs Law Arts. 110–111)", "خطاب التمثيل لهذه الشحنة، يُوقَّع في صلة (قانون الجمارك الموحد لدول مجلس التعاون، المادتان 110–111)") },
   // origin
-  // (customs needs none for goods of other origins: the invoice states the origin, certified by the exporter, Customs
-  // Instruction 43/2024; one names the producer, whose own anti-dumping rate is lower than the rate for the others: on
+  // (customs needs none for goods of other origins: the invoice states each line's origin, its exporter's signature
+  // certifying it, Customs Instruction 43/2024; one names the producer, whose own anti-dumping rate is lower than the rate for the others: on
   // the lines a measure covers, from the countries it names, while it is in force)
   { id: "O-COO", layer: "origin", type: "COO", owner: "exporter", due: "before_shipping", active: true, source: S.instr43,
     when: { trigger: { any: ANTI_DUMPING.map((m) => ({ all: [{ hs: m.hs }, ...(m.except ? [{ not: { hs: m.except } }] : []), { country: Object.keys(m.origins) }, { from: m.from },
       ...(m.until ? [{ not: { from: addDay(m.until) } }] : [])] })) } },
     note: b("Names the producer and is certified by the chamber of commerce", "تذكر المنتِج ومصدّقة من غرفة التجارة"),
     optional: b("It names the producer: an anti-dumping duty in force on these goods is lower for the producers its instruction names", "تذكر المنتِج: رسم مكافحة الإغراق المفروض على هذه البضاعة أقل للمنتجين الذين تسمّيهم تعليماته") },
-  // (an invoice that doesn't state the goods' origin with its exporter's certification doesn't stand for the certificate:
+  // (an invoice that doesn't give each line's origin doesn't stand for the certificate:
   // one is asked once such an invoice is in, and comes off while unsent once a corrected one does, engine.ts reorigin)
   { id: "O-COO-INV", layer: "origin", type: "COO", owner: "exporter", due: "before_shipping", when: { origin: "other", invoiceUncertified: true }, active: true, source: S.instr43,
-    note: b("The invoice doesn't state the goods' origin with the exporter's certification: a certificate of origin from the chamber of commerce stands for it. Not needed once a corrected invoice does", "لا تذكر الفاتورة منشأ البضاعة مصدّقاً من المصدِّر: تغني عنها شهادة منشأ من غرفة التجارة. ولا تلزم إذا ذكرته فاتورة مصحّحة") },
+    note: b("The invoice doesn't give each line's origin: a certificate of origin from the chamber of commerce states it. Not needed once a corrected invoice does", "لا تذكر الفاتورة منشأ كل بند: تذكره شهادة منشأ من غرفة التجارة. ولا تلزم إذا ذكرته فاتورة مصحّحة") },
   { id: "O-COO-GCC", layer: "origin", type: "COO", label: b("GCC certificate of origin", "شهادة المنشأ الخليجية"), owner: "exporter", due: "before_shipping", when: { origin: "gcc" }, active: true, source: b("GCC customs union rules", "قواعد الاتحاد الجمركي الخليجي"),
     note: b("National product of a GCC state, for duty-free entry", "منتج وطني لدولة خليجية، للإعفاء من الرسوم") },
   { id: "O-COO-ARAB", layer: "origin", type: "COO", label: b("Arab certificate of origin (GAFTA)", "شهادة المنشأ العربية (منطقة التجارة الحرة العربية)"), owner: "exporter", due: "before_shipping", when: { origin: "arab" }, active: true, source: b("Greater Arab Free Trade Area, rules of origin", "منطقة التجارة الحرة العربية الكبرى، قواعد المنشأ"),

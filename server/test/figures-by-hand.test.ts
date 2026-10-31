@@ -27,7 +27,7 @@ const open = (incoterm: string, country = "CN") => COMMANDS.createShipment(st, i
   codes: ["841451100001"], share: true, broker: "mirqab", payment: "open", billKind: "swb", etd: "2026-10-10", eta: "2026-10-30",
 } as NewShipment) as string;
 const invoice = (id: string, incoterm: string, origin = "CN") => COMMANDS.submitDocument(st, seller, id, item(id, "INV")!.key, pdf(), "link", undefined,
-  { number: `INV-${n}`, currency: "USD", incoterm, total: 10000, originCertified: true,
+  { number: `INV-${n}`, currency: "USD", incoterm, total: 10000,
     lines: [{ hs: "841451100001", desc: { en: "Table fans", ar: "مراوح طاولة" }, qty: 1000, unit: "PCE", unitPrice: 10, value: 10000, origin, packages: 100, grossKg: 2000, netKg: 1800 }] } as Entered);
 const freight = (id: string, usd: number) => {
   const it = item(id, "FREIGHT")!;
@@ -77,7 +77,7 @@ describe("the customs value and the duty, worked out by hand", () => {
     COMMANDS.addInvoice(st, imp, id);
     const second = file(id).checklist.find((i) => i.type === "INV" && i.part === 2)!;
     COMMANDS.submitDocument(st, seller, id, second.key, pdf(), "link", undefined,
-      { number: `INV-${n}`, currency: "EUR", incoterm: "CIF Shuwaikh", total: 5000, originCertified: true,
+      { number: `INV-${n}`, currency: "EUR", incoterm: "CIF Shuwaikh", total: 5000,
         lines: [{ hs: "841451100001", desc: { en: "Desk fans", ar: "مراوح مكتب" }, qty: 500, unit: "PCE", unitPrice: 10, value: 5000, origin: "CN", packages: 50, grossKg: 1000, netKg: 900 }] } as Entered);
     expect(sheet(id)["Invoice value"]).toMatch(/^USD\s10,000(\.00)? \+ EUR\s5,000/);
     expect(sheet(id)["Customs value (CIF), approximate"]).toMatch(/^KWD\s4,720\.000/);

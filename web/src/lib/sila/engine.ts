@@ -309,7 +309,18 @@ export function itemFor(r: Rule, s: Shipment, kw?: KwLine[]): ChecklistItem {
  */
 export function goodsLines(st: Pick<State, "docs">, s: Shipment): Line[] {
   const inv = shippedInvoice(st, s);
-  return s.opened || !inv?.lines?.length ? s.lines : inv.lines;
+  return s.opened || !inv?.lines?.length ? s.lines : withOrigin(st, s, inv.lines);
+}
+
+/**
+ * An invoice's lines, each with its origin: where the invoice gives none, as the certificate of origin that states it
+ * does (Customs Instruction 43/2024: one is then asked), else as the file has it, so the duty, an anti-dumping measure
+ * and the declaration read the goods' origin either way.
+ */
+export function withOrigin(st: Pick<State, "docs">, s: Shipment, lines: Line[]): Line[] {
+  if (!lines.some((l) => !l.origin)) return lines;
+  const coo = docOf(st, s, "COO"), onCoo = coo ? cooLines(coo, lines) : [];
+  return lines.map((l, i) => (l.origin ? l : { ...l, origin: onCoo[i]?.origin || s.lines[i]?.origin || s.origin.country }));
 }
 
 /**
@@ -417,8 +428,8 @@ export function repack(st: Pick<State, "docs" | "rules" | "posts">, s: Shipment,
   const out = { added: [] as ChecklistItem[], dropped: [] as ChecklistItem[] };
   if (isClosed(s)) return out;
   const r = rules.find((x) => x.type === "PL" && x.layer === "baseline");
-  for (const inv of s.checklist.filter((i) => i.type === "INV" && !i.question)) {
-    const owed = !!packingListOwed(st, s, inv.part), it = s.checklist.find((i) => i.type === "PL" && i.part === inv.part && !i.question);
+  for (const inv of s.checklist.filter((i) => i.type === "INV" && !i.question && !isAsk(i))) {
+    const owed = !!packingListOwed(st, s, inv.part), it = s.checklist.find((i) => i.type === "PL" && i.part === inv.part && !i.question && !isAsk(i));
     if (!owed && it && it.addedBy === "rules" && it.state === "to_submit" && !it.doc && !it.held) {
       s.checklist = s.checklist.filter((i) => i !== it);
       out.dropped.push(it);
@@ -434,16 +445,39 @@ export function repack(st: Pick<State, "docs" | "rules" | "posts">, s: Shipment,
 }
 
 /**
- * The file's invoices whose sender said they don't state the goods' origin with the exporter's certification (Customs
- * Instruction 43/2024). An invoice sent before the form asked it says nothing either way, and asks nothing.
+ * An invoice states the goods' origin when each of its lines gives one; its sender's signature certifies what it states
+ * (Customs Instruction 43/2024: the detailed original invoice, certified by the exporter, states the origin).
  */
+export const statesOrigin = (d?: Pick<Doc, "lines">) => !(d?.lines ?? []).some((l) => !l.origin);
+
+/**
+ * A document a party asked for on the file (Request a document) is between the company that asked and the company asked
+ * (the owner, 1 November 2026): nobody else sees it or is sent it, the importer included where it is neither, and it
+ * stands for none of the documents the file's rules ask, which the declaration and the checks read (the asker gets its
+ * own copy: it asks again where it wouldn't get the file's).
+ */
+export const isAsk = (i: Pick<ChecklistItem, "addedBy" | "question">) => i.addedBy === "asked" && !i.question;
+/** Whether `org` takes part in this ask: it asked, or it was asked. */
+export const inAsk = (i: Pick<ChecklistItem, "addedBy" | "question" | "asker" | "owner">, org: string) => !isAsk(i) || i.asker === org || i.owner === org;
+/** The asker of the ask a document (or an earlier version of it) answers, if it answers one. */
+export function askerOfDoc(st: Pick<State, "docs">, s: Pick<Shipment, "checklist">, id: string): string | undefined {
+  const d = st.docs[id];
+  if (d?.asker) return d.asker;
+  // (sent before the document said so: by the ask on the file whose document it is, or was)
+  for (const i of s.checklist) {
+    if (!isAsk(i) || !i.doc) continue;
+    for (let x: Doc | undefined = st.docs[i.doc], n = 0; x && n < 100; x = x.supersedes ? st.docs[x.supersedes] : undefined, n++) if (x.id === id) return i.asker;
+  }
+  return undefined;
+}
+
+/** The file's invoices in that don't give each line's origin (Customs Instruction 43/2024). */
 export const uncertifiedInvoices = (st: Pick<State, "docs">, s: Shipment) =>
-  s.checklist.filter((i) => i.type === "INV" && !i.question && !!i.doc
-    && (st.docs[i.doc]?.originCertified === false || (i.originUnasked === i.doc && st.docs[i.doc]?.originCertified === undefined)));
+  s.checklist.filter((i) => i.type === "INV" && !i.question && !isAsk(i) && !!i.doc && !!st.docs[i.doc] && !statesOrigin(st.docs[i.doc]));
 
 /**
  * The certificate of origin follows each invoice as its packing list does (repack): of goods from outside the GCC and
- * the Arab states, an invoice that doesn't state their origin with its exporter's certification doesn't stand for it,
+ * the Arab states, an invoice that doesn't give each line's origin doesn't stand for it,
  * so one is asked of that invoice's sender once it is in (O-COO-INV), and comes off while unsent once a corrected
  * invoice does. Another certificate for that invoice (a GCC or Arab one, PAAF's, the credit's, one a party asked for)
  * answers it already. Before the declaration only. Returns what changed.
@@ -454,8 +488,8 @@ export function reorigin(st: Pick<State, "docs" | "rules" | "posts">, s: Shipmen
   const unsaid = uncertifiedInvoices(st, s);
   if (unsaid.length) s.invoiceUncertified = true; else delete s.invoiceUncertified;
   const r = rules.find((x) => x.id === "O-COO-INV");
-  for (const inv of s.checklist.filter((i) => i.type === "INV" && !i.question)) {
-    const owed = unsaid.includes(inv), it = s.checklist.find((i) => i.type === "COO" && i.part === inv.part && !i.question);
+  for (const inv of s.checklist.filter((i) => i.type === "INV" && !i.question && !isAsk(i))) {
+    const owed = unsaid.includes(inv), it = s.checklist.find((i) => i.type === "COO" && i.part === inv.part && !i.question && !isAsk(i));
     if (!owed && it && it.rule === "O-COO-INV" && it.addedBy === "rules" && it.state === "to_submit" && !it.doc && !it.held) {
       s.checklist = s.checklist.filter((i) => i !== it);
       out.dropped.push(it);
@@ -795,7 +829,7 @@ export function stakeRate(st: Pick<State, "docs"> & Partial<Pick<State, "papers"
 }
 
 function oneDocOf(st: Pick<State, "docs"> & Partial<Pick<State, "papers">>, s: Shipment, type: DocType): Doc | undefined {
-  const it = s.checklist.find((i) => i.type === type && i.doc && !i.question && !i.part);
+  const it = s.checklist.find((i) => i.type === type && i.doc && !i.question && !i.part && !isAsk(i));
   // a document of this type sent again in answer to a question, newer than the checklist's, is the one that counts
   const answer = s.checklist.filter((i) => i.type === type && i.doc && i.question).map((i) => st.docs[i.doc!]).filter(Boolean).sort((a, b) => b.at.localeCompare(a.at))[0];
   const base = it?.doc ? st.docs[it.doc] : undefined;
@@ -1813,7 +1847,7 @@ function originCheck(st: Pick<State, "docs" | "orgs">, s: Shipment, inv?: Doc): 
   const coo = docOf(st, s, "COO");
   // (customs needs no certificate of origin but for a duty-free origin: the invoice states the origin, Customs Instruction
   // 43/2024; one asked for anyway, by an agency, a credit or a party, is waited for)
-  const owed = !coo && s.checklist.some((i) => i.type === "COO" && !i.question && isOpen(i));
+  const owed = !coo && s.checklist.some((i) => i.type === "COO" && !i.question && !isAsk(i) && isOpen(i));
   const label = coo || owed ? b("Origin agrees and is certified", "المنشأ متطابق وموثّق بشهادة") : b("Origin agrees", "المنشأ متطابق");
   const file = s.lines.length ? s.lines : inv?.lines ?? [];
   const origins = new Set([...file, ...(inv?.lines ?? []), ...(coo?.lines ?? [])].map((l) => l.origin));
@@ -1845,8 +1879,7 @@ function originCheck(st: Pick<State, "docs" | "orgs">, s: Shipment, inv?: Doc): 
     const unstated = (inv.lines ?? []).filter((l) => !l.origin);
     if (unstated.length) return { key: "origin", label, state: "warn", docs: [inv.id],
       detail: b(`The invoice doesn't state the origin of ${unstated.slice(0, 2).map((l) => l.desc?.en ? lowerFirst(noStop(l.desc.en)) : l.hs).join(", ")}${unstated.length > 2 ? ` and ${unstated.length - 2} more` : ""} (Customs Instruction 43/2024)`, `لا تذكر الفاتورة منشأ ${unstated.slice(0, 2).map((l) => (l.desc?.ar ? noStop(l.desc.ar) : l.hs)).join("، ")}${unstated.length > 2 ? ` و${unstated.length - 2} أخرى` : ""} (التعليمات الجمركية 43/2024)`) };
-    return { key: "origin", label, state: "pass", docs: [inv.id], detail: inv.originCertified ? b(`${where.en} on the file and the invoice, certified by the exporter`, `${where.ar} في الملف والفاتورة، مصدّقاً من المصدِّر`)
-      : b(`${where.en} on the file and the invoice`, `${where.ar} في الملف والفاتورة`) };
+    return { key: "origin", label, state: "pass", docs: [inv.id], detail: b(`${where.en} on the file and the invoice`, `${where.ar} في الملف والفاتورة`) };
   }
   const claim = originClaim(st, s);
   // goods a GCC or Arab certificate leaves out, of another origin: no certificate on the file covers them
@@ -2254,7 +2287,7 @@ export function readDocument(
     ? { ...l, batch: `${l.hs.slice(0, 4)}-${hash(`${l.hs}|${s.id}|${i}`).slice(-5).toUpperCase()}`, produced: addDays(etd, -30 - i * 7), expires: addDays(etd, 365 - i * 60) } : l));
   const kucasQty = lines.reduce((n, l) => n + l.qty, 0);
   switch (type) {
-    case "INV": return { ...base, currency: s.currency, incoterm: s.incoterm, lines, total, packages, grossKg: gross, netKg: net, originCertified: true, ...(s.payment === "lc" ? { creditRef: docNumber(s, "LC") } : {}), ...opts.extra };
+    case "INV": return { ...base, currency: s.currency, incoterm: s.incoterm, lines, total, packages, grossKg: gross, netKg: net, ...(s.payment === "lc" ? { creditRef: docNumber(s, "LC") } : {}), ...opts.extra };
     case "PL": return { ...base, lines: food, packages, grossKg: flaws.includes("weight") ? gross - 360 : gross, netKg: net, ...opts.extra };
     case "HEALTH": {
       const covered = food.filter((l) => l.batch);

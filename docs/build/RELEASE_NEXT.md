@@ -7,7 +7,17 @@ live on the owner's word, in one deploy; this note then takes that day's date an
 
 - F31: the Messages panel on a link lists only those Sila takes a message to, and whoever wrote: the company asked by
   its e-mail no longer sees the broker there (found on hosted after the sixth release, run 14).
+- F32 (the owner, 1 November): the invoice's origin is each line's box, required unless a certificate of origin is
+  sent; no tick; signing a document certifies what it states ("I certify that what this document states is accurate").
+- F33 (the owner, 1 November): a document a party asks for is shown to the company that asked and the company that
+  sent it, nobody else; nobody is sent it; it stands for none of the file's documents.
+- F34: a line the invoice gives no origin for takes the certificate of origin's, for the duty, the anti-dumping
+  measure, the price signal and the declaration's dataset.
+- CI (the owner, 1 November): the release run's walks in four jobs side by side, each auditing what its walks tell;
+  nothing of the release run is run on the machine first (`CLAUDE.md`).
 
 ## Checks
 
-- The release gate (`scripts/check.sh --full`); on hosted, run 14 again.
+- `scripts/check.sh --db`; `choices`, `origin-packing`, `adaptive-rules`, `auto-release`, `checks`, `reach`,
+  `deal-terms`, `reader-rules`; the walks' turns "origin-uncertified" and "asks-around"; CI's release run; on hosted,
+  run 14 again, the invoice form and a requested document.

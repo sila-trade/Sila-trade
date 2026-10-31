@@ -2,7 +2,7 @@ import type { Bi } from "../i18n";
 import { HOME } from "./home";
 import { finalFor, outcomeName } from "./agency";
 import { againstTerms, docsWithBank, heldForAdvance, heldForCredit, heldForProforma } from "./bank";
-import { bankReleasedAt, fromFiling, gateOf, handable, handOf, hasArrived, ON_ARRIVAL, heldByBank, holdsApproval, isOpen, orderOf, plainError, waitsFor } from "./engine";
+import { bankReleasedAt, fromFiling, gateOf, handable, handOf, hasArrived, ON_ARRIVAL, heldByBank, holdsApproval, isAsk, isOpen, orderOf, plainError, waitsFor } from "./engine";
 import { inChain, isLicensedOn, type Actor } from "./policy";
 import { blocker, flag, refusals, flags, type Blocker } from "./refuse";
 import type { ChecklistItem, Shipment, State } from "./types";
@@ -221,7 +221,7 @@ export const eblHeld = (st: Pick<State, "orgs" | "docs">, s: Shipment): Blocker[
  * Sila, approveBlockers).
  */
 const declaredFrom = (st: St, s: Shipment, broker: string) => s.checklist.filter((it) => (it.owner === broker || usersOf(st, s, it.type).includes(broker))
-  && !it.askedBy && (it.type !== "DO" || it.state === "needs_correction") && !(it.bankReturn && it.state === "needs_correction") && it.type !== "MANDATE");
+  && !it.askedBy && !isAsk(it) && (it.type !== "DO" || it.state === "needs_correction") && !(it.bankReturn && it.state === "needs_correction") && it.type !== "MANDATE");
 
 export function prepareBlockers(st: St, s: Shipment, a: Actor): Blocker[] {
   const out = cancelled(s);
@@ -233,8 +233,9 @@ export function prepareBlockers(st: St, s: Shipment, a: Actor): Blocker[] {
     // only what the broker declares from: a document it has no use for (the letter of credit, the bank's papers) never
     // holds it up, nor a bank's refusal of a document in the seller's presentation (the sale's matter, not customs')
     if (it.owner !== a.org && !usersOf(st, s, it.type).includes(a.org)) continue;
-    // what the importer's bank asked the importer for is between them: the broker doesn't see it
-    if (it.askedBy) continue;
+    // what the importer's bank asked the importer for is between them: the broker doesn't see it; nor what a party asked
+    // for beyond the law's (between it and the company it asked)
+    if (it.askedBy || isAsk(it)) continue;
     // the delivery order is what the declaration is filed against, after arrival: it is prepared without it (the
     // approval waits for it, beforeGoods)
     if (it.type === "DO" && it.state !== "needs_correction") continue;
@@ -255,7 +256,7 @@ export function prepareBlockers(st: St, s: Shipment, a: Actor): Blocker[] {
  * importer's bank's own asks and a bank's refusal of the seller's presentation are the sale's matter, not customs').
  * `flagged`: those a check sent back (not a person), which hold the approval only on a plain error (engine.ts). */
 const outForCorrection = (st: St, s: Shipment, broker: string) =>
-  s.checklist.filter((it) => it.state === "needs_correction" && !it.askedBy && !it.bankReturn && (it.owner === broker || usersOf(st, s, it.type).includes(broker)));
+  s.checklist.filter((it) => it.state === "needs_correction" && !it.askedBy && !isAsk(it) && !it.bankReturn && (it.owner === broker || usersOf(st, s, it.type).includes(broker)));
 export const correctionsOpen = (st: St, s: Shipment, broker: string) => outForCorrection(st, s, broker).filter(holdsApproval);
 const flaggedOpen = (st: St, s: Shipment, broker: string) => outForCorrection(st, s, broker).filter((it) => !holdsApproval(it));
 
