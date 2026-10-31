@@ -28,7 +28,7 @@ import { wcoDataset } from "@core/wco";
 import { seed } from "@core/seed";
 import { reportIdOf, sheetDuty } from "@core/filing";
 import { owns } from "../../web/src/lib/i18n";
-import { bankAtWork, bankSpace, CUSTOMS, needsDoc, releasePlan, seesDoc, toRelease, viewFor } from "@core/view";
+import { bankAtWork, bankSpace, CUSTOMS, govShare, needsDoc, releasePlan, seesDoc, toRelease, viewFor } from "@core/view";
 import { breaches, record, type Trace } from "@core/workflow/check";
 import { holds, ORDERS } from "@core/workflow/flows";
 import { choicesOf, observe } from "@core/workflow/trace";
@@ -831,6 +831,18 @@ function offeredTries(s: Shipment): [string, string, (c: State, a: { org: string
       if (it.addedBy === "asked" && it.asker === org && !it.doc && isOpen(it)) add(`"Withdraw" (${it.label.en})`, (c, x) => ACTS.withdrawAsk(c, x, id, it.key));
     }
     if (rules.canConfirmPayment(st, s, a)) add('"Confirm the payment arrived"', (c, x) => ACTS.confirmPayment(c, x, id));
+    // the file's own controls (file-view.tsx): cancelling it (where its dialog lets it be sent), deleting it, customs
+    // seeing it turned on (sending what customs and the agencies use, as the switch does) or off
+    if (rules.canAmend(st, s, a) && !(s.creditCancel && !s.creditCancel.outcome) && !rules.bankHolds(st, s) && !(rules.creditStands(st, s) && org !== s.importer))
+      add('"Cancel the file"', (c, x) => ACTS.cancelShipment(c, x, id, "Offered test"));
+    if (rules.canDelete(st, s, a)) add('"Delete the file"', (c, x) => ACTS.deleteShipment(c, x, id));
+    if (rules.canShare(st, a, s)) add(`"Customs sees this file" ${s.customs.shared || s.customs.shareOnAccept ? "off" : "on"}`, (c, x) => {
+      if (s.customs.shared || s.customs.shareOnAccept) return ACTS.setShared(c, x, id, false);
+      const share = govShare(c, c.shipments.find((y) => y.id === id)!, org);
+      if (!share.docs.length) return ACTS.setShared(c, x, id, true);
+      ACTS.releaseDocuments(c, x, id, share.to, share.docs);
+      if (!share.to.includes(CUSTOMS)) ACTS.setShared(c, x, id, true);
+    });
     // "Correct the details" (file-view.tsx), as the form offers each choice: the delivery terms (FAS, FOB, CFR, CIF by sea
     // only), the payment unless it is fixed, the way the goods travel unless it is, the transport document by sea until
     // it is in, the originals by telex where open, no forwarder, another origin
