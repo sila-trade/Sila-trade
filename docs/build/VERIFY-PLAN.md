@@ -414,3 +414,30 @@ Stage 1, the source of what must hold, row by row:
 
 3 findings: 2 S1 (63, 64), 1 S3 (65, fixed). One group for the owner (W, `FINDINGS.md`).
 
+**31 October, 04:00 UTC. Stage 3: the checks the plan lacked.** Built and run:
+
+- **Who may act** (`refusals-who.test.ts`): the 18 refusals of who may act that no test provoked, each by the party
+  that may not, on a file it may not touch: a link used by another party, an account claimed for another company, a
+  message to oneself, an admin's own access, another post's officer, customs or Sila suspended, the codes confirmed by
+  a broker not the file's, documents asked or passed on by the supplier, a file sent to customs by the supplier,
+  customs on a file not sent to it, an appointment ended by a third party, a supplier appointed as broker, a suspended
+  brokerage named, the supplier changed after it sent documents, the buyer's forwarder under C terms, a take-back of
+  documents never handed over: all hold. Sila's monitoring (J5, `opsAlert`): a check gone red and back tells Sila's
+  admin only.
+- **The clock run** (`clock-run.test.ts`): the daily round moved a day at a time over 40 days. The supplier owing its
+  invoice hears from two days before it is due, once a day while overdue, nothing once it is in; a cancelled file
+  hears nothing: holds.
+- **A stale window** (`stale.cjs`, a live suite, added to CI's release run): two people at the importer on one file;
+  one cancels it; the other's window, its live updates cut, turns sending to customs off. Sila refuses, the screen
+  says "The file was cancelled", catches up with the cancelled file, and nothing on the file changed: holds.
+- **Every form field against the server's schema:** 10 values the form passes and the server refuses (finding 66).
+- **The pairs and the corrections by field and stage:** the last licensed broker can leave (67); two invoices in two
+  currencies summed as one (68); a correction after the declaration was prepared leaves it prepared (69).
+- **The library against the checklist:** the requirements' library and the file's checklist agree on all 8,285 tariff
+  lines' documents. The 12 commands outside the walks each have a core test.
+- **Not built tonight** (recorded as gaps G7 to G9): the walk turns planting the 15 checks and five origin proofs that
+  only targeted tests reach; tests for the 112 refusal codes still unprovoked; the list of step controls no screen
+  suite presses (stage 5). The reader's corpus and the twenty hand files against the WCO dataset wait for real PDFs
+  (stage 7).
+
+4 findings: 2 S1 (67, 68), 2 S2 (66, 69). Four groups for the owner (X, Y, Z, AA, `FINDINGS.md`).

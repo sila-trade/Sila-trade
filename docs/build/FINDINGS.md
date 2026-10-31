@@ -74,6 +74,19 @@ for on 29 October, between stages 4 and 5.
 | 63 | V2 | S1 | The certificate of origin, once the importer withdraws the one it asked for (`withdrawAsk`), on an invoice that doesn't certify the origin | Nothing is asked: the file goes to its declaration with neither a certified invoice nor a certificate | A certificate of origin asked in its place, with the reason (Customs Instruction 43/2024); `adaptive-rules.test.ts` | open |
 | 64 | V2 | S1 | The certificate of origin, once the goods' origin is corrected from a GCC or Arab country to another after the invoice is in | Nothing is asked: the invoice was sent where the question didn't apply, so it never answered it | The invoice taken as not certifying the origin until its sender says it does: a certificate asked, off once a corrected invoice certifies it (Customs Instruction 43/2024); `adaptive-rules.test.ts` | open |
 | 65 | V2 | S3 | The verification's own spec of customs' signals (`spec/value.ts`) | Six signals; the two added on 30 October (prices far above Kuwait's imports, anti-dumping duty) missing, so the ledger lacked their rows | Both written with their sources: fixed in the spec (the product was right) | fixed |
+| 66 | V3 | S2 | The document form against the server's limits (`entry.tsx` `entryProblem`, `registry.ts`) | Ten values the form lets through that the server refuses, the sender then reading only "Something entered isn't in the form Sila expects": a certificate's batch number over 60 characters, over 500 models or one over 120, an inspection report's test number over 80, an invoice over 500 lines, a credit calling for over 40 documents, its tolerance over 50% or its presentation period over 365 days, an insurance cover under 100%, packages not a whole number | The form refuses each, naming the field and the limit, from the same constants the server uses; the server's refusal names the field too | open |
+| 67 | V3 | S1 | A brokerage's last licensed broker leaving (`closeAccount`), removed (`removeMember`) or unlicensed (`setAccess`) | Allowed while the brokerage has files waiting for a declaration's approval (6 in the seed): no one left can approve, and no importer is told | Refused while files wait on a licensed broker, as the last admin's leaving is ("Name another licensed broker first"); CCL Art. 110 (the licensed broker files) | open |
+| 68 | V3 | S1 | Two invoices on one file in two currencies (`docOf` joining the parts, the declaration sheet) | USD 10,000 and EUR 5,000 read "USD 15,000"; customs value KWD 4,605.000 and duty KWD 230.250 | Each invoice converted in its own currency at the Central Bank's rate: KWD 3,070.000 + 1,650.000 = 4,720.000, duty 236.000; the invoice value given per currency (GCC Common Customs Law Art. 26) | open |
+| 69 | V3 | S2 | The file's details corrected after the broker prepared the declaration (`correctDetails`) | The declaration stays "prepared" by the person and at the time before the correction | A correction to the goods, value, terms, payment, origin or parties after preparation takes the declaration back to unprepared and tells the broker what changed | open |
+
+## Verification stage 3 review (31 October): the findings by cause, one fix each
+
+| Group | Findings | Cause | Fix proposed |
+|---|---|---|---|
+| X | 66 | The form checks text lengths from the server's constants, not its list and number limits | Move every limit of `registry.ts`'s document schema into the shared constants; the form refuses each with the field and the limit; the server's refusal names the field. Test: every limit, over by one, refused by both |
+| Y | 67 | The last licensed broker is guarded nowhere | Refuse leaving, removal or losing the licence while the brokerage has files before approval, naming them; test each of the three ways |
+| Z | 68 | Joining several invoices sums their totals as one currency | Convert each invoice in its own currency for the value and the duty; show the invoice value per currency; test two currencies against the hand figure |
+| AA | 69 | Preparing the declaration is a mark, not tied to what was prepared | A correction after preparation resets it with the change said to the broker; test each correction field |
 
 ## Verification stage 2 review (31 October): the findings by cause, one fix each
 
@@ -81,7 +94,7 @@ for on 29 October, between stages 4 and 5.
 |---|---|---|---|
 | W | 63, 64 | The certificate of origin follows the invoice only when the invoice, the rules or the credit change; two other changes leave a file asking nothing: an ask withdrawn, and the origin corrected into one the invoice's question applies to | (a) Run the invoice's followers (`applyInvoice`) after every change that removes or reshapes the file's certificate or origin: a withdrawn ask (`withdrawAsk`), the origin corrected (`correctDetails`), an invoice dropped (`dropInvoice`). (b) On an origin corrected from GCC or Arab to another, an invoice already in that was never asked counts as not certifying: a certificate is asked with the reason, and its sender is told it can send a corrected invoice that certifies instead. Each with its test (the two in `adaptive-rules.test.ts` turn from `it.fails` to `it`) |
 
-## Coverage gaps (tests only; G1 to G3 stage 2, G4 to G6 customs' value review)
+## Coverage gaps (tests only; G1 to G3 stage 2, G4 to G6 customs' value review, G7 to G9 verification stage 3)
 
 | # | What isn't walked | Proposed |
 |---|---|---|
@@ -91,6 +104,9 @@ for on 29 October, between stages 4 and 5.
 | G4 | The export declaration's signal (an invoice under it, with its stake): `exportGaps` is tested, not the signal customs gets from it | Walked: `customs-value.test.ts`, the export declaration's signal and its stake, the valuation signal standing aside, none under an exemption |
 | G5 | The desk's order (`attentionOf`, `dutyAtStake`): nothing tests that a file with duty at stake leads | Walked: `customs-value.test.ts`, the file with duty at stake ranked high with its figure; none under an exemption |
 | G6 | No live suite takes customs' acts on the value card (one would have caught 60) | In a live suite, as the officer: proof of the price paid asked once, the declared value compared, the declaration data downloaded, the file marked reviewed |
+| G7 | 15 checks and the five proofs of a preferential origin are tested one by one but planted in no walk: `duplicate`, `export`, `references`, `issuer`, `licence`, `invoice-maker`, `shelf-life`, `inspection-report`, `gmark`, `type-approval`, `vehicle-age`, `entry`, `measures`, `conditions`, `transfer-balance`; `form`, `issued`, `producer`, `maker`, `zone` | A walk turn for each: the defect planted, the check failing with what differs and who corrects it, the file back to its sender, cleared on the correction, every party's screens checked at each step |
+| G8 | 112 of the rules' 275 refusal codes no test provokes (65 of them a file's state or a bad input; the 18 of who may act are now provoked, `refusals-who.test.ts`) | One test per code, acting as a party that may otherwise act, on a file in the state that refuses; the code and the reason asserted in both languages |
+| G9 | Which step controls no browser suite presses is not measured: the live suites press each party's step on the screen for the files they walk, and the refusal on a stale window holds (`stale.cjs`), but nothing lists the commands they never reach | The live runs record each command the screens send; stage 5 lists the ones never sent from a screen and walks each |
 
 ## Stage 2 review: the findings by cause, one fix each
 
