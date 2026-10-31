@@ -206,3 +206,14 @@ Test Imports p102923 takes it from here.": the importer alone (F29). No page err
 
 - **Finding 96 (fixed, F31, in the next release):** its link's Messages panel still listed the broker: the panel built
   its own list apart from F29's rule. It now reads the same rule.
+
+## The domain: sila-trading.com (31 October, 16:50 UTC, on the owner's word)
+
+The records at Wix point the apex at Render (A 216.24.57.1) and www at the service (CNAME sila-iyj8.onrender.com); Render
+verified both and serves them with their certificates, www forwarding to the apex. The sign-in client `sila-app`
+accepts the domain beside the onrender address (redirect, web origin, return after signing out); the app's `PUBLIC_URL`
+is https://sila-trading.com (the sign-in service's `SILA_PUBLIC_URL` too), applied by redeploying the live version,
+`0e1b404`. Seen as the test importer: signed in on the domain and landed on it; a request to the test supplier e-mailed
+a link on the domain, which opened there; the test ask withdrawn after. The onrender address still answers; signing in
+from it now returns to the domain. **To undo:** `PUBLIC_URL` back to https://sila-iyj8.onrender.com and redeploy; the
+client's earlier settings and Wix's earlier records are kept in the session's scratchpad.
