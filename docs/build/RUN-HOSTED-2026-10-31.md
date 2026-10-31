@@ -118,3 +118,9 @@ apply at the agency the item names, and put its approval on the file." No findin
   in Latin out as "ميناء الشويخ CIF". Rendered side by side in a browser, a right-to-left isolate reads every case
   right ("CIF ميناء الشويخ ← CFR ميناء الشويخ", and two Latin values): the correction is the fourth release. The change
   was withdrawn again, the order standing.
+
+## After release 4 (e75f183), on hosted
+
+- The supplier's Arabic card with a change waiting: "شروط التسليم: CIF ميناء الشويخ ← CFR ميناء الشويخ", read from the
+  first to the second (F16), with the change's terms only, the step above saying the order stands (F13). Withdrawn
+  again.
