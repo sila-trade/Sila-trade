@@ -2420,10 +2420,12 @@ export function answerOrderChange(st: State, a: Actor, shipId: string, accept: b
   const ch = orderOf(s)?.change;
   need(accept || reason.trim(), "no_reason", "Say why you decline the change", "اذكروا سبب الاعتذار عن التغيير");
   const t = now(), sup = orgName(st, a.org), why = reason.trim().slice(0, 500).replace(/[.\s]+$/, "");
+  // (the answer first in the file's history, then what the accepted change made: the details corrected, a document
+  // the new terms ask)
+  addEvent(s, t, accept ? b(`${sup.en} accepted the change to the order`, `قبلت ${sup.ar} التغيير في الطلب`) : b(`${sup.en} declined the change to the order: ${why}`, `اعتذرت ${sup.ar} عن التغيير في الطلب: ${why}`), nameOf(st, a));
   // (made as the party that made it: its right to change the file is checked again)
   if (accept) correctDetails(st, { org: ch!.org, person: ch!.by }, s.id, { ...ch!.c }, "agreed");
   delete s.order!.change;
-  addEvent(s, t, accept ? b(`${sup.en} accepted the change to the order`, `قبلت ${sup.ar} التغيير في الطلب`) : b(`${sup.en} declined the change to the order: ${why}`, `اعتذرت ${sup.ar} عن التغيير في الطلب: ${why}`), nameOf(st, a));
   const title = accept ? b(`${sup.en} accepted the change to the order · ${s.id}`, `قبلت ${sup.ar} التغيير في الطلب · ${s.id}`) : b(`${sup.en} declined the change to the order · ${s.id}`, `اعتذرت ${sup.ar} عن التغيير في الطلب · ${s.id}`);
   const body = accept ? b("The file follows the new terms.", "يسير الملف على الشروط الجديدة.") : b(`${why}. The order stands as it accepted it.`, `${why}. ويبقى الطلب كما قبلته.`);
   // (the broker hears of an accepted change as of any correction)

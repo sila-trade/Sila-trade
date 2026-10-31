@@ -315,13 +315,21 @@ export function headingsIn(chapter: string): { code: string; name: Bi; lines: nu
 }
 
 /**
+ * A line's own words that only say how its goods are fitted, made to work or used ("Fitted with a camera", "Designed
+ * for mounting on road vehicles", "Electrically operated", "Self-propelled"): the goods are named above it. "Electrically
+ * operated locks" names its goods.
+ */
+const fittedOnly = (x: string) => /^((specially|electrically)\s+)?(fitted|equipped|designed|intended|suitable|used|operated|powered|combined|mounted|adapted)\s+(with|for|in|by|from|as|to|or|on)\b/i.test(x)
+  || /^(electrically operated|self-propelled|powered)\b[.,]?(\s|$)(?![a-z])/i.test(x) || /^incorporating\b/i.test(x);
+
+/**
  * What a line is, in words: its own name, under its subheading or heading when the name alone says little ("Other").
  * `underHeading`: shown in a list already under its heading, so the heading is left out.
  */
 export function lineName(l: KwLine, underHeading = false): Bi {
   // a name that says little alone: "Other", a state ("Fresh", "Crushed or ground"), or a fragment that continues
   // its parent ("of a kind used for…")
-  const vague = (x?: string) => !x || /^others?\b/i.test(x) || /^[a-z(\d]/.test(x) || /^(of|in|for|with|not|neither|containing|weighing|measuring|exceeding|having|put up)\b/i.test(x) || /^\S+-type\b/i.test(x) || onlyState(x);
+  const vague = (x?: string) => !x || /^others?\b/i.test(x) || /^[a-z(\d]/.test(x) || /^(of|in|for|with|not|neither|containing|weighing|measuring|exceeding|having|put up)\b/i.test(x) || /^\S+-type\b/i.test(x) || onlyState(x) || fittedOnly(x);
   // a state and nothing else ("Frozen", "Fresh or chilled", "Dried, whether or not sliced"); "Frozen uncut fowls" names its goods
   const onlyState = (x: string) => /^(fresh|frozen|chilled|dried|crushed|ground|pressed|mixed|whole|dyed|bleached|unbleached|printed|plain|single|multiple|boneless)\b/i.test(x)
     && (x.toLowerCase().match(/[a-z]+/g) ?? []).every((w) => /ed$/.test(w) || /^(fresh|frozen|chilled|ground|whole|plain|single|multiple|uncut|cut|boneless|bone|or|and|nor|whether|not|neither|in|the|of|a|an|but|than)$/.test(w));
@@ -425,13 +433,16 @@ function nameOf(kw: KwLine[]): Bi {
       .replace(/\s+including\b.*$/i, "").replace(/(?<!\()\s+بما (فيها|فيه|في ذلك)\s.*$/, "").replace(/ (Pieces|Powder|Bulk|Packages|Containers|Bags|Cans|Bottles)\b/g, (w) => w.toLowerCase());
     // (at a comma that separates, followed by a space: never inside a chemical name's numbering, "1,1,1-trichloroethane",
     // "1،2 ثنائي", "N, N-dialkyl"; nor where the first item alone names nothing, "Parts" of "Parts, trimmings and…")
-    if (t.length > 48) { const first = t.split(/(?<!\d)،(?!\d)\s?|,\s/)[0]; if ((first.match(/[A-Za-z\u0621-\u064A]/g) ?? []).length >= 3 && !/^(parts?|أجزاء)$/i.test(first.trim())) t = first; }
+    // (nor in a list of words that qualify one noun at its end, "Electric table, desk, bedside or floor-standing
+    // luminaires": whole, where it is short enough)
+    const qualifiers = /^[A-Z][\w-]*( [\w-]+)?(, [\w-]+)+,? or [\w-]+ [\w-]+$/.test(t) && t.length <= 60;
+    if (t.length > 48 && !qualifiers) { const first = t.split(/(?<!\d)،(?!\d)\s?|,\s/)[0]; if ((first.match(/[A-Za-z\u0621-\u064A]/g) ?? []).length >= 3 && !/^(parts?|أجزاء)$/i.test(first.trim())) t = first; }
     if (first && t.length > 48 && /[\u0600-\u06ff]/.test(t)) t = firstItem(t, first);
     t = t.replace(/[.:،؛,;]\s*$/, "").trim() || x.trim();
-    const cut = t.length > 48 ? t.slice(0, 48).replace(/[\s,،]+\S*$/, "") : t;
+    const cut = t.length > 48 && !qualifiers ? t.slice(0, 48).replace(/[\s,،]+\S*$/, "") : t;
     // never a bracket left open ("Fruits waste (shells", where a comma or the cut fell inside it)
     const open = (cut.match(/\(/g) ?? []).length > (cut.match(/\)/g) ?? []).length ? cut.slice(0, cut.lastIndexOf("(")).replace(/[\s,،]+$/, "") : cut;
-    return `${open || cut}${t.length > 48 ? "…" : ""}`;
+    return `${open || cut}${t.length > 48 && !qualifiers ? "…" : ""}`;
   };
   // an Arabic list's first item: up to the first word joined by "و" ("and"), outside brackets; a word that only starts
   // with the letter ("وزناً", "ورق", "وحدات") is no "and"
@@ -507,7 +518,10 @@ function nameOf(kw: KwLine[]): Bi {
     const commas = ai.slice(0, Math.max(k, 0)).some((x) => /[،,]/.test(x.replace(/\([^)]*\)/g, "")));
     // (the item to its first comma outside brackets: "قشدة" of "قشدة، مركزة أو…", "خشب متعاكس" of "خشب متعاكس, ابلكاج")
     const toComma = (x: string) => { let depth = 0; for (let i = 0; i < x.length; i++) { const c = x[i]; depth += c === "(" ? 1 : c === ")" ? -1 : 0; if (depth <= 0 && (c === "،" || c === ",")) return x.slice(0, i).trim(); } return x; };
-    const item = k >= 0 && ei.length > 1 && !ba.includes("؛") && !commas && inStep && named(ai[k])
+    // (nor a lone word for a name of three or more, "آلات" of "آلات وأجهزة تكييف الهواء" for "Air conditioning machines":
+    // the lists only seemed in step)
+    const lone = k >= 0 && ei[k].replace(/\([^)]*\)/g, "").trim().split(/\s+/).length >= 3 && !!ai[k] && toComma(ai[k]).split(/\s+/).length === 1;
+    const item = k >= 0 && ei.length > 1 && !ba.includes("؛") && !commas && inStep && named(ai[k]) && !lone
       ? toComma(ai[k]).replace(/\s+(وإن|سواء|عدا|باستثناء)\s.*$/, "").trim() : undefined;
     return { en: be, ar: ba, item };
   };
@@ -574,7 +588,9 @@ function nameOf(kw: KwLine[]): Bi {
     }
     // the Arabic from the heading where the line's own words only qualify ("غيرها") or give a state ("مجففة، غير
     // مجروشة ولا مسحوقة" for dried chillies); its item by the tariff's words ("Other toys"), else by the goods' ("Dried dates")
-    const vagueAr = arVague(a) || arState(a);
+    // (and where its English only says how the goods are fitted or worked, its Arabic too where it is as short: "مزودة
+    // بكاميرا" for "Fitted with a camera"; not "آلات وأجهزة تكييف الهواء محتوية على…", a name of its own)
+    const vagueAr = arVague(a) || arState(a) || (fittedOnly(noStop(l.desc.en.trim())) && (a.length <= 40 || /^(معد|مصمم|مزود|مجهز|تعمل|يعمل|المستعمل|مستعمل|صالح|متحد|تتضمن|تزود|مهيأ)/.test(a)));
     const byWords = vagueAr ? fromHeading(l, said) : undefined;
     // (the second only in a heading that is one list, "Dates, figs, pineapples…": where its parts are set apart by "؛", the
     // Arabic parts don't always run in the English order)
@@ -585,7 +601,9 @@ function nameOf(kw: KwLine[]): Bi {
     const from = up ? up.en : l.desc.en;
     const head = (x: string) => x.split(/[,;:(]/)[0].replace(/\.\s*$/, "").trim().toLowerCase();
     const first = /,/.test(from) && said.toLowerCase() === head(from) ? 1 + (said.match(/ and /g) ?? []).length : 0;
-    return { en, ar: short(asEnglish(up ? up.ar : a, en), first) };
+    // (never a lone word for a name of three or more: "آلات" of "آلات وأجهزة تكييف الهواء…" for "Air conditioning machines")
+    const ar = short(asEnglish(up ? up.ar : a, en), first);
+    return { en, ar: first && !/\s/.test(ar) && said.split(/\s+/).length >= 3 ? short(asEnglish(up ? up.ar : a, en)) : ar };
   };
   // one name for lines one of whose names takes in the other's ("Cinnamon" in "Cinnamon and cinnamon-tree flowers")
   const all = [...new Map(kw.map((l) => { const m = name(l); return [m.en, m] as const; })).values()];

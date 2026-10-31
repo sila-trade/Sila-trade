@@ -31,6 +31,19 @@ describe("the Arabic names the goods the English names", () => {
     expect(ar("090422000000")).toMatch(/^ثمار من جنس كابسكوم/);
     expect(lineName(lineOf("090422000000")!).ar).not.toMatch(/بيبر/);
   });
+  // finding 81 (fix F15): seen on hosted, SF-26-01053, camera drones read "Fitted with a camera"
+  it("a line whose own words only say how its goods are fitted or worked is named from above it, in both languages", () => {
+    expect(goodsName([lineOf("880621100000")!])).toEqual({ en: "Unmanned aircraft", ar: "مركبات جوية بدون طيار" });
+    expect(goodsName([lineOf("847021000000")!]).en).toBe("Calculating machines and pocket-size data…");
+    // ("Electrically operated locks" names its goods)
+    expect(goodsName([lineOf("830140200000")!]).en).toMatch(/^Electrically operated locks/);
+  });
+  it("never a lone Arabic word for an English name of three words or more, nor an adjective list cut to its first", () => {
+    expect(ar("841510109999")).toMatch(/^آلات وأجهزة تكييف الهواء/);
+    expect(ar("842890900000")).toMatch(/^آلات وأجهزة/);
+    expect(goodsName([lineOf("940521000000")!]).en).toBe("Electric table, desk, bedside or floor-standing luminaires");
+    expect(goodsName([lineOf("930320000000")!]).en).toBe("Sporting, hunting or target-shooting shotguns");
+  });
   it("leaves alone a line whose own words name its goods, an \"of\" before them or not", () => {
     expect(ar("852589100000")).toBe("كاميرات فيديو");
     expect(ar("850811000000")).toBe("مكانس كهربائية");

@@ -523,8 +523,8 @@ function OrderChange({ s, me }: { s: Shipment; me: Me }) {
   const buyer = L(me.st.orgs[s.importer]?.short ?? { en: "", ar: "" });
   return (
     <Card id="order-change" className="mt-4 scroll-mt-20 border-sea-300 px-5 py-4">
+      {/* (the step above it says the order stands until the supplier answers) */}
       <h2 className="text-[15px] font-semibold">{tx(`${buyer} changed its order`, `غيّرت ${buyer} طلبها`)}</h2>
-      <p className="mt-1 text-[13px] text-muted">{tx("Accept the change or decline it. The order stands as you accepted it until you answer.", "اقبلوا التغيير أو اعتذروا عنه. ويبقى الطلب كما قبلتموه حتى تجيبوا.")}</p>
       <ul className="mt-3 divide-y divide-line text-[13px]">{ch.lines.map((l) => <li key={l.en} className="py-2 text-fg">{L(l)}</li>)}</ul>
       {!declining ? (
         <div className="mt-3 flex flex-wrap gap-2">

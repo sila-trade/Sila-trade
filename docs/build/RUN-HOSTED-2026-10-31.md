@@ -28,3 +28,31 @@ saying 118 packages was planted against the sea waybill's 600.
     broker's sheet).
   - Not a defect: places read from UN/LOCODE stay in its Latin names in Arabic ("Chennai (ex Madras)"); UN/LOCODE gives
     no Arabic, and Sila coins none.
+
+## Run 2: SF-26-01053, camera drones by air (build f45b8b6, before the night's fixes)
+
+China to Kuwait Airport, CPT, open account, a forwarder named by the supplier on its link, the airport's cargo handler
+issuing the delivery order on its link. 15 checks passed, no gaps, the declaration approved.
+
+- **Finding 77 (fixed, F11):** the file asked no approval for the drones: neither the Civil Aviation permit nor the
+  Ministry of Interior's (Decree-Law 89/2026 Art. 12). The code asks it; hosted's rule G-AGENCY was off, retired by
+  the release of 13 October and carried again from 27 October, which publishing didn't turn back on. Hosted's audit
+  shows no rule ever turned off by Sila admin.
+- The goods read "Fitted with a camera", the tariff line's own words under "Unmanned aircraft… not more than 250 g"
+  (finding 81, below).
+
+## Run 3: SF-26-01054, A on hosted (release 1, e9683ab)
+
+The importer opens a file to a new supplier (lighting from China, CFR, advance payment); the supplier accepts the order
+on its e-mailed link; the importer changes the terms to CIF; the supplier declines with its reason; the importer
+changes them again; the supplier accepts. 11 checks passed: the correction form says the change goes to the supplier;
+the change waits, the terms still CFR; the importer's file shows it waiting with "Withdraw the change"; the supplier is
+e-mailed "Hawally Test Imports p102923 changed its order"; its link shows "Delivery terms: CFR Shuwaikh Port → CIF
+Shuwaikh Port"; declined, the order stands at CFR and the importer is told why; accepted, the terms are CIF and the
+insurance certificate the new terms ask is added.
+
+- **Finding 78 (fixed, F12):** the history read the correction before the acceptance that made it.
+- **Finding 79 (fixed, F13):** the supplier read "The order stands as you accepted it until you answer" twice on its
+  screen and twice in its e-mail.
+- **Finding 80 (fixed, F14):** the broker, opening the file's address before accepting the shipment, read "File not
+  found. It may belong to another brokerage."

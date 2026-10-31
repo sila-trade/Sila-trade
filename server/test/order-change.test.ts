@@ -52,6 +52,9 @@ describe("a change to the order the supplier accepted", () => {
     expect(heard("gulf", id)).toContain(`Ningbo Everbright Lighting accepted the change to the order · ${id}`);
     expect(heard("mirqab", id)).toContain(`Details corrected · ${id}`);
     expect(heard("ningbo", id).slice(0, heard("ningbo", id).length - before).filter((t) => /Details corrected/.test(t))).toEqual([]);
+    // the file's history: the supplier's answer, then what it made (seen on hosted, SF-26-01054: the other way round)
+    const said = file(id).events.map((e) => e.action.en);
+    expect(said.findIndex((x) => /accepted the change to the order/.test(x))).toBeLessThan(said.findIndex((x) => /^Details corrected/.test(x)));
   });
 
   it("declined by the supplier, with its reason: the order stands, and the importer reads why", () => {

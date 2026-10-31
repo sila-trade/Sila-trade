@@ -26,7 +26,8 @@ export const MAIL: Record<MailKind, MailTemplate> = {
   broker_named: { ask: b("Sign its appointment for this shipment: the shipment goes to the broker once it accepts.", "وقّعوا تفويضه لهذه الشحنة، وتُسلَّم الشحنة إلى المخلّص عند قبوله."), cta: b("Sign the appointment", "وقّعوا التفويض") },
   new_file: { ask: b("Open the file to see its documents and what is still to come.", "افتحوا الملف لتروا مستنداته وما بقي منها."), cta: b("Open the file", "افتحوا الملف") },
   order: { ask: b("Read the order in Sila, then accept it or decline it. Your documents are asked once you accept it.", "اقرؤوا الطلب في صلة، ثم اقبلوه أو اعتذروا عنه. وتُطلب منكم مستنداتكم بعد قبوله."), cta: b("Read the order", "اقرؤوا الطلب") },
-  order_change: { ask: b("Read the change in Sila, then accept it or decline it. The order stands as you accepted it until you answer.", "اقرؤوا التغيير في صلة، ثم اقبلوه أو اعتذروا عنه. ويبقى الطلب كما قبلتموه حتى تجيبوا."), cta: b("Read the change", "اقرؤوا التغيير") },
+  // (the notice above it says the order stands until the supplier answers: said once)
+  order_change: { ask: b("Read the change in Sila, then accept it or decline it.", "اقرؤوا التغيير في صلة، ثم اقبلوه أو اعتذروا عنه."), cta: b("Read the change", "اقرؤوا التغيير") },
   documents_asked: { ask: b("Upload to the file in Sila. Sila checks each document as it comes in.", "ارفعوا إلى الملف في صلة، وتفحص صلة كل مستند عند وصوله."), cta: b("Send the documents", "أرسلوا المستندات") },
   reminder: { ask: b("Send them in Sila so the shipment isn't held up.", "أرسلوها في صلة كي لا تتأخر الشحنة."), cta: b("Send the documents", "أرسلوا المستندات") },
   received: { ask: b("Review it, then send it on to the parties who use it.", "راجعوه ثم أرسلوه إلى الأطراف التي تستخدمه."), cta: b("Review and send", "راجعوا وأرسلوا") },
