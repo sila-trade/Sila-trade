@@ -327,7 +327,7 @@ const addDay = (d: string) => new Date(Date.parse(`${d}T00:00:00Z`) + 864e5).toI
 export const RULES: Rule[] = [
   // baseline: every import
   { id: "B-INV", layer: "baseline", type: "INV", owner: "exporter", due: "before_shipping", when: {}, active: true, source: S.invoice,
-    note: b("Detailed: each line's goods by HS code, quantity and value, with its packages and gross and net weight; states the goods' origin; certified by the exporter", "مفصّلة: بضاعة كل بند برمز النظام المنسق وكميتها وقيمتها، مع طرودها ووزنها القائم والصافي؛ تذكر منشأ البضاعة؛ مصدّقة من المصدِّر") },
+    note: b("Detailed: each line's goods by HS code, quantity and value, in its currency and on its Incoterms rule", "مفصّلة: بضاعة كل بند برمز النظام المنسق وكميتها وقيمتها، بعملتها وعلى قاعدة إنكوترمز فيها") },
   // (asked as the file opens, with the supplier's other documents; it comes off once the invoice gives each line's packages
   // and weights, but for food, an invoice shipped in parts or a credit that calls for it: packingListOwed)
   { id: "B-PL", layer: "baseline", type: "PL", owner: "exporter", due: "before_shipping", when: { bulk: false }, active: true, source: S.instr43,
