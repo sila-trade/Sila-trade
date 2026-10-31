@@ -13,7 +13,7 @@ empty is a gap. Results are filled in as the stages run.
 | Document rules | 39 | 39 | 0 |
 | Requirements by tariff line | 112 | 112 | 0 |
 | Checks on documents | 26 | 26 | 0 |
-| Customs signals | 6 | 6 | 0 |
+| Customs signals | 8 | 8 | 0 |
 | Orders | 28 | 28 | 0 |
 | Wrong turns | 18 | 18 | 0 |
 | Messages | 401 | 401 | 0 |
@@ -33,7 +33,7 @@ A command on no step, or whose step names no source, is a gap.
 | `addPaper` | A2 | Each paper's own fields; expiry watched (Law 43/1964 for the licence) | 13 | 1 |
 | `addPersonAt` | A4, X2 | Only a signatory signs; a person leaving loses access at once | 3 | 1 |
 | `addRule` | X3 | ADR 0025 | 3 | 1 |
-| `answerAmendment` | P4 | TRADE-FLOWS §4 (UCP 600, URC 522, ISBP 821) | 1 | 1 |
+| `answerAmendment` | P4 | TRADE-FLOWS §4 (UCP 600, URC 522, ISBP 821) | 2 | 1 |
 | `answerBl` | S8–S9 | TRADE-FLOWS S8, S9: SOLAS VI/2 (VGM); Maersk: a wrong description, weight or package count in the shipping instructions brings a KWD 10 customs penalty in Kuwait [C1]; Maritime Law Art. 176–178; UCP 600 Art. 19–25; Maersk: no B/L or waybill amendment within 96 hours of arrival without the Kuwait office's approval; KD 10 per amendment after manifest [C1] | 5 | 1 |
 | `answerCollection` | S4 | TRADE-FLOWS §4: UCP 600 (credits), URC 522 (collections), the proforma's terms (advance) | 5 | 1 |
 | `answerCreditCancel` | P4 | TRADE-FLOWS §4 (UCP 600, URC 522, ISBP 821) | 0 | 1 |
@@ -47,7 +47,7 @@ A command on no step, or whose step names no source, is a gap.
 | `approveDeclaration` | S14 | TRADE-FLOWS S14: CCL Art. 47–49, 51, 108–110; KGAC workflow [K2]; GCC unified guide (research/24); Instruction 24/2026 (land pre-clearance). Missing original invoice: clearance against an undertaking to produce it within 90 days (Art. 27(1)); other documents against a guarantee or undertaking (Art. 48) | 11 | 1 |
 | `arrangeClearance` | S1b | GCC Common Customs Law Arts. 108–111 (the broker declares under the importer's appointment) | 1 | 1 |
 | `askAmendment` | P4 | TRADE-FLOWS §4 (UCP 600, URC 522, ISBP 821) | 1 | 1 |
-| `askDocument` | W3 | `DEFECTS.md`; spec `turns.ts` | 7 | 1 |
+| `askDocument` | W3 | `DEFECTS.md`; spec `turns.ts` | 8 | 1 |
 | `askDocuments` | S17–S18 | TRADE-FLOWS S17, S18: KGAC workflow [K2]; CCL Art. 52, 54, 57, 58; CCL Art. 24, 63; KUCAS §4 | 7 | 1 |
 | `askFinancing` | P3, P4 | TRADE-FLOWS §4 (UCP 600, URC 522, ISBP 821) | 1 | 1 |
 | `askForOrder` | S2 | TRADE-FLOWS S2: Incoterms 2020; a credit is separate from the contract (UCP 600 Art. 4(a)) | 2 | 1 |
@@ -71,8 +71,8 @@ A command on no step, or whose step names no source, is a gap.
 | `confirmCodes` | S1 | TRADE-FLOWS S1: Commercial; 12-digit codes since 1 Jan 2025 (research/24) | 2 | 1 |
 | `confirmCredit` | S4 | TRADE-FLOWS §4: UCP 600 (credits), URC 522 (collections), the proforma's terms (advance) | 0 | 1 |
 | `confirmPayment` | S4, P1 | TRADE-FLOWS §4: UCP 600 (credits), URC 522 (collections), the proforma's terms (advance) | 4 | 1 |
-| `correctDetails` | S2 | TRADE-FLOWS S2: Incoterms 2020; a credit is separate from the contract (UCP 600 Art. 4(a)) | 20 | 1 |
-| `createShipment` | S1 | TRADE-FLOWS S1: Commercial; 12-digit codes since 1 Jan 2025 (research/24) | 79 | 3 |
+| `correctDetails` | S2 | TRADE-FLOWS S2: Incoterms 2020; a credit is separate from the contract (UCP 600 Art. 4(a)) | 21 | 1 |
+| `createShipment` | S1 | TRADE-FLOWS S1: Commercial; 12-digit codes since 1 Jan 2025 (research/24) | 81 | 3 |
 | `decideAlert` | X1 | `research/07_PLATFORM.md`; ADRs on verification | 2 | 1 |
 | `decideRegChange` | X4 | ADR 0016 | 1 | 1 |
 | `decideVerification` | A3, X1 | Nothing acted before verification but finishing registration (`BEFORE_VERIFIED`) | 9 | 1 |
@@ -159,7 +159,7 @@ A command on no step, or whose step names no source, is a gap.
 | `resolveReview` | X6 | `CHECK-PLAN.md` 2.5 | 6 | 0 |
 | `retariffFiles` | W4, X3 | spec `turns.ts` (a new requirement mid-way) | 2 | 1 |
 | `returnGuarantee` | S13, T5 | TRADE-FLOWS S13: Maritime Law Art. 184 (DO issued by the carrier, passes like the B/L), 185 (delivery to the lawful holder of the B/L or DO); CCL Art. 111 (DO endorsed to the broker authorises the clearance); Maersk: "Endorsed OBL/Seaway Bill, Civil ID copy" [C1] | 1 | 1 |
-| `returnItem` | W1 | `DEFECTS.md`; spec `turns.ts` | 10 | 1 |
+| `returnItem` | W1 | `DEFECTS.md`; spec `turns.ts` | 11 | 1 |
 | `returnOriginals` | T1 | Hague-Visby Rules; UCP 600 Art. 20; TRADE-FLOWS §5 | 1 | 1 |
 | `reviewFinding` | X1 | `research/07_PLATFORM.md`; ADRs on verification | 1 | 1 |
 | `saveBl` | S8–S9 | TRADE-FLOWS S8, S9: SOLAS VI/2 (VGM); Maersk: a wrong description, weight or package count in the shipping instructions brings a KWD 10 customs penalty in Kuwait [C1]; Maritime Law Art. 176–178; UCP 600 Art. 19–25; Maersk: no B/L or waybill amendment within 96 hours of arrival without the Kuwait office's approval; KD 10 per amendment after manifest [C1] | 5 | 2 |
@@ -185,9 +185,9 @@ A command on no step, or whose step names no source, is a gap.
 | `setOwnEmail` | A7 | An e-mail change confirmed at the new address | 1 | 1 |
 | `setPostConfig` | C3 | decision A8; research/06 | 3 | 0 |
 | `setShared` | S6b | TRADE-FLOWS §7 (the routing matrix) and §8 (what never goes to customs or the agencies) | 7 | 2 |
-| `shareWithBank` | P3, P4 | TRADE-FLOWS §4 (UCP 600, URC 522, ISBP 821) | 14 | 2 |
+| `shareWithBank` | P3, P4 | TRADE-FLOWS §4 (UCP 600, URC 522, ISBP 821) | 15 | 2 |
 | `startBl` | S8–S9 | TRADE-FLOWS S8, S9: SOLAS VI/2 (VGM); Maersk: a wrong description, weight or package count in the shipping instructions brings a KWD 10 customs penalty in Kuwait [C1]; Maritime Law Art. 176–178; UCP 600 Art. 19–25; Maersk: no B/L or waybill amendment within 96 hours of arrival without the Kuwait office's approval; KD 10 per amendment after manifest [C1] | 6 | 2 |
-| `submitDocument` | S3, S6, S7, S10, S13 | TRADE-FLOWS S3: KFH's LC form ties the credit to "beneficiary's proforma invoice/quotation No. … dated" [B3] | 69 | 2 |
+| `submitDocument` | S3, S6, S7, S10, S13 | TRADE-FLOWS S3: KFH's LC form ties the credit to "beneficiary's proforma invoice/quotation No. … dated" [B3] | 71 | 2 |
 | `surrenderAnswered` | T3 | DCSA eBL 3.0 and PINT; Kuwait Law 20/2014 | 0 | 1 |
 | `surrenderEbl` | S13 | TRADE-FLOWS S13: Maritime Law Art. 184 (DO issued by the carrier, passes like the B/L), 185 (delivery to the lawful holder of the B/L or DO); CCL Art. 111 (DO endorsed to the broker authorises the clearance); Maersk: "Endorsed OBL/Seaway Bill, Civil ID copy" [C1] | 5 | 1 |
 | `surrenderElsewhere` | T3 | DCSA eBL 3.0 and PINT; Kuwait Law 20/2014 | 1 | 1 |
@@ -198,7 +198,7 @@ A command on no step, or whose step names no source, is a gap.
 | `updateDates` | S12 | TRADE-FLOWS S12: CCL Art. 30 (sea: within 36 hours of entering port), 36 (land: on arrival), 38–39 (air); Montreal Conv. Art. 13(2) (air: notice on arrival); KGAC import workflow [K2] | 9 | 1 |
 | `viewAgencyFile` | S15 | TRADE-FLOWS S15: CCL Art. 24 (restricted goods only on the competent authority's approval); Cabinet Res. 73/2015 (single window) | 2 | 0 |
 | `viewPack` | S17–S18, C1 | TRADE-FLOWS S17, S18: KGAC workflow [K2]; CCL Art. 52, 54, 57, 58; CCL Art. 24, 63; KUCAS §4 | 3 | 0 |
-| `withdrawAsk` | W3 | `DEFECTS.md`; spec `turns.ts` | 1 | 0 |
+| `withdrawAsk` | W3 | `DEFECTS.md`; spec `turns.ts` | 2 | 0 |
 
 ## Steps
 
@@ -361,7 +361,7 @@ No standard named: the issuing body's own form, read against the fields Sila's f
 
 | Type | Name | Family | Form | Asked by | Published standard | Test files |
 |---|---|---|---|---|---|---|
-| BL | Bill of lading | transport | transport | M-BL | Hague-Visby Rules Art. III(3); UCP 600 Art. 20; DCSA bill of lading data model | 47 |
+| BL | Bill of lading | transport | transport | M-BL | Hague-Visby Rules Art. III(3); UCP 600 Art. 20; DCSA bill of lading data model | 48 |
 | EBL | Electronic bill of lading (eBL) | transport | transport | — | DCSA eBL 3.0 and PINT; Kuwait Law 20/2014 on electronic transactions | 15 |
 | HBL | House bill of lading | transport | transport | — | FIATA bill of lading; UCP 600 Art. 20 | 1 |
 | FBL | FIATA multimodal bill of lading (FBL) | transport | transport | M-FBL | FIATA multimodal bill of lading; UCP 600 Art. 19 | 4 |
@@ -389,16 +389,16 @@ No standard named: the issuing body's own form, read against the fields Sila's f
 | TEMP | Temperature records | transport | paper | G-TEMP, pafn-temperature | the issuing body's own form | 3 |
 | SHIPADV | Shipping advice | transport | paper | — | the issuing body's own form | 1 |
 | MASTER | Master's report on live animals | transport | paper | G-MASTER, vet-master | the issuing body's own form | 2 |
-| INV | Commercial invoice | commercial | invoice | B-INV, invoice | UN Layout Key (UNECE Rec. 1); GCC Common Customs Law Art. 27(1); Customs Instruction 43/2024 | 65 |
+| INV | Commercial invoice | commercial | invoice | B-INV, invoice | UN Layout Key (UNECE Rec. 1); GCC Common Customs Law Art. 27(1); Customs Instruction 43/2024 | 67 |
 | PROFORMA | Proforma invoice | commercial | invoice | P-PROFORMA | The seller's offer (ICC Model International Sale Contract); a credit ties to it (UCP 600 Art. 4) | 28 |
-| PL | Packing list | commercial | packing | B-PL, pafn-packing-list | Customs Instruction 43/2024; PAFN Resolution 6/2023 Arts. 15, 54 (food) | 46 |
-| WEIGHT | Weight certificate | commercial | packing | B-WEIGHT | the issuing body's own form | 3 |
+| PL | Packing list | commercial | packing | B-PL, pafn-packing-list | Customs Instruction 43/2024; PAFN Resolution 6/2023 Arts. 15, 54 (food) | 47 |
+| WEIGHT | Weight certificate | commercial | packing | B-WEIGHT | the issuing body's own form | 4 |
 | BENCERT | Beneficiary's certificate | commercial | paper | — | the issuing body's own form | 1 |
 | PO | Purchase order | commercial | paper | — | the issuing body's own form | 2 |
 | ORSP | Order response | commercial | paper | — | the issuing body's own form | 0 |
 | CONTRACT | Sales contract | commercial | paper | — | the issuing body's own form | 2 |
 | BOM | Bill of materials | commercial | paper | — | the issuing body's own form | 0 |
-| COO | Certificate of origin | origin | origin | O-COO, O-COO-INV, O-COO-GCC, O-COO-ARAB | The GCC rules of origin's certificate; GAFTA's; the chambers' general form (Kyoto Convention, Annex K) | 19 |
+| COO | Certificate of origin | origin | origin | O-COO, O-COO-INV, O-COO-GCC, O-COO-ARAB | The GCC rules of origin's certificate; GAFTA's; the chambers' general form (Kyoto Convention, Annex K) | 20 |
 | HEALTH | Health certificate | certificates | certificate | G-HEALTH, pafn-health-cert | PAFN Resolution 6/2023 Arts. 18–20; GSO 2233 | 15 |
 | PHYTO | Phytosanitary certificate | certificates | certificate | G-PHYTO, plant-phyto | IPPC model phytosanitary certificate (ISPM 12) | 4 |
 | VET | Veterinary certificate | certificates | certificate | G-VET, vet-certificate, vet-feed, plant-bees | WOAH model veterinary certificate; GCC Veterinary Quarantine Law | 2 |
@@ -422,11 +422,11 @@ No standard named: the issuing body's own form, read against the fields Sila's f
 | DUALUSE | Statement on dual-use items | certificates | certificate | — | the issuing body's own form | 0 |
 | FREESALE | Certificate of free sale | certificates | certificate | — | the issuing body's own form | 0 |
 | CITES | CITES permit | certificates | certificate | G-CITES, pafn-caviar, vet-cites, cites-ivory | the issuing body's own form | 0 |
-| LC | Letter of credit | finance | credit | P-LC | SWIFT MT700; UCP 600 | 26 |
+| LC | Letter of credit | finance | credit | P-LC | SWIFT MT700; UCP 600 | 27 |
 | BOE | Bill of exchange | finance | paper | P-BOE | URC 522 Art. 7; Kuwait Commercial Law (bills of exchange) | 6 |
 | PN | Promissory note | finance | paper | — | the issuing body's own form | 1 |
 | GUARANTEE | Bank guarantee | finance | paper | — | The bank's shipping guarantee (practice; carrier's form) | 1 |
-| FREIGHT | Freight invoice | commercial | charges | T-FREIGHT | The carrier's freight invoice (practice); the customs value under E and F terms | 5 |
+| FREIGHT | Freight invoice | commercial | charges | T-FREIGHT | The carrier's freight invoice (practice); the customs value under E and F terms | 6 |
 | INSCERT | Insurance certificate | finance | charges | T-INSCERT | UCP 600 Art. 28; Institute Cargo Clauses | 13 |
 | INSPOL | Insurance policy | finance | charges | — | UCP 600 Art. 28; Institute Cargo Clauses | 1 |
 | CLAIM | Notice of claim | finance | paper | — | the issuing body's own form | 0 |
@@ -669,6 +669,8 @@ No standard named: the issuing body's own form, read against the fields Sila's f
 | valuation | high | a line's value, at its share of the file's CIF value, is under half of Kuwait's import price for the same goods from the same country, the same level at every post (ADR 0029, 23 October: targeting is set centrally, GCC Common Customs Law Art. 52) | GCC Common Customs Law, Art. 52 |
 | approval | medium | a body's approval is still missing within 7 days of arrival (decision B5: 7 days, for now) | Sila's rule: decision B5 (7 days before arrival) |
 | notice | low | the file reached customs with less notice than the post's head asked (no notice until a head sets one: decision A8) | Sila's rule: decision A8 (the post's head sets the notice) |
+| overvalue | medium | a line's price is more than three times Kuwait's import price of the same goods (UN Comtrade, by six-digit code, per kilo), whatever the duty | Sila's rule: the owner's decision of 30 October (three times Kuwait's import price) |
+| antidumping | medium | a GCC anti-dumping duty in force covers the goods from their origin, from the file's codes and origin; none where the duty was paid at the first point of entry | Customs Instruction 16/2025; Customs Instruction 25/2025; Customs Instruction 41/2023; Customs Instruction 22/2025; Customs Instruction 64/2025 |
 | check | medium | a risk check fails (the origin claim, the export declaration, a document used on another file) before the goods ship, any check once they have; high where duty is at stake on it, where the document is on another file, or where its own figures don't add up | Sila's rule: FINISH-PLAN decision of 28 October (customs' rank for a failed check) |
 
 ## Orders

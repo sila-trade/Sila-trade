@@ -54,5 +54,8 @@ export const SIGNALS: { key: string; level: "high" | "medium" | "low"; when: str
   { key: "notice", level: "low", when: "the file reached customs with less notice than the post's head asked (no notice until a head sets one: decision A8)", cite: [] },
   // (its level is a rule of Sila's own, not a decision: high where duty is at stake or the document can't stand as it
   // is, medium otherwise; to confirm)
+  // (the owner, 30 October: over-invoicing, whatever the duty; its level, three times, is the owner's, from no published rule)
+  { key: "overvalue", level: "medium", when: "a line's price is more than three times Kuwait's import price of the same goods (UN Comtrade, by six-digit code, per kilo), whatever the duty", cite: [] },
+  { key: "antidumping", level: "medium", when: "a GCC anti-dumping duty in force covers the goods from their origin, from the file's codes and origin; none where the duty was paid at the first point of entry", cite: [r("kgac-instr-16-2025"), r("kgac-instr-25-2025"), r("kgac-instr-41-2023"), r("kgac-instr-22-2025"), r("kgac-instr-64-2025")] },
   { key: "check", level: "medium", when: "a risk check fails (the origin claim, the export declaration, a document used on another file) before the goods ship, any check once they have; high where duty is at stake on it, where the document is on another file, or where its own figures don't add up", cite: [] },
 ];

@@ -344,9 +344,9 @@ sign-in, the document verification by number). Its copy is the owner's.
 | 4 | The order changed after acceptance goes back to the supplier (A, the owner's choice): built and tested beside CI's run, for the next release | Next |
 | 5 | Stage 2 in part: §5's tables as tests for the terms, the payment, the carriage and the goods (the invoice's table exists); six of §11's files by hand, one per payment | After 4 |
 | 6 | Stage 5 in part: the 33 pages no live suite opens, opened in four views by machine; their links and forms pressed | After 5 |
-| 7 | The checkpoint: findings by cause, for the owner's review in the morning | Last |
+| 7 | Then stages 3, 4, 6 and 7 and the rest of 2 and 5, straight on | In order |
 
-Stages 3, 4, 6 and 7 and the rest of 2 and 5 follow from the morning, at the pace measured tonight.
+After each stage, its defects and the fix proposed for each go to the owner (the owner, 31 October).
 
 ## 17. Not in this plan
 
@@ -388,4 +388,29 @@ Stage 1, the source of what must hold, row by row:
   test names.
 - **Questions for the owner:** none new. A (a changed order back to the supplier) was answered tonight; the agencies'
   screens are out; no specimens.
+
+**31 October, 02:00 UTC. Stage 2: the rules and the figures.** Run, in this order:
+
+- **§5's table for the invoice, the packing list and the certificate of origin**, case by case where one rule meets
+  another (`adaptive-rules.test.ts`, 10 cases): the credit's own calls for a certificate (beside an invoice that does or
+  doesn't certify; called by an amendment after one was asked for the invoice's reason; no longer called on an
+  invoice that doesn't certify), the importer's ask withdrawn, the origin corrected both ways, bulk. 8 hold; 2 are
+  findings 63 and 64.
+- **The checks the change touched, without a packing list or certificate:** the weights between the invoice and the
+  bill of lading (passing, and failing with both figures named), the goods declared from the invoice alone, the origin
+  check waiting for the certificate asked in the invoice's place: all hold.
+- **The terms and the payments**, each of the 11 Incoterms rules and the 5 payments opened: the documents asked
+  against `TRADE-FLOWS.md` §3 and §4 (the freight invoice under E and F terms for the value, the insurance certificate
+  under CIF and CIP only, the proforma and the transfer under advance payment, the credit, the draft under D/A, no
+  proforma for samples): all hold.
+- **Six files worked out by hand** (`figures-by-hand.test.ts`): CIF and CFR (KWD 3,070.000, duty 153.500), FOB and
+  EXW with their freight (3,315.600 and 165.780; 3,438.400 and 171.920), FOB before its freight is in (said "without
+  the freight"), DDP (Kuwait's duty comes out of the value only where the invoice shows it apart: WTO Valuation
+  Agreement, note to Art. 1; my own first figure was wrong, Sila's right): all match the declaration sheet.
+- **The checks against their cards, the requirements, the signals:** every change to the requirements since stage 2
+  of 28 October carries its article and its test (`rules-in-force.test.ts`); the checks' cards still hold or flag as
+  written (`spec-checks.test.ts`); the signals' spec lacked the two signals of 30 October (finding 65, the spec's own,
+  fixed).
+
+3 findings: 2 S1 (63, 64), 1 S3 (65, fixed). One group for the owner (W, `FINDINGS.md`).
 

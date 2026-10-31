@@ -163,6 +163,7 @@ const OWN: Record<string, string> = {
   approval: "Sila's rule: decision B5 (7 days before arrival)",
   notice: "Sila's rule: decision A8 (the post's head sets the notice)",
   check: "Sila's rule: FINISH-PLAN decision of 28 October (customs' rank for a failed check)",
+  overvalue: "Sila's rule: the owner's decision of 30 October (three times Kuwait's import price)",
 };
 add("Customs signals", ["Signal", "Level", "When", "Source"], SIGNALS.map((x) => [x.key, x.level, cell(x.when), cell(cites(x.cite) || OWN[x.key] || "")]), 3);
 
