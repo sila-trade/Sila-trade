@@ -103,3 +103,6 @@ above say.
 - 23:50 UTC. D15 rebuilt as an optional document on the owner's word (the "not insured" statement and the changes to
   steps and readiness reverted); D17 (signing before the delivery order) fixed, the fuller way, on the owner's word.
   D16 (special tests to customs) proposed. check.sh --db green.
+- 00:30 UTC (2 November). Every walk (5,843) green with D15 (optional) and D17; check.sh --db green. Fixed D18 (one line
+  for one act on the officer's view and the filing package). Proposed D19 (Arabic wording on the desk and sheet) and D20
+  (the Suggestions button covering controls on phones). Waiting on the owner: D16, D19, D20.

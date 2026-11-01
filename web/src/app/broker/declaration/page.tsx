@@ -236,7 +236,9 @@ function Inner() {
           {toPrepare.length > 0 && (
             <Card className="border-warn/30">
               <CardHeader title={tx("Still open", "لم يكتمل بعد")} count={toPrepare.length}
-                sub={agenciesOn() ? tx("You can prepare the declaration now or once these are done. An agency's release comes after the declaration.", "يمكنكم إعداد البيان الآن أو بعد إنجاز ما يلي. ويأتي إفراج الجهات بعد البيان.") : tx("You can prepare the declaration now or once these are done.", "يمكنكم إعداد البيان الآن أو بعد إنجاز ما يلي.")}
+                sub={`${refusals(toPrepare).length ? tx("Signing waits for these.", "ينتظر التوقيع ما يلي.")
+                  : me.licensed ? tx("You can approve and sign it now, or once these are in.", "يمكنكم اعتماد البيان وتوقيعه الآن أو بعد ورود ما يلي.")
+                  : tx("You can send it to a licensed broker now, or once these are in.", "يمكنكم إرساله إلى مخلّص مرخّص الآن أو بعد ورود ما يلي.")}${agenciesOn() ? ` ${tx("An agency's release comes after the declaration.", "ويأتي إفراج الجهات بعد البيان.")}` : ""}`}
                 action={<TriangleAlert className="size-5 text-warn" />} />
               <ul className="divide-y divide-line text-[12.5px]">
                 {toPrepare.map((x, i) => <li key={i} className={cx("px-5 py-2.5", x.code === "check_fails" && "text-bad")}>{L(x.reason)}</li>)}

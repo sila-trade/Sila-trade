@@ -70,7 +70,8 @@ function Inner() {
     [tx("Customs broker", "المخلّص الجمركي"), <>{L(me.org.name)}{me.org.ids.brokerLicence && <span className="text-muted"> · <span className="ltr font-mono">{me.org.ids.brokerLicence}</span></span>}</>],
     [tx("Customs post", "المركز الجمركي"), <>{L(POSTS[s.post].name)} · {L(MODE[s.mode])}</>],
     [tx("Goods", "البضاعة"), <>{L(s.goods)} · {L(COUNTRY[s.origin.country] ?? { en: s.origin.country, ar: s.origin.country })}</>],
-    [tx("Prepared", "أُعدّ"), <>{who(d.preparedBy)}{d.preparedAt && <span className="text-muted"> · {fmtDate(d.preparedAt, lang, true)}</span>}</>],
+    // (prepared and approved by the same licensed broker is one act: its approval, the owner's decision of 2 November)
+    ...(d.approvedBy && d.preparedBy === d.approvedBy ? [] : [[tx("Prepared", "أُعدّ"), <>{who(d.preparedBy)}{d.preparedAt && <span className="text-muted"> · {fmtDate(d.preparedAt, lang, true)}</span>}</>] as [string, React.ReactNode]]),
     [tx("Approved by the licensed broker", "اعتمده المخلّص المرخّص"), d.approvedBy ? <>{who(d.approvedBy)}<span className="text-muted"> · {fmtDate(d.approvedAt ?? "", lang, true)}</span></> : <span className="text-warn">{tx("Not yet approved", "لم يُعتمد بعد")}</span>],
   ];
 

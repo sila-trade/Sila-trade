@@ -141,7 +141,9 @@ function StandsCard({ s, me }: { s: Shipment; me: Me }) {
   const rows: [string, string][] = [];
   if (d.tempNo) rows.push([tx("Filed", "قُدّم"), `${broker}${d.filedAt ? ` · ${fmtDate(d.filedAt, lang, true)}` : ""}`]);
   if (declared) rows.push([tx("Approved", "اعتُمد"), `${person(d.approvedBy)}${d.approvedAt ? ` · ${fmtDate(d.approvedAt, lang, true)}` : ""}`]);
-  if (d.preparedAt) rows.push([tx("Prepared", "أُعدّ"), `${person(d.preparedBy)} · ${fmtDate(d.preparedAt, lang, true)}`]);
+  // (prepared and approved by the same licensed broker is one act, its approval: the owner, 2 November; a colleague
+  // without the licence that sent it to be signed shows on its own line)
+  if (d.preparedAt && !(declared && d.preparedBy === d.approvedBy)) rows.push([tx("Prepared", "أُعدّ"), `${person(d.preparedBy)} · ${fmtDate(d.preparedAt, lang, true)}`]);
   // (a review done is one line, who and when; none recorded says nothing: the officer reading this is the review)
   if (r && (arrived || declared || d.preparedAt)) rows.push([tx("Reviewed before arrival", "رُوجع قبل الوصول"), `${person(r.by)} · ${fmtDate(r.at, lang, true)}`]);
   return (
