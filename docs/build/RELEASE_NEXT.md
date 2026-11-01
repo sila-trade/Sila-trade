@@ -29,8 +29,8 @@ live on the owner's word, in one deploy; this note then takes that day's date an
 - F40 (the owner, 31 October): "Where do the goods ship from?" when the supplier's country isn't the origin; the bill's
   port code looked up in its own country (CNSHA and CNNGB as the carriers' ports); foreign goods leaving from another GCC
   country by sea or air: that country's declaration asked, and no duty charged again where it shows it paid; from a free
-  zone there, nothing asked and the duty charged; Kuwait's
-  airport on the air waybill's form; a type approval's models required and read from its text. Packs 10 and 11 redone.
+  zone there, nothing asked and the duty charged; Kuwait's airport on the air waybill's form; a type approval's models
+  required and read from its text. Packs 10 and 11 redone.
 - F41 (the owner, 1 November): where the goods ship from is any country, with "Local market" or "Free zone" for foreign
   goods in a GCC country; Sila no longer compares the issued credit with the application: the importer reads it and
   sends it back to ask for an amendment.
@@ -40,6 +40,9 @@ live on the owner's word, in one deploy; this note then takes that day's date an
 
 ## Checks
 
-- `scripts/check.sh --db`; `proforma-invoice`, `several-invoices`, `several-suppliers`, `credit-request`, `core-spec`; `choices`, `origin-packing`, `adaptive-rules`, `auto-release`, `checks`, `reach`,
+- `scripts/check.sh --db` on the batch; `first-entry`, `owner-answers`, `reader-rules`, `journeys` (the credit paces in
+  full); the live suites `empty`, `samples`, `balance`, `defects-money`, `everyone-road`, `everyone-air`, `live`,
+  `credit-draws`, `everyone-ebl-credit`, `everyone` on local builds of F38–F40;
+- `proforma-invoice`, `several-invoices`, `several-suppliers`, `credit-request`, `core-spec`; `choices`, `origin-packing`, `adaptive-rules`, `auto-release`, `checks`, `reach`,
   `deal-terms`, `reader-rules`; the walks' turns "origin-uncertified" and "asks-around"; CI's release run; on hosted,
   run 14 again, the invoice form and a requested document.
