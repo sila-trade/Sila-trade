@@ -295,8 +295,11 @@ async function project(q: Q, v: Viewer, reach: Reach = {}): Promise<State> {
     st.people[p.id] = admin || p.org === v.org ? p : { ...p, email: partners.has(p.org) ? p.email : "", digest: undefined, checking: undefined, invited: undefined };
   }
 
-  // who asked to join customs is for its heads to decide: an officer reads none of it
-  if (!admin && v.kind === "seat" && st.orgs[v.org]?.joins && !st.people[v.person]?.admin) { st.orgs[v.org] = { ...st.orgs[v.org] }; delete st.orgs[v.org].joins; }
+  // who asked to join customs is for its heads to decide: an officer reads only the links it made
+  if (!admin && v.kind === "seat" && st.orgs[v.org]?.joins && !st.people[v.person]?.admin) {
+    const j = st.orgs[v.org].joins!;
+    st.orgs[v.org] = { ...st.orgs[v.org], joins: { links: j.links.filter((l) => l.by === v.person), asks: [] } };
+  }
 
   // a body's log lists what its own people did there (and what Sila did for it), not someone no longer on its roll
   if (!admin && v.kind === "seat" && (v.ws === "customs" || v.ws === "agency")) {

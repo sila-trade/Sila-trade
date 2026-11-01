@@ -5549,88 +5549,90 @@ export function addMember(st: State, a: Actor, m: NewMember): string | undefined
   return id;
 }
 
-// ---------------------------------------------------------------- officers asking to join customs from a head's link
-/** How long a link to join can be made for, in days: a week unless the head picks otherwise. */
+// ---------------------------------------------------------------- people asking to join customs from a colleague's link
+/** How long a link to join can be made for, in days: a week unless its maker picks otherwise. */
 export const JOIN_DAYS = { min: 1, max: 30, usual: 7 };
 /** Asks waiting at one link at once: a link passed too far stops taking more until a head decides them. */
 export const JOIN_WAITING = 50;
-const postName = (post?: string) => (post && POSTS[post] ? POSTS[post].name : b("Pre-arrival desk", "مكتب ما قبل الوصول"));
 const joinsOf = (o: Org) => (o.joins ??= { links: [], asks: [] });
 const domainOk = (d: string) => /^(?=.{3,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(d);
+/** The heads at customs: who hears of an ask, and decides it. */
+const customsHeads = (st: State, org: string) => Object.values(st.people).filter((p) => p.org === org && isAdmin(p));
 
 /**
- * A head at customs makes a link for officers to ask to join its post (the desk's head, the desk), for some days, from
- * addresses at one domain if it gives one. The link for the post it had before stops: one open link a post. Whoever
- * opens it confirms their address and waits; a head there decides (decideJoin).
+ * Anyone at customs makes a link for colleagues to ask to join (the owner, 1 November: every officer invites, a head
+ * approves), for some days, from addresses at one domain if they give one. Their link before it stops: one open link a
+ * person. No post: who joins may not work at one, and Sila doesn't assume it. Whoever opens it confirms their address
+ * and waits; a head decides (decideJoin).
  */
 export function openJoinLink(st: State, a: Actor, o: { days?: number; domain?: string }) {
-  need(canOpenJoinLink(st, a), "not_head", "Only a head at customs makes a link to join", "لا ينشئ رابط الانضمام إلا رئيس في الجمارك");
+  need(canOpenJoinLink(st, a), "not_customs", "Only someone at customs makes a link to join it", "لا ينشئ رابط الانضمام إلا من يعمل في الجمارك");
   const days = Math.round(o.days ?? JOIN_DAYS.usual);
   need(days >= JOIN_DAYS.min && days <= JOIN_DAYS.max, "join_days", `A link lasts ${JOIN_DAYS.min} to ${JOIN_DAYS.max} days`, `يصلح الرابط من ${JOIN_DAYS.min} إلى ${JOIN_DAYS.max} يوماً`);
   const domain = o.domain?.trim().toLowerCase().replace(/^@/, "") || undefined;
   need(!domain || domainOk(domain), "join_domain", "Give the domain of the addresses, like customs.gov.kw", "اذكروا نطاق العناوين، مثل customs.gov.kw");
-  const post = st.people[a.person].post, j = joinsOf(st.orgs[a.org]), at = now();
-  for (const l of j.links) if ((l.post ?? "") === (post ?? "") && !l.off) l.off = { at, by: a.person };
+  const j = joinsOf(st.orgs[a.org]), at = now();
+  for (const l of j.links) if (l.by === a.person && !l.off) l.off = { at, by: a.person };
   const id = uid("JL");
-  j.links.unshift({ id, ...(post ? { post } : {}), by: a.person, at, until: new Date(clock() + days * DAY).toISOString(), ...(domain ? { domain } : {}) });
-  audit(st, a, "customs", b(`Made a link for officers to ask to join ${postName(post).en}, for ${days} days${domain ? `, from addresses at ${domain}` : ""}`,
-    `أنشأ رابطاً ليطلب الموظفون الانضمام إلى ${postName(post).ar}، صالحاً ${days} يوماً${domain ? `، من العناوين في ${domain}` : ""}`), post);
+  j.links.unshift({ id, by: a.person, at, until: new Date(clock() + days * DAY).toISOString(), ...(domain ? { domain } : {}) });
+  audit(st, a, "customs", b(`Made a link for colleagues to ask to join, for ${days} days${domain ? `, from addresses at ${domain}` : ""}`,
+    `أنشأ رابطاً ليطلب الزملاء الانضمام، صالحاً ${days} يوماً${domain ? `، من العناوين في ${domain}` : ""}`));
   return id;
 }
 
-/** A head switches its post's link off: it opens no more; the asks already made still wait for a decision. */
+/** Its maker, or a head, switches a link off: it opens no more; the asks already made still wait for a decision. */
 export function closeJoinLink(st: State, a: Actor, link: string) {
-  need(canCloseJoinLink(st, a, link), "not_head", "Only a head there switches the link off", "لا يوقف الرابط إلا رئيس هناك");
+  need(canCloseJoinLink(st, a, link), "not_yours", "Only who made the link, or a head, switches it off", "لا يوقف الرابط إلا منشئه أو رئيس");
   const l = st.orgs[a.org].joins!.links.find((x) => x.id === link)!;
   l.off = { at: now(), by: a.person };
-  audit(st, a, "customs", b(`Switched off the link to join ${postName(l.post).en}`, `أوقف رابط الانضمام إلى ${postName(l.post).ar}`), l.post);
+  audit(st, a, "customs", b("Switched off a link to join", "أوقف رابط انضمام"));
 }
 
 /**
- * Someone asking to join from a link, once their address is confirmed (the server's /api/join): it waits for a head of
- * the link's post, who hears of it. Only the server sends it (the person has no seat yet).
+ * Someone asking to join from a link, once their address is confirmed (the server's /api/join, or the e-mail a
+ * colleague had Sila send them): it waits for a head, and every head hears of it. Only the server sends it.
  */
-export function askToJoin(st: State, a: Actor, link: string, m: { name: string; email: string; title?: string }) {
+export function askToJoin(st: State, a: Actor, link: string, m: { name: string; email: string; title?: string; lang?: "en" | "ar" }) {
   const org = Object.values(st.orgs).find((o) => o.kind === "customs" && o.joins?.links.some((l) => l.id === link));
   const l = org?.joins?.links.find((x) => x.id === link);
-  need(!!org && joinLinkOpen(l), "join_closed", "This link no longer opens: ask the head for a new one", "لم يعد هذا الرابط يعمل: اطلبوا من الرئيس رابطاً جديداً");
+  need(!!org && joinLinkOpen(l), "join_closed", "This link no longer opens: ask for a new one", "لم يعد هذا الرابط يعمل: اطلبوا رابطاً جديداً");
   const email = m.email.trim(), name = m.name.trim(), title = m.title?.trim() || undefined, low = email.toLowerCase();
   need(name.length >= 2, "no_name", "Give your name", "اذكروا اسمكم");
   need(!l!.domain || low.endsWith(`@${l!.domain}`), "join_domain_only", `This link takes addresses at ${l!.domain} only`, `لا يقبل هذا الرابط إلا العناوين في ${l!.domain}`);
   need(!Object.values(st.people).some((p) => p.org === org!.id && !p.left && p.email.trim().toLowerCase() === low), "already_on_team", "Someone at customs already has this e-mail", "لدى أحد العاملين في الجمارك هذا البريد الإلكتروني");
   const j = joinsOf(org!);
-  need(!j.asks.some((x) => !x.decided && x.email.toLowerCase() === low), "join_waiting", "You have already asked: the head decides", "سبق أن طلبتم: والقرار للرئيس");
-  need(j.asks.filter((x) => x.link === link && !x.decided).length < JOIN_WAITING, "join_full", "Too many are waiting on this link: ask the head", "ينتظر كثيرون على هذا الرابط: راجعوا الرئيس");
-  const id = uid("JA"), post = l!.post;
-  j.asks.unshift({ id, link, ...(post ? { post } : {}), name, email, ...(title ? { title } : {}), at: now() });
-  audit(st, a, "customs", b(`${name} (${email}) asked to join ${postName(post).en} from the link`, `طلب ${name} (${email}) الانضمام إلى ${postName(post).ar} من الرابط`), post);
-  for (const h of Object.values(st.people).filter((p) => p.org === org!.id && isAdmin(p) && (p.post ?? "") === (post ?? "")))
-    notify(st, "customs", org!.id, b(`${name} asks to join ${postName(post).en}`, `يطلب ${name} الانضمام إلى ${postName(post).ar}`),
-      b(`${name} (${email}${title ? `, ${title}` : ""}) asked from your link to join. Approve or refuse it under Officers and access.`,
-        `طلب ${name} (${email}${title ? `، ${title}` : ""}) من رابطكم الانضمام. وافقوا أو ارفضوا في الموظفين والصلاحيات.`),
+  need(!j.asks.some((x) => !x.decided && x.email.toLowerCase() === low), "join_waiting", "You have already asked: a head decides", "سبق أن طلبتم: والقرار لرئيس");
+  need(j.asks.filter((x) => x.link === link && !x.decided).length < JOIN_WAITING, "join_full", "Too many are waiting on this link: speak to whoever sent it", "ينتظر كثيرون على هذا الرابط: راجعوا من أرسله");
+  const id = uid("JA"), via = st.people[l!.by]?.name;
+  j.asks.unshift({ id, link, name, email, ...(title ? { title } : {}), ...(m.lang ? { lang: m.lang } : {}), at: now() });
+  audit(st, a, "customs", b(`${name} (${email}) asked to join${via ? ` from ${owns(via.en)} link` : " from a link"}`, `طلب ${name} (${email}) الانضمام${via ? ` من رابط ${via.ar}` : " من رابط"}`));
+  for (const h of customsHeads(st, org!.id))
+    notify(st, "customs", org!.id, b(`${name} asks to join customs`, `يطلب ${name} الانضمام إلى الجمارك`),
+      b(`${name} (${email}${title ? `, ${title}` : ""}) asked${via ? ` from ${owns(via.en)} link` : ""}. Approve or refuse it under Officers and access.`,
+        `طلب ${name} (${email}${title ? `، ${title}` : ""})${via ? ` من رابط ${via.ar}` : ""}. وافقوا أو ارفضوا في الموظفين والصلاحيات.`),
       "/customs/officers/", { person: h.id, mail: "account" });
   return id;
 }
 
 /**
- * A head there approves an ask (the person is added as an officer at the post and invited by e-mail to set their
- * sign-in) or refuses it (the server tells them by e-mail). Returns the new person, when approved.
+ * A head approves an ask (the person is added as an officer at customs, under the title they gave, at no post, and
+ * invited by e-mail to set their sign-in) or refuses it (the server tells them by e-mail). Returns the new person, when
+ * approved.
  */
 export function decideJoin(st: State, a: Actor, ask: string, ok: boolean): string | undefined {
-  need(canDecideJoin(st, a, ask), "not_head", "Only a head of the post decides who joins it", "لا يقرر الانضمام إلا رئيس المركز");
+  need(canDecideJoin(st, a, ask), "not_head", "Only a head at customs decides who joins it", "لا يقرر الانضمام إلا رئيس في الجمارك");
   const x = st.orgs[a.org].joins!.asks.find((y) => y.id === ask)!, at = now(), low = x.email.toLowerCase();
   if (!ok) {
     x.decided = { ok: false, by: a.person, at };
-    audit(st, a, "customs", b(`Refused ${owns(x.name)} ask to join (${x.email})`, `رفض طلب ${x.name} الانضمام (${x.email})`), x.post);
+    audit(st, a, "customs", b(`Refused ${owns(x.name)} ask to join (${x.email})`, `رفض طلب ${x.name} الانضمام (${x.email})`));
     return undefined;
   }
   need(!Object.values(st.people).some((p) => p.org === a.org && !p.left && p.email.trim().toLowerCase() === low), "already_on_team", "Someone at customs already has this e-mail", "لدى أحد العاملين في الجمارك هذا البريد الإلكتروني");
   const id = `p-${uid("").toLowerCase().slice(1, fabricating() ? 9 : undefined)}`;
   st.people[id] = { id, org: a.org, name: { en: x.name, ar: x.name }, email: x.email, invited: at,
-    role: x.title ? { en: x.title, ar: x.title } : x.post ? b(`Officer · ${POSTS[x.post].name.en}`, `موظف جمركي · ${POSTS[x.post].name.ar}`) : b("Officer · Pre-arrival desk", "موظف · مكتب ما قبل الوصول"),
-    ...(x.post ? { post: x.post } : {}) };
+    role: x.title ? { en: x.title, ar: x.title } : b("Officer", "موظف جمركي") };
   x.decided = { ok: true, by: a.person, at, person: id };
-  audit(st, a, "customs", b(`Added ${x.name} (${x.email}), who asked to join from the link`, `أضاف ${x.name} (${x.email}) بعد طلبه الانضمام من الرابط`), x.post);
+  audit(st, a, "customs", b(`Added ${x.name} (${x.email}), who asked to join from a link`, `أضاف ${x.name} (${x.email}) بعد طلبه الانضمام من رابط`));
   return id;
 }
 
@@ -5755,7 +5757,8 @@ export function removeMember(st: State, a: Actor, personId: string) {
   need(isAdmin(by) && by.org === a.org, "not_admin", "Only an admin of the company changes its team", "لا يغيّر فريق الشركة إلا مسؤولها");
   need(p && !p.left && p.org === a.org, "not_colleague", "That person isn't on your team", "هذا الشخص ليس في فريقكم");
   need(p.id !== by.id, "own_access", "Admins change others' access, not their own", "يغيّر المسؤول صلاحيات غيره لا صلاحياته");
-  need(ws !== "customs" || (p.post === by.post && !p.admin), "other_post", "A head of post removes officers of that post only", "لا يزيل رئيس المركز إلا موظفي مركزه");
+  // (a head removes the officers of its post, and those at no post: who joined from a link, not placed at one)
+  need(ws !== "customs" || ((p.post === by.post || !p.post) && !p.admin), "other_post", "A head of post removes officers of that post, or at no post, only", "لا يزيل رئيس المركز إلا موظفي مركزه أو من ليسوا في مركز");
   leavesBehind(st, p, "theirs");
   seatEnds(st, p);
   audit(st, a, ws, b(`Removed ${owns(p.name.en)} access`, `ألغى صلاحية ${p.name.ar}`), p.post);

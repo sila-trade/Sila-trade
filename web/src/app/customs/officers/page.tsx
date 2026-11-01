@@ -19,7 +19,13 @@ export default function Officers() {
   const tx = useTx();
   const { tab, go, bar } = useHashTab(["officers", "activity", "log"] as const);
   if (!me) return null;
-  if (!me.admin) return <Card className="p-8 text-center text-muted">{tx("For the head of the post.", "لرئيس المركز.")}</Card>;
+  // an officer invites colleagues and sees who works there; access, activity and the log are the heads'
+  if (!me.admin) return (
+    <>
+      <PageHeader title={tx("Officers", "الموظفون")} sub={L(me.org.short)} />
+      <div className="max-w-3xl"><JoinCards me={me} /><TeamCard me={me} /></div>
+    </>
+  );
   const st = me.st;
   const files = sharedAt(st, postOf(me));
   const people = teamOf(st, me.person);

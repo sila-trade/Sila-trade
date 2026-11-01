@@ -13,7 +13,7 @@ import { deleteAccount } from "../auth/account-deletion";
 import { isSigned, REGISTRY } from "../core/registry";
 import { sandboxOn } from "../auth/sandbox";
 import { awaitsVerification, joinLinkOpen, mustRegister } from "@core/policy";
-import { joinToken, postNameOf } from "../auth/join";
+import { joinToken } from "../auth/join";
 import { briefsSeen, capsOf, deskPosts, lookupFiles, olderFiles, postCounts, projection, projectionSince, seesBlob, type Viewer } from "../core/projection";
 import type { Brief, Doc, Org, Person, Shipment } from "@core/types";
 import { blobStream, keepBytes, readBlob, storeBlob } from "../core/blobs";
@@ -311,28 +311,29 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     return { url: `${config.PUBLIC_URL}/register/?invite=${encodeURIComponent(token)}` };
   });
 
-  // a head at customs copying its post's link for officers to ask to join (actions.ts openJoinLink): made again from the
-  // link's id whenever it's asked for (auth/join.ts), never stored
-  route("GET", "/api/customs/join-link", async (req) => {
-    const w = await who(pool, config, req);
-    if (w.kind !== "seat" || w.org.kind !== "customs" || !w.person.admin || w.person.left) throw new HttpError(403, "not_head");
-    const l = w.org.joins?.links.find((x) => (x.post ?? "") === (w.person.post ?? "") && joinLinkOpen(x));
+  // someone at customs copying the link they made for colleagues to ask to join (actions.ts openJoinLink): made again
+  // from the link's id whenever it's asked for (auth/join.ts), never stored
+  const ownLink = (w: Awaited<ReturnType<typeof who>>) => {
+    if (w.kind !== "seat" || w.org.kind !== "customs" || w.person.left) throw new HttpError(403, "not_customs");
+    const l = w.org.joins?.links.find((x) => x.by === w.person.id && joinLinkOpen(x));
     if (!l) throw new HttpError(404, "no_link");
+    return { w, l };
+  };
+  route("GET", "/api/customs/join-link", async (req) => {
+    const { l } = ownLink(await who(pool, config, req));
     return { id: l.id, url: `${config.PUBLIC_URL}/join/?t=${encodeURIComponent(joinToken(config.APP_SECRET, l.id))}`, until: l.until, domain: l.domain ?? null };
   });
 
-  // ...and e-mailing it to addresses it gives: each gets its own link with the address on it, so the person only gives
+  // ...and e-mailing it to addresses they give: each gets its own link with the address on it, so the person only gives
   // a name; the ask still waits for a head's approval. At the link's domain only, when it has one; nobody already at
   // customs or already asking; within customs' invitations for the day
   route("POST", "/api/customs/join-link/send", async (req) => {
-    const w = await who(pool, config, req, { write: true });
-    if (w.kind !== "seat" || w.org.kind !== "customs" || !w.person.admin || w.person.left) throw new HttpError(403, "not_head");
+    const { w, l } = ownLink(await who(pool, config, req, { write: true }));
+    if (w.kind !== "seat") throw new HttpError(403, "not_customs");
     const b = z.object({ emails: z.array(z.string().trim().toLowerCase().email().max(254)).min(1).max(20), lang: z.enum(["en", "ar"]).optional() }).strict().safeParse(req.body);
     if (!b.success) throw new HttpError(422, "invalid");
-    const l = w.org.joins?.links.find((x) => (x.post ?? "") === (w.person.post ?? "") && joinLinkOpen(x));
-    if (!l) throw new HttpError(404, "no_link");
     const taken = new Set((await pool.query<{ e: string }>(`select lower(data->>'email') as e from people where org = $1 and not "left"`, [w.org.id])).rows.map((r) => r.e));
-    const asking = new Set((w.org.joins?.asks ?? []).filter((x) => !x.decided).map((x) => x.email.toLowerCase()));
+    const asking = new Set((await pool.query<{ e: string }>(`select lower(x->>'email') as e from orgs, jsonb_array_elements(coalesce(data->'joins'->'asks', '[]'::jsonb)) x where id = $1 and x->'decided' is null`, [w.org.id])).rows.map((r) => r.e));
     const sent: string[] = [], skipped: { email: string; why: string }[] = [];
     for (const email of [...new Set(b.data.emails)]) {
       if (l.domain && !email.endsWith(`@${l.domain}`)) { skipped.push({ email, why: "join_domain_only" }); continue; }
@@ -340,7 +341,7 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
       if (asking.has(email)) { skipped.push({ email, why: "join_waiting" }); continue; }
       if ((await bump(pool as never, `invite:${w.org.id}`, 86_400)) > INVITES_DAILY.verified) { skipped.push({ email, why: "too_many_invitations" }); continue; }
       const token = await createAuthToken(pool, "join-invite", { email, data: { link: l.id, email, by: w.person.id } });
-      await queueMail(pool, email, "joinInvite", { url: `${config.PUBLIC_URL}/join/?invite=${encodeURIComponent(token)}`, org: w.org.short, post: postNameOf(l.post), by: w.person.name }, b.data.lang ?? "ar");
+      await queueMail(pool, email, "joinInvite", { url: `${config.PUBLIC_URL}/join/?invite=${encodeURIComponent(token)}`, org: w.org.short, by: w.person.name }, b.data.lang ?? "ar");
       sent.push(email);
     }
     if (sent.length) bus.wakeMailer();

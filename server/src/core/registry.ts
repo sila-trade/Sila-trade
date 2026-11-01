@@ -363,11 +363,12 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   removePersonAt: spec(t(id, id), (a) => ({ orgs: [a[0] as string] }), { ws: ["admin"] }),
   renamePersonAt: spec(t(id, id, bi), (a) => ({ orgs: [a[0] as string] }), { ws: ["admin"] }),
   joined: spec(t(), () => ({})),
-  // officers asking to join customs from a head's link (customs and its people are always loaded): the head makes and
-  // switches off the link and decides each ask; the ask itself only the server sends, once the address is confirmed
+  // people asking to join customs from a colleague's link (customs and its people are always loaded): anyone there makes
+  // and switches off their own link, a head decides each ask; the ask itself only the server sends, once the address is
+  // confirmed
   openJoinLink: spec(t(z.object({ days: z.number().int().min(1).max(30).optional(), domain: text(253).optional() }).strict()), () => ({}), { ws: ["customs"] }),
   closeJoinLink: spec(t(id), () => ({}), { ws: ["customs"] }),
-  askToJoin: spec(t(id, z.object({ name: z.string().trim().min(2).max(200), email, title: text(120).optional() }).strict()), () => ({}), { system: true }),
+  askToJoin: spec(t(id, z.object({ name: z.string().trim().min(2).max(200), email, title: text(120).optional(), lang: z.enum(["en", "ar"]).optional() }).strict()), () => ({}), { system: true }),
   decideJoin: spec(t(id, z.boolean()), () => ({}), { ws: ["customs"] }),
   changeAccount: spec(t(text(64), text(200).optional()), (_a, actor) => ({ filesWhere: [{ where: "$1 = any(parties)", params: [actor.org] }] })),
 

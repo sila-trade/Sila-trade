@@ -8,9 +8,10 @@ import type { State } from "@core/types";
 import { joinToken, linkOfToken } from "../src/auth/join";
 import { installServerEnv } from "../src/core/env";
 
-// Officers asking to join customs from a head's link (the owner, 1 November): the head makes the link (for its post,
-// some days, one domain if it likes), whoever opens it asks with their address confirmed, and only a head of that
-// post approves (the person then invited as an officer there) or refuses. Nobody joins from the link alone.
+// People asking to join customs from a colleague's link (the owner, 1 November): anyone at customs makes a link (some
+// days, one domain if they like), whoever opens it asks with their address confirmed, and only a head approves (the
+// person then invited as an officer, under the title they gave, at no post: they may work at headquarters) or refuses.
+// Nobody joins from the link alone.
 
 const AT = "2026-11-01T09:00:00.000Z";
 const head = { org: "kgac", person: "p-fahad" }, officer = { org: "kgac", person: "p-enezi" }, other = { org: "kgac", person: "p-shuaiba" };
@@ -24,42 +25,52 @@ beforeAll(() => { installServerEnv(); });
 beforeEach(() => { resetEnv(); clock = Date.parse(AT); setEnv({ fabricate: false, now: () => clock }); st = seed(AT); });
 
 describe("asking to join customs from a head's link", () => {
-  it("the head makes the link; an officer who isn't a head can't, nor a trader", () => {
-    expect(refusal(() => COMMANDS.openJoinLink(st, officer, {}))).toBe("not_head");
-    expect(refusal(() => COMMANDS.openJoinLink(st, { org: "gulf", person: "p-fatima" }, {}))).toBe("not_head");
+  it("anyone at customs makes a link, a trader can't; one open link a person, at no post", () => {
+    expect(refusal(() => COMMANDS.openJoinLink(st, { org: "gulf", person: "p-fatima" }, {}))).toBe("not_customs");
     expect(refusal(() => COMMANDS.openJoinLink(st, head, { days: 31 }))).toBe("join_days");
     expect(refusal(() => COMMANDS.openJoinLink(st, head, { domain: "not a domain" }))).toBe("join_domain");
     const id = COMMANDS.openJoinLink(st, head, { days: 7, domain: "@Customs.gov.kw" }) as string;
-    expect(joins().links[0]).toMatchObject({ id, post: "shuwaikh", by: "p-fahad", domain: "customs.gov.kw", until: "2026-11-08T09:00:00.000Z" });
-    expect(st.audit.some((a) => a.ws === "customs" && a.post === "shuwaikh" && /Made a link for officers to ask to join Shuwaikh/.test(a.what.en))).toBe(true);
-    // one open link a post: the next one switches the first off
+    expect(joins().links[0]).toMatchObject({ id, by: "p-fahad", domain: "customs.gov.kw", until: "2026-11-08T09:00:00.000Z" });
+    expect(joins().links[0].post).toBeUndefined();
+    expect(st.audit.some((a) => a.ws === "customs" && /Made a link for colleagues to ask to join/.test(a.what.en))).toBe(true);
+    // an officer who isn't a head invites too, with a link of its own; a person's next link switches its last one off
+    const mine = COMMANDS.openJoinLink(st, officer, {}) as string;
     const again = COMMANDS.openJoinLink(st, head, {}) as string;
     expect(joins().links.find((l) => l.id === id)?.off).toBeTruthy();
-    expect(joins().links.find((l) => l.id === again)?.off).toBeUndefined();
+    expect([mine, again].map((x) => joins().links.find((l) => l.id === x)?.off)).toEqual([undefined, undefined]);
+    // its maker or a head switches it off, nobody else
+    expect(refusal(() => COMMANDS.closeJoinLink(st, { org: "kgac", person: "p-noura" }, mine))).toBe("not_yours");
+    COMMANDS.closeJoinLink(st, other, mine);
+    expect(joins().links.find((l) => l.id === mine)?.off).toBeTruthy();
   });
 
-  it("an ask waits for a head of the post, who approves it: the person is an officer there, invited", () => {
-    const link = COMMANDS.openJoinLink(st, head, { domain: "customs.gov.kw" }) as string;
+  it("an ask from an officer's link waits for any head, who approves it: the person is an officer, at no post, invited", () => {
+    const link = COMMANDS.openJoinLink(st, officer, { domain: "customs.gov.kw" }) as string;
     // the address must be at the link's domain, and nobody already there
     expect(refusal(() => COMMANDS.askToJoin(st, system, link, { name: "Salem Al-Ajmi", email: "salem@gmail.com" }))).toBe("join_domain_only");
     expect(refusal(() => COMMANDS.askToJoin(st, system, link, { name: "Abdullah", email: "A.Alenezi@customs.gov.kw" }))).toBe("already_on_team");
-    const ask = COMMANDS.askToJoin(st, system, link, { name: "Salem Al-Ajmi", email: "s.alajmi@customs.gov.kw", title: "Inspector" }) as string;
+    const ask = COMMANDS.askToJoin(st, system, link, { name: "Salem Al-Ajmi", email: "s.alajmi@customs.gov.kw", title: "Customs inspector, HQ", lang: "ar" }) as string;
     expect(refusal(() => COMMANDS.askToJoin(st, system, link, { name: "Salem", email: "S.ALAJMI@customs.gov.kw" }))).toBe("join_waiting");
-    // the head hears of it, on its own (and by e-mail); the post's other people don't decide
-    const n = st.notices.find((x) => x.person === "p-fahad" && /Salem Al-Ajmi asks to join Shuwaikh/.test(x.title.en));
-    expect(n?.href).toBe("/customs/officers/");
-    expect(st.mails.some((m) => m.person === "p-fahad" && m.kind === "account")).toBe(true);
+    // every head hears of it, whatever its post; the officer who sent the link doesn't decide
+    for (const h of ["p-fahad", "p-shuaiba", "p-airport"]) expect(st.notices.some((x) => x.person === h && /Salem Al-Ajmi asks to join customs/.test(x.title.en))).toBe(true);
+    expect(st.notices.find((x) => x.person === "p-fahad" && /asks to join/.test(x.title.en))?.body.en).toMatch(/from Abdullah Al-Enezi's link/);
     expect(joinAsksFor(st, head).map((x) => x.id)).toEqual([ask]);
-    expect(joinAsksFor(st, other)).toEqual([]);
+    expect(joinAsksFor(st, other).map((x) => x.id)).toEqual([ask]);
+    expect(joinAsksFor(st, officer)).toEqual([]);
     expect(canDecideJoin(st, officer, ask)).toBe(false);
-    expect(refusal(() => COMMANDS.decideJoin(st, other, ask, true))).toBe("not_head");
-    const p = COMMANDS.decideJoin(st, head, ask, true) as string;
-    expect(st.people[p]).toMatchObject({ org: "kgac", post: "shuwaikh", email: "s.alajmi@customs.gov.kw", role: { en: "Inspector" } });
+    expect(refusal(() => COMMANDS.decideJoin(st, officer, ask, true))).toBe("not_head");
+    const p = COMMANDS.decideJoin(st, other, ask, true) as string;
+    expect(st.people[p]).toMatchObject({ org: "kgac", email: "s.alajmi@customs.gov.kw", role: { en: "Customs inspector, HQ" } });
+    expect(st.people[p].post).toBeUndefined();
     expect(st.people[p].admin).toBeUndefined();
     expect(st.people[p].invited).toBeTruthy();
-    expect(joins().asks[0].decided).toMatchObject({ ok: true, by: "p-fahad", person: p });
+    expect(joins().asks[0].decided).toMatchObject({ ok: true, by: "p-shuaiba", person: p });
     // decided once
     expect(refusal(() => COMMANDS.decideJoin(st, head, ask, false))).toBe("not_head");
+    // at no post, any head may remove them; an officer may not
+    expect(refusal(() => COMMANDS.removeMember(structuredClone(st), officer, p))).toBe("not_admin");
+    COMMANDS.removeMember(st, head, p);
+    expect(st.people[p].left).toBeTruthy();
   });
 
   it("refused, nobody is added; a link switched off or past its day takes no more asks", () => {
@@ -72,7 +83,7 @@ describe("asking to join customs from a head's link", () => {
     clock += 25 * 3600_000;
     expect(refusal(() => COMMANDS.askToJoin(st, system, link, { name: "Late", email: "late@example.org" }))).toBe("join_closed");
     const next = COMMANDS.openJoinLink(st, head, {}) as string;
-    expect(refusal(() => COMMANDS.closeJoinLink(st, officer, next))).toBe("not_head");
+    expect(refusal(() => COMMANDS.closeJoinLink(st, officer, next))).toBe("not_yours");
     COMMANDS.closeJoinLink(st, head, next);
     expect(refusal(() => COMMANDS.askToJoin(st, system, next, { name: "After", email: "after@example.org" }))).toBe("join_closed");
   });

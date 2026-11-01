@@ -1,10 +1,9 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import type { Pool } from "pg";
-import { POSTS } from "@core/catalog";
 import { joinLinkOpen } from "@core/policy";
 import type { JoinLink, Org } from "@core/types";
 
-// The link a head at customs passes to officers to ask to join (actions.ts openJoinLink). It carries the link's id and a
+// The link someone at customs passes to colleagues to ask to join (actions.ts openJoinLink). It carries the link's id and a
 // code the server makes from it with its secret: nothing to store, a head can copy it again whenever it likes, and a
 // code nobody was given can't be guessed. The link's own record says whether it still opens.
 
@@ -20,9 +19,6 @@ export function linkOfToken(secret: string, token: string): string | null {
   const want = Buffer.from(codeOf(secret, m[1])), got = Buffer.from(m[2]);
   return want.length === got.length && timingSafeEqual(want, got) ? m[1] : null;
 }
-
-/** The post's name as the link and its e-mails give it (none: the pre-arrival desk). */
-export const postNameOf = (post?: string): { en: string; ar: string } => (post && POSTS[post] ? POSTS[post].name : { en: "Pre-arrival desk", ar: "مكتب ما قبل الوصول" });
 
 /** Customs and the link, when it still opens. */
 export async function openJoinLinkOf(pool: Pool, link: string): Promise<{ org: Org; link: JoinLink } | null> {

@@ -695,29 +695,29 @@ export const canRenamePersonAt = (st: St, a: Actor, org: string, person: string)
 /** Sila keeps the directory of shipping lines and agents that files name. */
 export const canAddOrg = (st: St, a: Actor) => isSila(st, a);
 
-// ---------------------------------------------------------------- officers asking to join customs from a head's link
-/** A head at customs, of this post (none: the pre-arrival desk): who decides who works there. */
-export const headAt = (st: St, a: Actor, post: string | undefined) => {
+// ---------------------------------------------------------------- people asking to join customs from a colleague's link
+/** A head at customs (at any post, or none): who decides who works there. */
+export const customsHead = (st: St, a: Actor) => {
   const p = person(st, a);
-  return kind(st, a) === "customs" && !!p && p.org === a.org && isAdmin(p) && (p.post ?? "") === (post ?? "");
+  return kind(st, a) === "customs" && !!p && isAdmin(p);
 };
 /** The link still opens: not switched off, not past its day. */
 export const joinLinkOpen = (l: JoinLink | undefined, at = clock()) => !!l && !l.off && Date.parse(l.until) > at;
-/** A head at customs makes a link for officers to ask to join its own post (or desk). */
-export const canOpenJoinLink = (st: St, a: Actor) => headAt(st, a, person(st, a)?.post);
-/** ...and switches it off, or another head there does. */
+/** Anyone at customs makes a link for colleagues to ask to join (the owner, 1 November: every officer invites, a head approves). */
+export const canOpenJoinLink = (st: St, a: Actor) => kind(st, a) === "customs" && !!person(st, a);
+/** ...and switches their own off; a head switches off anyone's. */
 export const canCloseJoinLink = (st: St, a: Actor, link: string) => {
   const l = st.orgs[a.org]?.joins?.links.find((x) => x.id === link);
-  return !!l && !l.off && headAt(st, a, l.post);
+  return !!l && !l.off && kind(st, a) === "customs" && (l.by === a.person || customsHead(st, a));
 };
-/** A head of the post an ask is for approves or refuses it, once. */
+/** A head at customs approves or refuses an ask, once. */
 export const canDecideJoin = (st: St, a: Actor, ask: string) => {
   const x = st.orgs[a.org]?.joins?.asks.find((y) => y.id === ask);
-  return !!x && !x.decided && headAt(st, a, x.post);
+  return !!x && !x.decided && customsHead(st, a);
 };
-/** The asks waiting for this head. */
+/** The asks waiting for a head. */
 export const joinAsksFor = (st: St, a: Actor): JoinAsk[] =>
-  (st.orgs[a.org]?.joins?.asks ?? []).filter((x) => !x.decided && headAt(st, a, x.post));
+  customsHead(st, a) ? (st.orgs[a.org]?.joins?.asks ?? []).filter((x) => !x.decided) : [];
 /**
  * A company working from links asks for its own account from one: a supplier, a forwarder, a shipping line or agent. A
  * bank gets in touch with Sila instead: Sila's team onboards it and opens its account (addPersonAt).

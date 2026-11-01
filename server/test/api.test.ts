@@ -787,9 +787,9 @@ describe("what every response tells the browser (docs/compliance/SECURITY.md)", 
   });
 });
 
-// Officers asking to join customs from a head's link (the owner, 1 November): the head copies the link, someone opens it
-// and confirms their address from Sila's e-mail, the head approves (they are invited and sign in as an officer there) or
-// refuses (they hear so). Only customs' heads read the asks.
+// People asking to join customs from a colleague's link (the owner, 1 November): a head or an officer copies its link,
+// someone opens it and confirms their address from Sila's e-mail, a head approves (they are invited and sign in as an
+// officer, at no post) or refuses (they hear so). Only customs' heads read the asks.
 describe("asking to join customs from a head's link", () => {
   const confirmIn = (url: string) => decodeURIComponent(new URL(url).searchParams.get("confirm") ?? "");
   it("goes from the head's link to an officer signed in at the post, with the address confirmed and the head's word", async () => {
@@ -801,11 +801,11 @@ describe("asking to join customs from a head's link", () => {
     expect(made.statusCode, made.body).toBe(200);
     const t = decodeURIComponent(new URL(made.json().url).searchParams.get("t") ?? "");
     expect(t).toMatch(/^JL-[A-Za-z0-9_-]+\.[A-Za-z0-9_-]{32}$/);
-    // an officer who isn't a head gets no link and reads no asks; nor does a trader
+    // an officer who isn't a head has no link until it makes one, and reads no asks; a trader reads none of it
     const officer = new Browser();
     expect((await officer.login("n.almutairi@customs.gov.kw")).ok).toBe(true);
-    expect((await officer.call("GET", "/api/customs/join-link")).statusCode).toBe(403);
-    expect((await officer.call("GET", "/api/state")).json().state.orgs.kgac.joins).toBeUndefined();
+    expect((await officer.call("GET", "/api/customs/join-link")).statusCode).toBe(404);
+    expect((await officer.call("GET", "/api/state")).json().state.orgs.kgac.joins).toMatchObject({ links: [], asks: [] });
     const trader = new Browser();
     expect((await trader.login("fatima@gulfhorizon.com.kw")).ok).toBe(true);
     expect((await trader.call("GET", "/api/state")).json().state.orgs.kgac?.joins).toBeUndefined();
@@ -814,7 +814,7 @@ describe("asking to join customs from a head's link", () => {
     const v = new Browser();
     expect((await v.call("GET", `/api/join?t=${encodeURIComponent(`${t.split(".")[0]}.${"A".repeat(32)}`)}`)).statusCode).toBe(404);
     const seen = await v.call("GET", `/api/join?t=${encodeURIComponent(t)}`);
-    expect(seen.json()).toMatchObject({ post: { en: "Shuwaikh Port" }, domain: "customs.gov.kw" });
+    expect(seen.json()).toMatchObject({ org: { en: "Customs" }, domain: "customs.gov.kw" });
     expect((await v.call("POST", "/api/join", { t, name: "Salem Al-Ajmi", email: "salem@gmail.com" })).json().error).toBe("join_domain_only");
     expect((await v.call("POST", "/api/join", { t, name: "Yousef Al-Hajri", email: "y.alhajri@customs.gov.kw", title: "Inspector", lang: "en" })).json()).toEqual({ sent: true });
     // nothing reaches the head until the address is confirmed from Sila's e-mail
@@ -823,19 +823,22 @@ describe("asking to join customs from a head's link", () => {
     const confirmed = await v.call("POST", "/api/join/confirm", { token });
     expect(confirmed.statusCode, confirmed.body).toBe(200);
     expect((await v.call("POST", "/api/join/confirm", { token })).statusCode).toBe(410);
-    const asks = (await head.call("GET", "/api/state")).json().state.orgs.kgac.joins.asks as { id: string; name: string; post: string; decided?: unknown }[];
+    const asks = (await head.call("GET", "/api/state")).json().state.orgs.kgac.joins.asks as { id: string; name: string; post?: string; decided?: unknown }[];
     expect(asks).toHaveLength(1);
-    expect(asks[0]).toMatchObject({ name: "Yousef Al-Hajri", post: "shuwaikh" });
+    expect(asks[0]).toMatchObject({ name: "Yousef Al-Hajri", lang: "en" });
+    expect(asks[0].post).toBeUndefined();
 
-    // approved: invited as an officer at the post, and signs in there
+    // approved: invited as an officer, in the language it asked in, and signs in at no post
     expect((await head.cmd("decideJoin", [asks[0].id, true])).json().changed).toBe(true);
+    expect((await pool.query("select payload->>'lang' as l from outbox where kind = 'account' and lower(ref) = $1 and payload->>'template' = 'invite' order by id desc limit 1", ["y.alhajri@customs.gov.kw"])).rows[0].l).toBe("en");
     const yousef = new Browser();
     expect((await yousef.call("POST", "/api/auth/invite/accept", { token: tokenIn(await lastLink("y.alhajri@customs.gov.kw")), password: "joined-officer-password-2026" })).statusCode).toBe(200);
     expect((await yousef.login("y.alhajri@customs.gov.kw", "joined-officer-password-2026")).ok).toBe(true);
     const mine = (await yousef.call("GET", "/api/state")).json();
-    expect(mine.viewer).toMatchObject({ ws: "customs", post: "shuwaikh" });
+    expect(mine.viewer.ws).toBe("customs");
+    expect(mine.viewer.post ?? undefined).toBeUndefined();
     expect(mine.state.people[mine.me.person].admin).toBeFalsy();
-    expect(mine.state.orgs.kgac.joins).toBeUndefined();
+    expect(mine.state.orgs.kgac.joins.asks).toEqual([]);
 
     // refused: nobody added, and the address hears so
     await v.call("POST", "/api/join", { t, name: "Not Approved", email: "n.approved@customs.gov.kw" });
@@ -848,9 +851,12 @@ describe("asking to join customs from a head's link", () => {
     const mailed = (await head.call("POST", "/api/customs/join-link/send", { emails: ["r.alenezi@customs.gov.kw", "someone@gmail.com", "y.alhajri@customs.gov.kw"] })).json();
     expect(mailed.sent).toEqual(["r.alenezi@customs.gov.kw"]);
     expect(mailed.skipped.map((x: { why: string }) => x.why)).toEqual(["join_domain_only", "already_on_team"]);
-    expect((await officer.call("POST", "/api/customs/join-link/send", { emails: ["x@customs.gov.kw"] })).statusCode).toBe(403);
+    // an officer sends its own link, once it has made one; its asks still go to the heads
+    expect((await officer.call("POST", "/api/customs/join-link/send", { emails: ["x@customs.gov.kw"] })).statusCode).toBe(404);
+    expect((await officer.cmd("openJoinLink", [{ days: 3 }])).json().changed).toBe(true);
+    expect((await officer.call("POST", "/api/customs/join-link/send", { emails: ["m.alrashidi@customs.gov.kw"] })).json().sent).toEqual(["m.alrashidi@customs.gov.kw"]);
     const invite = decodeURIComponent(new URL(await lastLink("r.alenezi@customs.gov.kw")).searchParams.get("invite") ?? "");
-    expect((await v.call("GET", `/api/join/invited?token=${encodeURIComponent(invite)}`)).json()).toMatchObject({ email: "r.alenezi@customs.gov.kw", post: { en: "Shuwaikh Port" } });
+    expect((await v.call("GET", `/api/join/invited?token=${encodeURIComponent(invite)}`)).json()).toMatchObject({ email: "r.alenezi@customs.gov.kw", org: { en: "Customs" } });
     // the mailbox is proven by the e-mail: the ask goes to the head at once, with that address, and the link works once
     expect((await v.call("POST", "/api/join/invited", { token: invite, name: "Rashid Al-Enezi" })).statusCode).toBe(200);
     expect((await v.call("POST", "/api/join/invited", { token: invite, name: "Rashid Al-Enezi" })).statusCode).toBe(410);

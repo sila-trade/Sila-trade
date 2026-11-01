@@ -12,7 +12,7 @@ import { kcCredentialList, signOutKcUser } from "../auth/kc-admin";
 import { endAtIdp, idpOf } from "../auth/oidc";
 import { passwordProblem } from "../auth/passwords";
 import { invitationsFor, takeInvitation } from "../auth/invitations";
-import { linkOfToken, openJoinLinkOf, postNameOf } from "../auth/join";
+import { linkOfToken, openJoinLinkOf } from "../auth/join";
 import { hit, LIMITS } from "../auth/ratelimit";
 import { COOKIE, csrfFor, endAllSessions, endSession, idleFor, readSession, type Session } from "../auth/sessions";
 import { askDeletion, deleteAccount } from "../auth/account-deletion";
@@ -523,15 +523,15 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
     return { ok: true, ...signInNext(u) };
   });
 
-  // ---------------------------------------------------------------- asking to join customs from a head's link
-  /** What the link is for, while it opens: customs, the post, the domain its addresses must be at, until when. */
+  // ---------------------------------------------------------------- asking to join customs from a colleague's link
+  /** What the link is for, while it opens: customs, the domain its addresses must be at, until when. */
   route("GET", "/api/join", async (req) => {
     const token = String((req.query as { t?: string }).t ?? "");
     const link = linkOfToken(config.APP_SECRET, token);
     if (!link) { await limited(LIMITS.link(ipOf(req))); throw new HttpError(404, "link_not_found"); }
     const open = await openJoinLinkOf(pool, link);
     if (!open) throw new HttpError(410, "join_closed");
-    return { org: open.org.short, post: postNameOf(open.link.post), domain: open.link.domain ?? null, until: open.link.until };
+    return { org: open.org.short, domain: open.link.domain ?? null, until: open.link.until };
   });
 
   /**
@@ -548,44 +548,43 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
     if (open.link.domain && !b.email.endsWith(`@${open.link.domain}`)) throw new HttpError(422, "join_domain_only", `This link takes addresses at ${open.link.domain} only`);
     await limited(LIMITS.join(link));
     await limited(LIMITS.mail(b.email));
-    const token = await createAuthToken(pool, "join", { email: b.email, data: { link, name: b.name, email: b.email, ...(b.title ? { title: b.title } : {}) } });
-    await queueMail(pool, b.email, "joinConfirm", { url: `${config.PUBLIC_URL}/join/?confirm=${encodeURIComponent(token)}`, org: open.org.short, post: postNameOf(open.link.post) }, b.lang ?? "ar");
+    const writeIn = b.lang ?? "ar";
+    const token = await createAuthToken(pool, "join", { email: b.email, data: { link, name: b.name, email: b.email, lang: writeIn, ...(b.title ? { title: b.title } : {}) } });
+    await queueMail(pool, b.email, "joinConfirm", { url: `${config.PUBLIC_URL}/join/?confirm=${encodeURIComponent(token)}`, org: open.org.short }, writeIn);
     bus?.wakeMailer();
     return { sent: true };
   });
 
-  /** A head's e-mail inviting an address to ask: what it is for, with the address it went to. */
+  /** A colleague's e-mail inviting an address to ask: what it is for, with the address it went to. */
   route("GET", "/api/join/invited", async (req) => {
     const t = await peekAuthToken(pool, "join-invite", String((req.query as { token?: string }).token ?? ""));
     if (!t?.data) throw new HttpError(410, "join_expired");
     const d = t.data as { link: string; email: string };
     const open = await openJoinLinkOf(pool, d.link);
     if (!open) throw new HttpError(410, "join_closed");
-    return { org: open.org.short, post: postNameOf(open.link.post), domain: open.link.domain ?? null, until: open.link.until, email: d.email };
+    return { org: open.org.short, domain: open.link.domain ?? null, until: open.link.until, email: d.email };
   });
 
-  /** ...and the ask from it: the mailbox is proven by the e-mail, so it goes to the head at once (askToJoin), once. */
+  /** ...and the ask from it: the mailbox is proven by the e-mail, so it goes to the heads at once (askToJoin), once. */
   route("POST", "/api/join/invited", async (req) => {
-    const b = body(z.object({ token: z.string().max(100), name: z.string().trim().min(2).max(200), title: z.string().trim().max(120).optional() }), req);
+    const b = body(z.object({ token: z.string().max(100), name: z.string().trim().min(2).max(200), title: z.string().trim().max(120).optional(), lang }), req);
     const t = await peekAuthToken(pool, "join-invite", b.token);
     if (!t?.data) throw new HttpError(410, "join_expired");
     const d = t.data as { link: string; email: string };
-    heard(await execute(pool, systemCaller("join"), "askToJoin", [d.link, { name: b.name, email: d.email, ...(b.title ? { title: b.title } : {}) }], `join:${t.id}`, { publicUrl: config.PUBLIC_URL }));
+    heard(await execute(pool, systemCaller("join"), "askToJoin", [d.link, { name: b.name, email: d.email, lang: b.lang ?? "ar", ...(b.title ? { title: b.title } : {}) }], `join:${t.id}`, { publicUrl: config.PUBLIC_URL }));
     await useAuthToken(pool, "join-invite", b.token);
-    const open = await openJoinLinkOf(pool, d.link);
-    return { ok: true, post: open ? postNameOf(open.link.post) : null };
+    return { ok: true };
   });
 
-  /** The address confirmed: the ask goes to the head of the link's post (actions.ts askToJoin), once. */
+  /** The address confirmed: the ask goes to customs' heads (actions.ts askToJoin), once. */
   route("POST", "/api/join/confirm", async (req) => {
     const b = body(z.object({ token: z.string().max(100) }), req);
     const t = await peekAuthToken(pool, "join", b.token);
     if (!t?.data) throw new HttpError(410, "join_expired");
-    const d = t.data as { link: string; name: string; email: string; title?: string };
-    heard(await execute(pool, systemCaller("join"), "askToJoin", [d.link, { name: d.name, email: d.email, ...(d.title ? { title: d.title } : {}) }], `join:${t.id}`, { publicUrl: config.PUBLIC_URL }));
+    const d = t.data as { link: string; name: string; email: string; title?: string; lang?: "en" | "ar" };
+    heard(await execute(pool, systemCaller("join"), "askToJoin", [d.link, { name: d.name, email: d.email, ...(d.lang ? { lang: d.lang } : {}), ...(d.title ? { title: d.title } : {}) }], `join:${t.id}`, { publicUrl: config.PUBLIC_URL }));
     await useAuthToken(pool, "join", b.token);
-    const open = await openJoinLinkOf(pool, d.link);
-    return { ok: true, post: open ? postNameOf(open.link.post) : null };
+    return { ok: true };
   });
 
   /**

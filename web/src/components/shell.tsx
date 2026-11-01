@@ -98,7 +98,8 @@ const NAV: Record<Ws, Group[]> = {
     ] },
     { title: b("Post", "المركز"), items: [
       { href: "/customs/brief", label: b("Integrity brief", "تقرير النزاهة"), icon: BarChart3, show: (me) => me.admin },
-      { href: "/customs/officers", label: b("Officers and access", "الموظفون والصلاحيات"), icon: UserCog, show: (me) => me.admin },
+      // (an officer invites colleagues from it: the heads see access, activity and the log too)
+      { href: "/customs/officers", label: b("Officers and access", "الموظفون والصلاحيات"), icon: UserCog },
       { href: "/customs/post", label: b("Post settings", "إعدادات المركز"), icon: SlidersHorizontal, show: (me) => me.admin && !!me.person.post },
     ] },
   ],

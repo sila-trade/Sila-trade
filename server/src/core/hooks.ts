@@ -1,5 +1,4 @@
 import type { CommandName } from "@core/actions";
-import { POSTS } from "@core/catalog";
 import type { State } from "@core/types";
 import type { Q } from "../db/q";
 import { keycloakOn } from "../auth/accounts";
@@ -53,7 +52,7 @@ async function brokerInvite(c: HookCtx) {
 async function emailChanged({ q, args }: HookCtx) {
   await q.query("update outbox set status = 'expired' where status = 'pending' and kind = 'mail' and ref in (select id from mails where to_org = $1 and lower(data->>'email') <> lower($2))", [args[0], String(args[1]).trim()]);
 }
-async function invitePerson({ q, st, caller, result, publicUrl }: HookCtx) {
+async function invitePerson({ q, st, caller, result, publicUrl }: HookCtx, lang: "en" | "ar" = "en") {
   const id = result as string | undefined;
   const p = id ? st.people[id] : undefined;
   if (!p?.email) return;
@@ -66,7 +65,7 @@ async function invitePerson({ q, st, caller, result, publicUrl }: HookCtx) {
   }
   const token = await createAuthToken(q, "invite", { email: p.email, person: p.id });
   const by = st.people[caller.actor.person]?.name ?? st.orgs[caller.actor.org]?.short ?? { en: "Sila", ar: "صلة" };
-  await queueMail(q as never, p.email, "invite", { url: `${publicUrl}/accept/?token=${encodeURIComponent(token)}`, org: st.orgs[p.org]?.short ?? { en: "", ar: "" }, by });
+  await queueMail(q as never, p.email, "invite", { url: `${publicUrl}/accept/?token=${encodeURIComponent(token)}`, org: st.orgs[p.org]?.short ?? { en: "", ar: "" }, by }, lang);
 }
 
 /**
@@ -155,15 +154,15 @@ async function deletedFile({ q, result }: HookCtx) {
 
 /**
  * An ask to join customs decided: approved, the new officer's invitation, as for anyone a head adds; refused, a word to
- * the address that asked, in the language of the link's post (Arabic: customs).
+ * the address that asked. Either in the language they asked in (Arabic where it isn't known: customs).
  */
 async function joinDecided(c: HookCtx) {
-  if (c.result) return invitePerson(c);
   const org = c.st.orgs[c.caller.actor.org];
   const x = org?.joins?.asks.find((y) => y.id === c.args[0]);
+  const lang = x?.lang ?? "ar";
+  if (c.result) return invitePerson(c, lang);
   if (!x || x.decided?.ok !== false) return;
-  const post = x.post && POSTS[x.post] ? POSTS[x.post].name : { en: "Pre-arrival desk", ar: "مكتب ما قبل الوصول" };
-  await queueMail(c.q as never, x.email, "joinRefused", { org: org.short, post }, "ar");
+  await queueMail(c.q as never, x.email, "joinRefused", { org: org.short }, lang);
 }
 
 export const HOOKS: Partial<Record<CommandName, Hook>> = {
@@ -177,8 +176,8 @@ export const HOOKS: Partial<Record<CommandName, Hook>> = {
     const doc = st.docs[args[1] as string];
     if (doc?.ebl?.state === "surrendering") await queueJob(q, "surrender", doc.id);
   },
-  addMember: invitePerson,
-  addPersonAt: invitePerson,
+  addMember: (c) => invitePerson(c),
+  addPersonAt: (c) => invitePerson(c),
   decideJoin: joinDecided,
   changeEmail: emailChanged,
   removeOrg: removed,
