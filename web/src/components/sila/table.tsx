@@ -11,7 +11,8 @@ import { stage } from "@/lib/sila/engine";
 import type { Shipment, Stage, State } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { Card, cx, Empty, Tabs, Td, Th } from "../ui";
-import { FromTo, Progress, ShipSide, StageBadge, rel, useTx } from "./bits";
+import { FromTo, PartBadge, Progress, ShipSide, StageBadge, rel, useTx } from "./bits";
+import { onImporterSide, partDone } from "@/lib/sila/policy";
 import { arN } from "@/lib/i18n";
 
 /**
@@ -42,14 +43,18 @@ export function ShipmentTable({ rows, st, href, self }: { rows: Shipment[]; st: 
   const tx = useTx();
   const router = useRouter();
   const [q, setQ] = useState("");
-  const archived = (s: Shipment) => ARCHIVED.includes(stage(s));
+  // a file where the viewer is off the importer's side (its supplier, the carrier's side) by its own part: open until its
+  // part is done, then in the archive; the importer's stages are none of its business (policy.ts partDone)
+  const away = (s: Shipment) => !!self && !onImporterSide(s, self) && self !== s.bank && self !== s.sellerBank;
+  const archived = (s: Shipment) => (away(s) ? partDone(s, self!) : ARCHIVED.includes(stage(s)));
+  const badge = (s: Shipment) => (away(s) ? <PartBadge s={s} org={self!} /> : <StageBadge s={s} />);
   // nothing open: the archive is what there is to see
   const [tab, setTab] = useState<Stage | "all" | "archive">(() => (rows.length && rows.every(archived) ? "archive" : "all"));
   const filtered = useMemo(() => {
     const k = q.trim().toLowerCase();
-    const inTab = (s: Shipment) => tab === "archive" ? archived(s) : tab === "all" ? !!k || !archived(s) : stage(s) === tab;
+    const inTab = (s: Shipment) => tab === "archive" ? archived(s) : tab === "all" ? !!k || !archived(s) : !away(s) && stage(s) === tab;
     return rows.filter((s) => inTab(s) && (!k || [s.id, s.refs.invoice, s.refs.bl, s.refs.awb, s.refs.cmr, s.goods.en, s.goods.ar, st.orgs[s.exporter]?.short.en, st.orgs[s.importer]?.short.en].some((x) => x?.toLowerCase().includes(k))));
-  }, [rows, q, tab, st]);
+  }, [rows, q, tab, st, self]); // eslint-disable-line react-hooks/exhaustive-deps -- (archived and away follow self)
   const kept = rows.filter(archived).length;
   const { shown, top, pager } = usePages(filtered, `${tab}|${q}`);
   return (
@@ -61,7 +66,7 @@ export function ShipmentTable({ rows, st, href, self }: { rows: Shipment[]; st: 
             className="w-full rounded-xl border border-line bg-surface py-2.5 pe-3 ps-10 text-[13px] outline-none placeholder:text-faint focus:border-sea-400" />
         </div>
         {/* (the first tab holds the files still open; the declared and closed ones are in the archive) */}
-        <Tabs value={tab} onChange={setTab} items={[{ value: "all" as const, label: tx("Open", "المفتوحة"), count: rows.length - kept }, ...[...STAGES, ...(rows.some((s) => stage(s) === "held") ? ["held" as const] : [])].map((k) => ({ value: k, label: L(STAGE[k].label), count: rows.filter((s) => stage(s) === k).length })),
+        <Tabs value={tab} onChange={setTab} items={[{ value: "all" as const, label: tx("Open", "المفتوحة"), count: rows.length - kept }, ...[...STAGES, ...(rows.some((s) => stage(s) === "held") ? ["held" as const] : [])].map((k) => ({ value: k, label: L(STAGE[k].label), count: rows.filter((s) => !away(s) && stage(s) === k).length })).filter(() => rows.some((s) => !away(s))),
           ...(kept ? [{ value: "archive" as const, label: tx("Archive", "الأرشيف"), count: kept }] : [])]} />
       </div>
       <Card className="overflow-hidden">
@@ -73,7 +78,7 @@ export function ShipmentTable({ rows, st, href, self }: { rows: Shipment[]; st: 
               <li key={s.id} data-row onClick={() => router.push(href(s))} className="cursor-pointer px-4 py-3 transition hover:bg-surface-2">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0"><div className="ltr text-start font-mono text-[12px] text-faint">{s.id}</div><div className="font-medium">{L(s.goods)}</div></div>
-                  <StageBadge s={s} />
+                  {badge(s)}
                 </div>
                 <FromTo s={s} st={st} self={self} />
                 {s.eta && <div className="mt-1.5 text-[12px] text-muted">{tx("Arrival", "الوصول")} {fmtDate(s.eta, lang)} · {rel(s.eta, lang)}</div>}
@@ -92,7 +97,7 @@ export function ShipmentTable({ rows, st, href, self }: { rows: Shipment[]; st: 
                     <Td className="max-w-[15rem]"><ShipSide s={s} st={st} side="from" self={self} /></Td>
                     <Td className="max-w-[15rem]"><ShipSide s={s} st={st} side="to" self={self} /></Td>
                     <Td className="w-40"><Progress s={s} /></Td>
-                    <Td><StageBadge s={s} /></Td>
+                    <Td>{badge(s)}</Td>
                     <Td className={cx("whitespace-nowrap text-[12.5px]")}><div>{fmtDate(s.eta, lang)}</div><div className="text-[12px] text-faint">{rel(s.eta, lang)}</div></Td>
                   </tr>
                 ))}

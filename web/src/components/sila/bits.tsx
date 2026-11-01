@@ -9,7 +9,7 @@ import { COUNTRY, ITEM_STATE, OVERDUE, POSTS, STAGE, agentRole, stageName } from
 import { gateOf, hasArrived, isDeclared, isLater, isOpen, isOverdue, kybNeed, leavesFrom, progress, stage, waitsFor } from "@/lib/sila/engine";
 import type { ChecklistItem, Doc, Mode, Org, Shipment, State } from "@/lib/sila/types";
 import { KYB_STATUS, kybStatus } from "@/lib/sila/kyb";
-import { awaitsVerification, papersWhy } from "@/lib/sila/policy";
+import { awaitsVerification, partDone, papersWhy } from "@/lib/sila/policy";
 import { useSila } from "@/lib/sila/store";
 import { useMe } from "@/lib/sila/me";
 import { dateFormat, fmtDate, homeAt, kwDay, relDays } from "@/lib/format";
@@ -125,6 +125,18 @@ export function StageBadge({ s, className }: { s: Shipment; className?: string }
   const { L } = useT();
   const k = stage(s);
   return <Badge tone={STAGE[k].tone} className={className}>{L(stageName(s, k))}</Badge>;
+}
+
+/**
+ * Where a company off the importer's side stands on a file, by its own part (policy.ts partDone), not the importer's
+ * stage: its documents to send or to correct, the order to answer, or its part done.
+ */
+export function PartBadge({ s, org, className }: { s: Shipment; org: string; className?: string }) {
+  const tx = useTx();
+  if (s.cancelled) return <Badge tone="neutral" className={className}>{tx("Cancelled", "ملغى")}</Badge>;
+  if (partDone(s, org)) return <Badge tone="ok" className={className}>{tx("Your part done", "انتهى دوركم")}</Badge>;
+  if (s.checklist.some((i) => i.owner === org && i.state === "needs_correction")) return <Badge tone="bad" className={className}>{tx("To correct", "للتصحيح")}</Badge>;
+  return <Badge tone="warn" className={className}>{s.checklist.some((i) => i.owner === org && isOpen(i)) ? tx("Documents to send", "مستندات للإرسال") : tx("To answer", "للرد")}</Badge>;
 }
 
 /**

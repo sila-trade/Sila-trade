@@ -14,7 +14,7 @@ import { OrgLine, RouteLine, useTx } from "@/components/sila/bits";
 import { StepList } from "@/components/sila/steps";
 import { AfterFiling } from "@/components/sila/after-filing";
 import { EndingCard } from "@/components/sila/ending";
-import { dutySaid, filingDocs, govChecks, reportIdOf, SHEET_GROUPS, sheetDuty, sheetRows, tariffQty } from "@/lib/sila/filing";
+import { dutySaid, filingDocs, gccClaimUnmet, govChecks, reportIdOf, SHEET_GROUPS, sheetDuty, sheetRows, tariffQty } from "@/lib/sila/filing";
 import { SignDrawer } from "@/components/sign-drawer";
 import { fmtDate, fmtFils, fmtFilsNum, fmtNum } from "@/lib/format";
 import { lineName, lineOf } from "@/lib/sila/tariff";
@@ -99,6 +99,9 @@ function Inner() {
   const header = sheetRows(st, s, me.org, { L, tx, lang }), duty = dutySaid(st, s, { L, tx, lang });
   const attached = filingDocs(st, s);
   const est = sheetDuty(st, s);
+  // (a GCC line whose duty-free claim the certificate doesn't bear out says so beside its 0%, as the duty above does)
+  const unmet = gccClaimUnmet(st, s);
+  const gccRate = tx(unmet ? "0% GCC: claim not met" : "0% GCC", unmet ? "0% خليجي: لم يثبت الإعفاء" : "0% خليجي");
   const reportId = reportIdOf(s);
   const pkg = `/broker/package/?id=${s.id}`;
   const hasCoo = s.checklist.some((i) => i.type === "COO");
@@ -293,7 +296,7 @@ function Inner() {
                   <div className="flex items-center justify-between gap-2"><span className="text-muted">{tx("Packages · tariff quantity", "الطرود · الكمية بوحدة التعرفة")}</span><span className="flex items-center gap-1 tabular-nums">{packagesIn(n(plLine?.packages || l.packages), plLine?.kind, L, lang)} · {tq ? `${n(tq.qty)} ${L(tq.unit)}` : "—"}{tq && <CopyBtn value={String(tq.qty)} />}</span></div>
                   <div className="flex items-center justify-between gap-2"><span className="text-muted">{tx("Quantity · net · gross", "الكمية · الصافي · القائم")}</span><span className="tabular-nums">{n(l.qty)} {unitIn(l.unit, lang)} · {n(plLine?.netKg ?? l.netKg)} · {n(plLine?.grossKg ?? l.grossKg)} kg</span></div>
                   <div className="flex items-center justify-between gap-2"><span className="text-muted">{tx("Value", "القيمة")} ({inv?.currency})</span><span className="flex items-center gap-1 tabular-nums">{n(l.value)}<CopyBtn value={String(l.value)} /></span></div>
-                  <div className="flex items-center justify-between gap-2"><span className="text-muted">{tx("Rate · duty, est.", "النسبة · الرسوم التقديرية")}</span><span className={cx("tabular-nums", !e.free && (!e.tariff || e.specific) && "text-warn")}>{e.gcc ? tx("0% GCC", "0% خليجي") : `${e.rate}%${!e.tariff || e.specific ? "?" : ""}`} · {fmtFils(e.kwd, lang)}</span></div>
+                  <div className="flex items-center justify-between gap-2"><span className="text-muted">{tx("Rate · duty, est.", "النسبة · الرسوم التقديرية")}</span><span className={cx("tabular-nums", ((!e.free && (!e.tariff || e.specific)) || (e.gcc && unmet)) && "text-warn")}>{e.gcc ? gccRate : `${e.rate}%${!e.tariff || e.specific ? "?" : ""}`} · {fmtFils(e.kwd, lang)}</span></div>
                 </li>
               );
             })}
@@ -324,7 +327,7 @@ function Inner() {
                       <td className="px-3 py-3 text-end tabular-nums">{n(plLine?.netKg ?? l.netKg)}</td>
                       <td className="px-3 py-3 text-end tabular-nums">{n(plLine?.grossKg ?? l.grossKg)}</td>
                       <td className="px-3 py-3 text-end tabular-nums"><div className="flex items-center justify-end gap-1">{n(l.value)}<CopyBtn value={String(l.value)} /></div></td>
-                      <td className={cx("px-3 py-3 text-end tabular-nums", !est.each[i].free && (!est.each[i].tariff || est.each[i].specific || est.each[i].postponed) && "text-warn")}>{est.each[i].gcc ? tx("0% GCC", "0% خليجي") : `${est.each[i].rate}%${!est.each[i].tariff || est.each[i].specific || est.each[i].postponed ? "?" : ""}${est.each[i].antiDumping ? ` + ${est.each[i].antiDumping!.rate}%` : ""}`}</td>
+                      <td className={cx("px-3 py-3 text-end tabular-nums", ((!est.each[i].free && (!est.each[i].tariff || est.each[i].specific || est.each[i].postponed)) || (est.each[i].gcc && unmet)) && "text-warn")}>{est.each[i].gcc ? gccRate : `${est.each[i].rate}%${!est.each[i].tariff || est.each[i].specific || est.each[i].postponed ? "?" : ""}${est.each[i].antiDumping ? ` + ${est.each[i].antiDumping!.rate}%` : ""}`}</td>
                       <td className="px-3 py-3 text-end tabular-nums">{fmtFilsNum(est.each[i].kwd, lang)}</td>
                     </tr>
                   );

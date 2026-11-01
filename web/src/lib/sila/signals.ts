@@ -164,6 +164,8 @@ export function signalsOf(st: State, s: Shipment, now = clock()): Signal[] {
         : c.key === "duplicate" ? ["high", b("Because the same document is on another file", "لأن المستند نفسه في ملف آخر")]
           : c.key === "math" ? ["high", b("Because the document's own figures do not add up", "لأن أرقام المستند نفسه لا تتطابق")]
             : stake > 0 ? ["high", b("Because duty is at stake on it", "لأن الرسوم معرّضة للخطر بسببه")]
+              // (without a rate for the invoice's currency the duty at stake can't be counted: it isn't said to be none)
+              : c.key === "export" && !hasRate(invoiceCurrency(st, s)) ? ["medium", b("Because a check failed", "لأن فحصاً لم يُجتز")]
               : ["medium", b("Because a check failed, with no duty at stake on it", "لأن فحصاً لم يُجتز، دون رسوم معرّضة للخطر")];
     // a duty-free claim reads in one line; what isn't met, and why in law, is on the file
     const head = claim ? (claim.state === "fail" ? b("Duty-free origin claim not met", "لم يثبت الإعفاء بالمنشأ") : b("Duty-free origin claim not shown", "الإعفاء بالمنشأ غير مُثبت")) : undefined;

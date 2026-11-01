@@ -5,14 +5,14 @@ import { cloneElement, isValidElement, useState } from "react";
 import { ChevronRight, CircleCheck, FileUp } from "lucide-react";
 import { dateFormat, fmtDate, kwDay } from "@/lib/format";
 import { heldBack } from "@/lib/sila/bank";
-import { canAcceptOrder } from "@/lib/sila/policy";
+import { canAcceptOrder, onImporterSide, partDone } from "@/lib/sila/policy";
 import { docOn, POSTS } from "@/lib/sila/catalog";
-import { fileParties, isActionable, isDone, isOverdue, cmpDate } from "@/lib/sila/engine";
+import { fileParties, isActionable, isOverdue, cmpDate } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
 import type { ChecklistItem, Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { btn, Card, CardHeader, cx } from "../ui";
-import { MODE_ICON, PartiesLine, rel, StageBadge, useNow, useTx } from "./bits";
+import { MODE_ICON, PartBadge, PartiesLine, rel, StageBadge, useNow, useTx } from "./bits";
 import { planFor, type Words } from "@/lib/sila/plan";
 import { SubmitModal } from "./submit";
 import { HOME } from "@/lib/sila/home";
@@ -29,7 +29,8 @@ function withRef(text: string, id: string) {
 }
 
 /** The files this organisation is on that aren't done: until they are cancelled or their goods released (engine.ts isDone). */
-export const liveFiles = (me: Me) => me.st.shipments.filter((s) => fileParties(s).includes(me.org.id) && !isDone(s));
+// (a company off the importer's side keeps a file until its own part is done: policy.ts partDone)
+export const liveFiles = (me: Me) => me.st.shipments.filter((s) => fileParties(s).includes(me.org.id) && !partDone(s, me.org.id));
 
 /**
  * What needs this person now, across every file: the next step of each file where it is theirs to take, one line
@@ -126,7 +127,7 @@ export function Arriving({ me, files, title }: { me: Me; files: Shipment[]; titl
                     {!yours(p) && <span className={cx("mt-0.5 line-clamp-2 text-[12.5px]", p.tone === "fix" ? "font-medium text-fg" : "text-muted")}>{withRef(p.title, s.id)}</span>}
                   </span>
                   {/* a narrow list (a phone, the desk's side column) puts the stage under the text, so the names keep their room */}
-                  <span className="flex shrink-0 items-center gap-2 @max-md:basis-full @max-md:ps-[4.5rem] @md:flex-col @md:items-end @md:gap-1.5"><StageBadge s={s} />{s.eta && <span className="text-[12px] text-faint">{rel(s.eta, lang)}</span>}</span>
+                  <span className="flex shrink-0 items-center gap-2 @max-md:basis-full @max-md:ps-[4.5rem] @md:flex-col @md:items-end @md:gap-1.5">{onImporterSide(s, me.org.id) ? <StageBadge s={s} /> : <PartBadge s={s} org={me.org.id} />}{s.eta && <span className="text-[12px] text-faint">{rel(s.eta, lang)}</span>}</span>
                 </Link>
               </li>
             );

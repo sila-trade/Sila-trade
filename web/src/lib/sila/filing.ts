@@ -55,6 +55,9 @@ export function makers(st: State, s: Shipment): Who {
   return { names, day: new Date(clock()).toISOString().slice(0, 10) };
 }
 
+/** The duty-free origin claim fails (the certificate doesn't bear it out): a GCC line says so beside its 0%, as the summary does. */
+export const gccClaimUnmet = (st: State, s: Shipment) => originClaim(st, s)?.state === "fail";
+
 /** Sila's duty estimate for the file's invoice lines, on the customs value (the same figure on the sheet, its items and the PDF). */
 export function sheetDuty(st: State, s: Shipment) {
   const inv = docOf(st, s, "INV");

@@ -3,7 +3,7 @@ import { isHome } from "./home";
 import { advancePending, adviceDue, awaitingOriginals, creditConfirmed, creditOf, docsWithBank, importerAsk, proformaPending, shortDue, shortOwed, unpaidInstruction } from "./bank";
 import { CARRIAGE_TYPES, DOC_GROUPS, hasAgent, PAPER_TYPES, papersFor, sellerCarries } from "./catalog";
 import { LIBRARY } from "./library";
-import { askedOnly, askersOf, BALANCE, billsOut, isAsk, collectingOf, exemptible, fileParties, namedParties, handable, hasArrived, heldForBalance, isClosed, isDeclared, isOpen, orderOf, partiesOf } from "./engine";
+import { askedOnly, askersOf, BALANCE, balancePending, billsOut, isAsk, collectingOf, exemptible, fileParties, namedParties, handable, hasArrived, heldForBalance, isClosed, isDeclared, isDone, isOpen, orderOf, partiesOf } from "./engine";
 import { afterFilingOn, agenciesAct, clock, fabricating, inSandbox } from "./env";
 import { kwDay } from "../format";
 import type { Bi } from "../i18n";
@@ -103,6 +103,25 @@ export const clearanceOpen = (s: Shipment) => !!s.clearance && !s.clearance.name
 export const canNameBroker = (s: Shipment, a: Actor) => clearanceOpen(s) && s.clearance!.by === a.org;
 /** The buyer's side of the file: the importer and its broker. */
 export const onImporterSide = (s: Shipment, org: string) => org === s.importer || org === s.broker;
+/**
+ * A company off the importer's side (the supplier, the forwarder, the line, the agent) is done with a file once nothing
+ * is asked of it: every document it owes is in, the order and any change to it are answered, and the seller has no
+ * payment left to confirm or to be paid through the banks. Its own lists keep the file until then, and no longer: what
+ * becomes of the goods after its part is the importer's (the owner, 1 November: under the Incoterms rule, the seller's
+ * part ends with its obligations). On the importer's side, a file is done when it is (isDone).
+ */
+export const partDone = (s: Shipment, org: string) => {
+  if (onImporterSide(s, org) || isDone(s)) return isDone(s);
+  if (s.checklist.some((i) => i.owner === org && isOpen(i))) return false;
+  // (the agent that delivered against the bank's shipping guarantee holds it until an original bill is handed in)
+  if (org === s.agent && !!s.guarantee && !s.guarantee.back) return false;
+  if (org !== s.exporter) return true;
+  // (an order it hasn't answered while it has sent nothing, or a change to it the importer put to it)
+  const order = orderOf(s);
+  if ((!order && !s.shippedAtOpening && !s.checklist.some((i) => i.owner === org && !!i.doc)) || !!order?.change) return false;
+  if ((s.payment === "advance" && advancePending(s)) || balancePending(s)) return false;
+  return !((s.payment === "lc" || s.payment === "cad") && !s.bankSettled);
+};
 /** The file's broker, acting through a licensed broker (approving a declaration). */
 export const isLicensedOn = (st: St, a: Actor, s: Shipment) => a.org === s.broker && isLicensed(person(st, a));
 

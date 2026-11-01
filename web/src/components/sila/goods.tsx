@@ -24,7 +24,8 @@ import { useTariff } from "./tariff-codes";
  * One part of the customs value, as a line: in the price already, its figure and the document it comes from, owed, or
  * none on the file.
  */
-function PartLine({ name, p, rule, kind }: { name: string; p: ValuePart; rule: string; kind: "freight" | "insurance" }) {
+// (`rated`: whether every currency on the file has a rate; without one no figure is shown, rather than a zero)
+function PartLine({ name, p, rule, kind, rated }: { name: string; p: ValuePart; rule: string; kind: "freight" | "insurance"; rated: boolean }) {
   const { L, lang } = useT();
   const tx = useTx();
   const what = p.state === "included" ? tx(`in the ${rule} price`, `ضمن سعر ${rule}`)
@@ -34,7 +35,7 @@ function PartLine({ name, p, rule, kind }: { name: string; p: ValuePart; rule: s
   return (
     <li className="flex items-baseline justify-between gap-3">
       <span className={cx("min-w-0", p.state === "owed" && "text-warn")}>{name} · {what}</span>
-      <span className="shrink-0 tabular-nums">{p.state === "in" ? fmtFils(p.kwd, lang) : p.state === "included" || (kind === "freight" && p.state === "owed") ? "—" : fmtFils(0, lang)}</span>
+      <span className="shrink-0 tabular-nums">{!rated || p.state === "included" || (kind === "freight" && p.state === "owed") ? "—" : fmtFils(p.state === "in" ? p.kwd : 0, lang)}</span>
     </li>
   );
 }
@@ -53,11 +54,11 @@ export function ValueAndDuty({ v, est, trader, said }: { v: ReturnType<typeof cu
     <>
       <div className="flex items-baseline justify-between gap-3"><span className="font-medium text-fg">{tx("Customs value (CIF)", "القيمة الجمركية (CIF)")}</span><span className="tabular-nums text-fg">{v.rated ? fmtFils(v.kwd, lang) : "—"}</span></div>
       <ul className="mt-1 space-y-0.5 text-muted">
-        {v.invoice && <li className="flex items-baseline justify-between gap-3"><span className="min-w-0">{tx("Invoice", "الفاتورة")} · {v.invoice.currency} {fmtNum(v.invoice.amount, lang)}</span><span className="shrink-0 tabular-nums">{fmtFils(v.invoice.kwd, lang)}</span></li>}
-        <PartLine name={tx("Freight", "أجور الشحن")} p={v.freight} rule={v.rule} kind="freight" />
-        <PartLine name={tx("Insurance", "التأمين")} p={v.insurance} rule={v.rule} kind="insurance" />
+        {v.invoice && <li className="flex items-baseline justify-between gap-3"><span className="min-w-0">{tx("Invoice", "الفاتورة")} · {v.invoice.currency} {fmtNum(v.invoice.amount, lang)}</span><span className="shrink-0 tabular-nums">{v.rated ? fmtFils(v.invoice.kwd, lang) : "—"}</span></li>}
+        <PartLine name={tx("Freight", "أجور الشحن")} p={v.freight} rule={v.rule} kind="freight" rated={v.rated} />
+        <PartLine name={tx("Insurance", "التأمين")} p={v.insurance} rule={v.rule} kind="insurance" rated={v.rated} />
       </ul>
-      <div className="mt-2.5 flex items-baseline justify-between gap-3"><span className="font-medium text-fg">{tx("Estimated duty", "الرسوم التقديرية")}</span><span className="font-semibold tabular-nums text-fg">{fmtFils(est.kwd, lang)}</span></div>
+      <div className="mt-2.5 flex items-baseline justify-between gap-3"><span className="font-medium text-fg">{tx("Estimated duty", "الرسوم التقديرية")}</span><span className="font-semibold tabular-nums text-fg">{est.rated ? fmtFils(est.kwd, lang) : "—"}</span></div>
       {said && <p className="mt-1 text-muted">{said}.</p>}
       <p className="mt-1 leading-relaxed text-faint">{!v.rated || !est.rated ? tx("No exchange rate for one of the currencies, so no estimate.", "لا سعر صرف لإحدى العملات، فلا تقدير.")
         : <>{!v.complete && tx("Without the freight, still to come, so the duty will be higher. ", "دون أجور الشحن التي لم تصل بعد، فستكون الرسوم أعلى. ")}{v.dutyInPrice && tx("The DDP price includes Kuwait's duty and the delivery after import: customs values the goods without them where the invoice shows them apart, and the supplier pays the duty. ", "يشمل سعر DDP الرسوم الكويتية والتوصيل بعد الاستيراد، وتقدّر الجمارك قيمة البضاعة دونهما متى فصلتهما الفاتورة، ويدفع المورد الرسوم. ")}{trader && v.insurance.state === "none" && !v.insurance.doc && tx("If the goods are insured, add the insurance certificate with its premium. ", "إن كانت البضاعة مؤمّنة، أضيفوا شهادة التأمين مع قسطها. ")}{est.each.some((x) => x.free) && tx("With the duty-free origin as claimed. ", "مع الإعفاء الجمركي للمنشأ كما طُلب. ")}{rates?.source === FX_CBK ? tx(`At the Central Bank of Kuwait's rates of ${fmtDate(rates.date, "en")}.`, `بأسعار صرف بنك الكويت المركزي في ${fmtDate(rates.date, "ar")}.`) : tx("At approximate exchange rates.", "بأسعار صرف تقريبية.")}</>} {tx("The customs system makes the final calculation.", "ويجري النظام الجمركي الحساب النهائي.")}</p>

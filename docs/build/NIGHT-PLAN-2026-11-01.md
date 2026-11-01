@@ -40,8 +40,8 @@ once, no decorative labels, finished work on one line, nothing cut, no English o
 
 | # | Stage | Status |
 |---|---|---|
-| 0 | Plan recorded, restart pointer, local stack on the live build, defect log | in progress |
-| 1 | Customs core: the pre-arrival desk (filters, ranks, the review tick), the file as an officer sees it (signals, value and duty, documents, questions to the broker, review), the head's view, arrival, the declaration, release, the file leaving the desk; look-up by container, bill and certificate; the public check of a document by number | |
+| 0 | Plan recorded, restart pointer, local stack on the live build, defect log | done |
+| 1 | Customs core: the pre-arrival desk (filters, ranks, the review tick), the file as an officer sees it (signals, value and duty, documents, questions to the broker, review), the head's view, arrival, the declaration, release, the file leaving the desk; look-up by container, bill and certificate; the public check of a document by number | in progress |
 | 2 | Customs team: officer and head menus, the join link, the e-mailed link, approving and refusing, a new officer's first sign-in and abilities, removal, access log, the monthly brief, the morning e-mail | |
 | 3 | The broker: home, inviting a client (the client registers and signs the appointment), files and requests, a file taken on, documents, customs' questions answered, the declaration sheet, filing in MicroClear and marking released, the package, papers, library, team and licensed broker, messages | |
 | 4 | The importer with its supplier, forwarder and line on links: opening a file, the documents, a planted defect returned and corrected, releasing to the broker and customs, messages, closing a file (deleted and cancelled) | |
@@ -74,3 +74,9 @@ once, no decorative labels, finished work on one line, nothing cut, no English o
 ## Journal
 
 - 21:10 UTC. Plan recorded with the owner's answers; stage 0 under way.
+- 21:30 UTC. The machine restarted at 20:29 UTC (the local stack went down with it): docker, Postgres, Keycloak and the
+  server started again from the restart steps above. Stage 0 done.
+- 22:50 UTC. Stage 1 so far: the officer's desk, the file's six tabs, the review tick, a question and the broker's answer,
+  in Arabic. Defects 1-8 logged; 1, 2 and 6 fixed. The owner's two (models on a type approval; the supplier keeping files
+  after its part) fixed as 9 and 10. Core green. Next: the declaration filed and released, the file leaving the desk,
+  look-up, the public check.

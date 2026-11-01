@@ -42,6 +42,20 @@ const r2 = (n: number) => Math.round(n * 100) / 100;
  * papers, the bank issuing a credit; by air, Kuwait's one airport). The file's goods, parties, ports and dates, and other
  * documents' figures, stay out: the sender types or confirms what this document says.
  */
+/**
+ * A list typed as one line, its entries split at commas or semicolons (the models a type approval lists, the batches a
+ * certificate names): what is typed stays as typed, a trailing comma included, so a second entry can follow; a list set
+ * from outside (the reader's) replaces it.
+ */
+function ListInput({ id, value, onChange, placeholder, className }: { id: string; value?: string[]; onChange: (v: string[]) => void; placeholder?: string; className?: string }) {
+  const parse = (t: string) => t.split(/[,;\n]+/).map((x) => x.trim()).filter(Boolean);
+  const key = (value ?? []).join("\u0000");
+  const [text, setText] = useState((value ?? []).join(", "));
+  const [seen, setSeen] = useState(key);
+  if (key !== seen) { setSeen(key); if (key !== parse(text).join("\u0000")) setText((value ?? []).join(", ")); }
+  return <input id={id} value={text} onChange={(e) => { setText(e.target.value); onChange(parse(e.target.value)); }} placeholder={placeholder} className={className} />;
+}
+
 export function startEntry(type: DocType, s: Shipment, st: Pick<State, "docs" | "orgs">, org?: string, rule?: string): Entered {
   const e: Entered = { number: "" };
   const k = kindOf(type);
@@ -542,27 +556,27 @@ function Fields({ type, value, onChange, s, st, doubt, filled, by }: { type: Doc
           <div className="grid gap-3 sm:grid-cols-3">
             <div><label htmlFor="c-packages" className={label}>{tx("Packages", "الطرود")}</label><input id="c-packages" type="number" min={0} value={covers.packages ?? ""} onChange={(e) => setCovers({ packages: e.target.value === "" ? undefined : Number(e.target.value) })} className={cx(field, "ltr", d("covers.packages"))} /><Check k="covers.packages" /></div>
             <div><label htmlFor="c-net" className={label}>{tx("Net weight, kg", "الوزن الصافي، كغ")}</label><input id="c-net" type="number" min={0} step="any" value={covers.netKg ?? ""} onChange={(e) => setCovers({ netKg: e.target.value === "" ? undefined : Number(e.target.value) })} className={cx(field, "ltr", d("covers.netKg"))} /><Check k="covers.netKg" /></div>
-            <div><label htmlFor="c-batches" className={label}>{tx("Batches", "التشغيلات")}</label><input id="c-batches" value={(covers.batches ?? []).join(", ")} onChange={(e) => setCovers({ batches: e.target.value.split(/[,;]+/).map((x) => x.trim()).filter(Boolean) })} placeholder="B-2401, B-2402" className={cx(field, "ltr", d("covers.batches"))} /><Check k="covers.batches" />
+            <div><label htmlFor="c-batches" className={label}>{tx("Batches", "التشغيلات")}</label><ListInput id="c-batches" value={covers.batches} onChange={(batches) => setCovers({ batches })} placeholder="B-2401, B-2402" className={cx(field, "ltr", d("covers.batches"))} /><Check k="covers.batches" />
               {type === "HEALTH" && !covers.batches?.length && <p className="mt-1 text-[12px] text-muted">{tx("Good to add: the batches let the Public Authority for Food and Nutrition match the certificate to the packing list.", "يُستحسن إضافتها: تتيح التشغيلات للهيئة العامة للغذاء والتغذية مطابقة الشهادة بقائمة التعبئة.")}</p>}</div>
           </div>
         </div>
       )}
       {/* a certificate of analysis reports on batches: the ones it names, as the packing list names them */}
       {type === "COA" && (
-        <div><label htmlFor="c-batches" className={label}>{tx("Batches it covers", "التشغيلات التي تشملها")}</label><input id="c-batches" value={(covers.batches ?? []).join(", ")} onChange={(e) => setCovers({ batches: e.target.value.split(/[,;]+/).map((x) => x.trim()).filter(Boolean) })} placeholder="B-2401, B-2402" className={cx(field, "ltr", d("covers.batches"))} /><Check k="covers.batches" /></div>
+        <div><label htmlFor="c-batches" className={label}>{tx("Batches it covers", "التشغيلات التي تشملها")}</label><ListInput id="c-batches" value={covers.batches} onChange={(batches) => setCovers({ batches })} placeholder="B-2401, B-2402" className={cx(field, "ltr", d("covers.batches"))} /><Check k="covers.batches" /></div>
       )}
       {type === "DOCONF" && (
-        <div><label htmlFor="c-models" className={label}>{tx("Models it covers", "الطرازات التي يشملها")}</label><input id="c-models" value={(covers.models ?? []).join(", ")} onChange={(e) => setCovers({ models: e.target.value.split(/[,;]+/).map((x) => x.trim()).filter(Boolean) })} className={cx(field, "ltr", d("covers.models"))} /><Check k="covers.models" /></div>
+        <div><label htmlFor="c-models" className={label}>{tx("Models it covers", "الطرازات التي يشملها")}</label><ListInput id="c-models" value={covers.models} onChange={(models) => setCovers({ models })} placeholder="FW-AX3000, FW-AX3600" className={cx(field, "ltr", d("covers.models"))} /><Check k="covers.models" /></div>
       )}
       {type === "TYPE" && (
-        <div><label htmlFor="c-models" className={label}>{tx("Models it approves", "الطرازات المعتمدة")}</label><input id="c-models" value={(covers.models ?? []).join(", ")} onChange={(e) => setCovers({ models: e.target.value.split(/[,;]+/).map((x) => x.trim()).filter(Boolean) })} className={cx(field, "ltr", d("covers.models"))} /><Check k="covers.models" /></div>
+        <div><label htmlFor="c-models" className={label}>{tx("Models it approves", "الطرازات المعتمدة")}</label><ListInput id="c-models" value={covers.models} onChange={(models) => setCovers({ models })} placeholder="FW-AX3000, FW-AX3600" className={cx(field, "ltr", d("covers.models"))} /><Check k="covers.models" /></div>
       )}
       {type === "GTEC" && (
-        <div><label htmlFor="c-models" className={label}>{tx("Models it lists", "الطرازات الواردة فيها")}</label><input id="c-models" value={(covers.models ?? []).join(", ")} onChange={(e) => setCovers({ models: e.target.value.split(/[,;]+/).map((x) => x.trim()).filter(Boolean) })} className={cx(field, "ltr", d("covers.models"))} /><Check k="covers.models" /></div>
+        <div><label htmlFor="c-models" className={label}>{tx("Models it lists", "الطرازات الواردة فيها")}</label><ListInput id="c-models" value={covers.models} onChange={(models) => setCovers({ models })} placeholder="FW-AX3000, FW-AX3600" className={cx(field, "ltr", d("covers.models"))} /><Check k="covers.models" /></div>
       )}
       {type === "KTIR" && (
         <div className="grid gap-3 sm:grid-cols-2">
-          <div><label htmlFor="c-models" className={label}>{tx("Models it covers", "الطرازات التي يشملها")}</label><input id="c-models" value={(covers.models ?? []).join(", ")} onChange={(e) => setCovers({ models: e.target.value.split(/[,;]+/).map((x) => x.trim()).filter(Boolean) })} className={cx(field, "ltr", d("covers.models"))} /><Check k="covers.models" /></div>
+          <div><label htmlFor="c-models" className={label}>{tx("Models it covers", "الطرازات التي يشملها")}</label><ListInput id="c-models" value={covers.models} onChange={(models) => setCovers({ models })} placeholder="FW-AX3000, FW-AX3600" className={cx(field, "ltr", d("covers.models"))} /><Check k="covers.models" /></div>
           <div><label htmlFor="c-qty" className={label}>{tx("Quantity it covers", "الكمية التي يشملها")}</label><input id="c-qty" type="number" min={0} value={covers.qty ?? ""} onChange={(e) => setCovers({ qty: e.target.value === "" ? undefined : Number(e.target.value) })} className={cx(field, "ltr", d("covers.qty"))} /><Check k="covers.qty" /></div>
         </div>
       )}
