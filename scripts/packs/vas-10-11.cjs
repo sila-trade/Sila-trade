@@ -163,7 +163,8 @@ const SELECT10 = {
     { heading: "New shipment, as Vas & co", rows: [
       ["Supplier", "Who is your supplier?", "Fawaz & co"],
       ["Supplier", "Goods made in", "China (Fawaz & co resells them from Riyadh)"],
-      ["Supplier", "Where do the goods ship from?", "Saudi Arabia (from Fawaz & co's stock there)"],
+      ["Supplier", "Where do the goods ship from?", "Saudi Arabia"],
+      ["Supplier", "Local market or free zone", "Local market (Fawaz & co's stock, imported at Dammam)"],
       ...goodsRows(S10),
       ["Deal", "How do the goods travel?", "Sea"],
       ["Deal", "Delivery terms", "CFR (The supplier books the transport)"],
@@ -207,7 +208,8 @@ const SELECT11 = {
     { heading: "New shipment, as Vas & co", rows: [
       ["Supplier", "Who is your supplier?", "Fawaz & co"],
       ["Supplier", "Goods made in", "China (Fawaz & co resells them from Riyadh)"],
-      ["Supplier", "Where do the goods ship from?", "Saudi Arabia (from Fawaz & co's stock there)"],
+      ["Supplier", "Where do the goods ship from?", "Saudi Arabia"],
+      ["Supplier", "Local market or free zone", "Local market (Fawaz & co's stock, imported at Dammam)"],
       ...goodsRows(S11),
       ["Deal", "How do the goods travel?", "Road"],
       ["Deal", "Delivery terms", "DAP (The supplier books the transport)"],

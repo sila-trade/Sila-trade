@@ -3,7 +3,7 @@ import { isHome } from "./home";
 import { advancePending, adviceDue, awaitingOriginals, creditConfirmed, creditOf, docsWithBank, importerAsk, proformaPending, shortDue, shortOwed, unpaidInstruction } from "./bank";
 import { DOC_GROUPS, hasAgent, PAPER_TYPES, papersFor, sellerCarries } from "./catalog";
 import { LIBRARY } from "./library";
-import { askedOnly, askersOf, billsOut, isAsk, collectingOf, docOf, exemptible, fileParties, namedParties, handable, hasArrived, heldForBalance, isClosed, isDeclared, isOpen, orderOf, partiesOf } from "./engine";
+import { askedOnly, askersOf, billsOut, isAsk, collectingOf, exemptible, fileParties, namedParties, handable, hasArrived, heldForBalance, isClosed, isDeclared, isOpen, orderOf, partiesOf } from "./engine";
 import { afterFilingOn, agenciesAct, clock, fabricating, inSandbox } from "./env";
 import { kwDay } from "../format";
 import type { Bi } from "../i18n";
@@ -643,14 +643,6 @@ export const canConfirmPayment = (st: St, s: Shipment, a: Actor) =>
  * or not: the money in its account is what it releases the title on). */
 export const canConfirmBalance = (st: St, s: Shipment, a: Actor) =>
   a.org === s.exporter && !!person(st, a) && !s.cancelled && s.payment === "advance" && !!s.advanceReceived && !!s.balanceDue && !s.balanceReceived;
-export const canCheckCredit = (st: St & Partial<Pick<State, "bankSets">>, s: Shipment, a: Actor) => {
-  if (s.payment !== "lc" || s.cancelled || a.org !== s.importer || !person(st, a)) return false;
-  // documents presented under it: the credit was used as it stood, and checking it against the application is past
-  if (s.bankSettled || (st.bankSets ?? []).some((x) => x.shipment === s.id && x.to === s.bank && !!x.presentedAt)) return false;
-  const k = creditOf(st, s), d = k ? st.docs[k.doc] : undefined, lc = s.checklist.find((i) => i.type === "LC");
-  // not while an amendment waits for the beneficiary's answer: the version in force may be about to change
-  return !!d && st.orgs[d.submittedBy]?.kind === "bank" && s.creditChecked?.doc !== d.id && !lc?.amendAsked && docOf(st, s, "LC")?.amendment?.state !== "pending";
-};
 /** A collection that ended unpaid with the documents back (or the accepted draft dishonoured and returned): goods consigned
  * to its bank stay at the bank's disposal, released where the seller instructs (URC 522 Art. 10). */
 export const unpaidEnded = (st: Pick<State, "bankSets">, s: Shipment, bank: string) => {

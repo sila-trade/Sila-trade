@@ -200,7 +200,6 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   answerAmendment: spec(t(id, id, z.boolean()), onFile, { link: true }),
   answerWaiver: spec(t(id, id, z.boolean()), onFile, { ws: ["trade"] }),
   // the applicant checked the credit its bank issued against its application, and takes it
-  confirmCredit: spec(t(id), onFile, { ws: ["trade"] }),
   // paid in advance: the seller confirms the importer's payment reached its account, from its account or its link
   confirmPayment: spec(t(id, iso.optional()), onFile, { link: true }),
   confirmBalance: spec(t(id, iso.optional()), onFile, { link: true }),

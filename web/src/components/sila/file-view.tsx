@@ -338,8 +338,8 @@ export function PartiesCard({ s, me }: { s: Shipment; me: Me }) {
 type TabId = "overview" | "documents" | "customs";
 const TAB_IDS: TabId[] = ["overview", "documents", "customs"];
 /** older links to a file's tabs: the checks are with the documents, the goods and duty with customs */
-// (and a card on a tab that a next step links to: the credit to check is on the documents tab)
-const OLD_TAB: Record<string, TabId> = { checklist: "documents", checks: "documents", goods: "customs", questions: "customs", "credit-check": "documents", "originals-back": "documents" };
+// (and a card on a tab that a next step links to)
+const OLD_TAB: Record<string, TabId> = { checklist: "documents", checks: "documents", goods: "customs", questions: "customs", "originals-back": "documents" };
 
 /**
  * A paper bill sent back for correction once its originals were out: whoever holds the full set records sending it back

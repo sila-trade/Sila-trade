@@ -31,6 +31,9 @@ live on the owner's word, in one deploy; this note then takes that day's date an
   country by sea or air: that country's declaration asked, and no duty charged again where it shows it paid; from a free
   zone there, nothing asked and the duty charged; Kuwait's
   airport on the air waybill's form; a type approval's models required and read from its text. Packs 10 and 11 redone.
+- F41 (the owner, 1 November): where the goods ship from is any country, with "Local market" or "Free zone" for foreign
+  goods in a GCC country; Sila no longer compares the issued credit with the application: the importer reads it and
+  sends it back to ask for an amendment.
 - The pack generator in the repo (`scripts/packs/`): every manual-run pack with its "00 What to select" per shipment.
 - CI (the owner, 1 November): the release run's walks in four jobs side by side, each auditing what its walks tell;
   nothing of the release run is run on the machine first (`CLAUDE.md`).

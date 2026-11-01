@@ -108,8 +108,8 @@ demo's stand-in documents, and the rest are branches of the rules. They gather i
   back for ever when one was re-sent unchanged; a corrected certificate of analysis was still read with the first; and
   a certificate of analysis for another batch only flagged, where a health certificate for another batch goes back.
 - **Corrections of a file's details and of documents** (actions.ts `correctDetails`, `submitDocument`).
-- **The credit checked against its application** (credit.ts `creditAgainstApplication`, `creditDetails`): the
-  differences an applicant can find in the issued credit, beyond the ones walked.
+- **The credit's details** (credit.ts `creditDetails`). Sila no longer sets the issued credit against the application
+  (the owner, 1 November): the applicant reads it and asks for an amendment by sending it back.
 - **The agencies' checks and paths** (agency.ts `paiChecks`, `pafnChecks`, `suggestPath`).
 - **Verification** (review.ts, actions.ts `decideAlert`, `screened`, `registryConfirmed`, `giveKyb`): the findings a
   reviewer decides on.

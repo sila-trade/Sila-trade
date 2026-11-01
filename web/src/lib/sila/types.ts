@@ -958,8 +958,6 @@ export type Shipment = {
   dutyExempt?: { basis: DutyBasis; ref: string; on: string; cert?: string; codes: string[]; added?: number; by: string; at: string };
   /** under a credit: when it first counted, and the supplier was asked for its documents under it */
   creditAskedAt?: string;
-  /** the applicant checked the credit its bank issued (this version of it) against its application, and took it */
-  creditChecked?: { doc: string; at: string; by: string };
   /** in the view of a party that doesn't see the credit: whether the file still waits for it to count */
   creditPending?: boolean;
   /**

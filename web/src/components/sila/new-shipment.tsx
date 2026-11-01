@@ -93,9 +93,10 @@ type Form = {
   bulk?: boolean;
   /** by road: under one multimodal bill from origin (by sea to a GCC port, then by truck), not the road consignment note */
   multimodal?: boolean;
-  /** where the goods ship from, asked when the supplier's country isn't where they are made: that country, the supplier's,
-   * or a free zone there ("fz") */
+  /** where the goods ship from, asked when the supplier's country isn't where they are made: any country */
   leaves?: string;
+  /** foreign goods shipping from a GCC country: from its local market (imported there, the duty paid) or a free zone */
+  market?: "local" | "fz";
   /** paid through a credit or a collection against payment: financed by the importer's bank, or not ("") */
   financing?: Financing | "";
   codes: string[]; value: string; currency: string; mode: Mode | ""; post: string; incoterm: string;
@@ -212,16 +213,16 @@ function Wizard() {
   const claims = !!supplierCountry && originGroup(supplierCountry) !== "other";
   const country = f.origin || (claims ? "" : supplierCountry);
   const group = country ? originGroup(country) : undefined;
-  // where they ship from: a supplier selling goods made elsewhere ships them straight from there, from its own stock, or,
-  // in a GCC country, from a free zone there (goods that never entered the GCC); the importer says which, and the transport
-  // document's port of loading then confirms the country. A seller registered in a free zone ships from it.
-  const zone = f.exporter && f.exporter !== "__new" ? st.orgs[f.exporter]?.freeZone : undefined;
-  const gccSeller = GCC.includes(supplierCountry);
-  const ways = !!supplierCountry && !!country && supplierCountry !== country
-    ? [country, ...(zone && gccSeller ? [] : [supplierCountry]), ...(gccSeller ? ["fz"] : [])] : [];
-  const way = ways.includes(f.leaves ?? "") ? f.leaves! : "";
-  const fromZone = way === "fz";
-  const leaves = ways.length ? (fromZone ? supplierCountry : way) : supplierCountry || country;
+  // where they ship from: a supplier selling goods made elsewhere ships them from wherever it holds them, any country (the
+  // transport document's port of loading then confirms it). Foreign goods leaving from a GCC country are in its local
+  // market (imported there, the duty paid at the GCC's first point of entry) or in a free zone (never imported: imports
+  // from outside, GCC customs union item 4); a seller registered in a free zone ships from it in its own country.
+  const asksFrom = !!supplierCountry && !!country && supplierCountry !== country;
+  const leaves = asksFrom ? (f.leaves ?? "") : supplierCountry || country;
+  const zone = f.exporter && f.exporter !== "__new" && st.orgs[f.exporter]?.country === leaves ? st.orgs[f.exporter]?.freeZone : undefined;
+  const asksMarket = asksFrom && !!leaves && leaves !== country && GCC.includes(leaves) && !GCC.includes(country) && !zone;
+  const market = asksMarket ? f.market : undefined;
+  const fromZone = asksFrom && !!leaves && leaves !== country && GCC.includes(leaves) && !GCC.includes(country) && (!!zone || market === "fz");
   // goods of an origin the law bars outright open no file either (the boycott law)
   const barred = barredOrigin(country);
   const mode = f.mode || undefined;
@@ -299,7 +300,7 @@ function Wizard() {
 
   const ok: Record<Step, boolean> = {
     client: !!importer,
-    supplier: !!f.exporter && (f.exporter !== "__new" || (!!f.newName.trim() && isEmail(f.newEmail) && !!f.newCountry)) && !!country && !barred && (!ways.length || !!way),
+    supplier: !!f.exporter && (f.exporter !== "__new" || (!!f.newName.trim() && isEmail(f.newEmail) && !!f.newCountry)) && !!country && !barred && (!asksFrom || !!leaves) && (!asksMarket || !!market),
     goods: codesOk && (!forBroker || (!!country && !barred)),
     deal: !!mode && !!incoterm && !!f.payment && (mode !== "sea" || !!f.bill),
     transport: !!post && fwdOk,
@@ -441,26 +442,26 @@ function Wizard() {
         return r ? <p className="text-[12px] text-muted">{L(r.label ?? DOC.COO.name)}: {lowerFirst(L(r.note))}.</p>
           : group === "other" ? <p className="text-[12px] text-muted">{tx("No certificate of origin: the supplier's invoice states the goods' origin and certifies it (Customs Instruction 43/2024). Where it doesn't, one is asked.", "لا شهادة منشأ: تذكر فاتورة المورد منشأ البضاعة وتصدّقه (التعليمات الجمركية 43/2024)، وإلا طُلبت شهادة.")}</p> : null;
       })()}
-      {ways.length > 0 && !barred && <div className="mt-3">
-        <p className={cx(label, "mb-0")}>{tx("Where do the goods ship from?", "من أين تُشحن البضاعة؟")}</p>
-        <div className="mt-1.5 grid gap-2">
-          {ways.map((k) => {
-            const [n, h] = k === "fz"
-              ? [tx("Free zone", "منطقة حرة"), zone ? tx(`${supplier}'s stock in the ${zone.en}.`, `مخزون ${supplier} في ${zone.ar}.`)
-                : tx(`${supplier}'s stock in a free zone in ${L(COUNTRY[supplierCountry])}.`, `مخزون ${supplier} في منطقة حرة في ${L(COUNTRY[supplierCountry])}.`)]
-              : [L(COUNTRY[k] ?? { en: k, ar: k }), k === country ? tx(`Straight from where they are made: ${supplier} only sells them.`, `مباشرة من بلد صنعها: ${supplier} بائعها فقط.`)
-                : tx(`From ${supplier}'s stock there.`, `من مخزون ${supplier} هناك.`)];
-            return (
-              <button key={k} onClick={() => set({ leaves: k })} className={choice(way === k)}>
-                <span className="block font-medium text-fg">{n}</span><span className="mt-0.5 block text-[12px] text-muted">{h}</span>
-              </button>
-            );
-          })}
-        </div>
+      {asksFrom && !barred && <div className="mt-3 grid gap-1.5">
+        <label className={cx(label, "mb-0")} htmlFor="leaves">{tx("Where do the goods ship from?", "من أين تُشحن البضاعة؟")}</label>
+        <select id="leaves" value={leaves} onChange={(e) => set({ leaves: e.target.value, market: undefined })} className={field}>
+          {!leaves && <option value="" disabled>{tx("Choose", "اختاروا")}</option>}
+          {countriesBy(L, [HOME.country]).map(([k, n]) => <option key={k} value={k}>{L(n)}</option>)}
+        </select>
+        {zone && <p className="text-[12px] text-muted">{tx(`From the ${zone.en}.`, `من ${zone.ar}.`)}</p>}
+        {/* foreign goods in a GCC country: in its local market, or in a free zone there */}
+        {asksMarket && <div className="mt-1.5 grid gap-2 sm:grid-cols-2">
+          {([["local", tx("Local market", "السوق المحلية"), tx(`Imported into ${L(COUNTRY[leaves])}, the duty paid there.`, `مستوردة إلى ${L(COUNTRY[leaves])} وسُدّدت رسومها هناك.`)],
+            ["fz", tx("Free zone", "منطقة حرة"), tx(`Held in a free zone in ${L(COUNTRY[leaves])}, not imported there.`, `محفوظة في منطقة حرة في ${L(COUNTRY[leaves])} دون استيرادها.`)]] as const).map(([k, n, h]) => (
+            <button key={k} onClick={() => set({ market: k })} className={choice(market === k)}>
+              <span className="block font-medium text-fg">{n}</span><span className="mt-0.5 block text-[12px] text-muted">{h}</span>
+            </button>
+          ))}
+        </div>}
         {/* goods from a free zone never entered the GCC: imports from outside, charged in Kuwait (the GCC customs union, item 4) */}
-        {fromZone && <p className="mt-1.5 text-[12px] text-muted">{tx("Goods from a free zone are treated as imported from outside the GCC: Kuwait charges the duty.", "تُعامل البضاعة الخارجة من منطقة حرة معاملة المستوردة من خارج دول المجلس: تُحصّل الكويت الرسوم.")}</p>}
+        {fromZone && <p className="text-[12px] text-muted">{tx("Goods from a free zone are treated as imported from outside the GCC: Kuwait charges the duty.", "تُعامل البضاعة الخارجة من منطقة حرة معاملة المستوردة من خارج دول المجلس: تُحصّل الكويت الرسوم.")}</p>}
         {/* goods made outside the GCC that leave from a GCC country entered the customs union there (GCC single point of entry) */}
-        {way === supplierCountry && GCC.includes(supplierCountry) && !GCC.includes(country) && <p className="mt-1.5 text-[12px] text-muted">{tx(`The goods entered the GCC in ${L(COUNTRY[supplierCountry])}: its customs declaration is asked. Where it shows the duty paid there, Kuwait doesn't charge it again.`, `دخلت البضاعة دول المجلس في ${L(COUNTRY[supplierCountry])}: يُطلب بيانها الجمركي هناك. وإذا أثبت سداد الرسوم، لا تُحصّل مرة أخرى في الكويت.`)}</p>}
+        {market === "local" && <p className="text-[12px] text-muted">{tx(`The goods entered the GCC in ${L(COUNTRY[leaves])}: its customs declaration is asked. Where it shows the duty paid there, Kuwait doesn't charge it again.`, `دخلت البضاعة دول المجلس في ${L(COUNTRY[leaves])}: يُطلب بيانها الجمركي هناك. وإذا أثبت سداد الرسوم، لا تُحصّل مرة أخرى في الكويت.`)}</p>}
       </div>}
     </div>
   );
@@ -524,13 +525,13 @@ function Wizard() {
                 <p className="mt-1 text-[13px] text-muted">{forBroker ? tx("The company selling them the goods. They get one request for exactly the documents this shipment needs.", "الشركة التي تبيعهم البضاعة. يصلها طلب واحد بالمستندات التي تحتاجها هذه الشحنة تحديداً.") : tx("The company selling you the goods. They get one request for exactly the documents this shipment needs.", "الشركة التي تبيعكم البضاعة. يصلها طلب واحد بالمستندات التي تحتاجها هذه الشحنة بالضبط.")}</p>
                 <div className="mt-3 grid gap-2 sm:grid-cols-2">
                   {suppliers.map((o) => (
-                    <button key={o.id} onClick={() => set({ exporter: o.id, origin: "", leaves: "" })} className={choice(f.exporter === o.id)}>
+                    <button key={o.id} onClick={() => set({ exporter: o.id, origin: "", leaves: "", market: undefined })} className={choice(f.exporter === o.id)}>
                       <OrgLine org={o} className="font-medium text-fg" />
                       <span className="mt-0.5 block text-[12px] text-muted">{L(COUNTRY[o.country] ?? { en: o.country, ar: o.country })}{usual.has(o.id) ? (forBroker ? tx(" · shipped with them before", " · سبق الشحن معهم") : tx(" · you've shipped with them", " · شحنتم معهم من قبل")) : ""}{o.member ? "" : tx(" · not on Sila yet", " · غير مسجّل في صلة بعد")}</span>
                       {!o.member && o.email && <span className="ltr mt-0.5 block truncate text-[12px] text-faint">{o.email}</span>}
                     </button>
                   ))}
-                  <button onClick={() => set({ exporter: "__new", origin: "", leaves: "" })} className={choice(f.exporter === "__new")}>
+                  <button onClick={() => set({ exporter: "__new", origin: "", leaves: "", market: undefined })} className={choice(f.exporter === "__new")}>
                     <span className="font-medium text-fg">{tx("A new supplier", "مورد جديد")}</span>
                     <span className="mt-0.5 block text-[12px] text-muted">{tx("They get a secure link; no account needed", "يصلهم رابط آمن دون حاجة إلى حساب")}</span>
                   </button>

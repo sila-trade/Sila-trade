@@ -10,7 +10,7 @@ import { fileMeets, REQUIREMENTS } from "@core/regulation";
 import { lineOf, setTariff, tariffLines, type TariffData } from "@core/tariff";
 import { agenciesAct, resetEnv, setEnv, withEnv } from "@core/env";
 import { fileContacts, planFor, type Plan } from "@core/plan";
-import { bankAsks, creditAgainstApplication } from "@core/credit";
+import { bankAsks } from "@core/credit";
 import { originalsOwed } from "@core/originals";
 import { agencyChecks, agencyItems, agencyScope, checkSummary, finalFor, isRefusal, needsBooking, outcomesOf, suggestPath } from "@core/agency";
 import { applicationComplete, atCustoms, canAnswerPresentation, canDate, canDeclineOrder, canSendAdvice, creditStands, declinableAs } from "@core/policy";
@@ -1983,7 +1983,7 @@ function moveOnce(): boolean {
   }
   // the seller presents through its own bank, named by its e-mail, once the credit is taken (the bank it is available
   // with) or the importer's bank is named for the collection; its screen offers it beside its documents
-  if (how.sellerBank && !s.sellerBank && rules.canNameSellerBank(st, s, actor(s.exporter)) && (s.payment === "lc" ? !!s.creditChecked : !!s.bank)) {
+  if (how.sellerBank && !s.sellerBank && rules.canNameSellerBank(st, s, actor(s.exporter)) && (s.payment === "lc" ? creditStands(st, s) : !!s.bank)) {
     ofItsOwn(s.exporter, "names its own bank to present through", () => COMMANDS.nameSellerBank(st, actor(s.exporter), id, { ...SELLER_BANK, country: st.orgs[s.exporter].country })); return true;
   }
   // the importer asks for the documents no rule requires that help the goods through, once the deal stands
@@ -2086,15 +2086,15 @@ function moveOnce(): boolean {
   // customs asks a question on the file sent to it before arrival
   if (pace === "customs-asks" && !turned && atCustoms(s) && s.declaration.state === "not_ready") { taking(CUSTOMS, "asks the importer a question", () => COMMANDS.askQuestion(st, actor(CUSTOMS), id, { en: "What is the unit price before the discount?", ar: "ما سعر الوحدة قبل الخصم؟" })); return true; }
   if (signing?.tone === "do" && signing.primary?.kind === "sheet" && s.checklist.find((i) => i.key === (signing.primary as { key: string }).key)?.type === "MANDATE") { doing(imp, "signs its broker's appointment for this shipment", () => COMMANDS.appointBroker(st, actor(imp), s.broker!, how.share && !s.customs.declined && !s.customs.shared, id)); return true; }
-  // and checks the credit once its bank issues it, before the seller ships under it (or asks its bank to amend it)
-  const credit = s.checklist.find((i) => i.type === "LC");
-  if (["amended", "amendment-declined", "amendment-rejected"].includes(pace) && !turned && credit && (signing?.tone === "do" || signing?.tone === "fix") && signing.primary?.kind === "link" && signing.primary.href === "#credit-check") {
+  // and, once its bank issues the credit, asks the bank to amend it where it reads something to change (its own reading:
+  // Sila compares nothing), by sending it back with its reason, once
+  const credit = s.checklist.find((i) => i.type === "LC"), issued = credit?.doc ? st.docs[credit.doc] : undefined;
+  if (["amended", "amendment-declined", "amendment-rejected"].includes(pace) && !turned && credit && issued && st.orgs[issued.submittedBy]?.kind === "bank" && issued.version === 1 && !credit.amendAsked && issued.amendment?.state !== "pending" && rules.canReturn(st, actor(imp), s, credit)) {
     taking(imp, "asks its bank to amend the credit", () => COMMANDS.returnItem(st, actor(imp), id, credit.key, { en: "Extend the latest shipment date by two weeks", ar: "مدّدوا آخر موعد للشحن أسبوعين" })); return true;
   }
-  if ((signing?.tone === "do" || signing?.tone === "fix") && signing.primary?.kind === "link" && signing.primary.href === "#credit-check") { doing(imp, "checks the credit against its application and takes it", () => COMMANDS.confirmCredit(st, actor(imp), id)); return true; }
   // the importer cancels the file once its credit is issued and taken: the cancellation goes to the credit's bank, and
   // the credit is cancelled only with its beneficiary's agreement (UCP 600 Art. 10(a)); the seller agrees, or keeps it
-  if ((pace === "credit-cancelled" || pace === "credit-kept") && !turned && s.creditChecked && creditStands(st, s) && !s.creditCancel) { taking(imp, "cancels the file, its credit issued", () => COMMANDS.cancelShipment(st, actor(imp), id, "The order fell through")); return true; }
+  if ((pace === "credit-cancelled" || pace === "credit-kept") && !turned && creditStands(st, s) && !s.creditCancel) { taking(imp, "cancels the file, its credit issued", () => COMMANDS.cancelShipment(st, actor(imp), id, "The order fell through")); return true; }
   const cc = s.creditCancel;
   if (cc && !cc.outcome) {
     const bank = st.docs[creditOf(st, s)!.doc].submittedBy;
@@ -2939,7 +2939,7 @@ on("paths")("the paths that go wrong", () => {
 
   it("a file whose credit is issued is cancelled through its bank, with the seller's agreement (UCP 600 Art. 10(a))", () => {
     openFile("lc", "paper");
-    upTo(() => !!file().creditChecked);
+    upTo(() => creditStands(st, file()));
     COMMANDS.cancelShipment(st, actor("gulf"), id, "The order fell through");
     // the file stays open: the credit's bank is asked to cancel it, and the seller hears nothing until the bank sends it
     expect(file().cancelled).toBeUndefined();
@@ -2962,7 +2962,7 @@ on("paths")("the paths that go wrong", () => {
 
   it("the seller keeps the credit: its bank records it standing, and the file runs on", () => {
     openFile("lc", "paper");
-    upTo(() => !!file().creditChecked);
+    upTo(() => creditStands(st, file()));
     COMMANDS.cancelShipment(st, actor("gulf"), id, "The order fell through");
     COMMANDS.sendCreditCancel(st, actor("qibla"), id);
     COMMANDS.answerCreditCancel(st, actor("ningbo"), id, false, "The goods are made; we ship as agreed");
@@ -2976,7 +2976,7 @@ on("paths")("the paths that go wrong", () => {
 
   it("a file whose credit has expired, nothing presented under it, is cancelled at once", () => {
     openFile("lc", "paper");
-    upTo(() => !!file().creditChecked);
+    upTo(() => creditStands(st, file()));
     now = Date.parse(creditOf(st, file())!.expiry!) + 2 * DAY;
     COMMANDS.cancelShipment(st, actor("gulf"), id, "The order fell through");
     expect(file().cancelled).toBeTruthy();
@@ -3063,23 +3063,17 @@ on("paths")("the paths that go wrong", () => {
     expect(planOf("qibla")?.tone).toBe("done");
   });
 
-  it("the issued credit against the application: where it differs, the importer asks its bank to amend it, and checks the new version", () => {
+  it("the issued credit: Sila compares nothing; the importer reads it and, where it wants it changed, asks its bank to amend it (UCP 600 Art. 10)", () => {
     openFile("lc", "swb");
     upTo(() => { const lc = file().checklist.find((i) => i.type === "LC"); return !!lc && lc.owner === "qibla" && isOpen(lc); });
     const lc = file().checklist.find((i) => i.type === "LC")!;
     // the bank issues it short of the pro-forma, and with a latest shipment date before the planned sailing
     COMMANDS.submitDocument(st, actor("qibla"), id, lc.key, { name: "LC.pdf", size: 1000, sha256: "f".repeat(64) }, "member", undefined,
       { number: "LC-77", date: iso(now).slice(0, 10), currency: "USD", total: 600, latestShipment: iso(ETD - 3 * DAY).slice(0, 10), validUntil: iso(ETA + 30 * DAY).slice(0, 10), availableWith: "Any bank" } as Entered);
-    expect(planOf("gulf")).toMatchObject({ tone: "fix", title: "Check the credit against your application" });
-    expect(bodyOf("gulf")).toMatch(/differs from your application on amount, latest shipment date/);
-    const rows = creditAgainstApplication(st, file());
-    expect(rows.find((r) => r.k.en === "Amount")).toMatchObject({ ok: false });
-    expect(rows.find((r) => r.k.en === "Latest shipment date")).toMatchObject({ ok: false });
-    expect(rows.find((r) => r.k.en === "Expiry")).toMatchObject({ ok: true });
-    // it asks the bank to amend it: the check waits for the amended credit
+    // (no card setting the credit against the application: the importer reads its credit, as with any document)
+    expect(titleOf("gulf")).not.toMatch(/against your application/);
+    // it asks the bank to amend it, sending the credit back with its reason
     COMMANDS.returnItem(st, actor("gulf"), id, lc.key, { en: "Amount: USD 1,000. Latest shipment after the sailing.", ar: "المبلغ 1,000 دولار." });
-    expect(titleOf("gulf")).not.toBe("Check the credit against your application");
-    expect(() => COMMANDS.confirmCredit(st, actor("gulf"), id)).toThrow(expect.objectContaining({ code: "not_now" }));
     expect(titleOf("qibla")).toMatch(/asks for an amendment to the credit/);
   });
 

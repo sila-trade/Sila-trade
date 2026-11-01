@@ -15,8 +15,7 @@ import { namedAs } from "./parties";
 import { ORIGINAL_CERTS, originalsFor, originalsOwed, originalsSentBy, originalsWhat, paperCerts } from "./originals";
 import { eblReady } from "./kyb";
 import { isLicensed, teamOf } from "./roles";
-import { messageable, amends, bankJoined, canAcceptOrder, canAnswerOrderChange, remindable, canAnswerFinancing, saleBeforeRelease, awaitsVerification, canNameBroker, canRecordGuarantee, canReturnGuarantee, clearanceOpen, brokerAsked, byLink, papersMissing, canRecordBankRelease, canRecordBankReleaseFromNotice, canAnswerAmendment, canCheckCredit, canConfirmBalance, canReceiveBills, canConfirmPayment, canAnswerCollection, canAnswerWaiver, canNameBank, canNameSupplier, canPresentSet, canSetCollectionTerms, canShare } from "./policy";
-import { creditAgainstApplication } from "./credit";
+import { messageable, amends, bankJoined, canAcceptOrder, canAnswerOrderChange, remindable, canAnswerFinancing, saleBeforeRelease, awaitsVerification, canNameBroker, canRecordGuarantee, canReturnGuarantee, clearanceOpen, brokerAsked, byLink, papersMissing, canRecordBankRelease, canRecordBankReleaseFromNotice, canAnswerAmendment, canConfirmBalance, canReceiveBills, canConfirmPayment, canAnswerCollection, canAnswerWaiver, canNameBank, canNameSupplier, canPresentSet, canSetCollectionTerms, canShare } from "./policy";
 import { dutyOnFiling } from "./filing";
 import { type Bi, lowerFirst, owns, tidy, upperFirst, arDocs, arDocsOf, arFor } from "../i18n";
 import { type ChecklistItem, type Org, type Shipment, type State, type Me } from "./types";
@@ -1431,16 +1430,6 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     return { tone: "fix", offline: true, title: tx("Have the carrier name another consignee", "اطلبوا من الناقل تسمية مرسل إليه آخر"),
       body: tx(`The transport document consigns the goods to ${name(stray)}, which ${s.collecting?.org === stray && s.collecting.answer === "declined" ? "declined the collection" : "isn't collecting it"}. A bank need not take delivery of goods consigned to it without its agreement (URC 522 Art. 10). Have the carrier issue it to ${to} instead, and send the corrected one here.`, `يذكر مستند النقل ${name(stray)} مرسلاً إليه البضاعة، وهو ${s.collecting?.org === stray && s.collecting.answer === "declined" ? "اعتذر عن التحصيل" : "ليس البنك المحصّل"}. ولا يلزم البنك استلام بضاعة مرسلة إليه دون موافقته (المادة 10 من URC 522). اطلبوا من الناقل إصداره باسم ${to} بدلاً منه، وأرسلوا النسخة المصحّحة هنا.`),
       primary: message(s.importer) }; }
-  // the credit in: the applicant checks it against what it applied for, and asks its bank to amend it where it differs
-  // (UCP 600 Art. 10). Sila's comparison is a fixed rule on the credit's confirmed fields; the decision is the importer's
-  // (ahead of its own documents: a difference reaches the bank before the seller ships under it)
-  if (s.payment === "lc" && isImporter && canCheckCredit(st, s, me.actor)) {
-    const k = creditOf(st, s)!, off = creditAgainstApplication(st, s).filter((r) => r.ok === false), issuer = name(st.docs[k.doc]?.submittedBy ?? s.bank ?? "");
-    return { tone: off.length ? "fix" : "do", title: tx("Check the credit against your application", "راجعوا الاعتماد مقابل طلبكم"),
-      body: off.length ? tx(`${issuer} issued credit ${k.ref}. It differs from your application on ${off.map((r) => lowerFirst(L(r.k))).join(", ")}: ask the bank to amend it, or take it as issued.`, `أصدر ${issuer} الاعتماد ${k.ref}، ويختلف عن طلبكم في ${off.map((r) => L(r.k)).join("، ")}: اطلبوا من البنك تعديله، أو اقبلوه كما صدر.`)
-        : tx(`${issuer} issued credit ${k.ref}. Check its terms against your application, then take it or ask the bank to amend it.`, `أصدر ${issuer} الاعتماد ${k.ref}. راجعوا شروطه مقابل طلبكم، ثم اقبلوه أو اطلبوا من البنك تعديله.`),
-      primary: { kind: "link", href: "#credit-check", label: tx("Check the credit", "راجعوا الاعتماد") }, ...(s.bank ? { secondary: message(s.bank) } : {}) };
-  }
   // a forwarder, line or agent turned down what it was asked, and none has taken its place: whoever names the next one
   // hears it first, with its reason (the importer or its broker for the agent at arrival)
   const down = s.turnedDown?.at(-1);
