@@ -187,7 +187,6 @@ const SELECT10 = {
       ["Container number", `${S10.container} (its check digit holds)`],
       ["Fawaz & co: Confirm the balance arrived", `${day(S10.dates.balance)} (after 06)`],
       ["Shipping agent for the delivery order", AGENT.name],
-      ["Today's site, before the release", "The proforma also asks each line's origin (China) and a validity (22 Nov 2026); the packing list is asked from the start and comes off once the invoice gives packages and weights. The invoice has no origin box on each line and no marks box: tick \"The invoice declares where the goods were made, and the exporter certifies it\". The new shipment doesn't ask where the goods ship from, and by sea the Saudi import declaration isn't asked: the duty shows as charged"],
     ] },
     { heading: "Who uploads which file", rows: [
       ["Fawaz & co", "01 proforma, 03 invoice, 04 Saudi import declaration, 05 → 05 corrected bill of lading"],
@@ -227,7 +226,6 @@ const SELECT11 = {
       ["Invoice: shipping marks", "Leave empty"],
       ["Consignment note", `${S11.cmr}, ${S11.truck}`],
       ["Saudi import declaration: entitlement number", S11.entry.entitlement],
-      ["Today's site, before the release", "The proforma also asks the seller's bank, each line's origin (China) and a validity (22 Nov 2026); the packing list is asked from the start. Leave \"The invoice declares where the goods were made, and the exporter certifies it\" unticked. The new shipment doesn't ask where the goods ship from"],
     ] },
     { heading: "Who uploads which file", rows: [
       ["Fawaz & co", "01 proforma, 02 invoice, 03 packing list, 04 → 04 corrected certificate of origin, 05 consignment note, 06 Saudi import declaration"],
