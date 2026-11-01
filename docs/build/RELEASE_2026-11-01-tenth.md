@@ -59,3 +59,12 @@ the owner's word ("Deploy all the fixes").
   head at Shuaiba approves, the new officer has no post and their own title; no page errors.
 - `api.test.ts` "asking to join customs" also sends the link by e-mail (a wrong domain and someone already there not
   sent; the invited ask once, with its address). The database lane: 54 files passed.
+
+## Released
+
+`846b4a5e` on `sila-redesign`, live on hosted 1 November 2026, about 20:25 UTC (Render service `sila`), on the owner's
+word ("Deploy all the fixes").
+
+- CI's release run 184 (41343266515) on `846b4a5e`: all eleven jobs green.
+- Hosted after the deploy: `sila-trading.com` and `sila-iyj8.onrender.com` both serve the new web build (the file
+  screen's "Close this file" is in it); `/join/` opens.
