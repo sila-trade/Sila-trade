@@ -1,6 +1,6 @@
 import { type Bi } from "../i18n";
 import { atCustoms } from "./policy";
-import { DAY, docOf, isDeclared, stage } from "./engine";
+import { DAY, docOf, isDone, stage } from "./engine";
 import { clock } from "./env";
 import { kybStatus } from "./kyb";
 import { dutyAtStake, signalsOf } from "./signals";
@@ -103,15 +103,11 @@ export const sharedAt = (st: State, posts: string | string[]) => {
 };
 
 /**
- * A file customs and the agencies still work on, from when it is shared: until it is declared, and once its declaration
- * is approved or filed in the customs system, until its goods arrive (customs' audit and the agencies' release begin
- * with the declaration; after arrival the file is under Arrived). A declared file with no arrival date yet stays. The
- * pre-arrival desk's open files (server: core/projection.ts, postCounts).
+ * A file on customs' pre-arrival desk: shared with it, not done (cancelled or released: engine.ts isDone), and its goods
+ * not in yet (arriving today or later, or no arrival date yet). Once they are in it leaves the desk; look-up still finds
+ * it. The server counts the same (core/projection.ts postCounts).
  */
-export const isOpenForCustoms = (s: Shipment) => {
-  if (stage(s) === "cancelled" || s.declaration.state === "released") return false;
-  return !isDeclared(s) || !s.eta || kwDay(s.eta) >= kwDay(new Date(clock()).toISOString());
-};
+export const isOpenForCustoms = (s: Shipment) => !isDone(s) && (!s.eta || kwDay(s.eta) >= kwDay(new Date(clock()).toISOString()));
 
 /** The month a moment falls in, at home, as YYYY-MM. */
 export const monthOf = (at: string | number) => kwDay(at).slice(0, 7);

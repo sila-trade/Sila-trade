@@ -7,7 +7,7 @@ import { dateFormat, fmtDate, kwDay } from "@/lib/format";
 import { heldBack } from "@/lib/sila/bank";
 import { canAcceptOrder } from "@/lib/sila/policy";
 import { docOn, POSTS } from "@/lib/sila/catalog";
-import { awaitingRelease, fileParties, isActionable, isClosed, isOverdue, cmpDate } from "@/lib/sila/engine";
+import { fileParties, isActionable, isDone, isOverdue, cmpDate } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
 import type { ChecklistItem, Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
@@ -28,14 +28,8 @@ function withRef(text: string, id: string) {
   return <>{text.slice(0, i)}<span className="ltr text-sea-600 underline decoration-sea-300 underline-offset-2">{id}</span>{text.slice(i + id.length)}</>;
 }
 
-/**
- * The files this organisation is on and that are still moving; for the broker, also one approved and not yet filed in
- * MicroClear, until it records the number MicroClear gave.
- */
-export const liveFiles = (me: Me) => me.st.shipments.filter((s) => fileParties(s).includes(me.org.id)
-  && (!isClosed(s) || (!s.cancelled && s.declaration.state === "approved" && s.broker === me.org.id)
-    // (filed, until the importer or its broker marks it released)
-    || (awaitingRelease(s) && (me.org.id === s.importer || me.org.id === s.broker))));
+/** The files this organisation is on that aren't done: until they are cancelled or their goods released (engine.ts isDone). */
+export const liveFiles = (me: Me) => me.st.shipments.filter((s) => fileParties(s).includes(me.org.id) && !isDone(s));
 
 /**
  * What needs this person now, across every file: the next step of each file where it is theirs to take, one line

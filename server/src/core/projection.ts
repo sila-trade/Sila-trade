@@ -45,6 +45,8 @@ const MESSAGES = "(from_org = $1 or to_org = $1) and (to_person is null or to_pe
  * last 90 days. Older ones come when asked for: a file opened by its address, or the whole history. So a company's,
  * a post's or Sila's years of files never load at once.
  */
+/** Not done: not cancelled, and its goods not released (web: engine.ts isDone). */
+export const NOT_DONE = `not cancelled and decl_state <> 'released' and data->'declaration'->'release' is null`;
 const CURRENT = `((not cancelled and decl_state not in ${DECLARED}) or updated_at > now() - interval '90 days')`;
 /** `only`: a change's files alone, for a screen that holds the rest (merge.ts): the files' rows those files', the rest
  * of the state as the whole state has it; with `since` (a read's `cursor`), of the viewer's own lists only what was
@@ -123,7 +125,7 @@ export async function olderFiles(pool: Pool, v: Viewer, reach: Pick<Reach, "post
 export async function postCounts(pool: Pool, v: Viewer): Promise<Record<string, number> | undefined> {
   if (v.kind !== "seat" || (v.ws !== "customs" && v.ws !== "agency")) return undefined;
   const open = v.ws === "customs"
-    ? [`shared and not cancelled and decl_state <> 'released' and (decl_state not in ${DECLARED} or eta is null or (eta at time zone $1)::date >= $2::date)`, [HOME.timeZone, kwDay(new Date(clock()).toISOString())]] as const
+    ? [`shared and ${NOT_DONE} and (eta is null or (eta at time zone $1)::date >= $2::date)`, [HOME.timeZone, kwDay(new Date(clock()).toISOString())]] as const
     : ["$1 = any(agency_orgs) and not cancelled and $1 = any(agencies_live)", [v.org]] as const;
   const { rows: r } = await pool.query<{ post: string; n: number }>(`select post, count(*)::int as n from shipments where ${open[0]} and ${CURRENT} group by post`, [...open[1]]);
   return Object.fromEntries(r.map((x) => [x.post, x.n]));

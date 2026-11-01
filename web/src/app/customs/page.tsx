@@ -64,7 +64,8 @@ export default function CustomsDesk() {
   const now = useNow();
   const [post, setPost] = useLocation(me);
   const [win, setWin] = useWindow();
-  const within = (x: Shipment) => win === "all" || (!!x.eta && dayOffset(x.eta, now) <= Number(win));
+  // (today to that many days ahead: a file whose goods are in has left the desk already)
+  const within = (x: Shipment) => win === "all" || (!!x.eta && dayOffset(x.eta, now) >= 0 && dayOffset(x.eta, now) <= Number(win));
   const files = me ? sharedAt(me.st, post === "all" ? ALL_POSTS : post).filter(isOpenForCustoms).filter(within).sort((a, b) => cmpDate(a.eta, b.eta)) : [];
   const level = (x: Shipment) => (me ? attentionOf(signalsOf(me.st, x, now)) : undefined);
   const toReview = files.filter((x) => !x.customs.reviewed);
@@ -85,7 +86,6 @@ export default function CustomsDesk() {
     { key: "none", title: tx("No signals", "لا مؤشرات"), files: lists.none.filter((x) => level(x) !== "low") },
   ].filter((r) => r.files.length);
   const days: { key: string; title: string; files: Shipment[] }[] = [
-    { key: "past", title: tx("Due already", "فات موعد وصولها"), files: rows.filter((x) => !!x.eta && dayOffset(x.eta, now) < 0) },
     { key: "today", title: tx("Today", "اليوم"), files: rows.filter((x) => !!x.eta && dayOffset(x.eta, now) === 0) },
     { key: "tomorrow", title: tx("Tomorrow", "غداً"), files: rows.filter((x) => !!x.eta && dayOffset(x.eta, now) === 1) },
     { key: "week", title: tx("This week", "هذا الأسبوع"), files: rows.filter((x) => !!x.eta && dayOffset(x.eta, now) > 1 && dayOffset(x.eta, now) <= 7) },

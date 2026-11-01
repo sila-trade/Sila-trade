@@ -142,10 +142,8 @@ function StandsCard({ s, me }: { s: Shipment; me: Me }) {
   if (d.tempNo) rows.push([tx("Filed", "قُدّم"), `${broker}${d.filedAt ? ` · ${fmtDate(d.filedAt, lang, true)}` : ""}`]);
   if (declared) rows.push([tx("Approved", "اعتُمد"), `${person(d.approvedBy)}${d.approvedAt ? ` · ${fmtDate(d.approvedAt, lang, true)}` : ""}`]);
   if (d.preparedAt) rows.push([tx("Prepared", "أُعدّ"), `${person(d.preparedBy)} · ${fmtDate(d.preparedAt, lang, true)}`]);
-  if (r && (arrived || declared || d.preparedAt)) rows.push([tx("Pre-arrival review", "المراجعة قبل الوصول"), `${person(r.by)} · ${fmtDate(r.at, lang, true)}`]);
-  // the review closes with whichever came first: the declaration or the goods
-  else if (!r && declared && (!arrived || (!!d.approvedAt && !!s.eta && d.approvedAt < s.eta))) rows.push([tx("Pre-arrival review", "المراجعة قبل الوصول"), tx("Not reviewed before the declaration", "لم يُراجع قبل تقديم البيان")]);
-  else if (!r && (arrived || declared)) rows.push([tx("Pre-arrival review", "المراجعة قبل الوصول"), tx("Not reviewed before arrival", "لم يُراجع قبل الوصول")]);
+  // (a review done is one line, who and when; none recorded says nothing: the officer reading this is the review)
+  if (r && (arrived || declared || d.preparedAt)) rows.push([tx("Reviewed before arrival", "رُوجع قبل الوصول"), `${person(r.by)} · ${fmtDate(r.at, lang, true)}`]);
   return (
     <Card>
       <CardHeader title={<span className="inline-flex items-center gap-1">{title}{!declared && !arrived && <TermHelp term="preArrival" />}</span>}

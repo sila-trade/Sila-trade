@@ -37,6 +37,27 @@ beforeAll(async () => {
 });
 afterAll(async () => { await close(); });
 
+describe("a file off the desk once it is done or its goods are in (the owner, 1 November)", () => {
+  it("leaves the count when marked released, or when its arrival date has passed, as the desk's own rule does", async () => {
+    const v = officer("p-fahad", "shuwaikh");
+    const count = async (post: string) => (await postCounts(pool, v))![post] ?? 0;
+    const f = every.shipments.find((s) => isOpenForCustoms(s) && !!s.eta)!;
+    const n = await count(f.post);
+    // marked released with the button (declaration.release, its state left at filed)
+    await pool.query(`update shipments set data = jsonb_set(data, '{declaration,release}', $2::jsonb) where id = $1`, [f.id, JSON.stringify({ on: "2026-10-01T00:00:00.000Z", by: "p-x", org: "x", at: "2026-10-01T00:00:00.000Z" })]);
+    expect(await count(f.post)).toBe(n - 1);
+    expect(isOpenForCustoms({ ...f, declaration: { ...f.declaration, release: { on: "2026-10-01T00:00:00.000Z", by: "p-x", org: "x", at: "2026-10-01T00:00:00.000Z" } } })).toBe(false);
+    await pool.query(`update shipments set data = data #- '{declaration,release}' where id = $1`, [f.id]);
+    expect(await count(f.post)).toBe(n);
+    // its goods in: off the pre-arrival desk, declared or not
+    const eta = (await pool.query<{ eta: Date }>("select eta from shipments where id = $1", [f.id])).rows[0].eta;
+    await pool.query("update shipments set eta = now() - interval '3 days' where id = $1", [f.id]);
+    expect(await count(f.post)).toBe(n - 1);
+    expect(isOpenForCustoms({ ...f, eta: new Date(Date.now() - 3 * 86_400_000).toISOString() })).toBe(false);
+    await pool.query("update shipments set eta = $2 where id = $1", [f.id, eta]);
+  });
+});
+
 describe("a desk read by its posts", () => {
   it("reads its own post's files; another post's when its desk shows it, or one asked for by name", async () => {
     const fahad = officer("p-fahad", "shuwaikh");

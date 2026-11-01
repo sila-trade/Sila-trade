@@ -5,6 +5,15 @@ goes live on the owner's word, in one deploy; this note then takes that day's da
 
 ## In it
 
+- **Done is done, on every desk.** (The owner, 1 November, on customs' desk: files long arrived, or finished, still
+  listed; "Next 3 days" filtering nothing; "if it closes or it's done it's closed and done".) Three faults, one cause:
+  "released" was recorded two ways (the button writes `declaration.release`, older files carried a state), and each
+  desk had its own idea of finished. Now one rule, `isDone` (engine.ts): cancelled, or the goods released however it
+  was recorded. Every party's desk lists a file until it is done, the importer's and the broker's included (their
+  patchwork of exceptions is gone); the server counts the same (`NOT_DONE`); a released file's dates stand and Kuwait's
+  tariff no longer rechecks it. Customs' pre-arrival desk also lets a file go once its goods are in, declared or not
+  (it said so, and kept every undeclared file for ever); "In the next 3 or 7 days" means today to then, not every date
+  before. On the officer's own file, "Not reviewed before arrival" is gone: a review recorded is one line, who and when.
 - **Every officer invites; no post is assumed.** (The owner, 1 November: every officer should be able to invite, a head
   approving; and "don't assume post assignment": who joins may be back-office, and Sila doesn't know every branch.)
   Anyone at customs has Invite colleagues (under Officers and access, now in every officer's menu): their own link to
@@ -21,6 +30,9 @@ goes live on the owner's word, in one deploy; this note then takes that day's da
 
 ## Checks
 
+- `scripts/check.sh --db` after the done rule: core 163 files, database lane 54. `done.test.ts` (released by the button,
+  by reference or by the older state, cancelled; customs' desk open until done or arrived); `desk-posts.test.ts` (the
+  server's count drops a file marked released or whose arrival has passed, as the desk's rule does).
 - `scripts/check.sh --db`: types and lint clean, core 162 files, database lane 54 files. `join.test.ts`: anyone at
   customs makes a link, any head decides, no post, the new officer removable by a head; `api.test.ts`: an officer's
   own link e-mailed, the invitation in the asker's language. Walked in a browser: an officer at Shuwaikh invites, the
