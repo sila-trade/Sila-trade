@@ -3,7 +3,8 @@
 // (out/money-NN-*.png). A file under a letter of credit: the issuing bank refuses the presentation for a discrepancy
 // Sila can't see on a scan (the certificate of origin unsigned) and holds the documents for the applicant's waiver; the
 // importer waives; the bank honours on the waiver and releases the documents. A file paid in advance: the importer's
-// transfer is short of the proforma, which both parties are shown; the supplier confirms what reached it; then the ship
+// transfer went to an account the proforma doesn't name (a payment diverted by a forged e-mail), which both parties are
+// shown; the supplier confirms what reached it; then the ship
 // date passes with its documents unsent, and they are overdue. BASE=http://localhost:8080 node tests/e2e-live/defects-money.cjs
 const { start } = require("./lib.cjs");
 const { parties, PW } = require("./parties.cjs");
@@ -183,23 +184,24 @@ let t;
   const sp2 = await page("second supplier"); sp2.link = tok(st, adv, sup2);
   const ACCOUNT = "6217 0050 0000 3301 0731";
   await t.proformaOnLink(sp2, sp2.link, "Huang Li", { number: "GM-PI-26-0731", desc: "LED panel lights, 600 x 600 mm", hs: "940542000000", qty: 1200, unitPrice: 15, origin: "CN", bank: "Bank of China, Foshan Branch", bic: "BKCHCNBJ46A", account: ACCOUNT });
-  // ---- the importer's transfer is USD 1,000 short of the proforma's USD 18,000
+  // ---- the importer's transfer went to another account than the proforma's (how much is the sale's: Sila checks no figure)
+  const OTHER = "AE07 0331 2345 6789 0123 456";
   const advUrl = `${B}/trade/shipment/?id=${adv}`, sup2Url = `${B}/request/?t=${sp2.link}`;
   await col.goto("about:blank"); await col.goto(`${advUrl}#documents`); await col.waitForTimeout(1800);
   const up = col.locator("li").filter({ hasText: "Bank transfer confirmation" }).getByRole("button", { name: /^(Submit|Upload)$/ });
   if (await up.count()) {
     await up.first().click(); await col.waitForTimeout(500);
-    await col.locator("input[type=file]").first().setInputFiles(t.file("GM-MT103.pdf", "MT103 short")); await col.waitForTimeout(1500);
-    for (const [sel, v] of [["#e-number", "NBK-MT103-26-0731"], ["#e-date", day(0)], ["#e-total", "17000"], ["#e-payAccount", ACCOUNT]]) if (await col.locator(sel).count()) await col.fill(sel, v);
+    await col.locator("input[type=file]").first().setInputFiles(t.file("GM-MT103.pdf", "MT103 other account")); await col.waitForTimeout(1500);
+    for (const [sel, v] of [["#e-number", "NBK-MT103-26-0731"], ["#e-date", day(0)], ["#e-total", "18000"], ["#e-payAccount", OTHER]]) if (await col.locator(sel).count()) await col.fill(sel, v);
     if (await col.locator("#e-currency").count()) await col.selectOption("#e-currency", "USD");
-    ok(await send(col, PW.colleague, "the transfer confirmation"), "the importer uploads its bank's transfer confirmation: USD 17,000");
+    ok(await send(col, PW.colleague, "the transfer confirmation"), "the importer uploads its bank's transfer confirmation: to another account");
   } else ok(false, `the importer has no transfer confirmation to upload: ${(await main(col)).split("\n").slice(0, 24).join(" / ")}`);
   st = await until(col, (x) => fileOf(x, adv)?.checks.some((c) => c.key === "transfer"), 20000);
   const tc = fileOf(st, adv)?.checks.find((c) => c.key === "transfer");
-  ok(tc?.state === "warn" && /USD 17,000/.test(tc?.detail.en ?? "") && /USD 18,000/.test(tc?.detail.en ?? ""), `Sila shows the transfer short of the proforma, without holding anything (${tc?.state}: ${tc?.detail.en})`);
-  await shot("transfer-short-importer", col, advUrl, colAr);
-  await shot("transfer-short-supplier", sp2, sup2Url, supAr);
-  ok(/USD 17,000/.test(await main(sp2)), "the supplier is shown the transfer that differs, before it confirms what reached it");
+  ok(tc?.state === "warn" && tc?.detail.en.includes(OTHER) && tc?.detail.en.includes(ACCOUNT), `Sila shows the transfer went to another account than the proforma's, without holding anything (${tc?.state}: ${tc?.detail.en})`);
+  await shot("transfer-account-importer", col, advUrl, colAr);
+  await shot("transfer-account-supplier", sp2, sup2Url, supAr);
+  ok((await main(sp2)).includes(OTHER), "the supplier is shown the account the transfer went to, before it confirms what reached it");
   // the supplier confirms what reached it: the payment, as it stands
   { const b = sp2.getByRole("button", { name: /^Confirm the payment arrived$/ });
     if (await b.count()) { await b.click(); await sp2.waitForTimeout(300); await sp2.locator("#payment").getByRole("button", { name: /^It settles what I asked$/ }).click(); await sp2.waitForTimeout(1200); }
