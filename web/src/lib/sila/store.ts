@@ -341,8 +341,8 @@ export const setAccess = (a: Actor, ...args: Args<"setAccess">) => { command("se
 export const removeMember = (a: Actor, ...args: Args<"removeMember">) => { command("removeMember", a, ...args); };
 export const closeCompany = (a: Actor) => command("closeCompany", a);
 export const returnItem = (a: Actor, ...args: Args<"returnItem">) => { command("returnItem", a, ...args); };
-export const prepareDeclaration = (a: Actor, ...args: Args<"prepareDeclaration">) => { command("prepareDeclaration", a, ...args); };
-export const approveDeclaration = (a: Actor, ...args: Args<"approveDeclaration">) => { command("approveDeclaration", a, ...args); };
+export const prepareDeclaration = (a: Actor, ...args: Args<"prepareDeclaration">) => command("prepareDeclaration", a, ...args);
+export const approveDeclaration = (a: Actor, ...args: Args<"approveDeclaration">) => command("approveDeclaration", a, ...args);
 export const recordFiled = (a: Actor, ...args: Args<"recordFiled">) => { command("recordFiled", a, ...args); };
 export const recordAfterFiling = (a: Actor, ...args: Args<"recordAfterFiling">) => { command("recordAfterFiling", a, ...args); };
 export const answerQuestion = (a: Actor, ...args: Args<"answerQuestion">) => { command("answerQuestion", a, ...args); };

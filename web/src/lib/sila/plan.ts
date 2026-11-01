@@ -1129,11 +1129,11 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
   // (what the delivery order waits on: the goods, until they arrive; then the agent's charges and what it is issued against)
   const doWaits: Bi = hasArrived(s, now) ? { en: `once its charges are settled, against ${deliveredAgainst(s, st).en}`, ar: `بعد تسوية رسومها، مقابل ${deliveredAgainst(s, st).ar}` }
     : { en: `when the goods arrive${s.eta ? ` on ${fmtDate(s.eta, "en")}` : ""}`, ar: `عند وصول البضاعة${s.eta ? ` في ${fmtDate(s.eta, "ar")}` : ""}` };
-  const prepareNow = (): Plan => ({ tone: "do", title: tx("Prepare the declaration", "أعدّوا البيان"),
+  const prepareNow = (): Plan => ({ tone: "do", title: (me.licensed ? tx("Approve and sign the declaration", "اعتمدوا البيان ووقّعوه") : tx("Send the declaration to a licensed broker to sign", "أرسلوا البيان إلى مخلّص مرخّص للتوقيع")),
     body: dlv && isOpen(dlv) && s.mode !== "land"
       ? tx(`Everything it is made from is in and checked. It is approved and filed in the customs system against the delivery order, which ${agentName} issues ${doWaits.en}.`, `اكتمل كل ما يُعدّ منه وفُحص. ويُعتمد ويُقدَّم في النظام الجمركي مقابل إذن التسليم الذي تصدره ${agentName} ${doWaits.ar}.`)
       : tx("Every document is in and checked.", "كل المستندات مقدّمة ومفحوصة."),
-    primary: { kind: "link", href: `/broker/declaration/?id=${s.id}`, label: tx("Prepare the declaration", "أعدّوا البيان") }, secondary: message(s.importer) });
+    primary: { kind: "link", href: `/broker/declaration/?id=${s.id}`, label: (me.licensed ? tx("Approve and sign the declaration", "اعتمدوا البيان ووقّعوه") : tx("Send the declaration to a licensed broker to sign", "أرسلوا البيان إلى مخلّص مرخّص للتوقيع")) }, secondary: message(s.importer) });
   // ---- paid through the banks: the original documents (or the bank's release of goods consigned to it) come from the
   // importer's bank once it is paid or the draft accepted, and the delivery order follows them (P3.7–P3.10, P4.15–P4.17)
   const titleBank = bl?.ebl?.state === "active" && st.orgs[bl.ebl.holder]?.kind === "bank" ? bl.ebl.holder : undefined;
@@ -2101,7 +2101,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
   }
   // every document in, not yet declared
   return isBroker
-    ? { tone: "do", title: tx("Prepare the declaration", "أعدّوا البيان"), body: tx("Every document is in and checked.", "كل المستندات مقدّمة ومفحوصة."), primary: { kind: "link", href: `/broker/declaration/?id=${s.id}`, label: tx("Prepare the declaration", "أعدّوا البيان") } }
+    ? { tone: "do", title: (me.licensed ? tx("Approve and sign the declaration", "اعتمدوا البيان ووقّعوه") : tx("Send the declaration to a licensed broker to sign", "أرسلوا البيان إلى مخلّص مرخّص للتوقيع")), body: tx("Every document is in and checked.", "كل المستندات مقدّمة ومفحوصة."), primary: { kind: "link", href: `/broker/declaration/?id=${s.id}`, label: (me.licensed ? tx("Approve and sign the declaration", "اعتمدوا البيان ووقّعوه") : tx("Send the declaration to a licensed broker to sign", "أرسلوا البيان إلى مخلّص مرخّص للتوقيع")) } }
     : { tone: "done", title: tx("Every document is in", "كل المستندات مقدّمة"), body: d.state === "approved" ? tx(`${broker} has approved the declaration and is filing it in the customs system.`, `اعتمد ${broker} البيان ويقدّمه في النظام الجمركي.`) : s.mode === "land" && !hasArrived(s, now) ? tx(`${broker} declares it in the customs system before the truck reaches the border.`, `يقدّم ${broker} البيان في النظام الجمركي قبل وصول الشاحنة إلى المنفذ.`)
       : s.mode === "land" ? tx(`${broker} declares it in the customs system.`, `يقدّم ${broker} البيان في النظام الجمركي.`)
       : tx(`${broker} declares it in the customs system${s.eta && kwDay(s.eta) > kwDay(now) ? ` when the goods arrive on ${fmtDate(s.eta, "en")}` : ""}.`, `يقدّم ${broker} البيان في النظام الجمركي${s.eta && kwDay(s.eta) > kwDay(now) ? ` عند وصول البضاعة في ${fmtDate(s.eta, "ar")}` : ""}.`), primary: message(s.broker) };

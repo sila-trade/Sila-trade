@@ -41,7 +41,7 @@ describe("the declaration before the goods arrive", () => {
     expect(preparable(s)).toBe(true);
     expect(prepareBlockers(st, s, brokerActor()).map((b) => b.code)).toEqual([]);
     const p = planOf(s.broker!);
-    expect(p?.title).toBe("Prepare the declaration");
+    expect(p?.title).toBe("Approve and sign the declaration");
     expect(p?.body).toMatch(/approved and filed in the customs system against the delivery order/);
   });
 

@@ -299,7 +299,7 @@ function matrix(k) {
   async function declaration(R, who) {
     const clerk = R.parties.clerk.page, brk = R.parties.broker.page;
     await go(clerk, `/broker/declaration/?id=${R.id}`, 1800);
-    const prep = clerk.getByRole("button", { name: /Prepare the declaration/ });
+    const prep = clerk.getByRole("button", { name: /Prepare the declaration|Send to a licensed broker to sign/ });
     if (await prep.count() && await prep.isEnabled()) { await prep.click(); await clerk.waitForTimeout(1500); await signIfAsked(clerk, R.parties.clerk); R.log(R.parties.clerk, "prepares the declaration"); }
     await go(brk, `/broker/declaration/?id=${R.id}`, 1800);
     R.view(R.parties.broker, `declaration: ${(await main(brk)).split("\n").filter(Boolean).slice(0, 25).join(" / ")}`);

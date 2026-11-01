@@ -2460,7 +2460,9 @@ function moveOnce(): boolean {
   // the broker: prepares the declaration, has it approved, files it in MicroClear, each when its step says so
   if (s.broker) {
     const d = s.declaration, p = planOf(s.broker), go = !!p && (p.tone === "do" || p.tone === "fix");
-    if (go && d.state === "not_ready" && /prepare/i.test(p!.title) && !refusals(prepareBlockers(st, s, actor(s.broker))).length) { doing(s.broker, "prepares the declaration", () => COMMANDS.prepareDeclaration(st, actor(s.broker!), id)); return true; }
+    // (a licensed broker's "Approve and sign" prepares and approves in one go, the clerk's sends it to one: each is the
+    // same two acts, prepare then approve; the owner, 2 November)
+    if (go && d.state === "not_ready" && /prepare|approve and sign|send the declaration/i.test(p!.title) && !refusals(prepareBlockers(st, s, actor(s.broker))).length) { doing(s.broker, "prepares the declaration", () => COMMANDS.prepareDeclaration(st, actor(s.broker!), id)); return true; }
     if (go && d.state === "draft" && /approve/i.test(p!.title) && !refusals(approveBlockers(st, s, licensed(s.broker))).length) { doing(s.broker, "approves the declaration", () => COMMANDS.approveDeclaration(st, licensed(s.broker!), id)); return true; }
     // (with the filing package Sila made on the server for the file's check report: api.ts)
     // (where the walk records what MicroClear shows after, the broker keeps MicroClear's printout on the file with the number)

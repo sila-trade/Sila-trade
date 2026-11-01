@@ -225,10 +225,10 @@ let t;
   const rs = ready.shipments.find((x) => x.id === fileId);
   ok(rs?.checklist.filter(before).every((i) => i.state === "checked"), `every document the declaration is made from is in and checked (${rs?.checklist.filter((i) => before(i) && i.state !== "checked").map((i) => `${i.type} ${i.state}`).join(", ") || "all"})`);
   await clerk.goto(`${B}/broker/declaration/?id=${fileId}`); await clerk.waitForTimeout(1800);
-  const prep = clerk.getByRole("button", { name: /Prepare the declaration/ });
+  const prep = clerk.getByRole("button", { name: /Prepare the declaration|Send to a licensed broker to sign/ });
   if (await prep.count()) { await prep.click(); await clerk.waitForTimeout(1500); }
   // a flag on the file (a sender not yet verified, say) is shown first; the broker goes ahead past it
-  { const anyway = clerk.getByRole("button", { name: /Prepare it anyway/ }); if (await anyway.count()) { await anyway.click(); await clerk.waitForTimeout(1500); } }
+  { const anyway = clerk.getByRole("button", { name: /Prepare it anyway|Send it anyway/ }); if (await anyway.count()) { await anyway.click(); await clerk.waitForTimeout(1500); } }
   await clerk.goto(`${B}/broker/declaration/?id=${fileId}`); await clerk.waitForTimeout(1500);
   const clerkView = await main(clerk);
   ok(/Only a licensed broker can approve it/.test(clerkView) && !(await clerk.getByRole("button", { name: /Approve and sign/ }).count()), "the clerk prepares the declaration; only a licensed broker can approve it");

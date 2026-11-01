@@ -275,8 +275,8 @@ let t;
   const ready = await until(brk, (st) => fileOf(st)?.checklist.every((i) => i.state === "checked"), 20000);
   ok(fileOf(ready)?.checklist.every((i) => i.state === "checked"), `every document is in and checked (${fileOf(ready)?.checklist.filter((i) => i.state !== "checked").map((i) => `${i.type} ${i.state}`).join(", ") || "all"})`);
   await clerk.goto(`${B}/broker/declaration/?id=${fileId}`); await clerk.waitForTimeout(1800);
-  await clerk.getByRole("button", { name: /Prepare the declaration/ }).click().catch(() => {}); await clerk.waitForTimeout(1500);
-  { const anyway = clerk.getByRole("button", { name: /Prepare it anyway/ }); if (await anyway.count()) { await anyway.click(); await clerk.waitForTimeout(1500); } }
+  await clerk.getByRole("button", { name: /Prepare the declaration|Send to a licensed broker to sign/ }).click().catch(() => {}); await clerk.waitForTimeout(1500);
+  { const anyway = clerk.getByRole("button", { name: /Prepare it anyway|Send it anyway/ }); if (await anyway.count()) { await anyway.click(); await clerk.waitForTimeout(1500); } }
   await brk.goto(`${B}/broker/declaration/?id=${fileId}`); await brk.waitForTimeout(1800);
   await brk.getByRole("button", { name: /Approve and sign/ }).click();
   await signHere(brk, PW.broker, /Approve declaration/);

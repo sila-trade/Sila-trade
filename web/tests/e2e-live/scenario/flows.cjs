@@ -348,7 +348,7 @@ function flows(k) {
   /** the clerk prepares the declaration, the licensed broker approves it (signed): Sila's last step on the file */
   async function declare(clerk, brk, id) {
     await go(clerk, `/broker/declaration/?id=${id}`);
-    const prep = clerk.getByRole("button", { name: /Prepare the declaration/ });
+    const prep = clerk.getByRole("button", { name: /Prepare the declaration|Send to a licensed broker to sign/ });
     if (await prep.count()) { await prep.click(); await clerk.waitForTimeout(1500); }
     await go(clerk, `/broker/declaration/?id=${id}`, 1500);
     ok(/Only a licensed broker can approve it/.test(await main(clerk)), `${id}: the clerk prepares the declaration; only a licensed broker can approve it`);

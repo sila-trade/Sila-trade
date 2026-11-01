@@ -118,45 +118,48 @@ function Inner() {
   // a difference a check only flags: the licensed broker sees it before signing, and may approve past it
   const flagged = toApprove.filter((x) => x.code === "flagged" || x.code === "to_confirm" || ((x.code === "missing" || x.code === "not_released") && !held.includes(x)));
   // by sea and air MicroClear files it against the delivery order, which the shipping agent issues after arrival
-  const noOrder = d.state === "draft" && s.mode !== "land" && s.checklist.some((i) => i.type === "DO" && isOpen(i));
+  const noOrder = (d.state === "draft" || d.state === "not_ready") && s.mode !== "land" && s.checklist.some((i) => i.type === "DO" && isOpen(i));
 
   // where the declaration stands, in one line: who acts next
-  const status = d.state === "not_ready" ? (!toPrepare.length ? tx("Ready to prepare", "جاهز للإعداد") : tx(`Ready to prepare, ${toPrepare.length} still open`, `جاهز للإعداد، ${toPrepare.length} لم تكتمل`))
-    : d.state === "draft" ? (me.licensed ? tx("Waiting for your approval", "بانتظار اعتمادكم") : tx(`Waiting for ${L(approver?.name ?? { en: "a licensed broker", ar: "مخلّص مرخّص" })} to approve`, `بانتظار اعتماد ${L(approver?.name ?? { en: "a licensed broker", ar: "مخلّص مرخّص" })}`))
+  const status = d.state === "not_ready" || d.state === "draft"
+    ? (me.licensed ? (!toPrepare.length ? tx("Ready for you to approve and sign", "جاهز لاعتمادكم وتوقيعكم") : tx(`Ready to sign once ${toPrepare.length} more ${toPrepare.length === 1 ? "is" : "are"} in`, `جاهز للتوقيع بعد اكتمال ${toPrepare.length}`))
+      : tx(`Waiting for ${L(approver?.name ?? { en: "a licensed broker", ar: "مخلّص مرخّص" })} to approve and sign`, `بانتظار اعتماد ${L(approver?.name ?? { en: "a licensed broker", ar: "مخلّص مرخّص" })} وتوقيعه`))
     : d.state === "approved" ? tx("Approved. File it in the customs system, then record its number here", "معتمد. قدّموه في النظام الجمركي ثم سجّلوا رقمه هنا")
     // filed: the last step says so, with the customs system's number
     : undefined;
 
-  // the three steps: prepare, approve, and filing in MicroClear from this sheet, recorded here with MicroClear's number
-  const order = ["not_ready", "draft", "approved"] as const;
+  // the steps: approve and sign (Sila fills the sheet in: nothing to prepare; the owner, 2 November), filing in MicroClear
+  // from this sheet, recorded here with MicroClear's number, and the release
+  const order = ["draft", "approved"] as const;
   const noOk = /^[A-Za-z0-9][A-Za-z0-9/.-]{2,39}$/.test(filedNo.trim());
   // a file recorded further along before Sila stopped at the approval: every step done
   // (filed: the release is the step in hand until the importer or the broker marks it)
-  const at = d.release ? order.length + 1 : order.indexOf(d.state as (typeof order)[number]) < 0 ? order.length : order.indexOf(d.state as (typeof order)[number]);
+  const stateAt = d.state === "not_ready" ? "draft" : d.state;
+  const at = d.release ? order.length + 1 : order.indexOf(stateAt as (typeof order)[number]) < 0 ? order.length : order.indexOf(stateAt as (typeof order)[number]);
   const steps: { now: string; done: string; hint: string; meta?: React.ReactNode; body?: React.ReactNode }[] = [
     {
-      now: tx("Prepare", "الإعداد"), done: tx("Prepared", "أُعدّ"),
-      hint: tx("Sila fills it in from the checked documents. Anyone on your team can prepare it.", "تملؤه صلة من المستندات المفحوصة، ويمكن لأي عضو في فريقكم إعداده."),
-      meta: d.preparedBy && <>{who(d.preparedBy)} · {when(d.preparedAt)}</>,
-      body: refusals(toPrepare).length ? <p className="text-muted">{L(refusals(toPrepare)[0].reason)}</p>
-        : <><p className="text-muted">{!toPrepare.length ? tx("Every document is in and checked.", "اكتملت المستندات وفُحصت كلها.") : tx("What's still open is listed on this sheet. You can prepare it now, or once it's done.", "ما لم يكتمل مذكور في هذه الورقة. يمكنكم إعداده الآن، أو بعد اكتماله.")}</p>
-          <GoAhead open={flags(toPrepare)} listed anyway={tx("Prepare it anyway", "أعدّوه على أي حال")} onGo={() => prepareDeclaration(me.actor, s.id)} className={cx(btn.primary, "w-full")}><FileCheck2 className="size-4" />{tx("Prepare the declaration", "أعدّوا البيان")}</GoAhead></>,
-    },
-    {
-      now: tx("Approve", "الاعتماد"), done: tx("Approved", "اعتُمد"),
-      hint: tx("A licensed broker checks it and signs.", "يراجعه مخلّص مرخّص ويوقّع."),
+      now: tx("Approve and sign", "الاعتماد والتوقيع"), done: tx("Approved and signed", "اعتُمد ووُقّع"),
+      hint: tx("Sila fills it in from the checked documents; a licensed broker checks it and signs.", "تملؤه صلة من المستندات المفحوصة، ويراجعه مخلّص مرخّص ويوقّع."),
       meta: d.approvedBy && <>{who(d.approvedBy)} · {when(d.approvedAt)}</>,
       body: me.licensed
-        ? <><p className="text-muted">{tx(`Prepared by ${who(d.preparedBy)}. Review what you approve: the values and the documents as filed, then sign.`, `أعدّه ${who(d.preparedBy)}. راجعوا ما تعتمدونه: القيم والمستندات كما تُقدَّم، ثم وقّعوا.`)}</p>
+        ? <>{refusals(toPrepare).length ? <p className="text-muted">{L(refusals(toPrepare)[0].reason)}</p>
+            : <p className="text-muted">{!toPrepare.length ? tx("Every document is in and checked. Review what you sign: the values and the documents as filed.", "اكتملت المستندات وفُحصت كلها. راجعوا ما توقّعونه: القيم والمستندات كما تُقدَّم.") : tx("What's still open is listed on this sheet: sign once it's in.", "ما لم يكتمل مذكور في هذه الورقة: وقّعوا بعد اكتماله.")}</p>}
           {/* the arrival comes with the transport document, from whoever books the carriage: until then, not approvable */}
           {held.length > 0 && <ul className="space-y-1.5 rounded-xl bg-warn-soft px-3 py-2.5 text-[12.5px] text-fg">{held.map((x, i) => <li key={i}>{L(x.reason)}</li>)}</ul>}
           {flagged.map((x, i) => <p key={i} className="text-[12.5px] text-warn">{L(x.reason)}</p>)}
           {!held.length && noOrder && <p className="text-muted">{tx(`The customs system files it against the delivery order, which ${AGENT_NAME[s.mode === "air" ? "air" : "sea"].en} issues when the goods arrive: approve it once the order is in.`, `يُقدَّم في النظام الجمركي مقابل إذن التسليم الذي يصدره ${AGENT_NAME[s.mode === "air" ? "air" : "sea"].ar} عند وصول البضاعة: اعتمدوه بعد وروده.`)}</p>}
           <div className="grid gap-2 sm:grid-cols-2">
             <Link href={pkg} className={cx(btn.secondary, "w-full")}><FileDown className="size-4" />{tx("Review the filing package", "راجعوا ملف التقديم")}</Link>
-            <button disabled={held.length > 0} onClick={() => setSign(true)} className={cx(btn.primary, "w-full")}><PenLine className="size-4" />{tx("Approve and sign", "اعتمدوا ووقّعوا")}</button>
+            {/* (from the sheet as Sila filled it in: past what only flags, once confirmed; signing prepares and approves) */}
+            {d.state === "not_ready"
+              ? <GoAhead open={flags(toPrepare)} listed anyway={tx("Sign it anyway", "وقّعوه على أي حال")} onGo={() => setSign(true)} className={cx(btn.primary, "w-full")}><PenLine className="size-4" />{tx("Approve and sign", "اعتمدوا ووقّعوا")}</GoAhead>
+              : <button disabled={held.length > 0} onClick={() => setSign(true)} className={cx(btn.primary, "w-full")}><PenLine className="size-4" />{tx("Approve and sign", "اعتمدوا ووقّعوا")}</button>}
           </div></>
-        : <p className="text-muted">{tx(`Prepared by ${who(d.preparedBy)}. Only a licensed broker can approve it${approver ? `: ${L(approver.name)} has been told` : ""}.`, `أعدّه ${who(d.preparedBy)}. لا يعتمده إلا مخلّص مرخّص${approver ? `، وقد أُبلغ ${L(approver.name)}` : ""}.`)}</p>,
+        // (without the licence: it passes the sheet to the brokerage's licensed brokers, who are told)
+        : d.state === "draft"
+          ? <p className="text-muted">{tx(`Only a licensed broker approves and signs it${approver ? `: ${L(approver.name)} has been told` : ""}.`, `لا يعتمده ويوقّعه إلا مخلّص مرخّص${approver ? `، وقد أُبلغ ${L(approver.name)}` : ""}.`)}</p>
+          : <><p className="text-muted">{tx("Only a licensed broker approves and signs it.", "لا يعتمده ويوقّعه إلا مخلّص مرخّص.")}</p>
+            <GoAhead open={flags(toPrepare)} listed anyway={tx("Send it anyway", "أرسلوه على أي حال")} onGo={() => prepareDeclaration(me.actor, s.id)} className={cx(btn.primary, "w-full")}><FileCheck2 className="size-4" />{tx("Send to a licensed broker to sign", "أرسلوه إلى مخلّص مرخّص للتوقيع")}</GoAhead></>,
     },
     {
       now: tx("File in the customs system", "التقديم في النظام الجمركي"), done: tx("Filed in the customs system", "قُدّم في النظام الجمركي"),
@@ -349,7 +352,7 @@ function Inner() {
       </Card>
       <SignDrawer open={sign} onClose={() => setSign(false)} tone="broker" act={{ name: "approveDeclaration", subject: s.id }} title={tx(`Approve the declaration for ${s.id}`, `اعتماد البيان للملف ${s.id}`)}
         fields={[{ label: tx("File", "الملف"), value: s.id, mono: true }, { label: tx("Importer", "المستورد"), value: L(imp.name) }, { label: tx("Lines", "البنود"), value: String(lines.length) }, { label: tx("HS codes", "الرموز"), value: lines.map((l) => l.hs).join(", "), mono: true }, { label: tx("Invoice total", "إجمالي الفاتورة"), value: `${inv?.currency ?? ""} ${n(shipped?.total ?? 0)}` }]}
-        confirmLabel={tx("Approve declaration", "اعتمدوا البيان")} onSigned={() => approveDeclaration(me.actor, s.id)} />
+        confirmLabel={tx("Approve declaration", "اعتمدوا البيان")} onSigned={() => void (async () => { if (d.state === "not_ready") await prepareDeclaration(me.actor, s.id); await approveDeclaration(me.actor, s.id); })()} />
     </>
   );
 }

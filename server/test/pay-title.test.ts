@@ -240,7 +240,7 @@ describe("payment and title, every combination", () => {
     }
     // the broker prepares the declaration once everything it is made from is in, before the goods arrive and before any
     // bank's release; it is approved against the delivery order, after arrival
-    plan("mirqab", "all in", /^Prepare the declaration$/, "do");
+    plan("mirqab", "all in", /^Approve and sign the declaration$/, "do");
     if (refusals(prepareBlockers(st, file(), actor("mirqab"))).length) fail("all in", "the declaration can't be prepared");
     // preparing isn't declaring: by road the broker prepares while the bank still holds the goods
     if (d.mode === "land" && held && prepareBlockers(st, file(), actor("mirqab")).some((b) => b.code === "bank_release")) fail("all in", "by road, preparing waits on the bank");
