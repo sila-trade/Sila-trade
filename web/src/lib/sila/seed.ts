@@ -143,8 +143,7 @@ const DEFS: Def[] = [
       line({ desc: b("Chest freezers, 300 L", "مجمدات أفقية، 300 لتر"), hs: "841830000000", qty: 90, unit: "pcs", unitPrice: 214, netKg: 3780, grossKg: 4230, packages: 90, origin: "TR" }),
     ],
     refs: { invoice: "JAD-26-7731", bl: "PGLU2690550", do: "DO-SWK-26-18820", container: "PGLU 448120-2" },
-    // (Turkish goods from the seller's Jebel Ali free zone stock: the UAE declaration shows no duty paid there, so Kuwait charges it)
-    submit: [{ type: "INV", at: -9 }, { type: "PL", at: -9 }, { type: "ENTRYDECL", at: -9 }, { type: "BL", at: -6, ebl: { surrendered: -2 } }, { type: "GTEC", at: -11 }, { type: "KTIR", at: -10 }, { type: "CHEM", at: -5, by: "gulf" }, { type: "AGENCY", at: -4, by: "mirqab" }, { type: "DO", at: -1, by: "gma" }],
+    submit: [{ type: "INV", at: -9 }, { type: "PL", at: -9 }, { type: "BL", at: -6, ebl: { surrendered: -2 } }, { type: "GTEC", at: -11 }, { type: "KTIR", at: -10 }, { type: "CHEM", at: -5, by: "gulf" }, { type: "AGENCY", at: -4, by: "mirqab" }, { type: "DO", at: -1, by: "gma" }],
     shared: true, reviewed: -3, decl: { state: "approved", preparedBy: "p-ravi", approvedBy: "p-khalid", at: -1 } },
   // released last week
   { id: "SF-26-0361", goods: b("Cotton woven fabrics", "أقمشة قطنية منسوجة"), category: "general", mode: "sea", country: "CN", place: b("Ningbo-Zhoushan, China", "نينغبو-تشوشان، الصين"), post: "shuwaikh",
@@ -498,7 +497,7 @@ function seedWorld(nowIso: string): State {
 
 function buildShipment(st: State, d: Def, at: (days: number, hour?: number) => string): Shipment {
   const s: Shipment = {
-    id: d.id, goods: d.goods, category: d.category, mode: d.mode, origin: { country: d.country, place: d.place, ...(d.from ? { from: d.from } : {}) }, post: d.post,
+    id: d.id, goods: d.goods, category: d.category, mode: d.mode, origin: { country: d.country, place: d.place, ...(d.from ? { from: d.from } : {}), ...(d.from && st.orgs[d.exporter]?.freeZone && st.orgs[d.exporter].country === d.from ? { freeZone: true as const } : {}) }, post: d.post,
     etd: at(d.etd, 10), eta: at(d.eta, 6), importer: d.importer, exporter: d.exporter, forwarder: d.forwarder, agent: d.agent, broker: d.broker,
     currency: d.currency, incoterm: d.incoterm, payment: d.payment, ...(d.payment === "cad" ? { collection: "dp" as const } : {}), lines: d.lines, refs: d.refs, checklist: [], docs: [], checks: [],
     declaration: { state: "not_ready" }, customs: { shared: !!d.shared, questions: [], notes: [], views: [] }, events: [],

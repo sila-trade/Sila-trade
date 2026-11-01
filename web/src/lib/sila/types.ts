@@ -730,7 +730,8 @@ export type Shipment = {
    * as UN/LOCODE names it (`locode`, its five-character code) */
   /** where the goods leave from: the place once known (the importer may not know it when it opens the file; the
    * transport document's port of loading fills it in) */
-  origin: { country: string; place?: Bi; from?: string; locode?: string };
+  /** `freeZone`: the goods leave from a free zone in the `from` country, never entered there (GCC customs union: imports from outside) */
+  origin: { country: string; place?: Bi; from?: string; locode?: string; freeZone?: true };
   post: string; // arrival post id
   /** when the goods leave and arrive, once known: rough from the proforma or a booking, then the carrier's; not needed
    * to open the file, and deadlines that count from them start once they are set */

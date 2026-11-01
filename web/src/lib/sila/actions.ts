@@ -667,6 +667,8 @@ export type NewShipment = {
   /** the goods are their lines in Kuwait's tariff (`codes`, or `lines`): their name and kind come from it; these two
    * only stand in where the tariff isn't loaded (the browser's demo, for a moment) */
   goods?: Bi; category?: Goods; mode: Mode; country: string; from?: string; place?: Bi; post: string;
+  /** the goods leave from a free zone in the `from` country (a seller registered in one always ships from it) */
+  freeZone?: boolean;
   /** when the goods ship and arrive, if the importer knows them yet: a booking or the transport document gives them later */
   etd?: string; eta?: string;
   /** the supplier: the importer names it; a broker opening a file for a client leaves it to the client (nameSupplier) */
@@ -856,7 +858,8 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
     while (st.shipments.some((s) => s.id === id)) id = `SF-26-0${Math.floor(Math.random() * 900 + 100)}`;
   }
   const s: Shipment = {
-    id, goods, category: kw ? goodsOf(kw) : d.category ?? "general", mode: d.mode, origin: { country: d.country, ...(at ? { place: { en: at.name, ar: at.name }, locode: at.code } : {}), ...(d.from && d.from !== d.country ? { from: d.from } : {}) }, post: d.post,
+    id, goods, category: kw ? goodsOf(kw) : d.category ?? "general", mode: d.mode, origin: { country: d.country, ...(at ? { place: { en: at.name, ar: at.name }, locode: at.code } : {}), ...(d.from && d.from !== d.country ? { from: d.from } : {}),
+      ...(d.from && d.from !== d.country && (d.freeZone || (!!d.exporter && !!st.orgs[d.exporter]?.freeZone && st.orgs[d.exporter].country === d.from)) ? { freeZone: true as const } : {}) }, post: d.post,
     ...(d.etd ? { etd: d.etd } : {}), ...(d.eta ? { eta: d.eta } : {}),
     importer, exporter: d.exporter ?? "", forwarder: d.forwarder, broker: asking ? undefined : d.broker, ...(d.awaitingBroker ? { awaitingBroker: d.awaitingBroker } : {}), currency: d.currency, incoterm: d.incoterm.trim(), ...(d.termsCode ? { termsCode: d.termsCode } : {}), payment: d.payment, ...(d.payment === "cad" ? { collection: d.collection ?? "dp" } : {}), ...(d.billKind ? { billKind: d.billKind } : {}),
     lines: d.lines ?? (d.codes?.length ? standInLines(id, goods, d.country, d.codes, d.value) : []),
@@ -1139,6 +1142,8 @@ function loadedAt(st: State, s: Shipment, pol?: Bi, code?: string) {
     const cc = code.slice(0, 2).toUpperCase();
     if (cc === s.origin.country) delete s.origin.from; else s.origin.from = cc;
   }
+  // (a free zone was said of the country the file named: loaded in another, it doesn't hold)
+  if (s.origin.from !== was) delete s.origin.freeZone;
   addEvent(s, now(), b(`Leaves from ${pol.en}, as the transport document says`, `تغادر من ${pol.ar} كما في مستند النقل`), b("Sila", "صلة"));
   if (s.origin.from === was) return;
   const moved = recarry(st, s);
@@ -3008,7 +3013,7 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
     // the importer's own lines take it (the supplier's invoice states each line's own); the goods still leave from where
     // they did
     const from = s.origin.from ?? s.origin.country;
-    s.origin = { country: c.origin, ...(from !== c.origin ? { from } : {}), ...(s.origin.place ? { place: s.origin.place } : {}), ...(s.origin.locode ? { locode: s.origin.locode } : {}) };
+    s.origin = { country: c.origin, ...(from !== c.origin ? { from } : {}), ...(from !== c.origin && s.origin.freeZone ? { freeZone: true as const } : {}), ...(s.origin.place ? { place: s.origin.place } : {}), ...(s.origin.locode ? { locode: s.origin.locode } : {}) };
     s.lines = s.lines.map((l) => (l.estimate ? { ...l, origin: c.origin! } : l));
     // the certificate of origin's form follows (GCC, Arab, other), and the goods' approvals by origin
     const moved = recarry(st, s), goods = retariff(st, s);

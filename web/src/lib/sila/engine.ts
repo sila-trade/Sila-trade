@@ -113,7 +113,8 @@ export function ruleApplies(r: Rule, s: Pick<Shipment, "mode" | "origin" | "cate
   if (r.when.modes && !r.when.modes.includes(s.mode)) return false;
   if (r.when.origin === "gcc" && !GCC.includes(s.origin.country)) return false;
   if (r.when.origin === "non_gcc" && GCC.includes(s.origin.country)) return false;
-  if (r.when.from === "gcc" && !(s.origin.from && s.origin.from !== s.origin.country && GCC.includes(s.origin.from))) return false;
+  // (goods from a free zone there never entered the GCC: they are imports from outside, charged in Kuwait)
+  if (r.when.from === "gcc" && (!(s.origin.from && s.origin.from !== s.origin.country && GCC.includes(s.origin.from)) || s.origin.freeZone)) return false;
   if ((r.when.origin === "arab" || r.when.origin === "other") && originGroup(s.origin.country) !== r.when.origin) return false;
   if (!aboutGoods(r)) return true;
   if (kw) return tariffMatch(r, kw, s).hit;
@@ -1939,7 +1940,8 @@ function originCheck(st: Pick<State, "docs" | "orgs">, s: Shipment, inv?: Doc): 
   // what is in question then is the claim, not the certificate's agreement
   if (claim?.state === "fail" || claim?.state === "warn") return { key: "origin", label: b("Duty-free origin claim", "الإعفاء من الرسوم بالمنشأ"), state: "warn", docs: [coo.id], detail: originLine(claim) };
   const form = claim ? (claim.group === "gcc" ? b("GCC certificate", "الشهادة الخليجية") : b("Arab certificate", "الشهادة العربية")) : b("certificate", "الشهادة");
-  const via = s.origin.from && s.origin.from !== s.origin.country ? b(`; shipped from ${landIn(s.origin.from).en}`, `؛ شُحنت من ${land(s.origin.from).ar}`) : b("", "");
+  const via = s.origin.from && s.origin.from !== s.origin.country ? s.origin.freeZone ? b(`; shipped from a free zone in ${landIn(s.origin.from).en}`, `؛ شُحنت من منطقة حرة في ${land(s.origin.from).ar}`)
+    : b(`; shipped from ${landIn(s.origin.from).en}`, `؛ شُحنت من ${land(s.origin.from).ar}`) : b("", "");
   const free = claim?.producer ? b(`; produced by ${claim.producer.short.en}, duty-free`, `؛ من إنتاج ${claim.producer.short.ar}، معفاة من الرسوم`) : b("", "");
   return { key: "origin", label, state: "pass", docs: [inv.id, coo.id],
     detail: b(`${where.en} on the file, the invoice and the ${form.en} (${body.en})${free.en}${via.en}`, `${where.ar} في الملف والفاتورة و${form.ar} (${body.ar})${free.ar}${via.ar}`) };

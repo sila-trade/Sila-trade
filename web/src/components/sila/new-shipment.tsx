@@ -93,7 +93,8 @@ type Form = {
   bulk?: boolean;
   /** by road: under one multimodal bill from origin (by sea to a GCC port, then by truck), not the road consignment note */
   multimodal?: boolean;
-  /** where the goods ship from, asked when the supplier's country isn't where they are made: that country, or the supplier's */
+  /** where the goods ship from, asked when the supplier's country isn't where they are made: that country, the supplier's,
+   * or a free zone there ("fz") */
   leaves?: string;
   /** paid through a credit or a collection against payment: financed by the importer's bank, or not ("") */
   financing?: Financing | "";
@@ -211,10 +212,16 @@ function Wizard() {
   const claims = !!supplierCountry && originGroup(supplierCountry) !== "other";
   const country = f.origin || (claims ? "" : supplierCountry);
   const group = country ? originGroup(country) : undefined;
-  // where they ship from: a supplier selling goods made elsewhere ships them straight from there, or from its own stock;
-  // the importer says which (the transport document's port of loading then confirms it)
-  const twoWays = !!supplierCountry && !!country && supplierCountry !== country;
-  const leaves = twoWays ? ([country, supplierCountry].includes(f.leaves ?? "") ? f.leaves! : "") : supplierCountry || country;
+  // where they ship from: a supplier selling goods made elsewhere ships them straight from there, from its own stock, or,
+  // in a GCC country, from a free zone there (goods that never entered the GCC); the importer says which, and the transport
+  // document's port of loading then confirms the country. A seller registered in a free zone ships from it.
+  const zone = f.exporter && f.exporter !== "__new" ? st.orgs[f.exporter]?.freeZone : undefined;
+  const gccSeller = GCC.includes(supplierCountry);
+  const ways = !!supplierCountry && !!country && supplierCountry !== country
+    ? [country, ...(zone && gccSeller ? [] : [supplierCountry]), ...(gccSeller ? ["fz"] : [])] : [];
+  const way = ways.includes(f.leaves ?? "") ? f.leaves! : "";
+  const fromZone = way === "fz";
+  const leaves = ways.length ? (fromZone ? supplierCountry : way) : supplierCountry || country;
   // goods of an origin the law bars outright open no file either (the boycott law)
   const barred = barredOrigin(country);
   const mode = f.mode || undefined;
@@ -249,7 +256,7 @@ function Wizard() {
 
   const draft: Shipment = {
     id: "draft", goods, category, mode: mode ?? "sea", payment: f.payment || undefined, ...(f.payment === "cad" ? { collection: f.collection ?? "dp" } : {}),
-    ...(mode === "sea" && f.bill ? { billKind: f.bill } : {}), ...(telex ? { originals: { how: "telex" as const } } : {}), origin: { country, ...(leaves && leaves !== country ? { from: leaves } : {}) }, post,
+    ...(mode === "sea" && f.bill ? { billKind: f.bill } : {}), ...(telex ? { originals: { how: "telex" as const } } : {}), origin: { country, ...(leaves && leaves !== country ? { from: leaves, ...(fromZone ? { freeZone: true as const } : {}) } : {}) }, post,
     // a new supplier and a new forwarder each stand in under their own id, so the preview names each one's documents right
     importer: importer || "x", exporter: f.exporter === "__new" ? "__new_supplier" : f.exporter || "x",
     forwarder: fwdPick === "__new" ? "__new_forwarder" : fwdPick || undefined, broker: broker || undefined,
@@ -292,7 +299,7 @@ function Wizard() {
 
   const ok: Record<Step, boolean> = {
     client: !!importer,
-    supplier: !!f.exporter && (f.exporter !== "__new" || (!!f.newName.trim() && isEmail(f.newEmail) && !!f.newCountry)) && !!country && !barred && (!twoWays || !!leaves),
+    supplier: !!f.exporter && (f.exporter !== "__new" || (!!f.newName.trim() && isEmail(f.newEmail) && !!f.newCountry)) && !!country && !barred && (!ways.length || !!way),
     goods: codesOk && (!forBroker || (!!country && !barred)),
     deal: !!mode && !!incoterm && !!f.payment && (mode !== "sea" || !!f.bill),
     transport: !!post && fwdOk,
@@ -315,7 +322,7 @@ function Wizard() {
     const to = appointing ? undefined : broker || undefined;
     // the goods' lines stand in for the invoice's until the supplier sends it; their name and kind come from the tariff
     const id = await createShipment(me.actor, {
-      mode: mode!, country, from: leaves || undefined, post, exporter, forwarder, broker: to, ...(!to && waiting ? { awaitingBroker: waiting } : {}),
+      mode: mode!, country, from: leaves || undefined, ...(fromZone ? { freeZone: true } : {}), post, exporter, forwarder, broker: to, ...(!to && waiting ? { awaitingBroker: waiting } : {}),
       currency: f.currency, incoterm: `${incoterm} ${named}`.trim(), ...(arrival?.locode ? { termsCode: arrival.locode } : {}), codes: f.codes, value: Number(f.value) || undefined,
       // with a broker still to accept, the file is shared once they do
       // (a broker invited now: its appointment, signed once it registers, carries the consent)
@@ -434,18 +441,26 @@ function Wizard() {
         return r ? <p className="text-[12px] text-muted">{L(r.label ?? DOC.COO.name)}: {lowerFirst(L(r.note))}.</p>
           : group === "other" ? <p className="text-[12px] text-muted">{tx("No certificate of origin: the supplier's invoice states the goods' origin and certifies it (Customs Instruction 43/2024). Where it doesn't, one is asked.", "لا شهادة منشأ: تذكر فاتورة المورد منشأ البضاعة وتصدّقه (التعليمات الجمركية 43/2024)، وإلا طُلبت شهادة.")}</p> : null;
       })()}
-      {twoWays && !barred && <div className="mt-3">
+      {ways.length > 0 && !barred && <div className="mt-3">
         <p className={cx(label, "mb-0")}>{tx("Where do the goods ship from?", "من أين تُشحن البضاعة؟")}</p>
         <div className="mt-1.5 grid gap-2">
-          {([[country, tx(`Straight from where they are made: ${supplier} only sells them.`, `مباشرة من بلد صنعها: ${supplier} بائعها فقط.`)],
-            [supplierCountry, tx(`From ${supplier}'s stock there.`, `من مخزون ${supplier} هناك.`)]] as const).map(([k, h]) => (
-            <button key={k} onClick={() => set({ leaves: k })} className={choice(leaves === k)}>
-              <span className="block font-medium text-fg">{L(COUNTRY[k] ?? { en: k, ar: k })}</span><span className="mt-0.5 block text-[12px] text-muted">{h}</span>
-            </button>
-          ))}
+          {ways.map((k) => {
+            const [n, h] = k === "fz"
+              ? [tx("Free zone", "منطقة حرة"), zone ? tx(`${supplier}'s stock in the ${zone.en}.`, `مخزون ${supplier} في ${zone.ar}.`)
+                : tx(`${supplier}'s stock in a free zone in ${L(COUNTRY[supplierCountry])}.`, `مخزون ${supplier} في منطقة حرة في ${L(COUNTRY[supplierCountry])}.`)]
+              : [L(COUNTRY[k] ?? { en: k, ar: k }), k === country ? tx(`Straight from where they are made: ${supplier} only sells them.`, `مباشرة من بلد صنعها: ${supplier} بائعها فقط.`)
+                : tx(`From ${supplier}'s stock there.`, `من مخزون ${supplier} هناك.`)];
+            return (
+              <button key={k} onClick={() => set({ leaves: k })} className={choice(way === k)}>
+                <span className="block font-medium text-fg">{n}</span><span className="mt-0.5 block text-[12px] text-muted">{h}</span>
+              </button>
+            );
+          })}
         </div>
+        {/* goods from a free zone never entered the GCC: imports from outside, charged in Kuwait (the GCC customs union, item 4) */}
+        {fromZone && <p className="mt-1.5 text-[12px] text-muted">{tx("Goods from a free zone are treated as imported from outside the GCC: Kuwait charges the duty.", "تُعامل البضاعة الخارجة من منطقة حرة معاملة المستوردة من خارج دول المجلس: تُحصّل الكويت الرسوم.")}</p>}
         {/* goods made outside the GCC that leave from a GCC country entered the customs union there (GCC single point of entry) */}
-        {leaves === supplierCountry && GCC.includes(supplierCountry) && !GCC.includes(country) && <p className="mt-1.5 text-[12px] text-muted">{tx(`The goods entered the GCC in ${L(COUNTRY[supplierCountry])}: its customs declaration is asked. Where it shows the duty paid there, Kuwait doesn't charge it again.`, `دخلت البضاعة دول المجلس في ${L(COUNTRY[supplierCountry])}: يُطلب بيانها الجمركي هناك. وإذا أثبت سداد الرسوم، لا تُحصّل مرة أخرى في الكويت.`)}</p>}
+        {way === supplierCountry && GCC.includes(supplierCountry) && !GCC.includes(country) && <p className="mt-1.5 text-[12px] text-muted">{tx(`The goods entered the GCC in ${L(COUNTRY[supplierCountry])}: its customs declaration is asked. Where it shows the duty paid there, Kuwait doesn't charge it again.`, `دخلت البضاعة دول المجلس في ${L(COUNTRY[supplierCountry])}: يُطلب بيانها الجمركي هناك. وإذا أثبت سداد الرسوم، لا تُحصّل مرة أخرى في الكويت.`)}</p>}
       </div>}
     </div>
   );

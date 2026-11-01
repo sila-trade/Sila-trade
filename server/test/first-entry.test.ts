@@ -82,6 +82,25 @@ describe("foreign goods by sea or air from another GCC country", () => {
     expect(st.docs[bill(back).doc!].pol?.en).toBe("Shanghai");
     expect(file(back).origin.from).toBeUndefined();
   });
+
+  it("asks nothing of goods from a free zone there: they never entered the GCC, and Kuwait charges the duty", () => {
+    // (GCC Secretariat, the customs union, item 4: imports from the free zones are imports from outside the GCC)
+    const fz = bySea({ from: "SA", freeZone: true });
+    expect(file(fz).origin).toMatchObject({ from: "SA", freeZone: true });
+    expect(entry(fz)).toBeUndefined();
+    // a seller registered in a free zone ships from it, whatever the opening said
+    const jafza = COMMANDS.createShipment(st, imp, { mode: "sea", country: "TR", from: "AE", post: "shuwaikh", exporter: "jebel", currency: "USD", incoterm: "CFR Shuwaikh",
+      codes: ["841810000000"], share: true, broker: "mirqab", payment: "open", billKind: "paper" } as never) as string;
+    expect(file(jafza).origin.freeZone).toBe(true);
+    expect(entry(jafza)).toBeUndefined();
+    // the seeded file from Jebel Ali's free zone carries none either
+    expect(entry("SF-26-0377")).toBeUndefined();
+    // loaded in another country than the one the free zone was said of, the free zone goes with it
+    COMMANDS.submitDocument(st, najd, fz, bill(fz).key, pdf(`B-${fz}`), "link", undefined, { number: "AUH-KWI-26-0031", pol: "Khalifa Port (AEKHL)", polCode: "AEKHL", consignee: "gulf" } as never);
+    expect(file(fz).origin).toMatchObject({ from: "AE" });
+    expect(file(fz).origin.freeZone).toBeUndefined();
+    expect(entry(fz)).toMatchObject({ rule: "M-ENTRY-GCC" });
+  });
 });
 
 describe("the duty on a delivered duty paid (DDP) file", () => {
