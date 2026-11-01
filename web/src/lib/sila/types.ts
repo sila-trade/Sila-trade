@@ -54,6 +54,9 @@ export type Org = {
   agencies?: number[];
   /** An agency: how many days before arrival its desk gets a file at the latest, as its head set it (periods.ts otherwise). */
   backstop?: { days: number; at: string; by: string };
+  /** Customs: the links a head made for officers to ask to join its post or desk, and the asks made from them, each
+   * waiting for a head there to approve or refuse it. Customs' own: no one else reads them, nor an officer who isn't a head. */
+  joins?: { links: JoinLink[]; asks: JoinAsk[] };
   /** A foreign company's verification, kept up to date all the time (research/18 §6). */
   kyb?: Kyb;
   /** What sanctions screening found on a company that isn't verified as a foreign company (its own checks hold its alerts). */
@@ -185,6 +188,15 @@ export type Person = { id: string; org: string; name: Bi; role: Bi; email: strin
  * post during it: the figures, and the PDF kept with its fingerprint.
  */
 export type Brief = { id: string; post: string; month: string; at: string; figures: import("./brief").BriefFigures; pdf: { sha256: string; size: number; pages: number } };
+/**
+ * A link a head at customs passes to officers to ask to join: for its post (none: the pre-arrival desk), until a day,
+ * from addresses at one e-mail domain when the head gives one. The link itself carries a code the server makes from
+ * its id; it is never stored. Switched off by a head, or replaced by the next one made for the post.
+ */
+export type JoinLink = { id: string; post?: string; by: string; at: string; until: string; domain?: string; off?: { at: string; by: string } };
+/** Someone asking to join from a link, their address confirmed, until a head there approves (then invited) or refuses. */
+export type JoinAsk = { id: string; link: string; post?: string; name: string; email: string; title?: string; at: string;
+  decided?: { ok: boolean; by: string; at: string; person?: string } };
 
 /**
  * A post's own way of working, set by its head. `notice`: the days before arrival the head asks a file to be sent, once

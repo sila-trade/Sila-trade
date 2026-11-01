@@ -295,6 +295,9 @@ async function project(q: Q, v: Viewer, reach: Reach = {}): Promise<State> {
     st.people[p.id] = admin || p.org === v.org ? p : { ...p, email: partners.has(p.org) ? p.email : "", digest: undefined, checking: undefined, invited: undefined };
   }
 
+  // who asked to join customs is for its heads to decide: an officer reads none of it
+  if (!admin && v.kind === "seat" && st.orgs[v.org]?.joins && !st.people[v.person]?.admin) { st.orgs[v.org] = { ...st.orgs[v.org] }; delete st.orgs[v.org].joins; }
+
   // a body's log lists what its own people did there (and what Sila did for it), not someone no longer on its roll
   if (!admin && v.kind === "seat" && (v.ws === "customs" || v.ws === "agency")) {
     const names = people.filter((p) => p.org === v.org).map((p) => `${p.name.en} (`);
@@ -337,6 +340,8 @@ const POSSIBLE = { en: "Possible match with a name on a sanctions list", ar: "ت
 function withoutMatches(o: Org, viewer: string): Org {
   // who a company works with is its own to read
   if (o.partners && o.id !== viewer) { o = { ...o }; delete o.partners; }
+  // who asked to join customs, and its heads' links, are customs' own (an officer who isn't a head: below)
+  if (o.joins && o.id !== viewer) { o = { ...o }; delete o.joins; }
   // a plant's industrial exemption certificate is its own (each file carries what its shipment's exemption covers)
   if (o.industry && o.id !== viewer) { o = { ...o }; delete o.industry; }
   // due diligence's findings and the risk they make are for Sila's reviewers only (docs/adr/0021)

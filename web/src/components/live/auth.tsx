@@ -34,6 +34,14 @@ export function problemText(e: unknown, tx: (en: string, ar: string) => string):
     case "invitation_kind": return tx("This invitation is for another kind of company. Open the link from the e-mail again.", "هذه الدعوة لنوع آخر من الشركات. افتحوا الرابط من البريد مجدداً.");
     case "already_claimed": return tx("This company already has an account. Sign in instead.", "لهذه الشركة حساب بالفعل. سجّلوا الدخول بدلاً من ذلك.");
     case "invalid": return tx("Some details are missing or not in the right form.", "بعض البيانات ناقصة أو بصيغة غير صحيحة.");
+    // asking to join customs from a head's link (join/page.tsx)
+    case "link_not_found": return tx("This link isn't right. Ask for it again.", "هذا الرابط غير صحيح. اطلبوه مجدداً.");
+    case "join_closed": return tx("This link no longer opens: ask the head for a new one.", "لم يعد هذا الرابط يعمل: اطلبوا من الرئيس رابطاً جديداً.");
+    case "join_expired": return tx("This link has expired or was already used. Ask to join again from the head's link.", "انتهت صلاحية هذا الرابط أو استُخدم من قبل. اطلبوا الانضمام مجدداً من رابط الرئيس.");
+    case "join_domain_only": return tx(`${detail}.`, "لا يقبل هذا الرابط إلا عناوين نطاق الجهة.");
+    case "already_on_team": return tx("Someone there already has this e-mail.", "لدى أحد العاملين هناك هذا البريد الإلكتروني.");
+    case "join_waiting": return tx("You have already asked: the head decides.", "سبق أن طلبتم: والقرار للرئيس.");
+    case "join_full": return tx("Too many are waiting on this link: speak to the head.", "ينتظر كثيرون على هذا الرابط: راجعوا الرئيس.");
     case "network": return tx("Sila can't be reached. Check the connection and try again.", "تعذّر الوصول إلى صلة. تحققوا من الاتصال وحاولوا مجدداً.");
     default: return detail || tx("Something went wrong. Try again.", "حدث خطأ. حاولوا مجدداً.");
   }

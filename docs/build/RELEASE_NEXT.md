@@ -1,49 +1,33 @@
-# Next release (collecting since the release of 1 November, seventh)
+# Next release (collecting since the release of 1 November, eighth)
 
-Every change since `be4c200c` (live since 1 November, 01:50 UTC), in the order it goes onto `sila-redesign`. It goes
+Every change since `fabcf61a` (live since 1 November, 15:20 UTC), in the order it goes onto `sila-redesign`. It goes
 live on the owner's word, in one deploy; this note then takes that day's date and a "Released" section.
 
 ## In it
 
-- **The tariff's English says what its Arabic says.** All 10,657 published line texts read against their Arabic; 4,851
-  English texts corrected (`scripts/tariff/en-from-ar.tsv`, applied by `en-from-ar.py` after the realignment). The
-  Arabic is the originals' and never changes: the script refuses to write if anything but the English moved, and
-  `tariff-english.test.ts` holds it. Left for the owner: 8 naming questions (`en-from-ar-questions.tsv`), chapter 3002
-  (67 lines, not reviewed) and 9 lines with no English at all, which keep reading their name from the GCC tariff.
-- **Packs 10 and 11:** the "Today's site, before the release" rows come off; the sheets match the site.
-- **No figure for what is paid before shipment.** The proforma form asked for an advance amount and Sila did arithmetic
-  on it (the balance = total − advance), shown back to both parties. A sum written in words, in another currency or
-  under terms that move cannot be read deterministically, and the amounts of a sale are the parties' business, not a
-  document platform's: the box is gone. The seller still says, as it confirms the payment arrived, whether that settles
-  what it asked or part of the price is still owed — its own word, no number — and that still opens the balance step,
-  still holds the title and the delivery order by sea until the balance is confirmed. The transfer check keeps the half
-  that is deterministic: the account and the currency the proforma names (§5f), so a transfer sent to an account the
-  proforma does not name is still caught.
-
-- **The buyer says it has paid; the seller's confirmation is never held by a document.** (The owner, on hosted: a
-  button to mark as paid on the importer's side, and the supplier's "confirm the payment received" buried.) The
-  importer pays at its bank, outside Sila. Until now the only way to tell anyone was to upload the bank's transfer
-  confirmation (MT103), so a buyer without a copy to hand stopped the file. Now its own word will do: **I have paid**,
-  with the day, no document and no figure — Sila records it as the buyer's statement, tells the seller, and the MT103
-  stays welcome (it is what the account-and-currency check reads) but optional. The same for the balance.
-  On the supplier's side, confirming the payment was always open whether or not the transfer confirmation was in, but
-  the step read "Waiting for … payment" and led with "Message them", with the confirmation as the second button:
-  **"Confirm the payment arrived" is now the step's own button**, and once the buyer has said it paid the step reads
-  "Confirm … payment reached you". Nothing else moved: the money in the seller's account is still what it ships on.
-
-- **Released by customs: one button, and the file stays open until it's pressed.** (The owner, 1 November: the file
-  ended at "filed in the customs system".) Once the declaration is filed, the importer and the broker each see "Mark
-  as released" on their step, and the declaration sheet has it as its last step. Either may press it, once; the other
-  is told. Until then the file stays on both desks; then it closes on "Released by customs". Nothing else after the
-  filing comes back (no duty, no gate pass, no agencies).
+- **A company asked for one document knows only who asked it.** (The owner, 1 November, as a supplier asking an
+  outside company for a document: that company's page showed the importer.) A company on a file only by what it was
+  asked sees the party that asked it and nobody else: no importer, forwarder, broker or banks, no other suppliers, no
+  payment state (`view.ts askedOnlyParties`). What it sends goes to whoever asked; that party hears it is in as news,
+  not as a task.
+- **What came in for an ask says so on the screen until it is opened.** (The owner: "the platform side was raw", only
+  the e-mail said it.) The asker's file opens on "V ltd sent the test report you asked for · Received … · Open it";
+  opening it is recorded in the company's history (`openAsked`). Under "Requested by you" the row reads "Received from
+  … · date" with View and Share. A notice that arrives while the person is on any screen shows for nine seconds with
+  its link, not only in the bell.
+- **Officers ask to join customs from a head's link; the head decides.** (The owner, 1 November.) A head at customs
+  makes a link under Officers and access: open 1 to 30 days, optionally for addresses at one domain only, one open link
+  a post. Whoever opens it gives a name and work address; Sila e-mails that address a link to confirm it, and only then
+  does the ask reach the head (notice and e-mail). The head approves (the person is added as an officer at the post
+  and invited by e-mail to set their sign-in) or refuses (they are told by e-mail). Nobody joins from the link alone.
+  The link carries a code the server makes from its id with its secret (`auth/join.ts`): nothing stored, the head can
+  copy it again, and switching it off ends it. The asks are customs' own: no other company and no officer who isn't a
+  head reads them.
 
 ## Checks
 
-- `scripts/check.sh`: types and lint clean, server core 1,640 passed.
-- The walks cover the deposit path (`advance-paper-deposit`) and its turn: a transfer to an account the proforma does
-  not name.
-- Core 1,649 passed after the second change; a new walk, `advance-paper-says-paid`, runs the whole import with no
-  transfer confirmation ever sent; every advance walk re-run with `SILA_WALKS=full` (9 passed).
-- The live suites that confirm an advance payment were updated for the new buttons (`everyone-meat`, `everyone-road`,
-  `4-dairy`, `matrix`, `defects-money`, `balance`), and `balance` now checks that no figure of Sila's appears in either
-  payment step. They run in CI's release run.
+- `scripts/check.sh --db`: types and lint clean, server core 160 files passed, database lane 54 files passed.
+- `join.test.ts` (the rules: who makes, switches off and decides; domain, duplicates, a link past its day) and
+  `api.test.ts` "asking to join customs" (link to signed-in officer, the address confirmed first, refusal e-mailed,
+  privacy of the asks, the link switched off).
+- `choices.test.ts`: the asked company's view of the file and `openAsked`.

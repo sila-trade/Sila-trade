@@ -12,7 +12,8 @@ import { execute, HttpError, parseArgs, type Outcome } from "../core/execute";
 import { deleteAccount } from "../auth/account-deletion";
 import { isSigned, REGISTRY } from "../core/registry";
 import { sandboxOn } from "../auth/sandbox";
-import { awaitsVerification, mustRegister } from "@core/policy";
+import { awaitsVerification, joinLinkOpen, mustRegister } from "@core/policy";
+import { joinToken } from "../auth/join";
 import { briefsSeen, capsOf, deskPosts, lookupFiles, olderFiles, postCounts, projection, projectionSince, seesBlob, type Viewer } from "../core/projection";
 import type { Brief, Doc, Org, Person, Shipment } from "@core/types";
 import { blobStream, keepBytes, readBlob, storeBlob } from "../core/blobs";
@@ -306,6 +307,16 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     await pool.query("update auth_tokens set used_at = now() where purpose = 'client-invite' and used_at is null and data->>'org' = $1 and data->>'via' = 'link'", [org]);
     const token = await createAuthToken(pool, "client-invite", { email: rows[0].email, data: { org, via: "link", by: w.person.id, from: w.org.id } });
     return { url: `${config.PUBLIC_URL}/register/?invite=${encodeURIComponent(token)}` };
+  });
+
+  // a head at customs copying its post's link for officers to ask to join (actions.ts openJoinLink): made again from the
+  // link's id whenever it's asked for (auth/join.ts), never stored
+  route("GET", "/api/customs/join-link", async (req) => {
+    const w = await who(pool, config, req);
+    if (w.kind !== "seat" || w.org.kind !== "customs" || !w.person.admin || w.person.left) throw new HttpError(403, "not_head");
+    const l = w.org.joins?.links.find((x) => (x.post ?? "") === (w.person.post ?? "") && joinLinkOpen(x));
+    if (!l) throw new HttpError(404, "no_link");
+    return { id: l.id, url: `${config.PUBLIC_URL}/join/?t=${encodeURIComponent(joinToken(config.APP_SECRET, l.id))}`, until: l.until, domain: l.domain ?? null };
   });
 
   // live notice of changes: the screen refetches its state when something it shows changed

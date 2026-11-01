@@ -334,6 +334,9 @@ export const changeEmail = (a: Actor, ...args: Args<"changeEmail">) => command("
 export const setContact = (a: Actor, ...args: Args<"setContact">) => command("setContact", a, ...args);
 export const setCustomsCode = (a: Actor, ...args: Args<"setCustomsCode">) => command("setCustomsCode", a, ...args);
 export const addMember = (a: Actor, ...args: Args<"addMember">) => { command("addMember", a, ...args); };
+export const openJoinLink = (a: Actor, ...args: Args<"openJoinLink">) => command("openJoinLink", a, ...args);
+export const closeJoinLink = (a: Actor, ...args: Args<"closeJoinLink">) => { command("closeJoinLink", a, ...args); };
+export const decideJoin = (a: Actor, ...args: Args<"decideJoin">) => { command("decideJoin", a, ...args); };
 export const setAccess = (a: Actor, ...args: Args<"setAccess">) => { command("setAccess", a, ...args); };
 export const removeMember = (a: Actor, ...args: Args<"removeMember">) => { command("removeMember", a, ...args); };
 export const closeCompany = (a: Actor) => command("closeCompany", a);

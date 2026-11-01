@@ -10,7 +10,7 @@ import type { Bi } from "../i18n";
 import { eblReady } from "./kyb";
 import { originalsOwed, paperCerts } from "./originals";
 import { isAdmin, isLicensed } from "./roles";
-import type { BankSet, ChecklistItem, Doc, DocType, DutyBasis, Org, Person, Shipment, State, Verification } from "./types";
+import type { BankSet, ChecklistItem, Doc, DocType, DutyBasis, JoinAsk, JoinLink, Org, Person, Shipment, State, Verification } from "./types";
 import { bankAtWork, bankSpace, CUSTOMS, docsOn, seesDoc, sentFromFile, getsLater, usersOf } from "./view";
 
 /** A party in the trade chain outside the importer's side and the government: a supplier, forwarder, line, agent or bank. */
@@ -694,6 +694,30 @@ export const canRenamePersonAt = (st: St, a: Actor, org: string, person: string)
   isSila(st, a) && staffedBySila(st, org) && st.orgs[org].kind !== "operator" && st.people[person]?.org === org;
 /** Sila keeps the directory of shipping lines and agents that files name. */
 export const canAddOrg = (st: St, a: Actor) => isSila(st, a);
+
+// ---------------------------------------------------------------- officers asking to join customs from a head's link
+/** A head at customs, of this post (none: the pre-arrival desk): who decides who works there. */
+export const headAt = (st: St, a: Actor, post: string | undefined) => {
+  const p = person(st, a);
+  return kind(st, a) === "customs" && !!p && p.org === a.org && isAdmin(p) && (p.post ?? "") === (post ?? "");
+};
+/** The link still opens: not switched off, not past its day. */
+export const joinLinkOpen = (l: JoinLink | undefined, at = clock()) => !!l && !l.off && Date.parse(l.until) > at;
+/** A head at customs makes a link for officers to ask to join its own post (or desk). */
+export const canOpenJoinLink = (st: St, a: Actor) => headAt(st, a, person(st, a)?.post);
+/** ...and switches it off, or another head there does. */
+export const canCloseJoinLink = (st: St, a: Actor, link: string) => {
+  const l = st.orgs[a.org]?.joins?.links.find((x) => x.id === link);
+  return !!l && !l.off && headAt(st, a, l.post);
+};
+/** A head of the post an ask is for approves or refuses it, once. */
+export const canDecideJoin = (st: St, a: Actor, ask: string) => {
+  const x = st.orgs[a.org]?.joins?.asks.find((y) => y.id === ask);
+  return !!x && !x.decided && headAt(st, a, x.post);
+};
+/** The asks waiting for this head. */
+export const joinAsksFor = (st: St, a: Actor): JoinAsk[] =>
+  (st.orgs[a.org]?.joins?.asks ?? []).filter((x) => !x.decided && headAt(st, a, x.post));
 /**
  * A company working from links asks for its own account from one: a supplier, a forwarder, a shipping line or agent. A
  * bank gets in touch with Sila instead: Sila's team onboards it and opens its account (addPersonAt).

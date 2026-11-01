@@ -1,4 +1,5 @@
 import type { CommandName } from "@core/actions";
+import { POSTS } from "@core/catalog";
 import type { State } from "@core/types";
 import type { Q } from "../db/q";
 import { keycloakOn } from "../auth/accounts";
@@ -152,6 +153,19 @@ async function deletedFile({ q, result }: HookCtx) {
   if (r.mails?.length) await q.query("delete from outbox where kind = 'mail' and ref = any($1)", [r.mails]);
 }
 
+/**
+ * An ask to join customs decided: approved, the new officer's invitation, as for anyone a head adds; refused, a word to
+ * the address that asked, in the language of the link's post (Arabic: customs).
+ */
+async function joinDecided(c: HookCtx) {
+  if (c.result) return invitePerson(c);
+  const org = c.st.orgs[c.caller.actor.org];
+  const x = org?.joins?.asks.find((y) => y.id === c.args[0]);
+  if (!x || x.decided?.ok !== false) return;
+  const post = x.post && POSTS[x.post] ? POSTS[x.post].name : { en: "Pre-arrival desk", ar: "مكتب ما قبل الوصول" };
+  await queueMail(c.q as never, x.email, "joinRefused", { org: org.short, post }, "ar");
+}
+
 export const HOOKS: Partial<Record<CommandName, Hook>> = {
   deleteShipment: deletedFile,
   clearFiles: deletedFile,
@@ -165,6 +179,7 @@ export const HOOKS: Partial<Record<CommandName, Hook>> = {
   },
   addMember: invitePerson,
   addPersonAt: invitePerson,
+  decideJoin: joinDecided,
   changeEmail: emailChanged,
   removeOrg: removed,
   removePersonAt: personRemoved,

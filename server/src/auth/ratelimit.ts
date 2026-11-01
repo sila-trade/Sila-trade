@@ -25,6 +25,8 @@ export const LIMITS = {
   mailBy: (who: string): Limit => ({ key: `mailby:${who}`, max: who.startsWith("user:") ? 5 : 100, windowSeconds: 3600 }),
   /** an account asked for from a request link: the e-mail to the company's contact, a few times an hour at most */
   claim: (request: string): Limit => ({ key: `claim:${request}`, max: 3, windowSeconds: 3600 }),
+  /** asks to join customs sent from one head's link, an hour: a link passed too far stops taking them */
+  join: (link: string): Limit => ({ key: `join:${link}`, max: 30, windowSeconds: 3600 }),
   /** a holder checking who a party code names on another platform, before sending an eBL there */
   receiver: (org: string): Limit => ({ key: `receiver:${org}`, max: 60, windowSeconds: 3600 }),
   /** sign-ins started, per address (a flow is kept ten minutes for each) */

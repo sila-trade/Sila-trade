@@ -1,6 +1,7 @@
 "use client";
 import { useTx } from "@/components/sila/bits";
 import { postOf, sharedAt } from "@/components/sila/customs";
+import { JoinCards } from "@/components/sila/join-link";
 import { TeamCard } from "@/components/sila/team";
 import { Card, CardHeader, Empty, PageHeader, TabBar, useHashTab } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
@@ -32,7 +33,7 @@ export default function Officers() {
         { value: "activity", label: tx("Activity", "النشاط") },
         { value: "log", label: tx("Access log", "سجل الاطلاع"), count: log.length },
       ]} />
-      {tab === "officers" && <div className="max-w-3xl"><TeamCard me={me} /></div>}
+      {tab === "officers" && <div className="max-w-3xl"><JoinCards me={me} /><TeamCard me={me} /></div>}
       {tab === "activity" && (
         <Card className="max-w-3xl">
           <CardHeader title={tx("Activity by officer", "النشاط حسب الموظف")} />
