@@ -504,3 +504,42 @@ describe("documents beyond the law's", () => {
     expect(item(id, "BENCERT")).toMatchObject({ owner: "ningbo", label: { en: "Beneficiary's certificate" } });
   });
 });
+
+// A company on the file only by what it was asked knows who asked it, and nobody else on the file: the importer
+// included (the owner, 1 November, as a supplier asking an outside company for a document). Whoever asked hears it is
+// in, as news, and its own page shows the receipt.
+describe("a document asked of an outside company", () => {
+  it("shows that company only whoever asked it, works on its own view of the file, and gives the asker its receipt", () => {
+    const id = open({ incoterm: "FOB Ningbo", forwarder: "wafra" } as Partial<NewShipment>);
+    proforma(id);
+    COMMANDS.askDocument(st, sup, id, "OTHER", { name: "V ltd", email: "ops@v-ltd.example", country: "KW" }, "Test report");
+    const v = Object.values(st.orgs).find((o) => o.email === "ops@v-ltd.example")!;
+    const it0 = file(id).checklist.find((i) => i.owner === v.id)!;
+    const view = viewFor(st, v.id), f = view.shipments.find((x) => x.id === id)!;
+    // only the supplier, which asked it; the importer and the forwarder are not on its file
+    expect(f.exporter).toBe("ningbo");
+    expect(f.importer).toBe("");
+    expect([f.forwarder, f.broker, f.agent, f.bank, f.sellerBank]).toEqual([undefined, undefined, undefined, undefined, undefined]);
+    expect(JSON.stringify(f)).not.toMatch(/"gulf"|"wafra"|Gulf Horizon|Wafra/);
+    // its own acts, run on its own view of the file as its browser runs them, go through
+    const mine = structuredClone(view) as State;
+    COMMANDS.submitDocument(mine, as(v.id), id, it0.key, pdf("rep-local"), "link", undefined, { number: "REP-1", date: "2026-09-30" });
+    COMMANDS.sendMessage(mine, as(v.id), "ningbo", { en: "Sent", ar: "أُرسل" }, id);
+    // and on the file itself: the supplier hears it is in, as news, not as the importer's "review and send it on"
+    COMMANDS.submitDocument(st, as(v.id), id, it0.key, pdf("rep"), "link", undefined, { number: "REP-1", date: "2026-09-30" });
+    const n = st.notices.find((x) => x.org === "ningbo" && /V ltd sent the test report you asked for/.test(x.title.en))!;
+    expect(n).toBeTruthy();
+    expect(st.mails.filter((m) => m.to === "ningbo" && /you asked for/.test(m.subject.en)).every((m) => m.kind === "update")).toBe(true);
+    const doc = file(id).checklist.find((i) => i.key === it0.key)!.doc!;
+    expect(viewFor(st, "ningbo").docs[doc]).toBeTruthy();
+    expect(seesDoc(st, file(id), "gulf", doc)).toBe(false);
+  });
+
+  it("asked by the importer, it knows the importer and not the supplier", () => {
+    const id = open();
+    COMMANDS.askDocument(st, imp, id, "INSPECTION", { name: "Gulf Inspection Co", email: "ops@gulf-inspection.example", country: "KW" });
+    const insp = Object.values(st.orgs).find((o) => o.email === "ops@gulf-inspection.example")!;
+    const f = viewFor(st, insp.id).shipments.find((x) => x.id === id)!;
+    expect([f.importer, f.exporter]).toEqual(["gulf", ""]);
+  });
+});

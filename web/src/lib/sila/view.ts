@@ -357,6 +357,15 @@ export function viewFor(st: State, org: string): State {
 const banking = (st: Pick<State, "orgs">, s: Shipment, org: string, e?: LedgerEvent) =>
   e?.audience === "applicant" ? org === s.importer || (st.orgs[org]?.kind === "bank" && (org === s.bank || (e.by ? e.by === org : e.actor.en === st.orgs[org]?.short.en)))
     : org === s.importer || org === s.exporter || st.orgs[org]?.kind === "bank" || (e?.audience === "release" && org === s.agent);
+/**
+ * The parties a company on the file only by what it was asked may know: itself and whoever asked it. Every other party's
+ * place on the file is left empty, so its name never reaches that company's screen (the owner, 1 November).
+ */
+const askedOnlyParties = (s: Shipment, org: string): Partial<Shipment> => {
+  const keep = new Set([org, ...askersOf(s, org)]), k = (o?: string) => (o && keep.has(o) ? o : undefined);
+  return { importer: k(s.importer) ?? "", exporter: k(s.exporter) ?? "", forwarder: k(s.forwarder), agent: k(s.agent), broker: k(s.broker), bank: k(s.bank), sellerBank: k(s.sellerBank),
+    suppliers: s.suppliers?.filter((o) => keep.has(o)), createdBy: k(s.createdBy) ?? "", handedTo: undefined, clearance: undefined, guarantee: undefined };
+};
 /** Whether the documents are still with the importer's bank, and what releases them, without the bank's records. */
 const bankDocsOf = (st: Pick<State, "bankSets">, s: Shipment): Shipment["bankDocs"] => {
   const w = docsWithBank(st, s);
@@ -459,7 +468,7 @@ function releasedTo(st: State, org: string): State {
     // and the bank until the bank sends it
     const k = s.creditCancel ? creditOf(st, s) : undefined;
     const cancelHidden = !!s.creditCancel && (outside || (!s.creditCancel.sent && org !== (k ? st.docs[k.doc]?.submittedBy : undefined)));
-    if (!away && !gov && !broker && !kept && !refused && !banks && !asked && !bankAsked && !theirs && !cancelHidden && !hide.size && mine.length === (s.releases ?? []).length && draft === s.bl) return s;
+    if (!only && !away && !gov && !broker && !kept && !refused && !banks && !asked && !bankAsked && !theirs && !cancelHidden && !hide.size && mine.length === (s.releases ?? []).length && draft === s.bl) return s;
     changed = true;
     const ok = (id: string) => !hide.has(id);
     // who asked a question on the file (customs, unless an agency did)
@@ -570,8 +579,10 @@ function releasedTo(st: State, org: string): State {
         bankDocs: (s.payment === "cad" || s.payment === "lc") && !gov ? bankDocsOf(st, s) : undefined,
         ...(gov ? { originals: undefined, payment: undefined } : {}) } : {}),
       // (and to a company on it only by what it was asked: not the order's terms, how the goods are paid for, their
-      // financing or their exemption)
-      ...(only ? { opened: s.opened?.map((l) => ({ ...l, unitPrice: 0, value: 0 })), order: undefined, financing: undefined, dutyExempt: undefined, payment: undefined, originals: undefined } : {}),
+      // financing or their exemption; nor who else is on the file, the importer included: only whoever asked it (the
+      // owner, 1 November))
+      ...(only ? { opened: s.opened?.map((l) => ({ ...l, unitPrice: 0, value: 0 })), order: undefined, financing: undefined, dutyExempt: undefined, payment: undefined, originals: undefined,
+        ...askedOnlyParties(s, org) } : {}),
     };
   });
   // company papers: the viewer's own, a broker's clients', and any other only where the viewer sees it on a file

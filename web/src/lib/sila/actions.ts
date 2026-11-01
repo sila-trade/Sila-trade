@@ -1384,7 +1384,7 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
     // sent it itself (engine.ts isAsk)
     if (!failed && isAsk(it) && it.asker && it.asker !== s.importer && it.asker !== a.org && st.orgs[it.asker])
       notify(st, wsOf(st, it.asker), it.asker, b(`${by.en} sent the ${lowerFirst(what.en)} you asked for · ${s.id}`, `أرسلت ${by.ar} ما طلبتموه: ${what.ar} · ${s.id}`),
-        b(`${s.id} · ${s.goods.en}`, `${s.id} · ${s.goods.ar}`), fileHref(wsOf(st, it.asker), s.id), { mail: "received" });
+        b(`${s.id} · ${s.goods.en}`, `${s.id} · ${s.goods.ar}`), fileHref(wsOf(st, it.asker), s.id), { mail: "update" });
     // (and whoever its sender shared it with as it sent it, the first version only: shareAsk)
     if (!failed && isAsk(it) && it.sharedWith?.length && doc.version === 1) tellShared(st, s, by, it, it.sharedWith);
     // (the importer as its asker or its sender: shared with it, it hears that instead, tellShared)

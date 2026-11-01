@@ -84,7 +84,7 @@ for the file's particulars.
 | {name} named you to clear {name}'s shipment on Sila | سمّتكم {name} لتخليص شحنة {name} في صلة | invite_broker |
 | {name} replied · {file} | ردّت {name} · {file} | notice only |
 | {name} sends the documents for {name} · {file} | ترسل {name} المستندات عن {name} · {file} | notice only |
-| {name} sent the {named} you asked for · {file} | أرسلت {name} ما طلبتموه: {named} · {file} | received |
+| {name} sent the {named} you asked for · {file} | أرسلت {name} ما طلبتموه: {named} · {file} | update |
 | {name} sent the original bills of lading back · {file} | أعادت {name} أصول بوليصة الشحن · {file} | update |
 | {name} sent the originals · {file} | أرسلت {name} الأصول · {file} | bank_act, update |
 | {name} sent you {n} documents · {file} | أرسلت {name} إليكم {n} مستندات · {file} | bank, released |
@@ -243,7 +243,7 @@ for the file's particulars.
 | {name} needs {n} documents · {file} | {name} تطلب مستندين · {file} | documents_asked |
 | {name} needs your freight invoice | {name} تطلب فاتورة الشحن | notice only |
 | {name} needs your freight invoice · {file} | {name} تطلب فاتورة الشحن · {file} | documents_asked |
-| {name} sent the {named} you asked for · {file} | أرسلت {name} ما طلبتموه: {named} · {file} | received |
+| {name} sent the {named} you asked for · {file} | أرسلت {name} ما طلبتموه: {named} · {file} | update |
 | {name} sent the original bills of lading back · {file} | أعادت {name} أصول بوليصة الشحن · {file} | update |
 | {name} sent you {n} documents · {file} | أرسلت {name} إليكم {n} مستندات · {file} | bank, released |
 | {name} sent you the commercial invoice · {file} | أرسلت {name} إليكم الفاتورة التجارية · {file} | released |
@@ -615,7 +615,7 @@ for the file's particulars.
 | {name} sends the documents for {name} · {file} | ترسل {name} المستندات عن {name} · {file} | notice only |
 | {name} sends you an order | {name} ترسل إليكم طلباً | notice only |
 | {name} sends you an order · {file} | {name} ترسل إليكم طلباً · {file} | order |
-| {name} sent the {named} you asked for · {file} | أرسلت {name} ما طلبتموه: {named} · {file} | received |
+| {name} sent the {named} you asked for · {file} | أرسلت {name} ما طلبتموه: {named} · {file} | update |
 | {name} sent the original bills of lading back · {file} | أعادت {name} أصول بوليصة الشحن · {file} | update |
 | {name} sent you the import permit ({name}) · {file} | أرسلت {name} إليكم إذن استيراد (الهيئة العامة للزراعة) · {file} | released |
 | {name} sent you the import permit (PAAF) · {file} | أرسلت {name} إليكم إذن استيراد (الهيئة العامة للزراعة) · {file} | released |

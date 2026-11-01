@@ -126,7 +126,7 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
   if (org.suspended) return frame(<Card><Empty icon="inbox" title={tx("Your company's account is suspended", "حساب شركتكم معلّق")} sub={tx(`${org.suspended.reason}. Contact Sila to reinstate it.`, `${org.suspended.reason}. تواصلوا مع صلة لإعادة تفعيله.`)} /></Card>);
   // (titled as its step is)
   if (s.cancelled) {
-    const buyer = L(st.orgs[s.importer].short), why = L(s.cancelled.reason).replace(/[.\s]+$/, "");
+    const buyer = L(st.orgs[s.importer]?.short ?? { en: "", ar: "" }), why = L(s.cancelled.reason).replace(/[.\s]+$/, "");
     return frame(<Card><Empty icon="inbox" title={tx(`Cancelled on ${fmtDate(s.cancelled.at, "en")}`, `أُلغي في ${fmtDate(s.cancelled.at, "ar")}`)}
       sub={tx(`${buyer} cancelled this shipment: ${why}. Nothing more is needed from you for it.`, `ألغت ${buyer} هذه الشحنة: ${why}. لا شيء مطلوب منكم بعد الآن لهذه الشحنة.`)} /></Card>);
   }
@@ -144,10 +144,10 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
   // the bank's page is named for the customer and what it runs for it
   const bankTitle = !bank ? "" : org.id === s.bank && s.payment === "lc" ? tx(`${owns(buyer)} letter of credit`, `الاعتماد المستندي لـ${buyer}`)
     : org.id === s.bank && s.payment === "cad" ? tx(`${owns(buyer)} documentary collection`, `التحصيل المستندي لـ${buyer}`)
-    : tx(`Shared with you by ${L(st.orgs[space?.from ?? s.importer].short)}`, `مشاركة معكم من ${L(st.orgs[space?.from ?? s.importer].short)}`);
+    : tx(`Shared with you by ${L(st.orgs[space?.from ?? s.importer]?.short ?? { en: "", ar: "" })}`, `مشاركة معكم من ${L(st.orgs[space?.from ?? s.importer]?.short ?? { en: "", ar: "" })}`);
   // a bank the goods are consigned to still releases them after its space closed, a bank holding the file's eBL still
   // passes it on, and the issuing bank's shipping guarantee stands until it comes back
-  if (bank && !space && !bankKeeps(st, s, org.id)) return frame(<Card><Empty icon="inbox" title={tx("This space is closed", "هذه المساحة مغلقة")} sub={tx(`${L(st.orgs[s.importer].short)} can send you the file again.`, `يمكن لـ${L(st.orgs[s.importer].short)} إرسال الملف إليكم مجدداً.`)} /></Card>);
+  if (bank && !space && !bankKeeps(st, s, org.id)) return frame(<Card><Empty icon="inbox" title={tx("This space is closed", "هذه المساحة مغلقة")} sub={tx(`${L(st.orgs[s.importer]?.short ?? { en: "", ar: "" })} can send you the file again.`, `يمكن لـ${L(st.orgs[s.importer]?.short ?? { en: "", ar: "" })} إرسال الملف إليكم مجدداً.`)} /></Card>);
   // everything this party owes on the file, including what the checklist added after the request went out
   // (under a credit, the seller's documents follow it: until it counts, only the proforma the importer applies with)
   const creditWait = org.id === s.exporter && s.payment === "lc" && !creditConfirmed(st, s);
@@ -218,7 +218,7 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
         )}
         {!seat && <div className="mb-1 flex items-center gap-1.5 text-[13px] text-muted"><Lock className="size-3.5" />{tx(`Secure link for ${L(org.short)}`, `رابط آمن لـ${L(org.short)}`)}</div>}
         <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
-          <h1 className="title text-[24px] text-fg sm:text-[28px]">{bank ? bankTitle : issuing ? tx("The delivery order", "إذن التسليم") : tx(`Documents for ${L(from?.short ?? st.orgs[s.importer].short)}`, `مستندات لـ${L(from?.short ?? st.orgs[s.importer].short)}`)}</h1>
+          <h1 className="title text-[24px] text-fg sm:text-[28px]">{bank ? bankTitle : issuing ? tx("The delivery order", "إذن التسليم") : tx(`Documents for ${L(from?.short ?? st.orgs[s.importer]?.short ?? { en: "", ar: "" })}`, `مستندات لـ${L(from?.short ?? st.orgs[s.importer]?.short ?? { en: "", ar: "" })}`)}</h1>
           {!preview && !ordering && <RequestDocument s={s} me={me} />}
         </div>
         {/* where it stands for this party and the one thing to do now: the step Sila holds for it, as on every screen;
@@ -290,7 +290,7 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
       {/* how the goods travel, for the seller contracting the carriage or the forwarder issuing the transport document */}
       {canSetCarriage(st, s, me.actor) && <CarriageLine s={s} me={me} />}
       {(!bank || items.length > 0) && !declinedOrder(s, me.actor) && !ordering && <Card id="asked" className="mt-6">
-        <CardHeader title={bank ? tx(`Asked of you by ${L(st.orgs[space?.from ?? s.importer].short)}`, `المطلوب منكم من ${L(st.orgs[space?.from ?? s.importer].short)}`) : tx("Asked of you", "المطلوب منكم")} sub={bank ? undefined : left ? (oneDue && !fixes ? tx(`${left} of ${items.length} still to upload · ${counts.get(oneDue)! < left ? `${counts.get(oneDue)} ` : ""}due ${fmtDate(oneDue, "en")} (${rel(oneDue, "en")})`, `${left} من ${items.length} بانتظار الرفع · ${counts.get(oneDue)! < left ? `${counts.get(oneDue)} منها ` : ""}الموعد ${fmtDate(oneDue, "ar")} (${rel(oneDue, "ar")})`) : (fixes === left ? tx(`${fixes} to correct`, `${fixes} للتصحيح`) : fixes ? tx(`${left - fixes} of ${items.length} still to send, ${fixes} to correct`, `${left - fixes} من ${items.length} بانتظار الإرسال، و${fixes} للتصحيح`) : tx(`${left} of ${items.length} still to upload`, `${left} من ${items.length} بانتظار الرفع`))) : tx("All submitted", "قُدّمت كلها")}  action={bank ? undefined : <button onClick={() => setAdding(true)} className={cx(btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}><Plus className="size-4" />{tx("Add a document", "إضافة مستند")}</button>} />
+        <CardHeader title={bank ? tx(`Asked of you by ${L(st.orgs[space?.from ?? s.importer]?.short ?? { en: "", ar: "" })}`, `المطلوب منكم من ${L(st.orgs[space?.from ?? s.importer]?.short ?? { en: "", ar: "" })}`) : tx("Asked of you", "المطلوب منكم")} sub={bank ? undefined : left ? (oneDue && !fixes ? tx(`${left} of ${items.length} still to upload · ${counts.get(oneDue)! < left ? `${counts.get(oneDue)} ` : ""}due ${fmtDate(oneDue, "en")} (${rel(oneDue, "en")})`, `${left} من ${items.length} بانتظار الرفع · ${counts.get(oneDue)! < left ? `${counts.get(oneDue)} منها ` : ""}الموعد ${fmtDate(oneDue, "ar")} (${rel(oneDue, "ar")})`) : (fixes === left ? tx(`${fixes} to correct`, `${fixes} للتصحيح`) : fixes ? tx(`${left - fixes} of ${items.length} still to send, ${fixes} to correct`, `${left - fixes} من ${items.length} بانتظار الإرسال، و${fixes} للتصحيح`) : tx(`${left} of ${items.length} still to upload`, `${left} من ${items.length} بانتظار الرفع`))) : tx("All submitted", "قُدّمت كلها")}  action={bank ? undefined : <button onClick={() => setAdding(true)} className={cx(btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}><Plus className="size-4" />{tx("Add a document", "إضافة مستند")}</button>} />
         <ul className="divide-y divide-line">
           {items.map((it) => {
             const rule = st.rules.find((r) => r.id === it.rule);
@@ -647,8 +647,9 @@ function AccountCard({ org, token }: { org: Org; token: string }) {
  * is sent for one shows with the documents others sent it (view.ts seesDoc).
  */
 function RequestedByYou({ s, me }: { s: Shipment; me: Me }) {
-  const { L } = useT();
+  const { L, lang } = useT();
   const tx = useTx();
+  const [view, setView] = useState<string | null>(null);
   // (and once one is in, it can be shared with another company on the file: ShareAsked)
   const asks = s.checklist.filter((i) => i.addedBy === "asked" && i.asker === me.org.id && (!!i.doc || isOpen(i)));
   if (!asks.length) return null;
@@ -656,16 +657,26 @@ function RequestedByYou({ s, me }: { s: Shipment; me: Me }) {
     <Card className="mt-6">
       <CardHeader title={tx("Requested by you", "طلبتموه")} count={asks.length} />
       <ul className="divide-y divide-line">
-        {asks.map((i) => (
-          <li key={i.key} className="flex items-center gap-3 px-5 py-3">
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-[13px] font-medium">{L(i.label)}</span>
-              <span className="block truncate text-[12px] text-muted">{tx(`From ${L(me.st.orgs[i.owner]?.short ?? { en: "", ar: "" })}`, `من ${L(me.st.orgs[i.owner]?.short ?? { en: "", ar: "" })}`)}</span>
-            </span>
-            {i.doc ? <ShareAsked s={s} me={me} it={i} /> : <button onClick={() => withdrawAsk(me.actor, s.id, i.key)} className="shrink-0 text-[12.5px] font-medium text-accent-text">{tx("Withdraw", "اسحبوا الطلب")}</button>}
-          </li>
-        ))}
+        {asks.map((i) => {
+          const from = L(me.st.orgs[i.owner]?.short ?? { en: "", ar: "" }), d = i.doc ? me.st.docs[i.doc] : undefined;
+          return (
+            <li key={i.key} className="flex items-center gap-3 px-5 py-3">
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[13px] font-medium">{L(i.label)}</span>
+                {/* once it is in, the receipt: from whom and when, and the document itself (the owner, 1 November) */}
+                <span className="block truncate text-[12px] text-muted">{d
+                  ? tx(`Received from ${from} · ${fmtDate(d.at, "en")}`, `وصل من ${from} · ${fmtDate(d.at, "ar")}`)
+                  : tx(`Asked of ${from}`, `مطلوب من ${from}`)}</span>
+              </span>
+              {d ? <>
+                <button onClick={() => setView(d.id)} className="shrink-0 text-[12.5px] font-medium text-accent-text">{tx("View", "عرض")}</button>
+                <ShareAsked s={s} me={me} it={i} />
+              </> : <button onClick={() => withdrawAsk(me.actor, s.id, i.key)} className="shrink-0 text-[12.5px] font-medium text-accent-text">{tx("Withdraw", "اسحبوا الطلب")}</button>}
+            </li>
+          );
+        })}
       </ul>
+      <DocModal docId={view} st={me.st} me={me} onClose={() => setView(null)} />
     </Card>
   );
 }
