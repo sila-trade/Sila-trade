@@ -52,10 +52,10 @@ function useWindow(): [Window, (w: Window) => void] {
 
 /**
  * The pre-arrival desk. Every officer sees every file sent to customs; the desk opens on the officer's own post, and
- * the location and the arrival window narrow it. It opens on every file still to review, ranked by what their signals
- * say: those to look at closely first, then those worth a check, then those with nothing found, each by the day they
- * arrive. One level alone, or the files reviewed, are a tab away. A file leaves the desk once its goods are in
- * (look-up still finds it).
+ * the location and the arrival window narrow it. It opens on every file, ranked by what their signals say: those to
+ * look at closely first, then those worth a check, then those with nothing found, each by the day they arrive. A file a
+ * colleague marked reviewed keeps its place with a tick, after those still to review. One level alone, or the files
+ * reviewed, are a tab away. A file leaves the desk once its goods are in or it's released (look-up still finds it).
  */
 export default function CustomsDesk() {
   const me = useMe();
@@ -68,16 +68,18 @@ export default function CustomsDesk() {
   const within = (x: Shipment) => win === "all" || (!!x.eta && dayOffset(x.eta, now) >= 0 && dayOffset(x.eta, now) <= Number(win));
   const files = me ? sharedAt(me.st, post === "all" ? ALL_POSTS : post).filter(isOpenForCustoms).filter(within).sort((a, b) => cmpDate(a.eta, b.eta)) : [];
   const level = (x: Shipment) => (me ? attentionOf(signalsOf(me.st, x, now)) : undefined);
-  const toReview = files.filter((x) => !x.customs.reviewed);
+  // a file a colleague reviewed stays on the desk with a tick, after those still to review
+  const open = [...files.filter((x) => !x.customs.reviewed), ...files.filter((x) => x.customs.reviewed)];
+  const toReview = (xs: Shipment[]) => xs.filter((x) => !x.customs.reviewed).length;
   const lists: Record<Exclude<Tab, "all">, Shipment[]> = {
-    close: toReview.filter((x) => level(x) === "high"),
-    check: toReview.filter((x) => level(x) === "medium"),
-    none: toReview.filter((x) => level(x) !== "high" && level(x) !== "medium"),
+    close: open.filter((x) => level(x) === "high"),
+    check: open.filter((x) => level(x) === "medium"),
+    none: open.filter((x) => level(x) !== "high" && level(x) !== "medium"),
     reviewed: files.filter((x) => x.customs.reviewed),
   };
-  // opens on every file to review, the most serious first
+  // opens on every file, the most serious first
   const { tab, go, bar } = useHashTab(["all", "close", "check", "none", "reviewed"] as const, "all");
-  const rows = tab === "all" ? toReview : lists[tab];
+  const rows = tab === "all" ? open : lists[tab];
   // all of them: one section per level, in rank order
   const ranks: { key: string; title: string; files: Shipment[] }[] = [
     { key: "close", title: tx("Look closely", "يستحق التدقيق"), files: lists.close },
@@ -115,9 +117,9 @@ export default function CustomsDesk() {
       <div className="mb-5"><QuickLookup /></div>
 
       <TabBar barRef={bar} label={tx("Files", "الملفات")} value={tab} onChange={go} items={[
-        { value: "all", label: tx("To review", "للمراجعة"), count: toReview.length },
-        { value: "close", label: tx("Look closely", "يستحق التدقيق"), count: lists.close.length, tone: lists.close.length ? "bad" : undefined },
-        { value: "check", label: tx("Worth a check", "يستحق المراجعة"), count: lists.check.length, tone: lists.check.length ? "warn" : undefined },
+        { value: "all", label: tx("All", "الكل"), count: open.length },
+        { value: "close", label: tx("Look closely", "يستحق التدقيق"), count: lists.close.length, tone: toReview(lists.close) ? "bad" : undefined },
+        { value: "check", label: tx("Worth a check", "يستحق المراجعة"), count: lists.check.length, tone: toReview(lists.check) ? "warn" : undefined },
         { value: "none", label: tx("Minor or no signals", "مؤشرات طفيفة أو لا مؤشرات"), count: lists.none.length },
         { value: "reviewed", label: tx("Reviewed", "رُوجعت"), count: lists.reviewed.length },
       ]} />

@@ -14,6 +14,11 @@ goes live on the owner's word, in one deploy; this note then takes that day's da
   tariff no longer rechecks it. Customs' pre-arrival desk also lets a file go once its goods are in, declared or not
   (it said so, and kept every undeclared file for ever); "In the next 3 or 7 days" means today to then, not every date
   before. On the officer's own file, "Not reviewed before arrival" is gone: a review recorded is one line, who and when.
+- **Reviewed files keep their place on customs' desk, with a tick.** (The owner, 1 November: the review mark is there
+  so officers don't review the same file twice, "put a tick or smth".) A file an officer marked reviewed before arrival
+  no longer drops off the desk's main list: it stays under its signal level, after the files still to review, with a
+  green "✓ Reviewed", who and when. The first tab is now "All"; a level's tab is red or amber only while a file there
+  waits for review; "Reviewed" still lists those alone. The button on the file is unchanged.
 - **Every officer invites; no post is assumed.** (The owner, 1 November: every officer should be able to invite, a head
   approving; and "don't assume post assignment": who joins may be back-office, and Sila doesn't know every branch.)
   Anyone at customs has Invite colleagues (under Officers and access, now in every officer's menu): their own link to
@@ -30,6 +35,8 @@ goes live on the owner's word, in one deploy; this note then takes that day's da
 
 ## Checks
 
+- `scripts/check.sh` after the tick: types and lint clean, core 163 files. Walked in a browser: an officer at Shuwaikh
+  marks two files reviewed; both stay on the desk with the tick, the third (to review) still listed; no page errors.
 - `scripts/check.sh --db` after the done rule: core 163 files, database lane 54. `done.test.ts` (released by the button,
   by reference or by the older state, cancelled; customs' desk open until done or arrived); `desk-posts.test.ts` (the
   server's count drops a file marked released or whose arrival has passed, as the desk's rule does).

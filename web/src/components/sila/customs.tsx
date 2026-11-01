@@ -3,7 +3,7 @@ import { atCustoms } from "@/lib/sila/policy";
 import { govName } from "@/lib/sila/law";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { CircleAlert, CircleCheck, CircleDashed, CircleX, FileSearch, FileText, Scale, ShieldAlert, ShieldCheck } from "lucide-react";
+import { Check, CircleAlert, CircleCheck, CircleDashed, CircleX, FileSearch, FileText, Scale, ShieldAlert, ShieldCheck } from "lucide-react";
 import { fmtDate, fmtNum } from "@/lib/format";
 import { POSTS } from "@/lib/sila/catalog";
 import { docOf, exportGaps, isDeclared, land, landIn, originClaim, progress, shippedInvoice, statesOrigin } from "@/lib/sila/engine";
@@ -101,7 +101,8 @@ export function agencyNotes(st: State, s: Shipment): Bi[] {
 
 /**
  * A shared file as a row, compact for long lists: what it is and when it lands; who sends it to whom and where; its
- * flag; then the agencies' state, the documents still to come and whether it's declared or reviewed.
+ * flag, and a tick once a colleague reviewed it; then the agencies' state, the documents still to come and whether it's
+ * declared.
  */
 export function PackRow({ s, st, ranked }: { s: Shipment; st: State; ranked?: boolean }) {
   const { L, lang } = useT();
@@ -133,11 +134,13 @@ export function PackRow({ s, st, ranked }: { s: Shipment; st: State; ranked?: bo
       <div className="mt-1.5 flex min-w-0 items-center gap-2 text-[12px]">
         {/* under its level's heading the row doesn't say the level again */}
         {!ranked && <Badge tone={level === "high" ? "bad" : level === "medium" ? "warn" : level === "low" ? "neutral" : "ok"}>{level === "high" ? tx("Look closely", "يستحق التدقيق") : level === "medium" ? tx("Worth a check", "يستحق المراجعة") : level === "low" ? tx("Minor signals", "مؤشرات طفيفة") : tx("No signals", "لا مؤشرات")}{sig.length > 1 ? ` · ${sig.length}` : ""}</Badge>}
+        {/* reviewed by a colleague: a tick, who and when, so nobody reviews it twice */}
+        {s.customs.reviewed && <><Badge tone="ok"><Check className="size-3.5" />{tx("Reviewed", "رُوجع")}</Badge>
+          <span className="shrink-0 text-faint">{reviewer ? `${L(reviewer.name)} · ` : ""}{rel(s.customs.reviewed.at, lang, now)}</span></>}
         {sig[0] && <span className="min-w-0 truncate text-muted">{L(sig[0].text)}{sig[0].stake && !/at stake/.test(sig[0].text.en) ? tx(` · about ${HOME.currency.code} ${fmtNum(Math.round(sig[0].stake), lang)} at stake`, ` · نحو ${fmtNum(Math.round(sig[0].stake), lang)} ${HOME.currency.ar} معرّضة للخطر`) : ""}</span>}
       </div>
-      {(notes.length > 0 || s.customs.reviewed) && <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[12px] text-muted">
+      {notes.length > 0 && <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[12px] text-muted">
         {notes.map((n) => <span key={n}>{n}</span>)}
-        {s.customs.reviewed && <span className="text-ok">{tx("Reviewed", "رُوجع")} {rel(s.customs.reviewed.at, lang, now)}{reviewer && <span className="text-faint"> · {L(reviewer.name)}</span>}</span>}
       </div>}
     </Link>
   );
