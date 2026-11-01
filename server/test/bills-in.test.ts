@@ -98,7 +98,7 @@ describe("the original bills outside the banks", () => {
   it("paid in part, the bank doesn't stand in for the seller's title; released by telex, none is needed", () => {
     const id = open({ payment: "advance" });
     const s = file(id);
-    s.balanceDue = { currency: "USD", amount: 1000 }; s.advanceReceived = { on: AT, at: AT, by: seller.person };
+    s.balanceDue = true; s.advanceReceived = { on: AT, at: AT, by: seller.person };
     shipped(id);
     now += 25 * DAY;
     expect(canRecordGuarantee(st, s, imp)).toBe(false);

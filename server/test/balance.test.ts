@@ -1,7 +1,7 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
 import { titleNextNow } from "@core/bank";
-import { BALANCE, balanceOf, heldForBalance, isActionable, stage } from "@core/engine";
+import { BALANCE, heldForBalance, isActionable, stage } from "@core/engine";
 import { resetEnv, setEnv } from "@core/env";
 import { planFor } from "@core/plan";
 import { canConfirmBalance } from "@core/policy";
@@ -12,9 +12,11 @@ import { observe } from "@core/workflow/trace";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
 // Paid in advance in part, as practice often has it: a deposit before the goods are made or shipped, the balance against
-// a copy of the bill of lading. The seller keeps the title until the balance reaches it: the original bills by courier,
-// the telex release, the eBL. The importer pays through its bank, outside Sila, and uploads the transfer confirmation;
-// the seller confirms the money arrived; the title goes then, and the delivery order follows it (TRADE-FLOWS P1.3a–b).
+// a copy of the bill of lading. How much, and when, are the sale's own terms, which the proforma words as it likes and
+// Sila holds no figure for (the owner, 1 November): the seller says, as it confirms the first payment, whether part of
+// the price is still owed. It keeps the title until the balance reaches it: the original bills by courier, the telex
+// release, the eBL. The importer pays through its bank, outside Sila, and uploads the transfer confirmation; the seller
+// confirms the money arrived; the title goes then, and the delivery order follows it (TRADE-FLOWS P1.3a–b).
 
 const AT = "2026-10-01T09:00:00.000Z", DAY = 86_400_000;
 const imp = { org: "gulf", person: "p-fatima" }, seller = { org: "ningbo", person: "p-chen" };
@@ -38,11 +40,11 @@ const by = (org: string) => ({ org, person: Object.values(st.people).find((p) =>
 const send = (id: string, key: string, who: { org: string; person: string }, extra: Record<string, unknown> = {}) =>
   COMMANDS.submitDocument(st, who, id, key, pdf(`${key}-${id}-${Object.keys(extra).join("")}`), "link", undefined, { number: `${key}-1`, ...extra });
 const ACCT = "CN12 3456 7890";
-/** The proforma asking 30% before shipment, the importer's transfer for it, and the seller's word that it arrived. */
-const deposit = (id: string, paid = 14_400) => {
-  send(id, item(id, "PROFORMA").key, seller, { currency: "USD", total: 48_000, advance: 14_400, payAccount: ACCT });
+/** The proforma, the importer's transfer against it, and the seller's word that it arrived with part still owed. */
+const deposit = (id: string, paid = 14_400, balance = true) => {
+  send(id, item(id, "PROFORMA").key, seller, { currency: "USD", total: 48_000, payAccount: ACCT });
   send(id, item(id, "SETTLE").key, imp, { currency: "USD", total: paid, payAccount: ACCT });
-  COMMANDS.confirmPayment(st, seller, id);
+  COMMANDS.confirmPayment(st, seller, id, "", balance);
 };
 /** The bill of lading in, from whoever the file asks it of. */
 const shipped = (id: string) => { const bl = item(id, "BL"); send(id, bl.key, by(bl.owner), { date: AT.slice(0, 10), consignee: "gulf" }); };
@@ -57,20 +59,21 @@ beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
 beforeEach(() => { resetEnv(); now = Date.parse(AT); setEnv({ fabricate: false, sandbox: true, now: () => now }); st = seed(AT); });
 
 describe("a deposit, then the balance against a copy of the bill of lading", () => {
-  it("the importer pays the deposit the proforma asks; its confirmation records the balance, paid once the bill is in", () => {
+  it("the importer pays what the proforma asks; the seller's word that part is still owed records the balance", () => {
     const id = open();
-    send(id, item(id, "PROFORMA").key, seller, { currency: "USD", total: 48_000, advance: 14_400, payAccount: ACCT });
+    send(id, item(id, "PROFORMA").key, seller, { currency: "USD", total: 48_000, payAccount: ACCT });
     const p = planOf("gulf", id);
-    expect(p.title).toBe(`Pay ${st.orgs.ningbo.short.en} the deposit against its proforma invoice`);
-    expect(p.body).toMatch(/Pay the deposit, USD 14,400 through your bank/);
-    expect(p.body).toMatch(/The balance follows against a copy of the transport document/);
+    // Sila names no amount: what the proforma asks before shipment, and when, are its own terms
+    expect(p.title).toBe(`Pay ${st.orgs.ningbo.short.en} against its proforma invoice`);
+    expect(p.body).toMatch(/Pay what its proforma asks before shipment, through your bank/);
+    expect(p.body).not.toMatch(/USD|deposit/);
     send(id, item(id, "SETTLE").key, imp, { currency: "USD", total: 14_400, payAccount: ACCT });
     expect(file(id).checks.find((c) => c.key === "transfer")?.state).toBe("pass");
-    COMMANDS.confirmPayment(st, seller, id);
+    COMMANDS.confirmPayment(st, seller, id, "", true);
     const s = file(id);
-    expect(s.balanceDue).toEqual({ currency: "USD", amount: 33_600 });
+    expect(s.balanceDue).toBe(true);
     expect(balance(id)).toMatchObject({ type: "SETTLE", owner: "gulf", addedBy: "terms", label: { en: "Transfer confirmation for the balance" } });
-    expect(s.events.some((e) => /pays the balance, USD 33,600.00, against a copy of the bill of lading/.test(e.action.en))).toBe(true);
+    expect(s.events.some((e) => /says part of the price is still owed: .* pays the balance against a copy of the bill of lading/.test(e.action.en))).toBe(true);
     // not before the bill: the balance is paid against its copy
     expect(isActionable(balance(id)!, s, now)).toBe(false);
     // the balance is between the importer and the seller: the declaration isn't made from it
@@ -80,9 +83,9 @@ describe("a deposit, then the balance against a copy of the bill of lading", () 
     expect(stage(s)).toBe("ready");
   });
 
-  it("paid in full against it, nothing is left: no balance", () => {
+  it("the seller says it settles what it asked: no balance", () => {
     const id = open();
-    deposit(id, 48_000);
+    deposit(id, 48_000, false);
     expect(file(id).balanceDue).toBeUndefined();
     expect(balance(id)).toBeUndefined();
   });
@@ -95,7 +98,8 @@ describe("a deposit, then the balance against a copy of the bill of lading", () 
     expect(isActionable(balance(id)!, s, now)).toBe(true);
     const p = planOf("gulf", id);
     expect(p.title).toBe(`Pay ${st.orgs.ningbo.short.en} the balance`);
-    expect(p.body).toMatch(/Pay the balance, USD 33,600, against the copy of the bill of lading, through your bank, outside Sila/);
+    expect(p.body).toMatch(/Pay the balance against the copy of the bill of lading, through your bank, outside Sila/);
+    expect(p.body).not.toMatch(/USD/);
     expect(p.body).toMatch(/sends you the original bills of lading once the money reaches its account/);
     expect(p.primary).toMatchObject({ kind: "submit", key: BALANCE });
     // the title stays with the seller: the originals don't go, the delivery order waits
@@ -134,25 +138,27 @@ describe("a deposit, then the balance against a copy of the bill of lading", () 
     expect(isActionable(s.checklist.find((i) => i.type === "DO")!, s, now)).toBe(true);
   });
 
-  it("a balance short, or sent to another account than the proforma's, is flagged for the two parties, never held", () => {
+  it("a balance sent to another account than the proforma's is flagged for the two parties, never held; a short one is not Sila's to judge", () => {
     const id = open();
     deposit(id);
     shipped(id);
     send(id, BALANCE, imp, { currency: "USD", total: 30_000, payAccount: "AE99 0000 1111" });
     const c = file(id).checks.find((x) => x.key === "transfer-balance")!;
     expect(c.state).toBe("warn");
-    expect(c.detail.en).toMatch(/the balance after the deposit is USD 33,600/);
-    expect(c.detail.en).toMatch(/it went to account AE99 0000 1111, not the proforma's CN12 3456 7890/);
+    expect(c.detail.en).toBe("It went to account AE99 0000 1111, not the proforma's CN12 3456 7890");
+    // how much the balance is, is the sale's: Sila says nothing about the amount
+    expect(c.detail.en).not.toMatch(/33,600|30,000|short/);
     // the seller still decides whether the money reached it
     expect(canConfirmBalance(st, file(id), seller)).toBe(true);
   });
 
-  it("the invoice states what shipped: the balance is its total less the deposit", () => {
+  it("the amount owed is nowhere in the file: the sale's terms are the parties'", () => {
     const id = open();
     deposit(id);
-    expect(balanceOf(st, file(id))).toEqual({ currency: "USD", amount: 33_600 });
-    send(id, item(id, "INV").key, seller, { currency: "USD", total: 45_000 });
-    expect(balanceOf(st, file(id))).toEqual({ currency: "USD", amount: 30_600 });
+    shipped(id);
+    send(id, BALANCE, imp, { currency: "USD", total: 33_600, payAccount: ACCT });
+    expect(file(id).checks.find((x) => x.key === "transfer-balance")?.state).toBe("pass");
+    expect(JSON.stringify(file(id).balanceDue)).toBe("true");
   });
 
   it("released by telex: the delivery order waits for the seller's word, and the shipping agent is told", () => {
@@ -200,6 +206,6 @@ describe("a deposit, then the balance against a copy of the bill of lading", () 
     expect(seen.balancePending).toBe(true);
     expect(seen.checklist.some((i) => i.key === BALANCE)).toBe(false);
     expect(viewFor(st, "kgac").shipments.find((s) => s.id === id)?.balancePending).toBeUndefined();
-    expect(viewFor(st, "ningbo").shipments.find((s) => s.id === id)?.balanceDue).toEqual({ currency: "USD", amount: 33_600 });
+    expect(viewFor(st, "ningbo").shipments.find((s) => s.id === id)?.balanceDue).toBe(true);
   });
 });

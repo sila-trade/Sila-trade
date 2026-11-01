@@ -178,8 +178,7 @@ const SELECT10 = {
     { heading: "When Sila asks later", rows: [
       ["Proforma: number, date, the lines, currency, delivery terms", `${P10}, ${day(S10.dates.pi)}, as printed`],
       ["Proforma: the seller's bank, SWIFT code, account", `Najd Commercial Bank, NJCBSARI, ${SUPPLIER.bank.account}`],
-      ["Proforma: asked before shipment: the deposit, or the whole price", num(DEPOSIT)],
-      ["Fawaz & co: Confirm the payment arrived", `${day(S10.dates.deposit)} (after 02)`],
+      ["Fawaz & co: Confirm the payment arrived", `${day(S10.dates.deposit)} (after 02), then "Part of the price is still owed"`],
       ["Invoice: each line's origin", "China, on both lines"],
       ["Invoice: Add packages and weights", "Handles 240 cartons, 1,920 kg net, 2,088 kg gross; hinges 100 cartons, 2,640 kg net, 2,790 kg gross"],
       ["Invoice: shipping marks", S10.marks],
@@ -262,7 +261,7 @@ It resells door hardware made in China from its stock in Saudi Arabia, so both s
 - **Container and B/L:** container ${S10.container}. B/L ${S10.bl}, to Vas & co.
 - **Opening the file:** by sea, post Shuwaikh Port, made in China, shipped from Saudi Arabia, CFR, payment in advance, paper bill of lading.
 - **Payment:** 30% deposit (USD ${num(DEPOSIT)}) with the order and the balance (USD ${num(BALANCE)}) against a copy of the bill of lading. There is one MT103 copy for each transfer.
-- **Proforma:** number, date, lines, currency and delivery terms, the seller's bank, and the deposit asked before shipment. Nothing else: the HS code, origin, packages and weights are the invoice's.
+- **Proforma:** number, date, lines, currency and delivery terms, and the seller's bank. Nothing else: the HS code, origin, packages and weights are the invoice's, and the payment terms are the sale's own, as the document words them — Sila asks for no figure.
 - **Invoice:** gives each line's origin, packages and weights, and the shipping marks: no certificate of origin and no packing list.
 - **Saudi import declaration:** ${S10.entry.number}, entitlement number ${S10.entry.entitlement}, ${day(S10.entry.date)}: the duty paid at Dammam when the goods entered Saudi Arabia. Sila asks for it because the goods leave from Saudi Arabia but were made in China; no duty is charged again in Kuwait.
 - **Defect:** the bill of lading counts 330 cartons; the invoice says 340. Sila's "Weights and packages agree" check fails. Send \`05 Bill of lading (corrected)\`.

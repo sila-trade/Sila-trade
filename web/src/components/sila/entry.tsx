@@ -47,8 +47,8 @@ export function startEntry(type: DocType, s: Shipment, st: Pick<State, "docs" | 
   const k = kindOf(type);
   if (k) Object.assign(e, { lines: [blank("")] });
   if (k === "invoice") Object.assign(e, { currency: "", incoterm: "" });
-  // a proforma asks only what is done on it before shipment (asksBank, the amount paid in advance): the rest is the
-  // commercial invoice's (the owner, 31 October)
+  // a proforma asks only what is done on it before shipment (asksBank): the rest is the commercial invoice's, and the
+  // payment terms are the sale's own, as the document words them (the owner, 31 October and 1 November)
   // the importer's transfer: how much, in which currency, to which account (checked against the proforma)
   if (type === "SETTLE") Object.assign(e, { currency: "", payAccount: "" });
   // a certificate of analysis names the batches it reports on
@@ -93,7 +93,7 @@ export function fromPrevious(e: Entered, prev: Doc): Entered {
   // corrected lines, never carried over from the version it replaces
   const summed = kindOf(prev.type) === "invoice" || kindOf(prev.type) === "packing" ? ["total", "packages", "grossKg", "netKg"] : [];
   for (const k of ["number", "currency", "incoterm", "total", "packages", "grossKg", "netKg", "vessel", "voyage", "flight", "plate", "container", "issuedIn", "entitlement", "form", "lines",
-    "consignee", "covers", "legalised", "holder", "producer", "producerName", "verifyRef", "body", "gcc", "calls", "polCode", "podCode", "creditRef", "premium", "cover", "availableWith", "rules", "presentationDays", "tolerance", "partials", "charterParty", "marks", "payBank", "payBic", "payAccount", "advance"]) {
+    "consignee", "covers", "legalised", "holder", "producer", "producerName", "verifyRef", "body", "gcc", "calls", "polCode", "podCode", "creditRef", "premium", "cover", "availableWith", "rules", "presentationDays", "tolerance", "partials", "charterParty", "marks", "payBank", "payBic", "payAccount"]) {
     if (summed.includes(k)) continue;
     const v = was[k];
     if (v !== undefined && v !== null && v !== "" && !(k === "lines" && !(v as unknown[]).length)) out[k] = JSON.parse(JSON.stringify(v));
@@ -171,12 +171,6 @@ export function entryProblem(type: DocType, e: Entered, tx: (en: string, ar: str
       : tx("Enter the seller's bank, its SWIFT code and the account, as the invoice states them.", "أدخلوا بنك البائع ورمز السويفت والحساب كما تذكرها الفاتورة.")
     : seller ? tx("Enter your bank, its SWIFT code and your account, as your proforma states them.", "أدخلوا بنككم ورمز السويفت وحسابكم كما تذكرها فاتورتكم المبدئية.")
       : tx("Enter the seller's bank, its SWIFT code and the account, as the proforma states them.", "أدخلوا بنك البائع ورمز السويفت والحساب كما تذكرها الفاتورة المبدئية.");
-  // paid in advance: what the proforma asks before shipment, the deposit or the whole price (P1.1, P1.3a)
-  if (type === "PROFORMA" && payment === "advance") {
-    const sum = (e.lines ?? []).reduce((n, l) => n + (l.value || 0), 0);
-    if (!(Number(e.advance) > 0)) return tx("Enter the amount asked before shipment: the deposit, or the whole price.", "أدخلوا المبلغ المطلوب قبل الشحن: العربون أو كامل السعر.");
-    if (sum > 0 && Number(e.advance) > sum + 0.005) return tx("The amount asked before shipment is more than the goods' total.", "المبلغ المطلوب قبل الشحن أكبر من مجموع البضاعة.");
-  }
   // an IBAN carries its own check digits: one that fails them has a mistyped character
   if (e.payAccount?.trim() && /^[A-Z]{2}\d{2}/i.test(e.payAccount.trim()) && !validIban(e.payAccount)) return tx("The IBAN's check digits don't match: check each character.", "رقما التحقق في الآيبان لا يطابقان: راجعوا كل حرف ورقم.");
   if (e.payBic?.trim() && !/^[A-Z]{4}[A-Z]{2}[A-Z0-9]{2}([A-Z0-9]{3})?$/.test(e.payBic.trim().toUpperCase())) return tx("A SWIFT code is 8 or 11 letters and digits: bank, country, place, and an optional branch.", "رمز السويفت من 8 أو 11 حرفاً ورقماً: البنك والبلد والمكان وفرع اختياري.");
@@ -231,7 +225,6 @@ export function entryMissing(type: DocType, e: Entered, codes: string[] = [], pa
     if (e.ter?.number?.trim() && !e.ter.tested) out.push("ter.tested");
   }
   if (asksBank(type, payment)) for (const f of ["payBank", "payBic", "payAccount"] as const) if (!e[f]?.trim()) out.push(f);
-  if (type === "PROFORMA" && payment === "advance" && !(Number(e.advance) > 0)) out.push("advance");
   return out;
 }
 
@@ -378,8 +371,6 @@ function Fields({ type, value, onChange, s, st, doubt, filled, by }: { type: Doc
         {text("number", tx("Number on the document", "الرقم على المستند"), { ltr: true, required: true })}
         {date("date", tx("Date on the document", "التاريخ على المستند"))}
         {COMMERCIAL.includes(type) && <>{currency(tx("Currency", "العملة"))}{incoterm()}</>}
-        {/* paid in advance, what the proforma asks before shipment: a deposit, or the whole price */}
-        {type === "PROFORMA" && s?.payment === "advance" && num("advance", tx("Asked before shipment: the deposit, or the whole price", "المطلوب قبل الشحن: العربون أو كامل السعر"), true)}
         {type === "DO" && date("freeUntil", tx("Free time ends, if it says", "آخر يوم في المهلة المجانية، إن ذُكر"))}
         {/* uploaded by the importer's side as received, the delivery order names who issued it (the agent or the cargo
             terminal), for the filing package to say */}

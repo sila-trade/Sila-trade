@@ -97,7 +97,9 @@ describe("advance payment, in the order practice runs it", () => {
     send(id, "PROFORMA");
     const p = planOf("gulf", id);
     expect(p.title).toBe("Pay Ningbo Seating against its proforma invoice".replace("Ningbo Seating", st.orgs.ningbo.short.en));
-    expect(p.body).toMatch(/Pay USD 48,000 through your bank, outside Sila/);
+    expect(p.body).toMatch(/Pay what its proforma asks before shipment, through your bank, outside Sila/);
+    // what it asks, and when, are the proforma's own terms: Sila names no amount (the owner, 1 November)
+    expect(p.body).not.toMatch(/USD|48,000/);
     expect(p.primary).toMatchObject({ kind: "submit", key: item(id, "SETTLE").key });
     const mails = st.mails.length, notices = st.notices.length;
     send(id, "SETTLE", imp, { number: "MT103-778812" });

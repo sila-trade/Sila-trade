@@ -345,9 +345,7 @@ export type Doc = {
   payBank?: string;
   payBic?: string;
   payAccount?: string;
-  /** a proforma asking only part of the price before shipment (a deposit): the amount it asks in advance, in `currency`;
-   * a transfer confirmation names the account it paid in `payAccount` */
-  advance?: number;
+  /** (a transfer confirmation names the account it paid in `payAccount`) */
   /** an insurance certificate or policy: the premium paid for the cover (in `currency`), which customs adds to the value */
   premium?: number;
   /** an insurance certificate or policy: the day its cover takes effect, where it states one apart from its own date
@@ -968,12 +966,13 @@ export type Shipment = {
   /** in the view of a party outside the sale: whether the file still waits for the seller to confirm the payment */
   advancePending?: boolean;
   /**
-   * Paid in advance in part: the proforma asked a deposit before shipment, and the balance is paid against a copy of the
-   * transport document. Set as the seller confirms the deposit: the balance the proforma leaves, in its currency. The
-   * seller sends the original bills, has the bill released by telex or transfers the eBL once it confirms the balance
-   * reached its account (`balanceReceived`, the day it says it arrived).
+   * Paid in advance in part: what the seller asked before shipment has arrived and the rest is still owed, paid against
+   * a copy of the transport document. Set by the seller as it confirms the first payment, on its own word that a balance
+   * remains: the terms are the sale's and Sila holds no figure for them. The seller sends the original bills, has the
+   * bill released by telex or transfers the eBL once it confirms the balance reached its account (`balanceReceived`,
+   * the day it says it arrived).
    */
-  balanceDue?: { currency: string; amount: number };
+  balanceDue?: true;
   balanceReceived?: { on: string; at: string; by: string };
   /** in the view of a party outside the sale: whether the file still waits for the seller to confirm the balance */
   balancePending?: boolean;

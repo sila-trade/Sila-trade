@@ -49,7 +49,6 @@ const enteredFields = {
   amendment: text(M.amendment).optional(),
   marks: text(M.marks).optional(),
   payBank: text(M.payBank).optional(), payBic: z.string().trim().toUpperCase().regex(/^[A-Z]{4}[A-Z]{2}[A-Z0-9]{2}([A-Z0-9]{3})?$/).optional().or(z.literal("")), payAccount: text(M.payAccount).optional(),
-  advance: money.optional(),
 };
 const entered = z.object({ number: text(M.number).optional(), ...enteredFields }).strict();
 const stated = z.object({ number: z.string().trim().min(1).max(M.number), ...enteredFields }).strict();
@@ -201,7 +200,7 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   answerWaiver: spec(t(id, id, z.boolean()), onFile, { ws: ["trade"] }),
   // the applicant checked the credit its bank issued against its application, and takes it
   // paid in advance: the seller confirms the importer's payment reached its account, from its account or its link
-  confirmPayment: spec(t(id, iso.optional()), onFile, { link: true }),
+  confirmPayment: spec(t(id, iso.optional(), z.boolean().optional()), onFile, { link: true }),
   confirmBalance: spec(t(id, iso.optional()), onFile, { link: true }),
   receiveBills: spec(t(id), onFile, { ws: ["trade"] }),
   // the importer's record of what it did at its bank (paid, accepted, settled there): the day and its own reference

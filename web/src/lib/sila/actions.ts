@@ -1037,7 +1037,7 @@ export type Entered = Partial<Pick<Doc,
   | "number" | "date" | "currency" | "incoterm" | "total" | "packages" | "grossKg" | "netKg" | "vessel" | "voyage" | "flight" | "plate" | "container"
   | "validUntil" | "issuedIn" | "form" | "lines" | "consignee" | "covers" | "legalised" | "dutyPaid" | "entitlement" | "partial" | "holder" | "producer" | "producerName" | "verifyRef" | "produced" | "body"
   | "inspectedAt" | "ter" | "gcc" | "basis" | "latestShipment" | "creditBy" | "freeUntil" | "calls" | "creditRef" | "buyerName" | "premium" | "effective" | "cover" | "availableWith" | "rules" | "presentationDays" | "tolerance" | "marks"
-  | "payBank" | "payBic" | "payAccount" | "advance" | "partials" | "charterParty">> & {
+  | "payBank" | "payBic" | "payAccount" | "partials" | "charterParty">> & {
   /** the authority, chamber, carrier or body named on the document as its issuer */
   issuingBody?: string;
   /** the ports or places of loading and discharge: picked from UN/LOCODE's list (the codes), or as the document words them */
@@ -4185,8 +4185,13 @@ export function answerWaiver(st: State, a: Actor, shipId: string, setId: string,
  * says otherwise; not before the file opened). An MT103 shows the transfer was sent, the money in its account is what it
  * ships on: from now it is asked for all it owes, and the importer's forwarder for its transport document. The proforma
  * and the transfer confirmation, where they never came in through Sila, are no longer asked for: the money arrived.
+ *
+ * `balance` is the seller's own word that this was part of the price and the rest is still owed, paid against a copy
+ * of the transport document: by sea the seller keeps the title until it confirms that too. Sila asks for no figure and
+ * holds none — how much, and when, are the sale's terms, which the proforma states in its own words (the owner,
+ * 1 November).
  */
-export function confirmPayment(st: State, a: Actor, shipId: string, on = "") {
+export function confirmPayment(st: State, a: Actor, shipId: string, on = "", balance = false) {
   const s = ship(st, shipId);
   need(canConfirmPayment(st, s, a), "not_now", "Only the seller confirms the payment reached it, once, while the file waits for it", "لا يؤكّد وصول الدفعة إلا البائع، مرة واحدة، ما دام الملف بانتظارها");
   const t = now();
@@ -4203,15 +4208,13 @@ export function confirmPayment(st: State, a: Actor, shipId: string, on = "") {
     for (const r of st.requests) if (r.shipment === s.id) r.keys = r.keys.filter((k) => !gone.some((i) => i.key === k));
     addEvent(s, t, b(`The payment arrived, so these are no longer asked for: ${gone.map((i) => lowerFirst(i.label.en)).join(", ")}`, `وصلت الدفعة، فلم يعد مطلوباً: ${gone.map((i) => i.label.ar).join("، ")}`), sila, "banks");
   }
-  // a deposit: the proforma asks part of the price before shipment, and the balance is paid against a copy of the
-  // transport document (unless the importer paid the whole price now). The importer's transfer for it goes on the file
-  const pf = docOf(st, s, "PROFORMA"), paid = settle?.doc ? st.docs[settle.doc]?.total : undefined;
-  if (pf?.advance !== undefined && pf.total !== undefined && pf.advance + 0.005 < pf.total && !(paid !== undefined && paid + 0.005 >= pf.total)) {
-    const cur = (pf.currency ?? s.currency ?? "").toUpperCase(), amount = Math.round((pf.total - pf.advance) * 100) / 100;
-    s.balanceDue = { currency: cur, amount };
+  // the seller says part of the price was paid and the rest is still owed: the balance goes against a copy of the
+  // transport document, and the importer's transfer for it goes on the file. No figure: the terms are the sale's
+  if (balance) {
+    s.balanceDue = true;
     if (!s.checklist.some((i) => i.key === BALANCE)) s.checklist.push({ key: BALANCE, type: "SETTLE", label: b("Transfer confirmation for the balance", "تأكيد تحويل الرصيد"), owner: s.importer, due: "before_arrival", state: "to_submit", addedBy: "terms" });
     const tr = transportName(s);
-    addEvent(s, t, b(`${imp.en} pays the balance, ${cur} ${fmtAmount(amount)}, against a copy of the ${lowerFirst(tr.en)}`, `تدفع ${imp.ar} الرصيد، ${cur} ${fmtAmount(amount)}، مقابل نسخة من ${tr.ar}`), sila, "banks");
+    addEvent(s, t, b(`${seller.en} says part of the price is still owed: ${imp.en} pays the balance against a copy of the ${lowerFirst(tr.en)}`, `تذكر ${seller.ar} أن جزءاً من الثمن ما زال مستحقاً: تدفع ${imp.ar} الرصيد مقابل نسخة من ${tr.ar}`), sila, "banks");
   }
   // the seller makes and ships now: asked for all it owes (it acted itself, so its request is enough)
   const owed = s.checklist.filter((i) => i.owner === s.exporter && isOpen(i)).map((i) => i.key);
@@ -4230,7 +4233,6 @@ export function confirmPayment(st: State, a: Actor, shipId: string, on = "") {
 
 /** The file's transport document by name: the bill of lading (or sea waybill), the air waybill, the consignment note. */
 const transportName = (s: Shipment): Bi => docOn(s, s.checklist.find((i) => TRANSPORT_ITEMS.includes(i.type))?.type ?? (s.mode === "air" ? "AWB" : s.mode === "land" ? (s.multimodal ? "FBL" : "CMR") : "BL"));
-const fmtAmount = (n: number) => n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 /**
  * Paid in advance in part, the seller confirms the balance reached its account, on the day it says (today unless it

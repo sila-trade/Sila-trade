@@ -82,18 +82,20 @@ describe("MOH Resolution 340/2025: a cosmetic is released on the documents of Ar
 });
 
 describe("paid in advance: the importer's transfer against the proforma", () => {
-  it("flags a transfer short of what the proforma asks before shipment, or to another account; never holds", () => {
+  it("flags a transfer to another account than the proforma's, or in another currency; never holds, and says nothing of the amount", () => {
     const id = open({ codes: ["940330100000"], payment: "advance" });
-    const pf = put(id, "PROFORMA", { currency: "USD", total: 10000, payAccount: "DE89 3704 0044 0532 0130 00" });
+    put(id, "PROFORMA", { currency: "USD", total: 10000, payAccount: "DE89 3704 0044 0532 0130 00" });
+    // part of the price, which is the sale's own terms: Sila holds no figure and judges none (the owner, 1 November)
     const tf = put(id, "SETTLE", { currency: "USD", total: 3000, payAccount: "DE89370400440532013000" });
-    expect(check(id, "transfer")).toMatchObject({ state: "warn" });
-    expect(check(id, "transfer")!.detail.en).toMatch(/the proforma asks USD 10,000 before shipment/);
-    // a deposit the proforma states is what is due before shipment
-    pf.advance = 3000;
     expect(check(id, "transfer")).toMatchObject({ state: "pass" });
+    expect(check(id, "transfer")!.detail.en).not.toMatch(/10,000|short/);
     // paid into another account than the proforma's: the mark of a diverted payment
     tf.payAccount = "GB33BUKB20201555555555";
     expect(check(id, "transfer")!.detail.en).toMatch(/went to account GB33BUKB20201555555555, not the proforma's/);
+    expect(check(id, "transfer")!.state).toBe("warn");
+    // in another currency than the proforma asks
+    tf.payAccount = "DE89370400440532013000"; tf.currency = "EUR";
+    expect(check(id, "transfer")!.detail.en).toBe("The transfer is in EUR; the proforma asks USD");
     expect(check(id, "transfer")!.state).toBe("warn");
   });
 });

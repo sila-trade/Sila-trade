@@ -5,7 +5,7 @@ import { type EndStep, endingOf, stepNow } from "@core/ending";
 import { creditPending, actName, againstTerms, bankSetDocs, creditOf, dueFrom, heldBack, importerAsk, maturityFrom, maturityOf, nextActs, notIn, presentationDue, presentBy, returnFreeFrom, titleNextNow, unpaidInstruction } from "@core/bank";
 import { entryKind } from "@core/catalog";
 import { extrasFor } from "@core/library";
-import { askedOnly, balanceOf, containerDigit, docOf, fileParties, goodToAdd, handable, hasArrived, isActionable, isDeclared, isOpen } from "@core/engine";
+import { askedOnly, containerDigit, docOf, fileParties, goodToAdd, handable, hasArrived, isActionable, isDeclared, isOpen } from "@core/engine";
 import { fileMeets, REQUIREMENTS } from "@core/regulation";
 import { lineOf, setTariff, tariffLines, type TariffData } from "@core/tariff";
 import { agenciesAct, resetEnv, setEnv, withEnv } from "@core/env";
@@ -79,6 +79,8 @@ const GOODS: Record<string, string[]> = { lamps: ["940542000000"], rice: ["10063
  * (no plant quarantine then), the lamps are glass parts of lamps (no conformity scheme), the beef frozen, the lipstick an
  * eye make-up */
 const RECLASS: Record<string, string> = { "070200000000": "200210000000", "940542000000": "940591000000", "020130000000": "020230900000", "330410000000": "330420000000" };
+/** the turn's accounts: the one the proforma names, and the one the importer's transfer went to instead */
+const SELLER_ACCT = "CN12 3456 7890 1234", OTHER_ACCT = "AE99 0000 1111 2222";
 const TERMS = ["EXW", "FCA", "FAS", "FOB", "CFR", "CIF", "CPT", "CIP", "DAP", "DPU", "DDP"];
 const SEA_ONLY = ["FAS", "FOB", "CFR", "CIF"], BUYER_BOOKS = ["EXW", "FCA", "FAS", "FOB"];
 const TIMINGS: Pace[] = ["as-told", "bank-late", "takes-late", "pays-late"];
@@ -140,7 +142,7 @@ const MORE_TURNS: Pace[] = ["line-declines", "agent-declines", "appointment-decl
   "ebl-away-refused", "ebl-away-back", "ebl-from-platform", "ebl-attached", "ebl-from-carrier", "ebl-carrier-paper", "set-made", "set-presented", "presents-as-is", "corrects-for-bank", "presents-short", "space-closed",
   "exemption", "adds-document", "codes-confirmed", "broker-ended", "broker-quits", "sharing-off", "supplier-suspended", "broker-suspended", "forwarder-removed", "supplier-removed",
   "person-leaves", "licence-lapsed", "details-changed", "account-changed", "files-cleared", "shared-later", "withdrawn", "auto-later", "auto-off", "licence-renewed", "monitoring-cleared", "monitoring-confirmed", "verification-refused", "bank-staff", "tariff-changed", "originals-short",
-  "corrects-codes", "broker-removed", "line-removed", "agent-removed", "importer-removed", "release-adds-rule", "tariff-adds", "unshared-early", "resent", "prepares-early", "transfer-currency", "transfer-short", "invoice-differs", "unappointed-waiting", "insurance-late", "invoice-other-buyer",
+  "corrects-codes", "broker-removed", "line-removed", "agent-removed", "importer-removed", "release-adds-rule", "tariff-adds", "unshared-early", "resent", "prepares-early", "transfer-currency", "transfer-account", "invoice-differs", "unappointed-waiting", "insurance-late", "invoice-other-buyer",
   "unpaid-held", "unpaid-lapsed", "unpaid-delivered", "refused-returning", "returning-named", "refused-instructions", "maturity-differs", "flawed",
   "waiver-declined", "not-waived-returned", "instructions-honoured", "refused-twice", "waived-holding",
   "unpaid-returned", "unpaid-protested", "unpaid-delivered-free", "held-returned", "unpaid-again-refused", "dishonoured-held", "named-bill", "two-invoices", "shipping-guarantee", "industry-exemption", "duty-exempt", "drawn-under-credit", "bulk", "multimodal", "seller-forwarder", "carriage-stated", "mode-moved", "telex-agreed", "telex-released", "draws-later", "corrects-origin", "arranges-later", "asks-extra", "origin-uncertified", "invoice-undetailed", "asks-around", "hands-some", "forwarder-hands", "shared-container", "two-suppliers", "trust-receipt", "murabaha", "opened-arrived", "opened-shipped", "presents-late", "broker-after-docs", "broker-at-arrival", "broker-after-release", "broker-ended-prepared"];
@@ -241,7 +243,7 @@ const pacesOf = (pay: string): Pace[] => ([...timingsOf(pay), "returns-invoice",
   ...(pay === "open" || pay === "advance" || pay === "ncv" ? ["telex-agreed", "telex-released"] as Pace[] : []),
   ...(pay === "lc" ? ["draws-later"] as Pace[] : []),
   // (paid in advance, the importer's transfer in another currency than the proforma asks, or short of it)
-  ...(pay === "advance" ? ["transfer-currency", "transfer-short"] as Pace[] : []),
+  ...(pay === "advance" ? ["transfer-currency", "transfer-account"] as Pace[] : []),
   ...(["lc", "dp", "da"].includes(pay) ? ["bank-asks", "set-made", "bank-staff"] as Pace[] : []),
   // (the goods in before the original bills: still with the importer's bank, or on their way by courier)
   "shipping-guarantee",
@@ -585,7 +587,7 @@ type Pace = "as-told" | "bank-late" | "takes-late" | "pays-late" | "returns-invo
   | "broker-ended" | "broker-quits" | "sharing-off" | "supplier-suspended" | "broker-suspended" | "forwarder-removed" | "supplier-removed"
   | "person-leaves" | "licence-lapsed" | "details-changed" | "account-changed" | "files-cleared"
   | "shared-later" | "withdrawn" | "auto-later" | "auto-off" | "licence-renewed" | "monitoring-cleared" | "monitoring-confirmed" | "verification-refused" | "bank-staff" | "tariff-changed"
-  | "originals-short" | "corrects-codes" | "broker-removed" | "line-removed" | "agent-removed" | "importer-removed" | "release-adds-rule" | "tariff-adds" | "unshared-early" | "resent" | "prepares-early" | "transfer-currency" | "transfer-short" | "invoice-differs" | "unappointed-waiting" | "insurance-late" | "invoice-other-buyer"
+  | "originals-short" | "corrects-codes" | "broker-removed" | "line-removed" | "agent-removed" | "importer-removed" | "release-adds-rule" | "tariff-adds" | "unshared-early" | "resent" | "prepares-early" | "transfer-currency" | "transfer-account" | "invoice-differs" | "unappointed-waiting" | "insurance-late" | "invoice-other-buyer"
   | "unpaid-held" | "unpaid-lapsed" | "unpaid-delivered" | "refused-returning" | "returning-named" | "refused-instructions" | "maturity-differs" | "flawed"
   | "waiver-declined" | "not-waived-returned" | "instructions-honoured" | "refused-twice" | "waived-holding"
   | "unpaid-returned" | "unpaid-protested" | "unpaid-delivered-free" | "held-returned" | "unpaid-again-refused" | "dishonoured-held" | "named-bill" | "two-invoices" | "shipping-guarantee" | "industry-exemption" | "duty-exempt" | "drawn-under-credit" | "bulk" | "multimodal" | "seller-forwarder"
@@ -830,7 +832,7 @@ function offeredTries(s: Shipment): [string, string, (c: State, a: { org: string
       if (rules.canReturn(st, a, s, it)) add(`"Send back" (${it.label.en})`, (c, x) => ACTS.returnItem(c, x, id, it.key, { en: "Offered test", ar: "اختبار" }));
       if (it.addedBy === "asked" && it.asker === org && !it.doc && isOpen(it)) add(`"Withdraw" (${it.label.en})`, (c, x) => ACTS.withdrawAsk(c, x, id, it.key));
     }
-    if (rules.canConfirmPayment(st, s, a)) add('"Confirm the payment arrived"', (c, x) => ACTS.confirmPayment(c, x, id));
+    if (rules.canConfirmPayment(st, s, a)) add('"Confirm the payment arrived"', (c, x) => ACTS.confirmPayment(c, x, id, "", how.deposit));
     // the file's messages (messages.tsx, as fileContacts lists whom it writes to), on a live file
     if (!s.cancelled) for (const o of fileContacts(st, s, org)) add(`"Message" ${nm(o.id)}`, (c, x) => ACTS.sendMessage(c, x, o.id, { en: "Offered test", ar: "اختبار" }, id));
     // the file's own controls (file-view.tsx): cancelling it (where its dialog lets it be sent), deleting it, customs
@@ -1255,15 +1257,17 @@ function entered(type: string, part?: number): Entered {
   // (the invoice states the marks on the packages, as a detailed invoice does: with each line's packages and weights, it
   // stands for the packing list; the turn's invoice without its packages and weights doesn't state them either)
   const marks = type === "INV" && pace !== "invoice-undetailed" ? { marks: `${st.orgs[s.importer]?.short.en.toUpperCase() ?? "IMPORTER"} / KUWAIT / ${s.id}` } : {};
-  if (type === "INV" || type === "PROFORMA") return { ...base, ...marks, currency: euros ? "EUR" : "USD", incoterm: s.incoterm, lines: given, total: given.reduce((x, l) => x + l.value, 0), ...(type === "PROFORMA" && how.deposit ? { advance: 300 } : {}), ...(buyerName ? { buyerName } : {}) } as Entered;
-  // paid in advance: the transfer for what the proforma asks before shipment (the deposit, or all of it)
-  // (or, the turn, in euros, or a hundred short)
+  if (type === "INV" || type === "PROFORMA") return { ...base, ...marks, currency: euros ? "EUR" : "USD", incoterm: s.incoterm, lines: given, total: given.reduce((x, l) => x + l.value, 0),
+    // (the turn: the account the proforma names, which the importer's transfer then misses)
+    ...(type === "PROFORMA" && pace === "transfer-account" ? { payAccount: SELLER_ACCT } : {}), ...(buyerName ? { buyerName } : {}) } as Entered;
+  // paid in advance: the transfer the importer sends against the proforma, and then the balance where part was owed.
+  // How much is the sale's own terms: Sila asks for no figure and checks none (the owner, 1 November)
+  // (or, the turn, in euros, or into another account than the proforma's)
   if (type === "SETTLE" && s.payment === "advance") {
-    // (the balance, once the deposit arrived: what the invoice leaves after it)
-    const bal = s.advanceReceived ? balanceOf(st, s) : undefined;
-    if (bal) return { ...base, currency: bal.currency, total: bal.amount };
-    if (pace === "transfer-currency" || pace === "transfer-short") turned = true;
-    return { ...base, currency: pace === "transfer-currency" ? "EUR" : "USD", total: (how.deposit ? 300 : total) - (pace === "transfer-short" ? 100 : 0) };
+    if (s.advanceReceived) return { ...base, currency: "USD", total: total - 300 };
+    if (pace === "transfer-currency" || pace === "transfer-account") turned = true;
+    return { ...base, currency: pace === "transfer-currency" ? "EUR" : "USD", total: how.deposit ? 300 : total,
+      ...(pace === "transfer-account" ? { payAccount: OTHER_ACCT } : {}) };
   }
   // food's batch and expiry on the list, and the health certificate's reference to verify it: the law asks both
   // (flawed: the packing list states another gross weight than the invoice and the transport document)
@@ -2274,7 +2278,7 @@ function moveOnce(): boolean {
     // a change to the order it accepted, put to it by the importer's side: it reads the change and accepts it
     if (p?.tone === "do" && p.primary?.kind === "link" && p.primary.href === "#order-change" && org === file().exporter) { doing(org, "reads the change to the order and accepts it", () => COMMANDS.answerOrderChange(st, actor(org), id, true)); return true; }
     // paid in advance: the seller confirms the importer's payment reached its account
-    if (p?.tone === "do" && p.primary?.kind === "link" && p.primary.href === "#payment") { doing(org, "confirms the payment reached it", () => COMMANDS.confirmPayment(st, actor(org), id, iso(now))); return true; }
+    if (p?.tone === "do" && p.primary?.kind === "link" && p.primary.href === "#payment") { doing(org, how.deposit ? "confirms the payment reached it, and that part of the price is still owed" : "confirms the payment reached it", () => COMMANDS.confirmPayment(st, actor(org), id, iso(now), how.deposit)); return true; }
     // paid in part: the seller confirms the balance reached it
     if (p?.tone === "do" && p.primary?.kind === "link" && p.primary.href === "#balance") { doing(org, "confirms the balance reached it", () => COMMANDS.confirmBalance(st, actor(org), id, iso(now))); return true; }
     // the arrival date the transport document didn't give: the importer adds it from the carrier's notice
@@ -2699,8 +2703,8 @@ function walk(name: string, opening: Partial<NewShipment>, p: Pace, setup: Setup
     }
   }
   // (the transfer that differs from the proforma: flagged to both parties, never a hold, and the goods still went)
-  if (pace === "transfer-currency" || pace === "transfer-short") {
-    const c = s.checks.find((x) => x.key === "transfer"), want = pace === "transfer-currency" ? /^The transfer is in EUR; the proforma asks USD$/ : /^The transfer is USD [\d,.]+; the proforma asks USD [\d,.]+ before shipment$/;
+  if (pace === "transfer-currency" || pace === "transfer-account") {
+    const c = s.checks.find((x) => x.key === "transfer"), want = pace === "transfer-currency" ? /^The transfer is in EUR; the proforma asks USD$/ : /^It went to account .+, not the proforma's .+$/;
     if (c?.state !== "warn" || !want.test(c.detail.en)) problems.push(`the transfer check reads ${c?.state ?? "nothing"}: ${c?.detail.en ?? ""}`);
     for (const o of [s.importer, s.exporter]) if (!viewFor(st, o).shipments.find((x) => x.id === s.id)?.checks.some((x) => x.key === "transfer" && x.state === "warn")) problems.push(`${nm(o)} isn't shown the transfer that differs from the proforma`);
   }

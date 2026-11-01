@@ -109,7 +109,7 @@ describe("the file's steps, in the order the trade runs its choices", () => {
     expect(stepDetail({ ...file(id), shippedAtOpening: true }, "supplier").en).toMatch(/^The goods have shipped/);
     // paid in advance in part: the balance against a copy of the transport document
     expect(stepDetail({ ...file(id), payment: "advance" }, "advance").en).not.toMatch(/balance/);
-    expect(stepDetail({ ...file(id), payment: "advance", balanceDue: { currency: "USD", amount: 700 } }, "advance").en).toMatch(/The balance follows once they have shipped/);
+    expect(stepDetail({ ...file(id), payment: "advance", balanceDue: true }, "advance").en).toMatch(/The balance follows once they have shipped/);
     expect(stepDetail(file(id), "balance").en).toMatch(/against a copy of the bill of lading/);
   });
 

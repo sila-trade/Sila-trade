@@ -1258,33 +1258,29 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
         docs: coas.map((d) => d.id) });
     }
   }
-  // 5f. paid in advance: the importer's transfer is for what the proforma asks before shipment (all of it, or the
-  //     deposit it states), in its currency, into the account it names: a different account is the mark of a payment
-  //     diverted by a forged e-mail. A flag for the two parties, never a hold: the seller confirms the money reached it.
-  //     The transfer for the balance after a deposit likewise: for the balance, into the proforma's account
+  // 5f. paid in advance: the importer's transfer went in the proforma's currency, into the account it names. A
+  //     different account is the mark of a payment diverted by a forged e-mail; a flag for the two parties, never a
+  //     hold. How much is owed, and when, are the sale's terms: Sila holds no figure for them and checks none (the
+  //     owner, 1 November). The seller's word that the money reached its account is what the file waits on
   {
     const pf = docOf(st, s, "PROFORMA");
     const transferOf = (it?: ChecklistItem) => (it?.doc ? st.docs[it.doc] : undefined);
     const deposit = transferOf(s.checklist.find((i) => i.type === "SETTLE" && i.key !== BALANCE && !i.question && !!i.doc));
     const rest = transferOf(s.checklist.find((i) => i.key === BALANCE));
-    const owed = balanceOf(st, s)?.amount;
     const acct = (x?: string) => (x ?? "").replace(/[\s-]/g, "").toUpperCase();
-    const check = (key: string, tf: Doc, due: number | undefined, label: Bi, what: (amount: string) => Bi) => {
+    const check = (key: string, tf: Doc, label: Bi) => {
       if (!pf || (tf.total === undefined && !tf.payAccount)) return;
       const cur = (pf.currency ?? "").toUpperCase(), sent = (tf.currency ?? cur).toUpperCase();
       const bad: Bi[] = [];
       if (cur && sent && cur !== sent) bad.push(b(`the transfer is in ${sent}; the proforma asks ${cur}`, `التحويل بعملة ${sent}، والفاتورة المبدئية تطلب ${cur}`));
-      else if (due !== undefined && tf.total !== undefined && tf.total + 0.005 < due) bad.push(b(`the transfer is ${sent} ${fmt(tf.total)}; ${what(`${cur} ${fmt(due)}`).en}`, `التحويل ${sent} ${fmt(tf.total)}، ${what(`${cur} ${fmt(due)}`).ar}`));
       if (acct(tf.payAccount) && acct(pf.payAccount) && acct(tf.payAccount) !== acct(pf.payAccount)) bad.push(b(`it went to account ${tf.payAccount}, not the proforma's ${pf.payAccount}`, `ذهب إلى الحساب ${tf.payAccount}، لا إلى حساب الفاتورة المبدئية ${pf.payAccount}`));
       checks.push({ key, label, state: bad.length ? "warn" : "pass",
         detail: bad.length ? b(upperFirst(bad.map((x) => x.en).join("; ")), bad.map((x) => x.ar).join("؛ "))
-          : b(`${sent} ${fmt(tf.total ?? due ?? 0)}${tf.payAccount ? ` to ${tf.payAccount}` : ""}`, `${sent} ${fmt(tf.total ?? due ?? 0)}${tf.payAccount ? ` إلى ${tf.payAccount}` : ""}`),
+          : b(`${sent} ${fmt(tf.total ?? 0)}${tf.payAccount ? ` to ${tf.payAccount}` : ""}`, `${sent} ${fmt(tf.total ?? 0)}${tf.payAccount ? ` إلى ${tf.payAccount}` : ""}`),
         docs: [tf.id, pf.id] });
     };
-    if (s.payment === "advance" && deposit) check("transfer", deposit, pf?.advance ?? pf?.total, b("Transfer matches the proforma", "التحويل يطابق الفاتورة المبدئية"),
-      (x) => b(`the proforma asks ${x} before shipment`, `والفاتورة المبدئية تطلب ${x} قبل الشحن`));
-    if (s.payment === "advance" && rest) check("transfer-balance", rest, owed, b("Transfer for the balance matches the proforma", "تحويل الرصيد يطابق الفاتورة المبدئية"),
-      (x) => b(`the balance after the deposit is ${x}`, `والرصيد بعد العربون ${x}`));
+    if (s.payment === "advance" && deposit) check("transfer", deposit, b("Transfer went to the proforma's account", "التحويل ذهب إلى حساب الفاتورة المبدئية"));
+    if (s.payment === "advance" && rest) check("transfer-balance", rest, b("Transfer for the balance went to the proforma's account", "تحويل الرصيد ذهب إلى حساب الفاتورة المبدئية"));
   }
   // 5g. the seller's account, wherever money moves on it (the proforma's paid in advance or under a credit, the invoice's on
   //     open account, the importer's transfers), against the one the seller verified on Sila with its bank's letter
@@ -2164,14 +2160,6 @@ export const billsOut = (s: Pick<Shipment, "mode"> & Partial<Pick<Shipment, "bil
   && !s.originals?.receivedAt && !!s.checklist?.some((i) => i.type === "BL" && (!!i.doc || !!i.held));
 /** Until they are in, there is none to hand in, unless the importer's bank's shipping guarantee stands in. */
 export const billsAwaited = (s: Parameters<typeof billsOut>[0] & Partial<Pick<Shipment, "guarantee">>) => billsOut(s) && !s.guarantee;
-/** The balance after the deposit: the invoice's total less the deposit, where the invoice is in the proforma's currency
- * (it states what shipped); else what the proforma left. */
-export function balanceOf(st: Pick<State, "docs">, s: Shipment): { currency: string; amount: number } | undefined {
-  if (!s.balanceDue) return undefined;
-  const pf = docOf(st, s, "PROFORMA"), inv = docOf(st, s, "INV"), cur = s.balanceDue.currency;
-  if (pf?.advance === undefined || inv?.total === undefined || (inv.currency ?? cur).toUpperCase() !== cur) return s.balanceDue;
-  return { currency: cur, amount: Math.max(0, Math.round((inv.total - pf.advance) * 100) / 100) };
-}
 export const balancePending = (s: Partial<Pick<Shipment, "balanceDue" | "balanceReceived" | "balancePending">>) => s.balancePending ?? (!!s.balanceDue && !s.balanceReceived);
 export const heldForBalance = (s: Pick<Shipment, "mode"> & Partial<Pick<Shipment, "billKind" | "balanceDue" | "balanceReceived" | "balancePending">>) =>
   s.mode === "sea" && (s.billKind ?? "paper") !== "swb" && balancePending(s);
