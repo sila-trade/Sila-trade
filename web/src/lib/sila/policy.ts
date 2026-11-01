@@ -760,15 +760,6 @@ export const claimsAccount = (o?: Pick<State["orgs"][string], "kind">) => o?.kin
 /** recording a body's exemption from a document its law lets it lift: the importer's side, while the document is still to come */
 export const canRecordExemption = (st: St & Pick<State, "rules" | "posts">, s: Shipment, a: Actor, it: ChecklistItem) =>
   amends(st, s, a) && isOpen(it) && !it.doc && !isClosed(s) && !!exemptible(st, s, it);
-/**
- * Where its terms leave the insurance to the buyer, the importer states the goods travel uninsured while its certificate
- * is still to come, and takes the statement back (it insured after all) before the declaration is approved. Not under a
- * letter of credit: the importer's bank has it insure (docs/build/TRADE-FLOWS.md S3).
- */
-export const canStateUninsured = (st: Pick<State, "mandates">, s: Shipment, a: Actor, uninsured = true) =>
-  amends(st, s, a) && !s.cancelled && !isClosed(s) && (uninsured
-    ? !s.uninsured && s.payment !== "lc" && s.checklist.some((i) => i.rule === "T-INSBUYER" && i.state === "to_submit" && !i.doc && !i.held)
-    : !!s.uninsured);
 /** clearing every shipment file at once: Sila's staff, in a sandbox only (files elsewhere are records others keep) */
 export const canClearFiles = (st: St, a: Actor) => isSila(st, a) && inSandbox();
 /** The companies that close their own account, as Sila removes them (canRemoveOrg): not customs, an agency or Sila. */

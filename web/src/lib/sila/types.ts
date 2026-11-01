@@ -933,12 +933,6 @@ export type Shipment = {
   /** Documents a body lifted for these goods by its own decision (PAAF's import permit for goods it judges low-risk),
    * recorded with its reference: their rules no longer ask them of this file. */
   exemptions?: { rule: string; type: DocType; label: Bi; body: string; ref: string; on: string; by: string; at: string }[];
-  /**
-   * The importer stated the goods travel uninsured, where its terms of sale leave the insurance to the buyer (EXW, FCA,
-   * FAS, FOB, CFR, CPT): its insurance certificate is no longer asked (T-INSBUYER), and nothing is added to the customs
-   * value for insurance not taken (GCC Common Customs Law, Rules of Implementation on value, general provisions 5).
-   */
-  uninsured?: { by: string; at: string };
   /** The goods lines the importer gave when it opened the file, kept once the supplier's invoice replaced them. */
   opened?: Line[];
   /** The goods as Kuwait's tariff named them when the file was opened, kept under the invoice's own name once it is in. */
@@ -1151,9 +1145,7 @@ export type Rule = {
     /** "gcc": the goods leave from a GCC country other than the one they were made in (already inside the customs union) */
     from?: "gcc";
     /** only while an invoice on the file doesn't state the goods' origin with its exporter's certification */
-    invoiceUncertified?: true;
-    /** only while the importer hasn't stated the goods travel uninsured (Shipment.uninsured) */
-    unlessUninsured?: true };
+    invoiceUncertified?: true };
   /** the requirements (regulation/requirements.ts) a goods rule asks the document for */
   law?: string[];
   /** the Kuwaiti body (law.ts) that issues a permit or approval the rule asks for */

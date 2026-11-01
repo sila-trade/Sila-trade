@@ -385,8 +385,8 @@ export const RULES: Rule[] = [
     note: b("The release to collect the goods, issued after arrival; the declaration is made against it", "إذن استلام البضاعة، يصدر بعد الوصول؛ ويُقدَّم البيان مقابله") },
   // terms of sale: customs values the goods CIF at the port or place of import, adding to the price the freight and the
   // insurance it leaves out, from actual figures (GCC Common Customs Law, implementing rules on customs value). Under E
-  // and F terms the buyer pays the freight: its forwarder's freight invoice. Where the buyer insures, its own certificate
-  // (T-INSBUYER, below)
+  // and F terms the buyer pays the freight: its forwarder's freight invoice. Where the buyer insures, or not, at its own
+  // choice, its insurance certificate is an optional document (T-INSBUYER, below)
   { id: "T-FREIGHT", layer: "terms", type: "FREIGHT", owner: "freight", due: "before_declaration", when: { incoterms: [...BUYER_CARRIES] }, active: true,
     source: b("GCC Common Customs Law, implementing rules on customs value: the freight to the port or place of import is added to the price", "اللائحة التنفيذية لقانون الجمارك الموحد، القيمة الجمركية: تُضاف أجور شحن البضائع إلى ميناء أو مكان الاستيراد"),
     note: b("The freight to Kuwait, which customs adds to the price for the value it charges duty on", "أجور الشحن حتى الكويت، تضيفها الجمارك إلى السعر في القيمة التي تُحتسب عليها الرسوم") },
@@ -395,15 +395,16 @@ export const RULES: Rule[] = [
   { id: "T-INSCERT", layer: "terms", type: "INSCERT", owner: "exporter", due: "before_shipping", when: { incoterms: INCOTERMS.filter((r) => INCOTERM_RULES[r].insures === "seller") }, active: true,
     source: b("Incoterms 2020, CIF and CIP, article A5: the seller insures and provides the buyer with the insurance document", "قواعد إنكوترمز 2020، CIF وCIP، البند A5: يؤمّن البائع ويقدّم إلى المشتري مستند التأمين"),
     note: b("Cover taken out under the terms of sale, from shipment to the destination", "تغطية تُبرم بموجب شرط التسليم، من الشحن حتى الوجهة") },
-  // where the terms leave the insurance to the buyer (EXW, FCA, FAS, FOB, CFR, CPT: Incoterms 2020, B5, no obligation
-  // either way), customs adds the premium it paid to the value, and nothing where it took no cover: the importer gives
-  // its certificate or policy, or states the goods travel uninsured, which takes the item off. Kuwait's laws make no
-  // cargo insurance compulsory, for any goods or mode; under a letter of credit the importer's bank has it insure
-  // (docs/build/TRADE-FLOWS.md S3), so there the statement isn't offered
-  { id: "T-INSBUYER", layer: "terms", type: "INSCERT", owner: "importer", due: "before_declaration", when: { incoterms: INCOTERMS.filter((r) => !INCOTERM_RULES[r].insures && INCOTERM_RULES[r].transitRisk === "buyer"), unlessUninsured: true }, active: true,
+  // where the terms leave the insurance to the buyer (EXW, FCA, FAS, FOB, CFR, CPT: Incoterms 2020 B5, no obligation
+  // either way), a buyer that insured adds its certificate or policy, and customs adds the premium paid to the value; one
+  // that didn't adds nothing (the GCC rules on value set no notional rate). Optional: no law makes cargo insurance
+  // compulsory for any goods or mode, and under a letter of credit on these terms the importer's bank has it insure, on the
+  // credit application (docs/build/TRADE-FLOWS.md S3), not on this file
+  { id: "T-INSBUYER", layer: "terms", type: "INSCERT", owner: "importer", due: "before_declaration", when: { incoterms: INCOTERMS.filter((r) => !INCOTERM_RULES[r].insures && INCOTERM_RULES[r].transitRisk === "buyer") }, active: true,
     label: b("Insurance certificate or policy", "شهادة التأمين أو وثيقة التأمين"),
-    source: b("GCC Common Customs Law, Rules of Implementation on customs value, general provisions 5: the insurance to the port of destination is added to the price; Incoterms 2020, B5: the buyer insures, or not, at its own choice", "اللائحة التنفيذية لقانون الجمارك الموحد، القيمة الجمركية، الأحكام العامة 5: يُضاف التأمين حتى ميناء الوصول إلى السعر؛ قواعد إنكوترمز 2020، البند B5: يؤمّن المشتري أو لا يؤمّن باختياره"),
-    note: b("The cover you took out from shipment to Kuwait, with its premium, which customs adds to the value; if the goods travel uninsured, say so instead", "التغطية التي أبرمتموها من الشحن حتى الكويت مع قسطها، وتضيفه الجمارك إلى القيمة؛ وإن كانت البضاعة غير مؤمّنة فاذكروا ذلك بدلاً منه") },
+    source: b("GCC Common Customs Law, Rules of Implementation on customs value, general provisions 5: the insurance to the port of destination is added to the price; Incoterms 2020, B5: the buyer insures at its own choice", "اللائحة التنفيذية لقانون الجمارك الموحد، القيمة الجمركية، الأحكام العامة 5: يُضاف التأمين حتى ميناء الوصول إلى السعر؛ قواعد إنكوترمز 2020، البند B5: يؤمّن المشتري باختياره"),
+    note: b("The cover you took out from shipment to Kuwait, with its premium", "التغطية التي أبرمتموها من الشحن حتى الكويت مع قسطها"),
+    optional: b("If you insured the goods: customs adds the premium to the value", "إن كنتم أمّنتم البضاعة: تضيف الجمارك قسط التأمين إلى القيمة") },
   // payment: under a letter of credit the documents have to comply with its terms, so the credit is in the file
   // the sale's terms first: the bank issues a credit on the applicant's application with the supplier's proforma; paid
   // in advance, the importer pays against it

@@ -146,7 +146,6 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   answerCreditCancel: spec(t(id, z.boolean(), text(1000).optional()), onFile, { link: true }),
   recordCreditCancel: spec(t(id, z.boolean(), text(80).optional()), onFile, { link: true }),
   recordExemption: spec(t(id, id, text(80), iso.optional()), onFile, { ws: ["trade", "broker"] }),
-  stateUninsured: spec(t(id, z.boolean().optional()), onFile, { ws: ["trade", "broker"] }),
   // the file with everything on it, any file whose checks name it (checked again once it is gone), and its trail
   deleteShipment: spec(t(id), (a, actor) => ({ filesWhere: [{ where: "id = $1 or (data->'checks')::text like '%' || $1 || '%'", params: [a[0]] }, ...unsignedOf(actor.org).filesWhere], mandatesOf: [actor.org], trailOf: a[0] as string }), { ws: ["trade", "broker"] }),
   // a sandbox's files, every one, with their trails (policy: canClearFiles)
@@ -461,7 +460,7 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
     // each condition a short list: every rule is weighed on every file, so none may be made heavy
     when: z.object({ modes: z.array(z.enum(MODES)).min(1).max(MODES.length).optional(), origin: z.enum(ORIGIN_GROUPS).optional(), goods: z.array(z.enum(GOODS_KINDS)).min(1).max(GOODS_KINDS.length).optional(), agencies: z.array(z.number().int().min(0).max(999)).max(50).optional(), hs: z.array(z.string().regex(/^\d{2,12}$/)).max(500).optional(), conformity: z.boolean().optional(), incoterms: z.array(text(10)).max(11).optional(), payments: z.array(z.enum(PAYMENT_KINDS)).min(1).max(PAYMENT_KINDS.length).optional(), collections: z.array(z.enum(COLLECTIONS)).min(1).max(COLLECTIONS.length).optional(),
       posts: z.array(id).min(1).max(20).optional(), trigger: trigger.refine((x) => JSON.stringify(x).length <= 20_000, "trigger too large").optional(),
-      bulk: z.boolean().optional(), multimodal: z.boolean().optional(), from: z.literal("gcc").optional(), invoiceUncertified: z.literal(true).optional(), unlessUninsured: z.literal(true).optional() }).strict(),
+      bulk: z.boolean().optional(), multimodal: z.boolean().optional(), from: z.literal("gcc").optional(), invoiceUncertified: z.literal(true).optional() }).strict(),
     source: bi, note: bi, optional: bi.optional(),
     // a goods rule built from the requirements: the requirements it asks for, and the body that issues its permit
     law: z.array(z.string().regex(/^[a-z0-9-]{2,60}$/)).min(1).max(20).optional(), issuer: z.string().regex(/^[a-z-]{2,30}$/).optional(),

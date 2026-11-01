@@ -285,9 +285,6 @@ export function approveBlockers(st: St, s: Shipment, a: Actor): Blocker[] {
       const owner = short(st, it.owner, { en: "its sender", ar: "مرسله" });
       // a document no rule requires, that the importer chose to add, flags only
       const optional = !!it.rule && !!s.asked?.includes(it.rule);
-      // the insurance the buyer takes or doesn't (T-INSBUYER): customs adds the premium paid, nothing where none was; the
-      // licensed broker sees it isn't answered and may approve past it
-      if (it.rule === "T-INSBUYER" && isOpen(it) && !it.held && !it.doc) { out.push(flag("insurance_unanswered", `${owner.en} hasn't given its insurance certificate or policy, nor said the goods aren't insured: customs adds the premium paid to the value`, `لم تقدّم ${owner.ar} شهادة التأمين أو وثيقته، ولم تذكر أن البضاعة غير مؤمّنة: تضيف الجمارك قسط التأمين المدفوع إلى القيمة`)); continue; }
       if (it.held || (it.doc && !seesDoc(st, s, a.org, it.doc))) out.push((optional ? flag : blocker)("not_released", `The ${lower(it.label.en)} is in, with ${short(st, s.importer, { en: "the importer", ar: "المستورد" }).en} to send to you: approve once you have it`, `${it.label.ar} مقدّمة، وتنتظر أن يرسلها ${short(st, s.importer, { en: "", ar: "المستورد" }).ar} إليكم: يُعتمد البيان بعد وصولها`));
       else if (it.state === "in_review") out.push(flag("to_confirm", `The ${lower(it.label.en)} waits for ${owner.en} to confirm what Sila read`, `${it.label.ar} بانتظار أن يؤكد ${owner.ar} ما قرأته صلة`));
       else if (it.state !== "checked") out.push((optional ? flag : blocker)("missing", `The ${lower(it.label.en)} isn't in yet (${owner.en}): approve once it is`, `${it.label.ar} لم تُقدَّم بعد (${owner.ar}): يُعتمد البيان بعد ورودها`));

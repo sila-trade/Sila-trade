@@ -6,12 +6,12 @@ import { fmtDate } from "@/lib/format";
 import { askedAgain, DOC, readField } from "@/lib/sila/catalog";
 import { exemptible, goodToAdd, isActionable, isDueSoon, isOpen, isOverdue, askedRecently, ownerOf as ruleOwner, remindedToday, cmpDate, ruleNote } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
-import { addInvoice, askDocument, askOptional, chooseSender, correctDetails, dropInvoice, passOn, recordExemption, resolveReview, shareAsk, stateUninsured, withdrawAsk } from "@/lib/sila/store";
+import { addInvoice, askDocument, askOptional, chooseSender, correctDetails, dropInvoice, passOn, recordExemption, resolveReview, shareAsk, withdrawAsk } from "@/lib/sila/store";
 import { LIBRARY } from "@/lib/sila/library";
 import { countriesBy, PAPER_TYPES } from "@/lib/sila/catalog";
 import { HOME } from "@/lib/sila/home";
 import { askedOnly, suppliersOf } from "@/lib/sila/engine";
-import { askableOf, askRefusal, canAddInvoice, canAddSupplier, canAmend, canAskDocument, canChooseSender, canPassOn, canRecordExemption, canStateUninsured, onImporterSide, senderChoosable, shareTargets } from "@/lib/sila/policy";
+import { askableOf, askRefusal, canAddInvoice, canAddSupplier, canAmend, canAskDocument, canChooseSender, canPassOn, canRecordExemption, onImporterSide, senderChoosable, shareTargets } from "@/lib/sila/policy";
 import { bodyShort, type BodyId } from "@/lib/sila/law";
 import { AGENT_NAME, hasAgent } from "@/lib/sila/catalog";
 import type { NewParty } from "@/lib/sila/actions";
@@ -191,7 +191,6 @@ export function Checklist({ s, me, onSubmit, onReturn, onRemind, onView, onOpen,
       )}
       {!readOnly && canAddInvoice(me.st, me.actor, s) && <MoreInvoices s={s} me={me} />}
       <Exemptions s={s} />
-      {s.uninsured && <Uninsured s={s} me={me} readOnly={readOnly} />}
     </Card>
   );
 }
@@ -482,8 +481,6 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, onBroker, re
         </div>
       )}
       {!readOnly && canRecordExemption(me.st, s, me.actor, it) && <Exempt s={s} me={me} it={it} />}
-      {/* where the terms leave the insurance to the buyer: insured, it gives its certificate; uninsured, it says so */}
-      {!readOnly && it.rule === "T-INSBUYER" && canStateUninsured(me.st, s, me.actor) && <div className="mt-1"><button onClick={() => stateUninsured(me.actor, s.id)} className={cx(btn.ghost, "px-2.5 py-1 text-[12.5px] text-muted")}>{tx("The goods aren't insured", "البضاعة غير مؤمّنة")}</button></div>}
       <SurrenderSign s={s} me={me} doc={signing} onClose={() => setSigning(null)} />
     </li>
   );
@@ -529,19 +526,6 @@ export function Exemptions({ s }: { s: Shipment }) {
         </li>;
       })}
     </ul>
-  );
-}
-
-/** The importer's statement that the goods travel uninsured, on one line; it takes it back while it may. */
-function Uninsured({ s, me, readOnly }: { s: Shipment; me: Me; readOnly?: boolean }) {
-  const { L } = useT();
-  const tx = useTx();
-  const imp = L(me.st.orgs[s.importer]?.short ?? { en: "The importer", ar: "المستورد" });
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-5 py-2.5 text-[12.5px] text-muted">
-      <span>{tx(`Insurance: not insured, as ${me.org.id === s.importer ? "you" : imp} stated on ${fmtDate(s.uninsured!.at, "en")}`, `التأمين: البضاعة غير مؤمّنة، كما ذكر${me.org.id === s.importer ? "تم" : `ت ${imp}`} في ${fmtDate(s.uninsured!.at, "ar")}`)}</span>
-      {!readOnly && canStateUninsured(me.st, s, me.actor, false) && <button onClick={() => stateUninsured(me.actor, s.id, false)} className={cx(btn.ghost, "px-2.5 py-1 text-[12.5px]")}>{tx("They are insured", "البضاعة مؤمّنة")}</button>}
-    </div>
   );
 }
 

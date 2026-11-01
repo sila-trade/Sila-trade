@@ -504,8 +504,9 @@ function buildShipment(st: State, d: Def, at: (days: number, hour?: number) => s
     declaration: { state: "not_ready" }, customs: { shared: !!d.shared, questions: [], notes: [], views: [] }, events: [],
     createdAt: at(d.created, 11), createdBy: d.importer, demoFlaws: d.flaws,
   };
-  // the demo's files asked for every optional document their goods would take
-  s.asked = st.rules.filter((r) => r.optional).map((r) => r.id);
+  // the demo's files asked for every optional document their goods would take (not the importer's own insurance: its
+  // own choice, T-INSBUYER)
+  s.asked = st.rules.filter((r) => r.optional && r.layer !== "terms").map((r) => r.id);
   // (its files paid in advance, by collection or on open account are well under way, opened before the proforma came
   // first: they run as such files do)
   s.checklist = buildChecklist(s, st.rules.filter((r) => d.payment === "lc" || (r.id !== "P-PROFORMA" && r.id !== "P-SETTLE")));

@@ -119,7 +119,7 @@ function Inner() {
   const ahead = d.state === "not_ready" && me.licensed && !refusals(toPrepare).length ? refusals(approveBlockers(st, { ...s, declaration: { ...d, state: "draft" } }, me.actor)) : [];
   const held = [...refusals(toApprove), ...ahead].filter((x) => x.code !== "not_licensed");
   // a difference a check only flags: the licensed broker sees it before signing, and may approve past it
-  const flagged = toApprove.filter((x) => x.code === "flagged" || x.code === "to_confirm" || x.code === "insurance_unanswered" || ((x.code === "missing" || x.code === "not_released") && !held.includes(x)));
+  const flagged = toApprove.filter((x) => x.code === "flagged" || x.code === "to_confirm" || ((x.code === "missing" || x.code === "not_released") && !held.includes(x)));
   // by sea and air MicroClear files it against the delivery order, which the shipping agent issues after arrival
   const noOrder = (d.state === "draft" || d.state === "not_ready") && s.mode !== "land" && s.checklist.some((i) => i.type === "DO" && isOpen(i));
 

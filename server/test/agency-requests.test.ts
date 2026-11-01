@@ -152,8 +152,9 @@ describe("a document good to add, not required", () => {
   it("the inspection report stays off the file unless the importer asks for it", () => {
     const id = take(COMMANDS.createShipment(st, imp, LAMPS) as string);
     expect(file(id).checklist.some((i) => i.type === "KTIR")).toBe(false);
-    expect(goodToAdd(st, file(id)).map((r) => r.id)).toEqual(["G-KTIR"]);
-    expect(goodToAdd(st, file(id))[0].optional?.en).toMatch(/clear the goods on the report instead of inspecting them at the port/);
+    // (and, on FOB, the importer's own insurance certificate: its choice whether it insured, T-INSBUYER)
+    expect(goodToAdd(st, file(id)).map((r) => r.id).sort()).toEqual(["G-KTIR", "T-INSBUYER"]);
+    expect(goodToAdd(st, file(id)).find((r) => r.id === "G-KTIR")!.optional?.en).toMatch(/clear the goods on the report instead of inspecting them at the port/);
   });
 
   it("asked for later, it goes on the file, and to the supplier with its shipping documents once the deal stands", () => {
@@ -163,7 +164,7 @@ describe("a document good to add, not required", () => {
     COMMANDS.askOptional(st, imp, id, "G-KTIR");
     const ktir = file(id).checklist.find((i) => i.type === "KTIR")!;
     expect(ktir.owner).toBe("ningbo");
-    expect(goodToAdd(st, file(id))).toEqual([]);
+    expect(goodToAdd(st, file(id)).map((r) => r.id)).toEqual(["T-INSBUYER"]);
     // (on open account the proforma comes first: the report is made for the shipment, and asked with the rest after it)
     expect(st.mails.slice(0, st.mails.length - mails).filter((m) => m.to === "ningbo")).toEqual([]);
     expect(st.requests.some((r) => r.shipment === id && r.to === "ningbo" && r.keys.includes(ktir.key))).toBe(false);

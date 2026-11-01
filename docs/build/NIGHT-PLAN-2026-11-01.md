@@ -57,7 +57,7 @@ above say.
 
 | # | Item | Where | Status |
 |---|---|---|---|
-| A | Insurance under the buyer's terms (D15): build it; no insurance pack now; check whether it is compulsory for some goods or modes | stage 1, now | built (see D15) |
+| A | Insurance under the buyer's terms (D15): build it; no insurance pack now; check whether it is compulsory for some goods or modes | stage 1, now | built as an optional document (owner, 2 November); compulsory nowhere |
 | B | Browsers offer to save the password on computers too (the sign-in form's fields and autocomplete; Keycloak's theme) | stage 7, accounts | |
 | C | The reader on Arabic documents with English text in them (it reads them badly): note what the current reader does; the new OCR isn't hosted, so a fix goes with it | stage 3, documents (note only) | |
 | D | Shipments whose goods call for special tests (a laboratory test, an inspection, a conformity certificate): the tests and their reports reach customs | stage 1, customs | |
@@ -100,3 +100,6 @@ above say.
   lacked rates (hosted runs FX_RATES=on), now on locally too; consolidating the two declaration steps proposed (D12).
   Fixed D3, D4, D5, D7, D8, the revision of 10, and a seed that put "today" a day behind Kuwait after 21:00 UTC (11).
   check.sh --db green.
+- 23:50 UTC. D15 rebuilt as an optional document on the owner's word (the "not insured" statement and the changes to
+  steps and readiness reverted); D17 (signing before the delivery order) fixed, the fuller way, on the owner's word.
+  D16 (special tests to customs) proposed. check.sh --db green.
