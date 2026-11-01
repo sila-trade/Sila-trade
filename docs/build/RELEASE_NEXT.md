@@ -14,8 +14,24 @@ live on the owner's word, in one deploy; this note then takes that day's date an
   that is deterministic: the account and the currency the proforma names (§5f), so a transfer sent to an account the
   proforma does not name is still caught.
 
+- **The buyer says it has paid; the seller's confirmation is never held by a document.** (The owner, on hosted: a
+  button to mark as paid on the importer's side, and the supplier's "confirm the payment received" buried.) The
+  importer pays at its bank, outside Sila. Until now the only way to tell anyone was to upload the bank's transfer
+  confirmation (MT103), so a buyer without a copy to hand stopped the file. Now its own word will do: **I have paid**,
+  with the day, no document and no figure — Sila records it as the buyer's statement, tells the seller, and the MT103
+  stays welcome (it is what the account-and-currency check reads) but optional. The same for the balance.
+  On the supplier's side, confirming the payment was always open whether or not the transfer confirmation was in, but
+  the step read "Waiting for … payment" and led with "Message them", with the confirmation as the second button:
+  **"Confirm the payment arrived" is now the step's own button**, and once the buyer has said it paid the step reads
+  "Confirm … payment reached you". Nothing else moved: the money in the seller's account is still what it ships on.
+
 ## Checks
 
 - `scripts/check.sh`: types and lint clean, server core 1,640 passed.
 - The walks cover the deposit path (`advance-paper-deposit`) and its turn: a transfer to an account the proforma does
   not name.
+- Core 1,649 passed after the second change; a new walk, `advance-paper-says-paid`, runs the whole import with no
+  transfer confirmation ever sent; every advance walk re-run with `SILA_WALKS=full` (9 passed).
+- The live suites that confirm an advance payment were updated for the new buttons (`everyone-meat`, `everyone-road`,
+  `4-dairy`, `matrix`, `defects-money`, `balance`), and `balance` now checks that no figure of Sila's appears in either
+  payment step. They run in CI's release run.

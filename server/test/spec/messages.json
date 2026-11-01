@@ -1310,6 +1310,16 @@
    "mail": []
   },
   {
+   "en": "{name} says it paid · {file}",
+   "ar": "تذكر {name} أنها دفعت · {file}",
+   "to": [
+    "supplier"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
    "en": "{name} sends the documents for {name} · {file}",
    "ar": "ترسل {name} المستندات عن {name} · {file}",
    "to": [

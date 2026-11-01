@@ -568,7 +568,7 @@ for the file's particulars.
 | The goods changed: revise the draft bill of lading · {file} | تغيّرت البضاعة: عدّلوا مسودة بوليصة الشحن · {file} | bill_of_lading |
 | The goods changed: revise the draft sea waybill · {file} | تغيّرت البضاعة: عدّلوا مسودة البوليصة البحرية غير القابلة للتداول · {file} | bill_of_lading |
 
-## To the supplier (114)
+## To the supplier (115)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -611,6 +611,7 @@ for the file's particulars.
 | {name} received the originals · {file} | تسلّم {name} الأصول · {file} | update |
 | {name} received the originals it advised of · {file} | تسلّم {name} الأصول التي أبلغ عنها · {file} | update |
 | {name} refused the documents · {file} | رفض {name} المستندات · {file} | correction, presented |
+| {name} says it paid · {file} | تذكر {name} أنها دفعت · {file} | update |
 | {name} sends the documents for {name} · {file} | ترسل {name} المستندات عن {name} · {file} | notice only |
 | {name} sends you an order | {name} ترسل إليكم طلباً | notice only |
 | {name} sends you an order · {file} | {name} ترسل إليكم طلباً · {file} | order |
@@ -642,7 +643,7 @@ for the file's particulars.
 | Also needed: Health certificate · {file} | مطلوب أيضاً: الشهادة الصحية · {file} | documents_asked |
 | Also needed: Inspection certificate · {file} | مطلوب أيضاً: شهادة الفحص · {file} | documents_asked |
 | Also needed: invoice {n} · {file} | مطلوب أيضاً: الفاتورة {n} · {file} | notice only |
-| Also needed: invoice {n} and its certificate of origin · {file} | مطلوب أيضاً: الفاتورة {n} وشهادة منشئها · {file} | notice only |
+| Also needed: invoice {n} and its certificate of origin · {file} | مطلوب أيضاً: الفاتورة {n} وشهادة منشئها · {file} | request |
 | Also needed: invoice {n} and its packing list · {file} | مطلوب أيضاً: الفاتورة {n} وقائمة تعبئتها · {file} | notice only |
 | Also needed: invoice {n} its packing list and certificate of origin · {file} | مطلوب أيضاً: الفاتورة {n} وقائمة تعبئتها وشهادة منشئها · {file} | request |
 | Also needed: Packing list · {file} | مطلوب أيضاً: قائمة التعبئة · {file} | documents_asked |

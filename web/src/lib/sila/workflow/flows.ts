@@ -43,8 +43,11 @@ export const ORDERS: Order[] = [
   // ---- advance payment (P1): the seller makes and ships once the money is in its account
   { id: "advance-pay", step: "P1.1", does: "in:SETTLE", after: ["in:PROFORMA"], when: { payment: ["advance"] },
     why: "The importer pays against the proforma, to the account it names.", rule: "TRADE-FLOWS P1.1" },
-  { id: "advance-received", step: "P1.3", does: "advance:received", after: ["in:SETTLE"], when: { payment: ["advance"] },
-    why: "The seller confirms the money reached it once it has.", rule: "TRADE-FLOWS P1.2–P1.3" },
+  { id: "advance-said", step: "P1.1", does: "advance:said", after: ["in:PROFORMA"], when: { payment: ["advance"] },
+    why: "The importer pays against the proforma; where it sends no transfer confirmation it says so itself.", rule: "TRADE-FLOWS P1.1" },
+  // (either way: the money in the seller's account is what it ships on, and a buyer may have no document to send)
+  { id: "advance-received", step: "P1.3", does: "advance:received", after: ["in:SETTLE|advance:said"], when: { payment: ["advance"] },
+    why: "The seller confirms the money reached it once the importer has paid.", rule: "TRADE-FLOWS P1.2–P1.3" },
   // (a deposit before shipment, the balance against a copy of the transport document: the seller keeps the title until
   // the balance reaches it)
   { id: "balance-copy", step: "P1.3a", does: "balance:paid", after: ["advance:received", "in:transport"], when: { payment: ["advance"], deposit: true },
@@ -194,8 +197,9 @@ export const EVENTS: Record<string, string> = {
   "asked:seller-docs": "the seller is asked for its shipping documents",
   "asked:transport@forwarder": "the importer's forwarder is asked for the transport document",
   "in:SETTLE": "the importer's transfer confirmation is in",
+  "advance:said": "the importer says it has paid",
   "advance:received": "the seller confirms the payment reached it",
-  "balance:paid": "the importer's transfer for the balance is in",
+  "balance:paid": "the importer has paid the balance: its transfer confirmation is in, or it says so",
   "balance:received": "the seller confirms the balance reached it",
   "credit:asked": "the importer applies to its bank for the credit",
   "credit:in": "the bank's credit is in",

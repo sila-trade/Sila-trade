@@ -76,7 +76,7 @@ stage("dairy", async (k) => {
   await go(sp, `/request/?t=${o.supTok}`, 1800);
   const arrived = sp.getByRole("button", { name: /^Confirm the payment arrived$/ });
   if (await arrived.count()) {
-    await arrived.click(); await sp.waitForTimeout(300); await sp.locator("#payment").getByRole("button", { name: /^Confirm$/ }).click(); await sp.waitForTimeout(1200);
+    await arrived.click(); await sp.waitForTimeout(300); await sp.locator("#payment").getByRole("button", { name: /^It settles what I asked$/ }).click(); await sp.waitForTimeout(1200);
     const paid = await until(col, (st) => !!F.fileOf(st, id)?.advanceReceived);
     ok(!!F.fileOf(paid, id)?.advanceReceived, "the producer confirms the importer's transfer arrived: it is asked for its shipping documents now");
   } else ok(false, `the producer has no payment to confirm: ${await seen(sp, 30)}`);

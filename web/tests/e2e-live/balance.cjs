@@ -41,11 +41,14 @@ let t;
   const tok = (x, org) => x.requests.find((r) => r.shipment === fileId && r.to === org?.id)?.token;
   const sp = await page("supplier"); sp.link = tok(st, sup);
 
-  // ---- the deposit: the proforma asks 30% before shipment
-  await t.proformaOnLink(sp, sp.link, "Liang Wei", { number: "BW-PI-26-0526", desc: "LED panel lights, 600 x 600 mm", hs: "940542000000", qty: 2400, unitPrice: 31, origin: "CN", bank: "Bank of China, Zhongshan Branch", bic: "BKCHCNBJ45A", account: ACCOUNT, advance: 22320 });
+  // ---- the deposit: the proforma asks 30% before shipment, in its own words. Sila holds no figure for it
+  await t.proformaOnLink(sp, sp.link, "Liang Wei", { number: "BW-PI-26-0526", desc: "LED panel lights, 600 x 600 mm", hs: "940542000000", qty: 2400, unitPrice: 31, origin: "CN", bank: "Bank of China, Zhongshan Branch", bic: "BKCHCNBJ45A", account: ACCOUNT });
   await col.goto("about:blank"); await col.goto(`${B}/trade/shipment/?id=${fileId}`); await col.waitForTimeout(1800);
   { const step = await col.getByLabel("Next step").innerText().catch(() => "");
-    ok(/Pay Zhongshan Brightway.* the deposit against its proforma invoice/.test(step) && /USD 22,320/.test(step) && /balance follows against a copy of the transport document/.test(step), `the importer's step: pay the deposit the proforma asks (${step.split("\n").slice(0, 3).join(" / ")})`); }
+    ok(/Pay Zhongshan Brightway.* against its proforma invoice/.test(step) && /Pay what its proforma asks before shipment/.test(step) && !/USD [\d,]+/.test(step)
+      // (the transfer confirmation is wanted, never the gate: the buyer may simply say it has paid)
+      && /or say here that you have paid/.test(step) && /^I have paid$/m.test(step),
+      `the importer's step: pay what the proforma asks, no figure of Sila's, and it may say it has paid (${step.split("\n").slice(0, 3).join(" / ")})`); }
   const transfer = async (label, number, total) => {
     await col.goto("about:blank"); await col.goto(`${B}/trade/shipment/?id=${fileId}#documents`); await col.waitForTimeout(1800);
     const up = col.locator("li").filter({ hasText: label }).getByRole("button", { name: /^(Submit|Upload)$/ });
@@ -58,11 +61,13 @@ let t;
   };
   await transfer("Bank transfer confirmation", "BOC-MT103-26-0526", 22320);
   await sp.goto("about:blank"); await sp.goto(`${B}/request/?t=${sp.link}`); await sp.waitForTimeout(1800); await acceptOrder(sp);
+  // (the supplier's own word as it confirms: part of the price is still owed. No figure: the terms are the sale's)
   { const b = sp.getByRole("button", { name: /^Confirm the payment arrived$/ });
-    if (await b.count()) { await b.click(); await sp.waitForTimeout(300); await sp.locator("#payment").getByRole("button", { name: /^Confirm$/ }).click(); await sp.waitForTimeout(1200); } }
+    if (await b.count()) { await b.click(); await sp.waitForTimeout(300); await sp.locator("#payment").getByRole("button", { name: /^Part of the price is still owed$/ }).click(); await sp.waitForTimeout(1200); } }
   st = await until(col, (x) => !!x.shipments.find((s) => s.id === fileId)?.balanceDue);
-  { const due = st.shipments.find((x) => x.id === fileId)?.balanceDue;
-    ok(due?.currency === "USD" && due?.amount === 52080, `the supplier confirms the deposit arrived: the file records the balance, USD 52,080 (${JSON.stringify(due)})`); }
+  { const s1 = st.shipments.find((x) => x.id === fileId);
+    ok(s1?.balanceDue === true && s1?.checklist.some((i) => i.type === "SETTLE" && i.addedBy === "terms"),
+      `the supplier confirms the deposit arrived and says part of the price is still owed: the balance is on the file, with no figure (${JSON.stringify(s1?.balanceDue)})`); }
 
   // ---- the supplier ships: its documents, the bill of lading to the shipper's order, naming the agent at Shuwaikh
   const docOnLink = async (name, fill) => {
@@ -109,7 +114,8 @@ let t;
   await t.release(col, PW.colleague, fileId, [/^Customs/]);
   await col.goto("about:blank"); await col.goto(`${B}/trade/shipment/?id=${fileId}`); await col.waitForTimeout(1800);
   { const step = await col.getByLabel("Next step").innerText().catch(() => "");
-    ok(/Pay Zhongshan Brightway.* the balance/.test(step) && /USD 52,080, against the copy of the bill of lading/.test(step) && /sends you the original bills of lading/.test(step), `the importer's step: pay the balance against the copy of the bill (${step.split("\n").slice(0, 3).join(" / ")})`); }
+    ok(/Pay Zhongshan Brightway.* the balance/.test(step) && /Pay the balance against the copy of the bill of lading/.test(step) && /sends you the original bills of lading/.test(step) && !/USD [\d,]+/.test(step),
+      `the importer's step: pay the balance against the copy of the bill, no figure of Sila's (${step.split("\n").slice(0, 3).join(" / ")})`); }
   await col.screenshot({ path: `${t.OUT}/balance-2-importer-pays.png`, fullPage: true });
   await transfer("Transfer confirmation for the balance", "BOC-MT103-26-0527", 52080);
   st = await until(col, (x) => x.shipments.find((s) => s.id === fileId)?.checks.some((c) => c.key === "transfer-balance"));

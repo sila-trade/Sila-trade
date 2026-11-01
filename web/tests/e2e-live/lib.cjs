@@ -316,7 +316,7 @@ async function start() {
    * a collection or on open account it is all the seller is asked for until it is in; its shipping documents follow, and
    * the importer's forwarder is asked then. `secret`: the name typed on a link, a password in a seat.
    */
-  const proformaOnLink = async (p, token, secret, { number, currency = "USD", desc, hs, qty, unitPrice, origin, bank, bic, account, advance }) => {
+  const proformaOnLink = async (p, token, secret, { number, currency = "USD", desc, hs, qty, unitPrice, origin, bank, bic, account }) => {
     if (!(await openOnLink(p, token, "Proforma invoice"))) return ok(false, `the link has no proforma invoice to send: ${(await main(p)).split("\n").slice(0, 20).join(" / ")}`);
     await p.fill("#e-number", number); await p.fill("#e-date", day(-3)); await p.selectOption("#e-currency", currency);
     await p.fill("#l0-desc", desc); if (await p.locator("#l0-hs").count()) await p.fill("#l0-hs", hs); await p.fill("#l0-qty", String(qty)); await p.fill("#l0-unitPrice", String(unitPrice));
@@ -326,8 +326,6 @@ async function start() {
       await p.fill("#e-payBank", bank); await p.fill("#e-payBic", bic);
       await p.fill("#e-payAccount", account ?? "6222 0210 0112 3456 789");
     }
-    // (paid in advance: what it asks before shipment, the deposit or the whole price)
-    if (await p.locator("#e-advance").count()) await p.fill("#e-advance", String(advance ?? Math.round(qty * unitPrice * 100) / 100));
     return ok(await send(p, secret, "the proforma invoice"), "the supplier sends its proforma invoice first, signed");
   };
   /**

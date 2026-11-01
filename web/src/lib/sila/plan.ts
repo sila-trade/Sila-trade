@@ -15,7 +15,7 @@ import { namedAs } from "./parties";
 import { ORIGINAL_CERTS, originalsFor, originalsOwed, originalsSentBy, originalsWhat, paperCerts } from "./originals";
 import { eblReady } from "./kyb";
 import { isLicensed, teamOf } from "./roles";
-import { messageable, amends, bankJoined, canAcceptOrder, canAnswerOrderChange, remindable, canAnswerFinancing, saleBeforeRelease, awaitsVerification, canNameBroker, canRecordGuarantee, canReturnGuarantee, clearanceOpen, brokerAsked, byLink, papersMissing, canRecordBankRelease, canRecordBankReleaseFromNotice, canAnswerAmendment, canConfirmBalance, canReceiveBills, canConfirmPayment, canAnswerCollection, canAnswerWaiver, canNameBank, canNameSupplier, canPresentSet, canSetCollectionTerms, canShare } from "./policy";
+import { messageable, amends, bankJoined, canAcceptOrder, canAnswerOrderChange, remindable, canAnswerFinancing, saleBeforeRelease, awaitsVerification, canNameBroker, canRecordGuarantee, canReturnGuarantee, clearanceOpen, brokerAsked, byLink, papersMissing, canRecordBankRelease, canRecordBankReleaseFromNotice, canAnswerAmendment, canConfirmBalance, canReceiveBills, canConfirmPayment, canMarkPaid, canMarkBalancePaid, canAnswerCollection, canAnswerWaiver, canNameBank, canNameSupplier, canPresentSet, canSetCollectionTerms, canShare } from "./policy";
 import { dutyOnFiling } from "./filing";
 import { type Bi, lowerFirst, owns, tidy, upperFirst, arDocs, arDocsOf, arFor } from "../i18n";
 import { type ChecklistItem, type Org, type Shipment, type State, type Me } from "./types";
@@ -1367,15 +1367,19 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
   // a transfer that differs from the proforma, said to both before the seller confirms what reached it (Sila's check
   // flags it; it holds nothing)
   const transferOff = s.checks.find((c) => c.key === "transfer" && c.state !== "pass"), differs = transferOff ? sentence(L(transferOff.detail)) : "";
-  if (paymentWait && me.org.id === s.exporter && (!mineNow.length || (!!transferSent && canConfirmPayment(st, s, me.actor))) && !fix) {
+  if (paymentWait && me.org.id === s.exporter && (!mineNow.length || ((!!transferSent || !!s.advanceSent) && canConfirmPayment(st, s, me.actor))) && !fix) {
     const sent = transferSent, ref = sent ? st.docs[sent.doc!]?.number : undefined;
+    // the money in its account is what the seller ships on: confirming it is the seller's own act, never held by a
+    // document the buyer may not have (the owner, 1 November)
     const confirm: Action | undefined = canConfirmPayment(st, s, me.actor) ? { kind: "link", href: "#payment", label: tx("Confirm the payment arrived", "أكّدوا وصول الدفعة") } : undefined;
     const then = tx("Once the money is in your account, confirm it here: you are then asked for your shipping documents.", "بعد وصول المبلغ إلى حسابكم أكّدوا ذلك هنا، ثم تُطلب منكم مستندات الشحن.");
-    return sent ? { tone: "do", title: tx(`Confirm ${owns(name(s.importer))} payment reached you`, `أكّدوا وصول دفعة ${name(s.importer)} إليكم`),
-      body: `${tx(`${name(s.importer)} sent its bank's transfer confirmation${ref ? ` ${ref}` : ""}.`, `أرسلت ${name(s.importer)} تأكيد التحويل من بنكها${ref ? ` ${ref}` : ""}.`)} ${differs}${then}`, primary: confirm, secondary: message(s.importer) }
+    // the buyer's own word that it paid, with or without its bank's transfer confirmation
+    const said = s.advanceSent ? tx(`${name(s.importer)} says it paid on ${day(s.advanceSent.on, "en")}.`, `تذكر ${name(s.importer)} أنها دفعت في ${day(s.advanceSent.on, "ar")}.`) : "";
+    return sent || s.advanceSent ? { tone: "do", title: tx(`Confirm ${owns(name(s.importer))} payment reached you`, `أكّدوا وصول دفعة ${name(s.importer)} إليكم`),
+      body: `${sent ? tx(`${name(s.importer)} sent its bank's transfer confirmation${ref ? ` ${ref}` : ""}.`, `أرسلت ${name(s.importer)} تأكيد التحويل من بنكها${ref ? ` ${ref}` : ""}.`) : said} ${differs}${then}`, primary: confirm, secondary: message(s.importer) }
       : { tone: "wait", title: tx(`Waiting for ${owns(name(s.importer))} payment`, `بانتظار دفعة ${name(s.importer)}`),
         body: `${permitsOut.length ? tx(`${name(s.importer)} applies for ${permitsOut.map(doc).join(" and ")} with your proforma invoice, then pays against it through its bank.`, `تتقدّم ${name(s.importer)} بموجب فاتورتكم المبدئية بطلب ${permitsOut.map((x) => L(x.label)).join(" و")}، ثم تدفع بموجبها عبر بنكها.`)
-          : tx(`${name(s.importer)} pays against your proforma invoice, through its bank.`, `تدفع ${name(s.importer)} بموجب فاتورتكم المبدئية عبر بنكها.`)} ${then}`, primary: message(s.importer), secondary: confirm };
+          : tx(`${name(s.importer)} pays against your proforma invoice, through its bank.`, `تدفع ${name(s.importer)} بموجب فاتورتكم المبدئية عبر بنكها.`)} ${then}`, primary: confirm ?? message(s.importer), secondary: confirm ? message(s.importer) : undefined };
   }
   // paid in part: the seller confirms the balance reached it, which the importer pays against the copy of the transport
   // document (its transfer in, that comes first: the title goes on it)
@@ -1391,12 +1395,15 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
       : owed?.bills && owed.from !== me.org.id ? tx(` ${name(owed.from)} then sends ${name(s.importer)} the original bills of lading.`, ` ثم ترسل ${name(owed.from)} أصول بوليصة الشحن إلى ${name(s.importer)}.`)
       : tx(` You then send ${name(s.importer)} the original bills of lading.`, ` ثم ترسلون أصول بوليصة الشحن إلى ${name(s.importer)}.`);
     const confirm: Action = { kind: "link", href: "#balance", label: tx("Confirm the balance arrived", "أكّدوا وصول الرصيد") };
-    if (sent) return { tone: "do", title: tx(`Confirm ${owns(name(s.importer))} balance reached you`, `أكّدوا وصول رصيد ${name(s.importer)} إليكم`),
-      body: `${tx(`${name(s.importer)} sent its bank's transfer confirmation${ref ? ` ${ref}` : ""} for the balance. Once the money is in your account, confirm it here.`, `أرسلت ${name(s.importer)} تأكيد التحويل من بنكها${ref ? ` ${ref}` : ""} للرصيد. بعد وصول المبلغ إلى حسابكم أكّدوا ذلك هنا.`)}${then}`,
+    // the transfer confirmation in, or the buyer's own word that it has paid: either way the seller confirms what
+    // reached its account, and the title goes on that (the owner, 1 November)
+    if (sent || s.balanceSent) return { tone: "do", title: tx(`Confirm ${owns(name(s.importer))} balance reached you`, `أكّدوا وصول رصيد ${name(s.importer)} إليكم`),
+      body: `${sent ? tx(`${name(s.importer)} sent its bank's transfer confirmation${ref ? ` ${ref}` : ""} for the balance.`, `أرسلت ${name(s.importer)} تأكيد التحويل من بنكها${ref ? ` ${ref}` : ""} للرصيد.`)
+        : tx(`${name(s.importer)} says it paid the balance on ${day(s.balanceSent!.on, "en")}.`, `تذكر ${name(s.importer)} أنها دفعت الرصيد في ${day(s.balanceSent!.on, "ar")}.`)} ${tx("Once the money is in your account, confirm it here.", "بعد وصول المبلغ إلى حسابكم أكّدوا ذلك هنا.")}${then}`,
       primary: confirm, secondary: message(s.importer) };
     if (shippedNow && !mineNow.length) return { tone: "wait", title: tx(`Waiting for ${owns(name(s.importer))} balance`, `بانتظار رصيد ${name(s.importer)}`),
       body: `${tx(`${name(s.importer)} pays the balance against the copy of the ${tr}. Once the money is in your account, confirm it here.`, `تدفع ${name(s.importer)} الرصيد مقابل نسخة ${tr}. بعد وصول المبلغ إلى حسابكم أكّدوا ذلك هنا.`)}${then}`,
-      primary: message(s.importer), secondary: confirm };
+      primary: confirm, secondary: message(s.importer) };
   }
   if (paymentWait && !!s.forwarder && me.org.id === s.forwarder && me.org.id !== s.exporter && s.checklist.some((i) => i.owner === me.org.id && heldForAdvance(s, i)) && !fix) return { tone: "wait",
     // (who acts next: the seller's proforma, the importer's payment against it, the seller confirming it arrived)
@@ -1570,18 +1577,27 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
       const pf = st.docs[s.checklist.find((x) => x.type === "PROFORMA" && !!x.doc)?.doc ?? ""];
       // the proforma's own validity, where it states one, is the day to pay by (nothing else sets one)
       const within = pf?.validUntil ? tx(` within the proforma's validity, by ${day(pf.validUntil, "en")}`, ` خلال مدة سريان الفاتورة المبدئية، بحلول ${day(pf.validUntil, "ar")}`) : "";
+      // said paid already: the seller confirms what reached its account, and the transfer confirmation may still come
+      if (s.advanceSent) return { tone: "wait", title: tx(`Waiting for ${name(s.exporter)} to confirm your payment`, `بانتظار تأكيد ${name(s.exporter)} وصول دفعتكم`),
+        body: `${tx(`You said you paid on ${day(s.advanceSent.on, "en")}. ${name(s.exporter)} makes and ships once the money reaches its account, and confirms it here. Your bank's transfer confirmation (MT103) still helps it trace the payment.`, `ذكرتم أنكم دفعتم في ${day(s.advanceSent.on, "ar")}. وتجهّز ${name(s.exporter)} البضاعة وتشحنها بعد وصول المبلغ إلى حسابها، وتؤكّد ذلك هنا. ويساعدها تأكيد التحويل من بنككم (MT103) على تتبّع الدفعة.`)}${then}`,
+        primary: message(s.exporter), secondary: { kind: "submit", key: i.key, label: tx("Upload the transfer confirmation", "ارفعوا تأكيد التحويل") } };
       return { tone: "do", title: tx(`Pay ${name(s.exporter)} against its proforma invoice`, `ادفعوا إلى ${name(s.exporter)} بموجب فاتورتها المبدئية`), offline: true,
-        body: `${tx(`Pay what its proforma asks before shipment${within}, through your bank, outside Sila. Then upload your bank's transfer confirmation (MT103): ${name(s.exporter)} traces the payment with it, and makes and ships once the money reaches its account.`, `ادفعوا ما تطلبه فاتورتها المبدئية قبل الشحن${within} عبر بنككم خارج صلة، ثم ارفعوا تأكيد التحويل من بنككم (MT103): تتتبّع به ${name(s.exporter)} الدفعة، وتجهّز البضاعة وتشحنها بعد وصول المبلغ إلى حسابها.`)}${then}`,
-        primary: { kind: "submit", key: i.key, label: tx("Upload the transfer confirmation", "ارفعوا تأكيد التحويل") }, ...(pf ? { secondary: { kind: "link" as const, href: "#documents", label: tx("See the proforma", "اطّلعوا على الفاتورة المبدئية") } } : {}) };
+        body: `${tx(`Pay what its proforma asks before shipment${within}, through your bank, outside Sila. Then upload your bank's transfer confirmation (MT103), which ${name(s.exporter)} traces the payment with, or say here that you have paid: it makes and ships once the money reaches its account.`, `ادفعوا ما تطلبه فاتورتها المبدئية قبل الشحن${within} عبر بنككم خارج صلة، ثم ارفعوا تأكيد التحويل من بنككم (MT103) الذي تتتبّع به ${name(s.exporter)} الدفعة، أو اذكروا هنا أنكم دفعتم: تجهّز البضاعة وتشحنها بعد وصول المبلغ إلى حسابها.`)}${then}`,
+        primary: { kind: "submit", key: i.key, label: tx("Upload the transfer confirmation", "ارفعوا تأكيد التحويل") },
+        ...(canMarkPaid(st, s, me.actor) ? { secondary: { kind: "link" as const, href: "#payment", label: tx("I have paid", "دفعتُ") } } : pf ? { secondary: { kind: "link" as const, href: "#documents", label: tx("See the proforma", "اطّلعوا على الفاتورة المبدئية") } } : {}) };
     }
     // paid in part: the balance the seller says is still owed, against the copy of the transport document now it is in
     if (i.key === BALANCE) {
       const tr = lowerFirst(L(docOn(s, transportItem(s)?.type ?? "BL")));
       const title = titleOnBalance(s, { en: "you", ar: "إليكم" });
+      if (s.balanceSent) return { tone: "wait", title: tx(`Waiting for ${name(s.exporter)} to confirm the balance`, `بانتظار تأكيد ${name(s.exporter)} وصول الرصيد`),
+        body: `${tx(`You said you paid the balance on ${day(s.balanceSent.on, "en")}. ${name(s.exporter)} confirms it here once the money reaches its account${title ? `, and ${title.en} then` : ""}.`, `ذكرتم أنكم دفعتم الرصيد في ${day(s.balanceSent.on, "ar")}. وتؤكّد ${name(s.exporter)} ذلك هنا بعد وصول المبلغ إلى حسابها${title ? `، و${title.ar} عندئذ` : ""}.`)}${then}`,
+        primary: message(s.exporter), secondary: { kind: "submit", key: i.key, label: tx("Upload the transfer confirmation", "ارفعوا تأكيد التحويل") } };
       return { tone: "do", title: tx(`Pay ${name(s.exporter)} the balance`, `ادفعوا الرصيد إلى ${name(s.exporter)}`), offline: true,
-        body: `${tx(`Pay the balance against the copy of the ${tr}, through your bank, outside Sila. Then upload your bank's transfer confirmation (MT103): ${name(s.exporter)} traces the payment with it${title ? `, and ${title.en} once the money reaches its account` : ""}.`,
-          `ادفعوا الرصيد مقابل نسخة ${tr} عبر بنككم خارج صلة، ثم ارفعوا تأكيد التحويل من بنككم (MT103): تتتبّع به ${name(s.exporter)} الدفعة${title ? `، و${title.ar} بعد وصول المبلغ إلى حسابها` : ""}.`)}${then}`,
-        primary: { kind: "submit", key: i.key, label: tx("Upload the transfer confirmation", "ارفعوا تأكيد التحويل") }, secondary: { kind: "link", href: "#documents", label: tx(`See the ${tr}`, `اطّلعوا على ${tr}`) } };
+        body: `${tx(`Pay the balance against the copy of the ${tr}, through your bank, outside Sila. Then upload your bank's transfer confirmation (MT103), which ${name(s.exporter)} traces the payment with, or say here that you have paid${title ? `: ${title.en} once the money reaches its account` : ""}.`,
+          `ادفعوا الرصيد مقابل نسخة ${tr} عبر بنككم خارج صلة، ثم ارفعوا تأكيد التحويل من بنككم (MT103) الذي تتتبّع به ${name(s.exporter)} الدفعة، أو اذكروا هنا أنكم دفعتم${title ? `: ${title.ar} بعد وصول المبلغ إلى حسابها` : ""}.`)}${then}`,
+        primary: { kind: "submit", key: i.key, label: tx("Upload the transfer confirmation", "ارفعوا تأكيد التحويل") },
+        secondary: canMarkBalancePaid(st, s, me.actor) ? { kind: "link", href: "#balance", label: tx("I have paid", "دفعتُ") } : { kind: "link", href: "#documents", label: tx(`See the ${tr}`, `اطّلعوا على ${tr}`) } };
     }
     // no broker on the file yet: the appointment comes with choosing one
     if (i.type === "MANDATE" && !s.broker && s.importer === me.org.id) return { tone: "do", title: tx(`Your turn: choose the broker for shipment ${s.id}`, `دوركم: اختاروا المخلّص للشحنة ${s.id}`),

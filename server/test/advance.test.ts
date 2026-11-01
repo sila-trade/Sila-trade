@@ -4,7 +4,7 @@ import { advancePending, heldBack } from "@core/bank";
 import { isActionable, isOpen } from "@core/engine";
 import { resetEnv, setEnv } from "@core/env";
 import { planFor } from "@core/plan";
-import { canConfirmPayment } from "@core/policy";
+import { canConfirmPayment, canMarkPaid } from "@core/policy";
 import { flags, submitBlockers } from "@core/procedure";
 import { stepsOf } from "@core/process";
 import { seed } from "@core/seed";
@@ -178,5 +178,96 @@ describe("advance payment, in the order practice runs it", () => {
     expect(heldBack(st, s, item(id, "INV"))).toBe(false);
     expect(stepsOf(s, now, true).some((x) => x.key === "advance")).toBe(false);
     expect(() => COMMANDS.confirmPayment(st, seller, id)).toThrow(expect.objectContaining({ code: "not_now" }));
+  });
+});
+
+// The buyer pays at its bank, outside Sila. Its bank's transfer confirmation (MT103) is worth having — the seller
+// traces the payment with it, and Sila checks the account and the currency on it against the proforma — but a sale
+// never waits on a document for money already sent: the buyer may simply say it has paid, with the day, and the seller
+// confirms what reached its account either way (the owner, 1 November).
+describe("the buyer says it has paid, with no document", () => {
+  it("is open to the buyer once the proforma is in, to nobody else, and once only", () => {
+    const id = open();
+    COMMANDS.answerOrder(st, seller, id, true);
+    // nothing to have paid against until the proforma is in
+    expect(canMarkPaid(st, file(id), imp)).toBe(false);
+    expect(() => COMMANDS.markPaid(st, imp, id)).toThrow(expect.objectContaining({ code: "not_now" }));
+    send(id, "PROFORMA");
+    expect(canMarkPaid(st, file(id), imp)).toBe(true);
+    // the seller doesn't say the buyer paid, nor the broker
+    expect(canMarkPaid(st, file(id), seller)).toBe(false);
+    expect(canMarkPaid(st, file(id), { org: "mirqab", person: "p-khalid" })).toBe(false);
+    now += 2 * DAY;
+    COMMANDS.markPaid(st, imp, id, new Date(now - DAY).toISOString());
+    expect(file(id).advanceSent?.on.slice(0, 10)).toBe(new Date(now - DAY).toISOString().slice(0, 10));
+    expect(canMarkPaid(st, file(id), imp)).toBe(false);
+    expect(() => COMMANDS.markPaid(st, imp, id)).toThrow(expect.objectContaining({ code: "not_now" }));
+    // its own word, and nothing else: the day, the moment and the person, no figure (the owner, 1 November)
+    expect(Object.keys(file(id).advanceSent!).sort()).toEqual(["at", "by", "on"]);
+    expect(file(id).events.some((e) => /says it paid .* on .*, through its bank/.test(e.action.en))).toBe(true);
+  });
+
+  it("the day is the buyer's, between the file opening and today", () => {
+    const id = open();
+    COMMANDS.answerOrder(st, seller, id, true);
+    send(id, "PROFORMA");
+    expect(() => COMMANDS.markPaid(st, imp, id, new Date(now + DAY).toISOString())).toThrow(expect.objectContaining({ code: "bad_day" }));
+    expect(() => COMMANDS.markPaid(st, imp, id, new Date(now - 40 * DAY).toISOString())).toThrow(expect.objectContaining({ code: "bad_day" }));
+  });
+
+  it("the transfer confirmation already in says it: there is nothing left to say", () => {
+    const id = open();
+    COMMANDS.answerOrder(st, seller, id, true);
+    send(id, "PROFORMA");
+    send(id, "SETTLE", imp);
+    expect(canMarkPaid(st, file(id), imp)).toBe(false);
+  });
+
+  it("the seller's own step leads with confirming the payment while it waits, nothing uploaded (the owner, 1 November)", () => {
+    const id = open();
+    COMMANDS.answerOrder(st, seller, id, true);
+    send(id, "PROFORMA");
+    send(id, "GTEC");
+    const p = planOf("ningbo", id);
+    expect(p.title).toBe("Waiting for Gulf Horizon Trading's payment");
+    expect(p.primary).toMatchObject({ kind: "link", href: "#payment", label: "Confirm the payment arrived" });
+    expect(canConfirmPayment(st, file(id), seller)).toBe(true);
+  });
+
+  it("it is the seller's cue, and holds nothing: the seller confirms what reached its account as it always did", () => {
+    const id = open();
+    COMMANDS.answerOrder(st, seller, id, true);
+    send(id, "PROFORMA");
+    // the buyer's step: pay at its bank, and say so here or send the transfer confirmation
+    expect(planOf("gulf", id).title).toMatch(/^Pay Ningbo Everbright Lighting against its proforma invoice$/);
+    expect(planOf("gulf", id).secondary).toMatchObject({ kind: "link", href: "#payment", label: "I have paid" });
+    COMMANDS.markPaid(st, imp, id);
+    // the buyer waits, and may still send its bank's transfer confirmation
+    expect(planOf("gulf", id).title).toBe("Waiting for Ningbo Everbright Lighting to confirm your payment");
+    expect(planOf("gulf", id).secondary).toMatchObject({ kind: "submit" });
+    expect(st.notices.some((n) => n.org === "ningbo" && /says it paid/.test(n.title.en))).toBe(true);
+    // the seller is told, and asked to confirm; it is not yet asked for its shipping documents
+    send(id, "GTEC");
+    expect(planOf("ningbo", id).title).toBe("Confirm Gulf Horizon Trading's payment reached you");
+    expect(planOf("ningbo", id).body).toMatch(/says it paid on /);
+    expect(asked(id, "ningbo")).not.toContain("INV");
+    expect(canConfirmPayment(st, file(id), seller)).toBe(true);
+    COMMANDS.confirmPayment(st, seller, id);
+    expect(file(id).advanceReceived).toBeTruthy();
+    // the transfer confirmation never came and is no longer asked for: the money arrived
+    expect(file(id).checklist.some((i) => i.type === "SETTLE" && i.rule === "P-SETTLE")).toBe(false);
+    expect(asked(id, "ningbo").length).toBeGreaterThan(0);
+  });
+
+  it("what the buyer says is the sale's: the forwarder and the broker see only that the seller still has to confirm", () => {
+    const id = open({ incoterm: "FOB Ningbo", forwarder: "wafra" });
+    COMMANDS.answerOrder(st, seller, id, true);
+    send(id, "PROFORMA");
+    COMMANDS.markPaid(st, imp, id);
+    for (const org of ["wafra", "mirqab"]) {
+      const v = viewFor(st, org).shipments.find((x) => x.id === id)!;
+      expect(v.advanceSent, `${org} sees what the buyer said`).toBeUndefined();
+      expect(v.advancePending).toBe(true);
+    }
   });
 });

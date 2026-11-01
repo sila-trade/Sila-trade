@@ -593,7 +593,7 @@ type Pace = "as-told" | "bank-late" | "takes-late" | "pays-late" | "returns-invo
   | "unpaid-returned" | "unpaid-protested" | "unpaid-delivered-free" | "held-returned" | "unpaid-again-refused" | "dishonoured-held" | "named-bill" | "two-invoices" | "shipping-guarantee" | "industry-exemption" | "duty-exempt" | "drawn-under-credit" | "bulk" | "multimodal" | "seller-forwarder"
   | "carriage-stated" | "mode-moved" | "telex-agreed" | "telex-released" | "draws-later" | "corrects-origin" | "arranges-later" | "broker-after-docs" | "broker-at-arrival" | "broker-after-release" | "broker-ended-prepared" | "asks-extra"
   | "origin-uncertified" | "invoice-undetailed" | "asks-around"
-  | "hands-some" | "forwarder-hands" | "shared-container" | "two-suppliers" | "trust-receipt" | "murabaha" | "opened-arrived" | "opened-shipped" | "presents-late";
+  | "hands-some" | "forwarder-hands" | "shared-container" | "two-suppliers" | "trust-receipt" | "murabaha" | "opened-arrived" | "opened-shipped" | "presents-late" | "says-paid";
 /** Kuwait's tariff changed by a walk, put back before the next */
 let tariffMoved = false;
 /** the importer a broker opens its file for, where it isn't Gulf Horizon (a client the broker invited to Sila) */
@@ -691,7 +691,7 @@ const R = rules as unknown as Record<string, (...x: unknown[]) => boolean>;
 /** the rules a party's screen asks of the file, each as Sila asks it */
 const FILE_RULES: [string, Rule][] = [
   ...["canMakeBankSet", "canNameBank", "canNameSellerBank", "canPresentNow", "canDeclineCredit", "canAskImporter", "canAnswerCollection", "canSetCollectionTerms",
-    "canReleaseGoods", "canConfirmPayment", "canCheckCredit", "canAmend", "canDelete", "canSendCreditCancel", "canAnswerCreditCancel"].map((k) => [k, (x, s, a) => R[k](x, s, a)] as [string, Rule]),
+    "canReleaseGoods", "canConfirmPayment", "canMarkPaid", "canMarkBalancePaid", "canCheckCredit", "canAmend", "canDelete", "canSendCreditCancel", "canAnswerCreditCancel"].map((k) => [k, (x, s, a) => R[k](x, s, a)] as [string, Rule]),
   ...["canRecordAfterFiling", "canShare", "canSetDistribution", "canNameSupplier", "canPlanAgency"].map((k) => [k, (x, s, a) => R[k](x, a, s)] as [string, Rule]),
   ...["canAcceptOrder", "canDeclineOrder", "canDeclineRequest", "canAddDocument", "canDate", "canAskForOrder", "canNameForwarder"].map((k) => [k, (_x, s, a) => R[k](s, a)] as [string, Rule]),
   ["canRecordCreditCancel", (x, s, a) => R.canRecordCreditCancel(x, s, a, true)], ["canRecordCreditCancel standing", (x, s, a) => R.canRecordCreditCancel(x, s, a, false)],
@@ -833,6 +833,9 @@ function offeredTries(s: Shipment): [string, string, (c: State, a: { org: string
       if (it.addedBy === "asked" && it.asker === org && !it.doc && isOpen(it)) add(`"Withdraw" (${it.label.en})`, (c, x) => ACTS.withdrawAsk(c, x, id, it.key));
     }
     if (rules.canConfirmPayment(st, s, a)) add('"Confirm the payment arrived"', (c, x) => ACTS.confirmPayment(c, x, id, "", how.deposit));
+    // the buyer's own word that it has paid, with no document (advance-payment.tsx, the importer's side)
+    if (rules.canMarkPaid(st, s, a)) add('"I have paid"', (c, x) => ACTS.markPaid(c, x, id, ""));
+    if (rules.canMarkBalancePaid(st, s, a)) add('"I have paid" (the balance)', (c, x) => ACTS.markPaid(c, x, id, "", true));
     // the file's messages (messages.tsx, as fileContacts lists whom it writes to), on a live file
     if (!s.cancelled) for (const o of fileContacts(st, s, org)) add(`"Message" ${nm(o.id)}`, (c, x) => ACTS.sendMessage(c, x, o.id, { en: "Offered test", ar: "اختبار" }, id));
     // the file's own controls (file-view.tsx): cancelling it (where its dialog lets it be sent), deleting it, customs
@@ -1361,6 +1364,11 @@ function sendTold(): boolean {
       const tr = file().checklist.find((i) => TRANSPORT.includes(i.type) && isOpen(i) && i.owner === org && !refusals(submitBlockers(st, file(), actor(org), i)).length);
       if (tr && now >= Date.parse(file().etd ?? iso(ETD))) { submit(tr.key, org); return true; }
       continue;
+    }
+    // (paid in advance without a document: the buyer pays at its bank and says so here, its transfer confirmation
+    // never sent; the seller confirms what reached its account all the same)
+    if (pace === "says-paid" && !turned && it.type === "SETTLE" && it.rule === "P-SETTLE" && rules.canMarkPaid(st, file(), actor(org))) {
+      turned = true; doing(org, "says it has paid, without its bank's transfer confirmation", () => COMMANDS.markPaid(st, actor(org), id, iso(now))); return true;
     }
     // (the broker that prepares early has the file before the seller's documents are all in: the seller sends them once
     // a broker has it, its invoice too, which may stand for the packing list, Customs Instruction 43/2024)
@@ -2794,6 +2802,12 @@ on("picked")("every configuration, walked by whoever Sila tells to act", () => {
   for (const p of ["amended", "credit-cancelled", "shipping-guarantee"] as Pace[]) pick(`lc, paper, ${p}`, () => {
     const { label: _l, ...d } = FORMS.paper;
     walk(`lc-paper-${p}`, { ...PAYS.lc, ...d }, p, { ...SETUP, books: "self" });
+  });
+
+  // paid in advance with nothing to upload: the buyer says it has paid, and the seller confirms what reached its account
+  pick("advance, paper, says paid", () => {
+    const { label: _l, ...d } = FORMS.paper;
+    walk("advance-paper-says-paid", { ...PAYS.advance, ...d }, "says-paid", { ...SETUP, books: "self" });
   });
 
   // paid in part: a deposit before shipment, the balance against a copy of the bill of lading, whose originals the seller

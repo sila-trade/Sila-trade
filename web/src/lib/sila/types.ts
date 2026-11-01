@@ -963,6 +963,13 @@ export type Shipment = {
    * arrived). It ships, and is asked for its shipping documents, from then.
    */
   advanceReceived?: { on: string; at: string; by: string };
+  /**
+   * Under advance payment: the importer's own word that it has paid, on the day it says, without a document. It pays
+   * at its bank, outside Sila; its bank's transfer confirmation (MT103) is worth having and Sila asks for it, but it
+   * is never what lets the sale move: the importer may simply say it paid, and the seller confirms what reached its
+   * account either way (the owner, 1 November).
+   */
+  advanceSent?: { on: string; at: string; by: string };
   /** in the view of a party outside the sale: whether the file still waits for the seller to confirm the payment */
   advancePending?: boolean;
   /**
@@ -974,6 +981,8 @@ export type Shipment = {
    */
   balanceDue?: true;
   balanceReceived?: { on: string; at: string; by: string };
+  /** Paid in part: the importer's own word that it has paid the balance, on the day it says, without a document. */
+  balanceSent?: { on: string; at: string; by: string };
   /** in the view of a party outside the sale: whether the file still waits for the seller to confirm the balance */
   balancePending?: boolean;
   /**

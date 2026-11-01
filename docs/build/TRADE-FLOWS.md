@@ -119,8 +119,9 @@ CIF value plus 10% (Gulf Bank, KFH forms) [B1, B3].
 |---|---|---|---|---|---|---|
 | P1.1 | Importer | Proforma with the seller's bank account; the account checked as the seller's | Instructs its bank to transfer | Payment order → buyer's bank | KGAC, agencies | |
 | P1.2 | Buyer's bank | Payment order (supporting proforma or invoice asked for by banks in practice, **unconfirmed** for Kuwait) | KYC, AML and sanctions checks; sends the transfer (MT103 / ISO 20022) | Transfer → seller's bank → seller; payment advice → importer | KGAC, agencies | Law 106/2013 (AML) |
+| P1.2a | Importer | The transfer sent | Tells the seller it has paid, in Sila: its bank's transfer confirmation (MT103), or its own word with the day where it has no copy to send — Sila asks for no figure | Word → supplier | | |
 | P1.3 | Supplier | Funds received | Produces and ships (S5–S10) | | | |
-| P1.3a | Importer | Paid in part (part of the price before shipment, the balance against a copy of the transport document, on the seller's word as it confirms the first payment that part is still owed): the copy | Pays the balance by transfer, as P1.1–P1.2 | Transfer → seller | KGAC, agencies | |
+| P1.3a | Importer | Paid in part (part of the price before shipment, the balance against a copy of the transport document, on the seller's word as it confirms the first payment that part is still owed): the copy | Pays the balance by transfer, as P1.1–P1.2a | Transfer → seller | KGAC, agencies | |
 | P1.3b | Supplier | The balance received | Lets the title go: the original B/L by courier, the telex release or the eBL transfer (P1.4); until then it keeps them, and the delivery order waits | | | |
 | P1.4 | Supplier | Transport document | Sends the documents **direct to the importer**: original B/L by courier (to order, endorsed to the buyer or in blank, or consigned to the buyer), or a sea waybill, telex release or eBL transfer; invoice, packing list, CO, certificates | Documents → importer | Banks (not involved) | |
 | P1.5 | Importer | Documents | S13 delivery order onwards | | | |

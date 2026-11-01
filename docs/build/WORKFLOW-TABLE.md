@@ -11,8 +11,9 @@ against them. Sources: docs/build/TRADE-FLOWS.md.
 | S3–S4 | the seller is asked for its shipping documents | the seller's proforma invoice is in | a sale, whatever the payment, not a further shipment under a credit on another file | TRADE-FLOWS S3; Incoterms 2020; KFH's credit form ties the credit to the proforma |
 | S5 | the importer's forwarder is asked for the transport document | the seller's proforma invoice is in | a sale, whatever the payment, the importer's forwarder books, not a further shipment under a credit on another file | TRADE-FLOWS S5; Incoterms 2020 A4/B4 |
 | P1.1 | the importer's transfer confirmation is in | the seller's proforma invoice is in | paid in advance | TRADE-FLOWS P1.1 |
-| P1.3 | the seller confirms the payment reached it | the importer's transfer confirmation is in | paid in advance | TRADE-FLOWS P1.2–P1.3 |
-| P1.3a | the importer's transfer for the balance is in | the seller confirms the payment reached it; the transport document is in | paid in advance, a deposit before shipment, the balance against a copy of the transport document | TRADE-FLOWS P1.3a |
+| P1.1 | the importer says it has paid | the seller's proforma invoice is in | paid in advance | TRADE-FLOWS P1.1 |
+| P1.3 | the seller confirms the payment reached it | the importer's transfer confirmation is in, or the importer says it has paid | paid in advance | TRADE-FLOWS P1.2–P1.3 |
+| P1.3a | the importer has paid the balance: its transfer confirmation is in, or it says so | the seller confirms the payment reached it; the transport document is in | paid in advance, a deposit before shipment, the balance against a copy of the transport document | TRADE-FLOWS P1.3a |
 | P1.3b | the seller confirms the balance reached it | the seller confirms the payment reached it | paid in advance, a deposit before shipment, the balance against a copy of the transport document | TRADE-FLOWS P1.3b |
 | P1.3b | the delivery order is in | the seller confirms the balance reached it | paid in advance, by sea, a paper bill or an eBL, a deposit before shipment, the balance against a copy of the transport document | Maritime Law Art. 178, 185; TRADE-FLOWS P1.3b |
 | P1.3 | the seller is asked for its shipping documents | the seller confirms the payment reached it | paid in advance | TRADE-FLOWS P1.3 |
@@ -74,7 +75,7 @@ themselves.
 - Advance payment; sea, paper bill of lading; the seller books the carriage (C and D terms)
 
 1. The seller's proforma invoice is in; The permits the goods need before they ship are in; The importer signs its broker's appointment for the shipment; The broker has the file
-2. The importer's transfer confirmation is in; The exporting country's phytosanitary certificate is in; The exporting country's veterinary certificate is in; The declaration is prepared
+2. The importer's transfer confirmation is in; The importer says it has paid; The exporting country's phytosanitary certificate is in; The exporting country's veterinary certificate is in; The declaration is prepared
 3. The seller confirms the payment reached it
 4. The seller is asked for its shipping documents; The goods are loaded
 5. The seller's shipping documents are in; The goods arrive; The transport document is in
@@ -86,7 +87,7 @@ themselves.
 - Advance payment; sea, paper bill of lading; the importer's forwarder books it (E and F terms)
 
 1. The seller's proforma invoice is in; The permits the goods need before they ship are in; The importer signs its broker's appointment for the shipment; The broker has the file
-2. The importer's transfer confirmation is in; The exporting country's phytosanitary certificate is in; The exporting country's veterinary certificate is in; The declaration is prepared
+2. The importer's transfer confirmation is in; The importer says it has paid; The exporting country's phytosanitary certificate is in; The exporting country's veterinary certificate is in; The declaration is prepared
 3. The seller confirms the payment reached it
 4. The seller is asked for its shipping documents; The importer's forwarder is asked for the transport document; The goods are loaded
 5. The seller's shipping documents are in; The goods arrive; The transport document is in
@@ -100,7 +101,7 @@ themselves.
 - Advance payment; air; the seller books the carriage (C and D terms)
 
 1. The seller's proforma invoice is in; The permits the goods need before they ship are in; The importer signs its broker's appointment for the shipment; The broker has the file
-2. The importer's transfer confirmation is in; The exporting country's phytosanitary certificate is in; The exporting country's veterinary certificate is in; The declaration is prepared
+2. The importer's transfer confirmation is in; The importer says it has paid; The exporting country's phytosanitary certificate is in; The exporting country's veterinary certificate is in; The declaration is prepared
 3. The seller confirms the payment reached it
 4. The seller is asked for its shipping documents; The goods are loaded
 5. The seller's shipping documents are in; The goods arrive; The transport document is in
@@ -113,7 +114,7 @@ themselves.
 - Advance payment; air; the importer's forwarder books it (E and F terms)
 
 1. The seller's proforma invoice is in; The permits the goods need before they ship are in; The importer signs its broker's appointment for the shipment; The broker has the file
-2. The importer's transfer confirmation is in; The exporting country's phytosanitary certificate is in; The exporting country's veterinary certificate is in; The declaration is prepared
+2. The importer's transfer confirmation is in; The importer says it has paid; The exporting country's phytosanitary certificate is in; The exporting country's veterinary certificate is in; The declaration is prepared
 3. The seller confirms the payment reached it
 4. The seller is asked for its shipping documents; The importer's forwarder is asked for the transport document; The goods are loaded
 5. The seller's shipping documents are in; The goods arrive; The transport document is in
@@ -124,7 +125,7 @@ themselves.
 - Advance payment; road; the seller books the carriage (C and D terms)
 
 1. The seller's proforma invoice is in; The permits the goods need before they ship are in; The importer signs its broker's appointment for the shipment; The broker has the file
-2. The importer's transfer confirmation is in; The exporting country's phytosanitary certificate is in; The exporting country's veterinary certificate is in; The declaration is prepared
+2. The importer's transfer confirmation is in; The importer says it has paid; The exporting country's phytosanitary certificate is in; The exporting country's veterinary certificate is in; The declaration is prepared
 3. The seller confirms the payment reached it
 4. The seller is asked for its shipping documents; The goods are loaded
 5. The seller's shipping documents are in; The goods arrive; The transport document is in
@@ -134,7 +135,7 @@ themselves.
 - Advance payment; road; the importer's forwarder books it (E and F terms)
 
 1. The seller's proforma invoice is in; The permits the goods need before they ship are in; The importer signs its broker's appointment for the shipment; The broker has the file
-2. The importer's transfer confirmation is in; The exporting country's phytosanitary certificate is in; The exporting country's veterinary certificate is in; The declaration is prepared
+2. The importer's transfer confirmation is in; The importer says it has paid; The exporting country's phytosanitary certificate is in; The exporting country's veterinary certificate is in; The declaration is prepared
 3. The seller confirms the payment reached it
 4. The seller is asked for its shipping documents; The importer's forwarder is asked for the transport document; The goods are loaded
 5. The seller's shipping documents are in; The goods arrive; The transport document is in

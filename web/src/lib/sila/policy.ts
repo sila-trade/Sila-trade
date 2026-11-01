@@ -1,9 +1,9 @@
 import { agencyScope, forAgency } from "./agency";
 import { isHome } from "./home";
 import { advancePending, adviceDue, awaitingOriginals, creditConfirmed, creditOf, docsWithBank, importerAsk, proformaPending, shortDue, shortOwed, unpaidInstruction } from "./bank";
-import { DOC_GROUPS, hasAgent, PAPER_TYPES, papersFor, sellerCarries } from "./catalog";
+import { CARRIAGE_TYPES, DOC_GROUPS, hasAgent, PAPER_TYPES, papersFor, sellerCarries } from "./catalog";
 import { LIBRARY } from "./library";
-import { askedOnly, askersOf, billsOut, isAsk, collectingOf, exemptible, fileParties, namedParties, handable, hasArrived, heldForBalance, isClosed, isDeclared, isOpen, orderOf, partiesOf } from "./engine";
+import { askedOnly, askersOf, BALANCE, billsOut, isAsk, collectingOf, exemptible, fileParties, namedParties, handable, hasArrived, heldForBalance, isClosed, isDeclared, isOpen, orderOf, partiesOf } from "./engine";
 import { afterFilingOn, agenciesAct, clock, fabricating, inSandbox } from "./env";
 import { kwDay } from "../format";
 import type { Bi } from "../i18n";
@@ -639,6 +639,23 @@ export const canReturnGuarantee = (st: St & Partial<Pick<State, "bankSets">>, s:
  * (whether the transfer confirmation is in or not: the money in its account is what it ships on). */
 export const canConfirmPayment = (st: St, s: Shipment, a: Actor) =>
   a.org === s.exporter && !!person(st, a) && !isClosed(s) && s.payment === "advance" && advancePending(s);
+/**
+ * Paid in advance: the importer says it has paid, once, while the seller still waits for it — its own word, with the
+ * day, and no document. It pays at its bank, outside Sila; the bank's transfer confirmation is worth having and Sila
+ * asks for it, but a sale never waits on a document for a payment made elsewhere (the owner, 1 November). Once the
+ * transfer confirmation is in there is nothing left to say: the document says it.
+ */
+export const canMarkPaid = (st: St, s: Shipment, a: Actor) =>
+  a.org === s.importer && !!person(st, a) && !isClosed(s) && s.payment === "advance" && advancePending(s) && !s.advanceSent
+  // (it pays against the proforma: until that is in there is nothing to have paid against)
+  && !s.checklist.some((i) => i.rule === "P-PROFORMA" && !i.doc)
+  && s.checklist.some((i) => i.type === "SETTLE" && i.rule === "P-SETTLE" && isOpen(i) && !i.doc);
+/** Paid in advance in part: the importer says it has paid the balance, once, while the seller still waits for it. */
+export const canMarkBalancePaid = (st: St, s: Shipment, a: Actor) =>
+  a.org === s.importer && !!person(st, a) && !s.cancelled && !isClosed(s) && s.payment === "advance" && !!s.balanceDue && !s.balanceReceived && !s.balanceSent
+  // (the balance is paid against a copy of the transport document: not before the goods have shipped, as the item itself waits)
+  && s.checklist.some((i) => CARRIAGE_TYPES.includes(i.type) && (!!i.doc || !!i.held))
+  && s.checklist.some((i) => i.key === BALANCE && isOpen(i) && !i.doc);
 /** Paid in advance in part: the seller confirms the balance reached its account, once (the importer's transfer for it in
  * or not: the money in its account is what it releases the title on). */
 export const canConfirmBalance = (st: St, s: Shipment, a: Actor) =>

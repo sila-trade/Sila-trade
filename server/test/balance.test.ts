@@ -4,7 +4,7 @@ import { titleNextNow } from "@core/bank";
 import { BALANCE, heldForBalance, isActionable, stage } from "@core/engine";
 import { resetEnv, setEnv } from "@core/env";
 import { planFor } from "@core/plan";
-import { canConfirmBalance } from "@core/policy";
+import { canConfirmBalance, canMarkBalancePaid } from "@core/policy";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
 import { viewFor } from "@core/view";
@@ -196,6 +196,32 @@ describe("a deposit, then the balance against a copy of the bill of lading", () 
     shipped(id);
     expect(heldForBalance(file(id))).toBe(false);
     expect(planOf("gulf", id).body).not.toMatch(/original bills|telex|eBL/);
+  });
+
+  it("the balance too may be said rather than uploaded: the title goes on the seller's confirmation, not on a document", () => {
+    const id = open();
+    deposit(id);
+    shipped(id);
+    expect(canMarkBalancePaid(st, file(id), imp)).toBe(true);
+    // the seller doesn't say it for the buyer
+    expect(canMarkBalancePaid(st, file(id), seller)).toBe(false);
+    expect(planOf("gulf", id).secondary).toMatchObject({ kind: "link", href: "#balance", label: "I have paid" });
+    COMMANDS.markPaid(st, imp, id, "", true);
+    expect(file(id).balanceSent).toBeTruthy();
+    expect(Object.keys(file(id).balanceSent!).sort()).toEqual(["at", "by", "on"]);
+    expect(canMarkBalancePaid(st, file(id), imp)).toBe(false);
+    // the buyer waits; the seller is told and confirms, and the title goes then
+    expect(planOf("gulf", id).title).toMatch(/^Waiting for .* to confirm the balance$/);
+    expect(planOf("ningbo", id).primary).toMatchObject({ kind: "link", href: "#balance" });
+    expect(heldForBalance(file(id))).toBe(true);
+    expect(canConfirmBalance(st, file(id), seller)).toBe(true);
+    COMMANDS.confirmBalance(st, seller, id);
+    expect(file(id).balanceReceived).toBeTruthy();
+    expect(heldForBalance(file(id))).toBe(false);
+    // the transfer confirmation for the balance never came and is no longer asked for
+    expect(balance(id)).toBeUndefined();
+    // and the broker, who sees neither: only that the balance no longer holds the title
+    expect(viewFor(st, "mirqab").shipments.find((x) => x.id === id)!.balanceSent).toBeUndefined();
   });
 
   it("the broker and the shipping agent see only that the balance is pending; customs, nothing", () => {

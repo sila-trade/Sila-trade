@@ -279,8 +279,8 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
       {/* Sila couldn't verify the company: what to correct comes before anything else */}
       {org.kyb?.refused && <div id="verify"><VerifyCompany me={me} className="mt-6" onLink /></div>}
       {org.id === s.exporter && <AmendmentAnswer s={s} me={me} />}
-      {/* paid in advance: the seller confirms the money reached it, then ships */}
-      {org.id === s.exporter && <AdvancePayment s={s} me={me} />}
+      {/* paid in advance: the buyer says it has paid, the seller confirms the money reached it and ships */}
+      {(org.id === s.exporter || org.id === s.importer) && <AdvancePayment s={s} me={me} />}
       {presentFirst && <PresentToBank s={s} me={me} token={seat ? undefined : token} className="mt-6" />}
       {/* the importer's bank: the financing it was asked for, and under Murabaha its sale of the goods */}
       {bank && org.id === s.bank && s.financing && <FinancingCard s={s} me={me} className="mt-6" />}
