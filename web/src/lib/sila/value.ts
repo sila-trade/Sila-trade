@@ -11,7 +11,8 @@ import type { Doc, Shipment, State } from "./types";
 // that didn't insure the goods has no insurance to add.
 
 /** One part of the value: in the price already, in from its document, owed (the freight under E and F terms), or none. */
-export type ValuePart = { state: "included" | "in" | "owed" | "none"; kwd: number; doc?: Doc; amount?: number; currency?: string };
+/** `uninsured`: none, as the importer stated (Shipment.uninsured) */
+export type ValuePart = { state: "included" | "in" | "owed" | "none"; kwd: number; doc?: Doc; amount?: number; currency?: string; uninsured?: true };
 export type CustomsValue = {
   /** the Incoterms rule the price is on: the invoice's, else the file's */
   rule: string;
@@ -79,6 +80,7 @@ export function customsValue(st: Pick<State, "docs"> & Partial<Pick<State, "pape
   const ins = covers.find((d) => d.premium !== undefined) ?? covers[0];
   const freight = part(sellerCarries(rule), fr, fr?.total, true);
   const insurance = part(insuranceInPrice(rule), ins, ins?.premium, false);
+  if (insurance.state === "none" && !insurance.doc && s.uninsured) insurance.uninsured = true;
   return { rule, invoice, freight, insurance, kwd: round3((invoice?.kwd ?? 0) + freight.kwd + insurance.kwd), complete: !!invoice && freight.state !== "owed", rated,
     ...(termsOf(rule)?.sellerClears ? { dutyInPrice: true as const } : {}) };
 }
