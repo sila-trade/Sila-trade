@@ -8,6 +8,9 @@ import path from "node:path";
 // This holds the two together: every correction names a line the tariff still has, and each of those lines reads
 // either as the correction says or as the source published it (never something else, which would mean the published
 // text moved and the line must be read again).
+//
+// The Arabic is never corrected. It is the text taken from the originals, and the corrections are read from it: the
+// file carries English only, so nothing in it can reach a line's Arabic.
 
 const ROOT = path.join(__dirname, "../..");
 const TSV = path.join(ROOT, "scripts/tariff/en-from-ar.tsv");
@@ -39,6 +42,15 @@ describe("the tariff's English, read from its Arabic", () => {
       expect(r.now, `the English for ${r.code}`).not.toBe(r.was);
     }
     expect(new Set(rows.map((r) => r.code)).size).toBe(rows.length);
+  });
+
+  it("writes English only: nothing a row holds can reach a line's Arabic", () => {
+    // the English each row writes carries no Arabic letter or mark of its own (a few lines of the published English
+    // carry the level dashes or an Arabic comma, which is why the column it replaces is not held to this)
+    const arabic = rows.filter((r) => /[؀-ۿ؛؟،ـ]/.test(r.now)).map((r) => `${r.code}: "${r.now}"`);
+    expect(arabic, "corrections holding Arabic letters or marks").toEqual([]);
+    const ownArabic = new Map(lines.map((l) => [l[0], l[2]]));
+    for (const r of rows) expect(ownArabic.get(r.code), `the Arabic of ${r.code}`).toBeTruthy();
   });
 
   it("names only lines the tariff still has, each reading as corrected or as published", () => {

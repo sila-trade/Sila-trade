@@ -14,6 +14,10 @@ it, so a wrong line misleads both. Every line was read against its Arabic and, w
 Arabic says, rewritten in the name the trade and the nomenclature use (the HS's own wording where the line is an HS
 one, Kuwait's practice where the line is Kuwait's own).
 
+The Arabic is never touched. It is the text the law itself carries, taken from the originals, and the corrections are
+read *from* it: this step writes each line's English and nothing else, and refuses to write the file at all if any
+other part of a line has moved.
+
 `en-from-ar.tsv` holds one row per code: the code, the English as the source publishes it, and the English to put in
 its place. The source English is kept so a later refresh cannot apply a correction to a line whose text has changed:
 such a line is reported and left alone, to be read again. Applying twice changes nothing.
@@ -47,8 +51,10 @@ def main():
     ap.add_argument("--check", action="store_true", help="report only")
     args = ap.parse_args()
 
-    data = json.loads(FILE.read_text(encoding="utf-8"))
+    raw = FILE.read_text(encoding="utf-8")
+    data = json.loads(raw)
     lines = data["lines"]
+    before = [[row[0], row[2], *row[3:]] for row in lines]  # everything but the English, to compare after
     where = {}
     for i, row in enumerate(lines):
         where.setdefault(row[0], []).append(i)
@@ -78,6 +84,11 @@ def main():
         for code, have in moved[:10]:
             print(f"  {code}  {have}")
     if not args.check and todo:
+        # the Arabic is the law's own text: this step writes the English and nothing else
+        after = [[row[0], row[2], *row[3:]] for row in lines]
+        if after != before:
+            moved = next(i for i, (x, y) in enumerate(zip(before, after)) if x != y)
+            raise SystemExit(f"refusing to write: line {lines[moved][0]} changed outside its English")
         FILE.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
         print(f"written {FILE.relative_to(ROOT)}")
     raise SystemExit(1 if gone or moved else 0)
