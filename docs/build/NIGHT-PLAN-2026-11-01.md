@@ -1,0 +1,76 @@
+# The night of 1 to 2 November: production audit before the pilot
+
+Read this first after any restart, then the journal at the end, then `NIGHT-DEFECTS-2026-11-01.md`. Live is `846b4a5e`
+(the tenth release). Work collects on `wip/library-2026-10-30`; nothing goes to `sila-redesign` or hosted without the
+owner's word.
+
+## The owner's decisions (1 November, about 21:00 UTC)
+
+1. The owner is awake and confirms the fixes stage by stage.
+2. Clean every existing file off the live site before the pilot (customs must not see test files).
+3. The pilot's users are brokers and customs, mostly in Arabic; every party is still covered. Brokers invite their
+   clients (yes: `inviteClient`, from the broker's home and while opening a file).
+4. The agencies' desks: skipped entirely.
+5. The reader: skipped (the new OCR isn't hosted; the pilot ships with the current one).
+6. Design and workflow fixes: proposed to the owner, made only once approved. Plumbing fixes: made without asking.
+7. No machine sweep stands in for looking: every screen is looked at, by eye, and judged.
+
+## How each stage runs
+
+1. Run the stage's cases in a real browser on the local copy of the live build (never on hosted: test data would reach
+   the pilot), as each party, step by step.
+2. At every step: a screenshot of the acting party's screen, looked at before going on; at key steps the other
+   parties' screens too. Arabic on a phone first for brokers and customs, then English on a laptop.
+3. Each defect into `NIGHT-DEFECTS-2026-11-01.md` (number, stage, party, screen, language, what is wrong, the rule or
+   practice it breaks, severity, kind: plumbing or design/workflow, proposed fix, status).
+4. Plumbing defects: fixed, with the tests they touch, committed and pushed.
+5. Design and workflow defects: sent to the owner with screenshots and a proposed fix; fixed once approved.
+6. The stage closes with a short note to the owner and a journal line here; then the next stage.
+
+### The step card: what every step is checked for
+
+Who may act (everyone else sees no control, or a reason they can act on); the control and its form (the trade's names,
+the server's limits); the checks it runs (result, message, document named, who corrects); the checklist after; what
+every other party now sees and must not see; every notice and e-mail (both languages, once, its link lands right); each
+party's next step (one thing to do now, nothing stale or repeated); the file's history; undo (return, correct,
+withdraw, decline, close); time (due dates, overdue, Kuwait days); the design rules (where things stand first, a status
+once, no decorative labels, finished work on one line, nothing cut, no English on an Arabic screen).
+
+## The stages
+
+| # | Stage | Status |
+|---|---|---|
+| 0 | Plan recorded, restart pointer, local stack on the live build, defect log | in progress |
+| 1 | Customs core: the pre-arrival desk (filters, ranks, the review tick), the file as an officer sees it (signals, value and duty, documents, questions to the broker, review), the head's view, arrival, the declaration, release, the file leaving the desk; look-up by container, bill and certificate; the public check of a document by number | |
+| 2 | Customs team: officer and head menus, the join link, the e-mailed link, approving and refusing, a new officer's first sign-in and abilities, removal, access log, the monthly brief, the morning e-mail | |
+| 3 | The broker: home, inviting a client (the client registers and signs the appointment), files and requests, a file taken on, documents, customs' questions answered, the declaration sheet, filing in MicroClear and marking released, the package, papers, library, team and licensed broker, messages | |
+| 4 | The importer with its supplier, forwarder and line on links: opening a file, the documents, a planted defect returned and corrected, releasing to the broker and customs, messages, closing a file (deleted and cancelled) | |
+| 5 | The wrong turns: an order changed after acceptance, a supplier declining, banned goods, a barred origin, two windows out of step | |
+| 6 | Banks (letter of credit under UCP 600, collection under URC 522), air, road: one pass each | |
+| 7 | Accounts (sign-up, e-mail confirmed, sign-in, forgotten password, change of e-mail, colleagues, roles, removal, closing and deleting, API keys), Sila admin, the public website | |
+| 8 | Hosted, read-only: settings, logs, backups, mail records, security headers, test accounts; then, on the owner's word, the files cleared (restore point noted first), the release, the check on hosted | |
+
+## Restart: how to pick the work up
+
+1. `cd /home/user/CargoX && git fetch origin wip/library-2026-10-30 && git checkout wip/library-2026-10-30 && git pull`.
+2. Read this file (decisions, stages, journal) and `NIGHT-DEFECTS-2026-11-01.md`.
+3. The local stack (test values only, the same as CI's):
+   - `service postgresql start`; Keycloak in docker on 8180 with the test realm (`docker start keycloak`, or as CI's
+     live job starts it);
+   - server env: `DATABASE_URL=postgresql://sila:sila@127.0.0.1:5432/sila_live APP_SECRET=ci-only-secret-ci-only-secret-0123456789abcdef PUBLIC_URL=http://localhost:8080 TEST_ROUTES=true NODE_ENV=development KEYCLOAK_URL=http://localhost:8180 KEYCLOAK_CLIENT_SECRET=sila-test-client-secret-0001 KEYCLOAK_ADMIN_CLIENT_SECRET=sila-test-admin-secret-0001`;
+   - web: `cd web && NODE_ENV=production NEXT_PUBLIC_SILA_MODE=live npm run build && rm -rf out-live && mv out out-live`;
+   - server: `cd server && WEB_ROOT=../web/out-live npx tsx src/main.ts`; the demo with sign-ins: `POST /api/test/reset {scenario: "demo", password: "sila-dev-password-2026"}`;
+   - stop it by pid (`ps -eo pid,args | awk '/[n]ode .*src\/main\.ts/ {print $1}'`), never `pkill -f`.
+4. Hosted keys come from the environment's settings (`RENDER_API_KEY`, `NEON_DATABASE_URL`), never from git.
+
+## Failsafes
+
+- This plan, the journal and the defect log live in the repo and are pushed after every stage and every fix.
+- A SessionStart hook (`scripts/night-resume.sh`) and a line in `CLAUDE.md` point a restarted session here; both come
+  out when the night is done.
+- Screenshots are working files (scratchpad); the ones a defect rests on go to the owner in the chat.
+- Hosted is only read until the owner's word; the clearing of files runs only after a restore point is noted.
+
+## Journal
+
+- 21:10 UTC. Plan recorded with the owner's answers; stage 0 under way.
