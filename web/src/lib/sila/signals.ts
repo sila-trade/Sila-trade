@@ -95,6 +95,8 @@ export function valueReview(st: State, s: Shipment) {
   const currency = invoiceCurrency(st, s), uplift = cifUplift(st, s);
   const n = (x: number) => x.toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const money = (x: number) => b(`${HOME.currency.code} ${n(x)}`, `${n(x)} ${HOME.currency.ar}`);
+  // (duty at stake in whole dinars, as the card's heading says it: one figure on the screen)
+  const whole = (x: number) => { const v = Math.round(x).toLocaleString("en-GB"); return b(`${HOME.currency.code} ${v}`, `${v} ${HOME.currency.ar}`); };
   const exported = exportGaps(st, s);
   const priced = new Set(exported?.under.map((g) => g.hs) ?? []);
   const rateOf = stakeRate(st, s);
@@ -120,14 +122,14 @@ export function valueReview(st: State, s: Shipment) {
           `${stand.word.ar}: ${pct}% منه. المصرّح به ${money(v.declared).ar} ${v.per.ar}؛ واردات الكويت من ${src.ar}: ${money(v.benchmark).ar} ${v.per.ar} (UN Comtrade، ${yearsSaid(v.years).ar}، CIF)${free.ar}`);
         // the export declaration, when it prices the line, gives the duty at stake instead
         const stake = state !== "ok" && !priced.has(hs6) && v.stake > 0 ? v.stake : undefined;
-        bench = { state, text: stake ? b(`${at.en}. About ${money(stake).en} of duty at stake`, `${at.ar}. نحو ${money(stake).ar} من الرسوم معرّضة للخطر`) : at, ...(stake ? { stake } : {}) };
+        bench = { state, text: stake ? b(`${at.en}. About ${whole(stake).en} of duty at stake`, `${at.ar}. نحو ${whole(stake).ar} من الرسوم معرّضة للخطر`) : at, ...(stake ? { stake } : {}) };
       }
     }
     return { line: l, bench };
   });
   const exportStake = Math.round((exported?.under.reduce((a, g) => a + g.stake, 0) ?? 0) * 1000) / 1000;
   const exportFinding: ValueFinding = !exported ? { state: "none", text: b("Not on the file", "ليس في الملف") }
-    : exported.under.length ? { state: "bad", text: b(`The invoice is lower than the export declaration ${exported.doc.number}${exportStake ? `: about ${money(exportStake).en} of duty at stake` : ""}`, `الفاتورة أقل من بيان التصدير ${exported.doc.number}${exportStake ? `: نحو ${money(exportStake).ar} من الرسوم معرّضة للخطر` : ""}`), ...(exportStake ? { stake: exportStake } : {}) }
+    : exported.under.length ? { state: "bad", text: b(`The invoice is lower than the export declaration ${exported.doc.number}${exportStake ? `: about ${whole(exportStake).en} of duty at stake` : ""}`, `الفاتورة أقل من بيان التصدير ${exported.doc.number}${exportStake ? `: نحو ${whole(exportStake).ar} من الرسوم معرّضة للخطر` : ""}`), ...(exportStake ? { stake: exportStake } : {}) }
       : { state: "ok", text: b(`Matches the invoice (${exported.doc.number})`, `يطابق الفاتورة (${exported.doc.number})`) };
   const stake = Math.round((lines.reduce((a, x) => a + (x.bench.stake ?? 0), 0) + exportStake) * 1000) / 1000;
   return { lines, export: exportFinding, stake };
