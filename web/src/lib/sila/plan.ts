@@ -1176,7 +1176,12 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
         ? tx(`${bank} returned ${owns(name(s.exporter))} documents${refIn(lastAct.ref)}. The goods stay consigned to it until ${name(s.importer)} and ${name(s.exporter)} agree how they are paid; the delivery order follows its release.`, `أعاد ${bank} مستندات ${name(s.exporter)}${refIn(lastAct.ref)}. وتبقى البضاعة مرسلة إليه حتى تتفق ${name(s.importer)} و${name(s.exporter)} على طريقة الدفع، ويتبع إذن التسليم إفراجه.`)
         : tx(`${name(s.importer)} settles with ${bank}, which releases the goods consigned to it; the delivery order follows.`, `تسوّي ${name(s.importer)} مع ${bank} الذي يُفرج عن البضاعة المرسلة إليه، ويتبعه إذن التسليم.`), primary: message(s.importer) };
   }
-  if (toPrepare) return prepareNow();
+  // (signing approves it too: by sea and air a licensed broker signs once the delivery order is in, which comes first)
+  const orderFirst = me.licensed && !!dlv && isOpen(dlv) && s.mode !== "land";
+  const signLater = (): Plan => ({ tone: "wait", title: tx("Approve and sign once the delivery order is in", "اعتمدوا البيان ووقّعوه بعد ورود إذن التسليم"),
+    body: tx(`Everything it is made from is in and checked. The customs system takes it against the delivery order, which ${agentName} issues ${doWaits.en}.`, `اكتمل كل ما يُعدّ منه وفُحص. ويقبله النظام الجمركي مقابل إذن التسليم الذي تصدره ${agentName} ${doWaits.ar}.`),
+    primary: { kind: "link", href: `/broker/declaration/?id=${s.id}`, label: tx("Open the declaration sheet", "افتحوا ورقة البيان") }, secondary: message(s.importer) });
+  if (toPrepare && !orderFirst) return prepareNow();
   // the agent issues the delivery order in Sila: as a member, or from its request link (the declaration may already be
   // prepared: it is approved and filed against the order)
   const agentDo = !!dlv && isOpen(dlv) && dlv.owner === s.agent && (!!st.orgs[s.agent ?? ""]?.member || byLink(st, s.agent ?? "")) && (isBroker || isImporter) && (d.state === "not_ready" || d.state === "draft") && isActionable(dlv, s, now);
@@ -1293,7 +1298,8 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
         ? { tone: "do", title: tx("Approve the declaration", "اعتمدوا البيان"), body: tx(`Prepared by ${L(st.people[d.preparedBy!]?.name ?? { en: "", ar: "" })}. Check the values against the documents and sign.`, `أعدّه ${L(st.people[d.preparedBy!]?.name ?? { en: "", ar: "" })}. راجعوا القيم مقابل المستندات ثم وقّعوا.`), primary: { kind: "link", href: sheet, label: tx("Review and approve", "راجعوا واعتمدوا") } }
         : { tone: "wait", title: tx(`Waiting for ${L(licensed?.name ?? { en: "the licensed broker", ar: "المخلّص المرخّص" })} to approve`, `بانتظار اعتماد ${L(licensed?.name ?? { en: "the licensed broker", ar: "المخلّص المرخّص" })}`), body: tx("The declaration is prepared. Only the licensed broker can approve it.", "البيان مُعدّ، ولا يعتمده إلا المخلّص المرخّص."), primary: { kind: "link", href: sheet, label: tx("Open the declaration sheet", "افتحوا ورقة البيان") } };
     }
-    if (d.state === "not_ready" && preparable(s)) return prepareNow();
+    // (the delivery order its own to collect: that step first, below)
+    if (d.state === "not_ready" && preparable(s) && !(orderFirst && mineNow.includes(dlv!))) return orderFirst ? signLater() : prepareNow();
   }
 
   // ---- a paper bill sent back once its originals were out: the full set goes back to the bill's sender first, and the

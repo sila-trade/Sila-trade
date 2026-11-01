@@ -203,6 +203,12 @@ function creditDocs(st: State, s: Shipment) {
   if (s.payment !== "lc" || !creditConfirmed(st, s)) return;
   const asks = creditAsks(st, s), by = presentBy(st, s), ref = creditOf(st, s)?.ref ?? "";
   const added: ChecklistItem[] = [];
+  // the credit calls for the insurance document from the seller: the importer's own, not sent, is no longer asked
+  const own = s.checklist.filter((i) => i.rule === "T-INSBUYER" && i.state === "to_submit" && !i.doc && !i.held && asks.includes(i.type));
+  if (own.length) {
+    s.checklist = s.checklist.filter((i) => !own.includes(i));
+    for (const r of st.requests) if (r.shipment === s.id) r.keys = r.keys.filter((k) => !own.some((i) => i.key === k));
+  }
   for (const t of asks) {
     const it = s.checklist.find((i) => i.addedBy === "credit" && i.type === t);
     if (it) { it.dueAt = by; continue; }

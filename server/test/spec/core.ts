@@ -36,6 +36,8 @@ export type Needed = { doc: string; from: From; when: When; cite: Ref[] };
 
 const BUYER_CARRIES = ["EXW", "FCA", "FAS", "FOB"];
 const SELLER_INSURES = ["CIF", "CIP"];
+/** the terms that leave the insurance to the buyer, at its own choice (Incoterms 2020 B5): the D rules' seller bears the risk */
+const BUYER_INSURES = ["EXW", "FCA", "FAS", "FOB", "CFR", "CPT"];
 
 /**
  * The documents a shipment of this shape needs, whatever the goods (the goods' own certificates and approvals are the
@@ -78,6 +80,9 @@ export function needed(x: Shape): Needed[] {
   if (BUYER_CARRIES.includes(x.incoterm)) out.push({ doc: "freight invoice", from: "carrier", when: "before_declaration", cite: [r("icc-incoterms-2020", "B4")] });
   // the seller insures under CIF and CIP, and gives the buyer the certificate (Incoterms A5)
   if (SELLER_INSURES.includes(x.incoterm)) out.push({ doc: "insurance certificate", from: "supplier", when: "before_shipping", cite: [r("icc-incoterms-2020", "A5")] });
+  // where the terms leave it to the buyer, the importer gives its own, or says the goods aren't insured: customs adds
+  // the premium paid to the value, nothing where none was (GCC CCL Art. 25; its Rules of Implementation on value, GP 5)
+  if (BUYER_INSURES.includes(x.incoterm)) out.push({ doc: "insurance certificate", from: "importer", when: "before_declaration", cite: [r("icc-incoterms-2020", "B5"), r("gcc-ccl", "25")] });
   // the payment's own papers: the credit, from the importer's bank, before the supplier ships (P4); the importer's
   // transfer before shipment (P1); the bill of exchange the buyer accepts under D/A (URC 522 Art. 7)
   if (x.payment === "lc") out.push({ doc: "letter of credit", from: "importer", when: "before_shipping", cite: [r("icc-ucp600", "4", "7")] });

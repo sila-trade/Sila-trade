@@ -215,9 +215,12 @@ describe("every text on a file follows what the file is", () => {
     try { COMMANDS.prepareDeclaration(st, { org: "mirqab", person: "p-khalid" }, id); seen.push(...texts(id, "prepared")); } catch { /* the scenario test walks the declaration */ }
     try { COMMANDS.approveDeclaration(st, { org: "mirqab", person: "p-khalid" }, id); seen.push(...texts(id, "approved")); } catch { /* as above */ }
     const problems = new Set<string>();
-    // the seller insures and gives the buyer the certificate only where the terms make it (Incoterms 2020 CIF and CIP, A5)
-    const insured = file(id).checklist.some((i) => i.type === "INSCERT");
-    if (insured !== /^(CIF|CIP)\b/.test(c.incoterm)) problems.add(`insurance certificate ${insured ? "asked" : "not asked"} under ${c.incoterm.split(" ")[0]}`);
+    // the seller insures and gives the buyer the certificate where the terms make it (Incoterms 2020 CIF and CIP, A5);
+    // where they leave the insurance to the buyer the importer gives its own, or says the goods aren't insured (B5);
+    // under the D rules the seller bears the risk to the destination, and none is asked
+    const cert = file(id).checklist.find((i) => i.type === "INSCERT"), f = file(id);
+    const want = /^(CIF|CIP)\b/.test(c.incoterm) ? f.exporter : /^(EXW|FCA|FAS|FOB|CFR|CPT)\b/.test(c.incoterm) ? f.importer : undefined;
+    if ((cert?.owner) !== want && !(want === f.importer && !cert && f.uninsured)) problems.add(`insurance certificate ${cert ? `asked of ${cert.owner}` : "not asked"} under ${c.incoterm.split(" ")[0]}`);
     for (const f of forbidden(c)) for (const t of seen) {
       const shown = f.re.test(t.en) ? t.en : f.re.test(t.ar) ? t.ar : undefined;
       if (shown) problems.add(`${f.why}: ${t.where.replace(/^[^·]*· /, "")}: "${shown}"`);

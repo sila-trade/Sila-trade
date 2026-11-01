@@ -114,15 +114,20 @@ function Inner() {
   // what holds the approval: the client's appointment for this shipment, a required document not in, a plain error a
   // check found, a document back for correction, the arrival date the transport document brings
   const toApprove = d.state === "draft" ? approveBlockers(st, s, me.actor) : [];
-  const held = refusals(toApprove).filter((x) => x.code !== "not_licensed");
+  // (a licensed broker's signing prepares and approves in one go: what would hold the approval holds the signing, the
+  // delivery order by sea and air)
+  const ahead = d.state === "not_ready" && me.licensed && !refusals(toPrepare).length ? refusals(approveBlockers(st, { ...s, declaration: { ...d, state: "draft" } }, me.actor)) : [];
+  const held = [...refusals(toApprove), ...ahead].filter((x) => x.code !== "not_licensed");
   // a difference a check only flags: the licensed broker sees it before signing, and may approve past it
-  const flagged = toApprove.filter((x) => x.code === "flagged" || x.code === "to_confirm" || ((x.code === "missing" || x.code === "not_released") && !held.includes(x)));
+  const flagged = toApprove.filter((x) => x.code === "flagged" || x.code === "to_confirm" || x.code === "insurance_unanswered" || ((x.code === "missing" || x.code === "not_released") && !held.includes(x)));
   // by sea and air MicroClear files it against the delivery order, which the shipping agent issues after arrival
   const noOrder = (d.state === "draft" || d.state === "not_ready") && s.mode !== "land" && s.checklist.some((i) => i.type === "DO" && isOpen(i));
 
   // where the declaration stands, in one line: who acts next
   const status = d.state === "not_ready" || d.state === "draft"
-    ? (me.licensed ? (!toPrepare.length ? tx("Ready for you to approve and sign", "جاهز لاعتمادكم وتوقيعكم") : tx(`Ready to sign once ${toPrepare.length} more ${toPrepare.length === 1 ? "is" : "are"} in`, `جاهز للتوقيع بعد اكتمال ${toPrepare.length}`))
+    ? (me.licensed ? (held.some((x) => x.code === "no_delivery_order") ? tx("Approve and sign once the delivery order is in", "اعتمدوه ووقّعوه بعد ورود إذن التسليم")
+      : held.length ? tx("Not ready to sign yet", "لا يوقَّع بعد")
+      : !toPrepare.length ? tx("Ready for you to approve and sign", "جاهز لاعتمادكم وتوقيعكم") : tx(`Ready to sign once ${toPrepare.length} more ${toPrepare.length === 1 ? "is" : "are"} in`, `جاهز للتوقيع بعد اكتمال ${toPrepare.length}`))
       : tx(`Waiting for ${L(approver?.name ?? { en: "a licensed broker", ar: "مخلّص مرخّص" })} to approve and sign`, `بانتظار اعتماد ${L(approver?.name ?? { en: "a licensed broker", ar: "مخلّص مرخّص" })} وتوقيعه`))
     : d.state === "approved" ? tx("Approved. File it in the customs system, then record its number here", "معتمد. قدّموه في النظام الجمركي ثم سجّلوا رقمه هنا")
     // filed: the last step says so, with the customs system's number
@@ -152,7 +157,7 @@ function Inner() {
             <Link href={pkg} className={cx(btn.secondary, "w-full")}><FileDown className="size-4" />{tx("Review the filing package", "راجعوا ملف التقديم")}</Link>
             {/* (from the sheet as Sila filled it in: past what only flags, once confirmed; signing prepares and approves) */}
             {d.state === "not_ready"
-              ? <GoAhead open={flags(toPrepare)} listed anyway={tx("Sign it anyway", "وقّعوه على أي حال")} onGo={() => setSign(true)} className={cx(btn.primary, "w-full")}><PenLine className="size-4" />{tx("Approve and sign", "اعتمدوا ووقّعوا")}</GoAhead>
+              ? <GoAhead disabled={held.length > 0} open={flags(toPrepare)} listed anyway={tx("Sign it anyway", "وقّعوه على أي حال")} onGo={() => setSign(true)} className={cx(btn.primary, "w-full")}><PenLine className="size-4" />{tx("Approve and sign", "اعتمدوا ووقّعوا")}</GoAhead>
               : <button disabled={held.length > 0} onClick={() => setSign(true)} className={cx(btn.primary, "w-full")}><PenLine className="size-4" />{tx("Approve and sign", "اعتمدوا ووقّعوا")}</button>}
           </div></>
         // (without the licence: it passes the sheet to the brokerage's licensed brokers, who are told)

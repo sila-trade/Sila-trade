@@ -564,7 +564,8 @@ function relayer(s: Shipment, layer: "terms" | "payment", rules: Rule[]) {
   const out = { added: [] as ChecklistItem[], dropped: [] as ChecklistItem[] };
   if (isClosed(s)) return out;
   const want = rules.filter((r) => r.layer === layer && ruleApplies(r, s));
-  for (const r of want) if (!s.checklist.some((i) => i.rule === r.id)) { const it = itemFor(r, s); s.checklist.push(it); out.added.push(it); }
+  // (one item per document, as when the file was opened: an insurance certificate the credit calls for stands for the buyer's)
+  for (const r of want) if (!s.checklist.some((i) => i.rule === r.id || (i.type === r.type && i.addedBy === "credit"))) { const it = itemFor(r, s); s.checklist.push(it); out.added.push(it); }
   const drop = (i: ChecklistItem) => i.addedBy === "rules" && i.layer === layer && i.state === "to_submit" && !i.doc && !want.some((r) => r.id === i.rule);
   out.dropped = s.checklist.filter(drop);
   if (out.dropped.length) s.checklist = s.checklist.filter((i) => !drop(i));
@@ -662,6 +663,9 @@ export const isActionable = (it: ChecklistItem, s: When, now: number) => {
   if (it.type === "DO" && heldForBalance(s)) return false;
   // and, outside the banks, on an original bill in the importer's hands (or the bank's shipping guarantee in its place)
   if (it.type === "DO" && billsAwaited(s)) return false;
+  // the buyer's own insurance (T-INSBUYER): given where it insured, or said it didn't, whenever; never a step anyone is held
+  // to or reminded of (the licensed broker sees it unanswered when signing)
+  if (it.rule === "T-INSBUYER") return false;
   // the balance is paid against a copy of the transport document: once it is in
   if (it.key === BALANCE && !s.checklist?.some((i) => CARRIAGE_TYPES.includes(i.type) && (!!i.doc || !!i.held))) return false;
   // the freight invoice follows the booking: once the transport document is issued
@@ -685,7 +689,10 @@ export const owedNow = (shipments: Shipment[], org: string, now: number) =>
 
 /** What the importer's bank asked it for, the balance's transfer to the seller, and a document the importer's side asked
  * for beyond the law's: never what the declaration is made from. */
-const betweenTheSale = (i: ChecklistItem) => !!i.askedBy || i.addedBy === "terms" || i.addedBy === "asked";
+const betweenTheSale = (i: ChecklistItem) => !!i.askedBy || i.addedBy === "terms" || i.addedBy === "asked"
+  // the buyer's own insurance, not given: where it insured, the premium goes into the value; it holds nothing up (the
+  // licensed broker sees it unanswered when signing)
+  || (i.rule === "T-INSBUYER" && i.state === "to_submit" && !i.doc);
 export function stage(s: Shipment): Stage {
   if (s.cancelled) return "cancelled";
   if (isDeclared(s)) return "declared";

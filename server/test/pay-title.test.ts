@@ -86,7 +86,8 @@ function check(where: string) {
     if (d.type === "LC" && !seesDoc(st, s, "ningbo", d.id)) fail(where, "the beneficiary doesn't see its credit");
     // the bank sees what the credit or the collection calls for as it comes in, and never anything before it is on the file
     const off = !s.bank || (s.payment === "lc" && !credit);
-    if ([...SELLERS, ...TRANSPORT].includes(d.type) && (bankOn || off) && seesDoc(st, s, "qibla", d.id) !== bankOn) fail(where, `qibla ${bankOn ? "doesn't see" : "sees"} the ${d.type}`);
+    // (the importer's own insurance under the buyer's terms is its to share, not the seller's presentation)
+    if ([...SELLERS, ...TRANSPORT].includes(d.type) && !s.checklist.some((i) => i.doc === d.id && i.rule === "T-INSBUYER") && (bankOn || off) && seesDoc(st, s, "qibla", d.id) !== bankOn) fail(where, `qibla ${bankOn ? "doesn't see" : "sees"} the ${d.type}`);
     if (d.type === "MANDATE" && seesDoc(st, s, "qibla", d.id)) fail(where, "the bank sees the broker's appointment");
     // the shipping agent issues the delivery order: the sale's papers aren't its business
     if ([...SELLERS, "LC"].includes(d.type) && seesDoc(st, s, "gma", d.id)) fail(where, `the agent sees the ${d.type}`);
@@ -161,11 +162,14 @@ describe("payment and title, every combination", () => {
     // a collection's bank takes it on as it is named (URC 522, Art. 1(c)); its documents go to it once it has
     const takeOn = () => { if (pay !== "lc") { plan("qibla", "named", /^Handle the collection/, "do"); COMMANDS.answerCollection(st, actor("qibla"), id, true, "QB-COL"); COMMANDS.setCollectionTerms(st, actor(file().exporter), id, { account: "CN12 3456", charges: "drawer", protest: false, onUnpaid: "hold", ...(pay === "da" ? { tenor: { days: 60, from: "sight" as const } } : {}) }); } };
     if (bankFirst) { COMMANDS.nameBank(st, actor("gulf"), id, "qibla"); check("bank named"); takeOn(); }
-    for (const t of SELLERS) if (file().checklist.some((i) => i.type === t && isOpen(i))) {
+    // (the seller's: under the buyer's terms the insurance is the importer's own, T-INSBUYER)
+    for (const t of SELLERS) if (file().checklist.some((i) => i.type === t && isOpen(i) && i.owner === file().exporter)) {
       send(t);
       if (sets().length) fail(t, "presented before the transport document");
       check(`after ${t}`);
     }
+    // under the buyer's terms the importer insures, and gives its own certificate (T-INSBUYER)
+    if (file().checklist.some((i) => i.rule === "T-INSBUYER" && isOpen(i))) { send("INSCERT"); check("own insurance in"); }
     // the transport document: a waybill or a bill sent in, or an eBL the line issues in Sila
     if (form === "ebl") {
       const pearl = actor("pearl");
@@ -193,7 +197,7 @@ describe("payment and title, every combination", () => {
     }
     // under CIF and CIP the seller's insurance certificate is on the file, and goes with the documents to the bank
     const insured = /^(CIF|CIP)\b/.test(file().incoterm ?? "");
-    if (insured !== file().checklist.some((i) => i.type === "INSCERT")) fail("opened", `insurance certificate on the file: ${!insured}, terms ${file().incoterm}`);
+    if (insured !== file().checklist.some((i) => i.type === "INSCERT" && i.owner === file().exporter)) fail("opened", `the seller's insurance certificate on the file: ${!insured}, terms ${file().incoterm}`);
     // (no packing list: the invoice gives each line's packages and weights; and a certificate of origin only for goods of a
     // duty-free origin: Customs Instruction 43/2024)
     const duty = ["gcc", "arab"].includes(originGroup(file().origin.country));
@@ -240,7 +244,9 @@ describe("payment and title, every combination", () => {
     }
     // the broker prepares the declaration once everything it is made from is in, before the goods arrive and before any
     // bank's release; it is approved against the delivery order, after arrival
-    plan("mirqab", "all in", /^Approve and sign the declaration$/, "do");
+    // (signing approves it too: by sea and air once the delivery order is in)
+    if (d.mode === "land") plan("mirqab", "all in", /^Approve and sign the declaration$/, "do");
+    else plan("mirqab", "all in", /^Approve and sign once the delivery order is in$/, "wait");
     if (refusals(prepareBlockers(st, file(), actor("mirqab"))).length) fail("all in", "the declaration can't be prepared");
     // preparing isn't declaring: by road the broker prepares while the bank still holds the goods
     if (d.mode === "land" && held && prepareBlockers(st, file(), actor("mirqab")).some((b) => b.code === "bank_release")) fail("all in", "by road, preparing waits on the bank");

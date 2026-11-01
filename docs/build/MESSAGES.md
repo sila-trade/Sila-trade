@@ -61,7 +61,7 @@ for the file's particulars.
 |---|---|---|
 | {name} asks you for a document · {file} | تطلب {name} منكم مستنداً · {file} | documents_asked |
 
-## To the broker (112)
+## To the broker (113)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -108,6 +108,7 @@ for the file's particulars.
 | {name} sent you the import permit ({name}) · {file} | أرسلت {name} إليكم إذن استيراد (الهيئة العامة للزراعة) · {file} | released |
 | {name} sent you the import permit (PAAF) · {file} | أرسلت {name} إليكم إذن استيراد (الهيئة العامة للزراعة) · {file} | released |
 | {name} sent you the inspection certificate · {file} | أرسلت {name} إليكم شهادة الفحص · {file} | released |
+| {name} sent you the insurance certificate · {file} | أرسلت {name} إليكم شهادة التأمين · {file} | released |
 | {name} sent you the insurance policy · {file} | أرسلت {name} إليكم وثيقة التأمين · {file} | released |
 | {name} sent you the master's report on live animals · {file} | أرسلت {name} إليكم تقرير الربان عن الحيوانات الحية · {file} | released |
 | {name} sent you the multimodal bill of lading · {file} | أرسلت {name} إليكم بوليصة الشحن متعددة الوسائط · {file} | released |
@@ -289,7 +290,7 @@ for the file's particulars.
 |---|---|---|
 | {name} asks you to send its documents · {file} | تطلب منكم {name} إرسال مستنداتها · {file} | documents_asked |
 
-## To the importer (207)
+## To the importer (208)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -442,6 +443,7 @@ for the file's particulars.
 | Import ban on the goods: {name} circular {ref} · {file} | حظر الاستيراد على البضاعة: تعميم {name} {ref} · {file} | update |
 | Import permit needs correction · {file} | إذن الاستيراد بحاجة إلى تصحيح · {file} | correction |
 | Inspection certificate submitted · {file} | قُدّم شهادة الفحص · {file} | received |
+| Insurance certificate needs correction · {file} | شهادة التأمين بحاجة إلى تصحيح · {file} | correction |
 | Insurance certificate submitted · {file} | قُدّم شهادة التأمين · {file} | received |
 | Invoice sent back to {name} · {file} | إعادة الفاتورة إلى {name} للتصحيح · {file} | notice only |
 | Kuwait Fire Force (KFF): Released · {file} | قوة الإطفاء العام: أُفرج عنها · {file} | update |

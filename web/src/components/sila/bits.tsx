@@ -56,6 +56,8 @@ export function laterText(it: ChecklistItem, s: Shipment, st: Pick<State, "orgs"
     ? tx(`${short ? "once" : "Once"} the letter of credit is in`, "بعد ورود الاعتماد المستندي")
     : heldForProforma(s, it) ? tx(`${short ? "once" : "Once"} the proforma invoice is in`, "بعد ورود الفاتورة المبدئية")
     : tx(`${short ? "once" : "Once"} the payment is confirmed`, "بعد تأكيد وصول الدفعة");
+  // the buyer's own insurance: where it insured
+  if (it.rule === "T-INSBUYER") return tx(short ? "if the goods are insured" : "If the goods are insured", "إن كانت البضاعة مؤمّنة");
   const pre = waitsFor(it, s);
   if (pre) {
     // (from the supplier, when the file doesn't name it yet)

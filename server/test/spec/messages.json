@@ -1674,6 +1674,16 @@
    ]
   },
   {
+   "en": "{name} sent you the insurance certificate · {file}",
+   "ar": "أرسلت {name} إليكم شهادة التأمين · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
    "en": "{name} sent you the insurance policy · {file}",
    "ar": "أرسلت {name} إليكم وثيقة التأمين · {file}",
    "to": [
@@ -3364,6 +3374,7 @@
    "en": "Insurance certificate needs correction · {file}",
    "ar": "شهادة التأمين بحاجة إلى تصحيح · {file}",
    "to": [
+    "importer",
     "supplier"
    ],
    "mail": [

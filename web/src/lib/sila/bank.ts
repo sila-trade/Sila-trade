@@ -142,7 +142,9 @@ export const answersCall = answers;
  */
 export function creditAsks(st: Pick<State, "docs">, s: Shipment): DocType[] {
   const calls = creditOf(st, s)?.calls ?? [];
-  return [...new Set(calls)].filter((t) => !TRANSPORT.includes(t) && !s.checklist.some((i) => i.addedBy !== "credit" && answers(t, i.type)));
+  // (the importer's own insurance under the buyer's terms, not sent, gives way to the one the credit calls for from the
+  // seller: actions.ts creditDocs)
+  return [...new Set(calls)].filter((t) => !TRANSPORT.includes(t) && !s.checklist.some((i) => i.addedBy !== "credit" && !(i.rule === "T-INSBUYER" && i.state === "to_submit" && !i.doc && !i.held) && answers(t, i.type)));
 }
 
 /**

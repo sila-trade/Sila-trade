@@ -35,14 +35,16 @@ beforeEach(() => {
 });
 
 describe("the declaration before the goods arrive", () => {
-  it("is prepared without the delivery order, and the broker is told so", () => {
+  it("is prepared without the delivery order, and the licensed broker signs once the order is in", () => {
     const s = file();
     expect(isOpen(s.checklist.find((i) => i.type === "DO")!)).toBe(true);
     expect(preparable(s)).toBe(true);
     expect(prepareBlockers(st, s, brokerActor()).map((b) => b.code)).toEqual([]);
     const p = planOf(s.broker!);
-    expect(p?.title).toBe("Approve and sign the declaration");
-    expect(p?.body).toMatch(/approved and filed in the customs system against the delivery order/);
+    // (signing approves it too: the licensed broker signs once the delivery order is in)
+    expect(p?.title).toBe("Approve and sign once the delivery order is in");
+    expect(p?.tone).toBe("wait");
+    expect(p?.body).toMatch(/takes it against the delivery order/);
   });
 
   it("is approved and filed against the delivery order: the approval waits for it, the order check finds nothing early", () => {
