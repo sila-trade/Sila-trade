@@ -231,7 +231,9 @@ export function entryMissing(type: DocType, e: Entered, codes: string[] = [], pa
 /** The stated fields as the server takes them: dates in full, empty fields left out, lines with their sums; and only what
  * the form asks of the document (`type`, on a file paid by `payment`), never a reading it has no field for. */
 export function entryOut(e: Entered, type?: DocType, payment?: Payment): Entered {
-  if (type && !asksBank(type, payment)) e = { ...e, payBank: undefined, payBic: undefined, payAccount: undefined };
+  // (the transfer confirmation names the account the money went to, which Sila holds against the proforma's: its own
+  // field, kept)
+  if (type && !asksBank(type, payment)) e = { ...e, payBank: undefined, payBic: undefined, ...(type === "SETTLE" ? {} : { payAccount: undefined }) };
   if (type === "PROFORMA") e = { ...e, validUntil: undefined, creditBy: undefined, lines: e.lines?.map((l) => ({ ...l, hs: "", origin: "", packages: 0, netKg: 0, grossKg: 0 })) };
   const out: Entered = {};
   const iso = (v: string) => homeAt(v.slice(0, 10), "09:00");
