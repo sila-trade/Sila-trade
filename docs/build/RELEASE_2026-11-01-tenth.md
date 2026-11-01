@@ -1,7 +1,7 @@
-# Next release (collecting since the release of 1 November, ninth)
+# Release of 1 November (tenth)
 
-Every change since `28cc2c8b` (live since 1 November, about 18:05 UTC), in the order it goes onto `sila-redesign`. It
-goes live on the owner's word, in one deploy; this note then takes that day's date and a "Released" section.
+Every change since `28cc2c8b` (live since 1 November, about 18:05 UTC), in the order it went onto `sila-redesign`, on
+the owner's word ("Deploy all the fixes").
 
 ## In it
 
