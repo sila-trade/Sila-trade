@@ -5,6 +5,12 @@ live on the owner's word, in one deploy; this note then takes that day's date an
 
 ## In it
 
+- **The tariff's English says what its Arabic says.** All 10,657 published line texts read against their Arabic; 4,851
+  English texts corrected (`scripts/tariff/en-from-ar.tsv`, applied by `en-from-ar.py` after the realignment). The
+  Arabic is the originals' and never changes: the script refuses to write if anything but the English moved, and
+  `tariff-english.test.ts` holds it. Left for the owner: 8 naming questions (`en-from-ar-questions.tsv`), chapter 3002
+  (67 lines, not reviewed) and 9 lines with no English at all, which keep reading their name from the GCC tariff.
+- **Packs 10 and 11:** the "Today's site, before the release" rows come off; the sheets match the site.
 - **No figure for what is paid before shipment.** The proforma form asked for an advance amount and Sila did arithmetic
   on it (the balance = total − advance), shown back to both parties. A sum written in words, in another currency or
   under terms that move cannot be read deterministically, and the amounts of a sale are the parties' business, not a
