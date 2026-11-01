@@ -3,16 +3,16 @@ import { randomToken, sha256hex } from "./crypto";
 
 // One-time links for e-mail: confirming an address, a person's new address, resetting a password, accepting an
 // invitation, a client's invitation to register, taking an account back to its old address; a passkey's registration
-// challenge; a new address waiting for its person to sign in again; and the address of someone asking to join customs
-// from a head's link. Stored hashed; each works once and expires.
+// challenge; a new address waiting for its person to sign in again; the address of someone asking to join customs
+// from a head's link, and a head's e-mail inviting an address to ask. Stored hashed; each works once and expires.
 
-export type Purpose = "verify" | "email" | "reset" | "invite" | "client-invite" | "passkey" | "email-pending" | "email-revert" | "apikey-pending" | "apikey-ready" | "delete-pending" | "delete-ready" | "join";
+export type Purpose = "verify" | "email" | "reset" | "invite" | "client-invite" | "passkey" | "email-pending" | "email-revert" | "apikey-pending" | "apikey-ready" | "delete-pending" | "delete-ready" | "join" | "join-invite";
 /**
  * a passkey's registration challenge lives five minutes; a new address waits ten for its person to sign in again
  * (email-pending), as does a new API key, which is then made within ten more (apikey-pending, apikey-ready); the old
  * address can take the account back for a week (email-revert)
  */
-const TTL_HOURS: Record<Purpose, number> = { verify: 24, email: 24, reset: 1, invite: 24 * 7, "client-invite": 24 * 30, passkey: 1 / 12, "email-pending": 1 / 6, "email-revert": 24 * 7, "apikey-pending": 1 / 6, "apikey-ready": 1 / 6, "delete-pending": 1 / 6, "delete-ready": 1 / 6, join: 24 };
+const TTL_HOURS: Record<Purpose, number> = { verify: 24, email: 24, reset: 1, invite: 24 * 7, "client-invite": 24 * 30, passkey: 1 / 12, "email-pending": 1 / 6, "email-revert": 24 * 7, "apikey-pending": 1 / 6, "apikey-ready": 1 / 6, "delete-pending": 1 / 6, "delete-ready": 1 / 6, join: 24, "join-invite": 24 * 7 };
 /** a newer link of these kinds ends the person's older ones: only the last one asked for works */
 const LATEST_ONLY: Purpose[] = ["email", "reset", "email-pending", "verify", "apikey-pending", "apikey-ready"];
 

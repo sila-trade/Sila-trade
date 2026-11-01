@@ -554,6 +554,28 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
     return { sent: true };
   });
 
+  /** A head's e-mail inviting an address to ask: what it is for, with the address it went to. */
+  route("GET", "/api/join/invited", async (req) => {
+    const t = await peekAuthToken(pool, "join-invite", String((req.query as { token?: string }).token ?? ""));
+    if (!t?.data) throw new HttpError(410, "join_expired");
+    const d = t.data as { link: string; email: string };
+    const open = await openJoinLinkOf(pool, d.link);
+    if (!open) throw new HttpError(410, "join_closed");
+    return { org: open.org.short, post: postNameOf(open.link.post), domain: open.link.domain ?? null, until: open.link.until, email: d.email };
+  });
+
+  /** ...and the ask from it: the mailbox is proven by the e-mail, so it goes to the head at once (askToJoin), once. */
+  route("POST", "/api/join/invited", async (req) => {
+    const b = body(z.object({ token: z.string().max(100), name: z.string().trim().min(2).max(200), title: z.string().trim().max(120).optional() }), req);
+    const t = await peekAuthToken(pool, "join-invite", b.token);
+    if (!t?.data) throw new HttpError(410, "join_expired");
+    const d = t.data as { link: string; email: string };
+    heard(await execute(pool, systemCaller("join"), "askToJoin", [d.link, { name: b.name, email: d.email, ...(b.title ? { title: b.title } : {}) }], `join:${t.id}`, { publicUrl: config.PUBLIC_URL }));
+    await useAuthToken(pool, "join-invite", b.token);
+    const open = await openJoinLinkOf(pool, d.link);
+    return { ok: true, post: open ? postNameOf(open.link.post) : null };
+  });
+
   /** The address confirmed: the ask goes to the head of the link's post (actions.ts askToJoin), once. */
   route("POST", "/api/join/confirm", async (req) => {
     const b = body(z.object({ token: z.string().max(100) }), req);

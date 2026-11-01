@@ -844,6 +844,17 @@ describe("asking to join customs from a head's link", () => {
     expect((await head.cmd("decideJoin", [next.id, false])).json().changed).toBe(true);
     expect((await pool.query("select payload->>'template' as t from outbox where kind = 'account' and lower(ref) = $1 order by id desc limit 1", ["n.approved@customs.gov.kw"])).rows[0].t).toBe("joinRefused");
     expect((await pool.query("select 1 from people where lower(data->>'email') = $1", ["n.approved@customs.gov.kw"])).rowCount).toBe(0);
+    // the head e-mails it instead: each address its own link, the address on it; one not at the domain isn't sent
+    const mailed = (await head.call("POST", "/api/customs/join-link/send", { emails: ["r.alenezi@customs.gov.kw", "someone@gmail.com", "y.alhajri@customs.gov.kw"] })).json();
+    expect(mailed.sent).toEqual(["r.alenezi@customs.gov.kw"]);
+    expect(mailed.skipped.map((x: { why: string }) => x.why)).toEqual(["join_domain_only", "already_on_team"]);
+    expect((await officer.call("POST", "/api/customs/join-link/send", { emails: ["x@customs.gov.kw"] })).statusCode).toBe(403);
+    const invite = decodeURIComponent(new URL(await lastLink("r.alenezi@customs.gov.kw")).searchParams.get("invite") ?? "");
+    expect((await v.call("GET", `/api/join/invited?token=${encodeURIComponent(invite)}`)).json()).toMatchObject({ email: "r.alenezi@customs.gov.kw", post: { en: "Shuwaikh Port" } });
+    // the mailbox is proven by the e-mail: the ask goes to the head at once, with that address, and the link works once
+    expect((await v.call("POST", "/api/join/invited", { token: invite, name: "Rashid Al-Enezi" })).statusCode).toBe(200);
+    expect((await v.call("POST", "/api/join/invited", { token: invite, name: "Rashid Al-Enezi" })).statusCode).toBe(410);
+    expect(((await head.call("GET", "/api/state")).json().state.orgs.kgac.joins.asks as { email: string; decided?: unknown }[]).some((x) => x.email === "r.alenezi@customs.gov.kw" && !x.decided)).toBe(true);
     // switched off, the link opens no more
     const id = t.split(".")[0];
     expect((await head.cmd("closeJoinLink", [id])).json().changed).toBe(true);

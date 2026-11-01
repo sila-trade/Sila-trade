@@ -44,6 +44,10 @@ export const TEMPLATES = {
     [b(`Open the link to confirm this address. Your ask then goes to the head of ${d.post.en}, who approves or refuses it; if approved, Sila e-mails you to set your sign-in. The link works for 24 hours.`,
       `افتحوا الرابط لتأكيد هذا العنوان. يصل طلبكم بعدها إلى رئيس ${d.post.ar}، فيوافق عليه أو يرفضه؛ وإن وافق تراسلكم صلة لإعداد دخولكم. الرابط صالح لمدة 24 ساعة.`)],
     { url: d.url, label: b("Confirm and send the ask", "أكّدوا وأرسلوا الطلب") }, NOT_YOU),
+  joinInvite: (d: { url: string; org: Bi; post: Bi; by: Bi }, lang: "en" | "ar") => render(lang, b(`${d.by.en} invites you to join ${d.post.en} on Sila`, `يدعوكم ${d.by.ar} إلى الانضمام إلى ${d.post.ar} في صلة`),
+    [b(`Open the link and give your name: your ask goes to the head of ${d.post.en} at ${d.org.en}, who approves it. Sila then e-mails you to set your sign-in. The link works for 7 days.`,
+      `افتحوا الرابط واذكروا اسمكم: يصل طلبكم إلى رئيس ${d.post.ar} في ${d.org.ar} ليوافق عليه، ثم تراسلكم صلة لإعداد دخولكم. الرابط صالح لمدة 7 أيام.`)],
+    { url: d.url, label: b("Ask to join", "اطلبوا الانضمام") }, NOT_YOU),
   joinRefused: (d: { org: Bi; post: Bi }, lang: "en" | "ar") => render(lang, b(`Your ask to join ${d.org.en} on Sila`, `طلبكم الانضمام إلى ${d.org.ar} في صلة`),
     [b(`The head of ${d.post.en} did not approve your ask to join. If you think this is a mistake, speak to them.`, `لم يوافق رئيس ${d.post.ar} على طلبكم الانضمام. إن رأيتم في ذلك خطأً فراجعوه.`)], null, NOT_YOU),
   // the code is in the body only: subjects are logged

@@ -23,10 +23,16 @@ live on the owner's word, in one deploy; this note then takes that day's date an
   The link carries a code the server makes from its id with its secret (`auth/join.ts`): nothing stored, the head can
   copy it again, and switching it off ends it. The asks are customs' own: no other company and no officer who isn't a
   head reads them.
+- **The head can have Sila e-mail the link.** (The owner: "can they make email send directly?") Under the link, up to
+  20 addresses: each gets its own link with its address on it (7 days), so the person only gives a name and the ask
+  reaches the head at once, still for its approval. An address not at the link's domain, already at customs or
+  already asking isn't sent, and the head is told why; customs' invitations for the day count them.
 
 ## Checks
 
 - `scripts/check.sh --db`: types and lint clean, server core 160 files passed, database lane 54 files passed.
+- `api.test.ts` "asking to join customs" also sends the link by e-mail (a wrong domain and someone already there not
+  sent; the invited ask once, with its address). The database lane: 54 files passed.
 - `join.test.ts` (the rules: who makes, switches off and decides; domain, duplicates, a link past its day) and
   `api.test.ts` "asking to join customs" (link to signed-in officer, the address confirmed first, refusal e-mailed,
   privacy of the asks, the link switched off).
