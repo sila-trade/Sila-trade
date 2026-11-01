@@ -1,10 +1,10 @@
 // A window that hasn't heard of a change acts on what it last saw (VERIFY-PLAN §10). Two people at the importer have
-// the same file open; one cancels it; the other's window, its live updates cut, turns the file's sending to customs
+// the same file open; one closes it (the supplier has sent documents into it, so it is cancelled); the other's window, its live updates cut, turns the file's sending to customs
 // off: Sila refuses, says why on that screen, and the screen catches up with the file as it now stands, nothing changed.
 //   BASE=http://localhost:8080 node tests/e2e-live/stale.cjs
 const { chromium } = require("playwright");
 const { keycloak } = require("./lib.cjs");
-const B = process.env.BASE || "http://localhost:8080", PW = "sila-dev-password-2026", ID = "SF-26-0412";
+const B = process.env.BASE || "http://localhost:8080", PW = "sila-dev-password-2026", ID = "SF-26-0418";
 
 (async () => {
   const out = []; const ok = (c, m) => { out.push((c ? "PASS " : "FAIL ") + m); if (process.env.TRACE) console.error(out[out.length - 1]); return c; };
@@ -27,22 +27,22 @@ const B = process.env.BASE || "http://localhost:8080", PW = "sila-dev-password-2
   const fatima = await page("fatima@gulfhorizon.com.kw", false);
   const yousef = await page("yousef@gulfhorizon.com.kw", true);
 
-  // ---- Fatima cancels the file
-  await fatima.getByRole("button", { name: "Cancel the file" }).click(); await fatima.waitForTimeout(500);
+  // ---- Fatima closes the file: others have worked on it, so it is cancelled, with her reason
+  await fatima.getByRole("button", { name: "Close this file" }).click(); await fatima.waitForTimeout(500);
   await fatima.fill("#cx-why", "The order was called off");
-  await fatima.getByRole("dialog").getByRole("button", { name: "Cancel the file" }).click(); await fatima.waitForTimeout(2000);
+  await fatima.getByRole("dialog").getByRole("button", { name: "Close the file" }).click(); await fatima.waitForTimeout(2000);
   const cancelled = await file(fatima);
   ok(!!cancelled?.cancelled, "Fatima cancels the file");
 
   // ---- Yousef's window hasn't heard, and acts on what it shows
   await yousef.waitForTimeout(2000);
-  ok(await yousef.getByRole("button", { name: "Cancel the file" }).count() === 1, "Yousef's window, its live updates cut, still shows the file open");
+  ok(await yousef.getByRole("button", { name: "Close this file" }).count() === 1, "Yousef's window, its live updates cut, still shows the file open");
   await yousef.getByRole("switch", { name: /Customs sees this file/ }).click(); await yousef.waitForTimeout(600);
   const ask = yousef.getByRole("dialog");
   ok(/Stop customs seeing this file/.test(await ask.innerText().catch(() => "")), "it turns sending to customs off, which asks first");
   await ask.getByRole("button").last().click(); await yousef.waitForTimeout(2500);
   ok(/The file was cancelled/.test(await yousef.locator("body").innerText()), "Sila refuses, and Yousef's screen says why: the file was cancelled");
-  ok(!(await yousef.getByRole("button", { name: "Cancel the file" }).count()) && /Cancelled on/.test(await yousef.locator("main").innerText()), "and the screen catches up: the file shows cancelled, its controls gone");
+  ok(!(await yousef.getByRole("button", { name: "Close this file" }).count()) && /Cancelled on/.test(await yousef.locator("main").innerText()), "and the screen catches up: the file shows cancelled, its controls gone");
   ok(JSON.stringify((await file(fatima)).customs) === JSON.stringify(cancelled.customs), "nothing changed on the file");
 
   ok(errs.length === 0, `no page errors ${errs.slice(0, 3).join(" | ")}`);

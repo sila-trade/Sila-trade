@@ -3,7 +3,8 @@
 // corrected one, which goes to the importer first; the broker sends the bill of lading back and the forwarder sends a
 // corrected one; the bank uploads the credit from its link and the importer
 // closes the bank's space, after which the link shows nothing; the importer shares the file with customs, whose officer asks the
-// broker a question the broker answers; a second file is cancelled, and its supplier's link says so; the importer ends
+// broker a question the broker answers; a second file, which nobody else has worked on, is closed and so deleted, and its
+// supplier's link no longer opens; the importer ends
 // the broker's mandate. BASE=http://localhost:8080 node tests/e2e-live/everyone-exceptions.cjs
 const { start, acceptOrder } = require("./lib.cjs");
 const { parties, PW } = require("./parties.cjs");
@@ -175,7 +176,7 @@ let t;
   const answered = await until(officer, (st) => (fileOf(st)?.customs?.questions ?? []).some((q) => q.state === "answered"));
   ok((fileOf(answered)?.customs?.questions ?? []).some((q) => q.state === "answered" && /150 cartons/.test(q.answer?.text?.en ?? "")), "the broker answers, and customs sees the answer");
 
-  // ================================================================ a second file, cancelled
+  // ================================================================ a second file, closed before anyone else worked on it: deleted
   await col.goto(`${B}/trade/new/`); await col.waitForTimeout(1500);
   await col.getByRole("button", { name: /A new supplier/ }).click();
   await col.fill("#new-name", "Izmir Textile Mills A.S."); await col.fill("#new-email", "export@izmirtextile.example"); await col.selectOption("#new-country", "TR");
@@ -200,14 +201,17 @@ let t;
   const izmir = orgNamed(opened2, "Izmir Textile");
   const izTok = tok(opened2, izmir, second);
   ok(!!second && second !== fileId && !!izTok, `the colleague opens a second file (${second}), its supplier on a link`);
-  await col.getByRole("button", { name: "Cancel the file" }).click(); await col.waitForTimeout(400);
-  await col.fill("#cx-why", "Order cancelled by the supplier");
-  await col.locator("[role=dialog]").getByRole("button", { name: /^Cancel the file/ }).click(); await col.waitForTimeout(1000);
-  const cancelled = await until(col, (st) => !!st.shipments.find((x) => x.id === second)?.cancelled);
-  ok(cancelled.shipments.find((x) => x.id === second)?.cancelled?.reason?.en === "Order cancelled by the supplier", "the colleague cancels it, with the reason");
-  const iz = await page("cancelled supplier"); iz.link = izTok;
+  await col.getByRole("button", { name: "Close this file" }).click(); await col.waitForTimeout(400);
+  const closing = await col.getByRole("dialog").innerText().catch(() => "");
+  ok(/Nobody else has worked on this file yet, so it is deleted/.test(closing) && !(await col.locator("#cx-why").count()), "closing it: nobody else has worked on it, so it is deleted, no reason asked");
+  await col.getByRole("dialog").getByRole("button", { name: /^Close the file/ }).click(); await col.waitForTimeout(1500);
+  const gone = await until(col, (st) => !st.shipments.some((x) => x.id === second));
+  ok(!gone.shipments.some((x) => x.id === second), "the colleague closes it: the file is deleted");
+  const told = await until(brk, (st) => st.notices.some((n) => n.title.en === `${second} was deleted`));
+  ok(told.notices.some((n) => n.title.en === `${second} was deleted`), "the broker that took it on is told it was deleted");
+  const iz = await page("deleted file's supplier"); iz.link = izTok;
   await iz.goto(`${B}/request/?t=${izTok}`); await iz.waitForTimeout(1800);
-  ok(/cancelled this shipment|This shipment was cancelled/.test(await main(iz)), "the supplier's link says the shipment is cancelled");
+  ok(/This link is not valid/.test(await main(iz)), "the supplier's link no longer opens");
 
   // ================================================================ the importer ends the broker's mandate
   await imp.goto("about:blank"); await imp.goto(`${B}/trade/partners/`); await imp.waitForTimeout(1800);

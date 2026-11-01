@@ -3,6 +3,7 @@ import type { Pool } from "pg";
 import { COMMANDS } from "@core/actions";
 import { partnersOf, runChecks } from "@core/engine";
 import { resetEnv, setEnv } from "@core/env";
+import { closeDeletes } from "@core/policy";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
 import { execute, type Caller } from "../src/core/execute";
@@ -83,6 +84,25 @@ describe("deleting a file, in the rules", () => {
     for (const o of on) for (const x of on.filter((y) => y !== o)) expect(partnersOf(st, o).has(x)).toBe(true);
     // (customs and the agencies aren't trading partners)
     expect(st.orgs.gulf.partners).not.toContain("kgac");
+  });
+
+  it("closing the file (one action, the owner, 1 November): deleted while nobody else has worked on it, else cancelled", () => {
+    const id = "SF-26-0412";
+    expect(closeDeletes(st, file(st, id), imp)).toBe(true);
+    // the supplier sending a document into it is someone else working on it
+    const sent = structuredClone(st);
+    COMMANDS.submitDocument(sent, supplier, id, item(sent, id, "INV").key, pdf("c"), "link", undefined, { number: "NB-INV-26-0092", currency: "USD" });
+    expect(closeDeletes(sent, file(sent, id), imp)).toBe(false);
+    // so is the supplier answering the order
+    const answered = structuredClone(st);
+    file(answered, id).order = { org: "ningbo", answer: "accepted", at: AT, by: "p-chen" };
+    expect(closeDeletes(answered, file(answered, id), imp)).toBe(false);
+    // a file the supplier has sent into: the seeded SF-26-0418 (Jebel Ali's documents in it) closes by being cancelled
+    expect(closeDeletes(st, file(st, "SF-26-0418"), imp)).toBe(false);
+    // never one already cancelled, nor anyone but who changes the file
+    expect(closeDeletes(st, file(st, id), supplier)).toBe(false);
+    COMMANDS.cancelShipment(st, imp, id, "Opened twice");
+    expect(closeDeletes(st, file(st, id), imp)).toBe(false);
   });
 
   it("is the importer's, or the opening broker's, and only before the declaration", () => {

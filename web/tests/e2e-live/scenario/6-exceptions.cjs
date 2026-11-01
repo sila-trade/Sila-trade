@@ -76,9 +76,10 @@ stage("exceptions", async (k) => {
   } else ok(false, `no way to stop sharing the file with customs: ${await seen(col, 30)}`);
   // the order is cancelled: the supplier can't meet the delivery date
   await go(col, `/trade/shipment/?id=${id}`, 2000);
-  await col.getByRole("button", { name: "Cancel the file" }).click(); await col.waitForTimeout(400);
+  // closed: the supplier has sent its proforma into it, so the file is cancelled with the reason, not deleted
+  await col.getByRole("button", { name: "Close this file" }).click(); await col.waitForTimeout(400);
   await col.fill("#cx-why", "Order cancelled: the mill can't weave before December, past the showroom's opening");
-  await col.locator("[role=dialog]").getByRole("button", { name: /^Cancel the file/ }).click(); await col.waitForTimeout(1000);
+  await col.locator("[role=dialog]").getByRole("button", { name: /^Close the file/ }).click(); await col.waitForTimeout(1000);
   const cancelled = await until(col, (st) => !!F.fileOf(st, id)?.cancelled);
   ok(/mill can't weave/.test(F.fileOf(cancelled, id)?.cancelled?.reason?.en ?? ""), "the coordinator cancels the file with the reason; everyone on it is told");
   await go(sp, `/request/?t=${o.supTok}`);

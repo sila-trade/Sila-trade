@@ -842,11 +842,13 @@ function offeredTries(s: Shipment): [string, string, (c: State, a: { org: string
     for (const it of s.checklist.filter((i) => rules.canOpenAsked(st, s, a, i.key))) add(`"Open it" (${it.label.en})`, (c, x) => ACTS.openAsked(c, x, id, it.key));
     // the file's messages (messages.tsx, as fileContacts lists whom it writes to), on a live file
     if (!s.cancelled) for (const o of fileContacts(st, s, org)) add(`"Message" ${nm(o.id)}`, (c, x) => ACTS.sendMessage(c, x, o.id, { en: "Offered test", ar: "اختبار" }, id));
-    // the file's own controls (file-view.tsx): cancelling it (where its dialog lets it be sent), deleting it, customs
-    // seeing it turned on (sending what customs and the agencies use, as the switch does) or off
-    if (rules.canAmend(st, s, a) && !(s.creditCancel && !s.creditCancel.outcome) && !rules.bankHolds(st, s) && !(rules.creditStands(st, s) && org !== s.importer))
-      add('"Cancel the file"', (c, x) => ACTS.cancelShipment(c, x, id, "Offered test"));
-    if (rules.canDelete(st, s, a)) add('"Delete the file"', (c, x) => ACTS.deleteShipment(c, x, id));
+    // the file's own controls (file-view.tsx): closing it, deleted while nobody else has worked on it, else cancelled
+    // (where its dialog lets it be sent); customs seeing it turned on (sending what customs and the agencies use, as the
+    // switch does) or off
+    if (rules.canAmend(st, s, a) && !(s.creditCancel && !s.creditCancel.outcome)) {
+      if (rules.closeDeletes(st, s, a)) add('"Close this file" (deleted)', (c, x) => ACTS.deleteShipment(c, x, id));
+      else if (!rules.bankHolds(st, s) && !(rules.creditStands(st, s) && org !== s.importer)) add('"Close this file" (cancelled)', (c, x) => ACTS.cancelShipment(c, x, id, "Offered test"));
+    }
     if (rules.canShare(st, a, s)) add(`"Customs sees this file" ${s.customs.shared || s.customs.shareOnAccept ? "off" : "on"}`, (c, x) => {
       if (s.customs.shared || s.customs.shareOnAccept) return ACTS.setShared(c, x, id, false);
       const share = govShare(c, c.shipments.find((y) => y.id === id)!, org);

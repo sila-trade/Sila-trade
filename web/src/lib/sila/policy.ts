@@ -375,6 +375,17 @@ export const leftFile = (st: Pick<State, "bankSets" | "docs">, s: Shipment) =>
  * and never with an eBL's title on it (the title lives on the registry, with whoever holds it). A cancelled file may go too. */
 export const canDelete = (st: Pick<State, "mandates" | "docs" | "bankSets">, s: Shipment, a: Actor) =>
   amends(st, s, a) && (s.declaration.state === "not_ready" || s.declaration.state === "draft") && !docsOn(s).some((id) => !!st.docs[id]?.ebl) && !leftFile(st, s);
+/**
+ * Closing the file, one action (the owner, 1 November): while nobody else has touched it, it is deleted with everything
+ * on it; once someone has, it is cancelled with a reason and stays in everyone's records. Touched: something on it went
+ * to another party (leftFile), another company sent a document into it (not a company paper or the appointment, which
+ * outlive the file), or the supplier answered the order.
+ */
+export const closeDeletes = (st: Pick<State, "mandates" | "docs" | "bankSets">, s: Shipment, a: Actor) =>
+  canDelete(st, s, a) && !s.cancelled && !s.order && !docsOn(s).some((id) => {
+    const d = st.docs[id];
+    return !!d && d.submittedBy !== a.org && d.source !== "papers" && d.type !== "MANDATE";
+  });
 /** Sharing with customs: the importer, or its broker where the importer consented in the appointment. */
 export const canShare = (st: St, a: Actor, s: Shipment) =>
   isLive(s) && (a.org === s.importer || (a.org === s.broker && st.mandates.some((m) => m.importer === s.importer && m.broker === a.org && m.state === "active" && m.shareWithCustoms)));

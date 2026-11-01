@@ -19,6 +19,13 @@ goes live on the owner's word, in one deploy; this note then takes that day's da
   no longer drops off the desk's main list: it stays under its signal level, after the files still to review, with a
   green "✓ Reviewed", who and when. The first tab is now "All"; a level's tab is red or amber only while a file there
   waits for review; "Reviewed" still lists those alone. The button on the file is unchanged.
+- **One "Close this file" instead of Cancel and Delete.** (The owner, 1 November: cancel beside delete was confusing;
+  yes to one action.) The importer, or the broker who opened it, closes a file. While nobody else has worked on it
+  (nothing sent to another party, no document from another company in it, the order not answered) it is deleted with
+  everything on it, no reason asked. Once someone has, it is cancelled with the reason given and stays in everyone's
+  records, as before (a bank at work on it, or a credit standing, keeps it open as before). The dialog says which one
+  happens before anything is done. Hints that said "cancel the file" now say "close the file". The server's two commands
+  are unchanged; the rule for which one the dialog uses is `closeDeletes` (policy.ts).
 - **Every officer invites; no post is assumed.** (The owner, 1 November: every officer should be able to invite, a head
   approving; and "don't assume post assignment": who joins may be back-office, and Sila doesn't know every branch.)
   Anyone at customs has Invite colleagues (under Officers and access, now in every officer's menu): their own link to
@@ -35,6 +42,12 @@ goes live on the owner's word, in one deploy; this note then takes that day's da
 
 ## Checks
 
+- After "Close this file": `scripts/check.sh` clean (core 163 files; `delete-file.test.ts` adds the close rule: deleted
+  while untouched, cancelled once the supplier sent a document or answered the order; the walks offer "Close this file"
+  as the screen does). Live suites run locally on the new build: `stale.cjs` 8/8 (now on SF-26-0418, which the
+  supplier has sent into, so it is cancelled), `everyone-exceptions.cjs` 48/48 (its second file, untouched, is deleted;
+  the broker is told; the supplier's link no longer opens). `scenario/6-exceptions.cjs` changed only its button names
+  (its file has the supplier's proforma, so it is cancelled): it runs in CI's release run.
 - `scripts/check.sh` after the tick: types and lint clean, core 163 files. Walked in a browser: an officer at Shuwaikh
   marks two files reviewed; both stay on the desk with the tick, the third (to review) still listed; no page errors.
 - `scripts/check.sh --db` after the done rule: core 163 files, database lane 54. `done.test.ts` (released by the button,

@@ -2423,7 +2423,7 @@ export function answerOrder(st: State, a: Actor, shipId: string, accept: boolean
   if (!accept) for (const r of st.requests) if (r.shipment === s.id && r.to === a.org && r.state === "open") r.state = "done";
   const title = accept ? b(`${sup.en} accepted the order · ${s.id}`, `قبلت ${sup.ar} الطلب · ${s.id}`) : b(`${sup.en} declined the order · ${s.id}`, `اعتذرت ${sup.ar} عن الطلب · ${s.id}`);
   const body = accept ? b(`Its documents come to the file as it sends them.`, `تصل مستنداتها إلى الملف عند إرسالها.`)
-    : b(`${why}. Name another supplier, or cancel the file.`, `${why}. سمّوا مورّداً آخر، أو ألغوا الملف.`);
+    : b(`${why}. Name another supplier, or close the file.`, `${why}. سمّوا مورّداً آخر، أو أغلقوا الملف.`);
   addEvent(s, t, accept ? b(`${sup.en} accepted the order`, `قبلت ${sup.ar} الطلب`) : b(`${sup.en} declined the order: ${why}`, `اعتذرت ${sup.ar} عن الطلب: ${why}`), nameOf(st, a));
   for (const o of [s.importer, s.broker].filter((x): x is string => !!x && !!st.orgs[x]))
     notify(st, wsOf(st, o), o, title, body, fileHref(wsOf(st, o), s.id), { mail: accept ? "update" : "correction" });
@@ -2678,7 +2678,7 @@ export function deleteShipment(st: State, a: Actor, shipId: string) {
   const s = ship(st, shipId);
   need(amends(st, s, a), "not_importer", "Only the importer, or the broker who opened the file, deletes it", "لا يحذف الملف إلا المستورد أو المخلّص الذي فتحه");
   need(s.declaration.state === "not_ready" || s.declaration.state === "draft", "declared", "The declaration is approved: the file stays as declared", "اعتُمد البيان: يبقى الملف كما صُرّح به");
-  need(!leftFile(st, s), "documents_out", "Documents on this file went to other parties, who keep their record of it: cancel the file instead", "ذهبت مستندات من هذا الملف إلى أطراف أخرى تحتفظ بسجلها: ألغوا الملف بدلاً من حذفه");
+  need(!leftFile(st, s), "documents_out", "Documents on this file went to other parties, who keep their record of it: close the file instead, and it is cancelled", "ذهبت مستندات من هذا الملف إلى أطراف أخرى تحتفظ بسجلها: أغلقوا الملف بدلاً من حذفه، فيُلغى");
   need(canDelete(st, s, a), "title_on_file", "An eBL's title is on the file: it stays with its holder", "على الملف ملكية بوليصة إلكترونية: تبقى مع حاملها");
   const id = s.id;
   // the companies told (those working in Sila, besides whoever deletes it; a party on a link has nothing left to open);

@@ -9,7 +9,7 @@ import { agencyWhen, forAgency } from "@/lib/sila/agency";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowUpRight, BellRing, CalendarClock, Check, Eye, FileSignature, History, Mail, MessagesSquare, PencilLine, Plus, Share2, ShieldCheck, ShieldOff, Trash2, XCircle } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, BellRing, CalendarClock, Check, Eye, FileSignature, History, Mail, MessagesSquare, PencilLine, Plus, Share2, ShieldCheck, ShieldOff, XCircle } from "lucide-react";
 import { fmtDate, fmtFils, kwDay, kwDayOf, kwStart } from "@/lib/format";
 import { AGENT_NAME, BILL_KINDS, billChoices, countriesBy, DECL_STATE, DOC, docOn, GOODS, hasAgent, incotermOf, INCOTERMS, MODE, paymentOf, PAYMENTS, POSTS, TRANSPORT_ITEMS } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
@@ -19,7 +19,7 @@ import { brokerageAt } from "@/lib/sila/actions";
 import { appointBroker, appointBrokerByEmail, arrangeClearance, cancelShipment, correctDetails, withdrawOrderChange, setCarriage, deleteShipment, inviteOrg, releaseDocuments, requestItems, returnItem, returnOriginals, setDistribution, setShared, unreadFor, untouched, updateDates } from "@/lib/sila/store";
 import { SignDrawer } from "../sign-drawer";
 import { problemText } from "@/components/live/auth";
-import { paymentFixed, atCustoms, bankHolds, creditStands, creditsToDraw, brokerAsked, byLink, canReturnOriginals, canWithdrawOrderChange, canSetDistribution, onImporterSide, releaseTargets, canAmend as mayAmend, canDate as mayDate, canDelete as mayDelete, canReplace, canShare as mayShare } from "@/lib/sila/policy";
+import { paymentFixed, atCustoms, bankHolds, creditStands, creditsToDraw, brokerAsked, byLink, canReturnOriginals, canWithdrawOrderChange, canSetDistribution, onImporterSide, releaseTargets, canAmend as mayAmend, canDate as mayDate, closeDeletes, canReplace, canShare as mayShare } from "@/lib/sila/policy";
 import { INCOTERM_RULES } from "@/lib/sila/incoterms";
 import { MODES, type BlKind, type Doc, type DocType, type Mode, type Payment, type Shipment } from "@/lib/sila/types";
 import { LedgerTimeline } from "../ledger";
@@ -396,7 +396,7 @@ function Facts({ s, me }: { s: Shipment; me: Me }) {
   const claim = est && est.kwd === 0 ? originClaim(me.st, s) : undefined;
   const unbacked = claim && claim.state !== "pass" && claim.state !== "warn" && claim.stake > 0 ? claim.stake : 0;
   const [dates, setDates] = useState(false);
-  const [fix, setFix] = useState<"details" | "cancel" | "delete" | "broker" | null>(null);
+  const [fix, setFix] = useState<"details" | "close" | "broker" | null>(null);
   // a party on the file, opened to its profile
   const [party, setParty] = useState<string | null>(null);
   // the broker this file waits for: invited, registered (its appointment to sign) or asked (its answer to come)
@@ -405,9 +405,8 @@ function Facts({ s, me }: { s: Shipment; me: Me }) {
   // another of its brokers asked to take the file on from the one it has: it stays with that one until they accept
   const moving = !!s.broker && !!s.brokerAskedAt && !!awaited;
   const canDate = mayDate(s, me.actor);
-  // the importer (or the broker who opened it) corrects or cancels the file until it is declared
+  // the importer (or the broker who opened it) corrects or closes the file until it is declared
   const canAmend = mayAmend(me.st, s, me.actor);
-  const canDelete = mayDelete(me.st, s, me.actor);
   const approvals = approvalsOf([...new Set(s.lines.map((l) => l.hs))]);
   // the approvals and the duty are the customs side's: the importer's, its broker's and the officers'
   const govSide = seesGovSide(me.st, s, me.org.id);
@@ -497,20 +496,18 @@ function Facts({ s, me }: { s: Shipment; me: Me }) {
         <dl className="divide-y divide-line text-[12.5px]">
           {rows.map(([k, v], i) => <div key={i} className="flex justify-between gap-4 px-5 py-2.5"><dt className="inline-flex shrink-0 items-center text-muted">{k}</dt><dd className="min-w-0 text-end">{v}</dd></div>)}
         </dl>
-        {(canAmend || canDelete) && (
+        {canAmend && (
           <div className="flex flex-wrap gap-x-4 gap-y-1 border-t border-line px-5 py-3 text-[12.5px]">
-            {canAmend && <button onClick={() => setFix("details")} className="inline-flex items-center gap-1.5 font-medium text-fg hover:text-accent-text"><PencilLine className="size-3.5" />{tx("Correct the details", "صحّحوا التفاصيل")}</button>}
+            <button onClick={() => setFix("details")} className="inline-flex items-center gap-1.5 font-medium text-fg hover:text-accent-text"><PencilLine className="size-3.5" />{tx("Correct the details", "صحّحوا التفاصيل")}</button>
             {/* (asked of the credit's bank, the cancellation is its to record: the file closes then) */}
-            {canAmend && !(s.creditCancel && !s.creditCancel.outcome) && <button onClick={() => setFix("cancel")} className="inline-flex items-center gap-1.5 font-medium text-muted hover:text-bad"><XCircle className="size-3.5" />{tx("Cancel the file", "ألغوا الملف")}</button>}
-            {canDelete && <button onClick={() => setFix("delete")} className="inline-flex items-center gap-1.5 font-medium text-muted hover:text-bad"><Trash2 className="size-3.5" />{tx("Delete the file", "احذفوا الملف")}</button>}
+            {!(s.creditCancel && !s.creditCancel.outcome) && <button onClick={() => setFix("close")} className="inline-flex items-center gap-1.5 font-medium text-muted hover:text-bad"><XCircle className="size-3.5" />{tx("Close this file", "أغلقوا هذا الملف")}</button>}
           </div>
         )}
       </Card>
       {dates && <DatesModal s={s} me={me} onClose={() => setDates(false)} />}
       {fix === "details" && <DetailsModal s={s} me={me} onClose={() => setFix(null)} />}
       {fix === "broker" && <BrokerModal s={s} me={me} onClose={() => setFix(null)} />}
-      {fix === "cancel" && <CancelModal s={s} me={me} onClose={() => setFix(null)} />}
-      {fix === "delete" && <DeleteModal s={s} me={me} onClose={() => setFix(null)} />}
+      {fix === "close" && <CloseModal s={s} me={me} onClose={() => setFix(null)} />}
     </div>
   );
 }
@@ -847,38 +844,27 @@ function DetailsModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => 
   );
 }
 
-/** Cancelling the file, with the reason everyone sees. */
-function CancelModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => void }) {
+/**
+ * Closing the file, one action (the owner, 1 November): while nobody else has touched it, it is deleted with everything
+ * on it, for everyone; once someone has, it is cancelled with the reason everyone on it sees, and stays in their records
+ * (policy.ts closeDeletes). A bank at work on it, or a credit standing, keeps it open as before.
+ */
+function CloseModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => void }) {
   const { L } = useT();
   const tx = useTx();
+  const router = useRouter();
   const [why, setWhy] = useState("");
+  const [busy, setBusy] = useState(false);
+  const deletes = closeDeletes(me.st, s, me.actor);
   // the bank holding the file's documents keeps it open until it settles them (as the server holds it)
-  const bank = bankHolds(me.st, s) ? L(me.st.orgs[s.bank!]?.short ?? { en: "The bank", ar: "البنك" }) : "";
+  const bank = !deletes && bankHolds(me.st, s) ? L(me.st.orgs[s.bank!]?.short ?? { en: "The bank", ar: "البنك" }) : "";
   // a credit its bank issued stands until it is cancelled with its beneficiary's agreement (UCP 600 Art. 10(a)): the
   // cancellation goes to the bank, and the file closes once it records the credit cancelled
-  const k = !bank && creditStands(me.st, s) ? creditOf(me.st, s) : undefined;
+  const k = !deletes && !bank && creditStands(me.st, s) ? creditOf(me.st, s) : undefined;
   const issuer = k ? L(me.st.orgs[me.st.docs[k.doc]?.submittedBy ?? ""]?.short ?? { en: "your bank", ar: "بنككم" }) : "", seller = L(me.st.orgs[s.exporter]?.short ?? { en: "the supplier", ar: "المورد" });
   const byImporter = me.org.id === s.importer;
-  return (
-    <Modal open onClose={onClose} title={tx(`Cancel ${s.id}?`, `إلغاء ${s.id}؟`)}
-      footer={<><button onClick={onClose} className={btn.secondary}>{tx("Keep the file", "أبقوا الملف")}</button><button disabled={!why.trim() || !!bank || (!!k && !byImporter)} onClick={() => { cancelShipment(me.actor, s.id, why); onClose(); }} className={btn.danger}>{k ? tx(`Ask ${issuer} to cancel the credit`, `اطلبوا من ${issuer} إلغاء الاعتماد`) : tx("Cancel the file", "ألغوا الملف")}</button></>}>
-      <p className="mb-3 text-[13px] leading-relaxed text-muted">{bank
-        ? tx(`${bank} holds this file's documents under its credit or collection: the file stays open until it settles them.`, `يحتفظ ${bank} بمستندات هذا الملف بموجب اعتماده أو تحصيله: يبقى الملف مفتوحاً حتى يسوّيها.`)
-        : k ? tx(`Letter of credit ${k.ref} stands until it is cancelled with ${seller}'s agreement (UCP 600 Art. 10(a)). ${byImporter ? `${issuer} sends the cancellation to ${seller}, and the file closes once ${issuer} records the credit cancelled.` : `Only ${L(me.st.orgs[s.importer]?.short ?? { en: "the importer", ar: "المستورد" })}, which applied for it, asks ${issuer} to cancel it.`}`,
-          `يبقى الاعتماد ${k.ref} قائماً حتى يُلغى بموافقة ${seller} (المادة 10(أ) من UCP 600). ${byImporter ? `يرسل ${issuer} الإلغاء إلى ${seller}، ويُغلق الملف حين يسجّل ${issuer} إلغاء الاعتماد.` : `لا يطلب إلغاءه من ${issuer} إلا ${L(me.st.orgs[s.importer]?.short ?? { en: "the importer", ar: "المستورد" })} التي تقدّمت بطلبه.`}`)
-        : tx("The requests stop working, everyone on the file is told, and the file stays in your records as cancelled.", "تتوقف الطلبات ويُبلَّغ كل أطراف الملف، ويبقى الملف في سجلاتكم ملغى.")}</p>
-      <label className={label} htmlFor="cx-why">{tx("Why", "السبب")}</label>
-      <input id="cx-why" value={why} onChange={(e) => setWhy(e.target.value)} className={field} placeholder={tx("e.g. Order cancelled by the supplier", "مثال: ألغى المورد الطلب")} />
-    </Modal>
-  );
-}
-
-/** Deleting the file: everything on it goes, for everyone; the history stays in the ledger. */
-function DeleteModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => void }) {
-  const tx = useTx();
-  const router = useRouter();
-  const [busy, setBusy] = useState(false);
   const go = async () => {
+    if (!deletes) { cancelShipment(me.actor, s.id, why); onClose(); return; }
     setBusy(true);
     const r = await deleteShipment(me.actor, s.id);
     setBusy(false);
@@ -887,9 +873,20 @@ function DeleteModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => v
     router.push(me.ws === "broker" ? "/broker/" : "/trade/shipments/");
   };
   return (
-    <Modal open onClose={onClose} title={tx(`Delete ${s.id}?`, `حذف ${s.id}؟`)}
-      footer={<><button onClick={onClose} className={btn.secondary}>{tx("Keep the file", "أبقوا الملف")}</button><button disabled={busy} onClick={() => void go()} className={btn.danger}><Trash2 className="size-4" />{tx("Delete the file", "احذفوا الملف")}</button></>}>
-      <p className="text-[13px] leading-relaxed text-muted">{tx("The file goes for everyone, with its documents, requests, messages and e-mails. Its links stop working. Your company's papers stay on your account. This can't be undone.", "يُحذف الملف لدى الجميع مع مستنداته وطلباته ورسائله ورسائل البريد الخاصة به، وتتوقف روابطه. وتبقى أوراق شركتكم في حسابكم. ولا يمكن التراجع عن ذلك.")}</p>
+    <Modal open onClose={onClose} title={tx(`Close ${s.id}?`, `إغلاق ${s.id}؟`)}
+      footer={<><button onClick={onClose} className={btn.secondary}>{tx("Keep the file", "أبقوا الملف")}</button><button disabled={deletes ? busy : !why.trim() || !!bank || (!!k && !byImporter)} onClick={() => void go()} className={btn.danger}>{k ? tx(`Ask ${issuer} to cancel the credit`, `اطلبوا من ${issuer} إلغاء الاعتماد`) : tx("Close the file", "أغلقوا الملف")}</button></>}>
+      <p className={cx("text-[13px] leading-relaxed text-muted", !deletes && "mb-3")}>{deletes
+        ? tx("Nobody else has worked on this file yet, so it is deleted: its documents, requests and messages go, and its links stop working. Your company's papers stay on your account. This can't be undone.",
+          "لم يعمل أحد غيركم على هذا الملف بعد، فيُحذف: تُحذف مستنداته وطلباته ورسائله، وتتوقف روابطه. وتبقى أوراق شركتكم في حسابكم. ولا يمكن التراجع عن ذلك.")
+        : bank ? tx(`${bank} holds this file's documents under its credit or collection: the file stays open until it settles them.`, `يحتفظ ${bank} بمستندات هذا الملف بموجب اعتماده أو تحصيله: يبقى الملف مفتوحاً حتى يسوّيها.`)
+        : k ? tx(`Letter of credit ${k.ref} stands until it is cancelled with ${seller}'s agreement (UCP 600 Art. 10(a)). ${byImporter ? `${issuer} sends the cancellation to ${seller}, and the file closes once ${issuer} records the credit cancelled.` : `Only ${L(me.st.orgs[s.importer]?.short ?? { en: "the importer", ar: "المستورد" })}, which applied for it, asks ${issuer} to cancel it.`}`,
+          `يبقى الاعتماد ${k.ref} قائماً حتى يُلغى بموافقة ${seller} (المادة 10(أ) من UCP 600). ${byImporter ? `يرسل ${issuer} الإلغاء إلى ${seller}، ويُغلق الملف حين يسجّل ${issuer} إلغاء الاعتماد.` : `لا يطلب إلغاءه من ${issuer} إلا ${L(me.st.orgs[s.importer]?.short ?? { en: "the importer", ar: "المستورد" })} التي تقدّمت بطلبه.`}`)
+        : tx("Others have already worked on this file, so it stays in everyone's records as cancelled, with your reason. Its requests stop working and everyone on it is told.",
+          "عمل آخرون على هذا الملف، فيبقى في سجلات الجميع ملغى مع السبب الذي تذكرونه. وتتوقف طلباته ويُبلَّغ كل أطرافه.")}</p>
+      {!deletes && <>
+        <label className={label} htmlFor="cx-why">{tx("Why", "السبب")}</label>
+        <input id="cx-why" value={why} onChange={(e) => setWhy(e.target.value)} className={field} placeholder={tx("e.g. Order cancelled by the supplier", "مثال: ألغى المورد الطلب")} />
+      </>}
     </Modal>
   );
 }
