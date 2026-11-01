@@ -11,8 +11,8 @@ const b = (en: string, ar: string): Bi => ({ en, ar });
 export function nextStep(s: Shipment, st: State, me: string): { text: Bi; tone: "neutral" | "warn" | "bad" | "ok" | "mark" } {
   const k = stage(s);
   const d = s.declaration;
-  if (k === "declared") return d.tempNo
-    ? { text: b(`Filed in the customs system · ${d.tempNo}`, `قُدّم في النظام الجمركي · ${d.tempNo}`), tone: "neutral" }
+  if (k === "declared") return d.release ? { text: b("Released by customs", "أفرجت الجمارك عن البضاعة"), tone: "ok" }
+    : d.tempNo ? { text: b(`Filed · ${d.tempNo} · mark it released once customs releases it`, `قُدّم · ${d.tempNo} · سجّلوا الإفراج حين تفرج الجمارك عنه`), tone: "mark" }
     : { text: b("Approved · file it in the customs system and record its number", "معتمد · قدّموه في النظام الجمركي وسجّلوا رقمه"), tone: "mark" };
   if (k === "ready") {
     // paid for through the banks: approved once the importer's bank releases the documents to it

@@ -23,7 +23,8 @@ import { AGENT_NAME, COUNTRY, docOn, packagesIn } from "@/lib/sila/catalog";
 import { docOf, goodsLines, isOpen, shippedInvoice } from "@/lib/sila/engine";
 import { useMe } from "@/lib/sila/me";
 import { isLicensed, teamOf } from "@/lib/sila/roles";
-import { approveDeclaration, prepareDeclaration, recordFiled } from "@/lib/sila/store";
+import { canRecordRelease } from "@/lib/sila/policy";
+import { approveDeclaration, prepareDeclaration, recordFiled, recordRelease } from "@/lib/sila/store";
 import type { Doc, Shipment } from "@/lib/sila/types";
 import { arN, lowerFirst, plainText, unitIn } from "@/lib/i18n";
 import { useT } from "@/components/i18n-provider";
@@ -127,7 +128,8 @@ function Inner() {
   const order = ["not_ready", "draft", "approved"] as const;
   const noOk = /^[A-Za-z0-9][A-Za-z0-9/.-]{2,39}$/.test(filedNo.trim());
   // a file recorded further along before Sila stopped at the approval: every step done
-  const at = order.indexOf(d.state as (typeof order)[number]) < 0 ? order.length : order.indexOf(d.state as (typeof order)[number]);
+  // (filed: the release is the step in hand until the importer or the broker marks it)
+  const at = d.release ? order.length + 1 : order.indexOf(d.state as (typeof order)[number]) < 0 ? order.length : order.indexOf(d.state as (typeof order)[number]);
   const steps: { now: string; done: string; hint: string; meta?: React.ReactNode; body?: React.ReactNode }[] = [
     {
       now: tx("Prepare", "الإعداد"), done: tx("Prepared", "أُعدّ"),
@@ -182,6 +184,14 @@ function Inner() {
           <button disabled={!noOk} className={cx(btn.primary, "w-full")}><Check className="size-4" />{tx("Record as filed", "سجّلوا التقديم")}</button>
         </form>
       </>,
+    },
+    {
+      // the file stays open until the goods are marked released: by the broker from MicroClear, or by the importer (the
+      // owner, 1 November)
+      now: tx("Released by customs", "إفراج الجمارك"), done: tx("Released by customs", "أفرجت الجمارك عن البضاعة"),
+      hint: tx("Once customs releases the goods, mark it here. The importer can mark it too.", "حين تفرج الجمارك عن البضاعة سجّلوا ذلك هنا، ويمكن للمستورد تسجيله أيضاً."),
+      meta: d.release && <>{L(st.orgs[d.release.org]?.short ?? { en: "", ar: "" })} · {when(d.release.on)}</>,
+      body: canRecordRelease(st, me.actor, s) ? <button onClick={() => recordRelease(me.actor, s.id)} className={cx(btn.primary, "w-full")}><Check className="size-4" />{tx("Mark as released", "سجّلوا الإفراج")}</button> : undefined,
     },
   ];
 

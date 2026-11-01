@@ -1,6 +1,9 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
-import { stage } from "@core/engine";
+import { awaitingRelease, stage } from "@core/engine";
+import { planFor } from "@core/plan";
+import { canRecordRelease } from "@core/policy";
+import { viewFor } from "@core/view";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
@@ -58,5 +61,49 @@ describe("recording the filing in MicroClear", () => {
     // the decision stays customs': the file stays filed, and the history says who recorded what
     expect(d.state).toBe("filed");
     expect(file().events.at(-1)?.action.en).toBe("Released by customs · REL-2026-1");
+  });
+});
+
+// Once filed, the file waits for customs' release: the importer or its broker marks it with one button, and the file
+// stays on both desks until then (the owner, 1 November). Nothing else after the filing is in the core.
+describe("marking the goods released", () => {
+  // (this file's importer)
+  const owner = { org: "dhow", person: "p-saud" };
+  const filed = () => { COMMANDS.approveDeclaration(st, broker, OPEN); COMMANDS.recordFiled(st, broker, OPEN, "IM-2026-118204"); };
+
+  it("is open once the declaration is filed, to the importer and the broker, not to anyone else", () => {
+    expect(canRecordRelease(st, broker, file())).toBe(false);
+    expect(() => COMMANDS.recordRelease(st, broker, OPEN)).toThrow(expect.objectContaining({ code: "not_now" }));
+    filed();
+    expect(awaitingRelease(file())).toBe(true);
+    expect(canRecordRelease(st, broker, file())).toBe(true);
+    expect(canRecordRelease(st, owner, file())).toBe(true);
+    expect(canRecordRelease(st, { org: "ningbo", person: "p-chen" }, file())).toBe(false);
+  });
+
+  it("the importer marks it once; the broker is told, and the file closes on it", () => {
+    filed();
+    COMMANDS.recordRelease(st, owner, OPEN);
+    const d = file().declaration;
+    expect(d.release).toMatchObject({ org: "dhow", by: "p-saud" });
+    expect(d.state).toBe("filed");
+    expect(awaitingRelease(file())).toBe(false);
+    expect(file().events.at(-1)?.action.en).toBe("Released by customs");
+    expect(st.notices.some((n) => n.org === "mirqab" && n.title.en === `Released by customs · ${OPEN}`)).toBe(true);
+    expect(canRecordRelease(st, broker, file())).toBe(false);
+    expect(() => COMMANDS.recordRelease(st, broker, OPEN)).toThrow(expect.objectContaining({ code: "not_now" }));
+  });
+
+  it("the broker's own step says to mark it, then that it is released", () => {
+    filed();
+    const step = (org: string) => {
+      const v = viewFor(st, org), s = v.shipments.find((x) => x.id === OPEN)!, o = v.orgs[org], p = Object.values(v.people).find((x) => x.org === org)!;
+      return planFor(s, { ws: o.kind === "broker" ? "broker" : "trade", org: o, person: p, actor: { org, person: p.id }, admin: true, licensed: true, st: v } as never, Date.parse(AT), { L: (x: { en: string }) => x.en, lang: "en", tx: (en: string) => en } as never);
+    };
+    expect(step("mirqab")).toMatchObject({ tone: "do", primary: { kind: "released", label: "Mark as released" } });
+    expect(step("dhow")).toMatchObject({ tone: "do", primary: { kind: "released" } });
+    COMMANDS.recordRelease(st, broker, OPEN);
+    expect(step("mirqab")).toMatchObject({ tone: "done", title: "Released by customs" });
+    expect(step("dhow")).toMatchObject({ tone: "done", title: "Released by customs" });
   });
 });

@@ -219,6 +219,7 @@ export const recordDutyExempt = (a: Actor, ...args: Args<"recordDutyExempt">) =>
 export const confirmPayment = (a: Actor, ...args: Args<"confirmPayment">) => { command("confirmPayment", a, ...args); };
 export const confirmBalance = (a: Actor, ...args: Args<"confirmBalance">) => { command("confirmBalance", a, ...args); };
 export const markPaid = (a: Actor, ...args: Args<"markPaid">) => { command("markPaid", a, ...args); };
+export const recordRelease = (a: Actor, ...args: Args<"recordRelease">) => { command("recordRelease", a, ...args); };
 export const receiveBills = (a: Actor, ...args: Args<"receiveBills">) => { command("receiveBills", a, ...args); };
 export const sendAdvice = (a: Actor, ...args: Args<"sendAdvice">) => { command("sendAdvice", a, ...args); };
 export const sendSetOriginals = (a: Actor, ...args: Args<"sendSetOriginals">) => { command("sendSetOriginals", a, ...args); };

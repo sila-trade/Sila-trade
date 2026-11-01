@@ -692,7 +692,7 @@ const R = rules as unknown as Record<string, (...x: unknown[]) => boolean>;
 const FILE_RULES: [string, Rule][] = [
   ...["canMakeBankSet", "canNameBank", "canNameSellerBank", "canPresentNow", "canDeclineCredit", "canAskImporter", "canAnswerCollection", "canSetCollectionTerms",
     "canReleaseGoods", "canConfirmPayment", "canMarkPaid", "canMarkBalancePaid", "canCheckCredit", "canAmend", "canDelete", "canSendCreditCancel", "canAnswerCreditCancel"].map((k) => [k, (x, s, a) => R[k](x, s, a)] as [string, Rule]),
-  ...["canRecordAfterFiling", "canShare", "canSetDistribution", "canNameSupplier", "canPlanAgency"].map((k) => [k, (x, s, a) => R[k](x, a, s)] as [string, Rule]),
+  ...["canRecordAfterFiling", "canRecordRelease", "canShare", "canSetDistribution", "canNameSupplier", "canPlanAgency"].map((k) => [k, (x, s, a) => R[k](x, a, s)] as [string, Rule]),
   ...["canAcceptOrder", "canDeclineOrder", "canDeclineRequest", "canAddDocument", "canDate", "canAskForOrder", "canNameForwarder"].map((k) => [k, (_x, s, a) => R[k](s, a)] as [string, Rule]),
   ["canRecordCreditCancel", (x, s, a) => R.canRecordCreditCancel(x, s, a, true)], ["canRecordCreditCancel standing", (x, s, a) => R.canRecordCreditCancel(x, s, a, false)],
 ];
@@ -836,6 +836,8 @@ function offeredTries(s: Shipment): [string, string, (c: State, a: { org: string
     // the buyer's own word that it has paid, with no document (advance-payment.tsx, the importer's side)
     if (rules.canMarkPaid(st, s, a)) add('"I have paid"', (c, x) => ACTS.markPaid(c, x, id, ""));
     if (rules.canMarkBalancePaid(st, s, a)) add('"I have paid" (the balance)', (c, x) => ACTS.markPaid(c, x, id, "", true));
+    // once filed, the importer or its broker marks the goods released by customs
+    if (rules.canRecordRelease(st, a, s)) add('"Mark as released"', (c, x) => ACTS.recordRelease(c, x, id));
     // the file's messages (messages.tsx, as fileContacts lists whom it writes to), on a live file
     if (!s.cancelled) for (const o of fileContacts(st, s, org)) add(`"Message" ${nm(o.id)}`, (c, x) => ACTS.sendMessage(c, x, o.id, { en: "Offered test", ar: "اختبار" }, id));
     // the file's own controls (file-view.tsx): cancelling it (where its dialog lets it be sent), deleting it, customs
@@ -2287,6 +2289,8 @@ function moveOnce(): boolean {
     if (p?.tone === "do" && p.primary?.kind === "link" && p.primary.href === "#order-change" && org === file().exporter) { doing(org, "reads the change to the order and accepts it", () => COMMANDS.answerOrderChange(st, actor(org), id, true)); return true; }
     // paid in advance: the seller confirms the importer's payment reached its account
     if (p?.tone === "do" && p.primary?.kind === "link" && p.primary.href === "#payment") { doing(org, how.deposit ? "confirms the payment reached it, and that part of the price is still owed" : "confirms the payment reached it", () => COMMANDS.confirmPayment(st, actor(org), id, iso(now), how.deposit)); return true; }
+    // filed: customs releases the goods in its system, and the broker marks it (the importer, where it has no broker)
+    if (p?.primary?.kind === "released" && (org === file().broker || !file().broker)) { doing(org, "marks the goods released by customs", () => COMMANDS.recordRelease(st, actor(org), id)); return true; }
     // paid in part: the seller confirms the balance reached it
     if (p?.tone === "do" && p.primary?.kind === "link" && p.primary.href === "#balance") { doing(org, "confirms the balance reached it", () => COMMANDS.confirmBalance(st, actor(org), id, iso(now))); return true; }
     // the arrival date the transport document didn't give: the importer adds it from the carrier's notice

@@ -25,6 +25,12 @@ live on the owner's word, in one deploy; this note then takes that day's date an
   **"Confirm the payment arrived" is now the step's own button**, and once the buyer has said it paid the step reads
   "Confirm … payment reached you". Nothing else moved: the money in the seller's account is still what it ships on.
 
+- **Released by customs: one button, and the file stays open until it's pressed.** (The owner, 1 November: the file
+  ended at "filed in the customs system".) Once the declaration is filed, the importer and the broker each see "Mark
+  as released" on their step, and the declaration sheet has it as its last step. Either may press it, once; the other
+  is told. Until then the file stays on both desks; then it closes on "Released by customs". Nothing else after the
+  filing comes back (no duty, no gate pass, no agencies).
+
 ## Checks
 
 - `scripts/check.sh`: types and lint clean, server core 1,640 passed.

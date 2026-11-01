@@ -8,7 +8,7 @@ import { brokerFiles } from "@/components/sila/broker";
 import { type Client, clientsOf } from "@/components/sila/client";
 import { Arriving, DueSoon, NeedsYou } from "@/components/sila/overview";
 import { btn, Card, cx, Empty, field, label, Modal, PageHeader, TabBar } from "@/components/ui";
-import { isActionable, isClosed, isOpen, owedNow, stage } from "@/lib/sila/engine";
+import { awaitingRelease, isActionable, isClosed, isOpen, owedNow, stage } from "@/lib/sila/engine";
 import { useMe, type Me } from "@/lib/sila/me";
 import { usePages } from "@/components/sila/pages";
 import { found, SearchBox } from "@/components/sila/search";
@@ -35,7 +35,7 @@ export default function Desk() {
   const close = () => { setInviting(false); setSent(null); setInv({ name: "", email: "" }); };
   if (!me) return null;
   // still moving, and an approved declaration until its MicroClear number is recorded (filing it is the broker's step)
-  const live = brokerFiles(me.st, me.org.id).filter((s) => !isClosed(s) || (!s.cancelled && s.declaration.state === "approved"));
+  const live = brokerFiles(me.st, me.org.id).filter((s) => !isClosed(s) || (!s.cancelled && s.declaration.state === "approved") || awaitingRelease(s));
   const clients = clientsOf(me);
   const count = (k: ReturnType<typeof stage>) => live.filter((s) => stage(s) === k).length;
   const myItems = owedNow(live, me.org.id, now).length;

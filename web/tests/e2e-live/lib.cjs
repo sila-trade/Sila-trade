@@ -492,9 +492,14 @@ async function start() {
     await brk.getByRole("button", { name: "Record as filed" }).click(); await brk.waitForTimeout(1500);
     const st = await until(brk, (s) => s.shipments.find((x) => x.id === fileId)?.declaration.state === "filed");
     ok(st?.shipments.find((x) => x.id === fileId)?.declaration.state === "filed", `the broker files the declaration in the customs system and records its number (${no})`);
-    // and the file's part ends there: nothing after the filing to record, no body's decision (MVP-PLAN §1)
+    // nothing else after the filing (no body's decision, no gate pass: MVP-PLAN §1) but the release, which closes the file
     const sheet = await main(brk);
-    ok(!/To the goods free to sell|After the filing|Record what the customs system shows|Customs release|Gate pass/.test(sheet), "nothing follows the filing on the sheet: Sila's part of the file ends there");
+    ok(!/To the goods free to sell|After the filing|Record what the customs system shows|Gate pass/.test(sheet), "nothing follows the filing on the sheet but the release");
+    const rel = brk.getByRole("button", { name: /^Mark as released$/ });
+    ok(await rel.count() > 0, "the sheet's last step: mark the goods released once customs releases them");
+    if (await rel.count()) { await rel.first().click(); await brk.waitForTimeout(1200); }
+    const done = await until(brk, (s) => !!s.shipments.find((x) => x.id === fileId)?.declaration.release);
+    ok(!!done?.shipments.find((x) => x.id === fileId)?.declaration.release, "the broker marks the goods released by customs: the file closes on it");
   };
   return { bankIfAsked, B, OUT, out, ok, errs, expectRefusal, browser, pages, page, file, main, onPages: onPagesImpl, keycloak, signHere, state, until, takeShipment, filed, mailTo, bankLink, local, signIn, accept, register, registerOnLink, acceptSurrender, papers, openOnLink, send, proformaOnLink, freightOnLink, giveChecklist, verifyApp, release, setDates: setDatesImpl, shareWithBank, creditOnLink, day, finish, pickGoods: pickGoodsImpl, pickPlace: pickPlaceImpl, pickPort: pickPortImpl, blPort: blPortImpl, acceptOrder: acceptOrderImpl, certifyOrigin: certifyOriginImpl };
 }

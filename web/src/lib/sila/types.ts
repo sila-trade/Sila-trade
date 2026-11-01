@@ -592,7 +592,13 @@ export type Declaration = {
    * file's broker): the goods' physical examination and its result, and their release with MicroClear's reference. The
    * decision stays customs', in MicroClear (docs/adr/0028). */
   examination?: { result: "matches" | "differs"; note?: string; on: string; by: string; org: string; at: string };
-  release?: { ref: string; on: string; by: string; org: string; at: string };
+  /**
+   * Customs released the goods, as MicroClear shows it: marked on Sila by the importer or its broker (or an officer),
+   * with the day and MicroClear's reference where the one marking it has it — the broker reads it in MicroClear, the
+   * importer may only have its broker's word (the owner, 1 November). The release is customs' decision; the file's story
+   * ends on it.
+   */
+  release?: { ref?: string; on: string; by: string; org: string; at: string };
   /** goods an agency refused: their re-export declared, or their destruction under customs' supervision, as MicroClear shows it */
   disposal?: { how: "reexport" | "destroy"; ref: string; on: string; by: string; org: string; at: string };
   /** the filing package Sila made on the server for this check report (a later report makes a new one) */

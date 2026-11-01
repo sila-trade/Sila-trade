@@ -203,6 +203,7 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   confirmPayment: spec(t(id, iso.optional(), z.boolean().optional()), onFile, { link: true }),
   confirmBalance: spec(t(id, iso.optional()), onFile, { link: true }),
   markPaid: spec(t(id, iso.optional(), z.boolean().optional()), onFile, { link: true }),
+  recordRelease: spec(t(id), onFile, { ws: ["trade", "broker", "customs"] }),
   receiveBills: spec(t(id), onFile, { ws: ["trade"] }),
   // the importer's record of what it did at its bank (paid, accepted, settled there): the day and its own reference
   honourCollection: spec(t(id, id, iso.optional(), text(80).optional()), onFile, { ws: ["trade"] }),

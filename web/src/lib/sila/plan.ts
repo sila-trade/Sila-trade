@@ -15,7 +15,7 @@ import { namedAs } from "./parties";
 import { ORIGINAL_CERTS, originalsFor, originalsOwed, originalsSentBy, originalsWhat, paperCerts } from "./originals";
 import { eblReady } from "./kyb";
 import { isLicensed, teamOf } from "./roles";
-import { messageable, amends, bankJoined, canAcceptOrder, canAnswerOrderChange, remindable, canAnswerFinancing, saleBeforeRelease, awaitsVerification, canNameBroker, canRecordGuarantee, canReturnGuarantee, clearanceOpen, brokerAsked, byLink, papersMissing, canRecordBankRelease, canRecordBankReleaseFromNotice, canAnswerAmendment, canConfirmBalance, canReceiveBills, canConfirmPayment, canMarkPaid, canMarkBalancePaid, canAnswerCollection, canAnswerWaiver, canNameBank, canNameSupplier, canPresentSet, canSetCollectionTerms, canShare } from "./policy";
+import { messageable, amends, bankJoined, canAcceptOrder, canAnswerOrderChange, remindable, canAnswerFinancing, saleBeforeRelease, awaitsVerification, canNameBroker, canRecordGuarantee, canReturnGuarantee, clearanceOpen, brokerAsked, byLink, papersMissing, canRecordBankRelease, canRecordBankReleaseFromNotice, canAnswerAmendment, canConfirmBalance, canReceiveBills, canConfirmPayment, canMarkPaid, canMarkBalancePaid, canRecordRelease, canAnswerCollection, canAnswerWaiver, canNameBank, canNameSupplier, canPresentSet, canSetCollectionTerms, canShare } from "./policy";
 import { dutyOnFiling } from "./filing";
 import { type Bi, lowerFirst, owns, tidy, upperFirst, arDocs, arDocsOf, arFor } from "../i18n";
 import { type ChecklistItem, type Org, type Shipment, type State, type Me } from "./types";
@@ -85,6 +85,8 @@ export type Action =
   | { kind: "details"; label: string }
   /** choose the documents to send, and see who gets each */
   | { kind: "release"; label: string }
+  /** the importer or its broker marks the goods released by customs, once the declaration is filed */
+  | { kind: "released"; label: string }
   /** send what is waiting, each document to the parties that use it */
   | { kind: "send"; label: string }
   | { kind: "confirm"; review: string; label: string }
@@ -1058,8 +1060,16 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
       if (ours && cur) return { tone: "do", title: L(cur.name), body: `${cur.hint ? L(cur.hint) : ""}${cur.due ? tx(`, by ${day(cur.due, "en")}`, `، بحلول ${day(cur.due, "ar")}`) : ""}. ${tx("Record it with its reference once it's done.", "سجّلوها بمرجعها حين تتم.")}`, primary: steps };
       const holds = end.filter((x) => x.state === "held");
       if (ours && holds.length && !cur) return { tone: "wait", title: d.release ? tx("Held after release", "محتجزة بعد الإفراج") : tx("Held", "محتجزة"), body: holds.map((x) => `${L(x.name)}: ${x.hint ? L(x.hint) : ""}`).join(" "), primary: steps };
+      // released: the file's story ends here
+      if (ours && d.release) return { tone: "done", title: tx("Released by customs", "أفرجت الجمارك عن البضاعة"),
+        body: tx(`${L(st.orgs[d.release.org]?.short ?? { en: "", ar: "" })} marked it released on ${day(d.release.on, "en")}.`, `سجّلت ${L(st.orgs[d.release.org]?.short ?? { en: "", ar: "" })} الإفراج في ${day(d.release.on, "ar")}.`),
+        ...(isBroker ? { primary: { kind: "link" as const, href: sheet, label: tx("Open the declaration sheet", "افتحوا ورقة البيان") } } : {}) };
+      // filed: the file stays open until the importer or its broker marks the goods released (the owner, 1 November)
+      if (ours && canRecordRelease(st, me.actor, s)) return { tone: "do", title: tx("Mark the goods released once customs releases them", "سجّلوا الإفراج حين تفرج الجمارك عن البضاعة"),
+        body: tx(`${isBroker ? "Filed" : `${broker} filed it`} in the customs system${at}${no ? `, temporary declaration ${no}` : ""}. Once customs releases the goods, mark it here.`, `${isBroker ? "قُدّم" : `قدّمه ${broker}`} في النظام الجمركي${at}${no ? `، البيان المؤقت ${no}` : ""}. وحين تفرج الجمارك عن البضاعة سجّلوا ذلك هنا.`),
+        primary: { kind: "released", label: tx("Mark as released", "سجّلوا الإفراج") }, ...(isBroker ? { secondary: { kind: "link" as const, href: sheet, label: tx("Open the declaration sheet", "افتحوا ورقة البيان") } } : {}) };
       return isBroker && s.broker === me.org.id
-        ? { tone: "done", title: tx("Filed in the customs system", "قُدّم في النظام الجمركي"), body: tx(`Temporary declaration ${no}${at}. Sila's part is done; customs' audit, the duty and the release follow in the customs system.`, `البيان المؤقت ${no}${at}. انتهى دور صلة، ويتبع التدقيق الجمركي والرسوم والإفراج في النظام الجمركي.`), primary: { kind: "link", href: sheet, label: tx("Open the declaration sheet", "افتحوا ورقة البيان") } }
+        ? { tone: "done", title: tx("Filed in the customs system", "قُدّم في النظام الجمركي"), body: tx(`Temporary declaration ${no}${at}.`, `البيان المؤقت ${no}${at}.`), primary: { kind: "link", href: sheet, label: tx("Open the declaration sheet", "افتحوا ورقة البيان") } }
         // (the duty payment request, and what the agencies decide on, are the importer's: the others just know it's filed)
         : { tone: "done", title: tx("Filed in the customs system", "قُدّم في النظام الجمركي"), body: `${tx(`${broker} filed it in the customs system${at}${no ? `, temporary declaration ${no}` : ""}.`, `قدّمه ${broker} في النظام الجمركي${at}${no ? `، البيان المؤقت ${no}` : ""}.`)}${isImporter ? ` ${L(dutyOnFiling(st, s))} ${L(agencyDecides(st, s))}` : ""}`.trim() };
     }
