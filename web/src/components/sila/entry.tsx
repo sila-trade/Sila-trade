@@ -698,18 +698,19 @@ function LinesEditor({ kind, type, lines, onChange, origin, currency, codes, foo
 
 /** Another certificate of origin the file asks (a duty-free origin's, PAAF's, the credit's), or one already sent for the
  * invoice; a party's own ask stands for none (engine.ts isAsk). */
+const packingIn = (s: Shipment) => s.checklist.some((i) => i.type === "PL" && !i.question && !!i.doc);
 const otherOrigin = (s: Shipment) => s.checklist.some((i) => i.type === "COO" && !i.question && !isAsk(i) && (i.rule !== "O-COO-INV" || !!i.doc));
 
 /**
  * On the commercial invoice: the certificate of origin and the packing list it can stand in for (Customs Instruction
  * 43/2024), one row each, saying whether the file will need it and what would make it unnecessary. The certificate's
  * row only where the invoice decides it (goods from outside the GCC and the Arab states, no other certificate on the
- * file); the packing list's only while the file still asks for one.
+ * file); the packing list's while none is in, whether or not the file asks for one yet: this invoice decides it (the owner, 31 October).
  */
 function StandsIn({ value, s, st }: { value: Entered; s: Shipment; st: Pick<State, "docs"> }) {
   const tx = useTx();
   const origin = originGroup(s.origin.country) === "other" && !otherOrigin(s);
-  const packing = !s.bulk && s.checklist.some((i) => i.type === "PL" && !i.question && !i.doc);
+  const packing = !s.bulk && !packingIn(s);
   if (!origin && !packing) return null;
   const lines = value.lines ?? [];
   // (what the packing list would hold: each line's packages and weights, and the marks, engine.ts detailedInvoice)

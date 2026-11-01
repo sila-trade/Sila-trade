@@ -2370,7 +2370,9 @@
    "to": [
     "supplier"
    ],
-   "mail": []
+   "mail": [
+    "request"
+   ]
   },
   {
    "en": "Also needed: invoice {n} and its packing list · {file}",
