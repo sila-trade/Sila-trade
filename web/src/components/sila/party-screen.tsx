@@ -12,7 +12,7 @@ import { Loading, useLinkState } from "@/components/live";
 import { Problem, problemText } from "@/components/live/auth";
 import { useRouter } from "next/navigation";
 import { chooseSeat, currentMe, signInUrl } from "@/lib/live/session";
-import { ArrowLeft, BadgeCheck, Check, ChevronDown, CircleCheck, FilePen, FileUp, Lock, Mail, Plus, Wrench } from "lucide-react";
+import { ArrowLeft, BadgeCheck, Check, ChevronDown, CircleCheck, FilePen, FileUp, Inbox, Lock, Mail, Plus, Wrench } from "lucide-react";
 import { LangToggle } from "@/components/lang-toggle";
 import { Logo } from "@/components/logo";
 import { amendmentNote, correctable, FromTo, ItemBadge, laterText, rel, TermsLine, useNow, useTx } from "@/components/sila/bits";
@@ -36,7 +36,7 @@ import { blPreference, sheetOn, sheetTo, type Sheet } from "@/lib/sila/guide";
 import type { Me } from "@/lib/sila/me";
 import type { ChecklistItem, Doc, Org, Shipment } from "@/lib/sila/types";
 import { onDay } from "@/components/sila/sailing";
-import { answerBl, answerOrder, answerOrderChange, askLine, claimAccount, declineRequest, nameForwarder, openedLink, releaseByTelex, sendOriginals, setCarriage, updateDates, useSila, withdrawAsk } from "@/lib/sila/store";
+import { answerBl, answerOrder, answerOrderChange, askLine, claimAccount, declineRequest, nameForwarder, openAsked, openedLink, releaseByTelex, sendOriginals, setCarriage, updateDates, useSila, withdrawAsk } from "@/lib/sila/store";
 import { BlPaper } from "@/components/sila/bill";
 import { originalsFor, originalsOwed, originalsSentBy, originalsWhat } from "@/lib/sila/originals";
 import { TitlePass } from "@/components/sila/title-pass";
@@ -229,6 +229,8 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
               onMessage={(o) => { setTalk({ org: o }); goTo("messages"); }} onOpen={(k) => { setHow(k); goTo(`item-${k}`); }} />
           </div>
         )}
+        {/* what came in for what this party asked, until it opens it (the owner, 1 November: nothing on the screen said so) */}
+        {!preview && <CameIn s={s} me={me} />}
         {/* a bank's space outlives its part only until the day the importer gave it */}
         {bank && space?.until && !bankRole(s, org.id) && <p className="-mt-2 text-[13px] text-muted">{tx(`This space is open until ${fmtDate(space.until, "en")}.`, `هذه المساحة مفتوحة حتى ${fmtDate(space.until, "ar")}.`)}</p>}
       </div>
@@ -643,6 +645,36 @@ function AccountCard({ org, token }: { org: Org; token: string }) {
 }
 
 /**
+ * A document this party asked another company for has come in: said at the top of its page, with the document to open,
+ * until it opens it (openAsked). Its own work stays its step; this is what arrived for it meanwhile.
+ */
+function CameIn({ s, me }: { s: Shipment; me: Me }) {
+  const { L, lang } = useT();
+  const tx = useTx();
+  const [view, setView] = useState<string | null>(null);
+  const came = s.checklist.filter((i) => i.addedBy === "asked" && i.asker === me.org.id && !!i.doc && !i.opened && i.state !== "needs_correction" && !!me.st.docs[i.doc]);
+  if (!came.length && !view) return null;
+  return (
+    <div className="mt-4 space-y-2">
+      {came.map((i) => {
+        const d = me.st.docs[i.doc!], from = L(me.st.orgs[i.owner]?.short ?? { en: "", ar: "" }), what = i.type === "OTHER" ? L(i.label) : L(docOn(s, i.type));
+        return (
+          <div key={i.key} role="status" className="flex items-center gap-3 rounded-xl border border-sea-300 bg-surface-solid px-4 py-3">
+            <Inbox className="size-4 shrink-0 text-sea-600" />
+            <span className="min-w-0 flex-1">
+              <span className="block text-[13.5px] font-medium text-fg">{tx(`${from} sent the ${lowerFirst(what)} you asked for`, `أرسلت ${from} ${what} الذي طلبتموه`)}</span>
+              <span className="block text-[12px] text-muted">{tx(`Received ${fmtDate(d.at, "en")}`, `وصل في ${fmtDate(d.at, "ar")}`)}</span>
+            </span>
+            <button onClick={() => { setView(d.id); openAsked(me.actor, s.id, i.key); }} className={cx(btn.primary, "shrink-0 px-3 py-1.5")}>{tx("Open it", "افتحوه")}</button>
+          </div>
+        );
+      })}
+      <DocModal docId={view} st={me.st} me={me} onClose={() => setView(null)} />
+    </div>
+  );
+}
+
+/**
  * The documents this party requested of others on the file, while they are still to come: each can be withdrawn. What
  * is sent for one shows with the documents others sent it (view.ts seesDoc).
  */
@@ -669,7 +701,7 @@ function RequestedByYou({ s, me }: { s: Shipment; me: Me }) {
                   : tx(`Asked of ${from}`, `مطلوب من ${from}`)}</span>
               </span>
               {d ? <>
-                <button onClick={() => setView(d.id)} className="shrink-0 text-[12.5px] font-medium text-accent-text">{tx("View", "عرض")}</button>
+                <button onClick={() => { setView(d.id); if (!i.opened) openAsked(me.actor, s.id, i.key); }} className="shrink-0 text-[12.5px] font-medium text-accent-text">{tx("View", "عرض")}</button>
                 <ShareAsked s={s} me={me} it={i} />
               </> : <button onClick={() => withdrawAsk(me.actor, s.id, i.key)} className="shrink-0 text-[12.5px] font-medium text-accent-text">{tx("Withdraw", "اسحبوا الطلب")}</button>}
             </li>

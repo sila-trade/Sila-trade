@@ -838,6 +838,8 @@ function offeredTries(s: Shipment): [string, string, (c: State, a: { org: string
     if (rules.canMarkBalancePaid(st, s, a)) add('"I have paid" (the balance)', (c, x) => ACTS.markPaid(c, x, id, "", true));
     // once filed, the importer or its broker marks the goods released by customs
     if (rules.canRecordRelease(st, a, s)) add('"Mark as released"', (c, x) => ACTS.recordRelease(c, x, id));
+    // a document it asked for, in: it opens it from its step or its "Requested by you" row
+    for (const it of s.checklist.filter((i) => rules.canOpenAsked(st, s, a, i.key))) add(`"Open it" (${it.label.en})`, (c, x) => ACTS.openAsked(c, x, id, it.key));
     // the file's messages (messages.tsx, as fileContacts lists whom it writes to), on a live file
     if (!s.cancelled) for (const o of fileContacts(st, s, org)) add(`"Message" ${nm(o.id)}`, (c, x) => ACTS.sendMessage(c, x, o.id, { en: "Offered test", ar: "اختبار" }, id));
     // the file's own controls (file-view.tsx): cancelling it (where its dialog lets it be sent), deleting it, customs

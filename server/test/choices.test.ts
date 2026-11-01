@@ -533,6 +533,17 @@ describe("a document asked of an outside company", () => {
     const doc = file(id).checklist.find((i) => i.key === it0.key)!.doc!;
     expect(viewFor(st, "ningbo").docs[doc]).toBeTruthy();
     expect(seesDoc(st, file(id), "gulf", doc)).toBe(false);
+    // on the supplier's page it shows as come in until it opens it (party-screen CameIn): in its own view, sent, not opened
+    const seen = () => viewFor(st, "ningbo").shipments.find((x) => x.id === id)!.checklist.find((i) => i.key === it0.key)!;
+    expect(seen()).toMatchObject({ asker: "ningbo", doc });
+    expect(seen().opened).toBeUndefined();
+    // only the asker opens it, once, and its company's audit says so
+    expect(refusal(() => COMMANDS.openAsked(st, imp, id, it0.key))).toBe("not_yours");
+    COMMANDS.openAsked(st, sup, id, it0.key);
+    expect(seen().opened).toMatchObject({ by: "p-chen" });
+    expect(st.audit.some((x) => x.org === "ningbo" && /Opened the test report it asked for/.test(x.what.en))).toBe(true);
+    COMMANDS.openAsked(st, sup, id, it0.key);
+    expect(st.audit.filter((x) => x.org === "ningbo" && /Opened the test report/.test(x.what.en)).length).toBe(1);
   });
 
   it("asked by the importer, it knows the importer and not the supplier", () => {

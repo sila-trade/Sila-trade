@@ -543,6 +543,8 @@ export type ChecklistItem = {
   asker?: string;
   /** and the other companies on the file its asker or its sender shared it with (shareAsk), who see it too */
   sharedWith?: string[];
+  /** its asker opened what was sent for it (openAsked): until then, the asker's step leads with it (the owner, 1 November) */
+  opened?: { by: string; at: string };
   /** the bank that asked for it (addedBy "bank"), and when: it goes to that bank once uploaded */
   askedBy?: string;
   askedAt?: string;

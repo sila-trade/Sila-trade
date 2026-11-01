@@ -129,7 +129,7 @@ type Out<N extends CommandName> = ReturnType<Fn<N>>;
  * server's answer; in the demo it resolves with the local one.
  */
 /** Commands that only record a view or a read. */
-const QUIET = new Set<string>(["openedLink", "viewPack", "viewAgencyFile", "readMessages", "markRead"]);
+const QUIET = new Set<string>(["openedLink", "viewPack", "viewAgencyFile", "readMessages", "markRead", "openAsked"]);
 
 function command<N extends CommandName>(name: N, a: Actor | null, ...args: Args<N>): Promise<Out<N> | undefined> {
   if (LIVE && !transport) return Promise.resolve(undefined);
@@ -220,6 +220,7 @@ export const confirmPayment = (a: Actor, ...args: Args<"confirmPayment">) => { c
 export const confirmBalance = (a: Actor, ...args: Args<"confirmBalance">) => { command("confirmBalance", a, ...args); };
 export const markPaid = (a: Actor, ...args: Args<"markPaid">) => { command("markPaid", a, ...args); };
 export const recordRelease = (a: Actor, ...args: Args<"recordRelease">) => { command("recordRelease", a, ...args); };
+export const openAsked = (a: Actor, ...args: Args<"openAsked">) => { command("openAsked", a, ...args); };
 export const receiveBills = (a: Actor, ...args: Args<"receiveBills">) => { command("receiveBills", a, ...args); };
 export const sendAdvice = (a: Actor, ...args: Args<"sendAdvice">) => { command("sendAdvice", a, ...args); };
 export const sendSetOriginals = (a: Actor, ...args: Args<"sendSetOriginals">) => { command("sendSetOriginals", a, ...args); };

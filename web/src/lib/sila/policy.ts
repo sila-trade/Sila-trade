@@ -653,6 +653,9 @@ export const canConfirmPayment = (st: St, s: Shipment, a: Actor) =>
  * asks for it, but a sale never waits on a document for a payment made elsewhere (the owner, 1 November). Once the
  * transfer confirmation is in there is nothing left to say: the document says it.
  */
+/** Whoever asked for a document opens what was sent for it: once, to say it has seen it. */
+export const canOpenAsked = (st: St, s: Shipment, a: Actor, key: string) =>
+  !!person(st, a) && s.checklist.some((i) => i.key === key && i.addedBy === "asked" && i.asker === a.org && !!i.doc && !i.opened);
 export const canMarkPaid = (st: St, s: Shipment, a: Actor) =>
   a.org === s.importer && !!person(st, a) && !isClosed(s) && s.payment === "advance" && advancePending(s) && !s.advanceSent
   // (it pays against the proforma: until that is in there is nothing to have paid against)

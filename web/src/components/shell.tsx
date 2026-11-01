@@ -145,6 +145,21 @@ function Notifications({ me }: { me: Me }) {
   const ref = useRef<HTMLDivElement>(null);
   const list = noticesFor(me.st, me.ws, me.org.id, me.person);
   const unread = list.filter((n) => !n.read).length;
+  // a notice that comes in while Sila is open shows on the screen for a moment, not only in the bell's count (the owner,
+  // 1 November: a document he asked for came in and nothing on the screen said so). Those already there when the page
+  // opened are the bell's alone.
+  const known = useRef<Set<string> | null>(null);
+  const [fresh, setFresh] = useState<(typeof list)[number] | null>(null);
+  const ids = list.slice(0, 30).map((n) => n.id).join(",");
+  useEffect(() => {
+    const now = list.slice(0, 30);
+    if (!known.current) { known.current = new Set(now.map((n) => n.id)); return; }
+    const added = now.find((n) => !n.read && !known.current!.has(n.id));
+    for (const n of now) known.current.add(n.id);
+    if (added) setFresh(added);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ids]);
+  useEffect(() => { if (!fresh) return; const t = setTimeout(() => setFresh(null), 9000); return () => clearTimeout(t); }, [fresh]);
   useEffect(() => {
     const close = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false); };
     const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
@@ -154,6 +169,16 @@ function Notifications({ me }: { me: Me }) {
   }, []);
   return (
     <div className="relative" ref={ref}>
+      {fresh && (
+        <div role="status" className="rise fixed inset-x-4 top-16 z-50 flex items-start gap-3 rounded-xl border border-sea-300 bg-surface-solid px-4 py-3 shadow-2xl sm:start-auto sm:end-6 sm:w-[380px]">
+          <Bell className="mt-0.5 size-4 shrink-0 text-sea-600" />
+          <Link href={fresh.href} onClick={() => setFresh(null)} className="min-w-0 flex-1">
+            <span className="block text-[13px] font-medium text-fg">{L(fresh.title)}</span>
+            <span className="block truncate text-xs text-muted">{L(fresh.body)}</span>
+          </Link>
+          <button onClick={() => setFresh(null)} className="shrink-0 rounded p-0.5 text-faint hover:text-fg" aria-label={lang === "ar" ? "إغلاق" : "Close"}><X className="size-4" /></button>
+        </div>
+      )}
       <button onClick={() => { setOpen(!open); if (!open && unread) setTimeout(() => markRead(me.ws, me.org.id, me.person.id), 1500); }} className="relative rounded-lg p-2 text-muted hover:bg-surface-2 hover:text-fg" aria-label={lang === "ar" ? "الإشعارات" : "Notifications"}>
         <Bell className="size-[18px]" />
         {unread > 0 && <span className="absolute end-1 top-1 grid min-w-4 place-items-center rounded-full bg-sea-500 px-1 text-[10px] font-semibold text-white">{unread}</span>}

@@ -204,6 +204,7 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   confirmBalance: spec(t(id, iso.optional()), onFile, { link: true }),
   markPaid: spec(t(id, iso.optional(), z.boolean().optional()), onFile, { link: true }),
   recordRelease: spec(t(id), onFile, { ws: ["trade", "broker", "customs"] }),
+  openAsked: spec(t(id, z.string().min(1).max(60)), onFile, { link: true }),
   receiveBills: spec(t(id), onFile, { ws: ["trade"] }),
   // the importer's record of what it did at its bank (paid, accepted, settled there): the day and its own reference
   honourCollection: spec(t(id, id, iso.optional(), text(80).optional()), onFile, { ws: ["trade"] }),
@@ -484,7 +485,7 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
 };
 
 /** Commands that change nothing anyone else needs to hear about at once. */
-export const QUIET: CommandName[] = ["viewPack", "viewAgencyFile", "readMessages", "markRead", "openedLink", "setDigest", "joined"];
+export const QUIET: CommandName[] = ["viewPack", "viewAgencyFile", "readMessages", "markRead", "openedLink", "setDigest", "joined", "openAsked"];
 
 /** Consequential acts the command endpoint takes only with a signature made for them (the list lives with the rules). */
 export { isSigned, SIGNED } from "@core/actions";
