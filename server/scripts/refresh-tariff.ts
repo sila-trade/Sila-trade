@@ -15,6 +15,11 @@ import { HttpsProxyAgent } from "https-proxy-agent";
 //   python3 scripts/tariff/build.py --cache DIR
 //                                    the file realigned on the official texts: the GCC Integrated Customs Tariff's code
 //                                    set and whole descriptions, the WCO's HS 2022 names (run it after every compile)
+//   python3 scripts/tariff/en-from-ar.py
+//                                    each line's English put back in step with its Arabic, where the published English
+//                                    says something else (4,851 lines read against the Arabic; run it last, after
+//                                    build.py, and read what it reports: a line whose published text has moved is
+//                                    left alone and must be read again)
 //   npm run ref:tariff -- core       web/src/lib/sila/tariff-core.ts: the lines the seeded files use
 //
 // The work goes to server/.tariff-work (or --work DIR). The headings walked are HS 2022's; when Kuwait moves to a new
