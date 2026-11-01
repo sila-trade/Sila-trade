@@ -647,7 +647,8 @@ export type Question = {
   state: "open" | "answered";
   answer?: { text: Bi; by: string; at: string; doc?: string };
   /** the conversation after the question: the importer's side answering, the officer replying, in order */
-  thread?: { by: string; org: string; at: string; text: Bi }[];
+  /** `doc`: a document on the file the importer's side sent with its reply (the owner, 1 November: an answer carries one) */
+  thread?: { by: string; org: string; at: string; text: Bi; doc?: string }[];
 };
 
 export type CustomsSide = {

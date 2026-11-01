@@ -232,6 +232,8 @@ export function needsDoc(st: St, s: Shipment, org: string, id: string): boolean 
   if (!d) return false;
   // a new version goes to every party that had the earlier one, customs and the agencies too: none keeps a replaced one
   if (hadEarlier(st, s, id).includes(org)) return true;
+  // a document sent with an answer to a body's question goes to the body that asked (actions.ts replyQuestion)
+  if (s.customs.questions.some((q) => (q.org ?? CUSTOMS) === org && q.thread?.some((x) => x.doc === id))) return true;
   if (isGov(st, org)) return govNeeds(st, s, org, id);
   return usersOf(st, s, d.type, id).includes(org);
 }

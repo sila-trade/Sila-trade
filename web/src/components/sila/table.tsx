@@ -7,12 +7,12 @@ import { usePages } from "./pages";
 import { Search } from "lucide-react";
 import { fmtDate } from "@/lib/format";
 import { ARCHIVED, STAGE, STAGES } from "@/lib/sila/catalog";
-import { stage } from "@/lib/sila/engine";
+import { isDone, stage } from "@/lib/sila/engine";
 import type { Shipment, Stage, State } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { Card, cx, Empty, Tabs, Td, Th } from "../ui";
 import { FromTo, PartBadge, Progress, ShipSide, StageBadge, rel, useTx } from "./bits";
-import { onImporterSide, partDone } from "@/lib/sila/policy";
+import { onImporterSide } from "@/lib/sila/policy";
 import { arN } from "@/lib/i18n";
 
 /**
@@ -43,10 +43,10 @@ export function ShipmentTable({ rows, st, href, self }: { rows: Shipment[]; st: 
   const tx = useTx();
   const router = useRouter();
   const [q, setQ] = useState("");
-  // a file where the viewer is off the importer's side (its supplier, the carrier's side) by its own part: open until its
-  // part is done, then in the archive; the importer's stages are none of its business (policy.ts partDone)
+  // a file where the viewer is off the importer's side (its supplier, the carrier's side): open until the goods are
+  // released, in case more is asked of it, then in the archive; it reads its own part, never the importer's stages
   const away = (s: Shipment) => !!self && !onImporterSide(s, self) && self !== s.bank && self !== s.sellerBank;
-  const archived = (s: Shipment) => (away(s) ? partDone(s, self!) : ARCHIVED.includes(stage(s)));
+  const archived = (s: Shipment) => (away(s) ? isDone(s) : ARCHIVED.includes(stage(s)));
   const badge = (s: Shipment) => (away(s) ? <PartBadge s={s} org={self!} /> : <StageBadge s={s} />);
   // nothing open: the archive is what there is to see
   const [tab, setTab] = useState<Stage | "all" | "archive">(() => (rows.length && rows.every(archived) ? "archive" : "all"));

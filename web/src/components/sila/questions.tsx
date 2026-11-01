@@ -3,11 +3,12 @@ import { useState } from "react";
 import { Send, ShieldQuestion } from "lucide-react";
 import { fmtDate } from "@/lib/format";
 import { docOn } from "@/lib/sila/catalog";
+import { docsOn, seesDoc } from "@/lib/sila/view";
 import type { Me } from "@/lib/sila/me";
 import { answerQuestion, askQuestion, replyQuestion } from "@/lib/sila/store";
 import { isOpen } from "@/lib/sila/engine";
 import { canReplyQuestion, onImporterSide } from "@/lib/sila/policy";
-import type { Shipment } from "@/lib/sila/types";
+import type { Shipment, State } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { Badge, btn, Card, cx, field } from "../ui";
 import { useTx } from "./bits";
@@ -21,17 +22,35 @@ import { lowerFirst } from "@/lib/i18n";
  * document answers the question once it is shared. Customs and each agency see their own; the importer's side sees
  * all, with who asked.
  */
+/**
+ * A document on the file to send with an answer (the owner, 1 November: an answer carries one): any the answering side
+ * sees; one not on the file yet is added to it first, under Documents.
+ */
+export function AttachDoc({ s, st, org, value, onChange }: { s: Shipment; st: State; org: string; value: string; onChange: (id: string) => void }) {
+  const { L } = useT();
+  const tx = useTx();
+  const docs = docsOn(s).filter((d) => !!st.docs[d] && seesDoc(st, s, org, d));
+  if (!docs.length) return null;
+  return (
+    <select value={value} onChange={(e) => onChange(e.target.value)} aria-label={tx("Send a document with it", "أرسلوا مستنداً معها")} className={cx(field, "w-auto max-w-[16rem] shrink-0 py-2")}>
+      <option value="">{tx("No document", "دون مستند")}</option>
+      {docs.map((d) => <option key={d} value={d}>{L(docOn(s, st.docs[d].type))}{st.docs[d].number ? ` · ${st.docs[d].number}` : ""}</option>)}
+    </select>
+  );
+}
+
 export function Questions({ s, me }: { s: Shipment; me: Me }) {
   const { L, lang } = useT();
   const tx = useTx();
   const [text, setText] = useState("");
   const [reply, setReply] = useState<Record<string, string>>({});
+  const [attach, setAttach] = useState<Record<string, string>>({});
   const [viewing, setViewing] = useState<string | null>(null);
   const gov = me.ws === "customs" || me.ws === "agency";
   const qs = s.customs.questions.filter((q) => (me.ws === "customs" ? !q.org : me.ws === "agency" ? q.org === me.org.id : true)).reverse();
   const person = (id: string) => L(me.st.people[id]?.name ?? { en: "—", ar: "—" });
   const asker = (q: (typeof qs)[number]) => (q.org ? L(me.st.orgs[q.org]?.short ?? { en: "", ar: "" }) : tx("Customs", "الجمارك"));
-  const send = (qid: string) => { const v = reply[qid]?.trim(); if (!v) return; replyQuestion(me.actor, s.id, qid, { en: v, ar: v }); setReply({ ...reply, [qid]: "" }); };
+  const send = (qid: string) => { const v = reply[qid]?.trim(); if (!v) return; replyQuestion(me.actor, s.id, qid, { en: v, ar: v }, attach[qid] || undefined); setReply({ ...reply, [qid]: "" }); setAttach({ ...attach, [qid]: "" }); };
   // a document asked for is the importer's side to give, or to answer another way (an inspection in Kuwait): the answer
   // settles the request, and the one who asked decides what follows
   const answer = (qid: string) => { const v = reply[qid]?.trim(); if (!v) return; answerQuestion(me.actor, s.id, qid, { en: v, ar: v }); setReply({ ...reply, [qid]: "" }); };
@@ -45,7 +64,7 @@ export function Questions({ s, me }: { s: Shipment; me: Me }) {
       <ul className="divide-y divide-line">
         {qs.map((q) => {
           // the conversation: the question, then each reply (an answer from before the conversation counts as the first)
-          const said = [{ by: q.by, gov: true, at: q.at, text: q.text }, ...(q.thread?.length ? q.thread.map((x) => ({ by: x.by, gov: !onImporterSide(s, x.org), at: x.at, text: x.text }))
+          const said: { by: string; gov: boolean; at: string; text: typeof q.text; doc?: string }[] = [{ by: q.by, gov: true, at: q.at, text: q.text }, ...(q.thread?.length ? q.thread.map((x) => ({ by: x.by, gov: !onImporterSide(s, x.org), at: x.at, text: x.text, doc: x.doc }))
             : q.answer ? [{ by: q.answer.by, gov: false, at: q.answer.at, text: q.answer.text }] : [])];
           return (
             <li key={q.id} className="px-5 py-3.5">
@@ -60,10 +79,11 @@ export function Questions({ s, me }: { s: Shipment; me: Me }) {
                   <li key={i} className={cx("max-w-[92%] rounded-lg px-3 py-2 text-[13px]", m.gov ? "bg-mark-soft/60" : "ms-auto bg-ice-100")}>
                     <div className="text-[11.5px] text-muted"><span className="font-medium text-fg">{person(m.by)}</span>{m.gov ? ` · ${asker(q)}` : ""} · {fmtDate(m.at, lang, true)}</div>
                     <p className="mt-0.5 whitespace-pre-line text-fg">{L(m.text)}</p>
+                    {m.doc && me.st.docs[m.doc] && <p className="mt-1 text-[12.5px]">{L(docOn(s, me.st.docs[m.doc].type))} <span className="ltr font-mono text-muted">{me.st.docs[m.doc].number}</span> <button type="button" onClick={() => setViewing(m.doc!)} className="font-medium text-sea-600 hover:underline">{tx("View", "عرض")}</button></p>}
                   </li>
                 ))}
                 {/* answered with a document: its number, and the document itself */}
-                {q.answer?.doc && me.st.docs[q.answer.doc] && (
+                {q.answer?.doc && me.st.docs[q.answer.doc] && !q.thread?.some((x) => x.doc === q.answer!.doc) && (
                   <li className="ms-auto max-w-[92%] rounded-lg bg-ok-soft px-3 py-2 text-[12.5px]">
                     {L(docOn(s, me.st.docs[q.answer.doc].type))} <span className="ltr font-mono text-muted">{me.st.docs[q.answer.doc].number}</span> <button onClick={() => setViewing(q.answer!.doc!)} className="font-medium text-sea-600 hover:underline">{tx("View", "عرض")}</button>
                   </li>
@@ -73,6 +93,7 @@ export function Questions({ s, me }: { s: Shipment; me: Me }) {
                 <form onSubmit={(e) => { e.preventDefault(); send(q.id); }} className="mt-2.5 flex gap-2">
                   <input value={reply[q.id] ?? ""} onChange={(e) => setReply({ ...reply, [q.id]: e.target.value })} aria-label={tx("Reply", "ردّ")}
                     placeholder={gov ? tx("Reply", "ردّ") : q.type ? tx("Reply, or send the document from the checklist", "ردّوا، أو أرسلوا المستند من القائمة") : tx("Your answer", "إجابتكم")} className={cx(field, "py-2")} />
+                  {!gov && <AttachDoc s={s} st={me.st} org={me.org.id} value={attach[q.id] ?? ""} onChange={(id) => setAttach({ ...attach, [q.id]: id })} />}
                   <button disabled={!reply[q.id]?.trim()} className={cx(btn.primary, "py-2")}><Send className="size-4 rtl:-scale-x-100" />{tx("Send", "أرسلوا")}</button>
                   {!gov && q.state === "open" && s.checklist.some((i) => i.question === q.id && isOpen(i)) && (
                     <button type="button" disabled={!reply[q.id]?.trim()} onClick={() => answer(q.id)} className={cx(btn.secondary, "shrink-0 py-2")}>{tx("Answer without it", "أجيبوا دونه")}</button>

@@ -1,6 +1,6 @@
 "use client";
 import { afterFilingOn } from "@/lib/sila/env";
-import { atCustoms } from "@/lib/sila/policy";
+import { atCustoms, canUndoReview } from "@/lib/sila/policy";
 import { HOME } from "@/lib/sila/home";
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -24,7 +24,7 @@ import { Badge, btn, Card, CardHeader, cx, Empty, TabBar, useHashTab } from "@/c
 import { fmtDate } from "@/lib/format";
 import { fromFiling, gateOf, hasArrived, isDeclared, isOpen, progress } from "@/lib/sila/engine";
 import { useMe } from "@/lib/sila/me";
-import { markReviewed, viewPack } from "@/lib/sila/store";
+import { markReviewed, undoReview, viewPack } from "@/lib/sila/store";
 import { dutyAtStake, signalsOf } from "@/lib/sila/signals";
 import type { Me } from "@/lib/sila/me";
 import type { Shipment } from "@/lib/sila/types";
@@ -150,6 +150,8 @@ function StandsCard({ s, me }: { s: Shipment; me: Me }) {
         sub={r && !arrived && !declared && !d.preparedAt ? `${person(r.by)} · ${fmtDate(r.at, lang, true)}` : undefined} />
       <div className="space-y-3 px-5 py-4 text-[12.5px]">
         {!r && !arrived && !declared && <button onClick={() => markReviewed(me.actor, s.id)} className={cx(btn.primary, "w-full sm:w-auto")}><CheckCheck className="size-4" />{tx("Mark reviewed before arrival", "علّموه مراجَعاً قبل الوصول")}</button>}
+        {/* (a slip: the officer who marked it takes the mark back the same day) */}
+        {r && canUndoReview(s, me.actor) && <button onClick={() => undoReview(me.actor, s.id)} className="font-medium text-muted hover:text-fg">{tx("Undo: not reviewed yet", "تراجعوا: لم يُراجَع بعد")}</button>}
         {d.state === "not_ready" && <p className="text-muted">{open
           ? tx(`${broker} prepares the declaration from the documents: ${open} still open.`, `يُعدّ ${broker} البيان من المستندات: ${open} لم تكتمل بعد.`)
           : tx(`Every document is in: ${broker} prepares the declaration.`, `اكتملت المستندات: يُعدّ ${broker} البيان.`)}</p>}
@@ -232,7 +234,7 @@ function SignalsCard({ s, me, onGo }: { s: Shipment; me: Me; onGo: (t: Tab) => v
             const w = where(x.key);
             return (
               <li key={x.key} className="flex items-start gap-3 px-5 py-3 text-[13px]">
-                <Badge tone={x.level === "high" ? "bad" : x.level === "medium" ? "warn" : "neutral"}>{x.level === "high" ? tx("Look closely", "يستحق التدقيق") : x.level === "medium" ? tx("Worth a check", "يستحق المراجعة") : tx("Minor", "طفيف")}</Badge>
+                <Badge tone={x.level === "high" ? "bad" : x.level === "medium" ? "warn" : "neutral"}>{x.level === "high" ? tx("Look closely", "يستحق التدقيق") : x.level === "medium" ? tx("Worth a check", "يستحق التحقق") : tx("Minor", "طفيف")}</Badge>
                 {/* the line, then what is behind it; the duty at stake is the card's, and a signal's own only beside others' */}
                 <span className="min-w-0 flex-1"><WithRefs text={L(x.text)} />{x.stake && sig.filter((y) => y.stake).length > 1 ? tx(` · about ${HOME.currency.code} ${Math.round(x.stake).toLocaleString("en-GB")}`, ` · نحو ${Math.round(x.stake).toLocaleString("en-GB")} ${HOME.currency.ar}`) : ""}{x.more && <span className="mt-0.5 block text-[12.5px] text-muted">{L(x.more)}</span>}{w && <button onClick={() => onGo(w[0])} className="ms-1.5 inline-flex items-center gap-0.5 whitespace-nowrap text-[12.5px] font-medium text-accent-text hover:underline">{w[1]}<ChevronRight className="size-3.5 rtl:-scale-x-100" /></button>}<span className="mt-0.5 block text-[12.5px] text-faint">{L(x.why)}</span></span>
               </li>

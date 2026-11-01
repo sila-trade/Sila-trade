@@ -59,7 +59,8 @@ once, no decorative labels, finished work on one line, nothing cut, no English o
      live job starts it);
    - server env: `DATABASE_URL=postgresql://sila:sila@127.0.0.1:5432/sila_live APP_SECRET=ci-only-secret-ci-only-secret-0123456789abcdef PUBLIC_URL=http://localhost:8080 TEST_ROUTES=true NODE_ENV=development KEYCLOAK_URL=http://localhost:8180 KEYCLOAK_CLIENT_SECRET=sila-test-client-secret-0001 KEYCLOAK_ADMIN_CLIENT_SECRET=sila-test-admin-secret-0001`;
    - web: `cd web && NODE_ENV=production NEXT_PUBLIC_SILA_MODE=live npm run build && rm -rf out-live && mv out out-live`;
-   - server: `cd server && WEB_ROOT=../web/out-live npx tsx src/main.ts`; the demo with sign-ins: `POST /api/test/reset {scenario: "demo", password: "sila-dev-password-2026"}`;
+   - server: `cd server && WEB_ROOT=../web/out-live npx tsx src/main.ts` with `FX_RATES=on` (the Central Bank's rates, as
+     hosted has them); the scratchpad's `night/serve.sh` does all of it; the demo with sign-ins: `POST /api/test/reset {scenario: "demo", password: "sila-dev-password-2026"}`;
    - stop it by pid (`ps -eo pid,args | awk '/[n]ode .*src\/main\.ts/ {print $1}'`), never `pkill -f`.
 4. Hosted keys come from the environment's settings (`RENDER_API_KEY`, `NEON_DATABASE_URL`), never from git.
 
@@ -80,3 +81,8 @@ once, no decorative labels, finished work on one line, nothing cut, no English o
   in Arabic. Defects 1-8 logged; 1, 2 and 6 fixed. The owner's two (models on a type approval; the supplier keeping files
   after its part) fixed as 9 and 10. Core green. Next: the declaration filed and released, the file leaving the desk,
   look-up, the public check.
+- 21:50 UTC (00:50 Kuwait; the machine restarted again at 21:29 UTC, work was pushed). The owner's answers: D3, D4, D7,
+  D8 yes; D5 explained; the supplier keeps the file until release with its own status only; FX: only the local copy
+  lacked rates (hosted runs FX_RATES=on), now on locally too; consolidating the two declaration steps proposed (D12).
+  Fixed D3, D4, D5, D7, D8, the revision of 10, and a seed that put "today" a day behind Kuwait after 21:00 UTC (11).
+  check.sh --db green.

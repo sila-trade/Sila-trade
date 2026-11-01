@@ -92,7 +92,9 @@ export function govNeeds(st: Pick<State, "docs" | "orgs">, s: Shipment, org: str
 /** The document was sent in answer to this government party's own question (a freight invoice for the CIF value, a
  * remittance proving the price paid, a laboratory report). */
 export const answersFor = (s: Shipment, org: string, id: string) =>
-  s.checklist.some((i) => !!i.question && i.doc === id && (s.customs.questions.find((q) => q.id === i.question)?.org ?? CUSTOMS) === org);
+  s.checklist.some((i) => !!i.question && i.doc === id && (s.customs.questions.find((q) => q.id === i.question)?.org ?? CUSTOMS) === org)
+  // or sent with a reply to its question (actions.ts replyQuestion)
+  || s.customs.questions.some((q) => (q.org ?? CUSTOMS) === org && !!q.thread?.some((x) => x.doc === id));
 
 /** A checklist item of a kind this government party has no use for, or another party's question: not shown to it at all. */
 export function govSkips(st: Pick<State, "orgs" | "docs">, s: Shipment, org: string, type: DocType, question?: string): boolean {

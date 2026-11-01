@@ -100,9 +100,11 @@ function Explain({ c, s, st, me }: { c: Check; s: Shipment; st: State; me?: Me }
   const other = c.key === "duplicate" ? reusedOn(st, s)[0]?.other : undefined;
   const returned = c.state === "fail" && owners.length > 0;
   const [by, setBy] = useState("");
-  // the documents the check is on: customs asks for a corrected one, which the importer sends or passes on
+  // the documents the check is on: customs asks for a corrected one, which the importer sends or passes on; not one
+  // already back with its sender for correction (the status says so), nor the export declaration, which the exporting
+  // country's customs recorded on departure and no one corrects on request
   const askable = c.state === "fail" ? [...new Set(c.docs.map((d) => st.docs[d]?.type).filter((t): t is NonNullable<typeof t> => !!t))]
-    .filter((t) => !s.checklist.some((i) => i.question && i.type === t && i.state !== "checked" && !i.doc)) : [];
+    .filter((t) => t !== "EXPORTDECL" && !s.checklist.some((i) => i.type === t && (i.state === "needs_correction" || (!!i.question && i.state !== "checked" && !i.doc)))) : [];
   return (
     <div className={cx("mt-3 overflow-hidden rounded-xl border bg-white/70 text-[12.5px]", c.state === "fail" ? "border-bad/20" : "border-warn/25")}>
       {other && <OtherFile s={s} other={other} st={st} me={me} />}

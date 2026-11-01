@@ -165,7 +165,7 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   answerQuestion: spec(t(id, id, bi), onFile, { ws: ["trade", "broker"] }),
   passOn: spec(t(id, z.array(id).min(1).max(30)), onFile, { ws: ["trade", "broker"] }),
   askOptional: spec(t(id, id), onFile, { ws: ["trade", "broker"] }),
-  replyQuestion: spec(t(id, id, bi), onFile, { ws: ["trade", "broker", "customs", "agency"] }),
+  replyQuestion: spec(t(id, id, bi, id.optional()), onFile, { ws: ["trade", "broker", "customs", "agency"] }),
   confirmCodes: spec(t(id), onFile, { ws: ["broker"] }),
 
   // ---- documents into the file
@@ -295,6 +295,7 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   // ---- customs
   viewPack: spec(t(id), onFile, { ws: ["customs"] }),
   markReviewed: spec(t(id), onFile, { ws: ["customs"] }),
+  undoReview: spec(t(id), onFile, { ws: ["customs"] }),
   askQuestion: spec(t(id, bi, docType.optional()), onFile, { ws: ["customs", "agency"] }),
   askDocuments: spec(t(id, z.array(z.object({ type: docType, text: bi }).strict()).min(1).max(30), iso.optional()), onFile, { ws: ["customs", "agency"] }),
   setDigest: spec(t(z.boolean(), z.enum(["arrivals", "daily"]).optional()), () => ({})),

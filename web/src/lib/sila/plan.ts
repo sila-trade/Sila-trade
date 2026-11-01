@@ -144,10 +144,12 @@ export function planFor(s: Shipment, me: Me, now: number, words: Words): Plan {
 function planWith(s: Shipment, me: Me, now: number, words: Words): Plan {
   const p = planOf(s, me, now, words);
   // the supplier and the carrier's side, their part done: that is what they read, not where the importer's clearance
-  // stands (the declaration and what follows it are none of theirs: policy.ts partDone)
+  // stands (the declaration and what follows it are none of theirs: policy.ts partDone); the file stays open for them
+  // until the goods are released, in case more is asked
   const away = !onImporterSide(s, me.org.id) && me.org.id !== s.bank && me.org.id !== s.sellerBank && me.ws === "trade";
   if (away && !s.cancelled && p.tone === "done" && partDone(s, me.org.id))
-    return { tone: "done", title: words.tx("Your part on this file is done", "انتهى دوركم في هذا الملف"), body: words.tx("Everything asked of you on this file is in.", "وصل كل ما طُلب منكم في هذا الملف.") };
+    return { tone: "done", title: words.tx("Nothing needed from you right now", "لا شيء مطلوب منكم الآن"),
+      body: words.tx("Everything asked of you is in. The file stays open until the goods are released, in case more is asked.", "وصل كل ما طُلب منكم. ويبقى الملف مفتوحاً حتى الإفراج عن البضاعة، تحسّباً لطلب المزيد.") };
   // the importer's import licence runs out before the goods arrive: renewed with the Ministry of Commerce and Industry
   // and added to its account's papers, the file takes it; told once nothing else on the file is its to do now
   const lic = s.checks.find((c) => c.key === "licence" && c.state === "fail");

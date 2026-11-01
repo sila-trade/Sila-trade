@@ -133,7 +133,7 @@ export function PackRow({ s, st, ranked }: { s: Shipment; st: State; ranked?: bo
       </div>
       <div className="mt-1.5 flex min-w-0 items-center gap-2 text-[12px]">
         {/* under its level's heading the row doesn't say the level again */}
-        {!ranked && <Badge tone={level === "high" ? "bad" : level === "medium" ? "warn" : level === "low" ? "neutral" : "ok"}>{level === "high" ? tx("Look closely", "يستحق التدقيق") : level === "medium" ? tx("Worth a check", "يستحق المراجعة") : level === "low" ? tx("Minor signals", "مؤشرات طفيفة") : tx("No signals", "لا مؤشرات")}{sig.length > 1 ? ` · ${sig.length}` : ""}</Badge>}
+        {!ranked && <Badge tone={level === "high" ? "bad" : level === "medium" ? "warn" : level === "low" ? "neutral" : "ok"}>{level === "high" ? tx("Look closely", "يستحق التدقيق") : level === "medium" ? tx("Worth a check", "يستحق التحقق") : level === "low" ? tx("Minor signals", "مؤشرات طفيفة") : tx("No signals", "لا مؤشرات")}{sig.length > 1 ? ` · ${sig.length}` : ""}</Badge>}
         {/* reviewed by a colleague: a tick, who and when, so nobody reviews it twice */}
         {s.customs.reviewed && <><Badge tone="ok"><Check className="size-3.5" />{tx("Reviewed", "رُوجع")}</Badge>
           <span className="shrink-0 text-faint">{reviewer ? `${L(reviewer.name)} · ` : ""}{rel(s.customs.reviewed.at, lang, now)}</span></>}
@@ -294,7 +294,7 @@ export function OriginCard({ s, st }: { s: Shipment; st: State }) {
   return (
     <Card>
       <CardHeader title={tx("Origin", "المنشأ")}
-        action={check && check.state !== "pending" ? <Badge tone={check.state === "pass" ? "ok" : check.state === "warn" ? "warn" : "bad"}>{check.state === "pass" ? tx("Agrees", "متطابق") : claim?.state === "fail" && !mismatch ? tx("Not backed", "غير مُثبت") : check.state === "warn" ? tx("Worth a check", "يستحق المراجعة") : tx("Doesn't agree", "غير متطابق")}</Badge> : undefined} />
+        action={check && check.state !== "pending" ? <Badge tone={check.state === "pass" ? "ok" : check.state === "warn" ? "warn" : "bad"}>{check.state === "pass" ? tx("Agrees", "متطابق") : claim?.state === "fail" && !mismatch ? tx("Not backed", "غير مُثبت") : check.state === "warn" ? tx("Worth a check", "يستحق التحقق") : tx("Doesn't agree", "غير متطابق")}</Badge> : undefined} />
       {/* a duty-free claim the file doesn't back says so below, proof by proof */}
       {!(claim && (claim.state === "fail" || claim.state === "warn") && !mismatch) && <p className={cx("border-t border-line px-5 py-3 text-[12.5px]", check?.state === "fail" ? "text-bad" : check?.state === "warn" ? "text-warn" : "text-muted")}>{check && check.state !== "pending" ? L(check.detail) : certified ? tx("Waiting for the invoice and the certificate of origin", "بانتظار الفاتورة وشهادة المنشأ") : tx("Waiting for the invoice", "بانتظار الفاتورة")}</p>}
       <ul className="divide-y divide-line border-t border-line text-[12.5px]">

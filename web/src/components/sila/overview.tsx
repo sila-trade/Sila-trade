@@ -5,9 +5,9 @@ import { cloneElement, isValidElement, useState } from "react";
 import { ChevronRight, CircleCheck, FileUp } from "lucide-react";
 import { dateFormat, fmtDate, kwDay } from "@/lib/format";
 import { heldBack } from "@/lib/sila/bank";
-import { canAcceptOrder, onImporterSide, partDone } from "@/lib/sila/policy";
+import { canAcceptOrder, onImporterSide } from "@/lib/sila/policy";
 import { docOn, POSTS } from "@/lib/sila/catalog";
-import { fileParties, isActionable, isOverdue, cmpDate } from "@/lib/sila/engine";
+import { fileParties, isActionable, isDone, isOverdue, cmpDate } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
 import type { ChecklistItem, Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
@@ -29,8 +29,9 @@ function withRef(text: string, id: string) {
 }
 
 /** The files this organisation is on that aren't done: until they are cancelled or their goods released (engine.ts isDone). */
-// (a company off the importer's side keeps a file until its own part is done: policy.ts partDone)
-export const liveFiles = (me: Me) => me.st.shipments.filter((s) => fileParties(s).includes(me.org.id) && !partDone(s, me.org.id));
+// (a company off the importer's side keeps a file too until the goods are released, in case more is asked of it: the
+// owner, 1 November; it reads its own part on it, never the clearance: bits.tsx PartBadge)
+export const liveFiles = (me: Me) => me.st.shipments.filter((s) => fileParties(s).includes(me.org.id) && !isDone(s));
 
 /**
  * What needs this person now, across every file: the next step of each file where it is theirs to take, one line

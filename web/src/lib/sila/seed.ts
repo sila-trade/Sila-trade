@@ -279,8 +279,9 @@ export function seed(nowIso = new Date().toISOString()): State {
 function seedWorld(nowIso: string): State {
   const now = new Date(nowIso).getTime();
   const at = (days: number, hour = 9) => {
-    const d = new Date(now + days * 86_400_000);
-    d.setUTCHours(hour - 3, (days * 37) % 60, 0, 0); // Kuwait time
+    // the day in Kuwait (three hours ahead of UTC: from 21:00 UTC it is already tomorrow there), at that hour there
+    const k = new Date(now + 3 * 3_600_000 + days * 86_400_000);
+    const d = new Date(Date.UTC(k.getUTCFullYear(), k.getUTCMonth(), k.getUTCDate(), hour - 3, (days * 37) % 60, 0, 0)); // Kuwait time
     // what happened today hasn't happened later than now: early in the morning, today's events are moments ago, in order
     if (days <= 0 && d.getTime() > now) return new Date(now - (24 - hour) * 120_000).toISOString();
     return d.toISOString();

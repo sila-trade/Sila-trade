@@ -11,6 +11,7 @@ import { isOpen } from "@/lib/sila/engine";
 import { useMe, type Me } from "@/lib/sila/me";
 import { usePages } from "@/components/sila/pages";
 import { found, SearchBox } from "@/components/sila/search";
+import { AttachDoc } from "@/components/sila/questions";
 import { replyQuestion } from "@/lib/sila/store";
 import { useT } from "@/components/i18n-provider";
 
@@ -24,6 +25,7 @@ function Questions({ me }: { me: Me }) {
   const { L, lang } = useT();
   const tx = useTx();
   const [reply, setReply] = useState<Record<string, string>>({});
+  const [attach, setAttach] = useState<Record<string, string>>({});
   const st = me.st;
   const [find, setFind] = useState("");
   const all = st.shipments.filter((s) => s.broker === me.org.id).flatMap((s) => s.customs.questions.map((q) => ({ s, q })))
@@ -53,11 +55,12 @@ function Questions({ me }: { me: Me }) {
                   </div>
                   <p className="mt-1.5 text-[13.5px]">{L(q.text)}</p>
                   {owed && <p className="mt-1 text-[12px] text-muted">{item.owner === me.org.id ? tx("From you", "منكم") : tx(`Waiting on ${L(st.orgs[item.owner]?.short ?? { en: "", ar: "" })}`, `بانتظار ${L(st.orgs[item.owner]?.short ?? { en: "", ar: "" })}`)}{item.dueAt && <> · {tx(`due ${fmtDate(item.dueAt, "en")}`, `الموعد ${fmtDate(item.dueAt, "ar")}`)}</>}</p>}
-                  {q.answer && <p className="mt-2 rounded-xl bg-ok-soft px-3 py-2 text-[12.5px]"><span className="font-medium text-ok">{L(st.people[q.answer.by]?.name ?? { en: "", ar: "" })}:</span> {L(q.answer.text)}</p>}
+                  {q.answer && <p className="mt-2 rounded-xl bg-ok-soft px-3 py-2 text-[12.5px]"><span className="font-medium text-ok">{L(st.people[q.answer.by]?.name ?? { en: "", ar: "" })}:</span> {L(q.answer.text)}{q.answer.doc && st.docs[q.answer.doc] && <span className="text-muted"> · {L(docOn(s, st.docs[q.answer.doc].type))} <span className="ltr font-mono">{st.docs[q.answer.doc].number}</span></span>}</p>}
                   {q.state === "open" && (
                     <div className="mt-2 flex gap-2">
                       <input value={reply[q.id] ?? ""} onChange={(e) => setReply({ ...reply, [q.id]: e.target.value })} placeholder={owed ? tx("Reply", "ردّ") : tx("Answer in words", "أجيبوا نصياً")} className={cx(field, "py-2")} />
-                      <button disabled={!reply[q.id]?.trim()} onClick={() => { const v = reply[q.id].trim(); replyQuestion(me.actor, s.id, q.id, { en: v, ar: v }); setReply({ ...reply, [q.id]: "" }); }} className={cx(owed ? btn.secondary : btn.primary, "py-2")}><MessageSquareReply className="size-4" />{owed ? tx("Reply", "ردّ") : tx("Answer", "إجابة")}</button>
+                      <AttachDoc s={s} st={st} org={me.org.id} value={attach[q.id] ?? ""} onChange={(id) => setAttach({ ...attach, [q.id]: id })} />
+                      <button disabled={!reply[q.id]?.trim()} onClick={() => { const v = reply[q.id].trim(); replyQuestion(me.actor, s.id, q.id, { en: v, ar: v }, attach[q.id] || undefined); setReply({ ...reply, [q.id]: "" }); setAttach({ ...attach, [q.id]: "" }); }} className={cx(owed ? btn.secondary : btn.primary, "py-2")}><MessageSquareReply className="size-4" />{owed ? tx("Reply", "ردّ") : tx("Answer", "إجابة")}</button>
                     </div>
                   )}
                 </li>

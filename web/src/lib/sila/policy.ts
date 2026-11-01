@@ -103,6 +103,9 @@ export const clearanceOpen = (s: Shipment) => !!s.clearance && !s.clearance.name
 export const canNameBroker = (s: Shipment, a: Actor) => clearanceOpen(s) && s.clearance!.by === a.org;
 /** The buyer's side of the file: the importer and its broker. */
 export const onImporterSide = (s: Shipment, org: string) => org === s.importer || org === s.broker;
+/** The officer who marked a file reviewed before arrival takes the mark back, the same day in Kuwait (a slip; the owner, 1 November). */
+export const canUndoReview = (s: Shipment, a: Actor) =>
+  !!s.customs.reviewed && s.customs.reviewed.by === a.person && !s.cancelled && kwDay(s.customs.reviewed.at) === kwDay(new Date(clock()).toISOString());
 /**
  * A company off the importer's side (the supplier, the forwarder, the line, the agent) is done with a file once nothing
  * is asked of it: every document it owes is in, the order and any change to it are answered, and the seller has no

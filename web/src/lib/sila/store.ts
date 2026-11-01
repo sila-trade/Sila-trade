@@ -352,6 +352,7 @@ export const setPostConfig = (a: Actor, ...args: Args<"setPostConfig">) => { com
 export const setBackstop = (a: Actor, ...args: Args<"setBackstop">) => { command("setBackstop", a, ...args); };
 export const recordStep = (a: Actor, ...args: Args<"recordStep">) => { command("recordStep", a, ...args); };
 export const markReviewed = (a: Actor, ...args: Args<"markReviewed">) => { command("markReviewed", a, ...args); };
+export const undoReview = (a: Actor, ...args: Args<"undoReview">) => { command("undoReview", a, ...args); };
 export const askQuestion = (a: Actor, ...args: Args<"askQuestion">) => { command("askQuestion", a, ...args); };
 export const askDocuments = (a: Actor, ...args: Args<"askDocuments">) => { command("askDocuments", a, ...args); };
 export const passOn = (a: Actor, ...args: Args<"passOn">) => { command("passOn", a, ...args); };
