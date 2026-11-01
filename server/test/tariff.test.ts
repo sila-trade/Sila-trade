@@ -149,7 +149,7 @@ describe("the goods are their lines in Kuwait's tariff", () => {
   it("names the goods and decides their kind from the tariff, whatever the browser sends", async () => {
     const id = (await run(IMP, "createShipment", [{ ...base, goods: { en: "Tyres", ar: "إطارات" }, category: "general", codes: ["040120910000", "080410290000"] }])).result as string;
     const s = await fileOf(id);
-    expect(s.goods.en).toBe("Long life milk and dried dates");
+    expect(s.goods.en).toBe("Long-life milk and dried dates");
     expect(s.goods.ar).not.toBe(s.goods.en);
     expect(s.category).toBe("food");
     expect(s.lines.map((l) => l.hs)).toEqual(["040120910000", "080410290000"]);
@@ -185,11 +185,11 @@ describe("lines shown together read apart", () => {
   it("a name the tariff repeats under one heading takes its subheading's words", () => {
     // (in the WCO's HS 2022 words; the line the copy names "Other" by the GCC tariff's description, without the brackets that
     // point at the lines beside it)
-    expect(namesOf(linesUnder("7227"), true).map((n) => n.en)).toEqual(["Rods of high speed steel", "Sticks of high speed steel", "Rods of silico-manganese steel", "Sticks of silico-manganese steel", "Bars and rods, hot-rolled, in irregularly wound coils, of other alloy steel"]);
+    expect(namesOf(linesUnder("7227"), true).map((n) => n.en)).toEqual(["Bars of high speed steel", "Rods of high speed steel", "Bars of silico-manganese steel", "Rods of silico-manganese steel", "Bars and rods, hot-rolled, in irregularly wound coils, of other alloy steel"]);
     expect(namesOf(linesUnder("1006"), true).map((n) => n.en)).toContain("Broken rice");
   });
   it("a file's goods read as words in a sentence, though the tariff writes some lines in title case", () => {
-    expect(goodsName(tariffLines([{ hs: "901819200004" }, { hs: "901819100001" }])!).en).toBe("Stethoscope and blood pressure monitors");
+    expect(goodsName(tariffLines([{ hs: "901819200004" }, { hs: "901819100001" }])!).en).toBe("Stethoscopes and blood pressure monitors");
     // ("Other of swivel seats with variable height adjustment" names its goods once the "Other of" is set aside)
     expect(goodsName(tariffLines([{ hs: "940310100000" }, { hs: "940139000000" }])!).en).toBe("Desks and swivel seats with variable height…");
   });
@@ -199,8 +199,9 @@ describe("lines shown together read apart", () => {
     // figs are the heading's second item ("Dates, figs, …"): the Arabic list's second, not "تمر"
     expect(goodsName(tariffLines([{ hs: "080420100000" }])!).ar).toBe("تين");
     expect(goodsName(tariffLines([{ hs: "040210990000" }])!).ar).toBe("ألبان وقشدة");
-    // the Arabic leaves out what the English leaves out, where it runs its qualifiers on without a comma
-    expect(goodsName(tariffLines([{ hs: "040110310000" }])!)).toEqual({ en: "Long life milk", ar: "لبن (حليب) طويل الأجل" });
+    // the Arabic keeps what the English keeps, and leaves out what it leaves out: the skimmed milk is skimmed in both, its
+    // containers in neither
+    expect(goodsName(tariffLines([{ hs: "040110310000" }])!)).toEqual({ en: "Long-life skimmed milk", ar: "لبن (حليب) طويل الأجل منزوع الدسم" });
   });
   it("names in Arabic the item the English names, where the line's own Arabic only qualifies or gives a state", () => {
     const ar = (hs: string) => goodsName(tariffLines([{ hs }])!).ar;
@@ -222,7 +223,7 @@ describe("lines shown together read apart", () => {
   });
 
   it("reads without the published text's stray closing bracket", () => {
-    expect(lineOf("853952000001")?.desc.en).toBe("Light-emitting diode (LED) lamps 60 watts or less");
+    expect(lineOf("853952000001")?.desc.en).toBe("Light-emitting diode (LED) lamps of 60 W or less");
   });
 });
 

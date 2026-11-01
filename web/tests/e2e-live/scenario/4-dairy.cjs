@@ -126,7 +126,7 @@ stage("dairy", async (k) => {
   await go(border, "/customs/", 1800);
   await shot(border, "dairy-border-overview");
   await go(border, `/customs/pack/?id=${id}`, 2200);
-  ok(/Long life milk/i.test(await main(border)), "the head of the Nuwaiseeb border post sees the file before the truck arrives");
+  ok(/Long[- ]life milk/i.test(await main(border)), "the head of the Nuwaiseeb border post sees the file before the truck arrives");
   await go(border, "/customs/arrivals/", 1800);
   const digest = border.getByRole("checkbox").first();
   if (await digest.count()) {
