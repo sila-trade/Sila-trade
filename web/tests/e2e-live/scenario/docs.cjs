@@ -39,6 +39,15 @@ p { margin: 4px 0; line-height: 1.45; }
 .small { font-size: 7.6pt; color: #6b7684; margin-top: 14px; border-top: 1px solid #e1e6eb; padding-top: 5px; }
 .qr { width: 64px; height: 64px; background: repeating-conic-gradient(#1b2430 0 25%, #fff 0 50%) 0 0/10px 10px; border: 3px solid #1b2430; }
 `;
+// a document printed in Arabic, right to left (spec.rtl): the same layout mirrored, numbers and codes as written
+const RTL = `
+body.rtl { font-family: "Plex Arabic", Inter, sans-serif; direction: rtl; }
+body.rtl th { text-align: right; } body.rtl td.n, body.rtl th.n { text-align: left; }
+body.rtl .meta div { border-right: 0; border-left: 1px solid #cfd6de; } body.rtl .meta div:last-child { border-left: 0; }
+body.rtl .box { border-right: 0; border-left: 1px solid #cfd6de; } body.rtl .box:last-child { border-left: 0; }
+body.rtl .stamp { transform: rotate(12deg); }
+.ltr { direction: ltr; unicode-bidi: isolate; }
+`;
 
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const initials = (name) => name.replace(/\b(Co|Ltd|LLC|GmbH|Pvt|W\.L\.L|K\.S\.C|S\.A|A\.S)\b\.?/g, "").split(/\s+/).filter((w) => /^[A-Z]/.test(w)).slice(0, 2).map((w) => w[0]).join("") || name.slice(0, 2).toUpperCase();
@@ -52,11 +61,14 @@ const scrawl = (name) => {
 };
 const num = (n, d = 2) => Number(n).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
 const fmtDay = (iso) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+/** a date as Arabic documents in the Gulf print it: day/month/year, in Western digits */
+const arDay = (iso) => iso.split("-").reverse().join("/");
 
 /**
  * One document. `spec`: issuer {name, nameAr?, lines[], color}, title (and titleAr), meta [[label, value]], parties
  * [{label, lines}], table {cols: [[label, align]], rows, foot?}, blocks [{heading?, text | html}], cert (a certification
- * paragraph), signer {name, role}, stamp {text, color}, place and date, small (the print's fine line), qr.
+ * paragraph), signer {name, role}, stamp {text, color}, place and date, small (the print's fine line), qr; rtl: printed in
+ * Arabic, right to left.
  */
 function html(spec) {
   const i = spec.issuer;
@@ -72,11 +84,11 @@ function html(spec) {
     ${spec.table.foot ? `<tfoot><tr>${spec.table.foot.map((c, k) => `<td class="${spec.table.cols[k]?.[1] === "r" ? "n" : ""}" ${c?.span ? `colspan="${c.span}"` : ""}>${esc(c?.text ?? c)}</td>`).join("")}</tr></tfoot>` : ""}</table>` : "";
   const blocks = (spec.blocks ?? []).map((b) => `${b.heading ? `<h2>${esc(b.heading)}</h2>` : ""}${b.html ?? `<p class="${b.ar ? "ar" : ""}">${esc(b.text)}</p>`}`).join("");
   const cert = spec.cert ? `<div class="cert">${esc(spec.cert)}${spec.certAr ? `<div class="ar" style="margin-top:4px">${esc(spec.certAr)}</div>` : ""}</div>` : "";
-  const foot = `<div class="foot"><div class="sign">${spec.signer ? scrawl(spec.signer.name) : ""}<div>${esc(spec.signer?.name ?? "")}${spec.signer?.role ? `<br>${esc(spec.signer.role)}` : ""}<br>${esc(spec.place ?? "")}${spec.date ? `, ${esc(fmtDay(spec.date))}` : ""}</div></div>
+  const foot = `<div class="foot"><div class="sign">${spec.signer ? scrawl(spec.signer.name) : ""}<div>${esc(spec.signer?.name ?? "")}${spec.signer?.role ? `<br>${esc(spec.signer.role)}` : ""}<br>${esc(spec.place ?? "")}${spec.date ? `${spec.rtl ? "، " : ", "}${esc(spec.rtl ? arDay(spec.date) : fmtDay(spec.date))}` : ""}</div></div>
     ${spec.qr ? `<div style="text-align:center;font-size:7pt;color:#6b7684"><div class="qr"></div>${esc(spec.qr)}</div>` : ""}
     ${spec.stamp ? `<div class="stamp" style="--s:${spec.stamp.color ?? i.color}">${esc(spec.stamp.text)}</div>` : ""}</div>`;
   const small = spec.small ? `<div class="small">${esc(spec.small)}</div>` : "";
-  return `<!doctype html><html><head><meta charset="utf-8"><style>${CSS}</style></head><body style="--c:${i.color}">${head}${title}${meta}${more}${parties}${table}${blocks}${cert}${foot}${small}</body></html>`;
+  return `<!doctype html><html${spec.rtl ? ' dir="rtl" lang="ar"' : ""}><head><meta charset="utf-8"><style>${CSS}${spec.rtl ? RTL : ""}</style></head><body${spec.rtl ? ' class="rtl"' : ""} style="--c:${i.color}">${head}${title}${meta}${more}${parties}${table}${blocks}${cert}${foot}${small}</body></html>`;
 }
 
 /** Print a document to `out` (once: an existing file is kept, so a document's fingerprint doesn't change between runs). */
@@ -90,4 +102,4 @@ async function printPdf(browser, spec, out) {
   return out;
 }
 
-module.exports = { html, printPdf, num, fmtDay };
+module.exports = { html, printPdf, num, fmtDay, arDay };

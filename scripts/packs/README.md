@@ -18,6 +18,16 @@ screens' own words (`web/src/components/sila/new-shipment.tsx`); check them agai
 
     node scripts/packs/vas-10-11.cjs <out dir>     # writes <out dir> and <out dir>.zip
 
+A pack can be in Arabic, for someone working on Sila in Arabic (\`select.rtl\`): its papers print right to left
+(\`rtl\` in a document's spec, \`web/tests/e2e-live/scenario/docs.cjs\`), its select sheet is "00 ما تختارونه - What to
+select.pdf" with the same four sections in Arabic, and a defect is "(خطأ - …)" beside its "(مصحح)".
+
+Every pack is replayed through Sila's rules (\`server/test/packs-*.test.ts\`): each shipment opened as its select sheet
+says, each document sent with what the sheet has the sender type, the planted defect caught by the check the sheet
+names, the corrected copy clearing it, nothing else failing. A pack whose replay fails doesn't go out.
+
 | Pack | Parties | Shipments |
 |---|---|---|
+| `vas-12-16.cjs` | Fawaz & co → Vas & co, Vas imports, Sila Test Bank | 12 routers by air, open account (CITRA's type approval missing a model); 13 frozen chicken by sea, paid on the buyer's word (the health certificate names another batch); 14 Saudi-made goods by road, GCC certificate of origin, an inspection company asked by e-mail (no producer named); 15 air conditioners by sea, documents against payment through Sila Test Bank (the G-mark expired); 16 cookware by sea, paid in advance (the transfer to another account) |
+| `nour-17-19.cjs` (Arabic) | Nour test supplier → Nour Trading Co, its brokerage | 17 Qassim dates by road, open account, in riyals (the consignment note short 50 cartons); 18 chairs and sofas by sea, paid on the buyer's word (the container's check digit); 19 perfumes by air (an invoice without batches and dates, refused) |
 | `vas-10-11.cjs` | Fawaz & co → Vas & co, Vas imports | Chinese door hardware from the seller's Saudi stock (the Saudi import declaration, duty paid at first entry): 10 by sea, paid in advance, the invoice giving origin, packages, weights and marks (Customs Instruction 43/2024); 11 by road, open account, the invoice giving none of them |
