@@ -654,6 +654,10 @@ function matrix(k) {
   // ------------------------------------------------------------------ one file, from opening to the approved declaration
 
   async function run(f, n) {
+    // the run's own: the account its supplier prints on its invoices is the one its company verifies (claimFor makes the
+    // same), and its credit has its own number, so no run's file draws on another run's credit or names another account
+    f = { ...f, ...(f.supplier?.bank?.account ? { supplier: { ...f.supplier, bank: { ...f.supplier.bank, account: runAccount(f.supplier.bank.account, n) } } } : {}),
+      ...(f.lc ? { lc: { ...f.lc, ref: f.lc.ref.replace(/\d+$/, (d) => String(n).padStart(d.length, "0").slice(-d.length)) } } : {}) };
     const J = [], gaps = [], views = {};
     const imp = f.importer;
     const value = Math.round(f.lines.reduce((a, l) => a + l.qty * l.price, 0) * 100) / 100;
