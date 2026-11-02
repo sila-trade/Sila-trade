@@ -1018,6 +1018,62 @@ TEXT = {
     "Ask the importer": "طلب من المستورد",
     "Source: Customs revenue: Ministry of Finance via Times Kuwait (3 Apr 2024); UN Comtrade, Kuwait's imports (CIF) by product and partner; GCC Common Customs Law (Law 10/2003) Art. 15, 25–27, 85 and 88; WTO Customs Valuation Agreement. The file shown is an example.":
         "المصدر: الإيرادات الجمركية: وزارة المالية عبر Times Kuwait (3 أبريل 2024)؛ UN Comtrade، واردات الكويت بقيمة CIF حسب المنتج والشريك؛ قانون الجمارك الموحد (القانون رقم 10/2003)، المواد 15 و25–27 و85 و88؛ اتفاقية التقييم الجمركي لمنظمة التجارة العالمية. الملف المعروض مثال.",
+    # 2 Nov 2026 (the owner's notes): Kuwait first, the law and the library as one slide, the tests each import triggers
+    "Every check is written from Kuwaiti and Gulf law, the same at every post":
+        "كل فحص مستمد من القانون الكويتي والخليجي، وهو نفسه في كل مركز",
+    "Every check written from the law, the same at every post": "كل فحص مستمد من القانون، وهو نفسه في كل مركز",
+    "Fixed rules, with their article": "قواعد ثابتة، لكل منها مادتها",
+    "The same file always gets the same answer, and customs sees the law behind each finding; AI only reads uploads into fields.":
+        "يحصل الملف نفسه دائمًا على النتيجة نفسها، وترى الجمارك القانون الذي تستند إليه كل ملاحظة؛ والذكاء الاصطناعي يقتصر على قراءة الملفات المرفوعة إلى حقول.",
+    "One library at every post": "مكتبة واحدة في كل مركز",
+    "The tariff line by line, each authority's requirements and the circulars in force; a change is made once and reaches every post.":
+        "التعرفة بندًا بندًا، ومتطلبات كل جهة، والتعاميم النافذة؛ ويُجرى التغيير مرة واحدة فيصل إلى كل المراكز.",
+    "Traders told before they ship": "التجار على علم قبل الشحن",
+    "Importers and brokers see what a code needs before the goods leave, published as the WTO Trade Facilitation Agreement asks.":
+        "يرى المستوردون والمخلّصون ما يحتاجه كل بند قبل شحن البضاعة، منشورًا كما تطلب اتفاقية تيسير التجارة لمنظمة التجارة العالمية.",
+    "Source: Kuwait's customs tariff; GCC Common Customs Law (Law 10/2003) and its rules of implementation; GCC Economic Agreement (2001); GAFTA rules of origin; WTO Customs Valuation Agreement; PAFN Resolution 6/2023; PAI's KUCAS guidelines; Law 20/2014; KGAC's circulars; WTO Trade Facilitation Agreement (2014) Art. 1; the rules core and the library of the Sila platform.":
+        "المصدر: التعرفة الجمركية الكويتية؛ قانون الجمارك الموحد (القانون رقم 10/2003) ولائحته التنفيذية؛ الاتفاقية الاقتصادية بين دول مجلس التعاون (2001)؛ قواعد المنشأ لمنطقة التجارة الحرة العربية الكبرى؛ اتفاقية التقييم الجمركي لمنظمة التجارة العالمية؛ قرار الهيئة العامة للغذاء والتغذية رقم 6/2023؛ أدلة KUCAS لدى الهيئة العامة للصناعة؛ القانون رقم 20/2014؛ تعاميم الإدارة العامة للجمارك؛ اتفاقية تيسير التجارة لمنظمة التجارة العالمية (2014)، المادة 1؛ محرّك القواعد ومكتبة منصة صلة.",
+    "The tests each import triggers, before it lands": "الفحوص التي تستدعيها كل شحنة، قبل وصولها",
+    "Customs sees the tests each import triggers, before it lands": "ترى الجمارك الفحوص التي تستدعيها كل شحنة، قبل وصولها",
+    "An example: four imports on a post's desk, with the authorities' plans": "مثال: أربع شحنات على مكتب أحد المراكز، مع خطط الجهات",
+    "SF-26-0398": "SF-26-0398",
+    "SF-26-0421": "SF-26-0421",
+    "SF-26-0389": "SF-26-0389",
+    "SF-26-0418": "SF-26-0418",
+    "Turmeric and dried chillies": "كركم وفلفل حار مجفف",
+    "India → Kuwait International Airport · arrives tomorrow": "الهند → مطار الكويت الدولي · يصل غدًا",
+    "Combined refrigerator-freezers": "ثلاجات ومجمدات مجمّعة",
+    "China → Shuwaikh Port · arrives in 6 days": "الصين → ميناء الشويخ · يصل بعد 6 أيام",
+    "Dried dates and date molasses": "تمور مجففة ودبس التمر",
+    "Saudi Arabia → Nuwaiseeb border · arrives in 2 days": "السعودية → منفذ النويصيب · يصل بعد يومين",
+    "Desks": "مكاتب",
+    "United Arab Emirates → Shuwaikh Port · arrives in 4 days": "الإمارات → ميناء الشويخ · يصل بعد 4 أيام",
+    "PAFN": "هيئة الغذاء",
+    "PAI": "هيئة الصناعة",
+    "Samples for the lab; goods held until the results": "عينات للمختبر، وتُحجز البضاعة حتى ظهور النتائج",
+    "Technical inspection at the port": "فحص فني في المنفذ",
+    "Visual inspection, no samples": "معاينة ظاهرية دون عينات",
+    "No authority's approval needed": "لا تحتاج إلى موافقة أي جهة",
+    "Triggered by the goods and the law": "تستدعيها البضاعة والقانون",
+    "Each tariff line names the authorities that release it; their regulation sets the test, by the food's risk, a measure in force, or a lab report missing from the file.":
+        "يسمّي كل بند في التعرفة الجهات التي تُفرج عنه، وتحدد لائحتها الفحص: بحسب درجة خطورة الغذاء، أو إجراء نافذ، أو تقرير مختبر غير موجود في الملف.",
+    "Shown on every file": "ظاهرة في كل ملف",
+    "Each authority's plan beside the file on the desk: released on documents, inspected at the port, or sampled for the lab.":
+        "خطة كل جهة بجانب الملف على المكتب: إفراج على المستندات، أو فحص في المنفذ، أو عينات للمختبر.",
+    "Only the tests still owed": "الفحوص المتبقية وحدها",
+    "A lab report, conformity certificate or inspection report on the file answers its test; the rest show, one line each.":
+        "يُغني تقرير المختبر أو شهادة المطابقة أو تقرير الفحص الموجود في الملف عن فحصه؛ ويظهر الباقي، كل فحص في سطر.",
+    "Holds known before arrival": "الحجز معروف قبل الوصول",
+    "Goods to be held for lab results are known while still on their way, so the post can plan for them.":
+        "تُعرف البضاعة التي ستُحجز حتى ظهور نتائج المختبر وهي لا تزال في الطريق، فيستعد لها المركز.",
+    "Each authority decides": "القرار لكل جهة",
+    "The authority sets its plan and its release in its own system; customs' release follows theirs.":
+        "تحدد الجهة خطتها وإفراجها في نظامها؛ ويأتي إفراج الجمارك بعد إفراجها.",
+    "No import waits at the port for a test nobody planned:": "لا تنتظر أي شحنة في المنفذ فحصًا لم يُخطَّط له:",
+    "the post knows before arrival which goods the authorities will inspect or sample, and which wait for a lab.":
+        "يعرف المركز قبل الوصول البضاعة التي ستفحصها الجهات أو تأخذ منها عينات، وتلك التي تنتظر المختبر.",
+    "Source: The Sila platform as built: the pre-arrival desk and each authority's plan; Kuwait's customs tariff (the approving bodies by line); PAFN Resolution 6/2023 Art. 6, 29–35, 49; PAI's KUCAS guidelines. The files shown are examples.":
+        "المصدر: منصة صلة كما بُنيت: مكتب ما قبل الوصول وخطة كل جهة؛ التعرفة الجمركية الكويتية (الجهات المُجيزة لكل بند)؛ قرار الهيئة العامة للغذاء والتغذية رقم 6/2023، المواد 6 و29–35 و49؛ أدلة KUCAS لدى الهيئة العامة للصناعة. الملفات المعروضة أمثلة.",
 }
 
 def text(core):

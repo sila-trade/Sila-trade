@@ -103,7 +103,8 @@ slide(f"""
 
 # ================================================================================================= 2 in one page
 # The deck in one slide: who Sila is (the business plan's own words), where Kuwait's imports stand, what changes, and on
-# whose terms; then the three sections that follow (customs, the approving authorities, Kuwait as a whole)
+# whose terms; then the three sections that follow (Kuwait as a whole, customs, the approving authorities), and the close
+# (government-grade, how to start)
 OVERVIEW = [("Sila puts the paperwork ahead of the goods.",
              "Sila is a trade and customs platform. Every party to a shipment sends its documents through Sila once, checked at "
              "the source, and customs and the approving authorities see every import before it arrives."),
@@ -123,9 +124,9 @@ OVERVIEW = [("Sila puts the paperwork ahead of the goods.",
 TRADE6 = [("building-complex", "Importer"), ("package", "Supplier abroad"), ("ship", "Forwarder or carrier"),
           ("anchor", "Shipping agent"), ("file-check", "Customs broker"), ("landmark", "Banks")]
 GOV2 = [("shield-check", "Customs"), ("flask-conical", "The approving authorities")]
-SECTIONS3 = [("shield-check", "For customs", "Every import on Sila ranked before it lands, with the duty at stake"),
-             ("flask-conical", "For the approving authorities", "Their own shipments before arrival, checked against their regulation"),
-             ("landmark", "For Kuwait", "Duty protected, trade faster and cheaper, records that hold up")]
+SECTIONS3 = [("landmark", "For Kuwait", "Duty protected, trade faster and cheaper, records that hold up"),
+             ("shield-check", "For customs", "Every import on Sila ranked before it lands, with the duty at stake"),
+             ("flask-conical", "For the approving authorities", "Their own shipments before arrival, checked against their regulation")]
 
 
 def down():
@@ -178,9 +179,77 @@ def pairs(head, rows, band_text, src, band_color=OK, band_bg=OK_SOFT, rh=132):
     slide("\n".join(out), src=src)
 
 
+# ================================================================================================= Kuwait
+divider("For Kuwait", "Duty protected, trade faster and cheaper, and records that hold up",
+        ["Where Kuwait&#39;s imports stand today", "What documents before the goods did elsewhere", "Kuwait&#39;s agenda and commitments"])
+
+pairs("Kuwait&#39;s imports are slow, costly and checked too late", [
+    (("Last in the GCC for logistics", "Kuwait scored 3.2 on the World Bank&#39;s Logistics Performance Index 2023, 51st of 139 and last in the GCC; the UAE scored 4.0."),
+     ("Declaration ready when the goods land", "Each import&#39;s documents are in and checked before arrival, so customs can clear with the goods, not the paperwork.")),
+    (("96 hours of paperwork per import", "The World Bank&#39;s last measure (2019 data): 96 hours and USD 332 of document work per import, against 3.4 hours and USD 24 in high-income OECD economies."),
+     ("Sent once, used by every party", "Each document is sent once by its issuer and used by the broker, customs and every authority, with no scans chased by e-mail or WhatsApp.")),
+    (("Revenue resting on unverified papers", "About KD 240m of customs revenue a year, and KD 2.6bn of duty-free imports from GCC and Arab states, rest on scans nobody verifies with their issuer."),
+     ("The duty at stake, before assessment", "Low values and unbacked duty-free claims are flagged with the duty they would cost, file by file and in each post&#39;s monthly brief.")),
+    (("Trade-based money laundering", "Kuwait&#39;s 2024 FATF evaluation rated 4 of 11 outcomes low; invoices nobody can trace are a known laundering channel."),
+     ("Every party known", "Every company screened against the UN, EU, US and UK sanctions lists, again whenever a list changes; an invoice reused on another file is flagged."))],
+    BOLD + "Kuwait Vision 2035</b> aims to make Kuwait a regional trade and financial hub. A hub clears its imports in hours, on documents it can trust.",
+    "World Bank, Logistics Performance Index 2023 (GCC-Stat Weekly 241); World Bank, Doing Business 2020, Kuwait (2019 data; trading across borders, 162nd of 190; series since discontinued); customs revenue: Ministry of Finance via Times Kuwait (3 Apr 2024); UN Comtrade, Kuwait 2024; FATF mutual evaluation of Kuwait (2024); FATF–Egmont Group (2020); New Kuwait 2035.",
+    SEA, SEA_SOFT)
+
+MACRO3 = [("Up to KD 30m more duty a year", "Egypt&#39;s reported 13% rise applied to Kuwait&#39;s KD 240m of customs revenue; Egypt&#39;s came with a mandate, so a voluntary start shows less."),
+          ("Every day saved is trade gained", "Each extra day a product waits before shipping cuts trade by at least 1%, a World Bank study of 126 countries found."),
+          ("A better place on the logistics index", "Customs, timeliness, and tracking and tracing are three of the six measures of the World Bank&#39;s index, on which Kuwait ranks last in the GCC.")]
+CASES = [("Egypt", "Advance cargo information, compulsory for sea since October 2021", [("16–29 → 3–9 days", "Release time, as its single-window operator reported (WCO News 99)"), ("+13%", "Revenue, as the same operator reported"), ("26 bodies, 30 ports", "Connected to the single window, as CargoX reported")]),
+         ("Saudi Arabia", "FASAH single window and the two-hour clearance initiative", [("12 days → about 2 hours", "Clearance time, 2017 to 2022, as ZATCA reported"), ("26 agencies", "Working together in the two-hour clearance initiative (2023)")]),
+         ("Rwanda", "Electronic single window since 2012", [("11 days → 34 hours", "Import clearance, 2012 to 2014 (ASYCUDA case study)"), ("Up to USD 18m", "Trade costs saved, as TradeMark Africa estimated")])]
+
+
+def case_card(name, what, nums):
+    rows = "".join(f'<div style="padding:16px 0;border-top:1px solid {LINE}"><div class="num" style="font-size:30px;color:{OK}">{a}</div>'
+                   f'<p style="font-size:17px;line-height:1.4;color:{BODY};margin-top:6px">{b_}</p></div>' for a, b_ in nums)
+    return (f'<div class="card" style="padding:28px 30px;height:480px"><div class="h3" style="font-size:26px">{name}</div>'
+            f'<p style="font-size:17.5px;line-height:1.4;color:{MUTED};margin:6px 0 10px">{what}</p>{rows}</div>')
+
+
+slide(f"""
+{title("Documents filed early and once: faster release, more revenue")}
+<div style="position:absolute;left:120px;top:196px;width:1680px;display:grid;grid-template-columns:repeat(3,1fr);gap:28px">
+{"".join(case_card(n, w, x) for n, w, x in CASES)}
+</div>
+{at(120, 706, 1680, f'<div class="card dark" style="padding:28px 38px"><div style="font-size:22px;font-weight:600;color:#fff">What it would mean for Kuwait</div>'
+    f'<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:44px;margin-top:18px">' + "".join(
+    f'<div><div class="num" style="font-size:28px;color:#fff">{a}</div><p style="font-size:17.5px;line-height:1.45;color:{PALE};margin-top:6px">{b_}</p></div>' for a, b_ in MACRO3) + '</div></div>')}
+""", src="Egypt: WCO News 99 (2022), CargoX; Saudi Arabia: ZATCA, WCO News; Rwanda: ASYCUDA case study, TradeMark Africa; Kuwait: Ministry of Finance via Times Kuwait (3 Apr 2024); Djankov, Freund and Pham, Trading on Time (World Bank, 2006); World Bank, LPI 2023.")
+
+AGENDA = [("2017", "New Kuwait (Vision 2035) sets out to make Kuwait a regional trade and financial hub", "Clearance at a hub&#39;s pace, on documents Kuwait can trust"),
+          ("2018", "Kuwait ratifies the WTO Trade Facilitation Agreement, whose Art. 7.1 asks for pre-arrival processing", "For sea and air, Sila gives customs the documents before arrival, on the WCO Data Model"),
+          ("2 Jan 2026", "The GCC customs link goes live, carrying declaration data between GCC customs administrations", "Sila adds what the link doesn&#39;t carry: the traders&#39; source documents, for every origin and mode"),
+          ("13 May 2026", "Land imports may be pre-cleared before trucks reach the border (Instruction 24/2026)", "Sila brings the same review to sea and air, on documents checked at their source"),
+          ("June 2026", "KGAC names pre-clearance, risk targeting and information-sharing as its agenda", "Files ranked by what the checks found, with value and origin checked"),
+          ("1 Aug 2026", "Saudi Arabia and Kuwait agree a customs data link at Al Khafji and Al Ruqai", "Sila works beside government links, carrying the documents behind the data")]
+
+
+def agenda_rows(y0=196):
+    out = [at(120, y0, 1680, f'<div style="display:grid;grid-template-columns:190px 1fr 56px 1fr;gap:20px;font-size:17px;font-weight:600;color:{MUTED};padding-bottom:12px;border-bottom:2px solid {LINE}">'
+                             f'<div>When</div><div>What Kuwait set out</div><div></div><div>What Sila gives it</div></div>')]
+    for i, (d, what, sila) in enumerate(AGENDA):
+        out.append(at(120, y0 + 50 + i * 112, 1680,
+                      f'<div class="card" style="display:grid;grid-template-columns:190px 1fr 56px 1fr;gap:20px;align-items:center;padding:0 28px;height:98px">'
+                      f'<div style="font-size:20px;font-weight:600;color:{SEA}">{d}</div>'
+                      f'<p style="font-size:19px;line-height:1.4;color:{BODY}">{what}</p>'
+                      f'<div>{ic("arrow-right", 28, SEA, 2.2)}</div>'
+                      f'<p style="font-size:19px;line-height:1.4;font-weight:600;color:{NAVY}">{sila}</p></div>'))
+    return "".join(out)
+
+
+slide(f"""
+{title("Aligned with Kuwait&#39;s customs agenda and commitments")}
+{agenda_rows()}
+""", src="GCC customs link (2 Jan 2026); KGAC Instruction 24/2026 (13 May 2026); KGAC at the WCO Council (Times Kuwait, 28 Jun 2026); the Saudi–Kuwait customs link (TradeArabia, 1 Aug 2026); WTO TFA Database (Kuwait ratified 25 Apr 2018); New Kuwait 2035.")
+
 # ================================================================================================= customs
 divider("For customs", "Each import on Sila checked and ranked at its post before it lands",
-        ["The pre-arrival desk at every post", "Every check written from Kuwaiti and Gulf law", "Kuwait&#39;s import rules in one place",
+        ["The pre-arrival desk at every post", "The tests each import triggers, before it lands", "Every check written from the law, the same at every post",
          "More duty, declarations right the first time", "Every document proven, years later", "Beside the Kuwaiti customs system"])
 
 pairs("Customs sees imports checked before arrival, by sea, air or land", [
@@ -208,6 +277,46 @@ slide(f"""
 {band("", BOLD + "Inspection where the checks found something:</b> compliant files move, and the officer&#39;s time goes to the few that need it.", y=856)}
 """, src="The Sila platform as it runs, on its sample files (2 Nov 2026): the pre-arrival desk.")
 
+# The tests each import triggers, as customs sees them before arrival: each authority's plan beside the file on the desk
+# (customs.tsx agencyNotes, the plan names of desk.ts), and, while an authority has no desk on Sila, the tests it still
+# makes that no document on the file answers (conformity.ts testsOwed). The authority decides; customs' release follows.
+TESTS = [("Triggered by the goods and the law", "Each tariff line names the authorities that release it; their regulation sets the test, by the food&#39;s risk, a measure in force, or a lab report missing from the file."),
+         ("Shown on every file", "Each authority&#39;s plan beside the file on the desk: released on documents, inspected at the port, or sampled for the lab."),
+         ("Only the tests still owed", "A lab report, conformity certificate or inspection report on the file answers its test; the rest show, one line each."),
+         ("Holds known before arrival", "Goods to be held for lab results are known while still on their way, so the post can plan for them."),
+         ("Each authority decides", "The authority sets its plan and its release in its own system; customs&#39; release follows theirs.")]
+TEST_FILES = [("SF-26-0398", "Turmeric and dried chillies", "India → Kuwait International Airport · arrives tomorrow",
+               [("PAFN", "Samples for the lab; goods held until the results", True)]),
+              ("SF-26-0421", "Combined refrigerator-freezers", "China → Shuwaikh Port · arrives in 6 days",
+               [("PAI", "Technical inspection at the port", False)]),
+              ("SF-26-0389", "Dried dates and date molasses", "Saudi Arabia → Nuwaiseeb border · arrives in 2 days",
+               [("PAFN", "Visual inspection, no samples", False)]),
+              ("SF-26-0418", "Desks", "United Arab Emirates → Shuwaikh Port · arrives in 4 days",
+               [("", "No authority&#39;s approval needed", False)])]
+
+
+def tests_example():
+    """four files on a post's desk, each with the plan of the authority that releases it, as the officer sees them"""
+    def row(k, no, goods, route, plans):
+        lines = "".join(f'<div class="row" style="gap:12px;align-items:baseline;margin-top:{6 if AR else 10}px"><span style="font-size:17px;font-weight:600;color:{NAVY};width:{120 if AR else 58}px;flex:none">{who}</span>'
+                        f'<span style="font-size:18px;line-height:1.4;color:{BAD if held else NAVY};{"font-weight:600;" if held else ""}">{what}</span></div>'
+                        for who, what, held in plans)
+        # Arabic lines run taller: its rows sit closer so the card clears the band under it
+        return (f'<div style="padding:{16 if AR else 22}px 30px;{f"border-top:1px solid {LINE};" if k else ""}">'
+                f'<div style="font-size:15px;color:{MUTED};font-family:ui-monospace,monospace">{no}</div>'
+                f'<div style="font-size:21px;font-weight:600;color:{NAVY};margin-top:2px">{goods}</div>'
+                f'<div style="font-size:16px;color:{MUTED};margin-top:2px">{route}</div>{lines}</div>')
+    return (f'<p style="font-size:16px;color:{MUTED};margin-bottom:10px">An example: four imports on a post&#39;s desk, with the authorities&#39; plans</p>'
+            f'<div class="card" style="padding:0;overflow:hidden">' + "".join(row(k, *f) for k, f in enumerate(TEST_FILES)) + '</div>')
+
+
+slide(f"""
+{title("Customs sees the tests each import triggers, before it lands")}
+{at(120, 176, 820, tests_example())}
+{at(1020, 200, 780, "".join(f'<div style="margin-bottom:{0 if k == len(TESTS) - 1 else 24}px">{item("", h, t, hs=23, ls=18.5)}</div>' for k, (h, t) in enumerate(TESTS)))}
+{band("", BOLD + "No import waits at the port for a test nobody planned:</b> the post knows before arrival which goods the authorities will inspect or sample, and which wait for a lab.", y=856)}
+""", src="The Sila platform as built: the pre-arrival desk and each authority&#39;s plan; Kuwait&#39;s customs tariff (the approving bodies by line); PAFN Resolution 6/2023 Art. 6, 29–35, 49; PAI&#39;s KUCAS guidelines. The files shown are examples.")
+
 LAW = [("Tariff codes and prohibitions", "A code that isn&#39;t in Kuwait&#39;s tariff, or goods the tariff prohibits", "Kuwait&#39;s customs tariff; GCC Common Customs Law Art. 29 (classification by the Harmonized System)"),
        ("Approvals the goods need", "The authority whose approval each line needs, and whether it is on file", "Kuwait&#39;s customs tariff (the approving bodies by line); Cabinet Resolution 73/2015"),
        ("The invoice", "No supplier&#39;s invoice, sums that don&#39;t add up, or a document already used on another file", "GCC Common Customs Law Art. 27(1) (an original invoice with every declaration), Art. 143(11) (false or fabricated documents)"),
@@ -230,31 +339,16 @@ def law_table(y=196):
     return at(120, y, 1680, f'{head}<div class="card" style="padding:0;overflow:hidden">{rows}</div>')
 
 
+LAW_GAIN = [("Fixed rules, with their article", "The same file always gets the same answer, and customs sees the law behind each finding; AI only reads uploads into fields."),
+            ("One library at every post", "The tariff line by line, each authority&#39;s requirements and the circulars in force; a change is made once and reaches every post."),
+            ("Traders told before they ship", "Importers and brokers see what a code needs before the goods leave, published as the WTO Trade Facilitation Agreement asks.")]
+
 slide(f"""
-{title("Every check is written from Kuwaiti and Gulf law, and cites it")}
+{title("Every check is written from Kuwaiti and Gulf law, the same at every post")}
 {law_table()}
 {at(120, 872, 1680, '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:28px">' + "".join(
-    f'<div><div style="font-size:20px;font-weight:600;color:{NAVY}">{h}</div><p style="font-size:17.5px;line-height:1.45;color:{BODY};margin-top:4px">{t}</p></div>' for h, t in [
-        ("Fixed rules", "The same file always gets the same answer; AI only reads uploads into fields."),
-        ("The article on every finding", "Customs sees the rule behind each finding and the law it cites."),
-        ("Kept to the law", "Sila follows the regulators' sources and updates each rule; every post applies the same rules.")]) + '</div>')}
-""", src="Kuwait&#39;s customs tariff; GCC Common Customs Law (Law 10/2003) and its rules of implementation; GCC Economic Agreement (2001); GAFTA rules of origin; WTO Customs Valuation Agreement; PAFN Resolution 6/2023; PAI&#39;s KUCAS guidelines; Law 20/2014; the rules core of the Sila platform.")
-
-LIBRARY = [("The tariff, line by line", "Duty, prohibitions and the approvals each line needs, with any trade measure in force."),
-           ("Every authority&#39;s requirements", "What each body asks of the goods, with the law and the article behind it; the Arabic is the authentic text."),
-           ("Customs circulars, by subject", "Every circular in force, found by its subject."),
-           ("Kept current", "Sila follows the regulators&#39; published sources and raises each change for review.")]
-LIBRARY_GAIN = [("One answer at every post", "Officers read the same rules with the article behind each; a change is made once and applies everywhere."),
-                ("Traders informed before they ship", "Importers and brokers see what a code needs before the goods leave, so fewer files arrive incomplete."),
-                ("Published, as Kuwait committed", "What imports require, in Arabic and English with its legal source: the WTO Trade Facilitation Agreement asks it (Art. 1).")]
-
-slide(f"""
-{title("Kuwait&#39;s import rules in one place, the same at every post")}
-{at(120, 200, 640, "".join(f'<div style="margin-bottom:{0 if k == len(LIBRARY) - 1 else 26}px">{item("", h, t, hs=23, ls=19)}</div>' for k, (h, t) in enumerate(LIBRARY)))}
-{shot("screen-library.jpg", 820, 196, 980, 1160 / 760)}
-{at(120, 872, 1680, '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:28px">' + "".join(
-    f'<div><div style="font-size:20px;font-weight:600;color:{NAVY}">{h}</div><p style="font-size:17.5px;line-height:1.45;color:{BODY};margin-top:4px">{t}</p></div>' for h, t in LIBRARY_GAIN) + '</div>')}
-""", src="The Sila platform as it runs (2 Nov 2026): the library; Kuwait&#39;s customs tariff; KGAC&#39;s circulars; WTO Trade Facilitation Agreement (2014) Art. 1.")
+    f'<div><div style="font-size:20px;font-weight:600;color:{NAVY}">{h}</div><p style="font-size:17.5px;line-height:1.45;color:{BODY};margin-top:4px">{t}</p></div>' for h, t in LAW_GAIN) + '</div>')}
+""", src="Kuwait&#39;s customs tariff; GCC Common Customs Law (Law 10/2003) and its rules of implementation; GCC Economic Agreement (2001); GAFTA rules of origin; WTO Customs Valuation Agreement; PAFN Resolution 6/2023; PAI&#39;s KUCAS guidelines; Law 20/2014; KGAC&#39;s circulars; WTO Trade Facilitation Agreement (2014) Art. 1; the rules core and the library of the Sila platform.")
 
 VALUE_GAIN = [("What is at stake", "About KD 240m of customs revenue a year is assessed on declared values, and KD 2.6bn of imports a year enter duty free on certificates of origin."),
               ("Found before assessment", "Each flag reaches the post before the goods arrive, with the duty at stake, while the declaration can still be questioned."),
@@ -462,75 +556,6 @@ slide(f"""
 {at(1240, 206, 560, join_card())}
 {band("", BOLD + "Less chasing, fewer goods held:</b> documents arrive checked, inspections are planned instead of improvised, and problems are found before the goods arrive.", y=870)}
 """, src="Kuwait&#39;s customs tariff (the approving bodies by number); Cabinet Resolution 73/2015 (KGAC&#39;s single window connects 18 agencies: its WTO notification, June 2025); the agency desks of the Sila platform.")
-
-# ================================================================================================= Kuwait
-divider("For Kuwait", "Duty protected, trade faster and cheaper, and records that hold up",
-        ["Where Kuwait&#39;s imports stand today", "What documents before the goods did elsewhere", "Kuwait&#39;s agenda and commitments",
-         "Government-grade: lawful, secure, auditable", "From one post to every import"])
-
-pairs("Kuwait&#39;s imports are slow, costly and checked too late", [
-    (("Last in the GCC for logistics", "Kuwait scored 3.2 on the World Bank&#39;s Logistics Performance Index 2023, 51st of 139 and last in the GCC; the UAE scored 4.0."),
-     ("Declaration ready when the goods land", "Each import&#39;s documents are in and checked before arrival, so customs can clear with the goods, not the paperwork.")),
-    (("96 hours of paperwork per import", "The World Bank&#39;s last measure (2019 data): 96 hours and USD 332 of document work per import, against 3.4 hours and USD 24 in high-income OECD economies."),
-     ("Sent once, used by every party", "Each document is sent once by its issuer and used by the broker, customs and every authority, with no scans chased by e-mail or WhatsApp.")),
-    (("Revenue resting on unverified papers", "About KD 240m of customs revenue a year, and KD 2.6bn of duty-free imports from GCC and Arab states, rest on scans nobody verifies with their issuer."),
-     ("The duty at stake, before assessment", "Low values and unbacked duty-free claims are flagged with the duty they would cost, file by file and in each post&#39;s monthly brief.")),
-    (("Trade-based money laundering", "Kuwait&#39;s 2024 FATF evaluation rated 4 of 11 outcomes low; invoices nobody can trace are a known laundering channel."),
-     ("Every party known", "Every company screened against the UN, EU, US and UK sanctions lists, again whenever a list changes; an invoice reused on another file is flagged."))],
-    BOLD + "Kuwait Vision 2035</b> aims to make Kuwait a regional trade and financial hub. A hub clears its imports in hours, on documents it can trust.",
-    "World Bank, Logistics Performance Index 2023 (GCC-Stat Weekly 241); World Bank, Doing Business 2020, Kuwait (2019 data; trading across borders, 162nd of 190; series since discontinued); customs revenue: Ministry of Finance via Times Kuwait (3 Apr 2024); UN Comtrade, Kuwait 2024; FATF mutual evaluation of Kuwait (2024); FATF–Egmont Group (2020); New Kuwait 2035.",
-    SEA, SEA_SOFT)
-
-MACRO3 = [("Up to KD 30m more duty a year", "Egypt&#39;s reported 13% rise applied to Kuwait&#39;s KD 240m of customs revenue; Egypt&#39;s came with a mandate, so a voluntary start shows less."),
-          ("Every day saved is trade gained", "Each extra day a product waits before shipping cuts trade by at least 1%, a World Bank study of 126 countries found."),
-          ("A better place on the logistics index", "Customs, timeliness, and tracking and tracing are three of the six measures of the World Bank&#39;s index, on which Kuwait ranks last in the GCC.")]
-CASES = [("Egypt", "Advance cargo information, compulsory for sea since October 2021", [("16–29 → 3–9 days", "Release time, as its single-window operator reported (WCO News 99)"), ("+13%", "Revenue, as the same operator reported"), ("26 bodies, 30 ports", "Connected to the single window, as CargoX reported")]),
-         ("Saudi Arabia", "FASAH single window and the two-hour clearance initiative", [("12 days → about 2 hours", "Clearance time, 2017 to 2022, as ZATCA reported"), ("26 agencies", "Working together in the two-hour clearance initiative (2023)")]),
-         ("Rwanda", "Electronic single window since 2012", [("11 days → 34 hours", "Import clearance, 2012 to 2014 (ASYCUDA case study)"), ("Up to USD 18m", "Trade costs saved, as TradeMark Africa estimated")])]
-
-
-def case_card(name, what, nums):
-    rows = "".join(f'<div style="padding:16px 0;border-top:1px solid {LINE}"><div class="num" style="font-size:30px;color:{OK}">{a}</div>'
-                   f'<p style="font-size:17px;line-height:1.4;color:{BODY};margin-top:6px">{b_}</p></div>' for a, b_ in nums)
-    return (f'<div class="card" style="padding:28px 30px;height:480px"><div class="h3" style="font-size:26px">{name}</div>'
-            f'<p style="font-size:17.5px;line-height:1.4;color:{MUTED};margin:6px 0 10px">{what}</p>{rows}</div>')
-
-
-slide(f"""
-{title("Documents filed early and once: faster release, more revenue")}
-<div style="position:absolute;left:120px;top:196px;width:1680px;display:grid;grid-template-columns:repeat(3,1fr);gap:28px">
-{"".join(case_card(n, w, x) for n, w, x in CASES)}
-</div>
-{at(120, 706, 1680, f'<div class="card dark" style="padding:28px 38px"><div style="font-size:22px;font-weight:600;color:#fff">What it would mean for Kuwait</div>'
-    f'<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:44px;margin-top:18px">' + "".join(
-    f'<div><div class="num" style="font-size:28px;color:#fff">{a}</div><p style="font-size:17.5px;line-height:1.45;color:{PALE};margin-top:6px">{b_}</p></div>' for a, b_ in MACRO3) + '</div></div>')}
-""", src="Egypt: WCO News 99 (2022), CargoX; Saudi Arabia: ZATCA, WCO News; Rwanda: ASYCUDA case study, TradeMark Africa; Kuwait: Ministry of Finance via Times Kuwait (3 Apr 2024); Djankov, Freund and Pham, Trading on Time (World Bank, 2006); World Bank, LPI 2023.")
-
-AGENDA = [("2017", "New Kuwait (Vision 2035) sets out to make Kuwait a regional trade and financial hub", "Clearance at a hub&#39;s pace, on documents Kuwait can trust"),
-          ("2018", "Kuwait ratifies the WTO Trade Facilitation Agreement, whose Art. 7.1 asks for pre-arrival processing", "For sea and air, Sila gives customs the documents before arrival, on the WCO Data Model"),
-          ("2 Jan 2026", "The GCC customs link goes live, carrying declaration data between GCC customs administrations", "Sila adds what the link doesn&#39;t carry: the traders&#39; source documents, for every origin and mode"),
-          ("13 May 2026", "Land imports may be pre-cleared before trucks reach the border (Instruction 24/2026)", "Sila brings the same review to sea and air, on documents checked at their source"),
-          ("June 2026", "KGAC names pre-clearance, risk targeting and information-sharing as its agenda", "Files ranked by what the checks found, with value and origin checked"),
-          ("1 Aug 2026", "Saudi Arabia and Kuwait agree a customs data link at Al Khafji and Al Ruqai", "Sila works beside government links, carrying the documents behind the data")]
-
-
-def agenda_rows(y0=196):
-    out = [at(120, y0, 1680, f'<div style="display:grid;grid-template-columns:190px 1fr 56px 1fr;gap:20px;font-size:17px;font-weight:600;color:{MUTED};padding-bottom:12px;border-bottom:2px solid {LINE}">'
-                             f'<div>When</div><div>What Kuwait set out</div><div></div><div>What Sila gives it</div></div>')]
-    for i, (d, what, sila) in enumerate(AGENDA):
-        out.append(at(120, y0 + 50 + i * 112, 1680,
-                      f'<div class="card" style="display:grid;grid-template-columns:190px 1fr 56px 1fr;gap:20px;align-items:center;padding:0 28px;height:98px">'
-                      f'<div style="font-size:20px;font-weight:600;color:{SEA}">{d}</div>'
-                      f'<p style="font-size:19px;line-height:1.4;color:{BODY}">{what}</p>'
-                      f'<div>{ic("arrow-right", 28, SEA, 2.2)}</div>'
-                      f'<p style="font-size:19px;line-height:1.4;font-weight:600;color:{NAVY}">{sila}</p></div>'))
-    return "".join(out)
-
-
-slide(f"""
-{title("Aligned with Kuwait&#39;s customs agenda and commitments")}
-{agenda_rows()}
-""", src="GCC customs link (2 Jan 2026); KGAC Instruction 24/2026 (13 May 2026); KGAC at the WCO Council (Times Kuwait, 28 Jun 2026); the Saudi–Kuwait customs link (TradeArabia, 1 Aug 2026); WTO TFA Database (Kuwait ratified 25 Apr 2018); New Kuwait 2035.")
 
 # ================================================================================================= government grade
 GRADE = [("Decisions stay with their owner", "Sila never grants what customs or an authority decides; every decision is taken in its own system."),
