@@ -189,7 +189,7 @@ function matrix(k) {
     // (each spec states its document at a version: a corrected one may say something else)
     await spec.fill(v)(p);
     await k.bankIfAsked(p);
-    const go2 = dlg.getByRole("button", { name: /Sign and (send into the file|add|replace|send)|^Send$|^Submit$/ }).last();
+    const go2 = dlg.getByRole("button", { name: /Sign and (send into the file|add|replace|send)|^Send$|^Submit$|^Review and sign$/ }).last();
     if (!(await go2.count()) || await go2.isDisabled()) {
       R.gap(`${who.name}: the ${name} can't be signed as typed: ${(await dlg.innerText().catch(() => "")).split("\n").filter(Boolean).slice(-6).join(" / ")}`);
       await p.keyboard.press("Escape").catch(() => {});
