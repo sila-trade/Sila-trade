@@ -1,5 +1,6 @@
 "use client";
 import { afterFilingOn } from "@/lib/sila/env";
+import { testsOwed } from "@/lib/sila/conformity";
 import { atCustoms, canUndoReview } from "@/lib/sila/policy";
 import { HOME } from "@/lib/sila/home";
 import { Suspense, useEffect, useState } from "react";
@@ -174,7 +175,9 @@ function StandsCard({ s, me }: { s: Shipment; me: Me }) {
 
 /** The facts an officer weighs: how complete the file is, how much notice the post had, and who is on it. */
 function PackFacts({ s, me }: { s: Shipment; me: Me }) {
-  const { lang } = useT();
+  const { L, lang } = useT();
+  // the tests an agency still makes in Kuwait that no document on the file answers, while the agencies aren't on Sila
+  const owed = testsOwed(me.st, s);
   const tx = useTx();
   const now = useNow();
   const { done, total } = progress(s);
@@ -193,6 +196,12 @@ function PackFacts({ s, me }: { s: Shipment; me: Me }) {
       <dl className="divide-y divide-line text-[12.5px]">
         {rows.map(([k, v]) => <div key={k} className="flex justify-between gap-4 px-5 py-2.5"><dt className="shrink-0 text-muted">{k}</dt><dd className="min-w-0 text-end">{v}</dd></div>)}
       </dl>
+      {owed.length > 0 && (
+        <div className="border-t border-line px-5 py-2.5 text-[12.5px]">
+          <div className="text-muted">{tx("Further tests", "فحوص إضافية")}</div>
+          <ul className="mt-1 space-y-0.5">{owed.map((x) => <li key={x.en}>{L(x)}</li>)}</ul>
+        </div>
+      )}
       <div className="border-t border-line px-5 py-4"><Parties s={s} st={me.st} /></div>
     </Card>
   );

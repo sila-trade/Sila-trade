@@ -24,6 +24,8 @@ import { useT } from "../i18n-provider";
 import { Badge, btn, Card, cx, field, label, Modal } from "../ui";
 import { amendmentNote, correctable, ItemBadge, laterText, notYet, OrgLine, Progress, questionTag, rel, submitOpen, submitWhy, useNow, useTx } from "./bits";
 import { AgencyNote } from "./agency";
+import { agencyOf } from "@/lib/sila/process";
+import { agenciesOn } from "@/lib/sila/env";
 import { Explain } from "./explain";
 import { docHelp } from "@/lib/sila/terms";
 import { partyLabel, roleOn, seenBy } from "./release";
@@ -398,6 +400,8 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, onBroker, re
                 </select>
               : <span className="inline-flex items-center gap-1">{mine ? <span className="font-medium text-navy-800">{tx("You", "أنتم")}</span> : <OrgLine org={me.st.orgs[it.owner]} />}</span>)}
             {it.addedBy === "credit" && <span>{tx("For the letter of credit", "للاعتماد المستندي")}</span>}
+            {/* while the agencies aren't on Sila, customs gets the goods' own documents: the agency each is for */}
+            {me.ws === "customs" && it.layer === "goods" && !agenciesOn() && agencyOf(it) && <span>{tx(`Required by ${L(agencyOf(it)!)}`, `الجهة المختصة: ${L(agencyOf(it)!)}`)}</span>}
             {it.addedBy === "asked" && it.asker && <span>{it.asker === me.org.id ? tx("Requested by you", "طلبتموه") : tx(`Requested by ${L(partyLabel(me.st, s, it.asker))}`, `بطلب من ${L(partyLabel(me.st, s, it.asker))}`)}</span>}
             {doc && !isOpen(it) ? <span>{it.type === "MANDATE" ? tx("Signed", "وُقّع") : tx("Submitted", "قُدّم")} {fmtDate(doc.at, lang)}</span>
               // with the importer, not sent on yet: a party it isn't sent to sees only that its sender is correcting it (the

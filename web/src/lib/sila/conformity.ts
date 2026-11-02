@@ -2,12 +2,12 @@ import { spellOut } from "./spell";
 import type { Bi } from "../i18n";
 import { fmtDate, kwDay } from "../format";
 import { agencyLines, kucasClass, lineRisk, measuresFor, regimeOf } from "./agency";
-import { authority, BODY, type BodyId, bodyName, citeText, INSTRUMENT } from "./law";
+import { authority, BODY, type BodyId, bodyName, bodyShort, citeText, DESKS, INSTRUMENT } from "./law";
 import { DOC, HALAL_HS, onList } from "./catalog";
 import { docOf, factsOf } from "./engine";
 import { GROUPS, type Group, requirementsAt, type TariffLine, type TestItem } from "./regulation";
 import { lineOf } from "./tariff";
-import { clock } from "./env";
+import { agenciesOn, clock } from "./env";
 import type { DocType, Line, Org, Shipment, State } from "./types";
 
 // Proof of conformity: for each kind of regulated goods on a file, the rule Kuwait applies, the proof it accepts in
@@ -106,7 +106,7 @@ export type Proof = { doc?: DocType; what: Bi; detail?: Bi };
  * is, `testing` when the agency tests, in a line, and `tests` whether the tests below are the way to conformity
  * (`needed`) or only what a sample would be checked for (`if-sampled`).
  */
-export type Standing = { group: Group; lines: Line[]; missing: Proof[]; onFile: Proof[]; testing: Bi; tests: "needed" | "if-sampled" };
+export type Standing = { group: Group; lines: Line[]; missing: Proof[]; onFile: Proof[]; testing: Bi; tests: "needed" | "if-sampled"; held?: true };
 /** The consignment as a whole (KUCAS: one technical inspection report per consignment), then each kind of goods. */
 export type Conformity = { consignment?: { missing?: Proof; onFile?: Proof }; groups: Standing[] };
 
@@ -234,9 +234,34 @@ export function standingOf(st: State, s: Shipment, o: Org): Conformity {
       : top.risk === "high" ? b(`High risk: samples for the lab; the food held until the results. ${sentence(top.reason.en)}`, `خطورة عالية: عينات للمختبر، ويُتحفظ على الغذاء حتى ظهور النتائج. ${sentence(top.reason.ar)}`)
         : top.risk === "unset" ? b(`PAFN's system sets the path: ${either.en}`, `يحدد نظام الهيئة المسار: ${either.ar}`)
           : b(`${top.risk === "medium" ? "Medium" : "Low"} risk: ${either.en}`, `خطورة ${top.risk === "medium" ? "متوسطة" : "منخفضة"}: ${either.ar}`);
-    return { group, lines, missing, onFile, testing, tests: "if-sampled" as const };
+    return { group, lines, missing, onFile, testing, tests: "if-sampled" as const, ...(every || top.risk === "high" ? { held: true as const } : {}) };
   });
   return { consignment, groups };
+}
+
+/**
+ * While the agencies have no desks on Sila, the tests an agency still makes in Kuwait on these goods that no document
+ * on the file answers, for customs as one short line each (the owner, 2 November): PAFN's sampling or inspection of food
+ * on arrival; PAI's inspection at the port, or its test of a sample, where the KUCAS report isn't on the file; another
+ * body's tests before release where the documents its law asks aren't. A test a document on the file covers isn't one.
+ */
+export function testsOwed(st: State, s: Shipment): Bi[] {
+  if (agenciesOn()) return [];
+  const out: Bi[] = [];
+  for (const [id, numbers] of Object.entries(DESKS)) {
+    const body = id as BodyId, who = bodyShort(body);
+    const o = { id, kind: "agency", name: bodyName(body), short: who, agencies: numbers, country: "KW", city: { en: "", ar: "" } } as unknown as Org;
+    if (!agencyLines(st, s, o).length) continue;
+    const { consignment, groups } = standingOf(st, s, o);
+    if (consignment?.missing) out.push(b(`${who.en} inspects the shipment at the port: no inspection report on the file`, `تفحص ${who.ar} الشحنة في المنفذ: لا تقرير فحص في الملف`));
+    for (const g of groups) {
+      if (g.group.scheme === "food") out.push(g.held ? b(`${who.en} takes samples from this shipment and holds the food until the results`, `تسحب ${who.ar} عينات من هذه الشحنة، ويُتحفّظ على الغذاء حتى ظهور النتائج`)
+        : b(`${who.en} inspects the food on arrival, with samples for its laboratory as the risk calls for`, `تفحص ${who.ar} الغذاء عند الوصول، مع عينات لمختبرها بحسب درجة الخطورة`));
+      else if ((g.group.scheme === "kucas" || g.group.scheme === "gcc") && g.tests === "needed") out.push(b(`${who.en} tests a sample on arrival: no lab test report on the file`, `تختبر ${who.ar} عينة عند الوصول: لا تقرير اختبار في الملف`));
+      else if (g.group.scheme === "law" && g.group.tests.length && g.missing.length) out.push(b(`${who.en} tests the goods before release, as its law sets`, `تختبر ${who.ar} البضاعة قبل الإفراج كما ينص قانونها`));
+    }
+  }
+  return [...new Map(out.map((x) => [x.en, x])).values()];
 }
 
 // a reason as its own sentence: capital first, one full stop

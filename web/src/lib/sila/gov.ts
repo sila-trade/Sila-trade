@@ -6,6 +6,7 @@ import type { DocType, Org, Shipment, State } from "./types";
 import { valuationUses } from "./value";
 import { CARRIAGE_TYPES, originGroup } from "./catalog";
 import { askerOfDoc } from "./engine";
+import { agenciesOn } from "./env";
 
 // What customs and each agency use from a file, by Kuwait's import procedure. Customs clears the goods on the
 // commercial invoice, the packing list, the certificate of origin, the transport document and the shipping agent's
@@ -65,7 +66,12 @@ export function lawAsks(st: Pick<State, "orgs">, s: Shipment, org: string): DocT
   return docsAsked(authority(o), lines, { mode: s.mode, ...(s.origin?.country ? { originGroup: originGroup(s.origin.country) } : {}) });
 }
 /** A kind of document this government party works with, on this file. */
-const usesHere = (st: Pick<State, "orgs">, s: Shipment, org: string, type: DocType) => govUses(st, org).includes(type) || lawAsks(st, s, org).includes(type);
+/**
+ * While the agencies have no desks on Sila, customs is the one government party on the file: it gets the documents the
+ * goods' own rules ask for, the tests and certificates an agency checks (the owner, 2 November).
+ */
+const forTheAgencies = (s: Shipment, org: string, type: DocType) => org === CUSTOMS && !agenciesOn() && s.checklist.some((i) => i.type === type && i.layer === "goods");
+const usesHere = (st: Pick<State, "orgs">, s: Shipment, org: string, type: DocType) => govUses(st, org).includes(type) || lawAsks(st, s, org).includes(type) || forTheAgencies(s, org, type);
 
 /** The kinds of document a government party uses. */
 export function govUses(st: Pick<State, "orgs">, org: string): DocType[] {
