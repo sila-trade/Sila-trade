@@ -497,12 +497,17 @@ function matrix(k) {
     const kw = (who.country ?? R.f[who.key]?.country) === "KW" || /W\.L\.L\.|K\.S\.C/.test(who.name);
     if (kw) await k.papers(p, PW, "/trade/papers").catch(() => 0);
     else {
-      await k.giveChecklist(p, `/request/?t=${who.token}`, PW, { registryNo: who.reg ?? "REG-1", authority: "Registrar of companies", issued: day(-60), signatory: who.signer, title: "Director", iban: who.iban ?? "00112233445566", bank: who.bankName ?? "Its bank" }).catch(() => {});
+      // (its account as its bank holds it: an IBAN where banks use them, else the account number with its bank's SWIFT code)
+      const cast = R.f[who.key] ?? {}, bk = cast.bank ?? {};
+      await k.giveChecklist(p, `/request/?t=${who.token}`, PW, { registryNo: who.reg ?? cast.reg ?? "REG-1", authority: "Registrar of companies", issued: day(-60), signatory: who.signer, title: "Director",
+        iban: who.iban ?? bk.account ?? "6222021001123456", bank: who.bankName ?? (bk.name ? `${bk.name}${bk.bic ? `, SWIFT ${bk.bic}` : ""}` : `Its bank, SWIFT ABCD${(cast.country ?? "GB").slice(0, 2)}22`) }).catch(() => {});
     }
     // Sila's reviewer verifies it: a run with the reviewer signed in does it, a hosted run has none (it says so)
     if (k.admin) {
       await k.verifyApp(k.admin, who.name, "Registry record checked: active", who.key === "supplier" ? "maker" : undefined).catch(() => {});
-      R.log(who, "registers for the eBL from its link and gives its company's papers; Sila's reviewer verifies it");
+      const org = Object.values((await k.state(p).catch(() => null))?.orgs ?? {}).find((o) => o.name?.en === who.name);
+      if (org?.verified === "verified") R.log(who, "registers for the eBL from its link and gives its company's papers; Sila's reviewer verifies it");
+      else R.gap(`${who.name} registered for the eBL, but Sila's reviewer couldn't verify it (it shows ${org?.verified ?? "no record"}): ${(await main(p).catch(() => "")).split("\n").filter((l) => /Not done|verif/i.test(l)).slice(0, 3).join(" / ")}`);
     } else R.log(who, "registers for the eBL from its link and gives its company's papers; it waits for Sila's reviewer (no reviewer in this run)");
     return true;
   }
