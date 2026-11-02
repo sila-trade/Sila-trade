@@ -34,6 +34,9 @@ Every product, design and engineering decision should move us toward that goal. 
   (`web/tests/e2e`, `--e2e`): the demo is retired; screens are checked by the live suites (`web/tests/e2e-live`) in CI's release run.
   Never run every suite, and never chase a failure in a suite the change doesn't reach: name it in the report and move
   on. One server lane alone: `node server/scripts/test.mjs core|db`. Don't rerun what already passed on the same code.
+- **What runs where:** `docs/build/RELEASES.md` says what Production and Test run and what waits; update it with every
+  release. `main` moves only through its gate: CI's release run passed on that commit, it is live on Test, the owner saw
+  it there, and the owner said to ship it.
 - **One release at a time, on the owner's word; Actions minutes are paid for.** Changes collect as commits on a
   work-in-progress branch (pushed, which starts no CI), each with only the tests it touches; never push fixes one by one
   to `sila-redesign`. A push there runs CI's quick checks only (about 12 minutes). Once per release: the batch merges into
