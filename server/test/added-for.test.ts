@@ -1,4 +1,5 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { acceptRulebook } from "@core/parties";
 import { COMMANDS } from "@core/actions";
 import { resetEnv, setEnv } from "@core/env";
 import { correctable, submitWhy } from "@core/plan";
@@ -127,7 +128,7 @@ describe("an eBL with no shipping agent on the file", () => {
   it("is surrendered to the line that issued it", () => {
     const FILE = "SF-26-0415";
     const f = st.shipments.find((x) => x.id === FILE)!;
-    for (const o of ["kap", "siam", "pearl"]) st.orgs[o].eblTerms = AT;
+    for (const o of ["kap", "siam", "pearl"]) acceptRulebook(st.orgs[o], "test", AT);
     const base = st.docs[f.checklist.find((i) => i.type === "BL")!.doc!];
     const doc: Doc = { ...base, id: "d-ebl-x", type: "EBL", number: "PGL-EBL-X" };
     doc.ebl = { carrier: "pearl", form: "to_order", state: "active", holder: "kap", platform: { en: "Sila", ar: "صلة" }, steps: [{ at: AT, kind: "issued", by: "pearl", to: "kap" }] };
@@ -144,7 +145,7 @@ describe("an eBL with no shipping agent on the file", () => {
   it("goes to the file's shipping agent once it is on Sila, and to the line while it isn't", () => {
     const FILE = "SF-26-0415";
     const f = st.shipments.find((x) => x.id === FILE)!;
-    for (const o of ["kap", "siam", "pearl"]) st.orgs[o].eblTerms = AT;
+    for (const o of ["kap", "siam", "pearl"]) acceptRulebook(st.orgs[o], "test", AT);
     const base = st.docs[f.checklist.find((i) => i.type === "BL")!.doc!];
     const doc: Doc = { ...base, id: "d-ebl-y", type: "EBL", number: "PGL-EBL-Y" };
     doc.ebl = { carrier: "pearl", form: "to_order", state: "active", holder: "kap", platform: { en: "Sila", ar: "صلة" }, steps: [{ at: AT, kind: "issued", by: "pearl", to: "kap" }] };

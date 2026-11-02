@@ -184,7 +184,7 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   nameBank: spec(t(id, z.union([id, newParty])), (a) => ({ files: [a[0] as string], orgs: typeof a[1] === "string" ? [a[1]] : [], partyEmails: partyEmail(a[1], "bank") }), { ws: ["trade"] }),
   nameSupplier: spec(t(id, z.union([id, newParty])), (a) => ({ files: [a[0] as string], orgs: typeof a[1] === "string" ? [a[1]] : [], ...(typeof a[1] === "object" ? { orgEmail: (a[1] as { email: string }).email } : {}) }), { ws: ["trade"] }),
   presentBankSet: spec(t(id, id, text(200)), onFile, { link: true }),
-  presentAsTheyAre: spec(t(id), onFile, { link: true }),
+  presentAsTheyAre: spec(t(id, z.boolean().optional(), z.boolean().optional()), onFile, { link: true }),
   // the supplier's answer to the order, and the collecting bank's to the collection (on their links or in their accounts)
   answerOrder: spec(t(id, z.boolean(), text(500).optional()), onFile, { link: true }),
   // the supplier's answer to a change to the order it accepted, and the importer's side withdrawing one it hasn't answered
@@ -282,6 +282,7 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   // the line or its agent answers on its own account or its link (an eBL passes only between companies on Sila)
   answerSurrender: spec(t(id, id, z.boolean(), text(500).optional()), onFile, { link: true }),
   askAmendment: spec(t(id, text(1000)), onFile, { ws: ["trade", "broker"] }),
+  endBlAmendment: spec(t(id, text(500).optional()), onFile, { link: true }),
 
   // ---- the broker's declaration
   returnItem: spec(t(id, id, bi), onFile, { ws: ["trade", "broker"] }),

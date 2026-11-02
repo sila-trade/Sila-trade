@@ -35,8 +35,10 @@ export type Org = {
     customsCode?: string;
     /** a bank's business identifier code (ISO 9362) and any company's legal entity identifier (ISO 17442), given with its papers */
     bic?: string; lei?: string };
-  /** Accepted Sila's eBL terms (needed to issue or hold an eBL). */
+  /** When the company first accepted Sila's eBL terms (eblRulebook says which version, and by whom). */
   eblTerms?: string;
+  /** the eBL Rulebook version the company accepted, by whose signature and when (accepted again on a new version) */
+  eblRulebook?: { version: string; by: string; at: string };
   /**
    * A licensed plant's industrial exemption certificate from the Public Authority for Industry: its number, the day it
    * was issued, and the tariff codes (or headings) of the inputs it exempts from duty (GCC Unified Industrial
@@ -535,7 +537,9 @@ export type BlForm = {
   notes: { at: string; by: string; text: string }[]; // the shipper's change requests, the holder's amendment requests
   version: number;
   doc?: string;
-  amend?: { at: string; by: string; text: string };
+  /** an amendment its holder asked: the bill as it stood when issued (`was`), restored if the issuer declines it or
+   * the holder withdraws it before the issuer reissues */
+  amend?: { at: string; by: string; text: string; was?: Omit<BlForm, "amend" | "notes"> };
 };
 
 export type ItemState = "to_submit" | "in_review" | "checked" | "needs_correction";

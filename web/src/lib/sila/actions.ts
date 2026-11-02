@@ -19,14 +19,14 @@ import { handChecks, highOn, reviewOf, reviewSummary } from "./review";
 import { PERIODS } from "./periods";
 import { bankAsks } from "./credit";
 import { dutyOnFiling } from "./filing";
-import { actName, actTo, titleNextNow, docsWithBank, advancePending, BEFORE_PAYMENT, heldBack, heldForAdvance, heldForProforma, proformaPending, adviceLine, adviceTotal, requestName, refIn, dueFrom, instructionWhat, unpaidAdvice, unpaidInstruction, returnFreeFrom, UNPAID_WAIT_DAYS, againstTerms, BANK_DOCS, bankCalls, bankSetDocs, collectionDue, importerAsk, maturityFrom, maturityOf, tenorText, DISPOSAL, examineBy, notForBank, creditAsks, creditConfirmed, creditOf, heldForCredit, nextActs, presentBy, presentationDue, awaitingOriginals, shortDue, shortList, shortOwed } from "./bank";
+import { actName, actTo, eblWithPresentation, titleNextNow, docsWithBank, advancePending, BEFORE_PAYMENT, heldBack, heldForAdvance, heldForProforma, proformaPending, adviceLine, adviceTotal, requestName, refIn, dueFrom, instructionWhat, unpaidAdvice, unpaidInstruction, returnFreeFrom, UNPAID_WAIT_DAYS, againstTerms, BANK_DOCS, bankCalls, bankSetDocs, collectionDue, importerAsk, maturityFrom, maturityOf, tenorText, DISPOSAL, examineBy, notForBank, creditAsks, creditConfirmed, creditOf, heldForCredit, nextActs, presentBy, presentationDue, awaitingOriginals, shortDue, shortList, shortOwed } from "./bank";
 import { atBank, kwBank, reservedEmail, TEST_BANK } from "./banks";
 import { type BriefFigures, monthName } from "./brief";
 import { isAdmin, isLicensed } from "./roles";
 import { sendsFor, addsFor, approveBlockers, fileBlockers, outcomeBlockers, prepareBlockers, submitBlockers } from "./procedure";
 import { flag, need, needNone, type Blocker } from "./refuse";
-import { messageable, askRefusal, canUndoReview, shareTargets, canAskDocument, canAddSupplier, canChooseSender, senderChoosable, canAskFinancing, canAnswerFinancing, canRecordSale, financeable, saleBeforeRelease, canHandOver, handTargets, canReleaseByTelex, canSetCarriage, bankJoined, creditsToDraw, remindable, canRecordGuarantee, canReturnGuarantee, canReceiveBills, canRecordDutyExempt, exemptLines, canReturnOriginals, canRecordAfterFiling, canConfirmBalance, canConfirmPayment, canMarkPaid, canMarkBalancePaid, canRecordRelease, canOpenAsked, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canAskImporter, canPlanAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, claimsAccount, canClearFiles, canRecordExemption, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canCloseCompany, seatEndBlock, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canAnswerShipment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, eblActive, canSendEblAway, canAnswerSurrender, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerOrderChange, canWithdrawOrderChange, canAnswerCollection, canReleaseGoods, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment, declinableAs, bankHolds, creditStands, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel, canRecordBankReleaseFromNotice, canSetBackstop, canRecordStep, canAddInvoice, canNameBroker, canOpenJoinLink, canCloseJoinLink, canDecideJoin, joinLinkOpen } from "./policy";
-import { byHand, NAMES_SIGNERS, namedAs, partAr, surrenderee, validBic, validCarrierCode, validLei } from "./parties";
+import { messageable, canWithdrawBlAmendment, askRefusal, canUndoReview, shareTargets, canAskDocument, canAddSupplier, canChooseSender, senderChoosable, canAskFinancing, canAnswerFinancing, canRecordSale, financeable, saleBeforeRelease, canHandOver, handTargets, canReleaseByTelex, canSetCarriage, bankJoined, creditsToDraw, remindable, canRecordGuarantee, canReturnGuarantee, canReceiveBills, canRecordDutyExempt, exemptLines, canReturnOriginals, canRecordAfterFiling, canConfirmBalance, canConfirmPayment, canMarkPaid, canMarkBalancePaid, canRecordRelease, canOpenAsked, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canAskImporter, canPlanAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, claimsAccount, canClearFiles, canRecordExemption, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canCloseCompany, seatEndBlock, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canAnswerShipment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, eblActive, canSendEblAway, canAnswerSurrender, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerOrderChange, canWithdrawOrderChange, canAnswerCollection, canReleaseGoods, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment, declinableAs, bankHolds, creditStands, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel, canRecordBankReleaseFromNotice, canSetBackstop, canRecordStep, canAddInvoice, canNameBroker, canOpenJoinLink, canCloseJoinLink, canDecideJoin, joinLinkOpen } from "./policy";
+import { acceptRulebook, byHand, NAMES_SIGNERS, rulebookAccepted, namedAs, partAr, surrenderee, validBic, validCarrierCode, validLei } from "./parties";
 import { bankAtWork, bankSpace, commercialSet, CUSTOMS, docsOn, inForce, needsDoc, releasePlan, seesChecklist, seesDoc, toRelease, usersOf, getsLater } from "./view";
 import type { MailKind } from "./mail";
 import { DUTY_BASES, MODES, SHORTS } from "./types";
@@ -1954,7 +1954,7 @@ export function answerBl(st: State, a: Actor, shipId: string, approve: boolean, 
   addEvent(s, now(), approve ? b(`${orgName(st, a.org).en} approved the draft ${billOn(s).en}`, `اعتمد ${orgName(st, a.org).ar} مسودة سند الشحن`) : b(`${orgName(st, a.org).en} asked for a change: ${note.trim()}`, `طلب ${orgName(st, a.org).ar} تعديلاً: ${note.trim()}`), nameOf(st, a));
 }
 
-/** Can this company hold or issue an eBL: verified, having accepted Sila's eBL terms (or accepting them now). */
+/** Can this company hold or issue an eBL: verified, having accepted Sila's eBL Rulebook (or accepting it now, by its signature). */
 export { eblReady };
 // a shipped bill is issued once the goods are on board (a day's grace for a port ahead of Kuwait)
 export const onBoardYet = (bl: { onBoard?: string }) => !bl.onBoard || kwDay(bl.onBoard) <= kwDay(new Date(clock() + 864e5).toISOString());
@@ -2034,7 +2034,9 @@ export function issueBl(st: State, a: Actor, shipId: string, kind: BlKind, accep
   need(kind === "ebl", "upload_only", UPLOAD_ONLY.en, UPLOAD_ONLY.ar);
   need(eblOn(), "ebl_off", EBL_OFF.en, EBL_OFF.ar);
   need(eblReady(st, a.org) && eblReady(st, bl.toOrder ? bl.shipper : bl.consignee), "not_verified", "An eBL is issued only between companies Sila has verified", "لا يصدر سند الشحن الإلكتروني إلا بين شركات وثّقتها صلة");
-  if (acceptTerms) st.orgs[a.org].eblTerms ??= now();
+  // the issuer's signature accepts Sila's eBL Rulebook for its company, once a version (eBL Rulebook, 2.2)
+  if (acceptTerms) acceptRulebook(st.orgs[a.org], a.person, now());
+  need(rulebookAccepted(st.orgs[a.org]), "no_terms", "Accept Sila's eBL Rulebook first: your signature accepts it", "اقبلوا قواعد صلة لسند الشحن الإلكتروني أولاً: يقبلها توقيعكم");
   const t = now();
   const containers = bl.containers.map((c) => c.no).join(", ") || undefined;
   if (amending) {
@@ -2120,9 +2122,10 @@ export function transferEbl(st: State, a: Actor, shipId: string, docId: string, 
     `تظهيرها إلى ${orgName(st, s.importer).ar} إفراج عن المستندات: لا يكون وهي لديكم مرفوضة؛ أعيدوها، أو أوفوا بها أولاً`);
   need(step, "not_next", "That company can't take this eBL now: title follows the bill's form and how the goods are paid for", "لا يمكن لهذه الشركة أن تتسلم سند الشحن الآن: تنتقل الملكية وفق شكل سند الشحن وطريقة الدفع");
   need(!(to === s.importer && a.org === s.bank) || saleBeforeRelease(s), "sale_first", `Record your Murabaha sale of the goods to ${orgName(st, s.importer).en} first: the eBL passes to it once sold`, `سجّلوا أولاً بيعكم البضاعة مرابحةً إلى ${orgName(st, s.importer).ar}: ينتقل إليها سند الشحن بعد بيعها`);
-  if (acceptTerms) st.orgs[a.org].eblTerms ??= now();
   need(eblReady(st, a.org) && eblReady(st, to), "not_verified", "An eBL passes only between companies Sila has verified", "لا ينتقل سند الشحن الإلكتروني إلا بين شركات وثّقتها صلة");
-  need(!!st.orgs[a.org].eblTerms, "no_terms", "Accept Sila's eBL terms first", "اقبلوا شروط صلة لسند الشحن الإلكتروني أولاً");
+  // the holder's signature accepts Sila's eBL Rulebook for its company, once a version (eBL Rulebook, 2.2)
+  if (acceptTerms) acceptRulebook(st.orgs[a.org], a.person, now());
+  need(rulebookAccepted(st.orgs[a.org]), "no_terms", "Accept Sila's eBL Rulebook first: your signature accepts it", "اقبلوا قواعد صلة لسند الشحن الإلكتروني أولاً: يقبلها توقيعكم");
   need(step.kind !== "return" || note.trim(), "no_reason", "Say why the documents are refused", "اذكروا سبب رفض المستندات");
   const t = now();
   // against acceptance, the bank endorsing it to the importer records the draft accepted, with its maturity
@@ -2225,7 +2228,8 @@ export function askAmendment(st: State, a: Actor, shipId: string, text: string) 
   need(text.trim(), "no_text", "Say what to amend", "اذكروا التعديل المطلوب");
   const holder = doc.ebl ? doc.ebl.state === "active" && doc.ebl.holder === a.org : a.org === s.importer || a.org === s.broker;
   need(holder, "not_holder", "Only the bill's holder asks for an amendment", "لا يطلب التعديل إلا حامل سند الشحن");
-  s.bl.amend = { at: now(), by: a.person, text: text.trim() };
+  const { amend: _a, notes: _n, ...was } = s.bl;
+  s.bl.amend = { at: now(), by: a.person, text: text.trim(), was: structuredClone(was) };
   s.bl.notes.push({ at: now(), by: a.person, text: text.trim() });
   s.bl.state = "draft";
   notify(st, "trade", s.bl.issuer, b(`Amendment asked on ${billOn(s).en} ${s.bl.number}`, `طُلب تعديل سند الشحن ${s.bl.number}`), { en: text.trim(), ar: text.trim() }, `/trade/shipment/?id=${s.id}`, { mail: "bill_of_lading" });
@@ -2233,6 +2237,34 @@ export function askAmendment(st: State, a: Actor, shipId: string, text: string) 
   const it = blItemOf(s);
   if (it) requestOf(st, s, s.bl.issuer, a.org, [it.key]);
   addEvent(s, now(), b(`Amendment asked: ${text.trim()}`, `طُلب تعديل: ${text.trim()}`), nameOf(st, a));
+}
+
+/**
+ * The amendment asked of the bill's issuer ends without a new version: the issuer declines it, with its reason, or the
+ * holder that asked withdraws it, before the issuer reissues. The bill stands as issued (any draft change is dropped),
+ * and an eBL passes on or is surrendered again (eBL Rulebook, 11.3).
+ */
+export function endBlAmendment(st: State, a: Actor, shipId: string, reason = "") {
+  const s = ship(st, shipId);
+  need(s.bl?.amend, "no_amendment", "No amendment is asked", "لا يوجد تعديل مطلوب");
+  const issuer = a.org === s.bl.issuer;
+  need(issuer || canWithdrawBlAmendment(st, s, a), "not_yours", "Only the bill's issuer declines an amendment, or its holder withdraws it", "لا يعتذر عن التعديل إلا مُصدِر سند الشحن، ولا يسحبه إلا حامله");
+  const why = reason.trim().slice(0, 500);
+  need(!issuer || why, "no_reason", "Say why you decline it", "اذكروا سبب الاعتذار");
+  const { text, was, by } = s.bl.amend;
+  if (was) Object.assign(s.bl, was);
+  s.bl.state = "issued";
+  delete s.bl.amend;
+  const t = now(), who = orgName(st, a.org);
+  const asker = st.people[by]?.org;
+  if (issuer) {
+    addEvent(s, t, b(`${who.en} declined the amendment asked (${text}): ${why}`, `اعتذر ${who.ar} عن التعديل المطلوب (${text}): ${why}`), nameOf(st, a));
+    if (asker) notify(st, wsOf(st, asker), asker, b(`Amendment declined · ${s.bl.number}`, `اعتُذر عن التعديل · ${s.bl.number}`), b(`${why}. The bill stands as issued.`, `${why}. ويبقى السند كما صدر.`), fileHref(wsOf(st, asker), s.id), { mail: "decision" });
+  } else {
+    addEvent(s, t, b(`Amendment withdrawn by ${who.en}: ${text}`, `سحب ${who.ar} طلب التعديل: ${text}`), nameOf(st, a));
+    notify(st, wsOf(st, s.bl.issuer), s.bl.issuer, b(`Amendment withdrawn · ${s.bl.number}`, `سُحب طلب التعديل · ${s.bl.number}`), b(`${who.en} withdrew it. The bill stands as issued.`, `سحبه ${who.ar}، ويبقى السند كما صدر.`), fileHref(wsOf(st, s.bl.issuer), s.id), { mail: "update" });
+  }
+  audit(st, a, wsOf(st, a.org), issuer ? b(`Declined the amendment on ${s.id}`, `اعتذر عن التعديل في ${s.id}`) : b(`Withdrew the amendment on ${s.id}`, `سحب طلب التعديل في ${s.id}`));
 }
 
 /**
@@ -3830,13 +3862,22 @@ function presentDocs(st: State, a: Actor, s: Shipment, docs: string[], auto: boo
  * The seller presents the documents as they are, signed, where Sila's pre-check found something in them: its call,
  * on the file, and the bank examines them as it would any presentation (UCP 600 Art. 14, 16).
  */
-export function presentAsTheyAre(st: State, a: Actor, shipId: string) {
+export function presentAsTheyAre(st: State, a: Actor, shipId: string, withEbl = false, acceptTerms = false) {
   const s = ship(st, shipId);
   need(canPresentNow(st, s, a), "not_seller", "Only the seller presents its documents to the bank", "لا يقدّم المستندات إلى البنك إلا البائع");
   const due = presentationDue(st, s, now());
   need(due, "not_due", "The documents aren't all in, or they are already with the bank", "لم تكتمل المستندات، أو هي لدى البنك بالفعل");
+  // the eBL the seller holds goes with them, under the same signature, when that bank is its next holder
+  const ebl = withEbl ? eblWithPresentation(st, s, a.org) : undefined;
+  need(!withEbl || ebl, "ebl_not_with_it", "The eBL doesn't go to this bank from you now", "لا ينتقل سند الشحن الإلكتروني منكم إلى هذا البنك الآن");
+  // (all or nothing: what the eBL's passing needs is settled before anything is presented)
+  if (ebl) {
+    need(eblReady(st, a.org) && eblReady(st, ebl.to), "not_verified", "An eBL passes only between companies Sila has verified", "لا ينتقل سند الشحن الإلكتروني إلا بين شركات وثّقتها صلة");
+    need(acceptTerms || rulebookAccepted(st.orgs[a.org]), "no_terms", "Accept Sila's eBL Rulebook first: your signature accepts it", "اقبلوا قواعد صلة لسند الشحن الإلكتروني أولاً: يقبلها توقيعكم");
+  }
   if (due.held.length) goneAhead(st, s, a, "bank:present", due.held.map((r, i) => flag(`precheck_${i}`, `${r.label.en}: ${r.detail.en}`, `${r.label.ar}: ${r.detail.ar}`)), "banks");
   presentDocs(st, a, s, due.docs, false);
+  if (ebl) transferEbl(st, a, shipId, ebl.doc, ebl.to, "", "", acceptTerms);
 }
 
 /**
@@ -7640,7 +7681,7 @@ export const isSigned = (name: string) => (SIGNED as readonly string[]).includes
 
 const RAW = {
   openedLink, createShipment, submitDocument, surrenderEbl, eblToPaper, answerSurrender, sendEblAway, surrenderElsewhere, eblAnswered, askSurrender, surrenderAnswered, receiveEbl, eblIssuedByCarrier, attachEbl, askLine, askForOrder, nameForwarder, nameSupplier, startBl, saveBl, sendBlForCheck,
-  answerBl, issueBl, endorseEbl, transferEbl, nameSellerBank, askAmendment, addDocument, confirmCodes, requestItems, updateDates, addInvoice, dropInvoice,
+  answerBl, issueBl, endorseEbl, transferEbl, nameSellerBank, askAmendment, endBlAmendment, addDocument, confirmCodes, requestItems, updateDates, addInvoice, dropInvoice,
   cancelShipment, sendCreditCancel, answerCreditCancel, recordCreditCancel, deleteShipment, clearFiles, recordExemption, correctDetails, answerOrder, answerOrderChange, withdrawOrderChange, declineRequest, answerCollection, confirmPayment, confirmBalance, markPaid, recordRelease, openAsked, sendAdvice, sendSetOriginals, receiveOriginals, setShared, releaseDocuments, shareWithBank, askImporter, closeBankSpace, releaseGoods, appointBroker, appointBrokerByEmail, setMandateSharing, renewPaper, addPaper, endMandate, inviteOrg,
   papersToAccounts, recheckFiles, retariffFiles, fileUnsigned, inviteClient, inviteBroker, changeEmail, setContact, setCustomsCode, setOwnEmail, acceptAppointment, declineAppointment, acceptShipment, declineShipment, nameBroker, claimAccount, registerCompany, addMember, addPersonAt, renamePersonAt, addOrg, setAccess, removeMember, closeAccount, deleteAccountOf, closeCompany, joined, openJoinLink, closeJoinLink, askToJoin, decideJoin, returnItem,
   prepareDeclaration, approveDeclaration, recordFiled, recordAfterFiling,

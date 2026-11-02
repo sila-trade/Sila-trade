@@ -10,7 +10,7 @@ import type { Me } from "@/lib/sila/me";
 import { refusal } from "@/lib/sila/actions";
 import { leavesFrom, statesOrigin } from "@/lib/sila/engine";
 import { LIVE } from "@/lib/mode";
-import { AGENT, askAmendment, askSurrender, eblToPaper, surrenderElsewhere, surrenderEbl } from "@/lib/sila/store";
+import { AGENT, askAmendment, askSurrender, endBlAmendment, eblToPaper, surrenderElsewhere, surrenderEbl } from "@/lib/sila/store";
 import { byHand, surrenderee } from "@/lib/sila/parties";
 import { heldBy } from "@/lib/sila/bank";
 import type { Doc, EblElsewhere, EblStep, State } from "@/lib/sila/types";
@@ -306,7 +306,8 @@ export function EblTitle({ doc, st, me }: { doc: Doc; st: State; me?: Me }) {
           {me.org.id === ship.importer && <TitlePass s={ship} doc={doc} me={me} />}
           <SendElsewhere doc={doc} ship={ship} me={me} />
           {ship.bl?.doc === doc.id && (ship.bl.amend
-            ? <p className="text-[12px] text-muted">{tx(`Amendment asked: ${ship.bl.amend.text}`, `طُلب تعديل: ${ship.bl.amend.text}`)}</p>
+            ? <div className="flex items-start justify-between gap-3 text-[12px] text-muted"><span>{tx(`Amendment asked: ${ship.bl.amend.text}`, `طُلب تعديل: ${ship.bl.amend.text}`)}</span>
+                <button onClick={() => endBlAmendment(me.actor, ship.id)} className="shrink-0 font-medium text-accent-text">{tx("Withdraw", "اسحبوا الطلب")}</button></div>
             : amend === null
               ? <button onClick={() => setAmend("")} className={cx(btn.ghost, "w-full")}>{tx("Ask for an amendment", "اطلبوا تعديلاً")}</button>
               : <div className="space-y-2"><textarea aria-label={tx("What should change", "ما الذي يجب تعديله")} rows={2} value={amend} onChange={(x) => setAmend(x.target.value)} className={field} placeholder={tx("e.g. The notify party should be our broker", "مثال: يجب أن تكون جهة الإخطار مخلّصنا")} />

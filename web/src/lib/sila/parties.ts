@@ -12,7 +12,7 @@ import type { DocType, Ebl, Org, Shipment, State } from "./types";
 // a named person, to order or to bearer and passes by endorsement or delivery (Art. 178), and the carrier delivers to
 // its lawful holder (Art. 185). The Electronic Transactions Law gives electronic records the effect of paper (Law
 // 20/2014, Art. 3), but leaves out negotiable bills and documents a special law regulates (Art. 2(c), (d)): an eBL on
-// Sila holds between the parties because each of them agreed to deal electronically under Sila's eBL terms (Art. 4–5),
+// Sila holds between the parties because each of them agreed to deal electronically under Sila's eBL Rulebook (Art. 4–5; web/src/lib/legal-ebl.ts),
 // with Sila keeping the one record of who holds it (Art. 9, 11). Banks act under the ICC rules their credit or
 // collection incorporates (UCP 600 with eUCP; URC 522 with eURC). Between platforms, DCSA's standards carry it.
 
@@ -223,6 +223,17 @@ export function titleNext(st: Pick<State, "orgs">, s: Shipment, e: { form: "to_o
       : { to: last.by, kind: "return", why: b("Returned to the presenter: the bank refused the documents", "أُعيدت إلى مقدّمها: رفض البنك المستندات"), cite: ucp("16"), ref: true });
   }
   return out;
+}
+
+/** The eBL Rulebook's version in force (web/src/lib/legal-ebl.ts): a company accepts it before its first act on an eBL. */
+export const EBL_RULEBOOK_VERSION = "1.0";
+/** The company accepted the Rulebook in force. */
+export const rulebookAccepted = (o?: Pick<Org, "eblRulebook">) => o?.eblRulebook?.version === EBL_RULEBOOK_VERSION;
+/** Accepted by the signature of the person taking the company's act on an eBL (eBL Rulebook, 2.2): recorded once a version. */
+export function acceptRulebook(o: Org, person: string, at: string) {
+  if (rulebookAccepted(o)) return;
+  o.eblRulebook = { version: EBL_RULEBOOK_VERSION, by: person, at };
+  o.eblTerms ??= at;
 }
 
 /** The eBL terms every issuer and holder accepts: dealing electronically is by agreement (Law 20/2014, Art. 4–5). */

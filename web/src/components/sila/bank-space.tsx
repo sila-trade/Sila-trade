@@ -382,7 +382,7 @@ export function SellerBankLine({ s, me }: { s: Shipment; me: Me }) {
   const sorted = credit ? [credit, ...banks.filter((o) => o.id !== credit.id)] : banks;
   if (!open) return (
     <button type="button" onClick={() => setOpen(true)} className="text-[12.5px] font-medium text-accent-text">
-      {s.payment === "lc" ? tx("Present through your bank (optional)", "التقديم عبر بنككم (اختياري)") : tx("Send through your remitting bank (optional)", "الإرسال عبر بنككم المرسِل (اختياري)")}
+      {s.payment === "lc" ? tx("Present through your own bank instead", "التقديم عبر بنككم بدلاً من ذلك") : tx("Send through your own remitting bank instead", "الإرسال عبر بنككم المرسِل بدلاً من ذلك")}
     </button>
   );
   return (

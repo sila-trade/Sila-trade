@@ -573,6 +573,13 @@ export const canDeclineAmendment = (st: St, s: Shipment, a: Actor, it: { type: s
  * proforma in) and the importer has named the bank that collects, which the instruction names; changed until its
  * documents go for collection.
  */
+/** The holder that asked an amendment of the bill withdraws it, while the issuer hasn't reissued (an eBL's holder; on paper
+ * the importer or its broker, who asked it). */
+export const canWithdrawBlAmendment = (st: Pick<State, "docs" | "people">, s: Shipment, a: Actor) => {
+  if (!s.bl?.amend) return false;
+  const doc = s.bl.doc ? st.docs[s.bl.doc] : undefined;
+  return doc?.ebl ? doc.ebl.state === "active" && doc.ebl.holder === a.org : a.org === s.importer || a.org === s.broker;
+};
 export const canSetCollectionTerms = (st: St & { bankSets?: { shipment: string; org: string; to?: string; declined?: unknown }[] }, s: Shipment, a: Actor) =>
   bankingLive(s) && s.payment === "cad" && a.org === s.exporter && !!person(st, a) && !!s.bank && !proformaPending(s)
   && !(st.bankSets ?? []).some((x) => x.shipment === s.id && x.org === s.exporter && !!x.to && !x.declined);

@@ -3,18 +3,21 @@ import Link from "next/link";
 import { useState } from "react";
 import { CircleCheck, CircleDashed, Send, TriangleAlert } from "lucide-react";
 import { fmtDate } from "@/lib/format";
-import { answersCall, bankCalls, creditConfirmed, creditOf, examineBy, presentationDue, presentBy } from "@/lib/sila/bank";
+import { answersCall, bankCalls, creditConfirmed, creditOf, eblWithPresentation, examineBy, presentationDue, presentBy } from "@/lib/sila/bank";
 import { docAs } from "@/lib/sila/catalog";
 import { clock } from "@/lib/sila/env";
 import type { Me } from "@/lib/sila/me";
 import { collectingOf } from "@/lib/sila/engine";
 import { canPresentNow, canSendSetOriginals } from "@/lib/sila/policy";
+import { eblReady } from "@/lib/sila/kyb";
 import { presentAsTheyAre } from "@/lib/sila/store";
 import type { Shipment } from "@/lib/sila/types";
 import { SignDrawer } from "../sign-drawer";
 import { useT } from "../i18n-provider";
 import { btn, Card, CardHeader, cx } from "../ui";
 import { useTx } from "./bits";
+import { RulebookNote, useRulebookField } from "./rulebook";
+import { rulebookAccepted } from "@/lib/sila/parties";
 import { SendOriginalsForm, setStanding } from "./bank-acts";
 import { bankSetHref } from "@/lib/sila/plan";
 import { owns } from "@/lib/i18n";
@@ -62,6 +65,7 @@ export function PresentToBank({ s, me, token, className }: { s: Shipment; me: Me
   const { L, lang } = useT();
   const tx = useTx();
   const [signing, setSigning] = useState(false);
+  const rulebookField = useRulebookField(me.org);
   const st = me.st;
   if (me.org.id !== s.exporter || !(s.payment === "lc" ? creditConfirmed(st, s) : s.payment === "cad")) return null;
   const lc = s.payment === "lc";
@@ -72,6 +76,12 @@ export function PresentToBank({ s, me, token, className }: { s: Shipment; me: Me
   const last = lc ? presentBy(st, s) : undefined;
   const ref = creditOf(st, s)?.ref;
   const can = canPresentNow(st, s, me.actor);
+  // the eBL the seller holds goes with the documents, under the same signature, when the bank is its next holder
+  const ebl = eblWithPresentation(st, s, me.org.id);
+  const eblGoes = !!ebl && eblReady(st, me.org.id) && eblReady(st, ebl.to);
+  const eblDoc = ebl ? st.docs[ebl.doc] : undefined;
+  // the signature accepts Sila's eBL Rulebook for the company too, once a version (eBL Rulebook, 2.2)
+  const termsLine = eblGoes && <RulebookNote org={me.org} className="mt-3 text-[12.5px] text-muted" />;
   // presented: where the bank stands on them, and the set itself
   if (set && !due) {
     const by = lc ? examineBy(set) : undefined;
@@ -105,11 +115,13 @@ export function PresentToBank({ s, me, token, className }: { s: Shipment; me: Me
           <p className="mt-2.5 text-muted">{due.held.every((r) => r.credit) ? tx(`Once the credit is amended they go to ${bank}. Or present them as they are: ${bank} decides whether to take them up.`, `بعد تعديل الاعتماد تُرسل إلى ${bank}. أو قدّموها كما هي، ويقرّر ${bank} قبولها.`)
             : due.held.some((r) => r.credit) ? tx(`Correct the document, and ask ${buyerName} to have the credit amended for the rest; then they go to ${bank}. Or present them as they are: ${bank} decides whether to take them up.`, `صحّحوا المستند، واطلبوا من ${buyerName} تعديل الاعتماد في الباقي؛ ثم تُرسل إلى ${bank}. أو قدّموها كما هي، ويقرّر ${bank} قبولها.`)
             : tx(`Correct the document and they go to ${bank} as corrected. Or present them as they are: ${bank} decides whether to take them up.`, `صحّحوا المستند فتُرسل إلى ${bank} مصحّحة. أو قدّموها كما هي، ويقرّر ${bank} قبولها.`)}</p>
-          {can && <button onClick={() => setSigning(true)} className={cx(btn.secondary, "mt-3")}><Send className="size-4 rtl:-scale-x-100" />{tx("Present them as they are", "قدّموها كما هي")}</button>}
+          {can && termsLine}
+          {can && <button onClick={() => setSigning(true)} className={cx(btn.secondary, "mt-3")}><Send className="size-4 rtl:-scale-x-100" />{eblGoes ? tx("Present them as they are, with the eBL", "قدّموها كما هي مع سند الشحن الإلكتروني") : tx("Present them as they are", "قدّموها كما هي")}</button>}
         </div>
       ) : due ? (
         <div className="border-t border-line px-5 py-3.5">
-          {can && <button onClick={() => setSigning(true)} className={btn.primary}><Send className="size-4 rtl:-scale-x-100" />{tx(`Present them to ${bank}`, `قدّموها إلى ${bank}`)}</button>}
+          {can && termsLine}
+          {can && <button onClick={() => setSigning(true)} className={cx(btn.primary, termsLine ? "mt-3" : "")}><Send className="size-4 rtl:-scale-x-100" />{eblGoes ? tx(`Present them to ${bank} with the eBL`, `قدّموها إلى ${bank} مع سند الشحن الإلكتروني`) : tx(`Present them to ${bank}`, `قدّموها إلى ${bank}`)}</button>}
         </div>
       ) : s.bank ? <Calls s={s} me={me} /> : null}
       {due && (
@@ -120,9 +132,11 @@ export function PresentToBank({ s, me, token, className }: { s: Shipment; me: Me
             ...(ref ? [{ label: tx("Credit", "الاعتماد"), value: ref, mono: true }] : []),
             { label: tx("Documents", "المستندات"), value: due.docs.map((d) => L(docAs(s, st.docs[d]))).join(tx(", ", "، ")) },
             ...(due.held.length ? [{ label: tx("Found by Sila's check", "ما وجده فحص صلة"), value: due.held.map((r) => L(r.label)).join(tx(", ", "، ")) }] : []),
+            ...(eblGoes ? rulebookField : []),
+            ...(eblGoes && eblDoc ? [{ label: ebl!.hand ? tx("eBL handed over", "سند الشحن الإلكتروني المسلَّم") : tx("eBL endorsed", "سند الشحن الإلكتروني المظهَّر"), value: `${eblDoc.number} → ${bank}`, mono: true }] : []),
           ]}
           confirmLabel={tx("Sign and present", "وقّعوا وقدّموا")}
-          onSigned={() => { presentAsTheyAre(me.actor, s.id); setSigning(false); }} />
+          onSigned={() => { presentAsTheyAre(me.actor, s.id, eblGoes, eblGoes && !rulebookAccepted(me.org)); setSigning(false); }} />
       )}
     </Card>
   );

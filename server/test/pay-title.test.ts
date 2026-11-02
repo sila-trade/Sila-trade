@@ -4,7 +4,7 @@ import { nextActs, presentationDue } from "@core/bank";
 import { isActionable, isOpen } from "@core/engine";
 import { originGroup } from "@core/catalog";
 import { resetEnv, setEnv } from "@core/env";
-import { titleNext } from "@core/parties";
+import { titleNext, acceptRulebook } from "@core/parties";
 import { planFor, type Plan } from "@core/plan";
 import { approveBlockers, billAtBank, prepareBlockers, refusals, submitBlockers } from "@core/procedure";
 import { seed } from "@core/seed";
@@ -114,8 +114,8 @@ beforeEach(() => {
   resetEnv(); now = AT; n = 1; problems = []; setEnv({ fabricate: false, now: () => now });
   st = seed(iso(AT));
   // the importer's bank and the parties an eBL passes through are registered on Sila and accepted its eBL terms
-  st.orgs.qibla = { ...st.orgs.qibla, member: true, eblTerms: iso(AT) };
-  for (const o of ["gulf", "ningbo", "pearl", "gma"]) st.orgs[o].eblTerms = iso(AT);
+  st.orgs.qibla = { ...st.orgs.qibla, member: true }; acceptRulebook(st.orgs.qibla, "test", iso(AT));
+  for (const o of ["gulf", "ningbo", "pearl", "gma"]) acceptRulebook(st.orgs[o], "test", iso(AT));
 });
 
 describe("payment and title, every combination", () => {

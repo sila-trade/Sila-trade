@@ -2,7 +2,8 @@ import fs from "node:fs";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS as ACTS, isSigned, type Entered, type NewParty, type NewShipment } from "@core/actions";
 import { type EndStep, endingOf, stepNow } from "@core/ending";
-import { creditPending, actName, againstTerms, bankSetDocs, creditOf, dueFrom, heldBack, importerAsk, maturityFrom, maturityOf, nextActs, notIn, presentationDue, presentBy, returnFreeFrom, titleNextNow, unpaidInstruction } from "@core/bank";
+import { creditPending, actName, againstTerms, bankSetDocs, creditOf, dueFrom, heldBack, importerAsk, maturityFrom, maturityOf, nextActs, notIn, presentationDue, presentBy, eblWithPresentation, returnFreeFrom, titleNextNow, unpaidInstruction } from "@core/bank";
+import { EBL_RULEBOOK_VERSION } from "@core/parties";
 import { entryKind } from "@core/catalog";
 import { extrasFor } from "@core/library";
 import { askedOnly, containerDigit, docOf, fileParties, goodToAdd, handable, hasArrived, isActionable, isDeclared, isOpen } from "@core/engine";
@@ -3364,6 +3365,46 @@ on("paths")("the eBL's paths that go wrong", () => {
     expect(ebl()?.ebl?.holder).toBe("ningbo");
     COMMANDS.endorseEbl(st, actor("ningbo"), id, ebl()!.id, true);
     expect(ebl()?.ebl?.holder).toBe("gulf");
+  });
+
+  it("an amendment ends without a new version: the line declines it with its reason, or the holder withdraws it; the bill stands as issued (Rulebook 11.3)", () => {
+    openFile("open", "ebl");
+    issue();
+    const voyage = file().bl!.voyage;
+    COMMANDS.askAmendment(st, actor("ningbo"), id, "Port of discharge Shuaiba");
+    // the line starts on it, then declines: its reason is required, and its draft change is dropped
+    COMMANDS.saveBl(st, actor("pearl"), id, { voyage: "AR250E" });
+    expect(() => COMMANDS.endBlAmendment(st, actor("pearl"), id, "")).toThrow(expect.objectContaining({ code: "no_reason" }));
+    expect(() => COMMANDS.endBlAmendment(st, actor("gulf"), id)).toThrow(expect.objectContaining({ code: "not_yours" }));
+    COMMANDS.endBlAmendment(st, actor("pearl"), id, "Shuaiba isn't on this service");
+    expect(file().bl).toMatchObject({ state: "issued", voyage });
+    expect(file().bl!.amend).toBeUndefined();
+    expect(file().events.some((x) => /declined the amendment asked \(Port of discharge Shuaiba\): Shuaiba isn't on this service/.test(x.action.en))).toBe(true);
+    // asked again, then withdrawn by the holder: the eBL passes on as before
+    COMMANDS.askAmendment(st, actor("ningbo"), id, "Notify our broker");
+    COMMANDS.endBlAmendment(st, actor("ningbo"), id);
+    expect(file().bl).toMatchObject({ state: "issued" });
+    COMMANDS.endorseEbl(st, actor("ningbo"), id, ebl()!.id, true);
+    expect(ebl()?.ebl?.holder).toBe("gulf");
+  });
+
+  it("presenting to the bank is one act: the documents and the eBL go under one signature, which accepts the eBL Rulebook (owner, 3 Nov)", () => {
+    openFile("lc", "ebl");
+    st.orgs.ningbo.eblRulebook = undefined;
+    // up to the eBL issued to the seller; the presentation then waits for the seller's own step (as when its documents
+    // were all in before the credit stood: PresentToBank), with the eBL still with it
+    upTo(() => ebl()?.ebl?.holder === "ningbo");
+    st.bankSets = (st.bankSets ?? []).filter((x) => x.shipment !== id);
+    expect(presentationDue(st, file(), iso(now))).toBeTruthy();
+    expect(eblWithPresentation(st, file(), "ningbo")).toMatchObject({ to: "qibla" });
+    // without the Rulebook accepted by the signature, nothing goes: neither the documents nor the eBL
+    expect(() => COMMANDS.presentAsTheyAre(st, actor("ningbo"), id, true, false)).toThrow(expect.objectContaining({ code: "no_terms" }));
+    expect(sets().some((x) => !!x.to)).toBe(false);
+    COMMANDS.presentAsTheyAre(st, actor("ningbo"), id, true, true);
+    const set = sets().find((x) => !!x.to)!;
+    expect(set).toMatchObject({ to: "qibla", received: expect.anything() });
+    expect(ebl()?.ebl?.holder).toBe("qibla");
+    expect(st.orgs.ningbo.eblRulebook).toMatchObject({ version: EBL_RULEBOOK_VERSION, by: actor("ningbo").person });
   });
 
   it("a credit's documents refused and returned: the eBL goes back to the seller, and the goods consigned to the bank with it", () => {

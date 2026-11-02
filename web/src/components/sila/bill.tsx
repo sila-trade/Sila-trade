@@ -1,5 +1,6 @@
 "use client";
 import { Minus, Plus } from "lucide-react";
+import { EBL_RULEBOOK_VERSION } from "@/lib/sila/parties";
 import { fmtDate, fmtNum, kwDay } from "@/lib/format";
 import { billHint, COUNTRY, POSTS, sellerCarries } from "@/lib/sila/catalog";
 import { blDraft, creditBank, originalsHow } from "@/lib/sila/engine";
@@ -95,7 +96,7 @@ export function BlPaper({ f, st, kind, className }: { f: BlForm; st: State; kind
         {box(tx("Originals", "الأصول"), k === "ebl" ? tx("One electronic original, held in Sila", "أصل إلكتروني واحد محفوظ في صلة") : k === "swb" ? tx("None: non-negotiable", "لا يوجد: غير قابلة للتداول") : f.originals ? tx(`${COUNT.en[f.originals - 1]} (${f.originals})`, `${COUNT.ar[f.originals - 1]} (${f.originals})`) : "—")}
       </div>
       <div className="border-t border-line-strong px-3 py-2 text-[10.5px] leading-relaxed text-muted">
-        {k === "ebl" ? tx("Issued electronically in Sila under Sila's eBL terms. Not valid on paper unless switched to paper by the carrier.", "صدر إلكترونياً في صلة وفق شروط صلة لسند الشحن الإلكتروني، ولا يصح ورقياً ما لم يحوّله الناقل.")
+        {k === "ebl" ? tx(`Issued electronically in Sila under Sila's eBL Rulebook, version ${EBL_RULEBOOK_VERSION}. Not valid on paper unless switched to paper by the carrier.`, `صدر إلكترونياً في صلة وفق قواعد صلة لسند الشحن الإلكتروني، الإصدار ${EBL_RULEBOOK_VERSION}، ولا يصح ورقياً ما لم يحوّله الناقل.`)
           : k === "swb" ? tx("Non-negotiable. Goods are delivered to the named consignee without surrender of an original.", "غير قابلة للتداول، وتُسلَّم البضاعة للمرسل إليه المسمّى دون تسليم أصل.")
           : tx("Shipped on board in apparent good order. One original, duly endorsed, to be surrendered for delivery.", "شُحنت على متن السفينة بحالة ظاهرية سليمة، ويُسلَّم أصل واحد مظهّر لاستلام البضاعة.")}
       </div>

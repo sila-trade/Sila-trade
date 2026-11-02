@@ -6,7 +6,7 @@ import { fmtDate, kwDay, kwDays } from "../format";
 import { nowIso } from "./env";
 import { PERIODS } from "./periods";
 import { HOME } from "./home";
-import { titleNext, type TitleStep } from "./parties";
+import { byHand, titleNext, type TitleStep } from "./parties";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 /** The transport documents a file's carriage is shown by, any of which a credit's call for one accepts (UCP 600, Art. 19–25). */
@@ -682,6 +682,18 @@ export function mayRelease(st: Pick<State, "bankSets">, s: Shipment, bank: strin
  * Where an eBL can go next, as the banks stand: its path (titleNext), with the importer taken off while the bank the
  * documents went to holds it and may not release them. Endorsing it to the importer is that release.
  */
+/**
+ * The eBL the seller holds that goes to the bank with the documents it presents to it: the file's active eBL, with the
+ * seller, whose next step on its path is that bank. Presenting is then one act, under one signature: the documents and
+ * the eBL together, as an electronic presentation is (eUCP; the owner, 3 November).
+ */
+export function eblWithPresentation(st: Pick<State, "orgs" | "bankSets" | "docs">, s: Shipment, seller: string): { doc: string; to: string; hand: boolean } | undefined {
+  const doc = s.checklist.map((i) => (i.doc ? st.docs[i.doc] : undefined)).find((d) => !!d?.ebl && d.ebl.state === "active" && d.ebl.holder === seller);
+  if (!doc?.ebl || !s.bank || seller !== s.exporter || (s.bl?.amend && s.bl.doc === doc.id)) return undefined;
+  const step = titleNextNow(st, s, doc.ebl, doc.consignee).find((x) => x.expected && x.kind === "endorse");
+  return step?.to === s.bank ? { doc: doc.id, to: step.to, hand: byHand(doc.ebl, doc.consignee) } : undefined;
+}
+
 export function titleNextNow(st: Pick<State, "orgs" | "bankSets">, s: Shipment, e: Parameters<typeof titleNext>[2], consignee?: string): TitleStep[] {
   const steps = titleNext(st, s, e, consignee);
   // paid in part, the seller keeps the eBL until it confirms the balance reached it

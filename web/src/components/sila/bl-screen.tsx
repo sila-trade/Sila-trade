@@ -14,15 +14,17 @@ import { LangToggle } from "@/components/lang-toggle";
 import { Logo } from "@/components/logo";
 import { SignDrawer } from "@/components/sign-drawer";
 import { BlFields, BlPaper, useKinds } from "@/components/sila/bill";
+import { RulebookNote, useRulebookField } from "@/components/sila/rulebook";
+import { rulebookAccepted } from "@/lib/sila/parties";
 import { AgentPicker, partyOk } from "@/components/sila/sailing";
 import type { NewParty } from "@/lib/sila/actions";
 import { useTx } from "@/components/sila/bits";
-import { btn, Card, CardHeader, cx, Empty } from "@/components/ui";
+import { btn, Card, CardHeader, cx, Empty, field } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
 import { billOn, docOn, paymentOf } from "@/lib/sila/catalog";
 import { blComplete, suggestKind } from "@/lib/sila/engine";
 import { eblOn } from "@/lib/sila/env";
-import { eblReady, issueBl, onBoardYet, saveBl, sendBlForCheck, startBl, useSila } from "@/lib/sila/store";
+import { eblReady, endBlAmendment, issueBl, onBoardYet, saveBl, sendBlForCheck, startBl, useSila } from "@/lib/sila/store";
 import { blEdits } from "@/lib/sila/actions";
 import type { BlForm, BlKind, Me, Shipment, State } from "@/lib/sila/types";
 import { isHome } from "@/lib/sila/home";
@@ -132,11 +134,15 @@ function Editor({ s, st, org, person }: { s: Shipment; st: State; org: string; p
   const suggested: BlKind = s.billKind ?? (kindFor === "ebl" && !eblOpen ? (s.payment === "cad" || s.payment === "lc" ? "paper" : "swb") : kindFor);
   const offered: BlKind[] = s.billKind ? [s.billKind] : (["ebl", "swb", "paper"] as BlKind[]).filter((k) => k !== "ebl" || eblOn());
   const [kind, setKind] = useState<BlKind>(bl.kind ?? suggested);
-  const [terms, setTerms] = useState(!!st.orgs[org].eblTerms);
+  // issuing signs Sila's eBL Rulebook for the issuer's company too, once a version (eBL Rulebook, 2.2)
+  const needsRulebook = !rulebookAccepted(st.orgs[org]);
+  const rulebookField = useRulebookField(st.orgs[org]);
   const [sign, setSign] = useState(false);
   const [saved, setSaved] = useState(false);
   // issuing before the shipper approved the draft: the issuer's call, recorded on the file
   const [early, setEarly] = useState(false);
+  // declining an amendment the holder asked: its reason (eBL Rulebook, 11.3)
+  const [decline, setDecline] = useState<string | null>(null);
   // the agent at the port of discharge, who issues the delivery order: the line's, or a forwarder abroad's (a forwarder
   // in Kuwait issues its house bill's itself)
   const [agent, setAgent] = useState<string | NewParty | undefined>(undefined);
@@ -167,6 +173,14 @@ function Editor({ s, st, org, person }: { s: Shipment; st: State; org: string; p
         <div className="min-w-0 space-y-5">
           <Card className={cx("px-5 py-4 text-[13.5px]", bl.state === "changes" ? "border-warn/40" : bl.state === "approved" ? "border-ok/40" : "")}>{status}</Card>
           {bl.state === "checking" && !early && <button onClick={() => setEarly(true)} className={btn.secondary}>{tx(`Issue without waiting for ${shipper}`, `أصدروها دون انتظار ${shipper}`)}</button>}
+          {amending && bl.amend && (decline === null
+            ? <button onClick={() => setDecline("")} className={btn.secondary}>{tx("Decline the amendment", "اعتذروا عن التعديل")}</button>
+            : <Card className="space-y-2 px-5 py-4">
+                <label htmlFor="bl-decline" className="block text-[13px] font-medium">{tx("Why you decline it", "سبب الاعتذار")}</label>
+                <textarea id="bl-decline" rows={2} value={decline} onChange={(x) => setDecline(x.target.value)} className={field} />
+                <p className="text-[12px] text-muted">{tx("The bill stands as issued; the holder reads your reason.", "يبقى السند كما صدر، ويقرأ الحامل سببكم.")}</p>
+                <div className="flex gap-2"><button disabled={!decline.trim()} onClick={() => { endBlAmendment(actor, s.id, decline); setDecline(null); }} className={btn.primary}>{tx("Decline", "اعتذروا")}</button><button onClick={() => setDecline(null)} className={btn.secondary}>{tx("Cancel", "إلغاء")}</button></div>
+              </Card>)}
           {(bl.state === "approved" || (bl.state === "checking" && early)) && (
             <Card>
               <CardHeader title={tx("Issue it", "أصدروها")} sub={s.billKind ? tx("The form the buyer and seller agreed, as the file records it.", "النوع الذي اتفق عليه المشتري والبائع كما يسجّله الملف.") : pay ? tx(`Suggested for goods ${{ advance: "paid in advance", open: "paid on open account", cad: "paid on a documentary collection", lc: "paid by letter of credit", ncv: "of no commercial value" }[pay.k]}: ${kinds[suggested].name}.`, `المقترح لبضاعة ${{ advance: "مدفوعة مقدماً", open: "تُدفع بحساب مفتوح", cad: "تُدفع بتحصيل مستندي", lc: "تُدفع باعتماد مستندي", ncv: "بدون قيمة تجارية" }[pay.k]}: ${kinds[suggested].name}.`) : undefined} />
@@ -181,8 +195,8 @@ function Editor({ s, st, org, person }: { s: Shipment; st: State; org: string; p
                   );
                 })}
                 {asksAgent && <div className="pt-2"><AgentPicker id="bl-agent" mode="sea" value={agent} onChange={setAgent} st={st} title={tx("Your agent at the port of discharge (issues the delivery order)", "وكيلكم في ميناء التفريغ (يصدر إذن التسليم)")} /></div>}
-                {kind === "ebl" && !st.orgs[org].eblTerms && <label className="flex items-start gap-2.5 pt-1 text-[12.5px] text-muted"><input type="checkbox" checked={terms} onChange={(e) => setTerms(e.target.checked)} className="mt-0.5 size-4 accent-sea-500" />{tx("We accept Sila's eBL terms, for this and future bills of lading.", "نقبل شروط صلة لسند الشحن الإلكتروني لهذا السند وما يليه.")}</label>}
-                <button disabled={(kind === "ebl" && (!terms || !!eblBlocked)) || !partyOk(agent) || !onBoardYet(bl)} onClick={() => setSign(true)} className={cx(btn.primary, "mt-2 w-full")}>{tx("Sign and issue", "وقّعوا وأصدروا")}</button>
+                {kind === "ebl" && <RulebookNote org={st.orgs[org]} className="pt-1 text-[12.5px] text-muted" />}
+                <button disabled={(kind === "ebl" && !!eblBlocked) || !partyOk(agent) || !onBoardYet(bl)} onClick={() => setSign(true)} className={cx(btn.primary, "mt-2 w-full")}>{tx("Sign and issue", "وقّعوا وأصدروا")}</button>
                 {!onBoardYet(bl) && <p className="text-[12.5px] text-muted">{tx(`The goods go on board on ${fmtDate(bl.onBoard, "en")}: the bill is issued once they are.`, `تُشحن البضاعة في ${fmtDate(bl.onBoard, "ar")}: تصدر سند الشحن بعد شحنها.`)}</p>}
               </div>
             </Card>
@@ -209,9 +223,9 @@ function Editor({ s, st, org, person }: { s: Shipment; st: State; org: string; p
       <SignDrawer open={sign} onClose={() => setSign(false)} tone="company" act={{ name: "issueBl", subject: s.id }}
         signer={{ name: person.name, role: person.role, org: st.orgs[org].name, unnamed: person.unnamed }}
         title={amending ? tx(`Reissue ${bl.number} as version ${bl.version + 1}`, `إعادة إصدار ${bl.number} (الإصدار ${bl.version + 1})`) : tx(`Issue ${bl.number}: ${kinds[kind].name}`, `إصدار ${bl.number}: ${kinds[kind].name}`)}
-        fields={[{ label: tx("Number", "الرقم"), value: bl.number, mono: true }, { label: tx("Shipment", "الشحنة"), value: s.id, mono: true }, { label: tx("Issued as", "نوع الإصدار"), value: kinds[amending ? bl.kind ?? kind : kind].name }, ...(!amending && bl.state !== "approved" ? [{ label: tx("Draft", "المسودة"), value: tx(`Not approved by ${shipper}`, `لم يعتمدها ${shipper}`) }] : []), { label: tx("To", "إلى"), value: L(st.orgs[holder]?.name ?? { en: "", ar: "" }) }, { label: tx("Vessel", "السفينة"), value: `${f.vessel} · ${f.voyage}` }]}
+        fields={[{ label: tx("Number", "الرقم"), value: bl.number, mono: true }, { label: tx("Shipment", "الشحنة"), value: s.id, mono: true }, { label: tx("Issued as", "نوع الإصدار"), value: kinds[amending ? bl.kind ?? kind : kind].name }, ...(!amending && bl.state !== "approved" ? [{ label: tx("Draft", "المسودة"), value: tx(`Not approved by ${shipper}`, `لم يعتمدها ${shipper}`) }] : []), { label: tx("To", "إلى"), value: L(st.orgs[holder]?.name ?? { en: "", ar: "" }) }, { label: tx("Vessel", "السفينة"), value: `${f.vessel} · ${f.voyage}` }, ...(kind === "ebl" ? rulebookField : [])]}
         confirmLabel={amending ? tx("Reissue", "أعيدوا الإصدار") : tx("Issue", "أصدروا")}
-        onSigned={() => issueBl(actor, s.id, amending ? bl.kind ?? kind : kind, terms, asksAgent ? agent : undefined)} />
+        onSigned={() => issueBl(actor, s.id, amending ? bl.kind ?? kind : kind, needsRulebook, asksAgent ? agent : undefined)} />
     </>
   );
 }

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
 import { resetEnv, setEnv } from "@core/env";
-import { byHand, PAPER_BASIS, partyPapers, roleOf, signatoriesOf, titleNext, validBic, validCarrierCode, validLei } from "@core/parties";
+import { byHand, PAPER_BASIS, partyPapers, roleOf, signatoriesOf, titleNext, validBic, validCarrierCode, validLei, acceptRulebook } from "@core/parties";
 import { blDraft, runChecks } from "@core/engine";
 import { seed } from "@core/seed";
 import { releaseTargets } from "@core/policy";
@@ -26,10 +26,10 @@ let doc: Doc;
 beforeEach(() => {
   resetEnv(); st = seed(AT);
   // the buyer's bank and the seller's bank, both verified on Sila, with the eBL terms accepted
-  st.orgs.qibla = { ...st.orgs.qibla, verified: "verified", member: true, eblTerms: AT };
+  st.orgs.qibla = { ...st.orgs.qibla, verified: "verified", member: true }; acceptRulebook(st.orgs.qibla, "test", AT);
   st.orgs.krung = { ...st.orgs.qibla, id: "krung", name: { en: "Krung Siam Bank PCL", ar: "بنك كرونغ سيام" }, short: { en: "Krung Siam Bank", ar: "بنك كرونغ سيام" }, country: "TH" };
   st.people["p-krung"] = { id: "p-krung", org: "krung", name: { en: "Nok", ar: "نوك" }, role: { en: "Trade finance", ar: "تمويل التجارة" }, admin: true, email: "tf@krungsiam.example" };
-  for (const o of ["kap", "siam", "pearl"]) st.orgs[o].eblTerms = AT;
+  for (const o of ["kap", "siam", "pearl"]) acceptRulebook(st.orgs[o], "test", AT);
   const f = file();
   f.payment = "lc"; f.bank = "qibla";
   doc = { ...st.docs[f.checklist.find((i) => i.type === "BL")!.doc!], id: "d-ebl-0415", type: "EBL", number: "PGL-EBL-0415" };

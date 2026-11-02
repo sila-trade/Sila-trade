@@ -7,9 +7,11 @@ import { btn, cx, field, label } from "../ui";
 import { useTx } from "./bits";
 import { Cites } from "./law";
 import { SellerBankLine } from "./bank-space";
-import { eblReady } from "@/lib/sila/policy";
-import { byHand, type TitleStep } from "@/lib/sila/parties";
-import { titleNextNow } from "@/lib/sila/bank";
+import { RulebookNote, useRulebookField } from "./rulebook";
+import { canPresentNow, eblReady } from "@/lib/sila/policy";
+import { byHand, rulebookAccepted, type TitleStep } from "@/lib/sila/parties";
+import { eblWithPresentation, presentationDue, titleNextNow } from "@/lib/sila/bank";
+import { clock } from "@/lib/sila/env";
 import { transferEbl } from "@/lib/sila/store";
 import type { Me } from "@/lib/sila/me";
 import type { Doc, Shipment } from "@/lib/sila/types";
@@ -28,19 +30,26 @@ export function TitlePass({ s, doc, me }: { s: Shipment; doc: Doc; me: Me }) {
   const straight = e.form === "straight";
   // a bill to the order of a named party goes to that party by hand; from there on it is endorsed (parties.ts byHand)
   const hand = byHand(e, doc.consignee);
-  const next = titleNextNow(me.st, s, e, doc.consignee);
+  // the seller's documents not yet presented to the bank that is the eBL's next holder: the eBL goes with them, in the
+  // one signed presentation (bank-present.tsx), not by a step of its own
+  const withDocs = eblWithPresentation(me.st, s, me.org.id);
+  const goesWithDocs = !!withDocs && canPresentNow(me.st, s, me.actor) && !!presentationDue(me.st, s, new Date(clock()).toISOString());
+  const next = titleNextNow(me.st, s, e, doc.consignee).filter((x) => !(goesWithDocs && x.to === withDocs!.to));
   const [pick, setPick] = useState<TitleStep | null>(null);
   const [ref, setRef] = useState("");
   const [note, setNote] = useState("");
-  const [terms, setTerms] = useState(!!me.org.eblTerms);
+  // the act's signature accepts Sila's eBL Rulebook for the company, once a version (eBL Rulebook, 2.2)
+  const needsRulebook = !rulebookAccepted(me.org);
+  const rulebookField = useRulebookField(me.org);
   const [sign, setSign] = useState(false);
   const [maturity, setMaturity] = useState("");
-  if (e.state !== "active" || e.holder !== me.org.id || !next.length) return null;
+  if (e.state !== "active" || e.holder !== me.org.id) return null;
+  if (!next.length) return goesWithDocs ? <p className="text-[12.5px] text-muted">{tx(`It goes to ${L(me.st.orgs[withDocs!.to]?.short ?? { en: "", ar: "" })} with your documents, in one signed presentation: present them below.`, `ينتقل إلى ${L(me.st.orgs[withDocs!.to]?.short ?? { en: "", ar: "" })} مع مستنداتكم في تقديم واحد موقّع: قدّموها أدناه.`)}</p> : null;
   const name = (id: string) => L(me.st.orgs[id]?.short ?? { en: id, ar: id });
   const ready = (id: string) => eblReady(me.st, id);
   // against acceptance, endorsing the eBL to the buyer records its acceptance of the draft, with the day it falls due
   const accepting = !!pick && pick.kind !== "return" && pick.to === s.importer && me.org.kind === "bank" && s.payment === "cad" && s.collection === "da";
-  const ok = !!pick && terms && ready(me.org.id) && ready(pick.to) && (pick.kind !== "return" || !!note.trim()) && (!accepting || !!maturity);
+  const ok = !!pick && ready(me.org.id) && ready(pick.to) && (pick.kind !== "return" || !!note.trim()) && (!accepting || !!maturity);
   const close = () => { setPick(null); setRef(""); setNote(""); };
   // a bank the documents were presented to records its step first. Under a credit it decides on them (UCP 600,
   // Art. 14–16): honoured, it passes the bill on; refused, it returns it. Under a collection it presents them to the
@@ -57,8 +66,7 @@ export function TitlePass({ s, doc, me }: { s: Shipment; doc: Doc; me: Me }) {
   const choose = (x: TitleStep) => { setPick(x); if (plain(x)) setSign(true); };
   return (
     <div className="space-y-2">
-      {/* the seller may present through its own bank: named here, it is the next one to endorse to */}
-      {!pick && !s.sellerBank && <SellerBankLine s={s} me={me} />}
+      {goesWithDocs && !pick && <p className="text-[12.5px] text-muted">{tx(`It goes to ${name(withDocs!.to)} with your documents, in one signed presentation: present them below.`, `ينتقل إلى ${name(withDocs!.to)} مع مستنداتكم في تقديم واحد موقّع: قدّموها أدناه.`)}</p>}
       {set && !decided && !pick && <p className="text-[12.5px] text-muted">{coll
         ? s.collection === "da"
           ? tx(`Present the documents (${set.id}) to the buyer first and record it: accepted, you endorse the eBL to the buyer; not accepted, you return it.`, `قدّموا المستندات (${set.id}) إلى المشتري أولاً وسجّلوا ذلك: إن قبل الكمبيالة ظهّرتم سند الشحن إليه، وإن لم يقبلها أعدتموه.`)
@@ -67,10 +75,10 @@ export function TitlePass({ s, doc, me }: { s: Shipment; doc: Doc; me: Me }) {
       {coll && decided === "presented" && !pick && <p className="text-[12.5px] text-muted">{s.collection === "da"
         ? tx("Once the buyer accepts the draft, endorse the eBL to it with the draft's maturity: that releases the documents and the goods, under your reference.", "عند قبول المشتري الكمبيالة ظهّروا سند الشحن إليه مع تاريخ استحقاقها: بذلك تُفرج المستندات والبضاعة، بمرجعكم.")
         : tx("Once the buyer pays, endorse the eBL to it: that releases the documents and the goods, under your reference.", "عند سداد المشتري ظهّروا سند الشحن إليه: بذلك تُفرج المستندات والبضاعة، بمرجعكم.")}</p>}
-      {!pick && !me.org.eblTerms && <label className="flex items-start gap-2.5 text-[12.5px] text-muted"><input type="checkbox" checked={terms} onChange={(x) => setTerms(x.target.checked)} className="mt-0.5 size-4 accent-sea-500" />{tx("We accept Sila's eBL terms, for this and future bills of lading.", "نقبل شروط صلة لسند الشحن الإلكتروني لهذا السند وما يليه.")}</label>}
+      {!pick && <RulebookNote org={me.org} />}
       {!pick || plain(pick) ? next.map((x) => (
         <div key={`${x.kind}-${x.to}`}>
-          <button disabled={plain(x) && (!terms || !ready(me.org.id) || !ready(x.to))} onClick={() => choose(x)} className={cx(lead(x) ? btn.primary : btn.secondary, "w-full", x.kind === "return" && "bg-surface-solid text-bad")}>
+          <button disabled={plain(x) && (!ready(me.org.id) || !ready(x.to))} onClick={() => choose(x)} className={cx(lead(x) ? btn.primary : btn.secondary, "w-full", x.kind === "return" && "bg-surface-solid text-bad")}>
             {x.kind === "return" ? <Undo2 className="size-4" /> : <ArrowRightLeft className="size-4" />}
             {x.kind === "return" ? tx(`Return to ${name(x.to)}`, `إعادة إلى ${name(x.to)}`) : straight ? tx(`Transfer to ${name(x.to)}`, `نقل إلى ${name(x.to)}`) : hand ? tx(`Hand over to ${name(x.to)}`, `تسليم إلى ${name(x.to)}`) : tx(`Endorse to ${name(x.to)}`, `تظهير إلى ${name(x.to)}`)}
           </button>
@@ -83,7 +91,7 @@ export function TitlePass({ s, doc, me }: { s: Shipment; doc: Doc; me: Me }) {
           {pick.ref && <div><label htmlFor="tp-ref" className={label}>{tx("Your reference for it (optional)", "مرجعكم لها (اختياري)")}</label><input id="tp-ref" value={ref} onChange={(x) => setRef(x.target.value)} className={cx(field, "ltr")} /></div>}
           {pick.kind === "return" && <div><label htmlFor="tp-note" className={label}>{tx("The discrepancies", "أوجه عدم المطابقة")}</label><textarea id="tp-note" rows={2} value={note} onChange={(x) => setNote(x.target.value)} className={field} /></div>}
           {accepting && <div><label htmlFor="tp-mat" className={label}>{tx("Maturity date of the draft the buyer accepted", "تاريخ استحقاق الكمبيالة التي قبلها المشتري")}</label><input id="tp-mat" type="date" value={maturity} onChange={(x) => setMaturity(x.target.value)} className={cx(field, "ltr")} /></div>}
-          {!me.org.eblTerms && <label className="flex items-start gap-2.5 text-[12.5px] text-muted"><input type="checkbox" checked={terms} onChange={(x) => setTerms(x.target.checked)} className="mt-0.5 size-4 accent-sea-500" />{tx("We accept Sila's eBL terms, for this and future bills of lading.", "نقبل شروط صلة لسند الشحن الإلكتروني لهذا السند وما يليه.")}</label>}
+          <RulebookNote org={me.org} />
           {!ready(me.org.id) && <p className="text-[12px] text-warn">{tx("Your company isn't verified on Sila yet.", "شركتكم غير موثّقة في صلة بعد.")}</p>}
           <div className="flex flex-wrap gap-2">
             <button disabled={!ok} onClick={() => setSign(true)} className={btn.primary}>{tx("Sign", "وقّعوا")}</button>
@@ -91,15 +99,17 @@ export function TitlePass({ s, doc, me }: { s: Shipment; doc: Doc; me: Me }) {
           </div>
         </div>
       )}
+      {/* the seller may present through its own bank instead: named here, it is the next one the eBL goes to */}
+      {!pick && !s.sellerBank && <SellerBankLine s={s} me={me} />}
       {pick && (
         <SignDrawer open={sign} onClose={() => { setSign(false); if (plain(pick)) close(); }} tone="company" act={{ name: "transferEbl", subject: s.id }}
           signer={{ name: me.person.name, role: me.person.role, org: me.org.name, unnamed: me.person.unnamed }}
           title={pick.kind === "return" ? tx(`Return eBL ${doc.number} to ${name(pick.to)}`, `إعادة سند الشحن ${doc.number} إلى ${name(pick.to)}`) : straight ? tx(`Transfer eBL ${doc.number} to ${name(pick.to)}`, `نقل سند الشحن ${doc.number} إلى ${name(pick.to)}`) : hand ? tx(`Hand over eBL ${doc.number} to ${name(pick.to)}`, `تسليم سند الشحن ${doc.number} إلى ${name(pick.to)}`) : tx(`Endorse eBL ${doc.number} to ${name(pick.to)}`, `تظهير سند الشحن ${doc.number} إلى ${name(pick.to)}`)}
           fields={[{ label: tx("eBL", "سند الشحن"), value: doc.number, mono: true }, { label: tx("Issued by", "صادرة عن"), value: name(e.carrier) },
             { label: pick.kind === "return" ? tx("Return to", "الإعادة إلى") : straight ? tx("Transfer to", "النقل إلى") : hand ? tx("Hand over to", "التسليم إلى") : tx("Endorse to", "التظهير إلى"), value: L(me.st.orgs[pick.to]?.name ?? { en: pick.to, ar: pick.to }) },
-            ...(ref.trim() ? [{ label: tx("Reference", "المرجع"), value: ref.trim(), mono: true }] : []), ...(accepting && maturity ? [{ label: tx("Draft accepted, maturing", "الكمبيالة مقبولة وتستحق في"), value: fmtDate(maturity, lang) }] : []), { label: tx("Shipment", "الشحنة"), value: s.id, mono: true }]}
+            ...(ref.trim() ? [{ label: tx("Reference", "المرجع"), value: ref.trim(), mono: true }] : []), ...(accepting && maturity ? [{ label: tx("Draft accepted, maturing", "الكمبيالة مقبولة وتستحق في"), value: fmtDate(maturity, lang) }] : []), { label: tx("Shipment", "الشحنة"), value: s.id, mono: true }, ...rulebookField]}
           confirmLabel={pick.kind === "return" ? tx("Return", "أعيدوا") : straight ? tx("Transfer", "انقلوا") : hand ? tx("Hand over", "سلّموا") : tx("Endorse", "ظهّروا")}
-          onSigned={() => { transferEbl(me.actor, s.id, doc.id, pick.to, ref.trim(), note.trim(), terms, accepting && maturity ? new Date(`${maturity}T12:00:00Z`).toISOString() : undefined); close(); setMaturity(""); }} />
+          onSigned={() => { transferEbl(me.actor, s.id, doc.id, pick.to, ref.trim(), note.trim(), needsRulebook, accepting && maturity ? new Date(`${maturity}T12:00:00Z`).toISOString() : undefined); close(); setMaturity(""); }} />
       )}
     </div>
   );

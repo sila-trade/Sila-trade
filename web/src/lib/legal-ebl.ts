@@ -1,5 +1,6 @@
 import type { Bi } from "./i18n";
 import type { LegalDoc } from "./legal";
+import { EBL_RULEBOOK_VERSION } from "./sila/parties";
 
 // Sila's eBL Rulebook: the terms every company that issues, holds, receives or surrenders an eBL on Sila accepts, by
 // the signature of someone authorised to sign for it, before its first act on an eBL (the owner, 3 November). It follows
@@ -11,7 +12,7 @@ import type { LegalDoc } from "./legal";
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
 /** The version a company accepts; a new one is accepted again before the company's next act on an eBL. */
-export const EBL_RULEBOOK_VERSION = "1.0";
+export { EBL_RULEBOOK_VERSION };
 
 export const EBL_RULEBOOK: LegalDoc = {
   title: b("eBL Rulebook", "قواعد سند الشحن الإلكتروني"),
@@ -48,7 +49,8 @@ export const EBL_RULEBOOK: LegalDoc = {
       title: b("Agreement", "الاتفاق"),
       blocks: [
         { p: b("All Services relating to eBLs may only be used on the basis that the GT&C and this Rulebook apply, to the exclusion of any other terms and conditions.", "لا يجوز استخدام أي من الخدمات المتعلقة بسندات الشحن الإلكترونية إلا على أساس سريان الشروط العامة وهذه القواعد، دون أي شروط وأحكام أخرى.") },
-        { p: b("To issue, hold, receive, hand over, endorse, return or surrender an eBL, a User must first accept this Rulebook. A person authorised to sign for the User reads it in the Services and accepts it by electronic signature, once, before the User's first act on an eBL. Sila records who signed, for which User, when, and which version.", "لكي يُصدر المستخدم سند شحن إلكترونياً أو يحوزه أو يتسلّمه أو يسلّمه أو يظهّره أو يعيده أو يسلّمه لاستلام البضاعة، عليه أولاً قبول هذه القواعد. ويقرؤها شخص مفوَّض بالتوقيع عن المستخدم في الخدمات ويقبلها بتوقيع إلكتروني، مرة واحدة، قبل أول إجراء للمستخدم في سند شحن إلكتروني. وتسجّل صلة من وقّع، وعن أي مستخدم، ومتى، وأي إصدار.") },
+        { p: b("A User accepts this Rulebook before its first act on an eBL (issuing, handing over, endorsing, returning or surrendering it). The person authorised to sign for the User who takes that act can read the Rulebook in the Services, and the electronic signature of the act accepts it for the User. Sila records who signed, for which User, when, and which version.", "يقبل المستخدم هذه القواعد قبل أول إجراء له في سند شحن إلكتروني (إصداره أو تسليمه أو تظهيره أو إعادته أو تسليمه لاستلام البضاعة). ويستطيع الشخص المفوَّض بالتوقيع عن المستخدم الذي يتخذ ذلك الإجراء قراءة القواعد في الخدمات، ويقبلها التوقيع الإلكتروني على الإجراء عن المستخدم. وتسجّل صلة من وقّع، وعن أي مستخدم، ومتى، وأي إصدار.") },
+        { p: b("An eBL may pass to a User that has not yet accepted this Rulebook. That User holds it subject to this Rulebook from its receipt, and accepts the Rulebook before it acts on the eBL.", "يجوز أن ينتقل سند الشحن الإلكتروني إلى مستخدم لم يقبل هذه القواعد بعد، فيحوزه خاضعاً لها من وقت تسلّمه، ويقبلها قبل أن يتخذ أي إجراء فيه.") },
         { p: b("This Rulebook constitutes an agreement between the Users, and between each User and Sila, acting on its own behalf and on behalf of all other Users from time to time.", "تشكّل هذه القواعد اتفاقاً بين المستخدمين، وبين كل مستخدم وصلة التي تتصرف أصالة عن نفسها ونيابة عن جميع المستخدمين الآخرين في أي وقت.") },
         { p: b("The Users agree to deal with each other electronically in respect of eBLs, as the law on electronic transactions allows them to agree (in Kuwait, Law No. 20 of 2014, Articles 4 and 5), and that this Rulebook governs the effect of those dealings between them.", "يتفق المستخدمون على التعامل فيما بينهم إلكترونياً في شأن سندات الشحن الإلكترونية، كما يجيز لهم قانون المعاملات الإلكترونية الاتفاق عليه (في الكويت، القانون رقم 20 لسنة 2014، المادتان 4 و5)، وعلى أن تحكم هذه القواعد أثر هذا التعامل فيما بينهم.") },
         { p: b("Sila does not undertake or accept any responsibility or liability for the performance of any obligation or duty owed by one User to any other User under this Rulebook or otherwise. Sila is not a party to any contract of carriage.", "لا تتعهد صلة بأداء أي التزام أو واجب على مستخدم تجاه مستخدم آخر بموجب هذه القواعد أو غيرها، ولا تقبل أي مسؤولية عنه. وصلة ليست طرفاً في أي عقد نقل.") },
