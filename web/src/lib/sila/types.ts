@@ -331,6 +331,9 @@ export type Doc = {
   file?: DocFile;
   // what Sila read from the document
   date: string;
+  /** a bill of lading's on-board notation: the day the goods were shipped on board, which is the date of shipment where
+   * the bill states it (UCP 600 Art. 20(a)(ii)); else the bill's date is */
+  onBoard?: string;
   currency?: string;
   incoterm?: string;
   lines?: Line[];

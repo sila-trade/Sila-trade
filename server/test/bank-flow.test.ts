@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { applyCredit, COMMANDS } from "@core/actions";
-import { presentBy, dueFrom } from "@core/bank";
+import { againstTerms, presentBy, dueFrom } from "@core/bank";
 import { docOf } from "@core/engine";
 import { resetEnv } from "@core/env";
 import { flags, submitBlockers } from "@core/procedure";
@@ -46,6 +46,30 @@ describe("the documents a letter of credit calls for", () => {
     applyCredit(st, file());
     expect(file().checklist.some((i) => i.type === "INSPECTION")).toBe(false);
     expect(file().checklist.some((i) => i.type === "INSCERT")).toBe(true);
+  });
+
+  it("count from the on-board date a bill states, not the day it was issued (UCP 600 Art. 20(a)(ii), 14(c))", () => {
+    const f = file(), lc = st.docs[itemOf("LC").doc!];
+    lc.latestShipment = "2026-10-20T09:00:00.000Z"; lc.validUntil = "2026-12-31";
+    const bl = st.docs[itemOf("BL").doc!];
+    // issued the day after the goods went on board: the on-board date is the date of shipment
+    bl.date = "2026-10-21T09:00:00.000Z"; bl.onBoard = "2026-10-20T09:00:00.000Z";
+    expect(presentBy(st, f)).toMatch(/^2026-11-10/);
+    const shipped = againstTerms(st, f).find((r) => r.label.en === "Shipped in time");
+    expect(shipped).toMatchObject({ ok: true });
+    expect(shipped?.detail.en).toMatch(/shipped 20 Oct 2026/);
+  });
+
+  it("a bill marked freight collect under terms where the seller pays the carriage is held for the seller (UCP 600 Art. 14(d))", () => {
+    const f = file(), bl = st.docs[itemOf("BL").doc!];
+    f.incoterm = "CIF Shuwaikh Port";
+    f.bl = { doc: bl.id, freight: "collect" } as unknown as typeof f.bl;
+    expect(againstTerms(st, f).find((r) => r.label.en === "Freight on the bill")).toMatchObject({ ok: false, credit: true });
+    f.bl = { doc: bl.id, freight: "prepaid" } as unknown as typeof f.bl;
+    expect(againstTerms(st, f).find((r) => r.label.en === "Freight on the bill")).toMatchObject({ ok: true });
+    // under FOB the buyer pays the carriage: nothing to say
+    f.incoterm = "FOB Ningbo";
+    expect(againstTerms(st, f).find((r) => r.label.en === "Freight on the bill")).toBeUndefined();
   });
 
   it("are due 21 days from the ship date: the transport document's, before it the file's planned one, never after the credit expires", () => {

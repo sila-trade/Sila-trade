@@ -1,7 +1,7 @@
 "use client";
 import { Minus, Plus } from "lucide-react";
 import { fmtDate, fmtNum, kwDay } from "@/lib/format";
-import { billHint, COUNTRY, POSTS } from "@/lib/sila/catalog";
+import { billHint, COUNTRY, POSTS, sellerCarries } from "@/lib/sila/catalog";
 import { blDraft, creditBank, originalsHow } from "@/lib/sila/engine";
 import type { BlForm, BlKind, Shipment, State } from "@/lib/sila/types";
 import type { Bi } from "@/lib/i18n";
@@ -205,7 +205,9 @@ export function BlFields({ f, set, s, st, readOnly }: { f: BlForm; set: (p: Part
             {inp("bl-marks", tx("Marks and numbers", "العلامات والأرقام"), f.marks, (v) => set({ marks: v }))}
             <div><label className={label} htmlFor="bl-freight">{tx("Freight", "أجرة الشحن")}</label>
               <select id="bl-freight" value={f.freight} onChange={(e) => set({ freight: e.target.value as BlForm["freight"] })} className={field}><option value="prepaid">{tx("Prepaid", "مدفوعة مقدماً")}</option><option value="collect">{tx("Collect", "تُدفع عند الوصول")}</option></select>
-              <p className="mt-1 text-[12px] text-faint">{tx(`From the terms: ${s.incoterm}`, `من شرط التسليم: ${s.incoterm}`)}</p></div>
+              {f.freight === "collect" && sellerCarries(s.incoterm)
+                ? <p className="mt-1 text-[12px] text-warn">{tx(`Under ${s.incoterm} the seller pays the carriage: freight prepaid`, `بموجب ${s.incoterm} يدفع البائع أجرة النقل: الأجرة مدفوعة مسبقاً`)}</p>
+                : <p className="mt-1 text-[12px] text-faint">{tx(`From the terms: ${s.incoterm}`, `من شرط التسليم: ${s.incoterm}`)}</p>}</div>
             {s.billKind !== "ebl" && s.billKind !== "swb" && <OriginalsCount id="bl-orig" disabled={readOnly} value={f.originals} onChange={(v) => set({ originals: v })} />}
           </div>
         </div>

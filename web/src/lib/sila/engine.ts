@@ -1724,9 +1724,9 @@ export function insuranceAgainst(s: Shipment, ins: Doc | undefined, inv: Doc | u
     else if (ins.total + 0.005 < min) out.push({ ok: false, m: b(`the insurance covers ${nc} ${fmt(ins.total)}, under the ${pct} % of the invoice the credit calls for (${cur} ${fmt(min)})`, `التأمين يغطي ${nc} ${fmt(ins.total)}، أقل من ${pct}% من الفاتورة التي يطلبها الاعتماد (${cur} ${fmt(min)})`) });
     else out.push({ ok: true, m: b(`insured for ${nc} ${fmt(ins.total)}`, `مؤمَّن عليها بمبلغ ${nc} ${fmt(ins.total)}`) });
   }
-  if (tr?.date && ins.date && kwDay(ins.date) > kwDay(tr.date)) {
-    const shipped = b(fmtDate(tr.date, "en"), fmtDate(tr.date, "ar"));
-    if (ins.effective && kwDay(ins.effective) <= kwDay(tr.date)) out.push({ ok: true, m: b(`insurance dated after shipment, its cover effective from ${fmtDate(ins.effective, "en")}`, `التأمين مؤرَّخ بعد الشحن، وتسري تغطيته من ${fmtDate(ins.effective, "ar")}`) });
+  if (tr?.date && ins.date && kwDay(ins.date) > kwDay(shippedOn(tr))) {
+    const shipped = b(fmtDate(shippedOn(tr), "en"), fmtDate(shippedOn(tr), "ar"));
+    if (ins.effective && kwDay(ins.effective) <= kwDay(shippedOn(tr))) out.push({ ok: true, m: b(`insurance dated after shipment, its cover effective from ${fmtDate(ins.effective, "en")}`, `التأمين مؤرَّخ بعد الشحن، وتسري تغطيته من ${fmtDate(ins.effective, "ar")}`) });
     else out.push({ ok: false, m: b(`the insurance is dated ${fmtDate(ins.date, "en")}, after the goods were shipped on ${shipped.en}, and shows no cover effective by then`, `التأمين مؤرَّخ في ${fmtDate(ins.date, "ar")}، بعد شحن البضاعة في ${shipped.ar}، ولا يبيّن تغطية سارية حتى ذلك اليوم`) });
   }
   // (the countries of the places, by their UN/LOCODE codes: the voyage from where the goods are loaded to where they are discharged)
@@ -1778,8 +1778,8 @@ function creditCheck(st: Pick<State, "docs" | "orgs" | "shipments">, s: Shipment
   const ins = insuranceDoc(st, s);
   for (const x of insuranceAgainst(s, ins, inv, tr, { currency: cur, cover: lc.cover })) if (x.ok) good.push(x.m); else bad.push({ m: x.m, doc: ins!.id });
   if (tr && lc.latestShipment) {
-    if (kwDay(tr.date) > kwDay(lc.latestShipment)) bad.push({ m: b(`the ${docOn(s, tr.type, "short").en} is dated ${day(tr.date)}, after the latest shipment date ${day(lc.latestShipment)}`, `${docOn(s, tr.type, "short").ar} بتاريخ ${dayAr(tr.date)}، بعد آخر موعد للشحن ${dayAr(lc.latestShipment)}`), doc: tr.id });
-    else good.push(b(`shipped ${day(tr.date)}, by ${day(lc.latestShipment)}`, `شُحنت ${dayAr(tr.date)}، قبل ${dayAr(lc.latestShipment)}`));
+    if (kwDay(shippedOn(tr)) > kwDay(lc.latestShipment)) bad.push({ m: b(`the ${docOn(s, tr.type, "short").en} shows the goods shipped on ${day(shippedOn(tr))}, after the latest shipment date ${day(lc.latestShipment)}`, `يُظهر ${docOn(s, tr.type, "short").ar} شحن البضاعة في ${dayAr(shippedOn(tr))}، بعد آخر موعد للشحن ${dayAr(lc.latestShipment)}`), doc: tr.id });
+    else good.push(b(`shipped ${day(shippedOn(tr))}, by ${day(lc.latestShipment)}`, `شُحنت ${dayAr(shippedOn(tr))}، قبل ${dayAr(lc.latestShipment)}`));
   }
   const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
   if (bad.length) return { key: "credit", label, state: "fail", detail: b(`${cap(bad.map((x) => x.m.en).join("; "))}`, bad.map((x) => x.m.ar).join("؛ ")), docs: [...new Set([...bad.map((x) => x.doc), lc.id])] };
@@ -2235,6 +2235,10 @@ export const suggestKind = (s: Pick<Shipment, "billKind" | "payment" | "bank" | 
   const banks = [s.bank, s.sellerBank, s.bankHold?.bank].filter((x): x is string => !!x);
   return eblOn() && ready && s.bank && banks.every(ready) ? "ebl" : "paper";
 };
+
+/** The date of shipment a transport document gives: its on-board notation where it has one (an eBL issued in Sila, one
+ * from another platform), else its date (UCP 600 Art. 19–23: the date of issuance, unless a notation states another). */
+export const shippedOn = (d: Pick<Doc, "date" | "onBoard" | "ebl">) => d.onBoard ?? d.ebl?.dcsa?.onBoard ?? d.date;
 
 /** A new bill of lading, pre-filled from the file: the parties, ports, goods from the invoice, containers, freight. */
 export function blDraft(st: Pick<State, "orgs" | "docs">, s: Shipment, issuer: string, source: BlForm["source"] = "form"): BlForm {

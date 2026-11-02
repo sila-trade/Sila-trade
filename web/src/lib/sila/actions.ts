@@ -2039,7 +2039,7 @@ export function issueBl(st: State, a: Actor, shipId: string, kind: BlKind, accep
   const containers = bl.containers.map((c) => c.no).join(", ") || undefined;
   if (amending) {
     const doc = st.docs[bl.doc!];
-    doc.version += 1; doc.vessel = bl.vessel; doc.voyage = bl.voyage; doc.container = containers;
+    doc.version += 1; doc.vessel = bl.vessel; doc.voyage = bl.voyage; doc.container = containers; if (bl.onBoard) doc.onBoard = bl.onBoard;
     doc.packages = bl.goods.reduce((n, g) => n + g.packages, 0); doc.grossKg = bl.goods.reduce((n, g) => n + g.grossKg, 0);
     doc.fingerprint = digest(`${doc.id}|v${doc.version}|${t}`);
     if (doc.ebl) doc.ebl.steps.push({ at: t, kind: "amended", by: a.org, to: doc.ebl.holder, note: bl.amend?.text, person: a.person });
@@ -2056,6 +2056,8 @@ export function issueBl(st: State, a: Actor, shipId: string, kind: BlKind, accep
   const type: DocType = "EBL";
   const doc = readDocument(s, type, a.org, a.person, t, { source: "link", issuer: a.org, number: bl.number });
   doc.vessel = bl.vessel; doc.voyage = bl.voyage; doc.container = containers; doc.consignee = bl.consignee;
+  // its on-board notation: the date of shipment the credit's checks and its presentation period count from (UCP 600 Art. 20(a)(ii))
+  if (bl.onBoard) doc.onBoard = bl.onBoard;
   // the ports the bill states (Maritime Commercial Law, Art. 176(3)): its copies and checks read them from the record
   if (bl.pol.trim()) { doc.pol = { en: bl.pol.trim(), ar: bl.pol.trim() }; if (bl.polCode) doc.polCode = bl.polCode; }
   if (POSTS[bl.pod]) doc.pod = { ...POSTS[bl.pod].name };

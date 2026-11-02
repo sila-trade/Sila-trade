@@ -1,6 +1,6 @@
 import { type Bi, arDaysOf, enDays, lowerFirst } from "../i18n";
-import { CARRIAGE_TYPES, DOC_GROUPS, docOn, incotermOf, ORIGINAL_CERTS, PAPER_TYPES } from "./catalog";
-import { addDays, bankDocsFor, heldForBalance, collectingOf, creditBank, creditDoc, DAY, docOf, drawnElsewhere, insuranceAgainst, insuranceDoc, isDeclared, madeOutTo } from "./engine";
+import { CARRIAGE_TYPES, DOC_GROUPS, docOn, incotermOf, ORIGINAL_CERTS, PAPER_TYPES, sellerCarries } from "./catalog";
+import { addDays, shippedOn, bankDocsFor, heldForBalance, collectingOf, creditBank, creditDoc, DAY, docOf, drawnElsewhere, insuranceAgainst, insuranceDoc, isDeclared, madeOutTo } from "./engine";
 import type { Advice, BankActKind, BankSet, Disposal, Doc, DocType, Shipment, Short, State } from "./types";
 import { fmtDate, kwDay, kwDays } from "../format";
 import { nowIso } from "./env";
@@ -154,7 +154,8 @@ export function presentBy(st: Pick<State, "docs">, s: Shipment): string | undefi
   const k = creditOf(st, s);
   if (!k) return undefined;
   const planned = s.etd && (!k.latestShipment || kwDay(s.etd) <= kwDay(k.latestShipment)) ? s.etd : undefined;
-  const shipped = TRANSPORT.map((t) => docOf(st, s, t)).find(Boolean)?.date ?? planned ?? k.latestShipment;
+  const tr = TRANSPORT.map((t) => docOf(st, s, t)).find(Boolean);
+  const shipped = (tr && shippedOn(tr)) ?? planned ?? k.latestShipment;
   const by = shipped ? addDays(shipped, k.presentationDays) : undefined;
   const last = by && k.expiry ? (kwDay(by) < kwDay(k.expiry) ? by : k.expiry) : by ?? k.expiry;
   // a last day on which the issuing bank is closed moves to its next banking day (UCP 600 Art. 29 a; Commercial Code
@@ -306,8 +307,16 @@ export function againstTerms(st: Pick<State, "docs"> & Partial<Pick<State, "orgs
       : b(`${k.ref} doesn't allow partial shipments (field 43P), and is also drawn on ${others.map((x) => x.file).join(", ")}`, `لا يجيز ${k.ref} الشحن الجزئي (الحقل 43P)، ويُسحب منه أيضاً على ${others.map((x) => x.file).join("، ")}`),
     docs: [k.doc], credit: true });
   if (lc && k?.latestShipment) rows.push(tr
-    ? { label: b("Shipped in time", "الشحن في موعده"), ok: kwDay(tr.date) <= kwDay(k.latestShipment), detail: b(`${docOn(s, tr.type, "short").en} dated ${day(tr.date)}; latest shipment ${day(k.latestShipment)}`, `${docOn(s, tr.type, "short").ar} بتاريخ ${dayAr(tr.date)}؛ آخر موعد للشحن ${dayAr(k.latestShipment)}`), docs: [tr.id], credit: true }
+    ? { label: b("Shipped in time", "الشحن في موعده"), ok: kwDay(shippedOn(tr)) <= kwDay(k.latestShipment), detail: b(`${docOn(s, tr.type, "short").en}: shipped ${day(shippedOn(tr))}; latest shipment ${day(k.latestShipment)}`, `${docOn(s, tr.type, "short").ar}: شُحنت في ${dayAr(shippedOn(tr))}؛ آخر موعد للشحن ${dayAr(k.latestShipment)}`), docs: [tr.id], credit: true }
     : { label: b("Shipped in time", "الشحن في موعده"), ok: null, detail: b(`Latest shipment ${day(k.latestShipment)}; waiting for the transport document`, `آخر موعد للشحن ${dayAr(k.latestShipment)}؛ بانتظار مستند النقل`), docs: [] });
+  // the bill's freight under terms where the seller pays the carriage: prepaid, as the invoice's terms have it; a bill
+  // marked freight collect there conflicts with the invoice and the credit (UCP 600 Art. 14(d))
+  if (lc && k && tr && s.bl?.doc === tr.id && sellerCarries(s.incoterm)) {
+    const rule = incotermOf(s.incoterm).rule, collect = s.bl.freight === "collect";
+    rows.push({ label: b("Freight on the bill", "أجرة الشحن في سند الشحن"), ok: !collect,
+      detail: collect ? b(`The bill says freight collect; under ${rule} the seller pays the carriage, so it is freight prepaid`, `يذكر سند الشحن أن الأجرة تُدفع عند الوصول؛ وبموجب ${rule} يدفع البائع أجرة النقل، فهي مدفوعة مسبقاً`)
+        : b(`Freight prepaid, as ${rule} has it`, `الأجرة مدفوعة مسبقاً كما ينص ${rule}`), docs: [tr.id], credit: true });
+  }
   if (lc && k?.expiry) rows.push(presented
     ? { label: b("Presented before expiry", "التقديم قبل انتهاء الصلاحية"), ok: kwDay(presented) <= kwDay(k.expiry), detail: b(`${when(presented).en}; the credit expires ${day(k.expiry)}`, `${when(presented).ar}؛ ينتهي الاعتماد في ${dayAr(k.expiry)}`), docs: [], credit: true }
     : { label: b("Presented before expiry", "التقديم قبل انتهاء الصلاحية"), ok: null, detail: b(`The credit expires ${day(k.expiry)}`, `ينتهي الاعتماد في ${dayAr(k.expiry)}`), docs: [] });
@@ -328,9 +337,9 @@ export function againstTerms(st: Pick<State, "docs"> & Partial<Pick<State, "orgs
     docs: [tr.id] });
   // UCP 600 Art. 14 c: original transport documents are presented within 21 days of shipment, unless the credit sets another period
   if (lc && k && tr && presented) {
-    const days = kwDays(presented, tr.date), n = k.presentationDays;
+    const days = kwDays(presented, shippedOn(tr)), n = k.presentationDays;
     rows.push({ label: b(`Within ${enDays(n)} of shipment`, `خلال ${arDaysOf(n)} من الشحن`), ok: days <= n,
-      detail: b(`${docOn(s, tr.type, "short").en} dated ${day(tr.date)}; ${enDays(days)} later`, `${docOn(s, tr.type, "short").ar} بتاريخ ${dayAr(tr.date)}؛ بعد ${arDaysOf(days)}`), docs: [tr.id], credit: true });
+      detail: b(`${docOn(s, tr.type, "short").en}: shipped ${day(shippedOn(tr))}; ${enDays(days)} later`, `${docOn(s, tr.type, "short").ar}: شُحنت في ${dayAr(shippedOn(tr))}؛ بعد ${arDaysOf(days)}`), docs: [tr.id], credit: true });
   }
   // a document that states a credit's number states this credit's (UCP 600 Art. 14(d))
   const norm = (x: string) => x.replace(/[\s\-/]/g, "").toUpperCase();
