@@ -169,7 +169,8 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
   // them, and only a document due another day says its own
   const counts = new Map<string, number>();
   for (const i of items) if (isOpen(i) && i.dueAt && i.addedBy !== "credit") counts.set(i.dueAt, (counts.get(i.dueAt) ?? 0) + 1);
-  const oneDue = [...counts].filter(([, n]) => n > 1).sort((a, b) => b[1] - a[1])[0]?.[0];
+  // (two days with as many: the sooner leads, so a document due today is never under a later date)
+  const oneDue = [...counts].filter(([, n]) => n > 1).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0];
   const from = st.orgs[req.from];
   // the shipping agent: its arrival notice when the ship is due, then the delivery order once it can issue it
   // a forwarder that also handles arrival owes the transport document first
