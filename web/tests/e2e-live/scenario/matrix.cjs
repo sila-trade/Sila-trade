@@ -569,6 +569,14 @@ function matrix(k) {
         R.parties[key] = R.linkParty(key, org.name.en, org.contact?.name ?? "Authorised officer", org.email, { token: r.token }); R.parties[key].page = await k.page(org.email);
         if (key === "agent") R.agentName = org.name.en;
       }
+      // a forwarder the seller named is the seller's request, which the importer doesn't see: its link comes from the
+      // e-mail Sila sent it for this file, where the run can read the sent mail (the test platform)
+      const fwd = R.parties.forwarder, named = F.fileOf(st, R.id)?.forwarder;
+      if (fwd && !fwd.token && named && st.orgs[named]?.email === fwd.email && typeof k.mail === "function") {
+        const m = await k.mail(fwd.email, new RegExp(R.id)).catch(() => null);
+        const t = (m?.links ?? []).map((u) => { try { return new URL(u).searchParams.get("t"); } catch { return null; } }).find(Boolean);
+        if (t) fwd.token = t;
+      }
       const turn = async (who) => {
         try {
           const did = who.kind === "seat" ? await workspace(R, who) : who.key === "bank" ? await bankTurn(R, who) : await link(R, who);
