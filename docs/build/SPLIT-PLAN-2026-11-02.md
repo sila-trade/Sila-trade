@@ -39,6 +39,13 @@ Left for the owner (this session's permissions refuse domain changes and making 
    `sila-trading.com`).
 4. **Optional:** the production sign-in on a paid instance, so it never sleeps.
 
+Done on the owner's word (2 November, about 09:30 UTC): `sila-trading.com` and `www` moved from `sila-test` to
+`sila-production` and verified there; the owner's admin account (`admin`, the same e-mail) made on Production by a
+one-off job running the app's admin script, its password then set to the owner's own from Test, so the sign-in is the
+same; Sila's sending mailbox (`sila.team.kw@gmail.com`) carried from Test's database to Production's, re-encrypted with
+Production's secret. Test stays at https://sila-iyj8.onrender.com. A Render job runs its command without a shell: one
+plain `node` command (no `NAME=value` prefix, no `&&`).
+
 From here on all work and testing is on Test; Production is not touched until the owner says.
 
 ## What we end with
