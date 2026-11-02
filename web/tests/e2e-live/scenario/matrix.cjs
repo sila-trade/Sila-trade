@@ -279,6 +279,13 @@ function matrix(k) {
         R.log(who, "records the bank's release of the documents, under its reference");
         return true;
       }
+      // the originals came by courier: the importer records them received
+      const got = dlg.getByRole("button", { name: /^Record (them|it) received$/ });
+      if (await got.count()) {
+        await got.first().click(); await p.waitForTimeout(800); await signIfAsked(p, who);
+        R.log(who, "records the originals received by courier");
+        return true;
+      }
       R.gap(`${who.name}: "${step.title}" opens a dialog the matrix doesn't know: ${dt.split("\n").slice(0, 6).join(" / ")}`);
       await p.keyboard.press("Escape").catch(() => {});
       return false;
