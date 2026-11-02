@@ -48,7 +48,7 @@ once, no decorative labels, finished work on one line, nothing cut, no English o
 | 5 | The wrong turns: an order changed after acceptance, a supplier declining, banned goods, a barred origin, two windows out of step | done |
 | 6 | Banks (letter of credit under UCP 600, collection under URC 522), air, road: one pass each | done |
 | 7 | Accounts (sign-up, e-mail confirmed, sign-in, forgotten password, change of e-mail, colleagues, roles, removal, closing and deleting, API keys), Sila admin, the public website | done |
-| 8 | Hosted, read-only: settings, logs, backups, mail records, security headers, test accounts; then, on the owner's word, the files cleared (restore point noted first), the release, the check on hosted | |
+| 8 | Hosted, read-only: settings, logs, backups, mail records, security headers, test accounts; then, on the owner's word, the files cleared (restore point noted first), the release, the check on hosted (superseded on the owner's word, 2 November: production built clean beside Test, SPLIT-PLAN; Test keeps its files) | done |
 
 ## The owner's further items (2 November, about 01:50 Kuwait)
 

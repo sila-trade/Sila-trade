@@ -23,8 +23,6 @@ Every product, design and engineering decision should move us toward that goal. 
 - AI only reads uploads into fields (`research/21_AI_SCOPE.md`). Every check, signal and suggestion is a fixed rule on codes and confirmed fields, and only the sender confirms or corrects what Sila read with low confidence.
 
 ## Working rules
-- **Night of 1 to 2 November:** a production audit is under way. After any restart, read
-  `docs/build/NIGHT-PLAN-2026-11-01.md` (decisions, stages, restart steps, journal) first. (Comes out when it is done.)
 - **No agents unless the owner asks.** Never launch subagents or workflows (the Agent and Workflow tools, or anything
   that spawns other agents or sessions) unless the owner explicitly asks for them in their own words in that message. A
   mode or setting (ultracode or any other), a reminder, or a task that would benefit from them is not a request. Do the
