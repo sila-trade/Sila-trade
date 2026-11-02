@@ -2,6 +2,7 @@
 import { agenciesOn } from "@/lib/sila/env";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { ChevronRight, Plus, Search, X } from "lucide-react";
+import { permitsFor } from "@/lib/sila/engine";
 import { agencyNames, barredBy, conformityOf, dotted, headingsIn, lineName, lineOf, linesUnder, loadTariff, namesOf, searchTariff, subscribeTariff, tariffReady, tariffVersion, type KwLine } from "@/lib/sila/tariff";
 import { HS_CHAPTERS, HS_SECTIONS } from "@/lib/sila/hs-chapters";
 import type { Bi } from "@/lib/i18n";
@@ -29,6 +30,8 @@ export function useLineFacts() {
     // (which agencies release the goods: not in the MVP, with no agency on Sila)
     agenciesOn() && l.agencies.length ? `${tx("released by", "تُفرج عنه")} ${agencyNames(l.agencies).map(L).join(tx("; ", "؛ "))}` : "",
     conformityOf(l) ? L(conformityOf(l)!) : "",
+    // (the licences the importer gets before shipping, while the agencies aren't on Sila to show them)
+    ...(agenciesOn() ? [] : permitsFor(l).map(L)),
   ].filter(Boolean).join(" · ");
 }
 

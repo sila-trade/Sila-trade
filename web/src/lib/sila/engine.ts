@@ -6,8 +6,8 @@ import { agencyName, agencyRef, barredBy, dutyLine, goodsName, hasRate, type KwL
 import type { BlForm, BlKind, Check, ChecklistItem, Collection, Doc, DocType, Goods, ItemState, LedgerEvent, Line, Measure, Milestone, Originals, Payment, Request, Rule, Shipment, Stage, State } from "./types";
 import { lowerFirst, arDocs, noStop, owns, upperFirst } from "../i18n";
 import { dayStart, fmtDate, kwDay, kwDays } from "../format";
-import { BODY, BODY_BY_KGAC, type Cite, cite, citeText, goodsOfNumber, isFoodBy, numbersOf } from "./law";
-import { agenciesNamed, type FileFacts, fileMeets, linesMeeting, readsLines } from "./regulation/trigger";
+import { authorityOf, BODY, BODY_BY_KGAC, type BodyId, bodyName, type Cite, cite, citeText, goodsOfNumber, isFoodBy, numbersOf } from "./law";
+import { agenciesNamed, type FileFacts, fileMeets, linesMeeting, meets, readsLines } from "./regulation/trigger";
 import { REQUIREMENTS, type Requirement } from "./regulation/requirements";
 import { eblReady } from "./kyb";
 import { PERIODS } from "./periods";
@@ -235,6 +235,24 @@ export function askedHere(r: Pick<Rule, "law">, s: Pick<Shipment, "lines" | "mod
   return kw ? reqs.filter((q) => fileMeets(q.when, kw, factsOf(s)) === true) : [];
 }
 
+/**
+ * The licences and approvals the importer obtains before one tariff line's goods ship (the Minister of Interior's licence
+ * for weapons, the Central Bank's approval for its goods): named where the goods are picked, while the agencies have no
+ * desk on Sila to show them. Each authority once.
+ */
+export function permitsFor(l: KwLine): Bi[] {
+  const out = new Map<string, Bi>();
+  for (const q of REQUIREMENTS) {
+    if (q.ask?.rule !== "G-AGENCY" || meets(q.when, l, {}) !== true) continue;
+    const auth = authorityOf(q.body) as BodyId, n = bodyName(BODY[auth] ? auth : q.body);
+    const was = out.get(auth);
+    out.set(auth, q.kind === "licence" || (was && /licence|ترخيص/.test(was.en))
+      ? { en: `${n.en} licence before shipping`, ar: `ترخيص ${n.ar} قبل الشحن` }
+      : { en: `${n.en} approval before shipping`, ar: `موافقة ${n.ar} قبل الشحن` });
+  }
+  return [...out.values()];
+}
+
 /** The proforma invoice, by how the goods are paid for: what the importer does against it. */
 const PROFORMA_NOTE: Partial<Record<Payment, Bi>> = {
   lc: { en: "The goods, quantities, prices, the Incoterm and the payment term: the importer applies for its letter of credit against it", ar: "البضاعة وكمياتها وأسعارها وشرط التسليم وشرط الدفع: يطلب المستورد اعتماده المستندي بموجبها" },
@@ -286,9 +304,13 @@ export function itemFor(r: Rule, s: Shipment, kw?: KwLine[]): ChecklistItem {
   // the Interior Ministry's approval, Decree-Law 89/2026 Art. 12) names the bodies the law names too
   const byLaw = r.type === "AGENCY" && kw ? askedHere(r, s).filter((q) => !agenciesNamed(q.when).length).flatMap((q) => BODY[q.body]?.kgac?.slice(0, 1) ?? []) : [];
   const agencies = narrowest([...new Set([...tariffed, ...byLaw])]).sort((x, y) => x - y);
-  // a body that licenses before import gives its approval, and the importer puts it on the file
+  // a body that licenses before import gives its approval, and the importer puts it on the file; where every one the
+  // goods call for is a licence, as the law names it (the Minister of Interior's licence for weapons, Decree-Law 13/1991
+  // Art. 16), a licence
+  const licence = r.type === "AGENCY" && agencies.length > 0 && !!kw && (() => { const qs = askedHere(r, s); return qs.length > 0 && qs.every((q) => q.kind === "licence"); })();
   const name = r.type === "AGENCY" && agencies.length
-    ? { en: `Approval from ${listed(agencies.map((a) => agencyRef(a).en))}`, ar: `موافقة ${agencies.map((a) => agencyName(a).ar).join(" و")}` }
+    ? licence ? { en: `Import licence from ${listed(agencies.map((a) => agencyRef(a).en))}`, ar: `ترخيص استيراد من ${agencies.map((a) => agencyName(a).ar).join(" و")}` }
+      : { en: `Approval from ${listed(agencies.map((a) => agencyRef(a).en))}`, ar: `موافقة ${agencies.map((a) => agencyName(a).ar).join(" و")}` }
     // a sea waybill is not a bill of lading: the file calls it what the parties agreed (in bulk, a charter party bill)
     : (r.type === "BL" && (s.billKind === "swb" || s.bulk)) || (r.type === "INV" && s.payment === "ncv") ? docOn(s, r.type)
     : r.label ?? DOC[r.type].name;
