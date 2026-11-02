@@ -172,3 +172,11 @@ above say.
   again (fixed, b24f20b3). Noted for the owner, not changed: a given instruction still shows as a full form (finished
   work collapses to one line), and the seller's list for the bank says "Certificate of origin" where its checklist says
   "GCC certificate of origin". `sila-trading.com` still serves Test until the owner moves the domain.
+- 07:15 UTC (10:15 Kuwait). CI's release run passed on 70906439 and it is live on Test (app only; the sign-in
+  unchanged), checked: health, two test accounts signed in. Produce (road, documents against payment) now runs A to Z
+  on Test (n1108): the seller's collection instruction, the bank taking the collection on, every document, the
+  originals by courier and received, the bank's request, the importer paying, the bank releasing, then the broker
+  approving. D56 read live: "Not ready to sign yet" until the release, "Approve and sign" after. The driver learnt the
+  collection's originals and payment (matrix.cjs). Found and fixed on the work branch, for the next release: D59 (the
+  cover sheet's amount in the file's currency, USD, instead of the invoice's, SAR) and D60 (the broker's held reason
+  naming the importer three times). Proposed to the owner: D61–D63.
