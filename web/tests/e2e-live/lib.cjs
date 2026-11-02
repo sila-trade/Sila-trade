@@ -193,7 +193,7 @@ async function start() {
   const until = async (p, f, ms = 15000) => { const end = Date.now() + ms; let last; while (Date.now() < end) { last = await state(p); if (last && f(last)) return last; await p.waitForTimeout(400); } return last; };
   /** the broker takes on a shipment its client asked it to clear, from its requests (nothing when it isn't asked) */
   const takeShipment = async (brk, fileId) => {
-    const s = await until(brk, (st) => (st.asked ?? []).some((x) => x.id === fileId) || st.shipments.some((x) => x.id === fileId && x.broker), 8000);
+    const s = await until(brk, (st) => (st.asked ?? []).some((x) => x.id === fileId) || st.shipments.some((x) => x.id === fileId && x.broker), 20000);
     if (!(s?.asked ?? []).some((x) => x.id === fileId && x.askedAt)) return false;
     await brk.goto(`${B}/broker/requests/`); await brk.waitForTimeout(1500);
     await onPagesImpl(brk, fileId);

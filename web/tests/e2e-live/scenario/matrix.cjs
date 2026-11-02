@@ -128,6 +128,8 @@ function matrix(k) {
     add(/^Veterinary certificate/, cert("Veterinary health certificate", f.certs?.vet ?? "VET", `${sup.country} veterinary authority`, { ref: `${f.certs?.vet ?? "VET"}-V` }));
     add(/^Certificate of analysis/, cert("Certificate of analysis", f.certs?.coa ?? "COA", "Accredited laboratory (ISO/IEC 17025)", { batches: () => batches }));
     add(/^Caviar export approval|CITES/, cert("CITES export permit", f.certs?.cites ?? "CITES", `${sup.country} CITES management authority`));
+    // goods entering the GCC by land at another member state's border: that border's customs declaration, duty paid there
+    add(/first point of entry/, cert("Customs declaration at the first point of entry", f.certs?.fpe ?? `${f.key.toUpperCase()}-FPE-${R.n}`, "Zakat, Tax and Customs Authority, Al-Haditha border", { text: `Import declaration at the GCC's first point of entry for goods consigned to ${imp.name}, Kuwait: customs duty collected.` }));
     add(/^Safety data sheet/, cert("Safety data sheet", f.certs?.sds ?? "SDS", sup.name));
     add(/G-mark|type-examination/, cert("Gulf type-examination certificate", f.certs?.gmark ?? "GTEC", "GSO notified body", { valid: (v) => (d.gmarkValidDays && v === 1 ? day(d.gmarkValidDays) : day(500)), date: day(-400), models: f.lines.map((l) => l.model).filter(Boolean).join(", ") }));
     add(/^Temperature records/, cert("Reefer temperature records", f.certs?.temp ?? "TEMP", fw?.name ?? "Shipping line"));
@@ -415,6 +417,8 @@ function matrix(k) {
     if (await terms.count() && await terms.isEditable() && await give.count()) {
       await terms.fill(R.f.supplier.account ?? "SA03 8000 0000 6080 1016 7519");
       if (await p.locator("#ct-bank").count()) await p.fill("#ct-bank", R.f.supplier.bank?.name ?? `${R.f.supplier.name} bank`);
+      // (documents against acceptance: the bill of exchange's tenor, in days)
+      if (await p.locator("#ct-days").count()) await p.fill("#ct-days", String(R.f.tenorDays ?? 60));
       await give.click(); await p.waitForTimeout(400);
       await signIfAsked(p, who);
       R.log(who, "gives its collection instruction, signed");
@@ -426,6 +430,15 @@ function matrix(k) {
       await p.locator('input[id^="oc-"]').first().fill("DHL Express"); await p.locator('input[id^="ot-"]').first().fill(`${R.n}4471`);
       await sendOrig.first().click(); await p.waitForTimeout(1000); await signIfAsked(p, who);
       R.log(who, "sends the originals to the bank by courier, and records it");
+      return true;
+    }
+    // paid in advance or on open account: the originals go straight to the buyer, by courier or with the truck
+    const orig = p.locator("#originals").getByRole("button", { name: /^Record sending (them|it)$/ });
+    if (await orig.count() && await orig.first().isEnabled().catch(() => true)) {
+      if (await p.locator("#orig-courier").count()) await p.fill("#orig-courier", "DHL Express");
+      if (await p.locator("#orig-ref").count()) await p.fill("#orig-ref", `${R.n}4472`);
+      await orig.first().click(); await p.waitForTimeout(1000); await signIfAsked(p, who);
+      R.log(who, "sends the originals to the buyer, and records it");
       return true;
     }
     for (const name of [/^Approve the draft$/, /^Accept the surrender$/, /^Present them/]) {
