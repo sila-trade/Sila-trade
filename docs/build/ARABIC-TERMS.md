@@ -56,3 +56,15 @@ no other. Kuwaiti law first, then the ICC rules and conventions Kuwait applies, 
 
 Modern Standard Arabic throughout: the trade's own terms above, no coined words, no classical turns. Arabic quoted from
 a law, the tariff or a body's own text stays exactly as the source has it.
+
+- **Address:** the formal plural, everywhere a screen, e-mail or button speaks to someone: "اختاروا", "سجّلوا الدخول",
+  "نسيتم كلمة المرور؟", "حدّثوا", "املؤوا", "تحققوا"; never the singular ("اختر", "سجّل"), never both in one phrase
+  ("سجّل شركتكم"). A navigation label is a noun: "التحقق من مستند".
+- **Agreement:** سند الشحن and مستند الشحن البحري are masculine (يصدره، حامله، يُسلَّم); a certificate (شهادة), a policy
+  (وثيقة) and وثيقة الشحن الجوي feminine. A verb before a company's name can't know its gender ("شركة نور" or "المرقاب"):
+  write "العميل" or "المورد" as the subject, or a noun phrase.
+- **Numbers:** 3 to 10 take the plural (7 أيام، 3 ملفات), 11 and over the singular accusative (14 يوماً); a counted
+  object takes its case ("كشفت الفحوص عن مشكلتين"); "and N more" names what is counted ("وملفان آخران", "وصنف آخر").
+- **Punctuation:** the Arabic comma "،" and question mark "؟" in Arabic text.
+- **Mixed scripts:** a reference (a file number, an e-mail address, a Latin company name) and someone's own words typed
+  in another script are kept whole and in their own direction inside an Arabic sentence.
