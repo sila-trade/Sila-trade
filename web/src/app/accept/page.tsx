@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import type { Bi } from "@/lib/i18n";
 import { api } from "@/lib/live/api";
+import { withLang } from "@/lib/live/session";
 import { AuthPage, PasswordField, Problem, problemText, useTx } from "@/components/live/auth";
 import { useT } from "@/components/i18n-provider";
 import { btn, cx, label } from "@/components/ui";
@@ -14,7 +15,7 @@ type Invite = { kind: "colleague" | "client" | "broker"; email: string; name?: B
 /** An invitation: a colleague added to a company (or a post, or an agency) sets a password, then signs in. */
 function Inner() {
   const tx = useTx();
-  const { L } = useT();
+  const { L, lang } = useT();
   const router = useRouter();
   const token = useSearchParams().get("token") ?? "";
   const [invite, setInvite] = useState<Invite | null>(null);
@@ -37,11 +38,11 @@ function Inner() {
     try {
       const r = await api<{ signIn: string }>("POST", "/api/auth/invite/accept", { token, ...(invite?.existing ? {} : { password: String(f.get("password")) }) });
       // on to Keycloak's sign-in, the address filled in
-      window.location.assign(r.signIn);
+      window.location.assign(withLang(r.signIn, lang));
     } catch (err) { setProblem(problemText(err, tx)); setPending(false); }
   };
   return (
-    <AuthPage title={invite?.org ? tx(`Join ${L(invite.org)} on Sila`, `انضم إلى ${L(invite.org)} في صلة`) : tx("Your invitation", "دعوتكم")}
+    <AuthPage title={invite?.org ? tx(`Join ${L(invite.org)} on Sila`, `انضمّوا إلى ${L(invite.org)} في صلة`) : tx("Your invitation", "دعوتكم")}
       sub={invite ? (invite.existing ? tx(`${invite.email} already has a Sila account: accept to add this company to it.`, `لدى ${invite.email} حساب في صلة: اقبلوا لإضافة هذه الجهة إليه.`) : tx(`Set a password for ${invite.email}.`, `عيّنوا كلمة مرور لـ${invite.email}.`)) : undefined}>
       <Problem text={problem} />
       {invite && (

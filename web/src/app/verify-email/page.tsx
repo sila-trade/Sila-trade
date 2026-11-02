@@ -5,10 +5,13 @@ import { useSearchParams } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { api, ApiError } from "@/lib/live/api";
 import { AuthPage, Done, Problem, problemText, useTx } from "@/components/live/auth";
+import { useT } from "@/components/i18n-provider";
+import { withLang } from "@/lib/live/session";
 import { btn, cx } from "@/components/ui";
 
 function Inner() {
   const tx = useTx();
+  const { lang } = useT();
   const params = useSearchParams();
   const token = params.get("token") ?? "", change = params.get("change") ?? "", revert = params.get("revert") ?? "";
   const [problem, setProblem] = useState<string | null>(null);
@@ -36,9 +39,9 @@ function Inner() {
     }
     // confirmed: on to Keycloak's sign-in, the address filled in
     api<{ signIn: string }>("POST", "/api/auth/verify", { token })
-      .then((r) => window.location.assign(r.signIn))
+      .then((r) => window.location.assign(withLang(r.signIn, lang)))
       .catch((e) => setProblem(problemText(e, tx)));
-  }, [token, change, tx]);
+  }, [token, change, tx, lang]);
   if (revert) return (
     <AuthPage title={tx("Take your account back", "استعيدوا حسابكم")}>
       {back ? <Done title={tx(`Your account is back on ${back}`, `حسابكم عاد إلى ${back}`)}><p className="mt-0.5 text-muted">{tx("Every session was signed out. Set a new password from the link Sila sent there.", "أُنهيت كل الجلسات. عيّنوا كلمة مرور جديدة من الرابط الذي أرسلته صلة إليه.")}</p></Done>

@@ -70,7 +70,7 @@ export function AppointButton({ me, broker, file, className }: { me: Me; broker:
   return (
     <>
       <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-2">
-        {!sent && <label className="flex items-center gap-2 text-[12.5px] text-muted"><input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} className="size-4 accent-[#0e2a4f]" />{tx("Send my files to customs before arrival", "إرسال ملفاتي إلى الجمارك قبل الوصول")}</label>}
+        {!sent && <label className="flex items-center gap-2 text-[12.5px] text-muted"><input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} className="size-4 accent-[#0e2a4f]" />{tx("Send my files to customs before arrival", "إرسال ملفاتنا إلى الجمارك قبل الوصول")}</label>}
         <button onClick={() => setOpen(true)} className={className ?? cx(btn.primary, "px-3 py-1.5")}><Handshake className="size-4" />{tx("Sign the appointment", "وقّعوا التفويض")}</button>
       </span>
       <SignDrawer open={open} onClose={() => setOpen(false)} act={{ name: "appointBroker", subject: broker }} title={file ? tx("Customs broker appointment for this shipment", "تفويض المخلّص الجمركي لهذه الشحنة") : tx("Customs broker appointment", "تفويض المخلّص الجمركي")}
@@ -98,7 +98,7 @@ export function AppointRow({ me, broker }: { me: Me; broker: string }) {
         </span>
         <AppointButton me={me} broker={broker} />
         {/* not wanted after all (named on a file since closed, or by mistake): withdrawn, as nothing was signed */}
-        {pending && <button onClick={() => endMandate(me.actor, pending.id)} className={cx(btn.ghost, "px-3 py-1.5 text-[12.5px]")}>{tx("Withdraw", "اسحبوه")}</button>}
+        {pending && <button onClick={() => endMandate(me.actor, pending.id)} className={cx(btn.ghost, "px-3 py-1.5 text-[12.5px]")}>{invitedUs ? tx("Decline", "اعتذروا عنه") : tx("Withdraw", "اسحبوه")}</button>}
       </li>
   );
 }

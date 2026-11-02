@@ -609,7 +609,14 @@ function nameOf(kw: KwLine[]): Bi {
   const all = [...new Map(kw.map((l) => { const m = name(l); return [m.en, m] as const; })).values()];
   const names = all.filter((n, i) => !all.some((m, j) => j !== i && m.en.length > n.en.length && m.en.toLowerCase().includes(n.en.toLowerCase())));
   if (names.length === 1) return names[0];
-  if (names.length === 2) return { en: `${names[0].en} and ${lowerFirst(names[1].en)}`, ar: `${names[0].ar} و${names[1].ar}` };
+  // (two names that open alike and are cut short read as the same name twice, "زوايا وأشكال… وزوايا وأشكال…": the
+  // second is then counted, as three or more are)
+  const opens = (x: string) => x.split(/\s+/).slice(0, 2).join(" ");
+  const alike = (x: string, y: string) => x === y || ((x.endsWith("…") || y.endsWith("…")) && opens(x) === opens(y));
+  if (names.length === 2) return {
+    en: alike(names[0].en, names[1].en) ? `${names[0].en} and 1 more` : `${names[0].en} and ${lowerFirst(names[1].en)}`,
+    ar: alike(names[0].ar, names[1].ar) ? `${names[0].ar} وصنف آخر` : `${names[0].ar} و${names[1].ar}`,
+  };
   return { en: `${names[0].en} and ${names.length - 1} more`, ar: `${names[0].ar} و${arN(names.length - 1, ["صنف آخر", "صنفان آخران", "أصناف أخرى", "صنفاً آخر"])}` };
 }
 

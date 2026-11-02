@@ -52,6 +52,9 @@ export const signInUrl = (o: { to?: string; hint?: string; lang?: string } = {})
   const s = q.toString();
   return `/api/auth/oidc/start${s ? `?${s}` : ""}`;
 };
+/** A sign-in link the server handed back (after an e-mail confirmed, an invitation accepted, a new password), in the language the person is reading in. */
+export const withLang = (url: string, lang: string) =>
+  url.startsWith("/api/auth/oidc/start") && !/[?&]lang=/.test(url) ? `${url}${url.includes("?") ? "&" : "?"}lang=${lang}` : url;
 /** One of Keycloak's own steps for the signed-in person: a new password, the authenticator, recovery codes, a passkey. */
 export const accountStepUrl = (step: "password" | "code" | "recovery" | "passkey" | "remove", lang?: string, credential?: string) =>
   `/api/auth/oidc/action?do=${step}${lang ? `&lang=${lang}` : ""}${credential ? `&credential=${encodeURIComponent(credential)}` : ""}`;

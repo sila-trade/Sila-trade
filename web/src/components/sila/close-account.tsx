@@ -29,7 +29,7 @@ export function CloseCompanyCard({ me }: { me: Me }) {
       <h2 className="text-[15px] font-semibold">{tx("Close the company's account", "إغلاق حساب الشركة")}</h2>
       <p className="mt-1 text-[13px] text-muted">{tx(`Everyone at ${L(me.org.short)} loses access, and the company comes off Sila. Its declared and cancelled files stay, as the record the law keeps.`, `يفقد كل من في ${L(me.org.short)} صلاحيته وتخرج الشركة من صلة. تبقى ملفاتها المقدَّم بيانها والملغاة سجلاً كما يقتضي القانون.`)}</p>
       {open.length
-        ? <p className="mt-3 text-[13px]">{tx(`Finish or cancel these files first: ${open.map((s) => s.id).join(", ")}.`, `أكملوا هذه الملفات أو ألغوها أولاً: ${open.map((s) => s.id).join("، ")}.`)}</p>
+        ? <p className="mt-3 text-[13px]">{tx("Finish or cancel these files first:", "أكملوا هذه الملفات أو ألغوها أولاً:")} {open.map((s, i) => <span key={s.id}>{i > 0 && tx(", ", "، ")}<bdi className="whitespace-nowrap font-mono text-[12.5px]">{s.id}</bdi></span>)}</p>
         : <button onClick={() => setSign(true)} className={cx(btn.secondary, "mt-4 text-bad")}>{tx("Close the account", "أغلقوا الحساب")}</button>}
       <SignDrawer open={sign} onClose={() => setSign(false)} tone="danger" act={{ name: "closeCompany" }}
         signer={{ name: me.person.name, role: me.person.role, org: me.org.name }}

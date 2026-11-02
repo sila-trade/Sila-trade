@@ -185,7 +185,7 @@ export function BlFields({ f, set, s, st, readOnly }: { f: BlForm; set: (p: Part
       {sec(tx("Goods", "البضاعة"), (
         <div className="space-y-3">
           {blank && fromDocs.length > 0 && (
-            <button type="button" onClick={() => set({ goods: fromDocs })} className={cx(btn.secondary, "px-3 py-1.5 text-[12.5px]")}>{listed ? tx("Fill from the shipper's invoice and packing list", "املأ من فاتورة الشاحن وقائمة التعبئة") : tx("Fill from the shipper's invoice", "املأ من فاتورة الشاحن")}</button>
+            <button type="button" onClick={() => set({ goods: fromDocs })} className={cx(btn.secondary, "px-3 py-1.5 text-[12.5px]")}>{listed ? tx("Fill from the shipper's invoice and packing list", "املؤوا من فاتورة الشاحن وقائمة التعبئة") : tx("Fill from the shipper's invoice", "املؤوا من فاتورة الشاحن")}</button>
           )}
           {f.goods.map((g, i) => (
             <div key={i} className="grid gap-2 rounded-lg border border-line p-3 sm:grid-cols-6">

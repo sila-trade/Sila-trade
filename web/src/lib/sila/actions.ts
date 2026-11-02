@@ -5477,7 +5477,7 @@ export function registerCompany(st: State, _a: Actor | null, r: Registration, in
     ] });
     // Sila's reviewers hear of it once its papers are all given and Sila's checks are in (applicationReady, checksIn)
     // the broker who invited them hears they're on Sila; the appointment waits for their signature
-    for (const m of st.mandates.filter((x) => x.importer === org && x.state === "pending")) notify(st, "broker", m.broker, b(`${r.name.trim()} registered on Sila`, `سجّلت ${r.name.trim()} في صلة`), b("They can now sign your appointment as their broker.", "يمكنهم الآن توقيع تفويضكم مخلّصاً لهم."), "/broker/clients/", { mail: "registered" });
+    for (const m of st.mandates.filter((x) => x.importer === org && x.state === "pending")) notify(st, "broker", m.broker, b(`${r.name.trim()} registered on Sila`, `سجّلت ${r.name.trim()} في صلة`), b("They sign your appointment as their broker once Sila has verified their company.", "يوقّعون تفويضكم مخلّصاً لهم بعد أن توثّق صلة شركتهم."), "/broker/clients/", { mail: "registered" });
     // the importer who invited its broker hears it is on Sila: the appointment waits for the importer's signature
     for (const m of st.mandates.filter((x) => x.broker === org && x.state === "pending")) notify(st, "trade", m.importer, b(`${r.name.trim()} registered on Sila`, `سجّل ${r.name.trim()} في صلة`), b("Sign their appointment as your customs broker: the files waiting for them go to them once they accept.", "وقّعوا تفويضهم مخلّصاً جمركياً لكم، فتصلهم الملفات التي تنتظرهم عند قبولهم."), "/trade/partners/", { mail: "registered" });
     // one the importer signed as it invited them: the appointment is asked of the brokerage now, with the shipments
@@ -6890,7 +6890,7 @@ export function screened(st: State, _a: Actor | null, org: string, r: Screened) 
   const ms = [...r.matches].sort(closerMatch).slice(0, 20);
   const pending = st.verifications.find((v) => v.org === org && !v.person && v.state === "pending_review");
   const top = ms[0];
-  const more = ms.length > 1 ? b(`, and ${ms.length - 1} more`, `، و${ms.length - 1} غيرها`) : b("", "");
+  const more = ms.length > 1 ? b(`, and ${ms.length - 1} more`, `، و${arN(ms.length - 1, ["تطابق آخر", "تطابقان آخران", "تطابقات أخرى", "تطابقاً آخر"])}`) : b("", "");
   const who = r.person ? st.people[r.person]?.name ?? b(r.name, r.name) : r.signatory ? b(r.name, r.name) : undefined;
   const text = !top ? b("No match on the lists", "لا تطابق في القوائم")
     : who ? b(`${who.en}, who signs for the company, may be ${top.listed} on the ${SANCTION_LIST[top.list].en} (${top.ref})${more.en}`, `${who.ar}، المفوض بالتوقيع عن الشركة، قد يكون ${top.listed} في ${SANCTION_LIST[top.list].ar} (${top.ref})${more.ar}`)
@@ -7330,7 +7330,7 @@ function settled(st: State, v: Verification, approve: boolean, note: string) {
   const o = st.orgs[v.org];
   if (o) { o.verified = approve ? "verified" : "unverified"; if (approve) o.member = true; }
   for (const s of st.shipments) if (partiesOf(s).includes(v.org)) { recheck(st, s); if (approve && o?.kind === "bank") applyCredit(st, s); }
-  if (o) notify(st, wsOf(st, v.org), v.org, approve ? b("Your company is verified", "تم توثيق شركتكم") : b("Verification not approved", "لم يُعتمد التوثيق"), approve ? (o.profile === "exporter" ? b("Every Kuwaiti buyer now sees your documents as verified", "يرى كل المشترين في الكويت مستنداتكم موثّقة") : b("Your documents and files now show your company as verified.", "تظهر شركتكم الآن موثّقة في مستنداتكم وملفاتكم.")) : b(note || "See the reviewer's note", note || "راجعوا ملاحظة المراجِع"), wsOf(st, v.org) === "broker" ? "/broker/team/" : "/trade/settings/", { mail: "verification" });
+  if (o) notify(st, wsOf(st, v.org), v.org, approve ? b("Your company is verified", "وُثّقت شركتكم") : b("Verification not approved", "لم يُعتمد التوثيق"), approve ? (o.profile === "exporter" ? b("Every Kuwaiti buyer now sees your documents as verified", "يرى كل المشترين في الكويت مستنداتكم موثّقة") : o.profile === "importer" ? b("Your documents and files now show your company as verified. You can open shipments and appoint your customs broker.", "تظهر شركتكم الآن موثّقة في مستنداتكم وملفاتكم، ويمكنكم فتح الشحنات وتفويض مخلّصكم الجمركي.") : b("Your documents and files now show your company as verified.", "تظهر شركتكم الآن موثّقة في مستنداتكم وملفاتكم.")) : b(note || "See the reviewer's note", note || "راجعوا ملاحظة المراجِع"), wsOf(st, v.org) === "broker" ? "/broker/team/" : o?.profile === "importer" ? "/trade/" : "/trade/settings/", { mail: "verification" });
 }
 
 /**

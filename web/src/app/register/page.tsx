@@ -13,7 +13,7 @@ import { LIVE } from "@/lib/mode";
 import { api } from "@/lib/live/api";
 import { Done, PasswordField, Problem, problemText } from "@/components/live/auth";
 import type { Bi } from "@/lib/i18n";
-import { TermsLine } from "@/components/sila/bits";
+import { TermsLine, WithRefs } from "@/components/sila/bits";
 
 type Kind = "trading" | "broker";
 
@@ -145,7 +145,7 @@ function Inner() {
           ? tx(`${L(liveInv.by)} invited you to Sila as its customs broker. Register your brokerage here; ${L(liveInv.by)} then signs your appointment.`, `دعتكم ${L(liveInv.by)} إلى صلة مخلّصاً جمركياً لها. سجّلوا مكتبكم هنا، ثم توقّع ${L(liveInv.by)} تفويضكم.`)
           : tx("A client invited you to Sila as its customs broker. Register your brokerage here; your client then signs your appointment.", "دعاكم أحد العملاء إلى صلة مخلّصاً جمركياً له. سجّلوا مكتبكم هنا، ثم يوقّع عميلكم تفويضكم.")}</p>}
         {LIVE && invite && invState === "bad" && <p className="mt-4 rounded-xl border border-line bg-white px-4 py-3 text-[13.5px] leading-relaxed">{tx("This invitation link is no longer valid: it was used, or a newer one was sent. Ask whoever invited you to send it again, or register below.", "رابط الدعوة هذا لم يعد صالحاً: استُخدم، أو أُرسل رابط أحدث. اطلبوا ممن دعاكم إرساله مجدداً، أو سجّلوا أدناه.")}</p>}
-        {sent ? <Card className="mt-6 p-5 sm:p-6"><Done title={tx("Check your e-mail", "تحققوا من بريدكم")}><p className="mt-1 text-muted">{tx(`Sila sent a link to ${f.personEmail}. Open it to confirm the address and sign in. Then you add these papers, which finish registering:`, `أرسلت صلة رابطاً إلى ${f.personEmail}. افتحوه لتأكيد العنوان وتسجيل الدخول، ثم أضيفوا هذه الأوراق لإكمال التسجيل:`)}</p>
+        {sent ? <Card className="mt-6 p-5 sm:p-6"><Done title={tx("Check your e-mail", "تحققوا من بريدكم")}><p className="mt-1 text-muted"><WithRefs text={tx(`Sila sent a link to ${f.personEmail}. Open it to confirm the address and sign in. Then you add these papers, which finish registering:`, `أرسلت صلة رابطاً إلى ${f.personEmail}. افتحوه لتأكيد العنوان وتسجيل الدخول، ثم أضيفوا هذه الأوراق لإكمال التسجيل:`)} /></p>
           <ul className="mt-2 list-disc space-y-1 ps-5 text-[13px] text-fg">{needs.map((n) => <li key={n}>{n}</li>)}</ul></Done></Card> :
         <Card className="mt-6 space-y-6 p-5 sm:p-6">
           {!fixed && invState !== "loading" && (

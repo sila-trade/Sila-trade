@@ -99,7 +99,7 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
   // why it can't be signed yet, in a word: the document's fields, then the sailing
   // what the law asks this document to state on this file: the form stars it, and won't sign while it's empty
   const law = LIVE && entered ? lawRequires(me.st, s, it.type, entered) : [];
-  const entryWrong = (LIVE ? (entered ? entryProblem(it.type, entered, tx, fileCodes(s), me.org.id === s.exporter, s.payment) ?? (lawMissing(entered, law).length ? tx("Fill the fields marked red.", "املأ الحقول المعلّمة بالأحمر.") : null) : tx("Choose the file first.", "اختاروا الملف أولاً.")) : null)
+  const entryWrong = (LIVE ? (entered ? entryProblem(it.type, entered, tx, fileCodes(s), me.org.id === s.exporter, s.payment) ?? (lawMissing(entered, law).length ? tx("Fill the fields marked red.", "املؤوا الحقول المعلّمة بالأحمر.") : null) : tx("Choose the file first.", "اختاروا الملف أولاً.")) : null)
     ?? (sailOk ? null : !sail.etd ? (s.mode === "sea" ? tx("Give the sailing date.", "أدخلوا تاريخ الإبحار.") : s.mode === "air" ? tx("Give the flight date.", "أدخلوا تاريخ الرحلة.") : tx("Give the departure date.", "أدخلوا تاريخ المغادرة."))
       : !sail.eta ? tx("Give the expected arrival, from the carrier's schedule.", "أدخلوا موعد الوصول المتوقع من جدول الناقل.")
       : sail.eta < sail.etd ? tx("The arrival can't be before the departure.", "لا يمكن أن يسبق الوصولُ المغادرة.") : tx("Name the agent at the arrival port, with an e-mail.", "سمّوا الوكيل في ميناء الوصول مع بريده الإلكتروني."));

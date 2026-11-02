@@ -49,7 +49,7 @@ function Questions({ me }: { me: Me }) {
                   <div className="flex flex-wrap items-center gap-2 text-[12px] text-muted">
                     <ShieldQuestion className="size-4 text-mark" />
                     <Link href={`/broker/file/?id=${s.id}`} className="ltr font-mono text-[12px] text-accent-text hover:underline">{s.id}</Link>
-                    <span>· {L(s.goods)} · {L(st.people[q.by]?.name ?? { en: "", ar: "" })}, {q.org ? L(st.orgs[q.org]?.short ?? { en: "", ar: "" }) : tx("Customs", "الجمارك")} · {fmtDate(q.at, lang, true)}</span>
+                    <span>· {L(s.goods)} · {L(st.people[q.by]?.name ?? { en: "", ar: "" })}{tx(", ", "، ")}{q.org ? L(st.orgs[q.org]?.short ?? { en: "", ar: "" }) : tx("Customs", "الجمارك")} · {fmtDate(q.at, lang, true)}</span>
                     {q.type && <span className="text-faint">· {L(docOn(s, q.type, "short"))}</span>}
                     <Badge tone={q.state === "open" ? "warn" : "ok"} className="ms-auto">{q.state === "open" ? tx("Open", "مفتوح") : tx("Answered", "تمت الإجابة")}</Badge>
                   </div>

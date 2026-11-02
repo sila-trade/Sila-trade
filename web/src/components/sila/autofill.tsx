@@ -99,7 +99,7 @@ export function AutofillForm({ a, type, value, onChange, s, st, parties, title, 
           <FileText className="size-3.5" />{a.showDoc ? tx("Hide the document", "أخفوا المستند") : tx("Show the document", "اعرضوا المستند")}</button>}
         {a.fill !== "done" && <button type="button" onClick={() => a.run(value, named, onChange, s && TRANSPORT_ITEMS.includes(type) ? s.origin.from ?? s.origin.country : undefined, s?.checklist.find((i) => CARRIAGE.includes(i.type))?.type, s?.exporter, (DOC_GROUPS.air as DocType[]).includes(type))} disabled={a.fill === "reading"} className={cx(btn.secondary, "ms-auto")}>
           {a.fill === "reading" ? <LoaderCircle className="size-4 animate-spin" /> : <ScanText className="size-4" />}
-          {a.fill === "reading" ? tx("Reading the document…", "جارٍ قراءة المستند…") : tx("Autofill from the document", "املأ من المستند")}</button>}
+          {a.fill === "reading" ? tx("Reading the document…", "جارٍ قراءة المستند…") : tx("Autofill from the document", "املؤوا من المستند")}</button>}
       </div>
       <p className="mb-3 text-[12px] text-muted">
         {a.fill === "done" ? (n

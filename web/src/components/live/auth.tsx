@@ -4,7 +4,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { AlertCircle, ArrowRight, CircleCheck, Eye, EyeOff, Loader2 } from "lucide-react";
 import { useSession } from "@/lib/auth";
 import { api, ApiError } from "@/lib/live/api";
-import { signInUrl } from "@/lib/live/session";
+import { signInUrl, withLang } from "@/lib/live/session";
 import { useT } from "@/components/i18n-provider";
 import { Logo } from "@/components/logo";
 import { LangToggle } from "@/components/lang-toggle";
@@ -134,8 +134,9 @@ export function LiveLoginForm() {
 /** After an account step that ends in signing in (confirming the address, a new password, an invitation). */
 export function SignInNext({ href, label: text }: { href: string; label?: string }) {
   const tx = useTx();
+  const { lang } = useT();
   return (
-    <a href={href} className={cx(btn.primary, "group w-full py-2.5")}>
+    <a href={withLang(href, lang)} className={cx(btn.primary, "group w-full py-2.5")}>
       {text ?? tx("Sign in", "تسجيل الدخول")}<ArrowRight className="size-4 transition group-hover:translate-x-0.5 rtl:-scale-x-100" />
     </a>
   );

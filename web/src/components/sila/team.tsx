@@ -7,7 +7,7 @@ import { ACCESS, isAdmin, teamOf, titleOf } from "@/lib/sila/roles";
 import { addMember, removeMember, setAccess } from "@/lib/sila/store";
 import { useT } from "../i18n-provider";
 import { Badge, btn, Card, CardHeader, cx, field, label, useConfirm } from "../ui";
-import { useTx } from "./bits";
+import { useTx, WithRefs } from "./bits";
 
 /**
  * The people a team card lists: the person's team, and for a head at a customs post also the officers at no post (those
@@ -87,7 +87,7 @@ export function TeamCard({ me }: { me: Me }) {
           </div>
         </div>
       )}
-      {sent && <div className="border-b border-line px-5 py-2.5 text-[12.5px] text-ok">{tx(`Invitation sent to ${sent}.`, `أُرسلت الدعوة إلى ${sent}.`)}</div>}
+      {sent && <div className="border-b border-line px-5 py-2.5 text-[12.5px] text-ok"><WithRefs text={tx(`Invitation sent to ${sent}.`, `أُرسلت الدعوة إلى ${sent}.`)} /></div>}
 
       <ul className="divide-y divide-line">
         {people.map((p) => {

@@ -50,7 +50,7 @@ export function PaperDetail({ me, type, value }: { me: Me; type: DocType; value:
   return (
     <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
       <span className="min-w-0 break-words">{value || "—"}</span>
-      {may && <button type="button" onClick={() => setOpen(true)} className="text-[12.5px] font-medium text-accent-text hover:underline">{tx("Update", "حدّث")}</button>}
+      {may && <button type="button" onClick={() => setOpen(true)} className="text-[12.5px] font-medium text-accent-text hover:underline">{tx("Update", "حدّثوا")}</button>}
       {open && <PaperUpload me={me} type={type} onClose={() => setOpen(false)} />}
     </span>
   );

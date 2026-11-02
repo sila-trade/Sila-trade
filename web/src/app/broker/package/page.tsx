@@ -66,7 +66,7 @@ function Inner() {
   } as const;
   const facts: [string, React.ReactNode][] = [
     [tx("Shipment file", "ملف الشحنة"), <span key="f" className="ltr font-mono">{s.id}</span>],
-    [tx("Importer", "المستورد"), <>{L(imp.name)}{imp.ids.cr && <span className="text-muted"> · <span className="ltr font-mono">{imp.ids.cr}</span></span>}</>],
+    [tx("Importer", "المستورد"), <>{L(imp.name)}{imp.ids.cr && <span className="text-muted"> · <span className="ltr font-mono">{/^CR\b/i.test(imp.ids.cr) ? imp.ids.cr : `CR ${imp.ids.cr}`}</span></span>}</>],
     [tx("Customs broker", "المخلّص الجمركي"), <>{L(me.org.name)}{me.org.ids.brokerLicence && <span className="text-muted"> · <span className="ltr font-mono">{me.org.ids.brokerLicence}</span></span>}</>],
     [tx("Customs post", "المركز الجمركي"), <>{L(POSTS[s.post].name)} · {L(MODE[s.mode])}</>],
     [tx("Goods", "البضاعة"), <>{L(s.goods)} · {L(COUNTRY[s.origin.country] ?? { en: s.origin.country, ar: s.origin.country })}</>],

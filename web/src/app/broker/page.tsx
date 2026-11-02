@@ -167,7 +167,7 @@ function ClientCard({ me, c }: { me: Me; c: Client }) {
               <span className="ltr shrink-0 font-mono text-[12px] text-muted">{s.id}</span>
             </li>
           ))}
-          {c.open.length > shown.length && <li className="px-5 py-2 text-[12px] text-muted">{tx(`and ${c.open.length - shown.length} more`, `و${c.open.length - shown.length} غيرها`)}</li>}
+          {c.open.length > shown.length && <li className="px-5 py-2 text-[12px] text-muted">{tx(`and ${c.open.length - shown.length} more`, `و${arN(c.open.length - shown.length, ["ملف آخر", "ملفان آخران", "ملفات أخرى", "ملفاً آخر"])}`)}</li>}
         </ul>
       )}
     </Link>
