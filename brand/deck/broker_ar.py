@@ -35,6 +35,10 @@ TEXT = {
     "Shipping agent": "الوكيل الملاحي",
     "Your client": "عميلكم",
     "Sends each document on to you, by hand or automatically": "يرسل إليكم كل مستند، يدويًا أو تلقائيًا",
+    "Adds its own permits, and sends each document on to you, by hand or automatically":
+        "يضيف تصاريحه، ويرسل إليكم كل مستند، يدويًا أو تلقائيًا",
+    "Its bank": "بنكه",
+    "Releases the documents once paid, under a credit or a collection": "يُفرج عن المستندات بعد السداد، في الاعتماد المستندي أو التحصيل المستندي",
     "Your office": "مكتبكم",
     "Your team prepares the declaration sheet; you approve it": "يُعدّ فريقكم ورقة البيان، وتعتمدونها أنتم",
     "You file in the customs system": "تقدّمون البيان في النظام الجمركي",

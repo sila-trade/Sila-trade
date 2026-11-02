@@ -154,8 +154,16 @@ def flow_card():
     return (f'<div class="card" style="padding:34px 36px;background:{SEA_SOFT};border-color:{mix(SEA, .2, SEA_SOFT)}">'
             + label("Each document from whoever issues it")
             + f'<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px">{chip("Supplier", h=68, fs=20)}{chip("Forwarder", h=68, fs=20)}{chip("Shipping agent", h=68, fs=20)}</div>'
-            + down(30, 14)
-            + box("Your client", "Sends each document on to you, by hand or automatically")
+            # the client's bank stands beside the client: where the goods are paid through the banks (a credit or a
+            # collection), the originals reach the client only through its bank, once it pays (UCP 600, URC 522); Sila shows
+            # the broker the documents at the bank until it releases them
+            + f'<div style="display:grid;grid-template-columns:230px 44px 1fr;align-items:center"><div></div><div></div>{down(30, 14)}</div>'
+            + f'<div style="display:grid;grid-template-columns:230px 44px 1fr;align-items:stretch">'
+              f'<div class="card" style="padding:18px 20px;text-align:center;display:flex;flex-direction:column;justify-content:center">'
+              f'<div style="font-size:21px;font-weight:600">Its bank</div>'
+              f'<p style="font-size:16.5px;line-height:1.4;color:{BODY};margin-top:4px">Releases the documents once paid, under a credit or a collection</p></div>'
+              f'<div style="display:flex;align-items:center;justify-content:center">{ic("arrow-right", 26, SEA, 2.2)}</div>'
+              + box("Your client", "Adds its own permits, and sends each document on to you, by hand or automatically") + '</div>'
             + down(30, 14)
             + box("Your office", "Your team prepares the declaration sheet; you approve it", dark=True)
             + down(30, 14)
