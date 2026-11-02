@@ -294,7 +294,7 @@ TEXT = {
     "Supplier abroad": "المورّد في الخارج",
     "Invoice, packing list, certificate of origin": "الفاتورة، قائمة التعبئة، شهادة المنشأ",
     "Forwarder or carrier": "وكيل الشحن أو الناقل",
-    "Bill of lading or air waybill": "بوليصة الشحن البحري أو الجوي",
+    "Bill of lading or air waybill": "سند الشحن أو وثيقة الشحن الجوي",
     "Certificate issuers": "جهات إصدار الشهادات",
     "Health, halal and conformity certificates": "الشهادات الصحية وشهادات الحلال والمطابقة",
     "Bank": "البنك",

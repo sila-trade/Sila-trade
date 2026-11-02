@@ -180,8 +180,8 @@ def pairs(head, rows, band_text, src, band_color=OK, band_bg=OK_SOFT, rh=132):
 
 # ================================================================================================= customs
 divider("For customs", "Each import on Sila checked and ranked at its post before it lands",
-        ["The pre-arrival desk at every post", "Every check written from Kuwaiti and Gulf law", "Undervaluation and false origin, before assessment",
-         "Every document proven, years later", "Beside the Kuwaiti customs system"])
+        ["The pre-arrival desk at every post", "Every check written from Kuwaiti and Gulf law", "Kuwait&#39;s import rules in one place",
+         "More duty, declarations right the first time", "Every document proven, years later", "Beside the Kuwaiti customs system"])
 
 pairs("Customs sees imports checked before arrival, by sea, air or land", [
     (("Cargo data only on arrival", "Carriers file their cargo manifest on arrival (GCC Common Customs Law Art. 30, 39); land imports may be pre-cleared, but on the same unverified scans."),
@@ -203,10 +203,10 @@ DESK = [("eye", "What is coming, before it lands", "Each import on Sila at the p
 
 slide(f"""
 {title("Each post sees its imports before arrival, riskiest first")}
-{shot("screen-customs-desk.jpg", 120, 200, 1060, 2311 / 1274, "A post&#39;s desk: a reused invoice, a duty-free claim its certificate doesn&#39;t back, weights that disagree")}
-{at(1240, 200, 560, "".join(f'<div style="margin-bottom:{0 if k == len(DESK) - 1 else 24}px">{item(a, b, c, size=50, hs=23, ls=18.5)}</div>' for k, (a, b, c) in enumerate(DESK)))}
+{shot("screen-prearrival.jpg", 120, 196, 860, 1160 / 860)}
+{at(1060, 200, 740, "".join(f'<div style="margin-bottom:{0 if k == len(DESK) - 1 else 24}px">{item(a, b, c, size=50, hs=23, ls=18.5)}</div>' for k, (a, b, c) in enumerate(DESK)))}
 {band("", BOLD + "Inspection where the checks found something:</b> compliant files move, and the officer&#39;s time goes to the few that need it.", y=856)}
-""", src="The Sila platform as it runs, on its sample files (15 Oct 2026): the customs desk and its look-up.")
+""", src="The Sila platform as it runs, on its sample files (2 Nov 2026): the pre-arrival desk.")
 
 LAW = [("Tariff codes and prohibitions", "A code that isn&#39;t in Kuwait&#39;s tariff, or goods the tariff prohibits", "Kuwait&#39;s customs tariff; GCC Common Customs Law Art. 29 (classification by the Harmonized System)"),
        ("Approvals the goods need", "The authority whose approval each line needs, and whether it is on file", "Kuwait&#39;s customs tariff (the approving bodies by line); Cabinet Resolution 73/2015"),
@@ -240,29 +240,61 @@ slide(f"""
         ("Kept to the law", "Sila follows the regulators' sources and updates each rule; every post applies the same rules.")]) + '</div>')}
 """, src="Kuwait&#39;s customs tariff; GCC Common Customs Law (Law 10/2003) and its rules of implementation; GCC Economic Agreement (2001); GAFTA rules of origin; WTO Customs Valuation Agreement; PAFN Resolution 6/2023; PAI&#39;s KUCAS guidelines; Law 20/2014; the rules core of the Sila platform.")
 
+LIBRARY = [("The tariff, line by line", "Duty, prohibitions and the approvals each line needs, with any trade measure in force."),
+           ("Every authority&#39;s requirements", "What each body asks of the goods, with the law and the article behind it; the Arabic is the authentic text."),
+           ("Customs circulars, by subject", "Every circular in force, found by its subject."),
+           ("Kept current", "Sila follows the regulators&#39; published sources and raises each change for review.")]
+LIBRARY_GAIN = [("One answer at every post", "Officers read the same rules with the article behind each; a change is made once and applies everywhere."),
+                ("Traders informed before they ship", "Importers and brokers see what a code needs before the goods leave, so fewer files arrive incomplete."),
+                ("Published, as Kuwait committed", "What imports require, in Arabic and English with its legal source: the WTO Trade Facilitation Agreement asks it (Art. 1).")]
+
+slide(f"""
+{title("Kuwait&#39;s import rules in one place, the same at every post")}
+{at(120, 200, 640, "".join(f'<div style="margin-bottom:{0 if k == len(LIBRARY) - 1 else 26}px">{item("", h, t, hs=23, ls=19)}</div>' for k, (h, t) in enumerate(LIBRARY)))}
+{shot("screen-library.jpg", 820, 196, 980, 1160 / 760)}
+{at(120, 872, 1680, '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:28px">' + "".join(
+    f'<div><div style="font-size:20px;font-weight:600;color:{NAVY}">{h}</div><p style="font-size:17.5px;line-height:1.45;color:{BODY};margin-top:4px">{t}</p></div>' for h, t in LIBRARY_GAIN) + '</div>')}
+""", src="The Sila platform as it runs (2 Nov 2026): the library; Kuwait&#39;s customs tariff; KGAC&#39;s circulars; WTO Trade Facilitation Agreement (2014) Art. 1.")
+
 VALUE_GAIN = [("What is at stake", "About KD 240m of customs revenue a year is assessed on declared values, and KD 2.6bn of imports a year enter duty free on certificates of origin."),
               ("Found before assessment", "Each flag reaches the post before the goods arrive, with the duty at stake, while the declaration can still be questioned."),
               ("Customs decides", "The invoice price stays the basis of the customs value (WTO Valuation Agreement). A flag shows the officer where to look; traders never see the reference prices.")]
-VALUE3 = [("Kuwait&#39;s own import prices",
-           "Each invoice line is compared with the average price Kuwait paid for the same product, from the same country, or from all countries where there is none (UN Comtrade).",
-           "Far below that price, at a level each post can adjust: flagged, with the duty the difference would carry."),
-          ("The exporter&#39;s export declaration",
-           "Where the export declaration is on the file, its goods, quantities and values are compared with the invoice, on the same Incoterms basis and currency.",
-           "An invoice lower than the value declared for export: flagged."),
-          ("Duty-free origin",
-           "GCC and Arab goods enter duty free on a certificate of origin. Sila checks its form, that it was issued in the country of origin, that it names a producer in that country, and that the goods don&#39;t come from a free zone.",
-           "A claim the certificate doesn&#39;t back: flagged, with the duty it would waive.")]
+VALUE3 = [("Screened before the goods land",
+           "Every file is checked while the goods are on their way, and each post sees its riskiest imports first, with the reason."),
+          ("More duty collected",
+           "Values set too low and duty-free claims the papers don&#39;t back are flagged with the duty at stake, while the declaration can still be questioned."),
+          ("Declarations right the first time",
+           "Codes, values, origin and quantities are checked against the source documents before filing: fewer amendments, refunds and disputes.")]
+
+
+def flag_example():
+    """an example of a value flag, drawn as the officer's file shows it: the duty declared, the duty at the usual price"""
+    bar = lambda label, kd, w, color: (f'<div style="margin-top:14px"><div class="row" style="justify-content:space-between;font-size:17px;color:{BODY}">'
+                                       f'<span>{label}</span><span style="font-weight:600;color:{NAVY}">{kd}</span></div>'
+                                       f'<div style="height:12px;border-radius:6px;background:{LINE};margin-top:6px"><div style="height:12px;border-radius:6px;width:{w}%;background:{color}"></div></div></div>')
+    chip = lambda t: f'<span style="font-size:15.5px;color:{NAVY};border:1px solid {CARD_LINE};border-radius:8px;padding:6px 12px;background:#fff">{t}</span>'
+    return (f'<p style="font-size:16px;color:{MUTED};margin-bottom:10px">An example: one file on the officer&#39;s desk</p>'
+            f'<div class="card" style="padding:28px 30px">'
+            f'<div style="font-size:15px;color:{MUTED};font-family:ui-monospace,monospace">SF-26-0412</div>'
+            f'<div style="font-size:22px;font-weight:600;color:{NAVY};margin-top:2px">LED lighting · China → Shuwaikh Port</div>'
+            f'<div style="font-size:16px;color:{MUTED};margin-top:2px">Arrives in 9 days</div>'
+            f'<div class="row" style="justify-content:space-between;align-items:center;margin-top:18px;padding:14px 16px;border-radius:12px;background:{BAD_SOFT}">'
+            f'<span style="font-size:18px;font-weight:600;color:{BAD}">Well below Kuwait&#39;s import price</span>'
+            f'<span style="font-size:18px;font-weight:600;color:{BAD}">KD 1,240 at stake</span></div>'
+            f'<p style="font-size:17.5px;line-height:1.45;color:{BODY};margin-top:14px">The invoice prices these goods well below what Kuwait pays for the same product.</p>'
+            + bar("Duty on the declared value", "KD 890", 42, MUTED) + bar("Duty at Kuwait&#39;s import price", "KD 2,130", 100, BAD)
+            + f'<div class="row" style="gap:10px;margin-top:20px;flex-wrap:wrap">{chip("Review before arrival")}{chip("Ask the importer")}{chip("The officer decides")}</div>'
+            f'</div>')
+
 
 slide(f"""
-{title("Undervaluation and false origin, flagged before assessment")}
-<div style="position:absolute;left:120px;top:200px;width:1680px;display:grid;grid-template-columns:repeat(3,1fr);gap:30px">
-{"".join(f'<div class="card" style="padding:34px 34px 30px;height:410px;display:flex;flex-direction:column"><div class="h3" style="font-size:26px">{h}</div>'
-         f'<p style="font-size:21px;line-height:1.5;color:{BODY};margin-top:12px">{t}</p>'
-         f'<p style="font-size:20px;line-height:1.45;color:{NAVY};font-weight:600;margin-top:auto;padding-top:18px;min-height:105px;border-top:1px solid {LINE}">{r}</p></div>' for h, t, r in VALUE3)}
-</div>
-{at(120, 650, 1680, f'<div class="card dark" style="padding:30px 38px;display:grid;grid-template-columns:repeat(3,1fr);gap:44px">' + "".join(
-    f'<div><div style="font-size:22px;font-weight:600;color:#fff">{h}</div><p style="font-size:18.5px;line-height:1.45;color:{PALE};margin-top:6px">{t}</p></div>' for h, t in VALUE_GAIN) + '</div>')}
-""", src="UN Comtrade, Kuwait&#39;s imports (CIF) by product and partner, 2023–2024; customs revenue: Ministry of Finance via Times Kuwait (3 Apr 2024); GCC Common Customs Law (Law 10/2003) Art. 15, 25–27, 85 and 88; the GCC Economic Agreement (2001); GAFTA rules of origin; WTO Customs Valuation Agreement.")
+{title("Screened before arrival: more duty, declarations right the first time")}
+{at(120, 200, 820, "".join(f'<div class="card" style="padding:22px 30px;margin-bottom:{0 if k == 2 else 14}px"><div class="h3" style="font-size:24px">{h}</div>'
+                          f'<p style="font-size:19px;line-height:1.45;color:{BODY};margin-top:8px">{t}</p></div>' for k, (h, t) in enumerate(VALUE3)))}
+{at(1000, 176, 800, flag_example())}
+{at(120, 708, 1680, f'<div class="card dark" style="padding:28px 38px;display:grid;grid-template-columns:repeat(3,1fr);gap:44px">' + "".join(
+    f'<div><div style="font-size:22px;font-weight:600;color:#fff">{h}</div><p style="font-size:18px;line-height:1.45;color:{PALE};margin-top:6px">{t}</p></div>' for h, t in VALUE_GAIN) + '</div>')}
+""", src="Customs revenue: Ministry of Finance via Times Kuwait (3 Apr 2024); UN Comtrade, Kuwait&#39;s imports (CIF) by product and partner; GCC Common Customs Law (Law 10/2003) Art. 15, 25–27, 85 and 88; WTO Customs Valuation Agreement. The file shown is an example.")
 
 CHAIN = [("Sent", "By its issuer"), ("Fingerprinted", "On arrival"), ("Signed", "Every binding act"),
          ("Chained", "Events in order"), ("Sealed", "In batches, for a public chain"), ("Verified", "By anyone, by number or file")]

@@ -293,7 +293,7 @@ TEXT = {
     'Find any shared file':
         'الوصول إلى أي ملف مُرسَل',
     'By declaration, bill of lading, air waybill, road consignment note, container or truck plate: the documents and checks behind it, in one place.':
-        'برقم البيان أو بوليصة الشحن أو بوليصة الشحن الجوي أو سند الشحن البري أو الحاوية أو لوحة الشاحنة: المستندات والفحوص وراءه في مكان واحد.',
+        'برقم البيان أو سند الشحن أو وثيقة الشحن الجوي أو سند النقل البري أو الحاوية أو لوحة الشاحنة: المستندات والفحوص وراءه في مكان واحد.',
     'Ask once, tracked to the answer':
         'سؤال واحد، متابَع حتى الإجابة',
     "A question or a document asked for lands on the importer's checklist with the officer's date, and is answered in the file.":
@@ -744,7 +744,7 @@ TEXT = {
 
     # 5 the pre-arrival desk
     "Each import on Sila at the post, by sea, air or land, with its arrival date, from the supplier's invoice on; any file found by its declaration, bill of lading, container or truck plate.":
-        "كل شحنة واردة على صلة في المركز، بحرًا أو جوًا أو برًا، بتاريخ وصولها، ابتداءً من فاتورة المورد؛ ويُعثر على أي ملف برقم بيانه أو بوليصة الشحن أو الحاوية أو لوحة الشاحنة.",
+        "كل شحنة واردة على صلة في المركز، بحرًا أو جوًا أو برًا، بتاريخ وصولها، ابتداءً من فاتورة المورد؛ ويُعثر على أي ملف برقم بيانه أو سند الشحن أو الحاوية أو لوحة الشاحنة.",
     "The officer asks the importer for a document or an explanation, or marks the file reviewed; the request appears on the importer's checklist straight away.":
         "يطلب الموظف من المستورد مستندًا أو إيضاحًا، أو يعلّم الملف بأنه رُوجِع؛ ويظهر الطلب في قائمة مستندات المستورد على الفور.",
     "A post's desk: a reused invoice, a duty-free claim its certificate doesn't back, weights that disagree":
@@ -963,6 +963,61 @@ TEXT = {
         "لا يعتمد أي مركز قاعدة ولا يوقفها؛ ويصل أي تغيير في القانون إلى كل المراكز في آنٍ واحد.",
     # close
     "sila.team.kw@gmail.com": "sila.team.kw@gmail.com",
+    # 2 Nov 2026: the library, the value slide with its example, the pre-arrival desk retaken
+    "Kuwait's import rules in one place": "قواعد الاستيراد في الكويت في مكان واحد",
+    "More duty, declarations right the first time": "رسوم أكثر، وبيانات صحيحة من المرة الأولى",
+    "Source: The Sila platform as it runs, on its sample files (2 Nov 2026): the pre-arrival desk.":
+        "المصدر: منصة صلة كما تعمل، على ملفاتها النموذجية (2 نوفمبر 2026): مكتب ما قبل الوصول.",
+    "Kuwait's import rules in one place, the same at every post":
+        "قواعد الاستيراد في الكويت في مكان واحد، وهي نفسها في كل مركز",
+    "The tariff, line by line": "التعرفة، بندًا بندًا",
+    "Duty, prohibitions and the approvals each line needs, with any trade measure in force.":
+        "الرسوم والمحظورات والموافقات التي يحتاجها كل بند، مع أي إجراء تجاري نافذ عليه.",
+    "Every authority's requirements": "متطلبات كل جهة",
+    "What each body asks of the goods, with the law and the article behind it; the Arabic is the authentic text.":
+        "ما تطلبه كل جهة من البضاعة، مع القانون والمادة التي يستند إليها؛ والنص العربي هو النص المعتمد.",
+    "Customs circulars, by subject": "التعاميم الجمركية حسب الموضوع",
+    "Every circular in force, found by its subject.": "كل تعميم نافذ، يُبحث عنه بموضوعه.",
+    "Kept current": "محدّثة باستمرار",
+    "Sila follows the regulators' published sources and raises each change for review.":
+        "تتابع صلة ما تنشره الجهات التنظيمية، وتعرض كل تغيير للمراجعة.",
+    "One answer at every post": "جواب واحد في كل مركز",
+    "Officers read the same rules with the article behind each; a change is made once and applies everywhere.":
+        "يقرأ الموظفون القواعد نفسها مع المادة التي تستند إليها كل قاعدة؛ ويُجرى التغيير مرة واحدة فيسري في كل مكان.",
+    "Traders informed before they ship": "التجار على علم قبل الشحن",
+    "Importers and brokers see what a code needs before the goods leave, so fewer files arrive incomplete.":
+        "يرى المستوردون والمخلّصون ما يحتاجه كل بند قبل شحن البضاعة، فتقلّ الملفات التي تصل ناقصة.",
+    "Published, as Kuwait committed": "منشورة، كما التزمت الكويت",
+    "What imports require, in Arabic and English with its legal source: the WTO Trade Facilitation Agreement asks it (Art. 1).":
+        "ما تتطلبه الواردات، بالعربية والإنجليزية مع سنده القانوني، كما تطلب اتفاقية تيسير التجارة لمنظمة التجارة العالمية (المادة 1).",
+    "Source: The Sila platform as it runs (2 Nov 2026): the library; Kuwait's customs tariff; KGAC's circulars; WTO Trade Facilitation Agreement (2014) Art. 1.":
+        "المصدر: منصة صلة كما تعمل (2 نوفمبر 2026): المكتبة؛ التعرفة الجمركية الكويتية؛ تعاميم الإدارة العامة للجمارك؛ اتفاقية تيسير التجارة لمنظمة التجارة العالمية (2014)، المادة 1.",
+    "Screened before arrival: more duty, declarations right the first time":
+        "فحص قبل الوصول: رسوم أكثر، وبيانات صحيحة من المرة الأولى",
+    "Screened before the goods land": "فحص قبل وصول البضاعة",
+    "Every file is checked while the goods are on their way, and each post sees its riskiest imports first, with the reason.":
+        "يُفحص كل ملف والبضاعة في الطريق، ويرى كل مركز وارداته الأعلى خطورة أولًا، مع السبب.",
+    "More duty collected": "تحصيل رسوم أكثر",
+    "Values set too low and duty-free claims the papers don't back are flagged with the duty at stake, while the declaration can still be questioned.":
+        "تُعلَّم القيم المنخفضة جدًا ومطالبات الإعفاء التي لا تُثبتها المستندات، مع الرسوم المعرّضة للخطر، والبيان لا يزال قابلًا للمراجعة.",
+    "Declarations right the first time": "بيانات صحيحة من المرة الأولى",
+    "Codes, values, origin and quantities are checked against the source documents before filing: fewer amendments, refunds and disputes.":
+        "تُطابَق البنود والقيم والمنشأ والكميات مع المستندات الأصلية قبل تقديم البيان: تعديلات واستردادات ونزاعات أقل.",
+    "An example: one file on the officer's desk": "مثال: ملف واحد على مكتب الموظف",
+    "SF-26-0412": "SF-26-0412",
+    "LED lighting · China → Shuwaikh Port": "مصابيح LED · الصين → ميناء الشويخ",
+    "Arrives in 9 days": "يصل بعد 9 أيام",
+    "Well below Kuwait's import price": "أقل بكثير من سعر واردات الكويت",
+    "KD 1,240 at stake": "1,240 د.ك معرّضة للخطر",
+    "The invoice prices these goods well below what Kuwait pays for the same product.":
+        "تسعّر الفاتورة هذه البضاعة بأقل بكثير مما تستورد به الكويت المنتج نفسه.",
+    "Duty on the declared value": "الرسوم على القيمة المصرّح بها",
+    "Duty at Kuwait's import price": "الرسوم بسعر واردات الكويت",
+    "KD 2,130": "2,130 د.ك",
+    "Review before arrival": "مراجعة قبل الوصول",
+    "Ask the importer": "طلب من المستورد",
+    "Source: Customs revenue: Ministry of Finance via Times Kuwait (3 Apr 2024); UN Comtrade, Kuwait's imports (CIF) by product and partner; GCC Common Customs Law (Law 10/2003) Art. 15, 25–27, 85 and 88; WTO Customs Valuation Agreement. The file shown is an example.":
+        "المصدر: الإيرادات الجمركية: وزارة المالية عبر Times Kuwait (3 أبريل 2024)؛ UN Comtrade، واردات الكويت بقيمة CIF حسب المنتج والشريك؛ قانون الجمارك الموحد (القانون رقم 10/2003)، المواد 15 و25–27 و85 و88؛ اتفاقية التقييم الجمركي لمنظمة التجارة العالمية. الملف المعروض مثال.",
 }
 
 def text(core):

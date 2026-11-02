@@ -310,8 +310,9 @@ GOODS = [("Codes checked before you declare", "Each line&#39;s 12-digit code aga
                                               "A code not in the tariff, or goods it prohibits, is caught before you file."),
          ("Your client&#39;s duty, before the goods land", "The customs value and the estimated duty, at the Central Bank of Kuwait&#39;s rates, so your client "
                                                            "knows what to pay. The customs system makes the final calculation."),
-         ("The agencies&#39; plans, before arrival", "The agencies check the documents and set any inspection or sampling, with its day, while the goods "
-                                                    "travel: you and your client know what happens on arrival, and when.")]
+         ("Agencies ready well before arrival", "Each agency reads the documents while the goods travel and knows what to test, and how, well in "
+                                                "advance. Any inspection or sampling is set with its day, so arrival runs smoothly: you and your client "
+                                                "know what happens, and when.")]
 slide(f"""
 {title("Know the codes, the duty and the agencies&#39; plans before the goods land")}
 {shot("broker-goods", 120, 196, 1060)}
@@ -319,7 +320,19 @@ slide(f"""
 {points(1240, 200, 560, GOODS, gap=44, hs=23, ls=19.5)}
 """, src=SCREENS)
 
-# ================================================================================================= 12 your team and every file
+# ================================================================================================= 12 the library
+LIBRARY = [("The tariff, line by line", "Each code&#39;s duty, prohibitions, the approvals it needs and any trade measure in force, in Arabic and English."),
+           ("What each agency requires", "The certificates and tests each body asks of the goods, with the law and the article behind it."),
+           ("Customs circulars, by subject", "Every circular in force, found by its subject."),
+           ("Kept current", "Sila follows the regulators&#39; published sources, and the checks on your files change with them.")]
+slide(f"""
+{title("Kuwait&#39;s import rules in one place: advise clients before they ship")}
+{shot("broker-library", 120, 196, 1000)}
+{points(1180, 200, 620, LIBRARY, gap=40, hs=23, ls=19.5)}
+{band(BOLD + "Before your client buys:</b> the approvals to get and the rate of duty, from the same rules customs and the agencies read.", 890, size=19)}
+""", src=SCREENS)
+
+# ================================================================================================= 13 your team and every file
 TEAM = [("Your staff prepare", "Anyone in your office prepares the declaration sheet from the checked documents; you are told when one waits for your approval."),
         ("Only a broker approves", "A declaration is approved only by a broker on your team, with their signature; your staff can&#39;t. The signature stays on the file."),
         ("Each person&#39;s work, on record", "Every step on every file, with who took it and when: what each person prepared and approved."),
@@ -332,7 +345,7 @@ slide(f"""
 {points(1060, 200, 740, TEAM, gap=34)}
 """, src=SCREENS)
 
-# ================================================================================================= 13 what you need to start
+# ================================================================================================= 14 what you need to start
 START = [("Register your brokerage", "Its details and the papers below, uploaded as PDFs or photos."),
          ("Sila verifies it", "Each paper is checked with its issuer before your brokerage works on a file."),
          ("Add your team", "Each person by e-mail. Each broker who approves declarations adds their own licence."),
@@ -368,7 +381,7 @@ slide(f"""
               for h, t in TERMS) + '</div>')}
 """)
 
-# ================================================================================================= 14 close
+# ================================================================================================= 15 close
 slide(place(120, 300, 900, '<div style="font-size:96px;font-weight:600;line-height:1">Sila</div>'
                         f'<p style="margin-top:28px;font-size:36px;line-height:1.3;font-weight:500;color:{NAVY}">Every client file, checked before you declare</p>'
                         f'<p style="margin-top:44px;font-size:26px;line-height:1.5;color:{INK}">sila.team.kw@gmail.com</p>'), hero="hero-emblem-brand-right.jpg")

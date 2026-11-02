@@ -180,11 +180,28 @@ TEXT = {
     "Your client's duty, before the goods land": "رسوم عميلكم، قبل وصول البضاعة",
     "The customs value and the estimated duty, at the Central Bank of Kuwait's rates, so your client knows what to pay. The customs system makes the final calculation.":
         "القيمة الجمركية والرسوم التقديرية، بأسعار صرف بنك الكويت المركزي، ليعرف عميلكم ما سيدفعه. والحساب النهائي للنظام الجمركي.",
-    "The agencies' plans, before arrival": "خطط الجهات الرقابية، قبل الوصول",
-    "The agencies check the documents and set any inspection or sampling, with its day, while the goods travel: you and your client know what happens on arrival, and when.":
-        "تراجع الجهات الرقابية المستندات وتحدّد أي معاينة أو أخذ عينات وموعده، والبضاعة في الطريق، فتعرفون أنتم وعميلكم ما سيجري عند الوصول، ومتى.",
+    "Agencies ready well before arrival": "جهات رقابية مستعدة قبل الوصول بوقت كافٍ",
+    "Each agency reads the documents while the goods travel and knows what to test, and how, well in advance. Any inspection or sampling is set with its day, so arrival runs smoothly: you and your client know what happens, and when.":
+        "تطّلع كل جهة رقابية على المستندات والبضاعة في الطريق، فتعرف ما تفحصه وكيف قبل الوصول بوقت كافٍ. وتُحدَّد أي معاينة أو أخذ عينات بموعده، فيسير الوصول بسلاسة، وتعرفون أنتم وعميلكم ما سيجري، ومتى.",
 
-    # 12 your team and every file
+    # 12 the library
+    "Kuwait's import rules in one place: advise clients before they ship": "قواعد الاستيراد في الكويت في مكان واحد: أرشدوا عملاءكم قبل الشحن",
+    "The tariff, line by line": "التعريفة، بندًا بندًا",
+    "Each code's duty, prohibitions, the approvals it needs and any trade measure in force, in Arabic and English.":
+        "رسوم كل رمز ومحظوراته والموافقات التي يحتاجها وأي إجراء تجاري نافذ عليه، بالعربية والإنجليزية.",
+    "What each agency requires": "ما تطلبه كل جهة رقابية",
+    "The certificates and tests each body asks of the goods, with the law and the article behind it.":
+        "الشهادات والفحوص التي تطلبها كل جهة من البضاعة، مع القانون والمادة التي يستند إليها الطلب.",
+    "Customs circulars, by subject": "التعاميم الجمركية حسب الموضوع",
+    "Every circular in force, found by its subject.": "كل تعميم نافذ، يُبحث عنه بموضوعه.",
+    "Kept current": "محدّثة باستمرار",
+    "Sila follows the regulators' published sources, and the checks on your files change with them.":
+        "تتابع صلة ما تنشره الجهات التنظيمية، وتتغيّر الفحوص على ملفاتكم معه.",
+    "Before your client buys:": "قبل أن يشتري عميلكم:",
+    "the approvals to get and the rate of duty, from the same rules customs and the agencies read.":
+        "الموافقات اللازمة ونسبة الرسم، من القواعد نفسها التي تقرؤها الجمارك والجهات الرقابية.",
+
+    # 13 your team and every file
     "Declarations prepared by your staff, approved by your brokers": "بيانات يُعدّها موظفوكم ويعتمدها مخلّصوكم",
     "Your staff prepare": "موظفوكم يُعدّون",
     "Anyone in your office prepares the declaration sheet from the checked documents; you are told when one waits for your approval.":
@@ -197,7 +214,7 @@ TEXT = {
         "كل خطوة في كل ملف، ومن قام بها ومتى: ما أعدّه كل شخص وما اعتمده.",
     "Any file, found at once": "أي ملف، في الحال",
     "Search by file, invoice, bill of lading, goods or company; declared files stay under Archive.":
-        "ابحثوا برقم الملف أو الفاتورة أو بوليصة الشحن أو البضاعة أو الشركة، وتبقى الملفات التي قُدّم بيانها في الأرشيف.",
+        "ابحثوا برقم الملف أو الفاتورة أو سند الشحن أو البضاعة أو الشركة، وتبقى الملفات التي قُدّم بيانها في الأرشيف.",
     "Your office software": "برامج مكتبكم",
     "API keys that read your files, or act, as the person who made them. A key never signs.":
         "مفاتيح API تقرأ ملفاتكم أو تتخذ الإجراءات باسم الشخص الذي أنشأها، ولا يوقّع المفتاح أبدًا.",
