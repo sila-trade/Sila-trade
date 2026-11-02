@@ -235,10 +235,16 @@ function matrix(k) {
     if (!n) { R.gap(`${who.name} is told "${step.title}" with nothing to do it with`); return false; }
     const primary = btns.nth(n - 1);
     const label = (await primary.innerText()).trim();
+    const href = await primary.getAttribute("href").catch(() => null);
     const before = p.url();
     await primary.click(); await p.waitForTimeout(900);
     // a page it leads to
     if (p.url() !== before && !p.url().startsWith(before.split("#")[0] + "#")) return await page(R, who, step, label);
+    // a place further down the page it leads to: what is done there (the transport document's row: who sends it)
+    if (href?.startsWith("#")) {
+      if (who.key === "supplier" && !R.carrierNamed && await p.getByRole("button", { name: /^(Your forwarder|The shipping line)$/ }).count()) return await nameCarrier(R, who);
+      if (href !== "#questions") { R.gap(`${who.name}: "${label}" leads to ${href} on the page, where the matrix doesn't know what to do`); return false; }
+    }
     // a question customs asked: the importer answers it on the file, in words
     if (/#questions$/.test(p.url()) && await p.locator("#questions input, #questions textarea").count()) {
       await p.locator("#questions input, #questions textarea").first().fill(R.answer);
@@ -271,6 +277,26 @@ function matrix(k) {
     }
     if (await signIfAsked(p, who)) { R.log(who, `${label} (signed)`); return true; }
     R.log(who, label);
+    return true;
+  }
+
+  /** the supplier names who sends the transport document, on its row: its forwarder, or the line (an eBL the line issues) */
+  async function nameCarrier(R, who) {
+    const p = who.page, f = R.f;
+    if (f.forwarder) {
+      await p.getByRole("button", { name: "Your forwarder" }).first().click();
+      await p.getByLabel("Forwarder's company name").fill(f.forwarder.name); await p.getByLabel("Their e-mail").fill(f.forwarder.email);
+    } else {
+      await p.getByRole("button", { name: "The shipping line" }).first().click();
+      const line = p.getByLabel("Shipping line");
+      const known = (await line.locator("option").allInnerTexts()).find((t) => /Arabian Sea/.test(t));
+      if (known) await line.selectOption({ label: known });
+      else { await line.selectOption("__new"); await p.getByLabel("Line's name").fill(C.LINE.name); await p.getByLabel("Their e-mail").fill(C.LINE.email); }
+    }
+    await p.getByRole("button", { name: /^Ask them to (issue it in Sila|send it)$/ }).click(); await p.waitForTimeout(1500);
+    await signIfAsked(p, who);
+    R.carrierNamed = true;
+    R.log(who, `names ${f.forwarder ? `its forwarder, ${f.forwarder.name},` : "the shipping line"} for the transport document`);
     return true;
   }
 
@@ -408,23 +434,7 @@ function matrix(k) {
     const issue = p.getByRole("link", { name: /^(Issue the eBL in Sila|Issue it|Continue|Make the change|Issue the bill of lading)$/ });
     if (await issue.count()) { await issue.first().click(); await p.waitForURL(/request\/bl/).catch(() => {}); await p.waitForTimeout(1200); return await issueBill(R, who); }
     // the transport document's row asks the supplier who sends it: its forwarder, or the line (an eBL the line issues)
-    if (who.key === "supplier" && !R.carrierNamed && await p.getByRole("button", { name: /^(Your forwarder|The shipping line)$/ }).count()) {
-      const f = R.f;
-      if (f.forwarder) {
-        await p.getByRole("button", { name: "Your forwarder" }).first().click();
-        await p.getByLabel("Forwarder's company name").fill(f.forwarder.name); await p.getByLabel("Their e-mail").fill(f.forwarder.email);
-      } else {
-        await p.getByRole("button", { name: "The shipping line" }).first().click();
-        const line = p.getByLabel("Shipping line");
-        const known = (await line.locator("option").allInnerTexts()).find((t) => /Arabian Sea/.test(t));
-        if (known) await line.selectOption({ label: known });
-        else { await line.selectOption("__new"); await p.getByLabel("Line's name").fill(C.LINE.name); await p.getByLabel("Their e-mail").fill(C.LINE.email); }
-      }
-      await p.getByRole("button", { name: /^Ask them to (issue it in Sila|send it)$/ }).click(); await p.waitForTimeout(1500);
-      R.carrierNamed = true;
-      R.log(who, `names ${f.forwarder ? `its forwarder, ${f.forwarder.name},` : "the shipping line"} for the transport document`);
-      return true;
-    }
+    if (who.key === "supplier" && !R.carrierNamed && await p.getByRole("button", { name: /^(Your forwarder|The shipping line)$/ }).count()) return await nameCarrier(R, who);
     // what is asked of it, one at a time (the page changes once each is in)
     for (let i = 0; i < 12; i++) {
       const row = p.locator("li").filter({ has: p.getByRole("button", { name: /^(Upload|Fix|Send a correction)$/ }) }).first();
