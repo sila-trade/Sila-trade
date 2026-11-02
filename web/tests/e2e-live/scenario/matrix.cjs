@@ -528,7 +528,13 @@ function matrix(k) {
       const account = runAccount(who.iban ?? bk.account ?? "6222021001123456", R.n);
       await k.giveChecklist(p, `/request/?t=${who.token}`, PW, { registryNo: who.reg ?? cast.reg ?? "REG-1", authority: "Registrar of companies", issued: day(-60), signatory: who.signer, title: "Director",
         iban: account, bank: who.bankName ?? (bk.name ? `${bk.name}${bk.bic ? `, SWIFT ${bk.bic}` : ""}` : `Its bank, SWIFT ABCD${(cast.country ?? "GB").slice(0, 2)}22`),
-        extract: k.file(`extract-${who.key}-${R.n}.pdf`, `Trade registry extract ${cast.reg ?? who.name} ${R.n}`), letter: k.file(`letter-${who.key}-${R.n}.pdf`, `Bank letter ${account} ${R.n}`) }).catch(() => {});
+        // (printed as their issuers print them, with a text Sila reads: a blank scan never completes an application)
+        extract: await k.pdf(`extract-${who.key}-${R.n}.pdf`, C.certificate(null, { title: "Trade registry extract", number: who.reg ?? cast.reg ?? `REG-${R.n}`, date: day(-60),
+          issuer: `${cast.country ?? ""} trade registry`.trim(), lines: cast.addr ?? [],
+          text: `${who.name} is registered under number ${who.reg ?? cast.reg ?? `REG-${R.n}`} and is active. Authorised signatory: ${who.signer}, Director. Registered address: ${(cast.addr ?? []).join(", ")}.` })),
+        letter: await k.pdf(`letter-${who.key}-${R.n}.pdf`, C.certificate(null, { title: "Bank account confirmation", number: `BAC-${R.n}`, date: day(-10),
+          issuer: bk.name ?? "Its bank", lines: bk.bic ? [`SWIFT ${bk.bic}`] : [],
+          text: `We confirm that ${who.name} holds account ${account} with us${bk.bic ? `, SWIFT ${bk.bic}` : ""}. The account is open and in the company's own name.` })) }).catch(() => {});
     }
     // Sila's reviewer verifies it: a run with the reviewer signed in does it, a hosted run has none (it says so)
     if (k.admin) {

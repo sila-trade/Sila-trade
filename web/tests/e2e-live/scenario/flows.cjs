@@ -321,6 +321,8 @@ function flows(k) {
   async function brokerAccepts(p, id) {
     await go(p, "/broker/requests/", 1500);
     const row = p.locator("li").filter({ hasText: id });
+    // (the list fills once the page has its state: a busy server takes a moment, and the row is waited for, not read early)
+    await row.first().waitFor({ timeout: 20000 }).catch(() => {});
     if (!(await row.count())) { ok(false, `${id}: the broker has no request to answer: ${await seen(p)}`); return; }
     await row.getByRole("button", { name: /^Accept$/ }).click();
     const st = await until(p, (x) => !!fileOf(x, id));
