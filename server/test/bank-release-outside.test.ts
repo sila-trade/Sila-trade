@@ -32,6 +32,21 @@ const meFor = (org: string, v: State) => {
 beforeEach(() => { resetEnv(); st = seed(AT); });
 
 describe("the release by a bank not on Sila", () => {
+  it("follows the documents: not before the transport document is in, and never on an eBL, whose title passes in Sila", () => {
+    const bl = file().checklist.find((i) => i.type === "BL")!;
+    const doc = bl.doc;
+    // the bank releases the documents presented to it, the bill among them: none in yet, nothing to release
+    bl.doc = undefined;
+    expect(canRecordBankRelease(st, file(), imp)).toBe(false);
+    expect(() => COMMANDS.recordBankRelease(st, imp, FILE, "QB-REL-1")).toThrow(expect.objectContaining({ code: "not_now" }));
+    bl.doc = doc;
+    expect(canRecordBankRelease(st, file(), imp)).toBe(true);
+    // an eBL: the bank endorses it to the importer in Sila, which is the release; nothing for the importer to record
+    file().billKind = "ebl";
+    expect(canRecordBankRelease(st, file(), imp)).toBe(false);
+    expect(canRecordBankReleaseFromNotice(st, file(), imp)).toBe(false);
+  });
+
   it("is recorded by the importer under the bank's reference, and the broker approves from the documents", () => {
     expect(st.orgs[file().bank!].member).toBe(false);
     expect(docsWithBank(st, file())).toMatchObject({ bank: file().bank, ask: "settle" });

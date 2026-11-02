@@ -26,6 +26,7 @@ import { eblReady, issueBl, onBoardYet, saveBl, sendBlForCheck, startBl, useSila
 import { blEdits } from "@/lib/sila/actions";
 import type { BlForm, BlKind, Me, Shipment, State } from "@/lib/sila/types";
 import { isHome } from "@/lib/sila/home";
+import { eblHolders } from "@/lib/sila/policy";
 
 /**
  * The eBL's page for its issuer (research/13): the shipping line, or the forwarder for its house bill. It starts from
@@ -126,7 +127,9 @@ function Editor({ s, st, org, person }: { s: Shipment; st: State; org: string; p
   // the eBL suggested but not open to this bill yet (its issuer or first holder not verified): a sea waybill, as goods
   // on open account usually travel; under a collection or a credit, on paper unless every bank named can hold an eBL
   const holder = bl.toOrder ? bl.shipper : bl.consignee;
-  const eblOpen = eblOn() && eblReady(st, org) && eblReady(st, holder);
+  // every company the title must reach holds it in Sila: the first holder, the company it is made out to, the bank
+  const stops = eblHolders(s, bl).find((o) => !eblReady(st, o));
+  const eblOpen = eblOn() && eblReady(st, org) && !stops;
   const kindFor = suggestKind(s, (b) => eblReady(st, b));
   // the form the buyer and seller agreed, when the file records it, is the one issued; else the issuer chooses
   const suggested: BlKind = s.billKind ?? (kindFor === "ebl" && !eblOpen ? (s.payment === "cad" || s.payment === "lc" ? "paper" : "swb") : kindFor);
@@ -147,7 +150,7 @@ function Editor({ s, st, org, person }: { s: Shipment; st: State; org: string; p
   const amending = !!bl.doc && bl.state === "draft";
   const editable = bl.state === "draft" || bl.state === "changes";
   const ok = blComplete(f);
-  const eblBlocked = !eblReady(st, org) ? tx("Sila is still verifying your company", "ما زالت صلة تتحقق من شركتكم") : !eblReady(st, holder) ? tx(`${L(st.orgs[holder]?.short ?? { en: "", ar: "" })} isn't verified on Sila yet`, `${L(st.orgs[holder]?.short ?? { en: "", ar: "" })} غير موثّقة في صلة بعد`) : "";
+  const eblBlocked = !eblReady(st, org) ? tx("Sila is still verifying your company", "ما زالت صلة تتحقق من شركتكم") : stops ? tx(`${L(st.orgs[stops]?.short ?? { en: "", ar: "" })} isn't verified on Sila yet: the eBL couldn't pass to it`, `${L(st.orgs[stops]?.short ?? { en: "", ar: "" })} غير موثّقة في صلة بعد: لا يمكن أن ينتقل إليها سند الشحن الإلكتروني`) : "";
   const pay = paymentOf(s);
   const lastNote = bl.notes[bl.notes.length - 1];
   const issuedDoc = bl.doc ? st.docs[bl.doc] : undefined;

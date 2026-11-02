@@ -70,6 +70,18 @@ describe("the bill of lading the buyer and seller agreed", () => {
     expect(file(sw).originals).toBeUndefined();
   });
 
+  it("an eBL is issued only once every company its title must reach is verified: under a credit, the issuing bank", () => {
+    const id = open({ billKind: "ebl" });
+    Object.assign(file(id), { payment: "lc", bank: "qibla" });
+    drafted(id);
+    st.orgs.qibla = { ...st.orgs.qibla, verified: "unverified" };
+    expect(() => COMMANDS.issueBl(st, fwd, id, "ebl", true)).toThrow(expect.objectContaining({ code: "not_verified", message: expect.stringMatching(/^Qibla Bank isn't verified on Sila yet/) }));
+    expect(bill(id).doc).toBeUndefined();
+    st.orgs.qibla = { ...st.orgs.qibla, verified: "verified" };
+    COMMANDS.issueBl(st, fwd, id, "ebl", true);
+    expect(st.docs[bill(id).doc!].ebl).toMatchObject({ holder: "ningbo" });
+  });
+
   it("with an eBL agreed, the draft is to order and issues as an eBL, not another form", () => {
     const id = open({ billKind: "ebl" });
     drafted(id);

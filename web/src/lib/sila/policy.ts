@@ -564,6 +564,13 @@ export const canAnswerCollection = (st: Pick<State, "orgs" | "people" | "mandate
 /** Releasing goods consigned to a bank: that bank, once, by its own people or its desk on the link. */
 /** An eBL active on the file: title, and with it the goods, passes only by its endorsement (Maritime Commercial Law Art. 178). */
 export const eblActive = (st: Pick<State, "docs">, s: Shipment) => s.docs.some((id) => st.docs[id]?.ebl?.state === "active");
+/**
+ * The companies an eBL's title must reach: its first holder, the company it is made out to, and under a credit or a
+ * collection the bank the documents go through. Each holds it in Sila or the title stops with the one before it, so
+ * each is verified before the eBL is issued.
+ */
+export const eblHolders = (s: Pick<Shipment, "payment" | "bank">, bl: { toOrder: boolean; shipper: string; consignee: string }) =>
+  [...new Set([bl.toOrder ? bl.shipper : bl.consignee, bl.consignee, ...(s.payment === "lc" || s.payment === "cad" ? [s.bank] : [])])].filter((x): x is string => !!x);
 /** The bank the goods are consigned to releases them apart only without an eBL: with one, endorsing it to the importer releases them. */
 /** The credit's bank declines an amendment the applicant asked of it (amending is its decision, UCP 600 Art. 10(a)). */
 export const canDeclineAmendment = (st: St, s: Shipment, a: Actor, it: { type: string; owner: string; amendAsked?: unknown }) =>
@@ -616,6 +623,9 @@ export const canRecordBankReleaseFromNotice = (st: St & Partial<Pick<State, "ban
   bankReleaseOpen(st, s, a) && (!bankWorksHere(st, s) || (st.bankSets ?? []).some((x) => x.shipment === s.id && x.to === s.bank && !!x.presentedAt && !x.replacedBy));
 const bankReleaseOpen = (st: St & Partial<Pick<State, "bankSets">>, s: Shipment, a: Actor) => {
   if (s.cancelled || isClosed(s) || a.org !== s.importer || !person(st, a) || !s.bank || s.bankRelease || eblActive(st, s)) return false;
+  // an eBL's title passes in Sila, the bank endorsing it to the importer: nothing to record. A bank releases the
+  // documents presented to it, the transport document among them: none in yet, nothing is released
+  if (s.billKind === "ebl" || !s.checklist.some((i) => TRANSPORT_TYPES.includes(i.type) && !!i.doc)) return false;
   const w = docsWithBank({ bankSets: st.bankSets ?? [] }, s);
   return !!w && w.bank === s.bank && !w.ended;
 };
