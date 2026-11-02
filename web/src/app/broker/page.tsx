@@ -44,8 +44,8 @@ export default function Desk() {
     [count("problems"), tx("to fix", "للتصحيح"), "text-bad"],
     [myItems, tx(`document${myItems === 1 ? "" : "s"} you owe`, myItems === 1 ? "مستند عليكم" : "مستندات عليكم"), "text-warn"],
     [count("ready"), tx("ready to declare", "جاهز للبيان"), "text-ok"],
-    [count("collecting"), tx("collecting", "قيد الجمع"), "text-fg"],
-    [count("declared"), tx("declared", "مقدّم البيان"), "text-fg"],
+    [count("collecting"), tx("collecting", "قيد جمع المستندات"), "text-fg"],
+    [count("declared"), tx("declared", "قيد التخليص"), "text-fg"],
   ];
 
   return (

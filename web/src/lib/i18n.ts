@@ -104,7 +104,7 @@ export const DICT = {
   evidence: { en: "Evidence", ar: "الأدلة" },
   anchored: { en: "Anchored & time-stamped", ar: "مثبّت ومختوم زمنياً" },
   pendingAnchor: { en: "Awaiting next anchor batch", ar: "بانتظار دفعة التثبيت التالية" },
-  holder: { en: "Holder", ar: "الحائز" },
+  holder: { en: "Holder", ar: "الحامل" },
   parties: { en: "Parties", ar: "الأطراف" },
   shipper: { en: "Shipper", ar: "الشاحن" },
   consignee: { en: "Consignee", ar: "المرسل إليه" },

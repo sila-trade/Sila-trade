@@ -54,7 +54,7 @@ function Profile() {
     [count("problems"), tx("to fix", "للتصحيح"), "text-bad"],
     [owe, tx(`document${owe === 1 ? "" : "s"} you owe`, owe === 1 ? "مستند عليكم" : "مستندات عليكم"), "text-warn"],
     [count("ready"), tx("ready to declare", "جاهز للبيان"), "text-ok"],
-    [count("collecting"), tx("collecting", "قيد الجمع"), "text-fg"],
+    [count("collecting"), tx("collecting", "قيد جمع المستندات"), "text-fg"],
     [count("declared"), tx("declared", "قُدّم البيان"), "text-fg"],
   ];
   const selFile = sel ? st.shipments.find((x) => x.id === sel.id) : undefined;

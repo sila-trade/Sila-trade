@@ -106,3 +106,6 @@ above say.
 - 00:30 UTC (2 November). Every walk (5,843) green with D15 (optional) and D17; check.sh --db green. Fixed D18 (one line
   for one act on the officer's view and the filing package). Proposed D19 (Arabic wording on the desk and sheet) and D20
   (the Suggestions button covering controls on phones). Waiting on the owner: D16, D19, D20.
+- 00:25 UTC. The machine restarted at 23:57 UTC; stack restarted from the steps. D16 built (owner: yes, a small note,
+  only tests no document answers); every walk green. D19 fixed (holder, remitting bank, desk counts, the bank's name).
+  D20 left (owner). Next: stage 1's rest (release, the desk after, look-up, public check), then stages 2-8.

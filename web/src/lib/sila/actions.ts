@@ -831,7 +831,7 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
   need(!d.bulk || (d.mode === "sea" && (d.billKind ?? "paper") === "paper"), "bulk_paper", "Bulk on a chartered vessel goes by sea, under a charter party bill of lading on paper", "تُنقل البضاعة السائبة على سفينة مستأجرة بحراً، بموجب بوليصة شحن مشارطة إيجار ورقية");
   // a telex release surrenders the originals at origin: for a paper bill no bank holds title through
   need(!d.telex || (d.mode === "sea" && (d.billKind ?? "paper") === "paper" && d.payment !== "lc" && d.payment !== "cad"), "telex_banks",
-    "A telex release is for a paper bill of lading no bank holds title through: not under a letter of credit or a collection", "الإفراج البرقي لبوليصة ورقية لا يحوز بنك سند ملكيتها: لا بموجب اعتماد مستندي أو تحصيل");
+    "A telex release is for a paper bill of lading no bank holds title through: not under a letter of credit or a collection", "الإفراج البرقي لبوليصة ورقية لا يحملها بنك: لا بموجب اعتماد مستندي أو تحصيل");
   // the post is one the goods can arrive at: a port by sea, the airport by air, and by land the border facing the
   // neighbour the truck comes from (Saudi Arabia at Nuwaiseeb and Salmi, Iraq at Abdali)
   const post = POSTS[d.post], from = d.from ?? d.country;
@@ -2203,7 +2203,7 @@ export function nameSellerBank(st: State, a: Actor, shipId: string, pick: string
   s.sellerBank = bank;
   // its link to the file, from the seller: where it sees the eBL come to it and passes it on
   spaceFor(st, s, a.org, bank);
-  const role = s.payment === "lc" ? b("the bank the credit nominates", "البنك الذي يسمّيه الاعتماد") : b("the remitting bank", "البنك المحوِّل");
+  const role = s.payment === "lc" ? b("the bank the credit nominates", "البنك الذي يسمّيه الاعتماد") : b("the remitting bank", "البنك المرسِل");
   addEvent(s, now(), b(`${orgName(st, a.org).en} named ${orgName(st, bank).en} as ${role.en}`, `سمّت ${orgName(st, a.org).ar} ${orgName(st, bank).ar} ${role.ar}`), nameOf(st, a), "banks");
   notify(st, "trade", bank, b(`${orgName(st, a.org).en} names you as ${role.en} · ${s.id}`, `${orgName(st, a.org).ar} تسمّيكم ${role.ar} · ${s.id}`), b(`${s.id} · ${s.goods.en}`, `${s.id} · ${s.goods.ar}`), `/trade/shipment/?id=${s.id}`, { mail: "bank" });
   audit(st, a, wsOf(st, a.org), b(`Named ${orgName(st, bank).en} as its bank on ${s.id}`, `سمّى ${orgName(st, bank).ar} بنكاً له في ${s.id}`));
@@ -2884,9 +2884,9 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
   need(!c.agent || !s.agent || !s.checklist.some((i) => i.owner === s.agent && agentItem(st, i) && !!i.doc), "agent_sent", "The agent has sent documents on this file already: it stays", "أرسل الوكيل مستندات في هذا الملف بالفعل: يبقى كما هو");
   // the telex release is the buyer's and the seller's to agree, for a paper bill no bank holds title through
   let telexNow = c.telex !== undefined && c.telex !== (s.originals?.how === "telex");
-  need(!telexNow || (!bill?.doc && s.bl?.state !== "issued"), "bill_in", `The ${billOn(s).en} is in already: its holder has it released by telex, in place of sending its originals`, `وصلت ${billOn(s).ar} بالفعل: يطلب حائزها الإفراج البرقي عنها بدلاً من إرسال أصولها`);
+  need(!telexNow || (!bill?.doc && s.bl?.state !== "issued"), "bill_in", `The ${billOn(s).en} is in already: its holder has it released by telex, in place of sending its originals`, `وصلت ${billOn(s).ar} بالفعل: يطلب حاملها الإفراج البرقي عنها بدلاً من إرسال أصولها`);
   need(!c.telex || !telexNow || (s.mode === "sea" && (c.billKind ?? s.billKind ?? "paper") === "paper" && !["lc", "cad"].includes(c.payment ?? s.payment ?? "")), "telex_banks",
-    "A telex release is for a paper bill of lading no bank holds title through: not under a letter of credit or a collection", "الإفراج البرقي لبوليصة ورقية لا يحوز بنك سند ملكيتها: لا بموجب اعتماد مستندي أو تحصيل");
+    "A telex release is for a paper bill of lading no bank holds title through: not under a letter of credit or a collection", "الإفراج البرقي لبوليصة ورقية لا يحملها بنك: لا بموجب اعتماد مستندي أو تحصيل");
   // goods of no commercial value turned into a sale: the deal's proforma comes first, so only while the supplier has sent
   // nothing (once it has, the sale is a file of its own)
   need(!c.payment || c.payment === "ncv" || s.payment !== "ncv" || untouched(s, s.exporter), "ncv_sent", "The supplier has sent its documents for goods of no commercial value: a sale of them is a file of its own",
@@ -3223,7 +3223,7 @@ function carriageName(s: Pick<Shipment, "mode" | "bulk" | "multimodal">): Bi {
 export function releaseByTelex(st: State, a: Actor, shipId: string, ref = "") {
   const s = ship(st, shipId);
   need(canReleaseByTelex(st, s, a), "not_yours", "Only whoever holds the original bills of lading has them released by telex, while they are still with it and no bank holds title through them",
-    "لا يطلب الإفراج البرقي إلا حائز أصول بوليصة الشحن، ما دامت لديه ولا يحوز بنك سند ملكيتها");
+    "لا يطلب الإفراج البرقي إلا حامل أصول بوليصة الشحن، ما دامت لديه ولا يحملها بنك");
   need(!heldForBalance(s), "balance_pending", a.org === s.exporter ? "Confirm the balance reached you first: the bill is released once you do" : `${orgName(st, s.exporter).en} hasn't confirmed the balance reached it: the bill is released once it does`,
     a.org === s.exporter ? "أكّدوا وصول الرصيد إليكم أولاً: يُفرج عن البوليصة بعد تأكيدكم" : `لم تؤكّد ${orgName(st, s.exporter).ar} وصول الرصيد إليها: يُفرج عن البوليصة بعد تأكيده`);
   const no = ref.trim().slice(0, 80);
@@ -3549,7 +3549,7 @@ export function sendOriginals(st: State, a: Actor, shipId: string, courier = "",
   const s = ship(st, shipId);
   need(!s.cancelled, "cancelled", "The file was cancelled", "أُلغي الملف");
   const owed = originalsFor(st, s, a.org), other = !!s.suppliers?.includes(a.org);
-  need(owed && owed.from === a.org && st.people[a.person]?.org === a.org, "not_yours", "Only whoever holds the originals records sending them", "لا يسجّل إرسال الأصول إلا من يحوزها");
+  need(owed && owed.from === a.org && st.people[a.person]?.org === a.org, "not_yours", "Only whoever holds the originals records sending them", "لا يسجّل إرسال الأصول إلا حاملها");
   need(!originalsSentBy(s, a.org), "already_sent", "Sending the originals is already recorded", "إرسال الأصول مسجّل بالفعل");
   // (paid in part: the bills are the seller's security for the balance, and go once it confirms the balance reached it,
   // as the eBL does: titleNextNow)
@@ -3596,7 +3596,7 @@ export function receiveBills(st: State, a: Actor, shipId: string) {
  */
 export function returnOriginals(st: State, a: Actor, shipId: string, courier: string, ref = "") {
   const s = ship(st, shipId);
-  need(canReturnOriginals(st, a, s), "not_yours", "Only whoever holds the original bills of lading records sending them back", "لا يسجّل إعادة أصول بوليصة الشحن إلا من يحوزها");
+  need(canReturnOriginals(st, a, s), "not_yours", "Only whoever holds the original bills of lading records sending them back", "لا يسجّل إعادة أصول بوليصة الشحن إلا حاملها");
   need(courier.trim(), "no_courier", "Name the courier", "اذكروا شركة الشحن السريع");
   const back = s.originalsBack!;
   back.sent = { at: now(), by: a.person, courier: courier.trim(), ...(ref.trim() ? { ref: ref.trim() } : {}) };

@@ -16,13 +16,13 @@ export default function Ebl() {
         <Stepper items={[
           { title: tx("Drafted from the file", "تُصاغ من الملف"), body: tx("The supplier approves the draft before anything is issued.", "يعتمد المورد المسودة قبل الإصدار.") },
           { title: tx("Issued as the deal needs", "تصدر كما تتطلب الصفقة"), body: tx("An eBL, a sea waybill or paper.", "بوليصة إلكترونية أو بحرية غير قابلة للتداول أو ورقية.") },
-          { title: tx("Title passes by signature", "تنتقل الملكية بالتوقيع"), body: tx("The file always shows who holds it.", "يُظهر الملف دائماً من يحوزها.") },
+          { title: tx("Title passes by signature", "تنتقل الملكية بالتوقيع"), body: tx("The file always shows who holds it.", "يُظهر الملف دائماً حاملها.") },
           { title: tx("Surrendered for delivery", "تُعاد إلى الناقل لاستلام البضاعة"), body: tx("The agent issues the delivery order into the same file.", "يصدر الوكيل إذن التسليم في الملف نفسه.") },
         ]} />
       </Section>
       <Section title={tx("Works with other eBL platforms", "تعمل مع منصات البوالص الإلكترونية الأخرى")}>
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <Card icon={ArrowLeftRight} title={tx("Sent and received over DCSA's standard", "تُرسل وتُستلم وفق معيار DCSA")}>{tx("The holder can send an eBL to another platform, or receive one from it, with title moving with it.", "يستطيع الحائز إرسال البوليصة إلى منصة أخرى أو استلامها منها، وتنتقل الملكية معها.")}</Card>
+          <Card icon={ArrowLeftRight} title={tx("Sent and received over DCSA's standard", "تُرسل وتُستلم وفق معيار DCSA")}>{tx("The holder can send an eBL to another platform, or receive one from it, with title moving with it.", "يستطيع الحامل إرسال البوليصة إلى منصة أخرى أو استلامها منها، وتنتقل الملكية معها.")}</Card>
           <Card icon={Ship} title={tx("Issued from the carrier's own system", "تصدر من نظام الناقل نفسه")}>{tx("A carrier can issue into Sila and receive the surrender over DCSA's APIs.", "يستطيع الناقل الإصدار في صلة واستلام البوليصة المُعادة عبر واجهات DCSA.")}</Card>
         </div>
       </Section>

@@ -180,7 +180,7 @@ export function titleNext(st: Pick<State, "orgs">, s: Shipment, e: { form: "to_o
       { org: bank, why: b("The issuing bank, to examine the documents and honour the credit", "البنك المُصدِر، لفحص المستندات والوفاء بالاعتماد"), cite: ucp("7", "14", "15") },
       { org: s.importer, why: b("The applicant, once the issuing bank releases the documents", "طالب فتح الاعتماد، بعد أن يُفرج البنك المُصدِر عن المستندات"), cite: [...ucp("7"), ...mar("178")] }]
     : collection
-      ? [{ org: seller, why: b("The remitting bank, to send the documents for collection", "البنك المحوِّل، لإرسال المستندات للتحصيل"), cite: urc("3") },
+      ? [{ org: seller, why: b("The remitting bank, to send the documents for collection", "البنك المرسِل، لإرسال المستندات للتحصيل"), cite: urc("3") },
         { org: bank, why: b("The collecting bank, to present the documents to the buyer", "البنك المحصِّل، لتقديم المستندات إلى المشتري"), cite: urc("3", "5") },
         { org: s.importer, why: b("The buyer, on payment or acceptance", "المشتري، عند الدفع أو القبول"), cite: [...urc("7"), ...mar("178")] }]
       : [{ org: s.importer, why: b("The buyer", "المشتري"), cite: mar("178") }];

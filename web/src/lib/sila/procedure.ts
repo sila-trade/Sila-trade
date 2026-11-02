@@ -341,7 +341,7 @@ export function approveBlockers(st: St, s: Shipment, a: Actor): Blocker[] {
 function docsAtBank(st: St, s: Shipment): Blocker[] {
   const w = docsWithBank(st, s);
   if (!w) return [];
-  const bank = w.bank ? short(st, w.bank, { en: "the bank", ar: "البنك" }) : { en: `${owns(short(st, s.importer, { en: "the importer", ar: "المستورد" }).en)} bank`, ar: `بنك ${short(st, s.importer, { en: "the importer", ar: "المستورد" }).ar}` }, imp = short(st, s.importer, { en: "the importer", ar: "المستورد" }), sel = short(st, s.exporter, { en: "the seller", ar: "البائع" });
+  const bank = w.bank ? short(st, w.bank, { en: "the bank", ar: "البنك" }) : { en: `${owns(short(st, s.importer, { en: "the importer", ar: "المستورد" }).en)} bank`, ar: `البنك الذي تتعامل معه ${short(st, s.importer, { en: "the importer", ar: "المستورد" }).ar}` }, imp = short(st, s.importer, { en: "the importer", ar: "المستورد" }), sel = short(st, s.exporter, { en: "the seller", ar: "البائع" });
   if (w.ended === "returned") return [blocker("bank_documents", `${bank.en} returned the documents to ${sel.en} unpaid: ${imp.en} hasn't got them to declare the goods`, `أعاد ${bank.ar} المستندات إلى ${sel.ar} دون سداد: فليست لدى ${imp.ar} للتصريح بالبضاعة`)];
   if (w.ended === "delivered") return [blocker("bank_documents", `${bank.en} released the documents to another party on ${owns(sel.en)} instruction: ${imp.en} hasn't got them to declare the goods`, `أفرج ${bank.ar} عن المستندات لطرف آخر بتعليمات ${sel.ar}: فليست لدى ${imp.ar} للتصريح بالبضاعة`)];
   // the goods taken against the bank's shipping guarantee: declared on the file's copies, the importer undertaking to
@@ -351,11 +351,11 @@ function docsAtBank(st: St, s: Shipment): Blocker[] {
     `ما زالت المستندات الأصلية لدى ${bank.ar}: تقبل الجمارك النسخ مقابل تعهد ${imp.ar} بتقديم الأصول (الفاتورة خلال 90 يوماً)`)];
   // (before the bank is named, or after the one named declined, the documents still come through the importer's bank)
   return [blocker("bank_documents", w.ask === "settle"
-    ? `The documents come to ${imp.en} from ${bank.en}, the bank of the credit, once it releases them: approve once it has`
+    ? `The documents come to ${imp.en} from ${w.bank ? `${bank.en}, the issuing bank,` : "its bank, which issued the credit,"} once it releases them: approve once it has`
     : `The documents come to ${imp.en} from ${bank.en} once ${imp.en} ${w.ask === "accept" ? "accepts the draft (documents against acceptance)" : "pays for them (documents against payment)"}: approve once the bank releases them`,
   w.ask === "settle"
-    ? `تصل المستندات إلى ${imp.ar} من ${bank.ar}، بنك الاعتماد، بعد أن يُفرج عنها: يُعتمد البيان بعد ذلك`
-    : `تصل المستندات إلى ${imp.ar} من ${bank.ar} بعد أن ${w.ask === "accept" ? `تقبل ${imp.ar} الكمبيالة (المستندات مقابل القبول)` : `تسدّد ${imp.ar} قيمتها (المستندات مقابل الدفع)`}: يُعتمد البيان بعد أن يُفرج عنها البنك`)];
+    ? `تصل المستندات إلى ${imp.ar} من ${w.bank ? `${bank.ar}، البنك المُصدِر للاعتماد،` : "بنكها المُصدِر للاعتماد"} بعد أن يُفرج عنها: يُعتمد البيان بعد ذلك`
+    : `تصل المستندات إلى ${imp.ar} من ${w.bank ? bank.ar : "بنكها"} بعد أن ${w.ask === "accept" ? `تقبل ${imp.ar} الكمبيالة (المستندات مقابل القبول)` : `تسدّد ${imp.ar} قيمتها (المستندات مقابل الدفع)`}: يُعتمد البيان بعد أن يُفرج عنها البنك`)];
 }
 
 /**

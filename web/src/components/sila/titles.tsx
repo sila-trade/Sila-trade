@@ -26,7 +26,7 @@ const b = (en: string, ar: string): Bi => ({ en, ar });
 /** What a bank is on a file: by how the goods are paid for and to whom they are consigned. */
 function bankRole(s: Shipment, org: string): Bi | undefined {
   if (s.bankHold?.bank === org) return b("The goods are consigned to you", "البضاعة مرسلة إليكم");
-  if (s.sellerBank === org) return s.payment === "lc" ? b("Nominated bank", "البنك المسمّى") : b("Remitting bank", "البنك المحوِّل");
+  if (s.sellerBank === org) return s.payment === "lc" ? b("Nominated bank", "البنك المسمّى") : b("Remitting bank", "البنك المرسِل");
   if (s.bank === org) return s.payment === "lc" ? b("Issuing bank", "البنك المُصدِر") : s.payment === "cad" ? b("Collecting bank", "البنك المحصِّل") : b("Buyer's bank", "بنك المشتري");
   return undefined;
 }
