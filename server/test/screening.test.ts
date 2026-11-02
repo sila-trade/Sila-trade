@@ -179,7 +179,7 @@ describe("screening on Sila", () => {
     expect(line("Blue Pearl Foodstuff")).toMatchObject({ ok: true, note: { en: "No match on the lists" } });
   });
 
-  it("a supplier the importer adds is monitored: a possible match holds it until a reviewer decides, and is raised once", async () => {
+  it("a supplier the importer adds is monitored: a possible match goes to the reviewer alone, holds nothing, and is raised once", async () => {
     const org = (await imp.cmd("inviteOrg", ["Mahan Air", "IR", "cargo@mahan.example", "exporter"])).json().result as string;
     let o = (await admin.state()).orgs[org];
     // its three checks wait for what it gives
@@ -189,7 +189,9 @@ describe("screening on Sila", () => {
     const alert = o.kyb!.alerts[0];
     expect(alert).toMatchObject({ kind: "sanctions", state: "open", text: { en: expect.stringMatching(/^Possible match with (Mahan Air|MAHAN AIR) on the /) } });
     expect(alert.matches!.map((m) => `${m.list}:${m.ref}`).sort()).toEqual(["eu:EU.12240.1", "ofac:SDN-12927"]);
-    expect(kybStatus(o)).toBe("hold");
+    expect(kybStatus(o)).not.toBe("hold");
+    // the importer that added it sees no match at all: it is the reviewer's (owner, 3 Nov)
+    expect((await imp.state()).orgs[org].kyb?.alerts ?? []).toEqual([]);
     // the reviewer decides: a different company
     expect((await admin.cmd("decideAlert", [org, alert.id, true, "A different company: registration and address don't match."])).json().changed).toBe(true);
     // the lists change: everyone is screened again, and what was decided isn't raised again
@@ -208,7 +210,7 @@ describe("screening on Sila", () => {
     const alert = o.kyb!.alerts.find((a) => a.kind === "sanctions")!;
     expect(alert.matches!.every((m) => m.list === "us")).toBe(true);
     expect(riskOf(o)?.factors[0].text.en).toBe("A possible match on the US Chinese Military-Industrial Complex Companies List, not yet reviewed");
-    expect(kybStatus(o)).toBe("hold");
+    expect(kybStatus(o)).not.toBe("hold");
     expect((await admin.cmd("decideAlert", [org, alert.id, false, "Same company: name and address match the CMIC entry"])).json().changed).toBe(true);
     const st = await admin.state();
     o = st.orgs[org];
@@ -226,12 +228,12 @@ describe("screening on Sila", () => {
     const gulf = st.orgs.gulf as Org;
     expect(gulf.kyb).toBeUndefined();
     expect(gulf.alerts?.[0]).toMatchObject({ kind: "sanctions", state: "open", text: { en: expect.stringMatching(/^Usama Bin Ladin, who signs for the company, may be .* on the US SDN list \(SDN-6365\)/) } });
-    expect(kybStatus(gulf)).toBe("hold");
+    expect(kybStatus(gulf)).toBe("verified");
     expect(st.notices.some((n) => n.title.en === "Possible sanctions match: Gulf Horizon Trading")).toBe(true);
-    // who it might be, and on which list, is for Sila's reviewers: the company itself (and anyone it deals with) sees only that there is a possible match
+    // that there is a possible match, who it might be and on which list are for Sila's reviewers alone: the company
+    // itself (and anyone it deals with) sees none of it (owner, 3 Nov)
     const own = (await imp.state()).orgs.gulf;
-    expect(own.alerts?.[0]).toMatchObject({ kind: "sanctions", state: "open", text: { en: "Possible match with a name on a sanctions list" } });
-    expect(own.alerts?.[0].matches).toBeUndefined();
+    expect(own.alerts ?? []).toEqual([]);
     const reg = new Browser(); await reg.login("fatima@gulfhorizon.com.kw");
     expect(JSON.stringify(await reg.state())).not.toMatch(/SDN-6365|BIN LADIN/);
   });

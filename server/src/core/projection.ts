@@ -1,5 +1,6 @@
 import type { Pool } from "pg";
 import { onImporterSide } from "@core/policy";
+import { usListsOnly } from "@core/kyb";
 import { askedOnly, askersOf, nameGoods, nameItems, partiesOf } from "@core/engine";
 import { askedBrief, seesDoc, seesGovSide, viewFor } from "@core/view";
 import { carries, lookupKey, registered } from "@core/lookup";
@@ -224,7 +225,8 @@ async function project(q: Q, v: Viewer, reach: Reach = {}): Promise<State> {
   if (v.kind === "seat") {
     st.mandates = admin ? await rows(q, "mandates", "true", []) : await rows(q, "mandates", "importer = $1 or broker = $1", [v.org]);
     st.verifications = admin ? await rows(q, "verifications", "org not in (select id from orgs where data->'removed' is not null)", []) : (await rows<State["verifications"][number]>(q, "verifications", "org = $1", [v.org])).map((x) => ({
-      ...x, evidence: x.evidence.map((e) => (e.label.en === "Sanctions lists" && e.ok === false ? { ...e, note: POSSIBLE } : e)),
+      // (its own application shows that it was screened, never the result: a possible match is the reviewer's alone)
+      ...x, evidence: x.evidence.map((e) => (e.label.en === "Sanctions lists" ? { ...e, ok: null, note: SCREENED, matches: undefined } : e)),
     }));
     st.notices = await recent("notices", NOTICES, noticesOf(v));
     // (one written to a person: only they and whoever wrote it)
@@ -338,10 +340,13 @@ async function project(q: Q, v: Viewer, reach: Reach = {}): Promise<State> {
 }
 
 /**
- * A possible sanctions match is not a finding: who it might be, on which list, is for Sila's reviewers. Everyone else
- * (the company itself included) sees that screening found a possible match, and its status.
+ * A possible sanctions match is not a finding: that there is one, who it might be and on which list are for Sila's
+ * reviewers alone (the owner, 3 November: never flagged to anyone, the company itself included). Only what the reviewer
+ * confirmed reaches others, as the public fact it is (a suspension, or a US export-control list), without the matches.
  */
-const POSSIBLE = { en: "Possible match with a name on a sanctions list", ar: "تطابق محتمل مع اسم في قائمة عقوبات" };
+const SCREENED = { en: "Screened against the sanctions lists; Sila's reviewer decides with the application", ar: "فُحصت في قوائم العقوبات، ويبتّ مراجع صلة في النتيجة مع الطلب" };
+const CONFIRMED = { en: "On a sanctions list, confirmed by Sila's reviewer", ar: "مدرجة في قائمة عقوبات، أكّد ذلك مراجع صلة" };
+const CONFIRMED_US = { en: "On a US export-control list, confirmed by Sila's reviewer", ar: "مدرجة في قائمة أمريكية لضوابط التصدير، أكّد ذلك مراجع صلة" };
 function withoutMatches(o: Org, viewer: string): Org {
   // who a company works with is its own to read
   if (o.partners && o.id !== viewer) { o = { ...o }; delete o.partners; }
@@ -356,9 +361,10 @@ function withoutMatches(o: Org, viewer: string): Org {
   // a supplier's refused consignments: each agency reads its own refusals (its risk rule needs no one else's); the
   // supplier reads its own without the buyers' files; nobody reads another buyer's
   if (o.refused?.length) o = { ...o, refused: viewer === o.id ? o.refused.map(({ file: _file, ...r }) => r) : o.refused.filter((r) => r.org === viewer) };
-  const trim = (a: KybAlert): KybAlert => (a.kind === "sanctions" ? { ...a, text: POSSIBLE, matches: undefined, ...(a.decided ? { decided: { ...a.decided, note: "" } } : {}) } : a);
+  const shown = (as: KybAlert[]) => as.filter((a) => a.kind !== "sanctions" || a.state === "confirmed")
+    .map((a): KybAlert => (a.kind === "sanctions" ? { ...a, text: usListsOnly(a) ? CONFIRMED_US : CONFIRMED, matches: undefined, ...(a.decided ? { decided: { ...a.decided, note: "" } } : {}) } : a));
   if (!o.kyb?.alerts.some((a) => a.kind === "sanctions") && !o.alerts?.length) return o;
-  return { ...o, ...(o.kyb ? { kyb: { ...o.kyb, alerts: o.kyb.alerts.map(trim) } } : {}), ...(o.alerts ? { alerts: o.alerts.map(trim) } : {}) };
+  return { ...o, ...(o.kyb ? { kyb: { ...o.kyb, alerts: shown(o.kyb.alerts) } } : {}), ...(o.alerts ? { alerts: shown(o.alerts) } : {}) };
 }
 
 /**

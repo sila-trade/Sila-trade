@@ -99,39 +99,38 @@ export function screenedOn(st: Pick<State, "screening">, o: Org, now: number): {
 }
 
 /**
- * Where a company stands. `verified`: Sila's reviewer verified it, and nothing is open. `hold`: a check is suspended or
- * monitoring found something not yet looked at. `review`: it gave what verifies it, and Sila's reviewer is deciding.
+ * Where a company stands. `verified`: Sila's reviewer verified it. `hold`: Sila suspended it. `review`: it gave what
+ * verifies it, and Sila's reviewer is deciding.
  * `none`: not verified, nothing given yet. `refused`: Sila's reviewer rejected it, with why.
  */
 export type KybStatus = "verified" | "hold" | "review" | "none" | "refused";
 
-/** What puts verification on hold until a reviewer looks at it: a possible sanctions match. */
-const holds = (a: KybAlert) => a.state === "open" && a.kind === "sanctions";
-
+/**
+ * Where a company stands. Only Sila suspending it holds it (a match its reviewer confirmed, or another reason): a
+ * possible match on a sanctions list is for Sila's reviewer alone, who decides it with the company's application before
+ * it is verified, and on its own after; nobody else sees it, and nothing waits on it (the owner, 3 November).
+ */
 export function kybStatus(o?: Org): KybStatus {
   if (!o) return "none";
   if (o.suspended) return "hold";
   // rejected by Sila's reviewer (a refusal from before the reviewer decided every application goes back to them)
   if (o.kyb?.refused?.by) return "refused";
-  // (a bank is a regulated institution its customer names, not a company Sila verifies by its papers: a possible match
-  // on a list is for Sila's reviewer, in monitoring, and only Sila suspending the bank shows on the files)
-  if (!o.kyb) return o.kind !== "bank" && o.alerts?.some(holds) ? "hold" : o.verified === "verified" ? "verified" : "none";
+  if (!o.kyb) return o.verified === "verified" ? "verified" : "none";
   const states = KYB_KEYS.map((k) => o.kyb!.checks[k].state);
-  if (o.kyb.alerts.some(holds)) return "hold";
   if (o.kyb.since) return "verified";
   return o.kyb.given || states.some((x) => x !== "missing") ? "review" : "none";
 }
 
 export const KYB_STATUS: Record<KybStatus, Bi> = {
   verified: b("Verified", "موثّقة"),
-  hold: b("On hold", "معلّق"),
+  hold: b("Suspended", "معلّقة"),
   review: b("Being verified", "قيد التوثيق"),
   none: b("Not verified", "غير موثّقة"),
   refused: b("Couldn't be verified", "تعذّر توثيقها"),
 };
 export const kybTone = (s: KybStatus) => (s === "verified" ? "ok" : s === "hold" || s === "refused" ? "bad" : s === "review" ? "warn" : "neutral") as "ok" | "bad" | "warn" | "neutral";
 
-/** The open alerts that hold a company's verification, most recent first. */
+/** The open alerts Sila's reviewer hasn't decided yet, most recent first. */
 export const openAlerts = (o?: Org) => alertsOf(o).filter((a) => a.state === "open").sort((x, y) => y.at.localeCompare(x.at));
 /** Everything monitoring found on a company: on its foreign company checks, or on the company itself. */
 export const alertsOf = (o?: Org): KybAlert[] => [...(o?.kyb?.alerts ?? []), ...(o?.alerts ?? [])];
@@ -154,5 +153,5 @@ export const UNCHECKED = (): Record<KybKey, { state: "missing"; source: Bi }> =>
   bank: { state: "missing", source: b("Not given yet", "لم يُقدَّم بعد") },
 });
 
-/** A company title can go to or come from: verified by Sila, and not suspended or held on an open sanctions alert. */
+/** A company title can go to or come from: verified by Sila, and not suspended. */
 export const eblReady = (st: Pick<State, "orgs">, org: string) => { const o = st.orgs[org]; return o?.verified === "verified" && kybStatus(o) !== "hold"; };

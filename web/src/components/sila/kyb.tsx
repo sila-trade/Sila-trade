@@ -113,7 +113,8 @@ export function SupplierLine({ o }: { o: Org }) {
   const tx = useTx();
   if (!o.kyb) return null;
   const status = kybStatus(o);
-  if (status === "hold") return <p className="mt-1 text-[12px] font-medium text-bad">{L(openAlerts(o)[0]?.text ?? KYB_STATUS.hold)}</p>;
+  // (only Sila suspending it holds it; a possible match is for Sila's reviewer, never shown here)
+  if (status === "hold") return <p className="mt-1 text-[12px] font-medium text-bad">{tx("Suspended by Sila", "علّقتها صلة")}{o.suspended?.reason ? `: ${o.suspended.reason}` : ""}</p>;
   if (status === "verified") return <><p className="mt-1 text-[12px] text-muted">{tx("Verified by Sila", "وثّقتها صلة")} · {tx("screened daily", "تُفحص يومياً")}</p><Changed o={o} /></>;
   if (status === "refused") return <p className="mt-1 text-[12px] font-medium text-bad">{tx("Sila couldn't verify it", "تعذّر على صلة توثيقها")}: {o.kyb.refused?.reasons.map((r) => L(r)).join("; ")}</p>;
   return <p className="mt-1 text-[12px] text-warn">{status === "review" ? tx("Sila is verifying it", "تتحقق صلة منها") : tx("Hasn't given what verifies it yet", "لم تقدّم ما يوثّقها بعد")}</p>;

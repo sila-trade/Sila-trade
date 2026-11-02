@@ -97,7 +97,7 @@ const FX = path.resolve(__dirname, "../../../server/test/fixtures/sanctions");
   await adm.getByPlaceholder("Search by name, e-mail or country").fill("Mahan Air"); await adm.waitForTimeout(600);
   const card = adm.locator("div").filter({ has: adm.getByText("Mahan Air", { exact: true }) }).filter({ hasText: "Screened" }).last();
   const cardText = await card.innerText();
-  ok(/On hold/.test(cardText) && /Screened .* against the UN Security Council list, the EU sanctions list, the US SDN list, the UK Sanctions List and the US Consolidated Screening List\./.test(cardText) && !/Registry watched/.test(cardText), "its company card: on hold, screened against the five lists (and nothing it doesn't do)");
+  ok(/Possible match with (Mahan Air|MAHAN AIR)/.test(cardText) && !/On hold|Suspended/.test(cardText) && /Screened .* against the UN Security Council list, the EU sanctions list, the US SDN list, the UK Sanctions List and the US Consolidated Screening List\./.test(cardText) && !/Registry watched/.test(cardText), "its company card: the possible match for the reviewer, nothing held, screened against the five lists (and nothing it doesn't do)");
 
   await adm.goto(`${B}/admin/verifications/`); await adm.waitForTimeout(1200);
   await kc.onPages(adm, "Al Rasheed Trust Co.");

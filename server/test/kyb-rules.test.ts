@@ -3,7 +3,7 @@ import { COMMANDS, onBoardYet, type Diligenced } from "@core/actions";
 import { docOf, runChecks } from "@core/engine";
 import { accountOf, bicOf } from "@core/diligence";
 import { clock, resetEnv } from "@core/env";
-import { kybStatus, UNCHECKED } from "@core/kyb";
+import { eblReady, kybStatus, UNCHECKED } from "@core/kyb";
 import { handChecks, reviewOf, reviewSummary } from "@core/review";
 import { seed } from "@core/seed";
 import type { DdCheck, State } from "@core/types";
@@ -289,17 +289,19 @@ describe("found on a live run", () => {
 
 describe("a possible sanctions match by name", () => {
   const match = { id: "KA-1", at: AT, kind: "sanctions" as const, state: "open" as const, text: { en: "Possible match with Gulf Bank Company Limited on the UK Sanctions List", ar: "" } };
-  it("holds a company Sila verifies until its reviewer looks; a bank its customer named shows nothing until Sila suspends it", () => {
-    const trader = Object.values(st.orgs).find((o) => o.kind === "trading" && !o.kyb)!;
+  it("holds nobody: it is for Sila's reviewer; only Sila suspending a company holds it, and then no eBL passes to it (owner, 3 Nov)", () => {
+    const trader = Object.values(st.orgs).find((o) => o.kind === "trading" && !o.kyb && o.verified === "verified")!;
     trader.alerts = [match];
-    expect(kybStatus(trader)).toBe("hold");
+    expect(kybStatus(trader)).toBe("verified");
+    expect(eblReady(st, trader.id)).toBe(true);
     nb().kyb!.alerts = [match];
-    expect(kybStatus(nb())).toBe("hold");
+    expect(kybStatus(nb())).not.toBe("hold");
     const bank = Object.values(st.orgs).find((o) => o.kind === "bank")!;
     bank.alerts = [match];
     expect(kybStatus(bank)).not.toBe("hold");
     bank.suspended = { at: AT, reason: "Sanctions match confirmed" };
     expect(kybStatus(bank)).toBe("hold");
+    expect(eblReady(st, bank.id)).toBe(false);
   });
 });
 
