@@ -55,7 +55,8 @@ export function BlPaper({ f, st, kind, className }: { f: BlForm; st: State; kind
       <div className="flex items-start justify-between gap-3 border-b border-line-strong px-3 py-3">
         <div>
           <div className="text-[15px] font-semibold">{title}</div>
-          <div className="text-[12px] text-muted">{L(org(f.issuer)?.name ?? { en: "", ar: "" })}{f.house ? (f.shared ? tx(", as carrier's agent for the consolidation", "، بصفته وكيل الناقل للشحنة المجمّعة") : tx(", as carrier's agent", "، بصفته وكيل الناقل")) : ""}</div>
+          {/* the bill names its carrier and is signed as carrier: the line's own, or a forwarder's house bill issued as carrier (UCP 600 Art. 14(l), 20(a)(i)) */}
+          <div className="text-[12px] text-muted">{L(org(f.issuer)?.name ?? { en: "", ar: "" })}{tx(", as carrier", "، بصفته الناقل")}</div>
         </div>
         <div className="text-end"><div className="text-[10.5px] text-muted">{tx("Number", "الرقم")}</div><div className="ltr font-mono text-[12.5px] font-semibold">{f.number}</div>{f.version > 1 && <div className="text-[10.5px] text-muted">{tx(`Version ${f.version}`, `الإصدار ${f.version}`)}</div>}</div>
       </div>

@@ -181,7 +181,7 @@ export function Paper({ doc, st }: { doc: Doc; st: State }) {
           <div className="text-[11.5px] leading-relaxed">
             {elsewhere
               ? <><div>{tx(`Issued on ${L(doc.ebl!.platform)}`, `صدرت على ${L(doc.ebl!.platform)}`)}</div><div className="text-muted">{tx("Every signature on its way to Sila checked", "تُحُقّق من كل توقيع عليها في طريقها إلى صلة")}</div></>
-              : <><div>{tx(`Signed and sent by ${L(signer?.name ?? { en: "—", ar: "—" })}`, `وقّعه وأرسله ${L(signer?.name ?? { en: "—", ar: "—" })}`)}</div><div className="text-muted">{L(st.orgs[doc.submittedBy]?.name ?? { en: "", ar: "" })} · {fmtDate(doc.at, lang, true)}</div></>}
+              : <><div>{tx(`Signed and sent by ${L(signer?.name ?? { en: "—", ar: "—" })}`, `وقّعه وأرسله ${L(signer?.name ?? { en: "—", ar: "—" })}`)}</div><div className="text-muted">{L(st.orgs[doc.submittedBy]?.name ?? { en: "", ar: "" })}{doc.type === "EBL" ? tx(", as carrier", "، بصفته الناقل") : ""} · {fmtDate(doc.at, lang, true)}</div></>}
           </div>
         ) : (
           <div className="flex items-end gap-5">
