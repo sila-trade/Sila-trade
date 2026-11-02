@@ -256,6 +256,15 @@ function matrix(k) {
         await dlg.getByRole("button", { name: /^Cancel$/ }).click().catch(() => {}); return false;
       }
       if (await dlg.locator("#nb-email, #nb-which").count()) return await nameBank(R, who, dlg);
+      // a bank not on Sila released the documents in its own system: the importer records it, under the bank's reference
+      if (await dlg.locator("#br-ref").count()) {
+        await dlg.locator("#br-ref").fill(`${R.f.key.toUpperCase()}-REL-${R.n}`);
+        if (await dlg.locator("#br-on").count()) await dlg.locator("#br-on").fill(day(0));
+        await dlg.getByRole("button", { name: /^Review and sign$/ }).click(); await p.waitForTimeout(400);
+        await signIfAsked(p, who);
+        R.log(who, "records the bank's release of the documents, under its reference");
+        return true;
+      }
       R.gap(`${who.name}: "${step.title}" opens a dialog the matrix doesn't know: ${dt.split("\n").slice(0, 6).join(" / ")}`);
       await p.keyboard.press("Escape").catch(() => {});
       return false;
