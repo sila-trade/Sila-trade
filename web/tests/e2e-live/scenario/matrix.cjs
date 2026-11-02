@@ -433,10 +433,13 @@ function matrix(k) {
       return true;
     }
     // paid in advance or on open account: the originals go straight to the buyer, by courier or with the truck
+    // (the button waits for the courier's name: filled first)
     const orig = p.locator("#originals").getByRole("button", { name: /^Record sending (them|it)$/ });
-    if (await orig.count() && await orig.first().isEnabled().catch(() => true)) {
+    if (await orig.count()) {
       if (await p.locator("#orig-courier").count()) await p.fill("#orig-courier", "DHL Express");
       if (await p.locator("#orig-ref").count()) await p.fill("#orig-ref", `${R.n}4472`);
+    }
+    if (await orig.count() && await orig.first().isEnabled().catch(() => false)) {
       await orig.first().click(); await p.waitForTimeout(1000); await signIfAsked(p, who);
       R.log(who, "sends the originals to the buyer, and records it");
       return true;
