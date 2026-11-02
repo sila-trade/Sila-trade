@@ -10,6 +10,7 @@ import fastifyStatic from "@fastify/static";
 import type { Pool } from "pg";
 import type { Config } from "./config";
 import { Bus } from "./http/bus";
+import { hidden, publicPages, robotsTxt, searchHost, sitemapXml } from "./http/search";
 import { apiRoutes } from "./routes/api";
 import { authRoutes } from "./routes/auth";
 import { oidcRoutes } from "./routes/oidc";
@@ -95,8 +96,11 @@ export async function buildApp(config: Config, pool: Pool, bus = new Bus(), dcsa
   });
   await app.register(cookie);
   const CSP = csp(config.ANCHOR_PUBLIC_RPC_URL, config.secure, keycloakOn(config) ? wakeUrlOf(config) : undefined);
+  // the host search engines may read, if any (http/search.ts): Production's own domain; never Test
+  const SEARCH = searchHost(config);
 
   app.addHook("onSend", async (req, reply, payload) => {
+    if (hidden(SEARCH, req)) reply.header("x-robots-tag", "noindex, nofollow");
     reply.header("x-content-type-options", "nosniff");
     reply.header("referrer-policy", "strict-origin-when-cross-origin");
     reply.header("permissions-policy", "camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()");
@@ -153,12 +157,18 @@ export async function buildApp(config: Config, pool: Pool, bus = new Bus(), dcsa
   suggestionRoutes(app, pool, config);
   testRoutes(app, pool, config, bus);
   app.decorate("bus", bus);
+  app.get("/robots.txt", async (req, reply) => reply.type("text/plain; charset=utf-8").header("cache-control", "public, max-age=3600").send(robotsTxt(SEARCH, req)));
 
   // the live web build, when there is one
   const root = config.WEB_ROOT ? path.resolve(config.WEB_ROOT) : "";
   if (root && fs.existsSync(path.join(root, "index.html"))) {
     // a page's policy names its own inline scripts by hash, as its <meta> does: no inline script runs otherwise
     const pageCsp = (file: string) => { const own = ownPolicy(file); return own ? csp(config.ANCHOR_PUBLIC_RPC_URL, config.secure, keycloakOn(config) ? wakeUrlOf(config) : undefined, own) : undefined; };
+    // the public pages, for search engines at the domain (http/search.ts); none anywhere else
+    const pages = publicPages(root);
+    app.get("/sitemap.xml", async (req, reply) => SEARCH && !hidden(SEARCH, { headers: req.headers, url: "/" })
+      ? reply.type("application/xml; charset=utf-8").header("cache-control", "public, max-age=3600").send(sitemapXml(SEARCH, pages))
+      : reply.callNotFound());
     await app.register(fastifyStatic, {
       root, index: ["index.html"], redirect: true, wildcard: true, extensions: ["html"],
       setHeaders: (res, file) => {

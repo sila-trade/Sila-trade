@@ -785,6 +785,21 @@ describe("what every response tells the browser (docs/compliance/SECURITY.md)", 
       expect(s.headers["strict-transport-security"]).toBe("max-age=31536000; includeSubDomains");
     } finally { await https.close(); }
   });
+  it("search engines: nothing read on a deployment without its own domain; at the domain, the public pages only (http/search.ts)", async () => {
+    for (const url of ["/", "/api/health", "/trade/"]) expect((await app.inject({ method: "GET", url })).headers["x-robots-tag"]).toBe("noindex, nofollow");
+    expect((await app.inject({ method: "GET", url: "/robots.txt" })).body).toBe("User-agent: *\nDisallow: /\n");
+    const prod = await buildApp({ ...config, PUBLIC_URL: "https://sila-trading.com", SANDBOX: "off", LOG_LEVEL: "silent" }, pool);
+    try {
+      const at = (url: string, host = "sila-trading.com") => prod.inject({ method: "GET", url, headers: { host } });
+      expect((await at("/")).headers["x-robots-tag"]).toBeUndefined();
+      expect((await at("/trade/")).headers["x-robots-tag"]).toBe("noindex, nofollow");
+      expect((await at("/", "sila-production.onrender.com")).headers["x-robots-tag"]).toBe("noindex, nofollow");
+      const robots = await at("/robots.txt");
+      expect(robots.headers["content-type"]).toContain("text/plain");
+      expect(robots.body).toContain("Disallow: /request/\n");
+      expect(robots.body).toContain("Sitemap: https://sila-trading.com/sitemap.xml");
+    } finally { await prod.close(); }
+  });
 });
 
 // People asking to join customs from a colleague's link (the owner, 1 November): a head or an officer copies its link,
