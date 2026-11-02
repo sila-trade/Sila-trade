@@ -5,6 +5,37 @@ to it, ready to ship: no data, only Sila's own people as admins.
 
 Nothing here runs without the owner's word, step by step: it moves hosted services, databases and a domain.
 
+## Where it stands (2 November, about 04:00 UTC)
+
+The owner's word, 2 November: do it now, in the Render account and Neon project already in use (the keys given were
+those), the current plan for production. So, unlike the plan below, nothing moved between accounts: the test platform
+stays on the services it has always run on, renamed, and production was built new beside it.
+
+| | **Test** | **Production** |
+|---|---|---|
+| Code | `sila-redesign` | `main` (fast-forwarded to 846b4a5e, the release live on Test) |
+| App | `sila-test` (`srv-db1q8vgu01pc73fk4kc0`), https://sila-iyj8.onrender.com | `sila-production` (`srv-dbk0g67b9u1s73f8u640`), https://sila-production.onrender.com; `PUBLIC_URL` is `https://sila-trading.com` |
+| Sign-in | `sila-test-signin` (`srv-db1qabh42hec73drlht0`), its realm as it was | `sila-production-signin` (`srv-dbk0g8mtlv9c73efpff0`), the realm imported fresh: accepts `https://sila-trading.com` only |
+| Plan | as before (app 0.5 CPU / 512 MB, sign-in free) | the same: app 0.5 CPU / 512 MB, sign-in free |
+| Database | `sila` (app; Keycloak in schema `keycloak`) | `sila_production` (app) and `keycloak_production` (Keycloak), same Neon project |
+| Data | every test company and file | the base scenario (Kuwait's tariff, the document rules, customs and its posts), loaded by a Render job; no company, no file |
+| Secrets | unchanged | all new (`APP_SECRET`, `CHAIN_KEY_SEED`, both Keycloak client secrets, Keycloak's bootstrap admin), kept in the scratchpad |
+| `SANDBOX` | on | off; no test routes |
+
+Left, and whose:
+1. **The domain (the owner: this session's permissions refuse domain and DNS changes).** In Render, `sila-test` ›
+   Settings › Custom Domains: delete `sila-trading.com` (its `www` goes with it); `sila-production` › Settings › Custom
+   Domains: add `sila-trading.com`, then Verify. The records at Wix already point at Render (apex `216.24.57.1`); if
+   Render asks for `www`, its CNAME becomes `sila-production.onrender.com`. Test already runs at its Render address,
+   so nothing breaks there.
+2. **The admins (the owner: names and work e-mails).** Each is made by a Render job on `sila-production`
+   (`ADMIN_PASSWORD=… node dist/scripts/create-admin.js <e-mail> "<name>"`); each then signs in, sets two-step
+   sign-in and changes the password.
+3. **The mailbox:** an admin connects the sending mailbox from Sila's admin home once the domain is on production (the
+   Google client already knows `sila-trading.com`).
+4. **Optional, the owner's money:** the production sign-in on a paid instance, so it never sleeps (a free one takes
+   about a minute to wake, and shares the free hours with the test sign-in).
+
 ## What we end with
 
 | | **Test** (the platform today, moved) | **Production** (new, clean) |
