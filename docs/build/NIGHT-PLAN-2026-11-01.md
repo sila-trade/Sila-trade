@@ -112,22 +112,22 @@ above say.
 - 00:45 UTC. Stage 1 done: filing recorded, release marked, the file off the desk, look-up by bill number, the public
   check (found and not found). Defects 1-21 logged; open for the owner: none (D19 sweep continues in every stage).
   Next: stage 2, the customs team.
-- 01:45 UTC (04:45 Kuwait). Stage 2 done: the head's officers page, the join link (7 days, customs.gov.kw), the link
+- 01:20 UTC (04:20 Kuwait). Stage 2 done: the head's officers page, the join link (7 days, customs.gov.kw), the link
   e-mailed to two addresses, both asked, one approved (sign-up, password, sign-in, the desk in Arabic) and one refused
   (the refusal e-mail, both languages), the approved officer removed (signed out at once; signing in again is refused as
   a wrong password), Activity and the Access log, the October brief (made by hand: the round runs at 07:00 Kuwait), the
   morning e-mail with the arrivals line and the brief. Defects 24-29, all plumbing, fixed; core green. Next: stage 3,
   the broker.
-- 02:45 UTC (05:45 Kuwait). Stage 3 done: the broker's screens in Arabic (phone) and English (laptop); a client invited,
+- 01:55 UTC (04:55 Kuwait). Stage 3 done: the broker's screens in Arabic (phone) and English (laptop); a client invited,
   registering from the e-mail, confirming its address, its four papers signed, verified by Sila's reviewer, the
   appointment signed; a file opened for it (client, goods, deal, transport, port); the filing package; a licensed
   colleague added. Defects 30-43, all plumbing, fixed; core and database lanes green. The database lane resets the local
   sign-ins (it shares Keycloak): reset the demo after it. Next: stage 4, the importer with its parties.
-- 03:10 UTC (06:10 Kuwait). Stage 4 done: the live suite `defects.cjs` run on the local copy (40 checks passed) and its
+- 02:05 UTC (05:05 Kuwait). Stage 4 done: the live suite `defects.cjs` run on the local copy (40 checks passed) and its
   31 windows read, English laptop and Arabic phone: the invoice on the wrong Incoterms rule sent back and corrected, the
   packing list that disagrees, the certificate the goods don't need, the broker's return with its reason, the supplier
   declining; then the declined file cancelled with a reason (every party told). Defects 44-47 fixed; core green.
-- 03:30 UTC (06:30 Kuwait). Stage 5 done: banned goods marked "import prohibited" and unselectable (pork, beer), a
+- 02:15 UTC (05:15 Kuwait). Stage 5 done: banned goods marked "import prohibited" and unselectable (pork, beer), a
   barred origin refused by the boycott rule (core), the order change after acceptance waiting on the supplier and
   accepted from its link (live suite `choices.cjs`, 32 checks), a supplier declining (stage 4), two windows out of step
   refused with the reason (live suite `stale.cjs`). D48 (the Arabic goods search) fixed with a test; D49 a question.
