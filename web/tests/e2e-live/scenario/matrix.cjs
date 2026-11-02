@@ -525,6 +525,9 @@ function matrix(k) {
       // each run's company its own account and its own papers, as Sila refuses SWIFT's example IBAN and a paper another
       // company gave first)
       const cast = R.f[who.key] ?? {}, bk = cast.bank ?? {};
+      // (a party the cast gives no bank, a line, an account in its own country's form)
+      const home = { DE: ["DE89370400440532013000", "Commerzbank AG, Hamburg", "COBADEFF"], GB: ["GB29NWBK60161331926819", "NatWest, London", "NWBKGB2L"], AE: ["AE070331234567890123456", "Emirates NBD, Dubai", "EBILAEAD"] }[who.country ?? cast.country ?? ""];
+      if (!bk.account && home) { bk.account = home[0]; bk.name = home[1]; bk.bic = home[2]; }
       const account = runAccount(who.iban ?? bk.account ?? "6222021001123456", R.n);
       await k.giveChecklist(p, `/request/?t=${who.token}`, PW, { registryNo: who.reg ?? cast.reg ?? "REG-1", authority: "Registrar of companies", issued: day(-60), signatory: who.signer, title: "Director",
         iban: account, bank: who.bankName ?? (bk.name ? `${bk.name}${bk.bic ? `, SWIFT ${bk.bic}` : ""}` : `Its bank, SWIFT ABCD${(cast.country ?? "GB").slice(0, 2)}22`),
@@ -715,11 +718,18 @@ function matrix(k) {
       }
       // a forwarder the seller named is the seller's request, which the importer doesn't see: its link comes from the
       // e-mail Sila sent it for this file, where the run can read the sent mail (the test platform)
-      const fwd = R.parties.forwarder, named = F.fileOf(st, R.id)?.forwarder;
-      if (fwd && !fwd.token && named && st.orgs[named]?.email === fwd.email && typeof k.mail === "function") {
-        const m = await k.mail(fwd.email, new RegExp(R.id)).catch(() => null);
+      // (the line the seller named likewise: its e-mail may go nowhere, a reserved address, but the platform keeps its link)
+      const onFile = F.fileOf(st, R.id);
+      for (const [key, id] of [["forwarder", onFile?.forwarder], ["line", onFile?.line]]) {
+        const org = id ? st.orgs[id] : undefined;
+        if (!org || typeof k.mail !== "function") continue;
+        let who = R.parties[key] ?? Object.values(R.parties).find((x) => x.email === org.email);
+        if (who?.token) continue;
+        const m = await k.mail(org.email, new RegExp(R.id)).catch(() => null);
         const t = (m?.links ?? []).map((u) => { try { return new URL(u).searchParams.get("t"); } catch { return null; } }).find(Boolean);
-        if (t) fwd.token = t;
+        if (!t) continue;
+        if (!who) { who = R.parties[key] = R.linkParty(key, org.name.en, org.contact?.name ?? "Authorised officer", org.email, { country: org.country }); who.page = await k.page(org.email); }
+        who.token = t;
       }
       const turn = async (who) => {
         try {
@@ -727,7 +737,7 @@ function matrix(k) {
           acted = acted || did;
         } catch (e) { R.gap(`${who.name}: ${e.message.split("\n")[0]}`); }
       };
-      for (const who of [R.parties.importer, R.parties.supplier, R.parties.forwarder, ...Object.values(R.parties).filter((x) => /^party-|^agent$/.test(x.key)), R.parties.bank].filter(Boolean)) await turn(who);
+      for (const who of [R.parties.importer, R.parties.supplier, R.parties.forwarder, ...Object.values(R.parties).filter((x) => /^party-|^agent$|^line$/.test(x.key)), R.parties.bank].filter(Boolean)) await turn(who);
       // customs and the agencies look at what reached them, then the broker works the declaration
       acted = (await government(R).catch((e) => { R.gap(`government: ${e.message.split("\n")[0]}`); return false; })) || acted;
       await turn(R.parties.broker);
