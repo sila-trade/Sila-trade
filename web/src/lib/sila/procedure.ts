@@ -352,7 +352,8 @@ function docsAtBank(st: St, s: Shipment): Blocker[] {
   // (before the bank is named, or after the one named declined, the documents still come through the importer's bank)
   return [blocker("bank_documents", w.ask === "settle"
     ? `The documents come to ${imp.en} from ${w.bank ? `${bank.en}, the issuing bank,` : "its bank, which issued the credit,"} once it releases them: approve once it has`
-    : `The documents come to ${imp.en} from ${bank.en} once ${imp.en} ${w.ask === "accept" ? "accepts the draft (documents against acceptance)" : "pays for them (documents against payment)"}: approve once the bank releases them`,
+    // (a party that doesn't see which bank: "its bank", the importer named once)
+    : `The documents come to ${imp.en} from ${w.bank ? bank.en : "its bank"} once ${w.bank ? imp.en : "it"} ${w.ask === "accept" ? "accepts the draft (documents against acceptance)" : "pays for them (documents against payment)"}: approve once the bank releases them`,
   w.ask === "settle"
     ? `تصل المستندات إلى ${imp.ar} من ${w.bank ? `${bank.ar}، البنك المُصدِر للاعتماد،` : "بنكها المُصدِر للاعتماد"} بعد أن يُفرج عنها: يُعتمد البيان بعد ذلك`
     : `تصل المستندات إلى ${imp.ar} من ${w.bank ? bank.ar : "بنكها"} بعد أن ${w.ask === "accept" ? `تقبل ${imp.ar} الكمبيالة (المستندات مقابل القبول)` : `تسدّد ${imp.ar} قيمتها (المستندات مقابل الدفع)`}: يُعتمد البيان بعد أن يُفرج عنها البنك`)];
