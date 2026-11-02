@@ -558,8 +558,9 @@ function matrix(k) {
       fx: { ...f, marks: undefined },
       payText: f.lc ? `Irrevocable documentary credit ${f.lc.ref}, ${f.lc.bank.name}` : f.collection ? `Documents against ${f.collection?.da ? "acceptance" : "payment"} through ${f.collection.bank.name}` : /advance/i.test(String(f.payment)) ? "100% in advance by transfer" : "Open account, 30 days from the transport document",
       creditCalls: ["Commercial invoice", "Packing list", "Certificate of origin", f.mode.test("Air") ? "Air waybill" : "Bill of lading"],
-      log: (who, what) => { J.push(`- ${who.name}: ${what}`); ok(true, `${f.key}: ${who.name} ${what}`); },
-      view: (who, what) => { if (views[who.key] !== what) { views[who.key] = what; J.push(`  - (${who.name} sees) ${what.slice(0, 900)}`); } },
+      // SHOTS=every (a run read by eye, screen by screen): each act, and each change in what a party sees, saved as a screen
+      log: (who, what) => { J.push(`- ${who.name}: ${what}`); ok(true, `${f.key}: ${who.name} ${what}`); if (process.env.SHOTS === "every" && who.page) void shot(who.page, `${f.key}-${who.key}-did-${what.slice(0, 50)}`); },
+      view: (who, what) => { if (views[who.key] !== what) { views[who.key] = what; J.push(`  - (${who.name} sees) ${what.slice(0, 900)}`); if (process.env.SHOTS === "every" && who.page) void shot(who.page, `${f.key}-${who.key}-sees`); } },
       gap: (what) => { gaps.push(what); J.push(`- GAP: ${what}`); },
       linkParty: (key, name, signer, email, extra = {}) => ({ key, name, signer, email, kind: "link", ...extra }),
       parties: {},
