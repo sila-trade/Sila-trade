@@ -4,18 +4,19 @@ Two platforms since 2 November. **Production** (`sila-trading.com`) runs `main`;
 runs `sila-redesign`; work collects on the work branch first. This page says what each one runs and what waits, and is
 updated with every release.
 
-## Now (2 November, 14:40 UTC)
+## Now (2 November, 21:20 UTC)
 
 | | Branch | Commit live | What it carries |
 |---|---|---|---|
 | **Production** | `main` (at 17797596) | 17797596 (app); sign-in 90c77dda | Test's version: batches A–E (the Russian site and language menu, the link card, D56–D65, the Arabic sweep, search engines) |
-| **Test** | `sila-redesign` | 17797596 (app); sign-in 90c77dda | Production's code (Test hidden from search engines) |
-| **Work branch** | `wip/library-2026-10-30` | (not deployed) | Test's + the run driver's fixes since batch E (test tooling only) |
+| **Test** | `sila-redesign` | f75f1618 (app); sign-in 90c77dda | Production's code + batch F (Test hidden from search engines) |
+| **Work branch** | `wip/library-2026-10-30` | (not deployed) | Test's |
 
 ## Waiting for Production, in order
 
 | Batch | Commit | Fixes | CI release run | On Test | Owner checked |
 |---|---|---|---|---|---|
+| F | f75f1618 | The line's draft bill takes the shipper's packages, weights and HS code (the server's draft); the importer records a bank's release only once the transport document is in, never on an eBL file; "Hand over" for an eBL passed to the party it is made out to, "Endorse" from there (owner, 2 Nov), the eBL notices' Arabic agreement; run driver: each run's own credit number and verified IBAN. The stricter eBL issue rule was tried and withdrawn (walks: a bank new to Sila joins after the issue) | run 209 passed (207 failed on the withdrawn rule) | 2 Nov | no |
 
 Each batch includes the ones above it. Production takes one commit, never a mix.
 
