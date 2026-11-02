@@ -158,7 +158,7 @@ export function AuthPage({ title, sub, children }: { title: string; sub?: string
       <header className="border-b border-line bg-white/70 backdrop-blur-xl">
         <div className="mx-auto flex h-[60px] max-w-[1200px] items-center gap-3 px-4 sm:px-8">
           <Link href="/" aria-label="Sila"><Logo lang={lang} size="sm" /></Link>
-          <LangToggle className="ms-auto rounded-lg text-muted hover:bg-surface-2" />
+          <LangToggle wrap="ms-auto" className="rounded-lg text-muted hover:bg-surface-2" />
         </div>
       </header>
       <div className="mx-auto max-w-md px-4 pb-16 pt-12 sm:px-0">

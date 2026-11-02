@@ -5,16 +5,23 @@ import { useEffect, useId, useRef, useState } from "react";
 import { ArrowRight, Check, ChevronDown, ChevronRight, Menu, Plane, Send, Truck, Undo2, X } from "lucide-react";
 import { homeFor, useSession } from "@/lib/auth";
 import { CONTACT_EMAIL, SITE_NAV, type NavMenu } from "@/lib/site";
+import type { Tri } from "@/lib/i18n";
 import { useT } from "../i18n-provider";
 import { LangToggle } from "../lang-toggle";
 import { Logo } from "../logo";
 import { btn, btnLg, cx } from "../ui";
 import { SHOWING } from "@/lib/mode";
 
-/** English or Arabic, for the public site's inline copy. */
+/** The public site's inline copy in its language: English, Arabic, or Russian where the line gives it. */
 export function useTx() {
-  const { lang } = useT();
-  return (en: string, ar: string) => (lang === "ar" ? ar : en);
+  const { site } = useT();
+  return (en: string, ar: string, ru?: string) => (site === "ar" ? ar : site === "ru" ? ru ?? en : en);
+}
+
+/** A line of the site's own data (its menus, its questions) in the site's language: Russian where it gives it. */
+export function useSiteL() {
+  const { L, site } = useT();
+  return (b: Tri) => (site === "ru" && b.ru ? b.ru : L(b));
 }
 
 const at = (path: string | null, href: string) => !!path?.startsWith(href.replace(/\/$/, ""));
@@ -24,7 +31,7 @@ const onPage = (path: string | null, items: NavMenu["items"], href: string) =>
 
 /** A menu's panel: each page with a line, in one or two columns. */
 function MenuBody({ m, path }: { m: NavMenu; path: string | null }) {
-  const { L } = useT();
+  const L = useSiteL();
   return (
     <div className={cx("grid gap-x-2", m.items.length > 3 ? "grid-cols-2" : "grid-cols-1")}>
       {m.items.map((it) => (
@@ -43,7 +50,8 @@ function MenuBody({ m, path }: { m: NavMenu; path: string | null }) {
 
 /** The public site's header: four menus, Verify, language, and Talk to us (or the workspace when signed in). */
 export function SiteHeader({ overlay = false }: { overlay?: boolean }) {
-  const { L, lang } = useT();
+  const { lang } = useT();
+  const L = useSiteL();
   const tx = useTx();
   const s = useSession();
   const path = usePathname();
@@ -75,13 +83,13 @@ export function SiteHeader({ overlay = false }: { overlay?: boolean }) {
 
   const solid = !overlay || scrolled || open || mobile;
   const cta = s
-    ? <Link href={homeFor(s)} className={cx(btn.primary, "whitespace-nowrap max-sm:px-3")}><span className="sm:hidden">{tx("Workspace", "مساحة العمل")}</span><span className="max-sm:hidden">{tx("Open your workspace", "افتحوا مساحة عملكم")}</span><ArrowRight className="size-4 rtl:-scale-x-100" /></Link>
-    : <Link href="/contact/" className={cx(btn.primary, "whitespace-nowrap max-sm:px-3")}>{tx("Talk to us", "تواصلوا معنا")}</Link>;
+    ? <Link href={homeFor(s)} className={cx(btn.primary, "whitespace-nowrap max-sm:px-3")}><span className="sm:hidden">{tx("Workspace", "مساحة العمل", "Кабинет")}</span><span className="max-sm:hidden">{tx("Open your workspace", "افتحوا مساحة عملكم", "Перейти в кабинет")}</span><ArrowRight className="size-4 rtl:-scale-x-100" /></Link>
+    : <Link href="/contact/" className={cx(btn.primary, "whitespace-nowrap max-sm:px-3")}>{tx("Talk to us", "تواصلوا معنا", "Связаться с нами")}</Link>;
   return (
     <header ref={ref} className={cx("site-header fixed inset-x-0 top-0 z-50 transition-[color,background-color,border-color,opacity,transform] duration-700 ease-out", solid ? "border-b border-line bg-white/90 backdrop-blur-xl" : "bg-transparent")}>
       <div className="mx-auto flex h-16 max-w-[1240px] items-center gap-6 px-5 sm:px-8">
-        <Link href="/" aria-label={tx("Sila home", "الصفحة الرئيسية لصلة")} className="shrink-0"><Logo lang={lang} size="sm" /></Link>
-        <nav aria-label={tx("Main", "القائمة الرئيسية")} className="hidden items-center gap-0.5 lg:flex">
+        <Link href="/" aria-label={tx("Sila home", "الصفحة الرئيسية لصلة", "Главная страница Sila")} className="shrink-0"><Logo lang={lang} size="sm" /></Link>
+        <nav aria-label={tx("Main", "القائمة الرئيسية", "Основное меню")} className="hidden items-center gap-0.5 lg:flex">
           {SITE_NAV.map((m) => (
             <div key={m.key} className="relative" onMouseEnter={() => setOpen(m.key)} onMouseLeave={() => setOpen(null)}>
               <button type="button" onClick={() => setOpen(open === m.key ? null : m.key)} aria-expanded={open === m.key}
@@ -100,18 +108,18 @@ export function SiteHeader({ overlay = false }: { overlay?: boolean }) {
           ))}
         </nav>
         <div className="ms-auto flex items-center gap-1">
-          <Link href="/verify/" className="hidden rounded-lg px-3 py-2 text-small font-medium text-navy-800/75 hover:text-fg xl:inline-flex">{tx("Verify a document", "التحقق من مستند")}</Link>
-          <LangToggle className="rounded-lg text-navy-800/80 hover:bg-white/70 max-sm:min-h-11" />
-          {!s && <Link href="/login/" className="hidden rounded-lg px-3 py-2 text-small font-medium text-navy-800/75 hover:text-fg sm:inline-flex">{tx("Sign in", "تسجيل الدخول")}</Link>}
+          <Link href="/verify/" className="hidden rounded-lg px-3 py-2 text-small font-medium text-navy-800/75 hover:text-fg xl:inline-flex">{tx("Verify a document", "التحقق من مستند", "Проверить документ")}</Link>
+          <LangToggle site className="rounded-lg text-navy-800/80 hover:bg-white/70 max-sm:min-h-11" />
+          {!s && <Link href="/login/" className="hidden rounded-lg px-3 py-2 text-small font-medium text-navy-800/75 hover:text-fg sm:inline-flex">{tx("Sign in", "تسجيل الدخول", "Войти")}</Link>}
           <span className="ms-1">{cta}</span>
-          <button type="button" onClick={() => setMobile(!mobile)} className="ms-1 grid size-11 place-items-center rounded-lg text-navy-800 lg:hidden" aria-label={tx("Menu", "القائمة")} aria-expanded={mobile}>
+          <button type="button" onClick={() => setMobile(!mobile)} className="ms-1 grid size-11 place-items-center rounded-lg text-navy-800 lg:hidden" aria-label={tx("Menu", "القائمة", "Меню")} aria-expanded={mobile}>
             {mobile ? <X className="size-5" /> : <Menu className="size-5" />}
           </button>
         </div>
       </div>
       {mobile && (
         <div className="flex h-[calc(100svh-4rem)] flex-col border-t border-line bg-white lg:hidden">
-          <nav aria-label={tx("Main", "القائمة الرئيسية")} className="flex-1 overflow-y-auto overscroll-contain px-5 pb-6 pt-2">
+          <nav aria-label={tx("Main", "القائمة الرئيسية", "Основное меню")} className="flex-1 overflow-y-auto overscroll-contain px-5 pb-6 pt-2">
             {SITE_NAV.map((m) => {
               const expanded = section === m.key;
               return (
@@ -136,15 +144,15 @@ export function SiteHeader({ overlay = false }: { overlay?: boolean }) {
                 </div>
               );
             })}
-            <Link href="/verify/" className="flex min-h-14 items-center text-[16px] font-semibold text-fg">{tx("Verify a document", "التحقق من مستند")}</Link>
+            <Link href="/verify/" className="flex min-h-14 items-center text-[16px] font-semibold text-fg">{tx("Verify a document", "التحقق من مستند", "Проверить документ")}</Link>
           </nav>
           <div className="grid grid-cols-2 gap-2 border-t border-line bg-white px-5 py-3">
             {s ? (
-              <Link href={homeFor(s)} className={cx(btnLg.primary, "col-span-2")}>{tx("Open your workspace", "افتحوا مساحة عملكم")}</Link>
+              <Link href={homeFor(s)} className={cx(btnLg.primary, "col-span-2")}>{tx("Open your workspace", "افتحوا مساحة عملكم", "Перейти в кабинет")}</Link>
             ) : (
               <>
-                <Link href="/contact/" className={btnLg.primary}>{tx("Talk to us", "تواصلوا معنا")}</Link>
-                <Link href="/login/" className={btnLg.secondary}>{tx("Sign in", "تسجيل الدخول")}</Link>
+                <Link href="/contact/" className={btnLg.primary}>{tx("Talk to us", "تواصلوا معنا", "Связаться с нами")}</Link>
+                <Link href="/login/" className={btnLg.secondary}>{tx("Sign in", "تسجيل الدخول", "Войти")}</Link>
               </>
             )}
           </div>
@@ -155,16 +163,17 @@ export function SiteHeader({ overlay = false }: { overlay?: boolean }) {
 }
 
 export function SiteFooter() {
-  const { L, lang } = useT();
+  const { lang } = useT();
+  const L = useSiteL();
   const tx = useTx();
   return (
     <footer className="border-t border-line bg-white">
       <div className="mx-auto grid max-w-[1240px] grid-cols-2 gap-x-6 gap-y-10 px-5 py-14 sm:px-8 lg:grid-cols-[1.3fr_repeat(3,minmax(0,1fr))]">
         <div className="col-span-2 max-w-xs lg:col-span-1">
           <Logo lang={lang} size="sm" />
-          <p className="mt-4 text-small text-muted">{tx("Trade and customs on one platform.", "التجارة والجمارك على منصة واحدة.")}</p>
+          <p className="mt-4 text-small text-muted">{tx("Trade and customs on one platform.", "التجارة والجمارك على منصة واحدة.", "Торговля и таможня на одной платформе.")}</p>
           <a href={`mailto:${CONTACT_EMAIL}`} className="ltr mt-4 inline-block text-small font-medium text-accent-text hover:text-navy-800">{CONTACT_EMAIL}</a>
-          <div className="mt-4"><LangToggle className="-ms-2.5 rounded-lg text-muted hover:bg-ice-50 hover:text-fg" /></div>
+          <div className="mt-4"><LangToggle site up align="start" className="-ms-2.5 rounded-lg text-muted hover:bg-ice-50 hover:text-fg" /></div>
         </div>
         {SITE_NAV.map((m) => (
           <div key={m.key}>
@@ -179,10 +188,10 @@ export function SiteFooter() {
         <div className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-5 text-caption text-faint sm:px-8">
           <span className="flex flex-wrap gap-x-5 gap-y-1">
             <span>© 2026 Sila · صلة</span>
-            <Link href="/privacy/" className="hover:text-fg">{tx("Privacy", "الخصوصية")}</Link>
-            <Link href="/terms/" className="hover:text-fg">{tx("Terms", "الشروط")}</Link>
+            <Link href="/privacy/" className="hover:text-fg">{tx("Privacy", "الخصوصية", "Конфиденциальность")}</Link>
+            <Link href="/terms/" className="hover:text-fg">{tx("Terms", "الشروط", "Условия")}</Link>
           </span>
-          <span>{tx("Customs decisions always remain with the customs authority.", "يبقى القرار الجمركي دائماً للجهة الجمركية.")}</span>
+          <span>{tx("Customs decisions always remain with the customs authority.", "يبقى القرار الجمركي دائماً للجهة الجمركية.", "Решения по таможенным вопросам всегда остаются за таможенным органом.")}</span>
           <SignInLink variant="text" className="text-caption font-medium text-muted hover:text-fg" />
         </div>
       </div>
@@ -192,10 +201,12 @@ export function SiteFooter() {
 
 /** A public page: header, content, footer. `overlay` lets the first section sit under a transparent header. */
 export function SitePage({ children, overlay = false }: { children: React.ReactNode; overlay?: boolean }) {
+  const { site } = useT();
   // a product view framed on another page of the site (app/show): the page without the site's menus around it
   if (SHOWING) return <div className="min-h-screen bg-ice text-fg"><main>{children}</main></div>;
   return (
-    <div className="min-h-screen bg-ice text-fg">
+    // (in Russian the page says so itself: the document stays the platform's English)
+    <div lang={site === "ru" ? "ru" : undefined} className="min-h-screen bg-ice text-fg">
       <SiteHeader overlay={overlay} />
       <main className={overlay ? "" : "pt-16"}>{children}</main>
       <SiteFooter />
@@ -205,14 +216,14 @@ export function SitePage({ children, overlay = false }: { children: React.ReactN
 
 /** Breadcrumb for inner pages: Sila / menu / this page. */
 export function Crumb({ here }: { here?: React.ReactNode }) {
-  const { L } = useT();
+  const L = useSiteL();
   const tx = useTx();
   const path = usePathname();
   const menu = SITE_NAV.find((m) => m.items.some((it) => at(path, it.href)));
   const item = menu?.items.find((it) => onPage(path, menu.items, it.href));
   return (
-    <nav aria-label={tx("Breadcrumb", "مسار التنقل")} className="mb-8 flex flex-wrap items-center gap-1.5 text-caption text-faint">
-      <Link href="/" className="hover:text-fg">{tx("Sila", "صلة")}</Link>
+    <nav aria-label={tx("Breadcrumb", "مسار التنقل", "Навигационная цепочка")} className="mb-8 flex flex-wrap items-center gap-1.5 text-caption text-faint">
+      <Link href="/" className="hover:text-fg">{tx("Sila", "صلة", "Sila")}</Link>
       {menu && <><ChevronRight className="size-3.5 rtl:-scale-x-100" /><span>{L(menu.title)}</span></>}
       {(item || here) && <><ChevronRight className="size-3.5 rtl:-scale-x-100" /><span aria-current="page" className="text-muted">{item ? L(item.title) : here}</span></>}
     </nav>
@@ -468,7 +479,7 @@ export function SignInLink({ className, variant = "button" }: { className?: stri
   const tx = useTx();
   return (
     <Link href={s ? homeFor(s) : "/login/"} className={className}>
-      {s ? tx("Open your workspace", "افتحوا مساحة عملكم") : variant === "text" ? tx("Already on Sila? Sign in", "لديكم حساب في صلة؟ سجّلوا الدخول") : tx("Sign in", "تسجيل الدخول")}
+      {s ? tx("Open your workspace", "افتحوا مساحة عملكم", "Перейти в кабинет") : variant === "text" ? tx("Already on Sila? Sign in", "لديكم حساب في صلة؟ سجّلوا الدخول", "Уже работаете в Sila? Войдите") : tx("Sign in", "تسجيل الدخول", "Войти")}
       {variant === "button" && <ArrowRight className="size-4 rtl:-scale-x-100" />}
     </Link>
   );
@@ -479,7 +490,7 @@ type Action = { href: string; label: React.ReactNode };
 /** The closing call to action: its button matches its title; optional audience links beside it. */
 export function CtaBand({ title, sub, primary, secondary, links }: { title: React.ReactNode; sub: React.ReactNode; primary?: Action; secondary?: Action; links?: Action[] }) {
   const tx = useTx();
-  const p = primary ?? { href: "/contact/", label: tx("Talk to us", "تواصلوا معنا") };
+  const p = primary ?? { href: "/contact/", label: tx("Talk to us", "تواصلوا معنا", "Связаться с нами") };
   return (
     <section className="mx-auto max-w-[1240px] px-5 py-12 sm:px-8 sm:py-16 lg:py-20">
       <div className="overflow-hidden rounded-3xl border border-line bg-[linear-gradient(135deg,#dfe9f7_0%,#eef4fb_55%,#ffffff_100%)] px-6 py-10 sm:px-14 sm:py-14">

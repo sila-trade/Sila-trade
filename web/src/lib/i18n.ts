@@ -1,5 +1,9 @@
 export type Lang = "en" | "ar";
+/** the public site's languages: the platform's two, and Russian on the site's own pages (the owner, 2 November) */
+export type SiteLang = Lang | "ru";
 export type Bi = { en: string; ar: string };
+/** a line of the public site's own copy, in Russian too where the site gives it */
+export type Tri = Bi & { ru?: string };
 
 export const DICT = {
   // auth

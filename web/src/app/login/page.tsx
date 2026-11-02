@@ -33,7 +33,7 @@ export default function LoginPage() {
       <header className="absolute inset-x-0 top-0 z-20 px-5 pt-5 sm:px-10 sm:pt-6">
         <div className="flex items-center gap-5">
           <Link href="/" aria-label="Sila"><Logo lang={lang} size="sm" /></Link>
-          <LangToggle className="ms-auto rounded-lg bg-white/60 text-navy-800 backdrop-blur-md hover:bg-white/85" />
+          <LangToggle wrap="ms-auto" className="rounded-lg bg-white/60 text-navy-800 backdrop-blur-md hover:bg-white/85" />
         </div>
       </header>
 

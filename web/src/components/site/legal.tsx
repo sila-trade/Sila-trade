@@ -43,12 +43,14 @@ function Blocks({ n, blocks, clauses }: { n: number; blocks: LegalBlock[]; claus
 
 /** A legal page (privacy policy, terms): its effective date, a list of contents, then the numbered sections. */
 export function LegalPage({ doc }: { doc: LegalDoc }) {
-  const { L } = useT();
+  const { L, site } = useT();
   const tx = useTx();
+  // (the legal texts are published in English and Arabic: in Russian the page says so, and gives the English text)
   return (
     <SitePage>
-      <PageHero title={L(doc.title)} sub={L(doc.effective)} crumb={L(doc.title)} />
-      <Section tone="white">
+      <PageHero title={<span lang="en">{L(doc.title)}</span>} crumb={L(doc.title)}
+        sub={<><span lang="en">{L(doc.effective)}</span>{site === "ru" && <span className="mt-2 block">Документ опубликован на английском и арабском языках; ниже приведён английский текст.</span>}</>} />
+      <div lang={site === "ru" ? "en" : undefined}><Section tone="white">
         <div className="grid gap-10 lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-16">
           <nav aria-label={tx("Contents", "المحتويات")} className="lg:sticky lg:top-24 lg:self-start">
             <div className="text-small font-semibold text-fg">{tx("Contents", "المحتويات")}</div>
@@ -65,7 +67,7 @@ export function LegalPage({ doc }: { doc: LegalDoc }) {
             ))}
           </div>
         </div>
-      </Section>
+      </Section></div>
     </SitePage>
   );
 }

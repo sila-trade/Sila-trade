@@ -17,13 +17,13 @@ const FROM_LINK: Record<string, Role> = { brokers: "broker", importers: "importe
 export default function Contact() {
   const tx = useTx();
   const roles: [Role, string][] = [
-    ["broker", tx("Customs broker", "مخلّص جمركي")],
-    ["importer", tx("Importer", "مستورد")],
-    ["exporter", tx("Exporter or supplier", "مصدّر أو مورد")],
-    ["forwarder", tx("Forwarder or shipping agent", "وكيل شحن أو وكيل ملاحي")],
-    ["bank", tx("Bank", "بنك")],
-    ["customs", tx("Customs or government", "جمارك أو جهة حكومية")],
-    ["other", tx("Other", "غير ذلك")],
+    ["broker", tx("Customs broker", "مخلّص جمركي", "Таможенный брокер")],
+    ["importer", tx("Importer", "مستورد", "Импортёр")],
+    ["exporter", tx("Exporter or supplier", "مصدّر أو مورد", "Экспортёр или поставщик")],
+    ["forwarder", tx("Forwarder or shipping agent", "وكيل شحن أو وكيل ملاحي", "Экспедитор или морской агент")],
+    ["bank", tx("Bank", "بنك", "Банк")],
+    ["customs", tx("Customs or government", "جمارك أو جهة حكومية", "Таможня или государственный орган")],
+    ["other", tx("Other", "غير ذلك", "Другое")],
   ];
   const [f, setF] = useState({ name: "", company: "", email: "", role: "" as Role | "", message: "" });
   const [sent, setSent] = useState(false);
@@ -49,49 +49,49 @@ export default function Contact() {
   return (
     <SitePage>
       <PageHero
-        title={tx("Talk to the Sila team", "تحدّثوا إلى فريق صلة")}
-        sub={tx("Tell us who you are and how your shipments move today. We reply in Arabic or English.", "أخبرنا من أنتم وكيف تُدار شحناتكم اليوم، ونرد بالعربية أو الإنجليزية.")} />
+        title={tx("Talk to the Sila team", "تحدّثوا إلى فريق صلة", "Свяжитесь с командой Sila")}
+        sub={tx("Tell us who you are and how your shipments move today. We reply in Arabic or English.", "أخبرنا من أنتم وكيف تُدار شحناتكم اليوم، ونرد بالعربية أو الإنجليزية.", "Расскажите, кто вы и как сейчас проходят ваши поставки. Мы отвечаем на арабском или английском языке.")} />
 
       <Section tone="white">
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-[1.5fr_1fr] lg:gap-12">
           <form onSubmit={submit} className="rounded-2xl border border-line bg-white p-5 shadow-card sm:p-8">
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
               <div>
-                <label htmlFor="c-name" className={label}>{tx("Name", "الاسم")}</label>
+                <label htmlFor="c-name" className={label}>{tx("Name", "الاسم", "Имя")}</label>
                 <input id="c-name" required autoComplete="name" value={f.name} onChange={set("name")} className={input} />
               </div>
               <div>
-                <label htmlFor="c-company" className={label}>{tx("Company", "الشركة")}</label>
+                <label htmlFor="c-company" className={label}>{tx("Company", "الشركة", "Компания")}</label>
                 <input id="c-company" autoComplete="organization" value={f.company} onChange={set("company")} className={input} />
               </div>
               <div>
-                <label htmlFor="c-email" className={label}>{tx("Work e-mail", "البريد الإلكتروني للعمل")}</label>
+                <label htmlFor="c-email" className={label}>{tx("Work e-mail", "البريد الإلكتروني للعمل", "Рабочий e-mail")}</label>
                 <input id="c-email" type="email" required autoComplete="email" value={f.email} onChange={set("email")} className={cx(input, "ltr")} />
               </div>
               <div>
-                <label htmlFor="c-role" className={label}>{tx("You are", "دوركم")}</label>
+                <label htmlFor="c-role" className={label}>{tx("You are", "دوركم", "Вы")}</label>
                 <select id="c-role" required value={f.role} onChange={set("role")} className={input}>
-                  <option value="" disabled>{tx("Choose one", "اختاروا")}</option>
+                  <option value="" disabled>{tx("Choose one", "اختاروا", "Выберите вариант")}</option>
                   {roles.map(([r, t]) => <option key={r} value={r}>{t}</option>)}
                 </select>
               </div>
               <div className="sm:col-span-2">
-                <label htmlFor="c-message" className={label}>{tx("Message", "الرسالة")}</label>
+                <label htmlFor="c-message" className={label}>{tx("Message", "الرسالة", "Сообщение")}</label>
                 <textarea id="c-message" required rows={5} value={f.message} onChange={set("message")} className={input}
-                  placeholder={tx("How do your shipments move today, and what would you like Sila to help with?", "كيف تنتقل شحناتكم اليوم، وبماذا تريد أن تساعدكم صلة؟")} />
+                  placeholder={tx("How do your shipments move today, and what would you like Sila to help with?", "كيف تنتقل شحناتكم اليوم، وبماذا تريد أن تساعدكم صلة؟", "Как сейчас проходят ваши поставки и с чем Sila могла бы помочь?")} />
               </div>
             </div>
             <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-5">
-              <button type="submit" className={btnLg.primary}><Send className="size-4 rtl:-scale-x-100" />{tx("Send message", "أرسلوا الرسالة")}</button>
+              <button type="submit" className={btnLg.primary}><Send className="size-4 rtl:-scale-x-100" />{tx("Send message", "أرسلوا الرسالة", "Отправить сообщение")}</button>
               <p className="text-caption text-faint">{sent
-                ? tx(`Your e-mail app should now be open with the message. If it didn't open, write to ${CONTACT_EMAIL}.`, `يُفترض أن يكون تطبيق البريد قد فُتح بالرسالة. وإن لم يُفتح فراسلنا على ${CONTACT_EMAIL}.`)
-                : tx("Opens your e-mail app with the message ready to send.", "يفتح تطبيق البريد لديكم والرسالة جاهزة للإرسال.")}</p>
+                ? tx(`Your e-mail app should now be open with the message. If it didn't open, write to ${CONTACT_EMAIL}.`, `يُفترض أن يكون تطبيق البريد قد فُتح بالرسالة. وإن لم يُفتح فراسلنا على ${CONTACT_EMAIL}.`, `Сейчас должна открыться ваша почтовая программа с сообщением. Если она не открылась, напишите на ${CONTACT_EMAIL}.`)
+                : tx("Opens your e-mail app with the message ready to send.", "يفتح تطبيق البريد لديكم والرسالة جاهزة للإرسال.", "Откроет вашу почтовую программу с готовым к отправке сообщением.")}</p>
             </div>
           </form>
 
           <div className="space-y-8 lg:pt-2">
             <div>
-              <h2 className="text-title font-semibold text-fg">{tx("E-mail", "البريد الإلكتروني")}</h2>
+              <h2 className="text-title font-semibold text-fg">{tx("E-mail", "البريد الإلكتروني", "E-mail")}</h2>
               <a href={`mailto:${CONTACT_EMAIL}`} className="mt-2 inline-flex items-center gap-2 text-[17px] font-semibold text-accent-text hover:text-navy-800"><Mail className="size-5" /><span className="ltr">{CONTACT_EMAIL}</span></a>
             </div>
           </div>

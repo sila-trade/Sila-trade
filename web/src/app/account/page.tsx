@@ -48,7 +48,7 @@ export default function Account() {
       <header className="border-b border-line bg-white/70 backdrop-blur-xl">
         <div className="mx-auto flex h-[60px] max-w-[880px] items-center gap-3 px-4 sm:px-8">
           <Link href="/" aria-label="Sila"><Logo lang={lang} size="sm" /></Link>
-          <LangToggle className="ms-auto rounded-lg text-muted hover:bg-surface-2" />
+          <LangToggle wrap="ms-auto" className="rounded-lg text-muted hover:bg-surface-2" />
         </div>
       </header>
       <div className="mx-auto max-w-[880px] space-y-5 px-4 pb-16 pt-8 sm:px-8">
