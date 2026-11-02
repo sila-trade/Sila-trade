@@ -146,3 +146,10 @@ above say.
   sent a declared-from document back, `correctionsOpen` and `flaggedOpen`). The rule is unchanged; it gets a test of
   its own (`correction-holds-approval.test.ts`), and the release goes again with it. The decks (owner's answers of
   2 November) on the work branch alongside.
+- 04:05 UTC (07:05 Kuwait). The release run's second failure, `live (imports-1)`: the check "the clerk prepares the
+  declaration; only a licensed broker can approve it" still looked for the sentence D12 replaced. A clerk now reads
+  "Only a licensed broker approves and signs it: … has been told" (checked by hand on the local platform, no Approve
+  button); `everyone.cjs` and `scenario/flows.cjs` look for it. The owner's word on the split (same Render account and
+  Neon project): `main` = 846b4a5e (a fast-forward); production built new (`sila-production`,
+  `sila-production-signin`, databases `sila_production` and `keycloak_production`); the test platform stays on the
+  current services.

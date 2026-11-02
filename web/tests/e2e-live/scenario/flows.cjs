@@ -351,7 +351,7 @@ function flows(k) {
     const prep = clerk.getByRole("button", { name: /Prepare the declaration|Send to a licensed broker to sign/ });
     if (await prep.count()) { await prep.click(); await clerk.waitForTimeout(1500); }
     await go(clerk, `/broker/declaration/?id=${id}`, 1500);
-    ok(/Only a licensed broker can approve it/.test(await main(clerk)), `${id}: the clerk prepares the declaration; only a licensed broker can approve it`);
+    ok(/Only a licensed broker approves and signs it/.test(await main(clerk)), `${id}: the clerk prepares the declaration; only a licensed broker can approve it`);
     await shot(clerk, `${id}-declaration-prepared`);
     await go(brk, `/broker/declaration/?id=${id}`);
     await brk.getByRole("button", { name: /Approve and sign/ }).click();
