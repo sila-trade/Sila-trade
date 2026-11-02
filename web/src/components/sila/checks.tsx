@@ -114,14 +114,14 @@ function Explain({ c, s, st, me }: { c: Check; s: Shipment; st: State; me?: Me }
         {(returned || c.key === "issuer") && (
           <Fact k={tx("Status", "الحالة")}>
             {returned
-              ? <span className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-1 text-fg">{tx("Returned for correction to", "أُعيد للتصحيح إلى")} {owners.map((o, i) => <span key={o} className="inline-flex items-center gap-1">{i > 0 && <span className="text-faint">·</span>}<OrgLine org={st.orgs[o]} className="font-medium" /></span>)}</span>
+              ? <span className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-1 text-fg">{tx("Returned for correction to", "أُعيد للتصحيح إلى")} {owners.map((o, i) => <span key={o} className="inline-flex min-w-0 max-w-full items-center gap-1">{i > 0 && <span className="text-faint">·</span>}<OrgLine org={st.orgs[o]} className="font-medium" /></span>)}</span>
               : <span className="text-fg">{tx("Sender verification in progress", "توثيق المرسل جارٍ")}</span>}
           </Fact>
         )}
       </dl>
       {me?.ws === "customs" && (
         <div className="flex flex-wrap gap-x-4 gap-y-1.5 border-t border-line px-3.5 py-2.5">
-          {askable.map((t) => <button key={t} onClick={() => askDocuments(me.actor, s.id, [{ type: t, text: c.detail }], byOf(by))} className="inline-flex items-center gap-1.5 font-medium text-accent-text hover:underline"><FileText className="size-3.5" />{tx(`Ask for a corrected ${lowerFirst(L(docOn(s, t)))}`, `اطلبوا ${L(docOn(s, t))} مصحّحة`)}</button>)}
+          {askable.map((t) => <button key={t} onClick={() => askDocuments(me.actor, s.id, [{ type: t, text: c.detail }], byOf(by))} className="inline-flex items-center gap-1.5 font-medium text-accent-text hover:underline"><FileText className="size-3.5" />{tx(`Ask for a corrected ${lowerFirst(L(docOn(s, t)))}`, `اطلبوا نسخة مصحّحة من ${L(docOn(s, t))}`)}</button>)}
           <a href="#questions" className="inline-flex items-center gap-1.5 font-medium text-accent-text hover:underline"><MessageSquareText className="size-3.5" />{tx("Ask the broker", "اسألوا المخلّص")}</a>
           {askable.length > 0 && <AnswerBy id={`by-${c.key}`} value={by} onChange={setBy} />}
         </div>

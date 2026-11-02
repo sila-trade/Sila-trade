@@ -44,7 +44,7 @@ once, no decorative labels, finished work on one line, nothing cut, no English o
 | 1 | Customs core: the pre-arrival desk (filters, ranks, the review tick), the file as an officer sees it (signals, value and duty, documents, questions to the broker, review), the head's view, arrival, the declaration, release, the file leaving the desk; look-up by container, bill and certificate; the public check of a document by number | done |
 | 2 | Customs team: officer and head menus, the join link, the e-mailed link, approving and refusing, a new officer's first sign-in and abilities, removal, access log, the monthly brief, the morning e-mail | done |
 | 3 | The broker: home, inviting a client (the client registers and signs the appointment), files and requests, a file taken on, documents, customs' questions answered, the declaration sheet, filing in MicroClear and marking released, the package, papers, library, team and licensed broker, messages | done |
-| 4 | The importer with its supplier, forwarder and line on links: opening a file, the documents, a planted defect returned and corrected, releasing to the broker and customs, messages, closing a file (deleted and cancelled) | |
+| 4 | The importer with its supplier, forwarder and line on links: opening a file, the documents, a planted defect returned and corrected, releasing to the broker and customs, messages, closing a file (deleted and cancelled) | done |
 | 5 | The wrong turns: an order changed after acceptance, a supplier declining, banned goods, a barred origin, two windows out of step | |
 | 6 | Banks (letter of credit under UCP 600, collection under URC 522), air, road: one pass each | |
 | 7 | Accounts (sign-up, e-mail confirmed, sign-in, forgotten password, change of e-mail, colleagues, roles, removal, closing and deleting, API keys), Sila admin, the public website | |
@@ -123,3 +123,7 @@ above say.
   appointment signed; a file opened for it (client, goods, deal, transport, port); the filing package; a licensed
   colleague added. Defects 30-43, all plumbing, fixed; core and database lanes green. The database lane resets the local
   sign-ins (it shares Keycloak): reset the demo after it. Next: stage 4, the importer with its parties.
+- 03:10 UTC (06:10 Kuwait). Stage 4 done: the live suite `defects.cjs` run on the local copy (40 checks passed) and its
+  31 windows read, English laptop and Arabic phone: the invoice on the wrong Incoterms rule sent back and corrected, the
+  packing list that disagrees, the certificate the goods don't need, the broker's return with its reason, the supplier
+  declining; then the declined file cancelled with a reason (every party told). Defects 44-47 fixed; core green.

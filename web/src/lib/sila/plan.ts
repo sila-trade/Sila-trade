@@ -188,7 +188,9 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     ? tx(`${start ? "Overdue" : "overdue"} since ${fmtDate(iso, "en")}`, `متأخر منذ ${fmtDate(iso, "ar")}`)
     : tx(`${start ? "Due" : "due"} ${fmtDate(iso, "en")} (${relDays(iso, "en", now)})`, `الموعد ${fmtDate(iso, "ar")} (${relDays(iso, "ar", now)})`);
   /** a reason or note as the start of a sentence, with exactly one full stop */
-  const sentence = (x: string) => (x ? `${x.replace(/[.。\s]+$/, "")}. ` : "");
+  // (someone's own words, quoted: on an Arabic screen kept in their own direction with their full stop, so a reason
+  // typed in English doesn't run into the Arabic after it)
+  const sentence = (x: string) => (!x ? "" : lang === "ar" && !/[\u0600-\u06FF]/.test(x) ? `\u2068${x.replace(/[.。\s]+$/, "")}.\u2069 ` : `${x.replace(/[.。\s]+$/, "")}. `);
   /** words quoted as a sentence: they end with their own full stop, question or exclamation mark */
   const ended = (x: string) => (/[.?!؟]$/.test(x.trim()) ? x.trim() : `${x.trim()}.`);
   // a question from customs or an agency, quoted: the answer is what it asks for
