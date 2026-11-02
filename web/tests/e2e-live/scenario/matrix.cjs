@@ -246,6 +246,11 @@ function matrix(k) {
     // a place further down the page it leads to: what is done there (the transport document's row: who sends it)
     if (href?.startsWith("#")) {
       if (who.key === "supplier" && !R.carrierNamed && await p.getByRole("button", { name: /^(Your forwarder|The shipping line)$/ }).count()) return await nameCarrier(R, who);
+      // the shipper checks the eBL's draft in its account, as on its link: approves it, signed
+      if (href === "#draft") {
+        const ok2 = p.locator("#draft").getByRole("button", { name: /^Approve the draft$/ });
+        if (await ok2.count()) { await ok2.first().click(); await p.waitForTimeout(500); await signIfAsked(p, who); R.log(who, "approves the eBL's draft"); return true; }
+      }
       if (href !== "#questions") { R.gap(`${who.name}: "${label}" leads to ${href} on the page, where the matrix doesn't know what to do`); return false; }
     }
     // a question customs asked: the importer answers it on the file, in words
