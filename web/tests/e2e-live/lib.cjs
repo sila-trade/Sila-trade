@@ -60,7 +60,11 @@ async function signHereImpl(p, secret, button) {
 }
 
 /** the code Sila e-mailed to the bank whose link this page is on: its address from the link's state, the code from the mailbox */
+// (a run on a hosted platform, where the test routes are off, reads it from that platform's outbox instead: useMailedCode)
+let mailedCodeFrom = null;
+const useMailedCode = (fn) => { mailedCodeFrom = fn; };
 async function mailedCode(p) {
+  if (mailedCodeFrom) return mailedCodeFrom(p);
   const r = await (await p.request.get(`${B}/api/state`, { headers: { "x-sila-link": p.link } })).json();
   const to = r.state.orgs[r.me.org]?.email;
   for (let i = 0; i < 20; i++) {
@@ -581,4 +585,4 @@ async function layoutProblemsImpl(p) {
   });
 }
 
-module.exports = { start, layoutProblems: layoutProblemsImpl, B, OUT, onPages: onPagesImpl, addBroker: addBrokerImpl, keycloak: keycloakImpl, signHere: signHereImpl, signIn: signInImpl, enrol: enrolImpl, totpOf, pickGoods: pickGoodsImpl, pickPlace: pickPlaceImpl, pickPort: pickPortImpl, blPort: blPortImpl, setDates: setDatesImpl, acceptOrder: acceptOrderImpl, certifyOrigin: certifyOriginImpl, dotted };
+module.exports = { start, layoutProblems: layoutProblemsImpl, B, OUT, onPages: onPagesImpl, addBroker: addBrokerImpl, keycloak: keycloakImpl, signHere: signHereImpl, signIn: signInImpl, enrol: enrolImpl, totpOf, pickGoods: pickGoodsImpl, pickPlace: pickPlaceImpl, pickPort: pickPortImpl, blPort: blPortImpl, setDates: setDatesImpl, acceptOrder: acceptOrderImpl, certifyOrigin: certifyOriginImpl, dotted, useMailedCode };
