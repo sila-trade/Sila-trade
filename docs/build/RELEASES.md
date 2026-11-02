@@ -4,21 +4,26 @@ Two platforms since 2 November. **Production** (`sila-trading.com`) runs `main`;
 runs `sila-redesign`; work collects on the work branch first. This page says what each one runs and what waits, and is
 updated with every release.
 
-## Now (2 November, 10:30 UTC)
+## Now (2 November, 11:00 UTC)
 
 | | Branch | Commit live | What it carries |
 |---|---|---|---|
 | **Production** | `main` | 90c77dda (app and sign-in) | The release of 2 November morning; clean database, the owner's admin, the mailbox, the domain |
-| **Test** | `sila-redesign` | 70906439 (app); sign-in 90c77dda | Production's code + D56, D57, D58 (order row) |
-| **Work branch** | `wip/library-2026-10-30` | 2e61024c (not deployed) | Test's + D59–D63 + the D58 Arabic sweep |
+| **Test** | `sila-redesign` (at d8d68065) | 7aaa56b3 (app); sign-in 90c77dda | Production's code + D56, D57, D58 order row, D59–D63; a road import ran A to Z on it (SF-26-01088) |
+| **Work branch** | `wip/library-2026-10-30` | d8d68065 (not deployed) | Test's + the D58 Arabic sweep |
+
+`sila-redesign` is one commit ahead of what Test runs: d8d68065 waits for its CI release run. Since 10:44 GitHub
+starts no job on the repository (both runs on d8d68065 failed in two seconds with no machine given): the eleven release
+runs since 1 November, about 185 machine-minutes each, used the month's included Actions minutes. The owner raises the
+Actions budget (or the plan) in the organisation's billing; then the release run is started again.
 
 ## Waiting for Production, in order
 
 | Batch | Commit | Fixes | CI release run | On Test | Owner checked |
 |---|---|---|---|---|---|
 | A | 70906439 | D56 (major), D57, D58 order row | passed | yes | screenshots sent |
-| B | 7aaa56b3 | D59 (major), D60, D61, D62, D63 | running | not yet | — |
-| C | 2e61024c | D58: about 280 Arabic sentences | not started | not yet | — |
+| B | 7aaa56b3 | D59 (major), D60, D61, D62, D63 | passed (run 194) | yes | screenshots sent |
+| C | d8d68065 | D58: about 280 Arabic sentences | blocked: no Actions minutes | not yet | — |
 
 Each batch includes the ones above it. Production takes one commit, never a mix.
 
