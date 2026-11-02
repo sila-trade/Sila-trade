@@ -2241,7 +2241,12 @@ export function blDraft(st: Pick<State, "orgs" | "docs">, s: Shipment, issuer: s
   const house = st.orgs[issuer]?.kind !== "carrier";
   const initials = (st.orgs[issuer]?.short.en.match(/\b[A-Za-z]/g) ?? ["S"]).slice(0, 3).join("").toUpperCase();
   // the shipper's own papers, as its shipping instructions: never a document someone else sent (docs/adr/0014)
-  const own = (t: DocType) => { const d = docOf(st, s, t); return d && d.submittedBy === s.exporter ? d : undefined; };
+  // (a line or forwarder sees the shipper's packing list on the file without its checklist row: found among the file's
+  // documents then)
+  const own = (t: DocType) => {
+    const d = docOf(st, s, t) ?? s.docs.map((id) => st.docs[id]).filter((x) => x?.type === t).sort((a, b) => a.at.localeCompare(b.at)).pop();
+    return d && d.submittedBy === s.exporter ? d : undefined;
+  };
   const plDoc = fabricating() ? docOf(st, s, "PL") : own("PL");
   // the goods as the invoice describes them, with the packages and weights it gives (Customs Instruction 43/2024) or else
   // the packing list counts

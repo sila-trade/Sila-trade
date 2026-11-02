@@ -119,6 +119,10 @@ function Editor({ s, st, org, person }: { s: Shipment; st: State; org: string; p
   const kinds = useKinds(s.payment, s.collection);
   const bl = s.bl!;
   const [f, setF] = useState<BlForm>(bl);
+  // the draft the server made from the whole file (this browser sees only the issuer's part of it, so the one started
+  // here can lack the shipper's packing list) is the form, until the issuer edits it
+  const edited = useRef(false);
+  useEffect(() => { if (!edited.current) setF(bl); }, [bl]);
   // the eBL suggested but not open to this bill yet (its issuer or first holder not verified): a sea waybill, as goods
   // on open account usually travel; under a collection or a credit, on paper unless every bank named can hold an eBL
   const holder = bl.toOrder ? bl.shipper : bl.consignee;
@@ -138,7 +142,7 @@ function Editor({ s, st, org, person }: { s: Shipment; st: State; org: string; p
   const [agent, setAgent] = useState<string | NewParty | undefined>(undefined);
   const asksAgent = LIVE && s.mode === "sea" && !(bl.house && isHome(st.orgs[org].country)) && !s.agent;
   const actor = { org, person: person.id };
-  const set = (p: Partial<BlForm>) => { setF((x) => ({ ...x, ...p })); setSaved(false); };
+  const set = (p: Partial<BlForm>) => { edited.current = true; setF((x) => ({ ...x, ...p })); setSaved(false); };
   const shipper = L(st.orgs[bl.shipper]?.short ?? { en: "", ar: "" });
   const amending = !!bl.doc && bl.state === "draft";
   const editable = bl.state === "draft" || bl.state === "changes";
