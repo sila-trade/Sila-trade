@@ -25,7 +25,8 @@ function matrix(k) {
     const lines = (v) => f.lines.map((l, i) => {
       // the tomatoes went on the GCC certificate though they came from Egypt (a defect the importer can't correct by a new copy)
       const origin = d.tomatoOrigin && /tomatoes/i.test(l.desc) ? d.tomatoOrigin : l.origin;
-      return { ...l, origin, value: i === 0 && d.lineValue && v === 1 ? d.lineValue : undefined };
+      // (the first copy's planted line value; the corrected copy states quantity × price, over what the form kept)
+      return { ...l, origin, value: i === 0 && d.lineValue ? (v === 1 ? d.lineValue : Math.round(l.qty * l.price * 100) / 100) : undefined };
     });
     const marks = `${imp.name.split(" ")[0].toUpperCase()} / KUWAIT / ${f.key.toUpperCase()}`;
     const g = { ...f, marks, invoiceNo: `${f.key.toUpperCase()}-INV-${R.n}`, lines: lines(1) };
@@ -453,14 +454,43 @@ function matrix(k) {
     return acted;
   }
 
+  /**
+   * A party that never came to Sila (a line that issued its bill in its own system): the importer adds its document as it
+   * received it outside Sila, from its file's documents, once for each (on an eBL file the file then runs on paper).
+   */
+  async function addOutside(R) {
+    const who = R.parties.importer, p = who.page;
+    await go(p, `/trade/shipment/?id=${R.id}#documents`, 2200);
+    const btn = /^Upload as received outside Sila$/;
+    for (const row of await p.locator("li").filter({ has: p.getByRole("button", { name: btn }) }).all()) {
+      const label = (await row.innerText()).split("\n")[0].trim();
+      if (R.skip.has(`outside:${label}`)) continue;
+      R.skip.add(`outside:${label}`);
+      await row.getByRole("button", { name: btn }).first().click(); await p.waitForTimeout(600);
+      const sent = await upload(R, who, label);
+      if (sent === true) { R.log(who, `adds the ${label.toLowerCase()} as received outside Sila`); return true; }
+      await p.keyboard.press("Escape").catch(() => {});
+    }
+    return false;
+  }
+
   /** a party the eBL passes through registers from its link, gives its company's details, and Sila verifies it */
   async function claimFor(R, who) {
     const party = { name: who.name, email: who.email, contact: who.signer, addr: who.addr ?? [] };
     const p = await F.claim(who.token, party);
     who.page = p; who.claimed = true;
-    await k.giveChecklist(p, `/request/?t=${who.token}`, PW, { registryNo: who.reg ?? "REG-1", authority: "Registrar of companies", issued: day(-60), signatory: who.signer, title: "Director", iban: who.iban ?? "00112233445566", bank: who.bankName ?? "Its bank" }).catch(() => {});
-    await k.verifyApp(k.admin, who.name, "Registry record checked: active", who.key === "supplier" ? "maker" : undefined).catch(() => {});
-    R.log(who, "registers for the eBL from its link; Sila verifies it");
+    // its company's papers: a Kuwait company adds them on its account's papers page; a foreign one gives its details on
+    // the file
+    const kw = (who.country ?? R.f[who.key]?.country) === "KW" || /W\.L\.L\.|K\.S\.C/.test(who.name);
+    if (kw) await k.papers(p, PW, "/trade/papers").catch(() => 0);
+    else {
+      await k.giveChecklist(p, `/request/?t=${who.token}`, PW, { registryNo: who.reg ?? "REG-1", authority: "Registrar of companies", issued: day(-60), signatory: who.signer, title: "Director", iban: who.iban ?? "00112233445566", bank: who.bankName ?? "Its bank" }).catch(() => {});
+    }
+    // Sila's reviewer verifies it: a run with the reviewer signed in does it, a hosted run has none (it says so)
+    if (k.admin) {
+      await k.verifyApp(k.admin, who.name, "Registry record checked: active", who.key === "supplier" ? "maker" : undefined).catch(() => {});
+      R.log(who, "registers for the eBL from its link and gives its company's papers; Sila's reviewer verifies it");
+    } else R.log(who, "registers for the eBL from its link and gives its company's papers; it waits for Sila's reviewer (no reviewer in this run)");
     return true;
   }
 
@@ -641,6 +671,8 @@ function matrix(k) {
       if (now?.declaration?.state === "approved" || now?.declaration?.state === "filed") { J.push(`\nDeclaration ${now.declaration.state}.`); break; }
       if (!acted) {
         if (await arrive(R)) { idle = 0; continue; }
+        // (a party that never came: the importer adds what it received from it outside Sila)
+        if (idle >= 1 && await addOutside(R).catch((e) => { R.gap(`importer adding outside Sila: ${e.message.split("\n")[0]}`); return false; })) { idle = 0; continue; }
         if (++idle >= 2) { R.gap(`nobody has anything to do and the declaration isn't approved: ${now?.checklist.filter((i) => i.state !== "checked").map((i) => `${i.label.en} ${i.state}`).join(", ")}`); break; }
       } else idle = 0;
     }

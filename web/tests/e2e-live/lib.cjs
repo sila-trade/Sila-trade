@@ -352,6 +352,8 @@ async function start() {
   const giveChecklist = async (p, where, secret, d) => {
     await p.goto("about:blank"); await p.goto(`${B}${where}`); await p.waitForTimeout(1800);
     const give = p.getByRole("button", { name: "Give the details" });
+    // (the card comes below what the file asks of the company: it is there once the whole page is)
+    await give.first().waitFor({ timeout: 15000 }).catch(() => {});
     if (!(await give.count())) return ok(false, `${d.signatory}'s company isn't asked for its details: ${(await main(p)).split("\n").slice(0, 30).join(" / ")}`);
     await give.first().click(); await p.waitForTimeout(400);
     const dlg = p.getByRole("dialog");
