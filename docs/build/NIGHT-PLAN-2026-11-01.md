@@ -139,3 +139,10 @@ above say.
   where the goods are picked), D53 (the site's pictures made again), D51 (the sign-in service goes out with a release);
   D52 (two realm settings hosted never got) is the owner's. Defects 49-55; core green. Stage 8: hosted read (healthy,
   headers in place, release 846b4a5e); the release waits for the owner's word.
+- 03:40 UTC (06:40 Kuwait). The owner's word: release. `sila-redesign` = b9f1d609, CI's release run 41381292703:
+  every walk and the live suites green so far, but the server job failed on the coverage floor: `procedure.ts` at
+  87.6 % statements and 81.3 % functions, under 88.8 / 82.2. Every test passed; the night's changes moved which
+  walks the quick fifth picks (measured against 846b4a5e: the only code lost is a broker approving while a person has
+  sent a declared-from document back, `correctionsOpen` and `flaggedOpen`). The rule is unchanged; it gets a test of
+  its own (`correction-holds-approval.test.ts`), and the release goes again with it. The decks (owner's answers of
+  2 November) on the work branch alongside.
