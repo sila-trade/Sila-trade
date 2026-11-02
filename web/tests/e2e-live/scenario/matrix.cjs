@@ -289,6 +289,17 @@ function matrix(k) {
     if (/\/broker\/declaration\//.test(url)) return await declaration(R, who);
     if (/\/broker\/requests\//.test(url)) { await F.brokerAccepts(p, R.id); R.log(who, "accepts the shipment"); return true; }
     if (/\/request\/bl\//.test(url)) return await issueBill(R, who);
+    // the bank's request for payment: the importer pays through its bank, outside Sila, and marks it paid here
+    if (/\/bank-set\//.test(url)) {
+      const mark = p.getByRole("button", { name: /^Mark it (paid|accepted|settled)$/ });
+      if (await mark.count()) {
+        const l = (await mark.first().innerText()).trim();
+        await mark.first().click(); await p.waitForTimeout(300);
+        await p.getByRole("button", { name: /^Confirm$/ }).first().click(); await p.waitForTimeout(1200); await signIfAsked(p, who);
+        R.log(who, `pays the bank's request through its bank, and marks it ${l.replace(/^Mark it /, "")}`);
+        return true;
+      }
+    }
     if (/\/broker\/questions\//.test(url)) {
       const box = p.getByPlaceholder(/Answer in words/).first();
       if (await box.count()) { await box.fill(R.answer); await p.getByRole("button", { name: "Answer" }).first().click(); await p.waitForTimeout(1200); R.log(who, "answers the government's question, in words"); return true; }
@@ -373,6 +384,14 @@ function matrix(k) {
       R.log(who, "gives its collection instruction, signed");
       return true;
     }
+    // the originals go to the bank by courier: the seller records the courier and its tracking number
+    const sendOrig = p.getByRole("button", { name: /^Record sending them$/ });
+    if (await sendOrig.count() && await p.locator('input[id^="oc-"]').count()) {
+      await p.locator('input[id^="oc-"]').first().fill("DHL Express"); await p.locator('input[id^="ot-"]').first().fill(`${R.n}4471`);
+      await sendOrig.first().click(); await p.waitForTimeout(1000); await signIfAsked(p, who);
+      R.log(who, "sends the originals to the bank by courier, and records it");
+      return true;
+    }
     for (const name of [/^Approve the draft$/, /^Accept the surrender$/, /^Present them/]) {
       const b = p.getByRole("button", { name });
       if (await b.count() && await b.first().isEnabled()) { const l = (await b.first().innerText()).trim(); await b.first().click(); await p.waitForTimeout(500); await signIfAsked(p, who); R.log(who, l); return true; }
@@ -442,6 +461,14 @@ function matrix(k) {
     // a collection named to it: it takes it on (or declines it) before anything reaches it
     const take = p.getByRole("button", { name: /^Handle the collection$/ });
     if (await take.count()) { await take.first().click(); await p.waitForTimeout(1000); await signIfAsked(p, who); R.log(who, "takes on the collection"); return true; }
+    // the originals reach it by courier: it records them received, under its reference (URC 522 Art. 6)
+    const got = p.locator('input[id^="or-"]');
+    if (await got.count()) {
+      await got.first().fill(`${R.f.key.toUpperCase()}-IN-${R.n}`);
+      await p.getByRole("button", { name: /^Record them received/ }).first().click(); await p.waitForTimeout(1000); await signIfAsked(p, who);
+      R.log(who, "records the originals received");
+      return true;
+    }
     // its request to the importer, as its own system issues it, presents the documents
     const req = p.getByRole("button", { name: /^Upload the request$/ });
     if (await req.count()) {
