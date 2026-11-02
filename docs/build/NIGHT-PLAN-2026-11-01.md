@@ -153,3 +153,8 @@ above say.
   Neon project): `main` = 846b4a5e (a fast-forward); production built new (`sila-production`,
   `sila-production-signin`, databases `sila_production` and `keycloak_production`); the test platform stays on the
   current services.
+- 04:40 UTC (07:40 Kuwait). CI's release run passed on 90c77dda. Test (`sila-test`, `sila-test-signin`) and
+  Production (`main` fast-forwarded; `sila-production`, `sila-production-signin`) both run it, checked (health, headers,
+  the realm, the Arabic sign-in, two test accounts signed in on Test). Production's admin and the domain move were
+  refused by this session's permissions: both are the owner's, written out in SPLIT-PLAN. The owner's word: from here
+  all work and testing on Test only. Next: A–Z runs on Test as real users, read screen by screen.

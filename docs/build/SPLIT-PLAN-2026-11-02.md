@@ -22,19 +22,24 @@ stays on the services it has always run on, renamed, and production was built ne
 | Secrets | unchanged | all new (`APP_SECRET`, `CHAIN_KEY_SEED`, both Keycloak client secrets, Keycloak's bootstrap admin), kept in the scratchpad |
 | `SANDBOX` | on | off; no test routes |
 
-Left, and whose:
-1. **The domain (the owner: this session's permissions refuse domain and DNS changes).** In Render, `sila-test` ›
-   Settings › Custom Domains: delete `sila-trading.com` (its `www` goes with it); `sila-production` › Settings › Custom
-   Domains: add `sila-trading.com`, then Verify. The records at Wix already point at Render (apex `216.24.57.1`); if
-   Render asks for `www`, its CNAME becomes `sila-production.onrender.com`. Test already runs at its Render address,
-   so nothing breaks there.
-2. **The admins (the owner: names and work e-mails).** Each is made by a Render job on `sila-production`
-   (`ADMIN_PASSWORD=… node dist/scripts/create-admin.js <e-mail> "<name>"`); each then signs in, sets two-step
-   sign-in and changes the password.
-3. **The mailbox:** an admin connects the sending mailbox from Sila's admin home once the domain is on production (the
-   Google client already knows `sila-trading.com`).
-4. **Optional, the owner's money:** the production sign-in on a paid instance, so it never sleeps (a free one takes
-   about a minute to wake, and shares the free hours with the test sign-in).
+Done since (04:35 UTC): CI's release run passed on 90c77dda; it is on Test (app and sign-in) and, `main`
+fast-forwarded to it, on Production (app and sign-in). Both checked: health, headers, the realm, the sign-in page in
+Arabic ("البريد الإلكتروني أو كلمة المرور غير صحيحة."), and on Test two test accounts signed in. The two platforms run
+the same code; Test differs only in its address, its data and `SANDBOX`.
+
+Left for the owner (this session's permissions refuse domain changes and making an account with Sila's admin rights):
+1. **The domain.** Render, `sila-test` › Settings › Custom Domains: delete `sila-trading.com` (and `www`);
+   `sila-production` › Settings › Custom Domains: add `sila-trading.com`, Verify. Wix already points at Render; if
+   Render asks for `www`, its CNAME becomes `sila-production.onrender.com`.
+2. **The admin**, the same as Test's Sila staff account (Sila admin, username `admin`, the owner's e-mail): Render,
+   `sila-production` › Shell, one line, with a password of 12 characters or more that isn't the e-mail's name:
+   `ADMIN_PASSWORD='…' node dist/scripts/create-admin.js <the owner's e-mail> "Sila admin" admin`. Then sign in at
+   `sila-trading.com` and set up two-step sign-in.
+3. **The mailbox:** from Sila's admin home, once the domain and the admin are in (the Google client knows
+   `sila-trading.com`).
+4. **Optional:** the production sign-in on a paid instance, so it never sleeps.
+
+From here on all work and testing is on Test; Production is not touched until the owner says.
 
 ## What we end with
 
