@@ -71,7 +71,7 @@ export function LiveVerifyBox({ initial = "" }: { initial?: string }) {
             <Search className="pointer-events-none absolute inset-y-0 start-3.5 my-auto size-4 text-faint" />
             <input value={q} onChange={(e) => setQ(e.target.value)} dir="auto" aria-label={tx("Document number", "رقم المستند")} className={cx(field, "ps-10")} placeholder={tx("Document number", "رقم المستند")} />
           </div>
-          <button className={btn.primary} disabled={!q.trim()}><FileSearch className="size-4" />{tx("Verify", "تحقق")}</button>
+          <button className={btn.primary} disabled={!q.trim()}><FileSearch className="size-4" />{tx("Verify", "تحققوا")}</button>
         </form>
         <label className="mt-4 flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 border-dashed border-line-strong bg-white/50 px-6 py-8 text-center hover:border-sea-400">
           <Upload className="size-6 text-sea-500" strokeWidth={1.5} />

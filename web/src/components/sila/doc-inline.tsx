@@ -31,7 +31,7 @@ export function DocInline({ id, st, onClose }: { id: string; st: State; onClose?
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-line bg-white/80 px-3.5 py-2 text-[12px]">
         <span className="min-w-0 flex-1 text-muted"><span className="font-medium text-fg">{L(docOn(s, doc.type))}</span> · {L(st.orgs[doc.submittedBy]?.short ?? { en: "", ar: "" })} · {fmtDate(doc.at, lang)}{doc.version > 1 ? ` · v${doc.version}` : ""}</span>
         <button onClick={() => (original ? void download(`/api/blobs/${doc.file!.sha256}`, doc.file!.name || `${doc.number}.pdf`).catch(() => {}) : setPrinting((n) => n + 1))} className="inline-flex items-center gap-1 font-medium text-fg hover:text-accent-text"><FileDown className="size-3.5" />{tx("Download", "تنزيل")}</button>
-        <Link href={`/verify/?fp=${doc.fingerprint}`} className="inline-flex items-center gap-1 font-medium text-fg hover:text-accent-text"><ShieldCheck className="size-3.5" />{tx("Verify", "تحقق")}</Link>
+        <Link href={`/verify/?fp=${doc.fingerprint}`} className="inline-flex items-center gap-1 font-medium text-fg hover:text-accent-text"><ShieldCheck className="size-3.5" />{tx("Verify", "تحققوا")}</Link>
         {onClose && <button onClick={onClose} className="rounded p-0.5 text-faint hover:text-fg" aria-label={tx("Close", "إغلاق")}><X className="size-4" /></button>}
       </div>
       {/* in full on a phone (no box scrolling inside the page); a scrolling window on wider screens */}
