@@ -146,7 +146,7 @@ above say.
   sent a declared-from document back, `correctionsOpen` and `flaggedOpen`). The rule is unchanged; it gets a test of
   its own (`correction-holds-approval.test.ts`), and the release goes again with it. The decks (owner's answers of
   2 November) on the work branch alongside.
-- 04:05 UTC (07:05 Kuwait). The release run's second failure, `live (imports-1)`: the check "the clerk prepares the
+- 03:50 UTC (06:50 Kuwait). The release run's second failure, `live (imports-1)`: the check "the clerk prepares the
   declaration; only a licensed broker can approve it" still looked for the sentence D12 replaced. A clerk now reads
   "Only a licensed broker approves and signs it: … has been told" (checked by hand on the local platform, no Approve
   button); `everyone.cjs` and `scenario/flows.cjs` look for it. The owner's word on the split (same Render account and
@@ -158,7 +158,7 @@ above say.
   the realm, the Arabic sign-in, two test accounts signed in on Test). Production's admin and the domain move were
   refused by this session's permissions: both are the owner's, written out in SPLIT-PLAN. The owner's word: from here
   all work and testing on Test only. Next: A–Z runs on Test as real users, read screen by screen.
-- 05:40 UTC (08:40 Kuwait). A–Z runs on the test platform as real users (pepper by sea with a correction, medicine by
+- 05:14 UTC (08:14 Kuwait). A–Z runs on the test platform as real users (pepper by sea with a correction, medicine by
   air, produce by road under a collection, fridges by sea under a credit), plus the public site in both languages, a
   registration in Arabic on a phone and the public check of a document. Pepper went to the declaration. Medicine and
   fridges stopped on the harness (a forwarder's link taken from an earlier file's e-mail; a bank at an address the

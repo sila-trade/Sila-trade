@@ -863,7 +863,7 @@ function Wizard() {
                         </li>
                       ))}
                     </ul>
-                  ) : <p className="border-b border-line px-5 py-2.5 text-[12px] text-muted">{sec.empty}</p>}
+                  ) : sec.empty ? <p className="border-b border-line px-5 py-2.5 text-[12px] text-muted">{sec.empty}</p> : null}
                   {extras.map((r) => (
                     <label key={r.id} className="flex cursor-pointer items-start gap-3 border-b border-line px-5 py-2.5 text-[12.5px]">
                       <input type="checkbox" checked={asking(r.id)} onChange={(e) => set({ asked: e.target.checked ? [...(f.asked ?? []), r.id] : (f.asked ?? []).filter((x) => x !== r.id) })} className="mt-0.5 size-4 accent-[#0e2a4f]" />
