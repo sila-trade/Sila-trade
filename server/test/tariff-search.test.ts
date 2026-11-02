@@ -28,6 +28,12 @@ describe("the tariff search", () => {
     expect(codes("ceramic tiles").every((c) => c.startsWith("6907"))).toBe(true);
   });
 
+  it("finds Arabic words in the singular, with or without the article, and an adjective of material", () => {
+    // the tariff says "ثلاجات" and "من قطن"; a trader types "ثلاجة", "الثلاجات", "قمصان قطنية"
+    for (const q of ["ثلاجة", "الثلاجات"]) expect(codes(q).some((c) => c.startsWith("8418"))).toBe(true);
+    expect(codes("قمصان قطنية").slice(0, 4).every((c) => /^61/.test(c))).toBe(true);
+  });
+
   it("still forgives a slip in a word the tariff hasn't", () => {
     expect(codes("basmatti rice")[0]).toMatch(/^100630/);
   });

@@ -203,7 +203,21 @@ const TRADE_PHRASES: Record<string, string[]> = {
   "vape liquid": ["240412", "240419"], "vape juice": ["240412", "240419"], "fish powder": ["030910"],
 };
 
-const tokens = (s: string) => s.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 1);
+/**
+ * An Arabic word as the search compares it: without its marks, its hamza and taa marbuta forms folded, its article or
+ * "و" before it, and the feminine plural's "ات" or the taa marbuta after it, so "ثلاجة" finds "الثلاجات" and "ومجمدات"
+ * "مجمدة", and "قطنية" "من قطن". (A broken plural, "مصابيح" for "مصباح", is left unmatched.)
+ */
+function arKey(w: string): string {
+  let x = w.replace(/[\u064B-\u0652\u0670\u0640]/g, "").replace(/[أإآ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه");
+  for (const pre of ["وال", "بال", "كال", "فال", "لل", "ال", "و"]) if (x.startsWith(pre) && x.length - pre.length >= 3) { x = x.slice(pre.length); break; }
+  if (x.endsWith("ات") && x.length >= 5) x = x.slice(0, -2);
+  else if (x.endsWith("ه") && x.length >= 4) x = x.slice(0, -1);
+  // (and an adjective of material or kind to its noun: "قطنية" to "قطن", as the tariff says "من قطن")
+  if (x.endsWith("ي") && x.length >= 4) x = x.slice(0, -1);
+  return x;
+}
+const tokens = (s: string) => s.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 1).map((w) => (/[\u0600-\u06FF]/.test(w) ? arKey(w) : w));
 /** Within one edit of each other (two for long words): a typing slip, not a different word. */
 function near(a: string, b: string): boolean {
   const max = Math.min(a.length, b.length) >= 8 ? 2 : 1;

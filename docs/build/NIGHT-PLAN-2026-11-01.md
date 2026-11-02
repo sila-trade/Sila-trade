@@ -45,7 +45,7 @@ once, no decorative labels, finished work on one line, nothing cut, no English o
 | 2 | Customs team: officer and head menus, the join link, the e-mailed link, approving and refusing, a new officer's first sign-in and abilities, removal, access log, the monthly brief, the morning e-mail | done |
 | 3 | The broker: home, inviting a client (the client registers and signs the appointment), files and requests, a file taken on, documents, customs' questions answered, the declaration sheet, filing in MicroClear and marking released, the package, papers, library, team and licensed broker, messages | done |
 | 4 | The importer with its supplier, forwarder and line on links: opening a file, the documents, a planted defect returned and corrected, releasing to the broker and customs, messages, closing a file (deleted and cancelled) | done |
-| 5 | The wrong turns: an order changed after acceptance, a supplier declining, banned goods, a barred origin, two windows out of step | |
+| 5 | The wrong turns: an order changed after acceptance, a supplier declining, banned goods, a barred origin, two windows out of step | done |
 | 6 | Banks (letter of credit under UCP 600, collection under URC 522), air, road: one pass each | |
 | 7 | Accounts (sign-up, e-mail confirmed, sign-in, forgotten password, change of e-mail, colleagues, roles, removal, closing and deleting, API keys), Sila admin, the public website | |
 | 8 | Hosted, read-only: settings, logs, backups, mail records, security headers, test accounts; then, on the owner's word, the files cleared (restore point noted first), the release, the check on hosted | |
@@ -127,3 +127,8 @@ above say.
   31 windows read, English laptop and Arabic phone: the invoice on the wrong Incoterms rule sent back and corrected, the
   packing list that disagrees, the certificate the goods don't need, the broker's return with its reason, the supplier
   declining; then the declined file cancelled with a reason (every party told). Defects 44-47 fixed; core green.
+- 03:30 UTC (06:30 Kuwait). Stage 5 done: banned goods marked "import prohibited" and unselectable (pork, beer), a
+  barred origin refused by the boycott rule (core), the order change after acceptance waiting on the supplier and
+  accepted from its link (live suite `choices.cjs`, 32 checks), a supplier declining (stage 4), two windows out of step
+  refused with the reason (live suite `stale.cjs`). D48 (the Arabic goods search) fixed with a test; D49 a question.
+  Stage 6 under way: the live suites for a credit with an eBL, air and road.
