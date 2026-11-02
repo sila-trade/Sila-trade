@@ -7,7 +7,8 @@
 //
 //   node scripts/deploy.mjs <commit> [--wait] [name…]
 //
-// --wait waits for a CI run still going instead of refusing; names pick some of RENDER_SERVICES (all by default).
+// --wait waits for a CI run still going instead of refusing; names pick some of RENDER_SERVICES (all by default). The
+// sign-in service ("signin=srv-…") deploys only when infra/keycloak changed since the commit it runs.
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 
@@ -71,11 +72,23 @@ async function render(method, path, body) {
   return r.status === 204 ? {} : r.json();
 }
 
+// a service built from one folder (the sign-in service, Keycloak, from infra/keycloak) goes with a release only when its
+// folder changed since the commit it runs: a theme's wording or the realm reaches people with the release that carries
+// it, and the sign-in isn't restarted for nothing
+const FOLDER = { signin: "infra/keycloak" };
+async function unchanged(n) {
+  const dir = FOLDER[n];
+  if (!dir) return false;
+  const live = (await render("GET", `/services/${services[n]}/deploys?limit=20`)).map((x) => x.deploy).find((d) => d.status === "live")?.commit?.id;
+  if (!live) return false;
+  try { return git("diff", "--name-only", live, sha, "--", dir) === "" && (console.log(`${n}: ${dir} unchanged since ${live.slice(0, 7)}, not deployed`), true); }
+  catch { return false; } // (its commit isn't here: deployed)
+}
 const started = {};
-for (const n of chosen) started[n] = (await render("POST", `/services/${services[n]}/deploys`, { commitId: sha })).id;
-console.log(`Deploying ${sha.slice(0, 7)}: ${chosen.join(", ")}`);
+for (const n of chosen) if (!(await unchanged(n))) started[n] = (await render("POST", `/services/${services[n]}/deploys`, { commitId: sha })).id;
+console.log(`Deploying ${sha.slice(0, 7)}: ${Object.keys(started).join(", ") || "nothing"}`);
 const done = new Set(["live", "build_failed", "update_failed", "canceled", "deactivated", "pre_deploy_failed"]);
-const left = new Set(chosen);
+const left = new Set(Object.keys(started));
 let bad = false;
 for (let i = 0; i < 120 && left.size; i++) {
   for (const n of [...left]) {

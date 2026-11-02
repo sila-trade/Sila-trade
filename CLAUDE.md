@@ -46,7 +46,7 @@ Every product, design and engineering decision should move us toward that goal. 
   problem on hosted that blocks the owner ships at once.
 
 ## Hosted (the owner gave these once: never ask again, never commit them)
-- **Render:** the app is the service `sila` (`srv-db1q8vgu01pc73fk4kc0`, https://sila-iyj8.onrender.com), the sign-in `sila-signin`. Deploy a commit through Render's API (`POST /v1/services/<id>/deploys` with its `commitId`, or `scripts/deploy.mjs`); its logs and settings through the same API. Key: `RENDER_API_KEY`.
+- **Render:** the app is the service `sila` (`srv-db1q8vgu01pc73fk4kc0`, https://sila-iyj8.onrender.com), the sign-in `sila-signin` (`srv-db1qabh42hec73drlht0`). Deploy a commit through Render's API (`POST /v1/services/<id>/deploys` with its `commitId`, or `scripts/deploy.mjs`, which also deploys the sign-in when `infra/keycloak` changed since the commit it runs; `RENDER_SERVICES=sila=…,signin=…`); its logs and settings through the same API. Key: `RENDER_API_KEY`. The sign-in imports `realm-sila.json` only on a first start: a later realm change is applied in its admin console.
 - **Neon:** the app's database is `sila`, Keycloak's `neondb`, on project `dry-unit-21355601` (eu-central-1). This machine reaches it over HTTPS only: Neon's SQL endpoint (`POST https://<host>/sql`, header `Neon-Connection-String`), not port 5432. Address: `NEON_DATABASE_URL` (the `neondb` one; `sila` is the same with its name).
 - **Where the keys are:** the environment's settings (`RENDER_API_KEY`, `NEON_DATABASE_URL`); in a chat that has them already, its scratchpad's `hosted.env`. Look there before asking the owner.
 
