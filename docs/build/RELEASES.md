@@ -10,13 +10,13 @@ updated with every release.
 |---|---|---|---|
 | **Production** | `main` (at 75fa2d6c) | 75fa2d6c (app); sign-in 90c77dda | Batches A, B and C on the release of 2 November morning: D56–D63, the Arabic sweep, its public pages open to search engines |
 | **Test** | `sila-redesign` | 75fa2d6c (app); sign-in 90c77dda | Production's code (Test hidden from search engines) |
-| **Work branch** | `wip/library-2026-10-30` | (not deployed) | Test's + D64 (the sooner due date leads a party's list), D65 (four fish-fillet names in English), the bank-release wording (D66's eBL part withdrawn by the owner: an eBL file takes its bill only from Sila until Sila connects to other eBL platforms), the run driver's fixes, the broker deck |
+| **Work branch** | `wip/library-2026-10-30` | (batch D, below) | Test's + batch D |
 
 ## Waiting for Production, in order
 
 | Batch | Commit | Fixes | CI release run | On Test | Owner checked |
 |---|---|---|---|---|---|
-| (none) | | Batches A, B and C shipped on 2 November (below) | | | |
+| D | (this commit) | The language menu and the public site in Russian (owner, 2 Nov); D64 (the sooner due date leads a party's list); D65 (four fish-fillet names in English); the bank-release wording (D66's eBL part withdrawn by the owner: an eBL file takes its bill only from Sila until Sila connects to other eBL platforms); the run driver's fixes; the broker deck | started | | Russian screens to send |
 
 Each batch includes the ones above it. Production takes one commit, never a mix.
 
