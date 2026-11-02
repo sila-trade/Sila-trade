@@ -4,20 +4,18 @@ Two platforms since 2 November. **Production** (`sila-trading.com`) runs `main`;
 runs `sila-redesign`; work collects on the work branch first. This page says what each one runs and what waits, and is
 updated with every release.
 
-## Now (2 November, 14:25 UTC)
+## Now (2 November, 14:40 UTC)
 
 | | Branch | Commit live | What it carries |
 |---|---|---|---|
-| **Production** | `main` (at 75fa2d6c) | 75fa2d6c (app); sign-in 90c77dda | Batches A, B and C on the release of 2 November morning: D56–D63, the Arabic sweep, its public pages open to search engines |
-| **Test** | `sila-redesign` | 17797596 (app); sign-in 90c77dda | Production's code + batches D and E (Test hidden from search engines) |
+| **Production** | `main` (at 17797596) | 17797596 (app); sign-in 90c77dda | Test's version: batches A–E (the Russian site and language menu, the link card, D56–D65, the Arabic sweep, search engines) |
+| **Test** | `sila-redesign` | 17797596 (app); sign-in 90c77dda | Production's code (Test hidden from search engines) |
 | **Work branch** | `wip/library-2026-10-30` | (not deployed) | Test's + the run driver's fixes since batch E (test tooling only) |
 
 ## Waiting for Production, in order
 
 | Batch | Commit | Fixes | CI release run | On Test | Owner checked |
 |---|---|---|---|---|---|
-| D | (this commit) | The language menu and the public site in Russian (owner, 2 Nov); D64 (the sooner due date leads a party's list); D65 (four fish-fillet names in English); the bank-release wording (D66's eBL part withdrawn by the owner: an eBL file takes its bill only from Sila until Sila connects to other eBL platforms); the run driver's fixes; the broker deck | passed (run 202) | yes (13:40) | Russian screens sent; ships with what Test runs when the owner says |
-| E | 17797596 | The link preview card and phone icon (a shared link shows Sila); the rule that every change to Production waits for the owner's command | passed (run 204) | yes (14:20) | waits for the owner's command |
 
 Each batch includes the ones above it. Production takes one commit, never a mix.
 
@@ -41,3 +39,4 @@ added below.
 |---|---|---|---|
 | 2 Nov 2026 | 90c77dda | First release on the new Production (clean database, base data) | health, sign-in page, realm; the owner's admin and mailbox carried over from Test |
 | 2 Nov 2026 | 75fa2d6c | Batches A, B, C: D56–D63, the Arabic sweep (D58), search engines read the public pages (owner: yes, 12:40) | health, sign-in, robots.txt, sitemap (18 pages), noindex on workspaces, sign-in and Render's address; app only (no sign-in or database change) |
+| 2 Nov 2026 | 17797596 | Batches D and E: the language menu and the public site in Russian, the link card and phone icon, D64, D65, the bank-release wording (owner: "Yes", 14:35) | health, sign-in, the Russian pages (no English left), the card and icon served, robots.txt, sitemap (18 pages), noindex on workspaces; app only |
