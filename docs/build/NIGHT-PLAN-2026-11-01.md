@@ -43,7 +43,7 @@ once, no decorative labels, finished work on one line, nothing cut, no English o
 | 0 | Plan recorded, restart pointer, local stack on the live build, defect log | done |
 | 1 | Customs core: the pre-arrival desk (filters, ranks, the review tick), the file as an officer sees it (signals, value and duty, documents, questions to the broker, review), the head's view, arrival, the declaration, release, the file leaving the desk; look-up by container, bill and certificate; the public check of a document by number | done |
 | 2 | Customs team: officer and head menus, the join link, the e-mailed link, approving and refusing, a new officer's first sign-in and abilities, removal, access log, the monthly brief, the morning e-mail | done |
-| 3 | The broker: home, inviting a client (the client registers and signs the appointment), files and requests, a file taken on, documents, customs' questions answered, the declaration sheet, filing in MicroClear and marking released, the package, papers, library, team and licensed broker, messages | |
+| 3 | The broker: home, inviting a client (the client registers and signs the appointment), files and requests, a file taken on, documents, customs' questions answered, the declaration sheet, filing in MicroClear and marking released, the package, papers, library, team and licensed broker, messages | done |
 | 4 | The importer with its supplier, forwarder and line on links: opening a file, the documents, a planted defect returned and corrected, releasing to the broker and customs, messages, closing a file (deleted and cancelled) | |
 | 5 | The wrong turns: an order changed after acceptance, a supplier declining, banned goods, a barred origin, two windows out of step | |
 | 6 | Banks (letter of credit under UCP 600, collection under URC 522), air, road: one pass each | |
@@ -118,3 +118,8 @@ above say.
   a wrong password), Activity and the Access log, the October brief (made by hand: the round runs at 07:00 Kuwait), the
   morning e-mail with the arrivals line and the brief. Defects 24-29, all plumbing, fixed; core green. Next: stage 3,
   the broker.
+- 02:45 UTC (05:45 Kuwait). Stage 3 done: the broker's screens in Arabic (phone) and English (laptop); a client invited,
+  registering from the e-mail, confirming its address, its four papers signed, verified by Sila's reviewer, the
+  appointment signed; a file opened for it (client, goods, deal, transport, port); the filing package; a licensed
+  colleague added. Defects 30-43, all plumbing, fixed; core and database lanes green. The database lane resets the local
+  sign-ins (it shares Keycloak): reset the demo after it. Next: stage 4, the importer with its parties.
