@@ -5,7 +5,7 @@ import { Check, Circle, FileStack, FileText, FileUp, Landmark, PackageCheck, Pri
 import { fmtDate, kwDay } from "@/lib/format";
 import { clock } from "@/lib/sila/env";
 import { actName, actTo, adviceTotal, payByOf, awaitingOriginals, requestName, answersCall, bankCalls, DISPOSAL, dueFrom, examineBy, importerAsk, instructionWhat, maturityOf, bankOpen, nextActs, presentBy, SHORT, shortDue, shortList, shortOwed, tenorText, unpaidAdvice, unpaidInstruction } from "@/lib/sila/bank";
-import { docOn, docOnFile } from "@/lib/sila/catalog";
+import { docAs, docOn } from "@/lib/sila/catalog";
 import { collectingOf, docOf, isOpen, orderBill } from "@/lib/sila/engine";
 import { paperCerts } from "@/lib/sila/originals";
 import type { Me } from "@/lib/sila/me";
@@ -122,7 +122,7 @@ export function SetAtBank({ s, me, set }: { s: Shipment; me: Me; set: BankSet })
                 </div>
                 <div className="text-[12.5px] text-muted">{x.ref && <><span className="ltr font-mono">{x.ref}</span> · </>}{L(st.orgs[set.to!]?.short ?? { en: "", ar: "" })} · {fmtDate(x.at, lang, true)}</div>
                 {x.note && <p className="mt-1 text-[12.5px] text-fg">{x.note}</p>}
-                {x.docs?.length ? <p className="mt-1 text-[12.5px] text-muted">{tx("Returned for correction", "أُعيدت للتصحيح")}: {x.docs.map((d) => L(docOnFile(s, st.docs[d]?.type ?? "OTHER") ?? { en: d, ar: d })).join(tx(", ", "، "))}</p> : null}
+                {x.docs?.length ? <p className="mt-1 text-[12.5px] text-muted">{tx("Returned for correction", "أُعيدت للتصحيح")}: {x.docs.map((d) => L(docAs(s, st.docs[d]) ?? { en: d, ar: d })).join(tx(", ", "، "))}</p> : null}
                 {seesAdvice && advisedBy === i && <AdviceSent s={s} me={me} set={set} inline />}
               </div>
             </li>
@@ -196,8 +196,8 @@ function ReceiveOriginalsForm({ s, me, set }: { s: Shipment; me: Me; set: BankSe
         <ul className="mt-2 divide-y divide-line rounded-md border border-line">
           {set.docs.map((id) => { const d = me.st.docs[id]; return d ? (
             <li key={id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-[12.5px]">
-              <span className="min-w-0">{L(docOnFile(s, d.type))}{d.number ? <span className="ltr font-mono text-muted"> {d.number}</span> : null}</span>
-              <select aria-label={L(docOnFile(s, d.type))} value={how[id] ?? ""} onChange={(e) => setHow({ ...how, [id]: e.target.value as Short | "" })} className={cx(field, "w-auto py-1 text-[12.5px]")}>
+              <span className="min-w-0">{L(docAs(s, d))}{d.number ? <span className="ltr font-mono text-muted"> {d.number}</span> : null}</span>
+              <select aria-label={L(docAs(s, d))} value={how[id] ?? ""} onChange={(e) => setHow({ ...how, [id]: e.target.value as Short | "" })} className={cx(field, "w-auto py-1 text-[12.5px]")}>
                 <option value="">{tx("As listed", "كما في القائمة")}</option>
                 {SHORTS.map((k) => <option key={k} value={k}>{L(SHORT[k])}</option>)}
               </select>
@@ -642,7 +642,7 @@ function RecordAct({ s, me, set, acts, bare, initial }: { s: Shipment; me: Me; s
             {returnable.map((id) => (
               <label key={id} className="flex cursor-pointer items-center gap-2.5 text-[13px]">
                 <input type="checkbox" checked={back.includes(id)} onChange={() => setBack(back.includes(id) ? back.filter((x) => x !== id) : [...back, id])} className="size-4 accent-sea-500" />
-                <span>{L(docOnFile(s, st.docs[id]?.type ?? "OTHER") ?? { en: id, ar: id })}</span>
+                <span>{L(docAs(s, st.docs[id]) ?? { en: id, ar: id })}</span>
                 <span className="text-[12px] text-muted">{L(st.orgs[st.docs[id]?.submittedBy ?? ""]?.short ?? { en: "", ar: "" })}</span>
               </label>
             ))}
@@ -660,7 +660,7 @@ function RecordAct({ s, me, set, acts, bare, initial }: { s: Shipment; me: Me; s
           ...(said ? [{ label: pick === "discrepant" ? tx("Discrepancies", "أوجه عدم المطابقة") : tx("Note", "ملاحظة"), value: said }] : []),
           ...(pick === "discrepant" && disposal ? [{ label: tx("The documents", "المستندات"), value: L(DISPOSAL[disposal]) }] : []),
           ...(pick === "accepted" && maturity ? [{ label: tx("Matures on", "تستحق في"), value: fmtDate(maturity, lang) }] : []),
-          ...(sent.length ? [{ label: tx("Returned for correction", "تُعاد للتصحيح"), value: sent.map((id) => L(docOnFile(s, st.docs[id]?.type ?? "OTHER") ?? { en: id, ar: id })).join(tx(", ", "، ")) }] : []),
+          ...(sent.length ? [{ label: tx("Returned for correction", "تُعاد للتصحيح"), value: sent.map((id) => L(docAs(s, st.docs[id]) ?? { en: id, ar: id })).join(tx(", ", "، ")) }] : []),
         ]}
         confirmLabel={tx("Sign and record", "وقّعوا وسجّلوا")}
         onSigned={() => { recordBankAct(me.actor, s.id, set.id, pick, ref, said, sent, { ...(pick === "discrepant" && disposal ? { disposal } : {}), ...(pick === "accepted" && maturity ? { maturity: new Date(`${maturity}T12:00:00Z`).toISOString() } : {}) }); setSigning(false); setRef(""); setNote(""); setBack([]); setMaturity(""); setDisposal(null); }} />
@@ -899,7 +899,7 @@ export function CollectionSteps({ s, me, token }: { s: Shipment; me: Me; token?:
   const calls = bankCalls(st, s);
   const listed = s.checklist.filter((i) => calls.some((t) => answersCall(t, i.type)) && !i.askedBy);
   const inCount = listed.filter((i) => !isOpen(i)).length;
-  const named = (id: string) => L(docOnFile(s, st.docs[id]?.type ?? "OTHER"));
+  const named = (id: string) => L(docAs(s, st.docs[id]));
   // a waybill (or a bill made out straight to the importer) gives the bank no hold on the goods: the carrier delivers to the consignee
   const tr = set ? set.docs.map((id) => st.docs[id]).find((d) => !!d && ["BL", "EBL", "SWB", "AWB", "CMR"].includes(d.type)) : docOf(st, s, s.mode === "air" ? "AWB" : s.mode === "land" ? "CMR" : "BL");
   const noHold = !!tr && !orderBill(tr, s) && (!tr.consignee || tr.consignee === s.importer) && s.bankHold?.bank !== bank;
@@ -929,7 +929,7 @@ export function CollectionSteps({ s, me, token }: { s: Shipment; me: Me; token?:
     <div>{presentedBySila(s, set) ? tx(`Sila sent them for ${sel} on ${fmtDate(set.presentedAt, "en")}, when the last listed document came in; ${sel} signed each.`, `أرسلتها صلة باسم ${sel} في ${fmtDate(set.presentedAt, "ar")} عند ورود آخر مستند مذكور، وقد وقّعت ${sel} كلاً منها.`)
       : tx(`${sel} sent them on ${fmtDate(set.presentedAt, "en")}${set.through ? `, through ${set.through}` : ""}.`, `أرسلتها ${sel} في ${fmtDate(set.presentedAt, "ar")}${set.through ? `، عبر ${set.through}` : ""}.`)}{" "}
       <Link href={bankSetHref(me, s, set.id, token)} className="inline-flex items-center gap-1 font-medium text-accent-text"><Printer className="size-3.5" />{tx(`Print set ${set.id}`, `اطبعوا المجموعة ${set.id}`)}</Link></div>
-    {noHold && <div className="text-fg">{tx(`The ${lowerFirst(L(docOnFile(s, tr!.type)))} names ${imp} as consignee: the carrier delivers the goods to it without these documents, so they give you no hold on the goods.`, `تذكر ${L(docOnFile(s, tr!.type))} ${imp} مرسلاً إليه: يسلّم الناقل البضاعة إليها دون هذه المستندات، فلا تمنحكم سيطرة على البضاعة.`)}</div>}
+    {noHold && <div className="text-fg">{tx(`The ${lowerFirst(L(docOn(s, tr!.type)))} names ${imp} as consignee: the carrier delivers the goods to it without these documents, so they give you no hold on the goods.`, `تذكر ${L(docOn(s, tr!.type))} ${imp} مرسلاً إليه: يسلّم الناقل البضاعة إليها دون هذه المستندات، فلا تمنحكم سيطرة على البضاعة.`)}</div>}
   </div>;
   const steps: Step[] = [
     { name: tx("Agree to handle the collection", "قبول التحصيل"), done: tx("You agreed to handle the collection", "قبلتم التحصيل"),

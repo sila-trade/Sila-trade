@@ -16,13 +16,14 @@ const b = (en: string, ar: string): Bi => ({ en: spellOut(en), ar });
 export const DOC = Object.fromEntries(LIBRARY.map((e) => [e.type, { name: e.name, short: e.short }])) as Record<DocType, { name: Bi; short: Bi }>;
 
 /**
- * A document's name in what goes to a bank (its lists, a set's cover sheet): a certificate of origin the file's rules name
- * more specifically (the GCC's, the Arab one under GAFTA) by the name its checklist row gives it, so the seller and the
- * bank read the name the file's checklist shows; any other document as docOn names it.
+ * A document as it is, where its own copy is shown (a bank's lists, a set's cover sheet): a certificate of origin by the
+ * form its sender gave it (the GCC's, the Arab one under GAFTA, or a general one), which needn't be the one the file's
+ * checklist asked for (a general certificate sent where the GCC's was asked: the origin check says what that means);
+ * any other document as docOn names it. `t`: the type to name when there is no copy yet.
  */
-export function docOnFile(s: Parameters<typeof docOn>[0] & { checklist: { type: DocType; label: Bi }[] }, t: DocType): Bi {
-  const own = t === "COO" ? s.checklist.find((i) => i.type === "COO" && i.label.en !== DOC.COO.name.en)?.label : undefined;
-  return own ?? docOn(s, t);
+export function docAs(s: Parameters<typeof docOn>[0], d: { type: DocType; form?: "gcc" | "arab" | "general" } | undefined, t: DocType = "OTHER"): Bi {
+  const rule = d?.type === "COO" ? (d.form === "gcc" ? "O-COO-GCC" : d.form === "arab" ? "O-COO-ARAB" : undefined) : undefined;
+  return (rule && RULES.find((r) => r.id === rule)?.label) || docOn(s, d?.type ?? t);
 }
 
 /**

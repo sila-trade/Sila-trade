@@ -4,7 +4,7 @@ import { useState } from "react";
 import { CircleCheck, CircleDashed, Send, TriangleAlert } from "lucide-react";
 import { fmtDate } from "@/lib/format";
 import { answersCall, bankCalls, creditConfirmed, creditOf, examineBy, presentationDue, presentBy } from "@/lib/sila/bank";
-import { docOn, docOnFile } from "@/lib/sila/catalog";
+import { docAs } from "@/lib/sila/catalog";
 import { clock } from "@/lib/sila/env";
 import type { Me } from "@/lib/sila/me";
 import { collectingOf } from "@/lib/sila/engine";
@@ -42,7 +42,7 @@ function Calls({ s, me }: { s: Shipment; me: Me }) {
         return (
           <li key={t} className="flex items-center gap-2.5 px-5 py-2">
             {done ? <CircleCheck className="size-4 shrink-0 text-ok" /> : <CircleDashed className="size-4 shrink-0 text-faint" />}
-            <span className="min-w-0 flex-1 truncate">{L(docOnFile(s, t))}</span>
+            <span className="min-w-0 flex-1 truncate">{L(docAs(s, it?.doc ? me.st.docs[it.doc] : undefined, t))}</span>
             <span className="shrink-0 text-muted">{done ? tx("In", "وصل") : it?.state === "needs_correction" ? (mine ? tx("To correct", "للتصحيح") : tx(`Being corrected by ${who}`, `قيد التصحيح لدى ${who}`))
               // in, with a read its sender still confirms: it counts once confirmed
               : it?.state === "in_review" ? (mine ? tx("To confirm", "للتأكيد") : tx(`Being confirmed by ${who}`, `قيد التأكيد لدى ${who}`)) : mine ? tx("To send", "للإرسال") : who ? tx(`From ${who}`, `من ${who}`) : tx("Not asked yet", "لم يُطلب بعد")}</span>
@@ -118,7 +118,7 @@ export function PresentToBank({ s, me, token, className }: { s: Shipment; me: Me
           fields={[
             { label: tx("Shipment", "الشحنة"), value: s.id, mono: true },
             ...(ref ? [{ label: tx("Credit", "الاعتماد"), value: ref, mono: true }] : []),
-            { label: tx("Documents", "المستندات"), value: due.docs.map((d) => L(docOnFile(s, st.docs[d]?.type ?? "OTHER"))).join(tx(", ", "، ")) },
+            { label: tx("Documents", "المستندات"), value: due.docs.map((d) => L(docAs(s, st.docs[d]))).join(tx(", ", "، ")) },
             ...(due.held.length ? [{ label: tx("Found by Sila's check", "ما وجده فحص صلة"), value: due.held.map((r) => L(r.label)).join(tx(", ", "، ")) }] : []),
           ]}
           confirmLabel={tx("Sign and present", "وقّعوا وقدّموا")}
