@@ -359,6 +359,17 @@ function matrix(k) {
       R.log(who, "confirms the importer's payment arrived");
       return true;
     }
+    // a collection: the seller's documents go to the bank with its collection instruction (URC 522 Art. 4), given on
+    // its link and signed: where the proceeds are paid, and the bank it banks with
+    const terms = p.locator("#ct-account");
+    if (await terms.count() && await terms.isEditable()) {
+      await terms.fill(R.f.supplier.account ?? "SA03 8000 0000 6080 1016 7519");
+      if (await p.locator("#ct-bank").count()) await p.fill("#ct-bank", R.f.supplier.bank?.name ?? `${R.f.supplier.name} bank`);
+      await p.getByRole("button", { name: /^Give the instruction$/ }).click(); await p.waitForTimeout(400);
+      await signIfAsked(p, who);
+      R.log(who, "gives its collection instruction, signed");
+      return true;
+    }
     for (const name of [/^Approve the draft$/, /^Accept the surrender$/, /^Present them/]) {
       const b = p.getByRole("button", { name });
       if (await b.count() && await b.first().isEnabled()) { const l = (await b.first().innerText()).trim(); await b.first().click(); await p.waitForTimeout(500); await signIfAsked(p, who); R.log(who, l); return true; }
