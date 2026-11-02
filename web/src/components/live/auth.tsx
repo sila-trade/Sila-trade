@@ -18,6 +18,14 @@ export function useTx() {
   return (en: string, ar: string) => (lang === "ar" ? ar : en);
 }
 
+/** The server's password rules (server/src/auth/passwords.ts), in Arabic. */
+const WEAK_AR: Record<string, string> = {
+  "at least 12 characters": "12 حرفاً على الأقل",
+  "at most 200 characters": "200 حرف على الأكثر",
+  "not one character repeated": "لا حرفاً واحداً مكرّراً",
+  "not your e-mail name": "لا تتضمن اسم بريدكم الإلكتروني",
+  "not a common password": "لا كلمة مرور شائعة",
+};
 /** What the server's refusal means, in words. */
 export function problemText(e: unknown, tx: (en: string, ar: string) => string): string {
   const code = e instanceof ApiError ? e.code : "network";
@@ -26,7 +34,7 @@ export function problemText(e: unknown, tx: (en: string, ar: string) => string):
     case "email_not_verified": return tx("Confirm your e-mail address first: use the link Sila sent you.", "أكّدوا بريدكم الإلكتروني أولاً من الرابط الذي أرسلته صلة.");
     case "too_many_attempts": return tx("Too many attempts. Wait a few minutes and try again.", "محاولات كثيرة. انتظروا بضع دقائق ثم حاولوا مجدداً.");
     case "disabled": return tx("This account is switched off. Contact Sila.", "هذا الحساب موقوف. تواصلوا مع صلة.");
-    case "weak_password": return tx(`Choose a stronger password: ${detail}.`, `اختاروا كلمة مرور أقوى: ${detail}.`);
+    case "weak_password": return tx(`Choose a stronger password: ${detail}.`, `اختاروا كلمة مرور أقوى: ${WEAK_AR[detail] ?? "لا تقبلها قواعد كلمات المرور"}.`);
     case "email_taken": return tx("An account with this e-mail address already exists. Sign in instead.", "يوجد حساب بهذا البريد الإلكتروني. سجّلوا الدخول بدلاً من ذلك.");
     case "link_expired": case "invitation_expired": return tx("This link has expired or was already used.", "انتهت صلاحية هذا الرابط أو استُخدم من قبل.");
     case "licence_needed": return tx("Give the licence number: the import licence for a trading company, the customs broker licence for a brokerage.", "أدخلوا رقم الرخصة: رخصة الاستيراد للشركة التجارية، ورخصة التخليص الجمركي لمكتب التخليص.");

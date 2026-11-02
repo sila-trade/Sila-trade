@@ -1,4 +1,5 @@
 "use client";
+import { withLang } from "@/lib/live/session";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { canCloseCompany } from "@/lib/sila/policy";
@@ -49,6 +50,7 @@ export function CloseCompanyCard({ me }: { me: Me }) {
  */
 export function DeleteAccountCard() {
   const tx = useTx();
+  const { lang } = useT();
   const [confirm, setConfirm] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   // back from signing in again: a token to delete with, or why there is none
@@ -67,7 +69,7 @@ export function DeleteAccountCard() {
     : back === "not_this_person" ? tx("Nothing was deleted: sign in again as yourself.", "لم يُحذف شيء: سجّلوا الدخول مجدداً بحسابكم.") : null;
   const ask = async () => {
     setProblem(null);
-    try { const r = await api<{ reauth: string }>("POST", "/api/auth/delete"); window.location.assign(r.reauth); }
+    try { const r = await api<{ reauth: string }>("POST", "/api/auth/delete"); window.location.assign(withLang(r.reauth, lang)); }
     catch (e) { setProblem(e instanceof ApiError && e.reason ? tx(e.reason.en, e.reason.ar) : problemText(e, tx)); }
   };
   return (

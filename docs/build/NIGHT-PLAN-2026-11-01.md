@@ -46,8 +46,8 @@ once, no decorative labels, finished work on one line, nothing cut, no English o
 | 3 | The broker: home, inviting a client (the client registers and signs the appointment), files and requests, a file taken on, documents, customs' questions answered, the declaration sheet, filing in MicroClear and marking released, the package, papers, library, team and licensed broker, messages | done |
 | 4 | The importer with its supplier, forwarder and line on links: opening a file, the documents, a planted defect returned and corrected, releasing to the broker and customs, messages, closing a file (deleted and cancelled) | done |
 | 5 | The wrong turns: an order changed after acceptance, a supplier declining, banned goods, a barred origin, two windows out of step | done |
-| 6 | Banks (letter of credit under UCP 600, collection under URC 522), air, road: one pass each | |
-| 7 | Accounts (sign-up, e-mail confirmed, sign-in, forgotten password, change of e-mail, colleagues, roles, removal, closing and deleting, API keys), Sila admin, the public website | |
+| 6 | Banks (letter of credit under UCP 600, collection under URC 522), air, road: one pass each | done |
+| 7 | Accounts (sign-up, e-mail confirmed, sign-in, forgotten password, change of e-mail, colleagues, roles, removal, closing and deleting, API keys), Sila admin, the public website | done |
 | 8 | Hosted, read-only: settings, logs, backups, mail records, security headers, test accounts; then, on the owner's word, the files cleared (restore point noted first), the release, the check on hosted | |
 
 ## The owner's further items (2 November, about 01:50 Kuwait)
@@ -132,3 +132,10 @@ above say.
   accepted from its link (live suite `choices.cjs`, 32 checks), a supplier declining (stage 4), two windows out of step
   refused with the reason (live suite `stale.cjs`). D48 (the Arabic goods search) fixed with a test; D49 a question.
   Stage 6 under way: the live suites for a credit with an eBL, air and road.
+- 03:00 UTC (06:00 Kuwait). Stage 6 done: the live suites for a letter of credit with an eBL (59 checks), air (60) and
+  road (41), all passing. Stage 7 done: the public site in both languages (no country on the home page, nothing
+  scrolling sideways), Sila's admin screens, the account suites (`live.cjs` 56, `apikeys.cjs` 14), a forgotten
+  password and a change of e-mail walked by hand in Arabic. The owner's three answers: D49 (the import licences named
+  where the goods are picked), D53 (the site's pictures made again), D51 (the sign-in service goes out with a release);
+  D52 (two realm settings hosted never got) is the owner's. Defects 49-55; core green. Stage 8: hosted read (healthy,
+  headers in place, release 846b4a5e); the release waits for the owner's word.

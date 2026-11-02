@@ -1,4 +1,5 @@
 "use client";
+import { withLang } from "@/lib/live/session";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
@@ -198,7 +199,7 @@ function ApiKeysCard({ orgName }: { orgName: string }) {
   const ask = async () => {
     if (!form?.name.trim()) return;
     setProblem(null);
-    try { const r = await api<{ reauth: string }>("POST", "/api/auth/api-keys", { name: form.name.trim(), access: form.access, days: form.days }); window.location.assign(r.reauth); }
+    try { const r = await api<{ reauth: string }>("POST", "/api/auth/api-keys", { name: form.name.trim(), access: form.access, days: form.days }); window.location.assign(withLang(r.reauth, lang)); }
     catch (e) { setProblem(e instanceof ApiError && e.code === "too_many_keys" ? tx(`You have ${max} keys. Revoke one first.`, `لديكم ${max} مفاتيح. ألغوا أحدها أولاً.`) : problemText(e, tx)); }
   };
   const revoke = async (k: ApiKey) => {
@@ -298,6 +299,7 @@ function ApiKeysCard({ orgName }: { orgName: string }) {
 /** The person's own address: theirs to change, from here only. A link goes to the new one; nothing changes until it's opened. */
 function EmailCard({ current }: { current: string }) {
   const tx = useTx();
+  const { lang } = useT();
   const [v, setV] = useState<string | null>(null);
   const [sent, setSent] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -308,7 +310,7 @@ function EmailCard({ current }: { current: string }) {
     if (!v) return;
     setProblem(null);
     // the person signs in again first (an open browser isn't them); the link goes out once they have
-    try { const r = await api<{ reauth: string }>("POST", "/api/auth/email", { email: v.trim() }); window.location.assign(r.reauth); }
+    try { const r = await api<{ reauth: string }>("POST", "/api/auth/email", { email: v.trim() }); window.location.assign(withLang(r.reauth, lang)); }
     catch (e) { setProblem(e instanceof ApiError && e.code === "email_taken" ? tx("Another Sila account uses this address.", "يستخدم حساب آخر في صلة هذا العنوان.") : problemText(e, tx)); }
   };
   return (
