@@ -16,6 +16,16 @@ const b = (en: string, ar: string): Bi => ({ en: spellOut(en), ar });
 export const DOC = Object.fromEntries(LIBRARY.map((e) => [e.type, { name: e.name, short: e.short }])) as Record<DocType, { name: Bi; short: Bi }>;
 
 /**
+ * A document's name in what goes to a bank (its lists, a set's cover sheet): a certificate of origin the file's rules name
+ * more specifically (the GCC's, the Arab one under GAFTA) by the name its checklist row gives it, so the seller and the
+ * bank read the name the file's checklist shows; any other document as docOn names it.
+ */
+export function docOnFile(s: Parameters<typeof docOn>[0] & { checklist: { type: DocType; label: Bi }[] }, t: DocType): Bi {
+  const own = t === "COO" ? s.checklist.find((i) => i.type === "COO" && i.label.en !== DOC.COO.name.en)?.label : undefined;
+  return own ?? docOn(s, t);
+}
+
+/**
  * A document's name on a file, as the file was opened: by sea the transport document is the one the parties agreed on
  * it (a sea waybill is not a bill of lading), so every screen, e-mail and PDF names it the way the file does.
  */

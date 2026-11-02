@@ -1,5 +1,5 @@
 "use client";
-import { BANK_DOCS, heldBack, heldForCredit, heldForProforma } from "@/lib/sila/bank";
+import { BANK_DOCS, docsWithBank, heldBack, heldForCredit, heldForProforma } from "@/lib/sila/bank";
 import { spellOut } from "@/lib/sila/spell";
 import Link from "next/link";
 import { useSyncExternalStore } from "react";
@@ -123,7 +123,13 @@ export const byOf = (day: string) => (day ? homeAt(day, "09:00") : undefined);
 
 export function StageBadge({ s, className }: { s: Shipment; className?: string }) {
   const { L } = useT();
+  const tx = useTx();
+  const st = useSila();
   const k = stage(s);
+  // every document in, but paid through the banks and the importer's bank hasn't released them yet: the declaration
+  // waits on that release (docsWithBank), as the step says, so the badge doesn't say it is ready
+  if (k === "ready" && (s.declaration.state === "not_ready" || s.declaration.state === "draft") && docsWithBank(st, s))
+    return <Badge tone="info" className={className}>{tx("Documents at the bank", "المستندات لدى البنك")}</Badge>;
   return <Badge tone={STAGE[k].tone} className={className}>{L(stageName(s, k))}</Badge>;
 }
 

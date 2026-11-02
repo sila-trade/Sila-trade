@@ -6,7 +6,7 @@ import { ArrowLeft, CircleCheck, CircleX, FileDown, FileStack, Minus, Plus } fro
 import { fmtDate, short as shortHash } from "@/lib/format";
 import { termsIn, arDocs } from "@/lib/i18n";
 import { bankCalls, bankSetDefault, bankSetDocs, creditCurrency, creditOf, notIn, setFooter, setTransport } from "@/lib/sila/bank";
-import { CARRIAGE_TYPES, COUNTRY, docOn, POSTS } from "@/lib/sila/catalog";
+import { CARRIAGE_TYPES, COUNTRY, docOn, docOnFile, POSTS } from "@/lib/sila/catalog";
 import { collectingOf, docOf } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
 import { canMakeBankSet, onImporterSide } from "@/lib/sila/policy";
@@ -118,7 +118,7 @@ export function BankSetMaker({ s, me, token, back }: { s: Shipment; me: Me; toke
                   <label className="flex cursor-pointer items-center gap-3 px-5 py-3 hover:bg-surface-2">
                     <input type="checkbox" checked={on} onChange={() => toggle(d.id)} className="size-4 shrink-0 accent-sea-500" />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[13px] font-medium">{L(docOn(s, d.type))}{d.version > 1 && <span className="text-faint"> · v{d.version}</span>}</span>
+                      <span className="block truncate text-[13px] font-medium">{L(docOnFile(s, d.type))}{d.version > 1 && <span className="text-faint"> · v{d.version}</span>}</span>
                       <span className="block truncate text-[12px] text-muted"><span className="ltr font-mono">{d.number}</span> · {L(st.orgs[d.submittedBy]?.short ?? { en: "", ar: "" })} · {fmtDate(d.date, lang)}</span>
                     </span>
                     {called && (k?.calls || !lc) && <span className="shrink-0 text-[12px] text-muted">{k?.calls ? tx(`Called for by ${k.ref}`, `يطلبه ${k.ref}`) : tx("Usually listed", "يُذكر عادة")}</span>}
@@ -129,7 +129,7 @@ export function BankSetMaker({ s, me, token, back }: { s: Shipment; me: Me; toke
             {missing.map((t) => (
               <li key={t} className="flex items-center gap-3 px-5 py-3">
                 <Minus className="size-4 shrink-0 text-faint" />
-                <span className="min-w-0 flex-1 text-[13px] text-muted">{L(docOn(s, t))}</span>
+                <span className="min-w-0 flex-1 text-[13px] text-muted">{L(docOnFile(s, t))}</span>
                 <span className="shrink-0 text-[12px] text-warn">{s.checklist.some((i) => i.type === t && i.held && i.state !== "needs_correction")
                   ? tx(`In the file; ${L(st.orgs[s.importer]?.short ?? { en: "the buyer", ar: "المشتري" })} hasn't sent it to you yet`, `في الملف؛ لم يرسله ${L(st.orgs[s.importer]?.short ?? { en: "", ar: "المشتري" })} إليكم بعد`)
                   : tx("Not in the file yet", "لم يصل إلى الملف بعد")}</span>
@@ -269,7 +269,7 @@ export function BankSetPrint({ s, me, set, token, back }: { s: Shipment; me: Me;
               <li key={d.id} className="flex gap-3 py-2">
                 <span className="w-4 shrink-0 tabular-nums text-muted">{i + 2}</span>
                 <span className="min-w-0 flex-1">
-                  <span className="block font-medium">{L(docOn(s, d.type))}{d.version > 1 ? ` v${d.version}` : ""}</span>
+                  <span className="block font-medium">{L(docOnFile(s, d.type))}{d.version > 1 ? ` v${d.version}` : ""}</span>
                   <span className="block text-muted"><span className="ltr font-mono">{d.number}</span> · {fmtDate(d.date, lang)}</span>
                   {newer(d.id) && <span className="block text-warn">{tx(`Replaced by v${newer(d.id)!.version} since`, `حلّ محله الإصدار ${newer(d.id)!.version} بعد ذلك`)}</span>}
                 </span>
@@ -290,7 +290,7 @@ export function BankSetPrint({ s, me, set, token, back }: { s: Shipment; me: Me;
                 {docs.map((d, i) => (
                   <tr key={d.id}>
                     <td className="py-1 pe-3 tabular-nums text-muted">{i + 2}</td>
-                    <td className="py-1 pe-3">{L(docOn(s, d.type))}{d.version > 1 ? ` v${d.version}` : ""}{newer(d.id) && <span className="block text-warn print:hidden">{tx(`Replaced by v${newer(d.id)!.version} since`, `حلّ محله الإصدار ${newer(d.id)!.version} بعد ذلك`)}</span>}</td>
+                    <td className="py-1 pe-3">{L(docOnFile(s, d.type))}{d.version > 1 ? ` v${d.version}` : ""}{newer(d.id) && <span className="block text-warn print:hidden">{tx(`Replaced by v${newer(d.id)!.version} since`, `حلّ محله الإصدار ${newer(d.id)!.version} بعد ذلك`)}</span>}</td>
                     <td className="ltr py-1 pe-3 text-start font-mono">{d.number}</td>
                     <td className="py-1 pe-3 whitespace-nowrap">{fmtDate(d.date, lang)}</td>
                     {/* a certificate is issued by its chamber or authority; the company that sent it is on its page */}
@@ -310,7 +310,7 @@ export function BankSetPrint({ s, me, set, token, back }: { s: Shipment; me: Me;
         {docs.map((d, i) => (
           <section key={d.id} className="pkg-page mx-auto w-full max-w-[794px]">
             <div className="mb-2 flex justify-between text-[11.5px] text-muted print:mb-3">
-              <span>{tx(`Document ${i + 1} of ${docs.length}`, `المستند ${i + 1} من ${docs.length}`)} · {L(docOn(s, d.type))}</span>
+              <span>{tx(`Document ${i + 1} of ${docs.length}`, `المستند ${i + 1} من ${docs.length}`)} · {L(docOnFile(s, d.type))}</span>
               <span className="tabular-nums">{tx(`Page ${i + 2}`, `الصفحة ${i + 2}`)}</span>
             </div>
             {LIVE && d.file?.sha256 ? <Original sha256={d.file.sha256} fallback={<Paper doc={d} st={st} />} /> : <Paper doc={d} st={st} />}
