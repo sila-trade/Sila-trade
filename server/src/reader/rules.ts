@@ -135,7 +135,7 @@ const NUMBER: Record<EntryKind, RegExp> = {
   invoice: /^((commercial |tax |export |proforma |pro forma )?invoice ?(no|nr|num|number|#|ref|reference|id)\.?|inv\.? ?(no|#)\.?|facture no|no de facture|numéro de facture|rechnung no|rechnung nr\.?|rechnungsnr\.?|rechnungsnummer|rechnungs-nr\.?|factura no|número de factura|fatura no|fatura numarası|رقم الفاتورة)$/,
   packing: /^(packing list (no|nr|number)\.?|p\/l no\.?|packing list ref\.?|رقم قائمة التعبئة|رقم القائمة)$/,
   origin: /^((certificate|reference) (no|number)\.?|no\.?|certificate no|رقم الشهادة)$/,
-  transport: /^((b\/l|bl|bill of lading|awb|air waybill|waybill|cmr|(cmr |international |road )?consignment note|sea waybill|hawb|mawb) ?(no|nr|number|#)\.?|b\/l|awb|mawb|hawb|رقم البوليصة|رقم بوليصة الشحن)$/,
+  transport: /^((b\/l|bl|bill of lading|awb|air waybill|waybill|cmr|(cmr |international |road )?consignment note|sea waybill|hawb|mawb) ?(no|nr|number|#)\.?|b\/l|awb|mawb|hawb|رقم البوليصة|رقم بوليصة الشحن|رقم سند الشحن)$/,
   certificate: /^((certificate|report|permit|licence|license) (no|number)\.?|no\.?|number|رقم الشهادة)$/,
   paper: /^((licence|license|registration|certificate|membership) (no|number)\.?|no\.?|number)$/,
   credit: /^((documentary )?credit (no|number)\.?|l\/c (no|number)\.?|lc (no|number)\.?)$/,
