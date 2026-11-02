@@ -5654,15 +5654,19 @@ export function addPersonAt(st: State, a: Actor, org: string, m: NewMember & { p
   const o = st.orgs[org];
   need(o.kind !== "customs" || !m.post || POSTS[m.post], "no_post", "Pick one of the customs posts", "اختاروا أحد المراكز الجمركية");
   const email = m.email.trim().toLowerCase();
-  need(!Object.values(st.people).some((x) => x.org === org && !x.left && x.email?.trim().toLowerCase() === email), "already_on_team", "Someone there already has this e-mail", "لدى أحد العاملين هناك هذا البريد الإلكتروني");
-  const id = `p-${uid("").toLowerCase().slice(1, fabricating() ? 9 : undefined)}`;
+  // a line's, agent's or bank's desk named by its mailbox (it opened the links Sila sent): opening its account gives
+  // that mailbox a name and a seat, rather than a second person with the same address
+  const desk = o.kind === "carrier" || o.kind === "bank" ? Object.values(st.people).find((x) => x.org === org && !x.left && x.unnamed && !x.invited && x.email?.trim().toLowerCase() === email) : undefined;
+  need(!!desk || !Object.values(st.people).some((x) => x.org === org && !x.left && x.email?.trim().toLowerCase() === email), "already_on_team", "Someone there already has this e-mail", "لدى أحد العاملين هناك هذا البريد الإلكتروني");
+  const id = desk?.id ?? `p-${uid("").toLowerCase().slice(1, fabricating() ? 9 : undefined)}`;
   const name = { en: m.name.trim(), ar: m.name.trim() };
   const title = m.title?.trim();
   // (another seat on a company's own team is no one's head: the title it is given, if any)
   const team = o.kind === "trading" || o.kind === "broker";
-  st.people[id] = { id, org, name, email: m.email.trim(), invited: now(), admin: true,
+  st.people[id] = { ...(desk ?? {}), id, org, name, email: m.email.trim(), invited: now(), admin: true,
     role: title ? { en: title, ar: title } : team ? b("", "") : o.kind === "customs" ? (m.post ? b(`Head of post · ${POSTS[m.post].name.en}`, `رئيس المركز · ${POSTS[m.post].name.ar}`) : b("Head · Pre-arrival desk, all posts", "رئيس مكتب ما قبل الوصول، كل المراكز")) : b("Head", "الرئيس"),
     post: o.kind === "customs" ? m.post : undefined };
+  delete st.people[id].unnamed;
   // the company hears that someone was added to its team other than by its own admins
   if (team) {
     const ws = wsOf(st, org);
@@ -5671,8 +5675,10 @@ export function addPersonAt(st: State, a: Actor, org: string, m: NewMember & { p
         `دُعي ${name.ar} (${m.email.trim()}) للعمل لدى ${o.short.ar}. إن لم تطلب شركتكم ذلك، أزيلوه من فريقكم وأبلغوا صلة.`),
       ws === "broker" ? "/broker/team/" : "/trade/settings/");
   }
-  // a bank's first person opens its account: Sila's team onboarded it when it got in touch, so it is verified
-  if (o.kind === "bank" && (!o.member || o.verified !== "verified")) {
+  // a bank's, line's or ship agent's first person opens its account: Sila's team onboarded it when it got in touch, so
+  // it is verified (the owner, 3 November: lines and agents as banks). One that came in from a file's link registers
+  // there and gives its papers to Sila's reviewer instead
+  if ((o.kind === "bank" || o.kind === "carrier") && (!o.member || o.verified !== "verified")) {
     o.member = true; o.verified = "verified";
     audit(st, a, "admin", b(`Opened ${owns(o.short.en)} account on Sila`, `فتح حساب ${o.short.ar} في صلة`));
   }

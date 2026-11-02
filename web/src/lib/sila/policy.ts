@@ -718,7 +718,8 @@ export const unpaidEnded = (st: Pick<State, "bankSets">, s: Shipment, bank: stri
 const staffedBySila = (st: St, org: string) => !!st.orgs[org] && st.orgs[org].kind !== "trading" && st.orgs[org].kind !== "broker";
 /**
  * Sila adds a person at any company with an account: the first person at one it staffs (a customs post's head, an
- * agency's), or another seat at a trading company or brokerage, which hears of it (the owner, 30 October).
+ * agency's; a bank's, line's or ship agent's, which opens its account), or another seat at a trading company or
+ * brokerage, which hears of it (the owner, 30 October and 3 November).
  */
 export const canAddPersonAt = (st: St, a: Actor, org: string) =>
   isSila(st, a) && !!st.orgs[org] && !st.orgs[org].removed && (staffedBySila(st, org) || !!st.orgs[org].member);

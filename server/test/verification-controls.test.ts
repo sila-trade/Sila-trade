@@ -113,6 +113,24 @@ describe("a bank", () => {
   });
 });
 
+describe("a shipping line or ship agent", () => {
+  it("Sila's team opens its account as it opens a bank's, verified; its desk's own mailbox becomes the seat (owner, 3 Nov)", () => {
+    const line = COMMANDS.addOrg(st, mariam, { kind: "carrier", name: { en: "Test Line", ar: "" }, email: "docs@testline.example", country: "KW" }) as string;
+    expect(st.orgs[line]).toMatchObject({ member: false });
+    const desk = Object.values(st.people).find((p) => p.org === line && p.unnamed)!;
+    // the mailbox Sila wrote to is named and invited, not doubled
+    const seat = COMMANDS.addPersonAt(st, mariam, line, { name: "Hamad Al-Kandari", email: "Docs@testline.example", title: "Documentation" }) as string;
+    expect(seat).toBe(desk.id);
+    expect(st.people[seat]).toMatchObject({ name: { en: "Hamad Al-Kandari" }, invited: expect.any(String), admin: true, role: { en: "Documentation" } });
+    expect(st.people[seat].unnamed).toBeUndefined();
+    expect(Object.values(st.people).filter((p) => p.org === line && !p.left)).toHaveLength(1);
+    expect(st.orgs[line]).toMatchObject({ member: true, verified: "verified" });
+    expect(st.audit.some((x) => x.what.en === "Opened Test Line's account on Sila")).toBe(true);
+    // a second person by the same address is still refused
+    expect(() => COMMANDS.addPersonAt(st, mariam, line, { name: "H", email: "docs@testline.example" })).toThrow(expect.objectContaining({ code: "already_on_team" }));
+  });
+});
+
 describe("another seat at a company's own team", () => {
   it("Sila adds one at a trading company or a brokerage with an account, and the company hears of it", () => {
     expect(() => COMMANDS.addPersonAt(st, imp, "mirqab", { name: "Hd", email: "hd@example.com" })).toThrow(expect.objectContaining({ code: "not_sila" }));
