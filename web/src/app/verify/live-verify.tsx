@@ -79,7 +79,7 @@ export function LiveVerifyBox({ initial = "" }: { initial?: string }) {
           <span className="text-[12px] text-muted">{tx("Your browser checks it is exactly the file that was signed. It stays on your device.", "يتحقق متصفحكم من أنه الملف نفسه الذي وُقّع، ويبقى على جهازكم.")}</span>
           <input type="file" className="hidden" onChange={async (e) => { const f = e.target.files?.[0]; if (f) { const h = await sha256(f); setQ(h); void run(h); } }} />
         </label>
-        <p className="mt-4 text-[12px] text-faint">{tx("Use the number printed on the document, a bill of lading number, or the reference on a document set for a bank.", "استخدموا الرقم المطبوع على المستند، أو رقم بوليصة الشحن، أو مرجع مجموعة المستندات المقدّمة إلى البنك.")}</p>
+        <p className="mt-4 text-[12px] text-faint">{tx("Use the number printed on the document, a bill of lading number, or the reference on a document set for a bank.", "استخدموا الرقم المطبوع على المستند، أو رقم سند الشحن، أو مرجع مجموعة المستندات المقدّمة إلى البنك.")}</p>
       </div>
 
       <div className={cx("rounded-2xl border border-line bg-white p-5 shadow-card sm:p-6", phase === "idle" && "max-lg:hidden")}>
@@ -124,7 +124,7 @@ export function LiveVerifyBox({ initial = "" }: { initial?: string }) {
               <div className="flex justify-between gap-3 px-4 py-2.5"><dt className="text-muted">{tx("Company checked by Sila", "تحققت صلة من الشركة")}</dt><dd>{hit.sender.verified ? tx("Yes", "نعم") : tx("Not yet", "ليس بعد")}</dd></div>
               {hit.signer && <div className="flex justify-between gap-3 px-4 py-2.5"><dt className="text-muted">{tx("Signed by", "الموقّع")}</dt><dd>{L(hit.signer)}</dd></div>}
               <div className="flex justify-between gap-3 px-4 py-2.5"><dt className="text-muted">{tx("When", "التاريخ")}</dt><dd>{fmtDate(hit.at, lang, true)}</dd></div>
-              {hit.ebl && <div className="flex justify-between gap-3 px-4 py-2.5"><dt className="text-muted">{tx("Bill of lading held by", "حامل البوليصة")}</dt><dd className="text-end">{hit.ebl.state === "active" ? L(hit.ebl.holder ?? { en: "—", ar: "—" }) : hit.ebl.state === "surrendered" ? tx(`Handed to ${hit.ebl.holder?.en ?? ""} for delivery`, `سُلّمت إلى ${hit.ebl.holder?.ar ?? ""} لاستلام البضاعة`) : hit.ebl.state === "transferring" || hit.ebl.state === "elsewhere" ? tx("On another eBL platform", "على منصة بوالص إلكترونية أخرى") : tx("Switched to paper", "حُوّلت إلى ورقية")}</dd></div>}
+              {hit.ebl && <div className="flex justify-between gap-3 px-4 py-2.5"><dt className="text-muted">{tx("Bill of lading held by", "حامل سند الشحن")}</dt><dd className="text-end">{hit.ebl.state === "active" ? L(hit.ebl.holder ?? { en: "—", ar: "—" }) : hit.ebl.state === "surrendered" ? tx(`Handed to ${hit.ebl.holder?.en ?? ""} for delivery`, `سُلّمت إلى ${hit.ebl.holder?.ar ?? ""} لاستلام البضاعة`) : hit.ebl.state === "transferring" || hit.ebl.state === "elsewhere" ? tx("On another eBL platform", "على منصة سندات شحن إلكترونية أخرى") : tx("Switched to paper", "حُوّلت إلى ورقية")}</dd></div>}
               {hit.chain && <OnChainRow c={hit.chain} explorer={proof?.explorer ?? null} />}
               {hit.newer && <div className="flex justify-between gap-3 px-4 py-2.5"><dt className="text-muted">{tx("Newest version", "أحدث نسخة")}</dt><dd>{tx(`v${hit.newer.version}`, `الإصدار ${hit.newer.version}`)} · {fmtDate(hit.newer.at, lang)}</dd></div>}
             </dl>

@@ -23,8 +23,8 @@ export function docOn(s: (Pick<Shipment, "mode" | "billKind"> & { collection?: S
   if (s?.mode === "sea" && s.billKind === "swb" && (t === "BL" || t === "EBL")) return DOC.SWB[form];
   // bulk on a chartered vessel: the bill of lading is subject to the charter party (UCP 600 Art. 22)
   // by road under one bill from origin: whatever form the forwarder issues it on (FIATA's FBL, usually)
-  if (s?.mode === "land" && s.multimodal && t === "FBL") return form === "short" ? { en: "Multimodal B/L", ar: "البوليصة متعددة الوسائط" } : { en: "Multimodal bill of lading", ar: "بوليصة الشحن متعددة الوسائط" };
-  if (s?.mode === "sea" && s.bulk && t === "BL") return form === "short" ? { en: "Charter party B/L", ar: "بوليصة المشارطة" } : { en: "Charter party bill of lading", ar: "بوليصة شحن مشارطة الإيجار" };
+  if (s?.mode === "land" && s.multimodal && t === "FBL") return form === "short" ? { en: "Multimodal B/L", ar: "سند الشحن متعدد الوسائط" } : { en: "Multimodal bill of lading", ar: "سند الشحن متعدد الوسائط" };
+  if (s?.mode === "sea" && s.bulk && t === "BL") return form === "short" ? { en: "Charter party B/L", ar: "سند الشحن بموجب المشارطة" } : { en: "Charter party bill of lading", ar: "سند الشحن بموجب مشارطة الإيجار" };
   // the bank's request to the importer is for acceptance of the draft under documents against acceptance
   if (t === "BANKADV" && s?.payment === "cad" && s.collection === "da") return form === "short" ? { en: "Request for acceptance", ar: "طلب القبول" } : { en: "Bank's request for acceptance", ar: "طلب البنك قبول الكمبيالة" };
   // goods of no commercial value come with no sale's invoice: the supplier's proforma invoice states their value for customs
@@ -42,9 +42,9 @@ export const questionTexts = (s: Pick<Shipment, "id" | "goods" | "refs" | "mode"
 ];
 /** The file's bill as a sentence names it (lower case in English, definite in Arabic): a sea waybill when that is what was agreed. */
 export const billOn = (s: (Pick<Shipment, "mode" | "billKind"> & { bulk?: true; multimodal?: true }) | null | undefined): Bi =>
-  s?.mode === "sea" && s.billKind === "swb" ? { en: "sea waybill", ar: "البوليصة البحرية غير القابلة للتداول" }
-    : s?.mode === "sea" && s.bulk ? { en: "charter party bill of lading", ar: "بوليصة شحن مشارطة الإيجار" }
-    : s?.mode === "land" && s.multimodal ? { en: "multimodal bill of lading", ar: "بوليصة الشحن متعددة الوسائط" } : { en: "bill of lading", ar: "بوليصة الشحن" };
+  s?.mode === "sea" && s.billKind === "swb" ? { en: "sea waybill", ar: "مستند الشحن البحري غير القابل للتداول" }
+    : s?.mode === "sea" && s.bulk ? { en: "charter party bill of lading", ar: "سند الشحن بموجب مشارطة الإيجار" }
+    : s?.mode === "land" && s.multimodal ? { en: "multimodal bill of lading", ar: "سند الشحن متعدد الوسائط" } : { en: "bill of lading", ar: "سند الشحن" };
 
 /**
  * A company's own papers: kept on its account, never a shipment's documents. Customs registers a company once, in its
@@ -254,9 +254,9 @@ export const paymentOf = (s: { payment?: Payment; collection?: "dp" | "da" }) =>
  * it takes): the importer records it on the file, and only an eBL needs the parties it passes through on Sila.
  */
 export const BILL_KINDS: { k: BlKind; name: Bi; hint: Bi }[] = [
-  { k: "ebl", name: b("Electronic bill of lading (eBL)", "بوليصة شحن إلكترونية (eBL)"), hint: b("Issued and passed on in Sila, with nothing to courier. The supplier, the carrier and any banks it passes through register on Sila.", "تصدر وتنتقل في صلة دون بريد. ويسجّل في صلة المورد والناقل وأي بنك تمر عبره.") },
-  { k: "paper", name: b("Paper bill of lading", "بوليصة شحن ورقية"), hint: b("The originals travel by courier or through the banks. Every party sends its documents from its link.", "تنتقل الأصول بالبريد السريع أو عبر البنوك، وترسل كل جهة مستنداتها من رابطها.") },
-  { k: "swb", name: b("Sea waybill", "بوليصة بحرية غير قابلة للتداول"), hint: b("No originals and no title: the goods are released to the named consignee. Usual when no bank holds the documents: paid in advance or on open account.", "لا أصول ولا ملكية: تُسلَّم البضاعة إلى المرسل إليه المسمّى. معتادة حين لا يحتفظ بنك بالمستندات: الدفع المقدّم أو الحساب المفتوح.") },
+  { k: "ebl", name: b("Electronic bill of lading (eBL)", "سند شحن إلكتروني (eBL)"), hint: b("Issued and passed on in Sila, with nothing to courier. The supplier, the carrier and any banks it passes through register on Sila.", "تصدر وتنتقل في صلة دون بريد. ويسجّل في صلة المورد والناقل وأي بنك تمر عبره.") },
+  { k: "paper", name: b("Paper bill of lading", "سند شحن ورقي"), hint: b("The originals travel by courier or through the banks. Every party sends its documents from its link.", "تنتقل الأصول بالبريد السريع أو عبر البنوك، وترسل كل جهة مستنداتها من رابطها.") },
+  { k: "swb", name: b("Sea waybill", "مستند الشحن البحري غير القابل للتداول"), hint: b("No originals and no title: the goods are released to the named consignee. Usual when no bank holds the documents: paid in advance or on open account.", "لا أصول ولا ملكية: تُسلَّم البضاعة إلى المرسل إليه المسمّى. معتادة حين لا يحتفظ بنك بالمستندات: الدفع المقدّم أو الحساب المفتوح.") },
 ];
 
 /** The forms a file may ask for: an eBL, which the line or forwarder issues in Sila, or a paper bill or a sea waybill,
@@ -360,7 +360,7 @@ export const RULES: Rule[] = [
   { id: "M-BL", layer: "mode", type: "BL", owner: "forwarder", due: "before_arrival", when: { modes: ["sea"] }, active: true, source: S.bl,
     note: b("Shows the number of originals and the on-board note. The consignee is the Kuwaiti licence holder or, paid through the banks, as the credit or the collection says: to the bank's order, or to order and endorsed", "تبيّن عدد النسخ الأصلية وتأشيرة الشحن. المرسل إليه صاحب الرخصة الكويتي، أو في الدفع عبر البنوك كما يذكر الاعتماد أو التحصيل: لأمر البنك، أو لأمر تُظهَّر") },
   { id: "M-AWB", layer: "mode", type: "AWB", owner: "forwarder", due: "before_arrival", when: { modes: ["air"] }, active: true, source: b("Air manifest on arrival (Common Customs Law Arts 38–39)", "بيان الحمولة الجوي عند الوصول (القانون الموحد، المادتان 38–39)"),
-    note: b("Master or house air waybill", "بوليصة الشحن الجوي الرئيسية أو الفرعية") },
+    note: b("Master or house air waybill", "وثيقة الشحن الجوي الرئيسية أو الفرعية") },
   { id: "M-CMR", layer: "mode", type: "CMR", owner: "forwarder", due: "before_arrival", when: { modes: ["land"], multimodal: false }, active: true, source: b("Land manifest on arrival (Art. 36)", "بيان الحمولة البري عند الوصول (المادة 36)"),
     note: b("Truck plate and consignee", "لوحة الشاحنة والمرسل إليه") },
   // foreign goods trucked in from another GCC state entered the customs union at that state's port, which cleared them and
@@ -369,7 +369,7 @@ export const RULES: Rule[] = [
   // facing Iraq, Kuwait is the first point of entry
   // (by sea to a GCC port, then by truck, under one multimodal bill from origin: the forwarder issues it, the truck's
   // land manifest is the road carrier's to give at the border)
-  { id: "M-FBL", layer: "mode", type: "FBL", label: b("Multimodal bill of lading", "بوليصة الشحن متعددة الوسائط"), owner: "forwarder", due: "before_arrival", when: { modes: ["land"], multimodal: true }, active: true,
+  { id: "M-FBL", layer: "mode", type: "FBL", label: b("Multimodal bill of lading", "سند الشحن متعدد الوسائط"), owner: "forwarder", due: "before_arrival", when: { modes: ["land"], multimodal: true }, active: true,
     source: b("UCP 600 Art. 19: a transport document covering at least two modes of transport; the land manifest on arrival is the road carrier's (Art. 36)", "المادة 19 من UCP 600: مستند نقل يغطي وسيلتي نقل على الأقل؛ وبيان الحمولة البري عند الوصول على الناقل البري (المادة 36)"),
     note: b("Issued by the forwarder at origin, covering the sea and road legs to the border; originals by courier or through the banks", "يصدرها وكيل الشحن في بلد المنشأ وتغطي الرحلتين البحرية والبرية حتى المنفذ؛ والأصول بالبريد السريع أو عبر البنوك") },
   { id: "M-ENTRY", layer: "mode", type: "ENTRYDECL", owner: "forwarder", due: "before_arrival", when: { modes: ["land"], posts: ["nuwaiseeb", "salmi"], origin: "non_gcc" }, active: true,

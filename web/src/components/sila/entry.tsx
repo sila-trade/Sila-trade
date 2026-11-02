@@ -413,7 +413,7 @@ function Fields({ type, value, onChange, s, st, doubt, filled, by }: { type: Doc
           <div className="sm:col-span-2">{text("issuingBody", AIR.includes(type) ? tx("Issued by (the airline or forwarder)", "الجهة المصدرة (شركة الطيران أو وكيل الشحن)") : tx("Issued by (the carrier or forwarder)", "الجهة المصدرة (الناقل أو وكيل الشحن)"))}</div>
           {SEA.includes(type) && <>{text("vessel", tx("Vessel", "السفينة"), { ltr: true })}{text("voyage", tx("Voyage", "الرحلة"), { ltr: true })}</>}
           {/* bulk on a chartered vessel: the bill says it is subject to the charter party, and of which date (UCP 600 Art. 22 a) */}
-          {type === "BL" && s?.bulk && date("charterParty", tx("Charter party dated, as the bill states it", "تاريخ مشارطة الإيجار كما تذكره البوليصة"))}
+          {type === "BL" && s?.bulk && date("charterParty", tx("Charter party dated, as the bill states it", "تاريخ مشارطة الإيجار كما تذكره سند الشحن"))}
           {AIR.includes(type) && text("flight", tx("Flight", "الرحلة الجوية"), { ltr: true })}
           {ROAD.includes(type) && text("plate", tx("Truck plate", "لوحة الشاحنة"), { ltr: true })}
           <div><PortPicker id="e-pol" label={tx("Loaded at", "مكان الشحن")} mode={carriedBy} from={s?.origin.from ?? s?.origin.country ?? ""} also={s?.origin.country}

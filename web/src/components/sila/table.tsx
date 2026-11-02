@@ -62,7 +62,7 @@ export function ShipmentTable({ rows, st, href, self }: { rows: Shipment[]; st: 
       <div className="mb-4 space-y-3">
         <div className="relative max-w-xl">
           <Search className="pointer-events-none absolute inset-y-0 start-3.5 my-auto size-4 text-faint" />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={tx("Search by file, invoice, B/L, goods or company", "ابحثوا بالملف أو الفاتورة أو البوليصة أو البضاعة أو الشركة")}
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={tx("Search by file, invoice, B/L, goods or company", "ابحثوا بالملف أو الفاتورة أو سند الشحن أو البضاعة أو الشركة")}
             className="w-full rounded-xl border border-line bg-surface py-2.5 pe-3 ps-10 text-[13px] outline-none placeholder:text-faint focus:border-sea-400" />
         </div>
         {/* (the first tab holds the files still open; the declared and closed ones are in the archive) */}

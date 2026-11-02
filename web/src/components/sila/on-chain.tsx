@@ -55,7 +55,7 @@ export function OnChain({ s, st }: { s: Shipment; st: State }) {
   const row = (a: ChainRecord, i: number) => {
     const title = a.kind === "delivery"
       ? tx(`${a.docs.map((d) => docName(d.type)).join(", ")} to ${a.to.map(name).join(", ")}`, `${a.docs.map((d) => docName(d.type)).join("، ")} إلى ${a.to.map(name).join("، ")}`)
-      : `${tx("eBL", "البوليصة الإلكترونية")}${ebl(a.doc) ? ` ${ebl(a.doc)}` : ""}: ${L(ACTION[a.action] ?? b(a.action, a.action))}${a.to && a.action === "TRANSFER_POSSESSION" ? tx(` to ${name(a.to)}`, ` إلى ${name(a.to)}`) : ""}`;
+      : `${tx("eBL", "سند الشحن الإلكتروني")}${ebl(a.doc) ? ` ${ebl(a.doc)}` : ""}: ${L(ACTION[a.action] ?? b(a.action, a.action))}${a.to && a.action === "TRANSFER_POSSESSION" ? tx(` to ${name(a.to)}`, ` إلى ${name(a.to)}`) : ""}`;
     const by = a.kind === "delivery" ? name(a.from) : name(a.by);
     const href = a.tx ? link(a.tx) : null;
     return (

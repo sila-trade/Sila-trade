@@ -35,7 +35,7 @@ export default function Settings() {
     ...(o.ids.chamber ? [[tx("Chamber membership", "عضوية الغرفة"), <PaperDetail key="kcci" me={me} type="KCCI" value={<span className="ltr">{o.ids.chamber}</span>} />] as [string, React.ReactNode]] : []),
     [tx("Contact", "التواصل"), <ContactLine key="contact" me={me} />],
     // what a shipper or a bank on another eBL platform sends this company's eBLs to (DCSA PINT)
-    ...(platform && o.kind === "trading" && o.verified === "verified" ? [[tx("eBL platform and party code", "منصة البوليصات الإلكترونية ورمز الطرف"), `${platform} · ${o.id}`] as [string, string]] : []),
+    ...(platform && o.kind === "trading" && o.verified === "verified" ? [[tx("eBL platform and party code", "منصة سندات الشحن الإلكترونية ورمز الطرف"), `${platform} · ${o.id}`] as [string, string]] : []),
   ];
   return (
     <>

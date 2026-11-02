@@ -47,6 +47,8 @@ function Inner() {
       {invite && (
         <form onSubmit={submit} className="mt-4 space-y-4" noValidate>
           {!invite.existing && <>
+            {/* the account's username, for a browser's password manager to save with the new password */}
+            <input type="email" name="username" autoComplete="username" value={invite.email} readOnly hidden />
             <div><label htmlFor="password" className={label}>{tx("Password", "كلمة المرور")}</label><PasswordField id="password" auto="new-password" /></div>
             <div><label htmlFor="again" className={label}>{tx("Again", "مرة أخرى")}</label><PasswordField id="again" auto="new-password" /></div>
           </>}

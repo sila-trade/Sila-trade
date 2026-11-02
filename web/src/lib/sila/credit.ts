@@ -110,7 +110,7 @@ export function creditDetails(st: Pick<State, "docs" | "orgs" | "papers">, s: Sh
   };
   // an eBL is presented electronically: the credit says so in its rules (eUCP 2.1), or the bank may want paper
   if (s.billKind === "ebl") rows.push({ k: b("Applicable rules (field 40E)", "القواعد المطبّقة (الحقل 40E)"),
-    v: b("EUCP LATEST VERSION: the bill of lading is an eBL, presented electronically", "EUCP LATEST VERSION: بوليصة الشحن إلكترونية وتُقدَّم إلكترونياً") });
+    v: b("EUCP LATEST VERSION: the bill of lading is an eBL, presented electronically", "EUCP LATEST VERSION: سند الشحن إلكتروني ويُقدَّم إلكترونياً") });
   const calls = creditCallsFor(st, s).map(call);
   rows.push({ k: b("Documents to call for", "المستندات التي يطلبها الاعتماد"), v: b(`${exp?.short.en ?? "The beneficiary"} presents them after shipment: ${calls.map((x) => x.en).join("; ")}`,
     `يقدّمها ${exp?.short.ar ?? "المستفيد"} بعد الشحن: ${calls.map((x) => x.ar).join("؛ ")}`) });

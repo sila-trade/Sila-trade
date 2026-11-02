@@ -112,8 +112,10 @@ function Inner() {
       <span><span className="block text-[14.5px] font-semibold text-fg">{title}</span><span className="mt-0.5 block text-[12.5px] text-muted">{desc}</span></span>
     </button>
   );
+  // (the person's e-mail is the account's username: a browser's password manager pairs it with the new password below)
   const input = (k: keyof typeof f, lab: string, opts: { ltr?: boolean; placeholder?: string } = {}) => (
-    <div><label className={label} htmlFor={`r-${k}`}>{lab}</label><input id={`r-${k}`} value={f[k]} onChange={(e) => set({ [k]: e.target.value })} placeholder={opts.placeholder} className={cx(field, opts.ltr && "ltr")} /></div>
+    <div><label className={label} htmlFor={`r-${k}`}>{lab}</label><input id={`r-${k}`} value={f[k]} onChange={(e) => set({ [k]: e.target.value })} placeholder={opts.placeholder}
+      {...(k === "personEmail" ? { type: "email", name: "username", autoComplete: "username" } : {})} className={cx(field, opts.ltr && "ltr")} /></div>
   );
 
   return (

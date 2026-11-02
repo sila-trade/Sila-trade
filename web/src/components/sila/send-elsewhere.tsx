@@ -73,7 +73,7 @@ export function SendElsewhere({ doc, ship, me }: { doc: Doc; ship: Shipment; me:
       const r = await api<{ partyName: string }>("POST", "/api/dcsa/receiver", { platform, code: code.trim(), ...listOf(list, platform) });
       setFound(r.partyName);
     } catch (e) {
-      setErr(e instanceof ApiError && e.status === 404 ? tx(`${platform} doesn't know a party with this code that can receive eBLs.`, `لا تعرف ${platform} طرفاً بهذا الرمز يمكنه استلام البوالص الإلكترونية.`) : (e as Error).message);
+      setErr(e instanceof ApiError && e.status === 404 ? tx(`${platform} doesn't know a party with this code that can receive eBLs.`, `لا تعرف ${platform} طرفاً بهذا الرمز يمكنه استلام سندات الشحن الإلكترونية.`) : (e as Error).message);
     } finally { setBusy(false); }
   };
   const platformName = platforms.find((p) => p.platform === platform)?.name ?? platform;
@@ -81,14 +81,14 @@ export function SendElsewhere({ doc, ship, me }: { doc: Doc; ship: Shipment; me:
   return (
     <>
       {!open ? (
-        <button onClick={start} className={cx(btn.ghost, "w-full")}><Send className="size-4" />{tx("Send to another eBL platform", "إرسال إلى منصة بوالص إلكترونية أخرى")}</button>
+        <button onClick={start} className={cx(btn.ghost, "w-full")}><Send className="size-4" />{tx("Send to another eBL platform", "إرسال إلى منصة سندات شحن إلكترونية أخرى")}</button>
       ) : (
         <div className="space-y-2.5 rounded-lg border border-line p-3">
-          <div className="text-[13px] font-semibold">{tx("Send to another eBL platform", "إرسال إلى منصة بوالص إلكترونية أخرى")}</div>
-          {problems === null ? <p className="text-[12.5px] text-muted">{tx("Checking the eBL…", "جارٍ فحص البوليصة…")}</p>
+          <div className="text-[13px] font-semibold">{tx("Send to another eBL platform", "إرسال إلى منصة سندات شحن إلكترونية أخرى")}</div>
+          {problems === null ? <p className="text-[12.5px] text-muted">{tx("Checking the eBL…", "جارٍ فحص سند الشحن…")}</p>
             : problems.length ? (
               <div className="text-[12.5px]">
-                <p className="text-muted">{tx("Before this eBL can leave Sila, it needs:", "قبل أن تغادر البوليصة صلة، يلزم:")}</p>
+                <p className="text-muted">{tx("Before this eBL can leave Sila, it needs:", "قبل أن يغادر سند الشحن صلة، يلزم:")}</p>
                 <ul className="mt-1 list-disc space-y-0.5 ps-5">{problems.map((p) => <li key={p}>{p}</li>)}</ul>
               </div>
             ) : (
@@ -122,9 +122,9 @@ export function SendElsewhere({ doc, ship, me }: { doc: Doc; ship: Shipment; me:
         </div>
       )}
       <SignDrawer open={signing} onClose={() => setSigning(false)} tone="company" act={{ name: "sendEblAway", subject: ship.id }}
-        title={tx(`Send the eBL for ${ship.id} to ${found ?? ""} on ${platformName}`, `إرسال البوليصة الإلكترونية للملف ${ship.id} إلى ${found ?? ""} على ${platformName}`)}
-        fields={[{ label: tx("eBL", "البوليصة"), value: doc.number, mono: true }, { label: tx("To", "إلى"), value: found ?? "" }, { label: tx("Platform", "المنصة"), value: `${platformName} (${platform})` }, { label: tx("Code", "الرمز"), value: code.trim(), mono: true }]}
-        confirmLabel={tx("Send the eBL", "أرسلوا البوليصة")}
+        title={tx(`Send the eBL for ${ship.id} to ${found ?? ""} on ${platformName}`, `إرسال سند الشحن الإلكتروني للملف ${ship.id} إلى ${found ?? ""} على ${platformName}`)}
+        fields={[{ label: tx("eBL", "سند الشحن"), value: doc.number, mono: true }, { label: tx("To", "إلى"), value: found ?? "" }, { label: tx("Platform", "المنصة"), value: `${platformName} (${platform})` }, { label: tx("Code", "الرمز"), value: code.trim(), mono: true }]}
+        confirmLabel={tx("Send the eBL", "أرسلوا سند الشحن")}
         onSigned={() => { sendEblAway(me.actor, ship.id, doc.id, { name: found ?? "", platform, code: code.trim(), ...listOf(list, platform) }); setOpen(false); }} />
     </>
   );

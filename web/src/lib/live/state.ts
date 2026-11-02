@@ -193,7 +193,7 @@ const SAID: Record<string, Bi> = {
   not_for_this_workspace: { en: "Your company can't take this step.", ar: "لا يمكن لشركتكم اتخاذ هذه الخطوة." },
   not_from_a_link: { en: "This step is taken signed in to Sila, not from a request link.", ar: "تُتخذ هذه الخطوة بعد تسجيل الدخول إلى صلة، لا من رابط طلب." },
   outside_the_link: { en: "This link covers only its own shipment.", ar: "يقتصر هذا الرابط على شحنته." },
-  register_first: { en: "This shipment's bill of lading is electronic: register your company on Sila from this link first.", ar: "بوليصة شحن هذه الشحنة إلكترونية: سجّلوا شركتكم في صلة من هذا الرابط أولاً." },
+  register_first: { en: "This shipment's bill of lading is electronic: register your company on Sila from this link first.", ar: "سند شحن هذه الشحنة إلكتروني: سجّلوا شركتكم في صلة من هذا الرابط أولاً." },
   bank_by_contact: { en: "Sila's team opens a bank's account on Sila. Write to sila.team.kw@gmail.com.", ar: "يفتح فريق صلة حسابات البنوك في صلة. راسلونا على sila.team.kw@gmail.com." },
   link_not_found: { en: "This link has ended. Ask the sender for a new one.", ar: "انتهى هذا الرابط. اطلبوا رابطاً جديداً من المرسل." },
   preview_only: { en: "You're signed in to Sila at another company: this page only shows what the party sees.", ar: "سجّلتم الدخول في صلة لدى شركة أخرى: تعرض هذه الصفحة ما يراه الطرف فقط." },
@@ -212,7 +212,7 @@ const SAID: Record<string, Bi> = {
   unknown_file: { en: "Upload the file again, then send.", ar: "ارفعوا الملف مجدداً ثم أرسلوا." },
   invalid_arguments: { en: "Something entered isn't in the form Sila expects. Check the fields and try again.", ar: "بعض المدخلات ليست بالصيغة المطلوبة. راجعوا الحقول وحاولوا مجدداً." },
   unknown_platform: { en: "Sila isn't connected to that platform.", ar: "صلة غير متصلة بتلك المنصة." },
-  unknown_carrier: { en: "Sila can't reach this eBL's carrier.", ar: "لا تصل صلة إلى ناقل بوليصة الشحن الإلكترونية هذه." },
+  unknown_carrier: { en: "Sila can't reach this eBL's carrier.", ar: "لا تصل صلة إلى ناقل سند الشحن الإلكتروني هذا." },
 };
 const said = (e: ApiError): Bi => SAID[e.code] ?? { en: "Sila couldn't save this. Try again, or write to sila.team.kw@gmail.com.", ar: "تعذّر على صلة حفظ هذا. حاولوا مجدداً أو راسلونا على sila.team.kw@gmail.com." };
 

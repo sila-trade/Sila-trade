@@ -78,7 +78,7 @@ export function BlScreen({ token, seat }: { token: string; seat?: Me }) {
   if (link.failed === "link_done") return frame(<Card><Empty icon="inbox" title={tx("Nothing more is needed from you", "لا شيء مطلوب منكم بعد الآن")} sub={tx("This shipment is declared, and this link has closed.", "قُدّم البيان لهذه الشحنة، وأُغلق هذا الرابط.")} /></Card>);
   if (link.failed === "link_closed") return frame(<Card><Empty icon="inbox" title={tx("This link no longer works", "لم يعد هذا الرابط يعمل")} sub={tx("You are no longer on this shipment, or its exchange space has closed.", "لم تعودوا طرفاً في هذه الشحنة، أو أُغلقت مساحة التبادل.")} /></Card>);
 
-  if (!req || !s || !org || !person || !item || item.owner !== org.id && s.bl?.issuer !== org.id) return frame(<Card><Empty icon="inbox" title={tx("This link is not valid", "هذا الرابط غير صالح")} sub={tx("It may have expired, or the bill of lading isn't yours to issue.", "ربما انتهت صلاحيته، أو أن هذه البوليصة لا تصدر عنكم.")} /></Card>);
+  if (!req || !s || !org || !person || !item || item.owner !== org.id && s.bl?.issuer !== org.id) return frame(<Card><Empty icon="inbox" title={tx("This link is not valid", "هذا الرابط غير صالح")} sub={tx("It may have expired, or the bill of lading isn't yours to issue.", "ربما انتهت صلاحيته، أو أن سند الشحن هذا لا يصدر عنكم.")} /></Card>);
   return frame(<>
     <Link href={back.href} className="-mt-2 mb-2 inline-flex items-center gap-1.5 py-2 text-[13px] text-muted hover:text-fg"><ArrowLeft className="size-4 rtl:-scale-x-100" />{back.label}</Link>
     {s.bl && (s.bl.doc || s.billKind === "ebl") ? <Editor key={`${s.bl.state}-${s.bl.version}`} s={s} st={st} org={org.id} person={person} />
@@ -172,14 +172,14 @@ function Editor({ s, st, org, person }: { s: Shipment; st: State; org: string; p
                   return (
                     <label key={k} className={cx("flex items-start gap-3 rounded-xl border px-4 py-3 text-[13px]", off ? "cursor-not-allowed opacity-60" : "cursor-pointer", kind === k ? "border-sea-400 bg-white ring-2 ring-sea-400/15" : "border-line bg-surface-solid/60")}>
                       <input type="radio" name="bl-kind" disabled={off} checked={kind === k} onChange={() => setKind(k)} className="mt-0.5 accent-sea-500" />
-                      <span><span className="block font-semibold">{kinds[k].name}{k === suggested && !s.billKind ? <span className="font-normal text-muted"> · {tx("suggested", "مقترحة")}</span> : null}</span><span className="text-muted">{off ? `${eblBlocked}.${s.billKind ? "" : ` ${tx("Issue a sea waybill or paper meanwhile.", "أصدروا بوليصة غير قابلة للتداول أو ورقية في الأثناء.")}`}` : kinds[k].hint}</span></span>
+                      <span><span className="block font-semibold">{kinds[k].name}{k === suggested && !s.billKind ? <span className="font-normal text-muted"> · {tx("suggested", "مقترحة")}</span> : null}</span><span className="text-muted">{off ? `${eblBlocked}.${s.billKind ? "" : ` ${tx("Issue a sea waybill or paper meanwhile.", "أصدروا مستند شحن بحرياً غير قابل للتداول، أو سند شحن ورقياً، في الأثناء.")}`}` : kinds[k].hint}</span></span>
                     </label>
                   );
                 })}
                 {asksAgent && <div className="pt-2"><AgentPicker id="bl-agent" mode="sea" value={agent} onChange={setAgent} st={st} title={tx("Your agent at the port of discharge (issues the delivery order)", "وكيلكم في ميناء التفريغ (يصدر إذن التسليم)")} /></div>}
-                {kind === "ebl" && !st.orgs[org].eblTerms && <label className="flex items-start gap-2.5 pt-1 text-[12.5px] text-muted"><input type="checkbox" checked={terms} onChange={(e) => setTerms(e.target.checked)} className="mt-0.5 size-4 accent-sea-500" />{tx("We accept Sila's eBL terms, for this and future bills of lading.", "نقبل شروط صلة للبوليصة الإلكترونية لهذه البوليصة وما يليها.")}</label>}
+                {kind === "ebl" && !st.orgs[org].eblTerms && <label className="flex items-start gap-2.5 pt-1 text-[12.5px] text-muted"><input type="checkbox" checked={terms} onChange={(e) => setTerms(e.target.checked)} className="mt-0.5 size-4 accent-sea-500" />{tx("We accept Sila's eBL terms, for this and future bills of lading.", "نقبل شروط صلة لسند الشحن الإلكتروني لهذا السند وما يليه.")}</label>}
                 <button disabled={(kind === "ebl" && (!terms || !!eblBlocked)) || !partyOk(agent) || !onBoardYet(bl)} onClick={() => setSign(true)} className={cx(btn.primary, "mt-2 w-full")}>{tx("Sign and issue", "وقّعوا وأصدروا")}</button>
-                {!onBoardYet(bl) && <p className="text-[12.5px] text-muted">{tx(`The goods go on board on ${fmtDate(bl.onBoard, "en")}: the bill is issued once they are.`, `تُشحن البضاعة في ${fmtDate(bl.onBoard, "ar")}: تصدر البوليصة بعد شحنها.`)}</p>}
+                {!onBoardYet(bl) && <p className="text-[12.5px] text-muted">{tx(`The goods go on board on ${fmtDate(bl.onBoard, "en")}: the bill is issued once they are.`, `تُشحن البضاعة في ${fmtDate(bl.onBoard, "ar")}: تصدر سند الشحن بعد شحنها.`)}</p>}
               </div>
             </Card>
           )}

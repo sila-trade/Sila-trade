@@ -361,7 +361,7 @@ function seedWorld(nowIso: string): State {
   const shared = f15.checklist.filter((i) => ["INV", "PL", "BL"].includes(i.type) && i.doc).map((i) => i.doc!);
   f15.releases = [...(f15.releases ?? []), { id: "RL-0415-B", at: at(-9, 10), org: "kap", by: "p-kap", to: ["qibla"], docs: shared, until: at(14, 12) }];
   addEvent(f15, at(-16, 12), b("Asked Qibla Bank for the letter of credit", "طلب من بنك القبلة الاعتماد المستندي"), st.orgs.kap.short);
-  addEvent(f15, at(-9, 10), b("Shared the commercial invoice, the packing list and the bill of lading with Qibla Bank", "شارك الفاتورة التجارية وقائمة التعبئة وبوليصة الشحن مع بنك القبلة"), st.orgs.kap.short);
+  addEvent(f15, at(-9, 10), b("Shared the commercial invoice, the packing list and the bill of lading with Qibla Bank", "شارك الفاتورة التجارية وقائمة التعبئة وسند الشحن مع بنك القبلة"), st.orgs.kap.short);
   // (the credit reaches the supplier, its beneficiary, once it counts: view.ts, never sent on by the importer)
   // the shipping agent on the demo file: the delivery order when the ship is in
   st.requests.push({ id: "REQ-0412-A", shipment: "SF-26-0412", from: "gulf", to: "gma", keys: ["DO"], at: at(-1, 11), token: "t-0412-a", via: "sila", state: "open", sent: at(-1, 11) });
@@ -374,7 +374,7 @@ function seedWorld(nowIso: string): State {
   mail("ML-02", "gma", "do@gulfmaritime.com.kw", -1, 11, b("Gulf Horizon Trading is waiting for the delivery order · SF-26-0412", "الأفق الخليجي بانتظار إذن التسليم · SF-26-0412"), "SF-26-0412", "t-0412-a");
   mail("ML-03", "izmir", "export@izmirsteel.com.tr", -6, 10, b(`Al-Mirqab Brokerage is waiting for ${asked("REQ-0405")} documents · SF-26-0405`, `المرقاب للتخليص بانتظار ${arDocsOf(asked("REQ-0405"))} · SF-26-0405`), "SF-26-0405", "izm-7f3k2");
   mail("ML-05", "qibla", "d.alajmi@qiblabank.com.kw", -16, 12, b("Kuwait Auto Parts asks you for the letter of credit · SF-26-0415", "الكويت لقطع الغيار تطلب منكم الاعتماد المستندي · SF-26-0415"), "SF-26-0415", "t-0415-bank");
-  mail("ML-04", "wafra", "bader@alwafra.com.kw", -2, 15, b("Al-Mirqab Brokerage is waiting for the air waybill · SF-26-0409", "المرقاب للتخليص بانتظار بوليصة الشحن الجوي · SF-26-0409"), "SF-26-0409", "t-0409");
+  mail("ML-04", "wafra", "bader@alwafra.com.kw", -2, 15, b("Al-Mirqab Brokerage is waiting for the air waybill · SF-26-0409", "المرقاب للتخليص بانتظار وثيقة الشحن الجوي · SF-26-0409"), "SF-26-0409", "t-0409");
   st.mails.sort((x, y) => y.at.localeCompare(x.at));
 
   st.verifications = [
@@ -416,8 +416,8 @@ function seedWorld(nowIso: string): State {
   msg("M-05", "dhow", "p-saud", "mirqab", 0, 7, b("Najd says the weighbridge figure includes the pallets. They are reissuing the note today with the same weight as the packing list.", "تقول نجد إن وزن الميزان يشمل المنصات، وستعيد إصدار السند اليوم بالوزن نفسه في قائمة التعبئة."), "SF-26-0389", "CMR", false);
   msg("M-06", "mirqab", "p-khalid", "dhow", -1, 17, b("We will prepare the spices declaration first thing tomorrow. I will approve it once the flight lands and the delivery order is in.", "سنُعدّ بيان التوابل صباح الغد، وسأعتمده بعد هبوط الرحلة ووصول إذن التسليم."), "SF-26-0398");
   msg("M-07", "sahara", "p-hamad", "mirqab", 0, 7, b("Izmir confirmed they received the request link. Emre will upload the documents tomorrow morning.", "أكدت إزمير استلام رابط الطلب، وسيرفع أمره المستندات صباح الغد."), "SF-26-0405", undefined, false);
-  msg("M-08", "mirqab", "p-mona", "wafra", -2, 15, b("Please submit the air waybill as soon as the booking is confirmed. The gearbox parts fly tomorrow.", "يرجى تقديم بوليصة الشحن الجوي فور تأكيد الحجز، فأجزاء علب التروس تُشحن غداً."), "SF-26-0409", "AWB");
-  msg("M-09", "wafra", "p-bader", "mirqab", -1, 9, b("Booking confirmed. The air waybill goes in as soon as the cargo is accepted at Hamburg.", "تأكد الحجز، وستُقدَّم البوليصة فور قبول البضاعة في هامبورغ."), "SF-26-0409", "AWB");
+  msg("M-08", "mirqab", "p-mona", "wafra", -2, 15, b("Please submit the air waybill as soon as the booking is confirmed. The gearbox parts fly tomorrow.", "يرجى تقديم وثيقة الشحن الجوي فور تأكيد الحجز، فأجزاء علب التروس تُشحن غداً."), "SF-26-0409", "AWB");
+  msg("M-09", "wafra", "p-bader", "mirqab", -1, 9, b("Booking confirmed. The air waybill goes in as soon as the cargo is accepted at Hamburg.", "تأكد الحجز، وستُقدَّم وثيقة الشحن الجوي فور قبول البضاعة في هامبورغ."), "SF-26-0409", "AWB");
 
   st.audit = [
     { at: at(0, 8), who: b("Mona Al-Kandari (Al-Mirqab)", "منى الكندري (المرقاب)"), what: b("Prepared the declaration for SF-26-0398", "أعدّت البيان للملف SF-26-0398"), ws: "broker" },
@@ -556,14 +556,14 @@ function buildShipment(st: State, d: Def, at: (days: number, hour?: number) => s
         const t = at(sub.ebl.surrendered, 9);
         doc.ebl.steps.push({ at: t, kind: "surrendered", by: d.importer, to: "gma" });
         doc.ebl.state = "surrendered"; doc.ebl.holder = "gma";
-        addEvent(s, t, b("eBL surrendered for delivery to Gulf Maritime Agencies", "سُلّمت البوليصة الإلكترونية لاستلام البضاعة إلى الخليج للوكالات البحرية"), imp.short);
+        addEvent(s, t, b("eBL surrendered for delivery to Gulf Maritime Agencies", "سُلّم سند الشحن الإلكتروني لاستلام البضاعة إلى الخليج للوكالات البحرية"), imp.short);
       }
     }
     if (flaws.includes("cmr-weight")) doc = { ...doc, grossKg: (doc.grossKg ?? 0) + 1240 };
     if (sub.review) doc = { ...doc, lowConfidence: sub.review };
     st.docs[doc.id] = doc;
     it.doc = doc.id; it.state = sub.review ? "in_review" : "checked"; s.docs.push(doc.id);
-    addEvent(s, doc.at, sub.ebl ? b(`Electronic bill of lading endorsed to ${imp.short.en}, who now holds title`, `ظُهّرت بوليصة الشحن الإلكترونية إلى ${imp.short.ar} وأصبحت الملكية لها`) : b(`${DOC[sub.type].name.en} submitted and signed`, `قُدّمت ${DOC[sub.type].name.ar} ووُقّعت`), st.orgs[org].short);
+    addEvent(s, doc.at, sub.ebl ? b(`Electronic bill of lading endorsed to ${imp.short.en}, who now holds title`, `ظُهّر سند الشحن الإلكتروني إلى ${imp.short.ar} وأصبحت الملكية لها`) : b(`${DOC[sub.type].name.en} submitted and signed`, `قُدّمت ${DOC[sub.type].name.ar} ووُقّعت`), st.orgs[org].short);
     if (sub.review) st.reviews.push({ id: `RV-${s.id.slice(-4)}-${sub.type}`, shipment: s.id, doc: doc.id, field: sub.review.field, read: sub.review.read, confidence: sub.review.confidence, at: doc.at, state: "open" });
   }
   // the exporting country's export declaration: sent by the exporter, or in answer to customs

@@ -98,7 +98,7 @@ export const SHEET: Partial<Record<DocType, Sheet>> = {
     who: b("The exporter, stamped.", "المصدّر، مختومة."),
     you: b("You issue and stamp it.", "تصدرونها وتختمونها."),
     when: b("Before the goods ship.", "قبل شحن البضاعة."),
-    tip: b("Not needed once the invoice gives each line's packages and gross and net weight (Customs Instruction 43/2024), but for food, an invoice shipped in parts or a credit that calls for it. Weights and package counts must agree with the invoice and the bill of lading; Sila compares them as they arrive.", "لا تلزم إذا ذكرت الفاتورة طرود كل بند ووزنه القائم والصافي (التعليمات الجمركية 43/2024)، إلا للأغذية أو لفاتورة تُشحن على أجزاء أو لاعتماد يطلبها. ويجب أن تتطابق الأوزان وعدد الطرود مع الفاتورة والبوليصة، وتقارنها صلة فور وصولها."),
+    tip: b("Not needed once the invoice gives each line's packages and gross and net weight (Customs Instruction 43/2024), but for food, an invoice shipped in parts or a credit that calls for it. Weights and package counts must agree with the invoice and the bill of lading; Sila compares them as they arrive.", "لا تلزم إذا ذكرت الفاتورة طرود كل بند ووزنه القائم والصافي (التعليمات الجمركية 43/2024)، إلا للأغذية أو لفاتورة تُشحن على أجزاء أو لاعتماد يطلبها. ويجب أن تتطابق الأوزان وعدد الطرود مع الفاتورة وسند الشحن، وتقارنها صلة فور وصولها."),
   },
   COO: {
     what: b("Proof of where the goods were made, for duty-free entry: the GCC certificate for goods made in the GCC, the Arab certificate for Arab goods. For other goods the invoice states the origin, and a certificate is needed only where the invoice doesn't certify it, or where an agency, a credit or a party asks for one.", "إثبات مكان صنع البضاعة للإعفاء من الرسوم: الشهادة الخليجية للبضاعة المصنوعة في دول الخليج، والشهادة العربية للبضاعة العربية. ولغيرها تذكر الفاتورة المنشأ، ولا تلزم الشهادة إلا إذا لم تصدّقه الفاتورة، أو إذا طلبتها جهة رقابية أو اعتماد أو أحد الأطراف."),
@@ -118,9 +118,9 @@ export const SHEET: Partial<Record<DocType, Sheet>> = {
       b("Packages and gross weight matching the invoice or packing list", "الطرود والوزن القائم مطابقين للفاتورة أو قائمة التعبئة"),
       b("The number of originals and the on-board date", "عدد النسخ الأصلية وتاريخ الشحن على متن السفينة"),
     ],
-    who: b("The shipping line issues it. When a forwarder consolidates the cargo, it issues a house bill under the line's master bill, and at arrival the delivery order.", "يصدرها الخط الملاحي. وعندما يجمّع وكيل الشحن البضاعة يصدر بوليصة فرعية تحت البوليصة الرئيسية للخط، ويصدر عند الوصول إذن التسليم."),
+    who: b("The shipping line issues it. When a forwarder consolidates the cargo, it issues a house bill under the line's master bill, and at arrival the delivery order.", "يصدره الخط الملاحي. وعندما يجمّع وكيل الشحن البضاعة يصدر سند شحن فرعياً تحت سند الشحن الرئيسي للخط، ويصدر عند الوصول إذن التسليم."),
     when: b("When the goods are loaded. The originals then travel to the buyer by courier or through the bank, unless it is electronic.", "عند تحميل البضاعة، ثم تُرسل الأصول إلى المشتري بالبريد السريع أو عبر البنك، ما لم تكن إلكترونية."),
-    tip: b("Under advance payment, a sea waybill needs no originals at all.", "إذا دُفعت البضاعة مقدماً فلا تحتاج البوليصة البحرية غير القابلة للتداول إلى أصول."),
+    tip: b("Under advance payment, a sea waybill needs no originals at all.", "إذا دُفعت البضاعة مقدماً فلا يحتاج مستند الشحن البحري غير القابل للتداول إلى أصول."),
   },
   SWB: {
     what: b("The shipping line's receipt and contract for the goods. It is not a document of title: the line delivers to the consignee it names, with no originals to present.", "إيصال الخط الملاحي وعقده للبضاعة، وليست سند ملكية: يسلّم الخط البضاعة إلى المرسل إليه المسمّى فيها دون أصول تُقدَّم."),
@@ -129,18 +129,18 @@ export const SHEET: Partial<Record<DocType, Sheet>> = {
       b("Packages and gross weight matching the invoice or packing list", "الطرود والوزن القائم مطابقين للفاتورة أو قائمة التعبئة"),
       b("The on-board date", "تاريخ الشحن على متن السفينة"),
     ],
-    who: b("The shipping line issues it, or the forwarder for its own house waybill.", "يصدرها الخط الملاحي، أو وكيل الشحن لبوليصته الفرعية."),
+    who: b("The shipping line issues it, or the forwarder for its own house waybill.", "يصدره الخط الملاحي، أو وكيل الشحن لمستند الشحن الفرعي الخاص به."),
     when: b("When the goods are loaded.", "عند تحميل البضاعة."),
   },
   EBL: {
-    what: b("An electronic bill of lading: the document of title, issued and passed on in Sila instead of by courier.", "بوليصة شحن إلكترونية: سند الملكية يصدر ويُنقل في صلة بدل البريد."),
-    who: b("The shipping line, or the forwarder for a house bill, issues it in Sila.", "يصدرها الخط الملاحي، أو وكيل الشحن للبوليصة الفرعية، في صلة."),
+    what: b("An electronic bill of lading: the document of title, issued and passed on in Sila instead of by courier.", "سند شحن إلكتروني: سند الملكية يصدر ويُنقل في صلة بدل البريد."),
+    who: b("The shipping line, or the forwarder for a house bill, issues it in Sila.", "يصدره الخط الملاحي، أو وكيل الشحن لسند الشحن الفرعي، في صلة."),
     when: b("When the goods are loaded. The exporter passes it to the importer, who surrenders it to the shipping agent to collect the goods.", "عند تحميل البضاعة، ينقلها المصدّر إلى المستورد، فيسلّمها إلى الوكيل الملاحي لاستلام البضاعة."),
   },
   AWB: {
     what: b("The airline's receipt and contract for the goods. It is not a document of title, so there are no originals to wait for.", "إيصال شركة الطيران وعقدها للبضاعة، وليست سند ملكية فلا أصول تُنتظر."),
     shows: [b("Shipper and consignee, the airports and flight", "الشاحن والمرسل إليه والمطارات والرحلة"), b("Pieces and weight matching the invoice or packing list", "القطع والوزن مطابقين للفاتورة أو قائمة التعبئة")],
-    who: b("The airline, or the forwarder for a house air waybill.", "شركة الطيران، أو وكيل الشحن لبوليصة جوية فرعية."),
+    who: b("The airline, or the forwarder for a house air waybill.", "شركة الطيران، أو وكيل الشحن لوثيقة شحن جوي فرعية."),
     when: b("When the goods fly.", "عند إقلاع الشحنة."),
   },
   CMR: {
@@ -158,7 +158,7 @@ export const SHEET: Partial<Record<DocType, Sheet>> = {
   ARRIVAL: {
     what: b("The shipping agent's notice that the ship is due: what it charges before it releases the goods, and how long the goods and the container stay free.", "إشعار الوكيل الملاحي بقرب وصول السفينة: رسومه قبل الإفراج عن البضاعة، والمدة المجانية للبضاعة والحاوية."),
     shows: [
-      b("The vessel, voyage and bill of lading number", "السفينة والرحلة ورقم البوليصة"),
+      b("The vessel, voyage and bill of lading number", "السفينة والرحلة ورقم سند الشحن"),
       b("The charges to pay before the delivery order: delivery order fee, port charges, and freight if it wasn't prepaid", "الرسوم المستحقة قبل إذن التسليم: رسم الإذن ورسوم الميناء وأجرة الشحن إن لم تُدفع مسبقاً"),
       b("The last free day at the port, and the day the empty container must be back", "آخر يوم مجاني في الميناء، وموعد إعادة الحاوية فارغة"),
     ],
@@ -168,8 +168,8 @@ export const SHEET: Partial<Record<DocType, Sheet>> = {
   },
   DO: {
     what: b("The shipping agent's release to collect the goods from the port. The declaration is made against it.", "إذن الوكيل الملاحي لاستلام البضاعة من الميناء، ويُقدَّم البيان مقابله."),
-    who: b("The shipping agent, once the freight and local charges are paid: against the endorsed original bill of lading with a Civil ID copy, or the electronic bill of lading surrendered in Sila; with a sea waybill or a telex release, to the consignee named, with no original.", "الوكيل الملاحي، بعد دفع أجور الشحن والرسوم المحلية: مقابل أصل البوليصة المظهّر مع صورة البطاقة المدنية، أو البوليصة الإلكترونية المسلّمة في صلة؛ ومع البوليصة البحرية غير القابلة للتداول أو الإفراج البرقي، إلى المرسل إليه المذكور دون أصل."),
-    you: b("You issue it once the freight and local charges are paid: against the endorsed original bill of lading with a Civil ID copy, or the electronic bill of lading surrendered in Sila; with a sea waybill or a telex release, to the consignee named, with no original.", "تصدرونه بعد دفع أجور الشحن والرسوم المحلية: مقابل أصل البوليصة المظهّر مع صورة البطاقة المدنية، أو البوليصة الإلكترونية المسلّمة في صلة؛ ومع البوليصة البحرية غير القابلة للتداول أو الإفراج البرقي، إلى المرسل إليه المذكور دون أصل."),
+    who: b("The shipping agent, once the freight and local charges are paid: against the endorsed original bill of lading with a Civil ID copy, or the electronic bill of lading surrendered in Sila; with a sea waybill or a telex release, to the consignee named, with no original.", "الوكيل الملاحي، بعد دفع أجور الشحن والرسوم المحلية: مقابل أصل سند الشحن المظهّر مع صورة البطاقة المدنية، أو سند الشحن الإلكتروني المسلّم في صلة؛ ومع مستند الشحن البحري غير القابل للتداول أو الإفراج البرقي، إلى المرسل إليه المذكور دون أصل."),
+    you: b("You issue it once the freight and local charges are paid: against the endorsed original bill of lading with a Civil ID copy, or the electronic bill of lading surrendered in Sila; with a sea waybill or a telex release, to the consignee named, with no original.", "تصدرونه بعد دفع أجور الشحن والرسوم المحلية: مقابل أصل سند الشحن المظهّر مع صورة البطاقة المدنية، أو سند الشحن الإلكتروني المسلّم في صلة؛ ومع مستند الشحن البحري غير القابل للتداول أو الإفراج البرقي، إلى المرسل إليه المذكور دون أصل."),
     when: b("When the goods arrive.", "عند وصول البضاعة."),
   },
   INSCERT: {
@@ -183,7 +183,7 @@ export const SHEET: Partial<Record<DocType, Sheet>> = {
     what: b("The importer's licence from the Ministry of Commerce and Industry. Valid one year and covers many shipments.", "رخصة المستورد من وزارة التجارة والصناعة، صالحة سنة وتغطي شحنات كثيرة."),
     who: b("The Ministry of Commerce and Industry.", "وزارة التجارة والصناعة."),
     when: b("Kept in your company papers and added to every file.", "محفوظة في أوراق شركتكم وتُضاف إلى كل ملف."),
-    tip: b("The licence holder must be named as consignee on the bill of lading.", "يجب ذكر صاحب الرخصة مرسلاً إليه في البوليصة."),
+    tip: b("The licence holder must be named as consignee on the bill of lading.", "يجب ذكر صاحب الرخصة مرسلاً إليه في سند الشحن."),
   },
   CR: {
     what: b("The company's commercial registration.", "السجل التجاري للشركة."),
@@ -330,8 +330,8 @@ const BY_MODE: Partial<Record<string, Partial<Record<DocType, Partial<Sheet>>>>>
   air: {
     DO: {
       what: b("The airline's release to collect the goods from the airport cargo terminal. The declaration is made against it.", "إذن شركة الطيران لاستلام البضاعة من مبنى الشحن الجوي، ويُقدَّم البيان مقابله."),
-      who: b("The airline's cargo agent at the airport, once its charges are paid and the air waybill is presented.", "وكيل الشحن الجوي لشركة الطيران في المطار، بعد دفع رسومه وتقديم بوليصة الشحن الجوي."),
-      you: b("You issue it once your charges are paid and the air waybill is presented.", "تصدرونه بعد دفع رسومكم وتقديم بوليصة الشحن الجوي."),
+      who: b("The airline's cargo agent at the airport, once its charges are paid and the air waybill is presented.", "وكيل الشحن الجوي لشركة الطيران في المطار، بعد دفع رسومه وتقديم وثيقة الشحن الجوي."),
+      you: b("You issue it once your charges are paid and the air waybill is presented.", "تصدرونه بعد دفع رسومكم وتقديم وثيقة الشحن الجوي."),
       when: b("When the flight lands.", "عند هبوط الرحلة."),
     },
   },
@@ -351,14 +351,14 @@ export function sheetFor(type: DocType, mode: string): Sheet | undefined {
 export function blPreference(s: { mode: string; payment?: string; billKind?: string }): Bi | undefined {
   if (s.mode !== "sea") return undefined;
   // the form the buyer and seller agreed, as the importer recorded it
-  if (s.billKind === "ebl") return b("Agreed as an eBL, issued in Sila: title passes in the file, with nothing to courier.", "اتُّفق على بوليصة إلكترونية تصدر في صلة: تنتقل الملكية في الملف دون بريد.");
-  if (s.billKind === "paper") return b("Agreed as a paper bill of lading: the originals follow by courier or through the banks.", "اتُّفق على بوليصة ورقية: تتبعها الأصول بالبريد السريع أو عبر البنوك.");
-  if (s.billKind === "swb") return b("Agreed as a sea waybill: no originals to send.", "اتُّفق على بوليصة بحرية غير قابلة للتداول: لا أصول تُرسل.");
+  if (s.billKind === "ebl") return b("Agreed as an eBL, issued in Sila: title passes in the file, with nothing to courier.", "اتُّفق على سند شحن إلكتروني يصدر في صلة: تنتقل الملكية في الملف دون بريد.");
+  if (s.billKind === "paper") return b("Agreed as a paper bill of lading: the originals follow by courier or through the banks.", "اتُّفق على سند شحن ورقي: تتبعه الأصول بالبريد السريع أو عبر البنوك.");
+  if (s.billKind === "swb") return b("Agreed as a sea waybill: no originals to send.", "اتُّفق على مستند شحن بحري غير قابل للتداول: لا أصول تُرسل.");
   return s.payment === "advance"
-    ? b("As the goods are paid in advance, a sea waybill is enough: no originals to courier.", "بما أن البضاعة مدفوعة مقدماً تكفي بوليصة بحرية غير قابلة للتداول: لا أصول تُرسل بالبريد.")
+    ? b("As the goods are paid in advance, a sea waybill is enough: no originals to courier.", "بما أن البضاعة مدفوعة مقدماً تكفي مستند شحن بحري غير قابل للتداول: لا أصول تُرسل بالبريد.")
     : s.payment === "cad" || s.payment === "lc"
-      ? b("Paid through the banks: the line or forwarder issues a paper bill of lading, and the originals go through the banks.", "الدفع عبر البنوك: يصدر الخط أو وكيل الشحن بوليصة ورقية، وتمر الأصول عبر البنوك.")
-      : b("On open account, ask the line or forwarder to issue an eBL in Sila: you hold title until paid, then transfer it to the buyer, with nothing to courier.", "بالحساب المفتوح اطلبوا من الخط أو وكيل الشحن إصدار بوليصة إلكترونية في صلة: تحتفظون بالملكية حتى الدفع ثم تنقلونها إلى المشتري دون بريد.");
+      ? b("Paid through the banks: the line or forwarder issues a paper bill of lading, and the originals go through the banks.", "الدفع عبر البنوك: يصدر الخط أو وكيل الشحن سند شحن ورقي، وتمر الأصول عبر البنوك.")
+      : b("On open account, ask the line or forwarder to issue an eBL in Sila: you hold title until paid, then transfer it to the buyer, with nothing to courier.", "بالحساب المفتوح اطلبوا من الخط أو وكيل الشحن إصدار سند شحن إلكتروني في صلة: تحتفظون بالملكية حتى الدفع ثم تنقلونها إلى المشتري دون بريد.");
 }
 
 const CARRIAGE: readonly DocType[] = [...DOC_GROUPS.sea, ...DOC_GROUPS.air, ...DOC_GROUPS.road];
@@ -377,7 +377,7 @@ export function consigneeLine(st: Pick<State, "docs" | "orgs">, s: Shipment): Bi
     ? b(`Consignee: to the order of ${bn?.en ?? "the issuing bank"}, as the letter of credit says`, `المرسل إليه: لأمر ${bn?.ar ?? "البنك المصدِر"}، كما ينص الاعتماد`)
     : b(`Consignee: ${bn?.en ?? "the issuing bank"}, as the letter of credit says, with ${imp.en} to be notified`, `المرسل إليه: ${bn?.ar ?? "البنك المصدِر"}، كما ينص الاعتماد، مع إخطار ${imp.ar}`);
   if (s.payment === "cad") return bill
-    ? b("Consignee: to the shipper's order, endorsed in blank, so the bill passes through the banks", "المرسل إليه: لأمر الشاحن، مظهّرة على بياض، لتمر البوليصة عبر البنوك")
+    ? b("Consignee: to the shipper's order, endorsed in blank, so the bill passes through the banks", "المرسل إليه: لأمر الشاحن، مظهّرة على بياض، لتمر سند الشحن عبر البنوك")
     : b(`Consignee: ${imp.en}, or the collecting bank where it agreed to it`, `المرسل إليه: ${imp.ar}، أو البنك المحصّل إذا وافق على ذلك`);
   return bill
     ? b(`Consignee: ${imp.en}, the import-licence holder, or to order`, `المرسل إليه: ${imp.ar}، صاحب رخصة الاستيراد، أو لأمر`)
@@ -393,18 +393,18 @@ const ISSUER: Partial<Record<DocType, Bi>> = {
 };
 /** By sea, how the shipping agent releases the goods, by the bill the file has. */
 const RELEASE: Record<"paper" | "telex" | "swb" | "ebl", { who: Bi; you: Bi }> = {
-  paper: { who: b("The shipping agent, once the freight and local charges are paid: against an original bill of lading, endorsed where it is made out to order, with a Civil ID copy.", "الوكيل الملاحي، بعد دفع أجور الشحن والرسوم المحلية: مقابل أصل البوليصة، مظهّراً إن كانت لأمر، مع صورة البطاقة المدنية."),
-    you: b("You issue it once the freight and local charges are paid: against an original bill of lading, endorsed where it is made out to order, with a Civil ID copy.", "تصدرونه بعد دفع أجور الشحن والرسوم المحلية: مقابل أصل البوليصة، مظهّراً إن كانت لأمر، مع صورة البطاقة المدنية.") },
-  telex: { who: b("The shipping agent, once the freight and local charges are paid, to the consignee named: the bill was surrendered at origin (telex release), so no original is handed over.", "الوكيل الملاحي، بعد دفع أجور الشحن والرسوم المحلية، إلى المرسل إليه المذكور: سُلّمت البوليصة في بلد الشحن (إفراج برقي)، فلا أصل يُسلَّم."),
-    you: b("You issue it once the freight and local charges are paid, to the consignee named: the bill was surrendered at origin (telex release), so no original is handed over.", "تصدرونه بعد دفع أجور الشحن والرسوم المحلية، إلى المرسل إليه المذكور: سُلّمت البوليصة في بلد الشحن (إفراج برقي)، فلا أصل يُسلَّم.") },
-  swb: { who: b("The shipping agent, once the freight and local charges are paid, to the consignee the sea waybill names, with no original.", "الوكيل الملاحي، بعد دفع أجور الشحن والرسوم المحلية، إلى المرسل إليه المسمّى في البوليصة البحرية غير القابلة للتداول، دون أصل."),
-    you: b("You issue it once the freight and local charges are paid, to the consignee the sea waybill names, with no original.", "تصدرونه بعد دفع أجور الشحن والرسوم المحلية، إلى المرسل إليه المسمّى في البوليصة البحرية غير القابلة للتداول، دون أصل.") },
-  ebl: { who: b("The shipping agent, once the freight and local charges are paid, against the eBL surrendered for delivery.", "الوكيل الملاحي، بعد دفع أجور الشحن والرسوم المحلية، مقابل تسليم البوليصة الإلكترونية لاستلام البضاعة."),
-    you: b("You issue it once the freight and local charges are paid, against the eBL surrendered for delivery.", "تصدرونه بعد دفع أجور الشحن والرسوم المحلية، مقابل تسليم البوليصة الإلكترونية لاستلام البضاعة.") },
+  paper: { who: b("The shipping agent, once the freight and local charges are paid: against an original bill of lading, endorsed where it is made out to order, with a Civil ID copy.", "الوكيل الملاحي، بعد دفع أجور الشحن والرسوم المحلية: مقابل أصل سند الشحن، مظهّراً إن كان لأمر، مع صورة البطاقة المدنية."),
+    you: b("You issue it once the freight and local charges are paid: against an original bill of lading, endorsed where it is made out to order, with a Civil ID copy.", "تصدرونه بعد دفع أجور الشحن والرسوم المحلية: مقابل أصل سند الشحن، مظهّراً إن كان لأمر، مع صورة البطاقة المدنية.") },
+  telex: { who: b("The shipping agent, once the freight and local charges are paid, to the consignee named: the bill was surrendered at origin (telex release), so no original is handed over.", "الوكيل الملاحي، بعد دفع أجور الشحن والرسوم المحلية، إلى المرسل إليه المذكور: سُلّم سند الشحن في بلد الشحن (إفراج برقي)، فلا أصل يُسلَّم."),
+    you: b("You issue it once the freight and local charges are paid, to the consignee named: the bill was surrendered at origin (telex release), so no original is handed over.", "تصدرونه بعد دفع أجور الشحن والرسوم المحلية، إلى المرسل إليه المذكور: سُلّم سند الشحن في بلد الشحن (إفراج برقي)، فلا أصل يُسلَّم.") },
+  swb: { who: b("The shipping agent, once the freight and local charges are paid, to the consignee the sea waybill names, with no original.", "الوكيل الملاحي، بعد دفع أجور الشحن والرسوم المحلية، إلى المرسل إليه المسمّى في مستند الشحن البحري غير القابل للتداول، دون أصل."),
+    you: b("You issue it once the freight and local charges are paid, to the consignee the sea waybill names, with no original.", "تصدرونه بعد دفع أجور الشحن والرسوم المحلية، إلى المرسل إليه المسمّى في مستند الشحن البحري غير القابل للتداول، دون أصل.") },
+  ebl: { who: b("The shipping agent, once the freight and local charges are paid, against the eBL surrendered for delivery.", "الوكيل الملاحي، بعد دفع أجور الشحن والرسوم المحلية، مقابل تسليم سند الشحن الإلكتروني لاستلام البضاعة."),
+    you: b("You issue it once the freight and local charges are paid, against the eBL surrendered for delivery.", "تصدرونه بعد دفع أجور الشحن والرسوم المحلية، مقابل تسليم سند الشحن الإلكتروني لاستلام البضاعة.") },
 };
 /** The transport document a file's consignee is named on, by its mode and bill. */
 const carriedOn = (s: Pick<Shipment, "mode" | "billKind">): Bi =>
-  s.mode === "air" ? b("air waybill", "بوليصة الشحن الجوي") : s.mode === "land" ? b("road consignment note", "سند النقل البري") : s.billKind === "swb" ? b("sea waybill", "البوليصة البحرية غير القابلة للتداول") : b("bill of lading", "البوليصة");
+  s.mode === "air" ? b("air waybill", "وثيقة الشحن الجوي") : s.mode === "land" ? b("road consignment note", "سند النقل البري") : s.billKind === "swb" ? b("sea waybill", "مستند الشحن البحري غير القابل للتداول") : b("bill of lading", "سند الشحن");
 
 /**
  * A document's sheet as it reads on one file: the transport document the parties agreed (a sea waybill's own sheet, an
@@ -455,8 +455,8 @@ export function sheetOn(st: Pick<State, "docs" | "orgs">, s: Shipment, type: Doc
 
 /** A forwarder asked for the transport document: the line's or airline's, or its own house bill where it consolidates. */
 const BY_FORWARDER: Record<"sea" | "air", Bi> = {
-  sea: b("The shipping line issues it, or you do, as a house bill under its master bill where you consolidate the cargo.", "يصدرها الخط الملاحي، أو تصدرونها أنتم بوليصةً فرعية تحت بوليصته الرئيسية حيث تجمّعون البضاعة."),
-  air: b("The airline issues it, or you do, as a house air waybill where you consolidate the cargo.", "تصدرها شركة الطيران، أو تصدرونها أنتم بوليصةً جوية فرعية حيث تجمّعون البضاعة."),
+  sea: b("The shipping line issues it, or you do, as a house bill under its master bill where you consolidate the cargo.", "يصدره الخط الملاحي، أو تصدرونه أنتم سند شحن فرعياً تحت سند الشحن الرئيسي الصادر عنه حيث تجمّعون البضاعة."),
+  air: b("The airline issues it, or you do, as a house air waybill where you consolidate the cargo.", "تصدرها شركة الطيران، أو تصدرونها أنتم وثيقة شحن جوي فرعية حيث تجمّعون البضاعة."),
 };
 
 /**

@@ -18,7 +18,7 @@ export function ReceiveBills({ s, me, open, onClose }: { s: Shipment; me: Me; op
   if (!owed) return null;
   const what = originalsWhat(s, owed), sent = s.originalsSent;
   return (
-    <Modal open={open} onClose={onClose} title={tx("Record the original bills of lading received", "سجّلوا استلام أصول بوليصة الشحن")}
+    <Modal open={open} onClose={onClose} title={tx("Record the original bills of lading received", "سجّلوا استلام أصول سند الشحن")}
       footer={<>
         <button onClick={onClose} className={btn.secondary}>{tx("Cancel", "إلغاء")}</button>
         <button onClick={() => { receiveBills(me.actor, s.id); onClose(); }} className={btn.primary}>{tx("Record them received", "سجّلوا استلامها")}</button>

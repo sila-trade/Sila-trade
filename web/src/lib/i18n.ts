@@ -58,7 +58,7 @@ export const DICT = {
   navDrafts: { en: "Drafts", ar: "المسودات" },
   navSent: { en: "Sent", ar: "المرسل" },
   navArchive: { en: "Archive", ar: "الأرشيف" },
-  navEbl: { en: "Bills of lading", ar: "بوالص الشحن" },
+  navEbl: { en: "Bills of lading", ar: "سندات الشحن" },
   navFilings: { en: "Customs filings", ar: "البيانات الجمركية" },
   navContacts: { en: "Contacts", ar: "جهات الاتصال" },
   navCompany: { en: "Company & users", ar: "الشركة والمستخدمون" },
@@ -80,7 +80,7 @@ export const DICT = {
 
   // common
   search: { en: "Search", ar: "بحث" },
-  searchPh: { en: "Search documents, B/L numbers, companies…", ar: "ابحثوا عن مستندات، أرقام بوالص، شركات…" },
+  searchPh: { en: "Search documents, B/L numbers, companies…", ar: "ابحثوا عن مستندات، أرقام سندات شحن، شركات…" },
   newEnvelope: { en: "New envelope", ar: "مظروف جديد" },
   newFiling: { en: "New filing", ar: "بيان جديد" },
   viewAll: { en: "View all", ar: "عرض الكل" },

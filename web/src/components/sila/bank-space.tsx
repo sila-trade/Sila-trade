@@ -250,7 +250,7 @@ export function RecordBankRelease({ s, me, open, onClose }: { s: Shipment; me: M
   const [signing, setSigning] = useState(false);
   const bank = L(me.st.orgs[s.bank ?? ""]?.short ?? { en: "", ar: "" });
   const ok = !!ref.trim() && !!on && on <= today && on >= from;
-  const given = s.mode === "sea" && (s.billKind ?? "paper") === "paper" ? tx("the bill of lading endorsed to you, or its release letter", "بتظهير بوليصة الشحن إليكم أو بخطاب الإفراج") : tx("its release letter", "بخطاب الإفراج");
+  const given = s.mode === "sea" && (s.billKind ?? "paper") === "paper" ? tx("the bill of lading endorsed to you, or its release letter", "بتظهير سند الشحن إليكم أو بخطاب الإفراج") : tx("its release letter", "بخطاب الإفراج");
   const how = s.payment === "lc" ? tx("once you settled under the credit", "بعد تسويتكم بموجب الاعتماد") : s.collection === "da" ? tx("against your acceptance of the draft", "مقابل قبولكم الكمبيالة") : tx("against your payment", "مقابل سدادكم");
   return (<>
     <Modal open={open && !signing} onClose={onClose} title={tx(`Record the release by ${bank}`, `سجّلوا إفراج ${bank}`)}
@@ -301,7 +301,7 @@ export function RecordGuarantee({ s, me, open, onClose }: { s: Shipment; me: Me;
         <button disabled={!ok} onClick={() => setSigning(true)} className={btn.primary}>{tx("Review and sign", "راجعوا ووقّعوا")}</button>
       </>}>
       <div className="space-y-3">
-        <p className="text-[13px] text-muted">{tx(`The goods are in and the original bills of lading are still with ${bank}. Its shipping guarantee to the carrier lets ${agent} issue the delivery order without an original. Give the bank's reference for it, as on the guarantee.`, `وصلت البضاعة وأصول بوليصة الشحن ما زالت لدى ${bank}. ويتيح ضمانه الملاحي للناقل أن تصدر ${agent} إذن التسليم دون أصل. أدخلوا مرجع البنك له كما في الضمان.`)}</p>
+        <p className="text-[13px] text-muted">{tx(`The goods are in and the original bills of lading are still with ${bank}. Its shipping guarantee to the carrier lets ${agent} issue the delivery order without an original. Give the bank's reference for it, as on the guarantee.`, `وصلت البضاعة وأصول سند الشحن ما زالت لدى ${bank}. ويتيح ضمانه الملاحي للناقل أن تصدر ${agent} إذن التسليم دون أصل. أدخلوا مرجع البنك له كما في الضمان.`)}</p>
         {s.payment === "lc" && <p className="text-[13px] text-muted">{tx("Under a credit, banks issue it against your undertaking to take up the documents whatever their discrepancies.", "وفي الاعتماد المستندي تصدره البنوك مقابل تعهدكم بقبول المستندات أياً كانت مخالفاتها.")}</p>}
         <div className="grid gap-3 sm:grid-cols-2">
           <div><label className={label} htmlFor="sg-ref">{tx("The bank's reference", "مرجع البنك")}</label><input id="sg-ref" value={ref} maxLength={80} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr")} /></div>
@@ -332,14 +332,14 @@ export function ReturnGuarantee({ s, me, open, onClose }: { s: Shipment; me: Me;
   const agent = L(me.st.orgs[s.agent ?? ""]?.short ?? { en: "the shipping agent", ar: "الوكيل الملاحي" });
   const isAgent = me.org.id === s.agent;
   return (
-    <Modal open={open} onClose={onClose} title={isAgent ? tx("Record the original bill of lading taken", "سجّلوا تسلّم أصل بوليصة الشحن") : tx("Record the original bill of lading handed in", "سجّلوا تسليم أصل بوليصة الشحن")}
+    <Modal open={open} onClose={onClose} title={isAgent ? tx("Record the original bill of lading taken", "سجّلوا تسلّم أصل سند الشحن") : tx("Record the original bill of lading handed in", "سجّلوا تسليم أصل سند الشحن")}
       footer={<>
         <button onClick={onClose} className={btn.secondary}>{tx("Cancel", "إلغاء")}</button>
         <button onClick={() => { returnGuarantee(me.actor, s.id); onClose(); }} className={btn.primary}>{tx("Record it", "سجّلوه")}</button>
       </>}>
       <p className="text-[13px] text-muted">{isAgent
-        ? tx(`You took an original bill of lading for the goods delivered against ${owns(bank)} shipping guarantee ${g.ref}: you return the guarantee to the bank.`, `تسلّمتم أصل بوليصة الشحن عن البضاعة المسلّمة مقابل الضمان الملاحي ${g.ref} من ${bank}: وتعيدون الضمان إلى البنك.`)
-        : tx(`You handed ${agent} an original bill of lading endorsed by you, for the goods delivered against ${owns(bank)} shipping guarantee ${g.ref}: it returns the guarantee to the bank.`, `سلّمتم ${agent} أصل بوليصة الشحن مظهّراً منكم، عن البضاعة المسلّمة مقابل الضمان الملاحي ${g.ref} من ${bank}: فتعيد الضمان إلى البنك.`)}</p>
+        ? tx(`You took an original bill of lading for the goods delivered against ${owns(bank)} shipping guarantee ${g.ref}: you return the guarantee to the bank.`, `تسلّمتم أصل سند الشحن عن البضاعة المسلّمة مقابل الضمان الملاحي ${g.ref} من ${bank}: وتعيدون الضمان إلى البنك.`)
+        : tx(`You handed ${agent} an original bill of lading endorsed by you, for the goods delivered against ${owns(bank)} shipping guarantee ${g.ref}: it returns the guarantee to the bank.`, `سلّمتم ${agent} أصل سند الشحن مظهّراً منكم، عن البضاعة المسلّمة مقابل الضمان الملاحي ${g.ref} من ${bank}: فتعيد الضمان إلى البنك.`)}</p>
     </Modal>
   );
 }
@@ -367,7 +367,7 @@ export function SellerBankLine({ s, me }: { s: Shipment; me: Me }) {
   const link = named && !bankJoined(me.st, s, named.id) ? me.st.requests.find((r) => r.shipment === s.id && r.to === named.id && r.from === s.exporter && r.state === "open") : undefined;
   if (named) return (
     <div className="space-y-1.5 text-[12.5px] text-muted">
-      <p>{tx(`You present through ${L(named.name)}.`, `تقدّمون عبر ${L(named.name)}.`)}{named.verified !== "verified" && tx(" The eBL passes to it once Sila has verified it.", " تنتقل إليه البوليصة الإلكترونية بعد أن توثّقه صلة.")}</p>
+      <p>{tx(`You present through ${L(named.name)}.`, `تقدّمون عبر ${L(named.name)}.`)}{named.verified !== "verified" && tx(" The eBL passes to it once Sila has verified it.", " ينتقل إليه سند الشحن الإلكتروني بعد أن توثّقه صلة.")}</p>
       {link && (() => {
         const url = `${location.origin}/request/?t=${link.token}`, m = requestMessage(me.st, s, link, url);
         return <>

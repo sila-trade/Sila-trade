@@ -15,7 +15,7 @@ export const SITE_NAV: NavMenu[] = [
     key: "platform", title: b("Platform", "المنصة"), items: [
       { href: "/platform/shipment-files/", icon: FileStack, title: b("Shipment files", "ملفات الشحنات"), desc: b("One file per shipment, shared by every party", "ملف واحد لكل شحنة تعمل عليه كل الأطراف") },
       { href: "/platform/checks/", icon: FileCheck2, title: b("Document checks", "فحص المستندات"), desc: b("Each document checked against the rest of the file", "كل مستند يُفحص مقابل بقية الملف") },
-      { href: "/platform/ebl/", icon: Anchor, title: b("Electronic bills of lading", "بوالص الشحن الإلكترونية"), desc: b("Title passed by signature, across platforms", "الملكية تنتقل بالتوقيع وعبر المنصات") },
+      { href: "/platform/ebl/", icon: Anchor, title: b("Electronic bills of lading", "سندات الشحن الإلكترونية"), desc: b("Title passed by signature, across platforms", "الملكية تنتقل بالتوقيع وعبر المنصات") },
       { href: "/platform/security/", icon: ShieldCheck, title: b("Security and trust", "الأمان والثقة"), desc: b("Signed records anyone can verify", "سجلات موقّعة يمكن لأي شخص التحقق منها") },
     ],
   },

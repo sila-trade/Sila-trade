@@ -159,7 +159,7 @@ export default function Organisations() {
             <div><label className={label} htmlFor="o-code">{tx("Carrier code", "رمز الناقل")}</label><input id="o-code" maxLength={4} value={f.carrierCode} onChange={(e) => setF({ ...f, carrierCode: e.target.value.toUpperCase() })} className={cx(field, "ltr font-mono")} /></div>
             <div><label className={label} htmlFor="o-list">{tx("Code list", "قائمة الرموز")}</label>
               <select id="o-list" value={f.carrierProvider} onChange={(e) => setF({ ...f, carrierProvider: e.target.value as "SMDG" | "NMFTA" })} className={field}><option value="SMDG">{tx("SMDG (shipping lines)", "SMDG (الخطوط الملاحية)")}</option><option value="NMFTA">{tx("SCAC, NMFTA (NVOCCs)", "SCAC من NMFTA (الناقلون غير المشغّلين للسفن)")}</option></select></div>
-            <div className="sm:col-span-2"><label className={label} htmlFor="o-terms">{tx("Standard terms printed on its bills", "الشروط المعتادة على بوالصها")}</label><textarea id="o-terms" rows={3} value={f.terms} onChange={(e) => setF({ ...f, terms: e.target.value })} className={field} /></div>
+            <div className="sm:col-span-2"><label className={label} htmlFor="o-terms">{tx("Standard terms printed on its bills", "الشروط المعتادة على سندات الشحن الصادرة عنها")}</label><textarea id="o-terms" rows={3} value={f.terms} onChange={(e) => setF({ ...f, terms: e.target.value })} className={field} /></div>
             <ModesField value={f.modes} onChange={(modes) => setF({ ...f, modes })} />
           </>}
         </div>

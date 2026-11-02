@@ -16,7 +16,7 @@ export default function About() {
           <Card icon={Compass} title={tx("A record of every action", "سجل لكل إجراء")}>{tx("Every action is recorded in the file's history; legally binding acts are signed.", "يُسجَّل كل إجراء في سجل الملف، وتُوقَّع الإجراءات الملزمة قانونياً.")}</Card>
           <Card icon={ShieldCheck} title={tx("Decisions stay with their owners", "القرار لأصحابه")}>{tx("Customs, the agencies and banks decide in their own systems.", "تتخذ الجمارك والجهات الحكومية والبنوك قراراتها في أنظمتها.")}</Card>
           <Card icon={Globe2} title={tx("Every mode, every origin", "كل وسيلة نقل وكل منشأ")}>{tx("Sea, air and land, from any origin.", "بحراً وجواً وبراً، ومن أي بلد منشأ.")}</Card>
-          <Card icon={Handshake} title={tx("Partners over rivals", "الشراكة لا المنافسة")}>{tx("We connect with carriers, eBL platforms and chambers rather than compete with them.", "نتعاون مع الناقلين ومنصات البوالص الإلكترونية وغرف التجارة بدلاً من منافستهم.")}</Card>
+          <Card icon={Handshake} title={tx("Partners over rivals", "الشراكة لا المنافسة")}>{tx("We connect with carriers, eBL platforms and chambers rather than compete with them.", "نتعاون مع الناقلين ومنصات سندات الشحن الإلكترونية وغرف التجارة بدلاً من منافستهم.")}</Card>
           <Card icon={Languages} title={tx("Arabic and English", "العربية والإنجليزية")}>{tx("Every screen and notice works in both, equally.", "كل شاشة وكل إشعار متاح باللغتين على حد سواء.")}</Card>
         </div>
       </Section>

@@ -29,7 +29,7 @@ export default function Banks() {
         { icon: Upload, title: tx("Upload what you issue", "ارفعوا ما تصدرونه"), line: tx("The importer can ask you to upload the letter of credit through the same link.", "يستطيع المستورد أن يطلب منكم رفع الاعتماد عبر الرابط نفسه.") },
         { icon: FileStack, title: tx("One PDF to verify", "ملف PDF واحد للتحقق"), line: tx("A document set with each document's fingerprint, verifiable by its reference.", "مجموعة مستندات ببصمة كل مستند، يُتحقق منها بمرجعها.") },
         { icon: MessageSquareText, title: tx("Questions to the importer", "أسئلتكم إلى المستورد"), line: tx("Through the same link, kept with the file.", "عبر الرابط نفسه، وتبقى مع الملف.") },
-        { icon: Anchor, title: tx("Title in step with payment", "انتقال الملكية مرتبط بالدفع"), line: tx("The file shows who holds the eBL, or where the paper originals are.", "يُظهر الملف من يحمل البوليصة الإلكترونية أو أين الأصول الورقية.") },
+        { icon: Anchor, title: tx("Title in step with payment", "انتقال الملكية مرتبط بالدفع"), line: tx("The file shows who holds the eBL, or where the paper originals are.", "يُظهر الملف من يحمل سند الشحن الإلكتروني أو أين الأصول الورقية.") },
         { icon: Landmark, title: tx("The examination stays yours", "الفحص يبقى لكم"), line: tx("Sila's check is for reference; you examine and pay in your own systems.", "فحص صلة للاسترشاد فقط، أما الفحص والدفع فيجريان في أنظمتكم.") },
       ]}
       end={{ title: tx("Receive your next shipment's documents through Sila", "تسلّم مستندات شحنتكم القادمة عبر صلة"), sub: tx("We show your trade finance team a shipment file.", "نعرض على فريق تمويل التجارة لديكم ملف شحنة.") }} />

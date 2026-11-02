@@ -620,16 +620,16 @@ function AccountCard({ org, token }: { org: Org; token: string }) {
   // a bank's account is opened by Sila's team, once the bank gets in touch
   if (org.kind === "bank") return (
     <Card id="register" className="mt-6 border-sea-300 p-6">
-      <h2 className="text-[15px] font-semibold">{tx("An account for the electronic bill of lading", "حساب لبوليصة الشحن الإلكترونية")}</h2>
-      <p className="mt-1 text-[12.5px] text-muted">{tx("This shipment's bill of lading is electronic (an eBL): it is held and passed only between companies with an account on Sila. Sila's team opens a bank's account: get in touch at ", "بوليصة شحن هذه الشحنة إلكترونية: لا تُحاز ولا تنتقل إلا بين شركات لها حساب في صلة. يفتح فريق صلة حسابات البنوك: تواصلوا معنا على ")}<ContactLink />{tx(". Send your documents here meanwhile.", ". وأرسلوا مستنداتكم هنا في الأثناء.")}</p>
+      <h2 className="text-[15px] font-semibold">{tx("An account for the electronic bill of lading", "حساب لسند الشحن الإلكتروني")}</h2>
+      <p className="mt-1 text-[12.5px] text-muted">{tx("This shipment's bill of lading is electronic (an eBL): it is held and passed only between companies with an account on Sila. Sila's team opens a bank's account: get in touch at ", "سند شحن هذه الشحنة إلكتروني: لا يُحمل ولا ينتقل إلا بين شركات لها حساب في صلة. يفتح فريق صلة حسابات البنوك: تواصلوا معنا على ")}<ContactLink />{tx(". Send your documents here meanwhile.", ". وأرسلوا مستنداتكم هنا في الأثناء.")}</p>
     </Card>
   );
   return (
     <Card id="register" className="mt-6 border-sea-300 p-6">
       {claimed ? <Claimed org={org} /> : (
         <>
-          <h2 className="text-[15px] font-semibold">{tx("Register for the electronic bill of lading", "سجّلوا لبوليصة الشحن الإلكترونية")}</h2>
-          <p className="mt-1 text-[12.5px] text-muted">{tx("This shipment's bill of lading is electronic (an eBL): it is issued, held and passed only between companies registered on Sila. Send your documents here now; register before you issue, hold or pass the eBL.", "بوليصة شحن هذه الشحنة إلكترونية: لا تُصدر ولا تُحاز ولا تنتقل إلا بين شركات مسجّلة في صلة. أرسلوا مستنداتكم هنا الآن، وسجّلوا قبل أن تصدروا البوليصة أو تحوزوها أو تنقلوها.")}</p>
+          <h2 className="text-[15px] font-semibold">{tx("Register for the electronic bill of lading", "سجّلوا لسند الشحن الإلكتروني")}</h2>
+          <p className="mt-1 text-[12.5px] text-muted">{tx("This shipment's bill of lading is electronic (an eBL): it is issued, held and passed only between companies registered on Sila. Send your documents here now; register before you issue, hold or pass the eBL.", "سند شحن هذه الشحنة إلكتروني: لا يُصدر ولا يُحمل ولا ينتقل إلا بين شركات مسجّلة في صلة. أرسلوا مستنداتكم هنا الآن، وسجّلوا قبل أن تصدروا سند الشحن أو تحملوه أو تنقلوه.")}</p>
           <div className="mt-4 grid gap-3 sm:grid-cols-3">
             <div><label className={label}>{tx("Company", "الشركة")}</label><input readOnly aria-label={tx("Company", "الشركة")} value={L(org.name)} className={cx(field, "bg-surface-2")} /></div>
             <div><label className={label}>{tx("E-mail", "البريد")}</label><input readOnly aria-label={tx("E-mail", "البريد")} value={org.email} className={cx(field, "ltr bg-surface-2")} /></div>
@@ -945,7 +945,7 @@ function BlAction({ s, href }: { s: Shipment; href: string }) {
   const tx = useTx();
   const state = s.bl?.state;
   if (state === "checking") return <span className="text-[12.5px] text-muted">{tx("With the shipper to check", "لدى الشاحن للمراجعة")}</span>;
-  return <Link href={href} className={cx(btn.primary, "px-3 py-1.5")}><FilePen className="size-4" />{!s.bl ? tx("Issue the eBL in Sila", "أصدروا البوليصة الإلكترونية في صلة")
+  return <Link href={href} className={cx(btn.primary, "px-3 py-1.5")}><FilePen className="size-4" />{!s.bl ? tx("Issue the eBL in Sila", "أصدروا سند الشحن الإلكتروني في صلة")
     : s.bl.doc ? (state === "changes" ? tx("Make the change", "أجروا التعديل") : tx("Amend it", "عدّلوها"))
     : state === "approved" ? tx("Issue it", "أصدروها") : state === "changes" ? tx("Make the change", "أجروا التعديل") : tx("Continue", "تابعوا")}</Link>;
 }
@@ -995,10 +995,10 @@ function CarriageLine({ s, me }: { s: Shipment; me: Me }) {
   if (shipped(s) || (s.payment === "lc" && creditOf(me.st, s)) || (!sea && s.mode !== "land")) return null;
   const set = (c: { bulk?: boolean; multimodal?: boolean }) => { try { setErr(""); setCarriage(me.actor, s.id, c); } catch (e) { setErr(problemText(e, tx)); } };
   const [now, ask, then, next] = sea
-    ? s.bulk ? [tx("In bulk on a chartered vessel, under a charter party bill of lading.", "سائبة على سفينة مستأجرة، بموجب بوليصة شحن مشارطة إيجار."), tx("In containers after all?", "في حاويات بدلاً من ذلك؟"), "", { bulk: false }]
-      : [tx("In containers.", "في حاويات."), tx("In bulk, on a chartered vessel?", "سائبة، على سفينة مستأجرة؟"), tx("The transport document becomes a charter party bill of lading, with a weight certificate in place of the packing list.", "يصبح مستند النقل بوليصة شحن مشارطة إيجار، مع شهادة وزن بدلاً من قائمة التعبئة."), { bulk: true }]
-    : s.multimodal ? [tx("Under one multimodal bill of lading from origin.", "بموجب بوليصة شحن واحدة متعددة الوسائط من بلد الشحن."), tx("The truck's consignment note instead?", "إشعار شحن الشاحنة بدلاً منها؟"), "", { multimodal: false }]
-      : [tx("By road, under the truck's consignment note.", "براً، بموجب إشعار شحن الشاحنة."), tx("One multimodal bill of lading from origin?", "بوليصة شحن واحدة متعددة الوسائط من بلد الشحن؟"), tx("By sea to a GCC port and on by truck, on one bill in place of the road consignment note.", "بحراً إلى ميناء خليجي ثم بالشاحنة، ببوليصة واحدة بدلاً من إشعار الشحن البري."), { multimodal: true }];
+    ? s.bulk ? [tx("In bulk on a chartered vessel, under a charter party bill of lading.", "سائبة على سفينة مستأجرة، بسند شحن صادر بموجب مشارطة إيجار."), tx("In containers after all?", "في حاويات بدلاً من ذلك؟"), "", { bulk: false }]
+      : [tx("In containers.", "في حاويات."), tx("In bulk, on a chartered vessel?", "سائبة، على سفينة مستأجرة؟"), tx("The transport document becomes a charter party bill of lading, with a weight certificate in place of the packing list.", "يصبح مستند النقل سند شحن بموجب مشارطة إيجار، مع شهادة وزن بدلاً من قائمة التعبئة."), { bulk: true }]
+    : s.multimodal ? [tx("Under one multimodal bill of lading from origin.", "بموجب سند شحن واحد متعدد الوسائط من بلد الشحن."), tx("The truck's consignment note instead?", "إشعار شحن الشاحنة بدلاً منها؟"), "", { multimodal: false }]
+      : [tx("By road, under the truck's consignment note.", "براً، بموجب إشعار شحن الشاحنة."), tx("One multimodal bill of lading from origin?", "سند شحن واحد متعدد الوسائط من بلد الشحن؟"), tx("By sea to a GCC port and on by truck, on one bill in place of the road consignment note.", "بحراً إلى ميناء خليجي ثم بالشاحنة، بسند شحن واحد بدلاً من إشعار الشحن البري."), { multimodal: true }];
   return (
     <div id="carriage" className="mt-6 rounded-lg bg-ice-50 px-4 py-3 text-[12.5px]">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -1090,22 +1090,22 @@ function EblHeld({ s, me }: { s: Shipment; me: Me }) {
       ? tx(`Surrendered to you for delivery by ${name(given?.by ?? "")}, ${fmtDate(given?.at, lang)}.`, `سلّمها إليكم ${name(given?.by ?? "")} لاستلام البضاعة، ${fmtDate(given?.at, lang)}.`)
       : tx(`Surrendered to ${name(e.holder)} for delivery.`, `سُلّمت إلى ${name(e.holder)} لاستلام البضاعة.`))
     : askedMe ? undefined
-    : ask ? (ask.why === "paper" ? tx(`Paper originals asked of ${name(ask.to)}; waiting for its answer.`, `طُلبت أصول ورقية من ${name(ask.to)}؛ بانتظار ردّه.`) : tx(`Surrender asked of ${name(ask.to)}; waiting for its answer.`, `طُلب من ${name(ask.to)} تسلّم البوليصة؛ بانتظار ردّه.`))
+    : ask ? (ask.why === "paper" ? tx(`Paper originals asked of ${name(ask.to)}; waiting for its answer.`, `طُلبت أصول ورقية من ${name(ask.to)}؛ بانتظار ردّه.`) : tx(`Surrender asked of ${name(ask.to)}; waiting for its answer.`, `طُلب من ${name(ask.to)} تسلّم سند الشحن؛ بانتظار ردّه.`))
     : e.state !== "active" ? tx("No longer active on Sila.", "لم تعد سارية في صلة.")
     : had || org === s.exporter ? tx(`Passed on; now with ${name(e.holder)}.`, `نُقلت؛ وهي الآن لدى ${name(e.holder)}.`)
     : tx(`With ${name(e.holder)}: it comes to you when they pass it on.`, `لدى ${name(e.holder)}: تصلكم عندما ينقلونها.`);
   return (
     <Card id="ebl" className={cx("mt-6", (held || askedMe) && "border-sea-300")}>
-      <CardHeader title={held ? tx("You hold the eBL for this shipment", "لديكم البوليصة الإلكترونية لهذه الشحنة")
-        : askedMe ? (ask!.why === "paper" ? tx("Paper originals asked of you", "طُلبت منكم أصول ورقية") : tx("The eBL surrendered to you for delivery", "البوليصة الإلكترونية المسلّمة إليكم لاستلام البضاعة"))
-        : tx("The eBL for this shipment", "البوليصة الإلكترونية لهذه الشحنة")} sub={sub} />
+      <CardHeader title={held ? tx("You hold the eBL for this shipment", "لديكم سند الشحن الإلكتروني لهذه الشحنة")
+        : askedMe ? (ask!.why === "paper" ? tx("Paper originals asked of you", "طُلبت منكم أصول ورقية") : tx("The eBL surrendered to you for delivery", "سند الشحن الإلكتروني المسلّم إليكم لاستلام البضاعة"))
+        : tx("The eBL for this shipment", "سند الشحن الإلكتروني لهذه الشحنة")} sub={sub} />
       {held && <div className="px-5 py-4"><TitlePass s={s} doc={doc} me={me} /></div>}
       {askedMe && <div className="px-5 py-4"><SurrenderAnswer s={s} me={me} doc={doc} /></div>}
       {/* surrendered to this agent: the bill's particulars it issues the delivery order against */}
       {((e.state === "surrendered" && e.holder === org) || (askedMe && ask!.why === "delivery")) && (
         <dl className="grid grid-cols-1 gap-x-6 gap-y-2 border-t border-line px-5 py-4 text-[12.5px] sm:grid-cols-2">
           {([
-            [tx("eBL", "البوليصة"), doc.number, true],
+            [tx("eBL", "سند الشحن"), doc.number, true],
             [tx("Vessel and voyage", "السفينة والرحلة"), [doc.vessel, doc.voyage].filter(Boolean).join(" · "), true],
             [tx("Containers", "الحاويات"), doc.container ?? "", true],
             [tx("Packages · gross weight", "الطرود · الوزن القائم"), [doc.packages !== undefined ? tx(`${doc.packages} packages`, `${doc.packages} طرد`) : "", doc.grossKg !== undefined ? tx(`${doc.grossKg.toLocaleString("en-GB")} kg`, `${doc.grossKg.toLocaleString("en-GB")} كغ`) : ""].filter(Boolean).join(" · "), false],

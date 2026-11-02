@@ -48,7 +48,7 @@ export function Lookup({ files: visible, Row, examples }: { files: Shipment[]; R
   return (
     <>
       <PageHeader title={tx("Look up and verify", "ابحثوا وتحققوا")}
-        sub={tx("Declaration, B/L, AWB, road note, container, plate or document number.", "رقم البيان أو البوليصة أو بوليصة الشحن الجوي أو سند النقل البري أو الحاوية أو اللوحة أو المستند.")} />
+        sub={tx("Declaration, B/L, AWB, road note, container, plate or document number.", "رقم البيان أو سند الشحن أو وثيقة الشحن الجوي أو سند النقل البري أو الحاوية أو اللوحة أو المستند.")} />
 
       <Card className="mb-6 p-5">
         <form onSubmit={(e) => { e.preventDefault(); run(q); }} className="flex flex-col gap-3 sm:flex-row">

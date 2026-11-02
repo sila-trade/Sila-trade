@@ -16,15 +16,15 @@ export function useKinds(pay?: Shipment["payment"], collection?: Shipment["colle
   const tx = useTx();
   const { L } = useT();
   return {
-    ebl: { name: tx("eBL to order", "بوليصة إلكترونية لأمر"), hint: pay === "lc"
+    ebl: { name: tx("eBL to order", "سند شحن إلكتروني لأمر"), hint: pay === "lc"
       ? tx("Title passes by endorsement in Sila: the shipper to its bank with the credit's documents, between the banks, then the buyer's bank to the buyer.", "تنتقل الملكية بالتظهير في صلة: من الشاحن إلى بنكه مع مستندات الاعتماد، ثم بين البنكين، ثم من بنك المشتري إلى المشتري.")
       : pay === "cad"
         ? collection === "da"
           ? tx("Title passes by endorsement in Sila: the shipper to its bank for collection, then to the collecting bank, which endorses it to the buyer on acceptance of the draft.", "تنتقل الملكية بالتظهير في صلة: من الشاحن إلى بنكه للتحصيل، ثم إلى البنك المحصِّل الذي يظهّرها إلى المشتري عند قبول الكمبيالة.")
           : tx("Title passes by endorsement in Sila: the shipper to its bank for collection, then to the collecting bank, which endorses it to the buyer on payment.", "تنتقل الملكية بالتظهير في صلة: من الشاحن إلى بنكه للتحصيل، ثم إلى البنك المحصِّل الذي يظهّرها إلى المشتري عند الدفع.")
         : tx("Title passes by endorsement in Sila: the shipper holds it until paid, then endorses it to the buyer.", "تنتقل الملكية بالتظهير في صلة: يحتفظ بها الشاحن حتى الدفع ثم يظهّرها إلى المشتري.") },
-    swb: { name: tx("Sea waybill", "بوليصة بحرية غير قابلة للتداول"), hint: pay === "lc" || pay === "cad" ? L(billHint("swb", pay)) : tx("No title and no originals: the agent releases to the named consignee. For goods already paid for.", "لا ملكية ولا أصول: يسلّم الوكيل البضاعة إلى المرسل إليه المسمّى. للبضاعة المدفوعة مسبقاً.") },
-    paper: { name: tx("Paper bill of lading", "بوليصة ورقية"), hint: tx("Printed for you to sign; the originals travel by courier or through the banks, or are surrendered at origin, tracked in the file.", "تُطبع لتوقّعها، وتنتقل الأصول بالبريد السريع أو عبر البنوك أو تُسلَّم في بلد الشحن، ويتابعها الملف.") },
+    swb: { name: tx("Sea waybill", "مستند الشحن البحري غير القابل للتداول"), hint: pay === "lc" || pay === "cad" ? L(billHint("swb", pay)) : tx("No title and no originals: the agent releases to the named consignee. For goods already paid for.", "لا ملكية ولا أصول: يسلّم الوكيل البضاعة إلى المرسل إليه المسمّى. للبضاعة المدفوعة مسبقاً.") },
+    paper: { name: tx("Paper bill of lading", "سند شحن ورقي"), hint: tx("Printed for you to sign; the originals travel by courier or through the banks, or are surrendered at origin, tracked in the file.", "تُطبع لتوقّعها، وتنتقل الأصول بالبريد السريع أو عبر البنوك أو تُسلَّم في بلد الشحن، ويتابعها الملف.") },
   } satisfies Record<BlKind, { name: string; hint: string }>;
 }
 
@@ -45,7 +45,7 @@ export function BlPaper({ f, st, kind, className }: { f: BlForm; st: State; kind
     return `${order ? tx("To the order of ", "لأمر ") : ""}${L(o.name)}${city ? `, ${city}` : ""}${country && !city.includes(country) ? `, ${country}` : ""}`;
   };
   const k = kind ?? f.kind ?? "ebl";
-  const title = k === "swb" ? tx("Sea waybill", "بوليصة بحرية غير قابلة للتداول") : f.house ? tx("House bill of lading", "بوليصة شحن فرعية") : tx("Bill of lading", "بوليصة شحن");
+  const title = k === "swb" ? tx("Sea waybill", "مستند الشحن البحري غير القابل للتداول") : f.house ? tx("House bill of lading", "سند شحن فرعي") : tx("Bill of lading", "سند شحن");
   const box = (head: string, body: React.ReactNode, wide = false) => (
     <div className={cx("border-line-strong px-3 py-2", wide && "col-span-2")}><div className="text-[10.5px] font-medium text-muted">{head}</div><div className="mt-0.5 text-[12px] leading-snug text-fg">{body}</div></div>
   );
@@ -94,7 +94,7 @@ export function BlPaper({ f, st, kind, className }: { f: BlForm; st: State; kind
         {box(tx("Originals", "الأصول"), k === "ebl" ? tx("One electronic original, held in Sila", "أصل إلكتروني واحد محفوظ في صلة") : k === "swb" ? tx("None: non-negotiable", "لا يوجد: غير قابلة للتداول") : f.originals ? tx(`${COUNT.en[f.originals - 1]} (${f.originals})`, `${COUNT.ar[f.originals - 1]} (${f.originals})`) : "—")}
       </div>
       <div className="border-t border-line-strong px-3 py-2 text-[10.5px] leading-relaxed text-muted">
-        {k === "ebl" ? tx("Issued electronically in Sila under Sila's eBL terms. Not valid on paper unless switched to paper by the carrier.", "صدرت إلكترونياً في صلة وفق شروط صلة للبوليصة الإلكترونية، ولا تصح ورقياً ما لم يحوّلها الناقل.")
+        {k === "ebl" ? tx("Issued electronically in Sila under Sila's eBL terms. Not valid on paper unless switched to paper by the carrier.", "صدر إلكترونياً في صلة وفق شروط صلة لسند الشحن الإلكتروني، ولا يصح ورقياً ما لم يحوّله الناقل.")
           : k === "swb" ? tx("Non-negotiable. Goods are delivered to the named consignee without surrender of an original.", "غير قابلة للتداول، وتُسلَّم البضاعة للمرسل إليه المسمّى دون تسليم أصل.")
           : tx("Shipped on board in apparent good order. One original, duly endorsed, to be surrendered for delivery.", "شُحنت على متن السفينة بحالة ظاهرية سليمة، ويُسلَّم أصل واحد مظهّر لاستلام البضاعة.")}
       </div>
@@ -151,13 +151,13 @@ export function BlFields({ f, set, s, st, readOnly }: { f: BlForm; set: (p: Part
             <div><label className={label} htmlFor="bl-delivery">{tx("Handed over at", "التسليم في")}</label>
               <select id="bl-delivery" value={f.delivery ?? "CY"} onChange={(e) => set({ delivery: e.target.value as BlForm["delivery"] })} className={field}>{(["CY", "CFS", "SD"] as const).map((k) => <option key={k} value={k}>{place[k]}</option>)}</select></div>
           </div>
-          <div className="sm:col-span-2"><label className={label} htmlFor="bl-terms">{tx("Terms and conditions, as printed on the bill", "الشروط والأحكام كما تُطبع على البوليصة")}</label>
+          <div className="sm:col-span-2"><label className={label} htmlFor="bl-terms">{tx("Terms and conditions, as printed on the bill", "الشروط والأحكام كما تُطبع على سند الشحن")}</label>
             <textarea id="bl-terms" rows={3} disabled={readOnly} value={f.terms ?? ""} onChange={(e) => set({ terms: e.target.value })} className={field} /></div>
         </div>
       ))}
       {sec(tx("Transport", "النقل"), (
         <div className="grid gap-3 sm:grid-cols-2">
-          <div className="sm:col-span-2 sm:max-w-[50%] sm:pe-1.5">{inp("bl-number", (f.kind ?? s.billKind) === "swb" ? tx("Sea waybill number", "رقم البوليصة") : tx("Bill of lading number", "رقم البوليصة"), f.number, (v) => set({ number: v.toUpperCase().replace(/\s+/g, "") }), { ltr: true, disabled: !!f.doc })}</div>
+          <div className="sm:col-span-2 sm:max-w-[50%] sm:pe-1.5">{inp("bl-number", (f.kind ?? s.billKind) === "swb" ? tx("Sea waybill number", "رقم مستند الشحن البحري") : tx("Bill of lading number", "رقم سند الشحن"), f.number, (v) => set({ number: v.toUpperCase().replace(/\s+/g, "") }), { ltr: true, disabled: !!f.doc })}</div>
           {inp("bl-vessel", tx("Vessel", "السفينة"), f.vessel, (v) => set({ vessel: v }))}
           {inp("bl-voyage", tx("Voyage", "الرحلة"), f.voyage, (v) => set({ voyage: v.toUpperCase() }), { ltr: true })}
           {readOnly ? inp("bl-pol", tx("Port of loading", "ميناء الشحن"), f.pol, () => {})

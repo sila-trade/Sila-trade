@@ -48,7 +48,7 @@ function Sent({ me }: { me: Me }) {
         sub={tx("Every document across your shipment files.", "كل المستندات في ملفات شحناتكم.")} />
       {loose.length > 0 && (
         <Card className="mb-4 overflow-hidden">
-          <div className="border-b border-line px-4 py-3 text-[13.5px] font-semibold">{tx("eBLs to attach", "بوالص إلكترونية بانتظار الإرفاق")} <span className="font-normal text-faint">{loose.length}</span></div>
+          <div className="border-b border-line px-4 py-3 text-[13.5px] font-semibold">{tx("eBLs to attach", "سندات شحن إلكترونية بانتظار الإرفاق")} <span className="font-normal text-faint">{loose.length}</span></div>
           <ul className="divide-y divide-line">{loose.map((d) => <Loose key={d.id} d={d} files={open} onView={() => setView(d.id)} />)}</ul>
         </Card>
       )}

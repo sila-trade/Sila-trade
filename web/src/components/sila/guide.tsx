@@ -63,7 +63,7 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
     if (st.key === "payment") return paying(st);
     if (st.key === "arrival" && s.guarantee) return guaranteed(s.guarantee);
     // the goods in, the original bills still with the bank: the importer may take them against its bank's guarantee
-    if (st.key === "arrival" && canRecordGuarantee(me.st, s, me.actor)) return <>{tx("The goods are in, and the original bills of lading are still with your bank.", "وصلت البضاعة، وما زالت أصول بوليصة الشحن لدى بنككم.")} <button onClick={() => setGuaranteeing(true)} className="font-medium text-sea-700 underline-offset-2 hover:underline">{tx("Record a shipping guarantee", "سجّلوا ضماناً ملاحياً")}</button></>;
+    if (st.key === "arrival" && canRecordGuarantee(me.st, s, me.actor)) return <>{tx("The goods are in, and the original bills of lading are still with your bank.", "وصلت البضاعة، وما زالت أصول سند الشحن لدى بنككم.")} <button onClick={() => setGuaranteeing(true)} className="font-medium text-sea-700 underline-offset-2 hover:underline">{tx("Record a shipping guarantee", "سجّلوا ضماناً ملاحياً")}</button></>;
     if (st.key !== "declaration") return null;
     const base = declaring(st), ind = industryNote();
     return base && ind ? <>{base} {ind}</> : base ?? ind;
@@ -94,8 +94,8 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
   // handed to the agent, which returns it (the broker isn't told the bank)
   function guaranteed(g: NonNullable<Shipment["guarantee"]>): React.ReactNode {
     const bank = g.bank ? L(me.st.orgs[g.bank]?.short ?? { en: "", ar: "" }) : me.org.id === s.importer ? tx("your bank", "بنككم") : tx(`${owns(importer)} bank`, `بنك ${importer}`);
-    if (g.back) return tx(`Against ${owns(bank)} shipping guarantee ${g.ref}, returned once an original bill of lading was handed in on ${fmtDate(g.back.at, "en")}`, `مقابل الضمان الملاحي ${g.ref} من ${bank}، وأُعيد بعد تسليم أصل بوليصة الشحن في ${fmtDate(g.back.at, "ar")}`);
-    const said = tx(`Against ${owns(bank)} shipping guarantee ${g.ref} of ${fmtDate(g.on, "en")}, until an original bill of lading is handed in`, `مقابل الضمان الملاحي ${g.ref} من ${bank} بتاريخ ${fmtDate(g.on, "ar")}، حتى يُسلَّم أصل بوليصة الشحن`);
+    if (g.back) return tx(`Against ${owns(bank)} shipping guarantee ${g.ref}, returned once an original bill of lading was handed in on ${fmtDate(g.back.at, "en")}`, `مقابل الضمان الملاحي ${g.ref} من ${bank}، وأُعيد بعد تسليم أصل سند الشحن في ${fmtDate(g.back.at, "ar")}`);
+    const said = tx(`Against ${owns(bank)} shipping guarantee ${g.ref} of ${fmtDate(g.on, "en")}, until an original bill of lading is handed in`, `مقابل الضمان الملاحي ${g.ref} من ${bank} بتاريخ ${fmtDate(g.on, "ar")}، حتى يُسلَّم أصل سند الشحن`);
     // (the agent records the original it took here; the importer's next step leads it there)
     return me.org.id === s.agent && canReturnGuarantee(me.st, s, me.actor)
       ? <>{said}. <button onClick={() => setReturning(true)} className="font-medium text-sea-700 underline-offset-2 hover:underline">{tx("Record the original taken", "سجّلوا تسلّم الأصل")}</button></>

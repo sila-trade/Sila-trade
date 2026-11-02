@@ -17,7 +17,7 @@ export default function Exporters() {
         { icon: ListChecks, title: tx("What the destination requires", "ما يتطلبه بلد الوصول"), line: tx("Each request lists the documents, what they must show and who signs or legalises them.", "يسرد كل طلب المستندات وما يجب أن تتضمنه ومن يوقّعها أو يصدّقها.") },
         { icon: FileCheck2, title: tx("Checked as you submit", "مستندات تُفحص عند التقديم"), line: tx("A mismatch comes back to you before the goods ship.", "يُبلَّغ إليكم أي اختلاف قبل شحن البضاعة.") },
         { icon: PenLine, title: tx("Signed at the source", "موقّعة من المصدر"), line: tx("Your signatory signs each document, and buyers and banks can verify it.", "يوقّع المفوض لديكم كل مستند، ويستطيع المشترون والبنوك التحقق منه.") },
-        { icon: Anchor, title: tx("eBLs and bank documents", "البوالص الإلكترونية ومستندات البنوك"), line: tx("Pass the eBL by signature, and give your bank one PDF it can verify.", "انقلوا البوليصة الإلكترونية بالتوقيع، وقدّموا لبنككم ملف PDF واحداً يتحقق منه.") },
+        { icon: Anchor, title: tx("eBLs and bank documents", "سندات الشحن الإلكترونية ومستندات البنوك"), line: tx("Pass the eBL by signature, and give your bank one PDF it can verify.", "انقلوا سند الشحن الإلكتروني بالتوقيع، وقدّموا لبنككم ملف PDF واحداً يتحقق منه.") },
         { icon: BadgeCheck, title: tx("Verified once", "توثيق مرة واحدة"), line: tx("Your company is verified once, and every document carries its verified name.", "تُوثَّق شركتكم مرة واحدة، ويحمل كل مستند اسمها الموثّق.") },
       ]}
       end={{ title: tx("Prepare your next shipment", "جهّز شحنتكم القادمة"), sub: tx("Ask your buyer to request your documents through Sila.", "اطلبوا من مشتريكم أن يطلب مستنداتكم عبر صلة.") }} />

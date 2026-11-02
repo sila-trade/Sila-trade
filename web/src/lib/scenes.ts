@@ -57,7 +57,7 @@ export const SCENES = {
   release: { title: { en: "Documents waiting for the importer", ar: "مستندات بانتظار المستورد" }, page: "trade/shipment", params: { id: "SF-26-0412" }, as: IMPORTER, height: 560, prep: "release" },
   history: { title: { en: "A file's history", ar: "سجل ملف" }, page: "trade/shipment", params: { id: "SF-26-0412" }, hash: "history", as: IMPORTER, height: 600 },
   "customs-log": { title: { en: "Customs on a file", ar: "الجمارك في ملف" }, page: "trade/shipment", params: { id: "SF-26-0412" }, hash: "customs", as: IMPORTER, height: 600 },
-  ebl: { title: { en: "An electronic bill of lading", ar: "بوليصة شحن إلكترونية" }, page: "trade/shipment", params: { id: "SF-26-0377", doc: "EBL" }, as: IMPORTER, height: 600, focus: "ebl-title" },
+  ebl: { title: { en: "An electronic bill of lading", ar: "سند شحن إلكتروني" }, page: "trade/shipment", params: { id: "SF-26-0377", doc: "EBL" }, as: IMPORTER, height: 600, focus: "ebl-title" },
   collection: { title: { en: "A bank's link to a documentary collection", ar: "رابط بنك لتحصيل مستندي" }, page: "request", params: { t: "show-0405-bank" }, height: 640, prep: "collection" },
   bankset: { title: { en: "A document set for a bank", ar: "مجموعة مستندات لبنك" }, page: "trade/bank-set", params: { id: "SF-26-0415" }, as: { ws: "trade", org: "siam", person: "p-somchai" }, height: 640 },
   "home-importer": { title: { en: "Importer home", ar: "الرئيسية للمستورد" }, page: "trade/home", as: IMPORTER, height: 700 },

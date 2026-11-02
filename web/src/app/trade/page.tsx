@@ -107,7 +107,7 @@ function PapersNeeded({ me }: { me: Me }) {
   if (!why) return null;
   const missing = papersMissing(me.st, me.org.id).length > 0;
   const reason = why === "ebl"
-    ? tx("An electronic bill of lading passes only between verified companies", "لا تنتقل بوليصة الشحن الإلكترونية إلا بين شركات موثّقة")
+    ? tx("An electronic bill of lading passes only between verified companies", "لا ينتقل سند الشحن الإلكتروني إلا بين شركات موثّقة")
     : tx("Sila confirms a credit comes from your bank before the supplier is asked under it", "تتحقق صلة من صدور الاعتماد عن بنككم قبل أن يُطلب من المورد بموجبه");
   return (
     <div className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-surface-solid px-5 py-4">

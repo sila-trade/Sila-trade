@@ -469,7 +469,7 @@ function bankReleased(st: State, s: Shipment, a: Actor, ref: string, other?: str
   // (said to each as it reads it: the importer it is released to as "you", the agent it goes through as "you")
   const howFor = (p?: string) => {
     const i = !other && p === s.importer ? b("you", "إليكم") : b(imp.en, `إلى ${imp.ar}`), forI = !other && p === s.importer ? b("you", "لصالحكم") : b(imp.en, `لصالح ${imp.ar}`);
-    return s.mode === "sea" && (!tr || orderBill(tr, s)) ? b(`endorsed the bill of lading to ${i.en}`, `ظهّر بوليصة الشحن ${i.ar}`)
+    return s.mode === "sea" && (!tr || orderBill(tr, s)) ? b(`endorsed the bill of lading to ${i.en}`, `ظهّر سند الشحن ${i.ar}`)
       : agent ? b(`gave its release to ${p === s.agent ? "you" : agent.en} for ${forI.en}`, `أعطى إفراجه ${p === s.agent ? "إليكم" : `إلى ${agent.ar}`} ${forI.ar}`) : b(`gave the carrier its release for ${forI.en}`, `أعطى الناقل إفراجه ${forI.ar}`);
   };
   const how = howFor();
@@ -782,7 +782,7 @@ function needPapers(st: State, org: string) {
 }
 
 /** Where eBLs are off (env.ts): a bill is on paper or a sea waybill. */
-const EBL_OFF = b("eBLs aren't issued in Sila yet: the bill is on paper or a sea waybill", "لا تصدر البوالص الإلكترونية في صلة بعد: تكون البوليصة ورقية أو بوليصة بحرية غير قابلة للتداول");
+const EBL_OFF = b("eBLs aren't issued in Sila yet: the bill is on paper or a sea waybill", "لا تصدر سندات الشحن الإلكترونية في صلة بعد: يكون مستند النقل سند شحن ورقياً أو مستند شحن بحرياً غير قابل للتداول");
 
 export function createShipment(st: State, a: Actor, d: NewShipment): string {
   let id = "";
@@ -824,14 +824,14 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
   // under C and D terms the seller contracts the carriage: its forwarder is the seller's to name, on its link
   need(!d.forwarder || !sellerCarries(d.incoterm), "seller_books", "Under these terms the seller books the carriage and names its forwarder", "بموجب هذه الشروط يحجز البائع النقل ويسمّي وكيل الشحن");
   need(!d.termsCode || placeCheck(d.termsCode) !== null, "place_from_list", "Pick the delivery terms' place in UN/LOCODE's list of places", "اختاروا مكان شرط التسليم من قائمة الأماكن الدولية (UN/LOCODE)");
-  need(!d.billKind || d.mode === "sea", "not_by_sea", "Only a shipment by sea has a bill of lading", "لا بوليصة شحن إلا للشحن البحري");
+  need(!d.billKind || d.mode === "sea", "not_by_sea", "Only a shipment by sea has a bill of lading", "لا سند شحن إلا للشحن البحري");
   // bulk on a chartered vessel travels under a charter party bill of lading, on paper (UCP 600 Art. 22)
   // one multimodal bill from origin: by sea to a GCC port, then by road (UCP 600 Art. 19)
-  need(!d.multimodal || d.mode === "land", "multimodal_road", "A multimodal bill of lading carries the goods by sea to a GCC port and on by road: the file arrives by road", "تنقل بوليصة الشحن متعددة الوسائط البضاعة بحراً إلى ميناء خليجي ثم براً: يصل الملف براً");
-  need(!d.bulk || (d.mode === "sea" && (d.billKind ?? "paper") === "paper"), "bulk_paper", "Bulk on a chartered vessel goes by sea, under a charter party bill of lading on paper", "تُنقل البضاعة السائبة على سفينة مستأجرة بحراً، بموجب بوليصة شحن مشارطة إيجار ورقية");
+  need(!d.multimodal || d.mode === "land", "multimodal_road", "A multimodal bill of lading carries the goods by sea to a GCC port and on by road: the file arrives by road", "تنقل سند الشحن متعدد الوسائط البضاعة بحراً إلى ميناء خليجي ثم براً: يصل الملف براً");
+  need(!d.bulk || (d.mode === "sea" && (d.billKind ?? "paper") === "paper"), "bulk_paper", "Bulk on a chartered vessel goes by sea, under a charter party bill of lading on paper", "تُنقل البضاعة السائبة على سفينة مستأجرة بحراً، بسند شحن ورقي صادر بموجب مشارطة إيجار");
   // a telex release surrenders the originals at origin: for a paper bill no bank holds title through
   need(!d.telex || (d.mode === "sea" && (d.billKind ?? "paper") === "paper" && d.payment !== "lc" && d.payment !== "cad"), "telex_banks",
-    "A telex release is for a paper bill of lading no bank holds title through: not under a letter of credit or a collection", "الإفراج البرقي لبوليصة ورقية لا يحملها بنك: لا بموجب اعتماد مستندي أو تحصيل");
+    "A telex release is for a paper bill of lading no bank holds title through: not under a letter of credit or a collection", "الإفراج البرقي لسند شحن ورقي لا يحمله بنك: لا بموجب اعتماد مستندي أو تحصيل");
   // the post is one the goods can arrive at: a port by sea, the airport by air, and by land the border facing the
   // neighbour the truck comes from (Saudi Arabia at Nuwaiseeb and Salmi, Iraq at Abdali)
   const post = POSTS[d.post], from = d.from ?? d.country;
@@ -1243,7 +1243,7 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
     delete s.originalsBack; delete s.originalsSent;
     // (the corrected bill's originals come to the importer afresh)
     if (s.originals?.receivedAt && s.originals.how !== "bank") { const { receivedAt: _, ...rest } = s.originals; s.originals = rest; }
-    addEvent(s, now(), b(`The corrected bill of lading replaces the earlier one, whose originals went back to ${back.en}`, `حلّت البوليصة المصححة محل السابقة، التي أُعيدت أصولها إلى ${back.ar}`), nameOf(st, a));
+    addEvent(s, now(), b(`The corrected bill of lading replaces the earlier one, whose originals went back to ${back.en}`, `حلّ سند الشحن المصحح محل السابق، الذي أُعيدت أصوله إلى ${back.ar}`), nameOf(st, a));
   }
   // the bill is uploaded as the line issued it: a draft started in Sila before, never issued, goes
   if ((it.type === "BL" || it.type === "EBL") && s.bl && !s.bl.doc) delete s.bl;
@@ -1356,7 +1356,7 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   // and confirms here once the money is in its account
   if (key === BALANCE && a.org === s.importer && !s.balanceReceived && st.orgs[s.exporter])
     notify(st, wsOf(st, s.exporter), s.exporter, b(`${orgName(st, a.org).en} paid the balance`, `دفعت ${orgName(st, a.org).ar} الرصيد`),
-      b(`Its bank's transfer confirmation${doc.number ? ` ${doc.number}` : ""} is on the file. Confirm in Sila once the money reaches your account: the bill's title goes to ${orgName(st, a.org).en} then.`, `تأكيد التحويل من بنكها${doc.number ? ` ${doc.number}` : ""} في الملف. أكّدوا في صلة بعد وصول المبلغ إلى حسابكم، ثم تنتقل ملكية البوليصة إلى ${orgName(st, a.org).ar}.`),
+      b(`Its bank's transfer confirmation${doc.number ? ` ${doc.number}` : ""} is on the file. Confirm in Sila once the money reaches your account: the bill's title goes to ${orgName(st, a.org).en} then.`, `تأكيد التحويل من بنكها${doc.number ? ` ${doc.number}` : ""} في الملف. أكّدوا في صلة بعد وصول المبلغ إلى حسابكم، ثم تنتقل ملكية سند الشحن إلى ${orgName(st, a.org).ar}.`),
       fileHref(wsOf(st, s.exporter), s.id), { mail: "paid" });
   if (type === "SETTLE" && s.payment === "advance" && a.org === s.importer && advancePending(s) && st.orgs[s.exporter])
     notify(st, wsOf(st, s.exporter), s.exporter, b(`${orgName(st, a.org).en} paid against your proforma invoice`, `دفعت ${orgName(st, a.org).ar} بموجب فاتورتكم المبدئية`),
@@ -1424,16 +1424,16 @@ function closeRequest(st: State, s: Shipment, org: string) {
 export function surrenderEbl(st: State, a: Actor, shipId: string, docId: string) {
   const s = ship(st, shipId);
   const doc = st.docs[docId];
-  need(doc?.ebl, "no_ebl", "There is no such eBL", "لا توجد هذه البوليصة الإلكترونية");
-  need(doc.ebl.holder === a.org, "not_holder", "Only the eBL's holder surrenders it", "لا يسلّم البوليصة الإلكترونية إلا حاملها");
-  need(doc.ebl.state === "active", "ebl_not_active", "The eBL isn't active: it was surrendered, switched to paper, or is on another platform", "البوليصة الإلكترونية غير سارية: سُلّمت أو حُوّلت إلى ورقية أو هي على منصة أخرى");
+  need(doc?.ebl, "no_ebl", "There is no such eBL", "لا توجد هذه سند الشحن الإلكتروني");
+  need(doc.ebl.holder === a.org, "not_holder", "Only the eBL's holder surrenders it", "لا يسلّم سند الشحن الإلكتروني إلا حامله");
+  need(doc.ebl.state === "active", "ebl_not_active", "The eBL isn't active: it was surrendered, switched to paper, or is on another platform", "سند الشحن الإلكتروني غير سارٍ: سُلّم أو حُوّل إلى سند ورقي أو هو على منصة أخرى");
   // asked to be amended, it is with its issuer until reissued (as for passing it on)
-  need(!(s.bl?.amend && s.bl.doc === doc.id), "amendment_open", "An amendment is asked: the eBL is surrendered once its issuer has reissued it", "طُلب تعديل البوليصة: تُسلَّم بعد أن يعيد مُصدِرها إصدارها");
+  need(!(s.bl?.amend && s.bl.doc === doc.id), "amendment_open", "An amendment is asked: the eBL is surrendered once its issuer has reissued it", "طُلب تعديل سند الشحن: يُسلَّم بعد أن يعيد مُصدِره إصداره");
   if (doc.ebl.dcsa?.api) return askSurrender(st, a, shipId, docId, "delivery");
   // to the carrier's agent at the port of discharge once it is on Sila; else to the line that issued it, which has its
   // agent release the goods (the demo has its own agent)
   const to = !s.agent && fabricating() ? AGENT : surrenderee(st, s, doc.ebl);
-  need(to, "no_agent", "The carrier's agent at the port isn't known yet: the bill of lading names it", "وكيل الناقل في الميناء غير معروف بعد: تسمّيه بوليصة الشحن");
+  need(to, "no_agent", "The carrier's agent at the port isn't known yet: the bill of lading names it", "وكيل الناقل في الميناء غير معروف بعد: تسمّيه سند الشحن");
   askBack(st, s, a, doc as Doc & { ebl: Ebl }, "delivery", to);
 }
 
@@ -1441,12 +1441,12 @@ export function surrenderEbl(st: State, a: Actor, shipId: string, docId: string)
 export function eblToPaper(st: State, a: Actor, shipId: string, docId: string) {
   const s = ship(st, shipId);
   const doc = st.docs[docId];
-  need(doc?.ebl, "no_ebl", "There is no such eBL", "لا توجد هذه البوليصة الإلكترونية");
-  need(doc.ebl.holder === a.org, "not_holder", "Only the eBL's holder asks for paper originals", "لا يطلب الأصول الورقية إلا حامل البوليصة الإلكترونية");
-  need(doc.ebl.state === "active", "ebl_not_active", "The eBL isn't active: it was surrendered, switched to paper, or is on another platform", "البوليصة الإلكترونية غير سارية: سُلّمت أو حُوّلت إلى ورقية أو هي على منصة أخرى");
+  need(doc?.ebl, "no_ebl", "There is no such eBL", "لا توجد هذه سند الشحن الإلكتروني");
+  need(doc.ebl.holder === a.org, "not_holder", "Only the eBL's holder asks for paper originals", "لا يطلب الأصول الورقية إلا حامل سند الشحن الإلكتروني");
+  need(doc.ebl.state === "active", "ebl_not_active", "The eBL isn't active: it was surrendered, switched to paper, or is on another platform", "سند الشحن الإلكتروني غير سارٍ: سُلّم أو حُوّل إلى سند ورقي أو هو على منصة أخرى");
   if (doc.ebl.dcsa?.api) return askSurrender(st, a, shipId, docId, "paper");
   const to = surrenderee(st, s, doc.ebl, "paper");
-  need(to, "no_carrier", "The line that issued the eBL isn't on Sila", "الخط الذي أصدر البوليصة الإلكترونية ليس على صلة");
+  need(to, "no_carrier", "The line that issued the eBL isn't on Sila", "الخط الذي أصدر سند الشحن الإلكتروني ليس على صلة");
   askBack(st, s, a, doc as Doc & { ebl: Ebl }, "paper", to);
 }
 
@@ -1456,14 +1456,14 @@ function askBack(st: State, s: Shipment, a: Actor, doc: Doc & { ebl: Ebl }, why:
   doc.ebl.state = "surrendering";
   doc.ebl.ask = { why, to, by: a.org, at: t };
   doc.ebl.steps.push({ at: t, kind: paper ? "paper" : "surrendered", by: a.org, to, code: paper ? "AREQ" : "SREQ", person: a.person });
-  const what = paper ? b(`Paper originals asked of ${them.en} in place of the eBL`, `طُلبت من ${them.ar} أصول ورقية بدلاً من البوليصة الإلكترونية`)
-    : b(`eBL surrendered for delivery to ${them.en}, for its acceptance`, `سُلّمت البوليصة الإلكترونية لاستلام البضاعة إلى ${them.ar} لقبولها`);
+  const what = paper ? b(`Paper originals asked of ${them.en} in place of the eBL`, `طُلبت من ${them.ar} أصول ورقية بدلاً من سند الشحن الإلكتروني`)
+    : b(`eBL surrendered for delivery to ${them.en}, for its acceptance`, `سُلّم سند الشحن الإلكتروني لاستلام البضاعة إلى ${them.ar} لقبوله`);
   addEvent(s, t, what, nameOf(st, a));
-  notify(st, wsOf(st, to), to, paper ? b(`Paper originals asked of you · ${s.id}`, `طُلبت منكم أصول ورقية · ${s.id}`) : b(`eBL surrendered to you for delivery · ${s.id}`, `سُلّمت إليكم البوليصة لاستلام البضاعة · ${s.id}`),
-    paper ? b(`By ${holder.en}: issue the paper bill in its place, or keep the eBL with your reason`, `من ${holder.ar}: أصدروا البوليصة الورقية بدلاً منها، أو أبقوها إلكترونية مع ذكر السبب`)
+  notify(st, wsOf(st, to), to, paper ? b(`Paper originals asked of you · ${s.id}`, `طُلبت منكم أصول ورقية · ${s.id}`) : b(`eBL surrendered to you for delivery · ${s.id}`, `سُلّمت إليكم سند الشحن لاستلام البضاعة · ${s.id}`),
+    paper ? b(`By ${holder.en}: issue the paper bill in its place, or keep the eBL with your reason`, `من ${holder.ar}: أصدروا سند الشحن الورقي بدلاً منه، أو أبقوه إلكترونياً مع ذكر السبب`)
       : b(`By ${holder.en}: accept it, and the delivery order follows; or refuse it with your reason`, `من ${holder.ar}: اقبلوها ويتبعها إذن التسليم، أو ارفضوها مع ذكر السبب`), fileHref(wsOf(st, to), s.id), { mail: "ebl" });
-  tellParties(st, s, [a.org, to], paper ? b(`Paper originals asked · ${s.id}`, `طُلبت أصول ورقية · ${s.id}`) : b(`eBL surrendered for delivery · ${s.id}`, `سُلّمت البوليصة لاستلام البضاعة · ${s.id}`), b(`Waiting for ${them.en}'s answer`, `بانتظار ردّ ${them.ar}`));
-  audit(st, a, wsOf(st, a.org), paper ? b(`Asked ${them.en} for paper originals for ${s.id}`, `طلب من ${them.ar} أصولاً ورقية للملف ${s.id}`) : b(`Surrendered the eBL for ${s.id} to ${them.en}`, `سلّم البوليصة الإلكترونية للملف ${s.id} إلى ${them.ar}`));
+  tellParties(st, s, [a.org, to], paper ? b(`Paper originals asked · ${s.id}`, `طُلبت أصول ورقية · ${s.id}`) : b(`eBL surrendered for delivery · ${s.id}`, `سُلّم سند الشحن لاستلام البضاعة · ${s.id}`), b(`Waiting for ${them.en}'s answer`, `بانتظار ردّ ${them.ar}`));
+  audit(st, a, wsOf(st, a.org), paper ? b(`Asked ${them.en} for paper originals for ${s.id}`, `طلب من ${them.ar} أصولاً ورقية للملف ${s.id}`) : b(`Surrendered the eBL for ${s.id} to ${them.en}`, `سلّم سند الشحن الإلكتروني للملف ${s.id} إلى ${them.ar}`));
 }
 
 /** The file runs on a paper bill from here: its originals, issued to the eBL's last holder, travel as a paper bill's do,
@@ -1481,9 +1481,9 @@ function onPaper(s: Shipment, holder: string) {
 export function answerSurrender(st: State, a: Actor, shipId: string, docId: string, accepted: boolean, reason = "") {
   const s = ship(st, shipId);
   const doc = st.docs[docId];
-  need(doc?.ebl && doc.shipment === s.id, "no_ebl", "There is no such eBL", "لا توجد هذه البوليصة الإلكترونية");
+  need(doc?.ebl && doc.shipment === s.id, "no_ebl", "There is no such eBL", "لا توجد هذه سند الشحن الإلكتروني");
   const ask = doc.ebl.ask;
-  need(doc.ebl.state === "surrendering" && ask, "not_asked", "Nothing is asked of you on this eBL", "لا شيء مطلوب منكم على هذه البوليصة الإلكترونية");
+  need(doc.ebl.state === "surrendering" && ask, "not_asked", "Nothing is asked of you on this eBL", "لا شيء مطلوب منكم على هذه سند الشحن الإلكتروني");
   need(canAnswerSurrender(st, a, doc), "not_yours", `It was asked of ${orgName(st, ask.to).en}`, `طُلب ذلك من ${orgName(st, ask.to).ar}`);
   const why = reason.trim().slice(0, 500);
   need(accepted || why, "no_reason", "Say why you refuse it", "اذكروا سبب الرفض");
@@ -1492,29 +1492,29 @@ export function answerSurrender(st: State, a: Actor, shipId: string, docId: stri
   doc.ebl.steps.push({ at: t, kind: paper ? "paper" : "surrendered", by: a.org, to: holder, code: accepted ? "SURR" : "SREJ", person: a.person, ...(why ? { note: why } : {}) });
   if (!accepted) {
     doc.ebl.state = "active";
-    const what = paper ? b(`${by.en} keeps the eBL electronic: ${why}`, `أبقى ${by.ar} البوليصة إلكترونية: ${why}`) : b(`${by.en} refused the eBL's surrender: ${why}`, `رفض ${by.ar} تسلّم البوليصة الإلكترونية: ${why}`);
+    const what = paper ? b(`${by.en} keeps the eBL electronic: ${why}`, `أبقى ${by.ar} سند الشحن إلكترونياً: ${why}`) : b(`${by.en} refused the eBL's surrender: ${why}`, `رفض ${by.ar} تسلّم سند الشحن الإلكتروني: ${why}`);
     addEvent(s, t, what, nameOf(st, a));
-    notify(st, wsOf(st, holder), holder, paper ? b(`Paper originals refused · ${s.id}`, `رُفض طلب الأصول الورقية · ${s.id}`) : b(`eBL surrender refused · ${s.id}`, `رُفض تسلّم البوليصة · ${s.id}`),
-      b(`${why}. The eBL stays with you.`, `${why}. وتبقى البوليصة لديكم.`), fileHref(wsOf(st, holder), s.id), { mail: "decision" });
+    notify(st, wsOf(st, holder), holder, paper ? b(`Paper originals refused · ${s.id}`, `رُفض طلب الأصول الورقية · ${s.id}`) : b(`eBL surrender refused · ${s.id}`, `رُفض تسلّم سند الشحن · ${s.id}`),
+      b(`${why}. The eBL stays with you.`, `${why}. وتبقى سند الشحن لديكم.`), fileHref(wsOf(st, holder), s.id), { mail: "decision" });
     audit(st, a, wsOf(st, a.org), what);
     return;
   }
   if (paper) {
     doc.ebl.state = "paper";
     onPaper(s, holder);
-    const what = b(`${by.en} took the eBL back and issues paper originals to ${them.en}`, `استعاد ${by.ar} البوليصة الإلكترونية ويصدر الأصول الورقية إلى ${them.ar}`);
+    const what = b(`${by.en} took the eBL back and issues paper originals to ${them.en}`, `استعاد ${by.ar} سند الشحن الإلكتروني ويصدر الأصول الورقية إلى ${them.ar}`);
     addEvent(s, t, what, nameOf(st, a));
-    tellParties(st, s, a.org, b(`eBL switched to paper · ${s.id}`, `حُوّلت البوليصة الإلكترونية إلى ورقية · ${s.id}`), what);
+    tellParties(st, s, a.org, b(`eBL switched to paper · ${s.id}`, `حُوّل سند الشحن الإلكتروني إلى سند ورقي · ${s.id}`), what);
     audit(st, a, wsOf(st, a.org), what);
     return;
   }
   doc.ebl.state = "surrendered";
   doc.ebl.holder = a.org;
-  addEvent(s, t, b(`${by.en} accepted the eBL's surrender for delivery`, `قبل ${by.ar} تسلّم البوليصة الإلكترونية لاستلام البضاعة`), nameOf(st, a));
+  addEvent(s, t, b(`${by.en} accepted the eBL's surrender for delivery`, `قبل ${by.ar} تسلّم سند الشحن الإلكتروني لاستلام البضاعة`), nameOf(st, a));
   // the agent, on its link or its account, issues the delivery order on it
   askAgent(st, s, holder);
-  tellParties(st, s, a.org, b(`eBL surrender accepted · ${s.id}`, `قُبل تسلّم البوليصة · ${s.id}`), b(`By ${by.en}: the delivery order follows`, `من ${by.ar}: ويتبعه إذن التسليم`));
-  audit(st, a, wsOf(st, a.org), b(`Accepted the eBL's surrender for ${s.id}`, `قبل تسلّم البوليصة الإلكترونية للملف ${s.id}`));
+  tellParties(st, s, a.org, b(`eBL surrender accepted · ${s.id}`, `قُبل تسلّم سند الشحن · ${s.id}`), b(`By ${by.en}: the delivery order follows`, `من ${by.ar}: ويتبعه إذن التسليم`));
+  audit(st, a, wsOf(st, a.org), b(`Accepted the eBL's surrender for ${s.id}`, `قبل تسلّم سند الشحن الإلكتروني للملف ${s.id}`));
 }
 
 // ------------------------------------------------------------------ eBLs between platforms (DCSA PINT)
@@ -1526,17 +1526,17 @@ export function answerSurrender(st: State, a: Actor, shipId: string, docId: stri
 export function sendEblAway(st: State, a: Actor, shipId: string, docId: string, to: OtherPlatformParty) {
   const s = ship(st, shipId);
   const doc = st.docs[docId];
-  need(doc?.ebl, "no_ebl", "There is no such eBL", "لا توجد هذه البوليصة الإلكترونية");
-  need(canSendEblAway(st, a, doc), "not_holder", "Only the holder of an active eBL, verified on Sila, sends it on", "لا يرسل البوليصة الإلكترونية إلا حاملها الموثّق في صلة وهي سارية");
-  need(doc.shipment === s.id, "not_on_file", "This eBL isn't on this file", "البوليصة الإلكترونية ليست على هذا الملف");
+  need(doc?.ebl, "no_ebl", "There is no such eBL", "لا توجد هذه سند الشحن الإلكتروني");
+  need(canSendEblAway(st, a, doc), "not_holder", "Only the holder of an active eBL, verified on Sila, sends it on", "لا يرسل سند الشحن الإلكتروني إلا حامله الموثّق في صلة وهو سارٍ");
+  need(doc.shipment === s.id, "not_on_file", "This eBL isn't on this file", "سند الشحن الإلكتروني ليست على هذا الملف");
   need(to.name.trim() && to.platform.trim() && to.code.trim(), "no_party", "Name the party, its platform, and its code there", "أدخلوا اسم الطرف ومنصته ورمزه عليها");
   const t = now();
   const party: OtherPlatformParty = { name: to.name.trim(), platform: to.platform.trim().toUpperCase(), code: to.code.trim(), codeList: to.codeList.trim() || to.platform.trim().toUpperCase(), ...(to.codeListName?.trim() ? { codeListName: to.codeListName.trim() } : {}) };
   doc.ebl.state = "transferring";
   doc.ebl.dcsa = { ...doc.ebl.dcsa, td: doc.ebl.dcsa?.td ?? "", to: party, purpose: "transfer" };
   doc.ebl.steps.push({ at: t, kind: "transferred", by: a.org, to: a.org, platform: party.platform, party: party.name, person: a.person });
-  addEvent(s, t, b(`eBL sent to ${party.name} on ${party.platform}`, `أُرسلت البوليصة الإلكترونية إلى ${party.name} على ${party.platform}`), nameOf(st, a));
-  audit(st, a, wsOf(st, a.org), b(`Sent the eBL for ${s.id} to ${party.name} on ${party.platform}`, `أرسل البوليصة الإلكترونية للملف ${s.id} إلى ${party.name} على ${party.platform}`));
+  addEvent(s, t, b(`eBL sent to ${party.name} on ${party.platform}`, `أُرسل سند الشحن الإلكتروني إلى ${party.name} على ${party.platform}`), nameOf(st, a));
+  audit(st, a, wsOf(st, a.org), b(`Sent the eBL for ${s.id} to ${party.name} on ${party.platform}`, `أرسل سند الشحن الإلكتروني للملف ${s.id} إلى ${party.name} على ${party.platform}`));
 }
 
 /**
@@ -1547,24 +1547,24 @@ export function surrenderElsewhere(st: State, a: Actor, shipId: string, docId: s
   const s = ship(st, shipId);
   const doc = st.docs[docId];
   const carrier = doc?.ebl?.dcsa?.carrier;
-  need(doc?.ebl, "no_ebl", "There is no such eBL", "لا توجد هذه البوليصة الإلكترونية");
-  need(carrier, "no_carrier", "This eBL's carrier isn't on another platform", "ناقل هذه البوليصة ليس على منصة أخرى");
-  need(canSendEblAway(st, a, doc), "not_holder", "Only the holder of an active eBL, verified on Sila, sends it on", "لا يرسل البوليصة الإلكترونية إلا حاملها الموثّق في صلة وهي سارية");
-  need(doc.shipment === s.id, "not_on_file", "This eBL isn't on this file", "البوليصة الإلكترونية ليست على هذا الملف");
+  need(doc?.ebl, "no_ebl", "There is no such eBL", "لا توجد هذه سند الشحن الإلكتروني");
+  need(carrier, "no_carrier", "This eBL's carrier isn't on another platform", "ناقل سند الشحن هذا ليس على منصة أخرى");
+  need(canSendEblAway(st, a, doc), "not_holder", "Only the holder of an active eBL, verified on Sila, sends it on", "لا يرسل سند الشحن الإلكتروني إلا حامله الموثّق في صلة وهو سارٍ");
+  need(doc.shipment === s.id, "not_on_file", "This eBL isn't on this file", "سند الشحن الإلكتروني ليست على هذا الملف");
   const t = now();
   doc.ebl.state = "transferring";
   doc.ebl.dcsa = { ...doc.ebl.dcsa!, to: carrier, purpose: "surrender" };
   doc.ebl.steps.push({ at: t, kind: "surrendered", by: a.org, to: a.org, platform: carrier.platform, party: carrier.name, person: a.person });
-  addEvent(s, t, b(`eBL surrendered for delivery to ${carrier.name} on ${carrier.platform}`, `سُلّمت البوليصة الإلكترونية لاستلام البضاعة إلى ${carrier.name} على ${carrier.platform}`), nameOf(st, a));
-  audit(st, a, wsOf(st, a.org), b(`Surrendered the eBL for ${s.id} to ${carrier.name} on ${carrier.platform}`, `سلّم البوليصة الإلكترونية للملف ${s.id} إلى ${carrier.name} على ${carrier.platform}`));
+  addEvent(s, t, b(`eBL surrendered for delivery to ${carrier.name} on ${carrier.platform}`, `سُلّم سند الشحن الإلكتروني لاستلام البضاعة إلى ${carrier.name} على ${carrier.platform}`), nameOf(st, a));
+  audit(st, a, wsOf(st, a.org), b(`Surrendered the eBL for ${s.id} to ${carrier.name} on ${carrier.platform}`, `سلّم سند الشحن الإلكتروني للملف ${s.id} إلى ${carrier.name} على ${carrier.platform}`));
 }
 
 /** Why another platform didn't take an eBL, in words, from its answer (DCSA's response codes, or Sila's own). */
 export function refusal(code: string): Bi {
   switch (code) {
     case "BSIG": return b("a signature didn't check out there", "لم يُتحقق من أحد التواقيع هناك");
-    case "BENV": return b("it couldn't take the eBL for that party", "تعذّر قبول البوليصة لذلك الطرف");
-    case "DISE": return b("it disputes the eBL's chain of transfers", "تعترض على سلسلة نقل البوليصة");
+    case "BENV": return b("it couldn't take the eBL for that party", "تعذّر قبول سند الشحن لذلك الطرف");
+    case "DISE": return b("it disputes the eBL's chain of transfers", "تعترض على سلسلة نقل سند الشحن");
     case "NOPARTNER": return b("Sila isn't connected to that platform", "صلة غير متصلة بتلك المنصة");
     case "INCOMPLETE": return b("the transport document is missing details", "تنقص مستند النقل تفاصيل");
     case "MDOC": return b("a document it needs didn't arrive", "لم يصل مستند تحتاجه");
@@ -1592,11 +1592,11 @@ export function eblAnswered(st: State, _a: Actor | null, docId: string, received
   if (s) {
     const why = refusal(code);
     addEvent(s, t, received
-      ? surrender ? b(`Surrender received by ${to?.name ?? ""} on ${to?.platform ?? ""}`, `استلم ${to?.name ?? ""} البوليصة المُعادة على ${to?.platform ?? ""}`) : b(`eBL received by ${to?.name ?? ""} on ${to?.platform ?? ""}`, `استلم ${to?.name ?? ""} البوليصة الإلكترونية على ${to?.platform ?? ""}`)
-      : b(`eBL not taken by ${to?.platform ?? ""}: ${why.en}; it stays with the holder`, `لم تقبل ${to?.platform ?? ""} البوليصة الإلكترونية: ${why.ar}؛ تبقى لدى حاملها`), b("Sila", "صلة"));
+      ? surrender ? b(`Surrender received by ${to?.name ?? ""} on ${to?.platform ?? ""}`, `استلم ${to?.name ?? ""} سند الشحن المُعاد على ${to?.platform ?? ""}`) : b(`eBL received by ${to?.name ?? ""} on ${to?.platform ?? ""}`, `استلم ${to?.name ?? ""} سند الشحن الإلكتروني على ${to?.platform ?? ""}`)
+      : b(`eBL not taken by ${to?.platform ?? ""}: ${why.en}; it stays with the holder`, `لم تقبل ${to?.platform ?? ""} سند الشحن الإلكتروني: ${why.ar}؛ يبقى لدى حامله`), b("Sila", "صلة"));
     tellParties(st, s, OPERATOR, received
-      ? surrender ? b(`eBL surrendered to ${to?.name ?? ""} · ${s.id}`, `سُلّمت البوليصة الإلكترونية إلى ${to?.name ?? ""} · ${s.id}`) : b(`eBL now held on ${to?.platform ?? ""} · ${s.id}`, `البوليصة الإلكترونية الآن على ${to?.platform ?? ""} · ${s.id}`)
-      : b(`eBL not taken by ${to?.platform ?? ""} · ${s.id}`, `لم تقبل ${to?.platform ?? ""} البوليصة الإلكترونية · ${s.id}`), received ? b(`On ${to?.platform ?? ""}`, `على ${to?.platform ?? ""}`) : why);
+      ? surrender ? b(`eBL surrendered to ${to?.name ?? ""} · ${s.id}`, `سُلّم سند الشحن الإلكتروني إلى ${to?.name ?? ""} · ${s.id}`) : b(`eBL now held on ${to?.platform ?? ""} · ${s.id}`, `سند الشحن الإلكتروني الآن على ${to?.platform ?? ""} · ${s.id}`)
+      : b(`eBL not taken by ${to?.platform ?? ""} · ${s.id}`, `لم تقبل ${to?.platform ?? ""} سند الشحن الإلكتروني · ${s.id}`), received ? b(`On ${to?.platform ?? ""}`, `على ${to?.platform ?? ""}`) : why);
   }
 }
 
@@ -1610,14 +1610,14 @@ export function eblAnswered(st: State, _a: Actor | null, docId: string, received
 export function askSurrender(st: State, a: Actor, shipId: string, docId: string, why: "delivery" | "paper") {
   const s = ship(st, shipId);
   const doc = st.docs[docId];
-  need(doc?.ebl?.dcsa?.api && doc.shipment === s.id, "not_from_carrier", "Only an eBL its carrier issued into Sila goes back to the carrier this way", "لا تعود إلى الناقل بهذه الطريقة إلا بوليصة أصدرها في صلة");
-  need(canSendEblAway(st, a, doc), "not_holder", "Only the holder of an active eBL, verified on Sila, sends it on", "لا يرسل البوليصة الإلكترونية إلا حاملها الموثّق في صلة وهي سارية");
+  need(doc?.ebl?.dcsa?.api && doc.shipment === s.id, "not_from_carrier", "Only an eBL its carrier issued into Sila goes back to the carrier this way", "لا يعود إلى الناقل بهذه الطريقة إلا سند شحن أصدره في صلة");
+  need(canSendEblAway(st, a, doc), "not_holder", "Only the holder of an active eBL, verified on Sila, sends it on", "لا يرسل سند الشحن الإلكتروني إلا حامله الموثّق في صلة وهو سارٍ");
   const t = now();
   doc.ebl.state = "surrendering";
   doc.ebl.dcsa = { ...doc.ebl.dcsa, asked: why };
   doc.ebl.steps.push({ at: t, kind: why === "paper" ? "paper" : "surrendered", by: a.org, to: doc.ebl.carrier, code: why === "paper" ? "AREQ" : "SREQ", person: a.person });
-  addEvent(s, t, why === "paper" ? b(`Paper originals asked of ${orgName(st, doc.ebl.carrier).en}`, `طُلبت أصول ورقية من ${orgName(st, doc.ebl.carrier).ar}`) : b(`eBL surrender for delivery asked of ${orgName(st, doc.ebl.carrier).en}`, `طُلب من ${orgName(st, doc.ebl.carrier).ar} قبول البوليصة لاستلام البضاعة`), nameOf(st, a));
-  audit(st, a, wsOf(st, a.org), b(`Asked ${orgName(st, doc.ebl.carrier).en} to take the eBL for ${s.id} ${why === "paper" ? "back for paper originals" : "for delivery"}`, `طلب من ${orgName(st, doc.ebl.carrier).ar} ${why === "paper" ? "استعادة" : "قبول"} البوليصة للملف ${s.id} ${why === "paper" ? "لإصدار أصول ورقية" : "لاستلام البضاعة"}`));
+  addEvent(s, t, why === "paper" ? b(`Paper originals asked of ${orgName(st, doc.ebl.carrier).en}`, `طُلبت أصول ورقية من ${orgName(st, doc.ebl.carrier).ar}`) : b(`eBL surrender for delivery asked of ${orgName(st, doc.ebl.carrier).en}`, `طُلب من ${orgName(st, doc.ebl.carrier).ar} قبول سند الشحن لاستلام البضاعة`), nameOf(st, a));
+  audit(st, a, wsOf(st, a.org), b(`Asked ${orgName(st, doc.ebl.carrier).en} to take the eBL for ${s.id} ${why === "paper" ? "back for paper originals" : "for delivery"}`, `طلب من ${orgName(st, doc.ebl.carrier).ar} ${why === "paper" ? "استعادة" : "قبول"} سند الشحن للملف ${s.id} ${why === "paper" ? "لإصدار أصول ورقية" : "لاستلام البضاعة"}`));
 }
 
 /** The carrier answered a surrender: accepted (the eBL is done, or replaced by paper) or refused (back with the holder). */
@@ -1633,9 +1633,9 @@ export function surrenderAnswered(st: State, _a: Actor | null, docId: string, ac
   if (s && accepted && paper) onPaper(s, holder);
   if (s) {
     const c = orgName(st, carrier);
-    addEvent(s, t, accepted ? (paper ? b(`${c.en} took the eBL back; paper originals follow`, `استعاد ${c.ar} البوليصة الإلكترونية وتتبعها أصول ورقية`) : b(`${c.en} accepted the eBL's surrender for delivery`, `قبل ${c.ar} تسليم البوليصة لاستلام البضاعة`))
-      : b(`${c.en} refused the surrender; the eBL stays with ${orgName(st, holder).en}`, `رفض ${c.ar} التسليم؛ تبقى البوليصة لدى ${orgName(st, holder).ar}`), c);
-    tellParties(st, s, carrier, accepted ? b(`eBL surrender accepted · ${s.id}`, `قُبل تسليم البوليصة · ${s.id}`) : b(`eBL surrender refused · ${s.id}`, `رُفض تسليم البوليصة · ${s.id}`), comment?.trim() ? b(comment.trim(), comment.trim()) : c, "ebl");
+    addEvent(s, t, accepted ? (paper ? b(`${c.en} took the eBL back; paper originals follow`, `استعاد ${c.ar} سند الشحن الإلكتروني وتتبعه أصول ورقية`) : b(`${c.en} accepted the eBL's surrender for delivery`, `قبل ${c.ar} تسليم سند الشحن لاستلام البضاعة`))
+      : b(`${c.en} refused the surrender; the eBL stays with ${orgName(st, holder).en}`, `رفض ${c.ar} التسليم؛ تبقى سند الشحن لدى ${orgName(st, holder).ar}`), c);
+    tellParties(st, s, carrier, accepted ? b(`eBL surrender accepted · ${s.id}`, `قُبل تسليم سند الشحن · ${s.id}`) : b(`eBL surrender refused · ${s.id}`, `رُفض تسليم سند الشحن · ${s.id}`), comment?.trim() ? b(comment.trim(), comment.trim()) : c, "ebl");
   }
 }
 
@@ -1683,7 +1683,7 @@ function placeEbl(st: State, r: ReceivedEbl, carrier: Org, step: EblStep, platfo
     ebl: { carrier: carrier.id, form: r.toOrder ? "to_order" : "straight", state: "active", holder: r.holder, platform, steps: [step], dcsa },
   };
   if (s) attachTo(st, s, st.docs[id]);
-  notify(st, wsOf(st, r.holder), r.holder, b(`eBL ${r.number} from ${carrier.short.en}`, `بوليصة إلكترونية ${r.number} من ${carrier.short.ar}`), s ? b(`On ${s.id}`, `في ${s.id}`) : b("Attach it to its shipment file", "أرفقوها بملف شحنتها"), s ? fileHref(wsOf(st, r.holder), s.id) : "/trade/documents/", { mail: "ebl" });
+  notify(st, wsOf(st, r.holder), r.holder, b(`eBL ${r.number} from ${carrier.short.en}`, `سند شحن إلكتروني ${r.number} من ${carrier.short.ar}`), s ? b(`On ${s.id}`, `في ${s.id}`) : b("Attach it to its shipment file", "أرفقوها بملف شحنتها"), s ? fileHref(wsOf(st, r.holder), s.id) : "/trade/documents/", { mail: "ebl" });
   return id;
 }
 
@@ -1711,7 +1711,7 @@ export function receiveEbl(st: State, _a: Actor | null, r: ReceivedEbl): string 
     if (!away(back.ebl)) return undefined;
     back.ebl.state = "active"; back.ebl.holder = r.holder; back.ebl.steps.push(step);
     const s = back.shipment ? st.shipments.find((x) => x.id === back.shipment) : undefined;
-    if (s) addEvent(s, t, b(`eBL back on Sila from ${r.platform}, held by ${orgName(st, r.holder).en}`, `عادت البوليصة الإلكترونية إلى صلة من ${r.platform} لدى ${orgName(st, r.holder).ar}`), b("Sila", "صلة"));
+    if (s) addEvent(s, t, b(`eBL back on Sila from ${r.platform}, held by ${orgName(st, r.holder).en}`, `عاد سند الشحن الإلكتروني إلى صلة من ${r.platform} لدى ${orgName(st, r.holder).ar}`), b("Sila", "صلة"));
     return back.id;
   }
   return placeEbl(st, r, carrierOf(st, r.carrier), step, b(r.platform, r.platform), { td: r.td, shipper: r.shipper, ...(r.carrierParty ? { carrier: r.carrierParty } : {}), ...dated(r) });
@@ -1746,7 +1746,7 @@ function attachTo(st: State, s: Shipment, doc: Doc) {
   const left = doc.ebl?.dcsa?.onBoard ?? doc.date;
   if (!s.etd && left && kwDay(left) <= kwDay(now())) s.etd = left;
   if (!s.eta && doc.ebl?.dcsa?.eta) s.eta = doc.ebl.dcsa.eta;
-  addEvent(s, now(), b(`eBL ${doc.number} received from ${doc.ebl?.platform.en ?? "another platform"}`, `استُلمت البوليصة الإلكترونية ${doc.number} من ${doc.ebl?.platform.ar ?? "منصة أخرى"}`), b("Sila", "صلة"));
+  addEvent(s, now(), b(`eBL ${doc.number} received from ${doc.ebl?.platform.en ?? "another platform"}`, `استُلمت سند الشحن الإلكتروني ${doc.number} من ${doc.ebl?.platform.ar ?? "منصة أخرى"}`), b("Sila", "صلة"));
   recheck(st, s);
 }
 
@@ -1754,12 +1754,12 @@ function attachTo(st: State, s: Shipment, doc: Doc) {
 export function attachEbl(st: State, a: Actor, docId: string, shipId: string) {
   const s = ship(st, shipId);
   const doc = st.docs[docId];
-  need(doc?.ebl, "no_ebl", "There is no such eBL", "لا توجد هذه البوليصة الإلكترونية");
-  need(!doc.shipment, "already_attached", "The eBL is already on a file", "البوليصة الإلكترونية مرفقة بملف بالفعل");
-  need(doc.ebl.holder === a.org, "not_holder", "Only the eBL's holder attaches it to a file", "لا يرفق البوليصة الإلكترونية بملف إلا حاملها");
+  need(doc?.ebl, "no_ebl", "There is no such eBL", "لا توجد هذه سند الشحن الإلكتروني");
+  need(!doc.shipment, "already_attached", "The eBL is already on a file", "سند الشحن الإلكتروني مرفق بملف بالفعل");
+  need(doc.ebl.holder === a.org, "not_holder", "Only the eBL's holder attaches it to a file", "لا يرفق سند الشحن الإلكتروني بملف إلا حامله");
   need([s.importer, s.exporter, s.broker].includes(a.org), "not_on_file", "Attach it to a file you are on as its importer, supplier or broker", "أرفقوها بملف أنتم فيه مستورداً أو مورداً أو مخلّصاً");
   attachTo(st, s, doc);
-  audit(st, a, wsOf(st, a.org), b(`Attached eBL ${doc.number} to ${s.id}`, `أرفق البوليصة الإلكترونية ${doc.number} بالملف ${s.id}`));
+  audit(st, a, wsOf(st, a.org), b(`Attached eBL ${doc.number} to ${s.id}`, `أرفق سند الشحن الإلكتروني ${doc.number} بالملف ${s.id}`));
 }
 
 // ------------------------------------------------------------------ bills of lading issued in Sila (research/13)
@@ -1773,7 +1773,7 @@ const blItemOf = (s: Shipment) => s.checklist.find((i) => i.type === "BL" || i.t
 export function askLine(st: State, a: Actor, shipId: string, line: string | NewParty) {
   const s = ship(st, shipId);
   const it = blItemOf(s);
-  need(it, "no_bill", "This file has no bill of lading to issue", "لا بوليصة شحن لإصدارها في هذا الملف");
+  need(it, "no_bill", "This file has no bill of lading to issue", "لا سند شحن لإصداره في هذا الملف");
   need(it.owner === a.org, "not_yours", `The ${billOn(s).en} is another party's to arrange`, `يتولى طرف آخر ${billOn(s).ar}`);
   need(isOpen(it), "already_in", `The ${billOn(s).en} is already in`, `${billOn(s).ar} مقدّمة بالفعل`);
   const id = partyFor(st, line, "carrier");
@@ -1878,16 +1878,16 @@ export function nameForwarder(st: State, a: Actor, shipId: string, fwd: string |
  * can't carry the carrier's authority. An eBL is the one bill issued in Sila, by the line or the forwarder (its house
  * bill), between companies Sila has verified, and its title passes on Sila's register.
  */
-export const UPLOAD_ONLY = b("A paper bill or a sea waybill is uploaded as the line or forwarder issued it; only an eBL is issued in Sila", "تُرفع البوليصة الورقية أو البحرية غير القابلة للتداول كما أصدرها الخط أو وكيل الشحن؛ ولا تصدر في صلة إلا البوليصة الإلكترونية");
+export const UPLOAD_ONLY = b("A paper bill or a sea waybill is uploaded as the line or forwarder issued it; only an eBL is issued in Sila", "يُرفع سند الشحن الورقي أو مستند الشحن البحري غير القابل للتداول كما أصدره الخط أو وكيل الشحن؛ ولا يصدر في صلة إلا سند الشحن الإلكتروني");
 
 /** The line or forwarder starts the eBL in Sila: from Sila's form, pre-filled from the file. */
 export function startBl(st: State, a: Actor, shipId: string, source: BlForm["source"]) {
   const s = ship(st, shipId);
   const it = blItemOf(s);
-  need(it, "no_bill", "This file has no bill of lading to issue", "لا بوليصة شحن لإصدارها في هذا الملف");
+  need(it, "no_bill", "This file has no bill of lading to issue", "لا سند شحن لإصداره في هذا الملف");
   need(it.owner === a.org, "not_yours", `The ${billOn(s).en} is another party's to issue`, `يصدر ${billOn(s).ar} طرف آخر`);
   need(s.billKind === "ebl", "upload_only", UPLOAD_ONLY.en, UPLOAD_ONLY.ar);
-  need(st.orgs[a.org]?.kind === "carrier" || st.orgs[a.org]?.profile === "forwarder", "not_carrier", "An eBL is issued by the shipping line, or by the forwarder for its house bill: name the line that carries the goods", "تصدر البوليصة الإلكترونية من الخط الملاحي، أو من وكيل الشحن لبوليصته: سمّوا الخط الذي ينقل البضاعة");
+  need(st.orgs[a.org]?.kind === "carrier" || st.orgs[a.org]?.profile === "forwarder", "not_carrier", "An eBL is issued by the shipping line, or by the forwarder for its house bill: name the line that carries the goods", "يصدر سند الشحن الإلكتروني من الخط الملاحي، أو من وكيل الشحن لسند الشحن الخاص به: سمّوا الخط الذي ينقل البضاعة");
   if (s.bl) return;
   s.bl = blDraft(st, s, a.org, source);
   addEvent(s, now(), b(`${upperFirst(billOn(s).en)} started in Sila`, `بدأ إعداد ${billOn(s).ar} في صلة`), nameOf(st, a));
@@ -1901,8 +1901,8 @@ export const blEdits = (f: BlForm): Partial<BlForm> => Object.fromEntries(BL_EDI
 export function saveBl(st: State, a: Actor, shipId: string, patch: Partial<BlForm>) {
   const s = ship(st, shipId);
   need(s.bl, "no_bill", `The ${billOn(s).en} isn't started yet`, `لم يبدأ إعداد ${billOn(s).ar} بعد`);
-  need(s.bl.issuer === a.org, "not_issuer", "Only the bill's issuer works on it", "لا يعمل على البوليصة إلا مُصدِرها");
-  need(s.bl.state === "draft" || s.bl.state === "changes", "bill_locked", "The bill changes only as a draft, or when a change was asked", "لا تُعدّل البوليصة إلا مسودةً أو عند طلب تعديل");
+  need(s.bl.issuer === a.org, "not_issuer", "Only the bill's issuer works on it", "لا يعمل على سند الشحن إلا مُصدِره");
+  need(s.bl.state === "draft" || s.bl.state === "changes", "bill_locked", "The bill changes only as a draft, or when a change was asked", "لا يُعدّل سند الشحن إلا مسودةً أو عند طلب تعديل");
   const { number, vessel, voyage, onBoard, eta, containers, shared, goods, marks, freight, originals, consignee, toOrder, notify: to, booking, terms, receipt, delivery } = patch;
   need(originals === undefined || (Number.isInteger(originals) && originals >= 1 && originals <= 9), "bad_originals", "The originals issued are a whole number, one to nine", "عدد الأصول الصادرة عدد صحيح من واحد إلى تسعة");
   need(!eta || !(onBoard ?? s.bl.onBoard) || kwDay(eta) >= kwDay((onBoard ?? s.bl.onBoard)!), "arrives_before_loading", "The goods arrive after they are loaded", "تصل البضاعة بعد شحنها");
@@ -1912,7 +1912,7 @@ export function saveBl(st: State, a: Actor, shipId: string, patch: Partial<BlFor
   need(consignee === undefined || consignee === s.importer || consignee === creditBank(st, s) || consignee === s.exporter, "bad_consignee",
     "The consignee is the importer, the shipper's own order, or the bank its credit or collection goes through", "المرسل إليه هو المستورد، أو لأمر الشاحن، أو البنك الذي يمر عبره اعتماده أو تحصيله");
   // a bill to the shipper's order is to order: it reaches the importer only by endorsement
-  need((consignee ?? s.bl.consignee) !== s.exporter || (toOrder ?? s.bl.toOrder), "shipper_to_order", "A bill to the shipper is made out to its order, to be endorsed on", "البوليصة باسم الشاحن تكون لأمره لتُظهَّر");
+  need((consignee ?? s.bl.consignee) !== s.exporter || (toOrder ?? s.bl.toOrder), "shipper_to_order", "A bill to the shipper is made out to its order, to be endorsed on", "سند الشحن باسم الشاحن يكون لأمره ليُظهَّر");
   need(to === undefined || to === s.importer || to === s.broker, "bad_notify", "Notify the importer or its broker", "جهة الإخطار هي المستورد أو مخلّصه");
   let { pol, polCode } = patch;
   // the port of loading picked from UN/LOCODE's list is named as the list names it; the port of discharge is a post
@@ -1932,24 +1932,24 @@ export function saveBl(st: State, a: Actor, shipId: string, patch: Partial<BlFor
 export function sendBlForCheck(st: State, a: Actor, shipId: string) {
   const s = ship(st, shipId);
   need(s.bl, "no_bill", `The ${billOn(s).en} isn't started yet`, `لم يبدأ إعداد ${billOn(s).ar} بعد`);
-  need(s.bl.issuer === a.org, "not_issuer", "Only the bill's issuer works on it", "لا يعمل على البوليصة إلا مُصدِرها");
-  need(s.bl.state === "draft" || s.bl.state === "changes", "bill_locked", "The bill changes only as a draft, or when a change was asked", "لا تُعدّل البوليصة إلا مسودةً أو عند طلب تعديل");
-  need(blComplete(s.bl), "bill_incomplete", "The bill isn't complete: its number, booking, vessel, voyage, port of loading, date on board, expected arrival, the goods, and the containers with their seals or that the goods share one", "البوليصة غير مكتملة: رقمها والحجز والسفينة والرحلة وميناء الشحن وتاريخ الشحن وموعد الوصول المتوقع والبضاعة والحاويات بأختامها أو أنها ضمن حاوية مشتركة");
+  need(s.bl.issuer === a.org, "not_issuer", "Only the bill's issuer works on it", "لا يعمل على سند الشحن إلا مُصدِره");
+  need(s.bl.state === "draft" || s.bl.state === "changes", "bill_locked", "The bill changes only as a draft, or when a change was asked", "لا يُعدّل سند الشحن إلا مسودةً أو عند طلب تعديل");
+  need(blComplete(s.bl), "bill_incomplete", "The bill isn't complete: its number, booking, vessel, voyage, port of loading, date on board, expected arrival, the goods, and the containers with their seals or that the goods share one", "سند الشحن غير مكتمل: رقمه والحجز والسفينة والرحلة وميناء الشحن وتاريخ الشحن وموعد الوصول المتوقع والبضاعة والحاويات بأختامها أو أنها ضمن حاوية مشتركة");
   s.bl.state = "checking";
   notify(st, "trade", s.bl.shipper, b(`Check the draft ${billOn(s).en} · ${s.id}`, `راجعوا مسودة ${billOn(s).ar} · ${s.id}`), b(`From ${orgName(st, a.org).en}`, `من ${orgName(st, a.org).ar}`), `/trade/shipment/?id=${s.id}`, { mail: "bill_of_lading" });
-  addEvent(s, now(), b(`Draft ${billOn(s).en} sent to ${orgName(st, s.bl.shipper).en} to check`, `أُرسلت مسودة البوليصة إلى ${orgName(st, s.bl.shipper).ar} للمراجعة`), nameOf(st, a));
+  addEvent(s, now(), b(`Draft ${billOn(s).en} sent to ${orgName(st, s.bl.shipper).en} to check`, `أُرسلت مسودة سند الشحن إلى ${orgName(st, s.bl.shipper).ar} للمراجعة`), nameOf(st, a));
 }
 
 /** The shipper approves the draft or asks for a change. */
 export function answerBl(st: State, a: Actor, shipId: string, approve: boolean, note = "") {
   const s = ship(st, shipId);
   need(s.bl, "no_bill", `The ${billOn(s).en} isn't started yet`, `لم يبدأ إعداد ${billOn(s).ar} بعد`);
-  need(s.bl.shipper === a.org, "not_shipper", "Only the shipper checks the draft bill", "لا يراجع مسودة البوليصة إلا الشاحن");
+  need(s.bl.shipper === a.org, "not_shipper", "Only the shipper checks the draft bill", "لا يراجع مسودة سند الشحن إلا الشاحن");
   need(s.bl.state === "checking", "not_with_you", "The draft isn't with you to check", "المسودة ليست لديكم للمراجعة");
   s.bl.state = approve ? "approved" : "changes";
   if (note.trim()) s.bl.notes.push({ at: now(), by: a.person, text: note.trim() });
-  notify(st, "trade", s.bl.issuer, approve ? b(`Draft ${billOn(s).en} approved · ${s.id}`, `اعتُمدت مسودة البوليصة · ${s.id}`) : b(`Change asked on the ${billOn(s).en} · ${s.id}`, `طُلب تعديل على البوليصة · ${s.id}`), { en: note.trim() || "Ready to issue.", ar: note.trim() || "جاهزة للإصدار." }, `/trade/shipment/?id=${s.id}`, { mail: "bill_of_lading" });
-  addEvent(s, now(), approve ? b(`${orgName(st, a.org).en} approved the draft ${billOn(s).en}`, `اعتمد ${orgName(st, a.org).ar} مسودة البوليصة`) : b(`${orgName(st, a.org).en} asked for a change: ${note.trim()}`, `طلب ${orgName(st, a.org).ar} تعديلاً: ${note.trim()}`), nameOf(st, a));
+  notify(st, "trade", s.bl.issuer, approve ? b(`Draft ${billOn(s).en} approved · ${s.id}`, `اعتُمدت مسودة سند الشحن · ${s.id}`) : b(`Change asked on the ${billOn(s).en} · ${s.id}`, `طُلب تعديل على سند الشحن · ${s.id}`), { en: note.trim() || "Ready to issue.", ar: note.trim() || "جاهزة للإصدار." }, `/trade/shipment/?id=${s.id}`, { mail: "bill_of_lading" });
+  addEvent(s, now(), approve ? b(`${orgName(st, a.org).en} approved the draft ${billOn(s).en}`, `اعتمد ${orgName(st, a.org).ar} مسودة سند الشحن`) : b(`${orgName(st, a.org).en} asked for a change: ${note.trim()}`, `طلب ${orgName(st, a.org).ar} تعديلاً: ${note.trim()}`), nameOf(st, a));
 }
 
 /** Can this company hold or issue an eBL: verified, having accepted Sila's eBL terms (or accepting them now). */
@@ -2017,21 +2017,21 @@ export function issueBl(st: State, a: Actor, shipId: string, kind: BlKind, accep
   const bl = s.bl;
   const it = blItemOf(s);
   need(bl && it, "no_bill", `The ${billOn(s).en} isn't started yet`, `لم يبدأ إعداد ${billOn(s).ar} بعد`);
-  need(bl.issuer === a.org, "not_issuer", "Only the bill's issuer issues it", "لا يصدر البوليصة إلا مُصدِرها");
-  need(fabricating() || blComplete(bl), "bill_incomplete", "The bill isn't complete: its number, booking, vessel, voyage, port of loading, date on board, expected arrival, the goods, and the containers with their seals or that the goods share one", "البوليصة غير مكتملة: رقمها والحجز والسفينة والرحلة وميناء الشحن وتاريخ الشحن وموعد الوصول المتوقع والبضاعة والحاويات بأختامها أو أنها ضمن حاوية مشتركة");
+  need(bl.issuer === a.org, "not_issuer", "Only the bill's issuer issues it", "لا يصدر سند الشحن إلا مُصدِره");
+  need(fabricating() || blComplete(bl), "bill_incomplete", "The bill isn't complete: its number, booking, vessel, voyage, port of loading, date on board, expected arrival, the goods, and the containers with their seals or that the goods share one", "سند الشحن غير مكتمل: رقمه والحجز والسفينة والرحلة وميناء الشحن وتاريخ الشحن وموعد الوصول المتوقع والبضاعة والحاويات بأختامها أو أنها ضمن حاوية مشتركة");
   const amending = !!bl.doc && bl.state !== "issued";
   need(amending || bl.state !== "issued", "already_issued", `The ${billOn(s).en} is already issued`, `صدرت ${billOn(s).ar} بالفعل`);
   // the form the buyer and seller agreed, as the importer recorded it: the issuer issues that one, or the importer changes it
-  const agreed = s.billKind && { ebl: b("an eBL", "بوليصة إلكترونية"), paper: b("a paper bill of lading", "بوليصة ورقية"), swb: b("a sea waybill", "بوليصة بحرية غير قابلة للتداول") }[s.billKind];
+  const agreed = s.billKind && { ebl: b("an eBL", "سند شحن إلكتروني"), paper: b("a paper bill of lading", "سند شحن ورقي"), swb: b("a sea waybill", "مستند شحن بحري غير قابل للتداول") }[s.billKind];
   need(amending || !agreed || kind === s.billKind, "bill_kind_agreed", `The file asks for ${agreed?.en}: issue that, or the importer changes it on the file`,
     `يطلب الملف ${agreed?.ar}: أصدروها، أو يغيّرها المستورد في الملف`);
-  need(onBoardYet(bl), "not_on_board", `The goods go on board on ${fmtDate(bl.onBoard, "en")}: the bill is issued once they are`, `تُشحن البضاعة في ${fmtDate(bl.onBoard, "ar")}: تصدر البوليصة بعد شحنها`);
+  need(onBoardYet(bl), "not_on_board", `The goods go on board on ${fmtDate(bl.onBoard, "en")}: the bill is issued once they are`, `تُشحن البضاعة في ${fmtDate(bl.onBoard, "ar")}: تصدر سند الشحن بعد شحنها`);
   // the shipper's approval of the draft: the issuer may issue without it, at its discretion (recorded)
   const open = amending || bl.state === "approved" ? [] : [flag("not_approved", "The shipper hasn't approved the draft yet", "لم يعتمد الشاحن المسودة بعد")];
 // only an eBL is issued in Sila: a paper bill or a sea waybill is uploaded as its issuer issued it (startBl)
   need(kind === "ebl", "upload_only", UPLOAD_ONLY.en, UPLOAD_ONLY.ar);
   need(eblOn(), "ebl_off", EBL_OFF.en, EBL_OFF.ar);
-  need(eblReady(st, a.org) && eblReady(st, bl.toOrder ? bl.shipper : bl.consignee), "not_verified", "An eBL is issued only between companies Sila has verified", "لا تصدر البوليصة الإلكترونية إلا بين شركات وثّقتها صلة");
+  need(eblReady(st, a.org) && eblReady(st, bl.toOrder ? bl.shipper : bl.consignee), "not_verified", "An eBL is issued only between companies Sila has verified", "لا يصدر سند الشحن الإلكتروني إلا بين شركات وثّقتها صلة");
   if (acceptTerms) st.orgs[a.org].eblTerms ??= now();
   const t = now();
   const containers = bl.containers.map((c) => c.no).join(", ") || undefined;
@@ -2047,7 +2047,7 @@ export function issueBl(st: State, a: Actor, shipId: string, kind: BlKind, accep
     s.refs.vessel = bl.vessel || undefined; s.refs.voyage = bl.voyage || undefined; s.refs.container = containers;
     // the amended dates are the file's from now on
     { const was = s.eta; billDates(s, bl); paymentDates(st, s); agenciesOnArrival(st, s, was); }
-    addEvent(s, t, b(`${upperFirst(billOn(s).en)} ${bl.number} amended (version ${bl.version})`, `عُدّلت البوليصة ${bl.number} (الإصدار ${bl.version})`), nameOf(st, a));
+    addEvent(s, t, b(`${upperFirst(billOn(s).en)} ${bl.number} amended (version ${bl.version})`, `عُدّلت سند الشحن ${bl.number} (الإصدار ${bl.version})`), nameOf(st, a));
     tellParties(st, s, a.org, b(`${upperFirst(billOn(s).en)} amended · ${s.id}`, `عُدّلت ${billOn(s).ar} · ${s.id}`), b(`Version ${bl.version}`, `الإصدار ${bl.version}`), "bill_of_lading");
     return;
   }
@@ -2081,14 +2081,14 @@ export function issueBl(st: State, a: Actor, shipId: string, kind: BlKind, accep
   // the agent the bill names takes the delivery order over from the line asked for it until then (as on an upload)
   const toAgent = ownOrder ? a.org : lineAgent;
   if (s.mode === "sea" && toAgent && (!s.agent || (s.agent === s.line && toAgent !== s.line))) moveAgent(st, s, toAgent, s.importer, a.org);
-  addEvent(s, t, b(`eBL ${bl.number} issued in Sila to ${orgName(st, holder).en}`, `صدرت البوليصة الإلكترونية ${bl.number} في صلة إلى ${orgName(st, holder).ar}`), nameOf(st, a));
+  addEvent(s, t, b(`eBL ${bl.number} issued in Sila to ${orgName(st, holder).en}`, `صدر سند الشحن الإلكتروني ${bl.number} في صلة إلى ${orgName(st, holder).ar}`), nameOf(st, a));
   goneAhead(st, s, a, "bl:issue", open);
   recheck(st, s);
   applyCredit(st, s);
   closeRequest(st, s, a.org);
   // the bill goes to the importer first, and to its shipper, who checked the draft
   // (the holder reads it as its own)
-  const issued = b(`Bill of lading issued · ${s.id}`, `صدرت بوليصة الشحن · ${s.id}`), how = (p: string) => (p === holder ? b("eBL, held by you", "إلكترونية، لديكم") : b(`eBL, held by ${orgName(st, holder).en}`, `إلكترونية، لدى ${orgName(st, holder).ar}`));
+  const issued = b(`Bill of lading issued · ${s.id}`, `صدر سند الشحن · ${s.id}`), how = (p: string) => (p === holder ? b("eBL, held by you", "إلكترونية، لديكم") : b(`eBL, held by ${orgName(st, holder).en}`, `إلكترونية، لدى ${orgName(st, holder).ar}`));
   tellImporterOf(st, s, a, issued, how(s.importer), "bill_of_lading");
   if (bl.shipper !== a.org && bl.shipper !== s.importer) notify(st, wsOf(st, bl.shipper), bl.shipper, issued, how(bl.shipper), fileHref(wsOf(st, bl.shipper), s.id), { mail: "bill_of_lading" });
   audit(st, a, wsOf(st, a.org), b(`Issued ${type} ${bl.number} for ${s.id}`, `أصدر ${type} ${bl.number} للملف ${s.id}`));
@@ -2103,22 +2103,22 @@ export function issueBl(st: State, a: Actor, shipId: string, kind: BlKind, accep
 export function transferEbl(st: State, a: Actor, shipId: string, docId: string, to: string, ref = "", note = "", acceptTerms = false, maturity?: string) {
   const s = ship(st, shipId);
   const doc = st.docs[docId];
-  need(doc?.ebl, "no_ebl", "There is no such eBL", "لا توجد هذه البوليصة الإلكترونية");
-  need(doc.shipment === s.id, "not_on_file", "This eBL isn't on this file", "البوليصة الإلكترونية ليست على هذا الملف");
-  need(doc.ebl.holder === a.org, "not_holder", "Only the eBL's holder passes it on", "لا ينقل البوليصة الإلكترونية إلا حاملها");
-  need(doc.ebl.state === "active", "ebl_not_active", "The eBL isn't active: it was surrendered, switched to paper, or is on another platform", "البوليصة الإلكترونية غير سارية: سُلّمت أو حُوّلت إلى ورقية أو هي على منصة أخرى");
-  need(canTransferEbl(st, a, doc.ebl), "not_holder", "Only the eBL's holder passes it on", "لا ينقل البوليصة الإلكترونية إلا حاملها");
+  need(doc?.ebl, "no_ebl", "There is no such eBL", "لا توجد هذه سند الشحن الإلكتروني");
+  need(doc.shipment === s.id, "not_on_file", "This eBL isn't on this file", "سند الشحن الإلكتروني ليست على هذا الملف");
+  need(doc.ebl.holder === a.org, "not_holder", "Only the eBL's holder passes it on", "لا ينقل سند الشحن الإلكتروني إلا حامله");
+  need(doc.ebl.state === "active", "ebl_not_active", "The eBL isn't active: it was surrendered, switched to paper, or is on another platform", "سند الشحن الإلكتروني غير سارٍ: سُلّم أو حُوّل إلى سند ورقي أو هو على منصة أخرى");
+  need(canTransferEbl(st, a, doc.ebl), "not_holder", "Only the eBL's holder passes it on", "لا ينقل سند الشحن الإلكتروني إلا حامله");
   // asked to be amended, it is with its issuer until reissued: it doesn't move meanwhile (DCSA, surrender for amendment)
-  need(!(s.bl?.amend && s.bl.doc === doc.id), "amendment_open", "An amendment is asked: the eBL passes on once its issuer has reissued it", "طُلب تعديل البوليصة: تنتقل بعد أن يعيد مُصدِرها إصدارها");
+  need(!(s.bl?.amend && s.bl.doc === doc.id), "amendment_open", "An amendment is asked: the eBL passes on once its issuer has reissued it", "طُلب تعديل سند الشحن: ينتقل بعد أن يعيد مُصدِره إصداره");
   const step = titleNextNow(st, s, doc.ebl, doc.consignee).find((x) => x.to === to);
   // (the importer, from the bank the documents went to, only as it releases them: refused, they are returned)
   need(step || !(to === s.importer && a.org === s.bank), "not_released", `Endorsing it to ${orgName(st, s.importer).en} releases the documents: not while you hold them refused; return them, or honour them first`,
     `تظهيرها إلى ${orgName(st, s.importer).ar} إفراج عن المستندات: لا يكون وهي لديكم مرفوضة؛ أعيدوها، أو أوفوا بها أولاً`);
-  need(step, "not_next", "That company can't take this eBL now: title follows the bill's form and how the goods are paid for", "لا يمكن لهذه الشركة أن تتسلم البوليصة الآن: تنتقل الملكية وفق شكل البوليصة وطريقة الدفع");
-  need(!(to === s.importer && a.org === s.bank) || saleBeforeRelease(s), "sale_first", `Record your Murabaha sale of the goods to ${orgName(st, s.importer).en} first: the eBL passes to it once sold`, `سجّلوا أولاً بيعكم البضاعة مرابحةً إلى ${orgName(st, s.importer).ar}: تنتقل إليها البوليصة بعد بيعها`);
+  need(step, "not_next", "That company can't take this eBL now: title follows the bill's form and how the goods are paid for", "لا يمكن لهذه الشركة أن تتسلم سند الشحن الآن: تنتقل الملكية وفق شكل سند الشحن وطريقة الدفع");
+  need(!(to === s.importer && a.org === s.bank) || saleBeforeRelease(s), "sale_first", `Record your Murabaha sale of the goods to ${orgName(st, s.importer).en} first: the eBL passes to it once sold`, `سجّلوا أولاً بيعكم البضاعة مرابحةً إلى ${orgName(st, s.importer).ar}: ينتقل إليها سند الشحن بعد بيعها`);
   if (acceptTerms) st.orgs[a.org].eblTerms ??= now();
-  need(eblReady(st, a.org) && eblReady(st, to), "not_verified", "An eBL passes only between companies Sila has verified", "لا تنتقل البوليصة الإلكترونية إلا بين شركات وثّقتها صلة");
-  need(!!st.orgs[a.org].eblTerms, "no_terms", "Accept Sila's eBL terms first", "اقبلوا شروط صلة للبوليصة الإلكترونية أولاً");
+  need(eblReady(st, a.org) && eblReady(st, to), "not_verified", "An eBL passes only between companies Sila has verified", "لا ينتقل سند الشحن الإلكتروني إلا بين شركات وثّقتها صلة");
+  need(!!st.orgs[a.org].eblTerms, "no_terms", "Accept Sila's eBL terms first", "اقبلوا شروط صلة لسند الشحن الإلكتروني أولاً");
   need(step.kind !== "return" || note.trim(), "no_reason", "Say why the documents are refused", "اذكروا سبب رفض المستندات");
   const t = now();
   // against acceptance, the bank endorsing it to the importer records the draft accepted, with its maturity
@@ -2147,19 +2147,19 @@ export function transferEbl(st: State, a: Actor, shipId: string, docId: string, 
       const kind = nextActs(s, set, st.bankSets).includes("accepted") ? "accepted" as const : "released" as const;
       set.acts = [...(set.acts ?? []), { kind, ref: ref.trim() || doc.number, at: t, by: a.person, ...(kind === "accepted" ? { maturity } : {}) }];
       addEvent(s, t, kind === "accepted"
-        ? b(`${orgName(st, a.org).en}: draft accepted, maturing ${fmtDate(maturity!, "en")}; documents of set ${set.id} released to ${orgName(st, s.importer).en} with the eBL (${ref.trim() || doc.number})`, `${orgName(st, a.org).ar}: قُبلت الكمبيالة وتستحق في ${fmtDate(maturity!, "ar")}؛ أُفرج عن مستندات المجموعة ${set.id} إلى ${orgName(st, s.importer).ar} مع البوليصة الإلكترونية (${ref.trim() || doc.number})`)
-        : b(`${orgName(st, a.org).en}: documents of set ${set.id} released to ${orgName(st, s.importer).en} with the eBL (${ref.trim() || doc.number})`, `${orgName(st, a.org).ar}: أُفرج عن مستندات المجموعة ${set.id} إلى ${orgName(st, s.importer).ar} مع البوليصة الإلكترونية (${ref.trim() || doc.number})`), orgName(st, a.org), "banks");
+        ? b(`${orgName(st, a.org).en}: draft accepted, maturing ${fmtDate(maturity!, "en")}; documents of set ${set.id} released to ${orgName(st, s.importer).en} with the eBL (${ref.trim() || doc.number})`, `${orgName(st, a.org).ar}: قُبلت الكمبيالة وتستحق في ${fmtDate(maturity!, "ar")}؛ أُفرج عن مستندات المجموعة ${set.id} إلى ${orgName(st, s.importer).ar} مع سند الشحن الإلكتروني (${ref.trim() || doc.number})`)
+        : b(`${orgName(st, a.org).en}: documents of set ${set.id} released to ${orgName(st, s.importer).en} with the eBL (${ref.trim() || doc.number})`, `${orgName(st, a.org).ar}: أُفرج عن مستندات المجموعة ${set.id} إلى ${orgName(st, s.importer).ar} مع سند الشحن الإلكتروني (${ref.trim() || doc.number})`), orgName(st, a.org), "banks");
     }
     if (a.org === s.bank) tellBrokerIfReady(st, s, a.org);
   }
   const from = orgName(st, a.org), toName = orgName(st, to);
   const said = step.kind === "return"
-    ? b(`eBL returned by ${from.en} to ${toName.en}${ref.trim() ? ` (${ref.trim()})` : ""}: ${note.trim()}`, `أعاد ${from.ar} البوليصة الإلكترونية إلى ${toName.ar}${ref.trim() ? ` (${ref.trim()})` : ""}: ${note.trim()}`)
+    ? b(`eBL returned by ${from.en} to ${toName.en}${ref.trim() ? ` (${ref.trim()})` : ""}: ${note.trim()}`, `أعاد ${from.ar} سند الشحن الإلكتروني إلى ${toName.ar}${ref.trim() ? ` (${ref.trim()})` : ""}: ${note.trim()}`)
     // a straight bill passes by hand, unendorsed
-    : doc.ebl.form === "straight" ? b(`Straight eBL passed by ${from.en} to ${toName.en}, who now holds it${ref.trim() ? ` (${ref.trim()})` : ""}`, `سلّم ${from.ar} البوليصة الإلكترونية الاسمية إلى ${toName.ar} وأصبحت لديه${ref.trim() ? ` (${ref.trim()})` : ""}`)
-    : b(`eBL endorsed by ${from.en} to ${toName.en}, who now holds title${ref.trim() ? ` (${ref.trim()})` : ""}`, `ظهّر ${from.ar} البوليصة الإلكترونية إلى ${toName.ar} وأصبحت الملكية لديه${ref.trim() ? ` (${ref.trim()})` : ""}`);
+    : doc.ebl.form === "straight" ? b(`Straight eBL passed by ${from.en} to ${toName.en}, who now holds it${ref.trim() ? ` (${ref.trim()})` : ""}`, `سلّم ${from.ar} سند الشحن الإلكتروني الاسمي إلى ${toName.ar} وأصبح لديه${ref.trim() ? ` (${ref.trim()})` : ""}`)
+    : b(`eBL endorsed by ${from.en} to ${toName.en}, who now holds title${ref.trim() ? ` (${ref.trim()})` : ""}`, `ظهّر ${from.ar} سند الشحن الإلكتروني إلى ${toName.ar} وأصبحت الملكية لديه${ref.trim() ? ` (${ref.trim()})` : ""}`);
   addEvent(s, t, said, nameOf(st, a), st.orgs[a.org]?.kind === "bank" || st.orgs[to]?.kind === "bank" ? "banks" : undefined);
-  notify(st, wsOf(st, to), to, step.kind === "return" ? b(`eBL returned to you · ${s.id}`, `أُعيدت إليكم البوليصة الإلكترونية · ${s.id}`) : b(`You hold the eBL · ${s.id}`, `لديكم البوليصة الإلكترونية · ${s.id}`), b(`${doc.number}, from ${from.en}`, `${doc.number}، من ${from.ar}`), fileHref(wsOf(st, to), s.id), { mail: "ebl" });
+  notify(st, wsOf(st, to), to, step.kind === "return" ? b(`eBL returned to you · ${s.id}`, `أُعيدت إليكم سند الشحن الإلكتروني · ${s.id}`) : b(`You hold the eBL · ${s.id}`, `لديكم سند الشحن الإلكتروني · ${s.id}`), b(`${doc.number}, from ${from.en}`, `${doc.number}، من ${from.ar}`), fileHref(wsOf(st, to), s.id), { mail: "ebl" });
   // the others on the file see where title is in Sila; only the new holder is e-mailed (above): it has to act. Title
   // passing through the banks is the sale's: outside it, only title reaching the importer is news (the broker collects
   // the delivery order on it)
@@ -2169,16 +2169,16 @@ export function transferEbl(st: State, a: Actor, shipId: string, docId: string, 
   const viaBanks = st.orgs[a.org]?.kind === "bank" || st.orgs[to]?.kind === "bank";
   // (the new holder has its own notice, above)
   if (viaBanks && to !== s.importer) tellParties(st, s, [a.org, to, ...partiesOf(s).filter((p) => p !== s.importer && p !== s.exporter)],
-    b(`eBL ${moved.en} · ${s.id}`, `${moved.ar} البوليصة الإلكترونية · ${s.id}`), b(`Title held by ${toName.en}`, `الملكية لدى ${toName.ar}`));
-  else tellParties(st, s, [a.org, to], b(`eBL ${moved.en} · ${s.id}`, `${moved.ar} البوليصة الإلكترونية · ${s.id}`), b(`Title held by ${toName.en}`, `الملكية لدى ${toName.ar}`));
-  audit(st, a, wsOf(st, a.org), b(`${upperFirst(moved.en)} the eBL for ${s.id} to ${toName.en}`, `${step.kind === "return" ? "أعاد" : straight ? "نقل" : "ظهّر"} البوليصة الإلكترونية للملف ${s.id} إلى ${toName.ar}`));
+    b(`eBL ${moved.en} · ${s.id}`, `${moved.ar} سند الشحن الإلكتروني · ${s.id}`), b(`Title held by ${toName.en}`, `الملكية لدى ${toName.ar}`));
+  else tellParties(st, s, [a.org, to], b(`eBL ${moved.en} · ${s.id}`, `${moved.ar} سند الشحن الإلكتروني · ${s.id}`), b(`Title held by ${toName.en}`, `الملكية لدى ${toName.ar}`));
+  audit(st, a, wsOf(st, a.org), b(`${upperFirst(moved.en)} the eBL for ${s.id} to ${toName.en}`, `${step.kind === "return" ? "أعاد" : straight ? "نقل" : "ظهّر"} سند الشحن الإلكتروني للملف ${s.id} إلى ${toName.ar}`));
 }
 
 /** The supplier, holding the eBL, passes title to the next party on the file's path (the buyer, or its bank on a file paid through the banks). */
 export function endorseEbl(st: State, a: Actor, shipId: string, docId: string, acceptTerms = false) {
   const s = ship(st, shipId);
   const doc = st.docs[docId];
-  need(doc?.ebl, "no_ebl", "There is no such eBL", "لا توجد هذه البوليصة الإلكترونية");
+  need(doc?.ebl, "no_ebl", "There is no such eBL", "لا توجد هذه سند الشحن الإلكتروني");
   const next = titleNextNow(st, s, doc.ebl, doc.consignee).find((x) => x.kind === "endorse");
   transferEbl(st, a, shipId, docId, next?.to ?? s.importer, "", "", acceptTerms);
 }
@@ -2199,7 +2199,7 @@ export function nameSellerBank(st: State, a: Actor, shipId: string, pick: string
   if (s.sellerBank === bank) return;
   // once its bank took the eBL, the seller changes bank only after the bill came back to it
   const ebl = s.docs.map((id) => st.docs[id]?.ebl).find((e) => e?.state === "active");
-  need(!ebl || ebl.holder === s.exporter || !ebl.steps.some((x) => x.kind === "endorsed" && x.to === s.sellerBank), "already_holding", "Your bank already took the eBL", "تسلّم بنككم البوليصة بالفعل");
+  need(!ebl || ebl.holder === s.exporter || !ebl.steps.some((x) => x.kind === "endorsed" && x.to === s.sellerBank), "already_holding", "Your bank already took the eBL", "تسلّم بنككم سند الشحن بالفعل");
   s.sellerBank = bank;
   // its link to the file, from the seller: where it sees the eBL come to it and passes it on
   spaceFor(st, s, a.org, bank);
@@ -2217,11 +2217,11 @@ export function askAmendment(st: State, a: Actor, shipId: string, text: string) 
   need(!s.bl.amend, "amendment_open", "An amendment is already asked and waits for the issuer", "طُلب تعديل بالفعل وهو بانتظار المُصدِر");
   need(text.trim(), "no_text", "Say what to amend", "اذكروا التعديل المطلوب");
   const holder = doc.ebl ? doc.ebl.state === "active" && doc.ebl.holder === a.org : a.org === s.importer || a.org === s.broker;
-  need(holder, "not_holder", "Only the bill's holder asks for an amendment", "لا يطلب التعديل إلا حامل البوليصة");
+  need(holder, "not_holder", "Only the bill's holder asks for an amendment", "لا يطلب التعديل إلا حامل سند الشحن");
   s.bl.amend = { at: now(), by: a.person, text: text.trim() };
   s.bl.notes.push({ at: now(), by: a.person, text: text.trim() });
   s.bl.state = "draft";
-  notify(st, "trade", s.bl.issuer, b(`Amendment asked on ${billOn(s).en} ${s.bl.number}`, `طُلب تعديل البوليصة ${s.bl.number}`), { en: text.trim(), ar: text.trim() }, `/trade/shipment/?id=${s.id}`, { mail: "bill_of_lading" });
+  notify(st, "trade", s.bl.issuer, b(`Amendment asked on ${billOn(s).en} ${s.bl.number}`, `طُلب تعديل سند الشحن ${s.bl.number}`), { en: text.trim(), ar: text.trim() }, `/trade/shipment/?id=${s.id}`, { mail: "bill_of_lading" });
   // the issuer works from its link again
   const it = blItemOf(s);
   if (it) requestOf(st, s, s.bl.issuer, a.org, [it.key]);
@@ -2679,7 +2679,7 @@ export function deleteShipment(st: State, a: Actor, shipId: string) {
   need(amends(st, s, a), "not_importer", "Only the importer, or the broker who opened the file, deletes it", "لا يحذف الملف إلا المستورد أو المخلّص الذي فتحه");
   need(s.declaration.state === "not_ready" || s.declaration.state === "draft", "declared", "The declaration is approved: the file stays as declared", "اعتُمد البيان: يبقى الملف كما صُرّح به");
   need(!leftFile(st, s), "documents_out", "Documents on this file went to other parties, who keep their record of it: close the file instead, and it is cancelled", "ذهبت مستندات من هذا الملف إلى أطراف أخرى تحتفظ بسجلها: أغلقوا الملف بدلاً من حذفه، فيُلغى");
-  need(canDelete(st, s, a), "title_on_file", "An eBL's title is on the file: it stays with its holder", "على الملف ملكية بوليصة إلكترونية: تبقى مع حاملها");
+  need(canDelete(st, s, a), "title_on_file", "An eBL's title is on the file: it stays with its holder", "على الملف ملكية سند شحن إلكتروني: تبقى مع حامله");
   const id = s.id;
   // the companies told (those working in Sila, besides whoever deletes it; a party on a link has nothing left to open);
   // customs never: a file that reached it is cancelled, never deleted
@@ -2851,7 +2851,7 @@ function orderChanges(st: State, s: Shipment, c: Correction): { c: OrderTerms; l
   }
   if (c.telex !== undefined && c.telex !== (s.originals?.how === "telex")) {
     const how = (t: boolean) => (t ? TELEX : b("by courier", "بالبريد السريع"));
-    out.telex = c.telex; line(b("Original bills of lading", "أصول بوليصة الشحن"), how(!c.telex), how(c.telex));
+    out.telex = c.telex; line(b("Original bills of lading", "أصول سند الشحن"), how(!c.telex), how(c.telex));
   }
   return lines.length ? { c: out, lines } : undefined;
 }
@@ -2877,7 +2877,7 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
   need(!c.broker || c.broker === s.broker || inForce(st, s.importer, c.broker), "not_appointed", "That broker isn't appointed by the importer", "هذا المخلّص غير مفوَّض من المستورد");
   // what the shipping agent issues: the arrival notice and the delivery order
   need(!c.agent || hasAgent(s.mode), "no_agent_by_land", "By land the truck delivers to the consignee: there is no agent at arrival", "في الشحن البري تسلّم الشاحنة البضاعة إلى المرسل إليه: لا وكيل عند الوصول");
-  need(!c.billKind || s.mode === "sea", "not_by_sea", "Only a shipment by sea has a bill of lading", "لا بوليصة شحن إلا للشحن البحري");
+  need(!c.billKind || s.mode === "sea", "not_by_sea", "Only a shipment by sea has a bill of lading", "لا سند شحن إلا للشحن البحري");
   // once the bill is in (issued in Sila, or sent), it is what it is: its holder can still ask for paper originals
   const bill = blItemOf(s);
   need(!c.billKind || c.billKind === s.billKind || (!bill?.doc && s.bl?.state !== "issued"), "bill_in", `The ${billOn(s).en} is in already: it stays as it was issued`, `وصلت ${billOn(s).ar} بالفعل: تبقى كما صدرت`);
@@ -2886,7 +2886,7 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
   let telexNow = c.telex !== undefined && c.telex !== (s.originals?.how === "telex");
   need(!telexNow || (!bill?.doc && s.bl?.state !== "issued"), "bill_in", `The ${billOn(s).en} is in already: its holder has it released by telex, in place of sending its originals`, `وصلت ${billOn(s).ar} بالفعل: يطلب حاملها الإفراج البرقي عنها بدلاً من إرسال أصولها`);
   need(!c.telex || !telexNow || (s.mode === "sea" && (c.billKind ?? s.billKind ?? "paper") === "paper" && !["lc", "cad"].includes(c.payment ?? s.payment ?? "")), "telex_banks",
-    "A telex release is for a paper bill of lading no bank holds title through: not under a letter of credit or a collection", "الإفراج البرقي لبوليصة ورقية لا يحملها بنك: لا بموجب اعتماد مستندي أو تحصيل");
+    "A telex release is for a paper bill of lading no bank holds title through: not under a letter of credit or a collection", "الإفراج البرقي لسند شحن ورقي لا يحمله بنك: لا بموجب اعتماد مستندي أو تحصيل");
   // goods of no commercial value turned into a sale: the deal's proforma comes first, so only while the supplier has sent
   // nothing (once it has, the sale is a file of its own)
   need(!c.payment || c.payment === "ncv" || s.payment !== "ncv" || untouched(s, s.exporter), "ncv_sent", "The supplier has sent its documents for goods of no commercial value: a sale of them is a file of its own",
@@ -2994,13 +2994,13 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
   }
   if (c.billKind && c.billKind !== s.billKind) {
     // (bulk on a chartered vessel stays on its charter party bill of lading)
-    need(!s.bulk || c.billKind === "paper", "bulk_paper", "Bulk on a chartered vessel goes under a charter party bill of lading on paper", "تُنقل البضاعة السائبة بموجب بوليصة شحن مشارطة إيجار ورقية");
+    need(!s.bulk || c.billKind === "paper", "bulk_paper", "Bulk on a chartered vessel goes under a charter party bill of lading on paper", "تُنقل البضاعة السائبة بسند شحن ورقي صادر بموجب مشارطة إيجار");
     s.billKind = c.billKind;
     if (bill) bill.label = { ...DOC[c.billKind === "swb" ? "SWB" : "BL"].name };
     // a draft in the making follows: a sea waybill is straight to its consignee, never the shipper's order; a bill of
     // lading to order, as drafted
     // a draft eBL in the making goes: a paper bill or a sea waybill is uploaded as the line or forwarder issued it
-    if (s.bl && !s.bl.doc && c.billKind !== "ebl") { delete s.bl; addEvent(s, now(), b("The draft eBL is dropped: the bill is now uploaded as issued", "أُلغيت مسودة البوليصة الإلكترونية: تُرفع البوليصة الآن كما صدرت"), nameOf(st, a)); }
+    if (s.bl && !s.bl.doc && c.billKind !== "ebl") { delete s.bl; addEvent(s, now(), b("The draft eBL is dropped: the bill is now uploaded as issued", "أُلغيت مسودة سند الشحن الإلكتروني: تُرفع سند الشحن الآن كما صدرت"), nameOf(st, a)); }
     changed.push(b("transport document", "مستند النقل"));
   }
   if (telexNow) {
@@ -3116,7 +3116,7 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
     changed.some((x) => x.en === "goods") && line(b("Goods", "البضاعة"), before.goods, s.goods),
     changed.some((x) => x.en === "payment") && line(b("Payment", "الدفع"), pay(before.payment), pay(s.payment)),
     changed.some((x) => x.en === "transport document") && line(b("Transport document", "مستند النقل"), billName(before.billKind), billName(s.billKind)),
-    changed.some((x) => x.en === "originals") && line(b("Original bills of lading", "أصول بوليصة الشحن"), before.telex ? TELEX : b("by courier", "بالبريد السريع"), s.originals?.how === "telex" ? TELEX : b("by courier", "بالبريد السريع")),
+    changed.some((x) => x.en === "originals") && line(b("Original bills of lading", "أصول سند الشحن"), before.telex ? TELEX : b("by courier", "بالبريد السريع"), s.originals?.how === "telex" ? TELEX : b("by courier", "بالبريد السريع")),
     changed.some((x) => x.en === "letter of credit") && b(`Drawn under letter of credit ${s.drawnUnder?.ref}`, `مسحوبة بموجب الاعتماد ${s.drawnUnder?.ref}`),
     changed.some((x) => x.en === "country of origin") && line(b("Country of origin", "بلد المنشأ"), land(before.origin), land(s.origin.country)),
     changed.some((x) => x.en === "supplier") && line(b("Supplier", "المورد"), name(before.exporter), name(s.exporter)),
@@ -3163,8 +3163,8 @@ export function setCarriage(st: State, a: Actor, shipId: string, c: Carriage) {
   need(mode === "sea" || !INCOTERM_RULES[rule]?.seaOnly, "terms_by_sea", `Under ${rule} the goods go by sea: correct the delivery terms first`, `بموجب ${rule} تُنقل البضاعة بحراً: صحّحوا شروط التسليم أولاً`);
   need(mode === "sea" || s.clearance?.as !== "line", "line_by_sea", "A shipping line arranges the clearance of goods by sea", "يرتّب الخطُّ الملاحي تخليصَ البضاعة الواصلة بحراً");
   const bulk = c.bulk ?? (mode === "sea" && !!s.bulk), multimodal = c.multimodal ?? (mode === "land" && !!s.multimodal);
-  need(!c.multimodal || mode === "land", "multimodal_road", "A multimodal bill of lading carries the goods by sea to a GCC port and on by road: the file arrives by road", "تنقل بوليصة الشحن متعددة الوسائط البضاعة بحراً إلى ميناء خليجي ثم براً: يصل الملف براً");
-  need(!bulk || (mode === "sea" && (s.billKind ?? "paper") === "paper"), "bulk_paper", "Bulk on a chartered vessel goes by sea, under a charter party bill of lading on paper", "تُنقل البضاعة السائبة على سفينة مستأجرة بحراً، بموجب بوليصة شحن مشارطة إيجار ورقية");
+  need(!c.multimodal || mode === "land", "multimodal_road", "A multimodal bill of lading carries the goods by sea to a GCC port and on by road: the file arrives by road", "تنقل سند الشحن متعدد الوسائط البضاعة بحراً إلى ميناء خليجي ثم براً: يصل الملف براً");
+  need(!bulk || (mode === "sea" && (s.billKind ?? "paper") === "paper"), "bulk_paper", "Bulk on a chartered vessel goes by sea, under a charter party bill of lading on paper", "تُنقل البضاعة السائبة على سفينة مستأجرة بحراً، بسند شحن ورقي صادر بموجب مشارطة إيجار");
   const was = { mode: s.mode, post: s.post, bulk: !!s.bulk, multimodal: !!s.multimodal, way: carriageName(s) };
   if (mode === was.mode && post === was.post && bulk === was.bulk && multimodal === was.multimodal) return;
   if (mode !== s.mode) {
@@ -3211,7 +3211,7 @@ export function setCarriage(st: State, a: Actor, shipId: string, c: Carriage) {
 function carriageName(s: Pick<Shipment, "mode" | "bulk" | "multimodal">): Bi {
   if (s.mode === "sea") return s.bulk ? b("In bulk on a chartered vessel", "سائبة على سفينة مستأجرة") : b("By sea in containers", "بحراً في حاويات");
   if (s.mode === "air") return b("By air", "جواً");
-  return s.multimodal ? b("Under one multimodal bill of lading from origin", "بموجب بوليصة شحن واحدة متعددة الوسائط من بلد الشحن") : b("By road, under the truck's consignment note", "براً، بموجب إشعار شحن الشاحنة");
+  return s.multimodal ? b("Under one multimodal bill of lading from origin", "بموجب سند شحن واحد متعدد الوسائط من بلد الشحن") : b("By road, under the truck's consignment note", "براً، بموجب إشعار شحن الشاحنة");
 }
 
 /**
@@ -3223,20 +3223,20 @@ function carriageName(s: Pick<Shipment, "mode" | "bulk" | "multimodal">): Bi {
 export function releaseByTelex(st: State, a: Actor, shipId: string, ref = "") {
   const s = ship(st, shipId);
   need(canReleaseByTelex(st, s, a), "not_yours", "Only whoever holds the original bills of lading has them released by telex, while they are still with it and no bank holds title through them",
-    "لا يطلب الإفراج البرقي إلا حامل أصول بوليصة الشحن، ما دامت لديه ولا يحملها بنك");
+    "لا يطلب الإفراج البرقي إلا حامل أصول سند الشحن، ما دامت لديه ولا يحمله بنك");
   need(!heldForBalance(s), "balance_pending", a.org === s.exporter ? "Confirm the balance reached you first: the bill is released once you do" : `${orgName(st, s.exporter).en} hasn't confirmed the balance reached it: the bill is released once it does`,
-    a.org === s.exporter ? "أكّدوا وصول الرصيد إليكم أولاً: يُفرج عن البوليصة بعد تأكيدكم" : `لم تؤكّد ${orgName(st, s.exporter).ar} وصول الرصيد إليها: يُفرج عن البوليصة بعد تأكيده`);
+    a.org === s.exporter ? "أكّدوا وصول الرصيد إليكم أولاً: يُفرج عن سند الشحن بعد تأكيدكم" : `لم تؤكّد ${orgName(st, s.exporter).ar} وصول الرصيد إليها: يُفرج عن سند الشحن بعد تأكيده`);
   const no = ref.trim().slice(0, 80);
   s.originals = { ...s.originals!, how: "telex", ...(no ? { ref: no } : {}) };
   const from = orgName(st, a.org), imp = orgName(st, s.importer), agent = s.agent ? orgName(st, s.agent) : b("the shipping agent", "الوكيل الملاحي");
-  addEvent(s, now(), b(`${from.en} surrendered the original bills of lading at origin: the bill is released by telex${refIn(no)}`, `سلّمت ${from.ar} أصول بوليصة الشحن في بلد الشحن: يُفرج عن البوليصة برقياً${refIn(no)}`), nameOf(st, a));
-  const title = b(`${from.en} had the bill of lading released by telex · ${s.id}`, `طلبت ${from.ar} الإفراج البرقي عن بوليصة الشحن · ${s.id}`);
+  addEvent(s, now(), b(`${from.en} surrendered the original bills of lading at origin: the bill is released by telex${refIn(no)}`, `سلّمت ${from.ar} أصول سند الشحن في بلد الشحن: يُفرج عن سند الشحن برقياً${refIn(no)}`), nameOf(st, a));
+  const title = b(`${from.en} had the bill of lading released by telex · ${s.id}`, `طلبت ${from.ar} الإفراج البرقي عن سند الشحن · ${s.id}`);
   for (const p of [...new Set([s.importer, s.broker].filter((x): x is string => !!x && !!st.orgs[x] && x !== a.org))])
     notify(st, wsOf(st, p), p, title, p === s.importer ? b(`No original comes to you: ${agent.en} issues the delivery order on its carrier's release.`, `لا يصلكم أصل: يصدر ${agent.ar} إذن التسليم بعد إفراج الناقل.`)
       : b(`No original comes to ${imp.en}: ${agent.en} issues the delivery order on its carrier's release.`, `لا يصل أصل إلى ${imp.ar}: يصدر ${agent.ar} إذن التسليم بعد إفراج الناقل.`), fileHref(wsOf(st, p), s.id), { mail: "update" });
   if (s.agent && st.orgs[s.agent] && s.agent !== a.org)
     notify(st, wsOf(st, s.agent), s.agent, title, b(`Issue the delivery order for ${imp.en} once your carrier's release reaches you.`, `أصدروا إذن التسليم لصالح ${imp.ar} بعد وصول إفراج الناقل إليكم.`), fileHref(wsOf(st, s.agent), s.id), { mail: "update" });
-  audit(st, a, wsOf(st, a.org), b(`Had the bill of lading on ${s.id} released by telex`, `طلب الإفراج البرقي عن بوليصة الشحن في ${s.id}`));
+  audit(st, a, wsOf(st, a.org), b(`Had the bill of lading on ${s.id} released by telex`, `طلب الإفراج البرقي عن سند الشحن في ${s.id}`));
 }
 
 export function setShared(st: State, a: Actor, shipId: string, shared: boolean) {
@@ -3554,7 +3554,7 @@ export function sendOriginals(st: State, a: Actor, shipId: string, courier = "",
   // (paid in part: the bills are the seller's security for the balance, and go once it confirms the balance reached it,
   // as the eBL does: titleNextNow)
   need(!owed.bills || !heldForBalance(s), "balance_pending", a.org === s.exporter ? "Confirm the balance reached you first: the original bills go once you do" : `${orgName(st, s.exporter).en} hasn't confirmed the balance reached it: the original bills go once it does`,
-    a.org === s.exporter ? "أكّدوا وصول الرصيد إليكم أولاً: تُرسل أصول البوليصة بعد تأكيدكم" : `لم تؤكّد ${orgName(st, s.exporter).ar} وصول الرصيد إليها: تُرسل أصول البوليصة بعد تأكيده`);
+    a.org === s.exporter ? "أكّدوا وصول الرصيد إليكم أولاً: تُرسل أصول سند الشحن بعد تأكيدكم" : `لم تؤكّد ${orgName(st, s.exporter).ar} وصول الرصيد إليها: تُرسل أصول سند الشحن بعد تأكيده`);
   need(owed.how !== "courier" || courier.trim(), "no_courier", "Name the courier", "اذكروا شركة الشحن السريع");
   const rec = { by: a.person, at: now(), ...(courier.trim() ? { courier: courier.trim() } : {}), ...(ref.trim() ? { ref: ref.trim() } : {}) };
   if (other) s.originalsSentBy = { ...(s.originalsSentBy ?? {}), [a.org]: rec };
@@ -3576,18 +3576,18 @@ export function sendOriginals(st: State, a: Actor, shipId: string, courier = "",
  */
 export function receiveBills(st: State, a: Actor, shipId: string) {
   const s = ship(st, shipId);
-  need(canReceiveBills(st, s, a), "not_now", "Only the importer records the original bills of lading received, once, while they are on their way to it", "لا يسجّل استلام أصول بوليصة الشحن إلا المستورد، مرة واحدة، ما دامت في طريقها إليه");
+  need(canReceiveBills(st, s, a), "not_now", "Only the importer records the original bills of lading received, once, while they are on their way to it", "لا يسجّل استلام أصول سند الشحن إلا المستورد، مرة واحدة، ما دامت في طريقها إليه");
   const t = now(), owed = originalsOwed(st, s)!, sent = s.originalsSent;
   s.originals = { ...(s.originals ?? { how: originalsHow(s) }), receivedAt: t };
   const imp = orgName(st, a.org), what = originalsWhat(s, owed);
   addEvent(s, t, b(`${imp.en} received ${what.en}${sent?.courier ? ` sent by ${sent.courier}${refIn(sent.ref ?? "")}` : ""}`, `تسلّمت ${imp.ar} ${what.ar}${sent?.courier ? ` المرسلة عبر ${sent.courier}${refIn(sent.ref ?? "")}` : ""}`), nameOf(st, a));
-  audit(st, a, "trade", b(`Recorded the original bills of lading received on ${s.id}`, `سجّل استلام أصول بوليصة الشحن في ${s.id}`));
+  audit(st, a, "trade", b(`Recorded the original bills of lading received on ${s.id}`, `سجّل استلام أصول سند الشحن في ${s.id}`));
   // whoever collects the delivery order with one hears it, and the agent that issues it
   const agent = s.agent ? orgName(st, s.agent) : b("the shipping agent", "الوكيل الملاحي");
-  if (s.broker && st.orgs[s.broker]) notify(st, "broker", s.broker, b(`Original bills of lading received · ${s.id}`, `استُلمت أصول بوليصة الشحن · ${s.id}`),
+  if (s.broker && st.orgs[s.broker]) notify(st, "broker", s.broker, b(`Original bills of lading received · ${s.id}`, `استُلمت أصول سند الشحن · ${s.id}`),
     s.guarantee && !s.guarantee.back ? b(`${imp.en} has them now: one goes to ${agent.en}, which returns the bank's shipping guarantee.`, `أصبحت لدى ${imp.ar}: ويُسلَّم أحدها إلى ${agent.ar} فتعيد الضمان الملاحي.`)
       : b(`${imp.en} gives you one, endorsed, to collect the delivery order from ${agent.en.replace(/\.$/, "")}.`, `تعطيكم ${imp.ar} أحدها مظهّراً لاستلام إذن التسليم من ${agent.ar.replace(/\.$/, "")}.`), fileHref("broker", s.id), { mail: "update" });
-  if (s.agent && st.orgs[s.agent] && s.agent !== a.org && !s.guarantee) notify(st, wsOf(st, s.agent), s.agent, b(`Original bills of lading received · ${s.id}`, `استُلمت أصول بوليصة الشحن · ${s.id}`),
+  if (s.agent && st.orgs[s.agent] && s.agent !== a.org && !s.guarantee) notify(st, wsOf(st, s.agent), s.agent, b(`Original bills of lading received · ${s.id}`, `استُلمت أصول سند الشحن · ${s.id}`),
     b(`${s.broker ? orgName(st, s.broker).en : imp.en} collects the delivery order from you with one, endorsed by ${imp.en}.`, `تستلم ${s.broker ? orgName(st, s.broker).ar : imp.ar} إذن التسليم منكم مقابل أحدها مظهّراً من ${imp.ar}.`), fileHref(wsOf(st, s.agent), s.id), { mail: "update" });
 }
 /**
@@ -3596,18 +3596,18 @@ export function receiveBills(st: State, a: Actor, shipId: string) {
  */
 export function returnOriginals(st: State, a: Actor, shipId: string, courier: string, ref = "") {
   const s = ship(st, shipId);
-  need(canReturnOriginals(st, a, s), "not_yours", "Only whoever holds the original bills of lading records sending them back", "لا يسجّل إعادة أصول بوليصة الشحن إلا حاملها");
+  need(canReturnOriginals(st, a, s), "not_yours", "Only whoever holds the original bills of lading records sending them back", "لا يسجّل إعادة أصول سند الشحن إلا حامله");
   need(courier.trim(), "no_courier", "Name the courier", "اذكروا شركة الشحن السريع");
   const back = s.originalsBack!;
   back.sent = { at: now(), by: a.person, courier: courier.trim(), ...(ref.trim() ? { ref: ref.trim() } : {}) };
   const via = b(`by ${courier.trim()}${ref.trim() ? ` (${ref.trim()})` : ""}`, `عبر ${courier.trim()}${ref.trim() ? ` (${ref.trim()})` : ""}`);
   const from = orgName(st, a.org), to = orgName(st, back.to);
-  addEvent(s, now(), b(`${from.en} sent the original bills of lading back to ${to.en} ${via.en}`, `أعادت ${from.ar} أصول بوليصة الشحن إلى ${to.ar} ${via.ar}`), nameOf(st, a));
+  addEvent(s, now(), b(`${from.en} sent the original bills of lading back to ${to.en} ${via.en}`, `أعادت ${from.ar} أصول سند الشحن إلى ${to.ar} ${via.ar}`), nameOf(st, a));
   for (const p of [...new Set([back.to, s.broker].filter((x): x is string => !!x && !!st.orgs[x] && x !== a.org))])
-    notify(st, wsOf(st, p), p, b(`${from.en} sent the original bills of lading back · ${s.id}`, `أعادت ${from.ar} أصول بوليصة الشحن · ${s.id}`),
-      p === back.to ? b(`${upperFirst(via.en)}. The corrected bill is issued against them.`, `${via.ar}. تصدر البوليصة المصححة مقابلها.`) : b(`To ${to.en}, ${via.en}.`, `إلى ${to.ar}، ${via.ar}.`),
+    notify(st, wsOf(st, p), p, b(`${from.en} sent the original bills of lading back · ${s.id}`, `أعادت ${from.ar} أصول سند الشحن · ${s.id}`),
+      p === back.to ? b(`${upperFirst(via.en)}. The corrected bill is issued against them.`, `${via.ar}. يصدر سند الشحن المصحح مقابلها.`) : b(`To ${to.en}, ${via.en}.`, `إلى ${to.ar}، ${via.ar}.`),
       fileHref(wsOf(st, p), s.id), { mail: "update" });
-  audit(st, a, wsOf(st, a.org), b(`Sent the original bills of lading for ${s.id} back ${via.en}`, `أعاد أصول بوليصة الشحن للملف ${s.id} ${via.ar}`));
+  audit(st, a, wsOf(st, a.org), b(`Sent the original bills of lading for ${s.id} back ${via.en}`, `أعاد أصول سند الشحن للملف ${s.id} ${via.ar}`));
 }
 export function nameBank(st: State, a: Actor, shipId: string, bank: string | NewParty) {
   const s = ship(st, shipId);
@@ -3774,7 +3774,7 @@ function presentSet(st: State, a: Actor, s: Shipment, set: BankSet, through: str
   // the importer: the presentation is between it, its bank and the seller (its broker declares from other papers); the
   // seller too, when Sila presented on its last document
   if (auto) notify(st, wsOf(st, s.exporter), s.exporter, b(`Your documents are presented to ${orgName(st, bank).en} · ${s.id}`, `قُدّمت مستنداتكم إلى ${orgName(st, bank).ar} · ${s.id}`), (s.docs.some((d) => !!st.docs[d]?.ebl)
-    ? b(`All ${set.docs.length} ${kindOf.en}. Pass the eBL on: ${orgName(st, bank).en} holds the documents once the eBL reaches it.`, `كلها (${arDocs(set.docs.length)}) ${kindOf.ar}. انقلوا البوليصة الإلكترونية: تصبح المستندات لدى ${orgName(st, bank).ar} حين تصله البوليصة.`)
+    ? b(`All ${set.docs.length} ${kindOf.en}. Pass the eBL on: ${orgName(st, bank).en} holds the documents once the eBL reaches it.`, `كلها (${arDocs(set.docs.length)}) ${kindOf.ar}. انقلوا سند الشحن الإلكتروني: تصبح المستندات لدى ${orgName(st, bank).ar} حين يصله سند الشحن.`)
     : b(`All ${set.docs.length} ${kindOf.en}, as scans. Send ${orgName(st, bank).en} the originals and record the courier.`, `كلها (${arDocs(set.docs.length)}) ${kindOf.ar}، صوراً. أرسلوا الأصول إلى ${orgName(st, bank).ar} وسجّلوا شركة البريد.`)), fileHref(wsOf(st, s.exporter), s.id), { mail: "update" });
   for (const p of [s.importer])
     notify(st, wsOf(st, p), p, b(`${orgName(st, a.org).en} presented the documents to ${orgName(st, bank).en} · ${s.id}`, `قدّمت ${orgName(st, a.org).ar} المستندات إلى ${orgName(st, bank).ar} · ${s.id}`), b(`Set ${set.id}, ${set.docs.length} documents`, `المجموعة ${set.id}، ${arDocs(set.docs.length)}`), fileHref(wsOf(st, p), s.id), { mail: "update" });
@@ -3865,7 +3865,7 @@ function bankAct(st: State, a: Actor, s: Shipment, setId: string, kind: BankActK
   // under Murabaha the bank releases the goods it bought only once it sold them to the importer
   need((kind !== "released" && kind !== "accepted") || saleBeforeRelease(s), "sale_first", `Record your Murabaha sale of the goods to ${orgName(st, s.importer).en} first: they are released once sold`, `سجّلوا أولاً بيعكم البضاعة مرابحةً إلى ${orgName(st, s.importer).ar}: يُفرج عنها بعد بيعها`);
   // with an eBL on the file, the bank releases the documents by endorsing it to the importer, never apart from it
-  need((kind !== "released" && kind !== "accepted") || !eblActive(st, s), "endorse_ebl", `With an eBL, endorsing it to ${orgName(st, s.importer).en} releases the documents and the goods`, `مع البوليصة الإلكترونية، تظهيرها إلى ${orgName(st, s.importer).ar} يُفرج عن المستندات والبضاعة`);
+  need((kind !== "released" && kind !== "accepted") || !eblActive(st, s), "endorse_ebl", `With an eBL, endorsing it to ${orgName(st, s.importer).en} releases the documents and the goods`, `مع سند الشحن الإلكتروني، تظهيره إلى ${orgName(st, s.importer).ar} يُفرج عن المستندات والبضاعة`);
   // the documents the discrepancies are on: of this set, and still the file's latest version
   const returned = kind === "discrepant" ? [...new Set(docs)].map((id) => s.checklist.find((i) => i.doc === id && set.docs.includes(id))).filter((i): i is ChecklistItem => !!i && !isOpen(i)) : [];
   need(kind === "discrepant" || !docs.length, "not_refused", "Documents go back for correction only with a refusal", "لا تُعاد المستندات للتصحيح إلا مع الرفض");
@@ -3889,8 +3889,8 @@ function bankAct(st: State, a: Actor, s: Shipment, setId: string, kind: BankActK
     const from = [...title.ebl.steps].reverse().find((x) => x.to === a.org && x.by !== a.org)?.by ?? s.exporter;
     title.ebl.steps.push({ at: t, kind: "returned", by: a.org, to: from, person: a.person, ...(ref.trim() ? { ref: ref.trim() } : {}), ...(note.trim() ? { note: note.trim() } : {}) });
     title.ebl.holder = from;
-    addEvent(s, t, b(`eBL returned by ${bank.en} to ${orgName(st, from).en} with the documents${refIn(ref.trim())}`, `أعاد ${bank.ar} البوليصة الإلكترونية إلى ${orgName(st, from).ar} مع المستندات${refIn(ref.trim())}`), bank, "banks");
-    notify(st, wsOf(st, from), from, b(`eBL returned to you · ${s.id}`, `أُعيدت إليكم البوليصة الإلكترونية · ${s.id}`), b(`${title.number}, from ${bank.en}`, `${title.number}، من ${bank.ar}`), fileHref(wsOf(st, from), s.id), { mail: "ebl" });
+    addEvent(s, t, b(`eBL returned by ${bank.en} to ${orgName(st, from).en} with the documents${refIn(ref.trim())}`, `أعاد ${bank.ar} سند الشحن الإلكتروني إلى ${orgName(st, from).ar} مع المستندات${refIn(ref.trim())}`), bank, "banks");
+    notify(st, wsOf(st, from), from, b(`eBL returned to you · ${s.id}`, `أُعيدت إليكم سند الشحن الإلكتروني · ${s.id}`), b(`${title.number}, from ${bank.en}`, `${title.number}، من ${bank.ar}`), fileHref(wsOf(st, from), s.id), { mail: "ebl" });
     // (passing title back, the bank the goods are consigned to gives them up with it: the eBL's holder controls them)
     bankReleased(st, s, a, ref.trim(), orgName(st, from).en);
   }
@@ -3913,7 +3913,7 @@ function bankAct(st: State, a: Actor, s: Shipment, setId: string, kind: BankActK
   }
   if (kind === "discrepant" && st.orgs[s.exporter]) {
     const ask = others.length ? b(` ${[...new Set(others.map((i) => orgName(st, i.owner).en))].join(", ")} ${new Set(others.map((i) => i.owner)).size > 1 ? "are" : "is"} asked in your name for an amended ${others.map((i) => lowerFirst(i.label.en)).join(", ")}.`, ` طُلب باسمكم من ${[...new Set(others.map((i) => orgName(st, i.owner).ar))].join("، ")} تعديل ${others.map((i) => i.label.ar).join("، ")}.`) : b("", "");
-    const holderAsks = titled ? b(` ${orgName(st, titled.owner).en} amends the eBL at its holder's request: once ${bank.en} returns it to you, ask for the amendment.`, ` تعدّل ${orgName(st, titled.owner).ar} البوليصة الإلكترونية بطلب حاملها: بعد أن يعيدها ${bank.ar} إليكم، اطلبوا تعديلها.`) : b("", "");
+    const holderAsks = titled ? b(` ${orgName(st, titled.owner).en} amends the eBL at its holder's request: once ${bank.en} returns it to you, ask for the amendment.`, ` تعدّل ${orgName(st, titled.owner).ar} سند الشحن الإلكتروني بطلب حامله: بعد أن يعيده ${bank.ar} إليكم، اطلبوا تعديله.`) : b("", "");
     notify(st, wsOf(st, s.exporter), s.exporter, b(`${bank.en} refused the documents · ${s.id}`, `رفض ${bank.ar} المستندات · ${s.id}`),
       b(`${note.trim()}.${also.en}.${ask.en}${holderAsks.en}`.replace(/\.\./g, "."), `${note.trim()}.${also.ar}.${ask.ar}${holderAsks.ar}`.replace(/\.\./g, ".")), fileHref(wsOf(st, s.exporter), s.id), { mail: "correction" });
   }
@@ -4118,7 +4118,7 @@ export function receiveOriginals(st: State, a: Actor, shipId: string, setId: str
   const title = s.docs.map((d) => st.docs[d]?.ebl).find((e) => !!e);
   if (title && !title.steps.some((x) => x.to === a.org)) {
     set.paperIn = { at: t, by: a.person, ...(yours ? { ref: yours } : {}) };
-    addEvent(s, t, b(`${bank.en} received the original certificates of set ${set.id}${refIn(yours)}; the documents count as received once the eBL reaches it`, `تسلّم ${bank.ar} أصول الشهادات للمجموعة ${set.id}${refIn(yours)}؛ وتُعدّ المستندات مستلمة حين تصله البوليصة الإلكترونية`), bank, "banks");
+    addEvent(s, t, b(`${bank.en} received the original certificates of set ${set.id}${refIn(yours)}; the documents count as received once the eBL reaches it`, `تسلّم ${bank.ar} أصول الشهادات للمجموعة ${set.id}${refIn(yours)}؛ وتُعدّ المستندات مستلمة حين تصله سند الشحن الإلكتروني`), bank, "banks");
     advise();
     audit(st, a, "trade", b(`Received the original certificates of ${set.id}${refIn(yours)}`, `تسلّم أصول الشهادات للمجموعة ${set.id}${refIn(yours)}`));
     return;
@@ -4287,10 +4287,10 @@ export function confirmBalance(st: State, a: Actor, shipId: string, on = "") {
   const owed = originalsOwed(st, s);
   const telex = held && s.originals?.how === "telex", ebl = held && (!!bill?.ebl || s.billKind === "ebl");
   const then = !held ? b("The sale is paid in full.", "سُدّد ثمن البيع كاملاً.")
-    : telex ? b("It has the bill of lading released by telex: the delivery order is issued without an original.", "تطلب الإفراج البرقي عن بوليصة الشحن: ويصدر إذن التسليم دون أصل.")
-    : ebl ? b("It transfers the eBL to you now.", "تنقل إليكم البوليصة الإلكترونية الآن.")
-    : owed?.bills && owed.from !== s.exporter ? b(`${orgName(st, owed.from).en} sends you the original bills of lading now.`, `ترسل إليكم ${orgName(st, owed.from).ar} أصول بوليصة الشحن الآن.`)
-    : b("It sends you the original bills of lading now.", "ترسل إليكم أصول بوليصة الشحن الآن.");
+    : telex ? b("It has the bill of lading released by telex: the delivery order is issued without an original.", "تطلب الإفراج البرقي عن سند الشحن: ويصدر إذن التسليم دون أصل.")
+    : ebl ? b("It transfers the eBL to you now.", "تنقل إليكم سند الشحن الإلكتروني الآن.")
+    : owed?.bills && owed.from !== s.exporter ? b(`${orgName(st, owed.from).en} sends you the original bills of lading now.`, `ترسل إليكم ${orgName(st, owed.from).ar} أصول سند الشحن الآن.`)
+    : b("It sends you the original bills of lading now.", "ترسل إليكم أصول سند الشحن الآن.");
   notify(st, "trade", s.importer, b(`${seller.en} confirmed your balance arrived · ${s.id}`, `أكّدت ${seller.ar} وصول رصيدكم · ${s.id}`), then, `/trade/shipment/?id=${s.id}`, { mail: "update" });
   // whoever holds the original bills for the seller (the importer's forwarder that issued its own bill) sends them now
   if (held && !telex && !ebl && owed?.bills && owed.from !== s.exporter && st.orgs[owed.from] && !s.originalsSent)
@@ -4298,7 +4298,7 @@ export function confirmBalance(st: State, a: Actor, shipId: string, on = "") {
       b(`${upperFirst(originalsWhat(s, owed).en)} go to ${imp.en} now.`, `تُرسل ${originalsWhat(s, owed).ar} إلى ${imp.ar} الآن.`), fileHref(wsOf(st, owed.from), s.id), { mail: "update" });
   // the bill released by telex: the shipping agent issues the delivery order on its carrier's release, without an original
   if (telex && s.agent && st.orgs[s.agent] && s.agent !== s.exporter)
-    notify(st, wsOf(st, s.agent), s.agent, b(`${seller.en} has the bill of lading released by telex · ${s.id}`, `تطلب ${seller.ar} الإفراج البرقي عن بوليصة الشحن · ${s.id}`),
+    notify(st, wsOf(st, s.agent), s.agent, b(`${seller.en} has the bill of lading released by telex · ${s.id}`, `تطلب ${seller.ar} الإفراج البرقي عن سند الشحن · ${s.id}`),
       b(`Issue the delivery order for ${imp.en} once your carrier's release reaches you.`, `أصدروا إذن التسليم لصالح ${imp.ar} بعد وصول إفراج الناقل إليكم.`), fileHref(wsOf(st, s.agent), s.id), { mail: "update" });
   audit(st, a, wsOf(st, a.org), b(`Confirmed the balance on ${s.id} reached its account`, `أكّد وصول الرصيد في ${s.id} إلى حسابه`));
 }
@@ -4429,7 +4429,7 @@ export function recordBankRelease(st: State, a: Actor, shipId: string, ref: stri
 export function recordGuarantee(st: State, a: Actor, shipId: string, ref: string, on = "") {
   const s = ship(st, shipId);
   stillOpen(s);
-  need(canRecordGuarantee(st, s, a), "not_now", "Only the importer records its bank's shipping guarantee, once, while the original bills are with the bank and the delivery order is still to come", "لا يسجّل الضمان الملاحي إلا المستورد، مرة واحدة، ما دامت أصول البوليصة لدى البنك ولم يصدر إذن التسليم بعد");
+  need(canRecordGuarantee(st, s, a), "not_now", "Only the importer records its bank's shipping guarantee, once, while the original bills are with the bank and the delivery order is still to come", "لا يسجّل الضمان الملاحي إلا المستورد، مرة واحدة، ما دامت أصول سند الشحن لدى البنك ولم يصدر إذن التسليم بعد");
   const theirs = ref.trim().slice(0, 80), t = now();
   need(theirs, "no_ref", "Give the bank's reference for the guarantee", "أدخلوا مرجع البنك للضمان");
   need(!on || (!Number.isNaN(Date.parse(on)) && kwDay(on) <= kwDay(t) && kwDay(on) >= kwDay(s.createdAt)), "bad_day", `Give the day the bank issued it: from ${fmtDate(s.createdAt, "en")} to today`, `أدخلوا يوم إصدار البنك له: من ${fmtDate(s.createdAt, "ar")} إلى اليوم`);
@@ -4441,9 +4441,9 @@ export function recordGuarantee(st: State, a: Actor, shipId: string, ref: string
   audit(st, a, "trade", b(`Recorded ${owns(bank.en)} shipping guarantee on ${s.id}${refIn(theirs)}`, `سجّل الضمان الملاحي من ${bank.ar} في ${s.id}${refIn(theirs)}`));
   // the agent issues the delivery order against it, and the broker collects it there (the broker isn't told which bank)
   if (s.agent && st.orgs[s.agent]) notify(st, wsOf(st, s.agent), s.agent, b(`Shipping guarantee for the delivery order · ${s.id}`, `ضمان ملاحي لإذن التسليم · ${s.id}`),
-    b(`${owns(bank.en)} shipping guarantee ${theirs} stands in for an original bill of lading: issue the delivery order for ${imp.en} against it.`, `يقوم الضمان الملاحي ${theirs} من ${bank.ar} مقام أصل بوليصة الشحن: أصدروا إذن التسليم لـ${imp.ar} مقابله.`), fileHref(wsOf(st, s.agent), s.id), { mail: "update" });
+    b(`${owns(bank.en)} shipping guarantee ${theirs} stands in for an original bill of lading: issue the delivery order for ${imp.en} against it.`, `يقوم الضمان الملاحي ${theirs} من ${bank.ar} مقام أصل سند الشحن: أصدروا إذن التسليم لـ${imp.ar} مقابله.`), fileHref(wsOf(st, s.agent), s.id), { mail: "update" });
   if (s.broker && st.orgs[s.broker]) notify(st, "broker", s.broker, b(`Shipping guarantee for the delivery order · ${s.id}`, `ضمان ملاحي لإذن التسليم · ${s.id}`),
-    b(`${owns(imp.en)} bank issued a shipping guarantee${refIn(theirs)}: the delivery order is collected against it, without an original bill of lading.`, `أصدر بنك ${imp.ar} ضماناً ملاحياً${refIn(theirs)}: يُستلم إذن التسليم مقابله دون أصل بوليصة الشحن.`), fileHref("broker", s.id), { mail: "update" });
+    b(`${owns(imp.en)} bank issued a shipping guarantee${refIn(theirs)}: the delivery order is collected against it, without an original bill of lading.`, `أصدر بنك ${imp.ar} ضماناً ملاحياً${refIn(theirs)}: يُستلم إذن التسليم مقابله دون أصل سند الشحن.`), fileHref("broker", s.id), { mail: "update" });
 }
 
 /**
@@ -4453,21 +4453,21 @@ export function recordGuarantee(st: State, a: Actor, shipId: string, ref: string
  */
 export function returnGuarantee(st: State, a: Actor, shipId: string) {
   const s = ship(st, shipId);
-  need(canReturnGuarantee(st, s, a), "not_now", "Recorded once, by the importer or the shipping agent, after the delivery order against the guarantee and once the bank has released the original bills", "يُسجَّل مرة واحدة، من المستورد أو الوكيل الملاحي، بعد إذن التسليم مقابل الضمان وبعد إفراج البنك عن أصول البوليصة");
+  need(canReturnGuarantee(st, s, a), "not_now", "Recorded once, by the importer or the shipping agent, after the delivery order against the guarantee and once the bank has released the original bills", "يُسجَّل مرة واحدة، من المستورد أو الوكيل الملاحي، بعد إذن التسليم مقابل الضمان وبعد إفراج البنك عن أصول سند الشحن");
   const g = s.guarantee!, t = now();
   g.back = { at: t, by: a.person };
   const imp = orgName(st, s.importer), bank = g.bank ? orgName(st, g.bank) : b(`${owns(imp.en)} bank`, `بنك ${imp.ar}`);
   const agent = s.agent ? orgName(st, s.agent) : b("the shipping agent", "الوكيل الملاحي");
-  addEvent(s, t, b(`An original bill of lading was handed to ${agent.en}: it returns ${owns(bank.en)} shipping guarantee${refIn(g.ref)} to the bank`, `سُلّم أصل بوليصة الشحن إلى ${agent.ar}، فتعيد الضمان الملاحي${refIn(g.ref)} إلى ${bank.ar}`), nameOf(st, a), "banks");
-  audit(st, a, "trade", b(`Recorded an original bill of lading handed in against the shipping guarantee on ${s.id}${refIn(g.ref)}`, `سجّل تسليم أصل بوليصة الشحن مقابل الضمان الملاحي في ${s.id}${refIn(g.ref)}`));
-  const title = b(`Original bill of lading handed in · ${s.id}`, `سُلّم أصل بوليصة الشحن · ${s.id}`);
+  addEvent(s, t, b(`An original bill of lading was handed to ${agent.en}: it returns ${owns(bank.en)} shipping guarantee${refIn(g.ref)} to the bank`, `سُلّم أصل سند الشحن إلى ${agent.ar}، فتعيد الضمان الملاحي${refIn(g.ref)} إلى ${bank.ar}`), nameOf(st, a), "banks");
+  audit(st, a, "trade", b(`Recorded an original bill of lading handed in against the shipping guarantee on ${s.id}${refIn(g.ref)}`, `سجّل تسليم أصل سند الشحن مقابل الضمان الملاحي في ${s.id}${refIn(g.ref)}`));
+  const title = b(`Original bill of lading handed in · ${s.id}`, `سُلّم أصل سند الشحن · ${s.id}`);
   if (a.org === s.importer && s.agent && st.orgs[s.agent]) notify(st, wsOf(st, s.agent), s.agent, title,
-    b(`${imp.en} handed you an original bill of lading for the goods delivered against ${owns(bank.en)} shipping guarantee ${g.ref}: return the guarantee to the bank.`, `سلّمتكم ${imp.ar} أصل بوليصة الشحن عن البضاعة المسلّمة مقابل الضمان الملاحي ${g.ref} من ${bank.ar}: أعيدوا الضمان إلى البنك.`), fileHref(wsOf(st, s.agent), s.id), { mail: "update" });
+    b(`${imp.en} handed you an original bill of lading for the goods delivered against ${owns(bank.en)} shipping guarantee ${g.ref}: return the guarantee to the bank.`, `سلّمتكم ${imp.ar} أصل سند الشحن عن البضاعة المسلّمة مقابل الضمان الملاحي ${g.ref} من ${bank.ar}: أعيدوا الضمان إلى البنك.`), fileHref(wsOf(st, s.agent), s.id), { mail: "update" });
   if (a.org !== s.importer) notify(st, "trade", s.importer, title,
-    b(`${agent.en} took an original bill of lading, and returns ${owns(bank.en)} shipping guarantee ${g.ref} to the bank.`, `تسلّمت ${agent.ar} أصل بوليصة الشحن، وتعيد الضمان الملاحي ${g.ref} إلى ${bank.ar}.`), fileHref("trade", s.id), { mail: "update" });
+    b(`${agent.en} took an original bill of lading, and returns ${owns(bank.en)} shipping guarantee ${g.ref} to the bank.`, `تسلّمت ${agent.ar} أصل سند الشحن، وتعيد الضمان الملاحي ${g.ref} إلى ${bank.ar}.`), fileHref("trade", s.id), { mail: "update" });
   // the bank's liability under it ends once the carrier's side returns it (Sila e-mails no bank that hasn't joined the file)
   if (g.bank && st.orgs[g.bank] && remindable(st, s, g.bank)) notify(st, wsOf(st, g.bank), g.bank, title,
-    b(`${agent.en} has an original bill of lading for the goods it delivered against your shipping guarantee ${g.ref}, and returns the guarantee to you.`, `لدى ${agent.ar} أصل بوليصة الشحن عن البضاعة التي سلّمتها مقابل ضمانكم الملاحي ${g.ref}، وتعيد الضمان إليكم.`), fileHref(wsOf(st, g.bank), s.id), { mail: "update" });
+    b(`${agent.en} has an original bill of lading for the goods it delivered against your shipping guarantee ${g.ref}, and returns the guarantee to you.`, `لدى ${agent.ar} أصل سند الشحن عن البضاعة التي سلّمتها مقابل ضمانكم الملاحي ${g.ref}، وتعيد الضمان إليكم.`), fileHref(wsOf(st, g.bank), s.id), { mail: "update" });
 }
 
 /**
@@ -5851,13 +5851,13 @@ export function returnItem(st: State, a: Actor, shipId: string, key: string, rea
   // goods). Gone through the banks, the set is with the bank: the correction goes through it
   const owed = it.type === "BL" && !st.docs[it.doc]?.ebl && s.originalsSent ? originalsOwed(st, s) : undefined;
   need(!owed?.bills || owed.how !== "bank", "originals_at_bank", `The original bills of lading are with ${orgName(st, owed?.to ?? "").en}: a corrected bill is issued against the full set, which the bank holds`,
-    `أصول بوليصة الشحن لدى ${orgName(st, owed?.to ?? "").ar}: تصدر البوليصة المصححة مقابل المجموعة الكاملة، وهي لدى البنك`);
+    `أصول سند الشحن لدى ${orgName(st, owed?.to ?? "").ar}: يصدر سند الشحن المصحح مقابل المجموعة الكاملة، وهي لدى البنك`);
   it.state = "needs_correction"; it.reason = reason; it.returnedBy = a.person;
   addEvent(s, now(), b(`${it.label.en} returned for correction`, `أُعيد للتصحيح: ${it.label.ar}`), nameOf(st, a));
   if (owed?.bills) {
     s.originalsBack = { from: owed.to, to: owed.from, at: now(), by: a.person };
     addEvent(s, now(), b(`The original bills of lading go back to ${orgName(st, owed.from).en} first: the corrected bill is issued against the full set`,
-      `تعود أصول بوليصة الشحن أولاً إلى ${orgName(st, owed.from).ar}: تصدر البوليصة المصححة مقابل المجموعة الكاملة`), nameOf(st, a));
+      `تعود أصول سند الشحن أولاً إلى ${orgName(st, owed.from).ar}: يصدر سند الشحن المصحح مقابل المجموعة الكاملة`), nameOf(st, a));
   }
   notify(st, wsOf(st, it.owner), it.owner, b(`${docOn(s, it.type, "short").en} needs correction · ${s.id}`, `${docOn(s, it.type, "short").ar} بحاجة إلى تصحيح · ${s.id}`), reason, fileHref(wsOf(st, it.owner), s.id), { mail: "correction" });
   // the importer, who deals with its supplier, hears of it on its desk (the day's e-mail), unless it sent it back
@@ -7214,7 +7214,7 @@ function askKyb(st: State, o: Org, mail = true) {
   if (!why) return;
   o.kyb.asked = { at: now() };
   const file = lastFileOf(st, o.id);
-  const reason = b("An electronic bill of lading passes only between verified companies", "لا تنتقل بوليصة الشحن الإلكترونية إلا بين شركات موثّقة");
+  const reason = b("An electronic bill of lading passes only between verified companies", "لا ينتقل سند الشحن الإلكتروني إلا بين شركات موثّقة");
   if (mail && file) notify(st, wsOf(st, o.id), o.id, b("Verify your company on Sila", "وثّقوا شركتكم في صلة"),
     b(`${reason.en}: give your registry extract, who signs for the company and the account your invoices are paid to, from your link.`, `${reason.ar}: قدّموا مستخرج سجلكم التجاري والمفوض بالتوقيع والحساب الذي تُدفع إليه فواتيركم، من رابطكم.`),
     fileHref("trade", file), { mail: "verification" });

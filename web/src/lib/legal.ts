@@ -61,7 +61,7 @@ export const PRIVACY: LegalDoc = {
           "يُستخدم بريدكم الإلكتروني لإشعاركم بالأحداث في ملفات الشحن التي أنتم طرف فيها، مثل مستند ينتظركم أو رابط طلب. ويظهر اسمكم ودوركم لبقية العاملين على تلك الملفات ويُسجَّلان في سجل تدقيق كل ملف، ولا يمكن سحبهما ما دام السجل قائماً لأنه يعتمد عليهما. ولا نرسل رسائل تسويقية إلا إذا اشتركتم فيها، ويمكنكم إلغاء الاشتراك في أي وقت.") },
         { h: b("Uploaded content", "المحتوى المرفوع") },
         { p: b("Commercial and transport documents (such as invoices, packing lists, certificates, bills of lading, permits and letters of credit), data entered into forms, goods lines and messages. Uploaded content may contain personal data of other people, such as signatories and contact persons. It is processed in accordance with the General terms and conditions.",
-          "المستندات التجارية ومستندات النقل (مثل الفواتير وقوائم التعبئة والشهادات وبوالص الشحن والتصاريح والاعتمادات المستندية)، والبيانات المدخلة في النماذج، وبنود البضائع، والرسائل. وقد يتضمن المحتوى المرفوع بيانات شخصية لأشخاص آخرين، كالمفوضين بالتوقيع وجهات الاتصال. ويُعالج وفقاً للشروط والأحكام العامة.") },
+          "المستندات التجارية ومستندات النقل (مثل الفواتير وقوائم التعبئة والشهادات وسندات الشحن والتصاريح والاعتمادات المستندية)، والبيانات المدخلة في النماذج، وبنود البضائع، والرسائل. وقد يتضمن المحتوى المرفوع بيانات شخصية لأشخاص آخرين، كالمفوضين بالتوقيع وجهات الاتصال. ويُعالج وفقاً للشروط والأحكام العامة.") },
         { h: b("Usage data", "بيانات الاستخدام") },
         { p: b("Pages visited, the time and date of a visit, browser type and version, and diagnostic data from server logs. Usage data is used in aggregated or pseudonymised form to operate and improve the Services. Sila uses no third-party analytics or advertising trackers.",
           "الصفحات التي تزورها ووقت الزيارة وتاريخها ونوع المتصفح وإصداره وبيانات التشخيص من سجلات الخوادم. وتُستخدم بيانات الاستخدام بصورة مجمّعة أو مستعارة لتشغيل الخدمات وتحسينها. ولا تستخدم صلة أدوات تحليل أو تتبع إعلاني من أطراف أخرى.") },
@@ -247,7 +247,7 @@ export const TERMS: LegalDoc = {
           b("the Sila platform and its workspaces;", "منصة صلة ومساحات العمل فيها؛"),
           b("request links and exchange spaces;", "روابط الطلب ومساحات التبادل؛"),
           b("the public verification page;", "صفحة التحقق العامة؛"),
-          b("Sila's application programming interfaces, including those for electronic bills of lading;", "الواجهات البرمجية لصلة، بما فيها واجهات بوالص الشحن الإلكترونية؛"),
+          b("Sila's application programming interfaces, including those for electronic bills of lading;", "الواجهات البرمجية لصلة، بما فيها واجهات سندات الشحن الإلكترونية؛"),
           b("the ledger, and the anchoring of its fingerprints to a public blockchain;", "السجل الموثّق، وتثبيت بصماته على سلسلة كتل عامة؛"),
           b("sandbox, demonstration and workflow simulation environments.", "بيئات التجربة والعرض ومحاكاة سير العمل."),
         ] },
@@ -269,7 +269,7 @@ export const TERMS: LegalDoc = {
           [b("Exchange space", "مساحة التبادل"), b("A request link an importer opens with its bank on one shipment file, for a limited period, to share documents both ways.", "رابط طلب يفتحه المستورد مع بنكه على ملف شحن واحد ولمدة محدودة، لتبادل المستندات في الاتجاهين.")],
           [b("Uploaded content", "المحتوى المرفوع"), b("Any content submitted to the Services, including documents, data entered into forms and messages.", "أي محتوى يُقدَّم إلى الخدمات، بما في ذلك المستندات والبيانات المدخلة في النماذج والرسائل.")],
           [b("Ledger", "السجل الموثّق"), b("Sila's tamper-evident record of actions, whose fingerprints are anchored to a public blockchain.", "سجل صلة للإجراءات الذي يكشف أي عبث به، وتُثبَّت بصماته على سلسلة كتل عامة.")],
-          [b("Electronic bill of lading, eBL", "بوليصة الشحن الإلكترونية"), b("A bill of lading issued, held and transferred as an electronic record in the Services or through an interoperable platform.", "بوليصة شحن تُصدر وتُحاز وتُنقل كسجل إلكتروني في الخدمات أو عبر منصة متوافقة معها.")],
+          [b("Electronic bill of lading, eBL", "سند الشحن الإلكتروني"), b("A bill of lading issued, held and transferred as an electronic record in the Services or through an interoperable platform.", "سند شحن يُصدر ويُحمل ويُنقل كسجل إلكتروني في الخدمات أو عبر منصة متوافقة معها.")],
         ] },
       ],
     },
@@ -317,17 +317,17 @@ export const TERMS: LegalDoc = {
     {
       title: b("Electronic signatures and records", "التوقيعات والسجلات الإلكترونية"),
       blocks: [
-        { p: b("Consequential acts in the Services, such as sending a document, releasing it, approving a declaration or transferring an electronic bill of lading, are signed by the person who takes them, and the evidence of each signature is recorded.", "تُوقَّع الإجراءات المهمة في الخدمات، مثل إرسال مستند أو الإفراج عنه أو اعتماد بيان أو نقل بوليصة شحن إلكترونية، من الشخص الذي يتخذها، ويُسجَّل دليل كل توقيع.") },
+        { p: b("Consequential acts in the Services, such as sending a document, releasing it, approving a declaration or transferring an electronic bill of lading, are signed by the person who takes them, and the evidence of each signature is recorded.", "تُوقَّع الإجراءات المهمة في الخدمات، مثل إرسال مستند أو الإفراج عنه أو اعتماد بيان أو نقل سند شحن إلكتروني، من الشخص الذي يتخذها، ويُسجَّل دليل كل توقيع.") },
         { p: b("You agree that signatures and records made in the Services may be relied on as evidence of the acts they record, to the extent permitted by the law on electronic transactions that applies to them.", "توافقون على جواز الاعتماد على التوقيعات والسجلات التي تتم في الخدمات دليلاً على الإجراءات التي تسجلها، في الحدود التي يسمح بها قانون المعاملات الإلكترونية المنطبق عليها.") },
         { p: b("Each record is fingerprinted, and its fingerprint is anchored to a public blockchain. Fingerprints written to a public blockchain are permanent and cannot be removed; they contain no personal data and no uploaded content.", "تُستخرج بصمة لكل سجل وتُثبَّت على سلسلة كتل عامة. والبصمات المكتوبة على سلسلة الكتل العامة دائمة ولا يمكن إزالتها، ولا تتضمن أي بيانات شخصية أو محتوى مرفوع.") },
       ],
     },
     {
-      title: b("Electronic bills of lading", "بوالص الشحن الإلكترونية"),
+      title: b("Electronic bills of lading", "سندات الشحن الإلكترونية"),
       blocks: [
-        { p: b("Electronic bills of lading are issued in the Services by carriers and their agents, and title passes as the Services record a transfer from one holder to the next.", "يصدر الناقلون ووكلاؤهم بوالص الشحن الإلكترونية في الخدمات، وتنتقل الملكية بتسجيل الخدمات لنقلها من حامل إلى الحامل التالي.") },
-        { p: b("Sila is not a party to any contract of carriage. The legal effect of an electronic bill of lading depends on the contract of carriage and the law that applies to it.", "صلة ليست طرفاً في أي عقد نقل. ويتوقف الأثر القانوني لبوليصة الشحن الإلكترونية على عقد النقل والقانون المنطبق عليه.") },
-        { p: b("Transfers to and from other electronic bill of lading platforms use published interoperability standards. Sila is not responsible for the operation of other platforms.", "يتم النقل من منصات بوالص الشحن الإلكترونية الأخرى وإليها وفق معايير توافق منشورة، ولا تتحمل صلة مسؤولية تشغيل المنصات الأخرى.") },
+        { p: b("Electronic bills of lading are issued in the Services by carriers and their agents, and title passes as the Services record a transfer from one holder to the next.", "يصدر الناقلون ووكلاؤهم سندات الشحن الإلكترونية في الخدمات، وتنتقل الملكية بتسجيل الخدمات لنقلها من حامل إلى الحامل التالي.") },
+        { p: b("Sila is not a party to any contract of carriage. The legal effect of an electronic bill of lading depends on the contract of carriage and the law that applies to it.", "صلة ليست طرفاً في أي عقد نقل. ويتوقف الأثر القانوني لسند الشحن الإلكتروني على عقد النقل والقانون المنطبق عليه.") },
+        { p: b("Transfers to and from other electronic bill of lading platforms use published interoperability standards. Sila is not responsible for the operation of other platforms.", "يتم النقل من منصات سندات الشحن الإلكترونية الأخرى وإليها وفق معايير توافق منشورة، ولا تتحمل صلة مسؤولية تشغيل المنصات الأخرى.") },
       ],
     },
     {
@@ -371,7 +371,7 @@ export const TERMS: LegalDoc = {
       title: b("Third-party services", "خدمات الأطراف الأخرى"),
       blocks: [
         { p: b("Some functions of the Services rely on third-party services, such as e-mail delivery, public registries and sanctions lists, automated document reading, a public blockchain network, other electronic bill of lading platforms and the systems of public authorities. Sila transmits to them only the data each function needs, in accordance with the Privacy policy.",
-          "تعتمد بعض وظائف الخدمات على خدمات أطراف أخرى، مثل إرسال البريد الإلكتروني والسجلات العامة وقوائم العقوبات والقراءة الآلية للمستندات وشبكة سلسلة الكتل العامة ومنصات بوالص الشحن الإلكترونية الأخرى وأنظمة الجهات العامة. ولا ترسل صلة إليها إلا البيانات التي تحتاجها كل وظيفة، وفقاً لسياسة الخصوصية.") },
+          "تعتمد بعض وظائف الخدمات على خدمات أطراف أخرى، مثل إرسال البريد الإلكتروني والسجلات العامة وقوائم العقوبات والقراءة الآلية للمستندات وشبكة سلسلة الكتل العامة ومنصات سندات الشحن الإلكترونية الأخرى وأنظمة الجهات العامة. ولا ترسل صلة إليها إلا البيانات التي تحتاجها كل وظيفة، وفقاً لسياسة الخصوصية.") },
         { p: b("Where Sila selects a third-party service, it exercises due care in that selection, but is not liable for the performance of the service or its outcomes. Where Sila is required by law or circumstance to use a particular service, Sila is not liable for its availability, performance or outcomes.",
           "حين تختار صلة خدمة لطرف آخر فإنها تبذل العناية الواجبة في اختيارها، لكنها لا تتحمل المسؤولية عن أداء تلك الخدمة أو نتائجها. وحين يُلزم القانون أو الظروف صلة باستخدام خدمة معينة، فلا تتحمل صلة المسؤولية عن توفرها أو أدائها أو نتائجها.") },
       ],

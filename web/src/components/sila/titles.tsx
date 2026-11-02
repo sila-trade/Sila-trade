@@ -75,7 +75,7 @@ export function BankDesk({ me }: { me: Me }) {
     if (set) return nextActs(s, set, st.bankSets).includes("remitted") ? tx(`Remit the proceeds to ${nm(s.exporter)}`, `حوّلوا الحصيلة إلى ${nm(s.exporter)}`)
       : set.acts?.length ? tx(`Record your next step on the documents presented ${fmtDate(set.presentedAt ?? set.at, "en")}`, `سجّلوا خطوتكم التالية على المستندات المقدّمة ${fmtDate(set.presentedAt ?? set.at, "ar")}`)
       // (with an eBL and no certificate on paper, the set is in hand once the eBL reaches the bank: only between verified companies)
-      : !set.received && s.docs.some((id) => !!st.docs[id]?.ebl) && !paperCerts(st, set.docs).length ? (eblReady(st, org) ? undefined : tx("Add your company's papers: the eBL reaches you once Sila has verified you", "أضيفوا أوراق شركتكم: تصلكم البوليصة الإلكترونية بعد أن توثّقكم صلة"))
+      : !set.received && s.docs.some((id) => !!st.docs[id]?.ebl) && !paperCerts(st, set.docs).length ? (eblReady(st, org) ? undefined : tx("Add your company's papers: the eBL reaches you once Sila has verified you", "أضيفوا أوراق شركتكم: يصلكم سند الشحن الإلكتروني بعد أن توثّقكم صلة"))
       : !set.received ? tx(`Record the originals presented ${fmtDate(set.presentedAt ?? set.at, "en")} when they reach you`, `سجّلوا استلام أصول المستندات المقدّمة ${fmtDate(set.presentedAt ?? set.at, "ar")} عند وصولها`)
       : s.payment === "cad" ? tx(`Present the documents to ${nm(s.importer)}`, `قدّموا المستندات إلى ${nm(s.importer)}`)
       : tx(`Examine the documents presented ${fmtDate(set.presentedAt ?? set.at, "en")}${by ? `, by ${fmtDate(by, "en")}` : ""}`, `افحصوا المستندات المقدّمة ${fmtDate(set.presentedAt ?? set.at, "ar")}${by ? `، بحلول ${fmtDate(by, "ar")}` : ""}`);
@@ -143,16 +143,16 @@ export function TitlesDesk({ me }: { me: Me }) {
     <div className="space-y-6">
       {toIssue.length > 0 && (
         <Card>
-          <CardHeader title={tx("Bills of lading", "بوالص الشحن")} count={toIssue.length} />
+          <CardHeader title={tx("Bills of lading", "سندات الشحن")} count={toIssue.length} />
           <ul className="divide-y divide-line">
             {toIssue.map(({ s, token }) => (
               <li key={s.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3.5">
                 <div className="min-w-0 flex-1 basis-60">
                   <div className="text-[14px] font-semibold">{s.id} · {L(s.goods)}</div>
-                  <div className="mt-0.5 text-[12.5px] text-muted">{tx(`Shipper ${name(s.bl?.shipper ?? s.exporter)}`, `الشاحن ${name(s.bl?.shipper ?? s.exporter)}`)}{s.billKind === "ebl" ? tx(" · eBL", " · بوليصة إلكترونية") : ""}{s.bl?.state && !s.bl.doc ? ` · ${s.bl.state === "approved" ? tx("draft approved", "المسودة معتمدة") : s.bl.state === "checking" ? tx("draft with the shipper", "المسودة لدى الشاحن") : s.bl.state === "changes" ? tx("changes asked by the shipper", "طلب الشاحن تعديلات") : tx("draft", "مسودة")}` : ""}</div>
+                  <div className="mt-0.5 text-[12.5px] text-muted">{tx(`Shipper ${name(s.bl?.shipper ?? s.exporter)}`, `الشاحن ${name(s.bl?.shipper ?? s.exporter)}`)}{s.billKind === "ebl" ? tx(" · eBL", " · سند شحن إلكتروني") : ""}{s.bl?.state && !s.bl.doc ? ` · ${s.bl.state === "approved" ? tx("draft approved", "المسودة معتمدة") : s.bl.state === "checking" ? tx("draft with the shipper", "المسودة لدى الشاحن") : s.bl.state === "changes" ? tx("changes asked by the shipper", "طلب الشاحن تعديلات") : tx("draft", "مسودة")}` : ""}</div>
                 </div>
                 {token && (s.billKind === "ebl"
-                  ? <Link href={`/trade/bl/?id=${encodeURIComponent(s.id)}`} className={cx(btn.primary, "px-3 py-1.5")}>{s.bl ? tx("Open the eBL", "افتحوا البوليصة") : tx("Issue the eBL", "أصدروا البوليصة")}</Link>
+                  ? <Link href={`/trade/bl/?id=${encodeURIComponent(s.id)}`} className={cx(btn.primary, "px-3 py-1.5")}>{s.bl ? tx("Open the eBL", "افتحوا سند الشحن") : tx("Issue the eBL", "أصدروا سند الشحن")}</Link>
                   : <Link href={`/trade/shipment/?id=${encodeURIComponent(s.id)}`} className={cx(btn.primary, "px-3 py-1.5")}>{tx("Upload it", "ارفعوها")}</Link>)}
               </li>
             ))}
@@ -174,8 +174,8 @@ export function TitlesDesk({ me }: { me: Me }) {
       )}
       {/* the eBLs with this company now; an empty card only when the desk has nothing else to show */}
       {(held.length > 0 || (!toIssue.length && !rest.length && !asked.length)) && <Card id="titles">
-        <CardHeader title={tx("eBLs you hold", "البوالص الإلكترونية لديكم")} count={held.length} />
-        {!held.length ? <Empty icon="archive" title={tx("No eBL with you now", "لا بوليصة إلكترونية لديكم الآن")} /> : (
+        <CardHeader title={tx("eBLs you hold", "سندات الشحن الإلكترونية لديكم")} count={held.length} />
+        {!held.length ? <Empty icon="archive" title={tx("No eBL with you now", "لا سند شحن إلكتروني لديكم الآن")} /> : (
           <ul className="divide-y divide-line">
             {held.map(({ s, d }) => {
               const e = d.ebl!, last = e.steps.at(-1), next = titleNextNow(st, s, e, d.consignee), key = d.id;
@@ -189,7 +189,7 @@ export function TitlesDesk({ me }: { me: Me }) {
                       {me.org.kind === "bank" && <BankFacts s={s} me={me} />}
                     </div>
                     {next.length > 0 && <button onClick={() => setOpen(open === key ? null : key)} className={cx(open === key ? btn.ghost : btn.primary, "px-3 py-1.5")}>{open === key ? tx("Close", "إغلاق") : tx("Pass on", "انقلوها")}</button>}
-                    {!next.length && <span className="text-[12.5px] text-muted">{e.form === "straight" ? tx("A straight bill: its consignee surrenders it", "بوليصة اسمية: يسلّمها المرسل إليه") : tx("Surrender it to the carrier's agent for delivery", "سلّموها لوكيل الناقل لاستلام البضاعة")}</span>}
+                    {!next.length && <span className="text-[12.5px] text-muted">{e.form === "straight" ? tx("A straight bill: its consignee surrenders it", "سند شحن اسمي: يسلّمه المرسل إليه") : tx("Surrender it to the carrier's agent for delivery", "سلّموها لوكيل الناقل لاستلام البضاعة")}</span>}
                   </div>
                   {open === key && <div className="mt-3"><TitlePass s={s} doc={d} me={me} /></div>}
                 </li>

@@ -30,7 +30,7 @@ export function FinishRegistering({ me }: { me: Me }) {
     <div className="mx-auto max-w-[760px]">
       <PageHeader title={tx("Finish registering", "أكملوا التسجيل")}
         sub={me.org.kind === "bank" || me.org.kind === "carrier"
-          ? tx(`${owns(L(me.org.name))} papers, given once. Sila verifies your company from them: an eBL passes only between verified companies.`, `أوراق ${L(me.org.name)}، تُقدَّم مرة واحدة. توثّق صلة شركتكم منها: لا تنتقل البوليصة الإلكترونية إلا بين شركات موثّقة.`)
+          ? tx(`${owns(L(me.org.name))} papers, given once. Sila verifies your company from them: an eBL passes only between verified companies.`, `أوراق ${L(me.org.name)}، تُقدَّم مرة واحدة. توثّق صلة شركتكم منها: لا ينتقل سند الشحن الإلكتروني إلا بين شركات موثّقة.`)
           : me.org.kind === "broker"
           ? tx(`${owns(L(me.org.name))} papers, given once. Your clients' appointments and files reach you once they are in.`, `أوراق ${L(me.org.name)}، تُقدَّم مرة واحدة. تصلكم تفويضات عملائكم وملفاتهم بعد إضافتها.`)
           : tx(`${owns(L(me.org.name))} papers, given once. Every shipment, your broker and customs use them from your account.`, `أوراق ${L(me.org.name)}، تُقدَّم مرة واحدة. تستخدمها كل شحنة ومخلّصكم والجمارك من حسابكم.`)} />

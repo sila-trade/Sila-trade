@@ -120,7 +120,7 @@ describe("a message to a person", () => {
     const org = COMMANDS.inviteOrg(st, imp, "Shenzhen Brightway Lighting", "CN", "tester@example.com") as string;
     const contact = Object.values(st.people).find((p) => p.org === org)!.id;
     const id = open({ exporter: org });
-    COMMANDS.sendMessage(st, imp, org, { en: "Your bill of lading, please", ar: "بوليصتكم من فضلكم" }, id);
+    COMMANDS.sendMessage(st, imp, org, { en: "Your bill of lading, please", ar: "سند الشحن من فضلكم" }, id);
     expect(st.messages[st.messages.length - 1].toPerson).toBe(contact);
     COMMANDS.sendMessage(st, { org, person: contact }, "gulf", { en: "Tomorrow", ar: "غداً" }, id);
     expect(st.messages[st.messages.length - 1].toPerson).toBe("p-fatima");

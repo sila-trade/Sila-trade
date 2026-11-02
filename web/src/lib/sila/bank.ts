@@ -315,16 +315,16 @@ export function againstTerms(st: Pick<State, "docs"> & Partial<Pick<State, "orgs
   if (lc && k && s.billKind === "ebl") {
     const r = k.rules, ok = r ? /^EUCP/i.test(r) : null;
     rows.push({ label: b("Electronic presentation (eUCP)", "التقديم الإلكتروني (eUCP)"), ok,
-      detail: !r ? b(`The rules ${k.ref} is subject to aren't stated; an eBL is presented only under eUCP`, `القواعد التي يخضع لها ${k.ref} غير مذكورة؛ ولا تُقدَّم البوليصة الإلكترونية إلا بموجب eUCP`)
-        : ok ? b(`${k.ref} is subject to ${r}: the eBL is presented electronically`, `يخضع ${k.ref} لـ ${r}: تُقدَّم البوليصة الإلكترونية إلكترونياً`)
-        : b(`${k.ref} is subject to ${r}, not eUCP: the bank may refuse an eBL. An accepted amendment to eUCP, or paper originals from the line, settles it`, `يخضع ${k.ref} لـ ${r} لا لـ eUCP: قد يرفض البنك البوليصة الإلكترونية. ويحسم ذلك تعديلٌ مقبول إلى eUCP، أو أصول ورقية من الخط الملاحي`),
+      detail: !r ? b(`The rules ${k.ref} is subject to aren't stated; an eBL is presented only under eUCP`, `القواعد التي يخضع لها ${k.ref} غير مذكورة؛ ولا تُقدَّم سند الشحن الإلكتروني إلا بموجب eUCP`)
+        : ok ? b(`${k.ref} is subject to ${r}: the eBL is presented electronically`, `يخضع ${k.ref} لـ ${r}: تُقدَّم سند الشحن الإلكتروني إلكترونياً`)
+        : b(`${k.ref} is subject to ${r}, not eUCP: the bank may refuse an eBL. An accepted amendment to eUCP, or paper originals from the line, settles it`, `يخضع ${k.ref} لـ ${r} لا لـ eUCP: قد يرفض البنك سند الشحن الإلكتروني. ويحسم ذلك تعديلٌ مقبول إلى eUCP، أو أصول ورقية من الخط الملاحي`),
       docs: tr ? [tr.id] : [], credit: true });
   }
   // bulk on a chartered vessel: a charter party bill of lading says it is subject to a charter party, which the banks
   // don't examine (UCP 600 Art. 22 a, b)
   if (lc && k && s.bulk && tr) rows.push({ label: b("Charter party", "مشارطة الإيجار"), ok: !!tr.charterParty,
-    detail: tr.charterParty ? b(`The bill is subject to the charter party dated ${day(tr.charterParty)}`, `البوليصة خاضعة لمشارطة الإيجار المؤرخة ${dayAr(tr.charterParty)}`)
-      : b("The bill doesn't say it is subject to a charter party, as a charter party bill of lading does (UCP 600 Art. 22 a)", "لا تذكر البوليصة أنها خاضعة لمشارطة إيجار، كما تذكر بوليصة شحن مشارطة الإيجار (UCP 600، المادة 22 أ)"),
+    detail: tr.charterParty ? b(`The bill is subject to the charter party dated ${day(tr.charterParty)}`, `سند الشحن خاضع لمشارطة الإيجار المؤرخة ${dayAr(tr.charterParty)}`)
+      : b("The bill doesn't say it is subject to a charter party, as a charter party bill of lading does (UCP 600 Art. 22 a)", "لا يذكر سند الشحن أنه خاضع لمشارطة إيجار، كما يذكر سند الشحن الصادر بموجب مشارطة الإيجار (UCP 600، المادة 22 أ)"),
     docs: [tr.id] });
   // UCP 600 Art. 14 c: original transport documents are presented within 21 days of shipment, unless the credit sets another period
   if (lc && k && tr && presented) {
@@ -651,10 +651,10 @@ export function setFooter(s: Pick<Shipment, "payment" | "billKind" | "originals"
       : { en: `Each document is signed in Sila by the company that sent it. Verify this set at ${verifyAt} with ${setId}, or any document by its number or its file.`, ar: `كل مستند موقّع في صلة من الشركة التي أرسلته. تحقق من هذه المجموعة على ${verifyAt} بالمرجع ${setId}، أو من أي مستند برقمه أو بملفه.` },
     lc ? { en: "The bank examines the presentation against the credit.", ar: "يفحص البنك المستندات المقدّمة مقابل الاعتماد." } : { en: "The bank presents the documents as listed.", ar: "يقدّم البنك المستندات كما هي مذكورة." },
   ];
-  if (transport?.ebl) parts.push({ en: "The bill of lading here is a copy: title passes only by transfer of the electronic bill in Sila.", ar: "البوليصة هنا نسخة: تنتقل الملكية فقط بتحويل البوليصة الإلكترونية في صلة." });
-  else if (transport && (transport.type === "SWB" || s.billKind === "swb")) parts.push({ en: "The sea waybill is not a document of title: the carrier delivers the goods to the consignee it names, without it being presented.", ar: "بوليصة الشحن البحرية غير القابلة للتداول ليست سند ملكية: يسلّم الناقل البضاعة إلى المرسل إليه المسمّى فيها دون تقديمها." });
-  else if (transport && s.originals?.how === "telex") parts.push({ en: "The bill of lading was surrendered at origin (telex release): no originals follow.", ar: "سُلّمت البوليصة في بلد الشحن (إفراج برقي): لا أصول تتبعها." });
-  else if (transport) parts.push({ en: `The bill of lading here is a copy: present the originals on paper${s.originals?.issued ? ` (the full set of ${s.originals.issued})` : ""} where the ${lc ? "credit calls" : "collection calls"} for them.`, ar: `البوليصة هنا نسخة: قدّموا الأصول الورقية${s.originals?.issued ? ` (المجموعة الكاملة: ${s.originals.issued})` : ""} حيث ${lc ? "يطلبها الاعتماد" : "يطلبها التحصيل"}.` });
+  if (transport?.ebl) parts.push({ en: "The bill of lading here is a copy: title passes only by transfer of the electronic bill in Sila.", ar: "سند الشحن هنا نسخة: تنتقل الملكية فقط بتحويل سند الشحن الإلكتروني في صلة." });
+  else if (transport && (transport.type === "SWB" || s.billKind === "swb")) parts.push({ en: "The sea waybill is not a document of title: the carrier delivers the goods to the consignee it names, without it being presented.", ar: "مستند الشحن البحري غير القابل للتداول ليس سند ملكية: يسلّم الناقل البضاعة إلى المرسل إليه المسمّى فيه دون تقديمه." });
+  else if (transport && s.originals?.how === "telex") parts.push({ en: "The bill of lading was surrendered at origin (telex release): no originals follow.", ar: "سُلّم سند الشحن في بلد الشحن (إفراج برقي): لا أصول تتبعه." });
+  else if (transport) parts.push({ en: `The bill of lading here is a copy: present the originals on paper${s.originals?.issued ? ` (the full set of ${s.originals.issued})` : ""} where the ${lc ? "credit calls" : "collection calls"} for them.`, ar: `سند الشحن هنا نسخة: قدّموا الأصول الورقية${s.originals?.issued ? ` (المجموعة الكاملة: ${s.originals.issued})` : ""} حيث ${lc ? "يطلبها الاعتماد" : "يطلبها التحصيل"}.` });
   return { en: parts.map((p) => p.en).join(" "), ar: parts.map((p) => p.ar).join(" ") };
 }
 

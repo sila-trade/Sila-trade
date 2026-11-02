@@ -74,12 +74,12 @@ export const billAtBank = (st: St, s: Shipment): Blocker[] => {
       ? `${bank.en} returned the documents to ${seller.en} unpaid, the original bills of lading with them: the delivery order is issued against one handed in`
       : `${bank.en} released the documents to another party on ${owns(seller.en)} instruction, the original bills of lading with them: the delivery order is issued against one handed in`,
     w.ended === "returned"
-      ? `أعاد ${bank.ar} المستندات إلى ${seller.ar} دون سداد، ومعها أصول بوليصة الشحن: يصدر إذن التسليم مقابل أصل يُسلَّم`
-      : `أفرج ${bank.ar} عن المستندات لطرف آخر بتعليمات ${seller.ar}، ومعها أصول بوليصة الشحن: يصدر إذن التسليم مقابل أصل يُسلَّم`)];
+      ? `أعاد ${bank.ar} المستندات إلى ${seller.ar} دون سداد، ومعها أصول سند الشحن: يصدر إذن التسليم مقابل أصل يُسلَّم`
+      : `أفرج ${bank.ar} عن المستندات لطرف آخر بتعليمات ${seller.ar}، ومعها أصول سند الشحن: يصدر إذن التسليم مقابل أصل يُسلَّم`)];
   }
   const how = w.ask === "settle" ? { en: "settles under the credit", ar: "تسدّد بموجب الاعتماد" } : w.ask === "accept" ? { en: "accepts the draft", ar: "تقبل الكمبيالة" } : { en: "pays for the documents", ar: "تدفع قيمة المستندات" };
   return [flag("bill_at_bank", `The original bills of lading are with ${bank.en} until ${imp.en} ${how.en}: the delivery order is issued against one handed in, or against the bank's shipping guarantee`,
-    `أصول بوليصة الشحن لدى ${bank.ar} حتى ${how.ar} ${imp.ar}: يصدر إذن التسليم مقابل أصل يُسلَّم، أو مقابل الضمان الملاحي من البنك`)];
+    `أصول سند الشحن لدى ${bank.ar} حتى ${how.ar} ${imp.ar}: يصدر إذن التسليم مقابل أصل يُسلَّم، أو مقابل الضمان الملاحي من البنك`)];
 };
 
 // ------------------------------------------------------------------ documents
@@ -137,12 +137,12 @@ export function submitBlockers(st: St, s: Shipment, a: Actor, it: ChecklistItem)
   // first from whoever holds it
   if (it.type === "BL" && s.originalsBack && !s.originalsBack.sent) out.push(blocker("originals_out",
     `The corrected bill is issued against the full set of originals: ${short(st, s.originalsBack.from, { en: "the importer", ar: "المستورد" }).en} sends them back first`,
-    `تصدر البوليصة المصححة مقابل المجموعة الكاملة من الأصول: تعيدها ${short(st, s.originalsBack.from, { en: "", ar: "المستورد" }).ar} أولاً`));
+    `يصدر سند الشحن المصحح مقابل المجموعة الكاملة من الأصول: تعيدها ${short(st, s.originalsBack.from, { en: "", ar: "المستورد" }).ar} أولاً`));
   // an eBL is issued in Sila by the line or forwarder, and its title passes on Sila's register: never uploaded (a bill
   // the line won't issue in Sila is paper or a sea waybill: the importer changes the form on the file)
   if ((it.type === "BL" || it.type === "EBL") && s.billKind === "ebl") out.push(s.forwarder
-    ? blocker("ebl_in_sila", "An eBL is issued in Sila by the line or forwarder, not uploaded", "تصدر البوليصة الإلكترونية في صلة من الخط أو وكيل الشحن، ولا تُرفع")
-    : blocker("ebl_in_sila", "An eBL is issued in Sila by the shipping line, not uploaded", "تصدر البوليصة الإلكترونية في صلة من الخط الملاحي، ولا تُرفع"));
+    ? blocker("ebl_in_sila", "An eBL is issued in Sila by the line or forwarder, not uploaded", "يصدر سند الشحن الإلكتروني في صلة من الخط أو وكيل الشحن، ولا يُرفع")
+    : blocker("ebl_in_sila", "An eBL is issued in Sila by the shipping line, not uploaded", "يصدر سند الشحن الإلكتروني في صلة من الخط الملاحي، ولا يُرفع"));
   // the broker's appointment is signed in Sila as the importer chooses its broker, and the broker accepts it: never uploaded
   if (it.type === "MANDATE") out.push(blocker("signed_in_sila", "The broker's appointment is signed in Sila as you choose your broker, not uploaded", "يوقَّع تفويض المخلّص في صلة عند اختيار مخلّصكم، ولا يُرفع"));
   // under a credit still to count the supplier isn't asked for these yet: sending them is its call
@@ -203,11 +203,11 @@ export const eblHeld = (st: Pick<State, "orgs" | "docs">, s: Shipment): Blocker[
   if (to) {
     const them = short(st, to, { en: "the line", ar: "الخط" });
     return [blocker("ebl_not_surrendered", `The delivery order is issued once ${them.en} accepts the eBL's surrender for delivery`,
-      `يصدر إذن التسليم بعد أن يقبل ${them.ar} تسلّم البوليصة الإلكترونية لاستلام البضاعة`)];
+      `يصدر إذن التسليم بعد أن يقبل ${them.ar} تسلّم سند الشحن الإلكتروني لاستلام البضاعة`)];
   }
   const holder = short(st, by, { en: "the holder", ar: "حاملها" });
   return [blocker("ebl_not_surrendered", `The delivery order is issued against the eBL's surrender for delivery: ${holder.en} still holds it`,
-    `يصدر إذن التسليم مقابل تسليم البوليصة الإلكترونية لاستلام البضاعة: ما زالت لدى ${holder.ar}`)];
+    `يصدر إذن التسليم مقابل تسليم سند الشحن الإلكتروني لاستلام البضاعة: ما زالت لدى ${holder.ar}`)];
 };
 
 // ------------------------------------------------------------------ the declaration

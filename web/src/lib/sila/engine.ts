@@ -919,7 +919,7 @@ export function deliveredAgainst(s: Shipment, st: Pick<State, "docs">): Bi {
   // an air waybill is no document of title: the airline delivers to the consignee it names, or on the release of the
   // bank it names (Montreal Convention, Art. 13); a road consignment note likewise
   if (s.mode === "air" || s.mode === "land") {
-    const note = s.mode === "air" ? b("air waybill", "بوليصة الشحن الجوي") : b("consignment note", "إشعار الشحن");
+    const note = s.mode === "air" ? b("air waybill", "وثيقة الشحن الجوي") : b("consignment note", "إشعار الشحن");
     // a bank is named only where the goods are paid through one
     if (s.bankHold) return b(`the release of the bank the ${note.en} names as consignee`, `إفراج البنك المذكور مرسلاً إليه في ${note.ar}`);
     if (s.payment === "lc" || s.payment === "cad") return b(`the identity of the consignee the ${note.en} names, or the release of the bank it names`, `إثبات هوية المرسل إليه المذكور في ${note.ar}، أو إفراج البنك إن كان هو المذكور`);
@@ -927,14 +927,14 @@ export function deliveredAgainst(s: Shipment, st: Pick<State, "docs">): Bi {
   }
   const bl = (["EBL", "BL", "SWB"] as DocType[]).map((t) => docOf(st, s, t)).find(Boolean);
   // an eBL held on another platform is surrendered there, to the carrier; one switched to paper is a paper bill now
-  if (bl?.ebl?.state === "elsewhere" || (bl?.ebl?.state === "surrendered" && bl.ebl.dcsa?.purpose === "surrender")) return b(`the eBL surrendered to the carrier on ${bl.ebl.dcsa?.to?.platform ?? "its platform"}`, `تسليم البوليصة الإلكترونية إلى الناقل على ${bl.ebl.dcsa?.to?.platform ?? "منصته"}`);
-  if ((bl?.ebl && bl.ebl.state !== "paper") || (!bl && s.billKind === "ebl")) return b("the eBL surrendered to it", "تسليم البوليصة الإلكترونية إليه");
-  if (bl?.type === "SWB" || s.billKind === "swb") return b("the identity of the consignee the waybill names, with no original", "إثبات هوية المرسل إليه المذكور في البوليصة، دون أصل");
-  if (s.originals?.how === "telex") return b("the origin office's surrender of the bill (telex release)", "تسليم البوليصة في مكتب بلد الشحن (إفراج برقي)");
+  if (bl?.ebl?.state === "elsewhere" || (bl?.ebl?.state === "surrendered" && bl.ebl.dcsa?.purpose === "surrender")) return b(`the eBL surrendered to the carrier on ${bl.ebl.dcsa?.to?.platform ?? "its platform"}`, `تسليم سند الشحن الإلكتروني إلى الناقل على ${bl.ebl.dcsa?.to?.platform ?? "منصته"}`);
+  if ((bl?.ebl && bl.ebl.state !== "paper") || (!bl && s.billKind === "ebl")) return b("the eBL surrendered to it", "تسليم سند الشحن الإلكتروني إليه");
+  if (bl?.type === "SWB" || s.billKind === "swb") return b("the identity of the consignee the waybill names, with no original", "إثبات هوية المرسل إليه المذكور في مستند الشحن البحري، دون أصل");
+  if (s.originals?.how === "telex") return b("the origin office's surrender of the bill (telex release)", "تسليم سند الشحن في مكتب بلد الشحن (إفراج برقي)");
   // a straight bill names its consignee and is not to order: an original handed in by it, with no endorsement
   // (Maritime Commercial Law, Art. 178(1), 185)
-  if (s.bl?.state === "issued" && !s.bl.toOrder) return b("an original bill of lading handed in by the consignee it names", "تسليم أصل بوليصة الشحن من المرسل إليه المذكور فيها");
-  return b("an endorsed original bill of lading handed in", "تسليم أصل بوليصة الشحن مظهّراً");
+  if (s.bl?.state === "issued" && !s.bl.toOrder) return b("an original bill of lading handed in by the consignee it names", "تسليم أصل سند الشحن من المرسل إليه المذكور فيه");
+  return b("an endorsed original bill of lading handed in", "تسليم أصل سند الشحن مظهّراً");
 }
 
 /** A company's paper of a kind, as its account holds it now. */
@@ -1151,7 +1151,7 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
       checks.push({ key: "references", label: b("Transport references are well formed", "مراجع النقل سليمة"), state: bad.length ? "warn" : "pass",
         detail: bad.length ? b(bad.map((x) => x.en).join("; "), bad.map((x) => x.ar).join("؛ "))
           : b([serial ? `Air waybill ${tr.number}` : "", boxes.length ? `container${boxes.length > 1 ? "s" : ""} ${boxes.join(", ")}` : ""].filter(Boolean).join(", ") + ": check digits hold",
-            [serial ? `بوليصة الشحن الجوي ${tr.number}` : "", boxes.length ? `الحاويات ${boxes.join("، ")}` : ""].filter(Boolean).join("، ") + ": أرقام التحقق سليمة"),
+            [serial ? `وثيقة الشحن الجوي ${tr.number}` : "", boxes.length ? `الحاويات ${boxes.join("، ")}` : ""].filter(Boolean).join("، ") + ": أرقام التحقق سليمة"),
         docs: [tr.id] });
     }
   }

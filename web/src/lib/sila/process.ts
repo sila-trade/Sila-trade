@@ -336,9 +336,9 @@ export const STEP: Record<StepKey, { title: Bi; sea?: Bi; air?: Bi; land?: Bi; s
   },
   shipping: {
     title: b("Loading", "التحميل"),
-    sea: b("Loading and the bill of lading", "التحميل وبوليصة الشحن"),
-    swb: b("Loading and the sea waybill", "التحميل والبوليصة البحرية غير القابلة للتداول"),
-    air: b("The flight and the air waybill", "الرحلة وبوليصة الشحن الجوي"),
+    sea: b("Loading and the bill of lading", "التحميل وسند الشحن"),
+    swb: b("Loading and the sea waybill", "التحميل ومستند الشحن البحري غير القابل للتداول"),
+    air: b("The flight and the air waybill", "الرحلة ووثيقة الشحن الجوي"),
     land: b("The truck and the road consignment note", "الشاحنة وسند النقل البري"),
     detail: b("When the goods are loaded, the transport document is issued and comes into the file.", "عند تحميل البضاعة يصدر مستند النقل ويصل إلى الملف."),
   },
@@ -346,7 +346,7 @@ export const STEP: Record<StepKey, { title: Bi; sea?: Bi; air?: Bi; land?: Bi; s
     title: b("Payment of the balance", "سداد الرصيد"),
     detail: b("Once the goods have shipped, the importer pays the balance against a copy of the transport document and uploads the transfer confirmation; the supplier confirms here once it reaches its account.", "بعد شحن البضاعة يسدّد المستورد الرصيد مقابل نسخة من مستند النقل ويرفع تأكيد التحويل، ويؤكّد المورد هنا وصوله إلى حسابه."),
     detailBy: {
-      sea: b("Once the goods have shipped, the importer pays the balance against a copy of the bill of lading and uploads the transfer confirmation; the supplier confirms here once it reaches its account, and lets the goods' title go: the original bills of lading, the telex release or the eBL.", "بعد شحن البضاعة يسدّد المستورد الرصيد مقابل نسخة من بوليصة الشحن ويرفع تأكيد التحويل، ويؤكّد المورد هنا وصوله إلى حسابه، ثم يتخلّى عن سند ملكية البضاعة: أصول بوليصة الشحن أو الإفراج البرقي أو البوليصة الإلكترونية."),
+      sea: b("Once the goods have shipped, the importer pays the balance against a copy of the bill of lading and uploads the transfer confirmation; the supplier confirms here once it reaches its account, and lets the goods' title go: the original bills of lading, the telex release or the eBL.", "بعد شحن البضاعة يسدّد المستورد الرصيد مقابل نسخة من سند الشحن ويرفع تأكيد التحويل، ويؤكّد المورد هنا وصوله إلى حسابه، ثم يتخلّى عن سند ملكية البضاعة: أصول سند الشحن أو الإفراج البرقي أو سند الشحن الإلكتروني."),
     },
   },
   payment: {
@@ -360,12 +360,12 @@ export const STEP: Record<StepKey, { title: Bi; sea?: Bi; air?: Bi; land?: Bi; s
     land: b("Arrival at the border", "الوصول إلى المنفذ الحدودي"),
     detailBy: {
       land: b("The truck reaches the land post with its documents. The declaration was filed before it arrived (pre-clearance), so customs and the agencies check the goods there and release them.", "تصل الشاحنة إلى المنفذ البري بمستنداتها. وقد قُدّم البيان قبل وصولها (التخليص المسبق)، فتفحص الجمارك والجهات البضاعة هناك وتفرج عنها."),
-      air: b("When the flight lands, the airline's cargo agent issues the delivery order once its charges are paid and the air waybill is presented.", "عند هبوط الرحلة يصدر وكيل الشحن الجوي لشركة الطيران إذن التسليم بعد دفع رسومه وتقديم بوليصة الشحن الجوي."),
+      air: b("When the flight lands, the airline's cargo agent issues the delivery order once its charges are paid and the air waybill is presented.", "عند هبوط الرحلة يصدر وكيل الشحن الجوي لشركة الطيران إذن التسليم بعد دفع رسومه وتقديم وثيقة الشحن الجوي."),
     },
-    detail: b("When the goods arrive, the shipping agent issues the delivery order once its charges are paid and the original bill of lading, or the electronic one, is handed over.", "عند وصول البضاعة يصدر الوكيل الملاحي إذن التسليم بعد دفع رسومه وتسليمه أصل البوليصة أو البوليصة الإلكترونية."),
-    swb: b("When the goods arrive, the shipping agent issues the delivery order to the consignee the sea waybill names once its charges are paid: no original to hand over.", "عند وصول البضاعة يصدر الوكيل الملاحي إذن التسليم للمرسل إليه المسمّى في البوليصة بعد دفع رسومه، دون أصل يُسلَّم."),
-    ebl: b("When the goods arrive, the shipping agent issues the delivery order once its charges are paid and the eBL is surrendered for delivery.", "عند وصول البضاعة يصدر الوكيل الملاحي إذن التسليم بعد دفع رسومه وتسليم البوليصة الإلكترونية لاستلام البضاعة."),
-    telex: b("When the goods arrive, the shipping agent issues the delivery order once its charges are paid: the bill was surrendered at origin (telex release), so no original is handed over.", "عند وصول البضاعة يصدر الوكيل الملاحي إذن التسليم بعد دفع رسومه: سُلّمت البوليصة في بلد الشحن (إفراج برقي)، فلا أصل يُسلَّم."),
+    detail: b("When the goods arrive, the shipping agent issues the delivery order once its charges are paid and the original bill of lading, or the electronic one, is handed over.", "عند وصول البضاعة يصدر الوكيل الملاحي إذن التسليم بعد دفع رسومه وتسليمه أصل سند الشحن أو سند الشحن الإلكتروني."),
+    swb: b("When the goods arrive, the shipping agent issues the delivery order to the consignee the sea waybill names once its charges are paid: no original to hand over.", "عند وصول البضاعة يصدر الوكيل الملاحي إذن التسليم للمرسل إليه المسمّى في مستند الشحن البحري بعد دفع رسومه، دون أصل يُسلَّم."),
+    ebl: b("When the goods arrive, the shipping agent issues the delivery order once its charges are paid and the eBL is surrendered for delivery.", "عند وصول البضاعة يصدر الوكيل الملاحي إذن التسليم بعد دفع رسومه وتسليم سند الشحن الإلكتروني لاستلام البضاعة."),
+    telex: b("When the goods arrive, the shipping agent issues the delivery order once its charges are paid: the bill was surrendered at origin (telex release), so no original is handed over.", "عند وصول البضاعة يصدر الوكيل الملاحي إذن التسليم بعد دفع رسومه: سُلّم سند الشحن في بلد الشحن (إفراج برقي)، فلا أصل يُسلَّم."),
   },
   declaration: {
     title: b("The customs declaration", "البيان الجمركي"),
@@ -386,9 +386,9 @@ const PROFORMA_COLLECTION = b("Once the supplier accepts the order, its proforma
 /** Under a collection the banks pass the documents on against payment: no credit, no examination. */
 /** By road under one multimodal bill from origin: the forwarder carries the goods by sea to a GCC port and on by truck. */
 const MULTIMODAL = {
-  title: b("Carriage and the multimodal bill of lading", "النقل وبوليصة الشحن متعددة الوسائط"),
+  title: b("Carriage and the multimodal bill of lading", "النقل وسند الشحن متعدد الوسائط"),
   detail: b("The forwarder takes the goods in charge at origin and issues one multimodal bill of lading, for the sea leg to a GCC port and the road leg to the border. The goods are declared at the first GCC port they enter, and the duty is paid there.",
-    "يتسلّم وكيل الشحن البضاعة في بلد المنشأ ويصدر بوليصة شحن متعددة الوسائط واحدة، للرحلة البحرية إلى ميناء خليجي والرحلة البرية حتى المنفذ. وتُعلن البضاعة في أول منفذ خليجي تدخله، وتُسدَّد الرسوم فيه."),
+    "يتسلّم وكيل الشحن البضاعة في بلد المنشأ ويصدر سند شحن متعدد الوسائط واحد، للرحلة البحرية إلى ميناء خليجي والرحلة البرية حتى المنفذ. وتُعلن البضاعة في أول منفذ خليجي تدخله، وتُسدَّد الرسوم فيه."),
 };
 const COLLECTION = {
   title: b("Payment under the documentary collection", "السداد بموجب التحصيل المستندي"),
@@ -407,8 +407,8 @@ const SUPPLIER_SHIPPED = b("The goods have shipped: the supplier sends the invoi
 /** Paid in advance in part: a deposit before shipment, the balance against a copy of the transport document. */
 const ADVANCE_DEPOSIT = b("Once the supplier accepts the order, its proforma invoice comes first, with the product's own papers, and the import permit the goods need is applied for with it. The importer pays the deposit against it through its bank and uploads the transfer confirmation; once the money reaches the supplier, it confirms here, then makes and ships the goods. The balance follows once they have shipped.", "بعد قبول المورد الطلب تأتي فاتورته المبدئية أولاً، مع أوراق المنتج، ويُطلب بموجبها إذن الاستيراد الذي تحتاجه البضاعة. ثم يدفع المستورد الدفعة المقدّمة بموجبها عبر بنكه ويرفع تأكيد التحويل، وبعد وصول المبلغ إلى المورد يؤكّد ذلك هنا، ثم يجهّز البضاعة ويشحنها. ويُسدَّد الرصيد بعد شحنها.");
 /** By sea on a paper bill, where the original the delivery order is issued against comes from: the importer's bank, through the banks; else by courier from the shipper. */
-const ARRIVAL_BANKS = b("When the goods arrive, the shipping agent issues the delivery order once its charges are paid and an original bill of lading is handed over: the importer's bank releases the originals against payment or acceptance, or its shipping guarantee stands in for one until then.", "عند وصول البضاعة يصدر الوكيل الملاحي إذن التسليم بعد دفع رسومه وتسليمه أصل البوليصة: يفرج بنك المستورد عن الأصول مقابل السداد أو القبول، أو يقوم ضمانه الملاحي مقامها إلى حينه.");
-const ARRIVAL_COURIER = b("When the goods arrive, the shipping agent issues the delivery order once its charges are paid and an original bill of lading is handed over: the shipper sends the originals by courier, and one is handed in, endorsed by the importer.", "عند وصول البضاعة يصدر الوكيل الملاحي إذن التسليم بعد دفع رسومه وتسليمه أصل البوليصة: يرسل الشاحن الأصول بالبريد السريع، ويُسلَّم أحدها مظهّراً من المستورد.");
+const ARRIVAL_BANKS = b("When the goods arrive, the shipping agent issues the delivery order once its charges are paid and an original bill of lading is handed over: the importer's bank releases the originals against payment or acceptance, or its shipping guarantee stands in for one until then.", "عند وصول البضاعة يصدر الوكيل الملاحي إذن التسليم بعد دفع رسومه وتسليمه أصل سند الشحن: يفرج بنك المستورد عن الأصول مقابل السداد أو القبول، أو يقوم ضمانه الملاحي مقامها إلى حينه.");
+const ARRIVAL_COURIER = b("When the goods arrive, the shipping agent issues the delivery order once its charges are paid and an original bill of lading is handed over: the shipper sends the originals by courier, and one is handed in, endorsed by the importer.", "عند وصول البضاعة يصدر الوكيل الملاحي إذن التسليم بعد دفع رسومه وتسليمه أصل سند الشحن: يرسل الشاحن الأصول بالبريد السريع، ويُسلَّم أحدها مظهّراً من المستورد.");
 /** The broker's appointment where another party arranges the clearance: it names the brokerage, the importer signs. */
 const PAPERS_ARRANGED: Record<ClearanceBy, Bi> = {
   forwarder: b("The forwarder arranges the clearance and names the brokerage; you sign its appointment for this shipment in Sila, and the broker accepts the shipment. Your company's own papers are on your account; customs and your broker use them from there.", "يتولى وكيل الشحن ترتيب التخليص ويسمّي مكتب التخليص، وتوقّعون تفويضه لهذه الشحنة في صلة، ويقبل المخلّص الشحنة. أوراق شركتكم في حسابكم، وتستخدمها الجمارك ومخلّصكم من هناك."),

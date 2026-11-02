@@ -28,7 +28,7 @@ export default function Government() {
       ]}
       items={[
         { icon: MonitorSmartphone, title: tx("Nothing to integrate", "دون ربط تقني"), line: tx("Officers use Sila in the browser, beside the clearance system.", "يستخدم الموظفون صلة من المتصفح، إلى جانب نظام التخليص.") },
-        { icon: Search, title: tx("Look up a shipment", "البحث عن شحنة"), line: tx("By declaration, bill of lading, container or truck plate.", "برقم البيان أو البوليصة أو الحاوية أو لوحة الشاحنة.") },
+        { icon: Search, title: tx("Look up a shipment", "البحث عن شحنة"), line: tx("By declaration, bill of lading, container or truck plate.", "برقم البيان أو سند الشحن أو الحاوية أو لوحة الشاحنة.") },
         { icon: ShieldCheck, title: tx("Verify any paper", "التحقق من أي مستند"), line: tx("By its number or the copy received: who sent it, when, and whether it has changed.", "برقمه أو بالنسخة المستلمة: من أرسله ومتى، وما إذا كان قد تغيّر.") },
         { icon: FileSearch, title: tx("A filing package with the declaration", "ملف تقديم مع البيان"), line: tx("The check report and every document in one PDF the officer can verify.", "تقرير الفحص وكل المستندات في ملف PDF واحد يتحقق منه الموظف.") },
         { icon: BarChart3, title: tx("Monthly integrity brief", "تقرير النزاهة الشهري"), line: tx("For the head of each post: problems caught before filing, in aggregate.", "لرئيس كل مركز جمركي: المشكلات المكتشفة قبل البيان، بأرقام مجمّعة.") },

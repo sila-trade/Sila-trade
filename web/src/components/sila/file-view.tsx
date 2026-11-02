@@ -355,8 +355,8 @@ function OriginalsBackCard({ s, me }: { s: Shipment; me: Me }) {
   const to = L(me.st.orgs[s.originalsBack!.to]?.short ?? { en: "", ar: "" }), n = s.originals?.issued;
   return (
     <Card id="originals-back" className="px-5 py-4">
-      <h2 className="text-[13.5px] font-semibold">{tx(`Send the original bills of lading back to ${to}`, `أعيدوا أصول بوليصة الشحن إلى ${to}`)}</h2>
-      <p className="mt-0.5 text-[12.5px] text-muted">{tx(`The full set${n ? ` of ${n}` : ""}, by courier: the corrected bill is issued against it.`, `المجموعة الكاملة${n ? ` (${n})` : ""}، بالبريد السريع: تصدر البوليصة المصححة مقابلها.`)}</p>
+      <h2 className="text-[13.5px] font-semibold">{tx(`Send the original bills of lading back to ${to}`, `أعيدوا أصول سند الشحن إلى ${to}`)}</h2>
+      <p className="mt-0.5 text-[12.5px] text-muted">{tx(`The full set${n ? ` of ${n}` : ""}, by courier: the corrected bill is issued against it.`, `المجموعة الكاملة${n ? ` (${n})` : ""}، بالبريد السريع: يصدر سند الشحن المصحح مقابلها.`)}</p>
       <div className="mt-3 flex flex-wrap items-end gap-3">
         <div className="w-48"><label htmlFor="back-courier" className={label}>{tx("Courier", "شركة البريد")}</label><input id="back-courier" value={courier} onChange={(e) => setCourier(e.target.value)} maxLength={80} className={field} /></div>
         <div className="w-48"><label htmlFor="back-ref" className={label}>{tx("Tracking number", "رقم التتبع")}</label><input id="back-ref" value={ref} onChange={(e) => setRef(e.target.value)} maxLength={80} className={cx(field, "ltr")} /></div>
@@ -427,7 +427,7 @@ function Facts({ s, me }: { s: Shipment; me: Me }) {
     [invNos.length > 1 ? tx("Invoices", "الفواتير") : tx("Invoice", "الفاتورة"), sent("INV") && <>{mono(invNos.length > 1 ? invNos.join(", ") : s.refs.invoice)}{partial && tx(" · partial shipment", " · شحنة جزئية")}</>],
     // by sea, the form agreed until the bill is in, then its number
     [sent("BL", "EBL") ? L(docOn(s, "BL")) : tx("Transport document", "مستند النقل"), sent("BL", "EBL") ? mono(s.refs.bl) : s.mode === "sea" && billAgreed && L(billAgreed.name)],
-    [tx("Air waybill", "بوليصة الشحن الجوي"), sent("AWB") && mono(s.refs.awb)],
+    [tx("Air waybill", "وثيقة الشحن الجوي"), sent("AWB") && mono(s.refs.awb)],
     [tx("Road consignment note", "سند النقل البري"), sent("CMR") && mono(s.refs.cmr)],
     [<>{tx("Originals", "الأصول")}<TermHelp term={s.originals?.how === "telex" ? "telex" : "originals"} className="ms-1" /></>, s.originals && (s.originals.how === "telex" ? tx("Telex release: none needed", "الإفراج البرقي: لا حاجة إليه") : <>
       {`${s.originals.how === "bank" ? tx("Through the banks", "عبر البنوك") : tx("By courier", "بالبريد السريع")}${s.originals.issued ? tx(` · ${s.originals.issued} issued`, ` · ${s.originals.issued} صادرة`) : ""}${s.originals.ref ? ` · ${s.originals.ref}` : ""}`}
@@ -829,9 +829,9 @@ function DetailsModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => 
           {/* (by road, the border the goods come in at from where they leave: none other is offered, as Sila holds it) */}
           {sel("cd-post", tx("Arrives at", "يصل إلى"), way.post, (v) => setWay({ ...way, post: v }), Object.entries(POSTS).filter(([, p]) => p.mode === way.mode && fromHere(p)).map(([k, p]) => ({ v: k, l: L(p.name) })), wayFixed)}
           {way.mode === "sea" && (bill || "paper") === "paper" && sel("cd-bulk", tx("Cargo", "الشحنة"), way.bulk ? "bulk" : "containers", (v) => setWay({ ...way, bulk: v === "bulk" }), [{ v: "containers", l: tx("In containers", "في حاويات") }, { v: "bulk", l: tx("In bulk, on a chartered vessel", "سائبة، على سفينة مستأجرة") }], wayFixed)}
-          {way.mode === "land" && sel("cd-multimodal", tx("Transport document", "مستند النقل"), way.multimodal ? "fbl" : "cmr", (v) => setWay({ ...way, multimodal: v === "fbl" }), [{ v: "cmr", l: tx("Road consignment note (CMR)", "إشعار الشحن البري (CMR)") }, { v: "fbl", l: tx("Multimodal bill of lading from origin", "بوليصة شحن متعددة الوسائط من بلد الشحن") }], wayFixed)}
+          {way.mode === "land" && sel("cd-multimodal", tx("Transport document", "مستند النقل"), way.multimodal ? "fbl" : "cmr", (v) => setWay({ ...way, multimodal: v === "fbl" }), [{ v: "cmr", l: tx("Road consignment note (CMR)", "إشعار الشحن البري (CMR)") }, { v: "fbl", l: tx("Multimodal bill of lading from origin", "سند شحن متعدد الوسائط من بلد الشحن") }], wayFixed)}
           {way.mode === "sea" && sel("cd-bill", tx("Transport document", "مستند النقل"), bill, (v) => setBill(v as BlKind), [...(s.billKind ? [] : [{ v: "", l: "—" }]), ...billChoices(s.billKind).map((k) => ({ v: k.k, l: L(k.name) }))], billFixed ? tx("It's in the file, so it stays as issued.", "وصلت إلى الملف، فتبقى كما صدرت.") : undefined)}
-          {telexOpen && sel("cd-originals", tx("Original bills of lading", "أصول بوليصة الشحن"), telex ? "telex" : "courier", (v) => setTelex(v === "telex"), [{ v: "courier", l: tx("Sent by courier", "تُرسل بالبريد السريع") }, { v: "telex", l: tx("Released by telex at origin", "إفراج برقي في بلد الشحن") }])}
+          {telexOpen && sel("cd-originals", tx("Original bills of lading", "أصول سند الشحن"), telex ? "telex" : "courier", (v) => setTelex(v === "telex"), [{ v: "courier", l: tx("Sent by courier", "تُرسل بالبريد السريع") }, { v: "telex", l: tx("Released by telex at origin", "إفراج برقي في بلد الشحن") }])}
           {f.payment === "lc" && draws.length > 0 && sel("cd-credit", tx("Letter of credit", "الاعتماد المستندي"), credit, setCredit, [{ v: "", l: tx("A new credit for this file", "اعتماد جديد لهذا الملف") }, ...draws.map((k) => ({ v: k.file, l: tx(`Under ${k.ref}, first drawn on ${k.file}`, `بموجب ${k.ref}، المسحوب أولاً على ${k.file}`) }))])}
           {ownSupplier && sel("cd-supplier", tx("Supplier", "المورد"), f.exporter, (v) => setF({ ...f, exporter: v }), [...exporters.map((o) => ({ v: o.id, l: L(o.short) })), { v: "__new", l: tx("A new supplier", "مورد جديد") }], supplierFixed ? tx("They've already sent documents, so they stay.", "أرسلوا مستندات بالفعل، فيبقون.") : undefined)}
           {ownSupplier && f.exporter === "__new" && <NewCompany id="cd-sup" k="sup" what={tx("Supplier's company name", "اسم شركة المورد")} fresh={fresh} setFresh={setFresh} home={false} />}

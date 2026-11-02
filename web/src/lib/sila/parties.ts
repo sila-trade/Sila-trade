@@ -48,21 +48,21 @@ export type Party = {
 
 export const PARTY: Record<PartyRole, Party> = {
   importer: { name: b("Importer", "مستورد"), kuwaitOnly: true,
-    does: b("The buyer: the consignee or endorsee who takes title last and surrenders the eBL to take delivery.", "المشتري: المرسل إليه أو المظهَّر إليه الذي تنتقل إليه الملكية أخيراً ويسلّم البوليصة لاستلام البضاعة."), cite: mar("178", "185") },
+    does: b("The buyer: the consignee or endorsee who takes title last and surrenders the eBL to take delivery.", "المشتري: المرسل إليه أو المظهَّر إليه الذي تنتقل إليه الملكية أخيراً ويسلّم سند الشحن لاستلام البضاعة."), cite: mar("178", "185") },
   broker: { name: b("Customs broker", "مخلّص جمركي"), kuwaitOnly: true,
     does: b("Files the declaration for the importer; holds no title.", "يقدّم البيان الجمركي عن المستورد، ولا يحمل الملكية."), cite: [] },
   exporter: { name: b("Supplier", "مورد"),
-    does: b("The shipper: the carrier gives it the original bill, and it holds title until it endorses it on.", "الشاحن: يسلمه الناقل البوليصة الأصلية، وتبقى الملكية لديه حتى يظهّرها."), cite: mar("176", "177", "178") },
+    does: b("The shipper: the carrier gives it the original bill, and it holds title until it endorses it on.", "الشاحن: يسلمه الناقل سند الشحن الأصلي، وتبقى الملكية لديه حتى يظهّره."), cite: mar("176", "177", "178") },
   forwarder: { name: b("Freight forwarder", "وكيل شحن"),
-    does: b("Books carriage for its client; where it issues its own house bill, it is the carrier on that bill.", "يحجز النقل لعميله؛ وإذا أصدر بوليصته الخاصة فهو الناقل بموجبها."), cite: mar("176") },
+    does: b("Books carriage for its client; where it issues its own house bill, it is the carrier on that bill.", "يحجز النقل لعميله؛ وإذا أصدر سند الشحن الخاص به فهو الناقل بموجبه."), cite: mar("176") },
   line: { name: b("Shipping line", "خط ملاحي"),
-    does: b("The carrier: issues and signs the bill of lading, and delivers the goods to its lawful holder.", "الناقل: يصدر بوليصة الشحن ويوقّعها، ويسلّم البضاعة لحاملها الشرعي."), cite: mar("176", "177", "185") },
+    does: b("The carrier: issues and signs the bill of lading, and delivers the goods to its lawful holder.", "الناقل: يصدر سند الشحن ويوقّعه، ويسلّم البضاعة لحامله الشرعي."), cite: mar("176", "177", "185") },
   nvocc: { name: b("Carrier without its own ships (NVOCC)", "ناقل لا يملك سفناً (NVOCC)"),
-    does: b("Issues its own bills of lading as the carrier, and carries on a line's ship.", "يصدر بوالصه الخاصة بوصفه الناقل، وينقل على سفينة خط ملاحي."), cite: mar("176", "185") },
+    does: b("Issues its own bills of lading as the carrier, and carries on a line's ship.", "يصدر سندات الشحن الخاصة به بوصفه الناقل، وينقل على سفينة خط ملاحي."), cite: mar("176", "185") },
   agent: { name: b("Shipping agent", "وكيل ملاحي"), kuwaitOnly: true,
-    does: b("The carrier's agent at the port: takes the surrendered bill and delivers the goods, through its delivery order, for the carrier.", "وكيل الناقل في الميناء: يتسلم البوليصة المسلَّمة ويسلّم البضاعة بإذن التسليم نيابة عن الناقل."), cite: mar("136", "138", "139", "184", "185") },
+    does: b("The carrier's agent at the port: takes the surrendered bill and delivers the goods, through its delivery order, for the carrier.", "وكيل الناقل في الميناء: يتسلم سند الشحن المسلَّم ويسلّم البضاعة بإذن التسليم نيابة عن الناقل."), cite: mar("136", "138", "139", "184", "185") },
   bank: { name: b("Bank", "بنك"),
-    does: b("Under a credit or a collection: holds the bill while it examines or presents the documents, and passes it on, or returns it, as it decides under its own reference.", "في الاعتماد أو التحصيل: يحمل البوليصة أثناء فحص المستندات أو تقديمها، وينقلها أو يعيدها بقراره ومرجعه."), cite: [...ucp("7", "14", "15", "16"), ...urc("3", "7")] },
+    does: b("Under a credit or a collection: holds the bill while it examines or presents the documents, and passes it on, or returns it, as it decides under its own reference.", "في الاعتماد أو التحصيل: يحمل سند الشحن أثناء فحص المستندات أو تقديمها، وينقله أو يعيده بقراره ومرجعه."), cite: [...ucp("7", "14", "15", "16"), ...urc("3", "7")] },
 };
 
 // ------------------------------------------------------------------ the papers each gives

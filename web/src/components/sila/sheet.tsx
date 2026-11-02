@@ -85,7 +85,7 @@ export function RequirementSheet({ s, me, itemKey, onClose, onSubmit, onRemind, 
         : it.rule === "G-COO-VET" ? v("get it from the chamber, attested by Kuwait's embassy", "احصل عليها من الغرفة معتمدة من سفارة الكويت", "gets it from the chamber, attested by Kuwait's embassy", "يحصل عليها من الغرفة معتمدة من سفارة الكويت")
           : v("get it from the chamber", "احصل عليها من الغرفة", "gets it from the chamber", "يحصل عليها من الغرفة"),
     BL: v("get it from the shipping line once the goods are loaded", "احصل عليها من الخط الملاحي بعد تحميل البضاعة", "gets it from the shipping line once the goods are loaded", "يحصل عليها من الخط الملاحي بعد تحميل البضاعة"),
-    EBL: v("pass the eBL on in Sila", "انقلوا البوليصة الإلكترونية في صلة", "passes the eBL on in Sila", "ينقل البوليصة الإلكترونية في صلة"),
+    EBL: v("pass the eBL on in Sila", "انقلوا سند الشحن الإلكتروني في صلة", "passes the eBL on in Sila", "ينقل سند الشحن الإلكتروني في صلة"),
     AWB: v("get it from the airline when the goods fly", "احصل عليها من شركة الطيران عند الإقلاع", "gets it from the airline when the goods fly", "يحصل عليها من شركة الطيران عند الإقلاع"),
     CMR: v("fill it in with the road carrier as the truck leaves", "عبّئه مع الناقل البري عند انطلاق الشاحنة", "fills it in with the road carrier as the truck leaves", "يعبّئه مع الناقل البري عند انطلاق الشاحنة"),
     // against what the file's transport document calls for: the bill surrendered, a waybill's named consignee, the

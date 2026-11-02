@@ -71,9 +71,9 @@ const clientVoice = (h: Bi): Bi => ({
 });
 /** E and F terms: the importer books the main transport. */
 const youBook = (term: string) => /^[EF]/.test(term);
-const TRANSPORT_DOC: Record<Mode, Bi> = { sea: b("bill of lading", "بوليصة الشحن"), air: b("air waybill", "بوليصة الشحن الجوي"), land: b("CMR consignment note", "سند النقل البري (CMR)") };
+const TRANSPORT_DOC: Record<Mode, Bi> = { sea: b("bill of lading", "سند الشحن"), air: b("air waybill", "وثيقة الشحن الجوي"), land: b("CMR consignment note", "سند النقل البري (CMR)") };
 /** The transport document as the form has it so far: by sea, the bill the importer chose (a sea waybill is not a bill of lading). */
-const transportDoc = (m: Mode, bill?: string): Bi => (m === "sea" && bill === "swb" ? b("sea waybill", "البوليصة البحرية غير القابلة للتداول") : TRANSPORT_DOC[m]);
+const transportDoc = (m: Mode, bill?: string): Bi => (m === "sea" && bill === "swb" ? b("sea waybill", "مستند الشحن البحري غير القابل للتداول") : TRANSPORT_DOC[m]);
 type Step = "client" | "supplier" | "goods" | "deal" | "transport" | "broker";
 const STEP_NAME: Record<Step, Bi> = { client: b("Client", "العميل"), supplier: b("Supplier", "المورد"), goods: b("Goods", "البضاعة"), deal: b("Deal", "الصفقة"), transport: b("Transport", "النقل"), broker: b("Broker", "المخلّص") };
 const isEmail = (x: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x.trim());
@@ -412,8 +412,8 @@ function Wizard() {
   // by sea, how the bill reaches the importer follows the form agreed
   const banks = f.payment === "lc" || f.payment === "cad";
   if (f.payment && mode === "sea" && f.bill) means.push(f.bill === "ebl"
-    ? banks ? tx("The eBL passes through the banks in Sila, with nothing to courier.", "تمر البوليصة الإلكترونية عبر البنوك في صلة دون بريد.")
-      : forBroker ? tx("The eBL passes to the client in Sila, with nothing to courier.", "تنتقل البوليصة الإلكترونية إلى العميل في صلة دون بريد.") : tx("The eBL passes to you in Sila, with nothing to courier.", "تنتقل البوليصة الإلكترونية إليكم في صلة دون بريد.")
+    ? banks ? tx("The eBL passes through the banks in Sila, with nothing to courier.", "يمر سند الشحن الإلكتروني عبر البنوك في صلة دون بريد.")
+      : forBroker ? tx("The eBL passes to the client in Sila, with nothing to courier.", "ينتقل سند الشحن الإلكتروني إلى العميل في صلة دون بريد.") : tx("The eBL passes to you in Sila, with nothing to courier.", "ينتقل سند الشحن الإلكتروني إليكم في صلة دون بريد.")
     : f.bill === "paper"
       ? banks ? tx("The paper originals travel through the banks.", "تمر الأصول الورقية عبر البنوك.")
         : telex ? forBroker ? tx("The supplier surrenders the originals at origin (telex release): the shipping agent releases the goods to the client without one.", "يسلّم المورد الأصول في بلد الشحن (إفراج برقي): يسلّم الوكيل الملاحي البضاعة إلى العميل دون أصل.") : tx("The supplier surrenders the originals at origin (telex release): the shipping agent releases the goods to you without one.", "يسلّم المورد الأصول في بلد الشحن (إفراج برقي): يسلّم الوكيل الملاحي البضاعة إليكم دون أصل.")
@@ -421,9 +421,9 @@ function Wizard() {
       : forBroker ? tx("No originals: the goods are released to the client as named consignee.", "لا أصول: تُسلَّم البضاعة إلى العميل بصفته المرسل إليه المسمّى.") : tx("No originals: the goods are released to you as named consignee.", "لا أصول: تُسلَّم إليكم البضاعة بصفتكم المرسل إليه المسمّى."));
 
   if (mode === "land" && f.multimodal) means.push(tx("One multimodal bill of lading from origin covers the sea leg to the GCC port and the road leg to the border. Its originals come by courier or through the banks, not with the truck.",
-    "تغطي بوليصة شحن متعددة الوسائط واحدة من بلد المنشأ الرحلة البحرية إلى الميناء الخليجي والرحلة البرية حتى المنفذ، وتصل أصولها بالبريد السريع أو عبر البنوك لا مع الشاحنة."));
+    "يغطي سند شحن متعدد الوسائط واحد من بلد المنشأ الرحلة البحرية إلى الميناء الخليجي والرحلة البرية حتى المنفذ، وتصل أصوله بالبريد السريع أو عبر البنوك لا مع الشاحنة."));
   if (bulk) means.push(tx(`In bulk on a chartered vessel: the transport document is a charter party bill of lading, and ${supplier} sends a weight certificate in place of a packing list.`,
-    `سائبة على سفينة مستأجرة: مستند النقل بوليصة شحن مشارطة إيجار، ويرسل ${supplier} شهادة وزن بدل قائمة التعبئة.`));
+    `سائبة على سفينة مستأجرة: مستند النقل سند شحن بموجب مشارطة إيجار، ويرسل ${supplier} شهادة وزن بدل قائمة التعبئة.`));
 
   // where the goods were made: from the supplier's country, or (a broker opening the file, with no supplier) stated
   const originField = (
@@ -628,7 +628,7 @@ function Wizard() {
                   <h2 className="text-[17px] font-semibold">{tx("Which transport document?", "أي مستند نقل؟")}</h2>
                   <div className="mt-3 grid gap-2 sm:grid-cols-2">
                     {([[false, tx("Road consignment note (CMR)", "سند النقل البري (CMR)"), tx("The truck's own document, from wherever it is loaded.", "مستند الشاحنة نفسها، من حيث تُحمَّل.")],
-                      [true, tx("Multimodal bill of lading", "بوليصة الشحن متعددة الوسائط"), tx("One bill from origin: by sea to a GCC port, then on by truck. Usually a FIATA FBL.", "بوليصة واحدة من بلد المنشأ: بحراً إلى ميناء خليجي ثم بالشاحنة. وغالباً بوليصة فياتا FBL.")]] as const).map(([k, n, h]) => (
+                      [true, tx("Multimodal bill of lading", "سند الشحن متعدد الوسائط"), tx("One bill from origin: by sea to a GCC port, then on by truck. Usually a FIATA FBL.", "سند شحن واحد من بلد المنشأ: بحراً إلى ميناء خليجي ثم بالشاحنة. وغالباً سند شحن فياتا FBL.")]] as const).map(([k, n, h]) => (
                       <button key={String(k)} onClick={() => set({ multimodal: k })} className={choice(!!f.multimodal === k)}>
                         <span className="block font-medium text-fg">{n}</span><span className="mt-0.5 block text-[12px] text-muted">{h}</span>
                       </button>
@@ -650,8 +650,8 @@ function Wizard() {
                   </div>
                   {/* a paper bill: the goods in containers under the line's bill, or in bulk on a chartered vessel under a charter party bill (UCP 600 Art. 22) */}
                   {f.bill === "paper" && <div className="mt-3 flex flex-wrap gap-2">
-                    {([[false, tx("In containers", "في حاويات"), tx("The shipping line's bill of lading.", "بوليصة شحن الخط الملاحي.")],
-                      [true, tx("In bulk, on a chartered vessel", "سائبة على سفينة مستأجرة"), tx("Grain, cement, steel: a charter party bill of lading, and no containers.", "حبوب أو إسمنت أو حديد: بوليصة شحن مشارطة إيجار، ولا حاويات.")]] as const).map(([k, n, h]) => (
+                    {([[false, tx("In containers", "في حاويات"), tx("The shipping line's bill of lading.", "سند شحن الخط الملاحي.")],
+                      [true, tx("In bulk, on a chartered vessel", "سائبة على سفينة مستأجرة"), tx("Grain, cement, steel: a charter party bill of lading, and no containers.", "حبوب أو إسمنت أو حديد: سند شحن بموجب مشارطة إيجار، ولا حاويات.")]] as const).map(([k, n, h]) => (
                       <button key={String(k)} onClick={() => set({ bulk: k })} className={cx(choice(!!f.bulk === k), "flex-1 basis-56")}>
                         <span className="block font-medium text-fg">{n}</span><span className="mt-0.5 block text-[12px] text-muted">{h}</span>
                       </button>
@@ -776,8 +776,8 @@ function Wizard() {
                     : tx(`The forwarder, ${fwdName}, is asked for ${fwdAsk(mode)} once the supplier's proforma invoice is in.`, `يُطلب من وكيل الشحن ${fwdName} ${fwdAsk(mode)} بعد ورود فاتورة المورد المبدئية.`)}</li>}
                   {/* an eBL: who it passes through registers from its link (policy: mustRegister); everyone else works from links */}
                   {mode === "sea" && f.bill === "ebl" && <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{f.payment === "lc" || f.payment === "cad"
-                    ? tx("The bill of lading is electronic: the supplier, whoever issues the bill, both banks and the shipping agent register on Sila from their links before they take part.", "بوليصة الشحن إلكترونية: يسجّل المورد ومُصدِر البوليصة والبنكان والوكيل الملاحي في صلة من روابطهم قبل أن يشاركوا.")
-                    : tx("The bill of lading is electronic: the supplier, whoever issues the bill and the shipping agent register on Sila from their links before they take part.", "بوليصة الشحن إلكترونية: يسجّل المورد ومُصدِر البوليصة والوكيل الملاحي في صلة من روابطهم قبل أن يشاركوا.")}</li>}
+                    ? tx("The bill of lading is electronic: the supplier, whoever issues the bill, both banks and the shipping agent register on Sila from their links before they take part.", "سند الشحن إلكتروني: يسجّل المورد ومُصدِر سند الشحن والبنكان والوكيل الملاحي في صلة من روابطهم قبل أن يشاركوا.")
+                    : tx("The bill of lading is electronic: the supplier, whoever issues the bill and the shipping agent register on Sila from their links before they take part.", "سند الشحن إلكتروني: يسجّل المورد ومُصدِر سند الشحن والوكيل الملاحي في صلة من روابطهم قبل أن يشاركوا.")}</li>}
                   <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{forBroker ? tx(`${owns(clientName)} company papers come from their account; nothing to send for them.`, `أوراق شركة ${clientName} من حسابها، ولا حاجة لإرسالها.`) : tx(`Your company papers come from your account${mandate || signing ? ", and the broker's appointment fills itself" : ""}; nothing to send for them.`, `أوراق شركتكم من حسابكم${mandate || signing ? "، وتفويض المخلّص يكتمل تلقائياً" : ""}، ولا حاجة لإرسالها.`)}</li>
                   <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{forBroker
                     ? tx(`${clientName} sees the file and every step; you prepare the declaration from the checked documents.`, `يرى ${clientName} الملف وكل خطوة، وتُعدّون أنتم البيان من المستندات المفحوصة.`)

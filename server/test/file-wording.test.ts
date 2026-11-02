@@ -50,18 +50,18 @@ function forbidden(c: Config): { why: string; re: RegExp }[] {
   const out: { why: string; re: RegExp }[] = [];
   const credit = c.payment === "lc", collection = c.payment === "cad", banks = credit || collection;
   if (c.mode !== "sea") out.push(
-    { why: `a ${c.mode} file has no bill of lading`, re: /bill of lading|\bB\/L\b|\beBL\b|sea waybill|بوليصة الشحن(?! الجوي)|البوليصة الإلكترونية|البوليصة البحرية/i },
+    { why: `a ${c.mode} file has no bill of lading`, re: /bill of lading|\bB\/L\b|\beBL\b|sea waybill|سند الشحن|سند شحن|مستند الشحن البحري|مستند شحن بحري/i },
     { why: `a ${c.mode} file has no vessel or shipping line`, re: /\bvessel\b|shipping line|shipping agent|السفينة|الخط الملاحي|الوكيل الملاحي/i },
   );
-  if (c.mode !== "air") out.push({ why: `a ${c.mode} file has no flight or air waybill`, re: /air waybill|\bflight\b|\bairline\b|بوليصة الشحن الجوي|الرحلة الجوية|شركة الطيران/i });
+  if (c.mode !== "air") out.push({ why: `a ${c.mode} file has no flight or air waybill`, re: /air waybill|\bflight\b|\bairline\b|وثيقة الشحن الجوي|الرحلة الجوية|شركة الطيران/i });
   if (c.mode !== "land") out.push({ why: `a ${c.mode} file has no truck or road consignment note`, re: /\btruck\b|road consignment|\bCMR\b|الشاحنة|سند النقل البري/i });
   if (c.mode === "sea" && c.billKind === "swb") out.push(
-    { why: "a sea waybill is not a bill of lading", re: /bill of lading|\bB\/L\b|\beBL\b|بوليصة الشحن|البوليصة الإلكترونية/i },
+    { why: "a sea waybill is not a bill of lading", re: /bill of lading|\bB\/L\b|\beBL\b|سند الشحن|سند شحن/i },
     // (under a credit or a collection the bank still takes the originals of the documents: UCP 600 Art. 17(a), URC 522)
     { why: "a sea waybill passes no title: nothing endorsed or surrendered", re: banks ? /endors|surrender|full set|ظهّر|مظهّر|تظهير/i : /endors|surrender|\boriginals\b|full set|ظهّر|مظهّر|تظهير|الأصول/i },
   );
-  if (c.mode === "sea" && c.billKind === "paper") out.push({ why: "a paper bill is no eBL", re: /\beBL\b|البوليصة الإلكترونية/i });
-  if (c.mode === "sea" && c.billKind === "ebl") out.push({ why: "an eBL has no paper originals", re: /original bill|\boriginals\b|by courier|full set|أصل البوليصة|الأصول|البريد السريع/i });
+  if (c.mode === "sea" && c.billKind === "paper") out.push({ why: "a paper bill is no eBL", re: /\beBL\b|سند الشحن الإلكتروني|سند شحن إلكتروني/i });
+  if (c.mode === "sea" && c.billKind === "ebl") out.push({ why: "an eBL has no paper originals", re: /original bill|\boriginals\b|by courier|full set|أصل سند الشحن|الأصول|البريد السريع/i });
   if (!credit) out.push({ why: "no letter of credit on this file", re: /letter of credit|\bthe credit\b|credit's|under (the|a) credit|beneficiary|الاعتماد المستندي|بموجب الاعتماد|المستفيد/i });
   if (!collection) out.push({ why: "no collection on this file", re: /documentary collection|for collection|the collection\b|documents against (payment|acceptance)|التحصيل المستندي|للتحصيل|مستندات التحصيل/i });
   // (paid in advance, the importer pays through its own bank: named only as the payer's, never as a party on the file)

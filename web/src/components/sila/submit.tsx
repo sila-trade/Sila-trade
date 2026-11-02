@@ -195,7 +195,7 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
                   <div className="mb-2 text-[13px] font-semibold">{s.mode === "sea" ? tx("The sailing", "الإبحار") : s.mode === "air" ? tx("The flight", "الرحلة الجوية") : tx("The journey", "الرحلة البرية")}</div>
                   <SailingFields s={s} me={me} value={sail} onChange={setSail} containers={entryContainers === undefined} />
                   {paperBill && <div className="mt-3 grid gap-3 sm:grid-cols-2"><OriginalsCount id="sub-count" value={issued} onChange={setIssued} />
-                    <div><div className={label}>{tx("The original bills", "أصول البوليصة")}</div><p className="py-2 text-[13px] text-fg">{L(originalsRoute(s))}</p></div></div>}
+                    <div><div className={label}>{tx("The original bills", "أصول سند الشحن")}</div><p className="py-2 text-[13px] text-fg">{L(originalsRoute(s))}</p></div></div>}
                 </div>
               )}
               {it.addedBy === "asked" && <ShareAsked s={s} me={me} it={it} pick={{ value: shareTo, onChange: setShareTo }} />}

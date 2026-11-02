@@ -34,7 +34,7 @@ export default function Home() {
       line: tx("Customs reviews verified documents days before the goods arrive, with the risks already ranked and the duty at stake shown. Every decision stays in the customs system.",
         "تراجع الجمارك مستندات موثّقة قبل وصول البضاعة بأيام، مع ترتيب المخاطر وبيان الرسوم المعرّضة للضياع، ويبقى كل قرار في النظام الجمركي.") },
     { scene: "ebl", href: "/platform/ebl/",
-      title: tx("Electronic bills of lading and trade finance", "بوالص الشحن الإلكترونية وتمويل التجارة"),
+      title: tx("Electronic bills of lading and trade finance", "سندات الشحن الإلكترونية وتمويل التجارة"),
       line: tx("Ownership of the goods passes to the buyer by digital signature, with no paper originals to courier, and banks receive signed documents for letters of credit and collections through a secure link.",
         "تنتقل ملكية البضاعة إلى المشتري بتوقيع رقمي دون أصول ورقية تُرسل بالبريد، وتتسلّم البنوك مستندات موقّعة للاعتمادات المستندية والتحصيل المستندي عبر رابط آمن.") },
     { scene: "history", href: "/platform/security/",
