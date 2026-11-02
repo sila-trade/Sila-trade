@@ -4,21 +4,19 @@ Two platforms since 2 November. **Production** (`sila-trading.com`) runs `main`;
 runs `sila-redesign`; work collects on the work branch first. This page says what each one runs and what waits, and is
 updated with every release.
 
-## Now (2 November, 12:20 UTC)
+## Now (2 November, 13:00 UTC)
 
 | | Branch | Commit live | What it carries |
 |---|---|---|---|
-| **Production** | `main` | 90c77dda (app and sign-in) | The release of 2 November morning; clean database, the owner's admin, the mailbox, the domain |
-| **Test** | `sila-redesign` | 75fa2d6c (app); sign-in 90c77dda | Production's code + batches A, B and C: D56–D63, the Arabic sweep, search engines (Test hidden) |
+| **Production** | `main` (at 75fa2d6c) | 75fa2d6c (app); sign-in 90c77dda | Batches A, B and C on the release of 2 November morning: D56–D63, the Arabic sweep, its public pages open to search engines |
+| **Test** | `sila-redesign` | 75fa2d6c (app); sign-in 90c77dda | Production's code (Test hidden from search engines) |
 | **Work branch** | `wip/library-2026-10-30` | (not deployed) | Test's + D64 (the sooner due date leads a party's list), D65 (four fish-fillet names in English), the bank-release wording (D66's eBL part withdrawn by the owner: an eBL file takes its bill only from Sila until Sila connects to other eBL platforms), the run driver's fixes, the broker deck |
 
 ## Waiting for Production, in order
 
 | Batch | Commit | Fixes | CI release run | On Test | Owner checked |
 |---|---|---|---|---|---|
-| A | 70906439 | D56 (major), D57, D58 order row | passed | yes | screenshots sent |
-| B | 7aaa56b3 | D59 (major), D60, D61, D62, D63 | passed (run 194) | yes | screenshots sent |
-| C | 75fa2d6c | D58: about 280 Arabic sentences; search engines read Production's public pages (Test hidden) | passed (run 199) | yes | Arabic screens to send |
+| (none) | | Batches A, B and C shipped on 2 November (below) | | | |
 
 Each batch includes the ones above it. Production takes one commit, never a mix.
 
@@ -41,3 +39,4 @@ added below.
 | Date | Commit | What | Checked |
 |---|---|---|---|
 | 2 Nov 2026 | 90c77dda | First release on the new Production (clean database, base data) | health, sign-in page, realm; the owner's admin and mailbox carried over from Test |
+| 2 Nov 2026 | 75fa2d6c | Batches A, B, C: D56–D63, the Arabic sweep (D58), search engines read the public pages (owner: yes, 12:40) | health, sign-in, robots.txt, sitemap (18 pages), noindex on workspaces, sign-in and Render's address; app only (no sign-in or database change) |
