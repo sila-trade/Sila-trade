@@ -58,8 +58,8 @@ above say.
 | # | Item | Where | Status |
 |---|---|---|---|
 | A | Insurance under the buyer's terms (D15): build it; no insurance pack now; check whether it is compulsory for some goods or modes | stage 1, now | built as an optional document (owner, 2 November); compulsory nowhere |
-| B | Browsers offer to save the password on computers too (the sign-in form's fields and autocomplete; Keycloak's theme) | stage 7, accounts | |
-| C | The reader on Arabic documents with English text in them (it reads them badly): note what the current reader does; the new OCR isn't hosted, so a fix goes with it | stage 3, documents (note only) | |
+| B | Browsers offer to save the password on computers too (the sign-in form's fields and autocomplete; Keycloak's theme) | stage 7, accounts | fixed (D23): the invitation and sign-up pages give a username beside the new password; Keycloak's sign-in already marks username and current-password |
+| C | The reader on Arabic documents with English text in them (it reads them badly): note what the current reader does; the new OCR isn't hosted, so a fix goes with it | stage 3, documents (note only) | noted: hosted reads a PDF's own text layer by the fixed rules (server/src/reader/text.ts orders a mixed Arabic and English line by the page's direction); a scan or photo needs the OCR service (infra/ocr), which hosted doesn't have (no OCR_URL), so it isn't read. The fix goes with hosting the OCR |
 | D | Shipments whose goods call for special tests (a laboratory test, an inspection, a conformity certificate): the tests and their reports reach customs | stage 1, customs | fixed (D16) |
 | E | The importer sees the declaration number once filed (shown as filed, pending release) | stage 3/4, importer's file | fixed (D21) |
 | F | Arabic in Modern Standard Arabic, not Quranic or classical turns; every professional term from practice, never an improvised translation (Arabic taken from originals stays as it is) | every stage, plus a sweep of the Arabic strings | D19, D22 (the bill of lading family), D26, D28, D29 (one formal address); sweep continues |
