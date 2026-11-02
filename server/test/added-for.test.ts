@@ -1,7 +1,7 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
 import { resetEnv, setEnv } from "@core/env";
-import { correctable } from "@core/plan";
+import { correctable, submitWhy } from "@core/plan";
 import { addsFor } from "@core/procedure";
 import { seed } from "@core/seed";
 import type { Doc, State } from "@core/types";
@@ -58,28 +58,16 @@ describe("a document added for a party that won't use its link", () => {
     if (own) expect(addsFor(st, s, imp, own)).toBe(false);
   });
 
-  it("a bill the line issued outside Sila is added as received on an eBL file too, and the file runs on a paper bill", () => {
-    // (the owner, 2 November: no party is made to work in Sila; what the importer had outside Sila it adds itself)
+  it("an eBL is issued in Sila only: on an eBL file the bill of lading isn't offered to add for the supplier", () => {
     const id = take(COMMANDS.createShipment(st, imp, { ...OPEN, billKind: "ebl", share: false, broker: "mirqab" }) as string);
     const s = file(id), bl = s.checklist.find((i) => i.type === "BL")!;
     expect(bl.owner).toBe("ningbo");
-    for (const a of [imp, brokerOf(id)]) expect(addsFor(st, s, a, bl)).toBe(true);
-    COMMANDS.submitDocument(st, imp, id, bl.key, { name: "bl.pdf", size: 1000 }, "member", { dates: { etd: s.etd!, eta: s.eta ?? "2026-10-20" } }, { number: "MSKU-BL-1" });
-    const d = st.docs[file(id).checklist.find((i) => i.key === bl.key)!.doc!];
-    expect(d).toMatchObject({ submittedBy: "gulf", addedFor: "ningbo" });
-    expect(d.ebl).toBeUndefined();
-    expect(file(id).billKind).toBe("paper");
-    expect(file(id).events.some((e) => /issued the bill of lading outside Sila: the file runs on a paper bill/.test(e.action.en))).toBe(true);
-  });
-
-  it("an eBL the line prepares in Sila stays the line's to issue there: not added for it meanwhile", () => {
-    const id = take(COMMANDS.createShipment(st, imp, { ...OPEN, billKind: "ebl", share: false, broker: "mirqab" }) as string);
-    const s = file(id), bl = s.checklist.find((i) => i.type === "BL")!;
-    s.bl = { state: "draft" } as typeof s.bl;
     for (const a of [imp, brokerOf(id)]) {
       expect(addsFor(st, s, a, bl)).toBe(false);
       expect(() => COMMANDS.submitDocument(st, a, id, bl.key, { name: "bl.pdf", size: 1000 }, "member", undefined, { number: "X" })).toThrow();
     }
+    // the supplier is told why on its link: the line it names issues it
+    expect(submitWhy(st, s, supplier, bl)?.en).toMatch(/eBL is issued in Sila/);
   });
 });
 

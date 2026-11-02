@@ -96,9 +96,7 @@ export const sendsFor = (s: Pick<Shipment, "handedTo" | "billKind">, a: Actor, i
   it.owner !== a.org && handable(s, it) && handOf(s, it)?.to === a.org;
 export const addsFor = (st: Pick<State, "orgs">, s: Shipment, a: Actor, it: ChecklistItem) =>
   (a.org === s.importer || (!!s.broker && a.org === s.broker)) && it.owner !== a.org && it.owner !== s.importer && it.owner !== s.broker
-  // (an eBL the line prepares in Sila is the line's to issue there; one it issued outside Sila, as paper or on another
-  // platform, is added as received, and the file runs on a paper bill from then: the owner, 2 November)
-  && inChain(st, it.owner) && it.type !== "MANDATE" && it.type !== "EBL" && !(it.type === "BL" && s.billKind === "ebl" && !!s.bl);
+  && inChain(st, it.owner) && it.type !== "MANDATE" && it.type !== "EBL" && !(it.type === "BL" && s.billKind === "ebl");
 
 /**
  * A document its sender corrects of its own accord: a new version takes its place and the earlier one stays on the
@@ -141,9 +139,9 @@ export function submitBlockers(st: St, s: Shipment, a: Actor, it: ChecklistItem)
   if (it.type === "BL" && s.originalsBack && !s.originalsBack.sent) out.push(blocker("originals_out",
     `The corrected bill is issued against the full set of originals: ${short(st, s.originalsBack.from, { en: "the importer", ar: "المستورد" }).en} sends them back first`,
     `يصدر سند الشحن المصحح مقابل المجموعة الكاملة من الأصول: يعيدها ${partAr(s, s.originalsBack.from, st.orgs[s.originalsBack.from]?.kind)} ${short(st, s.originalsBack.from, { en: "", ar: "" }).ar} أولاً`));
-  // an eBL is issued in Sila by the line or forwarder, and its title passes on Sila's register: never uploaded by them (a
-  // bill the line issued outside Sila the importer or its broker adds as received, and the file runs on paper from then)
-  if ((it.type === "BL" || it.type === "EBL") && s.billKind === "ebl" && !(it.type === "BL" && addsFor(st, s, a, it))) out.push(s.forwarder
+  // an eBL is issued in Sila by the line or forwarder, and its title passes on Sila's register: never uploaded (a bill
+  // the line won't issue in Sila is paper or a sea waybill: the importer changes the form on the file)
+  if ((it.type === "BL" || it.type === "EBL") && s.billKind === "ebl") out.push(s.forwarder
     ? blocker("ebl_in_sila", "An eBL is issued in Sila by the line or forwarder, not uploaded", "يصدر سند الشحن الإلكتروني في صلة من الخط أو وكيل الشحن، ولا يُرفع")
     : blocker("ebl_in_sila", "An eBL is issued in Sila by the shipping line, not uploaded", "يصدر سند الشحن الإلكتروني في صلة من الخط الملاحي، ولا يُرفع"));
   // the broker's appointment is signed in Sila as the importer chooses its broker, and the broker accepts it: never uploaded

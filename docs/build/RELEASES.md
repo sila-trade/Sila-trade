@@ -10,7 +10,7 @@ updated with every release.
 |---|---|---|---|
 | **Production** | `main` | 90c77dda (app and sign-in) | The release of 2 November morning; clean database, the owner's admin, the mailbox, the domain |
 | **Test** | `sila-redesign` | 75fa2d6c (app); sign-in 90c77dda | Production's code + batches A, B and C: D56–D63, the Arabic sweep, search engines (Test hidden) |
-| **Work branch** | `wip/library-2026-10-30` | (not deployed) | Test's + D64 (the sooner due date leads a party's list), D65 (four fish-fillet names in English), D66 (an eBL file whose line issued its bill outside Sila: the importer adds it as received, the file runs on paper), the bank-release wording, the run driver's fixes, the broker deck |
+| **Work branch** | `wip/library-2026-10-30` | (not deployed) | Test's + D64 (the sooner due date leads a party's list), D65 (four fish-fillet names in English), the bank-release wording (D66's eBL part withdrawn by the owner: an eBL file takes its bill only from Sila until Sila connects to other eBL platforms), the run driver's fixes, the broker deck |
 
 ## Waiting for Production, in order
 
