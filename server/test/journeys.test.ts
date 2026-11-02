@@ -3422,6 +3422,18 @@ on("paths")("the eBL's paths that go wrong", () => {
     expect(bodyOf("gma")).toMatch(/original bill of lading/);
   });
 
+  it("after arrival the importer holding the eBL is asked to surrender it first, ahead of documents still to send (owner, 2 Nov)", () => {
+    openFile("open", "ebl");
+    issue();
+    COMMANDS.endorseEbl(st, actor("ningbo"), id, ebl()!.id, true);
+    // at sea: the eBL is with the importer, the surrender waits for the goods
+    expect(planOf("gulf")?.title).not.toBe("Surrender the eBL for the delivery order");
+    now = ETA + DAY;
+    // a document still with the importer to send on doesn't hide the surrender
+    COMMANDS.addDocument(st, actor("ningbo"), id, "PL", { name: "pl2.pdf", size: 10 }, { number: "PL-2" });
+    expect(planOf("gulf")).toMatchObject({ tone: "do", title: "Surrender the eBL for the delivery order", primary: { kind: "surrender", label: "Surrender to Gulf Maritime Agencies" } });
+  });
+
   it("a port agent not on Sila: the surrender goes to the line, which accepts it, and the agent issues the delivery order from its link", () => {
     st.orgs.gma = { ...st.orgs.gma, member: false };
     openFile("open", "ebl");

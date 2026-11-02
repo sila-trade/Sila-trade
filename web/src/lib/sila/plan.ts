@@ -427,6 +427,30 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
   const dlv = s.checklist.find((i) => i.type === "DO");
   const blItem = s.checklist.find((i) => i.type === "BL" || i.type === "EBL");
   const bl = blItem?.doc ? st.docs[blItem.doc] : undefined;
+  /**
+   * The importer holding an active eBL surrenders it for the delivery order: to the shipping agent at the port once it
+   * is on Sila, else to the line that issued it (parties.ts surrenderee). Once the goods have arrived the goods wait on
+   * it, so it leads the importer's list, ahead of documents still to send and whatever stage the declaration is at (the
+   * owner, 2 November: the importer was told there was nothing to do). An eBL asked to be amended waits for its issuer.
+   */
+  const surrenderCard = (): Plan | undefined => {
+    const e = bl?.ebl;
+    if (!isImporter || s.mode !== "sea" || !e || e.state !== "active" || e.holder !== me.org.id || (s.bl?.amend && s.bl.doc === bl!.id)) return undefined;
+    if (!dlv || !isOpen(dlv) || !isActionable(dlv, s, now) || ownFix) return undefined;
+    const title = tx("Surrender the eBL for the delivery order", "سلّموا سند الشحن الإلكتروني لإذن التسليم");
+    const line = name(e.carrier);
+    if (!s.agent) return { tone: "do", title,
+      body: tx(`You hold title to the goods. No shipping agent is named on the file: surrender it to ${line}, the line that issued it, which accepts it and gives the delivery order through its agent; or name its agent at the port first.`, `الملكية لديكم. لا وكيل ملاحياً مسمّى في الملف: سلّموها إلى ${line}، الخط الذي أصدرها، فيقبلها ويعطي إذن التسليم عبر وكيله؛ أو سمّوا وكيله في الميناء أولاً.`),
+      primary: { kind: "surrender", doc: bl!.id, label: tx(`Surrender to ${line}`, `سلّموها إلى ${line}`) }, secondary: { kind: "details", label: tx("Name the agent", "سمّوا الوكيل") } };
+    // an eBL passes only between companies on Sila: with the agent not on it, the surrender goes to the line that issued
+    // it, which has its agent release the goods (as on CargoX, where the carrier takes the surrender)
+    if (!st.orgs[s.agent]?.member) return { tone: "do", title,
+      body: tx(`You hold title. ${agentName} isn't on Sila, so it goes to ${line}, the line that issued it, which accepts it and has ${agentName} issue the delivery order.`, `الملكية لديكم. ${agentName} ليست مسجّلة في صلة، فتُسلَّم إلى ${line}، الخط الذي أصدرها، فيقبلها ويطلب من ${agentName} إصدار إذن التسليم.`),
+      primary: { kind: "surrender", doc: bl!.id, label: tx(`Surrender to ${line}`, `سلّموها إلى ${line}`) }, secondary: message(s.agent) };
+    return { tone: "do", title,
+      body: tx(`You hold title. Surrender it to ${agentName}: it accepts it once its charges are settled, and issues the delivery order into this file.`, `الملكية لديكم. سلّموها إلى ${agentName}، فتقبلها بعد تسوية رسومها وتصدر إذن التسليم في هذا الملف.`),
+      primary: { kind: "surrender", doc: bl!.id, label: tx(`Surrender to ${agentName}`, `سلّموها إلى ${agentName}`) }, secondary: message(s.agent) };
+  };
   // ---- the importer or broker, when the delivery order is the shipping agent's
   // (after anything that is the viewer's own to send or fix)
   // the importer: the original bills of lading, wherever they travel, before the ship arrives
@@ -603,6 +627,8 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
   // ---- documents that came in: with the importer until it releases them to the parties (docs/adr/0014); one waiting
   // for a correction waits for it
   if (isImporter) {
+    // after arrival, the eBL's surrender leads: the goods wait on it (the documents still to send follow)
+    { const p = surrenderCard(); if (p) return p; }
     // everything waiting, in one act: each document to the parties that use it (first: the broker and customs work
     // from them, and the post counts its notice from them; the bank's settlement follows). A declared file sends nothing
     const group = isClosed(s) ? undefined : releasePlan(st, s);
@@ -1126,11 +1152,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     primary: message(s.bl!.issuer) };
   // an eBL with the importer and no shipping agent on the file: it surrenders it to the line that issued it, whose agent
   // gives the delivery order outside Sila (the broker adds it), or names the agent first
-  if (isImporter && s.mode === "sea" && !s.agent && bl?.ebl?.state === "active" && bl.ebl.holder === me.org.id && !!dlv && isOpen(dlv) && !ownFix && !mineNow.length) return {
-    tone: "do", title: tx("Surrender the eBL for the delivery order", "سلّموا سند الشحن الإلكتروني لإذن التسليم"),
-    body: tx(`You hold title to the goods. No shipping agent is named on the file: surrender it to ${name(bl.ebl.carrier)}, the line that issued it, which accepts it and gives the delivery order through its agent; or name its agent at the port first.`, `الملكية لديكم. لا وكيل ملاحياً مسمّى في الملف: سلّموها إلى ${name(bl.ebl.carrier)}، الخط الذي أصدرها، فيقبلها ويعطي إذن التسليم عبر وكيله؛ أو سمّوا وكيله في الميناء أولاً.`),
-    primary: { kind: "surrender", doc: bl.id, label: tx(`Surrender to ${name(bl.ebl.carrier)}`, `سلّموها إلى ${name(bl.ebl.carrier)}`) }, secondary: { kind: "details", label: tx("Name the agent", "سمّوا الوكيل") },
-  };
+  if (!s.agent && !mineNow.length) { const p = surrenderCard(); if (p) return p; }
   // the broker prepares the declaration as soon as everything it is made from is in, before the goods arrive: by sea and
   // air it is approved and filed against the delivery order, after arrival, but not prepared against it
   const toPrepare = isBroker && d.state === "not_ready" && !fix && preparable(s);
@@ -1208,17 +1230,8 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
   const agentDo = !!dlv && isOpen(dlv) && dlv.owner === s.agent && (!!st.orgs[s.agent ?? ""]?.member || byLink(st, s.agent ?? "")) && (isBroker || isImporter) && (d.state === "not_ready" || d.state === "draft") && isActionable(dlv, s, now);
   if (agentDo && !fix && !mineNow.length) {
     const holder = bl?.ebl?.state === "active" ? bl.ebl.holder : undefined;
-    // an eBL passes only between companies on Sila: with the agent not on it, the surrender goes to the line that issued
-    // it, which has its agent release the goods (as on CargoX, where the carrier takes the surrender)
-    if (holder === me.org.id && !st.orgs[s.agent ?? ""]?.member) { const line = name(bl!.ebl!.carrier);
-      return { tone: "do", title: tx("Surrender the eBL for the delivery order", "سلّموا سند الشحن الإلكتروني لإذن التسليم"),
-        body: tx(`You hold title. ${agentName} isn't on Sila, so it goes to ${line}, the line that issued it, which accepts it and has ${agentName} issue the delivery order.`, `الملكية لديكم. ${agentName} ليست مسجّلة في صلة، فتُسلَّم إلى ${line}، الخط الذي أصدرها، فيقبلها ويطلب من ${agentName} إصدار إذن التسليم.`),
-        primary: { kind: "surrender", doc: bl!.id, label: tx(`Surrender to ${line}`, `سلّموها إلى ${line}`) }, secondary: message(s.agent) }; }
-    if (holder === me.org.id) return {
-      tone: "do", title: tx("Surrender the eBL for the delivery order", "سلّموا سند الشحن الإلكتروني لإذن التسليم"),
-      body: tx(`You hold title. Surrender it to ${agentName}: it accepts it once its charges are settled, and issues the delivery order into this file.`, `الملكية لديكم. سلّموها إلى ${agentName}، فتقبلها بعد تسوية رسومها وتصدر إذن التسليم في هذا الملف.`),
-      primary: { kind: "surrender", doc: bl!.id, label: tx(`Surrender to ${agentName}`, `سلّموها إلى ${agentName}`) }, secondary: message(s.agent),
-    };
+    // the holder surrenders the eBL for it (the agent, or the line while the agent isn't on Sila)
+    { const p = surrenderCard(); if (p) return p; }
     // paid through the banks: what the bank has to do comes first
     { const p = bankPlan(); if (p) return p; }
     // goods consigned to the bank: the agent gives them to the importer only on the bank's release
