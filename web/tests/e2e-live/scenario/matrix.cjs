@@ -275,7 +275,9 @@ function matrix(k) {
     await dlg.getByRole("button", { name: /^Name (it and ask for the credit|the bank)$/ }).click(); await p.waitForTimeout(1500);
     await signIfAsked(p, who);
     // its link, which the importer sends it (Sila doesn't e-mail a bank that isn't on Sila)
-    const url = await k.bankLink(p, R.id, bank.email);
+    let url = await k.bankLink(p, R.id, bank.email);
+    // a bank at an address Sila mails gets its link by e-mail, not through the importer: read it there where the run can
+    if (!url && typeof k.mail === "function") url = (await k.mail(bank.email, new RegExp(R.id)).catch(() => null))?.links?.find((u) => /[?&]t=/.test(u));
     if (url) { R.bankLink = new URL(k.local(url)).searchParams.get("t"); R.parties.bank = R.parties.bank ?? R.linkParty("bank", bank.name, bank.officer, bank.email); R.parties.bank.token = R.bankLink; R.parties.bank.page ??= await k.page(bank.email); }
     R.log(who, `names ${bank.name} for the ${R.f.lc ? "letter of credit" : "collection"}${url ? ", and sends the bank its link" : ", but has no link to send the bank"}`);
     return true;
