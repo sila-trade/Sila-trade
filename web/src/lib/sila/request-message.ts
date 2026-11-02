@@ -5,6 +5,7 @@ import { DOC_GROUPS } from "./catalog";
 import { isOpen, ruleNote } from "./engine";
 import { blPreference, sheetTo } from "./guide";
 import type { ChecklistItem, Request, Shipment, State } from "./types";
+import { partAr } from "./parties";
 
 /**
  * The request as one message the importer can paste or e-mail: exactly the documents this shipment needs from that
@@ -35,8 +36,8 @@ export function requestMessage(st: State, s: Shipment, r: Request, url: string) 
       tx(`Dear ${to.short.en},`, `السادة ${to.short.ar}،`),
       "",
       credit
-        ? tx(`Please issue the letter of credit ${from?.short.en ?? ""} applied for, for ${s.goods.en.toLowerCase()} (file ${s.id}), and upload it at this secure link, where the proforma invoice it is applied for with is shared with you:`, `يرجى إصدار الاعتماد المستندي الذي طلبته ${from?.short.ar ?? ""} لشحنة ${s.goods.ar} (الملف ${s.id})، ورفعه عبر هذا الرابط الآمن، حيث الفاتورة المبدئية المرفقة بالطلب:`)
-        : tx(`${from?.short.en ?? ""} shares the documents for ${s.goods.en.toLowerCase()} (file ${s.id}) with you at this secure link:`, `تشارككم ${from?.short.ar ?? ""} مستندات شحنة ${s.goods.ar} (الملف ${s.id}) عبر هذا الرابط الآمن:`),
+        ? tx(`Please issue the letter of credit ${from?.short.en ?? ""} applied for, for ${s.goods.en.toLowerCase()} (file ${s.id}), and upload it at this secure link, where the proforma invoice it is applied for with is shared with you:`, `يرجى إصدار الاعتماد المستندي الذي طلبه ${partAr(s, r.from, from?.kind)} ${from?.short.ar ?? ""} لشحنة ${s.goods.ar} (الملف ${s.id})، ورفعه عبر هذا الرابط الآمن، حيث الفاتورة المبدئية المرفقة بالطلب:`)
+        : tx(`${from?.short.en ?? ""} shares the documents for ${s.goods.en.toLowerCase()} (file ${s.id}) with you at this secure link:`, `يشارككم ${partAr(s, r.from, from?.kind)} ${from?.short.ar ?? ""} مستندات شحنة ${s.goods.ar} (الملف ${s.id}) عبر هذا الرابط الآمن:`),
       url,
       "",
       tx("Kind regards,", "مع التحية،"),
@@ -47,7 +48,7 @@ export function requestMessage(st: State, s: Shipment, r: Request, url: string) 
   const body = [
     tx(`Dear ${to?.short.en ?? ""},`, `السادة ${to?.short.ar ?? ""}،`),
     "",
-    tx(`${from?.short.en ?? ""} needs these documents from you for ${s.goods.en.toLowerCase()} (file ${s.id}):`, `تحتاج ${from?.short.ar ?? ""} منكم المستندات التالية لشحنة ${s.goods.ar} (الملف ${s.id}):`),
+    tx(`${from?.short.en ?? ""} needs these documents from you for ${s.goods.en.toLowerCase()} (file ${s.id}):`, `يحتاج ${partAr(s, r.from, from?.kind)} ${from?.short.ar ?? ""} منكم المستندات التالية لشحنة ${s.goods.ar} (الملف ${s.id}):`),
     "",
     ...lines,
     "",
@@ -76,12 +77,12 @@ export function requestChat(st: State, s: Shipment, r: Request, url: string) {
   // nothing asked of it (a bank the importer shares documents with): the link is to see them
   if (!items.length) return [
     tx(`Hello ${to?.short.en ?? ""}, ${from?.short.en ?? ""} shared the documents for ${s.goods.en.toLowerCase()} (shipment ${s.id}) with you:`,
-      `مرحباً ${to?.short.ar ?? ""}، شاركت ${from?.short.ar ?? ""} معكم مستندات شحنة ${s.goods.ar} (${s.id}):`),
+      `مرحباً ${to?.short.ar ?? ""}، شارك ${partAr(s, r.from, from?.kind)} ${from?.short.ar ?? ""} معكم مستندات شحنة ${s.goods.ar} (${s.id}):`),
     url,
   ].join("\n");
   return [
     tx(`Hello ${to?.short.en ?? ""}, ${from?.short.en ?? ""} needs the ${items.length === 1 ? lowerFirst(what) : what} for ${s.goods.en.toLowerCase()} (shipment ${s.id})${due ? `, by ${fmtDate(due, "en")}` : ""}.`,
-      `مرحباً ${to?.short.ar ?? ""}، تحتاج ${from?.short.ar ?? ""} ${what} لشحنة ${s.goods.ar} (${s.id})${due ? `، قبل ${fmtDate(due, "ar")}` : ""}.`),
+      `مرحباً ${to?.short.ar ?? ""}، يحتاج ${partAr(s, r.from, from?.kind)} ${from?.short.ar ?? ""} ${what} لشحنة ${s.goods.ar} (${s.id})${due ? `، قبل ${fmtDate(due, "ar")}` : ""}.`),
     items.length === 1 ? tx("Upload it here, no account needed:", "ارفعوه هنا دون الحاجة إلى حساب:") : tx("Upload them here, no account needed:", "ارفعوها هنا دون الحاجة إلى حساب:"),
     url,
   ].join("\n");
@@ -101,7 +102,7 @@ export function inviteChat(st: State, from: string, to: string, url: string) {
     o?.kind === "broker" && st.mandates.some((m) => m.importer === from && m.broker === to && m.state === "requested")
       ? tx(`${hi.en} ${by?.short.en ?? ""} has appointed you as its customs broker on Sila. Register here to accept:`, `${hi.ar} فوّضتكم ${by?.short.ar ?? ""} مخلّصاً جمركياً لها في صلة. سجّلوا من هنا لقبول التفويض:`)
       : o?.kind === "broker"
-      ? tx(`${hi.en} ${by?.short.en ?? ""} invites you to Sila as its customs broker. Register here:`, `${hi.ar} تدعوكم ${by?.short.ar ?? ""} إلى صلة مخلّصاً جمركياً لها. سجّلوا من هنا:`)
+      ? tx(`${hi.en} ${by?.short.en ?? ""} invites you to Sila as its customs broker. Register here:`, `${hi.ar} يدعوكم المستورد ${by?.short.ar ?? ""} إلى صلة مخلّصاً جمركياً له. سجّلوا من هنا:`)
       : tx(`Hello ${o?.short.en ?? ""}, ${by?.short.en ?? ""} invites you to Sila, to appoint them as your customs broker. Register here:`, `مرحباً ${o?.short.ar ?? ""}، يدعوكم ${by?.short.ar ?? ""} إلى صلة لتفويضه مخلّصاً جمركياً لكم. سجّلوا من هنا:`),
     url,
   ].join("\n");

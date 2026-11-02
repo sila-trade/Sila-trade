@@ -216,7 +216,7 @@ export function BankSetPrint({ s, me, set, token, back }: { s: Shipment; me: Me;
           {/* to the importer, a collection's documents its bank presented to it, to pay for */}
           <h1 className="title text-[22px] text-fg sm:text-[26px]">{toDrawee ? tx("Documents presented to you", "مستندات مقدّمة إليكم") : tx("Document set for the bank", "مجموعة مستندات للبنك")}</h1>
           <p className="mt-1.5 text-[13.5px] text-muted"><span className="ltr font-mono">{set.id}</span> · {toDrawee ? tx(`${docs.length} documents from ${short(set.org)}, presented by ${short(set.to)} on ${fmtDate(toDrawee.at, "en")}.`, `${arDocs(docs.length)} من ${short(set.org)}، قدّمها ${short(set.to)} في ${fmtDate(toDrawee.at, "ar")}.`)
-            : tx(`${docs.length} documents, made ${fmtDate(set.at, "en")} by ${short(set.org)}.`, `${arDocs(docs.length)}، أعدّتها ${short(set.org)} في ${fmtDate(set.at, "ar")}.`)}</p>
+            : tx(`${docs.length} documents, made ${fmtDate(set.at, "en")} by ${short(set.org)}.`, `${arDocs(docs.length)}، من إعداد ${short(set.org)} في ${fmtDate(set.at, "ar")}.`)}</p>
           {failed && <p role="alert" className="mt-1 text-[13px] text-bad">{tx("The PDF couldn't be prepared. Try again in a moment.", "تعذّر تجهيز ملف PDF. حاولوا مجدداً بعد قليل.")}</p>}
         </div>
         <div className="flex flex-wrap gap-2">

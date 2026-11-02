@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { partAr } from "@/lib/sila/parties";
 import { useT } from "../i18n-provider";
 import { btn, cx, field } from "../ui";
 import { useTx } from "./bits";
@@ -26,12 +27,12 @@ export function HandOver({ s, me, back = true, className }: { s: Shipment; me: M
   const mine = s.handedTo?.find((h) => h.from === me.org.id);
   if (mine) {
     if (!back) return null;
-    const them = L(me.st.orgs[mine.to]?.short ?? { en: "", ar: "" });
+    const them = L(me.st.orgs[mine.to]?.short ?? { en: "", ar: "" }), themAr = `${partAr(s, mine.to, me.st.orgs[mine.to]?.kind)} ${them}`;
     return (
       <div id="hand-over" className={cx("rounded-lg bg-ice-50 px-4 py-3 text-[12.5px]", className)}>
         <span className="text-muted">{mine.keys
-          ? tx(`${them} sends ${mine.keys.length} of your documents for you, since ${fmtDate(mine.at, "en")}.`, `ترسل ${them} ${arDocsOf(mine.keys.length, true)} من مستنداتكم عنكم منذ ${fmtDate(mine.at, "ar")}.`)
-          : tx(`${them} sends your documents for you, since ${fmtDate(mine.at, "en")}.`, `ترسل ${them} مستنداتكم عنكم منذ ${fmtDate(mine.at, "ar")}.`)}</span>{" "}
+          ? tx(`${them} sends ${mine.keys.length} of your documents for you, since ${fmtDate(mine.at, "en")}.`, `يرسل ${themAr} ${arDocsOf(mine.keys.length, true)} من مستنداتكم عنكم منذ ${fmtDate(mine.at, "ar")}.`)
+          : tx(`${them} sends your documents for you, since ${fmtDate(mine.at, "en")}.`, `يرسل ${themAr} مستنداتكم عنكم منذ ${fmtDate(mine.at, "ar")}.`)}</span>{" "}
         <button onClick={() => takeBack(me.actor, s.id)} className="font-medium text-accent-text">{tx("Take them back", "استعيدوها")}</button>
       </div>
     );

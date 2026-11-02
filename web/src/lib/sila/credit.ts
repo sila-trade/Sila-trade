@@ -26,7 +26,7 @@ export function bankAsks(st: Pick<State, "docs" | "orgs">, s: Shipment): BankAsk
   const imp = st.orgs[s.importer]?.short ?? b("the importer", "المستورد"), exp = st.orgs[s.exporter]?.short ?? b("the supplier", "المورّد");
   const term = termOf(st, s), rule = incotermOf(term).rule;
   return [
-    ...(insuranceInPrice(term) ? [] : [{ type: "INSPOL" as DocType, why: rule ? b(`${imp.en} insures the goods under ${rule}.`, `تؤمّن ${imp.ar} على البضاعة بموجب ${rule}.`) : b("The delivery terms don't say who insures the goods.", "لا تذكر شروط التسليم من يؤمّن على البضاعة.") }]),
+    ...(insuranceInPrice(term) ? [] : [{ type: "INSPOL" as DocType, why: rule ? b(`${imp.en} insures the goods under ${rule}.`, `يؤمّن المستورد ${imp.ar} على البضاعة بموجب ${rule}.`) : b("The delivery terms don't say who insures the goods.", "لا تذكر شروط التسليم من يؤمّن على البضاعة.") }]),
     { type: "CONTRACT", why: b(`${owns(imp.en)} contract of sale with ${exp.en}.`, `عقد البيع بين ${imp.ar} و${exp.ar}.`) },
     { type: "PO", why: b(`${owns(imp.en)} order to ${exp.en}.`, `أمر الشراء من ${imp.ar} إلى ${exp.ar}.`) },
   ];

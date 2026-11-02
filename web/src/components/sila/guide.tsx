@@ -23,6 +23,7 @@ import { ItemBadge, laterText, notYet, useNow, useTx } from "./bits";
 import { NameAgent } from "./checklist";
 import { RecordGuarantee, ReturnGuarantee } from "./bank-space";
 import { RecordIndustry } from "./industry";
+import { partAr } from "@/lib/sila/parties";
 
 /**
  * The import, step by step, for this file: what has happened, what is happening now and what comes next, who does
@@ -111,7 +112,7 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
       const by = L(me.st.orgs[s.importer]?.short ?? { en: "the importer", ar: "المستورد" });
       return me.org.id === s.importer
         ? tx(`${bank} released the documents on ${fmtDate(r.on, "en")}${refIn(r.ref)}, as you recorded it`, `أفرج ${bank} عن المستندات في ${fmtDate(r.on, "ar")}${refIn(r.ref)}، كما سجّلتموه`)
-        : tx(`${bank} released the documents on ${fmtDate(r.on, "en")}${refIn(r.ref)}, as ${by} recorded it`, `أفرج ${bank} عن المستندات في ${fmtDate(r.on, "ar")}${refIn(r.ref)}، كما سجّلته ${by}`);
+        : tx(`${bank} released the documents on ${fmtDate(r.on, "en")}${refIn(r.ref)}, as ${by} recorded it`, `أفرج ${bank} عن المستندات في ${fmtDate(r.on, "ar")}${refIn(r.ref)}، كما سجّله المستورد ${by}`);
     }
     const presented = sets.filter((x) => x.shipment === s.id && !!x.to && !!x.presentedAt && !x.replacedBy).sort((a, c) => a.presentedAt!.localeCompare(c.presentedAt!));
     const last = presented.at(-1);
@@ -206,7 +207,7 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
                         // the step names who sends: a row says it only when it is someone else; the step's date is the
                         // row's unless it has its own
                         // a request the importer holds names who issues it: the importer decides who sends it
-                        const who = it.from && it.owner === me.org.id && me.st.orgs[it.from] ? tx(`Issued by ${me.st.orgs[it.from].short.en}`, `تصدره ${me.st.orgs[it.from].short.ar}`)
+                        const who = it.from && it.owner === me.org.id && me.st.orgs[it.from] ? tx(`Issued by ${me.st.orgs[it.from].short.en}`, `يصدره ${partAr(s, it.from, me.st.orgs[it.from].kind)} ${me.st.orgs[it.from].short.ar}`)
                           : st.who.length === 1 && (st.who[0] === it.owner || st.who[0] === UNNAMED_AGENT) ? "" : it.owner === me.org.id ? tx("From you", "منكم") : L(me.st.orgs[it.owner]?.short ?? { en: "", ar: "" });
                         const when = isOpen(it) && (wait || it.dueAt) && !(!wait && it.dueAt === st.when) ? (wait && from ? tx(`from ${fmtDate(from, "en")}`, `من ${fmtDate(from, "ar")}`) : wait ? laterText(it, s, me.st, lang, true) : tx(`due ${fmtDate(it.dueAt, "en")}`, `الموعد ${fmtDate(it.dueAt, "ar")}`)) : "";
                         // asked for by customs or an agency: who asked; the one it replaces waits on it, not checked

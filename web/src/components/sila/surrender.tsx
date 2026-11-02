@@ -5,7 +5,7 @@ import { useT } from "../i18n-provider";
 import { SignDrawer } from "../sign-drawer";
 import { btn, field } from "../ui";
 import type { Me } from "@/lib/sila/me";
-import { surrenderee } from "@/lib/sila/parties";
+import { surrenderee, partAr } from "@/lib/sila/parties";
 import { canAnswerSurrender } from "@/lib/sila/policy";
 import { AGENT, answerSurrender, surrenderEbl } from "@/lib/sila/store";
 import { LIVE } from "@/lib/mode";
@@ -44,8 +44,8 @@ export function SurrenderAnswer({ s, me, doc }: { s: Shipment; me: Me; doc: Doc 
   return (
     <div className="space-y-2">
       <p className="text-[12.5px] text-muted">{paper
-        ? tx(`${name(ask.by)} asks for paper originals in place of the eBL. Issue the paper bill to them and the eBL ends; or keep it electronic, saying why.`, `تطلب ${name(ask.by)} أصولاً ورقية بدلاً من سند الشحن الإلكتروني. أصدروا سند الشحن الورقي إليها فينتهي السند الإلكتروني، أو أبقوه إلكترونياً مع ذكر السبب.`)
-        : tx(`${name(ask.by)} surrendered the eBL to you for delivery. Accept it once your charges are settled and issue the delivery order; or refuse it, saying why.`, `سلّمت ${name(ask.by)} سند الشحن الإلكتروني إليكم لاستلام البضاعة. اقبلوه بعد تسوية رسومكم وأصدروا إذن التسليم، أو ارفضوه مع ذكر السبب.`)}</p>
+        ? tx(`${name(ask.by)} asks for paper originals in place of the eBL. Issue the paper bill to them and the eBL ends; or keep it electronic, saying why.`, `يطلب ${partAr(s, ask.by, me.st.orgs[ask.by]?.kind)} ${name(ask.by)} أصولاً ورقية بدلاً من سند الشحن الإلكتروني. أصدروا سند الشحن الورقي إليها فينتهي السند الإلكتروني، أو أبقوه إلكترونياً مع ذكر السبب.`)
+        : tx(`${name(ask.by)} surrendered the eBL to you for delivery. Accept it once your charges are settled and issue the delivery order; or refuse it, saying why.`, `سلّم ${partAr(s, ask.by, me.st.orgs[ask.by]?.kind)} ${name(ask.by)} سند الشحن الإلكتروني إليكم لاستلام البضاعة. اقبلوه بعد تسوية رسومكم وأصدروا إذن التسليم، أو ارفضوه مع ذكر السبب.`)}</p>
       {refusing ? (
         <div className="space-y-2">
           <textarea aria-label={tx("Why", "السبب")} rows={2} value={why} onChange={(x) => setWhy(x.target.value)} className={field}

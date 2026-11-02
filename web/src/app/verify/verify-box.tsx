@@ -136,7 +136,7 @@ function SetResult({ set }: { set: BankSet }) {
         {replaced ? tx(`Found; ${replaced} document${replaced > 1 ? "s have" : " has"} a newer version`, `موجودة؛ ولـ${replaced} من مستنداتها إصدار أحدث`) : tx("Found on Sila", "موجودة في صلة")}
       </div>
       <div className="title mt-3 text-[20px] text-fg">{tx("Document set for a bank", "مجموعة مستندات لبنك")}</div>
-      <div className="mt-1 text-[12px] text-muted"><span className="ltr font-mono">{set.id}</span> · {tx(`made by ${L(st.orgs[set.org]?.short ?? { en: "—", ar: "—" })}`, `أعدّتها ${L(st.orgs[set.org]?.short ?? { en: "—", ar: "—" })}`)} · {fmtDate(set.at, lang, true)}</div>
+      <div className="mt-1 text-[12px] text-muted"><span className="ltr font-mono">{set.id}</span> · {tx(`made by ${L(st.orgs[set.org]?.short ?? { en: "—", ar: "—" })}`, `من إعداد ${L(st.orgs[set.org]?.short ?? { en: "—", ar: "—" })}`)} · {fmtDate(set.at, lang, true)}</div>
       <ul className="mt-5 divide-y divide-line rounded-xl border border-line bg-white text-[12.5px]">
         {docs.map((d) => {
           const newer = all.find((x) => x.supersedes === d.id);

@@ -1334,8 +1334,8 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
       checks.push({ key: "account", label: b("Seller's verified bank account", "حساب البائع المصرفي الموثّق"), state: off.length ? "warn" : "pass", docs: named.map((d) => d.id),
         detail: off.length
           ? b(`${off.map((d) => `the ${lowerFirst(docOn(s, d.type).en)} names account ${d.payAccount!.trim()}`).join("; ").replace(/^t/, "T")}; ${seller.en} verified account ${mine} on Sila`,
-            `${off.map((d) => `يذكر ${docOn(s, d.type).ar} الحساب ${d.payAccount!.trim()}`).join("؛ ")}، ووثّقت ${seller.ar} الحساب ${mine} في صلة`)
-          : b(`Account ${mine}, as ${seller.en} verified it on Sila`, `الحساب ${mine} كما وثّقته ${seller.ar} في صلة`) });
+            `${off.map((d) => `يذكر ${docOn(s, d.type).ar} الحساب ${d.payAccount!.trim()}`).join("؛ ")}، ووثّق المورد ${seller.ar} الحساب ${mine} في صلة`)
+          : b(`Account ${mine}, as ${seller.en} verified it on Sila`, `الحساب ${mine} كما وثّقه المورد ${seller.ar} في صلة`) });
     }
   }
   // 5e. the Ministry of Health releases on an invoice naming the products' maker (the finished product's manufacturer,

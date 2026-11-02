@@ -1,5 +1,6 @@
 "use client";
 import { agencyActs, atCustoms } from "@/lib/sila/policy";
+import { partAr } from "@/lib/sila/parties";
 import { lowerFirst, arDocsOf, arN, arProblems, owns } from "@/lib/i18n";
 import Link from "next/link";
 import { useState } from "react";
@@ -464,7 +465,7 @@ export function AgencyReview({ s, me }: { s: Shipment; me: Me }) {
           : tx("Arrival date not known yet", "لم يُعرف موعد الوصول بعد")} />
         <div className="space-y-2 px-5 py-4 text-[13px]">
           <p className="text-muted">{rec
-            ? tx(`Recorded by ${who(rec.org)} from your notice.`, `سجّلتها ${who(rec.org)} من إشعاركم.`)
+            ? tx(`Recorded by ${who(rec.org)} from your notice.`, `سجّلها ${partAr(s, rec.org, st.orgs[rec.org ?? ""]?.kind)} ${who(rec.org)} من إشعاركم.`)
             : tx("You decide in your own system. The broker records your decision here, with its reference, from your notice.", "تبتّون في نظامكم، ويسجّل المخلّص قراركم هنا بمرجعه من إشعاركم.")}</p>
           {hold && <p><span className="font-medium text-fg">{L(hold.state === "done" ? hold.done : hold.name)}</span>{hold.rec?.ref && <> · <span className="ltr font-mono">{hold.rec.ref}</span></>}{hold.state !== "done" && hold.hint && <span className="text-muted"> · {L(hold.hint)}</span>}</p>}
         </div>

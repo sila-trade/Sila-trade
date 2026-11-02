@@ -1,5 +1,6 @@
 "use client";
 import { OwnChecks } from "@/components/sila/kyb";
+import { partAr } from "@/lib/sila/parties";
 import { SellerBankLine } from "@/components/sila/bank-space";
 import { asksVerify, VerifyCompany } from "@/components/sila/verify-company";
 import { AddDocument } from "@/components/sila/add-document";
@@ -128,7 +129,7 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
   if (s.cancelled) {
     const buyer = L(st.orgs[s.importer]?.short ?? { en: "", ar: "" }), why = L(s.cancelled.reason).replace(/[.\s]+$/, "");
     return frame(<Card><Empty icon="inbox" title={tx(`Cancelled on ${fmtDate(s.cancelled.at, "en")}`, `أُلغي في ${fmtDate(s.cancelled.at, "ar")}`)}
-      sub={tx(`${buyer} cancelled this shipment: ${why}. Nothing more is needed from you for it.`, `ألغت ${buyer} هذه الشحنة: ${why}. لا شيء مطلوب منكم بعد الآن لهذه الشحنة.`)} /></Card>);
+      sub={tx(`${buyer} cancelled this shipment: ${why}. Nothing more is needed from you for it.`, `ألغى المستورد ${buyer} هذه الشحنة: ${why}. لا شيء مطلوب منكم بعد الآن لهذه الشحنة.`)} /></Card>);
   }
   // not signed in: the company's account, where this file is
   if (inAccount && session === null) return frame(
@@ -422,10 +423,12 @@ function DeclineAsked({ s, me }: { s: Shipment; me: Me }) {
   if (!as) return null;
   const namer = as === "line" || (as === "forwarder" && sellerCarries(s.incoterm)) ? s.exporter : s.importer;
   const them = L(me.st.orgs[namer]?.short ?? { en: "", ar: "" });
+  // (the subject of an Arabic sentence: its part on the file, then its name)
+  const themAr = `${partAr(s, namer, me.st.orgs[namer]?.kind)} ${them}`;
   const title = as === "forwarder" ? tx("Decline the booking", "اعتذروا عن الحجز") : as === "line" ? tx(`Decline the ${billOn(s).en}`, `اعتذروا عن ${billOn(s).ar}`) : tx("Decline the delivery order", "اعتذروا عن إذن التسليم");
-  const body = as === "forwarder" ? tx(`If you can't take this shipment on, decline it and say why: ${them} names another forwarder.`, `إن لم تتمكنوا من تولّي هذه الشحنة فاعتذروا عنها واذكروا السبب، وتسمّي ${them} وكيل شحن آخر.`)
-    : as === "line" ? tx(`If you don't carry these goods, decline and say why: ${them} names the line that does.`, `إن لم تكونوا ناقل هذه البضاعة فاعتذروا واذكروا السبب، وتسمّي ${them} الخط الذي ينقلها.`)
-    : tx(`If you don't act for the carrier of these goods, decline and say why: ${them} asks the agent that does.`, `إن لم تكونوا وكلاء ناقل هذه البضاعة فاعتذروا واذكروا السبب، وتطلبه ${them} من الوكيل المعني.`);
+  const body = as === "forwarder" ? tx(`If you can't take this shipment on, decline it and say why: ${them} names another forwarder.`, `إن لم تتمكنوا من تولّي هذه الشحنة فاعتذروا عنها واذكروا السبب، ويسمّي ${themAr} وكيل شحن آخر.`)
+    : as === "line" ? tx(`If you don't carry these goods, decline and say why: ${them} names the line that does.`, `إن لم تكونوا ناقل هذه البضاعة فاعتذروا واذكروا السبب، ويسمّي ${themAr} الخط الذي ينقلها.`)
+    : tx(`If you don't act for the carrier of these goods, decline and say why: ${them} asks the agent that does.`, `إن لم تكونوا وكلاء ناقل هذه البضاعة فاعتذروا واذكروا السبب، ويطلبه ${themAr} من الوكيل المعني.`);
   return (
     <Card className="mt-6 px-5 py-4">
       {!open ? (
@@ -435,7 +438,7 @@ function DeclineAsked({ s, me }: { s: Shipment; me: Me }) {
         </div>
       ) : (
         <div className="space-y-2">
-          <label className={label} htmlFor="asked-why">{tx(`Why you decline it (${them} reads this)`, `سبب الاعتذار (تقرؤه ${them})`)}</label>
+          <label className={label} htmlFor="asked-why">{tx(`Why you decline it (${them} reads this)`, `سبب الاعتذار (يقرؤه ${themAr})`)}</label>
           <textarea id="asked-why" rows={3} value={why} onChange={(e) => setWhy(e.target.value)} maxLength={500} className={field} />
           <div className="flex flex-wrap gap-2">
             <button disabled={!why.trim()} onClick={() => declineRequest(me.actor, s.id, why.trim())} className={btn.danger}>{title}</button>
@@ -485,7 +488,7 @@ function OrderAnswer({ s, me }: { s: Shipment; me: Me }) {
   return (
     <Card id="order" className="mt-4 scroll-mt-20 border-sea-300 px-5 py-4">
       {shipped
-        ? <p className="text-[13px] text-muted">{tx(`If you didn't sell these goods to ${buyer}, decline and say why: ${buyer} names the supplier that did.`, `إن لم تبيعوا هذه البضاعة إلى ${buyer}، فاعتذروا واذكروا السبب: تسمّي ${buyer} المورّد الذي باعها.`)}</p>
+        ? <p className="text-[13px] text-muted">{tx(`If you didn't sell these goods to ${buyer}, decline and say why: ${buyer} names the supplier that did.`, `إن لم تبيعوا هذه البضاعة إلى ${buyer}، فاعتذروا واذكروا السبب: يسمّي المستورد ${buyer} المورّد الذي باعها.`)}</p>
         : <>
           <h2 className="text-[15px] font-semibold">{tx(`${owns(buyer)} order`, `طلب ${buyer}`)}</h2>
           <p className="mt-1 text-[13px] text-muted">{tx("Read it, then accept it or decline it. Your documents are asked once you accept.", "اقرؤوه ثم اقبلوه أو اعتذروا عنه. وتُطلب منكم مستنداتكم بعد قبوله.")}</p>
@@ -503,7 +506,7 @@ function OrderAnswer({ s, me }: { s: Shipment; me: Me }) {
         </div>
       ) : (
         <div className="mt-3 space-y-2">
-          <label className={label} htmlFor="order-why">{tx(`Why you decline it (${buyer} reads this)`, `سبب الاعتذار (تقرؤه ${buyer})`)}</label>
+          <label className={label} htmlFor="order-why">{tx(`Why you decline it (${buyer} reads this)`, `سبب الاعتذار (يقرؤه المستورد ${buyer})`)}</label>
           <textarea id="order-why" rows={3} value={why} onChange={(e) => setWhy(e.target.value)} maxLength={500} className={field} />
           <div className="flex flex-wrap gap-2">
             <button disabled={!why.trim()} onClick={() => answerOrder(me.actor, s.id, false, why.trim())} className={btn.danger}>{tx("Decline the order", "اعتذروا عن الطلب")}</button>
@@ -530,7 +533,7 @@ function OrderChange({ s, me }: { s: Shipment; me: Me }) {
   return (
     <Card id="order-change" className="mt-4 scroll-mt-20 border-sea-300 px-5 py-4">
       {/* (the step above it says the order stands until the supplier answers) */}
-      <h2 className="text-[15px] font-semibold">{tx(`${buyer} changed its order`, `غيّرت ${buyer} طلبها`)}</h2>
+      <h2 className="text-[15px] font-semibold">{tx(`${buyer} changed its order`, `غيّر المستورد ${buyer} طلبه`)}</h2>
       <ul className="mt-3 divide-y divide-line text-[13px]">{ch.lines.map((l) => <li key={l.en} className="py-2 text-fg">{L(l)}</li>)}</ul>
       {!declining ? (
         <div className="mt-3 flex flex-wrap gap-2">
@@ -539,7 +542,7 @@ function OrderChange({ s, me }: { s: Shipment; me: Me }) {
         </div>
       ) : (
         <div className="mt-3 space-y-2">
-          <label className={label} htmlFor="change-why">{tx(`Why you decline it (${buyer} reads this)`, `سبب الاعتذار (تقرؤه ${buyer})`)}</label>
+          <label className={label} htmlFor="change-why">{tx(`Why you decline it (${buyer} reads this)`, `سبب الاعتذار (يقرؤه المستورد ${buyer})`)}</label>
           <textarea id="change-why" rows={3} value={why} onChange={(e) => setWhy(e.target.value)} maxLength={500} className={field} />
           <div className="flex flex-wrap gap-2">
             <button disabled={!why.trim()} onClick={() => answerOrderChange(me.actor, s.id, false, why.trim())} className={btn.danger}>{tx("Decline the change", "اعتذروا عن التغيير")}</button>
@@ -662,7 +665,7 @@ function CameIn({ s, me }: { s: Shipment; me: Me }) {
           <div key={i.key} role="status" className="flex items-center gap-3 rounded-xl border border-sea-300 bg-surface-solid px-4 py-3">
             <Inbox className="size-4 shrink-0 text-sea-600" />
             <span className="min-w-0 flex-1">
-              <span className="block text-[13.5px] font-medium text-fg">{tx(`${from} sent the ${lowerFirst(what)} you asked for`, `أرسلت ${from} ${what} الذي طلبتموه`)}</span>
+              <span className="block text-[13.5px] font-medium text-fg">{tx(`${from} sent the ${lowerFirst(what)} you asked for`, `أرسل ${partAr(s, i.owner, me.st.orgs[i.owner]?.kind)} ${from} ${what} الذي طلبتموه`)}</span>
               <span className="block text-[12px] text-muted">{tx(`Received ${fmtDate(d.at, "en")}`, `وصل في ${fmtDate(d.at, "ar")}`)}</span>
             </span>
             <button onClick={() => { setView(d.id); openAsked(me.actor, s.id, i.key); }} className={cx(btn.primary, "shrink-0 px-3 py-1.5")}>{tx("Open it", "افتحوه")}</button>
@@ -798,7 +801,7 @@ function ReleasedToYou({ s, me }: { s: Shipment; me: Me }) {
                     <button onClick={() => setView(d.id)} className="flex w-full items-center gap-3 px-5 py-3 text-start hover:bg-surface-2">
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-[13px] font-medium">{L(docOn(s, d.type))}{d.version > 1 && <span className="text-faint"> · v{d.version}</span>}</span>
-                        <span className="block truncate text-[12px] text-muted">{d.number && <><span className="ltr font-mono">{d.number}</span> · </>}{by ? tx(`issued by ${by} · `, `أصدرتها ${by} · `) : ""}{fmtDate(at, lang)}</span>
+                        <span className="block truncate text-[12px] text-muted">{d.number && <><span className="ltr font-mono">{d.number}</span> · </>}{by ? tx(`issued by ${by} · `, `أصدرها ${partAr(s, d.issuer, me.st.orgs[d.issuer ?? ""]?.kind)} ${by} · `) : ""}{fmtDate(at, lang)}</span>
                         {d.type === "LC" && amendmentNote(d) && <span className="block text-[12px] text-muted">{L(amendmentNote(d, me.org.id === s.exporter)!)}</span>}
                         {/* sent back to its sender for correction: this copy is the one being put right */}
                         {s.checklist.some((i) => i.doc === d.id && i.state === "needs_correction") && <span className="block text-[12px] font-medium text-warn">{tx(`Returned to ${name(d.submittedBy)} for correction`, `أُعيد إلى ${name(d.submittedBy)} للتصحيح`)}</span>}

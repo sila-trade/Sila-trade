@@ -65,7 +65,7 @@ export default function Desk() {
           <NeedsYou me={me} files={live} lead={requestsOf(me.st, me.org.id).map(({ m, files }) => (
             <li key={m.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3.5">
               <Link href="/broker/requests/" className="group min-w-0 flex-1 basis-60">
-                <span className="block text-[14px] font-semibold text-fg group-hover:underline">{tx(`${L(me.st.orgs[m.importer]?.short ?? { en: "", ar: "" })} asks you to be its customs broker`, `تطلب ${L(me.st.orgs[m.importer]?.short ?? { en: "", ar: "" })} أن تكونوا مخلّصها الجمركي`)}</span>
+                <span className="block text-[14px] font-semibold text-fg group-hover:underline">{tx(`${L(me.st.orgs[m.importer]?.short ?? { en: "", ar: "" })} asks you to be its customs broker`, `يطلب المستورد ${L(me.st.orgs[m.importer]?.short ?? { en: "", ar: "" })} أن تكونوا مخلّصه الجمركي`)}</span>
                 <span className="mt-0.5 block text-[12.5px] text-muted">{files.length === 1 ? tx(`Shipment ${files[0].id}`, `الشحنة ${files[0].id}`) : files.length ? tx(`${files.length} shipments`, `${arN(files.length, ["شحنة واحدة", "شحنتان", "شحنات", "شحنة"])}`) : tx("No shipment yet", "لا شحنة بعد")}</span>
               </Link>
               <Link href="/broker/requests/" className={cx(btn.primary, "px-3 py-1.5")}>{tx("Answer", "أجيبوا")}<ChevronRight className="size-4 rtl:-scale-x-100" /></Link>
@@ -73,7 +73,7 @@ export default function Desk() {
           )).concat(shipmentsAskedOf(me.st, me.org.id).map((x) => (
             <li key={x.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3.5">
               <Link href="/broker/requests/" className="group min-w-0 flex-1 basis-60">
-                <span className="block text-[14px] font-semibold text-fg group-hover:underline">{tx(`${L(me.st.orgs[x.importer]?.short ?? { en: "", ar: "" })} asks you to clear shipment ${x.id}`, `تطلب ${L(me.st.orgs[x.importer]?.short ?? { en: "", ar: "" })} أن تخلّصوا الشحنة ${x.id}`)}</span>
+                <span className="block text-[14px] font-semibold text-fg group-hover:underline">{tx(`${L(me.st.orgs[x.importer]?.short ?? { en: "", ar: "" })} asks you to clear shipment ${x.id}`, `يطلب المستورد ${L(me.st.orgs[x.importer]?.short ?? { en: "", ar: "" })} أن تخلّصوا الشحنة ${x.id}`)}</span>
                 <span className="mt-0.5 block text-[12.5px] text-muted">{L(x.goods)}</span>
               </Link>
               <Link href="/broker/requests/" className={cx(btn.primary, "px-3 py-1.5")}>{tx("Answer", "أجيبوا")}<ChevronRight className="size-4 rtl:-scale-x-100" /></Link>

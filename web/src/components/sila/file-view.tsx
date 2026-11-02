@@ -58,6 +58,7 @@ import { Explain, IncotermHelp, TermHelp } from "./explain";
 import { TERM } from "@/lib/sila/terms";
 import { HOME } from "@/lib/sila/home";
 import { FinancingCard } from "./financing";
+import { partAr } from "@/lib/sila/parties";
 
 /** The file's identity: back link, number, goods, stage and route, then the stage tracker. Kept short so the tabs sit high. */
 export function FileHeader({ s, me, back, actions }: { s: Shipment; me?: Me; back?: { href: string; label: React.ReactNode }; actions?: React.ReactNode }) {
@@ -481,12 +482,12 @@ function Facts({ s, me }: { s: Shipment; me: Me }) {
               ? askedNow
                 ? tx(`${awaited.short.en}, asked: the file goes to it once it accepts`, `${awaited.short.ar}، طُلب: يصله الملف عند قبوله`)
                 : awaited.member && s.clearance?.named?.broker === awaited.id
-                  ? tx(`${awaited.short.en}, named by ${me.st.orgs[s.clearance.by]?.short.en ?? ""}: sign its appointment`, `${awaited.short.ar}، سمّته ${me.st.orgs[s.clearance.by]?.short.ar ?? ""}: وقّعوا تفويضه`)
+                  ? tx(`${awaited.short.en}, named by ${me.st.orgs[s.clearance.by]?.short.en ?? ""}: sign its appointment`, `${awaited.short.ar}، سمّاه ${partAr(s, s.clearance.by, me.st.orgs[s.clearance.by]?.kind)} ${me.st.orgs[s.clearance.by]?.short.ar ?? ""}: وقّعوا تفويضه`)
                 : awaited.member
                   ? tx(`${awaited.short.en}, registered: sign its appointment`, `${awaited.short.ar}، سجّل: وقّعوا تفويضه`)
                   : tx(`${awaited.short.en}, invited: waiting for them to register`, `${awaited.short.ar}، مدعو: بانتظار تسجيله`)
               // the clearance left to another party, which names the broker
-              : s.clearance && !s.clearance.named ? tx(`${me.st.orgs[s.clearance.by]?.short.en ?? ""} names it`, `تسمّيه ${me.st.orgs[s.clearance.by]?.short.ar ?? ""}`)
+              : s.clearance && !s.clearance.named ? tx(`${me.st.orgs[s.clearance.by]?.short.en ?? ""} names it`, `يسمّيه ${partAr(s, s.clearance.by, me.st.orgs[s.clearance.by]?.kind)} ${me.st.orgs[s.clearance.by]?.short.ar ?? ""}`)
               : tx("Not chosen yet", "لم يُختر بعد")}</span>
               {awaited && !awaited.member && !askedNow && <InvitationShare st={me.st} from={me.org.id} org={awaited.id} className="mt-1.5 flex" />}</span>
             {/* (a plain button: choosing or confirming the broker is the banner's act, the screen's one primary) */}
@@ -567,7 +568,7 @@ function BrokerModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => v
   const known = new Set([...appointed, ...asked, ...toSign, ...invited]);
   // the brokerage the party arranging the clearance named, for the importer to sign
   const namedBy = s.clearance?.named?.broker === s.awaitingBroker && !s.brokerAskedAt ? s.awaitingBroker : "";
-  const namedNote = namedBy ? tx(`Named by ${L(st.orgs[s.clearance!.by]?.short ?? { en: "", ar: "" })}: sign its appointment; this shipment goes to it once it accepts`, `سمّته ${L(st.orgs[s.clearance!.by]?.short ?? { en: "", ar: "" })}: وقّعوا تفويضه، وتُسلَّم إليه هذه الشحنة عند قبوله`) : "";
+  const namedNote = namedBy ? tx(`Named by ${L(st.orgs[s.clearance!.by]?.short ?? { en: "", ar: "" })}: sign its appointment; this shipment goes to it once it accepts`, `سمّاه ${partAr(s, s.clearance!.by, st.orgs[s.clearance!.by]?.kind)} ${L(st.orgs[s.clearance!.by]?.short ?? { en: "", ar: "" })}: وقّعوا تفويضه، وتُسلَّم إليه هذه الشحنة عند قبوله`) : "";
   type Pick = { how: "give" | "sign" | "wait"; id: string } | { how: "invite" };
   const [pick, setPick] = useState<Pick | null>(() => s.awaitingBroker && known.has(s.awaitingBroker)
     ? { how: toSign.includes(s.awaitingBroker) ? "sign" : s.awaitingBroker === namedBy && appointed.includes(namedBy) ? "give" : "wait", id: s.awaitingBroker }

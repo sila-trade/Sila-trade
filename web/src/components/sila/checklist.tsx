@@ -1,5 +1,6 @@
 "use client";
 import { releasePlan } from "@/lib/sila/view";
+import { partAr } from "@/lib/sila/parties";
 import { useState } from "react";
 import { ArrowRightLeft, BellRing, Check, ChevronDown, Eye, FilePlus, FileUp, Handshake, Plus, RotateCcw, ScanText, Send, Share2, ShieldQuestion, Wrench } from "lucide-react";
 import { fmtDate } from "@/lib/format";
@@ -407,7 +408,7 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, onBroker, re
               // with the importer, not sent on yet: a party it isn't sent to sees only that its sender is correcting it (the
               // importer's reason stays between the two of them), and the file isn't its problem
               : it.held ? (it.state === "needs_correction" ? <span>{tx("Being corrected by its sender", "يصحّحه مرسله")}</span> : null)
-              : stage === "choose" ? <span>{isImporter ? tx("Signed in Sila as you choose your broker", "يوقَّع في صلة عند اختيار مخلّصكم") : tx(`Waiting for ${short(s.importer, "the importer", "المستورد")} to choose the broker`, `بانتظار أن تختار ${short(s.importer, "the importer", "المستورد")} المخلّص`)}</span>
+              : stage === "choose" ? <span>{isImporter ? tx("Signed in Sila as you choose your broker", "يوقَّع في صلة عند اختيار مخلّصكم") : tx(`Waiting for ${short(s.importer, "the importer", "المستورد")} to choose the broker`, `بانتظار اختيار ${short(s.importer, "the importer", "المستورد")} المخلّص`)}</span>
               : stage === "invited" ? <span>{tx(`Waiting for ${short(s.awaitingBroker)} to register on Sila`, `بانتظار تسجيل ${short(s.awaitingBroker)} في صلة`)}</span>
               : stage === "sign" ? <span>{isImporter ? tx(`${short(s.awaitingBroker)} is on Sila: sign their appointment`, `${short(s.awaitingBroker)} في صلة: وقّعوا تفويضه`) : tx(`Waiting for ${short(s.importer, "the importer", "المستورد")} to sign the appointment`, `بانتظار توقيع ${short(s.importer, "the importer", "المستورد")} للتفويض`)}</span>
               : stage === "asked" ? <span>{tx(`Signed ${fmtDate(signedOn, "en")}; waiting for ${short(s.awaitingBroker)} to accept`, `وُقّع ${fmtDate(signedOn, "ar")}، بانتظار قبول ${short(s.awaitingBroker)}`)}</span>
@@ -436,7 +437,7 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, onBroker, re
           {it.type === "LC" && it.doc && amendmentNote(me.st.docs[it.doc]) && <div className="mt-0.5 text-[12px] text-muted">{L(amendmentNote(me.st.docs[it.doc])!)}</div>}
           {it.state === "in_review" && <ReadToConfirm it={it} s={s} me={me} readOnly={readOnly} />}
           {isOpen(it) && <AgencyNote s={s} st={me.st} it={it} />}
-          {surrender && isOpen(it) && <div className="mt-0.5 text-[12px] text-muted">{tx(`${L(me.st.orgs[it.owner]?.short ?? { en: "", ar: "" })} issues it into the file once you surrender the eBL and their charges are paid.`, `تصدره ${L(me.st.orgs[it.owner]?.short ?? { en: "", ar: "" })} في الملف بعد تسليمكم سند الشحن الإلكتروني ودفع رسومها.`)}</div>}
+          {surrender && isOpen(it) && <div className="mt-0.5 text-[12px] text-muted">{tx(`${L(me.st.orgs[it.owner]?.short ?? { en: "", ar: "" })} issues it into the file once you surrender the eBL and their charges are paid.`, `يصدره ${partAr(s, it.owner, me.st.orgs[it.owner]?.kind)} ${L(me.st.orgs[it.owner]?.short ?? { en: "", ar: "" })} في الملف بعد تسليمكم سند الشحن الإلكتروني ودفع رسومها.`)}</div>}
           {it.amendAsked && <div className="mt-2 flex items-start gap-2 rounded-lg bg-mark-soft px-3 py-2 text-[12.5px] text-mark"><Wrench className="mt-px size-3.5 shrink-0" /><span>{L(it.amendAsked.reason)}</span></div>}
           {it.reason && (it.state === "needs_correction" || it.addedBy === "customs") && (
             <div className={cx("mt-2 flex items-start gap-2 rounded-lg px-3 py-2 text-[12.5px]", it.addedBy === "customs" ? "bg-mark-soft text-mark" : "bg-bad-soft text-bad")}>
@@ -547,7 +548,7 @@ function ReadToConfirm({ it, s, me, readOnly }: { it: ChecklistItem; s: Shipment
   const f = L(readField(r.field));
   const uploader = me.st.docs[r.doc]?.submittedBy;
   if (readOnly || uploader !== me.org.id)
-    return <div className="mt-1 text-[12px] font-medium text-sea-600">{tx(`Waiting for ${L(me.st.orgs[uploader ?? ""]?.short ?? { en: "", ar: "" })} to confirm the ${f}`, `بانتظار أن تؤكد ${L(me.st.orgs[uploader ?? ""]?.short ?? { en: "", ar: "" })} ${f}`)}</div>;
+    return <div className="mt-1 text-[12px] font-medium text-sea-600">{tx(`Waiting for ${L(me.st.orgs[uploader ?? ""]?.short ?? { en: "", ar: "" })} to confirm the ${f}`, `بانتظار تأكيد ${L(me.st.orgs[uploader ?? ""]?.short ?? { en: "", ar: "" })} ${f}`)}</div>;
   return (
     <div className="mt-2 rounded-lg bg-info-soft px-3 py-2.5 text-[12.5px]">
       <div className="flex items-start gap-2 text-info"><ScanText className="mt-px size-3.5 shrink-0" /><span>{tx(`Sila read the ${f} as "${r.read}" (${r.confidence}% sure). Is that what your document says?`, `قرأت صلة ${f} على أنه «${r.read}» (بثقة ${r.confidence}%). هل هذا ما يقوله مستندكم؟`)}</span></div>

@@ -229,3 +229,21 @@ export function surrenderee(st: Pick<State, "orgs">, s: Pick<Shipment, "agent">,
   if (why === "delivery" && s.agent && st.orgs[s.agent]?.member) return s.agent;
   return st.orgs[e.carrier] ? e.carrier : undefined;
 }
+
+/**
+ * A company as the subject of an Arabic sentence (docs/build/ARABIC-TERMS.md, Agreement): a verb before a company's name
+ * can't know its gender ("شركة نور" or "المرقاب"), so the sentence names the part it plays on the file first, a masculine
+ * noun the verb agrees with ("أرسل المورد Levant Pharma"), and its name beside it.
+ */
+export function partAr(s: Partial<Pick<Shipment, "mode" | "importer" | "exporter" | "broker" | "awaitingBroker" | "suppliers" | "forwarder" | "agent" | "line" | "bank" | "sellerBank">> | undefined, org: string | undefined, kind?: string): string {
+  if (s && org) {
+    if (org === s.importer) return "المستورد";
+    if (org === s.exporter || s.suppliers?.includes(org)) return "المورد";
+    if (org === s.broker || org === s.awaitingBroker) return "المخلّص";
+    if (org === s.forwarder) return "وكيل الشحن";
+    if (org === s.agent) return s.mode === "air" ? "وكيل الشحن لشركة الطيران" : "الوكيل الملاحي";
+    if (org === s.line) return s.mode === "air" ? "الناقل الجوي" : s.mode === "land" ? "الناقل" : "الخط الملاحي";
+    if (org === s.bank || org === s.sellerBank) return "البنك";
+  }
+  return kind === "bank" ? "البنك" : kind === "broker" ? "المخلّص" : kind === "carrier" ? "الناقل" : "الطرف";
+}

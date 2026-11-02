@@ -27,7 +27,7 @@ export function CreditTerms({ s, me }: { s: Shipment; me: Me }) {
   const imp = L(shortOf(me, s.importer) ?? { en: "the importer", ar: "المستورد" });
   return (
     <Card className="mt-6">
-      <CardHeader title={bank ? tx(`The credit ${imp} asks for`, `الاعتماد الذي تطلبه ${imp}`) : tx("The credit you ask for", "الاعتماد الذي تطلبونه")}
+      <CardHeader title={bank ? tx(`The credit ${imp} asks for`, `الاعتماد الذي يطلبه المستورد ${imp}`) : tx("The credit you ask for", "الاعتماد الذي تطلبونه")}
         sub={bank ? tx("As the file states it, for your application.", "كما يذكره الملف، لطلب الاعتماد.") : tx("As the file states it, for your bank's application form.", "كما يذكره الملف، لنموذج طلب الاعتماد لدى بنككم.")} />
       <dl className="divide-y divide-line">
         {rows.map((r, i) => (

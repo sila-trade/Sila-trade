@@ -428,7 +428,7 @@ export function DocModal({ docId, st, onClose, me }: { docId: string | null; st:
             {original && <button onClick={() => setReadOf(read ? null : docId)} className={btn.ghost}>{read ? tx("Show the original", "اعرضوا الأصل") : tx("What Sila read from it", "ما قرأته صلة منه")}</button>}
           </div>
           {doc.lowConfidence && (
-            <p className="mt-4 rounded-lg bg-info-soft px-3 py-2 text-[12px] text-info">{tx(`Waiting for ${L(st.orgs[doc.submittedBy]?.short ?? { en: "", ar: "" })} to confirm the ${readField(doc.lowConfidence.field).en} (read as "${doc.lowConfidence.read}", ${doc.lowConfidence.confidence}% sure).`, `بانتظار أن تؤكد ${L(st.orgs[doc.submittedBy]?.short ?? { en: "", ar: "" })} ${readField(doc.lowConfidence.field).ar} (قُرئ «${doc.lowConfidence.read}» بثقة ${doc.lowConfidence.confidence}%).`)}</p>
+            <p className="mt-4 rounded-lg bg-info-soft px-3 py-2 text-[12px] text-info">{tx(`Waiting for ${L(st.orgs[doc.submittedBy]?.short ?? { en: "", ar: "" })} to confirm the ${readField(doc.lowConfidence.field).en} (read as "${doc.lowConfidence.read}", ${doc.lowConfidence.confidence}% sure).`, `بانتظار تأكيد ${L(st.orgs[doc.submittedBy]?.short ?? { en: "", ar: "" })} ${readField(doc.lowConfidence.field).ar} (قُرئ «${doc.lowConfidence.read}» بثقة ${doc.lowConfidence.confidence}%).`)}</p>
           )}
         </aside>
       </div>

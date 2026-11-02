@@ -243,7 +243,7 @@ function LiveSet({ set, asked }: { set: NonNullable<Resp["set"]>; asked: string 
           : set.pdf?.sha256 === asked.toLowerCase() ? tx("Genuine and unchanged: the PDF Sila made of this set", "أصلي ولم يتغير: ملف PDF الذي أعدّته صلة لهذه المجموعة") : tx("Found on Sila", "موجودة في صلة")}
       </div>
       <div className="title mt-3 text-[20px] text-fg">{tx("Document set for a bank", "مجموعة مستندات لبنك")}</div>
-      <div className="mt-1 text-[12px] text-muted"><span className="ltr font-mono">{set.id}</span> · {tx(`made by ${L(set.maker.name)}`, `أعدّتها ${L(set.maker.name)}`)} · {fmtDate(set.at, lang, true)}</div>
+      <div className="mt-1 text-[12px] text-muted"><span className="ltr font-mono">{set.id}</span> · {tx(`made by ${L(set.maker.name)}`, `من إعداد ${L(set.maker.name)}`)} · {fmtDate(set.at, lang, true)}</div>
       <ul className="mt-5 divide-y divide-line rounded-xl border border-line bg-white text-[12.5px]">
         {set.docs.map((d) => (
           <li key={`${d.type}-${d.number}-${d.version}`} className="px-4 py-2.5">

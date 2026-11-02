@@ -1,5 +1,6 @@
 "use client";
 import { agenciesOn } from "@/lib/sila/env";
+import { partAr } from "@/lib/sila/parties";
 import { CircleCheck, TriangleAlert } from "lucide-react";
 import { fmtDate, fmtFils, fmtNum } from "@/lib/format";
 import { DOC } from "@/lib/sila/catalog";
@@ -82,11 +83,11 @@ export function GoodsCard({ s, me }: { s: Shipment; me: Me }) {
         if (it?.held && it.state !== "needs_correction") {
           const imp = L(me.st.orgs[s.importer]?.short ?? { en: "the importer", ar: "المستورد" });
           return <Empty icon="documents" title={tx(`The invoice is with ${imp}`, `الفاتورة لدى ${imp}`)}
-            sub={tx(`Each line's code, duty and approvals show here once ${imp} sends it to you.`, `يظهر هنا رمز كل بند ورسومه وموافقاته بعد أن ترسلها ${imp} إليكم.`)} />;
+            sub={tx(`Each line's code, duty and approvals show here once ${imp} sends it to you.`, `يظهر هنا رمز كل بند ورسومه وموافقاته بعد أن يرسلها المستورد ${imp} إليكم.`)} />;
         }
         const who = L(me.st.orgs[it?.owner ?? s.exporter]?.short ?? { en: "the supplier", ar: "المورد" });
         return <Empty icon="documents" title={tx("Waiting for the supplier's invoice", "بانتظار فاتورة المورد")}
-          sub={tx(`Each line's code, duty and approvals show here once ${who} sends it${it ? `, due ${fmtDate(it.dueAt, "en")}` : ""}.`, `يظهر هنا رمز كل بند ورسومه وموافقاته بعد أن ترسلها ${who}${it ? `، والموعد ${fmtDate(it.dueAt, "ar")}` : ""}.`)} />;
+          sub={tx(`Each line's code, duty and approvals show here once ${who} sends it${it ? `, due ${fmtDate(it.dueAt, "en")}` : ""}.`, `يظهر هنا رمز كل بند ورسومه وموافقاته بعد أن يرسلها ${partAr(s, it?.owner ?? s.exporter, me.st.orgs[it?.owner ?? s.exporter]?.kind)} ${who}${it ? `، والموعد ${fmtDate(it.dueAt, "ar")}` : ""}.`)} />;
       })()}
     </Card>
   );

@@ -60,13 +60,13 @@ export function AdvancePayment({ s, me }: { s: Shipment; me: Me }) {
     const id = balance ? "balance" : "payment";
     if (said) return <Card id={id} className="mt-6 px-5 py-3 text-[13.5px]">
       {tx(`You said you paid${balance ? " the balance" : ""} on ${fmtDate(said.on, "en")}. ${seller} confirms it here once the money reaches its account.`,
-        `ذكرتم أنكم دفعتم${balance ? " الرصيد" : ""} في ${fmtDate(said.on, "ar")}. وتؤكّد ${seller} ذلك هنا بعد وصول المبلغ إلى حسابها.`)}</Card>;
+        `ذكرتم أنكم دفعتم${balance ? " الرصيد" : ""} في ${fmtDate(said.on, "ar")}. ويؤكّد المورد ${seller} ذلك هنا بعد وصول المبلغ إلى حسابه.`)}</Card>;
     return (
       <Card id={id} className="mt-6 px-5 py-4">
         <h2 className="text-[15px] font-semibold">{balance ? tx("The balance", "الرصيد") : tx("Your payment", "دفعتكم")}</h2>
         <p className="mt-1 text-[13px] text-muted">{tx(
           `You pay at your bank, outside Sila. Upload your bank's transfer confirmation (MT103), which ${seller} traces the payment with, or say here that you have paid: either way ${seller} confirms once the money is in its account.`,
-          `تدفعون عبر بنككم خارج صلة. ارفعوا تأكيد التحويل من بنككم (MT103) الذي تتتبّع به ${seller} الدفعة، أو اذكروا هنا أنكم دفعتم: وفي الحالين تؤكّد ${seller} بعد وصول المبلغ إلى حسابها.`)}</p>
+          `تدفعون عبر بنككم خارج صلة. ارفعوا تأكيد التحويل من بنككم (MT103) الذي تتتبّع به ${seller} الدفعة، أو اذكروا هنا أنكم دفعتم: وفي الحالين يؤكّد المورد ${seller} بعد وصول المبلغ إلى حسابه.`)}</p>
         {ask(kwDay(s.createdAt), (x) => markPaid(me.actor, s.id, x, balance), { en: "I have paid", ar: "دفعتُ" })}
       </Card>
     );
@@ -80,14 +80,14 @@ export function AdvancePayment({ s, me }: { s: Shipment; me: Me }) {
     if (s.balanceReceived) return <Card id="balance" className="mt-6 px-5 py-3 text-[13.5px]">{paid}{tx(`, and the balance on ${fmtDate(s.balanceReceived.on, "en")}.`, `، والرصيد في ${fmtDate(s.balanceReceived.on, "ar")}.`)}</Card>;
     // the balance, paid against a copy of the transport document: confirmed once the money is in the seller's account
     const sent = s.checklist.find((i) => i.key === BALANCE && !!i.doc), d = sent ? st.docs[sent.doc!] : undefined;
-    const says = s.balanceSent ? tx(`${imp} says it paid the balance on ${fmtDate(s.balanceSent.on, "en")}.`, `تذكر ${imp} أنها دفعت الرصيد في ${fmtDate(s.balanceSent.on, "ar")}.`) : "";
+    const says = s.balanceSent ? tx(`${imp} says it paid the balance on ${fmtDate(s.balanceSent.on, "en")}.`, `يذكر المستورد ${imp} أنه دفع الرصيد في ${fmtDate(s.balanceSent.on, "ar")}.`) : "";
     return (
       <Card id="balance" className="mt-6 px-5 py-4">
         <h2 className="text-[15px] font-semibold">{tx(`${owns(imp)} balance`, `رصيد ${imp}`)}</h2>
         <p className="mt-1 text-[13px] text-muted">{d
-          ? tx(`${imp} sent its bank's transfer confirmation${d.number ? ` ${d.number}` : ""} for the balance on ${fmtDate(d.at, "en")}. Confirm once the money is in your account.`, `أرسلت ${imp} تأكيد التحويل من بنكها${d.number ? ` ${d.number}` : ""} للرصيد في ${fmtDate(d.at, "ar")}. أكّدوا بعد وصول المبلغ إلى حسابكم.`)
+          ? tx(`${imp} sent its bank's transfer confirmation${d.number ? ` ${d.number}` : ""} for the balance on ${fmtDate(d.at, "en")}. Confirm once the money is in your account.`, `أرسل المستورد ${imp} تأكيد التحويل من بنكه${d.number ? ` ${d.number}` : ""} للرصيد في ${fmtDate(d.at, "ar")}. أكّدوا بعد وصول المبلغ إلى حسابكم.`)
           : says ? tx(`${says} Confirm once the money is in your account.`, `${says} أكّدوا بعد وصول المبلغ إلى حسابكم.`)
-          : tx(`${paid}. ${imp} pays the balance against a copy of the transport document: confirm once the money is in your account.`, `${paid}. وتدفع ${imp} الرصيد مقابل نسخة من مستند النقل: أكّدوا بعد وصول المبلغ إلى حسابكم.`)}</p>
+          : tx(`${paid}. ${imp} pays the balance against a copy of the transport document: confirm once the money is in your account.`, `${paid}. ويدفع المستورد ${imp} الرصيد مقابل نسخة من مستند النقل: أكّدوا بعد وصول المبلغ إلى حسابكم.`)}</p>
         {canConfirmBalance(st, s, me.actor) && ask(kwDay(s.advanceReceived.on), (x) => confirmBalance(me.actor, s.id, x), { en: "Confirm the balance arrived", ar: "أكّدوا وصول الرصيد" })}
       </Card>
     );
@@ -102,8 +102,8 @@ export function AdvancePayment({ s, me }: { s: Shipment; me: Me }) {
     <Card id="payment" className="mt-6 px-5 py-4">
       <h2 className="text-[15px] font-semibold">{tx(`${owns(imp)} payment`, `دفعة ${imp}`)}</h2>
       <p className="mt-1 text-[13px] text-muted">{d
-        ? tx(`${imp} sent its bank's transfer confirmation${d.number ? ` ${d.number}` : ""} on ${fmtDate(d.at, "en")}. ${after}`, `أرسلت ${imp} تأكيد التحويل من بنكها${d.number ? ` ${d.number}` : ""} في ${fmtDate(d.at, "ar")}. ${after}`)
-        : s.advanceSent ? tx(`${imp} says it paid on ${fmtDate(s.advanceSent.on, "en")}. ${after}`, `تذكر ${imp} أنها دفعت في ${fmtDate(s.advanceSent.on, "ar")}. ${after}`)
+        ? tx(`${imp} sent its bank's transfer confirmation${d.number ? ` ${d.number}` : ""} on ${fmtDate(d.at, "en")}. ${after}`, `أرسل المستورد ${imp} تأكيد التحويل من بنكه${d.number ? ` ${d.number}` : ""} في ${fmtDate(d.at, "ar")}. ${after}`)
+        : s.advanceSent ? tx(`${imp} says it paid on ${fmtDate(s.advanceSent.on, "en")}. ${after}`, `يذكر المستورد ${imp} أنه دفع في ${fmtDate(s.advanceSent.on, "ar")}. ${after}`)
         : after}</p>
       {ask(kwDay(s.createdAt), (x) => confirmPayment(me.actor, s.id, x), { en: "Confirm the payment arrived", ar: "أكّدوا وصول الدفعة" },
         { en: "Does this settle what you asked before shipment, or is part of the price still owed against a copy of the transport document?",

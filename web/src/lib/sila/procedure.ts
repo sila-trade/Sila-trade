@@ -12,6 +12,7 @@ import { inForce, seesDoc, usersOf } from "./view";
 import { docOn, TRANSPORT_ITEMS } from "./catalog";
 import { permitsFirst } from "./process";
 import { lowerFirst, owns } from "../i18n";
+import { partAr } from "./parties";
 
 // The import's procedure as far as Sila goes, in one place: what each step of a file waits for, in the order Kuwait's
 // procedure has it (research/07, research/20). Two kinds of blocker (refuse.ts): a refusal is who may act and what the
@@ -137,7 +138,7 @@ export function submitBlockers(st: St, s: Shipment, a: Actor, it: ChecklistItem)
   // first from whoever holds it
   if (it.type === "BL" && s.originalsBack && !s.originalsBack.sent) out.push(blocker("originals_out",
     `The corrected bill is issued against the full set of originals: ${short(st, s.originalsBack.from, { en: "the importer", ar: "المستورد" }).en} sends them back first`,
-    `يصدر سند الشحن المصحح مقابل المجموعة الكاملة من الأصول: تعيدها ${short(st, s.originalsBack.from, { en: "", ar: "المستورد" }).ar} أولاً`));
+    `يصدر سند الشحن المصحح مقابل المجموعة الكاملة من الأصول: يعيدها ${partAr(s, s.originalsBack.from, st.orgs[s.originalsBack.from]?.kind)} ${short(st, s.originalsBack.from, { en: "", ar: "" }).ar} أولاً`));
   // an eBL is issued in Sila by the line or forwarder, and its title passes on Sila's register: never uploaded (a bill
   // the line won't issue in Sila is paper or a sea waybill: the importer changes the form on the file)
   if ((it.type === "BL" || it.type === "EBL") && s.billKind === "ebl") out.push(s.forwarder
@@ -355,8 +356,8 @@ function docsAtBank(st: St, s: Shipment): Blocker[] {
     // (a party that doesn't see which bank: "its bank", the importer named once)
     : `The documents come to ${imp.en} from ${w.bank ? bank.en : "its bank"} once ${w.bank ? imp.en : "it"} ${w.ask === "accept" ? "accepts the draft (documents against acceptance)" : "pays for them (documents against payment)"}: approve once the bank releases them`,
   w.ask === "settle"
-    ? `تصل المستندات إلى ${imp.ar} من ${w.bank ? `${bank.ar}، البنك المُصدِر للاعتماد،` : "بنكها المُصدِر للاعتماد"} بعد أن يُفرج عنها: يُعتمد البيان بعد ذلك`
-    : `تصل المستندات إلى ${imp.ar} من ${w.bank ? bank.ar : "بنكها"} بعد أن ${w.ask === "accept" ? `تقبل ${imp.ar} الكمبيالة (المستندات مقابل القبول)` : `تسدّد ${imp.ar} قيمتها (المستندات مقابل الدفع)`}: يُعتمد البيان بعد أن يُفرج عنها البنك`)];
+    ? `تصل المستندات إلى المستورد ${imp.ar} من ${w.bank ? `${bank.ar}، البنك المُصدِر للاعتماد،` : "بنكه المُصدِر للاعتماد"} بعد أن يُفرج عنها: يُعتمد البيان بعد ذلك`
+    : `تصل المستندات إلى المستورد ${imp.ar} من ${w.bank ? bank.ar : "بنكه"} بعد أن ${w.ask === "accept" ? `يقبل الكمبيالة (المستندات مقابل القبول)` : `يسدّد قيمتها (المستندات مقابل الدفع)`}: يُعتمد البيان بعد أن يُفرج عنها البنك`)];
 }
 
 /**
