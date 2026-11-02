@@ -495,6 +495,15 @@ function matrix(k) {
     return false;
   }
 
+  /** an account made this run's own: its last six digits the run's number, an IBAN's check digits worked out again (ISO 13616) */
+  function runAccount(given, n) {
+    const s0 = String(given).replace(/\s+/g, "").toUpperCase(), tail = String(n).padStart(6, "0").slice(-6);
+    if (!/^[A-Z]{2}\d{2}/.test(s0)) return s0.slice(0, -6) + tail;
+    const bban = s0.slice(4, -6) + tail, digits = (bban + s0.slice(0, 2) + "00").replace(/[A-Z]/g, (c) => String(c.charCodeAt(0) - 55));
+    let r = 0; for (const d of digits) r = (r * 10 + Number(d)) % 97;
+    return `${s0.slice(0, 2)}${String(98 - r).padStart(2, "0")}${bban}`;
+  }
+
   /** a party the eBL passes through registers from its link, gives its company's details, and Sila verifies it */
   async function claimFor(R, who) {
     const party = { name: who.name, email: who.email, contact: who.signer, addr: who.addr ?? [] };
@@ -505,10 +514,14 @@ function matrix(k) {
     const kw = (who.country ?? R.f[who.key]?.country) === "KW" || /W\.L\.L\.|K\.S\.C/.test(who.name);
     if (kw) await k.papers(p, PW, "/trade/papers").catch(() => 0);
     else {
-      // (its account as its bank holds it: an IBAN where banks use them, else the account number with its bank's SWIFT code)
+      // (its account as its bank holds it: an IBAN where banks use them, else the account number with its bank's SWIFT code;
+      // each run's company its own account and its own papers, as Sila refuses SWIFT's example IBAN and a paper another
+      // company gave first)
       const cast = R.f[who.key] ?? {}, bk = cast.bank ?? {};
+      const account = runAccount(who.iban ?? bk.account ?? "6222021001123456", R.n);
       await k.giveChecklist(p, `/request/?t=${who.token}`, PW, { registryNo: who.reg ?? cast.reg ?? "REG-1", authority: "Registrar of companies", issued: day(-60), signatory: who.signer, title: "Director",
-        iban: who.iban ?? bk.account ?? "6222021001123456", bank: who.bankName ?? (bk.name ? `${bk.name}${bk.bic ? `, SWIFT ${bk.bic}` : ""}` : `Its bank, SWIFT ABCD${(cast.country ?? "GB").slice(0, 2)}22`) }).catch(() => {});
+        iban: account, bank: who.bankName ?? (bk.name ? `${bk.name}${bk.bic ? `, SWIFT ${bk.bic}` : ""}` : `Its bank, SWIFT ABCD${(cast.country ?? "GB").slice(0, 2)}22`),
+        extract: k.file(`extract-${who.key}-${R.n}.pdf`, `Trade registry extract ${cast.reg ?? who.name} ${R.n}`), letter: k.file(`letter-${who.key}-${R.n}.pdf`, `Bank letter ${account} ${R.n}`) }).catch(() => {});
     }
     // Sila's reviewer verifies it: a run with the reviewer signed in does it, a hosted run has none (it says so)
     if (k.admin) {
