@@ -32,7 +32,8 @@ export { bankSetHref };
 export const seesSet = (s: Shipment, set: BankSet, org: string) => set.org === org || set.to === org || set.via === org || onImporterSide(s, org);
 export const setsOn = (me: Me, s: Shipment) => (me.st.bankSets ?? []).filter((x) => x.shipment === s.id && seesSet(s, x, me.org.id)).sort((a, b) => b.at.localeCompare(a.at));
 
-const money = (st: Me["st"], s: Shipment, n: number, lang: string) => `${creditCurrency(st, s)} ${n.toLocaleString(HOME.locale[lang as "en" | "ar"], { maximumFractionDigits: 2, numberingSystem: "latn" } as Intl.NumberFormatOptions)}`;
+// (an amount in its own currency: a credit's in the credit's, an invoice's in the invoice's, which the file's needn't be)
+const money = (st: Me["st"], s: Shipment, n: number, lang: string, currency?: string) => `${currency ?? creditCurrency(st, s)} ${n.toLocaleString(HOME.locale[lang as "en" | "ar"], { maximumFractionDigits: 2, numberingSystem: "latn" } as Intl.NumberFormatOptions)}`;
 
 /** On the file, for a shipment paid through the banks: make a document set for the bank, and the sets made so far. */
 export function BankSetCard({ s, me, token, className }: { s: Shipment; me: Me; token?: string; className?: string }) {
@@ -199,7 +200,7 @@ export function BankSetPrint({ s, me, set, token, back }: { s: Shipment; me: Me;
     ...(to && (set.through ?? set.bank) ? [[tx("Through", "عبر"), set.through ?? set.bank] as [string, React.ReactNode]] : []),
     [lc ? tx("Applicant", "طالب الاعتماد") : tx("Drawee", "المسحوب عليه"), <OrgLine key="a" org={st.orgs[s.importer]} />],
     [lc ? tx("Beneficiary", "المستفيد") : tx("Drawer", "الساحب"), <OrgLine key="b" org={st.orgs[s.exporter]} />],
-    [tx("Amount", "المبلغ"), k?.amount ? money(st, s, k.amount, lang) : inv?.total ? money(st, s, inv.total, lang) : "—"],
+    [tx("Amount", "المبلغ"), k?.amount ? money(st, s, k.amount, lang) : inv?.total ? money(st, s, inv.total, lang, inv.currency) : "—"],
     // as the invoice presented states them
     [tx("Terms of sale", "شروط البيع"), termsIn(inv?.incoterm ?? s.incoterm, lang)],
     ...(k?.latestShipment ? [[tx("Latest shipment", "آخر موعد للشحن"), fmtDate(k.latestShipment, lang)] as [string, React.ReactNode]] : []),
