@@ -11,7 +11,7 @@ import { refusal } from "@/lib/sila/actions";
 import { leavesFrom, statesOrigin } from "@/lib/sila/engine";
 import { LIVE } from "@/lib/mode";
 import { AGENT, askAmendment, askSurrender, eblToPaper, surrenderElsewhere, surrenderEbl } from "@/lib/sila/store";
-import { surrenderee } from "@/lib/sila/parties";
+import { byHand, surrenderee } from "@/lib/sila/parties";
 import { heldBy } from "@/lib/sila/bank";
 import type { Doc, EblElsewhere, EblStep, State } from "@/lib/sila/types";
 import { SignDrawer } from "../sign-drawer";
@@ -214,8 +214,10 @@ export function EblTitle({ doc, st, me }: { doc: Doc; st: State; me?: Me }) {
   const name = (id: string) => L(st.orgs[id]?.short ?? { en: id, ar: id });
   const STEP = {
     issued: (x: EblStep) => tx(`Issued by ${name(x.by)} to ${name(x.to)}`, `أصدرها ${name(x.by)} إلى ${name(x.to)}`),
-    // (a straight eBL passes to the consignee it names unendorsed: transferred)
-    endorsed: (x: EblStep) => e.form === "straight" ? tx(`Transferred by ${name(x.by)} to ${name(x.to)}${x.ref ? ` (${x.ref})` : ""}`, `نقلها ${name(x.by)} إلى ${name(x.to)}${x.ref ? ` (${x.ref})` : ""}`)
+    // (a straight eBL passes to the consignee it names unendorsed: transferred; a bill to the order of a named party goes
+    // to that party by hand, unendorsed, and is endorsed from there on: parties.ts byHand, as the step was taken)
+    endorsed: (x: EblStep, i: number) => e.form === "straight" ? tx(`Transferred by ${name(x.by)} to ${name(x.to)}${x.ref ? ` (${x.ref})` : ""}`, `نقلها ${name(x.by)} إلى ${name(x.to)}${x.ref ? ` (${x.ref})` : ""}`)
+      : byHand({ form: e.form, steps: e.steps.slice(0, i) }, doc.consignee) ? tx(`Handed over by ${name(x.by)} to ${name(x.to)}${x.ref ? ` (${x.ref})` : ""}`, `سلّمها ${name(x.by)} إلى ${name(x.to)}${x.ref ? ` (${x.ref})` : ""}`)
       : tx(`Endorsed by ${name(x.by)} to ${name(x.to)}${x.ref ? ` (${x.ref})` : ""}`, `ظهّرها ${name(x.by)} إلى ${name(x.to)}${x.ref ? ` (${x.ref})` : ""}`),
     returned: (x: EblStep) => tx(`Returned by ${name(x.by)} to ${name(x.to)}${x.ref ? ` (${x.ref})` : ""}${x.note ? `: ${x.note}` : ""}`, `أعادها ${name(x.by)} إلى ${name(x.to)}${x.ref ? ` (${x.ref})` : ""}${x.note ? `: ${x.note}` : ""}`),
     surrendered: (x: EblStep) => x.platform
@@ -273,7 +275,7 @@ export function EblTitle({ doc, st, me }: { doc: Doc; st: State; me?: Me }) {
         {e.steps.map((x, i) => (
           <li key={i} className="flex gap-2.5">
             <span className={cx("mt-1.5 size-1.5 shrink-0 rounded-full", i === e.steps.length - 1 ? "bg-sea-500" : "bg-line-strong")} />
-            <span className="min-w-0"><span className="text-fg">{STEP[x.kind](x)}</span><span className="block text-[12px] text-faint">{fmtDate(x.at, lang, true)}</span>
+            <span className="min-w-0"><span className="text-fg">{STEP[x.kind](x, i)}</span><span className="block text-[12px] text-faint">{fmtDate(x.at, lang, true)}</span>
               {x.history?.length ? (
                 <details className="mt-1">
                   <summary className="cursor-pointer text-[12px] text-accent-text">{tx(`Before Sila: ${x.history.length} steps`, `قبل صلة: ${arSteps(x.history.length)}`)}</summary>
