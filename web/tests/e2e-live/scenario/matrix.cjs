@@ -544,14 +544,22 @@ function matrix(k) {
       if (sent === true) return true;
     }
     // what it does next on its step list (the payment, the acceptance, the release, the remittance), recorded and signed
-    const rec = p.getByRole("button", { name: /^Review and sign$/ });
-    if (await rec.count() && await rec.first().isEnabled()) {
+    const record = async () => {
+      const rec = p.getByRole("button", { name: /^Review and sign$/ });
+      if (!(await rec.count()) || !(await rec.first().isEnabled())) return false;
       const mat = p.locator('input[id^="mat-"]');
       if (await mat.count()) await mat.first().fill(day(90));
       const what = await p.locator('input[type=radio][name^="act-"]:checked').evaluate((e) => e.parentElement?.textContent ?? "").catch(() => "");
       await rec.first().click(); await p.waitForTimeout(400); await signIfAsked(p, who);
       R.log(who, `records ${what ? `"${what.trim()}"` : "its act"}, signed`);
       return true;
+    };
+    if (await record()) return true;
+    // its step leads to the set of documents (the acceptance recorded and the documents released there)
+    const set = p.locator("main").getByRole("link", { name: /^Open the (set|documents)$/ }).first();
+    if (await set.count()) {
+      await go(p, await set.getAttribute("href"), 2200);
+      if (await record()) return true;
     }
     return false;
   }
