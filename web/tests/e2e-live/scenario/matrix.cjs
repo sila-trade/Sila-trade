@@ -567,9 +567,13 @@ function matrix(k) {
     // what it does next on its step list (the payment, the acceptance, the release, the remittance), recorded and signed
     const record = async () => {
       const rec = p.getByRole("button", { name: /^Review and sign$/ });
-      if (!(await rec.count()) || !(await rec.first().isEnabled())) return false;
+      if (!(await rec.count())) return false;
+      // (the act recorded under the bank's own reference, and an accepted draft's maturity date: the button waits for them)
+      const ref = p.locator('input[id^="ref-"]');
+      if (await ref.count() && !(await ref.first().inputValue())) await ref.first().fill(`${R.f.key.toUpperCase()}-ACC-${R.n}`);
       const mat = p.locator('input[id^="mat-"]');
       if (await mat.count()) await mat.first().fill(day(90));
+      if (!(await rec.first().isEnabled())) return false;
       const what = await p.locator('input[type=radio][name^="act-"]:checked').evaluate((e) => e.parentElement?.textContent ?? "").catch(() => "");
       await rec.first().click(); await p.waitForTimeout(400); await signIfAsked(p, who);
       R.log(who, `records ${what ? `"${what.trim()}"` : "its act"}, signed`);
