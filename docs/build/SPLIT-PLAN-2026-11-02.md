@@ -13,7 +13,7 @@ stays on the services it has always run on, renamed, and production was built ne
 
 | | **Test** | **Production** |
 |---|---|---|
-| Code | `sila-redesign` | `main` (fast-forwarded to 846b4a5e, the release live on Test) |
+| Code | `sila-redesign` | `main` (fast-forwarded to 90c77dda, the release then on Test) |
 | App | `sila-test` (`srv-db1q8vgu01pc73fk4kc0`), https://sila-iyj8.onrender.com | `sila-production` (`srv-dbk0g67b9u1s73f8u640`), https://sila-production.onrender.com; `PUBLIC_URL` is `https://sila-trading.com` |
 | Sign-in | `sila-test-signin` (`srv-db1qabh42hec73drlht0`), its realm as it was | `sila-production-signin` (`srv-dbk0g8mtlv9c73efpff0`), the realm imported fresh: accepts `https://sila-trading.com` only |
 | Plan | as before (app 0.5 CPU / 512 MB, sign-in free) | the same: app 0.5 CPU / 512 MB, sign-in free |
