@@ -386,9 +386,9 @@ export function consigneeLine(st: Pick<State, "docs" | "orgs">, s: Shipment): Bi
 
 /** Who issues a transport document, as the file books the transport: a forwarder's house bill only where one carries. */
 const ISSUER: Partial<Record<DocType, Bi>> = {
-  BL: b("The shipping line issues it.", "يصدرها الخط الملاحي."),
-  SWB: b("The shipping line issues it.", "يصدرها الخط الملاحي."),
-  EBL: b("The shipping line issues it in Sila.", "يصدرها الخط الملاحي في صلة."),
+  BL: b("The shipping line issues it.", "يصدره الخط الملاحي."),
+  SWB: b("The shipping line issues it.", "يصدره الخط الملاحي."),
+  EBL: b("The shipping line issues it in Sila.", "يصدره الخط الملاحي في صلة."),
   AWB: b("The airline issues it.", "تصدرها شركة الطيران."),
 };
 /** By sea, how the shipping agent releases the goods, by the bill the file has. */

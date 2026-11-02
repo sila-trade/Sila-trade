@@ -254,9 +254,9 @@ export const paymentOf = (s: { payment?: Payment; collection?: "dp" | "da" }) =>
  * it takes): the importer records it on the file, and only an eBL needs the parties it passes through on Sila.
  */
 export const BILL_KINDS: { k: BlKind; name: Bi; hint: Bi }[] = [
-  { k: "ebl", name: b("Electronic bill of lading (eBL)", "سند شحن إلكتروني (eBL)"), hint: b("Issued and passed on in Sila, with nothing to courier. The supplier, the carrier and any banks it passes through register on Sila.", "تصدر وتنتقل في صلة دون بريد. ويسجّل في صلة المورد والناقل وأي بنك تمر عبره.") },
+  { k: "ebl", name: b("Electronic bill of lading (eBL)", "سند شحن إلكتروني (eBL)"), hint: b("Issued and passed on in Sila, with nothing to courier. The supplier, the carrier and any banks it passes through register on Sila.", "يصدر وينتقل في صلة دون بريد. ويسجّل في صلة المورد والناقل وأي بنك يمر عبره.") },
   { k: "paper", name: b("Paper bill of lading", "سند شحن ورقي"), hint: b("The originals travel by courier or through the banks. Every party sends its documents from its link.", "تنتقل الأصول بالبريد السريع أو عبر البنوك، وترسل كل جهة مستنداتها من رابطها.") },
-  { k: "swb", name: b("Sea waybill", "مستند الشحن البحري غير القابل للتداول"), hint: b("No originals and no title: the goods are released to the named consignee. Usual when no bank holds the documents: paid in advance or on open account.", "لا أصول ولا ملكية: تُسلَّم البضاعة إلى المرسل إليه المسمّى. معتادة حين لا يحتفظ بنك بالمستندات: الدفع المقدّم أو الحساب المفتوح.") },
+  { k: "swb", name: b("Sea waybill", "مستند الشحن البحري غير القابل للتداول"), hint: b("No originals and no title: the goods are released to the named consignee. Usual when no bank holds the documents: paid in advance or on open account.", "لا أصول ولا ملكية: تُسلَّم البضاعة إلى المرسل إليه المسمّى. معتاد حين لا يحتفظ بنك بالمستندات: الدفع المقدّم أو الحساب المفتوح.") },
 ];
 
 /** The forms a file may ask for: an eBL, which the line or forwarder issues in Sila, or a paper bill or a sea waybill,

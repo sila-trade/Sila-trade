@@ -41,7 +41,7 @@ export const LIBRARY: LibraryEntry[] = [
     b("The carrier's receipt and contract of carriage for sea freight, as a scanned original.", "إيصال الناقل وعقد النقل البحري، نسخة ممسوحة من الأصل."),
     b("Required for sea imports; the import-licence holder must be named as consignee.", "مطلوبة للاستيراد البحري، ويجب أن يُذكر صاحب رخصة الاستيراد كمرسل إليه.")),
   E("EBL", "transport", "title", b("Electronic bill of lading (eBL)", "سند الشحن الإلكتروني"), b("eBL", "سند الشحن الإلكتروني"),
-    b("A carrier-issued bill of lading that moves electronically: one holder at a time, endorsed and transferred, surrendered for delivery.", "سند يصدره الناقل وتنتقل إلكترونياً: حامل واحد في كل مرة، تُظهَّر وتُنقل، ثم تُسلَّم سند الشحن إلى الناقل لاستلام البضاعة."),
+    b("A carrier-issued bill of lading that moves electronically: one holder at a time, endorsed and transferred, surrendered for delivery.", "سند يصدره الناقل وينتقل إلكترونياً: حامل واحد في كل مرة، يُظهَّر ويُنقل، ثم يُسلَّم إلى الناقل لاستلام البضاعة."),
     b("Surrendered to the carrier's agent in Kuwait, who issues the delivery order.", "تُسلَّم لوكيل الناقل في الكويت الذي يصدر إذن التسليم.")),
   E("HBL", "transport", "title", b("House bill of lading", "سند الشحن الفرعي"), b("House B/L", "سند الشحن الفرعي"),
     b("Issued by a forwarder or NVOCC to the shipper; paper or electronic.", "يصدرها وكيل الشحن أو الناقل غير المشغّل للسفن (NVOCC) للشاحن، ورقية أو إلكترونية."),

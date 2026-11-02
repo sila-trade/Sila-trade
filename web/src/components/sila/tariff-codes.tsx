@@ -94,7 +94,7 @@ export function GoodsPicker({ codes, onChange, label: lab }: { codes: string[]; 
       {found.length === 10 && <p className="mt-1 text-[12px] text-faint">{tx("The first 10 lines. More words or digits narrow it.", "أول 10 بنود. كلمات أو أرقام أكثر تضيّق البحث.")}</p>}
       {ready && q.trim().length > 1 && !found.length && <p className="mt-1 text-[12px] text-faint">{tx("No line of Kuwait's tariff matches that. Try other words, or clear the search and pick from the categories.", "لا يطابق ذلك أي بند في التعرفة الكويتية. جرّبوا كلمات أخرى، أو امسحوا البحث واختاروا من الفئات.")}</p>}
       {ready && !q.trim() && !browsing && (
-        <button type="button" onClick={() => setOpened(true)} className="mt-2 text-[12.5px] font-medium text-accent-text hover:underline">{tx("Or browse the tariff by category", "أو تصفّح التعرفة حسب الفئة")}</button>
+        <button type="button" onClick={() => setOpened(true)} className="mt-2 text-[12.5px] font-medium text-accent-text hover:underline">{tx("Or browse the tariff by category", "أو تصفّحوا التعرفة حسب الفئة")}</button>
       )}
       {ready && !q.trim() && browsing && (
         <TariffBrowser at={browse} onAt={setBrowse} className="mt-2" row={(x, name) => (

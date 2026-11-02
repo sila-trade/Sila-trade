@@ -1,3 +1,4 @@
+import { langOfCountry } from "@core/countries";
 import type { CommandName } from "@core/actions";
 import type { State } from "@core/types";
 import type { Q } from "../db/q";
@@ -52,7 +53,7 @@ async function brokerInvite(c: HookCtx) {
 async function emailChanged({ q, args }: HookCtx) {
   await q.query("update outbox set status = 'expired' where status = 'pending' and kind = 'mail' and ref in (select id from mails where to_org = $1 and lower(data->>'email') <> lower($2))", [args[0], String(args[1]).trim()]);
 }
-async function invitePerson({ q, st, caller, result, publicUrl }: HookCtx, lang: "en" | "ar" = "en") {
+async function invitePerson({ q, st, caller, result, publicUrl }: HookCtx, asked?: "en" | "ar") {
   const id = result as string | undefined;
   const p = id ? st.people[id] : undefined;
   if (!p?.email) return;
@@ -65,6 +66,8 @@ async function invitePerson({ q, st, caller, result, publicUrl }: HookCtx, lang:
   }
   const token = await createAuthToken(q, "invite", { email: p.email, person: p.id });
   const by = st.people[caller.actor.person]?.name ?? st.orgs[caller.actor.org]?.short ?? { en: "Sila", ar: "صلة" };
+  // (in the language they asked in, else their company's, as every other e-mail to someone without an account)
+  const lang = asked ?? langOfCountry(st.orgs[p.org]?.country);
   await queueMail(q as never, p.email, "invite", { url: `${publicUrl}/accept/?token=${encodeURIComponent(token)}`, org: st.orgs[p.org]?.short ?? { en: "", ar: "" }, by }, lang);
 }
 
