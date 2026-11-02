@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
 import { resetEnv, setEnv } from "@core/env";
-import { PAPER_BASIS, partyPapers, roleOf, signatoriesOf, titleNext, validBic, validCarrierCode, validLei } from "@core/parties";
+import { byHand, PAPER_BASIS, partyPapers, roleOf, signatoriesOf, titleNext, validBic, validCarrierCode, validLei } from "@core/parties";
 import { blDraft, runChecks } from "@core/engine";
 import { seed } from "@core/seed";
 import { releaseTargets } from "@core/policy";
@@ -196,6 +196,22 @@ describe("a bill to the order of a bank", () => {
     pass(bank, "kap", "QB-REL-5");
     expect(file().bankHold?.released?.ref).toBe("QB-REL-5");
     expect(st.bankSets![0].acts!.at(-1)).toMatchObject({ kind: "released", ref: "QB-REL-5" });
+  });
+
+  it("goes to that bank by hand, unendorsed: the bank, named on it, endorses it on (byHand)", () => {
+    doc.consignee = "qibla";
+    // the shipper isn't named on a bill to the bank's order: it hands the bill over, it doesn't endorse it
+    expect(byHand(doc.ebl!, doc.consignee)).toBe(true);
+    pass(seller, "qibla");
+    expect(file().events.some((e) => /^eBL handed over by .* to Qibla Bank, who now holds it/.test(e.action.en))).toBe(true);
+    expect(file().events.some((e) => /^eBL endorsed by/.test(e.action.en))).toBe(false);
+    // from the bank named on it, each holder endorses it
+    expect(byHand(doc.ebl!, doc.consignee)).toBe(false);
+    pass(bank, "kap", "QB-REL-6");
+    expect(file().events.some((e) => /^eBL endorsed by Qibla Bank to .*, who now holds title \(QB-REL-6\)/.test(e.action.en))).toBe(true);
+    // a bill to the shipper's own order is endorsed by the shipper from the start
+    expect(byHand({ form: "to_order", steps: [{ to: "siam" }] }, "siam")).toBe(false);
+    expect(byHand({ form: "straight", steps: [{ to: "siam" }] }, "kap")).toBe(false);
   });
 });
 

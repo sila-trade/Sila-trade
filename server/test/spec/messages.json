@@ -2968,7 +2968,19 @@
   },
   {
    "en": "eBL endorsed · {file}",
-   "ar": "ظُهّرت البوليصة الإلكترونية · {file}",
+   "ar": "ظُهّر سند الشحن الإلكتروني · {file}",
+   "to": [
+    "agent",
+    "broker",
+    "forwarder",
+    "importer",
+    "supplier"
+   ],
+   "mail": []
+  },
+  {
+   "en": "eBL handed over · {file}",
+   "ar": "سُلّم سند الشحن الإلكتروني · {file}",
    "to": [
     "agent",
     "broker",
@@ -3004,7 +3016,7 @@
   },
   {
    "en": "eBL returned to you · {file}",
-   "ar": "أُعيدت إليكم البوليصة الإلكترونية · {file}",
+   "ar": "أُعيد إليكم سند الشحن الإلكتروني · {file}",
    "to": [
     "supplier"
    ],
@@ -3059,7 +3071,7 @@
   },
   {
    "en": "eBL transferred · {file}",
-   "ar": "نُقلت البوليصة الإلكترونية · {file}",
+   "ar": "نُقل سند الشحن الإلكتروني · {file}",
    "to": [
     "agent",
     "broker",

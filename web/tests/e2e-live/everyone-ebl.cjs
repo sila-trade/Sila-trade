@@ -175,7 +175,7 @@ let t;
   await sp.goto("about:blank"); await sp.goto(`${B}/request/?t=${tok(sup)}`); await sp.waitForTimeout(1800); await acceptOrder(sp);
   const sTerms = sp.getByText("We accept Sila's eBL terms", { exact: false });
   if (await sTerms.count()) await sTerms.first().click();
-  await sp.getByRole("button", { name: /^Endorse to Bayan Foods/ }).click(); await sp.waitForTimeout(400);
+  await sp.getByRole("button", { name: /^(Endorse|Hand over) to Bayan Foods/ }).click(); await sp.waitForTimeout(400);
   await sign(sp, SUP_PW);
   const endorsed = await until(col, (st) => Object.values(st.docs).find((d) => d.number === "NSCM2609881")?.ebl?.holder !== sup.id, 20000);
   const e2 = Object.values(endorsed.docs).find((d) => d.number === "NSCM2609881");

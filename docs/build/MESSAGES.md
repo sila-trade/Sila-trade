@@ -14,7 +14,7 @@ for the file's particulars.
 | New file for you: {goods} | ملف جديد لكم: {goods} | notice only |
 | Sent in again · {file} | أُرسل مجدداً · {file} | notice only |
 
-## To the agent (36)
+## To the agent (37)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -45,11 +45,12 @@ for the file's particulars.
 | Delivery order needs correction · {file} | إذن التسليم بحاجة إلى تصحيح · {file} | correction |
 | Details corrected · {file} | صُحّحت التفاصيل · {file} | update |
 | Draft bill of lading approved · {file} | اعتُمدت مسودة البوليصة · {file} | bill_of_lading |
-| eBL endorsed · {file} | ظُهّرت البوليصة الإلكترونية · {file} | notice only |
+| eBL endorsed · {file} | ظُهّر سند الشحن الإلكتروني · {file} | notice only |
+| eBL handed over · {file} | سُلّم سند الشحن الإلكتروني · {file} | notice only |
 | eBL not taken by WAVE · {file} | لم تقبل WAVE البوليصة الإلكترونية · {file} | notice only |
 | eBL now held on WAVE · {file} | البوليصة الإلكترونية الآن على WAVE · {file} | notice only |
 | eBL surrendered to you for delivery · {file} | سُلّمت إليكم البوليصة لاستلام البضاعة · {file} | ebl |
-| eBL transferred · {file} | نُقلت البوليصة الإلكترونية · {file} | notice only |
+| eBL transferred · {file} | نُقل سند الشحن الإلكتروني · {file} | notice only |
 | Original bill of lading handed in · {file} | سُلّم أصل بوليصة الشحن · {file} | update |
 | Original bills of lading received · {file} | استُلمت أصول بوليصة الشحن · {file} | update |
 | Shipping guarantee for the delivery order · {file} | ضمان ملاحي لإذن التسليم · {file} | update |
@@ -61,7 +62,7 @@ for the file's particulars.
 |---|---|---|
 | {name} asks you for a document · {file} | تطلب {name} منكم مستنداً · {file} | documents_asked |
 
-## To the broker (113)
+## To the broker (114)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -139,13 +140,14 @@ for the file's particulars.
 | Details corrected · {file} | صُحّحت التفاصيل · {file} | update |
 | Diplomatic exemption · {file} | الإعفاء الدبلوماسي · {file} | update |
 | Duty paid · {file} | سُدّدت الرسوم · {file} | update |
-| eBL endorsed · {file} | ظُهّرت البوليصة الإلكترونية · {file} | notice only |
+| eBL endorsed · {file} | ظُهّر سند الشحن الإلكتروني · {file} | notice only |
+| eBL handed over · {file} | سُلّم سند الشحن الإلكتروني · {file} | notice only |
 | eBL not taken by WAVE · {file} | لم تقبل WAVE البوليصة الإلكترونية · {file} | notice only |
 | eBL now held on WAVE · {file} | البوليصة الإلكترونية الآن على WAVE · {file} | notice only |
 | eBL surrender accepted · {file} | قُبل تسلّم البوليصة · {file} | ebl |
 | eBL surrendered for delivery · {file} | سُلّمت البوليصة لاستلام البضاعة · {file} | notice only |
 | eBL surrendered to {name} · {file} | سُلّمت البوليصة الإلكترونية إلى {name} · {file} | notice only |
-| eBL transferred · {file} | نُقلت البوليصة الإلكترونية · {file} | notice only |
+| eBL transferred · {file} | نُقل سند الشحن الإلكتروني · {file} | notice only |
 | Forwarder: {name} sends the transport document · {file} | وكيل الشحن: يرسل {name} مستند النقل · {file} | notice only |
 | Free to sell · {file} | حرة للبيع · {file} | update |
 | Goods received · {file} | استُلمت البضاعة · {file} | update |
@@ -223,7 +225,7 @@ for the file's particulars.
 | The document you asked for is in | وصل المستند الذي طلبتموه | notice only |
 | Your question was answered | أُجيب عن سؤالكم | notice only |
 
-## To the forwarder (56)
+## To the forwarder (57)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -263,13 +265,14 @@ for the file's particulars.
 | Delivery order needs correction · {file} | إذن التسليم بحاجة إلى تصحيح · {file} | correction |
 | Details corrected · {file} | صُحّحت التفاصيل · {file} | update |
 | Draft bill of lading approved · {file} | اعتُمدت مسودة البوليصة · {file} | bill_of_lading |
-| eBL endorsed · {file} | ظُهّرت البوليصة الإلكترونية · {file} | notice only |
+| eBL endorsed · {file} | ظُهّر سند الشحن الإلكتروني · {file} | notice only |
+| eBL handed over · {file} | سُلّم سند الشحن الإلكتروني · {file} | notice only |
 | eBL not taken by WAVE · {file} | لم تقبل WAVE البوليصة الإلكترونية · {file} | notice only |
 | eBL now held on WAVE · {file} | البوليصة الإلكترونية الآن على WAVE · {file} | notice only |
 | eBL surrender accepted · {file} | قُبل تسلّم البوليصة · {file} | ebl |
 | eBL surrendered for delivery · {file} | سُلّمت البوليصة لاستلام البضاعة · {file} | notice only |
 | eBL surrendered to you for delivery · {file} | سُلّمت إليكم البوليصة لاستلام البضاعة · {file} | ebl |
-| eBL transferred · {file} | نُقلت البوليصة الإلكترونية · {file} | notice only |
+| eBL transferred · {file} | نُقل سند الشحن الإلكتروني · {file} | notice only |
 | Freight invoice needs correction · {file} | فاتورة الشحن بحاجة إلى تصحيح · {file} | correction |
 | New dates · {file} | مواعيد جديدة · {file} | update |
 | Original bill of lading handed in · {file} | سُلّم أصل بوليصة الشحن · {file} | update |
@@ -290,7 +293,7 @@ for the file's particulars.
 |---|---|---|
 | {name} asks you to send its documents · {file} | تطلب منكم {name} إرسال مستنداتها · {file} | documents_asked |
 
-## To the importer (208)
+## To the importer (209)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -415,7 +418,8 @@ for the file's particulars.
 | Directorate General of Civil Aviation (DGCA): Released · {file} | الإدارة العامة للطيران المدني: أُفرج عنها · {file} | update |
 | eBL {ref} from {name} | بوليصة إلكترونية {ref} من {name} | notice only |
 | eBL {ref} from {name} · {file} | بوليصة إلكترونية {ref} من {name} · {file} | ebl |
-| eBL endorsed · {file} | ظُهّرت البوليصة الإلكترونية · {file} | notice only |
+| eBL endorsed · {file} | ظُهّر سند الشحن الإلكتروني · {file} | notice only |
+| eBL handed over · {file} | سُلّم سند الشحن الإلكتروني · {file} | notice only |
 | eBL not taken by WAVE · {file} | لم تقبل WAVE البوليصة الإلكترونية · {file} | notice only |
 | eBL now held on WAVE · {file} | البوليصة الإلكترونية الآن على WAVE · {file} | notice only |
 | eBL surrender accepted · {file} | قُبل تسلّم البوليصة · {file} | ebl |
@@ -570,7 +574,7 @@ for the file's particulars.
 | The goods changed: revise the draft bill of lading · {file} | تغيّرت البضاعة: عدّلوا مسودة بوليصة الشحن · {file} | bill_of_lading |
 | The goods changed: revise the draft sea waybill · {file} | تغيّرت البضاعة: عدّلوا مسودة البوليصة البحرية غير القابلة للتداول · {file} | bill_of_lading |
 
-## To the supplier (115)
+## To the supplier (116)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -665,10 +669,11 @@ for the file's particulars.
 | Details corrected · {file} | صُحّحت التفاصيل · {file} | update |
 | eBL {ref} from {name} | بوليصة إلكترونية {ref} من {name} | notice only |
 | eBL {ref} from {name} · {file} | بوليصة إلكترونية {ref} من {name} · {file} | ebl |
-| eBL endorsed · {file} | ظُهّرت البوليصة الإلكترونية · {file} | notice only |
+| eBL endorsed · {file} | ظُهّر سند الشحن الإلكتروني · {file} | notice only |
+| eBL handed over · {file} | سُلّم سند الشحن الإلكتروني · {file} | notice only |
 | eBL not taken by WAVE · {file} | لم تقبل WAVE البوليصة الإلكترونية · {file} | notice only |
 | eBL now held on WAVE · {file} | البوليصة الإلكترونية الآن على WAVE · {file} | notice only |
-| eBL returned to you · {file} | أُعيدت إليكم البوليصة الإلكترونية · {file} | ebl |
+| eBL returned to you · {file} | أُعيد إليكم سند الشحن الإلكتروني · {file} | ebl |
 | eBL surrender accepted · {file} | قُبل تسلّم البوليصة · {file} | ebl |
 | eBL surrendered for delivery · {file} | سُلّمت البوليصة لاستلام البضاعة · {file} | notice only |
 | eBL surrendered to {name} · {file} | سُلّمت البوليصة الإلكترونية إلى {name} · {file} | notice only |

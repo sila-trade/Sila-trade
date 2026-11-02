@@ -26,7 +26,7 @@ import { isAdmin, isLicensed } from "./roles";
 import { sendsFor, addsFor, approveBlockers, fileBlockers, outcomeBlockers, prepareBlockers, submitBlockers } from "./procedure";
 import { flag, need, needNone, type Blocker } from "./refuse";
 import { messageable, askRefusal, canUndoReview, shareTargets, canAskDocument, canAddSupplier, canChooseSender, senderChoosable, canAskFinancing, canAnswerFinancing, canRecordSale, financeable, saleBeforeRelease, canHandOver, handTargets, canReleaseByTelex, canSetCarriage, bankJoined, creditsToDraw, remindable, canRecordGuarantee, canReturnGuarantee, canReceiveBills, canRecordDutyExempt, exemptLines, canReturnOriginals, canRecordAfterFiling, canConfirmBalance, canConfirmPayment, canMarkPaid, canMarkBalancePaid, canRecordRelease, canOpenAsked, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canAskImporter, canPlanAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, claimsAccount, canClearFiles, canRecordExemption, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canCloseCompany, seatEndBlock, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canAnswerShipment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, eblActive, canSendEblAway, canAnswerSurrender, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerOrderChange, canWithdrawOrderChange, canAnswerCollection, canReleaseGoods, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment, declinableAs, bankHolds, creditStands, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel, canRecordBankReleaseFromNotice, eblHolders, canSetBackstop, canRecordStep, canAddInvoice, canNameBroker, canOpenJoinLink, canCloseJoinLink, canDecideJoin, joinLinkOpen } from "./policy";
-import { NAMES_SIGNERS, namedAs, partAr, surrenderee, validBic, validCarrierCode, validLei } from "./parties";
+import { byHand, NAMES_SIGNERS, namedAs, partAr, surrenderee, validBic, validCarrierCode, validLei } from "./parties";
 import { bankAtWork, bankSpace, commercialSet, CUSTOMS, docsOn, inForce, needsDoc, releasePlan, seesChecklist, seesDoc, toRelease, usersOf, getsLater } from "./view";
 import type { MailKind } from "./mail";
 import { DUTY_BASES, MODES, SHORTS } from "./types";
@@ -2130,6 +2130,8 @@ export function transferEbl(st: State, a: Actor, shipId: string, docId: string, 
   // against acceptance, the bank endorsing it to the importer records the draft accepted, with its maturity
   const accepting = to === s.importer && st.orgs[a.org]?.kind === "bank" && (st.bankSets ?? []).some((x) => x.shipment === s.id && x.to === a.org && nextActs(s, x, st.bankSets).includes("accepted"));
   if (accepting) acceptedMaturity(st, s, a, t, maturity);
+  // (a bill to the order of a named party goes to that party by hand, unendorsed; it is endorsed from there on)
+  const hand = step.kind !== "return" && byHand(doc.ebl, doc.consignee);
   doc.ebl.steps.push({ at: t, kind: step.kind === "return" ? "returned" : "endorsed", by: a.org, to, person: a.person, ...(ref.trim() ? { ref: ref.trim() } : {}), ...(note.trim() ? { note: note.trim() } : {}) });
   doc.ebl.holder = to;
   // an eBL travels on the register, not by courier: the bank a set went to holds its bill once the eBL reaches it, and
@@ -2163,21 +2165,22 @@ export function transferEbl(st: State, a: Actor, shipId: string, docId: string, 
     ? b(`eBL returned by ${from.en} to ${toName.en}${ref.trim() ? ` (${ref.trim()})` : ""}: ${note.trim()}`, `أعاد ${from.ar} سند الشحن الإلكتروني إلى ${toName.ar}${ref.trim() ? ` (${ref.trim()})` : ""}: ${note.trim()}`)
     // a straight bill passes by hand, unendorsed
     : doc.ebl.form === "straight" ? b(`Straight eBL passed by ${from.en} to ${toName.en}, who now holds it${ref.trim() ? ` (${ref.trim()})` : ""}`, `سلّم ${from.ar} سند الشحن الإلكتروني الاسمي إلى ${toName.ar} وأصبح لديه${ref.trim() ? ` (${ref.trim()})` : ""}`)
+    : hand ? b(`eBL handed over by ${from.en} to ${toName.en}, who now holds it${ref.trim() ? ` (${ref.trim()})` : ""}`, `سلّم ${from.ar} سند الشحن الإلكتروني إلى ${toName.ar} وأصبح لديه${ref.trim() ? ` (${ref.trim()})` : ""}`)
     : b(`eBL endorsed by ${from.en} to ${toName.en}, who now holds title${ref.trim() ? ` (${ref.trim()})` : ""}`, `ظهّر ${from.ar} سند الشحن الإلكتروني إلى ${toName.ar} وأصبحت الملكية لديه${ref.trim() ? ` (${ref.trim()})` : ""}`);
   addEvent(s, t, said, nameOf(st, a), st.orgs[a.org]?.kind === "bank" || st.orgs[to]?.kind === "bank" ? "banks" : undefined);
-  notify(st, wsOf(st, to), to, step.kind === "return" ? b(`eBL returned to you · ${s.id}`, `أُعيدت إليكم سند الشحن الإلكتروني · ${s.id}`) : b(`You hold the eBL · ${s.id}`, `لديكم سند الشحن الإلكتروني · ${s.id}`), b(`${doc.number}, from ${from.en}`, `${doc.number}، من ${from.ar}`), fileHref(wsOf(st, to), s.id), { mail: "ebl" });
+  notify(st, wsOf(st, to), to, step.kind === "return" ? b(`eBL returned to you · ${s.id}`, `أُعيد إليكم سند الشحن الإلكتروني · ${s.id}`) : b(`You hold the eBL · ${s.id}`, `لديكم سند الشحن الإلكتروني · ${s.id}`), b(`${doc.number}, from ${from.en}`, `${doc.number}، من ${from.ar}`), fileHref(wsOf(st, to), s.id), { mail: "ebl" });
   // the others on the file see where title is in Sila; only the new holder is e-mailed (above): it has to act. Title
   // passing through the banks is the sale's: outside it, only title reaching the importer is news (the broker collects
   // the delivery order on it)
   // (a straight bill names its consignee and isn't to order: it passes unendorsed, transferred)
   const straight = doc.ebl.form === "straight";
-  const moved = step.kind === "return" ? b("returned", "أُعيدت") : straight ? b("transferred", "نُقلت") : b("endorsed", "ظُهّرت");
+  const moved = step.kind === "return" ? b("returned", "أُعيد") : straight ? b("transferred", "نُقل") : hand ? b("handed over", "سُلّم") : b("endorsed", "ظُهّر");
   const viaBanks = st.orgs[a.org]?.kind === "bank" || st.orgs[to]?.kind === "bank";
   // (the new holder has its own notice, above)
   if (viaBanks && to !== s.importer) tellParties(st, s, [a.org, to, ...partiesOf(s).filter((p) => p !== s.importer && p !== s.exporter)],
     b(`eBL ${moved.en} · ${s.id}`, `${moved.ar} سند الشحن الإلكتروني · ${s.id}`), b(`Title held by ${toName.en}`, `الملكية لدى ${toName.ar}`));
   else tellParties(st, s, [a.org, to], b(`eBL ${moved.en} · ${s.id}`, `${moved.ar} سند الشحن الإلكتروني · ${s.id}`), b(`Title held by ${toName.en}`, `الملكية لدى ${toName.ar}`));
-  audit(st, a, wsOf(st, a.org), b(`${upperFirst(moved.en)} the eBL for ${s.id} to ${toName.en}`, `${step.kind === "return" ? "أعاد" : straight ? "نقل" : "ظهّر"} سند الشحن الإلكتروني للملف ${s.id} إلى ${toName.ar}`));
+  audit(st, a, wsOf(st, a.org), b(`${upperFirst(moved.en)} the eBL for ${s.id} to ${toName.en}`, `${step.kind === "return" ? "أعاد" : straight ? "نقل" : hand ? "سلّم" : "ظهّر"} سند الشحن الإلكتروني للملف ${s.id} إلى ${toName.ar}`));
 }
 
 /** The supplier, holding the eBL, passes title to the next party on the file's path (the buyer, or its bank on a file paid through the banks). */
@@ -3896,7 +3899,7 @@ function bankAct(st: State, a: Actor, s: Shipment, setId: string, kind: BankActK
     title.ebl.steps.push({ at: t, kind: "returned", by: a.org, to: from, person: a.person, ...(ref.trim() ? { ref: ref.trim() } : {}), ...(note.trim() ? { note: note.trim() } : {}) });
     title.ebl.holder = from;
     addEvent(s, t, b(`eBL returned by ${bank.en} to ${orgName(st, from).en} with the documents${refIn(ref.trim())}`, `أعاد ${bank.ar} سند الشحن الإلكتروني إلى ${orgName(st, from).ar} مع المستندات${refIn(ref.trim())}`), bank, "banks");
-    notify(st, wsOf(st, from), from, b(`eBL returned to you · ${s.id}`, `أُعيدت إليكم سند الشحن الإلكتروني · ${s.id}`), b(`${title.number}, from ${bank.en}`, `${title.number}، من ${bank.ar}`), fileHref(wsOf(st, from), s.id), { mail: "ebl" });
+    notify(st, wsOf(st, from), from, b(`eBL returned to you · ${s.id}`, `أُعيد إليكم سند الشحن الإلكتروني · ${s.id}`), b(`${title.number}, from ${bank.en}`, `${title.number}، من ${bank.ar}`), fileHref(wsOf(st, from), s.id), { mail: "ebl" });
     // (passing title back, the bank the goods are consigned to gives them up with it: the eBL's holder controls them)
     bankReleased(st, s, a, ref.trim(), orgName(st, from).en);
   }

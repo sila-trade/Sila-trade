@@ -83,7 +83,7 @@ stage("repeat", async (k) => {
 
   // ---------------------------------------------------------------- paid: the supplier transfers it to Al-Sanabel
   await open(sp, supTok);
-  const transfer = sp.getByRole("button", { name: /^Endorse to Al-Sanabel/ });
+  const transfer = sp.getByRole("button", { name: /^(Endorse|Hand over) to Al-Sanabel/ });
   if (await transfer.count() && await transfer.isEnabled()) {
     await transfer.click(); await sp.waitForTimeout(400);
     await F.sign(sp, f.supplier.contact);

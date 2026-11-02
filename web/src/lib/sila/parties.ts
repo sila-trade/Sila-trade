@@ -167,6 +167,14 @@ export const validCarrierCode = (x: string) => /^[A-Z]{2,4}$/.test(x.trim().toUp
  */
 export type TitleStep = { to: string; kind: "endorse" | "return"; why: Bi; cite: Cite[]; ref: boolean; expected?: true };
 
+/**
+ * The holder passes an eBL on by hand, not by endorsement: a bill made out to the order of a named party goes
+ * unendorsed until it reaches that party (the shipper, and a bank it presents through, hand a bill to a bank's order to
+ * that bank), and from the named party on each holder endorses it. A straight bill is transferred, never endorsed.
+ */
+export const byHand = (e: { form: "to_order" | "straight"; steps: { to: string }[] }, consignee?: string) =>
+  e.form !== "straight" && !!consignee && !e.steps.some((x) => x.to === consignee);
+
 export function titleNext(st: Pick<State, "orgs">, s: Shipment, e: { form: "to_order" | "straight"; holder: string; steps: { kind: string; by: string; to: string }[] }, consignee?: string): TitleStep[] {
   const holder = e.holder;
   const bank = s.bank, seller = s.sellerBank;

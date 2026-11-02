@@ -162,7 +162,7 @@ stage("rice", async (k) => {
   await go(sp, `/request/?t=${supTok}`);
   const sTerms = sp.getByText("We accept Sila's eBL terms", { exact: false });
   if (await sTerms.count()) await sTerms.first().click();
-  await sp.getByRole("button", { name: /^Endorse to Al-Sanabel/ }).click(); await sp.waitForTimeout(400);
+  await sp.getByRole("button", { name: /^(Endorse|Hand over) to Al-Sanabel/ }).click(); await sp.waitForTimeout(400);
   await F.sign(sp, f.supplier.contact);
   const endorsed = await until(col, (st) => Object.values(st.docs).find((d) => d.number === f.bl)?.ebl?.holder === F.fileOf(st, id)?.importer, 20000);
   ok(Object.values(endorsed.docs).find((d) => d.number === f.bl)?.ebl?.holder === F.fileOf(endorsed, id)?.importer, "once paid, the supplier endorses the eBL to Al-Sanabel, signed: title passes");

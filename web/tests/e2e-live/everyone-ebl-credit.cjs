@@ -197,7 +197,7 @@ let t;
   ok(/Pass it to the bank with the documents/.test(await main(sp)), "the supplier's file says the eBL goes to the bank with the documents");
   { const terms = sp.getByText("We accept Sila's eBL terms", { exact: false }); if (await terms.count()) await terms.first().click(); }
   await sp.screenshot({ path: `${t.OUT}/credit-3-supplier-holds.png`, fullPage: true });
-  await sp.getByRole("button", { name: /^Endorse to Bank of China/ }).click(); await sp.waitForTimeout(400);
+  await sp.getByRole("button", { name: /^(Endorse|Hand over) to Bank of China/ }).click(); await sp.waitForTimeout(400);
   await sign(sp, SUP_PW);
   const atNb = await until(col, (st) => eblOf(st)?.ebl?.holder === nominated, 20000);
   ok(eblOf(atNb)?.ebl?.holder === nominated, "the supplier endorses the eBL to its bank, signed");
@@ -206,7 +206,7 @@ let t;
   const pass = async (p, pw, to, ref, reasons) => {
     await p.goto("about:blank"); await p.goto(`${B}/trade/`); await p.waitForTimeout(1800);
     await p.getByRole("button", { name: /^Pass on$/ }).first().click(); await p.waitForTimeout(400);
-    await p.getByRole("button", { name: new RegExp(`^${reasons ? "Return" : "Endorse"} to ${to}`) }).first().click(); await p.waitForTimeout(400);
+    await p.getByRole("button", { name: new RegExp(`^${reasons ? "Return" : "(Endorse|Hand over)"} to ${to}`) }).first().click(); await p.waitForTimeout(400);
     await p.fill("#tp-ref", ref);
     if (reasons) await p.fill("#tp-note", reasons);
     { const terms = p.getByText("We accept Sila's eBL terms", { exact: false }); if (await terms.count()) await terms.first().click(); }
