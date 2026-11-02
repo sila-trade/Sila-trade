@@ -369,8 +369,13 @@ async function start() {
    * one); a supplier with what its registry extract shows it does (`activity`: maker or trader).
    */
   const verifyApp = async (adm, name, note, activity) => {
-    await adm.goto("about:blank"); await adm.goto(`${B}/admin/verifications/`); await adm.waitForTimeout(1500);
-    await onPagesImpl(adm, name);
+    // (an application reaches the queue once Sila's checks on it have run, moments after it is given: looked for again)
+    for (let i = 0; i < 10; i++) {
+      await adm.goto("about:blank"); await adm.goto(`${B}/admin/verifications/`); await adm.waitForTimeout(1500);
+      await onPagesImpl(adm, name);
+      if (await adm.getByText(name, { exact: true }).count()) break;
+      await adm.waitForTimeout(6000);
+    }
     const card = adm.getByText(name, { exact: true }).first().locator("xpath=ancestor::*[.//button[normalize-space()='Verify']][1]");
     const v = card.getByRole("button", { name: "Verify", exact: true });
     if (!(await v.count())) return ok(false, `Sila has no ${name} to verify: ${(await main(adm)).split("\n").slice(0, 30).join(" / ")}`);
