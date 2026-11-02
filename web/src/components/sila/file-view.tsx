@@ -434,6 +434,10 @@ function Facts({ s, me }: { s: Shipment; me: Me }) {
     </>)],
     [tx("Vessel", "السفينة"), blDoc?.vessel && `${blDoc.vessel}${blDoc.voyage ? ` · ${blDoc.voyage}` : ""}`],
     [tx("Containers", "الحاويات"), sent("BL", "EBL") && mono(s.refs.container)],
+    // the declaration's number in the customs system, for the importer and its broker: filed, then released (the owner, 2 November)
+    [tx("Customs declaration", "البيان الجمركي"), onImporterSide(s, me.org.id) && s.declaration.tempNo && <>{mono(s.declaration.tempNo)}{s.declaration.release
+      ? tx(` · released ${fmtDate(s.declaration.release.on, "en")}`, ` · أُفرج عنها في ${fmtDate(s.declaration.release.on, "ar")}`)
+      : tx(` · filed${s.declaration.filedAt ? ` ${fmtDate(s.declaration.filedAt, "en")}` : ""}, awaiting release`, ` · قُدّم${s.declaration.filedAt ? ` في ${fmtDate(s.declaration.filedAt, "ar")}` : ""}، بانتظار الإفراج`)}</>],
     [tx("Truck plate", "لوحة الشاحنة"), sent("CMR") && mono(s.refs.plate)],
     [<>{tx("Delivery order", "إذن التسليم")}<TermHelp term="deliveryOrder" className="ms-1" /></>, sent("DO") && mono(s.refs.do)],
     [<>{tx("Duty", "الرسوم الجمركية")}{est?.rated && <TermHelp term="dutyEstimate" className="ms-1" />}</>, govSide && (est?.rated || said) && <a href="#customs" className="text-accent-text hover:underline">{said ? said : est!.kwd > 0 ? (cv.dutyInPrice ? tx(`about ${fils(est!.kwd)}, paid by the supplier under DDP`, `نحو ${fils(est!.kwd)}، يدفعها المورد بموجب DDP`) : tx(`about ${fils(est!.kwd)}`, `نحو ${fils(est!.kwd)}`)) : claim?.state === "fail" && unbacked ? tx(`About ${fils(unbacked)}: the duty-free claim isn't met`, `نحو ${fils(unbacked)}: لم يثبت الإعفاء`) : unbacked ? tx(`None once the certificate of origin backs the duty-free claim; about ${fils(unbacked)} otherwise`, `لا رسوم بعد أن تثبت شهادة المنشأ الإعفاء؛ ونحو ${fils(unbacked)} دونها`) : tx("None, as the goods are duty-free", "لا رسوم، فالبضاعة معفاة")}</a>],

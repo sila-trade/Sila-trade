@@ -60,9 +60,9 @@ above say.
 | A | Insurance under the buyer's terms (D15): build it; no insurance pack now; check whether it is compulsory for some goods or modes | stage 1, now | built as an optional document (owner, 2 November); compulsory nowhere |
 | B | Browsers offer to save the password on computers too (the sign-in form's fields and autocomplete; Keycloak's theme) | stage 7, accounts | |
 | C | The reader on Arabic documents with English text in them (it reads them badly): note what the current reader does; the new OCR isn't hosted, so a fix goes with it | stage 3, documents (note only) | |
-| D | Shipments whose goods call for special tests (a laboratory test, an inspection, a conformity certificate): the tests and their reports reach customs | stage 1, customs | |
-| E | The importer sees the declaration number once filed (shown as filed, pending release) | stage 3/4, importer's file | |
-| F | Arabic in Modern Standard Arabic, not Quranic or classical turns; every professional term from practice, never an improvised translation (Arabic taken from originals stays as it is) | every stage, plus a sweep of the Arabic strings | |
+| D | Shipments whose goods call for special tests (a laboratory test, an inspection, a conformity certificate): the tests and their reports reach customs | stage 1, customs | fixed (D16) |
+| E | The importer sees the declaration number once filed (shown as filed, pending release) | stage 3/4, importer's file | fixed (D21) |
+| F | Arabic in Modern Standard Arabic, not Quranic or classical turns; every professional term from practice, never an improvised translation (Arabic taken from originals stays as it is) | every stage, plus a sweep of the Arabic strings | first fixes (D19); sweep continues |
 
 ## Restart: how to pick the work up
 
