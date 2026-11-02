@@ -904,6 +904,15 @@ function screens(where: string, notices: State["notices"], mails: State["mails"]
       if (!s.checklist.some((i) => i.owner === o && isOpen(i) && i.type !== "DO" && i.type !== "MANDATE")) problems.push(`${where}: ${owns(nm(org))} step says ${nm(o)} is sending its documents, with none to send but the delivery order: "${String(p!.body).slice(0, 200)}"`);
     if (p && (p.tone === "wait" || p.tone === "done") && p.primary && ACTING.includes(p.primary.kind)) problems.push(`${where}: ${nm(org)} is told "${p.tone} | ${p.title}" but its step leads with "${act(p.primary)}"`);
     if (p?.primary && p.secondary && p.primary.label === p.secondary.label && p.primary.kind === p.secondary.kind) problems.push(`${where}: ${owns(nm(org))} step offers "${act(p.primary)}" twice`);
+    // the broker told to approve and sign can: its sheet holds nothing its step doesn't say (the test platform, 2
+    // November: a collection by road, every document in, the seller's collection instruction not given)
+    if (org === s.broker && p?.tone === "do" && /^Approve and sign the declaration/.test(p.title)) {
+      // (as the sheet holds it: signing prepares and approves in one go, so what would hold either holds the signing)
+      const a = licensed(org), d = s.declaration;
+      const held = (d.state === "not_ready" ? [...refusals(prepareBlockers(st, s, a)), ...refusals(approveBlockers(st, { ...s, declaration: { ...d, state: "draft" } }, a))]
+        : refusals(approveBlockers(st, s, a))).filter((b) => b.code !== "not_licensed");
+      if (held.length) problems.push(`${where}: ${nm(org)} is told "${p.title}" and its sheet holds it: ${held.map((b) => b.reason.en).join("; ")}`);
+    }
     // a transport document is issued once the carrier has the goods: nobody is told it is their turn to submit one before
     const bill = p?.primary?.kind === "submit" ? s.checklist.find((i) => i.key === (p.primary as { key?: string }).key && TRANSPORT_ITEMS.includes(i.type)) : undefined;
     const kwDay = (t: number) => new Date(t + 3 * 3_600_000).toISOString().slice(0, 10);

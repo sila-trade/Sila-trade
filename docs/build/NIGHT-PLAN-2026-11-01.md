@@ -158,3 +158,9 @@ above say.
   the realm, the Arabic sign-in, two test accounts signed in on Test). Production's admin and the domain move were
   refused by this session's permissions: both are the owner's, written out in SPLIT-PLAN. The owner's word: from here
   all work and testing on Test only. Next: A–Z runs on Test as real users, read screen by screen.
+- 05:40 UTC (08:40 Kuwait). A–Z runs on the test platform as real users (pepper by sea with a correction, medicine by
+  air, produce by road under a collection, fridges by sea under a credit), plus the public site in both languages, a
+  registration in Arabic on a phone and the public check of a document. Pepper went to the declaration. Medicine and
+  fridges stopped on the harness (a forwarder's link taken from an earlier file's e-mail; a bank at an address the
+  test platform doesn't mail), not the product. Produce found D56: by road under a collection the broker was told to
+  approve and sign while the sheet held it for the bank; fixed with a walk check that the two always agree.

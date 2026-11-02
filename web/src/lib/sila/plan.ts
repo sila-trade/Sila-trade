@@ -7,7 +7,7 @@ import { AGENT_NAME, CARRIAGE_TYPES, DOC, docOn, dueWords, hasAgent, incotermOf,
 import { sheetAs, whoTo } from "./guide";
 import { askedOnly, askersOf, cmpDate, BALANCE, billsAwaited, DAY, collectingOf, handable, handOf, deliveredAgainst, hasArrived, heldByBank, heldForBalance, isActionable, isClosed, isDeclared, isDueSoon, isLater, isOpen, isOverdue, askedRecently, orderOf, preparable, reusedHere, remindedToday as askedToday, ruleNote, waitsFor } from "./engine";
 import { permitsFirst, stepRank } from "./process";
-import { addsFor, approveBlockers, billAtBank, correctionsOpen, eblHeld, flags, refusals, sendsFor, submitBlockers } from "./procedure";
+import { addsFor, approveBlockers, billAtBank, correctionsOpen, eblHeld, flags, prepareBlockers, refusals, sendsFor, submitBlockers } from "./procedure";
 import type { Blocker } from "./refuse";
 import type { Actor } from "./policy";
 import { bankSpace, CUSTOMS, docsOn, hadEarlier, releasePlan, usersOf } from "./view";
@@ -1131,7 +1131,18 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
   // (what the delivery order waits on: the goods, until they arrive; then the agent's charges and what it is issued against)
   const doWaits: Bi = hasArrived(s, now) ? { en: `once its charges are settled, against ${deliveredAgainst(s, st).en}`, ar: `بعد تسوية رسومها، مقابل ${deliveredAgainst(s, st).ar}` }
     : { en: `when the goods arrive${s.eta ? ` on ${fmtDate(s.eta, "en")}` : ""}`, ar: `عند وصول البضاعة${s.eta ? ` في ${fmtDate(s.eta, "ar")}` : ""}` };
-  const prepareNow = (): Plan => ({ tone: "do", title: (me.licensed ? tx("Approve and sign the declaration", "اعتمدوا البيان ووقّعوه") : tx("Send the declaration to a licensed broker to sign", "أرسلوا البيان إلى مخلّص مرخّص للتوقيع")),
+  // what holds a licensed broker's signing as its sheet holds it (signing prepares and approves in one go): its step
+  // never says "Approve and sign" while the sheet won't let it sign, and says why instead (the test platform, 2
+  // November: by road, paid through the banks, every document in and the bank not yet holding them)
+  const signHeld = (): Plan | undefined => {
+    if (!isBroker || !me.licensed || (d.state !== "not_ready" && d.state !== "draft")) return undefined;
+    const asDraft = { ...s, declaration: { ...d, state: "draft" as const } };
+    const held = [...(d.state === "not_ready" ? refusals(prepareBlockers(st, s, me.actor)) : []), ...refusals(approveBlockers(st, asDraft, me.actor))]
+      .filter((x) => x.code !== "not_licensed");
+    return held.length ? { tone: "wait", title: tx("Not ready to sign yet", "لا يوقَّع بعد"), body: L(held[0].reason),
+      primary: { kind: "link", href: `/broker/declaration/?id=${s.id}`, label: tx("Open the declaration sheet", "افتحوا ورقة البيان") }, secondary: message(s.importer) } : undefined;
+  };
+  const prepareNow = (): Plan => signHeld() ?? ({ tone: "do", title: (me.licensed ? tx("Approve and sign the declaration", "اعتمدوا البيان ووقّعوه") : tx("Send the declaration to a licensed broker to sign", "أرسلوا البيان إلى مخلّص مرخّص للتوقيع")),
     body: dlv && isOpen(dlv) && s.mode !== "land"
       ? tx(`Everything it is made from is in and checked. It is approved and filed in the customs system against the delivery order, which ${agentName} issues ${doWaits.en}.`, `اكتمل كل ما يُعدّ منه وفُحص. ويُعتمد ويُقدَّم في النظام الجمركي مقابل إذن التسليم الذي تصدره ${agentName} ${doWaits.ar}.`)
       : tx("Every document is in and checked.", "كل المستندات مقدّمة ومفحوصة."),
@@ -1141,7 +1152,9 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
   const titleBank = bl?.ebl?.state === "active" && st.orgs[bl.ebl.holder]?.kind === "bank" ? bl.ebl.holder : undefined;
   const released = !!s.bankRelease || !!atBank?.acts?.some((x) => x.kind === "released" || x.kind === "accepted") || !!bl?.ebl?.steps.some((x) => x.by === s.bank && x.to === s.importer);
   // (the broker knows the bank only where the goods are consigned to it: the rest of the banking is the sale's)
-  const withBank = (s.payment === "lc" || s.payment === "cad") && !!dlv && isOpen(dlv) && !ownFix
+  // (by road no delivery order follows the bank's release: the declaration itself waits for it)
+  const bankFirst = s.mode === "land" ? d.state === "not_ready" || d.state === "draft" : !!dlv && isOpen(dlv);
+  const withBank = (s.payment === "lc" || s.payment === "cad") && bankFirst && !ownFix
     && (heldByBank(s) || (isImporter && !(sg && !s.broker) && ((s.originals?.how === "bank" && !released) || !!titleBank)));
   // (the broker prepares the declaration first: only the delivery order waits for the bank)
   // (the importer settles once the documents are with its bank: on a bank working on Sila, once they were presented
@@ -1173,10 +1186,10 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     if (isImporter && canRecordBankRelease(st, s, me.actor)) return outsideBank();
     return isImporter
       ? offerGuarantee({ tone: "do", title: tx(`Settle with ${bank}`, `سوّوا مع ${bank}`), body: sg ? `${tx(`The original documents come to you through ${bank}: ${how}.`, `تصلكم المستندات الأصلية عبر ${bank}: ${how}.`)}${againstSg}`
-        : tx(`The original documents${s.bankHold ? " and the release of the goods" : ""} come to you through ${bank}: ${how}. The delivery order follows.`, `تصلكم المستندات الأصلية${s.bankHold ? " والإفراج عن البضاعة" : ""} عبر ${bank}: ${how}. ويتبعها إذن التسليم.`), primary: bankId ? message(bankId) : { kind: "bank", label: tx("Name your bank", "سمّوا بنككم") } })
+        : tx(`The original documents${s.bankHold ? " and the release of the goods" : ""} come to you through ${bank}: ${how}.${s.mode === "land" ? "" : " The delivery order follows."}`, `تصلكم المستندات الأصلية${s.bankHold ? " والإفراج عن البضاعة" : ""} عبر ${bank}: ${how}.${s.mode === "land" ? "" : " ويتبعها إذن التسليم."}`), primary: bankId ? message(bankId) : { kind: "bank", label: tx("Name your bank", "سمّوا بنككم") } })
       : { tone: "wait", title: tx(`Waiting for ${owns(bank)} release`, `بانتظار إفراج ${bank}`), body: lastAct?.kind === "returned"
-        ? tx(`${bank} returned ${owns(name(s.exporter))} documents${refIn(lastAct.ref)}. The goods stay consigned to it until ${name(s.importer)} and ${name(s.exporter)} agree how they are paid; the delivery order follows its release.`, `أعاد ${bank} مستندات ${name(s.exporter)}${refIn(lastAct.ref)}. وتبقى البضاعة مرسلة إليه حتى تتفق ${name(s.importer)} و${name(s.exporter)} على طريقة الدفع، ويتبع إذن التسليم إفراجه.`)
-        : tx(`${name(s.importer)} settles with ${bank}, which releases the goods consigned to it; the delivery order follows.`, `تسوّي ${name(s.importer)} مع ${bank} الذي يُفرج عن البضاعة المرسلة إليه، ويتبعه إذن التسليم.`), primary: message(s.importer) };
+        ? tx(`${bank} returned ${owns(name(s.exporter))} documents${refIn(lastAct.ref)}. The goods stay consigned to it until ${name(s.importer)} and ${name(s.exporter)} agree how they are paid; ${s.mode === "land" ? "the declaration follows its release" : "the delivery order follows its release"}.`, `أعاد ${bank} مستندات ${name(s.exporter)}${refIn(lastAct.ref)}. وتبقى البضاعة مرسلة إليه حتى تتفق ${name(s.importer)} و${name(s.exporter)} على طريقة الدفع، ${s.mode === "land" ? "ويُعتمد البيان بعد إفراجه" : "ويتبع إذن التسليم إفراجه"}.`)
+        : tx(`${name(s.importer)} settles with ${bank}, which releases the goods consigned to it; ${s.mode === "land" ? "you approve and sign the declaration once it has" : "the delivery order follows"}.`, `تسوّي ${name(s.importer)} مع ${bank} الذي يُفرج عن البضاعة المرسلة إليه، ${s.mode === "land" ? "ثم تعتمدون البيان وتوقّعونه بعد إفراجه" : "ويتبعه إذن التسليم"}.`), primary: message(s.importer) };
   }
   // (signing approves it too: by sea and air a licensed broker signs once the delivery order is in, which comes first)
   const orderFirst = me.licensed && !!dlv && isOpen(dlv) && s.mode !== "land";
@@ -2109,7 +2122,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
   }
   // every document in, not yet declared
   return isBroker
-    ? { tone: "do", title: (me.licensed ? tx("Approve and sign the declaration", "اعتمدوا البيان ووقّعوه") : tx("Send the declaration to a licensed broker to sign", "أرسلوا البيان إلى مخلّص مرخّص للتوقيع")), body: tx("Every document is in and checked.", "كل المستندات مقدّمة ومفحوصة."), primary: { kind: "link", href: `/broker/declaration/?id=${s.id}`, label: (me.licensed ? tx("Approve and sign the declaration", "اعتمدوا البيان ووقّعوه") : tx("Send the declaration to a licensed broker to sign", "أرسلوا البيان إلى مخلّص مرخّص للتوقيع")) } }
+    ? signHeld() ?? { tone: "do", title: (me.licensed ? tx("Approve and sign the declaration", "اعتمدوا البيان ووقّعوه") : tx("Send the declaration to a licensed broker to sign", "أرسلوا البيان إلى مخلّص مرخّص للتوقيع")), body: tx("Every document is in and checked.", "كل المستندات مقدّمة ومفحوصة."), primary: { kind: "link", href: `/broker/declaration/?id=${s.id}`, label: (me.licensed ? tx("Approve and sign the declaration", "اعتمدوا البيان ووقّعوه") : tx("Send the declaration to a licensed broker to sign", "أرسلوا البيان إلى مخلّص مرخّص للتوقيع")) } }
     : { tone: "done", title: tx("Every document is in", "كل المستندات مقدّمة"), body: d.state === "approved" ? tx(`${broker} has approved the declaration and is filing it in the customs system.`, `اعتمد ${broker} البيان ويقدّمه في النظام الجمركي.`) : s.mode === "land" && !hasArrived(s, now) ? tx(`${broker} declares it in the customs system before the truck reaches the border.`, `يقدّم ${broker} البيان في النظام الجمركي قبل وصول الشاحنة إلى المنفذ.`)
       : s.mode === "land" ? tx(`${broker} declares it in the customs system.`, `يقدّم ${broker} البيان في النظام الجمركي.`)
       : tx(`${broker} declares it in the customs system${s.eta && kwDay(s.eta) > kwDay(now) ? ` when the goods arrive on ${fmtDate(s.eta, "en")}` : ""}.`, `يقدّم ${broker} البيان في النظام الجمركي${s.eta && kwDay(s.eta) > kwDay(now) ? ` عند وصول البضاعة في ${fmtDate(s.eta, "ar")}` : ""}.`), primary: message(s.broker) };

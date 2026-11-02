@@ -240,8 +240,9 @@ describe("payment and title, every combination", () => {
     }
     // the broker prepares the declaration once everything it is made from is in, before the goods arrive and before any
     // bank's release; it is approved against the delivery order, after arrival
-    // (signing approves it too: by sea and air, once the delivery order is in; by road, at once)
-    if (d.mode === "land") plan("mirqab", "all in", /^Approve and sign the declaration$/, "do");
+    // (signing approves it too: by sea and air, once the delivery order is in; by road, once the importer's bank has
+    // released the documents, which the licensed broker's step says as its sheet does: the test platform, 2 November)
+    if (d.mode === "land") plan("mirqab", "all in", pay === "lc" || pay === "dp" || pay === "da" ? /^Not ready to sign yet$/ : /^Approve and sign the declaration$/, pay === "lc" || pay === "dp" || pay === "da" ? "wait" : "do");
     else plan("mirqab", "all in", /^Approve and sign once the delivery order is in$/, "wait");
     if (refusals(prepareBlockers(st, file(), actor("mirqab"))).length) fail("all in", "the declaration can't be prepared");
     // preparing isn't declaring: by road the broker prepares while the bank still holds the goods
