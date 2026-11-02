@@ -22,6 +22,9 @@ other part of a line has moved.
 its place. The source English is kept so a later refresh cannot apply a correction to a line whose text has changed:
 such a line is reported and left alone, to be read again. Applying twice changes nothing.
 
+`en-from-ar-names.tsv` does the same for the whole descriptions (`names`, the GCC tariff's long text of a line), by
+the same rule: a row is the code, the English as published, the English to use, read from the line's Arabic.
+
 `en-from-ar-questions.tsv` lists the lines whose Arabic and English disagree in a way the sources do not settle, and
 `en-from-ar-skipped.tsv` the lines left as published, both for the owner to decide.
 """
@@ -31,17 +34,20 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 FILE = ROOT / "web" / "public" / "data" / "kw-tariff.json"
 TSV = Path(__file__).resolve().parent / "en-from-ar.tsv"
+NAMES = Path(__file__).resolve().parent / "en-from-ar-names.tsv"
 
 
-def rows():
+def rows(tsv=TSV):
     out = []
-    for n, line in enumerate(TSV.read_text(encoding="utf-8").splitlines(), 1):
+    if not tsv.exists():
+        return out
+    for n, line in enumerate(tsv.read_text(encoding="utf-8").splitlines(), 1):
         if not line.strip():
             continue
         parts = line.split("\t")
         # the source English is empty where the published line carries none at all
         if len(parts) != 3 or not parts[0].strip() or not parts[2].strip():
-            raise SystemExit(f"{TSV.name}:{n}: a row is code, the source English, the English to use")
+            raise SystemExit(f"{tsv.name}:{n}: a row is code, the source English, the English to use")
         out.append(tuple(parts))
     return out
 
@@ -76,7 +82,24 @@ def main():
             else:
                 moved.append((code, have))
 
-    print(f"{len(rows())} corrections: {todo} to apply, {done} already in the file")
+    # the whole descriptions, the same way: their English only
+    names = data.get("names", {})
+    names_before = {c: v[1:] for c, v in names.items()}
+    for code, was, now in rows(NAMES):
+        nm = names.get(code)
+        if not nm:
+            gone.append(code)
+            continue
+        if nm[0] == now:
+            done += 1
+        elif nm[0] == was:
+            todo += 1
+            if not args.check:
+                nm[0] = now
+        else:
+            moved.append((code, nm[0]))
+
+    print(f"{len(rows()) + len(rows(NAMES))} corrections: {todo} to apply, {done} already in the file")
     if gone:
         print(f"{len(gone)} codes are no longer in the tariff: {', '.join(gone[:8])}{' …' if len(gone) > 8 else ''}")
     if moved:
@@ -89,6 +112,8 @@ def main():
         if after != before:
             moved = next(i for i, (x, y) in enumerate(zip(before, after)) if x != y)
             raise SystemExit(f"refusing to write: line {lines[moved][0]} changed outside its English")
+        if {c: v[1:] for c, v in names.items()} != names_before:
+            raise SystemExit("refusing to write: a whole description changed outside its English")
         FILE.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
         print(f"written {FILE.relative_to(ROOT)}")
     raise SystemExit(1 if gone or moved else 0)
