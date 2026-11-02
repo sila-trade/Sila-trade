@@ -4,19 +4,19 @@ Two platforms since 2 November. **Production** (`sila-trading.com`) runs `main`;
 runs `sila-redesign`; work collects on the work branch first. This page says what each one runs and what waits, and is
 updated with every release.
 
-## Now (2 November, 13:00 UTC)
+## Now (2 November, 13:45 UTC)
 
 | | Branch | Commit live | What it carries |
 |---|---|---|---|
 | **Production** | `main` (at 75fa2d6c) | 75fa2d6c (app); sign-in 90c77dda | Batches A, B and C on the release of 2 November morning: D56–D63, the Arabic sweep, its public pages open to search engines |
-| **Test** | `sila-redesign` | 75fa2d6c (app); sign-in 90c77dda | Production's code (Test hidden from search engines) |
-| **Work branch** | `wip/library-2026-10-30` | (batch D, below) | Test's + batch D |
+| **Test** | `sila-redesign` | 4e6089ca (app); sign-in 90c77dda | Production's code + batch D (Test hidden from search engines) |
+| **Work branch** | `wip/library-2026-10-30` | (not deployed) | Test's + the link preview card and phone icon, the run driver's fixes since batch D |
 
 ## Waiting for Production, in order
 
 | Batch | Commit | Fixes | CI release run | On Test | Owner checked |
 |---|---|---|---|---|---|
-| D | (this commit) | The language menu and the public site in Russian (owner, 2 Nov); D64 (the sooner due date leads a party's list); D65 (four fish-fillet names in English); the bank-release wording (D66's eBL part withdrawn by the owner: an eBL file takes its bill only from Sila until Sila connects to other eBL platforms); the run driver's fixes; the broker deck | started | | Russian screens to send |
+| D | (this commit) | The language menu and the public site in Russian (owner, 2 Nov); D64 (the sooner due date leads a party's list); D65 (four fish-fillet names in English); the bank-release wording (D66's eBL part withdrawn by the owner: an eBL file takes its bill only from Sila until Sila connects to other eBL platforms); the run driver's fixes; the broker deck | passed (run 202) | yes (13:40) | Russian screens sent; ships with what Test runs when the owner says |
 
 Each batch includes the ones above it. Production takes one commit, never a mix.
 
