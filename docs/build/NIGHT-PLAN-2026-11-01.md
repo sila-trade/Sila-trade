@@ -41,7 +41,7 @@ once, no decorative labels, finished work on one line, nothing cut, no English o
 | # | Stage | Status |
 |---|---|---|
 | 0 | Plan recorded, restart pointer, local stack on the live build, defect log | done |
-| 1 | Customs core: the pre-arrival desk (filters, ranks, the review tick), the file as an officer sees it (signals, value and duty, documents, questions to the broker, review), the head's view, arrival, the declaration, release, the file leaving the desk; look-up by container, bill and certificate; the public check of a document by number | in progress |
+| 1 | Customs core: the pre-arrival desk (filters, ranks, the review tick), the file as an officer sees it (signals, value and duty, documents, questions to the broker, review), the head's view, arrival, the declaration, release, the file leaving the desk; look-up by container, bill and certificate; the public check of a document by number | done |
 | 2 | Customs team: officer and head menus, the join link, the e-mailed link, approving and refusing, a new officer's first sign-in and abilities, removal, access log, the monthly brief, the morning e-mail | |
 | 3 | The broker: home, inviting a client (the client registers and signs the appointment), files and requests, a file taken on, documents, customs' questions answered, the declaration sheet, filing in MicroClear and marking released, the package, papers, library, team and licensed broker, messages | |
 | 4 | The importer with its supplier, forwarder and line on links: opening a file, the documents, a planted defect returned and corrected, releasing to the broker and customs, messages, closing a file (deleted and cancelled) | |
@@ -109,3 +109,6 @@ above say.
 - 00:25 UTC. The machine restarted at 23:57 UTC; stack restarted from the steps. D16 built (owner: yes, a small note,
   only tests no document answers); every walk green. D19 fixed (holder, remitting bank, desk counts, the bank's name).
   D20 left (owner). Next: stage 1's rest (release, the desk after, look-up, public check), then stages 2-8.
+- 00:45 UTC. Stage 1 done: filing recorded, release marked, the file off the desk, look-up by bill number, the public
+  check (found and not found). Defects 1-21 logged; open for the owner: none (D19 sweep continues in every stage).
+  Next: stage 2, the customs team.
