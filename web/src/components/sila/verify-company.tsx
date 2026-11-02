@@ -77,7 +77,7 @@ export function VerifyCompany({ me, className, onLink, footer }: { me: Me; class
         {footer && <div className="border-t border-line px-5 py-4">{footer}</div>}
       </Card>
       <Modal open={open && !sign} onClose={() => setOpen(false)} wide title={ta("Verify your company", "وثّقوا شركتكم", "وثّق شركتكم")}
-        footer={<><button onClick={() => setOpen(false)} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button><button disabled={!ready} onClick={() => setSign(true)} className={btn.primary}>{ta("Review and sign", "راجعوا ووقّعوا", "راجع ووقّع")}</button></>}>
+        footer={<><button onClick={() => setOpen(false)} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button><button disabled={!ready} onClick={() => setSign(true)} className={btn.primary}>{ta("Review and sign", "راجعوا ووقّعوا", "راجعوا ووقّعوا")}</button></>}>
         <div className="space-y-5 text-[13px]">
           <fieldset>
             <legend className="mb-2 font-medium">{tx("Your registry extract", "مستخرج السجل التجاري")}</legend>
@@ -86,8 +86,8 @@ export function VerifyCompany({ me, className, onLink, footer }: { me: Me; class
               <div className="mb-3 flex items-center justify-between gap-3 rounded-xl border border-line bg-surface-2 px-4 py-2.5"><span className="font-medium">{file?.name ?? ta("The extract you gave", "المستخرج الذي قدّمتموه", "المستخرج الذي قدّمته")}</span><button onClick={() => input.current?.click()} className="text-[12.5px] font-medium text-accent-text">{tx("Another file", "ملف آخر")}</button></div>
             ) : (
               <div className="mb-3 flex flex-wrap gap-2">
-                <button onClick={() => input.current?.click()} className={btn.secondary}><FileUp className="size-4" />{ta("Choose the file", "اختاروا الملف", "اختر الملف")}</button>
-                {!LIVE && <button onClick={() => { setFile({ name: "Registry extract.pdf" }); set({ registryNo: f.registryNo || "1010" + o.id.length + "48821", authority: f.authority || tx(`Company registry, ${country}`, `سجل الشركات، ${country}`), issued: kwDay(Date.now()) }); }} className={btn.secondary}><Sparkles className="size-4" />{ta("Use an example document", "استخدموا مستنداً مثالاً", "استخدم مستنداً مثالاً")}</button>}
+                <button onClick={() => input.current?.click()} className={btn.secondary}><FileUp className="size-4" />{ta("Choose the file", "اختاروا الملف", "اختاروا الملف")}</button>
+                {!LIVE && <button onClick={() => { setFile({ name: "Registry extract.pdf" }); set({ registryNo: f.registryNo || "1010" + o.id.length + "48821", authority: f.authority || tx(`Company registry, ${country}`, `سجل الشركات، ${country}`), issued: kwDay(Date.now()) }); }} className={btn.secondary}><Sparkles className="size-4" />{ta("Use an example document", "استخدموا مستنداً مثالاً", "استخدموا مستنداً مثالاً")}</button>}
               </div>
             )}
             {failed && <p role="alert" className="mb-2 text-[12.5px] text-bad">{ta("That couldn't be uploaded. Use one PDF, or photos of its pages, under 25 MB.", "تعذّر الرفع. استخدموا ملف PDF واحداً أو صور صفحاته، بحجم أقل من 25 ميغابايت.", "تعذّر الرفع. استخدم ملف PDF واحداً أو صور صفحاته، بحجم أقل من 25 ميغابايت.")}</p>}
@@ -123,7 +123,7 @@ export function VerifyCompany({ me, className, onLink, footer }: { me: Me; class
             <div className="mt-3 flex items-center justify-between gap-3 rounded-xl border border-line bg-surface-2 px-4 py-2.5">
               <span><span className="font-medium">{letter?.name ?? (given?.letter ? ta("The bank's letter you gave", "خطاب البنك الذي قدّمتموه", "خطاب البنك الذي قدّمته") : tx("Letter from your bank", "خطاب من بنككم"))}</span>
                 {!letter && !given?.letter && <span className="block text-[12px] text-muted">{tx("Confirming the account is in the company's name", "يؤكد أن الحساب باسم الشركة")}</span>}</span>
-              <button onClick={() => letterInput.current?.click()} className="shrink-0 text-[12.5px] font-medium text-accent-text">{letter || given?.letter ? tx("Another file", "ملف آخر") : ta("Choose the file", "اختاروا الملف", "اختر الملف")}</button>
+              <button onClick={() => letterInput.current?.click()} className="shrink-0 text-[12.5px] font-medium text-accent-text">{letter || given?.letter ? tx("Another file", "ملف آخر") : ta("Choose the file", "اختاروا الملف", "اختاروا الملف")}</button>
             </div>
             <input ref={letterInput} type="file" multiple className="hidden" accept=".pdf,image/*" onChange={async (e) => {
               const xs = Array.from(e.target.files ?? []);

@@ -236,7 +236,7 @@ function Back({ me, path }: { me: Me; path: string }) {
   const atHome = path === home;
   const to = !atHome ? `${home}/` : !session?.scope && (!LIVE || seats > 1) ? "/workspaces/" : null;
   if (!to) return null;
-  const label = to === "/workspaces/" ? (lang === "ar" ? "اختر الشركة" : "Choose company") : lang === "ar" ? "رجوع" : "Back";
+  const label = to === "/workspaces/" ? (lang === "ar" ? "اختاروا الشركة" : "Choose company") : lang === "ar" ? "رجوع" : "Back";
   return (
     <Link href={to} aria-label={label} title={label} className="-ms-1 flex shrink-0 items-center gap-1.5 rounded-lg p-2 text-[13px] font-medium text-muted hover:bg-surface-2 hover:text-fg">
       <ArrowLeft className="size-5 rtl:-scale-x-100" /><span className="hidden sm:inline">{label}</span>

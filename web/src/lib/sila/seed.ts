@@ -422,9 +422,16 @@ function seedWorld(nowIso: string): State {
   st.audit = [
     { at: at(0, 8), who: b("Mona Al-Kandari (Al-Mirqab)", "منى الكندري (المرقاب)"), what: b("Prepared the declaration for SF-26-0398", "أعدّت البيان للملف SF-26-0398"), ws: "broker" },
     { at: at(-1, 11), who: b("Fatima Al-Mutawa (Gulf Horizon)", "فاطمة المطوع (الأفق الخليجي)"), what: b("Opened SF-26-0412 and shared it with customs", "فتحت الملف SF-26-0412 وشاركته مع الجمارك"), ws: "trade" },
-    { at: at(-3, 10), who: b("Noura Al-Mutairi (Customs)", "نورة المطيري (الجمارك)"), what: b("Reviewed SF-26-0377 before arrival", "راجعت الملف SF-26-0377 قبل الوصول"), ws: "customs", post: "shuwaikh" },
     { at: at(-39), who: b("Mariam Al-Ali (Sila)", "مريم العلي (صلة)"), what: b("Verified Siam Tyre Industry", "وثّقت سيام للإطارات"), ws: "admin" },
   ];
+  // what the pre-arrival desk did on the seeded files, as each post's access log has it (Noura opened each pack, then
+  // marked it reviewed), so the log and the officers' activity agree
+  for (const x of st.shipments) if (x.customs.reviewed) {
+    const who = b("Noura Al-Mutairi (Customs)", "نورة المطيري (الجمارك)"), when = x.customs.reviewed.at;
+    st.audit.push({ at: when, who, what: b(`Marked ${x.id} reviewed before arrival`, `علّمت ${x.id} مراجَعاً قبل الوصول`), ws: "customs", post: x.post },
+      { at: when, who, what: b(`Opened the pack for ${x.id}`, `فتحت ملف ${x.id}`), ws: "customs", post: x.post });
+  }
+  st.audit.sort((p, q) => q.at.localeCompare(p.at));
   // each customs post's own way of working, as its head set it: the notice it asks before arrival
   const set = (by: string) => ({ at: at(-20, 9), by });
   st.posts = {

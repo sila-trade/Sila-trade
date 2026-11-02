@@ -100,7 +100,7 @@ export function SiteHeader({ overlay = false }: { overlay?: boolean }) {
           ))}
         </nav>
         <div className="ms-auto flex items-center gap-1">
-          <Link href="/verify/" className="hidden rounded-lg px-3 py-2 text-small font-medium text-navy-800/75 hover:text-fg xl:inline-flex">{tx("Verify a document", "تحقق من مستند")}</Link>
+          <Link href="/verify/" className="hidden rounded-lg px-3 py-2 text-small font-medium text-navy-800/75 hover:text-fg xl:inline-flex">{tx("Verify a document", "التحقق من مستند")}</Link>
           <LangToggle className="rounded-lg text-navy-800/80 hover:bg-white/70 max-sm:min-h-11" />
           {!s && <Link href="/login/" className="hidden rounded-lg px-3 py-2 text-small font-medium text-navy-800/75 hover:text-fg sm:inline-flex">{tx("Sign in", "تسجيل الدخول")}</Link>}
           <span className="ms-1">{cta}</span>
@@ -136,7 +136,7 @@ export function SiteHeader({ overlay = false }: { overlay?: boolean }) {
                 </div>
               );
             })}
-            <Link href="/verify/" className="flex min-h-14 items-center text-[16px] font-semibold text-fg">{tx("Verify a document", "تحقق من مستند")}</Link>
+            <Link href="/verify/" className="flex min-h-14 items-center text-[16px] font-semibold text-fg">{tx("Verify a document", "التحقق من مستند")}</Link>
           </nav>
           <div className="grid grid-cols-2 gap-2 border-t border-line bg-white px-5 py-3">
             {s ? (

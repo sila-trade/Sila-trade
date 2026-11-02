@@ -116,7 +116,7 @@ export function SendElsewhere({ doc, ship, me }: { doc: Doc; ship: Shipment; me:
           <div className="flex flex-wrap gap-2">
             {problems?.length === 0 && (found
               ? <button onClick={() => setSigning(true)} className={btn.primary}><Send className="size-4" />{tx(`Send to ${found}`, `أرسلوا إلى ${found}`)}</button>
-              : <button disabled={!code.trim() || busy} onClick={check} className={btn.primary}>{busy ? tx("Asking…", "جارٍ السؤال…") : tx("Check the party", "تحقق من الطرف")}</button>)}
+              : <button disabled={!code.trim() || busy} onClick={check} className={btn.primary}>{busy ? tx("Asking…", "جارٍ السؤال…") : tx("Check the party", "تحققوا من الطرف")}</button>)}
             <button onClick={() => setOpen(false)} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>
           </div>
         </div>

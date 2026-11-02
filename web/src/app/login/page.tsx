@@ -61,7 +61,7 @@ export default function LoginPage() {
                 {t("verifyDoc")}<ArrowUpRight className="size-3.5 rtl:-scale-x-100" />
               </Link>
               {LIVE
-                ? <Link href="/register/" className="font-medium text-muted hover:text-fg">{lang === "ar" ? "جديد على صلة؟ سجّل شركتكم" : "New to Sila? Register your company"}</Link>
+                ? <Link href="/register/" className="font-medium text-muted hover:text-fg">{lang === "ar" ? "لا حساب لكم في صلة؟ سجّلوا شركتكم" : "New to Sila? Register your company"}</Link>
                 : <Link href="/contact/" className="font-medium text-muted hover:text-fg">{lang === "ar" ? "جديد على صلة؟ تواصل معنا" : "New to Sila? Talk to us"}</Link>}
             </div>
           </div>

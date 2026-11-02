@@ -2,12 +2,11 @@
 import { useTx } from "@/components/sila/bits";
 import { postOf, sharedAt } from "@/components/sila/customs";
 import { JoinCards } from "@/components/sila/join-link";
-import { TeamCard } from "@/components/sila/team";
+import { TeamCard, teamShown } from "@/components/sila/team";
 import { Card, CardHeader, Empty, PageHeader, TabBar, useHashTab } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
 import { POSTS } from "@/lib/sila/catalog";
 import { useMe } from "@/lib/sila/me";
-import { teamOf } from "@/lib/sila/roles";
 import { useT } from "@/components/i18n-provider";
 import { arN } from "@/lib/i18n";
 
@@ -28,7 +27,8 @@ export default function Officers() {
   );
   const st = me.st;
   const files = sharedAt(st, postOf(me));
-  const people = teamOf(st, me.person);
+  // (as the officers card lists them: the post's team and the officers at no post)
+  const people = teamShown(me);
   const log = st.audit.filter((a) => a.ws === "customs" && a.post === postOf(me));
   return (
     <>
@@ -62,7 +62,7 @@ export default function Officers() {
       )}
       {tab === "log" && (
         <Card className="max-w-3xl">
-          <CardHeader title={tx("Access log", "سجل الاطلاع")} count={log.length} sub={tx("Visible to the trader", "يراه التاجر")} />
+          <CardHeader title={tx("Access log", "سجل الاطلاع")} count={log.length} sub={tx("Every file opened, and every change to who has access", "كل ملف فُتح، وكل تغيير فيمن لهم صلاحية")} />
           {log.length === 0 ? <Empty icon="verify" title={tx("Nothing logged yet", "لا شيء مسجّل بعد")} /> : (
             <ul className="divide-y divide-line text-[12.5px]">
               {log.slice(0, 50).map((a, i) => <li key={i} className="px-5 py-2.5"><div className="text-fg">{L(a.what)}</div><div className="text-[12px] text-faint">{L(a.who)} · {fmtDate(a.at, lang, true)}</div></li>)}

@@ -10,6 +10,15 @@ import { Badge, btn, Card, CardHeader, cx, field, label, useConfirm } from "../u
 import { useTx } from "./bits";
 
 /**
+ * The people a team card lists: the person's team, and for a head at a customs post also the officers at no post (those
+ * who joined from a colleague's link, who may work at headquarters; Sila doesn't place them).
+ */
+export function teamShown(me: Me) {
+  const unplaced = me.ws === "customs" && me.admin && me.person.post ? Object.values(me.st.people).filter((x) => x.org === me.org.id && !x.left && !x.post && !isAdmin(x)) : [];
+  return [...teamOf(me.st, me.person), ...unplaced];
+}
+
+/**
  * The people who work together in Sila: a company's team, or for customs the officers of one post. Everyone works all
  * of the company's files; an admin (the head, at a customs post) adds and removes people, and at a brokerage a
  * licensed broker approves declarations.
@@ -21,8 +30,8 @@ export function TeamCard({ me }: { me: Me }) {
   const customs = me.ws === "customs", broker = me.ws === "broker";
   // (a head at a post also sees, and may remove, the officers at no post: those who joined from a colleague's link, who
   // may work at headquarters; Sila doesn't place them)
-  const unplaced = customs && me.admin && me.person.post ? Object.values(me.st.people).filter((x) => x.org === me.org.id && !x.left && !x.post && !isAdmin(x)) : [];
-  const people = [...teamOf(me.st, me.person), ...unplaced].sort((a, b) => Number(!!b.admin) - Number(!!a.admin) || Number(!!b.licence) - Number(!!a.licence));
+  const unplaced = teamShown(me).filter((x) => !x.post);
+  const people = teamShown(me).sort((a, b) => Number(!!b.admin) - Number(!!a.admin) || Number(!!b.licence) - Number(!!a.licence));
   const post = customs && me.person.post ? POSTS[me.person.post] : undefined;
 
   const blank = { name: "", email: "", title: "", admin: false, licensed: false, licence: "" };

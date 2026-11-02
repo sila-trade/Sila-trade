@@ -58,7 +58,7 @@ export const FAQ: FaqItem[] = [
   { id: "verify", for: ["general", "customs", "banks"],
     q: b("Can someone outside Sila verify a document?", "هل يستطيع شخص من خارج صلة التحقق من مستند؟"),
     a: b("Yes. Anyone can verify a Sila document by its number or the file itself, without an account.", "نعم. يستطيع أي شخص التحقق من مستند صلة برقمه أو بملفه نفسه، دون حساب."),
-    link: { href: "/verify/", label: b("Verify a document", "تحقق من مستند") } },
+    link: { href: "/verify/", label: b("Verify a document", "التحقق من مستند") } },
   { id: "forwarder-clients", for: ["logistics"],
     q: b("Can a forwarder submit for many clients?", "هل يستطيع وكيل الشحن التقديم لعدة عملاء؟"),
     a: b("Yes. A forwarder submits transport documents into each client's file it is part of, by sea, air and land, and sees every file's status in one list.", "نعم. يقدّم وكيل الشحن مستندات النقل في ملف كل عميل هو طرف فيه، بحراً وجواً وبراً، ويرى حالة كل الملفات في قائمة واحدة.") },

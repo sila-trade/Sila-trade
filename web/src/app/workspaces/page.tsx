@@ -84,7 +84,7 @@ function Workspaces() {
 
       <div className="mx-auto max-w-[1200px] px-4 pb-16 pt-10 sm:px-8">
         <div className="rise max-w-2xl">
-          <h1 className="title text-[24px] text-fg sm:text-[28px]">{customsOnly ? (lang === "ar" ? "اختر المركز الجمركي" : "Choose a customs post") : lang === "ar" ? "اختر مساحة العمل" : "Choose a workspace"}</h1>
+          <h1 className="title text-[24px] text-fg sm:text-[28px]">{customsOnly ? (lang === "ar" ? "اختاروا المركز الجمركي" : "Choose a customs post") : lang === "ar" ? "اختاروا مساحة العمل" : "Choose a workspace"}</h1>
           <p className="mt-2 text-[14px] leading-relaxed text-muted">
             {customsOnly
               ? (lang === "ar" ? "تعمل الجمارك مركزاً بمركز: الملفات التي يرسلها التجار قبل الوصول، والأسئلة إلى المستورد ومخلّصه، وأرقام المركز. ويغطي مكتب ما قبل الوصول كل المراكز." : "Customs works post by post: the files traders send before arrival, questions to the importer's side, and the post's numbers. The pre-arrival desk covers every post.")
@@ -122,7 +122,7 @@ function Workspaces() {
         </div>
         {!customsOnly && <p className="mt-6 text-[13.5px] text-muted">
           {lang === "ar" ? "شركة تجارية أو مكتب تخليص جديد؟ " : "A new trading company or brokerage? "}
-          <Link href="/register/" className="font-medium text-accent-text">{lang === "ar" ? "سجّل شركتكم" : "Register your company"}</Link>
+          <Link href="/register/" className="font-medium text-accent-text">{lang === "ar" ? "سجّلوا شركتكم" : "Register your company"}</Link>
         </p>}
       </div>
     </main>
@@ -199,7 +199,7 @@ function Seats() {
         </div>
       </header>
       <div className="mx-auto max-w-[1200px] px-4 pb-16 pt-10 sm:px-8">
-        <h1 className="title text-[24px] text-fg sm:text-[28px]">{lang === "ar" ? "اختر الجهة" : "Choose where to work"}</h1>
+        <h1 className="title text-[24px] text-fg sm:text-[28px]">{lang === "ar" ? "اختاروا الجهة" : "Choose where to work"}</h1>
         {me.seats.length > 0 ? (
           <div className="mt-8 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {companies.map((x) => card(x, false))}
@@ -216,7 +216,7 @@ function Seats() {
             )}
           </div>
         ) : !invitations.length && (
-          <p className="mt-3 max-w-xl text-[14px] text-muted">{lang === "ar" ? "حسابكم ليس مرتبطاً بأي شركة بعد. " : "Your account isn't part of a company yet. "}<Link href="/register/" className="font-medium text-accent-text">{lang === "ar" ? "سجّل شركتكم" : "Register your company"}</Link></p>
+          <p className="mt-3 max-w-xl text-[14px] text-muted">{lang === "ar" ? "حسابكم ليس مرتبطاً بأي شركة بعد. " : "Your account isn't part of a company yet. "}<Link href="/register/" className="font-medium text-accent-text">{lang === "ar" ? "سجّلوا شركتكم" : "Register your company"}</Link></p>
         )}
         {invitations.length > 0 && (
           <>

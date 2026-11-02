@@ -112,7 +112,7 @@ export function LedgerTimeline({ events, history }: { events: LedgerEvent[]; his
           className="ms-auto inline-flex items-center gap-1.5 rounded-lg border border-line-strong bg-surface-solid px-2.5 py-1 text-[12.5px] font-medium text-fg transition hover:bg-ice-50 disabled:opacity-60"
         >
           {phase === "checking" ? <LoaderCircle className="size-3.5 animate-spin" /> : <ShieldCheck className="size-3.5 text-sea-500" />}
-          {phase === "checking" ? tx("Verifying…", "جارٍ التحقق…") : tx("Check the history", "تحقق من السجل")}
+          {phase === "checking" ? tx("Verifying…", "جارٍ التحقق…") : tx("Check the history", "تحققوا من السجل")}
         </button>
       </div>
 

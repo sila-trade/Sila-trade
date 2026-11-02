@@ -149,7 +149,7 @@ export function OwnChecks({ me, onLink }: { me: Me; onLink?: boolean }) {
               <button onClick={() => setOpen(false)} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>
             </div>
           </div>
-        ) : onLink && LIVE ? <p className="text-[12.5px] text-muted">{ta("To change the bank account on your invoices, ", "لتغيير الحساب المصرفي في فواتيركم، ", "لتغيير الحساب المصرفي في فواتيركم، ")}<Link href="/trade/settings/" className="font-medium text-accent-text">{ta("sign in to your workspace", "سجّلوا الدخول إلى مساحة عملكم", "سجّل الدخول إلى مساحة عملكم")}</Link>.</p>
+        ) : onLink && LIVE ? <p className="text-[12.5px] text-muted">{ta("To change the bank account on your invoices, ", "لتغيير الحساب المصرفي في فواتيركم، ", "لتغيير الحساب المصرفي في فواتيركم، ")}<Link href="/trade/settings/" className="font-medium text-accent-text">{ta("sign in to your workspace", "سجّلوا الدخول إلى مساحة عملكم", "سجّلوا الدخول إلى مساحة عملكم")}</Link>.</p>
           : <button onClick={() => { setBank(o.kyb?.given?.bank ?? ""); setIban(o.kyb?.given?.iban ?? ""); setOpen(true); }} className={btn.secondary}>{ta("Change the bank account on your invoices", "غيّروا الحساب المصرفي في فواتيركم", "غيّر الحساب المصرفي في فواتيركم")}</button>}
       </div>
     </Card>

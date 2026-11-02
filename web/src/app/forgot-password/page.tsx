@@ -20,7 +20,7 @@ export default function ForgotPassword() {
   };
   return (
     <AuthPage title={tx("Set a new password", "عيّنوا كلمة مرور جديدة")} sub={tx("Sila e-mails you a link that works for one hour.", "ترسل إليكم صلة رابطاً صالحاً لمدة ساعة.")}>
-      {sent ? <Done title={tx("Check your e-mail", "تحقق من بريدكم")}><p className="mt-1 text-muted">{tx("If an account uses that address, the link is on its way.", "إن كان هناك حساب بهذا العنوان فالرابط في الطريق.")}</p></Done> : (
+      {sent ? <Done title={tx("Check your e-mail", "تحققوا من بريدكم")}><p className="mt-1 text-muted">{tx("If an account uses that address, the link is on its way.", "إن كان هناك حساب بهذا العنوان فالرابط في الطريق.")}</p></Done> : (
         <form onSubmit={submit} className="space-y-4" noValidate>
           <Problem text={problem} />
           <div><label htmlFor="email" className={label}>{tx("E-mail", "البريد الإلكتروني")}</label><input id="email" name="email" type="email" autoComplete="username" required autoFocus className={cx(field, "ltr")} /></div>

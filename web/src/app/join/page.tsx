@@ -74,7 +74,7 @@ function Inner() {
             {link.domain && !link.email && <p className="mt-1 text-[12px] text-muted">{tx(`Addresses at ${link.domain} only.`, `العناوين في ${link.domain} فقط.`)}</p>}</div>
           <div><label htmlFor="title" className={label}>{tx("Job title (optional)", "المسمى الوظيفي (اختياري)")}</label><input id="title" name="title" maxLength={120} className={field} /></div>
           <button type="submit" disabled={pending} className={cx(btn.primary, "w-full py-2.5")}>{pending && <Loader2 className="size-4 animate-spin" />}{tx("Send the ask", "أرسلوا الطلب")}</button>
-          <p className="text-[12px] text-faint">{tx(`The link works until ${fmtDate(link.until, "en")}.`, `يعمل الرابط حتى ${fmtDate(link.until, "ar")}.`)}</p>
+          <p className="text-[12px] text-faint">{tx(`The link works until ${fmtDate(link.until, "en")}.`, `الرابط صالح حتى ${fmtDate(link.until, "ar")}.`)}</p>
         </form>
       )}
       {!link && !problem && <p className="inline-flex items-center gap-2 text-[13px] text-muted"><Loader2 className="size-4 animate-spin" />{tx("One moment…", "لحظة…")}</p>}

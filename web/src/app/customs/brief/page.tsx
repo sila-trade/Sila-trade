@@ -15,7 +15,7 @@ import { useMe } from "@/lib/sila/me";
 import type { Brief as Kept } from "@/lib/sila/types";
 import { useT } from "@/components/i18n-provider";
 import { TermHelp } from "@/components/sila/explain";
-import { arDaysOf, arFilesOf, arN, arProblems, enDays } from "@/lib/i18n";
+import { arDaysOf, arFilesOf, arN, enDays } from "@/lib/i18n";
 
 /**
  * The integrity brief for the head of the post: numbers Kuwait doesn't have today (07 §8.2). Every figure is counted
@@ -74,7 +74,7 @@ export default function Brief() {
             <CardHeader title={tx("Summary", "الخلاصة")} />
             <ul className="space-y-2 px-5 py-4 text-[13.5px] leading-relaxed text-fg">
               <li>· {tx(`Files were sent ${enDays(avg)} before arrival on average.`, `أُرسلت الملفات قبل الوصول بمتوسط ${arDaysOf(avg)}.`)}</li>
-              <li>· {tx(`The checks found ${totalCaught} document problem${totalCaught === 1 ? "" : "s"} before declaration.`, `وجدت الفحوص قبل البيان ${arProblems(totalCaught)} في المستندات.`)}</li>
+              <li>· {tx(`The checks found ${totalCaught} document problem${totalCaught === 1 ? "" : "s"} before declaration.`, `كشفت الفحوص قبل البيان عن ${arN(totalCaught, ["مشكلة واحدة", "مشكلتين", "مشكلات", "مشكلة"])} في المستندات.`)}</li>
               {stake > 0 && <li>· {tx(`About ${HOME.currency.code} ${stake.toLocaleString("en-GB")} of duty rests on ${staked} file${staked === 1 ? "" : "s"}: invoice values well under Kuwait's imports of the same goods (UN Comtrade) or under the export declaration, and duty-free origins the certificate doesn't back.`, `نحو ${stake.toLocaleString("en-GB")} ${HOME.currency.ar} من الرسوم في ${arFilesOf(staked)}: قيم فواتير دون واردات الكويت من السلع نفسها بكثير (UN Comtrade) أو دون بيان التصدير، ومنشأ معفى لا تُثبته الشهادة.`)}</li>}
               {g.invoices > 0 && <li>· {tx(`${g.signedByVerified} of ${g.invoices} invoices were signed by a verified exporter.`, `${g.signedByVerified} من ${arN(g.invoices, ["فاتورة واحدة", "فاتورتين", "فواتير", "فاتورة"])} وقّعها مصدّر موثّق.`)}</li>}
               {onHold.length > 0 && <li>· {tx(`Verification on hold: ${onHold.map((o) => o.short.en).join(", ")}, after a change Sila is checking again.`, `التوثيق معلّق: ${onHold.map((o) => o.short.ar).join("، ")}، بعد تغيير تعيد صلة التحقق منه.`)}</li>}

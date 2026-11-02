@@ -325,7 +325,7 @@ export function addInvoice(st: State, a: Actor, shipId: string, from?: string | 
   else need(canAddInvoice(st, a, s), "not_now", "The importer, its broker or the supplier adds an invoice, before the declaration is approved", "يضيف الفاتورةَ المستوردُ أو مخلّصه أو المورد، قبل اعتماد البيان");
   const sup = !other ? undefined : typeof from === "string" ? (nameable(st, from, "exporter") || s.suppliers?.includes(from) ? from : undefined)
     : from!.name.trim() && from!.email.trim() ? inviteOrg(st, a, from!.name.trim(), from!.country || s.origin.country, from!.email.trim(), "exporter") : undefined;
-  need(!other || (sup && sup !== s.exporter && !partiesOf({ ...s, suppliers: [] }).includes(sup)), "not_a_supplier", "Pick the supplier from your list, or invite it by its e-mail", "اختر المورد من قائمتك، أو ادعُه ببريده الإلكتروني");
+  need(!other || (sup && sup !== s.exporter && !partiesOf({ ...s, suppliers: [] }).includes(sup)), "not_a_supplier", "Pick the supplier from your list, or invite it by its e-mail", "اختاروا المورد من قائمتكم، أو ادعوه ببريده الإلكتروني");
   const first = (type: DocType) => s.checklist.find((i) => i.type === type && !i.part && !i.question);
   // (the first invoice's packing list, or, where that invoice stood for it, Customs Instruction 43/2024, the rule's: the
   // next invoice's is owed until that invoice is in, repack)
@@ -1003,7 +1003,7 @@ export function nameSupplier(st: State, a: Actor, shipId: string, pick: string |
   need(!s.exporter && !s.cancelled, "has_supplier", "This file has its supplier: correct the details to change it", "لهذا الملف مورّده: صحّحوا التفاصيل لتغييره");
   const id = typeof pick === "string" ? (nameable(st, pick, "exporter") ? pick : undefined)
     : pick.name.trim() && pick.email.includes("@") && pick.country ? inviteOrg(st, a, pick.name.trim(), pick.country, pick.email.trim()) : undefined;
-  need(id && id !== a.org, "not_a_supplier", "Pick the supplier from your list, or invite it by its e-mail", "اختر المورد من قائمتك، أو ادعُه ببريده الإلكتروني");
+  need(id && id !== a.org, "not_a_supplier", "Pick the supplier from your list, or invite it by its e-mail", "اختاروا المورد من قائمتكم، أو ادعوه ببريده الإلكتروني");
   // what the supplier sends (and, with no forwarder, the transport document) is now its own
   swapParty(st, s, "", id);
   s.exporter = id;
@@ -2286,7 +2286,7 @@ export function addDocument(st: State, a: Actor, shipId: string, type: DocType, 
   // past the declaration only the banks' side adds to the file, for the credit or collection it still runs
   if (!onBanksSide(s, a.org)) stillOpen(s);
   need(isParty(s, a.org), "not_on_file", "Only the parties on the file add documents to it", "لا يضيف المستندات إلى الملف إلا أطرافه");
-  need(fabricating() || entered?.number?.trim(), "no_number", "Give the document's own number, as it is printed on it", "أدخل رقم المستند كما هو مطبوع عليه");
+  need(fabricating() || entered?.number?.trim(), "no_number", "Give the document's own number, as it is printed on it", "أدخلوا رقم المستند كما هو مطبوع عليه");
   lawStated(st, s, type, entered);
   // a new version of a document the company added itself (a corrected insurance certificate, say): it replaces the
   // latest one, and goes to whoever had it
@@ -2811,7 +2811,7 @@ function termsNamed(s: Shipment, t: NonNullable<Correction["terms"]>) {
   // CIP (Incoterms 2020): as the file opens, so as it is corrected (setCarriage holds the same from the other side)
   need(s.mode === "sea" || !INCOTERM_RULES[rule as keyof typeof INCOTERM_RULES]?.seaOnly, "terms_by_sea", `${rule} is for goods by sea (Incoterms 2020): by ${s.mode === "air" ? "air" : "road"}, FCA, CPT or CIP`,
     `${rule} للبضاعة المنقولة بحراً (إنكوترمز 2020): ${s.mode === "air" ? "جواً" : "براً"} يُستعمل FCA أو CPT أو CIP`);
-  need(!t.code || placeCheck(t.code) !== null, "place_from_list", "Pick the delivery terms' place in UN/LOCODE's list of places", "اختر مكان شرط التسليم من قائمة الأماكن الدولية (UN/LOCODE)");
+  need(!t.code || placeCheck(t.code) !== null, "place_from_list", "Pick the delivery terms' place in UN/LOCODE's list of places", "اختاروا مكان شرط التسليم من قائمة الأماكن الدولية (UN/LOCODE)");
   const arrival = !t.code && /^C/.test(rule) ? POSTS[s.post] : undefined;
   const code = t.code ?? arrival?.locode;
   const place = (t.code ? placeOf(t.code)?.name : undefined) ?? t.place?.trim() ?? arrival?.name.en ?? "";
@@ -2872,7 +2872,7 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
   const gone = (org?: string) => !!org && !!st.orgs[org]?.removed;
   need(!c.exporter || c.exporter === s.exporter || untouched(s, s.exporter) || gone(s.exporter), "supplier_sent", "The supplier has sent documents on this file already: it stays", "أرسل المورد مستندات في هذا الملف بالفعل: يبقى كما هو");
   need(c.forwarder === undefined || (c.forwarder ?? undefined) === s.forwarder || !s.forwarder || untouched(s, s.forwarder) || gone(s.forwarder), "forwarder_sent", "The forwarder has sent documents on this file already: it stays", "أرسل وكيل الشحن مستندات في هذا الملف بالفعل: يبقى كما هو");
-  need(!c.exporter || c.exporter === s.exporter || nameable(st, c.exporter, "exporter"), "not_a_supplier", "Pick the supplier from your list, or invite it by its e-mail", "اختر المورد من قائمتك، أو ادعُه ببريده الإلكتروني");
+  need(!c.exporter || c.exporter === s.exporter || nameable(st, c.exporter, "exporter"), "not_a_supplier", "Pick the supplier from your list, or invite it by its e-mail", "اختاروا المورد من قائمتكم، أو ادعوه ببريده الإلكتروني");
   need(!c.forwarder || c.forwarder === s.forwarder || nameable(st, c.forwarder, "forwarder"), "not_a_forwarder", "Pick the forwarder from the list, or name it by its e-mail", "اختر وكيل الشحن من القائمة، أو اذكره ببريده الإلكتروني");
   need(!c.broker || c.broker === s.broker || inForce(st, s.importer, c.broker), "not_appointed", "That broker isn't appointed by the importer", "هذا المخلّص غير مفوَّض من المستورد");
   // what the shipping agent issues: the arrival notice and the delivery order
@@ -5066,7 +5066,7 @@ export function renewPaper(st: State, a: Actor, type: DocType, file?: DocFile, e
 export function addPaper(st: State, a: Actor, type: DocType, file?: DocFile, entered?: Entered, details?: PaperDetails) {
   need(canKeepPapers(st, a), "not_your_papers", "Only a trading company's or a brokerage's own people keep its papers", "لا يحفظ أوراق الشركة إلا موظفوها");
   need(papersFor(st.orgs[a.org]).includes(type), "not_a_paper", "That isn't one of the company's papers", "هذه ليست من أوراق الشركة");
-  need(fabricating() || (file?.sha256 && entered?.number?.trim()), "no_file", "Upload the paper and give its number", "ارفع الورقة وأدخل رقمها");
+  need(fabricating() || (file?.sha256 && entered?.number?.trim()), "no_file", "Upload the paper and give its number", "ارفعوا الورقة وأدخلوا رقمها");
   paperIds(type, details);
   const cur = st.papers.find((x) => x.org === a.org && x.type === type);
   if (cur) return renewPaper(st, a, type, file, entered, details);
@@ -5400,7 +5400,7 @@ export function recordIndustry(st: State, a: Actor, shipId: string, ref: string,
 export function setOwnEmail(st: State, a: Actor, email: string) {
   need(canSetOwnEmail(st, a), "not_yours", "Only the person sets their own e-mail", "لا يحدّد البريد إلا صاحبه");
   const e = email.trim().toLowerCase();
-  need(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e), "bad_email", "Give a valid e-mail address", "أدخل بريداً إلكترونياً صحيحاً");
+  need(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e), "bad_email", "Give a valid e-mail address", "أدخلوا بريداً إلكترونياً صحيحاً");
   const p = st.people[a.person];
   if (p.email.toLowerCase() === e) return;
   const was = p.email;
@@ -5575,8 +5575,8 @@ export function openJoinLink(st: State, a: Actor, o: { days?: number; domain?: s
   for (const l of j.links) if (l.by === a.person && !l.off) l.off = { at, by: a.person };
   const id = uid("JL");
   j.links.unshift({ id, by: a.person, at, until: new Date(clock() + days * DAY).toISOString(), ...(domain ? { domain } : {}) });
-  audit(st, a, "customs", b(`Made a link for colleagues to ask to join, for ${days} days${domain ? `, from addresses at ${domain}` : ""}`,
-    `أنشأ رابطاً ليطلب الزملاء الانضمام، صالحاً ${days} يوماً${domain ? `، من العناوين في ${domain}` : ""}`));
+  audit(st, a, "customs", b(`Made a link for colleagues to ask to join, for ${enDays(days)}${domain ? `, from addresses at ${domain}` : ""}`,
+    `أنشأ رابطاً ليطلب الزملاء الانضمام، صالحاً لمدة ${arDaysOf(days)}${domain ? `، من العناوين في ${domain}` : ""}`));
   return id;
 }
 
@@ -5605,7 +5605,8 @@ export function askToJoin(st: State, a: Actor, link: string, m: { name: string; 
   need(j.asks.filter((x) => x.link === link && !x.decided).length < JOIN_WAITING, "join_full", "Too many are waiting on this link: speak to whoever sent it", "ينتظر كثيرون على هذا الرابط: راجعوا من أرسله");
   const id = uid("JA"), via = st.people[l!.by]?.name;
   j.asks.unshift({ id, link, name, email, ...(title ? { title } : {}), ...(m.lang ? { lang: m.lang } : {}), at: now() });
-  audit(st, a, "customs", b(`${name} (${email}) asked to join${via ? ` from ${owns(via.en)} link` : " from a link"}`, `طلب ${name} (${email}) الانضمام${via ? ` من رابط ${via.ar}` : " من رابط"}`));
+  // (in the log of the post whose head made the link: the asker has none yet)
+  audit(st, a, "customs", b(`${name} (${email}) asked to join${via ? ` from ${owns(via.en)} link` : " from a link"}`, `طلب ${name} (${email}) الانضمام${via ? ` من رابط ${via.ar}` : " من رابط"}`), st.people[l!.by]?.post);
   for (const h of customsHeads(st, org!.id))
     notify(st, "customs", org!.id, b(`${name} asks to join customs`, `يطلب ${name} الانضمام إلى الجمارك`),
       b(`${name} (${email}${title ? `, ${title}` : ""}) asked${via ? ` from ${owns(via.en)} link` : ""}. Approve or refuse it under Officers and access.`,
@@ -6309,7 +6310,7 @@ export function sendDigests(st: State, _a: Actor) {
       const coming = (post: string) => st.shipments.filter((s) => s.post === post && !s.cancelled && atCustoms(s) && !!s.eta && kwDays(s.eta, day) >= 0 && kwDays(s.eta, day) <= notice(post)).length;
       for (const post of (p.post ? [p.post] : Object.keys(POSTS)).reverse()) {
         const n = notice(post) ? coming(post) : 0;
-        if (n) lines.unshift(b(`${n} file${n > 1 ? "s" : ""} arriving at ${POSTS[post]?.name.en ?? post} in the next ${enDays(notice(post))}`, `يصل إلى ${POSTS[post]?.name.ar ?? post} خلال ${arDaysOf(notice(post))} القادمة: ${arFiles(n)}`));
+        if (n) lines.unshift(b(`${n} file${n > 1 ? "s" : ""} arriving at ${POSTS[post]?.name.en ?? post} in the next ${enDays(notice(post))}`, `يصل إلى ${POSTS[post]?.name.ar ?? post} خلال ${arDaysOf(notice(post))}: ${arFiles(n)}`));
       }
     }
     if (!lines.length) continue;
@@ -7276,7 +7277,7 @@ export function decideVerification(st: State, a: Actor, id: string, approve: boo
     // not confirmed: they keep working on files, without approving declarations
     if (!approve) p.licence = undefined;
     const ws = wsOf(st, v.org);
-    notify(st, ws, v.org, approve ? b(`${owns(p.name.en)} broker licence is confirmed`, `أُكّدت رخصة ${p.name.ar} للتخليص الجمركي`) : b(`${owns(p.name.en)} broker licence was not confirmed`, `لم تُؤكَّد رخصة ${p.name.ar} للتخليص الجمركي`), approve ? b("They can now approve declarations.", "يمكنه الآن اعتماد البيانات.") : b(note || "See the reviewer's note", note || "راجع ملاحظة المراجِع"), "/broker/team/", { mail: "verification" });
+    notify(st, ws, v.org, approve ? b(`${owns(p.name.en)} broker licence is confirmed`, `أُكّدت رخصة ${p.name.ar} للتخليص الجمركي`) : b(`${owns(p.name.en)} broker licence was not confirmed`, `لم تُؤكَّد رخصة ${p.name.ar} للتخليص الجمركي`), approve ? b("They can now approve declarations.", "يمكنه الآن اعتماد البيانات.") : b(note || "See the reviewer's note", note || "راجعوا ملاحظة المراجِع"), "/broker/team/", { mail: "verification" });
     audit(st, a, "admin", b(`${approve ? "Confirmed" : "Did not confirm"} ${owns(p.name.en)} licence (${st.orgs[v.org]?.short.en})`, `${approve ? "أكّد" : "لم يؤكد"} رخصة ${p.name.ar} (${st.orgs[v.org]?.short.ar})`));
     return;
   }
@@ -7329,7 +7330,7 @@ function settled(st: State, v: Verification, approve: boolean, note: string) {
   const o = st.orgs[v.org];
   if (o) { o.verified = approve ? "verified" : "unverified"; if (approve) o.member = true; }
   for (const s of st.shipments) if (partiesOf(s).includes(v.org)) { recheck(st, s); if (approve && o?.kind === "bank") applyCredit(st, s); }
-  if (o) notify(st, wsOf(st, v.org), v.org, approve ? b("Your company is verified", "تم توثيق شركتكم") : b("Verification not approved", "لم يُعتمد التوثيق"), approve ? (o.profile === "exporter" ? b("Every Kuwaiti buyer now sees your documents as verified", "يرى كل المشترين في الكويت مستنداتكم موثّقة") : b("Your documents and files now show your company as verified.", "تظهر شركتكم الآن موثّقة في مستنداتكم وملفاتكم.")) : b(note || "See the reviewer's note", note || "راجع ملاحظة المراجِع"), wsOf(st, v.org) === "broker" ? "/broker/team/" : "/trade/settings/", { mail: "verification" });
+  if (o) notify(st, wsOf(st, v.org), v.org, approve ? b("Your company is verified", "تم توثيق شركتكم") : b("Verification not approved", "لم يُعتمد التوثيق"), approve ? (o.profile === "exporter" ? b("Every Kuwaiti buyer now sees your documents as verified", "يرى كل المشترين في الكويت مستنداتكم موثّقة") : b("Your documents and files now show your company as verified.", "تظهر شركتكم الآن موثّقة في مستنداتكم وملفاتكم.")) : b(note || "See the reviewer's note", note || "راجعوا ملاحظة المراجِع"), wsOf(st, v.org) === "broker" ? "/broker/team/" : "/trade/settings/", { mail: "verification" });
 }
 
 /**

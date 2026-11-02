@@ -67,7 +67,7 @@ export function JoinCards({ me }: { me: Me }) {
               <li key={x.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3">
                 <div className="min-w-0 flex-1 basis-56">
                   <div className="text-[13.5px] font-medium">{x.name}{x.title ? <span className="font-normal text-muted"> · {x.title}</span> : null}</div>
-                  <div className="text-[12.5px] text-muted"><span className="ltr">{x.email}</span> · {tx(`asked ${fmtDate(x.at, "en")}`, `طلب في ${fmtDate(x.at, "ar")}`)}{inviter(x.link) ? tx(` · from ${inviter(x.link)}'s link`, ` · من رابط ${inviter(x.link)}`) : ""}</div>
+                  <div className="text-[12.5px] text-muted"><span className="ltr">{x.email}</span> · {tx(`asked ${fmtDate(x.at, "en")}`, `طلب في ${fmtDate(x.at, "ar")}`)}{inviter(x.link) ? (me.org.joins?.links.find((l) => l.id === x.link)?.by === me.person.id ? tx(" · from your link", " · من رابطكم") : tx(` · from ${inviter(x.link)}'s link`, ` · من رابط ${inviter(x.link)}`)) : ""}</div>
                 </div>
                 <div className="flex gap-2">
                   <button onClick={() => decideJoin(me.actor, x.id, true)} className={btn.primary}>{tx("Approve", "موافقة")}</button>
@@ -104,7 +104,7 @@ export function JoinCards({ me }: { me: Me }) {
             </div>
           </>) : (
             <div className="grid max-w-xl gap-3 sm:grid-cols-2">
-              <div><label className={label} htmlFor="join-days">{tx("Open for", "يعمل لمدة")}</label>
+              <div><label className={label} htmlFor="join-days">{tx("Open for", "مدة صلاحية الرابط")}</label>
                 <select id="join-days" value={days} onChange={(e) => setDays(Number(e.target.value))} className={field}>
                   {DAYS.map((d) => <option key={d} value={d}>{lang === "ar" ? (d === 1 ? "يوم واحد" : `${d} ${d <= 10 ? "أيام" : "يوماً"}`) : `${d} day${d === 1 ? "" : "s"}`}</option>)}
                 </select></div>
