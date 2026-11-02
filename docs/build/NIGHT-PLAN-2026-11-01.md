@@ -164,3 +164,11 @@ above say.
   fridges stopped on the harness (a forwarder's link taken from an earlier file's e-mail; a bank at an address the
   test platform doesn't mail), not the product. Produce found D56: by road under a collection the broker was told to
   approve and sign while the sheet held it for the bank; fixed with a walk check that the two always agree.
+- 06:15 UTC (09:15 Kuwait). D56, D57 and the driver's fixes merged to `sila-redesign` (70906439) and CI's release run
+  started on it, for the test platform only; production stays on 90c77dda. Produce rerun on Test (n1105, the build
+  before D56): the bank now gets its link from its e-mail and takes on the collection, the seller gives its collection
+  instruction, the CMR and the import permit go in, the arrival is updated. It then stopped on the driver: the
+  instruction's block stays open to change it once given ("Save the instruction"), and the driver tried to give it
+  again (fixed, b24f20b3). Noted for the owner, not changed: a given instruction still shows as a full form (finished
+  work collapses to one line), and the seller's list for the bank says "Certificate of origin" where its checklist says
+  "GCC certificate of origin". `sila-trading.com` still serves Test until the owner moves the domain.
