@@ -1210,6 +1210,12 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   const forOwner = it.owner !== a.org && (addsFor(st, s, a, it) || sendsFor(s, a, it));
   const doc = readDocument(s, type, a.org, a.person, now(), { flaws, source: via, number, ...(forOwner ? { issuer: it.owner } : {}) });
   if (forOwner) doc.addedFor = it.owner;
+  // the line issued the bill outside Sila (its eBL wasn't issued here): added as received, the file runs on a paper bill,
+  // its originals with the seller to send as paper ones go
+  if (forOwner && it.type === "BL" && s.billKind === "ebl") {
+    onPaper(s, s.exporter);
+    addEvent(s, now(), b(`${orgName(st, it.owner).en} issued the bill of lading outside Sila: the file runs on a paper bill`, `أصدر ${partAr(s, it.owner, st.orgs[it.owner]?.kind)} ${orgName(st, it.owner).ar} سند الشحن خارج صلة: يسير الملف بسند شحن ورقي`), nameOf(st, a));
+  }
   // a document a party asked for is its asker's and its sender's alone, and says so on itself (view.ts seesDoc)
   if (it.addedBy === "asked" && it.asker && !it.question) doc.asker = it.asker;
   applyEntered(doc, entered);

@@ -4,18 +4,13 @@ Two platforms since 2 November. **Production** (`sila-trading.com`) runs `main`;
 runs `sila-redesign`; work collects on the work branch first. This page says what each one runs and what waits, and is
 updated with every release.
 
-## Now (2 November, 11:00 UTC)
+## Now (2 November, 12:20 UTC)
 
 | | Branch | Commit live | What it carries |
 |---|---|---|---|
 | **Production** | `main` | 90c77dda (app and sign-in) | The release of 2 November morning; clean database, the owner's admin, the mailbox, the domain |
-| **Test** | `sila-redesign` (at d8d68065) | 7aaa56b3 (app); sign-in 90c77dda | Production's code + D56, D57, D58 order row, D59–D63; a road import ran A to Z on it (SF-26-01088) |
-| **Work branch** | `wip/library-2026-10-30` | d8d68065 (not deployed) | Test's + the D58 Arabic sweep |
-
-`sila-redesign` is ahead of what Test runs: 75fa2d6c (batch C, with the search engines fix) waits for its CI release run. Since 10:44 GitHub
-starts no job on the repository (both runs on d8d68065 failed in two seconds with no machine given): the eleven release
-runs since 1 November, about 185 machine-minutes each, used the month's included Actions minutes. The owner raises the
-Actions budget (or the plan) in the organisation's billing; then the release run is started again.
+| **Test** | `sila-redesign` | 75fa2d6c (app); sign-in 90c77dda | Production's code + batches A, B and C: D56–D63, the Arabic sweep, search engines (Test hidden) |
+| **Work branch** | `wip/library-2026-10-30` | (not deployed) | Test's + D64 (the sooner due date leads a party's list), D65 (four fish-fillet names in English), D66 (an eBL file whose line issued its bill outside Sila: the importer adds it as received, the file runs on paper), the bank-release wording, the run driver's fixes, the broker deck |
 
 ## Waiting for Production, in order
 
@@ -23,7 +18,7 @@ Actions budget (or the plan) in the organisation's billing; then the release run
 |---|---|---|---|---|---|
 | A | 70906439 | D56 (major), D57, D58 order row | passed | yes | screenshots sent |
 | B | 7aaa56b3 | D59 (major), D60, D61, D62, D63 | passed (run 194) | yes | screenshots sent |
-| C | 75fa2d6c | D58: about 280 Arabic sentences; search engines read Production's public pages (Test hidden) | running (run 199) | not yet | — |
+| C | 75fa2d6c | D58: about 280 Arabic sentences; search engines read Production's public pages (Test hidden) | passed (run 199) | yes | Arabic screens to send |
 
 Each batch includes the ones above it. Production takes one commit, never a mix.
 
