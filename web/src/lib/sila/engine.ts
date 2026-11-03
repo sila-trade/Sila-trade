@@ -998,7 +998,7 @@ function weightMismatch(s: Pick<Shipment, "mode" | "billKind">, all: Doc[]): Bi 
   const odd = oddWeights(ds);
   if (!odd) {
     return {
-      en: ds.map((d) => `the ${name(d).en} says ${says(d).en}`).join("; ").replace(/^t/, "T") + ".",
+      en: ((xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`))(ds.map((d) => `the ${name(d).en} states ${says(d).en}`)).replace(/^t/, "T") + ".",
       // "stated in": a document's name is masculine or feminine, the verb would have to agree
       ar: ds.map((d) => `الوارد في ${name(d).ar} ${says(d).ar}`).join("، و") + ".",
     };
@@ -1008,7 +1008,7 @@ function weightMismatch(s: Pick<Shipment, "mode" | "billKind">, all: Doc[]): Bi 
   const diffEn = [dkg ? `${fmt(Math.abs(dkg))} kg ${dkg > 0 ? "more" : "less"}` : "", dpk ? `${fmt(Math.abs(dpk))} package${Math.abs(dpk) === 1 ? "" : "s"} ${dpk > 0 ? "more" : "fewer"}` : ""].filter(Boolean).join(" and ");
   const diffAr = [dkg ? `${dkg > 0 ? "بزيادة" : "بنقص"} ${fmt(Math.abs(dkg))} كغ` : "", dpk ? `${dpk > 0 ? "بزيادة" : "بنقص"} ${fmt(Math.abs(dpk))} طرد` : ""].filter(Boolean).join(" و");
   return {
-    en: `The ${name(odd).en} says ${says(odd).en}; the ${rest.map((d) => name(d).en).join(" and ")} say ${says(ref).en}. That is ${diffEn}.`,
+    en: `The ${name(odd).en} states ${says(odd).en}, while the ${rest.map((d) => name(d).en).join(" and ")} state ${says(ref).en}. That is ${diffEn}.`,
     ar: `الوارد في ${name(odd).ar} ${says(odd).ar}، بينما الوارد في ${rest.map((d) => name(d).ar).join(" و")} ${says(ref).ar}، أي ${diffAr}.`,
   };
 }
@@ -1307,7 +1307,7 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
       if (!pf || (tf.total === undefined && !tf.payAccount)) return;
       const cur = (pf.currency ?? "").toUpperCase(), sent = (tf.currency ?? cur).toUpperCase();
       const bad: Bi[] = [];
-      if (cur && sent && cur !== sent) bad.push(b(`the transfer is in ${sent}; the proforma asks ${cur}`, `التحويل بعملة ${sent}، والفاتورة المبدئية تطلب ${cur}`));
+      if (cur && sent && cur !== sent) bad.push(b(`the transfer is in ${sent}, but the proforma asks ${cur}`, `التحويل بعملة ${sent}، والفاتورة المبدئية تطلب ${cur}`));
       if (acct(tf.payAccount) && acct(pf.payAccount) && acct(tf.payAccount) !== acct(pf.payAccount)) bad.push(b(`it went to account ${tf.payAccount}, not the proforma's ${pf.payAccount}`, `ذهب إلى الحساب ${tf.payAccount}، لا إلى حساب الفاتورة المبدئية ${pf.payAccount}`));
       checks.push({ key, label, state: bad.length ? "warn" : "pass",
         detail: bad.length ? b(upperFirst(bad.map((x) => x.en).join("; ")), bad.map((x) => x.ar).join("؛ "))
@@ -1401,7 +1401,7 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
         ...(approvedBody(r.body) ? [] : !r.body?.trim() ? [b("it names no inspection body", "لا يذكر جهة الفحص")]
           : [b(`issued by ${r.body}, which the Public Authority for Industry doesn't approve (${APPROVED_BODIES.join(", ")})`, `صادر عن ${r.body} التي لا تعتمدها الهيئة العامة للصناعة (${APPROVED_BODIES.join("، ")})`)]),
         ...(notCovered.length ? [b(`it doesn't cover model ${notCovered.join(", ")} on the invoice`, `لا يشمل الطراز ${notCovered.join("، ")} المذكور في الفاتورة`)] : []),
-        ...(r.covers?.qty !== undefined && r.covers.qty < qty ? [b(`it covers ${r.covers.qty.toLocaleString("en")}; the invoice has ${qty.toLocaleString("en")}`, `يشمل ${r.covers.qty.toLocaleString("en")}، والفاتورة فيها ${qty.toLocaleString("en")}`)] : []),
+        ...(r.covers?.qty !== undefined && r.covers.qty < qty ? [b(`it covers ${r.covers.qty.toLocaleString("en")}, but the invoice has ${qty.toLocaleString("en")}`, `يشمل ${r.covers.qty.toLocaleString("en")}، والفاتورة فيها ${qty.toLocaleString("en")}`)] : []),
         ...(r.gcc ? [] : !r.ter ? [b("it names no technical evaluation (test) report behind it", "لا يذكر تقرير التقييم الفني (الاختبار) الذي يستند إليه")]
           : !valid ? [b(`its test report ${r.ter.number}${tested ? ` (tested ${fmtDate(tested, "en")})` : ""} runs out before the goods arrive`, `تقرير الاختبار ${r.ter.number}${tested ? ` (اختُبر ${fmtDate(tested, "ar")})` : ""} ينتهي قبل وصول البضاعة`)] : []),
       ];
@@ -1583,11 +1583,11 @@ function termsCheck(s: Shipment, inv?: Doc): Check {
   if (!inv) return { key: "terms", label, state: "pending", detail: b("Waiting for the invoice", "بانتظار الفاتورة"), docs: [] };
   const f = incotermOf(s.incoterm), i = incotermOf(inv.incoterm);
   if (!i.rule) return { key: "terms", label, state: "warn", docs: [inv.id],
-    detail: b(`The invoice doesn't state its delivery terms; the file's ${s.incoterm} applies`, `لا تذكر الفاتورة شرط التسليم؛ ويسري شرط الملف ${s.incoterm}`) };
+    detail: b(`The invoice doesn't state its delivery terms, so the file's ${s.incoterm} applies`, `لا تذكر الفاتورة شرط التسليم، فيسري شرط الملف ${s.incoterm}`) };
   if (f.rule && i.rule !== f.rule) return { key: "terms", label, state: "fail", docs: [inv.id],
-    detail: b(`The invoice says ${inv.incoterm?.trim()}; the file was opened on ${s.incoterm}`, `تذكر الفاتورة ${inv.incoterm?.trim()}، وفُتح الملف على ${s.incoterm}`) };
+    detail: b(`The invoice says ${inv.incoterm?.trim()}, but the file was opened on ${s.incoterm}`, `تذكر الفاتورة ${inv.incoterm?.trim()}، وفُتح الملف على ${s.incoterm}`) };
   if (f.place && i.place && s.termsFrom !== "invoice" && !samePlace(f.place, i.place)) return { key: "terms", label, state: "fail", docs: [inv.id],
-    detail: b(`The invoice names ${inv.incoterm?.trim()}; the file says ${s.incoterm}`, `تذكر الفاتورة ${inv.incoterm?.trim()}، والملف على ${s.incoterm}`) };
+    detail: b(`The invoice names ${inv.incoterm?.trim()}, but the file says ${s.incoterm}`, `تذكر الفاتورة ${inv.incoterm?.trim()}، والملف على ${s.incoterm}`) };
   return { key: "terms", label, state: "pass", docs: [inv.id], detail: b(`${s.incoterm} on the file and the invoice`, `${s.incoterm} في الملف والفاتورة`) };
 }
 
@@ -1726,7 +1726,7 @@ export function insuranceAgainst(s: Shipment, ins: Doc | undefined, inv: Doc | u
   const fmt = (n: number) => n.toLocaleString("en-GB", { maximumFractionDigits: 2 });
   if (ins.total !== undefined && inv?.total) {
     const pct = credit.cover ?? 110, nc = ins.currency?.trim().toUpperCase() || s.currency, min = Math.round(inv.total * pct) / 100;
-    if (nc !== cur) out.push({ ok: false, m: b(`the insurance is in ${nc}; the credit is in ${cur}`, `التأمين بعملة ${nc} والاعتماد بعملة ${cur}`) });
+    if (nc !== cur) out.push({ ok: false, m: b(`the insurance is in ${nc}, but the credit is in ${cur}`, `التأمين بعملة ${nc} والاعتماد بعملة ${cur}`) });
     else if (ins.total + 0.005 < min) out.push({ ok: false, m: b(`the insurance covers ${nc} ${fmt(ins.total)}, under the ${pct} % of the invoice the credit calls for (${cur} ${fmt(min)})`, `التأمين يغطي ${nc} ${fmt(ins.total)}، أقل من ${pct}% من الفاتورة التي يطلبها الاعتماد (${cur} ${fmt(min)})`) });
     else out.push({ ok: true, m: b(`insured for ${nc} ${fmt(ins.total)}`, `مؤمَّن عليها بمبلغ ${nc} ${fmt(ins.total)}`) });
   }
@@ -1740,8 +1740,8 @@ export function insuranceAgainst(s: Shipment, ins: Doc | undefined, inv: Doc | u
     const a = ins[k]?.slice(0, 2), t = tr?.[k]?.slice(0, 2);
     if (!a || !t || a === t) continue;
     out.push({ ok: false, m: k === "polCode"
-      ? b(`the insurance covers the voyage from ${landIn(a).en}; the goods are loaded in ${landIn(t).en}`, `يغطي التأمين الرحلة من ${landIn(a).ar}، والبضاعة تُشحن في ${landIn(t).ar}`)
-      : b(`the insurance covers the voyage to ${landIn(a).en}; the goods are discharged in ${landIn(t).en}`, `يغطي التأمين الرحلة إلى ${landIn(a).ar}، والبضاعة تُفرَّغ في ${landIn(t).ar}`) });
+      ? b(`the insurance covers the voyage from ${landIn(a).en}, but the goods are loaded in ${landIn(t).en}`, `يغطي التأمين الرحلة من ${landIn(a).ar}، والبضاعة تُشحن في ${landIn(t).ar}`)
+      : b(`the insurance covers the voyage to ${landIn(a).en}, but the goods are discharged in ${landIn(t).en}`, `يغطي التأمين الرحلة إلى ${landIn(a).ar}، والبضاعة تُفرَّغ في ${landIn(t).ar}`) });
   }
   return out;
 }
@@ -1760,16 +1760,16 @@ function creditCheck(st: Pick<State, "docs" | "orgs" | "shipments">, s: Shipment
   const bad: { m: Bi; doc: string }[] = [], good: Bi[] = [];
   if (inv) {
     const ic = inv.currency?.trim().toUpperCase() || s.currency;
-    if (ic !== cur) bad.push({ m: b(`the invoice is in ${ic}; the credit is in ${cur}`, `الفاتورة بعملة ${ic} والاعتماد بعملة ${cur}`), doc: inv.id });
+    if (ic !== cur) bad.push({ m: b(`the invoice is in ${ic}, but the credit is in ${cur}`, `الفاتورة بعملة ${ic} والاعتماد بعملة ${cur}`), doc: inv.id });
     // within the credit's amount and its tolerance either way ("about": 10 %, UCP 600 art. 30 (a)), less what the
     // importer's other files under it draw (partial shipments, art. 31 (a))
     else if (lc.total !== undefined) {
       const others = drawnElsewhere(st, s).filter((x) => x.amount > 0), drawn = others.reduce((n, x) => n + x.amount, 0);
       const left = Math.max(0, lc.total * (1 + (lc.tolerance ?? 0) / 100) - drawn), on = others.map((x) => x.file).join(", ");
       if ((inv.total ?? 0) > left + 0.005) bad.push({ m: others.length
-        ? b(`the invoice is ${ic} ${fmt(inv.total ?? 0)}; ${cur} ${fmt(drawn)} of the credit's ${cur} ${fmt(lc.total)}${lc.tolerance ? ` (±${lc.tolerance}%)` : ""} is drawn on ${on}, leaving ${cur} ${fmt(left)}`,
+        ? b(`the invoice is ${ic} ${fmt(inv.total ?? 0)}, while ${cur} ${fmt(drawn)} of the credit's ${cur} ${fmt(lc.total)}${lc.tolerance ? ` (±${lc.tolerance}%)` : ""} is drawn on ${on}, leaving ${cur} ${fmt(left)}`,
           `الفاتورة ${ic} ${fmt(inv.total ?? 0)}؛ سُحب ${cur} ${fmt(drawn)} من مبلغ الاعتماد ${cur} ${fmt(lc.total)}${lc.tolerance ? ` (±${lc.tolerance}٪)` : ""} على ${on}، ويبقى ${cur} ${fmt(left)}`)
-        : b(`the invoice is ${ic} ${fmt(inv.total ?? 0)}; the credit is for ${cur} ${fmt(lc.total)}${lc.tolerance ? ` (±${lc.tolerance}%)` : ""}`, `الفاتورة ${ic} ${fmt(inv.total ?? 0)} والاعتماد بمبلغ ${cur} ${fmt(lc.total)}${lc.tolerance ? ` (±${lc.tolerance}٪)` : ""}`), doc: inv.id });
+        : b(`the invoice is ${ic} ${fmt(inv.total ?? 0)}, but the credit is for ${cur} ${fmt(lc.total)}${lc.tolerance ? ` (±${lc.tolerance}%)` : ""}`, `الفاتورة ${ic} ${fmt(inv.total ?? 0)} والاعتماد بمبلغ ${cur} ${fmt(lc.total)}${lc.tolerance ? ` (±${lc.tolerance}٪)` : ""}`), doc: inv.id });
       else good.push(others.length ? b(`invoice within the ${cur} ${fmt(left)} the credit has left`, `الفاتورة ضمن ${cur} ${fmt(left)} المتبقية من الاعتماد`) : b(`invoice within ${cur} ${fmt(lc.total)}`, `الفاتورة ضمن ${cur} ${fmt(lc.total)}`));
     }
     const norm = (x?: string) => (x ?? "").replace(/[\s\-/]/g, "").toUpperCase();
@@ -1977,9 +1977,9 @@ function originCheck(st: Pick<State, "docs" | "orgs">, s: Shipment, inv?: Doc): 
   // what is in question then is the claim, not the certificate's agreement
   if (claim?.state === "fail" || claim?.state === "warn") return { key: "origin", label: b("Duty-free origin claim", "الإعفاء من الرسوم بالمنشأ"), state: "warn", docs: [coo.id], detail: originLine(claim) };
   const form = claim ? (claim.group === "gcc" ? b("GCC certificate", "الشهادة الخليجية") : b("Arab certificate", "الشهادة العربية")) : b("certificate", "الشهادة");
-  const via = s.origin.from && s.origin.from !== s.origin.country ? s.origin.freeZone ? b(`; shipped from a free zone in ${landIn(s.origin.from).en}`, `؛ شُحنت من منطقة حرة في ${land(s.origin.from).ar}`)
-    : b(`; shipped from ${landIn(s.origin.from).en}`, `؛ شُحنت من ${land(s.origin.from).ar}`) : b("", "");
-  const free = claim?.producer ? b(`; produced by ${claim.producer.short.en}, duty-free`, `؛ من إنتاج ${claim.producer.short.ar}، معفاة من الرسوم`) : b("", "");
+  const via = s.origin.from && s.origin.from !== s.origin.country ? s.origin.freeZone ? b(`, shipped from a free zone in ${landIn(s.origin.from).en}`, `، شُحنت من منطقة حرة في ${land(s.origin.from).ar}`)
+    : b(`, shipped from ${landIn(s.origin.from).en}`, `، شُحنت من ${land(s.origin.from).ar}`) : b("", "");
+  const free = claim?.producer ? b(`, produced by ${claim.producer.short.en} and duty-free`, `، من إنتاج ${claim.producer.short.ar} ومعفاة من الرسوم`) : b("", "");
   return { key: "origin", label, state: "pass", docs: [inv.id, coo.id],
     detail: b(`${where.en} on the file, the invoice and the ${form.en} (${body.en})${free.en}${via.en}`, `${where.ar} في الملف والفاتورة و${form.ar} (${body.ar})${free.ar}${via.ar}`) };
 }
@@ -2043,17 +2043,17 @@ function exportCheck(st: Pick<State, "docs">, s: Shipment, inv?: Doc): Check | u
     ...g.qty.map((x) => b(`${x.desc.en}: ${fmt(x.exportQty)} ${x.unit} on the export declaration, ${fmt(x.invoiceQty)} on the invoice`, `${x.desc.ar}: ${fmt(x.exportQty)} ${x.unit} في بيان التصدير و${fmt(x.invoiceQty)} في الفاتورة`)),
     ...g.values.map((x) => {
       const pct = Math.round(Math.abs(x.invoiceValue / x.exportValue - 1) * 100), lower = x.invoiceValue < x.exportValue;
-      return b(`${x.desc.en}: declared for export from ${from.en} at ${money(x.exportValue, g.doc.currency)} ${g.rules.export}; the invoice says ${money(x.invoiceValue, g.inv.currency)} ${g.rules.invoice}, ${pct}% ${lower ? "less" : "more"}`,
+      return b(`${x.desc.en}: declared for export from ${from.en} at ${money(x.exportValue, g.doc.currency)} ${g.rules.export}, while the invoice says ${money(x.invoiceValue, g.inv.currency)} ${g.rules.invoice}, ${pct}% ${lower ? "less" : "more"}`,
         `${x.desc.ar}: صُرّح بها للتصدير من ${from.ar} بقيمة ${money(x.exportValue, g.doc.currency)} ${g.rules.export}، والفاتورة تذكر ${money(x.invoiceValue, g.inv.currency)} ${g.rules.invoice}، أي ${lower ? "أقل" : "أكثر"} بنسبة ${pct}%`);
     }),
   ];
-  if (diffs.length) return { key: "export", label, state: "fail", detail: b(diffs.map((d) => d.en).join("; "), diffs.map((d) => d.ar).join("؛ ")), docs: [g.doc.id, inv.id] };
+  if (diffs.length) return { key: "export", label, state: "fail", detail: b(diffs.map((d) => d.en).join(". "), diffs.map((d) => d.ar).join(". ")), docs: [g.doc.id, inv.id] };
   const total = g.groups.reduce((a, x) => a + x.exportValue, 0);
   // in two currencies, or on terms the invoice doesn't state, only the goods and their quantities are compared
   const [ec, ic] = [g.doc.currency ?? s.currency, g.inv.currency ?? s.currency];
   const values = g.valued ? b(`, declared at ${money(total, g.doc.currency)} ${g.rules.export}`, `، بقيمة ${money(total, g.doc.currency)} ${g.rules.export}`)
-    : g.rules.invoice ? b(`; its value is in ${ec} and the invoice's in ${ic}, not compared`, `؛ قيمته بعملة ${ec} وقيمة الفاتورة بعملة ${ic}، فلم تُقارنا`)
-      : b("; the invoice states no Incoterms rule, so the values are not compared", "؛ لا تذكر الفاتورة قاعدة إنكوترمز، فلم تُقارن القيمتان");
+    : g.rules.invoice ? b(`. Its value is in ${ec} and the invoice's in ${ic}, so they are not compared`, `. قيمته بعملة ${ec} وقيمة الفاتورة بعملة ${ic}، فلم تُقارنا`)
+      : b(". The invoice states no Incoterms rule, so the values are not compared", ". لا تذكر الفاتورة قاعدة إنكوترمز، فلم تُقارن القيمتان");
   return { key: "export", label, state: "pass", docs: [g.doc.id, inv.id],
     detail: b(`${owns(from.en)} export declaration ${g.doc.number}: the same goods${values.en}`, `بيان التصدير ${g.doc.number} من ${from.ar}: البضاعة نفسها${values.ar}`) };
 }

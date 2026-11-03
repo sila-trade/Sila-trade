@@ -182,7 +182,7 @@ describe("the documents against the credit's terms, as they arrive", () => {
     st.docs[s.checklist.find((i) => i.type === "LC")!.doc!].cover = 120;
     expect(credit().detail?.en).toMatch(/under the 120 % of the invoice the credit calls for/);
     ins.currency = "EUR";
-    expect(credit().detail?.en).toMatch(/insurance is in EUR; the credit is in USD/);
+    expect(credit().detail?.en).toMatch(/insurance is in EUR, but the credit is in USD/);
   });
 });
 

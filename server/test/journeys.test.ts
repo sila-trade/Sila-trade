@@ -2730,7 +2730,7 @@ function walk(name: string, opening: Partial<NewShipment>, p: Pace, setup: Setup
   }
   // (the transfer that differs from the proforma: flagged to both parties, never a hold, and the goods still went)
   if (pace === "transfer-currency" || pace === "transfer-account") {
-    const c = s.checks.find((x) => x.key === "transfer"), want = pace === "transfer-currency" ? /^The transfer is in EUR; the proforma asks USD$/ : /^It went to account .+, not the proforma's .+$/;
+    const c = s.checks.find((x) => x.key === "transfer"), want = pace === "transfer-currency" ? /^The transfer is in EUR, but the proforma asks USD$/ : /^It went to account .+, not the proforma's .+$/;
     if (c?.state !== "warn" || !want.test(c.detail.en)) problems.push(`the transfer check reads ${c?.state ?? "nothing"}: ${c?.detail.en ?? ""}`);
     for (const o of [s.importer, s.exporter]) if (!viewFor(st, o).shipments.find((x) => x.id === s.id)?.checks.some((x) => x.key === "transfer" && x.state === "warn")) problems.push(`${nm(o)} isn't shown the transfer that differs from the proforma`);
   }

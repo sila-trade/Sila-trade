@@ -419,10 +419,10 @@ export const actTo = (name: Bi, reader?: "importer" | "seller"): Bi => {
 };
 /** What a refusing bank does with the documents, as its notice states it (UCP 600 Art. 16 c iii). */
 export const DISPOSAL: Record<Disposal, Bi> = {
-  holding: b("Holding the documents pending further instructions from the presenter", "تحتفظ بالمستندات بانتظار تعليمات مقدّمها"),
-  waiver: b("Holding the documents until the applicant waives the discrepancies and it agrees to accept the waiver", "تحتفظ بالمستندات حتى يتنازل طالب الاعتماد عن أوجه عدم المطابقة وتوافق على قبول التنازل"),
-  returning: b("Returning the documents", "تعيد المستندات"),
-  instructions: b("Acting on instructions received earlier from the presenter", "تتصرف وفق تعليمات سابقة من مقدّمها"),
+  holding: b("Holding the documents pending further instructions from the presenter", "يحتفظ بالمستندات بانتظار تعليمات مقدّمها"),
+  waiver: b("Holding the documents until the applicant waives the discrepancies and it agrees to accept the waiver", "يحتفظ بالمستندات حتى يتنازل طالب الاعتماد عن أوجه عدم المطابقة ويوافق على قبول التنازل"),
+  returning: b("Returning the documents", "يعيد المستندات"),
+  instructions: b("Acting on instructions received earlier from the presenter", "يتصرف وفق تعليمات سابقة من مقدّمها"),
 };
 /** What a collecting bank says of a document it didn't receive as the collection instruction lists it (URC 522 Art. 12(a)). */
 export const SHORT: Record<Short, Bi> = {

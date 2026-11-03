@@ -95,7 +95,7 @@ describe("paid in advance: the importer's transfer against the proforma", () => 
     expect(check(id, "transfer")!.state).toBe("warn");
     // in another currency than the proforma asks
     tf.payAccount = "DE89370400440532013000"; tf.currency = "EUR";
-    expect(check(id, "transfer")!.detail.en).toBe("The transfer is in EUR; the proforma asks USD");
+    expect(check(id, "transfer")!.detail.en).toBe("The transfer is in EUR, but the proforma asks USD");
     expect(check(id, "transfer")!.state).toBe("warn");
   });
 });

@@ -92,9 +92,9 @@ describe("the insurance against the credit (UCP 600 Art. 28)", () => {
     bl.polCode = "THLCH"; bl.podCode = "KWSWK";
     const ins = insure({ effective: bl.date.slice(0, 10), polCode: "THLCH", podCode: "AEJEA" });
     expect(row("Insurance")).toMatchObject({ ok: false });
-    expect(row("Insurance")!.detail.en).toBe("The insurance covers the voyage to the United Arab Emirates; the goods are discharged in Kuwait");
+    expect(row("Insurance")!.detail.en).toBe("The insurance covers the voyage to the United Arab Emirates, but the goods are discharged in Kuwait");
     ins.podCode = "KWSWK"; ins.polCode = "CNNBO";
-    expect(row("Insurance")!.detail.en).toBe("The insurance covers the voyage from China; the goods are loaded in Thailand");
+    expect(row("Insurance")!.detail.en).toBe("The insurance covers the voyage from China, but the goods are loaded in Thailand");
     ins.polCode = "THBKK";
     expect(row("Insurance")!.ok).toBe(true);
     // without the places as codes on both, Sila says nothing of them: the bank reads them
