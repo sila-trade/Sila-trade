@@ -107,7 +107,9 @@ How it works in practice, in order:
 
 Numbered on from D66. Each: the run, what happened, the rule, the fix, its state.
 
-(none yet)
+| # | Run | What happened | Fix | State |
+|---|---|---|---|---|
+| D67 | Setting up the owner's line (3 Nov) | Sila's admin added a line to the directory, then at once its first person: refused with "Only Sila's staff add a person at a company with an account". The screen applies a command to its own copy first, and a new company there has an id the screen made up; the server never had that id. A few seconds later, with the server's copy loaded, the same add worked | A company (or anything) a command creates takes the server's id before anything else can be done to it: the store waits for the server's answer on commands that create, instead of making its own id; and an unknown company refused as such, not as "only Sila's staff" | open |
 
 ## Questions for the owner
 
