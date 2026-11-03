@@ -3356,6 +3356,20 @@ on("paths")("the eBL's paths that go wrong", () => {
     expect(planOf("pearl")).toMatchObject({ tone: "do", title: "Issue the eBL" });
   });
 
+  it("loaded earlier than the draft planned: the line states the day on board as it issues, never a day to come", () => {
+    openFile("open", "ebl");
+    COMMANDS.answerOrder(st, actor("ningbo"), id, true);
+    submit(file().checklist.find((i) => i.type === "PROFORMA")!.key);
+    COMMANDS.askLine(st, actor("ningbo"), id, "pearl");
+    draft();
+    COMMANDS.answerBl(st, actor("ningbo"), id, true);
+    expect(() => COMMANDS.issueBl(st, actor("pearl"), id, "ebl", true, "gma", new Date(now + 3 * DAY).toISOString())).toThrow(expect.objectContaining({ code: "not_on_board" }));
+    const day = new Date(now).toISOString();
+    COMMANDS.issueBl(st, actor("pearl"), id, "ebl", true, "gma", day);
+    expect(ebl()?.onBoard).toBe(day);
+    expect(file().etd).toBe(day);
+  });
+
   it("an amendment asked by the holder keeps the eBL where it is until the line reissues it", () => {
     openFile("open", "ebl");
     issue();

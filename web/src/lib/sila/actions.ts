@@ -2030,12 +2030,18 @@ const contactFor = (org: string, mail: string, kind: "carrier" | "bank" = "carri
   return { id: `p-${org}`, org, name: { en: at, ar: at }, role: kind === "bank" ? b("Trade finance", "تمويل التجارة") : b("Documentation", "المستندات"), admin: true, email: mail.trim(), unnamed: true };
 };
 
-export function issueBl(st: State, a: Actor, shipId: string, kind: BlKind, acceptTerms = false, agent?: string | NewParty) {
+export function issueBl(st: State, a: Actor, shipId: string, kind: BlKind, acceptTerms = false, agent?: string | NewParty, onBoard?: string) {
   const s = ship(st, shipId);
   const bl = s.bl;
   const it = blItemOf(s);
   need(bl && it, "no_bill", `The ${billOn(s).en} isn't started yet`, `لم يبدأ إعداد ${billOn(s).ar} بعد`);
   need(bl.issuer === a.org, "not_issuer", "Only the bill's issuer issues it", "لا يصدر سند الشحن إلا مُصدِره");
+  // the day the goods actually went on board, which the carrier states as it issues: the draft's day was planned, and
+  // the on-board notation is the carrier's own (UCP 600 Art. 20(a)(ii)). Not a day still to come
+  if (onBoard && !(!!bl.doc && bl.state !== "issued")) {
+    need(!Number.isNaN(Date.parse(onBoard)) && onBoardYet({ onBoard }), "not_on_board", "The date on board can't be a day still to come", "لا يكون تاريخ الشحن يوماً لم يأتِ بعد");
+    bl.onBoard = onBoard;
+  }
   need(fabricating() || blComplete(bl), "bill_incomplete", "The bill isn't complete: its number, booking, vessel, voyage, port of loading, date on board, expected arrival, the goods, and the containers with their seals or that the goods share one", "سند الشحن غير مكتمل: رقمه والحجز والسفينة والرحلة وميناء الشحن وتاريخ الشحن وموعد الوصول المتوقع والبضاعة والحاويات بأختامها أو أنها ضمن حاوية مشتركة");
   const amending = !!bl.doc && bl.state !== "issued";
   need(amending || bl.state !== "issued", "already_issued", `The ${billOn(s).en} is already issued`, `صدرت ${billOn(s).ar} بالفعل`);

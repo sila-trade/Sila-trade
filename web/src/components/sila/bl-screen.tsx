@@ -16,11 +16,11 @@ import { SignDrawer } from "@/components/sign-drawer";
 import { BlFields, BlPaper, useKinds } from "@/components/sila/bill";
 import { RulebookNote, useRulebookField } from "@/components/sila/rulebook";
 import { rulebookAccepted } from "@/lib/sila/parties";
-import { AgentPicker, partyOk } from "@/components/sila/sailing";
+import { AgentPicker, onDay, partyOk } from "@/components/sila/sailing";
 import type { NewParty } from "@/lib/sila/actions";
 import { useTx } from "@/components/sila/bits";
-import { btn, Card, CardHeader, cx, Empty, field } from "@/components/ui";
-import { fmtDate } from "@/lib/format";
+import { btn, Card, CardHeader, cx, Empty, field, label } from "@/components/ui";
+import { fmtDate, kwDay } from "@/lib/format";
 import { billOn, docOn, paymentOf } from "@/lib/sila/catalog";
 import { blComplete, suggestKind } from "@/lib/sila/engine";
 import { eblOn } from "@/lib/sila/env";
@@ -146,6 +146,9 @@ function Editor({ s, st, org, person }: { s: Shipment; st: State; org: string; p
   // the agent at the port of discharge, who issues the delivery order: the line's, or a forwarder abroad's (a forwarder
   // in Kuwait issues its house bill's itself)
   const [agent, setAgent] = useState<string | NewParty | undefined>(undefined);
+  // the day on board as the issuer states it at issue: the draft's, unless the goods went on board another day
+  const [boardDay, setBoardDay] = useState(bl.onBoard ? kwDay(bl.onBoard) : "");
+  const boarded = boardDay ? onDay(bl.onBoard || s.etd, boardDay) : bl.onBoard;
   const asksAgent = LIVE && s.mode === "sea" && !(bl.house && isHome(st.orgs[org].country)) && !s.agent;
   const actor = { org, person: person.id };
   const set = (p: Partial<BlForm>) => { edited.current = true; setF((x) => ({ ...x, ...p })); setSaved(false); };
@@ -196,8 +199,11 @@ function Editor({ s, st, org, person }: { s: Shipment; st: State; org: string; p
                 })}
                 {asksAgent && <div className="pt-2"><AgentPicker id="bl-agent" mode="sea" value={agent} onChange={setAgent} st={st} title={tx("Your agent at the port of discharge (issues the delivery order)", "وكيلكم في ميناء التفريغ (يصدر إذن التسليم)")} /></div>}
                 {kind === "ebl" && <RulebookNote org={st.orgs[org]} className="pt-1 text-[12.5px] text-muted" />}
-                <button disabled={(kind === "ebl" && !!eblBlocked) || !partyOk(agent) || !onBoardYet(bl)} onClick={() => setSign(true)} className={cx(btn.primary, "mt-2 w-full")}>{tx("Sign and issue", "وقّعوا وأصدروا")}</button>
-                {!onBoardYet(bl) && <p className="text-[12.5px] text-muted">{tx(`The goods go on board on ${fmtDate(bl.onBoard, "en")}: the bill is issued once they are.`, `تُشحن البضاعة في ${fmtDate(bl.onBoard, "ar")}: تصدر سند الشحن بعد شحنها.`)}</p>}
+                {/* the day the goods actually went on board: the draft's day was planned (UCP 600 Art. 20(a)(ii)) */}
+                {!amending && <div className="pt-2"><label className={label} htmlFor="bl-onboard-at">{tx("Shipped on board", "تاريخ الشحن على متن السفينة")}</label>
+                  <input id="bl-onboard-at" type="date" value={boardDay} onChange={(e) => setBoardDay(e.target.value)} className={field} /></div>}
+                <button disabled={(kind === "ebl" && !!eblBlocked) || !partyOk(agent) || !onBoardYet({ onBoard: boarded })} onClick={() => setSign(true)} className={cx(btn.primary, "mt-2 w-full")}>{tx("Sign and issue", "وقّعوا وأصدروا")}</button>
+                {!onBoardYet({ onBoard: boarded }) && <p className="text-[12.5px] text-muted">{tx(`The goods go on board on ${fmtDate(boarded, "en")}. The bill is issued once they are.`, `تُشحن البضاعة في ${fmtDate(boarded, "ar")}. وتصدر سند الشحن بعد شحنها.`)}</p>}
               </div>
             </Card>
           )}
@@ -225,7 +231,7 @@ function Editor({ s, st, org, person }: { s: Shipment; st: State; org: string; p
         title={amending ? tx(`Reissue ${bl.number} as version ${bl.version + 1}`, `إعادة إصدار ${bl.number} (الإصدار ${bl.version + 1})`) : tx(`Issue ${bl.number}: ${kinds[kind].name}`, `إصدار ${bl.number}: ${kinds[kind].name}`)}
         fields={[{ label: tx("Number", "الرقم"), value: bl.number, mono: true }, { label: tx("Shipment", "الشحنة"), value: s.id, mono: true }, { label: tx("Issued as", "نوع الإصدار"), value: kinds[amending ? bl.kind ?? kind : kind].name }, ...(!amending && bl.state !== "approved" ? [{ label: tx("Draft", "المسودة"), value: tx(`Not approved by ${shipper}`, `لم يعتمدها ${shipper}`) }] : []), { label: tx("To", "إلى"), value: L(st.orgs[holder]?.name ?? { en: "", ar: "" }) }, { label: tx("Vessel", "السفينة"), value: `${f.vessel} · ${f.voyage}` }, ...(kind === "ebl" ? rulebookField : [])]}
         confirmLabel={amending ? tx("Reissue", "أعيدوا الإصدار") : tx("Issue", "أصدروا")}
-        onSigned={() => issueBl(actor, s.id, amending ? bl.kind ?? kind : kind, needsRulebook, asksAgent ? agent : undefined)} />
+        onSigned={() => issueBl(actor, s.id, amending ? bl.kind ?? kind : kind, needsRulebook, asksAgent ? agent : undefined, !amending && boarded !== bl.onBoard ? boarded : undefined)} />
     </>
   );
 }

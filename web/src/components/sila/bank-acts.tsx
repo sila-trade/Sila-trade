@@ -388,8 +388,9 @@ function TermsLine({ s, bare }: { s: Shipment; bare?: boolean }) {
   const say = (x: string) => (bare ? `${x.charAt(0).toUpperCase()}${x.slice(1)}` : x);
   return (
     <p className="border-t border-line px-5 py-3 text-[13px]">{!bare && <span className="font-medium">{tx("Collection instruction", "تعليمات التحصيل")}: </span>}
-      {tx(say(`proceeds to ${k.account}${k.remitting ? `, ${k.remitting}` : ""}; charges for the ${k.charges === "drawee" ? "importer" : "seller"}; ${k.protest ? "protest if unpaid" : "no protest"}; if unpaid, ${lowerFirst(INSTRUCTION[k.onUnpaid].en)}${k.tenor ? `; draft at ${L(tenorText(k.tenor))}` : ""}.`),
-        `الحصيلة إلى ${k.account}${k.remitting ? `، ${k.remitting}` : ""}؛ الرسوم على ${k.charges === "drawee" ? "المستورد" : "البائع"}؛ ${k.protest ? "احتجاج عند عدم السداد" : "دون احتجاج"}؛ وعند عدم السداد ${INSTRUCTION[k.onUnpaid].ar}${k.tenor ? `؛ الكمبيالة لأجل ${L(tenorText(k.tenor))}` : ""}.`)}
+      {/* (one short sentence each; protest only where there is a draft to protest) */}
+      {tx(say(`proceeds to ${k.account}${k.remitting ? `, ${k.remitting}` : ""}. Charges for the ${k.charges === "drawee" ? "importer" : "seller"}. If unpaid, ${lowerFirst(INSTRUCTION[k.onUnpaid].en)}.${k.tenor ? ` Draft at ${L(tenorText(k.tenor))}.` : ""}${k.tenor || k.protest ? k.protest ? " The draft is protested if unpaid." : " No protest." : ""}`),
+        `الحصيلة إلى ${k.account}${k.remitting ? `، ${k.remitting}` : ""}. الرسوم على ${k.charges === "drawee" ? "المستورد" : "البائع"}. وعند عدم السداد ${INSTRUCTION[k.onUnpaid].ar}.${k.tenor ? ` الكمبيالة لأجل ${L(tenorText(k.tenor))}.` : ""}${k.tenor || k.protest ? k.protest ? " ويُحتجّ على الكمبيالة عند عدم سدادها." : " دون احتجاج." : ""}`)}
     </p>
   );
 }
@@ -1018,11 +1019,12 @@ function RecordAnswer({ s, me, set, acts, initial, answered, label }: { s: Shipm
   return <RecordAct s={s} me={me} set={set} acts={acts} bare initial={initial} />;
 }
 
-/** The bank named for a collection takes it on, under its reference, or declines it with its reason: signed, as each of its acts. */
+/** The bank named for a collection takes it on, under its reference, or declines it with its reason. */
 function AnswerCollection({ s, me }: { s: Shipment; me: Me }) {
   const tx = useTx();
   const { L } = useT();
   const [why, setWhy] = useState("");
+  const [ref, setRef] = useState("");
   const [declining, setDeclining] = useState(false);
   if (!canAnswerCollection(me.st, s, me.actor)) return null;
   const imp = L(me.st.orgs[s.importer]?.short ?? { en: "", ar: "" }), sel = L(me.st.orgs[s.exporter]?.short ?? { en: "", ar: "" });
@@ -1030,10 +1032,12 @@ function AnswerCollection({ s, me }: { s: Shipment; me: Me }) {
     <div className="space-y-3">
       <p className="text-muted">{tx(`${sel} sends its documents through you to ${imp}, ${s.collection === "da" ? "against acceptance of a draft" : "against payment"}.`, `يرسل المورد ${sel} مستنداته عبركم إلى المستورد ${imp}، ${s.collection === "da" ? "مقابل قبول كمبيالة" : "مقابل الدفع"}.`)}</p>
       {s.bankHold?.bank === me.org.id && <p className="text-fg">{tx("The goods are consigned to you. The transport document names you as consignee, so the carrier delivers them only on your release. By handling the collection, you agree to that. If you decline, they stay consigned to you without your agreement.", "البضاعة مرسلة إليكم. يذكركم مستند النقل مرسلاً إليه، فلا يسلّمها الناقل إلا بإفراجكم. وبقبولكم التحصيل توافقون على ذلك. وإن اعتذرتم تبقى مرسلة إليكم دون موافقتكم.")}</p>}
+      {/* its own reference for the collection, as its system numbers it: the parties quote it to it */}
+      {!declining && <div className="max-w-xs"><label className={label} htmlFor="col-ref">{tx("Your reference for the collection", "مرجعكم للتحصيل")}</label><input id="col-ref" value={ref} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr")} /></div>}
       {declining && <div><label className={label} htmlFor="col-why">{tx(`Why you decline it (${imp} reads this)`, `سبب الاعتذار (يقرؤه المستورد ${imp})`)}</label><textarea id="col-why" rows={3} value={why} onChange={(e) => setWhy(e.target.value)} className={field} /></div>}
       <div className="flex flex-wrap gap-2">
         {!declining ? <>
-          <button onClick={() => answerCollection(me.actor, s.id, true)} className={btn.primary}>{tx("Handle the collection", "اقبلوا التحصيل")}</button>
+          <button onClick={() => answerCollection(me.actor, s.id, true, ref.trim())} className={btn.primary}>{tx("Handle the collection", "اقبلوا التحصيل")}</button>
           <button onClick={() => setDeclining(true)} className={btn.secondary}>{tx("Decline it", "اعتذروا عنه")}</button>
         </> : <>
           <button disabled={!why.trim()} onClick={() => answerCollection(me.actor, s.id, false, "", why.trim())} className={btn.danger}>{tx("Decline the collection", "اعتذروا عن التحصيل")}</button>

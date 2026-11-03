@@ -48,15 +48,15 @@ const HINTS: Record<(typeof INCOTERMS)[number], (m: Mode) => Bi> = {
     : b("The supplier places the goods alongside the transport you book", "يضع المورد البضاعة بجانب النقل الذي تحجزونه"), "FCA"),
   FOB: (m) => seaRule(m, m === "sea" ? b("The supplier loads the goods on the ship you book", "يحمّل المورد البضاعة على السفينة التي تحجزونها")
     : b("The supplier loads the goods on the transport you book", "يحمّل المورد البضاعة على النقل الذي تحجزونه"), "FCA"),
-  CFR: (m) => seaRule(m, b(`The supplier pays the ${CARRIAGE_NOUN[m].en} to ${home.en}; you insure the goods`, `يدفع المورد ${CARRIAGE_NOUN[m].ar} حتى ${home.ar}، وتؤمّنون أنتم البضاعة`), "CPT"),
+  CFR: (m) => seaRule(m, b(`The supplier pays the ${CARRIAGE_NOUN[m].en} to ${home.en}, and you insure the goods`, `يدفع المورد ${CARRIAGE_NOUN[m].ar} حتى ${home.ar}، وتؤمّنون أنتم البضاعة`), "CPT"),
   CIF: (m) => seaRule(m, b(`The supplier pays the ${CARRIAGE_NOUN[m].en} and the insurance to ${home.en}`, `يدفع المورد ${CARRIAGE_NOUN[m].ar} والتأمين حتى ${home.ar}`), "CIP"),
   // by sea, the C rules for any transport pass the risk when the goods reach the first carrier, not on board
-  CPT: (m) => m === "sea" ? b(`The supplier pays the sea freight to ${home.en}, handing the goods to the carrier at its terminal; you insure the goods`, `يدفع المورد الشحن البحري حتى ${home.ar} ويسلّم البضاعة للناقل في محطته، وتؤمّنون أنتم البضاعة`)
-    : b(`The supplier pays the ${CARRIAGE_NOUN[m].en} to ${home.en}; you insure the goods`, `يدفع المورد ${CARRIAGE_NOUN[m].ar} حتى ${home.ar}، وتؤمّنون أنتم البضاعة`),
+  CPT: (m) => m === "sea" ? b(`The supplier hands the goods to the carrier at its terminal and pays the sea freight to ${home.en}. You insure the goods`, `يدفع المورد الشحن البحري حتى ${home.ar} ويسلّم البضاعة للناقل في محطته، وتؤمّنون أنتم البضاعة`)
+    : b(`The supplier pays the ${CARRIAGE_NOUN[m].en} to ${home.en}, and you insure the goods`, `يدفع المورد ${CARRIAGE_NOUN[m].ar} حتى ${home.ar}، وتؤمّنون أنتم البضاعة`),
   CIP: (m) => m === "sea" ? b(`The supplier pays the sea freight and the insurance to ${home.en}, handing the goods to the carrier at its terminal`, `يدفع المورد الشحن البحري والتأمين حتى ${home.ar} ويسلّم البضاعة للناقل في محطته`)
     : b(`The supplier pays the ${CARRIAGE_NOUN[m].en} and the insurance to ${home.en}`, `يدفع المورد ${CARRIAGE_NOUN[m].ar} والتأمين حتى ${home.ar}`),
-  DAP: () => b(`The supplier delivers to ${home.en}; you clear customs`, `يسلّم المورد البضاعة في ${home.ar}، وتخلّصونها أنتم جمركياً`),
-  DPU: () => b(`The supplier delivers and unloads the goods in ${home.en}; you clear customs`, `يسلّم المورد البضاعة في ${home.ar} ويفرّغها، وتخلّصونها أنتم جمركياً`),
+  DAP: () => b(`The supplier delivers to ${home.en}, and you clear customs`, `يسلّم المورد البضاعة في ${home.ar}، وتخلّصونها أنتم جمركياً`),
+  DPU: () => b(`The supplier delivers and unloads the goods in ${home.en}, and you clear customs`, `يسلّم المورد البضاعة في ${home.ar} ويفرّغها، وتخلّصونها أنتم جمركياً`),
   DDP: () => b(`The supplier delivers to ${home.en}, cleared and with the duty paid`, `يسلّم المورد البضاعة في ${home.ar} مخلّصة ومدفوعة الرسوم`),
 };
 /** The rules a file may be opened on, in the table's order: all of them, by any transport. */

@@ -265,7 +265,7 @@ export const REQUIREMENTS: Requirement[] = [
   R("gmark", "pai-ksm", { hs: GMARK_LIST2 }, "document", b("For low-voltage appliances on the Gulf List (2): a GSO notified body's type-examination certificate and the G-mark", "للأجهزة ذات الجهد المنخفض في القائمة الخليجية (2): شهادة فحص النوع من جهة مُخطَرة لدى الهيئة الخليجية وعلامة G"),
     "before-shipment", cite("gso-lvd"), "secondary", { doc: "GTEC", by: "exporter",
       ask: { rule: "G-GTEC", owner: "exporter", due: "before_shipping", source: b("GSO Technical Regulation BD-142004-01 on low-voltage equipment, List (2) TC143307-01; KUCAS: List 2 goods bear the GCC mark", "اللائحة الفنية الخليجية BD-142004-01 للأجهزة منخفضة الجهد، القائمة (2) TC143307-01؛ وفق KUCAS تحمل سلع القائمة 2 علامة المطابقة الخليجية"),
-        note: b("From a GSO notified body, for the models on the invoice; the product carries the G-mark with its QR code", "من جهة مُخطَرة لدى هيئة التقييس الخليجية للطرازات الواردة في الفاتورة، ويحمل المنتج علامة G مع رمز QR") } }),
+        note: b("From a GSO notified body, for the models on the invoice. The product carries the G-mark with its QR code", "من جهة مُخطَرة لدى هيئة التقييس الخليجية للطرازات الواردة في الفاتورة، ويحمل المنتج علامة G مع رمز QR") } }),
 
   // ---------------------------------------------------------------- environment (EPA, KGAC agencies 30, 31, 32)
   release("epa-chem", [30], b("EPA's approval to import the chemical, after its testing and compliance checks", "موافقة الهيئة العامة للبيئة على استيراد المادة الكيميائية بعد استكمال إجراءات الفحص والمطابقة"), epa("21", "22", "23"), "text"),
