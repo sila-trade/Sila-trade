@@ -262,7 +262,9 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
   /** a company as the subject of an Arabic sentence: the part it plays on the file, then its name (parties.ts partAr) */
   const whoAr = (id?: string) => (id ? `${partAr(s, id, st.orgs[id]?.kind)} ${name(id)}` : "");
   /** a document name inside a sentence: "the certificate of origin" */
-  const doc = (i: ChecklistItem) => { const n = L(i.label); return lang === "en" ? `the ${lowerFirst(n)}` : n; };
+  // (a document asked for a party, read by that party: "the sales contract", not "the sales contract, for Qibla Bank")
+  const mine = [me.org.name, me.org.short].filter(Boolean).map((x) => L(x!));
+  const doc = (i: ChecklistItem) => { const n = mine.reduce((x, m) => x.replace(lang === "en" ? `, for ${m}` : `، لـ${m}`, ""), L(i.label)); return lang === "en" ? `the ${lowerFirst(n)}` : n; };
   /** an asked document where the sentence already names who asks: its own name, without "asked by" */
   // (a document customs or an agency asks for, by its own name, a replacement or an amended one among them; without the
   // asker its label names, which the step says already)
@@ -2217,7 +2219,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     return {
       tone: "wait",
       title: unanswered ? tx(`Waiting for ${name(owner)} to accept ${theOrder}`, `بانتظار أن يقبل ${whoAr(owner)} ${theOrder}`)
-        : one ? tx(`Waiting for ${name(owner)} to send ${doc(one)}`, `بانتظار ${L(one.label)} من ${name(owner)}`) : tx(`Waiting for ${owns(name(owner))} documents`, `بانتظار مستندات ${name(owner)}`),
+        : one ? tx(`Waiting for ${name(owner)} to send ${doc(one)}`, `بانتظار ${doc(one)} من ${name(owner)}`) : tx(`Waiting for ${owns(name(owner))} documents`, `بانتظار مستندات ${name(owner)}`),
       body: `${unanswered ? tx(`Once it accepts, it sends ${owed}.`, `وبعد قبوله يرسل ${owed}.`) : one ? (late(one) ? tx(`It was due on ${fmtDate(one.dueAt, "en")}.`, `وكان موعده ${fmtDate(one.dueAt, "ar")}.`) : one.dueAt ? tx(`It is due by ${fmtDate(one.dueAt, "en")}.`, `موعده ${fmtDate(one.dueAt, "ar")}.`) : `${due(undefined, true, one.due)}.`) : tx(`It still has to send ${owed}.`, `وما زال عليه إرسال ${owed}.`)} ${unjoined ? tx(`${name(owner)} isn't on Sila, so ${name(s.importer)} sends it the link to the file. `, `${name(owner)} غير مسجّل في صلة، فيرسل إليه المستورد ${name(s.importer)} رابط الملف. `) : viaLink ? (req?.sent ? tx(`Sila e-mailed the request on ${day(req.sent, "en")}`, `أرسلت صلة الطلب بالبريد في ${day(req.sent, "ar")}`) : tx("The request went by link", "أُرسل الطلب برابط")) + (req?.opened ? tx(`, and ${name(owner)} has opened it. `, `، وقد فتحه ${name(owner)}. `) : tx(`, and ${name(owner)} hasn't opened it yet. `, `، ولم يفتحه ${name(owner)} بعد. `)) : asked && req ? tx("Sila sent the request today. ", "أرسلت صلة الطلب اليوم. ") : ""}${reminded ? tx("Sila reminded it today. ", "أرسلت صلة التذكير اليوم. ") : ""}${thenYou}${rest.length ? tx(`Also waiting for ${rest.map(name).join(", ")}. `, `وبانتظار ${rest.map(name).join("، ")} أيضاً. `) : ""}${theirs.some((i) => isOverdue(i, now)) && canRemind ? tx("It is overdue, so you may send a reminder.", "وهو متأخر، فيمكنكم إرسال تذكير.") : tx("There is nothing for you to do until then.", "لا شيء مطلوب منكم حتى ذلك الحين.")}`,
       // a reminder leads once something is overdue; before that, a message (a bank that hasn't joined: its link)
       primary: canRemind && theirs.some((i) => isOverdue(i, now)) ? { kind: "remind", owner, keys: theirs.map((i) => i.key), label: tx(`Remind ${name(owner)}`, `ذكّروا ${name(owner)}`) } : message(owner),

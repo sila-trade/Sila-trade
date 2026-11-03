@@ -307,7 +307,7 @@ export function againstTerms(st: Pick<State, "docs"> & Partial<Pick<State, "orgs
       : b(`${k.ref} doesn't allow partial shipments (field 43P), and is also drawn on ${others.map((x) => x.file).join(", ")}`, `لا يجيز ${k.ref} الشحن الجزئي (الحقل 43P)، ويُسحب منه أيضاً على ${others.map((x) => x.file).join("، ")}`),
     docs: [k.doc], credit: true });
   if (lc && k?.latestShipment) rows.push(tr
-    ? { label: b("Shipped in time", "الشحن في موعده"), ok: kwDay(shippedOn(tr)) <= kwDay(k.latestShipment), detail: b(`${docOn(s, tr.type, "short").en}: shipped ${day(shippedOn(tr))}; latest shipment ${day(k.latestShipment)}`, `${docOn(s, tr.type, "short").ar}: شُحنت في ${dayAr(shippedOn(tr))}؛ آخر موعد للشحن ${dayAr(k.latestShipment)}`), docs: [tr.id], credit: true }
+    ? { label: b("Shipped in time", "الشحن في موعده"), ok: kwDay(shippedOn(tr)) <= kwDay(k.latestShipment), detail: b(`${docOn(s, tr.type, "short").en}: shipped ${day(shippedOn(tr))}, and the latest shipment date is ${day(k.latestShipment)}`, `${docOn(s, tr.type, "short").ar}: شُحنت في ${dayAr(shippedOn(tr))}، وآخر موعد للشحن ${dayAr(k.latestShipment)}`), docs: [tr.id], credit: true }
     : { label: b("Shipped in time", "الشحن في موعده"), ok: null, detail: b(`Latest shipment ${day(k.latestShipment)}; waiting for the transport document`, `آخر موعد للشحن ${dayAr(k.latestShipment)}؛ بانتظار مستند النقل`), docs: [] });
   // the bill's freight under terms where the seller pays the carriage: prepaid, as the invoice's terms have it; a bill
   // marked freight collect there conflicts with the invoice and the credit (UCP 600 Art. 14(d))
@@ -339,7 +339,7 @@ export function againstTerms(st: Pick<State, "docs"> & Partial<Pick<State, "orgs
   if (lc && k && tr && presented) {
     const days = kwDays(presented, shippedOn(tr)), n = k.presentationDays;
     rows.push({ label: b(`Within ${enDays(n)} of shipment`, `خلال ${arDaysOf(n)} من الشحن`), ok: days <= n,
-      detail: b(`${docOn(s, tr.type, "short").en}: shipped ${day(shippedOn(tr))}; ${enDays(days)} later`, `${docOn(s, tr.type, "short").ar}: شُحنت في ${dayAr(shippedOn(tr))}؛ بعد ${arDaysOf(days)}`), docs: [tr.id], credit: true });
+      detail: b(`${docOn(s, tr.type, "short").en}: shipped ${day(shippedOn(tr))}, and presented ${enDays(days)} later`, `${docOn(s, tr.type, "short").ar}: شُحنت في ${dayAr(shippedOn(tr))}، وقُدّمت بعد ${arDaysOf(days)}`), docs: [tr.id], credit: true });
   }
   // a document that states a credit's number states this credit's (UCP 600 Art. 14(d))
   const norm = (x: string) => x.replace(/[\s\-/]/g, "").toUpperCase();
