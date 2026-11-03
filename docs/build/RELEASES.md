@@ -4,13 +4,13 @@ Two platforms since 2 November. **Production** (`sila-trading.com`) runs `main`;
 runs `sila-redesign`; work collects on the work branch first. This page says what each one runs and what waits, and is
 updated with every release.
 
-## Now (3 November, after batch G reaches Test)
+## Now (3 November, after batch H reaches Test)
 
 | | Branch | Commit live | What it carries |
 |---|---|---|---|
 | **Production** | `main` (at 17797596) | 17797596 (app); sign-in 90c77dda | Test's version: batches A–E (the Russian site and language menu, the link card, D56–D65, the Arabic sweep, search engines) |
-| **Test** | `sila-redesign` | 542db134 (app); sign-in 90c77dda | Production's code + batches F and G |
-| **Work branch** | `wip/library-2026-10-30` | (not deployed) | Test's + the run plan (docs/build/RUN-PLAN.md) |
+| **Test** | `sila-redesign` | 1b8c2529 (app); sign-in 90c77dda | Production's code + batches F, G and H |
+| **Work branch** | `wip/library-2026-10-30` | (not deployed) | Test's + D87–D90 (the run plan's defects, docs/build/RUN-PLAN.md) |
 
 ## Waiting for Production, in order
 
@@ -18,6 +18,7 @@ updated with every release.
 |---|---|---|---|---|---|
 | F | f75f1618 | The line's draft bill takes the shipper's packages, weights and HS code (the server's draft); the importer records a bank's release only once the transport document is in, never on an eBL file; "Hand over" for an eBL passed to the party it is made out to, "Endorse" from there (owner, 2 Nov), the eBL notices' Arabic agreement; run driver: each run's own credit number and verified IBAN. The stricter eBL issue rule was tried and withdrawn (walks: a bank new to Sila joins after the issue) | run 209 passed (207 failed on the withdrawn rule) | 2 Nov | no |
 | G | 542db134 | The eBL's history says "handed over" from the holder it was made out to; a possible name match on a sanctions list is for Sila's reviewer alone, and only a suspension holds a company; Sila's team opens a line's or agent's account by adding its first person, as for a bank; Sila's eBL Rulebook 1.0 (its page, and accepted by the signature at a company's first eBL act); the importer's eBL surrender leads after arrival; presenting documents with the eBL is one signed act; an eBL amendment can be declined by its issuer or withdrawn by the holder; a supplier's bank accounts, several, each verified from its bank's letter, one named per file, a collection's proceeds to a verified one (owner, 2–3 Nov). Test fixes after run 211: the screening test, the walks' insurance cover date, the live suite's button name | run 212 (211 failed on three tests, fixed) | 3 Nov | no |
+| H | 1b8c2529 | The overnight runs and audit (RUN-PLAN D67–D86): Murabaha in practice's order (the sale offered once the bank holds the bill, a request for payment after honouring, the release only after the sale, the financing told to every party, "still with your bank" only once presented); a provider's sending limit holds the e-mail queue until the time it names, spending no tries; documents named by their file (a Murabaha contract, a trust receipt, a request for acceptance) on the verify page; PDF names in Turkish, Polish or Czech letters, "Presented to", long numbers; Arabic agreement in e-mails and screens; a credit read from its SWIFT MT700/MT707 print; the amendment steps' wording; "1 document"; the bank's step to open its account to receive an eBL | run 215 | 3 Nov | no |
 
 Each batch includes the ones above it. Production takes one commit, never a mix.
 
