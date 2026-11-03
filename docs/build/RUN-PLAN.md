@@ -218,15 +218,15 @@ Practice questions are investigated and brought to the owner as proposals; nothi
 
 | # | Decision | State |
 |---|---|---|
-| O1 | Financing is chosen once, with the file's set-up (payment screen), and stays fixed: no financing card on an open file | to build |
-| O2 | Murabaha file: the supplier accepts the order "subject to the bank's financing; the purchase is made through the bank once it agrees", then sends its proforma; the importer asks its bank; the bank records its yes (or the importer, uploading the bank's approval letter, seen by the importer and the bank only); the acceptance then stands firm and the credit follows. The supplier's screen: "Waiting for Hawally's bank to agree the financing", then "Your acceptance is now firm" | to build |
-| O3 | The bank declines the Murabaha: the importer names another bank (the acceptance and proforma carry over) or starts a new file (this one closes; the supplier is told) | to build |
-| O4 | Shipping guarantee under Murabaha: the importer collects the goods as the bank's agent; the bank's sale is due as soon as they are collected; the importer is told not to use or sell them before the sale | to build |
+| O1 | Financing is chosen once, with the file's set-up (payment screen), and stays fixed: no financing card on an open file | built on the work branch |
+| O2 | Murabaha file: the supplier accepts the order "subject to the bank's financing; the purchase is made through the bank once it agrees", then sends its proforma; the importer asks its bank; the bank records its yes (or the importer, uploading the bank's approval letter, seen by the importer and the bank only); the acceptance then stands firm and the credit follows. The supplier's screen: "Waiting for Hawally's bank to agree the financing", then "Your acceptance is now firm" | built on the work branch |
+| O3 | The bank declines the Murabaha: the importer names another bank (the acceptance and proforma carry over) or starts a new file (this one closes; the supplier is told) | built on the work branch |
+| O4 | Shipping guarantee under Murabaha: the importer collects the goods as the bank's agent; the bank's sale is due as soon as they are collected; the importer is told not to use or sell them before the sale | built on the work branch |
 | O5 | A paper bill to the bank's order: the bank endorses it only once it holds the originals; until then its card says so, and the importer is pointed to the shipping guarantee if the goods arrive first | built on the work branch |
 | O6 | The credit summary's insurance line: "By Hawally; the policy to Gulf Bank, in its favour"; under Murabaha "By Hawally for Boubyan Bank, while the bank owns the goods" | built on the work branch |
 | O7 | Lists: at least 10 rows a page, the page scrolling | built on the work branch |
 | O8 | The bank's list of sets: "Waiting for the eBL" / "Waiting for the originals" until they are in (the decision itself already waits) | built on the work branch |
-| O9 | Times in each person's own time zone (browser, changeable in their settings), the zone named; e-mails in the recipient's; PDFs say Kuwait time; deadlines stay Kuwait days | to build |
+| O9 | Times in each person's own time zone (browser, changeable in their settings), the zone named; e-mails in the recipient's; PDFs say Kuwait time; deadlines stay Kuwait days | built on the work branch |
 | O10 | A document returned for correction: "Returned by Burgan Bank · present again by [the credit's last day to present]" | built on the work branch |
 | O11 | The agent's surrender card: the sentence once, in the lead step | built on the work branch |
 | O12 | The importer's space with its bank: "Finished" once the bank's part is done, no "Send more" | built on the work branch |

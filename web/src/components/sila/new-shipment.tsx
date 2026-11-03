@@ -612,6 +612,8 @@ function Wizard() {
                   {/* paid through the banks against payment: the importer's bank may finance it (the bank decides) */}
                   {!forBroker && (f.payment === "lc" || (f.payment === "cad" && (f.collection ?? "dp") === "dp")) && <div className="mt-4">
                     <h3 className="text-[14px] font-semibold">{tx("Does your bank finance it?", "هل يموّلها بنككم؟")}</h3>
+                    {/* (chosen once, with the file: the owner, 3 November) */}
+                    <p className="mt-0.5 text-[12.5px] text-muted">{tx("Chosen now, with the file: it stays as chosen.", "يُختار الآن مع الملف، ويبقى كما اخترتموه.")}</p>
                     <div className="mt-2 grid gap-2 sm:grid-cols-3">
                       {([["", tx("Not financed", "دون تمويل"), tx("You pay the bank for the documents.", "تدفعون للبنك قيمة المستندات.")],
                         ["trust_receipt", tx("Import loan against a trust receipt", "قرض استيراد مقابل إيصال أمانة"), tx("The bank pays, releases the documents against your trust receipt, and you repay later.", "يدفع البنك، ويفرج عن المستندات مقابل إيصال الأمانة، وتسدّدون لاحقاً.")],

@@ -4314,6 +4314,16 @@
     "customs"
    ],
    "mail": []
+  },
+  {
+   "en": "Your acceptance of the order is now firm · {file}",
+   "ar": "أصبح قبولكم للطلب نهائياً · {file}",
+   "to": [
+    "supplier"
+   ],
+   "mail": [
+    "update"
+   ]
   }
  ]
 }

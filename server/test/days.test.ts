@@ -6,7 +6,7 @@ import { resetEnv, setEnv } from "@core/env";
 import { reviewOf } from "@core/review";
 import { seed } from "@core/seed";
 import type { ChecklistItem, Doc, Shipment, State } from "@core/types";
-import { kwDays } from "../../web/src/lib/format";
+import { fmtDate, fmtTime, kwDays, setViewZone } from "../../web/src/lib/format";
 import { installServerEnv } from "../src/core/env";
 import { scenarioState } from "../src/core/fixtures";
 
@@ -100,5 +100,23 @@ describe("Kuwait days", () => {
     // 21 days after shipment is the 31st, at any hour of it
     expect(row("Within 21 days of shipment", kw("2026-10-31", "23:30")).ok).toBe(true);
     expect(row("Within 21 days of shipment", kw("2026-11-01", "00:30")).ok).toBe(false);
+  });
+});
+
+describe("clock times on the viewer's own clock (the owner, 3 November)", () => {
+  it("shows a time in the viewer's zone, named where it isn't Kuwait's; dates stay Kuwait's days", () => {
+    const at = "2026-11-02T20:50:00.000Z"; // 23:50 in Kuwait, 23:50 in Istanbul (both +3), 15:50 in New York
+    try {
+      expect(fmtDate(at, "en", true)).toBe("2 Nov 2026, 23:50");
+      setViewZone("America/New_York");
+      expect(fmtDate(at, "en", true)).toBe("2 Nov 2026, 15:50 (New York)");
+      expect(fmtTime(at, "en")).toBe("15:50 (New York)");
+      expect(fmtTime(at, "ar")).toMatch(/\(توقيت نيويورك\)$/);
+      // a day (a deadline, a document's date) is Kuwait's wherever the viewer reads it
+      expect(fmtDate("2026-11-02T21:30:00.000Z", "en")).toBe("3 Nov 2026");
+      // a zone the browser doesn't know: Kuwait's
+      setViewZone("Mars/Olympus");
+      expect(fmtDate(at, "en", true)).toBe("2 Nov 2026, 23:50");
+    } finally { setViewZone(null); }
   });
 });

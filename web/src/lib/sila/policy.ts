@@ -50,11 +50,24 @@ export const financeable = (s: Pick<Shipment, "payment" | "collection">) => s.pa
 /** Still with the bank: the documents not released yet. */
 const notReleased = (s: Shipment) => !s.bankSettled && !s.bankRelease && !s.bankHold?.released;
 /** The importer asks its bank to finance the goods, or changes or withdraws it, while the bank hasn't granted it. */
+/**
+ * The financing is chosen once, with the file's set-up, and stays fixed (the owner, 3 November): the importer picks it on
+ * the payment screen as it opens the file. On a file its broker opened for it (a broker doesn't choose the client's
+ * financing) the importer chooses it once, before the supplier has answered the order: Murabaha has the bank buy the goods,
+ * which it can't once they are bought.
+ */
 export const canAskFinancing = (st: St, s: Shipment, a: Actor) => !s.cancelled && !isClosed(s) && a.org === s.importer && !!person(st, a)
-  && financeable(s) && notReleased(s) && !s.financing?.answer?.granted;
+  && financeable(s) && notReleased(s) && !s.financing && s.createdBy !== s.importer && !s.order?.answer;
 /** The bank's decision on it: by the bank itself, or by the importer from the bank's letter, under the bank's reference. */
 export const canAnswerFinancing = (st: St, s: Shipment, a: Actor) => !s.cancelled && !!s.financing && !s.financing.answer && !!s.bank && notReleased(s)
   && !!person(st, a) && (a.org === s.bank || a.org === s.importer);
+/**
+ * Under Murabaha, the goods arrived before the original bills and the importer took delivery against the bank's shipping
+ * guarantee, as the bank's agent: the bank holds them through its agent, and its sale to the importer is due at once,
+ * before the importer uses or sells them (AAOIFI Shari'ah Standard No. 8, 3/1/3; the owner, 3 November).
+ */
+export const collectedForBank = (s: Shipment) => s.financing?.kind === "murabaha" && !!s.financing.answer?.granted && !s.financing.sold
+  && !!s.guarantee && (!!s.guarantee.delivered || s.checklist.some((i) => i.type === "DO" && !!i.doc));
 /**
  * Under Murabaha, the bank holds the goods it sells (AAOIFI Shari'ah Standard No. 8, 3/1/1 and 3/2/4: the institution
  * sells only what it owns and holds, constructively by receiving the bill of lading): the originals received on what was
@@ -64,6 +77,8 @@ export const canAnswerFinancing = (st: St, s: Shipment, a: Actor) => !s.cancelle
 export const bankHoldsGoods = (st: Pick<State, "orgs" | "requests" | "docs"> & Partial<Pick<State, "bankSets">>, s: Shipment) => {
   if (!s.bank) return false;
   if (!bankJoined(st, s, s.bank)) return true;
+  // (or the importer took delivery against its shipping guarantee as its agent: the bank holds them through it)
+  if (collectedForBank(s)) return true;
   const sets = (st.bankSets ?? []).filter((x) => x.shipment === s.id && x.to === s.bank && !x.replacedBy && !x.declined);
   if (sets.some((x) => !!x.received || !!x.acts?.some((y) => y.kind === "complying" || y.kind === "paid" || y.kind === "accepted"))) return true;
   return s.docs.some((id) => { const e = st.docs[id]?.ebl; return e?.state === "active" && e.holder === s.bank; });

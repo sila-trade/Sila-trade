@@ -2,6 +2,10 @@
 import { SPELLED } from "@/lib/sila/spell";
 import { createContext, useCallback, useContext, useEffect, useSyncExternalStore } from "react";
 import { DICT, isolateNames, tidy, type Bi, type DictKey, type Lang, type SiteLang } from "@/lib/i18n";
+import { applyZone } from "@/lib/time-zone";
+
+// clock times read in the viewer's own time zone (the owner, 3 November): its choice, else its device's
+applyZone();
 
 const KEY = "lang";
 const EVT = "sanad-lang";

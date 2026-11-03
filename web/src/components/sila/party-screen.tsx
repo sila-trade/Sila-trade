@@ -500,6 +500,8 @@ function OrderAnswer({ s, me }: { s: Shipment; me: Me }) {
         : <>
           <h2 className="text-[15px] font-semibold">{tx(`${owns(buyer)} order`, `طلب ${buyer}`)}</h2>
           <p className="mt-1 text-[13px] text-muted">{tx("Read it, then accept it or decline it. Your documents are asked once you accept.", "اقرؤوه ثم اقبلوه أو اعتذروا عنه. وتُطلب منكم مستنداتكم بعد قبوله.")}</p>
+          {/* under Murabaha the buyer's bank buys: accepted subject to its financing, firm once it agrees (the owner, 3 November) */}
+          {s.financing?.kind === "murabaha" && !s.financing.answer?.granted && <p className="mt-1 text-[13px] text-fg">{tx(`${buyer} buys through its bank under Murabaha: you accept subject to the bank's financing, and the purchase is made through the bank once it agrees.`, `يشتري ${buyer} عبر بنكه مرابحةً: تقبلون الطلب رهناً بتمويل البنك، ويتم الشراء عبر البنك عند موافقته.`)}</p>}
           <dl className="mt-3 divide-y divide-line text-[13px]">
             {rows.map(([k, v]) => <div key={k} className="grid gap-x-4 py-2 sm:grid-cols-[11rem_1fr]"><dt className="text-muted">{k}</dt><dd className="text-fg">{v}</dd></div>)}
             <div className="grid gap-x-4 py-2 sm:grid-cols-[11rem_1fr]"><dt className="text-muted">{tx("Goods", "البضاعة")}</dt>

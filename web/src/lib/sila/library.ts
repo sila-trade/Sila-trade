@@ -241,6 +241,9 @@ export const LIBRARY: LibraryEntry[] = [
   E("BANKADV", "finance", "signed", b("Bank's request for payment", "طلب البنك السداد"), b("Request for payment", "طلب السداد"),
     b("The importer's bank's request, with the documents it holds for it: the amount to pay, or the draft to accept, and by when.", "طلب بنك المستورد مع المستندات المحفوظة لديه: المبلغ المطلوب سداده أو الكمبيالة المطلوب قبولها، وموعد ذلك."),
     b("Issued by the bank from its own system and uploaded as it is.", "يصدره البنك من نظامه ويرفعه كما هو.")),
+  E("FINLETTER", "finance", "signed", b("Bank's financing approval", "موافقة البنك على التمويل"), b("Financing approval", "موافقة التمويل"),
+    b("The importer's bank's letter granting the financing asked on the file: under Murabaha, its agreement to buy the goods and sell them to the importer.", "خطاب بنك المستورد بمنح التمويل المطلوب في الملف: وفي المرابحة موافقته على شراء البضاعة وبيعها إلى المستورد."),
+    b("Uploaded by the importer where its bank doesn't work in Sila; seen only by the importer and its bank.", "يرفعه المستورد إن لم يعمل بنكه في صلة؛ ولا يراه إلا المستورد وبنكه.")),
   E("DCA", "finance", "signed", b("Debit or credit advice", "إشعار مدين أو دائن"), b("Debit/credit advice", "إشعار مدين/دائن"),
     b("A bank's or seller's advice of a charge or credit.", "إشعار البنك أو البائع بقيد مدين أو دائن.")),
 

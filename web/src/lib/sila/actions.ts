@@ -1275,6 +1275,9 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
     agenciesLeft(st, s);
   }
   if (type === "DO") s.refs.do ??= doc.number;
+  // issued against the bank's shipping guarantee: the goods delivered so, a fact the bank sees (under Murabaha its sale is
+  // then due: the importer holds them as its agent)
+  if (type === "DO" && s.guarantee && !s.guarantee.delivered) s.guarantee.delivered = doc.at ?? now();
   // the carrier's free time the delivery order states: the declaration's documents are due by its last day
   if (type === "DO" && doc.freeUntil && doc.freeUntil !== s.freeUntil) {
     s.freeUntil = doc.freeUntil;
@@ -2341,7 +2344,7 @@ export function addDocument(st: State, a: Actor, shipId: string, type: DocType, 
   need(!replaces || (!!old && canReplace(st, s, a, old) && old.type === type), "not_replaceable",
     "Only a document your company added to this file, at its latest version, takes a new version", "لا يأخذ إصداراً جديداً إلا مستند أضافته شركتكم إلى هذا الملف، بآخر إصدار له");
   const t = now();
-  const doc = readDocument(s, type, a.org, a.person, t, { source: "member" });
+  const doc = readDocument(s, type, a.org, a.person, t, { source: "member", ...(type === "FINLETTER" && s.bank ? { issuer: s.bank } : {}) });
   applyEntered(doc, entered);
   keepFileCodes(s, doc, entered);
   if (file) { doc.fingerprint = file.sha256 ?? digest(`${file.name}|${file.size}|${doc.id}`); doc.file = file; }
@@ -2472,7 +2475,11 @@ export function answerOrder(st: State, a: Actor, shipId: string, accept: boolean
   const title = accept ? b(`${sup.en} accepted the order · ${s.id}`, `قبل المورد ${sup.ar} الطلب · ${s.id}`) : b(`${sup.en} declined the order · ${s.id}`, `اعتذر المورد ${sup.ar} عن الطلب · ${s.id}`);
   const body = accept ? b(`Its documents come to the file as it sends them.`, `تصل مستنداتها إلى الملف عند إرسالها.`)
     : b(`${why}. Name another supplier, or close the file.`, `${why}. سمّوا مورّداً آخر، أو أغلقوا الملف.`);
-  addEvent(s, t, accept ? b(`${sup.en} accepted the order`, `قبل المورد ${sup.ar} الطلب`) : b(`${sup.en} declined the order: ${why}`, `اعتذر المورد ${sup.ar} عن الطلب: ${why}`), nameOf(st, a));
+  // under Murabaha the purchase is made through the importer's bank once it agrees: accepted before then, subject to it
+  // (the owner, 3 November)
+  const subject = accept && s.financing?.kind === "murabaha" && !s.financing.answer?.granted
+    ? b(`, subject to ${s.bank ? owns(orgName(st, s.bank).en) : `${owns(orgName(st, s.importer).en)} bank's`} financing`, `، رهناً بتمويل ${s.bank ? orgName(st, s.bank).ar : `بنك ${orgName(st, s.importer).ar}`}`) : b("", "");
+  addEvent(s, t, accept ? b(`${sup.en} accepted the order${subject.en}`, `قبل المورد ${sup.ar} الطلب${subject.ar}`) : b(`${sup.en} declined the order: ${why}`, `اعتذر المورد ${sup.ar} عن الطلب: ${why}`), nameOf(st, a));
   for (const o of [s.importer, s.broker].filter((x): x is string => !!x && !!st.orgs[x]))
     notify(st, wsOf(st, o), o, title, body, fileHref(wsOf(st, o), s.id), { mail: accept ? "update" : "correction" });
   // declined: the forwarder and the agent already asked hold off until the importer names another supplier or cancels
@@ -3731,6 +3738,9 @@ export function answerFinancing(st: State, a: Actor, shipId: string, granted: bo
   need(!granted || theirs, "no_ref", "Give the bank's reference for the financing", "أدخلوا مرجع البنك للتمويل");
   need(granted || reason.trim(), "no_reason", "Give the bank's reason", "اذكروا سبب البنك");
   need(!due || (!Number.isNaN(Date.parse(due)) && kwDay(due) > kwDay(t)), "bad_day", "The financing is repaid on a day after today", "يُسدَّد التمويل في يوم بعد اليوم");
+  // granted, recorded by the importer: once it has added the bank's letter, seen by the importer and its bank only (the
+  // owner, 3 November)
+  need(!granted || a.org !== s.importer || s.docs.some((id) => st.docs[id]?.type === "FINLETTER" && st.docs[id].submittedBy === a.org), "no_letter", "Add the bank's letter granting it first", "أضيفوا أولاً خطاب البنك بمنحه");
   const f = s.financing!, bank = orgName(st, s.bank), imp = orgName(st, s.importer), what = FINANCING_NAME[f.kind];
   // (Murabaha's price is payable on its day, a deferred sale's; the trust receipt's loan is repaid)
   const until = f.kind === "murabaha" ? b("its price payable by", "وثمنها مستحق بحلول") : b("repaid by", "يُسدَّد بحلول");
@@ -3742,6 +3752,14 @@ export function answerFinancing(st: State, a: Actor, shipId: string, granted: bo
     granted ? b(`${upperFirst(what.en)}${refIn(theirs)}${due ? `, ${until.en} ${fmtDate(due, "en")}` : ""}.`, `${what.ar}${refIn(theirs)}${due ? `، ${until.ar} ${fmtDate(due, "ar")}` : ""}.`)
       : b(`${reason.trim()}. You settle with the bank yourselves.`, `${reason.trim()}. وتسوّون مع البنك بأنفسكم.`), fileHref("trade", s.id), { mail: "update" });
   audit(st, a, wsOf(st, a.org), b(`Recorded the bank's decision on the financing on ${s.id}${refIn(theirs)}`, `سجّل قرار البنك في التمويل في ${s.id}${refIn(theirs)}`));
+  // under Murabaha, the order the supplier accepted subject to the bank's financing now stands firm: the purchase is made
+  // through the bank (the supplier hears only that, never the bank's terms)
+  if (granted && f.kind === "murabaha" && s.order?.answer === "accepted" && st.orgs[s.exporter]) {
+    const sup = orgName(st, s.exporter);
+    addEvent(s, t, b(`${sup.en}'s acceptance of the order stands firm: ${bank.en} agreed the financing`, `أصبح قبول المورد ${sup.ar} للطلب نهائياً: وافق ${bank.ar} على التمويل`), bank, "applicant");
+    notify(st, wsOf(st, s.exporter), s.exporter, b(`Your acceptance of the order is now firm · ${s.id}`, `أصبح قبولكم للطلب نهائياً · ${s.id}`),
+      b(`${owns(imp.en)} bank agreed the financing: the purchase is made through it, as you accepted.${s.payment === "lc" ? " The letter of credit follows." : ""}`, `وافق بنك ${imp.ar} على التمويل: يتم الشراء عبره كما قبلتم.${s.payment === "lc" ? " ويلي ذلك الاعتماد المستندي." : ""}`), fileHref(wsOf(st, s.exporter), s.id), { mail: "update" });
+  }
 }
 
 /**
@@ -4501,7 +4519,10 @@ export function recordGuarantee(st: State, a: Actor, shipId: string, ref: string
   s.guarantee = { ...(s.bank ? { bank: s.bank } : {}), ref: theirs, on: day, at: t, by: a.person };
   const imp = orgName(st, a.org), bank = s.bank ? orgName(st, s.bank) : b(`${owns(imp.en)} bank`, `بنك ${imp.ar}`);
   const agent = s.agent ? orgName(st, s.agent) : b("the shipping agent", "الوكيل الملاحي");
-  addEvent(s, t, b(`${imp.en} recorded ${owns(bank.en)} shipping guarantee to the carrier, issued on ${fmtDate(day, "en")}${refIn(theirs)}: ${agent.en} issues the delivery order against it`, `سجّل المستورد ${imp.ar} الضمان الملاحي من ${bank.ar} للناقل، الصادر في ${fmtDate(day, "ar")}${refIn(theirs)}: يصدر ${s.agent ? subjAr(st, s, s.agent) : agent.ar} إذن التسليم مقابله`), nameOf(st, a), "banks");
+  // under Murabaha the importer takes delivery as the bank's agent, the goods the bank's until it sells them (the owner, 3 November)
+  const murabahaAgent = s.financing?.kind === "murabaha" && s.financing.answer?.granted && !s.financing.sold
+    ? b(`. ${imp.en} takes delivery as ${owns(bank.en)} agent: the goods are the bank's until it sells them to ${imp.en}`, `. ويستلم المستورد ${imp.ar} البضاعة بصفته وكيلاً عن ${bank.ar}، وهي ملك البنك حتى يبيعها له`) : b("", "");
+  addEvent(s, t, b(`${imp.en} recorded ${owns(bank.en)} shipping guarantee to the carrier, issued on ${fmtDate(day, "en")}${refIn(theirs)}: ${agent.en} issues the delivery order against it${murabahaAgent.en}`, `سجّل المستورد ${imp.ar} الضمان الملاحي من ${bank.ar} للناقل، الصادر في ${fmtDate(day, "ar")}${refIn(theirs)}: يصدر ${s.agent ? subjAr(st, s, s.agent) : agent.ar} إذن التسليم مقابله${murabahaAgent.ar}`), nameOf(st, a), "banks");
   audit(st, a, "trade", b(`Recorded ${owns(bank.en)} shipping guarantee on ${s.id}${refIn(theirs)}`, `سجّل الضمان الملاحي من ${bank.ar} في ${s.id}${refIn(theirs)}`));
   // the agent issues the delivery order against it, and the broker collects it there (the broker isn't told which bank)
   if (s.agent && st.orgs[s.agent]) notify(st, wsOf(st, s.agent), s.agent, b(`Shipping guarantee for the delivery order · ${s.id}`, `ضمان ملاحي لإذن التسليم · ${s.id}`),

@@ -244,7 +244,7 @@ export const DOC_TYPES = [
   // certificates, permits and approvals
   "HEALTH", "PHYTO", "VET", "HALAL", "FOOD", "PAAF", "MOH", "RELREQ", "KTIR", "GTEC", "COC", "TYPE", "DOCONF", "CHEM", "AGENCY", "VEHEX", "SDS", "COA", "FUMIGATION", "INSPECTION", "DUALUSE", "FREESALE", "CITES",
   // finance and insurance
-  "LC", "BOE", "PN", "GUARANTEE", "INSCERT", "INSPOL", "CLAIM", "PAYREQ", "REMIT", "SETTLE", "DCA", "BANKADV",
+  "LC", "BOE", "PN", "GUARANTEE", "INSCERT", "INSPOL", "CLAIM", "PAYREQ", "REMIT", "SETTLE", "DCA", "BANKADV", "FINLETTER",
   // company papers
   "CR", "IL", "SIG", "MANDATE", "KCCI", "CBL", "EXTRACT", "BANKREF", "UBO", "AUTH", "BANKLIC", "KPALIC", "AGENTAPPT", "CARRIAGE",
   // customs and port
@@ -978,7 +978,7 @@ export type Shipment = {
    * importer recorded it under the bank's reference (`on`, the day the bank issued it). `back`: an original bill was
    * handed to the agent once the bank released them, and the agent returns the guarantee to the bank.
    */
-  guarantee?: { bank?: string; ref: string; on: string; at: string; by: string; back?: { at: string; by: string } };
+  guarantee?: { bank?: string; ref: string; on: string; at: string; by: string; back?: { at: string; by: string }; delivered?: string };
   /**
    * PAI's industrial exemption for this shipment, which it sends to the customs system on the importer's application:
    * its reference and day, under the plant's certificate `cert`; `codes`, the file's tariff lines it covers, on which

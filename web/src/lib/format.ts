@@ -23,34 +23,58 @@ export function numberFormat(locale: string, options: Intl.NumberFormatOptions =
   return f;
 }
 
-/** A date as Kuwait has it, wherever the viewer is: a day stored as the start of Kuwait's day (`kwStart`) stays that day. */
-/** A date as people read it; a date not known yet (a shipment's, before it is booked) says so. */
+/**
+ * The time zone the viewer reads clock times in (the owner, 3 November): its browser's, or the one it chose in its
+ * account; Kuwait's where none is set (the server: e-mails and PDFs, which carry dates, not clock times). Dates stay
+ * Kuwait's days wherever the viewer is: deadlines are counted in them (banking days, customs), so a day stored as the
+ * start of Kuwait's day (`kwStart`) stays that day.
+ */
+let viewZone: string | null = null;
+const knownZone = (z: string) => { try { dateFormat("en-US", { timeZone: z }); return true; } catch { return false; } };
+export function setViewZone(z?: string | null) { viewZone = z && knownZone(z) ? z : null; }
+export const viewTimeZone = () => viewZone ?? HOME.timeZone;
+/** The viewer's zone named where it isn't Kuwait's: in English its city ("New York"), as the zone's name gives it; in
+ * Arabic as the browser names it ("توقيت نيويورك", or "توقيت الخليج" where its short name is Latin). */
+export function zoneName(lang: Lang = "en", z = viewTimeZone()) {
+  if (z === HOME.timeZone) return "";
+  if (lang !== "ar") return (z.split("/").pop() ?? z).replace(/_/g, " ");
+  const part = (o: Intl.DateTimeFormatOptions["timeZoneName"]) => dateFormat("ar", { timeZone: z, timeZoneName: o }).formatToParts(new Date()).find((p) => p.type === "timeZoneName")?.value ?? "";
+  const short = part("shortGeneric");
+  return /[\u0600-\u06FF]/.test(short) ? short : part("longGeneric") || z;
+}
+const named = (x: string, lang: Lang) => { const n = zoneName(lang); return n ? `${x} (${n})` : x; };
+
+/** A date as people read it; a date not known yet (a shipment's, before it is booked) says so. With its time, the time
+ * (and the day it falls on) is the viewer's, its zone named where it isn't Kuwait's. */
 export function fmtDate(iso: string | undefined, lang: Lang, withTime = false) {
   if (!iso) return lang === "ar" ? "لم يُعرف بعد" : "not known yet";
   const d = new Date(iso);
-  return dateFormat(loc(lang), {
+  const out = dateFormat(loc(lang), {
     day: "numeric",
     month: "short",
     year: "numeric",
-    timeZone: HOME.timeZone,
+    timeZone: withTime ? viewTimeZone() : HOME.timeZone,
     ...(withTime ? { hour: "2-digit", minute: "2-digit" } : {}),
   }).format(d);
+  return withTime ? named(out, lang) : out;
 }
 
-/** A message's time, as short as it can be: "07:00" today, "30 Sept, 11:23" this year, the full date before that. */
+/** A message's time, as short as it can be: "07:00" today, "30 Sept, 11:23" this year, the full date before that (the
+ * viewer's clock and days). */
 export function fmtWhen(iso: string, lang: Lang, now = Date.now(), withTime = true) {
-  const day = (t: number | string) => dateFormat("en-CA", { timeZone: HOME.timeZone }).format(new Date(t));
+  const z = viewTimeZone();
+  const day = (t: number | string) => dateFormat("en-CA", { timeZone: z }).format(new Date(t));
   const d = new Date(iso);
-  const time = dateFormat(loc(lang), { hour: "2-digit", minute: "2-digit", timeZone: HOME.timeZone }).format(d);
+  const time = dateFormat(loc(lang), { hour: "2-digit", minute: "2-digit", timeZone: z }).format(d);
   if (day(iso) === day(now)) return time;
   const sameYear = day(iso).slice(0, 4) === day(now).slice(0, 4);
-  const date = dateFormat(loc(lang), { day: "numeric", month: "short", ...(sameYear ? {} : { year: "numeric" }), timeZone: HOME.timeZone }).format(d);
+  const date = dateFormat(loc(lang), { day: "numeric", month: "short", ...(sameYear ? {} : { year: "numeric" }), timeZone: z }).format(d);
   return withTime ? `${date}, ${time}` : date;
 }
 
-/** The time of day in Kuwait, "07:00". */
+/** The time of day on the viewer's clock, "07:00", its zone named where it isn't Kuwait's. */
 export function fmtTime(iso: string, lang: Lang) {
-  return dateFormat(loc(lang), { hour: "2-digit", minute: "2-digit", timeZone: HOME.timeZone }).format(new Date(iso));
+  return named(dateFormat(loc(lang), { hour: "2-digit", minute: "2-digit", timeZone: viewTimeZone() }).format(new Date(iso)), lang);
 }
 
 /** The home time zone's offset from UTC at a moment, as an ISO offset ("+03:00"), from HOME.timeZone. */

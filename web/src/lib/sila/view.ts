@@ -86,6 +86,8 @@ export function seesDoc(st: St, s: Shipment, org: string, id: string): boolean {
   const d = st.docs[id];
   if (!d) return false;
   if (st.orgs[org]?.kind === "operator") return true;
+  // the bank's financing approval: between the importer and its bank (its price and profit are theirs)
+  if (d.type === "FINLETTER") return org === s.importer || org === s.bank;
   // a document a company on the file asked for: its asker's and its sender's, and whoever either shared it with
   // (shareAsk); the importer's only where it is one of them (engine.ts isAsk)
   const asker = askerOfDoc(st, s, id);
@@ -131,7 +133,7 @@ export function seesDoc(st: St, s: Shipment, org: string, id: string): boolean {
 }
 
 /** The banks' own papers on a file: the credit, the draft drawn under it, and the payment and settlement records. */
-const BANK_PAPERS: DocType[] = ["LC", "BOE", "PN", "GUARANTEE", "PAYREQ", "REMIT", "SETTLE", "DCA", "BANKADV", "BANKREF"];
+const BANK_PAPERS: DocType[] = ["LC", "BOE", "PN", "GUARANTEE", "PAYREQ", "REMIT", "SETTLE", "DCA", "BANKADV", "BANKREF", "FINLETTER"];
 
 /** Every document on a file: the ones sent into it and the ones its checklist points at (company papers). */
 export const docsOn = (s: Shipment) => [...new Set([...s.docs, ...s.checklist.map((i) => i.doc).filter((x): x is string => !!x)])];
@@ -166,7 +168,7 @@ export const seesChecklist = (st: St, s: Shipment, org: string) =>
  * Not the banks' papers, the deal's own papers (pro-forma, order, contract), the bookings, or a claim's papers; the
  * freight invoice and the insurance paper only where they count toward the customs value.
  */
-const BROKER_SKIPS: DocType[] = ["LC", "BOE", "PN", "GUARANTEE", "PAYREQ", "REMIT", "SETTLE", "DCA", "BANKADV", "CLAIM", "DMG", "SURVEY",
+const BROKER_SKIPS: DocType[] = ["LC", "BOE", "PN", "GUARANTEE", "PAYREQ", "REMIT", "SETTLE", "DCA", "BANKADV", "FINLETTER", "CLAIM", "DMG", "SURVEY",
   "PROFORMA", "PO", "ORSP", "CONTRACT", "BOM", "BKRQ", "BKCF", "SI", "VGM", "MATE", "LOI", "INTENT", "CHARTER", "BANKREF"];
 /**
  * Does the file's broker use a document of this kind: what the declaration, the agencies' applications and collecting
@@ -515,7 +517,12 @@ function releasedTo(st: State, org: string): State {
       // the financing the importer asked of its bank is between the two of them (and Sila's); the bank's shipping guarantee
       // is the importer's, its bank's, the agent's that delivers against it and the broker's that collects the delivery
       // order on it (without the bank's name: below)
-      financing: org === s.importer || org === s.bank || st.orgs[org]?.kind === "operator" ? s.financing : undefined,
+      financing: org === s.importer || org === s.bank || st.orgs[org]?.kind === "operator" ? s.financing
+        // (the supplier, under Murabaha: only that the order is bought through the buyer's bank, and whether the bank has
+        // agreed; never its reference, its terms or its day: the owner, 3 November)
+        : org === s.exporter && s.financing?.kind === "murabaha" ? { kind: "murabaha" as const, at: s.financing.at, by: "",
+          ...(s.financing.answer ? { answer: { granted: s.financing.answer.granted, ref: "", at: s.financing.answer.at, by: "", recordedBy: "" } } : {}) }
+        : undefined,
       guarantee: !s.guarantee || org === s.importer || org === s.agent || org === s.guarantee.bank || broker || st.orgs[org]?.kind === "operator" ? s.guarantee : undefined,
       // (what customs or an agency doesn't see still counts toward the file's stage: not ready to declare while one of
       // those is to come; a view made again from this one, as the browser makes it, keeps what the server found)

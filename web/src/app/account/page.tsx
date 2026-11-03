@@ -9,6 +9,7 @@ import { HOME, logout } from "@/lib/auth";
 import { LIVE } from "@/lib/mode";
 import { api, ApiError } from "@/lib/live/api";
 import { fmtDate } from "@/lib/format";
+import { allZones, chooseZone, chosenZone, deviceZone } from "@/lib/time-zone";
 import { accountStepUrl, currentMe, ensureMe, refreshMe, seatOf, subscribeMe } from "@/lib/live/session";
 import { Done, Problem, problemText, useTx } from "@/components/live/auth";
 import { useT } from "@/components/i18n-provider";
@@ -140,6 +141,7 @@ export default function Account() {
             </label>
           </Card>
         )}
+        <TimeZoneCard />
         <Card className="flex flex-wrap items-center justify-between gap-3 p-5">
           <div>
             <h2 className="text-[15px] font-semibold">{tx("Password", "كلمة المرور")}</h2>
@@ -335,6 +337,30 @@ function EmailCard({ current }: { current: string }) {
       {(sent || back === "sent") && <div className="mt-3"><Done title={sent ? tx(`Open the link sent to ${sent}`, `افتحوا الرابط المرسل إلى ${sent}`) : tx("Open the link sent to the new address", "افتحوا الرابط المرسل إلى العنوان الجديد")}><p className="mt-0.5 text-muted">{tx(`Until then Sila writes to ${current}.`, `حتى ذلك الحين تراسلكم صلة على ${current}.`)}</p></Done></div>}
       {back && back !== "sent" && <div className="mt-3"><Problem text={tx("The e-mail wasn't changed: sign in again as yourself to change it.", "لم يتغيّر البريد: سجّلوا الدخول مجدداً بحسابكم لتغييره.")} /></div>}
       {problem && <div className="mt-3"><Problem text={problem} /></div>}
+    </Card>
+  );
+}
+
+const noSub = () => () => {};
+/** The time zone this person reads clock times in: its device's, or one it chooses (kept in this browser). Dates and
+ * deadlines stay Kuwait's days, as the rules count them. */
+function TimeZoneCard() {
+  const tx = useTx();
+  // (read in the browser once shown: the page is built ahead without it)
+  const shown = useSyncExternalStore(noSub, () => true, () => false);
+  const [picked, setZone] = useState<string | null>(null);
+  if (!shown) return null;
+  const zone = picked ?? chosenZone() ?? "", device = deviceZone(), zones = allZones();
+  return (
+    <Card className="flex flex-wrap items-center justify-between gap-3 p-5">
+      <div className="min-w-0 flex-1 basis-64">
+        <h2 className="text-[15px] font-semibold">{tx("Time zone", "المنطقة الزمنية")}</h2>
+        <p className="mt-1 text-[13px] text-muted">{tx("Times on Sila show in this zone. Dates and deadlines stay Kuwait's days.", "تظهر الأوقات في صلة بهذه المنطقة. وتبقى التواريخ والمواعيد النهائية بأيام الكويت.")}</p>
+      </div>
+      <select aria-label={tx("Time zone", "المنطقة الزمنية")} value={zone} onChange={(e) => { setZone(e.target.value); chooseZone(e.target.value || null); }} className={cx(field, "w-auto max-w-full")}>
+        <option value="">{tx(`Your device's${device ? ` (${device.replace(/_/g, " ")})` : ""}`, `منطقة جهازكم${device ? ` (${device.replace(/_/g, " ")})` : ""}`)}</option>
+        {zones.map((z) => <option key={z} value={z}>{z.replace(/_/g, " ")}</option>)}
+      </select>
     </Card>
   );
 }
