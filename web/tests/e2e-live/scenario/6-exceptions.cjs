@@ -330,7 +330,7 @@ stage("exceptions", async (k) => {
     await san.getByRole("button", { name: /^Add the broker$/ }).click(); await san.waitForTimeout(400);
     await signHere(san, k.PW); await san.waitForTimeout(1200);
     const inv = await mail("ops@alrayan-brokers.example");
-    ok(!!inv?.link && /\/register\/\?invite=/.test(inv.link) && /has appointed you/.test(inv?.subject ?? "") && /waits for their answer once they register/.test(await main(san)), `Al-Sanabel appoints a brokerage not on Sila by its e-mail, signed: Sila e-mails it the invitation (${inv?.subject ?? "none"}), and the appointment waits for its answer once it registers`);
+    ok(!!inv?.link && /\/register\/\?invite=/.test(inv.link) && /has appointed you/.test(inv?.subject ?? "") && /waits? for (them|it) to register and accept/.test(await main(san)), `Al-Sanabel appoints a brokerage not on Sila by its e-mail, signed: Sila e-mails it the invitation (${inv?.subject ?? "none"}), and the appointment waits for its answer once it registers`);
     await san.getByRole("button", { name: /^(Copy link|Link copied)$/ }).waitFor({ timeout: 8000 }).catch(() => {});
     ok(await san.getByRole("button", { name: /^(Copy link|Link copied)$/ }).count() > 0 && !(await san.getByRole("link", { name: "WhatsApp" }).count()), "and has the invitation's link to copy or share itself, no WhatsApp button");
   } else ok(false, `Al-Sanabel can't invite a broker: ${await seen(san, 30)}`);

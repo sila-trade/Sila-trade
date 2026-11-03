@@ -297,7 +297,7 @@ stage("platforms", async (k) => {
       st = await until(fan, (s) => s.docs[ebl2.id]?.ebl?.state !== "surrendering", 20000);
       dlg = await openBl(fan, "/trade/shipment/", id2, CB.bl);
       const text = dlg ? await dlg.innerText() : "";
-      ok(st.docs[ebl2.id]?.ebl?.state !== "surrendering" && st.docs[ebl2.id]?.ebl?.state !== "active" && /took it back; paper originals follow/.test(text), `the file shows the line took the eBL back; paper originals follow (${st.docs[ebl2.id]?.ebl?.state})`);
+      ok(st.docs[ebl2.id]?.ebl?.state !== "surrendering" && st.docs[ebl2.id]?.ebl?.state !== "active" && /took it back, and paper originals follow/.test(text), `the file shows the line took the eBL back; paper originals follow (${st.docs[ebl2.id]?.ebl?.state})`);
       await shot(fan, "cable-ebl-to-paper");
     } else ok(false, `no way to ask the line for paper: ${dlg ? (await dlg.innerText()).split("\n").slice(0, 25).join(" / ") : "no eBL view"}`);
   } finally {

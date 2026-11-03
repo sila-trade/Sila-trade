@@ -42,7 +42,7 @@ let t;
   const tok = (await until(col, (st) => st.requests.some((r) => r.shipment === fileId && r.to === fwd?.id))).requests.find((r) => r.shipment === fileId && r.to === fwd?.id)?.token;
   const fp = await page("forwarder"); fp.link = tok;
   await fp.goto(`${B}/request/?t=${tok}`); await fp.waitForTimeout(1800);
-  ok(/Your turn: name the customs broker/.test(await main(fp)), "the forwarder's link asks it to name the customs broker");
+  ok(/Name the customs broker for shipment/.test(await main(fp)), "the forwarder's link asks it to name the customs broker");
   await fp.getByRole("button", { name: /^Name the broker$/ }).click(); await fp.waitForTimeout(400);
   await fp.selectOption("#nb-broker", brokerOrg.id);
   await fp.getByRole("dialog").getByRole("button", { name: /^Name the broker$/ }).click(); await fp.waitForTimeout(1200);

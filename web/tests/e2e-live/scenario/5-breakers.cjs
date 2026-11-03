@@ -127,7 +127,7 @@ stage("breakers", async (k) => {
   const bankUrl = await k.bankLink(fan, id, SB.email);
   await go(fan, `/trade/shipment/?id=${id}#documents`, 1800);
   const yourBank = await fan.locator("#bank").innerText().catch(() => "");
-  ok(!!bankUrl && /Sila doesn't e-mail it: send it the link/.test(yourBank) && await fan.locator("#bank").getByRole("button", { name: /Copy link/ }).count() > 0 && !(await k.mailTo(SB.email)),
+  ok(!!bankUrl && /Sila doesn't e-mail it, so send it the link/.test(yourBank) && await fan.locator("#bank").getByRole("button", { name: /Copy link/ }).count() > 0 && !(await k.mailTo(SB.email)),
     `Al-Fanar names its bank for the collection and sends it the link from the file; Sila doesn't e-mail a bank that isn't on Sila (${yourBank.split("\n").slice(0, 6).join(" / ")})`);
   await shot(fan, "breakers-send-bank-link");
   const bm = bankUrl ? { link: k.local(bankUrl) } : undefined;
@@ -146,7 +146,7 @@ stage("breakers", async (k) => {
     if (await take.count()) { await take.first().click(); await bk.waitForTimeout(1500); await openBank(); }
     // taken on, the seller's documents wait for its collection instruction (URC 522 Art. 4(a)): the bank and Al-Fanar read
     // that, and Al-Fanar isn't offered to record a release the bank records itself
-    ok(/with its collection instruction, which it hasn't given yet/.test(await main(bk)), `taken on, the bank reads that the documents come with Rheinwerk's collection instruction (${(await main(bk)).split("\n").slice(0, 8).join(" / ")})`);
+    ok(/for collection once it gives its collection instruction/.test(await main(bk)), `taken on, the bank reads that the documents come with Rheinwerk's collection instruction (${(await main(bk)).split("\n").slice(0, 8).join(" / ")})`);
     await go(fan, `/trade/shipment/?id=${id}`, 1800);
     ok(!/isn.t on Sila/.test(await main(fan)) && !(await fan.getByRole("button", { name: /^Record the release$/ }).count()), "the bank took the collection on in Sila: Al-Fanar isn't asked to record its release");
     // Rheinwerk gives its collection instruction on its link, signed: its account, its bank, what happens if unpaid

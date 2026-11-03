@@ -229,7 +229,7 @@ export function EblTitle({ doc, st, me }: { doc: Doc; st: State; me?: Me }) {
       : x.code === "SREJ" ? tx(`${name(x.by)} refused the surrender${x.note ? `: ${x.note}` : ""}`, `رفض ${name(x.by)} التسليم${x.note ? `: ${x.note}` : ""}`)
       : tx(`Surrendered for delivery by ${name(x.by)} to ${name(x.to)}`, `سلّم ${name(x.by)} سند الشحن إلى ${name(x.to)} لاستلام البضاعة`),
     paper: (x: EblStep) => x.code === "AREQ" ? tx(`Paper originals asked of ${name(x.to)}`, `طُلبت أصول ورقية من ${name(x.to)}`)
-      : x.code === "SURR" ? tx(`${name(x.by)} took it back. Paper originals follow`, `استعادها ${name(x.by)} وتتبعها أصول ورقية`)
+      : x.code === "SURR" ? tx(`${name(x.by)} took it back, and paper originals follow`, `استعادها ${name(x.by)} وتتبعها أصول ورقية`)
       : x.code === "SREJ" ? tx(`${name(x.by)} kept it electronic${x.note ? `: ${x.note}` : ""}`, `أبقاها ${name(x.by)} إلكترونية${x.note ? `: ${x.note}` : ""}`)
       : tx(`Switched to paper at ${owns(name(x.by))} request`, `حُوّلت إلى ورقية بطلب من ${name(x.by)}`),
     amended: (x: EblStep) => tx(`Amended by ${name(x.by)}${x.note ? `: ${x.note}` : ""}`, `عدّلها ${name(x.by)}${x.note ? `: ${x.note}` : ""}`),

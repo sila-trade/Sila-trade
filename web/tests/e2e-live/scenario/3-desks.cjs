@@ -35,7 +35,7 @@ stage("desks", async (k) => {
   await go(col, `/trade/shipment/?id=${id}`, 1800);
   // (its next step, or the bank card's line where something else of its own comes first)
   const step = await main(col);
-  ok(!!bankUrl && (/Send Gulf Bank the link to this file/.test(step) && /It sends the letter of credit there/.test(step) || /Sila doesn't e-mail it: send it the link/.test(step)) && !(await k.mailTo(DB.email)),
+  ok(!!bankUrl && (/Send Gulf Bank the link to this file/.test(step) && /It sends the letter of credit there/.test(step) || /Sila doesn't e-mail it, so send it the link/.test(step)) && !(await k.mailTo(DB.email)),
     `Rawabi asks Gulf Bank for the credit through a link it sends the bank; Sila doesn't e-mail a bank that isn't on Sila (${step.split("\n").slice(0, 8).join(" / ")})`);
   await shot(col, "desks-send-bank-link");
   const bm = bankUrl ? { link: k.local(bankUrl) } : undefined;

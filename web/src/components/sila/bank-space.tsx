@@ -81,7 +81,7 @@ export function BankSpaceCard({ s, me }: { s: Shipment; me: Me }) {
                   {(space || owed.length > 0) && !finished && !bankAtWork(me.st, s, bank) && <button onClick={() => closeBankSpace(me.actor, s.id, bank)} className="font-medium text-muted hover:text-fg">{tx("Close the space", "أغلقوا المساحة")}</button>}
                 </div>
                 {/* the bank's link, sent however the bank already talks (one that hasn't joined the file hears of it only so) */}
-                {space && last && !finished && !bankJoined(st, s, bank) && <div className="text-muted">{tx("Not on Sila, and Sila doesn't e-mail it: send it the link below. It works on the file from there.", "غير مسجّل في صلة، ولا ترسل إليه صلة بريداً: أرسلوا إليه الرابط أدناه، ويعمل على الملف منه.")}</div>}
+                {space && last && !finished && !bankJoined(st, s, bank) && <div className="text-muted">{tx("It isn't on Sila and Sila doesn't e-mail it, so send it the link below. It works on the file from there.", "غير مسجّل في صلة ولا ترسل إليه صلة بريداً، فأرسلوا إليه الرابط أدناه، ويعمل على الملف منه.")}</div>}
                 {space && last && !finished && (() => {
                   const url = `${location.origin}/request/?t=${last.token}`, m = requestMessage(st, s, last, url);
                   return <ShareLink url={url} chat={requestChat(st, s, last, url)} title={m.subject} className="pt-1.5" />;
@@ -375,7 +375,7 @@ export function SellerBankLine({ s, me }: { s: Shipment; me: Me }) {
       {link && (() => {
         const url = `${location.origin}/request/?t=${link.token}`, m = requestMessage(me.st, s, link, url);
         return <>
-          <p>{tx(`${L(named.short)} isn't on Sila, and Sila doesn't e-mail it: send it the link to this file.`, `${L(named.short)} غير مسجّل في صلة، ولا ترسل إليه صلة بريداً: أرسلوا إليه رابط هذا الملف.`)}</p>
+          <p>{tx(`${L(named.short)} isn't on Sila and Sila doesn't e-mail it, so send it the link to this file.`, `${L(named.short)} غير مسجّل في صلة ولا ترسل إليه صلة بريداً، فأرسلوا إليه رابط هذا الملف.`)}</p>
           <ShareLink url={url} chat={requestChat(me.st, s, link, url)} title={m.subject} />
         </>;
       })()}

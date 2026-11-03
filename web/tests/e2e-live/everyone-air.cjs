@@ -111,7 +111,7 @@ let t;
   const bankUrl = await t.bankLink(col, fileId, "tradefinance@burgan.example");
   await col.goto("about:blank"); await col.goto(`${B}/trade/shipment/?id=${fileId}#documents`); await col.waitForTimeout(1800);
   const yourBank = await col.locator("#bank").innerText().catch(() => "");
-  ok(!!bankUrl && !(await t.mailTo("tradefinance@burgan.example")) && /Sila doesn't e-mail it: send it the link/.test(yourBank) && await col.locator("#bank").getByRole("button", { name: /Copy link/ }).count() > 0,
+  ok(!!bankUrl && !(await t.mailTo("tradefinance@burgan.example")) && /Sila doesn't e-mail it, so send it the link/.test(yourBank) && await col.locator("#bank").getByRole("button", { name: /Copy link/ }).count() > 0,
     `the importer sends its bank the link to the collection from the file; Sila doesn't e-mail a bank that isn't on Sila (${yourBank.split("\n").slice(0, 6).join(" / ")})`);
   const bk = await page("bank"); bk.link = bankUrl ? new URL(t.local(bankUrl)).searchParams.get("t") : undefined;
   // its link opens on its clients' files: the file it acts on, opened from there
