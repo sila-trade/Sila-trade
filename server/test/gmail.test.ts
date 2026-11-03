@@ -5,6 +5,7 @@ import type { Pool } from "pg";
 import { loadConfig } from "../src/config";
 import { connectGmail, consentState, consentUrl, gmailLink, pendingConsent, stateOk } from "../src/mail/gmail";
 import { drainOutbox, queueMail, reserved } from "../src/mail/outbox";
+import { laterUntil } from "../src/mail/once";
 import { workflowMail } from "../src/mail/templates";
 import { freshDb } from "./db";
 import { buildApp } from "../src/app";
@@ -17,7 +18,7 @@ let pool: Pool, close: () => Promise<void>;
 let server: http.Server, base = "";
 const sent: { auth?: string; raw: string }[] = [];
 const tokens: Record<string, string>[] = [];
-let gmailAnswer = 200;
+let gmailAnswer = 200, gmailSays = "Daily sending limit exceeded";
 const quiet = { info: () => {}, warn: () => {}, error: () => {} };
 const idToken = (email: string) => `x.${Buffer.from(JSON.stringify({ email })).toString("base64url")}.y`;
 
@@ -37,7 +38,7 @@ beforeAll(async () => {
       if (req.url === "/gmail/v1/users/me/messages/send") {
         sent.push({ auth: req.headers.authorization, raw: Buffer.from(JSON.parse(body).raw, "base64url").toString("utf8") });
         res.writeHead(gmailAnswer);
-        return res.end(gmailAnswer === 200 ? JSON.stringify({ id: `m${sent.length}` }) : JSON.stringify({ error: { message: "Daily sending limit exceeded" } }));
+        return res.end(gmailAnswer === 200 ? JSON.stringify({ id: `m${sent.length}` }) : JSON.stringify({ error: { message: gmailSays } }));
       }
       res.writeHead(404); res.end("{}");
     });
@@ -100,13 +101,40 @@ describe("e-mail through a Gmail account", () => {
   });
 
   it("keeps a message Gmail refuses, with why, to try again later", async () => {
-    gmailAnswer = 429;
+    gmailAnswer = 400; gmailSays = "Invalid To header";
     await queueMail(pool, "hamad@rassalmiya.com.kw", "verify", { url: "https://sila.example/verify-email/?t=def", name: "Hamad" });
     expect(await drainOutbox(pool, config(), quiet)).toBe(0);
     const row = (await pool.query<{ status: string; attempts: number; last_error: string }>("select status, attempts, last_error from outbox order by id desc limit 1")).rows[0];
     expect(row).toMatchObject({ status: "pending", attempts: 1 });
-    expect(row.last_error).toMatch(/Gmail answered 429/);
+    expect(row.last_error).toMatch(/Gmail answered 400/);
+    await pool.query("update outbox set status = 'failed' where status = 'pending'");
     gmailAnswer = 200;
+  });
+
+  it("holds every e-mail waiting until the time Gmail's sending limit names, and the wait spends none of their tries", async () => {
+    const until = new Date(Date.now() + 15 * 60_000);
+    gmailAnswer = 429; gmailSays = `User-rate limit exceeded.  Retry after ${until.toISOString()} (Mail sending)`;
+    await queueMail(pool, "hamad@rassalmiya.com.kw", "verify", { url: "https://sila.example/verify-email/?t=jkl", name: "Hamad" });
+    await queueMail(pool, "reem@bayanfoods.com.kw", "verify", { url: "https://sila.example/verify-email/?t=mno", name: "Reem" });
+    const before = sent.length;
+    expect(await drainOutbox(pool, config(), quiet)).toBe(0);
+    // one asked, refused; the other not even tried against the limit
+    expect(sent.length).toBe(before + 1);
+    const rows = (await pool.query<{ status: string; attempts: number; next_at: string; last_error: string | null }>("select status, attempts, next_at, last_error from outbox where status = 'pending' order by id")).rows;
+    expect(rows).toHaveLength(2);
+    for (const r of rows) {
+      expect(r).toMatchObject({ status: "pending", attempts: 0 });
+      expect(Math.abs(new Date(r.next_at).getTime() - until.getTime())).toBeLessThan(1000);
+    }
+    expect(rows[0].last_error).toMatch(/Gmail answered 429/);
+    // still held: nothing goes before then
+    expect(await drainOutbox(pool, config(), quiet)).toBe(0);
+    expect(sent.length).toBe(before + 1);
+    // the limit lifted at the time named: both go, the one asked for first
+    gmailAnswer = 200; gmailSays = "Daily sending limit exceeded";
+    await pool.query("update outbox set next_at = now() where status = 'pending'");
+    expect(await drainOutbox(pool, config(), quiet)).toBe(2);
+    expect((await pool.query("select status from outbox where status = 'pending'")).rows).toHaveLength(0);
   });
 
   it("keeps an e-mail to an address no mailbox can have, for the sandbox's mail view, and doesn't send it", async () => {
@@ -178,5 +206,18 @@ describe("the workflow's e-mails", () => {
     // connecting doesn't send it after all: an e-mail that gave up stays given up, never sent hours late
     expect((await pool.query("select status, attempts from outbox where id = $1", [gaveUp])).rows[0]).toEqual({ status: "failed", attempts: 8 });
     await app.close();
+  });
+});
+
+describe("when a provider's sending limit says to try again", () => {
+  const now = Date.parse("2026-11-03T03:30:00Z");
+  const answer = (h?: string) => new Response("", { status: 429, headers: h ? { "retry-after": h } : {} });
+  it("takes its Retry-After, in seconds or as a date, or the time Gmail writes; five minutes when none; an hour at most", () => {
+    expect(laterUntil(answer("120"), "", now).toISOString()).toBe("2026-11-03T03:32:00.000Z");
+    expect(laterUntil(answer("Tue, 03 Nov 2026 03:40:00 GMT"), "", now).toISOString()).toBe("2026-11-03T03:40:00.000Z");
+    expect(laterUntil(answer(), "User-rate limit exceeded.  Retry after 2026-11-03T03:47:46.107Z (Mail sending)", now).toISOString()).toBe("2026-11-03T03:47:46.107Z");
+    expect(laterUntil(answer(), "Daily sending limit exceeded", now).toISOString()).toBe("2026-11-03T03:35:00.000Z");
+    expect(laterUntil(answer(), "Retry after 2026-11-03T03:00:00Z", now).toISOString()).toBe("2026-11-03T03:35:00.000Z");
+    expect(laterUntil(answer("86400"), "", now).toISOString()).toBe("2026-11-03T04:30:00.000Z");
   });
 });

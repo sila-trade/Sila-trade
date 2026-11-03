@@ -10,7 +10,7 @@ import { arDocs, arN } from "../../../web/src/lib/i18n";
 import type { Config } from "../config";
 import { fmtDate } from "../../../web/src/lib/format";
 import { gmailLink, gmailSender } from "./gmail";
-import { MaybeSent, sendOnce } from "./once";
+import { Later, laterUntil, MaybeSent, sendOnce } from "./once";
 import { TEMPLATES, workflowMail, type Rendered, type Template } from "./templates";
 import { openRow } from "../core/sealed";
 
@@ -64,7 +64,12 @@ function transport(c: Config, q: Pool | PoolClient): Send | null {
         body: JSON.stringify({ sender, to: [{ email: m.to }], subject: m.subject, textContent: m.text, htmlContent: m.html, ...(replyTo ? { replyTo } : {}) }),
       });
       // a refusal (a bad key, a sender Brevo doesn't know) is kept on the row and tried again later, like any failure
-      if (!r.ok) throw new Error(`Brevo answered ${r.status}: ${(await r.text()).slice(0, 300)}`);
+      if (!r.ok) {
+        const said = (await r.text()).slice(0, 300);
+        // its sending limit: held until the time it names, no try spent
+        if (r.status === 429) throw new Later(`Brevo answered 429: ${said}`, laterUntil(r, said));
+        throw new Error(`Brevo answered ${r.status}: ${said}`);
+      }
     };
   }
   return null;
@@ -147,7 +152,8 @@ const LEASE = "10 minutes";
  * Send what is due, one e-mail at a time, until `max` or `stop()`. Returns how many went out. Each is claimed
  * (`sending`) and committed before it goes, and marked as soon as it went: one Sila stopped in the middle of is never
  * sent again (`unsure`), nor is one the provider may have taken without answering (MaybeSent). A refusal, or one that
- * never reached the provider, waits and is tried again, eight times at most.
+ * never reached the provider, waits and is tried again, eight times at most; the provider's sending limit (Later) holds
+ * them all until the time it names, spending no try.
  */
 export async function drainOutbox(pool: Pool, c: Config, log: Log, max = 20, stop: () => boolean = () => false): Promise<number> {
   await pool.query(`update outbox set status = 'expired', payload = case when kind = 'account' and not $1 then payload - 'data' else payload end where status = 'pending' and kind in ('account', 'mail') and created_at < now() - interval '${FRESH_FOR}'`, [c.SANDBOX === "on" || c.TEST_ROUTES]);
@@ -174,6 +180,14 @@ export async function drainOutbox(pool: Pool, c: Config, log: Log, max = 20, sto
     try {
       if (await deliver(pool, c, send, claim, kept, done, log, out)) sent++;
     } catch (e) {
+      // the provider's sending limit: nothing went. This one and every e-mail waiting hold until the time it names, and
+      // the wait spends none of their tries (each would only meet the same limit)
+      if (e instanceof Later && !out.gone) {
+        await pool.query("update outbox set status = 'pending', last_error = $2, next_at = $3 where id = any($1) and status = 'sending'", [claim.map((g) => g.id), e.message.slice(0, 500), e.until]).catch(() => {});
+        await pool.query("update outbox set next_at = $1 where status = 'pending' and kind in ('account', 'mail') and next_at < $1", [e.until]).catch(() => {});
+        log.warn({ outbox: claim[0].id, until: e.until.toISOString() }, "e-mail held: the provider's sending limit");
+        break;
+      }
       // gone, or perhaps gone: never again; refused or never sent: again later
       const why = e instanceof MaybeSent ? "unsure" : undefined;
       for (const g of claim) {

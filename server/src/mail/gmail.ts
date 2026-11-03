@@ -2,7 +2,7 @@ import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, 
 import MailComposer from "nodemailer/lib/mail-composer";
 import type { Pool, PoolClient } from "pg";
 import type { Config } from "../config";
-import { sendOnce } from "./once";
+import { Later, laterUntil, sendOnce } from "./once";
 
 // Sila's e-mail through a Gmail account, over Gmail's HTTPS API (Render's free plan blocks outbound SMTP). Sila's admin
 // connects the account once, on Google's consent page; the refresh token Google hands back is kept in `settings`,
@@ -119,6 +119,11 @@ export function gmailSender(q: Q, c: Config, name: string) {
       body: JSON.stringify({ raw: raw.toString("base64url") }),
     });
     if (r.status === 401) access = null;
-    if (!r.ok) throw new Error(`Gmail answered ${r.status}: ${(await r.text()).slice(0, 300)}`);
+    if (!r.ok) {
+      const said = (await r.text()).slice(0, 300);
+      // its sending limit (429; or 403 for a rate or daily limit): held until the time it names, no try spent
+      if (r.status === 429 || (r.status === 403 && /rateLimitExceeded|dailyLimitExceeded|quotaExceeded/.test(said))) throw new Later(`Gmail answered ${r.status}: ${said}`, laterUntil(r, said));
+      throw new Error(`Gmail answered ${r.status}: ${said}`);
+    }
   };
 }
