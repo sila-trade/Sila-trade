@@ -79,6 +79,16 @@ let t;
   await col.goto("about:blank"); await col.goto(`${B}/trade/shipment/?id=${desks}#documents`); await col.waitForTimeout(1800);
   const card = col.locator("#financing");
   await card.getByRole("button", { name: /^Granted$/ }).click(); await col.waitForTimeout(200);
+  // the grant is recorded from the bank's letter, added first and seen by the importer and the bank only (owner, 3 Nov)
+  await card.getByRole("button", { name: /^Add the bank's letter$/ }).click(); await col.waitForTimeout(500);
+  await col.locator("input[type=file]").first().setInputFiles(t.file("Burgan-Murabaha-approval.pdf", "Burgan Bank Murabaha approval BRG-MRB-26-0412")); await col.waitForTimeout(1500);
+  for (const [id, v] of [["#e-number", "BRG-MRB-26-0412"], ["#e-date", new Date().toISOString().slice(0, 10)]]) if (await col.locator(id).count()) await col.fill(id, v);
+  await col.getByRole("button", { name: /^Review and sign$/ }).first().click();
+  await signHere(col, PW.colleague, /^Sign and send$/);
+  st = await until(col, (x) => Object.values(x.docs ?? {}).some((d) => d.type === "FINLETTER" && d.shipment === desks));
+  ok(Object.values(st.docs ?? {}).some((d) => d.type === "FINLETTER" && d.shipment === desks), "the importer adds Burgan Bank's letter granting the Murabaha, signed");
+  await col.goto("about:blank"); await col.goto(`${B}/trade/shipment/?id=${desks}#documents`); await col.waitForTimeout(1800);
+  await card.getByRole("button", { name: /^Granted$/ }).click(); await col.waitForTimeout(200);
   await col.fill("#fin-ref", "BRG-MRB-26-0412");
   await card.getByRole("button", { name: /^Record it$/ }).click(); await col.waitForTimeout(1500);
   st = await until(col, (x) => !!fileOf(x, desks)?.financing?.answer);
