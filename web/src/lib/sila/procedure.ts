@@ -11,7 +11,7 @@ import { fabricating } from "./env";
 import { inForce, seesDoc, usersOf } from "./view";
 import { docOn, TRANSPORT_ITEMS } from "./catalog";
 import { permitsFirst } from "./process";
-import { lowerFirst, owns } from "../i18n";
+import { lowerFirst, owns, upperFirst } from "../i18n";
 import { partAr } from "./parties";
 
 // The import's procedure as far as Sila goes, in one place: what each step of a file waits for, in the order Kuwait's
@@ -176,10 +176,10 @@ export function submitBlockers(st: St, s: Shipment, a: Actor, it: ChecklistItem)
   // what the carrier gives with the goods comes once they have arrived: the delivery order (the shipping agent's to give,
   // against its charges and the bill as it decides), the temperature records of the journey, the master's report
   if (ON_ARRIVAL.includes(it.type) && !fabricating() && !(s.eta && hasArrived(s))) out.push(it.type === "DO"
-    ? (s.eta ? blocker("do_before_arrival", `The delivery order is issued once the goods have arrived (${day(s.eta).en})`, `يصدر إذن التسليم بعد وصول البضاعة (${day(s.eta).ar})`)
-      : blocker("do_before_arrival", "The delivery order is issued once the goods have arrived: their arrival date comes first", "يصدر إذن التسليم بعد وصول البضاعة: يُحدَّد موعد وصولها أولاً"))
-    : s.eta ? blocker("before_arrival", `The carrier gives this once the goods have arrived (${day(s.eta).en})`, `يقدّمه الناقل بعد وصول البضاعة (${day(s.eta).ar})`)
-      : blocker("before_arrival", "The carrier gives this once the goods have arrived: their arrival date comes first", "يقدّمه الناقل بعد وصول البضاعة: يُحدَّد موعد وصولها أولاً"));
+    ? (s.eta ? blocker("do_before_arrival", `The delivery order is issued once the goods arrive, on ${day(s.eta).en}`, `يصدر إذن التسليم بعد وصول البضاعة في ${day(s.eta).ar}`)
+      : blocker("do_before_arrival", "The delivery order is issued once the goods have arrived, so their arrival date is needed first", "يصدر إذن التسليم بعد وصول البضاعة، فيلزم موعد وصولها أولاً"))
+    : s.eta ? blocker("before_arrival", `The carrier gives this once the goods arrive, on ${day(s.eta).en}`, `يقدّمه الناقل بعد وصول البضاعة في ${day(s.eta).ar}`)
+      : blocker("before_arrival", "The carrier gives this once the goods have arrived, so their arrival date is needed first", "يقدّمه الناقل بعد وصول البضاعة، فيلزم موعد وصولها أولاً"));
   // the delivery order is issued against the transport document; Sila holds it back for nothing else but a bank the
   // goods are consigned to, and an eBL not surrendered
   // (one in and sent back for correction is in: the carrier's side may not see it, but it was issued)
@@ -207,8 +207,8 @@ export const eblHeld = (st: Pick<State, "orgs" | "docs">, s: Shipment): Blocker[
       `يصدر إذن التسليم بعد أن يقبل ${them.ar} تسلّم سند الشحن الإلكتروني لاستلام البضاعة`)];
   }
   const holder = short(st, by, { en: "the holder", ar: "حاملها" });
-  return [blocker("ebl_not_surrendered", `The delivery order is issued against the eBL's surrender for delivery: ${holder.en} still holds it`,
-    `يصدر إذن التسليم مقابل تسليم سند الشحن الإلكتروني لاستلام البضاعة: ما زالت لدى ${holder.ar}`)];
+  return [blocker("ebl_not_surrendered", `The delivery order is issued against the eBL's surrender for delivery, and ${holder.en} still holds it`,
+    `يصدر إذن التسليم مقابل تسليم سند الشحن الإلكتروني لاستلام البضاعة، وما زال لدى ${holder.ar}`)];
 };
 
 // ------------------------------------------------------------------ the declaration
@@ -273,12 +273,12 @@ export function approveBlockers(st: St, s: Shipment, a: Actor): Blocker[] {
     // the importer's appointment of this broker for this shipment: a broker declares only on the owner's authorisation
     // (GCC Common Customs Law Art. 111), so the declaration is approved once it is signed
     const appointment = s.checklist.find((i) => i.type === "MANDATE");
-    if (appointment && isOpen(appointment)) out.push(blocker("no_appointment", `${short(st, s.importer, { en: "The importer", ar: "المستورد" }).en} hasn't signed your appointment for this shipment yet: approve once it has`, `لم يوقّع ${short(st, s.importer, { en: "", ar: "المستورد" }).ar} تفويضكم لهذه الشحنة بعد: يُعتمد البيان بعد توقيعه`));
+    if (appointment && isOpen(appointment)) out.push(blocker("no_appointment", `${short(st, s.importer, { en: "The importer", ar: "المستورد" }).en} hasn't signed your appointment for this shipment yet. Approve the declaration once it has`, `لم يوقّع ${short(st, s.importer, { en: "", ar: "المستورد" }).ar} تفويضكم لهذه الشحنة بعد. ويُعتمد البيان بعد توقيعه`));
     // a document the declaration is made from that a person sent back for correction (the broker, the importer, customs):
     // approved once the corrected one is in (the value and the goods declared come from it; WTO Valuation Agreement Art. 1)
     for (const it of correctionsOpen(st, s, a.org)) {
       const owner = short(st, it.owner, { en: "its sender", ar: "مرسله" });
-      out.push(blocker("correction_open", `The ${lower(it.label.en)} is back with ${owner.en} for correction: approve once the corrected one is in`, `${it.label.ar} لدى ${owner.ar} للتصحيح: يُعتمد البيان بعد ورود المصحّح`));
+      out.push(blocker("correction_open", `The ${lower(it.label.en)} is back with ${owner.en} for correction. Approve the declaration once the corrected one is in`, `${it.label.ar} لدى ${owner.ar} للتصحيح. ويُعتمد البيان بعد ورود المصحّح`));
     }
     // a required document the declaration is made from that isn't in, or isn't with the broker: approved once it is
     for (const it of declaredFrom(st, s, a.org)) {
@@ -286,9 +286,9 @@ export function approveBlockers(st: St, s: Shipment, a: Actor): Blocker[] {
       const owner = short(st, it.owner, { en: "its sender", ar: "مرسله" });
       // a document no rule requires, that the importer chose to add, flags only
       const optional = !!it.rule && !!s.asked?.includes(it.rule);
-      if (it.held || (it.doc && !seesDoc(st, s, a.org, it.doc))) out.push((optional ? flag : blocker)("not_released", `The ${lower(it.label.en)} is in, with ${short(st, s.importer, { en: "the importer", ar: "المستورد" }).en} to send to you: approve once you have it`, `${it.label.ar} مقدّمة، وتنتظر أن يرسلها ${short(st, s.importer, { en: "", ar: "المستورد" }).ar} إليكم: يُعتمد البيان بعد وصولها`));
+      if (it.held || (it.doc && !seesDoc(st, s, a.org, it.doc))) out.push((optional ? flag : blocker)("not_released", `The ${lower(it.label.en)} is in, and ${short(st, s.importer, { en: "the importer", ar: "المستورد" }).en} still has to send it to you. Approve the declaration once you have it`, `${it.label.ar} مقدّمة، وما زال على ${short(st, s.importer, { en: "", ar: "المستورد" }).ar} إرسالها إليكم. ويُعتمد البيان بعد وصولها`));
       else if (it.state === "in_review") out.push(flag("to_confirm", `The ${lower(it.label.en)} waits for ${owner.en} to confirm what Sila read`, `${it.label.ar} بانتظار أن يؤكد ${owner.ar} ما قرأته صلة`));
-      else if (it.state !== "checked") out.push((optional ? flag : blocker)("missing", `The ${lower(it.label.en)} isn't in yet (${owner.en}): approve once it is`, `${it.label.ar} لم تُقدَّم بعد (${owner.ar}): يُعتمد البيان بعد ورودها`));
+      else if (it.state !== "checked") out.push((optional ? flag : blocker)("missing", `${upperFirst(owner.en)} hasn't sent the ${lower(it.label.en)} yet. Approve the declaration once it is in`, `لم يرسل ${owner.ar} ${it.label.ar} بعد. ويُعتمد البيان بعد ورودها`));
     }
     // a plain error a check found (the invoice doesn't add up, another consignee, a document used on another file, a
     // code not in the tariff or prohibited goods): approved once it is put right
@@ -297,9 +297,9 @@ export function approveBlockers(st: St, s: Shipment, a: Actor): Blocker[] {
       const back = outForCorrection(st, s, a.org).find((it) => !!it.doc && c.docs.includes(it.doc));
       const owner = short(st, back?.owner, { en: "its sender", ar: "مرسله" });
       out.push(blocker("plain_error", back
-        ? `${c.detail.en.replace(/\.?$/, ".")} Sila asked ${owner.en} for a corrected ${lower(back.label.en)}: approve once it is in`
+        ? `${c.detail.en.replace(/\.?$/, ".")} Sila asked ${owner.en} for a corrected ${lower(back.label.en)}. Approve the declaration once it is in`
         : c.detail.en, back
-        ? `${c.detail.ar.replace(/\.?$/, ".")} وطلبت صلة من ${owner.ar} تصحيح ${back.label.ar}: يُعتمد البيان بعد ورودها`
+        ? `${c.detail.ar.replace(/\.?$/, ".")} وطلبت صلة من ${owner.ar} تصحيح ${back.label.ar}. ويُعتمد البيان بعد ورودها`
         : c.detail.ar));
     }
     // and one a check asked its sender to correct for any other difference: the broker may approve without it
@@ -323,10 +323,10 @@ export function approveBlockers(st: St, s: Shipment, a: Actor): Blocker[] {
     const who = short(st, tr?.owner, { en: "its sender", ar: "مرسله" });
     const doc = tr ? { en: lower(tr.label.en), ar: tr.label.ar } : { en: "transport document", ar: "مستند النقل" };
     out.push(blocker("no_arrival", tr?.doc
-      ? `The arrival date isn't on the file: ${who.en} sent the ${doc.en} without it. The customs system files a declaration against the arrival`
+      ? `The arrival date isn't on the file, because ${who.en} sent the ${doc.en} without it. The customs system files a declaration against the arrival`
       : `The arrival date comes with the ${doc.en}, which ${who.en} hasn't sent yet. The customs system files a declaration against the arrival`,
     tr?.doc
-      ? `موعد الوصول غير مذكور في الملف: أرسل ${who.ar} ${doc.ar} دونه. يُقدَّم البيان في النظام الجمركي على الوصول`
+      ? `موعد الوصول غير مذكور في الملف، لأن ${who.ar} أرسل ${doc.ar} دونه. ويُقدَّم البيان في النظام الجمركي على الوصول`
       : `يأتي موعد الوصول مع ${doc.ar}، ولم يرسله ${who.ar} بعد. يُقدَّم البيان في النظام الجمركي على الوصول`));
   }
   out.push(...beforeGoods(s), ...ownedByBank(st, s), ...docsAtBank(st, s));
@@ -343,21 +343,21 @@ function docsAtBank(st: St, s: Shipment): Blocker[] {
   const w = docsWithBank(st, s);
   if (!w) return [];
   const bank = w.bank ? short(st, w.bank, { en: "the bank", ar: "البنك" }) : { en: `${owns(short(st, s.importer, { en: "the importer", ar: "المستورد" }).en)} bank`, ar: `البنك الذي تتعامل معه ${short(st, s.importer, { en: "the importer", ar: "المستورد" }).ar}` }, imp = short(st, s.importer, { en: "the importer", ar: "المستورد" }), sel = short(st, s.exporter, { en: "the seller", ar: "البائع" });
-  if (w.ended === "returned") return [blocker("bank_documents", `${bank.en} returned the documents to ${sel.en} unpaid: ${imp.en} hasn't got them to declare the goods`, `أعاد ${bank.ar} المستندات إلى ${sel.ar} دون سداد: فليست لدى ${imp.ar} للتصريح بالبضاعة`)];
-  if (w.ended === "delivered") return [blocker("bank_documents", `${bank.en} released the documents to another party on ${owns(sel.en)} instruction: ${imp.en} hasn't got them to declare the goods`, `أفرج ${bank.ar} عن المستندات لطرف آخر بتعليمات ${sel.ar}: فليست لدى ${imp.ar} للتصريح بالبضاعة`)];
+  if (w.ended === "returned") return [blocker("bank_documents", `${bank.en} returned the documents to ${sel.en} unpaid, so ${imp.en} doesn't have them to declare the goods`, `أعاد ${bank.ar} المستندات إلى ${sel.ar} دون سداد، فليست لدى ${imp.ar} للتصريح بالبضاعة`)];
+  if (w.ended === "delivered") return [blocker("bank_documents", `${bank.en} released the documents to another party on ${owns(sel.en)} instruction, so ${imp.en} doesn't have them to declare the goods`, `أفرج ${bank.ar} عن المستندات لطرف آخر بتعليمات ${sel.ar}، فليست لدى ${imp.ar} للتصريح بالبضاعة`)];
   // the goods taken against the bank's shipping guarantee: declared on the file's copies, the importer undertaking to
   // produce the originals (GCC Common Customs Law Art. 27(1): the invoice within 90 days; Art. 48: the other documents,
   // against a guarantee or undertaking). Customs' to accept: Sila only says so
-  if (s.guarantee) return [flag("originals_later", `The original documents are still with ${bank.en}: customs takes the copies against ${owns(imp.en)} undertaking to produce the originals (the invoice within 90 days)`,
-    `ما زالت المستندات الأصلية لدى ${bank.ar}: تقبل الجمارك النسخ مقابل تعهد ${imp.ar} بتقديم الأصول (الفاتورة خلال 90 يوماً)`)];
+  if (s.guarantee) return [flag("originals_later", `The original documents are still with ${bank.en}. Customs takes the copies against ${owns(imp.en)} undertaking to produce the originals, the invoice within 90 days`,
+    `ما زالت المستندات الأصلية لدى ${bank.ar}. وتقبل الجمارك النسخ مقابل تعهد ${imp.ar} بتقديم الأصول، والفاتورة خلال 90 يوماً`)];
   // (before the bank is named, or after the one named declined, the documents still come through the importer's bank)
   return [blocker("bank_documents", w.ask === "settle"
-    ? `The documents come to ${imp.en} from ${w.bank ? `${bank.en}, the issuing bank,` : "its bank, which issued the credit,"} once it releases them: approve once it has`
+    ? `The documents reach ${imp.en} once ${w.bank ? bank.en : "its bank"} releases them under the credit. Approve the declaration then`
     // (a party that doesn't see which bank: "its bank", the importer named once)
-    : `The documents come to ${imp.en} from ${w.bank ? bank.en : "its bank"} once ${w.bank ? imp.en : "it"} ${w.ask === "accept" ? "accepts the draft (documents against acceptance)" : "pays for them (documents against payment)"}: approve once the bank releases them`,
+    : `The documents reach ${imp.en} once it ${w.ask === "accept" ? "accepts the draft at" : "pays"} ${w.bank ? bank.en : "its bank"}. Approve the declaration once the bank releases them`,
   w.ask === "settle"
-    ? `تصل المستندات إلى المستورد ${imp.ar} من ${w.bank ? `${bank.ar}، البنك المُصدِر للاعتماد،` : "بنكه المُصدِر للاعتماد"} بعد أن يُفرج عنها: يُعتمد البيان بعد ذلك`
-    : `تصل المستندات إلى المستورد ${imp.ar} من ${w.bank ? bank.ar : "بنكه"} بعد أن ${w.ask === "accept" ? `يقبل الكمبيالة (المستندات مقابل القبول)` : `يسدّد قيمتها (المستندات مقابل الدفع)`}: يُعتمد البيان بعد أن يُفرج عنها البنك`)];
+    ? `تصل المستندات إلى المستورد ${imp.ar} بعد أن يُفرج عنها ${w.bank ? bank.ar : "بنكه"} بموجب الاعتماد. ويُعتمد البيان بعد ذلك`
+    : `تصل المستندات إلى المستورد ${imp.ar} بعد أن ${w.ask === "accept" ? "يقبل الكمبيالة لدى" : "يسدّد قيمتها إلى"} ${w.bank ? bank.ar : "بنكه"}. ويُعتمد البيان بعد أن يُفرج عنها البنك`)];
 }
 
 /**
@@ -368,12 +368,12 @@ function docsAtBank(st: St, s: Shipment): Blocker[] {
 function ownedByBank(st: Pick<State, "orgs">, s: Shipment): Blocker[] {
   if (s.mode !== "land" || !s.bankHold || !heldByBank(s)) return [];
   const bank = short(st, s.bankHold.bank, { en: "the bank", ar: "البنك" }), imp = short(st, s.importer, { en: "the importer", ar: "المستورد" });
-  return [blocker("bank_release", `The goods are consigned to ${bank.en}: they are declared in ${owns(imp.en)} name once ${bank.en} releases them`,
-    `البضاعة مرسلة إلى ${bank.ar}: يُصرَّح بها باسم ${imp.ar} بعد أن يُفرج عنها ${bank.ar}`)];
+  return [blocker("bank_release", `The goods are consigned to ${bank.en}, so they are declared in ${owns(imp.en)} name once ${bank.en} releases them`,
+    `البضاعة مرسلة إلى ${bank.ar}، فيُصرَّح بها باسم ${imp.ar} بعد أن يُفرج عنها ${bank.ar}`)];
 }
 
 /** A broker files under the importer's appointment only (Common Customs Law, Art. 108–110): one ended or expired authorises nothing. */
-const NOT_APPOINTED = blocker("not_appointed", "The importer's appointment of this broker has ended: the importer appoints a broker again first", "انتهى تفويض المستورد لهذا المخلّص: يفوّض المستورد مخلّصاً من جديد أولاً");
+const NOT_APPOINTED = blocker("not_appointed", "The importer's appointment of this broker has ended. The importer has to appoint a broker again first", "انتهى تفويض المستورد لهذا المخلّص. ويلزم أن يفوّض المستورد مخلّصاً من جديد أولاً");
 
 /**
  * By sea and by air the declaration is filed against the carrier's manifest and the delivery order, once the goods are
@@ -383,11 +383,11 @@ const NOT_APPOINTED = blocker("not_appointed", "The importer's appointment of th
 function beforeGoods(s: Shipment): Blocker[] {
   if (s.mode === "land") return [];
   const out: Blocker[] = [];
-  if (s.eta && !hasArrived(s)) out.push(flag("not_arrived", "The goods haven't arrived yet: the declaration is filed against the arrival", "لم تصل البضاعة بعد: يُقدَّم البيان على الوصول"));
+  if (s.eta && !hasArrived(s)) out.push(flag("not_arrived", "The goods haven't arrived yet, and the declaration is filed against the arrival", "لم تصل البضاعة بعد، ويُقدَّم البيان على الوصول"));
   // by sea and air the declaration is filed against the delivery order (MicroClear takes it with the bill or air
   // waybill): it is approved once the order is in, as the broker's steps say
   const dlv = s.checklist.find((i) => i.type === "DO");
-  if (dlv && isOpen(dlv)) out.push(blocker("no_delivery_order", "The delivery order isn't in yet: the declaration is filed against it, so approve it once the order is in", "إذن التسليم لم يُقدَّم بعد: يُقدَّم البيان مقابله، فيُعتمد بعد وروده"));
+  if (dlv && isOpen(dlv)) out.push(blocker("no_delivery_order", "The delivery order isn't in yet. The declaration is filed against it, so approve it once the order is in", "لم يُقدَّم إذن التسليم بعد. ويُقدَّم البيان مقابله، فيُعتمد بعد وروده"));
   return out;
 }
 

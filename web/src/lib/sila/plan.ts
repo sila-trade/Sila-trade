@@ -1299,7 +1299,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     const asDraft = { ...s, declaration: { ...d, state: "draft" as const } };
     const held = [...(d.state === "not_ready" ? refusals(prepareBlockers(st, s, me.actor)) : []), ...refusals(approveBlockers(st, asDraft, me.actor))]
       .filter((x) => x.code !== "not_licensed");
-    return held.length ? { tone: "wait", title: tx("Not ready to sign yet", "لا يوقَّع بعد"), body: L(held[0].reason),
+    return held.length ? { tone: "wait", title: tx("Not ready to sign yet", "لا يوقَّع بعد"), body: L(held[0].reason).replace(/\.?$/, "."),
       primary: { kind: "link", href: `/broker/declaration/?id=${s.id}`, label: tx("Open the declaration sheet", "افتحوا ورقة البيان") }, secondary: message(s.importer) } : undefined;
   };
   const prepareNow = (): Plan => signHeld() ?? ({ tone: "do", title: (me.licensed ? tx("Approve and sign the declaration", "اعتمدوا البيان ووقّعوه") : tx("Send the declaration to a licensed broker to sign", "أرسلوا البيان إلى مخلّص مرخّص للتوقيع")),
@@ -2144,8 +2144,8 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
   const proformaOpen = s.checklist.some((i) => i.type === "PROFORMA" && isOpen(i));
   if (lcItem && isImporter && !proformaOpen && !creditConfirmed(st, s)) {
     const issuer = lcItem.doc ? st.docs[lcItem.doc]?.submittedBy : lcItem.owner !== s.importer ? lcItem.owner : s.bank;
-    const then = tx(`Then ${name(s.exporter)} is asked for its documents under it.`, `ثم يُطلب من ${name(s.exporter)} مستنداته بموجبه.`);
-    if (issuer && issuer !== s.importer) return { tone: "wait", title: tx(`Waiting on ${name(issuer)} for the letter of credit`, `بانتظار ${name(issuer)} للاعتماد المستندي`), body: then, primary: message(issuer) };
+    const then = tx(`Once it is in, Sila asks ${name(s.exporter)} for its documents under the credit.`, `وبعد وروده تطلب صلة من المورد ${name(s.exporter)} مستنداته بموجبه.`);
+    if (issuer && issuer !== s.importer) return { tone: "wait", title: tx(`Waiting for the letter of credit from ${name(issuer)}`, `بانتظار الاعتماد المستندي من ${name(issuer)}`), body: then, primary: message(issuer) };
   }
   // paid in advance and the transfer sent: the seller confirms once the money is in its account
   // (what it still owes before the order, its product papers, said with it)
@@ -2157,19 +2157,19 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     title: proformaFirst ? tx(`Waiting for ${owns(name(s.exporter))} proforma invoice`, `بانتظار الفاتورة المبدئية من ${name(s.exporter)}`)
       : transferSent ? tx(`Waiting for ${name(s.exporter)} to confirm ${owns(name(s.importer))} payment arrived`, `بانتظار تأكيد ${name(s.exporter)} وصول دفعة ${name(s.importer)}`)
       : tx(`Waiting for ${owns(name(s.importer))} payment`, `بانتظار دفعة ${name(s.importer)}`),
-    body: `${proformaFirst ? tx(`${name(s.importer)} pays against it in advance. `, `يدفع المستورد ${name(s.importer)} بموجبها مقدّماً. `) : ""}${tx(`${name(s.exporter)} is asked for its shipping documents once it confirms ${owns(name(s.importer))} payment reached it. Nothing for you to do yet.`, `تُطلب من المورد ${name(s.exporter)} مستندات الشحن بعد أن يؤكّد وصول دفعة ${name(s.importer)} إليه. لا شيء عليكم الآن.`)}`,
+    body: `${proformaFirst ? tx(`${name(s.importer)} pays against it in advance. `, `يدفع المستورد ${name(s.importer)} بموجبها مقدّماً. `) : ""}${tx(`Once ${name(s.exporter)} confirms that ${owns(name(s.importer))} payment has reached it, Sila asks it for its shipping documents. There is nothing for you to do until then.`, `بعد أن يؤكّد المورد ${name(s.exporter)} وصول دفعة ${name(s.importer)} إليه، تطلب منه صلة مستندات الشحن. لا شيء مطلوب منكم حتى ذلك الحين.`)}`,
     primary: message(s.importer) };
   // anyone else on the file (the broker, the forwarder): by collection or on open account, the supplier is asked for its
   // shipping documents once its proforma is in
   if (!othersNow.length && !isImporter && proformaPending(s) && open.some((i) => heldForProforma(s, i))) return { tone: "wait", title: tx(`Waiting for ${owns(name(s.exporter))} proforma invoice`, `بانتظار الفاتورة المبدئية من ${name(s.exporter)}`),
-    body: tx(`${name(s.exporter)} is asked for its shipping documents once its proforma invoice is in. Nothing for you to do yet.`, `تُطلب من المورد ${name(s.exporter)} مستندات الشحن بعد ورود فاتورته المبدئية. لا شيء عليكم الآن.`),
+    body: tx(`Once its proforma invoice is in, Sila asks ${name(s.exporter)} for its shipping documents. There is nothing for you to do until then.`, `بعد ورود فاتورته المبدئية تطلب صلة من المورد ${name(s.exporter)} مستندات الشحن. لا شيء مطلوب منكم حتى ذلك الحين.`),
     primary: message(s.importer) };
   // anyone else on the file (the broker, the forwarder): the supplier is asked for its documents once the credit is in
   if (!othersNow.length && !isImporter && open.some(underCredit) && proformaFirst) return { tone: "wait", title: tx(`Waiting for ${owns(name(s.exporter))} proforma invoice`, `بانتظار الفاتورة المبدئية من ${name(s.exporter)}`),
-    body: tx(`${name(s.importer)} applies to its bank for the letter of credit with it, and ${name(s.exporter)} is asked for its documents once the credit is in. Nothing for you to do yet.`, `يتقدّم المستورد ${name(s.importer)} إلى بنكه بطلب الاعتماد المستندي بموجبها، وتُطلب من المورد ${name(s.exporter)} مستنداته بعد وروده. لا شيء عليكم الآن.`),
+    body: tx(`${name(s.importer)} applies to its bank for the letter of credit with it. Once the credit is in, Sila asks ${name(s.exporter)} for its documents. There is nothing for you to do until then.`, `يتقدّم المستورد ${name(s.importer)} إلى بنكه بطلب الاعتماد المستندي بموجبها. وبعد ورود الاعتماد تطلب صلة من المورد ${name(s.exporter)} مستنداته. لا شيء مطلوب منكم حتى ذلك الحين.`),
     primary: message(s.importer) };
-  if (!othersNow.length && !isImporter && open.some(underCredit)) return { tone: "wait", title: tx("Waiting for the letter of credit", "بانتظار الاعتماد المستندي"),
-    body: tx(`${name(s.exporter)} is asked for its documents once ${owns(name(s.importer))} letter of credit is in. Nothing for you to do yet.`, `تُطلب من المورد ${name(s.exporter)} مستنداته بعد ورود اعتماد ${name(s.importer)} المستندي. لا شيء عليكم الآن.`),
+  if (!othersNow.length && !isImporter && open.some(underCredit)) return { tone: "wait", title: tx(`Waiting for ${owns(name(s.importer))} letter of credit`, `بانتظار الاعتماد المستندي للمستورد ${name(s.importer)}`),
+    body: tx(`Once it is in, Sila asks ${name(s.exporter)} for its documents. There is nothing for you to do until then.`, `وبعد وروده تطلب صلة من المورد ${name(s.exporter)} مستنداته. لا شيء مطلوب منكم حتى ذلك الحين.`),
     primary: message(s.importer) };
   // the importer left the clearance to another party, which hasn't named the brokerage yet (the importer may still choose
   // one itself)
@@ -2277,15 +2277,15 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
       body: transport
         ? (st.orgs[i.owner]?.kind === "carrier" || st.orgs[i.owner]?.profile === "forwarder"
           ? (s.billKind === "ebl"
-            ? tx(`Issued when the goods are loaded${s.etd ? `, around ${fmtDate(s.etd, "en")}` : ""}. ${name(i.owner)} issues it in Sila. Nothing for you to do yet.`, `يصدر عند تحميل البضاعة${s.etd ? ` نحو ${fmtDate(s.etd, "ar")}` : ""}، ويصدره ${name(i.owner)} في صلة. لا شيء عليكم الآن.`)
-            : tx(`Issued when the goods are loaded${s.etd ? `, around ${fmtDate(s.etd, "en")}` : ""}. ${name(i.owner)} sends it. Nothing for you to do yet.`, `يصدر عند تحميل البضاعة${s.etd ? ` نحو ${fmtDate(s.etd, "ar")}` : ""}، ويرسله ${name(i.owner)}. لا شيء عليكم الآن.`))
+            ? tx(`Issued when the goods are loaded${s.etd ? `, around ${fmtDate(s.etd, "en")}` : ""}. ${name(i.owner)} issues it in Sila. There is nothing for you to do until then.`, `يصدر عند تحميل البضاعة${s.etd ? ` نحو ${fmtDate(s.etd, "ar")}` : ""}، ويصدره ${name(i.owner)} في صلة. لا شيء مطلوب منكم حتى ذلك الحين.`)
+            : tx(`Issued when the goods are loaded${s.etd ? `, around ${fmtDate(s.etd, "en")}` : ""}. ${name(i.owner)} sends it. There is nothing for you to do until then.`, `يصدر عند تحميل البضاعة${s.etd ? ` نحو ${fmtDate(s.etd, "ar")}` : ""}، ويرسله ${name(i.owner)}. لا شيء مطلوب منكم حتى ذلك الحين.`))
           : i.type === "AWB"
-            ? tx(`Issued by the airline when the goods are booked on a flight${s.etd ? `, around ${fmtDate(s.etd, "en")}` : ""}. ${name(i.owner)} adds it here. Nothing for you to do yet.`, `تصدرها شركة الطيران عند حجز البضاعة على رحلة${s.etd ? ` نحو ${fmtDate(s.etd, "ar")}` : ""}، ويضيفها ${name(i.owner)} هنا. لا شيء عليكم الآن.`)
+            ? tx(`Issued by the airline when the goods are booked on a flight${s.etd ? `, around ${fmtDate(s.etd, "en")}` : ""}. ${name(i.owner)} adds it here. There is nothing for you to do until then.`, `تصدرها شركة الطيران عند حجز البضاعة على رحلة${s.etd ? ` نحو ${fmtDate(s.etd, "ar")}` : ""}، ويضيفها ${name(i.owner)} هنا. لا شيء مطلوب منكم حتى ذلك الحين.`)
           : i.type === "CMR"
-            ? tx(`Made out when the truck is loaded${s.etd ? `, around ${fmtDate(s.etd, "en")}` : ""}. ${name(i.owner)} adds it here. Nothing for you to do yet.`, `يُحرَّر عند تحميل الشاحنة${s.etd ? ` نحو ${fmtDate(s.etd, "ar")}` : ""}، ويضيفه ${name(i.owner)} هنا. لا شيء عليكم الآن.`)
+            ? tx(`Made out when the truck is loaded${s.etd ? `, around ${fmtDate(s.etd, "en")}` : ""}. ${name(i.owner)} adds it here. There is nothing for you to do until then.`, `يُحرَّر عند تحميل الشاحنة${s.etd ? ` نحو ${fmtDate(s.etd, "ar")}` : ""}، ويضيفه ${name(i.owner)} هنا. لا شيء مطلوب منكم حتى ذلك الحين.`)
           : s.billKind === "ebl" && (i.type === "BL" || i.type === "EBL")
-            ? tx(`Issued when the goods are loaded${s.etd ? `, around ${fmtDate(s.etd, "en")}` : ""}. ${name(i.owner)} names the shipping line or its forwarder, which issues it in Sila. Nothing for you to do yet.`, `يصدر عند تحميل البضاعة${s.etd ? ` نحو ${fmtDate(s.etd, "ar")}` : ""}. يسمّي ${name(i.owner)} الخط الملاحي أو وكيل شحنه ليصدره في صلة. لا شيء عليكم الآن.`)
-          : tx(`Issued when the goods are loaded${s.etd ? `, around ${fmtDate(s.etd, "en")}` : ""}. ${name(i.owner)} sends it, or names the shipping line or its forwarder to send it. Nothing for you to do yet.`, `يصدر عند تحميل البضاعة${s.etd ? ` نحو ${fmtDate(s.etd, "ar")}` : ""}. يرسله ${name(i.owner)}، أو يسمّي الخط الملاحي أو وكيل شحنه ليرسله. لا شيء عليكم الآن.`))
+            ? tx(`Issued when the goods are loaded${s.etd ? `, around ${fmtDate(s.etd, "en")}` : ""}. ${name(i.owner)} names the shipping line or its forwarder, which issues it in Sila. There is nothing for you to do until then.`, `يصدر عند تحميل البضاعة${s.etd ? ` نحو ${fmtDate(s.etd, "ar")}` : ""}. يسمّي ${name(i.owner)} الخط الملاحي أو وكيل شحنه ليصدره في صلة. لا شيء مطلوب منكم حتى ذلك الحين.`)
+          : tx(`Issued when the goods are loaded${s.etd ? `, around ${fmtDate(s.etd, "en")}` : ""}. ${name(i.owner)} sends it, or names the shipping line or its forwarder to send it. There is nothing for you to do until then.`, `يصدر عند تحميل البضاعة${s.etd ? ` نحو ${fmtDate(s.etd, "ar")}` : ""}. يرسله ${name(i.owner)}، أو يسمّي الخط الملاحي أو وكيل شحنه ليرسله. لا شيء مطلوب منكم حتى ذلك الحين.`))
         : i.type === "DO" && i.owner === s.agent
           ? tx(`${name(s.agent)} issues it when the goods arrive${s.eta ? `, around ${fmtDate(s.eta, "en")}` : ""}, once its charges are settled. It is issued against ${deliveredAgainst(s, st).en}.`, `يصدره ${whoAr(s.agent)} عند وصول البضاعة${s.eta ? ` نحو ${fmtDate(s.eta, "ar")}` : ""}، بعد تسوية رسومه. ويُصدَر مقابل ${deliveredAgainst(s, st).ar}.`)
         : i.type === "DO"

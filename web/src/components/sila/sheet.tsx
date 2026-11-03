@@ -170,10 +170,10 @@ export function RequirementSheet({ s, me, itemKey, onClose, onSubmit, onRemind, 
         : later && after ? tx(`Your step, ${after}: ${how.you} and submit it${by.en}.`, `خطوتكم، ${after}: ${how.you} ثم قدّموا المستند${by.ar}.`)
         : later ? tx(`Your step, from ${from ? day(from) : day(it.dueAt)}: ${how.you} and submit it.`, `خطوتكم، من ${from ? day(from) : day(it.dueAt)}: ${how.you} ثم قدّموا المستند.`)
           : tx(`Your step: ${how.you} and submit it${by.en}.`, `خطوتكم: ${how.you} ثم قدّموا المستند${by.ar}.`)
-      : it.state === "needs_correction" ? tx(`Returned to ${ownerName} for correction. Nothing for you to do.`, `أُعيد إلى ${ownerName} للتصحيح. لا شيء مطلوب منكم.`)
-        : later ? tx(`Nothing for you to do yet. ${ownerName} submits it ${after ?? (from ? `from ${day(from)}` : by.en.trim() || "once the dates are known")}.`, `لا شيء مطلوب منكم الآن. يقدّم ${ownerName} المستند ${after ?? (from ? `من ${day(from)}` : by.ar.trim() || "عند تحديد المواعيد")}.`)
-          : isOverdue(it, now) ? tx(`Overdue from ${ownerName} since ${day(it.dueAt)}. Remind them.`, `متأخر من ${ownerName} منذ ${day(it.dueAt)}. ذكّروهم.`)
-            : tx(`Waiting on ${ownerName}${it.dueAt ? `, due ${day(it.dueAt)}` : ""}. Nothing for you to do.`, `بانتظار ${ownerName}${it.dueAt ? `، الموعد ${day(it.dueAt)}` : ""}. لا شيء مطلوب منكم.`);
+      : it.state === "needs_correction" ? tx(`Returned to ${ownerName} for correction. There is nothing for you to do until it is corrected.`, `أُعيد إلى ${ownerName} للتصحيح. لا شيء مطلوب منكم حتى تصحيحه.`)
+        : later ? tx(`${ownerName} submits it ${after ?? (from ? `from ${day(from)}` : by.en.trim() || "once the dates are known")}. There is nothing for you to do until then.`, `يقدّم ${ownerName} المستند ${after ?? (from ? `من ${day(from)}` : by.ar.trim() || "عند تحديد المواعيد")}. لا شيء مطلوب منكم حتى ذلك الحين.`)
+          : isOverdue(it, now) ? tx(`It was due from ${ownerName} on ${day(it.dueAt)}. Send a reminder.`, `كان موعده من ${ownerName} في ${day(it.dueAt)}. أرسلوا تذكيراً.`)
+            : tx(`Waiting for ${ownerName}${it.dueAt ? `, due by ${day(it.dueAt)}` : ""}. There is nothing for you to do until then.`, `بانتظار ${ownerName}${it.dueAt ? `، وموعده ${day(it.dueAt)}` : ""}. لا شيء مطلوب منكم حتى ذلك الحين.`);
   const tone = !open ? "border-ok/25 bg-ok-soft/60" : mine && !later && (!appoint || appointing || (isImporter && appoint === "file")) ? "border-sea-300 bg-ice-100" : it.state === "needs_correction" || isOverdue(it, now) ? "border-warn/30 bg-warn-soft/60" : "border-line bg-surface-2";
 
   return (

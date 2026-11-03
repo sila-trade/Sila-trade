@@ -34,7 +34,7 @@ describe("a document out for correction, at the broker's approval", () => {
     expect(invoice(f).state).toBe("needs_correction");
     const held = refusals(approveBlockers(st, f, actorOf(f.broker!)));
     expect(held.filter((b) => b.code === "correction_open")).toHaveLength(1);
-    expect(held.find((b) => b.code === "correction_open")!.reason.en).toMatch(/commercial invoice is back with .+ for correction: approve once the corrected one is in/i);
+    expect(held.find((b) => b.code === "correction_open")!.reason.en).toMatch(/commercial invoice is back with .+ for correction\. Approve the declaration once the corrected one is in/i);
     expect(codes(f)).not.toContain("missing");
   });
 
