@@ -5,7 +5,7 @@ import { Fragment, useState } from "react";
 import { Check, Circle, FileStack, FileText, FileUp, Landmark, PackageCheck, Printer, Send } from "lucide-react";
 import { fmtDate, kwDay } from "@/lib/format";
 import { clock } from "@/lib/sila/env";
-import { actName, actTo, adviceTotal, payByOf, awaitingOriginals, requestName, answersCall, bankCalls, DISPOSAL, dueFrom, examineBy, importerAsk, instructionWhat, maturityOf, bankOpen, nextActs, presentBy, SHORT, shortDue, shortList, shortOwed, tenorText, unpaidAdvice, unpaidInstruction } from "@/lib/sila/bank";
+import { financedBy, actName, actTo, adviceTotal, payByOf, awaitingOriginals, requestName, answersCall, bankCalls, DISPOSAL, dueFrom, examineBy, importerAsk, instructionWhat, maturityOf, bankOpen, nextActs, presentBy, SHORT, shortDue, shortList, shortOwed, tenorText, unpaidAdvice, unpaidInstruction } from "@/lib/sila/bank";
 import { docAs, docOn } from "@/lib/sila/catalog";
 import { collectingOf, docOf, isOpen, orderBill } from "@/lib/sila/engine";
 import { paperCerts } from "@/lib/sila/originals";
@@ -223,7 +223,7 @@ function DraweeSaid({ s, me, set, due }: { s: Shipment; me: Me; set: BankSet; du
   const what = d.pay
     ? due ? tx(`${imp} marked the draft paid on ${on}${theirs}`, `علّم المستورد ${imp} الكمبيالة مسدّدة في ${on}${theirs}`)
       : da ? tx(`${imp} marked the draft accepted on ${on}`, `علّم المستورد ${imp} الكمبيالة مقبولة في ${on}`)
-      : lc && s.financing?.answer?.granted ? (s.financing.kind === "trust_receipt" ? tx(`${imp} marked the trust receipt signed on ${on}${theirs}`, `علّم المستورد ${imp} إيصال الأمانة موقّعاً في ${on}${theirs}`) : tx(`${imp} marked the Murabaha sale agreed on ${on}${theirs}`, `علّم المستورد ${imp} بيع المرابحة موافقاً عليه في ${on}${theirs}`))
+      : financedBy(s) ? (financedBy(s) === "trust_receipt" ? tx(`${imp} marked the trust receipt signed on ${on}${theirs}`, `علّم المستورد ${imp} إيصال الأمانة موقّعاً في ${on}${theirs}`) : tx(`${imp} marked the Murabaha sale agreed on ${on}${theirs}`, `علّم المستورد ${imp} بيع المرابحة موافقاً عليه في ${on}${theirs}`))
       : lc ? tx(`${imp} marked the request as settled on ${on}${theirs}`, `علّم المستورد ${imp} الطلب مسوّى في ${on}${theirs}`)
       : tx(`${imp} marked the request as paid on ${on}${theirs}`, `علّم المستورد ${imp} الطلب مسدّداً في ${on}${theirs}`)
     : due ? tx(`${imp} won't pay the draft when it falls due`, `لن يسدّد المستورد ${imp} الكمبيالة عند استحقاقها`)
@@ -246,7 +246,7 @@ function AdviceSent({ s, me, set, inline }: { s: Shipment; me: Me; set: BankSet;
   const tx = useTx();
   const [view, setView] = useState(false);
   const adv = set.advice!, bank = L(me.st.orgs[set.to ?? ""]?.short ?? { en: "", ar: "" });
-  const da = s.payment === "cad" && s.collection === "da", fin = s.payment === "lc" && s.financing?.answer?.granted ? s.financing.kind : undefined;
+  const da = s.payment === "cad" && s.collection === "da", fin = financedBy(s);
   const asks = <>{da ? tx(`Draft for ${adviceTotal(adv)}`, `كمبيالة بمبلغ ${adviceTotal(adv)}`) : adviceTotal(adv)}{!adv.payBy ? "" : fin === "trust_receipt" ? tx(`, loan repaid by ${fmtDate(adv.payBy, "en")}`, `، ويُسدَّد القرض بحلول ${fmtDate(adv.payBy, "ar")}`) : fin === "murabaha" ? tx(`, price payable by ${fmtDate(adv.payBy, "en")}`, `، ويُسدَّد الثمن بحلول ${fmtDate(adv.payBy, "ar")}`) : tx(`,${payByOf(adv.payBy).en}`, `،${payByOf(adv.payBy).ar}`)}</>;
   const open = adv.doc && me.st.docs[adv.doc] ? <>
     <button onClick={() => setView(true)} className={cx(btn.secondary, "shrink-0 px-3 py-1.5 text-[12.5px]")}>{fin === "trust_receipt" ? tx("Open the trust receipt", "افتحوا إيصال الأمانة") : fin === "murabaha" ? tx("Open the contract", "افتحوا العقد") : tx("Open the request", "افتحوا الطلب")}</button>
@@ -280,7 +280,7 @@ function SendAdvice({ s, me, set, bare }: { s: Shipment; me: Me; set: BankSet; b
   const again = presenting && (set.acts ?? []).some((x) => x.kind === "unpaid");
   const da = s.payment === "cad" && s.collection === "da", lc = s.payment === "lc";
   // (financed by the bank: what it sends is the trust receipt the importer signs, or the Murabaha contract it agrees)
-  const fin = lc && s.financing?.answer?.granted ? s.financing.kind : undefined, what = requestName(s);
+  const fin = financedBy(s), what = requestName(s);
   const title = presenting ? again ? tx(`Present the documents to ${buyer} again`, `قدّموا المستندات إلى ${buyer} مجدداً`) : tx(`Present the documents to ${buyer}`, `قدّموا المستندات إلى ${buyer}`)
     : set.advice ? (fin ? tx(`Send a new ${what.en}`, `أرسلوا ${what.ar} الجديد`) : tx("Send a new request", "أرسلوا طلباً جديداً")) : tx(`Send ${buyer} your ${what.en}`, `أرسلوا ${what.ar} إلى ${buyer}`);
   const sub = presenting ? tx(`Upload your ${what.en} as your system issues it. It goes to ${buyer} with the documents.`, `ارفعوا ${what.ar} كما يصدره نظامكم. يصل إلى المستورد ${buyer} مع المستندات.`)
@@ -344,7 +344,7 @@ function PresentationAnswer({ s, me, set }: { s: Shipment; me: Me; set: BankSet 
     </div>
   );
   // financed by the bank: the importer signs its trust receipt, or agrees its Murabaha sale, and pays nothing now
-  const fin = ask === "settle" && s.financing?.answer?.granted ? s.financing.kind : undefined;
+  const fin = ask !== "accept" ? financedBy(s) : undefined;
   const by = (k: "en" | "ar") => payByOf(adv?.payBy)[k];
   // (under financing, the day on the bank's document is the day the loan, or the Murabaha price, is repaid: never a day to sign by)
   const repaid = adv?.payBy ?? s.financing?.answer?.due, rb = (k: "en" | "ar") => (repaid ? (k === "en" ? ` by ${fmtDate(repaid, "en")}` : ` بحلول ${fmtDate(repaid, "ar")}`) : "");
@@ -953,6 +953,8 @@ export function CollectionSteps({ s, me, token }: { s: Shipment; me: Me; token?:
   const answerActs = next.filter((k) => k !== "presented" && !(viaEbl && (k === "accepted" || k === "released")));
   // (a bank already acting on documents presented before banks answered a collection took it on by acting)
   const tookOn = answer?.answer === "accepted" || acts.length > 0;
+  // financed by the bank: its Murabaha sale, or the importer's trust receipt, in place of the payment
+  const fin = financedBy(s);
   const setInfo = set && <div className="space-y-1.5">
     <ul className="flex flex-wrap gap-x-3 gap-y-1">{set.docs.map((id) => <li key={id}><button onClick={() => setView(id)} className="font-medium text-accent-text hover:underline">{named(id)}</button></li>)}</ul>
     <div>{presentedBySila(s, set) ? tx(`Sila sent them for ${sel} on ${fmtDate(set.presentedAt, "en")}, when the last listed document came in; ${sel} signed each.`, `أرسلتها صلة باسم ${sel} في ${fmtDate(set.presentedAt, "ar")} عند ورود آخر مستند مذكور، وقد وقّع المورد ${sel} كلاً منها.`)
@@ -981,14 +983,18 @@ export function CollectionSteps({ s, me, token }: { s: Shipment; me: Me; token?:
     { name: tx(`Present them to ${imp} ${lowerFirst(toPay)}`, `قدّموها إلى ${imp} ${toPay}`), done: tx(`Presented to ${imp}`, `قُدّمت إلى ${imp}`),
       state: act("presented") ? "done" : tookOn && next.includes("presented") ? "current" : ended ? "skipped" : "later", meta: line(act("presented")),
       hint: tx(`You upload your ${requestName(s).en}, as your system issues it: it presents them to ${imp}.`, `ترفعون ${requestName(s).ar} كما يصدره نظامكم: فهو تقديمها إلى ${imp}.`),
-      body: set && <><p className="text-muted">{tx(`${imp} gets the ${set.docs.length} documents with your request. It ${da ? "signs the draft at your bank" : "pays through your bank, as your request says,"} and marks it in Sila. You confirm it and release the documents. Or it refuses them with its reasons.`, `تصل المستندات (${arDocs(set.docs.length)}) إلى المستورد ${imp} مع طلبكم. ${da ? "فيوقّع الكمبيالة لدى بنككم" : "فيسدّد عبر بنككم كما يذكر طلبكم"} ويعلّم ذلك في صلة، فتؤكّدونه وتفرجون عن المستندات. أو يرفضها مع أسبابه.`)}</p>{canSendAdvice(st, s, me.actor, set) && !act("presented") && <SendAdvice s={s} me={me} set={set} bare />}</> },
+      body: set && <><p className="text-muted">{fin === "murabaha" ? tx(`${imp} gets the ${set.docs.length} documents with your Murabaha contract. It agrees the sale with you and marks it in Sila. You record the sale and release the documents.`, `تصل المستندات (${arDocs(set.docs.length)}) إلى المستورد ${imp} مع عقد المرابحة. فيوافق على البيع لديكم ويعلّم ذلك في صلة، فتسجّلون البيع وتفرجون عن المستندات.`)
+        : fin === "trust_receipt" ? tx(`${imp} gets the ${set.docs.length} documents with your trust receipt. It signs it with you and marks it in Sila. You release the documents against it.`, `تصل المستندات (${arDocs(set.docs.length)}) إلى المستورد ${imp} مع إيصال الأمانة. فيوقّعه لديكم ويعلّم ذلك في صلة، فتفرجون عن المستندات مقابله.`)
+        : tx(`${imp} gets the ${set.docs.length} documents with your request. It ${da ? "signs the draft at your bank" : "pays through your bank, as your request says,"} and marks it in Sila. You confirm it and release the documents. Or it refuses them with its reasons.`, `تصل المستندات (${arDocs(set.docs.length)}) إلى المستورد ${imp} مع طلبكم. ${da ? "فيوقّع الكمبيالة لدى بنككم" : "فيسدّد عبر بنككم كما يذكر طلبكم"} ويعلّم ذلك في صلة، فتؤكّدونه وتفرجون عن المستندات. أو يرفضها مع أسبابه.`)}</p>{canSendAdvice(st, s, me.actor, set) && !act("presented") && <SendAdvice s={s} me={me} set={set} bare />}</> },
     da ? { name: tx(`${owns(imp)} acceptance of the draft`, `قبول ${imp} للكمبيالة`), done: tx("Draft accepted, documents released", "قُبلت الكمبيالة وأُفرج عن المستندات"),
       state: act("accepted") ? "done" : tookOn && next.includes("accepted") ? "current" : ended ? "skipped" : "later",
       meta: line(act("accepted") ?? ended), hint: tx("You release the documents against the importer's acceptance of the draft, with its maturity date.", "تفرجون عن المستندات مقابل قبول المستورد للكمبيالة، مع تاريخ استحقاقها."),
       body: set && <>{act("unpaid") && <p className="text-muted">{tx("Recorded not accepted", "سُجّلت غير مقبولة")} · {line(act("unpaid"))}</p>}{act("presented") && canSendAdvice(st, s, me.actor, set) && <SendAdvice s={s} me={me} set={set} bare />}{instructed}{answering && <>{/* (waiting on it: the step at the top of the page says so) */}{!act("unpaid") && answer2}<RecordAnswer key={`${said?.at ?? "-"}${ins?.at ?? ""}`} s={s} me={me} set={set} acts={answerActs} initial={act("unpaid") ? undefined : pointed} answered={!!said || !!act("unpaid")} label={viaEbl ? tx(`Record ${owns(imp)} refusal`, `سجّلوا رفض ${imp}`) : tx(`Record ${owns(imp)} acceptance or refusal`, `سجّلوا قبول ${imp} أو رفضها`)} /></>}</> }
-      : { name: tx(`${owns(imp)} payment, and the documents released`, `سداد ${imp} والإفراج عن المستندات`), done: tx(`Paid, documents released to ${imp}`, `سُدّدت وأُفرج عن المستندات إلى ${imp}`),
+      // (financed by the bank: its sale under Murabaha, or the importer's trust receipt, in place of the payment)
+      : { name: fin === "murabaha" ? tx(`Your Murabaha sale to ${imp}, and the documents released`, `بيع المرابحة إلى ${imp} والإفراج عن المستندات`) : fin === "trust_receipt" ? tx(`${owns(imp)} trust receipt, and the documents released`, `إيصال أمانة ${imp} والإفراج عن المستندات`) : tx(`${owns(imp)} payment, and the documents released`, `سداد ${imp} والإفراج عن المستندات`),
+      done: fin === "murabaha" ? tx(`Sold, documents released to ${imp}`, `بِيعت وأُفرج عن المستندات إلى ${imp}`) : fin === "trust_receipt" ? tx(`Released to ${imp} against its trust receipt`, `أُفرج عنها إلى ${imp} مقابل إيصال الأمانة`) : tx(`Paid, documents released to ${imp}`, `سُدّدت وأُفرج عن المستندات إلى ${imp}`),
       state: act("released") ? "done" : tookOn && next.includes("released") ? "current" : ended ? "skipped" : "later",
-      meta: line(act("released") ?? ended), hint: tx("You hand over the documents once the importer pays.", "تسلّمون المستندات عند سداد المستورد."),
+      meta: line(act("released") ?? ended), hint: fin === "murabaha" ? tx("You release the documents once you have sold the goods to the importer.", "تفرجون عن المستندات بعد بيعكم البضاعة إلى المستورد.") : fin === "trust_receipt" ? tx("You release the documents against the importer's signed trust receipt.", "تفرجون عن المستندات مقابل إيصال الأمانة الذي وقّعه المستورد.") : tx("You hand over the documents once the importer pays.", "تسلّمون المستندات عند سداد المستورد."),
       body: set && <>{act("unpaid") && <p className="text-muted">{tx("Recorded unpaid", "سُجّلت غير مسددة")} · {line(act("unpaid"))}</p>}{act("presented") && canSendAdvice(st, s, me.actor, set) && <SendAdvice s={s} me={me} set={set} bare />}{instructed}{answering && <>{!act("unpaid") && answer2}<RecordAnswer key={`${said?.at ?? "-"}${ins?.at ?? ""}`} s={s} me={me} set={set} acts={answerActs} initial={act("unpaid") ? undefined : pointed} answered={!!said || !!act("unpaid")} label={viaEbl ? tx(`Record ${owns(imp)} refusal`, `سجّلوا رفض ${imp}`) : tx(`Record ${owns(imp)} payment or refusal`, `سجّلوا سداد ${imp} أو رفضها`)} /></>}</> },
     ...(da ? [{ name: tx("Payment of the draft", "سداد الكمبيالة"), done: tx("Draft paid", "سُدّدت الكمبيالة"),
       state: act("paid") ? "done" as const : tookOn && next.includes("paid") ? "current" as const : ended ? "skipped" as const : "later" as const, meta: line(act("paid") ?? act("dishonoured")),
@@ -997,7 +1003,7 @@ export function CollectionSteps({ s, me, token }: { s: Shipment; me: Me; token?:
         <RecordAct key={`${set.atMaturity?.at ?? "-"}${act("dishonoured")?.at ?? ""}`} s={s} me={me} set={set} acts={next} bare initial={set.atMaturity && !act("dishonoured") ? { kind: set.atMaturity.pay ? "paid" : "dishonoured", note: set.atMaturity.pay ? "" : set.atMaturity.reason ?? "" } : undefined} /></> }] : []),
     { name: tx(`Remit the proceeds to ${sel}`, `حوّلوا الحصيلة إلى ${sel}`), done: tx(`Proceeds remitted to ${sel}`, `حُوّلت الحصيلة إلى ${sel}`),
       state: act("remitted") ? "done" : tookOn && next.includes("remitted") ? "current" : ended ? "skipped" : "later", meta: line(act("remitted")),
-      hint: tx("Once paid, without delay, less your charges.", "فور السداد ودون تأخير، بعد خصم رسومكم."),
+      hint: fin ? tx("From your financing, without delay, less your charges.", "من تمويلكم ودون تأخير، بعد خصم رسومكم.") : tx("Once paid, without delay, less your charges.", "فور السداد ودون تأخير، بعد خصم رسومكم."),
       body: set && <RecordAct s={s} me={me} set={set} acts={["remitted"]} bare /> },
   ];
   // (where it stands is the bank's step, leading its page: the list is the order it runs in)

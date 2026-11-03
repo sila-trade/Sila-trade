@@ -490,8 +490,15 @@ export const money = (currency: string, n: number) => `${currency} ${n.toLocaleS
  * the draft). Under a credit the bank finances, the document the importer signs instead: the Murabaha contract by which
  * the bank sells it the goods (AAOIFI SS 8, 4/1), or the trust receipt it releases the documents against.
  */
+/**
+ * The financing the bank granted, where it changes what the bank sends and what the importer does: under a credit, or
+ * a collection against payment (the payments financing is asked under). The bank pays for the documents, and the
+ * importer signs its trust receipt, or agrees its Murabaha sale, instead of paying.
+ */
+export const financedBy = (s: Pick<Shipment, "payment" | "collection"> & Partial<Pick<Shipment, "financing">>) =>
+  (s.payment === "lc" || (s.payment === "cad" && s.collection !== "da")) && s.financing?.answer?.granted ? s.financing.kind : undefined;
 export const requestName = (s: Pick<Shipment, "payment" | "collection"> & Partial<Pick<Shipment, "financing">>): Bi => {
-  const fin = s.payment === "lc" && s.financing?.answer?.granted ? s.financing.kind : undefined;
+  const fin = financedBy(s);
   return fin === "murabaha" ? b("Murabaha contract", "عقد المرابحة") : fin === "trust_receipt" ? b("trust receipt", "إيصال الأمانة")
     : s.payment === "cad" && s.collection === "da" ? b("request for acceptance", "طلب القبول") : b("request for payment", "طلب السداد");
 };

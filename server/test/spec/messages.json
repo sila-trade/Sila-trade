@@ -4440,6 +4440,86 @@
    "mail": [
     "update"
    ]
+  },
+  {
+   "en": "{name} pays for {name}'s documents: sign its trust receipt for USD {n}{ref} · {file}",
+   "ar": "يدفع {name} قيمة مستندات {name}: وقّعوا إيصال الأمانة بمبلغ USD {n}{ref} · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "presented"
+   ]
+  },
+  {
+   "en": "{name} pays for {name}'s documents: sign its trust receipt for EUR {n}{ref} · {file}",
+   "ar": "يدفع {name} قيمة مستندات {name}: وقّعوا إيصال الأمانة بمبلغ EUR {n}{ref} · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "presented"
+   ]
+  },
+  {
+   "en": "{name} pays for {name}'s documents: sign its trust receipt for USD {ref} · {file}",
+   "ar": "يدفع {name} قيمة مستندات {name}: وقّعوا إيصال الأمانة بمبلغ USD {ref} · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "presented"
+   ]
+  },
+  {
+   "en": "{name} pays for {name}' documents: sign its trust receipt for USD {n}{ref} · {file}",
+   "ar": "يدفع {name} قيمة مستندات {name}: وقّعوا إيصال الأمانة بمبلغ USD {n}{ref} · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "presented"
+   ]
+  },
+  {
+   "en": "{name} pays for {name}' documents: sign its trust receipt for EUR {n}{ref} · {file}",
+   "ar": "يدفع {name} قيمة مستندات {name}: وقّعوا إيصال الأمانة بمبلغ EUR {n}{ref} · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "presented"
+   ]
+  },
+  {
+   "en": "{name} pays for {name}' documents: sign its trust receipt for USD {ref} · {file}",
+   "ar": "يدفع {name} قيمة مستندات {name}: وقّعوا إيصال الأمانة بمبلغ USD {ref} · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "presented"
+   ]
+  },
+  {
+   "en": "{name} buys the goods on {name}'s documents: agree its Murabaha sale · {file}",
+   "ar": "يشتري {name} البضاعة بمستندات {name}: وافقوا على بيع المرابحة · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "presented"
+   ]
+  },
+  {
+   "en": "{name} buys the goods on {name}' documents: agree its Murabaha sale · {file}",
+   "ar": "يشتري {name} البضاعة بمستندات {name}: وافقوا على بيع المرابحة · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "presented"
+   ]
   }
  ]
 }

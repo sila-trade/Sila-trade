@@ -38,7 +38,8 @@ export function docOn(s: (Pick<Shipment, "mode" | "billKind"> & { collection?: S
   if (s?.mode === "sea" && s.bulk && t === "BL") return form === "short" ? { en: "Charter party B/L", ar: "سند الشحن بموجب المشارطة" } : { en: "Charter party bill of lading", ar: "سند الشحن بموجب مشارطة الإيجار" };
   // the bank, having paid under its credit, sells the goods to the importer under the Murabaha it granted, or releases
   // them against its trust receipt: that is the document it sends (bank.ts requestName)
-  const fin = t === "BANKADV" && s?.payment === "lc" && s.financing?.answer?.granted ? s.financing.kind : undefined;
+  // (as bank.ts financedBy: under a credit, or a collection against payment)
+  const fin = t === "BANKADV" && s && (s.payment === "lc" || (s.payment === "cad" && s.collection !== "da")) && s.financing?.answer?.granted ? s.financing.kind : undefined;
   if (fin === "murabaha") return { en: "Murabaha contract", ar: "عقد المرابحة" };
   if (fin === "trust_receipt") return { en: "Trust receipt", ar: "إيصال الأمانة" };
   // the bank's request to the importer is for acceptance of the draft under documents against acceptance

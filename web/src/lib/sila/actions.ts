@@ -19,7 +19,7 @@ import { handChecks, highOn, reviewOf, reviewSummary } from "./review";
 import { PERIODS } from "./periods";
 import { bankAsks } from "./credit";
 import { dutyOnFiling } from "./filing";
-import { actName, actTo, eblWithPresentation, titleNextNow, docsWithBank, advancePending, BEFORE_PAYMENT, heldBack, heldForAdvance, heldForProforma, proformaPending, adviceLine, adviceTotal, requestName, refIn, dueFrom, instructionWhat, unpaidAdvice, unpaidInstruction, returnFreeFrom, UNPAID_WAIT_DAYS, againstTerms, BANK_DOCS, bankCalls, bankSetDocs, collectionDue, importerAsk, maturityFrom, maturityOf, tenorText, DISPOSAL, examineBy, notForBank, creditAsks, creditConfirmed, creditOf, heldForCredit, nextActs, presentBy, presentationDue, awaitingOriginals, shortDue, shortList, shortOwed } from "./bank";
+import { actName, actTo, eblWithPresentation, titleNextNow, docsWithBank, advancePending, BEFORE_PAYMENT, heldBack, heldForAdvance, heldForProforma, proformaPending, adviceLine, adviceTotal, requestName, refIn, dueFrom, instructionWhat, unpaidAdvice, unpaidInstruction, returnFreeFrom, UNPAID_WAIT_DAYS, againstTerms, BANK_DOCS, bankCalls, bankSetDocs, collectionDue, importerAsk, maturityFrom, maturityOf, tenorText, DISPOSAL, examineBy, notForBank, creditAsks, creditConfirmed, creditOf, heldForCredit, nextActs, presentBy, presentationDue, awaitingOriginals, shortDue, shortList, shortOwed, financedBy } from "./bank";
 import { atBank, kwBank, reservedEmail, TEST_BANK } from "./banks";
 import { type BriefFigures, monthName } from "./brief";
 import { isAdmin, isLicensed } from "./roles";
@@ -4097,9 +4097,12 @@ function adviceNotice(st: State, s: Shipment, set: BankSet, bank: Bi, again = fa
   const intro = lc ? b(`${bank.en} took up ${owns(seller.en)} ${n} documents and sent its ${rq.en}${ref}.`, `قبل ${bank.ar} مستندات ${seller.ar} وأرسل ${rq.ar}${ref}.`)
     : b(`${bank.en} presented ${owns(seller.en)} ${n} documents with its ${rq.en}${ref}${tenor ? `, the draft at ${tenor.en}` : ""}.`, `قدّم ${bank.ar} مستندات ${seller.ar} مع ${rq.ar}${ref}${tenor ? `، والكمبيالة لأجل ${tenor.ar}` : ""}.`);
   // (financed by the bank: the importer signs its trust receipt, or agrees its Murabaha sale, and pays nothing now)
-  const fin = lc && s.financing?.answer?.granted ? s.financing : undefined, fa = fin?.answer;
-  const head = fin?.kind === "trust_receipt" ? b(`${bank.en} honours ${owns(seller.en)} documents under the credit: sign its trust receipt for ${total} · ${s.id}`, `يسدّد ${bank.ar} قيمة مستندات ${seller.ar} بموجب الاعتماد: وقّعوا إيصال الأمانة بمبلغ ${total} · ${s.id}`)
-    : fin?.kind === "murabaha" ? b(`${bank.en} honours ${owns(seller.en)} documents under the credit: agree its Murabaha sale · ${s.id}`, `يسدّد ${bank.ar} قيمة مستندات ${seller.ar} بموجب الاعتماد: وافقوا على بيع المرابحة · ${s.id}`)
+  // (under a collection against payment, the bank pays for the documents, or buys the goods on them)
+  const fin = financedBy(s) ? s.financing : undefined, fa = fin?.answer;
+  const head = fin?.kind === "trust_receipt" ? lc ? b(`${bank.en} honours ${owns(seller.en)} documents under the credit: sign its trust receipt for ${total} · ${s.id}`, `يسدّد ${bank.ar} قيمة مستندات ${seller.ar} بموجب الاعتماد: وقّعوا إيصال الأمانة بمبلغ ${total} · ${s.id}`)
+      : b(`${bank.en} pays for ${owns(seller.en)} documents: sign its trust receipt for ${total} · ${s.id}`, `يدفع ${bank.ar} قيمة مستندات ${seller.ar}: وقّعوا إيصال الأمانة بمبلغ ${total} · ${s.id}`)
+    : fin?.kind === "murabaha" ? lc ? b(`${bank.en} honours ${owns(seller.en)} documents under the credit: agree its Murabaha sale · ${s.id}`, `يسدّد ${bank.ar} قيمة مستندات ${seller.ar} بموجب الاعتماد: وافقوا على بيع المرابحة · ${s.id}`)
+      : b(`${bank.en} buys the goods on ${owns(seller.en)} documents: agree its Murabaha sale · ${s.id}`, `يشتري ${bank.ar} البضاعة بمستندات ${seller.ar}: وافقوا على بيع المرابحة · ${s.id}`)
     : lc ? b(`${bank.en} honours ${owns(seller.en)} documents under the credit: settle ${total} · ${s.id}`, `يسدّد ${bank.ar} قيمة مستندات ${seller.ar} بموجب الاعتماد: سوّوا ${total} · ${s.id}`)
     : da ? b(`${bank.en} asks you to accept the draft for ${total} · ${s.id}`, `يطلب ${bank.ar} قبولكم الكمبيالة بمبلغ ${total} · ${s.id}`)
     : b(`${bank.en} asks you to pay ${total} for ${owns(seller.en)} documents · ${s.id}`, `يطلب ${bank.ar} سداد ${total} مقابل مستندات ${seller.ar} · ${s.id}`);

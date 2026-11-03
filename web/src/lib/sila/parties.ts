@@ -206,6 +206,9 @@ export function titleNext(st: Pick<State, "orgs">, s: Shipment, e: { form: "to_o
   let first = true;
   for (const p of steps.slice(at + 1)) {
     if (held && holder !== held && p.org === s.importer) continue;
+    // financed by the bank (asked, or granted): the bank buys the goods or holds them as security, so the shipper
+    // never passes title to the buyer ahead of it
+    if (s.financing && s.financing.answer?.granted !== false && (credit || collection) && !isBank && p.org === s.importer) continue;
     // the shipper passing it straight to the buyer when the payment runs through banks: title before payment or
     // acceptance, its own risk, never the step put forward (the banks it goes through come first, once named)
     const ahead = (credit || collection) && !isBank && p.org === s.importer;

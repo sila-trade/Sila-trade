@@ -204,6 +204,32 @@ describe("financing by the importer's bank", () => {
     expect(code(() => COMMANDS.askFinancing(st, imp, FILE, "trust_receipt"))).toBe("not_now");
   });
 
+  it("under a collection, the bank named decides the financing before it takes the collection on", () => {
+    const id = COMMANDS.createShipment(st, imp, { mode: "sea", country: "TH", post: "shuwaikh", exporter: "siam", currency: "USD", incoterm: "FOB Bangkok",
+      codes: ["940542000000"], share: false, billKind: "paper", payment: "cad", collection: "dp", financing: "murabaha" } as NewShipment) as string;
+    COMMANDS.nameBank(st, imp, id, "qibla");
+    expect(planOf("qibla", id)).toMatchObject({ tone: "do", title: "Decide Kuwait Auto Parts' financing" });
+    const desk = { org: "qibla", person: Object.values(st.people).find((p) => p.org === "qibla")!.id };
+    COMMANDS.answerFinancing(st, desk, id, true, "QB-MRB-C", "2027-05-01");
+    expect(planOf("qibla", id)).toMatchObject({ tone: "do", title: "Handle the collection, or decline it" });
+  });
+
+  it("financed under a collection against payment: the bank sends its Murabaha contract, never a request for payment, and title doesn't skip it", () => {
+    Object.assign(file(), { payment: "cad", collection: "dp" });
+    financed("murabaha");
+    COMMANDS.answerFinancing(st, bank, FILE, true, "QB-MRB-90", "2027-03-31");
+    COMMANDS.answerCollection(st, bank, FILE, true, "QB-COL-90");
+    COMMANDS.setCollectionTerms(st, seller, FILE, { account: "TH12 3456", charges: "drawee", protest: false, onUnpaid: "hold" });
+    expect(docOn(file(), "BANKADV")).toEqual({ en: "Murabaha contract", ar: "عقد المرابحة" });
+    const set = COMMANDS.makeBankSet(st, seller, FILE, [itemOf("INV").doc!, itemOf("BL").doc!], { bank: "Siam Commercial Bank", ref: "" })!;
+    COMMANDS.presentBankSet(st, seller, FILE, set, "");
+    COMMANDS.receiveOriginals(st, bank, FILE, set, "QB-IN-90");
+    expect(planOf("qibla")?.body).toMatch(/Upload the Murabaha contract your system issues/);
+    const x = (st.bankSets ?? []).find((y) => y.id === set)!, d = dueFrom(st, x);
+    COMMANDS.sendAdvice(st, bank, FILE, set, undefined, { number: "MRB-90", currency: (d?.currency ?? "USD").toUpperCase(), total: d?.total ?? 1000 });
+    expect(st.notices.some((n) => n.org === "kap" && /buys the goods on .* documents: agree its Murabaha sale/.test(n.title.en))).toBe(true);
+  });
+
   it("only through the banks against payment, and only the importer asks", () => {
     const open = (more: Partial<NewShipment>) => COMMANDS.createShipment(st, imp, { mode: "sea", country: "TH", post: "shuwaikh", exporter: "siam", currency: "USD", incoterm: "FOB Bangkok",
       codes: ["940542000000"], share: false, billKind: "paper", ...more } as NewShipment) as string;

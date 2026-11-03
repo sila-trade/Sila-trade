@@ -5,7 +5,7 @@ import { CircleCheck, CircleDashed, Plus, Trash2 } from "lucide-react";
 import { homeAt, kwDay } from "@/lib/format";
 import type { Entered } from "@/lib/sila/actions";
 import { APPROVED_BODIES } from "@/lib/sila/agency";
-import { BANK_TYPES } from "@/lib/sila/bank";
+import { BANK_TYPES, financedBy } from "@/lib/sila/bank";
 import { CARRIAGE_TYPES, countriesBy, COUNTRY, DOC, DOC_GROUPS, GCC, INCOTERMS, incotermOf, onList, originGroup, PACKAGE_KINDS, POSTS, TRANSPORT_ITEMS, VEHICLES } from "@/lib/sila/catalog";
 import { asksBank, creditCallsFor, detailedInvoice, isAsk, packingKept, statesOrigin } from "@/lib/sila/engine";
 import { clock } from "@/lib/sila/env";
@@ -512,7 +512,7 @@ function Fields({ type, value, onChange, s, st, doubt, filled, by }: { type: Doc
         </>}
         {type === "BANKADV" && (() => {
           // (financed by the bank, its document is the trust receipt the importer signs, or the Murabaha contract)
-          const fin = s?.payment === "lc" && s.financing?.answer?.granted ? s.financing.kind : undefined;
+          const fin = s ? financedBy(s) : undefined;
           return <>
             {currency(tx("Currency", "العملة"))}
             {num("total", fin === "trust_receipt" ? tx("Amount of the trust receipt", "مبلغ إيصال الأمانة") : fin === "murabaha" ? tx("Amount of the contract", "مبلغ العقد") : tx("Amount it asks", "المبلغ المطلوب"))}
