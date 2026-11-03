@@ -6,7 +6,7 @@ import { creditPending, actName, againstTerms, bankSetDocs, creditOf, dueFrom, h
 import { EBL_RULEBOOK_VERSION } from "@core/parties";
 import { entryKind } from "@core/catalog";
 import { extrasFor } from "@core/library";
-import { askedOnly, containerDigit, docOf, fileParties, goodToAdd, handable, hasArrived, isActionable, isDeclared, isOpen } from "@core/engine";
+import { askedOnly, containerDigit, docOf, fileParties, goodToAdd, handable, hasArrived, isActionable, isDeclared, isOpen, shippedOn as boardedOn } from "@core/engine";
 import { fileMeets, REQUIREMENTS } from "@core/regulation";
 import { lineOf, setTariff, tariffLines, type TariffData } from "@core/tariff";
 import { agenciesAct, resetEnv, setEnv, withEnv } from "@core/env";
@@ -1304,7 +1304,8 @@ function entered(type: string, part?: number): Entered {
   // loading and stating no such cover, until the seller has it corrected: UCP 600 Art. 28(e))
   if (type === "INSCERT" || type === "INSPOL") {
     const late = pace === "insurance-late" && !once.has("ins-corrected");
-    const shipped = s.checklist.map((i) => (TRANSPORT.includes(i.type) && i.doc ? st.docs[i.doc] : undefined)).find(Boolean)?.date;
+    // (from the day the goods were shipped, as the bank reads it: the on-board date, else the transport document's date)
+    const tr = s.checklist.map((i) => (TRANSPORT.includes(i.type) && i.doc ? st.docs[i.doc] : undefined)).find(Boolean), shipped = tr ? boardedOn(tr) : undefined;
     return { ...base, currency: "USD", total: Math.round(total * (how.credit === "terms" ? 1.2 : 1.1)), ...(late ? {} : { effective: (shipped ?? iso(ETD)).slice(0, 10) }),
       ...(how.details && s.origin.locode ? { polCode: s.origin.locode } : {}), ...(how.details && POSTS[s.post].locode ? { podCode: POSTS[s.post].locode } : {}) };
   }
