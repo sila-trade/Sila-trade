@@ -121,7 +121,12 @@ export type SanctionMatch = { list: SanctionList; ref: string; listed: string; w
  */
 export type Kyb = { checks: Record<KybKey, KybCheck>; since?: string; alerts: KybAlert[]; asked?: { at: string; due?: string; lapsed?: string }; given?: KybGiven; refused?: { at: string; reasons: Bi[]; by?: string; told?: string[]; importers?: string[] };
   /** the last change a verified supplier made to what verifies it, from where, and whether its buyers were told */
-  changed?: { at: string; what: KybKey[]; from: "link" | "workspace"; told?: true } };
+  changed?: { at: string; what: KybKey[]; from: "link" | "workspace"; told?: true };
+  /** further accounts its invoices may be paid to, each given by the verified supplier in its workspace with its own
+   * bank's letter and checked as the first was (the owner, 3 November) */
+  accounts?: KybAccount[] };
+/** An account a verified supplier added: the number as it entered it, its bank, its bank's letter, and Sila's check of it. */
+export type KybAccount = { id: string; iban: string; bank?: string; letter: string; at: string; by: string; check: KybCheck };
 /** What a foreign supplier gives Sila to verify it: its registry extract (a document) and what it states, who signs, the account. */
 export type KybGiven = { at: string; extract?: string; letter?: string; registryNo?: string; authority?: string; issued?: string; signatory?: string; title?: string; iban?: string; bank?: string };
 
@@ -138,7 +143,7 @@ export type DdKey = "pep" | "registry" | "ownership" | "media" | "domain" | "pap
  */
 export type PaperFinding = "made" | "copied" | "old";
 /** One thing a check found, for the reviewer to compare: a name, what it says, and where to see it (papers: which paper, what about it). */
-export type DdItem = { label: string; detail?: string; url?: string; paper?: DocType; finding?: PaperFinding };
+export type DdItem = { label: string; detail?: string; url?: string; paper?: DocType; finding?: PaperFinding; /** the paper it is about, when the party gave several of a kind */ doc?: string };
 export type DdCheck = {
   key: DdKey;
   /** clear: nothing found; found: something for Sila's reviewer; none: the source holds nothing on the party; failed: the source couldn't be read */
@@ -918,6 +923,8 @@ export type Shipment = {
     tenor?: { days: number; from: "sight" | "bl" }; at: string; by: string };
   /** The shipping line, when the supplier named it to issue the bill of lading in Sila. */
   line?: string;
+  /** the account, of those Sila verified for the seller, it named for this file's payments (the owner, 3 November) */
+  sellerAccount?: string;
   /**
    * The party the importer left the customs clearance to as it opened the file: its forwarder, the shipping line or its
    * agent (door delivery), or the supplier under D terms. It names the brokerage that clears the goods (`named`); the

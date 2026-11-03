@@ -401,7 +401,7 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
       <PartyMessages s={s} me={me} asker={req.from} talk={talk} />
       {/* in the account (a seat) the company changes its own details; on a link it signs in to do it */}
       {/* (while it is being verified, the verification card above says where it stands: one card, not two) */}
-      {org.member && !asksVerify(me.st, org) && <OwnChecks me={me} onLink={!seat} />}
+      {org.member && !asksVerify(me.st, org) && <OwnChecks me={me} onLink={!seat} s={s} />}
 
       {/* any party may work from an account instead of a link for each file: a supplier, a line, a bank holding eBLs
           across many files */}

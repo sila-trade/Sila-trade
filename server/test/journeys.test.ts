@@ -1850,7 +1850,7 @@ function moveOnce(): boolean {
     });
     return true;
   }
-  if (pace === "account-changed" && !turned && started && st.orgs[s.exporter]?.kyb && st.orgs[s.exporter].member) { taking(s.exporter, "changes the account its invoices are paid to", () => COMMANDS.changeAccount(st, actor(s.exporter), "6222021001129876543", "Bank of China, BKCHCNBJ")); return true; }
+  if (pace === "account-changed" && !turned && started && st.orgs[s.exporter]?.kyb && st.orgs[s.exporter].member) { taking(s.exporter, "adds an account its invoices may be paid to, with its bank's letter", () => COMMANDS.addAccount(st, actor(s.exporter), "6222021001129876543", "Bank of China, BKCHCNBJ", { name: "account-letter.pdf", size: 48_000 })); return true; }
   // ---- what the importer chooses as the file runs: to send it to customs after all, or to withdraw it; its documents
   // sent automatically from now, or held for it to send
   if (pace === "shared-later" && !turned && started && !s.customs.shared && rules.canShare(st, actor(imp), s)) { taking(imp, "sends the file to customs before arrival", () => COMMANDS.setShared(st, actor(imp), id, true)); return true; }

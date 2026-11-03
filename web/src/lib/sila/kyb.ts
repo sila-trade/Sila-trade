@@ -143,6 +143,18 @@ export function lastScreening(now: number) {
   return d.toISOString();
 }
 
+/**
+ * The accounts Sila verified for a supplier, each against its bank's letter: the one it gave to be verified, and those it
+ * added since. Payments on a file are checked against the one it named for that file, or else against these.
+ */
+export function verifiedAccounts(o?: Org): { iban: string; bank?: string; letter?: string }[] {
+  const k = o?.kyb, g = k?.given;
+  return [...(g?.iban && k?.checks.bank.state === "ok" ? [{ iban: g.iban, bank: g.bank, letter: g.letter }] : []),
+    ...(k?.accounts ?? []).filter((x) => x.check.state === "ok").map((x) => ({ iban: x.iban, bank: x.bank, letter: x.letter }))];
+}
+/** An account number as Sila compares it: no spaces or dashes, upper case. */
+export const plainAccount = (x?: string) => (x ?? "").replace(/[\s-]/g, "").toUpperCase();
+
 /** Monitoring covers foreign companies on Sila: exporters, whether they signed up or answer by link. */
 export const monitored = (o: Org) => !!o.kyb;
 

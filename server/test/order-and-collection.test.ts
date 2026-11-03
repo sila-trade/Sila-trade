@@ -292,6 +292,28 @@ describe("the collecting bank", () => {
   });
 });
 
+describe("the seller's verified accounts (owner, 3 Nov)", () => {
+  it("the collection's proceeds go to an account Sila verified, the one named for the file; payments are checked against it", () => {
+    // the seller verified with one account, and a second it added with its bank's letter
+    const o = st.orgs.ningbo;
+    o.kyb!.given = { at: AT, iban: "CN111111111111", bank: "Bank of China, BKCHCNBJ", letter: "DOC-L1" };
+    o.kyb!.checks.bank = { state: "ok", at: AT, source: { en: "", ar: "" }, ref: "CN111111111111" };
+    o.kyb!.accounts = [{ id: "AC-2", iban: "6222021009987654321", bank: "Bank of Hangzhou", letter: "DOC-L2", at: AT, by: "p-chen", check: { state: "ok", at: AT, source: { en: "", ar: "" } } }];
+    const id = open({ payment: "cad", collection: "dp" });
+    proforma(id);
+    bankFor(id);
+    // an account Sila hasn't verified is refused, from the link or not
+    expect(() => COMMANDS.setCollectionTerms(st, supplier, id, { account: "SA03 8000 0000 6080 1016 7519", charges: "drawer", protest: false, onUnpaid: "hold" })).toThrow(expect.objectContaining({ code: "not_verified_account" }));
+    COMMANDS.setCollectionTerms(st, supplier, id, { account: "6222 0210 0998 7654 321", charges: "drawer", protest: false, onUnpaid: "hold" });
+    expect(file(id).sellerAccount).toBe("6222021009987654321");
+    // naming another for the file: only among the verified
+    expect(() => COMMANDS.pickAccount(st, supplier, id, "SA0380000000608010167519")).toThrow(expect.objectContaining({ code: "not_verified_account" }));
+    expect(() => COMMANDS.pickAccount(st, imp, id, "CN111111111111")).toThrow(expect.objectContaining({ code: "not_seller" }));
+    COMMANDS.pickAccount(st, supplier, id, "CN111111111111");
+    expect(file(id).sellerAccount).toBe("CN111111111111");
+  });
+});
+
 describe("the declaration, paid through the banks", () => {
   const broker = { org: "mirqab", person: "p-khalid" };
   const ready = () => st.notices.filter((n) => n.org === "mirqab" && n.title.en.startsWith("Ready to declare"));

@@ -373,6 +373,10 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   askToJoin: spec(t(id, z.object({ name: z.string().trim().min(2).max(200), email, title: text(120).optional(), lang: z.enum(["en", "ar"]).optional() }).strict()), () => ({}), { system: true }),
   decideJoin: spec(t(id, z.boolean()), () => ({}), { ws: ["customs"] }),
   changeAccount: spec(t(text(64), text(200).optional()), (_a, actor) => ({ filesWhere: [{ where: "$1 = any(parties)", params: [actor.org] }] })),
+  // in its workspace only, never from a link: whoever holds a link must not add where a buyer's payments go
+  addAccount: spec(t(text(64), text(200), file), (_a, actor) => ({ orgs: [actor.org], filesWhere: [{ where: "$1 = any(parties)", params: [actor.org] }] }), { ws: ["trade"] }),
+  // of the accounts Sila verified, from a link too
+  pickAccount: spec(t(id, text(64)), onFile, { link: true }),
 
   // ---- messages and notices
   // with the sender's messages to that company still unread: one e-mail until the conversation is read

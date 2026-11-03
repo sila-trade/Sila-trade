@@ -1,13 +1,14 @@
 "use client";
 import Link from "next/link";
 import { LIVE } from "@/lib/mode";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { CircleAlert, CircleCheck, CircleDashed, CirclePause } from "lucide-react";
 import { fmtDate } from "@/lib/format";
-import { ALERT_KIND, KYB_KEYS, KYB_NAME, KYB_STATUS, kybStatus, kybTone, openAlerts, SANCTION_LIST, screenedOn } from "@/lib/sila/kyb";
+import { ALERT_KIND, KYB_KEYS, KYB_NAME, KYB_STATUS, kybStatus, kybTone, openAlerts, SANCTION_LIST, screenedOn, verifiedAccounts } from "@/lib/sila/kyb";
 import { useMe, type Me } from "@/lib/sila/me";
-import { changeAccount } from "@/lib/sila/store";
-import type { KybAlert, KybCheck, Org, SanctionMatch } from "@/lib/sila/types";
+import { addAccount, pickAccount } from "@/lib/sila/store";
+import { uploadChosen } from "@/lib/live/state";
+import type { KybAlert, KybCheck, Org, SanctionMatch, Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { Badge, btn, Card, CardHeader, cx, field, label, More } from "../ui";
 import { useNow, useTx } from "./bits";
@@ -120,39 +121,86 @@ export function SupplierLine({ o }: { o: Org }) {
   return <p className="mt-1 text-[12px] text-warn">{status === "review" ? tx("Sila is verifying it", "تتحقق صلة منها") : tx("Hasn't given what verifies it yet", "لم تقدّم ما يوثّقها بعد")}</p>;
 }
 
+/** A file chosen to upload, once uploaded. */
+type Picked = { name: string; size?: number; sha256?: string; mime?: string };
+
 /**
- * For a supplier: how Sila knows its company, and the account its invoices are paid to, which it changes itself in its
- * workspace (never from a request link: whoever holds a link must not redirect a buyer's payments).
+ * For a supplier: how Sila knows its company, and the accounts its invoices are paid to. It adds an account in its
+ * workspace with its bank's letter (never from a request link: whoever holds a link must not redirect a buyer's
+ * payments), and names, on a file, which of its verified accounts that file's payments go to (the owner, 3 November).
  */
-export function OwnChecks({ me, onLink }: { me: Me; onLink?: boolean }) {
+export function OwnChecks({ me, onLink, s }: { me: Me; onLink?: boolean; s?: Shipment }) {
   const { L } = useT();
   const tx = useTx();
   const ta = (en: string, plural: string, one: string) => tx(en, onLink ? plural : one);
   const [open, setOpen] = useState(false);
   const [bank, setBank] = useState("");
   const [iban, setIban] = useState("");
+  const [letter, setLetter] = useState<Picked | null>(null);
+  const [failed, setFailed] = useState(false);
+  const letterInput = useRef<HTMLInputElement>(null);
   const o = me.org;
   if (!o.kyb) return null;
   const status = kybStatus(o);
+  const added = o.kyb.accounts ?? [];
+  const verified = verifiedAccounts(o);
+  const onFile = s && s.exporter === o.id ? (s.sellerAccount ?? verified[0]?.iban) : undefined;
+  const asDoc = (x: Picked) => ({ name: x.name, size: x.size ?? 48_000, ...(x.sha256 ? { sha256: x.sha256, mime: x.mime } : {}) });
   return (
     <Card className="mt-6">
       <CardHeader title={ta("Your company on Sila", "شركتكم في صلة", "شركتكم في صلة")} action={<Badge tone={kybTone(status)}>{L(KYB_STATUS[status])}</Badge>} />
       <div className="py-1.5"><KybChecks o={o} /></div>
-      <div className="border-t border-line px-5 py-4">
+      {/* the accounts added since it was verified, each with where Sila's check of its letter stands */}
+      {added.length > 0 && (
+        <ul className="divide-y divide-line border-t border-line text-[13px]">
+          {added.map((x) => (
+            <li key={x.id} className="flex items-start gap-2.5 px-5 py-2.5">
+              <CheckMark c={x.check} className="mt-0.5" />
+              <span className="min-w-0"><span className="ltr font-medium">{x.iban}</span>{x.bank ? <span className="text-muted"> · {x.bank}</span> : null}
+                <span className="block text-[12px] text-muted">{L(x.check.source)}</span></span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {/* on a file: which verified account this file's payments go to, when it has more than one */}
+      {s && onFile && verified.length > 1 && (
+        <div className="border-t border-line px-5 py-3.5">
+          <label htmlFor="file-account" className={label}>{tx("This file's payments go to", "تُدفع مدفوعات هذا الملف إلى")}</label>
+          <select id="file-account" value={onFile} onChange={(e) => pickAccount(me.actor, s.id, e.target.value)} className={cx(field, "ltr")}>
+            {verified.map((x) => <option key={x.iban} value={x.iban}>{x.iban}{x.bank ? ` · ${x.bank}` : ""}</option>)}
+          </select>
+        </div>
+      )}
+      {o.kyb.since && <div className="border-t border-line px-5 py-4">
         {open ? (
           <div className="space-y-3">
             <div className="grid gap-3 sm:grid-cols-2">
               <div><label htmlFor="kyb-bank" className={label}>{tx("Bank and SWIFT code", "البنك ورمز السويفت")}</label><input id="kyb-bank" value={bank} onChange={(e) => setBank(e.target.value)} className={field} /></div>
               <div><label htmlFor="kyb-iban" className={label}>{tx("IBAN or account number", "رقم الآيبان أو رقم الحساب")}</label><input id="kyb-iban" value={iban} onChange={(e) => setIban(e.target.value)} className={cx(field, "ltr")} /></div>
             </div>
+            <div className="flex items-center justify-between gap-3 rounded-lg border border-line px-3 py-2.5 text-[13px]">
+              <span><span className="font-medium">{letter?.name ?? tx("Letter from your bank", "خطاب من بنككم")}</span>
+                {!letter && <span className="block text-[12px] text-muted">{tx("Confirming this account is in the company's name", "يؤكد أن هذا الحساب باسم الشركة")}</span>}</span>
+              <button onClick={() => letterInput.current?.click()} className="shrink-0 text-[12.5px] font-medium text-accent-text">{letter ? tx("Another file", "ملف آخر") : tx("Choose the file", "اختاروا الملف")}</button>
+            </div>
+            <input ref={letterInput} type="file" multiple className="hidden" accept=".pdf,image/*" onChange={async (e) => {
+              const xs = Array.from(e.target.files ?? []);
+              e.target.value = "";
+              if (!xs.length) return;
+              if (!LIVE) { setLetter({ name: xs[0].name }); return; }
+              setFailed(false);
+              try { setLetter((await uploadChosen(xs)).up); } catch { setFailed(true); }
+            }} />
+            {failed && <p className="text-[12px] text-bad">{tx("The file didn't upload. Try again.", "لم يُرفع الملف. حاولوا مرة أخرى.")}</p>}
+            <p className="text-[12px] text-muted">{tx("Sila checks the letter as it checked your first account's; the account is used once it stands. The one you were verified with stays.", "تتحقق صلة من الخطاب كما تحققت من خطاب حسابكم الأول، ويُستخدم الحساب بعد ثبوته. ويبقى الحساب الذي وُثّقتم به.")}</p>
             <div className="flex flex-wrap gap-2">
-              <button disabled={!iban.trim()} onClick={() => { changeAccount(me.actor, iban.trim(), bank.trim()); setOpen(false); }} className={btn.primary}>{ta("Change the account", "غيّروا الحساب", "غيّر الحساب")}</button>
+              <button disabled={!iban.trim() || !letter} onClick={() => { addAccount(me.actor, iban.trim(), bank.trim(), asDoc(letter!)); setOpen(false); setIban(""); setBank(""); setLetter(null); }} className={btn.primary}>{tx("Add the account", "أضيفوا الحساب")}</button>
               <button onClick={() => setOpen(false)} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>
             </div>
           </div>
-        ) : onLink && LIVE ? <p className="text-[12.5px] text-muted">{ta("To change the bank account on your invoices, ", "لتغيير الحساب المصرفي في فواتيركم، ", "لتغيير الحساب المصرفي في فواتيركم، ")}<Link href="/trade/settings/" className="font-medium text-accent-text">{ta("sign in to your workspace", "سجّلوا الدخول إلى مساحة عملكم", "سجّلوا الدخول إلى مساحة عملكم")}</Link>.</p>
-          : <button onClick={() => { setBank(o.kyb?.given?.bank ?? ""); setIban(o.kyb?.given?.iban ?? ""); setOpen(true); }} className={btn.secondary}>{ta("Change the bank account on your invoices", "غيّروا الحساب المصرفي في فواتيركم", "غيّر الحساب المصرفي في فواتيركم")}</button>}
-      </div>
+        ) : onLink && LIVE ? <p className="text-[12.5px] text-muted">{ta("To add a bank account for your invoices, ", "لإضافة حساب مصرفي لفواتيركم، ", "لإضافة حساب مصرفي لفواتيرك، ")}<Link href="/login/" className="font-medium text-accent-text">{ta("sign in to your account", "سجّلوا الدخول إلى حسابكم", "سجّل الدخول إلى حسابك")}</Link>.</p>
+          : <button onClick={() => setOpen(true)} className={btn.secondary}>{tx("Add a bank account", "أضيفوا حساباً مصرفياً")}</button>}
+      </div>}
     </Card>
   );
 }

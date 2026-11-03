@@ -13,7 +13,7 @@ import { lookUpLei, type LeiRecord } from "../registries/gleif";
 import { checkVat, vatOf } from "../registries/vies";
 import { readBlob } from "../core/blobs";
 import { hasText, pdfText } from "../reader/text";
-import { readExtract, readLetter } from "./extract";
+import { readAccountLetters, readExtract, readLetter } from "./extract";
 import { arN } from "../../../web/src/lib/i18n";
 import { closer, fold, nameMatch, words } from "../screening/match";
 import { screenNames } from "../screening/screening";
@@ -82,7 +82,7 @@ async function partiesDue(pool: Pool, ctx: DiligenceCtx, only?: string): Promise
     return sig && !ps.some((p) => fold(p.en) === fold(sig) || fold(p.ar) === fold(sig)) ? [{ id: "signatory", en: sig, ar: /\p{Script=Arabic}/u.test(sig) ? sig : "" }] : [];
   };
   const all = orgs.map((r) => ({ org: { ...r.data, id: r.id }, people: ((ps) => [...ps, ...signatory(r.data, ps)])(people.filter((p) => p.org === r.id).map((p) => ({ id: p.id, en: p.en ?? "", ar: p.ar ?? "" }))),
-    papers: [...papers.filter((x) => x.org === r.id && x.doc).map((x) => x.doc), ...[r.data.kyb?.given?.extract, r.data.kyb?.given?.letter].filter((x): x is string => !!x)] }));
+    papers: [...papers.filter((x) => x.org === r.id && x.doc).map((x) => x.doc), ...[r.data.kyb?.given?.extract, r.data.kyb?.given?.letter, ...(r.data.kyb?.accounts ?? []).map((x) => x.letter)].filter((x): x is string => !!x)] }));
   if (only) return all;
   return all.filter((p) => {
     const run = runs.get(p.org.id);
@@ -253,8 +253,8 @@ async function papersCheck(pool: Pool, p: Party): Promise<Omit<DdCheck, "review"
       const d = r.data, name = DOC[r.type]?.name.en ?? r.type, label = `${name}${d.number ? ` ${d.number}` : ""}`;
       const n = await numberPrinted(pool, r.blob, d.number);
       if (n === "scan") scans.add(r.id); else if (n) read.add(r.id);
-      if (r.made === "sila") items.push({ label, paper: r.type, finding: "made" });
-      if (r.copied) items.push({ label, paper: r.type, finding: "copied" });
+      if (r.made === "sila") items.push({ label, paper: r.type, finding: "made", doc: r.id });
+      if (r.copied) items.push({ label, paper: r.type, finding: "copied", doc: r.id });
       if (r.type === "EXTRACT" && d.date && Date.now() - Date.parse(d.date) > 183 * DAY_MS) items.push({ label, paper: r.type, finding: "old", detail: d.date.slice(0, 10) });
     }
     const out: Omit<DdCheck, "review"> = items.length
@@ -283,7 +283,7 @@ async function vatCheck(ctx: DiligenceCtx, p: Party): Promise<VatRead | undefine
 /** Every check on one party, then what they found through the rules. */
 async function checkParty(pool: Pool, ctx: DiligenceCtx, p: Party, publish?: (c: Change) => void) {
   // every source at once; the ownership follows the registry record
-  const [pep, [reg, own], dom, papers, vat, extract, letter] = await Promise.all([
+  const [pep, [reg, own], dom, papers, vat, extract, letter, accounts] = await Promise.all([
     pepCheck(ctx, p),
     registryCheck(ctx, p).then(async (r) => [r, await ownershipCheck(ctx, pool, r.record)] as const),
     domainCheck(ctx, p),
@@ -291,10 +291,11 @@ async function checkParty(pool: Pool, ctx: DiligenceCtx, p: Party, publish?: (c:
     vatCheck(ctx, p),
     readExtract(pool, p.org).catch(() => undefined),
     readLetter(pool, p.org).catch(() => undefined),
+    readAccountLetters(pool, p.org).catch(() => []),
   ]);
   const checks = [pep, reg.check, own, dom, papers];
-  const r: Diligenced = { checks, ...(extract ? { extract } : {}), ...(letter ? { letter } : {}), ...(vat ? { vat } : {}) };
-  const key = `dd:${p.org.id}:${createHash("sha256").update(JSON.stringify([checks.map(({ at: _, ...c }) => c), extract ?? null, letter ?? null, vat ?? null])).digest("hex").slice(0, 16)}`;
+  const r: Diligenced = { checks, ...(extract ? { extract } : {}), ...(letter ? { letter } : {}), ...(vat ? { vat } : {}), ...(accounts.length ? { accounts } : {}) };
+  const key = `dd:${p.org.id}:${createHash("sha256").update(JSON.stringify([checks.map(({ at: _, ...c }) => c), extract ?? null, letter ?? null, vat ?? null, accounts])).digest("hex").slice(0, 16)}`;
   const out = await execute(pool, SYSTEM, "diligenced", [p.org.id, r], key);
   if (out.changed) publish?.({ ...changeOf(out), orgs: [...out.orgs, OPERATOR] });
   const bad = checks.filter((c) => c.state === "failed").map((c) => c.key);

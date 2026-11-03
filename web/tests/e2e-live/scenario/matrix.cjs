@@ -427,7 +427,8 @@ function matrix(k) {
     // (once given, the block stays open to change it, "Save the instruction": the seller has nothing more to do there)
     const terms = p.locator("#ct-account"), give = p.getByRole("button", { name: /^Give the instruction$/ });
     if (await terms.count() && await terms.isEditable() && await give.count()) {
-      await terms.fill(R.f.supplier.account ?? "SA03 8000 0000 6080 1016 7519");
+      // (a seller with accounts Sila verified names one of them, already chosen: only an unverified one is typed)
+      if ((await terms.evaluate((e) => e.tagName)) !== "SELECT") await terms.fill(R.f.supplier.account ?? "SA03 8000 0000 6080 1016 7519");
       if (await p.locator("#ct-bank").count()) await p.fill("#ct-bank", R.f.supplier.bank?.name ?? `${R.f.supplier.name} bank`);
       // (documents against acceptance: the bill of exchange's tenor, in days)
       if (await p.locator("#ct-days").count()) await p.fill("#ct-days", String(R.f.tenorDays ?? 60));

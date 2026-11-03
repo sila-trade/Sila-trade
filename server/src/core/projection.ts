@@ -1,6 +1,6 @@
 import type { Pool } from "pg";
 import { onImporterSide } from "@core/policy";
-import { usListsOnly } from "@core/kyb";
+import { plainAccount, usListsOnly, verifiedAccounts } from "@core/kyb";
 import { askedOnly, askersOf, nameGoods, nameItems, partiesOf } from "@core/engine";
 import { askedBrief, seesDoc, seesGovSide, viewFor } from "@core/view";
 import { carries, lookupKey, registered } from "@core/lookup";
@@ -276,7 +276,15 @@ async function project(q: Q, v: Viewer, reach: Reach = {}): Promise<State> {
   for (const o of orgs) st.orgs[o.id] = admin ? o : withoutMatches(o, v.org);
   // the papers a company gave to be verified (its registry extract, its bank's letter): Sila's reviewer opens them to
   // decide, and the company sees its own
-  const given = orgs.filter((o) => admin || o.id === v.org).flatMap((o) => [o.kyb?.given?.extract, o.kyb?.given?.letter]).filter((d): d is string => !!d && !st.docs[d]);
+  const given = orgs.filter((o) => admin || o.id === v.org).flatMap((o) => [o.kyb?.given?.extract, o.kyb?.given?.letter, ...(o.kyb?.accounts ?? []).map((x) => x.letter)])
+    // and the buyer (and its bank) on a file see the seller's bank letter for the account that file's payments are
+    // checked against: the original, beside the number (the owner, 3 November)
+    .concat(files.filter((s) => !only.has(s.id) && (s.importer === v.org || s.bank === v.org)).flatMap((s) => {
+      const seller = orgs.find((o) => o.id === s.exporter), vs = verifiedAccounts(seller);
+      const named = s.sellerAccount ? vs.filter((x) => plainAccount(x.iban) === plainAccount(s.sellerAccount)) : [];
+      return (named.length ? named : vs).map((x) => x.letter);
+    }))
+    .filter((d): d is string => !!d && !st.docs[d]);
   if (given.length) for (const d of await rows<State["docs"][string]>(q, "docs", "id = any($1)", [[...new Set(given)]])) st.docs[d.id] = d;
   // an importer's earlier products, for the agencies' first-import rule, without showing them the files
   if (v.kind === "seat" && v.ws === "agency") {
@@ -380,6 +388,18 @@ export async function seesBlob(pool: Pool, v: Viewer, sha256: string, uploader: 
   const org = (await pool.query<{ data: Org }>("select data from orgs where id = $1", [v.org])).rows[0]?.data;
   for (const r of rows) {
     if (!r.shipment && r.by === v.org) return true;
+    // a seller's bank letter: the buyer (and its bank) on a file whose payments are checked against that account
+    if (!r.shipment && r.data.type === "BANKREF" && r.by && v.kind === "seat") {
+      const seller = (await pool.query<{ data: Org }>("select data from orgs where id = $1", [r.by])).rows[0]?.data;
+      const vs = verifiedAccounts(seller);
+      if (vs.some((x) => x.letter === r.id)) {
+        const fs = await pool.query<{ data: Shipment }>("select data from shipments where data->>'exporter' = $1 and (importer = $2 or data->>'bank' = $2)", [r.by, v.org]);
+        for (const { data: s } of fs.rows) {
+          const named = s.sellerAccount ? vs.filter((x) => plainAccount(x.iban) === plainAccount(s.sellerAccount)) : [];
+          if ((named.length ? named : vs).some((x) => x.letter === r.id)) return true;
+        }
+      }
+    }
     if (!r.shipment && v.kind === "seat" && v.ws === "broker" && (await pool.query("select 1 from mandates where importer = $1 and broker = $2 and state = 'active'", [r.by, v.org])).rowCount) return true;
     // the files that carry it, as far as this viewer sees them
     const on = r.shipment ? "id = $1" : "data->'docs' @> jsonb_build_array($1::text)";

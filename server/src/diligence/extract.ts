@@ -39,6 +39,19 @@ export async function readLetter(pool: Pool, o: Org): Promise<LetterRead | undef
   return { read: true, account: !!r.number, name: !!r.name };
 }
 
+/** Each account the supplier added and Sila hasn't settled yet: what its bank's letter says, as for the first account. */
+export async function readAccountLetters(pool: Pool, o: Org): Promise<(LetterRead & { id: string })[]> {
+  const out: (LetterRead & { id: string })[] = [];
+  for (const acc of (o.kyb?.accounts ?? []).filter((x) => x.check.state !== "ok")) {
+    const lines = await linesOf(pool, acc.letter);
+    if (lines === undefined) continue;
+    if (lines === null) { out.push({ id: acc.id, read: false }); continue; }
+    const r = readText(lines, { name: o.name, kyb: o.kyb && { ...o.kyb, given: { at: "", registryNo: acc.iban } } });
+    out.push({ id: acc.id, read: true, account: !!r.number, name: !!r.name });
+  }
+  return out;
+}
+
 /** Words of a title, not of a name. */
 const ROLE = new Set(("authorised authorized officer director managing general manager chairman chairwoman president vice chief executive "
   + "secretary representative legal signatory partner owner board member mr mrs ms dr").split(" "));

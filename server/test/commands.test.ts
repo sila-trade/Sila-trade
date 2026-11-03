@@ -103,7 +103,7 @@ const CASES: [string, Caller, string, unknown[]][] = [
   ["Sila records an agency's circular", seat("admin", "sila", "p-mariam"), "publishBan", [{ body: "pafn", ref: "PAFN-M-2026-031", issued: "2026-10-01T09:00:00+03:00", hs: ["0910"], product: { en: "Turmeric", ar: "كركم" }, countries: ["IN"], action: "test", hazard: { en: "Lead chromate", ar: "كرومات الرصاص" } }]],
   ["supplier confirms what Sila read", seat("trade", "hansa", "p-jonas"), "resolveReview", ["RV-0409-INV", "DE"]],
   ["Sila verifies a supplier", seat("admin", "sila", "p-mariam"), "decideVerification", ["KYB-0091", true, "Registry extract matches"]],
-  ["supplier changes its bank account", seat("trade", "siam", "p-somchai"), "changeAccount", ["123-4-56789-0", "Kasikornbank, KASITHBK"]],
+  ["supplier adds a bank account with its bank's letter", seat("trade", "siam", "p-somchai"), "addAccount", ["123-4-56789-0", "Kasikornbank, KASITHBK", { name: "letter.pdf", size: 48_000 }]],
   ["importer messages its broker", seat("trade", "gulf", "p-fatima"), "sendMessage", ["mirqab", { en: "The invoice is in", ar: "وصلت الفاتورة" }, "SF-26-0412"]],
   ["broker reads it", seat("broker", "mirqab", "p-khalid"), "readMessages", ["gulf", "SF-26-0412"]],
   ["importer clears its notices", seat("trade", "gulf", "p-fatima"), "markRead", ["trade"]],

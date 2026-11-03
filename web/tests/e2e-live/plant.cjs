@@ -69,7 +69,9 @@ let t;
   await bk.getByRole("button", { name: /^Handle the collection$/ }).click(); await bk.waitForTimeout(1500);
   await sp.goto("about:blank"); await sp.goto(`${B}/request/?t=${sp.link}`); await sp.waitForTimeout(1800); await acceptOrder(sp);
   if (await sp.locator("#ct-account").count()) {
-    await sp.fill("#ct-account", "CN58 BKCH 4000 0000 8812 0417"); await sp.fill("#ct-bank", "Bank of China, Guangzhou Branch");
+    // (a seller with accounts Sila verified names one of them, already chosen: only an unverified one is typed)
+    if ((await sp.locator("#ct-account").evaluate((e) => e.tagName)) !== "SELECT") await sp.fill("#ct-account", "CN58 BKCH 4000 0000 8812 0417");
+    await sp.fill("#ct-bank", "Bank of China, Guangzhou Branch");
     await sp.getByRole("button", { name: /^Give the instruction$/ }).click(); await sp.waitForTimeout(400);
     await signHere(sp, "Zhao Min", "Sign and send");
   }

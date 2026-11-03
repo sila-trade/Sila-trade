@@ -12,7 +12,7 @@ import { agenciesAct, agenciesOn, clock, digest, eblOn, fabricating, fileRef, he
 import { agencyOf, permitsFirst } from "./process";
 import { agencyDecides, agencyDue, agencyScope, agencyWhen, bodyOf, BOOKING, bookingKind, finalFor, forAgency, isRefusal, lawRequires, measuresFor, measureText, outcomeName, outcomesOf, pathName } from "./agency";
 import { citeText, AGENCY_BODIES, authority, bodyShort, DESKS } from "./law";
-import { closerMatch, kybByHand, KYB_KEYS, KYB_NAME, SANCTION_LIST, UNCHECKED, usListsOf, usListsOnly } from "./kyb";
+import { closerMatch, kybByHand, KYB_KEYS, KYB_NAME, plainAccount, SANCTION_LIST, UNCHECKED, usListsOf, usListsOnly, verifiedAccounts } from "./kyb";
 import { accountOf, accountProblem, checked as ddChecked, DD_NAME, findingKey } from "./diligence";
 import { isGov, OPERATOR } from "./gov";
 import { handChecks, highOn, reviewOf, reviewSummary } from "./review";
@@ -4382,6 +4382,11 @@ export function setCollectionTerms(st: State, a: Actor, shipId: string, terms: {
   need(canSetCollectionTerms(st, s, a), "not_now", "Only the seller gives its collection instruction, before its documents go for collection", "لا يعطي تعليمات التحصيل إلا البائع، قبل إرسال مستنداته للتحصيل");
   const account = terms.account.trim().slice(0, 80);
   need(account, "no_account", "Give the account the proceeds are paid to", "أدخلوا الحساب الذي تُحوّل إليه الحصيلة");
+  // the proceeds go to an account Sila verified for the seller when it has any: named among them, never typed, from a
+  // link least of all (the owner, 3 November); it is then the file's account
+  const verified = verifiedAccounts(st.orgs[s.exporter]);
+  need(!verified.length || verified.some((x) => plainAccount(x.iban) === plainAccount(account)), "not_verified_account", "The proceeds go to one of the accounts Sila verified for you: name it", "تُحوَّل الحصيلة إلى أحد الحسابات التي وثّقتها صلة لكم: سمّوه");
+  if (verified.length) s.sellerAccount = plainAccount(account);
   need(["drawee", "drawer"].includes(terms.charges) && ["hold", "return", "protest"].includes(terms.onUnpaid), "bad_terms", "Choose who bears the charges and what the bank does if it isn't paid", "اختاروا من يتحمّل الرسوم وما يفعله البنك إن لم تُسدَّد");
   const da = s.collection === "da", days = terms.tenor?.days;
   need(!da || (Number.isInteger(days) && days! >= 1 && days! <= 360 && ["sight", "bl"].includes(terms.tenor!.from)), "no_tenor", "Give the draft's tenor: 1 to 360 days, after sight or after the transport document's date", "أدخلوا أجل الكمبيالة: من 1 إلى 360 يوماً، من الاطلاع أو من تاريخ مستند النقل");
@@ -6873,6 +6878,8 @@ export function decideAlert(st: State, a: Actor, org: string, alert: string, cle
 export function changeAccount(st: State, a: Actor, account: string, bank = "") {
   const o = st.orgs[a.org];
   need(o?.kyb, "not_monitored", "Only a foreign supplier keeps the account its invoices are paid to on Sila", "لا يحفظ الحساب الذي تُدفع إليه الفواتير في صلة إلا المورد الأجنبي");
+  // a verified supplier adds an account, with its bank's letter, rather than changing the one it was verified with
+  need(!o.kyb.since, "add_account", "Add the account with its bank's letter: the one you were verified with stays", "أضيفوا الحساب مع خطاب بنكه: يبقى الحساب الذي وُثّقتم به");
   const acct = account.replace(/\s+/g, "").toUpperCase();
   need(acct, "no_detail", "Give the new account", "أدخلوا الحساب الجديد");
   // a typo caught as it is typed: an IBAN by its own digits, another account with its bank's SWIFT code
@@ -6889,6 +6896,68 @@ export function changeAccount(st: State, a: Actor, account: string, bank = "") {
   }
   if (o.kyb.since) o.kyb.changed = { at: now(), what: ["bank"], from: "workspace", told: true };
   audit(st, a, wsOf(st, a.org), b("Changed the account its invoices are paid to", "غيّر الحساب الذي تُدفع إليه الفواتير"));
+}
+
+/**
+ * An account a verified supplier added, by the same fixed rules as the one it was verified with: its own digits, a
+ * bank Sila knows by its code, and its bank's letter read for the number and the company's name. Not someone else's
+ * file. What the rules can't settle says what to give instead.
+ */
+function accountsByRules(st: State, o: Org, read: (LetterRead & { id: string })[]) {
+  const papers = o.dd?.checks.find((x) => x.key === "papers");
+  for (const acc of o.kyb?.accounts ?? []) {
+    if (acc.check.state === "ok") continue;
+    const ask = (source: Bi, severity: "high" | "medium") => { acc.check = { state: "missing", at: now(), source, severity }; };
+    const at = accountOf(acc.iban, acc.bank);
+    if (accountProblem(acc.iban, o.country) || at.problem || !at.country) { ask(at.problem ?? b(`${acc.iban}: not a valid account number`, `${acc.iban}: رقم حساب غير صالح`), "high"); continue; }
+    const letter = read.find((x) => x.id === acc.id);
+    if (!letter) continue;
+    if (papers?.items?.some((i) => i.paper === "BANKREF" && i.doc === acc.letter && (i.finding === "made" || i.finding === "copied"))) { ask(b("The bank's letter is a file Sila made, or another company's", "خطاب البنك ملف أنشأته صلة أو يخص شركة أخرى"), "high"); continue; }
+    if (!letter.read) { ask(b("Sila couldn't read the bank's letter (a scan or a photo): give the PDF the bank issued", "تعذّر على صلة قراءة خطاب البنك (صورة أو مسح ضوئي): قدّموا ملف PDF الذي أصدره البنك"), "medium"); continue; }
+    if (!letter.account) { ask(b(`The account given, ${acc.iban}, isn't on the bank's letter`, `الحساب المقدَّم، ${acc.iban}، غير موجود في خطاب البنك`), "high"); continue; }
+    if (!letter.name) { ask(b(`The bank's letter doesn't name ${o.name.en}`, `لا يذكر خطاب البنك اسم ${o.name.ar}`), "high"); continue; }
+    const c = COUNTRY[at.country] ?? b(at.country, at.country);
+    acc.check = { state: "ok", at: now(), ref: acc.iban, source: b(`${acc.iban}${at.bic ? ` · ${at.bic}` : ""}: an account in ${c.en} in the company's name, on its bank's letter`, `${acc.iban}${at.bic ? ` · ${at.bic}` : ""}: حساب في ${c.ar} باسم الشركة، في خطاب بنكها`) };
+    st.audit.unshift({ at: now(), who: AUTO, what: b(`Checked ${owns(o.short.en)} added account ${acc.iban} against its bank's letter`, `تحققت صلة من الحساب ${acc.iban} الذي أضافه ${o.short.ar} مقابل خطاب بنكه`), ws: "admin", org: OPERATOR, id: uid("AU") });
+  }
+}
+
+/**
+ * A verified supplier adds an account its invoices may be paid to, in its workspace (never from a request link: whoever
+ * holds a link must not redirect a buyer's payments): the number as it enters it, its bank, and its bank's letter. A typo
+ * is caught as it is typed; Sila then checks the letter as it checked the first account's, and the account is used once
+ * it stands. The account it was verified with stays (the owner, 3 November: several accounts, one named per file).
+ */
+export function addAccount(st: State, a: Actor, account: string, bank: string, letterFile: DocFile) {
+  const o = st.orgs[a.org];
+  need(o?.kyb, "not_monitored", "Only a foreign supplier keeps the accounts its invoices are paid to on Sila", "لا يحفظ الحسابات التي تُدفع إليها الفواتير في صلة إلا المورد الأجنبي");
+  need(!!o.kyb.since, "not_verified", "Give your account with your company's verification first", "قدّموا حسابكم مع توثيق شركتكم أولاً");
+  const acct = plainAccount(account);
+  need(acct, "no_detail", "Give the account number", "أدخلوا رقم الحساب");
+  const bad = accountProblem(acct, o.country) ?? accountOf(acct, bank).problem;
+  need(!bad, "account_bank", bad?.en ?? "", bad?.ar ?? "");
+  need(!!letterFile, "no_letter", "Give the letter from your bank that confirms the account is in the company's name", "قدّموا خطاب البنك الذي يؤكد أن الحساب باسم الشركة");
+  need(plainAccount(o.kyb.given?.iban) !== acct && !(o.kyb.accounts ?? []).some((x) => plainAccount(x.iban) === acct), "already_given", "That account is already on your record", "هذا الحساب مسجّل لديكم بالفعل");
+  const letter = bankLetter(st, a, o, acct, bank, letterFile);
+  (o.kyb.accounts ??= []).push({ id: uid("AC"), iban: acct, bank: bank.trim() || undefined, letter, at: now(), by: a.person,
+    check: { state: "pending", at: now(), source: b(`${acct}${bank.trim() ? ` (${bank.trim()})` : ""}: to be checked against the bank's letter`, `${acct}${bank.trim() ? ` (${bank.trim()})` : ""}: للتحقق مقابل خطاب البنك`) } });
+  audit(st, a, wsOf(st, a.org), b(`Added account ${acct} with its bank's letter`, `أضاف الحساب ${acct} مع خطاب بنكه`));
+}
+
+/**
+ * The seller names, of the accounts Sila verified for it, the one this file's payments go to: the invoices are checked
+ * against it, and a collection instruction pays the proceeds to it. From its link too: it chooses among verified
+ * accounts only.
+ */
+export function pickAccount(st: State, a: Actor, shipId: string, account: string) {
+  const s = ship(st, shipId);
+  need(a.org === s.exporter, "not_seller", "Only the seller names the account its payments go to", "لا يسمّي حساب الدفع إلا البائع");
+  const acct = plainAccount(account);
+  need(verifiedAccounts(st.orgs[a.org]).some((x) => plainAccount(x.iban) === acct), "not_verified_account", "Name one of the accounts Sila verified for you", "سمّوا أحد الحسابات التي وثّقتها صلة لكم");
+  if (s.sellerAccount === acct) return;
+  s.sellerAccount = acct;
+  addEvent(s, now(), b(`${orgName(st, a.org).en} named account ${acct} for this file's payments`, `سمّى ${orgName(st, a.org).ar} الحساب ${acct} لمدفوعات هذا الملف`), nameOf(st, a));
+  audit(st, a, wsOf(st, a.org), b(`Named account ${acct} for ${s.id}`, `سمّى الحساب ${acct} للملف ${s.id}`));
 }
 
 /**
@@ -6979,7 +7048,9 @@ export type LetterRead = { read: boolean; account?: boolean; name?: boolean };
 /** The EU's VAT register (VIES) on the number a supplier in the EU gave: valid or not, the name it holds, and whether that is the company's. */
 export type VatRead = { number: string; valid: boolean; name?: string; fits?: boolean };
 /** What one run of Sila's due diligence checks found on a party (sent by the server, docs/adr/0021). */
-export type Diligenced = { checks: Omit<DdCheck, "review">[]; extract?: ExtractRead; letter?: LetterRead; vat?: VatRead };
+export type Diligenced = { checks: Omit<DdCheck, "review">[]; extract?: ExtractRead; letter?: LetterRead; vat?: VatRead;
+  /** each added account's bank letter, as Sila read it (by the account's id) */
+  accounts?: (LetterRead & { id: string })[] };
 
 /**
  * Sila's due diligence ran on a party: what each check found replaces what it found before. A finding exactly like one
@@ -6998,6 +7069,7 @@ export function diligenced(st: State, _a: Actor | null, org: string, r: Diligenc
   reopenAutoRefusals(st, o);
   registryConfirmed(st, o);
   kybByRules(st, o, r);
+  accountsByRules(st, o, r.accounts ?? []);
   // an application waiting for its results hears they are in, with what weighs; anything new on any other party goes to
   // the reviewers' monitoring
   const applying = st.verifications.some((v) => v.org === o.id && !v.person && v.state === "pending_review" && v.ready && !v.checked);
@@ -7687,7 +7759,7 @@ const RAW = {
   prepareDeclaration, approveDeclaration, recordFiled, recordAfterFiling,
   makeBankSet, nameBank, askFinancing, answerFinancing, recordMurabahaSale, sendOriginals, receiveBills, handOver, takeBack, chooseSender, returnOriginals, setCarriage, releaseByTelex, arrangeClearance, askDocument, withdrawAsk, shareAsk, setCollectionTerms, instructCollection, declineAmendment, presentBankSet, presentAsTheyAre, recordBankAct, answerAmendment, answerWaiver, honourCollection, refuseCollection, recordBankRelease, recordGuarantee, returnGuarantee, setIndustry, recordIndustry, recordDutyExempt, declineCredit, recordSetPdf, recordPackagePdf, recordBrief, opsAlert, answerQuestion, replyQuestion, viewPack, setDigest, setPostConfig, setBackstop, recordStep,
   markReviewed, undoReview, askQuestion, askDocuments, passOn, askOptional, viewAgencyFile, markAgencyChecked, planAgency,
-  recordOutcome, decideAlert, checkByHand, screened, diligenced, reviewFinding, changeAccount,
+  recordOutcome, decideAlert, checkByHand, screened, diligenced, reviewFinding, changeAccount, addAccount, pickAccount,
   decideVerification, resolveReview, suspendOrg, removeOrg, removePersonAt, editOrg, addRule, toggleRule, publishRules, remindDue, sendDigests, sendMessage, readMessages, markRead,
   regulationChanged, decideRegChange, publishBan, liftBan, setDistribution, giveKyb, kybCarried,
 } as const;

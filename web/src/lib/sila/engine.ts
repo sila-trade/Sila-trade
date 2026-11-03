@@ -9,7 +9,7 @@ import { dayStart, fmtDate, kwDay, kwDays } from "../format";
 import { authorityOf, BODY, BODY_BY_KGAC, type BodyId, bodyName, type Cite, cite, citeText, goodsOfNumber, isFoodBy, numbersOf } from "./law";
 import { agenciesNamed, type FileFacts, fileMeets, linesMeeting, meets, readsLines } from "./regulation/trigger";
 import { REQUIREMENTS, type Requirement } from "./regulation/requirements";
-import { eblReady } from "./kyb";
+import { eblReady, verifiedAccounts } from "./kyb";
 import { PERIODS } from "./periods";
 import { VET_POSTS } from "./desk";
 import { LIVE_ANIMALS } from "./regulation/lists";
@@ -1322,18 +1322,24 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
   //     (TRADE-FLOWS P1.1: the account checked as the seller's): another account is the mark of a payment diverted by a
   //     forged e-mail. A flag for the two parties, never a hold; none where the seller has no verified account
   {
-    const kyb = st.orgs[s.exporter]?.kyb, mine = kyb?.checks.bank?.state === "ok" ? kyb.given?.iban?.trim() : undefined;
+    // the account the seller named for this file, else any it had verified (several accounts: the owner, 3 November)
+    const verified = verifiedAccounts(st.orgs[s.exporter]);
     const acct = (x?: string) => (x ?? "").replace(/[\s-]/g, "").toUpperCase();
+    const named0 = s.sellerAccount && verified.find((x) => acct(x.iban) === acct(s.sellerAccount));
+    const accepted = named0 ? [named0] : verified;
+    const mine = accepted.length ? accepted.map((x) => x.iban.trim()).join(", ") : undefined;
     const pf = docOf(st, s, "PROFORMA"), inv = oneDocOf(st, s, "INV");
     const sent = s.checklist.filter((i) => i.type === "SETTLE" && !i.question && !!i.doc).map((i) => st.docs[i.doc!]).filter((d): d is Doc => !!d);
     const named = [...(s.payment === "advance" || s.payment === "lc" ? [pf] : []), ...(s.payment === "open" ? [inv] : []), ...(s.payment === "advance" ? sent : [])]
       .filter((d): d is Doc => !!d && !!acct(d.payAccount));
     if (mine && named.length) {
-      const off = named.filter((d) => acct(d.payAccount) !== acct(mine));
+      const off = named.filter((d) => !accepted.some((x) => acct(d.payAccount) === acct(x.iban)));
       const seller = st.orgs[s.exporter]?.short ?? b("the seller", "البائع");
-      checks.push({ key: "account", label: b("Seller's verified bank account", "حساب البائع المصرفي الموثّق"), state: off.length ? "warn" : "pass", docs: named.map((d) => d.id),
+      // (the bank's letter for the account it is checked against goes with it: the original, not Sila's copy of the number)
+      const letters = accepted.map((x) => x.letter).filter((x): x is string => !!x);
+      checks.push({ key: "account", label: b("Seller's verified bank account", "حساب البائع المصرفي الموثّق"), state: off.length ? "warn" : "pass", docs: [...named.map((d) => d.id), ...letters],
         detail: off.length
-          ? b(`${off.map((d) => `the ${lowerFirst(docOn(s, d.type).en)} names account ${d.payAccount!.trim()}`).join("; ").replace(/^t/, "T")}; ${seller.en} verified account ${mine} on Sila`,
+          ? b(`${off.map((d) => `the ${lowerFirst(docOn(s, d.type).en)} names account ${d.payAccount!.trim()}`).join("; ").replace(/^t/, "T")}; ${seller.en} ${named0 ? `named account ${mine} for this file` : `verified ${accepted.length > 1 ? "accounts" : "account"} ${mine} on Sila`}`,
             `${off.map((d) => `يذكر ${docOn(s, d.type).ar} الحساب ${d.payAccount!.trim()}`).join("؛ ")}، ووثّق المورد ${seller.ar} الحساب ${mine} في صلة`)
           : b(`Account ${mine}, as ${seller.en} verified it on Sila`, `الحساب ${mine} كما وثّقه المورد ${seller.ar} في صلة`) });
     }

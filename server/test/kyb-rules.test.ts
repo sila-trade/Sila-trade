@@ -3,7 +3,7 @@ import { COMMANDS, onBoardYet, type Diligenced } from "@core/actions";
 import { docOf, runChecks } from "@core/engine";
 import { accountOf, bicOf } from "@core/diligence";
 import { clock, resetEnv } from "@core/env";
-import { eblReady, kybStatus, UNCHECKED } from "@core/kyb";
+import { eblReady, kybStatus, UNCHECKED, verifiedAccounts } from "@core/kyb";
 import { handChecks, reviewOf, reviewSummary } from "@core/review";
 import { seed } from "@core/seed";
 import type { DdCheck, State } from "@core/types";
@@ -219,19 +219,29 @@ describe("a supplier's three checks, made by the rules", () => {
     expect(nb().verified).toBe("verified");
   });
 
-  it("a verified supplier changes its account in its workspace: the account on its record from then, nothing held, no one alerted", () => {
+  it("a verified supplier adds accounts, each with its bank's letter; it names one per file, and the payments and the collection go to it (owner, 3 Nov)", () => {
     COMMANDS.giveKyb(st, chen, given, pdf("extract.pdf"), pdf("letter.pdf"));
     ran({ letter: { read: true, account: true, name: true } });
     for (const c of handChecks(st, application()!)) COMMANDS.checkByHand(st, mariam, application()!.id, c.key);
     COMMANDS.decideVerification(st, mariam, application()!.id, true, "");
     const notices = st.notices.length;
+    const first = nb().kyb!.given!.iban!;
+    // the account it was verified with isn't changed: another is added, with its own letter
+    expect(() => COMMANDS.changeAccount(st, chen, "6222 0210 0998 7654 321", "Bank of Hangzhou, HZCBCN2H")).toThrow(expect.objectContaining({ code: "add_account" }));
     // a typo is caught as it is typed
-    expect(() => COMMANDS.changeAccount(st, chen, "GB00 BARC 2000 0012 3456 78", "Barclays")).toThrow(expect.objectContaining({ code: "account_bank" }));
-    COMMANDS.changeAccount(st, chen, "6222 0210 0998 7654 321", "Bank of Hangzhou, HZCBCN2H");
-    const k = nb().kyb!;
-    expect(k.given).toMatchObject({ iban: "6222021009987654321", bank: "Bank of Hangzhou, HZCBCN2H" });
-    expect(k.checks.bank).toMatchObject({ state: "ok", ref: "6222021009987654321" });
-    expect(k.alerts.filter((x) => x.state === "open")).toEqual([]);
+    expect(() => COMMANDS.addAccount(st, chen, "GB00 BARC 2000 0012 3456 78", "Barclays", pdf("l2.pdf"))).toThrow(expect.objectContaining({ code: "account_bank" }));
+    COMMANDS.addAccount(st, chen, "6222 0210 0998 7654 321", "Bank of Hangzhou, HZCBCN2H", pdf("l2.pdf"));
+    const acc = nb().kyb!.accounts![0];
+    expect(acc).toMatchObject({ iban: "6222021009987654321", check: { state: "pending" } });
+    // not used until its letter stands
+    expect(verifiedAccounts(nb()).map((x) => x.iban)).toEqual([first]);
+    // its letter, read: the number isn't on it
+    ran({ letter: { read: true, account: true, name: true }, accounts: [{ id: acc.id, read: true, account: false, name: true }] });
+    expect(nb().kyb!.accounts![0].check).toMatchObject({ state: "missing", severity: "high" });
+    // a letter that shows it
+    ran({ letter: { read: true, account: true, name: true }, accounts: [{ id: acc.id, read: true, account: true, name: true }] });
+    expect(nb().kyb!.accounts![0].check).toMatchObject({ state: "ok", ref: "6222021009987654321" });
+    expect(verifiedAccounts(nb()).map((x) => x.iban)).toEqual([first, "6222021009987654321"]);
     expect(kybStatus(nb())).toBe("verified");
     expect(st.notices.length).toBe(notices);
   });

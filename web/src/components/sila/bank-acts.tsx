@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { verifiedAccounts } from "@/lib/sila/kyb";
 import { Fragment, useState } from "react";
 import { Check, Circle, FileStack, FileText, FileUp, Landmark, PackageCheck, Printer, Send } from "lucide-react";
 import { fmtDate, kwDay } from "@/lib/format";
@@ -452,7 +453,10 @@ export function CollectionTerms({ s, me }: { s: Shipment; me: Me }) {
   const { L } = useT();
   const tx = useTx();
   const k = s.collectionTerms;
-  const [account, setAccount] = useState(k?.account ?? "");
+  // the proceeds go to an account Sila verified for the seller when it has any: named among them, never typed (the
+  // owner, 3 November); the file's named account first
+  const verified = verifiedAccounts(me.st.orgs[s.exporter]);
+  const [account, setAccount] = useState(k?.account ?? s.sellerAccount ?? verified[0]?.iban ?? "");
   const [remitting, setRemitting] = useState(k?.remitting ?? "");
   const [charges, setCharges] = useState<"drawee" | "drawer">(k?.charges ?? "drawer");
   const [protest, setProtest] = useState(k?.protest ?? false);
@@ -477,7 +481,10 @@ export function CollectionTerms({ s, me }: { s: Shipment; me: Me }) {
       {can && (!k || editing) ? (
         <div className="space-y-4 px-5 py-4 text-[13px]">
           <div className="flex flex-wrap gap-3">
-            <div className="w-64"><label htmlFor="ct-account" className={label}>{tx("Account for the proceeds (IBAN or account number)", "حساب الحصيلة (IBAN أو رقم الحساب)")}</label><input id="ct-account" value={account} onChange={(e) => setAccount(e.target.value)} maxLength={80} className={cx(field, "ltr")} /></div>
+            <div className="w-64"><label htmlFor="ct-account" className={label}>{tx("Account for the proceeds", "حساب الحصيلة")}</label>
+              {verified.length
+                ? <select id="ct-account" value={account} onChange={(e) => { setAccount(e.target.value); const v = verified.find((x) => x.iban === e.target.value); if (v?.bank) setRemitting(v.bank); }} className={cx(field, "ltr")}>{verified.map((x) => <option key={x.iban} value={x.iban}>{x.iban}{x.bank ? ` · ${x.bank}` : ""}</option>)}</select>
+                : <><input id="ct-account" value={account} onChange={(e) => setAccount(e.target.value)} className={cx(field, "ltr")} /><p className="mt-1 text-[12px] text-muted">{tx("Sila hasn't verified an account of yours: the bank reads this one as you give it.", "لم تتحقق صلة من أي حساب لكم: يقرأ البنك هذا الحساب كما تقدّمونه.")}</p></>}</div>
             <div className="w-64"><label htmlFor="ct-bank" className={label}>{tx("Your bank (optional)", "بنككم (اختياري)")}</label><input id="ct-bank" value={remitting} onChange={(e) => setRemitting(e.target.value)} maxLength={120} className={field} /></div>
           </div>
           <div><div className={label}>{tx("Collection charges", "رسوم التحصيل")}</div><div className="flex flex-wrap gap-2">{opt(charges === "drawer", () => setCharges("drawer"), tx("Ours", "علينا"))}{opt(charges === "drawee", () => setCharges("drawee"), tx("The importer's", "على المستورد"))}</div></div>
