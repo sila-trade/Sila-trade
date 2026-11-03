@@ -16,7 +16,7 @@ import { TermHelp } from "@/components/sila/explain";
 // the chain asked directly. By the file, everything; by the number, only that it came through Sila and from whom.
 
 type Found = {
-  type: DocType; number: string; version: number; at: string;
+  type: DocType; name?: Bi; number: string; version: number; at: string;
   sender: { name: Bi; verified: boolean }; signer?: Bi; fingerprint?: string;
   newer?: { version: number; at: string }; ebl?: { state: string; holder: Bi | null };
   chain?: { deliveries: number; tx: string; at: string; title?: { moves: number; tx: string; at: string } };
@@ -118,7 +118,7 @@ export function LiveVerifyBox({ initial = "" }: { initial?: string }) {
               {hit.newer ? <History className="size-5" /> : <ShieldCheck className="size-5" />}
               {hit.newer ? tx("Found, but a newer version exists", "موجود، لكن توجد نسخة أحدث", "Найден, но есть более новая версия") : byFile ? tx("Genuine and unchanged", "أصلي ولم يتغير", "Подлинный и не изменён") : tx("Found on Sila", "موجود في صلة", "Найден в Sila")}
             </div>
-            <div className="title mt-3 text-[20px] text-fg">{L(DOC[hit.type]?.name ?? { en: hit.type, ar: hit.type })}</div>
+            <div className="title mt-3 text-[20px] text-fg">{L(hit.name ?? DOC[hit.type]?.name ?? { en: hit.type, ar: hit.type })}</div>
             <div className="mt-1 text-[12px] text-muted"><span className="ltr font-mono">{hit.number}</span>{hit.version > 1 ? tx(` · v${hit.version}`, ` · الإصدار ${hit.version}`, ` · v${hit.version}`) : ""}</div>
             <dl className="mt-5 divide-y divide-line rounded-xl border border-line bg-white text-[12.5px]">
               <div className="flex justify-between gap-3 px-4 py-2.5"><dt className="text-muted">{tx("Sent by", "أرسله", "Отправитель")}</dt><dd className="inline-flex items-center gap-1.5 font-medium">{L(hit.sender.name)}{hit.sender.verified ? <BadgeCheck className="size-3.5 text-sea-500" /> : <CircleAlert className="size-3.5 text-warn" />}</dd></div>
@@ -250,7 +250,7 @@ function LiveSet({ set, asked }: { set: NonNullable<Resp["set"]>; asked: string 
       <ul className="mt-5 divide-y divide-line rounded-xl border border-line bg-white text-[12.5px]">
         {set.docs.map((d) => (
           <li key={`${d.type}-${d.number}-${d.version}`} className="px-4 py-2.5">
-            <div className="flex items-baseline justify-between gap-3"><span className="font-medium">{L(DOC[d.type]?.name ?? { en: d.type, ar: d.type })}{d.version > 1 ? ` v${d.version}` : ""}</span>{d.fingerprint && <span className="ltr shrink-0 font-mono text-[11.5px] text-muted">{short(d.fingerprint)}</span>}</div>
+            <div className="flex items-baseline justify-between gap-3"><span className="font-medium">{L(d.name ?? DOC[d.type]?.name ?? { en: d.type, ar: d.type })}{d.version > 1 ? ` v${d.version}` : ""}</span>{d.fingerprint && <span className="ltr shrink-0 font-mono text-[11.5px] text-muted">{short(d.fingerprint)}</span>}</div>
             <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[12px] text-muted">
               <span className="ltr font-mono">{d.number}</span> · <span className="inline-flex items-center gap-1">{L(d.sender.name)}{d.sender.verified && <BadgeCheck className="size-3.5 text-sea-500" />}</span> · {fmtDate(d.at, lang)}
               {d.newer && <span className="text-warn"> · {tx(`replaced by v${d.newer.version} on ${fmtDate(d.newer.at, "en")}`, `حلّ محله الإصدار ${d.newer.version} في ${fmtDate(d.newer.at, "ar")}`, `заменён версией v${d.newer.version} ${new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "long", year: "numeric" }).format(new Date(d.newer.at))}`)}</span>}

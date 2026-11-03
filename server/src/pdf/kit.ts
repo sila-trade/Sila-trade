@@ -16,11 +16,23 @@ export const OK = rgb(0.05, 0.5, 0.3), BAD = rgb(0.75, 0.15, 0.15), WARN = rgb(0
 
 export type Fonts = { r: PDFFont; b: PDFFont; m: PDFFont };
 
-/** The text as the standard PDF fonts can draw it: what they lack (Arabic, say) becomes "?". */
+/** Latin letters with no accent to drop that the standard fonts lack: written as the letter they stand for. */
+const BARE: Record<string, string> = { "ı": "i", "Ł": "L", "ł": "l", "Đ": "D", "đ": "d", "Ħ": "H", "ħ": "h", "ŀ": "l", "Ŀ": "L", "ĸ": "k", "ŉ": "n", "Ŋ": "N", "ŋ": "n", "Ŧ": "T", "ŧ": "t" };
+
+/**
+ * The text as the standard PDF fonts can draw it. A Latin letter they lack (Turkish Ş, Ğ, ı; Polish Ł; Czech Č) is
+ * written as its plain letter, as bank messages carry such names (SWIFT's character set): "Sanayi A.S.", never "A.?.".
+ * What has no Latin letter (Arabic, say) becomes "?".
+ */
 export function plain(f: PDFFont, x: string) {
   const ok = new Set(f.getCharacterSet());
   const t = x.replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/→/g, "->").replace(/ /g, " ");
-  return [...t].map((c) => (ok.has(c.codePointAt(0)!) ? c : "?")).join("");
+  const fits = (c: string) => [...c].every((y) => ok.has(y.codePointAt(0)!));
+  return [...t].map((c) => {
+    if (ok.has(c.codePointAt(0)!)) return c;
+    const base = BARE[c] ?? c.normalize("NFD").replace(/\p{M}/gu, "");
+    return base && base !== c && fits(base) ? base : "?";
+  }).join("");
 }
 
 /** the most a cell says: a longer text is cut, so one row never outgrows a page */
@@ -34,13 +46,19 @@ function wrap(f: PDFFont, size: number, text: string, width: number): string[] {
       if (f.widthOfTextAtSize(next, size) <= width) { line = next; continue; }
       if (line) out.push(line);
       line = word;
-      // a word wider than the cell breaks where it reaches the edge, measured one character at a time (linear)
+      // a word wider than the cell (a document's number) breaks after a hyphen or a slash where one fits, so the number
+      // reads in its own parts ("TRANSFORMERS-INV-" / "13031"); else where it reaches the edge, measured one character
+      // at a time (linear)
       if (f.widthOfTextAtSize(line, size) > width) {
-        let cur = "", w = 0;
+        let cur = "", w = 0, cut = -1;
         for (const ch of line) {
           const cw = f.widthOfTextAtSize(ch, size);
-          if (cur && w + cw > width) { out.push(cur); cur = ""; w = 0; }
+          if (cur && w + cw > width) {
+            const rest = cut > 0 ? cur.slice(cut) : "";
+            out.push(cut > 0 ? cur.slice(0, cut) : cur); cur = rest; w = rest ? f.widthOfTextAtSize(rest, size) : 0; cut = -1;
+          }
           cur += ch; w += cw;
+          if (ch === "-" || ch === "/") cut = cur.length;
         }
         line = cur;
       }

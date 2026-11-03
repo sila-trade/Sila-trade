@@ -201,6 +201,13 @@ export function arN(n: number, [one, two, few, many]: readonly [string, string, 
 }
 /** "n documents" in Arabic, as a subject or a label ("مستندان"). */
 export const arDocs = (n: number) => arN(n, ["مستند واحد", "مستندان", "مستندات", "مستنداً"]);
+/** "n overdue documents", as a subject ("3 مستندات متأخرة"). */
+export const arLateDocs = (n: number) => arN(n, ["مستند متأخر", "مستندان متأخران", "مستندات متأخرة", "مستنداً متأخراً"]);
+/**
+ * A document's Arabic name is feminine by its first word: one ending in ة ("شهادة المنشأ", "الفاتورة التجارية"), or a
+ * plural of things ("تعليمات الشحن"); the verb before or after it agrees ("قُدّمت شهادة المنشأ", "قُدّم إذن التسليم").
+ */
+export const arFem = (name: string) => { const w = name.trim().split(/\s+/)[0]?.replace(/^ال/, "") ?? ""; return /ة$/.test(w) || ["تعليمات", "سجلات", "شروط"].includes(w); };
 /** "n documents" after a preposition ("بانتظار مستندين"), or as a verb's object ("تطلب مستنداً واحداً"). */
 export const arDocsOf = (n: number, object = false) => arN(n, [object ? "مستنداً واحداً" : "مستند واحد", "مستندين", "مستندات", "مستنداً"]);
 /** "n files" in Arabic, as a subject or a label. */

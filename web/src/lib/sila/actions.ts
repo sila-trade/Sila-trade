@@ -1,6 +1,6 @@
 import { dateFormat, fmtDate, kwDay, kwDays } from "../format";
 import { CONTACT, HOME, isHome } from "./home";
-import { type Bi, lowerFirst, arDaysOf, arDocs, arDocsOf, arFiles, arFor, arN, enDays, noStop, owns, side, termsIn, upperFirst } from "../i18n";
+import { type Bi, lowerFirst, arDaysOf, arDocs, arDocsOf, arFem, arLateDocs, arFiles, arFor, arN, enDays, noStop, owns, side, termsIn, upperFirst } from "../i18n";
 import { againName, AGENT_NAME, agentRole, BILL_KINDS, CARRIAGE_TYPES, WAYBILLS, COUNTRY, DOC, DOC_GROUPS, billOn, docOn, FROM_ABROAD, hasAgent, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, readField, RULES, sellerCarries, TRANSPORT_ITEMS, paymentOf } from "./catalog";
 import { INCOTERM_RULES } from "./incoterms";
 import { isAsk, isDone, isReleased, joinBi, packingKept, packingListOwed, repack, reorigin, ruleApplies, wanted, ruleDueAt, BALANCE, hasArrived, heldForBalance, invoiceCurrency, originalsHow, inParts, shippedInvoice, barredOrigin, addDays, canonRule, paperOf, addEvent, ruleNote, orderOf, kybNeed, containerList, creditDoc, isClosed, isDeclared, blComplete, blDraft, buildChecklist, exemptible, goodToAdd, itemFor, DAY, docOf, dueAt, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, fileParties, namedParties, readDocument, recheck, repay, rerule, reterms, retariff, recarry, nameItems, handable, suppliersOf, land, shipped, rulesAt, stage, standInLines, uid, creditBank, orderBill, postNotice } from "./engine";
@@ -1392,12 +1392,14 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
     if (!failed && isAsk(it) && it.sharedWith?.length && doc.version === 1) tellShared(st, s, a.org, it, it.sharedWith);
     // (the importer as its asker or its sender: shared with it, it hears that instead, tellShared)
     const importers = !isAsk(it) || it.asker === s.importer || it.owner === s.importer;
+    // (the Arabic verb agrees with the document's name: "قُدّمت شهادة المنشأ", "قُدّم إذن التسليم")
+    const fem = arFem(what.ar);
     if (importers && failed) tellImporterOf(st, s, a, b(`${what.en} needs correction · ${s.id}`, `${what.ar} بحاجة إلى تصحيح · ${s.id}`),
-      b(`Back with ${back.en} for correction${noStop(why.en)}.`, `عاد إلى ${back.ar} للتصحيح${noStop(why.ar)}.`), "update");
+      b(`Back with ${back.en} for correction${noStop(why.en)}.`, `${fem ? "عادت" : "عاد"} إلى ${back.ar} للتصحيح${noStop(why.ar)}.`), "update");
     // (an ask's document goes on to nobody)
-    else if (importers && s.autoRelease && !isAsk(it)) tellImporterOf(st, s, a, b(`${what.en} submitted · ${s.id}`, `قُدّم ${what.ar} · ${s.id}`),
-      b(`by ${by.en}, and sent on to the parties who use it`, `من ${by.ar}، وأُرسل إلى الأطراف التي تستخدمه`));
-    else if (importers) tellImporterOf(st, s, a, b(`${what.en} submitted · ${s.id}`, `قُدّم ${what.ar} · ${s.id}`), b(`by ${by.en}`, `من ${by.ar}`), "received");
+    else if (importers && s.autoRelease && !isAsk(it)) tellImporterOf(st, s, a, b(`${what.en} submitted · ${s.id}`, `${fem ? "قُدّمت" : "قُدّم"} ${what.ar} · ${s.id}`),
+      b(`by ${by.en}, and sent on to the parties who use it`, `من ${by.ar}، ${fem ? "وأُرسلت إلى الأطراف التي تستخدمها" : "وأُرسل إلى الأطراف التي تستخدمه"}`));
+    else if (importers) tellImporterOf(st, s, a, b(`${what.en} submitted · ${s.id}`, `${fem ? "قُدّمت" : "قُدّم"} ${what.ar} · ${s.id}`), b(`by ${by.en}`, `من ${by.ar}`), "received");
   }
   tellBrokerIfReady(st, s);
   // the supplier's first document takes the order on, when it hadn't answered it
@@ -2341,8 +2343,9 @@ export function addDocument(st: State, a: Actor, shipId: string, type: DocType, 
   if (old) { doc.supersedes = old.id; doc.version = old.version + 1; }
   st.docs[doc.id] = doc;
   s.docs.push(doc.id);
-  addEvent(s, t, old ? b(`${docOn(s, type).en} replaced by version ${doc.version}, signed`, `استُبدل ${docOn(s, type).ar} بالإصدار ${doc.version} ووُقّع`)
-    : b(`${docOn(s, type).en} added and signed`, `أُضيف ${docOn(s, type).ar} ووُقّع`), nameOf(st, a));
+  const f = arFem(docOn(s, type).ar);
+  addEvent(s, t, old ? b(`${docOn(s, type).en} replaced by version ${doc.version}, signed`, `${f ? "استُبدلت" : "استُبدل"} ${docOn(s, type).ar} بالإصدار ${doc.version} ${f ? "ووُقّعت" : "ووُقّع"}`)
+    : b(`${docOn(s, type).en} added and signed`, `${f ? "أُضيفت" : "أُضيف"} ${docOn(s, type).ar} ${f ? "ووُقّعت" : "ووُقّع"}`), nameOf(st, a));
   recheck(st, s); // an export declaration is checked against the invoice
   shareOwn(st, a, s, doc.id);
   tellImporterOf(st, s, a, old ? b(`New version of the ${lowerFirst(docOn(s, type).en)} · ${s.id}`, `إصدار جديد من ${docOn(s, type).ar} · ${s.id}`) : b(`${docOn(s, type).en} added · ${s.id}`, `أُضيف ${docOn(s, type).ar} · ${s.id}`),
@@ -6334,7 +6337,7 @@ export function remindDue(st: State, _a: Actor, page?: string[], first = true) {
         // the open request carries them, so the link shows what is due
         requestOf(st, s, org, s.importer, items.map((i) => i.key)).reminded = now();
       }
-      const title = late ? b(`${late} overdue on ${s.id}`, `${late} متأخر في ${s.id}`) : b(`Due within two days on ${s.id}`, `مستحق خلال يومين في ${s.id}`);
+      const title = late ? b(`${late} overdue on ${s.id}`, `${arLateDocs(late)} في ${s.id}`) : b(`Due within two days on ${s.id}`, `مستحق خلال يومين في ${s.id}`);
       notify(st, wsOf(st, org), org, title, b(`${names.map((n, i) => (i ? lowerFirst(n.en) : n.en)).join(", ")} · ${s.goods.en}`, `${names.map((n) => n.ar).join("، ")} · ${s.goods.ar}`), fileHref(wsOf(st, org), s.id), { mail: "reminder" });
       for (const it of items) it.remindedAt = now();
       for (const [its, audience] of [[rest, undefined], [sale, "banks"]] as const) {

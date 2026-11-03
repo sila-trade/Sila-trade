@@ -750,6 +750,13 @@ describe("public verification", () => {
     expect(byNumber.docs[0].fingerprint).toBeUndefined();
     expect((await anyone.call("GET", "/api/verify?q=NOT-A-REAL-NUMBER")).json().docs).toEqual([]);
     expect((await anyone.call("GET", "/api/verify?q=")).statusCode).toBe(422);
+    // named as its file names it: a bank's request under a collection against acceptance asks for acceptance
+    const was = (await pool.query("select data from shipments where id = 'SF-26-0412'")).rows[0].data;
+    await pool.query("update shipments set data = data || '{\"payment\":\"cad\",\"collection\":\"da\"}' where id = 'SF-26-0412'");
+    await pool.query("update docs set type = 'BANKADV', data = jsonb_set(data, '{type}', '\"BANKADV\"') where number = 'NB-VERIFY-0001'");
+    expect((await anyone.call("GET", "/api/verify?q=NB-VERIFY-0001")).json().docs[0].name).toEqual({ en: "Bank's request for acceptance", ar: "طلب البنك قبول الكمبيالة" });
+    await pool.query("update shipments set data = $1 where id = 'SF-26-0412'", [was]);
+    await pool.query("update docs set type = 'NOTE', data = jsonb_set(data, '{type}', '\"NOTE\"') where number = 'NB-VERIFY-0001'");
     const chain = (await anyone.call("GET", "/api/ledger/chain")).json();
     expect(chain).toEqual({ chainId: null, contract: null, rpc: null, explorer: null });
   });

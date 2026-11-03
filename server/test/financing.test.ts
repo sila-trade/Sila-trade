@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS, type NewShipment } from "@core/actions";
 import { dueFrom } from "@core/bank";
+import { docOn } from "@core/catalog";
 import { resetEnv } from "@core/env";
 import { planFor } from "@core/plan";
 import { seed } from "@core/seed";
@@ -112,6 +113,10 @@ describe("financing by the importer's bank", () => {
     COMMANDS.recordBankAct(st, bank, FILE, set, "complying", "QB-EX-82");
     expect(planOf("qibla")).toMatchObject({ tone: "do", title: "Send Kuwait Auto Parts your Murabaha contract" });
     expect(planOf("qibla")?.body).toMatch(/agrees it with you and marks it here; then you record your sale and release the documents/);
+    // and the document is named so wherever it shows (the file's documents, the public verification)
+    expect(docOn(file(), "BANKADV")).toEqual({ en: "Murabaha contract", ar: "عقد المرابحة" });
+    expect(docOn({ ...file(), financing: { ...file().financing!, kind: "trust_receipt" } }, "BANKADV").en).toBe("Trust receipt");
+    expect(docOn({ ...file(), financing: undefined }, "BANKADV").en).toBe("Bank's request for payment");
   });
 
   it("a bank not working on Sila: the importer records its decision and its sale from its letters", () => {

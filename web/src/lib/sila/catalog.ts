@@ -30,12 +30,17 @@ export function docAs(s: Parameters<typeof docOn>[0], d: { type: DocType; form?:
  * A document's name on a file, as the file was opened: by sea the transport document is the one the parties agreed on
  * it (a sea waybill is not a bill of lading), so every screen, e-mail and PDF names it the way the file does.
  */
-export function docOn(s: (Pick<Shipment, "mode" | "billKind"> & { collection?: Shipment["collection"]; payment?: Shipment["payment"]; bulk?: true; multimodal?: true }) | null | undefined, t: DocType, form: "name" | "short" = "name"): Bi {
+export function docOn(s: (Pick<Shipment, "mode" | "billKind"> & { collection?: Shipment["collection"]; payment?: Shipment["payment"]; bulk?: true; multimodal?: true; financing?: Shipment["financing"] }) | null | undefined, t: DocType, form: "name" | "short" = "name"): Bi {
   if (s?.mode === "sea" && s.billKind === "swb" && (t === "BL" || t === "EBL")) return DOC.SWB[form];
   // bulk on a chartered vessel: the bill of lading is subject to the charter party (UCP 600 Art. 22)
   // by road under one bill from origin: whatever form the forwarder issues it on (FIATA's FBL, usually)
   if (s?.mode === "land" && s.multimodal && t === "FBL") return form === "short" ? { en: "Multimodal B/L", ar: "سند الشحن متعدد الوسائط" } : { en: "Multimodal bill of lading", ar: "سند الشحن متعدد الوسائط" };
   if (s?.mode === "sea" && s.bulk && t === "BL") return form === "short" ? { en: "Charter party B/L", ar: "سند الشحن بموجب المشارطة" } : { en: "Charter party bill of lading", ar: "سند الشحن بموجب مشارطة الإيجار" };
+  // the bank, having paid under its credit, sells the goods to the importer under the Murabaha it granted, or releases
+  // them against its trust receipt: that is the document it sends (bank.ts requestName)
+  const fin = t === "BANKADV" && s?.payment === "lc" && s.financing?.answer?.granted ? s.financing.kind : undefined;
+  if (fin === "murabaha") return { en: "Murabaha contract", ar: "عقد المرابحة" };
+  if (fin === "trust_receipt") return { en: "Trust receipt", ar: "إيصال الأمانة" };
   // the bank's request to the importer is for acceptance of the draft under documents against acceptance
   if (t === "BANKADV" && s?.payment === "cad" && s.collection === "da") return form === "short" ? { en: "Request for acceptance", ar: "طلب القبول" } : { en: "Bank's request for acceptance", ar: "طلب البنك قبول الكمبيالة" };
   // goods of no commercial value come with no sale's invoice: the supplier's proforma invoice states their value for customs

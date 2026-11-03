@@ -43,7 +43,8 @@ function schedule(pdf: PDFDocument, f: Fonts, st: State, s: Shipment, set: BankS
   const facts: [string, string][] = [
     [lc ? "Letter of credit" : "Collection reference", k?.ref ?? set.ref ?? "-"],
     ...(k?.bank ? [["Issuing bank", k.bank.en]] as [string, string][] : []),
-    ["Presented to", set.bank ?? "-"],
+    // the bank on the file it was presented to (the issuing bank, the collecting bank), and its own bank it went through
+    ["Presented to", (() => { const to = org(set.to)?.name.en ?? set.bank, via = set.through ?? org(set.via)?.name.en; return to ? `${to}${via && via !== to ? `, through ${via}` : ""}` : "-"; })()],
     [lc ? "Applicant" : "Drawee", `${org(s.importer)?.name.en ?? "-"}${org(s.importer)?.city?.en ? `, ${org(s.importer)!.city.en}` : ""}`],
     [lc ? "Beneficiary" : "Drawer", `${org(s.exporter)?.name.en ?? "-"}${org(s.exporter)?.city?.en ? `, ${org(s.exporter)!.city.en}` : ""}`],
     ["Amount", amount ? `${creditCurrency(st, s)} ${amount.toLocaleString("en-GB", { maximumFractionDigits: 2 })}` : "-"],

@@ -1,6 +1,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { Pool } from "pg";
-import type { BankSet, Brief, Doc, Org, Person } from "@core/types";
+import type { BankSet, Brief, Doc, Org, Person, Shipment } from "@core/types";
+import { docOn } from "@core/catalog";
 
 type Bi = Org["name"];
 import { hit, LIMITS, lookerOf } from "../auth/ratelimit";
@@ -13,7 +14,9 @@ import { sendError, sessionOf } from "../http/caller";
 // reference lists its documents, for the bank holding it.
 
 type Found = {
-  type: string; number: string; version: number; at: string;
+  /** its name on its file, as the file's parties see it (a request for acceptance under a collection D/A, a Murabaha
+   * contract, a proforma invoice for goods of no commercial value) */
+  type: string; name: Bi; number: string; version: number; at: string;
   sender: { name: Bi; verified: boolean };
   signer?: Bi; fingerprint?: string;
   newer?: { version: number; at: string };
@@ -35,6 +38,7 @@ export function verifyRoutes(app: FastifyInstance, pool: Pool) {
     const people = full ? new Map((await pool.query<{ id: string; data: Person }>("select id, data from people where id = any($1)", [docs.map((d) => d.person)])).rows.map((r) => [r.id, r.data])) : new Map<string, Person>();
     const newer = new Map((await pool.query<{ supersedes: string; data: Doc }>("select supersedes, data from docs where supersedes = any($1)", [docs.map((d) => d.id)])).rows.map((r) => [r.supersedes, r.data]));
     const ids = docs.map((d) => d.id);
+    const files = new Map((await pool.query<{ id: string; data: Shipment }>("select id, data from shipments where id = any($1)", [[...new Set(docs.map((d) => d.shipment).filter((x): x is string => !!x))]])).rows.map((r) => [r.id, r.data]));
     const sent = full ? new Map((await pool.query<{ doc: string; n: number; tx: string; at: string | Date }>(`
       select t.doc, count(*)::int as n, (array_agg(a.tx order by a.seq))[1] as tx, min(a.done_at) as at
       from chain_tokens t join chain_acts a on a.id = t.act and a.state = 'done' where t.doc = any($1) group by t.doc`, [ids])).rows.map((r) => [r.doc, r])) : new Map();
@@ -44,7 +48,7 @@ export function verifyRoutes(app: FastifyInstance, pool: Pool) {
     return docs.map((d) => {
       const o = os.get(d.submittedBy), n = newer.get(d.id);
       return {
-        type: d.type, number: d.number, version: d.version, at: d.at,
+        type: d.type, name: docOn(files.get(d.shipment ?? ""), d.type), number: d.number, version: d.version, at: d.at,
         sender: { name: o?.short ?? { en: "", ar: "" }, verified: o?.verified === "verified" },
         ...(full ? { signer: people.get(d.person)?.name, fingerprint: d.file?.sha256 ?? d.fingerprint } : {}),
         ...(n ? { newer: { version: n.version, at: n.at } } : {}),
