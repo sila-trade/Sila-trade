@@ -294,7 +294,7 @@ export function againstTerms(st: Pick<State, "docs"> & Partial<Pick<State, "orgs
   if (k?.amount !== undefined) rows.push(!inv
     ? { label: b("Amount", "المبلغ"), ok: null, detail: b("Waiting for the invoice", "بانتظار الفاتورة"), docs: [] }
     : ic !== k.currency
-      ? { label: b("Amount", "المبلغ"), ok: false, detail: b(`Invoice ${ic} ${fmt(inv.total ?? 0)}; the credit is in ${k.currency}, the currency an invoice under it is made out in`, `الفاتورة ${ic} ${fmt(inv.total ?? 0)}؛ الاعتماد بعملة ${k.currency}، وبها تُحرَّر الفاتورة بموجبه`), docs: [inv.id, k.doc] }
+      ? { label: b("Amount", "المبلغ"), ok: false, detail: b(`Invoice ${ic} ${fmt(inv.total ?? 0)}. The credit is in ${k.currency}, so the invoice must be in ${k.currency} too`, `الفاتورة ${ic} ${fmt(inv.total ?? 0)}. والاعتماد بعملة ${k.currency}، فتُحرَّر الفاتورة بها أيضاً`), docs: [inv.id, k.doc] }
       : !drawn.length
       ? { label: b("Amount", "المبلغ"), ok: (inv.total ?? 0) <= creditCeiling(k)! + 0.005, detail: b(`Invoice ${ic} ${fmt(inv.total ?? 0)}; credit ${k.currency} ${fmt(k.amount)}${k.tolerance ? ` (±${k.tolerance}%)` : ""}`, `الفاتورة ${ic} ${fmt(inv.total ?? 0)}؛ الاعتماد ${k.currency} ${fmt(k.amount)}${k.tolerance ? ` (±${k.tolerance}٪)` : ""}`), docs: [inv.id, k.doc] }
       // (drawn on the importer's other files too: what they draw comes off it, partial shipments, UCP 600 Art. 31 a)
@@ -420,7 +420,7 @@ export const actTo = (name: Bi, reader?: "importer" | "seller"): Bi => {
 /** What a refusing bank does with the documents, as its notice states it (UCP 600 Art. 16 c iii). */
 export const DISPOSAL: Record<Disposal, Bi> = {
   holding: b("Holding the documents pending further instructions from the presenter", "يحتفظ بالمستندات بانتظار تعليمات مقدّمها"),
-  waiver: b("Holding the documents until the applicant waives the discrepancies and it agrees to accept the waiver", "يحتفظ بالمستندات حتى يتنازل طالب الاعتماد عن أوجه عدم المطابقة ويوافق على قبول التنازل"),
+  waiver: b("Holding the documents until the applicant waives the discrepancies and the bank accepts the waiver", "يحتفظ بالمستندات حتى يتنازل طالب الاعتماد عن أوجه عدم المطابقة ويقبل البنك التنازل"),
   returning: b("Returning the documents", "يعيد المستندات"),
   instructions: b("Acting on instructions received earlier from the presenter", "يتصرف وفق تعليمات سابقة من مقدّمها"),
 };

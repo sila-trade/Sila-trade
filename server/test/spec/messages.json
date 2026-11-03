@@ -374,16 +374,16 @@
    ]
   },
   {
-   "en": "{name} asks you to issue the bill of lading in {name}; the delivery order is yours too when the goods arrive",
-   "ar": "يطلب {name} إصدار بوليصة الشحن في {name}؛ وإذن التسليم عليكم أيضاً عند وصول البضاعة",
+   "en": "{name} asks you to issue the bill of lading in {name}, and to issue the delivery order once the goods arrive",
+   "ar": "يطلب {name} إصدار بوليصة الشحن في {name}، وإصدار إذن التسليم عند وصول البضاعة",
    "to": [
     "agent"
    ],
    "mail": []
   },
   {
-   "en": "{name} asks you to issue the bill of lading in {name}; the delivery order is yours too when the goods arrive · {file}",
-   "ar": "يطلب {name} إصدار بوليصة الشحن في {name}؛ وإذن التسليم عليكم أيضاً عند وصول البضاعة · {file}",
+   "en": "{name} asks you to issue the bill of lading in {name}, and to issue the delivery order once the goods arrive · {file}",
+   "ar": "يطلب {name} إصدار بوليصة الشحن في {name}، وإصدار إذن التسليم عند وصول البضاعة · {file}",
    "to": [
     "agent"
    ],
@@ -443,16 +443,16 @@
    ]
   },
   {
-   "en": "{name} asks you to send the bill of lading; the delivery order is yours too when the goods arrive",
-   "ar": "يطلب {name} إرسال بوليصة الشحن؛ وإذن التسليم عليكم أيضاً عند وصول البضاعة",
+   "en": "{name} asks you to send the bill of lading, and to issue the delivery order once the goods arrive",
+   "ar": "يطلب {name} إرسال بوليصة الشحن، وإصدار إذن التسليم عند وصول البضاعة",
    "to": [
     "agent"
    ],
    "mail": []
   },
   {
-   "en": "{name} asks you to send the bill of lading; the delivery order is yours too when the goods arrive · {file}",
-   "ar": "يطلب {name} إرسال بوليصة الشحن؛ وإذن التسليم عليكم أيضاً عند وصول البضاعة · {file}",
+   "en": "{name} asks you to send the bill of lading, and to issue the delivery order once the goods arrive · {file}",
+   "ar": "يطلب {name} إرسال بوليصة الشحن، وإصدار إذن التسليم عند وصول البضاعة · {file}",
    "to": [
     "agent"
    ],
@@ -461,16 +461,16 @@
    ]
   },
   {
-   "en": "{name} asks you to send the charter party bill of lading; the delivery order is yours too when the goods arrive",
-   "ar": "يطلب {name} إرسال بوليصة شحن مشارطة الإيجار؛ وإذن التسليم عليكم أيضاً عند وصول البضاعة",
+   "en": "{name} asks you to send the charter party bill of lading, and to issue the delivery order once the goods arrive",
+   "ar": "يطلب {name} إرسال بوليصة شحن مشارطة الإيجار، وإصدار إذن التسليم عند وصول البضاعة",
    "to": [
     "agent"
    ],
    "mail": []
   },
   {
-   "en": "{name} asks you to send the charter party bill of lading; the delivery order is yours too when the goods arrive · {file}",
-   "ar": "يطلب {name} إرسال بوليصة شحن مشارطة الإيجار؛ وإذن التسليم عليكم أيضاً عند وصول البضاعة · {file}",
+   "en": "{name} asks you to send the charter party bill of lading, and to issue the delivery order once the goods arrive · {file}",
+   "ar": "يطلب {name} إرسال بوليصة شحن مشارطة الإيجار، وإصدار إذن التسليم عند وصول البضاعة · {file}",
    "to": [
     "agent"
    ],
@@ -479,16 +479,16 @@
    ]
   },
   {
-   "en": "{name} asks you to send the sea waybill; the delivery order is yours too when the goods arrive",
-   "ar": "يطلب {name} إرسال البوليصة البحرية غير القابلة للتداول؛ وإذن التسليم عليكم أيضاً عند وصول البضاعة",
+   "en": "{name} asks you to send the sea waybill, and to issue the delivery order once the goods arrive",
+   "ar": "يطلب {name} إرسال البوليصة البحرية غير القابلة للتداول، وإصدار إذن التسليم عند وصول البضاعة",
    "to": [
     "agent"
    ],
    "mail": []
   },
   {
-   "en": "{name} asks you to send the sea waybill; the delivery order is yours too when the goods arrive · {file}",
-   "ar": "يطلب {name} إرسال البوليصة البحرية غير القابلة للتداول؛ وإذن التسليم عليكم أيضاً عند وصول البضاعة · {file}",
+   "en": "{name} asks you to send the sea waybill, and to issue the delivery order once the goods arrive · {file}",
+   "ar": "يطلب {name} إرسال البوليصة البحرية غير القابلة للتداول، وإصدار إذن التسليم عند وصول البضاعة · {file}",
    "to": [
     "agent"
    ],
@@ -497,8 +497,8 @@
    ]
   },
   {
-   "en": "{name} asks you to send the sea waybill; the delivery order is yours too, the goods being in · {file}",
-   "ar": "يطلب {name} إرسال البوليصة البحرية غير القابلة للتداول؛ وإذن التسليم عليكم أيضاً، وقد وصلت البضاعة · {file}",
+   "en": "{name} asks you to send the sea waybill, and to issue the delivery order now that the goods are in · {file}",
+   "ar": "يطلب {name} إرسال البوليصة البحرية غير القابلة للتداول، وإصدار إذن التسليم وقد وصلت البضاعة · {file}",
    "to": [
     "agent"
    ],
@@ -1106,16 +1106,24 @@
    ]
   },
   {
-   "en": "{name} needs {n} document; the credit {ref} calls for {n} of them",
-   "ar": "{name} تطلب مستنداً واحداً؛ يطلب الاعتماد {ref} {n} منها",
+   "en": "{name} needs {n} document, called for by letter of credit {ref}",
+   "ar": "{name} تطلب مستنداً واحداً، يطلبها الاعتماد {ref}",
    "to": [
     "supplier"
    ],
    "mail": []
   },
   {
-   "en": "{name} needs {n} document; the credit {ref} calls for {n} of them · {file}",
-   "ar": "{name} تطلب مستنداً واحداً؛ يطلب الاعتماد {ref} {n} منها · {file}",
+   "en": "{name} needs {n} document, {n} of them called for by letter of credit {ref}",
+   "ar": "{name} تطلب مستنداً واحداً، يطلب الاعتماد {ref} {n} منها",
+   "to": [
+    "supplier"
+   ],
+   "mail": []
+  },
+  {
+   "en": "{name} needs {n} document, called for by letter of credit {ref} · {file}",
+   "ar": "{name} تطلب مستنداً واحداً، يطلبها الاعتماد {ref} · {file}",
    "to": [
     "supplier"
    ],
@@ -1124,16 +1132,44 @@
    ]
   },
   {
-   "en": "{name} needs {n} documents; the credit {ref} calls for {n} of them",
-   "ar": "{name} تطلب {n} مستندات؛ يطلب الاعتماد {ref} {n} منها",
+   "en": "{name} needs {n} document, {n} of them called for by letter of credit {ref} · {file}",
+   "ar": "{name} تطلب مستنداً واحداً، يطلب الاعتماد {ref} {n} منها · {file}",
+   "to": [
+    "supplier"
+   ],
+   "mail": [
+    "documents_asked"
+   ]
+  },
+  {
+   "en": "{name} needs {n} documents, called for by letter of credit {ref}",
+   "ar": "{name} تطلب {n} مستندات، يطلبها الاعتماد {ref}",
    "to": [
     "supplier"
    ],
    "mail": []
   },
   {
-   "en": "{name} needs {n} documents; the credit {ref} calls for {n} of them · {file}",
-   "ar": "{name} تطلب {n} مستندات؛ يطلب الاعتماد {ref} {n} منها · {file}",
+   "en": "{name} needs {n} documents, {n} of them called for by letter of credit {ref}",
+   "ar": "{name} تطلب {n} مستندات، يطلب الاعتماد {ref} {n} منها",
+   "to": [
+    "supplier"
+   ],
+   "mail": []
+  },
+  {
+   "en": "{name} needs {n} documents, called for by letter of credit {ref} · {file}",
+   "ar": "{name} تطلب {n} مستندات، يطلبها الاعتماد {ref} · {file}",
+   "to": [
+    "supplier"
+   ],
+   "mail": [
+    "documents_asked"
+   ]
+  },
+  {
+   "en": "{name} needs {n} documents, {n} of them called for by letter of credit {ref} · {file}",
+   "ar": "{name} تطلب {n} مستندات، يطلب الاعتماد {ref} {n} منها · {file}",
    "to": [
     "supplier"
    ],

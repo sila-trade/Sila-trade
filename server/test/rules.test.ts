@@ -128,7 +128,7 @@ describe("a credit's amount", () => {
   it("the invoice is made out in the credit's currency, and within its amount (UCP 600 Art. 18 a)", () => {
     expect(againstTerms({ docs: { "D-INV": inv, "D-LC": lc } } as never, file).find((r) => r.label.en === "Amount")).toMatchObject({ ok: true, detail: { en: "Invoice USD 23,520; credit USD 23,520" } });
     expect(againstTerms({ docs: { "D-INV": { ...inv, currency: "EUR" }, "D-LC": lc } } as never, file).find((r) => r.label.en === "Amount"))
-      .toMatchObject({ ok: false, detail: { en: "Invoice EUR 23,520; the credit is in USD, the currency an invoice under it is made out in" } });
+      .toMatchObject({ ok: false, detail: { en: "Invoice EUR 23,520. The credit is in USD, so the invoice must be in USD too" } });
     expect(againstTerms({ docs: { "D-INV": { ...inv, total: 24000 }, "D-LC": lc } } as never, file).find((r) => r.label.en === "Amount")).toMatchObject({ ok: false });
   });
 });

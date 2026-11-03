@@ -256,7 +256,7 @@ function askUnderCredit(st: State, s: Shipment) {
   }
   // what the credit itself calls for, among all the seller owes (Kuwait's own documents are customs' and the agencies')
   const called = owed.map((key) => s.checklist.find((i) => i.key === key)?.type).filter((t) => !!t && (k.calls ?? []).includes(t)).length;
-  const of = called ? b(`; the credit ${k.ref} calls for ${called} of them`, `؛ يطلب الاعتماد ${k.ref} ${called} منها`) : b(`, under letter of credit ${k.ref}`, `، بموجب الاعتماد ${k.ref}`);
+  const of = called ? (called === owed.length ? b(`, called for by letter of credit ${k.ref}`, `، يطلبها الاعتماد ${k.ref}`) : b(`, ${called} of them called for by letter of credit ${k.ref}`, `، يطلب الاعتماد ${k.ref} ${called} منها`)) : b(`, under letter of credit ${k.ref}`, `، بموجب الاعتماد ${k.ref}`);
   addEvent(s, now(), b(`Letter of credit ${k.ref} in: ${orgName(st, s.exporter).en} asked for ${owed.length} document${owed.length === 1 ? "" : "s"}`, `ورد الاعتماد ${k.ref}: طُلب من ${orgName(st, s.exporter).ar} ${arDocsOf(owed.length, true)}`), b("Sila", "صلة"), "banks");
   if (orderAwaited(s)) { orderSent(st, s); return; }
   notify(st, wsOf(st, s.exporter), s.exporter, b(`${orgName(st, s.importer).en} needs ${owed.length} document${owed.length === 1 ? "" : "s"}${of.en}`, `${orgName(st, s.importer).ar} تطلب ${arDocsOf(owed.length, true)}${of.ar}`),
@@ -1800,7 +1800,7 @@ export function askLine(st: State, a: Actor, shipId: string, line: string | NewP
   // an eBL the line issues in Sila; a paper bill or a sea waybill it sends as it issued it
   const ebl = s.billKind === "ebl";
   const act = ebl ? b("issue", "إصدار") : b("send", "إرسال");
-  notify(st, "trade", id, b(`${orgName(st, a.org).en} asks you to ${act.en} the ${billOn(s).en}${ebl ? " in Sila" : ""}${order ? (hasArrived(s) ? "; the delivery order is yours too, the goods being in" : "; the delivery order is yours too when the goods arrive") : ""}`, `يطلب ${orgName(st, a.org).ar} ${act.ar} ${billOn(s).ar}${ebl ? " في صلة" : ""}${order ? (hasArrived(s) ? "؛ وإذن التسليم عليكم أيضاً، وقد وصلت البضاعة" : "؛ وإذن التسليم عليكم أيضاً عند وصول البضاعة") : ""}`), b(`${s.id} · ${s.goods.en}`, `${s.id} · ${s.goods.ar}`), `/trade/shipment/?id=${s.id}`, { mail: "bill_of_lading" });
+  notify(st, "trade", id, b(`${orgName(st, a.org).en} asks you to ${act.en} the ${billOn(s).en}${ebl ? " in Sila" : ""}${order ? (hasArrived(s) ? ", and to issue the delivery order now that the goods are in" : ", and to issue the delivery order once the goods arrive") : ""}`, `يطلب ${orgName(st, a.org).ar} ${act.ar} ${billOn(s).ar}${ebl ? " في صلة" : ""}${order ? (hasArrived(s) ? "، وإصدار إذن التسليم وقد وصلت البضاعة" : "، وإصدار إذن التسليم عند وصول البضاعة") : ""}`), b(`${s.id} · ${s.goods.en}`, `${s.id} · ${s.goods.ar}`), `/trade/shipment/?id=${s.id}`, { mail: "bill_of_lading" });
   addEvent(s, now(), b(`${orgName(st, id).en} asked to ${act.en} the ${billOn(s).en}`, `طُلب من ${orgName(st, id).ar} ${act.ar} ${billOn(s).ar}`), nameOf(st, a));
   tellParties(st, s, [a.org, id], ebl ? b(`${upperFirst(billOn(s).en)}: ${orgName(st, id).en} issues it in Sila · ${s.id}`, `${billOn(s).ar}: يصدره ${orgName(st, id).ar} في صلة · ${s.id}`)
     : b(`${upperFirst(billOn(s).en)}: ${orgName(st, id).en} sends it · ${s.id}`, `${billOn(s).ar}: يرسلها ${orgName(st, id).ar} · ${s.id}`), b(`Named by ${orgName(st, a.org).en}`, `سمّاه ${orgName(st, a.org).ar}`));
@@ -3259,7 +3259,7 @@ export function setCarriage(st: State, a: Actor, shipId: string, c: Carriage) {
   ].filter((x): x is Bi => !!x);
   addEvent(s, now(), b(`How the goods travel: ${lines.map((x) => x.en).join("; ")}`, `طريقة نقل البضاعة: ${lines.map((x) => x.ar).join("؛ ")}`), nameOf(st, a));
   for (const p of new Set(partiesOf(s))) if (p !== a.org && !doneOnLink(st, s, p))
-    notify(st, wsOf(st, p), p, b(`How the goods travel · ${s.id}`, `طريقة نقل البضاعة · ${s.id}`), b(`${who.en} changed it: ${lines.map((x) => x.en).join("; ")}.`, `غيّرها ${subjAr(st, s, a.org)}: ${lines.map((x) => x.ar).join("؛ ")}.`), fileHref(wsOf(st, p), s.id), { mail: "update", lines });
+    notify(st, wsOf(st, p), p, b(`How the goods travel · ${s.id}`, `طريقة نقل البضاعة · ${s.id}`), b(`${who.en} changed it: ${lines.map((x) => x.en).join(". ")}.`, `غيّرها ${subjAr(st, s, a.org)}: ${lines.map((x) => x.ar).join(". ")}.`), fileHref(wsOf(st, p), s.id), { mail: "update", lines });
   audit(st, a, wsOf(st, a.org), b(`Changed how the goods on ${s.id} travel`, `غيّر طريقة نقل البضاعة في ${s.id}`));
 }
 
@@ -3315,7 +3315,7 @@ export function setShared(st: State, a: Actor, shipId: string, shared: boolean) 
   for (const o of reached) {
     const ws = o === CUSTOMS ? "customs" : "agency", href = o === CUSTOMS ? "/customs/" : "/agency/";
     if (shared) notify(st, ws, o, b(`Sent in again · ${s.id}`, `أُرسل مجدداً · ${s.id}`), b(`${orgName(st, a.org).en} sent the file to you again.`, `أرسل ${subjAr(st, s, a.org)} الملف إليكم مجدداً.`), o === CUSTOMS ? `/customs/pack/?id=${s.id}` : `/agency/file/?id=${s.id}`, { ...(o === CUSTOMS ? { post: s.post } : {}) });
-    else notify(st, ws, o, b(`File withdrawn · ${s.id}`, `سُحب الملف · ${s.id}`), b(`${orgName(st, a.org).en} withdrew the file; it no longer shows on your desk.`, `سحب ${subjAr(st, s, a.org)} الملف، ولم يعد يظهر لديكم.`), href, { ...(o === CUSTOMS ? { post: s.post } : {}) });
+    else notify(st, ws, o, b(`File withdrawn · ${s.id}`, `سُحب الملف · ${s.id}`), b(`${orgName(st, a.org).en} withdrew the file. It no longer shows on your desk.`, `سحب ${subjAr(st, s, a.org)} الملف، ولم يعد يظهر لديكم.`), href, { ...(o === CUSTOMS ? { post: s.post } : {}) });
   }
   audit(st, a, wsOf(st, a.org), shared ? b(`Sent ${s.id} to customs`, `أرسل ${s.id} إلى الجمارك`) : b(`Withdrew ${s.id} from customs`, `سحب ${s.id} من الجمارك`));
 }
@@ -3562,7 +3562,7 @@ export function askImporter(st: State, a: Actor, shipId: string, types: DocType[
   const list = { en: fresh.map((t) => `the ${lowerFirst(docOn(s, t).en)}`).join(", "), ar: fresh.map((t) => docOn(s, t).ar).join("، ") };
   addEvent(s, now(), b(`${by.en} asked ${orgName(st, s.importer).en} for ${list.en}`, `طلب ${by.ar} من ${orgName(st, s.importer).ar} ${list.ar}`), nameOf(st, a), s.payment === "lc" ? "applicant" : "banks");
   notify(st, "trade", s.importer, b(`${by.en} asks you for ${list.en} · ${s.id}`, `يطلب منكم ${by.ar} ${list.ar} · ${s.id}`),
-    b("Upload them in the file; Sila sends them to the bank.", "ارفعوها في الملف، وترسلها صلة إلى البنك."),
+    b("Upload them to the file, and Sila sends them to the bank.", "ارفعوها في الملف، وترسلها صلة إلى البنك."),
     `/trade/shipment/?id=${s.id}`, { mail: "update" });
   audit(st, a, "trade", b(`Asked ${orgName(st, s.importer).en} for ${fresh.length} document(s) on ${s.id}`, `طلب من ${orgName(st, s.importer).ar} ${fresh.length} مستند(ات) في ${s.id}`));
 }
