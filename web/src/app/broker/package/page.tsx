@@ -160,7 +160,7 @@ function Inner() {
             </table>
           </div>
           <p className="mt-4 border-t border-line pt-2.5 text-[10.5px] leading-relaxed text-muted">
-            {tx(`Each document is signed by the company that sent it and can be verified at ${verifyHost()} by its number or verification code. The cross-checks compare the documents with each other; they do not certify compliance.`,
+            {tx(`Each document is signed by the company that sent it and can be verified at ${verifyHost()} by its number or verification code. The cross-checks compare the documents with each other. They do not certify compliance.`,
               `كل مستند موقّع من الشركة التي أرسلته، ويمكن التحقق منه على ${verifyHost()} برقمه أو رمز التحقق. وتقارن المطابقات المستندات ببعضها، ولا تشهد بالمطابقة للقواعد.`)}
           </p>
         </Page>

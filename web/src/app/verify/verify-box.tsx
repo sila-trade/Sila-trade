@@ -133,7 +133,7 @@ function SetResult({ set }: { set: BankSet }) {
     <div className="rise">
       <div className={cx("flex items-center gap-2 text-[13px] font-semibold", replaced ? "text-warn" : "text-ok")}>
         {replaced ? <History className="size-5" /> : <ShieldCheck className="size-5" />}
-        {replaced ? tx(`Found; ${replaced} document${replaced > 1 ? "s have" : " has"} a newer version`, `موجودة؛ ولـ${replaced} من مستنداتها إصدار أحدث`) : tx("Found on Sila", "موجودة في صلة")}
+        {replaced ? tx(`Found; ${replaced} document${replaced > 1 ? "s have" : " has"} a newer version`, `موجودة، ولـ${replaced} من مستنداتها إصدار أحدث`) : tx("Found on Sila", "موجودة في صلة")}
       </div>
       <div className="title mt-3 text-[20px] text-fg">{tx("Document set for a bank", "مجموعة مستندات لبنك")}</div>
       <div className="mt-1 text-[12px] text-muted"><span className="ltr font-mono">{set.id}</span> · {tx(`made by ${L(st.orgs[set.org]?.short ?? { en: "—", ar: "—" })}`, `من إعداد ${L(st.orgs[set.org]?.short ?? { en: "—", ar: "—" })}`)} · {fmtDate(set.at, lang, true)}</div>

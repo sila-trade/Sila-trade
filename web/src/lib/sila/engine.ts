@@ -1453,8 +1453,8 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
     if (live.length && !VET_POSTS.includes(s.post)) {
       const post = POSTS[s.post]?.name ?? b(s.post, s.post);
       checks.push({ key: "entry", label: b("Live animals enter at a post with a veterinary quarantine", "الحيوانات الحية تدخل من منفذ فيه محجر بيطري"), state: "fail",
-        detail: b(`${post.en} has no veterinary quarantine: live animals enter only at ${VET_POSTS.map((p) => POSTS[p].name.en).join(", ")} (Decree 151/2015, Art. 5)`,
-          `لا محجر بيطري في ${post.ar}: لا تدخل الحيوانات الحية إلا من ${VET_POSTS.map((p) => POSTS[p].name.ar).join("، ")} (المرسوم 151/2015، المادة 5)`), docs: [] });
+        detail: b(`${post.en} has no veterinary quarantine: live animals enter only at ${VET_POSTS.map((p) => POSTS[p].name.en).join(", ")}`,
+          `لا محجر بيطري في ${post.ar}: لا تدخل الحيوانات الحية إلا من ${VET_POSTS.map((p) => POSTS[p].name.ar).join("، ")}`), docs: [] });
     }
   }
   // 6. the documents say what the file declares: each line's code on the invoice, the packing list and the certificate

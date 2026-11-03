@@ -131,7 +131,7 @@ export function BankSetMaker({ s, me, token, back }: { s: Shipment; me: Me; toke
                 <Minus className="size-4 shrink-0 text-faint" />
                 <span className="min-w-0 flex-1 text-[13px] text-muted">{L(docOn(s, t))}</span>
                 <span className="shrink-0 text-[12px] text-warn">{s.checklist.some((i) => i.type === t && i.held && i.state !== "needs_correction")
-                  ? tx(`In the file; ${L(st.orgs[s.importer]?.short ?? { en: "the buyer", ar: "المشتري" })} hasn't sent it to you yet`, `في الملف؛ لم يرسله ${L(st.orgs[s.importer]?.short ?? { en: "", ar: "المشتري" })} إليكم بعد`)
+                  ? tx(`In the file; ${L(st.orgs[s.importer]?.short ?? { en: "the buyer", ar: "المشتري" })} hasn't sent it to you yet`, `في الملف، لم يرسله ${L(st.orgs[s.importer]?.short ?? { en: "", ar: "المشتري" })} إليكم بعد`)
                   : tx("Not in the file yet", "لم يصل إلى الملف بعد")}</span>
               </li>
             ))}

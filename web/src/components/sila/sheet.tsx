@@ -111,11 +111,11 @@ export function RequirementSheet({ s, me, itemKey, onClose, onSubmit, onRemind, 
     BL: s.billKind === "swb" || s.originals?.how === "telex" ? tx(`The shipping agent gives the delivery order against ${against.en}`, `يصدر الوكيل الملاحي إذن التسليم مقابل ${against.ar}`)
       : brokerIsMe ? tx("You present it to the shipping agent for the delivery order", "تقدّمونها للوكيل الملاحي مقابل إذن التسليم") : tx(`${brokerName} presents it to the shipping agent for the delivery order`, `يقدّمها ${brokerName} للوكيل الملاحي مقابل إذن التسليم`),
     EBL: tx("Surrendered to the shipping agent for the delivery order", "تُسلَّم للوكيل الملاحي مقابل إذن التسليم"),
-    DO: brokerIsMe ? tx("You declare with it in the customs system; the goods are collected from the port with it", "تقدّمون البيان بموجبه في النظام الجمركي، وتُستلم البضاعة من الميناء بموجبه") : tx(`${brokerName} declares with it in the customs system; the goods are collected from the port with it`, `يقدّم ${brokerName} البيان بموجبه في النظام الجمركي، وتُستلم البضاعة من الميناء بموجبه`),
+    DO: brokerIsMe ? tx("You declare with it in the customs system. The goods are collected from the port with it", "تقدّمون البيان بموجبه في النظام الجمركي، وتُستلم البضاعة من الميناء بموجبه") : tx(`${brokerName} declares with it in the customs system. The goods are collected from the port with it`, `يقدّم ${brokerName} البيان بموجبه في النظام الجمركي، وتُستلم البضاعة من الميناء بموجبه`),
     CMR: tx("Presented at the border post when the truck arrives", "يُقدَّم في المنفذ البري عند وصول الشاحنة"),
     PRE: tx("The truck clears the border without waiting", "تعبر الشاحنة المنفذ دون انتظار"),
     LC: tx("The bank examines the supplier's documents against it before paying", "يفحص البنك مستندات المورد مقابله قبل الدفع"),
-    KTIR: brokerIsMe ? tx("You declare with it in the customs system; PAI's certificate of conformity is applied for with it in KUCAS", "تقدّمون البيان بموجبه في النظام الجمركي، ويُطلب به شهادة المطابقة من هيئة الصناعة في KUCAS") : tx(`${brokerName} declares with it in the customs system; PAI's certificate of conformity is applied for with it in KUCAS`, `يقدّم ${brokerName} البيان بموجبه في النظام الجمركي، ويُطلب به شهادة المطابقة من هيئة الصناعة في KUCAS`),
+    KTIR: brokerIsMe ? tx("You declare with it in the customs system. PAI's certificate of conformity is applied for with it in KUCAS", "تقدّمون البيان بموجبه في النظام الجمركي، ويُطلب به شهادة المطابقة من هيئة الصناعة في KUCAS") : tx(`${brokerName} declares with it in the customs system. PAI's certificate of conformity is applied for with it in KUCAS`, `يقدّم ${brokerName} البيان بموجبه في النظام الجمركي، ويُطلب به شهادة المطابقة من هيئة الصناعة في KUCAS`),
   };
   const use = uses[it.type] ?? (brokerIsMe ? tx("You declare with it in the customs system", "تقدّمون البيان بموجبه في النظام الجمركي") : tx(`${brokerName} declares with it in the customs system`, `يقدّم ${brokerName} البيان بموجبه في النظام الجمركي`));
 
@@ -143,7 +143,7 @@ export function RequirementSheet({ s, me, itemKey, onClose, onSubmit, onRemind, 
     : appoint === "sign" ? isImporter ? tx(`Your step: sign ${owns(bName)} appointment. They accept or decline this shipment in Sila.`, `خطوتكم: وقّعوا تفويض ${bName}، ويقبلون هذه الشحنة أو يعتذرون عنها في صلة.`)
       : tx(`Waiting for ${impName} to sign ${owns(bName)} appointment.`, `بانتظار توقيع ${impName} لتفويض ${bName}.`)
     : appoint === "invited" ? tx(`Waiting for ${bName} to register on Sila.${isImporter ? " You sign its appointment once it has." : ""}`, `بانتظار تسجيل ${bName} في صلة.${isImporter ? " توقّع تفويضه بعد تسجيله." : ""}`)
-    : isImporter ? tx("Your step: choose your broker. You sign its appointment in Sila as you do; there is nothing to upload.", "خطوتكم: اختاروا مخلّصكم، وتوقّعون تفويضه في صلة عند اختياره، دون رفع أي مستند.")
+    : isImporter ? tx("Your step: choose your broker. You sign its appointment in Sila as you do. There is nothing to upload.", "خطوتكم: اختاروا مخلّصكم، وتوقّعون تفويضه في صلة عند اختياره، دون رفع أي مستند.")
       : tx(`Waiting for ${impName} to choose the broker.`, `بانتظار أن تختار ${impName} المخلّص.`);
 
   const steps: { text: string; when?: string; state: StepState }[] = appoint ? appointSteps : [
@@ -164,7 +164,7 @@ export function RequirementSheet({ s, me, itemKey, onClose, onSubmit, onRemind, 
   // what happens now, for the person reading
   // closed: the badge says it's checked; the line says only when it came (or what's left to confirm)
   const nowText = appoint ? appointNow : !open
-    ? (it.state === "in_review" ? tx(`Sent${doc ? ` ${day(doc.at)}` : ""}; a field to confirm by the sender.`, `أُرسل${doc ? ` ${day(doc.at)}` : ""}، وبانتظار تأكيد المرسل لحقل فيه.`) : doc ? tx(`Sent ${day(doc.at)}.`, `أُرسل ${day(doc.at)}.`) : "")
+    ? (it.state === "in_review" ? tx(`Sent${doc ? ` ${day(doc.at)}` : ""}. A field to confirm by the sender.`, `أُرسل${doc ? ` ${day(doc.at)}` : ""}، وبانتظار تأكيد المرسل لحقل فيه.`) : doc ? tx(`Sent ${day(doc.at)}.`, `أُرسل ${day(doc.at)}.`) : "")
     : mine
       ? it.state === "needs_correction" ? reusedHere(s, it) ? tx("Returned to you: it is on another file. Send the one issued for this shipment.", "أُعيد إليكم لأنه في ملف آخر. أرسلوا المستند الصادر لهذه الشحنة.") : tx("Returned to you. Send a corrected version.", "أُعيد إليكم. أرسلوا نسخة مصحّحة.")
         : later && after ? tx(`Your step, ${after}: ${how.you} and submit it${by.en}.`, `خطوتكم، ${after}: ${how.you} ثم قدّموا المستند${by.ar}.`)

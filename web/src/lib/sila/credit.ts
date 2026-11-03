@@ -107,7 +107,7 @@ export function creditDetails(st: Pick<State, "docs" | "orgs" | "papers">, s: Sh
     if (TRANSPORT.includes(d) && bank) return bill
       ? b(`${name.en} to the order of ${bank.en}`, `${name.ar} لأمر ${bank.ar}`)
       : b(`${name.en} consigned to ${bank.en}, ${imp?.short.en ?? "the applicant"} notified`, `${name.ar} باسم ${bank.ar} مرسلاً إليه، مع إخطار ${imp?.short.ar ?? "طالب الاعتماد"}`);
-    if (d === "INSCERT") return b(`${name.en} for at least 110% of the ${rule || "CIF"} value (UCP 600, Art. 28)`, `${name.ar} بما لا يقل عن 110% من قيمة ${rule || "CIF"} (المادة 28 من UCP 600)`);
+    if (d === "INSCERT") return b(`${name.en} for at least 110% of the ${rule || "CIF"} value`, `${name.ar} بما لا يقل عن 110% من قيمة ${rule || "CIF"}`);
     // the commercial invoice giving what stands for the certificate of origin and the packing list at customs (Customs
     // Instruction 43/2024), but what the credit calls for itself
     if (d === "INV") {

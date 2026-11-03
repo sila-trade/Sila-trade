@@ -250,8 +250,8 @@ export function Thread({ me, other, person: asked, shipment, files, types, class
         })}
       </div>
 
-      {ended ? <p className="border-t border-line px-5 py-3 text-center text-[12.5px] text-muted">{tx("This conversation is kept; you no longer work together on this file.", "تُحفظ هذه المحادثة، ولم تعودوا تعملون معاً على هذا الملف.")}</p>
-        : shut ? <p className="border-t border-line px-5 py-3 text-center text-[12.5px] text-muted">{tx("The file is closed and archived; this conversation is kept with it.", "الملف مغلق ومؤرشف، وتُحفظ هذه المحادثة معه.")}</p> : (
+      {ended ? <p className="border-t border-line px-5 py-3 text-center text-[12.5px] text-muted">{tx("This conversation is kept. You no longer work together on this file.", "تُحفظ هذه المحادثة، ولم تعودوا تعملون معاً على هذا الملف.")}</p>
+        : shut ? <p className="border-t border-line px-5 py-3 text-center text-[12.5px] text-muted">{tx("The file is closed and archived. This conversation is kept with it.", "الملف مغلق ومؤرشف، وتُحفظ هذه المحادثة معه.")}</p> : (
       <div className="border-t border-line p-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] sm:p-3">
         <div className="relative rounded-2xl border border-line-strong bg-surface-solid transition focus-within:border-sea-400 focus-within:ring-4 focus-within:ring-sea-400/15">
           {((!oneFile && linkedFile) || type) && (

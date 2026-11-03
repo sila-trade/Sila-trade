@@ -49,7 +49,7 @@ export function TeamCard({ me }: { me: Me }) {
   };
 
   const sub = customs
-    ? me.admin ? tx(`The officers at ${post ? L(post.name) : "your post"}${unplaced.length ? ", and those at no post" : ""}. Give or remove their access here; heads of post are appointed by the customs administration.`, `موظفو ${post ? L(post.name) : "مركزكم"}${unplaced.length ? "، ومن ليسوا في مركز" : ""}. امنحوا صلاحياتهم أو ألغوها من هنا؛ وتعيّن إدارة الجمارك رؤساء المراكز.`)
+    ? me.admin ? tx(`The officers at ${post ? L(post.name) : "your post"}${unplaced.length ? ", and those at no post" : ""}. Give or remove their access here. Heads of post are appointed by the customs administration.`, `موظفو ${post ? L(post.name) : "مركزكم"}${unplaced.length ? "، ومن ليسوا في مركز" : ""}. امنحوا صلاحياتهم أو ألغوها من هنا، وتعيّن إدارة الجمارك رؤساء المراكز.`)
       : tx("The officers at your post. The head of the post gives and removes access.", "موظفو مركزكم. يمنح رئيس المركز الصلاحيات ويلغيها.")
     : me.admin ? tx("Everyone works all of the company's files. Each person gets an e-mail to set their sign-in.", "يعمل الجميع على كل ملفات الشركة، ويصل كل شخص بريد لإعداد دخوله.")
       : tx("Everyone works all of the company's files. An admin adds and removes people.", "يعمل الجميع على كل ملفات الشركة، ويضيف المسؤول الأشخاص ويزيلهم.");

@@ -223,20 +223,20 @@ export function EblTitle({ doc, st, me }: { doc: Doc; st: State; me?: Me }) {
     surrendered: (x: EblStep) => x.platform
       ? !x.code ? tx(`Surrendered for delivery by ${name(x.by)} to ${x.party ?? ""} on ${x.platform}`, `سلّمها ${name(x.by)} إلى ${x.party ?? ""} على ${x.platform} لاستلام البضاعة`)
         : x.code === "RECE" || x.code === "DUPE" ? tx(`Surrender received by ${x.party ?? ""} on ${x.platform}`, `استلم ${x.party ?? ""} سند الشحن المُعاد على ${x.platform}`)
-        : tx(`Surrender not taken by ${x.platform}: ${refusal(x.code).en}; back with ${name(x.to)}`, `لم تقبل ${x.platform} التسليم: ${refusal(x.code).ar}؛ عادت إلى ${name(x.to)}`)
+        : tx(`Surrender not taken by ${x.platform}: ${refusal(x.code).en}. Back with ${name(x.to)}`, `لم تقبل ${x.platform} التسليم: ${refusal(x.code).ar}، عادت إلى ${name(x.to)}`)
       : x.code === "SREQ" ? tx(`Surrender for delivery asked of ${name(x.to)}`, `طُلب من ${name(x.to)} قبولها لاستلام البضاعة`)
       : x.code === "SURR" ? tx(`${name(x.by)} accepted the surrender`, `قبل ${name(x.by)} التسليم`)
       : x.code === "SREJ" ? tx(`${name(x.by)} refused the surrender${x.note ? `: ${x.note}` : ""}`, `رفض ${name(x.by)} التسليم${x.note ? `: ${x.note}` : ""}`)
       : tx(`Surrendered for delivery by ${name(x.by)} to ${name(x.to)}`, `سلّم ${name(x.by)} سند الشحن إلى ${name(x.to)} لاستلام البضاعة`),
     paper: (x: EblStep) => x.code === "AREQ" ? tx(`Paper originals asked of ${name(x.to)}`, `طُلبت أصول ورقية من ${name(x.to)}`)
-      : x.code === "SURR" ? tx(`${name(x.by)} took it back; paper originals follow`, `استعادها ${name(x.by)} وتتبعها أصول ورقية`)
+      : x.code === "SURR" ? tx(`${name(x.by)} took it back. Paper originals follow`, `استعادها ${name(x.by)} وتتبعها أصول ورقية`)
       : x.code === "SREJ" ? tx(`${name(x.by)} kept it electronic${x.note ? `: ${x.note}` : ""}`, `أبقاها ${name(x.by)} إلكترونية${x.note ? `: ${x.note}` : ""}`)
       : tx(`Switched to paper at ${owns(name(x.by))} request`, `حُوّلت إلى ورقية بطلب من ${name(x.by)}`),
     amended: (x: EblStep) => tx(`Amended by ${name(x.by)}${x.note ? `: ${x.note}` : ""}`, `عدّلها ${name(x.by)}${x.note ? `: ${x.note}` : ""}`),
     received: (x: EblStep) => tx(`Received by ${name(x.to)} from ${x.platform ?? "another platform"}`, `استلمها ${name(x.to)} من ${x.platform ?? "منصة أخرى"}`),
     transferred: (x: EblStep) => !x.code ? tx(`Sent by ${name(x.by)} to ${x.party ?? ""} on ${x.platform ?? ""}`, `أرسلها ${name(x.by)} إلى ${x.party ?? ""} على ${x.platform ?? ""}`)
       : x.code === "RECE" || x.code === "DUPE" ? tx(`Received by ${x.party ?? ""} on ${x.platform ?? ""}`, `استلمها ${x.party ?? ""} على ${x.platform ?? ""}`)
-      : tx(`Not taken by ${x.platform ?? ""}: ${refusal(x.code).en}; back with ${name(x.to)}`, `لم تقبلها ${x.platform ?? ""}: ${refusal(x.code).ar}؛ عادت إلى ${name(x.to)}`),
+      : tx(`Not taken by ${x.platform ?? ""}: ${refusal(x.code).en}. Back with ${name(x.to)}`, `لم تقبلها ${x.platform ?? ""}: ${refusal(x.code).ar}، عادت إلى ${name(x.to)}`),
   };
   /** a transaction on another platform, in words */
   const VERB: Record<string, [string, string]> = {
@@ -264,7 +264,7 @@ export function EblTitle({ doc, st, me }: { doc: Doc; st: State; me?: Me }) {
         <div className="flex items-center gap-1 text-[13.5px] font-semibold">{tx("Title", "الملكية")}<TermHelp term="ebl" /></div>
         <div className="mt-0.5 text-[12.5px] text-muted">
           {e.state === "active" ? (ship ? L(heldBy(st, ship, e.holder)) : tx(`Held by ${name(e.holder)}`, `لدى ${name(e.holder)}`)) : e.state === "surrendered" ? tx(`Surrendered for delivery to ${name(e.holder)}`, `سُلّم سند الشحن إلى ${name(e.holder)} لاستلام البضاعة`)
-            : e.state === "surrendering" ? (asked.why === "paper" ? tx(`Paper originals asked of ${name(asked.to)}; waiting for its answer`, `طُلبت أصول ورقية من ${name(asked.to)}؛ بانتظار ردّه`) : tx(`Surrender asked of ${name(asked.to)}; waiting for its answer`, `طُلب من ${name(asked.to)} تسلّم سند الشحن؛ بانتظار ردّه`))
+            : e.state === "surrendering" ? (asked.why === "paper" ? tx(`Paper originals asked of ${name(asked.to)}. Waiting for its answer`, `طُلبت أصول ورقية من ${name(asked.to)}، بانتظار ردّه`) : tx(`Surrender asked of ${name(asked.to)}. Waiting for its answer`, `طُلب من ${name(asked.to)} تسلّم سند الشحن، بانتظار ردّه`))
             : e.state === "transferring" ? tx(`On its way to ${e.dcsa?.to?.name ?? ""} on ${e.dcsa?.to?.platform ?? ""}`, `في طريقها إلى ${e.dcsa?.to?.name ?? ""} على ${e.dcsa?.to?.platform ?? ""}`)
             : e.state === "elsewhere" ? tx(`Held by ${e.dcsa?.to?.name ?? ""} on ${e.dcsa?.to?.platform ?? "another platform"}`, `لدى ${e.dcsa?.to?.name ?? ""} على ${e.dcsa?.to?.platform ?? "منصة أخرى"}`)
             : tx("Switched to paper", "حُوّلت إلى ورقية")}
@@ -296,7 +296,7 @@ export function EblTitle({ doc, st, me }: { doc: Doc; st: State; me?: Me }) {
           {/* a holder before the buyer passes title on first; the buyer surrenders it */}
           {me.org.id !== ship.importer && <TitlePass s={ship} doc={doc} me={me} />}
           <button disabled={!agent && !e.dcsa?.api} onClick={() => setAct("surrender")} className={cx(me.org.id === ship.importer ? btn.primary : btn.secondary, "w-full")}><PackageCheck className="size-4" />{tx("Surrender for delivery", "تسليم لاستلام البضاعة")}</button>
-          <p className="text-[12px] text-muted">{e.dcsa?.api ? tx(`${name(e.carrier)} decides in its own system; its answer comes back to this file.`, `يقرر ${name(e.carrier)} في نظامه، ويعود ردّه إلى هذا الملف.`)
+          <p className="text-[12px] text-muted">{e.dcsa?.api ? tx(`${name(e.carrier)} decides in its own system. Its answer comes back to this file.`, `يقرر ${name(e.carrier)} في نظامه، ويعود ردّه إلى هذا الملف.`)
             : agent && unregistered ? tx(`${name(ship.agent!)}, the carrier's agent in Kuwait, isn't on Sila, so it goes to ${name(agent)}, the line that issued it, which accepts it and has its agent release the goods.`, `${name(ship.agent!)} وكيل الناقل في الكويت ليس مسجّلاً في صلة، فتذهب إلى ${name(agent)}، الخط الذي أصدرها، فيقبلها ويطلب من وكيله الإفراج عن البضاعة.`)
             : agent && agent === e.carrier ? tx(`No agent is named on this file: it goes to ${name(agent)}, the line that issued it, which accepts it and gives the delivery order through its agent.`, `لا وكيل مسمّى في هذا الملف: تذهب إلى ${name(agent)}، الخط الذي أصدرها، فيقبلها ويعطي إذن التسليم عبر وكيله.`)
             : agent ? tx(`${name(agent)}, the carrier's agent in Kuwait, accepts the surrender and issues the delivery order into this file.`, `يقبل ${name(agent)} وكيل الناقل في الكويت التسليم ويصدر إذن التسليم في هذا الملف.`)
@@ -392,7 +392,7 @@ export function DocModal({ docId, st, onClose, me }: { docId: string | null; st:
     [tx("Submitted by", "قدّمه"), <span key="a" className="inline-flex items-center gap-1.5">{L(from?.short ?? { en: "—", ar: "—" })}{from?.verified !== "verified" && <CircleAlert className="size-3.5 text-warn" />}</span>],
     [tx("Signed by", "وقّعه"), person ? `${L(person.name)} · ${L(person.role)}` : doc.ebl ? tx(`Its parties, on ${L(doc.ebl.platform)}`, `أطرافها، على ${L(doc.ebl.platform)}`) : "—"],
     [tx("When", "متى"), fmtDate(doc.at, lang, true)],
-    [tx("How it arrived", "طريقة الوصول"), doc.addedFor ? tx(`From ${L(st.orgs[doc.addedFor]?.short ?? { en: "its issuer", ar: "مُصدره" })}, received outside Sila; added by ${L(from?.short ?? { en: "", ar: "" })}, not signed by ${L(st.orgs[doc.addedFor]?.short ?? { en: "its issuer", ar: "مُصدره" })}`, `من ${L(st.orgs[doc.addedFor]?.short ?? { en: "", ar: "مُصدره" })}، استُلم خارج صلة؛ أضافه ${L(from?.short ?? { en: "", ar: "" })} دون توقيع ${L(st.orgs[doc.addedFor]?.short ?? { en: "", ar: "مُصدره" })}`) : doc.ebl ? tx(`Transferred as an eBL from ${L(doc.ebl.platform)}`, `نُقلت كسند شحن إلكتروني من ${L(doc.ebl.platform)}`) : doc.source === "papers" ? tx("From company papers", "من أوراق الشركة") : doc.source === "link" ? tx("Request link (sender not yet a member)", "رابط طلب (المرسل ليس عضواً بعد)") : tx("Inside Sila, from a verified account", "داخل صلة من حساب موثّق")],
+    [tx("How it arrived", "طريقة الوصول"), doc.addedFor ? tx(`From ${L(st.orgs[doc.addedFor]?.short ?? { en: "its issuer", ar: "مُصدره" })}, received outside Sila. Added by ${L(from?.short ?? { en: "", ar: "" })}, not signed by ${L(st.orgs[doc.addedFor]?.short ?? { en: "its issuer", ar: "مُصدره" })}`, `من ${L(st.orgs[doc.addedFor]?.short ?? { en: "", ar: "مُصدره" })}، استُلم خارج صلة، أضافه ${L(from?.short ?? { en: "", ar: "" })} دون توقيع ${L(st.orgs[doc.addedFor]?.short ?? { en: "", ar: "مُصدره" })}`) : doc.ebl ? tx(`Transferred as an eBL from ${L(doc.ebl.platform)}`, `نُقلت كسند شحن إلكتروني من ${L(doc.ebl.platform)}`) : doc.source === "papers" ? tx("From company papers", "من أوراق الشركة") : doc.source === "link" ? tx("Request link (sender not yet a member)", "رابط طلب (المرسل ليس عضواً بعد)") : tx("Inside Sila, from a verified account", "داخل صلة من حساب موثّق")],
     [tx("Version", "الإصدار"), prev ? tx(`v${doc.version}, replaces v${prev.version}`, `الإصدار ${doc.version}، يحل محل الإصدار ${prev.version}`) : `v${doc.version}`],
   ];
   return (

@@ -60,7 +60,7 @@ export default function Partners() {
         <div className="space-y-6">
           {importer && (
             <Card>
-              <CardHeader title={tx("Customs broker", "المخلّص الجمركي")} sub={tx("Only licensed Kuwaiti brokers file declarations; Sila verifies each brokerage's licence.", "يقدّم البيانات المخلّصون المرخّصون فقط؛ وتتحقق صلة من رخصة كل مكتب تخليص.")} />
+              <CardHeader title={tx("Customs broker", "المخلّص الجمركي")} sub={tx("Only licensed Kuwaiti brokers file declarations. Sila verifies each brokerage's licence.", "يقدّم البيانات المخلّصون المرخّصون فقط، وتتحقق صلة من رخصة كل مكتب تخليص.")} />
               {mandates.length === 0 ? <Empty icon="contacts" title={tx("No broker appointed", "لا مخلّص مفوّض")} /> : (
                 <ul className="divide-y divide-line">
                   {mandates.map((m) => {
@@ -85,10 +85,10 @@ export default function Partners() {
                         {m.state === "ended" && again(m.broker) && [...mandates].reverse().find((x) => x.broker === m.broker)?.id === m.id && <button onClick={() => { setPick(m.broker); setSign(true); }} className={cx(btn.secondary, "px-3 py-1.5 text-[12.5px]")}><Handshake className="size-4" />{tx("Appoint again", "فوّضوه مجدداً")}</button>}
                         {m.state === "pending" && (b.member
                           ? <button onClick={() => { setPick(m.broker); setSign(true); }} className={cx(btn.primary, "px-3 py-1.5 text-[12.5px]")}><Handshake className="size-4" />{tx("Sign the appointment", "وقّعوا التفويض")}</button>
-                          : <div className="flex flex-col items-start gap-1.5"><span className="text-[12px] text-muted">{tx(`Invited ${fmtDate(m.from, "en")}: waiting for them to register`, `دُعي في ${fmtDate(m.from, "ar")}: بانتظار تسجيله`)}</span>{b.id !== sent && <InvitationShare st={me.st} from={me.org.id} org={b.id} />}</div>)}
+                          : <div className="flex flex-col items-start gap-1.5"><span className="text-[12px] text-muted">{tx(`Invited ${fmtDate(m.from, "en")}. Waiting for them to register.`, `دُعي في ${fmtDate(m.from, "ar")}. بانتظار تسجيله.`)}</span>{b.id !== sent && <InvitationShare st={me.st} from={me.org.id} org={b.id} />}</div>)}
                         {/* nothing signed yet: withdrawn, not ended */}
                         {m.state === "pending" && <button onClick={() => endMandate(me.actor, m.id)} className={cx(btn.ghost, "px-3 py-1.5 text-[12px]")}>{tx("Withdraw", "اسحب")}</button>}
-                        {m.state === "requested" && !b.member && <div className="flex flex-col items-start gap-1.5"><span className="text-[12px] text-muted">{tx(`Appointment signed ${fmtDate(m.from, "en")}: it waits for their answer once they register`, `وُقّع التفويض في ${fmtDate(m.from, "ar")}: ينتظر ردّهم عند تسجيلهم`)}</span>{b.id !== sent && <InvitationShare st={me.st} from={me.org.id} org={b.id} />}</div>}
+                        {m.state === "requested" && !b.member && <div className="flex flex-col items-start gap-1.5"><span className="text-[12px] text-muted">{tx(`Appointment signed ${fmtDate(m.from, "en")}. It waits for them to register and accept.`, `وُقّع التفويض في ${fmtDate(m.from, "ar")}. ينتظر تسجيلهم وقبولهم.`)}</span>{b.id !== sent && <InvitationShare st={me.st} from={me.org.id} org={b.id} />}</div>}
                       </li>
                     );
                   })}
@@ -102,7 +102,7 @@ export default function Partners() {
                   </div>
                 ) : sent ? (
                   <div className="space-y-2.5">
-                    <p className="text-[13px] text-muted">{tx(`Sila e-mailed ${L(me.st.orgs[sent]?.short ?? { en: "", ar: "" })} the invitation; your signed appointment waits for their answer once they register. To reach them faster, send them the link yourself:`, `أرسلت صلة الدعوة إلى ${L(me.st.orgs[sent]?.short ?? { en: "", ar: "" })} بالبريد، وينتظر تفويضكم الموقّع ردّهم عند تسجيلهم. لتصلهم أسرع، أرسلوا لهم الرابط بأنفسكم:`)}</p>
+                    <p className="text-[13px] text-muted">{tx(`Sila e-mailed ${L(me.st.orgs[sent]?.short ?? { en: "", ar: "" })} the invitation. Once they register, they can accept your signed appointment. You can also send them the link yourself:`, `أرسلت صلة الدعوة إلى ${L(me.st.orgs[sent]?.short ?? { en: "", ar: "" })} بالبريد. وبعد تسجيلهم يمكنهم قبول تفويضكم الموقّع. ويمكنكم أيضاً إرسال الرابط إليهم بأنفسكم:`)}</p>
                     <div className="flex flex-wrap items-center gap-2"><InvitationLink st={me.st} from={me.org.id} org={sent} /><button onClick={() => setSent("")} className={cx(btn.ghost, "px-3 py-1.5 text-[12.5px]")}>{tx("Done", "تم")}</button></div>
                   </div>
                 ) : invite !== null ? (
@@ -110,7 +110,7 @@ export default function Partners() {
                     <div className="min-w-[240px] flex-1"><label htmlFor="ib-email" className="mb-1.5 block text-[12.5px] font-medium">{tx("The brokerage's e-mail", "البريد الإلكتروني لمكتب التخليص")}</label><input id="ib-email" autoComplete="off" type="email" value={invite} onChange={(e) => setInvite(e.target.value)} className={cx(field, "ltr")} /></div>
                     <button disabled={!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(invite.trim())} onClick={() => { setByEmail(invite.trim().toLowerCase()); setSign(true); }} className={btn.primary}><Send className="size-4" />{tx("Add the broker", "أضيفوا المخلّص")}</button>
                     <button onClick={() => setInvite(null)} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>
-                    <p className="basis-full text-[12px] text-muted">{tx("You sign their appointment now. On Sila, it goes to them at once; not yet, Sila invites them, and it waits for their answer once they register.", "توقّعون تفويضهم الآن. إن كانوا في صلة يصلهم فوراً، وإلا تدعوهم صلة وينتظر ردّهم عند تسجيلهم.")}</p>
+                    <p className="basis-full text-[12px] text-muted">{tx("You sign their appointment now. If they are on Sila, it reaches them at once. If not, Sila invites them, and they can accept it once they register.", "توقّعون تفويضهم الآن. إن كانوا في صلة يصلهم فوراً، وإلا تدعوهم صلة ويمكنهم قبوله بعد تسجيلهم.")}</p>
                   </div>
                 ) : (
                   <button onClick={() => setInvite("")} className="text-[13px] font-medium text-accent-text hover:underline">{mandates.length ? tx("Add another broker by their e-mail", "أضيفوا مخلّصاً آخر ببريده") : tx("Add your broker by their e-mail", "أضيفوا مخلّصكم ببريده")}</button>
@@ -146,7 +146,7 @@ function TradingPartners({ me, files, others }: { me: Me; files: Shipment[]; oth
   const { shown, top, pager } = usePages(listed, `${others.length}|${q}`);
   return (
     <Card>
-      <CardHeader title={tx("Trading partners", "الشركاء التجاريون")} count={others.length} sub={tx("From your shipment files. There is no public directory; you reach a company through a file.", "من ملفات شحناتكم. لا يوجد دليل عام؛ تصلون إلى الشركة عبر ملف.")} />
+      <CardHeader title={tx("Trading partners", "الشركاء التجاريون")} count={others.length} sub={tx("From your shipment files. There is no public directory. You reach a company through a file.", "من ملفات شحناتكم. لا يوجد دليل عام، تصلون إلى الشركة عبر ملف.")} />
       {others.length > 0 && <div className="border-b border-line px-5 py-3"><SearchBox value={q} onChange={setQ} placeholder={tx("Search by company, e-mail or country", "ابحثوا بالشركة أو البريد الإلكتروني أو الدولة")} /></div>}
       {others.length > 0 && listed.length === 0 && <Empty icon="contacts" title={tx("Nothing found", "لم يُعثر على شيء")} />}
       <div ref={top}><ul className="divide-y divide-line">

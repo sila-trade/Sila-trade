@@ -77,7 +77,7 @@ export function HandOver({ s, me, back = true, className }: { s: Shipment; me: M
             </ul>}
           </fieldset>
           <button disabled={!ok} onClick={send} className={cx(btn.primary, "sm:col-span-2")}>{tx("Hand them over", "سلّموها")}</button>
-          <p className="text-muted sm:col-span-2">{tx("It sends them for you, as you give them to it; they stay your documents. You can take them back.", "ترسلها عنكم كما تسلّمونها إليها، وتبقى مستنداتكم. ويمكنكم استعادتها.")}</p>
+          <p className="text-muted sm:col-span-2">{tx("It sends them for you, as you give them to it. They stay your documents. You can take them back.", "ترسلها عنكم كما تسلّمونها إليها، وتبقى مستنداتكم. ويمكنكم استعادتها.")}</p>
         </div>
       )}
     </div>

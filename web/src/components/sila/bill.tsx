@@ -25,7 +25,7 @@ export function useKinds(pay?: Shipment["payment"], collection?: Shipment["colle
           : tx("Title passes by endorsement in Sila: the shipper to its bank for collection, then to the collecting bank, which endorses it to the buyer on payment.", "تنتقل الملكية بالتظهير في صلة: من الشاحن إلى بنكه للتحصيل، ثم إلى البنك المحصِّل الذي يظهّرها إلى المشتري عند الدفع.")
         : tx("Title passes by endorsement in Sila: the shipper holds it until paid, then endorses it to the buyer.", "تنتقل الملكية بالتظهير في صلة: يحتفظ بها الشاحن حتى الدفع ثم يظهّرها إلى المشتري.") },
     swb: { name: tx("Sea waybill", "مستند الشحن البحري غير القابل للتداول"), hint: pay === "lc" || pay === "cad" ? L(billHint("swb", pay)) : tx("No title and no originals: the agent releases to the named consignee. For goods already paid for.", "لا ملكية ولا أصول: يسلّم الوكيل البضاعة إلى المرسل إليه المسمّى. للبضاعة المدفوعة مسبقاً.") },
-    paper: { name: tx("Paper bill of lading", "سند شحن ورقي"), hint: tx("Printed for you to sign; the originals travel by courier or through the banks, or are surrendered at origin, tracked in the file.", "تُطبع لتوقّعها، وتنتقل الأصول بالبريد السريع أو عبر البنوك أو تُسلَّم في بلد الشحن، ويتابعها الملف.") },
+    paper: { name: tx("Paper bill of lading", "سند شحن ورقي"), hint: tx("Printed for you to sign. The originals travel by courier or through the banks, or are surrendered at origin, tracked in the file.", "تُطبع لتوقّعها، وتنتقل الأصول بالبريد السريع أو عبر البنوك أو تُسلَّم في بلد الشحن، ويتابعها الملف.") },
   } satisfies Record<BlKind, { name: string; hint: string }>;
 }
 
@@ -137,7 +137,7 @@ export function BlFields({ f, set, s, st, readOnly }: { f: BlForm; set: (p: Part
             <select id="bl-consignee" value={f.consignee} onChange={(e) => set({ consignee: e.target.value, ...(e.target.value === s.exporter ? { toOrder: true } : {}) })} className={field}>{consignees.map((id) => <option key={id} value={id}>{id === s.exporter ? tx(`To the shipper's order (${L(st.orgs[id].short)})`, `لأمر الشاحن (${L(st.orgs[id].short)})`) : L(st.orgs[id].name)}{id === bank ? (s.payment === "lc" ? tx(" (the credit's bank)", " (بنك الاعتماد)") : tx(" (the collecting bank)", " (البنك المحصِّل)")) : ""}</option>)}</select>
             {f.consignee === s.exporter ? <p className="mt-2 text-[12.5px] text-muted">{tx("Endorsed by the shipper through the banks to the importer.", "يظهّرها الشاحن عبر البنوك إلى المستورد.")}</p>
               : <label className="mt-2 flex items-center gap-2 text-[12.5px] text-muted"><input type="checkbox" checked={f.toOrder} onChange={(e) => set({ toOrder: e.target.checked })} className="size-4 accent-sea-500" />{tx("To the order of the consignee (transferable)", "لأمر المرسل إليه (قابلة للنقل)")}</label>}
-            {f.consignee === bank && s.payment === "cad" && <p className="mt-1 text-[12px] text-muted">{tx("Only with the collecting bank's agreement (URC 522, Art. 10).", "بموافقة البنك المحصِّل فقط (URC 522، المادة 10).")}</p>}
+            {f.consignee === bank && s.payment === "cad" && <p className="mt-1 text-[12px] text-muted">{tx("Consign the goods to the collecting bank only with its agreement.", "لا تُرسل البضاعة إلى البنك المحصِّل إلا بموافقته.")}</p>}
           </div>
           <div><label className={label} htmlFor="bl-notify">{tx("Notify party", "جهة الإخطار")}</label>
             <select id="bl-notify" value={f.notify} onChange={(e) => set({ notify: e.target.value })} className={field}>{parties.map((id) => <option key={id} value={id}>{L(st.orgs[id].name)}</option>)}</select></div>

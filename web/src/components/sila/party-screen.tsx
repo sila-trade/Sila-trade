@@ -642,7 +642,7 @@ function AccountCard({ org, token }: { org: Org; token: string }) {
       {claimed ? <Claimed org={org} /> : (
         <>
           <h2 className="text-[15px] font-semibold">{tx("Register for the electronic bill of lading", "سجّلوا لسند الشحن الإلكتروني")}</h2>
-          <p className="mt-1 text-[12.5px] text-muted">{tx("This shipment's bill of lading is electronic (an eBL): it is issued, held and passed only between companies registered on Sila. Send your documents here now; register before you issue, hold or pass the eBL.", "سند شحن هذه الشحنة إلكتروني: لا يُصدر ولا يُحمل ولا ينتقل إلا بين شركات مسجّلة في صلة. أرسلوا مستنداتكم هنا الآن، وسجّلوا قبل أن تصدروا سند الشحن أو تحملوه أو تنقلوه.")}</p>
+          <p className="mt-1 text-[12.5px] text-muted">{tx("This shipment's bill of lading is electronic (an eBL): it is issued, held and passed only between companies registered on Sila. Send your documents here now. Register before you issue, hold or pass the eBL.", "سند شحن هذه الشحنة إلكتروني: لا يُصدر ولا يُحمل ولا ينتقل إلا بين شركات مسجّلة في صلة. أرسلوا مستنداتكم هنا الآن، وسجّلوا قبل أن تصدروا سند الشحن أو تحملوه أو تنقلوه.")}</p>
           <div className="mt-4 grid gap-3 sm:grid-cols-3">
             <div><label className={label}>{tx("Company", "الشركة")}</label><input readOnly aria-label={tx("Company", "الشركة")} value={L(org.name)} className={cx(field, "bg-surface-2")} /></div>
             <div><label className={label}>{tx("E-mail", "البريد")}</label><input readOnly aria-label={tx("E-mail", "البريد")} value={org.email} className={cx(field, "ltr bg-surface-2")} /></div>
@@ -816,7 +816,7 @@ function ReleasedToYou({ s, me }: { s: Shipment; me: Me }) {
                         {/* sent back to its sender for correction: this copy is the one being put right */}
                         {s.checklist.some((i) => i.doc === d.id && i.state === "needs_correction") && <span className="block text-[12px] font-medium text-warn">{tx(`Returned to ${name(d.submittedBy)} for correction`, `أُعيد إلى ${name(d.submittedBy)} للتصحيح`)}</span>}
                         {/* the credit, to its beneficiary: a copy for reference; the operative one is what its own bank advised (UCP 600, Art. 9) */}
-                        {d.type === "LC" && me.org.kind !== "bank" && <span className="block text-[12px] text-muted">{tx(`Copy from ${L(me.st.orgs[d.submittedBy]?.short ?? { en: "the issuing bank", ar: "البنك المصدر" })} for reference; the credit your bank advised is the operative one.`, `نسخة من ${L(me.st.orgs[d.submittedBy]?.short ?? { en: "", ar: "البنك المصدر" })} للاطلاع؛ والاعتماد الذي أبلغكم به بنككم هو المعتمد.`)}</span>}
+                        {d.type === "LC" && me.org.kind !== "bank" && <span className="block text-[12px] text-muted">{tx(`Copy from ${L(me.st.orgs[d.submittedBy]?.short ?? { en: "the issuing bank", ar: "البنك المصدر" })} for reference. The credit your bank advised is the operative one.`, `نسخة من ${L(me.st.orgs[d.submittedBy]?.short ?? { en: "", ar: "البنك المصدر" })} للاطلاع، والاعتماد الذي أبلغكم به بنككم هو المعتمد.`)}</span>}
                       </span>
                       <span className="text-[12.5px] font-medium text-accent-text">{tx("View", "عرض")}</span>
                     </button>
@@ -977,7 +977,7 @@ function DraftCheck({ s, me }: { s: Shipment; me: Me }) {
   const own = (["PL", "INV"] as const).map((t) => docOf(me.st, s, t)).filter((d): d is NonNullable<typeof d> => !!d && (d.addedFor ?? d.submittedBy) === me.org.id);
   const sum = (d: (typeof own)[number], k: "packages" | "grossKg") => d[k] || (d.lines ?? []).reduce((n, l) => n + (l[k] || 0), 0);
   const differs = own.flatMap((d) => (["packages", "grossKg"] as const).filter((k) => sum(d, k) > 0 && bill[k] > 0 && Math.abs(sum(d, k) - bill[k]) > (k === "grossKg" ? 0.5 : 0))
-    .map((k) => tx(`Your ${lowerFirst(docOn(s, d.type, "short").en)} ${d.number} states ${sum(d, k).toLocaleString("en-GB")} ${k === "packages" ? "packages" : "kg gross"}; the draft states ${bill[k].toLocaleString("en-GB")}.`,
+    .map((k) => tx(`Your ${lowerFirst(docOn(s, d.type, "short").en)} ${d.number} states ${sum(d, k).toLocaleString("en-GB")} ${k === "packages" ? "packages" : "kg gross"}. The draft states ${bill[k].toLocaleString("en-GB")}.`,
       `${docOn(s, d.type, "short").ar} ${d.number} لديكم يذكر ${sum(d, k).toLocaleString("en-GB")} ${k === "packages" ? "طرداً" : "كغ إجمالي"}، والمسودة تذكر ${bill[k].toLocaleString("en-GB")}.`)));
   return (
     <Card id="draft" className="mt-6 border-sea-300">
@@ -1105,9 +1105,9 @@ function EblHeld({ s, me }: { s: Shipment; me: Me }) {
       ? tx(`Surrendered to you for delivery by ${name(given?.by ?? "")}, ${fmtDate(given?.at, lang)}.`, `سلّمها إليكم ${name(given?.by ?? "")} لاستلام البضاعة، ${fmtDate(given?.at, lang)}.`)
       : tx(`Surrendered to ${name(e.holder)} for delivery.`, `سُلّمت إلى ${name(e.holder)} لاستلام البضاعة.`))
     : askedMe ? undefined
-    : ask ? (ask.why === "paper" ? tx(`Paper originals asked of ${name(ask.to)}; waiting for its answer.`, `طُلبت أصول ورقية من ${name(ask.to)}؛ بانتظار ردّه.`) : tx(`Surrender asked of ${name(ask.to)}; waiting for its answer.`, `طُلب من ${name(ask.to)} تسلّم سند الشحن؛ بانتظار ردّه.`))
+    : ask ? (ask.why === "paper" ? tx(`Paper originals asked of ${name(ask.to)}. Waiting for its answer.`, `طُلبت أصول ورقية من ${name(ask.to)}، بانتظار ردّه.`) : tx(`Surrender asked of ${name(ask.to)}. Waiting for its answer.`, `طُلب من ${name(ask.to)} تسلّم سند الشحن، بانتظار ردّه.`))
     : e.state !== "active" ? tx("No longer active on Sila.", "لم تعد سارية في صلة.")
-    : had || org === s.exporter ? tx(`Passed on; now with ${name(e.holder)}.`, `نُقلت؛ وهي الآن لدى ${name(e.holder)}.`)
+    : had || org === s.exporter ? tx(`Passed on. Now with ${name(e.holder)}.`, `نُقلت، وهي الآن لدى ${name(e.holder)}.`)
     : tx(`With ${name(e.holder)}: it comes to you when they pass it on.`, `لدى ${name(e.holder)}: تصلكم عندما ينقلونها.`);
   return (
     <Card id="ebl" className={cx("mt-6", (held || askedMe) && "border-sea-300")}>

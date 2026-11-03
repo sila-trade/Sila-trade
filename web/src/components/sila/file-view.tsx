@@ -162,7 +162,7 @@ export function CustomsCard({ s, me }: { s: Shipment; me: Me }) {
         {atCustoms(s) && agencies.length > 0 && !canShare && <div className="text-muted">{tx(`Also seen before arrival by ${agencies.map((o) => govName(o).en).join(" and ")}, for ${agencies.length > 1 ? "their" : "its"} release of the goods`, `تطّلع عليه أيضاً قبل الوصول ${agencies.map((o) => govName(o).ar).join(" و")} لإفراجها عن البضاعة`)}</div>}
         {s.customs.questions.length > 0 && <div className="text-muted">{tx("Questions", "الأسئلة")}: {s.customs.questions.filter((q) => q.state === "open").length} {tx("open", "مفتوحة")} / {s.customs.questions.length}</div>}
         {/* what goes with it: the documents in now that the post and the agencies use */}
-        {share && share.docs.length > 0 && <p className="text-[12px] text-muted">{tx(`They see ${[...new Set(share.docs.map((d) => L(docOn(s, me.st.docs[d].type))))].join(", ")}; documents that come in later follow as the file sends them.`, `يطّلعون على ${[...new Set(share.docs.map((d) => L(docOn(s, me.st.docs[d].type))))].join("، ")}، وتلحقها المستندات التي تصل لاحقاً.`)}</p>}
+        {share && share.docs.length > 0 && <p className="text-[12px] text-muted">{tx(`They see ${[...new Set(share.docs.map((d) => L(docOn(s, me.st.docs[d].type))))].join(", ")}. Documents that come in later follow as the file sends them.`, `يطّلعون على ${[...new Set(share.docs.map((d) => L(docOn(s, me.st.docs[d].type))))].join("، ")}، وتلحقها المستندات التي تصل لاحقاً.`)}</p>}
       </div>
       <CustomsSwitch s={s} me={me} />
     </Card>
@@ -441,7 +441,7 @@ function Facts({ s, me }: { s: Shipment; me: Me }) {
       : tx(` · filed${s.declaration.filedAt ? ` ${fmtDate(s.declaration.filedAt, "en")}` : ""}, awaiting release`, ` · قُدّم${s.declaration.filedAt ? ` في ${fmtDate(s.declaration.filedAt, "ar")}` : ""}، بانتظار الإفراج`)}</>],
     [tx("Truck plate", "لوحة الشاحنة"), sent("CMR") && mono(s.refs.plate)],
     [<>{tx("Delivery order", "إذن التسليم")}<TermHelp term="deliveryOrder" className="ms-1" /></>, sent("DO") && mono(s.refs.do)],
-    [<>{tx("Duty", "الرسوم الجمركية")}{est?.rated && <TermHelp term="dutyEstimate" className="ms-1" />}</>, govSide && (est?.rated || said) && <a href="#customs" className="text-accent-text hover:underline">{said ? said : est!.kwd > 0 ? (cv.dutyInPrice ? tx(`about ${fils(est!.kwd)}, paid by the supplier under DDP`, `نحو ${fils(est!.kwd)}، يدفعها المورد بموجب DDP`) : tx(`about ${fils(est!.kwd)}`, `نحو ${fils(est!.kwd)}`)) : claim?.state === "fail" && unbacked ? tx(`About ${fils(unbacked)}: the duty-free claim isn't met`, `نحو ${fils(unbacked)}: لم يثبت الإعفاء`) : unbacked ? tx(`None once the certificate of origin backs the duty-free claim; about ${fils(unbacked)} otherwise`, `لا رسوم بعد أن تثبت شهادة المنشأ الإعفاء؛ ونحو ${fils(unbacked)} دونها`) : tx("None, as the goods are duty-free", "لا رسوم، فالبضاعة معفاة")}</a>],
+    [<>{tx("Duty", "الرسوم الجمركية")}{est?.rated && <TermHelp term="dutyEstimate" className="ms-1" />}</>, govSide && (est?.rated || said) && <a href="#customs" className="text-accent-text hover:underline">{said ? said : est!.kwd > 0 ? (cv.dutyInPrice ? tx(`about ${fils(est!.kwd)}, paid by the supplier under DDP`, `نحو ${fils(est!.kwd)}، يدفعها المورد بموجب DDP`) : tx(`about ${fils(est!.kwd)}`, `نحو ${fils(est!.kwd)}`)) : claim?.state === "fail" && unbacked ? tx(`About ${fils(unbacked)}: the duty-free claim isn't met`, `نحو ${fils(unbacked)}: لم يثبت الإعفاء`) : unbacked ? tx(`None once the certificate of origin backs the duty-free claim. About ${fils(unbacked)} otherwise`, `لا رسوم بعد أن تثبت شهادة المنشأ الإعفاء، ونحو ${fils(unbacked)} دونها`) : tx("None, as the goods are duty-free", "لا رسوم، فالبضاعة معفاة")}</a>],
   ] as [React.ReactNode, React.ReactNode][]).filter(([, v]) => v);
   return (
     <div className="space-y-6">
@@ -568,7 +568,7 @@ function BrokerModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => v
   const known = new Set([...appointed, ...asked, ...toSign, ...invited]);
   // the brokerage the party arranging the clearance named, for the importer to sign
   const namedBy = s.clearance?.named?.broker === s.awaitingBroker && !s.brokerAskedAt ? s.awaitingBroker : "";
-  const namedNote = namedBy ? tx(`Named by ${L(st.orgs[s.clearance!.by]?.short ?? { en: "", ar: "" })}: sign its appointment; this shipment goes to it once it accepts`, `سمّاه ${partAr(s, s.clearance!.by, st.orgs[s.clearance!.by]?.kind)} ${L(st.orgs[s.clearance!.by]?.short ?? { en: "", ar: "" })}: وقّعوا تفويضه، وتُسلَّم إليه هذه الشحنة عند قبوله`) : "";
+  const namedNote = namedBy ? tx(`Named by ${L(st.orgs[s.clearance!.by]?.short ?? { en: "", ar: "" })}: sign its appointment. This shipment goes to it once it accepts`, `سمّاه ${partAr(s, s.clearance!.by, st.orgs[s.clearance!.by]?.kind)} ${L(st.orgs[s.clearance!.by]?.short ?? { en: "", ar: "" })}: وقّعوا تفويضه، وتُسلَّم إليه هذه الشحنة عند قبوله`) : "";
   type Pick = { how: "give" | "sign" | "wait"; id: string } | { how: "invite" };
   const [pick, setPick] = useState<Pick | null>(() => s.awaitingBroker && known.has(s.awaitingBroker)
     ? { how: toSign.includes(s.awaitingBroker) ? "sign" : s.awaitingBroker === namedBy && appointed.includes(namedBy) ? "give" : "wait", id: s.awaitingBroker }
@@ -632,27 +632,27 @@ function BrokerModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => v
       <div className="space-y-2">
         <p className="mb-3 text-[12.5px] text-muted">{L(s.goods)} {tx("from", "من")} {L(st.orgs[s.exporter]?.short ?? { en: "", ar: "" })}</p>
         {[
-          ...appointed.map((id) => ({ p: { how: "give" as const, id }, note: id === namedBy ? namedNote : tx("Your broker: sign its appointment for this shipment; it goes to it once it accepts", "مخلّصكم: وقّعوا تفويضه لهذه الشحنة، وتُسلَّم إليه عند قبوله") })),
+          ...appointed.map((id) => ({ p: { how: "give" as const, id }, note: id === namedBy ? namedNote : tx("Your broker: sign its appointment for this shipment. It goes to it once it accepts", "مخلّصكم: وقّعوا تفويضه لهذه الشحنة، وتُسلَّم إليه عند قبوله") })),
           ...asked.map((id) => ({ p: { how: "wait" as const, id }, note: id === s.awaitingBroker
             ? tx("Asked: this shipment goes to it once it accepts", "طُلب: تُسلَّم إليه هذه الشحنة عند قبوله")
             : tx("Asked: this shipment can wait for their answer too", "طُلب: يمكن أن تنتظر هذه الشحنة ردّه أيضاً") })),
           ...toSign.map((id) => ({ p: { how: "sign" as const, id }, note: id === namedBy ? namedNote : mine.some((m) => m.broker === id && m.state === "pending" && m.invitedBy === id)
-            ? tx("It invited you: sign its appointment; this shipment goes to it once it accepts", "دعاكم: وقّعوا تفويضه، وتُسلَّم إليه هذه الشحنة عند قبوله")
+            ? tx("It invited you: sign its appointment. This shipment goes to it once it accepts", "دعاكم: وقّعوا تفويضه، وتُسلَّم إليه هذه الشحنة عند قبوله")
             : mine.some((m) => m.broker === id && m.state === "pending")
-            ? tx("Registered on Sila: sign its appointment; this shipment goes to it once it accepts", "سجّل في صلة: وقّعوا تفويضه، وتُسلَّم إليه هذه الشحنة عند قبوله")
-            : tx("Your broker before: sign a new appointment; this shipment goes to it once it accepts", "مخلّصكم سابقاً: وقّعوا تفويضاً جديداً، وتُسلَّم إليه هذه الشحنة عند قبوله") })),
+            ? tx("Registered on Sila: sign its appointment. This shipment goes to it once it accepts", "سجّل في صلة: وقّعوا تفويضه، وتُسلَّم إليه هذه الشحنة عند قبوله")
+            : tx("Your broker before: sign a new appointment. This shipment goes to it once it accepts", "مخلّصكم سابقاً: وقّعوا تفويضاً جديداً، وتُسلَّم إليه هذه الشحنة عند قبوله") })),
           ...invited.map((id) => ({ p: { how: "wait" as const, id }, note: id === s.awaitingBroker
             ? mine.some((m) => m.broker === id && m.state === "requested")
-              ? tx("Invited, not on Sila yet: your signed appointment waits for their answer once they register, and this shipment with it", "مدعو ولم يسجّل بعد: ينتظر تفويضكم الموقّع ردّه عند تسجيله، ومعه هذه الشحنة")
-              : tx("Invited, not on Sila yet: this shipment waits for them until they register and you sign", "مدعو ولم يسجّل بعد: تنتظره هذه الشحنة حتى يسجّل وتوقّعوا")
-            : tx("Invited, not on Sila yet: this shipment can wait for them", "مدعو ولم يسجّل بعد: يمكن أن تنتظره هذه الشحنة") })),
+              ? tx("Invited, not on Sila yet. Your signed appointment and this shipment wait for it to register and accept.", "مدعو ولم يسجّل بعد. ينتظر تفويضكم الموقّع وهذه الشحنة أن يسجّل ويقبل.")
+              : tx("Invited, not on Sila yet. This shipment waits until it registers and you sign its appointment.", "مدعو ولم يسجّل بعد. تنتظر هذه الشحنة حتى يسجّل وتوقّعوا تفويضه.")
+            : tx("Invited, not on Sila yet. This shipment can wait for it.", "مدعو ولم يسجّل بعد. يمكن أن تنتظره هذه الشحنة.") })),
         // the one this shipment waits for, first
         ].sort((a, b) => Number(b.p.id === s.awaitingBroker) - Number(a.p.id === s.awaitingBroker)).map(({ p, note }) => card(p, note))}
         {!changing && (
         <div className={choice(on({ how: "invite" }))}>
           <button onClick={() => { setPick({ how: "invite" }); setArr(null); }} className="w-full text-start">
             <span className="block font-medium text-fg">{known.size ? tx("Add another broker", "أضيفوا مخلّصاً آخر") : tx("Add my broker", "أضيفوا مخلّصكم")}</span>
-            <span className="mt-0.5 block text-[12px] text-muted">{tx("By its e-mail: you sign its appointment; on Sila, it goes to it at once; not yet, Sila invites it, and this shipment waits for its answer once it registers", "ببريده: توقّعون تفويضه؛ إن كان في صلة يصله فوراً، وإلا تدعوه صلة وتنتظر هذه الشحنة ردّه عند تسجيله")}</span>
+            <span className="mt-0.5 block text-[12px] text-muted">{tx("Enter its e-mail and sign its appointment. If it is on Sila, the appointment reaches it at once. If not, Sila invites it, and this shipment waits until it registers and accepts.", "أدخلوا بريده ووقّعوا تفويضه. إن كان في صلة يصله التفويض فوراً، وإلا تدعوه صلة وتنتظر هذه الشحنة حتى يسجّل ويقبل.")}</span>
           </button>
           {on({ how: "invite" }) && (
             <div className="mt-2 w-full max-w-sm">
@@ -679,7 +679,7 @@ function BrokerModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => v
                 <div><label className={label} htmlFor="clr-email">{tx("Their e-mail", "بريدهم")}</label><input id="clr-email" autoComplete="off" type="email" value={arrNew.email} onChange={(e) => setArrNew({ ...arrNew, email: e.target.value })} className={cx(field, "ltr")} /></div>
                 <div><label className={label} htmlFor="clr-country">{tx("Country", "الدولة")}</label><select id="clr-country" value={arrNew.country} onChange={(e) => setArrNew({ ...arrNew, country: e.target.value })} className={field}><option value="" disabled>{tx("Choose", "اختاروا")}</option>{countriesBy(L).map(([k, v]) => <option key={k} value={k}>{L(v)}</option>)}</select></div>
               </>}
-              <p className="text-[12px] text-faint">{tx("They get their own link to name the broker; no account needed.", "يصلهم رابط خاص لتسمية المخلّص دون حاجة إلى حساب.")}</p>
+              <p className="text-[12px] text-faint">{tx("They get their own link to name the broker. No account needed.", "يصلهم رابط خاص لتسمية المخلّص دون حاجة إلى حساب.")}</p>
             </div>
           )}
         </>}
@@ -883,9 +883,9 @@ function CloseModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => vo
       <p className={cx("text-[13px] leading-relaxed text-muted", !deletes && "mb-3")}>{deletes
         ? tx("Nobody else has worked on this file yet, so it is deleted: its documents, requests and messages go, and its links stop working. Your company's papers stay on your account. This can't be undone.",
           "لم يعمل أحد غيركم على هذا الملف بعد، فيُحذف: تُحذف مستنداته وطلباته ورسائله، وتتوقف روابطه. وتبقى أوراق شركتكم في حسابكم. ولا يمكن التراجع عن ذلك.")
-        : bank ? tx(`${bank} holds this file's documents under its credit or collection: the file stays open until it settles them.`, `يحتفظ ${bank} بمستندات هذا الملف بموجب اعتماده أو تحصيله: يبقى الملف مفتوحاً حتى يسوّيها.`)
-        : k ? tx(`Letter of credit ${k.ref} stands until it is cancelled with ${seller}'s agreement (UCP 600 Art. 10(a)). ${byImporter ? `${issuer} sends the cancellation to ${seller}, and the file closes once ${issuer} records the credit cancelled.` : `Only ${L(me.st.orgs[s.importer]?.short ?? { en: "the importer", ar: "المستورد" })}, which applied for it, asks ${issuer} to cancel it.`}`,
-          `يبقى الاعتماد ${k.ref} قائماً حتى يُلغى بموافقة ${seller} (المادة 10(أ) من UCP 600). ${byImporter ? `يرسل ${issuer} الإلغاء إلى ${seller}، ويُغلق الملف حين يسجّل ${issuer} إلغاء الاعتماد.` : `لا يطلب إلغاءه من ${issuer} إلا ${L(me.st.orgs[s.importer]?.short ?? { en: "the importer", ar: "المستورد" })} التي تقدّمت بطلبه.`}`)
+        : bank ? tx(`${bank} holds this file's documents under its credit or collection. The file stays open until the bank settles them.`, `يحتفظ ${bank} بمستندات هذا الملف بموجب اعتماده أو تحصيله. ويبقى الملف مفتوحاً حتى يسوّيها البنك.`)
+        : k ? tx(`Letter of credit ${k.ref} stands until it is cancelled with ${seller}'s agreement . ${byImporter ? `${issuer} sends the cancellation to ${seller}, and the file closes once ${issuer} records the credit cancelled.` : `Only ${L(me.st.orgs[s.importer]?.short ?? { en: "the importer", ar: "المستورد" })}, which applied for the credit, can ask ${issuer} to cancel it.`}`,
+          `يبقى الاعتماد ${k.ref} قائماً حتى يُلغى بموافقة ${seller} . ${byImporter ? `يرسل ${issuer} الإلغاء إلى ${seller}، ويُغلق الملف حين يسجّل ${issuer} إلغاء الاعتماد.` : `لا يطلب إلغاءه من ${issuer} إلا المستورد ${L(me.st.orgs[s.importer]?.short ?? { en: "the importer", ar: "المستورد" })} الذي تقدّم بطلبه.`}`)
         : tx("Others have already worked on this file, so it stays in everyone's records as cancelled, with your reason. Its requests stop working and everyone on it is told.",
           "عمل آخرون على هذا الملف، فيبقى في سجلات الجميع ملغى مع السبب الذي تذكرونه. وتتوقف طلباته ويُبلَّغ كل أطرافه.")}</p>
       {!deletes && <>
@@ -1050,7 +1050,7 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
           <button disabled={!reason.trim()} onClick={() => { const v = reason.trim(); returnItem(me.actor, s.id, returnKey!, { en: v, ar: v }); setReturnKey(null); setReason(""); }} className={btn.danger}>{returning && amendable(me, returning) ? tx("Ask for it", "اطلبوه") : tx("Send back", "إعادة")}</button>
         </>}>
         <p className="mb-3 text-[12.5px] text-muted">{returning && amendable(me, returning)
-          ? tx("Your bank sees what you ask and issues the amendment; the supplier accepts or rejects it before it counts.", "يرى بنككم طلبكم ويصدر التعديل، ويقبله المورد أو يرفضه قبل أن يُعتدّ به.")
+          ? tx("Your bank sees what you ask and issues the amendment. The supplier accepts or rejects it before it counts.", "يرى بنككم طلبكم ويصدر التعديل، ويقبله المورد أو يرفضه قبل أن يُعتدّ به.")
           : (() => { const by = returning?.owner === me.org.id ? tx("You", "أنتم") : L(me.st.orgs[returning?.owner ?? ""]?.short ?? { en: "", ar: "" }); return tx(`${by} sees your reason on the checklist and sends a corrected version.`, `يرى ${by} السبب في قائمة المستندات ويرسل نسخة مصححة.`); })()}</p>
         <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={3} className={field} aria-label={returning && amendable(me, returning) ? tx("The change to the credit", "التغيير المطلوب في الاعتماد") : tx("What needs correcting", "ما المطلوب تصحيحه")} placeholder={returning && amendable(me, returning) ? tx("The change to the credit", "التغيير المطلوب في الاعتماد") : tx("What needs correcting", "ما المطلوب تصحيحه")} />
       </Modal>

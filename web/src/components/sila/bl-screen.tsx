@@ -178,7 +178,7 @@ function Editor({ s, st, org, person }: { s: Shipment; st: State; org: string; p
             : <Card className="space-y-2 px-5 py-4">
                 <label htmlFor="bl-decline" className="block text-[13px] font-medium">{tx("Why you decline it", "سبب الاعتذار")}</label>
                 <textarea id="bl-decline" rows={2} value={decline} onChange={(x) => setDecline(x.target.value)} className={field} />
-                <p className="text-[12px] text-muted">{tx("The bill stands as issued; the holder reads your reason.", "يبقى السند كما صدر، ويقرأ الحامل سببكم.")}</p>
+                <p className="text-[12px] text-muted">{tx("The bill stands as issued. The holder reads your reason.", "يبقى السند كما صدر، ويقرأ الحامل سببكم.")}</p>
                 <div className="flex gap-2"><button disabled={!decline.trim()} onClick={() => { endBlAmendment(actor, s.id, decline); setDecline(null); }} className={btn.primary}>{tx("Decline", "اعتذروا")}</button><button onClick={() => setDecline(null)} className={btn.secondary}>{tx("Cancel", "إلغاء")}</button></div>
               </Card>)}
           {(bl.state === "approved" || (bl.state === "checking" && early)) && (

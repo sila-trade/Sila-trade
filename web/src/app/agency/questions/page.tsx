@@ -19,7 +19,7 @@ export default function AgencyQuestions() {
   const tx = useTx();
   if (!me) return null;
   // (agencies only view on Sila: their questions are asked in their own system)
-  if (!agenciesAct()) return <PageHeader title={tx("Questions", "الأسئلة")} sub={tx("Your desk shows each file; you ask the importer's side in your own system.", "يعرض مكتبكم كل ملف؛ وتطرحون أسئلتكم على جهة المستورد في نظامكم.")} />;
+  if (!agenciesAct()) return <PageHeader title={tx("Questions", "الأسئلة")} sub={tx("Your desk shows each file. You ask the importer's side in your own system.", "يعرض مكتبكم كل ملف، وتطرحون أسئلتكم على جهة المستورد في نظامكم.")} />;
   return <Questions me={me} />;
 }
 

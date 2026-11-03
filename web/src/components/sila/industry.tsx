@@ -49,7 +49,7 @@ export function RecordIndustry({ s, me, open, onClose, basis: fixed }: { s: Ship
             {DUTY_BASES.filter((b) => exemptLines(me.st, s, b).length > 0).map((b) => <option key={b} value={b}>{L(DUTY_BASIS[b].row)}</option>)}
           </select></div>}
         {k === "industry"
-          ? <p className="text-[13px] text-muted">{tx(`Your certificate ${cert} covers ${lines.length} of the shipment's ${s.lines.length} lines. Apply to PAI with the shipment's documents; it sends the exemption to the customs system. Give its reference here: your broker claims it on the declaration.`,
+          ? <p className="text-[13px] text-muted">{tx(`Your certificate ${cert} covers ${lines.length} of the shipment's ${s.lines.length} lines. Apply to PAI with the shipment's documents. It sends the exemption to the customs system. Give its reference here: your broker claims it on the declaration.`,
             `تشمل شهادتكم ${cert} ${lines.length} من بنود الشحنة الـ${s.lines.length}. تقدّموا إلى الهيئة بمستندات الشحنة، فترسل الإعفاء إلى النظام الجمركي. أدخلوا مرجعه هنا: ويطلبه مخلّصكم في البيان.`)}</p>
           : x && <p className="text-[13px] text-muted">{L(x.hint)} {returned
             ? tx("Customs decides it on the export declaration. Give its number and day here: your broker claims it on the declaration.", "تقرّره الجمارك بموجب بيان التصدير. أدخلوا رقمه وتاريخه هنا: ويطلبه مخلّصكم في البيان.")

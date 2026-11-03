@@ -450,8 +450,8 @@ function consignedToBank(st: State, s: Shipment, bank: string) {
   const tr = TRANSPORT_ITEMS.map((t) => docOf(st, s, t)).find((d) => d?.consignee === bank), what = tr ? docOn(s, tr.type, "short") : b("transport document", "مستند النقل");
   const nm = orgName(st, bank), declined = s.collecting?.org === bank && s.collecting.answer === "declined";
   const msg = bank === s.bank && !declined
-    ? b(`The ${lowerFirst(what.en)} consigns the goods to ${nm.en}. A bank need not take delivery of goods consigned to it without its agreement (URC 522 Art. 10): ${nm.en} agrees by taking on the collection, and then releases them once paid.`, `يذكر ${what.ar} ${nm.ar} مرسلاً إليه البضاعة. ولا يلزم البنك استلام بضاعة مرسلة إليه دون موافقته (المادة 10 من URC 522): ويوافق ${nm.ar} بقبوله التحصيل، ثم يفرج عنها بعد السداد.`)
-    : b(`The ${lowerFirst(what.en)} consigns the goods to ${nm.en}, which ${declined ? "declined the collection" : "isn't the bank collecting it"}. It need not take delivery of them without its agreement (URC 522 Art. 10): have the carrier name ${s.bank ? orgName(st, s.bank).en : orgName(st, s.importer).en} as consignee instead, or agree it with ${nm.en}.`, `يذكر ${what.ar} ${nm.ar} مرسلاً إليه البضاعة، وهو ${declined ? "اعتذر عن التحصيل" : "ليس البنك المحصّل"}. ولا يلزمه استلامها دون موافقته (المادة 10 من URC 522): اطلبوا من الناقل تسمية ${s.bank ? orgName(st, s.bank).ar : orgName(st, s.importer).ar} مرسلاً إليه بدلاً منه، أو اتفقوا مع ${nm.ar}.`);
+    ? b(`The ${lowerFirst(what.en)} consigns the goods to ${nm.en}. A bank need not take delivery of goods consigned to it without its agreement. ${nm.en} agrees by taking on the collection, and then releases them once paid.`, `يذكر ${what.ar} ${nm.ar} مرسلاً إليه البضاعة. ولا يلزم البنك استلام بضاعة مرسلة إليه دون موافقته. ويوافق ${nm.ar} بقبوله التحصيل، ثم يفرج عنها بعد السداد.`)
+    : b(`The ${lowerFirst(what.en)} consigns the goods to ${nm.en}, which ${declined ? "declined the collection" : "isn't the bank collecting it"}. It need not take delivery of them without its agreement. Have the carrier name ${s.bank ? orgName(st, s.bank).en : orgName(st, s.importer).en} as consignee instead, or agree it with ${nm.en}.`, `يذكر ${what.ar} ${nm.ar} مرسلاً إليه البضاعة، وهو ${declined ? "اعتذر عن التحصيل" : "ليس البنك المحصّل"}. ولا يلزمه استلامها دون موافقته. اطلبوا من الناقل تسمية ${s.bank ? orgName(st, s.bank).ar : orgName(st, s.importer).ar} مرسلاً إليه بدلاً منه، أو اتفقوا مع ${nm.ar}.`);
   const ok = bank === s.bank && !declined;
   for (const p of [s.exporter, s.importer].filter((x) => !!st.orgs[x]))
     notify(st, wsOf(st, p), p, ok ? b(`Goods consigned to ${nm.en} · ${s.id}`, `بضاعة مرسلة إلى ${nm.ar} · ${s.id}`) : b(`Goods consigned to a bank that hasn't agreed · ${s.id}`, `بضاعة مرسلة إلى بنك لم يوافق · ${s.id}`), msg, fileHref(wsOf(st, p), s.id), { mail: ok ? "update" : "correction" });
@@ -2606,7 +2606,7 @@ export function cancelShipment(st: State, a: Actor, shipId: string, reason: stri
     const seller = orgName(st, s.exporter);
     addEvent(s, now(), b(`Cancellation of letter of credit ${k.ref} asked of ${orgName(st, issuer).en}: ${why.en}`, `طُلب من ${orgName(st, issuer).ar} إلغاء الاعتماد ${k.ref}: ${why.ar}`), nameOf(st, a), "applicant");
     notify(st, wsOf(st, issuer), issuer, b(`${orgName(st, a.org).en} asks you to cancel letter of credit ${k.ref} · ${s.id}`, `${orgName(st, a.org).ar} تطلب إلغاء الاعتماد ${k.ref} · ${s.id}`),
-      b(`${why.en}. Send the cancellation to ${seller.en} under your reference: the credit is cancelled once it agrees (UCP 600 Art. 10(a)).`, `${why.ar}. أرسلوا الإلغاء إلى ${seller.ar} بمرجعكم: يُلغى الاعتماد حين يوافق (المادة 10(أ) من UCP 600).`), fileHref(wsOf(st, issuer), s.id), { mail: "update" });
+      b(`${why.en}. Send the cancellation to ${seller.en} under your reference. The credit is cancelled once it agrees.`, `${why.ar}. أرسلوا الإلغاء إلى ${seller.ar} بمرجعكم. ويُلغى الاعتماد حين يوافق.`), fileHref(wsOf(st, issuer), s.id), { mail: "update" });
     audit(st, a, wsOf(st, a.org), b(`Asked for the cancellation of letter of credit ${k.ref} on ${s.id}`, `طلب إلغاء الاعتماد ${k.ref} في ${s.id}`));
     return;
   }
@@ -4649,7 +4649,7 @@ export function answerCollection(st: State, a: Actor, shipId: string, accept: bo
   s.collecting = { org: a.org, answer: accept ? "accepted" : "declined", at: t, by: a.person, ref: r, ...(accept ? {} : { reason: why }) };
   const goods = s.bankHold?.bank === a.org && !s.bankHold.released;
   if (accept) {
-    addEvent(s, t, goods ? b(`${bank.en} agreed to handle the collection${at}, and to the goods consigned to it (URC 522 Art. 10)`, `قبل ${bank.ar} التحصيل${at}، موافقاً على البضاعة المرسلة إليه (المادة 10 من URC 522)`) : b(`${bank.en} agreed to handle the collection${at}`, `قبل ${bank.ar} التحصيل${at}`), bank, "banks");
+    addEvent(s, t, goods ? b(`${bank.en} agreed to handle the collection${at}, and to the goods consigned to it`, `قبل ${bank.ar} التحصيل${at}، موافقاً على البضاعة المرسلة إليه`) : b(`${bank.en} agreed to handle the collection${at}`, `قبل ${bank.ar} التحصيل${at}`), bank, "banks");
     // the seller's documents go to it with the seller's collection instruction (URC 522 Art. 4): the seller gives it next
     const sel = orgName(st, s.exporter), owed = !s.collectionTerms;
     for (const p of [s.importer, s.exporter].filter((x) => !!st.orgs[x]))
@@ -4669,7 +4669,7 @@ export function answerCollection(st: State, a: Actor, shipId: string, accept: bo
   s.bank = undefined;
   addEvent(s, t, b(`${bank.en} declined the collection${at}: ${why}`, `اعتذر ${bank.ar} عن التحصيل${at}: ${why}`), bank, "banks");
   notify(st, "trade", s.importer, b(`${bank.en} declined the collection · ${s.id}`, `اعتذر ${bank.ar} عن التحصيل · ${s.id}`), b(`${r ? `Reference ${r}: ` : ""}${why}. Name another bank for it.${goods ? ` The goods are consigned to ${bank.en}: ${orgName(st, s.exporter).en} has the carrier name another consignee.` : ""}`, `${r ? `المرجع ${r}: ` : ""}${why}. سمّوا بنكاً آخر له.${goods ? ` والبضاعة مرسلة إلى ${bank.ar}: يطلب المورد ${orgName(st, s.exporter).ar} من الناقل تسمية مرسل إليه آخر.` : ""}`), `/trade/shipment/?id=${s.id}`, { mail: "update" });
-  const stray = goods ? b(` The goods are consigned to ${bank.en}, which hasn't agreed to them and need not take delivery (URC 522 Art. 10): have the carrier name another consignee.`, ` والبضاعة مرسلة إلى ${bank.ar} الذي لم يوافق عليها ولا يلزمه استلامها (المادة 10 من URC 522): اطلبوا من الناقل تسمية مرسل إليه آخر.`) : b("", "");
+  const stray = goods ? b(` The goods are consigned to ${bank.en}, which hasn't agreed to them and need not take delivery. Have the carrier name another consignee.`, ` والبضاعة مرسلة إلى ${bank.ar} الذي لم يوافق عليها ولا يلزمه استلامها. اطلبوا من الناقل تسمية مرسل إليه آخر.`) : b("", "");
   if (st.orgs[s.exporter]) notify(st, wsOf(st, s.exporter), s.exporter, b(`${bank.en} declined the collection · ${s.id}`, `اعتذر ${bank.ar} عن التحصيل · ${s.id}`), b(`Your documents go to the bank ${orgName(st, s.importer).en} names next.${stray.en}`, `تذهب مستنداتكم إلى البنك الذي يسمّيه المستورد ${orgName(st, s.importer).ar} تالياً.${stray.ar}`), fileHref(wsOf(st, s.exporter), s.id), { mail: goods ? "correction" : "update" });
   audit(st, a, "trade", b(`Declined the collection on ${s.id}${at}`, `اعتذر عن التحصيل في ${s.id}${at}`));
 }
@@ -5460,8 +5460,8 @@ export function recordDutyExempt(st: State, a: Actor, shipId: string, basis: Dut
   need(codes.length > 0 && codes.every((c) => may.includes(c)), "bad_lines", "Choose the file's goods lines it covers", "اختاروا بنود البضاعة في الملف التي يشملها");
   // foreign goods re-exported are exempt only if they come back within a year of it (Art. 105(2)); Kuwaiti goods any time
   const foreign = s.lines.some((l) => codes.includes(l.hs) && l.origin !== HOME.country);
-  need(basis !== "returned" || !foreign || Date.parse(day) >= Date.parse(t) - 365 * DAY, "over_a_year", "Foreign goods re-exported are exempt only if they return within a year of it (GCC Common Customs Law Art. 105(2))",
-    "لا تُعفى البضائع الأجنبية المعاد تصديرها إلا إذا عادت خلال سنة منه (قانون الجمارك الموحد، المادة 105(2))");
+  need(basis !== "returned" || !foreign || Date.parse(day) >= Date.parse(t) - 365 * DAY, "over_a_year", "Re-exported foreign goods are exempt only if they come back within a year of their export.",
+    "لا تُعفى البضائع الأجنبية المعاد تصديرها إلا إذا عادت خلال سنة من تصديرها.");
   need(basis !== "repaired" || (typeof added === "number" && Number.isFinite(added) && added > 0), "no_added", "Give the value the repair added, as its invoice states it", "أدخلوا القيمة التي أضافها الإصلاح، كما تذكرها فاتورته");
   const cert = basis === "industry" ? st.orgs[s.importer].industry!.ref : undefined;
   s.dutyExempt = { basis, ref: theirs, on: day, ...(cert ? { cert } : {}), codes, ...(basis === "repaired" ? { added } : {}), by: a.person, at: t };

@@ -333,7 +333,7 @@ export function againstTerms(st: Pick<State, "docs"> & Partial<Pick<State, "orgs
   // don't examine (UCP 600 Art. 22 a, b)
   if (lc && k && s.bulk && tr) rows.push({ label: b("Charter party", "مشارطة الإيجار"), ok: !!tr.charterParty,
     detail: tr.charterParty ? b(`The bill is subject to the charter party dated ${day(tr.charterParty)}`, `سند الشحن خاضع لمشارطة الإيجار المؤرخة ${dayAr(tr.charterParty)}`)
-      : b("The bill doesn't say it is subject to a charter party, as a charter party bill of lading does (UCP 600 Art. 22 a)", "لا يذكر سند الشحن أنه خاضع لمشارطة إيجار، كما يذكر سند الشحن الصادر بموجب مشارطة الإيجار (UCP 600، المادة 22 أ)"),
+      : b("The bill doesn't state that it is subject to a charter party, as a charter party bill of lading must", "لا يذكر سند الشحن أنه خاضع لمشارطة إيجار، كما يجب أن يذكر سند الشحن الصادر بموجب مشارطة إيجار"),
     docs: [tr.id] });
   // UCP 600 Art. 14 c: original transport documents are presented within 21 days of shipment, unless the credit sets another period
   if (lc && k && tr && presented) {

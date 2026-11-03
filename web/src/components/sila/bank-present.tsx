@@ -88,7 +88,7 @@ export function PresentToBank({ s, me, token, className }: { s: Shipment; me: Me
     return (
       <Card id="bank" className={className}>
         {/* (once the bank acted, the step above says what it did: here, when they went to it) */}
-        <CardHeader title={tx(`Presented to ${bank}`, `قُدّمت إلى ${bank}`)} sub={set.acts?.length && set.presentedAt && !set.replacedBy ? tx(`On ${fmtDate(set.presentedAt, "en")}`, `في ${fmtDate(set.presentedAt, "ar")}`) : `${setStanding(me, s, set, lang)}${by && !set.acts?.length ? tx(`; it examines them by ${fmtDate(by, "en")}`, `؛ ويفحصها بحلول ${fmtDate(by, "ar")}`) : ""}`}
+        <CardHeader title={tx(`Presented to ${bank}`, `قُدّمت إلى ${bank}`)} sub={set.acts?.length && set.presentedAt && !set.replacedBy ? tx(`On ${fmtDate(set.presentedAt, "en")}`, `في ${fmtDate(set.presentedAt, "ar")}`) : `${setStanding(me, s, set, lang)}${by && !set.acts?.length ? tx(`. It examines them by ${fmtDate(by, "en")}`, `، ويفحصها بحلول ${fmtDate(by, "ar")}`) : ""}`}
           action={<Link href={bankSetHref(me, s, set.id, token)} className={cx(btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}>{tx("Open", "افتحوا")}</Link>} />
         {/* the originals follow the scans by courier: the bank examines or presents them once it has them */}
         {canSendSetOriginals(st, s, me.actor, set) && <SendOriginalsForm s={s} me={me} set={set} />}
@@ -105,7 +105,7 @@ export function PresentToBank({ s, me, token, className }: { s: Shipment; me: Me
           : !lc && collectingOf(s)?.answer !== "accepted" ? tx(`They go to ${bank} once it agrees to handle the collection.`, `تُرسل إلى ${bank} بعد أن يقبل التحصيل.`)
           // (a collection's documents go with the seller's instruction, URC 522 Art. 4)
           : !lc && !s.collectionTerms ? tx(`They go to ${bank} with your collection instruction, below.`, `تُرسل إلى ${bank} مع تعليمات التحصيل أدناه.`)
-          : tx(`Each goes to ${bank} as it comes in; with the last one they are presented${lc ? ` under ${ref ?? "the credit"}` : " for collection"}, and ${lc ? "it checks them" : "it presents them to the buyer"}.${last ? ` Last day: ${fmtDate(last, "en")}.` : ""}`,
+          : tx(`Each goes to ${bank} as it comes in. With the last one they are presented${lc ? ` under ${ref ?? "the credit"}` : " for collection"}, and ${lc ? "it checks them" : "it presents them to the buyer"}.${last ? ` Last day: ${fmtDate(last, "en")}.` : ""}`,
             `يصل كل مستند إلى ${bank} عند وروده، ومع آخرها تُقدَّم ${lc ? `بموجب ${ref ?? "الاعتماد"}` : "للتحصيل"}، ${lc ? "فيفحصها" : "فيقدّمها إلى المشتري"}.${last ? ` آخر يوم: ${fmtDate(last, "ar")}.` : ""}`)} />
       {due?.held.length ? (
         <div className="border-t border-line px-5 py-3.5 text-[12.5px]">
@@ -113,7 +113,7 @@ export function PresentToBank({ s, me, token, className }: { s: Shipment; me: Me
             {due.held.map((r, i) => <li key={i} className="flex items-start gap-2 text-warn"><TriangleAlert className="mt-0.5 size-3.5 shrink-0" /><span><span className="font-medium">{L(r.label)}</span>: {L(r.detail)}</span></li>)}
           </ul>
           <p className="mt-2.5 text-muted">{due.held.every((r) => r.credit) ? tx(`Once the credit is amended they go to ${bank}. Or present them as they are: ${bank} decides whether to take them up.`, `بعد تعديل الاعتماد تُرسل إلى ${bank}. أو قدّموها كما هي، ويقرّر ${bank} قبولها.`)
-            : due.held.some((r) => r.credit) ? tx(`Correct the document, and ask ${buyerName} to have the credit amended for the rest; then they go to ${bank}. Or present them as they are: ${bank} decides whether to take them up.`, `صحّحوا المستند، واطلبوا من ${buyerName} تعديل الاعتماد في الباقي؛ ثم تُرسل إلى ${bank}. أو قدّموها كما هي، ويقرّر ${bank} قبولها.`)
+            : due.held.some((r) => r.credit) ? tx(`Correct the document, and ask ${buyerName} to have the credit amended for the rest. Then they go to ${bank}. Or present them as they are: ${bank} decides whether to take them up.`, `صحّحوا المستند، واطلبوا من ${buyerName} تعديل الاعتماد في الباقي، ثم تُرسل إلى ${bank}. أو قدّموها كما هي، ويقرّر ${bank} قبولها.`)
             : tx(`Correct the document and they go to ${bank} as corrected. Or present them as they are: ${bank} decides whether to take them up.`, `صحّحوا المستند فتُرسل إلى ${bank} مصحّحة. أو قدّموها كما هي، ويقرّر ${bank} قبولها.`)}</p>
           {can && termsLine}
           {can && <button onClick={() => setSigning(true)} className={cx(btn.secondary, "mt-3")}><Send className="size-4 rtl:-scale-x-100" />{eblGoes ? tx("Present them as they are, with the eBL", "قدّموها كما هي مع سند الشحن الإلكتروني") : tx("Present them as they are", "قدّموها كما هي")}</button>}
@@ -156,7 +156,7 @@ export function ComingToBank({ s, me }: { s: Shipment; me: Me }) {
   return (
     <Card className="mt-6">
       <CardHeader title={s.payment === "lc" ? tx("Documents under the credit", "المستندات بموجب الاعتماد") : tx("Documents for collection", "مستندات التحصيل")}
-        sub={tx(`${inNow} of ${calls.length} in. Each reaches you as it comes in; with the last, they are presented to you${s.payment === "lc" ? ", and your examination runs from then" : ""}.`, `وصل ${inNow} من ${calls.length}. يصلكم كل مستند عند وروده، ومع آخرها تُقدَّم إليكم${s.payment === "lc" ? "، ويبدأ فحصكم من حينها" : ""}.`)} />
+        sub={tx(`${inNow} of ${calls.length} in. Each reaches you as it comes in. With the last, they are presented to you${s.payment === "lc" ? ", and your examination runs from then" : ""}.`, `وصل ${inNow} من ${calls.length}. يصلكم كل مستند عند وروده، ومع آخرها تُقدَّم إليكم${s.payment === "lc" ? "، ويبدأ فحصكم من حينها" : ""}.`)} />
       <Calls s={s} me={me} />
     </Card>
   );

@@ -247,7 +247,7 @@ export default function Organisations() {
       </Modal>
       <Modal open={!!remove} onClose={() => setRemove(null)} title={tx(`Remove ${remove ? L(remove.short) : ""} from Sila?`, `إزالة ${remove ? L(remove.short) : ""} من صلة؟`)}
         footer={<><button onClick={() => setRemove(null)} className={btn.secondary}>{tx("Cancel", "إلغاء")}</button><button disabled={!why.trim()} onClick={() => { if (remove) removeOrg(me.actor, remove.id, why); setRemove(null); }} className={btn.danger}>{tx("Remove", "إزالة")}</button></>}>
-        <p className="mb-3 text-[13px] text-muted">{tx("It goes from every list. Its people's access and its links end, and its own files are cancelled; everyone on them is told. Its e-mail can register again.", "تختفي من كل القوائم، وتنتهي صلاحيات موظفيها وروابطها، وتُلغى ملفاتها ويُبلَّغ كل من عليها. ويمكن لبريدها التسجيل من جديد.")}</p>
+        <p className="mb-3 text-[13px] text-muted">{tx("It goes from every list. Its people's access and its links end, and its own files are cancelled. Everyone on them is told. Its e-mail can register again.", "تختفي من كل القوائم، وتنتهي صلاحيات موظفيها وروابطها، وتُلغى ملفاتها ويُبلَّغ كل من عليها. ويمكن لبريدها التسجيل من جديد.")}</p>
         <label className={label} htmlFor="o-rm">{tx("Reason", "السبب")}</label>
         <input id="o-rm" value={why} onChange={(e) => setWhy(e.target.value)} className={field} placeholder={tx("e.g. Registered by mistake", "مثال: سُجّلت بالخطأ")} />
       </Modal>

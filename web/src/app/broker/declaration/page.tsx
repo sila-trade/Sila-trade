@@ -144,7 +144,7 @@ function Inner() {
   const steps: { now: string; done: string; hint: string; meta?: React.ReactNode; body?: React.ReactNode }[] = [
     {
       now: tx("Approve and sign", "الاعتماد والتوقيع"), done: tx("Approved and signed", "اعتُمد ووُقّع"),
-      hint: tx("Sila fills it in from the checked documents; a licensed broker checks it and signs.", "تملؤه صلة من المستندات المفحوصة، ويراجعه مخلّص مرخّص ويوقّع."),
+      hint: tx("Sila fills it in from the checked documents. A licensed broker checks it and signs.", "تملؤه صلة من المستندات المفحوصة، ويراجعه مخلّص مرخّص ويوقّع."),
       meta: d.approvedBy && <>{who(d.approvedBy)} · {when(d.approvedAt)}</>,
       body: me.licensed
         ? <>{refusals(toPrepare).length ? <p className="text-muted">{L(refusals(toPrepare)[0].reason)}</p>

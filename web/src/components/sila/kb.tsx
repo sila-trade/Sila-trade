@@ -163,7 +163,7 @@ function Line({ code }: { code: string }) {
 
       {r.antiDumping.length > 0 && r.antiDumping.map((m) => (
         <Card key={m.law}>
-          <CardHeader title={tx("Anti-dumping duty", "رسم مكافحة الإغراق")} sub={<>{L(measureSaid(m, fmtDate))}{m.only ? <>{tx("; ", "؛ ")}{L(m.only)}</> : null} · <Cites cs={cite(m.law)} /></>} />
+          <CardHeader title={tx("Anti-dumping duty", "رسم مكافحة الإغراق")} sub={<>{L(measureSaid(m, fmtDate))}{m.only ? <>{tx("; ", "، ")}{L(m.only)}</> : null} · <Cites cs={cite(m.law)} /></>} />
           <div className="divide-y divide-line">
             {Object.entries(m.origins).map(([c, o]) => (
               <div key={c} className="px-5 py-3 text-[12.5px]">
@@ -197,7 +197,7 @@ function Line({ code }: { code: string }) {
             {r.groups.map(({ group: g, accepts }) => (
               <li key={g.id} className="px-5 py-3 text-[12.5px]">
                 <div className="font-medium text-fg">{L(g.goods)} <span className="font-normal text-muted">· {L(BODY[g.agency as keyof typeof BODY] ? bodyName(g.agency as never) : b(g.agency, g.agency))}</span></div>
-                {accepts.length ? <div className="mt-0.5 text-muted">{tx("Accepts", "تقبل")}: {accepts.map(L).join(tx("; ", "؛ "))}</div> : null}
+                {accepts.length ? <div className="mt-0.5 text-muted">{tx("Accepts", "تقبل")}: {accepts.map(L).join(tx("; ", "، "))}</div> : null}
                 {g.tests.length > 0 && <ul className="mt-1 list-disc space-y-0.5 ps-5 text-muted">{g.tests.map((t, i) => <li key={i}>{L(t.what)}{t.cite?.length ? <> <Cites cs={t.cite} /></> : null}</li>)}</ul>}
                 {g.note && <div className="mt-1 text-faint">{L(g.note)}</div>}
               </li>

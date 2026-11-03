@@ -129,7 +129,7 @@ export function GoodsCard({ s, me }: { s: Shipment; me: Me }) {
         <ValueAndDuty v={v} est={est} trader said={said} />
         {unbacked > 0 && (claim!.state === "fail"
           ? <p className="mt-1.5 flex items-start gap-1.5 text-bad"><TriangleAlert className="mt-0.5 size-3.5 shrink-0" />{tx(`The duty-free claim isn't met (${claim!.problems.map((x) => x.en).join("; ")}): about ${fmtFils(unbacked, "en")} at the tariff's rates.`, `لم يثبت الإعفاء (${claim!.problems.map((x) => x.ar).join("؛ ")}): نحو ${fmtFils(unbacked, "ar")} بأسعار التعرفة.`)}</p>
-          : <p className="mt-1.5 text-muted">{tx(`None once the certificate of origin backs the duty-free claim; about ${fmtFils(unbacked, "en")} otherwise.`, `لا رسوم بعد أن تثبت شهادة المنشأ الإعفاء؛ ونحو ${fmtFils(unbacked, "ar")} دونها.`)}</p>)}
+          : <p className="mt-1.5 text-muted">{tx(`None once the certificate of origin backs the duty-free claim. About ${fmtFils(unbacked, "en")} otherwise.`, `لا رسوم بعد أن تثبت شهادة المنشأ الإعفاء، ونحو ${fmtFils(unbacked, "ar")} دونها.`)}</p>)}
         {s.declaration.duty && (
           <div className="mt-2 flex items-baseline justify-between gap-3"><span className="text-muted">{tx("The customs system's figure", "رقم النظام الجمركي")}</span><span className="tabular-nums text-fg">{fmtFils(s.declaration.duty.amount, lang)}</span></div>
         )}

@@ -90,7 +90,7 @@ export function LawCorpus() {
       )}
       {view === "instruments" && !open && (
         <Card>
-          <CardHeader title={tx("Instruments", "التشريعات")} count={INSTRUMENTS.length} sub={tx(`${held.length} held article by article; the rest cited from their publisher`, `${held.length} محفوظة مادةً مادة؛ والباقي مذكور من ناشره`)} />
+          <CardHeader title={tx("Instruments", "التشريعات")} count={INSTRUMENTS.length} sub={tx(`${held.length} held article by article. The rest cited from their publisher`, `${held.length} محفوظة مادةً مادة، والباقي مذكور من ناشره`)} />
           <GroupList label={tx("Kinds of instrument", "أنواع التشريعات")} onOpen={setOpen} groups={kinds.map((k) => {
             const n = k.of.filter((i) => i.text !== "reference").length;
             return { key: k.key, name: L(k.name), count: k.of.length, sub: n ? tx(`${n} held article by article`, `${n} محفوظة مادةً مادة`) : undefined };

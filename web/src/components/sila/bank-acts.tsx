@@ -206,7 +206,7 @@ function ReceiveOriginalsForm({ s, me, set }: { s: Shipment; me: Me; set: BankSe
               </select>
             </li>) : null; })}
         </ul>
-        <p className="mt-1.5 text-[12px] text-muted">{tx("The seller hears it at once; you present the documents as you received them.", "يُبلَّغ البائع فوراً، وتقدّمون المستندات كما وصلتكم.")}</p>
+        <p className="mt-1.5 text-[12px] text-muted">{tx("The seller hears it at once. You present the documents as you received them.", "يُبلَّغ البائع فوراً، وتقدّمون المستندات كما وصلتكم.")}</p>
       </details>}
       <div className="mt-3 max-w-sm"><label className={label} htmlFor={`or-${set.id}`}>{tx("Your reference (optional)", "مرجعكم (اختياري)")}</label><input id={`or-${set.id}`} value={ref} maxLength={80} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr")} /></div>
       <button onClick={() => receiveOriginals(me.actor, s.id, set.id, ref.trim(), short)} className={cx(btn.primary, "mt-3")}>{short.length ? tx("Record them received and advise the seller", "سجّلوا الاستلام وأبلغوا البائع") : tx("Record them received", "سجّلوا الاستلام")}</button>
@@ -481,7 +481,7 @@ export function CollectionTerms({ s, me }: { s: Shipment; me: Me }) {
   const opt = (on: boolean, pick: () => void, text: string) => <button type="button" onClick={pick} aria-pressed={on} className={cx(on ? btn.primary : btn.secondary, "px-3 py-1.5")}>{text}</button>;
   return (
     <Card id="collection" className="mt-6">
-      <CardHeader title={tx("Collection instruction", "تعليمات التحصيل")} sub={can && (!k || editing) ? tx(`Your documents go to ${bank} with it.`, `تُرسل مستنداتكم إلى ${bank} معها.`) : can ? tx(`Given ${fmtDate(k!.at, "en")}; it goes to ${bank} with your documents.`, `أُعطيت في ${fmtDate(k!.at, "ar")}، وتُرسل إلى ${bank} مع مستنداتكم.`) : tx(`Given ${fmtDate(k!.at, "en")}; it went with your documents.`, `أُعطيت في ${fmtDate(k!.at, "ar")}، وأُرسلت مع مستنداتكم.`)}
+      <CardHeader title={tx("Collection instruction", "تعليمات التحصيل")} sub={can && (!k || editing) ? tx(`Your documents go to ${bank} with it.`, `تُرسل مستنداتكم إلى ${bank} معها.`) : can ? tx(`Given ${fmtDate(k!.at, "en")}. It goes to ${bank} with your documents.`, `أُعطيت في ${fmtDate(k!.at, "ar")}، وتُرسل إلى ${bank} مع مستنداتكم.`) : tx(`Given ${fmtDate(k!.at, "en")}. It went with your documents.`, `أُعطيت في ${fmtDate(k!.at, "ar")}، وأُرسلت مع مستنداتكم.`)}
         action={k && can && !editing ? <button onClick={() => setEditing(true)} className={cx(btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}>{tx("Change", "غيّروا")}</button> : undefined} />
       {can && (!k || editing) ? (
         <div className="space-y-4 px-5 py-4 text-[13px]">
@@ -757,7 +757,7 @@ export function GoodsAtBank({ s, me }: { s: Shipment; me: Me }) {
             // release is the bank's to give early if it chooses, never the screen's lead)
             // (when is the bank's call: usually once the importer has settled, earlier against a trust receipt, say; the
             // owner, 31 October: Sila makes no judgement for the parties)
-            : tx(`They go to ${imp} with the documents, usually once it has ${s.payment === "lc" ? "settled under the credit" : s.collection === "da" ? "accepted the draft" : "paid"}; when is your call. ${endorse ? "You endorse the bill of lading to it" : "You give the carrier your release"}, and ${s.mode === "land" ? "the carrier delivers on it" : "the carrier's agent issues the delivery order on it"}.`,
+            : tx(`They go to ${imp} with the documents, usually once it has ${s.payment === "lc" ? "settled under the credit" : s.collection === "da" ? "accepted the draft" : "paid"}. When is your call. ${endorse ? "You endorse the bill of lading to it" : "You give the carrier your release"}, and ${s.mode === "land" ? "the carrier delivers on it" : "the carrier's agent issues the delivery order on it"}.`,
               `تذهب إلى ${imp} مع المستندات، عادةً بعد ${s.payment === "lc" ? "تسويتها بموجب الاعتماد" : s.collection === "da" ? "قبولها الكمبيالة" : "سدادها"}، والتوقيت قراركم. ${endorse ? "تظهّرون سند الشحن إليها" : "تعطون الناقل إفراجكم"}، ${s.mode === "land" ? "ويسلّم الناقل بناءً عليه" : "ويصدر وكيل الناقل إذن التسليم بناءً عليه"}.`)}</p>
           {ended && <div className="space-y-1.5">
             <label className="flex cursor-pointer items-center gap-2.5"><input type="radio" name="gr-to" checked={!elsewhere} onChange={() => setElsewhere(false)} className="size-4 accent-sea-500" />{tx(`To ${imp0}`, `إلى ${imp0}`)}</label>
@@ -801,7 +801,7 @@ export function AmendmentAnswer({ s, me }: { s: Shipment; me: Me }) {
   return (
     <Card id="amendment" className="mt-6 px-5 py-4">
       <h2 className="text-[15px] font-semibold">{tx(`Amendment ${d.amendment!.no} to letter of credit ${d.number}`, `التعديل ${d.amendment!.no} على الاعتماد ${d.number}`)}</h2>
-      <p className="mt-1 text-[13px] text-muted">{tx(`From ${bank}. Accept it and your documents follow the amended credit; reject it and the credit stands as it was.`, `من ${bank}. إن قبلتموه تتبع مستنداتكم الاعتماد المعدّل، وإن رفضتموه يبقى الاعتماد كما كان.`)}</p>
+      <p className="mt-1 text-[13px] text-muted">{tx(`From ${bank}. Accept it and your documents follow the amended credit. Reject it and the credit stands as it was.`, `من ${bank}. إن قبلتموه تتبع مستنداتكم الاعتماد المعدّل، وإن رفضتموه يبقى الاعتماد كما كان.`)}</p>
       {changed.length > 0 && <ul className="mt-2 space-y-0.5 text-[13px]">{changed.map((c) => <li key={c.label}><span className="text-muted">{c.label}:</span> {c.was} → <span className="font-medium">{c.now}</span></li>)}</ul>}
       <div className="mt-3 flex flex-wrap gap-2">
         <button onClick={() => setAccept(true)} className={btn.primary}>{tx("Accept", "قبول")}</button>
@@ -970,7 +970,7 @@ export function CollectionSteps({ s, me, token }: { s: Shipment; me: Me; token?:
     { name: tx(`Present them to ${imp} ${lowerFirst(toPay)}`, `قدّموها إلى ${imp} ${toPay}`), done: tx(`Presented to ${imp}`, `قُدّمت إلى ${imp}`),
       state: act("presented") ? "done" : tookOn && next.includes("presented") ? "current" : ended ? "skipped" : "later", meta: line(act("presented")),
       hint: tx(`You upload your ${requestName(s).en}, as your system issues it: it presents them to ${imp}.`, `ترفعون ${requestName(s).ar} كما يصدره نظامكم: فهو تقديمها إلى ${imp}.`),
-      body: set && <><p className="text-muted">{tx(`${imp} gets the ${set.docs.length} documents with your request. It ${da ? "signs the draft at your bank" : "pays through your bank, as your request says,"} and marks it in Sila; you confirm it and release the documents. Or it refuses them with its reasons.`, `تصل المستندات (${arDocs(set.docs.length)}) إلى المستورد ${imp} مع طلبكم. ${da ? "فيوقّع الكمبيالة لدى بنككم" : "فيسدّد عبر بنككم كما يذكر طلبكم"} ويعلّم ذلك في صلة، فتؤكّدونه وتفرجون عن المستندات. أو يرفضها مع أسبابه.`)}</p>{canSendAdvice(st, s, me.actor, set) && !act("presented") && <SendAdvice s={s} me={me} set={set} bare />}</> },
+      body: set && <><p className="text-muted">{tx(`${imp} gets the ${set.docs.length} documents with your request. It ${da ? "signs the draft at your bank" : "pays through your bank, as your request says,"} and marks it in Sila. You confirm it and release the documents. Or it refuses them with its reasons.`, `تصل المستندات (${arDocs(set.docs.length)}) إلى المستورد ${imp} مع طلبكم. ${da ? "فيوقّع الكمبيالة لدى بنككم" : "فيسدّد عبر بنككم كما يذكر طلبكم"} ويعلّم ذلك في صلة، فتؤكّدونه وتفرجون عن المستندات. أو يرفضها مع أسبابه.`)}</p>{canSendAdvice(st, s, me.actor, set) && !act("presented") && <SendAdvice s={s} me={me} set={set} bare />}</> },
     da ? { name: tx(`${owns(imp)} acceptance of the draft`, `قبول ${imp} للكمبيالة`), done: tx("Draft accepted, documents released", "قُبلت الكمبيالة وأُفرج عن المستندات"),
       state: act("accepted") ? "done" : tookOn && next.includes("accepted") ? "current" : ended ? "skipped" : "later",
       meta: line(act("accepted") ?? ended), hint: tx("You release the documents against the importer's acceptance of the draft, with its maturity date.", "تفرجون عن المستندات مقابل قبول المستورد للكمبيالة، مع تاريخ استحقاقها."),
@@ -1019,7 +1019,7 @@ function AnswerCollection({ s, me }: { s: Shipment; me: Me }) {
   return (
     <div className="space-y-3">
       <p className="text-muted">{tx(`${sel} sends its documents through you to ${imp}, ${s.collection === "da" ? "against acceptance of a draft" : "against payment"}.`, `يرسل المورد ${sel} مستنداته عبركم إلى المستورد ${imp}، ${s.collection === "da" ? "مقابل قبول كمبيالة" : "مقابل الدفع"}.`)}</p>
-      {s.bankHold?.bank === me.org.id && <p className="text-fg">{tx("The goods are consigned to you: the transport document names you as consignee, and the carrier delivers them only on your release. Agreeing to handle the collection is your agreement to that (URC 522 Art. 10); declining leaves them consigned to you without it.", "البضاعة مرسلة إليكم: يذكركم مستند النقل مرسلاً إليه، ولا يسلّمها الناقل إلا بإفراجكم. وقبولكم التحصيل موافقة على ذلك (المادة 10 من URC 522)، والاعتذار يتركها مرسلة إليكم دون موافقتكم.")}</p>}
+      {s.bankHold?.bank === me.org.id && <p className="text-fg">{tx("The goods are consigned to you. The transport document names you as consignee, so the carrier delivers them only on your release. By handling the collection, you agree to that. If you decline, they stay consigned to you without your agreement.", "البضاعة مرسلة إليكم. يذكركم مستند النقل مرسلاً إليه، فلا يسلّمها الناقل إلا بإفراجكم. وبقبولكم التحصيل توافقون على ذلك. وإن اعتذرتم تبقى مرسلة إليكم دون موافقتكم.")}</p>}
       {declining && <div><label className={label} htmlFor="col-why">{tx(`Why you decline it (${imp} reads this)`, `سبب الاعتذار (يقرؤه المستورد ${imp})`)}</label><textarea id="col-why" rows={3} value={why} onChange={(e) => setWhy(e.target.value)} className={field} /></div>}
       <div className="flex flex-wrap gap-2">
         {!declining ? <>

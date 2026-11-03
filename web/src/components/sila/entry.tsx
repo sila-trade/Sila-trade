@@ -530,7 +530,7 @@ function Fields({ type, value, onChange, s, st, doubt, filled, by }: { type: Doc
             </select><Check k="rules" /></div>
           {date("latestShipment", tx("Latest shipment date", "آخر موعد للشحن"))}
           {date("validUntil", tx("Expiry", "تاريخ الانتهاء"))}
-          {num("tolerance", tx("Tolerance on the amount, % either way (10 for \"about\"; empty if none)", "التفاوت في المبلغ، % زيادةً أو نقصاً (10 لعبارة \"حوالي\"، وفارغ إن لم يذكر)"))}
+          {num("tolerance", tx("Tolerance on the amount, % either way (10 for \"about\". Empty if none)", "التفاوت في المبلغ، % زيادةً أو نقصاً (10 لعبارة \"حوالي\"، وفارغ إن لم يذكر)"))}
           <div><label htmlFor="e-partials" className={label}>{tx("Partial shipments (field 43P)", "الشحن الجزئي (الحقل 43P)")}</label>
             <select id="e-partials" value={value.partials ?? ""} onChange={(e) => set({ partials: (e.target.value || undefined) as Entered["partials"] })} className={cx(field, d("partials"))}>
               <option value="">{tx("Not stated: allowed", "غير مذكور: جائز")}</option>

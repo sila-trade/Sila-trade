@@ -45,8 +45,8 @@ export function SurrenderAnswer({ s, me, doc, bare }: { s: Shipment; me: Me; doc
     <div className="space-y-2">
       {/* (bare: on the page whose lead step already says it, the card keeps its title and its buttons) */}
       {!bare && <p className="text-[12.5px] text-muted">{paper
-        ? tx(`${name(ask.by)} asks for paper originals in place of the eBL. Issue the paper bill to them and the eBL ends; or keep it electronic, saying why.`, `يطلب ${partAr(s, ask.by, me.st.orgs[ask.by]?.kind)} ${name(ask.by)} أصولاً ورقية بدلاً من سند الشحن الإلكتروني. أصدروا سند الشحن الورقي إليها فينتهي السند الإلكتروني، أو أبقوه إلكترونياً مع ذكر السبب.`)
-        : tx(`${name(ask.by)} surrendered the eBL to you for delivery. Accept it once your charges are settled and issue the delivery order; or refuse it, saying why.`, `سلّم ${partAr(s, ask.by, me.st.orgs[ask.by]?.kind)} ${name(ask.by)} سند الشحن الإلكتروني إليكم لاستلام البضاعة. اقبلوه بعد تسوية رسومكم وأصدروا إذن التسليم، أو ارفضوه مع ذكر السبب.`)}</p>}
+        ? tx(`${name(ask.by)} asks for paper originals in place of the eBL. Issue the paper bill to them and the eBL ends. Or keep it electronic, saying why.`, `يطلب ${partAr(s, ask.by, me.st.orgs[ask.by]?.kind)} ${name(ask.by)} أصولاً ورقية بدلاً من سند الشحن الإلكتروني. أصدروا سند الشحن الورقي إليها فينتهي السند الإلكتروني، أو أبقوه إلكترونياً مع ذكر السبب.`)
+        : tx(`${name(ask.by)} surrendered the eBL to you for delivery. Accept it once your charges are settled and issue the delivery order. Or refuse it, saying why.`, `سلّم ${partAr(s, ask.by, me.st.orgs[ask.by]?.kind)} ${name(ask.by)} سند الشحن الإلكتروني إليكم لاستلام البضاعة. اقبلوه بعد تسوية رسومكم وأصدروا إذن التسليم، أو ارفضوه مع ذكر السبب.`)}</p>}
       {refusing ? (
         <div className="space-y-2">
           <textarea aria-label={tx("Why", "السبب")} rows={2} value={why} onChange={(x) => setWhy(x.target.value)} className={field}

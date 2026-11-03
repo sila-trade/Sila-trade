@@ -28,7 +28,7 @@ export function useLineFacts() {
   return (l: KwLine) => [
     l.rate === null ? tx("specific duty", "رسوم نوعية") : l.rate === 0 ? tx("free of duty", "معفاة من الرسوم") : tx(`${l.rate}% duty`, `رسوم ${l.rate}%`),
     // (which agencies release the goods: not in the MVP, with no agency on Sila)
-    agenciesOn() && l.agencies.length ? `${tx("released by", "تُفرج عنه")} ${agencyNames(l.agencies).map(L).join(tx("; ", "؛ "))}` : "",
+    agenciesOn() && l.agencies.length ? `${tx("released by", "تُفرج عنه")} ${agencyNames(l.agencies).map(L).join(tx("; ", "، "))}` : "",
     conformityOf(l) ? L(conformityOf(l)!) : "",
     // (the licences the importer gets before shipping, while the agencies aren't on Sila to show them)
     ...(agenciesOn() ? [] : permitsFor(l).map(L)),

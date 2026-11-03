@@ -192,7 +192,7 @@ export function OwnChecks({ me, onLink, s }: { me: Me; onLink?: boolean; s?: Shi
               try { setLetter((await uploadChosen(xs)).up); } catch { setFailed(true); }
             }} />
             {failed && <p className="text-[12px] text-bad">{tx("The file didn't upload. Try again.", "لم يُرفع الملف. حاولوا مرة أخرى.")}</p>}
-            <p className="text-[12px] text-muted">{tx("Sila checks the letter as it checked your first account's; the account is used once it stands. The one you were verified with stays.", "تتحقق صلة من الخطاب كما تحققت من خطاب حسابكم الأول، ويُستخدم الحساب بعد ثبوته. ويبقى الحساب الذي وُثّقتم به.")}</p>
+            <p className="text-[12px] text-muted">{tx("Sila checks the letter as it checked your first account's. The account is used once it stands. The one you were verified with stays.", "تتحقق صلة من الخطاب كما تحققت من خطاب حسابكم الأول، ويُستخدم الحساب بعد ثبوته. ويبقى الحساب الذي وُثّقتم به.")}</p>
             <div className="flex flex-wrap gap-2">
               <button disabled={!iban.trim() || !letter} onClick={() => { addAccount(me.actor, iban.trim(), bank.trim(), asDoc(letter!)); setOpen(false); setIban(""); setBank(""); setLetter(null); }} className={btn.primary}>{tx("Add the account", "أضيفوا الحساب")}</button>
               <button onClick={() => setOpen(false)} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>

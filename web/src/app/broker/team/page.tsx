@@ -21,7 +21,7 @@ export default function Team() {
   return (
     <>
       <PageHeader title={tx("Team", "الفريق")}
-        sub={tx("Anyone on the team prepares declarations; a licensed broker approves them.", "يُعدّ أي عضو في الفريق البيانات، ويعتمدها مخلّص مرخّص.")} />
+        sub={tx("Anyone on the team prepares declarations. A licensed broker approves them.", "يُعدّ أي عضو في الفريق البيانات، ويعتمدها مخلّص مرخّص.")} />
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
         <Card className="h-fit xl:col-span-2">
           <CardHeader title={L(me.org.name)} />

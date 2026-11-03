@@ -128,7 +128,7 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
             {/* another party's document, added because it won't send it in Sila: recorded as received from it outside Sila */}
             {it.owner !== me.org.id && <div className="mt-1.5 text-[12px] font-medium text-fg">{tx(`${owns(L(me.st.orgs[it.owner]?.short ?? { en: "Its sender", ar: "مرسله" }))} document, as you received it outside Sila. It is recorded as added by you for them, not signed by them.`, `مستند ${L(me.st.orgs[it.owner]?.short ?? { en: "", ar: "مرسله" })} كما استلمتموه خارج صلة. يُسجَّل أنكم أضفتموه عنهم، دون توقيعهم.`)}</div>}
             {/* what is still open before this document (procedure.ts flags): sending it now is the sender's call */}
-            {submitOpen(me.st, s, me.actor, it).map((x, i) => <div key={i} className="mt-1.5 text-[12px] font-medium text-warn">{L(x.reason)}. {tx("You can send it now; the file records this.", "يمكنكم إرساله الآن، ويسجّل الملف ذلك.")}</div>)}
+            {submitOpen(me.st, s, me.actor, it).map((x, i) => <div key={i} className="mt-1.5 text-[12px] font-medium text-warn">{L(x.reason)}. {tx("You can send it now. The file records this.", "يمكنكم إرساله الآن، ويسجّل الملف ذلك.")}</div>)}
           </div>
 
           {phase === "choose" && (

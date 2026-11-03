@@ -83,7 +83,7 @@ export function Lookup({ files: visible, Row, examples }: { files: Shipment[]; R
                     <span className="min-w-0 flex-1 text-[13px]"><span className="font-medium">{L(DOC[d.type].name)}</span> · <span className="ltr font-mono text-[12px]">{d.number}</span> · {L(st.orgs[d.submittedBy]?.short ?? { en: "", ar: "" })}</span>
                     {shared.some((x) => x.id === d.shipment) || !d.shipment
                       ? <button onClick={() => setView(d.id)} className={cx(btn.ghost, "px-2.5 py-1.5")}>{tx("View", "عرض")}</button>
-                      : <span className="text-[12px] text-faint">{agency ? tx("Genuine; file not sent to you", "أصلي؛ الملف غير مرسل إليكم") : tx("Genuine; file not sent to customs", "أصلي؛ الملف غير مرسل إلى الجمارك")}</span>}
+                      : <span className="text-[12px] text-faint">{agency ? tx("Genuine. File not sent to you", "أصلي، الملف غير مرسل إليكم") : tx("Genuine. File not sent to customs", "أصلي، الملف غير مرسل إلى الجمارك")}</span>}
                   </li>
                 ))}
               </ul>
