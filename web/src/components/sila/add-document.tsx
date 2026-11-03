@@ -38,7 +38,7 @@ function roleOn(s: Shipment, me: Me): FileRole | undefined {
  */
 /** `replace`: a document the company added before, to send a new version of (it opens straight on its type). `send`: a
  * document of one type that goes by its own command (a bank's advice), opened straight on that type. */
-export type SendAs = { type: DocType; act: string; title: string; fields: { label: string; value: string; mono?: boolean }[]; run: (file?: DocFile, entered?: Entered) => void };
+export type SendAs = { type: DocType; act: string; title: string; /** the document as this file names it, and what it is, where the type's own words don't fit */ name?: string; about?: string; fields: { label: string; value: string; mono?: boolean }[]; run: (file?: DocFile, entered?: Entered) => void };
 export function AddDocument({ s, me, open, onClose, onSubmit, replace, send }: { s: Shipment; me: Me; open: boolean; onClose: () => void; onSubmit?: (key: string) => void; replace?: Doc; send?: SendAs }) {
   const { L, lang } = useT();
   const tx = useTx();
@@ -132,8 +132,8 @@ export function AddDocument({ s, me, open, onClose, onSubmit, replace, send }: {
           <div className="space-y-4">
             {!replace && !send && <button onClick={back} className="inline-flex items-center gap-1 text-[12.5px] font-medium text-accent-text"><ArrowLeft className="size-3.5 rtl:-scale-x-100" />{tx("All documents", "كل المستندات")}</button>}
             <div>
-              <h3 className="text-[15px] font-semibold">{L(entry.name)}</h3>
-              <p className="mt-1 text-[12.5px] text-muted">{replace ? tx(`Replaces ${replace.number} (version ${replace.version}). Whoever had it gets the new one.`, `يحلّ محل ${replace.number} (الإصدار ${replace.version}). يصل الجديد إلى من كان لديه السابق.`) : L(entry.desc)}</p>
+              <h3 className="text-[15px] font-semibold">{send?.name ?? L(entry.name)}</h3>
+              <p className="mt-1 text-[12.5px] text-muted">{replace ? tx(`Replaces ${replace.number} (version ${replace.version}). Whoever had it gets the new one.`, `يحلّ محل ${replace.number} (الإصدار ${replace.version}). يصل الجديد إلى من كان لديه السابق.`) : send?.about ?? L(entry.desc)}</p>
               {entry.kuwait && <p className="mt-1 text-[12.5px] text-muted">{L(entry.kuwait)}</p>}
             </div>
             {ready && LIVE && entered ? (

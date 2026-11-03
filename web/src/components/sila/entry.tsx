@@ -510,11 +510,15 @@ function Fields({ type, value, onChange, s, st, doubt, filled, by }: { type: Doc
           {num("total", tx("Amount sent", "المبلغ المحوّل"))}
           <div className="sm:col-span-2">{text("payAccount", tx("Account paid into, as the transfer names it", "الحساب المحوّل إليه كما يذكره التحويل"), { ltr: true })}</div>
         </>}
-        {type === "BANKADV" && <>
-          {currency(tx("Currency", "العملة"))}
-          {num("total", tx("Amount it asks", "المبلغ المطلوب"))}
-          {date("validUntil", tx("To pay or accept by, if it says", "السداد أو القبول بحلول، إن ذكره"))}
-        </>}
+        {type === "BANKADV" && (() => {
+          // (financed by the bank, its document is the trust receipt the importer signs, or the Murabaha contract)
+          const fin = s?.payment === "lc" && s.financing?.answer?.granted ? s.financing.kind : undefined;
+          return <>
+            {currency(tx("Currency", "العملة"))}
+            {num("total", fin === "trust_receipt" ? tx("Amount of the trust receipt", "مبلغ إيصال الأمانة") : fin === "murabaha" ? tx("Amount of the contract", "مبلغ العقد") : tx("Amount it asks", "المبلغ المطلوب"))}
+            {date("validUntil", fin === "trust_receipt" ? tx("Loan repaid by, if it says", "سداد القرض بحلول، إن ذكره") : fin === "murabaha" ? tx("Price payable by, if it says", "سداد الثمن بحلول، إن ذكره") : tx("To pay or accept by, if it says", "السداد أو القبول بحلول، إن ذكره"))}
+          </>;
+        })()}
         {type === "LC" && <>
           {value.amendment !== undefined && text("amendment", tx("Amendment number (leave empty if this corrects the upload)", "رقم التعديل (اتركه فارغاً إن كان تصحيحاً للمرفوع)"), { ltr: true })}
           {text("issuingBody", tx("Issuing bank", "البنك المصدر"))}

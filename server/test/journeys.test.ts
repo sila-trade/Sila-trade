@@ -3056,6 +3056,9 @@ on("paths")("the paths that go wrong", () => {
     expect(nextActs(file(), sets()[0], st.bankSets)).toEqual(["complying", "returned"]);
     COMMANDS.recordBankAct(st, actor("qibla"), id, set.id, "complying", "QB-W2");
     expect(actName(file(), "complying", sets()[0].acts).en).toBe("Honoured on the applicant's waiver");
+    // the seller reads where its documents stand with the bank, and its payment: not a bare "nothing needed"
+    expect(titleOf("ningbo")).toBe("Honoured on the applicant's waiver");
+    expect(bodyOf("ningbo")).toMatch(/QB-W2.*Payment comes to you through your bank\./);
     expect(importerAsk(file(), sets()[0])).toBe("settle");
     expect(nextActs(file(), sets()[0], st.bankSets)).toEqual(["released"]);
   });

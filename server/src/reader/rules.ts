@@ -14,7 +14,7 @@ import { garbled, hasText, pdfText, type TextLine } from "./text";
 // without a label, a date that could be read two ways, or one the OCR wasn't sure of, is marked for the sender to check.
 // Without the OCR a scan is unreadable and the sender types it. The sender checks every field either way.
 
-export const RULES_VERSION = "r31";
+export const RULES_VERSION = "r32";
 
 /** a cell's text, where it stands, and how sure the text itself is (1 for a PDF's own text; an OCR's own score for a scan) */
 type Cell = { s: string; x0: number; x1: number; c: number };
@@ -756,6 +756,14 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
     if (avail) put("availableWith", /^any bank\b/i.test(avail) ? "Any bank" : avail, 0.9);
     put("rules", at("40E")?.split("\n")[0].trim().toUpperCase(), 1);
     put("amendment", /^\d{1,3}\b/.exec(at("26E")?.trim() ?? "")?.[0], 1);
+    // the days to present in (:48:), partial shipments (:43P:: allowed, or not allowed or prohibited; conditional is the
+    // bank's to read) and the tolerance on the amount (:39A:, the same either way, as the form asks it)
+    const days = /^\s*(\d{1,3})\s*DAYS?\b/i.exec(at("48") ?? "");
+    if (days) put("presentationDays", Number(days[1]), 1);
+    const p43 = at("43P")?.split("\n")[0].trim().toUpperCase();
+    if (p43) put("partials", /^(NOT ALLOWED|PROHIBITED)\b/.test(p43) ? "not allowed" : /^ALLOWED\b/.test(p43) ? "allowed" : undefined, 1);
+    const tol = /^\s*(\d{1,2})\s*\/\s*(\d{1,2})\s*$/.exec(at("39A") ?? "");
+    if (tol && +tol[1] === +tol[2] && +tol[1] > 0) put("tolerance", +tol[1], 1);
     // (each document its own item, as the clause numbers them or marks them "+"; a line it wrapped runs on)
     const docs = at("46A")?.split("\n").map((x) => x.trim()).filter(Boolean)
       .reduce<string[]>((all, x) => (all.length && !/^(\d{1,2}[.)]|[+-])\s/.test(x) ? [...all.slice(0, -1), `${all[all.length - 1]} ${x}`] : [...all, x]), []);
@@ -1273,7 +1281,7 @@ const FIELDS: Record<EntryKind, Scalar[]> = {
   transport: ["number", "date", "vessel", "voyage", "flight", "plate", "container", "pol", "pod", "packages", "grossKg", "consigneeName", "issuingBody", "eta"],
   certificate: ["number", "date", "issuingBody", "validUntil", "verifyRef", "produced"],
   paper: ["number", "date", "issuingBody", "validUntil", "bic"],
-  credit: ["number", "date", "issuingBody", "currency", "total", "latestShipment", "validUntil", "calls", "cover", "availableWith", "rules", "amendment"],
+  credit: ["number", "date", "issuingBody", "currency", "total", "latestShipment", "validUntil", "calls", "cover", "availableWith", "rules", "amendment", "presentationDays", "tolerance", "partials"],
   charges: ["number", "date", "issuingBody", "currency", "total", "premium"],
 };
 const LINE: Record<"invoice" | "packing" | "origin", (keyof ReadLine)[]> = {

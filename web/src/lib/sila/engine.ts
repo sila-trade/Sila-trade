@@ -714,7 +714,8 @@ export function stage(s: Shipment): Stage {
   // (a bank's refusal of a document in the seller's presentation is the sale's matter, not the declaration's; and in a
   // party's view, a document it hasn't been sent that went back for correction is the importer's and its sender's to
   // put right: for that party it is still to come, as the checks on it are left out of its view)
-  const fixes = s.checklist.some((i) => i.state === "needs_correction" && !i.bankReturn && !i.held), failing = s.checks.filter((c) => c.state === "fail");
+  // Sila's check against the credit is the sale's too: the bank decides on the presentation, and a waiver ends it
+  const fixes = s.checklist.some((i) => i.state === "needs_correction" && !i.bankReturn && !i.held), failing = s.checks.filter((c) => c.state === "fail" && c.key !== "credit");
   // (a body's ban on the goods, and nothing else wrong: the file is held until that body lifts it, not one to fix)
   if (!fixes && failing.length && failing.every((c) => c.key === "measures")) return "held";
   if (fixes || failing.length) return "problems";

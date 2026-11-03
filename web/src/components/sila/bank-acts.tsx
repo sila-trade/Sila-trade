@@ -36,10 +36,10 @@ export function setStanding(me: Me, s: Shipment, set: BankSet, lang: "en" | "ar"
   // before the bank holds the originals: where they are
   // (an eBL on the register with no certificate on paper: the eBL reaching the bank is the set received)
   const onReg = s.docs.some((id) => !!me.st.docs[id]?.ebl) && !paperCerts(me.st, set.docs).length;
-  const orig = set.received ? "" : onReg ? (lang === "en" ? "; received once the eBL reaches it" : "؛ وتُعدّ مستلمة حين تصله سند الشحن الإلكتروني") : set.originalsSent ? (lang === "en" ? `; originals sent by ${set.originalsSent.courier ?? ""} ${fmtDate(set.originalsSent.at, "en")}` : `؛ أُرسلت الأصول عبر ${set.originalsSent.courier ?? ""} ${fmtDate(set.originalsSent.at, "ar")}`)
-    : lang === "en" ? "; originals not yet sent" : "؛ لم تُرسل الأصول بعد";
-  if (!last) return set.to === me.org.id ? (lang === "en" ? `Presented to you ${fmtDate(set.presentedAt, "en")}${orig}` : `قُدّمت إليكم ${fmtDate(set.presentedAt, "ar")}${orig}`)
-    : lang === "en" ? `Presented to ${bank} ${fmtDate(set.presentedAt, "en")}${orig}` : `قُدّمت إلى ${bank} ${fmtDate(set.presentedAt, "ar")}${orig}`;
+  const orig = set.received ? "" : onReg ? (lang === "en" ? ". Received once the eBL reaches it" : "، وتُعدّ مستلمة حين يصله سند الشحن الإلكتروني") : set.originalsSent ? (lang === "en" ? `. Originals sent by ${set.originalsSent.courier ?? ""} on ${fmtDate(set.originalsSent.at, "en")}` : `، وأُرسلت الأصول عبر ${set.originalsSent.courier ?? ""} ${fmtDate(set.originalsSent.at, "ar")}`)
+    : lang === "en" ? ". Originals not sent yet" : "، ولم تُرسل الأصول بعد";
+  if (!last) return set.to === me.org.id ? (lang === "en" ? `Presented to you on ${fmtDate(set.presentedAt, "en")}${orig}` : `قُدّمت إليكم ${fmtDate(set.presentedAt, "ar")}${orig}`)
+    : lang === "en" ? `Presented to ${bank} on ${fmtDate(set.presentedAt, "en")}${orig}` : `قُدّمت إلى ${bank} ${fmtDate(set.presentedAt, "ar")}${orig}`;
   const reader = me.org.id === s.importer ? "importer" as const : me.org.id === s.exporter ? "seller" as const : undefined;
   return `${set.to === me.org.id ? "" : `${bank}: `}${L(actTo(actName(s, last.kind, set.acts), reader))}${last.ref ? ` · ${last.ref}` : ""}`;
 }
@@ -170,7 +170,7 @@ export function SendOriginalsForm({ s, me, set }: { s: Shipment; me: Me; set: Ba
   return (
     <div id="set-originals" className="border-t border-line px-5 py-4">
       <h3 className="text-[13.5px] font-semibold">{owed ? tx(`Send ${bank} what it lacks`, `أرسلوا إلى ${bank} ما ينقصه`) : tx(`Send the originals to ${bank}`, `أرسلوا الأصول إلى ${bank}`)}</h3>
-      <p className="mt-0.5 text-[12.5px] text-muted">{owed ? L(shortList(me.st, s, set)) : s.payment === "lc" ? tx(`It examines the originals${by ? `; they must reach it by ${fmtDate(by, "en")}` : ""}.`, `يفحص الأصول${by ? `، ويجب أن تصله بحلول ${fmtDate(by, "ar")}` : ""}.`) : tx("It presents the originals to the importer.", "يقدّم الأصول إلى المستورد.")}</p>
+      <p className="mt-0.5 text-[12.5px] text-muted">{owed ? L(shortList(me.st, s, set)) : s.payment === "lc" ? tx(`It examines the originals${by ? `, which must reach it by ${fmtDate(by, "en")}` : ""}.`, `يفحص الأصول${by ? `، ويجب أن تصله بحلول ${fmtDate(by, "ar")}` : ""}.`) : tx("It presents the originals to the importer.", "يقدّم الأصول إلى المستورد.")}</p>
       <div className="mt-3 grid max-w-lg gap-3 sm:grid-cols-2">
         <div><label className={label} htmlFor={`oc-${set.id}`}>{tx("Courier", "شركة البريد")}</label><input id={`oc-${set.id}`} value={courier} maxLength={80} onChange={(e) => setCourier(e.target.value)} className={field} /></div>
         <div><label className={label} htmlFor={`ot-${set.id}`}>{tx("Tracking number", "رقم التتبع")}</label><input id={`ot-${set.id}`} value={ref} maxLength={80} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr")} /></div>
@@ -223,6 +223,7 @@ function DraweeSaid({ s, me, set, due }: { s: Shipment; me: Me; set: BankSet; du
   const what = d.pay
     ? due ? tx(`${imp} marked the draft paid on ${on}${theirs}`, `علّم المستورد ${imp} الكمبيالة مسدّدة في ${on}${theirs}`)
       : da ? tx(`${imp} marked the draft accepted on ${on}`, `علّم المستورد ${imp} الكمبيالة مقبولة في ${on}`)
+      : lc && s.financing?.answer?.granted ? (s.financing.kind === "trust_receipt" ? tx(`${imp} marked the trust receipt signed on ${on}${theirs}`, `علّم المستورد ${imp} إيصال الأمانة موقّعاً في ${on}${theirs}`) : tx(`${imp} marked the Murabaha sale agreed on ${on}${theirs}`, `علّم المستورد ${imp} بيع المرابحة موافقاً عليه في ${on}${theirs}`))
       : lc ? tx(`${imp} marked the request as settled on ${on}${theirs}`, `علّم المستورد ${imp} الطلب مسوّى في ${on}${theirs}`)
       : tx(`${imp} marked the request as paid on ${on}${theirs}`, `علّم المستورد ${imp} الطلب مسدّداً في ${on}${theirs}`)
     : due ? tx(`${imp} won't pay the draft when it falls due`, `لن يسدّد المستورد ${imp} الكمبيالة عند استحقاقها`)
@@ -245,10 +246,10 @@ function AdviceSent({ s, me, set, inline }: { s: Shipment; me: Me; set: BankSet;
   const tx = useTx();
   const [view, setView] = useState(false);
   const adv = set.advice!, bank = L(me.st.orgs[set.to ?? ""]?.short ?? { en: "", ar: "" });
-  const da = s.payment === "cad" && s.collection === "da";
-  const asks = <>{da ? tx(`Draft for ${adviceTotal(adv)}`, `كمبيالة بمبلغ ${adviceTotal(adv)}`) : adviceTotal(adv)}{adv.payBy ? tx(`,${payByOf(adv.payBy).en}`, `،${payByOf(adv.payBy).ar}`) : ""}</>;
+  const da = s.payment === "cad" && s.collection === "da", fin = s.payment === "lc" && s.financing?.answer?.granted ? s.financing.kind : undefined;
+  const asks = <>{da ? tx(`Draft for ${adviceTotal(adv)}`, `كمبيالة بمبلغ ${adviceTotal(adv)}`) : adviceTotal(adv)}{!adv.payBy ? "" : fin === "trust_receipt" ? tx(`, loan repaid by ${fmtDate(adv.payBy, "en")}`, `، ويُسدَّد القرض بحلول ${fmtDate(adv.payBy, "ar")}`) : fin === "murabaha" ? tx(`, price payable by ${fmtDate(adv.payBy, "en")}`, `، ويُسدَّد الثمن بحلول ${fmtDate(adv.payBy, "ar")}`) : tx(`,${payByOf(adv.payBy).en}`, `،${payByOf(adv.payBy).ar}`)}</>;
   const open = adv.doc && me.st.docs[adv.doc] ? <>
-    <button onClick={() => setView(true)} className={cx(btn.secondary, "shrink-0 px-3 py-1.5 text-[12.5px]")}>{tx("Open the request", "افتحوا الطلب")}</button>
+    <button onClick={() => setView(true)} className={cx(btn.secondary, "shrink-0 px-3 py-1.5 text-[12.5px]")}>{fin === "trust_receipt" ? tx("Open the trust receipt", "افتحوا إيصال الأمانة") : fin === "murabaha" ? tx("Open the contract", "افتحوا العقد") : tx("Open the request", "افتحوا الطلب")}</button>
     <DocModal docId={view ? adv.doc : null} st={me.st} me={me} onClose={() => setView(false)} />
   </> : null;
   // with the presentation it went with: what it asks, and the document itself
@@ -278,18 +279,25 @@ function SendAdvice({ s, me, set, bare }: { s: Shipment; me: Me; set: BankSet; b
   const presenting = s.payment === "cad" && nextActs(s, set, me.st.bankSets).includes("presented");
   const again = presenting && (set.acts ?? []).some((x) => x.kind === "unpaid");
   const da = s.payment === "cad" && s.collection === "da", lc = s.payment === "lc";
+  // (financed by the bank: what it sends is the trust receipt the importer signs, or the Murabaha contract it agrees)
+  const fin = lc && s.financing?.answer?.granted ? s.financing.kind : undefined, what = requestName(s);
   const title = presenting ? again ? tx(`Present the documents to ${buyer} again`, `قدّموا المستندات إلى ${buyer} مجدداً`) : tx(`Present the documents to ${buyer}`, `قدّموا المستندات إلى ${buyer}`)
-    : set.advice ? tx("Send a new request", "أرسلوا طلباً جديداً") : tx(`Send ${buyer} your ${requestName(s).en}`, `أرسلوا ${requestName(s).ar} إلى ${buyer}`);
-  const sub = presenting ? tx(`Upload your ${requestName(s).en} as your system issues it: it goes to ${buyer} with the documents.`, `ارفعوا ${requestName(s).ar} كما يصدره نظامكم: يصل إلى ${buyer} مع المستندات.`)
-    : set.advice ? tx(`A new request takes the place of ${set.advice.ref ?? "yours"} while ${buyer} hasn't answered it.`, `يحلّ الطلب الجديد محل ${set.advice.ref ?? "طلبكم"} ما دام المستورد ${buyer} لم يجب عليه.`)
-    : tx(`Upload it as your system issues it: ${buyer} ${lc ? "settles" : da ? "accepts the draft" : "pays"} on it through you, and marks it in Sila.`, `ارفعوه كما يصدره نظامكم: ${lc ? "تسوّي" : da ? "تقبل الكمبيالة" : "تسدّد"} ${buyer} بناءً عليه عبركم، وتعلّمه في صلة.`);
+    : set.advice ? (fin ? tx(`Send a new ${what.en}`, `أرسلوا ${what.ar} الجديد`) : tx("Send a new request", "أرسلوا طلباً جديداً")) : tx(`Send ${buyer} your ${what.en}`, `أرسلوا ${what.ar} إلى ${buyer}`);
+  const sub = presenting ? tx(`Upload your ${what.en} as your system issues it. It goes to ${buyer} with the documents.`, `ارفعوا ${what.ar} كما يصدره نظامكم. يصل إلى المستورد ${buyer} مع المستندات.`)
+    : set.advice ? (fin ? tx(`A new ${what.en} takes the place of ${set.advice.ref ?? "yours"} while ${buyer} hasn't answered it.`, `يحلّ ${what.ar} الجديد محل ${set.advice.ref ?? "السابق"} ما دام المستورد ${buyer} لم يجب عليه.`)
+      : tx(`A new request takes the place of ${set.advice.ref ?? "yours"} while ${buyer} hasn't answered it.`, `يحلّ الطلب الجديد محل ${set.advice.ref ?? "طلبكم"} ما دام المستورد ${buyer} لم يجب عليه.`))
+    : fin === "trust_receipt" ? tx(`Upload it as your system issues it. ${buyer} signs it with you and marks it here, then you release the documents against it.`, `ارفعوه كما يصدره نظامكم. يوقّعه المستورد ${buyer} لديكم ويعلّمه هنا، ثم تفرجون عن المستندات مقابله.`)
+    : fin === "murabaha" ? tx(`Upload it as your system issues it. ${buyer} agrees it with you here, then you record the sale and release the documents.`, `ارفعوه كما يصدره نظامكم. يوافق عليه المستورد ${buyer} معكم هنا، ثم تسجّلون البيع وتفرجون عن المستندات.`)
+    : tx(`Upload it as your system issues it. ${buyer} ${lc ? "settles" : da ? "accepts the draft" : "pays"} on it through you, and marks it here.`, `ارفعوه كما يصدره نظامكم. ${lc ? "يسوّي" : da ? "يقبل" : "يسدّد"} المستورد ${buyer}${da ? " الكمبيالة" : ""} بناءً عليه عبركم، ويعلّم ذلك هنا.`);
   return (
     <div id={bare ? undefined : "advice"} className={bare ? "mt-2" : "border-t border-line px-5 py-4"}>
       {!bare && <h3 className="text-[13.5px] font-semibold">{title}</h3>}
       {(!bare || (set.advice && !presenting)) && <p className="mt-0.5 text-[12.5px] text-muted">{sub}</p>}
-      <button onClick={() => setOpen(true)} className={cx(set.advice && !presenting ? btn.secondary : btn.primary, bare ? "mt-2" : "mt-3")}><FileUp className="size-4" />{set.advice && !presenting ? tx("Upload a new request", "ارفعوا طلباً جديداً") : tx("Upload the request", "ارفعوا الطلب")}</button>
+      <button onClick={() => setOpen(true)} className={cx(set.advice && !presenting ? btn.secondary : btn.primary, bare ? "mt-2" : "mt-3")}><FileUp className="size-4" />{set.advice && !presenting ? (fin ? tx(`Upload a new ${what.en}`, `ارفعوا ${what.ar} الجديد`) : tx("Upload a new request", "ارفعوا طلباً جديداً")) : fin ? tx(`Upload the ${what.en}`, `ارفعوا ${what.ar}`) : tx("Upload the request", "ارفعوا الطلب")}</button>
       <AddDocument s={s} me={me} open={open} onClose={() => setOpen(false)} send={{
-        type: "BANKADV", act: "sendAdvice", title: tx(`${upperFirst(requestName(s).en)} to ${buyer}`, `${requestName(s).ar} إلى ${buyer}`),
+        type: "BANKADV", act: "sendAdvice", title: tx(`${upperFirst(what.en)} to ${buyer}`, `${what.ar} إلى ${buyer}`),
+        ...(fin ? { name: tx(upperFirst(what.en), what.ar), about: fin === "trust_receipt" ? tx(`The bank's trust receipt for the documents it honoured. ${buyer} signs it, holds the goods in trust for the bank and repays the import loan.`, `إيصال الأمانة من البنك عن المستندات التي سدّد قيمتها. يوقّعه المستورد ${buyer}، ويحتفظ بالبضاعة أمانةً للبنك، ويسدّد قرض الاستيراد.`)
+          : tx(`The bank's Murabaha contract for the goods it bought under the credit. ${buyer} agrees it, and the bank sells it the goods on deferred payment.`, `عقد المرابحة من البنك على البضاعة التي اشتراها بموجب الاعتماد. يوافق عليه المستورد ${buyer}، فيبيعه البنك البضاعة بثمن مؤجل.`) } : {}),
         fields: [{ label: tx("Set", "المجموعة"), value: set.id, mono: true }, { label: tx("Shipment", "الشحنة"), value: s.id, mono: true }, { label: tx("To", "إلى"), value: buyer },
           ...(presenting ? [{ label: tx("With it", "ومعه"), value: tx(`The documents, presented for ${da ? "acceptance" : "payment"}`, `المستندات، مقدّمة ${da ? "للقبول" : "للسداد"}`) }] : [])],
         run: (file, entered) => sendAdvice(me.actor, s.id, set.id, file, entered) }} />
@@ -338,8 +346,10 @@ function PresentationAnswer({ s, me, set }: { s: Shipment; me: Me; set: BankSet 
   // financed by the bank: the importer signs its trust receipt, or agrees its Murabaha sale, and pays nothing now
   const fin = ask === "settle" && s.financing?.answer?.granted ? s.financing.kind : undefined;
   const by = (k: "en" | "ar") => payByOf(adv?.payBy)[k];
-  const what = fin === "trust_receipt" ? tx(`Sign ${owns(bank)} trust receipt for ${adviceTotal(adv!)}${by("en")}: its import loan pays for the documents, and you repay the loan as the bank granted it. Then mark it signed: the bank releases the documents to you against the trust receipt.`, `وقّعوا إيصال الأمانة لدى ${bank} بمبلغ ${adviceTotal(adv!)}${by("ar")}: يسدّد قرض الاستيراد منه قيمة المستندات، وتسدّدون القرض كما منحه البنك. ثم علّموه موقّعاً، فيفرج البنك عن المستندات إليكم مقابل إيصال الأمانة.`)
-    : fin === "murabaha" ? tx(`Agree ${owns(bank)} Murabaha sale${by("en")}: the bank buys the goods and sells them to you on deferred payment, as it granted. Then mark it agreed: the bank records its sale to you and releases the documents.`, `وافقوا على بيع المرابحة من ${bank}${by("ar")}: يشتري البنك البضاعة ويبيعها لكم بثمن مؤجل كما منحه. ثم علّموه موافقاً عليه، فيسجّل البنك بيعه إليكم ويفرج عن المستندات.`)
+  // (under financing, the day on the bank's document is the day the loan, or the Murabaha price, is repaid: never a day to sign by)
+  const repaid = adv?.payBy ?? s.financing?.answer?.due, rb = (k: "en" | "ar") => (repaid ? (k === "en" ? ` by ${fmtDate(repaid, "en")}` : ` بحلول ${fmtDate(repaid, "ar")}`) : "");
+  const what = fin === "trust_receipt" ? tx(`Sign ${owns(bank)} trust receipt for ${adviceTotal(adv!)}. Its import loan pays for the documents, and you repay the loan${rb("en")}. Then mark it signed, and the bank releases the documents to you against it.`, `وقّعوا إيصال الأمانة لدى ${bank} بمبلغ ${adviceTotal(adv!)}. يسدّد قرض الاستيراد قيمة المستندات، وتسدّدون القرض${rb("ar")}. ثم علّموه موقّعاً، فيفرج البنك عن المستندات إليكم مقابله.`)
+    : fin === "murabaha" ? tx(`Agree ${owns(bank)} Murabaha sale. The bank buys the goods and sells them to you, payable${rb("en") || " later"}. Then mark it agreed, and the bank records its sale to you and releases the documents.`, `وافقوا على بيع المرابحة من ${bank}. يشتري البنك البضاعة ويبيعها لكم بثمن مؤجل${rb("ar")}. ثم علّموه موافقاً عليه، فيسجّل البنك بيعه إليكم ويفرج عن المستندات.`)
     : ask === "maturity" ? tx(`Pay the accepted draft${adv ? ` for ${adviceTotal(adv)}` : ""}${matures ? ` by ${fmtDate(matures, "en")}` : ""} through ${bank}, then mark it paid.`, `سدّدوا الكمبيالة المقبولة${adv ? ` بمبلغ ${adviceTotal(adv)}` : ""}${matures ? ` بحلول ${fmtDate(matures, "ar")}` : ""} عبر ${bank}، ثم علّموها مسدّدة.`)
     : ask === "accept" ? tx(`Sign your acceptance on the draft at ${bank}${by("en")}, then mark it accepted. The bank releases the documents to you against it.`, `وقّعوا قبولكم على الكمبيالة لدى ${bank}${by("ar")}، ثم علّموها مقبولة. ويفرج البنك عن المستندات إليكم مقابلها.`)
     : tx(`Pay ${adviceTotal(adv!)}${by("en")} through ${bank}, at the branch or in its online banking, as its request says. Then mark it ${ask === "settle" ? "settled" : "paid"}: the bank releases the documents to you once it has the funds.`, `سدّدوا ${adviceTotal(adv!)}${by("ar")} عبر ${bank}، في الفرع أو عبر خدماته المصرفية الإلكترونية، كما يذكر طلبه. ثم علّموه ${ask === "settle" ? "مسوّى" : "مسدّداً"}: ويفرج البنك عن المستندات إليكم بعد وصول المبلغ إليه.`);
@@ -757,8 +767,8 @@ export function GoodsAtBank({ s, me }: { s: Shipment; me: Me }) {
             // release is the bank's to give early if it chooses, never the screen's lead)
             // (when is the bank's call: usually once the importer has settled, earlier against a trust receipt, say; the
             // owner, 31 October: Sila makes no judgement for the parties)
-            : tx(`They go to ${imp} with the documents, usually once it has ${s.payment === "lc" ? "settled under the credit" : s.collection === "da" ? "accepted the draft" : "paid"}. When is your call. ${endorse ? "You endorse the bill of lading to it" : "You give the carrier your release"}, and ${s.mode === "land" ? "the carrier delivers on it" : "the carrier's agent issues the delivery order on it"}.`,
-              `تذهب إلى ${imp} مع المستندات، عادةً بعد ${s.payment === "lc" ? "تسويتها بموجب الاعتماد" : s.collection === "da" ? "قبولها الكمبيالة" : "سدادها"}، والتوقيت قراركم. ${endorse ? "تظهّرون سند الشحن إليها" : "تعطون الناقل إفراجكم"}، ${s.mode === "land" ? "ويسلّم الناقل بناءً عليه" : "ويصدر وكيل الناقل إذن التسليم بناءً عليه"}.`)}</p>
+            : tx(`They go to ${imp} with the documents, usually once it has ${s.payment === "lc" ? (s.financing?.answer?.granted && s.financing.kind === "trust_receipt" ? "signed your trust receipt" : "settled under the credit") : s.collection === "da" ? "accepted the draft" : "paid"}. When is your call. ${endorse ? "You endorse the bill of lading to it" : "You give the carrier your release"}, and ${s.mode === "land" ? "the carrier delivers on it" : "the carrier's agent issues the delivery order on it"}.`,
+              `تذهب إلى ${imp} مع المستندات، عادةً بعد ${s.payment === "lc" ? (s.financing?.answer?.granted && s.financing.kind === "trust_receipt" ? "توقيعها إيصال الأمانة لديكم" : "تسويتها بموجب الاعتماد") : s.collection === "da" ? "قبولها الكمبيالة" : "سدادها"}، والتوقيت قراركم. ${endorse ? "تظهّرون سند الشحن إليها" : "تعطون الناقل إفراجكم"}، ${s.mode === "land" ? "ويسلّم الناقل بناءً عليه" : "ويصدر وكيل الناقل إذن التسليم بناءً عليه"}.`)}</p>
           {ended && <div className="space-y-1.5">
             <label className="flex cursor-pointer items-center gap-2.5"><input type="radio" name="gr-to" checked={!elsewhere} onChange={() => setElsewhere(false)} className="size-4 accent-sea-500" />{tx(`To ${imp0}`, `إلى ${imp0}`)}</label>
             <label className="flex cursor-pointer items-center gap-2.5"><input type="radio" name="gr-to" checked={elsewhere} onChange={() => setElsewhere(true)} className="size-4 accent-sea-500" />{tx("To another party, on the seller's instruction", "إلى طرف آخر، بتعليمات البائع")}</label>

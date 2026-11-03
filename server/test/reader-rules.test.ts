@@ -162,6 +162,8 @@ describe("a document's fields and goods, read where they are printed", () => {
       currency: { value: "USD" }, total: { value: 58960 }, availableWith: { value: "Any bank" }, rules: { value: "EUCP LATEST VERSION" } });
     expect(String(r.calls?.value)).toMatch(/^1\. SIGNED COMMERCIAL INVOICE IN 3 FOLDS; 2\. ELECTRONIC BILL OF LADING MADE OUT TO THE ORDER OF GULF BANK; 3\. INSURANCE CERTIFICATE FOR 110 PCT OF CIF VALUE$/);
     expect(r.cover?.value).toBe(110);
+    // its own period to present in, partial shipments and the tolerance on its amount (:48:, :43P:, :39A:)
+    expect(r).toMatchObject({ presentationDays: { value: 21 }, partials: { value: "not allowed" }, tolerance: { value: 5 } });
     // (the tags' own words read sure: they say which field each is)
     expect(r.number?.confidence).toBe(1);
   });

@@ -52,7 +52,16 @@ describe("financing by the importer's bank", () => {
     expect(st.notices.some((n) => n.org === "kap" && /grants the financing/.test(n.title.en))).toBe(true);
     // granted, it stays: the importer can't change it any more
     expect(code(() => COMMANDS.askFinancing(st, imp, FILE, "murabaha"))).toBe("not_now");
+    // what the importer hears from its bank is the trust receipt to sign, never a request to settle
+    const heard = () => st.notices.filter((n) => n.org === "kap").slice(0, 2).map((n) => `${n.title.en} ${n.body.en}`).join(" | ");
     const set = takenUp();
+    expect(heard()).toMatch(/sign its trust receipt for .*Sign the trust receipt at .*, then mark it signed in Sila, and the bank releases the documents to you against it\. You repay the loan by 29 Jan 2027\./);
+    expect(heard()).toMatch(/It sends you its trust receipt, and releases the documents to you once you have signed it\./);
+    expect(heard()).not.toMatch(/request for payment|settle/);
+    // signed: the bank releases the documents against it, with no funds to wait for
+    expect(planOf("qibla")).toMatchObject({ tone: "do", title: "Release the documents to Kuwait Auto Parts" });
+    expect(planOf("qibla")?.body).toMatch(/marked your trust receipt signed on .*against the trust receipt/);
+    expect(planOf("qibla")?.body).not.toMatch(/funds|paid/);
     COMMANDS.recordBankAct(st, bank, FILE, set, "released", "QB-REL-1");
     expect(file().bankSettled).toBeTruthy();
   });

@@ -201,7 +201,7 @@ describe("payment and title, every combination", () => {
     if (short) {
       // Sila's pre-check finds the invoice over the credit: held for the seller to decide, never by anyone else
       if (sets().length || !due()?.held.some((r) => r.label.en === "Amount")) fail("short credit", "not held by the pre-check");
-      plan("ningbo", "short credit", /^Sila's check found/, "fix");
+      plan("ningbo", "short credit", /^Sila found a problem before presenting to /, "fix");
       const r = refused(() => COMMANDS.presentAsTheyAre(st, actor("qibla"), id), "not_seller");
       if (r) fail("short credit", `the bank presenting: ${r}`);
       COMMANDS.presentAsTheyAre(st, actor("ningbo"), id);

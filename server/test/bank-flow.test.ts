@@ -57,7 +57,7 @@ describe("the documents a letter of credit calls for", () => {
     expect(presentBy(st, f)).toMatch(/^2026-11-10/);
     const shipped = againstTerms(st, f).find((r) => r.label.en === "Shipped in time");
     expect(shipped).toMatchObject({ ok: true });
-    expect(shipped?.detail.en).toMatch(/shipped 20 Oct 2026/);
+    expect(shipped?.detail.en).toMatch(/shows shipment on 20 Oct 2026/);
   });
 
   it("a bill marked freight collect under terms where the seller pays the carriage is held for the seller (UCP 600 Art. 14(d))", () => {
@@ -130,6 +130,17 @@ describe("goods consigned to the bank", () => {
     COMMANDS.receiveOriginals(st, bank, FILE, set, "QB-IN-79");
     COMMANDS.releaseGoods(st, bank, FILE, "QB-REL-79");
     expect(file().bankHold?.released?.ref).toBe("QB-REL-79");
+  });
+
+  it("endorsed to the importer once the bank took the documents up, the documents go with the bill: one release", () => {
+    consignToBank();
+    const set = COMMANDS.makeBankSet(st, seller, FILE, [itemOf("INV").doc!, itemOf("BL").doc!], { bank: "Siam Commercial Bank", ref: "" })!;
+    COMMANDS.presentBankSet(st, seller, FILE, set, "");
+    COMMANDS.receiveOriginals(st, bank, FILE, set, "QB-IN-81");
+    COMMANDS.recordBankAct(st, bank, FILE, set, "complying", "QB-EX-81");
+    COMMANDS.releaseGoods(st, bank, FILE, "QB-REL-81");
+    expect((st.bankSets ?? []).find((x) => x.id === set)?.acts?.at(-1)).toMatchObject({ kind: "released", ref: "QB-REL-81" });
+    expect(file().bankHold?.released?.ref).toBe("QB-REL-81");
   });
 
   it("are released when the bank releases the documents presented to it", () => {

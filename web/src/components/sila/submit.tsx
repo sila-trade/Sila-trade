@@ -114,7 +114,7 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
 
   return (
     <>
-      <Modal open={!sign} onClose={onClose} wide={LIVE && phase === "read" ? autofillWidth(auto) : false} title={<>{it.state === "needs_correction" ? tx("Fix and resubmit", "صحّحوا وأعيدوا التقديم") : !isOpen(it) && it.type === "LC" && me.org.kind === "bank" ? tx("Send an amendment", "أرسلوا تعديلاً") : !isOpen(it) ? tx("Send a corrected version", "أرسلوا نسخة مصحّحة") : tx("Submit", "تقديم")} · {L(it.label)}</>}
+      <Modal open={!sign} onClose={onClose} wide={LIVE && phase === "read" ? autofillWidth(auto) : false} title={<>{it.state === "needs_correction" ? tx("Send a correction", "أرسلوا التصحيح") : !isOpen(it) && it.type === "LC" && me.org.kind === "bank" ? tx("Send an amendment", "أرسلوا تعديلاً") : !isOpen(it) ? tx("Send a corrected version", "أرسلوا نسخة مصحّحة") : tx("Submit", "تقديم")} · {L(it.label)}</>}
         footer={phase === "read" ? <>
           {entryWrong && <span className="me-auto self-center text-[12px] text-muted">{entryWrong}</span>}
           <button onClick={onClose} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>

@@ -183,6 +183,14 @@ function asksOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Ask[]
         `${tx(`You asked for: ${reason}.`, `طلبتم: ${reason}.`)} ${tx(`The credit stands as issued until ${name(s.exporter)} accepts the amendment.`, `يبقى الاعتماد كما صدر حتى يقبل المورد ${name(s.exporter)} التعديل.`)}`,
         on(lc.amendAsked.at, "asked", "طُلب"), lc.owner, (t) => /amend|تعديل/i.test(t));
     }
+    // the letter of credit it asked its bank for, not issued yet
+    const credit = s.payment === "lc" ? s.checklist.find((i) => i.type === "LC" && i.owner !== mine && i.state === "to_submit") : undefined;
+    if (credit && s.bank && credit.owner === s.bank) {
+      const bank = name(s.bank), asked = (st.requests ?? []).filter((r) => r.shipment === s.id && r.to === s.bank && r.keys.includes(credit.key)).map((r) => r.at).sort()[0];
+      add(asked, tx(`Waiting for ${bank} to issue the letter of credit`, `بانتظار إصدار الاعتماد المستندي من ${bank}`),
+        tx(`You asked ${bank} for the credit${asked ? ` ${onDay(asked)}` : ""}. Once it is issued, Sila asks ${name(s.exporter)} for its documents under it.`, `طلبتم الاعتماد من ${bank}${asked ? ` ${onDay(asked)}` : ""}. وبعد إصداره تطلب صلة من المورد ${name(s.exporter)} مستنداته بموجبه.`),
+        on(asked, "asked", "طُلب"), s.bank, (t) => /letter of credit|الاعتماد المستندي/i.test(t));
+    }
     // its bank's decision on the financing asked with the file
     const f = s.financing;
     if (f && !f.answer && s.bank) {
@@ -244,7 +252,10 @@ function planWith(s: Shipment, me: Me, now: number, words: Words): Plan {
   // stands (the declaration and what follows it are none of theirs: policy.ts partDone); the file stays open for them
   // until the goods are released, in case more is asked
   const away = !onImporterSide(s, me.org.id) && me.org.id !== s.bank && me.org.id !== s.sellerBank && me.ws === "trade";
-  if (away && !s.cancelled && p.tone === "done" && partDone(s, me.org.id))
+  // (the seller paid through the banks reads where its documents stand with the bank, and its payment: never a bare
+  // "nothing needed" once the bank has acted on them)
+  const atBank = me.org.id === s.exporter && (me.st.bankSets ?? []).some((x) => x.shipment === s.id && x.org === me.org.id && !!x.to && !x.replacedBy && !!x.acts?.length);
+  if (away && !atBank && !s.cancelled && p.tone === "done" && partDone(s, me.org.id))
     return { tone: "done", title: words.tx("Nothing needed from you right now", "لا شيء مطلوب منكم الآن"),
       body: words.tx("Everything asked of you is in. The file stays open until the goods are released, in case more is asked.", "وصل كل ما طُلب منكم. ويبقى الملف مفتوحاً حتى الإفراج عن البضاعة، تحسّباً لطلب المزيد.") };
   // the importer's import licence runs out before the goods arrive: renewed with the Ministry of Commerce and Industry
@@ -675,7 +686,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
       if (!asked) return { tone: "wait", title: tx(`${bankName} refused the documents`, `رفض ${bankName} المستندات`),
         body: `${said}${lastAct.disposal ? sentence(L(DISPOSAL[lastAct.disposal])) : ""}${corrected}`.trim(), primary: openSet, secondary: message(s.bank) };
       return { tone: "fix", title: tx(`${bankName} found discrepancies`, `وجد ${bankName} أوجه عدم مطابقة`),
-        body: `${said}${again ? tx(`Tell your bank whether you waive them, or wait for ${name(s.exporter)} to present corrected documents by ${day(again, "en")}${ref}.`, `أبلغوا بنككم إن كنتم تتنازلون عنها، أو انتظروا أن يقدّم المورد ${name(s.exporter)} مستندات مصحّحة بحلول ${day(again, "ar")}${ref}.`) : tx(`The credit's period for presenting has ended. Tell your bank whether you waive them${ref}.`, `انتهت مدة التقديم بموجب الاعتماد. أبلغوا بنككم إن كنتم تتنازلون عنها${ref}.`)}`,
+        body: `${said}${lastAct.ref ? tx(`Its reference is ${lastAct.ref}. `, `ومرجعه ${lastAct.ref}. `) : ""}${again ? tx(`Tell your bank whether you waive them, or wait for ${name(s.exporter)} to present corrected documents by ${day(again, "en")}.`, `أبلغوا بنككم إن كنتم تتنازلون عنها، أو انتظروا أن يقدّم المورد ${name(s.exporter)} مستندات مصحّحة بحلول ${day(again, "ar")}.`) : tx(`The credit's period for presenting has ended. Tell your bank whether you waive them.`, `انتهت مدة التقديم بموجب الاعتماد. أبلغوا بنككم إن كنتم تتنازلون عنها.`)}`,
         primary: { ...openSet, label: tx("Answer the refusal", "أجيبوا على الرفض") }, secondary: message(s.bank) };
     }
     // a credit's complying documents: the bank honoured them, and the importer settles with it to take them up (UCP 600
@@ -764,7 +775,8 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
           had.length ? tx(`${label(had)} ${had.length > 1 ? "have" : "has"} the earlier version, which this replaces.`, `لدى ${label(had)} النسخة السابقة، وهذه تحل محلها.`) : ""].filter(Boolean).join(" ");
       };
       // what the bank asks of it next, with its date, so a dated payment isn't hidden behind a one-click send
-      const next = bankPlan(), by = atBank?.advice?.payBy;
+      // (under financing, the day on the bank's document is the day the loan is repaid: not a day to act by)
+      const next = bankPlan(), by = s.payment === "lc" && s.financing?.answer?.granted ? undefined : atBank?.advice?.payBy;
       const then = next?.tone === "do" ? tx(` Then ${lowerFirst(next.title)}${by && !next.title.includes(day(by, "en")) ? ` by ${day(by, "en")}` : ""}.`, ` ثم ${next.title}${by && !next.title.includes(day(by, "ar")) ? ` بحلول ${day(by, "ar")}` : ""}.`) : "";
       return {
         // (to whom, in the title: it is read alone in the importer's list of what needs it)
@@ -856,14 +868,16 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
       // the originals go to the bank by courier (itself, or through its own bank): the bank examines or presents them
       // once it has them (UCP 600 Art. 14(b), URC 522 Art. 6); with an eBL, only the certificates an agency takes on paper
       if (!last && !mySet.received && (!eblOn(st, s) || (certs.length && !mySet.paperIn))) {
-        const sent = mySet.originalsSent, by = s.payment === "lc" ? presentBy(st, s) : undefined;
+        // (a last day already gone isn't a target: the originals go now, late, and the bank decides)
+        const sent = mySet.originalsSent, by0 = s.payment === "lc" ? presentBy(st, s) : undefined;
+        const by = by0 && kwDay(by0) >= kwDay(new Date(now).toISOString()) ? by0 : undefined;
         const what = certs.length ? originalsWhat(s, { bills: false, certs: certs.map((d) => st.docs[d].type) }) : undefined;
         if (!sent) return { tone: "do", title: what ? tx(`Send ${at} the original certificates`, `أرسلوا أصول الشهادات إلى ${at}`) : tx(`Send the originals to ${at}`, `أرسلوا الأصول إلى ${at}`),
           body: what ? tx(`The eBL passes electronically, but the port accepts ${what.en} only as ${certs.length > 1 ? "originals" : "an original"}. Send ${certs.length > 1 ? "them" : "it"} by courier${mySet.through ? ` through ${mySet.through}` : ""}${by ? ` to reach the bank by ${day(by, "en")}` : ""}, and record the courier and tracking number here.`, `ينتقل سند الشحن الإلكتروني إلكترونياً، لكن المنفذ لا يقبل ${what.ar} إلا أصولاً. أرسلوها بالبريد السريع${mySet.through ? ` عبر ${mySet.through}` : ""}${by ? ` لتصل إلى البنك بحلول ${day(by, "ar")}` : ""}، وسجّلوا شركة البريد ورقم التتبع هنا.`)
-            : tx(`${at} has the ${enDocs(mySet.docs.length)} as scans and ${s.payment === "lc" ? "examines" : "presents"} the originals. Send them by courier${mySet.through ? ` through ${mySet.through}` : ""}${by ? ` to reach it by ${day(by, "en")}` : ""}, and record the courier and tracking number here.`,
-            `لدى ${at} صور المستندات، ${s.payment === "lc" ? "ويفحص الأصول" : "ويقدّم الأصول"}. أرسلوها بالبريد السريع${mySet.through ? ` عبر ${mySet.through}` : ""}${by ? ` لتصل بحلول ${day(by, "ar")}` : ""}، وسجّلوا شركة البريد ورقم التتبع هنا.`),
+            : tx(`${at} has the ${enDocs(mySet.docs.length)} as scans and ${s.payment === "lc" ? "examines" : "presents"} the originals. Send them by courier${mySet.through ? ` through ${mySet.through}` : ""}${by ? ` to reach it by ${day(by, "en")}` : by0 ? " now, as they were due by " + day(by0, "en") : ""}, and record the courier and tracking number here.`,
+            `لدى ${at} صور المستندات، ${s.payment === "lc" ? "ويفحص الأصول" : "ويقدّم الأصول"}. أرسلوها بالبريد السريع${mySet.through ? ` عبر ${mySet.through}` : ""}${by ? ` لتصل بحلول ${day(by, "ar")}` : by0 ? ` الآن، فقد كان موعدها ${day(by0, "ar")}` : ""}، وسجّلوا شركة البريد ورقم التتبع هنا.`),
           primary: { kind: "link", href: `${bankSetHref(me, s, mySet.id)}#set-originals`, label: tx("Record sending them", "سجّلوا الإرسال") }, secondary: message(s.importer) };
-        return { tone: "wait", title: tx(`${at} receives the originals`, `يتسلّم ${at} الأصول`), body: tx(`Sent by ${sent.courier ?? ""} on ${day(sent.at, "en")}${sent.ref ? `, tracking number ${sent.ref}` : ""}. ${s.payment === "lc" ? "The bank examines them once they're in, and records its decision here." : `The bank presents them to ${name(s.importer)} once they're in.`}`,
+        return { tone: "wait", title: tx(`Waiting for ${at} to receive the originals`, `بانتظار تسلّم ${at} الأصول`), body: tx(`Sent by ${sent.courier ?? ""} on ${day(sent.at, "en")}${sent.ref ? `, tracking number ${sent.ref}` : ""}. ${s.payment === "lc" ? "The bank examines them once they're in, and records its decision here." : `The bank presents them to ${name(s.importer)} once they're in.`}`,
           `أُرسلت عبر ${sent.courier ?? ""} في ${day(sent.at, "ar")}${sent.ref ? `، رقم التتبع ${sent.ref}` : ""}. ${s.payment === "lc" ? "يفحصها البنك عند وصولها ويسجّل قراره هنا." : `يقدّمها البنك إلى ${name(s.importer)} عند وصولها.`}`), primary: open };
       }
       // the collecting bank advised documents missing or other than listed (URC 522 Art. 12(a)): the seller sends them
@@ -1084,6 +1098,13 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
         return { tone: "do", title: tx(`Sell the goods to ${buyer} under Murabaha`, `بيعوا البضاعة إلى ${buyer} مرابحةً`),
           body: tx(`${buyer} agreed your Murabaha${refIn(s.financing!.answer!.ref)}, and you hold the goods under the transport document made out to your order. Record your sale to ${buyer} here with the contract's reference, then release the documents.`, `وافق المستورد ${buyer} على مرابحتكم${refIn(s.financing!.answer!.ref)}، والبضاعة لديكم بمستند النقل لأمركم. سجّلوا بيعكم له هنا بمرجع العقد، ثم أفرجوا عن المستندات.`),
           primary: { kind: "link" as const, href: space ? `/request/?t=${space.token}#financing` : `/trade/shipment/?id=${s.id}#financing`, label: tx("Record the sale", "سجّلوا البيع") } }; }
+      // (financed by the bank: the importer signed its trust receipt, or agreed its Murabaha sale, and pays nothing now)
+      const tr = s.payment === "lc" && s.financing?.answer?.granted && s.financing.kind === "trust_receipt";
+      if (said?.pay && tr) return { tone: "do", title: tx(`Release the documents to ${buyer}`, `أفرجوا عن المستندات إلى ${buyer}`),
+        body: `${tx(`${buyer} marked your trust receipt signed on ${day(said.on ?? said.at, "en")}.`, `علّم المستورد ${buyer} إيصال الأمانة موقّعاً في ${day(said.on ?? said.at, "ar")}.`)} ${held
+          ? tx(`Endorse the eBL to it to release the documents against the trust receipt${goods ? ", and the goods consigned to you with them" : ""}.`, `ظهّروا سند الشحن الإلكتروني إليه للإفراج عن المستندات مقابل إيصال الأمانة${goods ? "، ومعها البضاعة المرسلة إليكم" : ""}.`)
+          : tx(`Release the documents to it against the trust receipt, and record it here with your reference${goods ? ". This releases the goods consigned to you too" : ""}.`, `أفرجوا عن المستندات إليه مقابل إيصال الأمانة، وسجّلوا ذلك هنا بمرجعكم${goods ? "، ويُفرج معه عن البضاعة المرسلة إليكم" : ""}.`)}`,
+        primary: held ? titlePass : open };
       if (said?.pay && s.payment === "lc") return { tone: "do", title: tx(`Release the documents to ${buyer}`, `أفرجوا عن المستندات إلى ${buyer}`),
         body: `${marked(said)}. ${tx("Once the funds are with you, ", "بعد وصول المبلغ إليكم ")}${held ? tx("endorse the eBL to it to release the documents", "ظهّروا سند الشحن الإلكتروني إليه للإفراج عن المستندات") : tx("record the documents' release here with your reference", "سجّلوا الإفراج عن المستندات هنا بمرجعكم")}${withGoods}.`,
         primary: held ? titlePass : open };
@@ -1726,7 +1747,8 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     const g0 = sheetAs(s, i.type), how = g0 && whoTo(g0, i.type, me.org);
     // (each said as it stands: the supplier reads the order it hasn't answered yet; a party correcting a document returned
     // to it is correcting it; the rest are sending theirs)
-    const reading = waiting.filter((o) => o === s.exporter && !orderOf(s) && !s.shippedAtOpening);
+    // (an order sent and not answered yet counts: the supplier is reading it)
+    const reading = waiting.filter((o) => o === s.exporter && !orderOf(s)?.answer && !s.shippedAtOpening);
     const fixing = waiting.filter((o) => !reading.includes(o) && othersNow.some((x) => x.owner === o && x.state === "needs_correction"));
     const sending = waiting.filter((o) => !reading.includes(o) && !fixing.includes(o));
     const order = me.org.id === s.importer ? tx("your order", "طلبكم") : tx(`${owns(name(s.importer))} order`, `طلب ${name(s.importer)}`);
@@ -1735,7 +1757,8 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
       ...(fixing.length ? [tx(`${names(fixing)} ${fixing.length > 1 ? "are correcting their documents" : "is correcting its documents"}`, `تصحّح ${names(fixing)} مستنداتها`)] : []),
       ...(sending.length ? [tx(`${names(sending)} ${sending.length > 1 ? "are sending their documents" : "is sending its documents"}`, `ترسل ${names(sending)} مستنداتها`)] : []),
     ];
-    const meanwhile = doingNow.length ? tx(` Meanwhile ${doingNow.length < 2 ? doingNow.join("") : `${doingNow.slice(0, -1).join(", ")} and ${doingNow[doingNow.length - 1]}`}.`, ` وفي الأثناء ${doingNow.join("، و")}.`) : "";
+    // (said to the importer and its broker, who follow the file's other parties; another party reads only its own step)
+    const meanwhile = doingNow.length && (isImporter || isBroker) ? tx(` Meanwhile ${doingNow.length < 2 ? doingNow.join("") : `${doingNow.slice(0, -1).join(", ")} and ${doingNow[doingNow.length - 1]}`}.`, ` وفي الأثناء ${doingNow.join("، و")}.`) : "";
     // asked by the importer's bank for its credit: each goes to the bank as it is uploaded (when it issues is its call)
     if (i.askedBy) {
       const asked = mineNow.filter((x) => x.askedBy === i.askedBy);
@@ -1809,7 +1832,8 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     // shipment date, which only an amendment cures (UCP 600 Art. 14(c), 20)
     const credit = me.org.id === s.exporter && s.payment === "lc" && creditConfirmed(st, s) ? creditOf(st, s) : undefined;
     // before it ships, the beneficiary checks it can meet the credit's terms, and asks the buyer for an amendment if not
-    const shipped = s.checklist.some((x) => CARRIAGE_TYPES.includes(x.type) && !!x.doc);
+    // (sailed: its transport document is in, or the day it ships has come)
+    const shipped = s.checklist.some((x) => CARRIAGE_TYPES.includes(x.type) && !!x.doc) || (!!s.etd && kwDay(s.etd) <= kwDay(new Date(now).toISOString()));
     const lateShip = credit?.latestShipment && s.etd && kwDay(s.etd) > kwDay(credit.latestShipment)
       ? tx(` The goods are due to ship on ${day(s.etd, "en")}, after the credit's latest shipment date of ${day(credit.latestShipment, "en")}, so ask ${name(s.importer)} for an amendment.`, ` موعد شحن البضاعة ${day(s.etd, "ar")}، بعد آخر موعد للشحن في الاعتماد وهو ${day(credit.latestShipment, "ar")}، فاطلبوا من ${name(s.importer)} تعديله.`)
       : credit?.latestShipment && !shipped && kwDay(credit.latestShipment) < kwDay(new Date(now).toISOString())
@@ -1817,7 +1841,9 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     // (the latest shipment date first, while the goods haven't shipped: a later one makes the transport document
     // discrepant, and an extended expiry doesn't extend it, UCP 600 Art. 29(c); the owner, 31 October)
     const shipBy = credit?.latestShipment && !shipped && !lateShip ? credit.latestShipment : undefined;
-    const creditBy = credit && presentLast ? `${shipBy ? tx(` Under credit ${credit.ref}, ship by ${day(shipBy, "en")} and present the documents by ${day(presentLast, "en")}.`, ` بموجب الاعتماد ${credit.ref}، اشحنوا بحلول ${day(shipBy, "ar")} وقدّموا المستندات بحلول ${day(presentLast, "ar")}.`)
+    // (the last day to present already gone: said as late, which the bank may refuse, UCP 600 Art. 14(c), 16)
+    const presentLate = !!presentLast && kwDay(presentLast) < kwDay(new Date(now).toISOString());
+    const creditBy = credit && presentLast ? presentLate ? tx(` Under credit ${credit.ref}, the documents were due at ${name(s.bank)} by ${day(presentLast, "en")}. Present them now, as the bank may refuse a late presentation.`, ` بموجب الاعتماد ${credit.ref}، كان موعد تقديم المستندات إلى ${name(s.bank)} ${day(presentLast, "ar")}. قدّموها الآن، فللبنك أن يرفض التقديم المتأخر.`) : `${shipBy ? tx(` Under credit ${credit.ref}, ship by ${day(shipBy, "en")} and present the documents by ${day(presentLast, "en")}.`, ` بموجب الاعتماد ${credit.ref}، اشحنوا بحلول ${day(shipBy, "ar")} وقدّموا المستندات بحلول ${day(presentLast, "ar")}.`)
       : tx(` Under credit ${credit.ref}, present the documents by ${day(presentLast, "en")}.`, ` بموجب الاعتماد ${credit.ref}، قدّموا المستندات بحلول ${day(presentLast, "ar")}.`)}${shipped || lateShip ? "" : tx(` If you can't meet its terms, ask ${name(s.importer)} for an amendment before you ship.`, ` وإن لم تستطيعوا استيفاء شروطه فاطلبوا من ${name(s.importer)} تعديله قبل الشحن.`)}` : "";
     // a bill to order paid through the banks: the originals reach the importer from its bank once it pays, accepts the
     // draft or settles, and the delivery order is issued against one handed in (Maritime Commercial Law Art. 185)
@@ -2041,8 +2067,9 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
   // (an amendment the beneficiary hasn't answered: a presentation that follows it is its acceptance)
   const openAmendment = s.payment === "lc" ? s.docs.map((id) => st.docs[id]).find((d) => d?.type === "LC" && d.amendment?.state === "pending")?.amendment?.no : undefined;
   if (toPresent) return toPresent.held.length ? {
-    tone: "fix", title: tx(`Sila's check found ${toPresent.held.length === 1 ? "a problem" : `${toPresent.held.length} problems`} before ${bankName}`, `وجد فحص صلة ${toPresent.held.length === 1 ? "ملاحظة" : `${toPresent.held.length} ملاحظات`} قبل ${bankName}`),
-    body: `${sentence(toPresent.held.map((r) => `${L(r.label)}: ${L(r.detail).replace(/[.\s]+$/, "")}`).join(tx(". ", ". ")))}${toPresent.held.every((r) => r.credit) ? tx(`They go to ${bankName} once the credit is amended, or present them as they are and the bank decides.`, `تُرسل إلى ${bankName} بعد تعديل الاعتماد، أو قدّموها كما هي والقرار للبنك.`) : toPresent.held.some((r) => r.credit) ? tx(`Correct the document and ask ${name(s.importer)} to have the credit amended for the rest, and they then go to ${bankName}. Or present them as they are, and the bank decides.`, `صحّحوا المستند واطلبوا من ${name(s.importer)} تعديل الاعتماد في الباقي، ثم تُرسل إلى ${bankName}. أو قدّموها كما هي والقرار للبنك.`) : tx(`Correct the document and the documents go to ${bankName} as corrected, or present them as they are and the bank decides.`, `صحّحوا المستند فتُرسل المستندات إلى ${bankName} مصحّحة، أو قدّموها كما هي والقرار للبنك.`)}`,
+    tone: "fix", title: tx(`Sila found ${toPresent.held.length === 1 ? "a problem" : `${toPresent.held.length} problems`} before presenting to ${bankName}`, `وجدت صلة ${toPresent.held.length === 1 ? "ملاحظة" : `${toPresent.held.length} ملاحظات`} قبل التقديم إلى ${bankName}`),
+    // (each problem as its own sentence, the check's detail; its rule's name stays in the card below)
+    body: `${toPresent.held.map((r) => sentence(upperFirst(L(r.detail)))).join("")}${toPresent.held.every((r) => r.credit) ? tx(`They go to ${bankName} once ${name(s.importer)} has the credit amended. Or present them as they are, and ${bankName} decides whether to take them up.`, `تُرسل إلى ${bankName} بعد أن يعدّل المستورد ${name(s.importer)} الاعتماد. أو قدّموها كما هي، ويقرّر ${bankName} قبولها.`) : toPresent.held.some((r) => r.credit) ? tx(`Correct the documents you can, and ask ${name(s.importer)} to have the credit amended for the rest. They then go to ${bankName}. Or present them as they are, and ${bankName} decides whether to take them up.`, `صحّحوا ما يمكن تصحيحه من المستندات، واطلبوا من المستورد ${name(s.importer)} تعديل الاعتماد في الباقي، ثم تُرسل إلى ${bankName}. أو قدّموها كما هي، ويقرّر ${bankName} قبولها.`) : tx(`Correct the documents, and they go to ${bankName} as corrected. Or present them as they are, and ${bankName} decides whether to take them up.`, `صحّحوا المستندات فتُرسل إلى ${bankName} مصحّحة. أو قدّموها كما هي، ويقرّر ${bankName} قبولها.`)}`,
     primary: { kind: "link", href: "#bank", label: tx("Review and decide", "راجعوا وقرّروا") }, secondary: message(s.importer),
   } : {
     tone: "do", title: tx(`Present your documents to ${bankName}`, `قدّموا مستنداتكم إلى ${bankName}`),
@@ -2291,7 +2318,8 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
         : i.type === "DO"
           ? tx(`${upperFirst((s.mode === "air" ? AGENT_NAME.air : AGENT_NAME.sea).en)} issues it when the goods arrive${s.eta ? `, around ${fmtDate(s.eta, "en")}` : ""}. ${isBroker ? "Collect it then and add it here." : `${broker} collects it.`}`, `يصدره ${(s.mode === "air" ? AGENT_NAME.air : AGENT_NAME.sea).ar} عند وصول البضاعة${s.eta ? ` نحو ${fmtDate(s.eta, "ar")}` : ""}. ${isBroker ? "استلموه حينها وأضيفوه هنا." : `يستلمه ${broker}.`}`)
           : `${note(i)}${dueWords(i) ? `${due(i.dueAt, true, i.due)}.` : ""}`.trim(),
-      primary: isBroker ? message(s.importer) : message(s.broker),
+      // (whoever it is waited for, where it can be reached on the file; else the importer's own side)
+      primary: message(i.owner) ?? (isBroker ? message(s.importer) : message(s.broker)),
     };
   }
   // every document in, not yet declared

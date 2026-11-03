@@ -844,6 +844,56 @@
    ]
   },
   {
+   "en": "{name} honours {name}'s documents under the credit: sign its trust receipt for USD {n}{ref} · {file}",
+   "ar": "يسدّد {name} قيمة مستندات {name} بموجب الاعتماد: وقّعوا إيصال الأمانة بمبلغ USD {n}{ref} · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "presented"
+   ]
+  },
+  {
+   "en": "{name} honours {name}'s documents under the credit: sign its trust receipt for EUR {n}{ref} · {file}",
+   "ar": "يسدّد {name} قيمة مستندات {name} بموجب الاعتماد: وقّعوا إيصال الأمانة بمبلغ EUR {n}{ref} · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "presented"
+   ]
+  },
+  {
+   "en": "{name} honours {name}'s documents under the credit: sign its trust receipt for USD {ref} · {file}",
+   "ar": "يسدّد {name} قيمة مستندات {name} بموجب الاعتماد: وقّعوا إيصال الأمانة بمبلغ USD {ref} · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "presented"
+   ]
+  },
+  {
+   "en": "{name} honours {name}'s documents under the credit: agree its Murabaha sale · {file}",
+   "ar": "يسدّد {name} قيمة مستندات {name} بموجب الاعتماد: وافقوا على بيع المرابحة · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "presented"
+   ]
+  },
+  {
+   "en": "{name} honours {name}' documents under the credit: agree its Murabaha sale · {file}",
+   "ar": "يسدّد {name} قيمة مستندات {name} بموجب الاعتماد: وافقوا على بيع المرابحة · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "presented"
+   ]
+  },
+  {
    "en": "{name} is suspended on {name} · {file}",
    "ar": "عُلّق {name} في {name} · {file}",
    "to": [

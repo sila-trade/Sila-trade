@@ -492,6 +492,10 @@ export function releaseGoods(st: State, a: Actor, shipId: string, ref: string, t
   // to another party only once the collection ended unpaid, where the seller instructs (URC 522 Art. 10)
   const other = to.trim().slice(0, 200);
   need(!other || unpaidEnded(st, s, a.org), "not_ended", "The goods go to another party only once the collection ended unpaid", "لا يُفرج عن البضاعة لطرف آخر إلا بعد انتهاء التحصيل دون سداد");
+  // one hand-over: the bill endorsed to the importer goes with the documents the bank holds for it, so their release is
+  // recorded with it (and releasing the documents releases the goods, recordBankAct)
+  const held = other ? undefined : (st.bankSets ?? []).find((x) => x.shipment === s.id && x.to === a.org && !x.replacedBy && nextActs(s, x, st.bankSets).includes("released"));
+  if (held) return recordBankAct(st, a, s.id, held.id, "released", ref);
   bankReleased(st, s, a, ref.trim(), other || undefined);
   const whom = other ? b(other, other) : orgName(st, s.importer);
   audit(st, a, "trade", b(`Released the goods on ${s.id} to ${whom.en}${refIn(ref.trim())}`, `أفرج عن البضاعة في ${s.id} إلى ${whom.ar}${refIn(ref.trim())}`));
@@ -4044,7 +4048,12 @@ function bankAct(st: State, a: Actor, s: Shipment, setId: string, kind: BankActK
     // (taken up after a refusal, on the applicant's waiver, the documents stay discrepant: UCP 600 Art. 16(b))
     const waived = kind === "complying" && !!set.acts?.some((x) => x.kind === "discrepant");
     if (kind === "complying") notify(st, wsOf(st, s.importer), s.importer, waived ? b(`${bank.en} took up the documents on your waiver · ${s.id}`, `قبل ${bank.ar} المستندات بناءً على تنازلكم · ${s.id}`) : b(`${bank.en} accepted the documents as complying · ${s.id}`, `قبل ${bank.ar} المستندات مطابقةً · ${s.id}`),
-      b(`${ref.trim() ? `Reference ${ref.trim()}. ` : ""}It sends you its request for payment, and releases the documents to you once you have settled.`, `${ref.trim() ? `المرجع ${ref.trim()}. ` : ""}ويرسل إليكم طلب السداد، ويفرج عن المستندات إليكم بعد التسوية.`), href, { mail: "presented" });
+      (() => { const said = ref.trim() ? b(`Reference ${ref.trim()}. `, `المرجع ${ref.trim()}. `) : b("", ""), fin = s.financing?.answer?.granted ? s.financing.kind : undefined;
+        // (financed by the bank: the importer signs its trust receipt, or agrees its Murabaha sale, and pays nothing now)
+        const next = fin === "trust_receipt" ? b("It sends you its trust receipt, and releases the documents to you once you have signed it.", "ويرسل إليكم إيصال الأمانة، ويفرج عن المستندات إليكم بعد توقيعكم عليه.")
+          : fin === "murabaha" ? b("It sends you its Murabaha contract, and releases the documents to you once you have agreed the sale.", "ويرسل إليكم عقد المرابحة، ويفرج عن المستندات إليكم بعد موافقتكم على البيع.")
+          : b("It sends you its request for payment, and releases the documents to you once you have settled.", "ويرسل إليكم طلب السداد، ويفرج عن المستندات إليكم بعد التسوية.");
+        return b(`${said.en}${next.en}`, `${said.ar}${next.ar}`); })(), href, { mail: "presented" });
     else notify(st, wsOf(st, s.importer), s.importer, b(`${bank.en} refused the documents · ${s.id}`, `رفض ${bank.ar} المستندات · ${s.id}`),
       b([note.trim().replace(/[.\s]+$/, ""), extra.disposal ? DISPOSAL[extra.disposal].en : "", ref.trim() ? `Reference ${ref.trim()}` : "", ["holding", "waiver"].includes(extra.disposal ?? "") ? "Tell your bank whether you waive the discrepancies" : ""].filter(Boolean).map((x) => `${x}.`).join(" "),
         [note.trim().replace(/[.\s]+$/, ""), extra.disposal ? DISPOSAL[extra.disposal].ar : "", ref.trim() ? `المرجع ${ref.trim()}` : "", ["holding", "waiver"].includes(extra.disposal ?? "") ? "أبلغوا بنككم إن كنتم تتنازلون عن أوجه عدم المطابقة" : ""].filter(Boolean).map((x) => `${x}.`).join(" ")),
@@ -4068,10 +4077,21 @@ function adviceNotice(st: State, s: Shipment, set: BankSet, bank: Bi, again = fa
   const n = docs.length, tenor = da && s.collectionTerms?.tenor ? tenorText(s.collectionTerms.tenor) : undefined;
   const intro = lc ? b(`${bank.en} took up ${owns(seller.en)} ${n} documents and sent its ${rq.en}${ref}.`, `قبل ${bank.ar} مستندات ${seller.ar} وأرسل ${rq.ar}${ref}.`)
     : b(`${bank.en} presented ${owns(seller.en)} ${n} documents with its ${rq.en}${ref}${tenor ? `, the draft at ${tenor.en}` : ""}.`, `قدّم ${bank.ar} مستندات ${seller.ar} مع ${rq.ar}${ref}${tenor ? `، والكمبيالة لأجل ${tenor.ar}` : ""}.`);
-  const head = lc ? b(`${bank.en} honours ${owns(seller.en)} documents under the credit: settle ${total} · ${s.id}`, `يسدّد ${bank.ar} قيمة مستندات ${seller.ar} بموجب الاعتماد: سوّوا ${total} · ${s.id}`)
+  // (financed by the bank: the importer signs its trust receipt, or agrees its Murabaha sale, and pays nothing now)
+  const fin = lc && s.financing?.answer?.granted ? s.financing : undefined, fa = fin?.answer;
+  const head = fin?.kind === "trust_receipt" ? b(`${bank.en} honours ${owns(seller.en)} documents under the credit: sign its trust receipt for ${total} · ${s.id}`, `يسدّد ${bank.ar} قيمة مستندات ${seller.ar} بموجب الاعتماد: وقّعوا إيصال الأمانة بمبلغ ${total} · ${s.id}`)
+    : fin?.kind === "murabaha" ? b(`${bank.en} honours ${owns(seller.en)} documents under the credit: agree its Murabaha sale · ${s.id}`, `يسدّد ${bank.ar} قيمة مستندات ${seller.ar} بموجب الاعتماد: وافقوا على بيع المرابحة · ${s.id}`)
+    : lc ? b(`${bank.en} honours ${owns(seller.en)} documents under the credit: settle ${total} · ${s.id}`, `يسدّد ${bank.ar} قيمة مستندات ${seller.ar} بموجب الاعتماد: سوّوا ${total} · ${s.id}`)
     : da ? b(`${bank.en} asks you to accept the draft for ${total} · ${s.id}`, `يطلب ${bank.ar} قبولكم الكمبيالة بمبلغ ${total} · ${s.id}`)
     : b(`${bank.en} asks you to pay ${total} for ${owns(seller.en)} documents · ${s.id}`, `يطلب ${bank.ar} سداد ${total} مقابل مستندات ${seller.ar} · ${s.id}`);
-  const what = da
+  const by = fa?.due ? b(` by ${fmtDate(fa.due, "en")}`, ` بحلول ${fmtDate(fa.due, "ar")}`) : b("", ""), fr = fa?.ref?.trim();
+  const what = fin?.kind === "trust_receipt"
+    ? b(`${intro.en} It finances them with an import loan${fr ? `, reference ${fr}` : ""}. Sign the trust receipt at ${bank.en}, then mark it signed in Sila, and the bank releases the documents to you against it. You repay the loan${by.en}.`,
+        `${intro.ar} ويموّلها بقرض استيراد${fr ? ` مرجعه ${fr}` : ""}. وقّعوا إيصال الأمانة لدى ${bank.ar}، ثم علّموه موقّعاً في صلة، فيفرج البنك عن المستندات إليكم مقابله. وتسدّدون القرض${by.ar}.`)
+    : fin?.kind === "murabaha"
+    ? b(`${intro.en} Under its Murabaha${fr ? `, reference ${fr}` : ""}, the bank buys the goods and sells them to you, payable${by.en || " later"}. Agree the sale at ${bank.en}, then mark it agreed in Sila, and the bank releases the documents to you.`,
+        `${intro.ar} وبموجب مرابحته${fr ? ` ومرجعها ${fr}` : ""} يشتري البنك البضاعة ويبيعها لكم بثمن مؤجل${by.ar}. وافقوا على البيع لدى ${bank.ar}، ثم علّموه موافقاً عليه في صلة، فيفرج البنك عن المستندات إليكم.`)
+    : da
     ? b(`${intro.en} Sign your acceptance on the draft at ${bank.en}${adv.payBy ? ` by ${fmtDate(adv.payBy, "en")}` : ""}, then mark it accepted in Sila, and the bank releases the documents to you. If you won't accept it, refuse it in Sila with your reasons.`,
         `${intro.ar} وقّعوا قبولكم على الكمبيالة لدى ${bank.ar}${adv.payBy ? ` بحلول ${fmtDate(adv.payBy, "ar")}` : ""}، ثم علّموها مقبولة في صلة ليفرج البنك عن المستندات إليكم. وإن لم تقبلوها فارفضوها في صلة مع ذكر أسبابكم.`)
     : b(`${intro.en} ${line.en} Then mark it ${lc ? "settled" : "paid"} in Sila, and the bank releases the documents to you once it has the funds.${lc ? "" : " If you won't pay, refuse them in Sila with your reasons."}`,

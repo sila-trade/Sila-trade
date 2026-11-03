@@ -100,7 +100,7 @@ export function PresentToBank({ s, me, token, className }: { s: Shipment; me: Me
     <Card id="bank" className={className}>
       <CardHeader title={title}
         sub={!s.bank ? tx(`They go to ${owns(L(st.orgs[s.importer]?.short ?? { en: "the buyer", ar: "المشتري" }))} bank once it names it.`, `تُرسل إلى بنك ${L(st.orgs[s.importer]?.short ?? { en: "", ar: "المشتري" })} بعد أن يسمّيه.`)
-          : due?.held.length ? tx("Held: Sila's check found something before presenting them.", "متوقفة: وجد فحص صلة ما يستدعي المراجعة قبل تقديمها.")
+          : due?.held.length ? tx("Held: Sila found problems to look at before presenting them.", "متوقفة: وجدت صلة ملاحظات تستدعي المراجعة قبل تقديمها.")
           : due ? tx("All in.", "اكتملت.")
           : !lc && collectingOf(s)?.answer !== "accepted" ? tx(`They go to ${bank} once it agrees to handle the collection.`, `تُرسل إلى ${bank} بعد أن يقبل التحصيل.`)
           // (a collection's documents go with the seller's instruction, URC 522 Art. 4)

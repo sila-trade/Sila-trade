@@ -177,7 +177,7 @@ function matrix(k) {
   async function upload(R, who, label) {
     const dlg = p0(who).getByRole("dialog").last();
     const p = p0(who);
-    const head = (await dlg.locator("h2").first().innerText().catch(() => label ?? "")).replace(/^(Submit|Fix and resubmit|Upload|Send|Add)\s*·\s*/i, "").trim();
+    const head = (await dlg.locator("h2").first().innerText().catch(() => label ?? "")).replace(/^(Submit|Send a correction|Fix and resubmit|Upload|Send|Add)\s*·\s*/i, "").trim();
     const name = label ?? head;
     const spec = R.docs.of(name) ?? R.docs.of(head);
     if (!spec) { R.gap(`${who.name}: asked for "${name}", no printed document for it in the matrix`); await p.keyboard.press("Escape").catch(() => {}); return false; }
