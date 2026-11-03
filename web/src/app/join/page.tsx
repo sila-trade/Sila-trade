@@ -48,7 +48,7 @@ function Inner() {
     setPending(false);
   };
   if (confirm || asked) return (
-    <AuthPage title={tx("Your ask to join", "طلبكم الانضمام")}>
+    <AuthPage title={tx("Your request to join", "طلبكم الانضمام")}>
       <Problem text={problem} />
       {asked && <Done title={tx("Your ask is sent", "أُرسل طلبكم")}>
         <p className="mt-1">{tx("It waits for a head to approve it. If they do, Sila e-mails you to set your sign-in.", "ينتظر موافقة رئيس. وإن وافق تراسلكم صلة لإعداد دخولكم.")}</p>
@@ -58,8 +58,8 @@ function Inner() {
   );
   return (
     <AuthPage title={link ? tx(`Ask to join ${L(link.org)}`, `اطلبوا الانضمام إلى ${L(link.org)}`) : tx("Ask to join", "طلب الانضمام")}
-      sub={link ? link.email ? tx("On Sila. Give your name: a head then approves or refuses your ask.", "في صلة. اذكروا اسمكم، ثم يوافق رئيس على طلبكم أو يرفضه.")
-        : tx("On Sila. Sila sends a link to confirm your address; a head then approves or refuses your ask.", "في صلة. ترسل صلة رابطاً لتأكيد عنوانكم، ثم يوافق رئيس على طلبكم أو يرفضه.") : undefined}>
+      sub={link ? link.email ? tx("On Sila. Give your name, and a head then approves or refuses your request.", "في صلة. اذكروا اسمكم، ثم يوافق رئيس على طلبكم أو يرفضه.")
+        : tx("On Sila. Sila sends a link to confirm your address, and a head then approves or refuses your request.", "في صلة. ترسل صلة رابطاً لتأكيد عنوانكم، ثم يوافق رئيس على طلبكم أو يرفضه.") : undefined}>
       <Problem text={problem} />
       {sent ? (
         <Done title={tx("Check your e-mail", "تحقّقوا من بريدكم")}>

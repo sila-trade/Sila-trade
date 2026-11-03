@@ -81,7 +81,7 @@ export function JoinCards({ me }: { me: Me }) {
       )}
       <Card className="mb-6">
         <CardHeader title={tx("Invite colleagues", "ادعوا زملاءكم")} sub={link
-          ? tx(`Colleagues who open it ask to join ${where}; a head approves each one. Open until ${fmtDate(link.until, "en")}${link.domain ? `, for addresses at ${link.domain} only` : ""}.`,
+          ? tx(`Colleagues who open it can request to join ${where}, and a head approves each one. Open until ${fmtDate(link.until, "en")}${link.domain ? `, for addresses at ${link.domain} only` : ""}.`,
             `من يفتحه من الزملاء يطلب الانضمام إلى ${where}، ويوافق رئيس على كل طلب. يعمل حتى ${fmtDate(link.until, "ar")}${link.domain ? `، للعناوين في ${link.domain} فقط` : ""}.`)
           : tx(`Invite colleagues to ${where} with a link. Nobody joins without a head's approval.`, `ادعوا زملاءكم إلى ${where} برابط. لا ينضم أحد دون موافقة رئيس.`)} />
         <div className="px-5 py-4">

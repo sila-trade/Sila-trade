@@ -267,7 +267,7 @@ describe("the collecting bank", () => {
     // the importer is asked at once, with what it pays, for which documents, and where to open them
     const asked = st.mails.slice(0, st.mails.length - mails).filter((m) => m.to === "gulf");
     expect(asked.length).toBeGreaterThan(0);
-    expect(asked.every((m) => m.kind === "presented" && /asks you to pay USD 30,000/.test(m.subject.en) && /Commercial invoice INV-1/.test(m.body?.en ?? "") && m.href === `/trade/bank-set/?id=${id}&set=${set.id}`)).toBe(true);
+    expect(asked.every((m) => m.kind === "presented" && /asks you to pay USD 30,000/.test(m.subject.en) && /presented .* \d+ documents with its request for payment/.test(m.body?.en ?? "") && m.href === `/trade/bank-set/?id=${id}&set=${set.id}`)).toBe(true);
     // only the importer answers, and only while the documents are with it
     expect(canAnswerPresentation(st, file(id), imp, set)).toBe(true);
     expect(() => COMMANDS.honourCollection(st, supplier, id, set.id)).toThrow(expect.objectContaining({ code: "not_now" }));

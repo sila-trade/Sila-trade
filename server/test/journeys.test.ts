@@ -3147,7 +3147,7 @@ on("paths")("the paths that go wrong", () => {
     expect(bodyOf("gulf")).toContain(`with its request for payment ${adv.ref}.`);
     expect(bodyOf("gulf")).toContain("through Qibla Bank, at the branch or in its online banking, as its request says. Then mark it paid here");
     expect(bodyOf("gulf")).not.toMatch(/debit|transfer|IBAN|account/i);
-    expect(st.mails.some((m) => m.to === "gulf" && m.kind === "presented" && /asks you to pay USD/.test(m.subject.en) && new RegExp(`^Request for payment ${adv.ref}: `).test(m.body?.en ?? "") && /Then mark it paid in Sila/.test(m.body?.en ?? ""))).toBe(true);
+    expect(st.mails.some((m) => m.to === "gulf" && m.kind === "presented" && /asks you to pay USD/.test(m.subject.en) && new RegExp(`documents with its request for payment ${adv.ref}\\.`).test(m.body?.en ?? "") && /Then mark it paid in Sila/.test(m.body?.en ?? ""))).toBe(true);
     // not a day ahead, nor before the bank asked
     expect(() => COMMANDS.honourCollection(st, actor("gulf"), id, set.id, iso(now + 2 * DAY), "")).toThrow(expect.objectContaining({ code: "bad_day" }));
     expect(() => COMMANDS.honourCollection(st, actor("gulf"), id, set.id, iso(now - 40 * DAY), "")).toThrow(expect.objectContaining({ code: "bad_day" }));

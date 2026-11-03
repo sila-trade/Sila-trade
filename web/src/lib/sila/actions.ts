@@ -1380,7 +1380,7 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   if (type === "LC" && st.orgs[a.org]?.kind === "bank") {
     const bank = orgName(st, a.org);
     tellImporterOf(st, s, a, doc.amendment ? b(`Amendment ${doc.amendment.no} to letter of credit ${doc.number} from ${bank.en} · ${s.id}`, `التعديل ${doc.amendment.no} على الاعتماد ${doc.number} من ${bank.ar} · ${s.id}`) : b(`Letter of credit ${doc.number} issued by ${bank.en} · ${s.id}`, `أصدر ${bank.ar} الاعتماد ${doc.number} · ${s.id}`),
-      doc.amendment ? b(`${orgName(st, s.exporter).en} accepts or rejects it; until then the credit stands as it was.`, `يقبله المورد ${orgName(st, s.exporter).ar} أو يرفضه، ويبقى الاعتماد كما كان حتى ذلك.`) : b(`Check it against your application and tell ${bank.en} of any difference.`, `راجعوه مقابل طلبكم وأبلغوا ${bank.ar} بأي اختلاف.`), "update");
+      doc.amendment ? b(`${orgName(st, s.exporter).en} accepts or rejects it, and until then the credit stands as it was.`, `يقبله المورد ${orgName(st, s.exporter).ar} أو يرفضه، ويبقى الاعتماد كما كان حتى ذلك.`) : b(`Check it against your application and tell ${bank.en} of any difference.`, `راجعوه مقابل طلبكم وأبلغوا ${bank.ar} بأي اختلاف.`), "update");
   } else {
     // back for correction, it is with its sender; sent on automatically, the day's e-mail tells it; kept for the
     // importer to send, it is the importer's to review and send on
@@ -1471,8 +1471,8 @@ function askBack(st: State, s: Shipment, a: Actor, doc: Doc & { ebl: Ebl }, why:
     : b(`eBL surrendered for delivery to ${them.en}, for its acceptance`, `سُلّم سند الشحن الإلكتروني لاستلام البضاعة إلى ${them.ar} لقبوله`);
   addEvent(s, t, what, nameOf(st, a));
   notify(st, wsOf(st, to), to, paper ? b(`Paper originals asked of you · ${s.id}`, `طُلبت منكم أصول ورقية · ${s.id}`) : b(`eBL surrendered to you for delivery · ${s.id}`, `سُلّمت إليكم سند الشحن لاستلام البضاعة · ${s.id}`),
-    paper ? b(`By ${holder.en}: issue the paper bill in its place, or keep the eBL with your reason`, `من ${holder.ar}: أصدروا سند الشحن الورقي بدلاً منه، أو أبقوه إلكترونياً مع ذكر السبب`)
-      : b(`By ${holder.en}: accept it, and the delivery order follows; or refuse it with your reason`, `من ${holder.ar}: اقبلوها ويتبعها إذن التسليم، أو ارفضوها مع ذكر السبب`), fileHref(wsOf(st, to), s.id), { mail: "ebl" });
+    paper ? b(`Asked by ${holder.en}. Issue the paper bill in place of the eBL, or keep the eBL and give your reason.`, `طلبها ${holder.ar}. أصدروا سند الشحن الورقي بدلاً من الإلكتروني، أو أبقوه إلكترونياً مع ذكر السبب.`)
+      : b(`Surrendered by ${holder.en}. Accept it and issue the delivery order, or refuse it with your reason.`, `سلّمه ${holder.ar}. اقبلوه وأصدروا إذن التسليم، أو ارفضوه مع ذكر السبب.`), fileHref(wsOf(st, to), s.id), { mail: "ebl" });
   tellParties(st, s, [a.org, to], paper ? b(`Paper originals asked · ${s.id}`, `طُلبت أصول ورقية · ${s.id}`) : b(`eBL surrendered for delivery · ${s.id}`, `سُلّم سند الشحن لاستلام البضاعة · ${s.id}`), b(`Waiting for ${them.en}'s answer`, `بانتظار ردّ ${them.ar}`));
   audit(st, a, wsOf(st, a.org), paper ? b(`Asked ${them.en} for paper originals for ${s.id}`, `طلب من ${them.ar} أصولاً ورقية للملف ${s.id}`) : b(`Surrendered the eBL for ${s.id} to ${them.en}`, `سلّم سند الشحن الإلكتروني للملف ${s.id} إلى ${them.ar}`));
 }
@@ -2683,9 +2683,9 @@ export function sendCreditCancel(st: State, a: Actor, shipId: string, ref = "") 
   const until = k.expiry ? b(` on ${fmtDate(k.expiry, "en")}`, ` في ${fmtDate(k.expiry, "ar")}`) : b("", "");
   for (const o of [...new Set([s.exporter, s.sellerBank])].filter((x): x is string => !!x && !!st.orgs[x]))
     notify(st, wsOf(st, o), o, b(`${bank.en} asks to cancel letter of credit ${k.ref} · ${s.id}`, `${bank.ar} يطلب إلغاء الاعتماد ${k.ref} · ${s.id}`),
-      b(`For ${buyer.en}: ${c.reason.en}. ${o === s.exporter ? "Agree to the cancellation, or keep the credit" : `${seller.en} agrees to the cancellation, or keeps the credit`}: it stands until it expires${until.en}.`, `لـ${buyer.ar}: ${c.reason.ar}. ${o === s.exporter ? "وافقوا على الإلغاء أو أبقوا الاعتماد" : `يوافق المورد ${seller.ar} على الإلغاء أو يُبقي الاعتماد`}: يبقى قائماً حتى انتهاء صلاحيته${until.ar}.`),
+      b(`For ${buyer.en}: ${c.reason.en}. ${o === s.exporter ? "Agree to the cancellation, or keep the credit" : `${seller.en} agrees to the cancellation, or keeps the credit`}, which then stands until it expires${until.en}.`, `لـ${buyer.ar}: ${c.reason.ar}. ${o === s.exporter ? "وافقوا على الإلغاء أو أبقوا الاعتماد" : `يوافق المورد ${seller.ar} على الإلغاء أو يُبقي الاعتماد`}: يبقى قائماً حتى انتهاء صلاحيته${until.ar}.`),
       fileHref(wsOf(st, o), s.id), { mail: "update" });
-  notify(st, wsOf(st, s.importer), s.importer, b(`${bank.en} sent the cancellation of the credit · ${s.id}`, `أرسل ${bank.ar} إلغاء الاعتماد · ${s.id}`), b(`${seller.en} agrees to it or keeps the credit; the file closes once ${bank.en} records it cancelled.`, `يوافق المورد ${seller.ar} عليه أو يُبقي الاعتماد، ويُغلق الملف حين يسجّل ${bank.ar} إلغاءه.`), `/trade/shipment/?id=${s.id}`);
+  notify(st, wsOf(st, s.importer), s.importer, b(`${bank.en} sent the cancellation of the credit · ${s.id}`, `أرسل ${bank.ar} إلغاء الاعتماد · ${s.id}`), b(`${seller.en} agrees to it or keeps the credit, and the file closes once ${bank.en} records it cancelled.`, `يوافق المورد ${seller.ar} عليه أو يُبقي الاعتماد، ويُغلق الملف حين يسجّل ${bank.ar} إلغاءه.`), `/trade/shipment/?id=${s.id}`);
   audit(st, a, wsOf(st, a.org), b(`Sent the cancellation of letter of credit ${k.ref} on ${s.id}`, `أرسل إلغاء الاعتماد ${k.ref} في ${s.id}`));
 }
 
@@ -3656,7 +3656,7 @@ export function returnOriginals(st: State, a: Actor, shipId: string, courier: st
   need(courier.trim(), "no_courier", "Name the courier", "اذكروا شركة الشحن السريع");
   const back = s.originalsBack!;
   back.sent = { at: now(), by: a.person, courier: courier.trim(), ...(ref.trim() ? { ref: ref.trim() } : {}) };
-  const via = b(`by ${courier.trim()}${ref.trim() ? ` (${ref.trim()})` : ""}`, `عبر ${courier.trim()}${ref.trim() ? ` (${ref.trim()})` : ""}`);
+  const via = b(`by ${courier.trim()}${ref.trim() ? `, tracking number ${ref.trim()}` : ""}`, `عبر ${courier.trim()}${ref.trim() ? `، رقم التتبع ${ref.trim()}` : ""}`);
   const from = orgName(st, a.org), to = orgName(st, back.to);
   addEvent(s, now(), b(`${from.en} sent the original bills of lading back to ${to.en} ${via.en}`, `أعاد ${subjAr(st, s, a.org)} أصول سند الشحن إلى ${to.ar} ${via.ar}`), nameOf(st, a));
   for (const p of [...new Set([back.to, s.broker].filter((x): x is string => !!x && !!st.orgs[x] && x !== a.org))])
@@ -4063,20 +4063,23 @@ function adviceNotice(st: State, s: Shipment, set: BankSet, bank: Bi, again = fa
   if (!adv || !st.orgs[s.importer]) return;
   const da = s.payment === "cad" && s.collection === "da", lc = s.payment === "lc", seller = orgName(st, s.exporter);
   const docs = set.docs.map((id) => st.docs[id]).filter(Boolean);
-  const list = b(docs.map((d, i) => `${i ? lowerFirst(docOn(s, d.type).en) : docOn(s, d.type).en} ${d.number}`).join(", "), docs.map((d) => `${docOn(s, d.type).ar} ${d.number}`).join("، "));
-  const line = adviceLine(adv, bank), total = adviceTotal(adv), rq = requestName(s), no = adv.ref ? b(`${upperFirst(rq.en)} ${adv.ref}`, `${rq.ar} ${adv.ref}`) : b(`${bank.en}'s ${rq.en}`, `${rq.ar} من ${bank.ar}`);
+  const line = adviceLine(adv, bank), total = adviceTotal(adv), rq = requestName(s), ref = adv.ref ? ` ${adv.ref}` : "";
+  // (what came with it, by number, is on the file: the notice says who presented what, and what to do)
+  const n = docs.length, tenor = da && s.collectionTerms?.tenor ? tenorText(s.collectionTerms.tenor) : undefined;
+  const intro = lc ? b(`${bank.en} took up ${owns(seller.en)} ${n} documents and sent its ${rq.en}${ref}.`, `قبل ${bank.ar} مستندات ${seller.ar} وأرسل ${rq.ar}${ref}.`)
+    : b(`${bank.en} presented ${owns(seller.en)} ${n} documents with its ${rq.en}${ref}${tenor ? `, the draft at ${tenor.en}` : ""}.`, `قدّم ${bank.ar} مستندات ${seller.ar} مع ${rq.ar}${ref}${tenor ? `، والكمبيالة لأجل ${tenor.ar}` : ""}.`);
   const head = lc ? b(`${bank.en} honours ${owns(seller.en)} documents under the credit: settle ${total} · ${s.id}`, `يسدّد ${bank.ar} قيمة مستندات ${seller.ar} بموجب الاعتماد: سوّوا ${total} · ${s.id}`)
     : da ? b(`${bank.en} asks you to accept the draft for ${total} · ${s.id}`, `يطلب ${bank.ar} قبولكم الكمبيالة بمبلغ ${total} · ${s.id}`)
     : b(`${bank.en} asks you to pay ${total} for ${owns(seller.en)} documents · ${s.id}`, `يطلب ${bank.ar} سداد ${total} مقابل مستندات ${seller.ar} · ${s.id}`);
   const what = da
-    ? b(`${no.en}: ${list.en}.${s.collectionTerms?.tenor ? ` The draft is at ${tenorText(s.collectionTerms.tenor).en}.` : ""} Sign your acceptance on the draft at ${bank.en}${adv.payBy ? ` by ${fmtDate(adv.payBy, "en")}` : ""}, then mark it accepted in Sila: the bank releases the documents to you against it. If you won't accept it, refuse it in Sila with your reasons.`,
-        `${no.ar}: ${list.ar}.${s.collectionTerms?.tenor ? ` الكمبيالة لأجل ${tenorText(s.collectionTerms.tenor).ar}.` : ""} وقّعوا قبولكم على الكمبيالة لدى ${bank.ar}${adv.payBy ? ` بحلول ${fmtDate(adv.payBy, "ar")}` : ""}، ثم علّموها مقبولة في صلة: فيفرج البنك عن المستندات إليكم مقابل قبولها. وإن لم تقبلوها فارفضوها في صلة مع أسبابكم.`)
-    : b(`${no.en}: ${list.en}. ${line.en} Then mark it ${lc ? "settled" : "paid"} in Sila: the bank releases the documents to you once it has the funds.${lc ? "" : " If you won't pay, refuse them in Sila with your reasons."}`,
-        `${no.ar}: ${list.ar}. ${line.ar} ثم علّموه ${lc ? "مسوّى" : "مسدّداً"} في صلة: فيفرج البنك عن المستندات إليكم بعد وصول المبلغ إليه.${lc ? "" : " وإن لم تسدّدوا فارفضوها في صلة مع أسبابكم."}`);
+    ? b(`${intro.en} Sign your acceptance on the draft at ${bank.en}${adv.payBy ? ` by ${fmtDate(adv.payBy, "en")}` : ""}, then mark it accepted in Sila, and the bank releases the documents to you. If you won't accept it, refuse it in Sila with your reasons.`,
+        `${intro.ar} وقّعوا قبولكم على الكمبيالة لدى ${bank.ar}${adv.payBy ? ` بحلول ${fmtDate(adv.payBy, "ar")}` : ""}، ثم علّموها مقبولة في صلة ليفرج البنك عن المستندات إليكم. وإن لم تقبلوها فارفضوها في صلة مع ذكر أسبابكم.`)
+    : b(`${intro.en} ${line.en} Then mark it ${lc ? "settled" : "paid"} in Sila, and the bank releases the documents to you once it has the funds.${lc ? "" : " If you won't pay, refuse them in Sila with your reasons."}`,
+        `${intro.ar} ${line.ar} ثم علّموه ${lc ? "مسوّى" : "مسدّداً"} في صلة، فيفرج البنك عن المستندات إليكم بعد وصول المبلغ إليه.${lc ? "" : " وإن لم تسدّدوا فارفضوها في صلة مع ذكر أسبابكم."}`);
   const lead = again ? b(`Presented again on ${owns(seller.en)} new terms. `, `قُدّمت مجدداً بشروط ${seller.ar} الجديدة. `) : corrected ? b("A new request in place of the last. ", "طلب جديد بدلاً من السابق. ") : b("", "");
   // presented as received: what didn't reach the bank as listed, which it advised to the seller (URC 522 Art. 5, 12(a))
   const short = set.short && !set.short.in ? shortList(st, s, set) : undefined;
-  const lacking = short ? b(` Not as ${owns(seller.en)} instruction lists them: ${short.en}; ${bank.en} advised ${seller.en}.`, ` لم يرد كما تذكره تعليمات ${seller.ar}: ${short.ar}؛ وقد أبلغ ${bank.ar} ${seller.ar}.`) : b("", "");
+  const lacking = short ? b(` ${bank.en} advised ${seller.en} that what it received doesn't match its instruction: ${short.en}.`, ` وأبلغ ${bank.ar} المورد ${seller.ar} أن ما وصله لا يطابق تعليماته: ${short.ar}.`) : b("", "");
   notify(st, wsOf(st, s.importer), s.importer, head, b(`${lead.en}${what.en}${lacking.en}`, `${lead.ar}${what.ar}${lacking.ar}`),
     `${fileHref(wsOf(st, s.importer), s.id).replace("/shipment/?id=", "/bank-set/?id=")}&set=${set.id}`, { mail: "presented" });
 }
@@ -4128,7 +4131,7 @@ export function sendSetOriginals(st: State, a: Actor, shipId: string, setId: str
   need(canSendSetOriginals(st, s, a, set), "not_now", "Only the seller records sending the originals, until the bank has them", "لا يسجّل إرسال الأصول إلا البائع، إلى أن يتسلّمها البنك");
   need(courier.trim(), "no_courier", "Name the courier", "اذكروا شركة الشحن السريع");
   const t = now(), bank = orgName(st, set.to!), seller = orgName(st, a.org), tracking = ref.trim().slice(0, 80);
-  const via = b(`by ${courier.trim()}${tracking ? ` (${tracking})` : ""}`, `عبر ${courier.trim()}${tracking ? ` (${tracking})` : ""}`);
+  const via = b(`by ${courier.trim()}${tracking ? `, tracking number ${tracking}` : ""}`, `عبر ${courier.trim()}${tracking ? `، رقم التتبع ${tracking}` : ""}`);
   // the ones the collecting bank advised missing or other than listed (URC 522 Art. 12(a)): sent to it now
   if (shortOwed(set)) {
     const list = shortList(st, s, set, false);
@@ -6316,7 +6319,7 @@ export function remindDue(st: State, _a: Actor, page?: string[], first = true) {
     const due = collectionDue(st, set), href = (o: string) => `${fileHref(wsOf(st, o), s.id).replace("/shipment/?id=", "/bank-set/?id=")}&set=${set.id}`;
     if ((left === 7 || left === 1) && !set.atMaturity?.pay && st.orgs[s.importer]) {
       notify(st, wsOf(st, s.importer), s.importer, b(`The draft${due ? ` for ${due}` : ""} falls due on ${fmtDate(matures, "en")} · ${s.id}`, `تستحق الكمبيالة${due ? ` بمبلغ ${due}` : ""} في ${fmtDate(matures, "ar")} · ${s.id}`),
-        b(`Pay it at ${orgName(st, set.to).en} by that day, then record the payment in Sila; or tell the bank why you won't.`, `سدّدوها لدى ${orgName(st, set.to).ar} بحلول ذلك اليوم، ثم سجّلوا السداد في صلة؛ أو أبلغوا البنك بسبب عدم السداد.`), href(s.importer), { mail: "reminder" });
+        b(`Pay it at ${orgName(st, set.to).en} by that day, then record the payment in Sila. If you won't pay it, tell the bank why.`, `سدّدوها لدى ${orgName(st, set.to).ar} بحلول ذلك اليوم، ثم سجّلوا السداد في صلة. وإن لم تسدّدوها فأبلغوا البنك بالسبب.`), href(s.importer), { mail: "reminder" });
       set.remindedAt = now();
     } else if (left <= 0) {
       notify(st, wsOf(st, set.to), set.to, b(`The accepted draft fell due on ${fmtDate(matures, "en")} · ${s.id}`, `استحقت الكمبيالة المقبولة في ${fmtDate(matures, "ar")} · ${s.id}`),
