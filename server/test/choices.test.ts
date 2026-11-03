@@ -184,13 +184,12 @@ describe("drawing under a credit already issued, after opening", () => {
     expect(refusal(() => COMMANDS.correctDetails(st, imp, other, { credit: a }))).toBe("no_credit_to_draw");
   });
 
-  it("a file a broker opened: the client names its supplier, then draws it; the broker doesn't", () => {
+  it("a file with the client's broker on it: the client draws it under its credit; the broker doesn't", () => {
     const a = first();
     COMMANDS.appointBroker(st, imp, "mirqab", true);
-    const b = COMMANDS.createShipment(st, as("mirqab"), { mode: "sea", country: "CN", post: "shuwaikh", importer: "gulf", currency: "USD", incoterm: "CIF Shuwaikh",
+    const b = COMMANDS.createShipment(st, imp, { mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CIF Shuwaikh",
       codes: ["940542000000"], share: true, broker: "mirqab", payment: "lc", billKind: "paper" } as NewShipment) as string;
-    COMMANDS.nameSupplier(st, imp, b, "ningbo");
-    expect(refusal(() => COMMANDS.correctDetails(st, as("mirqab"), b, { credit: a }))).toBe("importer_draws");
+    expect(refusal(() => COMMANDS.correctDetails(st, as("mirqab"), b, { credit: a }))).toBe("not_importer");
     COMMANDS.correctDetails(st, imp, b, { credit: a });
     expect(file(b).drawnUnder?.ref).toBe("ILC-26-9");
   });

@@ -10,7 +10,7 @@ updated with every release.
 |---|---|---|---|
 | **Production** | `main` (at 17797596) | 17797596 (app); sign-in 90c77dda | Test's version: batches A–E (the Russian site and language menu, the link card, D56–D65, the Arabic sweep, search engines) |
 | **Test** | `sila-redesign` | 1b8c2529 (app); sign-in 90c77dda | Production's code + batches F, G and H |
-| **Work branch** | `wip/library-2026-10-30` | (not deployed) | Test's + D87–D90 (the run plan's defects, docs/build/RUN-PLAN.md) |
+| **Work branch** | `wip/library-2026-10-30` | (not deployed) | Test's + D87–D90 and the owner's decisions O1–O12 and O15 (docs/build/RUN-PLAN.md) |
 
 ## Waiting for Production, in order
 

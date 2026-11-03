@@ -11,25 +11,20 @@ function flows(k) {
 
   /** the importer's colleague (or whoever) opens a file through the new-file steps; its id and the parties' links */
   async function openFile(p, f, opts) {
-    // a broker opens it for a client who appointed it: the client first
-    if (opts.forClient) { await go(p, `/broker/new/?client=${opts.forClient}`, 1500); await p.getByRole("button", { name: /^Continue/ }).click(); await p.waitForTimeout(400); }
-    else await go(p, "/trade/new/", 1500);
-    // a supplier already on Sila is chosen by name; anyone else is new, with a link (a broker opening a file for its
-    // client leaves the supplier to the client, whose sale it is: it names it on the file once it is open)
+    await go(p, "/trade/new/", 1500);
+    // a supplier already on Sila is chosen by name; anyone else is new, with a link
     const origin = async () => {
       // a GCC or Arab supplier's country isn't taken for the origin (that origin is a duty-free claim): the importer
       // states where the goods were made, as the pro forma does
       if (await p.locator("#origin").count() && !(await p.locator("#origin").inputValue())) await p.selectOption("#origin", f.lines?.[0]?.origin ?? f.supplier.country);
     };
-    if (!opts.forClient) {
-      if (opts.knownSupplier) await p.getByRole("button", { name: new RegExp(esc(f.supplier.name)) }).first().click();
-      else {
-        await p.getByRole("button", { name: /A new supplier/ }).click();
-        await p.fill("#new-name", f.supplier.name); await p.fill("#new-email", f.supplier.email); await p.selectOption("#new-country", f.supplier.country);
-      }
-      await origin();
-      await p.getByRole("button", { name: /^Continue/ }).click(); await p.waitForTimeout(400);
+    if (opts.knownSupplier) await p.getByRole("button", { name: new RegExp(esc(f.supplier.name)) }).first().click();
+    else {
+      await p.getByRole("button", { name: /A new supplier/ }).click();
+      await p.fill("#new-name", f.supplier.name); await p.fill("#new-email", f.supplier.email); await p.selectOption("#new-country", f.supplier.country);
     }
+    await origin();
+    await p.getByRole("button", { name: /^Continue/ }).click(); await p.waitForTimeout(400);
     // the goods: their lines in Kuwait's tariff, as on the supplier's pro forma (or as the importer knows them)
     await pickGoods(p, opts.codes ?? f.lines.map((l) => l.hs));
     await origin();
@@ -57,7 +52,7 @@ function flows(k) {
       await p.selectOption("#forwarder", "__new");
       await p.fill("#fwd-name", f.forwarder.name); await p.fill("#fwd-email", f.forwarder.email); await p.selectOption("#fwd-country", f.forwarder.country);
     }
-    // an importer has one more step (its broker); a broker opening for its client opens the file from here
+    // the importer's last step: its broker
     const more = p.getByRole("button", { name: /^Continue/ });
     if (await more.count()) { await more.click(); await p.waitForTimeout(400); }
     // documents good to add, not required, that the opener asks for too (the KUCAS inspection report)
@@ -73,29 +68,25 @@ function flows(k) {
     await p.waitForURL(/(trade\/shipment|broker\/file)/, { timeout: 15000 }); await p.waitForTimeout(1500);
     const id = new URL(p.url()).searchParams.get("id");
     await setDates(p, opts.etd.slice(0, 10), opts.eta.slice(0, 10));
-    // on a file its broker opened, the client names its supplier from the file: one request goes to it
-    if (opts.forClient && opts.client) await nameSupplier(opts.client, id, f, opts.knownSupplier);
     // under a letter of credit the supplier is asked for its proforma first; its forwarder once the credit is in
     const underCredit = /credit/i.test(String(opts.payment));
     let st = await until(p, (s) => s.shipments.some((x) => x.id === id) && s.requests.some((r) => r.shipment === id));
     // the supplier sends its proforma invoice first: it is asked for its shipping documents, and says who carries the goods,
     // once the proforma is in (TRADE-FLOWS S3–S4); paid in advance, the stage sends it itself, with its bank's details
-    // (on a file its broker opened, the request to the supplier is the client's: its link read from the client's state)
-    let theirs = opts.forClient && opts.client ? await until(opts.client, (x) => x.requests.some((r) => r.shipment === id && r.token && x.orgs[r.to]?.name.en === f.supplier?.name)) : undefined;
-    const proTok = (theirs ?? st).requests.find((r) => r.shipment === id && (theirs ?? st).orgs[r.to]?.name.en === f.supplier?.name)?.token;
-    if (proTok && (!opts.forClient || opts.client) && opts.proforma !== false && !/advance/i.test(String(opts.payment))) {
+    let theirs;
+    const proTok = st.requests.find((r) => r.shipment === id && st.orgs[r.to]?.name.en === f.supplier?.name)?.token;
+    if (proTok && opts.proforma !== false && !/advance/i.test(String(opts.payment))) {
       // (a cast that gives the goods in one line, and no buyer, is printed with the file's own)
-      const buyer = st.orgs[fileOf(st, id)?.importer]?.name?.en ?? theirs?.orgs[fileOf(theirs, id)?.importer]?.name?.en ?? "The buyer";
+      const buyer = st.orgs[fileOf(st, id)?.importer]?.name?.en ?? "The buyer";
       const g = { currency: "USD", ...f, supplier: { addr: [], ...f.supplier }, incoterm: f.incoterm ?? opts.incoterm, importer: f.importer ?? { name: buyer, addr: ["Kuwait"] },
         lines: f.lines ?? [{ desc: f.desc ?? f.goods, hs: opts.codes?.[0] ?? f.hs, qty: f.packages ?? 100, unit: "pkg", price: 10, origin: f.supplier.country }] };
       await proforma(await k.page(f.supplier.email), proTok, g, opts.tag);
     }
     // the importer's own forwarder (F terms) is asked for its transport document once the proforma is in: its link is
-    // read after it, from the state of whoever asked it (the client, on a file its broker opened)
+    // read after it, from the importer's state
     if (f.forwarder && ownFwd && !underCredit && !/advance/i.test(String(opts.payment))) {
-      const asker = theirs ? opts.client : p;
-      const x = await until(asker, (s) => s.requests.some((r) => r.shipment === id && r.token && s.orgs[r.to]?.name.en === f.forwarder.name), 20000);
-      if (x) { if (theirs) theirs = x; else st = x; }
+      const x = await until(p, (s) => s.requests.some((r) => r.shipment === id && r.token && s.orgs[r.to]?.name.en === f.forwarder.name), 20000);
+      if (x) st = x;
     }
     // a link is its holder's and its sender's: the forwarder the supplier names has its link from the supplier, not the importer
     // (under C and D terms the supplier books the transport; under a credit, once the credit is in, and paid in advance,
@@ -107,7 +98,7 @@ function flows(k) {
     const sup = named(f.supplier.name), fwd = f.forwarder ? named(f.forwarder.name) : undefined;
     // the broker the importer asked to clear it answers next: accepted, the file is the broker's too, and goes on to
     // customs and the agencies as consented
-    if (fileOf(st, id)?.awaitingBroker && !opts.forClient) { brokerSeat ??= await k.as(C.BROKER.personEmail, /\/broker\//); await brokerAccepts(brokerSeat, id); }
+    if (fileOf(st, id)?.awaitingBroker) { brokerSeat ??= await k.as(C.BROKER.personEmail, /\/broker\//); await brokerAccepts(brokerSeat, id); }
     return { id, st, s: fileOf(st, id), sup, fwd, supTok: tok(sup), fwdTok: tok(fwd), tok };
   }
 
@@ -126,23 +117,6 @@ function flows(k) {
     return { st, theirs, fwdTok: theirs?.requests.find((r) => r.shipment === id && r.to === fwd?.id)?.token ?? st.requests.find((r) => r.shipment === id && r.to === fwd?.id)?.token };
   }
 
-  /** the client names its supplier on a file its broker opened (a supplier it has bought from, or a new one) */
-  async function nameSupplier(c, id, f, known) {
-    await go(c, `/trade/shipment/?id=${id}`, 2000);
-    const name = c.getByRole("button", { name: "Name the supplier" });
-    if (!(await name.count())) return ok(false, `${id}: the client has no way to name its supplier: ${await seen(c)}`);
-    await name.first().click(); await c.waitForTimeout(300);
-    const dlg = c.getByRole("dialog");
-    const had = dlg.getByRole("button", { name: new RegExp(esc(f.supplier.name)) });
-    if (known && await had.count()) await had.first().click();
-    else {
-      await dlg.getByRole("button", { name: /A new supplier/ }).click();
-      await c.fill("#ns-name", f.supplier.name); await c.fill("#ns-email", f.supplier.email); await c.selectOption("#ns-country", f.supplier.country);
-    }
-    await dlg.getByRole("button", { name: "Name it and send the request" }).click(); await c.waitForTimeout(1200);
-    const st = await until(c, (x) => !!fileOf(x, id)?.exporter);
-    return ok(!!fileOf(st, id)?.exporter, `${id}: the client names its supplier, ${f.supplier.name}, on the file its broker opened; Sila sends it the request`);
-  }
   const esc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
   /** the supplier's proforma invoice, from its link: the goods, the price, the Incoterm and the payment term */

@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
-import { ChevronRight, FilePlus2, UserPlus } from "lucide-react";
+import { ChevronRight, UserPlus } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
 import { OrgLine, rel, useNow, useTx } from "@/components/sila/bits";
 import { brokerFiles } from "@/components/sila/broker";
@@ -51,10 +51,8 @@ export default function Desk() {
   return (
     <>
       <PageHeader title={tx("Desk", "المكتب")} 
-        actions={<>
-          <button onClick={() => setInviting(true)} className={btn.secondary}><UserPlus className="size-4" />{tx("Invite a client", "ادعوا عميلاً")}</button>
-          <Link href="/broker/new/" className={btn.primary}><FilePlus2 className="size-4" />{tx("Open a file", "افتحوا ملفاً")}</Link>
-        </>} />
+        // (a broker opens no shipment for its client: it invites the client, which opens its own and names it; the owner, 3 November)
+        actions={<button onClick={() => setInviting(true)} className={btn.primary}><UserPlus className="size-4" />{tx("Invite a client", "ادعوا عميلاً")}</button>} />
 
       <div className="-mt-1 mb-6 flex flex-wrap gap-x-5 gap-y-1.5 text-[13.5px] text-muted">
         {summary.filter(([n]) => n > 0).map(([n, label, tone]) => <span key={label}><span className={cx("font-semibold tabular-nums", tone)}>{n}</span> {label}</span>)}

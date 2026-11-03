@@ -1,4 +1,5 @@
-// Stage 5, regulated goods by air, opened by the broker for its client: Ras Salmiya opens a file for Al-Fanar
+// Stage 5, regulated goods by air: Al-Fanar opens its own file and names Ras Salmiya, the brokerage it appointed (a
+// broker opens no shipment for its client: the owner, 3 November)
 // (circuit breakers and LED floodlights from Cologne), cash against documents through Commercial Bank of Kuwait, the
 // forwarder's house air waybill. The supplier signs up from its link and Sila verifies it; it changes the bank account
 // on its invoices in its settings, on its record from then. The airport's officer asks the exporter for its
@@ -25,25 +26,17 @@ stage("breakers", async (k) => {
   const fanarId = ctx.orgs?.fanar;
   ok(!!fanarId, "Al-Fanar is a client of the brokerage, from stage 1");
 
-  // ---------------------------------------------------------------- the broker opens the file for its client
-  const o = await F.openFile(brk, f, { forClient: fanarId, client: fan, payment: /Documentary collection/, mode: /^Air$/, etd: D.etd, eta: D.eta, incoterm: "FCA", tag: "breakers", ask: ["Technical inspection report"] });
+  // ---------------------------------------------------------------- the client opens its own file, naming its broker
+  const o = await F.openFile(fan, f, { payment: /Documentary collection/, mode: /^Air$/, etd: D.etd, eta: D.eta, incoterm: "FCA", tag: "breakers", ask: ["Technical inspection report"] });
   const id = o.id; ctx.breakers = { id, sup: o.sup?.id, fwd: o.fwd?.id, supTok: o.supTok, fwdTok: o.fwdTok };
-  ok(o.s?.importer === fanarId && o.s?.mode === "air" && o.s?.post === "airport" && o.s?.payment === "cad", `the broker opens ${id} for Al-Fanar: by air to the airport, paid cash against documents`);
+  ok(o.s?.importer === fanarId && o.s?.mode === "air" && o.s?.post === "airport" && o.s?.payment === "cad", `Al-Fanar opens ${id}: by air to the airport, paid cash against documents`);
   const s0 = F.fileOf(await k.state(fan), id);
-  ok(!!s0, "the client sees the file its broker opened");
-  // the broker declares under the client's appointment for this shipment (GCC Common Customs Law Arts. 110–111): the
-  // client's next step on the file, signed
-  await go(fan, `/trade/shipment/?id=${id}`, 1800);
-  ok(/sign .*appointment for shipment/i.test(await main(fan)), "the client's next step on the file its broker opened: sign the broker's appointment for this shipment");
-  for (let i = 0; i < 2 && !(await fan.getByLabel("Review and sign").count()); i++) {
-    const sign = fan.getByRole("button", { name: /^Sign the appointment$/ });
-    if (!(await sign.count())) break;
-    await sign.last().click(); await fan.waitForTimeout(700);
-  }
-  if (await fan.getByLabel("Review and sign").count()) await signHere(fan, k.PW); else ok(false, `the client can't sign the appointment: ${await seen(fan, 30)}`);
+  ok(!!F.fileOf(await k.state(brk), id), "its broker sees the file");
+  // the broker declares under the client's appointment for this shipment (GCC Common Customs Law Arts. 110–111), signed
+  // as the client opened the file naming it
   const appointed = await until(fan, (st) => F.item(st, id, "MANDATE")?.state === "checked");
-  ok(F.item(appointed, id, "MANDATE")?.state === "checked", "the client signs its broker's appointment for this shipment: the file's own paper");
-  ok(!!s0?.checklist.some((i) => i.type === "KTIR") && !s0?.checklist.some((i) => i.type === "COC"), `the broker asked for the KUCAS inspection report its client wants (good to add, not required); PAI's certificate follows in its own system: ${s0?.checklist.map((i) => i.type).join(", ")}`);
+  ok(F.item(appointed, id, "MANDATE")?.state === "checked", "the client signed its broker's appointment for this shipment as it opened the file: the file's own paper");
+  ok(!!s0?.checklist.some((i) => i.type === "KTIR") && !s0?.checklist.some((i) => i.type === "COC"), `Al-Fanar asked for the KUCAS inspection report it wants (good to add, not required); PAI's certificate follows in its own system: ${s0?.checklist.map((i) => i.type).join(", ")}`);
 
   // ---------------------------------------------------------------- the supplier, on its link (an account is optional; it stays on the link)
   // only an eBL passing through a supplier asks it to verify its company: this one sends its documents as it is

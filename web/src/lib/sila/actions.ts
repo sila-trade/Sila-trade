@@ -675,7 +675,7 @@ export type NewShipment = {
   freeZone?: boolean;
   /** when the goods ship and arrive, if the importer knows them yet: a booking or the transport document gives them later */
   etd?: string; eta?: string;
-  /** the supplier: the importer names it; a broker opening a file for a client leaves it to the client (nameSupplier) */
+  /** the supplier: the importer names it (files a broker opened before 3 November name it later, nameSupplier) */
   exporter?: string; forwarder?: string; broker?: string; currency: string; incoterm: string; invoice?: string; lines?: Line[];
   /** the Incoterm's named place as a UN/LOCODE, when the importer picked it */
   termsCode?: string;
@@ -694,7 +694,7 @@ export type NewShipment = {
   /** a paper bill no bank holds title through (open account, paid in advance): its originals surrendered at origin (a
    * telex release), as the buyer and seller agreed, instead of sent by courier */
   telex?: boolean;
-  /** A broker opening a file for a client who appointed it. */
+  /** the importer: only the importer opens its files, so it is the one opening it when given */
   importer?: string;
   /** a brokerage the importer invited, not on Sila yet: the file goes to it once the importer signs its appointment */
   awaitingBroker?: string;
@@ -791,10 +791,11 @@ const EBL_OFF = b("eBLs aren't issued in Sila yet: the bill is on paper or a sea
 export function createShipment(st: State, a: Actor, d: NewShipment): string {
   let id = "";
   need(eblOn() || d.billKind !== "ebl", "ebl_off", EBL_OFF.en, EBL_OFF.ar);
-  // the importer opens its own files; a broker opens one only for a client who appointed it
   const importer = d.importer ?? a.org;
-  need(importer === a.org || inForce(st, importer, a.org), "not_appointed",
-    "A broker opens a file only for a client that appointed it", "لا يفتح المخلّص ملفاً إلا لعميل فوّضه");
+  // the importer opens its own shipments: the purchase is its own. A broker invites its client to Sila, and its part on a
+  // file starts once the client appoints it (the owner, 3 November, after speaking to brokers)
+  need(importer === a.org && st.orgs[a.org]?.kind !== "broker", "client_opens",
+    "Your client opens its own shipments: invite it to Sila, and it names you as its broker", "يفتح عميلكم شحناته بنفسه: ادعوه إلى صلة ليسمّيكم مخلّصاً له");
   // registering is finished once the company's papers are on its account: the importer's, and a broker's opening it
   needPapers(st, importer);
   if (importer !== a.org) needPapers(st, a.org);

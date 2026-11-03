@@ -6,7 +6,7 @@
 //    supplier the code Sila receives its eBLs under (from its company page), and the eBL arrives on its own: Meridian
 //    asks Sila who the code names, then transfers it, and it lands on the file. Rawabi pledges it to a lender on Meridian
 //    for its import financing; repaid, the lender sends it back; Rawabi surrenders it for delivery to the line there.
-//  - Al-Fanar buys power cable from Muscat, paid in advance; the broker opens the file. The cable ships from the maker's
+//  - Al-Fanar buys power cable from Muscat, paid in advance, and opens the file itself. The cable ships from the maker's
 //    plant in Sohar with a line connected to Sila: the line's system issues the eBL straight to Al-Fanar, which attaches
 //    it to the file (the shipper on it is the maker, not the seller) and, its bank wanting paper for the financing, asks
 //    the line for paper originals instead. The line decides in its own system and answers.
@@ -244,9 +244,9 @@ stage("platforms", async (k) => {
     const brk = await k.as(C.BROKER.personEmail, /\/broker\//);
     const fan = await k.as(C.FANAR.personEmail, /\/trade\//);
     const fC = { goods: CB.goods, supplier: { ...CB.supplier }, place: CB.place };
-    const o2 = await F.openFile(brk, fC, { forClient: ctx.orgs?.fanar, client: fan, codes: ["854449100000"], payment: /^Advance payment/, bill: /^Electronic bill of lading/, mode: /^Sea$/, etd: day(0), eta: day(6), incoterm: "CFR", tag: "cable" });
+    const o2 = await F.openFile(fan, fC, { codes: ["854449100000"], payment: /^Advance payment/, bill: /^Electronic bill of lading/, mode: /^Sea$/, etd: day(0), eta: day(6), incoterm: "CFR", tag: "cable" });
     const id2 = o2.id; ctx.cable = { id: id2, supTok: o2.supTok };
-    ok(!!id2 && o2.s?.importer === ctx.orgs?.fanar, `the broker opens ${id2} for Al-Fanar: power cable from Sohar, paid in advance`);
+    ok(!!id2 && o2.s?.importer === ctx.orgs?.fanar, `Al-Fanar opens ${id2}: power cable from Sohar, paid in advance`);
     await go(fan, "/trade/settings/", 1800);
     const fanCode = (await main(fan)).match(new RegExp(`eBL platform and party code\\s+${SILA} · (\\S+)`))?.[1];
     ok(fanCode === ctx.orgs?.fanar, `Al-Fanar's code for eBLs, from its company page, goes in the shipping instructions: ${SILA} · ${fanCode}`);

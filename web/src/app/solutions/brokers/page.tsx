@@ -20,6 +20,6 @@ export default function Brokers() {
         { icon: UserCheck, title: tx("Appointments in Sila", "التفويض في صلة", "Назначения в Sila"), line: tx("Clients appoint you electronically, and you accept or decline each one.", "يفوّضكم العملاء إلكترونياً، وتقبلون كل تفويض أو تعتذرون عنه.", "Клиенты назначают вас электронно, а вы принимаете или отклоняете каждое назначение.") },
         { icon: Landmark, title: tx("You remain the declarant", "تبقون أنتم مقدّم البيان", "Декларантом остаётесь вы"), line: tx("You file in the customs system as today; Sila never files for you.", "تقدّمون البيان في النظام الجمركي كما تفعلون اليوم، ولا تقدّمه صلة نيابة عنكم.", "Вы подаёте декларацию в таможенной системе, как и сейчас; Sila никогда не подаёт её за вас.") },
       ]}
-      end={{ title: tx("Bring your client files into Sila", "انقلوا ملفات عملائكم إلى صلة", "Перенесите файлы клиентов в Sila"), sub: tx("Start with one client file.", "ابدأوا بملف عميل واحد.", "Начните с одного файла клиента.") }} />
+      end={{ title: tx("Invite your clients to Sila", "ادعوا عملاءكم إلى صلة", "Пригласите клиентов в Sila"), sub: tx("They open each shipment and name you as their broker.", "يفتحون كل شحنة ويسمّونكم مخلّصاً لها.", "Они открывают каждую поставку и указывают вас своим брокером.") }} />
   );
 }

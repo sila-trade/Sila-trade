@@ -232,6 +232,7 @@ Practice questions are investigated and brought to the owner as proposals; nothi
 | O12 | The importer's space with its bank: "Finished" once the bank's part is done, no "Send more" | built on the work branch |
 | O13 | What each party waits on: the list of cases and screens to the owner first | to list |
 | O14 | No extra signing of the Murabaha grant or sale in Sila (M15); the Suggestions button stays | settled |
+| O15 | Brokers invite only: a broker opens no shipment for a client. Its desk leads with "Invite a client"; the client opens its own files and names its broker on them. Files a broker opened before carry on | built on the work branch |
 
 ## Log
 

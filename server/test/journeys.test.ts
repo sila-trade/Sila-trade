@@ -162,7 +162,7 @@ type Books = "forwarder" | "line" | "self" | "later";
  * left to another party, which names the brokerage for the importer to sign: its forwarder, the shipping line's agent
  * (by sea), or the supplier (under D terms).
  */
-type BrokerWay = "api" | "signed" | "invited" | "later" | "opens" | "in-file" | "known-in-file" | "waits" | "forwarder-names" | "line-names" | "supplier-names";
+type BrokerWay = "api" | "signed" | "invited" | "later" | "client" | "in-file" | "known-in-file" | "waits" | "forwarder-names" | "line-names" | "supplier-names";
 /**
  * The credit's own terms, as the issuing bank sets them (the walks' plain credit: available with any bank, UCP 600, 21
  * days to present, no tolerance, no list of its own): its own period to present, an "about" amount, an insurance cover
@@ -188,7 +188,7 @@ type Setup = { books: Books; broker: BrokerWay; supplier: "account" | "new"; rel
 const SETUP: Setup = { books: "self", broker: "api", supplier: "account", release: "auto", share: true, dates: true, agencies: "seed",
   bank: "account", sellerBank: false, credit: "plain", collect: "plain", deposit: false, agent: "sila", line: "sila", optional: "none", details: false };
 const DIMS = { pay: Object.keys(PAYS), term: TERMS, carriage: Object.keys(CARRIAGE), post: Object.keys(POSTS), goods: Object.keys(GOODS), seller: Object.keys(SELLERS),
-  books: ["forwarder", "line", "self", "later"], broker: ["api", "signed", "invited", "later", "opens", "in-file", "known-in-file", "waits", "forwarder-names", "line-names", "supplier-names"], supplier: ["account", "new"], release: ["auto", "hand"],
+  books: ["forwarder", "line", "self", "later"], broker: ["api", "signed", "invited", "later", "in-file", "known-in-file", "waits", "forwarder-names", "line-names", "supplier-names"], supplier: ["account", "new"], release: ["auto", "hand"],
   share: ["yes", "no"], dates: ["known", "later"], agencies: ["seed", "all"], bank: ["account", "link"], sellerBank: ["none", "named"], credit: ["plain", "terms", "eucp"],
   collect: ["plain", "terms"], deposit: ["full", "part"], agent: ["sila", "link", "asked"], line: ["sila", "email"], optional: ["none", "opening", "later"], details: ["plain", "full"],
   pace: [...TIMINGS, ...TURNS, ...FORMS_OF_BILL] };
@@ -291,12 +291,9 @@ const VALID: [string[], (c: Combo) => boolean][] = [
   [["books", "term", "carriage"], (c) => c.books !== "line" || (!BUYER_BOOKS.includes(c.term) && c.carriage.startsWith("sea"))],
   [["books", "term"], (c) => c.books !== "later" || BUYER_BOOKS.includes(c.term)],
   [["books", "carriage"], (c) => c.books !== "self" || c.carriage !== "sea-ebl"],
-  // the broker opening the file can't send its documents on automatically (that is the importer's to choose)
-  [["broker", "release"], (c) => c.broker !== "opens" || c.release === "hand"],
   // a further shipment under the credit on the importer's earlier file to the same supplier: under a credit, opened by
   // the importer itself, to a supplier on Sila that drew on it
   [["pace", "pay"], (c) => c.pace !== "drawn-under-credit" || c.pay === "lc"],
-  [["pace", "broker"], (c) => c.pace !== "drawn-under-credit" || c.broker !== "opens"],
   [["pace", "supplier"], (c) => c.pace !== "drawn-under-credit" || c.supplier === "account"],
   // bulk on a chartered vessel: rice, by sea on a charter party bill of lading (on paper)
   [["pace", "carriage"], (c) => c.pace !== "bulk" || c.carriage === "sea-paper"],
@@ -360,7 +357,7 @@ const VALID: [string[], (c: Combo) => boolean][] = [
   // (each rule reads only the choices it needs, so a pair that can't be opened is refused as soon as the two are chosen)
   [["pace", "share"], (c) => c.pace !== "shared-later" || c.share === "no"],
   [["pace", "share"], (c) => !["withdrawn", "resent"].includes(c.pace) || c.share === "yes"],
-  [["pace", "broker"], (c) => !["withdrawn", "resent"].includes(c.pace) || ["api", "invited", "opens"].includes(c.broker)],
+  [["pace", "broker"], (c) => !["withdrawn", "resent"].includes(c.pace) || ["api", "invited"].includes(c.broker)],
   // (the consent given at opening, to send the file as the broker accepts: withdrawn before it does)
   // (the appointment of the broker a file waits for, ended before the broker answers)
   // (the importer's other broker, already appointed, isn't the one it finds again by e-mail)
@@ -370,10 +367,8 @@ const VALID: [string[], (c: Combo) => boolean][] = [
   [["pace", "broker"], (c) => c.pace !== "unappointed-waiting" || ["api", "invited", "in-file", "known-in-file", "waits"].includes(c.broker)],
   [["pace", "share"], (c) => c.pace !== "unshared-early" || c.share === "yes"],
   [["pace", "broker"], (c) => c.pace !== "unshared-early" || ["api", "invited", "in-file", "known-in-file", "waits"].includes(c.broker)],
-  // (a broker that opens the file sends its documents by hand: see above)
   [["pace", "release"], (c) => c.pace !== "auto-later" || c.release === "hand"],
   [["pace", "release"], (c) => c.pace !== "auto-off" || c.release === "auto"],
-  [["pace", "broker"], (c) => c.pace !== "auto-off" || c.broker !== "opens"],
   [["pace", "supplier"], (c) => c.pace !== "verification-refused" || c.supplier === "new"],
   [["pace", "carriage"], (c) => c.pace !== "verification-refused" || c.carriage === "sea-ebl"],
   [["pace", "bank"], (c) => c.pace !== "bank-staff" || c.bank === "account"],
@@ -2640,7 +2635,9 @@ function walk(name: string, opening: Partial<NewShipment>, p: Pace, setup: Setup
   else if (setup.broker === "forwarder-names") o.clearance = { as: "forwarder", org: "wafra" };
   else if (setup.broker === "line-names") o.clearance = { as: "line", org: "gma" };
   else if (setup.broker === "supplier-names") o.clearance = { as: "supplier" };
-  else if (setup.broker === "opens") { const k = client ?? "gulf"; by = "mirqab"; supplier = o.exporter; Object.assign(o, { importer: k, broker: "mirqab", share: setup.share && !!st.mandates.find((m) => m.importer === k && m.broker === "mirqab")?.shareWithCustoms }); delete o.exporter; delete o.autoRelease; }
+  // a client the broker invited to Sila opens its own file, naming the broker it appointed (a broker opens no shipment for
+  // its client: the owner, 3 November)
+  else if (setup.broker === "client") { by = client ?? "gulf"; Object.assign(o, { broker: "mirqab", share: setup.share && !!st.mandates.find((m) => m.importer === by && m.broker === "mirqab")?.shareWithCustoms }); }
   // signed as the file opens, or chosen later: the opening names no broker, so nothing goes to customs until one is
   if (["signed", "later", "in-file", "known-in-file", "waits", "forwarder-names", "line-names", "supplier-names"].includes(setup.broker)) o.share = false;
   // a paper bill surrendered at origin (a telex release), as the importer agreed it with the supplier at opening
@@ -2954,7 +2951,7 @@ on("regulated")("goods bringing in every requirement of the registry, walked", (
 });
 
 on("paths")("the paths that go wrong", () => {
-  it("a client its broker invites to Sila registers, gives its papers, is verified, signs the appointment, and its broker opens its first file", () => {
+  it("a client its broker invites to Sila registers, gives its papers, is verified, signs the appointment, and opens its first file with that broker", () => {
     const k = COMMANDS.inviteClient(st, actor("mirqab"), "Wafra Trading", "ops@wafra-trading.example")!;
     const reg = COMMANDS.registerCompany(st, null, { kind: "trading", name: "Wafra Trading", cr: "CR-55120", city: "Kuwait", email: "ops@wafra-trading.example", licence: "IL-2026-55120", customsCode: "155120",
       person: { name: "Noura Al-Wafra", role: "Director", email: "noura@wafra-trading.example" } }, k);
@@ -2966,7 +2963,7 @@ on("paths")("the paths that go wrong", () => {
     expect(COMMANDS.appointBroker(st, me, "mirqab", true)).toBe("active");
     client = k;
     const { label: _l, ...d } = FORMS.paper;
-    walk("open-paper-invited-client", { ...PAYS.open, ...d }, "as-told", { ...SETUP, broker: "opens", books: PICKED.paper.books as Books });
+    walk("open-paper-invited-client", { ...PAYS.open, ...d }, "as-told", { ...SETUP, broker: "client", books: PICKED.paper.books as Books });
   });
 
   it("a file whose bank acts on its credit isn't cancelled from under it", () => {

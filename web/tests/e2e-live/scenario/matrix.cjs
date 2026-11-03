@@ -693,9 +693,9 @@ function matrix(k) {
     const officer = { shuwaikh: C.CUSTOMS.shuwaikhOfficer, airport: C.CUSTOMS.airportOfficer, nuwaiseeb: C.CUSTOMS.borderHead }[f.post] ?? C.CUSTOMS.shuwaikhOfficer;
     R.gov = [{ key: "customs", kind: "customs", name: `Customs (${officer.name})`, page: await k.as(officer.email, /\/customs\//) }];
 
-    // the file, opened as the importer (or, for its client, the broker) opens one
-    const opener = f.importer === C.FANAR ? R.parties.broker.page : R.parties.importer.page;
-    const o = await F.openFile(opener, f, { payment: f.payment, collect: f.collection?.da ? "da" : undefined, bill: f.bill, telex: f.originals === "telex", mode: f.mode, etd: day(f.etdDays ?? 0), eta: day((f.etdDays ?? 0) + (f.mode.test("Air") ? 3 : f.mode.test("Sea") ? 18 : 4)), incoterm: f.incoterm.split(" ")[0], tag: f.key, post: f.post, forClient: f.importer === C.FANAR ? ctx.orgs?.fanar : undefined });
+    // the file, opened by the importer (a broker opens no shipment for its client: the owner, 3 November)
+    const opener = R.parties.importer.page;
+    const o = await F.openFile(opener, f, { payment: f.payment, collect: f.collection?.da ? "da" : undefined, bill: f.bill, telex: f.originals === "telex", mode: f.mode, etd: day(f.etdDays ?? 0), eta: day((f.etdDays ?? 0) + (f.mode.test("Air") ? 3 : f.mode.test("Sea") ? 18 : 4)), incoterm: f.incoterm.split(" ")[0], tag: f.key, post: f.post });
     R.id = o.id; ctx.matrix = { ...(ctx.matrix ?? {}), [f.key]: o.id }; k.save();
     ok(!!R.id, `${f.key}: ${f.goods} from ${f.supplier.country}, ${f.incoterm}, ${String(f.payment).replace(/[/^$\\]|i$/g, "")}: file ${R.id} opened`);
     J.push(`# ${R.id}: ${f.goods}`, "", `${f.supplier.name} (${f.supplier.country}) to ${imp.name}, ${f.incoterm}, ${R.payText}; ${f.lines.map((l) => `${l.hs} ${l.desc}`).join("; ")}.`, "");
