@@ -14,7 +14,7 @@ import { MODES, type Mode, type Org, type OrgKind } from "@/lib/sila/types";
 import { usePages } from "@/components/sila/pages";
 import { useT } from "@/components/i18n-provider";
 import { partiesOf } from "@/lib/sila/engine";
-import { arFiles, arN } from "@/lib/i18n";
+import { arFiles, arN, owns } from "@/lib/i18n";
 import { HOME, isHome } from "@/lib/sila/home";
 import { banksHere, kwBank } from "@/lib/sila/banks";
 import { AGENCY_BODIES, authority, bodyName } from "@/lib/sila/law";
@@ -205,7 +205,7 @@ export default function Organisations() {
       </Modal>
       <Modal open={!!at} onClose={() => setAt(null)} title={tx(`Add a person at ${at ? L(at.short) : ""}`, `أضيفوا شخصاً في ${at ? L(at.short) : ""}`)}
         footer={<><button onClick={() => setAt(null)} className={btn.secondary}>{tx("Cancel", "إلغاء")}</button><button disabled={!m.name.trim() || !emailOk(m.email)} onClick={() => { if (at) addPersonAt(me.actor, at.id, { name: m.name, email: m.email.trim(), title: m.title || undefined, post: at.kind === "customs" && m.post ? m.post : undefined }); setAt(null); }} className={btn.primary}>{tx("Add and invite", "أضيفوا وادعوا")}</button></>}>
-        <p className="mb-3 text-[13px] text-muted">{tx("They get an invitation by e-mail to set their password, and add their own colleagues from then on.", "تصلهم دعوة بالبريد الإلكتروني لتعيين كلمة المرور، ويضيفون زملاءهم بأنفسهم بعد ذلك.")}{at?.kind === "bank" && !at.member ? tx(" This opens the bank's account on Sila.", " ويُفتح بذلك حساب البنك في صلة.") : ""}</p>
+        <p className="mb-3 text-[13px] text-muted">{tx("They get an invitation by e-mail to set their password, and add their own colleagues from then on.", "تصلهم دعوة بالبريد الإلكتروني لتعيين كلمة المرور، ويضيفون زملاءهم بأنفسهم بعد ذلك.")}{(at?.kind === "bank" || at?.kind === "carrier") && (!at.member || at.verified !== "verified") ? tx(` This opens ${owns(at.short.en)} account on Sila.`, ` ويُفتح بذلك حساب ${at.short.ar} في صلة.`) : ""}</p>
         <div className="grid gap-3 sm:grid-cols-2">
           <div><label className={label} htmlFor="m-name">{tx("Full name", "الاسم الكامل")}</label><input id="m-name" value={m.name} onChange={(e) => setM({ ...m, name: e.target.value })} className={field} /></div>
           <div><label className={label} htmlFor="m-email">{tx("Work e-mail", "بريد العمل")}</label><input id="m-email" type="email" value={m.email} onChange={(e) => setM({ ...m, email: e.target.value })} className={cx(field, "ltr")} /></div>
