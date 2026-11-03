@@ -134,9 +134,9 @@ describe("payment and title, every combination", () => {
     // by collection or on open account the deal comes first too: the seller's proforma, then its shipping documents
     if (pay === "dp" || pay === "da" || pay === "open") {
       // (the seller reads the order and accepts it before anything it sends)
-      plan("ningbo", "opened", /order: accept it or decline it$/, "do");
+      plan("ningbo", "opened", /^Accept or decline .* order$/, "do");
       COMMANDS.answerOrder(st, actor("ningbo"), id, true);
-      plan("ningbo", "order accepted", /^Your turn: send your proforma invoice$/, "do");
+      plan("ningbo", "order accepted", /^Send your proforma invoice$/, "do");
       plan("mirqab", "opened", /^Waiting for Ningbo Everbright Lighting's proforma invoice$/, "wait");
       if (bankFirst) { COMMANDS.nameBank(st, actor("gulf"), id, "qibla"); const r = refused(() => COMMANDS.setCollectionTerms(st, actor("ningbo"), id, { account: "CN12 3456", charges: "drawer", protest: false, onUnpaid: "hold" }), "wait_for_proforma"); if (r) fail("before the proforma", `the collection instruction: ${r}`); }
       send("PROFORMA");
@@ -243,7 +243,7 @@ describe("payment and title, every combination", () => {
     // (signing approves it too: by sea and air, once the delivery order is in; by road, once the importer's bank has
     // released the documents, which the licensed broker's step says as its sheet does: the test platform, 2 November)
     if (d.mode === "land") plan("mirqab", "all in", pay === "lc" || pay === "dp" || pay === "da" ? /^Not ready to sign yet$/ : /^Approve and sign the declaration$/, pay === "lc" || pay === "dp" || pay === "da" ? "wait" : "do");
-    else plan("mirqab", "all in", /^Approve and sign once the delivery order is in$/, "wait");
+    else plan("mirqab", "all in", /^Approve the declaration once the delivery order arrives$/, "wait");
     if (refusals(prepareBlockers(st, file(), actor("mirqab"))).length) fail("all in", "the declaration can't be prepared");
     // preparing isn't declaring: by road the broker prepares while the bank still holds the goods
     if (d.mode === "land" && held && prepareBlockers(st, file(), actor("mirqab")).some((b) => b.code === "bank_release")) fail("all in", "by road, preparing waits on the bank");
@@ -260,7 +260,7 @@ describe("payment and title, every combination", () => {
     if (refuse) {
       COMMANDS.recordBankAct(st, actor("qibla"), id, sets()[0].id, "discrepant", "QB-D1", "Invoice doesn't state the credit number", [item("INV").doc!], { disposal: "holding" });
       if (item("INV").state !== "needs_correction" || due()) fail("refused", "the refusal didn't send the invoice back, or the set is due again");
-      plan("ningbo", "refused", /^Fix the commercial invoice$|refused the documents/, "fix");
+      plan("ningbo", "refused", /^Correct the commercial invoice$|refused the documents/, "fix");
       COMMANDS.addDocument(st, actor("ningbo"), id, "INSPECTION", { name: "insp.pdf", size: 10 }, { number: "INSP-0" });
       if (sets().length !== 1) fail("refused", "presented again before the correction");
       send("INV");
@@ -352,7 +352,7 @@ describe("payment and title, every combination", () => {
     }
     plan("mirqab", "to approve", /^Approve the declaration$/, "do");
     COMMANDS.approveDeclaration(st, actor("mirqab"), id);
-    plan("mirqab", "approved", /^File it in the customs system$/, "do");
+    plan("mirqab", "approved", /^File the declaration in the customs system$/, "do");
     check("approved");
     // against acceptance the bank's part runs past the declaration, to the draft's maturity
     if (pay === "da") {

@@ -42,9 +42,9 @@ describe("the declaration before the goods arrive", () => {
     expect(prepareBlockers(st, s, brokerActor()).map((b) => b.code)).toEqual([]);
     const p = planOf(s.broker!);
     // (signing approves it too: the licensed broker signs once the delivery order is in)
-    expect(p?.title).toBe("Approve and sign once the delivery order is in");
+    expect(p?.title).toBe("Approve the declaration once the delivery order arrives");
     expect(p?.tone).toBe("wait");
-    expect(p?.body).toMatch(/takes it against the delivery order/);
+    expect(p?.body).toMatch(/requires the delivery order/);
   });
 
   it("is approved and filed against the delivery order: the approval waits for it, the order check finds nothing early", () => {
@@ -55,7 +55,7 @@ describe("the declaration before the goods arrive", () => {
     expect(approveBlockers(st, s, brokerActor()).map((b) => b.code)).toContain("no_delivery_order");
     // the broker waits for the order, the declaration prepared
     const p = planOf(s.broker!);
-    expect(p?.title).toBe("Prepared: approved once the delivery order is in");
+    expect(p?.title).toBe("Waiting for the delivery order to approve the declaration");
     expect(p?.body).toMatch(/only after arrival, against the delivery order/);
     // the goods are in and the agent's order is due: the broker, who clears the goods, collects it at the agent's
     // counter (outside Sila), and the agent issues it into the file

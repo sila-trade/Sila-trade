@@ -52,10 +52,10 @@ describe("2. the purchase order comes first: the supplier accepts it, then sends
     expect(stepsOf(file(open()), now, true, st.bankSets ?? [], st.docs)[0].key).toBe("order");
     const p = planOf("gulf", id);
     expect(p.title).toMatch(/^Waiting for .+ to accept your order$/);
-    expect(p.body).toMatch(/^Once it accepts, it sends: proforma invoice\. /);
+    expect(p.body).toMatch(/^Once it accepts, it sends the proforma invoice\. /);
     COMMANDS.answerOrder(st, supplier, id, true);
     expect(stepsOf(file(id), now, true, st.bankSets ?? [], st.docs).find((x) => x.key === "order")?.state).toBe("done");
-    expect(planOf("gulf", id).title).toMatch(/^Waiting on /);
+    expect(planOf("gulf", id).title).toMatch(/^Waiting for /);
   });
 
   it("taken as accepted with the supplier's first document", () => {
@@ -74,7 +74,7 @@ describe("5. the supplier's banner under a credit names its latest shipment date
     COMMANDS.answerOrder(st, supplier, id, true);
     COMMANDS.submitDocument(st, desk, id, item(id, "LC").key, pdf("lc"), "link", undefined, { number: "STB-ILC-5", currency: "USD", total: 9000, latestShipment: "2026-10-20", validUntil: "2026-11-30" } as never);
     const body = planOf("ningbo", id).body;
-    expect(body).toMatch(/Ship by 20 Oct 2026\. Present under credit STB-ILC-5 by /);
+    expect(body).toMatch(/Under credit STB-ILC-5, ship by 20 Oct 2026 and present the documents by /);
   });
 });
 
@@ -92,7 +92,7 @@ describe("9. a document already on another file is replaced by the one issued fo
     expect(item(two, "INV").state).toBe("needs_correction");
     const p = planOf("ningbo", two);
     expect(p.title).toMatch(/^Send .+ issued for this shipment$/);
-    expect(p.body).toMatch(/Each is issued for one shipment: send the one for this shipment\. The one sent stays on the record\./);
+    expect(p.body).toMatch(/Each is issued for one shipment only, so send the one issued for this shipment\. The one sent stays on the record\./);
   });
 });
 

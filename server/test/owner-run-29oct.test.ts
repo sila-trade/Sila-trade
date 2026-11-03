@@ -88,10 +88,10 @@ describe("the order, before anything the supplier sends (3, 4)", () => {
   it("the supplier's step is the order, read and answered on its file, until it accepts", () => {
     const id = open();
     const p = planOf("ningbo", id);
-    expect(p.title).toMatch(/order: accept it or decline it/);
+    expect(p.title).toMatch(/^Accept or decline .* order$/);
     expect(p.primary).toMatchObject({ kind: "link", href: "#order" });
     COMMANDS.answerOrder(st, seller, id, true);
-    expect(planOf("ningbo", id).title).toBe("Your turn: send your proforma invoice");
+    expect(planOf("ningbo", id).title).toBe("Send your proforma invoice");
   });
 });
 

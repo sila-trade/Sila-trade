@@ -912,7 +912,7 @@ function screens(where: string, notices: State["notices"], mails: State["mails"]
     // a transport document is issued once the carrier has the goods: nobody is told it is their turn to submit one before
     const bill = p?.primary?.kind === "submit" ? s.checklist.find((i) => i.key === (p.primary as { key?: string }).key && TRANSPORT_ITEMS.includes(i.type)) : undefined;
     const kwDay = (t: number) => new Date(t + 3 * 3_600_000).toISOString().slice(0, 10);
-    if (bill && p!.title.startsWith("Your turn") && bill.state !== "needs_correction" && !s.shippedAtOpening && s.etd && kwDay(now) < kwDay(Date.parse(s.etd)))
+    if (bill && /^Submit /.test(p!.title) && !/once the goods are loaded$/.test(p!.title) && bill.state !== "needs_correction" && !s.shippedAtOpening && s.etd && kwDay(now) < kwDay(Date.parse(s.etd)))
       problems.push(`${where}: ${nm(org)} is told "${p!.title}" before the goods are loaded (${s.etd.slice(0, 10)})`);
     // (a company invited by e-mail has no screen until it registers)
     if (!Object.values(st.people).some((x) => x.org === org && !x.left)) continue;
@@ -1585,7 +1585,7 @@ function verifyMove(): boolean {
     }
     if (/^Register on Sila/.test(p.title) && !o.member) { doing(org, "registers from its link", () => COMMANDS.claimAccount(st, actor(org), org, "Operations desk")); return true; }
     // a brokerage new to Sila completes its registration with its company's papers before it answers
-    if (/^Finish registering/.test(p.title) && o.member) {
+    if (/finish registering$/.test(p.title) && o.member) {
       doing(org, "adds its company's papers", () => { for (const t of rules.papersMissing(st, org)) COMMANDS.addPaper(st, actor(org), t, PDF(`${t}.pdf`), PAPER[t] ?? ({ number: `${t}-1`, validUntil: iso(AT + 400 * DAY) } as Entered), t === "SIG" ? { signatories: ["Hamad Al-Najm"] } : t === "CARRIAGE" ? { code: "ASLU" } : undefined); });
       return true;
     }
@@ -3122,7 +3122,7 @@ on("paths")("the paths that go wrong", () => {
     expect(file().bankHold?.bank).toBe("qibla");
     // the seller and the importer hear it plainly: the bank agrees by taking on the collection
     expect(st.mails.some((m) => m.to === "ningbo" && /Goods consigned to Qibla Bank/.test(m.subject.en) && /agrees by taking on the collection/.test(m.body?.en ?? ""))).toBe(true);
-    expect(bodyOf("qibla")).toMatch(/The goods are consigned to you: .* Agreeing to handle the collection is your agreement to that \(URC 522 Art\. 10\)/);
+    expect(bodyOf("qibla")).toMatch(/The goods are consigned to you, so the carrier delivers them only on your release, and handling the collection means agreeing to that\./);
     // it declines: the goods stay consigned to a bank that hasn't agreed, and the seller has the carrier change it
     COMMANDS.answerCollection(st, actor("qibla"), id, false, "", "Not our customer");
     expect(st.mails.some((m) => m.to === "ningbo" && m.kind === "correction" && /hasn't agreed to them and need not take delivery/.test(m.body?.en ?? ""))).toBe(true);
@@ -3331,9 +3331,9 @@ on("paths")("the eBL's paths that go wrong", () => {
   it("the draft: the supplier asks for a change, the line makes it, and issues it once the goods are on board", () => {
     openFile("open", "ebl");
     // the order first, then the deal: the seller's proforma, then the line it books
-    expect(titleOf("ningbo")).toMatch(/order: accept it or decline it$/);
+    expect(titleOf("ningbo")).toMatch(/^Accept or decline .* order$/);
     COMMANDS.answerOrder(st, actor("ningbo"), id, true);
-    expect(titleOf("ningbo")).toBe("Your turn: send your proforma invoice");
+    expect(titleOf("ningbo")).toBe("Send your proforma invoice");
     submit(file().checklist.find((i) => i.type === "PROFORMA")!.key);
     expect(titleOf("ningbo")).toBe("Name the line that issues the eBL");
     COMMANDS.askLine(st, actor("ningbo"), id, "pearl");

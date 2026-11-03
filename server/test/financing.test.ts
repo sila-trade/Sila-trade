@@ -123,7 +123,7 @@ describe("financing by the importer's bank", () => {
     COMMANDS.submitDocument(st, { org: "bahar", person: "p-ali" }, FILE, itemOf("DO").key, { name: "DO-83.pdf", size: 1000 }, "member", undefined, { number: "DO-83" });
     expect(file().guarantee?.delivered).toBeTruthy();
     expect(planOf("qibla")).toMatchObject({ tone: "do", title: "Sell the goods to Kuwait Auto Parts under Murabaha" });
-    expect(planOf("qibla")?.body).toMatch(/took delivery against your shipping guarantee \(QB-SG-83\), as your agent/);
+    expect(planOf("qibla")?.body).toMatch(/took delivery against your shipping guarantee \(QB-SG-83\) as your agent/);
     // and the importer, going on with what it does next, is told the goods are the bank's until it sells them
     expect(planOf("kap").body).toMatch(/The goods are Qibla Bank's until it sells them to you under its Murabaha: don't use or sell them before\.$/);
     COMMANDS.recordMurabahaSale(st, bank, FILE, "QB-MRB-83-S");
@@ -138,7 +138,7 @@ describe("financing by the importer's bank", () => {
     COMMANDS.receiveOriginals(st, bank, FILE, set, "QB-IN-82");
     COMMANDS.recordBankAct(st, bank, FILE, set, "complying", "QB-EX-82");
     expect(planOf("qibla")).toMatchObject({ tone: "do", title: "Send Kuwait Auto Parts your Murabaha contract" });
-    expect(planOf("qibla")?.body).toMatch(/agrees it with you and marks it here; then you record your sale and release the documents/);
+    expect(planOf("qibla")?.body).toMatch(/agrees it with you here, then you record the sale and release the documents/);
     // and the document is named so wherever it shows (the file's documents, the public verification)
     expect(docOn(file(), "BANKADV")).toEqual({ en: "Murabaha contract", ar: "عقد المرابحة" });
     expect(docOn({ ...file(), financing: { ...file().financing!, kind: "trust_receipt" } }, "BANKADV").en).toBe("Trust receipt");

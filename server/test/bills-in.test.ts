@@ -87,7 +87,7 @@ describe("the original bills outside the banks", () => {
     expect(planOf("gulf", id)).toMatchObject({ tone: "wait", title: "Waiting for the original bills of lading", primary: { kind: "billsIn" } });
     COMMANDS.sendOriginals(st, by(s.exporter), id, "DHL", "DHL-2");
     expect(planOf("gulf", id)).toMatchObject({ tone: "do", title: "Record the original bills of lading received", primary: { kind: "billsIn" } });
-    expect(planOf("gulf", id).body).toMatch(/shipping guarantee NBK-SG-9\. .* sent the original bills by DHL on .*hand one in endorsed by you/);
+    expect(planOf("gulf", id).body).toMatch(/shipping guarantee NBK-SG-9\. .* sent the original bills by DHL on .*hand one in to .*, endorsed by you/);
     COMMANDS.receiveBills(st, imp, id);
     expect(canReturnGuarantee(st, s, imp)).toBe(true);
     const p = planOf("gulf", id);

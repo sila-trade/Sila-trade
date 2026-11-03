@@ -35,6 +35,6 @@ describe("the supplier's step", () => {
     COMMANDS.submitDocument(st, { org: "ningbo", person: "p-chen" }, id, pf.key, { name: "pi.pdf", size: 1000, sha256: "a".repeat(64) }, "link", undefined, { number: "PI-1", currency: "USD", total: 1000 } as never);
     const inv = s.checklist.findIndex((i) => i.type === "INV");
     s.checklist.push(...s.checklist.splice(inv, 1));
-    expect(plan(id, "ningbo")?.title).toBe("Your turn: submit the commercial invoice");
+    expect(plan(id, "ningbo")?.title).toBe("Submit the commercial invoice");
   });
 });

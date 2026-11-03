@@ -42,7 +42,7 @@ describe("the proforma's day (finding 19)", () => {
       expect(`${p.title} ${p.body}`, JSON.stringify(pay)).not.toMatch(/before the goods ship/);
       // waiting on it alone: its name, and no day (after the supplier's acceptance of the order, which comes first: the
       // owner, 31 October)
-      if (pay.payment === "open" || pay.payment === "advance") expect(p.body, JSON.stringify(pay)).toMatch(/^Once it accepts, it sends: proforma invoice\. /);
+      if (pay.payment === "open" || pay.payment === "advance") expect(p.body, JSON.stringify(pay)).toMatch(/^Once it accepts, it sends the proforma invoice\. /);
     }
   });
 
@@ -62,10 +62,10 @@ describe("a party waited on for documents due on different days (finding 21)", (
     expect(bill.owner).toBe("ningbo");
     expect(bill.dueAt?.slice(0, 10)).not.toBe(item(id, "INV").dueAt?.slice(0, 10));
     const p = planOf("gulf", id);
-    expect(p.title).toBe("Waiting on Ningbo Everbright Lighting");
+    expect(p.title).toBe("Waiting for Ningbo Everbright Lighting's documents");
     // the invoice's day for the documents due with it, and the bill of lading's own
     // (no certificate of origin and no packing list asked yet: the invoice decides both, Customs Instruction 43/2024)
-    expect(p.body).toMatch(/^Commercial invoice, due [^;]+; bill of lading, due /);
+    expect(p.body).toMatch(/^It is still to send the commercial invoice by [^,]+, and the bill of lading by /);
   });
 });
 

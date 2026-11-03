@@ -65,9 +65,9 @@ describe("advance payment, in the order practice runs it", () => {
     // the importer waits for the proforma, then pays against it
     expect(planOf("gulf", id).body).toMatch(/Then you pay against it through your bank/);
     // the seller's step: the order first, then its proforma, said for what it is
-    expect(planOf("ningbo", id).title).toMatch(/order: accept it or decline it$/);
+    expect(planOf("ningbo", id).title).toMatch(/^Accept or decline .* order$/);
     COMMANDS.answerOrder(st, seller, id, true);
-    expect(planOf("ningbo", id).title).toBe("Your turn: send your proforma invoice");
+    expect(planOf("ningbo", id).title).toBe("Send your proforma invoice");
   });
 
   it("the sale sets the days, not Sila: no day for the proforma; the payment by the validity the proforma states, if any", () => {
@@ -97,7 +97,7 @@ describe("advance payment, in the order practice runs it", () => {
     send(id, "PROFORMA");
     const p = planOf("gulf", id);
     expect(p.title).toBe("Pay Ningbo Seating against its proforma invoice".replace("Ningbo Seating", st.orgs.ningbo.short.en));
-    expect(p.body).toMatch(/Pay what its proforma asks before shipment, through your bank, outside Sila/);
+    expect(p.body).toMatch(/Pay what the proforma asks before shipment through your bank, outside Sila/);
     // what it asks, and when, are the proforma's own terms: Sila names no amount (the owner, 1 November)
     expect(p.body).not.toMatch(/USD|48,000/);
     expect(p.primary).toMatchObject({ kind: "submit", key: item(id, "SETTLE").key });
@@ -133,7 +133,7 @@ describe("advance payment, in the order practice runs it", () => {
     expect(asked(id, "ningbo")).not.toContain("PL");
     expect(heldBack(st, s, item(id, "INV"))).toBe(false);
     expect(st.notices.some((n) => n.org === "gulf" && /confirmed your payment arrived/.test(n.title.en))).toBe(true);
-    expect(planOf("ningbo", id).title).toMatch(/^Your turn: submit/);
+    expect(planOf("ningbo", id).title).toMatch(/^Submit /);
     // the file's stages: the payment done, the supplier's documents now
     const steps = stepsOf(s, now, true);
     expect(steps.find((x) => x.key === "advance")?.state).toBe("done");

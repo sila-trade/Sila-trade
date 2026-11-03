@@ -65,7 +65,7 @@ describe("a deposit, then the balance against a copy of the bill of lading", () 
     const p = planOf("gulf", id);
     // Sila names no amount: what the proforma asks before shipment, and when, are its own terms
     expect(p.title).toBe(`Pay ${st.orgs.ningbo.short.en} against its proforma invoice`);
-    expect(p.body).toMatch(/Pay what its proforma asks before shipment, through your bank/);
+    expect(p.body).toMatch(/Pay what the proforma asks before shipment through your bank/);
     expect(p.body).not.toMatch(/USD|deposit/);
     send(id, item(id, "SETTLE").key, imp, { currency: "USD", total: 14_400, payAccount: ACCT });
     expect(file(id).checks.find((c) => c.key === "transfer")?.state).toBe("pass");
@@ -98,7 +98,7 @@ describe("a deposit, then the balance against a copy of the bill of lading", () 
     expect(isActionable(balance(id)!, s, now)).toBe(true);
     const p = planOf("gulf", id);
     expect(p.title).toBe(`Pay ${st.orgs.ningbo.short.en} the balance`);
-    expect(p.body).toMatch(/Pay the balance against the copy of the bill of lading, through your bank, outside Sila/);
+    expect(p.body).toMatch(/Pay the balance against the copy of the bill of lading through your bank, outside Sila/);
     expect(p.body).not.toMatch(/USD/);
     expect(p.body).toMatch(/sends you the original bills of lading once the money reaches its account/);
     expect(p.primary).toMatchObject({ kind: "submit", key: BALANCE });

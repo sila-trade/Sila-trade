@@ -111,9 +111,9 @@ describe("the release by a bank not on Sila", () => {
     expect(coo.state).toBe("checked");
     expect((st.bankSets ?? []).some((x) => x.shipment === FILE)).toBe(false);
     const p = planOf();
-    expect(p).toMatchObject({ tone: "do", title: "Settle with Qibla Bank", primary: { kind: "bankRelease" } });
+    expect(p).toMatchObject({ tone: "do", title: "Settle with Qibla Bank to receive the documents", primary: { kind: "bankRelease" } });
     // (the bank issued the credit from its link: it isn't told it isn't on Sila, and settles here or in its own system)
-    expect(p.body).toMatch(/from its link to this file or in its own system.*record it here with the bank's reference/);
+    expect(p.body).toMatch(/^Qibla Bank is examining the documents presented under your letter of credit\. .*record the release here with the bank's reference/);
     expect(p.body).not.toMatch(/isn't on Sila/);
     COMMANDS.recordBankRelease(st, imp, FILE, "QB-REL-1");
     // the documents are the importer's: nothing more waits on the bank
@@ -127,7 +127,7 @@ describe("the release by a bank not on Sila", () => {
     COMMANDS.resolveReview(st, { org: "siam", person: "p-somchai" }, "RV-0415-COO");
     st.bankSets = [...(st.bankSets ?? []), { id: "BDS-TEST", shipment: FILE, to: s.bank!, docs: s.checklist.filter((i) => i.owner === "siam" && i.doc).map((i) => i.doc!), presentedAt: AT, by: "p-somchai" } as never];
     const planOf = () => { const v = viewFor(st, "kap"); return planFor(v.shipments.find((x) => x.id === FILE)!, meFor("kap", v), Date.parse(AT), EN as never); };
-    expect(planOf()).toMatchObject({ title: "Settle with Qibla Bank", primary: { kind: "bankRelease" } });
+    expect(planOf()).toMatchObject({ title: "Settle with Qibla Bank to receive the documents", primary: { kind: "bankRelease" } });
     COMMANDS.recordBankRelease(st, imp, FILE, "QB-REL-1");
     expect(planOf().title).not.toMatch(/Settle with|Waiting for the (originals|presentation)|examining/);
   });
