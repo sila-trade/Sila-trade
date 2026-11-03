@@ -257,9 +257,9 @@ function askUnderCredit(st: State, s: Shipment) {
   // what the credit itself calls for, among all the seller owes (Kuwait's own documents are customs' and the agencies')
   const called = owed.map((key) => s.checklist.find((i) => i.key === key)?.type).filter((t) => !!t && (k.calls ?? []).includes(t)).length;
   const of = called ? b(`; the credit ${k.ref} calls for ${called} of them`, `؛ يطلب الاعتماد ${k.ref} ${called} منها`) : b(`, under letter of credit ${k.ref}`, `، بموجب الاعتماد ${k.ref}`);
-  addEvent(s, now(), b(`Letter of credit ${k.ref} in: ${orgName(st, s.exporter).en} asked for ${owed.length} documents`, `ورد الاعتماد ${k.ref}: طُلب من ${orgName(st, s.exporter).ar} ${arDocsOf(owed.length, true)}`), b("Sila", "صلة"), "banks");
+  addEvent(s, now(), b(`Letter of credit ${k.ref} in: ${orgName(st, s.exporter).en} asked for ${owed.length} document${owed.length === 1 ? "" : "s"}`, `ورد الاعتماد ${k.ref}: طُلب من ${orgName(st, s.exporter).ar} ${arDocsOf(owed.length, true)}`), b("Sila", "صلة"), "banks");
   if (orderAwaited(s)) { orderSent(st, s); return; }
-  notify(st, wsOf(st, s.exporter), s.exporter, b(`${orgName(st, s.importer).en} needs ${owed.length} documents${of.en}`, `${orgName(st, s.importer).ar} تطلب ${arDocsOf(owed.length, true)}${of.ar}`),
+  notify(st, wsOf(st, s.exporter), s.exporter, b(`${orgName(st, s.importer).en} needs ${owed.length} document${owed.length === 1 ? "" : "s"}${of.en}`, `${orgName(st, s.importer).ar} تطلب ${arDocsOf(owed.length, true)}${of.ar}`),
     b(`${s.id} · ${s.goods.en}`, `${s.id} · ${s.goods.ar}`), fileHref(wsOf(st, s.exporter), s.id), { mail: "documents_asked" });
 }
 /** The supplier hasn't answered the order yet: what it is sent first is the order, its documents asked once it accepts. */
@@ -1308,7 +1308,8 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   // a bank's paper, or one only the credit calls for, is the sale's and its banks': marked so, and with its kind
   const banks = BANK_DOCS.includes(type) || type === "BOE" || it.addedBy === "credit" ? "banks" as const : undefined;
   if (forOwner) addEvent(s, doc.at, b(`${docOn(s, type).en} from ${orgName(st, it.owner).en}, received outside Sila, added and signed by ${orgName(st, a.org).en}`, `${docOn(s, type).ar} من ${orgName(st, it.owner).ar}، استُلم خارج صلة، وأضافه ووقّعه ${orgName(st, a.org).ar}`), nameOf(st, a), banks, type);
-  else addEvent(s, doc.at, b(`${docOn(s, type).en} ${doc.version > 1 ? `v${doc.version} resubmitted` : "submitted"} and signed`, `${doc.version > 1 ? `أُعيد التقديم والتوقيع (الإصدار ${doc.version})` : "قُدّم ووُقّع"}: ${docOn(s, type).ar}`), nameOf(st, a), banks, type);
+  // (an amendment to the credit says so in its own event below, not as a resubmission)
+  else if (!doc.amendment) addEvent(s, doc.at, b(`${docOn(s, type).en} ${doc.version > 1 ? `v${doc.version} resubmitted` : "submitted"} and signed`, `${doc.version > 1 ? `أُعيد التقديم والتوقيع (الإصدار ${doc.version})` : "قُدّم ووُقّع"}: ${docOn(s, type).ar}`), nameOf(st, a), banks, type);
   // (sending before the credit is in is the seller's and its buyer's matter: kept with the banks' steps)
   goneAhead(st, s, a, `submit:${type}`, open.filter((x) => x.code !== "before_credit" && x.code !== "before_payment" && x.code !== "asks_open"));
   goneAhead(st, s, a, "credit:early", open.filter((x) => x.code === "before_credit"), "banks");
@@ -1796,7 +1797,7 @@ export function askLine(st: State, a: Actor, shipId: string, line: string | NewP
   const act = ebl ? b("issue", "إصدار") : b("send", "إرسال");
   notify(st, "trade", id, b(`${orgName(st, a.org).en} asks you to ${act.en} the ${billOn(s).en}${ebl ? " in Sila" : ""}${order ? (hasArrived(s) ? "; the delivery order is yours too, the goods being in" : "; the delivery order is yours too when the goods arrive") : ""}`, `يطلب ${orgName(st, a.org).ar} ${act.ar} ${billOn(s).ar}${ebl ? " في صلة" : ""}${order ? (hasArrived(s) ? "؛ وإذن التسليم عليكم أيضاً، وقد وصلت البضاعة" : "؛ وإذن التسليم عليكم أيضاً عند وصول البضاعة") : ""}`), b(`${s.id} · ${s.goods.en}`, `${s.id} · ${s.goods.ar}`), `/trade/shipment/?id=${s.id}`, { mail: "bill_of_lading" });
   addEvent(s, now(), b(`${orgName(st, id).en} asked to ${act.en} the ${billOn(s).en}`, `طُلب من ${orgName(st, id).ar} ${act.ar} ${billOn(s).ar}`), nameOf(st, a));
-  tellParties(st, s, [a.org, id], ebl ? b(`${upperFirst(billOn(s).en)}: ${orgName(st, id).en} issues it in Sila · ${s.id}`, `${billOn(s).ar}: يصدرها ${orgName(st, id).ar} في صلة · ${s.id}`)
+  tellParties(st, s, [a.org, id], ebl ? b(`${upperFirst(billOn(s).en)}: ${orgName(st, id).en} issues it in Sila · ${s.id}`, `${billOn(s).ar}: يصدره ${orgName(st, id).ar} في صلة · ${s.id}`)
     : b(`${upperFirst(billOn(s).en)}: ${orgName(st, id).en} sends it · ${s.id}`, `${billOn(s).ar}: يرسلها ${orgName(st, id).ar} · ${s.id}`), b(`Named by ${orgName(st, a.org).en}`, `سمّاه ${orgName(st, a.org).ar}`));
 }
 

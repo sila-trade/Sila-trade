@@ -1088,6 +1088,42 @@
    ]
   },
   {
+   "en": "{name} needs {n} document, under letter of credit {ref}",
+   "ar": "{name} تطلب مستنداً واحداً، بموجب الاعتماد {ref}",
+   "to": [
+    "supplier"
+   ],
+   "mail": []
+  },
+  {
+   "en": "{name} needs {n} document, under letter of credit {ref} · {file}",
+   "ar": "{name} تطلب مستنداً واحداً، بموجب الاعتماد {ref} · {file}",
+   "to": [
+    "supplier"
+   ],
+   "mail": [
+    "documents_asked"
+   ]
+  },
+  {
+   "en": "{name} needs {n} document; the credit {ref} calls for {n} of them",
+   "ar": "{name} تطلب مستنداً واحداً؛ يطلب الاعتماد {ref} {n} منها",
+   "to": [
+    "supplier"
+   ],
+   "mail": []
+  },
+  {
+   "en": "{name} needs {n} document; the credit {ref} calls for {n} of them · {file}",
+   "ar": "{name} تطلب مستنداً واحداً؛ يطلب الاعتماد {ref} {n} منها · {file}",
+   "to": [
+    "supplier"
+   ],
+   "mail": [
+    "documents_asked"
+   ]
+  },
+  {
    "en": "{name} needs {n} documents; the credit {ref} calls for {n} of them",
    "ar": "{name} تطلب {n} مستندات؛ يطلب الاعتماد {ref} {n} منها",
    "to": [

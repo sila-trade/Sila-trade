@@ -302,7 +302,7 @@ export function EblTitle({ doc, st, me }: { doc: Doc; st: State; me?: Me }) {
             : agent ? tx(`${name(agent)}, the carrier's agent in Kuwait, accepts the surrender and issues the delivery order into this file.`, `يقبل ${name(agent)} وكيل الناقل في الكويت التسليم ويصدر إذن التسليم في هذا الملف.`)
             : tx("Name the carrier's agent in Kuwait on this file first.", "أضيفوا وكيل الناقل في الكويت إلى هذا الملف أولاً.")}</p>
           <button onClick={() => setAct("paper")} className={cx(btn.ghost, "w-full")}>{tx("Ask for paper originals instead", "طلب أصول ورقية بدلاً منها")}</button>
-          <p className="text-[12px] text-muted">{tx(`${name(e.carrier)} issues them in its place, or keeps it electronic with its reason.`, `يصدرها ${name(e.carrier)} بدلاً منها، أو يبقيها إلكترونية مع ذكر السبب.`)}</p></>}
+          <p className="text-[12px] text-muted">{tx(`${name(e.carrier)} issues them in its place, or keeps it electronic with its reason.`, `يصدرها ${name(e.carrier)} بدلاً منه، أو يبقيه إلكترونياً مع ذكر السبب.`)}</p></>}
           {me.org.id === ship.importer && <TitlePass s={ship} doc={doc} me={me} />}
           <SendElsewhere doc={doc} ship={ship} me={me} />
           {ship.bl?.doc === doc.id && (ship.bl.amend

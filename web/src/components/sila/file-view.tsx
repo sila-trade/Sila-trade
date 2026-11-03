@@ -1050,7 +1050,7 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
           <button disabled={!reason.trim()} onClick={() => { const v = reason.trim(); returnItem(me.actor, s.id, returnKey!, { en: v, ar: v }); setReturnKey(null); setReason(""); }} className={btn.danger}>{returning && amendable(me, returning) ? tx("Ask for it", "اطلبوه") : tx("Send back", "إعادة")}</button>
         </>}>
         <p className="mb-3 text-[12.5px] text-muted">{returning && amendable(me, returning)
-          ? tx("Your bank sees what you ask on its link and issues the amendment; the supplier accepts or rejects it before it counts.", "يرى بنككم طلبكم على رابطه ويصدر التعديل، ويقبله المورد أو يرفضه قبل أن يُعتدّ به.")
+          ? tx("Your bank sees what you ask and issues the amendment; the supplier accepts or rejects it before it counts.", "يرى بنككم طلبكم ويصدر التعديل، ويقبله المورد أو يرفضه قبل أن يُعتدّ به.")
           : (() => { const by = returning?.owner === me.org.id ? tx("You", "أنتم") : L(me.st.orgs[returning?.owner ?? ""]?.short ?? { en: "", ar: "" }); return tx(`${by} sees your reason on the checklist and sends a corrected version.`, `يرى ${by} السبب في قائمة المستندات ويرسل نسخة مصححة.`); })()}</p>
         <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={3} className={field} aria-label={returning && amendable(me, returning) ? tx("The change to the credit", "التغيير المطلوب في الاعتماد") : tx("What needs correcting", "ما المطلوب تصحيحه")} placeholder={returning && amendable(me, returning) ? tx("The change to the credit", "التغيير المطلوب في الاعتماد") : tx("What needs correcting", "ما المطلوب تصحيحه")} />
       </Modal>

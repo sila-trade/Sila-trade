@@ -28,7 +28,7 @@ Status: `planned`, `running`, `done` (with the file's reference on Test), `block
 | Run | Configuration | Turns it carries | Status |
 |---|---|---|---|
 | R1 | Credit, sea, paper bill to the bank's order | Murabaha (M1–M12 below); goods arrive before the originals: shipping guarantee, delivery order against it, the original handed to the agent, the guarantee returned | Murabaha done (SF-26-01112 probe, SF-26-01113, SF-26-01089); the guarantee within Murabaha waits for the owner's answer on M5 |
-| R2 | Credit, sea, eBL | the credit amended (one amendment accepted, one refused); documents refused, not waived, returned; corrected and presented again with the eBL in one signed act | planned |
+| R2 | Credit, sea, eBL | the credit amended (one amendment accepted, one refused); documents refused, not waived, returned; corrected and presented again with the eBL in one signed act | amendments done (SF-26-01115: issued, amendment 1 asked and accepted, amendment 2 rejected; D81–D84); the refusal and representation next |
 | R3 | Credit with its own terms (120 % insurance, further documents), under eUCP | presented after 21 days; insurance dated after shipment; trust receipt | planned |
 | R4 | Credit, road (consignment note, Nuwaiseeb) | a further shipment drawn under the same credit (partial shipments); Murabaha by road (M10) | planned |
 | R5 | Collection D/P, sea, eBL | not paid: held, protested, documents and eBL returned to the seller; Murabaha under a collection (M11) | planned |
@@ -111,14 +111,29 @@ and at phone width.
 | # | Area | What is checked | State |
 |---|---|---|---|
 | U1 | Public verification (`/verify/`) | by a document's number (any case, spaces), a bill of lading's, a bank set's reference, a file's (nothing), an unknown one, a fingerprint, a PDF chosen (a bank's request, a request for acceptance) | done: D76; minor: times shown without their zone (Kuwait time) to readers abroad |
-| U2 | E-mails | every template a run sent, English and Arabic, as the mailbox shows it: subject, greeting, the link, the button | running: R1's read; D75 found |
-| U3 | PDFs Sila makes | the bank set, the bank's request, the declaration sheet, the filing package, the integrity brief | running: the bank set read (D77–D79) |
-| U4 | Sila for Customs | look-up by number, the check report inside the declaration, heads-up notices, the monthly brief, the join link | planned |
-| U5 | Sila's admin | organisations, verification, reviews, mail, the outbox | planned |
-| U6 | Team | inviting colleagues, roles, handing over the admin, a person leaving | planned |
-| U7 | Broker's workspace | its desk, requests, the declaration sheet, the clerk | planned |
-| U8 | Notices and reminders | the bell, what is read, daily digest, overdue reminders | planned |
-| U9 | Phone width | each party's file screen at 390 px, both directions | planned |
+| U2 | E-mails | every template a run sent, English and Arabic, as the mailbox shows it: subject, greeting, the link, the button | done: every distinct subject Test sent in two days read, and the bodies of a grouped update, a request for acceptance (D/A) and a credit's request for payment, both languages; D75, D80 |
+| U3 | PDFs Sila makes | the bank set, the bank's request, the declaration sheet, the filing package, the integrity brief | done for the bank set and the filing package (D77–D79); the integrity brief's PDF not yet |
+| U4 | Sila for Customs | look-up by number, the check report inside the declaration, heads-up notices, the monthly brief, the join link | done (an audit officer seat on Test, Shuwaikh): pre-arrival, look-up by bill and by file, a file's pack, questions, library, integrity brief, officers and access; nothing wrong found but the notes below |
+| U5 | Sila's admin | organisations, verification, reviews, mail, the outbox | done: overview, verification, screening, health, document rules, autofill, desks, audit log, suggestions |
+| U6 | Team | inviting colleagues, roles, handing over the admin, a person leaving | read: the importer's and the broker's company and team pages; closing an account listed 40-odd files in one line (now five and "and N more"); inviting and handing over the admin by hand still to do in R18 |
+| U7 | Broker's workspace | its desk, requests, the declaration sheet, the clerk | done: desk, files, requests, questions, team, papers, the declaration sheet |
+| U8 | Notices and reminders | the bell, what is read, daily digest, overdue reminders | read: the importer's latest notices in both languages (D80, D85); the digest not yet |
+| U9 | Phone width | each party's file screen at 390 px, both directions | done: the importer's, the bank's, the supplier's file and home, the broker's desk and sheet, customs' home and pack, in English and Arabic: no page wider than the screen, no failed request |
+
+Notes from the audit, not defects (for the owner where marked):
+- Lists show as many rows as fit the screen, from 4 to 20: on a laptop 900 px high that is 4 rows a page (customs'
+  pre-arrival, the admin's 145 organisations over 37 pages). By design; the owner may want more rows (design).
+- On Test the reader runs Sila's rules only (the model is off): the autofill page shows 25 % of a bill of lading's fields
+  and 43 % of an air waybill's read as their senders then confirmed them. A quality figure to watch, not a fault.
+- The floating "Suggestions" button covers the end of the last line of a side card on customs' file page (design).
+- A new person at an organisation sees its desk's past notices as unread (customs: 57 on a first sign-in): notices are
+  the desk's, by design.
+- Banks hear about a file by e-mail, not in Sila's bell, by design; Gulf Bank had the e-mail for each amendment step.
+- The importer's file overview doesn't say it waits on its bank for an amendment it asked (design, minor).
+- A bank may send an amendment nobody asked of it in Sila (the bank's call; in practice it acts on the applicant's
+  instruction, which may come outside Sila).
+- `/api/dcsa/jwks` answers 404 while eBL exchange with other platforms is off (Test): the page takes it as off.
+- Times on the public verification page are Kuwait time, without saying so, to readers abroad (design, minor).
 
 ## Defects found
 
@@ -140,6 +155,12 @@ Numbered on from D66. Each: the run, what happened, the rule, the fix, its state
 | D78 | Audit, the same PDF | "Presented to: -" although the set went to Boubyan Bank: the row read a field only an older form of the set filled | The bank on the file the set was presented to, and the seller's own bank it went through ("Boubyan Bank, through Ziraat Bank") | fixed on the work branch |
 | D79 | Audit, the same PDF (minor) | A document's number too long for its column breaks mid-number: "TRANSFORMERS-INV-130" over "31" | A number breaks after a hyphen or slash where one fits ("TRANSFORMERS-INV-" over "13031") | fixed on the work branch |
 | D80 | Audit, e-mail subjects Test sent (U2) | Arabic verbs not agreeing with a feminine document's name: "قُدّم شهادة المنشأ", "قُدّم الفاتورة التجارية" (and "عاد … للتصحيح", "أُضيف … ووُقّع", "استُبدل …" for the same); and the overdue reminder "3 متأخر في SF-26-01048", with no noun | The verb agrees with the name's first word (a name ending in ة, or a plural of things, is feminine): "قُدّمت شهادة المنشأ", "قُدّم إذن التسليم"; the reminder "3 مستندات متأخرة في …", "مستند متأخر في …" | fixed on the work branch |
+| D81 | R2a, SF-26-01115, Gulf Bank issuing the credit | The credit uploaded as a SWIFT MT700 print (tags ":20:", ":31C:", ":32B:"…, as banks' systems print the raw message) was read for 3 of its 12 fields: the issuing bank, the currency and the rules (40E). The number, date, amount, latest shipment, expiry, tolerance, partial shipments, presentation period, available with and the documents called for were left for the bank to type. Sila's own reading rules know the credit's fields by their names ("Documentary credit no.", "Date of expiry"), not by their SWIFT tags alone, nor SWIFT's six-figure dates (261103) | Read an MT700 and an MT707 by their tags as well: :20: number, :31C: date, :31D: expiry, :32B: currency and amount, :39A: tolerance, :41a: available with, :43P: partial shipments, :44C: latest shipment, :46A: documents, :48: presentation period, :26E: amendment number; SWIFT's YYMMDD dates read as dates where a tag says they are; a cover in "110 PCT" read as 110 %. R2a's own credit PDF now reads 10 of its fields (number, date, expiry, latest shipment, currency, amount, available with, rules, documents, cover) | fixed on the work branch |
+| D82 | R2a, the amendment steps | Three wording slips: the bank's "Send an amendment" opens a form titled "Send a corrected version"; the importer's ask says the bank sees it "on its link" (Gulf Bank works in its seat); and the file's history logs each amendment first as "Letter of credit v2 resubmitted and signed", then as the amendment it is | The form titled "Send an amendment" for a credit's bank; "Your bank sees what you ask"; the amendment logged once, as the amendment | fixed on the work branch |
+| D83 | R2a, the history and the supplier's notice | "Ege Beyaz … asked for 1 documents", and the same "1 documents" in four more places (the credit's notice to the seller, the signature check, the importer's step to send documents on, the bank's originals step) | A count of one reads "1 document" | fixed on the work branch |
+| D84 | R2a, the supplier's screen in Arabic | "أضافه Hawally … كما استلمه خارج صلة" under the commercial invoice (feminine: أضافها … كما استلمها); and in the eBL step "انقلوه منها … فتصل إلى هذا الملف" (the eBL is masculine: فيصل) | Agreement with the document's name, as in D80 | fixed on the work branch |
+| D85 | Audit, the importer's notices (U8) | "سند الشحن: يصدرها Arabian Sea Container Line في صلة": the bill of lading still takes the feminine pronoun of the word it replaced (بوليصة), here and in four more places (the importer's bill step "يصدرها … وتصل مسودتها", the approved draft "ويصدرها", the multimodal bill's note "يصدرها … وتغطي", the eBL switched to paper "بدلاً منها … يبقيها إلكترونية") | Masculine, as سند is: يصدره، مسودته، ويغطي، بدلاً منه، يبقيه إلكترونياً | fixed on the work branch |
+| D86 | R2b, SF-26-01117, a credit with an eBL and a bank on its link | Sila presented the set to Burgan Bank as the eBL was issued; the eBL can pass only to a verified company, and the bank had no account. The supplier's step: "Waiting for Burgan Bank's account on Sila". The bank's link led with "Waiting for the eBL from Ege Beyaz…": each waits on the other, and what unblocks the file (the bank getting its account opened by Sila's team) was a card at the bottom of the bank's page | The bank's step, while the eBL can't reach it: "Open your account on Sila to receive the eBL", saying why and whom to write to; the card below stays as the how-to | fixed on the work branch |
 
 ## Questions for the owner, answered from practice (3 Nov, night)
 

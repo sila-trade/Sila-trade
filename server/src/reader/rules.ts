@@ -14,7 +14,7 @@ import { garbled, hasText, pdfText, type TextLine } from "./text";
 // without a label, a date that could be read two ways, or one the OCR wasn't sure of, is marked for the sender to check.
 // Without the OCR a scan is unreadable and the sender types it. The sender checks every field either way.
 
-export const RULES_VERSION = "r30";
+export const RULES_VERSION = "r31";
 
 /** a cell's text, where it stands, and how sure the text itself is (1 for a PDF's own text; an OCR's own score for a scan) */
 type Cell = { s: string; x0: number; x1: number; c: number };
@@ -711,11 +711,56 @@ function nearOrder(x: string) {
   }
   return row[5] <= 2;
 }
+/** A SWIFT field's tag at a line's start (":20:", "31C:", ":41D:"), and what follows it on that line. */
+const SWIFT_TAG = /^\s*:?(\d{2}[A-Za-z]?):\s*(.*)$/;
+/** the field's name a print may give after its tag ("31C: Date of issue"), before its value */
+const SWIFT_NAME = /^(documentary credit number|sender'?s reference|receiver'?s reference|date of issue|date of amendment|date and place of expiry|new date of expiry|currency code,? amount|available with( \.{3})? by( \.{3})?|latest date of shipment|documents required|number of amendment|applicable rules|form of documentary credit|sequence of total)\b\s*:?\s*/i;
+/**
+ * A credit as its bank's system prints the SWIFT message (an MT700, or its amendment, an MT707): each field by its tag,
+ * its value on the tag's line or under it, through the lines up to the next tag. Only a credit's own message: its
+ * reference (:20:) with its form (:40A:), its sequence (:27:) or its amendment's number (:26E:).
+ */
+export function swiftFields(texts: string[]): Map<string, string> | undefined {
+  const out = new Map<string, string>();
+  let tag: string | undefined;
+  for (const t of texts) {
+    const m = SWIFT_TAG.exec(t);
+    if (m) { tag = m[1].toUpperCase(); out.set(tag, m[2].replace(SWIFT_NAME, "").trim()); continue; }
+    if (tag && t.trim()) out.set(tag, `${out.get(tag)}\n${t.trim()}`.trim());
+  }
+  return out.has("20") && (out.has("40A") || out.has("27") || out.has("26E")) ? out : undefined;
+}
+/** A SWIFT date (YYMMDD, as "261103"), as the date it is. */
+const swiftDate = (s?: string) => { const m = /^\s*(\d{2})(\d{2})(\d{2})(?!\d)/.exec(s ?? ""); return m ? iso(2000 + +m[1], +m[2], +m[3]) : undefined; };
+
 export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBER[kind], extra: Scalar[] = []): Reading {
   const rows: Row[] = lines.map((l) => ({ page: l.page, y: l.y, h: Math.max(...l.words.map((w) => w.h)), cells: cellsOf(l), text: l.text }));
   const text = lines.map((l) => l.text).join("\n");
   const r: Reading = {};
   const put = (k: Scalar, v: unknown, conf: number) => { if (v !== undefined && v !== "" && !(k in r)) (r as Record<string, ReadValue>)[k] = rv(v, conf); };
+
+  // a credit printed as its SWIFT message: its fields by their tags, before any label is looked for (each tag says
+  // which field it is; the documents and the bank it is available with are its own words, for the bank to check)
+  const sw = kind === "credit" ? swiftFields(lines.map((l) => l.text)) : undefined;
+  if (sw) {
+    const at = (t: string) => sw.get(t);
+    put("number", at("20")?.split(/\s+/)[0], 1);
+    // the date it was issued, or an amendment's own date (:30:); its expiry, or an amendment's new one (:31E:)
+    put("date", swiftDate(at("30")) ?? swiftDate(at("31C")), 1);
+    put("validUntil", swiftDate(at("31E")) ?? swiftDate(at("31D")), 1);
+    put("latestShipment", swiftDate(at("44C")), 1);
+    // its amount, in the credit's own message (an amendment states only an increase or a decrease: 32B, 33B)
+    const amt = at("26E") ? undefined : /^([A-Z]{3})\s*([\d.,]+)/.exec(at("32B") ?? "");
+    if (amt && CURRENCIES.has(amt[1])) { put("currency", amt[1], 1); put("total", amountIn(amt[2]), 1); }
+    const avail = (at("41A") ?? at("41D"))?.split(/\n|\bby (?:negotiation|payment|acceptance|def(?:erred)? payment|mixed p(?:ay)?me?nt)\b/i)[0].trim();
+    if (avail) put("availableWith", /^any bank\b/i.test(avail) ? "Any bank" : avail, 0.9);
+    put("rules", at("40E")?.split("\n")[0].trim().toUpperCase(), 1);
+    put("amendment", /^\d{1,3}\b/.exec(at("26E")?.trim() ?? "")?.[0], 1);
+    // (each document its own item, as the clause numbers them or marks them "+"; a line it wrapped runs on)
+    const docs = at("46A")?.split("\n").map((x) => x.trim()).filter(Boolean)
+      .reduce<string[]>((all, x) => (all.length && !/^(\d{1,2}[.)]|[+-])\s/.test(x) ? [...all.slice(0, -1), `${all[all.length - 1]} ${x}`] : [...all, x]), []);
+    if (docs?.length) put("calls", docs.join("; "), 0.9);
+  }
 
   // a reference (or its first word, when the value runs on: "562044387 du 02 Juillet 2015")
   const refOrFirst = (x: string) => reference(x) || (/\d/.test(x.split(/\s+/)[0]) && reference(x.split(/\s+/)[0]));
@@ -1129,7 +1174,8 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
   }
   // the insurance cover a credit calls for ("insurance certificate for 110 % of the CIF value")
   if (asked("cover")) {
-    const m = /insurance[^;\n]{0,80}?\b(1\d\d)\s*%/i.exec(text) ?? /\b(1\d\d)\s*%\s*(?:of\s+(?:the\s+)?)?(?:cif|cip|invoice)/i.exec(text);
+    // ("110 %", or as a SWIFT message writes it, "110 PCT")
+    const m = /insurance[^;\n]{0,80}?\b(1\d\d)\s*(?:%|pct\b|per ?cent\b)/i.exec(text) ?? /\b(1\d\d)\s*(?:%|pct\b|per ?cent\b)\s*(?:of\s+(?:the\s+)?)?(?:cif|cip|invoice)/i.exec(text);
     if (m) put("cover", Number(m[1]), 0.85);
   }
   // the bank a credit is available with ("Available with: Any bank, by negotiation"; MT700 field 41a)

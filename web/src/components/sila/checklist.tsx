@@ -431,7 +431,7 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, onBroker, re
             return <div className="mt-1 text-[12px] font-medium text-sea-600">{bl.doc ? tx(`Being amended by ${who(bl.issuer)}`, `يعدّلها ${who(bl.issuer)}`)
               : bl.state === "checking" ? tx(`Draft with ${who(bl.shipper)} to check`, `المسودة لدى ${who(bl.shipper)} للمراجعة`)
               : bl.state === "changes" ? tx(`${who(bl.shipper)} asked for a change`, `طلب ${who(bl.shipper)} تعديلاً`)
-              : bl.state === "approved" ? tx(`Draft approved; ${who(bl.issuer)} issues it next`, `اعتُمدت المسودة ويصدرها ${who(bl.issuer)} تالياً`)
+              : bl.state === "approved" ? tx(`Draft approved; ${who(bl.issuer)} issues it next`, `اعتُمدت المسودة ويصدره ${who(bl.issuer)} تالياً`)
               : tx(`Draft being prepared in Sila by ${who(bl.issuer)}`, `يُعدّ ${who(bl.issuer)} المسودة في صلة`)}</div>;
           })()}
           {it.type === "LC" && it.doc && amendmentNote(me.st.docs[it.doc]) && <div className="mt-0.5 text-[12px] text-muted">{L(amendmentNote(me.st.docs[it.doc])!)}</div>}

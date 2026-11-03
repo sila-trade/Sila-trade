@@ -222,6 +222,8 @@ export const arDays = (n: number) => arN(n, ["يوم واحد", "يومان", "�
 export const arDaysOf = (n: number) => arN(n, ["يوم واحد", "يومين", "أيام", "يوماً"]);
 /** "1 day", "3 days". */
 export const enDays = (n: number) => (n === 1 ? "1 day" : `${n} days`);
+/** "1 document", "3 documents". */
+export const enDocs = (n: number) => (n === 1 ? "1 document" : `${n} documents`);
 /** "n problems", as a subject or a label. */
 export const arProblems = (n: number) => arN(n, ["مشكلة واحدة", "مشكلتان", "مشكلات", "مشكلة"]);
 /** "n steps", as a subject or a label. */

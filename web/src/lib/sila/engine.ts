@@ -4,7 +4,7 @@ import { clock, demoHash, digest, eblOn, fabricating, newId } from "./env";
 import { approvedBody, APPROVED_BODIES, CARRIAGE_TYPES, COUNTRY, DOC, docOn, entryKind, GCC, GMARK_LIST2, GOODS, incotermOf, MEAT_HS, onList, originGroup, PAPER_TYPES, POSTS, RULES, sellerCarries, termsOf, TRANSPORT_ITEMS } from "./catalog";
 import { agencyName, agencyRef, barredBy, dutyLine, goodsName, hasRate, type KwLine, lineName, lineOf, tariffLines, tariffReady, toKwd } from "./tariff";
 import type { BlForm, BlKind, Check, ChecklistItem, Collection, Doc, DocType, Goods, ItemState, LedgerEvent, Line, Measure, Milestone, Originals, Payment, Request, Rule, Shipment, Stage, State } from "./types";
-import { lowerFirst, arDocs, noStop, owns, upperFirst } from "../i18n";
+import { lowerFirst, arDocs, enDocs, noStop, owns, upperFirst } from "../i18n";
 import { dayStart, fmtDate, kwDay, kwDays } from "../format";
 import { authorityOf, BODY, BODY_BY_KGAC, type BodyId, bodyName, type Cite, cite, citeText, goodsOfNumber, isFoodBy, numbersOf } from "./law";
 import { agenciesNamed, type FileFacts, fileMeets, linesMeeting, meets, readsLines } from "./regulation/trigger";
@@ -1542,7 +1542,7 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
     checks.push({ key: "issuer", label: b("Documents signed by their senders", "المستندات موقّعة من مرسليها"), state: !ds.length ? "pending" : notes.length ? "warn" : "pass",
       detail: !ds.length ? b("No documents yet", "لا مستندات بعد")
         : notes.length ? b(notes.map((x) => x.en).join(". "), notes.map((x) => x.ar).join(". "))
-          : b(`${ds.length} documents, each signed in Sila by its sender and unchanged since`, `${arDocs(ds.length)}، كل منها موقّع في صلة من مرسله ولم يتغير`), docs: ds.map((d) => d.id) });
+          : b(`${enDocs(ds.length)}, each signed in Sila by its sender and unchanged since`, `${arDocs(ds.length)}، كل منها موقّع في صلة من مرسله ولم يتغير`), docs: ds.map((d) => d.id) });
   }
   return checks;
 }

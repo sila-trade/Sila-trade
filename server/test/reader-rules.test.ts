@@ -148,6 +148,37 @@ describe("a document's fields and goods, read where they are printed", () => {
     expect(String(r.calls?.value)).toMatch(/^signed commercial invoice; packing list; certificate of origin;.*insurance certificate/);
   });
 
+  it("a credit printed as its SWIFT message, by its tags alone: its number, dates, amount, bank, rules and documents", async () => {
+    const bytes = await pdf([
+      { x: 48, y: 50, s: "GULF BANK K.S.C.P.", size: 13 },
+      { x: 48, y: 80, s: "MT700 ISSUE OF A DOCUMENTARY CREDIT", size: 11 },
+      ...[[":27: 1/1"], [":40A: IRREVOCABLE"], [":20: GB-ILC-26-022021"], [":31C: 261103"], [":40E: EUCP LATEST VERSION"], [":31D: 261218 KUWAIT"],
+        [":50: HAWALLY TEST IMPORTS"], [":32B: USD58960,00"], [":39A: 05/05"], [":41D: ANY BANK BY NEGOTIATION"], [":43P: NOT ALLOWED"], [":44C: 261117"],
+        [":46A: 1. SIGNED COMMERCIAL INVOICE IN 3 FOLDS"], ["      2. ELECTRONIC BILL OF LADING MADE OUT TO THE ORDER"], ["      OF GULF BANK"], ["      3. INSURANCE CERTIFICATE FOR 110 PCT OF CIF VALUE"],
+        [":47A: EUCP VERSION 2.1 APPLIES"], [":48: 21 DAYS AFTER THE DATE OF SHIPMENT"]].map(([t], i) => ({ x: 48, y: 110 + i * 14, s: t, size: 9 })),
+    ]);
+    const { reading: r } = await readWithRules("LC", bytes);
+    expect(r).toMatchObject({ number: { value: "GB-ILC-26-022021" }, date: { value: "2026-11-03" }, validUntil: { value: "2026-12-18" }, latestShipment: { value: "2026-11-17" },
+      currency: { value: "USD" }, total: { value: 58960 }, availableWith: { value: "Any bank" }, rules: { value: "EUCP LATEST VERSION" } });
+    expect(String(r.calls?.value)).toMatch(/^1\. SIGNED COMMERCIAL INVOICE IN 3 FOLDS; 2\. ELECTRONIC BILL OF LADING MADE OUT TO THE ORDER OF GULF BANK; 3\. INSURANCE CERTIFICATE FOR 110 PCT OF CIF VALUE$/);
+    expect(r.cover?.value).toBe(110);
+    // (the tags' own words read sure: they say which field each is)
+    expect(r.number?.confidence).toBe(1);
+  });
+
+  it("an amendment printed as its SWIFT message, tags with their names: its number, its own date, the new dates", async () => {
+    const bytes = await pdf([
+      { x: 48, y: 50, s: "MT707 AMENDMENT TO A DOCUMENTARY CREDIT", size: 11 },
+      ...[[":20: Sender's Reference", "GB-ILC-26-022021"], [":26E: Number of Amendment", "1"], [":30: Date of Amendment", "261103"],
+        [":31E: New Date of Expiry", "261225"], [":44C: Latest Date of Shipment", "261124"], [":32B: Increase of Documentary Credit Amount", "USD1000,00"]]
+        .flatMap(([a, b], i) => [{ x: 48, y: 80 + i * 28, s: a, size: 9 }, { x: 60, y: 94 + i * 28, s: b, size: 9 }]),
+    ]);
+    const { reading: r } = await readWithRules("LC", bytes);
+    expect(r).toMatchObject({ number: { value: "GB-ILC-26-022021" }, amendment: { value: "1" }, date: { value: "2026-11-03" }, validUntil: { value: "2026-12-25" }, latestShipment: { value: "2026-11-24" } });
+    // an amendment's increase is not the credit's amount
+    expect(r.total?.value).not.toBe(1000);
+  });
+
   it("a credit as amended: the amendment's number (MT707 field 26E) and the rules it is now under", async () => {
     const bytes = await pdf([
       { x: 48, y: 50, s: "Irrevocable documentary credit (MT700)", size: 14 },
