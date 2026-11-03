@@ -45,9 +45,9 @@ let t;
   await t.proformaOnLink(sp, sp.link, "Liang Wei", { number: "BW-PI-26-0526", desc: "LED panel lights, 600 x 600 mm", hs: "940542000000", qty: 2400, unitPrice: 31, origin: "CN", bank: "Bank of China, Zhongshan Branch", bic: "BKCHCNBJ45A", account: ACCOUNT });
   await col.goto("about:blank"); await col.goto(`${B}/trade/shipment/?id=${fileId}`); await col.waitForTimeout(1800);
   { const step = await col.getByLabel("Next step").innerText().catch(() => "");
-    ok(/Pay Zhongshan Brightway.* against its proforma invoice/.test(step) && /Pay what its proforma asks before shipment/.test(step) && !/USD [\d,]+/.test(step)
+    ok(/Pay Zhongshan Brightway.* against its proforma invoice/.test(step) && /Pay what the proforma asks before shipment/.test(step) && !/USD [\d,]+/.test(step)
       // (the transfer confirmation is wanted, never the gate: the buyer may simply say it has paid)
-      && /or say here that you have paid/.test(step) && /^I have paid$/m.test(step),
+      && /or mark it paid here\./.test(step) && /^I have paid$/m.test(step),
       `the importer's step: pay what the proforma asks, no figure of Sila's, and it may say it has paid (${step.split("\n").slice(0, 3).join(" / ")})`); }
   const transfer = async (label, number, total) => {
     await col.goto("about:blank"); await col.goto(`${B}/trade/shipment/?id=${fileId}#documents`); await col.waitForTimeout(1800);

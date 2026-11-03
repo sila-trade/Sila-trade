@@ -224,7 +224,7 @@ let t;
   ok(/Overdue|overdue|late/i.test(await main(sp2)), "the supplier's link shows its documents overdue");
   await shot("late-importer", col, advUrl, colAr);
   { const x = await main(col);
-    ok(/overdue since/.test(x) && /; bill of lading, due/.test(x), `the importer's file shows what is late, and from whom, apart from what is due later (${x.split("\n").slice(9, 12).join(" / ")})`); }
+    ok(/which (was|were) due on \d/.test(x) && /bill of lading by \d/.test(x), `the importer's file shows what is late, and from whom, apart from what is due later (${x.split("\n").slice(9, 12).join(" / ")})`); }
 
   await t.finish();
 })().catch(async (e) => { if (t) { console.log(t.out.join("\n")); } console.log("ERROR " + e.message); process.exit(1); });
