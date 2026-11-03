@@ -1,0 +1,118 @@
+# By-hand runs on Test: plan and tracker
+
+The owner, 3 November: every configuration run by hand on Test, critically and analytically, to surface any defect
+left; Murabaha above all, as one of the things most overlooked. This page is the plan and the record: each run, what it
+must show, where it stands, and every defect it found. It names configurations, never the test companies a run uses.
+
+The walks in CI already take some 8,600 combinations through every party's screen at every step on each release. A run
+by hand checks what they can't judge: whether each screen makes sense to the person in that seat, leads with the one
+thing to do, matches practice (UCP 600, URC 522, ISBP 821, Incoterms 2020, AAOIFI, Kuwait customs) and reads right in
+Arabic.
+
+## How a run is done
+
+1. Open the file as the importer (or its broker) on Test, with the configuration's payment, transport and terms.
+2. Act as each party in its own seat or link, in the order the file leads; nobody acts on another's behalf.
+3. After every act, read every party's screen: the step it leads with, what is shown and what is hidden, the wording,
+   the e-mail sent. English throughout; Arabic on every new screen.
+4. Question each step against practice and the rules named on it. Anything wrong, missing, out of order, wrongly worded
+   or shown to the wrong party is a defect.
+5. A defect: a screenshot, the rule it breaks, the fix proposed. Plain bugs are fixed on the work branch; a change of
+   design or workflow goes to the owner first.
+6. One release to Test per wave, then a report with the screenshots.
+
+Status: `planned`, `running`, `done` (with the file's reference on Test), `blocked` (why).
+
+## Wave 1: banks and title
+
+| Run | Configuration | Turns it carries | Status |
+|---|---|---|---|
+| R1 | Credit, sea, paper bill to the bank's order | Murabaha (M1–M12 below); goods arrive before the originals: shipping guarantee, delivery order against it, the original handed to the agent, the guarantee returned | planned |
+| R2 | Credit, sea, eBL | the credit amended (one amendment accepted, one refused); documents refused, not waived, returned; corrected and presented again with the eBL in one signed act | planned |
+| R3 | Credit with its own terms (120 % insurance, further documents), under eUCP | presented after 21 days; insurance dated after shipment; trust receipt | planned |
+| R4 | Credit, road (consignment note, Nuwaiseeb) | a further shipment drawn under the same credit (partial shipments); Murabaha by road (M10) | planned |
+| R5 | Collection D/P, sea, eBL | not paid: held, protested, documents and eBL returned to the seller; Murabaha under a collection (M11) | planned |
+| R6 | Collection D/A, air | draft accepted, dishonoured at maturity; goods released free of payment on the seller's instruction | planned |
+| R7 | Collection with its own terms (charges, interest, protest) | the collecting bank declines it; the importer refuses the documents (URC 522 Art. 26) | planned |
+| R8 | eBL on its own | amendment declined by the issuer, then one withdrawn by the holder; straight eBL under advance payment; eBL under open account; file cancelled with its eBL issued | planned |
+
+## Wave 2: carriage and terms
+
+| Run | Configuration | Turns it carries | Status |
+|---|---|---|---|
+| R9 | Open account, air, FCA, the importer's forwarder | the forwarder declines, another named | planned |
+| R10 | Advance payment, air, DDP | the seller's obligations to Kuwait under DDP | planned |
+| R11 | Part paid in advance, sea, paper bill | the seller holds the originals for the balance; then released by telex | planned |
+| R12 | No commercial value (samples), air | | planned |
+| R13 | Bulk under a charter party bill; multimodal sea and road under one bill | | planned |
+| R14 | Road from Iraq through Abdali, a supplier new to Sila | it registers from its link and is verified | planned |
+
+## Wave 3: parties and people
+
+| Run | Configuration | Turns it carries | Status |
+|---|---|---|---|
+| R15 | Brokers | invited by e-mail and registering; named by the forwarder; declines; quits mid-file; removed | planned |
+| R16 | Supplier | declines an order; order changed after acceptance; a second account added and named for the file; suspended by Sila mid-file | planned |
+| R17 | The owner's own line and agent seats | the line declines a booking; the agent declines the delivery order and the importer asks another | planned |
+| R18 | Team | colleagues invited; admin handed over; a person leaves mid-file; a licence lapses and is renewed | planned |
+
+## Wave 4: customs and documents
+
+| Run | Configuration | Turns it carries | Status |
+|---|---|---|---|
+| R19 | Documents | customs asks a question and asks for documents; the broker returns documents; invoice returned for correction; planted defects; two suppliers' invoices; certificate of origin under 43/2024 | planned |
+| R20 | Measures and tariff | a test required; a ban that cancels the file, then lifted; tariff change mid-file; exemption; duty-exempt goods | planned |
+| R21 | Early ends and corrections | cancelled at opening, after sharing, after drafting, after arrival, with an eBL; untouched file deleted; arrival moved; goods, payment, terms, bill and broker corrected | planned |
+
+Not runnable on Test now: an eBL to or from another platform (none connected; CI tests it against a stand-in).
+
+## Murabaha: what practice requires, what Sila does, what the runs check
+
+Sources: AAOIFI Shari'ah Standard No. 8 (Murabahah, revised), clauses as numbered there; Kuwaiti Islamic banks' credit
+forms (KFH's credit under Wakala: the customer the applicant and the bank's agent, the bill of lading and air waybill
+made out to the order of the bank, the truck consignment note to the applicant, insurance or Takaful arranged locally).
+
+How it works in practice, in order:
+1. The customer asks the bank to buy the goods and promises to buy them from it (2/1/3); the bank may take guarantees
+   then (2/5), but sells nothing yet.
+2. The bank buys from the supplier itself, or through the customer as its agent under Wakala (3/1/3–3/1/7). There must
+   be no sale already concluded between the customer and the supplier (2/2/1, 2/2/2): a customer that has accepted the
+   supplier's offer for itself has bought the goods, and the bank can't sell them to it again.
+3. The bank takes title and possession: actual, or constructive by receiving the bill of lading (3/1/1, 3/2/4). The
+   goods are at its risk and its insurance (3/2/2, 3/2/6).
+4. The Murabaha sale is concluded by offer and acceptance after possession, never by possession alone (4/1); the
+   customer may refuse it (4/1, 4/2).
+5. The bank then releases the documents (endorses the bill, gives its release) to the customer, who pays the deferred
+   price on its terms; late payment never raises the price (5/x).
+
+| # | What must hold | Sila today | Check |
+|---|---|---|---|
+| M1 | Murabaha is arranged before the customer's purchase from the supplier, or the customer buys as the bank's agent (2/2/1–2/2/2, 3/1/3) | The importer may ask for it at any time until the documents are released, even after the supplier accepted the order, the credit is issued for the importer's account and the goods have shipped (`canAskFinancing`) | R1: ask after shipment and read what the bank and the importer are told. **Question for the owner**: offer Murabaha only until the credit is issued (or, under a collection, until the goods ship), the importer buying as the bank's agent |
+| M2 | The bank sells only once it holds the goods or the bill of lading (3/1/1, 3/2/4) | The sale may be recorded once any transport document is on the file (`canRecordSale`), before the bank holds the documents | R1: try to record the sale before the documents reach the bank. Proposed fix: once the bank holds them (presented and received, or the eBL held by it) |
+| M3 | The transport document gives the bank possession: to its order, or to order and endorsed to it; never straight to the importer (KFH form; 3/2/4) | Under a credit, the presentation check accepts the importer, its bank or the shipper's order as consignee, with or without Murabaha | R1: plant a bill consigned straight to the importer under Murabaha and see whether anyone is told. Proposed: under Murabaha, a check that the bill is to the bank's order (or to order, endorsed to it) |
+| M4 | The documents go to the importer only after the sale (4/1, 3/1/3) | Held until the sale: the bank's release and acceptance acts, the importer's record of a release, the eBL passing from the bank to the importer | R1 and R2: each of the four refused before the sale, with the reason shown |
+| M5 | The goods aren't delivered to the importer before the sale; an agent taking delivery doesn't use or sell them until sold (3/1/3, clarification) | A shipping guarantee may be recorded, and the delivery order issued against it, before the bank's sale | R1: record the guarantee before the sale. **Question for the owner**: under Murabaha, the guarantee only after the sale |
+| M6 | The sale is the bank's and the importer's agreement, recorded with its contract's reference; the importer may refuse it (4/1) | Recorded by the bank, or by the importer from the contract; the importer's step reads "Agree X's Murabaha sale" | R1: the bank records it on its link; the importer's card; and the importer refusing: what then |
+| M7 | The financing is between the importer and its bank | `financing` is in the file's data for every party: the supplier, the forwarder, the line, the agent and the broker receive it, though only the importer and the bank see its card | R1: read each party's data and screen. Proposed fix: kept to the importer and its bank, as the bank's other records are |
+| M8 | Words from practice: a Murabaha price payable on a day, not a loan repaid | The file's history says the bank "granted Murabaha, repaid by" a day | R1: read the history in both languages. Proposed: "payable by" for Murabaha; "repaid by" stays for the trust receipt's loan |
+| M9 | Customs value is the price paid to the supplier, the importer the importer of record; the bank's resale price is not declared | The declaration is made from the supplier's invoice | R1: read the broker's declaration sheet under Murabaha |
+| M10 | By road the consignment note can't give the bank possession by its delivery; banks consign it to the applicant | Murabaha offered on any credit, road included | R4: read what each party is told |
+| M11 | Under a collection the bank buys on the documents, then sells (bank practice); the collecting bank is made consignee only with its agreement (URC 522 Art. 10) | Murabaha offered under D/P collections | R5: run it, and read the collecting bank's steps |
+| M12 | The bank declines: the importer pays as it would have; withdrawn or changed before it is granted | Withdraw and change before the grant; a declined financing leaves the importer to settle | R1 (decline on a second file), R3 |
+| M13 | An eBL under Murabaha: to the bank's order, passing to the importer only after the sale | Held until the sale (see M4) | R2 |
+| M14 | Trust receipt: the documents released against the importer's trust receipt, repaid on its day | The importer signs the bank's trust receipt, then the bank releases | R3 |
+
+## Defects found
+
+Numbered on from D66. Each: the run, what happened, the rule, the fix, its state.
+
+(none yet)
+
+## Questions for the owner
+
+- M1: offer Murabaha only until the credit is issued (or, under a collection, until the goods ship)?
+- M5: under Murabaha, a shipping guarantee only once the bank has sold the goods?
+
+## Log
+
+- 3 Nov: plan written; wave 1 starts with R1 once batch G is on Test.
