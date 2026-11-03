@@ -120,6 +120,18 @@ describe("goods consigned to the bank", () => {
     expect(() => COMMANDS.releaseGoods(st, bank, FILE, "QB-REL-78")).toThrow(/once/);
   });
 
+  it("by a paper bill to its order, are released by the bank's endorsement only once it holds the originals presented to it", () => {
+    consignToBank();
+    const set = COMMANDS.makeBankSet(st, seller, FILE, [itemOf("INV").doc!, itemOf("BL").doc!], { bank: "Siam Commercial Bank", ref: "" })!;
+    COMMANDS.presentBankSet(st, seller, FILE, set, "");
+    // presented as scans, the originals still on their way: a bank endorses only a bill it holds
+    expect(() => COMMANDS.releaseGoods(st, bank, FILE, "QB-REL-79")).toThrow(/aren't with you yet/);
+    expect(file().bankHold?.released).toBeUndefined();
+    COMMANDS.receiveOriginals(st, bank, FILE, set, "QB-IN-79");
+    COMMANDS.releaseGoods(st, bank, FILE, "QB-REL-79");
+    expect(file().bankHold?.released?.ref).toBe("QB-REL-79");
+  });
+
   it("are released when the bank releases the documents presented to it", () => {
     consignToBank();
     const set = COMMANDS.makeBankSet(st, seller, FILE, [itemOf("INV").doc!, itemOf("BL").doc!], { bank: "Siam Commercial Bank", ref: "" })!;

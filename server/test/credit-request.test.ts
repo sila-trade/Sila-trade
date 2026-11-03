@@ -113,8 +113,11 @@ describe("the request for a credit", () => {
     expect(row("Applicant")).toMatch(/import licence IL-2026-118834/);
     expect(row("Amount")).toMatch(/^USD 30,000/);
     expect(row("Delivery terms")).toBe("CFR Shuwaikh (Incoterms 2020)");
-    // the buyer insures under CFR
-    expect(row("Insurance")).toBe("By Gulf Horizon Trading, outside the credit");
+    // the buyer insures under CFR, the policy to its bank in the bank's favour (the goods are its security)
+    expect(row("Insurance")).toBe("By Gulf Horizon Trading; the policy to Sila Test Bank, in its favour");
+    // under Murabaha the goods are the bank's while it owns them: insured for it
+    file(id).financing = { kind: "murabaha", at: file(id).createdAt } as never;
+    expect(creditDetails(st, file(id)).find((r) => r.k.en === "Insurance")?.v.en).toBe("By Gulf Horizon Trading for Sila Test Bank, while the bank owns the goods");
     // what the credit calls for is the beneficiary's, presented after shipment: not the import papers. The invoice states
     // each line's origin, so no certificate of origin (rice from India: no duty-free origin); rice is food, so its
     // packing list, for the batches and expiry (Customs Instruction 43/2024; the owner, 31 October)

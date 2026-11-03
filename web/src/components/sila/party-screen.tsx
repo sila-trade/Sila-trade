@@ -46,7 +46,7 @@ import { ComingToBank, PresentToBank } from "@/components/sila/bank-present";
 import { CreditTerms } from "@/components/sila/credit-request";
 import { AdvancePayment } from "@/components/sila/advance-payment";
 import { AmendmentAnswer, CollectionSteps, CollectionTerms, DeclineAmendment, DeclineCredit, GoodsAtBank, PresentedToYou } from "@/components/sila/bank-acts";
-import { refIn, creditConfirmed, creditOf, heldForAdvance, heldForProforma } from "@/lib/sila/bank";
+import { refIn, creditConfirmed, creditOf, heldForAdvance, heldForProforma, presentBy } from "@/lib/sila/bank";
 import { inSandbox } from "@/lib/sila/env";
 import { DocModal } from "@/components/sila/paper";
 import { bankKeeps, bankRole, bankSpace, CUSTOMS, seesDoc, viewFor } from "@/lib/sila/view";
@@ -315,6 +315,13 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
                     : it.addedBy === "credit" ? <>{tx(`For the letter of credit ${creditOf(st, s)?.ref ?? ""}`, `للاعتماد المستندي ${creditOf(st, s)?.ref ?? ""}`)}{it.dueAt ? tx(` · present by ${fmtDate(it.dueAt, "en")} (${rel(it.dueAt, "en")})`, ` · يُقدَّم بحلول ${fmtDate(it.dueAt, "ar")} (${rel(it.dueAt, "ar")})`) : ""}</>
                     // asked of a bank: when, not the importer's own milestone
                     : bank && space && isOpen(it) ? tx(`Asked ${fmtDate(space.at, "en")}`, `طُلب ${fmtDate(space.at, "ar")}`)
+                    // returned by the bank as refused: who returned it, and the last day to present again under the credit
+                    // (not its first milestone, long past: the owner, 3 November)
+                    : it.bankReturn && it.state === "needs_correction" ? (() => {
+                      const by = L(st.orgs[it.bankReturn]?.short ?? { en: "the bank", ar: "البنك" }), last = presentBy(st, s);
+                      return tx(`Returned by ${by}${last ? ` · present again by ${fmtDate(last, "en")} (${rel(last, "en")})` : ""}`,
+                        `${arFem(it.label.ar) ? "أعادها" : "أعاده"} ${by}${last ? ` · ${arFem(it.label.ar) ? "تُقدَّم" : "يُقدَّم"} مجدداً بحلول ${fmtDate(last, "ar")} (${rel(last, "ar")})` : ""}`);
+                    })()
                     : oneDue && it.dueAt === oneDue ? null
                     : <>{[dueWords(it) ? L(dueWords(it)!) : "", it.dueAt ? `${fmtDate(it.dueAt, lang)} (${rel(it.dueAt, lang)})` : ""].filter(Boolean).join(" · ")}</>}</div>
                   {/* what the document must show and how to get it, on demand */}
@@ -1106,7 +1113,7 @@ function EblHeld({ s, me }: { s: Shipment; me: Me }) {
         : askedMe ? (ask!.why === "paper" ? tx("Paper originals asked of you", "طُلبت منكم أصول ورقية") : tx("The eBL surrendered to you for delivery", "سند الشحن الإلكتروني المسلّم إليكم لاستلام البضاعة"))
         : tx("The eBL for this shipment", "سند الشحن الإلكتروني لهذه الشحنة")} sub={sub} />
       {held && <div className="px-5 py-4"><TitlePass s={s} doc={doc} me={me} /></div>}
-      {askedMe && <div className="px-5 py-4"><SurrenderAnswer s={s} me={me} doc={doc} /></div>}
+      {askedMe && <div className="px-5 py-4"><SurrenderAnswer s={s} me={me} doc={doc} bare /></div>}
       {/* surrendered to this agent: the bill's particulars it issues the delivery order against */}
       {((e.state === "surrendered" && e.holder === org) || (askedMe && ask!.why === "delivery")) && (
         <dl className="grid grid-cols-1 gap-x-6 gap-y-2 border-t border-line px-5 py-4 text-[12.5px] sm:grid-cols-2">

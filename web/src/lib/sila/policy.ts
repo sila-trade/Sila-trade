@@ -3,7 +3,7 @@ import { isHome } from "./home";
 import { advancePending, adviceDue, awaitingOriginals, creditConfirmed, creditOf, docsWithBank, importerAsk, proformaPending, shortDue, shortOwed, unpaidInstruction } from "./bank";
 import { CARRIAGE_TYPES, DOC_GROUPS, hasAgent, PAPER_TYPES, papersFor, sellerCarries } from "./catalog";
 import { LIBRARY } from "./library";
-import { askedOnly, askersOf, BALANCE, balancePending, billsOut, isAsk, collectingOf, exemptible, fileParties, namedParties, handable, hasArrived, heldForBalance, isClosed, isDeclared, isDone, isOpen, orderOf, partiesOf } from "./engine";
+import { askedOnly, askersOf, BALANCE, balancePending, billsOut, isAsk, collectingOf, docOf, exemptible, fileParties, namedParties, handable, hasArrived, heldForBalance, isClosed, isDeclared, isDone, isOpen, orderBill, orderOf, partiesOf } from "./engine";
 import { afterFilingOn, agenciesAct, clock, fabricating, inSandbox } from "./env";
 import { kwDay } from "../format";
 import type { Bi } from "../i18n";
@@ -647,8 +647,22 @@ const bankWorksHere = (st: St & Partial<Pick<State, "bankSets">>, s: Shipment) =
   || (st.bankSets ?? []).some((x) => x.shipment === s.id && x.to === s.bank && (!!x.received || !!x.acts?.length || !!x.advice));
 /** Releasing the goods consigned to it: the bank, once, while it holds them (after a collection ended unpaid too: they
  * stay at its disposal until it releases them). */
+/**
+ * A paper bill of lading to the bank's order that the bank doesn't hold yet: documents were presented to it under the
+ * credit or the collection, and none of their originals is in. A bank endorses only a bill it holds, and the line
+ * delivers only against the endorsed original (the owner, 3 November); goods that arrive first go against its shipping
+ * guarantee. A waybill or a road or air consignment note takes the bank's release without any original.
+ */
+export const billNotHeld = (st: Pick<State, "docs"> & Partial<Pick<State, "bankSets" | "papers">>, s: Shipment, bank: string) => {
+  if (s.mode !== "sea" || s.docs.some((id) => st.docs[id]?.ebl?.state === "active")) return false;
+  const tr = docOf(st, s, "BL");
+  if (tr && !orderBill(tr, s)) return false;
+  const sets = (st.bankSets ?? []).filter((x) => x.shipment === s.id && x.to === bank && !x.replacedBy && !x.declined);
+  return sets.length > 0 && !sets.some((x) => !!x.received);
+};
 export const canReleaseGoods = (st: St, s: Shipment, a: Actor) =>
   !s.cancelled && !!s.bankHold && !s.bankHold.released && s.bankHold.bank === a.org && kind(st, a) === "bank" && !!person(st, a)
+  && !billNotHeld(st, s, a.org)
   // (under Murabaha the goods are the bank's until it sells them to the importer: released once sold)
   && saleBeforeRelease(s)
   // (a straight eBL that names the bank as consignee stops with it: the bank releases the goods it holds it for)

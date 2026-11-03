@@ -10,7 +10,7 @@ import { docAs, docOn } from "@/lib/sila/catalog";
 import { collectingOf, docOf, isOpen, orderBill } from "@/lib/sila/engine";
 import { paperCerts } from "@/lib/sila/originals";
 import type { Me } from "@/lib/sila/me";
-import { unpaidEnded, saleBeforeRelease, canSendAdvice, canActOnSet, canAnswerAmendment, canAnswerCollection, canAnswerPresentation, canAnswerWaiver, canDeclineAmendment, canDeclineCredit, canInstructCollection, canPresentSet, canReleaseGoods, canSetCollectionTerms, canSendSetOriginals, canReceiveOriginals, eblActive } from "@/lib/sila/policy";
+import { billNotHeld, unpaidEnded, saleBeforeRelease, canSendAdvice, canActOnSet, canAnswerAmendment, canAnswerCollection, canAnswerPresentation, canAnswerWaiver, canDeclineAmendment, canDeclineCredit, canInstructCollection, canPresentSet, canReleaseGoods, canSetCollectionTerms, canSendSetOriginals, canReceiveOriginals, eblActive } from "@/lib/sila/policy";
 import { sendAdvice, sendSetOriginals, receiveOriginals, answerAmendment, answerCollection, answerWaiver, declineAmendment, declineCredit, honourCollection, instructCollection, presentBankSet, recordBankAct, refuseCollection, releaseGoods, setCollectionTerms } from "@/lib/sila/store";
 import { SHORTS, type BankAct, type BankActKind, type BankSet, type CollectionInstruction, type Disposal, type Doc, type Shipment, type Short, type UnpaidInstruction } from "@/lib/sila/types";
 import { SignDrawer } from "../sign-drawer";
@@ -704,7 +704,7 @@ export function PresentedToYou({ s, me, token }: { s: Shipment; me: Me; token?: 
                   <span className="ltr block truncate text-start font-mono text-[12.5px] font-medium">{x.id}</span>
                   <span className="block truncate text-[12px] text-muted">{tx(`${x.docs.length} documents`, `${arDocs(x.docs.length)}`)} · {setStanding(me, s, x, lang)}</span>
                 </span>
-                {todo && <span className="shrink-0 text-[12.5px] font-medium text-accent-text">{s.payment === "lc" && deciding && examineBy(x) ? tx(`Decide by ${fmtDate(examineBy(x), "en")}`, `قرّروا بحلول ${fmtDate(examineBy(x), "ar")}`) : !deciding && next.length ? tx("Open", "افتحوا") : tx("Record your decision", "سجّلوا قراركم")}</span>}
+                {todo && <span className={cx("shrink-0 text-[12.5px] font-medium", !next.length && awaitingOriginals(x) ? "text-muted" : "text-accent-text")}>{s.payment === "lc" && deciding && examineBy(x) ? tx(`Decide by ${fmtDate(examineBy(x), "en")}`, `قرّروا بحلول ${fmtDate(examineBy(x), "ar")}`) : !deciding && next.length ? tx("Open", "افتحوا") : awaitingOriginals(x) ? (x.docs.some((id) => !!me.st.docs[id]?.ebl) ? tx("Waiting for the eBL", "بانتظار سند الشحن الإلكتروني") : tx("Waiting for the originals", "بانتظار الأصول")) : tx("Record your decision", "سجّلوا قراركم")}</span>}
               </Link>
             </li>
           );
@@ -747,6 +747,9 @@ export function GoodsAtBank({ s, me }: { s: Shipment; me: Me }) {
       ) : !saleBeforeRelease(s) && !ended ? (
         // (under Murabaha the goods are the bank's until it sells them: released once sold)
         <p className="px-5 py-3.5 text-[13px] text-muted">{tx(`They go to ${imp0} once you have sold them to it under your Murabaha: record the sale, then release them.`, `تذهب إلى ${imp0} بعد بيعكم إياها لها مرابحةً: سجّلوا البيع ثم أفرجوا عنها.`)}</p>
+      ) : billNotHeld(me.st, s, me.org.id) ? (
+        // (a paper bill is endorsed by the bank that holds it: once the originals presented to it are in)
+        <p className="px-5 py-3.5 text-[13px] text-muted">{tx(`The original bills of lading aren't with you yet: you endorse the bill to ${imp0} once you have recorded them received. If the goods arrive first, ${imp0} takes delivery against your shipping guarantee.`, `أصول سندات الشحن ليست لديكم بعد: تظهّرون السند إلى ${imp0} بعد تسجيل استلامها. وإن وصلت البضاعة قبلها تستلمها ${imp0} مقابل خطاب الضمان الملاحي منكم.`)}</p>
       ) : can ? (
         <div className="space-y-3 px-5 py-4 text-[13px]">
           <p className="text-muted">{ended ? tx(`The collection ended unpaid and the goods are at your disposal. Release them where ${L(me.st.orgs[s.exporter]?.short ?? { en: "", ar: "" })} instructs you: to ${imp0} if it pays after all, or to another party it names. ${endorse ? "You endorse the bill of lading" : "You give the carrier your release"}; ${s.mode === "land" ? "the carrier delivers on it" : "the carrier's agent issues the delivery order on it"}.`, `انتهى التحصيل دون سداد والبضاعة تحت تصرّفكم. أفرجوا عنها وفق تعليمات ${L(me.st.orgs[s.exporter]?.short ?? { en: "", ar: "" })}: إلى ${imp0} إن سدّدت لاحقاً، أو إلى طرف آخر تسمّيه. ${endorse ? "تظهّرون سند الشحن" : "تعطون الناقل إفراجكم"}، ${s.mode === "land" ? "ويسلّم الناقل بناءً عليه" : "ويصدر وكيل الناقل إذن التسليم بناءً عليه"}.`)

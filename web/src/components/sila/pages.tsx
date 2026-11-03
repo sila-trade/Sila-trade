@@ -4,15 +4,16 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useTx } from "./bits";
 import { cx } from "../ui";
 
-/** the fewest and the most rows a page shows, and what is kept under the list for its page numbers */
-const FEWEST = 4, MOST = 20, UNDER = 88;
+/** the fewest and the most rows a page shows, and what is kept under the list for its page numbers: at least 10 rows,
+ * the page scrolling where the screen is shorter (the owner, 3 November: a laptop showed 4 rows a page) */
+const FEWEST = 10, MOST = 20, UNDER = 88;
 
 /**
- * A long list in pages: as many rows as fit the screen under the list's top without scrolling (from 4 to 20), the page
- * numbers under it. Measured from the rows themselves once shown, and again when the window changes size; a change to
+ * A long list in pages: as many rows as fit the screen under the list's top (from 10 to 20; fewer fit, the page
+ * scrolls), the page numbers under it. Measured from the rows themselves once shown, and again when the window changes size; a change to
  * what the list holds (a search, a tab) goes back to its first page. `top` marks the list, each row carries `data-row`;
  * `apart`: the page numbers stand under the list, not inside its card. A grid of cards counts its lines, several cards
- * to a line, and may show fewer than 4 (`fewest`: a line of tall cards).
+ * to a line, and may show fewer (`fewest`: a line of tall cards).
  */
 export function usePages<T>(rows: T[], resetOn: unknown, apart = false, fewest = FEWEST) {
   const tx = useTx();

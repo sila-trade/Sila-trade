@@ -86,7 +86,16 @@ export function creditDetails(st: Pick<State, "docs" | "orgs" | "papers">, s: Sh
   const t = termsOf(term);
   if (t?.insures !== "seller") rows.push({ k: b("Insurance", "التأمين"), v: t?.transitRisk === "seller"
     ? b("None in the credit: the beneficiary carries the risk to the destination", "لا تأمين في الاعتماد: يتحمّل المستفيد المخاطر حتى الوجهة")
-    : b(`By ${imp?.short.en ?? "the applicant"}, outside the credit`, `على ${imp?.short.ar ?? "طالب الاعتماد"}، خارج الاعتماد`) });
+    // the applicant insures, the bank asking for the policy in its favour (the goods are its security); under Murabaha the
+    // goods are the bank's while it owns them, insured for it (AAOIFI SS 8, 3/2/6–3/2/7; the owner, 3 November)
+    : (() => {
+      const who = b(imp?.short.en ?? "the applicant", imp?.short.ar ?? "طالب الاعتماد"), bk = s.bank ? st.orgs[s.bank]?.short : undefined;
+      if (s.financing?.kind === "murabaha") return bk
+        ? b(`By ${who.en} for ${bk.en}, while the bank owns the goods`, `على ${who.ar} لصالح ${bk.ar} ما دام البنك يملك البضاعة`)
+        : b(`By ${who.en} for the bank, while it owns the goods`, `على ${who.ar} لصالح البنك ما دام يملك البضاعة`);
+      return bk ? b(`By ${who.en}; the policy to ${bk.en}, in its favour`, `على ${who.ar}، وتُقدَّم الوثيقة إلى ${bk.ar} لصالحه`)
+        : b(`By ${who.en}; the policy to its bank, in the bank's favour`, `على ${who.ar}، وتُقدَّم الوثيقة إلى بنكه لصالحه`);
+    })() });
   // what the credit usually calls for from the beneficiary, presented after shipment (the applicant ticks them on its
   // bank's form), each with its term: the transport document made out to the issuing bank, which so holds the goods
   // until paid; under CIF or CIP the insurance certificate for 110% (UCP 600, Art. 28). Not what the bank needs now.

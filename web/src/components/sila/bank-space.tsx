@@ -46,6 +46,10 @@ export function BankSpaceCard({ s, me }: { s: Shipment; me: Me }) {
   // paid through the banks: the bank the credit or the collection goes through, named first
   const unnamed = canNameBank(st, s, me.actor) && !s.bank;
   const what = s.payment === "lc" ? tx("letter of credit", "الاعتماد المستندي") : tx("collection", "التحصيل المستندي");
+  // the bank's part on the file done (the documents released under the credit, the collection settled): its space shows
+  // as finished, nothing more to send it (the owner, 3 November)
+  const done = (bank: string) => bank === s.bank && !!s.bankSettled;
+  const allDone = banks.length > 0 && banks.every(done);
   return (
     <Card id="bank">
       <CardHeader title={tx("Your bank", "بنككم")} count={banks.length || undefined}
@@ -54,31 +58,31 @@ export function BankSpaceCard({ s, me }: { s: Shipment; me: Me }) {
           : s.payment === "lc" ? tx("Send documents to your bank and ask it for the letter of credit, through a link that stays open while the credit runs.", "أرسلوا المستندات إلى بنككم واطلبوا منه الاعتماد المستندي عبر رابط يبقى مفتوحاً ما دام الاعتماد سارياً.")
           : tx(`Send documents to your bank through a link, open for ${periodText(PERIODS.bankSpaceDays).en} or until you close it.`, `أرسلوا المستندات إلى بنككم عبر رابط مفتوح ${periodText(PERIODS.bankSpaceDays).ar} أو حتى تغلقوه.`)}
         action={unnamed ? <button onClick={() => setNaming(true)} className={cx(btn.primary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}><Landmark className="size-4" />{tx("Name your bank", "سمّوا بنككم")}</button>
-          : <button onClick={() => setSharing("")} className={cx(btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}><Plus className="size-4" />{tx("Send", "أرسلوا")}</button>} />
+          : allDone ? undefined : <button onClick={() => setSharing("")} className={cx(btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}><Plus className="size-4" />{tx("Send", "أرسلوا")}</button>} />
       {banks.length > 0 && (
         <ul className="divide-y divide-line">
           {banks.map((bank) => {
             const space = bankSpace(st, s, bank);
             const last = st.requests.filter((r) => r.shipment === s.id && r.to === bank).sort((a, b) => b.at.localeCompare(a.at))[0];
             const shared = currentDocs(st, s).filter((d) => released(s, bank, d));
-            const owed = s.checklist.filter((i) => i.owner === bank && isOpen(i));
+            const owed = s.checklist.filter((i) => i.owner === bank && isOpen(i)), finished = done(bank);
             return (
               <li key={bank} className="space-y-1 px-5 py-3 text-[12.5px]">
                 <div className="flex items-center justify-between gap-2">
                   <span className="flex min-w-0 items-center gap-2 font-medium"><Landmark className="size-4 shrink-0 text-faint" /><span dir="auto" className="truncate">{L(st.orgs[bank]?.short ?? { en: "", ar: "" })}</span></span>
-                  <span className="shrink-0 text-muted">{!space ? tx("Closed", "مغلقة") : space.until && !bankRole(s, space.to) ? tx(`Open until ${fmtDate(space.until, "en")}`, `مفتوحة حتى ${fmtDate(space.until, "ar")}`) : tx("Open", "مفتوحة")}</span>
+                  <span className="shrink-0 text-muted">{finished ? tx(`Finished ${fmtDate(s.bankSettled, "en")}`, `انتهت ${fmtDate(s.bankSettled, "ar")}`) : !space ? tx("Closed", "مغلقة") : space.until && !bankRole(s, space.to) ? tx(`Open until ${fmtDate(space.until, "en")}`, `مفتوحة حتى ${fmtDate(space.until, "ar")}`) : tx("Open", "مفتوحة")}</span>
                 </div>
                 <div className="text-muted">
                   {[shared.length ? tx(`${shared.length} sent`, `${shared.length} مرسلة`) : "", owed.length ? tx(`Waiting for ${owed.map((i) => L(DOC[i.type] && i.type !== "OTHER" ? docOn(s, i.type, "short") : i.label)).join(", ")}`, `بانتظار ${owed.map((i) => L(DOC[i.type] && i.type !== "OTHER" ? docOn(s, i.type, "short") : i.label)).join("، ")}`) : ""].filter(Boolean).join(" · ") || tx("Nothing waiting", "لا شيء بالانتظار")}
                 </div>
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-                  {space && <button onClick={() => setSharing(bank)} className="font-medium text-accent-text">{tx("Send more", "أرسلوا المزيد")}</button>}
+                  {space && !finished && <button onClick={() => setSharing(bank)} className="font-medium text-accent-text">{tx("Send more", "أرسلوا المزيد")}</button>}
                   {last && <Link href={`/request/?t=${last.token}`} className="inline-flex items-center gap-1 font-medium text-accent-text">{tx("See what the bank sees", "اعرضوا ما يراه البنك")}<ArrowUpRight className="size-3.5 rtl:-scale-x-100" /></Link>}
-                  {(space || owed.length > 0) && !bankAtWork(me.st, s, bank) && <button onClick={() => closeBankSpace(me.actor, s.id, bank)} className="font-medium text-muted hover:text-fg">{tx("Close the space", "أغلقوا المساحة")}</button>}
+                  {(space || owed.length > 0) && !finished && !bankAtWork(me.st, s, bank) && <button onClick={() => closeBankSpace(me.actor, s.id, bank)} className="font-medium text-muted hover:text-fg">{tx("Close the space", "أغلقوا المساحة")}</button>}
                 </div>
                 {/* the bank's link, sent however the bank already talks (one that hasn't joined the file hears of it only so) */}
-                {space && last && !bankJoined(st, s, bank) && <div className="text-muted">{tx("Not on Sila, and Sila doesn't e-mail it: send it the link below. It works on the file from there.", "غير مسجّل في صلة، ولا ترسل إليه صلة بريداً: أرسلوا إليه الرابط أدناه، ويعمل على الملف منه.")}</div>}
-                {space && last && (() => {
+                {space && last && !finished && !bankJoined(st, s, bank) && <div className="text-muted">{tx("Not on Sila, and Sila doesn't e-mail it: send it the link below. It works on the file from there.", "غير مسجّل في صلة، ولا ترسل إليه صلة بريداً: أرسلوا إليه الرابط أدناه، ويعمل على الملف منه.")}</div>}
+                {space && last && !finished && (() => {
                   const url = `${location.origin}/request/?t=${last.token}`, m = requestMessage(st, s, last, url);
                   return <ShareLink url={url} chat={requestChat(st, s, last, url)} title={m.subject} className="pt-1.5" />;
                 })()}
