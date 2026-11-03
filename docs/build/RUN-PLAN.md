@@ -118,14 +118,49 @@ Numbered on from D66. Each: the run, what happened, the rule, the fix, its state
 | D73 | R1, SF-26-01113 (M2) | The Murabaha sale is offered before the bank holds the original bill of lading: to the importer ("Has Boubyan Bank sold you the goods… Record it from the contract") as soon as the carrier's bill is on the file, nothing presented; to the bank ("Record your sale of the goods to the importer") once the scans are presented, the originals not yet sent. AAOIFI SS 8 3/1/1 and 3/2/4: the bank sells only after it holds the goods or the bill (constructive possession by receiving the bill of lading); a sale before it is void | The sale only once the bank holds the bill: a paper bill's originals received by the bank (or an eBL held by it); for the importer, the same (it records the bank's sale, which can't come sooner) | fixed on the work branch (e1352946) |
 | D74 | R1, SF-26-01113, Boubyan Bank's link after honouring (M4, M6) | Under Murabaha, once the bank honours, its step is "Send Hawally your request for payment… Hawally settles on it through you", as for an unfinanced credit: under Murabaha the importer doesn't settle the credit, the bank sells it the goods on deferred terms. And the presentation offers "Documents released to the importer" before the sale: chosen and signed, it is then refused ("Record your Murabaha sale… first"). The importer never has a step to agree the sale (its "Agree Boubyan Bank's Murabaha sale" card comes only after a request for payment, which under Murabaha doesn't come) | Under Murabaha, once honoured the bank's step is "Sell the goods to Hawally under Murabaha" (its sale, then its release); the release act is offered only once sold, saying why until then; the importer's step: the bank's sale to it, under the contract's reference, to agree with the bank | fixed on the work branch (e1352946) |
 
-## Questions for the owner
+## Questions for the owner, answered from practice (3 Nov, night)
 
-- M15: the bank's grant of financing and its Murabaha sale signed, as the acts beside them are?
-- D70: a paper bill endorsed by the bank only once its originals reached it (received, or presented to it)?
-- D69: under Murabaha, the credit summary's insurance line as "for the bank while it owns the goods"?
+Sources: AAOIFI Shari'ah Standard No. 8 (revised), clauses as numbered; Kuwaiti banks' own credit forms (KFH's credit
+under Wakala; Gulf Bank's credit application; Al Ahli Bank of Kuwait's 2026 credit terms); SAB's Islamic trade terms; studies of
+Islamic credits in Malaysia and Pakistan (MDPI JRFM 15/9/373; Al-Qantara journal); carriers' and P&I guidance on bills of
+lading (ITIC, Omnitrans, Loc HM).
 
-- M1: offer Murabaha only until the credit is issued (or, under a collection, until the goods ship)?
-- M5: under Murabaha, a shipping guarantee only once the bank has sold the goods?
+1. **When may Murabaha be asked? (M1)** Practice: the bank must buy the goods itself, or through the importer as its
+   agent appointed beforehand (Wakala); once the importer has bought them for itself, the bank can't own them and no
+   Murabaha is possible on those goods (AAOIFI 2/2/1, 2/2/2, 3/1/3; the Malaysian study: "if the importer has already
+   purchased the goods from the exporter before approaching the bank, the bank cannot be the owner"). Banks then offer
+   other financing (a trust receipt; or cash by commodity Murabaha, which isn't a sale of these goods). In Sila the sale
+   between importer and supplier is concluded when the supplier accepts the importer's order. **Recommendation**: Murabaha
+   asked at opening or until the supplier accepts the order (the importer then orders as the bank's agent); after that the
+   card offers the trust receipt only and says why. (Lenient alternative: until the credit is issued, reading the credit's
+   issue as the agent's acceptance; weaker under 2/2/1.)
+2. **A shipping guarantee before the sale? (M5)** Practice allows it: the goods may reach the importer before the
+   documents, the importer taking delivery as the bank's agent (Wakala), and the bank then sells them by Murabaha on that
+   actual possession (SAB: "once we have constructive possession (arrival of documents) or actual possession (arrival of
+   goods), we sell"; the Pakistani banks: "the customer gets the goods released on behalf of the bank, then the Murabaha
+   contract"). The agent may not use or sell the goods until the bank has sold them (AAOIFI 3/1/3, clarification).
+   **Recommendation**: keep the guarantee under Murabaha; the guarantee's record says the importer takes delivery as the
+   bank's agent; delivered against it, the bank holds the goods (`bankHoldsGoods`) and its sale is due at once, before the
+   importer uses or sells them; the documents' release follows the sale.
+3. **Sign the grant and the sale? (M15)** Practice: the Murabaha sale is a contract by offer and acceptance in writing,
+   signed by both (AAOIFI 4/1 and its appendices: the customer's offer to purchase, the bank's acceptance); the bank's
+   financing is its signed facility letter. Sila's own rule signs every act that binds in law, as it does the guarantee and
+   the release recorded beside them. **Recommendation**: the Murabaha sale signed by whoever records it (the bank, or the
+   importer from the contract); the bank's grant signed too.
+4. **Endorse a paper bill only once the bank holds it? (D70, second part)** Practice: a bill made out to the order of a
+   bank is released only on the original endorsed by that bank; a carrier takes no unendorsed or missing original (it
+   asks for a bank indemnity instead) (ITIC's cargo-release guidance; Omnitrans; Loc HM). A bank can't endorse a bill it
+   doesn't hold. By air, road or sea waybill (not documents of title) the bank gives its release letter to the carrier
+   without any original. **Recommendation**: "Endorse the bill to the importer" only once the bank holds the originals
+   (received on what was presented to it); until then its card says so and points to the shipping guarantee. The release
+   letter for non-negotiable documents stays as it is.
+5. **The insurance line under Murabaha (D69)** Practice in Kuwait: on FOB, FAS or CFR the applicant insures locally with
+   a named Kuwaiti insurer and lodges the policy with its bank within 7 days of the credit (Gulf Bank's form) or 15 days
+   (Al Ahli Bank of Kuwait's terms), assignable or in the bank's favour; otherwise the bank insures and debits the premium.
+   Under Murabaha the insurance is the bank's as owner, Takaful wherever possible, arranged by the importer as its agent at
+   the bank's cost (AAOIFI 3/2/6, 3/2/7). **Recommendation**: the credit summary's insurance line says "By Hawally in Kuwait,
+   the policy to Gulf Bank within 7 days, in its favour" (and under Murabaha "for Boubyan Bank while it owns the goods,
+   Takaful where possible"); and the bank may ask the importer for the policy on the file, as it asks for any document.
 
 ## Log
 
