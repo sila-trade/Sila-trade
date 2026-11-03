@@ -353,7 +353,7 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
                   : isOpen(it) ? <span className="flex flex-wrap items-center justify-end gap-2">
                     {usually(it) && <span className="text-[12.5px] text-muted">{usually(it)}</span>}
                     {it.type === "LC" && bank && <DeclineCredit s={s} me={me} />}
-                    <button onClick={() => setKey(it.key)} className={cx(usually(it) ? btn.secondary : btn.primary, "px-3 py-1.5")}><FileUp className="size-4" />{it.state === "needs_correction" ? tx("Fix", "تصحيح") : tx("Upload", "رفع")}</button>
+                    <button onClick={() => setKey(it.key)} className={cx(usually(it) ? btn.secondary : btn.primary, "px-3 py-1.5")}><FileUp className="size-4" />{it.state === "needs_correction" ? tx("Send a correction", "أرسلوا التصحيح") : tx("Upload", "رفع")}</button>
                   </span>
                   // the credit's bank amends the credit it issued: a new version, accepted or rejected by the beneficiary
                   : it.type === "LC" && bank && it.owner === org.id && !s.bankSettled ? <span className="flex flex-wrap items-center justify-end gap-2"><DeclineAmendment s={s} me={me} itemKey={it.key} /><button onClick={() => setKey(it.key)} className={cx(it.amendAsked ? btn.primary : btn.secondary, "px-3 py-1.5")}><FileUp className="size-4" />{tx("Send an amendment", "أرسلوا تعديلاً")}</button></span>

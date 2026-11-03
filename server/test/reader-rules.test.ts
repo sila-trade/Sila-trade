@@ -203,6 +203,17 @@ describe("a document's fields and goods, read where they are printed", () => {
     expect((await readWithRules("BOE", bytes)).reading).toMatchObject({ number: { value: "FWZ-BOE-26-0930" }, date: { value: "2026-10-10" } });
   });
 
+  it("a proforma invoice's number under its own label (the run's \"Proforma no.\", \"PI No.\")", async () => {
+    for (const label of ["Proforma no.", "PI No."]) {
+      const bytes = await pdf([
+        { x: 48, y: 50, s: "Proforma invoice", size: 14 },
+        ...row(100, [[48, label], [250, "Date"]]),
+        ...row(114, [[48, "AW-PI-26-0411"], [250, "2026-11-04"]]),
+      ]);
+      expect((await readWithRules("PROFORMA", bytes)).reading, label).toMatchObject({ number: { value: "AW-PI-26-0411" }, date: { value: "2026-11-04" } });
+    }
+  });
+
   it("a bank's request for acceptance: the draft's amount from its own cell, never the charges its text names", async () => {
     // the run's request: the draft's cell broken over its lines, the charges in the sentence under it
     const bytes = await pdf([

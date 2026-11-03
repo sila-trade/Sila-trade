@@ -79,30 +79,30 @@ export function RequirementSheet({ s, me, itemKey, onClose, onSubmit, onRemind, 
   const GETS: Partial<Record<string, { you: string; they: string }>> = {
     INV: v("issue and sign it", "أصدروها ووقّعوها", "issues and signs it", "يصدرها ويوقّعها"),
     PL: v("issue and stamp it", "أصدروها واختموها", "issues and stamps it", "يصدرها ويختمها"),
-    COO: group === "gcc" ? v("get the GCC certificate from the chamber", "احصل على الشهادة الخليجية من الغرفة", "gets the GCC certificate from the chamber", "يحصل على الشهادة الخليجية من الغرفة")
-      : group === "arab" ? v("get the Arab certificate from the chamber", "احصل على الشهادة العربية من الغرفة", "gets the Arab certificate from the chamber", "يحصل على الشهادة العربية من الغرفة")
+    COO: group === "gcc" ? v("get the GCC certificate from the chamber", "احصلوا على الشهادة الخليجية من الغرفة", "gets the GCC certificate from the chamber", "يحصل على الشهادة الخليجية من الغرفة")
+      : group === "arab" ? v("get the Arab certificate from the chamber", "احصلوا على الشهادة العربية من الغرفة", "gets the Arab certificate from the chamber", "يحصل على الشهادة العربية من الغرفة")
         // (PAAF's veterinary quarantine asks it attested by Kuwait's embassy, for animals and their products)
-        : it.rule === "G-COO-VET" ? v("get it from the chamber, attested by Kuwait's embassy", "احصل عليها من الغرفة معتمدة من سفارة الكويت", "gets it from the chamber, attested by Kuwait's embassy", "يحصل عليها من الغرفة معتمدة من سفارة الكويت")
-          : v("get it from the chamber", "احصل عليها من الغرفة", "gets it from the chamber", "يحصل عليها من الغرفة"),
-    BL: v("get it from the shipping line once the goods are loaded", "احصل عليها من الخط الملاحي بعد تحميل البضاعة", "gets it from the shipping line once the goods are loaded", "يحصل عليها من الخط الملاحي بعد تحميل البضاعة"),
+        : it.rule === "G-COO-VET" ? v("get it from the chamber, attested by Kuwait's embassy", "احصلوا عليها من الغرفة معتمدة من سفارة الكويت", "gets it from the chamber, attested by Kuwait's embassy", "يحصل عليها من الغرفة معتمدة من سفارة الكويت")
+          : v("get it from the chamber", "احصلوا عليها من الغرفة", "gets it from the chamber", "يحصل عليها من الغرفة"),
+    BL: v("get it from the shipping line once the goods are loaded", "احصلوا عليها من الخط الملاحي بعد تحميل البضاعة", "gets it from the shipping line once the goods are loaded", "يحصل عليها من الخط الملاحي بعد تحميل البضاعة"),
     EBL: v("pass the eBL on in Sila", "انقلوا سند الشحن الإلكتروني في صلة", "passes the eBL on in Sila", "ينقل سند الشحن الإلكتروني في صلة"),
-    AWB: v("get it from the airline when the goods fly", "احصل عليها من شركة الطيران عند الإقلاع", "gets it from the airline when the goods fly", "يحصل عليها من شركة الطيران عند الإقلاع"),
-    CMR: v("fill it in with the road carrier as the truck leaves", "عبّئه مع الناقل البري عند انطلاق الشاحنة", "fills it in with the road carrier as the truck leaves", "يعبّئه مع الناقل البري عند انطلاق الشاحنة"),
+    AWB: v("get it from the airline when the goods fly", "احصلوا عليها من شركة الطيران عند الإقلاع", "gets it from the airline when the goods fly", "يحصل عليها من شركة الطيران عند الإقلاع"),
+    CMR: v("fill it in with the road carrier as the truck leaves", "عبّئوه مع الناقل البري عند انطلاق الشاحنة", "fills it in with the road carrier as the truck leaves", "يعبّئه مع الناقل البري عند انطلاق الشاحنة"),
     // against what the file's transport document calls for: the bill surrendered, a waybill's named consignee, the
     // origin office's telex release, the air waybill's consignee, or the bank's release
     // the agent issues it; the broker or the importer, with no agent asked for it, collects it from the agent
     DO: issuer ? v(`issue it against ${against.en}, once the charges are paid`, `أصدروه مقابل ${against.ar} بعد دفع الرسوم`, `issues it against ${against.en}, once the charges are paid`, `يصدره مقابل ${against.ar} بعد دفع الرسوم`)
       : v(`collect it from ${agentName.en}, which issues it against ${against.en} once the charges are paid,`, `استلموه من ${agentName.ar} الذي يصدره مقابل ${against.ar} بعد دفع الرسوم،`,
         `collects it from ${agentName.en}, which issues it against ${against.en} once the charges are paid,`, `يستلمه من ${agentName.ar} الذي يصدره مقابل ${against.ar} بعد دفع الرسوم،`),
-    INSCERT: v("insure the goods and get the certificate", "أمّن البضاعة واحصل على الشهادة", "insures the goods and sends the certificate", "يؤمّن البضاعة ويرسل الشهادة"),
+    INSCERT: v("insure the goods and get the certificate", "أمّنوا البضاعة واحصلوا على الشهادة", "insures the goods and sends the certificate", "يؤمّن البضاعة ويرسل الشهادة"),
     KTIR: v(`book the inspection with a PAI-approved body (${bodies.en})`, `احجزوا الفحص لدى جهة معتمدة من الهيئة (${bodies.ar})`, `books the inspection with a PAI-approved body (${bodies.en})`, `يحجز الفحص لدى جهة معتمدة من الهيئة (${bodies.ar})`),
-    COC: v("apply to the Public Authority for Industry with the exporter's inspection report", "تقدّم إلى الهيئة العامة للصناعة بتقرير الفحص من المصدّر", "applies to the Public Authority for Industry with the exporter's inspection report", "يتقدّم إلى الهيئة العامة للصناعة بتقرير الفحص من المصدّر"),
+    COC: v("apply to the Public Authority for Industry with the exporter's inspection report", "تقدّموا إلى الهيئة العامة للصناعة بتقرير الفحص من المصدّر", "applies to the Public Authority for Industry with the exporter's inspection report", "يتقدّم إلى الهيئة العامة للصناعة بتقرير الفحص من المصدّر"),
     PRE: v("file the pre-clearance in the customs system", "قدّموا التخليص المسبق في النظام الجمركي", "files the pre-clearance in the customs system", "يقدّم التخليص المسبق في النظام الجمركي"),
     LC: v("have your bank issue it (the bank can upload it through its own link)", "اطلبوا من بنككم إصداره (ويمكن للبنك رفعه عبر رابطه الخاص)", "has its bank issue it", "يطلب من بنكه إصداره"),
   };
   // an approval is the agency's to issue: the file takes the one issued, nothing about the application
   const agency = L(agencyOf(it) ?? { en: "the agency", ar: "الجهة" });
-  const how = GETS[it.type] ?? (isApproval(it.type) ? v(`get it from ${agency}`, `احصل عليه من ${agency}`, `gets it from ${agency}`, `يحصل عليه من ${agency}`) : v("get it", "احصل عليه", "provides it", "يقدّمه"));
+  const how = GETS[it.type] ?? (isApproval(it.type) ? v(`get it from ${agency}`, `احصلوا عليه من ${agency}`, `gets it from ${agency}`, `يحصل عليه من ${agency}`) : v("get it", "احصلوا عليه", "provides it", "يقدّمه"));
   // who uses it next, and for what
   const brokerIsMe = s.broker === me.org.id;
   const uses: Partial<Record<string, string>> = {

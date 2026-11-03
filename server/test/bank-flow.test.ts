@@ -176,6 +176,8 @@ describe("a refusal", () => {
     COMMANDS.presentBankSet(st, seller, FILE, second, "");
     const old = st.bankSets!.find((x) => x.id === first)!;
     expect(old.replacedBy).toBe(second);
+    // the bank held the refused documents: it still has the bill's original, so only the corrected invoice goes again
+    expect(st.bankSets!.find((x) => x.id === second)!.kept).toEqual([itemOf("BL").doc!]);
     expect(() => COMMANDS.recordBankAct(st, bank, FILE, first, "released", "QB-2")).toThrow(/next step/);
     // the corrected documents' originals reach the bank too before it examines them again
     expect(() => COMMANDS.recordBankAct(st, bank, FILE, second, "complying", "QB-EX-2")).toThrow(/next step/);

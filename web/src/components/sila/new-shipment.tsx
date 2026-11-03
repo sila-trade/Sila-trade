@@ -246,6 +246,8 @@ function Wizard() {
     forwarder: fwdPick === "__new" ? "__new_forwarder" : fwdPick || undefined, broker: broker || undefined,
     currency: f.currency, incoterm, lines: kw ? standInLines("draft", goods, country, f.codes) : [], refs: {}, checklist: [], docs: [], checks: [], declaration: { state: "not_ready" },
     customs: { shared: false, questions: [], notes: [], views: [] }, events: [], createdAt: "", createdBy: me.org.id, asked: f.asked ?? [],
+    // a further shipment under a credit already issued: no proforma of its own (engine.ts wanted)
+    ...(f.payment === "lc" && f.credit && credits.some((k) => k.file === f.credit) ? { drawnUnder: { file: f.credit, ref: credits.find((k) => k.file === f.credit)!.ref } } : {}),
   };
   const kindKnown = !!kw;
   // only what the answers so far decide: a layer shows once what it follows is given
@@ -382,6 +384,10 @@ function Wizard() {
   // (nothing sold: no deal comes first; the supplier sends its proforma invoice for customs with its shipping documents)
   else if (f.payment === "ncv") means.push(tx("Nothing is paid: the supplier sends its proforma invoice, stating the goods' value for customs, with its shipping documents. Customs charges duty on that value.", "لا يُدفع شيء: يرسل المورد فاتورته المبدئية التي تذكر قيمة البضاعة للجمارك مع مستندات الشحن، وتُحتسب الرسوم الجمركية على تلك القيمة."));
   else if (f.payment) means.push(tx("The supplier accepts the order and sends its proforma invoice, then its shipping documents. No bank handles the documents: the supplier sends them to you.", "يقبل المورد الطلب ويرسل فاتورته المبدئية، ثم مستندات الشحن. ولا يتولى أي بنك المستندات: يرسلها المورد إليكم."));
+  // financed by the bank, as chosen with the file: what it means in practice, the bank deciding it
+  const financed = f.financing && (f.payment === "lc" || (f.payment === "cad" && f.collection !== "da")) ? f.financing : undefined;
+  if (financed === "murabaha") means.push(tx("With Murabaha, the supplier accepts the order subject to your bank's financing. Your bank decides it, then buys the goods and sells them to you, payable later.", "وفي المرابحة يقبل المورد الطلب رهناً بتمويل بنككم. يقرّر البنك التمويل، ثم يشتري البضاعة ويبيعها لكم بثمن مؤجل."));
+  else if (financed === "trust_receipt") means.push(tx("With the import loan, your bank decides it, then pays for the documents and releases them to you against your trust receipt. You repay the loan later.", "وفي قرض الاستيراد يقرّر بنككم التمويل، ثم يدفع قيمة المستندات ويفرج عنها إليكم مقابل إيصال الأمانة. وتسدّدون القرض لاحقاً."));
   // by sea, how the bill reaches the importer follows the form agreed
   const banks = f.payment === "lc" || f.payment === "cad";
   if (f.payment && mode === "sea" && f.bill) means.push(f.bill === "ebl"
@@ -710,7 +716,8 @@ function Wizard() {
                 <h3 className="text-[14px] font-semibold">{tx("What happens when you open it", "ما الذي يحدث عند فتح الملف")}</h3>
                 <ul className="mt-2 space-y-1.5 text-[13.5px] text-fg">
                   {/* the order first; under a credit the supplier's proforma follows, and what it ships and presents follows the credit */}
-                  {f.payment === "lc" ? <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{tx(`Your supplier${supplierName ? `, ${supplierName},` : ""} is sent the order now. Once it accepts, it is asked for its proforma invoice, and for its ${fromSupplier - 1} other documents once the letter of credit is in.`, `يُرسل الطلب إلى مورّدكم${supplierName ? ` ${supplierName}` : ""} الآن، وبعد قبوله تُطلب منه فاتورته المبدئية، ومستنداته الأخرى (${arDocs(fromSupplier - 1)}) بعد ورود الاعتماد المستندي.`)}</li>
+                  {f.payment === "lc" && drawing ? <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{tx(`Your supplier${supplierName ? `, ${supplierName},` : ""} is sent the order now. Once it accepts, it is asked for the ${fromSupplier} document${fromSupplier === 1 ? "" : "s"} it ships and presents under letter of credit ${drawing.ref}.`, `يُرسل الطلب إلى مورّدكم${supplierName ? ` ${supplierName}` : ""} الآن، وبعد قبوله تُطلب منه المستندات التي يشحن بها ويقدّمها بموجب الاعتماد ${drawing.ref} (${arDocs(fromSupplier)}).`)}</li>
+                  : f.payment === "lc" ? <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{tx(`Your supplier${supplierName ? `, ${supplierName},` : ""} is sent the order now. Once it accepts, it is asked for its proforma invoice, and for its ${fromSupplier - 1} other documents once the letter of credit is in.`, `يُرسل الطلب إلى مورّدكم${supplierName ? ` ${supplierName}` : ""} الآن، وبعد قبوله تُطلب منه فاتورته المبدئية، ومستنداته الأخرى (${arDocs(fromSupplier - 1)}) بعد ورود الاعتماد المستندي.`)}</li>
                   : f.payment === "advance" ? <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{tx(`Your supplier${supplierName ? `, ${supplierName},` : ""} is sent the order now. Once it accepts, it is asked for its proforma invoice, and for its shipping documents once your payment reaches it.`, `يُرسل الطلب إلى مورّدكم${supplierName ? ` ${supplierName}` : ""} الآن، وبعد قبوله تُطلب منه فاتورته المبدئية، ومستندات الشحن بعد وصول دفعتكم إليه.`)}</li>
                   : <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{tx(`Your supplier${supplierName ? `, ${supplierName}${supplierEmail ? ` (${supplierEmail})` : ""},` : ""} is sent the order now. Once it accepts, it is asked for its proforma invoice, and for its ${fromSupplier - 1} other document${fromSupplier - 1 === 1 ? "" : "s"}${f.payment === "cad" ? " and its collection instruction" : ""} once that is in.`, `يُرسل الطلب إلى مورّدكم${supplierName ? ` ${supplierName}${supplierEmail ? ` (${supplierEmail})` : ""}` : ""} الآن، وبعد قبوله تُطلب منه فاتورته المبدئية، ومستنداته الأخرى (${arDocs(fromSupplier - 1)})${f.payment === "cad" ? " وتعليمات التحصيل" : ""} بعد ورودها.`)}</li>}
                   {/* the importer's forwarder books once the deal stands: after the proforma, the credit, or the payment in advance */}
@@ -735,7 +742,9 @@ function Wizard() {
                     : !pick ? tx("Choose which of your brokers clears it.", "اختاروا أيّ مخلّصيكم يخلّصها.")
                     : tx("No broker yet: choose one from the file before the goods arrive.", "لا مخلّص بعد: اختاروا مخلّصكم من الملف قبل وصول البضاعة.")}</li>
                   {/* paid by a credit: the bank's part comes from the file, through its own link */}
-                  {f.payment === "lc" && (() => {
+                  {/* a further shipment under a credit already issued: the importer's copy of it goes on the file, with its bank */}
+                  {f.payment === "lc" && drawing && <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{tx(`Your copy of letter of credit ${drawing.ref} goes on the file from ${drawing.file}, with the bank that issued it. What that file drew on it comes off what it has left.`, `تُضاف نسختكم من الاعتماد ${drawing.ref} إلى الملف من ${drawing.file} مع البنك الذي أصدره، ويُخصم مما تبقّى منه ما سُحب عليه في ذلك الملف.`)}</li>}
+                  {f.payment === "lc" && !drawing && (() => {
                     // the permits the goods need before they ship are applied for with the proforma, before the credit
                     const permits = permitsFirst({ payment: f.payment, checklist }).map((i) => i.label);
                     const en = permits.map((x) => lowerFirst(x.en)).join(" and "), ar = permits.map((x) => x.ar).join(" و");

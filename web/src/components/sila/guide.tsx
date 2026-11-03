@@ -6,7 +6,8 @@ import { fmtDate } from "@/lib/format";
 import { actName, actTo, refIn, collectionDue, creditPending, examineBy, presentationDue, presentBy, adviceTotal, requestName } from "@/lib/sila/bank";
 import { clock } from "@/lib/sila/env";
 import { askedAgain, hasAgent } from "@/lib/sila/catalog";
-import { availableFrom, collectingOf, isDeclared, isLater, isOpen } from "@/lib/sila/engine";
+import { availableFrom, collectingOf, docOf, isDeclared, isLater, isOpen } from "@/lib/sila/engine";
+import { sheetDuty } from "@/lib/sila/filing";
 import { govName } from "@/lib/sila/law";
 import { canAmend, canRecordDutyExempt, canRecordGuarantee, canRecordIndustry, canReturnGuarantee, industryLines } from "@/lib/sila/policy";
 import { DUTY_BASIS, inSentence } from "@/lib/sila/exemptions";
@@ -97,6 +98,9 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
     }
     // another body's exemption (KDIPA, the military, a mission, a charity) or goods returned: the importer records it
     if (!canRecordDutyExempt(me.st, s, me.actor)) return null;
+    // (goods with no duty to pay, a GCC origin's say, have nothing to exempt)
+    const est = docOf(me.st, s, "INV")?.lines?.length ? sheetDuty(me.st, s) : undefined;
+    if (est?.rated && est.kwd === 0) return null;
     return <button onClick={() => setExempting("any")} className="font-medium text-sea-700 underline-offset-2 hover:underline">{tx("Exempt from duty? Record the exemption", "معفاة من الرسوم؟ سجّلوا الإعفاء")}</button>;
   }
 

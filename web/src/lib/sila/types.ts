@@ -1327,6 +1327,9 @@ export type BankSet = {
    * (a credit, UCP 600 Art. 14(b)) or presents (a collection, URC 522 Art. 6) the originals once it holds them */
   originalsSent?: { at: string; by: string; courier?: string; ref?: string };
   received?: { at: string; by: string; ref?: string };
+  /** presented again after a refusal the bank held the documents under (UCP 600 Art. 16(c)(iii)(a), (b)): the documents
+   * whose originals it already holds from that presentation. Only the others go to it by courier */
+  kept?: string[];
   /** with an eBL, the original certificates an agency takes on paper, received before the eBL reached the bank: the
    * set counts as received once both are in */
   paperIn?: { at: string; by: string; ref?: string };

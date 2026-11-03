@@ -910,9 +910,12 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
   // it, and the supplier is asked at once for what it ships and presents under it (applyCredit)
   if (drawn) {
     const o = ship(st, drawn.file), k = creditDoc(st, o)!, lc = s.checklist.find((i) => i.type === "LC" && i.owner === importer);
-    if (o.bank) s.bank = o.bank;
+    // (the bank that issued it works this file from its own space, as on the first: and is asked for the financing
+    // chosen with this file, which it decides for this shipment)
+    if (o.bank) { s.bank = o.bank; spaceFor(st, s, importer, o.bank); }
     addEvent(s, now(), b(`A further shipment under letter of credit ${drawn.ref}, first drawn on ${o.id}`, `شحنة أخرى بموجب الاعتماد ${drawn.ref}، الذي سُحب أولاً على ${o.id}`), nameOf(st, a), "banks");
     if (lc && k.file) submitDocument(st, a, id, lc.key, k.file, "member", undefined, creditEntered(k));
+    if (s.bank && s.financing) financingAsked(st, s, a);
   }
   if (s.exporter) askSupplier(st, s, a);
   else addEvent(s, now(), b(`Waiting for ${orgName(st, importer).en} to name its supplier`, `بانتظار أن يسمّي المستورد ${orgName(st, importer).ar} مورّده`), nameOf(st, a));
@@ -3045,7 +3048,10 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
     const o = ship(st, drawn.file), k = creditDoc(st, o)!, lc = s.checklist.find((i) => i.type === "LC" && i.owner === s.importer);
     if (lc && s.bank && s.bank !== o.bank) for (const r of st.requests) if (r.shipment === s.id && r.to === s.bank && r.keys.includes(lc.key)) { r.keys = r.keys.filter((x) => x !== lc.key); if (!r.keys.length) r.state = "done"; }
     s.drawnUnder = { file: drawn.file, ref: drawn.ref };
-    if (o.bank) s.bank = o.bank;
+    const fresh = !!o.bank && s.bank !== o.bank;
+    if (o.bank) { s.bank = o.bank; spaceFor(st, s, s.importer, o.bank); }
+    // (a bank new to this file is asked for the financing chosen with it)
+    if (fresh && s.financing) { delete s.financing.answer; delete s.financing.sold; financingAsked(st, s, a); }
     const pf = s.checklist.find((i) => i.rule === "P-PROFORMA" && !i.doc);
     if (pf) { s.checklist = s.checklist.filter((i) => i !== pf); for (const r of st.requests) if (r.shipment === s.id) r.keys = r.keys.filter((x) => x !== pf.key); }
     addEvent(s, now(), b(`A further shipment under letter of credit ${drawn.ref}, first drawn on ${o.id}`, `شحنة أخرى بموجب الاعتماد ${drawn.ref}، الذي سُحب أولاً على ${o.id}`), nameOf(st, a), "banks");
@@ -3815,6 +3821,11 @@ function presentSet(st: State, a: Actor, s: Shipment, set: BankSet, through: str
   const earlier = (st.bankSets ?? []).filter((x) => x.shipment === s.id && x.id !== set.id && x.to === bank && !x.replacedBy);
   const taken = earlier.find((x) => (x.acts ?? []).some((k) => k.kind === "complying" || k.kind === "released" || k.kind === "accepted" || k.kind === "presented"));
   need(!taken, "already_taken_up", `${orgName(st, bank).en} already took up set ${taken?.id}`, `سبق أن قبل ${orgName(st, bank).ar} المجموعة ${taken?.id}`);
+  // refused and held by the bank (not returned): it still holds the originals it received, so only the documents
+  // corrected since go to it again (UCP 600 Art. 16(c)(iii)(a), (b))
+  const keptBy = earlier.find((x) => !!x.received && (x.acts ?? []).some((k) => k.kind === "discrepant" && k.disposal !== "returning") && !(x.acts ?? []).some((k) => k.kind === "returned"));
+  const kept = keptBy ? set.docs.filter((d) => keptBy.docs.includes(d)) : [];
+  if (kept.length) set.kept = kept;
   for (const x of earlier) x.replacedBy = set.id;
   // presented after the last day to present, or the credit's expiry: the seller's call, on the file (UCP 600 Art. 14 c, 6 d)
   const last = presentBy(st, s);
@@ -3824,6 +3835,8 @@ function presentSet(st: State, a: Actor, s: Shipment, set: BankSet, through: str
   // a presentation is examined over days: the bank keeps its link for at least SPACE_DAYS from now
   if (space.until && Date.parse(space.until) < Date.parse(addDays(t, SPACE_DAYS))) space.until = addDays(t, SPACE_DAYS);
   set.to = bank; set.presentedAt = t;
+  // presented again with nothing new on paper: the bank holds every original already
+  if (kept.length && kept.length === set.docs.length) set.received = { at: t, by: a.person };
   // presented again while the bank still holds the eBL (it held the documents after refusing them): received at once
   if (s.docs.some((d) => st.docs[d]?.ebl?.state === "active" && st.docs[d]?.ebl?.holder === bank) && !paperCerts(st, set.docs).length) set.received = { at: t, by: a.person };
   // the pre-check as of the day it is presented, not the day the set was made

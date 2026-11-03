@@ -478,7 +478,7 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, onBroker, re
             ? <span className="text-[12.5px] text-muted">{L(why)}</span>
             : <>
               <button onClick={() => onSubmit(it.key)} className={cx(later || still || passable ? btn.secondary : btn.primary, "px-3 py-1.5")}>
-                <FileUp className="size-4" />{it.state === "needs_correction" ? tx("Fix", "تصحيح") : tx("Submit", "تقديم")}
+                <FileUp className="size-4" />{it.state === "needs_correction" ? tx("Send a correction", "أرسلوا التصحيح") : tx("Submit", "تقديم")}
               </button>
               {still && <span className="self-center text-[12.5px] text-muted">{L(still.reason)}</span>}
             </>

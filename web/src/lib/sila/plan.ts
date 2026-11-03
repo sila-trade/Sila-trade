@@ -116,7 +116,9 @@ export type Action =
  */
 /** `offline`: the step is taken outside Sila (at a counter, in another system), and Sila records what comes of it. */
 /** `also`: what else the party waits on that the step doesn't say: what it asked others for on the file, one line each. */
-export type Plan = { tone: "do" | "wait" | "fix" | "done"; title: string; body: string; primary?: Action; secondary?: Action; help?: Term; auto?: true; offline?: true; also?: string[] };
+export type Plan = { tone: "do" | "wait" | "fix" | "done"; title: string; body: string; primary?: Action; secondary?: Action; help?: Term; auto?: true; offline?: true; also?: string[];
+  /** a hold another body put on the file (its ban): it leads whatever the party waits on, which goes in lines under it */
+  hold?: true };
 
 // the earliest deadline first; one not known yet (its dates aren't) last
 // (at the same date and step, the commercial invoice first: it says whether the packing list and the certificate of
@@ -174,6 +176,14 @@ function asksOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Ask[]
         tx(`You asked ${who} for it${i.askedAt ? ` ${onDay(i.askedAt)}` : ""}. It comes to you once ${who} uploads it.`, `طلبتموه من ${who}${i.askedAt ? ` ${onDay(i.askedAt)}` : ""}، ويصلكم حين يرفعه.`),
         on(i.askedAt, "asked", "طُلب"), i.owner, has(label, who));
   }
+  // the order, until the supplier answers it: the file moves on once it accepts
+  // (the importer's own: its broker's step doesn't wait on it)
+  if (mine === s.importer && !orderOf(s) && !s.shippedAtOpening && st.orgs[s.exporter] && !s.checklist.some((i) => i.owner === s.exporter && !!i.doc)) {
+    const order = tx("your order", "طلبكم");
+    add(s.createdAt, tx(`Waiting for ${name(s.exporter)} to accept ${order}`, `بانتظار قبول ${name(s.exporter)} ${order}`),
+      tx(`Sent ${onDay(s.createdAt)}. The file moves on once ${name(s.exporter)} accepts it.`, `أُرسل ${onDay(s.createdAt)}، ويتقدّم الملف عند قبول ${name(s.exporter)} له.`),
+      on(s.createdAt, "sent", "أُرسل"), s.exporter, (t) => t.includes(name(s.exporter)) && /order|الطلب|طلبكم|طلب /i.test(t));
+  }
   if (mine === s.importer) {
     // the amendment to its credit it asked its bank for
     const lc = s.checklist.find((i) => i.type === "LC" && !!i.amendAsked);
@@ -230,7 +240,7 @@ export function planFor(s: Shipment, me: Me, now: number, words: Words): Plan {
   // to do, the oldest leads; with a step of its own, a line each under it (the owner, 3 November: each screen shows
   // exactly where the file stands, so the next step is clear)
   const asks = asksOf(s, me, now, words).filter((x) => !x.seen(`${p.title} ${p.body}`));
-  if (asks.length && (p.tone === "do" || p.tone === "fix")) p = { ...p, also: asks.map((x) => read(x.line)) };
+  if (asks.length && (p.tone === "do" || p.tone === "fix" || p.hold)) p = { ...p, also: asks.map((x) => read(x.line)) };
   else if (asks.length) {
     const [first, ...rest] = asks;
     const write = first.with && first.with !== me.org.id && me.st.orgs[first.with] && reachable(me.st, me.st.orgs[first.with], s)
@@ -419,7 +429,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
   // stands for the importer and its broker, whatever else is open; it is the body's to lift
   const ban = (isImporter || isBroker) && !isDeclared(s) ? s.checks.find((c) => c.key === "measures" && c.state === "fail") : undefined;
   // (nothing in the file lifts it: the importer waits for the body, or cancels the file)
-  if (ban) return { tone: "wait", title: tx("Imports of these goods are suspended", "استيراد هذه البضاعة موقوف"),
+  if (ban) return { tone: "wait", hold: true, title: tx("Imports of these goods are suspended", "استيراد هذه البضاعة موقوف"),
     body: `${L(ban.detail)} ${tx("Only the body that imposed it can lift it, and the file shows when it does.", "لا يرفعه إلا الجهة التي فرضته، ويُظهر الملف ذلك عند رفعه.")}${isImporter ? tx(" You can also close the file.", " ويمكنكم أيضاً إغلاق الملف.") : ""}`,
     primary: isBroker ? message(s.importer) : message(s.broker) };
   // ---- goods of an origin the law bars outright (a line on the invoice or the certificate of origin says so): the
@@ -872,6 +882,16 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
         const sent = mySet.originalsSent, by0 = s.payment === "lc" ? presentBy(st, s) : undefined;
         const by = by0 && kwDay(by0) >= kwDay(new Date(now).toISOString()) ? by0 : undefined;
         const what = certs.length ? originalsWhat(s, { bills: false, certs: certs.map((d) => st.docs[d].type) }) : undefined;
+        // presented again after a refusal the bank held them under: it holds the originals it had, only the corrected go
+        const kept = !what && mySet.kept?.length ? mySet.kept : undefined;
+        if (!sent && kept) {
+          const named = (ids: string[], k: "en" | "ar") => { const xs = ids.map((id) => st.docs[id]).filter(Boolean).map((d) => (k === "en" ? lowerFirst(docOn(s, d.type).en) : docOn(s, d.type).ar)); return k === "en" ? (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`) : xs.join(" و"); };
+          const fresh = mySet.docs.filter((d) => !kept.includes(d));
+          return { tone: "do", title: tx(`Send ${at} the corrected original${fresh.length > 1 ? "s" : ""}`, `أرسلوا إلى ${at} ${fresh.length > 1 ? "الأصول المصحّحة" : "الأصل المصحّح"}`),
+            body: tx(`${at} holds the originals of the ${named(kept, "en")} from your first presentation. Send the original of the corrected ${named(fresh, "en")} by courier${mySet.through ? ` through ${mySet.through}` : ""}${by ? ` to reach it by ${day(by, "en")}` : by0 ? " now, as it was due by " + day(by0, "en") : ""}, and record the courier and tracking number here.`,
+              `لدى ${at} أصول ${named(kept, "ar")} من تقديمكم الأول. أرسلوا أصل ${named(fresh, "ar")} المصحّح بالبريد السريع${mySet.through ? ` عبر ${mySet.through}` : ""}${by ? ` ليصل بحلول ${day(by, "ar")}` : by0 ? ` الآن، فقد كان موعده ${day(by0, "ar")}` : ""}، وسجّلوا شركة البريد ورقم التتبع هنا.`),
+            primary: { kind: "link", href: `${bankSetHref(me, s, mySet.id)}#set-originals`, label: fresh.length > 1 ? tx("Record sending them", "سجّلوا الإرسال") : tx("Record sending it", "سجّلوا الإرسال") }, secondary: message(s.importer) };
+        }
         if (!sent) return { tone: "do", title: what ? tx(`Send ${at} the original certificates`, `أرسلوا أصول الشهادات إلى ${at}`) : tx(`Send the originals to ${at}`, `أرسلوا الأصول إلى ${at}`),
           body: what ? tx(`The eBL passes electronically, but the port accepts ${what.en} only as ${certs.length > 1 ? "originals" : "an original"}. Send ${certs.length > 1 ? "them" : "it"} by courier${mySet.through ? ` through ${mySet.through}` : ""}${by ? ` to reach the bank by ${day(by, "en")}` : ""}, and record the courier and tracking number here.`, `ينتقل سند الشحن الإلكتروني إلكترونياً، لكن المنفذ لا يقبل ${what.ar} إلا أصولاً. أرسلوها بالبريد السريع${mySet.through ? ` عبر ${mySet.through}` : ""}${by ? ` لتصل إلى البنك بحلول ${day(by, "ar")}` : ""}، وسجّلوا شركة البريد ورقم التتبع هنا.`)
             : tx(`${at} has the ${enDocs(mySet.docs.length)} as scans and ${s.payment === "lc" ? "examines" : "presents"} the originals. Send them by courier${mySet.through ? ` through ${mySet.through}` : ""}${by ? ` to reach it by ${day(by, "en")}` : by0 ? " now, as they were due by " + day(by0, "en") : ""}, and record the courier and tracking number here.`,
@@ -1022,7 +1042,10 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
       return { tone: "do", title: tx(`Decide ${owns(buyer)} financing`, `قرّروا في تمويل ${buyer}`),
         body: f.kind === "trust_receipt"
           ? tx(`${buyer} asks for an import loan against a trust receipt: you pay for the documents and release them against its trust receipt, and it repays the loan later. Grant it with your reference and the repayment date, or decline it with your reason.`, `يطلب المستورد ${buyer} قرض استيراد مقابل إيصال أمانة: تدفعون قيمة المستندات وتفرجون عنها مقابل إيصال الأمانة، ويسدّد القرض لاحقاً. امنحوه بمرجعكم وتاريخ السداد، أو اعتذروا عنه مع ذكر السبب.`)
-          : tx(`${buyer} asks for Murabaha: you buy the goods, with the transport document made out to your order, and sell them to ${buyer} on deferred payment before releasing the documents. Grant it with your reference and the payment date, or decline it with your reason.`, `يطلب المستورد ${buyer} مرابحة: تشترون البضاعة ومستند النقل لأمركم، وتبيعونها له بثمن مؤجل قبل الإفراج عن المستندات. امنحوها بمرجعكم وتاريخ السداد، أو اعتذروا عنها مع ذكر السبب.`),
+          // (by sea the bill is made out to the bank's order; an air waybill or a road consignment note, not a document of
+          // title, names the bank as consignee)
+          : s.mode === "sea" ? tx(`${buyer} asks for Murabaha. You buy the goods, with the bill of lading made out to your order, and sell them to ${buyer} on deferred payment before releasing the documents. Grant it with your reference and the payment date, or decline it with your reason.`, `يطلب المستورد ${buyer} مرابحة. تشترون البضاعة وسند الشحن لأمركم، وتبيعونها له بثمن مؤجل قبل الإفراج عن المستندات. امنحوها بمرجعكم وتاريخ السداد، أو اعتذروا عنها مع ذكر السبب.`)
+          : tx(`${buyer} asks for Murabaha. You buy the goods, consigned to you on the ${s.mode === "air" ? "air waybill" : "road consignment note"}, and sell them to ${buyer} on deferred payment before releasing them. Grant it with your reference and the payment date, or decline it with your reason.`, `يطلب المستورد ${buyer} مرابحة. تشترون البضاعة مرسلةً إليكم ${s.mode === "air" ? "بوثيقة الشحن الجوي" : "بسند النقل البري"}، وتبيعونها له بثمن مؤجل قبل الإفراج عنها. امنحوها بمرجعكم وتاريخ السداد، أو اعتذروا عنها مع ذكر السبب.`),
         primary: { kind: "link" as const, href: space ? `/request/?t=${space.token}#financing` : `/trade/shipment/?id=${s.id}#financing`, label: tx("Decide", "قرّروا") }, secondary: message(s.importer) };
     }
     // under Murabaha the importer took delivery against its shipping guarantee, as its agent: its sale is due now, before
@@ -1096,10 +1119,18 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
       // under Murabaha, the goods it bought are sold to the importer before the documents go to it
       if (said?.pay && !saleBeforeRelease(s)) { const space = bankSpace(st, s, me.org.id);
         return { tone: "do", title: tx(`Sell the goods to ${buyer} under Murabaha`, `بيعوا البضاعة إلى ${buyer} مرابحةً`),
-          body: tx(`${buyer} agreed your Murabaha${refIn(s.financing!.answer!.ref)}, and you hold the goods under the transport document made out to your order. Record your sale to ${buyer} here with the contract's reference, then release the documents.`, `وافق المستورد ${buyer} على مرابحتكم${refIn(s.financing!.answer!.ref)}، والبضاعة لديكم بمستند النقل لأمركم. سجّلوا بيعكم له هنا بمرجع العقد، ثم أفرجوا عن المستندات.`),
+          // (a bill of lading to the bank's order; an air waybill or a road consignment note names it consignee)
+          body: tx(`${buyer} agreed your Murabaha${refIn(s.financing!.answer!.ref)}, and you hold the goods ${s.mode === "sea" ? "under the bill of lading made out to your order" : `as consignee on the ${s.mode === "air" ? "air waybill" : "road consignment note"}`}. Record your sale to ${buyer} here with the contract's reference, then release the documents.`, `وافق المستورد ${buyer} على مرابحتكم${refIn(s.financing!.answer!.ref)}، والبضاعة لديكم ${s.mode === "sea" ? "بسند الشحن لأمركم" : `مرسلةً إليكم ${s.mode === "air" ? "بوثيقة الشحن الجوي" : "بسند النقل البري"}`}. سجّلوا بيعكم له هنا بمرجع العقد، ثم أفرجوا عن المستندات.`),
           primary: { kind: "link" as const, href: space ? `/request/?t=${space.token}#financing` : `/trade/shipment/?id=${s.id}#financing`, label: tx("Record the sale", "سجّلوا البيع") } }; }
       // (financed by the bank: the importer signed its trust receipt, or agreed its Murabaha sale, and pays nothing now)
       const tr = s.payment === "lc" && s.financing?.answer?.granted && s.financing.kind === "trust_receipt";
+      // (under Murabaha, sold to the importer on deferred payment: nothing to wait for before the release)
+      const sold = s.payment === "lc" && s.financing?.answer?.granted && s.financing.kind === "murabaha" ? s.financing.sold : undefined;
+      if (said?.pay && sold) return { tone: "do", title: tx(`Release the documents to ${buyer}`, `أفرجوا عن المستندات إلى ${buyer}`),
+        body: `${tx(`You sold the goods to ${buyer} under Murabaha${sold.ref ? `, contract ${sold.ref},` : ""} on ${day(sold.at, "en")}.`, `بعتم البضاعة إلى ${buyer} مرابحةً${sold.ref ? ` بالعقد ${sold.ref}` : ""} في ${day(sold.at, "ar")}.`)} ${held
+          ? tx(`Endorse the eBL to it to release the documents${goods ? ", and the goods consigned to you with them" : ""}.`, `ظهّروا سند الشحن الإلكتروني إليه للإفراج عن المستندات${goods ? "، ومعها البضاعة المرسلة إليكم" : ""}.`)
+          : tx(`Release the documents to it, and record it here with your reference${goods ? ". This releases the goods consigned to you too" : ""}.`, `أفرجوا عن المستندات إليه، وسجّلوا ذلك هنا بمرجعكم${goods ? "، ويُفرج معه عن البضاعة المرسلة إليكم" : ""}.`)}`,
+        primary: held ? titlePass : open };
       if (said?.pay && tr) return { tone: "do", title: tx(`Release the documents to ${buyer}`, `أفرجوا عن المستندات إلى ${buyer}`),
         body: `${tx(`${buyer} marked your trust receipt signed on ${day(said.on ?? said.at, "en")}.`, `علّم المستورد ${buyer} إيصال الأمانة موقّعاً في ${day(said.on ?? said.at, "ar")}.`)} ${held
           ? tx(`Endorse the eBL to it to release the documents against the trust receipt${goods ? ", and the goods consigned to you with them" : ""}.`, `ظهّروا سند الشحن الإلكتروني إليه للإفراج عن المستندات مقابل إيصال الأمانة${goods ? "، ومعها البضاعة المرسلة إليكم" : ""}.`)
@@ -1571,9 +1602,19 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
         : tx(`${name(s.exporter)} sends the documents to it for collection. The bank hands them to you when you pay, and records each step here with its reference.`, `يرسل المورد ${name(s.exporter)} المستندات إليه للتحصيل، ويسلّمها إليكم عند السداد ويسجّل كل خطوة هنا بمرجعها.`),
       primary: { kind: "bank", label: tx("Name your bank", "سمّوا بنككم") }, help: s.payment === "lc" ? "lc" : "collection" };
   };
+  // financing chosen with the file: the bank named is asked for it too, and decides it under its own reference first
+  const nameBank = (): Plan => {
+    const p = nameBankPlan(), f = s.financing && !s.financing.answer && (s.payment === "lc" || s.payment === "cad") ? s.financing : undefined;
+    if (!f || (s.payment === "lc" ? !!s.creditDeclined : s.collecting?.answer === "declined")) return p;
+    const kind = f.kind === "murabaha" ? tx("Murabaha", "المرابحة") : tx("the import loan against a trust receipt", "قرض الاستيراد مقابل إيصال الأمانة");
+    return { ...p, body: `${p.body} ${tx(`It is asked for ${kind} at the same time, and decides it under its own reference.`, `ويُطلب منه ${kind} في الوقت نفسه، ويقرّر فيه بمرجعه.`)}` };
+  };
   // under Murabaha the order it accepted stands firm once the buyer's bank agrees the financing; the credit follows it
   // (the owner, 3 November)
-  if (me.org.id === s.exporter && s.order?.answer === "accepted" && s.financing?.kind === "murabaha" && !s.financing.answer?.granted && !mineNow.length && !fix)
+  // (a further shipment under a credit already issued: the bank's credit binds it already, the financing doesn't hold the
+  // seller up, and its documents go under the credit)
+  if (me.org.id === s.exporter && s.order?.answer === "accepted" && s.financing?.kind === "murabaha" && !s.financing.answer?.granted && !mineNow.length && !fix
+    && !s.drawnUnder && !s.checklist.some((i) => i.type === "LC" && !!i.doc))
     return { tone: "wait", title: tx(`Waiting for ${owns(name(s.importer))} bank to agree the financing`, `بانتظار موافقة بنك ${name(s.importer)} على التمويل`),
       body: tx(`You accepted the order subject to it, as ${name(s.importer)} buys through its bank under Murabaha. Your acceptance becomes firm once the bank agrees${s.payment === "lc" ? ", and the letter of credit follows" : ""}.`, `قبلتم الطلب رهناً به، إذ يشتري المستورد ${name(s.importer)} عبر بنكه مرابحةً. ويصبح قبولكم نهائياً عند موافقة البنك${s.payment === "lc" ? "، ثم يلي ذلك الاعتماد المستندي" : ""}.`),
       primary: message(s.importer) };
@@ -1732,7 +1773,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     primary: { kind: "link", href: "#order", label: tx("Read the order", "اقرؤوا الطلب") }, secondary: message(s.importer) };
   if (mineNow.length) {
     // under a collection the supplier's documents and the bill wait on the bank: naming it comes before the rest
-    if (bankToName && (mineNow[0].type === "LC" || s.payment === "cad")) return nameBankPlan();
+    if (bankToName && (mineNow[0].type === "LC" || s.payment === "cad")) return nameBank();
     const i = mineNow[0], more = mineNow.length - 1;
     // the delivery order is held up by the eBL this viewer holds: that is theirs to do next, not the agent's
     const holding = bl?.ebl?.state === "active" && bl.ebl.holder === me.org.id && !!dlv && isOpen(dlv) && dlv.owner === s.agent && isActionable(dlv, s, now);
@@ -2032,7 +2073,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
   // the seller's documents all in and presented outside Sila to a bank not on it: settled there, its release recorded here
   if (isImporter && canRecordBankRelease(st, s, me.actor) && !s.checklist.some((i) => i.owner === s.exporter && isOpen(i))) return outsideBank();
   // under a credit the supplier's proforma comes first: the importer applies to its bank with it
-  if (bankToName && !(s.payment === "lc" && s.checklist.some((i) => i.type === "PROFORMA" && isOpen(i)))) return nameBankPlan();
+  if (bankToName && !(s.payment === "lc" && s.checklist.some((i) => i.type === "PROFORMA" && isOpen(i)))) return nameBank();
   // a bank that isn't on Sila hears of the file from the importer, who sends it the link: a collecting bank takes the
   // collection on there (URC 522 Art. 1(c)) and the seller's documents go to it; a bank asked for a document (the credit)
   // sends it there. Before waiting on anyone else: until then the bank knows nothing of the file

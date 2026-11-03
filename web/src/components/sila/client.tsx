@@ -102,7 +102,7 @@ function FileRow({ me, s, onSubmit }: { me: Me; s: Shipment; onSubmit: (file: st
                           <span className="min-w-0 text-fg">{L(it.label)}{it.from && st.orgs[it.from] && <span className="text-muted"> · {tx(`issued by ${st.orgs[it.from].short.en}`, `تصدره ${st.orgs[it.from].short.ar}`)}</span>}</span>
                           {fix && <span className="inline-flex items-center gap-1 rounded-md bg-bad-soft px-1.5 py-0.5 text-[12px] font-medium text-bad"><Wrench className="size-3" />{tx("To correct", "للتصحيح")}</span>}
                           {(wait || late || it.dueAt) && <span className={cx(late ? "font-medium text-warn" : "text-faint")}>{wait ? laterText(it, s, st, lang, true) : late ? tx("overdue", "متأخر") : tx(`due ${rel(it.dueAt, lang)}`, `الموعد ${rel(it.dueAt, lang)}`)}</span>}
-                          {mine && !wait && !submitWhy(st, s, me.actor, it) && <button onClick={() => onSubmit(s.id, it.key)} className={cx(btn.primary, "ms-auto px-2.5 py-1 text-[12px]")}><FileUp className="size-3.5" />{fix ? tx("Fix", "تصحيح") : tx("Submit", "تقديم")}</button>}
+                          {mine && !wait && !submitWhy(st, s, me.actor, it) && <button onClick={() => onSubmit(s.id, it.key)} className={cx(btn.primary, "ms-auto px-2.5 py-1 text-[12px]")}><FileUp className="size-3.5" />{fix ? tx("Send a correction", "أرسلوا التصحيح") : tx("Submit", "تقديم")}</button>}
                           {fix && it.reason && <span className="basis-full text-[12px] text-bad">{L(it.reason)}</span>}
                         </li>
                       );

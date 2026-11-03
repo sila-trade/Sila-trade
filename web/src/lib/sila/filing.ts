@@ -104,9 +104,9 @@ export function dutySaid(st: State, s: Shipment, { tx, lang }: Words): string | 
   const coo = docOf(st, s, "COO"), claim = originClaim(st, s), met = !claim || claim.state === "pass" || claim.state === "warn";
   if (!met && !est.rated) return undefined;
   const owed = met ? 0 : claim!.stake;
-  if (!owed) return tx(`None: GCC origin${coo ? `, certificate ${coo.number}` : ""}`, `لا رسوم: منشأ خليجي${coo ? `، الشهادة ${coo.number}` : ""}`);
+  if (!owed) return tx(`None, as the goods are of GCC origin${coo ? ` under certificate ${coo.number}` : ""}`, `لا رسوم، فالبضاعة من منشأ خليجي${coo ? ` بموجب الشهادة ${coo.number}` : ""}`);
   return claim!.state === "fail" ? tx(`About ${fmtFils(owed, "en")}: the duty-free claim isn't met`, `نحو ${fmtFils(owed, "ar")}: لم يثبت الإعفاء`)
-    : tx(`None once the certificate of origin backs the duty-free claim; about ${fmtFils(owed, "en")} otherwise`, `لا رسوم بعد أن تثبت شهادة المنشأ الإعفاء؛ ونحو ${fmtFils(owed, "ar")} دونها`);
+    : tx(`None once the certificate of origin backs the duty-free claim. About ${fmtFils(owed, "en")} otherwise`, `لا رسوم بعد أن تثبت شهادة المنشأ الإعفاء، ونحو ${fmtFils(owed, "ar")} دونها`);
 }
 
 /**

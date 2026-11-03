@@ -3038,9 +3038,11 @@ on("paths")("the paths that go wrong", () => {
     expect(refusals(submitBlockers(st, file(), actor("ningbo"), inv))).toEqual([]);
     submit(inv.key, "ningbo");
     expect(sets()[0].id).not.toBe(set.id);
-    // presented again, as scans: the corrected originals reach the bank before it examines them again
+    // presented again, as scans: the bank holds the first originals, so only the corrected invoice's original goes
+    // (UCP 600 Art. 16(c)(iii)(a))
     expect(sets()[0].to).toBe("qibla");
-    expect(planOf("ningbo")).toMatchObject({ tone: "do", title: "Send the originals to Qibla Bank" });
+    expect(planOf("ningbo")).toMatchObject({ tone: "do", title: "Send Qibla Bank the corrected original" });
+    expect(bodyOf("ningbo")).toMatch(/holds the originals of the .* from your first presentation\. Send the original of the corrected commercial invoice/);
     upTo(presented);
   });
 

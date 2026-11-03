@@ -61,6 +61,18 @@ describe("one letter of credit over several shipments", () => {
     // the importer's bank sees the file; the broker doesn't see under which credit it is drawn
     expect(viewFor(st, file(b).bank!).shipments.some((x) => x.id === b)).toBe(true);
     expect(viewFor(st, "mirqab").shipments.find((x) => x.id === b)?.drawnUnder).toBeUndefined();
+    // and works it from its own space on this file, as on the first
+    expect(st.requests.some((r) => r.shipment === b && r.to === file(b).bank && !!r.token && r.state === "open")).toBe(true);
+  });
+
+  it("a further shipment financed by the bank: the bank is asked for this shipment's financing, and decides it here", () => {
+    const a = first();
+    const b = open({ credit: a, financing: "murabaha" } as Partial<NewShipment>);
+    expect(file(b).financing).toMatchObject({ kind: "murabaha" });
+    expect(file(b).events.some((e) => /asked .* for Murabaha/.test(e.action.en))).toBe(true);
+    const bank = file(b).bank!, desk = { org: bank, person: Object.values(st.people).find((p) => p.org === bank)!.id };
+    COMMANDS.answerFinancing(st, desk, b, true, "QB-MRB-B", "2027-05-01");
+    expect(file(b).financing?.answer).toMatchObject({ granted: true, ref: "QB-MRB-B" });
   });
 
   it("each invoice draws on the credit: the checks show what the other file drew and what is left", () => {
