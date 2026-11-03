@@ -168,7 +168,7 @@ const photo = (shade) => {
   // ---- registering's second step: its papers, the commercial registration first, from the number it registered
   fs.writeFileSync(path.join(OUT, "cr.pdf"), Buffer.concat([PDF, Buffer.from("% cr\n")]));
   await reg.goto(`${B}/trade/`); await reg.waitForTimeout(1500);
-  ok(/to finish registering/.test(await main(reg)), "the workspace asks for the company's papers before anything else");
+  ok(/Finish registering/.test(await main(reg)), "the workspace asks for the company's papers before anything else");
   await reg.locator("main li").filter({ hasText: "Commercial registration" }).getByRole("button", { name: /^Add$/ }).click(); await reg.waitForTimeout(400);
   await reg.locator("input[type=file]").first().setInputFiles(path.join(OUT, "cr.pdf")); await reg.waitForTimeout(1500);
   ok(await reg.locator("#e-number").inputValue() === "" && await reg.locator("#e-issuingBody").inputValue() === "", "the paper's form starts empty: only what the paper states goes in");
