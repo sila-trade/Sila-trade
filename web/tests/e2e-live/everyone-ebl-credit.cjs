@@ -138,8 +138,8 @@ let t;
   ok(!(await openOnLink(sp, sp.link, "Certificate of origin")), "the supplier isn't asked for a certificate of origin");
   // its own bank, which the credit nominates to take the documents: named by its trade finance e-mail
   await sp.goto("about:blank"); await sp.goto(`${B}/request/?t=${sp.link}`); await sp.waitForTimeout(1800); await acceptOrder(sp);
-  // optional, offered beside the eBL: the bank the supplier presents through
-  await sp.getByRole("button", { name: "Present through your bank (optional)" }).first().click(); await sp.waitForTimeout(300);
+  // optional, offered beside the eBL: its own bank to present through, instead of presenting to the issuing bank directly
+  await sp.getByRole("button", { name: "Present through your own bank instead" }).first().click(); await sp.waitForTimeout(300);
   await sp.selectOption("#sb-pick", "__new"); await sp.waitForTimeout(300);
   await sp.fill("#sb-name", "Bank of China, Foshan Branch"); await sp.selectOption("#sb-country", "CN"); await sp.fill("#sb-email", "tradeservices@boc-foshan.example");
   await sp.getByRole("button", { name: "Present through this bank" }).click(); await sp.waitForTimeout(1500);
