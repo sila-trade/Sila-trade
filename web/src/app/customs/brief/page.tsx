@@ -73,7 +73,9 @@ export default function Brief() {
           <Card>
             <CardHeader title={tx("Summary", "الخلاصة")} />
             <ul className="space-y-2 px-5 py-4 text-[13.5px] leading-relaxed text-fg">
-              <li>· {tx(`Files were sent ${enDays(avg)} before arrival on average.`, `أُرسلت الملفات قبل الوصول بمتوسط ${arDaysOf(avg)}.`)}</li>
+              <li>· {avg > 0 ? tx(`Files were sent ${enDays(avg)} before arrival on average.`, `أُرسلت الملفات قبل الوصول بمتوسط ${arDaysOf(avg)}.`)
+                : avg < 0 ? tx(`Files were sent ${enDays(-avg)} after arrival on average.`, `أُرسلت الملفات بعد الوصول بمتوسط ${arDaysOf(-avg)}.`)
+                : tx("Files were sent on the day of arrival on average.", "أُرسلت الملفات في يوم الوصول في المتوسط.")}</li>
               <li>· {tx(`The checks found ${totalCaught} document problem${totalCaught === 1 ? "" : "s"} before declaration.`, `كشفت الفحوص قبل البيان عن ${arN(totalCaught, ["مشكلة واحدة", "مشكلتين", "مشكلات", "مشكلة"])} في المستندات.`)}</li>
               {stake > 0 && <li>· {tx(`About ${HOME.currency.code} ${stake.toLocaleString("en-GB")} of duty rests on ${staked} file${staked === 1 ? "" : "s"}: invoice values well under Kuwait's imports of the same goods (UN Comtrade) or under the export declaration, and duty-free origins the certificate doesn't back.`, `نحو ${stake.toLocaleString("en-GB")} ${HOME.currency.ar} من الرسوم في ${arFilesOf(staked)}: قيم فواتير دون واردات الكويت من السلع نفسها بكثير (UN Comtrade) أو دون بيان التصدير، ومنشأ معفى لا تُثبته الشهادة.`)}</li>}
               {g.invoices > 0 && <li>· {tx(`${g.signedByVerified} of ${g.invoices} invoices were signed by a verified exporter.`, `${g.signedByVerified} من ${arN(g.invoices, ["فاتورة واحدة", "فاتورتين", "فواتير", "فاتورة"])} وقّعها مصدّر موثّق.`)}</li>}

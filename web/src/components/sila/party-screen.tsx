@@ -834,8 +834,10 @@ function DatesUpdate({ s, me, ship, arrive }: { s: Shipment; me: Me; ship: boole
   const [saved, setSaved] = useState(false);
   const changed = etd !== kwDayOf(s.etd) || eta !== kwDayOf(s.eta);
   const title = !s.etd && !s.eta ? tx("When does it ship and arrive?", "متى تُشحن وتصل؟") : ship && arrive ? tx("The dates changed?", "تغيّرت المواعيد؟") : ship ? tx("The ship date changed?", "تغيّر موعد الشحن؟") : tx("The arrival date changed?", "تغيّر موعد الوصول؟");
-  // the dates the file has, as they stand (none said while none is known)
-  const en = [ship && s.etd ? `ships ${fmtDate(s.etd, "en")}` : "", arrive && s.eta ? `arrives ${fmtDate(s.eta, "en")}` : ""].filter(Boolean).join(", ");
+  // the dates the file has, as they stand (none said while none is known): a day passed reads as done, as the header says it
+  const today = kwDay(useNow());
+  const past = (iso: string) => kwDay(iso) <= today;
+  const en = [ship && s.etd ? `${past(s.etd) ? "shipped" : "ships"} ${fmtDate(s.etd, "en")}` : "", arrive && s.eta ? `${past(s.eta) ? "arrived" : "arrives"} ${fmtDate(s.eta, "en")}` : ""].filter(Boolean).join(", ");
   const ar = [ship && s.etd ? `الشحن ${fmtDate(s.etd, "ar")}` : "", arrive && s.eta ? `الوصول ${fmtDate(s.eta, "ar")}` : ""].filter(Boolean).join("، ");
   const now = en ? tx(`${en.charAt(0).toUpperCase()}${en.slice(1)}.`, `${ar}.`) : "";
   return (

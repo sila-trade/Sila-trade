@@ -6371,8 +6371,13 @@ export function sendDigests(st: State, _a: Actor) {
     const ws = wsOf(st, p.org);
     const fresh = st.notices.filter((n) => n.org === p.org && n.ws === ws && !n.read && !n.mailed && !n.desk && (!p.digestAt || n.at > p.digestAt)
       && (!n.person || n.person === p.id) && (!n.post || !p.post || n.post === p.post));
-    const lines = fresh.slice(0, 12).map((n) => b(`${n.title.en}: ${n.body.en}`, `${n.title.ar}: ${n.body.ar}`));
-    if (fresh.length > 12) lines.push(b(`and ${fresh.length - 12} more`, `و${fresh.length - 12} أخرى`));
+    // (the same news twice, a check run again with the same finding, says it once)
+    const said = new Set<string>();
+    const news = fresh.map((n) => b(`${n.title.en}: ${n.body.en}`, `${n.title.ar}: ${n.body.ar}`)).filter((x) => !said.has(x.en) && !!said.add(x.en));
+    const lines = news.slice(0, 12);
+    if (news.length > 12) lines.push(b(`and ${news.length - 12} more`, `و${news.length - 12} أخرى`));
+    // the count says how many things are new, the ones counted in "and N more" too
+    let count = news.length;
     if (ws === "customs" && p.digest) {
       // each post's files arriving within the notice its head set (a post that set none has no such line); an officer
       // at the pre-arrival desk (no post) gets every post's
@@ -6380,11 +6385,11 @@ export function sendDigests(st: State, _a: Actor) {
       const coming = (post: string) => st.shipments.filter((s) => s.post === post && !s.cancelled && atCustoms(s) && !!s.eta && kwDays(s.eta, day) >= 0 && kwDays(s.eta, day) <= notice(post)).length;
       for (const post of (p.post ? [p.post] : Object.keys(POSTS)).reverse()) {
         const n = notice(post) ? coming(post) : 0;
-        if (n) lines.unshift(b(`${n} file${n > 1 ? "s" : ""} arriving at ${POSTS[post]?.name.en ?? post} in the next ${enDays(notice(post))}`, `يصل إلى ${POSTS[post]?.name.ar ?? post} خلال ${arDaysOf(notice(post))}: ${arFiles(n)}`));
+        if (n) { lines.unshift(b(`${n} file${n > 1 ? "s" : ""} arriving at ${POSTS[post]?.name.en ?? post} in the next ${enDays(notice(post))}`, `يصل إلى ${POSTS[post]?.name.ar ?? post} خلال ${arDaysOf(notice(post))}: ${arFiles(n)}`)); count++; }
       }
     }
     if (!lines.length) continue;
-    st.mails.unshift({ id: uid("ML"), at, to: p.org, person: p.id, email: p.email, subject: b(`What's new for you on Sila (${lines.length})`, `الجديد لكم في صلة (${lines.length})`), href: HOME_OF[ws], lines, kind: "digest" });
+    st.mails.unshift({ id: uid("ML"), at, to: p.org, person: p.id, email: p.email, subject: b(`What's new for you on Sila (${count})`, `الجديد لكم في صلة (${count})`), href: HOME_OF[ws], lines, kind: "digest" });
     p.digestAt = at;
   }
 }

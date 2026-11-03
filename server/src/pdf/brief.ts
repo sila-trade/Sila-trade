@@ -12,6 +12,13 @@ import { finish, type Seal } from "./seal";
 
 const STAGE: Record<string, string> = { collecting: "Collecting", problems: "Problems", ready: "Ready", declared: "Declared", released: "Released", cancelled: "Cancelled" };
 
+/** How far ahead of arrival the files were shared, on average: a file shared after its goods arrived counts below zero,
+ * said as days after arrival, never "-1 days". */
+export const sharedAhead = (n: number) => {
+  const d = Math.abs(n);
+  return n ? `${d} day${d === 1 ? "" : "s"} ${n > 0 ? "before" : "after"} arrival` : "On the day of arrival";
+};
+
 export async function briefPdf(st: State, o: { id: string; post: string; month: string; figures: BriefFigures; at: Date }, publicUrl: string, seal: Seal | null = null) {
   const { id, post, month, figures: g, at } = o;
   const out = await PDFDocument.create({ updateMetadata: false });
@@ -28,7 +35,7 @@ export async function briefPdf(st: State, o: { id: string; post: string; month: 
   const facts: [string, string][] = [
     ["Files shared during the month", String(g.files)],
     ["Reviewed by customs before arrival", `${g.reviewed}${pct(g.reviewed, g.files)}`],
-    ["Shared before arrival, on average", `${g.noticeDays} day${g.noticeDays === 1 ? "" : "s"}`],
+    ["Shared, on average", sharedAhead(g.noticeDays)],
     ["Problems the checks found", String(g.caught)],
     ["Duty at stake", g.stake ? `${HOME.currency.code} ${g.stake.toLocaleString("en-GB")} on ${g.staked} file${g.staked === 1 ? "" : "s"}` : "None found"],
     ["Invoices signed by a verified exporter", g.invoices ? `${g.signedByVerified} of ${g.invoices}` : "No invoices"],
