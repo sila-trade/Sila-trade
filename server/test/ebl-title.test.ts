@@ -198,6 +198,28 @@ describe("a bill to the order of a bank", () => {
     expect(st.bankSets![0].acts!.at(-1)).toMatchObject({ kind: "released", ref: "QB-REL-5" });
   });
 
+  it("refused and returned with the eBL, then presented again and honoured, the goods are released to the importer, never left given up with the return", () => {
+    file().bankHold = { bank: "qibla" };
+    st.bankSets = [{ id: "BDS-26-0415-T1", shipment: FILE, org: "siam", by: "p-somchai", at: AT, docs: [doc.id], terms: [], to: "qibla", presentedAt: AT,
+      received: { at: AT, by: "p-dalal" }, acts: [{ kind: "discrepant", ref: "QB-REF-1", at: AT, by: "p-dalal", disposal: "return" }] } as never];
+    pass(seller, "qibla");
+    // the refused documents go back with the eBL (UCP 600 Art. 16(c)(iii)(b)): its holder, the seller, controls the goods
+    COMMANDS.recordBankAct(st, bank, FILE, "BDS-26-0415-T1", "returned", "QB-RET-1");
+    expect(st.docs[doc.id].ebl!.holder).toBe("siam");
+    expect(file().bankHold?.released).toMatchObject({ ref: "QB-RET-1", to: expect.any(String) });
+    // corrected and presented again: the eBL back with the bank, it holds the goods again
+    st.bankSets![0].replacedBy = "BDS-26-0415-T2";
+    st.bankSets!.push({ id: "BDS-26-0415-T2", shipment: FILE, org: "siam", by: "p-somchai", at: AT, docs: [doc.id], terms: [], to: "qibla", presentedAt: AT } as never);
+    pass(seller, "qibla");
+    expect(file().bankHold?.released).toBeUndefined();
+    st.bankSets![1].acts = [{ kind: "complying", ref: "QB-HON-2", at: AT, by: "p-dalal" }];
+    // honoured, the bill goes on to the importer: returning it to the presenter is for refused documents only (Art. 15, 16)
+    expect(titleNextNow(st, file(), st.docs[doc.id].ebl!).map((x) => `${x.kind}:${x.to}`)).toEqual(["endorse:kap"]);
+    pass(bank, "kap", "QB-REL-7");
+    expect(file().bankHold?.released).toMatchObject({ ref: "QB-REL-7" });
+    expect(file().bankHold?.released?.to).toBeUndefined();
+  });
+
   it("goes to that bank by hand, unendorsed: the bank, named on it, endorses it on (byHand)", () => {
     doc.consignee = "qibla";
     // the shipper isn't named on a bill to the bank's order: it hands the bill over, it doesn't endorse it

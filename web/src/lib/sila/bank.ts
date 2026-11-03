@@ -706,7 +706,11 @@ export function eblWithPresentation(st: Pick<State, "orgs" | "bankSets" | "docs"
 }
 
 export function titleNextNow(st: Pick<State, "orgs" | "bankSets">, s: Shipment, e: Parameters<typeof titleNext>[2], consignee?: string): TitleStep[] {
-  const steps = titleNext(st, s, e, consignee);
+  let steps = titleNext(st, s, e, consignee);
+  // a bank that honoured the documents presented to it under the credit keeps the eBL for the importer: returning it
+  // to the presenter is for documents refused (UCP 600 Art. 16), never once honoured (Art. 15)
+  if (s.payment === "lc" && st.orgs[e.holder]?.kind === "bank" && (st.bankSets ?? []).some((x) => x.shipment === s.id && x.to === e.holder && !x.replacedBy && !x.declined
+    && !!x.acts?.some((y) => y.kind === "complying" || y.kind === "paid" || y.kind === "released"))) steps = steps.filter((x) => x.kind !== "return");
   // paid in part, the seller keeps the eBL until it confirms the balance reached it
   if (e.holder === s.exporter && heldForBalance(s)) return steps.filter((x) => x.to !== s.importer);
   if (e.holder !== s.bank || (s.payment !== "lc" && s.payment !== "cad") || mayRelease(st, s, e.holder)) return steps;

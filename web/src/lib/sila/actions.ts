@@ -2139,6 +2139,9 @@ export function transferEbl(st: State, a: Actor, shipId: string, docId: string, 
   const hand = step.kind !== "return" && byHand(doc.ebl, doc.consignee);
   doc.ebl.steps.push({ at: t, kind: step.kind === "return" ? "returned" : "endorsed", by: a.org, to, person: a.person, ...(ref.trim() ? { ref: ref.trim() } : {}), ...(note.trim() ? { note: note.trim() } : {}) });
   doc.ebl.holder = to;
+  // the eBL back with the bank the goods are consigned to (presented again after it returned it with the documents
+  // refused): the bank holds the goods again, its giving them up with the return undone
+  if (s.bankHold?.bank === to && s.bankHold.released?.to) s.bankHold.released = undefined;
   // an eBL travels on the register, not by courier: the bank a set went to holds its bill once the eBL reaches it, and
   // examines or presents the set from then (UCP 600 Art. 14(b), URC 522 Art. 6)
   // (the certificates an agency takes only on paper still go by courier: the set counts as received once they are in too)
