@@ -486,6 +486,7 @@ function bankReleased(st: State, s: Shipment, a: Actor, ref: string, other?: str
 export function releaseGoods(st: State, a: Actor, shipId: string, ref: string, to = "") {
   const s = ship(st, shipId);
   need(!s.cancelled, "cancelled", "The file was cancelled", "أُلغي الملف");
+  need(saleBeforeRelease(s), "sale_first", `Record your Murabaha sale of the goods to ${orgName(st, s.importer).en} first: they are released once sold`, `سجّلوا أولاً بيعكم البضاعة مرابحةً إلى ${orgName(st, s.importer).ar}: يُفرج عنها بعد بيعها`);
   need(canReleaseGoods(st, s, a), "not_the_bank", "Only the bank the goods are consigned to releases them, once", "لا يفرج عن البضاعة إلا البنك المرسلة إليه، مرة واحدة");
   // to another party only once the collection ended unpaid, where the seller instructs (URC 522 Art. 10)
   const other = to.trim().slice(0, 200);
@@ -3723,24 +3724,26 @@ export function answerFinancing(st: State, a: Actor, shipId: string, granted: bo
   need(granted || reason.trim(), "no_reason", "Give the bank's reason", "اذكروا سبب البنك");
   need(!due || (!Number.isNaN(Date.parse(due)) && kwDay(due) > kwDay(t)), "bad_day", "The financing is repaid on a day after today", "يُسدَّد التمويل في يوم بعد اليوم");
   const f = s.financing!, bank = orgName(st, s.bank), imp = orgName(st, s.importer), what = FINANCING_NAME[f.kind];
+  // (Murabaha's price is payable on its day, a deferred sale's; the trust receipt's loan is repaid)
+  const until = f.kind === "murabaha" ? b("its price payable by", "وثمنها مستحق بحلول") : b("repaid by", "يُسدَّد بحلول");
   f.answer = { granted, ref: theirs, at: t, by: a.person, recordedBy: a.org, ...(granted && due ? { due: new Date(due).toISOString() } : {}), ...(!granted ? { reason: reason.trim().slice(0, 300) } : {}) };
   const by = a.org === s.importer ? b(`, as recorded by ${imp.en} from its letter`, `، كما سجّله المستورد ${imp.ar} من خطابه`) : b("", "");
-  addEvent(s, t, granted ? b(`${bank.en} granted ${what.en}${refIn(theirs)}${due ? `, repaid by ${fmtDate(due, "en")}` : ""}${by.en}`, `منح ${bank.ar} ${what.ar}${refIn(theirs)}${due ? `، يُسدَّد بحلول ${fmtDate(due, "ar")}` : ""}${by.ar}`)
+  addEvent(s, t, granted ? b(`${bank.en} granted ${what.en}${refIn(theirs)}${due ? `, ${until.en} ${fmtDate(due, "en")}` : ""}${by.en}`, `منح ${bank.ar} ${what.ar}${refIn(theirs)}${due ? `، ${until.ar} ${fmtDate(due, "ar")}` : ""}${by.ar}`)
     : b(`${bank.en} declined ${what.en}: ${reason.trim()}${by.en}`, `اعتذر ${bank.ar} عن ${what.ar}: ${reason.trim()}${by.ar}`), nameOf(st, a), "applicant");
   if (a.org === s.bank) notify(st, "trade", s.importer, granted ? b(`${bank.en} grants the financing · ${s.id}`, `يمنح ${bank.ar} التمويل · ${s.id}`) : b(`${bank.en} declines the financing · ${s.id}`, `يعتذر ${bank.ar} عن التمويل · ${s.id}`),
-    granted ? b(`${upperFirst(what.en)}${refIn(theirs)}${due ? `, repaid by ${fmtDate(due, "en")}` : ""}.`, `${what.ar}${refIn(theirs)}${due ? `، يُسدَّد بحلول ${fmtDate(due, "ar")}` : ""}.`)
+    granted ? b(`${upperFirst(what.en)}${refIn(theirs)}${due ? `, ${until.en} ${fmtDate(due, "en")}` : ""}.`, `${what.ar}${refIn(theirs)}${due ? `، ${until.ar} ${fmtDate(due, "ar")}` : ""}.`)
       : b(`${reason.trim()}. You settle with the bank yourselves.`, `${reason.trim()}. وتسوّون مع البنك بأنفسكم.`), fileHref("trade", s.id), { mail: "update" });
   audit(st, a, wsOf(st, a.org), b(`Recorded the bank's decision on the financing on ${s.id}${refIn(theirs)}`, `سجّل قرار البنك في التمويل في ${s.id}${refIn(theirs)}`));
 }
 
 /**
- * Under Murabaha, the bank sells the importer the goods it bought, under its contract's reference, once they are shipped
- * under the transport document to its order and before it releases the documents (AAOIFI Shari'ah Standard No. 8). The
- * bank records it, or the importer from the contract.
+ * Under Murabaha, the bank sells the importer the goods it bought, under its contract's reference, once it holds them
+ * (the original bills received, or the eBL held: policy.ts bankHoldsGoods) and before it releases the documents (AAOIFI
+ * Shari'ah Standard No. 8, 3/1/1). The bank records it, or the importer from the contract.
  */
 export function recordMurabahaSale(st: State, a: Actor, shipId: string, ref: string) {
   const s = ship(st, shipId);
-  need(canRecordSale(st, s, a), "not_now", "Under Murabaha the bank, or the importer from the contract, records the sale once the goods are shipped and before the documents are released", "في المرابحة يسجّل البنك، أو المستورد من العقد، البيع بعد شحن البضاعة وقبل الإفراج عن المستندات");
+  need(canRecordSale(st, s, a), "not_now", "Under Murabaha the bank, or the importer from the contract, records the sale once the bank holds the goods (the original bills received, or the eBL held) and before the documents are released", "في المرابحة يسجّل البنك، أو المستورد من العقد، البيع بعد حيازة البنك البضاعة (باستلام أصول سند الشحن أو حيازة السند الإلكتروني) وقبل الإفراج عن المستندات");
   const theirs = ref.trim().slice(0, 80);
   need(theirs, "no_ref", "Give the reference of the Murabaha contract", "أدخلوا مرجع عقد المرابحة");
   const t = now(), bank = orgName(st, s.bank), imp = orgName(st, s.importer);
@@ -5696,6 +5699,7 @@ export function decideJoin(st: State, a: Actor, ask: string, ok: boolean): strin
  * colleagues from then on; a trading company or brokerage hears that Sila added someone to its team.
  */
 export function addPersonAt(st: State, a: Actor, org: string, m: NewMember & { post?: string }): string | undefined {
+  need(!!st.orgs[org] && !st.orgs[org].removed, "no_company", "That company isn't in the directory: reload the page and try again", "هذه الجهة ليست في الدليل: أعيدوا تحميل الصفحة وحاولوا مجدداً");
   need(canAddPersonAt(st, a, org), "not_sila", "Only Sila's staff add a person at a company with an account", "لا يضيف شخصاً في شركة لها حساب إلا موظفو صلة");
   const o = st.orgs[org];
   need(o.kind !== "customs" || !m.post || POSTS[m.post], "no_post", "Pick one of the customs posts", "اختاروا أحد المراكز الجمركية");

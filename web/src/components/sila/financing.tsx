@@ -37,10 +37,12 @@ export function FinancingCard({ s, me, className }: { s: Shipment; me: Me; class
       <div className="space-y-3 px-5 pb-4 text-[12.5px]">
         {/* where it stands, said once */}
         {f && <p className="text-muted">{!a
-          ? tx(`Asked of ${bank} on ${fmtDate(f.at, "en")}.`, `طُلب من ${bank} في ${fmtDate(f.at, "ar")}.`)
+          // (no bank named yet: nobody has been asked; it goes to the bank once named)
+          ? !s.bank ? tx(`Asked on ${fmtDate(f.at, "en")}: it goes to your bank once you name it.`, `طُلب في ${fmtDate(f.at, "ar")}، ويصل إلى بنككم عند تسميته.`)
+          : tx(`Asked of ${bank} on ${fmtDate(f.at, "en")}.`, `طُلب من ${bank} في ${fmtDate(f.at, "ar")}.`)
           : a.granted
-            ? tx(`Granted by ${bank}, reference ${a.ref}${a.due ? `, repaid by ${fmtDate(a.due, "en")}` : ""}.${f.sold ? ` Sold to ${L(me.st.orgs[s.importer]?.short ?? { en: "", ar: "" })} under contract ${f.sold.ref} on ${fmtDate(f.sold.at, "en")}.` : ""}`,
-              `منحه ${bank}، المرجع ${a.ref}${a.due ? `، ويُسدَّد بحلول ${fmtDate(a.due, "ar")}` : ""}.${f.sold ? ` بِيعت البضاعة بموجب العقد ${f.sold.ref} في ${fmtDate(f.sold.at, "ar")}.` : ""}`)
+            ? tx(`Granted by ${bank}, reference ${a.ref}${a.due ? `, ${f.kind === "murabaha" ? "its price payable by" : "repaid by"} ${fmtDate(a.due, "en")}` : ""}.${f.sold ? ` Sold to ${L(me.st.orgs[s.importer]?.short ?? { en: "", ar: "" })} under contract ${f.sold.ref} on ${fmtDate(f.sold.at, "en")}.` : ""}`,
+              `منحه ${bank}، المرجع ${a.ref}${a.due ? `، ${f.kind === "murabaha" ? "وثمنها مستحق بحلول" : "ويُسدَّد بحلول"} ${fmtDate(a.due, "ar")}` : ""}.${f.sold ? ` بِيعت البضاعة بموجب العقد ${f.sold.ref} في ${fmtDate(f.sold.at, "ar")}.` : ""}`)
             : tx(`Declined by ${bank}: ${a.reason ?? ""}.`, `اعتذر ${bank}: ${a.reason ?? ""}.`)}</p>}
         {/* the importer: ask, change or withdraw, while the bank hasn't granted it */}
         {!isBank && canAskFinancing(me.st, s, me.actor) && (asking || !f
@@ -59,7 +61,7 @@ export function FinancingCard({ s, me, className }: { s: Shipment; me: Me; class
             </div>
             {deciding === "grant" && <div className="flex flex-wrap items-end gap-3">
               <div className="w-48"><label htmlFor="fin-ref" className={label}>{tx("Bank's reference", "مرجع البنك")}</label><input id="fin-ref" value={ref} onChange={(e) => setRef(e.target.value)} maxLength={80} className={field} /></div>
-              <div className="w-44"><label htmlFor="fin-due" className={label}>{tx("Repaid by (optional)", "يُسدَّد بحلول (اختياري)")}</label><input id="fin-due" type="date" value={due} onChange={(e) => setDue(e.target.value)} className={field} /></div>
+              <div className="w-44"><label htmlFor="fin-due" className={label}>{f?.kind === "murabaha" ? tx("Price payable by (optional)", "الثمن مستحق بحلول (اختياري)") : tx("Repaid by (optional)", "يُسدَّد بحلول (اختياري)")}</label><input id="fin-due" type="date" value={due} onChange={(e) => setDue(e.target.value)} className={field} /></div>
               <button disabled={!ref.trim()} onClick={() => { answerFinancing(me.actor, s.id, true, ref, due || undefined); setDeciding(""); }} className={btn.primary}>{tx("Record it", "سجّلوه")}</button>
             </div>}
             {deciding === "decline" && <div className="flex flex-wrap items-end gap-3">

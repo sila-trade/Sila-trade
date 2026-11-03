@@ -60,11 +60,20 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
   const importer = L(me.st.orgs[s.importer]?.short ?? { en: "the importer", ar: "المستورد" });
   // who asked for a document again: customs or an agency, named in full
   const askerOf = (it: { question?: string }) => { const o = me.st.orgs[s.customs.questions.find((q) => q.id === it.question)?.org ?? CUSTOMS]; return o ? govName(o) : undefined; };
+  // where the original bills of lading are while the goods are in: with the importer's bank once it received them, on
+  // their way to it once the seller sent them, not sent yet before that; outside the banks, by courier to the importer
+  const originalsWhere = () => {
+    const sets = (me.st.bankSets ?? []).filter((x) => x.shipment === s.id && x.to === s.bank && !x.replacedBy && !x.declined);
+    if (!s.bank || (s.payment !== "lc" && s.payment !== "cad")) return tx("The goods are in, and the original bills of lading are on their way to you.", "وصلت البضاعة، وأصول سند الشحن في طريقها إليكم.");
+    return sets.some((x) => x.received) ? tx("The goods are in, and the original bills of lading are still with your bank.", "وصلت البضاعة، وما زالت أصول سند الشحن لدى بنككم.")
+      : sets.some((x) => x.originalsSent) ? tx("The goods are in, and the original bills of lading are on their way to your bank.", "وصلت البضاعة، وأصول سند الشحن في طريقها إلى بنككم.")
+      : tx("The goods are in, and the original bills of lading haven't been sent to your bank yet.", "وصلت البضاعة، ولم تُرسل أصول سند الشحن إلى بنككم بعد.");
+  };
   const status = (st: Step): React.ReactNode => {
     if (st.key === "payment") return paying(st);
     if (st.key === "arrival" && s.guarantee) return guaranteed(s.guarantee);
     // the goods in, the original bills still with the bank: the importer may take them against its bank's guarantee
-    if (st.key === "arrival" && canRecordGuarantee(me.st, s, me.actor)) return <>{tx("The goods are in, and the original bills of lading are still with your bank.", "وصلت البضاعة، وما زالت أصول سند الشحن لدى بنككم.")} <button onClick={() => setGuaranteeing(true)} className="font-medium text-sea-700 underline-offset-2 hover:underline">{tx("Record a shipping guarantee", "سجّلوا ضماناً ملاحياً")}</button></>;
+    if (st.key === "arrival" && canRecordGuarantee(me.st, s, me.actor)) return <>{originalsWhere()} <button onClick={() => setGuaranteeing(true)} className="font-medium text-sea-700 underline-offset-2 hover:underline">{tx("Record a shipping guarantee", "سجّلوا ضماناً ملاحياً")}</button></>;
     if (st.key !== "declaration") return null;
     const base = declaring(st), ind = industryNote();
     return base && ind ? <>{base} {ind}</> : base ?? ind;

@@ -10,7 +10,7 @@ import { docAs, docOn } from "@/lib/sila/catalog";
 import { collectingOf, docOf, isOpen, orderBill } from "@/lib/sila/engine";
 import { paperCerts } from "@/lib/sila/originals";
 import type { Me } from "@/lib/sila/me";
-import { unpaidEnded, canSendAdvice, canActOnSet, canAnswerAmendment, canAnswerCollection, canAnswerPresentation, canAnswerWaiver, canDeclineAmendment, canDeclineCredit, canInstructCollection, canPresentSet, canReleaseGoods, canSetCollectionTerms, canSendSetOriginals, canReceiveOriginals, eblActive } from "@/lib/sila/policy";
+import { unpaidEnded, saleBeforeRelease, canSendAdvice, canActOnSet, canAnswerAmendment, canAnswerCollection, canAnswerPresentation, canAnswerWaiver, canDeclineAmendment, canDeclineCredit, canInstructCollection, canPresentSet, canReleaseGoods, canSetCollectionTerms, canSendSetOriginals, canReceiveOriginals, eblActive } from "@/lib/sila/policy";
 import { sendAdvice, sendSetOriginals, receiveOriginals, answerAmendment, answerCollection, answerWaiver, declineAmendment, declineCredit, honourCollection, instructCollection, presentBankSet, recordBankAct, refuseCollection, releaseGoods, setCollectionTerms } from "@/lib/sila/store";
 import { SHORTS, type BankAct, type BankActKind, type BankSet, type CollectionInstruction, type Disposal, type Doc, type Shipment, type Short, type UnpaidInstruction } from "@/lib/sila/types";
 import { SignDrawer } from "../sign-drawer";
@@ -56,7 +56,9 @@ export function SetAtBank({ s, me, set }: { s: Shipment; me: Me; set: BankSet })
   // with an eBL on the file, the documents are released by endorsing it to the importer: never recorded apart
   const viaEbl = eblActive(st, s);
   // a collection is presented to the importer by sending it the bank's advice (SendAdvice), not recorded apart
-  const acts = canActOnSet(st, me.actor, set) ? nextActs(s, set, st.bankSets).filter((k) => (k !== "released" || !viaEbl) && (k !== "presented" || s.payment !== "cad")) : [];
+  // (under Murabaha the documents are the bank's until it sells the goods to the importer: released once sold)
+  const acts = canActOnSet(st, me.actor, set) ? nextActs(s, set, st.bankSets).filter((k) => (k !== "released" || !viaEbl) && (k !== "presented" || s.payment !== "cad")
+    && ((k !== "released" && k !== "accepted") || saleBeforeRelease(s))) : [];
   const toEndorse = viaEbl && canActOnSet(st, me.actor, set) && nextActs(s, set, st.bankSets).includes("released");
   // the bank's advice, to the importer and the bank: with the presentation it made (its number is the act's), or on its own line
   const seesAdvice = !!set.advice && (me.org.id === s.importer || me.org.id === set.to);
@@ -315,7 +317,10 @@ function PresentationAnswer({ s, me, set }: { s: Shipment; me: Me; set: BankSet 
   const said = ask === "maturity" ? set.atMaturity : set.drawee;
   const refusable = ask !== "settle" && !said;
   const refuse = ask === "maturity" ? tx("Tell the bank you won't pay", "أبلغوا البنك أنكم لن تسدّدوا") : ask === "accept" ? tx("Refuse to accept", "ارفضوا القبول") : tx("Refuse the documents", "ارفضوا المستندات");
-  const mark = ask === "accept" ? tx("Mark it accepted", "علّموها مقبولة") : ask === "settle" ? tx("Mark it settled", "علّموه مسوّى") : tx("Mark it paid", "علّموه مسدّداً");
+  // (financed by the bank: the importer agrees its Murabaha contract, or signs its trust receipt, and pays nothing now)
+  const fin0 = ask === "settle" && s.financing?.answer?.granted ? s.financing.kind : undefined;
+  const mark = fin0 === "murabaha" ? tx("Mark it agreed", "علّموه موافقاً عليه") : fin0 === "trust_receipt" ? tx("Mark it signed", "علّموه موقّعاً")
+    : ask === "accept" ? tx("Mark it accepted", "علّموها مقبولة") : ask === "settle" ? tx("Mark it settled", "علّموه مسوّى") : tx("Mark it paid", "علّموه مسدّداً");
   const refuseBox = mode === "refuse" && <div className="mt-3"><label className={label} htmlFor={`why-${set.id}`}>{tx(`Why (${bank} and ${seller} read this)`, `السبب (يقرؤه ${bank} و${seller})`)}</label><textarea id={`why-${set.id}`} rows={3} value={why} onChange={(e) => setWhy(e.target.value)} className={field} /></div>;
   const refuseButtons = <>
     <button disabled={!why.trim()} onClick={() => { refuseCollection(me.actor, s.id, set.id, why.trim()); setMode(""); setWhy(""); }} className={btn.danger}>{tx(`Send to ${bank}`, `أرسلوا إلى ${bank}`)}</button>
@@ -333,8 +338,8 @@ function PresentationAnswer({ s, me, set }: { s: Shipment; me: Me; set: BankSet 
   // financed by the bank: the importer signs its trust receipt, or agrees its Murabaha sale, and pays nothing now
   const fin = ask === "settle" && s.financing?.answer?.granted ? s.financing.kind : undefined;
   const by = (k: "en" | "ar") => payByOf(adv?.payBy)[k];
-  const what = fin === "trust_receipt" ? tx(`Sign ${owns(bank)} trust receipt for ${adviceTotal(adv!)}${by("en")}: its import loan pays for the documents, and you repay the loan as the bank granted it. Then mark it settled: the bank releases the documents to you against the trust receipt.`, `وقّعوا إيصال الأمانة لدى ${bank} بمبلغ ${adviceTotal(adv!)}${by("ar")}: يسدّد قرض الاستيراد منه قيمة المستندات، وتسدّدون القرض كما منحه البنك. ثم علّموه مسوّى، فيفرج البنك عن المستندات إليكم مقابل إيصال الأمانة.`)
-    : fin === "murabaha" ? tx(`Agree ${owns(bank)} Murabaha sale${by("en")}: the bank buys the goods and sells them to you on deferred payment, as it granted. Then mark it settled: the bank releases the documents to you once the sale is recorded.`, `وافقوا على بيع المرابحة من ${bank}${by("ar")}: يشتري البنك البضاعة ويبيعها لكم بثمن مؤجل كما منحه. ثم علّموه مسوّى، فيفرج البنك عن المستندات إليكم بعد تسجيل البيع.`)
+  const what = fin === "trust_receipt" ? tx(`Sign ${owns(bank)} trust receipt for ${adviceTotal(adv!)}${by("en")}: its import loan pays for the documents, and you repay the loan as the bank granted it. Then mark it signed: the bank releases the documents to you against the trust receipt.`, `وقّعوا إيصال الأمانة لدى ${bank} بمبلغ ${adviceTotal(adv!)}${by("ar")}: يسدّد قرض الاستيراد منه قيمة المستندات، وتسدّدون القرض كما منحه البنك. ثم علّموه موقّعاً، فيفرج البنك عن المستندات إليكم مقابل إيصال الأمانة.`)
+    : fin === "murabaha" ? tx(`Agree ${owns(bank)} Murabaha sale${by("en")}: the bank buys the goods and sells them to you on deferred payment, as it granted. Then mark it agreed: the bank records its sale to you and releases the documents.`, `وافقوا على بيع المرابحة من ${bank}${by("ar")}: يشتري البنك البضاعة ويبيعها لكم بثمن مؤجل كما منحه. ثم علّموه موافقاً عليه، فيسجّل البنك بيعه إليكم ويفرج عن المستندات.`)
     : ask === "maturity" ? tx(`Pay the accepted draft${adv ? ` for ${adviceTotal(adv)}` : ""}${matures ? ` by ${fmtDate(matures, "en")}` : ""} through ${bank}, then mark it paid.`, `سدّدوا الكمبيالة المقبولة${adv ? ` بمبلغ ${adviceTotal(adv)}` : ""}${matures ? ` بحلول ${fmtDate(matures, "ar")}` : ""} عبر ${bank}، ثم علّموها مسدّدة.`)
     : ask === "accept" ? tx(`Sign your acceptance on the draft at ${bank}${by("en")}, then mark it accepted. The bank releases the documents to you against it.`, `وقّعوا قبولكم على الكمبيالة لدى ${bank}${by("ar")}، ثم علّموها مقبولة. ويفرج البنك عن المستندات إليكم مقابلها.`)
     : tx(`Pay ${adviceTotal(adv!)}${by("en")} through ${bank}, at the branch or in its online banking, as its request says. Then mark it ${ask === "settle" ? "settled" : "paid"}: the bank releases the documents to you once it has the funds.`, `سدّدوا ${adviceTotal(adv!)}${by("ar")} عبر ${bank}، في الفرع أو عبر خدماته المصرفية الإلكترونية، كما يذكر طلبه. ثم علّموه ${ask === "settle" ? "مسوّى" : "مسدّداً"}: ويفرج البنك عن المستندات إليكم بعد وصول المبلغ إليه.`);
@@ -739,6 +744,9 @@ export function GoodsAtBank({ s, me }: { s: Shipment; me: Me }) {
         action={hold.released ? <Badge tone="ok">{tx("Released", "أُفرج عنها")}</Badge> : undefined} />
       {hold.released ? (
         <p className="flex items-start gap-3 px-5 py-3.5 text-[13px] text-muted"><PackageCheck className="mt-0.5 size-4 shrink-0 text-faint" /><span className="min-w-0">{tx(`Released to ${hold.released.to ?? imp0}`, `أُفرج عنها إلى ${hold.released.to ?? imp0}`)} · {hold.released.ref && <><span className="ltr whitespace-nowrap font-mono">{hold.released.ref}</span> · </>}{fmtDate(hold.released.at, lang)}</span></p>
+      ) : !saleBeforeRelease(s) && !ended ? (
+        // (under Murabaha the goods are the bank's until it sells them: released once sold)
+        <p className="px-5 py-3.5 text-[13px] text-muted">{tx(`They go to ${imp0} once you have sold them to it under your Murabaha: record the sale, then release them.`, `تذهب إلى ${imp0} بعد بيعكم إياها لها مرابحةً: سجّلوا البيع ثم أفرجوا عنها.`)}</p>
       ) : can ? (
         <div className="space-y-3 px-5 py-4 text-[13px]">
           <p className="text-muted">{ended ? tx(`The collection ended unpaid and the goods are at your disposal. Release them where ${L(me.st.orgs[s.exporter]?.short ?? { en: "", ar: "" })} instructs you: to ${imp0} if it pays after all, or to another party it names. ${endorse ? "You endorse the bill of lading" : "You give the carrier your release"}; ${s.mode === "land" ? "the carrier delivers on it" : "the carrier's agent issues the delivery order on it"}.`, `انتهى التحصيل دون سداد والبضاعة تحت تصرّفكم. أفرجوا عنها وفق تعليمات ${L(me.st.orgs[s.exporter]?.short ?? { en: "", ar: "" })}: إلى ${imp0} إن سدّدت لاحقاً، أو إلى طرف آخر تسمّيه. ${endorse ? "تظهّرون سند الشحن" : "تعطون الناقل إفراجكم"}، ${s.mode === "land" ? "ويسلّم الناقل بناءً عليه" : "ويصدر وكيل الناقل إذن التسليم بناءً عليه"}.`)

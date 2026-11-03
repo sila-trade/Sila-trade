@@ -55,11 +55,24 @@ export const canAskFinancing = (st: St, s: Shipment, a: Actor) => !s.cancelled &
 /** The bank's decision on it: by the bank itself, or by the importer from the bank's letter, under the bank's reference. */
 export const canAnswerFinancing = (st: St, s: Shipment, a: Actor) => !s.cancelled && !!s.financing && !s.financing.answer && !!s.bank && notReleased(s)
   && !!person(st, a) && (a.org === s.bank || a.org === s.importer);
-/** Under Murabaha, the bank's sale of the goods it bought to the importer: once the goods are shipped under the
- * transport document to its order, before it releases the documents (AAOIFI Shari'ah Standard No. 8: the institution
- * sells only what it owns and holds). */
-export const canRecordSale = (st: St, s: Shipment, a: Actor) => !s.cancelled && s.financing?.kind === "murabaha" && !!s.financing.answer?.granted && !s.financing.sold
-  && notReleased(s) && !!person(st, a) && (a.org === s.bank || a.org === s.importer) && s.checklist.some((i) => TRANSPORT_TYPES.includes(i.type) && !!i.doc);
+/**
+ * Under Murabaha, the bank holds the goods it sells (AAOIFI Shari'ah Standard No. 8, 3/1/1 and 3/2/4: the institution
+ * sells only what it owns and holds, constructively by receiving the bill of lading): the originals received on what was
+ * presented to it, or the documents taken up there, or the eBL held by it. A bank not working on Sila on this file
+ * concludes its sale outside it, once it holds them, and the importer records it from the contract.
+ */
+export const bankHoldsGoods = (st: Pick<State, "orgs" | "requests" | "docs"> & Partial<Pick<State, "bankSets">>, s: Shipment) => {
+  if (!s.bank) return false;
+  if (!bankJoined(st, s, s.bank)) return true;
+  const sets = (st.bankSets ?? []).filter((x) => x.shipment === s.id && x.to === s.bank && !x.replacedBy && !x.declined);
+  if (sets.some((x) => !!x.received || !!x.acts?.some((y) => y.kind === "complying" || y.kind === "paid" || y.kind === "accepted"))) return true;
+  return s.docs.some((id) => { const e = st.docs[id]?.ebl; return e?.state === "active" && e.holder === s.bank; });
+};
+/** Under Murabaha, the bank's sale of the goods it bought to the importer: once it holds them (`bankHoldsGoods`), and
+ * before it releases the documents. The bank records it, or the importer from the contract. */
+export const canRecordSale = (st: St & Pick<State, "requests"> & Partial<Pick<State, "bankSets">>, s: Shipment, a: Actor) => !s.cancelled && s.financing?.kind === "murabaha" && !!s.financing.answer?.granted && !s.financing.sold
+  && notReleased(s) && !!person(st, a) && (a.org === s.bank || a.org === s.importer) && s.checklist.some((i) => TRANSPORT_TYPES.includes(i.type) && !!i.doc)
+  && bankHoldsGoods(st, s);
 /** Under Murabaha, the documents go to the importer only once the bank sold it the goods. */
 export const saleBeforeRelease = (s: Shipment) => !(s.financing?.kind === "murabaha" && s.financing.answer?.granted && !s.financing.sold);
 
@@ -636,6 +649,8 @@ const bankWorksHere = (st: St & Partial<Pick<State, "bankSets">>, s: Shipment) =
  * stay at its disposal until it releases them). */
 export const canReleaseGoods = (st: St, s: Shipment, a: Actor) =>
   !s.cancelled && !!s.bankHold && !s.bankHold.released && s.bankHold.bank === a.org && kind(st, a) === "bank" && !!person(st, a)
+  // (under Murabaha the goods are the bank's until it sells them to the importer: released once sold)
+  && saleBeforeRelease(s)
   // (a straight eBL that names the bank as consignee stops with it: the bank releases the goods it holds it for)
   && (!eblActive(st, s) || s.docs.some((id) => { const e = st.docs[id]?.ebl; return e?.state === "active" && e.form === "straight" && e.holder === a.org && st.docs[id]?.consignee === a.org; }));
 /**

@@ -485,7 +485,16 @@ export function collectionDue(st: Pick<State, "docs">, set: Pick<BankSet, "docs"
 }
 export const money = (currency: string, n: number) => `${currency} ${n.toLocaleString("en-GB", { maximumFractionDigits: 3 })}`;
 /** The bank's request to the importer, as practice names it: for payment, or (against acceptance) for acceptance of the draft. */
-export const requestName = (s: Pick<Shipment, "payment" | "collection">): Bi => (s.payment === "cad" && s.collection === "da" ? b("request for acceptance", "طلب القبول") : b("request for payment", "طلب السداد"));
+/**
+ * What the importer's bank sends it on the documents, as the bank names it: its request for payment (or for acceptance of
+ * the draft). Under a credit the bank finances, the document the importer signs instead: the Murabaha contract by which
+ * the bank sells it the goods (AAOIFI SS 8, 4/1), or the trust receipt it releases the documents against.
+ */
+export const requestName = (s: Pick<Shipment, "payment" | "collection"> & Partial<Pick<Shipment, "financing">>): Bi => {
+  const fin = s.payment === "lc" && s.financing?.answer?.granted ? s.financing.kind : undefined;
+  return fin === "murabaha" ? b("Murabaha contract", "عقد المرابحة") : fin === "trust_receipt" ? b("trust receipt", "إيصال الأمانة")
+    : s.payment === "cad" && s.collection === "da" ? b("request for acceptance", "طلب القبول") : b("request for payment", "طلب السداد");
+};
 /**
  * The day a bank's request asks to pay or accept by, as the request prints it: said as passed once it has, never
  * refused (the owner, 31 October: a past day is flagged, no judgement for the parties). " by 23 Oct 2026".
@@ -673,6 +682,8 @@ export function setFooter(s: Pick<Shipment, "payment" | "billKind" | "originals"
  * than as its acts allow (paid or accepted, URC 522 Art. 7, 26).
  */
 export function mayRelease(st: Pick<State, "bankSets">, s: Shipment, bank: string) {
+  // (under Murabaha the goods are the bank's until it sells them to the importer: released once sold)
+  if (bank === s.bank && s.financing?.kind === "murabaha" && s.financing.answer?.granted && !s.financing.sold) return false;
   const sets = (st.bankSets ?? []).filter((x) => x.shipment === s.id && x.to === bank && !x.replacedBy && !x.declined);
   if (s.payment === "lc") return !sets.some((x) => { const k = (x.acts ?? []).map((a) => a.kind); return k.lastIndexOf("discrepant") > k.lastIndexOf("complying"); });
   return sets.every((x) => !(x.acts ?? []).length || nextActs(s, x, st.bankSets).some((k) => k === "released" || k === "accepted"));

@@ -66,7 +66,59 @@ describe("financing by the importer's bank", () => {
     expect(file().bankSettled).toBeTruthy();
   });
 
+  it("Murabaha: the bank sells only once it holds the bill, and nothing goes to the importer before (AAOIFI SS 8 3/1/1, 3/2/4)", () => {
+    COMMANDS.askFinancing(st, imp, FILE, "murabaha");
+    COMMANDS.answerFinancing(st, bank, FILE, true, "QB-MRB-80", "2027-03-31");
+    // granted: its day is the Murabaha price's, payable (a deferred sale), not a loan's repaid
+    expect(file().events.at(-1)?.action.en).toMatch(/granted Murabaha \(QB-MRB-80\), its price payable by 31 Mar 2027/);
+    // the bill is on the file, nothing presented yet: no sale, by the bank or by the importer
+    expect(code(() => COMMANDS.recordMurabahaSale(st, bank, FILE, "QB-MRB-80-S"))).toBe("not_now");
+    expect(code(() => COMMANDS.recordMurabahaSale(st, imp, FILE, "QB-MRB-80-S"))).toBe("not_now");
+    // presented as scans, the originals not in: still none
+    const set = COMMANDS.makeBankSet(st, seller, FILE, [itemOf("INV").doc!, itemOf("BL").doc!], { bank: "Siam Commercial Bank", ref: "" })!;
+    COMMANDS.presentBankSet(st, seller, FILE, set, "");
+    expect(code(() => COMMANDS.recordMurabahaSale(st, bank, FILE, "QB-MRB-80-S"))).toBe("not_now");
+    // the goods consigned to the bank aren't released before the sale either
+    file().bankHold = { bank: "qibla" };
+    expect(code(() => COMMANDS.releaseGoods(st, bank, FILE, "QB-REL-0"))).toBe("sale_first");
+    // the originals received: the bank holds the bill, and sells
+    COMMANDS.receiveOriginals(st, bank, FILE, set, "QB-IN-80");
+    COMMANDS.recordMurabahaSale(st, bank, FILE, "QB-MRB-80-S");
+    expect(file().financing?.sold?.ref).toBe("QB-MRB-80-S");
+    COMMANDS.releaseGoods(st, bank, FILE, "QB-REL-80");
+    expect(file().bankHold?.released).toBeTruthy();
+  });
+
+  it("the financing is the importer's and its bank's; the guarantee, theirs and the agent's and broker's", () => {
+    COMMANDS.askFinancing(st, imp, FILE, "murabaha");
+    COMMANDS.answerFinancing(st, bank, FILE, true, "QB-MRB-81", "2027-03-31");
+    file().guarantee = { bank: "qibla", ref: "QB-SG-81", on: AT, at: AT, by: "p-kap" };
+    const fin = (org: string) => viewFor(st, org).shipments.find((x) => x.id === FILE);
+    expect(fin("kap")?.financing?.answer?.ref).toBe("QB-MRB-81");
+    expect(fin("qibla")?.financing?.answer?.ref).toBe("QB-MRB-81");
+    for (const org of [file().exporter, file().broker, file().forwarder].filter((x): x is string => !!x)) {
+      expect(fin(org)?.financing, org).toBeUndefined();
+    }
+    expect(fin(file().exporter)?.guarantee).toBeUndefined();
+    if (file().broker) expect(fin(file().broker!)?.guarantee).toMatchObject({ ref: "QB-SG-81", bank: undefined });
+  });
+
+  it("financed under a credit, the bank's document is its Murabaha contract (or its trust receipt), not a request for payment", () => {
+    COMMANDS.askFinancing(st, imp, FILE, "murabaha");
+    COMMANDS.answerFinancing(st, bank, FILE, true, "QB-MRB-82", "2027-03-31");
+    const set = COMMANDS.makeBankSet(st, seller, FILE, [itemOf("INV").doc!, itemOf("BL").doc!], { bank: "Siam Commercial Bank", ref: "" })!;
+    COMMANDS.presentBankSet(st, seller, FILE, set, "");
+    COMMANDS.receiveOriginals(st, bank, FILE, set, "QB-IN-82");
+    COMMANDS.recordBankAct(st, bank, FILE, set, "complying", "QB-EX-82");
+    expect(planOf("qibla")).toMatchObject({ tone: "do", title: "Send Kuwait Auto Parts your Murabaha contract" });
+    expect(planOf("qibla")?.body).toMatch(/agrees it with you and marks it here; then you record your sale and release the documents/);
+  });
+
   it("a bank not working on Sila: the importer records its decision and its sale from its letters", () => {
+    // (the bank never opened its link, nor sent or did anything on the file)
+    st.orgs.qibla.member = false;
+    for (const r of st.requests) if (r.to === "qibla") delete r.opened;
+    for (const id of file().docs) if (st.docs[id]?.submittedBy === "qibla") st.docs[id].submittedBy = "kap";
     COMMANDS.askFinancing(st, imp, FILE, "murabaha");
     expect(code(() => COMMANDS.answerFinancing(st, imp, FILE, true, ""))).toBe("no_ref");
     COMMANDS.answerFinancing(st, imp, FILE, true, "QB-MRB-9");

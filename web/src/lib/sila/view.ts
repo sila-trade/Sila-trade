@@ -512,6 +512,11 @@ function releasedTo(st: State, org: string): State {
       ...s,
       docs: s.docs.filter(ok),
       creditCancel: cancelHidden ? undefined : s.creditCancel,
+      // the financing the importer asked of its bank is between the two of them (and Sila's); the bank's shipping guarantee
+      // is the importer's, its bank's, the agent's that delivers against it and the broker's that collects the delivery
+      // order on it (without the bank's name: below)
+      financing: org === s.importer || org === s.bank || st.orgs[org]?.kind === "operator" ? s.financing : undefined,
+      guarantee: !s.guarantee || org === s.importer || org === s.agent || org === s.guarantee.bank || broker || st.orgs[org]?.kind === "operator" ? s.guarantee : undefined,
       // (what customs or an agency doesn't see still counts toward the file's stage: not ready to declare while one of
       // those is to come; a view made again from this one, as the browser makes it, keeps what the server found)
       openElsewhere: s.openElsewhere || (gov && s.checklist.some((i) => skipped(i.type, i.question) && i.state !== "checked" && gateOf(i) !== "release" && !fromFiling(i))) || undefined,
@@ -562,7 +567,7 @@ function releasedTo(st: State, org: string): State {
         creditAskedAt: undefined, bankSettled: undefined, bankRelease: undefined,
         // (the bank's shipping guarantee: the shipping agent delivers against it and the broker collects the delivery
         // order on it, without the broker knowing the bank; customs and the agencies, nothing)
-        guarantee: gov || !s.guarantee ? undefined : broker ? { ...s.guarantee, bank: undefined } : s.guarantee,
+        guarantee: gov || !s.guarantee ? undefined : broker ? { ...s.guarantee, bank: undefined } : org === s.agent || org === s.guarantee.bank ? s.guarantee : undefined,
         // (the forwarder's transport document waits for the credit's terms, and the broker waits on the supplier's
         // documents that follow it: whether the credit is in, not its terms; customs and the agencies, nothing)
         creditPending: s.payment === "lc" && !gov ? creditPending(st, s) : undefined,

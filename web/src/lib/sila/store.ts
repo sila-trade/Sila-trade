@@ -120,6 +120,22 @@ function update<R>(fn: (s: State) => R): { out?: R; refused?: true } {
   return { out };
 }
 
+/** The same on a copy that is then dropped: whether this browser's copy would refuse it, without applying it here. */
+function probe<R>(fn: (s: State) => R): { refused?: true } {
+  try { fn(JSON.parse(JSON.stringify(load())) as State); } catch (e) {
+    if (e instanceof Missing) return {};
+    if (e instanceof Refused) { reportProblem(e.reason); return { refused: true }; }
+    throw e;
+  }
+  return {};
+}
+/**
+ * Commands that make something new, which the next act names by its id (a company in the directory, a person at it): in
+ * live mode they wait for the server's copy, which carries the id the server gave it, instead of showing this browser's
+ * own, under an id the server never had.
+ */
+const CREATES = new Set<string>(["addOrg", "addPersonAt"]);
+
 type Fn<N extends CommandName> = (typeof COMMANDS)[N];
 type Args<N extends CommandName> = Fn<N> extends (st: State, a: never, ...args: infer P) => unknown ? P : never;
 type Out<N extends CommandName> = ReturnType<Fn<N>>;
@@ -138,7 +154,12 @@ function command<N extends CommandName>(name: N, a: Actor | null, ...args: Args<
     if (!QUIET.has(name)) reportProblem({ en: "You're viewing this desk as its officer: acting stays with them.", ar: "تطّلع على هذا المكتب كما يراه موظفه، والتصرّف يبقى له." });
     return Promise.resolve(undefined);
   }
-  const local = update((st) => (COMMANDS[name] as (st: State, a: Actor | null, ...args: unknown[]) => Out<N>)(st, a, ...args));
+  const run = (st: State) => (COMMANDS[name] as (st: State, a: Actor | null, ...args: unknown[]) => Out<N>)(st, a, ...args);
+  if (LIVE && transport && CREATES.has(name)) {
+    if (probe(run).refused) return Promise.resolve(undefined);
+    return transport.send(name, args as unknown[]) as Promise<Out<N> | undefined>;
+  }
+  const local = update(run);
   // refused here: the server would refuse it too, so it isn't sent
   if (local.refused) return Promise.resolve(undefined);
   if (transport) return transport.send(name, args as unknown[]) as Promise<Out<N> | undefined>;
