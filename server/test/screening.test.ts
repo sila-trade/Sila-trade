@@ -190,8 +190,11 @@ describe("screening on Sila", () => {
     expect(alert).toMatchObject({ kind: "sanctions", state: "open", text: { en: expect.stringMatching(/^Possible match with (Mahan Air|MAHAN AIR) on the /) } });
     expect(alert.matches!.map((m) => `${m.list}:${m.ref}`).sort()).toEqual(["eu:EU.12240.1", "ofac:SDN-12927"]);
     expect(kybStatus(o)).not.toBe("hold");
-    // the importer that added it sees no match at all: it is the reviewer's (owner, 3 Nov)
-    expect((await imp.state()).orgs[org].kyb?.alerts ?? []).toEqual([]);
+    // the importer that added it sees no match at all: it is the reviewer's (owner, 3 Nov). (A company it added with no
+    // file between them isn't in its view yet; whatever it is shown carries none of the match)
+    const mine = await imp.state();
+    expect(mine.orgs[org]?.kyb?.alerts ?? []).toEqual([]);
+    expect(JSON.stringify(mine)).not.toMatch(/SDN-12927|EU\.12240\.1/);
     // the reviewer decides: a different company
     expect((await admin.cmd("decideAlert", [org, alert.id, true, "A different company: registration and address don't match."])).json().changed).toBe(true);
     // the lists change: everyone is screened again, and what was decided isn't raised again
