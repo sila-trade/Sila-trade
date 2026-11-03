@@ -804,7 +804,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
       const owed = originalsOwed(st, s)!, sent = s.originalsSent, by = sent.courier ? tx(` by ${sent.courier}`, ` عبر ${sent.courier}`) : "";
       const track = sent.ref?.trim() ? tx(`, tracking number ${sent.ref.trim()}`, `، رقم التتبع ${sent.ref.trim()}`) : "";
       return offerGuarantee({ tone: "do", offline: true, title: tx("Record the original bills of lading received", "سجّلوا استلام أصول سند الشحن"),
-        body: tx(`${name(owed.from)} sent them${by} on ${day(sent.at, "en")}${track}. Once they reach you, record them here, so that ${s.broker ? name(s.broker) : "you"} can collect the delivery order from ${agentName} with one, endorsed by you.`,
+        body: tx(`${name(owed.from)} sent them${by} on ${day(sent.at, "en")}${track}. Once they reach you, record them here, so that ${s.broker ? name(s.broker) : "you"} can collect the delivery order from ${agentName} against one of them, endorsed by you.`,
           `أرسلها ${whoAr(owed.from)}${by} في ${day(sent.at, "ar")}${track}. بعد وصولها إليكم سجّلوها هنا، ${s.broker ? `ليستلم ${whoAr(s.broker)}` : "لتستلموا"} إذن التسليم من ${agentName} مقابل أحدها مظهّراً منكم.`),
         primary: { kind: "billsIn", label: tx("Record them received", "سجّلوا استلامها") }, secondary: message(owed.from) });
     }
@@ -1340,7 +1340,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     const bankId = s.bankHold?.bank ?? titleBank ?? s.bank;
     const bank = bankId ? name(bankId) : isImporter ? tx("your bank", "بنككم") : tx(`${owns(name(s.importer))} bank`, `بنك ${name(s.importer)}`);
     const how = s.payment === "lc" ? tx("you pay it under the credit, or sign its terms under a usance credit", "تسدّدوا له بموجب الاعتماد، أو توقّعوا شروطه في الاعتماد الآجل")
-      : s.collection === "da" ? tx("you accept the bill of exchange there", "تقبلوا الكمبيالة لديه") : tx("you pay it against the documents", "تدفعوا له مقابل المستندات");
+      : s.collection === "da" ? tx("you accept the bill of exchange there", "تقبلوا الكمبيالة لديه") : tx("you pay it", "تدفعوا له");
     if (isImporter && canRecordBankRelease(st, s, me.actor)) return outsideBank();
     return isImporter
       ? offerGuarantee({ tone: "do", title: tx(`Settle with ${bank} to receive the documents`, `سوّوا مع ${bank} لاستلام المستندات`), body: sg ? `${tx(`The original documents come to you through ${bank} once ${how}.`, `تصلكم المستندات الأصلية عبر ${bank} بعد أن ${how}.`)}${againstSg}`
@@ -1490,7 +1490,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     // the bank refused them: the importer decides with its bank whether to take the documents as they are or wait
     if (lastAct?.kind === "discrepant") { const p = bankPlan(); if (p) return p; }
     // (one already on another file isn't corrected: the one issued for this shipment takes its place)
-    if (!theirs && reusedHere(s, fix)) return { tone: "fix", title: tx(`Send ${doc(fix)} issued for this shipment`, `أرسلوا ${doc(fix)} لهذه الشحنة`), body: `${backBy(fix)}${fix.reason ? sentence(L(fix.reason)) : ""}${tx("Each is issued for one shipment only, so send the one issued for this shipment. The one sent stays on the record.", "يصدر كل مستند لشحنة واحدة فقط، فأرسلوا المستند الصادر لهذه الشحنة. ويبقى المرسَل في السجل.")}`, primary: { kind: "submit", key: fix.key, label: tx("Send it", "أرسلوا المستند") } };
+    if (!theirs && reusedHere(s, fix)) return { tone: "fix", title: tx(`Send ${doc(fix)} issued for this shipment`, `أرسلوا ${doc(fix)} لهذه الشحنة`), body: `${backBy(fix)}${fix.reason ? sentence(L(fix.reason)) : ""}${tx("A document is issued for one shipment only, so send the one issued for this shipment. The one you sent stays on the record.", "يصدر المستند لشحنة واحدة فقط، فأرسلوا المستند الصادر لهذه الشحنة. ويبقى ما أرسلتموه في السجل.")}`, primary: { kind: "submit", key: fix.key, label: tx("Send it", "أرسلوا المستند") } };
     if (!theirs) return { tone: "fix", title: tx(`Correct ${doc(fix)}`, `صحّحوا ${doc(fix)}`), body: `${backBy(fix)}${fix.reason ? sentence(L(fix.reason)) : ""}${tx("Send a corrected version. The first one stays on the record.", "أرسلوا نسخة مصححة، وتبقى الأولى في السجل.")}`, primary: { kind: "submit", key: fix.key, label: tx("Send a correction", "أرسلوا التصحيح") } };
     // several out for correction: who corrects what, in one card
     const fixing = open.filter((i) => i.state === "needs_correction" && i.owner !== me.org.id);
@@ -1503,7 +1503,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
       // (one company correcting several of its own: said as the one company)
       if (owners.length === 1) { const o = owners[0], what = join(fixing.map((i, n) => { const x = L(i.label); return lang === "en" && n > 0 ? lowerFirst(x) : x; }));
         return { tone: "wait", title: tx(`Waiting for ${name(o)} to correct ${fixing.length} documents`, `بانتظار تصحيح ${arDocsOf(fixing.length, true)} من ${name(o)}`),
-          body: `${tx(`${what} are back with ${name(o)} for correction.`, `${what} معادة إلى ${name(o)} للتصحيح.`)} ${links ? tx("Sila e-mailed it its link, and there is nothing for you to do unless it needs help.", "أرسلت صلة إليه رابطه بالبريد، ولا شيء عليكم ما لم يحتج إلى مساعدة.") : tx("It sees the request in Sila, and there is nothing for you to do unless it needs help.", "يرى الطلب في صلة، ولا شيء عليكم ما لم يحتج إلى مساعدة.")}`,
+          body: `${tx(`The ${lowerFirst(what)} ${fixing.length > 1 ? "are" : "is"} back with ${name(o)} for correction.`, `${what} معادة إلى ${name(o)} للتصحيح.`)} ${links ? tx("Sila e-mailed it its link, and there is nothing for you to do unless it needs help.", "أرسلت صلة إليه رابطه بالبريد، ولا شيء عليكم ما لم يحتج إلى مساعدة.") : tx("It sees the request in Sila, and there is nothing for you to do unless it needs help.", "يرى الطلب في صلة، ولا شيء عليكم ما لم يحتج إلى مساعدة.")}`,
           primary: message(o) }; }
       return { tone: "wait", title: tx(`Waiting for ${fixing.length} corrected documents`, `بانتظار ${arDocsOf(fixing.length, true)} مصحّحة`),
         body: `${tx(`${parts.join(". ")}.`, `${parts.join("، و")}.`)} ${links ? tx("Sila e-mailed each its link, and there is nothing for you to do unless one needs help.", "أرسلت صلة إلى كلٍّ رابطه بالبريد، ولا شيء عليكم ما لم يحتج أحدها إلى مساعدة.") : tx("Each sees it in Sila, and there is nothing for you to do unless one needs help.", "يراها كلٌّ في صلة، ولا شيء عليكم ما لم يحتج أحدها إلى مساعدة.")}`,
@@ -2057,7 +2057,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
   // the shipping agent, the goods in, outside the banks: the delivery order is collected with an original, still on its way
   if (me.org.id === s.agent && later.some((i) => i.owner === me.org.id && i.type === "DO") && !heldForBalance(s) && billsAwaited(s) && hasArrived(s, now)) return { tone: "wait",
     title: tx("Waiting for an original bill of lading", "بانتظار أصل سند الشحن"),
-    body: tx(`The original bills of lading are on their way to ${name(s.importer)}${s.originalsSent?.courier ? ` by ${s.originalsSent.courier}` : ""}. ${name(s.broker ?? s.importer)} collects the delivery order from you with one, endorsed by ${name(s.importer)}.`,
+    body: tx(`The original bills of lading are on their way to ${name(s.importer)}${s.originalsSent?.courier ? ` by ${s.originalsSent.courier}` : ""}. ${name(s.broker ?? s.importer)} collects the delivery order from you against one of them, endorsed by ${name(s.importer)}.`,
       `أصول سند الشحن في طريقها إلى ${name(s.importer)}${s.originalsSent?.courier ? ` عبر ${s.originalsSent.courier}` : ""}. ويستلم ${whoAr(s.broker ?? s.importer)} إذن التسليم منكم مقابل أحدها مظهّراً من ${name(s.importer)}.`),
     primary: message(s.broker ?? s.importer) };
   // the shipping agent, the goods in, paid in part: the seller keeps the title until it confirms the balance reached it
@@ -2245,7 +2245,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     const where = sent ? tx(`${name(from)} sent them${sent.courier ? ` by ${sent.courier}` : ""} on ${day(sent.at, "en")}.`, `أرسلها ${whoAr(from)}${sent.courier ? ` عبر ${sent.courier}` : ""} في ${day(sent.at, "ar")}.`)
       : tx(`${name(from)} sends them by courier.`, `يرسلها ${whoAr(from)} بالبريد السريع.`);
     return offerGuarantee({ tone: "wait", title: tx("Waiting for the original bills of lading", "بانتظار أصول سند الشحن"),
-      body: isImporter ? tx(`${where} ${s.broker ? name(s.broker) : "You"} collect${s.broker ? "s" : ""} the delivery order from ${agentName} with one, endorsed by you.`, `${where} ${s.broker ? `ويستلم ${whoAr(s.broker)}` : "وتستلمون"} إذن التسليم من ${agentName} مقابل أحدها مظهّراً منكم.`)
+      body: isImporter ? tx(`${where} ${s.broker ? name(s.broker) : "You"} collect${s.broker ? "s" : ""} the delivery order from ${agentName} against one of them, endorsed by you.`, `${where} ${s.broker ? `ويستلم ${whoAr(s.broker)}` : "وتستلمون"} إذن التسليم من ${agentName} مقابل أحدها مظهّراً منكم.`)
         : tx(`${where} ${name(s.importer)} gives you one, endorsed, to collect the delivery order from ${agentName.replace(/\.$/, "")}.`, `${where} ويعطيكم المستورد ${name(s.importer)} أحدها مظهّراً لاستلام إذن التسليم من ${agentName.replace(/\.$/, "")}.`),
       primary: isImporter && canReceiveBills(st, s, me.actor) ? { kind: "billsIn", label: tx("Record them received", "سجّلوا استلامها") } : message(isImporter ? from : s.importer), ...(isImporter ? { secondary: message(from) } : {}) });
   }

@@ -92,7 +92,7 @@ describe("9. a document already on another file is replaced by the one issued fo
     expect(item(two, "INV").state).toBe("needs_correction");
     const p = planOf("ningbo", two);
     expect(p.title).toMatch(/^Send .+ issued for this shipment$/);
-    expect(p.body).toMatch(/Each is issued for one shipment only, so send the one issued for this shipment\. The one sent stays on the record\./);
+    expect(p.body).toMatch(/A document is issued for one shipment only, so send the one issued for this shipment\. The one you sent stays on the record\./);
   });
 });
 

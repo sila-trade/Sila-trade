@@ -3644,7 +3644,7 @@ export function receiveBills(st: State, a: Actor, shipId: string) {
     s.guarantee && !s.guarantee.back ? b(`${imp.en} has them now: one goes to ${agent.en}, which returns the bank's shipping guarantee.`, `أصبحت لدى ${imp.ar}: ويُسلَّم أحدها إلى ${agent.ar} فتعيد الضمان الملاحي.`)
       : b(`${imp.en} gives you one, endorsed, to collect the delivery order from ${agent.en.replace(/\.$/, "")}.`, `يعطيكم المستورد ${imp.ar} أحدها مظهّراً لاستلام إذن التسليم من ${agent.ar.replace(/\.$/, "")}.`), fileHref("broker", s.id), { mail: "update" });
   if (s.agent && st.orgs[s.agent] && s.agent !== a.org && !s.guarantee) notify(st, wsOf(st, s.agent), s.agent, b(`Original bills of lading received · ${s.id}`, `استُلمت أصول سند الشحن · ${s.id}`),
-    b(`${s.broker ? orgName(st, s.broker).en : imp.en} collects the delivery order from you with one, endorsed by ${imp.en}.`, `تستلم ${s.broker ? orgName(st, s.broker).ar : imp.ar} إذن التسليم منكم مقابل أحدها مظهّراً من ${imp.ar}.`), fileHref(wsOf(st, s.agent), s.id), { mail: "update" });
+    b(`${s.broker ? orgName(st, s.broker).en : imp.en} collects the delivery order from you against one of them, endorsed by ${imp.en}.`, `تستلم ${s.broker ? orgName(st, s.broker).ar : imp.ar} إذن التسليم منكم مقابل أحدها مظهّراً من ${imp.ar}.`), fileHref(wsOf(st, s.agent), s.id), { mail: "update" });
 }
 /**
  * A paper bill sent back for correction once its originals were out: whoever holds the full set sends it back to the
