@@ -1241,7 +1241,7 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   st.docs[doc.id] = doc;
   it.doc = doc.id;
   it.state = "checked";
-  it.returnedBy = undefined; delete it.bankReturn;
+  it.returnedBy = undefined; delete it.returnedAt; delete it.bankReturn;
   // the corrected paper bill, issued against the earlier set sent back: its own originals travel as the first set did
   if (type === "BL" && s.originalsBack?.sent) {
     const back = orgName(st, s.originalsBack.to);
@@ -1746,7 +1746,7 @@ function attachTo(st: State, s: Shipment, doc: Doc) {
   // a bill "to order" that names no consignee is to the shipper's order: the file's supplier, when it is the shipper
   if (doc.ebl?.form === "to_order" && !doc.consignee && namedAs(st.orgs[s.exporter], doc.ebl.dcsa?.shipper)) doc.consignee = s.exporter;
   const it = blItemOf(s);
-  if (it && isOpen(it)) { it.doc = doc.id; it.state = "checked"; it.returnedBy = undefined; delete it.bankReturn; }
+  if (it && isOpen(it)) { it.doc = doc.id; it.state = "checked"; it.returnedBy = undefined; delete it.returnedAt; delete it.bankReturn; }
   if (!s.docs.includes(doc.id)) s.docs.push(doc.id);
   s.refs.bl ??= doc.number;
   if (doc.vessel) s.refs.vessel ??= doc.vessel;
@@ -2056,7 +2056,7 @@ export function issueBl(st: State, a: Actor, shipId: string, kind: BlKind, accep
     if (doc.ebl) doc.ebl.steps.push({ at: t, kind: "amended", by: a.org, to: doc.ebl.holder, note: bl.amend?.text, person: a.person });
     bl.version += 1; bl.state = "issued"; bl.amend = undefined;
     // a bill a bank refused is corrected by its amendment: the documents are presented again (presentationDue)
-    if (it.state === "needs_correction") { it.state = "checked"; it.reason = undefined; it.returnedBy = undefined; delete it.bankReturn; }
+    if (it.state === "needs_correction") { it.state = "checked"; it.reason = undefined; it.returnedBy = undefined; delete it.returnedAt; delete it.bankReturn; }
     s.refs.vessel = bl.vessel || undefined; s.refs.voyage = bl.voyage || undefined; s.refs.container = containers;
     // the amended dates are the file's from now on
     { const was = s.eta; billDates(s, bl); paymentDates(st, s); agenciesOnArrival(st, s, was); }
@@ -2081,7 +2081,7 @@ export function issueBl(st: State, a: Actor, shipId: string, kind: BlKind, accep
   const holder = bl.shipper;
   doc.ebl = { carrier: a.org, form: bl.toOrder ? "to_order" : "straight", state: "active", holder, platform: b("Sila", "صلة"), steps: [{ at: t, kind: "issued", by: a.org, to: holder, person: a.person }] };
   st.docs[doc.id] = doc;
-  it.doc = doc.id; it.state = "checked"; it.returnedBy = undefined; delete it.bankReturn;
+  it.doc = doc.id; it.state = "checked"; it.returnedBy = undefined; delete it.returnedAt; delete it.bankReturn;
   if (!s.docs.includes(doc.id)) s.docs.push(doc.id);
   bl.kind = kind; bl.state = "issued"; bl.doc = doc.id;
   s.refs.bl = bl.number; s.refs.vessel = bl.vessel || undefined; s.refs.voyage = bl.voyage || undefined; s.refs.container = containers;
@@ -3099,7 +3099,7 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
   if (c.exporter && c.exporter !== s.exporter && (untouched(s, s.exporter) || gone(s.exporter))) {
     // (in place of one Sila removed, every document the supplier sends is asked of the new one: a seller's documents are
     // its own; what the removed one sent stays in the file's record)
-    if (gone(s.exporter)) for (const i of s.checklist) if (i.owner === s.exporter && i.doc) { delete i.doc; i.state = "to_submit"; delete i.returnedBy; }
+    if (gone(s.exporter)) for (const i of s.checklist) if (i.owner === s.exporter && i.doc) { delete i.doc; i.state = "to_submit"; delete i.returnedBy; delete i.returnedAt; }
     swap(s.exporter, c.exporter);
     s.exporter = c.exporter; ask(c.exporter); changed.push(b("supplier", "المورد"));
   }
@@ -3977,7 +3977,7 @@ function bankAct(st: State, a: Actor, s: Shipment, setId: string, kind: BankActK
   // the refused documents go back for correction (UCP 600, Art. 16(c)): the refusal is the presenter's to hear, with the
   // bank's words; a document the seller didn't issue (the carrier's) it asks its issuer to amend, who sees only that an
   // amended copy is asked for (view.ts)
-  for (const it of returned) { it.state = "needs_correction"; it.reason = b(`${bank.en}: ${note.trim()}`, `${bank.ar}: ${note.trim()}`); it.returnedBy = a.person; it.bankReturn = a.org; }
+  for (const it of returned) { it.state = "needs_correction"; it.reason = b(`${bank.en}: ${note.trim()}`, `${bank.ar}: ${note.trim()}`); it.returnedBy = a.person; it.returnedAt = now(); it.bankReturn = a.org; }
   // (its issuer is asked for an amended copy on its own request, in the seller's name: it doesn't see the bank's words.
   // An eBL is amended only at its holder's request: the seller asks once the bank has returned it, askAmendment)
   const eblIn = (i: ChecklistItem) => !!i.doc && st.docs[i.doc]?.ebl?.state === "active";
@@ -4001,7 +4001,7 @@ function bankAct(st: State, a: Actor, s: Shipment, setId: string, kind: BankActK
   if (kind === "released" || kind === "accepted") {
     // against acceptance, the collecting bank's part runs on until the draft is paid or dishonoured at maturity
     if (set.to === s.bank && kind === "released" && s.payment === "lc") s.bankSettled = t;
-    for (const it of s.checklist) if (it.bankReturn && it.state === "needs_correction" && it.doc) { it.state = "checked"; it.reason = undefined; it.returnedBy = undefined; delete it.bankReturn; }
+    for (const it of s.checklist) if (it.bankReturn && it.state === "needs_correction" && it.doc) { it.state = "checked"; it.reason = undefined; it.returnedBy = undefined; delete it.returnedAt; delete it.bankReturn; }
     bankReleased(st, s, a, ref.trim());
     // the importer has the documents now: its broker declares from them
     if (set.to === s.bank) tellBrokerIfReady(st, s, a.org);
@@ -5946,7 +5946,7 @@ export function returnItem(st: State, a: Actor, shipId: string, key: string, rea
   const owed = it.type === "BL" && !st.docs[it.doc]?.ebl && s.originalsSent ? originalsOwed(st, s) : undefined;
   need(!owed?.bills || owed.how !== "bank", "originals_at_bank", `The original bills of lading are with ${orgName(st, owed?.to ?? "").en}: a corrected bill is issued against the full set, which the bank holds`,
     `أصول سند الشحن لدى ${orgName(st, owed?.to ?? "").ar}: يصدر سند الشحن المصحح مقابل المجموعة الكاملة، وهي لدى البنك`);
-  it.state = "needs_correction"; it.reason = reason; it.returnedBy = a.person;
+  it.state = "needs_correction"; it.reason = reason; it.returnedBy = a.person; it.returnedAt = now();
   addEvent(s, now(), b(`${it.label.en} returned for correction`, `أُعيد للتصحيح: ${it.label.ar}`), nameOf(st, a));
   if (owed?.bills) {
     s.originalsBack = { from: owed.to, to: owed.from, at: now(), by: a.person };
@@ -6625,7 +6625,7 @@ export function askDocument(st: State, a: Actor, shipId: string, type: DocType, 
   need(!no, no?.code ?? "", no?.en ?? "", no?.ar ?? "");
   const from = onFile ?? inviteOrg(st, a, (to as NewParty).name.trim().slice(0, 200), (to as NewParty).country, email, null);
   const label = named ? b(named, named) : { ...docOn(s, type) };
-  const it: ChecklistItem = { key: `A-${uid("K")}`, type, label, owner: from, due: "before_arrival", state: "to_submit", addedBy: "asked", asker: a.org };
+  const it: ChecklistItem = { key: `A-${uid("K")}`, type, label, owner: from, due: "before_arrival", state: "to_submit", addedBy: "asked", asker: a.org, askedAt: now() };
   s.checklist.push(it);
   const by = orgName(st, a.org), them = orgName(st, from);
   addEvent(s, now(), b(`${by.en} asked ${them.en} for the ${lowerFirst(label.en)}`, `طلب ${subjAr(st, s, a.org)} من ${them.ar} ${label.ar}`), nameOf(st, a));
@@ -6769,7 +6769,7 @@ export function recordOutcome(st: State, a: Actor, shipId: string, kind: Outcome
     if (RELEASED_BY[it.type] !== bodyOf(st.orgs[a.org]) || !isOpen(it)) continue;
     const id = uid("DOC"), t = now();
     st.docs[id] = { id, type: it.type, number: ref.trim(), shipment: s.id, issuer: a.org, submittedBy: a.org, person: a.person, at: t, version: 1, fingerprint: digest(`${id}|${it.type}|${ref.trim()}`), source: "member", date: t, issuingBody: o.name };
-    it.doc = id; it.state = "checked"; it.returnedBy = undefined; delete it.bankReturn;
+    it.doc = id; it.state = "checked"; it.returnedBy = undefined; delete it.returnedAt; delete it.bankReturn;
     if (!s.docs.includes(id)) s.docs.push(id);
   }
   const what = b(`${o.short.en} recorded the outcome from its system: ${outcomeName(o, kind).en} (ref ${ref.trim()})${note ? `: ${note}` : ""}`, `سجّلت ${o.short.ar} النتيجة من نظامها: ${outcomeName(o, kind).ar} (المرجع ${ref.trim()})${note ? `: ${note}` : ""}`);

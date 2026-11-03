@@ -571,7 +571,8 @@ export type ChecklistItem = {
   sharedWith?: string[];
   /** its asker opened what was sent for it (openAsked): until then, the asker's step leads with it (the owner, 1 November) */
   opened?: { by: string; at: string };
-  /** the bank that asked for it (addedBy "bank"), and when: it goes to that bank once uploaded */
+  /** the bank that asked for it (addedBy "bank"), and when (for any document asked by a company on the file, addedBy
+   * "bank" or "asked"): it goes to that bank once uploaded */
   askedBy?: string;
   askedAt?: string;
   reason?: Bi; // why it needs correction, or the customs question
@@ -580,6 +581,8 @@ export type ChecklistItem = {
    * importer's side asks them for it, or answers the request another way */
   from?: string;
   returnedBy?: string; // person who sent it back for correction by hand
+  /** when it was sent back for correction, by hand or by a bank: the asker's step shows it waiting since then */
+  returnedAt?: string;
   /** the bank that refused it in a presented set: the refusal is between the sale's parties and their banks */
   bankReturn?: string;
   /** a credit its bank issued: the amendment its applicant asked the bank for, until the bank sends one */

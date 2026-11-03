@@ -230,7 +230,7 @@ Practice questions are investigated and brought to the owner as proposals; nothi
 | O10 | A document returned for correction: "Returned by Burgan Bank · present again by [the credit's last day to present]" | built on the work branch |
 | O11 | The agent's surrender card: the sentence once, in the lead step | built on the work branch |
 | O12 | The importer's space with its bank: "Finished" once the bank's part is done, no "Send more" | built on the work branch |
-| O13 | What each party waits on: the list of cases and screens to the owner first | to list |
+| O13 | Every screen shows the exact current status: what the party asked others for and still waits on (a document asked or sent back, the credit's amendment, the bank's financing decision, the broker named, a change to the order, a payment to confirm), dated. With nothing of its own to do the oldest leads; with a step of its own, a line each under it | built on the work branch |
 | O14 | No extra signing of the Murabaha grant or sale in Sila (M15); the Suggestions button stays | settled |
 | O15 | Brokers invite only: a broker opens no shipment for a client. Its desk leads with "Invite a client"; the client opens its own files and names its broker on them. Files a broker opened before carry on | built on the work branch |
 

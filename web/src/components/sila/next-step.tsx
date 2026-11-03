@@ -115,6 +115,12 @@ export function NextStep({ s, me, here, onSubmit, onRemind, onMessage, onOpen, o
         <div className="min-w-0">
           <h2 className="text-[15.5px] font-semibold leading-snug text-fg"><WithRefs text={plan.title} numbered />{plan.help && <TermHelp term={plan.help} className="ms-1" />}</h2>
           <p className="mt-1 text-[13.5px] leading-relaxed text-muted"><WithRefs text={tidy(plan.body)} numbered /></p>
+          {/* what else the party waits on, that it asked others for (the owner, 3 November: the exact current status) */}
+          {plan.also?.length ? (
+            <ul aria-label={tx("Also waiting", "بانتظار أيضاً")} className="mt-2 space-y-1 text-[13px] leading-snug text-muted">
+              {plan.also.map((x) => <li key={x} className="flex items-start gap-1.5"><Hourglass className="mt-px size-3.5 shrink-0 text-faint" aria-hidden />{x}</li>)}
+            </ul>
+          ) : null}
           {plan.auto && canSetDistribution(me.st, me.actor, s) && <AutoSend s={s} me={me} />}
         </div>
       </div>

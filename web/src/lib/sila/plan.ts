@@ -2,7 +2,7 @@ import { agencyDecides, deciders, isRefusal, outcomeName } from "./agency";
 import { endingOf, stepNow } from "./ending";
 import { afterFilingOn } from "./env";
 import { bankCalls, bankOpen, titleNextNow, actName, adviceDue, adviceLine, payByOf, requestName, adviceTotal, money, refIn, collectionDue, instructionWhat, maturityOf, returnFreeFrom, tenorText, unpaidInstruction, creditConfirmed, creditOf, DISPOSAL, examineBy, advancePending, heldBack, heldForAdvance, heldForCredit, heldForProforma, nextActs, presentationDue, presentBy, proformaPending, shortDue, shortList, shortOwed } from "./bank";
-import { fmtDate, kwDay, relDays } from "../format";
+import { fmtDate, fmtWhen, kwDay, relDays } from "../format";
 import { AGENT_NAME, CARRIAGE_TYPES, DOC, docOn, dueWords, hasAgent, incotermOf, POSTS, readField, sellerCarries, TRANSPORT_ITEMS } from "./catalog";
 import { sheetAs, whoTo } from "./guide";
 import { askedOnly, askersOf, cmpDate, BALANCE, billsAwaited, DAY, collectingOf, handable, handOf, deliveredAgainst, hasArrived, heldByBank, heldForBalance, isActionable, isClosed, isDeclared, isDueSoon, isLater, isOpen, isOverdue, askedRecently, orderOf, preparable, reusedHere, remindedToday as askedToday, ruleNote, waitsFor } from "./engine";
@@ -115,7 +115,8 @@ export type Action =
  * to send the file's documents on automatically, with whom they would go to.
  */
 /** `offline`: the step is taken outside Sila (at a counter, in another system), and Sila records what comes of it. */
-export type Plan = { tone: "do" | "wait" | "fix" | "done"; title: string; body: string; primary?: Action; secondary?: Action; help?: Term; auto?: true; offline?: true };
+/** `also`: what else the party waits on that the step doesn't say: what it asked others for on the file, one line each. */
+export type Plan = { tone: "do" | "wait" | "fix" | "done"; title: string; body: string; primary?: Action; secondary?: Action; help?: Term; auto?: true; offline?: true; also?: string[] };
 
 // the earliest deadline first; one not known yet (its dates aren't) last
 // (at the same date and step, the commercial invoice first: it says whether the packing list and the certificate of
@@ -136,10 +137,99 @@ function titleOnBalance(s: Shipment, to: Bi): Bi | undefined {
   return { en: `sends ${to.en} the original bills of lading`, ar: `ترسل ${to.ar} أصول سند الشحن` };
 }
 
+/**
+ * What a party asked another for on the file and still waits on, oldest first: a document asked or sent back for
+ * correction, its credit's amendment, its bank's financing decision, the broker it named, a change to the order, its
+ * payment confirmed. Each as the step would lead with it, and as one line under another step.
+ */
+type Ask = { at?: string; title: string; body: string; line: string; with?: string; seen: (text: string) => boolean };
+function asksOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Ask[] {
+  const st = me.st, mine = me.org.id;
+  if (s.cancelled) return [];
+  const name = (id?: string) => (id ? L(st.orgs[id]?.short ?? { en: id, ar: id }) : "");
+  const on = (at: string | undefined, en: string, ar: string) => (!at ? "" : kwDay(at) === kwDay(now) ? tx(`${en} today`, `${ar} اليوم`) : tx(`${en} ${fmtWhen(at, "en", now, false)}`, `${ar} في ${fmtWhen(at, "ar", now, false)}`));
+  /** the day, inside a sentence: "today", or "on 3 Nov" */
+  const onDay = (at: string) => (kwDay(at) === kwDay(now) ? tx("today", "اليوم") : tx(`on ${fmtWhen(at, "en", now, false)}`, `في ${fmtWhen(at, "ar", now, false)}`));
+  const has = (...words: string[]) => (text: string) => words.every((w) => !w || text.toLowerCase().includes(w.toLowerCase()));
+  const out: Ask[] = [];
+  const add = (at: string | undefined, title: string, body: string, when: string, withOrg: string | undefined, seen: Ask["seen"]) =>
+    out.push({ at, title, body, line: when ? `${title} · ${when}` : title, with: withOrg, seen });
+  const importerSide = mine === s.importer || mine === s.broker;
+  for (const i of s.checklist) {
+    if (i.owner === mine || !isOpen(i)) continue;
+    const label = L(i.label), the = lang === "en" ? `the ${lowerFirst(label)}` : label, who = name(i.owner);
+    // sent back for correction: on the importer's side, by it, its broker or Sila's checks; a bank's refusal in a
+    // presentation, by the bank (the importer's step says the bank refused them). A credit is amended, never corrected,
+    // below; an eBL is amended by its issuer in place
+    if (i.state === "needs_correction" && i.type !== "LC" && !(i.doc && st.docs[i.doc]?.ebl) && (i.bankReturn ? i.bankReturn === mine : importerSide)) {
+      const reason = i.reason ? L(i.reason).replace(/[.\s]+$/, "") : "";
+      add(i.returnedAt, tx(`Waiting for ${who} to correct ${the}`, `بانتظار تصحيح ${label} من ${who}`),
+        `${reason ? tx(`What to correct: ${reason}.`, `المطلوب تصحيحه: ${reason}.`) : ""} ${tx(`The file moves on once ${who} sends the corrected one.`, `يتقدّم الملف عندما يرسل ${who} النسخة المصحّحة.`)}`,
+        on(i.returnedAt, "returned", "أُعيد"), i.owner, has(label, who));
+      continue;
+    }
+    // asked by this party, beyond what the rules ask
+    if (i.state === "to_submit" && (i.asker === mine || (i.addedBy === "bank" && i.askedBy === mine)))
+      add(i.askedAt, tx(`Waiting for ${who} to send ${the}`, `بانتظار ${label} من ${who}`),
+        tx(`You asked ${who} for it${i.askedAt ? ` ${onDay(i.askedAt)}` : ""}. It comes to you once ${who} uploads it.`, `طلبتموه من ${who}${i.askedAt ? ` ${onDay(i.askedAt)}` : ""}، ويصلكم حين يرفعه.`),
+        on(i.askedAt, "asked", "طُلب"), i.owner, has(label, who));
+  }
+  if (mine === s.importer) {
+    // the amendment to its credit it asked its bank for
+    const lc = s.checklist.find((i) => i.type === "LC" && !!i.amendAsked);
+    if (lc?.amendAsked) {
+      const bank = name(lc.owner), reason = L(lc.amendAsked.reason).replace(/[.\s]+$/, "");
+      add(lc.amendAsked.at, tx(`Waiting for ${bank} to amend the letter of credit`, `بانتظار تعديل الاعتماد المستندي من ${bank}`),
+        `${tx(`You asked for: ${reason}.`, `طلبتم: ${reason}.`)} ${tx(`The credit stands as issued until ${name(s.exporter)} accepts the amendment.`, `يبقى الاعتماد كما صدر حتى يقبل ${name(s.exporter)} التعديل.`)}`,
+        on(lc.amendAsked.at, "asked", "طُلب"), lc.owner, (t) => /amend|تعديل/i.test(t));
+    }
+    // its bank's decision on the financing asked with the file
+    const f = s.financing;
+    if (f && !f.answer && s.bank) {
+      const bank = name(s.bank), kind = f.kind === "murabaha" ? tx("Murabaha", "المرابحة") : tx("the import loan against a trust receipt", "قرض الاستيراد مقابل إيصال الأمانة");
+      add(undefined, tx(`Waiting for ${bank} to decide on ${kind}`, `بانتظار قرار ${bank} بشأن ${kind}`),
+        tx(`${bank} grants or declines it under its own reference. If it has approved it already, add its approval letter here.`, `يمنحه ${bank} أو يعتذر عنه بمرجعه. وإن كان قد وافق عليه فأضيفوا خطاب موافقته هنا.`),
+        "", s.bank, (t) => /financ|murabaha|trust receipt|تمويل|مرابحة|إيصال الأمانة/i.test(t));
+    }
+    // the brokerage it named for the file, not on Sila yet or yet to answer
+    const b = s.awaitingBroker && !s.broker ? s.awaitingBroker : "";
+    if (b) {
+      const joined = !!st.orgs[b]?.member;
+      add(s.brokerAskedAt, joined ? tx(`Waiting for ${name(b)} to accept the file`, `بانتظار قبول ${name(b)} للملف`) : tx(`Waiting for ${name(b)} to register on Sila`, `بانتظار تسجيل ${name(b)} في صلة`),
+        joined ? tx(`${name(b)} becomes the file's broker once it accepts.`, `يصبح ${name(b)} مخلّص الملف عند قبوله.`) : tx(`Sila e-mailed ${name(b)} your invitation. Once it registers and accepts, it becomes the file's broker.`, `أرسلت صلة دعوتكم إلى ${name(b)} بالبريد. وعندما يسجّل ويقبل يصبح مخلّص الملف.`),
+        on(s.brokerAskedAt, "asked", "طُلب"), b, has(name(b)));
+    }
+    // its payment, marked sent, until the seller confirms it arrived
+    for (const [sent, got, what] of [[s.advanceSent, s.advanceReceived, "advance"], [s.balanceSent, s.balanceReceived, "balance"]] as const)
+      if (sent && !got) add(sent.at, what === "advance" ? tx(`Waiting for ${name(s.exporter)} to confirm your payment arrived`, `بانتظار تأكيد ${name(s.exporter)} وصول دفعتكم`) : tx(`Waiting for ${name(s.exporter)} to confirm the balance arrived`, `بانتظار تأكيد ${name(s.exporter)} وصول الرصيد`),
+        tx(`You marked it paid on ${fmtDate(sent.on, "en")}. ${name(s.exporter)} confirms once the money reaches its account.`, `علّمتموه مدفوعاً في ${fmtDate(sent.on, "ar")}. ويؤكده ${name(s.exporter)} عند وصول المبلغ إلى حسابه.`),
+        on(sent.at, "marked paid", "عُلّم مدفوعاً"), s.exporter, (t) => /payment|paid|balance|money|دفع|مدفوع|الرصيد|المبلغ/i.test(t));
+  }
+  // a change to the order, made after the supplier accepted it, until the supplier answers it
+  const ch = s.order?.change;
+  if (ch && importerSide)
+    add(ch.at, tx(`Waiting for ${name(s.exporter)} to answer the change to the order`, `بانتظار ردّ ${name(s.exporter)} على تعديل الطلب`),
+      tx(`The order stands as accepted until ${name(s.exporter)} accepts the change or declines it.`, `يبقى الطلب كما قُبل حتى يقبل ${name(s.exporter)} التعديل أو يعتذر عنه.`),
+      on(ch.at, "asked", "طُلب"), s.exporter, (t) => /change|تعديل/i.test(t));
+  return out.sort((x, y) => cmpDate(x.at, y.at));
+}
+
 export function planFor(s: Shipment, me: Me, now: number, words: Words): Plan {
   // (as it reads: one space between words and sentences, one full stop at the end of each)
   const read = (x: string) => tidy(x.replace(/ {2,}/g, " ").trim());
   let p = planWith(s, me, now, words);
+  // what the party asked others for and still waits on, where the step doesn't say it already: with nothing of its own
+  // to do, the oldest leads; with a step of its own, a line each under it (the owner, 3 November: each screen shows
+  // exactly where the file stands, so the next step is clear)
+  const asks = asksOf(s, me, now, words).filter((x) => !x.seen(`${p.title} ${p.body}`));
+  if (asks.length && (p.tone === "do" || p.tone === "fix")) p = { ...p, also: asks.map((x) => read(x.line)) };
+  else if (asks.length) {
+    const [first, ...rest] = asks;
+    const write = first.with && first.with !== me.org.id && me.st.orgs[first.with] && reachable(me.st, me.st.orgs[first.with], s)
+      ? { kind: "message" as const, org: first.with, label: words.tx(`Message ${words.L(me.st.orgs[first.with].short)}`, `راسلوا ${words.L(me.st.orgs[first.with].short)}`) } : undefined;
+    p = { tone: "wait", title: first.title, body: first.body, ...(write ? { primary: write } : p.primary ? { primary: p.primary } : {}), ...(p.auto ? { auto: true as const } : {}),
+      also: [...rest.map((x) => read(x.line)), ...(p.tone === "wait" ? [read(p.title)] : [])] };
+  }
   // under Murabaha the importer took delivery against the bank's shipping guarantee as its agent: whatever it does next
   // (the delivery order to customs, the declaration), the goods are the bank's until it sells them (the owner, 3 November)
   if (me.org.id === s.importer && collectedForBank(s) && p.tone === "do" && !/Murabaha|مرابحة/.test(p.title)) {
