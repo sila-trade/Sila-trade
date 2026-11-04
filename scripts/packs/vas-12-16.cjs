@@ -333,7 +333,7 @@ const SELECT13 = {
       ["Proforma: number, date, the lines, currency, delivery terms", `PI-FWZ-26-0441, ${day(S13.dates.pi)}, as printed`],
       ["Proforma: the seller's bank, SWIFT code, account", `Najd Commercial Bank, NJCBSARI, ${SUPPLIER.bank.account}`],
       ["Vas & co: Your payment, I have paid", "Paid on: the day you open the file (no document)"],
-      ["Fawaz & co: Confirm the payment arrived", "The same day, then \"It covers all I asked\""],
+      ["Fawaz & co: Confirm the payment arrived", "The same day, then \"It is the whole price\""],
       ...linesRows(S13, (l) => `batch ${l.batch}, made ${day(l.produced)}, best before ${day(l.expires)}`),
       ["Health certificate: number, reference to verify it, latest production, batches", `v1 ${S13.health.number}, ${S13.health.verify}, ${day("2026-10-08")}, VV-2610-B and VV-2601-T; corrected ${S13.health.fixed.number}, ${S13.health.fixed.verify}, the same date, VV-2610-B and VV-2610-T`],
       ["Halal certificate", `${S13.halal.number}, ${S13.halal.body}`],
@@ -413,7 +413,7 @@ const SELECT16 = {
       ["Proforma: number, date, the lines, currency, delivery terms", `PI-FWZ-26-0444, ${day(S16.dates.pi)}, as printed`],
       ["Proforma: the seller's bank, SWIFT code, account", `Najd Commercial Bank, NJCBSARI, ${SUPPLIER.bank.account}`],
       ["Transfer confirmation: account paid into, as the transfer names it", `v1 ${OTHER_ACCOUNT.account}; corrected ${SUPPLIER.bank.account}`],
-      ["Fawaz & co: Confirm the payment arrived", "The day you open the file, then \"It covers all I asked\""],
+      ["Fawaz & co: Confirm the payment arrived", "The day you open the file, then \"It is the whole price\""],
       ...linesRows(S16),
       ["Bill of lading", `${S16.bl}, container ${S16.container} (its check digit holds), ${S16.vessel} ${S16.voyage}; consignee Vas & co; arriving ${day(S16.dates.eta)}`],
       ["Before 05", "The delivery order comes once the goods have arrived: on the file, Change dates, arrival today"],
@@ -459,7 +459,7 @@ Fawaz & co, Al Sulay Industrial Area, Street 112, Riyadh, Saudi Arabia. Contact 
 
 - **Goods:** 13,000 kg frozen chicken breasts (020714000015) and 11,000 kg thighs (020714000016) from ${S13.producer.name} (${S13.producer.sif}). USD ${num(S13.total)}, CFR Shuwaikh Port.
 - **Shipment:** ${num(S13.packages, 0)} cartons, ${num(S13.gross, 0)} kg, one 40' reefer ${S13.container}; B/L ${S13.bl}.
-- **Payment:** in full before shipment. Press **I have paid** with the day; upload nothing. Fawaz & co then presses **Confirm the payment arrived** and **It covers all I asked**, and is asked for its shipping documents.
+- **Payment:** in full before shipment. Press **I have paid** with the day; upload nothing. Fawaz & co then presses **Confirm the payment arrived** and **It is the whole price**, and is asked for its shipping documents.
 - **Defect:** the health certificate names batch VV-2601-T; the packing list's batches are VV-2610-B and VV-2610-T. "Health certificate is for these goods" fails. Send \`04 Health certificate (corrected)\`.
 - **Yours:** the line's reefer temperature record (Sila asks the importer for it), and the delivery order.
 

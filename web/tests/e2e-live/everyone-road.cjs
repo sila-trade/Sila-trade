@@ -64,7 +64,7 @@ let t;
   } else ok(false, `the importer has no transfer confirmation to upload: ${(await main(col)).split("\n").slice(0, 30).join(" / ")}`);
   await sp.goto("about:blank"); await sp.goto(`${B}/request/?t=${tok(sup)}`); await sp.waitForTimeout(1800); await acceptOrder(sp);
   const arrived = sp.getByRole("button", { name: /^Confirm the payment arrived$/ });
-  if (await arrived.count()) { await arrived.click(); await sp.waitForTimeout(300); await sp.locator("#payment").getByRole("button", { name: /^It covers all I asked$/ }).click(); await sp.waitForTimeout(1200); }
+  if (await arrived.count()) { await arrived.click(); await sp.waitForTimeout(300); await sp.locator("#payment").getByRole("button", { name: /^It is the whole price$/ }).click(); await sp.waitForTimeout(1200); }
   const paid = await until(col, (st) => !!st.shipments.find((x) => x.id === fileId)?.advanceReceived);
   ok(!!paid.shipments.find((x) => x.id === fileId)?.advanceReceived, "the supplier confirms the payment arrived: it is asked for its shipping documents now");
   // the forwarder is asked now too, on its own link

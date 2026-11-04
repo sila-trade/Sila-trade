@@ -2118,10 +2118,19 @@
    ]
   },
   {
-   "en": "{name}: accepted draft returned to the presenter · {file}",
-   "ar": "{name}: أُعيدت الكمبيالة المقبولة إلى مقدّمها · {file}",
+   "en": "{name}: accepted draft returned to the seller · {file}",
+   "ar": "{name}: أُعيدت الكمبيالة المقبولة إلى البائع · {file}",
    "to": [
-    "importer",
+    "importer"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "{name}: accepted draft returned to you · {file}",
+   "ar": "{name}: أُعيدت الكمبيالة المقبولة إليكم · {file}",
+   "to": [
     "supplier"
    ],
    "mail": [
@@ -2184,6 +2193,26 @@
    "ar": "{name}: أُعيدت المستندات إلى مقدّمها · {file}",
    "to": [
     "importer",
+    "supplier"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "{name}: documents returned to the seller · {file}",
+   "ar": "{name}: أُعيدت المستندات إلى البائع · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "{name}: documents returned to you · {file}",
+   "ar": "{name}: أُعيدت المستندات إليكم · {file}",
+   "to": [
     "supplier"
    ],
    "mail": [

@@ -102,13 +102,22 @@ export function RequirementSheet({ s, me, itemKey, onClose, onSubmit, onRemind, 
   };
   // an approval is the agency's to issue: the file takes the one issued, nothing about the application
   const agency = L(agencyOf(it) ?? { en: "the agency", ar: "الجهة" });
+  // an eBL file's bill: issued here by the line, never fetched and uploaded (the supplier names the line, where it holds
+  // the item); its holder surrenders it for the delivery order
+  const eblHere = it.type === "BL" && s.billKind === "ebl";
+  if (eblHere) GETS.BL = it.owner === s.line
+    ? v("issue the eBL here once the goods are on board", "أصدروا سند الشحن الإلكتروني هنا بعد شحن البضاعة على متن السفينة", "issues the eBL here once the goods are on board", "يصدر سند الشحن الإلكتروني هنا بعد شحن البضاعة على متن السفينة")
+    : v("name the shipping line, which issues the eBL here once the goods are on board", "سمّوا الخط الملاحي الذي يصدر سند الشحن الإلكتروني هنا بعد شحن البضاعة على متن السفينة", "names the shipping line, which issues the eBL here once the goods are on board", "يسمّي الخط الملاحي الذي يصدر سند الشحن الإلكتروني هنا بعد شحن البضاعة على متن السفينة");
+  // (what follows getting it: submitting it here, except an eBL, issued here)
+  const submit = eblHere ? { you: "", youAr: "", they: "", theyAr: "" } : { you: " and submit it here", youAr: " ثم قدّموا المستند هنا", they: " and submits it here", theyAr: " ثم يقدّم المستند هنا" };
   const how = GETS[it.type] ?? (isApproval(it.type) ? v(`get it from ${agency}`, `احصلوا عليه من ${agency}`, `gets it from ${agency}`, `يحصل عليه من ${agency}`) : v("get it", "احصلوا عليه", "provides it", "يقدّمه"));
   // who uses it next, and for what
   const brokerIsMe = s.broker === me.org.id;
   const uses: Partial<Record<string, string>> = {
     // a sea waybill or a bill surrendered at origin is never handed in: the agent releases on the consignee's identity or
     // the origin office's word
-    BL: s.billKind === "swb" || s.originals?.how === "telex" ? tx(`The shipping agent gives the delivery order against ${against.en}`, `يصدر الوكيل الملاحي إذن التسليم مقابل ${against.ar}`)
+    BL: eblHere ? tx("Surrendered to the shipping agent for the delivery order", "تُسلَّم للوكيل الملاحي مقابل إذن التسليم")
+      : s.billKind === "swb" || s.originals?.how === "telex" ? tx(`The shipping agent gives the delivery order against ${against.en}`, `يصدر الوكيل الملاحي إذن التسليم مقابل ${against.ar}`)
       : brokerIsMe ? tx("You present it to the shipping agent for the delivery order", "تقدّمونها للوكيل الملاحي مقابل إذن التسليم") : tx(`${brokerName} presents it to the shipping agent for the delivery order`, `يقدّمها ${brokerName} للوكيل الملاحي مقابل إذن التسليم`),
     EBL: tx("Surrendered to the shipping agent for the delivery order", "تُسلَّم للوكيل الملاحي مقابل إذن التسليم"),
     DO: brokerIsMe ? tx("You declare with it in the customs system. The goods are collected from the port with it", "تقدّمون البيان بموجبه في النظام الجمركي، وتُستلم البضاعة من الميناء بموجبه") : tx(`${brokerName} declares with it in the customs system. The goods are collected from the port with it`, `يقدّم ${brokerName} البيان بموجبه في النظام الجمركي، وتُستلم البضاعة من الميناء بموجبه`),
@@ -148,7 +157,7 @@ export function RequirementSheet({ s, me, itemKey, onClose, onSubmit, onRemind, 
 
   const steps: { text: string; when?: string; state: StepState }[] = appoint ? appointSteps : [
     {
-      text: it.fromPapers ? tx("Attached from company papers", "أُرفقت من أوراق الشركة") : mine ? tx(`You ${how.you} and submit it here`, `${how.you} ثم قدّموا المستند هنا`) : tx(`${ownerName} ${how.they} and submits it here`, `${ownerName} ${how.they} ثم يقدّم المستند هنا`),
+      text: it.fromPapers ? tx("Attached from company papers", "أُرفقت من أوراق الشركة") : mine ? tx(`You ${how.you}${submit.you}`, `${how.you}${submit.youAr}`) : tx(`${ownerName} ${how.they}${submit.they}`, `${ownerName} ${how.they}${submit.theyAr}`),
       when: doc ? day(doc.at) : later && after ? after : later && from ? tx(`from ${day(from)}`, `من ${day(from)}`) : it.dueAt ? tx(`by ${day(it.dueAt)}`, `بحلول ${day(it.dueAt)}`) : undefined,
       state: doc ? "done" : later ? "next" : "now",
     },
@@ -167,9 +176,9 @@ export function RequirementSheet({ s, me, itemKey, onClose, onSubmit, onRemind, 
     ? (it.state === "in_review" ? tx(`Sent${doc ? ` ${day(doc.at)}` : ""}. A field to confirm by the sender.`, `أُرسل${doc ? ` ${day(doc.at)}` : ""}، وبانتظار تأكيد المرسل لحقل فيه.`) : doc ? tx(`Sent ${day(doc.at)}.`, `أُرسل ${day(doc.at)}.`) : "")
     : mine
       ? it.state === "needs_correction" ? reusedHere(s, it) ? tx("Returned to you: it is on another file. Send the one issued for this shipment.", "أُعيد إليكم لأنه في ملف آخر. أرسلوا المستند الصادر لهذه الشحنة.") : tx("Returned to you. Send a corrected version.", "أُعيد إليكم. أرسلوا نسخة مصحّحة.")
-        : later && after ? tx(`Your step, ${after}: ${how.you} and submit it${by.en}.`, `خطوتكم، ${after}: ${how.you} ثم قدّموا المستند${by.ar}.`)
-        : later ? tx(`Your step, from ${from ? day(from) : day(it.dueAt)}: ${how.you} and submit it.`, `خطوتكم، من ${from ? day(from) : day(it.dueAt)}: ${how.you} ثم قدّموا المستند.`)
-          : tx(`Your step: ${how.you} and submit it${by.en}.`, `خطوتكم: ${how.you} ثم قدّموا المستند${by.ar}.`)
+        : later && after ? tx(`Your step, ${after}: ${how.you}${submit.you.replace(" here", "")}${by.en}.`, `خطوتكم، ${after}: ${how.you}${submit.youAr.replace(" هنا", "")}${by.ar}.`)
+        : later ? tx(`Your step, from ${from ? day(from) : day(it.dueAt)}: ${how.you}${submit.you.replace(" here", "")}.`, `خطوتكم، من ${from ? day(from) : day(it.dueAt)}: ${how.you}${submit.youAr.replace(" هنا", "")}.`)
+          : tx(`Your step: ${how.you}${submit.you.replace(" here", "")}${by.en}.`, `خطوتكم: ${how.you}${submit.youAr.replace(" هنا", "")}${by.ar}.`)
       : it.state === "needs_correction" ? tx(`Returned to ${ownerName} for correction. There is nothing for you to do until it is corrected.`, `أُعيد إلى ${ownerName} للتصحيح. لا شيء مطلوب منكم حتى تصحيحه.`)
         : later ? tx(`${ownerName} submits it ${after ?? (from ? `from ${day(from)}` : by.en.trim() || "once the dates are known")}. There is nothing for you to do until then.`, `يقدّم ${ownerName} المستند ${after ?? (from ? `من ${day(from)}` : by.ar.trim() || "عند تحديد المواعيد")}. لا شيء مطلوب منكم حتى ذلك الحين.`)
           : isOverdue(it, now) ? tx(`It was due from ${ownerName} on ${day(it.dueAt)}. Send a reminder.`, `كان موعده من ${ownerName} في ${day(it.dueAt)}. أرسلوا تذكيراً.`)

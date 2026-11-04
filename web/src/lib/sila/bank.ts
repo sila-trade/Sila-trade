@@ -398,7 +398,8 @@ export const BANK_ACT: Record<BankActKind, { name: Bi; lc?: Bi; cad?: Bi; da?: B
   released: { name: b("Documents released to the importer", "أُفرج عن المستندات للمستورد"), cad: b("Paid, documents released to the importer", "سُدّدت وأُفرج عن المستندات للمستورد") },
   accepted: { name: b("Draft accepted, documents released to the importer", "قُبلت الكمبيالة وأُفرج عن المستندات للمستورد") },
   unpaid: { name: b("Not paid by the importer", "لم يسدّد المستورد"), da: b("Draft not accepted by the importer", "لم يقبل المستورد الكمبيالة") },
-  returned: { name: b("Documents returned to the presenter", "أُعيدت المستندات إلى مقدّمها") },
+  // (a credit's go back to the presenter, UCP 600 Art. 16; a collection's, unpaid, to the seller who sent them, URC 522 Art. 26)
+  returned: { name: b("Documents returned to the presenter", "أُعيدت المستندات إلى مقدّمها"), cad: b("Documents returned to the seller", "أُعيدت المستندات إلى البائع") },
   // (paid at maturity, or before it: the drawee may pay an accepted draft early)
   paid: { name: b("Draft paid", "سُدّدت الكمبيالة") },
   dishonoured: { name: b("Draft not paid at maturity", "لم تُسدَّد الكمبيالة في موعد استحقاقها") },
@@ -561,7 +562,7 @@ export const actName = (s: Pick<Shipment, "payment" | "collection">, k: BankActK
   // honoured after a refusal: on the applicant's waiver, which the bank accepted (UCP 600 Art. 16 (b))
   k === "complying" && s.payment === "lc" && acts?.some((x) => x.kind === "discrepant") ? b("Honoured on the applicant's waiver", "سُدّدت بناءً على تنازل طالب الاعتماد")
     // unpaid at maturity, what goes back is the accepted draft: the documents went to the drawee on its acceptance (URC 522 Art. 7)
-    : k === "returned" && acts?.some((x) => x.kind === "dishonoured") ? b("Accepted draft returned to the presenter", "أُعيدت الكمبيالة المقبولة إلى مقدّمها")
+    : k === "returned" && acts?.some((x) => x.kind === "dishonoured") ? b("Accepted draft returned to the seller", "أُعيدت الكمبيالة المقبولة إلى البائع")
     : (s.payment === "cad" ? (s.collection === "da" ? BANK_ACT[k].da : undefined) ?? BANK_ACT[k].cad : BANK_ACT[k].lc) ?? BANK_ACT[k].name;
 
 /**

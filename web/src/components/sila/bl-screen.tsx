@@ -158,6 +158,8 @@ function Editor({ s, st, org, person }: { s: Shipment; st: State; org: string; p
   const set = (p: Partial<BlForm>) => { edited.current = true; setF((x) => ({ ...x, ...p })); setSaved(false); };
   const shipper = L(st.orgs[bl.shipper]?.short ?? { en: "", ar: "" });
   const amending = !!bl.doc && bl.state === "draft";
+  // (who asked for the amendment: the eBL's holder now, by name)
+  const asker = bl.doc ? st.orgs[st.docs[bl.doc]?.ebl?.holder ?? ""]?.short : undefined;
   const editable = bl.state === "draft" || bl.state === "changes";
   // the approved draft as it will be issued: with the day on board the issuer states at issue
   const shown = !editable && !amending && boarded !== bl.onBoard ? { ...f, onBoard: boarded ?? f.onBoard } : f;
@@ -171,7 +173,7 @@ function Editor({ s, st, org, person }: { s: Shipment; st: State; org: string; p
     : bl.state === "changes" ? tx(`${shipper} asked for a change${lastNote ? `: "${lastNote.text}"` : ""}. Edit and send it again.`, `طلب ${shipper} تعديلاً${lastNote ? `: «${lastNote.text}»` : ""}. عدّلوها وأرسلوها مجدداً.`)
     : bl.state === "approved" ? tx(`${shipper} approved the draft. Choose how to issue it.`, `اعتمد ${shipper} المسودة. اختاروا طريقة الإصدار.`)
     : bl.state === "issued" ? tx(`Issued ${{ ebl: bl.toOrder ? "as an eBL to order" : "as a straight eBL", swb: "as a sea waybill", paper: "on paper" }[bl.kind ?? "ebl"]} on ${fmtDate(issuedDoc?.at ?? "", "en")}.${issuedDoc?.ebl ? (issuedDoc.ebl.state === "surrendered" ? ` Surrendered to ${L(st.orgs[issuedDoc.ebl.holder]?.short ?? { en: "", ar: "" })} for delivery.` : ` Held by ${L(st.orgs[issuedDoc.ebl.holder]?.short ?? { en: "", ar: "" })}.`) : ""}`, `صدرت ${kindOf(bl.kind ?? "ebl").name} في ${fmtDate(issuedDoc?.at ?? "", "ar")}.${issuedDoc?.ebl ? (issuedDoc.ebl.state === "surrendered" ? ` وسُلّمت إلى ${L(st.orgs[issuedDoc.ebl.holder]?.short ?? { en: "", ar: "" })} لاستلام البضاعة.` : ` لدى ${L(st.orgs[issuedDoc.ebl.holder]?.short ?? { en: "", ar: "" })}.`) : ""}`)
-    : amending ? tx(`The holder asked for a change${bl.amend ? `: "${bl.amend.text.replace(/[.\s]+$/, "")}."` : "."} Make it below and reissue the eBL as version ${bl.version + 1}, or decline it and say why.`, `طلب الحامل تعديلاً${bl.amend ? `: «${bl.amend.text.replace(/[.\s]+$/, "")}».` : "."} أجروه أدناه وأعيدوا إصدار السند بالإصدار ${bl.version + 1}، أو اعتذروا عنه مع ذكر السبب.`)
+    : amending ? tx(`${asker?.en ?? "The holder"} asked for this change${bl.amend ? `: "${bl.amend.text.replace(/[.\s]+$/, "")}."` : "."} Make it below and reissue the eBL as version ${bl.version + 1}, or decline it and say why.`, `طلب ${asker?.ar ?? "الحامل"} هذا التعديل${bl.amend ? `: «${bl.amend.text.replace(/[.\s]+$/, "")}».` : "."} أجروه أدناه وأعيدوا إصدار السند بالإصدار ${bl.version + 1}، أو اعتذروا عنه مع ذكر السبب.`)
     : tx(`Draft${bl.source === "pdf" ? ", read from your PDF" : ""}. Check it, add the vessel, containers and seals, then send it to ${shipper} to check.`, `مسودة${bl.source === "pdf" ? " مقروءة من ملفكم" : ""}. راجعوها وأضيفوا السفينة والحاويات والأختام ثم أرسلوها إلى ${shipper} للمراجعة.`));
 
   return (

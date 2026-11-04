@@ -21,7 +21,7 @@ import { useTx } from "./bits";
  * 1 November). Sila asks for no figure: how much, and when, are the sale's own terms.
  *
  * The seller makes and ships once the money is in its account, and says so here with the day it arrived — whether the
- * transfer confirmation is in or not. It says then whether that settles what it asked or part of the price is still
+ * transfer confirmation is in or not. It says then whether that is the whole price or part of the price is still
  * owed; paid in part, the balance the same way once the goods have shipped, and the title goes on it. Once confirmed,
  * one line.
  */
@@ -41,7 +41,7 @@ export function AdvancePayment({ s, me }: { s: Shipment; me: Me }) {
       {open && settles && <p className="mt-3 text-[13px] text-muted">{tx(settles.en, settles.ar)}</p>}
       <div className="mt-3 flex flex-wrap gap-2">
         {open ? <>
-          <button disabled={bad} onClick={() => { done(day()); setOpen(false); }} className={btn.primary}>{settles ? tx("It covers all I asked", "تغطي كل ما طلبته") : tx("Confirm", "تأكيد")}</button>
+          <button disabled={bad} onClick={() => { done(day()); setOpen(false); }} className={btn.primary}>{settles ? tx("It is the whole price", "هي كامل الثمن") : tx("Confirm", "تأكيد")}</button>
           {settles && <button disabled={bad} onClick={() => { confirmPayment(me.actor, s.id, day(), true); setOpen(false); }} className={btn.ghost}>{tx("Part of the price is still owed", "ما زال جزء من الثمن مستحقاً")}</button>}
           <button onClick={() => setOpen(false)} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>
         </> : <button onClick={() => setOpen(true)} className={btn.primary}>{tx(cta.en, cta.ar)}</button>}
@@ -102,8 +102,8 @@ export function AdvancePayment({ s, me }: { s: Shipment; me: Me }) {
         : s.advanceSent ? tx(`${imp} says it paid on ${fmtDate(s.advanceSent.on, "en")}. ${after}`, `يذكر المستورد ${imp} أنه دفع في ${fmtDate(s.advanceSent.on, "ar")}. ${after}`)
         : after}</p>
       {ask(kwDay(s.createdAt), (x) => confirmPayment(me.actor, s.id, x), { en: "Confirm the payment arrived", ar: "أكّدوا وصول الدفعة" },
-        { en: "Does this payment cover all you asked before shipment? Or is part of the price still owed, to be paid against a copy of the transport document once the goods ship?",
-          ar: "هل تغطي هذه الدفعة كل ما طلبتموه قبل الشحن؟ أم ما زال جزء من الثمن مستحقاً، يُدفع مقابل نسخة من مستند النقل بعد الشحن؟" })}
+        { en: "Is this the whole price? Or is part of the price still owed, to be paid against a copy of the transport document once the goods ship?",
+          ar: "هل هذه الدفعة هي كامل الثمن؟ أم ما زال جزء من الثمن مستحقاً، يُدفع مقابل نسخة من مستند النقل بعد الشحن؟" })}
     </Card>
   );
 }

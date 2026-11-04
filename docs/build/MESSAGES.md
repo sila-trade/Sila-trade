@@ -293,7 +293,7 @@ for the file's particulars.
 |---|---|---|
 | {name} asks you to send its documents · {file} | تطلب منكم {name} إرسال مستنداتها · {file} | documents_asked |
 
-## To the importer (209)
+## To the importer (210)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -371,9 +371,10 @@ for the file's particulars.
 | {name} sold you the goods under Murabaha · {file} | باعكم {name} البضاعة مرابحةً · {file} | update |
 | {name} took up the documents on your waiver · {file} | قبل {name} المستندات بناءً على تنازلكم · {file} | presented |
 | {name} was removed from {name} · {file} | أُزيلت {name} من {name} · {file} | update |
-| {name}: accepted draft returned to the presenter · {file} | {name}: أُعيدت الكمبيالة المقبولة إلى مقدّمها · {file} | update |
 | {name}: documents released to you · {file} | {name}: أُفرج عن المستندات إليكم · {file} | update |
 | {name}: documents returned to the presenter · {file} | {name}: أُعيدت المستندات إلى مقدّمها · {file} | update |
+| {name}: documents returned to the seller · {file} | {name}: أُعيدت المستندات إلى البائع · {file} | update |
+| {name}: accepted draft returned to the seller · {file} | {name}: أُعيدت الكمبيالة المقبولة إلى البائع · {file} | update |
 | {name}: draft accepted, documents released to you · {file} | {name}: قُبلت الكمبيالة وأُفرج عن المستندات إليكم · {file} | update |
 | {name}: draft not accepted by you · {file} | {name}: لم تقبل الكمبيالة · {file} | update |
 | {name}: draft not paid at maturity · {file} | {name}: لم تُسدَّد الكمبيالة في موعد استحقاقها · {file} | decision, update |
@@ -574,7 +575,7 @@ for the file's particulars.
 | The goods changed: revise the draft bill of lading · {file} | تغيّرت البضاعة: عدّلوا مسودة بوليصة الشحن · {file} | bill_of_lading |
 | The goods changed: revise the draft sea waybill · {file} | تغيّرت البضاعة: عدّلوا مسودة البوليصة البحرية غير القابلة للتداول · {file} | bill_of_lading |
 
-## To the supplier (116)
+## To the supplier (117)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -628,11 +629,12 @@ for the file's particulars.
 | {name} waives the discrepancies · {file} | تتنازل {name} عن أوجه عدم المطابقة · {file} | bank_act, decision |
 | {name} was removed from {name} · {file} | أُزيلت {name} من {name} · {file} | update |
 | {name} withdrew its change to the order · {file} | سحبت {name} التغيير في طلبها · {file} | update |
-| {name}: accepted draft returned to the presenter · {file} | {name}: أُعيدت الكمبيالة المقبولة إلى مقدّمها · {file} | update |
 | {name}: complying presentation, honoured · {file} | {name}: تقديم مطابق، يُسدَّد · {file} | update |
 | {name}: documents not as listed · {file} | {name}: مستندات لم ترد كما في القائمة · {file} | correction |
 | {name}: documents released to the importer · {file} | {name}: أُفرج عن المستندات للمستورد · {file} | update |
 | {name}: documents returned to the presenter · {file} | {name}: أُعيدت المستندات إلى مقدّمها · {file} | update |
+| {name}: documents returned to you · {file} | {name}: أُعيدت المستندات إليكم · {file} | update |
+| {name}: accepted draft returned to you · {file} | {name}: أُعيدت الكمبيالة المقبولة إليكم · {file} | update |
 | {name}: draft accepted, documents released to the importer · {file} | {name}: قُبلت الكمبيالة وأُفرج عن المستندات للمستورد · {file} | update |
 | {name}: draft not accepted by the importer · {file} | {name}: لم يقبل المستورد الكمبيالة · {file} | decision |
 | {name}: draft not paid at maturity · {file} | {name}: لم تُسدَّد الكمبيالة في موعد استحقاقها · {file} | decision, update |

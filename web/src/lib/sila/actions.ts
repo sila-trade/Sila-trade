@@ -4673,11 +4673,11 @@ function answerPresentation(st: State, a: Actor, shipId: string, setId: string, 
     settle: b(`On ${when.en}${theirs.en}. Release the documents once it has settled with you, and record it.`, `في ${when.ar}${theirs.ar}. أفرجوا عن المستندات بعد تسويتها معكم، وسجّلوا ذلك.`),
     maturity: b(`On ${when.en}${theirs.en}. Once the funds are with you, record the payment and remit the proceeds.`, `في ${when.ar}${theirs.ar}. بعد وصول المبلغ إليكم سجّلوا السداد وحوّلوا الحصيلة.`),
   }[ask];
-  const unpaid = ask === "maturity" ? b("not paid at maturity", "غير مسددة عند الاستحقاق") : ask === "accept" ? b("not accepted", "غير مقبولة") : b("unpaid", "غير مسددة");
+  const unpaid = ask === "maturity" ? b("the draft as not paid at maturity", "الكمبيالة غير مسددة عند الاستحقاق") : ask === "accept" ? b("the draft as not accepted", "الكمبيالة غير مقبولة") : b("the documents as unpaid", "المستندات غير مسددة");
   addEvent(s, t, b(`${said.en}${pay ? "" : `: ${reason.trim()}`}`, `${said.ar}${pay ? "" : `: ${reason.trim()}`}`), nameOf(st, a), "banks");
   notify(st, wsOf(st, set.to!), set.to!, pay ? b(`${head.en} · ${s.id}`, `${head.ar} · ${s.id}`) : b(`${said.en} · ${s.id}`, `${said.ar} · ${s.id}`),
     pay ? then
-      : b(`${owns(imp.en)} reason: ${reason.trim().replace(/[.\s]+$/, "")}. Record the documents as ${unpaid.en}, with your reference. ${seller.en} is then told, with this reason.`, `سبب ${imp.ar}: ${reason.trim().replace(/[.\s]+$/, "")}. سجّلوا المستندات ${unpaid.ar} بمرجعكم، فيُبلَّغ ${seller.ar} بهذا السبب.`),
+      : b(`${owns(imp.en)} reason: ${reason.trim().replace(/[.\s]+$/, "")}. Record ${unpaid.en}, with your reference. ${seller.en} is then told, with this reason.`, `سبب ${imp.ar}: ${reason.trim().replace(/[.\s]+$/, "")}. سجّلوا ${unpaid.ar} بمرجعكم، فيُبلَّغ ${seller.ar} بهذا السبب.`),
     fileHref(wsOf(st, set.to!), s.id), { mail: "bank_act" });
   audit(st, a, "trade", b(`Answered its bank on ${set.id}: ${said.en}`, `أجاب بنكه على ${set.id}: ${said.ar}`));
 }
