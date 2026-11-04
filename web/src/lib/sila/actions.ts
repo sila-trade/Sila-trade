@@ -19,7 +19,7 @@ import { handChecks, highOn, reviewOf, reviewSummary } from "./review";
 import { PERIODS } from "./periods";
 import { bankAsks } from "./credit";
 import { dutyOnFiling } from "./filing";
-import { actName, actTo, eblWithPresentation, titleNextNow, docsWithBank, advancePending, BEFORE_PAYMENT, heldBack, heldForAdvance, heldForProforma, proformaPending, adviceLine, adviceTotal, requestName, refIn, dueFrom, instructionWhat, unpaidAdvice, unpaidInstruction, returnFreeFrom, UNPAID_WAIT_DAYS, againstTerms, BANK_DOCS, bankCalls, bankSetDocs, collectionDue, importerAsk, maturityFrom, maturityOf, tenorText, DISPOSAL, examineBy, notForBank, creditAsks, creditConfirmed, creditOf, heldForCredit, nextActs, presentBy, presentationDue, awaitingOriginals, shortDue, shortList, shortOwed, financedBy } from "./bank";
+import { actName, actTo, inDue, eblWithPresentation, titleNextNow, docsWithBank, advancePending, BEFORE_PAYMENT, heldBack, heldForAdvance, heldForProforma, proformaPending, adviceLine, adviceTotal, requestName, refIn, dueFrom, instructionWhat, unpaidAdvice, unpaidInstruction, returnFreeFrom, UNPAID_WAIT_DAYS, againstTerms, BANK_DOCS, bankCalls, bankSetDocs, collectionDue, importerAsk, maturityFrom, maturityOf, tenorText, DISPOSAL, examineBy, notForBank, creditAsks, creditConfirmed, creditOf, heldForCredit, nextActs, presentBy, presentationDue, awaitingOriginals, shortDue, shortList, shortOwed, financedBy } from "./bank";
 import { atBank, kwBank, reservedEmail, TEST_BANK } from "./banks";
 import { type BriefFigures, monthName } from "./brief";
 import { isAdmin, isLicensed } from "./roles";
@@ -4041,9 +4041,11 @@ function bankAct(st: State, a: Actor, s: Shipment, setId: string, kind: BankActK
   // a collection's part ends once the proceeds are remitted to the seller (URC 522, Art. 16), or with the documents
   // returned unpaid or the draft dishonoured
   if (set.to === s.bank && s.payment === "cad" && (kind === "remitted" || kind === "returned" || (kind === "delivered" && !set.instruction?.against))) s.bankSettled = t;
-  // released to another party on the seller's instruction: the goods consigned to the bank go to it too
+  // released on the seller's instruction: the goods consigned to the bank go with the documents. To the importer itself,
+  // it has the documents now, as on payment, and its broker declares from them
   const handed = kind === "delivered" && set.instruction?.kind === "deliver" ? set.instruction : undefined;
-  if (handed?.to) bankReleased(st, s, a, ref.trim(), handed.to);
+  if (handed?.drawee) { bankReleased(st, s, a, ref.trim()); if (set.to === s.bank) tellBrokerIfReady(st, s, a.org); }
+  else if (handed?.to) bankReleased(st, s, a, ref.trim(), handed.to);
   // a collection presented to the importer: it hears the bank's advice at once, with the documents (URC 522 Art. 5, 6:
   // the presenting bank presents the documents to the drawee in the form received)
   const presenting = kind === "presented" && s.payment === "cad" && !!st.orgs[s.importer];
@@ -4061,8 +4063,14 @@ function bankAct(st: State, a: Actor, s: Shipment, setId: string, kind: BankActK
         `${ref.trim() ? `المرجع ${ref.trim()}.` : ""}${why ? ` ${orgName(st, s.importer).ar}: ${why.replace(/[.\s]+$/, "")}.` : ""} أعطوا ${bank.ar} تعليماتكم: ${options.ar}. وإن لم تصله تعليماتكم بحلول ${untilAr} فله إعادة المستندات.`.trim()),
       `${fileHref(wsOf(st, s.exporter), s.id).replace("/shipment/?id=", "/bank-set/?id=")}&set=${set.id}`, { mail: "decision" });
   }
+  // released to the importer itself: it hears it has the documents (and the goods), on the seller's word
+  if (handed?.drawee && st.orgs[s.importer])
+    notify(st, wsOf(st, s.importer), s.importer, b(`${bank.en} released the documents to you · ${s.id}`, `أفرج ${bank.ar} عن المستندات إليكم · ${s.id}`),
+      b(`On ${owns(orgName(st, s.exporter).en)} instruction, ${handed.against ? `against your payment of ${inDue(st, set, handed.against)}` : "free of payment"}${refIn(ref.trim())}.${s.bankHold?.bank === a.org ? " The goods consigned to the bank are released to you with them." : ""}`,
+        `بتعليمات ${orgName(st, s.exporter).ar}، ${handed.against ? `مقابل سدادكم ${inDue(st, set, handed.against)}` : "دون سداد"}${refIn(ref.trim())}.${s.bankHold?.bank === a.org ? " وأُفرج إليكم معها عن البضاعة المرسلة إلى البنك." : ""}`),
+      fileHref(wsOf(st, s.importer), s.id), { mail: "decision" });
   // released to the party the seller named: the importer hears the documents (and the goods) went elsewhere
-  if (handed && st.orgs[s.importer])
+  else if (handed && st.orgs[s.importer])
     notify(st, wsOf(st, s.importer), s.importer, b(`${bank.en} released the documents to another party · ${s.id}`, `أفرج ${bank.ar} عن المستندات لطرف آخر · ${s.id}`),
       b(`On ${owns(orgName(st, s.exporter).en)} instruction, to ${handed.to}${refIn(ref.trim())}. The collection with you has ended${s.bankHold?.bank === a.org ? ", and the goods consigned to the bank went with them" : ""}.`, `بتعليمات ${orgName(st, s.exporter).ar}، إلى ${handed.to}${refIn(ref.trim())}. انتهى التحصيل معكم${s.bankHold?.bank === a.org ? "، وذهبت معها البضاعة المرسلة إلى البنك" : ""}.`),
       fileHref(wsOf(st, s.importer), s.id), { mail: "decision" });
@@ -4488,7 +4496,7 @@ export function setCollectionTerms(st: State, a: Actor, shipId: string, terms: {
  * return it (Art. 24). After a dishonoured draft, only the draft is left to hold or return. The bank acts on it, and
  * records what it did under its reference.
  */
-export function instructCollection(st: State, a: Actor, shipId: string, setId: string, kind: UnpaidInstruction, note = "", terms: { amount?: number; waiveCharges?: boolean; to?: string; against?: number } = {}) {
+export function instructCollection(st: State, a: Actor, shipId: string, setId: string, kind: UnpaidInstruction, note = "", terms: { amount?: number; waiveCharges?: boolean; to?: string; against?: number; drawee?: boolean } = {}) {
   const s = ship(st, shipId);
   const set = (st.bankSets ?? []).find((x) => x.id === setId && x.shipment === s.id);
   need(set, "no_set", "There is no such document set on the file", "لا توجد هذه المجموعة في الملف");
@@ -4505,12 +4513,14 @@ export function instructCollection(st: State, a: Actor, shipId: string, setId: s
     need(amount === undefined || (amount > 0 && (full?.total === undefined || amount <= full.total)), "bad_amount", "The new amount is more than nothing, and not more than the documents ask", "المبلغ الجديد أكبر من صفر ولا يزيد على ما تطلبه المستندات");
     need(!terms.waiveCharges || s.collectionTerms?.charges === "drawee", "not_charges", "The collection charges are yours already", "رسوم التحصيل عليكم أصلاً");
   }
-  const to = kind === "deliver" ? (terms.to ?? "").trim().slice(0, 200) : "", against = kind === "deliver" && terms.against ? Math.round(terms.against * 100) / 100 : undefined;
+  // released to the importer itself, the drawee: it is named as the file names it
+  const drawee = kind === "deliver" && !!terms.drawee;
+  const to = drawee ? orgName(st, s.importer).en : kind === "deliver" ? (terms.to ?? "").trim().slice(0, 200) : "", against = kind === "deliver" && terms.against ? Math.round(terms.against * 100) / 100 : undefined;
   need(kind !== "deliver" || to, "no_party", "Name the party the bank releases them to", "سمّوا الطرف الذي يفرج البنك عنها إليه");
   need(against === undefined || against > 0, "bad_amount", "Give the amount it pays, or leave it free of payment", "أدخلوا المبلغ الذي يسدّده، أو اتركوه دون سداد");
   const t = now();
   set.instruction = { kind, at: t, by: a.person, after: set.acts?.length ?? 0, ...(note.trim() ? { note: note.trim().slice(0, 1000) } : {}), ...(amount !== undefined ? { amount } : {}), ...(kind === "amend" && terms.waiveCharges ? { waiveCharges: true } : {}),
-    ...(kind === "deliver" ? { to, ...(against !== undefined ? { against } : {}) } : {}) };
+    ...(kind === "deliver" ? { to, ...(against !== undefined ? { against } : {}), ...(drawee ? { drawee: true as const } : {}) } : {}) };
   if (kind === "amend") set.amended = { ...(amount !== undefined ? { amount } : {}), ...(terms.waiveCharges ? { waiveCharges: true } : {}), at: t, by: a.person };
   const what = instructionWhat(st, s, set, set.instruction);
   const seller = orgName(st, a.org), bank = orgName(st, set.to!);

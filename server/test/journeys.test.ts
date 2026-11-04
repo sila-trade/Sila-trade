@@ -2,7 +2,7 @@ import fs from "node:fs";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS as ACTS, isSigned, type Entered, type NewParty, type NewShipment } from "@core/actions";
 import { type EndStep, endingOf, stepNow } from "@core/ending";
-import { creditPending, actName, againstTerms, bankSetDocs, creditOf, dueFrom, heldBack, importerAsk, maturityFrom, maturityOf, nextActs, notIn, presentationDue, presentBy, eblWithPresentation, returnFreeFrom, titleNextNow, unpaidInstruction } from "@core/bank";
+import { creditPending, actName, docsWithBank, againstTerms, bankSetDocs, creditOf, dueFrom, heldBack, importerAsk, maturityFrom, maturityOf, nextActs, notIn, presentationDue, presentBy, eblWithPresentation, returnFreeFrom, titleNextNow, unpaidInstruction } from "@core/bank";
 import { EBL_RULEBOOK_VERSION } from "@core/parties";
 import { entryKind } from "@core/catalog";
 import { extrasFor } from "@core/library";
@@ -3257,7 +3257,7 @@ on("paths")("the paths that go wrong", () => {
     // no instruction yet: the bank holds them, and may not return them before 60 days (Art. 26(c)(iii))
     expect(nextActs(file(), sets()[0], st.bankSets, iso(now))).not.toContain("returned");
     expect(nextActs(file(), sets()[0], st.bankSets, iso(now + 61 * DAY))).toContain("returned");
-    expect(bodyOf("ningbo")).toMatch(/present them again on new terms, release them to another party you name, or have them returned/);
+    expect(bodyOf("ningbo")).toMatch(/present them again on new terms, release them to a party you name, or have them returned/);
     expect(() => COMMANDS.instructCollection(st, actor("ningbo"), id, set.id, "amend", "", {})).toThrow(expect.objectContaining({ code: "no_terms" }));
     expect(() => COMMANDS.instructCollection(st, actor("ningbo"), id, set.id, "amend", "", { amount: 9_999_999 })).toThrow(expect.objectContaining({ code: "bad_amount" }));
     COMMANDS.instructCollection(st, actor("ningbo"), id, set.id, "amend", "Agreed with the buyer", { amount: 900 });
@@ -3296,6 +3296,23 @@ on("paths")("the paths that go wrong", () => {
     COMMANDS.recordBankAct(st, actor("qibla"), id, set.id, "remitted", "QB-M");
     expect(file().bankSettled).toBeTruthy();
     expect(planOf("gulf")).toMatchObject({ tone: "fix", offline: true, title: "Qibla Bank released the documents to another party" });
+  });
+
+  it("unpaid, released to the importer itself free of payment on the seller's word: it has the documents and clears the goods", () => {
+    openFile("dp", "air");
+    upTo(() => sets()[0]?.acts?.at(-1)?.kind === "presented");
+    const set = sets()[0];
+    COMMANDS.recordBankAct(st, actor("qibla"), id, set.id, "unpaid", "QB-U");
+    COMMANDS.instructCollection(st, actor("ningbo"), id, set.id, "deliver", "It pays us directly", { drawee: true });
+    expect(sets()[0].instruction).toMatchObject({ kind: "deliver", drawee: true, to: st.orgs.gulf.short.en });
+    COMMANDS.recordBankAct(st, actor("qibla"), id, set.id, "delivered", "QB-D");
+    // the goods consigned to the bank go to the importer, as on payment: no collection ended, nothing left to remit
+    expect(file().bankHold?.released).toMatchObject({ ref: "QB-D" });
+    expect(file().bankHold?.released?.to).toBeUndefined();
+    expect(docsWithBank(st, file())).toBeUndefined();
+    expect(planOf("gulf")?.title ?? "").not.toMatch(/another party|ended/);
+    expect(nextActs(file(), sets()[0], st.bankSets)).toEqual([]);
+    expect(file().bankSettled).toBeTruthy();
   });
 
   it("a draft dishonoured at maturity: the bank holds it for the seller's instruction, then protests and returns it", () => {

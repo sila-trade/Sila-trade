@@ -1443,6 +1443,16 @@
    ]
   },
   {
+   "en": "{name} released the documents to you · {file}",
+   "ar": "أفرج {name} عن المستندات إليكم · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "decision"
+   ]
+  },
+  {
    "en": "{name} released the documents to another party · {file}",
    "ar": "أفرج {name} عن المستندات لطرف آخر · {file}",
    "to": [
@@ -2419,8 +2429,8 @@
    ]
   },
   {
-   "en": "{name}: released to another party on your instruction · {file}",
-   "ar": "{name}: أُفرج عنها لطرف آخر بتعليماتكم · {file}",
+   "en": "{name}: released on your instruction · {file}",
+   "ar": "{name}: أُفرج عنها بتعليماتكم · {file}",
    "to": [
     "supplier"
    ],

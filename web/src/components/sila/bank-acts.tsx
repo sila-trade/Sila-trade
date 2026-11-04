@@ -416,6 +416,8 @@ function InstructBank({ s, me, set }: { s: Shipment; me: Me; set: BankSet }) {
   const [amount, setAmount] = useState("");
   const [waive, setWaive] = useState(false);
   const [to, setTo] = useState("");
+  // released to the importer itself, the drawee, or to another party the seller names
+  const [toBuyer, setToBuyer] = useState(true);
   const [against, setAgainst] = useState("");
   const [signing, setSigning] = useState(false);
   const bank = L(st.orgs[set.to ?? ""]?.short ?? { en: "", ar: "" });
@@ -425,13 +427,15 @@ function InstructBank({ s, me, set }: { s: Shipment; me: Me; set: BankSet }) {
   const label_ = {
     hold: dishonoured ? tx("Hold the draft", "الاحتفاظ بالكمبيالة") : tx("Hold the documents", "الاحتفاظ بالمستندات"),
     amend: tx("Present again on new terms", "التقديم مجدداً بشروط جديدة"),
-    deliver: tx("Release to another party", "الإفراج لطرف آخر"),
+    deliver: tx("Release to a party you name", "الإفراج لطرف تسمّونه"),
     return: dishonoured ? tx("Return the draft", "إعادة الكمبيالة") : tx("Return the documents", "إعادة المستندات"),
     protest: tx("Protest the draft and return it", "الاحتجاج على الكمبيالة وإعادتها"),
   };
   const ok = kind === "amend" ? (amt !== undefined ? amt > 0 && (full?.total === undefined || amt <= full.total) : waive)
-    : kind === "deliver" ? !!to.trim() && (pay === undefined || pay > 0) : true;
-  const terms = { ...(kind === "amend" && amt !== undefined ? { amount: amt } : {}), ...(kind === "amend" && waive ? { waiveCharges: true } : {}), ...(kind === "deliver" ? { to: to.trim(), ...(pay !== undefined ? { against: pay } : {}) } : {}) };
+    : kind === "deliver" ? (toBuyer || !!to.trim()) && (pay === undefined || pay > 0) : true;
+  const buyer = L(st.orgs[s.importer]?.name ?? { en: "", ar: "" });
+  const terms = { ...(kind === "amend" && amt !== undefined ? { amount: amt } : {}), ...(kind === "amend" && waive ? { waiveCharges: true } : {}),
+    ...(kind === "deliver" ? { ...(toBuyer ? { drawee: true as const, to: buyer } : { to: to.trim() }), ...(pay !== undefined ? { against: pay } : {}) } : {}) };
   const what = upperFirst(L(instructionWhat(st, s, set, { kind, at: "", by: "", ...terms })));
   return (
     <div className="border-t border-line px-5 py-4">
@@ -452,14 +456,17 @@ function InstructBank({ s, me, set }: { s: Shipment; me: Me; set: BankSet }) {
       </div>
       {kind === "amend" && (
         <div className="mt-3 grid max-w-lg gap-3 sm:grid-cols-2">
-          <div><label className={label} htmlFor="ins-amt">{tx(`New amount${cur ? ` (${cur})` : ""}`, `المبلغ الجديد${cur ? ` (${cur})` : ""}`)}</label><input id="ins-amt" type="number" min="0" step="0.01" inputMode="decimal" value={amount} placeholder={full?.total !== undefined ? String(full.total) : ""} onChange={(e) => setAmount(e.target.value)} className={cx(field, "ltr")} /></div>
+          <div><label className={label} htmlFor="ins-amt">{tx(`New amount${cur ? `, ${cur}` : ""}`, `المبلغ الجديد${cur ? `، ${cur}` : ""}`)}</label><input id="ins-amt" type="number" min="0" step="0.01" inputMode="decimal" value={amount} placeholder={full?.total !== undefined ? String(full.total) : ""} onChange={(e) => setAmount(e.target.value)} className={cx(field, "ltr")} /></div>
           {s.collectionTerms?.charges === "drawee" && <label className="flex items-center gap-2.5 self-end pb-2 text-[13px]"><input type="checkbox" checked={waive} onChange={(e) => setWaive(e.target.checked)} className="size-4 accent-sea-500" />{tx("Waive the collection charges", "التنازل عن رسوم التحصيل")}</label>}
         </div>
       )}
       {kind === "deliver" && (
         <div className="mt-3 grid max-w-lg gap-3 sm:grid-cols-2">
-          <div className="sm:col-span-2"><label className={label} htmlFor="ins-to">{tx("Release to (name, and where)", "الإفراج إلى (الاسم والعنوان)")}</label><input id="ins-to" value={to} maxLength={200} onChange={(e) => setTo(e.target.value)} className={field} /></div>
-          <div><label className={label} htmlFor="ins-pay">{tx(`Against payment of${cur ? ` (${cur})` : ""}, optional`, `مقابل سداد${cur ? ` (${cur})` : ""}، اختياري`)}</label><input id="ins-pay" type="number" min="0" step="0.01" inputMode="decimal" value={against} onChange={(e) => setAgainst(e.target.value)} className={cx(field, "ltr")} /></div>
+          <fieldset className="space-y-1.5 sm:col-span-2"><legend className={label}>{tx("Release to", "الإفراج إلى")}</legend>
+            <label className="flex items-center gap-2.5 text-[13px]"><input type="radio" name="ins-whom" checked={toBuyer} onChange={() => setToBuyer(true)} className="size-4 accent-sea-500" />{buyer}</label>
+            <label className="flex items-center gap-2.5 text-[13px]"><input type="radio" name="ins-whom" checked={!toBuyer} onChange={() => setToBuyer(false)} className="size-4 accent-sea-500" />{tx("Another party", "طرف آخر")}</label></fieldset>
+          {!toBuyer && <div className="sm:col-span-2"><label className={label} htmlFor="ins-to">{tx("Its name and address", "اسمه وعنوانه")}</label><input id="ins-to" value={to} maxLength={200} onChange={(e) => setTo(e.target.value)} className={field} /></div>}
+          <div><label className={label} htmlFor="ins-pay">{tx(`Against payment${cur ? `, ${cur}` : ""}, optional`, `مقابل سداد${cur ? `، ${cur}` : ""}، اختياري`)}</label><input id="ins-pay" type="number" min="0" step="0.01" inputMode="decimal" value={against} onChange={(e) => setAgainst(e.target.value)} className={cx(field, "ltr")} /></div>
         </div>
       )}
       <div className="mt-3 max-w-lg"><label htmlFor="ins-note" className={label}>{tx("Note to the bank (optional)", "ملاحظة للبنك (اختياري)")}</label><input id="ins-note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={1000} className={field} /></div>

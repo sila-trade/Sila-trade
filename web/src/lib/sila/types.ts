@@ -1352,6 +1352,8 @@ export type BankSet = {
   /** the seller's instruction once a collection went unpaid, or its accepted draft was dishonoured (URC 522 Art. 26(c)):
    * the bank keeps holding the documents, returns them, or has the draft protested and returns it */
   instruction?: { kind: UnpaidInstruction; at: string; by: string; note?: string; amount?: number; waiveCharges?: boolean; to?: string; against?: number;
+    /** released to the importer itself (the drawee), on the seller's word: free of payment, or against what it pays */
+    drawee?: true;
     /** how many acts the bank had recorded on the set when it was given: the advice it answers is among them */
     after?: number };
   /** the bank's advice to the importer of what it asks on these documents: the bill to pay (or the draft to accept) */

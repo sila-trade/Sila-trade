@@ -403,7 +403,7 @@ export const BANK_ACT: Record<BankActKind, { name: Bi; lc?: Bi; cad?: Bi; da?: B
   paid: { name: b("Draft paid", "سُدّدت الكمبيالة") },
   dishonoured: { name: b("Draft not paid at maturity", "لم تُسدَّد الكمبيالة في موعد استحقاقها") },
   remitted: { name: b("Proceeds remitted to the seller", "حُوّلت الحصيلة إلى البائع") },
-  delivered: { name: b("Released to another party on the seller's instruction", "أُفرج عنها لطرف آخر بتعليمات البائع") },
+  delivered: { name: b("Released on the seller's instruction", "أُفرج عنها بتعليمات البائع") },
 };
 /** A bank's act as the importer or the seller it names reads it: "documents released to you" (the bank's own record
  * keeps "to the importer"). */
@@ -638,7 +638,7 @@ export function adviceDue(s: Shipment, set: BankSet, all: BankSet[] = []): boole
  * stands between (paid otherwise) and once released (by the bank, or recorded by the importer where the bank isn't on
  * Sila); `ended`, where the bank sent them elsewhere.
  */
-export function docsWithBank(st: { bankSets?: Pick<BankSet, "shipment" | "to" | "acts">[] }, s: Pick<Shipment, "id" | "payment" | "collection" | "bank" | "collecting" | "bankSettled" | "bankDocs" | "bankRelease">):
+export function docsWithBank(st: { bankSets?: Pick<BankSet, "shipment" | "to" | "acts" | "instruction">[] }, s: Pick<Shipment, "id" | "payment" | "collection" | "bank" | "collecting" | "bankSettled" | "bankDocs" | "bankRelease">):
   { bank?: string; ask: "pay" | "accept" | "settle"; ended?: "returned" | "delivered" } | undefined {
   if (s.payment !== "cad" && s.payment !== "lc") return undefined;
   // a bank not on Sila released them in its own system: the importer recorded it under the bank's reference
@@ -648,8 +648,10 @@ export function docsWithBank(st: { bankSets?: Pick<BankSet, "shipment" | "to" | 
   if (s.payment === "lc" && s.bankSettled) return undefined;
   const ask = s.payment === "lc" ? "settle" as const : s.collection === "da" ? "accept" as const : "pay" as const;
   if (!s.bank || (s.payment === "cad" && s.collecting?.org === s.bank && s.collecting.answer === "declined")) return { ask };
-  const acts = (st.bankSets ?? []).filter((x) => x.shipment === s.id && x.to === s.bank).flatMap((x) => x.acts ?? []).map((a) => a.kind);
+  const sets = (st.bankSets ?? []).filter((x) => x.shipment === s.id && x.to === s.bank), acts = sets.flatMap((x) => x.acts ?? []).map((a) => a.kind);
   if (acts.some((k) => k === "released" || k === "accepted" || k === "paid")) return undefined;
+  // released to the importer itself on the seller's instruction: it has them, as on payment
+  if (sets.some((x) => x.instruction?.drawee && (x.acts ?? []).some((a) => a.kind === "delivered"))) return undefined;
   const ended = acts.includes("delivered") ? "delivered" as const : acts.includes("returned") ? "returned" as const : undefined;
   return { bank: s.bank, ask, ...(ended ? { ended } : {}) };
 }

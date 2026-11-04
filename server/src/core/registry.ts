@@ -228,7 +228,7 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   setCollectionTerms: spec(t(id, z.object({ account: text(80), remitting: text(120).optional(), charges: z.enum(["drawee", "drawer"]), protest: z.boolean(), onUnpaid: z.enum(["hold", "return", "protest"]),
     tenor: z.object({ days: z.number().int().min(1).max(360), from: z.enum(["sight", "bl"]) }).strict().optional() }).strict()), onFile, { link: true }),
   instructCollection: spec(t(id, id, z.enum(["hold", "return", "protest", "amend", "deliver"]), text(1000).optional(),
-    z.object({ amount: z.number().positive().max(1e12).optional(), waiveCharges: z.boolean().optional(), to: text(200).optional(), against: z.number().positive().max(1e12).optional() }).strict().optional()), onFile, { link: true }),
+    z.object({ amount: z.number().positive().max(1e12).optional(), waiveCharges: z.boolean().optional(), to: text(200).optional(), against: z.number().positive().max(1e12).optional(), drawee: z.boolean().optional() }).strict().optional()), onFile, { link: true }),
   refuseCollection: spec(t(id, id, text(1000)), onFile, { ws: ["trade"] }),
   declineCredit: spec(t(id, text(80), text(1000)), onFile, { link: true }),
   declineAmendment: spec(t(id, id, text(80), text(1000)), onFile, { link: true }),
