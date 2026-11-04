@@ -2186,6 +2186,13 @@ export function transferEbl(st: State, a: Actor, shipId: string, docId: string, 
     }
     if (a.org === s.bank) tellBrokerIfReady(st, s, a.org);
   }
+  // a bank returning the eBL to whoever passed it returns the documents presented with it: one act, its one reference,
+  // as recording the return returns the eBL with them (URC 522 Art. 26; UCP 600 Art. 16(c)(iii)(b))
+  if (step.kind === "return" && st.orgs[a.org]?.kind === "bank") for (const set of (st.bankSets ?? []).filter((x) => x.shipment === s.id && x.to === a.org && nextActs(s, x, st.bankSets).includes("returned"))) {
+    set.acts = [...(set.acts ?? []), { kind: "returned", ref: ref.trim() || doc.number, at: t, by: a.person, ...(note.trim() ? { note: note.trim() } : {}) }];
+    addEvent(s, t, b(`${orgName(st, a.org).en}: documents of set ${set.id} returned to ${orgName(st, to).en} with the eBL, reference ${ref.trim() || doc.number}`, `${orgName(st, a.org).ar}: أُعيدت مستندات المجموعة ${set.id} إلى ${orgName(st, to).ar} مع سند الشحن الإلكتروني، المرجع ${ref.trim() || doc.number}`), orgName(st, a.org), "banks");
+    bankReleased(st, s, a, ref.trim() || doc.number, orgName(st, to).en);
+  }
   const from = orgName(st, a.org), toName = orgName(st, to);
   const said = step.kind === "return"
     ? b(`eBL returned by ${from.en} to ${toName.en}${ref.trim() ? ` (${ref.trim()})` : ""}: ${note.trim()}`, `أعاد ${from.ar} سند الشحن الإلكتروني إلى ${toName.ar}${ref.trim() ? ` (${ref.trim()})` : ""}: ${note.trim()}`)

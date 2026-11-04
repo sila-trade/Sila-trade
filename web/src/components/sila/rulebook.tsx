@@ -15,7 +15,7 @@ export function RulebookNote({ org, className }: { org: Org; className?: string 
   if (rulebookAccepted(org)) return null;
   return (
     <p className={className ?? "text-[12.5px] text-muted"}>
-      {tx(`Your signature also accepts Sila's eBL Rulebook (version ${EBL_RULEBOOK_VERSION}) for ${L(org.short)}, once. `, `يقبل توقيعكم أيضاً قواعد صلة لسند الشحن الإلكتروني (الإصدار ${EBL_RULEBOOK_VERSION}) عن ${L(org.short)}، مرة واحدة. `)}
+      {tx(`Your signature also accepts version ${EBL_RULEBOOK_VERSION} of Sila's eBL Rulebook for ${L(org.short)}. It is asked once. `, `يقبل توقيعكم أيضاً الإصدار ${EBL_RULEBOOK_VERSION} من قواعد صلة لسند الشحن الإلكتروني عن ${L(org.short)}. ويُطلب ذلك مرة واحدة. `)}
       <a href="/ebl-rulebook/" target="_blank" rel="noreferrer" className="font-medium text-accent-text">{tx("Read it", "اقرؤوها")}</a>
     </p>
   );

@@ -17,7 +17,7 @@ import { stepDetail, stepsOf, stepTitle, UNNAMED_AGENT, type Step } from "@/lib/
 import { bankSetHref, planFor } from "@/lib/sila/plan";
 import type { Shipment } from "@/lib/sila/types";
 import { usersOf } from "@/lib/sila/view";
-import { arDocs, owns } from "@/lib/i18n";
+import { arDocs, owns, upperFirst } from "@/lib/i18n";
 import { useT } from "../i18n-provider";
 import { Card, CardHeader, cx } from "../ui";
 import { ItemBadge, laterText, notYet, useNow, useTx } from "./bits";
@@ -137,14 +137,14 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
       // a collection: the bank takes it on first, and the documents go to it with the last of them (URC 522 Art. 1(c))
       if (s.payment === "cad") return collectingOf(s)?.answer === "accepted"
         ? tx(`${owns(seller)} documents go to ${bank} with the last one in. The bank then presents them to ${me.org.id === s.importer ? "you" : L(me.st.orgs[s.importer]?.short ?? { en: "the importer", ar: "المستورد" })}`, `تُرسل مستندات ${seller} إلى ${bank} مع آخرها، ثم يقدّمها البنك ${me.org.id === s.importer ? "إليكم" : `إلى ${L(me.st.orgs[s.importer]?.short ?? { en: "", ar: "المستورد" })}`}`)
-        : tx(`${bank} agrees to handle the collection first; ${owns(seller)} documents then go to it with the last one in`, `يقبل ${bank} التحصيل أولاً، ثم تُرسل إليه مستندات ${seller} مع آخرها`);
+        : tx(`${bank} agrees to handle the collection first. ${upperFirst(owns(seller))} documents then go to it with the last one in`, `يقبل ${bank} التحصيل أولاً، ثم تُرسل إليه مستندات ${seller} مع آخرها`);
       return tx(`The documents go to ${bank} as they come in, and are presented with the last one${by ? ` (last day ${fmtDate(by, "en")})` : ""}`, `تصل المستندات إلى ${bank} عند ورودها، وتُقدَّم مع آخرها${by ? ` (آخر يوم ${fmtDate(by, "ar")})` : ""}`);
     }
     const act = last.acts?.at(-1);
     // a credit's complying documents, or an accepted draft falling due: to the importer, what it pays and where it stands
     if (act && me.org.id === s.importer && ((s.payment === "lc" && act.kind === "complying") || (s.payment === "cad" && s.collection === "da" && act.kind === "accepted"))) {
       const lc = s.payment === "lc", said = lc ? last.drawee : last.atMaturity;
-      if (said?.pay) return tx(`You marked it paid; ${bank} confirms it${lc ? " and releases the documents" : ""}`, `علّمتموه مسدّداً، ويؤكّده ${bank}${lc ? " ويفرج عن المستندات" : ""}`);
+      if (said?.pay) return tx(`You marked it paid. ${upperFirst(bank)} confirms it${lc ? " and releases the documents" : ""}`, `علّمتموه مسدّداً، ويؤكّده ${bank}${lc ? " ويفرج عن المستندات" : ""}`);
       if (!last.advice && lc) return tx(`Waiting for ${owns(bank)} ${requestName(s).en}`, `بانتظار ${requestName(s).ar} من ${bank}`);
       if (said) return tx(`You told ${bank} you won't pay the draft`, `أبلغتم ${bank} أنكم لن تسدّدوا الكمبيالة`);
       // (what it settles or pays, and by when, is its next step's at the top of the file: a status shows once)
@@ -153,8 +153,8 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
     // a collection presented to the importer: to it, what it pays and where its answer stands
     if (act && s.payment === "cad" && me.org.id === s.importer && (act.kind === "presented" || act.kind === "unpaid")) {
       const da = s.collection === "da", said = last.drawee;
-      if (said?.pay) return da ? tx(`You marked the draft accepted on ${fmtDate(said.on ?? said.at, "en")}; ${bank} releases the documents`, `علّمتم الكمبيالة مقبولة في ${fmtDate(said.on ?? said.at, "ar")}، ويفرج ${bank} عن المستندات`)
-        : tx(`You marked it paid on ${fmtDate(said.on ?? said.at, "en")}; ${bank} releases the documents once it has the funds`, `علّمتموه مسدّداً في ${fmtDate(said.on ?? said.at, "ar")}، ويفرج ${bank} عن المستندات بعد وصول المبلغ`);
+      if (said?.pay) return da ? tx(`You marked the draft accepted on ${fmtDate(said.on ?? said.at, "en")}. ${upperFirst(bank)} releases the documents`, `علّمتم الكمبيالة مقبولة في ${fmtDate(said.on ?? said.at, "ar")}، ويفرج ${bank} عن المستندات`)
+        : tx(`You marked it paid on ${fmtDate(said.on ?? said.at, "en")}. ${upperFirst(bank)} releases the documents once it has the funds`, `علّمتموه مسدّداً في ${fmtDate(said.on ?? said.at, "ar")}، ويفرج ${bank} عن المستندات بعد وصول المبلغ`);
       if (!last.advice && act.kind === "presented") return tx(`Waiting for ${owns(bank)} ${requestName(s).en}`, `بانتظار ${requestName(s).ar} من ${bank}`);
       if (act.kind === "unpaid") return `${bank}: ${L(actTo(actName(s, act.kind), "importer"))}${act.ref ? `${refIn(act.ref)}` : ""}`;
       if (said) return da ? tx(`You refused to accept the draft`, `رفضتم قبول الكمبيالة`) : tx(`You refused the documents`, `رفضتم المستندات`);

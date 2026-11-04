@@ -122,7 +122,7 @@ export function LedgerTimeline({ events, history }: { events: LedgerEvent[]; his
           <div className="min-w-0">
             <div className="font-semibold">{tx(`Nothing changed or removed: ${found.shown} steps recomputed in this browser`, `لم يُغيَّر أو يُحذف شيء: أُعيد حساب ${arSteps(found.shown)} في هذا المتصفح`)}</div>
             <div className="mt-0.5 opacity-90">
-              {tx(`${found.recorded} recorded events link up; ${found.anchored} of them anchored on the public chain${found.waiting ? `, ${found.waiting} waiting for the next anchor` : ""}.`,
+              {tx(`${found.recorded} recorded events link up, and ${found.anchored} of them are anchored on the public chain${found.waiting ? `, ${found.waiting} waiting for the next anchor` : ""}.`,
                 `الأحداث المسجّلة (${found.recorded}) مترابطة؛ ${found.anchored} منها مثبتة على السلسلة العامة${found.waiting ? `، و${found.waiting} بانتظار التثبيت التالي` : ""}.`)}
               {found.chain?.ok && found.tx && <> {tx("The chain itself confirms the newest anchor", "تؤكد السلسلة نفسها أحدث تثبيت")}{found.explorer ? <> · <a href={`${found.explorer.replace(/\/$/, "")}/tx/${found.tx}`} target="_blank" rel="noreferrer" className="underline">{tx("transaction", "المعاملة")}</a></> : null}.</>}
             </div>

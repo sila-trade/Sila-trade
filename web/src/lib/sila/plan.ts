@@ -11,7 +11,7 @@ import { addsFor, approveBlockers, billAtBank, correctionsOpen, eblHeld, flags, 
 import type { Blocker } from "./refuse";
 import type { Actor } from "./policy";
 import { bankSpace, CUSTOMS, docsOn, hadEarlier, releasePlan, usersOf } from "./view";
-import { namedAs, partAr } from "./parties";
+import { byHand, namedAs, partAr } from "./parties";
 import { ORIGINAL_CERTS, originalsFor, originalsOwed, originalsSentBy, originalsWhat, paperCerts } from "./originals";
 import { eblReady } from "./kyb";
 import { CONTACT } from "./home";
@@ -854,7 +854,11 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
       primary: { kind: "link", href: "/trade/#titles", label: tx("Open the eBL", "افتحوا سند الشحن") } };
     return { tone: "do", title: tx("Pass the eBL on", "انقلوا سند الشحن الإلكتروني"),
       body: s.payment === "lc" || s.payment === "cad"
-        ? tx(`Transfer it to ${bank ? name(bank) : "the bank"} with your documents.`, `انقلوه إلى ${bank ? name(bank) : "البنك"} مع مستنداتكم.`)
+        // the card's own verb (title-pass.tsx): a straight eBL is transferred, a bill to a named party's order goes to
+        // that party by hand, and from there it is endorsed
+        ? (title?.ebl?.form === "straight" ? tx(`Transfer it to ${bank ? name(bank) : "the bank"} with your documents.`, `انقلوه إلى ${bank ? name(bank) : "البنك"} مع مستنداتكم.`)
+          : title?.ebl && byHand(title.ebl, title.consignee) ? tx(`Hand it over to ${bank ? name(bank) : "the bank"} with your documents.`, `سلّموه إلى ${bank ? name(bank) : "البنك"} مع مستنداتكم.`)
+          : tx(`Endorse it to ${bank ? name(bank) : "the bank"} with your documents.`, `ظهّروه إلى ${bank ? name(bank) : "البنك"} مع مستنداتكم.`))
         : s.payment === "advance"
           ? tx(`You were paid in advance, so endorse the eBL to ${name(s.importer)}.`, `دُفع لكم مقدّماً، فظهّروا سند الشحن إلى ${name(s.importer)}.`)
           : tx(`On open account, title passes to ${name(s.importer)} with your documents, and it pays on the date you agreed. Endorse the eBL to ${name(s.importer)}.`, `في الحساب المفتوح تنتقل الملكية إلى ${name(s.importer)} مع مستنداتكم، ويدفع المستورد في الموعد المتفق عليه. ظهّروا سند الشحن إلى ${name(s.importer)}.`),

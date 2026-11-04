@@ -242,7 +242,7 @@ function LiveSet({ set, asked }: { set: NonNullable<Resp["set"]>; asked: string 
     <div className="rise">
       <div className={cx("flex items-center gap-2 text-[13px] font-semibold", replaced ? "text-warn" : "text-ok")}>
         {replaced ? <History className="size-5" /> : <ShieldCheck className="size-5" />}
-        {replaced ? tx(`Found; ${replaced} document${replaced > 1 ? "s have" : " has"} a newer version`, `موجودة، ولـ${replaced} من مستنداتها إصدار أحدث`, `Найдено; более новая версия есть у документов: ${replaced}`)
+        {replaced ? tx(`Found. ${replaced} document${replaced > 1 ? "s have" : " has"} a newer version`, `موجودة، ولـ${replaced} من مستنداتها إصدار أحدث`, `Найдено; более новая версия есть у документов: ${replaced}`)
           : set.pdf?.sha256 === asked.toLowerCase() ? tx("Genuine and unchanged: the PDF Sila made of this set", "أصلي ولم يتغير: ملف PDF الذي أعدّته صلة لهذه المجموعة", "Подлинный и не изменён: PDF этого комплекта, сформированный Sila") : tx("Found on Sila", "موجودة في صلة", "Найдено в Sila")}
       </div>
       <div className="title mt-3 text-[20px] text-fg">{tx("Document set for a bank", "مجموعة مستندات لبنك", "Комплект документов для банка")}</div>

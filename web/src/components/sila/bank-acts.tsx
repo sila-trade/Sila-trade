@@ -332,7 +332,7 @@ function PresentationAnswer({ s, me, set }: { s: Shipment; me: Me; set: BankSet 
   const fin0 = ask === "settle" && s.financing?.answer?.granted ? s.financing.kind : undefined;
   const mark = fin0 === "murabaha" ? tx("Mark it agreed", "علّموه موافقاً عليه") : fin0 === "trust_receipt" ? tx("Mark it signed", "علّموه موقّعاً")
     : ask === "accept" ? tx("Mark it accepted", "علّموها مقبولة") : ask === "settle" ? tx("Mark it settled", "علّموه مسوّى") : tx("Mark it paid", "علّموه مسدّداً");
-  const refuseBox = mode === "refuse" && <div className="mt-3"><label className={label} htmlFor={`why-${set.id}`}>{tx(`Why (${bank} and ${seller} read this)`, `السبب (يقرؤه ${bank} و${seller})`)}</label><textarea id={`why-${set.id}`} rows={3} value={why} onChange={(e) => setWhy(e.target.value)} className={field} /></div>;
+  const refuseBox = mode === "refuse" && <div className="mt-3"><label className={label} htmlFor={`why-${set.id}`}>{tx("Why you refuse them", "سبب رفضكم")}</label><textarea id={`why-${set.id}`} rows={3} value={why} onChange={(e) => setWhy(e.target.value)} className={field} /><p className="mt-1 text-[12px] text-muted">{tx(`${upperFirst(bank)} and ${seller} read it.`, `يقرؤه ${bank} و${seller}.`)}</p></div>;
   const refuseButtons = <>
     <button disabled={!why.trim()} onClick={() => { refuseCollection(me.actor, s.id, set.id, why.trim()); setMode(""); setWhy(""); }} className={btn.danger}>{tx(`Send to ${bank}`, `أرسلوا إلى ${bank}`)}</button>
     <button onClick={() => { setMode(""); setWhy(""); }} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>
@@ -359,10 +359,10 @@ function PresentationAnswer({ s, me, set }: { s: Shipment; me: Me; set: BankSet 
   const min = asked ? kwDay(asked.at) : undefined;
   return (
     <div className="border-t border-line px-5 py-4">
-      <p className="text-[13px]">{what}</p>
-      {said && !said.pay && <p className="mt-2 text-[12.5px] text-muted">{/* (under acceptance the documents went to the importer with its acceptance: the bank holds the accepted draft) */}
+      {said && !said.pay && <p className="mb-2 text-[13px] font-medium">{/* (under acceptance the documents went to the importer with its acceptance: the bank holds the accepted draft) */}
         {ask === "maturity" ? tx(`You said on ${fmtDate(said.at, "en")} that you won't pay it. While ${bank} holds the accepted draft you can still pay it.`, `أبلغتم في ${fmtDate(said.at, "ar")} أنكم لن تسدّدوها. وما دام ${bank} يحتفظ بالكمبيالة المقبولة يمكنكم سدادها.`)
           : tx(`You refused on ${fmtDate(said.at, "en")}. While ${bank} holds the documents you can still ${ask === "accept" ? "accept the draft" : "pay"}.`, `رفضتم في ${fmtDate(said.at, "ar")}. وما دام ${bank} يحتفظ بالمستندات يمكنكم ${ask === "accept" ? "قبول الكمبيالة" : "السداد"}.`)}</p>}
+      <p className="text-[13px]">{what}</p>
       {mode === "done" && <div className="mt-3 max-w-xs"><label className={label} htmlFor={`on-${set.id}`}>{ask === "accept" || fin ? tx("Signed on", "تاريخ التوقيع") : tx("Paid on", "تاريخ السداد")}</label><input id={`on-${set.id}`} type="date" value={on} min={min} max={today} onChange={(e) => setOn(e.target.value)} className={cx(field, "ltr")} /></div>}
       {refuseBox}
       <div className="mt-3 flex flex-wrap gap-2">
@@ -633,6 +633,8 @@ function RecordAct({ s, me, set, acts, bare, initial }: { s: Shipment; me: Me; s
   const st = me.st;
   const returnable = set.docs.filter((id) => s.checklist.some((i) => i.doc === id));
   const sent = pick === "discrepant" ? back.filter((id) => returnable.includes(id)) : [];
+  // nothing the bank may record here now (unpaid on an eBL file, it releases or returns by the eBL itself)
+  if (!acts.length) return null;
   return (
     <div className={bare ? "" : "border-t border-line px-5 py-4"}>
       {!bare && <h3 className="text-[13.5px] font-semibold">{tx("Record what you did", "سجّلوا ما قمتم به")}</h3>}
@@ -768,7 +770,7 @@ export function GoodsAtBank({ s, me }: { s: Shipment; me: Me }) {
         <p className="px-5 py-3.5 text-[13px] text-muted">{tx(`The original bills of lading aren't with you yet: you endorse the bill to ${imp0} once you have recorded them received. If the goods arrive first, ${imp0} takes delivery against your shipping guarantee.`, `أصول سندات الشحن ليست لديكم بعد: تظهّرون السند إلى ${imp0} بعد تسجيل استلامها. وإن وصلت البضاعة قبلها تستلمها ${imp0} مقابل خطاب الضمان الملاحي منكم.`)}</p>
       ) : can ? (
         <div className="space-y-3 px-5 py-4 text-[13px]">
-          <p className="text-muted">{ended ? tx(`The collection ended unpaid and the goods are at your disposal. Release them where ${L(me.st.orgs[s.exporter]?.short ?? { en: "", ar: "" })} instructs you: to ${imp0} if it pays after all, or to another party it names. ${endorse ? "You endorse the bill of lading" : "You give the carrier your release"}; ${s.mode === "land" ? "the carrier delivers on it" : "the carrier's agent issues the delivery order on it"}.`, `انتهى التحصيل دون سداد والبضاعة تحت تصرّفكم. أفرجوا عنها وفق تعليمات ${L(me.st.orgs[s.exporter]?.short ?? { en: "", ar: "" })}: إلى ${imp0} إن سدّدت لاحقاً، أو إلى طرف آخر تسمّيه. ${endorse ? "تظهّرون سند الشحن" : "تعطون الناقل إفراجكم"}، ${s.mode === "land" ? "ويسلّم الناقل بناءً عليه" : "ويصدر وكيل الناقل إذن التسليم بناءً عليه"}.`)
+          <p className="text-muted">{ended ? tx(`The collection ended unpaid and the goods are at your disposal. Release them where ${L(me.st.orgs[s.exporter]?.short ?? { en: "", ar: "" })} instructs you: to ${imp0} if it pays after all, or to another party it names. ${endorse ? "You endorse the bill of lading" : "You give the carrier your release"}. ${s.mode === "land" ? "The carrier delivers on it" : "The carrier's agent issues the delivery order on it"}.`, `انتهى التحصيل دون سداد والبضاعة تحت تصرّفكم. أفرجوا عنها وفق تعليمات ${L(me.st.orgs[s.exporter]?.short ?? { en: "", ar: "" })}: إلى ${imp0} إن سدّدت لاحقاً، أو إلى طرف آخر تسمّيه. ${endorse ? "تظهّرون سند الشحن" : "تعطون الناقل إفراجكم"}، ${s.mode === "land" ? "ويسلّم الناقل بناءً عليه" : "ويصدر وكيل الناقل إذن التسليم بناءً عليه"}.`)
             // (under the credit or the collection, releasing the documents releases the goods in the same act: until then the
             // release is the bank's to give early if it chooses, never the screen's lead)
             // (when is the bank's call: usually once the importer has settled, earlier against a trust receipt, say; the
@@ -962,7 +964,7 @@ export function CollectionSteps({ s, me, token }: { s: Shipment; me: Me; token?:
   const fin = financedBy(s);
   const setInfo = set && <div className="space-y-1.5">
     <ul className="flex flex-wrap gap-x-3 gap-y-1">{set.docs.map((id) => <li key={id}><button onClick={() => setView(id)} className="font-medium text-accent-text hover:underline">{named(id)}</button></li>)}</ul>
-    <div>{presentedBySila(s, set) ? tx(`Sila sent them for ${sel} on ${fmtDate(set.presentedAt, "en")}, when the last listed document came in; ${sel} signed each.`, `أرسلتها صلة باسم ${sel} في ${fmtDate(set.presentedAt, "ar")} عند ورود آخر مستند مذكور، وقد وقّع المورد ${sel} كلاً منها.`)
+    <div>{presentedBySila(s, set) ? tx(`Sila sent them for ${sel} on ${fmtDate(set.presentedAt, "en")}, when the last listed document came in. ${sel} signed each.`, `أرسلتها صلة باسم ${sel} في ${fmtDate(set.presentedAt, "ar")} عند ورود آخر مستند مذكور، وقد وقّع المورد ${sel} كلاً منها.`)
       : tx(`${sel} sent them on ${fmtDate(set.presentedAt, "en")}${set.through ? `, through ${set.through}` : ""}.`, `أرسلها المورد ${sel} في ${fmtDate(set.presentedAt, "ar")}${set.through ? `، عبر ${set.through}` : ""}.`)}{" "}
       <Link href={bankSetHref(me, s, set.id, token)} className="inline-flex items-center gap-1 font-medium text-accent-text"><Printer className="size-3.5" />{tx(`Print set ${set.id}`, `اطبعوا المجموعة ${set.id}`)}</Link></div>
     {noHold && <div className="text-fg">{tx(`The ${lowerFirst(L(docOn(s, tr!.type)))} names ${imp} as consignee: the carrier delivers the goods to it without these documents, so they give you no hold on the goods.`, `تذكر ${L(docOn(s, tr!.type))} ${imp} مرسلاً إليه: يسلّم الناقل البضاعة إليها دون هذه المستندات، فلا تمنحكم سيطرة على البضاعة.`)}</div>}
@@ -1026,6 +1028,7 @@ export function CollectionSteps({ s, me, token }: { s: Shipment; me: Me; token?:
  */
 function RecordAnswer({ s, me, set, acts, initial, answered, label }: { s: Shipment; me: Me; set: BankSet; acts: BankActKind[]; initial?: Parameters<typeof RecordAct>[0]["initial"]; answered: boolean; label: string }) {
   const [open, setOpen] = useState(answered);
+  if (!acts.length) return null;
   if (!open) return <button onClick={() => setOpen(true)} className="mt-2 text-[13px] font-medium text-accent-text hover:underline">{label}</button>;
   return <RecordAct s={s} me={me} set={set} acts={acts} bare initial={initial} />;
 }

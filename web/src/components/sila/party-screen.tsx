@@ -1094,8 +1094,11 @@ function EblHeld({ s, me }: { s: Shipment; me: Me }) {
   // the surrender to this agent (its acceptance is the next step)
   const given = e.steps.findLast((x) => x.kind === "surrendered" && x.to === org);
   const banks = s.payment === "lc" || s.payment === "cad";
+  // returned to this holder by a bank, with the documents it refused or that went unpaid
+  const back = held && !bank ? e.steps.at(-1) : undefined, backFrom = back?.kind === "returned" && back.to === org && me.st.orgs[back.by]?.kind === "bank" ? back.by : undefined;
   const sub = held
     ? bank ? tx("Pass it on, or return it to whoever presented it, under your own reference.", "انقلوها أو أعيدوها إلى من قدّمها، بمرجعكم.")
+      : backFrom ? tx(`${name(backFrom)} returned it to you with the documents on ${fmtDate(back!.at, lang)}. Pass it on once you agree with ${name(s.importer)} how the goods are paid for.`, `أعاده ${name(backFrom)} إليكم مع المستندات في ${fmtDate(back!.at, lang)}. انقلوه بعد أن تتفقوا مع ${name(s.importer)} على طريقة سداد قيمة البضاعة.`)
       : banks ? tx("Pass it to the bank with the documents.", "انقلوها إلى البنك مع المستندات.")
       // paid in advance, or on open account with the documents (a straight eBL passes unendorsed)
       : e.form === "straight" ? tx(`Transfer it to ${name(s.importer)} with your documents.`, `انقلوها إلى ${name(s.importer)} مع مستنداتكم.`)

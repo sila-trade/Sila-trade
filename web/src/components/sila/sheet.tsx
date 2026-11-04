@@ -139,7 +139,7 @@ export function RequirementSheet({ s, me, itemKey, onClose, onSubmit, onRemind, 
   const appointNow = appoint === "in" ? tx(`Signed for this shipment ${day(doc?.at)}. Nothing to do.`, `وُقّع لهذه الشحنة ${day(doc?.at)}. لا شيء مطلوب.`)
     : appoint === "file" ? isImporter ? tx(`Your step: sign ${owns(bName)} appointment for this shipment.`, `خطوتكم: وقّعوا تفويض ${bName} لهذه الشحنة.`)
       : tx(`Waiting for ${impName} to sign ${owns(bName)} appointment for this shipment.`, `بانتظار توقيع ${impName} لتفويض ${bName} لهذه الشحنة.`)
-    : appoint === "asked" ? tx(`Signed ${day(signedOn)}. Waiting for ${bName} to accept it${isImporter ? "; you're told when it answers" : ""}.`, `وُقّع ${day(signedOn)}، وبانتظار قبول ${bName}${isImporter ? "، ويصلكم ردّهم" : ""}.`)
+    : appoint === "asked" ? tx(`Signed ${day(signedOn)}. Waiting for ${bName} to accept it${isImporter ? ". You're told when it answers" : ""}.`, `وُقّع ${day(signedOn)}، وبانتظار قبول ${bName}${isImporter ? "، ويصلكم ردّهم" : ""}.`)
     : appoint === "sign" ? isImporter ? tx(`Your step: sign ${owns(bName)} appointment. They accept or decline this shipment in Sila.`, `خطوتكم: وقّعوا تفويض ${bName}، ويقبلون هذه الشحنة أو يعتذرون عنها في صلة.`)
       : tx(`Waiting for ${impName} to sign ${owns(bName)} appointment.`, `بانتظار توقيع ${impName} لتفويض ${bName}.`)
     : appoint === "invited" ? tx(`Waiting for ${bName} to register on Sila.${isImporter ? " You sign its appointment once it has." : ""}`, `بانتظار تسجيل ${bName} في صلة.${isImporter ? " توقّع تفويضه بعد تسجيله." : ""}`)

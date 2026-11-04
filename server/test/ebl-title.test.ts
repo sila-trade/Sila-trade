@@ -5,7 +5,7 @@ import { byHand, PAPER_BASIS, partyPapers, roleOf, signatoriesOf, titleNext, val
 import { blDraft, runChecks } from "@core/engine";
 import { seed } from "@core/seed";
 import { releaseTargets } from "@core/policy";
-import { titleNextNow } from "@core/bank";
+import { nextActs, titleNextNow } from "@core/bank";
 import { REGISTRY } from "../src/core/registry";
 import { seesDoc, usersOf } from "@core/view";
 import type { BankAct, BankSet, Doc, State } from "@core/types";
@@ -154,6 +154,17 @@ describe("under a collection", () => {
     expect(back).toMatchObject({ to: "krung", ref: true });
     expect(back!.why.en).toMatch(/unpaid/);
     expect(back!.cite.map((c) => `${c.law} ${c.art}`)).toEqual(["icc-urc522 26"]);
+  });
+  it("returning the bill unpaid returns the documents presented with it: one act, under the bank's one reference", () => {
+    file().payment = "cad"; file().collection = "dp";
+    pass(seller, "qibla");
+    presented("presented", "unpaid");
+    st.bankSets![0].instruction = { kind: "return", at: AT, by: "p-somchai" } as never;
+    expect(nextActs(file(), st.bankSets![0], st.bankSets)).toContain("returned");
+    pass(bank, "siam", "QB-RET-9", "Unpaid: the buyer refused the documents");
+    expect(st.docs[doc.id].ebl!.holder).toBe("siam");
+    expect(st.bankSets![0].acts!.at(-1)).toMatchObject({ kind: "returned", ref: "QB-RET-9" });
+    expect(nextActs(file(), st.bankSets![0], st.bankSets)).toEqual([]);
   });
 });
 
