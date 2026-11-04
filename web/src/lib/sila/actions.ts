@@ -4067,7 +4067,7 @@ function bankAct(st: State, a: Actor, s: Shipment, setId: string, kind: BankActK
     const why = (kind === "dishonoured" ? set.atMaturity?.reason : set.drawee?.reason) ?? note.trim();
     const terms = s.collectionTerms?.onUnpaid, until = fmtDate(addDays(t, UNPAID_WAIT_DAYS), "en"), untilAr = fmtDate(addDays(t, UNPAID_WAIT_DAYS), "ar");
     const options = kind === "dishonoured" ? b("hold the accepted draft while the importer may still pay it, or have it returned (protested, where you instruct it)", "الاحتفاظ بالكمبيالة المقبولة ما دام المستورد قد يسدّدها، أو إعادتها (مع الاحتجاج إن طلبتم)")
-      : b("hold the documents while the importer may still pay, present them again on new terms, release them to another party you name, or return them", "الاحتفاظ بالمستندات ما دام المستورد قد يسدّد، أو تقديمها مجدداً بشروط جديدة، أو الإفراج عنها لطرف آخر تسمّونه، أو إعادتها");
+      : b("hold the documents while the importer may still pay, present them again on new terms, release them to a party you name, or return them", "الاحتفاظ بالمستندات ما دام المستورد قد يسدّد، أو تقديمها مجدداً بشروط جديدة، أو الإفراج عنها لطرف تسمّونه، أو إعادتها");
     notify(st, wsOf(st, s.exporter), s.exporter, b(`${bank.en}: ${lowerFirst(actTo(what, "seller").en)} · ${s.id}`, `${bank.ar}: ${actTo(what, "seller").ar} · ${s.id}`),
       b(`${ref.trim() ? `Reference ${ref.trim()}.` : ""}${why ? ` ${orgName(st, s.importer).en}: ${why.replace(/[.\s]+$/, "")}.` : ""} ${terms ? `Your collection instruction says to ${terms === "hold" ? "hold the documents" : terms === "protest" ? "protest the draft and return it" : "return the documents"}. ` : ""}Instruct ${bank.en}: ${options.en}. Without your instruction by ${until}, it may return the documents.`.trim(),
         `${ref.trim() ? `المرجع ${ref.trim()}.` : ""}${why ? ` ${orgName(st, s.importer).ar}: ${why.replace(/[.\s]+$/, "")}.` : ""} أعطوا ${bank.ar} تعليماتكم: ${options.ar}. وإن لم تصله تعليماتكم بحلول ${untilAr} فله إعادة المستندات.`.trim()),
@@ -4677,7 +4677,7 @@ function answerPresentation(st: State, a: Actor, shipId: string, setId: string, 
   addEvent(s, t, b(`${said.en}${pay ? "" : `: ${reason.trim()}`}`, `${said.ar}${pay ? "" : `: ${reason.trim()}`}`), nameOf(st, a), "banks");
   notify(st, wsOf(st, set.to!), set.to!, pay ? b(`${head.en} · ${s.id}`, `${head.ar} · ${s.id}`) : b(`${said.en} · ${s.id}`, `${said.ar} · ${s.id}`),
     pay ? then
-      : b(`Set ${set.id}: ${reason.trim()}. Record it ${unpaid.en}; ${seller.en} hears it with these reasons.`, `المجموعة ${set.id}: ${reason.trim()}. سجّلوها ${unpaid.ar}، فتصل ${seller.ar} مع هذه الأسباب.`),
+      : b(`Set ${set.id}: ${reason.trim()}. Record it ${unpaid.en}, and ${seller.en} hears it with these reasons.`, `المجموعة ${set.id}: ${reason.trim()}. سجّلوها ${unpaid.ar}، فتصل ${seller.ar} مع هذه الأسباب.`),
     fileHref(wsOf(st, set.to!), s.id), { mail: "bank_act" });
   audit(st, a, "trade", b(`Answered its bank on ${set.id}: ${said.en}`, `أجاب بنكه على ${set.id}: ${said.ar}`));
 }
