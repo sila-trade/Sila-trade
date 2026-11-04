@@ -192,9 +192,10 @@ const pngSize = (b: Buffer) => (b.subarray(1, 4).toString("latin1") === "PNG" ? 
 
 /** A page image read by both models. */
 async function readImage(file: string): Promise<{ ar: Seen[]; en: Seen[] }> {
-  // one block of text: the page's words where they stand (columns, tables), read in lines across it (ink told from paper
-  // over the whole page, Otsu's: read better here than per letter or per tile, photos too, measured 4 November)
-  const args = (l: string) => [file, "stdout", "-l", l, "--psm", "6", "tsv"];
+  // the page as text scattered over it (its boxes, columns and table cells each found where they stand): read better than
+  // as one block of lines, scans and photos most (Arabic pack, 4 November: scans 61 to 64 %, photos 44 to 54 %, PDFs
+  // alike); ink told from paper over the whole page (Otsu's: better here than per letter or per tile, photos too)
+  const args = (l: string) => [file, "stdout", "-l", l, "--psm", "11", "tsv"];
   const ar = tsvWords(await run("tesseract", args("ara")));
   const en = tsvWords(await run("tesseract", args("eng")));
   return { ar, en };
