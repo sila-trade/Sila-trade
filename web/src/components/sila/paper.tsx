@@ -296,8 +296,8 @@ export function EblTitle({ doc, st, me }: { doc: Doc; st: State; me?: Me }) {
           {/* a holder before the buyer passes title on first; the buyer surrenders it */}
           {me.org.id !== ship.importer && <TitlePass s={ship} doc={doc} me={me} />}
           {/* (only the holder entitled to the goods surrenders it for delivery: a straight bill's consignee, one to a named
-              party's order once it reached that party) */}
-          {entitledHolder(e, doc.consignee) && <>
+              party's order once it reached that party; and not while an amendment it asked waits for the issuer) */}
+          {entitledHolder(e, doc.consignee) && !(ship.bl?.amend && ship.bl.doc === doc.id) && <>
           <button disabled={!agent && !e.dcsa?.api} onClick={() => setAct("surrender")} className={cx(me.org.id === ship.importer ? btn.primary : btn.secondary, "w-full")}><PackageCheck className="size-4" />{tx("Surrender for delivery", "تسليم لاستلام البضاعة")}</button>
           <p className="text-[12px] text-muted">{e.dcsa?.api ? tx(`${name(e.carrier)} decides in its own system. Its answer comes back to this file.`, `يقرر ${name(e.carrier)} في نظامه، ويعود ردّه إلى هذا الملف.`)
             : agent && unregistered ? tx(`${name(ship.agent!)}, the carrier's agent in Kuwait, isn't on Sila, so it goes to ${name(agent)}, the line that issued it, which accepts it and has its agent release the goods.`, `${name(ship.agent!)} وكيل الناقل في الكويت ليس مسجّلاً في صلة، فتذهب إلى ${name(agent)}، الخط الذي أصدرها، فيقبلها ويطلب من وكيله الإفراج عن البضاعة.`)

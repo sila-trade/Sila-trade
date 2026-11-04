@@ -44,6 +44,8 @@ export function TitlePass({ s, doc, me }: { s: Shipment; doc: Doc; me: Me }) {
   const [sign, setSign] = useState(false);
   const [maturity, setMaturity] = useState("");
   if (e.state !== "active" || e.holder !== me.org.id) return null;
+  // asked to be amended, it stays with its holder until its issuer answers (transferEbl refuses meanwhile)
+  if (next.length && s.bl?.amend && s.bl.doc === doc.id) return <p className="text-[12.5px] text-muted">{tx(`An amendment is asked of ${L(me.st.orgs[s.bl.issuer]?.short ?? { en: "", ar: "" })}: pass it on once it answers.`, `طُلب تعديله من ${L(me.st.orgs[s.bl.issuer]?.short ?? { en: "", ar: "" })}: انقلوه بعد أن يردّ.`)}</p>;
   if (!next.length) return goesWithDocs ? <p className="text-[12.5px] text-muted">{tx(`It goes to ${L(me.st.orgs[withDocs!.to]?.short ?? { en: "", ar: "" })} with your documents, in one signed presentation: present them below.`, `ينتقل إلى ${L(me.st.orgs[withDocs!.to]?.short ?? { en: "", ar: "" })} مع مستنداتكم في تقديم واحد موقّع: قدّموها أدناه.`)}</p> : null;
   const name = (id: string) => L(me.st.orgs[id]?.short ?? { en: id, ar: id });
   const ready = (id: string) => eblReady(me.st, id);

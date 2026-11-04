@@ -1,6 +1,6 @@
 "use client";
 import { OwnChecks } from "@/components/sila/kyb";
-import { byHand, partAr } from "@/lib/sila/parties";
+import { byHand, partAr, surrenderee } from "@/lib/sila/parties";
 import { SellerBankLine } from "@/components/sila/bank-space";
 import { asksVerify, VerifyCompany } from "@/components/sila/verify-company";
 import { AddDocument } from "@/components/sila/add-document";
@@ -1115,6 +1115,10 @@ function EblHeld({ s, me }: { s: Shipment; me: Me }) {
     : ask ? (ask.why === "paper" ? tx(`Paper originals asked of ${name(ask.to)}. Waiting for its answer.`, `طُلبت أصول ورقية من ${name(ask.to)}، بانتظار ردّه.`) : tx(`Surrender asked of ${name(ask.to)}. Waiting for its answer.`, `طُلب من ${name(ask.to)} تسلّم سند الشحن، بانتظار ردّه.`))
     : e.state !== "active" ? tx("No longer active on Sila.", "لم تعد سارية في صلة.")
     : had || org === s.exporter ? tx(`Passed on. Now with ${name(e.holder)}.`, `نُقلت، وهي الآن لدى ${name(e.holder)}.`)
+    // (its issuer: it comes back to it only on surrender, when no agent of its is on Sila to take it)
+    : org === e.carrier ? (surrenderee(me.st, s, e) === org
+      ? tx(`With ${name(e.holder)}. It comes back to you when surrendered for delivery.`, `لدى ${name(e.holder)}، وتعود إليكم عند تسليمها لاستلام البضاعة.`)
+      : tx(`With ${name(e.holder)}.`, `لدى ${name(e.holder)}.`))
     : tx(`With ${name(e.holder)}: it comes to you when they pass it on.`, `لدى ${name(e.holder)}: تصلكم عندما ينقلونها.`);
   return (
     <Card id="ebl" className={cx("mt-6", (held || askedMe) && "border-sea-300")}>
