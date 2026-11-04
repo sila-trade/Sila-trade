@@ -302,6 +302,9 @@ lading (ITIC, Omnitrans, Loc HM).
    bank that buys the bill wants one, with protest, to keep recourse. **Recommendation**: "A sight draft goes with the
    documents" in the instruction, off by default; on, the draft is asked and protest is offered, off by default.
 
+Owner, 4 November, on the brackets: no rule bans them; they are used where they are needed. The labels and the
+Rulebook note changed only to drop a bracket (D137's label, D139's note, D146's amounts, D151) are back as they were.
+
 ## The owner's decisions of 3 November (morning), to build
 
 Practice questions are investigated and brought to the owner as proposals; nothing is built until the owner approves.
