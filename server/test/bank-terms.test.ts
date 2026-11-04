@@ -198,9 +198,15 @@ describe("a presentation", () => {
     expect(canSendSetOriginals(st, file(), seller, x)).toBe(false);
     expect(originalsOwed(st, file())?.to).toBe(file().bank);
     expect(canReceiveOriginals(st, file(), bank, x)).toBe(true);
+    // with paper on its way the bank may examine at once, but its five banking days don't run yet (eUCP 2.1 Art. e7(a))
+    expect(examineBy(x)).toBeUndefined();
+    const later = Date.parse(AT) + 6 * 86_400_000;
+    setEnv({ now: () => later });
     COMMANDS.receiveOriginals(st, bank, FILE, e, "QB-PAPER-1");
     expect(x.paperIn?.ref).toBe("QB-PAPER-1");
     expect(x.received?.at).toBe(received);
+    // from the paper's receipt
+    expect(Date.parse(examineBy(x)!)).toBeGreaterThan(later);
     expect(canReceiveOriginals(st, file(), bank, x)).toBe(false);
   });
 

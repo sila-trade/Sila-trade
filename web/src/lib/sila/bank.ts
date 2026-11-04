@@ -66,7 +66,18 @@ export function addBankingDays(iso: string, n: number): string {
  */
 /** The last day a credit's bank may examine the documents: five banking days after the day it received the originals
  * (UCP 600 Art. 14(b)); none while they are on their way. */
-export const examineBy = (set: Pick<BankSet, "received">) => (set.received ? addBankingDays(set.received.at, PERIODS.examinationBankingDays) : undefined);
+/**
+ * The last day the bank examines a presentation by: five banking days from its receipt (UCP 600 Art. 14(b)). Under eUCP
+ * with paper originals sent beside the presentation in Sila, the days run from the paper's receipt too (eUCP 2.1 Art.
+ * e7(a)): none while it is on its way (the bank may still examine at once).
+ */
+export const examineBy = (set: Pick<BankSet, "received" | "originalsSent" | "paperIn">) => {
+  if (!set.received) return undefined;
+  const beside = !!set.originalsSent?.beside;
+  if (beside && !set.paperIn) return undefined;
+  const from = beside && set.paperIn!.at > set.received.at ? set.paperIn!.at : set.received.at;
+  return addBankingDays(from, PERIODS.examinationBankingDays);
+};
 /** A set at the importer's bank whose originals it hasn't recorded receiving: it neither examines nor presents them yet. */
 export const awaitingOriginals = (set: Pick<BankSet, "to" | "received" | "acts" | "replacedBy" | "declined">) => !!set.to && !set.received && !set.acts?.length && !set.replacedBy && !set.declined;
 
