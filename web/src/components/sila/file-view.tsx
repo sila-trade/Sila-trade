@@ -43,6 +43,7 @@ import { AddDocument } from "./add-document";
 import { GoodsCard } from "./goods";
 import { Guide } from "./guide";
 import { NextStep } from "./next-step";
+import { AdvancePayment } from "./advance-payment";
 import { RequirementSheet } from "./sheet";
 import { DocModal } from "./paper";
 import { Questions } from "./questions";
@@ -340,7 +341,7 @@ type TabId = "overview" | "documents" | "customs";
 const TAB_IDS: TabId[] = ["overview", "documents", "customs"];
 /** older links to a file's tabs: the checks are with the documents, the goods and duty with customs */
 // (and a card on a tab that a next step links to)
-const OLD_TAB: Record<string, TabId> = { checklist: "documents", checks: "documents", goods: "customs", questions: "customs", "originals-back": "documents" };
+const OLD_TAB: Record<string, TabId> = { payment: "overview", balance: "overview", checklist: "documents", checks: "documents", goods: "customs", questions: "customs", "originals-back": "documents" };
 
 /**
  * A paper bill sent back for correction once its originals were out: whoever holds the full set records sending it back
@@ -1010,6 +1011,8 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
           <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
             <div className="min-w-0">
               <NextStep s={s} me={me} onSubmit={setSubmitKey} onRemind={remind} onMessage={message} onOpen={setSheetKey} onBroker={() => setChoosing(true)} onDetails={() => setDetails(true)} />
+              {/* paid in advance: the importer's "I have paid" (#payment, #balance) takes the day here */}
+              {me.org.id === s.importer && <AdvancePayment s={s} me={me} />}
               <Guide s={s} me={me} onOpen={setSheetKey} />
             </div>
             <Facts s={s} me={me} />

@@ -56,17 +56,13 @@ export function AdvancePayment({ s, me }: { s: Shipment; me: Me }) {
     const said = balance ? s.balanceSent : s.advanceSent;
     const can = balance ? canMarkBalancePaid(st, s, me.actor) : canMarkPaid(st, s, me.actor);
     // (once the seller has confirmed what reached it, the file has moved on: its own card and the history carry it)
-    if ((!balance && s.advanceReceived) || (!said && !can)) return null;
-    const id = balance ? "balance" : "payment";
-    if (said) return <Card id={id} className="mt-6 px-5 py-3 text-[13.5px]">
-      {tx(`You said you paid${balance ? " the balance" : ""} on ${fmtDate(said.on, "en")}. ${seller} confirms it here once the money reaches its account.`,
-        `ذكرتم أنكم دفعتم${balance ? " الرصيد" : ""} في ${fmtDate(said.on, "ar")}. ويؤكّد المورد ${seller} ذلك هنا بعد وصول المبلغ إلى حسابه.`)}</Card>;
+    // (said paid, the file's next step says so and what waits on it: this card only takes the day)
+    if ((!balance && s.advanceReceived) || said || !can) return null;
     return (
-      <Card id={id} className="mt-6 px-5 py-4">
+      <Card id={balance ? "balance" : "payment"} className="mb-5 px-5 py-4">
         <h2 className="text-[15px] font-semibold">{balance ? tx("The balance", "الرصيد") : tx("Your payment", "دفعتكم")}</h2>
-        <p className="mt-1 text-[13px] text-muted">{tx(
-          `You pay at your bank, outside Sila. Upload your bank's transfer confirmation (MT103), which ${seller} traces the payment with, or say here that you have paid: either way ${seller} confirms once the money is in its account.`,
-          `تدفعون عبر بنككم خارج صلة. ارفعوا تأكيد التحويل من بنككم (MT103) الذي تتتبّع به ${seller} الدفعة، أو اذكروا هنا أنكم دفعتم: وفي الحالين يؤكّد المورد ${seller} بعد وصول المبلغ إلى حسابه.`)}</p>
+        <p className="mt-1 text-[13px] text-muted">{tx(`Give the day you paid. ${seller} confirms here once the money is in its account.`,
+          `اذكروا تاريخ السداد. ويؤكّد المورد ${seller} ذلك هنا بعد وصول المبلغ إلى حسابه.`)}</p>
         {ask(kwDay(s.createdAt), (x) => markPaid(me.actor, s.id, x, balance), { en: "I have paid", ar: "دفعتُ" })}
       </Card>
     );
