@@ -2072,8 +2072,13 @@ export function issueBl(st: State, a: Actor, shipId: string, kind: BlKind, accep
     // a bill a bank refused is corrected by its amendment: the documents are presented again (presentationDue)
     if (it.state === "needs_correction") { it.state = "checked"; it.reason = undefined; it.returnedBy = undefined; delete it.returnedAt; delete it.bankReturn; }
     s.refs.vessel = bl.vessel || undefined; s.refs.voyage = bl.voyage || undefined; s.refs.container = containers;
+    // the ports it states as amended (Maritime Commercial Law, Art. 176(3)), as on issue
+    if (bl.pol.trim()) { doc.pol = { en: bl.pol.trim(), ar: bl.pol.trim() }; if (bl.polCode) doc.polCode = bl.polCode; }
+    if (POSTS[bl.pod]) doc.pod = { ...POSTS[bl.pod].name };
     // the amended dates are the file's from now on
     { const was = s.eta; billDates(s, bl); paymentDates(st, s); agenciesOnArrival(st, s, was); }
+    // and the file's checks read the bill as amended
+    recheck(st, s);
     addEvent(s, t, b(`${upperFirst(billOn(s).en)} ${bl.number} amended (version ${bl.version})`, `عُدّلت سند الشحن ${bl.number} (الإصدار ${bl.version})`), nameOf(st, a));
     tellParties(st, s, a.org, b(`${upperFirst(billOn(s).en)} amended · ${s.id}`, `عُدّلت ${billOn(s).ar} · ${s.id}`), b(`Version ${bl.version}`, `الإصدار ${bl.version}`), "bill_of_lading");
     return;

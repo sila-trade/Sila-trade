@@ -3394,8 +3394,13 @@ on("paths")("the eBL's paths that go wrong", () => {
     COMMANDS.askAmendment(st, actor("ningbo"), id, "Port of discharge Shuaiba");
     expect(planOf("pearl")).toMatchObject({ tone: "do", title: "Amend the eBL" });
     expect(() => COMMANDS.endorseEbl(st, actor("ningbo"), id, ebl()!.id, true)).toThrow(expect.objectContaining({ code: "amendment_open" }));
-    COMMANDS.saveBl(st, actor("pearl"), id, { voyage: "AR250E" });
+    // (the reissued bill's containers are what the file's checks read from then on: D163)
+    const refs = () => file().checks.find((c) => c.key === "references");
+    expect(refs()?.state).toBe("pass");
+    COMMANDS.saveBl(st, actor("pearl"), id, { voyage: "AR250E", containers: [{ no: "TCLU1234560", seal: "SL0042" }] });
     COMMANDS.issueBl(st, actor("pearl"), id, "ebl", true);
+    expect(ebl()?.container).toBe("TCLU1234560");
+    expect(refs()?.detail.en).toMatch(/TCLU1234560/);
     expect(ebl()?.ebl?.holder).toBe("ningbo");
     COMMANDS.endorseEbl(st, actor("ningbo"), id, ebl()!.id, true);
     expect(ebl()?.ebl?.holder).toBe("gulf");
