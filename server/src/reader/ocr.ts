@@ -3,11 +3,13 @@ import { linesOf, MAX_RUNS, readingOrder, rightToLeftPage, type PdfText, type Wo
 // Sila's OCR service (infra/ocr): the words of a scan or a photo where they stand, with how sure the OCR is of each, as
 // the lines Sila's rules read (reader/rules.ts). It runs on Sila's own machines; nothing goes anywhere else.
 
-export type OcrConfig = { url: string; token?: string; timeoutMs?: number };
+/** Sila's OCR: its own engine on this server (reader/engine.ts), or the service at an address (infra/ocr) */
+export type OcrConfig = { local: true } | OcrService;
+type OcrService = { url: string; token?: string; timeoutMs?: number };
 type Answer = { pages: number; words: (Word & { page: number })[] };
 
 /** The file's text by OCR (only these pages, when given), or null when the service can't read it or isn't there. */
-export async function ocrText(cfg: OcrConfig, bytes: Buffer, pages?: number[], fetcher: typeof fetch = fetch): Promise<PdfText | null> {
+export async function ocrText(cfg: OcrService, bytes: Buffer, pages?: number[], fetcher: typeof fetch = fetch): Promise<PdfText | null> {
   const url = `${cfg.url.replace(/\/$/, "")}/ocr${pages?.length ? `?pages=${pages.join(",")}` : ""}`;
   try {
     const res = await fetcher(url, {

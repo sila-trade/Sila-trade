@@ -30,7 +30,7 @@ export function readerFrom(c: Config): ReaderCtx {
     id: `claude:${c.READER_MODEL}:${FIELDS_VERSION}`, bar: c.READER_BAR, min: c.READER_MIN, checkBelow: c.READER_CHECK_BELOW,
   };
   // with the OCR, a scan read before as unreadable is read again: the reader's name says it reads scans
-  const ocr = c.READER_OCR_URL ? { url: c.READER_OCR_URL, token: c.READER_OCR_TOKEN } : undefined;
+  const ocr: OcrConfig | undefined = c.READER_OCR_URL ? { url: c.READER_OCR_URL, token: c.READER_OCR_TOKEN } : c.READER_OCR === "local" ? { local: true } : undefined;
   return { engine: "rules", ocr, id: `rules:${RULES_VERSION}${ocr ? "+ocr" : ""}:${FIELDS_VERSION}`, bar: c.READER_BAR, min: c.READER_MIN, checkBelow: c.READER_CHECK_BELOW };
 }
 /** Where a type's readings go unless Sila chose: Sila's own reader onto the form, a model's to the background. */

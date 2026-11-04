@@ -1,5 +1,11 @@
 # Sila OCR
 
+**Not used by default since 4 November 2026.** Sila reads with its own engine inside the app (`server/src/reader/engine.ts`):
+Tesseract 5's Arabic and English models on every page that has Arabic on it or no text of its own, each word taken from
+the model of its script, and checked against the PDF's own text where it has some (`READER_OCR=local`, the default; the
+app's image installs Tesseract and poppler). This service is kept as an alternative, used only where `READER_OCR_URL` is
+set; its measured answers are what `server/test/reader-measured.test.ts` replays.
+
 Reads the text of a scan or a photo for Sila's reader, on Sila's own machines, in Arabic and English. Without it, Sila
 reads only PDFs that carry their own text, and the sender types a scan's details.
 

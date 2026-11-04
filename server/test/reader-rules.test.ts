@@ -685,7 +685,7 @@ describe("Arabic, as it is written", () => {
     const asked: string[] = [];
     const { reading: r } = await readWithRules("INV", fixture("inv-arabic.pdf"), { url: "http://ocr" }, seeing(PAGE, asked));
     expect(asked).toEqual(["http://ocr/ocr?pages=1"]);
-    expect(r).toMatchObject({ number: { value: "INV-2026-0412" }, date: { value: "2026-10-12" }, currency: { value: "SAR" }, incoterm: { value: "FOB" }, total: { value: 12500 },
+    expect(r).toMatchObject({ number: { value: "INV-2026-0412" }, date: { value: "2026-10-12" }, currency: { value: "SAR" }, incoterm: { value: "FOB الدمام" }, total: { value: 12500 },
       buyerName: { value: "شركة بيان للتجارة, الكويت" }, issuingBody: { value: "شركة الخليج للأغذية المحدودة" } });
     expect(r.lines?.[0]).toMatchObject({ desc: { value: "تمور خلاص معبأة" }, hs: { value: "080410" }, qty: { value: 400 }, unitPrice: { value: 31.25 }, value: { value: 12500 } });
   });
@@ -694,7 +694,7 @@ describe("Arabic, as it is written", () => {
     // (a word processor can keep a figure other than as it prints: "2018م" kept as "8112م")
     const { reading: none } = await readWithRules("INV", fixture("inv-arabic.pdf"));
     expect(none.number).toBeUndefined(); expect(none.date).toBeUndefined(); expect(none.total).toBeUndefined();
-    expect(none).toMatchObject({ currency: { value: "SAR" }, incoterm: { value: "FOB" } });
+    expect(none).toMatchObject({ currency: { value: "SAR" }, incoterm: { value: "FOB الدمام" } });
     const { reading: other } = await readWithRules("INV", fixture("inv-arabic.pdf"), { url: "http://ocr" }, seeing(PAGE.map((x) => x.replace("12,500.00", "12,600.00"))));
     expect(other.total).toBeUndefined(); expect(other.lines?.[0]?.value).toBeUndefined();
     expect(other.number?.value).toBe("INV-2026-0412");

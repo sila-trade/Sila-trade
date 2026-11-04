@@ -42,4 +42,7 @@ layouts and languages vary by supplier. The reader also filled the form on its o
 - Fixed rules hold for the layouts and languages they know. A new one leaves fields empty for the sender to type,
   rather than filling them wrong, until rules for it are added.
 - The OCR needs its own small service: about 400 MB of memory and a few seconds a page. It is off unless
-  `READER_OCR_URL` is set; without it, a scan is typed as before.
+  `READER_OCR_URL` is set; without it, a scan is typed as before. (Since 4 November 2026 the OCR is Sila's own engine
+  inside the app, `server/src/reader/engine.ts`: Tesseract's Arabic and English models, each word from the model of its
+  script, checked against a PDF's own text; it reads every page with Arabic on it too. The service is the alternative
+  where `READER_OCR_URL` is set. Run plan D180.)

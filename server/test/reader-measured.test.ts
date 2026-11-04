@@ -60,10 +60,12 @@ beforeAll(async () => {
 // what the rules read right from these answers on 26 October, of each group's fields, and the fields filled wrongly as
 // sure (the measurement on the scans themselves, infra/ocr/README.md, is within half a point of it). Since 31 October a
 // proforma's 26 fields its form no longer asks (codes, origin, packages, validity) aren't measured: the other fields
-// read as before (549 of 574 and 563 of 574 then)
+// read as before (549 of 574 and 563 of 574 then). Since 4 November an Arabic invoice's Incoterm is its rule and the
+// place it prints in Arabic ("CFR الشويخ"), as the form asks, where the rule alone was stated before: read so, 67 and 79
+// (the rules of 26 October read 64 and 71 of them, and 3 and 2 rules without their place as sure)
 const FLOOR: Record<string, { right: number; of: number; sure: number }> = {
   "en scan": { right: 526, of: 548, sure: 0 }, "en photo": { right: 537, of: 548, sure: 1 },
-  "ar scan": { right: 72, of: 96, sure: 0 }, "ar photo": { right: 78, of: 96, sure: 0 },
+  "ar scan": { right: 67, of: 96, sure: 0 }, "ar photo": { right: 79, of: 96, sure: 0 },
 };
 
 describe("the reader on the measured documents", () => {

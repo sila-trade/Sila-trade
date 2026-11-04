@@ -8,9 +8,12 @@
 import { pdfTooComplex } from "../lib/scan";
 
 /** a word where it stands; `c` is how sure the text is when an OCR read it from an image (a PDF's own text is sure) */
-export type Word = { s: string; x: number; y: number; w: number; h: number; c?: number };
+/** (`word`: one word as Sila's own OCR reads it, where an OCR service's box is a phrase) */
+export type Word = { s: string; x: number; y: number; w: number; h: number; c?: number; word?: true };
 export type TextLine = { page: number; y: number; words: Word[]; text: string };
-export type PdfText = { pages: number; lines: TextLine[]; text: string };
+/** (and, from a PDF, each page's pieces of text where they stand, before they are read into lines, and its size in
+ * points: what Sila's OCR checks its reading against, reader/engine.ts) */
+export type PdfText = { pages: number; lines: TextLine[]; text: string; raw?: Word[][]; sizes?: { w: number; h: number }[] };
 
 const MAX_PAGES = 12;
 const TIMEOUT_MS = 20_000;
@@ -72,6 +75,31 @@ export const rightToLeftPage = (lines: TextLine[]) => {
   return ar > la;
 };
 
+/** A line's pieces as its words: the pieces that touch, one word (an Arabic word's shapes, a number, a Latin word), each
+ * with its kind (Arabic R, Latin L, a number alone E, a mark N) and its text as it reads. */
+export function wordsOf(l: TextLine): { k: string; ps: Word[]; s: string }[] {
+  const pieces = [...l.words].sort((a, b) => a.x - b.x);
+  const kind = (s: string) => (ARABIC.test(s) ? "R" : LATIN.test(s) ? "L" : FIGURE.test(s) ? "E" : "N");
+  const words: { k: string; ps: Word[]; s: string }[] = [];
+  for (const p of pieces) {
+    const last = words[words.length - 1], prev = last?.ps[last.ps.length - 1], k = kind(p.s);
+    const touches = prev && p.x - (prev.x + prev.w) <= Math.max(1, p.h * 0.15) && !/\s$/.test(prev.s) && !/^\s/.test(p.s);
+    if (last && touches && (last.k === k || k === "N" || last.k === "N")) { last.ps.push(p); if (last.k === "N") last.k = k; } else words.push({ k, ps: [p], s: "" });
+  }
+  // a line given letter by letter: a piece of two or three Arabic letters is one shape joining them (a ligature: "لي",
+  // and "لا", which every font joins), whose letters pdf.js turns back to front as it does a run's; they are put back in
+  // their order. Shapes standing apart that pdf.js put together read as they are: each but the last is a letter that
+  // joins nothing after it ("رة", "دي"), where a ligature's letters each join the next.
+  const arabicPieces = pieces.filter((p) => ARABIC.test(p.s)), byLetter = arabicPieces.filter((p) => p.s.length === 1).length * 2 >= arabicPieces.length;
+  const apart = (s: string) => [...s].slice(0, -1).every((c) => !JOINS.test(c)), joining = (s: string) => [...s].reverse().slice(0, -1).every((c) => JOINS.test(c));
+  const ligature = (s: string) => byLetter && /^[ء-ي]{2,3}$/.test(s) && ((joining(s) && !apart(s)) || /^[اأإآ]ل$/.test(s));
+  const piece = (s: string) => (ligature(s) ? [...s].reverse().join("") : s);
+  for (const w of words) w.s = arabicText((w.k === "R" ? [...w.ps].reverse().map((p) => piece(p.s)) : w.ps.map((p) => p.s)).join(""));
+  // (a bracket round Arabic words as it prints, mirrored: no Arabic word opens with ")" or closes with "(")
+  for (const w of words) if (w.k === "R") w.s = w.s.replace(/^\)/, "(").replace(/\($/, ")");
+  return words;
+}
+
 /**
  * A line with Arabic in it, as it reads. A page gives it piece by piece (a letter's printed shape, a run of figures)
  * left to right, as it shows. On a page that reads right to left, the line reads from the right: a run of Latin words
@@ -81,38 +109,27 @@ export const rightToLeftPage = (lines: TextLine[]) => {
  * only its Arabic runs (a name, a description) read right to left where they stand.
  */
 export function readingOrder(l: TextLine, width: number, rtl: boolean): TextLine {
-  if (!l.words.some((w) => ARABIC.test(w.s))) return l;
-  const pieces = [...l.words].sort((a, b) => a.x - b.x);
-  // Arabic (R), Latin (L), a number alone (E), a mark (N)
-  const kind = (s: string) => (ARABIC.test(s) ? "R" : LATIN.test(s) ? "L" : FIGURE.test(s) ? "E" : "N");
-  // the pieces that touch, one word: an Arabic word's shapes, a number, a Latin word
-  const words: { k: string; ps: Word[] }[] = [];
-  for (const p of pieces) {
-    const last = words[words.length - 1], prev = last?.ps[last.ps.length - 1], k = kind(p.s);
-    const touches = prev && p.x - (prev.x + prev.w) <= Math.max(1, p.h * 0.15) && !/\s$/.test(prev.s) && !/^\s/.test(p.s);
-    if (last && touches && (last.k === k || k === "N" || last.k === "N")) { last.ps.push(p); if (last.k === "N") last.k = k; } else words.push({ k, ps: [p] });
-  }
+  // (a line with no Arabic on a page that reads right to left still stands where its cells do: a table's row of figures
+  // and codes under its Arabic headings)
+  if (!rtl && !l.words.some((w) => ARABIC.test(w.s))) return l;
+  const words = wordsOf(l);
+  // (a word's space is about a quarter of its height; a cell's gap, its padding on either side, more than half)
+  const apartCells = (a: { ps: Word[] }, b: { ps: Word[] }) => { const p = a.ps[a.ps.length - 1], q = b.ps[0]; return q.x - (p.x + p.w) > Math.max(4, q.h * 0.6); };
   const box = (ps: Word[]) => { const x0 = Math.min(...ps.map((p) => p.x)), x1 = Math.max(...ps.map((p) => p.x + p.w)); return { x0, x1 }; };
-  // a line given letter by letter: a piece of two or three Arabic letters is one shape joining them (a ligature: "لي",
-  // and "لا", which every font joins), whose letters pdf.js turns back to front as it does a run's; they are put back in
-  // their order. Shapes standing apart that pdf.js put together read as they are: each but the last is a letter that
-  // joins nothing after it ("رة", "دي"), where a ligature's letters each join the next.
-  const arabicPieces = pieces.filter((p) => ARABIC.test(p.s)), byLetter = arabicPieces.filter((p) => p.s.length === 1).length * 2 >= arabicPieces.length;
-  const apart = (s: string) => [...s].slice(0, -1).every((c) => !JOINS.test(c)), joining = (s: string) => [...s].reverse().slice(0, -1).every((c) => JOINS.test(c));
-  const ligature = (s: string) => byLetter && /^[ء-ي]{2,3}$/.test(s) && ((joining(s) && !apart(s)) || /^[اأإآ]ل$/.test(s));
-  const piece = (s: string) => (ligature(s) ? [...s].reverse().join("") : s);
-  const text = (w: { k: string; ps: Word[] }) => arabicText((w.k === "R" ? [...w.ps].reverse().map((p) => piece(p.s)) : w.ps.map((p) => p.s)).join(""));
+  const text = (w: { s: string }) => w.s;
   const out: Word[] = [];
   if (rtl) {
-    // a number after a Latin word ("Model AC 18000") is the Latin run's; one alone stands apart, as an Arabic word does
-    // (a table's cells: "31.25", "12,500.00"); a mark between two Latin words is theirs, any other goes with the Arabic
-    words.forEach((w, i) => { if (w.k === "E" && words[i - 1]?.k === "L") w.k = "L"; });
-    words.forEach((w, i) => { if (w.k === "N") w.k = words[i - 1]?.k === "L" && words[i + 1]?.k === "L" ? "L" : "R"; });
+    // numbers read left to right with the Latin words beside them ("Model AC 18000", "IBAN … 4158 7022 0016"), a cell's
+    // gap apart from them (a table's cells: "31.25", "12,500.00"); a mark between two of them is theirs, any other goes
+    // with the Arabic
+    words.forEach((w) => { if (w.k === "E") w.k = "L"; });
+    words.forEach((w, i) => { if (w.k === "N") { w.k = words[i - 1]?.k === "L" && words[i + 1]?.k === "L" ? "L" : "R"; if (w.k === "R") w.s = arabicText([...w.ps].reverse().map((p) => p.s).join("")); } });
     for (let i = 0; i < words.length;) {
       if (words[i].k === "L") {
         // a left-to-right run: placed as a whole from the right edge, its words in their own order
+        // (a run stops at a cell's gap: a table's cells each stand under their own heading, "DAP | 30/10/2026 | NTS-…")
         let j = i;
-        while (j + 1 < words.length && words[j + 1].k === "L") j++;
+        while (j + 1 < words.length && words[j + 1].k === "L" && !apartCells(words[j], words[j + 1])) j++;
         const run = words.slice(i, j + 1), r = box(run.flatMap((w) => w.ps));
         for (const w of run) { const b = box(w.ps); out.push({ ...w.ps[0], s: text(w), x: width - r.x1 + (b.x0 - r.x0), w: b.x1 - b.x0 }); }
         i = j + 1;
@@ -147,7 +164,7 @@ export async function pdfText(bytes: Buffer): Promise<PdfText | null> {
   const timer = setTimeout(() => { void task.destroy(); }, TIMEOUT_MS);
   try {
     const doc = await task.promise;
-    const lines: TextLine[] = [];
+    const lines: TextLine[] = [], raw: Word[][] = [], sizes: { w: number; h: number }[] = [];
     let runs = 0;
     for (let p = 1; p <= Math.min(doc.numPages, MAX_PAGES); p++) {
       const page = await doc.getPage(p);
@@ -161,11 +178,12 @@ export async function pdfText(bytes: Buffer): Promise<PdfText | null> {
         words.push({ s: it.str.replace(/\s+/g, " "), x: t[4], y: t[5], w: it.width, h: it.height || Math.abs(t[3]) || 8 });
       }
       // (a line with Arabic in it in the order it reads, the page's own direction first)
-      const width = page.getViewport({ scale: 1 }).width, on = linesOf(p, words), rtl = rightToLeftPage(on);
+      const { width, height } = page.getViewport({ scale: 1 }), on = linesOf(p, words), rtl = rightToLeftPage(on);
       lines.push(...on.map((l) => readingOrder(l, width, rtl)));
+      raw.push(words); sizes.push({ w: width, h: height });
       page.cleanup();
     }
-    return { pages: doc.numPages, lines, text: lines.map((l) => l.text).join("\n") };
+    return { pages: doc.numPages, lines, text: lines.map((l) => l.text).join("\n"), raw, sizes };
   } catch {
     return null;
   } finally {

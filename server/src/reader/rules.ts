@@ -3,6 +3,7 @@ import { validIban } from "@core/parties";
 import type { DocType } from "@core/types";
 import { Unreadable } from "./claude";
 import { EXTRA, flightsIn, ONLY, type ReadLine, type ReadValue, type Reading } from "./fields";
+import { engineText } from "./engine";
 import { ocrText, type OcrConfig } from "./ocr";
 import { garbled, hasText, pdfText, type TextLine } from "./text";
 
@@ -14,7 +15,7 @@ import { garbled, hasText, pdfText, type TextLine } from "./text";
 // without a label, a date that could be read two ways, or one the OCR wasn't sure of, is marked for the sender to check.
 // Without the OCR a scan is unreadable and the sender types it. The sender checks every field either way.
 
-export const RULES_VERSION = "r32";
+export const RULES_VERSION = "r33";
 
 /** a cell's text, where it stands, and how sure the text itself is (1 for a PDF's own text; an OCR's own score for a scan) */
 type Cell = { s: string; x0: number; x1: number; c: number };
@@ -28,14 +29,16 @@ function cellsOf(l: TextLine): Cell[] {
   l.words.forEach((w, i) => {
     // an OCR already joins the words of a phrase into one box: boxes standing apart are cells (a PDF's text comes in
     // runs of any length, joined here unless the gap is a column's)
-    const prev = l.words[i - 1], gap = prev ? w.x - (prev.x + prev.w) : Infinity, cellGap = w.c !== undefined ? Math.max(2, w.h * 0.25) : Math.max(6, w.h * 1.2);
+    // (Sila's own OCR gives words, each where it stands, as a PDF's text does: set apart as a PDF's text is)
+    const phrase = w.c !== undefined && !w.word;
+    const prev = l.words[i - 1], gap = prev ? w.x - (prev.x + prev.w) : Infinity, cellGap = phrase ? Math.max(2, w.h * 0.25) : Math.max(6, w.h * 1.2);
     // a figure set apart from its neighbour by more than a space is a column of its own, however narrow the table
     // ("16   1,920   2,010": packages, net and gross kg)
     const figure = (s?: string) => !!s && /^[(-]?\d[\d.,/-]*%?\)?$/.test(s);
     const before = figure(out[out.length - 1]?.s.split(" ").pop()), after = figure(w.s.trim().split(" ")[0]);
     // an OCR's boxes are its own phrases: two of them beside a figure are two cells, even close ("020712000002" and
     // "54,000" under narrow headings), and two figures even touching, as a scan's slight tilt sets them ("5,400" "54,000")
-    const apart = w.c !== undefined ? (before && after ? gap > -w.h : gap > 2 && (before || after)) : gap > Math.max(3, w.h * 0.6) && (before || after);
+    const apart = phrase ? (before && after ? gap > -w.h : gap > 2 && (before || after)) : gap > Math.max(3, w.h * 0.6) && (before || after);
     if (!prev || gap > cellGap || apart) out.push({ s: w.s.trim(), x0: w.x, x1: w.x + w.w, c: w.c ?? 1 });
     else { const c = out[out.length - 1]; c.s = `${c.s}${gap > w.h * 0.15 && !c.s.endsWith(" ") ? " " : ""}${w.s}`.replace(/\s+/g, " ").trim(); c.x1 = w.x + w.w; c.c = Math.min(c.c, w.c ?? 1); }
   });
@@ -95,12 +98,12 @@ const either = (a: RegExp, b: RegExp) => new RegExp(`(?:${a.source})|(?:${b.sour
 const LABEL: Partial<Record<Scalar, RegExp>> = {
   date: /^(date|dated|date of issue|issue date|issued|issued on|date issued|issuing date|invoice date|date of invoice|billing date|bill date|document date|shipped on board|shipped on board on|on board date|shipped on board date|laden on board|laden on board date|on board|date of shipment|flight \/ date|place and date of issue|date de facture|date d'émission|datum|rechnungsdatum|ausstellungsdatum|fecha|fecha de factura|fecha de emisión|tarih|fatura tarihi|düzenleme tarihi|التاريخ|تاريخ الفاتورة|تاريخ الإصدار|تاريخ الشحن|تاريخ الشحن على متن السفينة)$/,
   currency: /^(currency|curr\.?|currency code|invoice currency|devise|währung|moneda|döviz|para birimi|العملة)$/,
-  incoterm: /^(terms|incoterms?( 20(10|20))?|delivery terms|terms of delivery|trade terms|price terms|terms of sale|terms of sale \(incoterms?\)|shipping terms|price basis|delivery basis|conditions de livraison|lieferbedingungen|condiciones de entrega|teslim şekli|شروط التسليم)$/,
+  incoterm: /^(terms|incoterms?( 20(10|20))?|delivery terms|terms of delivery|trade terms|price terms|terms of sale|terms of sale \(incoterms?\)|shipping terms|price basis|delivery basis|conditions de livraison|lieferbedingungen|condiciones de entrega|teslim şekli|شروط التسليم|شرط التسليم|شروط البيع|شرط البيع)$/,
   total: /^(total amount|invoice total|total for this invoice|total facture|somme à payer|total à payer|invoice total amount|total invoice amount|total invoice value|grand total|total value|total due|amount due|total amount due|balance due|total payable|amount payable|net amount payable|total \(incl\.? vat\)|total incl\.? vat|total ttc|montant total|montant ttc|net à payer|gesamtbetrag|rechnungsbetrag|endbetrag|gesamtsumme|importe total|total a pagar|genel toplam|toplam tutar|الإجمالي|المجموع|المبلغ الإجمالي|الإجمالي المستحق)$/,
   packages: either(/^(packages|total packages|no\.? of packages|number of packages|total number of packages|pieces|no\.? of pieces|number of pieces|cartons|total cartons|pkgs|no\.? of pkgs|colis|nombre de colis|packstücke|anzahl packstücke|bultos|koli|kap adedi|عدد الطرود)$/, KIND_LABEL),
   grossKg: /^(gross kg|gross weight|gross weight \(kgs?\)|gross wt\.?|g\.? ?w\.?|total gross weight|gross weight kgs|poids brut|bruttogewicht|peso bruto|brüt ağırlık|الوزن القائم)$/,
   netKg: /^(net kg|net weight|net weight \(kgs?\)|net wt\.?|n\.? ?w\.?|total net weight|poids net|nettogewicht|peso neto|net ağırlık|الوزن الصافي)$/,
-  vessel: /^(vessel|vessel name|ocean vessel|vessel \/ voyage|vessel and voyage|vessel voy\.? no\.?|vessel \/ voy\.?|navire|schiff|buque|gemi|السفينة|اسم السفينة)$/,
+  vessel: /^(vessel|vessel name|ocean vessel|vessel \/ voyage|vessel and voyage|vessel voy\.? no\.?|vessel \/ voy\.?|navire|schiff|buque|gemi|السفينة|اسم السفينة|السفينة \/ الرحلة|السفينة والرحلة)$/,
   voyage: /^(voyage|voyage no\.?|voy\.? no\.?|voy\.?|voyage number|رقم الرحلة)$/,
   flight: /^(flights?|flight no\.?|flight number|flight \/ date|requested flight|routing \/ flights?|routing and flights?)$/,
   plate: /^(truck|truck no\.?|plate|plate no\.?|vehicle|vehicle no\.?|vehicle registration|registration no\.?|trailer no\.?)$/,
@@ -135,12 +138,14 @@ const NUMBER: Record<EntryKind, RegExp> = {
   invoice: /^((commercial |tax |export |proforma |pro forma )?invoice ?(no|nr|num|number|#|ref|reference|id)\.?|(pro ?forma|p\/?i) ?(no|nr|number|#)\.?|inv\.? ?(no|#)\.?|facture no|no de facture|numéro de facture|rechnung no|rechnung nr\.?|rechnungsnr\.?|rechnungsnummer|rechnungs-nr\.?|factura no|número de factura|fatura no|fatura numarası|رقم الفاتورة)$/,
   packing: /^(packing list (no|nr|number)\.?|p\/l no\.?|packing list ref\.?|رقم قائمة التعبئة|رقم القائمة)$/,
   origin: /^((certificate|reference) (no|number)\.?|no\.?|certificate no|رقم الشهادة)$/,
-  transport: /^((b\/l|bl|bill of lading|awb|air waybill|waybill|cmr|(cmr |international |road )?consignment note|sea waybill|hawb|mawb) ?(no|nr|number|#)\.?|b\/l|awb|mawb|hawb|رقم البوليصة|رقم بوليصة الشحن|رقم سند الشحن)$/,
-  certificate: /^((certificate|report|permit|licence|license) (no|number)\.?|no\.?|number|رقم الشهادة)$/,
-  paper: /^((licence|license|registration|certificate|membership) (no|number)\.?|no\.?|number)$/,
+  transport: /^((b\/l|bl|bill of lading|awb|air waybill|waybill|cmr|(cmr |international |road )?consignment note|sea waybill|hawb|mawb) ?(no|nr|number|#)\.?|b\/l|awb|mawb|hawb|رقم البوليصة|رقم بوليصة الشحن|رقم سند الشحن|رقم السند|رقم سند النقل)$/,
+  certificate: /^((certificate|report|permit|licence|license) (no|number)\.?|no\.?|number|رقم الشهادة|رقم التصريح|رقم الإذن|رقم التقرير|الرقم)$/,
+  paper: /^((licence|license|registration|certificate|membership) (no|number)\.?|no\.?|number|الرقم)$/,
   credit: /^((documentary )?credit (no|number)\.?|l\/c (no|number)\.?|lc (no|number)\.?)$/,
   charges: /^((invoice|policy|certificate|debit note) (no|number)\.?)$/,
 };
+/** a table's total row, as it starts: "Total", "الإجمالي", "المجموع" */
+const TOTAL_ROW = /^(total\b|الإجمالي|المجموع)/i;
 const ORIGIN_LABEL = /^(country of origin|origin|made in|origin of goods|pays d'origine|ursprungsland|país de origen|menşe ülkesi|بلد المنشأ)$/;
 /** the headings of a document's parties and blocks, which are labels too (a value is never one) */
 const BLOCK = /^(shipper|exporter|seller|seller \/ exporter|shipper \/ exporter|consignee|buyer|sold to|bill to|ship to|notify|notify party|also notify|applicant|beneficiary|advising bank|issuing bank|carrier|agent|marks|shipping marks|marks and numbers|transport|invoice|freight|payment|payment terms|containers|models|result|terms of payment|purchase order no\.?|po no\.?|order no\.?|customer no\.?|tax id|vat no\.?|tax id\/vat no\.?|reason for export|booking no\.?|export references|contact name|telephone no\.?|e-mail|email|iban|swift|bank)$/;
@@ -344,7 +349,19 @@ export function countIn(s: string): number | undefined {
   return t ? Number(t[0].replace(/[.,]/g, "")) : n;
 }
 const CURRENCIES = new Set(Intl.supportedValuesOf("currency"));
-const INCOTERMS = /\b(EXW|FCA|FAS|FOB|CFR|CIF|CPT|CIP|DAP|DPU|DDP)\b[ ,]*([A-Za-zÀ-ÿĀ-ž][^\t\n]{1,60})?/;
+/** a currency as documents name it in words, in Arabic or English ("ريال سعودي", "Kuwaiti dinars"); a dollar or a
+ * riyal not said whose is no currency */
+const CURRENCY_NAMES: [RegExp, string][] = [
+  [/(?:ريال|ريالات) (?:سعودي|سعودية)|saudi riyals?/u, "SAR"], [/(?:دينار|دنانير) (?:كويتي|كويتية)|kuwaiti dinars?/u, "KWD"],
+  [/(?:درهم|دراهم) (?:إماراتي|إماراتية)|uae dirhams?|emirati dirhams?/u, "AED"], [/(?:ريال|ريالات) (?:قطري|قطرية)|qatari riy?als?/u, "QAR"],
+  [/(?:ريال|ريالات) (?:عماني|عمانية)|omani rials?/u, "OMR"], [/(?:دينار|دنانير) (?:بحريني|بحرينية)|bahraini dinars?/u, "BHD"],
+  [/(?:دولار|دولارات) (?:أمريكي|أمريكية|امريكي)|us dollars?|u\.s\. dollars?/u, "USD"], [/يورو|\beuros?\b/u, "EUR"],
+  [/جنيه (?:إسترليني|استرليني)|pounds? sterling/u, "GBP"], [/يوان(?: صيني)?|renminbi|chinese yuan/u, "CNY"], [/ين ياباني|japanese yen/u, "JPY"],
+  [/روبية هندية|indian rupees?/u, "INR"], [/ليرة تركية|turkish lira/u, "TRY"], [/جنيه مصري|egyptian pounds?/u, "EGP"], [/دينار أردني|jordanian dinars?/u, "JOD"],
+];
+const currencyNamed = (s: string) => CURRENCY_NAMES.find(([re]) => new RegExp(`^(?:${re.source})$`, "iu").test(s.trim().replace(/[()]/g, "")))?.[1];
+// (the place named in any script: "DAP منفذ السالمي")
+const INCOTERMS = /\b(EXW|FCA|FAS|FOB|CFR|CIF|CPT|CIP|DAP|DPU|DDP)\b[ ,]*([A-Za-zÀ-ÿĀ-ž\u0621-\u064A][^\t\n]{1,60})?/;
 /** the named place after an Incoterms rule, up to the next label printed after it ("CIF  Telephone no.: …" names none) */
 const placeOf = (s?: string) => (s ?? "").split(/\s*[^\s:：]+(?:\s[^\s:：]+){0,2}\s*[:：]/)[0].split(/[.;]/)[0].trim();
 /** ISO 6346: a container's owner code, serial and the check digit they make. */
@@ -368,21 +385,21 @@ export function countryIn(s: string): string | undefined {
 // ---------------------------------------------------------------- the goods table
 
 const COLUMNS: [keyof ReadLine, RegExp][] = [
-  ["hs", /^(hs|hs code|h\.s\.? code|hs-code|hs code no\.?|hts|hts code|hs no\.?|tariff|tariff (code|no\.?)|customs tariff( no\.?)?|commodity code|harmonized code|gtip|code sh|zolltarifnummer|رمز النظام المنسق|البند الجمركي)$/],
-  ["unitPrice", /^(unit price|price|unit cost|rate|unit value|net price|price per unit|u\/price|unit rate|prix unitaire|prix|einzelpreis|preis|precio unitario|precio|birim fiyat|fiyat|سعر الوحدة|السعر)( \(\w{3}\)| \w{3})?$/],
-  ["value", /^(amount|total|value|line total|total price|total value|net worth|net value|net amount|extended price|ext\.? price|total amount|montant|montant total|betrag|gesamtpreis|gesamt|importe|tutar|toplam|القيمة|المبلغ|الإجمالي|المجموع|القيمة الإجمالية)( \(\w{3}\)| \w{3})?$/],
+  ["hs", /^(hs|hs code|h\.s\.? code|hs-code|hs code no\.?|hts|hts code|hs no\.?|tariff|tariff (code|no\.?)|customs tariff( no\.?)?|commodity code|harmonized code|gtip|code sh|zolltarifnummer|رمز النظام المنسق|البند الجمركي|رقم البند الجمركي|البند التعريفي|رمز البند)$/],
+  ["unitPrice", /^(unit price|price|unit cost|rate|unit value|net price|price per unit|u\/price|unit rate|prix unitaire|prix|einzelpreis|preis|precio unitario|precio|birim fiyat|fiyat|سعر الوحدة|السعر)( \([^()]{1,20}\)| \w{3})?$/],
+  ["value", /^(amount|total|value|line total|total price|total value|net worth|net value|net amount|extended price|ext\.? price|total amount|montant|montant total|betrag|gesamtpreis|gesamt|importe|tutar|toplam|القيمة|المبلغ|الإجمالي|المجموع|القيمة الإجمالية)( \([^()]{1,20}\)| \w{3})?$/],
   ["qty", /^(qty|quantity|qty\.|quantities|no\.? units|no\.? of units|number of units|quantité|qté|menge|anzahl|cantidad|miktar|adet|الكمية|العدد)$/],
   ["unit", /^(unit|uom|u\/m|units|unit of measure|unité|einheit|unidad|birim|الوحدة)$/],
   ["packages", /^(packages|pkgs|cartons|ctns|pieces|no\.? of packages|number of packages|no\.? of pkgs|colis|packstücke|bultos|koli|الطرود|عدد الطرود)$/],
-  ["netKg", /^(net|net kg|net weight|net wt\.?|n\.? ?w\.?|poids net|nettogewicht|peso neto|net ağırlık|الوزن الصافي)( \((kgs?|كغ|كجم)\)| (kgs?|كغ|كجم))?$/],
-  ["grossKg", /^(gross|gross kg|gross weight|gross weight in kg|gross wt\.?|g\.? ?w\.?|poids brut|bruttogewicht|peso bruto|brüt ağırlık|الوزن القائم)( \((kgs?|كغ|كجم)\)| (kgs?|كغ|كجم))?$/],
+  ["netKg", /^(net|net kg|net weight|net wt\.?|n\.? ?w\.?|poids net|nettogewicht|peso neto|net ağırlık|الوزن الصافي|الصافي)( \((kgs?|كغ|كجم)\)| (kgs?|كغ|كجم))?$/],
+  ["grossKg", /^(gross|gross kg|gross weight|gross weight in kg|gross wt\.?|g\.? ?w\.?|poids brut|bruttogewicht|peso bruto|brüt ağırlık|الوزن القائم|القائم|الوزن الإجمالي)( \((kgs?|كغ|كجم)\)| (kgs?|كغ|كجم))?$/],
   ["origin", /^(origin|country of origin|coo|c\/o|origin country|made in|pays d'origine|origine|ursprung|ursprungsland|origen|país de origen|menşe|المنشأ|بلد المنشأ)$/],
   ["kind", /^(kind|kind of packages?|type of packages?|package type|packing|packaging|type of packing|pkg\.? type|nature of packages|emballage|verpackung|embalaje|ambalaj|نوع الطرود|نوع التعبئة|التعبئة)$/],
-  ["batch", /^(batch|lot|batch no\.?|lot no\.?|lot number|batch number)$/],
+  ["batch", /^(batch|lot|batch no\.?|lot no\.?|lot number|batch number|التشغيلة|رقم التشغيلة|الدفعة|رقم الدفعة|اللوط)$/],
   ["model", /^(model|model no\.?|model number|type|type no\.?|article no\.?|art\.? no\.?|الطراز|الموديل)$/],
   ["year", /^(year|model year|year of manufacture|year of make|manufacturing year|make year|yom|سنة الصنع|سنة الصنع\/الموديل)$/],
-  ["produced", /^(produced|production|production date|date of production|prod\.? date|manufactured|manufacturing date|mfg\.? date|mfd\.?|date of manufacture|slaughtered|slaughter date|date of slaughter|packed on|packing date)$/],
-  ["expires", /^(expires|expiry|expiry date|exp\.? date|exp\.?|best before|best before date|bbd|use by|use-by date|date of expiry|shelf life until)$/],
+  ["produced", /^(produced|production|production date|date of production|prod\.? date|manufactured|manufacturing date|mfg\.? date|mfd\.?|date of manufacture|slaughtered|slaughter date|date of slaughter|packed on|packing date|تاريخ الإنتاج|تاريخ التصنيع|تاريخ الذبح)$/],
+  ["expires", /^(expires|expiry|expiry date|exp\.? date|exp\.?|best before|best before date|bbd|use by|use-by date|date of expiry|shelf life until|تاريخ الانتهاء|تاريخ انتهاء الصلاحية|ينتهي في)$/],
   ["desc", /^(description|descr\.?|description of goods|(number and kind of packages[;,]? |packages and )description( of goods)?|goods|item|items|product|products|commodity|goods description|item description|product description|nature and quantity of goods|nature of goods|nature of the goods|designation|désignation|bezeichnung|beschreibung|warenbezeichnung|descripción|açıklama|mal cinsi|الوصف|البيان|وصف البضاعة)$/],
 ];
 /** the goods table column a heading names (a note in brackets after it, like "(include HS code if known)", aside) */
@@ -444,19 +461,19 @@ function table(rows: Row[]): { cols: Col[]; body: Row[]; total?: Row } | undefin
     if (last && desc && last === rows[r - 1] && row.cells.every((c) => !/\d/.test(c.s)) && last.y - row.y <= 1.6 * Math.max(row.h, last.h)
       && row.cells.some((c) => colOf(cols, c)?.k === "desc" && last.cells.some((p) => Math.abs(p.x0 - c.x0) < 4 && colOf(cols, p)?.k === "desc"))) { body.push(row); continue; }
     // prose under the table: one run of words from the description's side across the next heading
-    if (row.cells.length === 1 && row.cells[0].x0 < edge - 6 && row.cells[0].x1 > edge + 6 && !/^total\b/i.test(row.cells[0].s)) break;
+    if (row.cells.length === 1 && row.cells[0].x0 < edge - 6 && row.cells[0].x1 > edge + 6 && !TOTAL_ROW.test(row.cells[0].s)) break;
     // or one starting under a heading left of the description and running across it (a certificate's attestation under
     // its goods: "The undersigned authority certifies…" from under Marks)
-    if (row.cells.length === 1 && desc && row.cells[0].x0 < desc.x0 - 6 && row.cells[0].x1 > desc.x1 + 6 && !/^total\b/i.test(row.cells[0].s)) break;
+    if (row.cells.length === 1 && desc && row.cells[0].x0 < desc.x0 - 6 && row.cells[0].x1 > desc.x1 + 6 && !TOTAL_ROW.test(row.cells[0].s)) break;
     if (/^\(?[A-Z]{3}\)?$/.test(row.cells[0]?.s ?? "") && row.cells.every((c) => /^\(?[A-Z]{3}\)?$|^\(kg\)$/i.test(c.s))) continue;
-    if (/^total\b/i.test(row.cells[0]?.s ?? "")) { total = row; break; }
+    if (TOTAL_ROW.test(row.cells[0]?.s ?? "")) { total = row; break; }
     // a group's subtotal inside the table: neither a line nor part of one
     if (/^sub-?total\b/i.test(row.cells[0]?.s ?? "")) continue;
     // the next section ("Summary", "Remarks"), or a second row of headings with no figures (a summary table's)
     if ((/^(summary|totals|remarks|notes|terms and conditions|bank details|payment terms)\b/i.test(row.cells[0]?.s ?? "") && row.cells.length === 1)
       || (body.length && row.cells.some((c) => column(c.s)) && row.cells.every((c) => !/\d/.test(c.s) || /^[^\d]*\[?%\]?$/.test(c.s)))) {
       // the goods' total may still follow in that section ("Total  $ 2 053,73  $ 205,37  $ 2 259,10")
-      total = rows.slice(r + 1, r + 8).find((x) => x.page === row.page && /^total\b/i.test(x.cells[0]?.s ?? ""));
+      total = rows.slice(r + 1, r + 8).find((x) => x.page === row.page && TOTAL_ROW.test(x.cells[0]?.s ?? ""));
       break;
     }
     if (heading(row)) break;
@@ -615,7 +632,19 @@ export async function readWithRules(type: DocType, bytes: Buffer, ocr?: OcrConfi
   // ("2018م" kept as "8112م"), so the OCR reads them off the page too, and only the figures it sees there are read
   const mixed = pages.filter((p) => !bare!.includes(p) && own(p).some((l) => ARABIC.test(l.text) && /\d/.test(l.text)));
   let shown: Set<string> | undefined;
-  if (ocr && (!t || bare!.length || mixed.length)) {
+  if (ocr && "local" in ocr) {
+    // Sila's own OCR (reader/engine.ts) reads a page with Arabic on it in both scripts, the PDF's own text checking it,
+    // and takes the page's place: a PDF's Arabic is stored in as many ways as there are programs that make PDFs
+    const arabic = pages.filter((p) => !bare!.includes(p) && own(p).some((l) => ARABIC.test(l.text)));
+    if (!t || bare!.length || arabic.length) {
+      const o = await engineText(bytes, t ? [...bare!, ...arabic].sort((a, b) => a - b) : undefined, t?.raw && t.sizes ? { raw: t.raw, sizes: t.sizes } : undefined);
+      if (o) {
+        lines = [...lines.filter((l) => !o.lines.some((x) => x.page === l.page)), ...o.lines].sort((a, b) => a.page - b.page || b.y - a.y);
+        // (a page the OCR could not read keeps its own text, its figures as below)
+        shown = new Set();
+      }
+    }
+  } else if (ocr && (!t || bare!.length || mixed.length)) {
     const o = await ocrText(ocr, bytes, t ? [...bare!, ...mixed].sort((a, b) => a - b) : undefined, fetcher);
     if (o) {
       const read = o.lines.filter((l) => !mixed.includes(l.page));
@@ -827,6 +856,7 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
     const c = labeled(rows, LABEL.currency!);
     // a code that is one is sure, unless the OCR wasn't sure it read it
     if (c && CURRENCIES.has(c.s.trim().toUpperCase())) put("currency", c.s.trim().toUpperCase(), c.conf >= 0.92 ? 1 : c.conf);
+    else if (c && currencyNamed(c.s)) put("currency", currencyNamed(c.s)!, Math.min(0.95, c.conf));
     else {
       // the code the amounts are in, by how often it is printed
       const seen = [...text.matchAll(/\b([A-Z]{3})\b/g)].map((m) => m[1]).filter((x) => CURRENCIES.has(x) && !/^(THE|AND|FOR|ALL)$/.test(x));
@@ -837,13 +867,17 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
         const SIGNS: [RegExp, string, number][] = [[/€/g, "EUR", 0.95], [/£/g, "GBP", 0.9], [/₹|\bRs\.?(?=\s?\d)/g, "INR", 0.85], [/\bK\.?D\.?(?=\s?\d)|د\.ك/g, "KWD", 0.85],
           [/\bDhs?\.?(?=\s?\d)|د\.إ/g, "AED", 0.8], [/\bSR(?=\s?\d)|ر\.س/g, "SAR", 0.8], [/\$/g, "USD", 0.6]];
         const sign = SIGNS.map(([re, code, conf]) => ({ code, conf, n: (text.match(re) ?? []).length })).filter((x) => x.n).sort((a, b) => b.n - a.n)[0];
+        // or by its name beside the amounts ("المبلغ (ريال سعودي)"), the one printed most
+        const named = CURRENCY_NAMES.map(([re, code]) => ({ code, n: (text.match(new RegExp(re.source, "giu")) ?? []).length })).filter((x) => x.n).sort((a, b) => b.n - a.n)[0];
         if (sign) put("currency", sign.code, sign.conf);
+        else if (named) put("currency", named.code, 0.85);
       }
     }
   }
   if (asked("incoterm")) {
+    // (a rule read without its place, which Incoterms 2020 names with it, is for the sender to complete)
     const lab = labeled(rows, LABEL.incoterm!, true), m = lab && INCOTERMS.exec(lab.s);
-    if (m) put("incoterm", `${m[1]}${placeOf(m[2]) ? ` ${placeOf(m[2])}` : ""}`, Math.min(0.95, lab!.conf));
+    if (m) put("incoterm", `${m[1]}${placeOf(m[2]) ? ` ${placeOf(m[2])}` : ""}`, Math.min(placeOf(m[2]) ? 0.95 : 0.8, lab!.conf));
     else { const any = INCOTERMS.exec(text); if (any) put("incoterm", `${any[1]}${placeOf(any[2]) ? ` ${placeOf(any[2])}` : ""}`, 0.75); }
   }
   for (const k of ["validUntil", "latestShipment", "creditBy", "freeUntil", "produced", "eta", "effective"] as const) if (asked(k)) {
@@ -908,7 +942,7 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
       put("voyage", f.s.trim(), f.conf);
       const name = labeled(rows, LABEL.vessel!, false, (x) => !/^\S*\d\S*$/.test(x.trim()) && /\p{L}{2}/u.test(x));
       if (name) put("vessel", name.s, Math.min(0.85, name.conf));
-    } else if (k === "vessel" && /voyage/i.test(f.label ?? "")) {
+    } else if (k === "vessel" && /voyage|الرحلة/i.test(f.label ?? "")) {
       // "Vessel / voyage: BGCL ANATOLIA 0442E": the voyage is the last word when it has a figure in it
       const words = f.s.split(/\s+/), last = words[words.length - 1];
       if (words.length > 1 && /\d/.test(last) && last.length <= 8) { put("vessel", words.slice(0, -1).join(" "), f.conf); put("voyage", last, f.conf); }
@@ -1087,10 +1121,12 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
       return n === undefined ? undefined : { n, conf: Math.abs(n - sum) < 0.01 * Math.max(1, n) ? 1 : 0.85 };
     };
     if (kind === "invoice") {
-      // the total row's last amount (a total printed without a column under it, too)
-      const lastCell = tb.total?.cells[tb.total.cells.length - 1], last = lastCell ? amountIn(lastCell.s) : undefined;
+      // the total row's last amount (a total printed without a column under it, too: net, tax, then the total), not the
+      // packages and weights the row may go on to ("192,000.00  3,000  15,000  16,200")
       const sum = lines.reduce((t, l) => t + Number(l.value?.value ?? 0), 0);
-      if (last !== undefined) put("total", last, Math.min(Math.abs(last - sum) < 0.01 ? 1 : 0.85, lastCell!.c));
+      const at = tb.total?.cells.filter((c) => amountIn(c.s) !== undefined && !["qty", "packages", "netKg", "grossKg"].includes(colOf(tb.cols, c)?.k ?? "")).pop();
+      const n = at && amountIn(at.s);
+      if (n !== undefined) put("total", n, Math.min(Math.abs(n - sum) < 0.01 ? 1 : 0.85, at!.c));
     }
     if (kind === "packing") for (const k of ["packages", "netKg", "grossKg"] as const) { const x = totalOf(k); if (x) put(k, x.n, x.conf); }
   }
@@ -1314,7 +1350,7 @@ export async function readDeclarationNo(bytes: Buffer, ocr?: OcrConfig, fetcher?
   const t = await pdfText(bytes).catch(() => null);
   let lines = t?.lines ?? [];
   if (ocr && !hasText({ pages: 0, lines, text: lines.map((l) => l.text).join("\n") })) {
-    const o = await ocrText(ocr, bytes, undefined, fetcher).catch(() => null);
+    const o = await ("local" in ocr ? engineText(bytes, undefined, t?.raw && t.sizes ? { raw: t.raw, sizes: t.sizes } : undefined) : ocrText(ocr, bytes, undefined, fetcher)).catch(() => null);
     if (o) lines = o.lines;
   }
   const rows: Row[] = lines.map((l) => ({ page: l.page, y: l.y, h: Math.max(...l.words.map((w) => w.h)), cells: cellsOf(l), text: l.text }));

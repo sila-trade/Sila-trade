@@ -21,6 +21,10 @@ RUN node scripts/check-core-boundary.mjs && npx tsc --noEmit -p . && npm run bui
 
 FROM node:22-bookworm-slim
 WORKDIR /app/server
+# Sila's own OCR (server/src/reader/engine.ts): Tesseract with its Arabic and English models, and poppler to draw a PDF's
+# pages for it
+RUN apt-get update && apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-ara tesseract-ocr-eng poppler-utils \
+  && rm -rf /var/lib/apt/lists/*
 ENV NODE_ENV=production PORT=8080 WEB_ROOT=/app/web-live TARIFF_FILE=/app/server/dist/data/kw-tariff.json
 COPY --from=server --chown=node:node /app/server/node_modules ./node_modules
 COPY --from=server --chown=node:node /app/server/dist ./dist
