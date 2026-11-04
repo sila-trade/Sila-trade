@@ -591,6 +591,21 @@ describe("a document's fields and goods, read where they are printed", () => {
     }
   });
 
+  it("an MT103: the amount, its currency and the account paid into, as its form asks (D155)", async () => {
+    const bytes = await pdf([
+      { x: 83, y: 50, s: "Sila Test Bank", size: 14 },
+      { x: 48, y: 80, s: "Customer transfer confirmation (MT103)", size: 12 },
+      ...row(110, [[48, "Sender's reference"], [250, "Value date"]]),
+      ...row(124, [[48, "STB-MT103-26-1126"], [250, "2026-11-04"]]),
+      ...row(150, [[48, "Currency"], [250, "Amount"]]),
+      ...row(164, [[48, "USD"], [250, "18,000.00"]]),
+      ...row(190, [[48, "Beneficiary account"]]),
+      ...row(204, [[48, "TR14 0006 1005 1978 6457 0112 51"]]),
+    ]);
+    const { reading: r } = await readWithRules("SETTLE", bytes);
+    expect(r).toMatchObject({ number: { value: "STB-MT103-26-1126" }, currency: { value: "USD" }, total: { value: 18000 }, payAccount: { value: "TR14 0006 1005 1978 6457 0112 51" } });
+  });
+
   it("a producer's name the line broke before its legal form, and a chamber's name broken at a hyphen", async () => {
     const bytes = await pdf([
       { x: 83, y: 50, s: "China Council for the Promotion of International Trade, Guangdong Sub-", size: 12 },

@@ -75,7 +75,9 @@ const SCALARS: Record<EntryKind, Scalar[]> = {
 };
 /** What a type states beyond its kind's form: a delivery order's free time, a bank's request's amount and day. */
 // (an insurance document: the voyage it covers and the day its cover takes effect, UCP 600 Art. 28(e), (f)(iii))
-export const EXTRA: Partial<Record<DocType, Scalar[]>> = { DO: ["freeUntil"], BANKADV: ["currency", "total", "validUntil"],
+// (a bank's transfer confirmation, the MT103: what was sent and into which account, as its form asks and the check against
+// the proforma uses: 32A, 59)
+export const EXTRA: Partial<Record<DocType, Scalar[]>> = { DO: ["freeUntil"], BANKADV: ["currency", "total", "validUntil"], SETTLE: ["currency", "total", "payAccount"],
   INSCERT: ["pol", "pod", "effective"], INSPOL: ["pol", "pod", "effective"] };
 /**
  * A type whose form asks less than its kind's: a proforma, the offer, only what is done on it before shipment (the goods,
