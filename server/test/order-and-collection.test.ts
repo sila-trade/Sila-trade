@@ -7,6 +7,7 @@ import { bankJoined, canAnswerCollection, canAnswerPresentation, canAskImporter,
 import { bankSpace, seesDoc, viewFor } from "@core/view";
 import { approveBlockers, submitBlockers } from "@core/procedure";
 import { planFor } from "@core/plan";
+import { extrasFor } from "@core/library";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
@@ -376,5 +377,27 @@ describe("the seller's other instructions to the bank", () => {
     // left empty, nothing is carried
     COMMANDS.setCollectionTerms(st, supplier, id, { account: "IN12 3456", charges: "drawer", protest: false, onUnpaid: "hold", other: "   " });
     expect(file(id).collectionTerms).not.toHaveProperty("other");
+  });
+});
+
+describe("the draft under a collection against payment (owner, 5 Nov)", () => {
+  it("the seller may add a bill of exchange under D/P; D/A asks it on every file; a draft added stands for D/A's", () => {
+    const id = open({ payment: "cad", collection: "dp" });
+    const now = Date.parse(AT);
+    // under D/P the draft is the seller's to add, if it draws one (URC 522 Art. 2(b)); the buyer doesn't draw it
+    expect(item(id, "BOE")).toBeUndefined();
+    expect(extrasFor(file(id), "exporter", now).map((e) => e.type)).toContain("BOE");
+    expect(extrasFor(file(id), "importer", now).map((e) => e.type)).not.toContain("BOE");
+    expect(bankCalls(st, file(id))).not.toContain("BOE");
+    COMMANDS.addDocument(st, supplier, id, "BOE", pdf("BOE"), { number: "DRAFT-1", date: AT.slice(0, 10) } as never);
+    // once drawn, it goes with the documents for collection, as the collection lists them
+    expect(file(id).docs.map((d) => st.docs[d]?.type)).toContain("BOE");
+    expect(bankCalls(st, file(id))).toContain("BOE");
+    // under D/A on a file of its own the draft is asked, so it isn't offered as an extra
+    const da = open({ payment: "cad", collection: "da" });
+    expect(item(da, "BOE")).toBeDefined();
+    expect(extrasFor(file(da), "exporter", now).map((e) => e.type)).not.toContain("BOE");
+    // nor under other terms
+    expect(extrasFor(file(open({ payment: "open" })), "exporter", now).map((e) => e.type)).not.toContain("BOE");
   });
 });

@@ -4,6 +4,8 @@ import { againstTerms, creditOf, examineBy, nextActs, presentBy, presentation, d
 import { runChecks } from "@core/engine";
 import { sameCompany } from "@core/parties";
 import { planFor } from "@core/plan";
+import { canReceiveOriginals, canSendSetOriginals } from "@core/policy";
+import { originalsOwed } from "@core/originals";
 import { viewFor } from "@core/view";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
@@ -162,6 +164,56 @@ describe("a presentation", () => {
     // a paper bill under the same credit: nothing to say
     file().billKind = "paper";
     expect(row()).toBeUndefined();
+  });
+
+  it("under eUCP is the presentation itself: nothing goes to the bank by courier, and the paper originals go to the importer direct (owner, 5 Nov)", () => {
+    const docs = [itemOf("INV").doc!, itemOf("BL").doc!];
+    // under plain UCP 600 the bank examines the originals: the set waits for them
+    credit().rules = "UCP LATEST VERSION";
+    const paper = COMMANDS.makeBankSet(st, seller, FILE, docs, { bank: "Siam Commercial Bank", ref: "" })!;
+    COMMANDS.presentBankSet(st, seller, FILE, paper, "");
+    const p = st.bankSets!.find((x) => x.id === paper)!;
+    expect(p.received).toBeUndefined();
+    expect(canSendSetOriginals(st, file(), seller, p)).toBe(true);
+    expect(originalsOwed(st, file())?.to).toBe(file().bank);
+    // under eUCP, presented in Sila is received: the bank examines from now, and no courier is asked of anyone for it
+    credit().rules = "EUCP LATEST VERSION";
+    const e = COMMANDS.makeBankSet(st, seller, FILE, docs, { bank: "Siam Commercial Bank", ref: "" })!;
+    COMMANDS.presentBankSet(st, seller, FILE, e, "");
+    const x = st.bankSets!.find((y) => y.id === e)!;
+    expect(x.received?.at).toBe(x.presentedAt);
+    expect(examineBy(x)).toBeDefined();
+    expect(canSendSetOriginals(st, file(), seller, x)).toBe(false);
+    expect(canReceiveOriginals(st, file(), bank, x)).toBe(false);
+    expect(planOf("siam")?.title ?? "").not.toMatch(/originals/i);
+    expect(nextActs(file(), x, st.bankSets).length).toBeGreaterThan(0);
+    // the paper bills the port needs go from the seller to the importer direct, not through the bank
+    const owed = originalsOwed(st, file());
+    expect(owed?.to).toBe(file().importer);
+    expect(owed?.how).toBe("courier");
+  });
+
+  it("warns the seller when the transport document isn't made out as the credit asks (field 46A), and holds nothing back (owner, 5 Nov)", () => {
+    const row = () => againstTerms(st, file()).find((r) => r.label.en === "Consignee the credit asks for");
+    const bl = st.docs[itemOf("BL").doc!], bank = file().bank!;
+    // the credit doesn't say: nothing to check
+    expect(row()).toBeUndefined();
+    credit().consigneeAsked = "order_issuing_bank";
+    bl.consignee = bank;
+    expect(row()?.ok).toBe(true);
+    expect(row()?.detail.en).toMatch(/^Made out to the order of .+, as .+ asks$/);
+    // made out to the importer instead: a warning naming both, the seller's call, the bank's decision
+    bl.consignee = file().importer;
+    expect(row()?.ok).toBe(false);
+    expect(row()?.detail.en).toMatch(/asks for the bill of lading made out to the order of .+; it is made out to the order of .+\. The bank may refuse it/);
+    expect(presentation(st, file(), AT)?.held.some((r) => r.label.en === "Consignee the credit asks for") ?? true).toBe(true);
+    // the applicant asked: the importer named is right
+    credit().consigneeAsked = "applicant";
+    expect(row()?.ok).toBe(true);
+    // consigned to the issuing bank
+    credit().consigneeAsked = "issuing_bank";
+    bl.consignee = bank;
+    expect(row()?.ok).toBe(true);
   });
 
   it("gives the bank five banking days, the weekend aside; a refusal after them is on the file", () => {

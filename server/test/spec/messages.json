@@ -3222,6 +3222,23 @@
    ]
   },
   {
+   "en": "eBL switched to paper · {file}",
+   "ar": "حُوّل سند الشحن الإلكتروني إلى سند ورقي · {file}",
+   "to": [
+    "agent",
+    "broker",
+    "forwarder",
+    "importer",
+    "importer's bank",
+    "line",
+    "supplier",
+    "supplier's bank"
+   ],
+   "mail": [
+    "bank"
+   ]
+  },
+  {
    "en": "eBL transferred · {file}",
    "ar": "نُقل سند الشحن الإلكتروني · {file}",
    "to": [
@@ -3522,6 +3539,35 @@
    ],
    "mail": [
     "received"
+   ]
+  },
+  {
+   "en": "Paper originals asked · {file}",
+   "ar": "طُلبت أصول ورقية · {file}",
+   "to": [
+    "agent",
+    "broker",
+    "forwarder",
+    "importer",
+    "importer's bank",
+    "line",
+    "supplier",
+    "supplier's bank"
+   ],
+   "mail": [
+    "bank"
+   ]
+  },
+  {
+   "en": "Paper originals asked of you · {file}",
+   "ar": "طُلبت منكم أصول ورقية · {file}",
+   "to": [
+    "agent",
+    "forwarder",
+    "line"
+   ],
+   "mail": [
+    "ebl"
    ]
   },
   {

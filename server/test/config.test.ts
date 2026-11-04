@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { databaseUrl, loadConfig } from "../src/config";
+import { dcsaFrom, EBL_INTEROP } from "../src/dcsa/pint";
 
 describe("configuration", () => {
   it("takes a provider's connection string as pasted, and DB_NAME picks the database", () => {
@@ -38,5 +39,11 @@ describe("configuration", () => {
     expect(c.DCSA_PLATFORM).toBeUndefined();
     expect(() => loadConfig({ ...base, DCSA_PLATFORM: "SILA" })).toThrow(/DCSA_PLATFORM and DCSA_SIGNING_KEY together/);
     expect(() => loadConfig({ ...base, DCSA_PLATFORM: "TOO-LONG", DCSA_SIGNING_KEY: "k" })).toThrow(/DCSA_PLATFORM/);
+  });
+
+  it("keeps eBL interop set aside whatever is configured (the owner, 5 November)", async () => {
+    const base = { DATABASE_URL: "postgresql://u:p@h/x", APP_SECRET: "x".repeat(40) };
+    expect(EBL_INTEROP).toBe(false);
+    expect(await dcsaFrom(loadConfig({ ...base, DCSA_PLATFORM: "SILA", DCSA_SIGNING_KEY: "not read while set aside" }))).toBeNull();
   });
 });

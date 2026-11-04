@@ -1,3 +1,5 @@
+// SET ASIDE with eBL interop (the owner, 5 November: nothing comes from or goes to another eBL platform for now). Not in
+// CI's release run until server/src/dcsa/pint.ts turns EBL_INTEROP on again; kept as it is for that day.
 // eBLs between platforms, live (DCSA PINT 3.0): a stand-in eBL platform with its own key and its own API sends an eBL
 // to a company on Sila; the company finds it in the browser, attaches it to its file, asks the other platform who a
 // code names and sends the eBL there; the stand-in checks every signature Sila made and answers with its own signed

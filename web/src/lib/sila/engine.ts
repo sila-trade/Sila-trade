@@ -2331,8 +2331,9 @@ export function creditCallsFor(st: Pick<State, "docs"> | undefined, s: Pick<Ship
 /** The documents a collection usually lists, or a credit may call for: the commercial set and the transport document. */
 export function bankDocsFor(s: Pick<Shipment, "mode" | "incoterm" | "origin" | "billKind" | "payment" | "collection"> & { multimodal?: true }): DocType[] {
   const transport: DocType = s.mode === "sea" ? (s.billKind === "swb" ? "SWB" : "BL") : s.mode === "air" ? "AWB" : s.multimodal ? "FBL" : "CMR";
-  // against acceptance, the draft the buyer accepts goes with the documents (URC 522 Art. 7)
-  return ["INV", "PL", "COO", transport, ...(termsOf(s.incoterm)?.insures === "seller" ? ["INSCERT" as DocType] : []), ...(s.payment === "cad" && s.collection === "da" ? ["BOE" as DocType] : [])];
+  // against acceptance, the draft the buyer accepts goes with the documents (URC 522 Art. 7); against payment, the sight
+  // draft, where the seller drew one (a collection lists only what is on its file: bank.ts bankCalls)
+  return ["INV", "PL", "COO", transport, ...(termsOf(s.incoterm)?.insures === "seller" ? ["INSCERT" as DocType] : []), ...(s.payment === "cad" ? ["BOE" as DocType] : [])];
 }
 
 export function readDocument(

@@ -14,7 +14,7 @@ export type Reading = Partial<Record<Scalar, ReadValue>> & { lines?: ReadLine[];
 type Scalar = "number" | "date" | "currency" | "incoterm" | "total" | "packages" | "grossKg" | "netKg" | "vessel" | "voyage" | "flight" | "plate" | "container"
   | "pol" | "pod" | "consigneeName" | "producerName" | "issuingBody" | "validUntil" | "issuedIn" | "legalised" | "verifyRef" | "produced" | "latestShipment" | "creditBy" | "freeUntil" | "premium" | "marks"
   | "creditRef" | "calls" | "cover" | "availableWith" | "rules" | "amendment" | "eta" | "bic" | "payBank" | "payBic" | "payAccount" | "effective" | "buyerName"
-  | "presentationDays" | "tolerance" | "partials";
+  | "presentationDays" | "tolerance" | "partials" | "consigneeAsked";
 type Spec = { type: "string" | "number" | "boolean"; about: string; format?: string };
 
 const F: Record<Scalar, Spec> = {
@@ -53,6 +53,7 @@ const F: Record<Scalar, Spec> = {
   presentationDays: { type: "number", about: "on a letter of credit: the days after the date of shipment within which the documents must be presented (field 48 of an MT700, \"21 days after the date of shipment\"), only when it states it" },
   tolerance: { type: "number", about: "on a letter of credit: the tolerance on its amount in % either way (field 39A of an MT700, \"05/05\" is 5), only when it states one and it is the same both ways" },
   partials: { type: "string", about: "on a letter of credit: whether it allows partial shipments (field 43P of an MT700), as \"allowed\" or \"not allowed\", only when it states it" },
+  consigneeAsked: { type: "string", about: "on a letter of credit: who its documents-required clause (field 46A of an MT700) asks the bill of lading or other transport document to be made out to, as \"order_issuing_bank\" (to the order of the issuing bank), \"issuing_bank\" (consigned to the issuing bank) or \"applicant\" (consigned to, or to the order of, the applicant), only when it states one of these" },
   cover: { type: "number", about: "the insurance cover the credit calls for, in % of the CIF or CIP value (110 for \"110 % of the CIF value\"), only when it states it" },
   eta: { type: "string", format: "date", about: "the expected date of arrival the transport document states (YYYY-MM-DD), only when it prints one" },
   bic: { type: "string", about: "the bank's BIC (SWIFT code) a banking licence states, as printed" },
@@ -70,7 +71,7 @@ const SCALARS: Record<EntryKind, Scalar[]> = {
   transport: ["number", "date", "vessel", "voyage", "flight", "plate", "container", "pol", "pod", "packages", "grossKg", "consigneeName", "issuingBody", "eta"],
   certificate: ["number", "date", "issuingBody", "validUntil", "verifyRef", "produced"],
   paper: ["number", "date", "issuingBody", "validUntil", "bic"],
-  credit: ["number", "date", "issuingBody", "currency", "total", "latestShipment", "validUntil", "calls", "cover", "availableWith", "rules", "amendment", "presentationDays", "tolerance", "partials"],
+  credit: ["number", "date", "issuingBody", "currency", "total", "latestShipment", "validUntil", "calls", "cover", "availableWith", "rules", "amendment", "presentationDays", "tolerance", "partials", "consigneeAsked"],
   charges: ["number", "date", "issuingBody", "currency", "total", "premium"],
 };
 /** What a type states beyond its kind's form: a delivery order's free time, a bank's request's amount and day. */

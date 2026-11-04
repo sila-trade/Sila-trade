@@ -44,9 +44,15 @@ const TAKEN = new Set(["ISSUE", "TRANSFER", "ENDORSE", "ENDORSE_TO_ORDER", "BLAN
 const POSSESSION = new Set(["ISSUE", "TRANSFER", "SREJ"]);
 const MAX_DOCUMENT = 25 * 1024 * 1024;
 
-/** Interop is on when Sila has its DCSA platform code and its signing key. */
+/**
+ * eBLs with other eBL platforms and with carriers' own systems (DCSA PINT, Issuance and Surrender) are set aside for now
+ * (the owner, 5 November): an eBL is issued, held and ended on Sila, and nothing comes in from outside it. The code stays
+ * as it is, tested in its own lane (dcsa.test.ts hands the app its interop itself): turning this on brings it back.
+ */
+export const EBL_INTEROP = false;
+/** Interop is on when it is turned on above and Sila has its DCSA platform code and its signing key. */
 export async function dcsaFrom(config: Config, publish?: (c: Change) => void): Promise<DcsaCtx | null> {
-  if (!config.DCSA_PLATFORM || !config.DCSA_SIGNING_KEY) return null;
+  if (!EBL_INTEROP || !config.DCSA_PLATFORM || !config.DCSA_SIGNING_KEY) return null;
   const raw = config.DCSA_SIGNING_KEY.includes("BEGIN") ? config.DCSA_SIGNING_KEY : Buffer.from(config.DCSA_SIGNING_KEY, "base64").toString("utf8");
   return { platform: config.DCSA_PLATFORM, signer: await signerFrom(raw.replace(/\\n/g, "\n"), config.DCSA_SIGNING_ALG as Alg), secret: config.APP_SECRET, publish, clamav: config.CLAMAV };
 }

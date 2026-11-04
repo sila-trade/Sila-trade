@@ -19,7 +19,7 @@ import { handChecks, highOn, reviewOf, reviewSummary } from "./review";
 import { PERIODS } from "./periods";
 import { bankAsks } from "./credit";
 import { dutyOnFiling } from "./filing";
-import { actName, actTo, inDue, eblWithPresentation, titleNextNow, docsWithBank, advancePending, BEFORE_PAYMENT, heldBack, heldForAdvance, heldForProforma, proformaPending, adviceLine, adviceTotal, requestName, refIn, dueFrom, instructionWhat, unpaidAdvice, unpaidInstruction, returnFreeFrom, UNPAID_WAIT_DAYS, againstTerms, BANK_DOCS, bankCalls, bankSetDocs, collectionDue, importerAsk, maturityFrom, maturityOf, tenorText, DISPOSAL, examineBy, notForBank, creditAsks, creditConfirmed, creditOf, heldForCredit, nextActs, presentBy, presentationDue, awaitingOriginals, shortDue, shortList, shortOwed, financedBy } from "./bank";
+import { actName, actTo, inDue, eblWithPresentation, titleNextNow, docsWithBank, advancePending, BEFORE_PAYMENT, heldBack, heldForAdvance, heldForProforma, proformaPending, adviceLine, adviceTotal, requestName, refIn, dueFrom, instructionWhat, unpaidAdvice, unpaidInstruction, returnFreeFrom, UNPAID_WAIT_DAYS, againstTerms, BANK_DOCS, bankCalls, bankSetDocs, collectionDue, importerAsk, maturityFrom, maturityOf, tenorText, DISPOSAL, examineBy, notForBank, creditAsks, creditConfirmed, creditOf, heldForCredit, nextActs, presentBy, presentationDue, awaitingOriginals, shortDue, shortList, shortOwed, financedBy, eucp } from "./bank";
 import { atBank, kwBank, reservedEmail, TEST_BANK } from "./banks";
 import { type BriefFigures, monthName } from "./brief";
 import { isAdmin, isLicensed } from "./roles";
@@ -33,7 +33,7 @@ import { DUTY_BASES, MODES, SHORTS } from "./types";
 import { DUTY_BASIS, inSentence, RETURNED, titleOf } from "./exemptions";
 import { checkLabel } from "./monitoring";
 import { endingOf, type Recorded, recordable } from "./ending";
-import { originalsFor, originalsOwed, originalsSentBy, originalsWhat, paperCerts } from "./originals";
+import { originalsFor, originalsOwed, originalsSentBy, originalsWhat, certsToBank } from "./originals";
 import type { DutyBasis, AgencyPath, BankActKind, Financing, BankSet, BlForm, ClearanceBy, Disposal, DdCheck, DdKey, KybGiven, BlKind, ChecklistItem, Doc, DocFile, DocType, Ebl, EblElsewhere, EblStep, Goods, LedgerEvent, Org, KybCheck, KybKey, Line, Measure, Message, Mode, Notice, OtherPlatformParty, Outcome, Question, PaperFinding, Payment, Person, RegChange, Rule, SanctionMatch, Shipment, State, Verification, Ws, Collection, CollectionInstruction, Short, UnpaidInstruction, OrderTerms } from "./types";
 
 // Every change Sila makes, as a pure function of the state: `(st, actor, ...args)`. Each checks who may act (policy.ts)
@@ -946,7 +946,7 @@ const creditEntered = (k: Doc): Entered => ({
   ...(k.issuingBody ? { issuingBody: k.issuingBody.en } : {}), ...(k.latestShipment ? { latestShipment: k.latestShipment } : {}), ...(k.validUntil ? { validUntil: k.validUntil } : {}),
   ...(k.calls?.length ? { calls: k.calls } : {}), ...(k.availableWith ? { availableWith: k.availableWith } : {}), ...(k.rules ? { rules: k.rules } : {}),
   ...(k.presentationDays !== undefined ? { presentationDays: k.presentationDays } : {}), ...(k.tolerance !== undefined ? { tolerance: k.tolerance } : {}),
-  ...(k.cover !== undefined ? { cover: k.cover } : {}), ...(k.partials ? { partials: k.partials } : {}),
+  ...(k.cover !== undefined ? { cover: k.cover } : {}), ...(k.partials ? { partials: k.partials } : {}), ...(k.consigneeAsked ? { consigneeAsked: k.consigneeAsked } : {}),
 });
 
 /**
@@ -1049,7 +1049,7 @@ export type Entered = Partial<Pick<Doc,
   | "number" | "date" | "currency" | "incoterm" | "total" | "packages" | "grossKg" | "netKg" | "vessel" | "voyage" | "flight" | "plate" | "container"
   | "validUntil" | "issuedIn" | "form" | "lines" | "consignee" | "covers" | "legalised" | "dutyPaid" | "entitlement" | "partial" | "holder" | "producer" | "producerName" | "verifyRef" | "produced" | "body"
   | "inspectedAt" | "ter" | "gcc" | "basis" | "latestShipment" | "creditBy" | "freeUntil" | "calls" | "creditRef" | "buyerName" | "premium" | "effective" | "cover" | "availableWith" | "rules" | "presentationDays" | "tolerance" | "marks"
-  | "payBank" | "payBic" | "payAccount" | "partials" | "charterParty">> & {
+  | "payBank" | "payBic" | "payAccount" | "partials" | "consigneeAsked" | "charterParty">> & {
   /** the authority, chamber, carrier or body named on the document as its issuer */
   issuingBody?: string;
   /** the ports or places of loading and discharge: picked from UN/LOCODE's list (the codes), or as the document words them */
@@ -2174,7 +2174,7 @@ export function transferEbl(st: State, a: Actor, shipId: string, docId: string, 
   // (the certificates an agency takes only on paper still go by courier: the set counts as received once they are in too)
   if (step.kind !== "return" && st.orgs[to]?.kind === "bank")
     for (const set of (st.bankSets ?? []).filter((x) => x.shipment === s.id && x.to === to && awaitingOriginals(x)))
-      if (!paperCerts(st, set.docs).length || set.paperIn) set.received = { at: t, by: a.person, ...(set.paperIn?.ref ? { ref: set.paperIn.ref } : {}) };
+      if (!certsToBank(st, s, set.docs).length || set.paperIn) set.received = { at: t, by: a.person, ...(set.paperIn?.ref ? { ref: set.paperIn.ref } : {}) };
   // the bank the goods are consigned to, endorsing the eBL to the importer, releases them
   // against acceptance, a bank hands the documents over on the importer's acceptance of the draft presented to it with
   // them (URC 522, Art. 7(c))
@@ -2626,8 +2626,8 @@ export function cancelShipment(st: State, a: Actor, shipId: string, reason: stri
   // an eBL issued on the file is title to goods on board: the file stays open until it ends (policy.ts eblLive)
   const live = eblLive(st, s);
   if (live) { const h = orgName(st, live.ebl!.holder);
-    need(false, "ebl_live", `${h.en} holds this file's eBL: it is title to the goods on board, and cancelling the sale doesn't end it. The file can be closed once the eBL ends: surrendered to the line for the goods, switched to paper, or moved to another platform`,
-      `يحمل ${h.ar} سند الشحن الإلكتروني لهذا الملف، وهو سند ملكية بضاعة على متن السفينة، ولا ينهيه إلغاء البيع. ويمكن إغلاق الملف بعد انتهاء السند: بتسليمه إلى الخط مقابل البضاعة، أو تحويله إلى سند ورقي، أو نقله إلى منصة أخرى`); }
+    need(false, "ebl_live", `${h.en} holds this file's eBL: it is title to the goods on board, and cancelling the sale doesn't end it. The file can be closed once the eBL ends: surrendered to the line for the goods, or replaced by paper originals from the line`,
+      `يحمل ${h.ar} سند الشحن الإلكتروني لهذا الملف، وهو سند ملكية بضاعة على متن السفينة، ولا ينهيه إلغاء البيع. ويمكن إغلاق الملف بعد انتهاء السند: بتسليمه إلى الخط مقابل البضاعة، أو باستبداله بأصول ورقية يصدرها الخط`); }
   const k = creditOf(st, s), issuer = k ? st.docs[k.doc]?.submittedBy ?? "" : "";
   need(!s.creditCancel || !!s.creditCancel.outcome, "cancelling", `The cancellation of letter of credit ${k?.ref ?? ""} is with ${orgName(st, issuer).en}: the file closes once it records it`, `إلغاء الاعتماد ${k?.ref ?? ""} لدى ${orgName(st, issuer).ar}: يُغلق الملف حين يسجّله`);
   need(reason.trim(), "no_reason", "Say why the file is cancelled", "اذكروا سبب إلغاء الملف");
@@ -3859,7 +3859,10 @@ function presentSet(st: State, a: Actor, s: Shipment, set: BankSet, through: str
   // presented again with nothing new on paper: the bank holds every original already
   if (kept.length && kept.length === set.docs.length) set.received = { at: t, by: a.person };
   // presented again while the bank still holds the eBL (it held the documents after refusing them): received at once
-  if (s.docs.some((d) => st.docs[d]?.ebl?.state === "active" && st.docs[d]?.ebl?.holder === bank) && !paperCerts(st, set.docs).length) set.received = { at: t, by: a.person };
+  if (s.docs.some((d) => st.docs[d]?.ebl?.state === "active" && st.docs[d]?.ebl?.holder === bank) && !certsToBank(st, s, set.docs).length) set.received = { at: t, by: a.person };
+  // under eUCP the documents presented here are the presentation: received at once, or once the eBL reaches the bank
+  const electronic = eucp(st, s), eblAway = s.docs.some((d) => st.docs[d]?.ebl?.state === "active" && st.docs[d]?.ebl?.holder !== bank);
+  if (electronic && !eblAway) set.received = { at: t, by: a.person };
   // the pre-check as of the day it is presented, not the day the set was made
   set.terms = againstTerms(st, s, { docs: set.docs, at: t });
   // through the seller's own bank: the one it named on the file, else the one it says
@@ -3877,11 +3880,14 @@ function presentSet(st: State, a: Actor, s: Shipment, set: BankSet, through: str
     : b(`Document set ${set.id} presented to ${orgName(st, bank).en}${via.en}, ${kindOf.en}${instead.en}`, `قُدّمت مجموعة المستندات ${set.id} إلى ${orgName(st, bank).ar}${via.ar}، ${kindOf.ar}${instead.ar}`), auto ? b("Sila", "صلة") : nameOf(st, a), "banks");
   if (set.via) notify(st, wsOf(st, set.via), set.via, b(`Documents presented through you ${kindOf.en} · ${s.id}`, `مستندات مقدّمة عبركم ${kindOf.ar} · ${s.id}`), b(`From ${orgName(st, a.org).en} to ${orgName(st, bank).en}: ${set.docs.length} documents`, `من ${orgName(st, a.org).ar} إلى ${orgName(st, bank).ar}: ${arDocs(set.docs.length)}`), fileHref(wsOf(st, set.via), s.id), { mail: "update" });
   // the scans now, to check ahead; the originals follow by courier, and the bank examines or presents them once it has them
-  notify(st, "trade", bank, b(`Documents presented ${kindOf.en} · ${s.id}`, `مستندات مقدّمة ${kindOf.ar} · ${s.id}`), b(`From ${orgName(st, a.org).en}${via.en}: ${set.docs.length} documents, as scans to check ahead. Record the originals received once they reach you.`, `من ${orgName(st, a.org).ar}${via.ar}: ${arDocs(set.docs.length)}، صوراً للاطلاع المسبق. سجّلوا استلام الأصول عند وصولها.`), `/trade/shipment/?id=${s.id}`, { mail: "bank_act" });
+  notify(st, "trade", bank, b(`Documents presented ${kindOf.en} · ${s.id}`, `مستندات مقدّمة ${kindOf.ar} · ${s.id}`), (electronic
+    ? b(`From ${orgName(st, a.org).en}${via.en}: ${set.docs.length} documents, presented electronically under eUCP. Examine them ${eblAway ? "once the eBL reaches you" : "here"}: nothing follows by courier.`, `من ${orgName(st, a.org).ar}${via.ar}: ${arDocs(set.docs.length)}، مقدّمة إلكترونياً بموجب eUCP. افحصوها ${eblAway ? "حين يصلكم سند الشحن الإلكتروني" : "هنا"}، فلا يُرسل شيء بالبريد السريع.`)
+    : b(`From ${orgName(st, a.org).en}${via.en}: ${set.docs.length} documents, as scans to check ahead. Record the originals received once they reach you.`, `من ${orgName(st, a.org).ar}${via.ar}: ${arDocs(set.docs.length)}، صوراً للاطلاع المسبق. سجّلوا استلام الأصول عند وصولها.`)), `/trade/shipment/?id=${s.id}`, { mail: "bank_act" });
   // the importer: the presentation is between it, its bank and the seller (its broker declares from other papers); the
   // seller too, when Sila presented on its last document
   if (auto) notify(st, wsOf(st, s.exporter), s.exporter, b(`Your documents are presented to ${orgName(st, bank).en} · ${s.id}`, `قُدّمت مستنداتكم إلى ${orgName(st, bank).ar} · ${s.id}`), (s.docs.some((d) => !!st.docs[d]?.ebl)
     ? b(`All ${set.docs.length} ${kindOf.en}. Pass the eBL on: ${orgName(st, bank).en} holds the documents once the eBL reaches it.`, `كلها (${arDocs(set.docs.length)}) ${kindOf.ar}. انقلوا سند الشحن الإلكتروني: تصبح المستندات لدى ${orgName(st, bank).ar} حين يصله سند الشحن.`)
+    : electronic ? b(`All ${set.docs.length} ${kindOf.en}, presented electronically under eUCP. ${orgName(st, bank).en} examines them from here.`, `كلها (${arDocs(set.docs.length)}) ${kindOf.ar}، مقدّمة إلكترونياً بموجب eUCP. ويفحصها ${orgName(st, bank).ar} من هنا.`)
     : b(`All ${set.docs.length} ${kindOf.en}, as scans. Send ${orgName(st, bank).en} the originals and record the courier.`, `كلها (${arDocs(set.docs.length)}) ${kindOf.ar}، صوراً. أرسلوا الأصول إلى ${orgName(st, bank).ar} وسجّلوا شركة البريد.`)), fileHref(wsOf(st, s.exporter), s.id), { mail: "update" });
   for (const p of [s.importer])
     notify(st, wsOf(st, p), p, b(`${orgName(st, a.org).en} presented the documents to ${orgName(st, bank).en} · ${s.id}`, `قدّم ${subjAr(st, s, a.org)} المستندات إلى ${orgName(st, bank).ar} · ${s.id}`), b(`Set ${set.id}, ${set.docs.length} documents`, `المجموعة ${set.id}، ${arDocs(set.docs.length)}`), fileHref(wsOf(st, p), s.id), { mail: "update" });

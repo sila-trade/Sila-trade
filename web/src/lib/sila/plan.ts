@@ -12,7 +12,7 @@ import type { Blocker } from "./refuse";
 import type { Actor } from "./policy";
 import { bankSpace, CUSTOMS, docsOn, hadEarlier, releasePlan, usersOf } from "./view";
 import { byHand, namedAs, partAr } from "./parties";
-import { ORIGINAL_CERTS, originalsFor, originalsOwed, originalsSentBy, originalsWhat, paperCerts } from "./originals";
+import { ORIGINAL_CERTS, originalsFor, originalsOwed, originalsSentBy, originalsWhat, certsToBank } from "./originals";
 import { eblReady } from "./kyb";
 import { CONTACT } from "./home";
 import { isLicensed, teamOf } from "./roles";
@@ -651,8 +651,8 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     // a collection ended unpaid: the documents went back to the seller, or the accepted draft went unpaid at maturity
     // (the sale off: the file closes now, or, while its eBL is live, once its holder ends it: policy.ts eblLive)
     const live = eblLive(st, s), keeps = live ? name(live.ebl!.holder) : "";
-    const offWhenEbl = { en: `If the sale is off, the file can be closed once ${keeps}, which holds the eBL, ends it: paper originals in its place, another platform, or surrendered to the line.`,
-      ar: `وإن أُلغي البيع فيمكن إغلاق الملف بعد أن ينهي ${keeps}، حامل سند الشحن الإلكتروني، السند: بأصول ورقية بدلاً منه، أو بنقله إلى منصة أخرى، أو بتسليمه إلى الخط.` };
+    const offWhenEbl = { en: `If the sale is off, the file can be closed once ${keeps}, which holds the eBL, ends it: surrendered to the line, or replaced by paper originals from the line.`,
+      ar: `وإن أُلغي البيع فيمكن إغلاق الملف بعد أن ينهي ${keeps}، حامل سند الشحن الإلكتروني، السند: بتسليمه إلى الخط، أو باستبداله بأصول ورقية يصدرها الخط.` };
     if (s.payment === "cad" && lastAct?.kind === "returned" && !atBank.acts?.some((x) => x.kind === "accepted")) return { tone: live ? "wait" : "fix", ...(live ? {} : { offline: true }), title: tx(`${bankName} returned the documents to ${name(s.exporter)} unpaid`, `أعاد ${bankName} المستندات إلى ${name(s.exporter)} دون سداد`),
       body: live ? tx(`${lastAct.ref ? `Reference ${lastAct.ref}, ` : ""}${day(lastAct.at, "en")}. The collection has ended. Agree with ${name(s.exporter)} how the goods are paid for and delivered. ${offWhenEbl.en}`, `${lastAct.ref ? `المرجع ${lastAct.ref}، ` : ""}${day(lastAct.at, "ar")}. انتهى التحصيل. اتفقوا مع ${name(s.exporter)} على سداد البضاعة وتسليمها. ${offWhenEbl.ar}`)
         : tx(`${lastAct.ref ? `Reference ${lastAct.ref}, ` : ""}${day(lastAct.at, "en")}. The collection has ended. Agree with ${name(s.exporter)} how the goods are paid for and delivered, or close the file if the sale is off.`, `${lastAct.ref ? `المرجع ${lastAct.ref}، ` : ""}${day(lastAct.at, "ar")}. انتهى التحصيل. اتفقوا مع ${name(s.exporter)} على سداد البضاعة وتسليمها، أو أغلقوا الملف إن أُلغي البيع.`), primary: message(s.exporter), secondary: message(s.bank) };
@@ -906,7 +906,8 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
       if (!last && title) return passOn();
       // the eBL on its way through the seller's own bank: that bank passes it on
       const eblWith = eblOn(st, s) ? docsOn(s).map((id) => st.docs[id]?.ebl).find((x) => x?.state === "active")?.holder : undefined;
-      const certs = eblOn(st, s) ? paperCerts(st, mySet.docs) : [];
+      // (under eUCP the certificates an agency takes on paper go to the importer direct, not to the bank: originals.ts)
+      const certs = eblOn(st, s) ? certsToBank(st, s, mySet.docs) : [];
       if (!last && !mySet.received && eblWith && eblWith !== mySet.to && eblWith !== me.org.id && (!certs.length || mySet.originalsSent)) return { tone: "wait", title: tx(`${name(eblWith)} passes the eBL to ${at}`, `ينقل ${name(eblWith)} سند الشحن الإلكتروني إلى ${at}`),
         body: tx(`It holds title now. ${at} ${s.payment === "lc" ? "examines" : "presents"} the documents once the eBL reaches it.`, `الملكية لديه الآن. و${s.payment === "lc" ? "يفحص" : "يقدّم"} ${at} المستندات حين يصله سند الشحن.`), primary: open };
       // the originals go to the bank by courier (itself, or through its own bank): the bank examines or presents them
@@ -1028,7 +1029,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
       }
       // the collection ended with the documents back with the seller: the goods are still its own, to settle with the
       // buyer outside Sila
-      if (last.kind === "returned") return { tone: "fix", offline: true, title: s.payment === "cad" ? tx(`${at} returned the documents unpaid`, `أعاد ${at} المستندات دون سداد`) : L(actName(s, last.kind)), body: tx(`${at}${ref}, ${day(last.at, "en")}. The goods are still yours, so agree with ${name(s.importer)} how they are paid for or where they go.${eblLive(st, s)?.ebl?.holder === me.org.id ? " You hold the eBL again. If the sale is off, ask the line for paper originals or move the eBL to another platform, so the file can be closed." : ""}`, `${at}${ref}، ${day(last.at, "ar")}. البضاعة ما زالت ملككم، فاتفقوا مع ${name(s.importer)} على سدادها أو على وجهتها.${eblLive(st, s)?.ebl?.holder === me.org.id ? " وعاد سند الشحن الإلكتروني إليكم. وإن أُلغي البيع فاطلبوا من الخط أصولاً ورقية أو انقلوا السند إلى منصة أخرى، ليمكن إغلاق الملف." : ""}`), primary: message(s.importer), secondary: open };
+      if (last.kind === "returned") return { tone: "fix", offline: true, title: s.payment === "cad" ? tx(`${at} returned the documents unpaid`, `أعاد ${at} المستندات دون سداد`) : L(actName(s, last.kind)), body: tx(`${at}${ref}, ${day(last.at, "en")}. The goods are still yours, so agree with ${name(s.importer)} how they are paid for or where they go.${eblLive(st, s)?.ebl?.holder === me.org.id ? " You hold the eBL again. If the sale is off, ask the line for paper originals in its place, so the file can be closed." : ""}`, `${at}${ref}، ${day(last.at, "ar")}. البضاعة ما زالت ملككم، فاتفقوا مع ${name(s.importer)} على سدادها أو على وجهتها.${eblLive(st, s)?.ebl?.holder === me.org.id ? " وعاد سند الشحن الإلكتروني إليكم. وإن أُلغي البيع فاطلبوا من الخط أصولاً ورقية بدلاً منه، ليمكن إغلاق الملف." : ""}`), primary: message(s.importer), secondary: open };
       // the collection's last act: the proceeds remitted to the seller, under the bank's reference
       if (last.kind === "remitted") return { tone: "done", title: tx("Proceeds remitted to you", "حُوّلت الحصيلة إليكم"), body: tx(`${at}${ref}, ${day(last.at, "en")}.`, `${at}${ref}، ${day(last.at, "ar")}.`), primary: open };
       if (last.kind !== "released" && last.kind !== "paid" && last.kind !== "complying") return { tone: "wait", title: L(actName(s, last.kind)), body: s.collection === "da"
@@ -1119,7 +1120,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
       const kRef = s.payment === "lc" ? creditOf(st, s)?.ref : undefined, under = kRef ? tx(` under ${kRef}`, ` بموجب ${kRef}`) : "";
       const after = s.payment === "lc" ? tx(`You examine them within five banking days of receipt.`, `وتفحصونها خلال خمسة أيام عمل مصرفية من استلامها.`) : tx(`Then present them to ${buyer}.`, `ثم قدّموها إلى ${buyer}.`);
       // an eBL comes on the register: the set is received once it reaches you
-      const certs = eblOn(st, s) ? paperCerts(st, set.docs) : [];
+      const certs = eblOn(st, s) ? certsToBank(st, s, set.docs) : [];
       const eblIn = !!docsOn(s).map((id) => st.docs[id]?.ebl).find((x) => x?.steps.some((y) => y.to === me.org.id));
       // with an eBL, the original certificates an agency takes on paper come by courier: recorded as they arrive
       if (eblOn(st, s) && certs.length && sent && !set.paperIn) return { tone: "do", title: tx("Record the original certificates received", "سجّلوا استلام أصول الشهادات"),
@@ -1245,8 +1246,8 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     const outside = held && s.payment === "cad" && mine?.instruction?.kind === "deliver" && !!mine.instruction.to && !mine.instruction.drawee ? mine.acts?.find((x) => x.kind === "delivered") : undefined;
     if (held && outside) { const party = mine!.instruction!.to!, line = name(held.ebl!.carrier);
       return { tone: "do", title: tx(`Get the eBL to ${party}`, `أوصلوا سند الشحن الإلكتروني إلى ${party}`),
-        body: tx(`You released the documents to ${party} on ${owns(seller)} instruction${refIn(outside.ref)}. ${party} isn't on Sila, so the eBL goes to it outside Sila: move the eBL to its eBL platform, or ask ${line} for paper originals in its place and hand them over.`,
-          `أفرجتم عن المستندات إلى ${party} بتعليمات ${seller}${refIn(outside.ref)}. و${party} ليس على صلة، فيصل إليه السند خارجها: انقلوا سند الشحن الإلكتروني إلى منصته، أو اطلبوا من ${line} أصولاً ورقية بدلاً منه وسلّموها إليه.`),
+        body: tx(`You released the documents to ${party} on ${owns(seller)} instruction${refIn(outside.ref)}. ${party} isn't on Sila, so ask ${line} for paper originals in place of the eBL and hand them over.`,
+          `أفرجتم عن المستندات إلى ${party} بتعليمات ${seller}${refIn(outside.ref)}. و${party} ليس على صلة، فاطلبوا من ${line} أصولاً ورقية بدلاً من سند الشحن الإلكتروني وسلّموها إليه.`),
         primary: titlePass }; }
     if (held && me.org.id === s.bank && to === s.importer && (s.payment === "lc" || s.payment === "cad")) return { tone: "wait", title: tx("Holding the eBL", "تحتفظون بسند الشحن الإلكتروني"),
       body: tx(`You hold title to the goods for this ${s.payment === "lc" ? "credit" : "collection"}. You pass it to ${buyer} when you release the documents, once it has ${s.payment === "lc" ? "settled" : da ? "accepted the draft" : "paid"}.`, `الملكية لديكم لهذا ${s.payment === "lc" ? "الاعتماد" : "التحصيل"}. وتنقلونها إلى ${buyer} عند الإفراج عن المستندات، بعد ${s.payment === "lc" ? "تسوية المستورد" : da ? "قبول المستورد الكمبيالة" : "سداد المستورد"}.`), primary: open ?? titlePass };
@@ -1976,11 +1977,11 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
       // the supplier books the carriage: it names the line, which issues the eBL in Sila
       // (the line named before declined it: its reason first, and another named)
       const no = s.turnedDown?.at(-1)?.as === "line" && !s.line ? s.turnedDown.at(-1) : undefined;
-      // (a line that issues eBLs on its own platform issues it there to the supplier, which transfers it to the importer on
-      // Sila: it reaches this file; the supplier's other documents due meanwhile are its to send beside it)
+      // (the supplier's other documents due meanwhile are its to send beside it; nothing comes from another eBL platform
+      // for now: the owner, 2 November)
       const alsoDue = mineNow.find((i) => i !== item);
       if (!issuer(me.org.id)) return { tone: "do", title: no ? tx(`${name(no.org)} declined the eBL`, `اعتذر ${whoAr(no.org)} عن سند الشحن الإلكتروني`) : tx("Name the line that issues the eBL", "سمّوا الخط الذي يصدر سند الشحن الإلكتروني"),
-        body: `${no ? tx(`"${no.reason}." `, `«${no.reason}». `) : ""}${tx(`Name the shipping line carrying the goods: Sila sends it a link to issue the eBL here. If the line issues the eBL on another eBL platform instead, transfer it from that platform to ${name(s.importer)} on Sila, and it arrives in this file.${due(item.dueAt, false, item.due) ? ` ${due(item.dueAt, true, item.due)}.` : ""}`, `سمّوا الخط الملاحي الذي ينقل البضاعة: ترسل إليه صلة رابطاً لإصدار سند الشحن الإلكتروني هنا. وإن أصدره الخط على منصة أخرى بدلاً من ذلك، فانقلوه من تلك المنصة إلى ${name(s.importer)} في صلة، فيصل إلى هذا الملف.${due(item.dueAt, false, item.due) ? ` ${due(item.dueAt, true, item.due)}.` : ""}`)}${alsoDue ? tx(` ${upperFirst(doc(alsoDue))} is due from you too.`, ` ومطلوب منكم أيضاً: ${doc(alsoDue)}.`) : ""}`,
+        body: `${no ? tx(`"${no.reason}." `, `«${no.reason}». `) : ""}${tx(`Name the shipping line carrying the goods: Sila sends it a link to issue the eBL here.${due(item.dueAt, false, item.due) ? ` ${due(item.dueAt, true, item.due)}.` : ""}`, `سمّوا الخط الملاحي الذي ينقل البضاعة: ترسل إليه صلة رابطاً لإصدار سند الشحن الإلكتروني هنا.${due(item.dueAt, false, item.due) ? ` ${due(item.dueAt, true, item.due)}.` : ""}`)}${alsoDue ? tx(` ${upperFirst(doc(alsoDue))} is due from you too.`, ` ومطلوب منكم أيضاً: ${doc(alsoDue)}.`) : ""}`,
         ...page("/request/", { en: "Name the line", ar: "سمّوا الخط" }, "#line"), secondary: alsoDue ? { kind: "submit", key: alsoDue.key, label: tx(`Submit ${doc(alsoDue)}`, `قدّموا ${doc(alsoDue)}`) } : message(s.importer) };
       const shipper = f?.shipper ?? s.exporter;
       // issued only to a company Sila has verified, by one it has verified

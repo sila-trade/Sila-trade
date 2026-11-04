@@ -216,8 +216,9 @@ export const LIBRARY: LibraryEntry[] = [
   E("LC", "finance", "signed", b("Letter of credit", "الاعتماد المستندي"), b("Letter of credit", "الاعتماد"),
     b("The bank's undertaking to pay against compliant documents (UCP 600, eUCP).", "تعهد البنك بالدفع مقابل مستندات مطابقة (UCP 600 وeUCP)."),
     b("When the importer pays by letter of credit: its copy, and the other documents are checked against its terms.", "عندما يدفع المستورد باعتماد مستندي: نسخته، وتُطابَق المستندات الأخرى مع شروطه.")),
-  E("BOE", "finance", "title", b("Bill of exchange", "الكمبيالة"), b("Bill of exchange", "الكمبيالة"),
-    b("A transferable order to pay a sum on a date.", "أمر دفع قابل للتداول بمبلغ في تاريخ محدد."), undefined, STAGE3),
+  // (the draft the seller draws on its buyer under a collection: on the file under D/A, the seller's to add under D/P)
+  E("BOE", "finance", "signed", b("Bill of exchange", "الكمبيالة"), b("Bill of exchange", "الكمبيالة"),
+    b("A transferable order to pay a sum on a date.", "أمر دفع قابل للتداول بمبلغ في تاريخ محدد.")),
   E("PN", "finance", "title", b("Promissory note", "السند لأمر"), b("Promissory note", "السند لأمر"),
     b("A transferable promise to pay.", "تعهد بالدفع قابل للتداول."), undefined, STAGE3),
   E("GUARANTEE", "finance", "signed", b("Bank guarantee", "خطاب الضمان"), b("Guarantee", "خطاب الضمان"),
@@ -342,7 +343,7 @@ const ADDED_BY: Partial<Record<DocType, FileRole[]>> = {
   INSCERT: ["importer", "exporter"], FREIGHT: ["importer", "forwarder", "broker"], REMIT: ["importer"], LOI: ["importer"],
   INSPECTION: ["importer", "exporter"], SURVEY: ["importer", "forwarder"], DMG: ["importer", "broker", "forwarder"], CLAIM: ["importer"],
   PROFORMA: ["exporter"], ORSP: ["exporter"], WEIGHT: ["exporter"], BOM: ["exporter"], COA: ["exporter"], FUMIGATION: ["exporter"],
-  DUALUSE: ["exporter"], FREESALE: ["exporter"], SDS: ["exporter"], WARRANTY: ["exporter"], DGD: ["exporter"], PAYREQ: ["exporter"],
+  DUALUSE: ["exporter"], FREESALE: ["exporter"], SDS: ["exporter"], WARRANTY: ["exporter"], DGD: ["exporter"], PAYREQ: ["exporter"], BOE: ["exporter"],
   BKRQ: ["exporter"], SI: ["exporter"], EXPORTDECL: ["exporter", "forwarder"], ENTRYDECL: ["forwarder", "exporter"], VGM: ["exporter", "forwarder"],
   BKCF: ["forwarder"], MATE: ["forwarder"], MANIFEST: ["forwarder"], HAWB: ["forwarder"], DN: ["forwarder"], TIR: ["forwarder"],
   DECL: ["broker"], RELEASE: ["broker"], DUTY: ["broker", "importer"], GATE: ["broker"],
@@ -379,6 +380,9 @@ function inTime(t: DocType, s: Shipment, role: FileRole, now: number) {
   // an indemnity to the carrier stands in for an original bill of lading that hasn't reached Kuwait by arrival
   if (t === "LOI") return !!s.eta && kwDays(s.eta, now) <= 7;
   if (t === "PAYREQ") return s.payment === "advance" || s.payment === "open";
+  // a sight draft goes with a collection against payment where the seller draws one (URC 522 Art. 2(b), 7): under D/A
+  // the draft is asked on every file (P-BOE)
+  if (t === "BOE") return s.payment === "cad" && s.collection !== "da";
   return true;
 }
 

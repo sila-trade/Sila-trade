@@ -107,7 +107,7 @@ export function fromPrevious(e: Entered, prev: Doc): Entered {
   // corrected lines, never carried over from the version it replaces
   const summed = kindOf(prev.type) === "invoice" || kindOf(prev.type) === "packing" ? ["total", "packages", "grossKg", "netKg"] : [];
   for (const k of ["number", "currency", "incoterm", "total", "packages", "grossKg", "netKg", "vessel", "voyage", "flight", "plate", "container", "issuedIn", "entitlement", "form", "lines",
-    "consignee", "covers", "legalised", "holder", "producer", "producerName", "verifyRef", "body", "gcc", "calls", "polCode", "podCode", "creditRef", "premium", "cover", "availableWith", "rules", "presentationDays", "tolerance", "partials", "charterParty", "marks", "payBank", "payBic", "payAccount"]) {
+    "consignee", "covers", "legalised", "holder", "producer", "producerName", "verifyRef", "body", "gcc", "calls", "polCode", "podCode", "creditRef", "premium", "cover", "availableWith", "rules", "presentationDays", "tolerance", "partials", "consigneeAsked", "charterParty", "marks", "payBank", "payBic", "payAccount"]) {
     if (summed.includes(k)) continue;
     const v = was[k];
     if (v !== undefined && v !== null && v !== "" && !(k === "lines" && !(v as unknown[]).length)) out[k] = JSON.parse(JSON.stringify(v));
@@ -541,6 +541,13 @@ function Fields({ type, value, onChange, s, st, doubt, filled, by }: { type: Doc
               <option value="allowed">{tx("Allowed", "جائز")}</option>
               <option value="not allowed">{tx("Not allowed", "غير جائز")}</option>
             </select><Check k="partials" /></div>
+          <div><label htmlFor="e-consignee-asked" className={label}>{tx("Consignee the credit asks for (field 46A)", "المرسل إليه الذي يطلبه الاعتماد (الحقل 46A)")}</label>
+            <select id="e-consignee-asked" value={value.consigneeAsked ?? ""} onChange={(e) => set({ consigneeAsked: (e.target.value || undefined) as Entered["consigneeAsked"] })} className={cx(field, d("consigneeAsked"))}>
+              <option value="">{tx("Not stated", "غير مذكور")}</option>
+              <option value="order_issuing_bank">{tx("To the order of the issuing bank", "لأمر البنك المصدر")}</option>
+              <option value="issuing_bank">{tx("The issuing bank", "البنك المصدر")}</option>
+              <option value="applicant">{tx("The applicant (the importer)", "طالب فتح الاعتماد (المستورد)")}</option>
+            </select><Check k="consigneeAsked" /></div>
           {num("presentationDays", tx(`Days after shipment to present the documents (${PERIODS.presentationDays} if it doesn't say)`, `أيام تقديم المستندات بعد الشحن (${PERIODS.presentationDays} إن لم يذكرها)`))}
           {num("cover", tx("Insurance cover it calls for, % of the CIF or CIP value (110 if it doesn't say)", "تغطية التأمين التي يطلبها، % من قيمة CIF أو CIP (110 إن لم يذكرها)"))}
         </>}

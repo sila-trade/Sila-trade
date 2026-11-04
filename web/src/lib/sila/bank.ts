@@ -1,6 +1,6 @@
-import { type Bi, arDaysOf, enDays, lowerFirst } from "../i18n";
+import { type Bi, arDaysOf, enDays, lowerFirst, upperFirst } from "../i18n";
 import { CARRIAGE_TYPES, DOC_GROUPS, docOn, incotermOf, ORIGINAL_CERTS, PAPER_TYPES, sellerCarries } from "./catalog";
-import { addDays, shippedOn, bankDocsFor, collectingOf, creditBank, creditDoc, DAY, docOf, drawnElsewhere, insuranceAgainst, insuranceDoc, isDeclared, madeOutTo } from "./engine";
+import { addDays, shippedOn, bankDocsFor, collectingOf, creditBank, creditDoc, DAY, docOf, drawnElsewhere, insuranceAgainst, insuranceDoc, isDeclared, madeOutTo, orderBill } from "./engine";
 import type { Advice, BankActKind, BankSet, Disposal, Doc, DocType, Shipment, Short, State } from "./types";
 import { fmtDate, kwDay, kwDays } from "../format";
 import { nowIso } from "./env";
@@ -32,15 +32,23 @@ export type Credit = { doc: string; ref: string; amount?: number; currency: stri
   /** whether it allows partial shipments (field 43P); unstated, it does (UCP 600 Art. 31 a) */
   partials: boolean;
   /** the insurance cover it calls for, in % of the CIF or CIP value, where it says (else 110: UCP 600 Art. 28(f)(ii)) */
-  cover?: number };
+  cover?: number;
+  /** who it asks the transport document to be made out to (field 46A), where it says */
+  consignee?: Doc["consigneeAsked"] };
 export function creditOf(st: Pick<State, "docs">, s: Shipment): Credit | undefined {
   if (s.payment !== "lc") return undefined;
   const d = creditDoc(st, s);
   if (!d) return undefined;
   return { doc: d.id, ref: d.number, amount: d.total, currency: d.currency?.trim().toUpperCase() || s.currency, latestShipment: d.latestShipment, expiry: d.validUntil,
     calls: d.calls?.length ? d.calls : undefined, bank: d.issuingBody, availableWith: d.availableWith, rules: d.rules?.trim() || undefined,
-    presentationDays: d.presentationDays ?? PERIODS.presentationDays, tolerance: d.tolerance ?? 0, partials: d.partials !== "not allowed", ...(d.cover ? { cover: d.cover } : {}) };
+    presentationDays: d.presentationDays ?? PERIODS.presentationDays, tolerance: d.tolerance ?? 0, partials: d.partials !== "not allowed", ...(d.cover ? { cover: d.cover } : {}), ...(d.consigneeAsked ? { consignee: d.consigneeAsked } : {}) };
 }
+/**
+ * The credit is subject to eUCP (field 40E): the documents presented in Sila are the presentation, examined from when
+ * they are presented, or once the eBL reaches the bank; nothing goes to the bank by courier (the owner, 5 November;
+ * eUCP 2.1 Art. e5, e7). Paper originals the port takes go from the seller to the importer direct (originals.ts).
+ */
+export const eucp = (st: Pick<State, "docs">, s: Shipment) => /^EUCP/i.test(creditOf(st, s)?.rules ?? "");
 /** The most an invoice under the credit may be for: its amount, plus its tolerance (UCP 600 Art. 30 a). */
 export const creditCeiling = (k: Pick<Credit, "amount" | "tolerance">) => (k.amount === undefined ? undefined : k.amount * (1 + k.tolerance / 100));
 
@@ -365,6 +373,27 @@ export function againstTerms(st: Pick<State, "docs"> & Partial<Pick<State, "orgs
   rows.push(set && !tr
     ? { label: b("Buyer on the transport document", "المشتري في مستند النقل"), ok: null, detail: b("No transport document in this set", "لا مستند نقل في هذه المجموعة"), docs: [] }
     : { label: b("Buyer on the transport document", "المشتري في مستند النقل"), ok: consignee ? (consignee.state === "pending" ? null : consignee.state === "pass") : null, detail: consignee?.detail ?? b("Waiting for the transport document", "بانتظار مستند النقل"), docs: consignee?.docs ?? [] });
+  // the consignee the credit asks for (field 46A): the transport document made out as it says, which a bank checks first
+  // (ISBP 821 E5, E6). Sila's warning before presenting: the seller decides, the bank examines (the owner, 5 November)
+  if (lc && k?.consignee && tr) {
+    const bank = st.orgs ? creditBank(st as Pick<State, "docs" | "orgs">, s) : undefined;
+    const nm = (id?: string) => (id ? st.orgs?.[id]?.short : undefined);
+    const bankName = nm(bank) ?? k.bank ?? b("the issuing bank", "البنك المصدر"), imp = nm(s.importer) ?? b("the applicant", "طالب فتح الاعتماد");
+    const order = orderBill(tr, s) && (tr.ebl ? tr.ebl.form === "to_order" : s.bl?.doc === tr.id ? s.bl.toOrder !== false : true);
+    const want = k.consignee === "order_issuing_bank" ? b(`made out to the order of ${bankName.en}`, `لأمر ${bankName.ar}`)
+      : k.consignee === "issuing_bank" ? b(`consigned to ${bankName.en}`, `مرسلاً إلى ${bankName.ar}`) : b(`consigned to ${imp.en}`, `مرسلاً إلى ${imp.ar}`);
+    const ok = !tr.consignee ? null : k.consignee === "applicant" ? tr.consignee === s.importer
+      : !bank ? null : tr.consignee === bank && (k.consignee !== "order_issuing_bank" || order);
+    const named = nm(tr.consignee) ?? (tr.consignee ? b(tr.consignee, tr.consignee) : undefined);
+    const has = named ? (order ? b(`to the order of ${named.en}`, `لأمر ${named.ar}`) : b(`consigned to ${named.en}`, `مرسلاً إلى ${named.ar}`)) : undefined;
+    const doc = docOn(s, tr.type);
+    rows.push({ label: b("Consignee the credit asks for", "المرسل إليه الذي يطلبه الاعتماد"), ok,
+      detail: ok ? b(`${upperFirst(want.en)}, as ${k.ref} asks`, `${want.ar}، كما يطلب ${k.ref}`)
+        : ok === false ? b(`${k.ref} asks for the ${lowerFirst(doc.en)} ${want.en}; it is made out ${has?.en ?? ""}. The bank may refuse it: a corrected ${lowerFirst(doc.en)}, or an amendment to the credit, settles it`,
+          `يطلب ${k.ref} أن يكون ${doc.ar} ${want.ar}، وهو صادر ${has?.ar ?? ""}. وقد يرفضه البنك: ويسوّي ذلك ${doc.ar} مصحَّح أو تعديل على الاعتماد`)
+        : !tr.consignee ? b(`${k.ref} asks for the ${lowerFirst(doc.en)} ${want.en}; the ${lowerFirst(doc.en)} doesn't say whom it is made out to here`, `يطلب ${k.ref} أن يكون ${doc.ar} ${want.ar}، ولا يذكر ${doc.ar} هنا لمن صدر`)
+        : b(`${k.ref} asks for the ${lowerFirst(doc.en)} ${want.en}: the bank checks it`, `يطلب ${k.ref} أن يكون ${doc.ar} ${want.ar}: ويتحقق البنك من ذلك`), docs: [tr.id] });
+  }
   // the documents agree with one another: Sila's own checks (over a set, those that touch its documents)
   const touches = (docs: string[]) => !set || docs.some((id) => set.docs.includes(id));
   // (the file's credit check is the rows above, said once)

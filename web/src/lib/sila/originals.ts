@@ -1,5 +1,5 @@
 import { type Bi, lowerFirst } from "../i18n";
-import { bankCalls } from "./bank";
+import { bankCalls, eucp } from "./bank";
 import { billOn, CARRIAGE_TYPES, docOn, ORIGINAL_CERTS } from "./catalog";
 import type { DocType, Shipment, State } from "./types";
 
@@ -42,6 +42,8 @@ export function originalsOwed(st: Pick<State, "docs">, s: Shipment, by?: string)
   // bank, which releases them against payment or acceptance (a collection carries the seller's certificates with its
   // documents). A bill its sender sends otherwise (a third original straight to the buyer, as a credit may allow), and a
   // certificate the credit doesn't call for (the bank disregards it, UCP 600 Art. 14(g)), go to the importer direct
+  // (under an eUCP credit nothing goes to the bank on paper: the bills and the certificates go to the importer direct)
+  if (s.payment === "lc" && eucp(st, s)) return { bills, certs, how: s.mode === "land" && !(bills && s.multimodal) ? "truck" : "courier", to: s.importer, from: bills ? holder! : certFrom(certs) };
   if ((s.payment === "lc" || s.payment === "cad") && s.bank) {
     const calls = bankCalls(st, s), direct = certs.filter((t) => !calls.includes(t)), bill2 = bills && s.originals!.how !== "bank";
     if (!bill2 && !direct.length) return { bills, certs, how: "bank", to: s.bank, from: bills ? holder! : certFrom(certs) };
@@ -57,6 +59,8 @@ export const originalsSentBy = (s: Shipment, org: string) => (s.suppliers?.inclu
 
 /** The certificates in a set an agency takes only on paper: with an eBL they still travel to the bank by courier. */
 export const paperCerts = (st: Pick<State, "docs">, docs: string[]) => docs.filter((d) => ORIGINAL_CERTS.includes(st.docs[d]?.type as DocType));
+/** Those the bank waits for on paper: none under an eUCP credit, where they go to the importer direct (originalsOwed). */
+export const certsToBank = (st: Pick<State, "docs">, s: Shipment, docs: string[]) => (s.payment === "lc" && eucp(st, s) ? [] : paperCerts(st, docs));
 
 /** The originals in words: "the 3 original bills of lading and the original health certificate". */
 export function originalsWhat(s: Shipment, owed: { bills: boolean; certs: DocType[] }): Bi {

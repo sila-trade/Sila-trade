@@ -19,7 +19,7 @@ import type { Me } from "@/lib/sila/me";
 import type { Doc, Shipment } from "@/lib/sila/types";
 import { HOME } from "@/lib/sila/home";
 import { eblReady } from "@/lib/sila/kyb";
-import { paperCerts } from "@/lib/sila/originals";
+import { certsToBank } from "@/lib/sila/originals";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
@@ -75,7 +75,7 @@ export function BankDesk({ me }: { me: Me }) {
     if (set) return nextActs(s, set, st.bankSets).includes("remitted") ? tx(`Remit the proceeds to ${nm(s.exporter)}`, `حوّلوا الحصيلة إلى ${nm(s.exporter)}`)
       : set.acts?.length ? tx(`Record your next step on the documents presented ${fmtDate(set.presentedAt ?? set.at, "en")}`, `سجّلوا خطوتكم التالية على المستندات المقدّمة ${fmtDate(set.presentedAt ?? set.at, "ar")}`)
       // (with an eBL and no certificate on paper, the set is in hand once the eBL reaches the bank: only between verified companies)
-      : !set.received && s.docs.some((id) => !!st.docs[id]?.ebl) && !paperCerts(st, set.docs).length ? (eblReady(st, org) ? undefined : tx("Add your company's papers: the eBL reaches you once Sila has verified you", "أضيفوا أوراق شركتكم: يصلكم سند الشحن الإلكتروني بعد أن توثّقكم صلة"))
+      : !set.received && s.docs.some((id) => !!st.docs[id]?.ebl) && !certsToBank(st, s, set.docs).length ? (eblReady(st, org) ? undefined : tx("Add your company's papers: the eBL reaches you once Sila has verified you", "أضيفوا أوراق شركتكم: يصلكم سند الشحن الإلكتروني بعد أن توثّقكم صلة"))
       : !set.received ? tx(`Record the originals presented ${fmtDate(set.presentedAt ?? set.at, "en")} when they reach you`, `سجّلوا استلام أصول المستندات المقدّمة ${fmtDate(set.presentedAt ?? set.at, "ar")} عند وصولها`)
       : s.payment === "cad" ? tx(`Present the documents to ${nm(s.importer)}`, `قدّموا المستندات إلى ${nm(s.importer)}`)
       : tx(`Examine the documents presented ${fmtDate(set.presentedAt ?? set.at, "en")}${by ? `, by ${fmtDate(by, "en")}` : ""}`, `افحصوا المستندات المقدّمة ${fmtDate(set.presentedAt ?? set.at, "ar")}${by ? `، بحلول ${fmtDate(by, "ar")}` : ""}`);

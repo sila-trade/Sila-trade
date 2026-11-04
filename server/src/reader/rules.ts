@@ -768,6 +768,17 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
     const docs = at("46A")?.split("\n").map((x) => x.trim()).filter(Boolean)
       .reduce<string[]>((all, x) => (all.length && !/^(\d{1,2}[.)]|[+-])\s/.test(x) ? [...all.slice(0, -1), `${all[all.length - 1]} ${x}`] : [...all, x]), []);
     if (docs?.length) put("calls", docs.join("; "), 0.9);
+    // who the transport document is made out to, as the clause words it (ISBP 821 E5, E6): to the order of, or consigned
+    // to, the issuing bank (by that name, or by its own name: a bank's), or the applicant (by that name, or as :50: names
+    // it). Read with less than full confidence, so the sender confirms it
+    const made = docs?.join(" ").toUpperCase().replace(/\s+/g, " ") ?? "", applicant = at("50")?.split("\n")[0].trim().toUpperCase();
+    const end = String.raw`(?=\s+(?:MARKED|NOTIFY|NOTIFYING|SHOWING|AND|FREIGHT|INDICATING|BLANK|ENDORSED)\b|[,;.]|$)`;
+    const orderOf = new RegExp(String.raw`\bTO (?:THE )?ORDER OF (?:THE )?(.+?)${end}`).exec(made)?.[1];
+    const consigned = new RegExp(String.raw`\b(?:CONSIGNED|MADE OUT) TO (?!(?:THE )?ORDER\b)(?:THE )?(.+?)${end}`).exec(made)?.[1];
+    const whom = (t?: string) => (!t ? undefined : /\bAPPLICANT\b/.test(t) || (!!applicant && applicant.length > 3 && t.startsWith(applicant.slice(0, 16))) ? "applicant" as const
+      : /\b(?:ISSUING|OPENING) BANK\b|\bISSUER\b|\bOURSELVES\b|^US$|\bBANK\b|\bBANCO\b|\bBANQUE\b/.test(t) ? "bank" as const : undefined);
+    const o = whom(orderOf), c = whom(consigned), plain = /\b(?:ISSUING|OPENING) BANK\b|\bAPPLICANT\b/.test(orderOf ?? consigned ?? "");
+    put("consigneeAsked", o === "bank" ? "order_issuing_bank" : o === "applicant" || c === "applicant" ? "applicant" : c === "bank" ? "issuing_bank" : undefined, plain ? 0.9 : 0.8);
   }
 
   // a reference (or its first word, when the value runs on: "562044387 du 02 Juillet 2015")
@@ -1281,7 +1292,7 @@ const FIELDS: Record<EntryKind, Scalar[]> = {
   transport: ["number", "date", "vessel", "voyage", "flight", "plate", "container", "pol", "pod", "packages", "grossKg", "consigneeName", "issuingBody", "eta"],
   certificate: ["number", "date", "issuingBody", "validUntil", "verifyRef", "produced"],
   paper: ["number", "date", "issuingBody", "validUntil", "bic"],
-  credit: ["number", "date", "issuingBody", "currency", "total", "latestShipment", "validUntil", "calls", "cover", "availableWith", "rules", "amendment", "presentationDays", "tolerance", "partials"],
+  credit: ["number", "date", "issuingBody", "currency", "total", "latestShipment", "validUntil", "calls", "cover", "availableWith", "rules", "amendment", "presentationDays", "tolerance", "partials", "consigneeAsked"],
   charges: ["number", "date", "issuingBody", "currency", "total", "premium"],
 };
 const LINE: Record<"invoice" | "packing" | "origin", (keyof ReadLine)[]> = {

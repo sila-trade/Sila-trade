@@ -8,7 +8,7 @@ import { clock } from "@/lib/sila/env";
 import { financedBy, actName, actTo, adviceTotal, payByOf, awaitingOriginals, requestName, answersCall, bankCalls, DISPOSAL, dueFrom, examineBy, importerAsk, instructionWhat, maturityOf, bankOpen, nextActs, presentBy, SHORT, shortDue, shortList, shortOwed, tenorText, unpaidAdvice, unpaidInstruction } from "@/lib/sila/bank";
 import { docAs, docOn } from "@/lib/sila/catalog";
 import { collectingOf, docOf, isOpen, orderBill } from "@/lib/sila/engine";
-import { paperCerts } from "@/lib/sila/originals";
+import { certsToBank } from "@/lib/sila/originals";
 import type { Me } from "@/lib/sila/me";
 import { billNotHeld, unpaidEnded, saleBeforeRelease, canSendAdvice, canActOnSet, canAnswerAmendment, canAnswerCollection, canAnswerPresentation, canAnswerWaiver, canDeclineAmendment, canDeclineCredit, canInstructCollection, canPresentSet, canReleaseGoods, canSetCollectionTerms, canSendSetOriginals, canReceiveOriginals, eblActive } from "@/lib/sila/policy";
 import { sendAdvice, sendSetOriginals, receiveOriginals, answerAmendment, answerCollection, answerWaiver, declineAmendment, declineCredit, honourCollection, instructCollection, presentBankSet, recordBankAct, refuseCollection, releaseGoods, setCollectionTerms } from "@/lib/sila/store";
@@ -35,7 +35,7 @@ export function setStanding(me: Me, s: Shipment, set: BankSet, lang: "en" | "ar"
   const last = set.acts?.[set.acts.length - 1];
   // before the bank holds the originals: where they are
   // (an eBL on the register with no certificate on paper: the eBL reaching the bank is the set received)
-  const onReg = s.docs.some((id) => !!me.st.docs[id]?.ebl) && !paperCerts(me.st, set.docs).length;
+  const onReg = s.docs.some((id) => !!me.st.docs[id]?.ebl) && !certsToBank(me.st, s, set.docs).length;
   const orig = set.received ? "" : onReg ? (lang === "en" ? ". Received once the eBL reaches it" : "، وتُعدّ مستلمة حين يصله سند الشحن الإلكتروني") : set.originalsSent ? (lang === "en" ? `. Originals sent by ${set.originalsSent.courier ?? ""} on ${fmtDate(set.originalsSent.at, "en")}` : `، وأُرسلت الأصول عبر ${set.originalsSent.courier ?? ""} ${fmtDate(set.originalsSent.at, "ar")}`)
     : lang === "en" ? ". Originals not sent yet" : "، ولم تُرسل الأصول بعد";
   if (!last) return set.to === me.org.id ? (lang === "en" ? `Presented to you on ${fmtDate(set.presentedAt, "en")}${orig}` : `قُدّمت إليكم ${fmtDate(set.presentedAt, "ar")}${orig}`)
@@ -101,7 +101,7 @@ export function SetAtBank({ s, me, set }: { s: Shipment; me: Me; set: BankSet })
           {set.received && <li className="flex items-start gap-3 px-5 py-3 text-[13px]">
             <Landmark className="mt-0.5 size-4 shrink-0 text-faint" />
             <div className="min-w-0 flex-1">
-              <div className="font-medium">{s.docs.some((id) => !!st.docs[id]?.ebl) && !paperCerts(st, set.docs).length ? tx("eBL received", "استُلمت سند الشحن الإلكتروني") : tx("Originals received", "استُلمت الأصول")}{set.received.ref ? <span className="ltr font-mono text-[12px] font-normal text-muted"> {set.received.ref}</span> : null}</div>
+              <div className="font-medium">{s.docs.some((id) => !!st.docs[id]?.ebl) && !certsToBank(st, s, set.docs).length ? tx("eBL received", "استُلمت سند الشحن الإلكتروني") : tx("Originals received", "استُلمت الأصول")}{set.received.ref ? <span className="ltr font-mono text-[12px] font-normal text-muted"> {set.received.ref}</span> : null}</div>
               <div className="text-[12.5px] text-muted">{L(st.orgs[set.to]?.short ?? { en: "", ar: "" })} · {fmtDate(set.received.at, lang, true)}{s.payment === "lc" && !set.acts?.length && examineBy(set) ? tx(` · examined by ${fmtDate(examineBy(set), "en")}`, ` · يُفحص بحلول ${fmtDate(examineBy(set), "ar")}`) : ""}</div>
             </div>
           </li>}
@@ -500,7 +500,8 @@ export function CollectionTerms({ s, me }: { s: Shipment; me: Me }) {
   if (me.org.id !== s.exporter || s.payment !== "cad") return null;
   const can = canSetCollectionTerms(me.st, s, me.actor), da = s.collection === "da";
   // (a protest is of a bill of exchange: none to protest where the collection has no draft)
-  const draft = da || s.checklist.some((i) => i.type === "BOE");
+  // (under D/P, a sight draft the seller added to the file)
+  const draft = da || s.checklist.some((i) => i.type === "BOE") || s.docs.some((id) => me.st.docs[id]?.type === "BOE");
   // (given with the documents, once the deal stands and the bank that collects is named: canSetCollectionTerms)
   if (!can && !k) return null;
   const bank = s.bank ? L(me.st.orgs[s.bank]?.short ?? { en: "", ar: "" }) : tx("the collecting bank", "البنك المحصّل");
@@ -1078,6 +1079,8 @@ function AnswerCollection({ s, me }: { s: Shipment; me: Me }) {
 }
 
 /** What an amended credit changes against the credit as it stood, field by field as the documents state them. */
+/** Who a credit asks the transport document to be made out to (field 46A), in words. */
+const CONSIGNEE_ASKED = { order_issuing_bank: { en: "To the order of the issuing bank", ar: "لأمر البنك المصدر" }, issuing_bank: { en: "The issuing bank", ar: "البنك المصدر" }, applicant: { en: "The applicant", ar: "طالب فتح الاعتماد" } } as const;
 function creditChanges(was: Doc, now: Doc, L: (b: { en: string; ar: string }) => string, lang: "en" | "ar") {
   const ar = lang === "ar";
   const amount = (x: Doc) => (x.total === undefined ? "" : `${x.currency ?? ""} ${x.total.toLocaleString("en", { minimumFractionDigits: 2 })}`.trim());
@@ -1091,6 +1094,7 @@ function creditChanges(was: Doc, now: Doc, L: (b: { en: string; ar: string }) =>
     [ar ? "المستندات المطلوبة" : "Documents called for", calls],
     [ar ? "التغطية التأمينية" : "Insurance cover", (x) => (x.cover ? `${x.cover}%` : "")],
     [ar ? "أيام التقديم" : "Days to present", (x) => (x.presentationDays ? String(x.presentationDays) : "")],
+    [ar ? "المرسل إليه المطلوب" : "Consignee asked for", (x) => (x.consigneeAsked ? (ar ? CONSIGNEE_ASKED[x.consigneeAsked].ar : CONSIGNEE_ASKED[x.consigneeAsked].en) : "")],
   ];
   // the documents called for are a set: the same ones in another order change nothing
   const same = (f: (x: Doc) => string) => (f === calls ? [...(was.calls ?? [])].sort().join() === [...(now.calls ?? [])].sort().join() : f(was) === f(now));
