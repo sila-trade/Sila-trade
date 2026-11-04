@@ -32,3 +32,13 @@ describe("the form says each limit the server holds", () => {
     expect(overLimit(at as Entered, tx)).toBeNull();
   });
 });
+
+// what the screens send reaches the command: the line's day on board as it issues the eBL, the collecting bank's
+// reference as it takes a collection on (R5, 4 November)
+describe("the arguments the screens send", () => {
+  it("the issue of a bill carries the day on board; a collection taken on carries the bank's reference", () => {
+    expect(REGISTRY.issueBl!.args.safeParse(["SF-26-0001", "ebl", true, undefined, "2026-11-04T05:00:00.000Z"]).success).toBe(true);
+    expect(REGISTRY.issueBl!.args.safeParse(["SF-26-0001", "ebl", true, undefined, "not a day"]).success).toBe(false);
+    expect(REGISTRY.answerCollection!.args.safeParse(["SF-26-0001", true, "CBK-IC-26-1121"]).success).toBe(true);
+  });
+});
