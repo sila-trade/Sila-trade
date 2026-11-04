@@ -175,6 +175,14 @@ export type TitleStep = { to: string; kind: "endorse" | "return"; why: Bi; cite:
 export const byHand = (e: { form: "to_order" | "straight"; steps: { to: string }[] }, consignee?: string) =>
   e.form !== "straight" && !!consignee && !e.steps.some((x) => x.to === consignee);
 
+/**
+ * The holder entitled to the goods, who alone surrenders an eBL for delivery: a straight bill's consignee (Maritime Law,
+ * Art. 178), and a bill to a named party's order once it has reached that party. A shipper still holding a bill made out
+ * to its buyer passes it on first.
+ */
+export const entitledHolder = (e: { form: "to_order" | "straight"; holder: string; steps: { to: string }[] }, consignee?: string) =>
+  e.form === "straight" ? !consignee || e.holder === consignee : !byHand(e, consignee);
+
 export function titleNext(st: Pick<State, "orgs">, s: Shipment, e: { form: "to_order" | "straight"; holder: string; steps: { kind: string; by: string; to: string }[] }, consignee?: string): TitleStep[] {
   const holder = e.holder;
   const bank = s.bank, seller = s.sellerBank;

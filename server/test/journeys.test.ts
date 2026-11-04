@@ -3575,6 +3575,8 @@ on("paths")("the eBL's paths that go wrong", () => {
     expect(titleOf("ningbo")).toBe("Pass the eBL on");
     expect(bodyOf("ningbo")).toMatch(/Transfer the eBL to Gulf Horizon Trading\.$/);
     expect(bodyOf("ningbo")).not.toMatch(/ndorse/);
+    // (the shipper holding it can't take the goods with it: only the consignee it names surrenders it: D159)
+    expect(() => COMMANDS.surrenderEbl(st, actor("ningbo"), id, ebl()!.id)).toThrow(expect.objectContaining({ code: "not_entitled" }));
     COMMANDS.endorseEbl(st, actor("ningbo"), id, ebl()!.id, true);
     expect(ebl()?.ebl?.holder).toBe("gulf");
     const said = st.notices.filter((x) => x.href.includes(id) || x.title.en.includes(id)).map((x) => x.title.en);
