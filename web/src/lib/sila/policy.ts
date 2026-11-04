@@ -542,6 +542,13 @@ export const canAnswerPresentation = (st: St, s: Shipment, a: Actor, set: Parame
  * The bank holds the file's documents (presented under its credit, or sent to it for collection) and hasn't settled
  * them: it acts on them as UCP 600 or its instructions under URC 522 require, so the file isn't cancelled from under it.
  */
+/**
+ * The file's eBL while it is live on Sila (with its holder, or being surrendered or moved to another platform): title to
+ * goods already on board, which a sale falling through doesn't end. The file stays open until it ends: surrendered to
+ * the line for the goods, switched to paper, or held on another platform (the owner, 5 November).
+ */
+export const eblLive = (st: Pick<State, "docs">, s: Pick<Shipment, "docs">) =>
+  s.docs.map((id) => st.docs[id]).find((d) => !!d?.ebl && ["active", "surrendering", "transferring"].includes(d.ebl.state));
 export const bankHolds = (st: { bankSets?: { shipment: string; to?: string; replacedBy?: string }[] }, s: Pick<Shipment, "id" | "bank" | "bankSettled">) =>
   !!s.bank && !s.bankSettled && (st.bankSets ?? []).some((x) => x.shipment === s.id && x.to === s.bank && !x.replacedBy);
 /**

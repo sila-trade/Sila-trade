@@ -841,7 +841,7 @@ function offeredTries(s: Shipment): [string, string, (c: State, a: { org: string
     // switch does) or off
     if (rules.canAmend(st, s, a) && !(s.creditCancel && !s.creditCancel.outcome)) {
       if (rules.closeDeletes(st, s, a)) add('"Close this file" (deleted)', (c, x) => ACTS.deleteShipment(c, x, id));
-      else if (!rules.bankHolds(st, s) && !(rules.creditStands(st, s) && org !== s.importer)) add('"Close this file" (cancelled)', (c, x) => ACTS.cancelShipment(c, x, id, "Offered test"));
+      else if (!rules.bankHolds(st, s) && !rules.eblLive(st, s) && !(rules.creditStands(st, s) && org !== s.importer)) add('"Close this file" (cancelled)', (c, x) => ACTS.cancelShipment(c, x, id, "Offered test"));
     }
     if (rules.canShare(st, a, s)) add(`"Customs sees this file" ${s.customs.shared || s.customs.shareOnAccept ? "off" : "on"}`, (c, x) => {
       if (s.customs.shared || s.customs.shareOnAccept) return ACTS.setShared(c, x, id, false);
@@ -1642,9 +1642,17 @@ function moveOnce(): boolean {
     try { COMMANDS.clearFiles(st, actor("sila"), "Starting the trial again"); } finally { setEnv({ sandbox: false }); }
     log.push(`[${++step}] Sila: clears every file in the sandbox`); return false;
   }
-  const stage: Partial<Record<Pace, boolean>> = { "cancel-at-opening": true, "cancel-shared": atCustoms(s), "cancel-drafted": s.declaration.state === "draft", "cancel-arrived": hasArrived(s, now),
-    "cancel-ebl": s.docs.some((d) => st.docs[d]?.ebl?.state === "active") };
-  if (stage[pace] && !turned && !isDeclared(s) && !rules.bankHolds(st, s) && !s.creditCancel) { taking(imp, `cancels the file (${pace.replace("cancel-", "")})`, () => COMMANDS.cancelShipment(st, actor(imp), id, "The order fell through")); return true; }
+  // an eBL issued on the file is title to goods on board: cancelling the sale doesn't end it, and the file can't be
+  // closed until it does (the owner, 5 November)
+  if (pace === "cancel-ebl" && !turned && rules.eblLive(st, s) && !isDeclared(s) && !rules.bankHolds(st, s) && !s.creditCancel) {
+    turned = true;
+    let code = "";
+    try { COMMANDS.cancelShipment(st, actor(imp), id, "The order fell through"); } catch (e) { code = (e as { code?: string }).code ?? ""; }
+    if (code !== "ebl_live") problems.push(`step ${step}: ${nm(imp)} closed the file while its eBL was live (${code || "closed"})`);
+    log.push(`[${++step}] ${nm(imp)}: can't close the file while its eBL is live`); return true;
+  }
+  const stage: Partial<Record<Pace, boolean>> = { "cancel-at-opening": true, "cancel-shared": atCustoms(s), "cancel-drafted": s.declaration.state === "draft", "cancel-arrived": hasArrived(s, now) };
+  if (stage[pace] && !turned && !isDeclared(s) && !rules.bankHolds(st, s) && !rules.eblLive(st, s) && !s.creditCancel) { taking(imp, `cancels the file (${pace.replace("cancel-", "")})`, () => COMMANDS.cancelShipment(st, actor(imp), id, "The order fell through")); return true; }
   const proforma0 = s.checklist.find((i) => i.type === "PROFORMA");
   const before = !proforma0 || !proforma0.doc, transportIn = s.checklist.some((i) => TRANSPORT.includes(i.type) && !!i.doc);
   // the goods corrected once the supplier's proforma lists them (another line), before its invoice (with nothing sold, no
@@ -1880,7 +1888,7 @@ function moveOnce(): boolean {
     });
     return true;
   }
-  if (pace === "monitoring-confirmed" && turned && st.orgs[s.exporter]?.suspended && !rules.bankHolds(st, s)) { doing(imp, "calls the sale off: the file is cancelled", () => COMMANDS.cancelShipment(st, actor(imp), id, "The supplier is on a sanctions list")); return true; }
+  if (pace === "monitoring-confirmed" && turned && st.orgs[s.exporter]?.suspended && !rules.bankHolds(st, s) && !rules.eblLive(st, s)) { doing(imp, "calls the sale off: the file is cancelled", () => COMMANDS.cancelShipment(st, actor(imp), id, "The supplier is on a sanctions list")); return true; }
   // ---- the bank's people, kept by Sila's team (a bank joins by getting in touch): someone added, their name corrected,
   // and the person who acted for it until now removed
   if (pace === "bank-staff" && !turned && s.bank && st.orgs[s.bank]?.member && started) {
@@ -2031,10 +2039,16 @@ function moveOnce(): boolean {
     taking(mover, "moves the arrival ten days later", () => COMMANDS.updateDates(st, actor(mover), id, undefined, iso(arrival() + 10 * DAY))); return true;
   }
   // the importer cancels the file once the supplier's first document is in: the order fell through
-  if (pace === "cancelled" && !turned && s.checklist.some((i) => i.owner === s.exporter && !!i.doc)) { taking(imp, "cancels the file", () => COMMANDS.cancelShipment(st, actor(imp), id, "The order fell through")); return true; }
+  if (pace === "cancelled" && !turned && s.checklist.some((i) => i.owner === s.exporter && !!i.doc) && !rules.eblLive(st, s)) { taking(imp, "cancels the file", () => COMMANDS.cancelShipment(st, actor(imp), id, "The order fell through")); return true; }
   // the collection ended without the importer (its documents back with the seller, or released to another party): the
   // sale is off, and the importer cancels the file, as its step says
   const over = planOf(imp);
+  // the collection ended with the eBL still live: its holder ends it, so the file can close (the seller, its documents back
+  // unpaid; the bank, the documents released to a party not on Sila, as its step says), asking the line for paper originals
+  const liveEbl = rules.eblLive(st, s), keeper = liveEbl?.ebl?.state === "active" ? liveEbl.ebl.holder : undefined;
+  if (keeper && ((keeper === s.exporter && /returned the documents to .* unpaid|released the documents to another party/.test(over?.title ?? "")) || /^Get the eBL to /.test(planOf(keeper)?.title ?? ""))) {
+    doing(keeper, "asks the line for paper originals in place of the eBL: the sale is off", () => COMMANDS.eblToPaper(st, actor(keeper), id, liveEbl!.id)); return true;
+  }
   if (over?.tone === "fix" && /returned the documents to .* unpaid|released the documents to another party/.test(over.title)) { doing(imp, "cancels the file: the sale is off", () => COMMANDS.cancelShipment(st, actor(imp), id, "The sale is off: the collection ended unpaid")); return true; }
   // goods of an origin the law bars, as the supplier's documents state it: the importer cancels the file, as its step says
   if (over?.title === "Imports of these goods are suspended" && pace === "ban-cancels") { ofItsOwn(imp, "cancels the file: the goods are banned", () => COMMANDS.cancelShipment(st, actor(imp), id, "Imports of these goods are suspended")); return true; }
@@ -2115,7 +2129,7 @@ function moveOnce(): boolean {
   }
   // the importer cancels the file once its credit is issued and taken: the cancellation goes to the credit's bank, and
   // the credit is cancelled only with its beneficiary's agreement (UCP 600 Art. 10(a)); the seller agrees, or keeps it
-  if ((pace === "credit-cancelled" || pace === "credit-kept") && !turned && creditStands(st, s) && !s.creditCancel) { taking(imp, "cancels the file, its credit issued", () => COMMANDS.cancelShipment(st, actor(imp), id, "The order fell through")); return true; }
+  if ((pace === "credit-cancelled" || pace === "credit-kept") && !turned && creditStands(st, s) && !s.creditCancel && !rules.eblLive(st, s)) { taking(imp, "cancels the file, its credit issued", () => COMMANDS.cancelShipment(st, actor(imp), id, "The order fell through")); return true; }
   const cc = s.creditCancel;
   if (cc && !cc.outcome) {
     const bank = st.docs[creditOf(st, s)!.doc].submittedBy;

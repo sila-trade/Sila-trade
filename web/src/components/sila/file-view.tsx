@@ -19,7 +19,7 @@ import { brokerageAt } from "@/lib/sila/actions";
 import { appointBroker, appointBrokerByEmail, arrangeClearance, cancelShipment, correctDetails, withdrawOrderChange, setCarriage, deleteShipment, inviteOrg, releaseDocuments, requestItems, returnItem, returnOriginals, setDistribution, setShared, unreadFor, untouched, updateDates } from "@/lib/sila/store";
 import { SignDrawer } from "../sign-drawer";
 import { problemText } from "@/components/live/auth";
-import { paymentFixed, atCustoms, bankHolds, creditStands, creditsToDraw, brokerAsked, byLink, canReturnOriginals, canWithdrawOrderChange, canSetDistribution, onImporterSide, releaseTargets, canAmend as mayAmend, canDate as mayDate, closeDeletes, canReplace, canShare as mayShare } from "@/lib/sila/policy";
+import { paymentFixed, atCustoms, bankHolds, eblLive, creditStands, creditsToDraw, brokerAsked, byLink, canReturnOriginals, canWithdrawOrderChange, canSetDistribution, onImporterSide, releaseTargets, canAmend as mayAmend, canDate as mayDate, closeDeletes, canReplace, canShare as mayShare } from "@/lib/sila/policy";
 import { INCOTERM_RULES } from "@/lib/sila/incoterms";
 import { MODES, type BlKind, type Doc, type DocType, type Mode, type Payment, type Shipment } from "@/lib/sila/types";
 import { LedgerTimeline } from "../ledger";
@@ -866,6 +866,9 @@ function CloseModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => vo
   const deletes = closeDeletes(me.st, s, me.actor);
   // the bank holding the file's documents keeps it open until it settles them (as the server holds it)
   const bank = !deletes && bankHolds(me.st, s) ? L(me.st.orgs[s.bank!]?.short ?? { en: "The bank", ar: "البنك" }) : "";
+  // the file's eBL, still live, is title to goods on board: the file stays open until it ends (as the server holds it)
+  const live = !deletes && !bank ? eblLive(me.st, s) : undefined;
+  const holder = live ? (live.ebl!.holder === me.org.id ? "" : L(me.st.orgs[live.ebl!.holder]?.short ?? { en: "Its holder", ar: "حامله" })) : undefined;
   // a credit its bank issued stands until it is cancelled with its beneficiary's agreement (UCP 600 Art. 10(a)): the
   // cancellation goes to the bank, and the file closes once it records the credit cancelled
   const k = !deletes && !bank && creditStands(me.st, s) ? creditOf(me.st, s) : undefined;
@@ -882,16 +885,18 @@ function CloseModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => vo
   };
   return (
     <Modal open onClose={onClose} title={tx(`Close ${s.id}?`, `إغلاق ${s.id}؟`)}
-      footer={<><button onClick={onClose} className={btn.secondary}>{tx("Keep the file", "أبقوا الملف")}</button><button disabled={deletes ? busy : !why.trim() || !!bank || (!!k && !byImporter)} onClick={() => void go()} className={btn.danger}>{k ? tx(`Ask ${issuer} to cancel the credit`, `اطلبوا من ${issuer} إلغاء الاعتماد`) : tx("Close the file", "أغلقوا الملف")}</button></>}>
+      footer={<><button onClick={onClose} className={btn.secondary}>{tx("Keep the file", "أبقوا الملف")}</button><button disabled={deletes ? busy : !why.trim() || !!bank || holder !== undefined || (!!k && !byImporter)} onClick={() => void go()} className={btn.danger}>{k ? tx(`Ask ${issuer} to cancel the credit`, `اطلبوا من ${issuer} إلغاء الاعتماد`) : tx("Close the file", "أغلقوا الملف")}</button></>}>
       <p className={cx("text-[13px] leading-relaxed text-muted", !deletes && "mb-3")}>{deletes
         ? tx("Nobody else has worked on this file yet, so it is deleted: its documents, requests and messages go, and its links stop working. Your company's papers stay on your account. This can't be undone.",
           "لم يعمل أحد غيركم على هذا الملف بعد، فيُحذف: تُحذف مستنداته وطلباته ورسائله، وتتوقف روابطه. وتبقى أوراق شركتكم في حسابكم. ولا يمكن التراجع عن ذلك.")
         : bank ? tx(`${bank} holds this file's documents under its credit or collection. The file stays open until the bank settles them.`, `يحتفظ ${bank} بمستندات هذا الملف بموجب اعتماده أو تحصيله. ويبقى الملف مفتوحاً حتى يسوّيها البنك.`)
-        : k ? tx(`Letter of credit ${k.ref} stands until it is cancelled with ${seller}'s agreement . ${byImporter ? `${issuer} sends the cancellation to ${seller}, and the file closes once ${issuer} records the credit cancelled.` : `Only ${L(me.st.orgs[s.importer]?.short ?? { en: "the importer", ar: "المستورد" })}, which applied for the credit, can ask ${issuer} to cancel it.`}`,
-          `يبقى الاعتماد ${k.ref} قائماً حتى يُلغى بموافقة ${seller} . ${byImporter ? `يرسل ${issuer} الإلغاء إلى ${seller}، ويُغلق الملف حين يسجّل ${issuer} إلغاء الاعتماد.` : `لا يطلب إلغاءه من ${issuer} إلا المستورد ${L(me.st.orgs[s.importer]?.short ?? { en: "the importer", ar: "المستورد" })} الذي تقدّم بطلبه.`}`)
+        : holder !== undefined ? tx(`${holder ? `${holder} holds` : "You hold"} this file's eBL. It is title to the goods already on board, and cancelling the sale doesn't end it. The file can be closed once the eBL ends: surrendered to the line for the goods, switched to paper, or moved to another platform. Until then, tell the other side by message that the sale is off.`,
+          `${holder ? `يحمل ${holder}` : "تحملون"} سند الشحن الإلكتروني لهذا الملف، وهو سند ملكية بضاعة على متن السفينة، ولا ينهيه إلغاء البيع. ويمكن إغلاق الملف بعد انتهاء السند: بتسليمه إلى الخط مقابل البضاعة، أو تحويله إلى سند ورقي، أو نقله إلى منصة أخرى. وحتى ذلك الحين أبلغوا الطرف الآخر برسالة أن البيع أُلغي.`)
+        : k ? tx(`Letter of credit ${k.ref} stands until it is cancelled with ${seller}'s agreement. ${byImporter ? `${issuer} sends the cancellation to ${seller}, and the file closes once ${issuer} records the credit cancelled.` : `Only ${L(me.st.orgs[s.importer]?.short ?? { en: "the importer", ar: "المستورد" })}, which applied for the credit, can ask ${issuer} to cancel it.`}`,
+          `يبقى الاعتماد ${k.ref} قائماً حتى يُلغى بموافقة ${seller}. ${byImporter ? `يرسل ${issuer} الإلغاء إلى ${seller}، ويُغلق الملف حين يسجّل ${issuer} إلغاء الاعتماد.` : `لا يطلب إلغاءه من ${issuer} إلا المستورد ${L(me.st.orgs[s.importer]?.short ?? { en: "the importer", ar: "المستورد" })} الذي تقدّم بطلبه.`}`)
         : tx("Others have already worked on this file, so it stays in everyone's records as cancelled, with your reason. Its requests stop working and everyone on it is told.",
           "عمل آخرون على هذا الملف، فيبقى في سجلات الجميع ملغى مع السبب الذي تذكرونه. وتتوقف طلباته ويُبلَّغ كل أطرافه.")}</p>
-      {!deletes && <>
+      {!deletes && holder === undefined && <>
         <label className={label} htmlFor="cx-why">{tx("Why", "السبب")}</label>
         <input id="cx-why" value={why} onChange={(e) => setWhy(e.target.value)} className={field} placeholder={tx("e.g. Order cancelled by the supplier", "مثال: ألغى المورد الطلب")} />
       </>}
