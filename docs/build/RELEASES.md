@@ -4,12 +4,12 @@ Two platforms since 2 November. **Production** (`sila-trading.com`) runs `main`;
 runs `sila-redesign`; work collects on the work branch first. This page says what each one runs and what waits, and is
 updated with every release.
 
-## Now (4 November, after batch M reaches Test)
+## Now (4 November, after batch N reaches Test)
 
 | | Branch | Commit live | What it carries |
 |---|---|---|---|
 | **Production** | `main` (at 17797596) | 17797596 (app); sign-in 90c77dda | Test's version: batches A–E (the Russian site and language menu, the link card, D56–D65, the Arabic sweep, search engines) |
-| **Test** | `sila-redesign` | 2b225625 (app); sign-in 90c77dda | Production's code + batches F, G, H, I, J, K, L and M |
+| **Test** | `sila-redesign` | 9d87d638 (app); sign-in 90c77dda | Production's code + batches F to N |
 | **Work branch** | `wip/library-2026-10-30` | (not deployed) | Test's |
 
 ## Waiting for Production, in order
@@ -24,6 +24,7 @@ updated with every release.
 | K | 86788903 | The by-hand runs R5 and R6 (RUN-PLAN D129–D147): the seller's step while its documents wait on the bank; the importer's dishonoured accepted draft and its return; the eBL's day on board in the preview and the signature; the collecting bank's page no longer breaks once documents go unpaid on an eBL file, and returning the eBL returns the documents with it; the importer's refusal leads its panel; Murabaha and the trust receipt under a collection against payment said as they are to the importer and the bank (agree the sale, never pay); the seller may have the documents released to the importer itself free of payment; twelve sentences with a semicolon and the remaining bracketed labels split into plain ones | run 229 | 4 Nov | no |
 | L | 656ea77b | The overnight runs R7 and R8 (RUN-PLAN D148–D163): a bank that declined a collection sees its page; the collection steps say what each party waits on, protest only against acceptance, and what the seller's instruction says on unpaid documents; the brackets put back where the owner wants them (owner, 4 Nov); the importer's "I have paid" reaches its payment card; the reader takes an MT103's amount, currency and account; a straight eBL is named so, passed on by transfer, and surrendered only by its consignee; the eBL's holder opens the eBL it holds; no surrender or pass-on while an amendment waits; a reissued eBL is what the checks read; an unstated volume prints blank | run 231 | 4 Nov | no |
 | M | 2b225625 | After batch L (RUN-PLAN D164–D170): an eBL amendment keeps the consignee and "to order" as issued (owner: locked); the e-mails on unpaid documents; the line's page after a surrender; the text pass over every window, step and e-mail from the runs (owner, 5 Nov) and its review on screen (the draft not accepted, the eBL file's bill steps, a collection's documents returned to the seller, the holder named on the amendment page); "Other instructions to the bank" on the collection instruction (owner: yes); paid in advance, the seller only confirms the money arrived, with no balance step (owner, 5 Nov) | run 233 | 4 Nov | no |
+| N | 9d87d638 | The owner's four yeses of 5 November (RUN-PLAN D171–D177): a file isn't closed while its eBL is live, and an eBL ends only by surrender to the line or paper originals from the line (every "another platform" wording gone); eBLs with other platforms and carriers' own systems set aside in one switch, the code kept; the seller may add a bill of exchange under D/P; under an eUCP credit nothing goes to the bank by courier; the credit's consignee (46A) and a warning before presenting when the transport document is made out otherwise; the company page no longer asks for the DCSA key while interop is off | run 239 | 4 Nov | no |
 
 Each batch includes the ones above it. Production takes one commit, never a mix.
 
