@@ -1,6 +1,6 @@
 "use client";
 import { OwnChecks } from "@/components/sila/kyb";
-import { partAr } from "@/lib/sila/parties";
+import { byHand, partAr } from "@/lib/sila/parties";
 import { SellerBankLine } from "@/components/sila/bank-space";
 import { asksVerify, VerifyCompany } from "@/components/sila/verify-company";
 import { AddDocument } from "@/components/sila/add-document";
@@ -1078,6 +1078,8 @@ function WhoSends({ s, me, line, forwarder }: { s: Shipment; me: Me; line: boole
 function EblHeld({ s, me }: { s: Shipment; me: Me }) {
   const { L, lang } = useT();
   const tx = useTx();
+  // the eBL itself, as issued: what its holder holds, with the holder's own acts on it (an amendment asked of its issuer)
+  const [viewing, setViewing] = useState(false);
   const it = s.checklist.find((i) => (i.type === "BL" || i.type === "EBL") && i.doc);
   const doc = it?.doc ? me.st.docs[it.doc] : undefined;
   if (!doc?.ebl) return null;
@@ -1102,6 +1104,8 @@ function EblHeld({ s, me }: { s: Shipment; me: Me }) {
       : banks ? tx("Pass it to the bank with the documents.", "انقلوها إلى البنك مع المستندات.")
       // paid in advance, or on open account with the documents (a straight eBL passes unendorsed)
       : e.form === "straight" ? tx(`Transfer it to ${name(s.importer)} with your documents.`, `انقلوها إلى ${name(s.importer)} مع مستنداتكم.`)
+      // (made out to the buyer's order, it goes to the buyer by hand, unendorsed: parties.ts byHand)
+      : byHand(e, doc.consignee) ? tx(`Hand it over to ${name(s.importer)} with your documents.`, `سلّموها إلى ${name(s.importer)} مع مستنداتكم.`)
       : s.payment === "advance" ? tx(`You were paid in advance: endorse it to ${name(s.importer)}.`, `دُفع لكم مقدّماً: ظهّروها إلى ${name(s.importer)}.`)
       : tx(`Endorse it to ${name(s.importer)} with your documents.`, `ظهّروها إلى ${name(s.importer)} مع مستنداتكم.`)
     : e.state === "surrendered" ? (e.holder === org
@@ -1116,7 +1120,8 @@ function EblHeld({ s, me }: { s: Shipment; me: Me }) {
     <Card id="ebl" className={cx("mt-6", (held || askedMe) && "border-sea-300")}>
       <CardHeader title={held ? tx("You hold the eBL for this shipment", "لديكم سند الشحن الإلكتروني لهذه الشحنة")
         : askedMe ? (ask!.why === "paper" ? tx("Paper originals asked of you", "طُلبت منكم أصول ورقية") : tx("The eBL surrendered to you for delivery", "سند الشحن الإلكتروني المسلّم إليكم لاستلام البضاعة"))
-        : tx("The eBL for this shipment", "سند الشحن الإلكتروني لهذه الشحنة")} sub={sub} />
+        : tx("The eBL for this shipment", "سند الشحن الإلكتروني لهذه الشحنة")} sub={sub}
+        action={<button onClick={() => setViewing(true)} className={cx(btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}>{tx("View the eBL", "اعرضوا سند الشحن")}</button>} />
       {held && <div className="px-5 py-4"><TitlePass s={s} doc={doc} me={me} /></div>}
       {askedMe && <div className="px-5 py-4"><SurrenderAnswer s={s} me={me} doc={doc} bare /></div>}
       {/* surrendered to this agent: the bill's particulars it issues the delivery order against */}
@@ -1134,6 +1139,7 @@ function EblHeld({ s, me }: { s: Shipment; me: Me }) {
           ))}
         </dl>
       )}
+      <DocModal docId={viewing ? doc.id : null} st={me.st} me={me} onClose={() => setViewing(false)} />
     </Card>
   );
 }

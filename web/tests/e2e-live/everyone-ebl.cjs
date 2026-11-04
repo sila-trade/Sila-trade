@@ -175,6 +175,12 @@ let t;
   await sp.goto("about:blank"); await sp.goto(`${B}/request/?t=${tok(sup)}`); await sp.waitForTimeout(1800); await acceptOrder(sp);
   const sTerms = sp.getByText("We accept Sila's eBL terms", { exact: false });
   if (await sTerms.count()) await sTerms.first().click();
+  // (the eBL it holds opens as issued, with what its holder may ask of the issuer: D160)
+  { await sp.locator("#ebl").getByRole("button", { name: /^View the eBL$/ }).click(); await sp.waitForTimeout(600);
+    const dlg = sp.getByRole("dialog").last();
+    ok(/NSCM2609881/.test(await dlg.innerText().catch(() => "")) && await dlg.getByRole("button", { name: /^Ask for an amendment$/ }).count() > 0,
+      "the supplier opens the eBL it holds, as issued, and may ask its issuer for an amendment");
+    await sp.keyboard.press("Escape"); await sp.waitForTimeout(400); }
   await sp.getByRole("button", { name: /^(Endorse|Hand over) to Bayan Foods/ }).click(); await sp.waitForTimeout(400);
   await sign(sp, SUP_PW);
   const endorsed = await until(col, (st) => Object.values(st.docs).find((d) => d.number === "NSCM2609881")?.ebl?.holder !== sup.id, 20000);
