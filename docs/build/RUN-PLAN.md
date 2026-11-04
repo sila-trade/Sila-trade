@@ -289,6 +289,19 @@ lading (ITIC, Omnitrans, Loc HM).
    to its order, or the applicant), read from field 46A; Sila's check holds a presentation whose transport document
    names another, as it holds any other term the credit sets.
 
+8. **Interest on a collection (R7)** URC 522 Art. 20 and 4(b)(ix): interest is collected only where the collection
+   instruction asks for it, with its rate, its period and its basis (360 or 365 days), and says whether it may be waived.
+   By default it may be: the drawee refusing it, the presenting bank releases the documents without it; only an express
+   "not to be waived" makes the bank hold them (Art. 20(c)). Charges work the same way (Art. 21, 4(b)(viii)). Islamic
+   banks don't collect interest. **Recommendation**: an optional interest line in the seller's collection instruction
+   (rate, from and to, basis, waivable or not, waivable by default), and "may not be waived" beside the charges; not
+   offered when the bank finances the goods.
+9. **A draft against payment (R7)** URC 522 Art. 2 and 24: a collection is commercial documents with or without a
+   financial document; protest only where instructed, at the seller's cost. Against payment the sight draft is often left
+   out (stamp duty in some countries, and it adds little: a drawee isn't bound by a draft it hasn't accepted); a remitting
+   bank that buys the bill wants one, with protest, to keep recourse. **Recommendation**: "A sight draft goes with the
+   documents" in the instruction, off by default; on, the draft is asked and protest is offered, off by default.
+
 ## The owner's decisions of 3 November (morning), to build
 
 Practice questions are investigated and brought to the owner as proposals; nothing is built until the owner approves.
