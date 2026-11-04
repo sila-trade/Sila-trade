@@ -4,12 +4,12 @@ Two platforms since 2 November. **Production** (`sila-trading.com`) runs `main`;
 runs `sila-redesign`; work collects on the work branch first. This page says what each one runs and what waits, and is
 updated with every release.
 
-## Now (4 November, after batch K reaches Test)
+## Now (4 November, after batch L reaches Test)
 
 | | Branch | Commit live | What it carries |
 |---|---|---|---|
 | **Production** | `main` (at 17797596) | 17797596 (app); sign-in 90c77dda | Test's version: batches A–E (the Russian site and language menu, the link card, D56–D65, the Arabic sweep, search engines) |
-| **Test** | `sila-redesign` | 86788903 (app); sign-in 90c77dda | Production's code + batches F, G, H, I, J and K |
+| **Test** | `sila-redesign` | 656ea77b (app); sign-in 90c77dda | Production's code + batches F, G, H, I, J, K and L |
 | **Work branch** | `wip/library-2026-10-30` | (not deployed) | Test's |
 
 ## Waiting for Production, in order
@@ -22,6 +22,7 @@ updated with every release.
 | I | 448f8bc2 | The owner's decisions of 3 November (O1–O15, docs/build/RUN-PLAN.md): brokers invite only, a broker opens no shipment for a client; every screen shows the exact current status with the open requests on it (O13); every party's step, the check sentences, the notices and e-mails rewritten to plain sentences in English and Arabic, without semicolons or legal references; financing fixed at opening, the Murabaha order subject to the bank, the bank's letter kept between importer and bank, another bank after a decline, goods collected as the bank's agent under a guarantee, times on the viewer's clock; a paper bill endorsed only once the bank holds it, the insurance line, 10 rows a page, the surrender card, the bank space; D87–D90 | run 221 (217 and 219 failed on live checks still reading the old sentences, fixed) | 3 Nov | no |
 | J | d31a4620 | The by-hand runs R4 and R5 (RUN-PLAN D108–D128): Murabaha chosen in the new-shipment wizard and its key facts, a further shipment under the same credit, presenting again after a refusal, the proforma's autofill, the declaration step on GCC goods and the broker's sheet; the collecting bank's own reference when it takes a collection on; the collection instruction's and terms' sentences; the line records the day the goods went on board when it issues an eBL; a bank named for a collection decides its financing first; Murabaha and the trust receipt under a collection against payment, never under one against acceptance; the importer is not asked for the eBL title the financing bank holds | run 227 (223 failed on two catalogue messages, 225 on the eBL issue's day on board in the server's command list; both fixed) | 4 Nov | no |
 | K | 86788903 | The by-hand runs R5 and R6 (RUN-PLAN D129–D147): the seller's step while its documents wait on the bank; the importer's dishonoured accepted draft and its return; the eBL's day on board in the preview and the signature; the collecting bank's page no longer breaks once documents go unpaid on an eBL file, and returning the eBL returns the documents with it; the importer's refusal leads its panel; Murabaha and the trust receipt under a collection against payment said as they are to the importer and the bank (agree the sale, never pay); the seller may have the documents released to the importer itself free of payment; twelve sentences with a semicolon and the remaining bracketed labels split into plain ones | run 229 | 4 Nov | no |
+| L | 656ea77b | The overnight runs R7 and R8 (RUN-PLAN D148–D163): a bank that declined a collection sees its page; the collection steps say what each party waits on, protest only against acceptance, and what the seller's instruction says on unpaid documents; the brackets put back where the owner wants them (owner, 4 Nov); the importer's "I have paid" reaches its payment card; the reader takes an MT103's amount, currency and account; a straight eBL is named so, passed on by transfer, and surrendered only by its consignee; the eBL's holder opens the eBL it holds; no surrender or pass-on while an amendment waits; a reissued eBL is what the checks read; an unstated volume prints blank | run 231 | 4 Nov | no |
 
 Each batch includes the ones above it. Production takes one commit, never a mix.
 
