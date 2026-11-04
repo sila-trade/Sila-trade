@@ -242,6 +242,7 @@ Numbered on from D66. Each: the run, what happened, the rule, the fix, its state
 | D163 | R8, the line reissuing the eBL as version 2 with the containers corrected | The file's checks kept flagging the old container numbers: a reissue updated the eBL but never reran the checks, nor took the ports it states | The reissue takes the ports and reruns the file's checks, as an issue does | fixed on the work branch |
 | D164 | R8, the line amending the issued eBL | Its form let it change the consignee or the to-order box, but the reissue kept the eBL's record as issued: the bill and its title record would disagree | An amendment keeps the consignee and the form as issued (the form says so; the save refuses a change) | fixed on the work branch (after batch L) |
 | D165 | R6 rerun, SF-26-01127, the e-mails on unpaid documents | The seller's offered only to "release them to another party you name" (the importer itself is offered since D145); the bank's had a semicolon | "release them to a party you name"; the sentence split | fixed on the work branch (after batch L) |
+| D166 | R8, the line's bill page after the surrender | "Held by Arabian Sea Container Line" once the eBL was surrendered to it | "Surrendered to Arabian Sea Container Line for delivery" | fixed on the work branch (after batch L) |
 
 ## Questions for the owner, answered from practice (3 Nov, night)
 
