@@ -128,6 +128,10 @@ function Editor({ s, st, org, person }: { s: Shipment; st: State; org: string; p
   // the eBL suggested but not open to this bill yet (its issuer or first holder not verified): a sea waybill, as goods
   // on open account usually travel; under a collection or a credit, on paper unless every bank named can hold an eBL
   const holder = bl.toOrder ? bl.shipper : bl.consignee;
+  // (a bill made out to its consignee is a straight eBL: named so, and passed on by hand-over, never by endorsement)
+  const kindOf = (k: BlKind) => k !== "ebl" || bl.toOrder ? kinds[k] : {
+    name: tx("Straight eBL", "سند شحن إلكتروني اسمي"),
+    hint: tx("Made out to the consignee it names: it passes on by hand-over in Sila, never by endorsement, and only that consignee takes delivery with it.", "باسم المرسل إليه المسمّى فيه: ينتقل بالتسليم في صلة لا بالتظهير، ولا يستلم البضاعة به إلا ذلك المرسل إليه.") };
   const eblOpen = eblOn() && eblReady(st, org) && eblReady(st, holder);
   const kindFor = suggestKind(s, (b) => eblReady(st, b));
   // the form the buyer and seller agreed, when the file records it, is the one issued; else the issuer chooses
@@ -166,7 +170,7 @@ function Editor({ s, st, org, person }: { s: Shipment; st: State; org: string; p
   const status = tidy(bl.state === "checking" ? tx(`With ${shipper} to check. You'll get an e-mail when they answer.`, `لدى ${shipper} للمراجعة، ويصلكم بريد عند ردّهم.`)
     : bl.state === "changes" ? tx(`${shipper} asked for a change${lastNote ? `: "${lastNote.text}"` : ""}. Edit and send it again.`, `طلب ${shipper} تعديلاً${lastNote ? `: «${lastNote.text}»` : ""}. عدّلوها وأرسلوها مجدداً.`)
     : bl.state === "approved" ? tx(`${shipper} approved the draft. Choose how to issue it.`, `اعتمد ${shipper} المسودة. اختاروا طريقة الإصدار.`)
-    : bl.state === "issued" ? tx(`Issued ${{ ebl: "as an eBL to order", swb: "as a sea waybill", paper: "on paper" }[bl.kind ?? "ebl"]} on ${fmtDate(issuedDoc?.at ?? "", "en")}.${issuedDoc?.ebl ? ` Held by ${L(st.orgs[issuedDoc.ebl.holder]?.short ?? { en: "", ar: "" })}.` : ""}`, `صدرت ${kinds[bl.kind ?? "ebl"].name} في ${fmtDate(issuedDoc?.at ?? "", "ar")}.${issuedDoc?.ebl ? ` لدى ${L(st.orgs[issuedDoc.ebl.holder]?.short ?? { en: "", ar: "" })}.` : ""}`)
+    : bl.state === "issued" ? tx(`Issued ${{ ebl: bl.toOrder ? "as an eBL to order" : "as a straight eBL", swb: "as a sea waybill", paper: "on paper" }[bl.kind ?? "ebl"]} on ${fmtDate(issuedDoc?.at ?? "", "en")}.${issuedDoc?.ebl ? ` Held by ${L(st.orgs[issuedDoc.ebl.holder]?.short ?? { en: "", ar: "" })}.` : ""}`, `صدرت ${kindOf(bl.kind ?? "ebl").name} في ${fmtDate(issuedDoc?.at ?? "", "ar")}.${issuedDoc?.ebl ? ` لدى ${L(st.orgs[issuedDoc.ebl.holder]?.short ?? { en: "", ar: "" })}.` : ""}`)
     : amending ? tx(`Amendment asked${bl.amend ? `: "${bl.amend.text}"` : ""}. Make it, then reissue as version ${bl.version + 1}.`, `طُلب تعديل${bl.amend ? `: «${bl.amend.text}»` : ""}. أجروه ثم أعيدوا إصدارها (الإصدار ${bl.version + 1}).`)
     : tx(`Draft${bl.source === "pdf" ? ", read from your PDF" : ""}. Check it, add the vessel, containers and seals, then send it to ${shipper} to check.`, `مسودة${bl.source === "pdf" ? " مقروءة من ملفكم" : ""}. راجعوها وأضيفوا السفينة والحاويات والأختام ثم أرسلوها إلى ${shipper} للمراجعة.`));
 
@@ -188,14 +192,14 @@ function Editor({ s, st, org, person }: { s: Shipment; st: State; org: string; p
               </Card>)}
           {(bl.state === "approved" || (bl.state === "checking" && early)) && (
             <Card>
-              <CardHeader title={tx("Issue it", "أصدروها")} sub={s.billKind ? tx("The form the buyer and seller agreed, as the file records it.", "النوع الذي اتفق عليه المشتري والبائع كما يسجّله الملف.") : pay ? tx(`Suggested for goods ${{ advance: "paid in advance", open: "paid on open account", cad: "paid on a documentary collection", lc: "paid by letter of credit", ncv: "of no commercial value" }[pay.k]}: ${kinds[suggested].name}.`, `المقترح لبضاعة ${{ advance: "مدفوعة مقدماً", open: "تُدفع بحساب مفتوح", cad: "تُدفع بتحصيل مستندي", lc: "تُدفع باعتماد مستندي", ncv: "بدون قيمة تجارية" }[pay.k]}: ${kinds[suggested].name}.`) : undefined} />
+              <CardHeader title={tx("Issue it", "أصدروها")} sub={s.billKind ? tx("The form the buyer and seller agreed, as the file records it.", "النوع الذي اتفق عليه المشتري والبائع كما يسجّله الملف.") : pay ? tx(`Suggested for goods ${{ advance: "paid in advance", open: "paid on open account", cad: "paid on a documentary collection", lc: "paid by letter of credit", ncv: "of no commercial value" }[pay.k]}: ${kindOf(suggested).name}.`, `المقترح لبضاعة ${{ advance: "مدفوعة مقدماً", open: "تُدفع بحساب مفتوح", cad: "تُدفع بتحصيل مستندي", lc: "تُدفع باعتماد مستندي", ncv: "بدون قيمة تجارية" }[pay.k]}: ${kindOf(suggested).name}.`) : undefined} />
               <div className="space-y-2 px-5 py-4">
                 {offered.map((k) => {
                   const off = k === "ebl" && !!eblBlocked;
                   return (
                     <label key={k} className={cx("flex items-start gap-3 rounded-xl border px-4 py-3 text-[13px]", off ? "cursor-not-allowed opacity-60" : "cursor-pointer", kind === k ? "border-sea-400 bg-white ring-2 ring-sea-400/15" : "border-line bg-surface-solid/60")}>
                       <input type="radio" name="bl-kind" disabled={off} checked={kind === k} onChange={() => setKind(k)} className="mt-0.5 accent-sea-500" />
-                      <span><span className="block font-semibold">{kinds[k].name}{k === suggested && !s.billKind ? <span className="font-normal text-muted"> · {tx("suggested", "مقترحة")}</span> : null}</span><span className="text-muted">{off ? `${eblBlocked}.${s.billKind ? "" : ` ${tx("Issue a sea waybill or paper meanwhile.", "أصدروا مستند شحن بحرياً غير قابل للتداول، أو سند شحن ورقياً، في الأثناء.")}`}` : kinds[k].hint}</span></span>
+                      <span><span className="block font-semibold">{kindOf(k).name}{k === suggested && !s.billKind ? <span className="font-normal text-muted"> · {tx("suggested", "مقترحة")}</span> : null}</span><span className="text-muted">{off ? `${eblBlocked}.${s.billKind ? "" : ` ${tx("Issue a sea waybill or paper meanwhile.", "أصدروا مستند شحن بحرياً غير قابل للتداول، أو سند شحن ورقياً، في الأثناء.")}`}` : kindOf(k).hint}</span></span>
                     </label>
                   );
                 })}
@@ -230,8 +234,8 @@ function Editor({ s, st, org, person }: { s: Shipment; st: State; org: string; p
       </div>
       <SignDrawer open={sign} onClose={() => setSign(false)} tone="company" act={{ name: "issueBl", subject: s.id }}
         signer={{ name: person.name, role: person.role, org: st.orgs[org].name, unnamed: person.unnamed }}
-        title={amending ? tx(`Reissue ${bl.number} as version ${bl.version + 1}`, `إعادة إصدار ${bl.number} (الإصدار ${bl.version + 1})`) : tx(`Issue ${bl.number}: ${kinds[kind].name}`, `إصدار ${bl.number}: ${kinds[kind].name}`)}
-        fields={[{ label: tx("Number", "الرقم"), value: bl.number, mono: true }, { label: tx("Shipment", "الشحنة"), value: s.id, mono: true }, { label: tx("Issued as", "نوع الإصدار"), value: kinds[amending ? bl.kind ?? kind : kind].name }, ...(!amending && bl.state !== "approved" ? [{ label: tx("Draft", "المسودة"), value: tx(`Not approved by ${shipper}`, `لم يعتمدها ${shipper}`) }] : []), { label: tx("To", "إلى"), value: L(st.orgs[holder]?.name ?? { en: "", ar: "" }) }, { label: tx("Vessel", "السفينة"), value: `${f.vessel} · ${f.voyage}` }, ...(!amending && boarded ? [{ label: tx("Shipped on board", "تاريخ الشحن على متن السفينة"), value: tx(fmtDate(boarded, "en"), fmtDate(boarded, "ar")) }] : []), ...(kind === "ebl" ? rulebookField : [])]}
+        title={amending ? tx(`Reissue ${bl.number} as version ${bl.version + 1}`, `إعادة إصدار ${bl.number} (الإصدار ${bl.version + 1})`) : tx(`Issue ${bl.number}: ${kindOf(kind).name}`, `إصدار ${bl.number}: ${kindOf(kind).name}`)}
+        fields={[{ label: tx("Number", "الرقم"), value: bl.number, mono: true }, { label: tx("Shipment", "الشحنة"), value: s.id, mono: true }, { label: tx("Issued as", "نوع الإصدار"), value: kindOf(amending ? bl.kind ?? kind : kind).name }, ...(!amending && bl.state !== "approved" ? [{ label: tx("Draft", "المسودة"), value: tx(`Not approved by ${shipper}`, `لم يعتمدها ${shipper}`) }] : []), { label: tx("To", "إلى"), value: L(st.orgs[bl.shipper]?.name ?? { en: "", ar: "" }) }, { label: tx("Vessel", "السفينة"), value: `${f.vessel} · ${f.voyage}` }, ...(!amending && boarded ? [{ label: tx("Shipped on board", "تاريخ الشحن على متن السفينة"), value: tx(fmtDate(boarded, "en"), fmtDate(boarded, "ar")) }] : []), ...(kind === "ebl" ? rulebookField : [])]}
         confirmLabel={amending ? tx("Reissue", "أعيدوا الإصدار") : tx("Issue", "أصدروا")}
         onSigned={() => issueBl(actor, s.id, amending ? bl.kind ?? kind : kind, needsRulebook, asksAgent ? agent : undefined, !amending && boarded !== bl.onBoard ? boarded : undefined)} />
     </>

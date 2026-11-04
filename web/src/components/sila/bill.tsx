@@ -84,7 +84,8 @@ export function BlPaper({ f, st, kind, className }: { f: BlForm; st: State; kind
                 <td className="px-3 py-1.5 align-top text-muted">{i === 0 ? f.marks : ""}</td>
                 <td className="px-3 py-1.5 align-top">{n(Number(g.packages) || 0)} {g.kind} · {g.desc}{g.hs ? <span className="ltr text-muted"> · HS {g.hs}</span> : null}</td>
                 <td className="px-3 py-1.5 text-end align-top tabular-nums">{n(Number(g.grossKg) || 0)}</td>
-                <td className="px-3 py-1.5 text-end align-top tabular-nums">{n(Number(g.cbm) || 0)}</td>
+                {/* (a volume not declared is left blank, as the DCSA record leaves it out: never a measurement of 0) */}
+                <td className="px-3 py-1.5 text-end align-top tabular-nums">{Number(g.cbm) > 0 ? n(Number(g.cbm)) : ""}</td>
               </tr>
             ))}
           </tbody>
@@ -196,7 +197,7 @@ export function BlFields({ f, set, s, st, readOnly }: { f: BlForm; set: (p: Part
               <div className="sm:col-span-2">{inp(`bl-k${i}`, tx("Kind", "النوع"), g.kind, (v) => goods(i, { kind: v }))}</div>
               <div className="sm:col-span-2">{inp(`bl-h${i}`, tx("HS code", "الرمز"), g.hs, (v) => goods(i, { hs: v.replace(/\D/g, "").slice(0, 6) }), { ltr: true })}</div>
               <div className="sm:col-span-3">{inp(`bl-w${i}`, tx("Gross weight, kg", "الوزن القائم، كغ"), String(g.grossKg), (v) => goods(i, { grossKg: Number(v.replace(/[^\d.]/g, "")) || 0 }), { ltr: true })}</div>
-              <div className="sm:col-span-3">{inp(`bl-m${i}`, tx("Volume, m³", "الحجم، م³"), String(g.cbm), (v) => goods(i, { cbm: Number(v.replace(/[^\d.]/g, "")) || 0 }), { ltr: true })}</div>
+              <div className="sm:col-span-3">{inp(`bl-m${i}`, tx("Volume, m³", "الحجم، م³"), g.cbm > 0 ? String(g.cbm) : "", (v) => goods(i, { cbm: Number(v.replace(/[^\d.]/g, "")) || 0 }), { ltr: true })}</div>
               {f.containers.length > 1 && <div className="sm:col-span-6"><label className={label} htmlFor={`bl-cn${i}`}>{tx("In container", "في الحاوية")}</label>
                 <select id={`bl-cn${i}`} value={g.container ?? ""} onChange={(e) => goods(i, { container: e.target.value || undefined })} className={cx(field, "ltr font-mono")}>
                   <option value="">—</option>{f.containers.filter((c) => c.no.trim()).map((c) => <option key={c.no} value={c.no}>{c.no}</option>)}

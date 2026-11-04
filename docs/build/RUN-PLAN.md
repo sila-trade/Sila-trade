@@ -232,6 +232,8 @@ Numbered on from D66. Each: the run, what happened, the rule, the fix, its state
 | D153 | R7, Gulf Bank returning the documents on the seller's standing instruction | "Ege Beyaz's collection instruction says so" | "Ege Beyaz's collection instruction says to return the documents if they aren't paid" (or to have the draft protested and the documents returned) | fixed on the work branch |
 | D154 | R8, the importer paying in advance (SF-26-01126) | The step's "I have paid" led to a card the importer's file never showed (since 1 November): only the upload of the MT103 worked | The card under the next step takes the day; once said, the step alone says what waits | fixed on the work branch |
 | D155 | R8, the importer's MT103 | The reader took only its number and date: the currency, the amount and the account paid into, which its form asks and the check against the proforma uses, were never asked of it | The reader reads them (32A, 59); the sender confirms as for any field | fixed on the work branch |
+| D156 | R8, the line's eBL draft (SF-26-01126) | A volume the line hadn't stated showed as 0 in the form and printed as 0 m³ on the bill | Left blank until stated, as the DCSA record already leaves it out | fixed on the work branch |
+| D157 | R8, the line issuing a straight eBL | The signing window and the issued bill called it an "eBL to order", and the window said it went to the consignee, though Sila issues every eBL to its shipper | Named a straight eBL (its line in the choice says it passes by hand-over); the window names the shipper it is issued to | fixed on the work branch |
 
 ## Questions for the owner, answered from practice (3 Nov, night)
 
