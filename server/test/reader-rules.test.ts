@@ -258,6 +258,11 @@ describe("a document's fields and goods, read where they are printed", () => {
     expect(callsIn(String(r.calls?.value))).toEqual(["INV", "PL", "COO", "HEALTH", "CMR"]);
   });
 
+  it("a credit calling for a Gulf type-examination certificate (G-mark) asks for it in the presentation", () => {
+    expect(callsIn("1. SIGNED COMMERCIAL INVOICE; 2. FULL SET CLEAN ON BOARD OCEAN BILLS OF LADING; 3. PACKING LIST; 4. GULF TYPE-EXAMINATION CERTIFICATE (G-MARK)")).toEqual(["INV", "BL", "PL", "GTEC"]);
+    expect(callsIn("G-mark certificate of conformity for each model")).toEqual(["GTEC"]);
+  });
+
   it("the documents a credit calls for, in the plural it prints them: a full set of bills of lading, certificates of origin", () => {
     expect(callsIn("signed commercial invoice in 3 originals; packing list; certificates of origin; full set of clean on board electronic bills of lading made out to the order of the issuing bank; insurance certificate for 110% of the CIF value"))
       .toEqual(["INV", "PL", "COO", "BL", "INSCERT"]);

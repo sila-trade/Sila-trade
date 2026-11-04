@@ -101,8 +101,16 @@ export function SetAtBank({ s, me, set }: { s: Shipment; me: Me; set: BankSet })
           {set.received && <li className="flex items-start gap-3 px-5 py-3 text-[13px]">
             <Landmark className="mt-0.5 size-4 shrink-0 text-faint" />
             <div className="min-w-0 flex-1">
-              <div className="font-medium">{s.docs.some((id) => !!st.docs[id]?.ebl) && !certsToBank(st, s, set.docs).length ? tx("eBL received", "استُلمت سند الشحن الإلكتروني") : tx("Originals received", "استُلمت الأصول")}{set.received.ref ? <span className="ltr font-mono text-[12px] font-normal text-muted"> {set.received.ref}</span> : null}</div>
-              <div className="text-[12.5px] text-muted">{L(st.orgs[set.to]?.short ?? { en: "", ar: "" })} · {fmtDate(set.received.at, lang, true)}{s.payment === "lc" && !set.acts?.length && examineBy(set) ? tx(` · examined by ${fmtDate(examineBy(set), "en")}`, ` · يُفحص بحلول ${fmtDate(examineBy(set), "ar")}`) : ""}</div>
+              {/* (under eUCP the presentation in Sila is received at once: the paper, if sent beside it, is its own step) */}
+              <div className="font-medium">{s.docs.some((id) => !!st.docs[id]?.ebl) && !certsToBank(st, s, set.docs).length ? tx("eBL received", "استُلمت سند الشحن الإلكتروني") : eucp(st, s) ? tx("Presentation received", "استُلم التقديم") : tx("Originals received", "استُلمت الأصول")}{set.received.ref && !(eucp(st, s) && set.paperIn) ? <span className="ltr font-mono text-[12px] font-normal text-muted"> {set.received.ref}</span> : null}</div>
+              <div className="text-[12.5px] text-muted">{L(st.orgs[set.to]?.short ?? { en: "", ar: "" })} · {fmtDate(set.received.at, lang, true)}{s.payment === "lc" && !set.acts?.length && examineBy(set) && !set.originalsSent?.beside ? tx(` · examined by ${fmtDate(examineBy(set), "en")}`, ` · يُفحص بحلول ${fmtDate(examineBy(set), "ar")}`) : ""}</div>
+            </div>
+          </li>}
+          {eucp(st, s) && set.paperIn && <li className="flex items-start gap-3 px-5 py-3 text-[13px]">
+            <Landmark className="mt-0.5 size-4 shrink-0 text-faint" />
+            <div className="min-w-0 flex-1">
+              <div className="font-medium">{tx("Paper originals received", "استُلمت الأصول الورقية")}{set.paperIn.ref ? <span className="ltr font-mono text-[12px] font-normal text-muted"> {set.paperIn.ref}</span> : null}</div>
+              <div className="text-[12.5px] text-muted">{L(st.orgs[set.to]?.short ?? { en: "", ar: "" })} · {fmtDate(set.paperIn.at, lang, true)}{s.payment === "lc" && !set.acts?.length && examineBy(set) ? tx(` · examined by ${fmtDate(examineBy(set), "en")}`, ` · يُفحص بحلول ${fmtDate(examineBy(set), "ar")}`) : ""}</div>
             </div>
           </li>}
           {set.short && <li className="flex items-start gap-3 px-5 py-3 text-[13px]">
@@ -663,7 +671,8 @@ function RecordAct({ s, me, set, acts, bare, initial }: { s: Shipment; me: Me; s
   return (
     <div className={bare ? "" : "border-t border-line px-5 py-4"}>
       {!bare && <h3 className="text-[13.5px] font-semibold">{tx("Record what you did", "سجّلوا ما قمتم به")}</h3>}
-      {by && <p className="mt-0.5 text-[12.5px] text-muted">{tx(`Examine by ${fmtDate(by, "en")}, the fifth banking day after the presentation.`, `الفحص حتى ${fmtDate(by, "ar")}، اليوم المصرفي الخامس بعد التقديم.`)}</p>}
+      {/* (under eUCP with paper sent beside the presentation, the five days run from the paper's receipt: eUCP Art. e7) */}
+      {by && <p className="mt-0.5 text-[12.5px] text-muted">{set.originalsSent?.beside ? tx(`Examine by ${fmtDate(by, "en")}, the fifth banking day after the paper originals arrived.`, `الفحص حتى ${fmtDate(by, "ar")}، اليوم المصرفي الخامس بعد وصول الأصول الورقية.`) : tx(`Examine by ${fmtDate(by, "en")}, the fifth banking day after the presentation.`, `الفحص حتى ${fmtDate(by, "ar")}، اليوم المصرفي الخامس بعد التقديم.`)}</p>}
       <div className={cx(bare ? "" : "mt-2", "space-y-1.5", bare && acts.length < 2 && "hidden")}>
         {acts.map((k) => (
           <label key={k} className="flex cursor-pointer items-center gap-2.5 text-[13px]">
