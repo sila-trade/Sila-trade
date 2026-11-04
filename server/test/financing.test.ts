@@ -230,6 +230,15 @@ describe("financing by the importer's bank", () => {
     expect(st.notices.some((n) => n.org === "kap" && /buys the goods on .* documents: agree its Murabaha sale/.test(n.title.en))).toBe(true);
   });
 
+  it("under a collection, the seller with its documents in waits on the bank taking the collection on", () => {
+    Object.assign(file(), { payment: "cad", collection: "da", collecting: undefined, order: { org: "siam", answer: "accepted", at: AT, by: "p-somchai" } });
+    for (const i of file().checklist) if (i.owner === "siam" && i.state !== "checked") Object.assign(i, { state: "checked" });
+    // (what Sila read with low confidence, confirmed)
+    for (const r of st.reviews) if (r.shipment === FILE) r.state = "done" as never;
+    COMMANDS.setCollectionTerms(st, seller, FILE, { account: "TH12 3456", charges: "drawee", protest: true, onUnpaid: "hold", tenor: { days: 30, from: "bl" } });
+    expect(planOf("siam")?.body).toMatch(/^Your documents are in\. They go to Qibla Bank for collection once it agrees to handle it, and it presents them to Kuwait Auto Parts for acceptance of your draft\.$/);
+  });
+
   it("only through the banks against payment, and only the importer asks", () => {
     const open = (more: Partial<NewShipment>) => COMMANDS.createShipment(st, imp, { mode: "sea", country: "TH", post: "shuwaikh", exporter: "siam", currency: "USD", incoterm: "FOB Bangkok",
       codes: ["940542000000"], share: false, billKind: "paper", ...more } as NewShipment) as string;

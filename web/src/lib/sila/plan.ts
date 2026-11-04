@@ -663,7 +663,16 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     if (s.payment === "cad" && lastAct?.kind === "dishonoured" && unpaidInstruction(atBank)?.kind === "hold") return { tone: "do", title: tx(`Pay the accepted draft at ${bankName}`, `سدّدوا الكمبيالة المقبولة لدى ${bankName}`),
       body: tx(`It went unpaid at maturity${refIn(lastAct.ref)}, and ${name(s.exporter)} asked the bank to hold it while you can still pay. Pay it through the bank, then mark it paid here.`, `لم تُسدَّد عند استحقاقها${refIn(lastAct.ref)}، وطلب المورد ${name(s.exporter)} من البنك الاحتفاظ بها ما دام السداد ممكناً. سدّدوها عبر البنك ثم علّموها مسدّدة هنا.`),
       primary: { kind: "link", href: bankSetHref(me, s, atBank.id), label: tx("Open the documents", "افتحوا المستندات") }, secondary: message(s.bank) };
-    if (s.payment === "cad" && (lastAct?.kind === "dishonoured" || (lastAct?.kind === "returned" && atBank.acts?.some((x) => x.kind === "dishonoured")))) return { tone: "wait", title: tx("The draft went unpaid at maturity", "لم تُسدَّد الكمبيالة عند استحقاقها"),
+    // the accepted draft gone back to the seller, protested where it instructed: the importer holds the documents and the
+    // goods on its acceptance, and the seller pursues the draft with it outside Sila (URC 522 Art. 24, 26)
+    if (s.payment === "cad" && lastAct?.kind === "returned" && atBank.acts?.some((x) => x.kind === "dishonoured")) {
+      const protest = atBank.instruction?.kind === "protest" || (!atBank.instruction && s.collectionTerms?.protest);
+      return { tone: "wait", title: tx(`The accepted draft went back to ${name(s.exporter)} unpaid`, `أُعيدت الكمبيالة المقبولة إلى ${name(s.exporter)} دون سداد`),
+        body: tx(`${bankName} returned it on ${day(lastAct.at, "en")}${protest ? ", protested" : ""}${lastAct.ref ? `, reference ${lastAct.ref}` : ""}. You took the documents on your acceptance, so ${name(s.exporter)} pursues the draft with you outside Sila.`,
+          `أعاده ${bankName} في ${day(lastAct.at, "ar")}${protest ? " مع الاحتجاج" : ""}${lastAct.ref ? `، المرجع ${lastAct.ref}` : ""}. تسلّمتم المستندات بقبولكم، فيطالبكم المورد ${name(s.exporter)} بالكمبيالة خارج صلة.`),
+        primary: message(s.exporter) };
+    }
+    if (s.payment === "cad" && lastAct?.kind === "dishonoured") return { tone: "wait", title: tx("The draft went unpaid at maturity", "لم تُسدَّد الكمبيالة عند استحقاقها"),
       body: tx(`${bankName} recorded it${refIn(lastAct.ref)} and told ${name(s.exporter)}, which decides what happens next.`, `سجّل ${bankName} ذلك${refIn(lastAct.ref)} وأبلغ المورد ${name(s.exporter)}، ويقرّر المورد ما يلي.`), primary: message(s.exporter) };
     if ((lastAct && ["released", "accepted", "paid", "dishonoured", "returned", "remitted"].includes(lastAct.kind) && !owesDraft) || (fromBank && !owesDraft)) return undefined;
     const ref = lastAct ? `${refIn(lastAct.ref)}` : "";
@@ -2180,7 +2189,13 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
         const by = askersOf(s, me.org.id).map(name);
         return tx(`Your documents are in. ${by.length < 2 ? by.join("") : `${by.slice(0, -1).join(", ")} and ${by[by.length - 1]}`} ${by.length > 1 ? "take" : "takes"} it from here.`, `مستنداتكم مقدّمة، ويتابع ${by.join(" و")} من هنا.`);
       })()
-      : sellerAfterLoading() ?? tx(`Your documents are in. ${name(s.importer)} and ${s.broker ? broker : "its broker"} take it from here.`, `مستنداتكم مقدّمة، ويتابع المستورد ${name(s.importer)} و${s.broker ? broker : "مخلّصه"} من هنا.`),
+      : sellerAfterLoading()
+        // (under a collection, the seller's documents wait on the collecting bank taking it on: its payment rests on it)
+        ?? (me.org.id === s.exporter && s.payment === "cad" && s.bank && !collectingOf(s)
+          ? tx(`Your documents are in. They go to ${name(s.bank)} for collection once it agrees to handle it, and it presents them to ${name(s.importer)} ${s.collection === "da" ? "for acceptance of your draft" : "for payment"}.`,
+            `مستنداتكم مقدّمة، وتُرسل إلى ${name(s.bank)} للتحصيل حين يقبل التحصيل، فيقدّمها إلى المستورد ${name(s.importer)} ${s.collection === "da" ? "لقبول كمبيالتكم" : "للسداد"}.`)
+          : undefined)
+        ?? tx(`Your documents are in. ${name(s.importer)} and ${s.broker ? broker : "its broker"} take it from here.`, `مستنداتكم مقدّمة، ويتابع المستورد ${name(s.importer)} و${s.broker ? broker : "مخلّصه"} من هنا.`),
     primary: message(askedOnly(s, me.org.id) ? askersOf(s, me.org.id)[0] : s.importer),
   };
   // the eBL being prepared or amended in Sila: where it stands, while it's the only thing outstanding from others

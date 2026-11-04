@@ -226,7 +226,7 @@ function DraweeSaid({ s, me, set, due }: { s: Shipment; me: Me; set: BankSet; du
       : financedBy(s) ? (financedBy(s) === "trust_receipt" ? tx(`${imp} marked the trust receipt signed on ${on}${theirs}`, `علّم المستورد ${imp} إيصال الأمانة موقّعاً في ${on}${theirs}`) : tx(`${imp} marked the Murabaha sale agreed on ${on}${theirs}`, `علّم المستورد ${imp} بيع المرابحة موافقاً عليه في ${on}${theirs}`))
       : lc ? tx(`${imp} marked the request as settled on ${on}${theirs}`, `علّم المستورد ${imp} الطلب مسوّى في ${on}${theirs}`)
       : tx(`${imp} marked the request as paid on ${on}${theirs}`, `علّم المستورد ${imp} الطلب مسدّداً في ${on}${theirs}`)
-    : due ? tx(`${imp} won't pay the draft when it falls due`, `لن يسدّد المستورد ${imp} الكمبيالة عند استحقاقها`)
+    : due ? tx(`${imp} won't pay the accepted draft`, `لن يسدّد المستورد ${imp} الكمبيالة المقبولة`)
       : da ? tx(`${imp} refuses to accept the draft`, `يرفض المستورد ${imp} قبول الكمبيالة`) : tx(`${imp} refuses the documents`, `يرفض المستورد ${imp} المستندات`);
   return (
     <li className="flex items-start gap-3 px-5 py-3 text-[13px]">
@@ -296,8 +296,11 @@ function SendAdvice({ s, me, set, bare }: { s: Shipment; me: Me; set: BankSet; b
       <button onClick={() => setOpen(true)} className={cx(set.advice && !presenting ? btn.secondary : btn.primary, bare ? "mt-2" : "mt-3")}><FileUp className="size-4" />{set.advice && !presenting ? (fin ? tx(`Upload a new ${what.en}`, `ارفعوا ${what.ar} الجديد`) : tx("Upload a new request", "ارفعوا طلباً جديداً")) : fin ? tx(`Upload the ${what.en}`, `ارفعوا ${what.ar}`) : tx("Upload the request", "ارفعوا الطلب")}</button>
       <AddDocument s={s} me={me} open={open} onClose={() => setOpen(false)} send={{
         type: "BANKADV", act: "sendAdvice", title: tx(`${upperFirst(what.en)} to ${buyer}`, `${what.ar} إلى ${buyer}`),
-        ...(fin ? { name: tx(upperFirst(what.en), what.ar), about: fin === "trust_receipt" ? tx(`The bank's trust receipt for the documents it honoured. ${buyer} signs it, holds the goods in trust for the bank and repays the import loan.`, `إيصال الأمانة من البنك عن المستندات التي سدّد قيمتها. يوقّعه المستورد ${buyer}، ويحتفظ بالبضاعة أمانةً للبنك، ويسدّد قرض الاستيراد.`)
-          : tx(`The bank's Murabaha contract for the goods it bought under the credit. ${buyer} agrees it, and the bank sells it the goods on deferred payment.`, `عقد المرابحة من البنك على البضاعة التي اشتراها بموجب الاعتماد. يوافق عليه المستورد ${buyer}، فيبيعه البنك البضاعة بثمن مؤجل.`) } : {}),
+        // (named as what it is: a request for payment or for acceptance, the trust receipt, the Murabaha contract)
+        name: tx(upperFirst(what.en), what.ar),
+        ...(fin ? { about: fin === "trust_receipt" ? tx(`The bank's trust receipt for the documents it ${lc ? "honoured" : "paid for"}. ${buyer} signs it, holds the goods in trust for the bank and repays the import loan.`, `إيصال الأمانة من البنك عن المستندات التي ${lc ? "سدّد قيمتها" : "دفع قيمتها"}. يوقّعه المستورد ${buyer}، ويحتفظ بالبضاعة أمانةً للبنك، ويسدّد قرض الاستيراد.`)
+          : tx(`The bank's Murabaha contract for the goods it bought ${lc ? "under the credit" : "on the seller's documents"}. ${buyer} agrees it, and the bank sells it the goods on deferred payment.`, `عقد المرابحة من البنك على البضاعة التي اشتراها ${lc ? "بموجب الاعتماد" : "بمستندات البائع"}. يوافق عليه المستورد ${buyer}، فيبيعه البنك البضاعة بثمن مؤجل.`) }
+          : da ? { about: tx(`The bank's request to accept the draft, as its system issues it. It goes to ${buyer} with the documents.`, `طلب البنك قبول الكمبيالة كما يصدره نظامه. يصل إلى المستورد ${buyer} مع المستندات.`) } : {}),
         fields: [{ label: tx("Set", "المجموعة"), value: set.id, mono: true }, { label: tx("Shipment", "الشحنة"), value: s.id, mono: true }, { label: tx("To", "إلى"), value: buyer },
           ...(presenting ? [{ label: tx("With it", "ومعه"), value: tx(`The documents, presented for ${da ? "acceptance" : "payment"}`, `المستندات، مقدّمة ${da ? "للقبول" : "للسداد"}`) }] : [])],
         run: (file, entered) => sendAdvice(me.actor, s.id, set.id, file, entered) }} />
@@ -357,7 +360,9 @@ function PresentationAnswer({ s, me, set }: { s: Shipment; me: Me; set: BankSet 
   return (
     <div className="border-t border-line px-5 py-4">
       <p className="text-[13px]">{what}</p>
-      {said && !said.pay && <p className="mt-2 text-[12.5px] text-muted">{tx(`You refused on ${fmtDate(said.at, "en")}. While ${bank} holds the documents you can still ${ask === "accept" ? "accept the draft" : "pay"}.`, `رفضتم في ${fmtDate(said.at, "ar")}. وما دام ${bank} يحتفظ بالمستندات يمكنكم ${ask === "accept" ? "قبول الكمبيالة" : "السداد"}.`)}</p>}
+      {said && !said.pay && <p className="mt-2 text-[12.5px] text-muted">{/* (under acceptance the documents went to the importer with its acceptance: the bank holds the accepted draft) */}
+        {ask === "maturity" ? tx(`You said on ${fmtDate(said.at, "en")} that you won't pay it. While ${bank} holds the accepted draft you can still pay it.`, `أبلغتم في ${fmtDate(said.at, "ar")} أنكم لن تسدّدوها. وما دام ${bank} يحتفظ بالكمبيالة المقبولة يمكنكم سدادها.`)
+          : tx(`You refused on ${fmtDate(said.at, "en")}. While ${bank} holds the documents you can still ${ask === "accept" ? "accept the draft" : "pay"}.`, `رفضتم في ${fmtDate(said.at, "ar")}. وما دام ${bank} يحتفظ بالمستندات يمكنكم ${ask === "accept" ? "قبول الكمبيالة" : "السداد"}.`)}</p>}
       {mode === "done" && <div className="mt-3 max-w-xs"><label className={label} htmlFor={`on-${set.id}`}>{ask === "accept" || fin ? tx("Signed on", "تاريخ التوقيع") : tx("Paid on", "تاريخ السداد")}</label><input id={`on-${set.id}`} type="date" value={on} min={min} max={today} onChange={(e) => setOn(e.target.value)} className={cx(field, "ltr")} /></div>}
       {refuseBox}
       <div className="mt-3 flex flex-wrap gap-2">
