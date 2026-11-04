@@ -286,7 +286,7 @@ export function EblTitle({ doc, st, me }: { doc: Doc; st: State; me?: Me }) {
           </li>
         ))}
       </ol>
-      <p className="border-t border-line px-4 py-2.5 text-[12px] text-muted">{tx(`Issued on ${L(e.platform)}. The file shows who holds title and every endorsement.`, `صدر على ${L(e.platform)}. ويُظهر الملف حامل سند الشحن وكل تظهير.`)}</p>
+      <p className="border-t border-line px-4 py-2.5 text-[12px] text-muted">{tx(`Issued on ${L(e.platform)}. The list above shows who holds it now and every step it has passed through.`, `صدر على ${L(e.platform)}. وتُظهر القائمة أعلاه من يحمله الآن وكل خطوة مرّ بها.`)}</p>
       {holder && ship && (
         <div className="space-y-2 border-t border-line px-4 py-3">
           {elsewhere ? (reach ? <>
@@ -395,7 +395,7 @@ export function DocModal({ docId, st, onClose, me }: { docId: string | null; st:
     [tx("Submitted by", "قدّمه"), <span key="a" className="inline-flex items-center gap-1.5">{L(from?.short ?? { en: "—", ar: "—" })}{from?.verified !== "verified" && <CircleAlert className="size-3.5 text-warn" />}</span>],
     [tx("Signed by", "وقّعه"), person ? `${L(person.name)} · ${L(person.role)}` : doc.ebl ? tx(`Its parties, on ${L(doc.ebl.platform)}`, `أطرافها، على ${L(doc.ebl.platform)}`) : "—"],
     [tx("When", "متى"), fmtDate(doc.at, lang, true)],
-    [tx("How it arrived", "طريقة الوصول"), doc.addedFor ? tx(`From ${L(st.orgs[doc.addedFor]?.short ?? { en: "its issuer", ar: "مُصدره" })}, received outside Sila. Added by ${L(from?.short ?? { en: "", ar: "" })}, not signed by ${L(st.orgs[doc.addedFor]?.short ?? { en: "its issuer", ar: "مُصدره" })}`, `من ${L(st.orgs[doc.addedFor]?.short ?? { en: "", ar: "مُصدره" })}، استُلم خارج صلة، أضافه ${L(from?.short ?? { en: "", ar: "" })} دون توقيع ${L(st.orgs[doc.addedFor]?.short ?? { en: "", ar: "مُصدره" })}`) : doc.ebl ? tx(`Transferred as an eBL from ${L(doc.ebl.platform)}`, `نُقلت كسند شحن إلكتروني من ${L(doc.ebl.platform)}`) : doc.source === "papers" ? tx("From company papers", "من أوراق الشركة") : doc.source === "link" ? tx("Request link (sender not yet a member)", "رابط طلب (المرسل ليس عضواً بعد)") : tx("Inside Sila, from a verified account", "داخل صلة من حساب موثّق")],
+    [tx("How it arrived", "طريقة الوصول"), doc.addedFor ? tx(`From ${L(st.orgs[doc.addedFor]?.short ?? { en: "its issuer", ar: "مُصدره" })}, received outside Sila. Added by ${L(from?.short ?? { en: "", ar: "" })}, not signed by ${L(st.orgs[doc.addedFor]?.short ?? { en: "its issuer", ar: "مُصدره" })}`, `من ${L(st.orgs[doc.addedFor]?.short ?? { en: "", ar: "مُصدره" })}، استُلم خارج صلة، أضافه ${L(from?.short ?? { en: "", ar: "" })} دون توقيع ${L(st.orgs[doc.addedFor]?.short ?? { en: "", ar: "مُصدره" })}`) : doc.ebl ? (doc.ebl.steps[0]?.kind === "issued" ? tx("Issued in Sila by the carrier, as an eBL", "أصدره الناقل في صلة سندَ شحن إلكترونياً") : tx(`Transferred to Sila as an eBL from ${L(doc.ebl.platform)}`, `نُقل إلى صلة سندَ شحن إلكترونياً من ${L(doc.ebl.platform)}`)) : doc.source === "papers" ? tx("From company papers", "من أوراق الشركة") : doc.source === "link" ? tx("Request link (sender not yet a member)", "رابط طلب (المرسل ليس عضواً بعد)") : tx("Inside Sila, from a verified account", "داخل صلة من حساب موثّق")],
     [tx("Version", "الإصدار"), prev ? tx(`v${doc.version}, replaces v${prev.version}`, `الإصدار ${doc.version}، يحل محل الإصدار ${prev.version}`) : `v${doc.version}`],
   ];
   return (

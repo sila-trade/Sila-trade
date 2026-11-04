@@ -682,7 +682,7 @@ for the file's particulars.
 | Halal certificate needs correction · {file} | شهادة الحلال بحاجة إلى تصحيح · {file} | correction, update |
 | Health certificate needs correction · {file} | الشهادة الصحية بحاجة إلى تصحيح · {file} | correction, update |
 | How the goods travel · {file} | طريقة نقل البضاعة · {file} | update |
-| Instruct {name} on your unpaid documents · {file} | أعطوا {name} تعليماتكم على مستنداتكم غير المسددة · {file} | reminder |
+| Tell {name} what to do with your unpaid documents · {file} | أبلغوا {name} بما يفعله بمستنداتكم غير المسددة · {file} | reminder |
 | Insurance certificate needs correction · {file} | شهادة التأمين بحاجة إلى تصحيح · {file} | correction |
 | Invoice needs correction · {file} | الفاتورة بحاجة إلى تصحيح · {file} | correction |
 | Letter of credit {ref} stands · {file} | الاعتماد {ref} قائم · {file} | decision |

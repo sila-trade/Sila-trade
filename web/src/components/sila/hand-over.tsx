@@ -49,8 +49,8 @@ export function HandOver({ s, me, back = true, className }: { s: Shipment; me: M
   return (
     <div id="hand-over" className={cx("rounded-lg bg-ice-50 px-4 py-3 text-[12.5px]", className)}>
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <span className="text-muted">{tx("Another company sends your documents?", "ترسل شركة أخرى مستنداتكم؟")}</span>
-        <button onClick={() => setOpen(!open)} aria-expanded={open} className="font-medium text-accent-text">{tx("Hand them over", "سلّموها")}</button>
+        <span className="text-muted">{tx("Does another company send your documents for you, such as your forwarder?", "هل ترسل شركة أخرى مستنداتكم نيابة عنكم، كوكيل الشحن؟")}</span>
+        <button onClick={() => setOpen(!open)} aria-expanded={open} className="font-medium text-accent-text">{tx("Let it send them", "دعوها ترسلها")}</button>
       </div>
       {open && (
         <div className="mt-2 grid gap-2 sm:grid-cols-2">

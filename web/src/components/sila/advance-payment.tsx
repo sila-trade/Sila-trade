@@ -41,7 +41,7 @@ export function AdvancePayment({ s, me }: { s: Shipment; me: Me }) {
       {open && settles && <p className="mt-3 text-[13px] text-muted">{tx(settles.en, settles.ar)}</p>}
       <div className="mt-3 flex flex-wrap gap-2">
         {open ? <>
-          <button disabled={bad} onClick={() => { done(day()); setOpen(false); }} className={btn.primary}>{settles ? tx("It settles what I asked", "يسدّد ما طلبته") : tx("Confirm", "تأكيد")}</button>
+          <button disabled={bad} onClick={() => { done(day()); setOpen(false); }} className={btn.primary}>{settles ? tx("It covers all I asked", "تغطي كل ما طلبته") : tx("Confirm", "تأكيد")}</button>
           {settles && <button disabled={bad} onClick={() => { confirmPayment(me.actor, s.id, day(), true); setOpen(false); }} className={btn.ghost}>{tx("Part of the price is still owed", "ما زال جزء من الثمن مستحقاً")}</button>}
           <button onClick={() => setOpen(false)} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>
         </> : <button onClick={() => setOpen(true)} className={btn.primary}>{tx(cta.en, cta.ar)}</button>}
@@ -102,8 +102,8 @@ export function AdvancePayment({ s, me }: { s: Shipment; me: Me }) {
         : s.advanceSent ? tx(`${imp} says it paid on ${fmtDate(s.advanceSent.on, "en")}. ${after}`, `يذكر المستورد ${imp} أنه دفع في ${fmtDate(s.advanceSent.on, "ar")}. ${after}`)
         : after}</p>
       {ask(kwDay(s.createdAt), (x) => confirmPayment(me.actor, s.id, x), { en: "Confirm the payment arrived", ar: "أكّدوا وصول الدفعة" },
-        { en: "Does this settle what you asked before shipment, or is part of the price still owed against a copy of the transport document?",
-          ar: "هل يسدّد هذا ما طلبتموه قبل الشحن، أم ما زال جزء من الثمن مستحقاً مقابل نسخة من مستند النقل؟" })}
+        { en: "Does this payment cover all you asked before shipment? Or is part of the price still owed, to be paid against a copy of the transport document once the goods ship?",
+          ar: "هل تغطي هذه الدفعة كل ما طلبتموه قبل الشحن؟ أم ما زال جزء من الثمن مستحقاً، يُدفع مقابل نسخة من مستند النقل بعد الشحن؟" })}
     </Card>
   );
 }

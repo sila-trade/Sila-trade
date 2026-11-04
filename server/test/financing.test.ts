@@ -224,7 +224,7 @@ describe("financing by the importer's bank", () => {
     const set = COMMANDS.makeBankSet(st, seller, FILE, [itemOf("INV").doc!, itemOf("BL").doc!], { bank: "Siam Commercial Bank", ref: "" })!;
     COMMANDS.presentBankSet(st, seller, FILE, set, "");
     COMMANDS.receiveOriginals(st, bank, FILE, set, "QB-IN-90");
-    expect(planOf("qibla")?.body).toMatch(/Upload the Murabaha contract your system issues/);
+    expect(planOf("qibla")?.body).toMatch(/Upload the Murabaha contract your system issued\. Uploading it here presents the documents/);
     const x = (st.bankSets ?? []).find((y) => y.id === set)!, d = dueFrom(st, x);
     COMMANDS.sendAdvice(st, bank, FILE, set, undefined, { number: "MRB-90", currency: (d?.currency ?? "USD").toUpperCase(), total: d?.total ?? 1000 });
     expect(st.notices.some((n) => n.org === "kap" && /buys the goods on .* documents: agree its Murabaha sale/.test(n.title.en))).toBe(true);

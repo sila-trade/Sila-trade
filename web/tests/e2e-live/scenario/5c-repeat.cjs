@@ -110,7 +110,7 @@ stage("repeat", async (k) => {
     const am = await until(col, (st) => !!F.fileOf(st, id)?.bl?.amend);
     ok(!!F.fileOf(am, id)?.bl?.amend, "Al-Sanabel, holding the eBL, asks the forwarder for an amendment: its broker as notify party");
     await go(fw, `/request/bl/?t=${fwTok}`);
-    ok(/Amendment asked: "Notify party: our broker/.test(await main(fw)), "the forwarder's link shows the amendment asked");
+    ok(/asked for a change: "Notify party: our broker/.test(await main(fw)), "the forwarder's link shows the amendment asked");
     const notify = fw.locator("#bl-notify");
     if (await notify.count()) await notify.selectOption({ label: C.BROKER.name });
     const reissue = fw.getByRole("button", { name: /^Reissue as version \d/ });

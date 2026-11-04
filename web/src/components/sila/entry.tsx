@@ -387,7 +387,7 @@ function Fields({ type, value, onChange, s, st, doubt, filled, by }: { type: Doc
         {text("number", tx("Number on the document", "الرقم على المستند"), { ltr: true, required: true })}
         {date("date", tx("Date on the document", "التاريخ على المستند"))}
         {COMMERCIAL.includes(type) && <>{currency(tx("Currency", "العملة"))}{incoterm()}</>}
-        {type === "DO" && date("freeUntil", tx("Free time ends, if it says", "آخر يوم في المهلة المجانية، إن ذُكر"))}
+        {type === "DO" && date("freeUntil", tx("Last day of free time, if the order states it", "آخر يوم في المهلة المجانية، إن ذكره الإذن"))}
         {/* uploaded by the importer's side as received, the delivery order names who issued it (the agent or the cargo
             terminal), for the filing package to say */}
         {type === "DO" && st.orgs[by ?? ""]?.kind !== "carrier" && <div className="sm:col-span-2">{text("issuingBody", tx("Issued by (the shipping agent, the airline's handling agent or the cargo terminal)", "الجهة المصدرة (الوكيل الملاحي أو وكيل المناولة لشركة الطيران أو محطة الشحن)"))}</div>}

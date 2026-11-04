@@ -4066,11 +4066,11 @@ function bankAct(st: State, a: Actor, s: Shipment, setId: string, kind: BankActK
   if (unpaid) {
     const why = (kind === "dishonoured" ? set.atMaturity?.reason : set.drawee?.reason) ?? note.trim();
     const terms = s.collectionTerms?.onUnpaid, until = fmtDate(addDays(t, UNPAID_WAIT_DAYS), "en"), untilAr = fmtDate(addDays(t, UNPAID_WAIT_DAYS), "ar");
-    const options = kind === "dishonoured" ? b("hold the accepted draft while the importer may still pay it, or have it returned (protested, where you instruct it)", "الاحتفاظ بالكمبيالة المقبولة ما دام المستورد قد يسدّدها، أو إعادتها (مع الاحتجاج إن طلبتم)")
-      : b("hold the documents while the importer may still pay, present them again on new terms, release them to a party you name, or return them", "الاحتفاظ بالمستندات ما دام المستورد قد يسدّد، أو تقديمها مجدداً بشروط جديدة، أو الإفراج عنها لطرف تسمّونه، أو إعادتها");
+    const options = kind === "dishonoured" ? b(`keep holding the accepted draft while ${orgName(st, s.importer).en} may still pay it, or have it returned, protested if you choose`, `الاحتفاظ بالكمبيالة المقبولة ما دام ${orgName(st, s.importer).ar} قد يسدّدها، أو إعادتها مع الاحتجاج إن طلبتم ذلك`)
+      : b(`keep holding the documents while ${orgName(st, s.importer).en} may still pay, present them again on new terms, release them to a party you name, or have them returned`, `الاحتفاظ بالمستندات ما دام ${orgName(st, s.importer).ar} قد يسدّد، أو تقديمها مجدداً بشروط جديدة، أو الإفراج عنها لطرف تسمّونه، أو إعادتها`);
     notify(st, wsOf(st, s.exporter), s.exporter, b(`${bank.en}: ${lowerFirst(actTo(what, "seller").en)} · ${s.id}`, `${bank.ar}: ${actTo(what, "seller").ar} · ${s.id}`),
-      b(`${ref.trim() ? `Reference ${ref.trim()}.` : ""}${why ? ` ${orgName(st, s.importer).en}: ${why.replace(/[.\s]+$/, "")}.` : ""} ${terms ? `Your collection instruction says to ${terms === "hold" ? "hold the documents" : terms === "protest" ? "protest the draft and return it" : "return the documents"}. ` : ""}Instruct ${bank.en}: ${options.en}. Without your instruction by ${until}, it may return the documents.`.trim(),
-        `${ref.trim() ? `المرجع ${ref.trim()}.` : ""}${why ? ` ${orgName(st, s.importer).ar}: ${why.replace(/[.\s]+$/, "")}.` : ""} أعطوا ${bank.ar} تعليماتكم: ${options.ar}. وإن لم تصله تعليماتكم بحلول ${untilAr} فله إعادة المستندات.`.trim()),
+      b(`${ref.trim() ? `Reference ${ref.trim()}.` : ""}${why ? ` ${owns(orgName(st, s.importer).en)} reason: ${why.replace(/[.\s]+$/, "")}.` : ""} ${terms ? `Your collection instruction tells the bank to ${terms === "hold" ? "hold the documents" : terms === "protest" ? "protest the draft and return it" : "return the documents"}. ` : ""}Tell ${bank.en} what to do now: ${options.en}. If you give no instruction by ${until}, ${bank.en} may return the documents.`.trim(),
+        `${ref.trim() ? `المرجع ${ref.trim()}.` : ""}${why ? ` سبب ${orgName(st, s.importer).ar}: ${why.replace(/[.\s]+$/, "")}.` : ""} ${terms ? `تطلب تعليمات التحصيل من البنك ${terms === "hold" ? "الاحتفاظ بالمستندات" : terms === "protest" ? "الاحتجاج على الكمبيالة وإعادتها" : "إعادة المستندات"}. ` : ""}أبلغوا ${bank.ar} بما يفعله الآن: ${options.ar}. وإن لم تصله تعليماتكم بحلول ${untilAr} فله إعادة المستندات.`.trim()),
       `${fileHref(wsOf(st, s.exporter), s.id).replace("/shipment/?id=", "/bank-set/?id=")}&set=${set.id}`, { mail: "decision" });
   }
   // released to the importer itself: it hears it has the documents (and the goods), on the seller's word
@@ -4677,7 +4677,7 @@ function answerPresentation(st: State, a: Actor, shipId: string, setId: string, 
   addEvent(s, t, b(`${said.en}${pay ? "" : `: ${reason.trim()}`}`, `${said.ar}${pay ? "" : `: ${reason.trim()}`}`), nameOf(st, a), "banks");
   notify(st, wsOf(st, set.to!), set.to!, pay ? b(`${head.en} · ${s.id}`, `${head.ar} · ${s.id}`) : b(`${said.en} · ${s.id}`, `${said.ar} · ${s.id}`),
     pay ? then
-      : b(`Set ${set.id}: ${reason.trim()}. Record it ${unpaid.en}, and ${seller.en} hears it with these reasons.`, `المجموعة ${set.id}: ${reason.trim()}. سجّلوها ${unpaid.ar}، فتصل ${seller.ar} مع هذه الأسباب.`),
+      : b(`${owns(imp.en)} reason: ${reason.trim().replace(/[.\s]+$/, "")}. Record the documents as ${unpaid.en}, with your reference. ${seller.en} is then told, with this reason.`, `سبب ${imp.ar}: ${reason.trim().replace(/[.\s]+$/, "")}. سجّلوا المستندات ${unpaid.ar} بمرجعكم، فيُبلَّغ ${seller.ar} بهذا السبب.`),
     fileHref(wsOf(st, set.to!), s.id), { mail: "bank_act" });
   audit(st, a, "trade", b(`Answered its bank on ${set.id}: ${said.en}`, `أجاب بنكه على ${set.id}: ${said.ar}`));
 }
@@ -6405,12 +6405,12 @@ export function remindDue(st: State, _a: Actor, page?: string[], first = true) {
     if (set.remindedAt && at - Date.parse(set.remindedAt) < again) continue;
     const left = kwDays(free, at), href = (o: string) => `${fileHref(wsOf(st, o), s.id).replace("/shipment/?id=", "/bank-set/?id=")}&set=${set.id}`;
     if ((left === 30 || left === 7) && st.orgs[s.exporter]) {
-      notify(st, wsOf(st, s.exporter), s.exporter, b(`Instruct ${orgName(st, set.to).en} on your unpaid documents · ${s.id}`, `أعطوا ${orgName(st, set.to).ar} تعليماتكم على مستنداتكم غير المسددة · ${s.id}`),
-        b(`Without your instruction by ${fmtDate(free, "en")}, it may return them.`, `إن لم تصله تعليماتكم بحلول ${fmtDate(free, "ar")} فله إعادتها.`), href(s.exporter), { mail: "reminder" });
+      notify(st, wsOf(st, s.exporter), s.exporter, b(`Tell ${orgName(st, set.to).en} what to do with your unpaid documents · ${s.id}`, `أبلغوا ${orgName(st, set.to).ar} بما يفعله بمستنداتكم غير المسددة · ${s.id}`),
+        b(`${orgName(st, set.to).en} still holds them unpaid. If you give no instruction by ${fmtDate(free, "en")}, it may return them to you.`, `ما زال ${orgName(st, set.to).ar} يحتفظ بها دون سداد. وإن لم تصله تعليماتكم بحلول ${fmtDate(free, "ar")} فله إعادتها إليكم.`), href(s.exporter), { mail: "reminder" });
       set.remindedAt = now();
     } else if (left === 0) {
       notify(st, wsOf(st, set.to), set.to, b(`No instruction on the unpaid documents · ${s.id}`, `لا تعليمات على المستندات غير المسددة · ${s.id}`),
-        b(`${orgName(st, s.exporter).en} gave none in the 60 days since your advice of non-payment: you may return the documents.`, `لم يعطِ المورد ${orgName(st, s.exporter).ar} تعليمات خلال 60 يوماً من إشعاركم بعدم الدفع: يجوز لكم إعادة المستندات.`), href(set.to), { mail: "bank_act" });
+        b(`${orgName(st, s.exporter).en} has given no instruction in the 60 days since you advised it of non-payment. You may now return the documents to it.`, `لم يعطِ المورد ${orgName(st, s.exporter).ar} أي تعليمات خلال 60 يوماً من إشعاركم إياه بعدم الدفع. ويجوز لكم الآن إعادة المستندات إليه.`), href(set.to), { mail: "bank_act" });
       set.remindedAt = now();
     }
   }

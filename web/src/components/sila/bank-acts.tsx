@@ -440,7 +440,7 @@ function InstructBank({ s, me, set }: { s: Shipment; me: Me; set: BankSet }) {
   return (
     <div className="border-t border-line px-5 py-4">
       <h3 className="text-[13.5px] font-semibold">{tx(`Instruct ${bank}`, `أعطوا ${bank} تعليماتكم`)}</h3>
-      <p className="mt-0.5 text-[12.5px] text-muted">{tx("As your own bank would on your behalf. The bank acts on it and records what it does.", "كما يفعل بنككم نيابة عنكم. يتصرف البنك وفقها ويسجّل ما يفعله.")}</p>
+      <p className="mt-0.5 text-[12.5px] text-muted">{tx(`Your own bank usually sends this instruction for you. Here you send it to ${bank} directly, and ${bank} records here what it does.`, `يرسل بنككم هذه التعليمات عادةً نيابة عنكم. وهنا ترسلونها إلى ${bank} مباشرة، ويسجّل هنا ما يفعله.`)}</p>
       <SignDrawer open={signing} onClose={() => setSigning(false)} tone="company" signer={signer(me)} act={{ name: "instructCollection", subject: s.id }}
         title={tx(`Your instruction to ${bank} on set ${set.id}`, `تعليماتكم إلى ${bank} على المجموعة ${set.id}`)}
         fields={[
@@ -466,7 +466,7 @@ function InstructBank({ s, me, set }: { s: Shipment; me: Me; set: BankSet }) {
             <label className="flex items-center gap-2.5 text-[13px]"><input type="radio" name="ins-whom" checked={toBuyer} onChange={() => setToBuyer(true)} className="size-4 accent-sea-500" />{buyer}</label>
             <label className="flex items-center gap-2.5 text-[13px]"><input type="radio" name="ins-whom" checked={!toBuyer} onChange={() => setToBuyer(false)} className="size-4 accent-sea-500" />{tx("Another party", "طرف آخر")}</label></fieldset>
           {!toBuyer && <div className="sm:col-span-2"><label className={label} htmlFor="ins-to">{tx("Its name and address", "اسمه وعنوانه")}</label><input id="ins-to" value={to} maxLength={200} onChange={(e) => setTo(e.target.value)} className={field} /></div>}
-          <div><label className={label} htmlFor="ins-pay">{tx(`Against payment of${cur ? ` (${cur})` : ""}, optional`, `مقابل سداد${cur ? ` (${cur})` : ""}، اختياري`)}</label><input id="ins-pay" type="number" min="0" step="0.01" inputMode="decimal" value={against} onChange={(e) => setAgainst(e.target.value)} className={cx(field, "ltr")} /></div>
+          <div><label className={label} htmlFor="ins-pay">{tx(`Amount to collect before release${cur ? ` (${cur})` : ""}`, `المبلغ المطلوب تحصيله قبل الإفراج${cur ? ` (${cur})` : ""}`)}</label><input id="ins-pay" type="number" min="0" step="0.01" inputMode="decimal" value={against} onChange={(e) => setAgainst(e.target.value)} className={cx(field, "ltr")} /><p className="mt-1 text-[12px] text-muted">{tx("Leave it empty to release the documents free of payment.", "اتركوه فارغاً للإفراج عن المستندات دون سداد.")}</p></div>
         </div>
       )}
       <div className="mt-3 max-w-lg"><label htmlFor="ins-note" className={label}>{tx("Note to the bank (optional)", "ملاحظة للبنك (اختياري)")}</label><input id="ins-note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={1000} className={field} /></div>

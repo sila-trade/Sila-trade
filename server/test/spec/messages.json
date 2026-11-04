@@ -3535,8 +3535,8 @@
    ]
   },
   {
-   "en": "Instruct {name} on your unpaid documents · {file}",
-   "ar": "أعطوا {name} تعليماتكم على مستنداتكم غير المسددة · {file}",
+   "en": "Tell {name} what to do with your unpaid documents · {file}",
+   "ar": "أبلغوا {name} بما يفعله بمستنداتكم غير المسددة · {file}",
    "to": [
     "supplier"
    ],
