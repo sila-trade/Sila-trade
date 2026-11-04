@@ -3397,6 +3397,8 @@ on("paths")("the eBL's paths that go wrong", () => {
     // (the reissued bill's containers are what the file's checks read from then on: D163)
     const refs = () => file().checks.find((c) => c.key === "references");
     expect(refs()?.state).toBe("pass");
+    // (its consignee and its form stay as issued: D164)
+    expect(() => COMMANDS.saveBl(st, actor("pearl"), id, { toOrder: !file().bl!.toOrder })).toThrow(expect.objectContaining({ code: "title_fixed" }));
     COMMANDS.saveBl(st, actor("pearl"), id, { voyage: "AR250E", containers: [{ no: "TCLU1234560", seal: "SL0042" }] });
     COMMANDS.issueBl(st, actor("pearl"), id, "ebl", true);
     expect(ebl()?.container).toBe("TCLU1234560");

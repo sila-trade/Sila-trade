@@ -215,7 +215,7 @@ function Editor({ s, st, org, person }: { s: Shipment; st: State; org: string; p
           )}
           {/* once issued, the bill is the record: the form behind it goes away */}
           {!(bl.state === "issued" && !amending) && <Card className="p-5">
-            <BlFields f={shown} set={set} s={s} st={st} readOnly={!editable} />
+            <BlFields f={shown} set={set} s={s} st={st} readOnly={!editable} titleFixed={amending} />
             {editable && (
               <div className="mt-6 flex flex-wrap items-center gap-2 border-t border-line pt-5">
                 <button onClick={() => { saveBl(actor, s.id, blEdits(f)); setSaved(true); }} className={btn.secondary}>{saved ? tx("Saved", "حُفظت") : tx("Save", "احفظوا")}</button>

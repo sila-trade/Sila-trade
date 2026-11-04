@@ -106,7 +106,7 @@ export function BlPaper({ f, st, kind, className }: { f: BlForm; st: State; kind
 }
 
 /** The issuer's form: pre-filled from the file; the issuer adds the vessel, containers and seals and checks the rest. */
-export function BlFields({ f, set, s, st, readOnly }: { f: BlForm; set: (p: Partial<BlForm>) => void; s: Shipment; st: State; readOnly?: boolean }) {
+export function BlFields({ f, set, s, st, readOnly, titleFixed }: { f: BlForm; set: (p: Partial<BlForm>) => void; s: Shipment; st: State; readOnly?: boolean; titleFixed?: boolean }) {
   const { L } = useT();
   const tx = useTx();
   // the issuer says whether the goods have containers of their own or share one: never assumed from a gap
@@ -135,9 +135,11 @@ export function BlFields({ f, set, s, st, readOnly }: { f: BlForm; set: (p: Part
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="sm:col-span-2"><span className={label}>{tx("Shipper", "الشاحن")}</span><div className="rounded-lg border border-line bg-surface-2 px-3 py-2 text-[13.5px]">{L(st.orgs[f.shipper]?.name ?? { en: "", ar: "" })}</div></div>
           <div><label className={label} htmlFor="bl-consignee">{tx("Consignee", "المرسل إليه")}</label>
-            <select id="bl-consignee" value={f.consignee} onChange={(e) => set({ consignee: e.target.value, ...(e.target.value === s.exporter ? { toOrder: true } : {}) })} className={field}>{consignees.map((id) => <option key={id} value={id}>{id === s.exporter ? tx(`To the shipper's order (${L(st.orgs[id].short)})`, `لأمر الشاحن (${L(st.orgs[id].short)})`) : L(st.orgs[id].name)}{id === bank ? (s.payment === "lc" ? tx(" (the credit's bank)", " (بنك الاعتماد)") : tx(" (the collecting bank)", " (البنك المحصِّل)")) : ""}</option>)}</select>
+            <select id="bl-consignee" disabled={titleFixed} value={f.consignee} onChange={(e) => set({ consignee: e.target.value, ...(e.target.value === s.exporter ? { toOrder: true } : {}) })} className={field}>{consignees.map((id) => <option key={id} value={id}>{id === s.exporter ? tx(`To the shipper's order (${L(st.orgs[id].short)})`, `لأمر الشاحن (${L(st.orgs[id].short)})`) : L(st.orgs[id].name)}{id === bank ? (s.payment === "lc" ? tx(" (the credit's bank)", " (بنك الاعتماد)") : tx(" (the collecting bank)", " (البنك المحصِّل)")) : ""}</option>)}</select>
             {f.consignee === s.exporter ? <p className="mt-2 text-[12.5px] text-muted">{tx("Endorsed by the shipper through the banks to the importer.", "يظهّرها الشاحن عبر البنوك إلى المستورد.")}</p>
-              : <label className="mt-2 flex items-center gap-2 text-[12.5px] text-muted"><input type="checkbox" checked={f.toOrder} onChange={(e) => set({ toOrder: e.target.checked })} className="size-4 accent-sea-500" />{tx("To the order of the consignee (transferable)", "لأمر المرسل إليه (قابلة للنقل)")}</label>}
+              : <label className="mt-2 flex items-center gap-2 text-[12.5px] text-muted"><input type="checkbox" disabled={titleFixed} checked={f.toOrder} onChange={(e) => set({ toOrder: e.target.checked })} className="size-4 accent-sea-500" />{tx("To the order of the consignee (transferable)", "لأمر المرسل إليه (قابلة للنقل)")}</label>}
+            {/* (an amendment of an issued bill keeps its consignee and form: title passes as issued) */}
+            {titleFixed && <p className="mt-1 text-[12px] text-muted">{tx("As issued: an amendment keeps the consignee and whether the bill is to order.", "كما صدر: يبقى المرسل إليه، وكون السند لأمر أو اسمياً، في التعديل.")}</p>}
             {f.consignee === bank && s.payment === "cad" && <p className="mt-1 text-[12px] text-muted">{tx("Consign the goods to the collecting bank only with its agreement.", "لا تُرسل البضاعة إلى البنك المحصِّل إلا بموافقته.")}</p>}
           </div>
           <div><label className={label} htmlFor="bl-notify">{tx("Notify party", "جهة الإخطار")}</label>

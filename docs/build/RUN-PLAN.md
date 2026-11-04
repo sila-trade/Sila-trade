@@ -240,6 +240,7 @@ Numbered on from D66. Each: the run, what happened, the rule, the fix, its state
 | D161 | R8, the line's file page | Of the eBL it issued: "With Hawally: it comes to you when they pass it on" | "With Hawally. It comes back to you when surrendered for delivery" when it takes the surrender (no agent of its on Sila), else "With Hawally." | fixed on the work branch |
 | D162 | R8, Hawally's eBL with an amendment asked | It was still offered "Surrender for delivery" (and a holder before it the pass-on), which the actions refuse until the issuer answers | Neither is offered while the amendment waits; the pass-on says to pass it on once the issuer answers | fixed on the work branch |
 | D163 | R8, the line reissuing the eBL as version 2 with the containers corrected | The file's checks kept flagging the old container numbers: a reissue updated the eBL but never reran the checks, nor took the ports it states | The reissue takes the ports and reruns the file's checks, as an issue does | fixed on the work branch |
+| D164 | R8, the line amending the issued eBL | Its form let it change the consignee or the to-order box, but the reissue kept the eBL's record as issued: the bill and its title record would disagree | An amendment keeps the consignee and the form as issued (the form says so; the save refuses a change) | fixed on the work branch (after batch L) |
 
 ## Questions for the owner, answered from practice (3 Nov, night)
 

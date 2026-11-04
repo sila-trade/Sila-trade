@@ -1932,6 +1932,10 @@ export function saveBl(st: State, a: Actor, shipId: string, patch: Partial<BlFor
     "The consignee is the importer, the shipper's own order, or the bank its credit or collection goes through", "المرسل إليه هو المستورد، أو لأمر الشاحن، أو البنك الذي يمر عبره اعتماده أو تحصيله");
   // a bill to the shipper's order is to order: it reaches the importer only by endorsement
   need((consignee ?? s.bl.consignee) !== s.exporter || (toOrder ?? s.bl.toOrder), "shipper_to_order", "A bill to the shipper is made out to its order, to be endorsed on", "سند الشحن باسم الشاحن يكون لأمره ليُظهَّر");
+  // amending a bill already issued: its consignee, and whether it is to order, stay as issued (title passes as it was
+  // issued, and the eBL's record keeps both)
+  need(!s.bl.doc || ((consignee === undefined || consignee === s.bl.consignee) && (toOrder === undefined || toOrder === s.bl.toOrder)), "title_fixed",
+    "An issued bill keeps its consignee and whether it is to order: title passes on as it was issued", "يبقى المرسل إليه في السند الصادر، وكونه لأمر أو اسمياً، كما صدر: تنتقل الملكية كما صدر");
   need(to === undefined || to === s.importer || to === s.broker, "bad_notify", "Notify the importer or its broker", "جهة الإخطار هي المستورد أو مخلّصه");
   let { pol, polCode } = patch;
   // the port of loading picked from UN/LOCODE's list is named as the list names it; the port of discharge is a post
