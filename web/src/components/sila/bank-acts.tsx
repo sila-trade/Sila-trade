@@ -119,7 +119,7 @@ export function SetAtBank({ s, me, set }: { s: Shipment; me: Me; set: BankSet })
             <li className="flex items-start gap-3 px-5 py-3 text-[13px]">
               <Landmark className="mt-0.5 size-4 shrink-0 text-faint" />
               <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-2 font-medium">{x.kind === "presented" && me.org.id === s.importer ? s.collection === "da" ? tx("Presented to you for acceptance", "قُدّمت إليكم للقبول") : tx("Presented to you for payment", "قُدّمت إليكم للسداد") : L(actName(s, x.kind, all.slice(0, i + 1)))}
+                <div className="flex flex-wrap items-center gap-2 font-medium">{x.kind === "presented" && me.org.id === s.importer ? s.collection === "da" ? tx("Presented to you for acceptance", "قُدّمت إليكم للقبول") : financedBy(s) === "murabaha" ? tx("Presented to you with the bank's Murabaha contract", "قُدّمت إليكم مع عقد المرابحة من البنك") : financedBy(s) === "trust_receipt" ? tx("Presented to you against a trust receipt", "قُدّمت إليكم مقابل إيصال الأمانة") : tx("Presented to you for payment", "قُدّمت إليكم للسداد") : L(actName(s, x.kind, all.slice(0, i + 1)))}
                   {x.kind === "discrepant" && <Badge tone="bad">{tx("Refused", "مرفوض")}</Badge>}
                   {(x.kind === "released" || x.kind === "accepted") && <Badge tone="ok">{tx("Released", "أُفرج عنها")}</Badge>}
                 </div>
@@ -302,7 +302,7 @@ function SendAdvice({ s, me, set, bare }: { s: Shipment; me: Me; set: BankSet; b
           : tx(`The bank's Murabaha contract for the goods it bought ${lc ? "under the credit" : "on the seller's documents"}. ${buyer} agrees it, and the bank sells it the goods on deferred payment.`, `عقد المرابحة من البنك على البضاعة التي اشتراها ${lc ? "بموجب الاعتماد" : "بمستندات البائع"}. يوافق عليه المستورد ${buyer}، فيبيعه البنك البضاعة بثمن مؤجل.`) }
           : da ? { about: tx(`The bank's request to accept the draft, as its system issues it. It goes to ${buyer} with the documents.`, `طلب البنك قبول الكمبيالة كما يصدره نظامه. يصل إلى المستورد ${buyer} مع المستندات.`) } : {}),
         fields: [{ label: tx("Set", "المجموعة"), value: set.id, mono: true }, { label: tx("Shipment", "الشحنة"), value: s.id, mono: true }, { label: tx("To", "إلى"), value: buyer },
-          ...(presenting ? [{ label: tx("With it", "ومعه"), value: tx(`The documents, presented for ${da ? "acceptance" : "payment"}`, `المستندات، مقدّمة ${da ? "للقبول" : "للسداد"}`) }] : [])],
+          ...(presenting ? [{ label: tx("With it", "ومعه"), value: fin === "murabaha" ? tx("The documents, for your Murabaha sale", "المستندات، لبيع المرابحة") : fin === "trust_receipt" ? tx("The documents, released against the trust receipt", "المستندات، يُفرج عنها مقابل إيصال الأمانة") : tx(`The documents, presented for ${da ? "acceptance" : "payment"}`, `المستندات، مقدّمة ${da ? "للقبول" : "للسداد"}`) }] : [])],
         run: (file, entered) => sendAdvice(me.actor, s.id, set.id, file, entered) }} />
     </div>
   );
@@ -329,7 +329,7 @@ function PresentationAnswer({ s, me, set }: { s: Shipment; me: Me; set: BankSet 
   const refusable = ask !== "settle" && !said;
   const refuse = ask === "maturity" ? tx("Tell the bank you won't pay", "أبلغوا البنك أنكم لن تسدّدوا") : ask === "accept" ? tx("Refuse to accept", "ارفضوا القبول") : tx("Refuse the documents", "ارفضوا المستندات");
   // (financed by the bank: the importer agrees its Murabaha contract, or signs its trust receipt, and pays nothing now)
-  const fin0 = ask === "settle" && s.financing?.answer?.granted ? s.financing.kind : undefined;
+  const fin0 = ask === "settle" || ask === "pay" ? financedBy(s) : undefined;
   const mark = fin0 === "murabaha" ? tx("Mark it agreed", "علّموه موافقاً عليه") : fin0 === "trust_receipt" ? tx("Mark it signed", "علّموه موقّعاً")
     : ask === "accept" ? tx("Mark it accepted", "علّموها مقبولة") : ask === "settle" ? tx("Mark it settled", "علّموه مسوّى") : tx("Mark it paid", "علّموه مسدّداً");
   const refuseBox = mode === "refuse" && <div className="mt-3"><label className={label} htmlFor={`why-${set.id}`}>{tx("Why you refuse them", "سبب رفضكم")}</label><textarea id={`why-${set.id}`} rows={3} value={why} onChange={(e) => setWhy(e.target.value)} className={field} /><p className="mt-1 text-[12px] text-muted">{tx(`${upperFirst(bank)} and ${seller} read it.`, `يقرؤه ${bank} و${seller}.`)}</p></div>;

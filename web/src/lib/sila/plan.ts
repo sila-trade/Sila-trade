@@ -607,12 +607,9 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
   };
   // a bank working on Sila that goes quiet holds nothing: the importer records its release from its notice, as an aside
   const bankPlan = (): Plan | undefined => {
-    let p = bankPlanOf();
+    const p = bankPlanOf();
     if (!p) return p;
-    // financed by the bank: what settling with it means here (the bank pays, or buys and sells the goods, and releases)
-    const f = s.financing?.answer?.granted ? s.financing : undefined;
-    // (on complying documents its banner says it in place of the bank's request: sign the trust receipt, or agree the sale)
-    if (f && p.tone === "do" && lastAct?.kind === "presented" && !atBank?.drawee) p = { ...p, body: `${p.body} ${financedLine(f)}` };
+    // (financed by the bank, the importer's step says what settling with it means: sign the trust receipt, or agree the sale)
     return p.tone === "wait" && canRecordBankReleaseFromNotice(st, s, me.actor) ? { ...p, secondary: { kind: "bankRelease", label: tx("Record its release", "سجّلوا إفراجه") } } : offerGuarantee(p);
   };
   // the financing the bank granted, in one sentence for the importer settling with it
@@ -745,6 +742,13 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     const da = s.collection === "da", due = collectionDue(st, atBank), said = atBank.drawee, seller = name(s.exporter);
     const docsOf = tx(`${owns(seller)} ${enDocs(atBank.docs.length)}`, `مستندات ${seller}`);
     const ebl = bl?.ebl ? tx(", endorsing the eBL to you", " ويظهّر سند الشحن الإلكتروني إليكم") : "";
+    // financed by the bank against payment, the importer pays nothing now: it agrees the bank's Murabaha sale, or signs its
+    // trust receipt, and the bank releases the documents against it
+    const fin = da ? undefined : financedBy(s);
+    if (fin && said?.pay) return { tone: "wait", title: tx(`${bankName} releases the documents to you`, `يفرج ${bankName} عن المستندات إليكم`),
+      body: fin === "murabaha" ? tx(`You marked its Murabaha sale agreed on ${day(said.on ?? said.at, "en")}${yours(said)}. The bank records its sale to you, then releases the documents${ebl}.`, `علّمتم بيع المرابحة موافقاً عليه في ${day(said.on ?? said.at, "ar")}${yours(said)}. يسجّل البنك بيعه لكم، ثم يفرج عن المستندات${ebl}.`)
+        : tx(`You marked its trust receipt signed on ${day(said.on ?? said.at, "en")}${yours(said)}. The bank releases the documents${ebl} against it and records it here.`, `علّمتم إيصال الأمانة موقّعاً في ${day(said.on ?? said.at, "ar")}${yours(said)}. يفرج البنك عن المستندات${ebl} مقابله ويسجّل ذلك هنا.`),
+      primary: openDocs, secondary: message(s.bank) };
     if (said?.pay) return { tone: "wait", title: da ? tx(`${bankName} records your acceptance`, `يسجّل ${bankName} قبولكم`) : tx(`${bankName} confirms your payment`, `يؤكّد ${bankName} سدادكم`),
       body: da ? tx(`You marked the draft${due ? ` for ${due}` : ""} accepted on ${day(said.on ?? said.at, "en")}. The bank releases the documents${ebl} and records it here with the draft's maturity date.`, `علّمتم الكمبيالة${due ? ` بمبلغ ${due}` : ""} مقبولة في ${day(said.on ?? said.at, "ar")}. يفرج البنك عن المستندات${ebl} ويسجّل ذلك هنا مع تاريخ استحقاقها.`)
         : tx(`${paid(said)}. Once the bank has the funds, it releases the documents${ebl} and records it here.`, `${paid(said)}. وبعد وصول المبلغ إلى البنك يفرج عن المستندات${ebl} ويسجّل ذلك هنا.`),
@@ -758,6 +762,9 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     if (!adv) return noAdvice;
     const anew = (atBank.acts ?? []).some((x) => x.kind === "unpaid") ? tx(`Presented again on ${owns(seller)} new terms. `, `قُدّمت مجدداً بشروط ${seller} الجديدة. `) : "";
     const no = lastAct.ref ? tx(` ${lastAct.ref}`, ` ${lastAct.ref}`) : "";
+    if (fin) return { tone: "do", title: fin === "trust_receipt" ? tx(`Sign ${owns(bankName)} trust receipt for ${adviceTotal(adv)}`, `وقّعوا إيصال الأمانة لدى ${bankName} بمبلغ ${adviceTotal(adv)}`) : tx(`Agree ${owns(bankName)} Murabaha sale`, `وافقوا على بيع المرابحة من ${bankName}`),
+      body: `${anew}${tx(`${bankName} presented ${docsOf} to you on ${day(lastAct.at, "en")} with its ${requestName(s).en}${no}.`, `قدّم ${bankName} ${docsOf} إليكم في ${day(lastAct.at, "ar")} مع ${requestName(s).ar}${no}.`)} ${financedLine(s.financing!)} ${fin === "murabaha" ? tx("Then mark it agreed on the contract.", "ثم علّموه موافقاً عليه في العقد.") : tx("Then mark it signed on the trust receipt.", "ثم علّموه موقّعاً في إيصال الأمانة.")}`,
+      primary: { ...openDocs, label: fin === "murabaha" ? tx("Open the contract", "افتحوا العقد") : tx("Open the trust receipt", "افتحوا إيصال الأمانة") }, secondary: message(s.bank) };
     return { tone: "do", title: da ? tx(`Accept the draft for ${money(adv.currency, adv.amount)} at ${bankName}`, `اقبلوا الكمبيالة بمبلغ ${money(adv.currency, adv.amount)} لدى ${bankName}`) : tx(`Pay ${bankName} ${adviceTotal(adv)} for the documents`, `ادفعوا ${arFor(bankName)} ${adviceTotal(adv)} مقابل المستندات`),
       body: `${anew}${tx(`${bankName} presented ${docsOf} to you on ${day(lastAct.at, "en")} with its ${requestName(s).en}${no}${da && s.collectionTerms?.tenor ? `, the draft at ${tenorText(s.collectionTerms.tenor).en}` : ""}.`, `قدّم ${bankName} ${docsOf} إليكم في ${day(lastAct.at, "ar")} مع ${requestName(s).ar}${no}${da && s.collectionTerms?.tenor ? `، والكمبيالة لأجل ${tenorText(s.collectionTerms.tenor).ar}` : ""}.`)} ${da
         ? tx(`Sign your acceptance on the draft at the bank${payByOf(adv.payBy).en}, then mark it accepted here, and the bank releases the documents to you${ebl}. You can also refuse it, with your reasons.`, `وقّعوا قبولكم على الكمبيالة لدى البنك${payByOf(adv.payBy).ar}، ثم علّموها مقبولة هنا ليفرج البنك عن المستندات إليكم${ebl}. ويمكنكم رفضها مع ذكر أسبابكم.`)
@@ -1083,6 +1090,11 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     if (set && nextActs(s, set, st.bankSets).includes("remitted"))
     { const k = s.collectionTerms, to = k ? ` ${k.account}${k.remitting ? `, ${k.remitting}` : ""}` : "";
       const payer = last?.kind === "delivered" ? set.instruction?.to ?? buyer : buyer;
+      // financed by the bank, the importer paid nothing: the bank bought the goods under Murabaha, or its import loan paid
+      const fin = last?.kind === "delivered" ? undefined : financedBy(s), r = last?.ref ? `${refIn(last.ref)}` : "";
+      const head = fin === "murabaha" ? tx(`You bought the goods on ${owns(seller)} documents and sold them to ${buyer} under Murabaha${r}. `, `اشتريتم البضاعة بمستندات ${seller} وبعتموها إلى ${buyer} مرابحةً${r}. `)
+        : fin === "trust_receipt" ? tx(`${buyer} signed your trust receipt${r}, and your import loan pays for the documents. `, `وقّع المستورد ${buyer} إيصال الأمانة${r}، ويسدّد قرض الاستيراد منكم قيمة المستندات. `) : undefined;
+      if (head) return { tone: "do", title: tx(`Remit the proceeds to ${seller}`, `حوّلوا الحصيلة إلى ${seller}`), body: `${head}${tx(`Remit the proceeds to ${seller}${to ? `, account ${to.trim()},` : ""} ${k?.charges === "drawee" && !set.amended?.waiveCharges ? "in full, as the collection charges are the importer's" : "less your charges"}, and record it here with your reference.`, `حوّلوا الحصيلة إلى ${seller}${to ? `، الحساب ${to.trim()}،` : ""}${k?.charges === "drawee" && !set.amended?.waiveCharges ? " كاملةً لأن رسوم التحصيل على المستورد" : " بعد خصم رسومكم"}، وسجّلوا ذلك هنا بمرجعكم.`)}`, primary: open };
       return { tone: "do", title: tx(`Remit the proceeds to ${seller}`, `حوّلوا الحصيلة إلى ${seller}`), body: tx(`${payer} paid${last?.ref ? `${refIn(last.ref)}` : ""}. Remit the proceeds to ${seller}${to ? `, account ${to.trim()},` : ""} ${k?.charges === "drawee" && !set.amended?.waiveCharges ? "in full, as the collection charges are the importer's" : "less your charges"}, and record it here with your reference.`, `سدّد ${payer}${last?.ref ? `${refIn(last.ref)}` : ""}. حوّلوا الحصيلة إلى ${seller}${to ? `، الحساب ${to.trim()}،` : ""}${k?.charges === "drawee" && !set.amended?.waiveCharges ? " كاملةً لأن رسوم التحصيل على المستورد" : " بعد خصم رسومكم"}، وسجّلوا ذلك هنا بمرجعكم.`), primary: open }; }
     // the originals first: the scans let it check ahead; it examines or presents once it holds them, and records them
     // received under its own reference (the bill's or the collection's number)
@@ -1134,7 +1146,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
       if (said?.pay && !saleBeforeRelease(s)) { const space = bankSpace(st, s, me.org.id);
         return { tone: "do", title: tx(`Sell the goods to ${buyer} under Murabaha`, `بيعوا البضاعة إلى ${buyer} مرابحةً`),
           // (a bill of lading to the bank's order; an air waybill or a road consignment note names it consignee)
-          body: tx(`${buyer} agreed your Murabaha${refIn(s.financing!.answer!.ref)}, and you hold the goods ${s.mode === "sea" ? "under the bill of lading made out to your order" : `as consignee on the ${s.mode === "air" ? "air waybill" : "road consignment note"}`}. Record your sale to ${buyer} here with the contract's reference, then release the documents.`, `وافق المستورد ${buyer} على مرابحتكم${refIn(s.financing!.answer!.ref)}، والبضاعة لديكم ${s.mode === "sea" ? "بسند الشحن لأمركم" : `مرسلةً إليكم ${s.mode === "air" ? "بوثيقة الشحن الجوي" : "بسند النقل البري"}`}. سجّلوا بيعكم له هنا بمرجع العقد، ثم أفرجوا عن المستندات.`),
+          body: tx(`${buyer} agreed your Murabaha${refIn(s.financing!.answer!.ref)}, and you hold the goods ${held ? "with the eBL, endorsed to you" : s.mode === "sea" ? "under the bill of lading made out to your order" : `as consignee on the ${s.mode === "air" ? "air waybill" : "road consignment note"}`}. Record your sale to ${buyer} here with the contract's reference, then release the documents.`, `وافق المستورد ${buyer} على مرابحتكم${refIn(s.financing!.answer!.ref)}، والبضاعة لديكم ${held ? "بسند الشحن الإلكتروني المظهَّر إليكم" : s.mode === "sea" ? "بسند الشحن لأمركم" : `مرسلةً إليكم ${s.mode === "air" ? "بوثيقة الشحن الجوي" : "بسند النقل البري"}`}. سجّلوا بيعكم له هنا بمرجع العقد، ثم أفرجوا عن المستندات.`),
           primary: { kind: "link" as const, href: space ? `/request/?t=${space.token}#financing` : `/trade/shipment/?id=${s.id}#financing`, label: tx("Record the sale", "سجّلوا البيع") } }; }
       // (financed by the bank: the importer signed its trust receipt, or agreed its Murabaha sale, and pays nothing now)
       const tr = financedBy(s) === "trust_receipt";
