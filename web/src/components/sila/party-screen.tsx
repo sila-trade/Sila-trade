@@ -52,7 +52,7 @@ import { DocModal } from "@/components/sila/paper";
 import { bankKeeps, bankRole, bankSpace, CUSTOMS, seesDoc, viewFor } from "@/lib/sila/view";
 import { HOME, useSession } from "@/lib/auth";
 import { useT } from "@/components/i18n-provider";
-import { arFem, lowerFirst, owns, termsIn, tidy } from "@/lib/i18n";
+import { arFem, lowerFirst, owns, termsIn, tidy, upperFirst } from "@/lib/i18n";
 import { DocHelp } from "@/components/sila/explain";
 import { NextStep } from "@/components/sila/next-step";
 import { CreditCancel } from "@/components/sila/credit-cancel";
@@ -446,7 +446,7 @@ function DeclineAsked({ s, me }: { s: Shipment; me: Me }) {
         </div>
       ) : (
         <div className="space-y-2">
-          <label className={label} htmlFor="asked-why">{tx(`Why you decline it (${them} reads this)`, `سبب الاعتذار (يقرؤه ${themAr})`)}</label>
+          <label className={label} htmlFor="asked-why">{tx("Why you decline it", "سبب الاعتذار")} <span className="font-normal text-muted">{tx(`${upperFirst(them)} reads it.`, `يقرؤه ${themAr}.`)}</span></label>
           <textarea id="asked-why" rows={3} value={why} onChange={(e) => setWhy(e.target.value)} maxLength={500} className={field} />
           <div className="flex flex-wrap gap-2">
             <button disabled={!why.trim()} onClick={() => declineRequest(me.actor, s.id, why.trim())} className={btn.danger}>{title}</button>
@@ -516,7 +516,7 @@ function OrderAnswer({ s, me }: { s: Shipment; me: Me }) {
         </div>
       ) : (
         <div className="mt-3 space-y-2">
-          <label className={label} htmlFor="order-why">{tx(`Why you decline it (${buyer} reads this)`, `سبب الاعتذار (يقرؤه المستورد ${buyer})`)}</label>
+          <label className={label} htmlFor="order-why">{tx("Why you decline it", "سبب الاعتذار")} <span className="font-normal text-muted">{tx(`${upperFirst(buyer)} reads it.`, `يقرؤه المستورد ${buyer}.`)}</span></label>
           <textarea id="order-why" rows={3} value={why} onChange={(e) => setWhy(e.target.value)} maxLength={500} className={field} />
           <div className="flex flex-wrap gap-2">
             <button disabled={!why.trim()} onClick={() => answerOrder(me.actor, s.id, false, why.trim())} className={btn.danger}>{tx("Decline the order", "اعتذروا عن الطلب")}</button>
@@ -552,7 +552,7 @@ function OrderChange({ s, me }: { s: Shipment; me: Me }) {
         </div>
       ) : (
         <div className="mt-3 space-y-2">
-          <label className={label} htmlFor="change-why">{tx(`Why you decline it (${buyer} reads this)`, `سبب الاعتذار (يقرؤه المستورد ${buyer})`)}</label>
+          <label className={label} htmlFor="change-why">{tx("Why you decline it", "سبب الاعتذار")} <span className="font-normal text-muted">{tx(`${upperFirst(buyer)} reads it.`, `يقرؤه المستورد ${buyer}.`)}</span></label>
           <textarea id="change-why" rows={3} value={why} onChange={(e) => setWhy(e.target.value)} maxLength={500} className={field} />
           <div className="flex flex-wrap gap-2">
             <button disabled={!why.trim()} onClick={() => answerOrderChange(me.actor, s.id, false, why.trim())} className={btn.danger}>{tx("Decline the change", "اعتذروا عن التغيير")}</button>

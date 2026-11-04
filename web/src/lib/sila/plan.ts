@@ -209,6 +209,13 @@ function asksOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Ask[]
         tx(`${bank} grants or declines it under its own reference. If it has approved it already, add its approval letter here.`, `يمنحه ${bank} أو يعتذر عنه بمرجعه. وإن كان قد وافق عليه فأضيفوا خطاب موافقته هنا.`),
         "", s.bank, (t) => /financ|murabaha|trust receipt|تمويل|مرابحة|إيصال الأمانة/i.test(t));
     }
+    // its bank's answer to the collection: it handles it, or declines it (a bank is never bound to, URC 522 Art. 1(c))
+    if (s.payment === "cad" && s.bank && !collectingOf(s)) {
+      const bank = name(s.bank);
+      add(undefined, tx(`Waiting for ${bank} to agree to handle the collection`, `بانتظار قبول ${bank} للتحصيل`),
+        tx(`${bank} handles it under its own reference, or declines it with its reason.`, `يقبله ${bank} بمرجعه أو يعتذر عنه مع ذكر السبب.`),
+        "", s.bank, (t) => /handle the collection|للتحصيل|التحصيل/i.test(t));
+    }
     // the brokerage it named for the file, not on Sila yet or yet to answer
     const b = s.awaitingBroker && !s.broker ? s.awaitingBroker : "";
     if (b) {
@@ -1953,7 +1960,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
       tone: "do", title: tx(`Issue ${doc(i)} once the goods are loaded`, `أصدروا ${doc(i)} بعد تحميل البضاعة`),
       body: `${tx(`The goods are loaded around ${day(s.etd, "en")}: you issue it then, and submit it here.`, `تُحمَّل البضاعة في حدود ${day(s.etd, "ar")}: تصدرونها حينها وتقدّمونها هنا.`)} ${due(i.dueAt, true, i.due).trim()}.`,
       primary: { kind: "submit", key: i.key, label: tx("Submit", "قدّموا") }, secondary: { kind: "sheet", key: i.key, label: tx("What it needs", "ما يحتاجه") } };
-    return { tone: "do", title: i.question ? tx(`Send ${doc(i)}`, `أرسلوا ${doc(i)}`) : fromCarrier ? tx(`Add ${doc(i)} from the carrier's agent`, `أضيفوا ${doc(i)} من وكيل الناقل`) : isDO ? tx(`Issue the delivery order for ${name(s.importer)}`, `أصدروا إذن التسليم لـ${name(s.importer)}`) : tx(`Submit ${doc(i)}`, `قدّموا ${doc(i)}`), secondary: { kind: "sheet", key: i.key, label: tx("What it needs", "ما يحتاجه") }, body: `${i.question ? asked(i) : fromCarrier ? tx("The carrier's agent gives it once the goods have arrived. Collect it there and add it here as you received it", "يقدّمه وكيل الناقل بعد وصول البضاعة. استلموه منه وأضيفوه هنا كما استلمتموه") + (isDO ? "." : ". ") : how ? sentence(L(how)) : note(i)}${isDO || !dueWords(i) ? "" : `${due(i.dueAt, true, i.due)}.`}${moreDocs(more)}${holding ? tx(` Then surrender the eBL to ${name(s.agent)} for the delivery order.`, ` ثم سلّموا سند الشحن الإلكتروني إلى ${name(s.agent)} لإذن التسليم.`) : ""}${waiting.length ? tx(` Meanwhile ${names(waiting)} ${waiting.length > 1 ? "are sending their documents" : "is sending its documents"}.`, ` وفي الأثناء ترسل ${names(waiting)} مستنداتها.`) : ""}${creditBy}${lateShip}`, primary: { kind: "submit", key: i.key, label: tx("Submit", "قدّموا") } };
+    return { tone: "do", title: i.question ? tx(`Send ${doc(i)}`, `أرسلوا ${doc(i)}`) : fromCarrier ? tx(`Add ${doc(i)} from the carrier's agent`, `أضيفوا ${doc(i)} من وكيل الناقل`) : isDO ? tx(`Issue the delivery order for ${name(s.importer)}`, `أصدروا إذن التسليم لـ${name(s.importer)}`) : tx(`Submit ${doc(i)}`, `قدّموا ${doc(i)}`), secondary: { kind: "sheet", key: i.key, label: tx("What it needs", "ما يحتاجه") }, body: `${i.question ? asked(i) : fromCarrier ? tx("The carrier's agent gives it once the goods have arrived. Collect it there and add it here as you received it", "يقدّمه وكيل الناقل بعد وصول البضاعة. استلموه منه وأضيفوه هنا كما استلمتموه") + (isDO ? "." : ". ") : how ? sentence(L(how)) : note(i)}${isDO || !dueWords(i) ? "" : `${due(i.dueAt, true, i.due)}.`}${moreDocs(more)}${holding ? tx(` Then surrender the eBL to ${name(s.agent)} for the delivery order.`, ` ثم سلّموا سند الشحن الإلكتروني إلى ${name(s.agent)} لإذن التسليم.`) : ""}${meanwhile}${creditBy}${lateShip}`, primary: { kind: "submit", key: i.key, label: tx("Submit", "قدّموا") } };
   }
   // ---- an eBL is never uploaded: the line or the forwarder drafts it in Sila from the file, the shipper checks the
   // draft, it is issued once the goods are on board, and the shipping agent issues the delivery order on its surrender.

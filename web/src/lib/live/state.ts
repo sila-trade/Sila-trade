@@ -119,7 +119,9 @@ export function useFileById(id: string | null | undefined): boolean {
     if (!id || !current || current.shipments.some((x) => x.id === id) || wanted.has(id)) return;
     wanted.add(id);
     void refetch().catch(() => {}).finally(() => { answered.add(id); answeredVersion++; answeredSubs.forEach((f) => f()); });
-  }, [id]);
+    // (asked again once the state is in: before it, there is nothing to look in, and the page would wait for ever)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id, !!current]);
   return !!id && !!current && !current.shipments.some((x) => x.id === id) && !answered.has(id);
 }
 /** the files asked for by address whose answer came back (there or not) */
