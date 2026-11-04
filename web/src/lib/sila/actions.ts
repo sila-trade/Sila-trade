@@ -1447,7 +1447,7 @@ export function surrenderEbl(st: State, a: Actor, shipId: string, docId: string)
   need(doc.ebl.state === "active", "ebl_not_active", "The eBL isn't active: it was surrendered, switched to paper, or is on another platform", "سند الشحن الإلكتروني غير سارٍ: سُلّم أو حُوّل إلى سند ورقي أو هو على منصة أخرى");
   // asked to be amended, it is with its issuer until reissued (as for passing it on)
   need(!(s.bl?.amend && s.bl.doc === doc.id), "amendment_open", "An amendment is asked: the eBL is surrendered once its issuer has reissued it", "طُلب تعديل سند الشحن: يُسلَّم بعد أن يعيد مُصدِره إصداره");
-  need(entitledHolder(doc.ebl, doc.consignee), "not_entitled", "Only the holder entitled to the goods surrenders the eBL for delivery: a straight eBL its consignee, one to a named party's order once it reaches that party", "لا يسلّم سند الشحن الإلكتروني لاستلام البضاعة إلا حامله المستحق لها: الاسمي المرسلُ إليه المسمّى فيه، والذي لأمر جهة مسمّاة بعد وصوله إليها");
+  need(entitledHolder(doc.ebl, doc.consignee), "not_entitled", "Only the holder entitled to the goods surrenders the eBL for delivery: a straight eBL its consignee, one to a named party's order once it reaches that party", "لا يسلّم سند الشحن الإلكتروني لاستلام البضاعة إلا حامله المستحق لها: المرسل إليه المسمّى في السند الاسمي، والجهة المسمّاة في السند الذي لأمرها بعد وصوله إليها");
   if (doc.ebl.dcsa?.api) return askSurrender(st, a, shipId, docId, "delivery");
   // to the carrier's agent at the port of discharge once it is on Sila; else to the line that issued it, which has its
   // agent release the goods (the demo has its own agent)
