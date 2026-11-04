@@ -4474,7 +4474,7 @@ export function declineAmendment(st: State, a: Actor, shipId: string, key: strin
  * is protested and what the bank does with documents that go unpaid, and under D/A the draft's tenor. Its documents go
  * for collection with it; the collecting bank and the importer see it.
  */
-export function setCollectionTerms(st: State, a: Actor, shipId: string, terms: { account: string; remitting?: string; charges: "drawee" | "drawer"; protest: boolean; onUnpaid: CollectionInstruction; tenor?: { days: number; from: "sight" | "bl" } }) {
+export function setCollectionTerms(st: State, a: Actor, shipId: string, terms: { account: string; remitting?: string; charges: "drawee" | "drawer"; protest: boolean; onUnpaid: CollectionInstruction; tenor?: { days: number; from: "sight" | "bl" }; other?: string }) {
   const s = ship(st, shipId);
   need(s.payment === "cad" && a.org === s.exporter, "not_seller", "Only the seller gives its collection instruction", "لا يعطي تعليمات التحصيل إلا البائع");
   need(!proformaPending(s), "wait_for_proforma", "Send your proforma invoice first: the collection instruction goes with your shipping documents, once the deal stands", "أرسلوا فاتورتكم المبدئية أولاً: تُرسل تعليمات التحصيل مع مستندات الشحن بعد إتمام الصفقة");
@@ -4492,7 +4492,7 @@ export function setCollectionTerms(st: State, a: Actor, shipId: string, terms: {
   need(!da || (Number.isInteger(days) && days! >= 1 && days! <= 360 && ["sight", "bl"].includes(terms.tenor!.from)), "no_tenor", "Give the draft's tenor: 1 to 360 days, after sight or after the transport document's date", "أدخلوا أجل الكمبيالة: من 1 إلى 360 يوماً، من الاطلاع أو من تاريخ مستند النقل");
   const had = !!s.collectionTerms;
   s.collectionTerms = { account, ...(terms.remitting?.trim() ? { remitting: terms.remitting.trim().slice(0, 120) } : {}), charges: terms.charges, protest: !!terms.protest, onUnpaid: terms.onUnpaid,
-    ...(da ? { tenor: { days: days!, from: terms.tenor!.from } } : {}), at: now(), by: a.person };
+    ...(da ? { tenor: { days: days!, from: terms.tenor!.from } } : {}), ...(terms.other?.trim() ? { other: terms.other.trim().slice(0, 500) } : {}), at: now(), by: a.person };
   addEvent(s, now(), b(`${orgName(st, a.org).en} ${had ? "changed" : "gave"} its collection instruction`, `${had ? "عدّلت" : "أعطت"} ${orgName(st, a.org).ar} تعليمات التحصيل`), nameOf(st, a), "banks");
   audit(st, a, wsOf(st, a.org), b(`Collection instruction on ${s.id}`, `تعليمات التحصيل في ${s.id}`));
   presentWhenReady(st, s);

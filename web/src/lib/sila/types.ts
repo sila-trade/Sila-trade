@@ -923,7 +923,9 @@ export type Shipment = {
    * protested if it isn't paid or accepted, what the bank does with the documents then, and under D/A the draft's tenor.
    */
   collectionTerms?: { account: string; remitting?: string; charges: "drawee" | "drawer"; protest: boolean; onUnpaid: CollectionInstruction;
-    tenor?: { days: number; from: "sight" | "bl" }; at: string; by: string };
+    tenor?: { days: number; from: "sight" | "bl" };
+    /** anything else for the bank in the seller's own words (interest, a case-of-need, a waiver): carried as written, never read (owner, 5 Nov) */
+    other?: string; at: string; by: string };
   /** The shipping line, when the supplier named it to issue the bill of lading in Sila. */
   line?: string;
   /** the account, of those Sila verified for the seller, it named for this file's payments (the owner, 3 November) */

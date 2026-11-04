@@ -396,6 +396,8 @@ function TermsLine({ s, bare }: { s: Shipment; bare?: boolean }) {
       {/* (one short sentence each; protest only where there is a draft to protest) */}
       {tx(say(`proceeds to ${k.account}${k.remitting ? `, ${k.remitting}` : ""}. Charges for the ${k.charges === "drawee" ? "importer" : "seller"}. If unpaid, ${lowerFirst(INSTRUCTION[k.onUnpaid].en)}.${k.tenor ? ` Draft at ${L(tenorText(k.tenor))}.` : ""}${k.tenor || k.protest ? k.protest ? " The draft is protested if unpaid." : " No protest." : ""}`),
         `الحصيلة إلى ${k.account}${k.remitting ? `، ${k.remitting}` : ""}. الرسوم على ${k.charges === "drawee" ? "المستورد" : "البائع"}. وعند عدم السداد ${INSTRUCTION[k.onUnpaid].ar}.${k.tenor ? ` الكمبيالة لأجل ${L(tenorText(k.tenor))}.` : ""}${k.tenor || k.protest ? k.protest ? " ويُحتجّ على الكمبيالة عند عدم سدادها." : " دون احتجاج." : ""}`)}
+      {/* (the seller's other instructions, as it wrote them) */}
+      {k.other && <span className="mt-1 block"><span className="font-medium">{tx("Other instructions", "تعليمات أخرى")}: </span><bdi className="whitespace-pre-line">{k.other}</bdi></span>}
     </p>
   );
 }
@@ -491,6 +493,7 @@ export function CollectionTerms({ s, me }: { s: Shipment; me: Me }) {
   const [onUnpaid, setOnUnpaid] = useState<CollectionInstruction>(k?.onUnpaid ?? "hold");
   const [days, setDays] = useState(k?.tenor ? String(k.tenor.days) : "");
   const [from, setFrom] = useState<"sight" | "bl">(k?.tenor?.from ?? "sight");
+  const [other, setOther] = useState(k?.other ?? "");
   const [signing, setSigning] = useState(false);
   // given, it shows as one line; "Change" opens the form again while it can still change
   const [editing, setEditing] = useState(false);
@@ -522,6 +525,10 @@ export function CollectionTerms({ s, me }: { s: Shipment; me: Me }) {
             <div className="w-28"><label htmlFor="ct-days" className={label}>{tx("Tenor, days", "الأجل بالأيام")}</label><input id="ct-days" type="number" min={1} max={360} value={days} onChange={(e) => setDays(e.target.value)} className={field} /></div>
             <div className="flex flex-wrap gap-2">{opt(from === "sight", () => setFrom("sight"), tx("After sight", "من الاطلاع"))}{opt(from === "bl", () => setFrom("bl"), tx("After the transport document's date", "من تاريخ مستند النقل"))}</div>
           </div>}
+          {/* anything else for the bank, in the seller's words (interest, a case-of-need, a waiver): carried as written */}
+          <div className="max-w-xl"><label htmlFor="ct-other" className={label}>{tx("Other instructions to the bank (optional)", "تعليمات أخرى للبنك (اختياري)")}</label>
+            <textarea id="ct-other" rows={2} maxLength={500} value={other} onChange={(e) => setOther(e.target.value)} className={field} />
+            <p className="mt-1 text-[12px] text-muted">{tx("For anything the answers above don't cover, such as interest or a contact in case of need. The bank reads it as you write it.", "لما لا تشمله الإجابات أعلاه، كالفائدة أو جهة اتصال عند الحاجة. ويقرؤها البنك كما تكتبونها.")}</p></div>
           <div className="flex flex-wrap gap-2">
             <button disabled={!account.trim() || (da && !(Number(days) >= 1 && Number(days) <= 360))} onClick={() => setSigning(true)} className={btn.primary}>{k ? tx("Save the instruction", "احفظوا التعليمات") : tx("Give the instruction", "أعطوا التعليمات")}</button>
             {k && <button onClick={() => setEditing(false)} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>}
@@ -534,9 +541,10 @@ export function CollectionTerms({ s, me }: { s: Shipment; me: Me }) {
               ...(draft ? [{ label: tx("Protest", "الاحتجاج"), value: protest ? tx("Yes", "نعم") : tx("No", "لا") }] : []),
               { label: da ? tx("If not accepted", "عند عدم القبول") : tx("If unpaid", "عند عدم السداد"), value: L(INSTRUCTION[onUnpaid]) },
               ...(da ? [{ label: tx("Tenor", "الأجل"), value: L(tenorText({ days: Math.round(Number(days)), from })) }] : []),
+              ...(other.trim() ? [{ label: tx("Other instructions", "تعليمات أخرى"), value: other.trim() }] : []),
             ]}
             confirmLabel={tx("Sign and send", "وقّعوا وأرسلوا")}
-            onSigned={() => { setCollectionTerms(me.actor, s.id, { account, remitting, charges, protest, onUnpaid, ...(da ? { tenor: { days: Math.round(Number(days)), from } } : {}) }); setSigning(false); setEditing(false); }} />
+            onSigned={() => { setCollectionTerms(me.actor, s.id, { account, remitting, charges, protest, onUnpaid, ...(da ? { tenor: { days: Math.round(Number(days)), from } } : {}), ...(other.trim() ? { other: other.trim() } : {}) }); setSigning(false); setEditing(false); }} />
         </div>
       ) : <TermsLine s={s} bare />}
     </Card>
