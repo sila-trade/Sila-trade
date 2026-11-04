@@ -515,14 +515,24 @@ type OriginalsSet = Pick<BankSet, "to" | "received" | "acts" | "replacedBy" | "d
  * once, while it holds the documents (URC 522 Art. 12(a)). */
 export const canSendSetOriginals = (st: St, s: Shipment, a: Actor, set: OriginalsSet) =>
   bankingLive(s) && a.org === s.exporter && !!person(st, a)
-  && ((awaitingOriginals(set) && !set.originalsSent && (!onRegister(st, s) || certsToBank(st, s, set.docs ?? []).length > 0) && !(s.payment === "lc" && eucp(st, s))) || shortOwed(set));
+  && ((awaitingOriginals(set) && !set.originalsSent && (!onRegister(st, s) || certsToBank(st, s, set.docs ?? []).length > 0) && !(s.payment === "lc" && eucp(st, s))) || shortOwed(set)
+    || (paperOptional(st, s, set) && !set.originalsSent));
+/**
+ * Under an eUCP credit the documents in Sila are the presentation, and the bank examines them without waiting for paper.
+ * A presentation may still be partly on paper (eUCP 2.1 Art. e5): the seller may send paper originals to the bank and
+ * record it, and the bank record them received, while the bank hasn't released or returned the documents (the owner,
+ * 5 November: hybrid allowed, nothing waits on it).
+ */
+const paperOptional = (st: St, s: Shipment, set: OriginalsSet) => s.payment === "lc" && eucp(st, s) && !!set.to && !set.replacedBy && !set.declined
+  && !(set.acts ?? []).some((k) => k.kind === "released" || k.kind === "returned");
 /** The file's bill is an eBL issued in Sila: it reaches the bank on the register, and that is the set received, but
  * for the certificates an agency takes only on paper, which still go by courier. */
 const onRegister = (st: St, s: Shipment) => s.docs.some((id) => !!st.docs[id]?.ebl);
 /** The bank the set went to records its originals received, under its own reference, before it examines or presents them;
  * and the ones it advised missing or other than listed, once the seller sent them. */
 export const canReceiveOriginals = (st: St, s: Shipment, a: Actor, set: OriginalsSet) => bankingLive(s) && canActOnSet(st, a, set)
-  && ((awaitingOriginals(set) && !set.paperIn && (!onRegister(st, s) || certsToBank(st, s, set.docs ?? []).length > 0) && !(s.payment === "lc" && eucp(st, s))) || shortDue(set));
+  && ((awaitingOriginals(set) && !set.paperIn && (!onRegister(st, s) || certsToBank(st, s, set.docs ?? []).length > 0) && !(s.payment === "lc" && eucp(st, s))) || shortDue(set)
+    || (paperOptional(st, s, set) && !!set.originalsSent && !set.paperIn));
 /** The importer's bank sends its advice, by its own people, on documents it holds for the importer (adviceDue). */
 export const canSendAdvice = (st: St & { bankSets?: BankSet[] }, s: Shipment, a: Actor, set: BankSet) => bankingLive(s) && canActOnSet(st, a, set) && adviceDue(s, set, st.bankSets ?? []);
 /** An amendment to the credit binds its beneficiary once it accepts it: the seller answers it (UCP 600, Art. 10). */

@@ -4215,8 +4215,11 @@ export function sendSetOriginals(st: State, a: Actor, shipId: string, setId: str
   }
   set.originalsSent = { at: t, by: a.person, courier: courier.trim().slice(0, 80), ...(tracking ? { ref: tracking } : {}) };
   addEvent(s, t, b(`${seller.en} sent the originals of set ${set.id} to ${bank.en} ${via.en}`, `أرسل المورد ${seller.ar} أصول المجموعة ${set.id} إلى ${bank.ar} ${via.ar}`), nameOf(st, a), "banks");
+  // (under eUCP the paper goes beside the presentation in Sila, which the bank examines without waiting for it)
+  const electronic = s.payment === "lc" && eucp(st, s);
   notify(st, wsOf(st, set.to!), set.to!, b(`${seller.en} sent the originals · ${s.id}`, `أرسل المورد ${seller.ar} الأصول · ${s.id}`),
-    b(`Set ${set.id}, ${via.en}. Record them received once they reach you${s.payment === "lc" ? ": you examine them within five banking days of receipt" : ", then present them"}.`, `المجموعة ${set.id}، ${via.ar}. سجّلوا استلامها عند وصولها${s.payment === "lc" ? ": وتفحصونها خلال خمسة أيام عمل مصرفية من استلامها" : "، ثم قدّموها"}.`),
+    electronic ? b(`Set ${set.id}, ${via.en}: paper originals beside the documents presented in Sila under eUCP. Record them received once they reach you.`, `المجموعة ${set.id}، ${via.ar}: أصول ورقية إلى جانب المستندات المقدّمة في صلة بموجب eUCP. سجّلوا استلامها عند وصولها.`)
+    : b(`Set ${set.id}, ${via.en}. Record them received once they reach you${s.payment === "lc" ? ": you examine them within five banking days of receipt" : ", then present them"}.`, `المجموعة ${set.id}، ${via.ar}. سجّلوا استلامها عند وصولها${s.payment === "lc" ? ": وتفحصونها خلال خمسة أيام عمل مصرفية من استلامها" : "، ثم قدّموها"}.`),
     fileHref(wsOf(st, set.to!), s.id), { mail: "bank_act" });
   if (st.orgs[s.importer]) notify(st, wsOf(st, s.importer), s.importer, b(`${seller.en} sent the originals to ${bank.en} · ${s.id}`, `أرسل المورد ${seller.ar} الأصول إلى ${bank.ar} · ${s.id}`), b(`Set ${set.id}, ${via.en}.`, `المجموعة ${set.id}، ${via.ar}.`), fileHref(wsOf(st, s.importer), s.id), { mail: "update" });
   audit(st, a, wsOf(st, a.org), b(`Sent the originals of ${set.id} to ${bank.en}`, `أرسل أصول ${set.id} إلى ${bank.ar}`));
@@ -4266,6 +4269,13 @@ export function receiveOriginals(st: State, a: Actor, shipId: string, setId: str
           `المجموعة ${set.id}: ${list.ar}. ويقدّم المستندات إلى ${orgName(st, s.importer).ar} كما وصلته.${p === s.exporter ? " أرسلوا إليه ما ينقصه وسجّلوا ذلك هنا." : ""}`),
         `${fileHref(wsOf(st, p), s.id).replace("/shipment/?id=", "/bank-set/?id=")}&set=${set.id}`, { mail: "correction" });
   };
+  // under eUCP, paper originals sent beside the presentation in Sila: recorded as they arrive, nothing waits on them
+  if (s.payment === "lc" && eucp(st, s)) {
+    set.paperIn = { at: t, by: a.person, ...(yours ? { ref: yours } : {}) };
+    addEvent(s, t, b(`${bank.en} received the paper originals of set ${set.id}${refIn(yours)}`, `تسلّم ${bank.ar} الأصول الورقية للمجموعة ${set.id}${refIn(yours)}`), bank, "banks");
+    audit(st, a, "trade", b(`Received the paper originals of ${set.id}${refIn(yours)}`, `تسلّم الأصول الورقية للمجموعة ${set.id}${refIn(yours)}`));
+    return;
+  }
   // with an eBL, the paper certificates reach the bank apart from it: the set counts as received once the eBL has too
   const title = s.docs.map((d) => st.docs[d]?.ebl).find((e) => !!e);
   if (title && !title.steps.some((x) => x.to === a.org)) {

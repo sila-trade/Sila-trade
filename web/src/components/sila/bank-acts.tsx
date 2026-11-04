@@ -5,7 +5,7 @@ import { Fragment, useState } from "react";
 import { Check, Circle, FileStack, FileText, FileUp, Landmark, PackageCheck, Printer, Send } from "lucide-react";
 import { fmtDate, kwDay } from "@/lib/format";
 import { clock } from "@/lib/sila/env";
-import { financedBy, actName, actTo, adviceTotal, payByOf, awaitingOriginals, requestName, answersCall, bankCalls, DISPOSAL, dueFrom, examineBy, importerAsk, instructionWhat, maturityOf, bankOpen, nextActs, presentBy, SHORT, shortDue, shortList, shortOwed, tenorText, unpaidAdvice, unpaidInstruction } from "@/lib/sila/bank";
+import { financedBy, actName, actTo, adviceTotal, payByOf, awaitingOriginals, requestName, answersCall, bankCalls, DISPOSAL, dueFrom, examineBy, importerAsk, instructionWhat, maturityOf, bankOpen, nextActs, presentBy, SHORT, shortDue, shortList, shortOwed, tenorText, unpaidAdvice, unpaidInstruction, eucp } from "@/lib/sila/bank";
 import { docAs, docOn } from "@/lib/sila/catalog";
 import { collectingOf, docOf, isOpen, orderBill } from "@/lib/sila/engine";
 import { certsToBank } from "@/lib/sila/originals";
@@ -167,15 +167,24 @@ export function SendOriginalsForm({ s, me, set }: { s: Shipment; me: Me; set: Ba
   const bank = L(me.st.orgs[set.to ?? ""]?.short ?? { en: "", ar: "" }), by = s.payment === "lc" ? presentBy(me.st, s) : undefined;
   // (what the collecting bank advised it lacks, URC 522 Art. 12(a))
   const owed = shortOwed(set);
-  return (
-    <div id="set-originals" className="border-t border-line px-5 py-4">
-      <h3 className="text-[13.5px] font-semibold">{owed ? tx(`Send ${bank} what it lacks`, `أرسلوا إلى ${bank} ما ينقصه`) : tx(`Send the originals to ${bank}`, `أرسلوا الأصول إلى ${bank}`)}</h3>
-      <p className="mt-0.5 text-[12.5px] text-muted">{owed ? L(shortList(me.st, s, set)) : s.payment === "lc" ? tx(`It examines the originals${by ? `, which must reach it by ${fmtDate(by, "en")}` : ""}.`, `يفحص الأصول${by ? `، ويجب أن تصله بحلول ${fmtDate(by, "ar")}` : ""}.`) : tx("It presents the originals to the importer.", "يقدّم الأصول إلى المستورد.")}</p>
+  const fields = <>
       <div className="mt-3 grid max-w-lg gap-3 sm:grid-cols-2">
         <div><label className={label} htmlFor={`oc-${set.id}`}>{tx("Courier", "شركة البريد")}</label><input id={`oc-${set.id}`} value={courier} maxLength={80} onChange={(e) => setCourier(e.target.value)} className={field} /></div>
         <div><label className={label} htmlFor={`ot-${set.id}`}>{tx("Tracking number", "رقم التتبع")}</label><input id={`ot-${set.id}`} value={ref} maxLength={80} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr")} /></div>
       </div>
-      <button disabled={!courier.trim()} onClick={() => sendSetOriginals(me.actor, s.id, set.id, courier.trim(), ref.trim())} className={cx(btn.primary, "mt-3")}>{tx("Record sending them", "سجّلوا الإرسال")}</button>
+      <button disabled={!courier.trim()} onClick={() => sendSetOriginals(me.actor, s.id, set.id, courier.trim(), ref.trim())} className={cx(btn.primary, "mt-3")}>{tx("Record sending them", "سجّلوا الإرسال")}</button></>;
+  // under eUCP the documents in Sila are the presentation: paper beside them is the seller's choice, folded away
+  if (!owed && s.payment === "lc" && eucp(me.st, s)) return (
+    <details id="set-originals" className="border-t border-line px-5 py-4">
+      <summary className="cursor-pointer text-[13px] font-medium text-accent-text">{tx(`Also sending paper originals to ${bank}?`, `هل ترسلون أصولاً ورقية إلى ${bank} أيضاً؟`)}</summary>
+      <p className="mt-2 text-[12.5px] text-muted">{tx("Under eUCP the documents presented here are the presentation, and the bank examines them without waiting for paper. If the credit also asks for paper originals, send them by courier and record it here.", "بموجب eUCP تُعدّ المستندات المقدّمة هنا هي التقديم، ويفحصها البنك دون انتظار أصول ورقية. وإن طلب الاعتماد أصولاً ورقية أيضاً فأرسلوها بالبريد السريع وسجّلوا ذلك هنا.")}</p>
+      {fields}
+    </details>);
+  return (
+    <div id="set-originals" className="border-t border-line px-5 py-4">
+      <h3 className="text-[13.5px] font-semibold">{owed ? tx(`Send ${bank} what it lacks`, `أرسلوا إلى ${bank} ما ينقصه`) : tx(`Send the originals to ${bank}`, `أرسلوا الأصول إلى ${bank}`)}</h3>
+      <p className="mt-0.5 text-[12.5px] text-muted">{owed ? L(shortList(me.st, s, set)) : s.payment === "lc" ? tx(`It examines the originals${by ? `, which must reach it by ${fmtDate(by, "en")}` : ""}.`, `يفحص الأصول${by ? `، ويجب أن تصله بحلول ${fmtDate(by, "ar")}` : ""}.`) : tx("It presents the originals to the importer.", "يقدّم الأصول إلى المستورد.")}</p>
+      {fields}
     </div>
   );
 }
@@ -188,12 +197,12 @@ function ReceiveOriginalsForm({ s, me, set }: { s: Shipment; me: Me; set: BankSe
   // a collecting bank checks the documents against the collection instruction's list, and names any missing or other
   // than listed (URC 522 Art. 12(a)); the rest are received as listed
   const [how, setHow] = useState<Record<string, Short | "">>({});
-  const later = shortDue(set), listing = s.payment === "cad" && !later;
+  const later = shortDue(set), listing = s.payment === "cad" && !later, paper = s.payment === "lc" && eucp(me.st, s);
   const short = Object.entries(how).filter(([, v]) => !!v).map(([doc, v]) => ({ doc, how: v as Short }));
   return (
     <div className="border-t border-line px-5 py-4">
-      <h3 className="text-[13.5px] font-semibold">{later ? tx("Record the documents you advised of received", "سجّلوا استلام المستندات التي أبلغتم عنها") : tx("Record the originals received", "سجّلوا استلام الأصول")}</h3>
-      <p className="mt-0.5 text-[12.5px] text-muted">{later ? L(shortList(me.st, s, set, false)) : s.payment === "lc" ? tx("You examine them within five banking days of receipt.", "وتفحصونها خلال خمسة أيام عمل مصرفية من استلامها.") : tx("Then present them to the importer.", "ثم قدّموها إلى المستورد.")}</p>
+      <h3 className="text-[13.5px] font-semibold">{later ? tx("Record the documents you advised of received", "سجّلوا استلام المستندات التي أبلغتم عنها") : paper ? tx("Record the paper originals received", "سجّلوا استلام الأصول الورقية") : tx("Record the originals received", "سجّلوا استلام الأصول")}</h3>
+      <p className="mt-0.5 text-[12.5px] text-muted">{later ? L(shortList(me.st, s, set, false)) : paper ? tx("The seller sent them beside the documents presented here under eUCP. Your examination doesn't wait for them.", "أرسلها البائع إلى جانب المستندات المقدّمة هنا بموجب eUCP، ولا ينتظرها فحصكم.") : s.payment === "lc" ? tx("You examine them within five banking days of receipt.", "وتفحصونها خلال خمسة أيام عمل مصرفية من استلامها.") : tx("Then present them to the importer.", "ثم قدّموها إلى المستورد.")}</p>
       {listing && <details className="mt-3 max-w-lg">
         <summary className="cursor-pointer text-[12.5px] font-medium text-accent">{tx("Not all as the collection instruction lists them", "ليست كلها كما تذكرها تعليمات التحصيل")}</summary>
         <ul className="mt-2 divide-y divide-line rounded-md border border-line">

@@ -183,14 +183,25 @@ describe("a presentation", () => {
     const x = st.bankSets!.find((y) => y.id === e)!;
     expect(x.received?.at).toBe(x.presentedAt);
     expect(examineBy(x)).toBeDefined();
-    expect(canSendSetOriginals(st, file(), seller, x)).toBe(false);
-    expect(canReceiveOriginals(st, file(), bank, x)).toBe(false);
     expect(planOf("siam")?.title ?? "").not.toMatch(/originals/i);
     expect(nextActs(file(), x, st.bankSets).length).toBeGreaterThan(0);
     // the paper bills the port needs go from the seller to the importer direct, not through the bank
     const owed = originalsOwed(st, file());
     expect(owed?.to).toBe(file().importer);
     expect(owed?.how).toBe("courier");
+    // hybrid (owner, 5 Nov): the seller may still send paper originals to the bank beside the presentation; nothing
+    // waits on them, and the bank records them received apart from the documents it already has
+    expect(canReceiveOriginals(st, file(), bank, x)).toBe(false);
+    expect(canSendSetOriginals(st, file(), seller, x)).toBe(true);
+    const received = x.received!.at;
+    COMMANDS.sendSetOriginals(st, seller, FILE, e, "DHL", "DHL-123");
+    expect(canSendSetOriginals(st, file(), seller, x)).toBe(false);
+    expect(originalsOwed(st, file())?.to).toBe(file().bank);
+    expect(canReceiveOriginals(st, file(), bank, x)).toBe(true);
+    COMMANDS.receiveOriginals(st, bank, FILE, e, "QB-PAPER-1");
+    expect(x.paperIn?.ref).toBe("QB-PAPER-1");
+    expect(x.received?.at).toBe(received);
+    expect(canReceiveOriginals(st, file(), bank, x)).toBe(false);
   });
 
   it("under eUCP the bank waits for no certificate on paper: an agency's originals go to the importer direct, by road with the truck", () => {

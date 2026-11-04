@@ -13,7 +13,7 @@ export { ORIGINAL_CERTS };
  * through the banks under a credit or a collection, with the documents (bank-set); by road, with the truck. `from`: who
  * holds them, the bill's sender.
  */
-export function originalsOwed(st: Pick<State, "docs">, s: Shipment, by?: string): { bills: boolean; certs: DocType[]; how: "courier" | "bank" | "truck"; to: string; from: string } | undefined {
+export function originalsOwed(st: Pick<State, "docs"> & Partial<Pick<State, "bankSets">>, s: Shipment, by?: string): { bills: boolean; certs: DocType[]; how: "courier" | "bank" | "truck"; to: string; from: string } | undefined {
   // another supplier on the file sends the original certificates it sent itself, to the importer, once the goods are
   // shipped (its deal is outside the file's terms: never through the banks)
   if (by && s.suppliers?.includes(by)) {
@@ -42,8 +42,10 @@ export function originalsOwed(st: Pick<State, "docs">, s: Shipment, by?: string)
   // bank, which releases them against payment or acceptance (a collection carries the seller's certificates with its
   // documents). A bill its sender sends otherwise (a third original straight to the buyer, as a credit may allow), and a
   // certificate the credit doesn't call for (the bank disregards it, UCP 600 Art. 14(g)), go to the importer direct
-  // (under an eUCP credit nothing goes to the bank on paper: the bills and the certificates go to the importer direct)
-  if (s.payment === "lc" && eucp(st, s)) return { bills, certs, how: s.mode === "land" && !(bills && s.multimodal) ? "truck" : "courier", to: s.importer, from: bills ? holder! : certFrom(certs) };
+  // (under an eUCP credit the bank waits for no paper: the bills and the certificates go to the importer direct, unless
+  // the seller sent paper originals to the bank beside the presentation, where they go through it as under UCP 600)
+  const viaBank = (st.bankSets ?? []).some((x) => x.shipment === s.id && x.to === s.bank && !x.replacedBy && !!x.originalsSent);
+  if (s.payment === "lc" && eucp(st, s) && !viaBank) return { bills, certs, how: s.mode === "land" && !(bills && s.multimodal) ? "truck" : "courier", to: s.importer, from: bills ? holder! : certFrom(certs) };
   if ((s.payment === "lc" || s.payment === "cad") && s.bank) {
     const calls = bankCalls(st, s), direct = certs.filter((t) => !calls.includes(t)), bill2 = bills && s.originals!.how !== "bank";
     if (!bill2 && !direct.length) return { bills, certs, how: "bank", to: s.bank, from: bills ? holder! : certFrom(certs) };
@@ -53,7 +55,7 @@ export function originalsOwed(st: Pick<State, "docs">, s: Shipment, by?: string)
 }
 
 /** The originals `org` sends: another supplier its own certificates, anyone else the file's (the bills and the rest). */
-export const originalsFor = (st: Pick<State, "docs">, s: Shipment, org: string) => originalsOwed(st, s, org);
+export const originalsFor = (st: Pick<State, "docs"> & Partial<Pick<State, "bankSets">>, s: Shipment, org: string) => originalsOwed(st, s, org);
 /** Whether `org` recorded sending its originals. */
 export const originalsSentBy = (s: Shipment, org: string) => (s.suppliers?.includes(org) ? s.originalsSentBy?.[org] : s.originalsSent);
 
