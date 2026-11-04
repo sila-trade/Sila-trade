@@ -390,7 +390,7 @@ export function againstTerms(st: Pick<State, "docs"> & Partial<Pick<State, "orgs
     rows.push({ label: b("Consignee the credit asks for", "المرسل إليه الذي يطلبه الاعتماد"), ok,
       detail: ok ? b(`${upperFirst(want.en)}, as ${k.ref} asks`, `${want.ar}، كما يطلب ${k.ref}`)
         : ok === false ? b(`${k.ref} asks for the ${lowerFirst(doc.en)} ${want.en}; it is made out ${has?.en ?? ""}. The bank may refuse it: a corrected ${lowerFirst(doc.en)}, or an amendment to the credit, settles it`,
-          `يطلب ${k.ref} أن يكون ${doc.ar} ${want.ar}، وهو صادر ${has?.ar ?? ""}. وقد يرفضه البنك: ويسوّي ذلك ${doc.ar} مصحَّح أو تعديل على الاعتماد`)
+          `يطلب ${k.ref} أن يكون ${doc.ar} ${want.ar}، وهو صادر ${has?.ar ?? ""}. وقد يرفضه البنك، ويسوّي ذلك تصحيح ${doc.ar} أو تعديل الاعتماد`)
         : !tr.consignee ? b(`${k.ref} asks for the ${lowerFirst(doc.en)} ${want.en}; the ${lowerFirst(doc.en)} doesn't say whom it is made out to here`, `يطلب ${k.ref} أن يكون ${doc.ar} ${want.ar}، ولا يذكر ${doc.ar} هنا لمن صدر`)
         : b(`${k.ref} asks for the ${lowerFirst(doc.en)} ${want.en}: the bank checks it`, `يطلب ${k.ref} أن يكون ${doc.ar} ${want.ar}: ويتحقق البنك من ذلك`), docs: [tr.id] });
   }
