@@ -35,13 +35,14 @@ export function usePlatforms(): Platform[] {
   return platforms;
 }
 
-/** Sila's own code among eBL platforms (live, once eBL interop is open), under which its companies receive eBLs. */
+/** Sila's own code among eBL platforms (live, once eBL interop is open), under which its companies receive eBLs: asked
+ * of the members' route, which answers whether interop is on or not (the public key route is there only when it is). */
 export function useSilaPlatform(): string | null {
   const [code, setCode] = useState<string | null>(null);
   useEffect(() => {
     if (!LIVE) return;
     let live = true;
-    api<{ platform?: string }>("GET", "/api/dcsa/jwks").then((r) => { if (live) setCode(r.platform ?? null); }).catch(() => {});
+    api<{ platform?: string | null }>("GET", "/api/dcsa/platforms").then((r) => { if (live) setCode(r.platform ?? null); }).catch(() => {});
     return () => { live = false; };
   }, []);
   return code;

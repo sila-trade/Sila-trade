@@ -98,10 +98,10 @@ export function dcsaRoutes(app: FastifyInstance, pool: Pool, config: Config, ctx
     return { platform: c.platform, keys: [c.signer.publicJwk] };
   });
 
-  /** The platforms an eBL can be sent to. */
+  /** The platforms an eBL can be sent to, and Sila's own code among them (none while interop is off or set aside). */
   route("GET", "/api/dcsa/platforms", async (req) => {
     await member(req);
-    return { platforms: ctx ? await platforms(pool) : [] };
+    return { platforms: ctx ? await platforms(pool) : [], platform: ctx?.platform ?? null };
   });
 
   /** What an eBL still needs before it can leave Sila (only its holder asks). */
