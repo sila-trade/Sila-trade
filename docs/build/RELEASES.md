@@ -4,12 +4,12 @@ Two platforms since 2 November. **Production** (`sila-trading.com`) runs `main`;
 runs `sila-redesign`; work collects on the work branch first. This page says what each one runs and what waits, and is
 updated with every release.
 
-## Now (3 November, after batch I reaches Test)
+## Now (4 November, after batch J reaches Test)
 
 | | Branch | Commit live | What it carries |
 |---|---|---|---|
 | **Production** | `main` (at 17797596) | 17797596 (app); sign-in 90c77dda | Test's version: batches A–E (the Russian site and language menu, the link card, D56–D65, the Arabic sweep, search engines) |
-| **Test** | `sila-redesign` | 448f8bc2 (app); sign-in 90c77dda | Production's code + batches F, G, H and I |
+| **Test** | `sila-redesign` | d31a4620 (app); sign-in 90c77dda | Production's code + batches F, G, H, I and J |
 | **Work branch** | `wip/library-2026-10-30` | (not deployed) | Test's |
 
 ## Waiting for Production, in order
@@ -20,6 +20,7 @@ updated with every release.
 | G | 542db134 | The eBL's history says "handed over" from the holder it was made out to; a possible name match on a sanctions list is for Sila's reviewer alone, and only a suspension holds a company; Sila's team opens a line's or agent's account by adding its first person, as for a bank; Sila's eBL Rulebook 1.0 (its page, and accepted by the signature at a company's first eBL act); the importer's eBL surrender leads after arrival; presenting documents with the eBL is one signed act; an eBL amendment can be declined by its issuer or withdrawn by the holder; a supplier's bank accounts, several, each verified from its bank's letter, one named per file, a collection's proceeds to a verified one (owner, 2–3 Nov). Test fixes after run 211: the screening test, the walks' insurance cover date, the live suite's button name | run 212 (211 failed on three tests, fixed) | 3 Nov | no |
 | H | 1b8c2529 | The overnight runs and audit (RUN-PLAN D67–D86): Murabaha in practice's order (the sale offered once the bank holds the bill, a request for payment after honouring, the release only after the sale, the financing told to every party, "still with your bank" only once presented); a provider's sending limit holds the e-mail queue until the time it names, spending no tries; documents named by their file (a Murabaha contract, a trust receipt, a request for acceptance) on the verify page; PDF names in Turkish, Polish or Czech letters, "Presented to", long numbers; Arabic agreement in e-mails and screens; a credit read from its SWIFT MT700/MT707 print; the amendment steps' wording; "1 document"; the bank's step to open its account to receive an eBL | run 215 | 3 Nov | no |
 | I | 448f8bc2 | The owner's decisions of 3 November (O1–O15, docs/build/RUN-PLAN.md): brokers invite only, a broker opens no shipment for a client; every screen shows the exact current status with the open requests on it (O13); every party's step, the check sentences, the notices and e-mails rewritten to plain sentences in English and Arabic, without semicolons or legal references; financing fixed at opening, the Murabaha order subject to the bank, the bank's letter kept between importer and bank, another bank after a decline, goods collected as the bank's agent under a guarantee, times on the viewer's clock; a paper bill endorsed only once the bank holds it, the insurance line, 10 rows a page, the surrender card, the bank space; D87–D90 | run 221 (217 and 219 failed on live checks still reading the old sentences, fixed) | 3 Nov | no |
+| J | d31a4620 | The by-hand runs R4 and R5 (RUN-PLAN D108–D128): Murabaha chosen in the new-shipment wizard and its key facts, a further shipment under the same credit, presenting again after a refusal, the proforma's autofill, the declaration step on GCC goods and the broker's sheet; the collecting bank's own reference when it takes a collection on; the collection instruction's and terms' sentences; the line records the day the goods went on board when it issues an eBL; a bank named for a collection decides its financing first; Murabaha and the trust receipt under a collection against payment, never under one against acceptance; the importer is not asked for the eBL title the financing bank holds | run 227 (223 failed on two catalogue messages, 225 on the eBL issue's day on board in the server's command list; both fixed) | 4 Nov | no |
 
 Each batch includes the ones above it. Production takes one commit, never a mix.
 
