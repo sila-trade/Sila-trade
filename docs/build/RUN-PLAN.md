@@ -234,6 +234,7 @@ Numbered on from D66. Each: the run, what happened, the rule, the fix, its state
 | D155 | R8, the importer's MT103 | The reader took only its number and date: the currency, the amount and the account paid into, which its form asks and the check against the proforma uses, were never asked of it | The reader reads them (32A, 59); the sender confirms as for any field | fixed on the work branch |
 | D156 | R8, the line's eBL draft (SF-26-01126) | A volume the line hadn't stated showed as 0 in the form and printed as 0 m³ on the bill | Left blank until stated, as the DCSA record already leaves it out | fixed on the work branch |
 | D157 | R8, the line issuing a straight eBL | The signing window and the issued bill called it an "eBL to order", and the window said it went to the consignee, though Sila issues every eBL to its shipper | Named a straight eBL (its line in the choice says it passes by hand-over); the window names the shipper it is issued to | fixed on the work branch |
+| D158 | R8, the seller holding a straight eBL, paid in advance | "You were paid in advance, so endorse the eBL to Hawally": D134 chose the verb by the eBL's form only under a credit or a collection | The same verb as the eBL card under advance payment and open account too: transfer a straight eBL, hand over one to a named party's order, endorse the rest | fixed on the work branch |
 
 ## Questions for the owner, answered from practice (3 Nov, night)
 

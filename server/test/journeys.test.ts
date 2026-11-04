@@ -3570,6 +3570,11 @@ on("paths")("the eBL's paths that go wrong", () => {
     now = ETD + DAY;
     COMMANDS.issueBl(st, actor("pearl"), id, "ebl", true, "gma");
     expect(ebl()?.ebl?.form).toBe("straight");
+    // (its step says so too, whatever the payment, once its documents are in: D158)
+    for (const i of file().checklist.filter((x) => x.owner === "ningbo" && !x.doc)) submit(i.key);
+    expect(titleOf("ningbo")).toBe("Pass the eBL on");
+    expect(bodyOf("ningbo")).toMatch(/Transfer the eBL to Gulf Horizon Trading\.$/);
+    expect(bodyOf("ningbo")).not.toMatch(/ndorse/);
     COMMANDS.endorseEbl(st, actor("ningbo"), id, ebl()!.id, true);
     expect(ebl()?.ebl?.holder).toBe("gulf");
     const said = st.notices.filter((x) => x.href.includes(id) || x.title.en.includes(id)).map((x) => x.title.en);

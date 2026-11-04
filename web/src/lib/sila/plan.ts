@@ -868,16 +868,20 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     if (bank && !eblReady(st, bank)) return { tone: "wait", title: tx(`Waiting for ${owns(name(bank))} account on Sila`, `بانتظار حساب ${name(bank)} في صلة`),
       body: tx(`An eBL passes only between verified companies. You pass it to ${name(bank)} once Sila's team has opened its account.`, `لا ينتقل سند الشحن الإلكتروني إلا بين شركات موثّقة. تنقلونه إلى ${name(bank)} بعد أن يفتح فريق صلة حسابه.`),
       primary: { kind: "link", href: "/trade/#titles", label: tx("Open the eBL", "افتحوا سند الشحن") } };
+    // the card's own verb (title-pass.tsx): a straight eBL is transferred, a bill to a named party's order goes to that
+    // party by hand, and from there it is endorsed
+    const how = title?.ebl?.form === "straight" ? "transfer" : title?.ebl && byHand(title.ebl, title.consignee) ? "hand" : "endorse";
+    const pass = (en: string, ar: string) => ({
+      transfer: { en: `transfer the eBL to ${en}`, ar: `انقلوا سند الشحن إلى ${ar}` },
+      hand: { en: `hand the eBL over to ${en}`, ar: `سلّموا سند الشحن إلى ${ar}` },
+      endorse: { en: `endorse the eBL to ${en}`, ar: `ظهّروا سند الشحن إلى ${ar}` } })[how];
+    const imp = pass(name(s.importer), name(s.importer));
     return { tone: "do", title: tx("Pass the eBL on", "انقلوا سند الشحن الإلكتروني"),
       body: s.payment === "lc" || s.payment === "cad"
-        // the card's own verb (title-pass.tsx): a straight eBL is transferred, a bill to a named party's order goes to
-        // that party by hand, and from there it is endorsed
-        ? (title?.ebl?.form === "straight" ? tx(`Transfer it to ${bank ? name(bank) : "the bank"} with your documents.`, `انقلوه إلى ${bank ? name(bank) : "البنك"} مع مستنداتكم.`)
-          : title?.ebl && byHand(title.ebl, title.consignee) ? tx(`Hand it over to ${bank ? name(bank) : "the bank"} with your documents.`, `سلّموه إلى ${bank ? name(bank) : "البنك"} مع مستنداتكم.`)
-          : tx(`Endorse it to ${bank ? name(bank) : "the bank"} with your documents.`, `ظهّروه إلى ${bank ? name(bank) : "البنك"} مع مستنداتكم.`))
+        ? (() => { const v = pass(bank ? name(bank) : "the bank", bank ? name(bank) : "البنك"); return tx(`${upperFirst(v.en)} with your documents.`, `${v.ar} مع مستنداتكم.`); })()
         : s.payment === "advance"
-          ? tx(`You were paid in advance, so endorse the eBL to ${name(s.importer)}.`, `دُفع لكم مقدّماً، فظهّروا سند الشحن إلى ${name(s.importer)}.`)
-          : tx(`On open account, title passes to ${name(s.importer)} with your documents, and it pays on the date you agreed. Endorse the eBL to ${name(s.importer)}.`, `في الحساب المفتوح تنتقل الملكية إلى ${name(s.importer)} مع مستنداتكم، ويدفع المستورد في الموعد المتفق عليه. ظهّروا سند الشحن إلى ${name(s.importer)}.`),
+          ? tx(`You were paid in advance, so ${imp.en}.`, `دُفع لكم مقدّماً، ف${imp.ar}.`)
+          : tx(`On open account, title passes to ${name(s.importer)} with your documents, and it pays on the date you agreed. ${upperFirst(imp.en)}.`, `في الحساب المفتوح تنتقل الملكية إلى ${name(s.importer)} مع مستنداتكم، ويدفع المستورد في الموعد المتفق عليه. ${imp.ar}.`),
       primary: { kind: "link", href: "/trade/#titles", label: tx("Open the eBL", "افتحوا سند الشحن") } };
   };
   // the seller's set at the buyer's bank, from its presentation to the bank's last act on it (it runs past the
