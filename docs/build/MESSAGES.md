@@ -225,14 +225,13 @@ for the file's particulars.
 | The document you asked for is in | وصل المستند الذي طلبتموه | notice only |
 | Your question was answered | أُجيب عن سؤالكم | notice only |
 
-## To the forwarder (57)
+## To the forwarder (56)
 
 | English | Arabic | E-mail |
 |---|---|---|
 | {n} overdue on {file} | {n} متأخر في {file} | reminder |
 | {name} asks you to arrange the customs clearance | تطلب {name} أن ترتّبوا التخليص الجمركي | notice only |
 | {name} asks you to arrange the customs clearance · {file} | تطلب {name} أن ترتّبوا التخليص الجمركي · {file} | clearance_asked |
-| {name} confirmed the balance arrived: send the originals · {file} | أكّدت {name} وصول الرصيد: أرسلوا الأصول · {file} | update |
 | {name} declined the order · {file} | اعتذرت {name} عن الطلب · {file} | correction, decision |
 | {name} gave its release · {file} | أعطى {name} إفراجه · {file} | update |
 | {name} had the bill of lading released by telex · {file} | طلبت {name} الإفراج البرقي عن بوليصة الشحن · {file} | update |
@@ -293,7 +292,7 @@ for the file's particulars.
 |---|---|---|
 | {name} asks you to send its documents · {file} | تطلب منكم {name} إرسال مستنداتها · {file} | documents_asked |
 
-## To the importer (210)
+## To the importer (209)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -326,7 +325,6 @@ for the file's particulars.
 | {name} asks you to pay USD {n}{ref} for {name}'s documents · {file} | يطلب {name} سداد USD {n}{ref} مقابل مستندات {name} · {file} | presented |
 | {name} asks you to pay USD {ref} for {name}' documents · {file} | يطلب {name} سداد USD {ref} مقابل مستندات {name} · {file} | presented |
 | {name} asks you to pay USD {ref} for {name}'s documents · {file} | يطلب {name} سداد USD {ref} مقابل مستندات {name} · {file} | presented |
-| {name} confirmed your balance arrived · {file} | أكّدت {name} وصول رصيدكم · {file} | update |
 | {name} confirmed your payment arrived · {file} | أكّدت {name} وصول دفعتكم · {file} | update |
 | {name} couldn't verify {name} | تعذّر على {name} توثيق {name} | notice only |
 | {name} couldn't verify {name} · {file} | تعذّر على {name} توثيق {name} · {file} | update |
@@ -559,11 +557,10 @@ for the file's particulars.
 | The accepted draft fell due on {date} · {file} | استحقت الكمبيالة المقبولة في {date} · {file} | bank_act |
 | You hold the eBL · {file} | لديكم البوليصة الإلكترونية · {file} | bank, ebl |
 
-## To the line (11)
+## To the line (10)
 
 | English | Arabic | E-mail |
 |---|---|---|
-| {name} confirmed the balance arrived: send the originals · {file} | أكّدت {name} وصول الرصيد: أرسلوا الأصول · {file} | update |
 | {name} sent the original bills of lading back · {file} | أعادت {name} أصول بوليصة الشحن · {file} | update |
 | Amendment asked on bill of lading {ref} | طُلب تعديل البوليصة {ref} | notice only |
 | Amendment asked on bill of lading {ref} · {file} | طُلب تعديل البوليصة {ref} · {file} | bill_of_lading |
@@ -575,7 +572,7 @@ for the file's particulars.
 | The goods changed: revise the draft bill of lading · {file} | تغيّرت البضاعة: عدّلوا مسودة بوليصة الشحن · {file} | bill_of_lading |
 | The goods changed: revise the draft sea waybill · {file} | تغيّرت البضاعة: عدّلوا مسودة البوليصة البحرية غير القابلة للتداول · {file} | bill_of_lading |
 
-## To the supplier (117)
+## To the supplier (115)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -613,8 +610,6 @@ for the file's particulars.
 | {name} needs your proforma invoice · {file} | {name} تطلب فاتورتكم المبدئية · {file} | documents_asked |
 | {name} paid against your proforma invoice | دفعت {name} بموجب فاتورتكم المبدئية | notice only |
 | {name} paid against your proforma invoice · {file} | دفعت {name} بموجب فاتورتكم المبدئية · {file} | paid |
-| {name} paid the balance | دفعت {name} الرصيد | notice only |
-| {name} paid the balance · {file} | دفعت {name} الرصيد · {file} | paid |
 | {name} received the originals · {file} | تسلّم {name} الأصول · {file} | update |
 | {name} received the originals it advised of · {file} | تسلّم {name} الأصول التي أبلغ عنها · {file} | update |
 | {name} refused the documents · {file} | رفض {name} المستندات · {file} | correction, presented |

@@ -1,6 +1,6 @@
 import { type Bi, arDaysOf, enDays, lowerFirst } from "../i18n";
 import { CARRIAGE_TYPES, DOC_GROUPS, docOn, incotermOf, ORIGINAL_CERTS, PAPER_TYPES, sellerCarries } from "./catalog";
-import { addDays, shippedOn, bankDocsFor, heldForBalance, collectingOf, creditBank, creditDoc, DAY, docOf, drawnElsewhere, insuranceAgainst, insuranceDoc, isDeclared, madeOutTo } from "./engine";
+import { addDays, shippedOn, bankDocsFor, collectingOf, creditBank, creditDoc, DAY, docOf, drawnElsewhere, insuranceAgainst, insuranceDoc, isDeclared, madeOutTo } from "./engine";
 import type { Advice, BankActKind, BankSet, Disposal, Doc, DocType, Shipment, Short, State } from "./types";
 import { fmtDate, kwDay, kwDays } from "../format";
 import { nowIso } from "./env";
@@ -721,8 +721,6 @@ export function titleNextNow(st: Pick<State, "orgs" | "bankSets">, s: Shipment, 
   // to the presenter is for documents refused (UCP 600 Art. 16), never once honoured (Art. 15)
   if (s.payment === "lc" && st.orgs[e.holder]?.kind === "bank" && (st.bankSets ?? []).some((x) => x.shipment === s.id && x.to === e.holder && !x.replacedBy && !x.declined
     && !!x.acts?.some((y) => y.kind === "complying" || y.kind === "paid" || y.kind === "released"))) steps = steps.filter((x) => x.kind !== "return");
-  // paid in part, the seller keeps the eBL until it confirms the balance reached it
-  if (e.holder === s.exporter && heldForBalance(s)) return steps.filter((x) => x.to !== s.importer);
   if (e.holder !== s.bank || (s.payment !== "lc" && s.payment !== "cad") || mayRelease(st, s, e.holder)) return steps;
   return steps.filter((x) => !(x.to === s.importer && x.kind === "endorse"));
 }

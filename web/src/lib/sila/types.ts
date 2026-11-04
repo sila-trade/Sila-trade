@@ -562,8 +562,8 @@ export type ChecklistItem = {
   rule?: string; // rule id it came from
   layer?: Layer; // which layer of the rules added it
   /** where it came from: the rules, the broker, a customs or agency question, the letter of credit (it calls for it),
-   * the importer's bank, which asked the importer for it through its link, or the sale's terms (the transfer for the
-   * balance after a deposit, between the importer and the seller: never what the declaration is made from) */
+   * the importer's bank, which asked the importer for it through its link, or the sale's terms (between the importer and
+   * the seller: never what the declaration is made from) */
   addedBy: "rules" | "broker" | "customs" | "credit" | "bank" | "terms" | "asked";
   /** a document beyond the law's, asked for by a company on the file (addedBy "asked"): who asked */
   asker?: string;
@@ -1014,19 +1014,6 @@ export type Shipment = {
   advanceSent?: { on: string; at: string; by: string };
   /** in the view of a party outside the sale: whether the file still waits for the seller to confirm the payment */
   advancePending?: boolean;
-  /**
-   * Paid in advance in part: what the seller asked before shipment has arrived and the rest is still owed, paid against
-   * a copy of the transport document. Set by the seller as it confirms the first payment, on its own word that a balance
-   * remains: the terms are the sale's and Sila holds no figure for them. The seller sends the original bills, has the
-   * bill released by telex or transfers the eBL once it confirms the balance reached its account (`balanceReceived`,
-   * the day it says it arrived).
-   */
-  balanceDue?: true;
-  balanceReceived?: { on: string; at: string; by: string };
-  /** Paid in part: the importer's own word that it has paid the balance, on the day it says, without a document. */
-  balanceSent?: { on: string; at: string; by: string };
-  /** in the view of a party outside the sale: whether the file still waits for the seller to confirm the balance */
-  balancePending?: boolean;
   /**
    * A further shipment under a letter of credit already on another file, which allows partial shipments (UCP 600 Art.
    * 31 a): the file opens with the importer's copy of that credit and no proforma of its own (the sale's is on the

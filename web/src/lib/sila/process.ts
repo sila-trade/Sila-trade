@@ -1,7 +1,7 @@
 import { type Bi, lowerFirst } from "../i18n";
 import { kwDay } from "../format";
 import { triggerText } from "./regulation/words";
-import { BALANCE, fromFiling, isActionable, isDeclared, isOpen, orderOf, preparable } from "./engine";
+import { fromFiling, isActionable, isDeclared, isOpen, orderOf, preparable } from "./engine";
 import { agencyNames, agencyRef } from "./tariff";
 import { GOODS, MODE, TRANSPORT_ITEMS } from "./catalog";
 import type { BankSet, ChecklistItem, ClearanceBy, Doc, DocType, Financing, Mode, Rule, Shipment } from "./types";
@@ -10,7 +10,7 @@ import { choicesOf, holds, ORDERS } from "./workflow/flows";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
-export type StepKey = "papers" | "order" | "proforma" | "credit" | "advance" | "supplier" | "asked" | "approvals" | "shipping" | "balance" | "payment" | "arrival" | "declaration";
+export type StepKey = "papers" | "order" | "proforma" | "credit" | "advance" | "supplier" | "asked" | "approvals" | "shipping" | "payment" | "arrival" | "declaration";
 export type StepState = "done" | "now" | "upcoming";
 /** One step of the import, in the order it happens: who acts, which documents belong to it, and where it stands. */
 /** `released`: the documents it holds are out (released, or against a draft accepted while it is still to pay): what
@@ -177,8 +177,7 @@ export function stepsOf(s: Shipment, now: number, creditIn = true, sets: Pick<Ba
     ...(permitsBefore ? [approvalsStep] : []),
     // (the importer applies for the credit, with the supplier's proforma, and its bank issues it)
     ...(after(credit).length ? [{ key: "credit" as const, who: [...new Set([s.importer, ...owners(after(credit).filter((i) => i.type !== "PROFORMA"))])], items: after(credit), state: docState(after(credit).filter((i) => !bankAsk(i))), when: firstDue(after(credit)) }] : []),
-    // (the balance after a deposit is a step of its own, once the goods have shipped)
-    ...(prepaid ? [{ key: "advance" as const, who: [s.exporter, s.importer], items: after(advance).filter((i) => i.key !== BALANCE), state: paying ? "now" as const : "done" as const, when: firstDue(after(advance).filter((i) => i.key !== BALANCE)) ?? s.createdAt }] : []),
+    ...(prepaid ? [{ key: "advance" as const, who: [s.exporter, s.importer], items: after(advance), state: paying ? "now" as const : "done" as const, when: firstDue(after(advance)) ?? s.createdAt }] : []),
     // under a credit the supplier is asked for the rest once the credit is in (what its bank asks the importer for
     // doesn't hold the supplier back)
     { key: "supplier", who: owners(supplier).length ? owners(supplier) : [s.exporter], items: supplier, state: held ? "upcoming" : docState(supplier), when: firstDue(supplier) ?? s.etd },
@@ -187,13 +186,6 @@ export function stepsOf(s: Shipment, now: number, creditIn = true, sets: Pick<Ba
   if (approvals.length && !permitsBefore) steps.push(approvalsStep);
   // (the carriage is booked once the deal stands, as the supplier is asked: held as it is)
   steps.push({ key: "shipping", who: owners(shipping).length ? owners(shipping) : [s.forwarder ?? s.exporter], items: shipping, state: held && docState(shipping) !== "done" ? "upcoming" : docState(shipping), when: s.etd });
-  // paid in advance in part: the balance against a copy of the transport document, once the goods have shipped; the
-  // seller lets the title go once it confirms the balance reached it
-  const balance = advance.filter((i) => i.key === BALANCE);
-  if (s.balanceDue || balance.length) {
-    const copy = shipping.some((i) => TRANSPORT.includes(i.type) && (!!i.doc || !!i.held));
-    steps.push({ key: "balance", who: [s.importer, s.exporter], items: balance, state: s.balanceReceived || filed ? "done" : copy ? "now" : "upcoming", when: s.balanceReceived?.at ?? firstDue(balance) });
-  }
   // under a credit or a collection, the money: the supplier presents the documents to the importer's bank once they are
   // in and the goods have shipped, and the bank decides (its own decision, recorded with its reference)
   if (s.payment === "lc" || s.payment === "cad") {
@@ -244,7 +236,6 @@ export function stepOfEvent(ev: string, steps: Pick<Step, "key" | "items">[]): S
   if (k === "in") return steps.find((x) => x.items.some((i) => i.type === v))?.key;
   if (ev === "credit:asked" || ev === "credit:in") return on("credit");
   if (ev === "advance:received") return on("advance");
-  if (ev === "balance:paid" || ev === "balance:received") return on("balance");
   if (k === "set" || k === "bank" || k === "terms" || ev === "importer:honoured") return on("payment");
   if (ev === "arrived" || ev === "guarantee" || ev === "bill:in") return on("arrival");
   if (ev === "broker:in") return on("papers");
@@ -254,7 +245,7 @@ export function stepOfEvent(ev: string, steps: Pick<Step, "key" | "items">[]): S
 
 /**
  * Which steps come after which on this file, by the trade's orders for its own choices (the payment, the collection's
- * terms, the mode, the bill, who books the carriage, a guarantee, a deposit, a file opened after the goods left): a step
+ * terms, the mode, the bill, who books the carriage, a guarantee, a file opened after the goods left): a step
  * follows every step an event of it must follow. (An order that would put two steps each before the other, one spanning
  * the other, leaves them to their dates.)
  */
@@ -342,13 +333,6 @@ export const STEP: Record<StepKey, { title: Bi; sea?: Bi; air?: Bi; land?: Bi; s
     land: b("The truck and the road consignment note", "الشاحنة وسند النقل البري"),
     detail: b("When the goods are loaded, the transport document is issued and comes into the file.", "عند تحميل البضاعة يصدر مستند النقل ويصل إلى الملف."),
   },
-  balance: {
-    title: b("Payment of the balance", "سداد الرصيد"),
-    detail: b("Once the goods have shipped, the importer pays the balance against a copy of the transport document and uploads the transfer confirmation; the supplier confirms here once it reaches its account.", "بعد شحن البضاعة يسدّد المستورد الرصيد مقابل نسخة من مستند النقل ويرفع تأكيد التحويل، ويؤكّد المورد هنا وصوله إلى حسابه."),
-    detailBy: {
-      sea: b("Once the goods have shipped, the importer pays the balance against a copy of the bill of lading and uploads the transfer confirmation; the supplier confirms here once it reaches its account, and lets the goods' title go: the original bills of lading, the telex release or the eBL.", "بعد شحن البضاعة يسدّد المستورد الرصيد مقابل نسخة من سند الشحن ويرفع تأكيد التحويل، ويؤكّد المورد هنا وصوله إلى حسابه، ثم يتخلّى عن سند ملكية البضاعة: أصول سند الشحن أو الإفراج البرقي أو سند الشحن الإلكتروني."),
-    },
-  },
   payment: {
     title: b("Payment under the letter of credit", "السداد بموجب الاعتماد المستندي"),
     detail: b("The documents the credit calls for reach the importer's bank as they come into the file, and are presented to it with the last one, after the goods ship (within the last day the credit allows). The bank checks them against the credit within five banking days: if they comply, it pays the supplier and charges the importer; if not, it asks the importer whether to accept them anyway. The decision is the bank's, recorded here with its reference.",
@@ -404,8 +388,6 @@ const COLLECTION = {
 const SUPPLIER_CREDIT = b("The supplier makes the invoice and the other documents the credit calls for as the credit words them, and sends them as they are ready, by the last day to present them under the credit (sooner where customs needs them before arrival). Each is checked against the others, and against the credit, as it arrives.", "يُعدّ المورد الفاتورة والمستندات الأخرى التي يطلبها الاعتماد وفق صيغته، ويرسلها عند جاهزيتها، في موعد أقصاه آخر يوم لتقديمها بموجب الاعتماد (أو قبله إن احتاجتها الجمارك قبل الوصول)، ويُطابَق كل منها مع البقية ومع الاعتماد فور وصوله.");
 /** On a file opened once the goods had shipped: the supplier's documents are for goods on their way. */
 const SUPPLIER_SHIPPED = b("The goods have shipped: the supplier sends the invoice it made for them, with the packing list and certificates the file asks for. Each is checked against the others as it arrives.", "شُحنت البضاعة: يرسل المورد الفاتورة التي أعدّها لها مع قائمة التعبئة والشهادات التي يطلبها الملف، ويُطابَق كل منها مع البقية فور وصوله.");
-/** Paid in advance in part: a deposit before shipment, the balance against a copy of the transport document. */
-const ADVANCE_DEPOSIT = b("Once the supplier accepts the order, its proforma invoice comes first, with the product's own papers, and the import permit the goods need is applied for with it. The importer pays the deposit against it through its bank and uploads the transfer confirmation; once the money reaches the supplier, it confirms here, then makes and ships the goods. The balance follows once they have shipped.", "بعد قبول المورد الطلب تأتي فاتورته المبدئية أولاً، مع أوراق المنتج، ويُطلب بموجبها إذن الاستيراد الذي تحتاجه البضاعة. ثم يدفع المستورد الدفعة المقدّمة بموجبها عبر بنكه ويرفع تأكيد التحويل، وبعد وصول المبلغ إلى المورد يؤكّد ذلك هنا، ثم يجهّز البضاعة ويشحنها. ويُسدَّد الرصيد بعد شحنها.");
 /** By sea on a paper bill, where the original the delivery order is issued against comes from: the importer's bank, through the banks; else by courier from the shipper. */
 const ARRIVAL_BANKS = b("When the goods arrive, the shipping agent issues the delivery order once its charges are paid and an original bill of lading is handed over: the importer's bank releases the originals against payment or acceptance, or its shipping guarantee stands in for one until then.", "عند وصول البضاعة يصدر الوكيل الملاحي إذن التسليم بعد دفع رسومه وتسليمه أصل سند الشحن: يفرج بنك المستورد عن الأصول مقابل السداد أو القبول، أو يقوم ضمانه الملاحي مقامها إلى حينه.");
 const ARRIVAL_COURIER = b("When the goods arrive, the shipping agent issues the delivery order once its charges are paid and an original bill of lading is handed over: the shipper sends the originals by courier, and one is handed in, endorsed by the importer.", "عند وصول البضاعة يصدر الوكيل الملاحي إذن التسليم بعد دفع رسومه وتسليمه أصل سند الشحن: يرسل الشاحن الأصول بالبريد السريع، ويُسلَّم أحدها مظهّراً من المستورد.");
@@ -426,15 +408,14 @@ export const stepTitle = (s: Pick<Shipment, "mode" | "billKind" | "payment"> & P
 /**
  * What happens in a step on a file, by its mode and its bill (a sea waybill has no original to hand over, an eBL is
  * surrendered in Sila, a paper bill's originals come through the banks or by courier), how it is paid for (a credit's
- * documents due by its presentation date, a deposit and its balance) and financed, who arranges the clearance, and
+ * documents due by its presentation date) and financed, who arranges the clearance, and
  * whether the goods had shipped when the file was opened.
  */
-export function stepDetail(s: Pick<Shipment, "mode" | "billKind" | "originals" | "payment"> & Partial<Pick<Shipment, "financing" | "clearance" | "shippedAtOpening" | "balanceDue" | "collection" | "multimodal">>, k: StepKey): Bi {
+export function stepDetail(s: Pick<Shipment, "mode" | "billKind" | "originals" | "payment"> & Partial<Pick<Shipment, "financing" | "clearance" | "shippedAtOpening" | "collection" | "multimodal">>, k: StepKey): Bi {
   const banks = s.payment === "lc" || s.payment === "cad";
   const base = (k === "payment" && s.payment === "cad" && ((s.collection && COLLECTION[s.collection]) || COLLECTION.detail)) || (k === "proforma" && s.payment === "advance" && PROFORMA_ADVANCE) || (k === "proforma" && s.payment === "cad" && PROFORMA_COLLECTION) || (k === "proforma" && s.payment === "open" && PROFORMA_DEAL)
     || (k === "papers" && s.clearance && PAPERS_ARRANGED[s.clearance.as]) || (k === "shipping" && s.multimodal && MULTIMODAL.detail)
     || (k === "supplier" && s.shippedAtOpening && SUPPLIER_SHIPPED) || (k === "supplier" && s.payment === "lc" && SUPPLIER_CREDIT)
-    || (k === "advance" && s.balanceDue && ADVANCE_DEPOSIT)
     || (s.mode === "sea" && k === "arrival" && ((s.billKind === "swb" && STEP[k].swb) || (s.originals?.how === "telex" && STEP[k].telex) || (s.billKind === "paper" && (banks ? ARRIVAL_BANKS : ARRIVAL_COURIER)) || (s.billKind === "ebl" && STEP[k].ebl)))
     || STEP[k].detailBy?.[s.mode] || STEP[k].detail;
   const financed = k === "payment" && s.financing ? FINANCED[s.financing.kind] : undefined;

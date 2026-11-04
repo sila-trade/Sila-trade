@@ -1,9 +1,9 @@
-// A deposit, then the balance against a copy of the bill of lading (docs/build/WORKFLOW-GAPS.md §5.2, row 10), from an
-// empty database: LED panels from China by sea, CIF, paid in advance in part. The supplier's proforma asks 30% before
-// shipment; the importer pays it and uploads the transfer confirmation; the supplier confirms it arrived and ships. Once
-// the bill of lading is in, the importer pays the balance against its copy; the supplier keeps the original bills until it
-// confirms the balance arrived, then sends them; the shipping agent issues the delivery order against one.
-// BASE=http://localhost:8080 node tests/e2e-live/balance.cjs
+// Paid in advance, by sea on a paper bill, from an empty database: LED panels from China, CIF. The importer pays what the
+// supplier's proforma asks and uploads the transfer confirmation; the supplier confirms the money arrived (only that:
+// whether more is owed later is the parties' own, the owner, 5 November) and ships. It sends the original bills by
+// courier; the goods arrive first, so the importer's bank's shipping guarantee stands in for them, and the agent issues
+// the delivery order against it, returning it once an original is handed in.
+// BASE=http://localhost:8080 node tests/e2e-live/advance-paper.cjs
 const { start, acceptOrder } = require("./lib.cjs");
 const { parties, PW } = require("./parties.cjs");
 
@@ -41,7 +41,7 @@ let t;
   const tok = (x, org) => x.requests.find((r) => r.shipment === fileId && r.to === org?.id)?.token;
   const sp = await page("supplier"); sp.link = tok(st, sup);
 
-  // ---- the deposit: the proforma asks 30% before shipment, in its own words. Sila holds no figure for it
+  // ---- the payment: what the proforma asks before shipment, in its own words. Sila holds no figure for it
   await t.proformaOnLink(sp, sp.link, "Liang Wei", { number: "BW-PI-26-0526", desc: "LED panel lights, 600 x 600 mm", hs: "940542000000", qty: 2400, unitPrice: 31, origin: "CN", bank: "Bank of China, Zhongshan Branch", bic: "BKCHCNBJ45A", account: ACCOUNT });
   await col.goto("about:blank"); await col.goto(`${B}/trade/shipment/?id=${fileId}`); await col.waitForTimeout(1800);
   { const step = await col.getByLabel("Next step").innerText().catch(() => "");
@@ -66,13 +66,13 @@ let t;
   };
   await transfer("Bank transfer confirmation", "BOC-MT103-26-0526", 22320);
   await sp.goto("about:blank"); await sp.goto(`${B}/request/?t=${sp.link}`); await sp.waitForTimeout(1800); await acceptOrder(sp);
-  // (the supplier's own word as it confirms: part of the price is still owed. No figure: the terms are the sale's)
+  // (the supplier confirms the money arrived, with the day, and nothing more: no figure, no balance)
   { const b = sp.getByRole("button", { name: /^Confirm the payment arrived$/ });
-    if (await b.count()) { await b.click(); await sp.waitForTimeout(300); await sp.locator("#payment").getByRole("button", { name: /^Part of the price is still owed$/ }).click(); await sp.waitForTimeout(1200); } }
-  st = await until(col, (x) => !!x.shipments.find((s) => s.id === fileId)?.balanceDue);
-  { const s1 = st.shipments.find((x) => x.id === fileId);
-    ok(s1?.balanceDue === true && s1?.checklist.some((i) => i.type === "SETTLE" && i.addedBy === "terms"),
-      `the supplier confirms the deposit arrived and says part of the price is still owed: the balance is on the file, with no figure (${JSON.stringify(s1?.balanceDue)})`); }
+    if (await b.count()) { await b.click(); await sp.waitForTimeout(300);
+      ok(!/still owed|whole price|balance/i.test(await sp.locator("#payment").innerText()), "the supplier is asked only the day the money arrived");
+      await sp.locator("#payment").getByRole("button", { name: /^Confirm$/ }).click(); await sp.waitForTimeout(1200); } }
+  st = await until(col, (x) => !!x.shipments.find((s) => s.id === fileId)?.advanceReceived);
+  ok(!!st.shipments.find((x) => x.id === fileId)?.advanceReceived, "the supplier confirms the payment arrived");
 
   // ---- the supplier ships: its documents, the bill of lading to the shipper's order, naming the agent at Shuwaikh
   const docOnLink = async (name, fill) => {
@@ -96,7 +96,7 @@ let t;
     for (const [sel, v] of [["#e-number", "OOLU2605261"], ["#e-date", day(-1)], ["#e-vessel", "OOCL GUANGZHOU"], ["#e-voyage", "026W"], ["#e-container", "OOLU2605268"], ["#e-packages", "400"], ["#e-grossKg", "8100"]]) if (await sp.locator(sel).count()) await sp.fill(sel, v);
     if (await sp.locator("#e-pol").count() && !(await sp.locator("#e-pol").inputValue()).trim()) await t.pickPort(sp, "Zhongshan").catch(() => {});
     if (await sp.locator("#e-pod").count()) await sp.selectOption("#e-pod", "shuwaikh").catch(() => {});
-    // (the seller keeps title until paid: to the shipper's order, endorsed to the buyer once the balance is in)
+    // (to the shipper's order, endorsed to the buyer)
     const order = await sp.locator("#e-consignee option").filter({ hasText: /^To order of the shipper/ }).first().getAttribute("value").catch(() => null);
     if (order) await sp.selectOption("#e-consignee", order);
     if (await sp.locator("#sail-containers").count() && !(await sp.locator("#sail-containers").inputValue())) await sp.fill("#sail-containers", "OOLU2605268");
@@ -109,47 +109,27 @@ let t;
   st = await until(col, (x) => { const s = x.shipments.find((y) => y.id === fileId); return s?.checklist.find((i) => i.type === "BL")?.state === "checked" && !!s.agent; }, 30000);
   ok(st.shipments.find((x) => x.id === fileId)?.checklist.find((i) => i.type === "BL")?.state === "checked", "the bill of lading is in, naming the agent at Shuwaikh");
 
-  // ---- the balance, against the copy of the bill: the originals wait for it
-  await sp.goto("about:blank"); await sp.goto(`${B}/request/?t=${sp.link}`); await sp.waitForTimeout(1800); await acceptOrder(sp);
-  { const card = await sp.locator("#originals").innerText().catch(() => "");
-    ok(/Once you confirm .* balance reached you/.test(card) && !(await sp.locator("#orig-courier").count()), `the supplier's originals wait for the balance (${card.split("\n").slice(0, 2).join(" / ")})`); }
-  await sp.screenshot({ path: `${t.OUT}/balance-1-supplier-waits.png`, fullPage: true });
+  // ---- the importer's documents go to its broker; the agent waits for an original bill to issue the delivery order
   await col.goto("about:blank"); await col.goto(`${B}/trade/shipment/?id=${fileId}`); await col.waitForTimeout(1800);
   // (the importer's documents to send on to its broker come first, where any are)
   await t.release(col, PW.colleague, fileId, [/^Customs/]);
-  await col.goto("about:blank"); await col.goto(`${B}/trade/shipment/?id=${fileId}`); await col.waitForTimeout(1800);
-  { const step = await col.getByLabel("Next step").innerText().catch(() => "");
-    ok(/Pay Zhongshan Brightway.* the balance/.test(step) && /Pay the balance against the copy of the bill of lading/.test(step) && /sends you the original bills of lading/.test(step) && !/USD [\d,]+/.test(step),
-      `the importer's step: pay the balance against the copy of the bill, no figure of Sila's (${step.split("\n").slice(0, 3).join(" / ")})`); }
-  await col.screenshot({ path: `${t.OUT}/balance-2-importer-pays.png`, fullPage: true });
-  await transfer("Transfer confirmation for the balance", "BOC-MT103-26-0527", 52080);
-  st = await until(col, (x) => x.shipments.find((s) => s.id === fileId)?.checks.some((c) => c.key === "transfer-balance"));
-  { const c = st.shipments.find((x) => x.id === fileId)?.checks.find((x) => x.key === "transfer-balance");
-    ok(c?.state === "pass", `the transfer for the balance matches the proforma: the balance, into its account (${c?.state}: ${c?.detail.en})`); }
-  // the agent can't issue the delivery order yet: no original to hand in
   const agentOrg = Object.values(st.orgs).find((o) => o.email === "do@gulfbridge-kw.example");
   const agentTok = st.requests.find((r) => r.shipment === fileId && r.to === agentOrg?.id)?.token;
   const ag = await page("agent"); ag.link = agentTok;
   await ag.goto(`${B}/request/?t=${agentTok}`); await ag.waitForTimeout(1800);
   ok(/Waiting for an original bill of lading/.test(await main(ag)), `the agent waits for an original bill (${(await main(ag)).split("\n").slice(4, 8).join(" / ")})`);
-  await ag.screenshot({ path: `${t.OUT}/balance-3-agent-waits.png`, fullPage: true });
+  await ag.screenshot({ path: `${t.OUT}/advance-paper-1-agent-waits.png`, fullPage: true });
 
-  // ---- the supplier confirms the balance arrived, and sends the originals
-  await sp.goto("about:blank"); await sp.goto(`${B}/request/?t=${sp.link}`); await sp.waitForTimeout(1800); await acceptOrder(sp);
-  { const b = sp.getByRole("button", { name: /^Confirm the balance arrived$/ });
-    ok(await b.count() > 0, `the supplier's link offers to confirm the balance arrived (${(await sp.locator("#balance").innerText().catch(() => "")).split("\n").slice(0, 2).join(" / ")})`);
-    if (await b.count()) { await b.first().click(); await sp.waitForTimeout(300); await sp.locator("#balance").getByRole("button", { name: /^Confirm$/ }).click(); await sp.waitForTimeout(1200); } }
-  st = await until(col, (x) => !!x.shipments.find((s) => s.id === fileId)?.balanceReceived);
-  ok(!!st.shipments.find((x) => x.id === fileId)?.balanceReceived, "the supplier confirms the balance reached its account");
+  // ---- the supplier sends the originals
   await sp.goto("about:blank"); await sp.goto(`${B}/request/?t=${sp.link}`); await sp.waitForTimeout(1800); await acceptOrder(sp);
   // (asked once: the step above names the act, the card below is the form; FINDINGS 28)
   { const x = await sp.locator("main").innerText(); const n = (x.match(/Send the originals to/g) ?? []).length; ok(n === 1, `the supplier is asked once to send the originals (${n} times)`); }
   if (await sp.locator("#orig-courier").count()) {
     await sp.fill("#orig-courier", "DHL Express"); await sp.fill("#orig-ref", "DHL-1726052605");
     await sp.locator("#originals").getByRole("button", { name: /^Record sending them$/ }).click(); await sp.waitForTimeout(1200);
-  } else ok(false, `the supplier has no originals to send once paid: ${(await sp.locator("#originals").innerText().catch(() => "no card"))}`);
+  } else ok(false, `the supplier has no originals to send: ${(await sp.locator("#originals").innerText().catch(() => "no card"))}`);
   st = await until(col, (x) => !!x.shipments.find((s) => s.id === fileId)?.originalsSent);
-  ok(st.shipments.find((x) => x.id === fileId)?.originalsSent?.courier === "DHL Express", "paid in full, the supplier sends the original bills of lading by courier");
+  ok(st.shipments.find((x) => x.id === fileId)?.originalsSent?.courier === "DHL Express", "the supplier sends the original bills of lading by courier");
 
   // ---- the goods are in before the originals (WORKFLOW-GAPS §5.2 row 12): the importer's bank's shipping guarantee
   await col.goto("about:blank"); await col.goto(`${B}/trade/shipment/?id=${fileId}`); await col.waitForTimeout(1800);
@@ -157,7 +137,7 @@ let t;
     ok(/Record the original bills of lading received/.test(step) && /sent them by DHL Express/.test(step), `the importer's step: record the original bills received once they come (${step.split("\n").slice(0, 3).join(" / ")})`); }
   const sgOffer = col.getByLabel("Next step").getByRole("button", { name: /^Record a shipping guarantee$/ });
   ok(await sgOffer.count() > 0, "the goods in and the originals still on their way, the importer may record its bank's shipping guarantee");
-  await col.screenshot({ path: `${t.OUT}/balance-4-originals-late.png`, fullPage: true });
+  await col.screenshot({ path: `${t.OUT}/advance-paper-2-originals-late.png`, fullPage: true });
   if (await sgOffer.count()) {
     await sgOffer.first().click(); await col.waitForTimeout(400);
     await col.fill("#sg-ref", "NBK-SG-26-0526");
@@ -193,7 +173,7 @@ let t;
   st = await until(col, (x) => !!x.shipments.find((s) => s.id === fileId)?.guarantee?.back);
   ok(!!st.shipments.find((x) => x.id === fileId)?.guarantee?.back, "an original goes to the agent, which returns the guarantee to the bank");
   await sp.goto("about:blank"); await sp.goto(`${B}/request/?t=${sp.link}`); await sp.waitForTimeout(1500); await acceptOrder(sp);
-  ok(/deposit arrived on .*, and the balance on/.test(await sp.locator("#balance").innerText().catch(() => "")), "the supplier's payment card closes to one line: the deposit and the balance, each with its day");
+  ok(/You confirmed .* payment arrived on /.test(await sp.locator("#payment").innerText().catch(() => "")), "the supplier's payment card closes to one line, with the day");
 
   await t.finish();
 })().catch(async (e) => { if (t) { console.log(t.out.join("\n")); } console.log("ERROR " + e.message); process.exit(1); });

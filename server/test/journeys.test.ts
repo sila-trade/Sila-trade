@@ -173,24 +173,24 @@ type CreditTerms = "plain" | "terms" | "eucp";
 /**
  * How the file is opened and who takes part, beyond what the opening carries: also whether the importer's bank works in
  * its account or from its link, whether the seller presents through its own bank (named by its e-mail), the credit's
- * and the collection's own terms, a deposit asked in advance rather than the whole price, the agent at arrival (on Sila,
+ * and the collection's own terms, the agent at arrival (on Sila,
  * from its link, or another the importer asks), and the line a supplier names (on Sila, or by its e-mail).
  */
 type Setup = { books: Books; broker: BrokerWay; supplier: "account" | "new"; release: "auto" | "hand"; share: boolean; dates: boolean;
   /** the bodies on Sila: the seeded desks, or every body (each only viewing: docs/build/MVP-PLAN.md §1) */
   agencies: "seed" | "all";
-  bank: "account" | "link"; sellerBank: boolean; credit: CreditTerms; collect: "plain" | "terms"; deposit: boolean; agent: "sila" | "link" | "asked"; line: "sila" | "email";
+  bank: "account" | "link"; sellerBank: boolean; credit: CreditTerms; collect: "plain" | "terms"; agent: "sila" | "link" | "asked"; line: "sila" | "email";
   /** the documents no rule requires that help the goods through: none asked, asked as the file opens, or later */
   optional: "none" | "opening" | "later";
   /** what the opening gives beyond the goods and the deal: where the goods leave from, the terms' place by its code, the
    * approximate value and the booking's reference */
   details: boolean };
 const SETUP: Setup = { books: "self", broker: "api", supplier: "account", release: "auto", share: true, dates: true, agencies: "seed",
-  bank: "account", sellerBank: false, credit: "plain", collect: "plain", deposit: false, agent: "sila", line: "sila", optional: "none", details: false };
+  bank: "account", sellerBank: false, credit: "plain", collect: "plain", agent: "sila", line: "sila", optional: "none", details: false };
 const DIMS = { pay: Object.keys(PAYS), term: TERMS, carriage: Object.keys(CARRIAGE), post: Object.keys(POSTS), goods: Object.keys(GOODS), seller: Object.keys(SELLERS),
   books: ["forwarder", "line", "self", "later"], broker: ["api", "signed", "invited", "later", "in-file", "known-in-file", "waits", "forwarder-names", "line-names", "supplier-names"], supplier: ["account", "new"], release: ["auto", "hand"],
   share: ["yes", "no"], dates: ["known", "later"], agencies: ["seed", "all"], bank: ["account", "link"], sellerBank: ["none", "named"], credit: ["plain", "terms", "eucp"],
-  collect: ["plain", "terms"], deposit: ["full", "part"], agent: ["sila", "link", "asked"], line: ["sila", "email"], optional: ["none", "opening", "later"], details: ["plain", "full"],
+  collect: ["plain", "terms"], agent: ["sila", "link", "asked"], line: ["sila", "email"], optional: ["none", "opening", "later"], details: ["plain", "full"],
   pace: [...TIMINGS, ...TURNS, ...FORMS_OF_BILL] };
 /** the paces a payment's parties may keep (the picked walks keep these) */
 const timingsOf = (pay: string): Pace[] => (pay === "dp" || pay === "da" ? ["as-told", "bank-late", "takes-late", "pays-late"] : pay === "lc" ? ["as-told", "pays-late"] : ["as-told"]);
@@ -384,13 +384,12 @@ const VALID: [string[], (c: Combo) => boolean][] = [
   // (a shipping guarantee stands in for an original bill of lading on paper, through the banks)
   [["pace", "carriage"], (c) => c.pace !== "shipping-guarantee" || c.carriage === "sea-paper"],
   // the banks' choices on files paid through them; a credit's own terms under a credit (eUCP with the eBL), a
-  // collection's under a collection, a deposit when paid in advance
+  // collection's under a collection
   [["bank", "pay"], (c) => c.bank === "account" || ["lc", "dp", "da"].includes(c.pay)],
   [["sellerBank", "pay"], (c) => c.sellerBank === "none" || ["lc", "dp", "da"].includes(c.pay)],
   [["credit", "pay"], (c) => c.credit === "plain" || c.pay === "lc"],
   [["credit", "carriage"], (c) => c.credit !== "eucp" || c.carriage === "sea-ebl"],
   [["collect", "pay"], (c) => c.collect === "plain" || c.pay === "dp" || c.pay === "da"],
-  [["deposit", "pay"], (c) => c.deposit === "full" || c.pay === "advance"],
   // an agent at arrival by sea or air; a line by e-mail only for a bill the line issues outside Sila
   [["agent", "carriage"], (c) => c.agent === "sila" || c.carriage.startsWith("sea") || c.carriage === "air"],
   [["line", "books", "carriage"], (c) => c.line === "sila" || (c.books === "line" && (c.carriage === "sea-paper" || c.carriage === "sea-swb"))],
@@ -405,7 +404,7 @@ function openingOf(c: Combo): [Partial<NewShipment>, Setup] {
   const full = c.details === "full" ? { locode: x.locode, ...(named ? { termsCode: named } : {}), value: 1000, transportRef: "BK-778120" } : {};
   return [{ ...PAYS[c.pay as Pay], ...CARRIAGE[c.carriage], post: c.post, exporter: x.exporter, country: x.country, from: x.from, incoterm: `${c.term} ${place}`, codes: GOODS[c.goods], ...full },
     { books: c.books as Books, broker: c.broker as BrokerWay, supplier: c.supplier as Setup["supplier"], release: c.release as Setup["release"], share: c.share === "yes", dates: c.dates === "known", agencies: c.agencies as Setup["agencies"],
-      bank: c.bank as Setup["bank"], sellerBank: c.sellerBank === "named", credit: c.credit as CreditTerms, collect: c.collect as Setup["collect"], deposit: c.deposit === "part", agent: c.agent as Setup["agent"], line: c.line as Setup["line"],
+      bank: c.bank as Setup["bank"], sellerBank: c.sellerBank === "named", credit: c.credit as CreditTerms, collect: c.collect as Setup["collect"], agent: c.agent as Setup["agent"], line: c.line as Setup["line"],
       optional: c.optional as Setup["optional"], details: c.details === "full" }];
 }
 // the picked walks, as combinations: what they meet counts toward the pairs
@@ -414,7 +413,7 @@ const PICKED: Record<Form, Omit<Combo, "pay" | "pace">> = {
   ebl: { term: "CIF", carriage: "sea-ebl", post: "shuwaikh", goods: "lamps", seller: "ningbo", books: "line" }, eblfob: { term: "FOB", carriage: "sea-ebl", post: "shuwaikh", goods: "rice", seller: "ningbo", books: "forwarder" },
   air: { term: "CIP", carriage: "air", post: "airport", goods: "routers", seller: "ningbo", books: "self" }, land: { term: "DAP", carriage: "land", post: "nuwaiseeb", goods: "biscuits", seller: "najd", books: "self" },
 };
-const PLAIN = { broker: "api", supplier: "account", release: "auto", share: "yes", dates: "known", agencies: "seed", bank: "account", sellerBank: "none", credit: "plain", collect: "plain", deposit: "full", agent: "sila", line: "sila", optional: "none", details: "plain" };
+const PLAIN = { broker: "api", supplier: "account", release: "auto", share: "yes", dates: "known", agencies: "seed", bank: "account", sellerBank: "none", credit: "plain", collect: "plain", agent: "sila", line: "sila", optional: "none", details: "plain" };
 const picked = (Object.keys(PAYS) as Pay[]).flatMap((pay) => (Object.keys(FORMS) as Form[]).flatMap((form) => timingsOf(pay).map((pace) => ({ pay, pace, ...PICKED[form], ...PLAIN }) as Combo)));
 // which walks this file runs: the files beside it set it before loading this one, so the walks share the machine's cores
 // (journeys-pairs-<k>.test.ts each a share of the generated combinations, journeys-paths.test.ts the paths that go wrong);
@@ -687,7 +686,7 @@ const R = rules as unknown as Record<string, (...x: unknown[]) => boolean>;
 /** the rules a party's screen asks of the file, each as Sila asks it */
 const FILE_RULES: [string, Rule][] = [
   ...["canMakeBankSet", "canNameBank", "canNameSellerBank", "canPresentNow", "canDeclineCredit", "canAskImporter", "canAnswerCollection", "canSetCollectionTerms",
-    "canReleaseGoods", "canConfirmPayment", "canMarkPaid", "canMarkBalancePaid", "canCheckCredit", "canAmend", "canDelete", "canSendCreditCancel", "canAnswerCreditCancel"].map((k) => [k, (x, s, a) => R[k](x, s, a)] as [string, Rule]),
+    "canReleaseGoods", "canConfirmPayment", "canMarkPaid", "canCheckCredit", "canAmend", "canDelete", "canSendCreditCancel", "canAnswerCreditCancel"].map((k) => [k, (x, s, a) => R[k](x, s, a)] as [string, Rule]),
   ...["canRecordAfterFiling", "canRecordRelease", "canShare", "canSetDistribution", "canNameSupplier", "canPlanAgency"].map((k) => [k, (x, s, a) => R[k](x, a, s)] as [string, Rule]),
   ...["canAcceptOrder", "canDeclineOrder", "canDeclineRequest", "canAddDocument", "canDate", "canAskForOrder", "canNameForwarder"].map((k) => [k, (_x, s, a) => R[k](s, a)] as [string, Rule]),
   ["canRecordCreditCancel", (x, s, a) => R.canRecordCreditCancel(x, s, a, true)], ["canRecordCreditCancel standing", (x, s, a) => R.canRecordCreditCancel(x, s, a, false)],
@@ -828,10 +827,9 @@ function offeredTries(s: Shipment): [string, string, (c: State, a: { org: string
       if (rules.canReturn(st, a, s, it)) add(`"Send back" (${it.label.en})`, (c, x) => ACTS.returnItem(c, x, id, it.key, { en: "Offered test", ar: "اختبار" }));
       if (it.addedBy === "asked" && it.asker === org && !it.doc && isOpen(it)) add(`"Withdraw" (${it.label.en})`, (c, x) => ACTS.withdrawAsk(c, x, id, it.key));
     }
-    if (rules.canConfirmPayment(st, s, a)) add('"Confirm the payment arrived"', (c, x) => ACTS.confirmPayment(c, x, id, "", how.deposit));
+    if (rules.canConfirmPayment(st, s, a)) add('"Confirm the payment arrived"', (c, x) => ACTS.confirmPayment(c, x, id, ""));
     // the buyer's own word that it has paid, with no document (advance-payment.tsx, the importer's side)
     if (rules.canMarkPaid(st, s, a)) add('"I have paid"', (c, x) => ACTS.markPaid(c, x, id, ""));
-    if (rules.canMarkBalancePaid(st, s, a)) add('"I have paid" (the balance)', (c, x) => ACTS.markPaid(c, x, id, "", true));
     // once filed, the importer or its broker marks the goods released by customs
     if (rules.canRecordRelease(st, a, s)) add('"Mark as released"', (c, x) => ACTS.recordRelease(c, x, id));
     // a document it asked for, in: it opens it from its step or its "Requested by you" row
@@ -1274,13 +1272,12 @@ function entered(type: string, part?: number): Entered {
   if (type === "INV" || type === "PROFORMA") return { ...base, ...marks, currency: euros ? "EUR" : "USD", incoterm: s.incoterm, lines: given, total: given.reduce((x, l) => x + l.value, 0),
     // (the turn: the account the proforma names, which the importer's transfer then misses)
     ...(type === "PROFORMA" && pace === "transfer-account" ? { payAccount: SELLER_ACCT } : {}), ...(buyerName ? { buyerName } : {}) } as Entered;
-  // paid in advance: the transfer the importer sends against the proforma, and then the balance where part was owed.
-  // How much is the sale's own terms: Sila asks for no figure and checks none (the owner, 1 November)
+  // paid in advance: the transfer the importer sends against the proforma. How much is the sale's own terms: Sila asks
+  // for no figure and checks none (the owner, 1 November)
   // (or, the turn, in euros, or into another account than the proforma's)
   if (type === "SETTLE" && s.payment === "advance") {
-    if (s.advanceReceived) return { ...base, currency: "USD", total: total - 300 };
     if (pace === "transfer-currency" || pace === "transfer-account") turned = true;
-    return { ...base, currency: pace === "transfer-currency" ? "EUR" : "USD", total: how.deposit ? 300 : total,
+    return { ...base, currency: pace === "transfer-currency" ? "EUR" : "USD", total,
       ...(pace === "transfer-account" ? { payAccount: OTHER_ACCT } : {}) };
   }
   // food's batch and expiry on the list, and the health certificate's reference to verify it: the law asks both
@@ -2298,11 +2295,9 @@ function moveOnce(): boolean {
     // a change to the order it accepted, put to it by the importer's side: it reads the change and accepts it
     if (p?.tone === "do" && p.primary?.kind === "link" && p.primary.href === "#order-change" && org === file().exporter) { doing(org, "reads the change to the order and accepts it", () => COMMANDS.answerOrderChange(st, actor(org), id, true)); return true; }
     // paid in advance: the seller confirms the importer's payment reached its account
-    if (p?.tone === "do" && p.primary?.kind === "link" && p.primary.href === "#payment") { doing(org, how.deposit ? "confirms the payment reached it, and that part of the price is still owed" : "confirms the payment reached it", () => COMMANDS.confirmPayment(st, actor(org), id, iso(now), how.deposit)); return true; }
+    if (p?.tone === "do" && p.primary?.kind === "link" && p.primary.href === "#payment") { doing(org, "confirms the payment reached it", () => COMMANDS.confirmPayment(st, actor(org), id, iso(now))); return true; }
     // filed: customs releases the goods in its system, and the broker marks it (the importer, where it has no broker)
     if (p?.primary?.kind === "released" && (org === file().broker || !file().broker)) { doing(org, "marks the goods released by customs", () => COMMANDS.recordRelease(st, actor(org), id)); return true; }
-    // paid in part: the seller confirms the balance reached it
-    if (p?.tone === "do" && p.primary?.kind === "link" && p.primary.href === "#balance") { doing(org, "confirms the balance reached it", () => COMMANDS.confirmBalance(st, actor(org), id, iso(now))); return true; }
     // the arrival date the transport document didn't give: the importer adds it from the carrier's notice
     if (p?.tone === "do" && p.primary?.kind === "link" && p.primary.href === "#dates" && org === file().importer) { doing(org, "adds when the goods arrive", () => COMMANDS.updateDates(st, actor(org), id, undefined, iso(Math.max(ETA, Date.parse(file().etd ?? iso(ETD)) + 20 * DAY)))); return true; }
     if (p?.tone === "do" && p.primary?.kind === "link" && p.primary.href === "#originals") {
@@ -2778,7 +2773,6 @@ function walk(name: string, opening: Partial<NewShipment>, p: Pace, setup: Setup
     if (!s.drawnUnder || s.checklist.some((i) => i.type === "PROFORMA")) problems.push("the file wasn't opened under the earlier credit");
     else if (!s.cancelled && docOf(st, s, "INV") && !/USD 40,000 drawn on /.test(row?.detail.en ?? "")) problems.push(`the credit's amount drawn on the earlier file isn't in the check: ${row?.detail.en}`);
   }
-  if (how.deposit && s.payment === "advance" && !s.cancelled && s.advanceReceived && !s.balanceReceived && (s.balanceDue || s.checklist.some((i) => i.type === "PROFORMA" && !!i.doc))) problems.push("the deposit was paid, the balance never confirmed");
   if ((pace === "telex" || ((pace === "telex-agreed" || pace === "telex-released") && turned)) && !s.cancelled && s.checklist.some((i) => i.type === "BL" && !!i.doc) && s.originals?.how !== "telex") problems.push(`the bill was never released by telex (its originals: ${s.originals?.how ?? "none"})`);
   if (pace === "straight" && e?.ebl?.form !== "straight") problems.push(`the eBL was issued ${e?.ebl?.form ?? "never"}, not straight to the importer`);
   // (each open document with what Sila refuses it on, if anything)
@@ -2828,13 +2822,6 @@ on("picked")("every configuration, walked by whoever Sila tells to act", () => {
     walk("advance-paper-says-paid", { ...PAYS.advance, ...d }, "says-paid", { ...SETUP, books: "self" });
   });
 
-  // paid in part: a deposit before shipment, the balance against a copy of the bill of lading, whose originals the seller
-  // keeps until the balance reaches it
-  pick("advance, paper, deposit", () => {
-    const { label: _l, ...d } = FORMS.paper;
-    walk("advance-paper-deposit", { ...PAYS.advance, ...d }, "as-told", { ...SETUP, books: "self", deposit: true });
-  });
-
   // one multimodal bill from China by sea to a GCC port, then by road: declared at the first GCC port once there
   pick("advance, multimodal", () => walkCombo({ pay: "advance", pace: "multimodal", ...PICKED.land, term: "CIP", seller: "ningbo", goods: "lamps", books: "forwarder", ...PLAIN } as Combo));
 
@@ -2854,7 +2841,7 @@ on("picked")("every configuration, walked by whoever Sila tells to act", () => {
 /** a generated walk's name: its choices, the plain ones left out */
 const label = (c: Combo) => [c.pay, c.term, c.carriage, c.post, c.goods, `from ${c.seller}`, `books ${c.books}`, `broker ${c.broker}`, `supplier ${c.supplier}`, `release ${c.release}`,
   c.share === "no" ? "not shared" : "", c.dates === "later" ? "dates later" : "", c.agencies === "all" ? "every agency" : "", c.bank === "link" ? "bank by link" : "",
-  c.sellerBank === "named" ? "seller's bank" : "", c.credit === "plain" ? "" : `credit ${c.credit}`, c.collect === "terms" ? "collection terms" : "", c.deposit === "part" ? "deposit" : "",
+  c.sellerBank === "named" ? "seller's bank" : "", c.credit === "plain" ? "" : `credit ${c.credit}`, c.collect === "terms" ? "collection terms" : "",
   c.agent === "sila" ? "" : `agent ${c.agent}`, c.line === "email" ? "line by e-mail" : "", c.optional === "none" ? "" : `optional ${c.optional}`, c.details === "full" ? "full details" : "",
   c.pace === "as-told" ? "" : c.pace].filter(Boolean).join(", ");
 const walkCombo = (c: Combo) => { const [opening, setup] = openingOf(c); walk(label(c).replace(/, /g, "-").replace(/ /g, "_"), opening, c.pace as Pace, setup); };

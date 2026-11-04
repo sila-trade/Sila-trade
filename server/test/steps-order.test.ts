@@ -107,10 +107,8 @@ describe("the file's steps, in the order the trade runs its choices", () => {
     expect(stepDetail(file(id), "supplier").en).toMatch(/before the goods ship/);
     expect(stepDetail(credit, "supplier").en).toMatch(/by the last day to present them under the credit/);
     expect(stepDetail({ ...file(id), shippedAtOpening: true }, "supplier").en).toMatch(/^The goods have shipped/);
-    // paid in advance in part: the balance against a copy of the transport document
+    // paid in advance: whether more is owed later is the sale's own, never a step of Sila's
     expect(stepDetail({ ...file(id), payment: "advance" }, "advance").en).not.toMatch(/balance/);
-    expect(stepDetail({ ...file(id), payment: "advance", balanceDue: true }, "advance").en).toMatch(/The balance follows once they have shipped/);
-    expect(stepDetail(file(id), "balance").en).toMatch(/against a copy of the bill of lading/);
   });
 
   it("by one multimodal bill, the goods are declared at the first GCC port once the bill is in and they have sailed, in the carriage step", () => {

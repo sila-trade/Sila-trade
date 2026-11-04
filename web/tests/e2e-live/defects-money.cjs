@@ -204,7 +204,7 @@ let t;
   ok((await main(sp2)).includes(OTHER), "the supplier is shown the account the transfer went to, before it confirms what reached it");
   // the supplier confirms what reached it: the payment, as it stands
   { const b = sp2.getByRole("button", { name: /^Confirm the payment arrived$/ });
-    if (await b.count()) { await b.click(); await sp2.waitForTimeout(300); await sp2.locator("#payment").getByRole("button", { name: /^It is the whole price$/ }).click(); await sp2.waitForTimeout(1200); }
+    if (await b.count()) { await b.click(); await sp2.waitForTimeout(300); await sp2.locator("#payment").getByRole("button", { name: /^Confirm$/ }).click(); await sp2.waitForTimeout(1200); }
     else ok(false, `the supplier has no way to confirm the payment: ${(await main(sp2)).split("\n").slice(0, 20).join(" / ")}`); }
   st = await until(col, (x) => !!fileOf(x, adv)?.advanceReceived, 20000);
   ok(!!fileOf(st, adv)?.advanceReceived, "the supplier confirms the payment that reached it; its shipping documents are asked now");

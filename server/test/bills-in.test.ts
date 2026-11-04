@@ -17,7 +17,7 @@ import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 // goes to the agent, which returns the guarantee (docs/build/WORKFLOW-GAPS.md §5.2, row 12).
 
 const AT = "2026-10-01T09:00:00.000Z", DAY = 86_400_000;
-const imp = { org: "gulf", person: "p-fatima" }, seller = { org: "ningbo", person: "p-chen" };
+const imp = { org: "gulf", person: "p-fatima" };
 let st: State, now = Date.parse(AT);
 const file = (id: string) => st.shipments.find((s) => s.id === id)!;
 const item = (id: string, t: string) => file(id).checklist.find((i) => i.type === t)!;
@@ -95,15 +95,10 @@ describe("the original bills outside the banks", () => {
     expect(p.body).toMatch(/Now that the original bills have reached you/);
   });
 
-  it("paid in part, the bank doesn't stand in for the seller's title; released by telex, none is needed", () => {
-    const id = open({ payment: "advance" });
-    const s = file(id);
-    s.balanceDue = true; s.advanceReceived = { on: AT, at: AT, by: seller.person };
-    shipped(id);
-    now += 25 * DAY;
-    expect(canRecordGuarantee(st, s, imp)).toBe(false);
+  it("released by telex, no original is needed for the delivery order", () => {
     const t = open({ telex: true });
     shipped(t);
+    now += 25 * DAY;
     expect(billsAwaited(file(t))).toBe(false);
     expect(isActionable(item(t, "DO"), file(t), now)).toBe(true);
   });

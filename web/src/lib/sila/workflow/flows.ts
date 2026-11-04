@@ -12,13 +12,11 @@ import type { Mode, Payment, Shipment } from "../types";
 /** What the file was opened with: the choices that bring a step in. */
 /** (`guarantee`: the goods were taken against the bank's shipping guarantee, before the original bills: an exception to
  * the order a file paid through the banks runs in, taken as the file goes) */
-/** (`deposit`: paid in advance in part, the balance against a copy of the transport document: known once the seller
- * confirms the deposit, from the proforma) */
 /** (`drawn`: a further shipment under a letter of credit already on another file, the deal and the credit standing there) */
 /** (`late`: the file opened once the goods had shipped: the deal struck, paid where it was paid in advance, the goods loaded) */
-export type Choices = { payment?: Payment; collection?: "dp" | "da"; mode?: Mode; bill?: "paper" | "swb" | "ebl"; books?: "seller" | "buyer"; guarantee?: boolean; deposit?: boolean; drawn?: boolean; late?: boolean; multimodal?: boolean };
-/** The choices an order holds under (each list: any of them; absent: any). `guarantee`, `deposit`, `drawn`: with it, or without (absent: either). */
-export type When = { payment?: Payment[]; collection?: ("dp" | "da")[]; mode?: Mode[]; bill?: ("paper" | "swb" | "ebl")[]; books?: ("seller" | "buyer")[]; guarantee?: boolean; deposit?: boolean; drawn?: boolean; late?: boolean; multimodal?: boolean };
+export type Choices = { payment?: Payment; collection?: "dp" | "da"; mode?: Mode; bill?: "paper" | "swb" | "ebl"; books?: "seller" | "buyer"; guarantee?: boolean; drawn?: boolean; late?: boolean; multimodal?: boolean };
+/** The choices an order holds under (each list: any of them; absent: any). `guarantee`, `drawn`: with it, or without (absent: either). */
+export type When = { payment?: Payment[]; collection?: ("dp" | "da")[]; mode?: Mode[]; bill?: ("paper" | "swb" | "ebl")[]; books?: ("seller" | "buyer")[]; guarantee?: boolean; drawn?: boolean; late?: boolean; multimodal?: boolean };
 
 /**
  * One order: `does` (a trace event, trace.ts) never happens before every event in `after` has. An event written
@@ -48,15 +46,6 @@ export const ORDERS: Order[] = [
   // (either way: the money in the seller's account is what it ships on, and a buyer may have no document to send)
   { id: "advance-received", step: "P1.3", does: "advance:received", after: ["in:SETTLE|advance:said"], when: { payment: ["advance"] },
     why: "The seller confirms the money reached it once the importer has paid.", rule: "TRADE-FLOWS P1.2–P1.3" },
-  // (a deposit before shipment, the balance against a copy of the transport document: the seller keeps the title until
-  // the balance reaches it)
-  { id: "balance-copy", step: "P1.3a", does: "balance:paid", after: ["advance:received", "in:transport"], when: { payment: ["advance"], deposit: true },
-    why: "The balance is paid against a copy of the transport document, once the goods have shipped.", rule: "TRADE-FLOWS P1.3a" },
-  { id: "balance-received", step: "P1.3b", does: "balance:received", after: ["advance:received"], when: { payment: ["advance"], deposit: true },
-    why: "The seller confirms the balance reached its account after the deposit did.", rule: "TRADE-FLOWS P1.3b" },
-  { id: "do-balance", step: "P1.3b", does: "in:DO", after: ["balance:received"], when: { payment: ["advance"], deposit: true, mode: ["sea"], bill: ["paper", "ebl"] },
-    why: "Paid in part, the seller lets the title go (the original bills, the telex release, the eBL) once the balance reaches it: the delivery order is issued against it.",
-    rule: "Maritime Law Art. 178, 185; TRADE-FLOWS P1.3b" },
   { id: "advance-ship", step: "P1.3", does: "asked:seller-docs", after: ["advance:received"], when: { payment: ["advance"], late: false },
     why: "Paid in advance, the seller produces and ships once the funds are in.", rule: "TRADE-FLOWS P1.3" },
   { id: "advance-forwarder", step: "P1.3", does: "asked:transport@forwarder", after: ["advance:received"], when: { payment: ["advance"], books: ["buyer"], late: false },
@@ -199,8 +188,6 @@ export const EVENTS: Record<string, string> = {
   "in:SETTLE": "the importer's transfer confirmation is in",
   "advance:said": "the importer says it has paid",
   "advance:received": "the seller confirms the payment reached it",
-  "balance:paid": "the importer has paid the balance: its transfer confirmation is in, or it says so",
-  "balance:received": "the seller confirms the balance reached it",
   "credit:asked": "the importer applies to its bank for the credit",
   "credit:in": "the bank's credit is in",
   "bank:named": "the importer names its bank",
@@ -249,7 +236,6 @@ export const choicesOf = (s: Shipment): Choices => ({
   payment: s.payment, collection: s.payment === "cad" ? s.collection ?? "dp" : undefined, mode: s.mode,
   bill: s.mode === "sea" ? (s.billKind ?? "paper") as Choices["bill"] : undefined, books: sellerCarries(s.incoterm) ? "seller" : "buyer",
   ...(s.guarantee ? { guarantee: true } : {}),
-  ...(s.balanceDue ? { deposit: true } : {}),
   ...(s.drawnUnder ? { drawn: true } : {}),
   ...(s.shippedAtOpening ? { late: true } : {}),
   ...(s.multimodal ? { multimodal: true } : {}),
@@ -261,6 +247,6 @@ export function holds(o: Order, c: Choices): boolean {
   if (!w) return true;
   const ok = <T>(list: T[] | undefined, v: T | undefined) => !list || (v !== undefined && list.includes(v));
   return ok(w.payment, c.payment) && ok(w.collection, c.collection) && ok(w.mode, c.mode) && ok(w.bill, c.bill) && ok(w.books, c.books)
-    && (w.guarantee === undefined || w.guarantee === !!c.guarantee) && (w.deposit === undefined || w.deposit === !!c.deposit) && (w.drawn === undefined || w.drawn === !!c.drawn) && (w.late === undefined || w.late === !!c.late)
+    && (w.guarantee === undefined || w.guarantee === !!c.guarantee) && (w.drawn === undefined || w.drawn === !!c.drawn) && (w.late === undefined || w.late === !!c.late)
     && (w.multimodal === undefined || w.multimodal === !!c.multimodal);
 }

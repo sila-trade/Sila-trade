@@ -517,27 +517,6 @@
    ]
   },
   {
-   "en": "{name} confirmed the balance arrived: send the originals · {file}",
-   "ar": "أكّدت {name} وصول الرصيد: أرسلوا الأصول · {file}",
-   "to": [
-    "forwarder",
-    "line"
-   ],
-   "mail": [
-    "update"
-   ]
-  },
-  {
-   "en": "{name} confirmed your balance arrived · {file}",
-   "ar": "أكّدت {name} وصول رصيدكم · {file}",
-   "to": [
-    "importer"
-   ],
-   "mail": [
-    "update"
-   ]
-  },
-  {
    "en": "{name} confirmed your payment arrived · {file}",
    "ar": "أكّدت {name} وصول دفعتكم · {file}",
    "to": [
@@ -1342,24 +1321,6 @@
   {
    "en": "{name} paid against your proforma invoice · {file}",
    "ar": "دفعت {name} بموجب فاتورتكم المبدئية · {file}",
-   "to": [
-    "supplier"
-   ],
-   "mail": [
-    "paid"
-   ]
-  },
-  {
-   "en": "{name} paid the balance",
-   "ar": "دفعت {name} الرصيد",
-   "to": [
-    "supplier"
-   ],
-   "mail": []
-  },
-  {
-   "en": "{name} paid the balance · {file}",
-   "ar": "دفعت {name} الرصيد · {file}",
    "to": [
     "supplier"
    ],

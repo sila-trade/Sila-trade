@@ -418,7 +418,7 @@ function matrix(k) {
     const paid = p.getByRole("button", { name: /^Confirm the payment arrived$/ });
     if (await paid.count()) {
       await paid.click(); await p.waitForTimeout(300);
-      await p.locator("#payment").getByRole("button", { name: /^It is the whole price$/ }).click(); await p.waitForTimeout(1200);
+      await p.locator("#payment").getByRole("button", { name: /^Confirm$/ }).click(); await p.waitForTimeout(1200);
       R.log(who, "confirms the importer's payment arrived");
       return true;
     }

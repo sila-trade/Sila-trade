@@ -1,6 +1,6 @@
 import { agencyDue, bodyOf, forAgency } from "./agency";
 import { authority } from "./law";
-import { askedOnly, askerOfDoc, askersOf, askOfDoc, inAsk, isAsk, balancePending, fileParties, fromFiling, gateOf, isDeclared, isOpen, partiesOf, RELEASED_BY } from "./engine";
+import { askedOnly, askerOfDoc, askersOf, askOfDoc, inAsk, isAsk, fileParties, fromFiling, gateOf, isDeclared, isOpen, partiesOf, RELEASED_BY } from "./engine";
 import { answersFor, CUSTOMS, govNeeds, govSkips, govUses, isGov } from "./gov";
 import { valuationUses } from "./value";
 import { clock } from "./env";
@@ -582,8 +582,6 @@ function releasedTo(st: State, org: string): State {
         // broker included: not when or by whom)
         // (and what the importer says it paid is the sale's own: only whether the seller has confirmed)
         advanceReceived: undefined, advanceSent: undefined, advancePending: s.payment === "advance" && !gov ? advancePending(s) : undefined,
-        // (and paid in part, whether the seller still waits for the balance, which holds the title by sea: not how much)
-        balanceDue: undefined, balanceReceived: undefined, balanceSent: undefined, balancePending: s.balanceDue && !gov ? balancePending(s) : undefined,
         // (and under which credit, on which other file, it is drawn: the sale's and the banks')
         drawnUnder: undefined,
         // (and by collection or on open account, whether the seller's proforma is in yet)

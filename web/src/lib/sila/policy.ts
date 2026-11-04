@@ -1,9 +1,9 @@
 import { agencyScope, forAgency } from "./agency";
 import { isHome } from "./home";
 import { advancePending, adviceDue, awaitingOriginals, creditConfirmed, creditOf, docsWithBank, importerAsk, proformaPending, shortDue, shortOwed, unpaidInstruction } from "./bank";
-import { CARRIAGE_TYPES, DOC_GROUPS, hasAgent, PAPER_TYPES, papersFor, sellerCarries } from "./catalog";
+import { DOC_GROUPS, hasAgent, PAPER_TYPES, papersFor, sellerCarries } from "./catalog";
 import { LIBRARY } from "./library";
-import { askedOnly, askersOf, BALANCE, balancePending, billsOut, isAsk, collectingOf, docOf, exemptible, fileParties, namedParties, handable, hasArrived, heldForBalance, isClosed, isDeclared, isDone, isOpen, orderBill, orderOf, partiesOf } from "./engine";
+import { askedOnly, askersOf, billsOut, isAsk, collectingOf, docOf, exemptible, fileParties, namedParties, handable, hasArrived, isClosed, isDeclared, isDone, isOpen, orderBill, orderOf, partiesOf } from "./engine";
 import { afterFilingOn, agenciesAct, clock, fabricating, inSandbox } from "./env";
 import { kwDay } from "../format";
 import type { Bi } from "../i18n";
@@ -150,7 +150,7 @@ export const partDone = (s: Shipment, org: string) => {
   // (an order it hasn't answered while it has sent nothing, or a change to it the importer put to it)
   const order = orderOf(s);
   if ((!order && !s.shippedAtOpening && !s.checklist.some((i) => i.owner === org && !!i.doc)) || !!order?.change) return false;
-  if ((s.payment === "advance" && advancePending(s)) || balancePending(s)) return false;
+  if (s.payment === "advance" && advancePending(s)) return false;
   return !((s.payment === "lc" || s.payment === "cad") && !s.bankSettled);
 };
 /** The file's broker, acting through a licensed broker (approving a declaration). */
@@ -337,8 +337,7 @@ export const canSetCarriage = (st: St, s: Shipment, a: Actor) => !!person(st, a)
 export const canReleaseByTelex = (st: St, s: Shipment, a: Actor) => {
   if (s.mode !== "sea" || s.payment === "lc" || s.payment === "cad" || s.cancelled || isDeclared(s) || !person(st, a) || s.originalsSent || s.originals?.receivedAt) return false;
   const owed = originalsOwed(st, s);
-  // (paid in part, the bill is surrendered once the seller confirms the balance reached it, as its originals are sent then)
-  return !!owed?.bills && owed.how === "courier" && owed.from === a.org && !heldForBalance(s);
+  return !!owed?.bills && owed.how === "courier" && owed.from === a.org;
 };
 const gov = (st: St, o: string) => o === CUSTOMS || st.orgs[o]?.kind === "customs" || st.orgs[o]?.kind === "agency";
 /**
@@ -693,9 +692,8 @@ export const canRecordGuarantee = (st: St & Partial<Pick<State, "bankSets">>, s:
   if (s.mode !== "sea" || (s.billKind ?? "paper") !== "paper" || s.originals?.how === "telex" || !hasArrived(s)) return false;
   if (!s.checklist.some((i) => i.type === "DO" && isOpen(i)) || !s.checklist.some((i) => i.type === "BL" && !!i.doc)) return false;
   const w = docsWithBank({ bankSets: st.bankSets ?? [] }, s);
-  // the originals still with the bank; or outside the banks, by courier and not in yet (paid in part, the seller keeps
-  // them for the balance: the bank doesn't stand in for the seller's title)
-  return (!!w && !w.ended) || (billsOnTheWay(s) && !heldForBalance(s));
+  // the originals still with the bank; or outside the banks, by courier and not in yet
+  return (!!w && !w.ended) || billsOnTheWay(s);
 };
 /**
  * Outside the banks, by sea, the original bills of lading on their way to the importer by courier from
@@ -717,9 +715,8 @@ export function creditsToDraw(st: Pick<State, "docs" | "shipments">, importer: s
   }
   return out;
 }
-/** The importer records the original bills received, once: by courier from whoever sent them (paid in part, not while
- * the seller keeps them for the balance). */
-export const canReceiveBills = (st: St, s: Shipment, a: Actor) => a.org === s.importer && !!person(st, a) && !s.cancelled && !isClosed(s) && billsOnTheWay(s) && !heldForBalance(s);
+/** The importer records the original bills received, once: by courier from whoever sent them. */
+export const canReceiveBills = (st: St, s: Shipment, a: Actor) => a.org === s.importer && !!person(st, a) && !s.cancelled && !isClosed(s) && billsOnTheWay(s);
 /**
  * Delivered against the bank's shipping guarantee, and the bank has since released the original bills: the importer
  * records that it handed one to the shipping agent (or the agent, that it took it), once. The agent returns the
@@ -748,16 +745,6 @@ export const canMarkPaid = (st: St, s: Shipment, a: Actor) =>
   // (it pays against the proforma: until that is in there is nothing to have paid against)
   && !s.checklist.some((i) => i.rule === "P-PROFORMA" && !i.doc)
   && s.checklist.some((i) => i.type === "SETTLE" && i.rule === "P-SETTLE" && isOpen(i) && !i.doc);
-/** Paid in advance in part: the importer says it has paid the balance, once, while the seller still waits for it. */
-export const canMarkBalancePaid = (st: St, s: Shipment, a: Actor) =>
-  a.org === s.importer && !!person(st, a) && !s.cancelled && !isClosed(s) && s.payment === "advance" && !!s.balanceDue && !s.balanceReceived && !s.balanceSent
-  // (the balance is paid against a copy of the transport document: not before the goods have shipped, as the item itself waits)
-  && s.checklist.some((i) => CARRIAGE_TYPES.includes(i.type) && (!!i.doc || !!i.held))
-  && s.checklist.some((i) => i.key === BALANCE && isOpen(i) && !i.doc);
-/** Paid in advance in part: the seller confirms the balance reached its account, once (the importer's transfer for it in
- * or not: the money in its account is what it releases the title on). */
-export const canConfirmBalance = (st: St, s: Shipment, a: Actor) =>
-  a.org === s.exporter && !!person(st, a) && !s.cancelled && s.payment === "advance" && !!s.advanceReceived && !!s.balanceDue && !s.balanceReceived;
 /** A collection that ended unpaid with the documents back (or the accepted draft dishonoured and returned): goods consigned
  * to its bank stay at the bank's disposal, released where the seller instructs (URC 522 Art. 10). */
 export const unpaidEnded = (st: Pick<State, "bankSets">, s: Shipment, bank: string) => {

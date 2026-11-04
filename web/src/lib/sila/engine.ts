@@ -669,7 +669,7 @@ export function waitsFor(it: ChecklistItem, s: { checklist?: ChecklistItem[] }):
   const pre = t ? s.checklist?.find((i) => i.type === t) : undefined;
   return pre && isOpen(pre) ? pre : undefined;
 }
-type When = Pick<Shipment, "etd" | "eta" | "mode"> & Partial<Pick<Shipment, "bankRelease" | "originals" | "guarantee" | "billKind" | "balanceDue" | "balanceReceived" | "balancePending" | "payment" | "multimodal">> & { checklist?: ChecklistItem[]; declaration?: Shipment["declaration"]; bankHold?: Shipment["bankHold"] };
+type When = Pick<Shipment, "etd" | "eta" | "mode"> & Partial<Pick<Shipment, "bankRelease" | "originals" | "guarantee" | "billKind" | "payment" | "multimodal">> & { checklist?: ChecklistItem[]; declaration?: Shipment["declaration"]; bankHold?: Shipment["bankHold"] };
 /** Open, and something can be done about it now (a correction always can). */
 export const isActionable = (it: ChecklistItem, s: When, now: number) => {
   if (!isOpen(it)) return false;
@@ -680,12 +680,8 @@ export const isActionable = (it: ChecklistItem, s: When, now: number) => {
   // and the delivery order against the transport document, and on the bank's release where they are consigned to a bank
   if (it.type === "DO" && s.checklist?.some((i) => TRANSPORT.includes(i.type) && isOpen(i) && !i.doc)) return false;
   if (it.type === "DO" && heldByBank(s)) return false;
-  // and, paid in advance in part, on the seller's word that the balance reached it: until then it keeps the title
-  if (it.type === "DO" && heldForBalance(s)) return false;
   // and, outside the banks, on an original bill in the importer's hands (or the bank's shipping guarantee in its place)
   if (it.type === "DO" && billsAwaited(s)) return false;
-  // the balance is paid against a copy of the transport document: once it is in
-  if (it.key === BALANCE && !s.checklist?.some((i) => CARRIAGE_TYPES.includes(i.type) && (!!i.doc || !!i.held))) return false;
   // the freight invoice follows the booking: once the transport document is issued
   if (it.type === "FREIGHT" && s.checklist?.some((i) => TRANSPORT.includes(i.type) && isOpen(i))) return false;
   // under one multimodal bill from outside the GCC, the declaration at the first GCC port the goods enter follows them
@@ -705,8 +701,8 @@ export const isDueSoon = (it: ChecklistItem, now: number) => !!it.dueAt && kwDay
 export const owedNow = (shipments: Shipment[], org: string, now: number) =>
   shipments.flatMap((s) => s.checklist.filter((i) => i.owner === org && isActionable(i, s, now)).map((it) => ({ s, it })));
 
-/** What the importer's bank asked it for, the balance's transfer to the seller, and a document the importer's side asked
- * for beyond the law's: never what the declaration is made from. */
+/** What the importer's bank asked it for, and a document the importer's side asked for beyond the law's: never what the
+ * declaration is made from. */
 const betweenTheSale = (i: ChecklistItem) => !!i.askedBy || i.addedBy === "terms" || i.addedBy === "asked";
 export function stage(s: Shipment): Stage {
   if (s.cancelled) return "cancelled";
@@ -1301,8 +1297,7 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
   {
     const pf = docOf(st, s, "PROFORMA");
     const transferOf = (it?: ChecklistItem) => (it?.doc ? st.docs[it.doc] : undefined);
-    const deposit = transferOf(s.checklist.find((i) => i.type === "SETTLE" && i.key !== BALANCE && !i.question && !!i.doc));
-    const rest = transferOf(s.checklist.find((i) => i.key === BALANCE));
+    const deposit = transferOf(s.checklist.find((i) => i.type === "SETTLE" && !i.question && !!i.doc));
     const acct = (x?: string) => (x ?? "").replace(/[\s-]/g, "").toUpperCase();
     const check = (key: string, tf: Doc, label: Bi) => {
       if (!pf || (tf.total === undefined && !tf.payAccount)) return;
@@ -1316,7 +1311,6 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
         docs: [tf.id, pf.id] });
     };
     if (s.payment === "advance" && deposit) check("transfer", deposit, b("Transfer went to the proforma's account", "التحويل ذهب إلى حساب الفاتورة المبدئية"));
-    if (s.payment === "advance" && rest) check("transfer-balance", rest, b("Transfer for the balance went to the proforma's account", "تحويل الرصيد ذهب إلى حساب الفاتورة المبدئية"));
   }
   // 5g. the seller's account, wherever money moves on it (the proforma's paid in advance or under a credit, the invoice's on
   //     open account, the importer's transfers), against the one the seller verified on Sila with its bank's letter
@@ -2186,13 +2180,6 @@ export const bankReleasedAt = (s: Partial<Pick<Shipment, "bankHold" | "bankRelea
   ?? (s.bankHold && s.bankRelease?.bank === s.bankHold.bank ? s.bankRelease.on : undefined)
   ?? (s.bankHold && s.originals?.how === "bank" ? s.originals.receivedAt : undefined);
 /**
- * Paid in advance in part (a deposit before shipment, the balance against a copy of the transport document): the item
- * the importer's transfer for the balance goes in, and whether the seller still waits for the balance. By sea, while it
- * does, the title stays with the seller: the original bills (or whoever holds them for it), the telex release, the eBL.
- * The delivery order waits for them. A sea waybill, an air waybill and a consignment note carry no title to hold.
- */
-export const BALANCE = "SETTLE-BALANCE";
-/**
  * Outside the banks, by sea on a paper bill (an eBL switched to paper included): the delivery order is collected with an
  * original, which comes to the importer by courier from whoever holds it (originals.ts), and the importer records them
  * received. Released by telex, none is needed. (What the shipment's own fields tell: originalsOwed reads the bill itself.)
@@ -2202,9 +2189,6 @@ export const billsOut = (s: Pick<Shipment, "mode"> & Partial<Pick<Shipment, "bil
   && !s.originals?.receivedAt && !!s.checklist?.some((i) => i.type === "BL" && (!!i.doc || !!i.held));
 /** Until they are in, there is none to hand in, unless the importer's bank's shipping guarantee stands in. */
 export const billsAwaited = (s: Parameters<typeof billsOut>[0] & Partial<Pick<Shipment, "guarantee">>) => billsOut(s) && !s.guarantee;
-export const balancePending = (s: Partial<Pick<Shipment, "balanceDue" | "balanceReceived" | "balancePending">>) => s.balancePending ?? (!!s.balanceDue && !s.balanceReceived);
-export const heldForBalance = (s: Pick<Shipment, "mode"> & Partial<Pick<Shipment, "billKind" | "balanceDue" | "balanceReceived" | "balancePending">>) =>
-  s.mode === "sea" && (s.billKind ?? "paper") !== "swb" && balancePending(s);
 /**
  * Goods consigned to a bank that hasn't released them yet. By sea, the bank's shipping guarantee to the carrier stands in
  * for its release: the agent delivers against it (canRecordGuarantee).
@@ -2329,8 +2313,7 @@ const sumBy = (ls: Line[], k: keyof Line) => ls.reduce((a, l) => a + (l[k] as nu
 /**
  * The seller's bank a document asks, where money moves on it: the proforma's paid in advance (the importer pays into its
  * account, TRADE-FLOWS P1.1) or under a credit (advised and paid through it, P4.2); the commercial invoice's on open
- * account (paid against it on its due date, P2.4). Nowhere else: under a collection the banks pay, and a balance after a
- * deposit goes to the proforma's account.
+ * account (paid against it on its due date, P2.4). Nowhere else: under a collection the banks pay.
  */
 export const asksBank = (type: DocType, payment?: Payment) => (type === "PROFORMA" && (payment === "advance" || payment === "lc")) || (type === "INV" && payment === "open");
 /**
