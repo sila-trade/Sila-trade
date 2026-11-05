@@ -65,6 +65,19 @@ describe("MOH Resolution 340/2025: a cosmetic is released on the documents of Ar
     expect(check(id, "analysis-batches")).toMatchObject({ state: "pass" });
   });
 
+  it("with no packing list, the batches the invoice gives are the ones the certificate of analysis is matched to (D176)", () => {
+    const id = open({ codes: [LIPSTICK], country: "FR" });
+    // (a detailed invoice, giving each line's packages, weights and batch, stands for the packing list: none is asked)
+    put(id, "INV", { currency: "USD", total: 1000, lines: [line(LIPSTICK, "L-24"), line(LIPSTICK, "L-25")] });
+    expect(file(id).checklist.some((i) => i.type === "PL" && i.doc)).toBe(false);
+    const coa = put(id, "COA", { covers: { batches: ["L-24", "L-99"] } });
+    expect(check(id, "analysis-batches")).toMatchObject({ state: "fail" });
+    expect(check(id, "analysis-batches")!.detail.en).toBe("Batch L-25 on the invoice has no certificate of analysis; the certificate of analysis names batch L-99, not on the invoice");
+    expect(check(id, "analysis-batches")!.detail.ar).toBe("لا تذكر أي شهادة تحليل التشغيلة L-25 الواردة في الفاتورة؛ تذكر شهادة التحليل التشغيلة L-99، وليست في الفاتورة");
+    coa.covers = { batches: ["L-24", "L-25"] };
+    expect(check(id, "analysis-batches")).toMatchObject({ state: "pass" });
+  });
+
   it("the invoice names the maker: a flag until it does", () => {
     const id = open({ codes: [LIPSTICK], country: "FR" });
     const inv = put(id, "INV", { currency: "USD", total: 500, lines: [line(LIPSTICK)] });

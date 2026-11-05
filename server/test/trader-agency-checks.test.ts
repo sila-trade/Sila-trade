@@ -55,6 +55,22 @@ describe("food (PAFN Resolution 6/2023)", () => {
     expect(c.detail.en).toMatch(/is dated 10 Sept? 2026, before the goods were made \(20 Sept? 2026\)/);
     expect(row(s, "HEALTH").state).toBe("needs_correction");
   });
+
+  it("a health certificate in before the packing list is matched to it once it comes: one for another batch goes back (D176)", () => {
+    const s = file(FOOD), hc = doc(s, "HEALTH"), plRow = row(s, "PL"), pl = plRow.doc;
+    hc.covers = { ...hc.covers, batches: ["B-9"] };
+    // (the packing list not in yet, and the invoice giving no batch: nothing to match it to)
+    plRow.doc = undefined;
+    for (const l of doc(s, "INV").lines ?? []) delete l.batch;
+    expect(check(s, "certificate-goods")?.state).not.toBe("fail");
+    expect(row(s, "HEALTH").state).not.toBe("needs_correction");
+    // the packing list comes: the certificate names a batch it doesn't ship, and goes back to its sender
+    plRow.doc = pl;
+    const c = check(s, "certificate-goods")!;
+    expect(c.state).toBe("fail");
+    expect(c.detail.en).toMatch(/names batch B-9, not on the packing list/);
+    expect(row(s, "HEALTH").state).toBe("needs_correction");
+  });
 });
 
 describe("KUCAS goods (PAI)", () => {

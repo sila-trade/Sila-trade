@@ -1079,6 +1079,11 @@ export function minorUnits(currency: string) {
 export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "papers">, s: Shipment): Check[] {
   const inv = docOf(st, s, "INV");
   const pl = docOf(st, s, "PL");
+  // the batches shipped, as the packing list gives them, else as the invoice does: a food, medical or cosmetic line gives
+  // its batch on either, and the certificates are matched to it (PAFN Resolution 6/2023 Art. 15; MOH Resolution
+  // 340/2025 Art. 3)
+  const batched = (pl?.lines ?? []).some((l) => !!l.batch?.trim()) ? { lines: pl?.lines ?? [], ...b("the packing list", "قائمة التعبئة") }
+    : { lines: inv?.lines ?? [], ...b("the invoice", "الفاتورة") };
   const tr = TRANSPORT.map((t) => docOf(st, s, t)).find(Boolean);
   const il = docOf(st, s, "IL");
   const checks: Check[] = [];
@@ -1240,29 +1245,29 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
   //     they left (PAFN Resolution 6/2023, Art. 19, 54): one for other batches, or dated after the goods shipped, is no
   //     certificate for this consignment
   {
-    const hc = docOf(st, s, "HEALTH"), pl = docOf(st, s, "PL");
+    const hc = docOf(st, s, "HEALTH");
     if (hc) {
-      const named = hc.covers?.batches ?? [], packed = [...new Set((pl?.lines ?? []).map((l) => l.batch?.trim()).filter(Boolean) as string[])];
+      const named = hc.covers?.batches ?? [], packed = [...new Set(batched.lines.map((l) => l.batch?.trim()).filter(Boolean) as string[])];
       const other = packed.length ? named.filter((x) => !packed.includes(x.trim())) : [];
       const left = s.etd ?? tr?.date;
       const late = !!hc.date && !!left && kwDay(hc.date) > kwDay(left);
-      // issued after the goods were made: the latest production it says it covers, or the packing list's
-      const made = hc.produced ?? (pl?.lines ?? []).map((l) => l.produced).filter((x): x is string => !!x).sort().pop();
+      // issued after the goods were made: the latest production it says it covers, or the packing list's (or invoice's)
+      const made = hc.produced ?? batched.lines.map((l) => l.produced).filter((x): x is string => !!x).sort().pop();
       const early = !!hc.date && !!made && kwDay(hc.date) < kwDay(made);
       // and every food batch shipped is on it, once it names batches
       const goods = goodsLines(st, s);
-      const foodBatches = [...new Set((pl?.lines ?? []).filter((l, i) => { const hs = goods[i]?.hs || l.hs; return !!hs && isFoodBy(lineOf(hs)?.agencies ?? []); }).map((l) => l.batch?.trim()).filter((x): x is string => !!x))];
+      const foodBatches = [...new Set(batched.lines.filter((l, i) => { const hs = goods[i]?.hs || l.hs; return !!hs && isFoodBy(lineOf(hs)?.agencies ?? []); }).map((l) => l.batch?.trim()).filter((x): x is string => !!x))];
       const leftOut = named.length ? foodBatches.filter((x) => !named.some((n) => n.trim() === x)) : [];
       const name = docOn(s, "HEALTH", "short");
       const bad = [
-        ...(other.length ? [b(`${name.en} ${hc.number} names batch${other.length > 1 ? "es" : ""} ${other.join(", ")}, not on the packing list (${packed.join(", ")})`, `${name.ar} ${hc.number} تذكر التشغيلة ${other.join("، ")}، وليست في قائمة التعبئة (${packed.join("، ")})`)] : []),
+        ...(other.length ? [b(`${name.en} ${hc.number} names batch${other.length > 1 ? "es" : ""} ${other.join(", ")}, not on ${batched.en} (${packed.join(", ")})`, `${name.ar} ${hc.number} تذكر التشغيلة ${other.join("، ")}، وليست في ${batched.ar} (${packed.join("، ")})`)] : []),
         ...(late ? [other.length ? b(`dated ${fmtDate(hc.date!, "en")}, after the goods left on ${fmtDate(left!, "en")}`, `ومؤرخة في ${fmtDate(hc.date!, "ar")}، بعد خروج البضاعة في ${fmtDate(left!, "ar")}`)
           : b(`${name.en} ${hc.number} is dated ${fmtDate(hc.date!, "en")}, after the goods left on ${fmtDate(left!, "en")}`, `${name.ar} ${hc.number} مؤرخة في ${fmtDate(hc.date!, "ar")}، بعد خروج البضاعة في ${fmtDate(left!, "ar")}`)] : []),
       ];
       // (the certificate named once: what follows says "it")
       const it = () => (bad.length ? b("it", "") : b(`${name.en} ${hc.number}`, `${name.ar} ${hc.number}`));
       if (early) { const w = it(); bad.push(b(`${w.en} is dated ${fmtDate(hc.date!, "en")}, before the goods were made (${fmtDate(made!, "en")})`, `${w.ar ? `${w.ar} ` : ""}مؤرخة في ${fmtDate(hc.date!, "ar")}، قبل إنتاج البضاعة (${fmtDate(made!, "ar")})`)); }
-      if (leftOut.length) { const w = it(); bad.push(b(`${w.en} doesn't name batch${leftOut.length > 1 ? "es" : ""} ${leftOut.join(", ")} on the packing list`, `${w.ar ? `${w.ar} ` : ""}لا تذكر التشغيلة ${leftOut.join("، ")} المذكورة في قائمة التعبئة`)); }
+      if (leftOut.length) { const w = it(); bad.push(b(`${w.en} doesn't name batch${leftOut.length > 1 ? "es" : ""} ${leftOut.join(", ")} on ${batched.en}`, `${w.ar ? `${w.ar} ` : ""}لا تذكر التشغيلة ${leftOut.join("، ")} المذكورة في ${batched.ar}`)); }
       if (packed.length && named.length || left || early) checks.push({ key: "certificate-goods", label: b("Health certificate is for these goods", "الشهادة الصحية لهذه البضاعة"), state: bad.length ? "fail" : "pass",
         detail: bad.length ? b(bad.map((x) => x.en).join("; "), bad.map((x) => x.ar).join("؛ "))
           : b(`${hc.number}${named.length ? `: batches ${named.join(", ")}` : ""}${left ? `; issued before the goods left` : ""}`, `${hc.number}${named.length ? `: التشغيلات ${named.join("، ")}` : ""}${left ? `؛ صدرت قبل خروج البضاعة` : ""}`),
@@ -1276,14 +1281,14 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
     // (each as last sent: a corrected one stands in place of the first, which stays on the record)
     const on = [...new Set([...s.docs, ...s.checklist.map((i) => i.doc)])].filter((id): id is string => !!id);
     const coas = on.filter((id) => !on.some((o) => st.docs[o]?.supersedes === id)).map((id) => st.docs[id]).filter((d): d is Doc => !!d && d.type === "COA");
-    const packed = [...new Set((pl?.lines ?? []).map((l) => l.batch?.trim()).filter((x): x is string => !!x))];
+    const packed = [...new Set(batched.lines.map((l) => l.batch?.trim()).filter((x): x is string => !!x))];
     const named = new Set(coas.flatMap((d) => (d.covers?.batches ?? []).map((x) => x.trim()).filter(Boolean)));
     if (coas.length && packed.length && named.size) {
       const without = packed.filter((x) => !named.has(x)), other = [...named].filter((x) => !packed.includes(x));
       const list = (xs: string[], l: "en" | "ar") => xs.join(l === "en" ? ", " : "، ");
       const bad = [
-        ...(without.length ? [b(`batch${without.length > 1 ? "es" : ""} ${list(without, "en")} on the packing list ${without.length > 1 ? "have" : "has"} no certificate of analysis`, `لا تذكر أي شهادة تحليل التشغيلة ${list(without, "ar")} الواردة في قائمة التعبئة`)] : []),
-        ...(other.length ? [b(`the certificate of analysis names batch${other.length > 1 ? "es" : ""} ${list(other, "en")}, not on the packing list`, `تذكر شهادة التحليل التشغيلة ${list(other, "ar")}، وليست في قائمة التعبئة`)] : []),
+        ...(without.length ? [b(`batch${without.length > 1 ? "es" : ""} ${list(without, "en")} on ${batched.en} ${without.length > 1 ? "have" : "has"} no certificate of analysis`, `لا تذكر أي شهادة تحليل التشغيلة ${list(without, "ar")} الواردة في ${batched.ar}`)] : []),
+        ...(other.length ? [b(`the certificate of analysis names batch${other.length > 1 ? "es" : ""} ${list(other, "en")}, not on ${batched.en}`, `تذكر شهادة التحليل التشغيلة ${list(other, "ar")}، وليست في ${batched.ar}`)] : []),
       ];
       checks.push({ key: "analysis-batches", label: b("A certificate of analysis for each batch", "شهادة تحليل لكل تشغيلة"), state: bad.length ? "fail" : "pass",
         detail: bad.length ? b(upperFirst(bad.map((x) => x.en).join("; ")), bad.map((x) => x.ar).join("؛ ")) : b(`Batches ${list(packed, "en")}`, `التشغيلات ${list(packed, "ar")}`),

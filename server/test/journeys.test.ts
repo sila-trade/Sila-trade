@@ -1390,9 +1390,17 @@ function entered(type: string, part?: number): Entered {
   // for (flawed: one that has run out, for another batch than the packing list's)
   // (flawed: the certificate of origin gives another country of origin for the first line than the file and the invoice)
   if (type === "COO" && flaw) return { ...base, lines: planted(lines.map((l, i) => (i ? l : { ...l, origin: l.origin === "VN" ? "TH" : "VN" }))) };
-  if (type === "HEALTH") return { ...base, verifyRef: `V-${n}`, validUntil: flaw ? ranOut : yearOn, covers: { batches: [flaw ? planted("B-9") : "B-1"] } };
+  // (a health certificate sent before the packing list: only the batch is wrong, its dates right, so it is taken in and
+  // caught once the packing list shows the batches; one returned for having run out comes back right in every way)
+  if (type === "HEALTH") {
+    const packedIn = !!docOf(st, s, "PL");
+    if (flaw && !packedIn) once.add("flaw-HEALTH-batch");
+    return { ...base, verifyRef: `V-${n}`, validUntil: flaw && packedIn ? ranOut : yearOn, covers: { batches: [flaw ? planted("B-9") : "B-1"] } };
+  }
   // the inspection report names its body and the technical evaluation it rests on, as the entry form asks (KUCAS §1–2)
   if (type === "KTIR") return { ...base, body: "SGS", inspectedAt: day, ter: { number: `TER-${n}`, tested: iso(now - 240 * DAY).slice(0, 10) } } as Entered;
+  // (a certificate of analysis sent before the packing list, as the health certificate: only its batch wrong)
+  if (type === "COA" && flaw && !docOf(st, s, "PL")) { once.add("flaw-COA-batch"); return { ...base, validUntil: yearOn, covers: { batches: [planted("B-7")] } }; }
   if (entryKind(type as DocType) === "certificate") return { ...base, validUntil: flaw ? planted(ranOut) : yearOn, ...(type === "COA" ? { covers: { batches: [flaw ? "B-7" : "B-1"] } } : {}) };
   // the insurance: the sum insured (110 % of the invoice, or the 120 % a credit of its own terms asks), in dollars, its
   // cover effective from the planned shipment, over the voyage the transport document gives (or, the turn, issued after
@@ -2834,7 +2842,7 @@ function walk(name: string, opening: Partial<NewShipment>, p: Pace, setup: Setup
     if (r && r.state !== "pass") problems.push(`the transport references still read ${r.state} at the end: ${r.detail.en}`);
   }
   if (pace === "flawed" && !s.cancelled) {
-    const of: Record<string, string[]> = { INV: ["math", "hs", "terms"], PL: ["weights"], HEALTH: ["certificate-goods", "validity"], COA: ["analysis-batches", "validity"], COO: ["origin"] };
+    const of: Record<string, string[]> = { INV: ["math", "hs", "terms"], PL: ["weights"], HEALTH: once.has("flaw-HEALTH-batch") ? ["certificate-goods"] : ["certificate-goods", "validity"], "HEALTH-batch": [], COA: once.has("flaw-COA-batch") ? ["analysis-batches"] : ["analysis-batches", "validity"], "COA-batch": [], COO: ["origin"] };
     const keys = [...new Set([...once].filter((x) => x.startsWith("flaw-")).map((x) => x.slice(5)).flatMap((t) => of[t] ?? (TRANSPORT.includes(t) ? ["consignee"] : ["validity"])))];
     for (const k of keys) {
       if (!failed.has(k)) problems.push(`the defect planted for "${k}" never failed its check`);
