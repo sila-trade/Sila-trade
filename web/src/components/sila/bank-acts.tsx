@@ -17,7 +17,7 @@ import { SignDrawer } from "../sign-drawer";
 import { useT } from "../i18n-provider";
 import { Badge, btn, Card, CardHeader, cx, field, label, Modal } from "../ui";
 import { bankSetHref } from "@/lib/sila/plan";
-import { useTx } from "./bits";
+import { useSay, useTx } from "./bits";
 import { StepList, type Step } from "./steps";
 import { DocModal } from "./paper";
 import { TermHelp } from "./explain";
@@ -37,7 +37,7 @@ export function setStanding(me: Me, s: Shipment, set: BankSet, lang: "en" | "ar"
  */
 export function SetAtBank({ s, me, set }: { s: Shipment; me: Me; set: BankSet }) {
   const { L, lang } = useT();
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const st = me.st;
   const present = canPresentSet(st, s, me.actor, set);
   // with an eBL on the file, the documents are released by endorsing it to the importer: never recorded apart
@@ -59,7 +59,7 @@ export function SetAtBank({ s, me, set }: { s: Shipment; me: Me; set: BankSet })
     <li className="flex items-start gap-3 px-5 py-3 text-[13px]">
       <Landmark className="mt-0.5 size-4 shrink-0 text-faint" />
       <div className="min-w-0 flex-1">
-        <div className="font-medium">{L(w.waiver!)}</div>
+        <div className="font-medium">{say(w.waiver!)}</div>
         <div className="text-[12.5px] text-muted">{L(st.people[set.waiver.by]?.name ?? { en: "", ar: "" })} · {fmtDate(set.waiver.at, lang, true)}</div>
       </div>
     </li>
@@ -67,21 +67,21 @@ export function SetAtBank({ s, me, set }: { s: Shipment; me: Me; set: BankSet })
   return (
     <Card className="mb-6 print:hidden">
       <CardHeader title={tx("At the bank", "لدى البنك")}
-        sub={w.sub && L(w.sub)}
+        sub={w.sub && say(w.sub)}
         action={present ? <PresentButton s={s} me={me} set={set} /> : undefined} />
       {set.to && (
         <ol className="divide-y divide-line">
           <li className="flex items-start gap-3 px-5 py-3 text-[13px]">
             <Send className="mt-0.5 size-4 shrink-0 text-faint" />
             <div className="min-w-0 flex-1">
-              <div className="font-medium">{L(w.presentedTo)}</div>
-              <div className="text-[12.5px] text-muted">{L(w.presentedBy)} · {fmtDate(set.presentedAt, lang, true)}</div>
+              <div className="font-medium">{say(w.presentedTo)}</div>
+              <div className="text-[12.5px] text-muted">{say(w.presentedBy)} · {fmtDate(set.presentedAt, lang, true)}</div>
             </div>
           </li>
           {set.originalsSent && <li className="flex items-start gap-3 px-5 py-3 text-[13px]">
             <PackageCheck className="mt-0.5 size-4 shrink-0 text-faint" />
             <div className="min-w-0 flex-1">
-              <div className="font-medium">{L(w.originalsSent!)}{set.originalsSent.ref ? <span className="ltr font-mono text-[12px] font-normal text-muted"> {set.originalsSent.ref}</span> : null}</div>
+              <div className="font-medium">{say(w.originalsSent!)}{set.originalsSent.ref ? <span className="ltr font-mono text-[12px] font-normal text-muted"> {set.originalsSent.ref}</span> : null}</div>
               <div className="text-[12.5px] text-muted">{L(st.orgs[s.exporter]?.short ?? { en: "", ar: "" })} · {fmtDate(set.originalsSent.at, lang, true)}</div>
             </div>
           </li>}
@@ -89,15 +89,15 @@ export function SetAtBank({ s, me, set }: { s: Shipment; me: Me; set: BankSet })
             <Landmark className="mt-0.5 size-4 shrink-0 text-faint" />
             <div className="min-w-0 flex-1">
               {/* (under eUCP the presentation in Sila is received at once: the paper, if sent beside it, is its own step) */}
-              <div className="font-medium">{L(w.received!)}{set.received.ref && !(eucp(st, s) && set.paperIn) ? <span className="ltr font-mono text-[12px] font-normal text-muted"> {set.received.ref}</span> : null}</div>
-              <div className="text-[12.5px] text-muted">{L(st.orgs[set.to]?.short ?? { en: "", ar: "" })} · {fmtDate(set.received.at, lang, true)}{L(w.receivedExamined)}</div>
+              <div className="font-medium">{say(w.received!)}{set.received.ref && !(eucp(st, s) && set.paperIn) ? <span className="ltr font-mono text-[12px] font-normal text-muted"> {set.received.ref}</span> : null}</div>
+              <div className="text-[12.5px] text-muted">{L(st.orgs[set.to]?.short ?? { en: "", ar: "" })} · {fmtDate(set.received.at, lang, true)}{say(w.receivedExamined)}</div>
             </div>
           </li>}
           {eucp(st, s) && set.paperIn && <li className="flex items-start gap-3 px-5 py-3 text-[13px]">
             <Landmark className="mt-0.5 size-4 shrink-0 text-faint" />
             <div className="min-w-0 flex-1">
               <div className="font-medium">{tx("Paper originals received", "استُلمت الأصول الورقية")}{set.paperIn.ref ? <span className="ltr font-mono text-[12px] font-normal text-muted"> {set.paperIn.ref}</span> : null}</div>
-              <div className="text-[12.5px] text-muted">{L(st.orgs[set.to]?.short ?? { en: "", ar: "" })} · {fmtDate(set.paperIn.at, lang, true)}{L(w.paperExamined)}</div>
+              <div className="text-[12.5px] text-muted">{L(st.orgs[set.to]?.short ?? { en: "", ar: "" })} · {fmtDate(set.paperIn.at, lang, true)}{say(w.paperExamined)}</div>
             </div>
           </li>}
           {set.short && <li className="flex items-start gap-3 px-5 py-3 text-[13px]">
@@ -106,7 +106,7 @@ export function SetAtBank({ s, me, set }: { s: Shipment; me: Me; set: BankSet })
               <div className="font-medium">{tx("Advised: not as the collection instruction lists them", "أُبلغ: ليست كما تذكرها تعليمات التحصيل")}</div>
               <div className="text-[12.5px] text-muted">{L(st.orgs[set.to]?.short ?? { en: "", ar: "" })} · {fmtDate(set.short.at, lang, true)}</div>
               <p className="mt-1 text-[12.5px] text-fg">{L(shortList(st, s, set))}</p>
-              {set.short.sent && <p className="mt-1 text-[12.5px] text-muted">{L(w.shortSent!)}{set.short.sent.ref ? <span className="ltr font-mono"> {set.short.sent.ref}</span> : null} · {fmtDate(set.short.sent.at, lang, true)}</p>}
+              {set.short.sent && <p className="mt-1 text-[12.5px] text-muted">{say(w.shortSent!)}{set.short.sent.ref ? <span className="ltr font-mono"> {set.short.sent.ref}</span> : null} · {fmtDate(set.short.sent.at, lang, true)}</p>}
               {set.short.in && <p className="mt-1 text-[12.5px] text-muted">{tx("Received", "استُلمت")}{set.short.in.ref ? <span className="ltr font-mono"> {set.short.in.ref}</span> : null} · {fmtDate(set.short.in.at, lang, true)}</p>}
             </div>
           </li>}
@@ -114,7 +114,7 @@ export function SetAtBank({ s, me, set }: { s: Shipment; me: Me; set: BankSet })
             <li className="flex items-start gap-3 px-5 py-3 text-[13px]">
               <Landmark className="mt-0.5 size-4 shrink-0 text-faint" />
               <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-2 font-medium">{L(w.acts[i])}
+                <div className="flex flex-wrap items-center gap-2 font-medium">{say(w.acts[i])}
                   {x.kind === "discrepant" && <Badge tone="bad">{tx("Refused", "مرفوض")}</Badge>}
                   {(x.kind === "released" || x.kind === "accepted") && <Badge tone="ok">{tx("Released", "أُفرج عنها")}</Badge>}
                 </div>
@@ -133,14 +133,14 @@ export function SetAtBank({ s, me, set }: { s: Shipment; me: Me; set: BankSet })
           {set.replacedBy && (
             <li className="flex items-start gap-3 px-5 py-3 text-[13px]">
               <FileStack className="mt-0.5 size-4 shrink-0 text-faint" />
-              <div className="min-w-0 flex-1 text-muted">{L(w.replaced!)}</div>
+              <div className="min-w-0 flex-1 text-muted">{say(w.replaced!)}</div>
             </li>
           )}
         </ol>
       )}
       {/* the seller's instruction is for its bank: the importer sees what it is asked (the amount, the charges, the tenor) */}
       {set.to && s.payment === "cad" && s.collectionTerms && me.org.id !== s.importer && <TermsLine s={s} />}
-      {set.instruction && <p className="border-t border-line px-5 py-3 text-[13px]"><span className="font-medium">{L(w.instructionBy!)}: </span>{L(w.instruction!)} <span className="text-muted">· {fmtDate(set.instruction.at, lang, true)}</span></p>}
+      {set.instruction && <p className="border-t border-line px-5 py-3 text-[13px]"><span className="font-medium">{say(w.instructionBy!)}: </span>{say(w.instruction!)} <span className="text-muted">· {fmtDate(set.instruction.at, lang, true)}</span></p>}
       {canSendAdvice(st, s, me.actor, set) && <SendAdvice s={s} me={me} set={set} />}
       {canSendSetOriginals(st, s, me.actor, set) && <SendOriginalsForm s={s} me={me} set={set} />}
       {canReceiveOriginals(st, s, me.actor, set) && <ReceiveOriginalsForm s={s} me={me} set={set} />}
@@ -148,7 +148,7 @@ export function SetAtBank({ s, me, set }: { s: Shipment; me: Me; set: BankSet })
       {canInstructCollection(st, s, me.actor, set) && <InstructBank s={s} me={me} set={set} />}
       {canAnswerWaiver(st, s, me.actor, set) && <WaiverAnswer s={s} me={me} set={set} />}
       {canAnswerPresentation(st, s, me.actor, set) && <PresentationAnswer s={s} me={me} set={set} />}
-      {toEndorse && <p className="border-t border-line px-5 py-3.5 text-[13px] text-muted">{L(w.toEndorse)}</p>}
+      {toEndorse && <p className="border-t border-line px-5 py-3.5 text-[13px] text-muted">{say(w.toEndorse)}</p>}
     </Card>
   );
 }
@@ -762,8 +762,8 @@ export function PresentedToYou({ s, me, token }: { s: Shipment; me: Me; token?: 
  * the importer has paid or accepted. The carrier's agent issues the delivery order on it.
  */
 export function GoodsAtBank({ s, me }: { s: Shipment; me: Me }) {
-  const { L, lang } = useT();
-  const tx = useTx();
+  const { lang } = useT();
+  const tx = useTx(), say = useSay();
   const [ref, setRef] = useState("");
   const [signing, setSigning] = useState(false);
   const [other, setOther] = useState("");
@@ -782,24 +782,24 @@ export function GoodsAtBank({ s, me }: { s: Shipment; me: Me }) {
         sub={hold.released ? undefined : tx("The transport document names you as consignee.", "يذكركم مستند النقل مرسلاً إليه.")}
         action={hold.released ? <Badge tone="ok">{tx("Released", "أُفرج عنها")}</Badge> : undefined} />
       {hold.released ? (
-        <p className="flex items-start gap-3 px-5 py-3.5 text-[13px] text-muted"><PackageCheck className="mt-0.5 size-4 shrink-0 text-faint" /><span className="min-w-0">{L(w.released!)} · {hold.released.ref && <><span className="ltr whitespace-nowrap font-mono">{hold.released.ref}</span> · </>}{fmtDate(hold.released.at, lang)}</span></p>
+        <p className="flex items-start gap-3 px-5 py-3.5 text-[13px] text-muted"><PackageCheck className="mt-0.5 size-4 shrink-0 text-faint" /><span className="min-w-0">{say(w.released!)} · {hold.released.ref && <><span className="ltr whitespace-nowrap font-mono">{hold.released.ref}</span> · </>}{fmtDate(hold.released.at, lang)}</span></p>
       ) : !can || !saleBeforeRelease(s) && !ended || billNotHeld(me.st, s, me.org.id) ? (
-        w.body ? <p className="px-5 py-3.5 text-[13px] text-muted">{L(w.body)}</p> : null
+        w.body ? <p className="px-5 py-3.5 text-[13px] text-muted">{say(w.body)}</p> : null
       ) : (
         <div className="space-y-3 px-5 py-4 text-[13px]">
-          <p className="text-muted">{L(w.body!)}</p>
+          <p className="text-muted">{say(w.body!)}</p>
           {ended && <div className="space-y-1.5">
-            <label className="flex cursor-pointer items-center gap-2.5"><input type="radio" name="gr-to" checked={!elsewhere} onChange={() => setElsewhere(false)} className="size-4 accent-sea-500" />{L(w.toImporter)}</label>
+            <label className="flex cursor-pointer items-center gap-2.5"><input type="radio" name="gr-to" checked={!elsewhere} onChange={() => setElsewhere(false)} className="size-4 accent-sea-500" />{say(w.toImporter)}</label>
             <label className="flex cursor-pointer items-center gap-2.5"><input type="radio" name="gr-to" checked={elsewhere} onChange={() => setElsewhere(true)} className="size-4 accent-sea-500" />{tx("To another party, on the seller's instruction", "إلى طرف آخر، بتعليمات البائع")}</label>
             {elsewhere && <div className="max-w-sm"><label className={label} htmlFor="gr-other">{tx("Released to (name, and where)", "الإفراج إلى (الاسم والعنوان)")}</label><input id="gr-other" value={other} maxLength={200} onChange={(e) => setOther(e.target.value)} className={field} /></div>}
           </div>}
           <div className="max-w-xs"><label className={label} htmlFor="gr-ref">{tx("Your reference (optional)", "مرجعكم (اختياري)")}</label><input id="gr-ref" value={ref} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr")} /></div>
-          <button disabled={elsewhere && !other.trim()} onClick={() => setSigning(true)} className={ended ? btn.primary : btn.secondary}><PackageCheck className="size-4" />{L(w.button)}</button>
+          <button disabled={elsewhere && !other.trim()} onClick={() => setSigning(true)} className={ended ? btn.primary : btn.secondary}><PackageCheck className="size-4" />{say(w.button)}</button>
           <SignDrawer open={signing} onClose={() => setSigning(false)} tone="company" signer={signer(me)} act={{ name: "releaseGoods", subject: s.id }}
-            title={L(w.signTitle)}
+            title={say(w.signTitle)}
             fields={[
               { label: tx("Shipment", "الشحنة"), value: s.id, mono: true },
-              { label: tx("Released to", "أُفرج عنها إلى"), value: L(w.releasedTo) },
+              { label: tx("Released to", "أُفرج عنها إلى"), value: say(w.releasedTo) },
               ...(ref.trim() ? [{ label: tx("Your reference", "مرجعكم"), value: ref.trim(), mono: true }] : []),
             ]}
             confirmLabel={tx("Sign and release", "وقّعوا وأفرجوا")}

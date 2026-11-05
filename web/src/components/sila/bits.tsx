@@ -105,6 +105,11 @@ export function useTx() {
   // initials are spelled out the first time a text uses them (spell.ts)
   return (en: string, ar: string) => tidy(lang === "ar" ? ar : spellOut(en));
 }
+/** A sentence the rules core says about a file (its words functions), laid out as useTx lays out its own. */
+export function useSay() {
+  const tx = useTx();
+  return (w: Bi | undefined) => (w ? tx(w.en, w.ar) : "");
+}
 
 /**
  * The day an officer gives for an answer, with what it asks for: the asker's to set (no rule sets one for it), so it is
