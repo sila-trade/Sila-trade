@@ -910,6 +910,9 @@ function screens(where: string, notices: State["notices"], mails: State["mails"]
   for (const org of parties()) {
     const p = planOf(org);
     for (const x of p ? staleWords(s, org, `${p.title} ${typeof p.body === "string" ? p.body : ""}`) : []) problems.push(`${where}: ${owns(nm(org))} step ${x}: "${p!.title} | ${String(p!.body).slice(0, 200)}"`);
+    // the agent an original was handed to against the bank's shipping guarantee: its step says it returns the guarantee,
+    // whatever the declaration's state (RUN-PLAN D191: once filed, its page led with the filing instead)
+    if (org === s.agent && guaranteeStage(s) === "handedIn" && p && !/guarantee/.test(`${p.title} ${typeof p.body === "string" ? p.body : ""}`)) problems.push(`${where}: ${owns(nm(org))} step leaves out the bank's guarantee it returns: "${p.title} | ${String(p.body).slice(0, 200)}"`);
     // and every other sentence its screens say about the file, from the rules core (screen-words.ts)
     { const v = view(org), seen = v.shipments.find((x) => x.id === s.id);
       if (seen) for (const w of screenWords(v, seen, org, actor(org))) for (const x of staleWords(s, org, w.words.en)) problems.push(`${where}: ${owns(nm(org))} ${w.screen} ${x}: "${w.words.en.slice(0, 200)}"`); }

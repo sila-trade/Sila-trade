@@ -1311,6 +1311,27 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     if (s.bankSettled && (s.bank === me.org.id || s.sellerBank === me.org.id)) return { tone: "done", title: tx("Your part on this file is done", "انتهى دوركم في هذا الملف"), body: tx(`${name(s.importer)} and ${name(s.exporter)} were told of each of your acts.`, `أُبلغت ${name(s.importer)} و${name(s.exporter)} بكل ما قمتم به.`) };
   }
 
+  // the shipping agent that delivered against the bank's shipping guarantee: it holds the guarantee until an original
+  // bill is handed in, once the bank has released them, and then returns it to the bank (where it stands: bills.ts)
+  const agentGuarantee = (): Plan | undefined => {
+    const stage = guaranteeStage(s);
+    if (me.org.id === s.agent && (stage === "delivered" || stage === "recorded") && sg && !later.some((i) => i.owner === me.org.id && i.type === "DO")) {
+      const released = canReturnGuarantee(st, s, me.actor), imp = name(s.importer);
+      return { tone: "wait", title: tx("Waiting for an original bill of lading", "بانتظار أصل سند الشحن"),
+        body: `${L(guaranteeLine(st, s, me.org.id)!)} ${released
+          ? tx(`The bank has released the original bills: record the endorsed original here when ${imp} hands it in, then return the guarantee to the bank.`, `وقد أفرج البنك عن أصول سند الشحن: سجّلوا هنا تسلّم الأصل المظهّر حين يسلّمه المستورد ${imp}، ثم أعيدوا الضمان إلى البنك.`)
+          : tx(`Once the bank releases the original bills, ${imp} hands one in, endorsed, and you return the guarantee to the bank.`, `بعد أن يفرج البنك عن أصول سند الشحن، يسلّمكم المستورد ${imp} أحدها مظهّراً، فتعيدون الضمان إلى البنك.`)}`,
+        primary: released ? { kind: "guaranteeBack", label: tx("Record the original taken", "سجّلوا تسلّم الأصل") } : message(s.importer) };
+    }
+    // an original handed in against it since: the agent returns the bank's guarantee to it, outside Sila
+    if (me.org.id === s.agent && stage === "handedIn" && !later.some((i) => i.owner === me.org.id && i.type === "DO"))
+      return { tone: "done", title: tx("An original bill of lading was handed in", "سُلّم أصل سند الشحن"), body: L(guaranteeLine(st, s, me.org.id)!), primary: message(s.importer) };
+    return undefined;
+  };
+  // (once the declaration is approved, the agent's step on the guarantee still leads its page: the declaration's state is
+  // the importer's and its broker's to follow, never the agent's; RUN-PLAN D191)
+  if (isDeclared(s)) { const p = agentGuarantee(); if (p) return p; }
+
   // ---- declared: the licensed broker approved the declaration, Sila's last step. The broker files it in MicroClear;
   // what follows (customs' result, the duty, the release, the port) is in the systems that own it
   if (isDeclared(s)) {
@@ -2159,20 +2180,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     body: tx(`The original bills of lading are on their way to ${name(s.importer)}${s.originalsSent?.courier ? ` by ${s.originalsSent.courier}` : ""}. ${name(s.broker ?? s.importer)} collects the delivery order from you against one of them, endorsed by ${name(s.importer)}.`,
       `أصول سند الشحن في طريقها إلى ${name(s.importer)}${s.originalsSent?.courier ? ` عبر ${s.originalsSent.courier}` : ""}. ويستلم ${whoAr(s.broker ?? s.importer)} إذن التسليم منكم مقابل أحدها مظهّراً من ${name(s.importer)}.`),
     primary: message(s.broker ?? s.importer) };
-  // the shipping agent that delivered against the bank's shipping guarantee: it holds the guarantee until an original
-  // bill is handed in, once the bank has released them, and then returns it to the bank (where it stands: bills.ts)
-  const stage = guaranteeStage(s);
-  if (me.org.id === s.agent && (stage === "delivered" || stage === "recorded") && sg && !later.some((i) => i.owner === me.org.id && i.type === "DO")) {
-    const released = canReturnGuarantee(st, s, me.actor), imp = name(s.importer);
-    return { tone: "wait", title: tx("Waiting for an original bill of lading", "بانتظار أصل سند الشحن"),
-      body: `${L(guaranteeLine(st, s, me.org.id)!)} ${released
-        ? tx(`The bank has released the original bills: record the endorsed original here when ${imp} hands it in, then return the guarantee to the bank.`, `وقد أفرج البنك عن أصول سند الشحن: سجّلوا هنا تسلّم الأصل المظهّر حين يسلّمه المستورد ${imp}، ثم أعيدوا الضمان إلى البنك.`)
-        : tx(`Once the bank releases the original bills, ${imp} hands one in, endorsed, and you return the guarantee to the bank.`, `بعد أن يفرج البنك عن أصول سند الشحن، يسلّمكم المستورد ${imp} أحدها مظهّراً، فتعيدون الضمان إلى البنك.`)}`,
-      primary: released ? { kind: "guaranteeBack", label: tx("Record the original taken", "سجّلوا تسلّم الأصل") } : message(s.importer) };
-  }
-  // an original handed in against it since: the agent returns the bank's guarantee to it, outside Sila
-  if (me.org.id === s.agent && stage === "handedIn" && !later.some((i) => i.owner === me.org.id && i.type === "DO"))
-    return { tone: "done", title: tx("An original bill of lading was handed in", "سُلّم أصل سند الشحن"), body: L(guaranteeLine(st, s, me.org.id)!), primary: message(s.importer) };
+  { const p = agentGuarantee(); if (p) return p; }
   if (!isBroker && !isImporter) return {
     tone: "done", title: tx("Nothing needed from you right now", "لا شيء مطلوب منكم الآن"),
     body: next?.type === "DO"
