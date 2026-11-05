@@ -759,6 +759,18 @@ export function swiftFields(texts: string[]): Map<string, string> | undefined {
   }
   return out.has("20") && (out.has("40A") || out.has("27") || out.has("26E")) ? out : undefined;
 }
+/** Any SWIFT message as printed: each field by its tag (":20:", ":59:"), with the lines under it, when it carries the
+ * tags asked for (an MT103's reference and value). */
+export function swiftMessage(texts: string[], needs: string[]): Map<string, string> | undefined {
+  const out = new Map<string, string>();
+  let tag: string | undefined;
+  for (const t of texts) {
+    const m = SWIFT_TAG.exec(t);
+    if (m) { tag = m[1].toUpperCase(); out.set(tag, m[2].trim()); continue; }
+    if (tag && t.trim()) out.set(tag, `${out.get(tag)}\n${t.trim()}`.trim());
+  }
+  return needs.every((x) => out.has(x)) ? out : undefined;
+}
 /** A SWIFT date (YYMMDD, as "261103"), as the date it is. */
 const swiftDate = (s?: string) => { const m = /^\s*(\d{2})(\d{2})(\d{2})(?!\d)/.exec(s ?? ""); return m ? iso(2000 + +m[1], +m[2], +m[3]) : undefined; };
 
@@ -768,6 +780,21 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
   const r: Reading = {};
   const put = (k: Scalar, v: unknown, conf: number) => { if (v !== undefined && v !== "" && !(k in r)) (r as Record<string, ReadValue>)[k] = rv(v, conf); };
 
+  // a transfer printed as its SWIFT message (an MT103: the importer's bank's confirmation of an advance): the sender's
+  // reference (:20:), the value date, currency and amount (:32A:, "261105EUR13000,00") and the beneficiary's account
+  // (:59:, after its slash), which the transfer check compares with the proforma's
+  const mt = extra.includes("payAccount") ? swiftMessage(lines.map((l) => l.text), ["20", "32A"]) : undefined;
+  if (mt) {
+    put("number", mt.get("20")?.split(/\s+/)[0], 1);
+    const v = /^(\d{6})([A-Z]{3})([\d.,]+)/.exec(mt.get("32A")?.replace(/\s+/g, "") ?? "");
+    if (v && CURRENCIES.has(v[2])) {
+      put("date", swiftDate(v[1]), 1); put("currency", v[2], 1);
+      const amount = Number(v[3].replace(/\./g, "").replace(",", "."));
+      if (Number.isFinite(amount)) put("total", amount, 1);
+    }
+    const acct = /^\/?([A-Z]{2}\d{2}[A-Z0-9]{10,30}|\d{6,30})\b/.exec((mt.get("59") ?? mt.get("59A") ?? "").split("\n")[0].replace(/\s+/g, ""));
+    if (acct) put("payAccount", acct[1], /^[A-Z]{2}\d{2}/.test(acct[1]) && !validIban(acct[1]) ? 0.5 : 1);
+  }
   // a credit printed as its SWIFT message: its fields by their tags, before any label is looked for (each tag says
   // which field it is; the documents and the bank it is available with are its own words, for the bank to check)
   const sw = kind === "credit" ? swiftFields(lines.map((l) => l.text)) : undefined;
@@ -1130,7 +1157,7 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
     }
     if (kind === "packing") for (const k of ["packages", "netKg", "grossKg"] as const) { const x = totalOf(k); if (x) put(k, x.n, x.conf); }
   }
-  if (kind === "packing" && asked("marks") && !r.marks) {
+  if ((kind === "packing" || kind === "invoice") && asked("marks") && !r.marks) {
     // the marks printed under or beside their label (a block's, or a "Marks & Nos." heading over the goods), over the
     // lines the block runs on
     const f = labeled(rows, LABEL.marks!, true, (x) => /[\p{L}\d]{2}/u.test(x));
@@ -1326,7 +1353,7 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
 
 /** The fields each kind of form asks (reader/fields.ts), and the goods lines' fields. */
 const FIELDS: Record<EntryKind, Scalar[]> = {
-  invoice: ["number", "date", "currency", "incoterm", "total", "issuingBody", "creditRef", "buyerName", "payBank", "payBic", "payAccount"],
+  invoice: ["number", "date", "currency", "incoterm", "total", "issuingBody", "creditRef", "buyerName", "payBank", "payBic", "payAccount", "marks"],
   packing: ["number", "date", "packages", "grossKg", "netKg", "marks"],
   origin: ["number", "date", "issuingBody", "issuedIn", "legalised", "producerName"],
   transport: ["number", "date", "vessel", "voyage", "flight", "plate", "container", "pol", "pod", "packages", "grossKg", "consigneeName", "issuingBody", "eta"],

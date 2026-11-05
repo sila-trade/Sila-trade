@@ -131,6 +131,19 @@ describe("a document's fields and goods, read where they are printed", () => {
     expect(r.marks?.value).toBe("AL-SANABEL / KUWAIT / CHICKEN");
   });
 
+  it("an invoice's shipping marks, which stand for the packing list's (43/2024), beside another box and wrapped: read", async () => {
+    const bytes = await pdf([
+      { x: 48, y: 50, s: "Commercial invoice", size: 14 },
+      ...row(100, [[48, "Invoice no."], [250, "Date"]]),
+      ...row(114, [[48, "SB-INV-26-1135"], [250, "5 November 2026"]]),
+      ...row(160, [[48, "Shipping marks"], [250, "Included in the DDP price"]]),
+      ...row(174, [[48, "HAWALLY / KWI / SF-26-"], [250, "Kuwait import duty EUR"]]),
+      ...row(186, [[48, "01135"], [250, "640.00; delivery from"]]),
+    ]);
+    const { reading: r } = await readWithRules("INV", bytes);
+    expect(r.marks?.value).toBe("HAWALLY / KWI / SF-26-01135");
+  });
+
   it("a documentary credit printed field by field as MT700: its number, amount, latest shipment and expiry", async () => {
     const bytes = await pdf([
       { x: 48, y: 50, s: "Irrevocable documentary credit (MT700)", size: 14 },
@@ -230,6 +243,14 @@ describe("a document's fields and goods, read where they are printed", () => {
       { x: 48, y: 200, s: "Please accept the draft at our counter not later than 2026-11-12; our charges of USD 85.00 are for your account.", size: 9 },
     ]);
     expect((await readWithRules("BANKADV", bytes)).reading).toMatchObject({ number: { value: "STB-IC-26-0930" }, total: { value: 59000 }, currency: { value: "USD" }, validUntil: { value: "2026-11-12" } });
+  });
+
+  it("a transfer printed as its SWIFT MT103: reference, value date, amount and the beneficiary's account (R10, 5 Nov)", async () => {
+    const swift = ["{1:F01KITBKWKWAXXX0000000000}{2:O1031015261105BHBKDEBBXXXX}", ":20:KITB-MT103-26-1135", ":23B:CRED", ":32A:261105EUR13000,00", ":33B:EUR13000,00",
+      ":50K:/KW81KITB0000000000001234567890", "HAWALLY TEST IMPORTS P102923", ":57A:BHBKDEBB", ":59:/DE89370400440532013000", "SCHREIBWAREN BERLIN R10", ":70:ADVANCE PAYMENT SB-PI-26-1135", ":71A:SHA"];
+    const bytes = await pdf([{ x: 48, y: 50, s: "Customer transfer confirmation", size: 14 }, ...swift.map((s, i) => ({ x: 48, y: 100 + i * 12, s, size: 9 }))]);
+    expect((await readWithRules("SETTLE", bytes)).reading).toMatchObject({ number: { value: "KITB-MT103-26-1135", confidence: 1 }, date: { value: "2026-11-05" },
+      currency: { value: "EUR" }, total: { value: 13000 }, payAccount: { value: "DE89370400440532013000", confidence: 1 } });
   });
 
   it("a freight invoice in prose: the amount it calls the total, never the rate per kilo before it (R9, 5 Nov)", async () => {
