@@ -11,6 +11,7 @@ import { InvitationShare } from "@/components/sila/share-link";
 import { SubmitModal } from "@/components/sila/submit";
 import { Badge, btn, Card, CardHeader, cx, Empty, TabBar } from "@/components/ui";
 import { HasOwnBack } from "@/components/shell";
+import { endMandate } from "@/lib/sila/store";
 import { fmtDate } from "@/lib/format";
 import { DOC, HS_NAME } from "@/lib/sila/catalog";
 import { lineName, lineOf } from "@/lib/sila/tariff";
@@ -33,6 +34,7 @@ function Profile() {
   const now = useNow();
   useTariff();
   const [sel, setSel] = useState<{ id: string; key: string } | null>(null);
+  const [ending, setEnding] = useState(false);
   // on a phone the files, the conversation and the client's details take turns
   const [view, setView] = useState<"files" | "messages" | "details">(() => (typeof window !== "undefined" && window.location.hash === "#messages" ? "messages" : "files"));
   // the clients themselves are on the desk; without a client, go there
@@ -115,6 +117,16 @@ function Profile() {
                 <div className="flex items-center gap-1.5 border-t border-line pt-2.5 text-muted">
                   {m.shareWithCustoms ? <><ShieldCheck className="size-4 shrink-0 text-sea-500" />{tx("Consents to share files with customs", "يوافق على مشاركة الملفات مع الجمارك")}</> : <><ShieldOff className="size-4 shrink-0" />{tx("No consent to share with customs", "لا موافقة على المشاركة مع الجمارك")}</>}
                 </div>
+                {/* the broker ends its appointment too (Civil Code, the agent's withdrawal): the files not declared go back to the client */}
+                {m.state === "active" && <div className="border-t border-line pt-2.5">
+                  {ending ? <div className="space-y-2">
+                    <p className="text-muted">{tx("Your client's files that aren't declared yet go back to it, to name another broker. Declared files stay as they are.", "تعود ملفات عميلكم التي لم يُقدَّم بيانها بعد إليه ليسمّي مخلّصاً آخر، وتبقى الملفات المصرّح بها كما هي.")}</p>
+                    <div className="flex flex-wrap gap-2">
+                      <button onClick={() => { endMandate(me.actor, m.id); setEnding(false); }} className={cx(btn.secondary, "px-3 py-1.5 text-[12.5px]")}>{tx("End the appointment", "إنهاء التفويض")}</button>
+                      <button onClick={() => setEnding(false)} className={cx(btn.ghost, "px-3 py-1.5 text-[12.5px]")}>{tx("Cancel", "إلغاء")}</button>
+                    </div>
+                  </div> : <button onClick={() => setEnding(true)} className="text-[12.5px] font-medium text-accent-text">{tx("End the appointment", "إنهاء التفويض")}</button>}
+                </div>}
               </div>
             </Card>
           )}

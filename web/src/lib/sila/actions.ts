@@ -5279,6 +5279,12 @@ export function endMandate(st: State, a: Actor, id: string) {
   m.state = "ended";
   brokerOff(st, m.importer, m.broker);
   audit(st, a, wsOf(st, a.org), b(`Ended mandate ${id}`, `أنهى التفويض ${id}`));
+  // the other side is told: an importer, to name another broker for its files not yet declared
+  const by = orgName(st, a.org);
+  if (a.org === m.broker) notify(st, "trade", m.importer, b(`${by.en} ended its appointment as your customs broker`, `أنهى ${by.ar} تفويضه مخلّصاً جمركياً لكم`),
+    b("Name another broker for your files not yet declared.", "سمّوا مخلّصاً آخر لملفاتكم التي لم يُقدَّم بيانها بعد."), "/trade/partners/");
+  else notify(st, "broker", m.broker, b(`${by.en} ended your appointment`, `أنهى ${by.ar} تفويضكم`),
+    b("Its files not yet declared are no longer with you.", "لم تعد ملفاته التي لم يُقدَّم بيانها بعد معكم."), "/broker/");
 }
 
 /**

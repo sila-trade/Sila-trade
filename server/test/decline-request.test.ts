@@ -97,6 +97,15 @@ describe("a forwarder, line or agent declines what it was asked for", () => {
     expect(agent).toMatchObject({ kind: "carrier", modes: ["air"] });
   });
 
+  it("a broker ends its appointment mid-file: the file waits for a broker, and the importer is told to name another (R15)", () => {
+    const id = open({ forwarder: undefined });
+    expect(file(id).broker).toBe("mirqab");
+    const m = st.mandates.find((x) => x.importer === "gulf" && x.broker === "mirqab" && x.state === "active")!;
+    COMMANDS.endMandate(st, actor("mirqab"), m.id);
+    expect(file(id).broker).toBeUndefined();
+    expect(st.notices.some((x) => x.org === "gulf" && /ended its appointment as your customs broker/.test(x.title.en) && /Name another broker/.test(x.body.en))).toBe(true);
+  });
+
   it("nothing to decline once it has sent a document, and only for what it was asked", () => {
     const id = open({ incoterm: "FOB Ningbo", forwarder: "wafra", codes: ["100630000000"] });
     expect(() => COMMANDS.declineRequest(st, supplier, id, "No")).toThrow(expect.objectContaining({ code: "not_asked" }));

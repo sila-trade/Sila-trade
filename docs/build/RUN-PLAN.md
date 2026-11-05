@@ -51,7 +51,7 @@ Status: `planned`, `running`, `done` (with the file's reference on Test), `block
 
 | Run | Configuration | Turns it carries | Status |
 |---|---|---|---|
-| R15 | Brokers | invited by e-mail and registering; named by the forwarder; declines; quits mid-file; removed | planned |
+| R15 | Brokers | invited by e-mail and registering; named by the forwarder; declines; quits mid-file; removed | in progress |
 | R16 | Supplier | declines an order; order changed after acceptance; a second account added and named for the file; suspended by Sila mid-file | planned |
 | R17 | The owner's own line and agent seats | the line declines a booking; the agent declines the delivery order and the importer asks another | planned |
 | R18 | Team | colleagues invited; admin handed over; a person leaves mid-file; a licence lapses and is renewed | planned |
@@ -342,6 +342,7 @@ Numbered on from D66. Each: the run, what happened, the rule, the fix, its state
 | D220 | R13, the multimodal bill (FIATA FBL) | Read without its number ("FBL no."), with "order of" as the consignee (from "Consigned to order of") and "delivery apply to" as its issuer (the "For delivery apply to" box taken for a signature), the operator's own name keeping a wrapped ", as" | A multimodal bill's number label (FBL, MTD, multimodal transport document) is read; "Consigned to order of" and "To the order of" are the consignee's label; a box for where to apply for delivery is no signature; the capacity after "as" is left out of a signer's name. Evaluation sets unchanged. Fixed test in reader-rules | done on the work branch |
 | D221 | R14, the CMR and the supplier's invoice | The CMR's "Truck plate" box was not read; the invoice's seller's bank read as "transfer", from a payment term wrapped onto a line of its own ("by" over "bank transfer"), before the "Bank details" box | "Truck plate" (and "plate number", "vehicle plate", رقم اللوحة) is a plate's label; a way of paying (transfer, T/T, draft) is never taken for the bank's name, so the bank details box is read. Evaluation sets unchanged. Fixed test in reader-rules | done on the work branch |
 | D222 | R14, the new supplier's file pages | A supplier on Sila that no file asks to verify (only an eBL file does) had every file page end with "Your company on Sila: Not verified", its checks "Not checked yet" and its bank account "Not given yet", with nothing it could do | On a file the card shows once the company is verified (its accounts and the one the file is paid to); Company and team keeps the company's status | done on the work branch |
+| D223 | R15, the broker leaving a client mid-file | A broker had no way to end its appointment: only the importer could, from its partners page, and when either side ended one the other was told nothing, so an importer whose broker stopped found its files simply without one | The broker's client profile has "End the appointment", saying that files not yet declared go back to the importer and declared ones stay; whichever side ends it, the other gets a notice (the importer: name another broker for files not yet declared). Core test in decline-request | done on the work branch |
 
 ## Questions for the owner, answered from practice (3 Nov, night)
 
