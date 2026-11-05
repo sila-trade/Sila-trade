@@ -1100,6 +1100,10 @@ function snapshotOf(where: string) {
   if (SAME) {
     // (each party's step and every sentence its screens say, its notices and e-mails, the names masked by whose they are:
     // a line when one changes, so the same walk with other companies (SILA_CAST=other) can be laid beside it)
+    // (each step's name, and who plays which part on the file when that changes: to read the words by)
+    same.push(JSON.stringify({ step, role: "", part: "step", text: mask(where) }));
+    const cast = mask(JSON.stringify(Object.fromEntries(parties().map((o) => [`{${o}}`, roleOf(o)]))));
+    if (sameLast.get("cast") !== cast) { sameLast.set("cast", cast); same.push(JSON.stringify({ step, role: "", part: "cast", text: cast })); }
     for (const org of parties()) {
       const role = roleOf(org), e = planOf(org), a = planOf(org, arabic), v = view(org), seen = v.shipments.find((x) => x.id === id);
       const parts: Record<string, string[][]> = { plan: [[e?.title, e?.body, e?.primary?.label, e?.secondary?.label, a?.title, a?.body, a?.primary?.label, a?.secondary?.label].map((x) => (typeof x === "string" ? x : ""))] };
