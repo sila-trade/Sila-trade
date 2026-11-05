@@ -18,7 +18,7 @@ import { LangToggle } from "@/components/lang-toggle";
 import { Logo } from "@/components/logo";
 import { amendmentNote, correctable, FromTo, ItemBadge, laterText, rel, TermsLine, useNow, useSay, useTx, WithRefs } from "@/components/sila/bits";
 import { eblCardWords } from "@/lib/sila/bank-words";
-import { askedItemLine, askedWords, lineIssuesWords, linkClosedWords, linkHeadWords } from "@/lib/sila/link-words";
+import { askedItemLine, askedWords, declineAskedWords, lineIssuesWords, linkClosedWords, linkHeadWords, orderAnswerWords, orderChangeWords } from "@/lib/sila/link-words";
 import { submitBlockers } from "@/lib/sila/procedure";
 import { messageable, canAcceptOrder, canAnswerOrderChange, canAddInvoice, canDate, canDeclineOrder, canNameForwarder, canReleaseByTelex, canReplace, canSetCarriage, declinableAs, declinedOrder, mustRegister } from "@/lib/sila/policy";
 import { sendsFor } from "@/lib/sila/procedure";
@@ -28,7 +28,7 @@ import { Thread } from "@/components/sila/messages";
 import { SubmitModal } from "@/components/sila/submit";
 import { btn, Card, CardHeader, cx, Empty, field, label } from "@/components/ui";
 import { fmtDate, fmtNum, kwDay, kwDayOf } from "@/lib/format";
-import { askedAgain, billOn, COUNTRY, DOC_GROUPS, docOn, dueWords, MODE, paymentOf, POSTS, sellerCarries, TRANSPORT_ITEMS } from "@/lib/sila/catalog";
+import { askedAgain, billOn, COUNTRY, DOC_GROUPS, docOn, dueWords, MODE, paymentOf, sellerCarries, TRANSPORT_ITEMS } from "@/lib/sila/catalog";
 import { dotted, lineName, lineOf } from "@/lib/sila/tariff";
 import { useTariff } from "@/components/sila/tariff-codes";
 import { availableFrom, collectingOf, docOf, handable, handOf, hasArrived, isLater, isOpen, orderOf, ruleNote, shipped } from "@/lib/sila/engine";
@@ -54,7 +54,7 @@ import { DocModal } from "@/components/sila/paper";
 import { bankKeeps, bankRole, bankSpace, CUSTOMS, seesDoc, viewFor } from "@/lib/sila/view";
 import { HOME, useSession } from "@/lib/auth";
 import { useT } from "@/components/i18n-provider";
-import { lowerFirst, owns, termsIn, tidy } from "@/lib/i18n";
+import { lowerFirst, termsIn, tidy } from "@/lib/i18n";
 import { DocHelp } from "@/components/sila/explain";
 import { NextStep } from "@/components/sila/next-step";
 import { CreditCancel } from "@/components/sila/credit-cancel";
@@ -402,20 +402,13 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
  * whoever named it names another.
  */
 function DeclineAsked({ s, me }: { s: Shipment; me: Me }) {
-  const { L } = useT();
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const [open, setOpen] = useState(false);
   const [why, setWhy] = useState("");
   const as = declinableAs(s, me.org.id);
   if (!as) return null;
-  const namer = as === "line" || (as === "forwarder" && sellerCarries(s.incoterm)) ? s.exporter : s.importer;
-  const them = L(me.st.orgs[namer]?.short ?? { en: "", ar: "" });
-  // (the subject of an Arabic sentence: its part on the file, then its name)
-  const themAr = `${partAr(s, namer, me.st.orgs[namer]?.kind)} ${them}`;
-  const title = as === "forwarder" ? tx("Decline the booking", "اعتذروا عن الحجز") : as === "line" ? tx(`Decline the ${billOn(s).en}`, `اعتذروا عن ${billOn(s).ar}`) : tx("Decline the delivery order", "اعتذروا عن إذن التسليم");
-  const body = as === "forwarder" ? tx(`If you can't take this shipment on, decline it and say why: ${them} names another forwarder.`, `إن لم تتمكنوا من تولّي هذه الشحنة فاعتذروا عنها واذكروا السبب، ويسمّي ${themAr} وكيل شحن آخر.`)
-    : as === "line" ? tx(`If you don't carry these goods, decline and say why: ${them} names the line that does.`, `إن لم تكونوا ناقل هذه البضاعة فاعتذروا واذكروا السبب، ويسمّي ${themAr} الخط الذي ينقلها.`)
-    : tx(`If you don't act for the carrier of these goods, decline and say why: ${them} asks the agent that does.`, `إن لم تكونوا وكلاء ناقل هذه البضاعة فاعتذروا واذكروا السبب، ويطلبه ${themAr} من الوكيل المعني.`);
+  // what it says, from the rules core (link-words.ts): the party that names it names another
+  const w = declineAskedWords(me.st, s, me.org.id)!, title = say(w.title), body = say(w.body);
   return (
     <Card className="mt-6 px-5 py-4">
       {!open ? (
@@ -425,7 +418,7 @@ function DeclineAsked({ s, me }: { s: Shipment; me: Me }) {
         </div>
       ) : (
         <div className="space-y-2">
-          <label className={label} htmlFor="asked-why">{tx(`Why you decline it (${them} reads this)`, `سبب الاعتذار (يقرؤه ${themAr})`)}</label>
+          <label className={label} htmlFor="asked-why">{say(w.why)}</label>
           <textarea id="asked-why" rows={3} value={why} onChange={(e) => setWhy(e.target.value)} maxLength={500} className={field} />
           <div className="flex flex-wrap gap-2">
             <button disabled={!why.trim()} onClick={() => declineRequest(me.actor, s.id, why.trim())} className={btn.danger}>{title}</button>
@@ -445,19 +438,18 @@ function DeclineAsked({ s, me }: { s: Shipment; me: Me }) {
  */
 function OrderAnswer({ s, me }: { s: Shipment; me: Me }) {
   const { L, lang } = useT();
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   useTariff();
   const [declining, setDeclining] = useState(false);
   const [why, setWhy] = useState("");
   const o = me.st.orgs[s.importer];
-  const buyer = L(o?.short ?? { en: "", ar: "" });
   const shipped = !!s.shippedAtOpening;
   if (shipped ? !canDeclineOrder(s, me.actor) : !canAcceptOrder(s, me.actor)) return null;
   // (a city that names its country already, "Shuwaikh Industrial, Kuwait", isn't followed by it again)
   const city = o ? L(o.city) : "", land = o && COUNTRY[o.country] ? L(COUNTRY[o.country]) : "";
   const place = [o?.address?.street, o?.address?.postCode, city, land && !city.endsWith(land) ? land : ""].filter(Boolean).join(", ");
-  const from = [s.origin.place ? L(s.origin.place) : "", COUNTRY[s.origin.from ?? s.origin.country] ? L(COUNTRY[s.origin.from ?? s.origin.country]) : ""].filter(Boolean).join(", ");
-  const made = s.origin.from && s.origin.from !== s.origin.country && COUNTRY[s.origin.country] ? L(COUNTRY[s.origin.country]) : "";
+  // what it says about the order, from the rules core (link-words.ts)
+  const w = orderAnswerWords(me.st, s);
   const estimate = s.lines.filter((l) => l.estimate).reduce((n, l) => n + l.value, 0);
   const pay = paymentOf(s);
   // (the pro-forma first: it is asked first, the rest once it is in)
@@ -469,18 +461,18 @@ function OrderAnswer({ s, me }: { s: Shipment; me: Me }) {
     [tx("Import licence", "رخصة الاستيراد"), o?.ids.importLicence && <span className="ltr">{o.ids.importLicence}</span>],
     [tx("Terms", "الشروط"), termsIn(s.incoterm, lang)],
     [tx("Payment", "الدفع"), pay ? L(pay.name) : ""],
-    [tx("Route", "المسار"), `${L(MODE[s.mode])}${from ? tx(` from ${from}`, ` من ${from}`) : ""} ${tx("to", "إلى")} ${POSTS[s.post] ? L(POSTS[s.post].name) : s.post}${made ? tx(` · goods made in ${made}`, ` · بضاعة منشؤها ${made}`) : ""}`],
+    [tx("Route", "المسار"), say(w.route)],
     [tx("Approximate value", "القيمة التقريبية"), estimate > 0 ? <span className="ltr">{s.currency} {fmtNum(estimate, lang)}</span> : ""],
   ] as [string, React.ReactNode][]).filter(([, v]) => !!v);
   return (
     <Card id="order" className="mt-4 scroll-mt-20 border-sea-300 px-5 py-4">
       {shipped
-        ? <p className="text-[13px] text-muted">{tx(`If you didn't sell these goods to ${buyer}, decline and say why: ${buyer} names the supplier that did.`, `إن لم تبيعوا هذه البضاعة إلى ${buyer}، فاعتذروا واذكروا السبب: يسمّي المستورد ${buyer} المورّد الذي باعها.`)}</p>
+        ? <p className="text-[13px] text-muted">{say(w.shipped)}</p>
         : <>
-          <h2 className="text-[15px] font-semibold">{tx(`${owns(buyer)} order`, `طلب ${buyer}`)}</h2>
+          <h2 className="text-[15px] font-semibold">{say(w.title)}</h2>
           <p className="mt-1 text-[13px] text-muted">{tx("Read it, then accept it or decline it. Your documents are asked once you accept.", "اقرؤوه ثم اقبلوه أو اعتذروا عنه. وتُطلب منكم مستنداتكم بعد قبوله.")}</p>
           {/* under Murabaha the buyer's bank buys: accepted subject to its financing, firm once it agrees (the owner, 3 November) */}
-          {s.financing?.kind === "murabaha" && !s.financing.answer?.granted && <p className="mt-1 text-[13px] text-fg">{tx(`${buyer} buys through its bank under Murabaha: you accept subject to the bank's financing, and the purchase is made through the bank once it agrees.`, `يشتري ${buyer} عبر بنكه مرابحةً: تقبلون الطلب رهناً بتمويل البنك، ويتم الشراء عبر البنك عند موافقته.`)}</p>}
+          {w.murabaha && <p className="mt-1 text-[13px] text-fg">{say(w.murabaha)}</p>}
           <dl className="mt-3 divide-y divide-line text-[13px]">
             {rows.map(([k, v]) => <div key={k} className="grid gap-x-4 py-2 sm:grid-cols-[11rem_1fr]"><dt className="text-muted">{k}</dt><dd className="text-fg">{v}</dd></div>)}
             <div className="grid gap-x-4 py-2 sm:grid-cols-[11rem_1fr]"><dt className="text-muted">{tx("Goods", "البضاعة")}</dt>
@@ -495,7 +487,7 @@ function OrderAnswer({ s, me }: { s: Shipment; me: Me }) {
         </div>
       ) : (
         <div className="mt-3 space-y-2">
-          <label className={label} htmlFor="order-why">{tx(`Why you decline it (${buyer} reads this)`, `سبب الاعتذار (يقرؤه المستورد ${buyer})`)}</label>
+          <label className={label} htmlFor="order-why">{say(w.why)}</label>
           <textarea id="order-why" rows={3} value={why} onChange={(e) => setWhy(e.target.value)} maxLength={500} className={field} />
           <div className="flex flex-wrap gap-2">
             <button disabled={!why.trim()} onClick={() => answerOrder(me.actor, s.id, false, why.trim())} className={btn.danger}>{tx("Decline the order", "اعتذروا عن الطلب")}</button>
@@ -513,16 +505,15 @@ function OrderAnswer({ s, me }: { s: Shipment; me: Me }) {
  */
 function OrderChange({ s, me }: { s: Shipment; me: Me }) {
   const { L } = useT();
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const [declining, setDeclining] = useState(false);
   const [why, setWhy] = useState("");
   const ch = orderOf(s)?.change;
   if (!ch || !canAnswerOrderChange(s, me.actor)) return null;
-  const buyer = L(me.st.orgs[s.importer]?.short ?? { en: "", ar: "" });
   return (
     <Card id="order-change" className="mt-4 scroll-mt-20 border-sea-300 px-5 py-4">
       {/* (the step above it says the order stands until the supplier answers) */}
-      <h2 className="text-[15px] font-semibold">{tx(`${buyer} changed its order`, `غيّر المستورد ${buyer} طلبه`)}</h2>
+      <h2 className="text-[15px] font-semibold">{say(orderChangeWords(me.st, s).title)}</h2>
       <ul className="mt-3 divide-y divide-line text-[13px]">{ch.lines.map((l) => <li key={l.en} className="py-2 text-fg">{L(l)}</li>)}</ul>
       {!declining ? (
         <div className="mt-3 flex flex-wrap gap-2">
@@ -531,7 +522,7 @@ function OrderChange({ s, me }: { s: Shipment; me: Me }) {
         </div>
       ) : (
         <div className="mt-3 space-y-2">
-          <label className={label} htmlFor="change-why">{tx(`Why you decline it (${buyer} reads this)`, `سبب الاعتذار (يقرؤه المستورد ${buyer})`)}</label>
+          <label className={label} htmlFor="change-why">{say(orderChangeWords(me.st, s).why)}</label>
           <textarea id="change-why" rows={3} value={why} onChange={(e) => setWhy(e.target.value)} maxLength={500} className={field} />
           <div className="flex flex-wrap gap-2">
             <button disabled={!why.trim()} onClick={() => answerOrderChange(me.actor, s.id, false, why.trim())} className={btn.danger}>{tx("Decline the change", "اعتذروا عن التغيير")}</button>

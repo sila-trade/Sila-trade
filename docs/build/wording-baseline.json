@@ -1,15 +1,15 @@
 {
  "note": "Sentences the screens still compose from a file's data (server/scripts/check-wording.mjs): the count may only fall, as each moves into the rules core.",
- "total": 782,
+ "total": 769,
  "files": {
   "web/src/components/sila/file-view.tsx": 57,
   "web/src/components/sila/paper.tsx": 55,
   "web/src/components/sila/new-shipment.tsx": 37,
-  "web/src/components/sila/party-screen.tsx": 37,
   "web/src/components/sila/checklist.tsx": 35,
   "web/src/components/sila/agency.tsx": 33,
   "web/src/components/sila/sheet.tsx": 33,
   "web/src/components/sila/guide.tsx": 27,
+  "web/src/components/sila/party-screen.tsx": 24,
   "web/src/components/sila/platform.tsx": 18,
   "web/src/components/sila/bl-screen.tsx": 17,
   "web/src/app/broker/requests/page.tsx": 16,

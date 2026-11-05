@@ -1,6 +1,9 @@
 import { type Bi, arFem, owns } from "../i18n";
 import { fmtDate, kwDay, relDays } from "../format";
-import { billOn } from "./catalog";
+import { billOn, COUNTRY, MODE, POSTS } from "./catalog";
+import { sellerCarries } from "./incoterms";
+import { partAr } from "./parties";
+import { declinableAs } from "./policy";
 import { creditOf, presentBy } from "./bank";
 import { orderOf } from "./engine";
 import type { ChecklistItem, Org, Shipment, State } from "./types";
@@ -102,4 +105,48 @@ export function askedItemLine(st: Pick<State, "orgs" | "docs">, s: Shipment, it:
       `${fem ? "أعادها" : "أعاده"} ${by.ar}${last ? ` · ${fem ? "تُقدَّم" : "يُقدَّم"} مجدداً بحلول ${fmtDate(last, "ar")} (${relDays(last, "ar", now)})` : ""}`);
   }
   return undefined;
+}
+
+/** A forwarder, line or agent asked on a file declines what it was asked, saying why (party-screen.tsx DeclineAsked):
+ * the party that names it (the seller where it contracts the carriage, the importer otherwise) names another. */
+export function declineAskedWords(st: Pick<State, "orgs">, s: Shipment, org: string) {
+  const as = declinableAs(s, org);
+  if (!as) return undefined;
+  const namer = as === "line" || (as === "forwarder" && sellerCarries(s.incoterm)) ? s.exporter : s.importer;
+  const them = short(st, namer);
+  // (the subject of an Arabic sentence: its part on the file, then its name)
+  const themAr = `${partAr(s, namer, st.orgs[namer]?.kind)} ${them.ar}`;
+  return {
+    title: as === "forwarder" ? b("Decline the booking", "اعتذروا عن الحجز") : as === "line" ? b(`Decline the ${billOn(s).en}`, `اعتذروا عن ${billOn(s).ar}`) : b("Decline the delivery order", "اعتذروا عن إذن التسليم"),
+    body: as === "forwarder" ? b(`If you can't take this shipment on, decline it and say why: ${them.en} names another forwarder.`, `إن لم تتمكنوا من تولّي هذه الشحنة فاعتذروا عنها واذكروا السبب، ويسمّي ${themAr} وكيل شحن آخر.`)
+      : as === "line" ? b(`If you don't carry these goods, decline and say why: ${them.en} names the line that does.`, `إن لم تكونوا ناقل هذه البضاعة فاعتذروا واذكروا السبب، ويسمّي ${themAr} الخط الذي ينقلها.`)
+      : b(`If you don't act for the carrier of these goods, decline and say why: ${them.en} asks the agent that does.`, `إن لم تكونوا وكلاء ناقل هذه البضاعة فاعتذروا واذكروا السبب، ويطلبه ${themAr} من الوكيل المعني.`),
+    why: b(`Why you decline it (${them.en} reads this)`, `سبب الاعتذار (يقرؤه ${themAr})`),
+  };
+}
+
+/** The supplier's answer to the order (party-screen.tsx OrderAnswer): goods shipped before the file opened (only a
+ * supplier named wrongly declines), the order to read, a Murabaha purchase through the buyer's bank, the route. */
+export function orderAnswerWords(st: Pick<State, "orgs">, s: Shipment) {
+  const buyer = short(st, s.importer);
+  const from = (l: "en" | "ar") => [s.origin.place ? s.origin.place[l] : "", COUNTRY[s.origin.from ?? s.origin.country] ? COUNTRY[s.origin.from ?? s.origin.country][l] : ""].filter(Boolean).join(", ");
+  const made = (l: "en" | "ar") => (s.origin.from && s.origin.from !== s.origin.country && COUNTRY[s.origin.country] ? COUNTRY[s.origin.country][l] : "");
+  const post = (l: "en" | "ar") => (POSTS[s.post] ? POSTS[s.post].name[l] : s.post);
+  return {
+    shipped: b(`If you didn't sell these goods to ${buyer.en}, decline and say why: ${buyer.en} names the supplier that did.`, `إن لم تبيعوا هذه البضاعة إلى ${buyer.ar}، فاعتذروا واذكروا السبب: يسمّي المستورد ${buyer.ar} المورّد الذي باعها.`),
+    title: b(`${owns(buyer.en)} order`, `طلب ${buyer.ar}`),
+    // under Murabaha the buyer's bank buys: accepted subject to its financing, firm once it agrees (the owner, 3 November)
+    murabaha: s.financing?.kind === "murabaha" && !s.financing.answer?.granted ? b(`${buyer.en} buys through its bank under Murabaha: you accept subject to the bank's financing, and the purchase is made through the bank once it agrees.`, `يشتري ${buyer.ar} عبر بنكه مرابحةً: تقبلون الطلب رهناً بتمويل البنك، ويتم الشراء عبر البنك عند موافقته.`) : undefined,
+    route: b(`${MODE[s.mode].en}${from("en") ? ` from ${from("en")}` : ""} to ${post("en")}${made("en") ? ` · goods made in ${made("en")}` : ""}`, `${MODE[s.mode].ar}${from("ar") ? ` من ${from("ar")}` : ""} إلى ${post("ar")}${made("ar") ? ` · بضاعة منشؤها ${made("ar")}` : ""}`),
+    why: b(`Why you decline it (${buyer.en} reads this)`, `سبب الاعتذار (يقرؤه المستورد ${buyer.ar})`),
+  };
+}
+
+/** A change to the accepted order, put to the supplier (party-screen.tsx OrderChange). */
+export function orderChangeWords(st: Pick<State, "orgs">, s: Shipment) {
+  const buyer = short(st, s.importer);
+  return {
+    title: b(`${buyer.en} changed its order`, `غيّر المستورد ${buyer.ar} طلبه`),
+    why: b(`Why you decline it (${buyer.en} reads this)`, `سبب الاعتذار (يقرؤه المستورد ${buyer.ar})`),
+  };
 }

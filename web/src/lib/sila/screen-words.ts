@@ -6,8 +6,8 @@ import { bankRole } from "./view";
 import { nowIso } from "./env";
 import { eblReady } from "./kyb";
 import { guaranteeLine, originalsLine } from "./bills";
-import { isOpen } from "./engine";
-import { askedItemLine, askedWords, linkClosedWords, linkHeadWords } from "./link-words";
+import { isOpen, orderOf } from "./engine";
+import { askedItemLine, askedWords, declineAskedWords, linkClosedWords, linkHeadWords, orderAnswerWords, orderChangeWords } from "./link-words";
 import type { Shipment, State } from "./types";
 
 /**
@@ -74,6 +74,8 @@ export function screenWords(st: State, s: Shipment, org: string, a: Actor): { sc
   if (o && org !== s.importer) {
     const mine = s.checklist.filter((i) => i.owner === org);
     add("the party's page on the file", [linkHeadWords(st, s, o, { now }), linkClosedWords(st, s, o)]);
+    add("the party's page on the file", declineAskedWords(st, s, org));
+    if (org === s.exporter) add("the order on the supplier's page", [orderAnswerWords(st, s), orderOf(s)?.change ? orderChangeWords(st, s) : undefined]);
     if (mine.length) add("documents asked of the party", [askedWords(st, s, o, { items: mine.length, left: mine.filter(isOpen).length, fixes: mine.filter((i) => isOpen(i) && i.state === "needs_correction").length, now }),
       ...mine.map((i) => askedItemLine(st, s, i, o, { open: isOpen(i), now }))]);
   }
