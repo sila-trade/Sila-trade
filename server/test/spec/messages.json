@@ -4334,12 +4334,32 @@
    "mail": []
   },
   {
+   "en": "Shipping guarantee cancelled · {file}",
+   "ar": "أُلغي الضمان الملاحي · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
    "en": "Shipping guarantee for the delivery order · {file}",
    "ar": "ضمان ملاحي لإذن التسليم · {file}",
    "to": [
     "agent",
     "broker",
     "forwarder"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "Shipping guarantee returned · {file}",
+   "ar": "أُعيد الضمان الملاحي · {file}",
+   "to": [
+    "importer's bank"
    ],
    "mail": [
     "update"

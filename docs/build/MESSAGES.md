@@ -303,7 +303,7 @@ for the file's particulars.
 |---|---|---|
 | {name} asks you to send its documents · {file} | تطلب منكم {name} إرسال مستنداتها · {file} | documents_asked |
 
-## To the importer (231)
+## To the importer (232)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -520,6 +520,7 @@ for the file's particulars.
 | Sea waybill sent back to {name} · {file} | إعادة بوليصة بحرية غير قابلة للتداول إلى {name} للتصحيح · {file} | notice only |
 | Sea waybill submitted · {file} | قُدّم بوليصة بحرية غير قابلة للتداول · {file} | received |
 | Sea waybill: {name} sends it · {file} | البوليصة البحرية غير القابلة للتداول: يرسلها {name} · {file} | notice only |
+| Shipping guarantee cancelled · {file} | أُلغي الضمان الملاحي · {file} | update |
 | Technical inspection report (KUCAS) submitted · {file} | قُدّم تقرير الفحص الفني (KUCAS) · {file} | received |
 | Temperature records sent back to {name} · {file} | إعادة سجلات الحرارة إلى {name} للتصحيح · {file} | notice only |
 | Temperature records submitted · {file} | قُدّم سجلات درجات الحرارة · {file} | received |
@@ -539,7 +540,7 @@ for the file's particulars.
 | {name} buys the goods on {name}'s documents: agree its Murabaha sale · {file} | يشتري {name} البضاعة بمستندات {name}: وافقوا على بيع المرابحة · {file} | presented |
 | {name} buys the goods on {name}' documents: agree its Murabaha sale · {file} | يشتري {name} البضاعة بمستندات {name}: وافقوا على بيع المرابحة · {file} | presented |
 
-## To the importer's bank (48)
+## To the importer's bank (49)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -589,6 +590,7 @@ for the file's particulars.
 | Paper originals asked · {file} | طُلبت أصول ورقية · {file} | bank |
 | No instruction on the unpaid documents · {file} | لا تعليمات على المستندات غير المسددة · {file} | bank_act |
 | Original bill of lading handed in · {file} | سُلّم أصل بوليصة الشحن · {file} | update |
+| Shipping guarantee returned · {file} | أُعيد الضمان الملاحي · {file} | update |
 | The accepted draft fell due on {date} · {file} | استحقت الكمبيالة المقبولة في {date} · {file} | bank_act |
 | You hold the eBL · {file} | لديكم البوليصة الإلكترونية · {file} | bank, ebl |
 

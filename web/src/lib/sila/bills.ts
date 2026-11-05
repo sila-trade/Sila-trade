@@ -1,4 +1,4 @@
-import { type Bi, owns } from "../i18n";
+import { type Bi, owns, upperFirst } from "../i18n";
 import { fmtDate } from "../format";
 import { docsWithBank } from "./bank";
 import { billsOut } from "./engine";
@@ -60,13 +60,14 @@ export function originalsLine(st: Pick<State, "orgs"> & { bankSets?: BankSet[] }
 }
 
 /**
- * Where the bank's shipping guarantee stands: recorded, the goods to be delivered against it; the delivery order issued
- * against it; an original bill handed in since, the guarantee going back to the bank (outside Sila: the file records the
- * original handed in).
+ * Where the bank's shipping guarantee stands, as practice runs it: recorded, the goods to be delivered against it; the
+ * delivery order issued against it; an original bill handed in to the shipping agent since, which gave the guarantee
+ * back to the importer; the importer returned it to its bank; the bank recorded it cancelled, its liability ended.
  */
-export type GuaranteeStage = "recorded" | "delivered" | "handedIn";
+export type GuaranteeStage = "recorded" | "delivered" | "handedIn" | "returned" | "cancelled";
 export const guaranteeStage = (s: Pick<Shipment, "guarantee" | "checklist">): GuaranteeStage | undefined =>
-  !s.guarantee ? undefined : s.guarantee.back ? "handedIn" : s.guarantee.delivered || s.checklist.some((i) => i.type === "DO" && !!i.doc) ? "delivered" : "recorded";
+  !s.guarantee ? undefined : s.guarantee.cancelled ? "cancelled" : s.guarantee.returned ? "returned" : s.guarantee.back ? "handedIn"
+    : s.guarantee.delivered || s.checklist.some((i) => i.type === "DO" && !!i.doc) ? "delivered" : "recorded";
 
 /** The guarantee where it stands, as `org` reads it: one whole sentence. The broker's view doesn't carry the bank. */
 export function guaranteeLine(st: Pick<State, "orgs">, s: Shipment, org: string): Bi | undefined {
@@ -76,11 +77,28 @@ export function guaranteeLine(st: Pick<State, "orgs">, s: Shipment, org: string)
   const bank = r === "importer" ? (g.bank ? nameOf(st, g.bank, b("your bank", "بنككم")) : b("your bank", "بنككم")) : nameOf(st, g.bank, b(`${owns(imp.en)} bank`, `بنك ${imp.ar}`));
   const agent = nameOf(st, s.agent, b("the shipping agent", "الوكيل الملاحي"));
   const on = { en: fmtDate(g.on, "en"), ar: fmtDate(g.on, "ar") };
+  const dated = (at: string) => ({ en: fmtDate(at, "en"), ar: fmtDate(at, "ar") });
+  // (the agent's part ends with the original in its hands and the guarantee given back: what the bank does after is not its)
+  if (g.back && r === "agent") {
+    const d = dated(g.back.at);
+    return b(`An original bill of lading was handed in to you on ${d.en}, and you gave ${owns(bank.en)} shipping guarantee ${g.ref} back to ${imp.en}.`, `سُلّم إليكم أصل من سند الشحن في ${d.ar}، وأعدتم الضمان الملاحي ${g.ref} من ${bank.ar} إلى ${imp.ar}.`);
+  }
+  if (stage === "cancelled") {
+    const d = dated(g.cancelled!.at);
+    return r === "bank" ? b(`You cancelled your shipping guarantee ${g.ref} on ${d.en}: an original bill of lading was handed to ${agent.en} in its place.`, `ألغيتم ضمانكم الملاحي ${g.ref} في ${d.ar}، بعد أن سُلّم أصل من سند الشحن إلى ${agent.ar} بدلاً منه.`)
+      : b(`${upperFirst(bank.en)} cancelled shipping guarantee ${g.ref} on ${d.en}: an original bill of lading was handed to ${agent.en} in its place.`, `ألغى ${bank.ar} الضمان الملاحي ${g.ref} في ${d.ar}، بعد أن سُلّم أصل من سند الشحن إلى ${agent.ar} بدلاً منه.`);
+  }
+  if (stage === "returned") {
+    const d = dated(g.returned!.at);
+    return r === "bank" ? b(`${imp.en} returned your shipping guarantee ${g.ref} to you on ${d.en}: an original bill of lading was handed to ${agent.en} in its place.`, `أعاد المستورد ${imp.ar} إليكم ضمانكم الملاحي ${g.ref} في ${d.ar}، بعد أن سُلّم أصل من سند الشحن إلى ${agent.ar} بدلاً منه.`)
+      : r === "importer" ? b(`You returned shipping guarantee ${g.ref} to ${bank.en} on ${d.en}: an original bill of lading was handed to ${agent.en} in its place.`, `أعدتم الضمان الملاحي ${g.ref} إلى ${bank.ar} في ${d.ar}، بعد أن سُلّم أصل من سند الشحن إلى ${agent.ar} بدلاً منه.`)
+      : b(`Shipping guarantee ${g.ref} went back to ${bank.en} on ${d.en}: an original bill of lading was handed to ${agent.en} in its place.`, `أُعيد الضمان الملاحي ${g.ref} إلى ${bank.ar} في ${d.ar}، بعد أن سُلّم أصل من سند الشحن إلى ${agent.ar} بدلاً منه.`);
+  }
   if (stage === "handedIn") {
-    const d = { en: fmtDate(g.back!.at, "en"), ar: fmtDate(g.back!.at, "ar") };
-    return r === "bank" ? b(`An original bill of lading was handed to ${agent.en} on ${d.en}, and it returns your shipping guarantee ${g.ref} to you.`, `سُلّم أصل من سند الشحن إلى ${agent.ar} في ${d.ar}، فيعيد إليكم ضمانكم الملاحي ${g.ref}.`)
-      : r === "agent" ? b(`An original bill of lading was handed in to you on ${d.en}: return ${owns(bank.en)} shipping guarantee ${g.ref} to the bank.`, `سُلّم إليكم أصل من سند الشحن في ${d.ar}: أعيدوا الضمان الملاحي ${g.ref} إلى ${bank.ar}.`)
-      : b(`An original bill of lading was handed to ${agent.en} on ${d.en}, and shipping guarantee ${g.ref} goes back to ${bank.en}.`, `سُلّم أصل من سند الشحن إلى ${agent.ar} في ${d.ar}، ويُعاد الضمان الملاحي ${g.ref} إلى ${bank.ar}.`);
+    const d = dated(g.back!.at);
+    return r === "bank" ? b(`An original bill of lading was handed to ${agent.en} on ${d.en}, which gave your shipping guarantee ${g.ref} back to ${imp.en} to return to you.`, `سُلّم أصل من سند الشحن إلى ${agent.ar} في ${d.ar}، فأعاد ضمانكم الملاحي ${g.ref} إلى المستورد ${imp.ar} ليعيده إليكم.`)
+      : r === "importer" ? b(`You handed an original bill of lading to ${agent.en} on ${d.en}, and it gave shipping guarantee ${g.ref} back to you.`, `سلّمتم أصلاً من سند الشحن إلى ${agent.ar} في ${d.ar}، فأعاد إليكم الضمان الملاحي ${g.ref}.`)
+      : b(`An original bill of lading was handed to ${agent.en} on ${d.en}, and shipping guarantee ${g.ref} went back to ${imp.en}.`, `سُلّم أصل من سند الشحن إلى ${agent.ar} في ${d.ar}، وأُعيد الضمان الملاحي ${g.ref} إلى ${imp.ar}.`);
   }
   if (stage === "delivered")
     return r === "bank" ? b(`${agent.en} issued the delivery order against your shipping guarantee ${g.ref} of ${on.en}. It stands until an original bill of lading is handed in in its place.`, `أصدر ${agent.ar} إذن التسليم مقابل ضمانكم الملاحي ${g.ref} المؤرخ ${on.ar}، ويبقى قائماً إلى أن يُسلَّم أصل من سند الشحن بدلاً منه.`)

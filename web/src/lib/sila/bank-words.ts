@@ -674,14 +674,24 @@ export function recordGuaranteeWords(st: Pick<State, "orgs">, s: Shipment) {
   };
 }
 
-/** An original handed in against the bank's shipping guarantee, as the agent or the importer records it (bank-space.tsx ReturnGuarantee). */
-export function returnGuaranteeWords(st: Pick<State, "orgs">, s: Shipment, org: string): Bi | undefined {
+/**
+ * The shipping guarantee's next record, as `org` makes it (bank-space.tsx GuaranteeStep): an original handed in for it,
+ * by the importer or the agent; the guarantee returned to the bank, by the importer; cancelled, by the bank.
+ */
+export function returnGuaranteeWords(st: Pick<State, "orgs">, s: Shipment, org: string): { title: Bi; body: Bi } | undefined {
   const g = s.guarantee;
   if (!g) return undefined;
   const bank = (g.bank && st.orgs[g.bank]?.short) || b("the bank", "البنك");
   const agent = (s.agent && st.orgs[s.agent]?.short) || b("the shipping agent", "الوكيل الملاحي");
-  return org === s.agent ? b(`You took an original bill of lading for the goods delivered against ${owns(bank.en)} shipping guarantee ${g.ref}: you return the guarantee to the bank.`, `تسلّمتم أصل سند الشحن عن البضاعة المسلّمة مقابل الضمان الملاحي ${g.ref} من ${bank.ar}: وتعيدون الضمان إلى البنك.`)
-    : b(`You handed ${agent.en} an original bill of lading endorsed by you, for the goods delivered against ${owns(bank.en)} shipping guarantee ${g.ref}: it returns the guarantee to the bank.`, `سلّمتم ${agent.ar} أصل سند الشحن مظهّراً منكم، عن البضاعة المسلّمة مقابل الضمان الملاحي ${g.ref} من ${bank.ar}: فتعيد الضمان إلى البنك.`);
+  const imp = st.orgs[s.importer]?.short ?? b("the importer", "المستورد");
+  if (g.back && org === g.bank) return { title: b("Record the shipping guarantee cancelled", "سجّلوا إلغاء الضمان الملاحي"),
+    body: b(`You cancel your shipping guarantee ${g.ref}, and your liability under it ends.`, `تلغون ضمانكم الملاحي ${g.ref}، فتنتهي مسؤوليتكم عنه.`) };
+  if (g.back) return { title: b("Record the shipping guarantee returned", "سجّلوا إعادة الضمان الملاحي"),
+    body: b(`You return shipping guarantee ${g.ref} to ${bank.en}, which cancels it.`, `تعيدون الضمان الملاحي ${g.ref} إلى ${bank.ar} ليلغيه.`) };
+  return org === s.agent ? { title: b("Record the original bill of lading taken", "سجّلوا تسلّم أصل سند الشحن"),
+    body: b(`${imp.en} hands you an original bill of lading for the goods delivered against ${owns(bank.en)} shipping guarantee ${g.ref}, and you give the guarantee back to it.`, `تسلّمكم ${imp.ar} أصل سند الشحن عن البضاعة المسلّمة مقابل الضمان الملاحي ${g.ref} من ${bank.ar}، وتعيدون إليها الضمان.`) }
+    : { title: b("Record the original bill of lading handed in", "سجّلوا تسليم أصل سند الشحن"),
+      body: b(`You hand ${agent.en} an original bill of lading endorsed by you, for the goods delivered against ${owns(bank.en)} shipping guarantee ${g.ref}, and take the guarantee back.`, `تسلّمون ${agent.ar} أصل سند الشحن مظهّراً منكم، عن البضاعة المسلّمة مقابل الضمان الملاحي ${g.ref} من ${bank.ar}، وتستردّون الضمان.`) };
 }
 
 /** The bank the seller presents through (bank-space.tsx SellerBankLine): named, not on Sila yet, or the one the credit names. */

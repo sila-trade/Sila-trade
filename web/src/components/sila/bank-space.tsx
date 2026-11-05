@@ -10,7 +10,7 @@ import { COUNTRY, docOn } from "@/lib/sila/catalog";
 import { BANK_DOCS, creditNames, creditOf, notForBank } from "@/lib/sila/bank";
 import { isOpen, partnersOf } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
-import { closeBankSpace, nameBank, nameSellerBank, recordBankRelease, recordGuarantee, returnGuarantee, shareWithBank } from "@/lib/sila/store";
+import { closeBankSpace, nameBank, nameSellerBank, recordBankRelease, recordGuarantee, returnGuarantee, returnGuaranteeToBank, cancelGuarantee, shareWithBank } from "@/lib/sila/store";
 import { banksHere } from "@/lib/sila/banks";
 import type { Shipment } from "@/lib/sila/types";
 import {   currentDocs, released } from "@/lib/sila/view";
@@ -307,19 +307,23 @@ export function RecordGuarantee({ s, me, open, onClose }: { s: Shipment; me: Me;
   </>);
 }
 
-/** Delivered against the bank's shipping guarantee: an original bill handed to the shipping agent, which returns the guarantee to the bank. */
+/**
+ * Delivered against the bank's shipping guarantee, each party's record of its next step on it (bank-words.ts): an original
+ * bill handed to the shipping agent for the guarantee, the guarantee returned to the bank, and cancelled there.
+ */
 export function ReturnGuarantee({ s, me, open, onClose }: { s: Shipment; me: Me; open: boolean; onClose: () => void }) {
   const tx = useTx(), say = useSay();
+  const w = returnGuaranteeWords(me.st, s, me.org.id);
+  if (!s.guarantee || !w) return null;
   const g = s.guarantee;
-  if (!g) return null;
-  const isAgent = me.org.id === s.agent;
+  const record = () => (!g.back ? returnGuarantee : g.bank === me.org.id ? cancelGuarantee : returnGuaranteeToBank)(me.actor, s.id);
   return (
-    <Modal open={open} onClose={onClose} title={isAgent ? tx("Record the original bill of lading taken", "سجّلوا تسلّم أصل سند الشحن") : tx("Record the original bill of lading handed in", "سجّلوا تسليم أصل سند الشحن")}
+    <Modal open={open} onClose={onClose} title={say(w.title)}
       footer={<>
         <button onClick={onClose} className={btn.secondary}>{tx("Cancel", "إلغاء")}</button>
-        <button onClick={() => { returnGuarantee(me.actor, s.id); onClose(); }} className={btn.primary}>{tx("Record it", "سجّلوه")}</button>
+        <button onClick={() => { record(); onClose(); }} className={btn.primary}>{tx("Record it", "سجّلوه")}</button>
       </>}>
-      <p className="text-[13px] text-muted">{say(returnGuaranteeWords(me.st, s, me.org.id))}</p>
+      <p className="text-[13px] text-muted">{say(w.body)}</p>
     </Modal>
   );
 }

@@ -124,6 +124,13 @@ The owner's answers of 6 Nov, built and tested on the work branch before one rel
 9. **Another bank:** the importer may send its credit request to another bank until a credit is issued; the first
    bank's request leaves its desk, withdrawn by the applicant.
 
+Progress: 1 to 3 done (51588d36, 026cfbb5); 6 and 7 done (ca7ddade); 5 done: the agent (or the importer) records the
+original handed in and the guarantee given back to the importer, the importer records it returned to its bank, the bank
+records it cancelled from its link or account (a bank outside Sila cancels it in its own system, and the file leaves it
+once the importer returned it). With it, the supplier's, the forwarder's and the agent's views carry the bare fact that
+the goods are released: their screens offered date changes Sila refused after release, and their released files never
+moved to past files. Next: 9, 8, 4.
+
 ## What is open, in order (the owner, 5 Nov: "add what's open to your plan and start working")
 
 1. **S pass:** the cards batch S moved into the rules core (D199–D200: the checklist, the file's parties, a party's

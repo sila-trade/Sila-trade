@@ -89,12 +89,12 @@
   "web/src/components/sila/table.tsx": 1
  },
  "named": {
-  "total": 673,
+  "total": 671,
   "files": {
    "web/src/components/sila/new-shipment.tsx": 105,
    "web/src/components/sila/file-view.tsx": 35,
    "web/src/components/sila/entry.tsx": 34,
-   "web/src/components/sila/bank-space.tsx": 31,
+   "web/src/components/sila/bank-space.tsx": 29,
    "web/src/components/sila/bank-acts.tsx": 27,
    "web/src/app/register/page.tsx": 24,
    "web/src/components/sila/party-screen.tsx": 19,

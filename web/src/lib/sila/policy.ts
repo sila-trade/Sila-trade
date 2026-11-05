@@ -737,12 +737,22 @@ export function creditsToDraw(st: Pick<State, "docs" | "shipments">, importer: s
 export const canReceiveBills = (st: St, s: Shipment, a: Actor) => a.org === s.importer && !!person(st, a) && !s.cancelled && !isClosed(s) && billsOnTheWay(s);
 /**
  * Delivered against the bank's shipping guarantee, and the bank has since released the original bills: the importer
- * records that it handed one to the shipping agent (or the agent, that it took it), once. The agent returns the
- * guarantee to the bank, which cancels it.
+ * records that it handed one to the shipping agent and got the guarantee back (or the agent, that it took it and gave
+ * the guarantee back), once. The importer then returns it to its bank, which cancels it.
  */
 export const canReturnGuarantee = (st: St & Partial<Pick<State, "bankSets">>, s: Shipment, a: Actor) =>
   !!s.guarantee && !s.guarantee.back && !s.cancelled && !!person(st, a) && (a.org === s.importer || (!!s.agent && a.org === s.agent))
   && s.checklist.some((i) => i.type === "DO" && !!i.doc) && !docsWithBank({ bankSets: st.bankSets ?? [] }, s) && !billsOnTheWay(s);
+/** The guarantee given back to the importer: it records it returned to its bank, once, while the bank hasn't recorded it
+ * cancelled. */
+export const canReturnGuaranteeToBank = (st: St, s: Shipment, a: Actor) =>
+  !!s.guarantee?.back && !s.guarantee.returned && !s.guarantee.cancelled && !s.cancelled && a.org === s.importer && !!person(st, a);
+/** The bank that issued it records it cancelled, once an original bill was handed in in its place: its liability under
+ * it ends there (once the importer returned it, or the guarantee came back to it another way). A bank that works on the
+ * file outside Sila cancels it in its own system: the file ends with the importer's return of it. */
+export const canCancelGuarantee = (st: St & Pick<State, "requests"> & Partial<Pick<State, "bankSets">>, s: Shipment, a: Actor) =>
+  !!s.guarantee?.back && !s.guarantee.cancelled && !s.cancelled && !!s.guarantee.bank && a.org === s.guarantee.bank && !!person(st, a)
+  && bankJoined(st, s, s.guarantee.bank);
 /** The applicant checks the credit its bank issued against its application, once for each version, while no amendment
  * it asked is open (UCP 600 Art. 10). */
 /** Paid in advance: the seller confirms the importer's payment reached its account, once, while the file waits for it

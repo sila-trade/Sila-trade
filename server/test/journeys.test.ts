@@ -831,9 +831,13 @@ function staleWords(s: Shipment, org: string, text: string): string[] {
   if (/original bills of lading are on their way/.test(text) && at !== "toBank" && at !== "toImporter") out.push(`says the original bills are on their way, where they are ${at ?? "not on paper"}`);
   if (stage && /If the goods arrive first/.test(text)) out.push("speaks of the goods arriving first, with the shipping guarantee on the file");
   if ((stage === "delivered" || stage === "handedIn") && /issues the delivery order against [^.]*shipping guarantee/.test(text)) out.push("says the delivery order is to be issued against the guarantee after it was");
-  if (stage === "handedIn" && /(stands in for|stands until) an original bill/.test(text)) out.push("says the guarantee stands after an original was handed in");
-  if (stage && stage !== "handedIn" && /guarantee[^.]*(goes back to|returned once)/.test(text)) out.push("says the guarantee went back before an original was handed in");
-  if (stage === "handedIn" && org === s.agent && /^Nothing needed from you/.test(text)) out.push("tells the agent nothing is needed, with the bank's guarantee to return");
+  const handed = stage === "handedIn" || stage === "returned" || stage === "cancelled";
+  if (handed && /(stands in for|stands until) an original bill/.test(text)) out.push("says the guarantee stands after an original was handed in");
+  if (stage && !handed && /guarantee[^.]*(goes back to|went back to|gave [^.]* back|returned once)/.test(text)) out.push("says the guarantee went back before an original was handed in");
+  if (handed && org === s.agent && /^Nothing needed from you/.test(text)) out.push("tells the agent nothing is needed, with the original in its hands against the bank's guarantee");
+  // (the agent gives it back to the importer, which returns it to its bank: never the agent to the bank)
+  if (handed && /(agent|it) returns [^.]*guarantee[^.]* to (you|the bank)|return the guarantee to the bank/.test(text)) out.push("says the agent returns the guarantee to the bank, where it gives it back to the importer");
+  if (stage !== "cancelled" && /cancelled (its|your) shipping guarantee|You cancelled your shipping guarantee/.test(text)) out.push("says the guarantee was cancelled before the bank recorded it");
   // (the goods released: nothing waits on their release; D189)
   if (isReleased(s) && /until the goods are released/.test(text)) out.push("speaks of the goods' release after it");
   // (the declaration filed: nothing is confirmed or added before it, and a finished file sends nothing on; S pass, 5 Nov)
@@ -965,9 +969,9 @@ function screens(where: string, notices: State["notices"], mails: State["mails"]
   for (const org of parties()) {
     const p = planOf(org);
     for (const x of p ? staleWords(s, org, `${p.title} ${typeof p.body === "string" ? p.body : ""}`) : []) problems.push(`${where}: ${owns(nm(org))} step ${x}: "${p!.title} | ${String(p!.body).slice(0, 200)}"`);
-    // the agent an original was handed to against the bank's shipping guarantee: its step says it returns the guarantee,
-    // whatever the declaration's state (RUN-PLAN D191: once filed, its page led with the filing instead)
-    if (org === s.agent && guaranteeStage(s) === "handedIn" && p && !/guarantee/.test(`${p.title} ${typeof p.body === "string" ? p.body : ""}`)) problems.push(`${where}: ${owns(nm(org))} step leaves out the bank's guarantee it returns: "${p.title} | ${String(p.body).slice(0, 200)}"`);
+    // the agent an original was handed to against the bank's shipping guarantee: its step says it gave the guarantee
+    // back, whatever the declaration's state (RUN-PLAN D191: once filed, its page led with the filing instead)
+    if (org === s.agent && guaranteeStage(s) === "handedIn" && p && !/guarantee/.test(`${p.title} ${typeof p.body === "string" ? p.body : ""}`)) problems.push(`${where}: ${owns(nm(org))} step leaves out the bank's guarantee it gave back: "${p.title} | ${String(p.body).slice(0, 200)}"`);
     // and every other sentence its screens say about the file, from the rules core (screen-words.ts)
     { const v = view(org), seen = v.shipments.find((x) => x.id === s.id);
       if (seen) for (const w of screenWords(v, seen, org, actor(org))) for (const x of staleWords(s, org, w.words.en)) problems.push(`${where}: ${owns(nm(org))} ${w.screen} ${x}: "${w.words.en.slice(0, 200)}"`); }
@@ -2070,7 +2074,11 @@ function moveOnce(): boolean {
   // (sent by a carrier off the file, from its own system: no sending is recorded, the importer records them as they come)
   { const from = originalsOwed(st, s)?.from;
     if (planOf(imp)?.primary?.kind === "billsIn" && from && !parties().includes(from) && now >= arrival() && rules.canReceiveBills(st, s, actor(imp))) { taking(imp, "records the original bills of lading received from the carrier", () => COMMANDS.receiveBills(st, actor(imp), id)); return true; } }
-  if (planOf(imp)?.primary?.kind === "guaranteeBack") { doing(imp, "hands an original bill of lading to the agent, which returns the guarantee", () => COMMANDS.returnGuarantee(st, actor(imp), id)); return true; }
+  if (planOf(imp)?.primary?.kind === "guaranteeBack") { doing(imp, "hands an original bill of lading to the agent for the guarantee", () => COMMANDS.returnGuarantee(st, actor(imp), id)); return true; }
+  // the guarantee given back: the importer returns it to its bank, which records it cancelled
+  if (planOf(imp)?.primary?.kind === "guaranteeToBank") { doing(imp, "returns the shipping guarantee to its bank", () => COMMANDS.returnGuaranteeToBank(st, actor(imp), id)); return true; }
+  { const gb = s.guarantee?.bank;
+    if (gb && st.orgs[gb] && planOf(gb)?.primary?.kind === "guaranteeCancel" && planOf(gb)?.tone === "do") { doing(gb, "records its shipping guarantee cancelled", () => COMMANDS.cancelGuarantee(st, actor(gb), id)); return true; } }
   // ---- a body's exemption, documents added beyond the checklist, the codes confirmed
   const lift = pace === "exemption" ? s.checklist.find((i) => rules.canRecordExemption(st, s, actor(imp), i)) : undefined;
   if (lift) { taking(imp, `records PAAF's exemption from the ${lift.label.en}`, () => COMMANDS.recordExemption(st, actor(imp), id, lift.key, `PAAF-EX-${step}`, iso(now))); return true; }

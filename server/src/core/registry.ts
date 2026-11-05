@@ -213,9 +213,12 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   answerFinancing: spec(t(id, z.boolean(), text(80), iso.optional(), text(300).optional()), onFile, { link: true }),
   recordMurabahaSale: spec(t(id, text(80)), onFile, { link: true }),
   // the goods in before the original bills: the importer's record of its bank's shipping guarantee to the carrier (the
-  // bank's reference and the day), and of an original bill handed to the agent after, by the importer or the agent
+  // bank's reference and the day), of an original bill handed to the agent after for the guarantee (by the importer or
+  // the agent), of the guarantee returned to the bank (the importer) and of its cancellation (the bank, from its link)
   recordGuarantee: spec(t(id, text(80), iso.optional()), onFile, { ws: ["trade"] }),
   returnGuarantee: spec(t(id), onFile, { link: true }),
+  returnGuaranteeToBank: spec(t(id), onFile, { ws: ["trade"] }),
+  cancelGuarantee: spec(t(id), onFile, { link: true }),
   // PAI's industrial exemption for the shipment, under the importer's certificate: its reference and the day
   recordIndustry: spec(t(id, text(80), iso.optional()), onFile, { ws: ["trade"] }),
   recordDutyExempt: spec(t(id, z.enum(DUTY_BASES), text(80), iso.optional(), z.array(z.string().regex(/^\d{12}$/)).max(200).optional(), z.number().positive().max(1e12).optional()), onFile, { ws: ["trade"] }),

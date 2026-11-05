@@ -74,7 +74,7 @@ export function NextStep({ s, me, here, onSubmit, onRemind, onMessage, onOpen, o
     else if (a.kind === "bank") setNaming(true);
     else if (a.kind === "bankRelease") setRecording(true);
     else if (a.kind === "guarantee") setGuaranteeing("record");
-    else if (a.kind === "guaranteeBack") setGuaranteeing("back");
+    else if (a.kind === "guaranteeBack" || a.kind === "guaranteeToBank" || a.kind === "guaranteeCancel") setGuaranteeing("back");
     else if (a.kind === "billsIn") setBillsIn(true);
     else if (a.kind === "takeBack") takeBack(me.actor, s.id);
     else if (a.kind === "supplier") setSupplying(true);
@@ -141,7 +141,7 @@ export function NextStep({ s, me, here, onSubmit, onRemind, onMessage, onOpen, o
       <NameBank s={s} me={me} open={naming} onClose={() => setNaming(false)} />
       {(plan.primary?.kind === "bankRelease" || plan.secondary?.kind === "bankRelease") && <RecordBankRelease s={s} me={me} open={recording} onClose={() => setRecording(false)} />}
       {(plan.primary?.kind === "guarantee" || plan.secondary?.kind === "guarantee") && <RecordGuarantee s={s} me={me} open={guaranteeing === "record"} onClose={() => setGuaranteeing("")} />}
-      {plan.primary?.kind === "guaranteeBack" && <ReturnGuarantee s={s} me={me} open={guaranteeing === "back"} onClose={() => setGuaranteeing("")} />}
+      {(plan.primary?.kind === "guaranteeBack" || plan.primary?.kind === "guaranteeToBank" || plan.primary?.kind === "guaranteeCancel") && <ReturnGuarantee s={s} me={me} open={guaranteeing === "back"} onClose={() => setGuaranteeing("")} />}
       {plan.primary?.kind === "billsIn" && <ReceiveBills s={s} me={me} open={billsIn} onClose={() => setBillsIn(false)} />}
       {!s.exporter && <NameSupplier s={s} me={me} open={supplying} onClose={() => setSupplying(false)} />}
       {canNameBroker(s, me.actor) && <NameBroker s={s} me={me} open={brokering} onClose={() => setBrokering(false)} />}

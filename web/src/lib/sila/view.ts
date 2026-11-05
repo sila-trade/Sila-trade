@@ -1,6 +1,6 @@
 import { agencyDue, bodyOf, forAgency } from "./agency";
 import { authority } from "./law";
-import { askedOnly, askerOfDoc, askersOf, askOfDoc, inAsk, isAsk, fileParties, fromFiling, gateOf, isDeclared, isOpen, partiesOf, RELEASED_BY } from "./engine";
+import { askedOnly, askerOfDoc, askersOf, askOfDoc, inAsk, isAsk, fileParties, fromFiling, gateOf, isDeclared, isOpen, isReleased, partiesOf, RELEASED_BY } from "./engine";
 import { answersFor, CUSTOMS, govNeeds, govSkips, govUses, isGov } from "./gov";
 import { valuationUses } from "./value";
 import { clock } from "./env";
@@ -74,12 +74,13 @@ export const bankSpace = (st: Pick<State, "requests">, s: Pick<Shipment, "id" | 
 /**
  * What keeps a file before a bank once its space has closed: goods consigned to it that it hasn't released, the file's
  * eBL it holds, or the shipping guarantee it gave the carrier's agent, which stands until an original bill of lading is
- * handed in and the agent returns it (the bank's counter-indemnity runs till then).
+ * handed in in its place, the guarantee comes back to it and it records it cancelled (its liability runs till then; a
+ * bank not on Sila cancels it in its own system, and the file leaves it once the importer returned it).
  */
-export const bankKeeps = (st: Pick<State, "docs">, s: Shipment, bank: string) =>
+export const bankKeeps = (st: Pick<State, "docs" | "orgs">, s: Shipment, bank: string) =>
   (s.bankHold?.bank === bank && !s.bankHold.released)
   || docsOn(s).some((id) => st.docs[id]?.ebl?.state === "active" && st.docs[id].ebl!.holder === bank)
-  || (s.guarantee?.bank === bank && !s.guarantee.back);
+  || (s.guarantee?.bank === bank && !s.guarantee.cancelled && !(s.guarantee.returned && !st.orgs[bank]?.member));
 
 /** Does `org` see this document on this file? */
 export function seesDoc(st: St, s: Shipment, org: string, id: string): boolean {
@@ -561,7 +562,10 @@ function releasedTo(st: State, org: string): State {
       // (the question's words, not who asked it or what was answered)
       ...(away ? {
         customs: { shared: s.customs.shared, notes: [], views: [], questions: s.customs.questions.filter((q) => checklist.some((i) => i.question === q.id && i.owner === org)).map((q) => ({ id: q.id, org: q.org, at: q.at, text: q.text, type: q.type, state: q.state, by: "" })) },
-        agencies: undefined, declaration: { state: s.declaration.state },
+        agencies: undefined,
+        // (released, the bare fact and nothing of customs' side: the file is done for every party, off its desk, and its
+        // dates no longer move; the owner, 1 November)
+        declaration: { state: isReleased(s) ? "released" : s.declaration.state },
       } : {}),
       // a telex release under the banks is the sale's and its banks' to know
       // (and a credit asked for without the proforma, the applicant's and its bank's)

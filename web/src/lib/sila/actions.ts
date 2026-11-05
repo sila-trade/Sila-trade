@@ -25,7 +25,7 @@ import { type BriefFigures, monthName } from "./brief";
 import { isAdmin, isLicensed } from "./roles";
 import { sendsFor, addsFor, approveBlockers, fileBlockers, outcomeBlockers, prepareBlockers, submitBlockers } from "./procedure";
 import { flag, need, needNone, type Blocker } from "./refuse";
-import { eblLive, messageable, canWithdrawBlAmendment, askRefusal, canUndoReview, shareTargets, canAskDocument, canAddSupplier, canChooseSender, senderChoosable, canAskFinancing, canAnswerFinancing, canRecordSale, financeable, saleBeforeRelease, canHandOver, handTargets, canReleaseByTelex, canSetCarriage, bankJoined, creditsToDraw, remindable, canRecordGuarantee, canReturnGuarantee, canReceiveBills, canRecordDutyExempt, exemptLines, canReturnOriginals, canRecordAfterFiling, canConfirmPayment, canMarkPaid, canRecordRelease, canOpenAsked, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canAskImporter, canPlanAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, claimsAccount, canClearFiles, canRecordExemption, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canCloseCompany, seatEndBlock, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canAnswerShipment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, eblActive, canSendEblAway, canAnswerSurrender, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerOrderChange, canWithdrawOrderChange, canAnswerCollection, canReleaseGoods, billNotHeld, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment, declinableAs, bankHolds, creditStands, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel, canRecordBankReleaseFromNotice, canSetBackstop, canRecordStep, canAddInvoice, canNameBroker, canOpenJoinLink, canCloseJoinLink, canDecideJoin, joinLinkOpen } from "./policy";
+import { eblLive, messageable, canWithdrawBlAmendment, askRefusal, canUndoReview, shareTargets, canAskDocument, canAddSupplier, canChooseSender, senderChoosable, canAskFinancing, canAnswerFinancing, canRecordSale, financeable, saleBeforeRelease, canHandOver, handTargets, canReleaseByTelex, canSetCarriage, bankJoined, creditsToDraw, remindable, canRecordGuarantee, canReturnGuarantee, canReturnGuaranteeToBank, canCancelGuarantee, canReceiveBills, canRecordDutyExempt, exemptLines, canReturnOriginals, canRecordAfterFiling, canConfirmPayment, canMarkPaid, canRecordRelease, canOpenAsked, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canAskImporter, canPlanAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, claimsAccount, canClearFiles, canRecordExemption, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canCloseCompany, seatEndBlock, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canAnswerShipment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, eblActive, canSendEblAway, canAnswerSurrender, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerOrderChange, canWithdrawOrderChange, canAnswerCollection, canReleaseGoods, billNotHeld, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment, declinableAs, bankHolds, creditStands, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel, canRecordBankReleaseFromNotice, canSetBackstop, canRecordStep, canAddInvoice, canNameBroker, canOpenJoinLink, canCloseJoinLink, canDecideJoin, joinLinkOpen } from "./policy";
 import { acceptRulebook, byHand, entitledHolder, NAMES_SIGNERS, rulebookAccepted, namedAs, partAr, surrenderee, validBic, validCarrierCode, validLei } from "./parties";
 import { bankAtWork, bankSpace, commercialSet, CUSTOMS, docsOn, inForce, needsDoc, releasePlan, seesChecklist, seesDoc, toRelease, usersOf, getsLater } from "./view";
 import type { MailKind } from "./mail";
@@ -3682,7 +3682,7 @@ export function sendOriginals(st: State, a: Actor, shipId: string, courier = "",
 /**
  * Outside the banks, the original bills of lading reached the importer, by courier from whoever sent them (or with the
  * truck): it records them received, once. The delivery order is collected with one, endorsed by it; delivered meanwhile
- * against its bank's shipping guarantee, one now goes to the agent, which returns the guarantee. Its broker hears it.
+ * against its bank's shipping guarantee, one now goes to the agent in exchange for the guarantee. Its broker hears it.
  */
 export function receiveBills(st: State, a: Actor, shipId: string) {
   const s = ship(st, shipId);
@@ -3695,7 +3695,7 @@ export function receiveBills(st: State, a: Actor, shipId: string) {
   // whoever collects the delivery order with one hears it, and the agent that issues it
   const agent = s.agent ? orgName(st, s.agent) : b("the shipping agent", "الوكيل الملاحي");
   if (s.broker && st.orgs[s.broker]) notify(st, "broker", s.broker, b(`Original bills of lading received · ${s.id}`, `استُلمت أصول سند الشحن · ${s.id}`),
-    s.guarantee && !s.guarantee.back ? b(`${imp.en} has them now: one goes to ${agent.en}, which returns the bank's shipping guarantee.`, `أصبحت لدى ${imp.ar}: ويُسلَّم أحدها إلى ${agent.ar} فتعيد الضمان الملاحي.`)
+    s.guarantee && !s.guarantee.back ? b(`${imp.en} has them now: one goes to ${agent.en} in exchange for the bank's shipping guarantee.`, `أصبحت لدى ${imp.ar}: ويُسلَّم أحدها إلى ${agent.ar} مقابل استرداد الضمان الملاحي.`)
       : b(`${imp.en} gives you one, endorsed, to collect the delivery order from ${agent.en.replace(/\.$/, "")}.`, `يعطيكم المستورد ${imp.ar} أحدها مظهّراً لاستلام إذن التسليم من ${agent.ar.replace(/\.$/, "")}.`), fileHref("broker", s.id), { mail: "update" });
   if (s.agent && st.orgs[s.agent] && s.agent !== a.org && !s.guarantee) notify(st, wsOf(st, s.agent), s.agent, b(`Original bills of lading received · ${s.id}`, `استُلمت أصول سند الشحن · ${s.id}`),
     b(`${s.broker ? orgName(st, s.broker).en : imp.en} collects the delivery order from you against one of them, endorsed by ${imp.en}.`, `تستلم ${s.broker ? orgName(st, s.broker).ar : imp.ar} إذن التسليم منكم مقابل أحدها مظهّراً من ${imp.ar}.`), fileHref(wsOf(st, s.agent), s.id), { mail: "update" });
@@ -4589,8 +4589,8 @@ export function recordGuarantee(st: State, a: Actor, shipId: string, ref: string
 
 /**
  * Delivered against the bank's shipping guarantee: once the bank has released the original bills, one is handed to the
- * shipping agent, which returns the guarantee to the bank to be cancelled. The importer records it (or the agent, that
- * it took the bill), once.
+ * shipping agent, which gives the guarantee back to the importer in exchange. The importer records it (or the agent,
+ * that it took the bill and gave the guarantee back), once. The importer then returns the guarantee to its bank.
  */
 export function returnGuarantee(st: State, a: Actor, shipId: string) {
   const s = ship(st, shipId);
@@ -4599,16 +4599,48 @@ export function returnGuarantee(st: State, a: Actor, shipId: string) {
   g.back = { at: t, by: a.person };
   const imp = orgName(st, s.importer), bank = g.bank ? orgName(st, g.bank) : b(`${owns(imp.en)} bank`, `بنك ${imp.ar}`);
   const agent = s.agent ? orgName(st, s.agent) : b("the shipping agent", "الوكيل الملاحي");
-  addEvent(s, t, b(`An original bill of lading was handed to ${agent.en}: it returns ${owns(bank.en)} shipping guarantee${refIn(g.ref)} to the bank`, `سُلّم أصل سند الشحن إلى ${agent.ar}، فتعيد الضمان الملاحي${refIn(g.ref)} إلى ${bank.ar}`), nameOf(st, a), "banks");
-  audit(st, a, "trade", b(`Recorded an original bill of lading handed in against the shipping guarantee on ${s.id}${refIn(g.ref)}`, `سجّل تسليم أصل سند الشحن مقابل الضمان الملاحي في ${s.id}${refIn(g.ref)}`));
+  addEvent(s, t, b(`An original bill of lading was handed to ${agent.en}, which gave ${owns(bank.en)} shipping guarantee${refIn(g.ref)} back to ${imp.en}`, `سُلّم أصل سند الشحن إلى ${agent.ar}، فأعاد الضمان الملاحي${refIn(g.ref)} من ${bank.ar} إلى ${imp.ar}`), nameOf(st, a), "banks");
+  audit(st, a, wsOf(st, a.org), b(`Recorded an original bill of lading handed in against the shipping guarantee on ${s.id}${refIn(g.ref)}`, `سجّل تسليم أصل سند الشحن مقابل الضمان الملاحي في ${s.id}${refIn(g.ref)}`));
   const title = b(`Original bill of lading handed in · ${s.id}`, `سُلّم أصل سند الشحن · ${s.id}`);
   if (a.org === s.importer && s.agent && st.orgs[s.agent]) notify(st, wsOf(st, s.agent), s.agent, title,
-    b(`${imp.en} handed you an original bill of lading for the goods delivered against ${owns(bank.en)} shipping guarantee ${g.ref}: return the guarantee to the bank.`, `سلّمتكم ${imp.ar} أصل سند الشحن عن البضاعة المسلّمة مقابل الضمان الملاحي ${g.ref} من ${bank.ar}: أعيدوا الضمان إلى البنك.`), fileHref(wsOf(st, s.agent), s.id), { mail: "update" });
+    b(`${imp.en} handed you an original bill of lading for the goods delivered against ${owns(bank.en)} shipping guarantee ${g.ref}, in exchange for the guarantee.`, `سلّمتكم ${imp.ar} أصل سند الشحن عن البضاعة المسلّمة مقابل الضمان الملاحي ${g.ref} من ${bank.ar}، واستردّت الضمان منكم.`), fileHref(wsOf(st, s.agent), s.id), { mail: "update" });
   if (a.org !== s.importer) notify(st, "trade", s.importer, title,
-    b(`${agent.en} took an original bill of lading, and returns ${owns(bank.en)} shipping guarantee ${g.ref} to the bank.`, `تسلّم ${s.agent ? subjAr(st, s, s.agent) : agent.ar} أصل سند الشحن، ويعيد الضمان الملاحي ${g.ref} إلى ${bank.ar}.`), fileHref("trade", s.id), { mail: "update" });
-  // the bank's liability under it ends once the carrier's side returns it (Sila e-mails no bank that hasn't joined the file)
+    b(`${agent.en} took an original bill of lading and gave ${owns(bank.en)} shipping guarantee ${g.ref} back to you: return it to the bank, which cancels it.`, `تسلّم ${s.agent ? subjAr(st, s, s.agent) : agent.ar} أصل سند الشحن وأعاد إليكم الضمان الملاحي ${g.ref} من ${bank.ar}: أعيدوه إلى البنك ليلغيه.`), fileHref("trade", s.id), { mail: "update" });
+  // the bank's liability under it ends once it is back with it and cancelled (Sila e-mails no bank that hasn't joined the file)
   if (g.bank && st.orgs[g.bank] && remindable(st, s, g.bank)) notify(st, wsOf(st, g.bank), g.bank, title,
-    b(`${agent.en} has an original bill of lading for the goods it delivered against your shipping guarantee ${g.ref}, and returns the guarantee to you.`, `لدى ${agent.ar} أصل سند الشحن عن البضاعة التي سلّمتها مقابل ضمانكم الملاحي ${g.ref}، وتعيد الضمان إليكم.`), fileHref(wsOf(st, g.bank), s.id), { mail: "update" });
+    b(`${agent.en} has an original bill of lading for the goods it delivered against your shipping guarantee ${g.ref}, and gave the guarantee back to ${imp.en}, which returns it to you.`, `لدى ${agent.ar} أصل سند الشحن عن البضاعة التي سلّمها مقابل ضمانكم الملاحي ${g.ref}، وأعاد الضمان إلى ${imp.ar} لتعيده إليكم.`), fileHref(wsOf(st, g.bank), s.id), { mail: "update" });
+}
+
+/**
+ * The shipping guarantee given back by the shipping agent: the importer returns it to its bank, outside Sila, and
+ * records it here, once. The bank records it cancelled, its liability under it ended.
+ */
+export function returnGuaranteeToBank(st: State, a: Actor, shipId: string) {
+  const s = ship(st, shipId);
+  need(canReturnGuaranteeToBank(st, s, a), "not_now", "Only the importer records the shipping guarantee returned to its bank, once, after the shipping agent gave it back", "لا يسجّل إعادة الضمان الملاحي إلى البنك إلا المستورد، مرة واحدة، بعد أن يعيده الوكيل الملاحي");
+  const g = s.guarantee!, t = now();
+  g.returned = { at: t, by: a.person };
+  const imp = orgName(st, s.importer), bank = g.bank ? orgName(st, g.bank) : b(`${owns(imp.en)} bank`, `بنك ${imp.ar}`);
+  addEvent(s, t, b(`${imp.en} returned ${owns(bank.en)} shipping guarantee${refIn(g.ref)} to the bank`, `أعاد المستورد ${imp.ar} الضمان الملاحي${refIn(g.ref)} إلى ${bank.ar}`), nameOf(st, a), "banks");
+  audit(st, a, "trade", b(`Recorded the shipping guarantee returned to ${bank.en} on ${s.id}${refIn(g.ref)}`, `سجّل إعادة الضمان الملاحي إلى ${bank.ar} في ${s.id}${refIn(g.ref)}`));
+  if (g.bank && st.orgs[g.bank] && remindable(st, s, g.bank)) notify(st, wsOf(st, g.bank), g.bank, b(`Shipping guarantee returned · ${s.id}`, `أُعيد الضمان الملاحي · ${s.id}`),
+    b(`${imp.en} returned your shipping guarantee ${g.ref}: an original bill of lading was handed to the shipping agent in its place. Record it cancelled.`, `أعاد المستورد ${imp.ar} ضمانكم الملاحي ${g.ref}، بعد أن سُلّم أصل من سند الشحن إلى الوكيل الملاحي بدلاً منه. سجّلوا إلغاءه.`), fileHref(wsOf(st, g.bank), s.id), { mail: "update" });
+}
+
+/**
+ * The bank records its shipping guarantee cancelled, once an original bill of lading was handed in in its place and the
+ * guarantee came back to it: its liability under it ends. Its own act, once; the importer hears it.
+ */
+export function cancelGuarantee(st: State, a: Actor, shipId: string) {
+  const s = ship(st, shipId);
+  need(canCancelGuarantee(st, s, a), "not_now", "Only the bank that issued the shipping guarantee records it cancelled, once, after an original bill of lading was handed in in its place", "لا يسجّل إلغاء الضمان الملاحي إلا البنك الذي أصدره، مرة واحدة، بعد تسليم أصل من سند الشحن بدلاً منه");
+  const g = s.guarantee!, t = now();
+  g.cancelled = { at: t, by: a.person };
+  const bank = orgName(st, g.bank!);
+  addEvent(s, t, b(`${bank.en} cancelled its shipping guarantee${refIn(g.ref)}`, `ألغى ${bank.ar} ضمانه الملاحي${refIn(g.ref)}`), nameOf(st, a), "banks");
+  audit(st, a, wsOf(st, a.org), b(`Recorded the shipping guarantee cancelled on ${s.id}${refIn(g.ref)}`, `سجّل إلغاء الضمان الملاحي في ${s.id}${refIn(g.ref)}`));
+  notify(st, "trade", s.importer, b(`Shipping guarantee cancelled · ${s.id}`, `أُلغي الضمان الملاحي · ${s.id}`),
+    b(`${bank.en} cancelled its shipping guarantee ${g.ref}.`, `ألغى ${bank.ar} ضمانه الملاحي ${g.ref}.`), fileHref("trade", s.id), { mail: "update" });
 }
 
 /**
@@ -7893,7 +7925,7 @@ const RAW = {
   cancelShipment, sendCreditCancel, answerCreditCancel, recordCreditCancel, deleteShipment, clearFiles, recordExemption, correctDetails, answerOrder, answerOrderChange, withdrawOrderChange, declineRequest, answerCollection, confirmPayment, markPaid, recordRelease, openAsked, sendAdvice, sendSetOriginals, receiveOriginals, setShared, releaseDocuments, shareWithBank, askImporter, closeBankSpace, releaseGoods, appointBroker, appointBrokerByEmail, setMandateSharing, renewPaper, addPaper, endMandate, inviteOrg,
   papersToAccounts, recheckFiles, retariffFiles, fileUnsigned, inviteClient, inviteBroker, changeEmail, setContact, setCustomsCode, setOwnEmail, acceptAppointment, declineAppointment, acceptShipment, declineShipment, nameBroker, claimAccount, registerCompany, addMember, addPersonAt, renamePersonAt, addOrg, setAccess, removeMember, closeAccount, deleteAccountOf, closeCompany, joined, openJoinLink, closeJoinLink, askToJoin, decideJoin, returnItem,
   prepareDeclaration, approveDeclaration, recordFiled, recordAfterFiling,
-  makeBankSet, nameBank, askFinancing, answerFinancing, recordMurabahaSale, sendOriginals, receiveBills, handOver, takeBack, chooseSender, returnOriginals, setCarriage, releaseByTelex, arrangeClearance, askDocument, withdrawAsk, shareAsk, setCollectionTerms, instructCollection, declineAmendment, presentBankSet, presentAsTheyAre, recordBankAct, answerAmendment, answerWaiver, honourCollection, refuseCollection, recordBankRelease, recordGuarantee, returnGuarantee, setIndustry, recordIndustry, recordDutyExempt, declineCredit, recordSetPdf, recordPackagePdf, recordBrief, opsAlert, answerQuestion, replyQuestion, viewPack, setDigest, setPostConfig, setBackstop, recordStep,
+  makeBankSet, nameBank, askFinancing, answerFinancing, recordMurabahaSale, sendOriginals, receiveBills, handOver, takeBack, chooseSender, returnOriginals, setCarriage, releaseByTelex, arrangeClearance, askDocument, withdrawAsk, shareAsk, setCollectionTerms, instructCollection, declineAmendment, presentBankSet, presentAsTheyAre, recordBankAct, answerAmendment, answerWaiver, honourCollection, refuseCollection, recordBankRelease, recordGuarantee, returnGuarantee, returnGuaranteeToBank, cancelGuarantee, setIndustry, recordIndustry, recordDutyExempt, declineCredit, recordSetPdf, recordPackagePdf, recordBrief, opsAlert, answerQuestion, replyQuestion, viewPack, setDigest, setPostConfig, setBackstop, recordStep,
   markReviewed, undoReview, askQuestion, askDocuments, passOn, askOptional, viewAgencyFile, markAgencyChecked, planAgency,
   recordOutcome, decideAlert, checkByHand, screened, diligenced, reviewFinding, changeAccount, addAccount, pickAccount,
   decideVerification, resolveReview, suspendOrg, removeOrg, removePersonAt, editOrg, addRule, toggleRule, publishRules, remindDue, sendDigests, sendMessage, readMessages, markRead,
