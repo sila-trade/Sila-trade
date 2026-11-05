@@ -1,4 +1,4 @@
-import { goodsLines, originClaim } from "./engine";
+import { goodsLines, isClosed, originClaim } from "./engine";
 import { govChecks, sheetDuty } from "./filing";
 import { checksCountWords, claimWords, codesConfirmedWords, dutyGapWords, goodsWaitingWords, moreChecksWords, shortCodeWords, specificDutyWords } from "./goods-words";
 import { antiDumpingSaid } from "./regulation/antidumping";
@@ -31,8 +31,10 @@ export function dutyCard(st: State, s: Shipment, org: string, ws?: string, ready
     })),
     claim: unbacked > 0 ? { fails: claim!.state === "fail", words: claim!.state === "fail" ? claimWords(unbacked, claim!.problems) : claimWords(unbacked) } : undefined,
     gap: s.declaration.duty && gap !== undefined ? dutyGapWords(gap) : undefined,
-    // the codes: confirmed (by whom, when); the file's broker confirms them; or the importer waits for it to
+    // the codes: confirmed (by whom, when); the file's broker confirms them; or the importer waits for it to. Once the
+    // declaration is filed (or the file closed), nothing is left to confirm before it
     codes: s.codes ? { confirmed: codesConfirmedWords(st, s) }
+      : isClosed(s) ? undefined
       : ws === "broker" && s.broker === org ? { confirm: true, blocked: lines.some((l) => l.hs.length !== 12) || (ready && est.unknown > 0) || est.each.some((x) => x.prohibited.length > 0) }
       : { byBroker: true },
   };

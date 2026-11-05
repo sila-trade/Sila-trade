@@ -71,7 +71,7 @@ describe("where the bank's shipping guarantee stands", () => {
     expect(guaranteeStage(file())).toBe("handedIn");
     expect(en("qibla")).toMatch(/An original bill of lading was handed to .* on .*, and it returns your shipping guarantee QB-SG-77 to you\.$/);
     expect(en("gma")).toMatch(/An original bill of lading was handed in to you on .*: return Qibla Bank's shipping guarantee QB-SG-77 to the bank\.$/);
-    expect(en("kap")).toMatch(/and Qibla Bank's shipping guarantee QB-SG-77 goes back to the bank\.$/);
+    expect(en("kap")).toMatch(/and shipping guarantee QB-SG-77 goes back to Qibla Bank\.$/);
     expect(originalsAt(st, file())).toBe("agent");
     // (no stage says what another stage holds)
     for (const org of ["kap", "qibla", "gma", "bahar"]) expect(en(org)).not.toMatch(/stands (in for|until)|issues the delivery order/);

@@ -80,7 +80,7 @@ export function guaranteeLine(st: Pick<State, "orgs">, s: Shipment, org: string)
     const d = { en: fmtDate(g.back!.at, "en"), ar: fmtDate(g.back!.at, "ar") };
     return r === "bank" ? b(`An original bill of lading was handed to ${agent.en} on ${d.en}, and it returns your shipping guarantee ${g.ref} to you.`, `سُلّم أصل من سند الشحن إلى ${agent.ar} في ${d.ar}، فيعيد إليكم ضمانكم الملاحي ${g.ref}.`)
       : r === "agent" ? b(`An original bill of lading was handed in to you on ${d.en}: return ${owns(bank.en)} shipping guarantee ${g.ref} to the bank.`, `سُلّم إليكم أصل من سند الشحن في ${d.ar}: أعيدوا الضمان الملاحي ${g.ref} إلى ${bank.ar}.`)
-      : b(`An original bill of lading was handed to ${agent.en} on ${d.en}, and ${owns(bank.en)} shipping guarantee ${g.ref} goes back to the bank.`, `سُلّم أصل من سند الشحن إلى ${agent.ar} في ${d.ar}، ويُعاد الضمان الملاحي ${g.ref} إلى ${bank.ar}.`);
+      : b(`An original bill of lading was handed to ${agent.en} on ${d.en}, and shipping guarantee ${g.ref} goes back to ${bank.en}.`, `سُلّم أصل من سند الشحن إلى ${agent.ar} في ${d.ar}، ويُعاد الضمان الملاحي ${g.ref} إلى ${bank.ar}.`);
   }
   if (stage === "delivered")
     return r === "bank" ? b(`${agent.en} issued the delivery order against your shipping guarantee ${g.ref} of ${on.en}. It stands until an original bill of lading is handed in in its place.`, `أصدر ${agent.ar} إذن التسليم مقابل ضمانكم الملاحي ${g.ref} المؤرخ ${on.ar}، ويبقى قائماً إلى أن يُسلَّم أصل من سند الشحن بدلاً منه.`)

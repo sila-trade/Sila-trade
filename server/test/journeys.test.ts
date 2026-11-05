@@ -832,10 +832,13 @@ function staleWords(s: Shipment, org: string, text: string): string[] {
   if (stage && /If the goods arrive first/.test(text)) out.push("speaks of the goods arriving first, with the shipping guarantee on the file");
   if ((stage === "delivered" || stage === "handedIn") && /issues the delivery order against [^.]*shipping guarantee/.test(text)) out.push("says the delivery order is to be issued against the guarantee after it was");
   if (stage === "handedIn" && /(stands in for|stands until) an original bill/.test(text)) out.push("says the guarantee stands after an original was handed in");
-  if (stage && stage !== "handedIn" && /guarantee[^.]*(goes back to the bank|returned once)/.test(text)) out.push("says the guarantee went back before an original was handed in");
+  if (stage && stage !== "handedIn" && /guarantee[^.]*(goes back to|returned once)/.test(text)) out.push("says the guarantee went back before an original was handed in");
   if (stage === "handedIn" && org === s.agent && /^Nothing needed from you/.test(text)) out.push("tells the agent nothing is needed, with the bank's guarantee to return");
   // (the goods released: nothing waits on their release; D189)
   if (isReleased(s) && /until the goods are released/.test(text)) out.push("speaks of the goods' release after it");
+  // (the declaration filed: nothing is confirmed or added before it, and a finished file sends nothing on; S pass, 5 Nov)
+  if (isDeclared(s) && /before declaring|قبل البيان|If the goods are insured, add/.test(text)) out.push("speaks of what comes before the declaration after it was filed");
+  if ((isDeclared(s) || s.cancelled) && /Not sent on yet|لم يُرسل بعد/.test(text)) out.push(`says a document isn't sent on yet on a ${s.cancelled ? "cancelled" : "declared"} file`);
   // (documents returned under a collection with the draft protested: the seller and the importer are told so; D184)
   const back = (st.bankSets ?? []).filter((x) => x.shipment === s.id && x.to === s.bank).flatMap((x) => x.acts ?? []).find((a) => a.kind === "returned");
   if (back?.protested && (org === s.exporter || org === s.importer) && /returned the documents[^.]*unpaid/.test(text) && !/protest/.test(text)) out.push("says the documents went back unpaid without the protest the bank recorded");

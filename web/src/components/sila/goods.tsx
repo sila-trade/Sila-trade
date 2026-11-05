@@ -3,6 +3,7 @@ import { agenciesOn } from "@/lib/sila/env";
 import { CircleCheck, TriangleAlert } from "lucide-react";
 import {  fmtFils, fmtNum } from "@/lib/format";
 import { DOC } from "@/lib/sila/catalog";
+import { isClosed } from "@/lib/sila/engine";
 import { ownDuty } from "@/lib/sila/filing";
 import { customsValue, type ValuePart } from "@/lib/sila/value";
 import type { Me } from "@/lib/sila/me";
@@ -108,7 +109,7 @@ export function GoodsCard({ s, me }: { s: Shipment; me: Me }) {
         })}
       </ul>
       <div className="border-t border-line px-5 py-3.5 text-[12.5px]">
-        <ValueAndDuty v={v} est={est} trader said={said} />
+        <ValueAndDuty v={v} est={est} trader={!isClosed(s)} said={said} />
         {m.claim && (m.claim.fails
           ? <p className="mt-1.5 flex items-start gap-1.5 text-bad"><TriangleAlert className="mt-0.5 size-3.5 shrink-0" />{say(m.claim.words)}</p>
           : <p className="mt-1.5 text-muted">{say(m.claim.words)}</p>)}
@@ -118,13 +119,13 @@ export function GoodsCard({ s, me }: { s: Shipment; me: Me }) {
         {m.gap && (
           <p className="mt-1.5 flex items-start gap-1.5 text-warn"><TriangleAlert className="mt-0.5 size-3.5 shrink-0" />{say(m.gap)}</p>
         )}
-        <div className="mt-3">
+        {m.codes && <div className="mt-3">
           {"confirmed" in m.codes
             ? <span className="inline-flex items-center gap-1.5 text-ok"><CircleCheck className="size-4" />{say(m.codes.confirmed)}</span>
             : "confirm" in m.codes
               ? <button disabled={m.codes.blocked} onClick={() => confirmCodes(me.actor, s.id)} className={cx(btn.secondary, "w-full")}><CircleCheck className="size-4" />{tx("Confirm the codes", "أكّدوا الرموز")}</button>
               : <span className="inline-flex items-center gap-1.5 text-muted"><TriangleAlert className="size-4 text-faint" />{tx("Your broker confirms the codes before declaring.", "يؤكد مخلّصكم الرموز قبل البيان.")}</span>}
-        </div>
+        </div>}
       </div>
     </Card>
   );

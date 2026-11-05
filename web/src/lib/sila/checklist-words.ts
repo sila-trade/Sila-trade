@@ -6,7 +6,7 @@ import { laterWords } from "./item-words";
 import { bodyShort, type BodyId } from "./law";
 import { partAr } from "./parties";
 import { partyLabel } from "./plan";
-import { releaseTargets, type Actor } from "./policy";
+import { isLive, releaseTargets, type Actor } from "./policy";
 import { agencyOf } from "./process";
 import { seesDoc } from "./view";
 import type { ChecklistItem, Shipment, State } from "./types";
@@ -57,8 +57,9 @@ export function checklistRowWords(st: State, s: Shipment, it: ChecklistItem, a: 
     : e.state === "transferring" ? b(`eBL · on its way to ${platform ?? "another platform"}`, `سند شحن إلكتروني · في طريقه إلى ${platform ?? "منصة أخرى"}`)
     : e.state === "elsewhere" ? b(`eBL · held on ${platform ?? "another platform"}`, `سند شحن إلكتروني · على ${platform ?? "منصة أخرى"}`)
     : b("eBL · switched to paper", "سند شحن إلكتروني · حُوّل إلى سند ورقي");
-  // who else sees it: the importer sends each document on to the parties
-  const seen = doc && isImporter && !isOpen(it) ? seenByOrgs(st, s, a, doc.id).map((o) => partyLabel(st, s, o)) : undefined;
+  // who else sees it: the importer sends each document on to the parties, while the file is live (a finished or
+  // cancelled file sends nothing on, and its documents say nothing of it)
+  const seen = doc && isImporter && !isOpen(it) && isLive(s) ? seenByOrgs(st, s, a, doc.id).map((o) => partyLabel(st, s, o)) : undefined;
   // the bill prepared in Sila, where it stands: drafted, with the shipper, approved, or being amended by its issuer
   const bl = (it.type === "BL" || it.type === "EBL") && s.bl && s.bl.state !== "issued" ? s.bl : undefined;
   const who = (id: string) => (id === org ? b("you", "أنتم") : short(st, id));

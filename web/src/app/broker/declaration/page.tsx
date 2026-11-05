@@ -24,6 +24,8 @@ import { SaveFile } from "@/components/live/file";
 import {  COUNTRY, docOn, packagesIn } from "@/lib/sila/catalog";
 import { docOf, goodsLines,  shippedInvoice } from "@/lib/sila/engine";
 import { useMe } from "@/lib/sila/me";
+import { shipmentsAskedOf } from "@/components/sila/appoint";
+import { AskedOfYou } from "@/components/sila/asked-of-you";
 import { canRecordRelease } from "@/lib/sila/policy";
 import { approveDeclaration, prepareDeclaration, recordFiled, recordRelease } from "@/lib/sila/store";
 import type { Doc, Shipment } from "@/lib/sila/types";
@@ -88,6 +90,8 @@ function Inner() {
   if (!me) return null;
   const st = me.st;
   const s = st.shipments.find((x) => x.id === id && x.broker === me.org.id);
+  // (one a client asked it to take on is in its requests until it answers, as on the file)
+  if (!s && shipmentsAskedOf(st, me.org.id).some((x) => x.id === id)) return <AskedOfYou id={id} />;
   if (!s) return waiting ? null : <Card><Empty icon="drafts" title={tx("File not found", "الملف غير موجود")} action={<Link href="/broker/" className={btn.secondary}>{tx("Back to the desk", "العودة إلى المكتب")}</Link>} /></Card>;
   const d = s.declaration;
   const imp = st.orgs[s.importer];

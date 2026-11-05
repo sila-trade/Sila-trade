@@ -20,7 +20,8 @@ export function goodsWaitingWords(st: Pick<State, "orgs">, s: Shipment) {
   }
   const by = it?.owner ?? s.exporter, who = short(st, by, b("the supplier", "المورد"));
   return { title: b("Waiting for the supplier's invoice", "بانتظار فاتورة المورد"),
-    sub: b(`Each line's code, duty and approvals show here once ${who.en} sends it${it ? `, due ${fmtDate(it.dueAt, "en")}` : ""}.`, `يظهر هنا رمز كل بند ورسومه وموافقاته بعد أن يرسلها ${partAr(s, by, st.orgs[by]?.kind)} ${who.ar}${it ? `، والموعد ${fmtDate(it.dueAt, "ar")}` : ""}.`) };
+    // (its due day once the dates set it: before then, none is said)
+    sub: b(`Each line's code, duty and approvals show here once ${who.en} sends it${it?.dueAt ? `, due ${fmtDate(it.dueAt, "en")}` : ""}.`, `يظهر هنا رمز كل بند ورسومه وموافقاته بعد أن يرسلها ${partAr(s, by, st.orgs[by]?.kind)} ${who.ar}${it?.dueAt ? `، والموعد ${fmtDate(it.dueAt, "ar")}` : ""}.`) };
 }
 
 /** A part of the customs value the delivery terms already include. */
