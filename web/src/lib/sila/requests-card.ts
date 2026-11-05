@@ -1,4 +1,5 @@
-import { type Bi, termsIn } from "../i18n";
+import type { Bi } from "../i18n";
+import { kwDay } from "../format";
 import { agenciesOn } from "./env";
 import { appointmentAskedWords, askedBriefWords, askedLine } from "./requests-words";
 import { approvalsOf, lineName, lineOf } from "./tariff";
@@ -45,22 +46,24 @@ export function requestsCard(st: State, broker: string) {
 /** A shipment asked of the brokerage, in brief, to answer it from (broker/requests/page.tsx Brief): who and from where,
  * the route and dates, the terms, the goods by their tariff lines and the approvals they need, the documents and who
  * sends each, and whether customs sees the file before arrival. */
-export function briefCard(st: State, x: Asked) {
+export function briefCard(st: State, x: Asked, now: number) {
   const w = askedBriefWords(st, x);
   const codes = [...new Set((x.lines ?? []).map((l) => l.hs))];
   const approvals = codes.length ? approvalsOf(codes) : undefined;
   const name = (id: string) => st.orgs[id]?.short ?? b(id, id);
   return {
     title: w.title,
+    // (the terms of sale as the contract gives them, a foreign place as written: data, as a name is)
     rows: ([
-      [b("Client", "العميل"), name(x.importer)],
-      [b("Supplier", "المورد"), w.supplier],
-      [b("Route", "المسار"), w.route],
-      [b("Dates", "المواعيد"), w.dates],
-      [b("Terms", "الشروط"), x.incoterm ? b(termsIn(x.incoterm, "en"), termsIn(x.incoterm, "ar")) : undefined],
-      [b("Approvals", "الموافقات"), approvals && agenciesOn() ? (approvals.length ? b(approvals.map((a) => a.en).join(" · "), approvals.map((a) => a.ar).join(" · ")) : b("None needed", "لا تحتاج إلى موافقات")) : undefined],
-      [b("Customs before arrival", "الجمارك قبل الوصول"), w.customs],
-    ] as [Bi, Bi | undefined][]).filter((r): r is [Bi, Bi] => !!r[1]?.en).map(([label, value]) => ({ label, value })),
+      { label: b("Client", "العميل"), value: name(x.importer) },
+      { label: b("Supplier", "المورد"), value: w.supplier },
+      { label: b("Route", "المسار"), value: w.route },
+      { label: b("Dates", "المواعيد"), value: w.dates },
+      { label: b("Terms", "الشروط"), data: { terms: x.incoterm } },
+      { label: b("Approvals", "الموافقات"), value: approvals && agenciesOn() ? (approvals.length ? b(approvals.map((a) => a.en).join(" · "), approvals.map((a) => a.ar).join(" · ")) : b("None needed", "لا تحتاج إلى موافقات")) : undefined },
+      // (once the goods are in, the review before arrival is past: nothing to say of it)
+      { label: b("Customs before arrival", "الجمارك قبل الوصول"), value: x.eta && kwDay(x.eta) <= kwDay(now) ? undefined : w.customs },
+    ] as { label: Bi; value?: Bi; data?: { terms?: string } }[]).filter((r) => !!(r.value?.en || r.data?.terms)),
     goods: (x.lines ?? []).map((l) => { const kw = lineOf(l.hs); return { data: { hs: l.hs }, name: kw ? lineName(kw) : l.desc }; }),
     docs: (x.docs ?? []).map((d) => ({ data: { owner: d.owner }, who: name(d.owner), items: b(d.items.map((i) => i.en).join(", "), d.items.map((i) => i.ar).join("، ")) })),
   };

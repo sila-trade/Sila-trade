@@ -26,7 +26,12 @@ export function declarationStatusWords(s: Shipment, { licensed, held, toPrepare,
 }
 
 /** By sea and air the customs system files it against the delivery order, which the agent at arrival issues. */
-export const deliveryOrderFirstWords = (s: Pick<Shipment, "mode">): Bi => { const a = AGENT_NAME[s.mode === "air" ? "air" : "sea"]; return b(`The customs system files it against the delivery order, which ${a.en} issues when the goods arrive: approve it once the order is in.`, `يُقدَّم في النظام الجمركي مقابل إذن التسليم الذي يصدره ${a.ar} عند وصول البضاعة: اعتمدوه بعد وروده.`); };
+export const deliveryOrderFirstWords = (s: Pick<Shipment, "mode">, arrived = false): Bi => {
+  const a = AGENT_NAME[s.mode === "air" ? "air" : "sea"];
+  // (once the goods are in, the order is the agent's to issue now: no "when the goods arrive")
+  return arrived ? b(`The customs system files it against the delivery order, which ${a.en} issues: approve it once the order is in.`, `يُقدَّم في النظام الجمركي مقابل إذن التسليم الذي يصدره ${a.ar}: اعتمدوه بعد وروده.`)
+    : b(`The customs system files it against the delivery order, which ${a.en} issues when the goods arrive: approve it once the order is in.`, `يُقدَّم في النظام الجمركي مقابل إذن التسليم الذي يصدره ${a.ar} عند وصول البضاعة: اعتمدوه بعد وروده.`);
+};
 
 /** Without the licence: the sheet goes to the brokerage's licensed brokers, who are told. */
 export const onlyLicensedWords = (approver?: Bi): Bi => b(`Only a licensed broker approves and signs it${approver ? `: ${approver.en} has been told` : ""}.`, `لا يعتمده ويوقّعه إلا مخلّص مرخّص${approver ? `، وقد أُبلغ ${approver.ar}` : ""}.`);

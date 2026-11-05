@@ -53,7 +53,7 @@ export function exportDeclWords(st: Pick<State, "orgs">, s: Shipment, asked?: { 
 export function packWords(st: Pick<State, "orgs">, s: Shipment, { arrived, reviewed, open }: { arrived: boolean; reviewed: boolean; open: number }) {
   const d = s.declaration, broker = st.orgs[s.broker ?? ""]?.short ?? b("the broker", "المخلّص");
   return {
-    title: d.release ? b(`Released · ${d.release.ref}`, `أُفرج عنها · ${d.release.ref}`)
+    title: d.release ? (d.release.ref ? b(`Released · ${d.release.ref}`, `أُفرج عنها · ${d.release.ref}`) : b(`Released on ${fmtDate(d.release.on, "en")}`, `أُفرج عنها في ${fmtDate(d.release.on, "ar")}`))
       : d.tempNo ? b(`Filed in the customs system · ${d.tempNo}`, `قُدّم في النظام الجمركي · ${d.tempNo}`)
       : d.state === "approved" ? b("Declaration approved, to be filed in the customs system", "البيان معتمد، ويُقدَّم في النظام الجمركي")
       : d.state === "draft" ? b("Declaration prepared, waiting for the licensed broker's approval", "البيان مُعدّ، بانتظار اعتماد المخلّص المرخّص")

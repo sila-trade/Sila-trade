@@ -5,7 +5,7 @@ import { creditOf, creditPending,   eblWithPresentation,  presentationDue, title
 import { bankRole, CUSTOMS, govShare, seesDoc } from "./view";
 import { nowIso } from "./env";
 import { guaranteeLine, originalsLine } from "./bills";
-import { hasArrived, isOpen, orderOf } from "./engine";
+import { fileParties, hasArrived, isDone, isOpen, orderOf } from "./engine";
 import { askedItemLine, askedWords, cameInWords, draftCheckWords, forwarderSendsLine, originalsCardWords, questionByWords, requestedLine, declineAskedWords, linkClosedWords, linkHeadWords, orderAnswerWords, orderChangeWords } from "./link-words";
 import { laterWords, notYet, usuallyWords } from "./item-words";
 import { sellerCarries } from "./incoterms";
@@ -25,7 +25,8 @@ import { sheetWords } from "./sheet-words";
 import { arrivedWords, brokerWaitsWords, dutyExemptWords, guideItemLine, paymentStepWords } from "./guide-words";
 import { blIssueWords } from "./bl-words";
 import { advanceWords, creditCancelWords, financingWords, surrenderAnswerWords } from "./acts-words";
-import { declarationStatusWords } from "./broker-words";
+import { declarationCard } from "./declaration-card";
+import { dueOn, whereNow } from "./desk-card";
 import { stepsOf } from "./process";
 import type { Shipment, State } from "./types";
 
@@ -113,6 +114,9 @@ export function screenWords(st: State, s: Shipment, org: string, a: Actor): { sc
     add("card for the originals on paper", originalsCardWords(st, s, org));
     if (s.bl?.shipper === org && s.bl.state === "checking") add("card for the draft bill", draftCheckWords(st, s, org));
   }
+  // the file on the reader's desk: where the goods are, and the documents due on it, by who owes them (overview.tsx
+  // Arriving, DueSoon; desk-card.ts). A shipping line or agent sees only its own deadlines.
+  if (o && o.kind !== "bank" && o.kind !== "agency" && fileParties(s).includes(org) && !isDone(s)) add("the file on the desk", [whereNow(s, now), dueOn(st, s, org, a, now, o.kind === "carrier")]);
   // the documents sent to a party on its own page, by who sent them (party-screen.tsx ReleasedToYou; link-card.ts)
   if (o && !onImporterSide(s, org)) add("documents sent to the party", releasedCard(st, s, org));
   // the brokerage's requests: the shipments and appointments waiting for its answer, each shipment in brief
@@ -120,7 +124,7 @@ export function screenWords(st: State, s: Shipment, org: string, a: Actor): { sc
   if (s.awaitingBroker === org) {
     const r = requestsCard(st, org);
     add("the broker's requests", r);
-    for (const x of [...r.shipments, ...r.appointments.flatMap((m) => m.files)]) add("a shipment asked of the broker, in brief", briefCard(st, x.data.x));
+    for (const x of [...r.shipments, ...r.appointments.flatMap((m) => m.files)]) add("a shipment asked of the broker, in brief", briefCard(st, x.data.x, now));
   }
   // what this party asked of another company: in, or still asked (party-screen.tsx CameIn, RequestedByYou)
   for (const i of s.checklist.filter((x) => x.addedBy === "asked" && x.asker === org && (!!x.doc || isOpen(x)))) {
@@ -159,7 +163,7 @@ export function screenWords(st: State, s: Shipment, org: string, a: Actor): { sc
   if (s.financing && (org === s.importer || org === s.bank)) add("the financing", financingWords(st, s));
   if (s.payment === "advance" && (org === s.importer || org === s.exporter)) add("the payment in advance", advanceWords(st, s));
   // the broker's declaration sheet (broker/declaration/page.tsx)
-  if (org === s.broker) add("the declaration sheet", declarationStatusWords(s, { licensed: true, held: [], toPrepare: 0 }));
+  if (org === s.broker) add("the declaration sheet", declarationCard(st, s, a));
   // an eBL's title, its steps and what its holder may do (paper.tsx EblTitle), and each document's details (DocModal)
   for (const doc of s.docs.map((id) => st.docs[id]).filter((d) => !!d && seesDoc(st, s, org, d.id))) {
     add("a document's details", docDetailsWords(st, doc));

@@ -3,7 +3,8 @@ import Link from "next/link";
 import { useState } from "react";
 import { Check, X } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
-import { MODE_ICON, OrgLine, useSay, useTx } from "@/components/sila/bits";
+import { termsIn } from "@/lib/i18n";
+import { MODE_ICON, OrgLine, useNow, useSay, useTx } from "@/components/sila/bits";
 import {    brokerAnsweredWords, brokerDeclineTitle } from "@/lib/sila/requests-words";
 import type { State } from "@/lib/sila/types";
 import { briefCard, requestsCard } from "@/lib/sila/requests-card";
@@ -157,16 +158,18 @@ export default function Requests() {
  * shipment that came with a new appointment is answered with the appointment.
  */
 function Brief({ x, st, appointment, onClose, onAccept, onDecline }: { x: Asked | null; st: State; appointment?: boolean; onClose: () => void; onAccept: (x: Asked) => void; onDecline: (x: Asked) => void }) {
+  const { lang } = useT();
+  const now = useNow();
   const tx = useTx(), say = useSay();
   useTariff();
   if (!x) return null;
   // the shipment in brief, as the brokerage reads it (requests-card.ts)
-  const c = briefCard(st, x);
+  const c = briefCard(st, x, now);
   return (
     <Modal open onClose={onClose} title={say(c.title)}
       footer={<><button onClick={() => onDecline(x)} className={btn.secondary}><X className="size-4" />{appointment ? tx("Decline the appointment", "اعتذروا عن التفويض") : tx("Decline", "اعتذروا")}</button><button onClick={() => onAccept(x)} className={btn.primary}><Check className="size-4" />{appointment ? tx("Accept the appointment", "اقبلوا التفويض") : tx("Accept", "اقبلوا")}</button></>}>
       <dl className="divide-y divide-line text-[13px]">
-        {c.rows.map((r) => <div key={r.label.en} className="grid gap-x-4 py-2 sm:grid-cols-[10rem_1fr]"><dt className="text-muted">{say(r.label)}</dt><dd className="text-fg">{say(r.value)}</dd></div>)}
+        {c.rows.map((r) => <div key={r.label.en} className="grid gap-x-4 py-2 sm:grid-cols-[10rem_1fr]"><dt className="text-muted">{say(r.label)}</dt><dd className="text-fg">{r.value ? say(r.value) : termsIn(r.data?.terms ?? "", lang)}</dd></div>)}
       </dl>
       {c.goods.length > 0 && (
         <div className="mt-4">

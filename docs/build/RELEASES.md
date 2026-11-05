@@ -10,7 +10,7 @@ updated with every release.
 |---|---|---|---|
 | **Production** | `main` (at 407381a4) | 407381a4 (app); sign-in 90c77dda | Test's version: batches A–O, shipped on the owner's command (4 Nov, after release run 243) |
 | **Test** | `sila-redesign` | a8a5cb9f (app); sign-in 90c77dda | Production's code + batches P (the reader), Q (wave 1 of the by-hand runs, wording slices 1–3) and R (wording slices 4–14) |
-| **Work branch** | `wip/library-2026-10-30` | (not deployed) | Test's + D198 (the same step whichever companies take part, and in either language) and the walks' record of what each party is told, names masked, to run under other companies (SILA_CAST=other) |
+| **Work branch** | `wip/library-2026-10-30` | (not deployed) | Test's + D198 (the same step whichever companies take part, and in either language), the walks' record of what each party is told, names masked, to run under other companies (SILA_CAST=other), and D199–D200 (each card a party reads on a file has one model in the core, which the screen lays out and the walks read: the bank's and customs' cards, the goods and duty, the checks, the checklist, the parties, a party's link page, the broker's requests and declaration sheet, the desk's lines) |
 
 ## Waiting for Production, in order
 
