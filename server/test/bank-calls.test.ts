@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
 import { actName, callsOnFile, dueFrom } from "@core/bank";
-import { collectionStepsWords } from "@core/bank-words";
+import { collectionStepsWords, recordGuaranteeWords } from "@core/bank-words";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { Doc, State } from "@core/types";
@@ -75,5 +75,14 @@ describe("an accepted draft returned unpaid at maturity, the seller not calling 
     expect(acts.find((a) => a.kind === "returned")?.protested).toBeUndefined();
     expect(actName(file(), "returned", acts).en).toBe("Accepted draft returned to the seller");
     expect(collectionStepsWords(st, file(), "qibla")!.draft?.fallsDue).toBeUndefined();
+  });
+});
+
+describe("the importer records its bank's shipping guarantee", () => {
+  it("before a bank is named, the sentence still opens with a capital (the walks' text audit, M3)", () => {
+    Object.assign(file(), { bank: undefined, agent: undefined });
+    const w = recordGuaranteeWords(st, file());
+    expect(w.body.en).toContain("original bill of lading. Your bank's shipping guarantee to the carrier lets the shipping agent issue the delivery order");
+    expect(w.signTitle.en).toBe("Shipping guarantee from your bank");
   });
 });

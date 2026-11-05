@@ -669,7 +669,7 @@ export function recordGuaranteeWords(st: Pick<State, "orgs">, s: Shipment) {
   const bank = (s.bank && st.orgs[s.bank]?.short) || b("your bank", "بنككم");
   const agent = (s.agent && st.orgs[s.agent]?.short) || b("the shipping agent", "الوكيل الملاحي");
   return {
-    body: b(`The goods are in and you don't hold an original bill of lading. ${owns(bank.en)} shipping guarantee to the carrier lets ${agent.en} issue the delivery order without one. Give the bank's reference for it, as on the guarantee.`, `وصلت البضاعة ولا تحملون أصلاً لسند الشحن. ويتيح الضمان الملاحي من ${bank.ar} للناقل أن يصدر ${s.agent ? `الوكيل الملاحي ${agent.ar}` : agent.ar} إذن التسليم دون أصل. أدخلوا مرجع البنك له كما في الضمان.`),
+    body: b(`The goods are in and you don't hold an original bill of lading. ${upperFirst(owns(bank.en))} shipping guarantee to the carrier lets ${agent.en} issue the delivery order without one. Give the bank's reference for it, as on the guarantee.`, `وصلت البضاعة ولا تحملون أصلاً لسند الشحن. ويتيح الضمان الملاحي من ${bank.ar} للناقل أن يصدر ${s.agent ? `الوكيل الملاحي ${agent.ar}` : agent.ar} إذن التسليم دون أصل. أدخلوا مرجع البنك له كما في الضمان.`),
     signTitle: b(`Shipping guarantee from ${bank.en}`, `الضمان الملاحي من ${bank.ar}`),
   };
 }
