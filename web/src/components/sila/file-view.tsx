@@ -371,7 +371,7 @@ function Facts({ s, me }: { s: Shipment; me: Me }) {
     [tx("Letter of credit", "الاعتماد المستندي"), credit && <><span className="ltr font-mono">{credit.ref}</span>{credit.bank ? ` · ${L(credit.bank)}` : ""}{ov.creditExpires && <span className="block text-muted">{say(ov.creditExpires)}</span>}</>],
     // (a transport document covering several invoices: each one's number)
     // (and one whose goods ship in parts: this file carries one of them)
-    [invNos.length > 1 ? tx("Invoices", "الفواتير") : tx("Invoice", "الفاتورة"), sent("INV") && <>{mono(invNos.length > 1 ? invNos.join(", ") : s.refs.invoice)}{partial && tx(" · partial shipment", " · شحنة جزئية")}</>],
+    [invNos.length > 1 ? tx("Invoices", "الفواتير") : L(docOn(s, "INV", "short")), sent("INV") && <>{mono(invNos.length > 1 ? invNos.join(", ") : s.refs.invoice)}{partial && tx(" · partial shipment", " · شحنة جزئية")}</>],
     // by sea, the form agreed until the bill is in, then its number
     [sent("BL", "EBL") ? L(docOn(s, "BL")) : tx("Transport document", "مستند النقل"), sent("BL", "EBL") ? mono(s.refs.bl) : s.mode === "sea" && billAgreed && L(billAgreed.name)],
     [tx("Air waybill", "وثيقة الشحن الجوي"), sent("AWB") && mono(s.refs.awb)],

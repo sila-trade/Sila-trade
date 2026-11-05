@@ -509,6 +509,18 @@ describe("a document's fields and goods, read where they are printed", () => {
     expect(r.issuingBody?.value).toBe("Al-Yamamah Air Cargo Services");
   });
 
+  it("an air waybill issued by an agent for the carrier: its name, without the capacity it signs in, to confirm (R10, R12)", async () => {
+    const bytes = await pdf([
+      { x: 48, y: 50, s: "Emirates SkyCargo", size: 14 },
+      ...row(70, [[48, "Issued by Levante Air Forwarding r12, as agent for the carrier"]]),
+      ...row(100, [[48, "Air waybill no."], [250, "Date of issue"]]),
+      ...row(114, [[48, "176-44172634"], [250, "2026-11-05"]]),
+    ]);
+    const { reading: r } = await readWithRules("AWB", bytes);
+    expect(r.issuingBody).toMatchObject({ value: "Levante Air Forwarding r12" });
+    expect(r.issuingBody!.confidence).toBeLessThanOrEqual(0.7);
+  });
+
   it("an insurer's department under its name: the insurer is the issuer", async () => {
     const bytes = await pdf([
       { x: 48, y: 50, s: "Mutual Marine Assurance", size: 14 },

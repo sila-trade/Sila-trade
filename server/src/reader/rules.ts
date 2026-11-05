@@ -997,6 +997,9 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
       if (below && /^(company|co\.|corp\.?|corporation|inc\.?|ltd\.?|limited|llc|l\.l\.c\.?|w\.?l\.?l\.?|k\.?s\.?c\.?[cp]?\.?|gmbh|est\.|establishment|trading|group|holding)(\s|$)/i.test(s)) put(k, `${at} ${s}`, Math.min(0.85, f.conf, below.c));
       else put(k, at, below && s && !labelish(s) && s.split(/\s+/).length <= 3 && !/[,:]|\b(p\.?\s?o\.?|box|street|st\.|road|rd\.|avenue|block|building|bldg|floor|tower|area|district|city|tel|fax|phone|cr|reg|licen[cs]e)\b/i.test(s) ? Math.min(0.6, f.conf) : f.conf);
     }
+    // ("Issued by Nord Air Freight, as agent for the carrier": the capacity it signs in is no part of its name, and an
+    // agent's name for the carrier's is for the sender to confirm)
+    else if (k === "issuingBody") { const agent = /,?\s+(?:as\s+)?agents?\s+(?:for|of|on behalf of)\s+(?:the\s+)?(?:carrier|airline|master|shipper|owners?)\b.*$/i; put(k, f.s.replace(agent, "").trim(), agent.test(f.s) ? Math.min(0.7, f.conf) : f.conf); }
     else put(k, f.s, f.conf);
   }
   // a certificate's code to check it with its issuer, in its text: "Verify with code TRACES-IT-26-118204"
